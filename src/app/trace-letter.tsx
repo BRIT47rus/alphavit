@@ -2,6 +2,7 @@ import * as Speech from 'expo-speech';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
 
 import {
@@ -10,13 +11,12 @@ import {
   StyleSheet,
   SafeAreaView,
   TouchableOpacity,
-  Dimensions,
   Animated,
   PanResponder,
 } from 'react-native';
 import { addStars, getStars, getBestScores, incrementBestScore } from '../utils/storage';
 
-// ─── Данные букв ────────────────────────────────────────
+// ─── Данные букв (координаты 0..1) ──────────────────────
 type LetterSegment = number[][];
 type LetterData = LetterSegment[];
 
@@ -206,34 +206,15 @@ function buildWaypoints(letter: LetterData): number[][] {
   return points;
 }
 
-// ─── Размеры ────────────────────────────────────────────
-const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
-const TOP_BAR_HEIGHT = 56;
-const HINT_HEIGHT = 36;
-const PANEL_W = 130;
-const PADDING_H = 16;
-const PADDING_V = 8;
-const SAFE_TOP = 20;
-const SAFE_BOTTOM = 20;
-
-const AVAIL_W = SCREEN_W - PADDING_H - PANEL_W * 2 - 20;
-const AVAIL_H = SCREEN_H - TOP_BAR_HEIGHT - HINT_HEIGHT - PADDING_V * 2 - SAFE_TOP - SAFE_BOTTOM;
-
-const BOARD_SIZE = Math.min(AVAIL_W, AVAIL_H);
-
-const HIT_RADIUS = 32;
-
-// ─── Основной экран ─────────────────────────────────────
 export default function TraceLetterScreen() {
   const router = useRouter();
+  const r = useResponsive();
 
   const [letterIndex, setLetterIndex] = useState(0);
   const [progress, setProgress] = useState(0);
   const [done, setDone] = useState(false);
   const [stars, setStars] = useState(0);
-  // Счётчик за текущую сессию
   const [sessionCount, setSessionCount] = useState(0);
-  // Всего обведено за всё время
   const [totalTraced, setTotalTraced] = useState(0);
 
   const currentLetter = LETTERS[letterIndex];
@@ -253,12 +234,65 @@ export default function TraceLetterScreen() {
 
   const pendingTimeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
+  // ─── Адаптивные размеры ────────────────────────────────
+  const paddingH = r.padding;
+  const topBarH = r.s(r.isSmall ? 42 : 48);
+  const hintH = r.s(r.isSmall ? 24 : 30);
+
+  // Ширина боковых панелей
+  const panelW = r.isSmall ? r.s(70) : r.isTablet ? r.s(140) : r.s(110);
+
+  // Доступная область под доску
+  const availW = r.width - panelW * 2 - paddingH * 2 - r.s(16);
+  const availH = r.height - topBarH - hintH - r.s(30); // 30 на прогресс-бар
+
+  const boardSize = Math.max(140, Math.floor(Math.min(availW, availH)));
+
+  // Радиус попадания — пропорционален размеру доски
+  // На маленькой доске палец должен легче попадать, поэтому 15% от стороны
+  const hitRadius = Math.max(18, Math.floor(boardSize * 0.1));
+
+  // Толщина линий
+  const strokeWidth = r.isSmall ? 10 : r.isTablet ? 26 : 18;
+  const progressStrokeWidth = strokeWidth - 2;
+  const dotRadius = r.isSmall ? 4 : r.isTablet ? 10 : 7;
+  const pulseSize = r.isSmall ? 30 : r.isTablet ? 60 : 44;
+
+  // Левая панель — миниатюры букв
+  const miniLetterSize = r.s(r.isSmall ? 24 : r.isTablet ? 44 : 34);
+  const miniLetterFont = r.s(r.isSmall ? 12 : r.isTablet ? 22 : 17);
+  const miniLetterGap = r.s(r.isSmall ? 3 : 4);
+
+  // Правая панель
+  const panelTitleSize = r.s(r.isSmall ? 9 : 12);
+  const scoreCircleSize = r.s(r.isSmall ? 50 : r.isTablet ? 110 : 82);
+  const letterValueSize = r.s(r.isSmall ? 22 : r.isTablet ? 56 : 40);
+  const skipBtnH = r.s(r.isSmall ? 34 : r.isTablet ? 56 : 44);
+  const skipBtnFont = r.s(r.isSmall ? 9 : 11);
+  const skipIconSize = r.s(r.isSmall ? 16 : 22);
+
+  // Прогресс-бар под доской
+  const progressBarH = r.s(r.isSmall ? 6 : 10);
+  const progressTextSize = r.s(r.isSmall ? 10 : 12);
+
+  // Шапка
+  const backBtnSize = r.s(r.isSmall ? 26 : 32);
+  const scoreBoxMinW = r.s(r.isSmall ? 55 : 72);
+  const scoreLabelSize = r.s(r.isSmall ? 8 : 10);
+  const scoreValueSize = r.s(r.isSmall ? 12 : 15);
+
+  // Баннер
+  const bannerLetterSize = r.s(r.isSmall ? 60 : r.isTablet ? 140 : 96);
+  const bannerTextSize = r.s(r.isSmall ? 16 : r.isTablet ? 30 : 22);
+  const bannerStarsSize = r.s(r.isSmall ? 14 : r.isTablet ? 26 : 20);
+  const bannerPadding = r.s(r.isSmall ? 24 : r.isTablet ? 50 : 40);
+  const bannerRadius = r.s(r.isSmall ? 18 : 26);
+  const bannerMinW = r.s(r.isSmall ? 180 : r.isTablet ? 320 : 220);
+
   useFocusEffect(
     useCallback(() => {
       refreshSoundSettings();
       getStars().then(setStars);
-
-      // Загружаем рекорд — всего обведено букв
       getBestScores().then((b) => setTotalTraced(b.traceLetters ?? 0));
 
       return () => {
@@ -297,7 +331,7 @@ export default function TraceLetterScreen() {
     return () => loop.stop();
   }, [progress, done, currentPointPulse]);
 
-  // Озвучка буквы при старте
+  // Озвучка при старте
   useEffect(() => {
     schedule(() => {
       Speech.stop();
@@ -316,7 +350,6 @@ export default function TraceLetterScreen() {
     bannerScale.setValue(0);
   }, [letterIndex, bannerScale]);
 
-  // ─── Проверка: попал ли палец в текущую точку ──────────
   const checkTouch = useCallback(
     (x: number, y: number) => {
       if (doneRef.current) return;
@@ -325,13 +358,13 @@ export default function TraceLetterScreen() {
       if (idx >= wp.length) return;
 
       const target = wp[idx];
-      const tx = target[0] * BOARD_SIZE;
-      const ty = target[1] * BOARD_SIZE;
+      const tx = target[0] * boardSize;
+      const ty = target[1] * boardSize;
       const dx = x - tx;
       const dy = y - ty;
       const dist = Math.hypot(dx, dy);
 
-      if (dist < HIT_RADIUS) {
+      if (dist < hitRadius) {
         const next = idx + 1;
         setProgress(next);
         progressRef.current = next;
@@ -346,7 +379,7 @@ export default function TraceLetterScreen() {
         }
       }
     },
-    [currentLetter.letter],
+    [currentLetter.letter, boardSize, hitRadius],
   );
 
   const panResponder = useMemo(
@@ -396,12 +429,9 @@ export default function TraceLetterScreen() {
     (async () => {
       const total = await addStars(1);
       setStars(total);
-
-      // ─── УВЕЛИЧИВАЕМ СЧЁТЧИК ОБВЕДЁННЫХ БУКВ ────────
       const next = await incrementBestScore('traceLetters', 1);
       setTotalTraced(next);
       setSessionCount((s) => s + 1);
-      // ──────────────────────────────────────────────
     })();
 
     schedule(() => {
@@ -420,8 +450,8 @@ export default function TraceLetterScreen() {
     return currentLetter.segments.map((seg, segIdx) => {
       let d = '';
       seg.forEach((pt, i) => {
-        const x = pt[0] * BOARD_SIZE;
-        const y = pt[1] * BOARD_SIZE;
+        const x = pt[0] * boardSize;
+        const y = pt[1] * boardSize;
         d += i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`;
       });
       return (
@@ -429,14 +459,14 @@ export default function TraceLetterScreen() {
           key={segIdx}
           d={d}
           stroke="#D9CDB4"
-          strokeWidth={18}
+          strokeWidth={strokeWidth}
           fill="none"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
       );
     });
-  }, [currentLetter.segments]);
+  }, [currentLetter.segments, boardSize, strokeWidth]);
 
   const progressPath = useMemo(() => {
     if (progress === 0) return null;
@@ -444,64 +474,118 @@ export default function TraceLetterScreen() {
     if (passed.length < 2) return null;
     let d = '';
     passed.forEach((pt, i) => {
-      const x = pt[0] * BOARD_SIZE;
-      const y = pt[1] * BOARD_SIZE;
+      const x = pt[0] * boardSize;
+      const y = pt[1] * boardSize;
       d += i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`;
     });
     return (
       <Path
         d={d}
         stroke="#6BCB77"
-        strokeWidth={16}
+        strokeWidth={progressStrokeWidth}
         fill="none"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
     );
-  }, [progress, waypoints]);
+  }, [progress, waypoints, boardSize, progressStrokeWidth]);
 
   const currentTarget = progress < totalPoints ? waypoints[progress] : null;
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.topBar}>
+      {/* Шапка */}
+      <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
         <TouchableOpacity
-          style={styles.backButton}
+          style={{
+            width: r.s(44),
+            height: topBarH,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
           onPress={() => {
             playSfx('click');
             router.back();
           }}
         >
-          <Text style={styles.backButtonText}>←</Text>
+          <Text
+            style={{
+              fontSize: backBtnSize,
+              color: '#4D96FF',
+              fontWeight: 'bold',
+              lineHeight: backBtnSize + 2,
+            }}
+          >
+            ←
+          </Text>
         </TouchableOpacity>
 
-        <View style={styles.scoreBox}>
-          <Text style={styles.scoreLabel}>Сейчас</Text>
-          <Text style={styles.scoreValue}>{sessionCount}</Text>
+        <View
+          style={[
+            styles.scoreBox,
+            {
+              minWidth: scoreBoxMinW,
+              paddingHorizontal: r.s(8),
+              paddingVertical: r.s(3),
+              borderRadius: r.s(12),
+              marginHorizontal: r.s(2),
+            },
+          ]}
+        >
+          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Сейчас</Text>
+          <Text style={[styles.scoreValue, { fontSize: scoreValueSize }]}>{sessionCount}</Text>
         </View>
 
-        <View style={styles.scoreBox}>
-          <Text style={styles.scoreLabel}>Всего</Text>
-          <Text style={[styles.scoreValue, { color: '#B8860B' }]}>🏅 {totalTraced}</Text>
+        <View
+          style={[
+            styles.scoreBox,
+            {
+              minWidth: scoreBoxMinW,
+              paddingHorizontal: r.s(8),
+              paddingVertical: r.s(3),
+              borderRadius: r.s(12),
+              marginHorizontal: r.s(2),
+            },
+          ]}
+        >
+          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Всего</Text>
+          <Text style={[styles.scoreValue, { fontSize: scoreValueSize, color: '#B8860B' }]}>
+            🏅 {totalTraced}
+          </Text>
         </View>
 
-        <View style={styles.scoreBox}>
-          <Text style={styles.scoreLabel}>Звёзды</Text>
-          <Text style={[styles.scoreValue, { color: '#B8860B' }]}>⭐ {stars}</Text>
+        <View
+          style={[
+            styles.scoreBox,
+            {
+              minWidth: scoreBoxMinW,
+              paddingHorizontal: r.s(8),
+              paddingVertical: r.s(3),
+              borderRadius: r.s(12),
+              marginHorizontal: r.s(2),
+            },
+          ]}
+        >
+          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Звёзды</Text>
+          <Text style={[styles.scoreValue, { fontSize: scoreValueSize, color: '#B8860B' }]}>
+            ⭐ {stars}
+          </Text>
         </View>
-
-        <View style={{ width: 50 }} />
       </View>
 
-      <View style={styles.hintBar}>
-        <Text style={styles.hintText}>Веди пальцем по точкам, чтобы нарисовать букву</Text>
+      {/* Подсказка */}
+      <View style={[styles.hintBar, { height: hintH }]}>
+        <Text style={[styles.hintText, { fontSize: r.s(r.isSmall ? 11 : 14) }]} numberOfLines={1}>
+          Веди пальцем по точкам, чтобы нарисовать букву
+        </Text>
       </View>
 
-      <View style={styles.mainArea}>
-        {/* ЛЕВАЯ ПАНЕЛЬ: буквы-миниатюры */}
-        <View style={styles.sidePanel}>
-          <Text style={styles.panelTitle}>Буквы</Text>
-          <View style={styles.lettersGrid}>
+      {/* Основная зона */}
+      <View style={[styles.mainArea, { paddingHorizontal: paddingH }]}>
+        {/* ЛЕВАЯ ПАНЕЛЬ — буквы-миниатюры */}
+        <View style={[styles.sidePanel, { width: panelW }]}>
+          <Text style={[styles.panelTitle, { fontSize: panelTitleSize }]}>Буквы</Text>
+          <View style={[styles.lettersGrid, { width: panelW }]}>
             {LETTERS.map((item, i) => {
               const isCurrent = i === letterIndex;
               const isDone = i < letterIndex;
@@ -514,12 +598,26 @@ export default function TraceLetterScreen() {
                   }}
                   style={[
                     styles.miniLetter,
+                    {
+                      width: miniLetterSize,
+                      height: miniLetterSize,
+                      borderRadius: r.s(8),
+                      margin: miniLetterGap / 2,
+                    },
                     isCurrent && styles.miniLetterCurrent,
                     isDone && styles.miniLetterDone,
                   ]}
                   activeOpacity={0.7}
                 >
-                  <Text style={[styles.miniLetterText, isCurrent && styles.miniLetterTextCurrent]}>
+                  <Text
+                    style={[
+                      styles.miniLetterText,
+                      {
+                        fontSize: miniLetterFont,
+                        color: isCurrent ? '#FFFFFF' : '#4A4A4A',
+                      },
+                    ]}
+                  >
                     {item.letter}
                   </Text>
                 </TouchableOpacity>
@@ -528,27 +626,34 @@ export default function TraceLetterScreen() {
           </View>
         </View>
 
-        {/* ЦЕНТР: доска */}
+        {/* ЦЕНТР — доска */}
         <View style={styles.boardArea}>
           <View
             {...panResponder.panHandlers}
-            style={[styles.board, { width: BOARD_SIZE, height: BOARD_SIZE }]}
+            style={[
+              styles.board,
+              {
+                width: boardSize,
+                height: boardSize,
+                borderRadius: r.s(20),
+              },
+            ]}
           >
-            <Svg width={BOARD_SIZE} height={BOARD_SIZE}>
+            <Svg width={boardSize} height={boardSize}>
               {letterPaths}
               {progressPath}
               {currentLetter.segments.map((seg, segIdx) => (
                 <React.Fragment key={`dots-${segIdx}`}>
                   <Circle
-                    cx={seg[0][0] * BOARD_SIZE}
-                    cy={seg[0][1] * BOARD_SIZE}
-                    r={7}
+                    cx={seg[0][0] * boardSize}
+                    cy={seg[0][1] * boardSize}
+                    r={dotRadius}
                     fill="#4D96FF"
                   />
                   <Circle
-                    cx={seg[seg.length - 1][0] * BOARD_SIZE}
-                    cy={seg[seg.length - 1][1] * BOARD_SIZE}
-                    r={7}
+                    cx={seg[seg.length - 1][0] * boardSize}
+                    cy={seg[seg.length - 1][1] * boardSize}
+                    r={dotRadius}
                     fill="#FF6B6B"
                   />
                 </React.Fragment>
@@ -561,8 +666,12 @@ export default function TraceLetterScreen() {
                 style={[
                   styles.pulseTarget,
                   {
-                    left: currentTarget[0] * BOARD_SIZE - 22,
-                    top: currentTarget[1] * BOARD_SIZE - 22,
+                    width: pulseSize,
+                    height: pulseSize,
+                    borderRadius: pulseSize / 2,
+                    borderWidth: r.isSmall ? 3 : 4,
+                    left: currentTarget[0] * boardSize - pulseSize / 2,
+                    top: currentTarget[1] * boardSize - pulseSize / 2,
                     transform: [{ scale: currentPointPulse }],
                   },
                 ]}
@@ -571,34 +680,82 @@ export default function TraceLetterScreen() {
           </View>
 
           {/* Прогресс-бар */}
-          <View style={styles.progressBarWrap}>
-            <View style={styles.progressBarBg}>
+          <View style={[styles.progressBarWrap, { marginTop: r.s(8), width: boardSize }]}>
+            <View
+              style={[
+                styles.progressBarBg,
+                { height: progressBarH, borderRadius: progressBarH / 2 },
+              ]}
+            >
               <View
-                style={[
-                  styles.progressBarFill,
-                  {
-                    width: `${(progress / totalPoints) * 100}%`,
-                  },
-                ]}
+                style={[styles.progressBarFill, { width: `${(progress / totalPoints) * 100}%` }]}
               />
             </View>
-            <Text style={styles.progressText}>
+            <Text
+              style={[
+                styles.progressText,
+                {
+                  fontSize: progressTextSize,
+                  marginLeft: r.s(6),
+                },
+              ]}
+            >
               {progress}/{totalPoints}
             </Text>
           </View>
         </View>
 
-        {/* ПРАВАЯ ПАНЕЛЬ: счёт + skip */}
-        <View style={styles.sidePanel}>
-          <Text style={styles.panelTitle}>Буква</Text>
+        {/* ПРАВАЯ ПАНЕЛЬ — буква и skip */}
+        <View style={[styles.sidePanel, { width: panelW }]}>
+          <Text style={[styles.panelTitle, { fontSize: panelTitleSize }]}>Буква</Text>
 
-          <View style={styles.scoreCircle}>
-            <Text style={styles.letterValue}>{currentLetter.letter}</Text>
+          <View
+            style={[
+              styles.scoreCircle,
+              {
+                width: scoreCircleSize,
+                height: scoreCircleSize,
+                borderRadius: scoreCircleSize / 2,
+                borderWidth: r.isSmall ? 3 : 4,
+                marginBottom: r.s(8),
+              },
+            ]}
+          >
+            <Text
+              style={{
+                fontSize: letterValueSize,
+                fontWeight: 'bold',
+                color: '#4D96FF',
+                lineHeight: letterValueSize + 4,
+              }}
+            >
+              {currentLetter.letter}
+            </Text>
           </View>
 
-          <TouchableOpacity style={styles.skipButton} onPress={handleSkip} activeOpacity={0.8}>
-            <Text style={styles.skipIcon}>⏭️</Text>
-            <Text style={styles.skipLabel}>Пропустить</Text>
+          <TouchableOpacity
+            style={[
+              styles.skipButton,
+              {
+                width: panelW - r.s(16),
+                height: skipBtnH,
+                borderRadius: r.s(12),
+              },
+            ]}
+            onPress={handleSkip}
+            activeOpacity={0.8}
+          >
+            <Text style={{ fontSize: skipIconSize }}>⏭️</Text>
+            <Text
+              style={{
+                fontSize: skipBtnFont,
+                fontWeight: 'bold',
+                color: '#FFFFFF',
+                marginTop: r.s(1),
+              }}
+            >
+              Пропустить
+            </Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -606,10 +763,48 @@ export default function TraceLetterScreen() {
       {/* Баннер успеха */}
       {done && (
         <View style={styles.bannerOverlay} pointerEvents="none">
-          <Animated.View style={[styles.bannerCard, { transform: [{ scale: bannerScale }] }]}>
-            <Text style={styles.bannerLetter}>{currentLetter.letter}</Text>
-            <Text style={styles.bannerText}>Молодец!</Text>
-            <Text style={styles.bannerStars}>+1 ⭐</Text>
+          <Animated.View
+            style={[
+              styles.bannerCard,
+              {
+                paddingHorizontal: bannerPadding,
+                paddingVertical: bannerPadding * 0.6,
+                borderRadius: bannerRadius,
+                minWidth: bannerMinW,
+                transform: [{ scale: bannerScale }],
+              },
+            ]}
+          >
+            <Text
+              style={{
+                fontSize: bannerLetterSize,
+                fontWeight: 'bold',
+                color: '#6BCB77',
+                lineHeight: bannerLetterSize + 6,
+              }}
+            >
+              {currentLetter.letter}
+            </Text>
+            <Text
+              style={{
+                fontSize: bannerTextSize,
+                fontWeight: 'bold',
+                color: '#4A4A4A',
+                marginTop: r.s(4),
+              }}
+            >
+              Молодец!
+            </Text>
+            <Text
+              style={{
+                fontSize: bannerStarsSize,
+                fontWeight: 'bold',
+                color: '#FFB800',
+                marginTop: r.s(2),
+              }}
+            >
+              +1 ⭐
+            </Text>
           </Animated.View>
         </View>
       )}
@@ -621,58 +816,44 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#FFF8E7' },
 
   topBar: {
-    height: TOP_BAR_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 10,
   },
-  backButton: { padding: 8, width: 50, alignItems: 'center' },
-  backButtonText: { fontSize: 34, color: '#4D96FF', fontWeight: 'bold', lineHeight: 36 },
 
   scoreBox: {
     alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    minWidth: 65,
-    marginHorizontal: 2,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 3,
     elevation: 2,
   },
-  scoreLabel: { fontSize: 9, color: '#8A8A8A' },
-  scoreValue: { fontSize: 14, fontWeight: 'bold', color: '#4D96FF' },
+  scoreLabel: { color: '#8A8A8A' },
+  scoreValue: { fontWeight: 'bold', color: '#4D96FF' },
 
   hintBar: {
-    height: HINT_HEIGHT,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  hintText: { fontSize: 14, color: '#8A8A8A' },
+  hintText: { color: '#8A8A8A', textAlign: 'center' },
 
   mainArea: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: PADDING_H / 2,
-    paddingBottom: SAFE_BOTTOM,
   },
 
   sidePanel: {
-    width: PANEL_W,
     alignItems: 'center',
     justifyContent: 'center',
   },
   panelTitle: {
-    fontSize: 12,
     fontWeight: '600',
     color: '#8A8A8A',
-    marginBottom: 8,
+    marginBottom: 6,
   },
 
   lettersGrid: {
@@ -680,13 +861,8 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
-    width: PANEL_W,
   },
   miniLetter: {
-    width: 34,
-    height: 34,
-    borderRadius: 8,
-    margin: 3,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
@@ -704,12 +880,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#6BCB77',
   },
   miniLetterText: {
-    fontSize: 17,
     fontWeight: 'bold',
-    color: '#4A4A4A',
-  },
-  miniLetterTextCurrent: {
-    color: '#FFFFFF',
   },
 
   boardArea: {
@@ -719,7 +890,6 @@ const styles = StyleSheet.create({
   },
   board: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 24,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.12,
@@ -730,10 +900,6 @@ const styles = StyleSheet.create({
   },
   pulseTarget: {
     position: 'absolute',
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 4,
     borderColor: '#FFB800',
     backgroundColor: 'rgba(255, 184, 0, 0.25)',
   },
@@ -741,14 +907,10 @@ const styles = StyleSheet.create({
   progressBarWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 12,
-    width: BOARD_SIZE,
   },
   progressBarBg: {
     flex: 1,
-    height: 10,
     backgroundColor: '#EFE7D6',
-    borderRadius: 5,
     overflow: 'hidden',
   },
   progressBarFill: {
@@ -757,56 +919,33 @@ const styles = StyleSheet.create({
     borderRadius: 5,
   },
   progressText: {
-    fontSize: 12,
     fontWeight: 'bold',
     color: '#8A8A8A',
-    marginLeft: 8,
     minWidth: 50,
     textAlign: 'right',
   },
 
   scoreCircle: {
-    width: 82,
-    height: 82,
-    borderRadius: 41,
     backgroundColor: '#FFFFFF',
-    borderWidth: 4,
     borderColor: '#4D96FF',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 12,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.12,
     shadowRadius: 6,
     elevation: 3,
   },
-  letterValue: {
-    fontSize: 40,
-    fontWeight: 'bold',
-    color: '#4D96FF',
-    lineHeight: 44,
-  },
 
   skipButton: {
-    marginTop: 10,
-    width: PANEL_W - 24,
-    paddingVertical: 10,
     backgroundColor: '#FF6B6B',
-    borderRadius: 14,
     alignItems: 'center',
+    justifyContent: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.2,
     shadowRadius: 5,
     elevation: 4,
-  },
-  skipIcon: { fontSize: 22 },
-  skipLabel: {
-    fontSize: 11,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-    marginTop: 1,
   },
 
   bannerOverlay: {
@@ -819,12 +958,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   bannerCard: {
-    paddingHorizontal: 40,
-    paddingVertical: 24,
     backgroundColor: '#FFFFFF',
-    borderRadius: 26,
     alignItems: 'center',
-    minWidth: 220,
     borderWidth: 4,
     borderColor: '#6BCB77',
     shadowColor: '#000',
@@ -832,23 +967,5 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.28,
     shadowRadius: 14,
     elevation: 14,
-  },
-  bannerLetter: {
-    fontSize: 96,
-    fontWeight: 'bold',
-    color: '#6BCB77',
-    lineHeight: 100,
-  },
-  bannerText: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: '#4A4A4A',
-    marginTop: 4,
-  },
-  bannerStars: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#FFB800',
-    marginTop: 4,
   },
 });

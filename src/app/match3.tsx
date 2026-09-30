@@ -1,18 +1,11 @@
 import * as Speech from 'expo-speech';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
-import { addStars, getBestScores, getStars, updateBestScore } from '../utils/storage';
 
-import {
-  View,
-  Text,
-  StyleSheet,
-  SafeAreaView,
-  TouchableOpacity,
-  Dimensions,
-  Animated,
-} from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, Animated } from 'react-native';
+import { addStars, getStars, getBestScores, updateBestScore } from '../utils/storage';
 
 // ─── Игровые элементы ────────────────────────────────────
 type TileType = {
@@ -33,15 +26,6 @@ const TILES: TileType[] = [
 const GRID_SIZE = 4;
 const MATCH_MIN = 3;
 const STARS_PER_MATCH = 8;
-
-const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
-const TOP_BAR_HEIGHT = 56;
-const HINT_HEIGHT = 36;
-const PANEL_W = 110;
-
-const GRID_AVAIL_H = SCREEN_H - TOP_BAR_HEIGHT - HINT_HEIGHT - 20;
-const GRID_AVAIL_W = SCREEN_W - PANEL_W * 2 - 40;
-const CELL_SIZE = Math.floor(Math.min(GRID_AVAIL_H / GRID_SIZE, GRID_AVAIL_W / GRID_SIZE));
 
 type Grid = (number | null)[][];
 type CellPos = { r: number; c: number };
@@ -131,13 +115,11 @@ function hasPossibleMoves(grid: Grid): boolean {
   return false;
 }
 
-// ─── Генерация поля БЕЗ готовых троек и С ГАРАНТИРОВАННЫМ ходом ──
+// ─── Генерация поля с гарантированным ходом ─────────────
 function createInitialGrid(): Grid {
-  // Пробуем до 50 раз, пока не получим «живое» поле
   for (let attempt = 0; attempt < 50; attempt++) {
     const grid: Grid = [];
 
-    // 1. Генерируем поле без уже собранных троек
     for (let r = 0; r < GRID_SIZE; r++) {
       const row: (number | null)[] = [];
       for (let c = 0; c < GRID_SIZE; c++) {
@@ -155,13 +137,9 @@ function createInitialGrid(): Grid {
       grid.push(row);
     }
 
-    // 2. Проверяем, что есть хотя бы один возможный ход
-    if (hasPossibleMoves(grid)) {
-      return grid;
-    }
+    if (hasPossibleMoves(grid)) return grid;
   }
 
-  // Резервный вариант — если 50 раз не повезло (крайне маловероятно)
   return [
     [0, 1, 2, 3],
     [1, 2, 3, 0],
@@ -181,6 +159,51 @@ function firstTileInMatches(grid: Grid, matched: Set<string>): number | null {
 
 export default function Match3Screen() {
   const router = useRouter();
+  const r = useResponsive();
+
+  // ─── Адаптивные размеры ────────────────────────────────
+  const paddingH = r.padding;
+  const topBarH = r.s(r.isSmall ? 44 : 52);
+  const hintBarH = r.s(r.isSmall ? 26 : 32);
+
+  // Ширина боковых панелей
+  const panelW = r.isSmall ? r.s(72) : r.isTablet ? r.s(140) : r.s(110);
+
+  // Доступная ширина под сетку
+  const availW = r.width - panelW * 2 - paddingH * 2 - r.s(16);
+  // Доступная высота под сетку
+  const availH = r.height - topBarH - hintBarH - r.s(16);
+
+  // Размер клетки — минимум из ограничений
+  const cellByW = availW / GRID_SIZE;
+  const cellByH = availH / GRID_SIZE;
+  const cellSize = Math.max(36, Math.floor(Math.min(cellByW, cellByH)));
+  const cellGap = r.isSmall ? 2 : 4;
+
+  // Шрифт эмодзи и подписи
+  const cellEmojiSize = Math.floor((cellSize - cellGap * 2) * 0.62);
+  const collectCardH = r.isSmall ? r.s(30) : r.isTablet ? r.s(58) : r.s(46);
+  const collectEmojiSize = r.s(r.isSmall ? 16 : r.isTablet ? 32 : 24);
+  const collectLetterSize = r.s(r.isSmall ? 13 : r.isTablet ? 26 : 20);
+
+  const panelTitleSize = r.s(r.isSmall ? 9 : 12);
+  const progressCircleSize = r.s(r.isSmall ? 54 : r.isTablet ? 100 : 78);
+  const progressValueSize = r.s(r.isSmall ? 18 : r.isTablet ? 36 : 26);
+  const progressTotalSize = r.s(r.isSmall ? 8 : 10);
+  const shuffleBtnH = r.s(r.isSmall ? 42 : r.isTablet ? 70 : 56);
+  const shuffleIconSize = r.s(r.isSmall ? 18 : 26);
+  const shuffleLabelSize = r.s(r.isSmall ? 9 : 11);
+
+  const backBtnSize = r.s(r.isSmall ? 26 : 32);
+  const scoreBoxMinW = r.s(r.isSmall ? 55 : 72);
+  const scoreLabelSize = r.s(r.isSmall ? 8 : 10);
+  const scoreValueSize = r.s(r.isSmall ? 12 : 15);
+  const hintTextSize = r.s(r.isSmall ? 11 : 14);
+
+  // Баннер
+  const bannerLetterSize = r.s(r.isSmall ? 50 : r.isTablet ? 96 : 72);
+  const bannerSyllableSize = r.s(r.isSmall ? 22 : r.isTablet ? 42 : 34);
+  const bannerEmojiSize = r.s(r.isSmall ? 30 : r.isTablet ? 56 : 44);
 
   const [grid, setGrid] = useState<Grid>(() => createInitialGrid());
   const [selected, setSelected] = useState<CellPos | null>(null);
@@ -231,9 +254,9 @@ export default function Match3Screen() {
   }, []);
 
   const resetScales = useCallback(() => {
-    for (let r = 0; r < GRID_SIZE; r++) {
-      for (let c = 0; c < GRID_SIZE; c++) {
-        scales[r][c].setValue(1);
+    for (let rr = 0; rr < GRID_SIZE; rr++) {
+      for (let cc = 0; cc < GRID_SIZE; cc++) {
+        scales[rr][cc].setValue(1);
       }
     }
   }, [scales]);
@@ -301,9 +324,7 @@ export default function Match3Screen() {
       const matched = findMatches(startGrid);
 
       if (matched.size === 0) {
-        // Нет совпадений — проверяем, есть ли ходы
         if (!hasPossibleMoves(startGrid)) {
-          // Поле «мёртвое» — генерируем новое
           schedule(() => {
             resetScales();
             setGrid(createInitialGrid());
@@ -334,8 +355,8 @@ export default function Match3Screen() {
       }
 
       matched.forEach((key) => {
-        const [r, c] = key.split('-').map(Number);
-        Animated.timing(scales[r][c], {
+        const [rr, cc] = key.split('-').map(Number);
+        Animated.timing(scales[rr][cc], {
           toValue: 0,
           duration: 250,
           useNativeDriver: true,
@@ -366,8 +387,8 @@ export default function Match3Screen() {
       }
 
       schedule(() => {
-        const cleaned: Grid = startGrid.map((row, r) =>
-          row.map((tile, c) => (matched.has(`${r}-${c}`) ? null : tile)),
+        const cleaned: Grid = startGrid.map((row, rr) =>
+          row.map((tile, cc) => (matched.has(`${rr}-${cc}`) ? null : tile)),
         );
         const newGrid = applyGravity(cleaned);
         resetScales();
@@ -380,7 +401,7 @@ export default function Match3Screen() {
 
   // ─── Тап по клетке ─────────────────────────────────────
   const handleCellPress = useCallback(
-    (r: number, c: number) => {
+    (rr: number, cc: number) => {
       if (busyRef.current) return;
 
       playSfx('click');
@@ -388,21 +409,21 @@ export default function Match3Screen() {
       const sel = selectedRef.current;
 
       if (!sel) {
-        setSelected({ r, c });
+        setSelected({ r: rr, c: cc });
         return;
       }
 
-      if (sel.r === r && sel.c === c) {
+      if (sel.r === rr && sel.c === cc) {
         setSelected(null);
         return;
       }
 
-      if (areAdjacent(sel, { r, c })) {
+      if (areAdjacent(sel, { r: rr, c: cc })) {
         setSelected(null);
         busyRef.current = true;
 
         const currentGrid = gridRef.current;
-        const swapped = swapCells(currentGrid, sel, { r, c });
+        const swapped = swapCells(currentGrid, sel, { r: rr, c: cc });
         setGrid(swapped);
 
         const matched = findMatches(swapped);
@@ -417,7 +438,7 @@ export default function Match3Screen() {
           schedule(() => processCascades(swapped, 0), 150);
         }
       } else {
-        setSelected({ r, c });
+        setSelected({ r: rr, c: cc });
       }
     },
     [processCascades, schedule],
@@ -436,60 +457,149 @@ export default function Match3Screen() {
   }, [resetScales]);
 
   const progressPercent = Math.round((starProgress / STARS_PER_MATCH) * 100);
-
   const isOnRecord = score > 0 && score >= bestScore && score > 0;
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.topBar}>
+      {/* Шапка */}
+      <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
         <TouchableOpacity
-          style={styles.backButton}
+          style={{
+            width: r.s(44),
+            height: topBarH,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
           onPress={() => {
             playSfx('click');
             router.back();
           }}
         >
-          <Text style={styles.backButtonText}>←</Text>
+          <Text
+            style={{
+              fontSize: backBtnSize,
+              color: '#4D96FF',
+              fontWeight: 'bold',
+              lineHeight: backBtnSize + 2,
+            }}
+          >
+            ←
+          </Text>
         </TouchableOpacity>
 
-        <View style={styles.scoreBox}>
-          <Text style={styles.scoreLabel}>
-            {isOnRecord && score > bestScore - 1 ? '🏅 Рекорд!' : 'Очки'}
+        <View
+          style={[
+            styles.scoreBox,
+            {
+              minWidth: scoreBoxMinW,
+              paddingHorizontal: r.s(8),
+              paddingVertical: r.s(3),
+              borderRadius: r.s(12),
+              marginHorizontal: r.s(3),
+            },
+          ]}
+        >
+          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>
+            {isOnRecord ? '🏅 Рекорд!' : 'Очки'}
           </Text>
-          <Text style={[styles.scoreValue, isOnRecord && { color: '#6BCB77' }]}>{score}</Text>
+          <Text
+            style={[
+              styles.scoreValue,
+              {
+                fontSize: scoreValueSize,
+                color: isOnRecord ? '#6BCB77' : '#4D96FF',
+              },
+            ]}
+          >
+            {score}
+          </Text>
         </View>
 
-        <View style={styles.scoreBox}>
-          <Text style={styles.scoreLabel}>Рекорд</Text>
-          <Text style={[styles.scoreValue, { color: '#B8860B' }]}>🏅 {bestScore}</Text>
+        <View
+          style={[
+            styles.scoreBox,
+            {
+              minWidth: scoreBoxMinW,
+              paddingHorizontal: r.s(8),
+              paddingVertical: r.s(3),
+              borderRadius: r.s(12),
+              marginHorizontal: r.s(3),
+            },
+          ]}
+        >
+          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Рекорд</Text>
+          <Text style={[styles.scoreValue, { fontSize: scoreValueSize, color: '#B8860B' }]}>
+            🏅 {bestScore}
+          </Text>
         </View>
 
-        <View style={styles.scoreBox}>
-          <Text style={styles.scoreLabel}>Звёзды</Text>
-          <Text style={[styles.scoreValue, { color: '#B8860B' }]}>⭐ {stars}</Text>
+        <View
+          style={[
+            styles.scoreBox,
+            {
+              minWidth: scoreBoxMinW,
+              paddingHorizontal: r.s(8),
+              paddingVertical: r.s(3),
+              borderRadius: r.s(12),
+              marginHorizontal: r.s(3),
+            },
+          ]}
+        >
+          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Звёзды</Text>
+          <Text style={[styles.scoreValue, { fontSize: scoreValueSize, color: '#B8860B' }]}>
+            ⭐ {stars}
+          </Text>
         </View>
       </View>
 
-      <View style={styles.hintBar}>
-        <Text style={styles.hintText}>Тапни на картинку, потом на соседнюю</Text>
+      {/* Подсказка */}
+      <View style={[styles.hintBar, { height: hintBarH }]}>
+        <Text style={[styles.hintText, { fontSize: hintTextSize }]}>
+          Тапни на картинку, потом на соседнюю
+        </Text>
       </View>
 
-      <View style={styles.mainArea}>
-        {/* ЛЕВАЯ ПАНЕЛЬ: коллекция */}
-        <View style={styles.sidePanel}>
-          <Text style={styles.panelTitle}>Собрано</Text>
+      {/* Основная зона: левая панель / сетка / правая панель */}
+      <View style={[styles.mainArea, { paddingHorizontal: paddingH }]}>
+        {/* ЛЕВАЯ ПАНЕЛЬ — коллекция */}
+        <View style={[styles.sidePanel, { width: panelW }]}>
+          <Text style={[styles.panelTitle, { fontSize: panelTitleSize }]}>Собрано</Text>
           {TILES.map((t, i) => {
             const isCollected = collected.has(i);
             return (
               <View
                 key={i}
-                style={[styles.collectCard, { backgroundColor: isCollected ? t.color : '#EFE7D6' }]}
+                style={[
+                  styles.collectCard,
+                  {
+                    width: panelW - r.s(12),
+                    height: collectCardH,
+                    borderRadius: r.s(10),
+                    marginVertical: r.s(r.isSmall ? 2 : 3),
+                    backgroundColor: isCollected ? t.color : '#EFE7D6',
+                  },
+                ]}
               >
-                <Text style={[styles.collectEmoji, { opacity: isCollected ? 1 : 0.25 }]}>
+                <Text
+                  style={[
+                    styles.collectEmoji,
+                    {
+                      fontSize: collectEmojiSize,
+                      marginRight: r.s(5),
+                      opacity: isCollected ? 1 : 0.25,
+                    },
+                  ]}
+                >
                   {t.emoji}
                 </Text>
                 <Text
-                  style={[styles.collectLetter, { color: isCollected ? '#FFFFFF' : '#B0A088' }]}
+                  style={[
+                    styles.collectLetter,
+                    {
+                      fontSize: collectLetterSize,
+                      color: isCollected ? '#FFFFFF' : '#B0A088',
+                    },
+                  ]}
                 >
                   {t.letter}
                 </Text>
@@ -498,42 +608,50 @@ export default function Match3Screen() {
           })}
         </View>
 
-        {/* ЦЕНТР: игровое поле */}
+        {/* ЦЕНТР — игровое поле */}
         <View style={styles.gridArea}>
-          <View style={styles.gridWrapper}>
-            {grid.map((row, r) => (
-              <View key={r} style={styles.gridRow}>
-                {row.map((tileIdx, c) => {
-                  const isSelected = selected?.r === r && selected?.c === c;
+          <View
+            style={[
+              styles.gridWrapper,
+              {
+                padding: cellGap,
+                borderRadius: r.s(16),
+              },
+            ]}
+          >
+            {grid.map((row, rowIdx) => (
+              <View key={rowIdx} style={styles.gridRow}>
+                {row.map((tileIdx, colIdx) => {
+                  const isSelected = selected?.r === rowIdx && selected?.c === colIdx;
                   const tile = tileIdx !== null ? TILES[tileIdx] : null;
                   return (
                     <Animated.View
-                      key={c}
+                      key={colIdx}
                       style={[
                         styles.cellWrap,
                         {
-                          width: CELL_SIZE,
-                          height: CELL_SIZE,
-                          transform: [{ scale: scales[r][c] }],
+                          width: cellSize,
+                          height: cellSize,
+                          transform: [{ scale: scales[rowIdx][colIdx] }],
                         },
                       ]}
                     >
                       <TouchableOpacity
                         activeOpacity={0.7}
-                        onPress={() => handleCellPress(r, c)}
+                        onPress={() => handleCellPress(rowIdx, colIdx)}
                         style={[
                           styles.cell,
                           {
-                            width: CELL_SIZE - 6,
-                            height: CELL_SIZE - 6,
-                            borderRadius: (CELL_SIZE - 6) * 0.25,
+                            width: cellSize - cellGap * 2,
+                            height: cellSize - cellGap * 2,
+                            borderRadius: (cellSize - cellGap * 2) * 0.25,
                             backgroundColor: tile ? tile.color : '#EEE',
                           },
                           isSelected && styles.cellSelected,
                         ]}
                       >
                         {tile && (
-                          <Text style={[styles.cellEmoji, { fontSize: (CELL_SIZE - 6) * 0.62 }]}>
+                          <Text style={[styles.cellEmoji, { fontSize: cellEmojiSize }]}>
                             {tile.emoji}
                           </Text>
                         )}
@@ -546,32 +664,70 @@ export default function Match3Screen() {
           </View>
         </View>
 
-        {/* ПРАВАЯ ПАНЕЛЬ: прогресс + shuffle */}
-        <View style={styles.sidePanel}>
-          <Text style={styles.panelTitle}>До звезды</Text>
+        {/* ПРАВАЯ ПАНЕЛЬ — прогресс + shuffle */}
+        <View style={[styles.sidePanel, { width: panelW }]}>
+          <Text style={[styles.panelTitle, { fontSize: panelTitleSize }]}>До звезды</Text>
 
-          <View style={styles.progressCircleWrap}>
-            <View style={styles.progressCircle}>
-              <Text style={styles.progressValue}>{starProgress}</Text>
-              <Text style={styles.progressTotal}>из {STARS_PER_MATCH}</Text>
-            </View>
+          <View
+            style={[
+              styles.progressCircle,
+              {
+                width: progressCircleSize,
+                height: progressCircleSize,
+                borderRadius: progressCircleSize / 2,
+                borderWidth: r.isSmall ? 3 : 4,
+                marginBottom: r.s(6),
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.progressValue,
+                { fontSize: progressValueSize, lineHeight: progressValueSize + 2 },
+              ]}
+            >
+              {starProgress}
+            </Text>
+            <Text style={[styles.progressTotal, { fontSize: progressTotalSize }]}>
+              из {STARS_PER_MATCH}
+            </Text>
           </View>
 
-          <View style={styles.progressBarBg}>
+          <View
+            style={[
+              styles.progressBarBg,
+              {
+                width: panelW - r.s(24),
+                height: r.s(6),
+                borderRadius: r.s(3),
+                marginBottom: r.s(10),
+              },
+            ]}
+          >
             <View style={[styles.progressBarFill, { width: `${progressPercent}%` }]} />
           </View>
 
           <TouchableOpacity
-            style={styles.shuffleButton}
+            style={[
+              styles.shuffleButton,
+              {
+                width: panelW - r.s(12),
+                height: shuffleBtnH,
+                borderRadius: r.s(14),
+              },
+            ]}
             onPress={handleShuffle}
             activeOpacity={0.8}
           >
-            <Text style={styles.shuffleIcon}>🔀</Text>
-            <Text style={styles.shuffleLabel}>Мешать</Text>
+            <Text style={{ fontSize: shuffleIconSize }}>🔀</Text>
+            <Text style={[styles.shuffleLabel, { fontSize: shuffleLabelSize, marginTop: r.s(1) }]}>
+              Мешать
+            </Text>
           </TouchableOpacity>
         </View>
       </View>
 
+      {/* Баннер */}
       {bannerTile && (
         <Animated.View
           pointerEvents="none"
@@ -583,17 +739,54 @@ export default function Match3Screen() {
             },
           ]}
         >
-          <View style={styles.bannerCard}>
-            <Text style={styles.bannerLetter}>{bannerTile.letter}</Text>
+          <View
+            style={[
+              styles.bannerCard,
+              {
+                paddingHorizontal: r.s(24),
+                paddingVertical: r.s(16),
+                borderRadius: r.s(22),
+                minWidth: r.s(180),
+                borderWidth: 4,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.bannerLetter,
+                {
+                  fontSize: bannerLetterSize,
+                  lineHeight: bannerLetterSize + 8,
+                },
+              ]}
+            >
+              {bannerTile.letter}
+            </Text>
             <View style={styles.bannerSyllablesRow}>
               {bannerTile.syllables.map((syl, i) => (
                 <React.Fragment key={i}>
-                  <Text style={styles.bannerSyllable}>{syl}</Text>
-                  {i < bannerTile.syllables.length - 1 && <Text style={styles.bannerDash}>·</Text>}
+                  <Text style={[styles.bannerSyllable, { fontSize: bannerSyllableSize }]}>
+                    {syl}
+                  </Text>
+                  {i < bannerTile.syllables.length - 1 && (
+                    <Text
+                      style={[
+                        styles.bannerDash,
+                        {
+                          fontSize: bannerSyllableSize,
+                          marginHorizontal: r.s(5),
+                        },
+                      ]}
+                    >
+                      ·
+                    </Text>
+                  )}
                 </React.Fragment>
               ))}
             </View>
-            <Text style={styles.bannerEmoji}>{bannerTile.emoji}</Text>
+            <Text style={[styles.bannerEmoji, { fontSize: bannerEmojiSize, marginTop: r.s(4) }]}>
+              {bannerTile.emoji}
+            </Text>
           </View>
         </Animated.View>
       )}
@@ -605,87 +798,67 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#FFF8E7' },
 
   topBar: {
-    height: TOP_BAR_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 12,
   },
-  backButton: { padding: 8, width: 56, alignItems: 'center' },
-  backButtonText: { fontSize: 38, color: '#4D96FF', fontWeight: 'bold', lineHeight: 40 },
 
   scoreBox: {
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 4,
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    minWidth: 75,
-    marginHorizontal: 3,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 3,
     elevation: 2,
   },
-  scoreLabel: { fontSize: 10, color: '#8A8A8A' },
-  scoreValue: { fontSize: 15, fontWeight: 'bold', color: '#4D96FF' },
+  scoreLabel: { color: '#8A8A8A' },
+  scoreValue: { fontWeight: 'bold' },
 
   hintBar: {
-    height: HINT_HEIGHT,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  hintText: { fontSize: 14, color: '#8A8A8A' },
+  hintText: { color: '#8A8A8A' },
 
   mainArea: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 12,
   },
 
   sidePanel: {
-    width: PANEL_W,
     alignItems: 'center',
     justifyContent: 'center',
   },
   panelTitle: {
-    fontSize: 12,
     color: '#8A8A8A',
     fontWeight: '600',
-    marginBottom: 8,
+    marginBottom: 6,
     textAlign: 'center',
   },
 
   collectCard: {
-    width: PANEL_W - 20,
-    height: 46,
-    borderRadius: 12,
-    marginVertical: 3,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.08,
-    shadowRadius: 3,
-    elevation: 2,
+    shadowRadius: 2,
+    elevation: 1,
   },
-  collectEmoji: { fontSize: 24, marginRight: 6 },
-  collectLetter: { fontSize: 20, fontWeight: 'bold' },
+  collectEmoji: {},
+  collectLetter: { fontWeight: 'bold' },
 
   gridArea: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    position: 'relative',
   },
   gridWrapper: {
-    padding: 4,
     backgroundColor: '#FFFFFF',
-    borderRadius: 18,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
@@ -702,17 +875,10 @@ const styles = StyleSheet.create({
   },
   cellEmoji: { textAlign: 'center' },
 
-  progressCircleWrap: {
-    marginBottom: 10,
-  },
   progressCircle: {
-    width: 78,
-    height: 78,
-    borderRadius: 39,
     backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 4,
     borderColor: '#FFD93D',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
@@ -721,44 +887,32 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   progressValue: {
-    fontSize: 26,
     fontWeight: 'bold',
     color: '#FFB800',
-    lineHeight: 28,
   },
-  progressTotal: { fontSize: 10, color: '#8A8A8A' },
+  progressTotal: { color: '#8A8A8A' },
 
   progressBarBg: {
-    width: PANEL_W - 24,
-    height: 8,
     backgroundColor: '#EFE7D6',
-    borderRadius: 4,
-    marginBottom: 14,
     overflow: 'hidden',
   },
   progressBarFill: {
     height: '100%',
     backgroundColor: '#FFD93D',
-    borderRadius: 4,
   },
 
   shuffleButton: {
-    width: PANEL_W - 20,
-    paddingVertical: 10,
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
     alignItems: 'center',
+    justifyContent: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.12,
     shadowRadius: 5,
     elevation: 3,
   },
-  shuffleIcon: { fontSize: 26 },
   shuffleLabel: {
-    fontSize: 11,
     color: '#8A8A8A',
-    marginTop: 2,
     fontWeight: '600',
   },
 
@@ -772,25 +926,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   bannerCard: {
-    paddingHorizontal: 32,
-    paddingVertical: 20,
     backgroundColor: '#FFFFFF',
-    borderRadius: 24,
     alignItems: 'center',
-    minWidth: 220,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.25,
     shadowRadius: 14,
     elevation: 12,
-    borderWidth: 4,
     borderColor: '#FFB800',
   },
   bannerLetter: {
-    fontSize: 72,
     fontWeight: 'bold',
     color: '#FF6B6B',
-    lineHeight: 80,
   },
   bannerSyllablesRow: {
     flexDirection: 'row',
@@ -798,19 +945,13 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   bannerSyllable: {
-    fontSize: 34,
     fontWeight: 'bold',
     color: '#4A4A4A',
     letterSpacing: 1,
   },
   bannerDash: {
-    fontSize: 34,
     fontWeight: 'bold',
     color: '#B0B0B0',
-    marginHorizontal: 6,
   },
-  bannerEmoji: {
-    fontSize: 44,
-    marginTop: 6,
-  },
+  bannerEmoji: {},
 });

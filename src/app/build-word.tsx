@@ -1,6 +1,7 @@
 import * as Speech from 'expo-speech';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
 
 import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, Animated } from 'react-native';
@@ -85,10 +86,6 @@ const WORDS: Word[] = [
   { emoji: '🌲', syllables: [{ text: 'ЕЛЬ', sound: 'ель' }] },
 ];
 
-const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
-const TOP_BAR_HEIGHT = 56;
-const HINT_HEIGHT = 36;
-
 function shuffle<T>(arr: T[]): T[] {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
@@ -110,14 +107,13 @@ let nextId = 1;
 
 export default function BuildWordScreen() {
   const router = useRouter();
+  const r = useResponsive();
 
   const [wordIndex, setWordIndex] = useState(0);
   const [shuffled, setShuffled] = useState<ShuffledSyllable[]>([]);
   const [placed, setPlaced] = useState<(ShuffledSyllable | null)[]>([]);
   const [stars, setStars] = useState(0);
-  // Счётчик за сессию (для текущего визита)
   const [sessionCount, setSessionCount] = useState(0);
-  // Всего собрано за всё время (для отображения рекорда)
   const [totalBuilt, setTotalBuilt] = useState(0);
 
   const word = WORDS[wordIndex];
@@ -131,8 +127,6 @@ export default function BuildWordScreen() {
     useCallback(() => {
       refreshSoundSettings();
       getStars().then(setStars);
-
-      // Загружаем рекорд (всего собрано слов)
       getBestScores().then((b) => setTotalBuilt(b.buildWords ?? 0));
 
       return () => {
@@ -148,6 +142,44 @@ export default function BuildWordScreen() {
     pendingTimeoutsRef.current.push(id);
     return id;
   }, []);
+
+  // ─── Адаптивные размеры ────────────────────────────────
+  const paddingH = r.padding;
+  const topBarH = r.s(r.isSmall ? 44 : 52);
+  const hintH = r.s(r.isSmall ? 26 : 32);
+
+  // Эмодзи
+  const emojiSize = r.s(r.isSmall ? 60 : r.isTablet ? 140 : 100);
+
+  // Слоты — подбираем так, чтобы влезли все (обычно 2-3 слота, максимум 4)
+  // Доступная ширина с учётом отступов
+  const availW = r.width - paddingH * 2;
+  const maxSlots = Math.max(totalSlots, 3); // на всякий случай
+  const slotGap = r.s(r.isSmall ? 6 : 10);
+  const slotByW = (availW - slotGap * (maxSlots - 1) - r.s(20)) / maxSlots;
+  const slotByH = r.height * 0.22;
+  const slotW = Math.max(50, Math.floor(Math.min(slotByW, 130)));
+  const slotH = Math.max(50, Math.floor(Math.min(slotByH, 110)));
+  const slotRadius = r.s(r.isSmall ? 12 : 20);
+  const slotFont = Math.floor(slotW * 0.45);
+
+  // Кнопки со слогами внизу
+  const buttonByW = (availW - slotGap * (maxSlots - 1) - r.s(20)) / maxSlots;
+  const buttonByH = r.height * 0.2;
+  const buttonW = Math.max(50, Math.floor(Math.min(buttonByW, 150)));
+  const buttonH = Math.max(44, Math.floor(Math.min(buttonByH, 100)));
+  const buttonRadius = r.s(r.isSmall ? 12 : 20);
+  const buttonFont = Math.floor(buttonH * 0.45);
+
+  // Шапка
+  const backBtnSize = r.s(r.isSmall ? 26 : 32);
+  const scoreBoxMinW = r.s(r.isSmall ? 55 : 72);
+  const scoreLabelSize = r.s(r.isSmall ? 8 : 10);
+  const scoreValueSize = r.s(r.isSmall ? 12 : 15);
+  const skipBtnPaddingH = r.s(r.isSmall ? 6 : 10);
+  const skipTextSize = r.s(r.isSmall ? 11 : 13);
+
+  const hintTextSize = r.s(r.isSmall ? 12 : 14);
 
   // ─── Инициализация раунда ─────────────────────────────
   useEffect(() => {
@@ -169,7 +201,6 @@ export default function BuildWordScreen() {
     navigatingRef.current = false;
   }, [word, totalSlots]);
 
-  // ─── Озвучка подсказки при старте ─────────────────────
   useEffect(() => {
     schedule(() => {
       Speech.stop();
@@ -181,7 +212,6 @@ export default function BuildWordScreen() {
     }, 300);
   }, [wordIndex, schedule]);
 
-  // ─── Обработка тапа по слогу ──────────────────────────
   const handleSyllableTap = useCallback(
     (s: ShuffledSyllable) => {
       if (navigatingRef.current) return;
@@ -194,7 +224,6 @@ export default function BuildWordScreen() {
 
       if (isCorrect) {
         playSfx('correct');
-
         Speech.stop();
         Speech.speak(s.sound, {
           language: 'ru-RU',
@@ -210,7 +239,6 @@ export default function BuildWordScreen() {
         setShuffled(newShuffled);
       } else {
         playSfx('wrong');
-
         Speech.stop();
         Speech.speak('Не так', {
           language: 'ru-RU',
@@ -233,7 +261,6 @@ export default function BuildWordScreen() {
     [placed, shuffled],
   );
 
-  // ─── Проверка: собрано ли слово ───────────────────────
   useEffect(() => {
     if (placed.length === 0) return;
     if (placed.every((p) => p !== null) && !navigatingRef.current) {
@@ -253,12 +280,9 @@ export default function BuildWordScreen() {
       (async () => {
         const total = await addStars(1);
         setStars(total);
-
-        // ─── УВЕЛИЧИВАЕМ СЧЁТЧИК СОБРАННЫХ СЛОВ ────────
         const next = await incrementBestScore('buildWords', 1);
         setTotalBuilt(next);
         setSessionCount((s) => s + 1);
-        // ──────────────────────────────────────────────
       })();
 
       schedule(() => {
@@ -290,59 +314,163 @@ export default function BuildWordScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.topBar}>
+      {/* Шапка */}
+      <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
         <TouchableOpacity
-          style={styles.backButton}
+          style={{
+            width: r.s(44),
+            height: topBarH,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
           onPress={() => {
             playSfx('click');
             router.back();
           }}
         >
-          <Text style={styles.backButtonText}>←</Text>
+          <Text
+            style={{
+              fontSize: backBtnSize,
+              color: '#4D96FF',
+              fontWeight: 'bold',
+              lineHeight: backBtnSize + 2,
+            }}
+          >
+            ←
+          </Text>
         </TouchableOpacity>
 
-        <View style={styles.scoreBox}>
-          <Text style={styles.scoreLabel}>Сейчас</Text>
-          <Text style={styles.scoreValue}>{sessionCount}</Text>
+        <View
+          style={[
+            styles.scoreBox,
+            {
+              minWidth: scoreBoxMinW,
+              paddingHorizontal: r.s(8),
+              paddingVertical: r.s(3),
+              borderRadius: r.s(12),
+              marginHorizontal: r.s(2),
+            },
+          ]}
+        >
+          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Сейчас</Text>
+          <Text style={[styles.scoreValue, { fontSize: scoreValueSize }]}>{sessionCount}</Text>
         </View>
 
-        <View style={styles.scoreBox}>
-          <Text style={styles.scoreLabel}>Всего</Text>
-          <Text style={[styles.scoreValue, { color: '#B8860B' }]}>🏅 {totalBuilt}</Text>
+        <View
+          style={[
+            styles.scoreBox,
+            {
+              minWidth: scoreBoxMinW,
+              paddingHorizontal: r.s(8),
+              paddingVertical: r.s(3),
+              borderRadius: r.s(12),
+              marginHorizontal: r.s(2),
+            },
+          ]}
+        >
+          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Всего</Text>
+          <Text style={[styles.scoreValue, { fontSize: scoreValueSize, color: '#B8860B' }]}>
+            🏅 {totalBuilt}
+          </Text>
         </View>
 
-        <View style={styles.scoreBox}>
-          <Text style={styles.scoreLabel}>Звёзды</Text>
-          <Text style={[styles.scoreValue, { color: '#B8860B' }]}>⭐ {stars}</Text>
+        <View
+          style={[
+            styles.scoreBox,
+            {
+              minWidth: scoreBoxMinW,
+              paddingHorizontal: r.s(8),
+              paddingVertical: r.s(3),
+              borderRadius: r.s(12),
+              marginHorizontal: r.s(2),
+            },
+          ]}
+        >
+          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Звёзды</Text>
+          <Text style={[styles.scoreValue, { fontSize: scoreValueSize, color: '#B8860B' }]}>
+            ⭐ {stars}
+          </Text>
         </View>
 
-        <TouchableOpacity style={styles.skipButton} onPress={handleSkip}>
-          <Text style={styles.skipText}>Другое →</Text>
+        <TouchableOpacity
+          style={[
+            styles.skipButton,
+            {
+              paddingHorizontal: skipBtnPaddingH,
+              height: topBarH,
+              justifyContent: 'center',
+            },
+          ]}
+          onPress={handleSkip}
+        >
+          <Text style={{ fontSize: skipTextSize, color: '#8A8A8A', fontWeight: '600' }}>
+            Другое →
+          </Text>
         </TouchableOpacity>
       </View>
 
-      <Text style={styles.hint}>Тапни на слоги в правильном порядке</Text>
+      {/* Подсказка */}
+      <Text
+        style={[
+          styles.hint,
+          {
+            fontSize: hintTextSize,
+            height: hintH,
+            lineHeight: hintH,
+          },
+        ]}
+      >
+        Тапни на слоги в правильном порядке
+      </Text>
 
       {/* Эмодзи */}
       <View style={styles.emojiArea}>
-        <Text style={styles.emoji}>{word.emoji}</Text>
+        <Text style={{ fontSize: emojiSize }}>{word.emoji}</Text>
       </View>
 
       {/* Слоты под слоги */}
-      <View style={styles.slotsRow}>
+      <View
+        style={[
+          styles.slotsRow,
+          {
+            marginBottom: r.s(10),
+            minHeight: slotH,
+          },
+        ]}
+      >
         {placed.map((p, i) => (
-          <View key={i} style={[styles.slot, p ? styles.slotFilled : styles.slotEmpty]}>
+          <View
+            key={i}
+            style={[
+              styles.slot,
+              {
+                minWidth: slotW,
+                height: slotH,
+                marginHorizontal: slotGap / 2,
+                borderRadius: slotRadius,
+              },
+              p ? styles.slotFilled : styles.slotEmpty,
+            ]}
+          >
             {p ? (
-              <Text style={styles.slotText}>{p.text}</Text>
+              <Text style={[styles.slotText, { fontSize: slotFont }]}>{p.text}</Text>
             ) : (
-              <Text style={styles.slotPlaceholder}>•</Text>
+              <Text style={[styles.slotPlaceholder, { fontSize: slotFont }]}>•</Text>
             )}
           </View>
         ))}
       </View>
 
       {/* Доступные слоги */}
-      <View style={styles.syllablesRow}>
+      <View
+        style={[
+          styles.syllablesRow,
+          {
+            paddingBottom: r.s(16),
+            minHeight: buttonH + r.s(10),
+          },
+        ]}
+      >
         {shuffled.map((s) => {
           const shake = shakeAnims.current[s.id];
           const translateX = shake
@@ -357,9 +485,25 @@ export default function BuildWordScreen() {
                 activeOpacity={0.7}
                 onPress={() => handleSyllableTap(s)}
                 disabled={s.used}
-                style={[styles.syllableButton, s.used && styles.syllableUsed]}
+                style={[
+                  styles.syllableButton,
+                  {
+                    minWidth: buttonW,
+                    height: buttonH,
+                    paddingHorizontal: r.s(r.isSmall ? 10 : 18),
+                    marginHorizontal: slotGap / 2,
+                    borderRadius: buttonRadius,
+                  },
+                  s.used && styles.syllableUsed,
+                ]}
               >
-                <Text style={[styles.syllableText, s.used && styles.syllableTextUsed]}>
+                <Text
+                  style={[
+                    styles.syllableText,
+                    { fontSize: buttonFont },
+                    s.used && styles.syllableTextUsed,
+                  ]}
+                >
                   {s.text}
                 </Text>
               </TouchableOpacity>
@@ -375,41 +519,28 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#FFF8E7' },
 
   topBar: {
-    height: TOP_BAR_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 10,
   },
-  backButton: { padding: 8, width: 50, alignItems: 'center' },
-  backButtonText: { fontSize: 34, color: '#4D96FF', fontWeight: 'bold', lineHeight: 36 },
 
   scoreBox: {
     alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    minWidth: 65,
-    marginHorizontal: 2,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 3,
     elevation: 2,
   },
-  scoreLabel: { fontSize: 9, color: '#8A8A8A' },
-  scoreValue: { fontSize: 14, fontWeight: 'bold', color: '#4D96FF' },
+  scoreLabel: { color: '#8A8A8A' },
+  scoreValue: { fontWeight: 'bold', color: '#4D96FF' },
 
-  skipButton: { padding: 8, alignItems: 'flex-end' },
-  skipText: { fontSize: 13, color: '#8A8A8A', fontWeight: '600' },
+  skipButton: { alignItems: 'flex-end' },
 
   hint: {
-    height: HINT_HEIGHT,
     textAlign: 'center',
-    fontSize: 14,
     color: '#8A8A8A',
-    lineHeight: HINT_HEIGHT,
   },
 
   emojiArea: {
@@ -417,22 +548,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  emoji: {
-    fontSize: 100,
-  },
 
   slotsRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 20,
-    minHeight: 90,
   },
   slot: {
-    minWidth: 90,
-    height: 90,
-    marginHorizontal: 8,
-    borderRadius: 20,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -451,12 +573,10 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   slotText: {
-    fontSize: 40,
     fontWeight: 'bold',
     color: '#FFFFFF',
   },
   slotPlaceholder: {
-    fontSize: 40,
     color: '#D9CDB4',
   },
 
@@ -464,16 +584,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    paddingBottom: 30,
-    minHeight: 110,
   },
   syllableButton: {
-    minWidth: 90,
-    height: 80,
-    paddingHorizontal: 18,
-    marginHorizontal: 8,
     backgroundColor: '#4D96FF',
-    borderRadius: 20,
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#000',
@@ -489,7 +602,6 @@ const styles = StyleSheet.create({
     elevation: 0,
   },
   syllableText: {
-    fontSize: 36,
     fontWeight: 'bold',
     color: '#FFFFFF',
   },

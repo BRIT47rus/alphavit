@@ -1,17 +1,10 @@
 import * as Speech from 'expo-speech';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
 
-import {
-  View,
-  Text,
-  StyleSheet,
-  SafeAreaView,
-  TouchableOpacity,
-  Dimensions,
-  Animated,
-} from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, Animated } from 'react-native';
 import { addStars, getStars, getBestScores, updateBestScore } from '../utils/storage';
 
 const ALPHABET = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'.split('');
@@ -52,17 +45,6 @@ const LETTER_SOUNDS: { [key: string]: string } = {
   Я: 'я',
 };
 
-const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
-const TOP_BAR_HEIGHT = 56;
-const HINT_HEIGHT = 56;
-const FIELD_H = SCREEN_H - TOP_BAR_HEIGHT - HINT_HEIGHT;
-
-const BUBBLE_SIZE = Math.min(80, Math.floor(FIELD_H * 0.28));
-const BUBBLE_RADIUS = BUBBLE_SIZE / 2;
-const BUBBLE_COUNT = 7;
-const TARGET_HITS = 3;
-const TICK_MS = 33;
-
 const RESTITUTION = 0.95;
 
 const BUBBLE_COLORS = ['#FF6B6B', '#4D96FF', '#6BCB77', '#FFB800', '#A66DD4', '#FF9F1C', '#3BC9DB'];
@@ -99,10 +81,14 @@ function createBubble(
   target: string,
   forceTarget: boolean,
   excludePositions: { x: number; y: number }[],
+  screenW: number,
+  fieldH: number,
+  bubbleSize: number,
+  speedBase: number,
 ): Bubble {
   const letter = randomLetter(target, forceTarget);
-  const maxX = Math.max(1, SCREEN_W - BUBBLE_SIZE);
-  const maxY = Math.max(1, FIELD_H - BUBBLE_SIZE);
+  const maxX = Math.max(1, screenW - bubbleSize);
+  const maxY = Math.max(1, fieldH - bubbleSize);
 
   let x = 0,
     y = 0,
@@ -120,10 +106,10 @@ function createBubble(
       x = tx;
       y = ty;
     }
-    if (minDist > BUBBLE_SIZE * 1.4) break;
+    if (minDist > bubbleSize * 1.4) break;
   }
 
-  const speed = 1.4 + Math.random() * 1.2;
+  const speed = speedBase + Math.random() * (speedBase * 0.8);
   const angle = Math.random() * Math.PI * 2;
 
   return {
@@ -142,8 +128,8 @@ function createBubble(
   };
 }
 
-function resolveCollisions(bubbles: Bubble[]) {
-  const minDist = BUBBLE_RADIUS * 2;
+function resolveCollisions(bubbles: Bubble[], bubbleRadius: number) {
+  const minDist = bubbleRadius * 2;
 
   for (let i = 0; i < bubbles.length; i++) {
     const a = bubbles[i];
@@ -152,10 +138,10 @@ function resolveCollisions(bubbles: Bubble[]) {
       const b = bubbles[j];
       if (b.isPopping) continue;
 
-      const ax = a.x + BUBBLE_RADIUS;
-      const ay = a.y + BUBBLE_RADIUS;
-      const bx = b.x + BUBBLE_RADIUS;
-      const by = b.y + BUBBLE_RADIUS;
+      const ax = a.x + bubbleRadius;
+      const ay = a.y + bubbleRadius;
+      const bx = b.x + bubbleRadius;
+      const by = b.y + bubbleRadius;
 
       let dx = bx - ax;
       let dy = by - ay;
@@ -195,6 +181,57 @@ function resolveCollisions(bubbles: Bubble[]) {
 
 export default function BubblesScreen() {
   const router = useRouter();
+  const r = useResponsive();
+
+  // ─── Адаптивные размеры ────────────────────────────────
+  const paddingH = r.padding;
+  const topBarH = r.s(r.isSmall ? 44 : 52);
+  const hintBarH = r.s(r.isSmall ? 46 : 56);
+
+  // Размер шарика — от короткой стороны экрана
+  const bubbleSize = r.isSmall
+    ? Math.floor(Math.min(r.width, r.height) * 0.22)
+    : r.isTablet
+      ? Math.floor(Math.min(r.width, r.height) * 0.16)
+      : Math.floor(Math.min(r.width, r.height) * 0.22);
+  const bubbleSizeClamped = Math.max(40, Math.min(bubbleSize, 110));
+  const bubbleRadius = bubbleSizeClamped / 2;
+
+  // Количество шариков
+  const bubbleCount = r.isSmall ? 5 : r.isTablet ? 10 : 7;
+
+  // Скорость
+  const speedBase = r.isSmall ? 0.9 : r.isTablet ? 2.0 : 1.4;
+
+  const fieldH = r.height - topBarH - hintBarH;
+  const screenW = r.width;
+
+  // Для использования в физике/движении
+  const sizesRef = useRef({
+    screenW,
+    fieldH,
+    bubbleSize: bubbleSizeClamped,
+    bubbleRadius,
+    speedBase,
+  });
+  sizesRef.current = {
+    screenW,
+    fieldH,
+    bubbleSize: bubbleSizeClamped,
+    bubbleRadius,
+    speedBase,
+  };
+
+  // Шрифты и отступы
+  const bubbleFontSize = Math.floor(bubbleSizeClamped * 0.55);
+  const hintTextSize = r.s(r.isSmall ? 14 : 18);
+  const hintLetterBoxH = r.s(r.isSmall ? 38 : 48);
+  const hintLetterBoxW = r.s(r.isSmall ? 44 : 56);
+  const hintLetterSize = r.s(r.isSmall ? 28 : 36);
+  const backBtnSize = r.s(r.isSmall ? 28 : 34);
+  const scoreBoxMinW = r.s(r.isSmall ? 55 : 70);
+  const scoreLabelSize = r.s(r.isSmall ? 8 : 10);
+  const scoreValueSize = r.s(r.isSmall ? 12 : 16);
 
   const [target, setTarget] = useState<string>(
     () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)],
@@ -204,7 +241,6 @@ export default function BubblesScreen() {
   const [stars, setStars] = useState(0);
   const [bubbleList, setBubbleList] = useState<Bubble[]>([]);
   const [taskText, setTaskText] = useState('');
-  // Лучший результат по очкам
   const [bestScore, setBestScore] = useState(0);
 
   const bubblesRef = useRef<Bubble[]>([]);
@@ -221,8 +257,6 @@ export default function BubblesScreen() {
     useCallback(() => {
       refreshSoundSettings();
       getStars().then(setStars);
-
-      // Загружаем лучший результат
       getBestScores().then((b) => setBestScore(b.bubblesScore ?? 0));
 
       return () => {
@@ -252,13 +286,19 @@ export default function BubblesScreen() {
     setHits(0);
     setTaskText(target);
 
+    const { screenW: sw, fieldH: fh, bubbleSize: bs, speedBase: sp } = sizesRef.current;
+
     const initial: Bubble[] = [];
-    for (let i = 0; i < BUBBLE_COUNT; i++) {
+    for (let i = 0; i < bubbleCount; i++) {
       const forceTarget = i < 3;
       const b = createBubble(
         target,
         forceTarget,
         initial.map((x) => ({ x: x.x, y: x.y })),
+        sw,
+        fh,
+        bs,
+        sp,
       );
       initial.push(b);
     }
@@ -277,14 +317,15 @@ export default function BubblesScreen() {
 
     const t = setTimeout(() => announce(target), 300);
     pendingTimeoutsRef.current.push(t);
-  }, [target, announce]);
+  }, [target, announce, bubbleCount]);
 
   // ─── Движение + столкновения ────────────────────────────
   useEffect(() => {
     const id = setInterval(() => {
+      const { screenW: sw, fieldH: fh, bubbleSize: bs, bubbleRadius: br } = sizesRef.current;
       const list = bubblesRef.current;
-      const maxX = SCREEN_W - BUBBLE_SIZE;
-      const maxY = FIELD_H - BUBBLE_SIZE;
+      const maxX = sw - bs;
+      const maxY = fh - bs;
 
       list.forEach((b) => {
         if (b.isPopping) return;
@@ -309,7 +350,7 @@ export default function BubblesScreen() {
         }
       });
 
-      resolveCollisions(list);
+      resolveCollisions(list, br);
 
       list.forEach((b) => {
         if (b.isPopping) return;
@@ -319,7 +360,7 @@ export default function BubblesScreen() {
         if (b.y > maxY) b.y = maxY;
         b.pos.setValue({ x: b.x, y: b.y });
       });
-    }, TICK_MS);
+    }, 33);
     return () => clearInterval(id);
   }, []);
 
@@ -363,14 +404,12 @@ export default function BubblesScreen() {
 
       if (b.isTarget) {
         b.isPopping = true;
-
         playSfx('pop');
 
         setBubbleList((prev) =>
           prev.map((x) => (x.id === b.id ? { ...x, color: COLOR_CORRECT } : x)),
         );
 
-        // ─── ОБНОВЛЕНИЕ СЧЁТА И РЕКОРДА ────────────────────
         setScore((prevScore) => {
           const newScore = prevScore + 1;
           updateBestScore('bubblesScore', newScore, 'max').then((result) => {
@@ -378,7 +417,6 @@ export default function BubblesScreen() {
           });
           return newScore;
         });
-        // ──────────────────────────────────────────────────
 
         Speech.stop();
         Speech.speak('Молодец!', { language: 'ru-RU', pitch: 1.3, rate: 1.0 });
@@ -404,12 +442,18 @@ export default function BubblesScreen() {
             }),
           ]),
         ]).start(() => {
+          const { screenW: sw, fieldH: fh, bubbleSize: bs, speedBase: sp } = sizesRef.current;
+
           setBubbleList((prev) => {
             const without = prev.filter((x) => x.id !== b.id);
             const newB = createBubble(
               targetRef.current,
               false,
               without.map((x) => ({ x: x.x, y: x.y })),
+              sw,
+              fh,
+              bs,
+              sp,
             );
             Animated.timing(newB.opacity, {
               toValue: 1,
@@ -421,7 +465,7 @@ export default function BubblesScreen() {
 
           setHits((h) => {
             const next = h + 1;
-            if (next >= TARGET_HITS) {
+            if (next >= 3) {
               playSfx('star');
               (async () => {
                 const total = await addStars(1);
@@ -446,52 +490,147 @@ export default function BubblesScreen() {
     [nextTarget, schedule],
   );
 
-  // Идёт ли рекордная партия?
   const isOnRecord = score > 0 && score >= bestScore && bestScore > 0;
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.topBar}>
+      {/* Шапка */}
+      <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
         <TouchableOpacity
-          style={styles.backButton}
+          style={{
+            width: r.s(44),
+            height: topBarH,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
           onPress={() => {
             playSfx('click');
             router.back();
           }}
         >
-          <Text style={styles.backButtonText}>←</Text>
+          <Text
+            style={{
+              fontSize: backBtnSize,
+              color: '#4D96FF',
+              fontWeight: 'bold',
+              lineHeight: backBtnSize + 2,
+            }}
+          >
+            ←
+          </Text>
         </TouchableOpacity>
 
-        <View style={styles.scoreBox}>
-          <Text style={styles.scoreLabel}>{isOnRecord ? '🏅 Рекорд!' : 'Очки'}</Text>
-          <Text style={[styles.scoreValue, isOnRecord && { color: '#6BCB77' }]}>{score}</Text>
-        </View>
-
-        <View style={styles.scoreBox}>
-          <Text style={styles.scoreLabel}>Рекорд</Text>
-          <Text style={[styles.scoreValue, { color: '#B8860B' }]}>🏅 {bestScore}</Text>
-        </View>
-
-        <View style={styles.scoreBox}>
-          <Text style={styles.scoreLabel}>До звезды</Text>
-          <Text style={[styles.scoreValue, { color: '#FFB800' }]}>
-            {hits}/{TARGET_HITS}
+        <View
+          style={[
+            styles.scoreBox,
+            {
+              minWidth: scoreBoxMinW,
+              paddingHorizontal: r.s(8),
+              paddingVertical: r.s(3),
+              borderRadius: r.s(12),
+              marginHorizontal: r.s(2),
+            },
+          ]}
+        >
+          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>
+            {isOnRecord ? '🏅 Рекорд!' : 'Очки'}
+          </Text>
+          <Text
+            style={[
+              styles.scoreValue,
+              {
+                fontSize: scoreValueSize,
+                color: isOnRecord ? '#6BCB77' : '#4D96FF',
+              },
+            ]}
+          >
+            {score}
           </Text>
         </View>
 
-        <View style={styles.scoreBox}>
-          <Text style={styles.scoreLabel}>Звёзды</Text>
-          <Text style={[styles.scoreValue, { color: '#B8860B' }]}>⭐ {stars}</Text>
+        <View
+          style={[
+            styles.scoreBox,
+            {
+              minWidth: scoreBoxMinW,
+              paddingHorizontal: r.s(8),
+              paddingVertical: r.s(3),
+              borderRadius: r.s(12),
+              marginHorizontal: r.s(2),
+            },
+          ]}
+        >
+          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Рекорд</Text>
+          <Text style={[styles.scoreValue, { fontSize: scoreValueSize, color: '#B8860B' }]}>
+            🏅 {bestScore}
+          </Text>
+        </View>
+
+        <View
+          style={[
+            styles.scoreBox,
+            {
+              minWidth: scoreBoxMinW,
+              paddingHorizontal: r.s(8),
+              paddingVertical: r.s(3),
+              borderRadius: r.s(12),
+              marginHorizontal: r.s(2),
+            },
+          ]}
+        >
+          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>До звезды</Text>
+          <Text style={[styles.scoreValue, { fontSize: scoreValueSize, color: '#FFB800' }]}>
+            {hits}/3
+          </Text>
+        </View>
+
+        <View
+          style={[
+            styles.scoreBox,
+            {
+              minWidth: scoreBoxMinW,
+              paddingHorizontal: r.s(8),
+              paddingVertical: r.s(3),
+              borderRadius: r.s(12),
+              marginHorizontal: r.s(2),
+            },
+          ]}
+        >
+          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Звёзды</Text>
+          <Text style={[styles.scoreValue, { fontSize: scoreValueSize, color: '#B8860B' }]}>
+            ⭐ {stars}
+          </Text>
         </View>
       </View>
 
-      <View style={styles.hintBar}>
-        <Text style={styles.hintText}>Лопни шарики с буквой</Text>
-        <View style={styles.hintLetterBox}>
-          <Text style={styles.hintLetter}>{taskText}</Text>
+      {/* Плашка с буквой */}
+      <View style={[styles.hintBar, { height: hintBarH, paddingHorizontal: paddingH }]}>
+        <Text style={[styles.hintText, { fontSize: hintTextSize, marginRight: r.s(10) }]}>
+          Лопни шарики с буквой
+        </Text>
+        <View
+          style={[
+            styles.hintLetterBox,
+            {
+              minWidth: hintLetterBoxW,
+              height: hintLetterBoxH,
+              paddingHorizontal: r.s(12),
+              borderRadius: r.s(14),
+            },
+          ]}
+        >
+          <Text
+            style={[
+              styles.hintLetter,
+              { fontSize: hintLetterSize, lineHeight: hintLetterSize + 4 },
+            ]}
+          >
+            {taskText}
+          </Text>
         </View>
       </View>
 
+      {/* Игровое поле */}
       <View style={styles.gameArea}>
         {bubbleList.map((b) => (
           <Animated.View
@@ -509,10 +648,14 @@ export default function BubblesScreen() {
               onPress={() => handleBubblePress(b)}
               style={[
                 styles.bubble,
-                { backgroundColor: b.color, width: BUBBLE_SIZE, height: BUBBLE_SIZE },
+                {
+                  backgroundColor: b.color,
+                  width: bubbleSizeClamped,
+                  height: bubbleSizeClamped,
+                },
               ]}
             >
-              <Text style={[styles.bubbleText, { fontSize: BUBBLE_SIZE * 0.55 }]}>{b.letter}</Text>
+              <Text style={[styles.bubbleText, { fontSize: bubbleFontSize }]}>{b.letter}</Text>
             </TouchableOpacity>
           </Animated.View>
         ))}
@@ -525,49 +668,30 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#FFF8E7' },
 
   topBar: {
-    height: TOP_BAR_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 10,
   },
-  backButton: { padding: 8, width: 50, alignItems: 'center' },
-  backButtonText: { fontSize: 34, color: '#4D96FF', fontWeight: 'bold', lineHeight: 36 },
 
   scoreBox: {
     alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    minWidth: 65,
-    marginHorizontal: 2,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 3,
     elevation: 2,
   },
-  scoreLabel: { fontSize: 9, color: '#8A8A8A' },
-  scoreValue: { fontSize: 14, fontWeight: 'bold', color: '#4D96FF' },
+  scoreLabel: { color: '#8A8A8A' },
+  scoreValue: { fontWeight: 'bold' },
 
   hintBar: {
-    height: HINT_HEIGHT,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 12,
   },
-  hintText: {
-    fontSize: 18,
-    color: '#4A4A4A',
-    marginRight: 12,
-  },
+  hintText: { color: '#4A4A4A' },
   hintLetterBox: {
-    minWidth: 56,
-    height: 48,
-    paddingHorizontal: 14,
-    borderRadius: 16,
     backgroundColor: '#FF6B6B',
     justifyContent: 'center',
     alignItems: 'center',
@@ -578,10 +702,8 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   hintLetter: {
-    fontSize: 36,
     fontWeight: 'bold',
     color: '#FFFFFF',
-    lineHeight: 40,
   },
 
   gameArea: {

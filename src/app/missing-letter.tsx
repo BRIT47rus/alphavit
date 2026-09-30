@@ -1,9 +1,11 @@
 import * as Speech from 'expo-speech';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Animated, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
-import { addStars, getBestScores, getStars, incrementBestScore } from '../utils/storage';
+
+import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, Animated } from 'react-native';
+import { addStars, getStars, getBestScores, incrementBestScore } from '../utils/storage';
 
 // ─── Слова: пропущена одна буква ────────────────────────
 type Puzzle = {
@@ -36,9 +38,6 @@ const PUZZLES: Puzzle[] = [
   { emoji: '🐐', word: 'КОЗА', missingIndex: 3, distractors: ['О', 'У', 'Ы'] },
 ];
 
-const TOP_BAR_HEIGHT = 56;
-const HINT_HEIGHT = 36;
-
 function shuffle<T>(arr: T[]): T[] {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
@@ -54,13 +53,12 @@ let nextId = 1;
 
 export default function MissingLetterScreen() {
   const router = useRouter();
+  const r = useResponsive();
 
   const [puzzleIndex, setPuzzleIndex] = useState(0);
   const [options, setOptions] = useState<Option[]>([]);
   const [solved, setSolved] = useState(false);
-  // Счётчик за текущую сессию
   const [sessionCount, setSessionCount] = useState(0);
-  // Всего за всё время
   const [totalSolved, setTotalSolved] = useState(0);
   const [stars, setStars] = useState(0);
 
@@ -78,8 +76,6 @@ export default function MissingLetterScreen() {
     useCallback(() => {
       refreshSoundSettings();
       getStars().then(setStars);
-
-      // Загружаем рекорд — всего угадано букв
       getBestScores().then((b) => setTotalSolved(b.missingLetters ?? 0));
 
       return () => {
@@ -95,6 +91,43 @@ export default function MissingLetterScreen() {
     pendingTimeoutsRef.current.push(id);
     return id;
   }, []);
+
+  // ─── Адаптивные размеры ────────────────────────────────
+  const paddingH = r.padding;
+  const topBarH = r.s(r.isSmall ? 44 : 52);
+  const hintH = r.s(r.isSmall ? 26 : 32);
+
+  // Эмодзи
+  const emojiSize = r.s(r.isSmall ? 60 : r.isTablet ? 130 : 100);
+
+  // Слово с пропуском — размер букв
+  const wordLength = puzzle.word.length;
+  // Ограничиваем ширину так, чтобы слово точно влезло
+  const availW = r.width - paddingH * 2 - r.s(20);
+  const letterGap = r.s(r.isSmall ? 2 : 4);
+  // Буква должна влезть по ширине (wordLength букв) и по высоте (не больше 25% экрана)
+  const letterByW = (availW - letterGap * (wordLength - 1)) / wordLength;
+  const letterByH = r.height * 0.22;
+  const wordCharSize = Math.max(28, Math.floor(Math.min(letterByW, letterByH, 110)));
+
+  // 4 кнопки-варианта
+  const optionsGap = r.s(r.isSmall ? 6 : 10);
+  const optionsAvailW = r.width - paddingH * 2 - optionsGap * 3;
+  const buttonByW = optionsAvailW / 4;
+  const buttonByH = r.height * 0.24;
+  const optionSize = Math.max(56, Math.floor(Math.min(buttonByW, buttonByH, 130)));
+  const optionFont = Math.floor(optionSize * 0.55);
+  const optionRadius = optionSize * 0.25;
+
+  // Шапка
+  const backBtnSize = r.s(r.isSmall ? 26 : 32);
+  const scoreBoxMinW = r.s(r.isSmall ? 55 : 72);
+  const scoreLabelSize = r.s(r.isSmall ? 8 : 10);
+  const scoreValueSize = r.s(r.isSmall ? 12 : 15);
+  const skipBtnPaddingH = r.s(r.isSmall ? 6 : 10);
+  const skipTextSize = r.s(r.isSmall ? 11 : 13);
+
+  const hintTextSize = r.s(r.isSmall ? 12 : 14);
 
   // ─── Инициализация раунда ─────────────────────────────
   useEffect(() => {
@@ -129,7 +162,6 @@ export default function MissingLetterScreen() {
     }, 300);
   }, [puzzleIndex, correctLetter, puzzle.distractors, letterScale, schedule]);
 
-  // ─── Обработка тапа по букве ──────────────────────────
   const handleOptionTap = useCallback(
     (opt: Option) => {
       if (navigatingRef.current) return;
@@ -137,7 +169,6 @@ export default function MissingLetterScreen() {
 
       if (opt.isCorrect) {
         playSfx('correct');
-
         navigatingRef.current = true;
         setSolved(true);
 
@@ -184,12 +215,9 @@ export default function MissingLetterScreen() {
         (async () => {
           const total = await addStars(1);
           setStars(total);
-
-          // ─── УВЕЛИЧИВАЕМ СЧЁТЧИК УГАДАННЫХ БУКВ ────────
           const next = await incrementBestScore('missingLetters', 1);
           setTotalSolved(next);
           setSessionCount((s) => s + 1);
-          // ──────────────────────────────────────────────
         })();
 
         schedule(() => {
@@ -197,7 +225,6 @@ export default function MissingLetterScreen() {
         }, 2400);
       } else {
         playSfx('wrong');
-
         Speech.stop();
         Speech.speak('Не так', {
           language: 'ru-RU',
@@ -237,6 +264,11 @@ export default function MissingLetterScreen() {
               key={i}
               style={[
                 styles.wordChar,
+                {
+                  fontSize: wordCharSize,
+                  lineHeight: wordCharSize + 8,
+                  marginHorizontal: letterGap / 2,
+                },
                 styles.wordCharSolved,
                 { transform: [{ scale: letterScale }] },
               ]}
@@ -246,13 +278,34 @@ export default function MissingLetterScreen() {
           );
         }
         return (
-          <Text key={i} style={[styles.wordChar, styles.wordCharMissing]}>
+          <Text
+            key={i}
+            style={[
+              styles.wordChar,
+              {
+                fontSize: wordCharSize,
+                lineHeight: wordCharSize + 8,
+                marginHorizontal: letterGap / 2,
+              },
+              styles.wordCharMissing,
+            ]}
+          >
             _
           </Text>
         );
       }
       return (
-        <Text key={i} style={styles.wordChar}>
+        <Text
+          key={i}
+          style={[
+            styles.wordChar,
+            {
+              fontSize: wordCharSize,
+              lineHeight: wordCharSize + 8,
+              marginHorizontal: letterGap / 2,
+            },
+          ]}
+        >
           {ch}
         </Text>
       );
@@ -261,48 +314,145 @@ export default function MissingLetterScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.topBar}>
+      {/* Шапка */}
+      <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
         <TouchableOpacity
-          style={styles.backButton}
+          style={{
+            width: r.s(44),
+            height: topBarH,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
           onPress={() => {
             playSfx('click');
             router.back();
           }}
         >
-          <Text style={styles.backButtonText}>←</Text>
+          <Text
+            style={{
+              fontSize: backBtnSize,
+              color: '#4D96FF',
+              fontWeight: 'bold',
+              lineHeight: backBtnSize + 2,
+            }}
+          >
+            ←
+          </Text>
         </TouchableOpacity>
 
-        <View style={styles.scoreBox}>
-          <Text style={styles.scoreLabel}>Сейчас</Text>
-          <Text style={styles.scoreValue}>{sessionCount}</Text>
+        <View
+          style={[
+            styles.scoreBox,
+            {
+              minWidth: scoreBoxMinW,
+              paddingHorizontal: r.s(8),
+              paddingVertical: r.s(3),
+              borderRadius: r.s(12),
+              marginHorizontal: r.s(2),
+            },
+          ]}
+        >
+          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Сейчас</Text>
+          <Text style={[styles.scoreValue, { fontSize: scoreValueSize }]}>{sessionCount}</Text>
         </View>
 
-        <View style={styles.scoreBox}>
-          <Text style={styles.scoreLabel}>Всего</Text>
-          <Text style={[styles.scoreValue, { color: '#B8860B' }]}>🏅 {totalSolved}</Text>
+        <View
+          style={[
+            styles.scoreBox,
+            {
+              minWidth: scoreBoxMinW,
+              paddingHorizontal: r.s(8),
+              paddingVertical: r.s(3),
+              borderRadius: r.s(12),
+              marginHorizontal: r.s(2),
+            },
+          ]}
+        >
+          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Всего</Text>
+          <Text style={[styles.scoreValue, { fontSize: scoreValueSize, color: '#B8860B' }]}>
+            🏅 {totalSolved}
+          </Text>
         </View>
 
-        <View style={styles.scoreBox}>
-          <Text style={styles.scoreLabel}>Звёзды</Text>
-          <Text style={[styles.scoreValue, { color: '#B8860B' }]}>⭐ {stars}</Text>
+        <View
+          style={[
+            styles.scoreBox,
+            {
+              minWidth: scoreBoxMinW,
+              paddingHorizontal: r.s(8),
+              paddingVertical: r.s(3),
+              borderRadius: r.s(12),
+              marginHorizontal: r.s(2),
+            },
+          ]}
+        >
+          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Звёзды</Text>
+          <Text style={[styles.scoreValue, { fontSize: scoreValueSize, color: '#B8860B' }]}>
+            ⭐ {stars}
+          </Text>
         </View>
 
-        <TouchableOpacity style={styles.skipButton} onPress={handleSkip}>
-          <Text style={styles.skipText}>Другое →</Text>
+        <TouchableOpacity
+          style={[
+            styles.skipButton,
+            {
+              paddingHorizontal: skipBtnPaddingH,
+              height: topBarH,
+              justifyContent: 'center',
+            },
+          ]}
+          onPress={handleSkip}
+        >
+          <Text style={{ fontSize: skipTextSize, color: '#8A8A8A', fontWeight: '600' }}>
+            Другое →
+          </Text>
         </TouchableOpacity>
       </View>
 
-      <Text style={styles.hint}>Какая буква потерялась?</Text>
+      {/* Подсказка */}
+      <Text
+        style={[
+          styles.hint,
+          {
+            fontSize: hintTextSize,
+            height: hintH,
+            lineHeight: hintH,
+          },
+        ]}
+      >
+        Какая буква потерялась?
+      </Text>
 
+      {/* Эмодзи */}
       <View style={styles.emojiArea}>
-        <Animated.Text style={[styles.emoji, { transform: [{ scale: emojiPulse }] }]}>
+        <Animated.Text style={[{ fontSize: emojiSize }, { transform: [{ scale: emojiPulse }] }]}>
           {puzzle.emoji}
         </Animated.Text>
       </View>
 
-      <View style={styles.wordRow}>{renderWord()}</View>
+      {/* Слово с пропуском */}
+      <View
+        style={[
+          styles.wordRow,
+          {
+            marginBottom: r.s(12),
+            minHeight: wordCharSize + r.s(10),
+          },
+        ]}
+      >
+        {renderWord()}
+      </View>
 
-      <View style={styles.optionsRow}>
+      {/* Варианты букв */}
+      <View
+        style={[
+          styles.optionsRow,
+          {
+            paddingBottom: r.s(16),
+            minHeight: optionSize + r.s(10),
+          },
+        ]}
+      >
         {options.map((opt) => {
           const shake = shakeAnims.current[opt.id];
           const translateX = shake
@@ -318,9 +468,24 @@ export default function MissingLetterScreen() {
                 activeOpacity={0.7}
                 onPress={() => handleOptionTap(opt)}
                 disabled={solved}
-                style={[styles.optionButton, isCorrect && styles.optionButtonCorrect]}
+                style={[
+                  styles.optionButton,
+                  {
+                    width: optionSize,
+                    height: optionSize,
+                    marginHorizontal: optionsGap / 2,
+                    borderRadius: optionRadius,
+                  },
+                  isCorrect && styles.optionButtonCorrect,
+                ]}
               >
-                <Text style={[styles.optionText, isCorrect && styles.optionTextCorrect]}>
+                <Text
+                  style={[
+                    styles.optionText,
+                    { fontSize: optionFont },
+                    isCorrect && styles.optionTextCorrect,
+                  ]}
+                >
                   {opt.letter}
                 </Text>
               </TouchableOpacity>
@@ -336,41 +501,28 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#FFF8E7' },
 
   topBar: {
-    height: TOP_BAR_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 10,
   },
-  backButton: { padding: 8, width: 50, alignItems: 'center' },
-  backButtonText: { fontSize: 34, color: '#4D96FF', fontWeight: 'bold', lineHeight: 36 },
 
   scoreBox: {
     alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    minWidth: 65,
-    marginHorizontal: 2,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 3,
     elevation: 2,
   },
-  scoreLabel: { fontSize: 9, color: '#8A8A8A' },
-  scoreValue: { fontSize: 14, fontWeight: 'bold', color: '#4D96FF' },
+  scoreLabel: { color: '#8A8A8A' },
+  scoreValue: { fontWeight: 'bold', color: '#4D96FF' },
 
-  skipButton: { padding: 8, alignItems: 'flex-end' },
-  skipText: { fontSize: 13, color: '#8A8A8A', fontWeight: '600' },
+  skipButton: { alignItems: 'flex-end' },
 
   hint: {
-    height: HINT_HEIGHT,
     textAlign: 'center',
-    fontSize: 14,
     color: '#8A8A8A',
-    lineHeight: HINT_HEIGHT,
   },
 
   emojiArea: {
@@ -378,25 +530,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  emoji: { fontSize: 100 },
 
   wordRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 20,
-    minHeight: 100,
   },
   wordChar: {
-    fontSize: 72,
     fontWeight: 'bold',
     color: '#4A4A4A',
-    marginHorizontal: 4,
-    lineHeight: 80,
   },
   wordCharMissing: {
     color: '#D9CDB4',
-    fontSize: 72,
   },
   wordCharSolved: {
     color: '#6BCB77',
@@ -409,15 +554,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    paddingBottom: 30,
-    minHeight: 110,
   },
   optionButton: {
-    width: 90,
-    height: 90,
-    marginHorizontal: 8,
     backgroundColor: '#4D96FF',
-    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#000',
@@ -431,7 +570,6 @@ const styles = StyleSheet.create({
     transform: [{ scale: 1.1 }],
   },
   optionText: {
-    fontSize: 44,
     fontWeight: 'bold',
     color: '#FFFFFF',
   },

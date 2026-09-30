@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
+import { useResponsive } from '../utils/responsive';
 
 import {
   View,
@@ -23,6 +24,7 @@ import {
   LetterRange,
   SyllableCount,
 } from '../utils/storage';
+import { getSubscription, resetSubscription, SUBSCRIPTION_PRICE } from '../utils/premium';
 
 type Gate = 'question' | 'unlocked';
 
@@ -41,12 +43,81 @@ const SYLLABLE_OPTIONS: { value: SyllableCount; label: string }[] = [
 
 export default function ParentsScreen() {
   const router = useRouter();
+  const r = useResponsive();
 
   const [gate, setGate] = useState<Gate>('question');
   const [answer, setAnswer] = useState('');
   const [question, setQuestion] = useState({ a: 0, b: 0 });
   const [settings, setSettings] = useState<Settings | null>(null);
   const [stars, setStars] = useState(0);
+  const [subscription, setSubscription] = useState<{
+    isActive: boolean;
+    expiresAt?: string;
+  }>({ isActive: false });
+
+  // ─── Адаптивные размеры ────────────────────────────────
+  const paddingH = r.padding;
+  const topBarH = r.s(r.isSmall ? 44 : 52);
+
+  // Шапка
+  const backBtnSize = r.s(r.isSmall ? 26 : 32);
+  const topTitleSize = r.s(r.isSmall ? 16 : 20);
+
+  // Gate — экран с примером
+  const gateEmojiSize = r.s(r.isSmall ? 50 : r.isTablet ? 120 : 80);
+  const gateTitleSize = r.s(r.isSmall ? 20 : r.isTablet ? 38 : 28);
+  const gateSubtitleSize = r.s(r.isSmall ? 11 : 14);
+  const questionBoxPaddingH = r.s(r.isSmall ? 24 : r.isTablet ? 60 : 40);
+  const questionBoxPaddingV = r.s(r.isSmall ? 14 : r.isTablet ? 36 : 24);
+  const questionTextSize = r.s(r.isSmall ? 28 : r.isTablet ? 64 : 42);
+  const answerInputW = r.s(r.isSmall ? 100 : r.isTablet ? 180 : 140);
+  const answerInputH = r.s(r.isSmall ? 50 : r.isTablet ? 90 : 70);
+  const answerInputFont = r.s(r.isSmall ? 24 : r.isTablet ? 44 : 34);
+  const submitBtnPaddingH = r.s(r.isSmall ? 32 : 50);
+  const submitBtnPaddingV = r.s(r.isSmall ? 10 : 14);
+  const submitTextSize = r.s(r.isSmall ? 15 : r.isTablet ? 26 : 20);
+
+  // Секции
+  const sectionTitleSize = r.s(r.isSmall ? 14 : r.isTablet ? 22 : 18);
+  const sectionHintSize = r.s(r.isSmall ? 10 : r.isTablet ? 15 : 12);
+  const sectionMarginTop = r.s(r.isSmall ? 10 : 16);
+  const sectionMarginBottom = r.s(r.isSmall ? 4 : 8);
+
+  // Карточки
+  const cardPadding = r.s(r.isSmall ? 4 : 8);
+  const cardRadius = r.s(r.isSmall ? 12 : 16);
+
+  // Radio / checkbox / switch row
+  const rowPaddingV = r.s(r.isSmall ? 8 : 12);
+  const rowPaddingH = r.s(r.isSmall ? 8 : 12);
+  const rowRadius = r.s(r.isSmall ? 8 : 12);
+  const radioSize = r.s(r.isSmall ? 18 : r.isTablet ? 30 : 24);
+  const radioBorder = r.isSmall ? 1.5 : 2;
+  const radioInnerSize = r.s(r.isSmall ? 8 : r.isTablet ? 16 : 12);
+  const rowGap = r.s(r.isSmall ? 8 : 12);
+
+  const radioLabelSize = r.s(r.isSmall ? 13 : r.isTablet ? 20 : 16);
+  const radioHintSize = r.s(r.isSmall ? 9 : r.isTablet ? 13 : 11);
+  const checkboxMarkSize = r.s(r.isSmall ? 12 : r.isTablet ? 20 : 16);
+
+  const switchLabelSize = r.s(r.isSmall ? 13 : r.isTablet ? 20 : 16);
+  const switchHintSize = r.s(r.isSmall ? 9 : r.isTablet ? 13 : 11);
+
+  // Подписка
+  const subscriptionLabelSize = r.s(r.isSmall ? 13 : r.isTablet ? 20 : 16);
+  const subscriptionHintSize = r.s(r.isSmall ? 9 : r.isTablet ? 13 : 11);
+  const subscriptionEmojiSize = r.s(r.isSmall ? 22 : r.isTablet ? 40 : 28);
+
+  // Прогресс
+  const progressLabelSize = r.s(r.isSmall ? 12 : r.isTablet ? 20 : 15);
+  const progressValueSize = r.s(r.isSmall ? 14 : r.isTablet ? 26 : 18);
+
+  // Опасные кнопки
+  const dangerTextSize = r.s(r.isSmall ? 12 : r.isTablet ? 20 : 15);
+  const dangerPaddingV = r.s(r.isSmall ? 10 : 14);
+
+  // Подвал
+  const aboutTextSize = r.s(r.isSmall ? 9 : r.isTablet ? 14 : 11);
 
   // Генерируем вопрос при монтировании
   useEffect(() => {
@@ -60,6 +131,8 @@ export default function ParentsScreen() {
         setSettings(s);
         const st = await getStars();
         setStars(st);
+        const sub = await getSubscription();
+        setSubscription(sub);
       })();
     }
   }, [gate]);
@@ -96,7 +169,7 @@ export default function ParentsScreen() {
     const has = settings.syllableCounts.includes(value);
     let next: SyllableCount[];
     if (has) {
-      if (settings.syllableCounts.length === 1) return; // минимум 1
+      if (settings.syllableCounts.length === 1) return;
       next = settings.syllableCounts.filter((v) => v !== value);
     } else {
       next = [...settings.syllableCounts, value].sort();
@@ -107,7 +180,7 @@ export default function ParentsScreen() {
   const handleResetProgress = () => {
     Alert.alert(
       'Сбросить прогресс?',
-      'Все звёзды, стрики и достижения будут удалены. Настройки сохранятся.',
+      'Все звёзды, стрики, достижения и рекорды будут удалены. Настройки сохранятся.',
       [
         { text: 'Отмена', style: 'cancel' },
         {
@@ -123,34 +196,108 @@ export default function ParentsScreen() {
     );
   };
 
+  const handleResetSubscription = () => {
+    Alert.alert(
+      'Сбросить подписку?',
+      'Все премиум-игры снова станут закрытыми. Используйте для тестирования.',
+      [
+        { text: 'Отмена', style: 'cancel' },
+        {
+          text: 'Сбросить',
+          style: 'destructive',
+          onPress: async () => {
+            await resetSubscription();
+            setSubscription({ isActive: false });
+            Alert.alert('Готово', 'Подписка сброшена');
+          },
+        },
+      ],
+    );
+  };
+
   // ─── Экран с вопросом ──────────────────────────────────
   if (gate === 'question') {
     return (
       <SafeAreaView style={styles.container}>
-        <View style={styles.topBar}>
-          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-            <Text style={styles.backButtonText}>←</Text>
+        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+          <TouchableOpacity
+            style={{
+              width: r.s(44),
+              height: topBarH,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+            onPress={() => router.back()}
+          >
+            <Text
+              style={{
+                fontSize: backBtnSize,
+                color: '#4D96FF',
+                fontWeight: 'bold',
+                lineHeight: backBtnSize + 2,
+              }}
+            >
+              ←
+            </Text>
           </TouchableOpacity>
-          <Text style={styles.topTitle}>Для родителей</Text>
-          <View style={{ width: 56 }} />
+          <Text style={[styles.topTitle, { fontSize: topTitleSize }]}>Для родителей</Text>
+          <View style={{ width: r.s(44) }} />
         </View>
 
         <KeyboardAvoidingView
           style={styles.gateContent}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          <Text style={styles.gateEmoji}>🔒</Text>
-          <Text style={styles.gateTitle}>Реши пример</Text>
-          <Text style={styles.gateSubtitle}>Только для взрослых</Text>
+          <Text
+            style={{
+              fontSize: gateEmojiSize,
+              marginBottom: r.s(6),
+            }}
+          >
+            🔒
+          </Text>
+          <Text style={[styles.gateTitle, { fontSize: gateTitleSize, marginBottom: r.s(4) }]}>
+            Реши пример
+          </Text>
+          <Text
+            style={[
+              styles.gateSubtitle,
+              {
+                fontSize: gateSubtitleSize,
+                marginBottom: r.s(20),
+              },
+            ]}
+          >
+            Только для взрослых
+          </Text>
 
-          <View style={styles.questionBox}>
-            <Text style={styles.questionText}>
+          <View
+            style={[
+              styles.questionBox,
+              {
+                paddingHorizontal: questionBoxPaddingH,
+                paddingVertical: questionBoxPaddingV,
+                borderRadius: r.s(20),
+                marginBottom: r.s(16),
+              },
+            ]}
+          >
+            <Text style={[styles.questionText, { fontSize: questionTextSize }]}>
               {question.a} × {question.b} = ?
             </Text>
           </View>
 
           <TextInput
-            style={styles.answerInput}
+            style={[
+              styles.answerInput,
+              {
+                width: answerInputW,
+                height: answerInputH,
+                fontSize: answerInputFont,
+                borderRadius: r.s(16),
+                marginBottom: r.s(16),
+              },
+            ]}
             value={answer}
             onChangeText={setAnswer}
             keyboardType="number-pad"
@@ -160,8 +307,19 @@ export default function ParentsScreen() {
             autoFocus
           />
 
-          <TouchableOpacity style={styles.submitButton} onPress={checkAnswer} activeOpacity={0.8}>
-            <Text style={styles.submitText}>Войти</Text>
+          <TouchableOpacity
+            style={[
+              styles.submitButton,
+              {
+                paddingHorizontal: submitBtnPaddingH,
+                paddingVertical: submitBtnPaddingV,
+                borderRadius: r.s(24),
+              },
+            ]}
+            onPress={checkAnswer}
+            activeOpacity={0.8}
+          >
+            <Text style={[styles.submitText, { fontSize: submitTextSize }]}>Войти</Text>
           </TouchableOpacity>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -173,49 +331,159 @@ export default function ParentsScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.topBar}>
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-          <Text style={styles.backButtonText}>←</Text>
+      <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+        <TouchableOpacity
+          style={{
+            width: r.s(44),
+            height: topBarH,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+          onPress={() => router.back()}
+        >
+          <Text
+            style={{
+              fontSize: backBtnSize,
+              color: '#4D96FF',
+              fontWeight: 'bold',
+              lineHeight: backBtnSize + 2,
+            }}
+          >
+            ←
+          </Text>
         </TouchableOpacity>
-        <Text style={styles.topTitle}>Настройки</Text>
-        <View style={{ width: 56 }} />
+        <Text style={[styles.topTitle, { fontSize: topTitleSize }]}>Настройки</Text>
+        <View style={{ width: r.s(44) }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Секция: диапазон букв */}
-        <Text style={styles.sectionTitle}>📚 Диапазон букв</Text>
-        <Text style={styles.sectionHint}>Какие буквы показывать в играх</Text>
-        <View style={styles.card}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          {
+            paddingHorizontal: paddingH,
+            paddingBottom: r.s(30),
+          },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* ─── Секция: диапазон букв ───────────────── */}
+        <Text
+          style={[
+            styles.sectionTitle,
+            {
+              fontSize: sectionTitleSize,
+              marginTop: sectionMarginTop,
+              marginBottom: r.s(2),
+            },
+          ]}
+        >
+          📚 Диапазон букв
+        </Text>
+        <Text
+          style={[
+            styles.sectionHint,
+            {
+              fontSize: sectionHintSize,
+              marginBottom: sectionMarginBottom,
+            },
+          ]}
+        >
+          Какие буквы показывать в играх
+        </Text>
+        <View style={[styles.card, { padding: cardPadding, borderRadius: cardRadius }]}>
           {RANGE_OPTIONS.map((opt) => {
             const isSelected = settings.letterRange === opt.value;
             return (
               <TouchableOpacity
                 key={opt.value}
-                style={[styles.radioRow, isSelected && styles.radioRowSelected]}
+                style={[
+                  styles.radioRow,
+                  {
+                    paddingVertical: rowPaddingV,
+                    paddingHorizontal: rowPaddingH,
+                    borderRadius: rowRadius,
+                    marginBottom: r.s(2),
+                  },
+                  isSelected && styles.radioRowSelected,
+                ]}
                 onPress={() => updateSetting({ letterRange: opt.value })}
                 activeOpacity={0.8}
               >
-                <View style={[styles.radio, isSelected && styles.radioSelected]}>
-                  {isSelected && <View style={styles.radioInner} />}
+                <View
+                  style={[
+                    styles.radio,
+                    {
+                      width: radioSize,
+                      height: radioSize,
+                      borderRadius: radioSize / 2,
+                      borderWidth: radioBorder,
+                      marginRight: rowGap,
+                    },
+                    isSelected && styles.radioSelected,
+                  ]}
+                >
+                  {isSelected && (
+                    <View
+                      style={{
+                        width: radioInnerSize,
+                        height: radioInnerSize,
+                        borderRadius: radioInnerSize / 2,
+                        backgroundColor: '#6BCB77',
+                      }}
+                    />
+                  )}
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.radioLabel, isSelected && styles.radioLabelSelected]}>
+                  <Text
+                    style={[
+                      styles.radioLabel,
+                      {
+                        fontSize: radioLabelSize,
+                        color: isSelected ? '#4CAF50' : '#4A4A4A',
+                      },
+                    ]}
+                  >
                     {opt.label}
                   </Text>
-                  <Text style={styles.radioHint}>{opt.hint}</Text>
+                  <Text style={[styles.radioHint, { fontSize: radioHintSize, marginTop: r.s(1) }]}>
+                    {opt.hint}
+                  </Text>
                 </View>
               </TouchableOpacity>
             );
           })}
         </View>
 
-        {/* Секция: звук */}
-        <Text style={styles.sectionTitle}>🔊 Звук</Text>
-        <View style={styles.card}>
-          <View style={styles.switchRow}>
+        {/* ─── Секция: звук ───────────────────────── */}
+        <Text
+          style={[
+            styles.sectionTitle,
+            {
+              fontSize: sectionTitleSize,
+              marginTop: sectionMarginTop,
+              marginBottom: r.s(2),
+            },
+          ]}
+        >
+          🔊 Звук
+        </Text>
+        <View style={[styles.card, { padding: cardPadding, borderRadius: cardRadius }]}>
+          <View
+            style={[
+              styles.switchRow,
+              {
+                paddingVertical: rowPaddingV,
+                paddingHorizontal: rowPaddingH,
+              },
+            ]}
+          >
             <View style={{ flex: 1 }}>
-              <Text style={styles.switchLabel}>Включить озвучку</Text>
-              <Text style={styles.switchHint}>Голос читает буквы и слова</Text>
+              <Text style={[styles.switchLabel, { fontSize: switchLabelSize }]}>
+                Включить озвучку
+              </Text>
+              <Text style={[styles.switchHint, { fontSize: switchHintSize, marginTop: r.s(1) }]}>
+                Голос читает буквы и слова
+              </Text>
             </View>
             <Switch
               value={settings.soundEnabled}
@@ -226,23 +494,83 @@ export default function ParentsScreen() {
           </View>
         </View>
 
-        {/* Секция: количество слогов */}
-        <Text style={styles.sectionTitle}>📖 Сложность слов</Text>
-        <Text style={styles.sectionHint}>Какие слова использовать в играх со слогами</Text>
-        <View style={styles.card}>
+        {/* ─── Секция: сложность слов ─────────────── */}
+        <Text
+          style={[
+            styles.sectionTitle,
+            {
+              fontSize: sectionTitleSize,
+              marginTop: sectionMarginTop,
+              marginBottom: r.s(2),
+            },
+          ]}
+        >
+          📖 Сложность слов
+        </Text>
+        <Text
+          style={[
+            styles.sectionHint,
+            {
+              fontSize: sectionHintSize,
+              marginBottom: sectionMarginBottom,
+            },
+          ]}
+        >
+          Какие слова использовать в играх со слогами
+        </Text>
+        <View style={[styles.card, { padding: cardPadding, borderRadius: cardRadius }]}>
           {SYLLABLE_OPTIONS.map((opt) => {
             const isSelected = settings.syllableCounts.includes(opt.value);
             return (
               <TouchableOpacity
                 key={opt.value}
-                style={[styles.radioRow, isSelected && styles.radioRowSelected]}
+                style={[
+                  styles.radioRow,
+                  {
+                    paddingVertical: rowPaddingV,
+                    paddingHorizontal: rowPaddingH,
+                    borderRadius: rowRadius,
+                    marginBottom: r.s(2),
+                  },
+                  isSelected && styles.radioRowSelected,
+                ]}
                 onPress={() => toggleSyllable(opt.value)}
                 activeOpacity={0.8}
               >
-                <View style={[styles.checkbox, isSelected && styles.checkboxSelected]}>
-                  {isSelected && <Text style={styles.checkboxMark}>✓</Text>}
+                <View
+                  style={[
+                    styles.checkbox,
+                    {
+                      width: radioSize,
+                      height: radioSize,
+                      borderRadius: r.s(6),
+                      borderWidth: radioBorder,
+                      marginRight: rowGap,
+                    },
+                    isSelected && styles.checkboxSelected,
+                  ]}
+                >
+                  {isSelected && (
+                    <Text
+                      style={{
+                        fontSize: checkboxMarkSize,
+                        color: '#FFFFFF',
+                        fontWeight: 'bold',
+                      }}
+                    >
+                      ✓
+                    </Text>
+                  )}
                 </View>
-                <Text style={[styles.radioLabel, isSelected && styles.radioLabelSelected]}>
+                <Text
+                  style={[
+                    styles.radioLabel,
+                    {
+                      fontSize: radioLabelSize,
+                      color: isSelected ? '#4CAF50' : '#4A4A4A',
+                    },
+                  ]}
+                >
                   {opt.label}
                 </Text>
               </TouchableOpacity>
@@ -250,24 +578,119 @@ export default function ParentsScreen() {
           })}
         </View>
 
-        {/* Секция: прогресс */}
-        <Text style={styles.sectionTitle}>🎯 Прогресс</Text>
-        <View style={styles.card}>
-          <View style={styles.progressInfo}>
-            <Text style={styles.progressLabel}>Собрано звёзд:</Text>
-            <Text style={styles.progressValue}>⭐ {stars}</Text>
+        {/* ─── Секция: подписка ───────────────────── */}
+        <Text
+          style={[
+            styles.sectionTitle,
+            {
+              fontSize: sectionTitleSize,
+              marginTop: sectionMarginTop,
+              marginBottom: r.s(2),
+            },
+          ]}
+        >
+          👑 Подписка
+        </Text>
+        <Text
+          style={[
+            styles.sectionHint,
+            {
+              fontSize: sectionHintSize,
+              marginBottom: sectionMarginBottom,
+            },
+          ]}
+        >
+          Премиум-игры: 3 в ряд, Мемори, Собери слово, Буква потерялась, Обведи букву
+        </Text>
+        <View style={[styles.card, { padding: cardPadding, borderRadius: cardRadius }]}>
+          <View
+            style={[
+              styles.subscriptionRow,
+              {
+                paddingVertical: rowPaddingV,
+                paddingHorizontal: rowPaddingH,
+              },
+            ]}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.subscriptionLabel, { fontSize: subscriptionLabelSize }]}>
+                {subscription.isActive ? 'Подписка активна' : 'Подписка не оформлена'}
+              </Text>
+              <Text
+                style={[
+                  styles.subscriptionHint,
+                  { fontSize: subscriptionHintSize, marginTop: r.s(2) },
+                ]}
+              >
+                {subscription.isActive && subscription.expiresAt
+                  ? `Действует до ${new Date(subscription.expiresAt).toLocaleDateString('ru-RU')}`
+                  : `${SUBSCRIPTION_PRICE} ₽ — открывает все премиум-игры навсегда`}
+              </Text>
+            </View>
+            <Text
+              style={{
+                fontSize: subscriptionEmojiSize,
+                marginLeft: rowGap,
+              }}
+            >
+              {subscription.isActive ? '✅' : '🔒'}
+            </Text>
+          </View>
+
+          {subscription.isActive && (
+            <TouchableOpacity
+              style={[styles.dangerButton, { paddingVertical: dangerPaddingV }]}
+              onPress={handleResetSubscription}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.dangerButtonText, { fontSize: dangerTextSize }]}>
+                Сбросить подписку (тест)
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {/* ─── Секция: прогресс ───────────────────── */}
+        <Text
+          style={[
+            styles.sectionTitle,
+            {
+              fontSize: sectionTitleSize,
+              marginTop: sectionMarginTop,
+              marginBottom: r.s(2),
+            },
+          ]}
+        >
+          🎯 Прогресс
+        </Text>
+        <View style={[styles.card, { padding: cardPadding, borderRadius: cardRadius }]}>
+          <View
+            style={[
+              styles.progressInfo,
+              {
+                paddingVertical: rowPaddingV,
+                paddingHorizontal: rowPaddingH,
+              },
+            ]}
+          >
+            <Text style={[styles.progressLabel, { fontSize: progressLabelSize }]}>
+              Собрано звёзд:
+            </Text>
+            <Text style={[styles.progressValue, { fontSize: progressValueSize }]}>⭐ {stars}</Text>
           </View>
           <TouchableOpacity
-            style={styles.dangerButton}
+            style={[styles.dangerButton, { paddingVertical: dangerPaddingV }]}
             onPress={handleResetProgress}
             activeOpacity={0.8}
           >
-            <Text style={styles.dangerButtonText}>🗑️ Сбросить весь прогресс</Text>
+            <Text style={[styles.dangerButtonText, { fontSize: dangerTextSize }]}>
+              🗑️ Сбросить весь прогресс
+            </Text>
           </TouchableOpacity>
         </View>
 
-        {/* Информация о приложении */}
-        <Text style={styles.aboutText}>
+        {/* Подвал */}
+        <Text style={[styles.aboutText, { fontSize: aboutTextSize, marginTop: r.s(24) }]}>
           Азбука · v1.0{'\n'}
           Обучение детей чтению в игровой форме
         </Text>
@@ -280,15 +703,14 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#FFF8E7' },
 
   topBar: {
-    height: 56,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 12,
   },
-  backButton: { padding: 8, width: 56, alignItems: 'center' },
-  backButtonText: { fontSize: 38, color: '#4D96FF', fontWeight: 'bold', lineHeight: 40 },
-  topTitle: { fontSize: 20, fontWeight: 'bold', color: '#4A4A4A' },
+  topTitle: {
+    fontWeight: 'bold',
+    color: '#4A4A4A',
+  },
 
   // ─── Gate ───
   gateContent: {
@@ -297,24 +719,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 30,
   },
-  gateEmoji: { fontSize: 80, marginBottom: 8 },
   gateTitle: {
-    fontSize: 28,
     fontWeight: 'bold',
     color: '#4A4A4A',
-    marginBottom: 4,
   },
   gateSubtitle: {
-    fontSize: 14,
     color: '#8A8A8A',
-    marginBottom: 30,
   },
   questionBox: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    paddingHorizontal: 40,
-    paddingVertical: 24,
-    marginBottom: 20,
     borderWidth: 3,
     borderColor: '#4D96FF',
     shadowColor: '#000',
@@ -324,28 +737,19 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   questionText: {
-    fontSize: 42,
     fontWeight: 'bold',
     color: '#4D96FF',
   },
   answerInput: {
-    width: 140,
-    height: 70,
-    fontSize: 34,
     fontWeight: 'bold',
     color: '#4A4A4A',
     textAlign: 'center',
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
     borderWidth: 3,
     borderColor: '#D9CDB4',
-    marginBottom: 20,
   },
   submitButton: {
-    paddingHorizontal: 50,
-    paddingVertical: 14,
     backgroundColor: '#6BCB77',
-    borderRadius: 24,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
@@ -353,32 +757,21 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   submitText: {
-    fontSize: 20,
     fontWeight: 'bold',
     color: '#FFFFFF',
   },
 
   // ─── Настройки ───
-  scrollContent: {
-    paddingHorizontal: 16,
-    paddingBottom: 40,
-  },
+  scrollContent: {},
   sectionTitle: {
-    fontSize: 18,
     fontWeight: 'bold',
     color: '#4A4A4A',
-    marginTop: 16,
-    marginBottom: 2,
   },
   sectionHint: {
-    fontSize: 12,
     color: '#8A8A8A',
-    marginBottom: 8,
   },
   card: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 8,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
@@ -389,117 +782,89 @@ const styles = StyleSheet.create({
   radioRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    marginBottom: 4,
   },
   radioRowSelected: {
     backgroundColor: '#EAF6EC',
   },
   radio: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 2,
     borderColor: '#B0A088',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 12,
   },
   radioSelected: {
     borderColor: '#6BCB77',
   },
-  radioInner: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: '#6BCB77',
-  },
   radioLabel: {
-    fontSize: 16,
     fontWeight: '600',
-    color: '#4A4A4A',
-  },
-  radioLabelSelected: {
-    color: '#4CAF50',
   },
   radioHint: {
-    fontSize: 11,
     color: '#8A8A8A',
-    marginTop: 2,
   },
 
   checkbox: {
-    width: 24,
-    height: 24,
-    borderRadius: 6,
-    borderWidth: 2,
     borderColor: '#B0A088',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 12,
   },
   checkboxSelected: {
     backgroundColor: '#6BCB77',
     borderColor: '#6BCB77',
   },
-  checkboxMark: {
-    fontSize: 16,
-    color: '#FFFFFF',
-    fontWeight: 'bold',
-  },
 
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
   },
   switchLabel: {
-    fontSize: 16,
     fontWeight: '600',
     color: '#4A4A4A',
   },
   switchHint: {
-    fontSize: 11,
     color: '#8A8A8A',
-    marginTop: 2,
   },
 
+  // Подписка
+  subscriptionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: '#EFE7D6',
+  },
+  subscriptionLabel: {
+    fontWeight: '600',
+    color: '#4A4A4A',
+  },
+  subscriptionHint: {
+    color: '#8A8A8A',
+  },
+
+  // Прогресс
   progressInfo: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 12,
     borderBottomWidth: 1,
     borderBottomColor: '#EFE7D6',
   },
   progressLabel: {
-    fontSize: 15,
     color: '#4A4A4A',
   },
   progressValue: {
-    fontSize: 18,
     fontWeight: 'bold',
     color: '#B8860B',
   },
+
   dangerButton: {
-    paddingVertical: 14,
     alignItems: 'center',
   },
   dangerButtonText: {
-    fontSize: 15,
     fontWeight: 'bold',
     color: '#E74C3C',
   },
 
   aboutText: {
-    fontSize: 11,
     color: '#B0A088',
     textAlign: 'center',
-    marginTop: 30,
     lineHeight: 16,
   },
 });

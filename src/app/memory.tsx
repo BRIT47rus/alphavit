@@ -1,17 +1,11 @@
 import * as Speech from 'expo-speech';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
 import { addStars, getStars } from '../utils/storage';
 
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  useWindowDimensions,
-  Animated,
-} from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
 
 // ─── Пары ────────────────────────────────────────────────
 type Pair = {
@@ -56,14 +50,8 @@ function createDeck(): Card[] {
   return shuffle(cards);
 }
 
-// ─── Геометрия ───────────────────────────────────────────
 const COLS = 4;
 const ROWS = 3;
-const TOP_BAR_HEIGHT = 44;
-const PANEL_W = 88;
-const GAP = 6;
-const SIDE_PADDING = 6;
-const BOTTOM_PADDING = 6;
 
 // ─── Карточка ────────────────────────────────────────────
 type CardViewProps = {
@@ -72,9 +60,23 @@ type CardViewProps = {
   isMatched: boolean;
   onPress: () => void;
   size: number;
+  gap: number;
+  emojiSize: number;
+  questionSize: number;
+  borderRadius: number;
 };
 
-function CardView({ card, isFaceUp, isMatched, onPress, size }: CardViewProps) {
+function CardView({
+  card,
+  isFaceUp,
+  isMatched,
+  onPress,
+  size,
+  gap,
+  emojiSize,
+  questionSize,
+  borderRadius,
+}: CardViewProps) {
   const flipAnim = useRef(new Animated.Value(isFaceUp ? 1 : 0)).current;
 
   useEffect(() => {
@@ -99,7 +101,7 @@ function CardView({ card, isFaceUp, isMatched, onPress, size }: CardViewProps) {
       activeOpacity={1}
       onPress={onPress}
       disabled={isFaceUp || isMatched}
-      style={{ width: size, height: size, margin: GAP / 2 }}
+      style={{ width: size, height: size, margin: gap / 2 }}
     >
       <View style={{ width: size, height: size, position: 'relative' }}>
         <Animated.View
@@ -109,11 +111,12 @@ function CardView({ card, isFaceUp, isMatched, onPress, size }: CardViewProps) {
             {
               width: size,
               height: size,
+              borderRadius,
               transform: [{ perspective: 1000 }, { rotateY: frontRotate }],
             },
           ]}
         >
-          <Text style={[styles.cardQuestion, { fontSize: size * 0.5 }]}>?</Text>
+          <Text style={[styles.cardQuestion, { fontSize: questionSize }]}>?</Text>
         </Animated.View>
 
         <Animated.View
@@ -122,12 +125,13 @@ function CardView({ card, isFaceUp, isMatched, onPress, size }: CardViewProps) {
             {
               width: size,
               height: size,
+              borderRadius,
               backgroundColor: isMatched ? '#6BCB77' : card.color,
               transform: [{ perspective: 1000 }, { rotateY: backRotate }],
             },
           ]}
         >
-          <Text style={[styles.cardEmoji, { fontSize: size * 0.6 }]}>{card.emoji}</Text>
+          <Text style={[styles.cardEmoji, { fontSize: emojiSize }]}>{card.emoji}</Text>
         </Animated.View>
       </View>
     </TouchableOpacity>
@@ -137,7 +141,7 @@ function CardView({ card, isFaceUp, isMatched, onPress, size }: CardViewProps) {
 // ─── Основной экран ──────────────────────────────────────
 export default function MemoryScreen() {
   const router = useRouter();
-  const { width: SCREEN_W, height: SCREEN_H } = useWindowDimensions();
+  const r = useResponsive();
 
   const [deck, setDeck] = useState<Card[]>(() => createDeck());
   const [flipped, setFlipped] = useState<number[]>([]);
@@ -155,18 +159,67 @@ export default function MemoryScreen() {
   const checkingRef = useRef(false);
   const pendingTimeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
-  // ─── Расчёт размера карточки ──────────────────────────
-  const availW = SCREEN_W - PANEL_W * 2 - SIDE_PADDING * 2 - 16;
-  const availH = SCREEN_H - TOP_BAR_HEIGHT - BOTTOM_PADDING;
+  // ─── Адаптивные размеры ────────────────────────────────
+  const paddingH = r.padding;
+  const topBarH = r.s(r.isSmall ? 42 : 48);
 
-  const byW = (availW - (COLS - 1) * GAP) / COLS - 2;
-  const byH = (availH - (ROWS - 1) * GAP) / ROWS - 2;
+  // Ширина боковой панели
+  const panelW = r.isSmall ? r.s(78) : r.isTablet ? r.s(150) : r.s(110);
 
-  const CARD_SIZE = Math.max(36, Math.floor(Math.min(byW, byH)));
+  // Отступ между колонками
+  const colGap = r.s(8);
+
+  // Доступная ширина под сетку
+  const availW = r.width - panelW * 2 - paddingH * 2 - colGap * 2;
+  // Доступная высота под сетку
+  const availH = r.height - topBarH - r.s(8);
+
+  // Размер карточки — минимум из ограничений по ширине и высоте
+  const gap = r.isSmall ? 3 : 5;
+  const cardByW = (availW - gap * (COLS - 1)) / COLS;
+  const cardByH = (availH - gap * (ROWS - 1)) / ROWS;
+  const cardSize = Math.max(40, Math.floor(Math.min(cardByW, cardByH)));
+
+  // Размеры элементов карточки
+  const cardEmojiSize = Math.floor(cardSize * 0.6);
+  const cardQuestionSize = Math.floor(cardSize * 0.5);
+  const cardRadius = r.isSmall ? 8 : 12;
+
+  // Размеры боковых панелей
+  const panelTitleSize = r.s(r.isSmall ? 9 : 12);
+
+  // Левая панель — коллекция
+  const collectSize = r.isSmall ? (panelW - r.s(10)) / 2 : (panelW - r.s(14)) / 2;
+  const collectEmojiSize = r.s(r.isSmall ? 14 : r.isTablet ? 32 : 24);
+  const collectLetterSize = r.s(r.isSmall ? 10 : r.isTablet ? 18 : 14);
+  const collectQuestionSize = r.s(r.isSmall ? 12 : r.isTablet ? 20 : 16);
+
+  // Правая панель — прогресс
+  const pairsCircleSize = r.s(r.isSmall ? 50 : r.isTablet ? 110 : 82);
+  const pairsValueSize = r.s(r.isSmall ? 16 : r.isTablet ? 38 : 28);
+  const pairsTotalSize = r.s(r.isSmall ? 8 : 11);
+  const statH = r.s(r.isSmall ? 18 : r.isTablet ? 30 : 24);
+  const statLabelSize = r.s(r.isSmall ? 8 : r.isTablet ? 12 : 10);
+  const statValueSize = r.s(r.isSmall ? 10 : r.isTablet ? 16 : 13);
+  const restartIconSize = r.s(r.isSmall ? 14 : 20);
+  const restartLabelSize = r.s(r.isSmall ? 8 : 11);
+  const restartBtnH = r.s(r.isSmall ? 30 : r.isTablet ? 50 : 40);
+
+  // Шапка
+  const backBtnSize = r.s(r.isSmall ? 26 : 32);
+  const topTitleSize = r.s(r.isSmall ? 15 : 20);
+
+  // Баннер
+  const bannerEmojiSize = r.s(r.isSmall ? 32 : r.isTablet ? 64 : 48);
+  const bannerLetterSize = r.s(r.isSmall ? 36 : r.isTablet ? 76 : 56);
+  const bannerSyllSize = r.s(r.isSmall ? 20 : r.isTablet ? 38 : 28);
+  const bannerDashSize = bannerSyllSize;
+  const bannerPadding = r.s(r.isSmall ? 20 : r.isTablet ? 36 : 28);
+  const bannerRadius = r.s(r.isSmall ? 18 : 24);
+  const bannerMinW = r.s(r.isSmall ? 160 : r.isTablet ? 300 : 240);
 
   useFocusEffect(
     useCallback(() => {
-      // Обновляем настройки звука при входе на экран
       refreshSoundSettings();
       getStars().then(setStars);
       return () => {
@@ -245,7 +298,7 @@ export default function MemoryScreen() {
 
   const startNewGame = useCallback(() => {
     Speech.stop();
-    playSfx('click'); // ← звук при нажатии «Заново»
+    playSfx('click');
     setDeck(createDeck());
     setFlipped([]);
     setMatchedPairs(new Set());
@@ -268,7 +321,6 @@ export default function MemoryScreen() {
       if (flippedRef.current.includes(card.id)) return;
       if (matchedPairs.has(card.pairId)) return;
 
-      // ─── ЗВУК: тап по карточке ───
       playSfx('click');
 
       const newFlipped = [...flippedRef.current, card.id];
@@ -293,9 +345,7 @@ export default function MemoryScreen() {
           const pair = PAIRS[firstCard.pairId];
 
           schedule(() => {
-            // ─── ЗВУК: правильно ───
             playSfx('correct');
-
             setMatchedPairs((prev) => {
               const next = new Set(prev);
               next.add(firstCard.pairId);
@@ -306,7 +356,6 @@ export default function MemoryScreen() {
             showWordBanner(pair, () => {
               checkingRef.current = false;
               if (matchedPairs.size + 1 === PAIRS.length) {
-                // ─── ЗВУК: победа ───
                 playSfx('win');
                 setAllDone(true);
                 (async () => {
@@ -325,9 +374,7 @@ export default function MemoryScreen() {
             });
           }, 500);
         } else {
-          // ─── ЗВУК: неправильно ───
           playSfx('wrong');
-
           schedule(() => {
             setFlipped([]);
             checkingRef.current = false;
@@ -338,9 +385,7 @@ export default function MemoryScreen() {
     [deck, matchedPairs, schedule, showWordBanner],
   );
 
-  const collectSize = (PANEL_W - 10) / 2;
-
-  // Разбиваем колоду на строки по 4 карточки
+  // Разбиваем колоду на 3 строки по 4 карточки
   const rowsOfCards: Card[][] = [];
   for (let i = 0; i < deck.length; i += COLS) {
     rowsOfCards.push(deck.slice(i, i + COLS));
@@ -348,24 +393,51 @@ export default function MemoryScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Верхняя панель */}
-      <View style={styles.topBar}>
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-          <Text style={styles.backButtonText}>←</Text>
+      {/* Шапка */}
+      <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+        <TouchableOpacity
+          style={{
+            width: r.s(44),
+            height: topBarH,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+          onPress={() => {
+            playSfx('click');
+            router.back();
+          }}
+        >
+          <Text
+            style={{
+              fontSize: backBtnSize,
+              color: '#4D96FF',
+              fontWeight: 'bold',
+              lineHeight: backBtnSize + 2,
+            }}
+          >
+            ←
+          </Text>
         </TouchableOpacity>
 
-        <View style={styles.titleBlock}>
-          <Text style={styles.topTitle}>Мемори</Text>
-        </View>
+        <Text style={[styles.topTitle, { fontSize: topTitleSize }]}>Мемори</Text>
 
-        <View style={{ width: 56 }} />
+        <View style={{ width: r.s(44) }} />
       </View>
 
-      <View style={styles.mainArea}>
+      {/* Основная зона */}
+      <View
+        style={[
+          styles.mainArea,
+          {
+            paddingHorizontal: paddingH,
+            paddingBottom: r.s(6),
+          },
+        ]}
+      >
         {/* ЛЕВАЯ ПАНЕЛЬ */}
-        <View style={[styles.sidePanel, { width: PANEL_W }]}>
-          <Text style={styles.panelTitle}>Найдено</Text>
-          <View style={[styles.collectGrid, { width: PANEL_W }]}>
+        <View style={[styles.sidePanel, { width: panelW }]}>
+          <Text style={[styles.panelTitle, { fontSize: panelTitleSize }]}>Найдено</Text>
+          <View style={[styles.collectGrid, { width: panelW }]}>
             {PAIRS.map((pair, i) => {
               const found = matchedPairs.has(i);
               return (
@@ -374,26 +446,44 @@ export default function MemoryScreen() {
                   style={[
                     styles.collectCard,
                     {
-                      backgroundColor: found ? pair.color : '#EFE7D6',
                       width: collectSize,
                       height: collectSize,
+                      borderRadius: r.s(8),
+                      margin: r.s(2),
+                      backgroundColor: found ? pair.color : '#EFE7D6',
                     },
                   ]}
                 >
                   <Text
-                    style={[
-                      styles.collectEmoji,
-                      { opacity: found ? 1 : 0.25, fontSize: collectSize * 0.42 },
-                    ]}
+                    style={{
+                      fontSize: collectEmojiSize,
+                      opacity: found ? 1 : 0.25,
+                    }}
                   >
                     {pair.emoji}
                   </Text>
                   {found ? (
-                    <Text style={[styles.collectLetter, { fontSize: collectSize * 0.26 }]}>
+                    <Text
+                      style={{
+                        fontSize: collectLetterSize,
+                        fontWeight: 'bold',
+                        color: '#FFFFFF',
+                        marginTop: r.s(1),
+                      }}
+                    >
                       {pair.letter}
                     </Text>
                   ) : (
-                    <Text style={[styles.collectQuestion, { fontSize: collectSize * 0.3 }]}>?</Text>
+                    <Text
+                      style={{
+                        fontSize: collectQuestionSize,
+                        fontWeight: 'bold',
+                        color: '#B0A088',
+                        marginTop: r.s(1),
+                      }}
+                    >
+                      ?
+                    </Text>
                   )}
                 </View>
               );
@@ -401,7 +491,7 @@ export default function MemoryScreen() {
           </View>
         </View>
 
-        {/* ЦЕНТР: игровое поле, 3 строки по 4 карточки */}
+        {/* ЦЕНТР — сетка 4×3 */}
         <View style={styles.gridArea}>
           <View style={styles.grid}>
             {rowsOfCards.map((row, ri) => (
@@ -416,7 +506,11 @@ export default function MemoryScreen() {
                       isFaceUp={isFaceUp || isMatched}
                       isMatched={isMatched}
                       onPress={() => handleCardTap(card)}
-                      size={CARD_SIZE}
+                      size={cardSize}
+                      gap={gap}
+                      emojiSize={cardEmojiSize}
+                      questionSize={cardQuestionSize}
+                      borderRadius={cardRadius}
                     />
                   );
                 })}
@@ -426,36 +520,109 @@ export default function MemoryScreen() {
         </View>
 
         {/* ПРАВАЯ ПАНЕЛЬ */}
-        <View style={[styles.sidePanel, { width: PANEL_W }]}>
-          <Text style={styles.panelTitle}>Прогресс</Text>
+        <View style={[styles.sidePanel, { width: panelW }]}>
+          <Text style={[styles.panelTitle, { fontSize: panelTitleSize }]}>Прогресс</Text>
 
-          <View style={styles.pairsCircle}>
-            <Text style={styles.pairsValue}>{matchedPairs.size}</Text>
-            <Text style={styles.pairsTotal}>из {PAIRS.length}</Text>
+          <View
+            style={[
+              styles.pairsCircle,
+              {
+                width: pairsCircleSize,
+                height: pairsCircleSize,
+                borderRadius: pairsCircleSize / 2,
+                borderWidth: r.isSmall ? 3 : 4,
+                marginBottom: r.s(6),
+              },
+            ]}
+          >
+            <Text
+              style={{
+                fontSize: pairsValueSize,
+                fontWeight: 'bold',
+                color: '#6BCB77',
+                lineHeight: pairsValueSize + 2,
+              }}
+            >
+              {matchedPairs.size}
+            </Text>
+            <Text style={{ fontSize: pairsTotalSize, color: '#8A8A8A' }}>из {PAIRS.length}</Text>
           </View>
 
-          <View style={[styles.statRow, { width: PANEL_W - 12 }]}>
-            <Text style={styles.statLabel}>Ходы</Text>
-            <Text style={styles.statValue}>{moves}</Text>
+          <View
+            style={[
+              styles.statRow,
+              {
+                width: panelW - r.s(12),
+                paddingHorizontal: r.s(5),
+                height: statH,
+                borderRadius: r.s(8),
+                marginVertical: r.s(2),
+              },
+            ]}
+          >
+            <Text style={{ fontSize: statLabelSize, color: '#8A8A8A', fontWeight: '600' }}>
+              Ходы
+            </Text>
+            <Text style={{ fontSize: statValueSize, fontWeight: 'bold', color: '#4D96FF' }}>
+              {moves}
+            </Text>
           </View>
 
-          <View style={[styles.statRow, { width: PANEL_W - 12 }]}>
-            <Text style={styles.statLabel}>Звёзды</Text>
-            <Text style={[styles.statValue, { color: '#B8860B' }]}>⭐ {stars}</Text>
+          <View
+            style={[
+              styles.statRow,
+              {
+                width: panelW - r.s(12),
+                paddingHorizontal: r.s(5),
+                height: statH,
+                borderRadius: r.s(8),
+                marginVertical: r.s(2),
+              },
+            ]}
+          >
+            <Text style={{ fontSize: statLabelSize, color: '#8A8A8A', fontWeight: '600' }}>
+              Звёзды
+            </Text>
+            <Text
+              style={{
+                fontSize: statValueSize,
+                fontWeight: 'bold',
+                color: '#B8860B',
+              }}
+            >
+              ⭐ {stars}
+            </Text>
           </View>
 
           <TouchableOpacity
-            style={[styles.restartButton, { width: PANEL_W - 12 }]}
+            style={[
+              styles.restartButton,
+              {
+                width: panelW - r.s(12),
+                height: restartBtnH,
+                borderRadius: r.s(12),
+                marginTop: r.s(6),
+              },
+            ]}
             onPress={startNewGame}
             activeOpacity={0.8}
           >
-            <Text style={styles.restartIcon}>🔄</Text>
-            <Text style={styles.restartLabel}>Заново</Text>
+            <Text style={{ fontSize: restartIconSize }}>🔄</Text>
+            <Text
+              style={{
+                fontSize: restartLabelSize,
+                fontWeight: 'bold',
+                color: '#FFFFFF',
+                marginTop: r.s(1),
+              }}
+            >
+              Заново
+            </Text>
           </TouchableOpacity>
         </View>
       </View>
 
-      {/* Баннер */}
+      {/* Баннер с буквой и слогами */}
       {bannerPair && (
         <Animated.View
           pointerEvents="none"
@@ -467,14 +634,53 @@ export default function MemoryScreen() {
             },
           ]}
         >
-          <View style={styles.bannerCard}>
-            <Text style={styles.bannerEmoji}>{bannerPair.emoji}</Text>
-            <Text style={styles.bannerLetter}>{bannerPair.letter}</Text>
+          <View
+            style={[
+              styles.bannerCard,
+              {
+                paddingHorizontal: bannerPadding,
+                paddingVertical: bannerPadding * 0.7,
+                borderRadius: bannerRadius,
+                minWidth: bannerMinW,
+              },
+            ]}
+          >
+            <Text style={{ fontSize: bannerEmojiSize }}>{bannerPair.emoji}</Text>
+            <Text
+              style={{
+                fontSize: bannerLetterSize,
+                fontWeight: 'bold',
+                color: '#FF6B6B',
+                lineHeight: bannerLetterSize + 6,
+              }}
+            >
+              {bannerPair.letter}
+            </Text>
             <View style={styles.bannerSyllablesRow}>
               {bannerPair.syllables.map((syl, i) => (
                 <React.Fragment key={i}>
-                  <Text style={styles.bannerSyllable}>{syl}</Text>
-                  {i < bannerPair.syllables.length - 1 && <Text style={styles.bannerDash}>·</Text>}
+                  <Text
+                    style={{
+                      fontSize: bannerSyllSize,
+                      fontWeight: 'bold',
+                      color: '#4A4A4A',
+                      letterSpacing: 1,
+                    }}
+                  >
+                    {syl}
+                  </Text>
+                  {i < bannerPair.syllables.length - 1 && (
+                    <Text
+                      style={{
+                        fontSize: bannerDashSize,
+                        fontWeight: 'bold',
+                        color: '#B0B0B0',
+                        marginHorizontal: r.s(4),
+                      }}
+                    >
+                      ·
+                    </Text>
+                  )}
                 </React.Fragment>
               ))}
             </View>
@@ -485,12 +691,60 @@ export default function MemoryScreen() {
       {/* Победный экран */}
       {allDone && !bannerPair && (
         <View style={styles.winOverlay} pointerEvents="box-none">
-          <View style={styles.winCard}>
-            <Text style={styles.winEmoji}>🎉</Text>
-            <Text style={styles.winText}>Ты нашёл все пары!</Text>
-            <Text style={styles.winStars}>+1 ⭐</Text>
-            <TouchableOpacity style={styles.winButton} onPress={startNewGame} activeOpacity={0.8}>
-              <Text style={styles.winButtonText}>Играть снова</Text>
+          <View
+            style={[
+              styles.winCard,
+              {
+                paddingHorizontal: r.s(r.isSmall ? 24 : 36),
+                paddingVertical: r.s(r.isSmall ? 18 : 24),
+                borderRadius: r.s(22),
+                minWidth: r.s(r.isSmall ? 220 : 280),
+              },
+            ]}
+          >
+            <Text style={{ fontSize: r.s(r.isSmall ? 42 : 56), marginBottom: r.s(4) }}>🎉</Text>
+            <Text
+              style={{
+                fontSize: r.s(r.isSmall ? 16 : 20),
+                fontWeight: 'bold',
+                color: '#4A4A4A',
+                marginBottom: r.s(4),
+                textAlign: 'center',
+              }}
+            >
+              Ты нашёл все пары!
+            </Text>
+            <Text
+              style={{
+                fontSize: r.s(r.isSmall ? 14 : 18),
+                fontWeight: 'bold',
+                color: '#FFB800',
+                marginBottom: r.s(10),
+              }}
+            >
+              +1 ⭐
+            </Text>
+            <TouchableOpacity
+              style={[
+                styles.winButton,
+                {
+                  paddingHorizontal: r.s(24),
+                  paddingVertical: r.s(10),
+                  borderRadius: r.s(18),
+                },
+              ]}
+              onPress={startNewGame}
+              activeOpacity={0.8}
+            >
+              <Text
+                style={{
+                  fontSize: r.s(r.isSmall ? 13 : 16),
+                  fontWeight: 'bold',
+                  color: '#FFFFFF',
+                }}
+              >
+                Играть снова
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -500,36 +754,14 @@ export default function MemoryScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#FFF8E7',
-  },
+  container: { flex: 1, backgroundColor: '#FFF8E7' },
 
   topBar: {
-    height: TOP_BAR_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 12,
-  },
-  backButton: {
-    width: 56,
-    height: 38,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backButtonText: {
-    fontSize: 30,
-    color: '#4D96FF',
-    fontWeight: 'bold',
-    lineHeight: 32,
-  },
-  titleBlock: {
-    flex: 1,
-    alignItems: 'center',
   },
   topTitle: {
-    fontSize: 18,
     fontWeight: 'bold',
     color: '#4A4A4A',
   },
@@ -539,8 +771,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: SIDE_PADDING,
-    paddingBottom: BOTTOM_PADDING,
   },
 
   sidePanel: {
@@ -548,13 +778,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   panelTitle: {
-    fontSize: 11,
     fontWeight: '600',
     color: '#8A8A8A',
     marginBottom: 6,
     textAlign: 'center',
   },
 
+  // Левая панель — коллекция
   collectGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -562,8 +792,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   collectCard: {
-    borderRadius: 10,
-    margin: 2,
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#000',
@@ -572,22 +800,13 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
     elevation: 1,
   },
-  collectEmoji: {},
-  collectLetter: {
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-    marginTop: 1,
-  },
-  collectQuestion: {
-    fontWeight: 'bold',
-    color: '#B0A088',
-    marginTop: 1,
-  },
 
+  // Центр — grid
   gridArea: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    overflow: 'hidden',
   },
   grid: {
     justifyContent: 'center',
@@ -599,73 +818,45 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 
+  // Правая панель — счёт
   pairsCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
     backgroundColor: '#FFFFFF',
-    borderWidth: 3,
     borderColor: '#6BCB77',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 6,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 3,
   },
-  pairsValue: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#6BCB77',
-    lineHeight: 20,
-  },
-  pairsTotal: { fontSize: 9, color: '#8A8A8A' },
-
   statRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 6,
-    paddingVertical: 3,
     backgroundColor: '#FFFFFF',
-    borderRadius: 8,
-    marginVertical: 2,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
     shadowRadius: 2,
     elevation: 1,
   },
-  statLabel: { fontSize: 10, color: '#8A8A8A', fontWeight: '600' },
-  statValue: { fontSize: 12, fontWeight: 'bold', color: '#4D96FF' },
-
   restartButton: {
-    marginTop: 5,
-    paddingVertical: 6,
     backgroundColor: '#FF6B6B',
-    borderRadius: 10,
     alignItems: 'center',
+    justifyContent: 'center',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.18,
     shadowRadius: 4,
     elevation: 3,
   },
-  restartIcon: { fontSize: 16 },
-  restartLabel: {
-    fontSize: 9,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-    marginTop: 1,
-  },
 
+  // Карточки
   cardFace: {
     position: 'absolute',
     top: 0,
     left: 0,
-    borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
     backfaceVisibility: 'hidden',
@@ -686,6 +877,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 
+  // Баннер
   bannerOverlay: {
     position: 'absolute',
     top: 0,
@@ -696,12 +888,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   bannerCard: {
-    paddingHorizontal: 32,
-    paddingVertical: 16,
     backgroundColor: '#FFFFFF',
-    borderRadius: 24,
     alignItems: 'center',
-    minWidth: 200,
     borderWidth: 4,
     borderColor: '#FFB800',
     shadowColor: '#000',
@@ -710,34 +898,13 @@ const styles = StyleSheet.create({
     shadowRadius: 14,
     elevation: 14,
   },
-  bannerEmoji: {
-    fontSize: 44,
-    marginBottom: 2,
-  },
-  bannerLetter: {
-    fontSize: 48,
-    fontWeight: 'bold',
-    color: '#FF6B6B',
-    lineHeight: 52,
-  },
   bannerSyllablesRow: {
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: 2,
   },
-  bannerSyllable: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#4A4A4A',
-    letterSpacing: 1,
-  },
-  bannerDash: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#B0B0B0',
-    marginHorizontal: 4,
-  },
 
+  // Победный экран
   winOverlay: {
     position: 'absolute',
     top: 0,
@@ -749,12 +916,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.35)',
   },
   winCard: {
-    paddingHorizontal: 40,
-    paddingVertical: 24,
     backgroundColor: '#FFFFFF',
-    borderRadius: 26,
     alignItems: 'center',
-    minWidth: 260,
     borderWidth: 4,
     borderColor: '#FFB800',
     shadowColor: '#000',
@@ -763,33 +926,12 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     elevation: 14,
   },
-  winEmoji: { fontSize: 56, marginBottom: 4 },
-  winText: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#4A4A4A',
-    marginBottom: 6,
-  },
-  winStars: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#FFB800',
-    marginBottom: 12,
-  },
   winButton: {
-    paddingHorizontal: 30,
-    paddingVertical: 12,
     backgroundColor: '#6BCB77',
-    borderRadius: 20,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.2,
     shadowRadius: 5,
     elevation: 4,
-  },
-  winButtonText: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
   },
 });

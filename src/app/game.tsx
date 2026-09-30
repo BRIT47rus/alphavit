@@ -1,9 +1,10 @@
 import * as Speech from 'expo-speech';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { Animated, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
 
-import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, Animated } from 'react-native';
 import {
   addStars,
   getStars,
@@ -65,6 +66,7 @@ function shuffle<T>(arr: T[]): T[] {
 
 export default function GameScreen() {
   const router = useRouter();
+  const r = useResponsive();
 
   const [activeAlphabet, setActiveAlphabet] = useState<string[]>(FULL_ALPHABET);
   const [round, setRound] = useState<Round>(() => ({
@@ -78,7 +80,6 @@ export default function GameScreen() {
   const [pressedRight, setPressedRight] = useState<string | null>(null);
   const [celebration, setCelebration] = useState<string | null>(null);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
-  // Лучший результат (макс. серия)
   const [bestStreak, setBestStreak] = useState(0);
 
   const activeAlphabetRef = useRef(activeAlphabet);
@@ -126,7 +127,6 @@ export default function GameScreen() {
         const st = await getStars();
         setTotalStars(st);
 
-        // Загружаем лучший результат
         const best = await getBestScores();
         setBestStreak(best.gameStreak ?? 0);
 
@@ -169,11 +169,8 @@ export default function GameScreen() {
       setStreak(newStreak);
       setScore((s) => s + 1);
 
-      // ─── СОХРАНЕНИЕ РЕКОРДА ───────────────────────────
-      // Обновляем максимум серии
       const result = await updateBestScore('gameStreak', newStreak, 'max');
       if (result.updated) setBestStreak(result.current);
-      // ──────────────────────────────────────────────────
 
       if (newStreak === 5) {
         playSfx('star');
@@ -231,50 +228,168 @@ export default function GameScreen() {
     speakTask(round.target);
   };
 
-  // Идёт ли сейчас новая рекордная серия?
   const isOnRecord = streak > 0 && streak >= bestStreak;
+
+  // ─── Адаптивные размеры ────────────────────────────────
+  const paddingH = r.padding;
+  const topBarH = r.s(r.isSmall ? 44 : 52);
+
+  // Размер кнопки-варианта
+  // Формула: сколько поместится в ряд с учётом отступов
+  const optionsGap = r.s(r.isSmall ? 6 : 10);
+  const optionsPadding = paddingH * 2;
+  const availW = r.width - optionsPadding;
+  const availH = r.height - topBarH - r.s(60); // topBar + taskRow
+  const buttonByW = (availW - optionsGap * 3) / 4;
+  const buttonByH = availH * 0.75;
+  const buttonSize = Math.max(60, Math.min(buttonByW, buttonByH, 240));
+  const buttonFont = Math.floor(buttonSize * 0.55);
+
+  // Шапка
+  const backBtnSize = r.s(r.isSmall ? 26 : 32);
+  const scoreBoxMinW = r.s(r.isSmall ? 60 : 75);
+  const scoreLabelSize = r.s(r.isSmall ? 8 : 10);
+  const scoreValueSize = r.s(r.isSmall ? 13 : 16);
+
+  // Строка с заданием
+  const repeatBtnPaddingH = r.s(r.isSmall ? 10 : 14);
+  const repeatBtnPaddingV = r.s(r.isSmall ? 5 : 7);
+  const repeatIconSize = r.s(r.isSmall ? 15 : 18);
+  const repeatTextSize = r.s(r.isSmall ? 11 : 13);
+  const hintSize = r.s(r.isSmall ? 12 : 14);
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.topBar}>
+      {/* Шапка */}
+      <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
         <TouchableOpacity
-          style={styles.backButton}
+          style={{
+            width: r.s(44),
+            height: topBarH,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
           onPress={() => {
             playSfx('click');
             router.back();
           }}
         >
-          <Text style={styles.backButtonText}>←</Text>
+          <Text
+            style={{
+              fontSize: backBtnSize,
+              color: '#4D96FF',
+              fontWeight: 'bold',
+              lineHeight: backBtnSize + 2,
+            }}
+          >
+            ←
+          </Text>
         </TouchableOpacity>
 
-        <View style={styles.scoreBox}>
-          <Text style={styles.scoreLabel}>Очки</Text>
-          <Text style={styles.scoreValue}>{score}</Text>
+        <View
+          style={[
+            styles.scoreBox,
+            {
+              minWidth: scoreBoxMinW,
+              paddingHorizontal: r.s(8),
+              paddingVertical: r.s(3),
+              borderRadius: r.s(12),
+              marginHorizontal: r.s(3),
+            },
+          ]}
+        >
+          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Очки</Text>
+          <Text style={[styles.scoreValue, { fontSize: scoreValueSize }]}>{score}</Text>
         </View>
 
-        <View style={styles.scoreBox}>
-          <Text style={styles.scoreLabel}>{isOnRecord ? '🏅 Рекорд!' : 'Серия'}</Text>
-          <Text style={[styles.scoreValue, { color: isOnRecord ? '#6BCB77' : '#FFB800' }]}>
+        <View
+          style={[
+            styles.scoreBox,
+            {
+              minWidth: scoreBoxMinW,
+              paddingHorizontal: r.s(8),
+              paddingVertical: r.s(3),
+              borderRadius: r.s(12),
+              marginHorizontal: r.s(3),
+            },
+          ]}
+        >
+          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>
+            {isOnRecord ? '🏅 Рекорд!' : 'Серия'}
+          </Text>
+          <Text
+            style={[
+              styles.scoreValue,
+              {
+                fontSize: scoreValueSize,
+                color: isOnRecord ? '#6BCB77' : '#FFB800',
+              },
+            ]}
+          >
             🔥 {streak}
           </Text>
         </View>
 
-        <View style={styles.scoreBox}>
-          <Text style={styles.scoreLabel}>Рекорд</Text>
-          <Text style={[styles.scoreValue, { color: '#B8860B' }]}>🏅 {bestStreak}</Text>
+        <View
+          style={[
+            styles.scoreBox,
+            {
+              minWidth: scoreBoxMinW,
+              paddingHorizontal: r.s(8),
+              paddingVertical: r.s(3),
+              borderRadius: r.s(12),
+              marginHorizontal: r.s(3),
+            },
+          ]}
+        >
+          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Рекорд</Text>
+          <Text style={[styles.scoreValue, { fontSize: scoreValueSize, color: '#B8860B' }]}>
+            🏅 {bestStreak}
+          </Text>
         </View>
       </View>
 
-      <View style={styles.taskRow}>
-        <TouchableOpacity style={styles.repeatButton} onPress={repeatTask}>
-          <Text style={styles.repeatIcon}>🔊</Text>
-          <Text style={styles.repeatText}>Повторить</Text>
+      {/* Строка с заданием */}
+      <View
+        style={[
+          styles.taskRow,
+          {
+            marginTop: r.s(4),
+            paddingHorizontal: paddingH,
+          },
+        ]}
+      >
+        <TouchableOpacity
+          style={[
+            styles.repeatButton,
+            {
+              paddingHorizontal: repeatBtnPaddingH,
+              paddingVertical: repeatBtnPaddingV,
+              borderRadius: r.s(22),
+              marginRight: r.s(12),
+            },
+          ]}
+          onPress={repeatTask}
+        >
+          <Text style={{ fontSize: repeatIconSize, marginRight: r.s(5) }}>🔊</Text>
+          <Text style={{ fontSize: repeatTextSize, color: '#4A4A4A', fontWeight: '600' }}>
+            Повторить
+          </Text>
         </TouchableOpacity>
 
-        <Text style={styles.hint}>Нажми на правильную букву</Text>
+        <Text style={[styles.hint, { fontSize: hintSize }]}>Нажми на правильную букву</Text>
       </View>
 
-      <View style={styles.optionsRow}>
+      {/* Кнопки-варианты */}
+      <View
+        style={[
+          styles.optionsRow,
+          {
+            paddingHorizontal: paddingH,
+            paddingVertical: r.s(6),
+          },
+        ]}
+      >
         {round.options.map((letter) => {
           const isWrong = pressedWrong === letter;
           const isRight = pressedRight === letter;
@@ -283,24 +398,41 @@ export default function GameScreen() {
               key={letter}
               style={[
                 styles.optionButton,
+                {
+                  width: buttonSize,
+                  height: buttonSize,
+                  borderRadius: buttonSize * 0.28,
+                  marginHorizontal: optionsGap / 2,
+                },
                 isWrong && styles.optionWrong,
                 isRight && styles.optionRight,
               ]}
               onPress={() => handleChoice(letter)}
               activeOpacity={0.7}
             >
-              <Text style={styles.optionText}>{letter}</Text>
+              <Text style={[styles.optionText, { fontSize: buttonFont }]}>{letter}</Text>
             </TouchableOpacity>
           );
         })}
       </View>
 
+      {/* Баннер праздника */}
       {celebration && (
         <View style={styles.celebrationOverlay} pointerEvents="none">
           <Animated.View
-            style={[styles.celebrationBanner, { transform: [{ scale: celebrationScale }] }]}
+            style={[
+              styles.celebrationBanner,
+              {
+                paddingHorizontal: r.s(30),
+                paddingVertical: r.s(20),
+                borderRadius: r.s(30),
+                transform: [{ scale: celebrationScale }],
+              },
+            ]}
           >
-            <Text style={styles.celebrationText}>{celebration}</Text>
+            <Text style={[styles.celebrationText, { fontSize: r.s(r.isSmall ? 22 : 28) }]}>
+              {celebration}
+            </Text>
           </Animated.View>
         </View>
       )}
@@ -315,70 +447,45 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 6,
   },
-  backButton: { padding: 6, width: 50 },
-  backButtonText: { fontSize: 28, color: '#4D96FF', fontWeight: 'bold' },
 
   scoreBox: {
     alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 6,
     backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    minWidth: 80,
-    marginHorizontal: 4,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 3,
     elevation: 2,
   },
-  scoreLabel: { fontSize: 10, color: '#8A8A8A', marginBottom: 1 },
-  scoreValue: { fontSize: 17, fontWeight: 'bold', color: '#4D96FF' },
+  scoreLabel: { color: '#8A8A8A', marginBottom: 1 },
+  scoreValue: { fontWeight: 'bold', color: '#4D96FF' },
 
   taskRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 6,
-    paddingHorizontal: 20,
   },
   repeatButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
     backgroundColor: '#FFFFFF',
-    borderRadius: 22,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
-    marginRight: 16,
   },
-  repeatIcon: { fontSize: 20, marginRight: 6 },
-  repeatText: { fontSize: 14, color: '#4A4A4A', fontWeight: '600' },
-  hint: { fontSize: 15, color: '#8A8A8A' },
+  hint: { color: '#8A8A8A' },
 
   optionsRow: {
     flex: 1,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
   },
   optionButton: {
-    flex: 1,
-    maxWidth: 200,
-    aspectRatio: 1,
-    marginHorizontal: 8,
     backgroundColor: '#FFD93D',
-    borderRadius: 28,
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#000',
@@ -395,23 +502,20 @@ const styles = StyleSheet.create({
     backgroundColor: '#6BCB77',
     transform: [{ scale: 1.08 }],
   },
-  optionText: { fontSize: 78, fontWeight: 'bold', color: '#FFFFFF' },
+  optionText: { fontWeight: 'bold', color: '#FFFFFF' },
 
   celebrationOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     justifyContent: 'center',
     alignItems: 'center',
   },
   celebrationBanner: {
     backgroundColor: '#FFB800',
-    paddingHorizontal: 40,
-    paddingVertical: 25,
-    borderRadius: 30,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.35,
     shadowRadius: 12,
     elevation: 12,
   },
-  celebrationText: { fontSize: 30, fontWeight: 'bold', color: '#FFFFFF' },
+  celebrationText: { fontWeight: 'bold', color: '#FFFFFF' },
 });

@@ -1,5 +1,8 @@
-import React, { useCallback, useRef, useState } from 'react';
+import PremiumLockModal from '../components/PremiumLockModal';
+import React, { useCallback, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { PREMIUM_GAMES, isGameUnlocked } from '../utils/premium';
+import { useResponsive } from '../utils/responsive';
 import { getStars, updateStreak } from '../utils/storage';
 
 import {
@@ -11,11 +14,53 @@ import {
   ScrollView,
   Modal,
   Animated,
+  Alert,
 } from 'react-native';
+
+type GameEntry = {
+  id: string;
+  title: string;
+  emoji: string;
+  color: string;
+  route: string;
+};
+
+const GAMES: GameEntry[] = [
+  { id: 'study', title: 'Алфавит', emoji: '📚', color: '#4D96FF', route: '/study' },
+  { id: 'bubbles', title: 'Шарики', emoji: '🫧', color: '#A66DD4', route: '/bubbles' },
+  { id: 'match3', title: '3 в ряд', emoji: '🧩', color: '#3BC9DB', route: '/match3' },
+  { id: 'game', title: 'Найди букву', emoji: '🎮', color: '#FF6B6B', route: '/game' },
+  { id: 'syllables', title: 'Слоги', emoji: '📖', color: '#6BCB77', route: '/syllables' },
+  { id: 'build-word', title: 'Собери слово', emoji: '🧱', color: '#E67E22', route: '/build-word' },
+  {
+    id: 'missing-letter',
+    title: 'Буква потерялась',
+    emoji: '❓',
+    color: '#E74C3C',
+    route: '/missing-letter',
+  },
+  { id: 'memory', title: 'Мемори', emoji: '🎴', color: '#9B59B6', route: '/memory' },
+  {
+    id: 'trace-letter',
+    title: 'Обведи букву',
+    emoji: '✏️',
+    color: '#1ABC9C',
+    route: '/trace-letter',
+  },
+];
 
 export default function HomeScreen() {
   const router = useRouter();
+  const r = useResponsive();
+
   const [stars, setStars] = useState(0);
+  const [unlocked, setUnlocked] = useState<{ [key: string]: boolean }>({});
+  const [lockModal, setLockModal] = useState<{
+    visible: boolean;
+    gameId: string;
+    gameTitle: string;
+    route: string;
+  }>({ visible: false, gameId: '', gameTitle: '', route: '' });
 
   const [streakModal, setStreakModal] = useState<{
     visible: boolean;
@@ -23,32 +68,76 @@ export default function HomeScreen() {
     reward: number;
   }>({ visible: false, streak: 0, reward: 0 });
 
-  const streakScale = useRef(new Animated.Value(0)).current;
+  const streakScale = React.useRef(new Animated.Value(0)).current;
+
+  // ─── Адаптивные размеры ───────────────────────────────
+  // Кнопки в меню
+  const buttonW = r.s(r.isTablet ? 130 : r.isSmall ? 88 : 104);
+  const buttonH = r.s(r.isTablet ? 110 : r.isSmall ? 76 : 88);
+  const buttonMargin = r.isSmall ? 3 : 4;
+  const buttonEmojiSize = r.s(r.isSmall ? 22 : 28);
+  const buttonTextSize = r.s(r.isSmall ? 9 : 10.5);
+
+  // Шапка
+  const headerEmojiSize = r.s(r.isSmall ? 28 : 36);
+  const titleSize = r.s(r.isSmall ? 18 : 24);
+  const subtitleSize = r.s(r.isSmall ? 9 : 11);
+  const starsBadgeTextSize = r.s(r.isSmall ? 12 : 14);
+  const parentsIconSize = r.s(r.isSmall ? 15 : 18);
+
+  // ─── Обновление ────────────────────────────────────────
+  const refreshAll = useCallback(async () => {
+    const result = await updateStreak();
+    const currentStars = await getStars();
+    setStars(currentStars);
+
+    const unlockMap: { [key: string]: boolean } = {};
+    for (const game of GAMES) {
+      unlockMap[game.id] = await isGameUnlocked(game.id);
+    }
+    setUnlocked(unlockMap);
+
+    if (result.isNewDay && result.reward > 0) {
+      setStreakModal({
+        visible: true,
+        streak: result.streak,
+        reward: result.reward,
+      });
+      streakScale.setValue(0);
+      Animated.spring(streakScale, {
+        toValue: 1,
+        friction: 4,
+        tension: 100,
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [streakScale]);
 
   useFocusEffect(
     useCallback(() => {
-      (async () => {
-        const result = await updateStreak();
-        const currentStars = await getStars();
-        setStars(currentStars);
-
-        if (result.isNewDay && result.reward > 0) {
-          setStreakModal({
-            visible: true,
-            streak: result.streak,
-            reward: result.reward,
-          });
-          streakScale.setValue(0);
-          Animated.spring(streakScale, {
-            toValue: 1,
-            friction: 4,
-            tension: 100,
-            useNativeDriver: true,
-          }).start();
-        }
-      })();
-    }, [streakScale]),
+      refreshAll();
+    }, [refreshAll]),
   );
+
+  const handleGamePress = (game: GameEntry) => {
+    if (unlocked[game.id] === false) {
+      setLockModal({
+        visible: true,
+        gameId: game.id,
+        gameTitle: game.title,
+        route: game.route,
+      });
+    } else {
+      router.push(game.route as any);
+    }
+  };
+
+  const handleUnlockSuccess = async () => {
+    const route = lockModal.route;
+    setLockModal({ visible: false, gameId: '', gameTitle: '', route: '' });
+    await refreshAll();
+    if (route) router.push(route as any);
+  };
 
   const closeStreakModal = () => {
     setStreakModal({ visible: false, streak: 0, reward: 0 });
@@ -56,119 +145,123 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <View style={styles.header}>
-          <Text style={styles.emoji}>🎈</Text>
-          <View style={styles.titleBlock}>
-            <Text style={styles.title}>Азбука</Text>
-            <Text style={styles.subtitle}>Учим буквы вместе!</Text>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingHorizontal: r.padding, paddingVertical: r.padding / 2 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={[styles.header, { marginBottom: r.s(r.isSmall ? 4 : 8) }]}>
+          <Text style={[styles.emoji, { fontSize: headerEmojiSize, marginRight: r.s(8) }]}>🎈</Text>
+          <View style={{ marginRight: r.s(10) }}>
+            <Text style={[styles.title, { fontSize: titleSize }]}>Азбука</Text>
+            <Text style={[styles.subtitle, { fontSize: subtitleSize }]}>Учим буквы вместе!</Text>
           </View>
-          <View style={styles.starsBadge}>
-            <Text style={styles.starsText}>⭐ {stars}</Text>
+          <View
+            style={[
+              styles.starsBadge,
+              {
+                paddingHorizontal: r.s(12),
+                paddingVertical: r.s(5),
+                borderRadius: r.s(18),
+              },
+            ]}
+          >
+            <Text style={[styles.starsText, { fontSize: starsBadgeTextSize }]}>⭐ {stars}</Text>
           </View>
           <TouchableOpacity
-            style={styles.parentsButton}
+            style={[
+              styles.parentsButton,
+              {
+                marginLeft: r.s(8),
+                width: r.s(36),
+                height: r.s(36),
+                borderRadius: r.s(18),
+              },
+            ]}
             onPress={() => router.push('/parents')}
             activeOpacity={0.7}
           >
-            <Text style={styles.parentsIcon}>⚙️</Text>
+            <Text style={{ fontSize: parentsIconSize }}>⚙️</Text>
           </TouchableOpacity>
         </View>
 
-        <View style={styles.buttonsRow}>
-          <TouchableOpacity
-            style={[styles.button, { backgroundColor: '#4D96FF' }]}
-            onPress={() => router.push('/study')}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.buttonEmoji}>📚</Text>
-            <Text style={styles.buttonText}>Алфавит</Text>
-          </TouchableOpacity>
+        <View style={[styles.buttonsRow, { maxWidth: r.isTablet ? 900 : 640 }]}>
+          {GAMES.map((game) => {
+            const isLocked = unlocked[game.id] === false;
+            return (
+              <TouchableOpacity
+                key={game.id}
+                style={[
+                  styles.button,
+                  {
+                    backgroundColor: game.color,
+                    width: buttonW,
+                    height: buttonH,
+                    margin: buttonMargin,
+                    borderRadius: r.s(18),
+                  },
+                ]}
+                onPress={() => handleGamePress(game)}
+                activeOpacity={0.8}
+              >
+                <Text
+                  style={[styles.buttonEmoji, { fontSize: buttonEmojiSize, marginBottom: r.s(2) }]}
+                >
+                  {game.emoji}
+                </Text>
+                <Text style={[styles.buttonText, { fontSize: buttonTextSize }]}>{game.title}</Text>
+                {isLocked && (
+                  <View
+                    style={[
+                      styles.lockBadge,
+                      {
+                        width: r.s(22),
+                        height: r.s(22),
+                        borderRadius: r.s(11),
+                      },
+                    ]}
+                  >
+                    <Text style={{ fontSize: r.s(11) }}>🔒</Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+            );
+          })}
 
           <TouchableOpacity
-            style={[styles.button, { backgroundColor: '#A66DD4' }]}
-            onPress={() => router.push('/bubbles')}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.buttonEmoji}>🫧</Text>
-            <Text style={styles.buttonText}>Шарики</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.button, { backgroundColor: '#3BC9DB' }]}
-            onPress={() => router.push('/match3')}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.buttonEmoji}>🧩</Text>
-            <Text style={styles.buttonText}>3 в ряд</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.button, { backgroundColor: '#FF6B6B' }]}
-            onPress={() => router.push('/game')}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.buttonEmoji}>🎮</Text>
-            <Text style={styles.buttonText}>Найди букву</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.button, { backgroundColor: '#6BCB77' }]}
-            onPress={() => router.push('/syllables')}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.buttonEmoji}>📖</Text>
-            <Text style={styles.buttonText}>Слоги</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.button, { backgroundColor: '#E67E22' }]}
-            onPress={() => router.push('/build-word')}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.buttonEmoji}>🧱</Text>
-            <Text style={styles.buttonText}>Собери слово</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.button, { backgroundColor: '#E74C3C' }]}
-            onPress={() => router.push('/missing-letter')}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.buttonEmoji}>❓</Text>
-            <Text style={styles.buttonText}>Буква потерялась</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.button, { backgroundColor: '#9B59B6' }]}
-            onPress={() => router.push('/memory')}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.buttonEmoji}>🎴</Text>
-            <Text style={styles.buttonText}>Мемори</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.button, { backgroundColor: '#1ABC9C' }]}
-            onPress={() => router.push('/trace-letter')}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.buttonEmoji}>✏️</Text>
-            <Text style={styles.buttonText}>Обведи букву</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.button, { backgroundColor: '#FFB800' }]}
+            style={[
+              styles.button,
+              {
+                backgroundColor: '#FFB800',
+                width: buttonW,
+                height: buttonH,
+                margin: buttonMargin,
+                borderRadius: r.s(18),
+              },
+            ]}
             onPress={() => router.push('/trophies')}
             activeOpacity={0.8}
           >
-            <Text style={styles.buttonEmoji}>🏆</Text>
-            <Text style={styles.buttonText}>Трофеи</Text>
+            <Text style={[styles.buttonEmoji, { fontSize: buttonEmojiSize, marginBottom: r.s(2) }]}>
+              🏆
+            </Text>
+            <Text style={[styles.buttonText, { fontSize: buttonTextSize }]}>Трофеи</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
 
-      {/* Модалка ежедневной награды */}
+      <PremiumLockModal
+        visible={lockModal.visible}
+        gameId={lockModal.gameId}
+        gameTitle={lockModal.gameTitle}
+        currentStars={stars}
+        onClose={() => setLockModal({ visible: false, gameId: '', gameTitle: '', route: '' })}
+        onUnlocked={handleUnlockSuccess}
+        onStarsChanged={setStars}
+      />
+
       <Modal
         visible={streakModal.visible}
         transparent
@@ -212,40 +305,39 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 8,
   },
-  emoji: { fontSize: 36, marginRight: 8 },
-  titleBlock: { marginRight: 10 },
-  title: { fontSize: 24, fontWeight: 'bold', color: '#4A4A4A' },
-  subtitle: { fontSize: 11, color: '#8A8A8A', marginTop: 1 },
+  emoji: {},
+  title: { fontWeight: 'bold', color: '#4A4A4A' },
+  subtitle: { color: '#8A8A8A', marginTop: 1 },
   starsBadge: {
     backgroundColor: '#FFF3C4',
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 18,
   },
-  starsText: { fontSize: 14, fontWeight: 'bold', color: '#B8860B' },
+  starsText: { fontWeight: 'bold', color: '#B8860B' },
+
+  parentsButton: {
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
 
   buttonsRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'stretch',
     flexWrap: 'wrap',
-    maxWidth: 640,
     alignSelf: 'center',
   },
   button: {
-    width: 104,
-    height: 88,
-    borderRadius: 18,
-    margin: 4,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 4,
@@ -254,16 +346,23 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.18,
     shadowRadius: 5,
     elevation: 4,
+    position: 'relative',
   },
-  buttonEmoji: { fontSize: 28, marginBottom: 2 },
+  buttonEmoji: {},
   buttonText: {
-    fontSize: 10.5,
     fontWeight: 'bold',
     color: '#FFFFFF',
     textAlign: 'center',
   },
+  lockBadge: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
 
-  // Модалка
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
@@ -325,19 +424,4 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#FFFFFF',
   },
-  parentsButton: {
-    marginLeft: 8,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  parentsIcon: { fontSize: 20 },
 });

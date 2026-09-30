@@ -27,6 +27,17 @@ export async function addStars(count: number): Promise<number> {
   return total;
 }
 
+/**
+ * Списывает звёзды (например, для покупки временного открытия игры).
+ * Не уходит в минус — минимум 0.
+ */
+export async function spendStars(count: number): Promise<number> {
+  const current = await getStars();
+  const total = Math.max(0, current - count);
+  await AsyncStorage.setItem(STARS_KEY, total.toString());
+  return total;
+}
+
 export async function resetStars(): Promise<void> {
   await AsyncStorage.removeItem(STARS_KEY);
 }

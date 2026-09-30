@@ -2,6 +2,7 @@ import * as Speech from 'expo-speech';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Svg, { Path } from 'react-native-svg';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
 
 import {
@@ -12,7 +13,6 @@ import {
   TouchableOpacity,
   PanResponder,
   LayoutChangeEvent,
-  Dimensions,
   Animated,
 } from 'react-native';
 import { addStars, getStars, getBestScores, incrementBestScore } from '../utils/storage';
@@ -256,28 +256,14 @@ const COLOR_TRACING = '#FFA726';
 const COLOR_TRACED = '#6BCB77';
 const COLOR_PLAYING = '#FFB800';
 
-const { height: SCREEN_H } = Dimensions.get('window');
-
-const TOP_BAR_HEIGHT = 60;
-const HINT_HEIGHT = 30;
-const BOTTOM_PADDING = 36;
-
-const WORD_AREA_H = SCREEN_H - TOP_BAR_HEIGHT - HINT_HEIGHT - BOTTOM_PADDING;
-const BASE_FONT = Math.floor(WORD_AREA_H * 0.5);
-const ARC_DEPTH = Math.floor(BASE_FONT * 0.4);
-const ARC_THICKNESS = Math.max(10, Math.floor(BASE_FONT * 0.1));
-
-const HITBOX_PADDING_X = 20;
-const HITBOX_PADDING_Y = 60;
-
 const SYLLABLE_DELAY_MS = 900;
-
 const MAX_SYLLABLES = 6;
 
 type Layout = { x: number; y: number; width: number; height: number };
 
 export default function SyllablesScreen() {
   const router = useRouter();
+  const r = useResponsive();
 
   const [shuffledWords] = useState<Word[]>(() => shuffle(WORDS));
 
@@ -288,15 +274,51 @@ export default function SyllablesScreen() {
   const [traced, setTraced] = useState<Set<number>>(new Set());
   const [playbackIdx, setPlaybackIdx] = useState<number | null>(null);
   const [stars, setStars] = useState(0);
-
-  // Счётчики
-  const [sessionCount, setSessionCount] = useState(0); // за текущую сессию
-  const [totalRead, setTotalRead] = useState(0); // всего за всё время
+  const [sessionCount, setSessionCount] = useState(0);
+  const [totalRead, setTotalRead] = useState(0);
 
   const word = shuffledWords[wordIndex];
 
+  // ─── Адаптивные размеры ────────────────────────────────
+  const paddingH = r.padding;
+  const topBarH = r.s(r.isSmall ? 44 : 52);
+  const hintH = r.s(r.isSmall ? 24 : 30);
+  const bottomPadding = r.s(r.isSmall ? 16 : 24);
+
+  // Доступная высота под слово
+  const wordAreaH = r.height - topBarH - hintH - bottomPadding;
+
+  // Размер слога: 50% от доступной высоты, но не больше 140px
+  const baseFont = Math.min(Math.floor(wordAreaH * 0.5), 140);
+
   const syllableCount = word.syllables.length;
-  const SYLLABLE_FONT = syllableCount >= 3 ? Math.floor(BASE_FONT * 0.72) : BASE_FONT;
+  const syllableFont = syllableCount >= 3 ? Math.floor(baseFont * 0.72) : baseFont;
+
+  // Дуга
+  const arcDepth = Math.floor(baseFont * 0.4);
+  const arcThickness = Math.max(r.isSmall ? 6 : 10, Math.floor(baseFont * 0.1));
+
+  // Hitbox
+  const hitboxPaddingX = r.s(r.isSmall ? 12 : 20);
+  const hitboxPaddingY = r.s(r.isSmall ? 40 : 60);
+
+  // Эмодзи
+  const emojiSize = r.s(r.isSmall ? 42 : r.isTablet ? 96 : 62);
+
+  // Шапка
+  const backBtnSize = r.s(r.isSmall ? 26 : 32);
+  const topTitleSize = r.s(r.isSmall ? 13 : 16);
+  const scoreBoxMinW = r.s(r.isSmall ? 52 : 68);
+  const scoreLabelSize = r.s(r.isSmall ? 8 : 10);
+  const scoreValueSize = r.s(r.isSmall ? 11 : 14);
+  const starsBadgeTextSize = r.s(r.isSmall ? 12 : 14);
+  const skipTextSize = r.s(r.isSmall ? 11 : 13);
+
+  // Hint
+  const hintTextSize = r.s(r.isSmall ? 11 : 15);
+
+  // Успех
+  const successTextSize = r.s(r.isSmall ? 16 : 22);
 
   const syllableScales = useRef<Animated.Value[]>(
     Array.from({ length: MAX_SYLLABLES }, () => new Animated.Value(1)),
@@ -325,8 +347,6 @@ export default function SyllablesScreen() {
     useCallback(() => {
       refreshSoundSettings();
       getStars().then(setStars);
-
-      // Загружаем рекорд — всего прочитано слов
       getBestScores().then((b) => setTotalRead(b.syllablesWords ?? 0));
 
       return () => {
@@ -388,7 +408,6 @@ export default function SyllablesScreen() {
     pulseSyllable(playbackIdx);
   }, [playbackIdx, pulseSyllable]);
 
-  // ─── Зацикленная озвучка ────────────────────────────────
   const speakLoop = useCallback((i: number) => {
     const token = ++speakTokenRef.current;
     Speech.stop();
@@ -458,9 +477,9 @@ export default function SyllablesScreen() {
         if (!lay) continue;
         const absX = row.x + lay.x;
         const absY = row.y + lay.y;
-        const inX = x >= absX - HITBOX_PADDING_X && x <= absX + lay.width + HITBOX_PADDING_X;
+        const inX = x >= absX - hitboxPaddingX && x <= absX + lay.width + hitboxPaddingX;
         const inY =
-          y >= absY + lay.height - 20 && y <= absY + lay.height + ARC_DEPTH + HITBOX_PADDING_Y;
+          y >= absY + lay.height - 20 && y <= absY + lay.height + arcDepth + hitboxPaddingY;
         if (inX && inY) {
           if (activeRef.current !== i) {
             const now = Date.now();
@@ -484,7 +503,7 @@ export default function SyllablesScreen() {
         }
       }
     },
-    [speakLoop, popSyllable],
+    [speakLoop, popSyllable, hitboxPaddingX, hitboxPaddingY, arcDepth],
   );
 
   const panResponder = useMemo(
@@ -568,11 +587,9 @@ export default function SyllablesScreen() {
         setStars(total);
         pulseStar();
 
-        // ─── УВЕЛИЧИВАЕМ СЧЁТЧИК ПРОЧИТАННЫХ СЛОВ ────────
         const next = await incrementBestScore('syllablesWords', 1);
         setTotalRead(next);
         setSessionCount((s) => s + 1);
-        // ──────────────────────────────────────────────
       })();
     } else {
       emojiScale.setValue(0);
@@ -580,7 +597,6 @@ export default function SyllablesScreen() {
     }
   }, [allTraced, emojiScale, emojiRotate, pulseStar]);
 
-  // ─── После прохождения: слово по слогам → «Молодец!» ────
   useEffect(() => {
     if (!allTraced) return;
     if (navigatingRef.current) return;
@@ -659,46 +675,161 @@ export default function SyllablesScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.topBar}>
+      {/* Шапка */}
+      <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
         <TouchableOpacity
-          style={styles.backButton}
+          style={{
+            width: r.s(44),
+            height: topBarH,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
           onPress={() => {
             playSfx('click');
             router.back();
           }}
         >
-          <Text style={styles.backButtonText}>←</Text>
+          <Text
+            style={{
+              fontSize: backBtnSize,
+              color: '#4D96FF',
+              fontWeight: 'bold',
+              lineHeight: backBtnSize + 2,
+            }}
+          >
+            ←
+          </Text>
         </TouchableOpacity>
 
-        <Text style={styles.topTitle}>Читаем по слогам</Text>
+        <Text
+          style={[
+            styles.topTitle,
+            {
+              fontSize: topTitleSize,
+              marginRight: 'auto',
+              marginLeft: r.s(6),
+            },
+          ]}
+        >
+          Читаем по слогам
+        </Text>
 
-        <View style={styles.scoreBox}>
-          <Text style={styles.scoreLabel}>Сейчас</Text>
-          <Text style={styles.scoreValue}>{sessionCount}</Text>
+        <View
+          style={[
+            styles.scoreBox,
+            {
+              minWidth: scoreBoxMinW,
+              paddingHorizontal: r.s(6),
+              paddingVertical: r.s(3),
+              borderRadius: r.s(10),
+              marginHorizontal: r.s(2),
+            },
+          ]}
+        >
+          <Text style={{ fontSize: scoreLabelSize, color: '#8A8A8A' }}>Сейчас</Text>
+          <Text
+            style={{
+              fontSize: scoreValueSize,
+              fontWeight: 'bold',
+              color: '#4D96FF',
+            }}
+          >
+            {sessionCount}
+          </Text>
         </View>
 
-        <View style={styles.scoreBox}>
-          <Text style={styles.scoreLabel}>Всего</Text>
-          <Text style={[styles.scoreValue, { color: '#B8860B' }]}>🏅 {totalRead}</Text>
+        <View
+          style={[
+            styles.scoreBox,
+            {
+              minWidth: scoreBoxMinW,
+              paddingHorizontal: r.s(6),
+              paddingVertical: r.s(3),
+              borderRadius: r.s(10),
+              marginHorizontal: r.s(2),
+            },
+          ]}
+        >
+          <Text style={{ fontSize: scoreLabelSize, color: '#8A8A8A' }}>Всего</Text>
+          <Text
+            style={{
+              fontSize: scoreValueSize,
+              fontWeight: 'bold',
+              color: '#B8860B',
+            }}
+          >
+            🏅 {totalRead}
+          </Text>
         </View>
 
-        <Animated.View style={[styles.starsBox, { transform: [{ scale: starPulse }] }]}>
-          <Text style={styles.starsText}>⭐ {stars}</Text>
+        <Animated.View
+          style={[
+            styles.starsBox,
+            {
+              paddingHorizontal: r.s(10),
+              paddingVertical: r.s(4),
+              borderRadius: r.s(16),
+              marginHorizontal: r.s(2),
+              transform: [{ scale: starPulse }],
+            },
+          ]}
+        >
+          <Text
+            style={{
+              fontSize: starsBadgeTextSize,
+              fontWeight: 'bold',
+              color: '#B8860B',
+            }}
+          >
+            ⭐ {stars}
+          </Text>
         </Animated.View>
 
-        <TouchableOpacity style={styles.skipButton} onPress={handleSkip}>
-          <Text style={styles.skipText}>Другое →</Text>
+        <TouchableOpacity
+          style={{
+            paddingHorizontal: r.s(6),
+            height: topBarH,
+            justifyContent: 'center',
+          }}
+          onPress={handleSkip}
+        >
+          <Text
+            style={{
+              fontSize: skipTextSize,
+              color: '#8A8A8A',
+              fontWeight: '600',
+            }}
+          >
+            Другое →
+          </Text>
         </TouchableOpacity>
       </View>
 
-      <Text style={styles.hint}>Веди пальцем по дуге под слогом</Text>
+      {/* Подсказка */}
+      <Text
+        style={[
+          styles.hint,
+          {
+            fontSize: hintTextSize,
+            height: hintH,
+            lineHeight: hintH,
+          },
+        ]}
+      >
+        Веди пальцем по дуге под слогом
+      </Text>
 
-      <View {...panResponder.panHandlers} style={styles.wordArea}>
+      {/* Игровая зона */}
+      <View
+        {...panResponder.panHandlers}
+        style={[styles.wordArea, { paddingBottom: bottomPadding }]}
+      >
         <Animated.Text
           pointerEvents="none"
           style={[
             styles.wordEmoji,
             {
+              fontSize: emojiSize,
               opacity: emojiScale,
               transform: [{ scale: emojiScale }, { rotate: emojiRotation }],
             },
@@ -716,14 +847,20 @@ export default function SyllablesScreen() {
             return (
               <View
                 key={`${wordIndex}-${i}`}
-                style={[styles.syllableWrap, syllableCount >= 3 && { marginHorizontal: 12 }]}
+                style={[
+                  styles.syllableWrap,
+                  { marginHorizontal: syllableCount >= 3 ? r.s(8) : r.s(14) },
+                ]}
                 onLayout={handleSylLayout(i)}
               >
                 <Animated.View style={{ transform: [{ scale: syllableScales[i] }] }}>
                   <Text
                     style={[
                       styles.syllableText,
-                      { fontSize: SYLLABLE_FONT, lineHeight: SYLLABLE_FONT * 1.1 },
+                      {
+                        fontSize: syllableFont,
+                        lineHeight: syllableFont * 1.1,
+                      },
                       isTraced && styles.syllableTextTraced,
                       isTracing && styles.syllableTextTracing,
                       isPlaying && styles.syllableTextPlaying,
@@ -742,11 +879,11 @@ export default function SyllablesScreen() {
             word.syllables.map((_, i) => {
               const lay = sylLayouts[i];
               if (!lay) return null;
-              const startX = rowLayout.x + lay.x + 10;
-              const endX = rowLayout.x + lay.x + lay.width - 10;
-              const y = rowLayout.y + lay.y + lay.height + 10;
+              const startX = rowLayout.x + lay.x + r.s(6);
+              const endX = rowLayout.x + lay.x + lay.width - r.s(6);
+              const y = rowLayout.y + lay.y + lay.height + r.s(6);
               const midX = (startX + endX) / 2;
-              const ctrlY = y + ARC_DEPTH * 2;
+              const ctrlY = y + arcDepth * 2;
               const isTracing = activeIdx === i;
               const isPlaying = playbackIdx === i;
               const isTraced = traced.has(i);
@@ -761,7 +898,7 @@ export default function SyllablesScreen() {
                   key={`${wordIndex}-arc-${i}`}
                   d={`M ${startX} ${y} Q ${midX} ${ctrlY} ${endX} ${y}`}
                   stroke={stroke}
-                  strokeWidth={isPlaying ? ARC_THICKNESS * 1.5 : ARC_THICKNESS}
+                  strokeWidth={isPlaying ? arcThickness * 1.5 : arcThickness}
                   fill="none"
                   strokeLinecap="round"
                 />
@@ -769,7 +906,9 @@ export default function SyllablesScreen() {
             })}
         </Svg>
 
-        {allTraced && playbackIdx === null && <Text style={styles.successText}>🎉 Отлично!</Text>}
+        {allTraced && playbackIdx === null && (
+          <Text style={[styles.successText, { fontSize: successTextSize }]}>🎉 Отлично!</Text>
+        )}
       </View>
     </SafeAreaView>
   );
@@ -779,72 +918,50 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#FFF8E7' },
 
   topBar: {
-    height: TOP_BAR_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 10,
   },
-  backButton: { padding: 8, width: 50, alignItems: 'center', justifyContent: 'center' },
-  backButtonText: { fontSize: 34, color: '#4D96FF', fontWeight: 'bold', lineHeight: 36 },
-  topTitle: { fontSize: 16, fontWeight: 'bold', color: '#4A4A4A', marginRight: 'auto' },
+  topTitle: {
+    fontWeight: 'bold',
+    color: '#4A4A4A',
+  },
 
   scoreBox: {
     alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    minWidth: 60,
-    marginHorizontal: 3,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.08,
-    shadowRadius: 3,
-    elevation: 2,
+    shadowRadius: 2,
+    elevation: 1,
   },
-  scoreLabel: { fontSize: 9, color: '#8A8A8A' },
-  scoreValue: { fontSize: 14, fontWeight: 'bold', color: '#4D96FF' },
 
   starsBox: {
     backgroundColor: '#FFF3C4',
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 18,
-    marginHorizontal: 3,
   },
-  starsText: { fontSize: 14, fontWeight: 'bold', color: '#B8860B' },
-
-  skipButton: { padding: 8, alignItems: 'flex-end' },
-  skipText: { fontSize: 12, color: '#8A8A8A', fontWeight: '600' },
 
   hint: {
     textAlign: 'center',
-    fontSize: 15,
     color: '#8A8A8A',
-    height: HINT_HEIGHT,
-    lineHeight: HINT_HEIGHT,
   },
 
   wordArea: {
     flex: 1,
     justifyContent: 'center',
-    paddingBottom: BOTTOM_PADDING,
   },
 
   wordEmoji: {
     position: 'absolute',
     top: -6,
     alignSelf: 'center',
-    fontSize: 62,
   },
 
   syllableRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'flex-start',
-    marginTop: BASE_FONT * 0.1,
   },
-  syllableWrap: { marginHorizontal: 20 },
+  syllableWrap: {},
   syllableText: {
     fontWeight: 'bold',
     color: '#4A4A4A',
@@ -861,7 +978,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 0,
     alignSelf: 'center',
-    fontSize: 22,
     fontWeight: 'bold',
     color: COLOR_TRACED,
   },
