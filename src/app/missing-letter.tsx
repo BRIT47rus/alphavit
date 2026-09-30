@@ -1,8 +1,10 @@
 import * as Speech from 'expo-speech';
+import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
+import { APP_THEME } from '../utils/theme';
 
 import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, Animated } from 'react-native';
 import { addStars, getStars, getBestScores, incrementBestScore } from '../utils/storage';
@@ -97,20 +99,15 @@ export default function MissingLetterScreen() {
   const topBarH = r.s(r.isSmall ? 44 : 52);
   const hintH = r.s(r.isSmall ? 26 : 32);
 
-  // Эмодзи
   const emojiSize = r.s(r.isSmall ? 60 : r.isTablet ? 130 : 100);
 
-  // Слово с пропуском — размер букв
   const wordLength = puzzle.word.length;
-  // Ограничиваем ширину так, чтобы слово точно влезло
   const availW = r.width - paddingH * 2 - r.s(20);
   const letterGap = r.s(r.isSmall ? 2 : 4);
-  // Буква должна влезть по ширине (wordLength букв) и по высоте (не больше 25% экрана)
   const letterByW = (availW - letterGap * (wordLength - 1)) / wordLength;
   const letterByH = r.height * 0.22;
   const wordCharSize = Math.max(28, Math.floor(Math.min(letterByW, letterByH, 110)));
 
-  // 4 кнопки-варианта
   const optionsGap = r.s(r.isSmall ? 6 : 10);
   const optionsAvailW = r.width - paddingH * 2 - optionsGap * 3;
   const buttonByW = optionsAvailW / 4;
@@ -119,7 +116,6 @@ export default function MissingLetterScreen() {
   const optionFont = Math.floor(optionSize * 0.55);
   const optionRadius = optionSize * 0.25;
 
-  // Шапка
   const backBtnSize = r.s(r.isSmall ? 26 : 32);
   const scoreBoxMinW = r.s(r.isSmall ? 55 : 72);
   const scoreLabelSize = r.s(r.isSmall ? 8 : 10);
@@ -313,192 +309,200 @@ export default function MissingLetterScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Шапка */}
-      <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
-        <TouchableOpacity
-          style={{
-            width: r.s(44),
-            height: topBarH,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-          onPress={() => {
-            playSfx('click');
-            router.back();
-          }}
-        >
-          <Text
+    <GradientBackground>
+      <SafeAreaView style={styles.safeArea}>
+        {/* Шапка */}
+        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+          <TouchableOpacity
             style={{
-              fontSize: backBtnSize,
-              color: '#4D96FF',
-              fontWeight: 'bold',
-              lineHeight: backBtnSize + 2,
+              width: r.s(44),
+              height: topBarH,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+            onPress={() => {
+              playSfx('click');
+              router.back();
             }}
           >
-            ←
-          </Text>
-        </TouchableOpacity>
+            <Text
+              style={{
+                fontSize: backBtnSize,
+                color: APP_THEME.accentBlue,
+                fontWeight: 'bold',
+                lineHeight: backBtnSize + 2,
+              }}
+            >
+              ←
+            </Text>
+          </TouchableOpacity>
 
-        <View
-          style={[
-            styles.scoreBox,
-            {
-              minWidth: scoreBoxMinW,
-              paddingHorizontal: r.s(8),
-              paddingVertical: r.s(3),
-              borderRadius: r.s(12),
-              marginHorizontal: r.s(2),
-            },
-          ]}
-        >
-          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Сейчас</Text>
-          <Text style={[styles.scoreValue, { fontSize: scoreValueSize }]}>{sessionCount}</Text>
+          <View
+            style={[
+              styles.scoreBox,
+              {
+                minWidth: scoreBoxMinW,
+                paddingHorizontal: r.s(8),
+                paddingVertical: r.s(3),
+                borderRadius: r.s(12),
+                marginHorizontal: r.s(2),
+              },
+            ]}
+          >
+            <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Сейчас</Text>
+            <Text style={[styles.scoreValue, { fontSize: scoreValueSize }]}>{sessionCount}</Text>
+          </View>
+
+          <View
+            style={[
+              styles.scoreBox,
+              {
+                minWidth: scoreBoxMinW,
+                paddingHorizontal: r.s(8),
+                paddingVertical: r.s(3),
+                borderRadius: r.s(12),
+                marginHorizontal: r.s(2),
+              },
+            ]}
+          >
+            <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Всего</Text>
+            <Text
+              style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.starDark }]}
+            >
+              🏅 {totalSolved}
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.scoreBox,
+              {
+                minWidth: scoreBoxMinW,
+                paddingHorizontal: r.s(8),
+                paddingVertical: r.s(3),
+                borderRadius: r.s(12),
+                marginHorizontal: r.s(2),
+              },
+            ]}
+          >
+            <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Звёзды</Text>
+            <Text
+              style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.starDark }]}
+            >
+              ⭐ {stars}
+            </Text>
+          </View>
+
+          <TouchableOpacity
+            style={[
+              styles.skipButton,
+              {
+                paddingHorizontal: skipBtnPaddingH,
+                height: topBarH,
+                justifyContent: 'center',
+              },
+            ]}
+            onPress={handleSkip}
+          >
+            <Text
+              style={{ fontSize: skipTextSize, color: APP_THEME.textSecondary, fontWeight: '600' }}
+            >
+              Другое →
+            </Text>
+          </TouchableOpacity>
         </View>
 
-        <View
+        {/* Подсказка */}
+        <Text
           style={[
-            styles.scoreBox,
+            styles.hint,
             {
-              minWidth: scoreBoxMinW,
-              paddingHorizontal: r.s(8),
-              paddingVertical: r.s(3),
-              borderRadius: r.s(12),
-              marginHorizontal: r.s(2),
+              fontSize: hintTextSize,
+              height: hintH,
+              lineHeight: hintH,
             },
           ]}
         >
-          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Всего</Text>
-          <Text style={[styles.scoreValue, { fontSize: scoreValueSize, color: '#B8860B' }]}>
-            🏅 {totalSolved}
-          </Text>
+          Какая буква потерялась?
+        </Text>
+
+        {/* Эмодзи */}
+        <View style={styles.emojiArea}>
+          <Animated.Text style={[{ fontSize: emojiSize }, { transform: [{ scale: emojiPulse }] }]}>
+            {puzzle.emoji}
+          </Animated.Text>
         </View>
 
+        {/* Слово с пропуском */}
         <View
           style={[
-            styles.scoreBox,
+            styles.wordRow,
             {
-              minWidth: scoreBoxMinW,
-              paddingHorizontal: r.s(8),
-              paddingVertical: r.s(3),
-              borderRadius: r.s(12),
-              marginHorizontal: r.s(2),
+              marginBottom: r.s(12),
+              minHeight: wordCharSize + r.s(10),
             },
           ]}
         >
-          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Звёзды</Text>
-          <Text style={[styles.scoreValue, { fontSize: scoreValueSize, color: '#B8860B' }]}>
-            ⭐ {stars}
-          </Text>
+          {renderWord()}
         </View>
 
-        <TouchableOpacity
+        {/* Варианты букв */}
+        <View
           style={[
-            styles.skipButton,
+            styles.optionsRow,
             {
-              paddingHorizontal: skipBtnPaddingH,
-              height: topBarH,
-              justifyContent: 'center',
+              paddingBottom: r.s(16),
+              minHeight: optionSize + r.s(10),
             },
           ]}
-          onPress={handleSkip}
         >
-          <Text style={{ fontSize: skipTextSize, color: '#8A8A8A', fontWeight: '600' }}>
-            Другое →
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Подсказка */}
-      <Text
-        style={[
-          styles.hint,
-          {
-            fontSize: hintTextSize,
-            height: hintH,
-            lineHeight: hintH,
-          },
-        ]}
-      >
-        Какая буква потерялась?
-      </Text>
-
-      {/* Эмодзи */}
-      <View style={styles.emojiArea}>
-        <Animated.Text style={[{ fontSize: emojiSize }, { transform: [{ scale: emojiPulse }] }]}>
-          {puzzle.emoji}
-        </Animated.Text>
-      </View>
-
-      {/* Слово с пропуском */}
-      <View
-        style={[
-          styles.wordRow,
-          {
-            marginBottom: r.s(12),
-            minHeight: wordCharSize + r.s(10),
-          },
-        ]}
-      >
-        {renderWord()}
-      </View>
-
-      {/* Варианты букв */}
-      <View
-        style={[
-          styles.optionsRow,
-          {
-            paddingBottom: r.s(16),
-            minHeight: optionSize + r.s(10),
-          },
-        ]}
-      >
-        {options.map((opt) => {
-          const shake = shakeAnims.current[opt.id];
-          const translateX = shake
-            ? shake.interpolate({
-                inputRange: [-1, 1],
-                outputRange: [-8, 8],
-              })
-            : 0;
-          const isCorrect = opt.isCorrect && solved;
-          return (
-            <Animated.View key={opt.id} style={{ transform: [{ translateX }] }}>
-              <TouchableOpacity
-                activeOpacity={0.7}
-                onPress={() => handleOptionTap(opt)}
-                disabled={solved}
-                style={[
-                  styles.optionButton,
-                  {
-                    width: optionSize,
-                    height: optionSize,
-                    marginHorizontal: optionsGap / 2,
-                    borderRadius: optionRadius,
-                  },
-                  isCorrect && styles.optionButtonCorrect,
-                ]}
-              >
-                <Text
+          {options.map((opt) => {
+            const shake = shakeAnims.current[opt.id];
+            const translateX = shake
+              ? shake.interpolate({
+                  inputRange: [-1, 1],
+                  outputRange: [-8, 8],
+                })
+              : 0;
+            const isCorrect = opt.isCorrect && solved;
+            return (
+              <Animated.View key={opt.id} style={{ transform: [{ translateX }] }}>
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  onPress={() => handleOptionTap(opt)}
+                  disabled={solved}
                   style={[
-                    styles.optionText,
-                    { fontSize: optionFont },
-                    isCorrect && styles.optionTextCorrect,
+                    styles.optionButton,
+                    {
+                      width: optionSize,
+                      height: optionSize,
+                      marginHorizontal: optionsGap / 2,
+                      borderRadius: optionRadius,
+                    },
+                    isCorrect && styles.optionButtonCorrect,
                   ]}
                 >
-                  {opt.letter}
-                </Text>
-              </TouchableOpacity>
-            </Animated.View>
-          );
-        })}
-      </View>
-    </SafeAreaView>
+                  <Text
+                    style={[
+                      styles.optionText,
+                      { fontSize: optionFont },
+                      isCorrect && styles.optionTextCorrect,
+                    ]}
+                  >
+                    {opt.letter}
+                  </Text>
+                </TouchableOpacity>
+              </Animated.View>
+            );
+          })}
+        </View>
+      </SafeAreaView>
+    </GradientBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFF8E7' },
+  safeArea: { flex: 1 },
 
   topBar: {
     flexDirection: 'row',
@@ -508,21 +512,21 @@ const styles = StyleSheet.create({
 
   scoreBox: {
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: APP_THEME.surface,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 3,
     elevation: 2,
   },
-  scoreLabel: { color: '#8A8A8A' },
-  scoreValue: { fontWeight: 'bold', color: '#4D96FF' },
+  scoreLabel: { color: APP_THEME.textSecondary },
+  scoreValue: { fontWeight: 'bold', color: APP_THEME.accentBlue },
 
   skipButton: { alignItems: 'flex-end' },
 
   hint: {
     textAlign: 'center',
-    color: '#8A8A8A',
+    color: APP_THEME.textSecondary,
   },
 
   emojiArea: {
@@ -538,13 +542,13 @@ const styles = StyleSheet.create({
   },
   wordChar: {
     fontWeight: 'bold',
-    color: '#4A4A4A',
+    color: APP_THEME.textPrimary,
   },
   wordCharMissing: {
     color: '#D9CDB4',
   },
   wordCharSolved: {
-    color: '#6BCB77',
+    color: APP_THEME.accentGreen,
     textShadowColor: '#C8EFC0',
     textShadowOffset: { width: 0, height: 0 },
     textShadowRadius: 16,
@@ -556,7 +560,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   optionButton: {
-    backgroundColor: '#4D96FF',
+    backgroundColor: APP_THEME.accentBlue,
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#000',
@@ -566,12 +570,12 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   optionButtonCorrect: {
-    backgroundColor: '#6BCB77',
+    backgroundColor: APP_THEME.accentGreen,
     transform: [{ scale: 1.1 }],
   },
   optionText: {
     fontWeight: 'bold',
-    color: '#FFFFFF',
+    color: APP_THEME.surface,
   },
   optionTextCorrect: {
     textShadowColor: '#FFF',

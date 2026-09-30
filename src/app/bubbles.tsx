@@ -1,8 +1,10 @@
 import * as Speech from 'expo-speech';
+import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
+import { APP_THEME } from '../utils/theme';
 
 import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, Animated } from 'react-native';
 import { addStars, getStars, getBestScores, updateBestScore } from '../utils/storage';
@@ -183,12 +185,10 @@ export default function BubblesScreen() {
   const router = useRouter();
   const r = useResponsive();
 
-  // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
   const topBarH = r.s(r.isSmall ? 44 : 52);
   const hintBarH = r.s(r.isSmall ? 46 : 56);
 
-  // Размер шарика — от короткой стороны экрана
   const bubbleSize = r.isSmall
     ? Math.floor(Math.min(r.width, r.height) * 0.22)
     : r.isTablet
@@ -197,16 +197,12 @@ export default function BubblesScreen() {
   const bubbleSizeClamped = Math.max(40, Math.min(bubbleSize, 110));
   const bubbleRadius = bubbleSizeClamped / 2;
 
-  // Количество шариков
   const bubbleCount = r.isSmall ? 5 : r.isTablet ? 10 : 7;
-
-  // Скорость
   const speedBase = r.isSmall ? 0.9 : r.isTablet ? 2.0 : 1.4;
 
   const fieldH = r.height - topBarH - hintBarH;
   const screenW = r.width;
 
-  // Для использования в физике/движении
   const sizesRef = useRef({
     screenW,
     fieldH,
@@ -222,7 +218,6 @@ export default function BubblesScreen() {
     speedBase,
   };
 
-  // Шрифты и отступы
   const bubbleFontSize = Math.floor(bubbleSizeClamped * 0.55);
   const hintTextSize = r.s(r.isSmall ? 14 : 18);
   const hintLetterBoxH = r.s(r.isSmall ? 38 : 48);
@@ -281,7 +276,6 @@ export default function BubblesScreen() {
     });
   }, []);
 
-  // ─── Инициализация раунда ──────────────────────────────
   useEffect(() => {
     setHits(0);
     setTaskText(target);
@@ -319,7 +313,6 @@ export default function BubblesScreen() {
     pendingTimeoutsRef.current.push(t);
   }, [target, announce, bubbleCount]);
 
-  // ─── Движение + столкновения ────────────────────────────
   useEffect(() => {
     const id = setInterval(() => {
       const { screenW: sw, fieldH: fh, bubbleSize: bs, bubbleRadius: br } = sizesRef.current;
@@ -364,7 +357,6 @@ export default function BubblesScreen() {
     return () => clearInterval(id);
   }, []);
 
-  // ─── Мягкий переход между буквами ───────────────────────
   const nextTarget = useCallback(() => {
     if (transitioningRef.current) return;
     transitioningRef.current = true;
@@ -396,7 +388,6 @@ export default function BubblesScreen() {
     }, 360);
   }, [schedule]);
 
-  // ─── Тап по шарику ───────────────────────────────────────
   const handleBubblePress = useCallback(
     (b: Bubble) => {
       if (transitioningRef.current) return;
@@ -493,179 +484,187 @@ export default function BubblesScreen() {
   const isOnRecord = score > 0 && score >= bestScore && bestScore > 0;
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Шапка */}
-      <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
-        <TouchableOpacity
-          style={{
-            width: r.s(44),
-            height: topBarH,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-          onPress={() => {
-            playSfx('click');
-            router.back();
-          }}
-        >
-          <Text
+    <GradientBackground>
+      <SafeAreaView style={styles.safeArea}>
+        {/* Шапка */}
+        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+          <TouchableOpacity
             style={{
-              fontSize: backBtnSize,
-              color: '#4D96FF',
-              fontWeight: 'bold',
-              lineHeight: backBtnSize + 2,
+              width: r.s(44),
+              height: topBarH,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+            onPress={() => {
+              playSfx('click');
+              router.back();
             }}
           >
-            ←
-          </Text>
-        </TouchableOpacity>
+            <Text
+              style={{
+                fontSize: backBtnSize,
+                color: APP_THEME.accentBlue,
+                fontWeight: 'bold',
+                lineHeight: backBtnSize + 2,
+              }}
+            >
+              ←
+            </Text>
+          </TouchableOpacity>
 
-        <View
-          style={[
-            styles.scoreBox,
-            {
-              minWidth: scoreBoxMinW,
-              paddingHorizontal: r.s(8),
-              paddingVertical: r.s(3),
-              borderRadius: r.s(12),
-              marginHorizontal: r.s(2),
-            },
-          ]}
-        >
-          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>
-            {isOnRecord ? '🏅 Рекорд!' : 'Очки'}
-          </Text>
-          <Text
+          <View
             style={[
-              styles.scoreValue,
+              styles.scoreBox,
               {
-                fontSize: scoreValueSize,
-                color: isOnRecord ? '#6BCB77' : '#4D96FF',
+                minWidth: scoreBoxMinW,
+                paddingHorizontal: r.s(8),
+                paddingVertical: r.s(3),
+                borderRadius: r.s(12),
+                marginHorizontal: r.s(2),
               },
             ]}
           >
-            {score}
-          </Text>
-        </View>
-
-        <View
-          style={[
-            styles.scoreBox,
-            {
-              minWidth: scoreBoxMinW,
-              paddingHorizontal: r.s(8),
-              paddingVertical: r.s(3),
-              borderRadius: r.s(12),
-              marginHorizontal: r.s(2),
-            },
-          ]}
-        >
-          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Рекорд</Text>
-          <Text style={[styles.scoreValue, { fontSize: scoreValueSize, color: '#B8860B' }]}>
-            🏅 {bestScore}
-          </Text>
-        </View>
-
-        <View
-          style={[
-            styles.scoreBox,
-            {
-              minWidth: scoreBoxMinW,
-              paddingHorizontal: r.s(8),
-              paddingVertical: r.s(3),
-              borderRadius: r.s(12),
-              marginHorizontal: r.s(2),
-            },
-          ]}
-        >
-          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>До звезды</Text>
-          <Text style={[styles.scoreValue, { fontSize: scoreValueSize, color: '#FFB800' }]}>
-            {hits}/3
-          </Text>
-        </View>
-
-        <View
-          style={[
-            styles.scoreBox,
-            {
-              minWidth: scoreBoxMinW,
-              paddingHorizontal: r.s(8),
-              paddingVertical: r.s(3),
-              borderRadius: r.s(12),
-              marginHorizontal: r.s(2),
-            },
-          ]}
-        >
-          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Звёзды</Text>
-          <Text style={[styles.scoreValue, { fontSize: scoreValueSize, color: '#B8860B' }]}>
-            ⭐ {stars}
-          </Text>
-        </View>
-      </View>
-
-      {/* Плашка с буквой */}
-      <View style={[styles.hintBar, { height: hintBarH, paddingHorizontal: paddingH }]}>
-        <Text style={[styles.hintText, { fontSize: hintTextSize, marginRight: r.s(10) }]}>
-          Лопни шарики с буквой
-        </Text>
-        <View
-          style={[
-            styles.hintLetterBox,
-            {
-              minWidth: hintLetterBoxW,
-              height: hintLetterBoxH,
-              paddingHorizontal: r.s(12),
-              borderRadius: r.s(14),
-            },
-          ]}
-        >
-          <Text
-            style={[
-              styles.hintLetter,
-              { fontSize: hintLetterSize, lineHeight: hintLetterSize + 4 },
-            ]}
-          >
-            {taskText}
-          </Text>
-        </View>
-      </View>
-
-      {/* Игровое поле */}
-      <View style={styles.gameArea}>
-        {bubbleList.map((b) => (
-          <Animated.View
-            key={b.id}
-            style={[
-              styles.bubbleWrap,
-              {
-                opacity: b.opacity,
-                transform: [...b.pos.getTranslateTransform(), { scale: b.scale }],
-              },
-            ]}
-          >
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={() => handleBubblePress(b)}
+            <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>
+              {isOnRecord ? '🏅 Рекорд!' : 'Очки'}
+            </Text>
+            <Text
               style={[
-                styles.bubble,
+                styles.scoreValue,
                 {
-                  backgroundColor: b.color,
-                  width: bubbleSizeClamped,
-                  height: bubbleSizeClamped,
+                  fontSize: scoreValueSize,
+                  color: isOnRecord ? APP_THEME.accentGreen : APP_THEME.accentBlue,
                 },
               ]}
             >
-              <Text style={[styles.bubbleText, { fontSize: bubbleFontSize }]}>{b.letter}</Text>
-            </TouchableOpacity>
-          </Animated.View>
-        ))}
-      </View>
-    </SafeAreaView>
+              {score}
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.scoreBox,
+              {
+                minWidth: scoreBoxMinW,
+                paddingHorizontal: r.s(8),
+                paddingVertical: r.s(3),
+                borderRadius: r.s(12),
+                marginHorizontal: r.s(2),
+              },
+            ]}
+          >
+            <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Рекорд</Text>
+            <Text
+              style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.starDark }]}
+            >
+              🏅 {bestScore}
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.scoreBox,
+              {
+                minWidth: scoreBoxMinW,
+                paddingHorizontal: r.s(8),
+                paddingVertical: r.s(3),
+                borderRadius: r.s(12),
+                marginHorizontal: r.s(2),
+              },
+            ]}
+          >
+            <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>До звезды</Text>
+            <Text
+              style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.accentGold }]}
+            >
+              {hits}/3
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.scoreBox,
+              {
+                minWidth: scoreBoxMinW,
+                paddingHorizontal: r.s(8),
+                paddingVertical: r.s(3),
+                borderRadius: r.s(12),
+                marginHorizontal: r.s(2),
+              },
+            ]}
+          >
+            <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Звёзды</Text>
+            <Text
+              style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.starDark }]}
+            >
+              ⭐ {stars}
+            </Text>
+          </View>
+        </View>
+
+        {/* Плашка с буквой */}
+        <View style={[styles.hintBar, { height: hintBarH, paddingHorizontal: paddingH }]}>
+          <Text style={[styles.hintText, { fontSize: hintTextSize, marginRight: r.s(10) }]}>
+            Лопни шарики с буквой
+          </Text>
+          <View
+            style={[
+              styles.hintLetterBox,
+              {
+                minWidth: hintLetterBoxW,
+                height: hintLetterBoxH,
+                paddingHorizontal: r.s(12),
+                borderRadius: r.s(14),
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.hintLetter,
+                { fontSize: hintLetterSize, lineHeight: hintLetterSize + 4 },
+              ]}
+            >
+              {taskText}
+            </Text>
+          </View>
+        </View>
+
+        {/* Игровое поле */}
+        <View style={styles.gameArea}>
+          {bubbleList.map((b) => (
+            <Animated.View
+              key={b.id}
+              style={[
+                styles.bubbleWrap,
+                {
+                  opacity: b.opacity,
+                  transform: [...b.pos.getTranslateTransform(), { scale: b.scale }],
+                },
+              ]}
+            >
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={() => handleBubblePress(b)}
+                style={[
+                  styles.bubble,
+                  {
+                    backgroundColor: b.color,
+                    width: bubbleSizeClamped,
+                    height: bubbleSizeClamped,
+                  },
+                ]}
+              >
+                <Text style={[styles.bubbleText, { fontSize: bubbleFontSize }]}>{b.letter}</Text>
+              </TouchableOpacity>
+            </Animated.View>
+          ))}
+        </View>
+      </SafeAreaView>
+    </GradientBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFF8E7' },
+  safeArea: { flex: 1 },
 
   topBar: {
     flexDirection: 'row',
@@ -675,14 +674,14 @@ const styles = StyleSheet.create({
 
   scoreBox: {
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: APP_THEME.surface,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 3,
     elevation: 2,
   },
-  scoreLabel: { color: '#8A8A8A' },
+  scoreLabel: { color: APP_THEME.textSecondary },
   scoreValue: { fontWeight: 'bold' },
 
   hintBar: {
@@ -690,9 +689,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  hintText: { color: '#4A4A4A' },
+  hintText: { color: APP_THEME.textPrimary },
   hintLetterBox: {
-    backgroundColor: '#FF6B6B',
+    backgroundColor: APP_THEME.accentRed,
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#000',
@@ -703,7 +702,7 @@ const styles = StyleSheet.create({
   },
   hintLetter: {
     fontWeight: 'bold',
-    color: '#FFFFFF',
+    color: APP_THEME.surface,
   },
 
   gameArea: {
@@ -728,7 +727,7 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   bubbleText: {
-    color: '#FFFFFF',
+    color: APP_THEME.surface,
     fontWeight: 'bold',
   },
 });

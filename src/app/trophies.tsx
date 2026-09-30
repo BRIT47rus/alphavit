@@ -1,6 +1,8 @@
+import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
+import { APP_THEME } from '../utils/theme';
 
 import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, ScrollView } from 'react-native';
 import {
@@ -60,16 +62,13 @@ export default function TrophiesScreen() {
   const paddingH = r.padding;
   const topBarH = r.s(r.isSmall ? 44 : 52);
 
-  // Шапка
   const backBtnSize = r.s(r.isSmall ? 26 : 32);
   const topTitleSize = r.s(r.isSmall ? 16 : 20);
 
-  // Общие заголовки
   const sectionTitleSize = r.s(r.isSmall ? 14 : r.isTablet ? 22 : 18);
   const sectionMarginTop = r.s(r.isSmall ? 10 : 14);
   const sectionMarginBottom = r.s(r.isSmall ? 6 : 10);
 
-  // Карточки статистики (3 сверху)
   const statCardPaddingV = r.s(r.isSmall ? 8 : 12);
   const statEmojiSize = r.s(r.isSmall ? 20 : r.isTablet ? 40 : 28);
   const statBigSize = r.s(r.isSmall ? 18 : r.isTablet ? 38 : 26);
@@ -77,13 +76,11 @@ export default function TrophiesScreen() {
   const statCardRadius = r.s(r.isSmall ? 12 : 18);
   const statMarginBottom = r.s(r.isSmall ? 10 : 16);
 
-  // Мини-сетка звёзд
   const starIconSize = r.s(r.isSmall ? 16 : r.isTablet ? 36 : 24);
   const moreStarsSize = r.s(r.isSmall ? 12 : 16);
   const starsMiniPaddingV = r.s(r.isSmall ? 6 : 10);
   const starsMiniRadius = r.s(r.isSmall ? 12 : 18);
 
-  // Карточки рекордов
   const recordCardPaddingV = r.s(r.isSmall ? 6 : 10);
   const recordCardRadius = r.s(r.isSmall ? 10 : 14);
   const recordEmojiSize = r.s(r.isSmall ? 16 : r.isTablet ? 34 : 22);
@@ -92,7 +89,6 @@ export default function TrophiesScreen() {
   const recordMarginBottom = r.s(r.isSmall ? 6 : 8);
   const recordBorderW = r.isSmall ? 1.5 : 2;
 
-  // Карточки достижений
   const achCardPaddingV = r.s(r.isSmall ? 8 : 12);
   const achCardRadius = r.s(r.isSmall ? 10 : 16);
   const achEmojiSize = r.s(r.isSmall ? 24 : r.isTablet ? 52 : 34);
@@ -101,459 +97,484 @@ export default function TrophiesScreen() {
   const achMarginBottom = r.s(r.isSmall ? 6 : 10);
   const achBorderW = r.isSmall ? 2 : 3;
 
-  // Прочее
   const emptyTextSize = r.s(r.isSmall ? 11 : 14);
   const resetTextSize = r.s(r.isSmall ? 11 : 13);
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Шапка */}
-      <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
-        <TouchableOpacity
-          style={{
-            width: r.s(44),
-            height: topBarH,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-          onPress={() => router.back()}
-        >
-          <Text
+    <GradientBackground>
+      <SafeAreaView style={styles.safeArea}>
+        {/* Шапка */}
+        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+          <TouchableOpacity
             style={{
-              fontSize: backBtnSize,
-              color: '#4D96FF',
-              fontWeight: 'bold',
-              lineHeight: backBtnSize + 2,
+              width: r.s(44),
+              height: topBarH,
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
+            onPress={() => router.back()}
           >
-            ←
-          </Text>
-        </TouchableOpacity>
-
-        <Text style={[styles.topTitle, { fontSize: topTitleSize }]}>🏆 Трофеи</Text>
-
-        <View style={{ width: r.s(44) }} />
-      </View>
-
-      <ScrollView
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingHorizontal: paddingH, paddingBottom: r.s(30) },
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Секция: 3 карточки — звёзды, стрик, достижения */}
-        <View style={[styles.statsRow, { marginBottom: statMarginBottom }]}>
-          <View
-            style={[
-              styles.statCard,
-              {
-                paddingVertical: statCardPaddingV,
-                borderRadius: statCardRadius,
-                marginHorizontal: r.s(4),
-              },
-            ]}
-          >
-            <Text style={{ fontSize: statEmojiSize }}>⭐</Text>
-            <Text style={[styles.statBig, { fontSize: statBigSize, marginTop: r.s(2) }]}>
-              {stars}
-            </Text>
-            <Text style={[styles.statLabel, { fontSize: statLabelSize }]}>звёзд</Text>
-          </View>
-
-          <View
-            style={[
-              styles.statCard,
-              {
-                paddingVertical: statCardPaddingV,
-                borderRadius: statCardRadius,
-                marginHorizontal: r.s(4),
-                borderColor: '#FF6B6B',
-              },
-            ]}
-          >
-            <Text style={{ fontSize: statEmojiSize }}>🔥</Text>
             <Text
-              style={[
-                styles.statBig,
-                {
-                  fontSize: statBigSize,
-                  marginTop: r.s(2),
-                  color: '#FF6B6B',
-                },
-              ]}
+              style={{
+                fontSize: backBtnSize,
+                color: APP_THEME.accentBlue,
+                fontWeight: 'bold',
+                lineHeight: backBtnSize + 2,
+              }}
             >
-              {streak}
+              ←
             </Text>
-            <Text style={[styles.statLabel, { fontSize: statLabelSize }]}>
-              {streak === 1 ? 'день' : streak < 5 ? 'дня' : 'дней'}
-            </Text>
-          </View>
+          </TouchableOpacity>
 
-          <View
-            style={[
-              styles.statCard,
-              {
-                paddingVertical: statCardPaddingV,
-                borderRadius: statCardRadius,
-                marginHorizontal: r.s(4),
-                borderColor: '#6BCB77',
-              },
-            ]}
-          >
-            <Text style={{ fontSize: statEmojiSize }}>🎖️</Text>
-            <Text
-              style={[
-                styles.statBig,
-                {
-                  fontSize: statBigSize,
-                  marginTop: r.s(2),
-                  color: '#6BCB77',
-                },
-              ]}
-            >
-              {unlockedCount}/{totalAchievements}
-            </Text>
-            <Text style={[styles.statLabel, { fontSize: statLabelSize }]}>достиж.</Text>
-          </View>
+          <Text style={[styles.topTitle, { fontSize: topTitleSize }]}>🏆 Трофеи</Text>
+
+          <View style={{ width: r.s(44) }} />
         </View>
 
-        {/* Секция: личные рекорды */}
-        <Text
-          style={[
-            styles.sectionTitle,
-            {
-              fontSize: sectionTitleSize,
-              marginBottom: sectionMarginBottom,
-              marginTop: sectionMarginTop,
-            },
+        <ScrollView
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingHorizontal: paddingH, paddingBottom: r.s(30) },
           ]}
+          showsVerticalScrollIndicator={false}
         >
-          🥇 Личные рекорды
-        </Text>
-        {hasAnyRecord ? (
-          <View style={styles.recordsGrid}>
-            {(best.memoryMoves ?? 0) > 0 && (
-              <View
-                style={[
-                  styles.recordCard,
-                  {
-                    paddingVertical: recordCardPaddingV,
-                    borderRadius: recordCardRadius,
-                    marginBottom: recordMarginBottom,
-                    borderWidth: recordBorderW,
-                  },
-                ]}
-              >
-                <Text style={{ fontSize: recordEmojiSize }}>🎴</Text>
-                <Text
-                  style={[styles.recordValue, { fontSize: recordValueSize, marginTop: r.s(2) }]}
-                >
-                  {best.memoryMoves}
-                </Text>
-                <Text style={[styles.recordLabel, { fontSize: recordLabelSize }]} numberOfLines={2}>
-                  Мемори — ходов
-                </Text>
-              </View>
-            )}
+          {/* 3 карточки */}
+          <View style={[styles.statsRow, { marginBottom: statMarginBottom }]}>
+            <View
+              style={[
+                styles.statCard,
+                {
+                  paddingVertical: statCardPaddingV,
+                  borderRadius: statCardRadius,
+                  marginHorizontal: r.s(4),
+                },
+              ]}
+            >
+              <Text style={{ fontSize: statEmojiSize }}>⭐</Text>
+              <Text style={[styles.statBig, { fontSize: statBigSize, marginTop: r.s(2) }]}>
+                {stars}
+              </Text>
+              <Text style={[styles.statLabel, { fontSize: statLabelSize }]}>звёзд</Text>
+            </View>
 
-            {(best.gameStreak ?? 0) > 0 && (
-              <View
+            <View
+              style={[
+                styles.statCard,
+                {
+                  paddingVertical: statCardPaddingV,
+                  borderRadius: statCardRadius,
+                  marginHorizontal: r.s(4),
+                  borderColor: APP_THEME.accentRed,
+                },
+              ]}
+            >
+              <Text style={{ fontSize: statEmojiSize }}>🔥</Text>
+              <Text
                 style={[
-                  styles.recordCard,
+                  styles.statBig,
                   {
-                    paddingVertical: recordCardPaddingV,
-                    borderRadius: recordCardRadius,
-                    marginBottom: recordMarginBottom,
-                    borderWidth: recordBorderW,
+                    fontSize: statBigSize,
+                    marginTop: r.s(2),
+                    color: APP_THEME.accentRed,
                   },
                 ]}
               >
-                <Text style={{ fontSize: recordEmojiSize }}>🎮</Text>
-                <Text
-                  style={[styles.recordValue, { fontSize: recordValueSize, marginTop: r.s(2) }]}
-                >
-                  {best.gameStreak}
-                </Text>
-                <Text style={[styles.recordLabel, { fontSize: recordLabelSize }]} numberOfLines={2}>
-                  Найди букву — серия
-                </Text>
-              </View>
-            )}
+                {streak}
+              </Text>
+              <Text style={[styles.statLabel, { fontSize: statLabelSize }]}>
+                {streak === 1 ? 'день' : streak < 5 ? 'дня' : 'дней'}
+              </Text>
+            </View>
 
-            {(best.match3Score ?? 0) > 0 && (
-              <View
+            <View
+              style={[
+                styles.statCard,
+                {
+                  paddingVertical: statCardPaddingV,
+                  borderRadius: statCardRadius,
+                  marginHorizontal: r.s(4),
+                  borderColor: APP_THEME.accentGreen,
+                },
+              ]}
+            >
+              <Text style={{ fontSize: statEmojiSize }}>🎖️</Text>
+              <Text
                 style={[
-                  styles.recordCard,
+                  styles.statBig,
                   {
-                    paddingVertical: recordCardPaddingV,
-                    borderRadius: recordCardRadius,
-                    marginBottom: recordMarginBottom,
-                    borderWidth: recordBorderW,
+                    fontSize: statBigSize,
+                    marginTop: r.s(2),
+                    color: APP_THEME.accentGreen,
                   },
                 ]}
               >
-                <Text style={{ fontSize: recordEmojiSize }}>🧩</Text>
-                <Text
-                  style={[styles.recordValue, { fontSize: recordValueSize, marginTop: r.s(2) }]}
-                >
-                  {best.match3Score}
-                </Text>
-                <Text style={[styles.recordLabel, { fontSize: recordLabelSize }]} numberOfLines={2}>
-                  3 в ряд — очки
-                </Text>
-              </View>
-            )}
-
-            {(best.bubblesScore ?? 0) > 0 && (
-              <View
-                style={[
-                  styles.recordCard,
-                  {
-                    paddingVertical: recordCardPaddingV,
-                    borderRadius: recordCardRadius,
-                    marginBottom: recordMarginBottom,
-                    borderWidth: recordBorderW,
-                  },
-                ]}
-              >
-                <Text style={{ fontSize: recordEmojiSize }}>🫧</Text>
-                <Text
-                  style={[styles.recordValue, { fontSize: recordValueSize, marginTop: r.s(2) }]}
-                >
-                  {best.bubblesScore}
-                </Text>
-                <Text style={[styles.recordLabel, { fontSize: recordLabelSize }]} numberOfLines={2}>
-                  Шарики — очки
-                </Text>
-              </View>
-            )}
-
-            {(best.syllablesWords ?? 0) > 0 && (
-              <View
-                style={[
-                  styles.recordCard,
-                  {
-                    paddingVertical: recordCardPaddingV,
-                    borderRadius: recordCardRadius,
-                    marginBottom: recordMarginBottom,
-                    borderWidth: recordBorderW,
-                  },
-                ]}
-              >
-                <Text style={{ fontSize: recordEmojiSize }}>📖</Text>
-                <Text
-                  style={[styles.recordValue, { fontSize: recordValueSize, marginTop: r.s(2) }]}
-                >
-                  {best.syllablesWords}
-                </Text>
-                <Text style={[styles.recordLabel, { fontSize: recordLabelSize }]} numberOfLines={2}>
-                  Слогов прочитано
-                </Text>
-              </View>
-            )}
-
-            {(best.buildWords ?? 0) > 0 && (
-              <View
-                style={[
-                  styles.recordCard,
-                  {
-                    paddingVertical: recordCardPaddingV,
-                    borderRadius: recordCardRadius,
-                    marginBottom: recordMarginBottom,
-                    borderWidth: recordBorderW,
-                  },
-                ]}
-              >
-                <Text style={{ fontSize: recordEmojiSize }}>🧱</Text>
-                <Text
-                  style={[styles.recordValue, { fontSize: recordValueSize, marginTop: r.s(2) }]}
-                >
-                  {best.buildWords}
-                </Text>
-                <Text style={[styles.recordLabel, { fontSize: recordLabelSize }]} numberOfLines={2}>
-                  Слов собрано
-                </Text>
-              </View>
-            )}
-
-            {(best.missingLetters ?? 0) > 0 && (
-              <View
-                style={[
-                  styles.recordCard,
-                  {
-                    paddingVertical: recordCardPaddingV,
-                    borderRadius: recordCardRadius,
-                    marginBottom: recordMarginBottom,
-                    borderWidth: recordBorderW,
-                  },
-                ]}
-              >
-                <Text style={{ fontSize: recordEmojiSize }}>❓</Text>
-                <Text
-                  style={[styles.recordValue, { fontSize: recordValueSize, marginTop: r.s(2) }]}
-                >
-                  {best.missingLetters}
-                </Text>
-                <Text style={[styles.recordLabel, { fontSize: recordLabelSize }]} numberOfLines={2}>
-                  Букв угадано
-                </Text>
-              </View>
-            )}
-
-            {(best.traceLetters ?? 0) > 0 && (
-              <View
-                style={[
-                  styles.recordCard,
-                  {
-                    paddingVertical: recordCardPaddingV,
-                    borderRadius: recordCardRadius,
-                    marginBottom: recordMarginBottom,
-                    borderWidth: recordBorderW,
-                  },
-                ]}
-              >
-                <Text style={{ fontSize: recordEmojiSize }}>✏️</Text>
-                <Text
-                  style={[styles.recordValue, { fontSize: recordValueSize, marginTop: r.s(2) }]}
-                >
-                  {best.traceLetters}
-                </Text>
-                <Text style={[styles.recordLabel, { fontSize: recordLabelSize }]} numberOfLines={2}>
-                  Букв обведено
-                </Text>
-              </View>
-            )}
+                {unlockedCount}/{totalAchievements}
+              </Text>
+              <Text style={[styles.statLabel, { fontSize: statLabelSize }]}>достиж.</Text>
+            </View>
           </View>
-        ) : (
-          <View
+
+          {/* Личные рекорды */}
+          <Text
             style={[
-              styles.emptyRecords,
+              styles.sectionTitle,
               {
-                paddingVertical: r.s(r.isSmall ? 12 : 16),
-                borderRadius: recordCardRadius,
-                marginBottom: statMarginBottom,
+                fontSize: sectionTitleSize,
+                marginBottom: sectionMarginBottom,
+                marginTop: sectionMarginTop,
               },
             ]}
           >
-            <Text style={[styles.emptyRecordsText, { fontSize: emptyTextSize }]}>
-              Играй — здесь появятся твои рекорды!
-            </Text>
-          </View>
-        )}
-
-        {/* Секция: мини-сетка звёзд */}
-        {stars > 0 && (
-          <View
-            style={[
-              styles.starsMiniGrid,
-              {
-                paddingVertical: starsMiniPaddingV,
-                paddingHorizontal: r.s(10),
-                borderRadius: starsMiniRadius,
-                marginBottom: statMarginBottom,
-              },
-            ]}
-          >
-            {Array.from({ length: displayStars }).map((_, i) => (
-              <Text key={i} style={{ fontSize: starIconSize, margin: r.s(2) }}>
-                ⭐
-              </Text>
-            ))}
-            {stars > 20 && (
-              <Text style={[styles.moreStars, { fontSize: moreStarsSize, marginLeft: r.s(6) }]}>
-                +{stars - 20}
-              </Text>
-            )}
-          </View>
-        )}
-
-        {/* Секция: достижения */}
-        <Text
-          style={[
-            styles.sectionTitle,
-            {
-              fontSize: sectionTitleSize,
-              marginBottom: sectionMarginBottom,
-              marginTop: sectionMarginTop,
-            },
-          ]}
-        >
-          🎖️ Достижения
-        </Text>
-        <View style={styles.achievementsGrid}>
-          {ACHIEVEMENTS.map((a) => {
-            const isUnlocked = unlocked.has(a.id);
-            return (
-              <View
-                key={a.id}
-                style={[
-                  styles.achievementCard,
-                  {
-                    paddingVertical: achCardPaddingV,
-                    paddingHorizontal: r.s(8),
-                    borderRadius: achCardRadius,
-                    marginBottom: achMarginBottom,
-                  },
-                  isUnlocked && {
-                    ...styles.achievementCardUnlocked,
-                    borderWidth: achBorderW,
-                  },
-                ]}
-              >
-                <Text
-                  style={{
-                    fontSize: achEmojiSize,
-                    marginBottom: r.s(4),
-                    opacity: isUnlocked ? 1 : 0.25,
-                  }}
-                >
-                  {isUnlocked ? a.emoji : '🔒'}
-                </Text>
-                <Text
+            🥇 Личные рекорды
+          </Text>
+          {hasAnyRecord ? (
+            <View style={styles.recordsGrid}>
+              {(best.memoryMoves ?? 0) > 0 && (
+                <View
                   style={[
-                    styles.achievementTitle,
+                    styles.recordCard,
                     {
-                      fontSize: achTitleSize,
-                      color: isUnlocked ? '#4A4A4A' : '#8A8A8A',
+                      paddingVertical: recordCardPaddingV,
+                      borderRadius: recordCardRadius,
+                      marginBottom: recordMarginBottom,
+                      borderWidth: recordBorderW,
                     },
                   ]}
-                  numberOfLines={1}
                 >
-                  {a.title}
-                </Text>
-                <Text
-                  style={[styles.achievementDesc, { fontSize: achDescSize, marginTop: r.s(2) }]}
-                  numberOfLines={2}
+                  <Text style={{ fontSize: recordEmojiSize }}>🎴</Text>
+                  <Text
+                    style={[styles.recordValue, { fontSize: recordValueSize, marginTop: r.s(2) }]}
+                  >
+                    {best.memoryMoves}
+                  </Text>
+                  <Text
+                    style={[styles.recordLabel, { fontSize: recordLabelSize }]}
+                    numberOfLines={2}
+                  >
+                    Мемори — ходов
+                  </Text>
+                </View>
+              )}
+
+              {(best.gameStreak ?? 0) > 0 && (
+                <View
+                  style={[
+                    styles.recordCard,
+                    {
+                      paddingVertical: recordCardPaddingV,
+                      borderRadius: recordCardRadius,
+                      marginBottom: recordMarginBottom,
+                      borderWidth: recordBorderW,
+                    },
+                  ]}
                 >
-                  {a.description}
+                  <Text style={{ fontSize: recordEmojiSize }}>🎮</Text>
+                  <Text
+                    style={[styles.recordValue, { fontSize: recordValueSize, marginTop: r.s(2) }]}
+                  >
+                    {best.gameStreak}
+                  </Text>
+                  <Text
+                    style={[styles.recordLabel, { fontSize: recordLabelSize }]}
+                    numberOfLines={2}
+                  >
+                    Найди букву — серия
+                  </Text>
+                </View>
+              )}
+
+              {(best.match3Score ?? 0) > 0 && (
+                <View
+                  style={[
+                    styles.recordCard,
+                    {
+                      paddingVertical: recordCardPaddingV,
+                      borderRadius: recordCardRadius,
+                      marginBottom: recordMarginBottom,
+                      borderWidth: recordBorderW,
+                    },
+                  ]}
+                >
+                  <Text style={{ fontSize: recordEmojiSize }}>🧩</Text>
+                  <Text
+                    style={[styles.recordValue, { fontSize: recordValueSize, marginTop: r.s(2) }]}
+                  >
+                    {best.match3Score}
+                  </Text>
+                  <Text
+                    style={[styles.recordLabel, { fontSize: recordLabelSize }]}
+                    numberOfLines={2}
+                  >
+                    3 в ряд — очки
+                  </Text>
+                </View>
+              )}
+
+              {(best.bubblesScore ?? 0) > 0 && (
+                <View
+                  style={[
+                    styles.recordCard,
+                    {
+                      paddingVertical: recordCardPaddingV,
+                      borderRadius: recordCardRadius,
+                      marginBottom: recordMarginBottom,
+                      borderWidth: recordBorderW,
+                    },
+                  ]}
+                >
+                  <Text style={{ fontSize: recordEmojiSize }}>🫧</Text>
+                  <Text
+                    style={[styles.recordValue, { fontSize: recordValueSize, marginTop: r.s(2) }]}
+                  >
+                    {best.bubblesScore}
+                  </Text>
+                  <Text
+                    style={[styles.recordLabel, { fontSize: recordLabelSize }]}
+                    numberOfLines={2}
+                  >
+                    Шарики — очки
+                  </Text>
+                </View>
+              )}
+
+              {(best.syllablesWords ?? 0) > 0 && (
+                <View
+                  style={[
+                    styles.recordCard,
+                    {
+                      paddingVertical: recordCardPaddingV,
+                      borderRadius: recordCardRadius,
+                      marginBottom: recordMarginBottom,
+                      borderWidth: recordBorderW,
+                    },
+                  ]}
+                >
+                  <Text style={{ fontSize: recordEmojiSize }}>📖</Text>
+                  <Text
+                    style={[styles.recordValue, { fontSize: recordValueSize, marginTop: r.s(2) }]}
+                  >
+                    {best.syllablesWords}
+                  </Text>
+                  <Text
+                    style={[styles.recordLabel, { fontSize: recordLabelSize }]}
+                    numberOfLines={2}
+                  >
+                    Слогов прочитано
+                  </Text>
+                </View>
+              )}
+
+              {(best.buildWords ?? 0) > 0 && (
+                <View
+                  style={[
+                    styles.recordCard,
+                    {
+                      paddingVertical: recordCardPaddingV,
+                      borderRadius: recordCardRadius,
+                      marginBottom: recordMarginBottom,
+                      borderWidth: recordBorderW,
+                    },
+                  ]}
+                >
+                  <Text style={{ fontSize: recordEmojiSize }}>🧱</Text>
+                  <Text
+                    style={[styles.recordValue, { fontSize: recordValueSize, marginTop: r.s(2) }]}
+                  >
+                    {best.buildWords}
+                  </Text>
+                  <Text
+                    style={[styles.recordLabel, { fontSize: recordLabelSize }]}
+                    numberOfLines={2}
+                  >
+                    Слов собрано
+                  </Text>
+                </View>
+              )}
+
+              {(best.missingLetters ?? 0) > 0 && (
+                <View
+                  style={[
+                    styles.recordCard,
+                    {
+                      paddingVertical: recordCardPaddingV,
+                      borderRadius: recordCardRadius,
+                      marginBottom: recordMarginBottom,
+                      borderWidth: recordBorderW,
+                    },
+                  ]}
+                >
+                  <Text style={{ fontSize: recordEmojiSize }}>❓</Text>
+                  <Text
+                    style={[styles.recordValue, { fontSize: recordValueSize, marginTop: r.s(2) }]}
+                  >
+                    {best.missingLetters}
+                  </Text>
+                  <Text
+                    style={[styles.recordLabel, { fontSize: recordLabelSize }]}
+                    numberOfLines={2}
+                  >
+                    Букв угадано
+                  </Text>
+                </View>
+              )}
+
+              {(best.traceLetters ?? 0) > 0 && (
+                <View
+                  style={[
+                    styles.recordCard,
+                    {
+                      paddingVertical: recordCardPaddingV,
+                      borderRadius: recordCardRadius,
+                      marginBottom: recordMarginBottom,
+                      borderWidth: recordBorderW,
+                    },
+                  ]}
+                >
+                  <Text style={{ fontSize: recordEmojiSize }}>✏️</Text>
+                  <Text
+                    style={[styles.recordValue, { fontSize: recordValueSize, marginTop: r.s(2) }]}
+                  >
+                    {best.traceLetters}
+                  </Text>
+                  <Text
+                    style={[styles.recordLabel, { fontSize: recordLabelSize }]}
+                    numberOfLines={2}
+                  >
+                    Букв обведено
+                  </Text>
+                </View>
+              )}
+            </View>
+          ) : (
+            <View
+              style={[
+                styles.emptyRecords,
+                {
+                  paddingVertical: r.s(r.isSmall ? 12 : 16),
+                  borderRadius: recordCardRadius,
+                  marginBottom: statMarginBottom,
+                },
+              ]}
+            >
+              <Text style={[styles.emptyRecordsText, { fontSize: emptyTextSize }]}>
+                Играй — здесь появятся твои рекорды!
+              </Text>
+            </View>
+          )}
+
+          {/* Мини-сетка звёзд */}
+          {stars > 0 && (
+            <View
+              style={[
+                styles.starsMiniGrid,
+                {
+                  paddingVertical: starsMiniPaddingV,
+                  paddingHorizontal: r.s(10),
+                  borderRadius: starsMiniRadius,
+                  marginBottom: statMarginBottom,
+                },
+              ]}
+            >
+              {Array.from({ length: displayStars }).map((_, i) => (
+                <Text key={i} style={{ fontSize: starIconSize, margin: r.s(2) }}>
+                  ⭐
                 </Text>
-              </View>
-            );
-          })}
-        </View>
+              ))}
+              {stars > 20 && (
+                <Text style={[styles.moreStars, { fontSize: moreStarsSize, marginLeft: r.s(6) }]}>
+                  +{stars - 20}
+                </Text>
+              )}
+            </View>
+          )}
 
-        {stars === 0 && (
-          <Text style={[styles.emptyText, { fontSize: emptyTextSize, marginTop: r.s(20) }]}>
-            Играй, собирай звёзды и открывай достижения!
-          </Text>
-        )}
-
-        {stars > 0 && (
-          <TouchableOpacity
-            style={[styles.resetButton, { marginTop: r.s(20), padding: r.s(12) }]}
-            onPress={handleReset}
+          {/* Достижения */}
+          <Text
+            style={[
+              styles.sectionTitle,
+              {
+                fontSize: sectionTitleSize,
+                marginBottom: sectionMarginBottom,
+                marginTop: sectionMarginTop,
+              },
+            ]}
           >
-            <Text style={[styles.resetText, { fontSize: resetTextSize }]}>Сбросить звёзды</Text>
-          </TouchableOpacity>
-        )}
-      </ScrollView>
-    </SafeAreaView>
+            🎖️ Достижения
+          </Text>
+          <View style={styles.achievementsGrid}>
+            {ACHIEVEMENTS.map((a) => {
+              const isUnlocked = unlocked.has(a.id);
+              return (
+                <View
+                  key={a.id}
+                  style={[
+                    styles.achievementCard,
+                    {
+                      paddingVertical: achCardPaddingV,
+                      paddingHorizontal: r.s(8),
+                      borderRadius: achCardRadius,
+                      marginBottom: achMarginBottom,
+                    },
+                    isUnlocked && {
+                      ...styles.achievementCardUnlocked,
+                      borderWidth: achBorderW,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      fontSize: achEmojiSize,
+                      marginBottom: r.s(4),
+                      opacity: isUnlocked ? 1 : 0.25,
+                    }}
+                  >
+                    {isUnlocked ? a.emoji : '🔒'}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.achievementTitle,
+                      {
+                        fontSize: achTitleSize,
+                        color: isUnlocked ? APP_THEME.textPrimary : APP_THEME.textSecondary,
+                      },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {a.title}
+                  </Text>
+                  <Text
+                    style={[styles.achievementDesc, { fontSize: achDescSize, marginTop: r.s(2) }]}
+                    numberOfLines={2}
+                  >
+                    {a.description}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+
+          {stars === 0 && (
+            <Text style={[styles.emptyText, { fontSize: emptyTextSize, marginTop: r.s(20) }]}>
+              Играй, собирай звёзды и открывай достижения!
+            </Text>
+          )}
+
+          {stars > 0 && (
+            <TouchableOpacity
+              style={[styles.resetButton, { marginTop: r.s(20), padding: r.s(12) }]}
+              onPress={handleReset}
+            >
+              <Text style={[styles.resetText, { fontSize: resetTextSize }]}>Сбросить звёзды</Text>
+            </TouchableOpacity>
+          )}
+        </ScrollView>
+      </SafeAreaView>
+    </GradientBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFF8E7' },
+  safeArea: { flex: 1 },
 
   topBar: {
     flexDirection: 'row',
@@ -562,22 +583,21 @@ const styles = StyleSheet.create({
   },
   topTitle: {
     fontWeight: 'bold',
-    color: '#4A4A4A',
+    color: APP_THEME.textPrimary,
   },
 
   scrollContent: {},
 
-  // Три карточки сверху
   statsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
   statCard: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: APP_THEME.surface,
     alignItems: 'center',
     borderWidth: 3,
-    borderColor: '#FFB800',
+    borderColor: APP_THEME.accentGold,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.1,
@@ -586,20 +606,19 @@ const styles = StyleSheet.create({
   },
   statBig: {
     fontWeight: 'bold',
-    color: '#FFB800',
+    color: APP_THEME.accentGold,
   },
   statLabel: {
-    color: '#8A8A8A',
+    color: APP_THEME.textSecondary,
     marginTop: 2,
     textAlign: 'center',
   },
 
   sectionTitle: {
     fontWeight: 'bold',
-    color: '#4A4A4A',
+    color: APP_THEME.textPrimary,
   },
 
-  // Рекорды
   recordsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -607,9 +626,9 @@ const styles = StyleSheet.create({
   },
   recordCard: {
     width: '31%',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: APP_THEME.surface,
     alignItems: 'center',
-    borderColor: '#FFD93D',
+    borderColor: APP_THEME.accentYellow,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
@@ -618,36 +637,34 @@ const styles = StyleSheet.create({
   },
   recordValue: {
     fontWeight: 'bold',
-    color: '#FFB800',
+    color: APP_THEME.accentGold,
   },
   recordLabel: {
-    color: '#8A8A8A',
+    color: APP_THEME.textSecondary,
     textAlign: 'center',
     paddingHorizontal: 2,
   },
   emptyRecords: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: APP_THEME.surface,
     alignItems: 'center',
   },
   emptyRecordsText: {
-    color: '#B0A088',
+    color: APP_THEME.textMuted,
     textAlign: 'center',
   },
 
-  // Мини-сетка звёзд
   starsMiniGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: APP_THEME.surface,
   },
   moreStars: {
     fontWeight: 'bold',
-    color: '#B8860B',
+    color: APP_THEME.starDark,
   },
 
-  // Достижения
   achievementsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -655,14 +672,14 @@ const styles = StyleSheet.create({
   },
   achievementCard: {
     width: '48%',
-    backgroundColor: '#EFE7D6',
+    backgroundColor: APP_THEME.surfaceMuted,
     alignItems: 'center',
     opacity: 0.7,
   },
   achievementCardUnlocked: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: APP_THEME.surface,
     opacity: 1,
-    borderColor: '#FFB800',
+    borderColor: APP_THEME.accentGold,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.12,
@@ -679,7 +696,7 @@ const styles = StyleSheet.create({
   },
 
   emptyText: {
-    color: '#8A8A8A',
+    color: APP_THEME.textSecondary,
     textAlign: 'center',
     lineHeight: 22,
   },
@@ -687,6 +704,6 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   resetText: {
-    color: '#B0B0B0',
+    color: APP_THEME.textMuted,
   },
 });

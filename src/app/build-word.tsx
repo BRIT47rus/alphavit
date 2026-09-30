@@ -1,8 +1,10 @@
 import * as Speech from 'expo-speech';
+import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
+import { APP_THEME } from '../utils/theme';
 
 import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, Animated } from 'react-native';
 import { addStars, getStars, getBestScores, incrementBestScore } from '../utils/storage';
@@ -148,13 +150,10 @@ export default function BuildWordScreen() {
   const topBarH = r.s(r.isSmall ? 44 : 52);
   const hintH = r.s(r.isSmall ? 26 : 32);
 
-  // Эмодзи
   const emojiSize = r.s(r.isSmall ? 60 : r.isTablet ? 140 : 100);
 
-  // Слоты — подбираем так, чтобы влезли все (обычно 2-3 слота, максимум 4)
-  // Доступная ширина с учётом отступов
   const availW = r.width - paddingH * 2;
-  const maxSlots = Math.max(totalSlots, 3); // на всякий случай
+  const maxSlots = Math.max(totalSlots, 3);
   const slotGap = r.s(r.isSmall ? 6 : 10);
   const slotByW = (availW - slotGap * (maxSlots - 1) - r.s(20)) / maxSlots;
   const slotByH = r.height * 0.22;
@@ -163,7 +162,6 @@ export default function BuildWordScreen() {
   const slotRadius = r.s(r.isSmall ? 12 : 20);
   const slotFont = Math.floor(slotW * 0.45);
 
-  // Кнопки со слогами внизу
   const buttonByW = (availW - slotGap * (maxSlots - 1) - r.s(20)) / maxSlots;
   const buttonByH = r.height * 0.2;
   const buttonW = Math.max(50, Math.floor(Math.min(buttonByW, 150)));
@@ -171,7 +169,6 @@ export default function BuildWordScreen() {
   const buttonRadius = r.s(r.isSmall ? 12 : 20);
   const buttonFont = Math.floor(buttonH * 0.45);
 
-  // Шапка
   const backBtnSize = r.s(r.isSmall ? 26 : 32);
   const scoreBoxMinW = r.s(r.isSmall ? 55 : 72);
   const scoreLabelSize = r.s(r.isSmall ? 8 : 10);
@@ -313,210 +310,218 @@ export default function BuildWordScreen() {
   }, []);
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Шапка */}
-      <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
-        <TouchableOpacity
-          style={{
-            width: r.s(44),
-            height: topBarH,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-          onPress={() => {
-            playSfx('click');
-            router.back();
-          }}
-        >
-          <Text
+    <GradientBackground>
+      <SafeAreaView style={styles.safeArea}>
+        {/* Шапка */}
+        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+          <TouchableOpacity
             style={{
-              fontSize: backBtnSize,
-              color: '#4D96FF',
-              fontWeight: 'bold',
-              lineHeight: backBtnSize + 2,
+              width: r.s(44),
+              height: topBarH,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+            onPress={() => {
+              playSfx('click');
+              router.back();
             }}
           >
-            ←
-          </Text>
-        </TouchableOpacity>
+            <Text
+              style={{
+                fontSize: backBtnSize,
+                color: APP_THEME.accentBlue,
+                fontWeight: 'bold',
+                lineHeight: backBtnSize + 2,
+              }}
+            >
+              ←
+            </Text>
+          </TouchableOpacity>
 
-        <View
-          style={[
-            styles.scoreBox,
-            {
-              minWidth: scoreBoxMinW,
-              paddingHorizontal: r.s(8),
-              paddingVertical: r.s(3),
-              borderRadius: r.s(12),
-              marginHorizontal: r.s(2),
-            },
-          ]}
-        >
-          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Сейчас</Text>
-          <Text style={[styles.scoreValue, { fontSize: scoreValueSize }]}>{sessionCount}</Text>
-        </View>
-
-        <View
-          style={[
-            styles.scoreBox,
-            {
-              minWidth: scoreBoxMinW,
-              paddingHorizontal: r.s(8),
-              paddingVertical: r.s(3),
-              borderRadius: r.s(12),
-              marginHorizontal: r.s(2),
-            },
-          ]}
-        >
-          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Всего</Text>
-          <Text style={[styles.scoreValue, { fontSize: scoreValueSize, color: '#B8860B' }]}>
-            🏅 {totalBuilt}
-          </Text>
-        </View>
-
-        <View
-          style={[
-            styles.scoreBox,
-            {
-              minWidth: scoreBoxMinW,
-              paddingHorizontal: r.s(8),
-              paddingVertical: r.s(3),
-              borderRadius: r.s(12),
-              marginHorizontal: r.s(2),
-            },
-          ]}
-        >
-          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Звёзды</Text>
-          <Text style={[styles.scoreValue, { fontSize: scoreValueSize, color: '#B8860B' }]}>
-            ⭐ {stars}
-          </Text>
-        </View>
-
-        <TouchableOpacity
-          style={[
-            styles.skipButton,
-            {
-              paddingHorizontal: skipBtnPaddingH,
-              height: topBarH,
-              justifyContent: 'center',
-            },
-          ]}
-          onPress={handleSkip}
-        >
-          <Text style={{ fontSize: skipTextSize, color: '#8A8A8A', fontWeight: '600' }}>
-            Другое →
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Подсказка */}
-      <Text
-        style={[
-          styles.hint,
-          {
-            fontSize: hintTextSize,
-            height: hintH,
-            lineHeight: hintH,
-          },
-        ]}
-      >
-        Тапни на слоги в правильном порядке
-      </Text>
-
-      {/* Эмодзи */}
-      <View style={styles.emojiArea}>
-        <Text style={{ fontSize: emojiSize }}>{word.emoji}</Text>
-      </View>
-
-      {/* Слоты под слоги */}
-      <View
-        style={[
-          styles.slotsRow,
-          {
-            marginBottom: r.s(10),
-            minHeight: slotH,
-          },
-        ]}
-      >
-        {placed.map((p, i) => (
           <View
-            key={i}
             style={[
-              styles.slot,
+              styles.scoreBox,
               {
-                minWidth: slotW,
-                height: slotH,
-                marginHorizontal: slotGap / 2,
-                borderRadius: slotRadius,
+                minWidth: scoreBoxMinW,
+                paddingHorizontal: r.s(8),
+                paddingVertical: r.s(3),
+                borderRadius: r.s(12),
+                marginHorizontal: r.s(2),
               },
-              p ? styles.slotFilled : styles.slotEmpty,
             ]}
           >
-            {p ? (
-              <Text style={[styles.slotText, { fontSize: slotFont }]}>{p.text}</Text>
-            ) : (
-              <Text style={[styles.slotPlaceholder, { fontSize: slotFont }]}>•</Text>
-            )}
+            <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Сейчас</Text>
+            <Text style={[styles.scoreValue, { fontSize: scoreValueSize }]}>{sessionCount}</Text>
           </View>
-        ))}
-      </View>
 
-      {/* Доступные слоги */}
-      <View
-        style={[
-          styles.syllablesRow,
-          {
-            paddingBottom: r.s(16),
-            minHeight: buttonH + r.s(10),
-          },
-        ]}
-      >
-        {shuffled.map((s) => {
-          const shake = shakeAnims.current[s.id];
-          const translateX = shake
-            ? shake.interpolate({
-                inputRange: [-1, 1],
-                outputRange: [-8, 8],
-              })
-            : 0;
-          return (
-            <Animated.View key={s.id} style={{ transform: [{ translateX }] }}>
-              <TouchableOpacity
-                activeOpacity={0.7}
-                onPress={() => handleSyllableTap(s)}
-                disabled={s.used}
-                style={[
-                  styles.syllableButton,
-                  {
-                    minWidth: buttonW,
-                    height: buttonH,
-                    paddingHorizontal: r.s(r.isSmall ? 10 : 18),
-                    marginHorizontal: slotGap / 2,
-                    borderRadius: buttonRadius,
-                  },
-                  s.used && styles.syllableUsed,
-                ]}
-              >
-                <Text
+          <View
+            style={[
+              styles.scoreBox,
+              {
+                minWidth: scoreBoxMinW,
+                paddingHorizontal: r.s(8),
+                paddingVertical: r.s(3),
+                borderRadius: r.s(12),
+                marginHorizontal: r.s(2),
+              },
+            ]}
+          >
+            <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Всего</Text>
+            <Text
+              style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.starDark }]}
+            >
+              🏅 {totalBuilt}
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.scoreBox,
+              {
+                minWidth: scoreBoxMinW,
+                paddingHorizontal: r.s(8),
+                paddingVertical: r.s(3),
+                borderRadius: r.s(12),
+                marginHorizontal: r.s(2),
+              },
+            ]}
+          >
+            <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Звёзды</Text>
+            <Text
+              style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.starDark }]}
+            >
+              ⭐ {stars}
+            </Text>
+          </View>
+
+          <TouchableOpacity
+            style={[
+              styles.skipButton,
+              {
+                paddingHorizontal: skipBtnPaddingH,
+                height: topBarH,
+                justifyContent: 'center',
+              },
+            ]}
+            onPress={handleSkip}
+          >
+            <Text
+              style={{ fontSize: skipTextSize, color: APP_THEME.textSecondary, fontWeight: '600' }}
+            >
+              Другое →
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Подсказка */}
+        <Text
+          style={[
+            styles.hint,
+            {
+              fontSize: hintTextSize,
+              height: hintH,
+              lineHeight: hintH,
+            },
+          ]}
+        >
+          Тапни на слоги в правильном порядке
+        </Text>
+
+        {/* Эмодзи */}
+        <View style={styles.emojiArea}>
+          <Text style={{ fontSize: emojiSize }}>{word.emoji}</Text>
+        </View>
+
+        {/* Слоты под слоги */}
+        <View
+          style={[
+            styles.slotsRow,
+            {
+              marginBottom: r.s(10),
+              minHeight: slotH,
+            },
+          ]}
+        >
+          {placed.map((p, i) => (
+            <View
+              key={i}
+              style={[
+                styles.slot,
+                {
+                  minWidth: slotW,
+                  height: slotH,
+                  marginHorizontal: slotGap / 2,
+                  borderRadius: slotRadius,
+                },
+                p ? styles.slotFilled : styles.slotEmpty,
+              ]}
+            >
+              {p ? (
+                <Text style={[styles.slotText, { fontSize: slotFont }]}>{p.text}</Text>
+              ) : (
+                <Text style={[styles.slotPlaceholder, { fontSize: slotFont }]}>•</Text>
+              )}
+            </View>
+          ))}
+        </View>
+
+        {/* Доступные слоги */}
+        <View
+          style={[
+            styles.syllablesRow,
+            {
+              paddingBottom: r.s(16),
+              minHeight: buttonH + r.s(10),
+            },
+          ]}
+        >
+          {shuffled.map((s) => {
+            const shake = shakeAnims.current[s.id];
+            const translateX = shake
+              ? shake.interpolate({
+                  inputRange: [-1, 1],
+                  outputRange: [-8, 8],
+                })
+              : 0;
+            return (
+              <Animated.View key={s.id} style={{ transform: [{ translateX }] }}>
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  onPress={() => handleSyllableTap(s)}
+                  disabled={s.used}
                   style={[
-                    styles.syllableText,
-                    { fontSize: buttonFont },
-                    s.used && styles.syllableTextUsed,
+                    styles.syllableButton,
+                    {
+                      minWidth: buttonW,
+                      height: buttonH,
+                      paddingHorizontal: r.s(r.isSmall ? 10 : 18),
+                      marginHorizontal: slotGap / 2,
+                      borderRadius: buttonRadius,
+                    },
+                    s.used && styles.syllableUsed,
                   ]}
                 >
-                  {s.text}
-                </Text>
-              </TouchableOpacity>
-            </Animated.View>
-          );
-        })}
-      </View>
-    </SafeAreaView>
+                  <Text
+                    style={[
+                      styles.syllableText,
+                      { fontSize: buttonFont },
+                      s.used && styles.syllableTextUsed,
+                    ]}
+                  >
+                    {s.text}
+                  </Text>
+                </TouchableOpacity>
+              </Animated.View>
+            );
+          })}
+        </View>
+      </SafeAreaView>
+    </GradientBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFF8E7' },
+  safeArea: { flex: 1 },
 
   topBar: {
     flexDirection: 'row',
@@ -526,21 +531,21 @@ const styles = StyleSheet.create({
 
   scoreBox: {
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: APP_THEME.surface,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 3,
     elevation: 2,
   },
-  scoreLabel: { color: '#8A8A8A' },
-  scoreValue: { fontWeight: 'bold', color: '#4D96FF' },
+  scoreLabel: { color: APP_THEME.textSecondary },
+  scoreValue: { fontWeight: 'bold', color: APP_THEME.accentBlue },
 
   skipButton: { alignItems: 'flex-end' },
 
   hint: {
     textAlign: 'center',
-    color: '#8A8A8A',
+    color: APP_THEME.textSecondary,
   },
 
   emojiArea: {
@@ -559,13 +564,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   slotEmpty: {
-    backgroundColor: '#EFE7D6',
+    backgroundColor: APP_THEME.surfaceMuted,
     borderWidth: 3,
     borderColor: '#D9CDB4',
     borderStyle: 'dashed',
   },
   slotFilled: {
-    backgroundColor: '#6BCB77',
+    backgroundColor: APP_THEME.accentGreen,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.2,
@@ -574,7 +579,7 @@ const styles = StyleSheet.create({
   },
   slotText: {
     fontWeight: 'bold',
-    color: '#FFFFFF',
+    color: APP_THEME.surface,
   },
   slotPlaceholder: {
     color: '#D9CDB4',
@@ -586,7 +591,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   syllableButton: {
-    backgroundColor: '#4D96FF',
+    backgroundColor: APP_THEME.accentBlue,
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#000',
@@ -596,16 +601,16 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   syllableUsed: {
-    backgroundColor: '#EFE7D6',
+    backgroundColor: APP_THEME.surfaceMuted,
     opacity: 0.4,
     shadowOpacity: 0,
     elevation: 0,
   },
   syllableText: {
     fontWeight: 'bold',
-    color: '#FFFFFF',
+    color: APP_THEME.surface,
   },
   syllableTextUsed: {
-    color: '#B0A088',
+    color: APP_THEME.textMuted,
   },
 });

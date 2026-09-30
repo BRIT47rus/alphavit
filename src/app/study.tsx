@@ -1,8 +1,10 @@
 import * as Speech from 'expo-speech';
+import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
+import { APP_THEME } from '../utils/theme';
 
 import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView } from 'react-native';
 
@@ -71,32 +73,24 @@ export default function StudyScreen() {
 
   const activeData = activeLetter ? LETTER_DATA[activeLetter] : null;
 
-  // ─── Адаптивные размеры ────────────────────────────────
   const topBarH = r.s(r.isSmall ? 38 : 44);
   const paddingH = r.padding;
   const paddingV = r.padding / 2;
 
-  // Сколько букв в ряду — зависит от устройства
-  // 33 буквы: 7×5, 9×4, 11×3
   const lettersPerRow = r.isTablet ? 11 : r.isSmall ? 7 : 9;
   const rows = Math.ceil(ALPHABET.length / lettersPerRow);
   const gap = r.isSmall ? 2 : r.s(3);
 
-  // Ширина правой колонки (сетка занимает ~75% контента)
   const contentW = r.width - paddingH * 2;
   const gapBetweenCols = r.s(10);
   const rightColW = contentW * 0.75 - gapBetweenCols;
-
-  // Высота под сетку
   const gridH = r.height - topBarH - paddingV * 2;
 
-  // Размер клетки — минимум из ограничения по ширине и по высоте
   const cellByW = (rightColW - lettersPerRow * gap) / lettersPerRow;
   const cellByH = (gridH - rows * gap) / rows;
   const cellSize = Math.max(28, Math.floor(Math.min(cellByW, cellByH)));
   const cellFont = Math.floor(cellSize * 0.55);
 
-  // Размеры левой карточки
   const emojiSize = r.s(r.isSmall ? 50 : r.isTablet ? 130 : 90);
   const wordSize = r.s(r.isSmall ? 16 : r.isTablet ? 28 : 22);
   const placeholderEmojiSize = r.s(r.isSmall ? 40 : 60);
@@ -105,129 +99,131 @@ export default function StudyScreen() {
   const topTitleSize = r.s(r.isSmall ? 14 : 17);
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
-        <TouchableOpacity
-          style={{
-            width: r.s(56),
-            height: topBarH,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-          onPress={() => {
-            playSfx('click');
-            router.back();
-          }}
-        >
-          <Text
+    <GradientBackground>
+      <SafeAreaView style={styles.safeArea}>
+        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+          <TouchableOpacity
             style={{
-              fontSize: backBtnSize,
-              color: '#4D96FF',
-              fontWeight: 'bold',
-              lineHeight: backBtnSize + 2,
+              width: r.s(56),
+              height: topBarH,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+            onPress={() => {
+              playSfx('click');
+              router.back();
             }}
           >
-            ←
-          </Text>
-        </TouchableOpacity>
-        <Text style={[styles.topTitle, { fontSize: topTitleSize }]}>Изучаем буквы</Text>
-        <View style={{ width: r.s(56) }} />
-      </View>
+            <Text
+              style={{
+                fontSize: backBtnSize,
+                color: APP_THEME.accentBlue,
+                fontWeight: 'bold',
+                lineHeight: backBtnSize + 2,
+              }}
+            >
+              ←
+            </Text>
+          </TouchableOpacity>
+          <Text style={[styles.topTitle, { fontSize: topTitleSize }]}>Изучаем буквы</Text>
+          <View style={{ width: r.s(56) }} />
+        </View>
 
-      <View
-        style={[
-          styles.content,
-          {
-            paddingHorizontal: paddingH,
-            paddingBottom: paddingV,
-          },
-        ]}
-      >
-        {/* ЛЕВАЯ ПАНЕЛЬ — карточка */}
         <View
           style={[
-            styles.displayColumn,
+            styles.content,
             {
-              marginRight: gapBetweenCols,
-              padding: r.s(8),
-              borderRadius: r.s(20),
+              paddingHorizontal: paddingH,
+              paddingBottom: paddingV,
             },
           ]}
         >
-          {activeData ? (
-            <>
-              <Text style={{ fontSize: emojiSize, marginBottom: r.s(4) }}>{activeData.emoji}</Text>
-              <Text style={[styles.wordText, { fontSize: wordSize }]} numberOfLines={2}>
-                {activeLetter} — {activeData.word}
-              </Text>
-            </>
-          ) : (
-            <>
-              <Text
-                style={{
-                  fontSize: placeholderEmojiSize,
-                  marginBottom: r.s(4),
-                }}
-              >
-                👆
-              </Text>
-              <Text
-                style={{
-                  fontSize: placeholderTextSize,
-                  color: '#8A8A8A',
-                  textAlign: 'center',
-                }}
-              >
-                Нажми на букву
-              </Text>
-            </>
-          )}
-        </View>
-
-        {/* ПРАВАЯ ПАНЕЛЬ — сетка букв */}
-        <View style={styles.lettersColumn}>
-          <View style={styles.grid}>
-            {ALPHABET.map((letter, index) => {
-              const isVowel = VOWELS.includes(letter);
-              const isActive = activeLetter === letter;
-              return (
-                <TouchableOpacity
-                  key={index}
-                  style={[
-                    styles.letterButton,
-                    {
-                      width: cellSize,
-                      height: cellSize,
-                      borderRadius: cellSize * 0.28,
-                      margin: gap / 2,
-                      backgroundColor: isVowel ? '#FF6B6B' : '#4D96FF',
-                    },
-                    isActive && styles.letterButtonActive,
-                  ]}
-                  onPress={() => handleLetterPress(letter)}
-                  activeOpacity={0.7}
+          <View
+            style={[
+              styles.displayColumn,
+              {
+                marginRight: gapBetweenCols,
+                padding: r.s(8),
+                borderRadius: r.s(20),
+              },
+            ]}
+          >
+            {activeData ? (
+              <>
+                <Text style={{ fontSize: emojiSize, marginBottom: r.s(4) }}>
+                  {activeData.emoji}
+                </Text>
+                <Text style={[styles.wordText, { fontSize: wordSize }]} numberOfLines={2}>
+                  {activeLetter} — {activeData.word}
+                </Text>
+              </>
+            ) : (
+              <>
+                <Text
+                  style={{
+                    fontSize: placeholderEmojiSize,
+                    marginBottom: r.s(4),
+                  }}
                 >
-                  <Text
-                    style={{
-                      fontSize: cellFont,
-                      fontWeight: 'bold',
-                      color: '#FFFFFF',
-                    }}
+                  👆
+                </Text>
+                <Text
+                  style={{
+                    fontSize: placeholderTextSize,
+                    color: APP_THEME.textSecondary,
+                    textAlign: 'center',
+                  }}
+                >
+                  Нажми на букву
+                </Text>
+              </>
+            )}
+          </View>
+
+          <View style={styles.lettersColumn}>
+            <View style={styles.grid}>
+              {ALPHABET.map((letter, index) => {
+                const isVowel = VOWELS.includes(letter);
+                const isActive = activeLetter === letter;
+                return (
+                  <TouchableOpacity
+                    key={index}
+                    style={[
+                      styles.letterButton,
+                      {
+                        width: cellSize,
+                        height: cellSize,
+                        borderRadius: cellSize * 0.28,
+                        margin: gap / 2,
+                        backgroundColor: isVowel ? APP_THEME.accentRed : APP_THEME.accentBlue,
+                      },
+                      isActive && styles.letterButtonActive,
+                    ]}
+                    onPress={() => handleLetterPress(letter)}
+                    activeOpacity={0.7}
                   >
-                    {letter}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
+                    <Text
+                      style={{
+                        fontSize: cellFont,
+                        fontWeight: 'bold',
+                        color: APP_THEME.surface,
+                      }}
+                    >
+                      {letter}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
           </View>
         </View>
-      </View>
-    </SafeAreaView>
+      </SafeAreaView>
+    </GradientBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFF8E7' },
+  safeArea: { flex: 1 },
 
   topBar: {
     flexDirection: 'row',
@@ -236,7 +232,7 @@ const styles = StyleSheet.create({
   },
   topTitle: {
     fontWeight: 'bold',
-    color: '#4A4A4A',
+    color: APP_THEME.textPrimary,
   },
 
   content: {
@@ -244,10 +240,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
 
-  // Левая колонка — карточка
   displayColumn: {
     flex: 0.6,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: APP_THEME.surface,
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#000',
@@ -258,11 +253,10 @@ const styles = StyleSheet.create({
   },
   wordText: {
     fontWeight: 'bold',
-    color: '#4A4A4A',
+    color: APP_THEME.textPrimary,
     textAlign: 'center',
   },
 
-  // Правая колонка — сетка
   lettersColumn: {
     flex: 2.6,
     justifyContent: 'center',

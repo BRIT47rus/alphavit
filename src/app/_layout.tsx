@@ -1,6 +1,10 @@
 import { Stack } from 'expo-router';
+import { useOrientationLock } from '../utils/orientation';
 
 export default function RootLayout() {
+  // Управляет ориентацией: на телефонах — только landscape, на планшетах — обе
+  useOrientationLock();
+
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" />

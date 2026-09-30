@@ -1,9 +1,11 @@
 import * as Speech from 'expo-speech';
+import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Svg, { Path } from 'react-native-svg';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
+import { APP_THEME } from '../utils/theme';
 
 import {
   View,
@@ -251,11 +253,6 @@ function getLastVowel(s: string): string {
   return s;
 }
 
-const COLOR_DEFAULT = '#4D96FF';
-const COLOR_TRACING = '#FFA726';
-const COLOR_TRACED = '#6BCB77';
-const COLOR_PLAYING = '#FFB800';
-
 const SYLLABLE_DELAY_MS = 900;
 const MAX_SYLLABLES = 6;
 
@@ -285,27 +282,20 @@ export default function SyllablesScreen() {
   const hintH = r.s(r.isSmall ? 24 : 30);
   const bottomPadding = r.s(r.isSmall ? 16 : 24);
 
-  // Доступная высота под слово
   const wordAreaH = r.height - topBarH - hintH - bottomPadding;
-
-  // Размер слога: 50% от доступной высоты, но не больше 140px
   const baseFont = Math.min(Math.floor(wordAreaH * 0.5), 140);
 
   const syllableCount = word.syllables.length;
   const syllableFont = syllableCount >= 3 ? Math.floor(baseFont * 0.72) : baseFont;
 
-  // Дуга
   const arcDepth = Math.floor(baseFont * 0.4);
   const arcThickness = Math.max(r.isSmall ? 6 : 10, Math.floor(baseFont * 0.1));
 
-  // Hitbox
   const hitboxPaddingX = r.s(r.isSmall ? 12 : 20);
   const hitboxPaddingY = r.s(r.isSmall ? 40 : 60);
 
-  // Эмодзи
   const emojiSize = r.s(r.isSmall ? 42 : r.isTablet ? 96 : 62);
 
-  // Шапка
   const backBtnSize = r.s(r.isSmall ? 26 : 32);
   const topTitleSize = r.s(r.isSmall ? 13 : 16);
   const scoreBoxMinW = r.s(r.isSmall ? 52 : 68);
@@ -314,10 +304,7 @@ export default function SyllablesScreen() {
   const starsBadgeTextSize = r.s(r.isSmall ? 12 : 14);
   const skipTextSize = r.s(r.isSmall ? 11 : 13);
 
-  // Hint
   const hintTextSize = r.s(r.isSmall ? 11 : 15);
-
-  // Успех
   const successTextSize = r.s(r.isSmall ? 16 : 22);
 
   const syllableScales = useRef<Animated.Value[]>(
@@ -674,248 +661,250 @@ export default function SyllablesScreen() {
   });
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Шапка */}
-      <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
-        <TouchableOpacity
-          style={{
-            width: r.s(44),
-            height: topBarH,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-          onPress={() => {
-            playSfx('click');
-            router.back();
-          }}
-        >
-          <Text
+    <GradientBackground>
+      <SafeAreaView style={styles.safeArea}>
+        {/* Шапка */}
+        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+          <TouchableOpacity
             style={{
-              fontSize: backBtnSize,
-              color: '#4D96FF',
-              fontWeight: 'bold',
-              lineHeight: backBtnSize + 2,
+              width: r.s(44),
+              height: topBarH,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+            onPress={() => {
+              playSfx('click');
+              router.back();
             }}
           >
-            ←
-          </Text>
-        </TouchableOpacity>
+            <Text
+              style={{
+                fontSize: backBtnSize,
+                color: APP_THEME.accentBlue,
+                fontWeight: 'bold',
+                lineHeight: backBtnSize + 2,
+              }}
+            >
+              ←
+            </Text>
+          </TouchableOpacity>
 
+          <Text
+            style={[
+              styles.topTitle,
+              {
+                fontSize: topTitleSize,
+                marginRight: 'auto',
+                marginLeft: r.s(6),
+              },
+            ]}
+          >
+            Читаем по слогам
+          </Text>
+
+          <View
+            style={[
+              styles.scoreBox,
+              {
+                minWidth: scoreBoxMinW,
+                paddingHorizontal: r.s(6),
+                paddingVertical: r.s(3),
+                borderRadius: r.s(10),
+                marginHorizontal: r.s(2),
+              },
+            ]}
+          >
+            <Text style={{ fontSize: scoreLabelSize, color: APP_THEME.textSecondary }}>Сейчас</Text>
+            <Text
+              style={{
+                fontSize: scoreValueSize,
+                fontWeight: 'bold',
+                color: APP_THEME.accentBlue,
+              }}
+            >
+              {sessionCount}
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.scoreBox,
+              {
+                minWidth: scoreBoxMinW,
+                paddingHorizontal: r.s(6),
+                paddingVertical: r.s(3),
+                borderRadius: r.s(10),
+                marginHorizontal: r.s(2),
+              },
+            ]}
+          >
+            <Text style={{ fontSize: scoreLabelSize, color: APP_THEME.textSecondary }}>Всего</Text>
+            <Text
+              style={{
+                fontSize: scoreValueSize,
+                fontWeight: 'bold',
+                color: APP_THEME.starDark,
+              }}
+            >
+              🏅 {totalRead}
+            </Text>
+          </View>
+
+          <Animated.View
+            style={[
+              styles.starsBox,
+              {
+                paddingHorizontal: r.s(10),
+                paddingVertical: r.s(4),
+                borderRadius: r.s(16),
+                marginHorizontal: r.s(2),
+                transform: [{ scale: starPulse }],
+              },
+            ]}
+          >
+            <Text
+              style={{
+                fontSize: starsBadgeTextSize,
+                fontWeight: 'bold',
+                color: APP_THEME.starDark,
+              }}
+            >
+              ⭐ {stars}
+            </Text>
+          </Animated.View>
+
+          <TouchableOpacity
+            style={{
+              paddingHorizontal: r.s(6),
+              height: topBarH,
+              justifyContent: 'center',
+            }}
+            onPress={handleSkip}
+          >
+            <Text
+              style={{
+                fontSize: skipTextSize,
+                color: APP_THEME.textSecondary,
+                fontWeight: '600',
+              }}
+            >
+              Другое →
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Подсказка */}
         <Text
           style={[
-            styles.topTitle,
+            styles.hint,
             {
-              fontSize: topTitleSize,
-              marginRight: 'auto',
-              marginLeft: r.s(6),
+              fontSize: hintTextSize,
+              height: hintH,
+              lineHeight: hintH,
             },
           ]}
         >
-          Читаем по слогам
+          Веди пальцем по дуге под слогом
         </Text>
 
+        {/* Игровая зона */}
         <View
-          style={[
-            styles.scoreBox,
-            {
-              minWidth: scoreBoxMinW,
-              paddingHorizontal: r.s(6),
-              paddingVertical: r.s(3),
-              borderRadius: r.s(10),
-              marginHorizontal: r.s(2),
-            },
-          ]}
+          {...panResponder.panHandlers}
+          style={[styles.wordArea, { paddingBottom: bottomPadding }]}
         >
-          <Text style={{ fontSize: scoreLabelSize, color: '#8A8A8A' }}>Сейчас</Text>
-          <Text
-            style={{
-              fontSize: scoreValueSize,
-              fontWeight: 'bold',
-              color: '#4D96FF',
-            }}
+          <Animated.Text
+            pointerEvents="none"
+            style={[
+              styles.wordEmoji,
+              {
+                fontSize: emojiSize,
+                opacity: emojiScale,
+                transform: [{ scale: emojiScale }, { rotate: emojiRotation }],
+              },
+            ]}
           >
-            {sessionCount}
-          </Text>
-        </View>
+            {word.emoji}
+          </Animated.Text>
 
-        <View
-          style={[
-            styles.scoreBox,
-            {
-              minWidth: scoreBoxMinW,
-              paddingHorizontal: r.s(6),
-              paddingVertical: r.s(3),
-              borderRadius: r.s(10),
-              marginHorizontal: r.s(2),
-            },
-          ]}
-        >
-          <Text style={{ fontSize: scoreLabelSize, color: '#8A8A8A' }}>Всего</Text>
-          <Text
-            style={{
-              fontSize: scoreValueSize,
-              fontWeight: 'bold',
-              color: '#B8860B',
-            }}
-          >
-            🏅 {totalRead}
-          </Text>
-        </View>
-
-        <Animated.View
-          style={[
-            styles.starsBox,
-            {
-              paddingHorizontal: r.s(10),
-              paddingVertical: r.s(4),
-              borderRadius: r.s(16),
-              marginHorizontal: r.s(2),
-              transform: [{ scale: starPulse }],
-            },
-          ]}
-        >
-          <Text
-            style={{
-              fontSize: starsBadgeTextSize,
-              fontWeight: 'bold',
-              color: '#B8860B',
-            }}
-          >
-            ⭐ {stars}
-          </Text>
-        </Animated.View>
-
-        <TouchableOpacity
-          style={{
-            paddingHorizontal: r.s(6),
-            height: topBarH,
-            justifyContent: 'center',
-          }}
-          onPress={handleSkip}
-        >
-          <Text
-            style={{
-              fontSize: skipTextSize,
-              color: '#8A8A8A',
-              fontWeight: '600',
-            }}
-          >
-            Другое →
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Подсказка */}
-      <Text
-        style={[
-          styles.hint,
-          {
-            fontSize: hintTextSize,
-            height: hintH,
-            lineHeight: hintH,
-          },
-        ]}
-      >
-        Веди пальцем по дуге под слогом
-      </Text>
-
-      {/* Игровая зона */}
-      <View
-        {...panResponder.panHandlers}
-        style={[styles.wordArea, { paddingBottom: bottomPadding }]}
-      >
-        <Animated.Text
-          pointerEvents="none"
-          style={[
-            styles.wordEmoji,
-            {
-              fontSize: emojiSize,
-              opacity: emojiScale,
-              transform: [{ scale: emojiScale }, { rotate: emojiRotation }],
-            },
-          ]}
-        >
-          {word.emoji}
-        </Animated.Text>
-
-        <View key={`row-${wordIndex}`} style={styles.syllableRow} onLayout={handleRowLayout}>
-          {word.syllables.map((syl, i) => {
-            const isTracing = activeIdx === i;
-            const isPlaying = playbackIdx === i;
-            const isTraced = traced.has(i);
-
-            return (
-              <View
-                key={`${wordIndex}-${i}`}
-                style={[
-                  styles.syllableWrap,
-                  { marginHorizontal: syllableCount >= 3 ? r.s(8) : r.s(14) },
-                ]}
-                onLayout={handleSylLayout(i)}
-              >
-                <Animated.View style={{ transform: [{ scale: syllableScales[i] }] }}>
-                  <Text
-                    style={[
-                      styles.syllableText,
-                      {
-                        fontSize: syllableFont,
-                        lineHeight: syllableFont * 1.1,
-                      },
-                      isTraced && styles.syllableTextTraced,
-                      isTracing && styles.syllableTextTracing,
-                      isPlaying && styles.syllableTextPlaying,
-                    ]}
-                  >
-                    {syl.text}
-                  </Text>
-                </Animated.View>
-              </View>
-            );
-          })}
-        </View>
-
-        <Svg pointerEvents="none" style={StyleSheet.absoluteFill}>
-          {rowLayout &&
-            word.syllables.map((_, i) => {
-              const lay = sylLayouts[i];
-              if (!lay) return null;
-              const startX = rowLayout.x + lay.x + r.s(6);
-              const endX = rowLayout.x + lay.x + lay.width - r.s(6);
-              const y = rowLayout.y + lay.y + lay.height + r.s(6);
-              const midX = (startX + endX) / 2;
-              const ctrlY = y + arcDepth * 2;
+          <View key={`row-${wordIndex}`} style={styles.syllableRow} onLayout={handleRowLayout}>
+            {word.syllables.map((syl, i) => {
               const isTracing = activeIdx === i;
               const isPlaying = playbackIdx === i;
               const isTraced = traced.has(i);
 
-              let stroke = COLOR_DEFAULT;
-              if (isTraced) stroke = COLOR_TRACED;
-              if (isTracing) stroke = COLOR_TRACING;
-              if (isPlaying) stroke = COLOR_PLAYING;
-
               return (
-                <Path
-                  key={`${wordIndex}-arc-${i}`}
-                  d={`M ${startX} ${y} Q ${midX} ${ctrlY} ${endX} ${y}`}
-                  stroke={stroke}
-                  strokeWidth={isPlaying ? arcThickness * 1.5 : arcThickness}
-                  fill="none"
-                  strokeLinecap="round"
-                />
+                <View
+                  key={`${wordIndex}-${i}`}
+                  style={[
+                    styles.syllableWrap,
+                    { marginHorizontal: syllableCount >= 3 ? r.s(8) : r.s(14) },
+                  ]}
+                  onLayout={handleSylLayout(i)}
+                >
+                  <Animated.View style={{ transform: [{ scale: syllableScales[i] }] }}>
+                    <Text
+                      style={[
+                        styles.syllableText,
+                        {
+                          fontSize: syllableFont,
+                          lineHeight: syllableFont * 1.1,
+                        },
+                        isTraced && styles.syllableTextTraced,
+                        isTracing && styles.syllableTextTracing,
+                        isPlaying && styles.syllableTextPlaying,
+                      ]}
+                    >
+                      {syl.text}
+                    </Text>
+                  </Animated.View>
+                </View>
               );
             })}
-        </Svg>
+          </View>
 
-        {allTraced && playbackIdx === null && (
-          <Text style={[styles.successText, { fontSize: successTextSize }]}>🎉 Отлично!</Text>
-        )}
-      </View>
-    </SafeAreaView>
+          <Svg pointerEvents="none" style={StyleSheet.absoluteFill}>
+            {rowLayout &&
+              word.syllables.map((_, i) => {
+                const lay = sylLayouts[i];
+                if (!lay) return null;
+                const startX = rowLayout.x + lay.x + r.s(6);
+                const endX = rowLayout.x + lay.x + lay.width - r.s(6);
+                const y = rowLayout.y + lay.y + lay.height + r.s(6);
+                const midX = (startX + endX) / 2;
+                const ctrlY = y + arcDepth * 2;
+                const isTracing = activeIdx === i;
+                const isPlaying = playbackIdx === i;
+                const isTraced = traced.has(i);
+
+                let stroke = APP_THEME.accentBlue;
+                if (isTraced) stroke = APP_THEME.accentGreen;
+                if (isTracing) stroke = APP_THEME.accentOrange;
+                if (isPlaying) stroke = APP_THEME.accentGold;
+
+                return (
+                  <Path
+                    key={`${wordIndex}-arc-${i}`}
+                    d={`M ${startX} ${y} Q ${midX} ${ctrlY} ${endX} ${y}`}
+                    stroke={stroke}
+                    strokeWidth={isPlaying ? arcThickness * 1.5 : arcThickness}
+                    fill="none"
+                    strokeLinecap="round"
+                  />
+                );
+              })}
+          </Svg>
+
+          {allTraced && playbackIdx === null && (
+            <Text style={[styles.successText, { fontSize: successTextSize }]}>🎉 Отлично!</Text>
+          )}
+        </View>
+      </SafeAreaView>
+    </GradientBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFF8E7' },
+  safeArea: { flex: 1 },
 
   topBar: {
     flexDirection: 'row',
@@ -923,12 +912,12 @@ const styles = StyleSheet.create({
   },
   topTitle: {
     fontWeight: 'bold',
-    color: '#4A4A4A',
+    color: APP_THEME.textPrimary,
   },
 
   scoreBox: {
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: APP_THEME.surface,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.08,
@@ -937,12 +926,12 @@ const styles = StyleSheet.create({
   },
 
   starsBox: {
-    backgroundColor: '#FFF3C4',
+    backgroundColor: APP_THEME.surfaceLight,
   },
 
   hint: {
     textAlign: 'center',
-    color: '#8A8A8A',
+    color: APP_THEME.textSecondary,
   },
 
   wordArea: {
@@ -964,12 +953,12 @@ const styles = StyleSheet.create({
   syllableWrap: {},
   syllableText: {
     fontWeight: 'bold',
-    color: '#4A4A4A',
+    color: APP_THEME.textPrimary,
   },
-  syllableTextTraced: { color: COLOR_TRACED },
-  syllableTextTracing: { color: COLOR_TRACING },
+  syllableTextTraced: { color: APP_THEME.accentGreen },
+  syllableTextTracing: { color: APP_THEME.accentOrange },
   syllableTextPlaying: {
-    color: COLOR_PLAYING,
+    color: APP_THEME.accentGold,
     textShadowColor: '#FFE066',
     textShadowOffset: { width: 0, height: 0 },
     textShadowRadius: 18,
@@ -979,6 +968,6 @@ const styles = StyleSheet.create({
     bottom: 0,
     alignSelf: 'center',
     fontWeight: 'bold',
-    color: COLOR_TRACED,
+    color: APP_THEME.accentGreen,
   },
 });

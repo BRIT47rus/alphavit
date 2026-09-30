@@ -1,8 +1,10 @@
 import * as Speech from 'expo-speech';
+import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
+import { APP_THEME } from '../utils/theme';
 
 import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, Animated } from 'react-native';
 import { addStars, getStars, getBestScores, updateBestScore } from '../utils/storage';
@@ -115,7 +117,6 @@ function hasPossibleMoves(grid: Grid): boolean {
   return false;
 }
 
-// ─── Генерация поля с гарантированным ходом ─────────────
 function createInitialGrid(): Grid {
   for (let attempt = 0; attempt < 50; attempt++) {
     const grid: Grid = [];
@@ -166,21 +167,16 @@ export default function Match3Screen() {
   const topBarH = r.s(r.isSmall ? 44 : 52);
   const hintBarH = r.s(r.isSmall ? 26 : 32);
 
-  // Ширина боковых панелей
   const panelW = r.isSmall ? r.s(72) : r.isTablet ? r.s(140) : r.s(110);
 
-  // Доступная ширина под сетку
   const availW = r.width - panelW * 2 - paddingH * 2 - r.s(16);
-  // Доступная высота под сетку
   const availH = r.height - topBarH - hintBarH - r.s(16);
 
-  // Размер клетки — минимум из ограничений
   const cellByW = availW / GRID_SIZE;
   const cellByH = availH / GRID_SIZE;
   const cellSize = Math.max(36, Math.floor(Math.min(cellByW, cellByH)));
   const cellGap = r.isSmall ? 2 : 4;
 
-  // Шрифт эмодзи и подписи
   const cellEmojiSize = Math.floor((cellSize - cellGap * 2) * 0.62);
   const collectCardH = r.isSmall ? r.s(30) : r.isTablet ? r.s(58) : r.s(46);
   const collectEmojiSize = r.s(r.isSmall ? 16 : r.isTablet ? 32 : 24);
@@ -200,7 +196,6 @@ export default function Match3Screen() {
   const scoreValueSize = r.s(r.isSmall ? 12 : 15);
   const hintTextSize = r.s(r.isSmall ? 11 : 14);
 
-  // Баннер
   const bannerLetterSize = r.s(r.isSmall ? 50 : r.isTablet ? 96 : 72);
   const bannerSyllableSize = r.s(r.isSmall ? 22 : r.isTablet ? 42 : 34);
   const bannerEmojiSize = r.s(r.isSmall ? 30 : r.isTablet ? 56 : 44);
@@ -261,7 +256,6 @@ export default function Match3Screen() {
     }
   }, [scales]);
 
-  // ─── Баннер ────────────────────────────────────────────
   const showBanner = useCallback(
     (tile: TileType) => {
       Speech.stop();
@@ -318,7 +312,6 @@ export default function Match3Screen() {
     [bannerOpacity, bannerScale, schedule],
   );
 
-  // ─── Каскады ───────────────────────────────────────────
   const processCascades = useCallback(
     (startGrid: Grid, chainLevel: number) => {
       const matched = findMatches(startGrid);
@@ -399,7 +392,6 @@ export default function Match3Screen() {
     [resetScales, schedule, scales, showBanner],
   );
 
-  // ─── Тап по клетке ─────────────────────────────────────
   const handleCellPress = useCallback(
     (rr: number, cc: number) => {
       if (busyRef.current) return;
@@ -460,342 +452,349 @@ export default function Match3Screen() {
   const isOnRecord = score > 0 && score >= bestScore && score > 0;
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Шапка */}
-      <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
-        <TouchableOpacity
-          style={{
-            width: r.s(44),
-            height: topBarH,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-          onPress={() => {
-            playSfx('click');
-            router.back();
-          }}
-        >
-          <Text
+    <GradientBackground>
+      <SafeAreaView style={styles.safeArea}>
+        {/* Шапка */}
+        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+          <TouchableOpacity
             style={{
-              fontSize: backBtnSize,
-              color: '#4D96FF',
-              fontWeight: 'bold',
-              lineHeight: backBtnSize + 2,
+              width: r.s(44),
+              height: topBarH,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+            onPress={() => {
+              playSfx('click');
+              router.back();
             }}
           >
-            ←
-          </Text>
-        </TouchableOpacity>
-
-        <View
-          style={[
-            styles.scoreBox,
-            {
-              minWidth: scoreBoxMinW,
-              paddingHorizontal: r.s(8),
-              paddingVertical: r.s(3),
-              borderRadius: r.s(12),
-              marginHorizontal: r.s(3),
-            },
-          ]}
-        >
-          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>
-            {isOnRecord ? '🏅 Рекорд!' : 'Очки'}
-          </Text>
-          <Text
-            style={[
-              styles.scoreValue,
-              {
-                fontSize: scoreValueSize,
-                color: isOnRecord ? '#6BCB77' : '#4D96FF',
-              },
-            ]}
-          >
-            {score}
-          </Text>
-        </View>
-
-        <View
-          style={[
-            styles.scoreBox,
-            {
-              minWidth: scoreBoxMinW,
-              paddingHorizontal: r.s(8),
-              paddingVertical: r.s(3),
-              borderRadius: r.s(12),
-              marginHorizontal: r.s(3),
-            },
-          ]}
-        >
-          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Рекорд</Text>
-          <Text style={[styles.scoreValue, { fontSize: scoreValueSize, color: '#B8860B' }]}>
-            🏅 {bestScore}
-          </Text>
-        </View>
-
-        <View
-          style={[
-            styles.scoreBox,
-            {
-              minWidth: scoreBoxMinW,
-              paddingHorizontal: r.s(8),
-              paddingVertical: r.s(3),
-              borderRadius: r.s(12),
-              marginHorizontal: r.s(3),
-            },
-          ]}
-        >
-          <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Звёзды</Text>
-          <Text style={[styles.scoreValue, { fontSize: scoreValueSize, color: '#B8860B' }]}>
-            ⭐ {stars}
-          </Text>
-        </View>
-      </View>
-
-      {/* Подсказка */}
-      <View style={[styles.hintBar, { height: hintBarH }]}>
-        <Text style={[styles.hintText, { fontSize: hintTextSize }]}>
-          Тапни на картинку, потом на соседнюю
-        </Text>
-      </View>
-
-      {/* Основная зона: левая панель / сетка / правая панель */}
-      <View style={[styles.mainArea, { paddingHorizontal: paddingH }]}>
-        {/* ЛЕВАЯ ПАНЕЛЬ — коллекция */}
-        <View style={[styles.sidePanel, { width: panelW }]}>
-          <Text style={[styles.panelTitle, { fontSize: panelTitleSize }]}>Собрано</Text>
-          {TILES.map((t, i) => {
-            const isCollected = collected.has(i);
-            return (
-              <View
-                key={i}
-                style={[
-                  styles.collectCard,
-                  {
-                    width: panelW - r.s(12),
-                    height: collectCardH,
-                    borderRadius: r.s(10),
-                    marginVertical: r.s(r.isSmall ? 2 : 3),
-                    backgroundColor: isCollected ? t.color : '#EFE7D6',
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.collectEmoji,
-                    {
-                      fontSize: collectEmojiSize,
-                      marginRight: r.s(5),
-                      opacity: isCollected ? 1 : 0.25,
-                    },
-                  ]}
-                >
-                  {t.emoji}
-                </Text>
-                <Text
-                  style={[
-                    styles.collectLetter,
-                    {
-                      fontSize: collectLetterSize,
-                      color: isCollected ? '#FFFFFF' : '#B0A088',
-                    },
-                  ]}
-                >
-                  {t.letter}
-                </Text>
-              </View>
-            );
-          })}
-        </View>
-
-        {/* ЦЕНТР — игровое поле */}
-        <View style={styles.gridArea}>
-          <View
-            style={[
-              styles.gridWrapper,
-              {
-                padding: cellGap,
-                borderRadius: r.s(16),
-              },
-            ]}
-          >
-            {grid.map((row, rowIdx) => (
-              <View key={rowIdx} style={styles.gridRow}>
-                {row.map((tileIdx, colIdx) => {
-                  const isSelected = selected?.r === rowIdx && selected?.c === colIdx;
-                  const tile = tileIdx !== null ? TILES[tileIdx] : null;
-                  return (
-                    <Animated.View
-                      key={colIdx}
-                      style={[
-                        styles.cellWrap,
-                        {
-                          width: cellSize,
-                          height: cellSize,
-                          transform: [{ scale: scales[rowIdx][colIdx] }],
-                        },
-                      ]}
-                    >
-                      <TouchableOpacity
-                        activeOpacity={0.7}
-                        onPress={() => handleCellPress(rowIdx, colIdx)}
-                        style={[
-                          styles.cell,
-                          {
-                            width: cellSize - cellGap * 2,
-                            height: cellSize - cellGap * 2,
-                            borderRadius: (cellSize - cellGap * 2) * 0.25,
-                            backgroundColor: tile ? tile.color : '#EEE',
-                          },
-                          isSelected && styles.cellSelected,
-                        ]}
-                      >
-                        {tile && (
-                          <Text style={[styles.cellEmoji, { fontSize: cellEmojiSize }]}>
-                            {tile.emoji}
-                          </Text>
-                        )}
-                      </TouchableOpacity>
-                    </Animated.View>
-                  );
-                })}
-              </View>
-            ))}
-          </View>
-        </View>
-
-        {/* ПРАВАЯ ПАНЕЛЬ — прогресс + shuffle */}
-        <View style={[styles.sidePanel, { width: panelW }]}>
-          <Text style={[styles.panelTitle, { fontSize: panelTitleSize }]}>До звезды</Text>
-
-          <View
-            style={[
-              styles.progressCircle,
-              {
-                width: progressCircleSize,
-                height: progressCircleSize,
-                borderRadius: progressCircleSize / 2,
-                borderWidth: r.isSmall ? 3 : 4,
-                marginBottom: r.s(6),
-              },
-            ]}
-          >
             <Text
-              style={[
-                styles.progressValue,
-                { fontSize: progressValueSize, lineHeight: progressValueSize + 2 },
-              ]}
+              style={{
+                fontSize: backBtnSize,
+                color: APP_THEME.accentBlue,
+                fontWeight: 'bold',
+                lineHeight: backBtnSize + 2,
+              }}
             >
-              {starProgress}
-            </Text>
-            <Text style={[styles.progressTotal, { fontSize: progressTotalSize }]}>
-              из {STARS_PER_MATCH}
-            </Text>
-          </View>
-
-          <View
-            style={[
-              styles.progressBarBg,
-              {
-                width: panelW - r.s(24),
-                height: r.s(6),
-                borderRadius: r.s(3),
-                marginBottom: r.s(10),
-              },
-            ]}
-          >
-            <View style={[styles.progressBarFill, { width: `${progressPercent}%` }]} />
-          </View>
-
-          <TouchableOpacity
-            style={[
-              styles.shuffleButton,
-              {
-                width: panelW - r.s(12),
-                height: shuffleBtnH,
-                borderRadius: r.s(14),
-              },
-            ]}
-            onPress={handleShuffle}
-            activeOpacity={0.8}
-          >
-            <Text style={{ fontSize: shuffleIconSize }}>🔀</Text>
-            <Text style={[styles.shuffleLabel, { fontSize: shuffleLabelSize, marginTop: r.s(1) }]}>
-              Мешать
+              ←
             </Text>
           </TouchableOpacity>
-        </View>
-      </View>
 
-      {/* Баннер */}
-      {bannerTile && (
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            styles.bannerOverlay,
-            {
-              opacity: bannerOpacity,
-              transform: [{ scale: bannerScale }],
-            },
-          ]}
-        >
           <View
             style={[
-              styles.bannerCard,
+              styles.scoreBox,
               {
-                paddingHorizontal: r.s(24),
-                paddingVertical: r.s(16),
-                borderRadius: r.s(22),
-                minWidth: r.s(180),
-                borderWidth: 4,
+                minWidth: scoreBoxMinW,
+                paddingHorizontal: r.s(8),
+                paddingVertical: r.s(3),
+                borderRadius: r.s(12),
+                marginHorizontal: r.s(3),
               },
             ]}
           >
+            <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>
+              {isOnRecord ? '🏅 Рекорд!' : 'Очки'}
+            </Text>
             <Text
               style={[
-                styles.bannerLetter,
+                styles.scoreValue,
                 {
-                  fontSize: bannerLetterSize,
-                  lineHeight: bannerLetterSize + 8,
+                  fontSize: scoreValueSize,
+                  color: isOnRecord ? APP_THEME.accentGreen : APP_THEME.accentBlue,
                 },
               ]}
             >
-              {bannerTile.letter}
-            </Text>
-            <View style={styles.bannerSyllablesRow}>
-              {bannerTile.syllables.map((syl, i) => (
-                <React.Fragment key={i}>
-                  <Text style={[styles.bannerSyllable, { fontSize: bannerSyllableSize }]}>
-                    {syl}
-                  </Text>
-                  {i < bannerTile.syllables.length - 1 && (
-                    <Text
-                      style={[
-                        styles.bannerDash,
-                        {
-                          fontSize: bannerSyllableSize,
-                          marginHorizontal: r.s(5),
-                        },
-                      ]}
-                    >
-                      ·
-                    </Text>
-                  )}
-                </React.Fragment>
-              ))}
-            </View>
-            <Text style={[styles.bannerEmoji, { fontSize: bannerEmojiSize, marginTop: r.s(4) }]}>
-              {bannerTile.emoji}
+              {score}
             </Text>
           </View>
-        </Animated.View>
-      )}
-    </SafeAreaView>
+
+          <View
+            style={[
+              styles.scoreBox,
+              {
+                minWidth: scoreBoxMinW,
+                paddingHorizontal: r.s(8),
+                paddingVertical: r.s(3),
+                borderRadius: r.s(12),
+                marginHorizontal: r.s(3),
+              },
+            ]}
+          >
+            <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Рекорд</Text>
+            <Text
+              style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.starDark }]}
+            >
+              🏅 {bestScore}
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.scoreBox,
+              {
+                minWidth: scoreBoxMinW,
+                paddingHorizontal: r.s(8),
+                paddingVertical: r.s(3),
+                borderRadius: r.s(12),
+                marginHorizontal: r.s(3),
+              },
+            ]}
+          >
+            <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Звёзды</Text>
+            <Text
+              style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.starDark }]}
+            >
+              ⭐ {stars}
+            </Text>
+          </View>
+        </View>
+
+        <View style={[styles.hintBar, { height: hintBarH }]}>
+          <Text style={[styles.hintText, { fontSize: hintTextSize }]}>
+            Тапни на картинку, потом на соседнюю
+          </Text>
+        </View>
+
+        {/* Основная зона */}
+        <View style={[styles.mainArea, { paddingHorizontal: paddingH }]}>
+          {/* ЛЕВАЯ ПАНЕЛЬ */}
+          <View style={[styles.sidePanel, { width: panelW }]}>
+            <Text style={[styles.panelTitle, { fontSize: panelTitleSize }]}>Собрано</Text>
+            {TILES.map((t, i) => {
+              const isCollected = collected.has(i);
+              return (
+                <View
+                  key={i}
+                  style={[
+                    styles.collectCard,
+                    {
+                      width: panelW - r.s(12),
+                      height: collectCardH,
+                      borderRadius: r.s(10),
+                      marginVertical: r.s(r.isSmall ? 2 : 3),
+                      backgroundColor: isCollected ? t.color : APP_THEME.surfaceMuted,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.collectEmoji,
+                      {
+                        fontSize: collectEmojiSize,
+                        marginRight: r.s(5),
+                        opacity: isCollected ? 1 : 0.25,
+                      },
+                    ]}
+                  >
+                    {t.emoji}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.collectLetter,
+                      {
+                        fontSize: collectLetterSize,
+                        color: isCollected ? APP_THEME.surface : APP_THEME.textMuted,
+                      },
+                    ]}
+                  >
+                    {t.letter}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+
+          {/* ЦЕНТР — игровое поле */}
+          <View style={styles.gridArea}>
+            <View
+              style={[
+                styles.gridWrapper,
+                {
+                  padding: cellGap,
+                  borderRadius: r.s(16),
+                },
+              ]}
+            >
+              {grid.map((row, rowIdx) => (
+                <View key={rowIdx} style={styles.gridRow}>
+                  {row.map((tileIdx, colIdx) => {
+                    const isSelected = selected?.r === rowIdx && selected?.c === colIdx;
+                    const tile = tileIdx !== null ? TILES[tileIdx] : null;
+                    return (
+                      <Animated.View
+                        key={colIdx}
+                        style={[
+                          styles.cellWrap,
+                          {
+                            width: cellSize,
+                            height: cellSize,
+                            transform: [{ scale: scales[rowIdx][colIdx] }],
+                          },
+                        ]}
+                      >
+                        <TouchableOpacity
+                          activeOpacity={0.7}
+                          onPress={() => handleCellPress(rowIdx, colIdx)}
+                          style={[
+                            styles.cell,
+                            {
+                              width: cellSize - cellGap * 2,
+                              height: cellSize - cellGap * 2,
+                              borderRadius: (cellSize - cellGap * 2) * 0.25,
+                              backgroundColor: tile ? tile.color : APP_THEME.surfaceMuted,
+                            },
+                            isSelected && styles.cellSelected,
+                          ]}
+                        >
+                          {tile && (
+                            <Text style={[styles.cellEmoji, { fontSize: cellEmojiSize }]}>
+                              {tile.emoji}
+                            </Text>
+                          )}
+                        </TouchableOpacity>
+                      </Animated.View>
+                    );
+                  })}
+                </View>
+              ))}
+            </View>
+          </View>
+
+          {/* ПРАВАЯ ПАНЕЛЬ */}
+          <View style={[styles.sidePanel, { width: panelW }]}>
+            <Text style={[styles.panelTitle, { fontSize: panelTitleSize }]}>До звезды</Text>
+
+            <View
+              style={[
+                styles.progressCircle,
+                {
+                  width: progressCircleSize,
+                  height: progressCircleSize,
+                  borderRadius: progressCircleSize / 2,
+                  borderWidth: r.isSmall ? 3 : 4,
+                  marginBottom: r.s(6),
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.progressValue,
+                  { fontSize: progressValueSize, lineHeight: progressValueSize + 2 },
+                ]}
+              >
+                {starProgress}
+              </Text>
+              <Text style={[styles.progressTotal, { fontSize: progressTotalSize }]}>
+                из {STARS_PER_MATCH}
+              </Text>
+            </View>
+
+            <View
+              style={[
+                styles.progressBarBg,
+                {
+                  width: panelW - r.s(24),
+                  height: r.s(6),
+                  borderRadius: r.s(3),
+                  marginBottom: r.s(10),
+                },
+              ]}
+            >
+              <View style={[styles.progressBarFill, { width: `${progressPercent}%` }]} />
+            </View>
+
+            <TouchableOpacity
+              style={[
+                styles.shuffleButton,
+                {
+                  width: panelW - r.s(12),
+                  height: shuffleBtnH,
+                  borderRadius: r.s(14),
+                },
+              ]}
+              onPress={handleShuffle}
+              activeOpacity={0.8}
+            >
+              <Text style={{ fontSize: shuffleIconSize }}>🔀</Text>
+              <Text
+                style={[styles.shuffleLabel, { fontSize: shuffleLabelSize, marginTop: r.s(1) }]}
+              >
+                Мешать
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Баннер */}
+        {bannerTile && (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.bannerOverlay,
+              {
+                opacity: bannerOpacity,
+                transform: [{ scale: bannerScale }],
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.bannerCard,
+                {
+                  paddingHorizontal: r.s(24),
+                  paddingVertical: r.s(16),
+                  borderRadius: r.s(22),
+                  minWidth: r.s(180),
+                  borderWidth: 4,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.bannerLetter,
+                  {
+                    fontSize: bannerLetterSize,
+                    lineHeight: bannerLetterSize + 8,
+                  },
+                ]}
+              >
+                {bannerTile.letter}
+              </Text>
+              <View style={styles.bannerSyllablesRow}>
+                {bannerTile.syllables.map((syl, i) => (
+                  <React.Fragment key={i}>
+                    <Text style={[styles.bannerSyllable, { fontSize: bannerSyllableSize }]}>
+                      {syl}
+                    </Text>
+                    {i < bannerTile.syllables.length - 1 && (
+                      <Text
+                        style={[
+                          styles.bannerDash,
+                          {
+                            fontSize: bannerSyllableSize,
+                            marginHorizontal: r.s(5),
+                          },
+                        ]}
+                      >
+                        ·
+                      </Text>
+                    )}
+                  </React.Fragment>
+                ))}
+              </View>
+              <Text style={[styles.bannerEmoji, { fontSize: bannerEmojiSize, marginTop: r.s(4) }]}>
+                {bannerTile.emoji}
+              </Text>
+            </View>
+          </Animated.View>
+        )}
+      </SafeAreaView>
+    </GradientBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFF8E7' },
+  safeArea: { flex: 1 },
 
   topBar: {
     flexDirection: 'row',
@@ -805,21 +804,21 @@ const styles = StyleSheet.create({
 
   scoreBox: {
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: APP_THEME.surface,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 3,
     elevation: 2,
   },
-  scoreLabel: { color: '#8A8A8A' },
+  scoreLabel: { color: APP_THEME.textSecondary },
   scoreValue: { fontWeight: 'bold' },
 
   hintBar: {
     justifyContent: 'center',
     alignItems: 'center',
   },
-  hintText: { color: '#8A8A8A' },
+  hintText: { color: APP_THEME.textSecondary },
 
   mainArea: {
     flex: 1,
@@ -833,7 +832,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   panelTitle: {
-    color: '#8A8A8A',
+    color: APP_THEME.textSecondary,
     fontWeight: '600',
     marginBottom: 6,
     textAlign: 'center',
@@ -858,7 +857,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   gridWrapper: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: APP_THEME.surface,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
@@ -870,16 +869,16 @@ const styles = StyleSheet.create({
   cell: { justifyContent: 'center', alignItems: 'center' },
   cellSelected: {
     borderWidth: 3,
-    borderColor: '#FFFFFF',
+    borderColor: APP_THEME.surface,
     transform: [{ scale: 1.08 }],
   },
   cellEmoji: { textAlign: 'center' },
 
   progressCircle: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: APP_THEME.surface,
     justifyContent: 'center',
     alignItems: 'center',
-    borderColor: '#FFD93D',
+    borderColor: APP_THEME.accentYellow,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.12,
@@ -888,21 +887,21 @@ const styles = StyleSheet.create({
   },
   progressValue: {
     fontWeight: 'bold',
-    color: '#FFB800',
+    color: APP_THEME.accentGold,
   },
-  progressTotal: { color: '#8A8A8A' },
+  progressTotal: { color: APP_THEME.textSecondary },
 
   progressBarBg: {
-    backgroundColor: '#EFE7D6',
+    backgroundColor: APP_THEME.surfaceMuted,
     overflow: 'hidden',
   },
   progressBarFill: {
     height: '100%',
-    backgroundColor: '#FFD93D',
+    backgroundColor: APP_THEME.accentYellow,
   },
 
   shuffleButton: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: APP_THEME.surface,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
@@ -912,7 +911,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   shuffleLabel: {
-    color: '#8A8A8A',
+    color: APP_THEME.textSecondary,
     fontWeight: '600',
   },
 
@@ -926,18 +925,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   bannerCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: APP_THEME.surface,
     alignItems: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.25,
     shadowRadius: 14,
     elevation: 12,
-    borderColor: '#FFB800',
+    borderColor: APP_THEME.accentGold,
   },
   bannerLetter: {
     fontWeight: 'bold',
-    color: '#FF6B6B',
+    color: APP_THEME.accentRed,
   },
   bannerSyllablesRow: {
     flexDirection: 'row',
@@ -946,12 +945,12 @@ const styles = StyleSheet.create({
   },
   bannerSyllable: {
     fontWeight: 'bold',
-    color: '#4A4A4A',
+    color: APP_THEME.textPrimary,
     letterSpacing: 1,
   },
   bannerDash: {
     fontWeight: 'bold',
-    color: '#B0B0B0',
+    color: APP_THEME.textMuted,
   },
   bannerEmoji: {},
 });
