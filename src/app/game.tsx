@@ -1,0 +1,417 @@
+import * as Speech from 'expo-speech';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { playSfx, refreshSoundSettings } from '../utils/sounds';
+
+import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, Animated } from 'react-native';
+import {
+  addStars,
+  getStars,
+  getSettings,
+  isLetterInRange,
+  LetterRange,
+  getBestScores,
+  updateBestScore,
+} from '../utils/storage';
+
+const FULL_ALPHABET = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'.split('');
+
+const LETTER_SOUNDS: { [key: string]: string } = {
+  А: 'а',
+  Б: 'бэ',
+  В: 'вэ',
+  Г: 'гэ',
+  Д: 'дэ',
+  Е: 'е',
+  Ё: 'ё',
+  Ж: 'жэ',
+  З: 'зэ',
+  И: 'и',
+  Й: 'й',
+  К: 'ка',
+  Л: 'эль',
+  М: 'эм',
+  Н: 'эн',
+  О: 'о',
+  П: 'пэ',
+  Р: 'эр',
+  С: 'эс',
+  Т: 'тэ',
+  У: 'у',
+  Ф: 'эф',
+  Х: 'ха',
+  Ц: 'цэ',
+  Ч: 'че',
+  Ш: 'ша',
+  Щ: 'ща',
+  Ъ: 'твёрдый знак',
+  Ы: 'ы',
+  Ь: 'мягкий знак',
+  Э: 'э',
+  Ю: 'ю',
+  Я: 'я',
+};
+
+type Round = { target: string; options: string[] };
+
+function shuffle<T>(arr: T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+export default function GameScreen() {
+  const router = useRouter();
+
+  const [activeAlphabet, setActiveAlphabet] = useState<string[]>(FULL_ALPHABET);
+  const [round, setRound] = useState<Round>(() => ({
+    target: FULL_ALPHABET[Math.floor(Math.random() * FULL_ALPHABET.length)],
+    options: [],
+  }));
+  const [score, setScore] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [totalStars, setTotalStars] = useState(0);
+  const [pressedWrong, setPressedWrong] = useState<string | null>(null);
+  const [pressedRight, setPressedRight] = useState<string | null>(null);
+  const [celebration, setCelebration] = useState<string | null>(null);
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
+  // Лучший результат (макс. серия)
+  const [bestStreak, setBestStreak] = useState(0);
+
+  const activeAlphabetRef = useRef(activeAlphabet);
+  activeAlphabetRef.current = activeAlphabet;
+
+  const celebrationScale = useRef(new Animated.Value(0)).current;
+
+  const generateRound = useCallback((previousTarget?: string): Round => {
+    const alphabet = activeAlphabetRef.current;
+    const source = alphabet.length > 0 ? alphabet : FULL_ALPHABET;
+
+    let target = source[Math.floor(Math.random() * source.length)];
+    let safety = 0;
+    while (target === previousTarget && source.length > 1 && safety < 50) {
+      target = source[Math.floor(Math.random() * source.length)];
+      safety++;
+    }
+
+    const wrong = shuffle(source.filter((l) => l !== target)).slice(0, 3);
+
+    while (wrong.length < 3) {
+      const extra = FULL_ALPHABET.filter((l) => l !== target && !wrong.includes(l));
+      if (extra.length === 0) break;
+      wrong.push(extra[Math.floor(Math.random() * extra.length)]);
+    }
+
+    return { target, options: shuffle([target, ...wrong]) };
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      (async () => {
+        await refreshSoundSettings();
+
+        const s = await getSettings();
+        const range: LetterRange = s.letterRange;
+        const filtered = FULL_ALPHABET.filter((l) => isLetterInRange(l, range));
+        const alphabet = filtered.length >= 4 ? filtered : FULL_ALPHABET;
+
+        setActiveAlphabet(alphabet);
+        activeAlphabetRef.current = alphabet;
+
+        setRound(generateRound());
+
+        const st = await getStars();
+        setTotalStars(st);
+
+        // Загружаем лучший результат
+        const best = await getBestScores();
+        setBestStreak(best.gameStreak ?? 0);
+
+        setSettingsLoaded(true);
+      })();
+    }, [generateRound]),
+  );
+
+  const speakTask = useCallback((letter: string) => {
+    Speech.stop();
+    Speech.speak(`Найди букву ${LETTER_SOUNDS[letter]}`, {
+      language: 'ru-RU',
+      pitch: 1.1,
+      rate: 0.85,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!settingsLoaded) return;
+    if (round.options.length === 0) return;
+    const t = setTimeout(() => speakTask(round.target), 300);
+    return () => clearTimeout(t);
+  }, [round, speakTask, settingsLoaded]);
+
+  const showCelebration = (text: string) => {
+    setCelebration(text);
+    celebrationScale.setValue(0);
+    Animated.spring(celebrationScale, {
+      toValue: 1,
+      friction: 4,
+      useNativeDriver: true,
+    }).start();
+    setTimeout(() => setCelebration(null), 1800);
+  };
+
+  const handleChoice = async (letter: string) => {
+    if (letter === round.target) {
+      setPressedRight(letter);
+      const newStreak = streak + 1;
+      setStreak(newStreak);
+      setScore((s) => s + 1);
+
+      // ─── СОХРАНЕНИЕ РЕКОРДА ───────────────────────────
+      // Обновляем максимум серии
+      const result = await updateBestScore('gameStreak', newStreak, 'max');
+      if (result.updated) setBestStreak(result.current);
+      // ──────────────────────────────────────────────────
+
+      if (newStreak === 5) {
+        playSfx('star');
+        const total = await addStars(1);
+        setTotalStars(total);
+        Speech.stop();
+        Speech.speak('Отлично! Ты получаешь звезду!', {
+          language: 'ru-RU',
+          pitch: 1.3,
+          rate: 1.0,
+        });
+        showCelebration('⭐ +1 звезда!');
+      } else if (newStreak === 10) {
+        playSfx('star');
+        const total = await addStars(1);
+        setTotalStars(total);
+        Speech.stop();
+        Speech.speak('Вот это да! Ещё одна звезда!', {
+          language: 'ru-RU',
+          pitch: 1.3,
+          rate: 1.0,
+        });
+        showCelebration('🌟 Ещё звезда!');
+        setStreak(0);
+      } else {
+        playSfx('correct');
+        Speech.stop();
+        Speech.speak('Молодец!', {
+          language: 'ru-RU',
+          pitch: 1.3,
+          rate: 1.0,
+        });
+      }
+
+      setTimeout(() => {
+        setPressedRight(null);
+        setRound(generateRound(round.target));
+      }, 1200);
+    } else {
+      playSfx('wrong');
+      setPressedWrong(letter);
+      setStreak(0);
+      Speech.stop();
+      Speech.speak('Попробуй ещё', {
+        language: 'ru-RU',
+        pitch: 1.0,
+        rate: 1.0,
+      });
+      setTimeout(() => setPressedWrong(null), 700);
+    }
+  };
+
+  const repeatTask = () => {
+    playSfx('click');
+    speakTask(round.target);
+  };
+
+  // Идёт ли сейчас новая рекордная серия?
+  const isOnRecord = streak > 0 && streak >= bestStreak;
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.topBar}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => {
+            playSfx('click');
+            router.back();
+          }}
+        >
+          <Text style={styles.backButtonText}>←</Text>
+        </TouchableOpacity>
+
+        <View style={styles.scoreBox}>
+          <Text style={styles.scoreLabel}>Очки</Text>
+          <Text style={styles.scoreValue}>{score}</Text>
+        </View>
+
+        <View style={styles.scoreBox}>
+          <Text style={styles.scoreLabel}>{isOnRecord ? '🏅 Рекорд!' : 'Серия'}</Text>
+          <Text style={[styles.scoreValue, { color: isOnRecord ? '#6BCB77' : '#FFB800' }]}>
+            🔥 {streak}
+          </Text>
+        </View>
+
+        <View style={styles.scoreBox}>
+          <Text style={styles.scoreLabel}>Рекорд</Text>
+          <Text style={[styles.scoreValue, { color: '#B8860B' }]}>🏅 {bestStreak}</Text>
+        </View>
+      </View>
+
+      <View style={styles.taskRow}>
+        <TouchableOpacity style={styles.repeatButton} onPress={repeatTask}>
+          <Text style={styles.repeatIcon}>🔊</Text>
+          <Text style={styles.repeatText}>Повторить</Text>
+        </TouchableOpacity>
+
+        <Text style={styles.hint}>Нажми на правильную букву</Text>
+      </View>
+
+      <View style={styles.optionsRow}>
+        {round.options.map((letter) => {
+          const isWrong = pressedWrong === letter;
+          const isRight = pressedRight === letter;
+          return (
+            <TouchableOpacity
+              key={letter}
+              style={[
+                styles.optionButton,
+                isWrong && styles.optionWrong,
+                isRight && styles.optionRight,
+              ]}
+              onPress={() => handleChoice(letter)}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.optionText}>{letter}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      {celebration && (
+        <View style={styles.celebrationOverlay} pointerEvents="none">
+          <Animated.View
+            style={[styles.celebrationBanner, { transform: [{ scale: celebrationScale }] }]}
+          >
+            <Text style={styles.celebrationText}>{celebration}</Text>
+          </Animated.View>
+        </View>
+      )}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#FFF8E7' },
+
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 6,
+  },
+  backButton: { padding: 6, width: 50 },
+  backButtonText: { fontSize: 28, color: '#4D96FF', fontWeight: 'bold' },
+
+  scoreBox: {
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    minWidth: 80,
+    marginHorizontal: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
+    elevation: 2,
+  },
+  scoreLabel: { fontSize: 10, color: '#8A8A8A', marginBottom: 1 },
+  scoreValue: { fontSize: 17, fontWeight: 'bold', color: '#4D96FF' },
+
+  taskRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 6,
+    paddingHorizontal: 20,
+  },
+  repeatButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+    marginRight: 16,
+  },
+  repeatIcon: { fontSize: 20, marginRight: 6 },
+  repeatText: { fontSize: 14, color: '#4A4A4A', fontWeight: '600' },
+  hint: { fontSize: 15, color: '#8A8A8A' },
+
+  optionsRow: {
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  optionButton: {
+    flex: 1,
+    maxWidth: 200,
+    aspectRatio: 1,
+    marginHorizontal: 8,
+    backgroundColor: '#FFD93D',
+    borderRadius: 28,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.22,
+    shadowRadius: 7,
+    elevation: 6,
+  },
+  optionWrong: {
+    backgroundColor: '#FF6B6B',
+    transform: [{ scale: 0.94 }],
+  },
+  optionRight: {
+    backgroundColor: '#6BCB77',
+    transform: [{ scale: 1.08 }],
+  },
+  optionText: { fontSize: 78, fontWeight: 'bold', color: '#FFFFFF' },
+
+  celebrationOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  celebrationBanner: {
+    backgroundColor: '#FFB800',
+    paddingHorizontal: 40,
+    paddingVertical: 25,
+    borderRadius: 30,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    elevation: 12,
+  },
+  celebrationText: { fontSize: 30, fontWeight: 'bold', color: '#FFFFFF' },
+});

@@ -1,56 +1,283 @@
-# Welcome to your Expo app 👋
+# Проект: AlphabetKids — детская игра "Азбука"
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+**Последнее обновление:** 2026-09-29
+**Статус:** Готов MVP, впереди — сборка APK и монетизация.
 
-## Get started
+---
 
-1. Install dependencies
+## 📚 О проекте
 
-   ```bash
-   npm install
-   ```
+Обучающее приложение для детей 2–7 лет: буквы, слоги, слова, чтение.
+10 игровых режимов + система наград + родительский контроль.
 
-2. Start the app
+---
 
-   ```bash
-   npx expo start
-   ```
+## 🛠 Стек
 
-In the output, you'll find options to open the app in a
+- **Expo + React Native + Expo Router**
+- **Структура:**
+  - `src/app/` — экраны
+  - `src/utils/` — утилиты
+  - `assets/sounds/` — (пока пусто) звуки
+  - `assets/audio/` — (пока пусто) записанный голос
+- **Ориентация:** только **landscape** (`app.json` → `"orientation": "landscape"`)
+- **Хранение:** AsyncStorage (`@alphabet_*`)
+- **Озвучка:** `expo-speech` (TTS) + `expo-audio` (файлы, если есть)
+- **Звук/вибрация:** `expo-haptics`
+- **Дуги:** `react-native-svg`
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+---
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## 📱 Экраны (src/app/)
 
-## Get a fresh project
+### 1. `index.tsx` — Главное меню
 
-When you're ready, run:
+- Кнопка **⚙️** для родителей (в шапке справа)
+- Счётчик ⭐
+- 9 кнопок в 2 ряда (5 + 4):
+  - 📚 Алфавит
+  - 🫧 Шарики
+  - 🧩 3 в ряд
+  - 🎮 Найди букву
+  - 📖 Слоги
+  - 🧱 Собери слово
+  - ❓ Буква потерялась
+  - 🎴 Мемори
+  - ✏️ Обведи букву
+  - 🏆 Трофеи
+- **Модалка ежедневной награды** при первом входе за день
+
+### 2. `study.tsx` — Алфавит
+
+- Слева: карточка с эмодзи + слово
+- Справа: сетка букв (9 в ряд × 4 ряда)
+- Гласные красные, согласные синие
+- Тап → озвучка `"а, арбуз"`
+
+### 3. `game.tsx` — Найди букву
+
+- 4 варианта букв, 1 правильная
+- Серия 🔥, очки, звёзды
+- +1 ⭐ за каждые 5 и 10 подряд
+- **Учитывает диапазон букв** из настроек
+- **Рекорд серии** (`gameStreak`)
+
+### 4. `syllables.tsx` — Читаем по слогам
+
+- 29 слов (2 и 3 слога), перемешиваются при входе
+- Дуги под слогами, вести пальцем
+- Зацикленная озвучка: слог → тянется гласный
+- **Удержание пальца = повтор**, отпустил = стоп
+- После прохождения: эмодзи + слово по слогам + «Молодец!» → следующее
+- +1 ⭐ за слово
+- **Рекорд:** `syllablesWords` (всего прочитано)
+
+### 5. `bubbles.tsx` — Шарики
+
+- Летающие шарики с буквами (7 шт), упругие столкновения
+- Задание сверху: «Лопни шарики с буквой М» (в красной плашке)
+- 3 попадания → ⭐
+- Анимация лопания: замер → зелёный → рост → исчезновение
+- Мягкий переход между буквами
+- **Рекорд:** `bubblesScore`
+
+### 6. `match3.tsx` — 3 в ряд
+
+- Сетка 4×4 с эмодзи 🍉🍌🏠🌙🌲
+- **Tap-to-tap** (тап на первую, тап на соседнюю)
+- Левая панель: коллекция «Собрано»
+- Правая панель: прогресс до ⭐ + 🔀 Мешать
+- При совпадении — баннер с буквой и слогами
+- Каскады с бонусными очками
+- **Рекорд:** `match3Score`
+
+### 7. `build-word.tsx` — Собери слово
+
+- Эмодзи + слоты для слогов + перемешанные слоги внизу
+- Тап на слог → если правильный, встаёт в слот + озвучка
+- Ошибка → тряска
+- Собрано слово → +1 ⭐ + проигрывается по слогам
+- **Рекорд:** `buildWords` (всего собрано)
+
+### 8. `missing-letter.tsx` — Буква потерялась
+
+- 18 слов с пропущенной буквой
+- Пропуск в начале, середине или конце
+- 4 варианта буквы
+- Тап правильной → буква появляется в слове зелёной
+- **Рекорд:** `missingLetters` (всего угадано)
+
+### 9. `memory.tsx` — Мемори
+
+- 4 колонки × 3 строки (12 карточек)
+- Пары одинаковых эмодзи (2 шт каждая)
+- При совпадении — баннер с буквой и слогами
+- Левая панель: коллекция «Найдено»
+- Правая панель: прогресс + 🔄 Заново
+- **Рекорд:** `memoryMoves` (минимум ходов)
+
+### 10. `trace-letter.tsx` — Обведи букву
+
+- 10 букв (А, М, П, Т, И, Н, Х, Л, Г, Е)
+- Ведёшь палец по точкам, прогресс-бар заполняется
+- Синяя точка — начало, красная — конец, жёлтая пульсирует — текущая цель
+- Пройденный путь зелёный
+- **Рекорд:** `traceLetters` (всего обведено)
+
+### 11. `trophies.tsx` — Трофеи
+
+- Три карточки: ⭐ звёзды / 🔥 стрик / 🎖️ достижения
+- **🥇 Личные рекорды** — 8 карточек (по одной на игру)
+- **🎖️ Достижения** — 7 штук (открытые цветные, закрытые с 🔒)
+
+### 12. `parents.tsx` — Настройки для родителей
+
+- **Защита**: математический пример (7 × 4 = ?)
+- **Диапазон букв** (4 варианта):
+  - Все буквы (33)
+  - Простые (А–Ф)
+  - Первая половина (А–Р)
+  - Только гласные
+- **Звук**: вкл/выкл озвучку
+- **Сложность слов**: слоги 2/3/4
+- **Сброс прогресса** (звёзды, стрик, достижения, рекорды)
+- Настройки сохраняются в `@alphabet_settings`
+
+---
+
+## 🧩 Утилиты (src/utils/)
+
+### `storage.ts`
+
+Разделы:
+
+1. **Звёзды** — `getStars`, `addStars`, `resetStars`
+2. **Стрик** — `getStreak`, `updateStreak` (серия дней подряд)
+3. **Достижения** — `ACHIEVEMENTS` (7 шт), `getUnlockedAchievements`, `unlockAchievement`
+4. **Настройки** — `Settings`, `getSettings`, `saveSettings`, `isLetterInRange`
+5. **Лучшие результаты** — `BestScores`, `getBestScores`, `updateBestScore`, `incrementBestScore`
+6. **Сброс** — `resetAllProgress`
+
+**Ключи в AsyncStorage:**
+
+- `@alphabet_stars` — число звёзд
+- `@alphabet_streak` — `{ lastDate, streak }`
+- `@alphabet_achievements` — массив id
+- `@alphabet_settings` — настройки
+- `@alphabet_best` — рекорды
+
+### `sounds.ts`
+
+- `playSfx(name)` — воспроизводит звук (если есть файл) + вибрацию
+- `refreshSoundSettings()` — обновляет кэш настроек звука
+- `SoundName` = `'click' | 'correct' | 'wrong' | 'star' | 'win' | 'pop'`
+- Файлы в `assets/sounds/` (пока закомментированы в `SOUND_FILES`)
+- Работает через `expo-haptics` даже без файлов
+
+### `sound.ts`
+
+- `playSound(key)` — играет файл из `SOUND_FILES` или ничего
+- `speakOrPlay(key, opts)` — файл или TTS
+- `stopAllSounds()`
+
+---
+
+## 🎨 Цвета
+
+- `COLOR_DEFAULT` = `#4D96FF` (синий, не пройден)
+- `COLOR_TRACING` = `#FFA726` (оранжевый, палец на слоге)
+- `COLOR_TRACED` = `#6BCB77` (зелёный, пройден)
+- `COLOR_PLAYING` = `#FFB800` (золотой, идёт воспроизведение)
+
+---
+
+## ✅ Что сделано
+
+### Игры
+
+- ✅ 10 игровых режимов
+- ✅ Все экраны в landscape
+- ✅ Сетка букв 9 в ряд без скролла
+- ✅ Слоги с зацикленной озвучкой и удержанием пальца
+- ✅ Шарики с физикой столкновений
+- ✅ 3 в ряд с tap-to-tap и панелями
+- ✅ Мемори 4×3 с баннером слов
+
+### Звук
+
+- ✅ Звуки + вибрации во **всех 8 играх** через `playSfx`
+- ✅ Настройка «Включить озвучку» работает глобально
+
+### Награды
+
+- ✅ Звёзды (общие для всех игр)
+- ✅ Стрик (серия дней подряд с ежедневной наградой)
+- ✅ 7 достижений
+- ✅ Ежедневная награда (модалка при входе)
+
+### Рекорды
+
+- ✅ Лучший результат в каждой игре
+- ✅ Секция «Личные рекорды» в Трофеях
+- ✅ Подсветка «🏅 Рекорд!» в шапке игры, когда ребёнок бьёт рекорд
+
+### Родительский контроль
+
+- ✅ Защита математическим примером
+- ✅ Диапазон букв (влияет на «Найди букву»)
+- ✅ Вкл/выкл звука
+- ✅ Выбор слогов
+- ✅ Сброс прогресса
+
+### Фиксы
+
+- ✅ expo-av → expo-audio (не работал в Expo Go)
+- ✅ Наслоение звуков — защита через `speakingRef`
+- ✅ Прыжки между слогами — `activationBlockedRef` + антидребезг 400 мс
+- ✅ Наезд на нижний вьюпорт — `BOTTOM_PADDING`
+- ✅ SafeAreaView в landscape — убрали `SafeAreaView`, оставили `View`
+
+---
+
+## 📋 Что дальше (TODO)
+
+### 1. 📦 Сборка APK через EAS Build
+
+- Установить `eas-cli`: `npm install -g eas-cli`
+- Залогиниться в Expo аккаунт
+- `eas build:configure`
+- `eas build --platform android --profile preview`
+- Получить `.apk` и установить на телефон
+
+### 2. 💰 Монетизация
+
+- **AdMob** через `react-native-google-mobile-ads`
+  - Баннер внизу меню
+  - Вознаграждаемая реклама за звёзды
+- **IAP** «Отключить рекламу» через RevenueCat
+  - `react-native-purchases`
+
+### 3. 🎙️ Свой голос
+
+- Записать mp3-файлы: `ма`, `па`, `ба` и т.д. — всего ~37 файлов
+- Положить в `assets/audio/`
+- Раскомментировать `SOUND_FILES` в `utils/sound.ts`
+- Гибрид подхватит автоматически
+
+### 4. 🎨 (Опционально) Улучшения
+
+- Замена эмодзи на PNG-иллюстрации
+- Локализация (английский/украинский алфавит)
+- Фоновая музыка
+- Профили детей
+- Родительские отчёты
+
+---
+
+## 🚀 Быстрый старт
 
 ```bash
-npm run reset-project
+cd C:\Users\vovir\Desktop\GamePet\AlphabetKids
+npx expo start -c
+# нажать `a` для Android эмулятора
 ```
-
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
-
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.

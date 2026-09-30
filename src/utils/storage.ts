@@ -1,0 +1,273 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const STARS_KEY = '@alphabet_stars';
+const STREAK_KEY = '@alphabet_streak';
+const ACHIEVEMENTS_KEY = '@alphabet_achievements';
+const SETTINGS_KEY = '@alphabet_settings';
+const BEST_KEY = '@alphabet_best';
+
+// ─────────────────────────────────────────────────────────
+// ЗВЁЗДЫ
+// ─────────────────────────────────────────────────────────
+
+export async function getStars(): Promise<number> {
+  try {
+    const value = await AsyncStorage.getItem(STARS_KEY);
+    return value ? parseInt(value, 10) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export async function addStars(count: number): Promise<number> {
+  const current = await getStars();
+  const total = current + count;
+  await AsyncStorage.setItem(STARS_KEY, total.toString());
+  await checkStarAchievements(total);
+  return total;
+}
+
+export async function resetStars(): Promise<void> {
+  await AsyncStorage.removeItem(STARS_KEY);
+}
+
+// ─────────────────────────────────────────────────────────
+// СТРИК (серия дней подряд)
+// ─────────────────────────────────────────────────────────
+
+type StreakData = {
+  lastDate: string; // YYYY-MM-DD
+  streak: number;
+};
+
+function todayStr(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function yesterdayStr(): string {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export async function getStreak(): Promise<StreakData> {
+  try {
+    const raw = await AsyncStorage.getItem(STREAK_KEY);
+    if (!raw) return { lastDate: '', streak: 0 };
+    return JSON.parse(raw);
+  } catch {
+    return { lastDate: '', streak: 0 };
+  }
+}
+
+export async function updateStreak(): Promise<{
+  streak: number;
+  isNewDay: boolean;
+  reward: number;
+}> {
+  const today = todayStr();
+  const yesterday = yesterdayStr();
+  const data = await getStreak();
+
+  if (data.lastDate === today) {
+    return { streak: data.streak, isNewDay: false, reward: 0 };
+  }
+
+  let newStreak: number;
+  if (data.lastDate === yesterday) {
+    newStreak = data.streak + 1;
+  } else {
+    newStreak = 1;
+  }
+
+  const reward = Math.min(newStreak, 7);
+
+  await AsyncStorage.setItem(STREAK_KEY, JSON.stringify({ lastDate: today, streak: newStreak }));
+
+  await addStars(reward);
+  await checkStreakAchievements(newStreak);
+
+  return { streak: newStreak, isNewDay: true, reward };
+}
+
+// ─────────────────────────────────────────────────────────
+// ДОСТИЖЕНИЯ
+// ─────────────────────────────────────────────────────────
+
+export type Achievement = {
+  id: string;
+  title: string;
+  description: string;
+  emoji: string;
+};
+
+export const ACHIEVEMENTS: Achievement[] = [
+  { id: 'first_star', title: 'Первая звезда', description: 'Заработай 1 звезду', emoji: '⭐' },
+  { id: 'ten_stars', title: '10 звёзд', description: 'Собери 10 звёзд', emoji: '🌟' },
+  { id: 'fifty_stars', title: '50 звёзд', description: 'Собери 50 звёзд', emoji: '💫' },
+  { id: 'hundred_stars', title: '100 звёзд', description: 'Собери 100 звёзд', emoji: '👑' },
+  { id: 'streak_3', title: '3 дня подряд', description: 'Заходи 3 дня подряд', emoji: '📅' },
+  { id: 'streak_7', title: 'Целая неделя!', description: 'Заходи 7 дней подряд', emoji: '🔥' },
+  { id: 'streak_30', title: 'Целый месяц!', description: 'Заходи 30 дней подряд', emoji: '🏆' },
+];
+
+export async function getUnlockedAchievements(): Promise<Set<string>> {
+  try {
+    const raw = await AsyncStorage.getItem(ACHIEVEMENTS_KEY);
+    if (!raw) return new Set();
+    const arr = JSON.parse(raw) as string[];
+    return new Set(arr);
+  } catch {
+    return new Set();
+  }
+}
+
+export async function unlockAchievement(id: string): Promise<boolean> {
+  const unlocked = await getUnlockedAchievements();
+  if (unlocked.has(id)) return false;
+  unlocked.add(id);
+  await AsyncStorage.setItem(ACHIEVEMENTS_KEY, JSON.stringify([...unlocked]));
+  return true;
+}
+
+async function checkStarAchievements(totalStars: number) {
+  if (totalStars >= 1) await unlockAchievement('first_star');
+  if (totalStars >= 10) await unlockAchievement('ten_stars');
+  if (totalStars >= 50) await unlockAchievement('fifty_stars');
+  if (totalStars >= 100) await unlockAchievement('hundred_stars');
+}
+
+async function checkStreakAchievements(streak: number) {
+  if (streak >= 3) await unlockAchievement('streak_3');
+  if (streak >= 7) await unlockAchievement('streak_7');
+  if (streak >= 30) await unlockAchievement('streak_30');
+}
+
+// ─────────────────────────────────────────────────────────
+// НАСТРОЙКИ
+// ─────────────────────────────────────────────────────────
+
+export type LetterRange = 'all' | 'vowels' | 'first_half' | 'simple';
+export type SyllableCount = 2 | 3 | 4;
+
+export type Settings = {
+  letterRange: LetterRange;
+  soundEnabled: boolean;
+  syllableCounts: SyllableCount[];
+};
+
+const DEFAULT_SETTINGS: Settings = {
+  letterRange: 'all',
+  soundEnabled: true,
+  syllableCounts: [2, 3],
+};
+
+export async function getSettings(): Promise<Settings> {
+  try {
+    const raw = await AsyncStorage.getItem(SETTINGS_KEY);
+    if (!raw) return DEFAULT_SETTINGS;
+    const parsed = JSON.parse(raw);
+    return { ...DEFAULT_SETTINGS, ...parsed };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export async function saveSettings(settings: Settings): Promise<void> {
+  await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+}
+
+// Проверка: входит ли буква в выбранный диапазон
+export function isLetterInRange(letter: string, range: LetterRange): boolean {
+  const VOWELS = 'АЕЁИОУЫЭЮЯ';
+  const FIRST_HALF = 'АБВГДЕЁЖЗИЙКЛМНОПР';
+  const SIMPLE = 'АБВГДЕЁЖЗИКЛМНОПРСТУФ';
+
+  switch (range) {
+    case 'vowels':
+      return VOWELS.includes(letter);
+    case 'first_half':
+      return FIRST_HALF.includes(letter);
+    case 'simple':
+      return SIMPLE.includes(letter);
+    case 'all':
+    default:
+      return true;
+  }
+}
+
+// ─────────────────────────────────────────────────────────
+// ЛУЧШИЕ РЕЗУЛЬТАТЫ
+// ─────────────────────────────────────────────────────────
+
+export type BestScores = {
+  memoryMoves?: number; // Мемори — минимум ходов
+  gameStreak?: number; // Найди букву — макс. серия
+  match3Score?: number; // 3 в ряд — макс. очков
+  bubblesScore?: number; // Шарики — макс. очков
+  syllablesWords?: number; // Слоги — всего слов пройдено
+  buildWords?: number; // Собери слово — всего собрано
+  missingLetters?: number; // Буква потерялась — всего угадано
+  traceLetters?: number; // Обведи букву — всего обведено
+};
+
+export async function getBestScores(): Promise<BestScores> {
+  try {
+    const raw = await AsyncStorage.getItem(BEST_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw);
+  } catch {
+    return {};
+  }
+}
+
+export async function updateBestScore<K extends keyof BestScores>(
+  key: K,
+  value: number,
+  mode: 'min' | 'max' = 'max',
+): Promise<{ updated: boolean; current: number }> {
+  const scores = await getBestScores();
+  const current = scores[key] ?? (mode === 'max' ? 0 : Infinity);
+
+  let shouldUpdate = false;
+  if (mode === 'max' && value > current) shouldUpdate = true;
+  if (mode === 'min' && value < current) shouldUpdate = true;
+
+  if (shouldUpdate) {
+    scores[key] = value;
+    await AsyncStorage.setItem(BEST_KEY, JSON.stringify(scores));
+    return { updated: true, current: value };
+  }
+  return { updated: false, current };
+}
+
+export async function incrementBestScore<K extends keyof BestScores>(
+  key: K,
+  delta: number = 1,
+): Promise<number> {
+  const scores = await getBestScores();
+  const current = (scores[key] as number) ?? 0;
+  const next = current + delta;
+  scores[key] = next;
+  await AsyncStorage.setItem(BEST_KEY, JSON.stringify(scores));
+  return next;
+}
+
+export async function resetBestScores(): Promise<void> {
+  await AsyncStorage.removeItem(BEST_KEY);
+}
+
+// ─────────────────────────────────────────────────────────
+// СБРОС ВСЕГО ПРОГРЕССА
+// ─────────────────────────────────────────────────────────
+
+export async function resetAllProgress(): Promise<void> {
+  await AsyncStorage.multiRemove([STARS_KEY, STREAK_KEY, ACHIEVEMENTS_KEY, BEST_KEY]);
+}
