@@ -1,10 +1,20 @@
 import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { showRewardedAd } from '../utils/ads';
 import { useResponsive } from '../utils/responsive';
 import { APP_THEME } from '../utils/theme';
 
-import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, ScrollView } from 'react-native';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  SafeAreaView,
+  ScrollView,
+  Alert,
+  ActivityIndicator,
+} from 'react-native';
 import {
   getStars,
   resetStars,
@@ -13,7 +23,9 @@ import {
   ACHIEVEMENTS,
   getBestScores,
   BestScores,
+  addStars,
 } from '../utils/storage';
+import { getDailyGiftStatus, markDailyGiftClaimed, DAILY_GIFT_VALUE } from '../utils/dailyGift';
 
 export default function TrophiesScreen() {
   const router = useRouter();
@@ -23,6 +35,8 @@ export default function TrophiesScreen() {
   const [streak, setStreak] = useState(0);
   const [unlocked, setUnlocked] = useState<Set<string>>(new Set());
   const [best, setBest] = useState<BestScores>({});
+  const [giftAvailable, setGiftAvailable] = useState(true);
+  const [giftBusy, setGiftBusy] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -35,6 +49,8 @@ export default function TrophiesScreen() {
         setUnlocked(ach);
         const b = await getBestScores();
         setBest(b);
+        const gift = await getDailyGiftStatus();
+        setGiftAvailable(gift.available);
       })();
     }, []),
   );
@@ -42,6 +58,40 @@ export default function TrophiesScreen() {
   const handleReset = async () => {
     await resetStars();
     setStars(0);
+  };
+
+  // ─── Получить ежедневный подарок ──────────────────────
+  const handleDailyGift = async () => {
+    if (giftBusy) return;
+
+    const status = await getDailyGiftStatus();
+    if (!status.available) {
+      Alert.alert('🎁 Уже получено', 'Возвращайся завтра за новым подарком!');
+      setGiftAvailable(false);
+      return;
+    }
+
+    setGiftBusy(true);
+    const adResult = await showRewardedAd();
+
+    if (!adResult.success) {
+      setGiftBusy(false);
+      if (adResult.error === 'closed') {
+        Alert.alert('Видео не досмотрено', 'Посмотри видео до конца, чтобы получить подарок.');
+      } else {
+        Alert.alert('Реклама недоступна', 'Попробуй позже.');
+      }
+      return;
+    }
+
+    const newTotal = await addStars(DAILY_GIFT_VALUE);
+    await markDailyGiftClaimed();
+
+    setStars(newTotal);
+    setGiftAvailable(false);
+    setGiftBusy(false);
+
+    Alert.alert(`+${DAILY_GIFT_VALUE} ⭐`, `Подарок получен! Теперь у тебя ${newTotal} звёзд.`);
   };
 
   const displayStars = Math.min(stars, 20);
@@ -100,6 +150,13 @@ export default function TrophiesScreen() {
   const emptyTextSize = r.s(r.isSmall ? 11 : 14);
   const resetTextSize = r.s(r.isSmall ? 11 : 13);
 
+  // ─── Размеры блока подарка ────────────────────────────
+  const giftIconSize = r.s(r.isSmall ? 32 : r.isTablet ? 64 : 44);
+  const giftTitleSize = r.s(r.isSmall ? 14 : r.isTablet ? 22 : 17);
+  const giftSubtitleSize = r.s(r.isSmall ? 10 : r.isTablet ? 14 : 12);
+  const giftButtonTextSize = r.s(r.isSmall ? 13 : r.isTablet ? 20 : 16);
+  const giftButtonPaddingV = r.s(r.isSmall ? 10 : 14);
+
   return (
     <GradientBackground>
       <SafeAreaView style={styles.safeArea}>
@@ -138,7 +195,77 @@ export default function TrophiesScreen() {
           ]}
           showsVerticalScrollIndicator={false}
         >
-          {/* 3 карточки */}
+          {/* ─── Блок ежедневного подарка ─────────────────── */}
+          <View
+            style={[
+              styles.giftCard,
+              {
+                paddingVertical: r.s(r.isSmall ? 12 : 16),
+                paddingHorizontal: r.s(r.isSmall ? 12 : 18),
+                borderRadius: statCardRadius,
+                marginTop: r.s(6),
+                marginBottom: statMarginBottom,
+                borderColor: giftAvailable ? APP_THEME.accentGold : APP_THEME.surfaceMuted,
+              },
+            ]}
+          >
+            <View style={styles.giftLeft}>
+              <Text style={{ fontSize: giftIconSize }}>{giftAvailable ? '🎁' : '🎉'}</Text>
+              <View style={{ marginLeft: r.s(12), flexShrink: 1 }}>
+                <Text style={[styles.giftTitle, { fontSize: giftTitleSize }]}>
+                  {giftAvailable ? 'Ежедневный подарок' : 'Подарок получен!'}
+                </Text>
+                <Text
+                  style={[styles.giftSubtitle, { fontSize: giftSubtitleSize, marginTop: r.s(2) }]}
+                >
+                  {giftAvailable
+                    ? `Посмотри видео и получи +${DAILY_GIFT_VALUE} ⭐`
+                    : 'Возвращайся завтра'}
+                </Text>
+              </View>
+            </View>
+
+            {giftAvailable ? (
+              <TouchableOpacity
+                style={[
+                  styles.giftButton,
+                  {
+                    paddingHorizontal: r.s(16),
+                    paddingVertical: giftButtonPaddingV,
+                    borderRadius: r.s(16),
+                  },
+                ]}
+                onPress={handleDailyGift}
+                disabled={giftBusy}
+                activeOpacity={0.85}
+              >
+                {giftBusy ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={[styles.giftButtonText, { fontSize: giftButtonTextSize }]}>
+                    🎬 Получить
+                  </Text>
+                )}
+              </TouchableOpacity>
+            ) : (
+              <View
+                style={[
+                  styles.giftButtonDone,
+                  {
+                    paddingHorizontal: r.s(16),
+                    paddingVertical: giftButtonPaddingV,
+                    borderRadius: r.s(16),
+                  },
+                ]}
+              >
+                <Text style={[styles.giftButtonTextDone, { fontSize: giftButtonTextSize }]}>
+                  ✅ Готово
+                </Text>
+              </View>
+            )}
+          </View>
+
+          {/* 3 карточки статистики */}
           <View style={[styles.statsRow, { marginBottom: statMarginBottom }]}>
             <View
               style={[
@@ -588,6 +715,57 @@ const styles = StyleSheet.create({
 
   scrollContent: {},
 
+  // ─── Блок подарка ─────────────────────────────────────
+  giftCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: APP_THEME.surface,
+    borderWidth: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  giftLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    marginRight: 8,
+  },
+  giftTitle: {
+    fontWeight: 'bold',
+    color: APP_THEME.textPrimary,
+  },
+  giftSubtitle: {
+    color: APP_THEME.textSecondary,
+  },
+  giftButton: {
+    backgroundColor: APP_THEME.accentPurple,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.18,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  giftButtonText: {
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+  },
+  giftButtonDone: {
+    backgroundColor: APP_THEME.accentGreen,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  giftButtonTextDone: {
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+  },
+
+  // ─── Карточки статистики ──────────────────────────────
   statsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -619,6 +797,7 @@ const styles = StyleSheet.create({
     color: APP_THEME.textPrimary,
   },
 
+  // ─── Рекорды ──────────────────────────────────────────
   recordsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',

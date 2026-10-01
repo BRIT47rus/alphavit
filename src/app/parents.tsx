@@ -26,7 +26,6 @@ import {
   LetterRange,
   SyllableCount,
 } from '../utils/storage';
-import { getSubscription, resetSubscription, SUBSCRIPTION_PRICE } from '../utils/premium';
 
 type Gate = 'question' | 'unlocked';
 
@@ -52,10 +51,6 @@ export default function ParentsScreen() {
   const [question, setQuestion] = useState({ a: 0, b: 0 });
   const [settings, setSettings] = useState<Settings | null>(null);
   const [stars, setStars] = useState(0);
-  const [subscription, setSubscription] = useState<{
-    isActive: boolean;
-    expiresAt?: string;
-  }>({ isActive: false });
 
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
@@ -104,10 +99,6 @@ export default function ParentsScreen() {
   const switchLabelSize = r.s(r.isSmall ? 13 : r.isTablet ? 20 : 16);
   const switchHintSize = r.s(r.isSmall ? 9 : r.isTablet ? 13 : 11);
 
-  const subscriptionLabelSize = r.s(r.isSmall ? 13 : r.isTablet ? 20 : 16);
-  const subscriptionHintSize = r.s(r.isSmall ? 9 : r.isTablet ? 13 : 11);
-  const subscriptionEmojiSize = r.s(r.isSmall ? 22 : r.isTablet ? 40 : 28);
-
   const progressLabelSize = r.s(r.isSmall ? 12 : r.isTablet ? 20 : 15);
   const progressValueSize = r.s(r.isSmall ? 14 : r.isTablet ? 26 : 18);
 
@@ -127,8 +118,6 @@ export default function ParentsScreen() {
         setSettings(s);
         const st = await getStars();
         setStars(st);
-        const sub = await getSubscription();
-        setSubscription(sub);
       })();
     }
   }, [gate]);
@@ -186,25 +175,6 @@ export default function ParentsScreen() {
             await resetAllProgress();
             setStars(0);
             Alert.alert('Готово', 'Прогресс сброшен');
-          },
-        },
-      ],
-    );
-  };
-
-  const handleResetSubscription = () => {
-    Alert.alert(
-      'Сбросить подписку?',
-      'Все премиум-игры снова станут закрытыми. Используйте для тестирования.',
-      [
-        { text: 'Отмена', style: 'cancel' },
-        {
-          text: 'Сбросить',
-          style: 'destructive',
-          onPress: async () => {
-            await resetSubscription();
-            setSubscription({ isActive: false });
-            Alert.alert('Готово', 'Подписка сброшена');
           },
         },
       ],
@@ -557,75 +527,6 @@ export default function ParentsScreen() {
             })}
           </View>
 
-          {/* Подписка */}
-          <Text
-            style={[
-              styles.sectionTitle,
-              {
-                fontSize: sectionTitleSize,
-                marginTop: sectionMarginTop,
-                marginBottom: r.s(2),
-              },
-            ]}
-          >
-            👑 Подписка
-          </Text>
-          <Text
-            style={[
-              styles.sectionHint,
-              { fontSize: sectionHintSize, marginBottom: sectionMarginBottom },
-            ]}
-          >
-            Премиум-игры: 3 в ряд, Мемори, Собери слово, Буква потерялась, Обведи букву
-          </Text>
-          <View style={[styles.card, { padding: cardPadding, borderRadius: cardRadius }]}>
-            <View
-              style={[
-                styles.subscriptionRow,
-                {
-                  paddingVertical: rowPaddingV,
-                  paddingHorizontal: rowPaddingH,
-                },
-              ]}
-            >
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.subscriptionLabel, { fontSize: subscriptionLabelSize }]}>
-                  {subscription.isActive ? 'Подписка активна' : 'Подписка не оформлена'}
-                </Text>
-                <Text
-                  style={[
-                    styles.subscriptionHint,
-                    { fontSize: subscriptionHintSize, marginTop: r.s(2) },
-                  ]}
-                >
-                  {subscription.isActive && subscription.expiresAt
-                    ? `Действует до ${new Date(subscription.expiresAt).toLocaleDateString('ru-RU')}`
-                    : `${SUBSCRIPTION_PRICE} ₽ — открывает все премиум-игры навсегда`}
-                </Text>
-              </View>
-              <Text
-                style={{
-                  fontSize: subscriptionEmojiSize,
-                  marginLeft: rowGap,
-                }}
-              >
-                {subscription.isActive ? '✅' : '🔒'}
-              </Text>
-            </View>
-
-            {subscription.isActive && (
-              <TouchableOpacity
-                style={[styles.dangerButton, { paddingVertical: dangerPaddingV }]}
-                onPress={handleResetSubscription}
-                activeOpacity={0.8}
-              >
-                <Text style={[styles.dangerButtonText, { fontSize: dangerTextSize }]}>
-                  Сбросить подписку (тест)
-                </Text>
-              </TouchableOpacity>
-            )}
-          </View>
-
           {/* Прогресс */}
           <Text
             style={[
@@ -799,20 +700,6 @@ const styles = StyleSheet.create({
     color: APP_THEME.textPrimary,
   },
   switchHint: {
-    color: APP_THEME.textSecondary,
-  },
-
-  subscriptionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: APP_THEME.surfaceMuted,
-  },
-  subscriptionLabel: {
-    fontWeight: '600',
-    color: APP_THEME.textPrimary,
-  },
-  subscriptionHint: {
     color: APP_THEME.textSecondary,
   },
 

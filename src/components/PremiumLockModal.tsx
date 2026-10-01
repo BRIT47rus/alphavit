@@ -1,13 +1,23 @@
 import React, { useState } from 'react';
+import { showRewardedAd } from '../utils/ads';
+import { APP_THEME } from '../utils/theme';
 
-import { Modal, View, Text, TouchableOpacity, StyleSheet, Animated, Alert } from 'react-native';
 import {
-  PREMIUM_GAMES,
+  Modal,
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  Animated,
+  Alert,
+  ActivityIndicator,
+} from 'react-native';
+import {
   STAR_UNLOCK_COST,
   STAR_UNLOCK_DAYS,
-  SUBSCRIPTION_PRICE,
+  AD_UNLOCK_DAYS,
   unlockGameWithStars,
-  activateSubscription,
+  unlockGameWithAd,
 } from '../utils/premium';
 
 type Props = {
@@ -16,7 +26,7 @@ type Props = {
   gameTitle: string;
   currentStars: number;
   onClose: () => void;
-  onUnlocked: () => void; // вызывается после успешного открытия
+  onUnlocked: () => void;
   onStarsChanged: (newStars: number) => void;
 };
 
@@ -33,6 +43,7 @@ export default function PremiumLockModal({
 
   const canAfford = currentStars >= STAR_UNLOCK_COST;
 
+  // ─── Открыть за звёзды ──────────────────────────────
   const handleUnlockWithStars = async () => {
     if (busy) return;
     setBusy(true);
@@ -50,31 +61,43 @@ export default function PremiumLockModal({
     } else if (result.error === 'not_enough_stars') {
       Alert.alert(
         'Мало звёзд',
-        `Нужно ${STAR_UNLOCK_COST} ⭐, у тебя ${currentStars}. Играй в другие игры, чтобы собрать больше!`,
+        `Нужно ${STAR_UNLOCK_COST} ⭐, у тебя ${currentStars}. Играй в другие игры или посмотри видео, чтобы получить больше!`,
       );
     } else {
       Alert.alert('Ошибка', 'Не удалось открыть игру');
     }
   };
 
-  const handleSubscribe = () => {
-    // TODO: здесь будет реальная оплата через RuStore Billing
-    Alert.alert(
-      '👑 Подписка',
-      `Стоимость: ${SUBSCRIPTION_PRICE} ₽\n\nВсе премиум-игры откроются навсегда.\n\n(Оплата через RuStore будет подключена позже)`,
-      [
-        { text: 'Отмена', style: 'cancel' },
-        {
-          text: 'Тест: активировать',
-          onPress: async () => {
-            await activateSubscription();
-            Alert.alert('👑 Подписка активирована!', 'Все премиум-игры открыты навсегда.', [
-              { text: 'Ура!', onPress: onUnlocked },
-            ]);
-          },
-        },
-      ],
-    );
+  // ─── Открыть за рекламу ─────────────────────────────
+  const handleWatchAd = async () => {
+    if (busy) return;
+    setBusy(true);
+
+    const adResult = await showRewardedAd();
+
+    if (!adResult.success) {
+      setBusy(false);
+      if (adResult.error === 'closed') {
+        Alert.alert('Видео не досмотрено', 'Чтобы открыть игру, посмотри видео до конца.');
+      } else {
+        Alert.alert('Реклама недоступна', 'Попробуй позже или открой игру за звёзды.');
+      }
+      return;
+    }
+
+    // Реклама просмотрена — открываем игру
+    const unlockResult = await unlockGameWithAd(gameId);
+    setBusy(false);
+
+    if (unlockResult.success) {
+      Alert.alert(
+        '🎉 Игра открыта!',
+        `«${gameTitle}» доступна на ${AD_UNLOCK_DAYS} день. Играй с удовольствием!`,
+        [{ text: 'Отлично!', onPress: onUnlocked }],
+      );
+    } else {
+      Alert.alert('Ошибка', 'Не удалось открыть игру');
+    }
   };
 
   return (
@@ -85,7 +108,7 @@ export default function PremiumLockModal({
           <Text style={styles.title}>Игра закрыта</Text>
           <Text style={styles.subtitle}>
             «{gameTitle}» — премиум-игра.{'\n'}
-            Открой её на время за звёзды или получи доступ навсегда.
+            Открой её на время — выбери способ:
           </Text>
 
           {/* Кнопка 1: Открыть за звёзды */}
@@ -106,22 +129,31 @@ export default function PremiumLockModal({
             </View>
           </TouchableOpacity>
 
-          {/* Кнопка 2: Подписка */}
+          {/* Кнопка 2: Посмотреть видео */}
           <TouchableOpacity
-            style={[styles.optionButton, styles.subscriptionOption]}
-            onPress={handleSubscribe}
+            style={[styles.optionButton, styles.adOption]}
+            onPress={handleWatchAd}
             disabled={busy}
             activeOpacity={0.85}
           >
-            <Text style={styles.optionEmoji}>👑</Text>
+            {busy ? (
+              <ActivityIndicator color="#FFFFFF" style={{ marginRight: 14 }} />
+            ) : (
+              <Text style={styles.optionEmoji}>🎬</Text>
+            )}
             <View style={styles.optionTextWrap}>
-              <Text style={styles.optionTitle}>Подписка {SUBSCRIPTION_PRICE} ₽</Text>
-              <Text style={styles.optionSubtitle}>Все игры навсегда</Text>
+              <Text style={styles.optionTitle}>Посмотреть видео</Text>
+              <Text style={styles.optionSubtitle}>Открыть на {AD_UNLOCK_DAYS} день</Text>
             </View>
           </TouchableOpacity>
 
           {/* Кнопка "Позже" */}
-          <TouchableOpacity style={styles.cancelButton} onPress={onClose} activeOpacity={0.7}>
+          <TouchableOpacity
+            style={styles.cancelButton}
+            onPress={onClose}
+            disabled={busy}
+            activeOpacity={0.7}
+          >
             <Text style={styles.cancelText}>Позже</Text>
           </TouchableOpacity>
         </View>
@@ -141,12 +173,12 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 460,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: APP_THEME.surface,
     borderRadius: 26,
     padding: 24,
     alignItems: 'center',
     borderWidth: 4,
-    borderColor: '#FFB800',
+    borderColor: APP_THEME.accentGold,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.35,
@@ -157,12 +189,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#4A4A4A',
+    color: APP_THEME.textPrimary,
     marginBottom: 6,
   },
   subtitle: {
     fontSize: 14,
-    color: '#8A8A8A',
+    color: APP_THEME.textSecondary,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 20,
@@ -183,10 +215,10 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   starOption: {
-    backgroundColor: '#FFD93D',
+    backgroundColor: APP_THEME.accentYellow,
   },
-  subscriptionOption: {
-    backgroundColor: '#A66DD4',
+  adOption: {
+    backgroundColor: APP_THEME.accentPurple,
   },
   optionDisabled: {
     opacity: 0.5,
@@ -217,7 +249,7 @@ const styles = StyleSheet.create({
   },
   cancelText: {
     fontSize: 14,
-    color: '#B0A088',
+    color: APP_THEME.textMuted,
     fontWeight: '600',
   },
 });
