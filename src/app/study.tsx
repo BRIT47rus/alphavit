@@ -269,7 +269,7 @@ const VIDEO_MAP: { [key: string]: any } = {
   Ь: require('../../assets/videos/mya.mp4'),
   Э: require('../../assets/videos/yeu.mp4'),
   Ю: require('../../assets/videos/yooo.mp4'),
-  // Я: require('../../assets/videos/ya.mp4'),
+  Я: require('../../assets/videos/ya.mp4'),
 };
 const SPARK_NOTES = [880, 988, 1175, 1318, 1568, 1760];
 
