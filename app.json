@@ -48,7 +48,8 @@
         }
       ],
       "expo-audio",
-      "react-native-google-mobile-ads"
+      "react-native-google-mobile-ads",
+      "expo-video"
     ],
     "experiments": {
       "typedRoutes": true,

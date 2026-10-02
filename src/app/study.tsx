@@ -1,8 +1,11 @@
 import * as Speech from 'expo-speech';
+import AdBanner from '../components/AdBanner';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import Svg, { Path } from 'react-native-svg';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { VideoView, useVideoPlayer } from 'expo-video';
 import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
 import { APP_THEME } from '../utils/theme';
@@ -16,52 +19,258 @@ import {
   Animated,
   Easing,
   Platform,
+  Image,
 } from 'react-native';
 
 const ALPHABET = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'.split('');
+const VOWELS = 'АЕЁИОУЫЭЮЯ'.split('');
 
-const LETTER_DATA: { [key: string]: { sound: string; word: string; emoji: string } } = {
-  А: { sound: 'а', word: 'Арбуз', emoji: '🍉' },
-  Б: { sound: 'бэ', word: 'Банан', emoji: '🍌' },
-  В: { sound: 'вэ', word: 'Виноград', emoji: '🍇' },
-  Г: { sound: 'гэ', word: 'Гриб', emoji: '🍄' },
-  Д: { sound: 'дэ', word: 'Дом', emoji: '🏠' },
-  Е: { sound: 'е', word: 'Ель', emoji: '🌲' },
-  Ё: { sound: 'ё', word: 'Ёжик', emoji: '🦔' },
-  Ж: { sound: 'жэ', word: 'Жираф', emoji: '🦒' },
-  З: { sound: 'зэ', word: 'Зебра', emoji: '🦓' },
-  И: { sound: 'и', word: 'Игрушка', emoji: '🧸' },
-  Й: { sound: 'й', word: 'Йогурт', emoji: '🥛' },
-  К: { sound: 'ка', word: 'Кот', emoji: '🐱' },
-  Л: { sound: 'эль', word: 'Лев', emoji: '🦁' },
-  М: { sound: 'эм', word: 'Мышка', emoji: '🐭' },
-  Н: { sound: 'эн', word: 'Нос', emoji: '👃' },
-  О: { sound: 'о', word: 'Облако', emoji: '☁️' },
-  П: { sound: 'пэ', word: 'Пингвин', emoji: '🐧' },
-  Р: { sound: 'эр', word: 'Рыба', emoji: '🐟' },
-  С: { sound: 'эс', word: 'Солнце', emoji: '☀️' },
-  Т: { sound: 'тэ', word: 'Тигр', emoji: '🐯' },
-  У: { sound: 'у', word: 'Утка', emoji: '🦆' },
-  Ф: { sound: 'эф', word: 'Футбол', emoji: '⚽' },
-  Х: { sound: 'ха', word: 'Хлеб', emoji: '🍞' },
-  Ц: { sound: 'цэ', word: 'Цветок', emoji: '🌸' },
-  Ч: { sound: 'че', word: 'Часы', emoji: '⏰' },
-  Ш: { sound: 'ша', word: 'Шапка', emoji: '🧢' },
-  Щ: { sound: 'ща', word: 'Щенок', emoji: '🐶' },
-  Ъ: { sound: 'твёрдый знак', word: 'Подъезд', emoji: '🏢' },
-  Ы: { sound: 'ы', word: 'Сыр', emoji: '🧀' },
-  Ь: { sound: 'мягкий знак', word: 'Медведь', emoji: '🐻' },
-  Э: { sound: 'э', word: 'Эскимо', emoji: '🍦' },
-  Ю: { sound: 'ю', word: 'Юбка', emoji: '👗' },
-  Я: { sound: 'я', word: 'Яблоко', emoji: '🍎' },
+// ─── РАЗНОЦВЕТНАЯ ПАЛИТРА ──────────────────────────────
+const VOWEL_COLORS = ['#FF6B6B', '#FF8C42', '#FFB800', '#F472B6', '#EC4899'];
+const CONSONANT_COLORS = [
+  '#4D96FF',
+  '#3BC9DB',
+  '#6BCB77',
+  '#A66DD4',
+  '#5C7CFA',
+  '#14B8A6',
+  '#8B5CF6',
+];
+
+const LETTER_COLORS: { [key: string]: string } = {};
+const DARK_LETTER_COLORS: { [key: string]: string } = {};
+
+function darkenHex(hex: string, amount: number): string {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  const dr = Math.floor(r * (1 - amount));
+  const dg = Math.floor(g * (1 - amount));
+  const db = Math.floor(b * (1 - amount));
+  return '#' + [dr, dg, db].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+// Hex → rgba с заданной альфой
+function hexToRgba(hex: string, alpha: number): string {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+ALPHABET.forEach((letter, i) => {
+  const palette = VOWELS.includes(letter) ? VOWEL_COLORS : CONSONANT_COLORS;
+  const base = palette[i % palette.length];
+  LETTER_COLORS[letter] = base;
+  DARK_LETTER_COLORS[letter] = darkenHex(base, 0.28);
+});
+
+// ─── ТИП ВАРИАНТА СЛОВА ────────────────────────────────
+type LetterVariant = {
+  sound: string;
+  word: string;
+  emoji: string | number; // string = эмодзи, number = require(...)
 };
 
-const VOWELS = 'АЕЁИОУЫЭЮЯ'.split('');
+// ─── ВАРИАНТЫ СЛОВ ─────────────────────────────────────
+const LETTER_VARIANTS: { [key: string]: LetterVariant[] } = {
+  А: [
+    { sound: 'а', word: 'Арбуз', emoji: require('../../assets/images/words/a1.jpg') },
+    { sound: 'а', word: 'Ананас', emoji: require('../../assets/images/words/a2.jpg') },
+  ],
+  Б: [
+    { sound: 'бэ', word: 'Банан', emoji: require('../../assets/images/words/b1.jpg') },
+    { sound: 'бэ', word: 'Бабочка', emoji: require('../../assets/images/words/b2.jpg') },
+  ],
+  В: [
+    { sound: 'вэ', word: 'Виноград', emoji: require('../../assets/images/words/v1.jpg') },
+    { sound: 'вэ', word: 'Волк', emoji: require('../../assets/images/words/v2.jpg') },
+    { sound: 'вэ', word: 'Вертолёт', emoji: require('../../assets/images/words/v3.jpg') },
+  ],
+  Г: [
+    { sound: 'гэ', word: 'Гриб', emoji: require('../../assets/images/words/g1.jpeg') },
+    { sound: 'гэ', word: 'Горилла', emoji: require('../../assets/images/words/g2.jpg') },
+    { sound: 'гэ', word: 'Голубь', emoji: require('../../assets/images/words/g3.jpg') },
+  ],
+  Д: [
+    { sound: 'дэ', word: 'Дом', emoji: require('../../assets/images/words/d1.jpeg') },
+    { sound: 'дэ', word: 'Дельфин', emoji: require('../../assets/images/words/d2.jpg') },
+    { sound: 'дэ', word: 'Дерево', emoji: require('../../assets/images/words/d3.jpeg') },
+  ],
+  Е: [
+    { sound: 'е', word: 'Енот', emoji: require('../../assets/images/words/e2.jpeg') },
+    { sound: 'е', word: 'Единорог', emoji: require('../../assets/images/words/e3.jpeg') },
+  ],
+  Ё: [
+    { sound: 'ё', word: 'Ёжик', emoji: require('../../assets/images/words/ye1.jpg') },
+    { sound: 'ё', word: 'Ёлка', emoji: require('../../assets/images/words/ye2.jpg') },
+  ],
+  Ж: [
+    { sound: 'жэ', word: 'Жираф', emoji: require('../../assets/images/words/je1.jpeg') },
+    { sound: 'жэ', word: 'Жук', emoji: require('../../assets/images/words/j1.jpg') },
+    { sound: 'жэ', word: 'Жаба', emoji: require('../../assets/images/words/j2.jpg') },
+  ],
+  З: [
+    { sound: 'зэ', word: 'Зебра', emoji: require('../../assets/images/words/z1.jpg') },
+    { sound: 'зэ', word: 'Заяц', emoji: require('../../assets/images/words/z2.jpg') },
+    { sound: 'зэ', word: 'Змея', emoji: require('../../assets/images/words/z3.jpg') },
+  ],
+  И: [
+    { sound: 'и', word: 'Индюк', emoji: require('../../assets/images/words/i1.jpg') },
+    { sound: 'и', word: 'Игрушка', emoji: require('../../assets/images/words/i2.jpg') },
+  ],
+  Й: [
+    { sound: 'й', word: 'Йогурт', emoji: require('../../assets/images/words/yo1.jpg') },
+    { sound: 'й', word: 'Йога', emoji: require('../../assets/images/words/yo2.jpg') },
+  ],
+  К: [
+    { sound: 'ка', word: 'Корова', emoji: require('../../assets/images/words/k1.jpg') },
+    { sound: 'ка', word: 'Кот', emoji: require('../../assets/images/words/k2.jpg') },
+    { sound: 'ка', word: 'Коала', emoji: require('../../assets/images/words/k3.jpg') },
+  ],
+  Л: [
+    { sound: 'эль', word: 'Лев', emoji: require('../../assets/images/words/l1.jpg') },
+    { sound: 'эль', word: 'Лимон', emoji: require('../../assets/images/words/l2.jpg') },
+    { sound: 'эль', word: 'Леопард', emoji: require('../../assets/images/words/l3.jpg') },
+  ],
+  М: [
+    { sound: 'эм', word: 'Мышка', emoji: '🐭' },
+    { sound: 'эм', word: 'Медведь', emoji: '🐻' },
+    { sound: 'эм', word: 'Мороженое', emoji: '🍦' },
+  ],
+  Н: [
+    { sound: 'эн', word: 'Нос', emoji: '👃' },
+    { sound: 'эн', word: 'Носорог', emoji: '🦏' },
+    { sound: 'эн', word: 'Носки', emoji: '🧦' },
+  ],
+  О: [
+    { sound: 'о', word: 'Облако', emoji: '☁️' },
+    { sound: 'о', word: 'Осьминог', emoji: '🐙' },
+    { sound: 'о', word: 'Олень', emoji: '🦌' },
+  ],
+  П: [
+    { sound: 'пэ', word: 'Пингвин', emoji: '🐧' },
+    { sound: 'пэ', word: 'Поросёнок', emoji: '🐷' },
+    { sound: 'пэ', word: 'Пицца', emoji: '🍕' },
+  ],
+  Р: [
+    { sound: 'эр', word: 'Рыба', emoji: '🐟' },
+    { sound: 'эр', word: 'Роза', emoji: '🌹' },
+    { sound: 'эр', word: 'Рак', emoji: '🦀' },
+  ],
+  С: [
+    { sound: 'эс', word: 'Солнце', emoji: '☀️' },
+    { sound: 'эс', word: 'Слон', emoji: '🐘' },
+    { sound: 'эс', word: 'Сова', emoji: '🦉' },
+  ],
+  Т: [
+    { sound: 'тэ', word: 'Тигр', emoji: '🐯' },
+    { sound: 'тэ', word: 'Телефон', emoji: '📞' },
+    { sound: 'тэ', word: 'Торт', emoji: '🎂' },
+  ],
+  У: [
+    { sound: 'у', word: 'Утка', emoji: '🦆' },
+    { sound: 'у', word: 'Улитка', emoji: '🐌' },
+    { sound: 'у', word: 'Уж', emoji: '🐍' },
+  ],
+  Ф: [
+    { sound: 'эф', word: 'Футбол', emoji: '⚽' },
+    { sound: 'эф', word: 'Фламинго', emoji: '🦩' },
+    { sound: 'эф', word: 'Фотоаппарат', emoji: '📷' },
+  ],
+  Х: [
+    { sound: 'ха', word: 'Хлеб', emoji: '🍞' },
+    { sound: 'ха', word: 'Хомяк', emoji: '🐹' },
+    { sound: 'ха', word: 'Хоккей', emoji: '🏒' },
+  ],
+  Ц: [
+    { sound: 'цэ', word: 'Цветок', emoji: '🌸' },
+    { sound: 'цэ', word: 'Цыплёнок', emoji: '🐤' },
+    { sound: 'цэ', word: 'Цапля', emoji: '🦢' },
+  ],
+  Ч: [
+    { sound: 'че', word: 'Часы', emoji: '⏰' },
+    { sound: 'че', word: 'Черепаха', emoji: '🐢' },
+    { sound: 'че', word: 'Чеснок', emoji: '🧄' },
+  ],
+  Ш: [
+    { sound: 'ша', word: 'Шапка', emoji: '🧢' },
+    { sound: 'ша', word: 'Шар', emoji: '🏀' },
+    { sound: 'ша', word: 'Шоколад', emoji: '🍫' },
+  ],
+  Щ: [
+    { sound: 'ща', word: 'Щенок', emoji: '🐶' },
+    { sound: 'ща', word: 'Щука', emoji: '🦈' },
+    { sound: 'ща', word: 'Щётка', emoji: '🪥' },
+  ],
+  Ъ: [
+    { sound: 'твёрдый знак', word: 'Подъезд', emoji: '🏢' },
+    { sound: 'твёрдый знак', word: 'Въезд', emoji: '🚪' },
+    { sound: 'твёрдый знак', word: 'Объём', emoji: '📦' },
+  ],
+  Ы: [
+    { sound: 'ы', word: 'Сыр', emoji: '🧀' },
+    { sound: 'ы', word: 'Мышь', emoji: '🐁' },
+  ],
+  Ь: [
+    { sound: 'мягкий знак', word: 'Медведь', emoji: '🐻' },
+    { sound: 'мягкий знак', word: 'Лось', emoji: '🫎' },
+  ],
+  Э: [
+    { sound: 'э', word: 'Эскимо', emoji: '🍦' },
+    { sound: 'э', word: 'Эму', emoji: '🦤' },
+    { sound: 'э', word: 'Экскаватор', emoji: '🚜' },
+  ],
+  Ю: [
+    { sound: 'ю', word: 'Юбка', emoji: '👗' },
+    { sound: 'ю', word: 'Юла', emoji: '🪀' },
+    { sound: 'ю', word: 'Юнга', emoji: '⛵' },
+  ],
+  Я: [
+    { sound: 'я', word: 'Яблоко', emoji: '🍎' },
+    { sound: 'я', word: 'Ягода', emoji: '🍓' },
+    { sound: 'я', word: 'Ящерица', emoji: '🦎' },
+  ],
+};
 
 const SPARKS_COUNT = 6;
 const STUDIED_KEY = '@alphabet_studied_letters';
-const CONFETTI_COUNT = 30;
 
+const VIDEO_MAP: { [key: string]: any } = {
+  А: require('../../assets/videos/a.mp4'),
+  Б: require('../../assets/videos/b.mp4'),
+  В: require('../../assets/videos/v.mp4'),
+  Г: require('../../assets/videos/g.mp4'),
+  Д: require('../../assets/videos/d.mp4'),
+  Е: require('../../assets/videos/e.mp4'),
+  Ё: require('../../assets/videos/yo.mp4'),
+  Ж: require('../../assets/videos/je.mp4'),
+  З: require('../../assets/videos/z.mp4'),
+  И: require('../../assets/videos/i.mp4'),
+  Й: require('../../assets/videos/yi.mp4'),
+  К: require('../../assets/videos/k.mp4'),
+  Л: require('../../assets/videos/l.mp4'),
+  М: require('../../assets/videos/m.mp4'),
+  Н: require('../../assets/videos/n.mp4'),
+  О: require('../../assets/videos/o.mp4'),
+  П: require('../../assets/videos/p.mp4'),
+  Р: require('../../assets/videos/r.mp4'),
+  С: require('../../assets/videos/c.mp4'),
+  Т: require('../../assets/videos/t.mp4'),
+  У: require('../../assets/videos/u.mp4'),
+  Ф: require('../../assets/videos/f.mp4'),
+  Х: require('../../assets/videos/h.mp4'),
+  Ц: require('../../assets/videos/ce.mp4'),
+  Ч: require('../../assets/videos/che.mp4'),
+  Ш: require('../../assets/videos/she.mp4'),
+  Щ: require('../../assets/videos/cha.mp4'),
+  Ъ: require('../../assets/videos/tv.mp4'),
+  Ы: require('../../assets/videos/ui.mp4'),
+  Ь: require('../../assets/videos/mya.mp4'),
+  Э: require('../../assets/videos/yeu.mp4'),
+  Ю: require('../../assets/videos/yooo.mp4'),
+  // Я: require('../../assets/videos/ya.mp4'),
+};
 const SPARK_NOTES = [880, 988, 1175, 1318, 1568, 1760];
 
 function playSparkNote(frequency: number, delay: number = 0) {
@@ -82,15 +291,7 @@ function playSparkNote(frequency: number, delay: number = 0) {
     oscillator.start(ctx.currentTime + delay);
     oscillator.stop(ctx.currentTime + delay + 0.4);
     setTimeout(() => ctx.close(), 1000);
-  } catch (e) {
-    // ignore
-  }
-}
-
-function playConfettiSound() {
-  if (Platform.OS !== 'web') return;
-  const notes = [523, 659, 784, 1047];
-  notes.forEach((n, i) => playSparkNote(n, i * 0.1));
+  } catch {}
 }
 
 export default function StudyScreen() {
@@ -98,39 +299,96 @@ export default function StudyScreen() {
   const r = useResponsive();
   const [activeLetter, setActiveLetter] = useState<string | null>(null);
   const [studied, setStudied] = useState<Set<string>>(new Set());
-  const [streak, setStreak] = useState(0);
+
+  const [playingLetter, setPlayingLetter] = useState<string | null>(null);
+  const [expandedLetter, setExpandedLetter] = useState<string | null>(null);
+  const [variantIndices, setVariantIndices] = useState<{ [key: string]: number }>({});
+
+  const [bgGlowColor, setBgGlowColor] = useState<string>(APP_THEME.accentBlue);
+  const bgGlowOpacity = useRef(new Animated.Value(0)).current;
+
+  const [starVisible, setStarVisible] = useState(false);
+  const starX = useRef(new Animated.Value(0)).current;
+  const starY = useRef(new Animated.Value(0)).current;
+  const starOpacity = useRef(new Animated.Value(0)).current;
+  const starScale = useRef(new Animated.Value(1)).current;
+
+  const [wordChars, setWordChars] = useState<string[]>([]);
+  const wordCharsAnims = useRef<Animated.Value[]>([]);
+  const [wordKey, setWordKey] = useState(0);
+
+  const carouselX = useRef(new Animated.Value(0)).current;
+  const carouselOpacity = useRef(new Animated.Value(1)).current;
+
+  const cellSource = playingLetter ? VIDEO_MAP[playingLetter] || null : null;
+  const expandedSource = expandedLetter ? VIDEO_MAP[expandedLetter] || null : null;
+
+  const cellPlayer = useVideoPlayer(cellSource, (p) => {
+    p.loop = true;
+  });
+
+  const expandedPlayer = useVideoPlayer(expandedSource, (p) => {
+    p.loop = true;
+  });
+
+  useEffect(() => {
+    if (!cellPlayer) return;
+    const t = setTimeout(() => {
+      try {
+        cellPlayer.loop = true;
+        if (cellSource) cellPlayer.play();
+        else cellPlayer.pause();
+      } catch {}
+    }, 100);
+    return () => clearTimeout(t);
+  }, [cellPlayer, cellSource]);
+
+  useEffect(() => {
+    if (!cellPlayer) return;
+    try {
+      cellPlayer.muted = !!expandedLetter;
+    } catch {}
+  }, [cellPlayer, expandedLetter]);
+
+  useEffect(() => {
+    if (!expandedPlayer) return;
+    const t = setTimeout(() => {
+      try {
+        expandedPlayer.loop = true;
+        if (expandedSource) expandedPlayer.play();
+        else expandedPlayer.pause();
+      } catch {}
+    }, 200);
+    return () => clearTimeout(t);
+  }, [expandedPlayer, expandedSource]);
+
+  const flipValuesRef = useRef<{ [key: string]: Animated.Value }>({});
+  if (Object.keys(flipValuesRef.current).length === 0) {
+    Object.keys(VIDEO_MAP).forEach((letter) => {
+      flipValuesRef.current[letter] = new Animated.Value(0);
+    });
+  }
+  const flipValues = flipValuesRef.current;
+
+  const expandScale = useRef(new Animated.Value(0)).current;
+  const expandOpacity = useRef(new Animated.Value(0)).current;
 
   const letterScales = useRef(
     Array.from({ length: ALPHABET.length }, () => new Animated.Value(0)),
   ).current;
-  const breathAnim = useRef(new Animated.Value(1)).current;
-  const activePulse = useRef(new Animated.Value(1)).current;
-  const emojiScale = useRef(new Animated.Value(0)).current;
-  const emojiRotate = useRef(new Animated.Value(0)).current;
-  const wordOpacity = useRef(new Animated.Value(0)).current;
-  const wordTranslateY = useRef(new Animated.Value(20)).current;
   const cardFlash = useRef(new Animated.Value(0)).current;
   const catScale = useRef(new Animated.Value(0)).current;
   const catBounce = useRef(new Animated.Value(0)).current;
   const catRotate = useRef(new Animated.Value(0)).current;
+  const variantPulse = useRef(new Animated.Value(1)).current;
+
   const sparks = useRef(
     Array.from({ length: SPARKS_COUNT }, () => ({
       progress: new Animated.Value(0),
       angle: 0,
     })),
   ).current;
-  const confetti = useRef(
-    Array.from({ length: CONFETTI_COUNT }, () => ({
-      progress: new Animated.Value(0),
-      angle: 0,
-      distance: 0,
-      rotation: 0,
-      emoji: '',
-      delay: 0,
-    })),
-  ).current;
 
-  // ─── Загрузка изученных букв ──────────────────────────
   useEffect(() => {
     (async () => {
       try {
@@ -149,11 +407,15 @@ export default function StudyScreen() {
     } catch {}
   };
 
-  // ─── Каскадное появление букв ─────────────────────────
+  const lettersPerRowForDelay = r.isWeb ? 7 : r.isTablet ? 11 : r.isSmall ? 7 : 9;
+
   useEffect(() => {
     letterScales.forEach((v) => v.setValue(0));
     const timers: ReturnType<typeof setTimeout>[] = [];
     letterScales.forEach((v, i) => {
+      const row = Math.floor(i / lettersPerRowForDelay);
+      const col = i % lettersPerRowForDelay;
+      const delay = (row + col) * 35;
       const t = setTimeout(() => {
         Animated.spring(v, {
           toValue: 1,
@@ -161,133 +423,233 @@ export default function StudyScreen() {
           tension: 90,
           useNativeDriver: true,
         }).start();
-      }, i * 25);
+      }, delay);
       timers.push(t);
     });
     return () => timers.forEach(clearTimeout);
-  }, [letterScales]);
-
-  // ─── Дыхание всех букв ────────────────────────────────
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(breathAnim, {
-          toValue: 1.03,
-          duration: 1800,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: true,
-        }),
-        Animated.timing(breathAnim, {
-          toValue: 1,
-          duration: 1800,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: true,
-        }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [breathAnim]);
-
-  // ─── Конфетти при серии из 5 букв ─────────────────────
-  useEffect(() => {
-    if (streak >= 5) {
-      fireConfetti();
-      setStreak(0);
-    }
-  }, [streak]);
+  }, [letterScales, lettersPerRowForDelay]);
 
   useFocusEffect(
     useCallback(() => {
       refreshSoundSettings();
       return () => {
         Speech.stop();
-      };
-    }, []),
-  );
-
-  // ─── Конфетти ─────────────────────────────────────────
-  const fireConfetti = useCallback(() => {
-    const emojis = ['⭐', '🌟', '✨', '🎉', '🎊', '💫', '🍭', '🎈'];
-    confetti.forEach((c, i) => {
-      c.angle = Math.random() * Math.PI * 2;
-      c.distance = 200 + Math.random() * 300;
-      c.rotation = Math.random() * 720 - 360;
-      c.emoji = emojis[i % emojis.length];
-      c.delay = Math.random() * 200;
-      c.progress.setValue(0);
-    });
-    confetti.forEach((c) => {
-      setTimeout(() => {
-        Animated.timing(c.progress, {
-          toValue: 1,
-          duration: 1800,
-          easing: Easing.out(Easing.cubic),
+        try {
+          cellPlayer?.pause();
+        } catch {}
+        try {
+          expandedPlayer?.pause();
+        } catch {}
+        Animated.timing(bgGlowOpacity, {
+          toValue: 0,
+          duration: 300,
           useNativeDriver: true,
         }).start();
-      }, c.delay);
-    });
-    playConfettiSound();
-  }, [confetti]);
+      };
+    }, [cellPlayer, expandedPlayer, bgGlowOpacity]),
+  );
 
-  // ─── Обработка нажатия ────────────────────────────────
+  const startWordTyping = useCallback((text: string) => {
+    const chars = text.split('');
+    wordCharsAnims.current = chars.map(() => new Animated.Value(0));
+    setWordChars(chars);
+    setWordKey((prev) => prev + 1);
+
+    chars.forEach((_, i) => {
+      setTimeout(
+        () => {
+          const anim = wordCharsAnims.current[i];
+          if (anim) {
+            Animated.spring(anim, {
+              toValue: 1,
+              friction: 4,
+              tension: 100,
+              useNativeDriver: true,
+            }).start();
+          }
+        },
+        60 + i * 45,
+      );
+    });
+  }, []);
+
+  const updateBgGlow = useCallback(
+    (letter: string) => {
+      const color = LETTER_COLORS[letter] || APP_THEME.accentBlue;
+      setBgGlowColor(color);
+      Animated.timing(bgGlowOpacity, {
+        toValue: 1,
+        duration: 450,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }).start();
+    },
+    [bgGlowOpacity],
+  );
+
+  const animateStarFly = useCallback(
+    (startX: number, startY: number, endX: number, endY: number) => {
+      setStarVisible(true);
+      starX.setValue(startX);
+      starY.setValue(startY);
+      starOpacity.setValue(0);
+      starScale.setValue(0.5);
+
+      Animated.parallel([
+        Animated.timing(starOpacity, {
+          toValue: 1,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+        Animated.spring(starScale, {
+          toValue: 1.4,
+          friction: 4,
+          tension: 100,
+          useNativeDriver: true,
+        }),
+      ]).start(() => {
+        Animated.parallel([
+          Animated.timing(starX, {
+            toValue: endX,
+            duration: 800,
+            easing: Easing.inOut(Easing.quad),
+            useNativeDriver: true,
+          }),
+          Animated.timing(starY, {
+            toValue: endY,
+            duration: 800,
+            easing: Easing.inOut(Easing.quad),
+            useNativeDriver: true,
+          }),
+          Animated.timing(starOpacity, {
+            toValue: 0,
+            duration: 300,
+            delay: 550,
+            useNativeDriver: true,
+          }),
+          Animated.timing(starScale, {
+            toValue: 0.6,
+            duration: 800,
+            useNativeDriver: true,
+          }),
+        ]).start(() => setStarVisible(false));
+      });
+    },
+    [starX, starY, starOpacity, starScale],
+  );
+
+  const openExpanded = useCallback(
+    (letter: string) => {
+      playSfx('click');
+      setExpandedLetter(letter);
+      expandScale.setValue(0.85);
+      expandOpacity.setValue(0);
+      Animated.parallel([
+        Animated.timing(expandOpacity, {
+          toValue: 1,
+          duration: 220,
+          useNativeDriver: true,
+        }),
+        Animated.spring(expandScale, {
+          toValue: 1,
+          friction: 5,
+          tension: 100,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    },
+    [expandOpacity, expandScale],
+  );
+
+  const closeExpanded = useCallback(() => {
+    Animated.parallel([
+      Animated.timing(expandOpacity, {
+        toValue: 0,
+        duration: 220,
+        useNativeDriver: true,
+      }),
+      Animated.timing(expandScale, {
+        toValue: 0.85,
+        duration: 220,
+        easing: Easing.in(Easing.ease),
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      setExpandedLetter(null);
+      expandScale.setValue(0);
+      expandOpacity.setValue(0);
+    });
+  }, [expandOpacity, expandScale]);
+
+  const closeVideo = useCallback(
+    (letter: string) => {
+      const flip = flipValues[letter];
+      if (flip) {
+        Animated.timing(flip, {
+          toValue: 0,
+          duration: 400,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }).start();
+      }
+      setPlayingLetter(null);
+      try {
+        cellPlayer?.pause();
+      } catch {}
+    },
+    [flipValues, cellPlayer],
+  );
+
+  const handleBack = useCallback(() => {
+    try {
+      playSfx('click');
+    } catch {}
+    try {
+      cellPlayer?.pause();
+    } catch {}
+    try {
+      expandedPlayer?.pause();
+    } catch {}
+    try {
+      router.back();
+    } catch {}
+  }, [cellPlayer, expandedPlayer, router]);
+
   const handleLetterPress = (letter: string, index: number) => {
+    const hasVideo = !!VIDEO_MAP[letter];
+    const isNewlyStudied = !studied.has(letter);
+
+    if (expandedLetter) {
+      closeExpanded();
+      return;
+    }
+
+    if (hasVideo && playingLetter === letter) {
+      openExpanded(letter);
+      return;
+    }
+
     playSfx('click');
     Speech.stop();
     setActiveLetter(letter);
 
-    const data = LETTER_DATA[letter];
-    const phrase = data ? `${data.sound}, ${data.word}` : letter;
-    Speech.speak(phrase, { language: 'ru-RU', pitch: 1.1, rate: 0.85 });
+    updateBgGlow(letter);
 
-    emojiScale.setValue(0.3);
-    emojiRotate.setValue(-0.3);
-    Animated.parallel([
-      Animated.spring(emojiScale, {
-        toValue: 1,
-        friction: 4,
-        tension: 120,
-        useNativeDriver: true,
-      }),
-      Animated.spring(emojiRotate, {
-        toValue: 0,
-        friction: 4,
-        tension: 100,
-        useNativeDriver: true,
-      }),
-    ]).start();
+    const variants = LETTER_VARIANTS[letter] || [];
+    const variantIdx = variantIndices[letter] || 0;
+    const data = variants[variantIdx] || {
+      sound: letter,
+      word: letter,
+      emoji: '❓',
+    };
 
-    wordOpacity.setValue(0);
-    wordTranslateY.setValue(20);
-    Animated.parallel([
-      Animated.timing(wordOpacity, {
-        toValue: 1,
-        duration: 300,
-        useNativeDriver: true,
-      }),
-      Animated.spring(wordTranslateY, {
-        toValue: 0,
-        friction: 5,
-        tension: 100,
-        useNativeDriver: true,
-      }),
-    ]).start();
+    Speech.speak(`${data.sound}, ${data.word}`, {
+      language: 'ru-RU',
+      pitch: 1.1,
+      rate: 0.85,
+    });
 
-    activePulse.setValue(1);
-    Animated.sequence([
-      Animated.spring(activePulse, {
-        toValue: 1.25,
-        friction: 3,
-        tension: 150,
-        useNativeDriver: true,
-      }),
-      Animated.spring(activePulse, {
-        toValue: 1.12,
-        friction: 5,
-        tension: 80,
-        useNativeDriver: true,
-      }),
-    ]).start();
+    startWordTyping(`${letter} — ${data.word}`);
 
     cardFlash.setValue(0);
     Animated.sequence([
@@ -308,7 +670,6 @@ export default function StudyScreen() {
       spark.progress.setValue(0);
     });
     sparks.forEach((spark, i) => {
-      const delay = i * 25;
       setTimeout(() => {
         playSparkNote(SPARK_NOTES[i % SPARK_NOTES.length], 0);
         Animated.timing(spark.progress, {
@@ -317,59 +678,19 @@ export default function StudyScreen() {
           easing: Easing.out(Easing.quad),
           useNativeDriver: true,
         }).start();
-      }, delay);
+      }, i * 25);
     });
 
-    catScale.setValue(0);
-    catBounce.setValue(0);
-    catRotate.setValue(0);
-    Animated.parallel([
-      Animated.spring(catScale, {
-        toValue: 1,
-        friction: 4,
-        tension: 100,
-        useNativeDriver: true,
-      }),
-      Animated.sequence([
-        Animated.timing(catBounce, {
-          toValue: -1,
-          duration: 250,
-          easing: Easing.out(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(catBounce, {
-          toValue: 0,
-          duration: 250,
-          easing: Easing.bounce,
-          useNativeDriver: true,
-        }),
-      ]),
-      Animated.sequence([
-        Animated.timing(catRotate, {
-          toValue: 1,
-          duration: 200,
-          useNativeDriver: true,
-        }),
-        Animated.timing(catRotate, {
-          toValue: -1,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-        Animated.timing(catRotate, {
-          toValue: 0,
-          duration: 200,
-          useNativeDriver: true,
-        }),
-      ]),
-    ]).start(() => {
-      setTimeout(() => {
-        Animated.timing(catScale, {
-          toValue: 0,
-          duration: 300,
-          useNativeDriver: true,
-        }).start();
-      }, 1200);
-    });
+    if (isNewlyStudied) {
+      const cellPitch = cellSize + gap;
+      const row = Math.floor(index / lettersPerRowForDelay);
+      const col = index % lettersPerRowForDelay;
+      const startX = gridLayout.x + col * cellPitch + gap / 2 + cellSize / 2 - 15;
+      const startY = gridLayout.y + row * cellPitch + gap / 2 + cellSize / 2 - 15;
+      const endX = r.width - 100;
+      const endY = 40;
+      animateStarFly(startX, startY, endX, endY);
+    }
 
     setStudied((prev) => {
       if (prev.has(letter)) return prev;
@@ -379,19 +700,138 @@ export default function StudyScreen() {
       return next;
     });
 
-    // Просто увеличиваем серию — конфетти запустится в useEffect
-    setStreak((prev) => prev + 1);
+    if (playingLetter && playingLetter !== letter) {
+      const prevFlip = flipValues[playingLetter];
+      if (prevFlip) {
+        Animated.timing(prevFlip, {
+          toValue: 0,
+          duration: 400,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }).start();
+      }
+    }
+
+    if (hasVideo) {
+      const flip = flipValues[letter];
+      if (flip) {
+        flip.setValue(0);
+        Animated.timing(flip, {
+          toValue: 1,
+          duration: 500,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }).start();
+      }
+      setPlayingLetter(letter);
+    } else {
+      if (playingLetter) {
+        setPlayingLetter(null);
+        try {
+          cellPlayer?.pause();
+        } catch {}
+      }
+    }
   };
 
-  useEffect(() => {
+  const handleVariantPress = useCallback(() => {
     if (!activeLetter) return;
-    activePulse.setValue(1.12);
-  }, [activeLetter, activePulse]);
+    if (expandedLetter) {
+      closeExpanded();
+      return;
+    }
 
-  const activeData = activeLetter ? LETTER_DATA[activeLetter] : null;
+    playSfx('click');
+    const variants = LETTER_VARIANTS[activeLetter] || [];
+    if (variants.length <= 1) return;
 
-  // ─── Размеры ──────────────────────────────────────────
-  const topBarH = r.s(r.isSmall ? 38 : 44);
+    const currentIdx = variantIndices[activeLetter] || 0;
+    const nextIdx = (currentIdx + 1) % variants.length;
+
+    Animated.parallel([
+      Animated.timing(carouselX, {
+        toValue: -100,
+        duration: 220,
+        easing: Easing.in(Easing.ease),
+        useNativeDriver: true,
+      }),
+      Animated.timing(carouselOpacity, {
+        toValue: 0,
+        duration: 220,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      setVariantIndices((prev) => ({ ...prev, [activeLetter]: nextIdx }));
+      carouselX.setValue(100);
+
+      Animated.parallel([
+        Animated.timing(carouselX, {
+          toValue: 0,
+          duration: 280,
+          easing: Easing.out(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(carouselOpacity, {
+          toValue: 1,
+          duration: 280,
+          useNativeDriver: true,
+        }),
+      ]).start();
+
+      const nextVariant = variants[nextIdx];
+
+      startWordTyping(`${activeLetter} — ${nextVariant.word}`);
+
+      Speech.stop();
+      Speech.speak(`${nextVariant.sound}, ${nextVariant.word}`, {
+        language: 'ru-RU',
+        pitch: 1.1,
+        rate: 0.85,
+      });
+
+      bgGlowOpacity.setValue(0.7);
+      Animated.timing(bgGlowOpacity, {
+        toValue: 1,
+        duration: 400,
+        useNativeDriver: true,
+      }).start();
+
+      variantPulse.setValue(1);
+      Animated.sequence([
+        Animated.timing(variantPulse, {
+          toValue: 1.03,
+          duration: 120,
+          useNativeDriver: true,
+        }),
+        Animated.spring(variantPulse, {
+          toValue: 1,
+          friction: 4,
+          tension: 100,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    });
+  }, [
+    activeLetter,
+    expandedLetter,
+    variantIndices,
+    carouselX,
+    carouselOpacity,
+    startWordTyping,
+    variantPulse,
+    closeExpanded,
+    bgGlowOpacity,
+  ]);
+
+  const activeVariants = activeLetter ? LETTER_VARIANTS[activeLetter] || [] : [];
+  const activeVariantIdx = activeLetter ? variantIndices[activeLetter] || 0 : 0;
+  const activeData = activeLetter ? activeVariants[activeVariantIdx] || null : null;
+  const hasMultipleVariants = activeVariants.length > 1;
+
+  const activeLetterColor = activeLetter ? LETTER_COLORS[activeLetter] : APP_THEME.accentBlue;
+
+  // ─── РАЗМЕРЫ ──────────────────────────────────────────
+  const topBarH = r.s(r.isSmall ? 52 : 60);
   const paddingH = r.padding;
   const paddingV = r.padding / 2;
 
@@ -408,8 +848,8 @@ export default function StudyScreen() {
   const gapBetweenCols = r.s(14);
   const rightColW = (contentW - paddingH * 2) * gridRatio - gapBetweenCols;
 
-  const reservedForBanner = r.isWeb ? 60 : 0;
-  const gridH = r.height - topBarH - paddingV * 2 - reservedForBanner;
+  const bannerHeight = r.isWeb ? 56 : 0;
+  const gridH = r.height - topBarH - paddingV * 2 - bannerHeight - (r.isWeb ? 24 : 0);
 
   const cellByW = (rightColW - lettersPerRow * gap) / lettersPerRow;
   const cellByH = (gridH - rows * gap) / rows;
@@ -418,60 +858,98 @@ export default function StudyScreen() {
   const cellSize = Math.max(28, Math.min(Math.floor(Math.min(cellByW, cellByH)), maxCellSize));
   const cellFont = Math.floor(cellSize * 0.55);
 
-  const emojiSize = r.isWeb
-    ? Math.min(Math.floor(contentW * 0.16), 220)
-    : r.s(r.isSmall ? 50 : r.isTablet ? 130 : 90);
+  // ─── РАЗМЕРЫ ЛЕВОЙ КАРТОЧКИ ──────────────────────────
+  const bigLetterSize = r.isWeb
+    ? Math.min(Math.floor(contentW * 0.13), 160)
+    : r.s(r.isSmall ? 60 : r.isTablet ? 120 : 90);
 
-  const wordSize = r.isWeb
-    ? Math.min(Math.floor(contentW * 0.032), 40)
-    : r.s(r.isSmall ? 16 : r.isTablet ? 28 : 22);
+  const bigWordSize = r.isWeb
+    ? Math.min(Math.floor(contentW * 0.03), 38)
+    : r.s(r.isSmall ? 18 : r.isTablet ? 30 : 24);
+
+  const bgEmojiSize = r.isWeb
+    ? Math.min(Math.floor(contentW * 0.28), 340)
+    : r.s(r.isSmall ? 110 : r.isTablet ? 220 : 160);
+
+  const cornerSize = r.isWeb ? 30 : r.s(r.isSmall ? 18 : 24);
+  const cornerThickness = r.isWeb ? 4 : r.s(r.isSmall ? 3 : 4);
+
+  const cardBorderWidth = r.isWeb ? 2 : 2;
 
   const placeholderEmojiSize = r.isWeb ? 140 : r.s(r.isSmall ? 40 : 60);
   const placeholderTextSize = r.isWeb ? 22 : r.s(r.isSmall ? 12 : 14);
-  const backBtnSize = r.s(r.isSmall ? 26 : 34);
-  const topTitleSize = r.isWeb ? 28 : r.s(r.isSmall ? 14 : 17);
+
+  const backBtnW = r.s(r.isSmall ? 46 : 56);
+  const backBtnH = r.s(r.isSmall ? 40 : 46);
+  const backBtnRadius = r.s(14);
+  const backArrowSize = r.s(r.isSmall ? 22 : 26);
 
   const sparkSize = Math.max(8, Math.floor(cellSize * 0.18));
   const sparkTravel = cellSize * 0.9;
-
-  const catSize = r.isWeb
-    ? Math.min(Math.floor(contentW * 0.08), 110)
-    : r.s(r.isSmall ? 40 : r.isTablet ? 80 : 60);
 
   const flashBg = cardFlash.interpolate({
     inputRange: [0, 1],
     outputRange: [APP_THEME.surface, '#FFF3C4'],
   });
 
+  const cellRadius = cellSize * 0.28;
+
+  const expandedSize = Math.min(r.width, r.height) * 0.72;
+  const expandedRadius = r.s(24);
+  const closeBtnSize = r.s(48);
+
+  const dotSize = r.s(r.isSmall ? 6 : 8);
+  const dotGap = r.s(6);
+
+  const starSize = r.s(r.isSmall ? 28 : 40);
+
+  const [gridLayout, setGridLayout] = useState({ x: 0, y: 0, width: 0, height: 0 });
+
+  const bgGlowAlpha = bgGlowOpacity.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, 0.22],
+  });
+
   return (
     <GradientBackground>
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            backgroundColor: bgGlowColor,
+            opacity: bgGlowAlpha,
+          },
+        ]}
+      />
+
       <SafeAreaView style={styles.safeArea}>
+        {/* ВЕРХНЯЯ ПАНЕЛЬ */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
           <TouchableOpacity
-            style={{
-              width: r.s(56),
-              height: topBarH,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-            onPress={() => {
-              playSfx('click');
-              router.back();
-            }}
+            onPress={handleBack}
+            activeOpacity={0.7}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            style={[
+              styles.backButton,
+              {
+                width: backBtnW,
+                height: backBtnH,
+                borderRadius: backBtnRadius,
+              },
+            ]}
           >
-            <Text
-              style={{
-                fontSize: backBtnSize,
-                color: APP_THEME.accentBlue,
-                fontWeight: 'bold',
-                lineHeight: backBtnSize + 2,
-              }}
-            >
-              ←
-            </Text>
+            <Svg width={backArrowSize} height={backArrowSize} viewBox="0 0 24 24">
+              <Path
+                d="M15 4 L7 12 L15 20"
+                stroke={APP_THEME.accentBlue}
+                strokeWidth={3}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+              />
+            </Svg>
           </TouchableOpacity>
-          <Text style={[styles.topTitle, { fontSize: topTitleSize }]}>Изучаем буквы</Text>
-          <View style={{ width: r.s(56) }} />
         </View>
 
         <View style={styles.contentWrapper}>
@@ -485,124 +963,243 @@ export default function StudyScreen() {
               },
             ]}
           >
+            {/* ─── ЛЕВАЯ КОЛОНКА — КАРТОЧКА-РАМКА ──────── */}
             <Animated.View
               style={[
                 styles.displayColumn,
                 {
                   marginRight: gapBetweenCols,
-                  padding: r.isWeb ? 20 : r.s(12),
-                  borderRadius: r.s(20),
                   flex: cardRatio,
                   backgroundColor: flashBg,
+                  borderColor: hexToRgba(activeLetterColor, 0.5),
+                  borderWidth: cardBorderWidth,
+                  transform: [{ scale: variantPulse }],
                 },
               ]}
             >
-              {activeData ? (
-                <>
-                  <Animated.Text
-                    style={{
-                      fontSize: emojiSize,
-                      marginBottom: r.s(6),
-                      transform: [
-                        { scale: emojiScale },
-                        {
-                          rotate: emojiRotate.interpolate({
-                            inputRange: [-1, 0, 1],
-                            outputRange: ['-30deg', '0deg', '30deg'],
-                          }),
-                        },
-                      ],
-                    }}
-                  >
+              {/* Уголки рамки */}
+              <View
+                style={[
+                  styles.corner,
+                  styles.cornerTL,
+                  {
+                    width: cornerSize,
+                    height: cornerSize,
+                    borderTopWidth: cornerThickness,
+                    borderLeftWidth: cornerThickness,
+                    borderColor: activeLetterColor,
+                  },
+                ]}
+              />
+              <View
+                style={[
+                  styles.corner,
+                  styles.cornerTR,
+                  {
+                    width: cornerSize,
+                    height: cornerSize,
+                    borderTopWidth: cornerThickness,
+                    borderRightWidth: cornerThickness,
+                    borderColor: activeLetterColor,
+                  },
+                ]}
+              />
+              <View
+                style={[
+                  styles.corner,
+                  styles.cornerBL,
+                  {
+                    width: cornerSize,
+                    height: cornerSize,
+                    borderBottomWidth: cornerThickness,
+                    borderLeftWidth: cornerThickness,
+                    borderColor: activeLetterColor,
+                  },
+                ]}
+              />
+              <View
+                style={[
+                  styles.corner,
+                  styles.cornerBR,
+                  {
+                    width: cornerSize,
+                    height: cornerSize,
+                    borderBottomWidth: cornerThickness,
+                    borderRightWidth: cornerThickness,
+                    borderColor: activeLetterColor,
+                  },
+                ]}
+              />
+
+              {/* Полупрозрачная картинка или эмодзи на фоне */}
+              {activeData &&
+                (typeof activeData.emoji === 'string' ? (
+                  <Text pointerEvents="none" style={[styles.bgEmoji, { fontSize: bgEmojiSize }]}>
                     {activeData.emoji}
-                  </Animated.Text>
-
-                  <Animated.Text
-                    style={[
-                      styles.wordText,
-                      {
-                        fontSize: wordSize,
-                        opacity: wordOpacity,
-                        transform: [{ translateY: wordTranslateY }],
-                      },
-                    ]}
-                    numberOfLines={2}
-                  >
-                    {activeLetter} — {activeData.word}
-                  </Animated.Text>
-
-                  <Animated.Text
+                  </Text>
+                ) : (
+                  <Image
                     pointerEvents="none"
+                    source={activeData.emoji}
                     style={[
-                      styles.cat,
+                      styles.bgEmoji,
                       {
-                        fontSize: catSize,
-                        opacity: catScale,
-                        transform: [
-                          { scale: catScale },
-                          {
-                            translateY: catBounce.interpolate({
-                              inputRange: [-1, 0],
-                              outputRange: [-25, 0],
-                            }),
-                          },
-                          {
-                            rotate: catRotate.interpolate({
-                              inputRange: [-1, 0, 1],
-                              outputRange: ['-20deg', '0deg', '20deg'],
-                            }),
-                          },
-                        ],
+                        width: bgEmojiSize,
+                        height: bgEmojiSize,
                       },
                     ]}
-                  >
-                    🐱
-                  </Animated.Text>
-                </>
-              ) : (
-                <>
-                  <Text
+                    resizeMode="contain"
+                  />
+                ))}
+
+              {/* Контент карточки */}
+              <TouchableOpacity
+                onPress={handleVariantPress}
+                activeOpacity={0.9}
+                style={styles.variantTapArea}
+              >
+                {activeData ? (
+                  <Animated.View
                     style={{
-                      fontSize: placeholderEmojiSize,
-                      marginBottom: r.s(6),
+                      opacity: carouselOpacity,
+                      transform: [{ translateX: carouselX }],
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      zIndex: 2,
                     }}
                   >
-                    👆
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: placeholderTextSize,
-                      color: APP_THEME.textSecondary,
-                      textAlign: 'center',
-                    }}
-                  >
-                    Нажми на букву
-                  </Text>
-                  {studied.size > 0 && (
+                    {/* Большая буква */}
                     <Text
                       style={[
-                        styles.progressLabel,
-                        { fontSize: placeholderTextSize * 0.85, marginTop: 12 },
+                        styles.bigLetter,
+                        {
+                          fontSize: bigLetterSize,
+                          color: activeLetterColor,
+                          lineHeight: bigLetterSize * 1.05,
+                        },
                       ]}
                     >
-                      Изучено: {studied.size} / {ALPHABET.length}
+                      {activeLetter}
                     </Text>
-                  )}
-                </>
-              )}
+
+                    {/* Слово */}
+                    <View style={styles.wordRow}>
+                      {wordChars.map((ch, i) => {
+                        const anim = wordCharsAnims.current[i];
+                        if (!anim) return null;
+                        const displayCh = ch === ' ' ? '\u00A0' : ch;
+                        return (
+                          <Animated.Text
+                            key={`${wordKey}-${i}`}
+                            style={[
+                              styles.wordChar,
+                              {
+                                fontSize: bigWordSize,
+                                opacity: anim,
+                                transform: [
+                                  {
+                                    translateY: anim.interpolate({
+                                      inputRange: [0, 1],
+                                      outputRange: [30, 0],
+                                    }),
+                                  },
+                                  {
+                                    scale: anim.interpolate({
+                                      inputRange: [0, 1],
+                                      outputRange: [0.5, 1],
+                                    }),
+                                  },
+                                ],
+                              },
+                            ]}
+                          >
+                            {displayCh}
+                          </Animated.Text>
+                        );
+                      })}
+                    </View>
+
+                    {/* Точки-индикаторы вариантов */}
+                    {hasMultipleVariants && (
+                      <View style={[styles.dotsRow, { marginTop: r.s(8) }]}>
+                        {activeVariants.map((_, i) => (
+                          <View
+                            key={i}
+                            style={{
+                              width: dotSize,
+                              height: dotSize,
+                              borderRadius: dotSize / 2,
+                              marginHorizontal: dotGap / 2,
+                              backgroundColor:
+                                i === activeVariantIdx ? activeLetterColor : '#D9CDB4',
+                            }}
+                          />
+                        ))}
+                      </View>
+                    )}
+                  </Animated.View>
+                ) : (
+                  <View style={{ zIndex: 2, alignItems: 'center' }}>
+                    <Text
+                      style={{
+                        fontSize: placeholderEmojiSize,
+                        marginBottom: r.s(6),
+                      }}
+                    >
+                      👆
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: placeholderTextSize,
+                        color: APP_THEME.textSecondary,
+                        textAlign: 'center',
+                      }}
+                    >
+                      Нажми на букву
+                    </Text>
+                    {studied.size > 0 && (
+                      <Text
+                        style={[
+                          styles.progressLabel,
+                          {
+                            fontSize: placeholderTextSize * 0.85,
+                            marginTop: 12,
+                          },
+                        ]}
+                      >
+                        Изучено: {studied.size} / {ALPHABET.length}
+                      </Text>
+                    )}
+                  </View>
+                )}
+              </TouchableOpacity>
             </Animated.View>
 
+            {/* ─── ПРАВАЯ КОЛОНКА ────────────────────── */}
             <View style={[styles.lettersColumn, { flex: gridRatio }]}>
-              <View style={styles.grid}>
+              <View style={styles.grid} onLayout={(e) => setGridLayout(e.nativeEvent.layout)}>
                 {ALPHABET.map((letter, index) => {
-                  const isVowel = VOWELS.includes(letter);
                   const isActive = activeLetter === letter;
                   const isStudied = studied.has(letter) && !isActive;
+                  const hasVideo = !!VIDEO_MAP[letter];
+                  const isFlipped = hasVideo && flipValues[letter];
 
-                  const baseColor = isVowel ? APP_THEME.accentRed : APP_THEME.accentBlue;
-                  const bgColor = isStudied ? '#4A7FCC' : baseColor;
-                  const bgColorVowel = isStudied ? '#CC5555' : baseColor;
-                  const finalBg = isVowel ? bgColorVowel : bgColor;
+                  const letterColor = LETTER_COLORS[letter] || APP_THEME.accentBlue;
+                  const finalBg = isStudied ? DARK_LETTER_COLORS[letter] : letterColor;
+
+                  const frontRotate = isFlipped
+                    ? flipValues[letter].interpolate({
+                        inputRange: [0, 1],
+                        outputRange: ['0deg', '180deg'],
+                      })
+                    : undefined;
+
+                  const backRotate = isFlipped
+                    ? flipValues[letter].interpolate({
+                        inputRange: [0, 1],
+                        outputRange: ['180deg', '360deg'],
+                      })
+                    : undefined;
 
                   return (
                     <View
@@ -611,12 +1208,13 @@ export default function StudyScreen() {
                         width: cellSize,
                         height: cellSize,
                         margin: gap / 2,
-                        position: 'relative',
                         justifyContent: 'center',
                         alignItems: 'center',
+                        zIndex: playingLetter === letter ? 100 : 1,
                       }}
                     >
                       {isActive &&
+                        !(hasVideo && playingLetter === letter) &&
                         sparks.map((spark, si) => {
                           const dx = Math.cos(spark.angle) * sparkTravel;
                           const dy = Math.sin(spark.angle) * sparkTravel;
@@ -654,38 +1252,105 @@ export default function StudyScreen() {
 
                       <Animated.View
                         style={{
-                          transform: [
-                            { scale: letterScales[index] },
-                            {
-                              scale: isActive ? activePulse : breathAnim,
-                            },
-                          ],
+                          transform: [{ scale: letterScales[index] }],
                         }}
                       >
-                        <TouchableOpacity
-                          style={[
-                            styles.letterButton,
-                            {
+                        {hasVideo ? (
+                          <View
+                            style={{
                               width: cellSize,
                               height: cellSize,
-                              borderRadius: cellSize * 0.28,
-                              backgroundColor: finalBg,
-                            },
-                            isActive && styles.letterButtonActive,
-                          ]}
-                          onPress={() => handleLetterPress(letter, index)}
-                          activeOpacity={0.7}
-                        >
-                          <Text
-                            style={{
-                              fontSize: cellFont,
-                              fontWeight: 'bold',
-                              color: APP_THEME.surface,
+                              position: 'relative',
                             }}
                           >
-                            {letter}
-                          </Text>
-                        </TouchableOpacity>
+                            <Animated.View
+                              style={[
+                                styles.flipFace,
+                                {
+                                  width: cellSize,
+                                  height: cellSize,
+                                  borderRadius: cellRadius,
+                                  backgroundColor: finalBg,
+                                  transform: [{ rotateY: frontRotate as any }],
+                                },
+                                isActive && styles.letterButtonActive,
+                              ]}
+                            >
+                              <Text
+                                style={{
+                                  fontSize: cellFont,
+                                  fontWeight: 'bold',
+                                  color: APP_THEME.surface,
+                                }}
+                              >
+                                {letter}
+                              </Text>
+                            </Animated.View>
+
+                            <Animated.View
+                              style={[
+                                styles.flipFace,
+                                styles.flipBack,
+                                {
+                                  width: cellSize,
+                                  height: cellSize,
+                                  borderRadius: cellRadius,
+                                  transform: [{ rotateY: backRotate as any }],
+                                },
+                              ]}
+                            >
+                              {playingLetter === letter && cellSource && (
+                                <VideoView
+                                  player={cellPlayer}
+                                  style={{
+                                    width: cellSize,
+                                    height: cellSize,
+                                  }}
+                                  contentFit="cover"
+                                  nativeControls={false}
+                                />
+                              )}
+                            </Animated.View>
+
+                            <TouchableOpacity
+                              onPress={() => handleLetterPress(letter, index)}
+                              style={{
+                                position: 'absolute',
+                                top: 0,
+                                left: 0,
+                                right: 0,
+                                bottom: 0,
+                                borderRadius: cellRadius,
+                              }}
+                              activeOpacity={0.85}
+                            />
+                          </View>
+                        ) : (
+                          <TouchableOpacity
+                            style={[
+                              styles.letterButton,
+                              {
+                                width: cellSize,
+                                height: cellSize,
+                                borderRadius: cellRadius,
+                                backgroundColor: finalBg,
+                              },
+                              isActive && styles.letterButtonActive,
+                            ]}
+                            onPress={() => handleLetterPress(letter, index)}
+                            activeOpacity={0.7}
+                          >
+                            <Text
+                              style={{
+                                fontSize: cellFont,
+                                fontWeight: 'bold',
+                                color: APP_THEME.surface,
+                              }}
+                            >
+                              {letter}
+                            </Text>
+                          </TouchableOpacity>
+                        )}
                       </Animated.View>
                     </View>
                   );
@@ -695,46 +1360,78 @@ export default function StudyScreen() {
           </View>
         </View>
 
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.confettiLayer]}>
-          {confetti.map((c, i) => {
-            const dx = Math.cos(c.angle) * c.distance;
-            const dy = Math.sin(c.angle) * c.distance - 100;
-            const translateX = c.progress.interpolate({
-              inputRange: [0, 1],
-              outputRange: [0, dx],
-            });
-            const translateY = c.progress.interpolate({
-              inputRange: [0, 1],
-              outputRange: [0, dy],
-            });
-            const opacity = c.progress.interpolate({
-              inputRange: [0, 0.1, 0.8, 1],
-              outputRange: [0, 1, 0.9, 0],
-            });
-            const scale = c.progress.interpolate({
-              inputRange: [0, 0.3, 1],
-              outputRange: [0.3, 1.3, 0.7],
-            });
-            const rotate = c.progress.interpolate({
-              inputRange: [0, 1],
-              outputRange: ['0deg', `${c.rotation}deg`],
-            });
-            return (
-              <Animated.Text
-                key={i}
+        {/* БАННЕР СНИЗУ */}
+        {r.isWeb && <AdBanner height={bannerHeight} />}
+
+        {/* ЛЕТЯЩАЯ ЗВЕЗДА */}
+        {starVisible && (
+          <Animated.Text
+            pointerEvents="none"
+            style={[
+              styles.flyingStar,
+              {
+                fontSize: starSize,
+                opacity: starOpacity,
+                transform: [{ translateX: starX }, { translateY: starY }, { scale: starScale }],
+              },
+            ]}
+          >
+            ⭐
+          </Animated.Text>
+        )}
+
+        {/* БОЛЬШОЙ РЕЖИМ ВИДЕО */}
+        {expandedLetter && expandedSource && (
+          <Animated.View
+            style={[StyleSheet.absoluteFill, styles.expandedOverlay, { opacity: expandOpacity }]}
+          >
+            <TouchableOpacity
+              style={StyleSheet.absoluteFill}
+              activeOpacity={1}
+              onPress={closeExpanded}
+            />
+
+            <Animated.View
+              style={[
+                styles.expandedBox,
+                {
+                  width: expandedSize,
+                  height: expandedSize,
+                  borderRadius: expandedRadius,
+                  transform: [{ scale: expandScale }],
+                },
+              ]}
+            >
+              <VideoView
+                player={expandedPlayer}
+                style={{
+                  width: expandedSize,
+                  height: expandedSize,
+                  borderRadius: expandedRadius,
+                }}
+                contentFit="contain"
+                nativeControls={false}
+              />
+
+              <TouchableOpacity
                 style={[
-                  styles.confettiItem,
+                  styles.expandedClose,
                   {
-                    opacity,
-                    transform: [{ translateX }, { translateY }, { scale }, { rotate }],
+                    width: closeBtnSize,
+                    height: closeBtnSize,
+                    borderRadius: closeBtnSize / 2,
+                    top: r.s(12),
+                    right: r.s(12),
                   },
                 ]}
+                onPress={closeExpanded}
+                activeOpacity={0.85}
               >
-                {c.emoji}
-              </Animated.Text>
-            );
-          })}
-        </View>
+                <Text style={[styles.expandedCloseText, { fontSize: closeBtnSize * 0.5 }]}>✕</Text>
+              </TouchableOpacity>
+            </Animated.View>
+          </Animated.View>
+        )}
       </SafeAreaView>
     </GradientBackground>
   );
@@ -745,12 +1442,22 @@ const styles = StyleSheet.create({
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-start',
   },
-  topTitle: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
+
+  backButton: {
+    backgroundColor: 'rgba(255, 255, 255, 0.55)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.85)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
   },
+
   contentWrapper: {
     flex: 1,
     alignItems: 'center',
@@ -761,29 +1468,75 @@ const styles = StyleSheet.create({
     width: '100%',
     flexDirection: 'row',
   },
+
   displayColumn: {
     justifyContent: 'center',
     alignItems: 'center',
+    borderRadius: 20,
+    overflow: 'hidden',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    elevation: 4,
     position: 'relative',
   },
-  wordText: {
+
+  corner: {
+    position: 'absolute',
+    zIndex: 3,
+  },
+  cornerTL: { top: 6, left: 6 },
+  cornerTR: { top: 6, right: 6 },
+  cornerBL: { bottom: 6, left: 6 },
+  cornerBR: { bottom: 6, right: 6 },
+
+  bgEmoji: {
+    position: 'absolute',
+    opacity: 0.13,
+    zIndex: 1,
+    textAlign: 'center',
+  },
+
+  variantTapArea: {
+    flex: 1,
+    width: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 2,
+  },
+
+  bigLetter: {
+    fontWeight: 'bold',
+    textAlign: 'center',
+    textShadowColor: 'rgba(255, 255, 255, 0.6)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 4,
+  },
+
+  wordRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
+    maxWidth: '100%',
+    marginTop: 6,
+  },
+  wordChar: {
     fontWeight: 'bold',
     color: APP_THEME.textPrimary,
     textAlign: 'center',
   },
+
   progressLabel: {
     color: APP_THEME.textSecondary,
   },
-  cat: {
-    position: 'absolute',
-    bottom: 8,
-    right: 8,
+  dotsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+
   lettersColumn: {
     justifyContent: 'center',
     alignItems: 'center',
@@ -793,6 +1546,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
+    position: 'relative',
   },
   letterButton: {
     justifyContent: 'center',
@@ -802,18 +1556,68 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.15,
     shadowRadius: 3,
     elevation: 3,
+    position: 'relative',
   },
   letterButtonActive: {
     shadowOpacity: 0.5,
     shadowRadius: 12,
     elevation: 10,
   },
-  confettiLayer: {
+  flipFace: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
     justifyContent: 'center',
     alignItems: 'center',
+    backfaceVisibility: 'hidden',
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 3,
+    elevation: 3,
   },
-  confettiItem: {
+  flipBack: {
+    backgroundColor: '#000',
+  },
+  flyingStar: {
     position: 'absolute',
-    fontSize: 34,
+    top: 0,
+    left: 0,
+    zIndex: 1000,
+    textShadowColor: 'rgba(255,200,0,0.8)',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 10,
+  },
+  expandedOverlay: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 9999,
+    backgroundColor: 'rgba(0,0,0,0.75)',
+  },
+  expandedBox: {
+    backgroundColor: '#000',
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.5,
+    shadowRadius: 24,
+    elevation: 30,
+    position: 'relative',
+  },
+  expandedClose: {
+    position: 'absolute',
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    elevation: 10,
+  },
+  expandedCloseText: {
+    fontWeight: 'bold',
+    color: '#333',
   },
 });
