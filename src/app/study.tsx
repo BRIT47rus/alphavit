@@ -50,7 +50,6 @@ function darkenHex(hex: string, amount: number): string {
   return '#' + [dr, dg, db].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 
-// Hex → rgba с заданной альфой
 function hexToRgba(hex: string, alpha: number): string {
   const r = parseInt(hex.slice(1, 3), 16);
   const g = parseInt(hex.slice(3, 5), 16);
@@ -134,42 +133,43 @@ const LETTER_VARIANTS: { [key: string]: LetterVariant[] } = {
     { sound: 'эль', word: 'Леопард', emoji: require('../../assets/images/words/l3.jpg') },
   ],
   М: [
-    { sound: 'эм', word: 'Мышка', emoji: '🐭' },
-    { sound: 'эм', word: 'Медведь', emoji: '🐻' },
-    { sound: 'эм', word: 'Мороженое', emoji: '🍦' },
+    { sound: 'эм', word: 'Мышка', emoji: require('../../assets/images/words/m1.jpg') },
+    { sound: 'эм', word: 'Медведь', emoji: require('../../assets/images/words/m2.jpg') },
+    { sound: 'эм', word: 'Мороженое', emoji: require('../../assets/images/words/m3.jpg') },
   ],
   Н: [
-    { sound: 'эн', word: 'Нос', emoji: '👃' },
-    { sound: 'эн', word: 'Носорог', emoji: '🦏' },
-    { sound: 'эн', word: 'Носки', emoji: '🧦' },
+    { sound: 'эн', word: 'Носорог', emoji: require('../../assets/images/words/n2.jpg') },
+    { sound: 'эн', word: 'Носки', emoji: require('../../assets/images/words/n1.jpg') },
+    { sound: 'эн', word: 'Ножницы', emoji: require('../../assets/images/words/n3.jpg') },
   ],
   О: [
-    { sound: 'о', word: 'Облако', emoji: '☁️' },
-    { sound: 'о', word: 'Осьминог', emoji: '🐙' },
-    { sound: 'о', word: 'Олень', emoji: '🦌' },
+    { sound: 'о', word: 'Облако', emoji: require('../../assets/images/words/o1.jpg') },
+    { sound: 'о', word: 'Осьминог', emoji: require('../../assets/images/words/o2.jpg') },
+    { sound: 'о', word: 'Олень', emoji: require('../../assets/images/words/o3.jpg') },
   ],
   П: [
-    { sound: 'пэ', word: 'Пингвин', emoji: '🐧' },
-    { sound: 'пэ', word: 'Поросёнок', emoji: '🐷' },
-    { sound: 'пэ', word: 'Пицца', emoji: '🍕' },
+    { sound: 'пэ', word: 'Пингвин', emoji: require('../../assets/images/words/p1.jpg') },
+    { sound: 'пэ', word: 'Петух', emoji: require('../../assets/images/words/p2.jpg') },
+    { sound: 'пэ', word: 'Помидор', emoji: require('../../assets/images/words/p3.jpg') },
   ],
   Р: [
-    { sound: 'эр', word: 'Рыба', emoji: '🐟' },
-    { sound: 'эр', word: 'Роза', emoji: '🌹' },
-    { sound: 'эр', word: 'Рак', emoji: '🦀' },
+    { sound: 'эр', word: 'Рыба', emoji: require('../../assets/images/words/r1.jpg') },
+    { sound: 'эр', word: 'Ромашка', emoji: require('../../assets/images/words/r2.jpg') },
+    { sound: 'эр', word: 'Ракета', emoji: require('../../assets/images/words/r3.jpg') },
   ],
   С: [
-    { sound: 'эс', word: 'Солнце', emoji: '☀️' },
-    { sound: 'эс', word: 'Слон', emoji: '🐘' },
-    { sound: 'эс', word: 'Сова', emoji: '🦉' },
+    { sound: 'эс', word: 'Слон', emoji: require('../../assets/images/words/c1.jpg') },
+    { sound: 'эс', word: 'Сова', emoji: require('../../assets/images/words/c2.jpg') },
+    { sound: 'эс', word: 'Собака', emoji: require('../../assets/images/words/c3.jpg') },
+    { sound: 'эс', word: 'Самолёт', emoji: require('../../assets/images/words/c4.jpg') },
   ],
   Т: [
-    { sound: 'тэ', word: 'Тигр', emoji: '🐯' },
-    { sound: 'тэ', word: 'Телефон', emoji: '📞' },
-    { sound: 'тэ', word: 'Торт', emoji: '🎂' },
+    { sound: 'тэ', word: 'Тигр', emoji: require('../../assets/images/words/t1.jpg') },
+    { sound: 'тэ', word: 'Торт', emoji: require('../../assets/images/words/t2.jpg') },
+    { sound: 'тэ', word: 'Трактор', emoji: require('../../assets/images/words/t3.jpg') },
   ],
   У: [
-    { sound: 'у', word: 'Утка', emoji: '🦆' },
+    { sound: 'у', word: 'Утка', emoji: require('../../assets/images/words/u1.jpg') },
     { sound: 'у', word: 'Улитка', emoji: '🐌' },
     { sound: 'у', word: 'Уж', emoji: '🐍' },
   ],
@@ -320,6 +320,10 @@ export default function StudyScreen() {
   const carouselX = useRef(new Animated.Value(0)).current;
   const carouselOpacity = useRef(new Animated.Value(1)).current;
 
+  // ─── НОВЫЕ АНИМАЦИИ ДЛЯ КАРТИНКИ (Сценарий 5) ──────────
+  const imageScale = useRef(new Animated.Value(1)).current;
+  const imageOpacity = useRef(new Animated.Value(1)).current;
+
   const cellSource = playingLetter ? VIDEO_MAP[playingLetter] || null : null;
   const expandedSource = expandedLetter ? VIDEO_MAP[expandedLetter] || null : null;
 
@@ -377,9 +381,6 @@ export default function StudyScreen() {
     Array.from({ length: ALPHABET.length }, () => new Animated.Value(0)),
   ).current;
   const cardFlash = useRef(new Animated.Value(0)).current;
-  const catScale = useRef(new Animated.Value(0)).current;
-  const catBounce = useRef(new Animated.Value(0)).current;
-  const catRotate = useRef(new Animated.Value(0)).current;
   const variantPulse = useRef(new Animated.Value(1)).current;
 
   const sparks = useRef(
@@ -580,25 +581,6 @@ export default function StudyScreen() {
       expandOpacity.setValue(0);
     });
   }, [expandOpacity, expandScale]);
-
-  const closeVideo = useCallback(
-    (letter: string) => {
-      const flip = flipValues[letter];
-      if (flip) {
-        Animated.timing(flip, {
-          toValue: 0,
-          duration: 400,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }).start();
-      }
-      setPlayingLetter(null);
-      try {
-        cellPlayer?.pause();
-      } catch {}
-    },
-    [flipValues, cellPlayer],
-  );
 
   const handleBack = useCallback(() => {
     try {
@@ -830,6 +812,26 @@ export default function StudyScreen() {
 
   const activeLetterColor = activeLetter ? LETTER_COLORS[activeLetter] : APP_THEME.accentBlue;
 
+  // ─── ПРУЖИННОЕ ПОЯВЛЕНИЕ КАРТИНКИ (Сценарий 5) ─────────
+  useEffect(() => {
+    if (!activeLetter) return;
+    imageScale.setValue(0.7);
+    imageOpacity.setValue(0);
+    Animated.parallel([
+      Animated.spring(imageScale, {
+        toValue: 1,
+        friction: 4,
+        tension: 100,
+        useNativeDriver: true,
+      }),
+      Animated.timing(imageOpacity, {
+        toValue: 1,
+        duration: 250,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [activeLetter, activeVariantIdx, imageScale, imageOpacity]);
+
   // ─── РАЗМЕРЫ ──────────────────────────────────────────
   const topBarH = r.s(r.isSmall ? 52 : 60);
   const paddingH = r.padding;
@@ -860,16 +862,16 @@ export default function StudyScreen() {
 
   // ─── РАЗМЕРЫ ЛЕВОЙ КАРТОЧКИ ──────────────────────────
   const bigLetterSize = r.isWeb
-    ? Math.min(Math.floor(contentW * 0.13), 160)
-    : r.s(r.isSmall ? 60 : r.isTablet ? 120 : 90);
+    ? Math.min(Math.floor(contentW * 0.09), 120)
+    : r.s(r.isSmall ? 50 : r.isTablet ? 90 : 70);
 
   const bigWordSize = r.isWeb
-    ? Math.min(Math.floor(contentW * 0.03), 38)
-    : r.s(r.isSmall ? 18 : r.isTablet ? 30 : 24);
+    ? Math.min(Math.floor(contentW * 0.026), 32)
+    : r.s(r.isSmall ? 16 : r.isTablet ? 26 : 22);
 
-  const bgEmojiSize = r.isWeb
-    ? Math.min(Math.floor(contentW * 0.28), 340)
-    : r.s(r.isSmall ? 110 : r.isTablet ? 220 : 160);
+  const emojiSize = r.isWeb
+    ? Math.min(Math.floor(contentW * 0.2), 240)
+    : r.s(r.isSmall ? 90 : r.isTablet ? 160 : 130);
 
   const cornerSize = r.isWeb ? 30 : r.s(r.isSmall ? 18 : 24);
   const cornerThickness = r.isWeb ? 4 : r.s(r.isSmall ? 3 : 4);
@@ -1031,27 +1033,6 @@ export default function StudyScreen() {
                 ]}
               />
 
-              {/* Полупрозрачная картинка или эмодзи на фоне */}
-              {activeData &&
-                (typeof activeData.emoji === 'string' ? (
-                  <Text pointerEvents="none" style={[styles.bgEmoji, { fontSize: bgEmojiSize }]}>
-                    {activeData.emoji}
-                  </Text>
-                ) : (
-                  <Image
-                    pointerEvents="none"
-                    source={activeData.emoji}
-                    style={[
-                      styles.bgEmoji,
-                      {
-                        width: bgEmojiSize,
-                        height: bgEmojiSize,
-                      },
-                    ]}
-                    resizeMode="contain"
-                  />
-                ))}
-
               {/* Контент карточки */}
               <TouchableOpacity
                 onPress={handleVariantPress}
@@ -1059,85 +1040,125 @@ export default function StudyScreen() {
                 style={styles.variantTapArea}
               >
                 {activeData ? (
-                  <Animated.View
-                    style={{
-                      opacity: carouselOpacity,
-                      transform: [{ translateX: carouselX }],
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      zIndex: 2,
-                    }}
-                  >
-                    {/* Большая буква */}
-                    <Text
-                      style={[
-                        styles.bigLetter,
-                        {
-                          fontSize: bigLetterSize,
-                          color: activeLetterColor,
-                          lineHeight: bigLetterSize * 1.05,
-                        },
-                      ]}
+                  <>
+                    {/* ─── ВЕРХНЯЯ ЗОНА — КАРТИНКА (Сценарий 2 + 5) ─── */}
+                    <Animated.View
+                      style={{
+                        flex: 0.55,
+                        width: '100%',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        opacity: imageOpacity,
+                        transform: [{ scale: imageScale }],
+                        zIndex: 2,
+                      }}
                     >
-                      {activeLetter}
-                    </Text>
+                      {typeof activeData.emoji === 'string' ? (
+                        <Text
+                          pointerEvents="none"
+                          style={{
+                            fontSize: emojiSize,
+                            textAlign: 'center',
+                          }}
+                        >
+                          {activeData.emoji}
+                        </Text>
+                      ) : (
+                        <Image
+                          pointerEvents="none"
+                          source={activeData.emoji}
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                          }}
+                          resizeMode="contain"
+                        />
+                      )}
+                    </Animated.View>
 
-                    {/* Слово */}
-                    <View style={styles.wordRow}>
-                      {wordChars.map((ch, i) => {
-                        const anim = wordCharsAnims.current[i];
-                        if (!anim) return null;
-                        const displayCh = ch === ' ' ? '\u00A0' : ch;
-                        return (
-                          <Animated.Text
-                            key={`${wordKey}-${i}`}
-                            style={[
-                              styles.wordChar,
-                              {
-                                fontSize: bigWordSize,
-                                opacity: anim,
-                                transform: [
-                                  {
-                                    translateY: anim.interpolate({
-                                      inputRange: [0, 1],
-                                      outputRange: [30, 0],
-                                    }),
-                                  },
-                                  {
-                                    scale: anim.interpolate({
-                                      inputRange: [0, 1],
-                                      outputRange: [0.5, 1],
-                                    }),
-                                  },
-                                ],
-                              },
-                            ]}
-                          >
-                            {displayCh}
-                          </Animated.Text>
-                        );
-                      })}
-                    </View>
+                    {/* ─── НИЖНЯЯ ЗОНА — БУКВА + СЛОВО (Сценарий 2) ─── */}
+                    <Animated.View
+                      style={{
+                        flex: 0.45,
+                        width: '100%',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        opacity: carouselOpacity,
+                        transform: [{ translateX: carouselX }],
+                        zIndex: 2,
+                      }}
+                    >
+                      {/* Большая буква */}
+                      <Text
+                        style={[
+                          styles.bigLetter,
+                          {
+                            fontSize: bigLetterSize,
+                            color: activeLetterColor,
+                            lineHeight: bigLetterSize * 1.05,
+                          },
+                        ]}
+                      >
+                        {activeLetter}
+                      </Text>
 
-                    {/* Точки-индикаторы вариантов */}
-                    {hasMultipleVariants && (
-                      <View style={[styles.dotsRow, { marginTop: r.s(8) }]}>
-                        {activeVariants.map((_, i) => (
-                          <View
-                            key={i}
-                            style={{
-                              width: dotSize,
-                              height: dotSize,
-                              borderRadius: dotSize / 2,
-                              marginHorizontal: dotGap / 2,
-                              backgroundColor:
-                                i === activeVariantIdx ? activeLetterColor : '#D9CDB4',
-                            }}
-                          />
-                        ))}
+                      {/* Слово */}
+                      <View style={styles.wordRow}>
+                        {wordChars.map((ch, i) => {
+                          const anim = wordCharsAnims.current[i];
+                          if (!anim) return null;
+                          const displayCh = ch === ' ' ? '\u00A0' : ch;
+                          return (
+                            <Animated.Text
+                              key={`${wordKey}-${i}`}
+                              style={[
+                                styles.wordChar,
+                                {
+                                  fontSize: bigWordSize,
+                                  opacity: anim,
+                                  transform: [
+                                    {
+                                      translateY: anim.interpolate({
+                                        inputRange: [0, 1],
+                                        outputRange: [30, 0],
+                                      }),
+                                    },
+                                    {
+                                      scale: anim.interpolate({
+                                        inputRange: [0, 1],
+                                        outputRange: [0.5, 1],
+                                      }),
+                                    },
+                                  ],
+                                },
+                              ]}
+                            >
+                              {displayCh}
+                            </Animated.Text>
+                          );
+                        })}
                       </View>
-                    )}
-                  </Animated.View>
+
+                      {/* Точки-индикаторы вариантов */}
+                      {hasMultipleVariants && (
+                        <View style={[styles.dotsRow, { marginTop: r.s(8) }]}>
+                          {activeVariants.map((_, i) => (
+                            <View
+                              key={i}
+                              style={{
+                                width: dotSize,
+                                height: dotSize,
+                                borderRadius: dotSize / 2,
+                                marginHorizontal: dotGap / 2,
+                                backgroundColor:
+                                  i === activeVariantIdx ? activeLetterColor : '#D9CDB4',
+                              }}
+                            />
+                          ))}
+                        </View>
+                      )}
+                    </Animated.View>
+                  </>
                 ) : (
                   <View style={{ zIndex: 2, alignItems: 'center' }}>
                     <Text
@@ -1491,18 +1512,9 @@ const styles = StyleSheet.create({
   cornerBL: { bottom: 6, left: 6 },
   cornerBR: { bottom: 6, right: 6 },
 
-  bgEmoji: {
-    position: 'absolute',
-    opacity: 0.13,
-    zIndex: 1,
-    textAlign: 'center',
-  },
-
   variantTapArea: {
     flex: 1,
     width: '100%',
-    justifyContent: 'center',
-    alignItems: 'center',
     zIndex: 2,
   },
 
@@ -1520,7 +1532,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     maxWidth: '100%',
-    marginTop: 6,
+    marginTop: 4,
   },
   wordChar: {
     fontWeight: 'bold',
