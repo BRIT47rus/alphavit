@@ -7,6 +7,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
 import { APP_THEME } from '../utils/theme';
+import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 
 import {
   View,
@@ -886,8 +887,7 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
 
   topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    ...SCREEN_STYLES.topBar,
   },
   topTitle: {
     fontWeight: 'bold',
@@ -897,11 +897,7 @@ const styles = StyleSheet.create({
   scoreBox: {
     alignItems: 'center',
     backgroundColor: APP_THEME.surface,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 2,
-    elevation: 1,
+    ...SIZES.shadowSm,
   },
 
   starsBox: {

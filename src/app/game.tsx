@@ -7,6 +7,7 @@ import { Animated, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from
 import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
 import { APP_THEME } from '../utils/theme';
+import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 
 import {
   addStars,
@@ -426,19 +427,14 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
 
   topBar: {
-    flexDirection: 'row',
+    ...SCREEN_STYLES.topBar,
     justifyContent: 'space-between',
-    alignItems: 'center',
   },
 
   scoreBox: {
     alignItems: 'center',
     backgroundColor: APP_THEME.surface,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
-    elevation: 2,
+    ...SIZES.shadowSm,
   },
   scoreLabel: { color: APP_THEME.textSecondary, marginBottom: 1 },
   scoreValue: { fontWeight: 'bold', color: APP_THEME.accentBlue },

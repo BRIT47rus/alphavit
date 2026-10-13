@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { APP_THEME } from '../utils/theme';
+import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 
 import {
   View,
@@ -583,8 +584,7 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
 
   topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    ...SCREEN_STYLES.topBar,
     justifyContent: 'space-between',
   },
   topTitle: {

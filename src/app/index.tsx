@@ -8,6 +8,7 @@ import { isGameUnlocked } from '../utils/premium';
 import { useResponsive } from '../utils/responsive';
 import { addStars, getStars, updateStreak } from '../utils/storage';
 import { APP_THEME } from '../utils/theme';
+import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 
 import {
   View,
@@ -567,7 +568,7 @@ function declOfDays(n: number): string {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1 },
+  safeArea: { ...SCREEN_STYLES.safeArea },
 
   scrollContent: {
     flexGrow: 1,

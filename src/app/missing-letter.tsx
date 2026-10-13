@@ -6,6 +6,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
 import { APP_THEME } from '../utils/theme';
+import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 
 import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, Animated } from 'react-native';
 import { addStars, getStars, getBestScores, incrementBestScore } from '../utils/storage';
@@ -484,19 +485,14 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
 
   topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    ...SCREEN_STYLES.topBar,
     justifyContent: 'space-between',
   },
 
   scoreBox: {
     alignItems: 'center',
     backgroundColor: APP_THEME.surface,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
-    elevation: 2,
+    ...SIZES.shadowSm,
   },
   scoreLabel: { color: APP_THEME.textSecondary },
   scoreValue: { fontWeight: 'bold', color: APP_THEME.accentBlue },

@@ -7,6 +7,7 @@ import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
 import { addStars, getStars } from '../utils/storage';
 import { APP_THEME } from '../utils/theme';
+import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 
 import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
 
@@ -744,8 +745,7 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
 
   topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    ...SCREEN_STYLES.topBar,
     justifyContent: 'space-between',
   },
   topTitle: {

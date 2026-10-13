@@ -8,6 +8,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import { useResponsive } from '../utils/responsive';
+import { SCREEN_STYLES, SIZES } from '../utils/sharedStyles';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
 import { APP_THEME } from '../utils/theme';
 
@@ -196,17 +197,14 @@ const LETTER_VARIANTS: { [key: string]: LetterVariant[] } = {
   Ш: [
     { sound: 'ша', word: 'Шапка', emoji: require('../../assets/images/words/sh1.jpg') },
     { sound: 'ша', word: 'Шар', emoji: require('../../assets/images/words/sh2.jpg') },
-    { sound: 'ша', word: 'Шоколад', emoji: '🍫' },
   ],
   Щ: [
-    { sound: 'ща', word: 'Щенок', emoji: '🐶' },
-    { sound: 'ща', word: 'Щука', emoji: '🦈' },
-    { sound: 'ща', word: 'Щётка', emoji: '🪥' },
+    { sound: 'ща', word: 'Щука', emoji: require('../../assets/images/words/sha1.jpg') },
+    { sound: 'ща', word: 'Щётка', emoji: require('../../assets/images/words/sha2.jpg') },
   ],
   Ъ: [
     { sound: 'твёрдый знак', word: 'Подъезд', emoji: '🏢' },
     { sound: 'твёрдый знак', word: 'Въезд', emoji: '🚪' },
-    { sound: 'твёрдый знак', word: 'Объём', emoji: '📦' },
   ],
   Ы: [
     { sound: 'ы', word: 'Сыр', emoji: '🧀' },
@@ -217,14 +215,13 @@ const LETTER_VARIANTS: { [key: string]: LetterVariant[] } = {
     { sound: 'мягкий знак', word: 'Лось', emoji: '🫎' },
   ],
   Э: [
-    { sound: 'э', word: 'Эскимо', emoji: '🍦' },
-    { sound: 'э', word: 'Эму', emoji: '🦤' },
-    { sound: 'э', word: 'Экскаватор', emoji: '🚜' },
+    { sound: 'э', word: 'Эскимо', emoji: require('../../assets/images/words/ee1.jpg') },
+
+    { sound: 'э', word: 'Экскаватор', emoji: require('../../assets/images/words/ee2.jpg') },
   ],
   Ю: [
-    { sound: 'ю', word: 'Юбка', emoji: '👗' },
-    { sound: 'ю', word: 'Юла', emoji: '🪀' },
-    { sound: 'ю', word: 'Юнга', emoji: '⛵' },
+    { sound: 'ю', word: 'Юбка', emoji: require('../../assets/images/words/yu1.jpg') },
+    { sound: 'ю', word: 'Юла', emoji: require('../../assets/images/words/yu2.jpg') },
   ],
   Я: [
     { sound: 'я', word: 'Яблоко', emoji: '🍎' },
@@ -306,6 +303,53 @@ export default function StudyScreen() {
   // ─── ПОДСКАЗКИ ДЛЯ ПЕРВОГО ИСПОЛЬЗОВАНИЯ ─────────────
   const [showLetterHint, setShowLetterHint] = useState(false);
   const [showImageHint, setShowImageHint] = useState(false);
+
+  // ─── ФИЛЬТР ГЛАСНЫЕ/СОГЛАСНЫЕ ─────────────────────────
+  const [filterType, setFilterType] = useState<'all' | 'vowels' | 'consonants'>('all');
+  const filteredAlphabet = ALPHABET.filter((letter) => {
+    if (filterType === 'vowels') return VOWELS.includes(letter);
+    if (filterType === 'consonants') return !VOWELS.includes(letter);
+    return true;
+  });
+
+  // ─── СТИХИ/ПЕСЕНКИ НА БУКВУ ────────────────────────────
+  const RHYMES: { [key: string]: string } = {
+    А: 'А — арбуз, А — аист, А — астра, А — автобус!',
+    Б: 'Б — банан, Б — бабочка, Б — белка, Б — барабан!',
+    В: 'В — вода, В — ворона, В — ваза, В — велосипед!',
+    Г: 'Г — гриб, Г — груша, Г — гном, Г — гараж!',
+    Д: 'Д — дом, Д — дыня, Д — дорога, Д — дятел!',
+    Е: 'Е — ежевика, Е — енот, Е — егерь, Е — епископ!',
+    Ё: 'Ё — ёжик, Ё — ёлка, Ё — ёрш, Ё — ёжик колючий!',
+    Ж: 'Ж — жук, Ж — жираф, Ж — жаба, Ж — жемчуг!',
+    З: 'З — зебра, З — замок, З — зима, З — звезда!',
+    И: 'И — ива, И — индюк, И — игра, И — игрушка!',
+    Й: 'Й — йогурт, Й — йога, Й — йод, Й — йог!',
+    К: 'К — кот, К — корова, К — кит, К — коза!',
+    Л: 'Л — лев, Л — луна, Л — лимон, Л — лягушка!',
+    М: 'М — медведь, М — мышь, М — молоко, М — мяч!',
+    Н: 'Н — нос, Н — ночь, Н — нитка, Н — ножницы!',
+    О: 'О — облако, О — орех, О — овца, О — огурец!',
+    П: 'П — поезд, П — птица, П — помидор, П — пингвин!',
+    Р: 'Р — ракета, Р — рыба, Р — ромашка, Р — рак!',
+    С: 'С — солнце, С — сыр, С — собака, С — самолёт!',
+    Т: 'Т — тигр, Т — торт, Т — трава, Т — телефон!',
+    У: 'У — утка, У — ухо, У — улитка, У — уголь!',
+    Ф: 'Ф — флаг, Ф — фонарь, Ф — филин, Ф — фокус!',
+    Х: 'Х — хлеб, Х — хомяк, Х — хвост, Х — хоккей!',
+    Ц: 'Ц — цапля, Ц — цветок, Ц — цепь, Ц — цыплёнок!',
+    Ч: 'Ч — часы, Ч — чай, Ч — черепаха, Ч — чемодан!',
+    Ш: 'Ш — шар, Ш — школа, Ш — шоколад, Ш — шапка!',
+    Щ: 'Щ — щенок, Щ — щука, Щ — щётка, Щ — щи!',
+    Ъ: 'Ъ — твёрдый знак, Ъ — подъезд, Ъ — объём!',
+    Ы: 'Ы — мышь, Ы — сыр, Ы — тыква, Ы — рыба!',
+    Ь: 'Ь — мягкий знак, Ь — медведь, Ь — пень, Ь — слон!',
+    Э: 'Э — эхо, Э — эскимо, Э — эму, Э — экскаватор!',
+    Ю: 'Ю — юла, Ю — юбка, Ю — юнга, Ю — юмор!',
+    Я: 'Я — яблоко, Я — ягода, Я — яхта, Я — якорь!',
+  };
+  const [isRhymePlaying, setIsRhymePlaying] = useState(false);
+
   const [hintsShown, setHintsShown] = useState<{ letter: boolean; image: boolean }>({
     letter: false,
     image: false,
@@ -336,6 +380,22 @@ export default function StudyScreen() {
       await AsyncStorage.setItem(HINT_KEY, JSON.stringify(next));
     } catch {}
   };
+
+  // ─── ВОСПРОИЗВЕДЕНИЕ СТИХА/ПЕСЕНКИ ───────────────────
+  const playRhyme = useCallback((letter: string) => {
+    const rhyme = RHYMES[letter];
+    if (!rhyme) return;
+    playSfx('click');
+    Speech.stop();
+    setIsRhymePlaying(true);
+    Speech.speak(rhyme, {
+      language: 'ru-RU',
+      pitch: 1.2,
+      rate: 0.9,
+      onDone: () => setIsRhymePlaying(false),
+      onError: () => setIsRhymePlaying(false),
+    });
+  }, []);
 
   // Подсказка на букву — при первом клике на букву
   const showLetterHintOnce = useCallback(() => {
@@ -1111,6 +1171,32 @@ export default function StudyScreen() {
           </Text>
         </View>
 
+        {/* ─── ФИЛЬТР ГЛАСНЫЕ/СОГЛАСНЫЕ ───────────────────── */}
+        <View style={[styles.filterContainer, { paddingHorizontal: paddingH }]}>
+          {(
+            [
+              { key: 'all', label: 'Все', emoji: '🔤' },
+              { key: 'vowels', label: 'Гласные', emoji: '🅰️' },
+              { key: 'consonants', label: 'Согласные', emoji: '🔡' },
+            ] as const
+          ).map((f) => (
+            <TouchableOpacity
+              key={f.key}
+              onPress={() => {
+                playSfx('click');
+                setFilterType(f.key);
+              }}
+              style={[styles.filterButton, filterType === f.key && styles.filterButtonActive]}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={f.label}
+            >
+              <Text style={styles.filterEmoji}>{f.emoji}</Text>
+              <Text style={styles.filterLabel}>{f.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
         {/* ─── КНОПКИ УПРАВЛЕНИЯ ─────────────────────────── */}
         <View style={[styles.controlButtons, { paddingHorizontal: paddingH }]}>
           <TouchableOpacity
@@ -1127,6 +1213,22 @@ export default function StudyScreen() {
           >
             <Text style={styles.controlButtonEmoji}>🔄</Text>
             <Text style={styles.controlButtonText}>Повторить</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => activeLetter && playRhyme(activeLetter)}
+            disabled={!activeLetter || isRhymePlaying}
+            style={[
+              styles.controlButton,
+              styles.rhymeButton,
+              (!activeLetter || isRhymePlaying) && styles.controlButtonDisabled,
+            ]}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Стих или песенка на букву"
+          >
+            <Text style={styles.controlButtonEmoji}>🎵</Text>
+            <Text style={styles.controlButtonText}>{isRhymePlaying ? 'Играет...' : 'Стих'}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -1398,7 +1500,7 @@ export default function StudyScreen() {
             {/* ─── ПРАВАЯ КОЛОНКА ────────────────────── */}
             <View style={[styles.lettersColumn, { flex: gridRatio }]}>
               <View style={styles.grid} onLayout={(e) => setGridLayout(e.nativeEvent.layout)}>
-                {ALPHABET.map((letter, index) => {
+                {filteredAlphabet.map((letter, index) => {
                   const isActive = activeLetter === letter;
                   const isStudied = studied.has(letter) && !isActive;
                   const hasVideo = !!VIDEO_MAP[letter];
@@ -1987,6 +2089,40 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: 'bold',
     color: '#FFFFFF',
+  },
+  rhymeButton: {
+    backgroundColor: APP_THEME.accentGreen,
+  },
+
+  // ─── Фильтр гласные/согласные ─────────────────────────
+  filterContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 8,
+    paddingBottom: 6,
+  },
+  filterButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.6)',
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  filterButtonActive: {
+    backgroundColor: APP_THEME.accentYellow,
+    borderColor: APP_THEME.accentGold,
+  },
+  filterEmoji: {
+    fontSize: 14,
+    marginRight: 4,
+  },
+  filterLabel: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: APP_THEME.textPrimary,
   },
 
   // ─── Подсказки для первого использования ──────────────
