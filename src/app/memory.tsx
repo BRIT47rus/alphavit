@@ -1,4 +1,5 @@
 import * as Speech from 'expo-speech';
+import BackButton from '../components/BackButton';
 import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -163,7 +164,7 @@ export default function MemoryScreen() {
 
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
-  const topBarH = r.s(r.isSmall ? 42 : 48);
+  const topBarH = r.s(r.isSmall ? 44 : 52);
 
   const panelW = r.isSmall ? r.s(78) : r.isTablet ? r.s(150) : r.s(110);
   const colGap = r.s(8);
@@ -386,29 +387,7 @@ export default function MemoryScreen() {
       <View style={styles.safeArea}>
         {/* Шапка */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
-          <TouchableOpacity
-            style={{
-              width: r.s(44),
-              height: topBarH,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-            onPress={() => {
-              playSfx('click');
-              router.back();
-            }}
-          >
-            <Text
-              style={{
-                fontSize: backBtnSize,
-                color: APP_THEME.accentBlue,
-                fontWeight: 'bold',
-                lineHeight: backBtnSize + 2,
-              }}
-            >
-              ←
-            </Text>
-          </TouchableOpacity>
+          <BackButton />
 
           <Text style={[styles.topTitle, { fontSize: topTitleSize }]}>Мемори</Text>
 

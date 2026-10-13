@@ -1,6 +1,7 @@
 import * as Speech from 'expo-speech';
 import AdBanner from '../components/AdBanner';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import BackButton from '../components/BackButton';
 import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Svg, { Path } from 'react-native-svg';
@@ -169,33 +170,32 @@ const LETTER_VARIANTS: { [key: string]: LetterVariant[] } = {
     { sound: 'тэ', word: 'Трактор', emoji: require('../../assets/images/words/t3.jpg') },
   ],
   У: [
-    { sound: 'у', word: 'Утка', emoji: require('../../assets/images/words/u1.jpg') },
-    { sound: 'у', word: 'Улитка', emoji: '🐌' },
-    { sound: 'у', word: 'Уж', emoji: '🐍' },
+    { sound: 'у', word: 'Утенок', emoji: require('../../assets/images/words/u1.jpg') },
+    { sound: 'у', word: 'Улитка', emoji: require('../../assets/images/words/u2.jpg') },
   ],
   Ф: [
-    { sound: 'эф', word: 'Футбол', emoji: '⚽' },
-    { sound: 'эф', word: 'Фламинго', emoji: '🦩' },
-    { sound: 'эф', word: 'Фотоаппарат', emoji: '📷' },
+    { sound: 'эф', word: 'Фламинго', emoji: require('../../assets/images/words/f1.jpg') },
+    { sound: 'эф', word: 'Фотоаппарат', emoji: require('../../assets/images/words/f2.jpg') },
+    { sound: 'эф', word: 'Фонарь', emoji: require('../../assets/images/words/f3.jpg') },
   ],
   Х: [
-    { sound: 'ха', word: 'Хлеб', emoji: '🍞' },
-    { sound: 'ха', word: 'Хомяк', emoji: '🐹' },
-    { sound: 'ха', word: 'Хоккей', emoji: '🏒' },
+    { sound: 'ха', word: 'Хлеб', emoji: require('../../assets/images/words/h1.jpg') },
+    { sound: 'ха', word: 'Халат', emoji: require('../../assets/images/words/h2.jpg') },
+    { sound: 'ха', word: 'Холодильник', emoji: require('../../assets/images/words/h3.jpg') },
   ],
   Ц: [
-    { sound: 'цэ', word: 'Цветок', emoji: '🌸' },
-    { sound: 'цэ', word: 'Цыплёнок', emoji: '🐤' },
-    { sound: 'цэ', word: 'Цапля', emoji: '🦢' },
+    { sound: 'цэ', word: 'Цветок', emoji: require('../../assets/images/words/ce1.jpg') },
+    { sound: 'цэ', word: 'Цыплёнок', emoji: require('../../assets/images/words/ce2.jpg') },
+    { sound: 'цэ', word: 'Цирк', emoji: require('../../assets/images/words/ce3.jpg') },
   ],
   Ч: [
-    { sound: 'че', word: 'Часы', emoji: '⏰' },
-    { sound: 'че', word: 'Черепаха', emoji: '🐢' },
-    { sound: 'че', word: 'Чеснок', emoji: '🧄' },
+    { sound: 'че', word: 'Часы', emoji: require('../../assets/images/words/ch1.jpg') },
+    { sound: 'че', word: 'Черепаха', emoji: require('../../assets/images/words/ch2.jpg') },
+    { sound: 'че', word: 'Чайник', emoji: require('../../assets/images/words/ch3.jpg') },
   ],
   Ш: [
-    { sound: 'ша', word: 'Шапка', emoji: '🧢' },
-    { sound: 'ша', word: 'Шар', emoji: '🏀' },
+    { sound: 'ша', word: 'Шапка', emoji: require('../../assets/images/words/sh1.jpg') },
+    { sound: 'ша', word: 'Шар', emoji: require('../../assets/images/words/sh2.jpg') },
     { sound: 'ша', word: 'Шоколад', emoji: '🍫' },
   ],
   Щ: [
@@ -299,6 +299,87 @@ export default function StudyScreen() {
   const r = useResponsive();
   const [activeLetter, setActiveLetter] = useState<string | null>(null);
   const [studied, setStudied] = useState<Set<string>>(new Set());
+  const [showAll, setShowAll] = useState(false);
+  const [showAllIndex, setShowAllIndex] = useState(0);
+  const showAllTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // ─── ПОДСКАЗКИ ДЛЯ ПЕРВОГО ИСПОЛЬЗОВАНИЯ ─────────────
+  const [showLetterHint, setShowLetterHint] = useState(false);
+  const [showImageHint, setShowImageHint] = useState(false);
+  const [hintsShown, setHintsShown] = useState<{ letter: boolean; image: boolean }>({
+    letter: false,
+    image: false,
+  });
+  const [activeLetterPos, setActiveLetterPos] = useState<{ x: number; y: number } | null>(null);
+  const [cardColumnPos, setCardColumnPos] = useState<{
+    x: number;
+    y: number;
+    width: number;
+  } | null>(null);
+  const letterPositionsRef = useRef<Map<string, { x: number; y: number }>>(new Map());
+
+  const HINT_KEY = '@alphabet_hints_shown';
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(HINT_KEY);
+        if (raw) {
+          setHintsShown(JSON.parse(raw));
+        }
+      } catch {}
+    })();
+  }, []);
+
+  const saveHintsShown = async (next: { letter: boolean; image: boolean }) => {
+    try {
+      await AsyncStorage.setItem(HINT_KEY, JSON.stringify(next));
+    } catch {}
+  };
+
+  // Подсказка на букву — при первом клике на букву
+  const showLetterHintOnce = useCallback(() => {
+    setHintsShown((prev) => {
+      if (!prev.letter && activeLetterPos) {
+        setShowLetterHint(true);
+        const next = { ...prev, letter: true };
+        saveHintsShown(next);
+        setTimeout(() => setShowLetterHint(false), 3500);
+        return next;
+      }
+      return prev;
+    });
+  }, [activeLetterPos]);
+
+  // Установить позицию активной буквы из сохранённых
+  const updateActiveLetterPos = useCallback((letter: string) => {
+    const pos = letterPositionsRef.current.get(letter);
+    if (pos) {
+      setActiveLetterPos(pos);
+    }
+  }, []);
+
+  // Подсказка на картинку — при первом заходе в study
+  const showImageHintOnce = useCallback(() => {
+    setHintsShown((prev) => {
+      if (!prev.image && cardColumnPos) {
+        setShowImageHint(true);
+        const next = { ...prev, image: true };
+        saveHintsShown(next);
+        setTimeout(() => setShowImageHint(false), 3500);
+        return next;
+      }
+      return prev;
+    });
+  }, [cardColumnPos]);
+
+  // Показать подсказку на картинку при первом заходе в study
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      showImageHintOnce();
+    }, 800);
+    return () => clearTimeout(timer);
+  }, []);
 
   const [playingLetter, setPlayingLetter] = useState<string | null>(null);
   const [expandedLetter, setExpandedLetter] = useState<string | null>(null);
@@ -704,6 +785,11 @@ export default function StudyScreen() {
           easing: Easing.inOut(Easing.ease),
           useNativeDriver: true,
         }).start();
+        // Показать подсказку о повторном клике после переворота
+        setTimeout(() => {
+          updateActiveLetterPos(letter);
+          setTimeout(() => showLetterHintOnce(), 100);
+        }, 600);
       }
       setPlayingLetter(letter);
     } else {
@@ -715,6 +801,85 @@ export default function StudyScreen() {
       }
     }
   };
+
+  // ─── ПОВТОРИТЬ СЛОВО ──────────────────────────────────
+  const handleRepeatWord = useCallback(() => {
+    if (!activeLetter) return;
+    playSfx('click');
+    Speech.stop();
+    const variants = LETTER_VARIANTS[activeLetter] || [];
+    const variantIdx = variantIndices[activeLetter] || 0;
+    const data = variants[variantIdx] || { sound: activeLetter, word: activeLetter };
+    Speech.speak(`${data.sound}, ${data.word}`, {
+      language: 'ru-RU',
+      pitch: 1.1,
+      rate: 0.85,
+    });
+    startWordTyping(`${activeLetter} — ${data.word}`);
+  }, [activeLetter, variantIndices, startWordTyping]);
+
+  // ─── ПОКАЗАТЬ ВСЕ (последовательный показ букв) ─────────
+  const stopShowAll = useCallback(() => {
+    if (showAllTimerRef.current) {
+      clearTimeout(showAllTimerRef.current);
+      showAllTimerRef.current = null;
+    }
+    setShowAll(false);
+    setShowAllIndex(0);
+    Speech.stop();
+    setActiveLetter(null);
+  }, []);
+
+  const handleShowAll = useCallback(() => {
+    if (showAll) {
+      stopShowAll();
+      return;
+    }
+    playSfx('click');
+    Speech.stop();
+    setShowAll(true);
+    setShowAllIndex(0);
+    setActiveLetter(ALPHABET[0]);
+
+    let idx = 0;
+    const showNext = () => {
+      if (idx >= ALPHABET.length) {
+        setShowAll(false);
+        setShowAllIndex(0);
+        setActiveLetter(null);
+        return;
+      }
+      const letter = ALPHABET[idx];
+      setActiveLetter(letter);
+      updateBgGlow(letter);
+
+      const variants = LETTER_VARIANTS[letter] || [];
+      const variantIdx = variantIndices[letter] || 0;
+      const data = variants[variantIdx] || { sound: letter, word: letter };
+      Speech.speak(`${data.sound}, ${data.word}`, {
+        language: 'ru-RU',
+        pitch: 1.1,
+        rate: 0.85,
+      });
+      startWordTyping(`${letter} — ${data.word}`);
+
+      idx++;
+      setShowAllIndex(idx);
+      showAllTimerRef.current = setTimeout(showNext, 2200);
+    };
+
+    showAllTimerRef.current = setTimeout(showNext, 400);
+  }, [showAll, stopShowAll, variantIndices, updateBgGlow, startWordTyping]);
+
+  // Cleanup showAll при уходе с экрана
+  useEffect(() => {
+    return () => {
+      if (showAllTimerRef.current) {
+        clearTimeout(showAllTimerRef.current);
+        showAllTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const handleVariantPress = useCallback(() => {
     if (!activeLetter) return;
@@ -928,29 +1093,55 @@ export default function StudyScreen() {
       <SafeAreaView style={styles.safeArea}>
         {/* ВЕРХНЯЯ ПАНЕЛЬ */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+          <BackButton />
+        </View>
+
+        {/* ─── ПРОГРЕСС-БАР ИЗУЧЕНИЯ ─────────────────────── */}
+        <View style={[styles.progressBarContainer, { paddingHorizontal: paddingH }]}>
+          <View style={styles.progressBarTrack}>
+            <View
+              style={[
+                styles.progressBarFill,
+                { width: `${(studied.size / ALPHABET.length) * 100}%` },
+              ]}
+            />
+          </View>
+          <Text style={styles.progressBarText}>
+            Изучено: {studied.size} / {ALPHABET.length}
+          </Text>
+        </View>
+
+        {/* ─── КНОПКИ УПРАВЛЕНИЯ ─────────────────────────── */}
+        <View style={[styles.controlButtons, { paddingHorizontal: paddingH }]}>
           <TouchableOpacity
-            onPress={handleBack}
-            activeOpacity={0.7}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            onPress={handleRepeatWord}
+            disabled={!activeLetter}
             style={[
-              styles.backButton,
-              {
-                width: backBtnW,
-                height: backBtnH,
-                borderRadius: backBtnRadius,
-              },
+              styles.controlButton,
+              styles.repeatButton,
+              !activeLetter && styles.controlButtonDisabled,
             ]}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Повторить слово"
           >
-            <Svg width={backArrowSize} height={backArrowSize} viewBox="0 0 24 24">
-              <Path
-                d="M15 4 L7 12 L15 20"
-                stroke={APP_THEME.accentBlue}
-                strokeWidth={3}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-              />
-            </Svg>
+            <Text style={styles.controlButtonEmoji}>🔄</Text>
+            <Text style={styles.controlButtonText}>Повторить</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={handleShowAll}
+            style={[
+              styles.controlButton,
+              styles.showAllButton,
+              showAll && styles.controlButtonActive,
+            ]}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={showAll ? 'Остановить' : 'Показать все буквы'}
+          >
+            <Text style={styles.controlButtonEmoji}>{showAll ? '⏹️' : '▶️'}</Text>
+            <Text style={styles.controlButtonText}>{showAll ? 'Стоп' : 'Показать все'}</Text>
           </TouchableOpacity>
         </View>
 
@@ -967,6 +1158,13 @@ export default function StudyScreen() {
           >
             {/* ─── ЛЕВАЯ КОЛОНКА — КАРТОЧКА-РАМКА ──────── */}
             <Animated.View
+              onLayout={(e) => {
+                setCardColumnPos({
+                  x: e.nativeEvent.layout.x,
+                  y: e.nativeEvent.layout.y,
+                  width: e.nativeEvent.layout.width,
+                });
+              }}
               style={[
                 styles.displayColumn,
                 {
@@ -1064,15 +1262,16 @@ export default function StudyScreen() {
                           {activeData.emoji}
                         </Text>
                       ) : (
-                        <Image
-                          pointerEvents="none"
-                          source={activeData.emoji}
-                          style={{
-                            width: '100%',
-                            height: '100%',
-                          }}
-                          resizeMode="contain"
-                        />
+                        <View pointerEvents="none" style={{ width: '100%', height: '100%' }}>
+                          <Image
+                            source={activeData.emoji}
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                            }}
+                            resizeMode="contain"
+                          />
+                        </View>
                       )}
                     </Animated.View>
 
@@ -1225,6 +1424,18 @@ export default function StudyScreen() {
                   return (
                     <View
                       key={index}
+                      onLayout={(e) => {
+                        letterPositionsRef.current.set(letter, {
+                          x: e.nativeEvent.layout.x + e.nativeEvent.layout.width / 2,
+                          y: e.nativeEvent.layout.y,
+                        });
+                        if (letter === activeLetter) {
+                          setActiveLetterPos({
+                            x: e.nativeEvent.layout.x + e.nativeEvent.layout.width / 2,
+                            y: e.nativeEvent.layout.y,
+                          });
+                        }
+                      }}
                       style={{
                         width: cellSize,
                         height: cellSize,
@@ -1344,6 +1555,8 @@ export default function StudyScreen() {
                                 borderRadius: cellRadius,
                               }}
                               activeOpacity={0.85}
+                              accessibilityRole="button"
+                              accessibilityLabel={`Буква ${letter}`}
                             />
                           </View>
                         ) : (
@@ -1360,6 +1573,8 @@ export default function StudyScreen() {
                             ]}
                             onPress={() => handleLetterPress(letter, index)}
                             activeOpacity={0.7}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Буква ${letter}`}
                           >
                             <Text
                               style={{
@@ -1380,6 +1595,80 @@ export default function StudyScreen() {
             </View>
           </View>
         </View>
+
+        {/* ─── ПОДСКАЗКА НА БУКВУ (над нажатой буквой) ──── */}
+        {showLetterHint && activeLetterPos && (
+          <View style={styles.hintOverlay} pointerEvents="none">
+            <View
+              style={[
+                styles.hintArrow,
+                {
+                  left: activeLetterPos.x - 20,
+                  top: activeLetterPos.y - 55,
+                },
+              ]}
+            >
+              <Svg width={40} height={40} viewBox="0 0 24 24">
+                <Path
+                  d="M12 4 L12 20 M12 20 L5 13 M12 20 L19 13"
+                  stroke="#FFD93D"
+                  strokeWidth={3}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  fill="none"
+                />
+              </Svg>
+            </View>
+            <View
+              style={[
+                styles.hintText,
+                {
+                  left: Math.max(10, activeLetterPos.x - 60),
+                  top: activeLetterPos.y - 100,
+                },
+              ]}
+            >
+              <Text style={styles.hintTextInner}>Нажми ещё раз!</Text>
+            </View>
+          </View>
+        )}
+
+        {/* ─── ПОДСКАЗКА НА КАРТИНКУ (над левой колонкой) ── */}
+        {showImageHint && cardColumnPos && (
+          <View style={styles.hintOverlay} pointerEvents="none">
+            <View
+              style={[
+                styles.hintArrow,
+                {
+                  left: cardColumnPos.x + cardColumnPos.width / 2 - 20,
+                  top: cardColumnPos.y - 55,
+                },
+              ]}
+            >
+              <Svg width={40} height={40} viewBox="0 0 24 24">
+                <Path
+                  d="M20 12 L4 12 M4 12 L11 5 M4 12 L11 19"
+                  stroke="#FFD93D"
+                  strokeWidth={3}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  fill="none"
+                />
+              </Svg>
+            </View>
+            <View
+              style={[
+                styles.hintText,
+                {
+                  left: Math.max(10, cardColumnPos.x + cardColumnPos.width / 2 - 60),
+                  top: cardColumnPos.y - 100,
+                },
+              ]}
+            >
+              <Text style={styles.hintTextInner}>Нажми на картинку!</Text>
+            </View>
+          </View>
+        )}
 
         {/* БАННЕР СНИЗУ */}
         {r.isWeb && <AdBanner height={bannerHeight} />}
@@ -1631,5 +1920,99 @@ const styles = StyleSheet.create({
   expandedCloseText: {
     fontWeight: 'bold',
     color: '#333',
+  },
+
+  // ─── Прогресс-бар изучения ──────────────────────────────
+  progressBarContainer: {
+    paddingTop: 6,
+    paddingBottom: 6,
+  },
+  progressBarTrack: {
+    height: 14,
+    backgroundColor: 'rgba(255,255,255,0.6)',
+    borderRadius: 7,
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: 'rgba(0,0,0,0.08)',
+  },
+  progressBarFill: {
+    height: '100%',
+    backgroundColor: APP_THEME.accentGreen,
+    borderRadius: 5,
+  },
+  progressBarText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: APP_THEME.textSecondary,
+    textAlign: 'center',
+    marginTop: 4,
+  },
+
+  // ─── Кнопки управления ─────────────────────────────────
+  controlButtons: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 10,
+    paddingBottom: 8,
+  },
+  controlButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  repeatButton: {
+    backgroundColor: APP_THEME.accentBlue,
+  },
+  showAllButton: {
+    backgroundColor: APP_THEME.accentPurple,
+  },
+  controlButtonActive: {
+    backgroundColor: APP_THEME.accentRed,
+  },
+  controlButtonDisabled: {
+    opacity: 0.5,
+  },
+  controlButtonEmoji: {
+    fontSize: 16,
+    marginRight: 6,
+  },
+  controlButtonText: {
+    fontSize: 13,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+  },
+
+  // ─── Подсказки для первого использования ──────────────
+  hintOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 1000,
+  },
+  hintArrow: {
+    position: 'absolute',
+    width: 40,
+    height: 40,
+  },
+  hintText: {
+    position: 'absolute',
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+  },
+  hintTextInner: {
+    color: '#FFD93D',
+    fontSize: 14,
+    fontWeight: 'bold',
   },
 });

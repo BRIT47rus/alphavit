@@ -372,6 +372,8 @@ export default function HomeScreen() {
                 onPress={handleAdReward}
                 disabled={adBusy}
                 activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={adRewardAvailable ? "Посмотреть видео, получить 5 звёзд" : "Следующая награда скоро"}
               >
                 {adBusy ? (
                   <ActivityIndicator color="#FFFFFF" size="small" />
@@ -396,6 +398,8 @@ export default function HomeScreen() {
               ]}
               onPress={() => router.push('/parents')}
               activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Настройки для родителей"
             >
               <Text style={{ fontSize: actionIconSize }}>⚙️</Text>
             </TouchableOpacity>
@@ -419,6 +423,8 @@ export default function HomeScreen() {
                   ]}
                   onPress={() => handleGamePress(game)}
                   activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${game.title}${unlocked[game.id] === false ? ' (закрыта)' : ''}`}
                 >
                   <Text
                     style={[
@@ -466,6 +472,8 @@ export default function HomeScreen() {
               ]}
               onPress={() => router.push('/trophies')}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Трофеи"
             >
               <Text
                 style={[

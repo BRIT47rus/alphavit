@@ -1,4 +1,5 @@
 import * as Speech from 'expo-speech';
+import BackButton from '../components/BackButton';
 import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Svg, { Path } from 'react-native-svg';
@@ -665,29 +666,7 @@ export default function SyllablesScreen() {
       <SafeAreaView style={styles.safeArea}>
         {/* Шапка */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
-          <TouchableOpacity
-            style={{
-              width: r.s(44),
-              height: topBarH,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-            onPress={() => {
-              playSfx('click');
-              router.back();
-            }}
-          >
-            <Text
-              style={{
-                fontSize: backBtnSize,
-                color: APP_THEME.accentBlue,
-                fontWeight: 'bold',
-                lineHeight: backBtnSize + 2,
-              }}
-            >
-              ←
-            </Text>
-          </TouchableOpacity>
+          <BackButton />
 
           <Text
             style={[
