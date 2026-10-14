@@ -501,7 +501,7 @@ export default function BuildWordScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1 },
+  safeArea: { ...SCREEN_STYLES.safeArea },
 
   topBar: {
     ...SCREEN_STYLES.topBar,
@@ -541,23 +541,19 @@ const styles = StyleSheet.create({
   slotEmpty: {
     backgroundColor: APP_THEME.surfaceMuted,
     borderWidth: 3,
-    borderColor: '#D9CDB4',
+    borderColor: APP_THEME.borderWarm,
     borderStyle: 'dashed',
   },
   slotFilled: {
     backgroundColor: APP_THEME.accentGreen,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.2,
-    shadowRadius: 5,
-    elevation: 4,
+    ...SIZES.shadowMd,
   },
   slotText: {
     fontWeight: 'bold',
     color: APP_THEME.surface,
   },
   slotPlaceholder: {
-    color: '#D9CDB4',
+    color: APP_THEME.borderWarm,
   },
 
   syllablesRow: {
@@ -569,11 +565,7 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.accentBlue,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    elevation: 5,
+    ...SIZES.shadowMd,
   },
   syllableUsed: {
     backgroundColor: APP_THEME.surfaceMuted,

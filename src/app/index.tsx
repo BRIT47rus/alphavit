@@ -38,25 +38,25 @@ type GameEntry = {
 };
 
 const GAMES: GameEntry[] = [
-  { id: 'study', title: 'Алфавит', emoji: '📚', color: '#4D96FF', route: '/study' },
-  { id: 'bubbles', title: 'Шарики', emoji: '🫧', color: '#A66DD4', route: '/bubbles' },
-  { id: 'match3', title: '3 в ряд', emoji: '🧩', color: '#3BC9DB', route: '/match3' },
-  { id: 'game', title: 'Найди букву', emoji: '🎮', color: '#FF6B6B', route: '/game' },
-  { id: 'syllables', title: 'Слоги', emoji: '📖', color: '#6BCB77', route: '/syllables' },
-  { id: 'build-word', title: 'Собери слово', emoji: '🧱', color: '#E67E22', route: '/build-word' },
+  { id: 'study', title: 'Алфавит', emoji: '📚', color: APP_THEME.accentBlue, route: '/study' },
+  { id: 'bubbles', title: 'Шарики', emoji: '🫧', color: APP_THEME.accentPurple, route: '/bubbles' },
+  { id: 'match3', title: '3 в ряд', emoji: '🧩', color: APP_THEME.accentCyan, route: '/match3' },
+  { id: 'game', title: 'Найди букву', emoji: '🎮', color: APP_THEME.accentRed, route: '/game' },
+  { id: 'syllables', title: 'Слоги', emoji: '📖', color: APP_THEME.accentGreen, route: '/syllables' },
+  { id: 'build-word', title: 'Собери слово', emoji: '🧱', color: APP_THEME.accentDeepOrange, route: '/build-word' },
   {
     id: 'missing-letter',
     title: 'Буква потерялась',
     emoji: '❓',
-    color: '#E74C3C',
+    color: APP_THEME.danger,
     route: '/missing-letter',
   },
-  { id: 'memory', title: 'Мемори', emoji: '🎴', color: '#9B59B6', route: '/memory' },
+  { id: 'memory', title: 'Мемори', emoji: '🎴', color: APP_THEME.accentViolet, route: '/memory' },
   {
     id: 'trace-letter',
     title: 'Обведи букву',
     emoji: '✏️',
-    color: '#1ABC9C',
+    color: APP_THEME.accentEmerald,
     route: '/trace-letter',
   },
 ];
@@ -377,7 +377,7 @@ export default function HomeScreen() {
                 accessibilityLabel={adRewardAvailable ? "Посмотреть видео, получить 5 звёзд" : "Следующая награда скоро"}
               >
                 {adBusy ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
+                  <ActivityIndicator color={APP_THEME.surface} size="small" />
                 ) : (
                   <Text style={{ fontSize: actionIconSize }}>
                     {adRewardAvailable ? '🎬' : '⏳'}
@@ -529,7 +529,7 @@ export default function HomeScreen() {
                   activeOpacity={0.85}
                 >
                   {streakModal.doubling ? (
-                    <ActivityIndicator color="#FFFFFF" />
+                    <ActivityIndicator color={APP_THEME.surface} />
                   ) : (
                     <>
                       <Text style={styles.modalDoubleEmoji}>🎬</Text>
@@ -599,22 +599,14 @@ const styles = StyleSheet.create({
   adButton: {
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    elevation: 3,
+    ...SIZES.shadowMd,
   },
 
   parentsButton: {
     backgroundColor: APP_THEME.surface,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
+    ...SIZES.shadowSm,
   },
 
   buttonsRow: {
@@ -628,11 +620,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.18,
-    shadowRadius: 5,
-    elevation: 4,
+    ...SIZES.shadowMd,
     position: 'relative',
   },
   buttonEmoji: {},
@@ -664,11 +652,7 @@ const styles = StyleSheet.create({
     maxWidth: 440,
     borderWidth: 4,
     borderColor: APP_THEME.accentGold,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.35,
-    shadowRadius: 20,
-    elevation: 16,
+    ...SIZES.shadowXl,
   },
   modalEmoji: { fontSize: 64, marginBottom: 6 },
   modalTitle: {
@@ -686,7 +670,7 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.surfaceLight,
     paddingHorizontal: 28,
     paddingVertical: 10,
-    borderRadius: 20,
+    borderRadius: SIZES.radiusLg,
     marginBottom: 14,
     flexDirection: 'row',
     alignItems: 'center',
@@ -699,7 +683,7 @@ const styles = StyleSheet.create({
   modalDoubledBadge: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#FFFFFF',
+    color: APP_THEME.surface,
     backgroundColor: APP_THEME.accentGreen,
     paddingHorizontal: 8,
     paddingVertical: 2,
@@ -715,14 +699,10 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.accentPurple,
     paddingHorizontal: 20,
     paddingVertical: 12,
-    borderRadius: 20,
+    borderRadius: SIZES.radiusLg,
     marginBottom: 10,
     width: '100%',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-    elevation: 4,
+    ...SIZES.shadowMd,
   },
   modalDoubleEmoji: {
     fontSize: 22,
@@ -731,7 +711,7 @@ const styles = StyleSheet.create({
   modalDoubleText: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#FFFFFF',
+    color: APP_THEME.surface,
     flexShrink: 1,
   },
 
@@ -740,11 +720,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     backgroundColor: APP_THEME.accentGreen,
     borderRadius: 22,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    elevation: 5,
+    ...SIZES.shadowMd,
   },
   modalButtonText: {
     fontSize: 17,

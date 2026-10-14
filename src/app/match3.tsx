@@ -20,11 +20,11 @@ type TileType = {
 };
 
 const TILES: TileType[] = [
-  { emoji: '🍉', letter: 'А', syllables: ['АР', 'БУЗ'], color: '#FF6B6B' },
-  { emoji: '🍌', letter: 'Б', syllables: ['БА', 'НАН'], color: '#FFB800' },
-  { emoji: '🏠', letter: 'Д', syllables: ['ДОМ'], color: '#4D96FF' },
-  { emoji: '🌙', letter: 'Л', syllables: ['ЛУ', 'НА'], color: '#A66DD4' },
-  { emoji: '🌲', letter: 'Е', syllables: ['ЕЛЬ'], color: '#6BCB77' },
+  { emoji: '🍉', letter: 'А', syllables: ['АР', 'БУЗ'], color: APP_THEME.accentRed },
+  { emoji: '🍌', letter: 'Б', syllables: ['БА', 'НАН'], color: APP_THEME.accentGold },
+  { emoji: '🏠', letter: 'Д', syllables: ['ДОМ'], color: APP_THEME.accentBlue },
+  { emoji: '🌙', letter: 'Л', syllables: ['ЛУ', 'НА'], color: APP_THEME.accentPurple },
+  { emoji: '🌲', letter: 'Е', syllables: ['ЕЛЬ'], color: APP_THEME.accentGreen },
 ];
 
 const GRID_SIZE = 4;
@@ -774,7 +774,7 @@ export default function Match3Screen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1 },
+  safeArea: { ...SCREEN_STYLES.safeArea },
 
   topBar: {
     ...SCREEN_STYLES.topBar,
@@ -817,11 +817,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 2,
-    elevation: 1,
+    ...SIZES.shadowSm,
   },
   collectEmoji: {},
   collectLetter: { fontWeight: 'bold' },
@@ -833,11 +829,7 @@ const styles = StyleSheet.create({
   },
   gridWrapper: {
     backgroundColor: APP_THEME.surface,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
+    ...SIZES.shadowSm,
   },
   gridRow: { flexDirection: 'row' },
   cellWrap: { justifyContent: 'center', alignItems: 'center' },
@@ -854,11 +846,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderColor: APP_THEME.accentYellow,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-    elevation: 3,
+    ...SIZES.shadowMd,
   },
   progressValue: {
     fontWeight: 'bold',
@@ -879,11 +867,7 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.12,
-    shadowRadius: 5,
-    elevation: 3,
+    ...SIZES.shadowMd,
   },
   shuffleLabel: {
     color: APP_THEME.textSecondary,
@@ -902,11 +886,7 @@ const styles = StyleSheet.create({
   bannerCard: {
     backgroundColor: APP_THEME.surface,
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.25,
-    shadowRadius: 14,
-    elevation: 12,
+    ...SIZES.shadowLg,
     borderColor: APP_THEME.accentGold,
   },
   bannerLetter: {

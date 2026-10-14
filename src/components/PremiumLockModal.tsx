@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { showRewardedAd } from '../utils/ads';
+import { SIZES } from '../utils/sharedStyles';
 import { APP_THEME } from '../utils/theme';
 
 import {
@@ -137,7 +138,7 @@ export default function PremiumLockModal({
             activeOpacity={0.85}
           >
             {busy ? (
-              <ActivityIndicator color="#FFFFFF" style={{ marginRight: 14 }} />
+              <ActivityIndicator color={APP_THEME.surface} style={{ marginRight: 14 }} />
             ) : (
               <Text style={styles.optionEmoji}>🎬</Text>
             )}
@@ -179,11 +180,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 4,
     borderColor: APP_THEME.accentGold,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.35,
-    shadowRadius: 20,
-    elevation: 16,
+    ...SIZES.shadowXl,
   },
   lockEmoji: { fontSize: 56, marginBottom: 4 },
   title: {
@@ -208,11 +205,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 18,
     marginBottom: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-    elevation: 4,
+    ...SIZES.shadowMd,
   },
   starOption: {
     backgroundColor: APP_THEME.accentYellow,
@@ -233,11 +226,11 @@ const styles = StyleSheet.create({
   optionTitle: {
     fontSize: 17,
     fontWeight: 'bold',
-    color: '#FFFFFF',
+    color: APP_THEME.surface,
   },
   optionSubtitle: {
     fontSize: 12,
-    color: '#FFFFFF',
+    color: APP_THEME.surface,
     opacity: 0.9,
     marginTop: 2,
   },

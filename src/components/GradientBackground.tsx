@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Animated, Easing, StyleSheet, View, ViewStyle, useWindowDimensions } from 'react-native';
-import { BG_GRADIENT } from '../utils/theme';
+import { BG_GRADIENT, DECOR_BUBBLE_COLORS } from '../utils/theme';
 
 type Props = {
   children: React.ReactNode;
@@ -25,8 +25,8 @@ type Bubble = {
   fade: Animated.Value;
 };
 
-// Полупрозрачные цвета для пузырьков — сливаются с фоном
-const BUBBLE_COLORS = ['#FFFFFF', '#FFF3C4', '#E8F4FF', '#FFE4F0', '#D4F1D4'];
+// Полупрозрачные цвета для пузырьков — сливаются с фоном (см. theme.ts)
+const BUBBLE_COLORS = DECOR_BUBBLE_COLORS;
 
 export default function GradientBackground({
   children,

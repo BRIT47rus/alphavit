@@ -40,6 +40,13 @@ export const SIZES = {
     shadowRadius: 8,
     elevation: 6,
   },
+  shadowXl: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.3,
+    shadowRadius: 16,
+    elevation: 12,
+  },
 } as const;
 
 // ─── ОБЩИЕ СТИЛИ КНОПОК ──────────────────────────────────
@@ -65,7 +72,7 @@ export const BUTTON_STYLES = {
   text: {
     fontSize: 14,
     fontWeight: 'bold' as const,
-    color: '#FFFFFF',
+    color: APP_THEME.surface,
   },
 
   // Отключённая кнопка

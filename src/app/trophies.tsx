@@ -241,7 +241,7 @@ export default function TrophiesScreen() {
                 activeOpacity={0.85}
               >
                 {giftBusy ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={APP_THEME.surface} />
                 ) : (
                   <Text style={[styles.giftButtonText, { fontSize: giftButtonTextSize }]}>
                     🎬 Получить
@@ -702,7 +702,7 @@ export default function TrophiesScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1 },
+  safeArea: { ...SCREEN_STYLES.safeArea },
 
   topBar: {
     ...SCREEN_STYLES.topBar,
@@ -722,11 +722,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     backgroundColor: APP_THEME.surface,
     borderWidth: 3,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-    elevation: 4,
+    ...SIZES.shadowMd,
   },
   giftLeft: {
     flexDirection: 'row',
@@ -745,15 +741,11 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.accentPurple,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.18,
-    shadowRadius: 4,
-    elevation: 3,
+    ...SIZES.shadowMd,
   },
   giftButtonText: {
     fontWeight: 'bold',
-    color: '#FFFFFF',
+    color: APP_THEME.surface,
   },
   giftButtonDone: {
     backgroundColor: APP_THEME.accentGreen,
@@ -762,7 +754,7 @@ const styles = StyleSheet.create({
   },
   giftButtonTextDone: {
     fontWeight: 'bold',
-    color: '#FFFFFF',
+    color: APP_THEME.surface,
   },
 
   // ─── Карточки статистики ──────────────────────────────
@@ -776,11 +768,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 3,
     borderColor: APP_THEME.accentGold,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    elevation: 3,
+    ...SIZES.shadowSm,
   },
   statBig: {
     fontWeight: 'bold',
@@ -808,11 +796,7 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.surface,
     alignItems: 'center',
     borderColor: APP_THEME.accentYellow,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
+    ...SIZES.shadowSm,
   },
   recordValue: {
     fontWeight: 'bold',
@@ -859,18 +843,14 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.surface,
     opacity: 1,
     borderColor: APP_THEME.accentGold,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-    elevation: 3,
+    ...SIZES.shadowMd,
   },
   achievementTitle: {
     fontWeight: 'bold',
     textAlign: 'center',
   },
   achievementDesc: {
-    color: '#A0A0A0',
+    color: APP_THEME.textSoft,
     textAlign: 'center',
   },
 

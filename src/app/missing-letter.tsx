@@ -482,7 +482,7 @@ export default function MissingLetterScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1 },
+  safeArea: { ...SCREEN_STYLES.safeArea },
 
   topBar: {
     ...SCREEN_STYLES.topBar,
@@ -520,11 +520,11 @@ const styles = StyleSheet.create({
     color: APP_THEME.textPrimary,
   },
   wordCharMissing: {
-    color: '#D9CDB4',
+    color: APP_THEME.borderWarm,
   },
   wordCharSolved: {
     color: APP_THEME.accentGreen,
-    textShadowColor: '#C8EFC0',
+    textShadowColor: APP_THEME.glowGreen,
     textShadowOffset: { width: 0, height: 0 },
     textShadowRadius: 16,
   },
@@ -538,11 +538,7 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.accentBlue,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    elevation: 5,
+    ...SIZES.shadowMd,
   },
   optionButtonCorrect: {
     backgroundColor: APP_THEME.accentGreen,
@@ -553,7 +549,7 @@ const styles = StyleSheet.create({
     color: APP_THEME.surface,
   },
   optionTextCorrect: {
-    textShadowColor: '#FFF',
+    textShadowColor: APP_THEME.surface,
     textShadowOffset: { width: 0, height: 0 },
     textShadowRadius: 10,
   },

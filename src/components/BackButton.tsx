@@ -1,5 +1,6 @@
 import React from 'react';
 import { TouchableOpacity, StyleSheet, View } from 'react-native';
+import { SIZES } from '../utils/sharedStyles';
 import Svg, { Path } from 'react-native-svg';
 import { useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
@@ -57,7 +58,7 @@ export default function BackButton({ size }: Props) {
       >
         <Path
           d="M15 4 L7 12 L15 20"
-          stroke="#FFFFFF"
+          stroke={APP_THEME.surface}
           strokeWidth={3}
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -73,11 +74,7 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.accentBlue,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.25,
-    shadowRadius: 5,
-    elevation: 6,
+    ...SIZES.shadowLg,
     borderWidth: 2,
     borderColor: 'rgba(255, 255, 255, 0.3)',
   },

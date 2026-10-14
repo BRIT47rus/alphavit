@@ -884,7 +884,7 @@ export default function SyllablesScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1 },
+  safeArea: { ...SCREEN_STYLES.safeArea },
 
   topBar: {
     ...SCREEN_STYLES.topBar,
@@ -934,7 +934,7 @@ const styles = StyleSheet.create({
   syllableTextTracing: { color: APP_THEME.accentOrange },
   syllableTextPlaying: {
     color: APP_THEME.accentGold,
-    textShadowColor: '#FFE066',
+    textShadowColor: APP_THEME.glowYellow,
     textShadowOffset: { width: 0, height: 0 },
     textShadowRadius: 18,
   },

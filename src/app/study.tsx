@@ -22,21 +22,28 @@ import {
   Easing,
   Platform,
   Image,
+  Modal,
 } from 'react-native';
 
 const ALPHABET = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'.split('');
 const VOWELS = 'АЕЁИОУЫЭЮЯ'.split('');
 
 // ─── РАЗНОЦВЕТНАЯ ПАЛИТРА ──────────────────────────────
-const VOWEL_COLORS = ['#FF6B6B', '#FF8C42', '#FFB800', '#F472B6', '#EC4899'];
+const VOWEL_COLORS = [
+  APP_THEME.accentRed,
+  APP_THEME.accentTangerine,
+  APP_THEME.accentGold,
+  APP_THEME.accentRose,
+  APP_THEME.accentPink,
+];
 const CONSONANT_COLORS = [
-  '#4D96FF',
-  '#3BC9DB',
-  '#6BCB77',
-  '#A66DD4',
-  '#5C7CFA',
-  '#14B8A6',
-  '#8B5CF6',
+  APP_THEME.accentBlue,
+  APP_THEME.accentCyan,
+  APP_THEME.accentGreen,
+  APP_THEME.accentPurple,
+  APP_THEME.accentPeriwinkle,
+  APP_THEME.accentSeaGreen,
+  APP_THEME.accentIndigo,
 ];
 
 const LETTER_COLORS: { [key: string]: string } = {};
@@ -224,9 +231,9 @@ const LETTER_VARIANTS: { [key: string]: LetterVariant[] } = {
     { sound: 'ю', word: 'Юла', emoji: require('../../assets/images/words/yu2.jpg') },
   ],
   Я: [
-    { sound: 'я', word: 'Яблоко', emoji: '🍎' },
-    { sound: 'я', word: 'Ягода', emoji: '🍓' },
-    { sound: 'я', word: 'Ящерица', emoji: '🦎' },
+    { sound: 'я', word: 'Яблоко', emoji: require('../../assets/images/words/ya1.jpg') },
+
+    { sound: 'я', word: 'Ящерица', emoji: require('../../assets/images/words/ya2.jpg') },
   ],
 };
 
@@ -313,42 +320,77 @@ export default function StudyScreen() {
   });
 
   // ─── СТИХИ/ПЕСЕНКИ НА БУКВУ ────────────────────────────
+  // ─── СТИХИ/ПЕСЕНКИ НА БУКВУ ────────────────────────────
   const RHYMES: { [key: string]: string } = {
-    А: 'А — арбуз, А — аист, А — астра, А — автобус!',
-    Б: 'Б — банан, Б — бабочка, Б — белка, Б — барабан!',
-    В: 'В — вода, В — ворона, В — ваза, В — велосипед!',
-    Г: 'Г — гриб, Г — груша, Г — гном, Г — гараж!',
-    Д: 'Д — дом, Д — дыня, Д — дорога, Д — дятел!',
-    Е: 'Е — ежевика, Е — енот, Е — егерь, Е — епископ!',
-    Ё: 'Ё — ёжик, Ё — ёлка, Ё — ёрш, Ё — ёжик колючий!',
-    Ж: 'Ж — жук, Ж — жираф, Ж — жаба, Ж — жемчуг!',
-    З: 'З — зебра, З — замок, З — зима, З — звезда!',
-    И: 'И — ива, И — индюк, И — игра, И — игрушка!',
-    Й: 'Й — йогурт, Й — йога, Й — йод, Й — йог!',
-    К: 'К — кот, К — корова, К — кит, К — коза!',
-    Л: 'Л — лев, Л — луна, Л — лимон, Л — лягушка!',
-    М: 'М — медведь, М — мышь, М — молоко, М — мяч!',
-    Н: 'Н — нос, Н — ночь, Н — нитка, Н — ножницы!',
-    О: 'О — облако, О — орех, О — овца, О — огурец!',
-    П: 'П — поезд, П — птица, П — помидор, П — пингвин!',
-    Р: 'Р — ракета, Р — рыба, Р — ромашка, Р — рак!',
-    С: 'С — солнце, С — сыр, С — собака, С — самолёт!',
-    Т: 'Т — тигр, Т — торт, Т — трава, Т — телефон!',
-    У: 'У — утка, У — ухо, У — улитка, У — уголь!',
-    Ф: 'Ф — флаг, Ф — фонарь, Ф — филин, Ф — фокус!',
-    Х: 'Х — хлеб, Х — хомяк, Х — хвост, Х — хоккей!',
-    Ц: 'Ц — цапля, Ц — цветок, Ц — цепь, Ц — цыплёнок!',
-    Ч: 'Ч — часы, Ч — чай, Ч — черепаха, Ч — чемодан!',
-    Ш: 'Ш — шар, Ш — школа, Ш — шоколад, Ш — шапка!',
-    Щ: 'Щ — щенок, Щ — щука, Щ — щётка, Щ — щи!',
-    Ъ: 'Ъ — твёрдый знак, Ъ — подъезд, Ъ — объём!',
-    Ы: 'Ы — мышь, Ы — сыр, Ы — тыква, Ы — рыба!',
-    Ь: 'Ь — мягкий знак, Ь — медведь, Ь — пень, Ь — слон!',
-    Э: 'Э — эхо, Э — эскимо, Э — эму, Э — экскаватор!',
-    Ю: 'Ю — юла, Ю — юбка, Ю — юнга, Ю — юмор!',
-    Я: 'Я — яблоко, Я — ягода, Я — яхта, Я — якорь!',
+    А: 'Арбуз на солнышке лежит,\nПолосатенький, блестит.\nСладкий, красный, как костёр —\nСъешь кусочек — ах, восторг!',
+
+    Б: 'Бабочка летит по кругу,\nМашет крыльями подруге.\nСела бабочка на цветок —\nОтдохнула там чуток.',
+
+    В: 'Воробей на ветке пел,\nВоробей летать умел.\nВот вспорхнул и полетел,\nПесню спеть нам захотел.',
+
+    Г: 'Гриб под ёлочкой растёт,\nГриб в корзинку нас зовёт.\nМы грибок возьмём домой —\nБудет суп варить с тобой!',
+
+    Д: 'Дом стоит с трубой и крышей,\nДом уютный, дом повыше.\nВ доме — мама, папа, я,\nНаша дружная семья.',
+
+    Е: 'Ель зелёная стоит,\nЕль на солнышко глядит.\nВетки ель распушила,\nВсех ребят развеселила.',
+
+    Ё: 'Ёжик по лесу идёт,\nЁжик яблочко несёт.\nЁжик, ёжик, не спеши —\nЯблочко нам покажи!',
+
+    Ж: 'Жук на листике сидит,\nЖук усами шевелит.\n«Жу-жу-жу!» — жужжит он нам,\n«Я летать умею сам!»',
+
+    З: 'Зайка серенький сидит,\nЗайка ушками вертит.\nЗайка прыгает, играет,\nЗайка травку щиплет — знает!',
+
+    И: 'Индюк важно так шагает,\nГоловой своей качает.\nПерья пышные раскрыл —\nВсем нам хвостик показал.',
+
+    Й: 'Йогурт в баночке живёт,\nЙогурт просится к нам в рот.\nЙогурт сладкий и полезный —\nСъесть его нам интересно!',
+
+    К: 'Кот на коврике лежит,\nКот усами шевелит.\nКот мурлычет: «Мур-мур-мур!» —\nЗначит, кот не очень хмур.',
+
+    Л: 'Лев — большой и смелый кот,\nЛев в лесу один живёт.\nЛев в лесу — царь всех зверей,\nЛев — и нет его сильней!',
+
+    М: 'Мышка серая бежит,\nМышка хвостиком дрожит:\n«Пи-пи-пи! — она пищит, —\nКот за мной, ой-ой, бежит!»',
+
+    Н: 'Носорог большой и сильный,\nОн почти как целый слон.\nУ него на носу рожок —\nЗначит, он вооружён.',
+
+    О: 'Облачко плывёт по небу,\nОблачко — как белый снег.\nОблачко — как вата в небе,\nОблачко — пушистый мех.',
+
+    П: 'Пингвинёнок шёл по льдинке,\nПингвинёнок — как с картинки.\nШапка, шарфик — он одет —\nХолода ему не вред!',
+
+    Р: 'Рыбка плавает в водичке,\nРыбка хвостиком вильнёт.\nРыбка — серебристая,\nВ речке рыбка живёт!',
+
+    С: 'Солнце светит ярко-ярко,\nСолнце греет нас теплом.\nСолнце — жёлтое, как мячик, —\nМы на солнышке растём!',
+
+    Т: 'Тигр важный, полосатый,\nКак большая кошка, мягкий.\nТигр хвостиком виляет,\nТигр нас не обижает.',
+
+    У: 'Утка плавает в пруду,\nУтка крякает: «Кря-кря!»\nУтка с утятами вместе —\nМаленькая дружная семья.',
+
+    Ф: 'Флаг на палочке висит,\nФлаг на солнышке блестит.\nФлаг — как радуга, цветной,\nФлаг красивый и живой.',
+
+    Х: 'Хомяк в клетке жил да был,\nХомяк щёчки набил.\nОн зерно в них собирал,\nСпать на зиму запасал.',
+
+    Ц: 'Цапля по болоту ходит,\nЦапля лягушек находит.\nЦапля — важная птица:\nНа одной ноге стоит.',
+
+    Ч: 'Черепаха по дорожке\nМедленно-медленно ползёт.\nДомик свой, как черепашка,\nНа спине она несёт.',
+
+    Ш: 'Шарик лёгкий, шарик красный\nРвётся в небо от руки.\n«Отпусти меня! — он просит, —\nПолечу я в облака!»',
+
+    Щ: 'Щенок весёлый, как мячик,\nЩенок с бантиком на шее.\nЩенок прыгает и скачет,\nЩенок лает: «Гав-гав-гав!»',
+
+    Ъ: 'Твёрдый знак в словах стоит,\nТвёрдо с нами говорит:\n«Съел, подъехал, объявление —\nЯ — твёрдый знак, без сомнения!»',
+
+    Ы: 'Ы — простая буква, знай!\nЫ в словах: сыр, дым, давай!\nМышь, тыква, рыба, дымок —\nЫ — весёлый наш дружок!',
+
+    Ь: 'Мягкий знак в конце стоит,\nМягко-мягко так звучит.\nМедведь, лось, метель, постель —\nВсё смягчает он теперь.',
+
+    Э: 'Эхо по лесу гуляет,\nЭхо песни повторяет.\nКрикнем: «Э-эй!» — оно в ответ:\n«Э-эй! Э-эй!» — как наш секрет.',
+
+    Ю: 'Юла крутится, поёт,\nЮла весело живёт.\nПокрути её рукой —\nЗапоёт она с тобой!',
+
+    Я: 'Яблоко с ветки упало,\nЯблоко в травку попало.\nЯблоко красное, сладкое,\nЯблоко сочное, гладкое.',
   };
   const [isRhymePlaying, setIsRhymePlaying] = useState(false);
+  const [showRhymeModal, setShowRhymeModal] = useState(false);
+  const [currentRhyme, setCurrentRhyme] = useState('');
 
   const [hintsShown, setHintsShown] = useState<{ letter: boolean; image: boolean }>({
     letter: false,
@@ -388,6 +430,8 @@ export default function StudyScreen() {
     playSfx('click');
     Speech.stop();
     setIsRhymePlaying(true);
+    setCurrentRhyme(rhyme);
+    setShowRhymeModal(true);
     Speech.speak(rhyme, {
       language: 'ru-RU',
       pitch: 1.2,
@@ -1058,7 +1102,7 @@ export default function StudyScreen() {
   }, [activeLetter, activeVariantIdx, imageScale, imageOpacity]);
 
   // ─── РАЗМЕРЫ ──────────────────────────────────────────
-  const topBarH = r.s(r.isSmall ? 52 : 60);
+  const topBarH = r.s(r.isSmall ? 44 : 52);
   const paddingH = r.padding;
   const paddingV = r.padding / 2;
 
@@ -1116,7 +1160,7 @@ export default function StudyScreen() {
 
   const flashBg = cardFlash.interpolate({
     inputRange: [0, 1],
-    outputRange: [APP_THEME.surface, '#FFF3C4'],
+    outputRange: [APP_THEME.surface, APP_THEME.surfaceLight],
   });
 
   const cellRadius = cellSize * 0.28;
@@ -1452,7 +1496,7 @@ export default function StudyScreen() {
                                 borderRadius: dotSize / 2,
                                 marginHorizontal: dotGap / 2,
                                 backgroundColor:
-                                  i === activeVariantIdx ? activeLetterColor : '#D9CDB4',
+                                  i === activeVariantIdx ? activeLetterColor : APP_THEME.borderWarm,
                               }}
                             />
                           ))}
@@ -1713,7 +1757,7 @@ export default function StudyScreen() {
               <Svg width={40} height={40} viewBox="0 0 24 24">
                 <Path
                   d="M12 4 L12 20 M12 20 L5 13 M12 20 L19 13"
-                  stroke="#FFD93D"
+                  stroke={APP_THEME.accentYellow}
                   strokeWidth={3}
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -1750,7 +1794,7 @@ export default function StudyScreen() {
               <Svg width={40} height={40} viewBox="0 0 24 24">
                 <Path
                   d="M20 12 L4 12 M4 12 L11 5 M4 12 L11 19"
-                  stroke="#FFD93D"
+                  stroke={APP_THEME.accentYellow}
                   strokeWidth={3}
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -1790,6 +1834,44 @@ export default function StudyScreen() {
           >
             ⭐
           </Animated.Text>
+        )}
+
+        {/* МОДАЛЬНОЕ ОКНО СО СТИХОМ */}
+        {showRhymeModal && (
+          <Modal
+            visible={showRhymeModal}
+            transparent
+            animationType="fade"
+            onRequestClose={() => setShowRhymeModal(false)}
+          >
+            <TouchableOpacity
+              style={styles.rhymeModalOverlay}
+              activeOpacity={1}
+              onPress={() => {
+                setShowRhymeModal(false);
+                Speech.stop();
+                setIsRhymePlaying(false);
+              }}
+            >
+              <View style={styles.rhymeModalCard}>
+                <Text style={styles.rhymeModalTitle}>🎵 Стих на букву {activeLetter}</Text>
+                <Text style={styles.rhymeModalText}>{currentRhyme}</Text>
+                <TouchableOpacity
+                  style={styles.rhymeModalCloseButton}
+                  onPress={() => {
+                    setShowRhymeModal(false);
+                    Speech.stop();
+                    setIsRhymePlaying(false);
+                  }}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Закрыть"
+                >
+                  <Text style={styles.rhymeModalCloseText}>Закрыть</Text>
+                </TouchableOpacity>
+              </View>
+            </TouchableOpacity>
+          </Modal>
         )}
 
         {/* БОЛЬШОЙ РЕЖИМ ВИДЕО */}
@@ -1850,24 +1932,9 @@ export default function StudyScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1 },
+  safeArea: { ...SCREEN_STYLES.safeArea },
   topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-  },
-
-  backButton: {
-    backgroundColor: 'rgba(255, 255, 255, 0.55)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.85)',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
+    ...SCREEN_STYLES.topBar,
   },
 
   contentWrapper: {
@@ -1884,13 +1951,9 @@ const styles = StyleSheet.create({
   displayColumn: {
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 20,
+    borderRadius: SIZES.radiusLg,
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 8,
-    elevation: 4,
+    ...SIZES.shadowMd,
     position: 'relative',
   },
 
@@ -1954,11 +2017,7 @@ const styles = StyleSheet.create({
   letterButton: {
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 3,
-    elevation: 3,
+    ...SIZES.shadowMd,
     position: 'relative',
   },
   letterButtonActive: {
@@ -1974,14 +2033,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backfaceVisibility: 'hidden',
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 3,
-    elevation: 3,
+    ...SIZES.shadowMd,
   },
   flipBack: {
-    backgroundColor: '#000',
+    backgroundColor: APP_THEME.playerBg,
   },
   flyingStar: {
     position: 'absolute',
@@ -1999,13 +2054,9 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.75)',
   },
   expandedBox: {
-    backgroundColor: '#000',
+    backgroundColor: APP_THEME.playerBg,
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.5,
-    shadowRadius: 24,
-    elevation: 30,
+    ...SIZES.shadowXl,
     position: 'relative',
   },
   expandedClose: {
@@ -2013,15 +2064,11 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.95)',
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-    elevation: 10,
+    ...SIZES.shadowLg,
   },
   expandedCloseText: {
     fontWeight: 'bold',
-    color: '#333',
+    color: APP_THEME.textDark,
   },
 
   // ─── Прогресс-бар изучения ──────────────────────────────
@@ -2062,12 +2109,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderRadius: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    elevation: 3,
+    borderRadius: SIZES.radiusMd,
+    ...SIZES.shadowMd,
   },
   repeatButton: {
     backgroundColor: APP_THEME.accentBlue,
@@ -2088,7 +2131,7 @@ const styles = StyleSheet.create({
   controlButtonText: {
     fontSize: 13,
     fontWeight: 'bold',
-    color: '#FFFFFF',
+    color: APP_THEME.surface,
   },
   rhymeButton: {
     backgroundColor: APP_THEME.accentGreen,
@@ -2125,6 +2168,61 @@ const styles = StyleSheet.create({
     color: APP_THEME.textPrimary,
   },
 
+  // Модальное окно со стихом
+  rhymeModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  rhymeModalCard: {
+    width: '100%',
+    maxWidth: 480,
+    backgroundColor: APP_THEME.surface,
+    borderRadius: 28,
+    padding: 28,
+    alignItems: 'center',
+    borderWidth: 3,
+    borderColor: APP_THEME.accentPurple,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.35,
+    shadowRadius: 20,
+    elevation: 16,
+  },
+  rhymeModalTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: APP_THEME.accentPurple,
+    marginBottom: 16,
+    textAlign: 'center',
+  },
+  rhymeModalText: {
+    fontSize: 19,
+    fontWeight: '500',
+    color: APP_THEME.textPrimary,
+    textAlign: 'center',
+    lineHeight: 30,
+    marginBottom: 24,
+  },
+  rhymeModalCloseButton: {
+    backgroundColor: APP_THEME.accentPurple,
+    paddingHorizontal: 32,
+    paddingVertical: 12,
+    borderRadius: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 5,
+    elevation: 4,
+  },
+  rhymeModalCloseText: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+  },
+
   // ─── Подсказки для первого использования ──────────────
   hintOverlay: {
     position: 'absolute',
@@ -2144,10 +2242,10 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.7)',
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 12,
+    borderRadius: SIZES.radiusSm,
   },
   hintTextInner: {
-    color: '#FFD93D',
+    color: APP_THEME.accentYellow,
     fontSize: 14,
     fontWeight: 'bold',
   },

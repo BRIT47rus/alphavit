@@ -20,12 +20,12 @@ type Pair = {
 };
 
 const PAIRS: Pair[] = [
-  { emoji: '🍉', letter: 'А', syllables: ['АР', 'БУЗ'], color: '#FF6B6B' },
-  { emoji: '🍌', letter: 'Б', syllables: ['БА', 'НАН'], color: '#FFB800' },
-  { emoji: '🏠', letter: 'Д', syllables: ['ДОМ'], color: '#4D96FF' },
-  { emoji: '🌙', letter: 'Л', syllables: ['ЛУ', 'НА'], color: '#A66DD4' },
-  { emoji: '🐟', letter: 'Р', syllables: ['РЫ', 'БА'], color: '#3BC9DB' },
-  { emoji: '🐱', letter: 'К', syllables: ['КОТ'], color: '#6BCB77' },
+  { emoji: '🍉', letter: 'А', syllables: ['АР', 'БУЗ'], color: APP_THEME.accentRed },
+  { emoji: '🍌', letter: 'Б', syllables: ['БА', 'НАН'], color: APP_THEME.accentGold },
+  { emoji: '🏠', letter: 'Д', syllables: ['ДОМ'], color: APP_THEME.accentBlue },
+  { emoji: '🌙', letter: 'Л', syllables: ['ЛУ', 'НА'], color: APP_THEME.accentPurple },
+  { emoji: '🐟', letter: 'Р', syllables: ['РЫ', 'БА'], color: APP_THEME.accentCyan },
+  { emoji: '🐱', letter: 'К', syllables: ['КОТ'], color: APP_THEME.accentGreen },
 ];
 
 type Card = {
@@ -742,7 +742,7 @@ export default function MemoryScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1 },
+  safeArea: { ...SCREEN_STYLES.safeArea },
 
   topBar: {
     ...SCREEN_STYLES.topBar,
@@ -780,11 +780,7 @@ const styles = StyleSheet.create({
   collectCard: {
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 2,
-    elevation: 1,
+    ...SIZES.shadowSm,
   },
 
   gridArea: {
@@ -808,32 +804,20 @@ const styles = StyleSheet.create({
     borderColor: APP_THEME.accentGreen,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-    elevation: 3,
+    ...SIZES.shadowMd,
   },
   statRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: APP_THEME.surface,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 1,
+    ...SIZES.shadowSm,
   },
   restartButton: {
     backgroundColor: APP_THEME.accentRed,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.18,
-    shadowRadius: 4,
-    elevation: 3,
+    ...SIZES.shadowMd,
   },
 
   cardFace: {
@@ -843,11 +827,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     backfaceVisibility: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 3,
-    elevation: 2,
+    ...SIZES.shadowMd,
   },
   cardBackFace: {
     backgroundColor: APP_THEME.accentYellow,
@@ -874,11 +854,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 4,
     borderColor: APP_THEME.accentGold,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.28,
-    shadowRadius: 14,
-    elevation: 14,
+    ...SIZES.shadowXl,
   },
   bannerSyllablesRow: {
     flexDirection: 'row',
@@ -901,18 +877,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 4,
     borderColor: APP_THEME.accentGold,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.3,
-    shadowRadius: 16,
-    elevation: 14,
+    ...SIZES.shadowXl,
   },
   winButton: {
     backgroundColor: APP_THEME.accentGreen,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.2,
-    shadowRadius: 5,
-    elevation: 4,
+    ...SIZES.shadowMd,
   },
 });

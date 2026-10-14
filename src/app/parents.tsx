@@ -390,7 +390,7 @@ export default function ParentsScreen() {
                         styles.radioLabel,
                         {
                           fontSize: radioLabelSize,
-                          color: isSelected ? '#4CAF50' : APP_THEME.textPrimary,
+                          color: isSelected ? APP_THEME.success : APP_THEME.textPrimary,
                         },
                       ]}
                     >
@@ -441,8 +441,8 @@ export default function ParentsScreen() {
               <Switch
                 value={settings.soundEnabled}
                 onValueChange={(v) => updateSetting({ soundEnabled: v })}
-                trackColor={{ false: '#D9CDB4', true: APP_THEME.accentGreen }}
-                thumbColor="#FFFFFF"
+                trackColor={{ false: APP_THEME.borderWarm, true: APP_THEME.accentGreen }}
+                thumbColor={APP_THEME.surface}
               />
             </View>
           </View>
@@ -517,7 +517,7 @@ export default function ParentsScreen() {
                       styles.radioLabel,
                       {
                         fontSize: radioLabelSize,
-                        color: isSelected ? '#4CAF50' : APP_THEME.textPrimary,
+                        color: isSelected ? APP_THEME.success : APP_THEME.textPrimary,
                       },
                     ]}
                   >
@@ -581,7 +581,7 @@ export default function ParentsScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1 },
+  safeArea: { ...SCREEN_STYLES.safeArea },
 
   topBar: {
     ...SCREEN_STYLES.topBar,
@@ -610,11 +610,7 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.surface,
     borderWidth: 3,
     borderColor: APP_THEME.accentBlue,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 8,
-    elevation: 4,
+    ...SIZES.shadowMd,
   },
   questionText: {
     fontWeight: 'bold',
@@ -626,15 +622,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     backgroundColor: APP_THEME.surface,
     borderWidth: 3,
-    borderColor: '#D9CDB4',
+    borderColor: APP_THEME.borderWarm,
   },
   submitButton: {
     backgroundColor: APP_THEME.accentGreen,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    elevation: 5,
+    ...SIZES.shadowMd,
   },
   submitText: {
     fontWeight: 'bold',
@@ -652,11 +644,7 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: APP_THEME.surface,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 2,
+    ...SIZES.shadowSm,
   },
 
   radioRow: {
@@ -664,7 +652,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   radioRowSelected: {
-    backgroundColor: '#EAF6EC',
+    backgroundColor: APP_THEME.successBg,
   },
   radio: {
     borderColor: APP_THEME.textMuted,
@@ -723,7 +711,7 @@ const styles = StyleSheet.create({
   },
   dangerButtonText: {
     fontWeight: 'bold',
-    color: '#E74C3C',
+    color: APP_THEME.danger,
   },
 
   aboutText: {

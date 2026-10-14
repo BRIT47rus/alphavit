@@ -424,7 +424,7 @@ export default function GameScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1 },
+  safeArea: { ...SCREEN_STYLES.safeArea },
 
   topBar: {
     ...SCREEN_STYLES.topBar,
@@ -448,11 +448,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: APP_THEME.surface,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    ...SIZES.shadowSm,
   },
   hint: { color: APP_THEME.textSecondary },
 
@@ -466,11 +462,7 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.accentYellow,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.22,
-    shadowRadius: 7,
-    elevation: 6,
+    ...SIZES.shadowLg,
   },
   optionWrong: {
     backgroundColor: APP_THEME.accentRed,
@@ -489,11 +481,7 @@ const styles = StyleSheet.create({
   },
   celebrationBanner: {
     backgroundColor: APP_THEME.accentGold,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 12,
-    elevation: 12,
+    ...SIZES.shadowXl,
   },
   celebrationText: { fontWeight: 'bold', color: APP_THEME.surface },
 });

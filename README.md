@@ -1,7 +1,7 @@
 # Проект: AlphabetKids — детская игра "Азбука"
 
-**Последнее обновление:** 2026-10-13
-**Статус:** MVP + визуал + адаптивность + реклама + Яндекс SDK + единый стиль + фильтры + стихи. Готов к публикации на Яндекс Игры.
+**Последнее обновление:** 2026-10-14
+**Статус:** MVP + визуал + адаптивность + реклама + Яндекс SDK + единый стиль (цвета/тени/радиусы — в токенах) + фильтры + стихи. Готов к публикации на Яндекс Игры.
 
 ---
 
@@ -145,8 +145,8 @@
   - `BUTTON_STYLES`, `CARD_STYLES`, `TEXT_STYLES`
   - `useSharedStyles()` — хук для адаптивных значений
   - `SCREEN_STYLES` — базовые стили экранов
-- Все 12 экранов обновлены для использования общих стилей
-- Единые тени `SIZES.shadowSm` вместо разных теней на разных экранах
+- Все 12 экранов подключены к `SIZES` / `SCREEN_STYLES`
+- Токены теней и скруглений созданы (полное приведение экранов к токенам — 2026-10-14, см. ниже)
 
 ### 3. Подсказки при первом использовании (study)
 - **Подсказка на картинку** — показывается при первом заходе в study (через 0.8 сек)
@@ -175,8 +175,29 @@
 - Удалены неиспользуемые зависимости (expo-av, react-native-google-mobile-ads, react-native-purchases и др.)
 - Создан `.eslintrc.js` с правилами для React Native + TypeScript
 - Исправлена ошибка TypeScript (`pointerEvents` на `Image`)
-- Удалён дубликат темы (`src/constants/theme.ts`)
+- Выявлен дубликат темы (`src/constants/theme.ts`) — удалён 2026-10-14 (см. ниже)
 - Accessibility на всех кнопках (accessibilityRole, accessibilityLabel)
+
+---
+
+## ✅ Что сделано за 2026-10-14
+
+### 1. Полная унификация стилей (аудит + кодемод по всем файлам)
+- **Цвета:** ни одного хардкод-hex в экранах и компонентах — всё через `APP_THEME`. Добавлено 15 токенов: `borderWarm`, `success`, `successBg`, `danger`, `textSoft`, `textDark`, `playerBg`, `glowYellow`, `glowGreen` + 11 доп. акцентов (`accentCyan`, `accentEmerald`, `accentDeepOrange`, `accentViolet`, `accentTangerine`, `accentRose`, `accentPink`, `accentPeriwinkle`, `accentSeaGreen`, `accentIndigo`, `accentAmber`)
+- **Тени:** ~50 хардкод-блоков заменены на `...SIZES.shadowSm / shadowMd / shadowLg / shadowXl` (добавлен уровень `shadowXl` для модалок)
+- **Скругления:** литералы `12/16/20/24` → `SIZES.radiusSm/Md/Lg/Xl`
+- **study.tsx:** высота topBar `52/60` → `44/52` (стандарт всех экранов), стили подключены к `SCREEN_STYLES.safeArea`/`topBar`, удалён неиспользуемый стиль `backButton`
+- **safeArea** во всех 12 экранах — через `SCREEN_STYLES.safeArea`
+- **GradientBackground:** палитра плавающих пузырей вынесена в `theme.ts` (`DECOR_BUBBLE_COLORS`)
+- Восстановлен `src/app/index.tsx` (главное меню)
+
+### 2. Удаление мёртвого кода
+- `src/constants/theme.ts` — дубликат темы (фактически удалён сегодня; в записи за 2026-10-13 это было заявлено преждевременно)
+- `src/hooks/use-theme.ts`, `src/hooks/use-color-scheme.ts`, `src/hooks/use-color-scheme.web.ts` — не использовались нигде
+- `src/utils/sound.ts` — дубликат `sounds.ts` (все экраны используют `sounds.ts`)
+- Проверка: `npx tsc --noEmit` — без ошибок
+
+⚠️ **Осталось (не стили):** `src/global.css` осиротел после удаления `constants/theme.ts` (CSS-переменные шрифтов `--font-*` больше нигде не подключаются — при необходимости импортировать в `_layout.tsx`); `expo lint` падает — `eslint` не установлен в `devDependencies`.
 
 ---
 

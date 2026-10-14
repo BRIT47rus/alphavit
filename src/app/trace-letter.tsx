@@ -453,7 +453,7 @@ export default function TraceLetterScreen() {
         <Path
           key={segIdx}
           d={d}
-          stroke="#D9CDB4"
+          stroke={APP_THEME.borderWarm}
           strokeWidth={strokeWidth}
           fill="none"
           strokeLinecap="round"
@@ -792,7 +792,7 @@ export default function TraceLetterScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1 },
+  safeArea: { ...SCREEN_STYLES.safeArea },
 
   topBar: {
     ...SCREEN_STYLES.topBar,
@@ -840,11 +840,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: APP_THEME.surface,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
-    elevation: 2,
+    ...SIZES.shadowSm,
   },
   miniLetterCurrent: {
     backgroundColor: APP_THEME.accentBlue,
@@ -864,11 +860,7 @@ const styles = StyleSheet.create({
   },
   board: {
     backgroundColor: APP_THEME.surface,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 10,
-    elevation: 5,
+    ...SIZES.shadowMd,
     position: 'relative',
     overflow: 'hidden',
   },
@@ -904,22 +896,14 @@ const styles = StyleSheet.create({
     borderColor: APP_THEME.accentBlue,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-    elevation: 3,
+    ...SIZES.shadowMd,
   },
 
   skipButton: {
     backgroundColor: APP_THEME.accentRed,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.2,
-    shadowRadius: 5,
-    elevation: 4,
+    ...SIZES.shadowMd,
   },
 
   bannerOverlay: {
@@ -936,10 +920,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 4,
     borderColor: APP_THEME.accentGreen,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.28,
-    shadowRadius: 14,
-    elevation: 14,
+    ...SIZES.shadowXl,
   },
 });
