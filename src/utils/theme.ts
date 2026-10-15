@@ -68,6 +68,7 @@ export const APP_THEME = {
   hairline: 'rgba(0, 0, 0, 0.08)',
   sparkGlow: 'rgba(255, 200, 0, 0.8)',
   letterGlow: 'rgba(255, 255, 255, 0.6)',
+  eraserTint: 'rgba(138, 138, 138, 0.28)', // кружок ластика в рисовалке
 
   // ─── Погодные эффекты и HUD (bubbles) ─────────────────
   progressDotOff: 'rgba(0, 0, 0, 0.18)',
