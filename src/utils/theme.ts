@@ -59,6 +59,26 @@ export const APP_THEME = {
   // ─── Специальные ──────────────────────────────────────
   star: '#FFB800',
   starDark: '#B8860B',
+
+  // ─── Оверлеи и подложки (study) ───────────────────────
+  overlayLight: 'rgba(0, 0, 0, 0.55)',
+  overlayDeep: 'rgba(0, 0, 0, 0.75)',
+  glassLight: 'rgba(255, 255, 255, 0.6)',
+  glassSolid: 'rgba(255, 255, 255, 0.95)',
+  hairline: 'rgba(0, 0, 0, 0.08)',
+  sparkGlow: 'rgba(255, 200, 0, 0.8)',
+  letterGlow: 'rgba(255, 255, 255, 0.6)',
+
+  // ─── Погодные эффекты и HUD (bubbles) ─────────────────
+  progressDotOff: 'rgba(0, 0, 0, 0.18)',
+  glassSoft: 'rgba(255, 255, 255, 0.5)',
+  snowFlake: 'rgba(255, 255, 255, 0.95)',
+  snowEdge: 'rgba(180, 210, 235, 0.6)',
+  rainDrop: 'rgba(90, 140, 190, 0.55)',
+  flashWhite: 'rgba(255, 255, 255, 0.9)',
+  fogCloud: 'rgba(255, 255, 255, 0.35)',
+  lightningBeam: 'rgba(255, 235, 120, 0.9)',
+  inkShadow: 'rgba(0, 0, 0, 0.6)',
 };
 
 /**
@@ -76,3 +96,19 @@ export const DECOR_BUBBLE_COLORS = [
  * Готовый массив цветов для LinearGradient.
  */
 export const BG_GRADIENT = APP_THEME.backgroundGradient;
+
+/**
+ * Палитры погод волшебного квадрата (bubbles): 3 цвета фона как у BG_GRADIENT,
+ * радуга — 7 цветов.
+ */
+export const WEATHER_PALETTES = {
+  sun: ['#FFC46B', '#FFE2A3', '#FFECD0'],
+  rain: ['#9FB6C6', '#C6D3DC', '#DFE7EC'],
+  snow: ['#C9E4F6', '#E6F3FB', '#F3F9FD'],
+  storm: ['#5A5070', '#7D7391', '#9C93AB'],
+  winter: ['#8FBFE3', '#C2DDF2', '#E3F0FA'],
+  autumn: ['#F3C98B', '#EAB072', '#DD9A5E'],
+  night: ['#1E2A4A', '#2E3B5E', '#4A5578'],
+  fog: ['#C9CCD1', '#DDDFE3', '#ECEEF0'],
+  rainbow: ['#F8B4B4', '#F8D4A8', '#F5F0B0', '#BDE8B8', '#B4D8F0', '#C8B4E8', '#F0B4D8'],
+} as const;
