@@ -127,16 +127,12 @@ export default function StudyScreen() {
   const emojiSize = r.isWeb
     ? Math.min(Math.floor(contentW * 0.2), 240)
     : r.s(r.isSmall ? 90 : r.isTablet ? 160 : 130);
-  const cornerSize = r.isWeb ? 30 : r.s(r.isSmall ? 18 : 24);
-  const cornerThickness = r.isWeb ? 4 : r.s(r.isSmall ? 3 : 4);
   const placeholderEmojiSize = r.isWeb ? 140 : r.s(r.isSmall ? 40 : 60);
 
   const cardSizes: DisplayCardSizes = {
     flex: cardRatio,
     marginRight: gapBetweenCols,
     borderWidth: 2,
-    corner: cornerSize,
-    cornerThickness,
     emoji: emojiSize,
     bigLetter: bigLetterSize,
     bigWord: bigWordSize,
@@ -373,22 +369,21 @@ export default function StudyScreen() {
     })();
   }, []);
 
-  // Подсказка на картинку — один раз при первом заходе
-  useEffect(() => {
-    if (!hintsLoaded || !cardColumnPos || hintsRef.current.image) return;
+  // ─── ПОДСКАЗКА НА КАРТИНКУ (ПОСЛЕ ПЕРВОГО КЛИКА) ────
+  const maybeShowImageHint = useCallback(() => {
+    if (hintsRef.current.image) return;
+    if (!cardColumnPos) return;
     hintsRef.current = { ...hintsRef.current, image: true };
     saveJson(HINT_KEY, hintsRef.current);
     const pos = {
       left: cardColumnPos.x + cardColumnPos.width / 2 - HINT_HALF,
       top: cardColumnPos.y - HINT_OFFSET,
     };
-    schedule(() => {
-      setImageHint(pos);
-      setImageHintVisible(true);
-      Speech.speak('Нажми на картинку!', { language: 'ru-RU', rate: 0.9 });
-      schedule(() => setImageHintVisible(false), HINT_DURATION);
-    }, HINT_SHOW_DELAY);
-  }, [hintsLoaded, cardColumnPos, schedule]);
+    setImageHint(pos);
+    setImageHintVisible(true);
+    Speech.speak('Нажми на картинку!', { language: 'ru-RU', rate: 0.9 });
+    schedule(() => setImageHintVisible(false), HINT_DURATION);
+  }, [cardColumnPos, schedule]);
 
   useEffect(() => {
     const progressTo = studied.size / ALPHABET.length;
@@ -639,6 +634,7 @@ export default function StudyScreen() {
       activeLetterRef.current = letter;
       setActiveLetter(letter);
       presentLetter(letter, variantIndicesRef.current[letter] ?? 0);
+      schedule(maybeShowImageHint, HINT_LETTER_DELAY);
       cardRef.current?.flash();
       fireSparks();
 
@@ -685,6 +681,7 @@ export default function StudyScreen() {
       flipValues,
       showLetterHintOnce,
       flipBack,
+      maybeShowImageHint,
     ],
   );
 
@@ -834,6 +831,17 @@ export default function StudyScreen() {
         <View ref={rootRef} style={styles.root}>
           <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
             <BackButton onPress={hideWelcome} />
+            <Animated.View
+              ref={progressRef}
+              style={[styles.progressBarContainer, { flex: 1, marginLeft: 12 }, progressPulseStyle]}
+            >
+              <View style={styles.progressBarTrack}>
+                <Animated.View style={[styles.progressBarFill, progressStyle]} />
+              </View>
+              <Text style={styles.progressBarText}>
+                Изучено: {studied.size} / {ALPHABET.length}
+              </Text>
+            </Animated.View>
           </View>
 
           {/* Приветственное видео-иконка (появляется при входе и исчезает) */}
@@ -863,22 +871,6 @@ export default function StudyScreen() {
               />
             </Animated.View>
           )}
-
-          <Animated.View
-            ref={progressRef}
-            style={[
-              styles.progressBarContainer,
-              { paddingHorizontal: paddingH },
-              progressPulseStyle,
-            ]}
-          >
-            <View style={styles.progressBarTrack}>
-              <Animated.View style={[styles.progressBarFill, progressStyle]} />
-            </View>
-            <Text style={styles.progressBarText}>
-              Изучено: {studied.size} / {ALPHABET.length}
-            </Text>
-          </Animated.View>
 
           <FilterBar
             value={filterType}
@@ -1150,7 +1142,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: MIN_TAP,
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
     paddingVertical: 8,
     borderRadius: SIZES.radiusMd,
     ...SIZES.shadowMd,
@@ -1171,11 +1163,11 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   controlButtonEmoji: {
-    fontSize: 16,
+    fontSize: 22,
     marginRight: 6,
   },
   controlButtonText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: 'bold',
     color: APP_THEME.surface,
   },

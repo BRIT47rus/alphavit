@@ -16,8 +16,6 @@ export type DisplayCardSizes = {
   flex: number;
   marginRight: number;
   borderWidth: number;
-  corner: number;
-  cornerThickness: number;
   emoji: number;
   bigLetter: number;
   bigWord: number;
@@ -187,14 +185,6 @@ const DisplayCard = forwardRef<DisplayCardHandle, Props>(function DisplayCard(
   const breathScale = breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] });
   const floatY = float.interpolate({ inputRange: [0, 1], outputRange: [0, -6] });
 
-  const t = sizes.cornerThickness;
-  const corners = [
-    { key: 'tl', pos: styles.cornerTL, borders: { borderTopWidth: t, borderLeftWidth: t } },
-    { key: 'tr', pos: styles.cornerTR, borders: { borderTopWidth: t, borderRightWidth: t } },
-    { key: 'bl', pos: styles.cornerBL, borders: { borderBottomWidth: t, borderLeftWidth: t } },
-    { key: 'br', pos: styles.cornerBR, borders: { borderBottomWidth: t, borderRightWidth: t } },
-  ];
-
   return (
     <Animated.View
       onLayout={(e) => onLayout(e.nativeEvent.layout)}
@@ -210,18 +200,6 @@ const DisplayCard = forwardRef<DisplayCardHandle, Props>(function DisplayCard(
         },
       ]}
     >
-      {corners.map((c) => (
-        <View
-          key={c.key}
-          style={[
-            styles.corner,
-            c.pos,
-            { width: sizes.corner, height: sizes.corner, borderColor: activeColor },
-            c.borders,
-          ]}
-        />
-      ))}
-
       <Pressable
         onPress={onPress}
         disabled={!hasMultiple}
@@ -313,14 +291,6 @@ const styles = StyleSheet.create({
     ...SIZES.shadowMd,
     position: 'relative',
   },
-  corner: {
-    position: 'absolute',
-    zIndex: 3,
-  },
-  cornerTL: { top: 6, left: 6 },
-  cornerTR: { top: 6, right: 6 },
-  cornerBL: { bottom: 6, left: 6 },
-  cornerBR: { bottom: 6, right: 6 },
   tapArea: {
     flex: 1,
     width: '100%',
