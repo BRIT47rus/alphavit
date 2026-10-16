@@ -226,6 +226,7 @@ export type BestScores = {
   syllablesWords?: number; // Слоги — всего слов пройдено
   buildWords?: number; // Собери слово — всего собрано
   missingLetters?: number; // Буква потерялась — всего угадано
+  missingStreak?: number; // Буква потерялась — макс. серия подряд
   traceLetters?: number; // Обведи букву — всего обведено
 };
 

@@ -1,13 +1,41 @@
+/**
+ * «Обведи букву» — рисовалка-трафарет для детей 2–7 лет.
+ *
+ * Механика (как в Paint): на белом холсте нарисована буква-трафарет
+ * очень широкими серыми линиями (strokeWidth = boardSize × 0.22),
+ * вписанными во внутренний квадрат с отступом boardPadding = 8%.
+ * Ребёнок выбирает цвет и водит пальцем по холсту — остаются цветные
+ * штрихи. Один непрерывный жест = один штрих; штрихи накапливаются.
+ * Во время штриха точки ограничены «дорожкой» буквы: палец ушёл за
+ * трафарет — точка не рисуется (штрих не рвётся, продолжится на букве).
+ * Трафарет стирается только вместе со сменой буквы (сам не «пачкается»).
+ *
+ *  • ↩️ Отменить последний штрих   • 🗑️ Очистить всё
+ *  • ⭐ Готово → +1 ⭐ и баннер    • ⏭️ Пропустить букву
+ *
+ * Никаких: tap-раскраски по сегментам, галереи, AsyncStorage,
+ * trace-обвода по точкам (waypoints), конфетти по сегментам.
+ */
+
 import * as Speech from 'expo-speech';
+import * as Haptics from 'expo-haptics';
 import BackButton from '../components/BackButton';
 import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { G, Path } from 'react-native-svg';
 import { useFocusEffect } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
+import { useReduceMotion } from '../utils/motion';
+import { useSafeHaptic } from '../hooks/useSafeHaptic';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
-import { APP_THEME } from '../utils/theme';
+import { APP_THEME, DRAW_PALETTE } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
+import Animated, {
+  cancelAnimation,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 
 import {
   View,
@@ -16,23 +44,28 @@ import {
   SafeAreaView,
   TouchableOpacity,
   ScrollView,
-  Animated,
   PanResponder,
 } from 'react-native';
 import { addStars, getStars, getBestScores, incrementBestScore } from '../utils/storage';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// ─── Данные букв ────────────────────────────────────────
-type LetterSegment = number[][];
-type LetterData = LetterSegment[];
+// ─── Данные букв ─────────────────────────────────────────
+// Точка и сегмент — в нормализованных координатах 0..1.
+// Сегмент — отрезок из двух точек (только прямые линии, без дуг).
+type Point = [number, number];
+type Segment = [Point, Point];
+type LetterData = { letter: string; segments: Segment[] };
 
-const LETTERS: { letter: string; segments: LetterData }[] = [
+// 19 кириллических букв (В пропущена — без дуг её не сделать честно).
+// Все буквы вписаны в квадрат ~0.15..0.9, чтобы не прилипать к краям.
+// И — русская (диагональ из левого ВЕРХА в правый НИЗ, не латинская N).
+// Н — русская (две вертикали + горизонталь). Р — с замкнутой верхней чашей.
+const LETTERS: LetterData[] = [
   {
     letter: 'А',
     segments: [
       [
-        [0.15, 0.9],
         [0.5, 0.1],
+        [0.15, 0.9],
       ],
       [
         [0.5, 0.1],
@@ -41,6 +74,197 @@ const LETTERS: { letter: string; segments: LetterData }[] = [
       [
         [0.3, 0.6],
         [0.7, 0.6],
+      ],
+    ],
+  },
+  {
+    // Б: вертикаль + шляпка сверху + НИЖНЯЯ чаша (правая стенка чаши —
+    // нижняя половина: 0.5 → 0.9, иначе чаша не замыкается)
+    letter: 'Б',
+    segments: [
+      [
+        [0.2, 0.1],
+        [0.2, 0.9],
+      ],
+      [
+        [0.2, 0.1],
+        [0.75, 0.1],
+      ],
+      [
+        [0.75, 0.5],
+        [0.75, 0.9],
+      ],
+      [
+        [0.2, 0.5],
+        [0.75, 0.5],
+      ],
+      [
+        [0.2, 0.9],
+        [0.75, 0.9],
+      ],
+    ],
+  },
+  {
+    // Г: вертикаль + горизонталь сверху
+    letter: 'Г',
+    segments: [
+      [
+        [0.2, 0.1],
+        [0.2, 0.9],
+      ],
+      [
+        [0.2, 0.1],
+        [0.85, 0.1],
+      ],
+    ],
+  },
+  {
+    // Д упрощённая — «домик»: стенки, крыша, основание
+    letter: 'Д',
+    segments: [
+      [
+        [0.2, 0.9],
+        [0.2, 0.5],
+      ],
+      [
+        [0.2, 0.5],
+        [0.5, 0.15],
+      ],
+      [
+        [0.5, 0.15],
+        [0.8, 0.5],
+      ],
+      [
+        [0.8, 0.5],
+        [0.8, 0.9],
+      ],
+      [
+        [0.2, 0.9],
+        [0.8, 0.9],
+      ],
+    ],
+  },
+  {
+    letter: 'Е',
+    segments: [
+      [
+        [0.2, 0.1],
+        [0.2, 0.9],
+      ],
+      [
+        [0.2, 0.1],
+        [0.85, 0.1],
+      ],
+      [
+        [0.2, 0.5],
+        [0.7, 0.5],
+      ],
+      [
+        [0.2, 0.9],
+        [0.85, 0.9],
+      ],
+    ],
+  },
+  {
+    // Ж упрощённая: центральная вертикаль + 4 прямых «крыла» к её середине.
+    // (Вариант «3 вертикали + перекладины» рисуется как решётка — не Ж.)
+    letter: 'Ж',
+    segments: [
+      [
+        [0.5, 0.1],
+        [0.5, 0.9],
+      ],
+      [
+        [0.15, 0.1],
+        [0.5, 0.5],
+      ],
+      [
+        [0.15, 0.9],
+        [0.5, 0.5],
+      ],
+      [
+        [0.85, 0.1],
+        [0.5, 0.5],
+      ],
+      [
+        [0.85, 0.9],
+        [0.5, 0.5],
+      ],
+    ],
+  },
+  {
+    // З упрощённая: верх, правый верхний стояк, середина, левый нижний
+    // стояк, низ — зигзаг «Z» из прямых углов (по ТЗ)
+    letter: 'З',
+    segments: [
+      [
+        [0.2, 0.1],
+        [0.8, 0.1],
+      ],
+      [
+        [0.8, 0.1],
+        [0.8, 0.5],
+      ],
+      [
+        [0.2, 0.5],
+        [0.8, 0.5],
+      ],
+      [
+        [0.2, 0.5],
+        [0.2, 0.9],
+      ],
+      [
+        [0.2, 0.9],
+        [0.8, 0.9],
+      ],
+    ],
+  },
+  {
+    // И — РУССКАЯ: две вертикали + диагональ [верх-лево → низ-право] (не латинская N!)
+    letter: 'И',
+    segments: [
+      [
+        [0.2, 0.1],
+        [0.2, 0.9],
+      ],
+      [
+        [0.2, 0.1],
+        [0.8, 0.9],
+      ],
+      [
+        [0.8, 0.1],
+        [0.8, 0.9],
+      ],
+    ],
+  },
+  {
+    // К: вертикаль + две диагонали, расходящиеся от середины вертикали
+    letter: 'К',
+    segments: [
+      [
+        [0.2, 0.1],
+        [0.2, 0.9],
+      ],
+      [
+        [0.2, 0.5],
+        [0.8, 0.1],
+      ],
+      [
+        [0.2, 0.5],
+        [0.8, 0.9],
+      ],
+    ],
+  },
+  {
+    letter: 'Л',
+    segments: [
+      [
+        [0.15, 0.9],
+        [0.5, 0.1],
+      ],
+      [
+        [0.5, 0.1],
+        [0.85, 0.9],
       ],
     ],
   },
@@ -66,19 +290,100 @@ const LETTERS: { letter: string; segments: LetterData }[] = [
     ],
   },
   {
+    // Н — РУССКАЯ: две вертикали + горизонталь посередине (не латинская H)
+    letter: 'Н',
+    segments: [
+      [
+        [0.2, 0.1],
+        [0.2, 0.9],
+      ],
+      [
+        [0.2, 0.5],
+        [0.8, 0.5],
+      ],
+      [
+        [0.8, 0.1],
+        [0.8, 0.9],
+      ],
+    ],
+  },
+  {
+    // О упрощённая — квадрат со срезанными «полями» углами (0.25..0.75 / 0.15..0.85)
+    letter: 'О',
+    segments: [
+      [
+        [0.25, 0.15],
+        [0.75, 0.15],
+      ],
+      [
+        [0.75, 0.15],
+        [0.75, 0.85],
+      ],
+      [
+        [0.75, 0.85],
+        [0.25, 0.85],
+      ],
+      [
+        [0.25, 0.85],
+        [0.25, 0.15],
+      ],
+    ],
+  },
+  {
     letter: 'П',
     segments: [
       [
-        [0.15, 0.9],
-        [0.15, 0.1],
+        [0.2, 0.9],
+        [0.2, 0.1],
       ],
       [
-        [0.15, 0.1],
-        [0.85, 0.1],
+        [0.2, 0.1],
+        [0.8, 0.1],
       ],
       [
-        [0.85, 0.1],
-        [0.85, 0.9],
+        [0.8, 0.1],
+        [0.8, 0.9],
+      ],
+    ],
+  },
+  {
+    // Р — русская: вертикаль + верхняя горизонталь + правый стояк
+    // (верхняя половина) + средняя горизонталь — чаша замкнута
+    letter: 'Р',
+    segments: [
+      [
+        [0.2, 0.1],
+        [0.2, 0.9],
+      ],
+      [
+        [0.2, 0.1],
+        [0.75, 0.1],
+      ],
+      [
+        [0.75, 0.1],
+        [0.75, 0.5],
+      ],
+      [
+        [0.2, 0.5],
+        [0.75, 0.5],
+      ],
+    ],
+  },
+  {
+    // С упрощённая: верх, левая вертикаль, низ
+    letter: 'С',
+    segments: [
+      [
+        [0.8, 0.1],
+        [0.2, 0.1],
+      ],
+      [
+        [0.2, 0.1],
+        [0.2, 0.9],
+      ],
+      [
+        [0.2, 0.9],
+        [0.8, 0.9],
       ],
     ],
   },
@@ -86,8 +391,8 @@ const LETTERS: { letter: string; segments: LetterData }[] = [
     letter: 'Т',
     segments: [
       [
-        [0.15, 0.1],
-        [0.85, 0.1],
+        [0.1, 0.1],
+        [0.9, 0.1],
       ],
       [
         [0.5, 0.1],
@@ -96,36 +401,20 @@ const LETTERS: { letter: string; segments: LetterData }[] = [
     ],
   },
   {
-    letter: 'И',
+    // У: две диагонали сходятся ниже центра (0.55) + вертикальный хвост
+    letter: 'У',
     segments: [
       [
-        [0.15, 0.9],
-        [0.15, 0.1],
+        [0.2, 0.1],
+        [0.5, 0.55],
       ],
       [
-        [0.15, 0.1],
-        [0.85, 0.9],
+        [0.8, 0.1],
+        [0.5, 0.55],
       ],
       [
-        [0.85, 0.9],
-        [0.85, 0.1],
-      ],
-    ],
-  },
-  {
-    letter: 'Н',
-    segments: [
-      [
-        [0.15, 0.1],
-        [0.15, 0.9],
-      ],
-      [
-        [0.15, 0.5],
-        [0.85, 0.5],
-      ],
-      [
-        [0.85, 0.1],
-        [0.85, 0.9],
+        [0.5, 0.55],
+        [0.5, 0.9],
       ],
     ],
   },
@@ -133,102 +422,33 @@ const LETTERS: { letter: string; segments: LetterData }[] = [
     letter: 'Х',
     segments: [
       [
-        [0.15, 0.1],
-        [0.85, 0.9],
+        [0.2, 0.1],
+        [0.8, 0.9],
       ],
       [
-        [0.85, 0.1],
-        [0.15, 0.9],
-      ],
-    ],
-  },
-  {
-    letter: 'Л',
-    segments: [
-      [
-        [0.15, 0.9],
-        [0.5, 0.1],
-      ],
-      [
-        [0.5, 0.1],
-        [0.85, 0.9],
-      ],
-    ],
-  },
-  {
-    letter: 'Г',
-    segments: [
-      [
-        [0.15, 0.1],
-        [0.15, 0.9],
-      ],
-      [
-        [0.15, 0.1],
-        [0.85, 0.1],
-      ],
-    ],
-  },
-  {
-    letter: 'Е',
-    segments: [
-      [
-        [0.15, 0.1],
-        [0.15, 0.9],
-      ],
-      [
-        [0.15, 0.1],
-        [0.85, 0.1],
-      ],
-      [
-        [0.15, 0.5],
-        [0.7, 0.5],
-      ],
-      [
-        [0.15, 0.9],
-        [0.85, 0.9],
+        [0.8, 0.1],
+        [0.2, 0.9],
       ],
     ],
   },
 ];
 
-function subdivideSegment(from: number[], to: number[], steps: number): number[][] {
-  const points: number[][] = [];
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    points.push([from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t]);
-  }
-  return points;
-}
+// ─── Штрихи ──────────────────────────────────────────────
+// Один штрих = один непрерывный жест пальца.
+// points — нормализованные координаты 0..1 (переживают смену размера окна)
+// width — толщина в пикселях на момент рисования.
+type Stroke = {
+  points: number[][];
+  color: string;
+  width: number;
+};
 
-function buildWaypoints(letter: LetterData): number[][] {
-  const points: number[][] = [];
-  letter.forEach((seg) => {
-    for (let i = 0; i < seg.length - 1; i++) {
-      const sub = subdivideSegment(seg[i], seg[i + 1], 8);
-      if (points.length > 0) sub.shift();
-      points.push(...sub);
-    }
-  });
-  return points;
-}
+// 3 размера кисти (доля от boardSize): маленькая / средняя / большая
+const BRUSH_FACTORS = [0.02, 0.04, 0.08];
 
-// ─── Рисовалка: типы и палитра ─────────────────────────
-type Mode = 'trace' | 'draw';
-type Stroke = { points: number[][]; color: string; width: number };
-
-const DRAW_COLORS: { color: string; label: string }[] = [
-  { color: APP_THEME.accentBlue, label: 'Синий' },
-  { color: APP_THEME.accentGreen, label: 'Зелёный' },
-  { color: APP_THEME.accentRed, label: 'Красный' },
-  { color: APP_THEME.accentOrange, label: 'Оранжевый' },
-  { color: APP_THEME.accentYellow, label: 'Жёлтый' },
-  { color: APP_THEME.accentPurple, label: 'Фиолетовый' },
-  { color: APP_THEME.accentRose, label: 'Розовый' },
-  { color: APP_THEME.textDark, label: 'Чёрный' },
-];
-
-const BRUSH_SIZES = [0.55, 1, 1.7]; // множители базовой толщины кисти
-
+// Массив точек → SVG path строка «M x0 y0 L x1 y1 …».
+// Одиночная точка (короткий тап) растягивается на 0.5px, чтобы
+// strokeLinecap="round" гарантированно нарисовал «каплю» во всех браузерах.
 function strokePath(points: number[][], size: number): string {
   if (points.length === 0) return '';
   let d = '';
@@ -237,41 +457,55 @@ function strokePath(points: number[][], size: number): string {
     const y = pt[1] * size;
     d += i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`;
   });
+  if (points.length === 1) {
+    const x = points[0][0] * size;
+    const y = points[0][1] * size;
+    d += ` L ${x + 0.5} ${y}`;
+  }
   return d;
 }
 
-// ─── Галерея рисунков ────────────────────────────────────
-type SavedDrawing = {
-  id: number;
-  letterIndex: number;
-  strokes: { points: number[][]; color: string; widthRel: number }[];
-};
-
-const DRAWINGS_KEY = '@alphabet_drawings';
-const DRAWINGS_MAX = 12;
-
-async function saveJson(key: string, value: unknown) {
-  try {
-    await AsyncStorage.setItem(key, JSON.stringify(value));
-  } catch {}
+// ─── Удержание штриха «на букве» ─────────────────────────
+// Расстояние от точки до ОТРЕЗКА (не прямой) — в нормализованных координатах.
+function distToSegment(
+  px: number,
+  py: number,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+): number {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len2 = dx * dx + dy * dy;
+  if (len2 === 0) return Math.hypot(px - x1, py - y1);
+  let t = ((px - x1) * dx + (py - y1) * dy) / len2;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
 }
 
-async function loadDrawings(): Promise<SavedDrawing[]> {
-  try {
-    const raw = await AsyncStorage.getItem(DRAWINGS_KEY);
-    return raw ? (JSON.parse(raw) as SavedDrawing[]) : [];
-  } catch {
-    return [];
+// Точка считается «на букве», если она не дальше threshold от осевой
+// линии хотя бы одного сегмента-трафарета. Board — квадрат, поэтому
+// нормализованные координаты изотропны и одного числового порога достаточно.
+function isPointOnLetter(
+  nx: number,
+  ny: number,
+  segments: Segment[],
+  threshold: number,
+): boolean {
+  for (const [a, b] of segments) {
+    if (distToSegment(nx, ny, a[0], a[1], b[0], b[1]) <= threshold) return true;
   }
+  return false;
 }
 
+// ─── Экран ───────────────────────────────────────────────
 export default function TraceLetterScreen() {
   const r = useResponsive();
+  const reduceMotion = useReduceMotion();
+  const haptic = useSafeHaptic();
 
-  const [mode, setMode] = useState<Mode>('trace');
   const [letterIndex, setLetterIndex] = useState(0);
-  const [progress, setProgress] = useState(0);
-  const [done, setDone] = useState(false);
   const [stars, setStars] = useState(0);
   const [sessionCount, setSessionCount] = useState(0);
   const [totalTraced, setTotalTraced] = useState(0);
@@ -279,124 +513,76 @@ export default function TraceLetterScreen() {
   // Рисовалка
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [liveStroke, setLiveStroke] = useState<Stroke | null>(null);
-  const [colorIdx, setColorIdx] = useState(0);
-  const [brushIdx, setBrushIdx] = useState(1);
-  const [eraserOn, setEraserOn] = useState(false);
-  const [erasePos, setErasePos] = useState<{ x: number; y: number } | null>(null);
-  const [galleryOpen, setGalleryOpen] = useState(false);
-  const [savedDrawings, setSavedDrawings] = useState<SavedDrawing[]>([]);
+  const [selectedColor, setSelectedColor] = useState(DRAW_PALETTE[0].color);
+  const [brushIdx, setBrushIdx] = useState<0 | 1 | 2>(1); // средняя по умолчанию
+  const [done, setDone] = useState(false); // показан баннер успеха
 
   const currentLetter = LETTERS[letterIndex];
-
-  const waypoints = useMemo(() => buildWaypoints(currentLetter.segments), [currentLetter]);
-  const totalPoints = waypoints.length;
-
-  const progressRef = useRef(0);
-  progressRef.current = progress;
-  const waypointsRef = useRef(waypoints);
-  waypointsRef.current = waypoints;
-  const doneRef = useRef(false);
-  doneRef.current = done;
-  const modeRef = useRef(mode);
-  modeRef.current = mode;
-
-  const currentPointPulse = useRef(new Animated.Value(1)).current;
-  const bannerScale = useRef(new Animated.Value(0)).current;
-
-  const pendingTimeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
   const topBarH = r.s(r.isSmall ? 44 : 52);
-  const hintH = r.s(r.isSmall ? 34 : 40);
 
   const panelW = r.isSmall ? r.s(70) : r.isTablet ? r.s(140) : r.s(110);
 
+  const swatchSize = r.s(r.isSmall ? 34 : 40);
   const availW = r.width - panelW * 2 - paddingH * 2 - r.s(16);
-  const toolbarH = r.isSmall ? r.s(104) : r.isTablet ? r.s(56) : r.s(108);
-  const reserve = r.s(30) + (mode === 'draw' ? toolbarH : 0);
-  const availH = r.height - topBarH - hintH - reserve;
+  // Низ: ряд палитры (1.5 × свотч из-за paddingVertical) + ряд кистей + отступы
+  const reserve = swatchSize * 2.5 + r.s(30);
+  const availH = r.height - topBarH - reserve;
 
   const boardSize = Math.max(140, Math.floor(Math.min(availW, availH)));
 
-  const hitRadius = Math.max(18, Math.floor(boardSize * 0.1));
+  // Внутренний отступ холста: буквы и штрихи живут в квадрате innerSize,
+  // сдвинутом на boardPadding — толстые штрихи трафарета не прилипают к краям
+  const boardPadding = Math.round(boardSize * 0.08);
+  const innerSize = boardSize - boardPadding * 2;
 
-  const strokeWidth = r.isSmall ? 10 : r.isTablet ? 26 : 18;
-  const progressStrokeWidth = strokeWidth - 2;
-  const dotRadius = r.isSmall ? 4 : r.isTablet ? 10 : 7;
-  const pulseSize = r.isSmall ? 30 : r.isTablet ? 60 : 44;
+  // Трафарет: ОЧЕНЬ широкие серые линии — по ним легко «ехать» кистью
+  const templateWidth = Math.max(20, Math.round(boardSize * 0.22));
+  const brushWidth = Math.max(4, Math.round(boardSize * BRUSH_FACTORS[brushIdx]));
 
-  const miniLetterSize = r.s(r.isSmall ? 24 : r.isTablet ? 44 : 34);
-  const miniLetterFont = r.s(r.isSmall ? 12 : r.isTablet ? 22 : 17);
-  const miniLetterGap = r.s(r.isSmall ? 3 : 4);
+  // Допустимое расстояние точки штриха до осевой линии буквы (в норм.
+  // координатах): половина трафарета + запас 0.02 − половина кисти, чтобы
+  // КРАЙ цветной линии не выползал за серую дорожку. Минимум 0.02 — на случай
+  // очень толстой кисти (иначе рисовать стало бы невозможно).
+  const clampRadius = Math.max(
+    0.02,
+    templateWidth / 2 / innerSize + 0.02 - brushWidth / 2 / innerSize,
+  );
 
-  const panelTitleSize = r.s(r.isSmall ? 9 : 12);
-  const scoreCircleSize = r.s(r.isSmall ? 50 : r.isTablet ? 110 : 82);
-  const letterValueSize = r.s(r.isSmall ? 22 : r.isTablet ? 56 : 40);
-  const skipBtnH = r.s(r.isSmall ? 34 : r.isTablet ? 56 : 44);
-  const skipBtnFont = r.s(r.isSmall ? 9 : 11);
-  const skipIconSize = r.s(r.isSmall ? 16 : 22);
-
-  const progressBarH = r.s(r.isSmall ? 6 : 10);
-  const progressTextSize = r.s(r.isSmall ? 10 : 12);
-
-  const scoreBoxMinW = r.s(r.isSmall ? 55 : 72);
-  const scoreLabelSize = r.s(r.isSmall ? 8 : 10);
-  const scoreValueSize = r.s(r.isSmall ? 12 : 15);
-
-  const bannerLetterSize = r.s(r.isSmall ? 60 : r.isTablet ? 140 : 96);
-  const bannerTextSize = r.s(r.isSmall ? 16 : r.isTablet ? 30 : 22);
-  const bannerStarsSize = r.s(r.isSmall ? 14 : r.isTablet ? 26 : 20);
-  const bannerPadding = r.s(r.isSmall ? 24 : r.isTablet ? 50 : 40);
-  const bannerRadius = r.s(r.isSmall ? 18 : 26);
-  const bannerMinW = r.s(r.isSmall ? 180 : r.isTablet ? 320 : 220);
-
-  // Кисти и свотчи
-  const baseBrush = r.isSmall ? 7 : r.isTablet ? 16 : 11;
-  const brushWidth = baseBrush * BRUSH_SIZES[brushIdx];
-  const swatchSize = r.s(r.isSmall ? 26 : r.isTablet ? 44 : 34);
-  const toolBtnSize = r.s(r.isSmall ? 34 : r.isTablet ? 48 : 40);
-
-  const colorRef = useRef(DRAW_COLORS[colorIdx].color);
-  colorRef.current = DRAW_COLORS[colorIdx].color;
+  // Refs для PanResponder (responder создаётся один раз, читает актуальное)
+  const boardPadRef = useRef(boardPadding);
+  boardPadRef.current = boardPadding;
+  const innerRef = useRef(innerSize);
+  innerRef.current = innerSize;
+  const letterRef = useRef<Segment[]>(currentLetter.segments);
+  letterRef.current = currentLetter.segments;
+  const clampRef = useRef(clampRadius);
+  clampRef.current = clampRadius;
+  const colorRef = useRef(selectedColor);
+  colorRef.current = selectedColor;
   const brushWidthRef = useRef(brushWidth);
   brushWidthRef.current = brushWidth;
-  const boardSizeRef = useRef(boardSize);
-  boardSizeRef.current = boardSize;
-  const drawingRef = useRef(false);
-  const eraserRef = useRef(eraserOn);
-  eraserRef.current = eraserOn;
-  const strokesRef = useRef(strokes);
-  strokesRef.current = strokes;
+  const doneRef = useRef(done);
+  doneRef.current = done;
+  const pendingStrokeRef = useRef<Stroke | null>(null);
 
-  const eraseRadiusPx = baseBrush * 1.8;
+  // Reanimated: пружинное появление баннера (scale 0 → ~1.1 → 1 за счёт
+  // недодемпфированной пружины)
+  const bannerSV = useSharedValue(0);
+  const bannerStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: bannerSV.value }],
+    opacity: Math.min(1, bannerSV.value * 1.2),
+  }));
 
-  // Стереть штрихи под курсором (нормализованные координаты 0..1)
-  const eraseAt = useCallback(
-    (nx: number, ny: number) => {
-      const bs = boardSizeRef.current || 1;
-      const rNorm = eraseRadiusPx / bs;
-      const cur = strokesRef.current;
-      const kept = cur.filter(
-        (st) =>
-          !st.points.some(
-            ([px, py]) => Math.hypot(px - nx, py - ny) < rNorm + st.width / bs / 2,
-          ),
-      );
-      if (kept.length !== cur.length) {
-        strokesRef.current = kept;
-        setStrokes(kept);
-      }
-    },
-    [eraseRadiusPx],
-  );
+  const pendingTimeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useFocusEffect(
     useCallback(() => {
       refreshSoundSettings();
       getStars().then(setStars);
       getBestScores().then((b) => setTotalTraced(b.traceLetters ?? 0));
-      loadDrawings().then(setSavedDrawings);
 
       return () => {
         pendingTimeoutsRef.current.forEach(clearTimeout);
@@ -412,103 +598,37 @@ export default function TraceLetterScreen() {
     return id;
   }, []);
 
-  // Пульс текущей точки (только обводилка)
-  useEffect(() => {
-    if (done || mode !== 'trace') return;
-    currentPointPulse.setValue(1);
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(currentPointPulse, {
-          toValue: 1.6,
-          duration: 600,
-          useNativeDriver: true,
-        }),
-        Animated.timing(currentPointPulse, {
-          toValue: 1,
-          duration: 600,
-          useNativeDriver: true,
-        }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [progress, done, mode, currentPointPulse]);
+  // Отмена анимации баннера при размонтировании
+  useEffect(
+    () => () => {
+      cancelAnimation(bannerSV);
+    },
+    [bannerSV],
+  );
 
-  // Озвучка задания при старте / смене буквы / смене режима
+  // Озвучка задания при старте / смене буквы
   useEffect(() => {
     schedule(() => {
       Speech.stop();
-      Speech.speak(
-        mode === 'trace'
-          ? `Обведи букву ${currentLetter.letter.toLowerCase()}`
-          : `Рисуем букву ${currentLetter.letter.toLowerCase()}! Рисуй пальцем как хочешь`,
-        { language: 'ru-RU', pitch: 1.1, rate: 0.9 },
-      );
+      Speech.speak(`Обведи букву ${currentLetter.letter.toLowerCase()}`, {
+        language: 'ru-RU',
+        pitch: 1.1,
+        rate: 0.9,
+      });
     }, 300);
-  }, [letterIndex, currentLetter.letter, mode, schedule]);
+  }, [letterIndex, currentLetter.letter, schedule]);
 
-  // Сброс прогресса обводки при смене буквы (рисунки сохраняем)
+  // Смена буквы: холст чистый, трафарет новый, баннер убран
   useEffect(() => {
-    setProgress(0);
+    setStrokes([]);
+    setLiveStroke(null);
+    pendingStrokeRef.current = null;
     setDone(false);
-    bannerScale.setValue(0);
-  }, [letterIndex, bannerScale]);
+    bannerSV.value = 0;
+  }, [letterIndex, bannerSV]);
 
-  // ─── Обводилка: проверка попадания ─────────────────────
-  const checkTouch = useCallback(
-    (x: number, y: number) => {
-      if (doneRef.current) return;
-      const wp = waypointsRef.current;
-      const idx = progressRef.current;
-      if (idx >= wp.length) return;
-
-      const target = wp[idx];
-      const tx = target[0] * boardSize;
-      const ty = target[1] * boardSize;
-      const dx = x - tx;
-      const dy = y - ty;
-      const dist = Math.hypot(dx, dy);
-
-      if (dist < hitRadius) {
-        const next = idx + 1;
-        setProgress(next);
-        progressRef.current = next;
-
-        if (idx === 0) {
-          Speech.stop();
-          Speech.speak(currentLetter.letter.toLowerCase(), {
-            language: 'ru-RU',
-            pitch: 1.1,
-            rate: 0.9,
-          });
-        }
-      }
-    },
-    [currentLetter.letter, boardSize, hitRadius],
-  );
-
-  const traceResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => !doneRef.current,
-        onMoveShouldSetPanResponder: () => !doneRef.current,
-        onPanResponderGrant: (evt) => {
-          const { locationX, locationY } = evt.nativeEvent;
-          checkTouch(locationX, locationY);
-        },
-        onPanResponderMove: (evt) => {
-          const { locationX, locationY } = evt.nativeEvent;
-          checkTouch(locationX, locationY);
-        },
-      }),
-    [checkTouch],
-  );
-
-  const pendingStrokeRef = useRef<Stroke | null>(null);
-
+  // ─── Рисование (PanResponder как в Paint) ──────────────
   const commitStroke = useCallback(() => {
-    if (!drawingRef.current) return;
-    drawingRef.current = false;
     const stroke = pendingStrokeRef.current;
     pendingStrokeRef.current = null;
     if (stroke && stroke.points.length > 0) {
@@ -516,11 +636,6 @@ export default function TraceLetterScreen() {
     }
     setLiveStroke(null);
   }, []);
-
-  const endGesture = useCallback(() => {
-    commitStroke();
-    setErasePos(null);
-  }, [commitStroke]);
 
   const drawResponder = useMemo(
     () =>
@@ -530,15 +645,16 @@ export default function TraceLetterScreen() {
         onPanResponderGrant: (evt) => {
           if (doneRef.current) return;
           const { locationX, locationY } = evt.nativeEvent;
-          const bs = boardSizeRef.current || 1;
-          const nx = locationX / bs;
-          const ny = locationY / bs;
-          drawingRef.current = true;
-          if (eraserRef.current) {
-            eraseAt(nx, ny);
-            setErasePos({ x: nx, y: ny });
-            return;
-          }
+          const pad = boardPadRef.current;
+          const inner = innerRef.current || 1;
+          // Компенсация внутреннего отступа: нормализуем в систему 0..1 холста
+          const nx = (locationX - pad) / inner;
+          const ny = (locationY - pad) / inner;
+          // Точка за пределами внутреннего квадрата — штрих не начинаем
+          if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
+          // И начинаем штрих ТОЛЬКО на букве (задача 3, подход B):
+          // тап по пустому месту не рисует
+          if (!isPointOnLetter(nx, ny, letterRef.current, clampRef.current)) return;
           const stroke: Stroke = {
             points: [[nx, ny]],
             color: colorRef.current,
@@ -548,180 +664,73 @@ export default function TraceLetterScreen() {
           setLiveStroke(stroke);
         },
         onPanResponderMove: (evt) => {
-          if (!drawingRef.current || doneRef.current) return;
-          const { locationX, locationY } = evt.nativeEvent;
-          const bs = boardSizeRef.current || 1;
-          const nx = locationX / bs;
-          const ny = locationY / bs;
-          if (eraserRef.current) {
-            eraseAt(nx, ny);
-            setErasePos({ x: nx, y: ny });
-            return;
-          }
           const stroke = pendingStrokeRef.current;
-          if (!stroke) return;
+          if (!stroke || doneRef.current) return;
+          const { locationX, locationY } = evt.nativeEvent;
+          const pad = boardPadRef.current;
+          const inner = innerRef.current || 1;
+          const nx = (locationX - pad) / inner;
+          const ny = (locationY - pad) / inner;
+          // За границей внутреннего холста — точку не добавляем, но штрих
+          // не рвём: вернётся на букву — продолжится (стена, а не ластик)
+          if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
+          // Ограничение «внутри буквы» активное всего штриха: точка дальше
+          // clampRadius от осевой линии трафарета — игнорируем
+          if (!isPointOnLetter(nx, ny, letterRef.current, clampRef.current)) return;
+          // Не дублировать точку, если палец почти не сдвинулся
+          // (< 0.005 ≈ 1.5px на inner 300px).
+          const last = stroke.points[stroke.points.length - 1];
+          if (last && Math.hypot(nx - last[0], ny - last[1]) < 0.005) return;
           stroke.points.push([nx, ny]);
           setLiveStroke({ ...stroke, points: [...stroke.points] });
         },
-        onPanResponderRelease: () => endGesture(),
-        onPanResponderTerminate: () => endGesture(),
+        onPanResponderRelease: () => commitStroke(),
+        onPanResponderTerminate: () => commitStroke(),
       }),
-    [commitStroke, eraseAt, endGesture],
+    [commitStroke],
   );
 
-  const boardHandlers = mode === 'trace' ? traceResponder.panHandlers : drawResponder.panHandlers;
+  // ─── Кнопки ────────────────────────────────────────────
+  const handleUndo = useCallback(() => {
+    if (done) return;
+    playSfx('click');
+    if (strokes.length === 0) return;
+    haptic(Haptics.ImpactFeedbackStyle.Light);
+    setStrokes((prev) => prev.slice(0, -1));
+  }, [done, strokes.length, haptic]);
 
-  // ─── Обводилка: завершение ─────────────────────────────
-  useEffect(() => {
-    if (mode !== 'trace' || done) return;
-    if (progress < totalPoints) return;
-    if (totalPoints === 0) return;
-
-    setDone(true);
-
-    playSfx('win');
-
-    bannerScale.setValue(0);
-    Animated.spring(bannerScale, {
-      toValue: 1,
-      friction: 4,
-      tension: 100,
-      useNativeDriver: true,
-    }).start();
-
-    schedule(() => {
-      Speech.stop();
-      Speech.speak(`Молодец! Это буква ${currentLetter.letter.toLowerCase()}`, {
-        language: 'ru-RU',
-        pitch: 1.3,
-        rate: 1.0,
-      });
-    }, 200);
-
-    (async () => {
-      const total = await addStars(1);
-      setStars(total);
-      const next = await incrementBestScore('traceLetters', 1);
-      setTotalTraced(next);
-      setSessionCount((s) => s + 1);
-    })();
-
-    schedule(() => {
-      setLetterIndex((i) => (i + 1) % LETTERS.length);
-    }, 2600);
-  }, [mode, progress, totalPoints, done, currentLetter.letter, schedule, bannerScale]);
+  const handleClear = useCallback(() => {
+    if (done) return;
+    playSfx('click');
+    if (strokes.length === 0) return;
+    haptic(Haptics.ImpactFeedbackStyle.Light);
+    setStrokes([]);
+    setLiveStroke(null);
+    pendingStrokeRef.current = null;
+  }, [done, strokes.length, haptic]);
 
   const handleSkip = useCallback(() => {
     playSfx('click');
+    haptic(Haptics.ImpactFeedbackStyle.Light);
     Speech.stop();
     setLetterIndex((i) => (i + 1) % LETTERS.length);
-  }, []);
+  }, [haptic]);
 
-  // ─── Рисовалка: действия ───────────────────────────────
-  const handleModeSwitch = useCallback(
-    (m: Mode) => {
-      if (m === mode) return;
-      playSfx('click');
-      setMode(m);
-      setDone(false);
-      bannerScale.setValue(0);
-    },
-    [mode, bannerScale],
-  );
-
-  const handleUndo = useCallback(() => {
-    if (strokes.length === 0) return;
-    playSfx('click');
-    setStrokes((prev) => prev.slice(0, -1));
-  }, [strokes.length]);
-
-  const handleClear = useCallback(() => {
-    if (strokes.length === 0) return;
-    playSfx('click');
-    setStrokes([]);
-  }, [strokes.length]);
-
-  const handleToggleEraser = useCallback(() => {
-    playSfx('click');
-    setEraserOn((v) => !v);
-  }, []);
-
-  const handleSave = useCallback(() => {
-    if (done) return;
+  // «Готово» — награда за старание: +1 ⭐, баннер, затем следующая буква
+  const handleDone = useCallback(() => {
+    if (done) return; // баннер уже показан, авто-переход запланирован
     if (strokes.length === 0) {
       Speech.stop();
-      Speech.speak('Нечего сохранять!', { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
-      return;
-    }
-    playSfx('star');
-    const bs = boardSizeRef.current || 1;
-    const item: SavedDrawing = {
-      id: Date.now(),
-      letterIndex,
-      strokes: strokes.map((st) => ({
-        points: st.points,
-        color: st.color,
-        widthRel: st.width / bs,
-      })),
-    };
-    const next = [item, ...savedDrawings].slice(0, DRAWINGS_MAX);
-    setSavedDrawings(next);
-    saveJson(DRAWINGS_KEY, next);
-    Speech.stop();
-    Speech.speak('Рисунок сохранён!', { language: 'ru-RU', pitch: 1.2, rate: 0.95 });
-  }, [done, strokes, letterIndex, savedDrawings]);
-
-  const handleGalleryOpen = useCallback(() => {
-    playSfx('click');
-    if (savedDrawings.length === 0) {
-      Speech.stop();
-      Speech.speak('Галерея пока пустая. Нажми синюю кнопку с дискеткой, чтобы сохранить рисунок!', {
-        language: 'ru-RU',
-        pitch: 1.1,
-        rate: 0.95,
-      });
-    }
-    setGalleryOpen(true);
-  }, [savedDrawings.length]);
-
-  const handleLoadDrawing = useCallback((d: SavedDrawing) => {
-    playSfx('click');
-    const bs = boardSizeRef.current || 1;
-    setStrokes(d.strokes.map((st) => ({ points: st.points, color: st.color, width: st.widthRel * bs })));
-    setLetterIndex(d.letterIndex);
-    setGalleryOpen(false);
-    Speech.stop();
-    Speech.speak('Загрузили твой рисунок!', { language: 'ru-RU', pitch: 1.1, rate: 0.95 });
-  }, []);
-
-  const handleDeleteDrawing = useCallback(
-    (id: number) => {
-      playSfx('click');
-      const next = savedDrawings.filter((x) => x.id !== id);
-      setSavedDrawings(next);
-      saveJson(DRAWINGS_KEY, next);
-    },
-    [savedDrawings],
-  );
-
-  const handleDrawDone = useCallback(() => {
-    if (done) return;
-    if (strokes.length === 0) {
-      Speech.stop();
-      Speech.speak('Сначала порисуй!', { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
+      Speech.speak('Сначала обведи букву!', { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
       return;
     }
 
     setDone(true);
     playSfx('win');
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
 
-    bannerScale.setValue(0);
-    Animated.spring(bannerScale, {
-      toValue: 1,
-      friction: 4,
-      tension: 100,
-      useNativeDriver: true,
-    }).start();
+    if (reduceMotion) bannerSV.value = 1;
+    else bannerSV.value = withSpring(1, { damping: 6, stiffness: 120, mass: 0.9 });
 
     schedule(() => {
       Speech.stop();
@@ -736,65 +745,38 @@ export default function TraceLetterScreen() {
       setSessionCount((s) => s + 1);
     })();
 
+    // 2.5 с баннер → следующая буква (её effect очистит холст)
     schedule(() => {
-      setDone(false);
-      bannerScale.setValue(0);
-    }, 2600);
-  }, [done, strokes.length, schedule, bannerScale]);
+      setLetterIndex((i) => (i + 1) % LETTERS.length);
+    }, 2500);
+  }, [done, strokes.length, reduceMotion, bannerSV, schedule]);
 
-  // ─── SVG-контуры буквы ─────────────────────────────────
-  const letterPaths = useMemo(() => {
+  // ─── SVG: трафарет буквы (постоянный, под штрихами) ────
+  const templatePaths = useMemo(() => {
     return currentLetter.segments.map((seg, segIdx) => {
-      let d = '';
-      seg.forEach((pt, i) => {
-        const x = pt[0] * boardSize;
-        const y = pt[1] * boardSize;
-        d += i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`;
-      });
+      const d = `M ${seg[0][0] * innerSize} ${seg[0][1] * innerSize} L ${seg[1][0] * innerSize} ${seg[1][1] * innerSize}`;
       return (
         <Path
-          key={segIdx}
+          key={`tpl-${segIdx}`}
           d={d}
-          stroke={APP_THEME.borderWarm}
-          strokeWidth={strokeWidth}
+          stroke={APP_THEME.surfaceMuted}
+          strokeWidth={templateWidth}
           fill="none"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
       );
     });
-  }, [currentLetter.segments, boardSize, strokeWidth]);
+  }, [currentLetter, innerSize, templateWidth]);
 
-  const progressPath = useMemo(() => {
-    if (progress === 0) return null;
-    const passed = waypoints.slice(0, progress);
-    if (passed.length < 2) return null;
-    let d = '';
-    passed.forEach((pt, i) => {
-      const x = pt[0] * boardSize;
-      const y = pt[1] * boardSize;
-      d += i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`;
-    });
-    return (
-      <Path
-        d={d}
-        stroke={APP_THEME.accentGreen}
-        strokeWidth={progressStrokeWidth}
-        fill="none"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    );
-  }, [progress, waypoints, boardSize, progressStrokeWidth]);
-
-  const currentTarget = mode === 'trace' && progress < totalPoints ? waypoints[progress] : null;
-
+  // ─── SVG: штрихи ребёнка + живой штрих поверх трафарета ─
+  // Толщина кисти в px задана от boardSize, координаты — от innerSize
   const strokesNodes = useMemo(() => {
     const all = liveStroke ? [...strokes, liveStroke] : strokes;
     return all.map((st, i) => (
       <Path
         key={i}
-        d={strokePath(st.points, boardSize)}
+        d={strokePath(st.points, innerSize)}
         stroke={st.color}
         strokeWidth={st.width}
         fill="none"
@@ -802,12 +784,14 @@ export default function TraceLetterScreen() {
         strokeLinejoin="round"
       />
     ));
-  }, [strokes, liveStroke, boardSize]);
+  }, [strokes, liveStroke, innerSize]);
+
+  const isEmpty = strokes.length === 0;
 
   return (
     <GradientBackground>
       <SafeAreaView style={styles.safeArea}>
-        {/* Шапка */}
+        {/* Шапка: без текстовых подписей — только эмодзи + число */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
           <BackButton />
 
@@ -815,7 +799,7 @@ export default function TraceLetterScreen() {
             style={[
               styles.scoreBox,
               {
-                minWidth: scoreBoxMinW,
+                minWidth: r.s(r.isSmall ? 55 : 72),
                 paddingHorizontal: r.s(8),
                 paddingVertical: r.s(3),
                 borderRadius: r.s(12),
@@ -823,15 +807,16 @@ export default function TraceLetterScreen() {
               },
             ]}
           >
-            <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Сейчас</Text>
-            <Text style={[styles.scoreValue, { fontSize: scoreValueSize }]}>{sessionCount}</Text>
+            <Text style={[styles.scoreValue, { fontSize: r.s(r.isSmall ? 14.4 : 18) }]}>
+              ✅ {sessionCount}
+            </Text>
           </View>
 
           <View
             style={[
               styles.scoreBox,
               {
-                minWidth: scoreBoxMinW,
+                minWidth: r.s(r.isSmall ? 55 : 72),
                 paddingHorizontal: r.s(8),
                 paddingVertical: r.s(3),
                 borderRadius: r.s(12),
@@ -839,9 +824,11 @@ export default function TraceLetterScreen() {
               },
             ]}
           >
-            <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Всего</Text>
             <Text
-              style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.starDark }]}
+              style={[
+                styles.scoreValue,
+                { fontSize: r.s(r.isSmall ? 14.4 : 18), color: APP_THEME.starDark },
+              ]}
             >
               🏅 {totalTraced}
             </Text>
@@ -851,7 +838,7 @@ export default function TraceLetterScreen() {
             style={[
               styles.scoreBox,
               {
-                minWidth: scoreBoxMinW,
+                minWidth: r.s(r.isSmall ? 55 : 72),
                 paddingHorizontal: r.s(8),
                 paddingVertical: r.s(3),
                 borderRadius: r.s(12),
@@ -859,85 +846,25 @@ export default function TraceLetterScreen() {
               },
             ]}
           >
-            <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Звёзды</Text>
             <Text
-              style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.starDark }]}
+              style={[
+                styles.scoreValue,
+                { fontSize: r.s(r.isSmall ? 14.4 : 18), color: APP_THEME.starDark },
+              ]}
             >
               ⭐ {stars}
             </Text>
           </View>
         </View>
 
-        {/* Переключатель режима */}
-        <View style={[styles.hintBar, { height: hintH }]}>
-          <View style={[styles.modeSwitch, { borderRadius: SIZES.radiusRound, padding: r.s(3) }]}>
-            <TouchableOpacity
-              onPress={() => handleModeSwitch('trace')}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel="Режим обводилки"
-              accessibilityState={{ selected: mode === 'trace' }}
-              style={[
-                styles.modePill,
-                {
-                  borderRadius: SIZES.radiusRound,
-                  paddingHorizontal: r.s(10),
-                  paddingVertical: r.s(4),
-                },
-                mode === 'trace' && styles.modePillActive,
-              ]}
-            >
-              <Text style={{ fontSize: skipIconSize }}>✏️</Text>
-              <Text
-                style={[
-                  styles.modePillText,
-                  { fontSize: r.s(r.isSmall ? 10 : 13) },
-                  mode === 'trace' && styles.modePillTextActive,
-                ]}
-              >
-                Обводилка
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() => handleModeSwitch('draw')}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel="Режим рисовалки"
-              accessibilityState={{ selected: mode === 'draw' }}
-              style={[
-                styles.modePill,
-                {
-                  borderRadius: SIZES.radiusRound,
-                  paddingHorizontal: r.s(10),
-                  paddingVertical: r.s(4),
-                },
-                mode === 'draw' && styles.modePillActive,
-              ]}
-            >
-              <Text style={{ fontSize: skipIconSize }}>🎨</Text>
-              <Text
-                style={[
-                  styles.modePillText,
-                  { fontSize: r.s(r.isSmall ? 10 : 13) },
-                  mode === 'draw' && styles.modePillTextActive,
-                ]}
-              >
-                Рисовалка
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Основная зона */}
+        {/* Основная зона: буквы | холст + палитра | инструменты */}
         <View style={[styles.mainArea, { paddingHorizontal: paddingH }]}>
-          {/* ЛЕВАЯ ПАНЕЛЬ — буквы-миниатюры */}
+          {/* ЛЕВАЯ ПАНЕЛЬ — быстрый выбор букв */}
           <View style={[styles.sidePanel, { width: panelW }]}>
-            <Text style={[styles.panelTitle, { fontSize: panelTitleSize }]}>Буквы</Text>
+            <Text style={[styles.panelTitle, { fontSize: r.s(r.isSmall ? 9 : 12) }]}>Буквы</Text>
             <View style={[styles.lettersGrid, { width: panelW }]}>
               {LETTERS.map((item, i) => {
                 const isCurrent = i === letterIndex;
-                const isDone = mode === 'trace' && i < letterIndex;
                 return (
                   <TouchableOpacity
                     key={item.letter}
@@ -950,13 +877,12 @@ export default function TraceLetterScreen() {
                     style={[
                       styles.miniLetter,
                       {
-                        width: miniLetterSize,
-                        height: miniLetterSize,
+                        width: r.s(r.isSmall ? 24 : r.isTablet ? 44 : 34),
+                        height: r.s(r.isSmall ? 24 : r.isTablet ? 44 : 34),
                         borderRadius: r.s(8),
-                        margin: miniLetterGap / 2,
+                        margin: r.s(r.isSmall ? 1.5 : 2),
                       },
                       isCurrent && styles.miniLetterCurrent,
-                      isDone && styles.miniLetterDone,
                     ]}
                     activeOpacity={0.7}
                   >
@@ -964,7 +890,7 @@ export default function TraceLetterScreen() {
                       style={[
                         styles.miniLetterText,
                         {
-                          fontSize: miniLetterFont,
+                          fontSize: r.s(r.isSmall ? 12 : r.isTablet ? 22 : 17),
                           color: isCurrent ? APP_THEME.surface : APP_THEME.textPrimary,
                         },
                       ]}
@@ -977,263 +903,121 @@ export default function TraceLetterScreen() {
             </View>
           </View>
 
-          {/* ЦЕНТР — доска */}
+          {/* ЦЕНТР — холст, палитра, кисти */}
           <View style={styles.boardArea}>
+            {/* Холст: под штрихами — серая буква-трафарет */}
             <View
-              {...boardHandlers}
+              {...drawResponder.panHandlers}
+              accessibilityRole="image"
+              accessibilityLabel={`Холст с буквой ${currentLetter.letter}. Води пальцем по серым линиям буквы, чтобы обвести её`}
               style={[
                 styles.board,
-                {
-                  width: boardSize,
-                  height: boardSize,
-                  borderRadius: r.s(20),
-                },
+                { width: boardSize, height: boardSize, borderRadius: r.s(20) },
               ]}
             >
               <Svg width={boardSize} height={boardSize}>
-                {letterPaths}
-                {mode === 'trace' && progressPath}
-                {mode === 'trace' &&
-                  currentLetter.segments.map((seg, segIdx) => (
-                    <React.Fragment key={`dots-${segIdx}`}>
-                      <Circle
-                        cx={seg[0][0] * boardSize}
-                        cy={seg[0][1] * boardSize}
-                        r={dotRadius}
-                        fill={APP_THEME.accentBlue}
-                      />
-                      <Circle
-                        cx={seg[seg.length - 1][0] * boardSize}
-                        cy={seg[seg.length - 1][1] * boardSize}
-                        r={dotRadius}
-                        fill={APP_THEME.accentRed}
-                      />
-                    </React.Fragment>
-                  ))}
-                {mode === 'draw' && strokesNodes}
+                {/* Всё содержимое — во внутренней системе координат
+                    innerSize, сдвинутой на boardPadding от краёв холста */}
+                <G transform={`translate(${boardPadding}, ${boardPadding})`}>
+                  {templatePaths}
+                  {strokesNodes}
+                </G>
               </Svg>
-
-              {currentTarget && !done && (
-                <Animated.View
-                  pointerEvents="none"
-                  style={[
-                    styles.pulseTarget,
-                    {
-                      width: pulseSize,
-                      height: pulseSize,
-                      borderRadius: pulseSize / 2,
-                      borderWidth: r.isSmall ? 3 : 4,
-                      left: currentTarget[0] * boardSize - pulseSize / 2,
-                      top: currentTarget[1] * boardSize - pulseSize / 2,
-                      transform: [{ scale: currentPointPulse }],
-                    },
-                  ]}
-                />
-              )}
-
-              {mode === 'draw' && eraserOn && erasePos && (
-                <View
-                  pointerEvents="none"
-                  style={{
-                    position: 'absolute',
-                    width: eraseRadiusPx * 2,
-                    height: eraseRadiusPx * 2,
-                    borderRadius: SIZES.radiusRound,
-                    borderWidth: 2,
-                    borderColor: APP_THEME.textMuted,
-                    backgroundColor: APP_THEME.eraserTint,
-                    left: erasePos.x * boardSize - eraseRadiusPx,
-                    top: erasePos.y * boardSize - eraseRadiusPx,
-                  }}
-                />
-              )}
             </View>
 
-            {mode === 'trace' ? (
-              /* Прогресс-бар */
-              <View style={[styles.progressBarWrap, { marginTop: r.s(8), width: boardSize }]}>
-                <View
-                  style={[
-                    styles.progressBarBg,
-                    { height: progressBarH, borderRadius: progressBarH / 2 },
-                  ]}
-                >
-                  <View
-                    style={[styles.progressBarFill, { width: `${(progress / totalPoints) * 100}%` }]}
-                  />
-                </View>
-                <Text
-                  style={[
-                    styles.progressText,
-                    {
-                      fontSize: progressTextSize,
-                      marginLeft: r.s(6),
-                    },
-                  ]}
-                >
-                  {progress}/{totalPoints}
-                </Text>
-              </View>
-            ) : (
-              /* Панель инструментов рисовалки */
-              <View
-                style={[
-                  styles.toolbar,
-                  { width: availW, marginTop: r.s(6), gap: r.s(6) },
-                ]}
-              >
-                {DRAW_COLORS.map((c, i) => (
+            {/* Палитра — 12 цветов, горизонтальный скролл.
+                Явная высота + paddingVertical: иначе увеличенный активный
+                кружок (scale) обрезается сверху/снизу переполнением ScrollView */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ width: availW, height: swatchSize * 1.5, marginTop: r.s(8) }}
+              contentContainerStyle={{
+                alignItems: 'center',
+                gap: r.s(8),
+                paddingHorizontal: r.s(4),
+                paddingVertical: swatchSize * 0.25,
+              }}
+            >
+              {DRAW_PALETTE.map((c) => {
+                const isActive = selectedColor === c.color;
+                return (
                   <TouchableOpacity
                     key={c.label}
                     onPress={() => {
                       playSfx('click');
-                      setColorIdx(i);
-                      setEraserOn(false);
+                      setSelectedColor(c.color);
                     }}
                     accessibilityRole="button"
                     accessibilityLabel={`Цвет: ${c.label}`}
+                    accessibilityState={{ selected: isActive }}
                     hitSlop={6}
                     style={[
                       styles.swatch,
                       {
                         width: swatchSize,
                         height: swatchSize,
-                        borderRadius: SIZES.radiusRound,
+                        borderRadius: swatchSize / 2,
                         backgroundColor: c.color,
                       },
-                      i === colorIdx && styles.swatchActive,
+                      isActive && styles.swatchActive,
                     ]}
                   />
-                ))}
+                );
+              })}
+            </ScrollView>
 
-                <View style={[styles.toolbarDivider, { height: swatchSize }]} />
-
-                {BRUSH_SIZES.map((mult, i) => (
+            {/* Кисти — 3 размера (круг меньше/средне/большой) */}
+            <View style={{ flexDirection: 'row', gap: r.s(8), marginTop: r.s(6) }}>
+              {[0.28, 0.5, 0.78].map((ratio, i) => {
+                const isActive = brushIdx === i;
+                const dot = Math.max(6, Math.round(swatchSize * ratio));
+                return (
                   <TouchableOpacity
                     key={`brush-${i}`}
                     onPress={() => {
                       playSfx('click');
-                      setBrushIdx(i);
-                      setEraserOn(false);
+                      setBrushIdx(i as 0 | 1 | 2);
                     }}
                     accessibilityRole="button"
-                    accessibilityLabel={`Кисть ${i + 1}`}
+                    accessibilityLabel={`Кисть ${['тонкая', 'средняя', 'толстая'][i]}`}
+                    accessibilityState={{ selected: isActive }}
                     hitSlop={6}
                     style={[
                       styles.brushBtn,
                       {
                         width: swatchSize,
                         height: swatchSize,
-                        borderRadius: SIZES.radiusRound,
+                        borderRadius: swatchSize / 2,
                       },
-                      i === brushIdx && styles.swatchActive,
+                      isActive && styles.swatchActive,
                     ]}
                   >
                     <View
                       style={{
-                        width: Math.max(6, baseBrush * mult * 0.8),
-                        height: Math.max(6, baseBrush * mult * 0.8),
-                        borderRadius: SIZES.radiusRound,
-                        backgroundColor: DRAW_COLORS[colorIdx].color,
+                        width: dot,
+                        height: dot,
+                        borderRadius: dot / 2,
+                        backgroundColor: selectedColor,
                       }}
                     />
                   </TouchableOpacity>
-                ))}
-
-                <View style={[styles.toolbarDivider, { height: swatchSize }]} />
-
-                <TouchableOpacity
-                  onPress={handleToggleEraser}
-                  accessibilityRole="button"
-                  accessibilityLabel="Ластик"
-                  accessibilityState={{ selected: eraserOn }}
-                  hitSlop={6}
-                  style={[
-                    styles.toolBtn,
-                    {
-                      width: swatchSize,
-                      height: swatchSize,
-                      borderRadius: SIZES.radiusRound,
-                    },
-                    eraserOn && styles.swatchActive,
-                  ]}
-                >
-                  <Text style={{ fontSize: skipIconSize }}>🧽</Text>
-                </TouchableOpacity>
-
-                <View style={[styles.toolbarDivider, { height: swatchSize }]} />
-
-                <TouchableOpacity
-                  onPress={handleUndo}
-                  accessibilityRole="button"
-                  accessibilityLabel="Отменить"
-                  hitSlop={4}
-                  style={[
-                    styles.toolBtn,
-                    {
-                      width: toolBtnSize,
-                      height: toolBtnSize,
-                      borderRadius: SIZES.radiusMd,
-                      opacity: strokes.length === 0 ? 0.4 : 1,
-                    },
-                  ]}
-                >
-                  <Text style={{ fontSize: skipIconSize }}>↩️</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={handleClear}
-                  accessibilityRole="button"
-                  accessibilityLabel="Очистить"
-                  hitSlop={4}
-                  style={[
-                    styles.toolBtn,
-                    {
-                      width: toolBtnSize,
-                      height: toolBtnSize,
-                      borderRadius: SIZES.radiusMd,
-                      opacity: strokes.length === 0 ? 0.4 : 1,
-                    },
-                  ]}
-                >
-                  <Text style={{ fontSize: skipIconSize }}>🗑️</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={handleDrawDone}
-                  accessibilityRole="button"
-                  accessibilityLabel="Готово, закончить рисунок"
-                  style={[
-                    styles.doneBtn,
-                    {
-                      height: toolBtnSize,
-                      borderRadius: SIZES.radiusMd,
-                      paddingHorizontal: r.s(10),
-                      opacity: strokes.length === 0 ? 0.5 : 1,
-                    },
-                  ]}
-                  activeOpacity={0.8}
-                >
-                  <Text style={{ fontSize: skipIconSize }}>⭐</Text>
-                  <Text style={{ fontSize: skipBtnFont, fontWeight: 'bold', color: APP_THEME.surface }}>
-                    Готово
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            )}
+                );
+              })}
+            </View>
           </View>
 
-          {/* ПРАВАЯ ПАНЕЛЬ */}
+          {/* ПРАВАЯ ПАНЕЛЬ — буква и инструменты */}
           <View style={[styles.sidePanel, { width: panelW }]}>
-            <Text style={[styles.panelTitle, { fontSize: panelTitleSize }]}>Буква</Text>
+            <Text style={[styles.panelTitle, { fontSize: r.s(r.isSmall ? 9 : 12) }]}>Буква</Text>
 
             <View
               style={[
-                styles.scoreCircle,
+                styles.letterCircle,
                 {
-                  width: scoreCircleSize,
-                  height: scoreCircleSize,
-                  borderRadius: scoreCircleSize / 2,
+                  width: r.s(r.isSmall ? 50 : r.isTablet ? 110 : 82),
+                  height: r.s(r.isSmall ? 50 : r.isTablet ? 110 : 82),
+                  borderRadius: r.s(r.isSmall ? 25 : r.isTablet ? 55 : 41),
                   borderWidth: r.isSmall ? 3 : 4,
                   marginBottom: r.s(8),
                 },
@@ -1241,241 +1025,138 @@ export default function TraceLetterScreen() {
             >
               <Text
                 style={{
-                  fontSize: letterValueSize,
+                  fontSize: r.s(r.isSmall ? 22 : r.isTablet ? 56 : 40),
                   fontWeight: 'bold',
                   color: APP_THEME.accentBlue,
-                  lineHeight: letterValueSize + 4,
+                  lineHeight: r.s(r.isSmall ? 26 : r.isTablet ? 60 : 44),
                 }}
               >
                 {currentLetter.letter}
               </Text>
             </View>
 
-            {mode === 'trace' && (
-              <TouchableOpacity
-                style={[
-                  styles.skipButton,
-                  {
-                    width: panelW - r.s(16),
-                    height: skipBtnH,
-                    borderRadius: r.s(12),
-                  },
-                ]}
-                onPress={handleSkip}
-                accessibilityRole="button"
-                accessibilityLabel="Пропустить букву"
-                activeOpacity={0.8}
-              >
-                <Text style={{ fontSize: skipIconSize }}>⏭️</Text>
-                <Text
-                  style={{
-                    fontSize: skipBtnFont,
-                    fontWeight: 'bold',
-                    color: APP_THEME.surface,
-                    marginTop: r.s(1),
-                  }}
-                >
-                  Пропустить
-                </Text>
-              </TouchableOpacity>
-            )}
-
-            {mode === 'draw' && (
-              <View style={{ flexDirection: 'row', gap: r.s(6) }}>
-                <TouchableOpacity
-                  onPress={handleSave}
-                  accessibilityRole="button"
-                  accessibilityLabel="Сохранить рисунок"
-                  hitSlop={4}
-                  style={[
-                    styles.toolBtn,
-                    {
-                      width: toolBtnSize,
-                      height: toolBtnSize,
-                      borderRadius: SIZES.radiusMd,
-                      opacity: strokes.length === 0 ? 0.4 : 1,
-                    },
-                  ]}
-                >
-                  <Text style={{ fontSize: skipIconSize }}>💾</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={handleGalleryOpen}
-                  accessibilityRole="button"
-                  accessibilityLabel="Галерея рисунков"
-                  hitSlop={4}
-                  style={[
-                    styles.toolBtn,
-                    {
-                      width: toolBtnSize,
-                      height: toolBtnSize,
-                      borderRadius: SIZES.radiusMd,
-                    },
-                  ]}
-                >
-                  <Text style={{ fontSize: skipIconSize }}>🖼️</Text>
-                </TouchableOpacity>
-              </View>
-            )}
-          </View>
-        </View>
-
-        {/* Галерея рисунков */}
-        {galleryOpen && (
-          <View style={styles.galleryOverlay}>
-            <View
+            {/* Готово — забрать ⭐ */}
+            <TouchableOpacity
+              onPress={handleDone}
+              accessibilityRole="button"
+              accessibilityLabel="Готово, закончить рисунок"
+              activeOpacity={0.8}
               style={[
-                styles.galleryCard,
+                styles.doneButton,
                 {
-                  padding: r.s(r.isSmall ? 14 : 20),
-                  borderRadius: bannerRadius,
-                  maxWidth: r.width - r.s(40),
-                  maxHeight: r.height - r.s(60),
+                  width: panelW - r.s(16),
+                  height: r.s(r.isSmall ? 34 : r.isTablet ? 56 : 44),
+                  borderRadius: r.s(12),
+                  opacity: isEmpty ? 0.5 : 1,
                 },
               ]}
             >
-              <View style={styles.galleryHeader}>
-                <Text
-                  style={{
-                    fontSize: bannerTextSize * 0.8,
-                    fontWeight: 'bold',
-                    color: APP_THEME.textPrimary,
-                  }}
-                >
-                  🖼️ Мои рисунки
-                </Text>
-                <TouchableOpacity
-                  onPress={() => {
-                    playSfx('click');
-                    setGalleryOpen(false);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel="Закрыть галерею"
-                  hitSlop={8}
-                  style={[styles.galleryCloseBtn, { borderRadius: SIZES.radiusMd }]}
-                >
-                  <Text style={{ fontSize: skipIconSize }}>✕️</Text>
-                </TouchableOpacity>
-              </View>
+              <Text style={{ fontSize: r.s(r.isSmall ? 12 : 16) }}>⭐</Text>
+              <Text
+                style={{
+                  fontSize: r.s(r.isSmall ? 9 : 11),
+                  fontWeight: 'bold',
+                  color: APP_THEME.surface,
+                }}
+              >
+                Готово
+              </Text>
+            </TouchableOpacity>
 
-              {savedDrawings.length === 0 ? (
-                <Text
-                  style={{
-                    fontSize: r.s(r.isSmall ? 12 : 15),
-                    color: APP_THEME.textSecondary,
-                    textAlign: 'center',
-                    paddingVertical: r.s(16),
-                  }}
-                >
-                  Пока пусто. Нарисуй что-нибудь и нажми 💾
-                </Text>
-              ) : (
-                <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: r.s(8) }}>
-                  <View style={styles.galleryGrid}>
-                    {savedDrawings.map((d) => {
-                      const prevSize = r.s(r.isSmall ? 74 : 92);
-                      return (
-                        <View key={d.id} style={{ position: 'relative' }}>
-                          <TouchableOpacity
-                            onPress={() => handleLoadDrawing(d)}
-                            accessibilityRole="button"
-                            accessibilityLabel={`Открыть рисунок с буквой ${LETTERS[d.letterIndex]?.letter ?? ''}`}
-                            style={[
-                              styles.galleryItem,
-                              {
-                                width: prevSize,
-                                height: prevSize,
-                                borderRadius: SIZES.radiusMd,
-                              },
-                            ]}
-                          >
-                            <Svg width={prevSize} height={prevSize}>
-                              {LETTERS[d.letterIndex] &&
-                                LETTERS[d.letterIndex].segments.map((seg, si) => {
-                                  let dd = '';
-                                  seg.forEach((pt, pi) => {
-                                    dd +=
-                                      pi === 0
-                                        ? `M ${pt[0] * prevSize} ${pt[1] * prevSize}`
-                                        : ` L ${pt[0] * prevSize} ${pt[1] * prevSize}`;
-                                  });
-                                  return (
-                                    <Path
-                                      key={`tpl-${si}`}
-                                      d={dd}
-                                      stroke={APP_THEME.borderWarm}
-                                      strokeWidth={3}
-                                      fill="none"
-                                      strokeLinecap="round"
-                                    />
-                                  );
-                                })}
-                              {d.strokes.map((st, i) => (
-                                <Path
-                                  key={i}
-                                  d={strokePath(st.points, prevSize)}
-                                  stroke={st.color}
-                                  strokeWidth={Math.max(1.5, st.widthRel * prevSize)}
-                                  fill="none"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                />
-                              ))}
-                            </Svg>
-                          </TouchableOpacity>
-                          <TouchableOpacity
-                            onPress={() => handleDeleteDrawing(d.id)}
-                            accessibilityRole="button"
-                            accessibilityLabel="Удалить рисунок"
-                            hitSlop={6}
-                            style={[styles.galleryDelete, { borderRadius: SIZES.radiusRound }]}
-                          >
-                            <Text
-                              style={{
-                                fontSize: r.s(r.isSmall ? 9 : 11),
-                                fontWeight: 'bold',
-                                color: APP_THEME.surface,
-                              }}
-                            >
-                              ✕
-                            </Text>
-                          </TouchableOpacity>
-                        </View>
-                      );
-                    })}
-                  </View>
-                </ScrollView>
-              )}
+            {/* Отменить / Очистить — ряд иконок */}
+            <View style={{ flexDirection: 'row', gap: r.s(6), marginTop: r.s(6) }}>
+              <TouchableOpacity
+                onPress={handleUndo}
+                accessibilityRole="button"
+                accessibilityLabel="Отменить последний штрих"
+                hitSlop={4}
+                style={[
+                  styles.toolBtn,
+                  {
+                    width: swatchSize,
+                    height: swatchSize,
+                    borderRadius: r.s(12),
+                    opacity: isEmpty ? 0.4 : 1,
+                  },
+                ]}
+              >
+                <Text style={{ fontSize: r.s(r.isSmall ? 16 : 22) }}>↩️</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={handleClear}
+                accessibilityRole="button"
+                accessibilityLabel="Очистить холст"
+                hitSlop={4}
+                style={[
+                  styles.toolBtn,
+                  {
+                    width: swatchSize,
+                    height: swatchSize,
+                    borderRadius: r.s(12),
+                    opacity: isEmpty ? 0.4 : 1,
+                  },
+                ]}
+              >
+                <Text style={{ fontSize: r.s(r.isSmall ? 16 : 22) }}>🗑️</Text>
+              </TouchableOpacity>
             </View>
-          </View>
-        )}
 
-        {/* Баннер успеха */}
+            {/* Пропустить букву */}
+            <TouchableOpacity
+              onPress={handleSkip}
+              accessibilityRole="button"
+              accessibilityLabel="Пропустить букву"
+              activeOpacity={0.8}
+              style={[
+                styles.skipButton,
+                {
+                  width: panelW - r.s(16),
+                  height: r.s(r.isSmall ? 34 : r.isTablet ? 56 : 44),
+                  borderRadius: r.s(12),
+                  marginTop: r.s(6),
+                },
+              ]}
+            >
+              <Text style={{ fontSize: r.s(r.isSmall ? 12 : 16) }}>⏭️</Text>
+              <Text
+                style={{
+                  fontSize: r.s(r.isSmall ? 9 : 11),
+                  fontWeight: 'bold',
+                  color: APP_THEME.surface,
+                }}
+              >
+                Пропустить
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Баннер успеха (Reanimated с пружинным перелётом ~1.1 → 1) */}
         {done && (
-          <View style={styles.bannerOverlay} pointerEvents="none">
+          <View style={styles.bannerOverlay}>
             <Animated.View
               style={[
                 styles.bannerCard,
                 {
-                  paddingHorizontal: bannerPadding,
-                  paddingVertical: bannerPadding * 0.6,
-                  borderRadius: bannerRadius,
-                  minWidth: bannerMinW,
-                  transform: [{ scale: bannerScale }],
+                  paddingHorizontal: r.s(r.isSmall ? 24 : r.isTablet ? 50 : 40),
+                  paddingVertical: r.s(r.isSmall ? 14 : r.isTablet ? 30 : 24),
+                  borderRadius: r.s(r.isSmall ? 18 : 26),
+                  minWidth: r.s(r.isSmall ? 180 : r.isTablet ? 320 : 220),
                 },
+                bannerStyle,
               ]}
             >
               <Text
                 style={{
-                  fontSize: bannerLetterSize,
-                  lineHeight: bannerLetterSize + 6,
+                  fontSize: r.s(r.isSmall ? 60 : r.isTablet ? 140 : 96),
+                  lineHeight: r.s(r.isSmall ? 66 : r.isTablet ? 146 : 102),
                 }}
               >
-                {mode === 'trace' ? currentLetter.letter : '🎨'}
+                {currentLetter.letter}
               </Text>
               <Text
                 style={{
-                  fontSize: bannerTextSize,
+                  fontSize: r.s(r.isSmall ? 16 : r.isTablet ? 30 : 22),
                   fontWeight: 'bold',
                   color: APP_THEME.textPrimary,
                   marginTop: r.s(4),
@@ -1485,7 +1166,7 @@ export default function TraceLetterScreen() {
               </Text>
               <Text
                 style={{
-                  fontSize: bannerStarsSize,
+                  fontSize: r.s(r.isSmall ? 14 : r.isTablet ? 26 : 20),
                   fontWeight: 'bold',
                   color: APP_THEME.accentGold,
                   marginTop: r.s(2),
@@ -1514,28 +1195,7 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.surface,
     ...SIZES.shadowSm,
   },
-  scoreLabel: { color: APP_THEME.textSecondary },
   scoreValue: { fontWeight: 'bold', color: APP_THEME.accentBlue },
-
-  hintBar: {
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  modeSwitch: {
-    flexDirection: 'row',
-    backgroundColor: APP_THEME.surfaceMuted,
-  },
-  modePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  modePillActive: {
-    backgroundColor: APP_THEME.surface,
-    ...SIZES.shadowSm,
-  },
-  modePillText: { fontWeight: '600', color: APP_THEME.textSecondary },
-  modePillTextActive: { color: APP_THEME.textPrimary, fontWeight: 'bold' },
 
   mainArea: {
     flex: 1,
@@ -1570,9 +1230,6 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.accentBlue,
     transform: [{ scale: 1.15 }],
   },
-  miniLetterDone: {
-    backgroundColor: APP_THEME.accentGreen,
-  },
   miniLetterText: {
     fontWeight: 'bold',
   },
@@ -1588,46 +1245,15 @@ const styles = StyleSheet.create({
     position: 'relative',
     overflow: 'hidden',
   },
-  pulseTarget: {
-    position: 'absolute',
-    borderColor: APP_THEME.accentGold,
-    backgroundColor: 'rgba(255, 184, 0, 0.25)',
-  },
 
-  progressBarWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  progressBarBg: {
-    flex: 1,
-    backgroundColor: APP_THEME.surfaceMuted,
-    overflow: 'hidden',
-  },
-  progressBarFill: {
-    height: '100%',
-    backgroundColor: APP_THEME.accentGreen,
-    borderRadius: 5,
-  },
-  progressText: {
-    fontWeight: 'bold',
-    color: APP_THEME.textSecondary,
-    minWidth: 50,
-    textAlign: 'right',
-  },
-
-  toolbar: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
   swatch: {
     borderWidth: 3,
     borderColor: 'transparent',
   },
   swatchActive: {
     borderColor: APP_THEME.textDark,
-    transform: [{ scale: 1.12 }],
+    // 1.10 вместо 1.15 — меньше вылезает за границы ряда палитры
+    transform: [{ scale: 1.1 }],
   },
   brushBtn: {
     backgroundColor: APP_THEME.surface,
@@ -1637,26 +1263,8 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
     ...SIZES.shadowSm,
   },
-  toolbarDivider: {
-    width: 3,
-    backgroundColor: APP_THEME.surfaceMuted,
-    borderRadius: 2,
-  },
-  toolBtn: {
-    backgroundColor: APP_THEME.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...SIZES.shadowSm,
-  },
-  doneBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: APP_THEME.accentGreen,
-    ...SIZES.shadowMd,
-  },
 
-  scoreCircle: {
+  letterCircle: {
     backgroundColor: APP_THEME.surface,
     borderColor: APP_THEME.accentBlue,
     justifyContent: 'center',
@@ -1664,11 +1272,25 @@ const styles = StyleSheet.create({
     ...SIZES.shadowMd,
   },
 
+  doneButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    backgroundColor: APP_THEME.accentGreen,
+    ...SIZES.shadowMd,
+  },
   skipButton: {
     backgroundColor: APP_THEME.accentRed,
     alignItems: 'center',
     justifyContent: 'center',
     ...SIZES.shadowMd,
+  },
+  toolBtn: {
+    backgroundColor: APP_THEME.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...SIZES.shadowSm,
   },
 
   bannerOverlay: {
@@ -1679,6 +1301,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     justifyContent: 'center',
     alignItems: 'center',
+    pointerEvents: 'none',
   },
   bannerCard: {
     backgroundColor: APP_THEME.surface,
@@ -1686,59 +1309,5 @@ const styles = StyleSheet.create({
     borderWidth: 4,
     borderColor: APP_THEME.accentGreen,
     ...SIZES.shadowXl,
-  },
-
-  galleryOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: APP_THEME.overlayDeep,
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 600,
-  },
-  galleryCard: {
-    backgroundColor: APP_THEME.surface,
-    borderWidth: 4,
-    borderColor: APP_THEME.accentBlue,
-    ...SIZES.shadowXl,
-  },
-  galleryHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-  },
-  galleryCloseBtn: {
-    width: 36,
-    height: 36,
-    backgroundColor: APP_THEME.accentRed,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...SIZES.shadowSm,
-  },
-  galleryGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  galleryItem: {
-    backgroundColor: APP_THEME.surface,
-    borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
-    ...SIZES.shadowSm,
-  },
-  galleryDelete: {
-    position: 'absolute',
-    top: -6,
-    right: -6,
-    width: 22,
-    height: 22,
-    backgroundColor: APP_THEME.danger,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

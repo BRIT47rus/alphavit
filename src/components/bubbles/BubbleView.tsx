@@ -1,5 +1,16 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
+import ReAnimated, {
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withSequence,
+  withSpring,
+  withTiming,
+  cancelAnimation,
+  useAnimatedStyle,
+  interpolate,
+} from 'react-native-reanimated';
 import type { Bubble } from '../../utils/bubblePhysics';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
@@ -12,6 +23,8 @@ type Props = {
   sleepy: boolean;
   /** Доступность: активация через VoiceOver/TalkBack */
   onActivate: (bubble: Bubble) => void;
+  /** Уменьшить движение (отключает анимации) */
+  reduceMotion?: boolean;
 };
 
 function label(bubble: Bubble): string {
@@ -24,6 +37,8 @@ function label(bubble: Bubble): string {
       return 'Волшебный квадрат, меняет погоду';
     case 'lightning':
       return 'Молния, бьёт по шарикам внизу';
+    case 'magnet':
+      return 'Магнит, притягивает правильные буквы';
     default:
       return `Шарик с буквой ${bubble.letter}`;
   }
@@ -39,12 +54,14 @@ function emojiFor(bubble: Bubble): string | null {
       return bubble.magicWeather?.emoji ?? '🌈';
     case 'lightning':
       return '⚡';
+    case 'magnet':
+      return '🧲';
     default:
       return null;
   }
 }
 
-export default function BubbleView({ bubble, fontSize, sleepy, onActivate }: Props) {
+export default function BubbleView({ bubble, fontSize, sleepy, onActivate, reduceMotion = false }: Props) {
   const isNormal = bubble.type === 'normal';
   const emoji = emojiFor(bubble);
   const letterColor = readableTextOn(bubble.color, APP_THEME.surface, APP_THEME.textDark);
@@ -54,7 +71,66 @@ export default function BubbleView({ bubble, fontSize, sleepy, onActivate }: Pro
       ? bubble.size * 0.3
       : bubble.type === 'lightning'
         ? bubble.size * 0.18
-        : bubble.size / 2;
+        : bubble.type === 'magnet'
+          ? bubble.size * 0.25
+          : bubble.size / 2;
+
+  // Каскадная анимация появления с задержкой по индексу
+  const enter = useSharedValue(0);
+  const bubbleIndex = bubble.index ?? 0;
+
+  useEffect(() => {
+    enter.value = withDelay(
+      bubbleIndex * 40,
+      withSpring(1, { damping: 8, stiffness: 180 }),
+    );
+  }, [enter, bubbleIndex]);
+
+  const enterStyle = useAnimatedStyle(() => ({
+    opacity: enter.value,
+    transform: [{ scale: enter.value }],
+  }));
+
+  // Анимация моргания глаз (только для обычных шариков)
+  const blink = useSharedValue(0);
+
+  useEffect(() => {
+    if (!isNormal || reduceMotion) return;
+    // Ночью моргаем медленнее
+    const baseDelay = sleepy ? 3000 : 1200;
+    const randomDelay = baseDelay + Math.random() * 4000;
+
+    blink.value = withRepeat(
+      withSequence(
+        withDelay(randomDelay, withTiming(1, { duration: 90 })),
+        withDelay(130, withTiming(0, { duration: 90 })),
+      ),
+      -1,
+      false,
+    );
+
+    return () => cancelAnimation(blink);
+  }, [blink, reduceMotion, sleepy, isNormal]);
+
+  const eyeStyle = useAnimatedStyle(() => ({
+    height: interpolate(blink.value, [0, 1], [eyeOpen, 2]),
+  }));
+
+  // Анимация исчезновения при лопании шарика
+  const popScale = useSharedValue(1);
+  const popOpacity = useSharedValue(1);
+
+  useEffect(() => {
+    if (bubble.isPopping) {
+      popScale.value = withTiming(0.2, { duration: 220 });
+      popOpacity.value = withTiming(0, { duration: 220 });
+    }
+  }, [bubble.isPopping, popScale, popOpacity]);
+
+  const popStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: popScale.value }],
+    opacity: popOpacity.value,
+  }));
 
   return (
     <Animated.View
@@ -68,18 +144,18 @@ export default function BubbleView({ bubble, fontSize, sleepy, onActivate }: Pro
         {
           width: bubble.size,
           height: bubble.size,
-          opacity: bubble.opacity,
-          transform: [...bubble.pos.getTranslateTransform(), { scale: bubble.scale }],
+          transform: [...bubble.pos.getTranslateTransform()],
         },
       ]}
     >
-      <View
-        style={[
-          styles.body,
-          {
-            width: bubble.size,
-            height: bubble.size,
-            borderRadius: radius,
+      <ReAnimated.View style={[enterStyle, popStyle]}>
+        <View
+          style={[
+            styles.body,
+            {
+              width: bubble.size,
+              height: bubble.size,
+              borderRadius: radius,
             backgroundColor: bubble.color,
             borderWidth: bubble.isTarget ? 3 : 0,
             borderColor: bubble.isTarget ? APP_THEME.accentGold : 'transparent',
@@ -89,17 +165,12 @@ export default function BubbleView({ bubble, fontSize, sleepy, onActivate }: Pro
         {isNormal && (
           <View style={styles.eyes}>
             {[0, 1].map((i) => (
-              <Animated.View
+              <ReAnimated.View
                 key={i}
-                style={[
-                  styles.eye,
-                  {
-                    height: bubble.blink.interpolate({ inputRange: [0, 1], outputRange: [eyeOpen, 2] }),
-                  },
-                ]}
+                style={[styles.eye, eyeStyle]}
               >
                 <View style={styles.pupil} />
-              </Animated.View>
+              </ReAnimated.View>
             ))}
           </View>
         )}
@@ -117,6 +188,7 @@ export default function BubbleView({ bubble, fontSize, sleepy, onActivate }: Pro
           </Text>
         )}
       </View>
+      </ReAnimated.View>
     </Animated.View>
   );
 }

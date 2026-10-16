@@ -9,13 +9,15 @@ import { APP_THEME } from '../utils/theme';
 type Props = {
   /** Дополнительный размер (например, для маленьких экранов) */
   size?: number;
+  /** Дополнительный callback при нажатии (вызывается перед router.back()) */
+  onPress?: () => void;
 };
 
 /**
  * Кнопка "Назад" — круглая синяя кнопка с белой стрелкой.
  * Возвращает на предыдущий экран через router.back().
  */
-export default function BackButton({ size }: Props) {
+export default function BackButton({ size, onPress }: Props) {
   const router = useRouter();
   const r = useResponsive();
 
@@ -24,7 +26,10 @@ export default function BackButton({ size }: Props) {
 
   return (
     <TouchableOpacity
-      onPress={() => router.back()}
+      onPress={() => {
+        onPress?.();
+        router.back();
+      }}
       activeOpacity={0.7}
       hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
       style={[

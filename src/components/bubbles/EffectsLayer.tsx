@@ -1,5 +1,15 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { Easing, StyleSheet, Text, View } from 'react-native';
+import ReAnimated, {
+  useSharedValue,
+  withTiming,
+  withDelay,
+  withSequence,
+  withSpring,
+  withRepeat,
+  useAnimatedStyle,
+  interpolate,
+} from 'react-native-reanimated';
 import { APP_THEME } from '../../utils/theme';
 
 export type PopEffect = {
@@ -8,7 +18,6 @@ export type PopEffect = {
   y: number;
   color: string;
   emoji: string;
-  anim: Animated.Value;
 };
 
 export type FlyEmoji = {
@@ -16,8 +25,6 @@ export type FlyEmoji = {
   x: number;
   y: number;
   emoji: string;
-  anim: Animated.Value;
-  fade: Animated.Value;
 };
 
 export type Ring = {
@@ -25,15 +32,12 @@ export type Ring = {
   x: number;
   y: number;
   color: string;
-  anim: Animated.Value;
 };
 
 export type Bolt = {
   id: number;
   x: number;
   startY: number;
-  fall: Animated.Value;
-  opacity: Animated.Value;
 };
 
 /** Осколки одного лопнувшего шарика: группа частиц, разлетающихся по кругу */
@@ -42,7 +46,6 @@ export type Shard = {
   x: number;
   y: number;
   color: string;
-  anim: Animated.Value;
   parts: { dx: number; dy: number }[];
 };
 
@@ -52,8 +55,6 @@ type Props = {
   rings: Ring[];
   bolts: Bolt[];
   shards: Shard[];
-  introEmoji: string | null;
-  introAnim: Animated.Value;
   comboText: string;
   fieldH: number;
   s: (n: number) => number;
@@ -62,36 +63,219 @@ type Props = {
   reduceMotion: boolean;
 };
 
+// Отдельные компоненты для каждого типа эффекта с Reanimated анимацией
+
+function PopEffectItem({ effect }: { effect: PopEffect }) {
+  const progress = useSharedValue(0);
+
+  useEffect(() => {
+    progress.value = withTiming(1, { duration: 600, easing: Easing.out(Easing.quad) });
+  }, [progress]);
+
+  const style = useAnimatedStyle(() => ({
+    opacity: interpolate(progress.value, [0, 0.7, 1], [1, 1, 0]),
+    transform: [{ translateY: interpolate(progress.value, [0, 1], [0, -30]) }],
+  }));
+
+  return (
+    <ReAnimated.View
+      style={[styles.popEffect, { left: effect.x - 15, top: effect.y - 15 }, style]}
+      pointerEvents="none"
+    >
+      <Text style={[styles.popEffectText, { color: effect.color }]}>{effect.emoji}</Text>
+    </ReAnimated.View>
+  );
+}
+
+function FlyEmojiItem({ emoji, x, y, s }: { emoji: string; x: number; y: number; s: (n: number) => number }) {
+  const translateY = useSharedValue(0);
+  const opacity = useSharedValue(1);
+
+  useEffect(() => {
+    translateY.value = withTiming(-110, { duration: 1100 });
+    opacity.value = withDelay(650, withTiming(0, { duration: 450 }));
+  }, [translateY, opacity]);
+
+  const style = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [{ translateY: translateY.value }],
+  }));
+
+  return (
+    <ReAnimated.Text
+      style={[styles.flyEmoji, { left: x - s(24), top: y - s(24), fontSize: s(44) }, style]}
+      pointerEvents="none"
+    >
+      {emoji}
+    </ReAnimated.Text>
+  );
+}
+
+function RingItem({ ring, s }: { ring: Ring; s: (n: number) => number }) {
+  const progress = useSharedValue(0);
+
+  useEffect(() => {
+    progress.value = withTiming(1, { duration: 550 });
+  }, [progress]);
+
+  const style = useAnimatedStyle(() => ({
+    transform: [{ scale: interpolate(progress.value, [0, 1], [0.3, 2.4]) }],
+    opacity: interpolate(progress.value, [0, 1], [0.9, 0]),
+  }));
+
+  return (
+    <ReAnimated.View
+      style={[
+        styles.shockRing,
+        { left: ring.x - s(45), top: ring.y - s(45), borderColor: ring.color },
+        style,
+      ]}
+      pointerEvents="none"
+    />
+  );
+}
+
+function BoltItem({ bolt, s, fieldH }: { bolt: Bolt; s: (n: number) => number; fieldH: number }) {
+  const fall = useSharedValue(0);
+  const opacity = useSharedValue(0);
+
+  useEffect(() => {
+    // Мигание молнии
+    opacity.value = withSequence(
+      withTiming(1, { duration: 50 }),
+      withTiming(0.3, { duration: 70 }),
+      withTiming(1, { duration: 50 }),
+      withTiming(0, { duration: 110 }),
+    );
+    // Падение
+    fall.value = withTiming(1, { duration: 260, easing: Easing.in(Easing.quad) });
+  }, [fall, opacity]);
+
+  const beamStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+  }));
+
+  const streakStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [
+      {
+        translateY: interpolate(fall.value, [0, 1], [0, Math.max(40, fieldH - bolt.startY - s(30))]),
+      },
+    ],
+  }));
+
+  return (
+    <>
+      <ReAnimated.View
+        pointerEvents="none"
+        style={[
+          styles.boltBeam,
+          { left: bolt.x - s(3), top: bolt.startY, height: Math.max(20, fieldH - bolt.startY) },
+          beamStyle,
+        ]}
+      />
+      <ReAnimated.Text
+        pointerEvents="none"
+        style={[
+          styles.boltStreak,
+          { left: bolt.x - s(20), top: bolt.startY, fontSize: s(38) },
+          streakStyle,
+        ]}
+      >
+        ⚡
+      </ReAnimated.Text>
+    </>
+  );
+}
+
+function ShardItem({ shard, s }: { shard: Shard; s: (n: number) => number }) {
+  const progress = useSharedValue(0);
+
+  useEffect(() => {
+    progress.value = withTiming(1, { duration: 480, easing: Easing.out(Easing.quad) });
+  }, [progress]);
+
+  return (
+    <>
+      {shard.parts.map((p, i) => (
+        <ShardPart key={i} progress={progress} part={p} shard={shard} s={s} />
+      ))}
+    </>
+  );
+}
+
+function ShardPart({
+  progress,
+  part,
+  shard,
+  s,
+}: {
+  progress: ReturnType<typeof useSharedValue<number>>;
+  part: { dx: number; dy: number };
+  shard: Shard;
+  s: (n: number) => number;
+}) {
+  const style = useAnimatedStyle(() => ({
+    opacity: interpolate(progress.value, [0, 1], [1, 0]),
+    transform: [
+      { translateX: interpolate(progress.value, [0, 1], [0, part.dx]) },
+      { translateY: interpolate(progress.value, [0, 1], [0, part.dy]) },
+      { scale: interpolate(progress.value, [0, 1], [1, 0.3]) },
+    ],
+  }));
+
+  return (
+    <ReAnimated.View
+      pointerEvents="none"
+      style={[
+        styles.shard,
+        {
+          left: shard.x - s(4),
+          top: shard.y - s(4),
+          width: s(8),
+          height: s(8),
+          borderRadius: s(4),
+          backgroundColor: shard.color,
+        },
+        style,
+      ]}
+    />
+  );
+}
+
 function GhostLetter({ letter, reduceMotion }: { letter: string; reduceMotion: boolean }) {
-  const pulse = useRef(new Animated.Value(0)).current;
+  const pulse = useSharedValue(0);
 
   useEffect(() => {
     if (reduceMotion) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0, duration: 900, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-      ]),
+    pulse.value = withRepeat(
+      withSequence(
+        withTiming(1, { duration: 900, easing: Easing.inOut(Easing.ease) }),
+        withTiming(0, { duration: 900, easing: Easing.inOut(Easing.ease) })
+      ),
+      -1,
+      false
     );
-    loop.start();
-    return () => loop.stop();
+    return () => {
+      pulse.value = 0;
+    };
   }, [pulse, reduceMotion]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: pulse.value * 0.18 + 0.12,
+  }));
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <View style={styles.ghostWrap}>
-        <Animated.Text
+        <ReAnimated.Text
           style={[
             styles.ghost,
-            {
-              opacity: reduceMotion
-                ? 0.2
-                : pulse.interpolate({ inputRange: [0, 1], outputRange: [0.12, 0.3] }),
-            },
+            reduceMotion ? { opacity: 0.2 } : animatedStyle,
           ]}
         >
           {letter}
-        </Animated.Text>
+        </ReAnimated.Text>
       </View>
     </View>
   );
@@ -103,8 +287,6 @@ export default function EffectsLayer({
   rings,
   bolts,
   shards,
-  introEmoji,
-  introAnim,
   comboText,
   fieldH,
   s,
@@ -116,49 +298,11 @@ export default function EffectsLayer({
       {ghostLetter && <GhostLetter letter={ghostLetter} reduceMotion={reduceMotion} />}
 
       {shards.map((sh) => (
-        <React.Fragment key={sh.id}>
-          {sh.parts.map((p, i) => (
-            <Animated.View
-              key={i}
-              pointerEvents="none"
-              style={[
-                styles.shard,
-                {
-                  left: sh.x - s(4),
-                  top: sh.y - s(4),
-                  width: s(8),
-                  height: s(8),
-                  borderRadius: s(4),
-                  backgroundColor: sh.color,
-                  opacity: sh.anim.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
-                  transform: [
-                    { translateX: sh.anim.interpolate({ inputRange: [0, 1], outputRange: [0, p.dx] }) },
-                    { translateY: sh.anim.interpolate({ inputRange: [0, 1], outputRange: [0, p.dy] }) },
-                    { scale: sh.anim.interpolate({ inputRange: [0, 1], outputRange: [1, 0.3] }) },
-                  ],
-                },
-              ]}
-            />
-          ))}
-        </React.Fragment>
+        <ShardItem key={sh.id} shard={sh} s={s} />
       ))}
 
       {popEffects.map((e) => (
-        <Animated.View
-          key={e.id}
-          style={[
-            styles.popEffect,
-            {
-              left: e.x - 15,
-              top: e.y - 15,
-              opacity: e.anim.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 1, 0] }),
-              transform: [{ translateY: e.anim.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }],
-            },
-          ]}
-          pointerEvents="none"
-        >
-          <Text style={[styles.popEffectText, { color: e.color }]}>{e.emoji}</Text>
-        </Animated.View>
+        <PopEffectItem key={e.id} effect={e} />
       ))}
 
       {comboText !== '' && (
@@ -168,96 +312,16 @@ export default function EffectsLayer({
       )}
 
       {flyEmojis.map((f) => (
-        <Animated.Text
-          key={f.id}
-          pointerEvents="none"
-          style={[
-            styles.flyEmoji,
-            {
-              left: f.x - s(24),
-              top: f.y - s(24),
-              fontSize: s(44),
-              opacity: f.fade,
-              transform: [{ translateY: f.anim }],
-            },
-          ]}
-        >
-          {f.emoji}
-        </Animated.Text>
+        <FlyEmojiItem key={f.id} emoji={f.emoji} x={f.x} y={f.y} s={s} />
       ))}
 
       {rings.map((rr) => (
-        <Animated.View
-          key={rr.id}
-          pointerEvents="none"
-          style={[
-            styles.shockRing,
-            {
-              left: rr.x - s(45),
-              top: rr.y - s(45),
-              borderColor: rr.color,
-              transform: [{ scale: rr.anim.interpolate({ inputRange: [0, 1], outputRange: [0.3, 2.4] }) }],
-              opacity: rr.anim.interpolate({ inputRange: [0, 1], outputRange: [0.9, 0] }),
-            },
-          ]}
-        />
+        <RingItem key={rr.id} ring={rr} s={s} />
       ))}
 
       {bolts.map((bo) => (
-        <React.Fragment key={bo.id}>
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.boltBeam,
-              {
-                left: bo.x - s(3),
-                top: bo.startY,
-                height: Math.max(20, fieldH - bo.startY),
-                opacity: bo.opacity,
-              },
-            ]}
-          />
-          <Animated.Text
-            pointerEvents="none"
-            style={[
-              styles.boltStreak,
-              {
-                left: bo.x - s(20),
-                top: bo.startY,
-                fontSize: s(38),
-                opacity: bo.opacity,
-                transform: [
-                  {
-                    translateY: bo.fall.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [0, Math.max(40, fieldH - bo.startY - s(30))],
-                    }),
-                  },
-                ],
-              },
-            ]}
-          >
-            ⚡
-          </Animated.Text>
-        </React.Fragment>
+        <BoltItem key={bo.id} bolt={bo} s={s} fieldH={fieldH} />
       ))}
-
-      {introEmoji && (
-        <View style={styles.introWrap} pointerEvents="none">
-          <Animated.Text
-            style={[
-              styles.intro,
-              {
-                fontSize: s(90),
-                opacity: introAnim,
-                transform: [{ scale: introAnim.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1.2] }) }],
-              },
-            ]}
-          >
-            {introEmoji}
-          </Animated.Text>
-        </View>
-      )}
     </>
   );
 }
@@ -313,14 +377,4 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.lightningBeam,
   },
   boltStreak: { position: 'absolute', textAlign: 'center' },
-  introWrap: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  intro: { textAlign: 'center' },
 });

@@ -1,14 +1,23 @@
 import AdBanner from '../components/AdBanner';
 import GradientBackground from '../components/GradientBackground';
 import PremiumLockModal from '../components/PremiumLockModal';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { showRewardedAd } from '../utils/ads';
-import { isGameUnlocked } from '../utils/premium';
+import { isGameUnlocked, STAR_UNLOCK_COST } from '../utils/premium';
 import { useResponsive } from '../utils/responsive';
-import { addStars, getStars, updateStreak } from '../utils/storage';
+import { addStars, getStars, updateStreak, getBestScores, BestScores } from '../utils/storage';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
+import { playSfx } from '../utils/sounds';
+import { getDailyGiftStatus } from '../utils/dailyGift';
+import { useReduceMotion } from '../utils/motion';
+import * as Haptics from 'expo-haptics';
+import Reanimated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+} from 'react-native-reanimated';
 
 import {
   View,
@@ -61,12 +70,174 @@ const GAMES: GameEntry[] = [
   },
 ];
 
+// ─── Константы масштаба для веба ────────────────────────
+const WEB_SCALE_BASE = 1200;
+const WEB_SCALE_MIN = 0.9;
+const WEB_SCALE_MAX = 1.4;
+
+// ─── Категории игр ──────────────────────────────────────
+type CategoryDef = {
+  emoji: string;
+  label: string;
+  gameIds: string[];
+};
+
+const GAME_CATEGORIES: CategoryDef[] = [
+  { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'trace-letter'] },
+  { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'memory'] },
+  { emoji: '📖', label: 'Читаем', gameIds: ['syllables', 'build-word'] },
+];
+
+// ─── Маппинг рекордов для игр ───────────────────────────
+const BEST_SCORE_KEY: Record<string, keyof BestScores> = {
+  bubbles: 'bubblesScore',
+  match3: 'match3Score',
+  game: 'gameStreak',
+  syllables: 'syllablesWords',
+  'build-word': 'buildWords',
+  'missing-letter': 'missingLetters',
+  memory: 'memoryMoves',
+  'trace-letter': 'traceLetters',
+};
+
+// ─── Подсказки доступности ──────────────────────────────
+const GAME_HINTS: Record<string, string> = {
+  study: 'Изучай буквы, смотри видео и читай стихи',
+  bubbles: 'Лопай шарики с буквами',
+  match3: 'Собирай три в ряд',
+  game: 'Найди нужную букву',
+  syllables: 'Читай слова по слогам',
+  'build-word': 'Собери слово из букв',
+  'missing-letter': 'Угадай пропущенную букву',
+  memory: 'Найди пары карточек',
+  'trace-letter': 'Обведи букву пальцем',
+};
+
+// ─── Кнопка игры с пружинной анимацией и визуальным состоянием ──
+function GameButton({
+  game,
+  isLocked,
+  bestScore,
+  onPress,
+  width,
+  height,
+  margin,
+  borderRadius,
+  emojiSize,
+  textSize,
+  reduceMotion,
+}: {
+  game: GameEntry;
+  isLocked: boolean;
+  bestScore: number;
+  onPress: () => void;
+  width: number;
+  height: number;
+  margin: number;
+  borderRadius: number;
+  emojiSize: number;
+  textSize: number;
+  reduceMotion: boolean;
+}) {
+  const scale = useSharedValue(1);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  const handlePressIn = useCallback(() => {
+    if (!reduceMotion) {
+      scale.value = withSpring(0.94, { damping: 14, stiffness: 350 });
+    }
+    playSfx('click');
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+  }, [reduceMotion, scale]);
+
+  const handlePressOut = useCallback(() => {
+    if (!reduceMotion) {
+      scale.value = withSpring(1, { damping: 14, stiffness: 350 });
+    }
+  }, [reduceMotion, scale]);
+
+  return (
+    <Reanimated.View style={[animatedStyle, { margin }]}>
+      <TouchableOpacity
+        style={[
+          styles.button,
+          {
+            backgroundColor: game.color,
+            width,
+            height,
+            borderRadius,
+            opacity: isLocked ? 0.65 : 1,
+          },
+        ]}
+        onPress={onPress}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel={
+          isLocked
+            ? `${game.title}, закрыта, нужно ${STAR_UNLOCK_COST} звёзд`
+            : game.title
+        }
+        accessibilityHint={GAME_HINTS[game.id] ?? ''}
+      >
+        {/* Затемняющий оверлей для заблокированных игр */}
+        {isLocked && (
+          <View
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                backgroundColor: 'rgba(0,0,0,0.3)',
+                borderRadius,
+              },
+            ]}
+          />
+        )}
+
+        <Text
+          style={[
+            styles.buttonEmoji,
+            {
+              fontSize: emojiSize,
+              opacity: isLocked ? 0.5 : 1,
+            },
+          ]}
+        >
+          {game.emoji}
+        </Text>
+        <Text style={[styles.buttonText, { fontSize: textSize }]}>
+          {game.title}
+        </Text>
+
+        {/* Бейдж: замок + цена для заблокированных, рекорд для открытых */}
+        {isLocked ? (
+          <View style={styles.lockBadge}>
+            <Text style={styles.lockBadgeText}>🔒 {STAR_UNLOCK_COST}⭐</Text>
+          </View>
+        ) : bestScore > 0 ? (
+          <View style={styles.recordBadge}>
+            <Text style={styles.recordBadgeText}>🏅 {bestScore}</Text>
+          </View>
+        ) : null}
+      </TouchableOpacity>
+    </Reanimated.View>
+  );
+}
+
 export default function HomeScreen() {
   const router = useRouter();
   const r = useResponsive();
+  const reduceMotion = useReduceMotion();
 
   const [stars, setStars] = useState(0);
   const [unlocked, setUnlocked] = useState<{ [key: string]: boolean }>({});
+  const [unlockedLoading, setUnlockedLoading] = useState(true);
+  const [bestScores, setBestScores] = useState<BestScores>({});
+  const [dailyGiftAvailable, setDailyGiftAvailable] = useState(false);
 
   const [adRewardAvailable, setAdRewardAvailable] = useState(true);
   const [adRewardRemainingMs, setAdRewardRemainingMs] = useState(0);
@@ -89,10 +260,12 @@ export default function HomeScreen() {
 
   const streakScale = React.useRef(new Animated.Value(0)).current;
   const adPulse = React.useRef(new Animated.Value(1)).current;
+  const starsBounce = React.useRef(new Animated.Value(1)).current;
+  const prevStarsRef = useRef(0);
 
   // ─── Адаптивные размеры ───────────────────────────────
-  // Для веба — своя шкала, зависящая от ширины окна
-  const webScale = r.isWeb ? Math.min(1.7, Math.max(0.9, r.width / 1200)) : 1;
+  // Для веба — своя шкала, зависящая от ширины окна (ограничена до 1.4)
+  const webScale = r.isWeb ? Math.min(WEB_SCALE_MAX, Math.max(WEB_SCALE_MIN, r.width / WEB_SCALE_BASE)) : 1;
 
   // На вебе — крупные элементы, на мобильных — как было
   const buttonW = r.isWeb
@@ -105,6 +278,8 @@ export default function HomeScreen() {
 
   const buttonMargin = r.isWeb ? Math.round(10 * webScale) : r.isSmall ? 3 : 4;
 
+  const buttonBorderRadius = r.isWeb ? Math.round(24 * webScale) : r.s(18);
+
   const buttonEmojiSize = r.isWeb ? Math.round(52 * webScale) : r.s(r.isSmall ? 22 : 28);
 
   const buttonTextSize = r.isWeb ? Math.round(16 * webScale) : r.s(r.isSmall ? 9 : 10.5);
@@ -116,11 +291,11 @@ export default function HomeScreen() {
 
   const subtitleSize = r.isWeb ? Math.round(15 * webScale) : r.s(r.isSmall ? 9 : 11);
 
-  const starsBadgeTextSize = r.isWeb ? Math.round(20 * webScale) : r.s(r.isSmall ? 12 : 14);
+  const starsBadgeTextSize = r.isWeb ? Math.round(24 * webScale) : r.s(r.isSmall ? 14 : 17);
 
-  const starsBadgePaddingH = r.isWeb ? Math.round(20 * webScale) : r.s(10);
+  const starsBadgePaddingH = r.isWeb ? Math.round(26 * webScale) : r.s(r.isSmall ? 14 : 16);
 
-  const starsBadgePaddingV = r.isWeb ? Math.round(10 * webScale) : r.s(5);
+  const starsBadgePaddingV = r.isWeb ? Math.round(13 * webScale) : r.s(r.isSmall ? 8 : 10);
 
   const actionButtonSize = r.isWeb ? Math.round(52 * webScale) : r.s(36);
 
@@ -153,6 +328,15 @@ export default function HomeScreen() {
       unlockMap[game.id] = await isGameUnlocked(game.id);
     }
     setUnlocked(unlockMap);
+    setUnlockedLoading(false);
+
+    // Загружаем рекорды и статус ежедневного подарка
+    const [scores, giftStatus] = await Promise.all([
+      getBestScores(),
+      getDailyGiftStatus(),
+    ]);
+    setBestScores(scores);
+    setDailyGiftAvailable(giftStatus.available);
 
     const adStatus = await getStarRewardStatus();
     setAdRewardAvailable(adStatus.available);
@@ -182,27 +366,42 @@ export default function HomeScreen() {
     }, [refreshAll]),
   );
 
-  // Пульсация кнопки видео
+  // Пульсация кнопки видео — 3 цикла при появлении возможности, потом остановка
   React.useEffect(() => {
     if (!adRewardAvailable) return;
     adPulse.setValue(1);
-    const loop = Animated.loop(
+    const pulse = Animated.loop(
       Animated.sequence([
         Animated.timing(adPulse, {
-          toValue: 1.15,
-          duration: 900,
+          toValue: 1.1,
+          duration: 400,
           useNativeDriver: true,
         }),
         Animated.timing(adPulse, {
           toValue: 1,
-          duration: 900,
+          duration: 400,
           useNativeDriver: true,
         }),
       ]),
+      { iterations: 3 },
     );
-    loop.start();
-    return () => loop.stop();
+    pulse.start();
+    return () => pulse.stop();
   }, [adRewardAvailable, adPulse]);
+
+  // Bounce бейджа звёзд при увеличении количества
+  React.useEffect(() => {
+    if (stars > prevStarsRef.current && !reduceMotion) {
+      starsBounce.setValue(1.25);
+      Animated.spring(starsBounce, {
+        toValue: 1,
+        friction: 3,
+        tension: 40,
+        useNativeDriver: true,
+      }).start();
+    }
+    prevStarsRef.current = stars;
+  }, [stars, starsBounce, reduceMotion]);
 
   // ─── Обработчики ──────────────────────────────────────
   const handleGamePress = (game: GameEntry) => {
@@ -336,8 +535,8 @@ export default function HomeScreen() {
               <Text style={[styles.subtitle, { fontSize: subtitleSize }]}>Учим буквы вместе!</Text>
             </View>
 
-            {/* Бейдж звёзд */}
-            <View
+            {/* Бейдж звёзд — с bounce-анимацией при изменении */}
+            <Animated.View
               style={[
                 styles.starsBadge,
                 {
@@ -345,11 +544,12 @@ export default function HomeScreen() {
                   paddingVertical: starsBadgePaddingV,
                   borderRadius: actionButtonRadius,
                   marginLeft: headerGapSmall,
+                  transform: [{ scale: starsBounce }],
                 },
               ]}
             >
               <Text style={[styles.starsText, { fontSize: starsBadgeTextSize }]}>⭐ {stars}</Text>
-            </View>
+            </Animated.View>
 
             {/* Кнопка +5 ⭐ за видео */}
             <Animated.View
@@ -362,7 +562,7 @@ export default function HomeScreen() {
                 style={[
                   styles.adButton,
                   {
-                    width: actionButtonSize,
+                    width: adRewardAvailable ? actionButtonSize : Math.round(actionButtonSize * 1.6),
                     height: actionButtonSize,
                     borderRadius: actionButtonRadius,
                     backgroundColor: adRewardAvailable
@@ -374,13 +574,25 @@ export default function HomeScreen() {
                 disabled={adBusy}
                 activeOpacity={0.7}
                 accessibilityRole="button"
-                accessibilityLabel={adRewardAvailable ? "Посмотреть видео, получить 5 звёзд" : "Следующая награда скоро"}
+                accessibilityLabel={
+                  adRewardAvailable
+                    ? 'Посмотреть видео, получить 5 звёзд'
+                    : `Следующая награда через ${formatShortTimer(adRewardRemainingMs)}`
+                }
               >
                 {adBusy ? (
                   <ActivityIndicator color={APP_THEME.surface} size="small" />
+                ) : adRewardAvailable ? (
+                  <Text style={{ fontSize: actionIconSize }}>🎬</Text>
                 ) : (
-                  <Text style={{ fontSize: actionIconSize }}>
-                    {adRewardAvailable ? '🎬' : '⏳'}
+                  <Text
+                    style={{
+                      fontSize: actionIconSize * 0.65,
+                      fontWeight: 'bold',
+                      color: APP_THEME.textMuted,
+                    }}
+                  >
+                    ⏳ {formatShortTimer(adRewardRemainingMs)}
                   </Text>
                 )}
               </TouchableOpacity>
@@ -406,85 +618,71 @@ export default function HomeScreen() {
             </TouchableOpacity>
           </View>
 
-          <View style={[styles.buttonsRow, { maxWidth: menuMaxWidth }]}>
-            {GAMES.map((game) => {
-              const isLocked = unlocked[game.id] === false;
-              return (
-                <TouchableOpacity
-                  key={game.id}
-                  style={[
-                    styles.button,
-                    {
-                      backgroundColor: game.color,
-                      width: buttonW,
-                      height: buttonH,
-                      margin: buttonMargin,
-                      borderRadius: r.isWeb ? Math.round(24 * webScale) : r.s(18),
-                    },
-                  ]}
-                  onPress={() => handleGamePress(game)}
-                  activeOpacity={0.8}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${game.title}${unlocked[game.id] === false ? ' (закрыта)' : ''}`}
-                >
-                  <Text
-                    style={[
-                      styles.buttonEmoji,
-                      { fontSize: buttonEmojiSize, marginBottom: r.isWeb ? 8 : r.s(2) },
-                    ]}
-                  >
-                    {game.emoji}
-                  </Text>
-                  <Text style={[styles.buttonText, { fontSize: buttonTextSize }]}>
-                    {game.title}
-                  </Text>
-                  {isLocked && (
-                    <View
-                      style={[
-                        styles.lockBadge,
-                        {
-                          width: r.isWeb ? Math.round(32 * webScale) : r.s(22),
-                          height: r.isWeb ? Math.round(32 * webScale) : r.s(22),
-                          borderRadius: r.isWeb ? Math.round(16 * webScale) : r.s(11),
-                          top: r.isWeb ? 8 : 4,
-                          right: r.isWeb ? 8 : 4,
-                        },
-                      ]}
-                    >
-                      <Text style={{ fontSize: r.isWeb ? Math.round(16 * webScale) : r.s(11) }}>
-                        🔒
-                      </Text>
-                    </View>
-                  )}
-                </TouchableOpacity>
-              );
-            })}
+          {/* Категории игр */}
+          <View style={{ maxWidth: menuMaxWidth, alignSelf: 'center' }}>
+            {GAME_CATEGORIES.map((category) => (
+              <View key={category.label} style={styles.categorySection}>
+                <Text style={[styles.categoryTitle, { fontSize: subtitleSize }]}>
+                  {category.emoji} {category.label}
+                </Text>
+                <View style={styles.buttonsRow}>
+                  {category.gameIds.map((gameId) => {
+                    const game = GAMES.find((g) => g.id === gameId);
+                    if (!game) return null;
 
+                    const isLocked = unlocked[gameId] === false;
+                    const scoreKey = BEST_SCORE_KEY[gameId];
+                    const bestScore = scoreKey ? (bestScores[scoreKey] ?? 0) : 0;
+
+                    return (
+                      <GameButton
+                        key={gameId}
+                        game={game}
+                        isLocked={unlockedLoading ? false : isLocked}
+                        bestScore={bestScore}
+                        onPress={() => handleGamePress(game)}
+                        width={buttonW}
+                        height={buttonH}
+                        margin={buttonMargin}
+                        borderRadius={buttonBorderRadius}
+                        emojiSize={buttonEmojiSize}
+                        textSize={buttonTextSize}
+                        reduceMotion={reduceMotion}
+                      />
+                    );
+                  })}
+                </View>
+              </View>
+            ))}
+
+            {/* Широкая кнопка трофеев */}
             <TouchableOpacity
               style={[
                 styles.button,
+                styles.trophiesButton,
                 {
                   backgroundColor: APP_THEME.accentGold,
-                  width: buttonW,
+                  width: menuMaxWidth,
                   height: buttonH,
-                  margin: buttonMargin,
-                  borderRadius: r.isWeb ? Math.round(24 * webScale) : r.s(18),
+                  marginVertical: buttonMargin * 2,
+                  borderRadius: buttonBorderRadius,
                 },
               ]}
               onPress={() => router.push('/trophies')}
               activeOpacity={0.8}
               accessibilityRole="button"
               accessibilityLabel="Трофеи"
+              accessibilityHint="Посмотри свои достижения и рекорды"
             >
-              <Text
-                style={[
-                  styles.buttonEmoji,
-                  { fontSize: buttonEmojiSize, marginBottom: r.isWeb ? 8 : r.s(2) },
-                ]}
-              >
+              <Text style={[styles.buttonEmoji, { fontSize: buttonEmojiSize, marginBottom: 0, marginRight: 12 }]}>
                 🏆
               </Text>
               <Text style={[styles.buttonText, { fontSize: buttonTextSize }]}>Трофеи</Text>
+              {dailyGiftAvailable && !reduceMotion && (
+                <View style={styles.giftBadge}>
+                  <Text style={{ fontSize: r.isWeb ? Math.round(16 * webScale) : r.s(11) }}>🎁</Text>
+                </View>
+              )}
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -567,6 +765,16 @@ function declOfDays(n: number): string {
   return 'дней';
 }
 
+function formatShortTimer(ms: number): string {
+  if (ms <= 0) return '0м';
+  const minutes = Math.ceil(ms / 60000);
+  if (minutes >= 60) {
+    const hours = Math.ceil(minutes / 60);
+    return `${hours}ч`;
+  }
+  return `${minutes}м`;
+}
+
 const styles = StyleSheet.create({
   safeArea: { ...SCREEN_STYLES.safeArea },
 
@@ -616,12 +824,26 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignSelf: 'center',
   },
+  categorySection: {
+    marginBottom: 16,
+  },
+  categoryTitle: {
+    fontWeight: '600',
+    color: APP_THEME.textSecondary,
+    marginBottom: 8,
+    textAlign: 'center',
+  },
   button: {
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 4,
     ...SIZES.shadowMd,
     position: 'relative',
+  },
+  trophiesButton: {
+    flexDirection: 'row',
+    paddingHorizontal: 20,
+    ...SIZES.shadowLg,
   },
   buttonEmoji: {},
   buttonText: {
@@ -631,9 +853,44 @@ const styles = StyleSheet.create({
   },
   lockBadge: {
     position: 'absolute',
-    backgroundColor: 'rgba(0,0,0,0.35)',
+    top: 6,
+    right: 6,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: SIZES.radiusSm,
+  },
+  lockBadgeText: {
+    fontSize: 10,
+    fontWeight: 'bold',
+    color: APP_THEME.surface,
+  },
+  recordBadge: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    backgroundColor: APP_THEME.surfaceLight,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: SIZES.radiusSm,
+    ...SIZES.shadowSm,
+  },
+  recordBadgeText: {
+    fontSize: 10,
+    fontWeight: 'bold',
+    color: APP_THEME.textPrimary,
+  },
+  giftBadge: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: APP_THEME.accentRed,
     justifyContent: 'center',
     alignItems: 'center',
+    ...SIZES.shadowSm,
   },
 
   modalOverlay: {

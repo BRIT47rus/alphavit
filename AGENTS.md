@@ -92,7 +92,7 @@ index.html          # веб-версия с подключением Yandex Gam
 
 ## Платформенные особенности (веб-first для Яндекс Игр)
 
-- Всё должно работать на **react-native-web**: избегать библиотек с «чисто нативным» поведением без веб-поддержки; анимации — встроенный `Animated` (успешно работает и на web, и на Android).
+- Всё должно работать на **react-native-web**: избегать библиотек с «чисто нативным» поведением без веб-поддержки; анимации — встроенный `Animated` (успешно работает и на web, и на Android), кроме погоды в `bubbles` — она на **Reanimated 4** (web-поддержка подтверждена: rAF + прямые записи transform; см. правило 15 раздела bubbles).
 - `AdBanner` и рекламные баннеры — **только веб** (`r.isWeb && ...`).
 - `expo-haptics` на вебе — тихий no-op (`.catch(() => {})` обязателен).
 - Yandex SDK — `src/utils/yandex.ts` (rewarded/interstitial/banner); fallback-заглушка работает без SDK.
@@ -159,14 +159,15 @@ index.html          # веб-версия с подключением Yandex Gam
 
 | Файл | Что внутри |
 |------|-----------|
-| `src/app/bubbles.tsx` | Сборка экрана, состояние раунда, обработчики, жизненный цикл, PanResponder поля |
+| `src/app/bubbles.tsx` | Сборка экрана, состояние раунда, обработчики, жизненный цикл, PanResponder поля; переходы погоды — Reanimated (`bgFade`/`weatherFade`/`weatherIntro` + `schedule()`-шаги с `weatherSeqRef`) |
 | `src/data/bubbles.ts` | `LETTER_WORDS`, `LETTER_SOUNDS`, `LETTER_EMOJI` (подарки), `WEATHERS`, `BUBBLE_COLORS`, `TARGET_HITS_PER_LETTER` |
 | `src/utils/bubblePhysics.ts` | Тип `Bubble`, `createBubble`, `resolveCollisions`, `stepBubbles(dt)`, `randomTargetLetter` |
 | `src/utils/contrast.ts` | WCAG-контраст, `readableTextOn(bg, light, dark)` — цвет буквы на шарике |
 | `components/bubbles/BubbleView.tsx` | Шарик (глазки, эмодзи, a11y-активация). Без своих touchable — касания у поля |
-| `components/bubbles/WeatherLayer.tsx` | Слой погоды поверх поля (только рисование) |
-| `components/bubbles/useWeatherFx.ts` | Все анимации погоды (частицы, звёзды, туман, солнце, гроза); при reduceMotion — отключены |
-| `components/bubbles/EffectsLayer.tsx` | Поп-эффекты, летающие эмодзи, кольца, молнии, осколки, призрак буквы, интро погоды |
+| `components/bubbles/weatherField.ts` | Чистые спецификации частиц (seed-PRNG mulberry32, `phase`-распределение, типы FallFx/TwinkleFx/FogFx, сила ветра) |
+| `components/bubbles/WeatherLayer.tsx` | Слой погоды на Reanimated 4: частицы/звёзды/туман/солнце с лучами/луна/вспышки грозы/интро. memo, без единого таймера |
+| `components/bubbles/RainbowArc.tsx` | SVG-дуга радуги (7 полос из акцентных токенов) с «дыханием» opacity |
+| `components/bubbles/EffectsLayer.tsx` | Поп-эффекты, летающие эмодзи, кольца, молнии, осколки, буква-призрак (ещё на RN Animated) |
 | `components/bubbles/ProgressDots.tsx` | Точки прогресса раунда с пружинкой |
 | `components/bubbles/OverlayPanel.tsx` | Панель паузы и «отдохни» |
 | `components/bubbles/CollectionModal.tsx` | Коллекция эмодзи |
@@ -187,6 +188,7 @@ index.html          # веб-версия с подключением Yandex Gam
 12. **Отдых:** таймер `SESSION_LIMIT_MS` (15 мин) в `useEffect([restCycle])`; «Продолжить» после отдыха увеличивает `restCycle`.
 13. **Палитры погод** — `WEATHER_PALETTES` в `theme.ts`, не hex в данных.
 14. **Известное поведение:** пауза не останавливает таймеры раунда (спавн и погода продолжают идти в фоне). Звезда-бонус и молния лопают целевой шарик с прогрессом, но без очков (сохранено намеренно).
+15. **Погода — только Reanimated 4** (`react-native-reanimated` + worklets; на вебе поддерживается, работает через rAF). Никаких `setTimeout`/перезапускаемых последовательностей для частиц: каждая частица — один `withRepeat(withTiming(0→1), -1, false)` («пила»), позиция — `useAnimatedStyle`-worklet с фазовым сдвигом `(p + phase) % 1`. Спецификации — только из `weatherField.ts` (seed-PRNG), JSX-фигуры — из `WeatherLayer.tsx`. Слой и частицы — `React.memo`; `s` из `useResponsive` стабилизировать `useCallback` (иначе мемо пробивается рендерами экрана). Новые цвета частиц — токенами в `APP_THEME`. При `reduceMotion` — без циклов (статичная фаза), меньше частиц, без вспышек/лучей. Интро погоды рендерит `WeatherLayer` (не `EffectsLayer`), значение `weatherIntro` (SharedValue) ведёт `bubbles.tsx`.
 
 ---
 

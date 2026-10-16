@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ALPHABET } from '../../data/alphabet';
-import { LETTER_EMOJI } from '../../data/bubbles';
+import { LETTER_WORDS } from '../../data/bubbles';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
 
@@ -16,7 +16,7 @@ type Props = {
 export default function CollectionModal({ visible, collected, onClose }: Props) {
   const have = useMemo(() => new Set(collected), [collected]);
   const total = useMemo(
-    () => Object.values(LETTER_EMOJI).reduce((n, list) => n + list.length, 0),
+    () => Object.values(LETTER_WORDS).reduce((sum, entries) => sum + entries.length, 0),
     [],
   );
 
@@ -30,15 +30,15 @@ export default function CollectionModal({ visible, collected, onClose }: Props) 
           </Text>
           <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
             {ALPHABET.map((letter) => {
-              const list = LETTER_EMOJI[letter] ?? [];
+              const entries = LETTER_WORDS[letter] ?? [];
               return (
                 <View key={letter} style={styles.row}>
                   <Text style={styles.letter}>{letter}</Text>
                   <View style={styles.emojis}>
-                    {list.map((emoji) => {
+                    {entries.map(({ word, emoji }) => {
                       const on = have.has(`${letter}${emoji}`);
                       return (
-                        <Text key={emoji} style={[styles.emoji, !on && styles.emojiOff]}>
+                        <Text key={word} style={[styles.emoji, !on && styles.emojiOff]}>
                           {on ? emoji : '❔'}
                         </Text>
                       );

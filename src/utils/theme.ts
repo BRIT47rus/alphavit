@@ -79,8 +79,37 @@ export const APP_THEME = {
   flashWhite: 'rgba(255, 255, 255, 0.9)',
   fogCloud: 'rgba(255, 255, 255, 0.35)',
   lightningBeam: 'rgba(255, 235, 120, 0.9)',
+  // ─── Погодные эффекты Reanimated (bubbles/WeatherLayer) ──
+  rainDropFar: 'rgba(150, 182, 216, 0.35)', // дальний слой капель (параллакс)
+  stormDrop: 'rgba(176, 196, 238, 0.6)', // капли в грозу — ярче на тёмном фоне
+  snowGlow: 'rgba(206, 234, 252, 0.45)', // мягкое ядро крупного снежного пятна
+  sunHalo: 'rgba(255, 206, 96, 0.42)', // ореол солнца
+  sunRay: 'rgba(255, 226, 138, 0.6)', // лучи солнца
+  moonHalo: 'rgba(226, 236, 255, 0.22)', // ореол луны
+  starWarm: 'rgba(255, 244, 214, 0.95)', // тёплые звёзды (часть из них)
+  hazeSoft: 'rgba(255, 255, 255, 0.14)', // статичная дымка тумана
+  flashSoft: 'rgba(255, 255, 255, 0.5)', // вторая, более мягкая вспышка грозы
   inkShadow: 'rgba(0, 0, 0, 0.6)',
 };
+
+/**
+ * Палитра рисовалки «Обведи букву» — 12 цветов (яркие, «красочные»).
+ * Hex живут только здесь (правило дизайн-системы), экран импортирует список.
+ */
+export const DRAW_PALETTE: { color: string; label: string }[] = [
+  { color: '#FF3B30', label: 'Красный' },
+  { color: '#FF9500', label: 'Оранжевый' },
+  { color: '#FFCC00', label: 'Жёлтый' },
+  { color: '#34C759', label: 'Зелёный' },
+  { color: '#00C7BE', label: 'Бирюзовый' },
+  { color: '#30B0C7', label: 'Голубой' },
+  { color: '#007AFF', label: 'Синий' },
+  { color: '#5856D6', label: 'Индиго' },
+  { color: '#AF52DE', label: 'Фиолетовый' },
+  { color: '#FF2D55', label: 'Розовый' },
+  { color: '#A2845E', label: 'Коричневый' },
+  { color: '#1C1C1E', label: 'Чёрный' },
+];
 
 /**
  * Декоративные цвета плавающих пузырей (GradientBackground).

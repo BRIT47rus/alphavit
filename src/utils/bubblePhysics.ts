@@ -4,7 +4,7 @@ import { ALPHABET, VOWELS } from '../data/alphabet';
 import { BUBBLE_COLORS, type Weather } from '../data/bubbles';
 
 export type BubbleMode = 'all' | 'vowels' | 'order';
-export type BubbleType = 'normal' | 'bonus' | 'enemy' | 'magic' | 'lightning';
+export type BubbleType = 'normal' | 'bonus' | 'enemy' | 'magic' | 'lightning' | 'magnet';
 
 export type Bubble = {
   id: number;
@@ -27,6 +27,16 @@ export type Bubble = {
   entered: boolean;
   /** Какую погоду покажет волшебный квадрат */
   magicWeather?: Weather;
+  /** Скорость всплытия для молнии (положительное значение, применяется как -vy) */
+  upwardSpeed?: number;
+  /** Порядковый номер при спавне (используется для каскадной анимации появления) */
+  index?: number;
+  /** Точка притяжения магнитом — если установлена, шарик летит к этой точке */
+  magnetPull?: { x: number; y: number };
+  /** Шарик прилип к магниту — стоит на месте, не двигается */
+  magnetStuck?: boolean;
+  /** ID магнита, к которому прилип шарик */
+  magnetId?: number;
 };
 
 const RESTITUTION = 0.95;
@@ -185,12 +195,148 @@ export type StepOptions = {
   dt: number;
 };
 
+/** Найти свободное место вокруг магнита для прилипшего шарика */
+function findFreeSlot(
+  magnet: Bubble,
+  bubble: Bubble,
+  allBubbles: Bubble[],
+  targetAngle: number,
+): { x: number; y: number } {
+  const magnetCx = magnet.x + magnet.size / 2;
+  const magnetCy = magnet.y + magnet.size / 2;
+  const orbitRadius = (magnet.size + bubble.size) / 2 + 2;
+
+  // Find all bubbles stuck to this magnet
+  const stuckBubbles = allBubbles.filter(
+    (b) => b.magnetStuck && b.magnetId === magnet.id,
+  );
+
+  if (stuckBubbles.length === 0) {
+    // First bubble - place it at the target angle
+    return {
+      x: magnetCx + Math.cos(targetAngle) * orbitRadius - bubble.size / 2,
+      y: magnetCy + Math.sin(targetAngle) * orbitRadius - bubble.size / 2,
+    };
+  }
+
+  // Calculate angular space needed for each bubble
+  const angularSpace = 2 * Math.asin(Math.min(1, (bubble.size + 2) / (2 * orbitRadius)));
+
+  // Check angles of existing stuck bubbles
+  const occupiedAngles = stuckBubbles.map((b) => {
+    const bcx = b.x + b.size / 2;
+    const bcy = b.y + b.size / 2;
+    return Math.atan2(bcy - magnetCy, bcx - magnetCx);
+  });
+
+  // Try to find a free slot by checking angles in both directions from target
+  const stepAngle = angularSpace / 4;
+  const maxSteps = Math.ceil((Math.PI * 2) / stepAngle);
+
+  for (let step = 0; step < maxSteps; step++) {
+    for (const sign of [1, -1]) {
+      const testAngle = targetAngle + sign * step * stepAngle;
+      let free = true;
+
+      for (const occAngle of occupiedAngles) {
+        let angleDiff = Math.abs(testAngle - occAngle);
+        if (angleDiff > Math.PI) angleDiff = Math.PI * 2 - angleDiff;
+
+        if (angleDiff < angularSpace) {
+          free = false;
+          break;
+        }
+      }
+
+      if (free) {
+        return {
+          x: magnetCx + Math.cos(testAngle) * orbitRadius - bubble.size / 2,
+          y: magnetCy + Math.sin(testAngle) * orbitRadius - bubble.size / 2,
+        };
+      }
+    }
+  }
+
+  // Fallback: place at target angle anyway (shouldn't happen often)
+  return {
+    x: magnetCx + Math.cos(targetAngle) * orbitRadius - bubble.size / 2,
+    y: magnetCy + Math.sin(targetAngle) * orbitRadius - bubble.size / 2,
+  };
+}
+
 /** Один шаг физики. Скорости не зависят от частоты кадров — умножаем на dt. */
 export function stepBubbles(bubbles: Bubble[], o: StepOptions) {
-  const active = bubbles.filter((b) => !b.isPopping);
+  const active = bubbles.filter((b) => !b.isPopping && !b.magnetStuck);
   const f = o.speed * o.dt;
 
   for (const b of active) {
+    // Магнит стоит на месте — не подвержен физике
+    if (b.type === 'magnet') {
+      b.vx = 0;
+      b.vy = 0;
+      continue;
+    }
+
+    // Шарик-молния ⚡: всплывает вверх, игнорирует гравитацию и стены
+    if (b.type === 'lightning') {
+      // Принудительно тянем вверх с лёгким покачиванием по X
+      b.vy = -(b.upwardSpeed ?? 0.5);
+      b.vx += (Math.random() - 0.5) * 0.05 * o.dt; // лёгкое покачивание
+      b.x += b.vx * f;
+      b.y += b.vy * f;
+      // Вышел за верхнюю границу → «улетел в небо»
+      if (b.y + b.size < 0) {
+        b.isPopping = true;
+      }
+      continue;
+    }
+
+    // Магнитное притяжение: шарик летит к точке магнита
+    if (b.magnetPull) {
+      const dx = b.magnetPull.x - (b.x + b.size / 2);
+      const dy = b.magnetPull.y - (b.y + b.size / 2);
+      const d = Math.hypot(dx, dy) || 1;
+      
+      // Достиг магнита — прилипает и останавливается
+      if (d < 30) {
+        const pullTarget = b.magnetPull;
+        b.magnetPull = undefined;
+        b.vx = 0;
+        b.vy = 0;
+        
+        // Находим магнит по точке притяжения
+        const magnet = bubbles.find(
+          (m) =>
+            m.type === 'magnet' &&
+            Math.abs(m.x + m.size / 2 - pullTarget.x) < 1 &&
+            Math.abs(m.y + m.size / 2 - pullTarget.y) < 1,
+        );
+        
+        if (magnet) {
+          b.magnetStuck = true;
+          b.magnetId = magnet.id;
+          // Находим свободное место вокруг магнита
+          const targetAngle = Math.atan2(dy, dx) + Math.PI; // направление от магнита к шарику
+          const pos = findFreeSlot(magnet, b, bubbles, targetAngle);
+          b.x = pos.x;
+          b.y = pos.y;
+        } else {
+          // Магнит не найден — просто останавливаем
+          b.magnetStuck = true;
+        }
+        continue;
+      }
+      
+      // Летим к цели с постоянной скоростью
+      const speed = 10;
+      b.vx = (dx / d) * speed;
+      b.vy = (dy / d) * speed;
+      b.x += b.vx * f;
+      b.y += b.vy * f;
+      // Пропускаем гравитацию и стены — летим прямо к цели
+      continue;
+    }
+
     b.x += b.vx * f;
     b.y += b.vy * f;
 
@@ -221,7 +367,8 @@ export function stepBubbles(bubbles: Bubble[], o: StepOptions) {
     }
   }
 
-  resolveCollisions(active);
+  // Молния и магнитные шарики не участвуют в столкновениях — они «вне» физики
+  resolveCollisions(active.filter((b) => b.type !== 'lightning' && b.type !== 'magnet' && !b.magnetPull));
 
   for (const b of active) {
     b.pos.setValue({ x: b.x, y: b.y });

@@ -3,6 +3,16 @@ import BackButton from '../components/BackButton';
 import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
+import { useVideoPlayer, VideoView } from 'expo-video';
+import Reanimated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
 import { APP_THEME } from '../utils/theme';
@@ -46,11 +56,26 @@ const DRAG_START_SLOP = 10;
 // Количество частиц во взрыве
 const EXPLOSION_PARTICLES = 8;
 
+// Приветственное видео-иконка (паттерн из study.tsx; реальный файл — magik.mp4)
+const WELCOME_VIDEO = require('../../assets/images/events/magik.mp4');
+// Сколько живём на экране после появления: 300мс задержка + 6с показ
+const WELCOME_LIFETIME_MS = 6300;
+
+// ─── Кубик-бомба 💣 ────────────────────────────────────────
+// Появление: после BOMB_AFTER_MATCHES успешных матчей с шансом BOMB_CHANCE.
+// Активация: тап по кубику-бомбе (не нужен матч 3+). Эффект: взрыв всей
+// строки ИЛИ колонки (направление случайно каждый раз).
+const BOMB_AFTER_MATCHES = 5;
+const BOMB_CHANCE = 0.3;
+const BOMB_EMOJI = '💣';
+const BOMB_FLASH_EMOJI = '💥';
+
 type Grid = (number | null)[][];
 type CellPos = { r: number; c: number };
 
 // Позиция взрыва в координатах слоя взрывов (пиксели от угла сетки)
-type BurstDef = { id: number; x: number; y: number; color: string };
+// emoji — опциональная «наклейка» в центре (💥 для бомбы), обычные матчи без неё
+type BurstDef = { id: number; x: number; y: number; color: string; emoji?: string };
 
 function randomIndex(): number {
   return Math.floor(Math.random() * TILES.length);
@@ -218,6 +243,41 @@ function measure(node: View | null): Promise<BoxLayout | null> {
   });
 }
 
+// ─── Кубик-бомба 💣 (пульсирует, чтобы ребёнок видел особый кубик) ───
+// Reanimated: worklet-анимация идёт в rAF и на web, и на Android.
+// При «Уменьшить движение» — статичная, без цикла.
+function BombFace({ fontSize, reduced }: { fontSize: number; reduced: boolean }) {
+  const pulse = useSharedValue(1);
+
+  useEffect(() => {
+    if (reduced) {
+      pulse.value = 1;
+      return;
+    }
+    pulse.value = withRepeat(
+      withSequence(
+        withTiming(1.1, { duration: 340 }),
+        withTiming(1, { duration: 340 }),
+      ),
+      -1,
+      true,
+    );
+    return () => {
+      pulse.value = 1;
+    };
+  }, [pulse, reduced]);
+
+  const pulseStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: pulse.value }],
+  }));
+
+  return (
+    <Reanimated.Text style={[styles.cellEmoji, { fontSize }, pulseStyle]}>
+      {BOMB_EMOJI}
+    </Reanimated.Text>
+  );
+}
+
 // ─── Взрыв кубика (частицы + ударная волна) ────────────────
 // Рендерится в слое поверх сетки, сам удаляется после анимации.
 // Один Animated.Value управляет всеми частицами через interpolate —
@@ -227,6 +287,7 @@ function Explosion({
   x,
   y,
   color,
+  emoji,
   size,
   reduced,
   onDone,
@@ -235,6 +296,7 @@ function Explosion({
   x: number;
   y: number;
   color: string;
+  emoji?: string;
   size: number;
   reduced: boolean;
   onDone: (id: number) => void;
@@ -274,6 +336,7 @@ function Explosion({
   }, [progress, reduced]);
 
   const ringSize = Math.max(24, Math.round(size * 0.9));
+  const flashSize = Math.max(18, Math.round(size * 0.7));
 
   return (
     <View style={[styles.burstAnchor, { left: x, top: y }]}>
@@ -319,6 +382,24 @@ function Explosion({
             ]}
           />
         ))}
+      {/* «Наклейка» в центре (💥 для бомбы) — видна и при reduced motion */}
+      {emoji ? (
+        <Animated.Text
+          style={[
+            styles.burstEmoji,
+            {
+              fontSize: flashSize,
+              width: flashSize,
+              left: -flashSize / 2,
+              top: -flashSize / 2,
+              opacity: progress.interpolate({ inputRange: [0, 0.12, 0.7, 1], outputRange: [0, 1, 0.95, 0] }),
+              transform: [{ scale: progress.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0.4, 1.15, 1] }) }],
+            },
+          ]}
+        >
+          {emoji}
+        </Animated.Text>
+      ) : null}
     </View>
   );
 }
@@ -378,10 +459,98 @@ export default function Match3Screen() {
   // Активные взрывы
   const [bursts, setBursts] = useState<BurstDef[]>([]);
 
+  // ─── Кубик-бомба 💣 ──────────────────────────────────────
+  // Позиции бомб — отдельное множество ключей «строка-столбец», сами ячейки
+  // сетки не меняем: findMatches/applyGravity/гарантия хода работают как раньше.
+  const [bombs, setBombs] = useState<Set<string>>(new Set());
+  const bombsRef = useRef(bombs);
+  bombsRef.current = bombs;
+  // Счётчик успешных матчей до проверки появления бомбы
+  const bombChargeRef = useRef(0);
+
+  // Единая точка обновления бомб (ref + state), чтобы ref читался из колбэков
+  const setBombsSynced = useCallback((next: Set<string>) => {
+    bombsRef.current = next;
+    setBombs(next);
+  }, []);
+
   // Учёт системной настройки «Уменьшить движение» (общий хук из utils/motion)
   const reduceMotion = useReduceMotion();
   const reduceMotionRef = useRef(false);
   reduceMotionRef.current = reduceMotion;
+
+  // ─── ПРИВЕТСТВЕННОЕ ВИДЕО (паттерн из study.tsx) ─────────
+  const [welcomeVisible, setWelcomeVisible] = useState(true);
+  // Дублируем видимость в ref: hideWelcome вызывается из колбэков жестов
+  const welcomeVisibleRef = useRef(true);
+  const welcomeOpacity = useSharedValue(0);
+  const welcomeScale = useSharedValue(0.8);
+  const welcomeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // null-источник после скрытия — плеер освобождает видеопамять (как в study)
+  const welcomePlayer = useVideoPlayer(welcomeVisible ? WELCOME_VIDEO : null, (p) => {
+    p.loop = true;
+    p.muted = true;
+    // Без звука (задача 2); try/catch — на null-источнике вызов не обязан быть валидным
+    try {
+      p.play();
+    } catch {}
+  });
+  // Ref на плеер — чтобы чистить/возобновлять видео в useFocusEffect,
+  // не добавляя welcomePlayer в зависимости (иначе эффект перезапускался бы
+  // при смене источника и заново проигрывал приветствие и волну появления)
+  const welcomePlayerRef = useRef(welcomePlayer);
+  welcomePlayerRef.current = welcomePlayer;
+
+  // fast = скрыть сразу (взаимодействие с кубиками), иначе — плавно за 400мс
+  const hideWelcome = useCallback(
+    (fast = false) => {
+      if (!welcomeVisibleRef.current) return;
+      welcomeVisibleRef.current = false;
+      if (welcomeTimerRef.current) {
+        clearTimeout(welcomeTimerRef.current);
+        welcomeTimerRef.current = null;
+      }
+      try {
+        welcomePlayer?.pause();
+      } catch {}
+      if (reduceMotionRef.current) {
+        setWelcomeVisible(false);
+        return;
+      }
+      const dur = fast ? 200 : 400;
+      welcomeOpacity.value = withTiming(0, { duration: dur });
+      welcomeScale.value = withTiming(0.8, { duration: dur });
+      welcomeTimerRef.current = setTimeout(() => {
+        welcomeTimerRef.current = null;
+        setWelcomeVisible(false);
+      }, dur);
+    },
+    [welcomeOpacity, welcomeScale, welcomePlayer],
+  );
+
+  // Появление через 300мс, автоскрытие через 6.3с
+  useEffect(() => {
+    if (!welcomeVisible) return;
+    welcomeVisibleRef.current = true;
+
+    if (reduceMotion) {
+      welcomeOpacity.value = 1;
+      welcomeScale.value = 1;
+    } else {
+      welcomeOpacity.value = withDelay(300, withTiming(1, { duration: 400 }));
+      welcomeScale.value = withDelay(300, withSpring(1, { damping: 12, stiffness: 140 }));
+    }
+
+    const timer = setTimeout(() => hideWelcome(), WELCOME_LIFETIME_MS);
+    welcomeTimerRef.current = timer;
+    return () => clearTimeout(timer);
+  }, [welcomeVisible, hideWelcome, reduceMotion, welcomeOpacity, welcomeScale]);
+
+  const welcomeAnimStyle = useAnimatedStyle(() => ({
+    opacity: welcomeOpacity.value,
+    transform: [{ scale: welcomeScale.value }],
+  }));
 
   // ─── Анимационные значения на каждую клетку ─────────────
   const scalesRef = useRef<Animated.Value[][] | null>(null);
@@ -517,6 +686,13 @@ export default function Match3Screen() {
       getStars().then(setStars);
       getBestScores().then((b) => setBestScore(b.match3Score ?? 0));
 
+      // Вернулись — возобновляем приветственное видео, если оно ещё живёт
+      if (welcomeVisibleRef.current) {
+        try {
+          welcomePlayerRef.current?.play();
+        } catch {}
+      }
+
       // Голосовое задание при входе — дети не читают подсказку
       schedule(() => {
         Speech.speak('Перетащи картинки и собери три в ряд!', {
@@ -531,6 +707,15 @@ export default function Match3Screen() {
 
       return () => {
         clearAll();
+        // Гасим приветствие: таймер фейда не должен «выстрелить» после ухода
+        if (welcomeTimerRef.current) {
+          clearTimeout(welcomeTimerRef.current);
+          welcomeTimerRef.current = null;
+        }
+        // Ушли с экрана — глушим фоновое декоративное видео (как в study)
+        try {
+          welcomePlayerRef.current?.pause();
+        } catch {}
         // Баннер скрывался по таймауту из списка — без сброса он «замёрз» бы поверх поля
         bannerOpacity.setValue(0);
         bannerScale.setValue(0.6);
@@ -590,22 +775,20 @@ export default function Match3Screen() {
         }),
       ]).start();
 
-      Speech.speak(`Буква ${tile.letter}`, {
+      // Озвучка ТОЛЬКО после успешного матча: короткая похвала + звук буквы.
+      // Слово и цепочку слогов не читаем — это долго и мешает ребёнку (задача 1).
+      Speech.speak('Молодец!', {
         language: 'ru-RU',
-        pitch: 1.1,
-        rate: 0.9,
+        pitch: 1.2,
+        rate: 1.0,
       });
-      let delay = 800;
-      tile.syllables.forEach((syl) => {
-        schedule(() => {
-          Speech.speak(syl, {
-            language: 'ru-RU',
-            pitch: 1.1,
-            rate: 0.8,
-          });
-        }, delay);
-        delay += 700;
-      });
+      schedule(() => {
+        Speech.speak(tile.letter.toLowerCase(), {
+          language: 'ru-RU',
+          pitch: 1.05,
+          rate: 1.0,
+        });
+      }, 650);
 
       schedule(() => {
         Animated.parallel([
@@ -688,6 +871,8 @@ export default function Match3Screen() {
     updateDragging(null);
     clearHover();
     setBursts([]);
+    // Новое поле — бомб нет (старые сгорели вместе со старым полем)
+    setBombsSynced(new Set());
 
     for (let rr = 0; rr < GRID_SIZE; rr++) {
       for (let cc = 0; cc < GRID_SIZE; cc++) {
@@ -706,7 +891,140 @@ export default function Match3Screen() {
     schedule(() => {
       busyRef.current = false;
     }, 240 + waveMs);
-  }, [clearHover, popInWave, schedule, translations, updateDragging]);
+  }, [clearHover, popInWave, schedule, setBombsSynced, translations, updateDragging]);
+
+  // ─── Очки и прогресс звёзд после очистки клеток ─────────
+  // Используется и обычным матчем, и детонацией бомбы.
+  // points — начисляемые очки, clearedCount — сколько кубиков снято (для звёзд),
+  // src — взрыв, от которого лететь звезде.
+  const awardMatch = useCallback(
+    (points: number, clearedCount: number, src?: BurstDef) => {
+      setScore((prevScore) => {
+        const newScore = prevScore + points;
+        updateBestScore('match3Score', newScore, 'max').then((result) => {
+          if (result.updated) setBestScore(result.current);
+        });
+        return newScore;
+      });
+
+      const beforeStars = Math.floor(matchedCountRef.current / STARS_PER_MATCH);
+      matchedCountRef.current += clearedCount;
+      const afterStars = Math.floor(matchedCountRef.current / STARS_PER_MATCH);
+      setStarProgress(matchedCountRef.current % STARS_PER_MATCH);
+      if (afterStars > beforeStars) {
+        const gained = afterStars - beforeStars;
+        playSfx('star');
+        // Звезда летит от сгоревшего кубика к прогресс-кругу (как в study)
+        if (src) flyStar(src.x, src.y);
+        (async () => {
+          const total = await addStars(gained);
+          setStars(total);
+        })();
+      }
+    },
+    [flyStar],
+  );
+
+  // ─── Схлопывание поля: сжечь клетки → гравитация → анимации ───
+  // Общий шаг для каскада матчей и взрыва бомбы. Бомбы при этом
+  // «едут» вместе с кубиками: сгоревшая убирается, упавшая — меняет ключ.
+  const collapseGrid = useCallback(
+    (startGrid: Grid, cleared: Set<string>, reduced: boolean): Grid => {
+      const cleaned: Grid = startGrid.map((row, rr) =>
+        row.map((tile, cc) => (cleared.has(`${rr}-${cc}`) ? null : tile)),
+      );
+      const g = applyGravity(cleaned);
+
+      const nextBombs = new Set<string>();
+      bombsRef.current.forEach((k) => {
+        if (!cleared.has(k)) nextBombs.add(k);
+      });
+      // moves идут снизу вверх по каждой колонке — перенос корректен
+      g.moves.forEach(({ from, to }) => {
+        const fk = `${from.r}-${from.c}`;
+        if (nextBombs.has(fk)) {
+          nextBombs.delete(fk);
+          nextBombs.add(`${to.r}-${to.c}`);
+        }
+      });
+      setBombsSynced(nextBombs);
+
+      resetScales();
+      setGrid(g.grid);
+
+      if (!reduced) {
+        // Старые кубики падают на освободившиеся места
+        g.moves.forEach(({ from, to }) => {
+          const t = translations[to.r][to.c];
+          t.setValue({ x: 0, y: -(to.r - from.r) * cellSize });
+          Animated.timing(t.y, {
+            toValue: 0,
+            duration: 300,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver: true,
+          }).start();
+        });
+        // Новые кубики влетают сверху и «пружинятся»
+        g.spawned.forEach(({ r: sr, c: sc, fall }) => {
+          const t = translations[sr][sc];
+          t.setValue({ x: 0, y: -(fall * cellSize) });
+          Animated.timing(t.y, {
+            toValue: 0,
+            duration: 330,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver: true,
+          }).start();
+          scales[sr][sc].setValue(0.4);
+          Animated.spring(scales[sr][sc], {
+            toValue: 1,
+            friction: 6,
+            tension: 130,
+            useNativeDriver: true,
+          }).start();
+        });
+      }
+
+      return g.grid;
+    },
+    [cellSize, resetScales, scales, setBombsSynced, translations],
+  );
+
+  // ─── Появление бомбы (на стабильном поле, после каскада) ───
+  const maybeSpawnBomb = useCallback(
+    (g: Grid) => {
+      if (bombsRef.current.size > 0) return; // на поле одновременно одна бомба
+      if (bombChargeRef.current < BOMB_AFTER_MATCHES) return;
+      if (Math.random() >= BOMB_CHANCE) return;
+
+      const candidates: string[] = [];
+      for (let rr = 0; rr < GRID_SIZE; rr++) {
+        for (let cc = 0; cc < GRID_SIZE; cc++) {
+          const k = `${rr}-${cc}`;
+          if (g[rr][cc] !== null && !bombsRef.current.has(k)) candidates.push(k);
+        }
+      }
+      if (candidates.length === 0) return;
+
+      const key = candidates[Math.floor(Math.random() * candidates.length)];
+      const next = new Set(bombsRef.current);
+      next.add(key);
+      setBombsSynced(next);
+      bombChargeRef.current = 0;
+
+      // Звуковой сигнал появления — ребёнок не читает, заметит по звуку и пульсации
+      playSfx('star');
+      // Голос чуть позже, чтобы не перебить «Молодец! + буква» последнего матча
+      schedule(() => {
+        Speech.stop();
+        Speech.speak('Бомба!', {
+          language: 'ru-RU',
+          pitch: 1.25,
+          rate: 1,
+        });
+      }, 1200);
+    },
+    [schedule, setBombsSynced],
+  );
 
   // ─── Каскады: матчи → взрыв → падение → новые кубики ─────
   const processCascades = useCallback(
@@ -717,6 +1035,8 @@ export default function Match3Screen() {
         if (!hasPossibleMoves(startGrid)) {
           schedule(() => restartBoard(), 420);
         } else {
+          // Поле стабильно — проверка появления бомбы (одна за раз)
+          maybeSpawnBomb(startGrid);
           busyRef.current = false;
         }
         return;
@@ -728,6 +1048,9 @@ export default function Match3Screen() {
       }
 
       if (chainLevel === 0) {
+        // Успешный ход игрока — копим «заряд» для бомбы
+        bombChargeRef.current += 1;
+
         const tileIdx = firstTileInMatches(startGrid, matched);
         if (tileIdx !== null) {
           showBanner(TILES[tileIdx]);
@@ -791,75 +1114,120 @@ export default function Match3Screen() {
       if (!reduced) setBursts((prev) => [...prev, ...newBursts]);
 
       const points = matched.size * (chainLevel + 1);
-
-      setScore((prevScore) => {
-        const newScore = prevScore + points;
-        updateBestScore('match3Score', newScore, 'max').then((result) => {
-          if (result.updated) setBestScore(result.current);
-        });
-        return newScore;
-      });
-
-      const beforeStars = Math.floor(matchedCountRef.current / STARS_PER_MATCH);
-      matchedCountRef.current += matched.size;
-      const afterStars = Math.floor(matchedCountRef.current / STARS_PER_MATCH);
-      setStarProgress(matchedCountRef.current % STARS_PER_MATCH);
-      if (afterStars > beforeStars) {
-        const gained = afterStars - beforeStars;
-        playSfx('star');
-        // Звезда летит от сгоревшего кубика к прогресс-кругу (как в study)
-        const src = newBursts[0];
-        if (src) flyStar(src.x, src.y);
-        (async () => {
-          const total = await addStars(gained);
-          setStars(total);
-        })();
-      }
+      awardMatch(points, matched.size, newBursts[0]);
 
       schedule(() => {
-        const cleaned: Grid = startGrid.map((row, rr) =>
-          row.map((tile, cc) => (matched.has(`${rr}-${cc}`) ? null : tile)),
-        );
-        const g = applyGravity(cleaned);
-        resetScales();
-        setGrid(g.grid);
-
-        if (!reduced) {
-          // Старые кубики падают на освободившиеся места
-          g.moves.forEach(({ from, to }) => {
-            const t = translations[to.r][to.c];
-            t.setValue({ x: 0, y: -(to.r - from.r) * cellSize });
-            Animated.timing(t.y, {
-              toValue: 0,
-              duration: 300,
-              easing: Easing.out(Easing.cubic),
-              useNativeDriver: true,
-            }).start();
-          });
-          // Новые кубики влетают сверху и «пружинятся»
-          g.spawned.forEach(({ r: sr, c: sc, fall }) => {
-            const t = translations[sr][sc];
-            t.setValue({ x: 0, y: -(fall * cellSize) });
-            Animated.timing(t.y, {
-              toValue: 0,
-              duration: 330,
-              easing: Easing.out(Easing.cubic),
-              useNativeDriver: true,
-            }).start();
-            scales[sr][sc].setValue(0.4);
-            Animated.spring(scales[sr][sc], {
-              toValue: 1,
-              friction: 6,
-              tension: 130,
-              useNativeDriver: true,
-            }).start();
-          });
-        }
-
-        schedule(() => processCascades(g.grid, chainLevel + 1), 330);
+        const g = collapseGrid(startGrid, matched, reduced);
+        schedule(() => processCascades(g, chainLevel + 1), 330);
       }, 350);
     },
-    [cellSize, flyStar, restartBoard, resetScales, schedule, scales, showBanner, translations],
+    [
+      awardMatch,
+      cellSize,
+      collapseGrid,
+      maybeSpawnBomb,
+      restartBoard,
+      schedule,
+      scales,
+      showBanner,
+    ],
+  );
+
+  // ─── Детонация бомбы: вся строка ИЛИ колонка (направление случайно) ───
+  const detonateBomb = useCallback(
+    (pos: CellPos) => {
+      const key = `${pos.r}-${pos.c}`;
+      if (!bombsRef.current.has(key)) return;
+      if (busyRef.current) return; // занято каскадом/свопом — дождаться
+      busyRef.current = true;
+
+      hideWelcome(true);
+
+      const horizontal = Math.random() < 0.5;
+      const cleared = new Set<string>();
+      if (horizontal) {
+        for (let cc = 0; cc < GRID_SIZE; cc++) cleared.add(`${pos.r}-${cc}`);
+      } else {
+        for (let rr = 0; rr < GRID_SIZE; rr++) cleared.add(`${rr}-${pos.c}`);
+      }
+      // Сама бомба уже «уходит» — её ключ убираем из множества сразу
+      const nextBombs = new Set(bombsRef.current);
+      nextBombs.delete(key);
+      setBombsSynced(nextBombs);
+
+      // Эффект: звук/вибрация + «Молодец!» + вспышка 💥 в каждой клетке линии
+      playSfx('win');
+      Speech.stop();
+      Speech.speak('Молодец!', {
+        language: 'ru-RU',
+        pitch: 1.25,
+        rate: 1,
+      });
+
+      const reduced = reduceMotionRef.current;
+      const newBursts: BurstDef[] = [];
+      cleared.forEach((k) => {
+        const [rr, cc] = k.split('-').map(Number);
+        newBursts.push({
+          id: burstIdRef.current++,
+          x: cc * cellSize + cellSize / 2,
+          y: rr * cellSize + cellSize / 2,
+          color: APP_THEME.accentOrange,
+          emoji: '💥',
+        });
+        if (reduced) {
+          Animated.timing(scales[rr][cc], {
+            toValue: 0,
+            duration: 150,
+            useNativeDriver: true,
+          }).start();
+        } else {
+          Animated.sequence([
+            Animated.timing(scales[rr][cc], {
+              toValue: 1.3,
+              duration: 110,
+              easing: Easing.out(Easing.quad),
+              useNativeDriver: true,
+            }),
+            Animated.timing(scales[rr][cc], {
+              toValue: 0,
+              duration: 200,
+              easing: Easing.in(Easing.quad),
+              useNativeDriver: true,
+            }),
+          ]).start();
+        }
+      });
+      if (!reduced) setBursts((prev) => [...prev, ...newBursts]);
+
+      // +1 очко за каждую клетку линии (как обычный матч без цепной надбавки)
+      awardMatch(cleared.size, cleared.size, newBursts[0]);
+
+      // 300мс — даём вспышке разыграться, затем пересборка поля и каскад
+      schedule(() => {
+        const cur = gridRef.current;
+        // Сжигаем только непустые клетки линии (иначе гравитация считает лишние)
+        const realCleared = new Set<string>();
+        cleared.forEach((k) => {
+          const [rr, cc] = k.split('-').map(Number);
+          if (cur[rr][cc] !== null) realCleared.add(k);
+        });
+        const g = collapseGrid(cur, realCleared, reduced);
+        // chainLevel = 1: продолжение «цепочки» бомбы — без нового баннера буквы,
+        // чтобы не перебивать «Молодец!» от взрыва
+        schedule(() => processCascades(g, 1), 330);
+      }, 300);
+    },
+    [
+      awardMatch,
+      cellSize,
+      collapseGrid,
+      hideWelcome,
+      processCascades,
+      schedule,
+      scales,
+      setBombsSynced,
+    ],
   );
 
   const removeBurst = useCallback((id: number) => {
@@ -923,6 +1291,22 @@ export default function Match3Screen() {
         Animated.timing(scales[a.r][a.c], { toValue: 1, duration: 120, useNativeDriver: true }).start();
 
         if (findMatches(swapped).size > 0) {
+          // Бомба «переезжает» вместе с кубиком на новую позицию
+          const ka = `${a.r}-${a.c}`;
+          const kb = `${b.r}-${b.c}`;
+          const bombA = bombsRef.current.has(ka);
+          const bombB = bombsRef.current.has(kb);
+          if (bombA !== bombB) {
+            const next = new Set(bombsRef.current);
+            if (bombA) {
+              next.delete(ka);
+              next.add(kb);
+            } else {
+              next.delete(kb);
+              next.add(ka);
+            }
+            setBombsSynced(next);
+          }
           schedule(() => processCascades(swapped, 0), 80);
         } else {
           // Не собралось — кубики плавно едут обратно
@@ -941,7 +1325,17 @@ export default function Match3Screen() {
         }
       });
     },
-    [cellSize, clearHover, processCascades, schedule, scales, snapBack, translations, updateDragging],
+    [
+      cellSize,
+      clearHover,
+      processCascades,
+      schedule,
+      scales,
+      setBombsSynced,
+      snapBack,
+      translations,
+      updateDragging,
+    ],
   );
 
   // Отпускание кубика: обмен, если палец на соседе
@@ -959,7 +1353,8 @@ export default function Match3Screen() {
   );
 
   // PanResponder на каждую клетку. Обмен — перетаскиванием:
-  // тап по кубику (без движения) остаётся Pressable и озвучивает букву.
+  // тап по кубику (без движения) остаётся Pressable — без озвучки буквы,
+  // по тапу детонирует бомба, любое взаимодействие гасит приветственное видео.
   const pans = useMemo(() => {
     const make = (rr: number, cc: number) =>
       PanResponder.create({
@@ -971,6 +1366,8 @@ export default function Match3Screen() {
           Math.abs(gs.dx) + Math.abs(gs.dy) > DRAG_START_SLOP,
         onPanResponderGrant: (_evt, gs) => {
           grabOffsetRef.current = { dx: gs.dx, dy: gs.dy };
+          // Начали таскать — скрываем приветствие СРАЗУ (задача 2)
+          hideWelcome(true);
           updateDragging({ r: rr, c: cc });
           playSfx('click');
           // Кубик «взялся» — приподнялся
@@ -1012,14 +1409,15 @@ export default function Match3Screen() {
     return Array.from({ length: GRID_SIZE }, (_, rr) =>
       Array.from({ length: GRID_SIZE }, (_, cc) => make(rr, cc)),
     );
-  }, [cellSize, finishDrag, snapBack, scales, translations, updateDragging]);
+  }, [cellSize, finishDrag, hideWelcome, snapBack, scales, translations, updateDragging]);
 
   const handleShuffle = useCallback(() => {
     if (busyRef.current || draggingRef.current) return;
+    hideWelcome(true);
     playSfx('click');
     busyRef.current = true;
     restartBoard();
-  }, [restartBoard]);
+  }, [hideWelcome, restartBoard]);
 
   const progressPercent = Math.round((starProgress / STARS_PER_MATCH) * 100);
   const isOnRecord = score > 0 && score >= bestScore;
@@ -1077,6 +1475,34 @@ export default function Match3Screen() {
             Перетащи картинку на соседнюю
           </Text>
         </View>
+
+        {/* Приветственное видео-иконка (появляется при входе, гаснет сама или при тапе) */}
+        {welcomeVisible && (
+          <Reanimated.View
+            pointerEvents="none"
+            style={[
+              styles.welcomeVideoWrap,
+              {
+                width: r.s(r.isSmall ? 56 : r.isTablet ? 88 : 72),
+                height: r.s(r.isSmall ? 56 : r.isTablet ? 88 : 72),
+                borderRadius: r.s(r.isSmall ? 56 : r.isTablet ? 88 : 72) / 2,
+                top: topBarH + r.s(8),
+                left: paddingH,
+              },
+              welcomeAnimStyle,
+            ]}
+          >
+            <VideoView
+              player={welcomePlayer}
+              style={{
+                width: r.s(r.isSmall ? 56 : r.isTablet ? 88 : 72),
+                height: r.s(r.isSmall ? 56 : r.isTablet ? 88 : 72),
+              }}
+              contentFit="cover"
+              nativeControls={false}
+            />
+          </Reanimated.View>
+        )}
 
         {/* Основная зона */}
         <View style={[styles.mainArea, { paddingHorizontal: paddingH }]}>
@@ -1178,6 +1604,8 @@ export default function Match3Screen() {
                     const isDragSource = dragging?.r === rowIdx && dragging?.c === colIdx;
                     const isTarget = hover?.r === rowIdx && hover?.c === colIdx;
                     const tile = tileIdx !== null ? TILES[tileIdx] : null;
+                    // Кубик-бомба: обычный тайл + флаг бомбы на этой позиции
+                    const isBomb = tile !== null && bombs.has(`${rowIdx}-${colIdx}`);
                     return (
                       <Animated.View
                         key={colIdx}
@@ -1198,20 +1626,26 @@ export default function Match3Screen() {
                         <TouchableOpacity
                           activeOpacity={0.7}
                           onPress={() => {
-                            // Тап без перетаскивания — озвучить букву (дети не читают)
+                            // Тап без перетаскивания — БЕЗ озвучки буквы (задача 1):
+                            // ребёнок часто трогает кубики, голос мешал игре.
                             if (busyRef.current || draggingRef.current || !tile) return;
+                            // Любое взаимодействие гасит приветствие сразу (задача 2)
+                            hideWelcome(true);
+                            // Бомба детонирует по тапу, без матча 3+ (задача 3)
+                            if (isBomb) {
+                              detonateBomb({ r: rowIdx, c: colIdx });
+                              return;
+                            }
                             playSfx('click');
-                            Speech.stop();
-                            Speech.speak(`Буква ${tile.letter}`, {
-                              language: 'ru-RU',
-                              pitch: 1.1,
-                              rate: 0.9,
-                            });
                           }}
                           hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                           accessibilityRole="button"
                           accessibilityLabel={
-                            tile ? `${tile.emoji}, буква ${tile.letter}` : 'Пустая клетка'
+                            !tile
+                              ? 'Пустая клетка'
+                              : isBomb
+                                ? 'Бомба, нажми чтобы взорвать'
+                                : `${tile.emoji}, буква ${tile.letter}`
                           }
                           style={[
                             styles.cell,
@@ -1219,17 +1653,25 @@ export default function Match3Screen() {
                               width: cellSize - cellGap * 2,
                               height: cellSize - cellGap * 2,
                               borderRadius: (cellSize - cellGap * 2) * 0.25,
-                              backgroundColor: tile ? tile.color : APP_THEME.surfaceMuted,
+                              backgroundColor: !tile
+                                ? APP_THEME.surfaceMuted
+                                : isBomb
+                                  ? APP_THEME.danger
+                                  : tile.color,
                             },
                             isDragSource && styles.cellSelected,
                             isTarget && styles.cellHover,
+                            isBomb && styles.cellBomb,
                           ]}
                         >
-                          {tile && (
-                            <Text style={[styles.cellEmoji, { fontSize: cellEmojiSize }]}>
-                              {tile.emoji}
-                            </Text>
-                          )}
+                          {tile &&
+                            (isBomb ? (
+                              <BombFace fontSize={cellEmojiSize} reduced={reduceMotion} />
+                            ) : (
+                              <Text style={[styles.cellEmoji, { fontSize: cellEmojiSize }]}>
+                                {tile.emoji}
+                              </Text>
+                            ))}
                         </TouchableOpacity>
                       </Animated.View>
                     );
@@ -1257,6 +1699,7 @@ export default function Match3Screen() {
                     x={b.x}
                     y={b.y}
                     color={b.color}
+                    emoji={b.emoji}
                     size={cellSize}
                     reduced={reduceMotion}
                     onDone={removeBurst}
@@ -1520,10 +1963,25 @@ const styles = StyleSheet.create({
     borderColor: APP_THEME.accentGreen,
     transform: [{ scale: 1.08 }],
   },
+  // Кубик-бомба: оранжевый рант + тень поверх красного фона danger
+  cellBomb: {
+    borderColor: APP_THEME.accentOrange,
+    ...SIZES.shadowMd,
+  },
   cellEmoji: { textAlign: 'center' },
 
   // Полёт звезды и корень для измерений (паттерн из study)
   root: { flex: 1 },
+  // Приветственное видео-иконка (как в study)
+  welcomeVideoWrap: {
+    position: 'absolute',
+    zIndex: 50,
+    backgroundColor: APP_THEME.surface,
+    borderWidth: 3,
+    borderColor: APP_THEME.surface,
+    ...SIZES.shadowMd,
+    overflow: 'hidden',
+  },
   flyingStar: {
     position: 'absolute',
     top: 0,
@@ -1539,6 +1997,7 @@ const styles = StyleSheet.create({
   burstAnchor: { position: 'absolute', width: 0, height: 0, overflow: 'visible' },
   burstRing: { position: 'absolute', borderWidth: 3 },
   burstParticle: { position: 'absolute' },
+  burstEmoji: { position: 'absolute', textAlign: 'center' },
 
   progressCircle: {
     backgroundColor: APP_THEME.surface,

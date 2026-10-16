@@ -5,18 +5,19 @@ import AdBanner from '../components/AdBanner';
 import BackButton from '../components/BackButton';
 import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
 import { APP_THEME, BG_GRADIENT } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
+import { useSafeHaptic } from '../hooks/useSafeHaptic';
 import { addStars, getBestScores, updateBestScore } from '../utils/storage';
 import {
-  LETTER_EMOJI,
   LETTER_SOUNDS,
   LETTER_WORDS,
+  type WordEntry,
   TARGET_HITS_PER_LETTER,
   WEATHERS,
   type Weather,
@@ -41,7 +42,14 @@ import EffectsLayer, {
 import ProgressDots from '../components/bubbles/ProgressDots';
 import OverlayPanel from '../components/bubbles/OverlayPanel';
 import CollectionModal from '../components/bubbles/CollectionModal';
-import { useWeatherFx } from '../components/bubbles/useWeatherFx';
+import ReAnimated, {
+  cancelAnimation,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { Animated, Easing, PanResponder, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 /** Порядок букв для режима «А→Я» */
@@ -53,6 +61,10 @@ const SESSION_LIMIT_MS = 15 * 60 * 1000;
 const TRANSITION_MS = 700;
 const NEXT_ROUND_MS = 1700;
 const TODDLER_COUNT = 4;
+/** Вероятность появления волшебного квадрата (почти каждый раунд) */
+const MAGIC_CHANCE = 0.9;
+/** Шанс второго волшебного квадрата в том же раунде */
+const DOUBLE_MAGIC_CHANCE = 0.3;
 
 type Overlay = 'pause' | 'rest' | null;
 
@@ -71,9 +83,15 @@ function persistBest(value: number) {
 
 export default function BubblesScreen() {
   const r = useResponsive();
+  // r.s создаётся заново каждый рендер — стабилизируем, чтобы мемоизированные
+  // слои (WeatherLayer и его частицы) не перерисовывались при каждом очке
+  // Зависимость только r.scale достаточно: scale — число, и React сравнивает значения,
+  // а не ссылки. Функция s использует только scale в замыкании.
+  const s = useCallback(r.s, [r.scale]);
   const router = useRouter();
   const reduceMotion = useReduceMotion();
   const { schedule, clearAll } = useTimers();
+  const safeHaptic = useSafeHaptic();
 
   // ─── РАЗМЕРЫ ──────────────────────────────────────────
   const paddingH = r.padding;
@@ -129,23 +147,16 @@ export default function BubblesScreen() {
   const targetHitsRef = useRef(0);
   targetHitsRef.current = targetHits;
   const alphabetIndexRef = useRef(0);
-  const usedFlyEmojiRef = useRef<number[]>([]);
+  const usedWordsRef = useRef<Set<string>>(new Set());
   const collectionRef = useRef<string[]>([]);
   const pausedRef = useRef(false);
   pausedRef.current = overlay !== null || collectionOpen;
   const speedRef = useRef(1);
-  speedRef.current = reduceMotion ? 0.35 : 1;
   const weatherFxRef = useRef({ speed: 1, gravity: 0 });
-  weatherFxRef.current = {
-    speed: weather?.key === 'winter' ? 0.5 : 1,
-    gravity: weather?.key === 'autumn' ? 0.02 : 0,
-  };
   const sizesRef = useRef({ screenW, fieldH });
-  sizesRef.current = { screenW, fieldH };
   const handlePressRef = useRef<(b: Bubble) => void>(() => {});
   const gestureRef = useRef({ hit: new Set<number>(), ox: 0, oy: 0 });
   const fieldRef = useRef<View>(null);
-  const blinkCleanupsRef = useRef<Map<number, () => void>>(new Map());
 
   const bubbleSize = r.isSmall
     ? Math.floor(Math.min(r.width, r.height) * 0.22)
@@ -177,17 +188,60 @@ export default function BubblesScreen() {
     allowLightning: !toddler,
   };
 
+  // Обновляем ref через useEffect с правильными зависимостями
+  useEffect(() => {
+    speedRef.current = reduceMotion ? 0.35 : 1;
+  }, [reduceMotion]);
+
+  useEffect(() => {
+    weatherFxRef.current = {
+      speed: weather?.key === 'winter' ? 0.5 : 1,
+      gravity: weather?.key === 'autumn' ? 0.02 : 0,
+    };
+  }, [weather?.key]);
+
+  useEffect(() => {
+    sizesRef.current = { screenW, fieldH };
+  }, [screenW, fieldH]);
+
+  useEffect(() => {
+    spawnConfigRef.current = {
+      toddler,
+      baseCount,
+      speed: speedBase,
+      spawnSize: r.isSmall ? bubbleSizeClamped * 0.8 : bubbleSizeClamped,
+      allowEnemy: !toddler,
+      allowLightning: !toddler,
+    };
+  }, [toddler, baseCount, speedBase, r.isSmall, bubbleSizeClamped]);
+
   const hintTextSize = r.s(r.isSmall ? 14 : 18);
   const hintLetterBoxH = r.s(r.isSmall ? 38 : 48);
   const hintLetterBoxW = r.s(r.isSmall ? 44 : 56);
   const hintLetterSize = r.s(r.isSmall ? 28 : 36);
   const scoreBoxMinW = r.s(r.isSmall ? 55 : 70);
 
-  const bgFadeAnim = useRef(new Animated.Value(0)).current;
-  const weatherFadeAnim = useRef(new Animated.Value(0)).current;
-  const weatherIntroAnim = useRef(new Animated.Value(0)).current;
+  // Переходы погоды — Reanimated: общие значения анимируются без JS-таймеров
+  const bgFade = useSharedValue(0);
+  const weatherFade = useSharedValue(0);
+  const weatherIntro = useSharedValue(0);
+  /** счётчик цепочек смены погоды — отменяет «устаревшие» шаги */
+  const weatherSeqRef = useRef(0);
 
-  const weatherFx = useWeatherFx(weather, reduceMotion);
+  // DEV-only: /bubbles?w=<ключ> — показать погоду принудительно (в проде вырезается).
+  // С задержкой: авто-старт раунда сбрасывает погоду, должны успеть отработать оба.
+  const weatherParam = useLocalSearchParams<{ w?: string }>().w;
+  useEffect(() => {
+    if (!__DEV__ || !weatherParam) return;
+    const w = WEATHERS.find((x) => x.key === weatherParam);
+    if (!w) return;
+    const t = setTimeout(() => {
+      setWeather(w);
+      setIntroEmoji(null);
+      weatherFade.value = 1;
+    }, 600);
+    return () => clearTimeout(t);
+  }, [weatherParam, weatherFade]);
 
   // ─── ЗАГРУЗКА НАСТРОЕК ────────────────────────────────
   useEffect(() => {
@@ -240,7 +294,7 @@ export default function BubblesScreen() {
 
   const spawnBubbles = useCallback(
     (t: string) => {
-      usedFlyEmojiRef.current = [];
+      usedWordsRef.current.clear();
       const cfg = spawnConfigRef.current;
       const { screenW: sw, fieldH: fh } = sizesRef.current;
       const count = cfg.toddler ? cfg.baseCount : cfg.baseCount + (levelRef.current - 1) * 2;
@@ -259,18 +313,22 @@ export default function BubblesScreen() {
           mode: modeRef.current,
           allowEnemy: cfg.allowEnemy && levelRef.current >= 3,
         });
+        b.index = i; // Порядковый номер для каскадной анимации появления
         positions.push({ x: b.x + b.size / 2, y: b.y + b.size / 2 });
         newBubbles.push(b);
       }
-      // Волшебный квадрат с погодой 🌈 — примерно в каждом втором раунде
-      if (Math.random() < 0.6) {
+      // Волшебный квадрат с погодой 🌈 — почти каждый раунд, иногда два
+      let magicCount = 0;
+      if (Math.random() < MAGIC_CHANCE) magicCount = 1;
+      if (magicCount === 1 && Math.random() < DOUBLE_MAGIC_CHANCE) magicCount = 2;
+      for (let m = 0; m < magicCount; m++) {
         const candidates = newBubbles.filter((b) => b.type === 'normal' && !b.isTarget);
         if (candidates.length > 0) {
-          const m = candidates[Math.floor(Math.random() * candidates.length)];
-          m.type = 'magic';
-          m.color = APP_THEME.accentPink;
-          m.size = Math.round(m.size * 0.85);
-          m.magicWeather = WEATHERS[Math.floor(Math.random() * WEATHERS.length)];
+          const pick = candidates[Math.floor(Math.random() * candidates.length)];
+          pick.type = 'magic';
+          pick.color = APP_THEME.accentPink;
+          pick.size = Math.round(pick.size * 0.85);
+          pick.magicWeather = WEATHERS[Math.floor(Math.random() * WEATHERS.length)];
         }
       }
       // Молния ⚡ — примерно в 30% раундов (не в режиме малышей)
@@ -280,6 +338,20 @@ export default function BubblesScreen() {
           const m = candidates[Math.floor(Math.random() * candidates.length)];
           m.type = 'lightning';
           m.color = APP_THEME.accentAmber;
+          m.size = Math.round(m.size * 0.85);
+          // Молния всплывает вверх: медленная скорость, лёгкое покачивание
+          m.vy = -(0.4 + Math.random() * 0.2);
+          m.vx = (Math.random() - 0.5) * 0.3;
+          m.upwardSpeed = 0.4 + Math.random() * 0.2;
+        }
+      }
+      // Магнит 🧲 — в 30% раундов, притягивает правильные буквы (не в режиме малышей)
+      if (cfg.allowLightning && Math.random() < 0.3) {
+        const candidates = newBubbles.filter((b) => b.type === 'normal' && !b.isTarget);
+        if (candidates.length > 0) {
+          const m = candidates[Math.floor(Math.random() * candidates.length)];
+          m.type = 'magnet';
+          m.color = APP_THEME.accentPurple;
           m.size = Math.round(m.size * 0.85);
         }
       }
@@ -300,46 +372,29 @@ export default function BubblesScreen() {
 
   const addPopEffect = useCallback((x: number, y: number, color: string, emoji = '✨') => {
     const id = nextUid();
-    const anim = new Animated.Value(0);
-    setPopEffects((prev) => [...prev, { id, x, y, color, emoji, anim }]);
-    Animated.timing(anim, {
-      toValue: 1,
-      duration: 600,
-      easing: Easing.out(Easing.quad),
-      useNativeDriver: true,
-    }).start(({ finished }) => {
-      if (finished) setPopEffects((prev) => prev.filter((e) => e.id !== id));
-    });
-  }, []);
+    setPopEffects((prev) => [...prev, { id, x, y, color, emoji }]);
+    // Удаляем после завершения анимации (600ms в PopEffectItem)
+    schedule(() => setPopEffects((prev) => prev.filter((e) => e.id !== id)), 650);
+  }, [schedule]);
 
   const addShards = useCallback((x: number, y: number, color: string) => {
     const id = nextUid();
-    const anim = new Animated.Value(0);
     const parts = Array.from({ length: 6 }, (_, i) => {
       const a = (i / 6) * Math.PI * 2 + Math.random() * 0.6;
       const d = 36 + Math.random() * 24;
       return { dx: Math.cos(a) * d, dy: Math.sin(a) * d };
     });
-    setShards((prev) => [...prev, { id, x, y, color, anim, parts }]);
-    Animated.timing(anim, {
-      toValue: 1,
-      duration: 480,
-      easing: Easing.out(Easing.quad),
-      useNativeDriver: true,
-    }).start(({ finished }) => {
-      if (finished) setShards((prev) => prev.filter((s) => s.id !== id));
-    });
-  }, []);
+    setShards((prev) => [...prev, { id, x, y, color, parts }]);
+    // Удаляем после завершения анимации (480ms в ShardItem)
+    schedule(() => setShards((prev) => prev.filter((s) => s.id !== id)), 500);
+  }, [schedule]);
 
   /** Шарик лопает с осколками и убирается с поля (раунд не перезапускается) */
   const popAndRemoveBubble = useCallback(
     (bubble: Bubble) => {
       bubble.isPopping = true;
       addShards(bubble.x + bubble.size / 2, bubble.y + bubble.size / 2, bubble.color);
-      Animated.parallel([
-        Animated.timing(bubble.scale, { toValue: 0.2, duration: 220, useNativeDriver: true }),
-        Animated.timing(bubble.opacity, { toValue: 0, duration: 220, useNativeDriver: true }),
-      ]).start();
+      // Анимация исчезновения выполняется внутри BubbleView через Reanimated
       schedule(() => {
         bubblesRef.current = bubblesRef.current.filter((b) => b.id !== bubble.id);
         setBubbleList((prev) => prev.filter((b) => b.id !== bubble.id));
@@ -349,16 +404,31 @@ export default function BubblesScreen() {
   );
 
   // ─── КОЛЛЕКЦИЯ ЭМОДЗИ ─────────────────────────────────
-  /** Случайный эмодзи «на букву» — в рамках раунда без повторов */
-  const pickFlyEmoji = useCallback((letter: string): string => {
-    const list = LETTER_EMOJI[letter] ?? ['🌟'];
-    if (usedFlyEmojiRef.current.length >= list.length) usedFlyEmojiRef.current = [];
-    let idx = Math.floor(Math.random() * list.length);
-    for (let guard = 0; usedFlyEmojiRef.current.includes(idx) && guard < 10; guard++) {
-      idx = (idx + 1) % list.length;
+  /**
+   * Случайное слово с эмодзи для буквы.
+   * В рамках раунда не повторяет уже использованные пары (используется usedWordsRef).
+   */
+  const pickWord = useCallback((letter: string): WordEntry => {
+    const list = LETTER_WORDS[letter];
+    if (!list || list.length === 0) return { word: letter, emoji: '🌟' };
+    if (list.length === 1) return list[0];
+    
+    // Ключи вида «буква+слово» — для отслеживания использованных в раунде
+    const allKeys = list.map((w) => `${letter}${w.word}`);
+    const usedKeys = usedWordsRef.current;
+    const available = list.filter((w) => !usedKeys.has(`${letter}${w.word}`));
+    
+    let pick: WordEntry;
+    if (available.length === 0) {
+      // Все слова для этой буквы уже использованы — сбрасываем и выбираем любое
+      allKeys.forEach((k) => usedKeys.delete(k));
+      pick = list[Math.floor(Math.random() * list.length)];
+    } else {
+      pick = available[Math.floor(Math.random() * available.length)];
     }
-    usedFlyEmojiRef.current.push(idx);
-    return list[idx];
+    
+    usedKeys.add(`${letter}${pick.word}`);
+    return pick;
   }, []);
 
   const collectEmoji = useCallback((letter: string, emoji: string) => {
@@ -372,75 +442,77 @@ export default function BubblesScreen() {
 
   /** Из места лопнувшего целевого шарика вверх улетает эмодзи «на букву» и попадает в коллекцию */
   const addFlyEmoji = useCallback(
-    (x: number, y: number, letter: string) => {
-      const emoji = pickFlyEmoji(letter);
+    (x: number, y: number, letter: string, emoji: string) => {
       collectEmoji(letter, emoji);
       const id = nextUid();
-      const anim = new Animated.Value(0);
-      const fade = new Animated.Value(1);
-      setFlyEmojis((prev) => [...prev, { id, x, y, emoji, anim, fade }]);
-      Animated.parallel([
-        Animated.timing(anim, { toValue: -110, duration: 1100, useNativeDriver: true }),
-        Animated.sequence([
-          Animated.delay(650),
-          Animated.timing(fade, { toValue: 0, duration: 450, useNativeDriver: true }),
-        ]),
-      ]).start(({ finished }) => {
-        if (finished) setFlyEmojis((prev) => prev.filter((e) => e.id !== id));
-      });
+      setFlyEmojis((prev) => [...prev, { id, x, y, emoji }]);
+      // Удаляем после завершения анимации (1100ms в FlyEmojiItem)
+      schedule(() => setFlyEmojis((prev) => prev.filter((e) => e.id !== id)), 1150);
     },
-    [pickFlyEmoji, collectEmoji],
+    [collectEmoji, schedule],
   );
 
   const addRing = useCallback((x: number, y: number, color: string) => {
     const id = nextUid();
-    const anim = new Animated.Value(0);
-    setRings((prev) => [...prev, { id, x, y, color, anim }]);
-    Animated.timing(anim, { toValue: 1, duration: 550, useNativeDriver: true }).start(({ finished }) => {
-      if (finished) setRings((prev) => prev.filter((rr) => rr.id !== id));
-    });
-  }, []);
+    setRings((prev) => [...prev, { id, x, y, color }]);
+    // Удаляем после завершения анимации (550ms в RingItem)
+    schedule(() => setRings((prev) => prev.filter((rr) => rr.id !== id)), 600);
+  }, [schedule]);
 
   // ─── ПОГОДА ───────────────────────────────────────────
-  /** Плавная смена погоды: эффекты гаснут → фон перетекает → эффекты и интро проявляются */
+  /**
+   * Плавная смена погоды: эффекты гаснут → фон перетекает → эффекты и интро
+   * проявляются. Шаги — через `schedule()` (отменяются при уходе с экрана и
+   * при новой смене погоды через weatherSeqRef), сами переходы — Reanimated.
+   */
   const animateWeather = useCallback(
     (w: Weather | null) => {
+      const seq = ++weatherSeqRef.current;
       const nextColors = w ? w.colors : BG_GRADIENT.colors;
+      const fadeOutMs = w ? 500 : 600;
       if (w) {
         // Голосом называем погоду — дети не читают интро-эмодзи
         Speech.stop();
         Speech.speak(w.label.replace('!', ''), { language: 'ru-RU', pitch: 1.1, rate: 0.95 });
       }
-      Animated.timing(weatherFadeAnim, { toValue: 0, duration: w ? 500 : 600, useNativeDriver: true }).start(() => {
+      weatherFade.value = withTiming(0, { duration: fadeOutMs });
+      schedule(() => {
+        if (seq !== weatherSeqRef.current) return;
         setCrossfadeColor(nextColors[1]);
-        Animated.timing(bgFadeAnim, { toValue: 1, duration: 400, useNativeDriver: true }).start(() => {
+        bgFade.value = withTiming(1, { duration: 400 });
+        schedule(() => {
+          if (seq !== weatherSeqRef.current) return;
           setWeather(w);
-          Animated.timing(bgFadeAnim, { toValue: 0, duration: 550, useNativeDriver: true }).start();
+          bgFade.value = withTiming(0, { duration: 550 });
           if (w) {
-            Animated.timing(weatherFadeAnim, { toValue: 1, duration: 700, useNativeDriver: true }).start();
+            weatherFade.value = withTiming(1, { duration: 700 });
             setIntroEmoji(w.emoji);
-            weatherIntroAnim.setValue(0);
-            Animated.sequence([
-              Animated.spring(weatherIntroAnim, { toValue: 1, friction: 4, tension: 70, useNativeDriver: true }),
-              Animated.delay(700),
-              Animated.timing(weatherIntroAnim, { toValue: 0, duration: 400, useNativeDriver: true }),
-            ]).start(({ finished }) => {
-              if (finished) setIntroEmoji(null);
-            });
+            weatherIntro.value = 0;
+            weatherIntro.value = withSequence(
+              withSpring(1, { damping: 12, stiffness: 140, mass: 0.8 }),
+              withDelay(700, withTiming(0, { duration: 400 })),
+            );
+            schedule(() => {
+              if (seq === weatherSeqRef.current) setIntroEmoji(null);
+            }, 1900);
           }
-        });
-      });
+        }, 400);
+      }, fadeOutMs);
     },
-    [bgFadeAnim, weatherFadeAnim, weatherIntroAnim],
+    [schedule, bgFade, weatherFade, weatherIntro],
   );
 
   const resetWeather = useCallback(() => {
+    weatherSeqRef.current++;
     setWeather(null);
     setIntroEmoji(null);
-    bgFadeAnim.setValue(0);
-    weatherFadeAnim.setValue(0);
-    weatherIntroAnim.setValue(0);
-  }, [bgFadeAnim, weatherFadeAnim, weatherIntroAnim]);
+    cancelAnimation(bgFade);
+    cancelAnimation(weatherFade);
+    cancelAnimation(weatherIntro);
+    bgFade.value = 0;
+    weatherFade.value = 0;
+    weatherIntro.value = 0;
+  }, [bgFade, weatherFade, weatherIntro]);
 
   // ─── ЛОГИКА РАУНДА ────────────────────────────────────
   /** Засчитать один лопнутый цель-шарик; после последнего — новая буква и новый раунд */
@@ -487,13 +559,15 @@ export default function BubblesScreen() {
       }
 
       if (bubble.type === 'bonus') {
-        // Звезда 💥: взрыв, шарики вокруг лопаются или разлетаются
+        // Звезда 💥: взрыв, шарики вокруг лопаются или разлетаются волной
         playSfx('win');
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         const cx = bubble.x + bubble.size / 2;
         const cy = bubble.y + bubble.size / 2;
         popAndRemoveBubble(bubble);
+        // Двойная волна колец: первое сразу, второе с задержкой
         addRing(cx, cy, APP_THEME.accentGold);
+        schedule(() => addRing(cx, cy, APP_THEME.accentGold), 120);
         addPopEffect(cx, cy, APP_THEME.accentGold, '💥');
         addPopEffect(cx - 30, cy - 20, APP_THEME.accentGold, '🌟');
         addPopEffect(cx + 28, cy + 16, APP_THEME.accentOrange, '✨');
@@ -504,19 +578,24 @@ export default function BubblesScreen() {
           const dy = b.y + b.size / 2 - cy;
           const d = Math.hypot(dx, dy) || 1;
           if (d < bs * 0.5) {
+            // Ближние шарики лопаются
             popAndRemoveBubble(b);
             addPopEffect(b.x + b.size / 2, b.y + b.size / 2, APP_THEME.accentGold, '💥');
             if (b.isTarget && b.letter === targetRef.current) {
               const fx = b.x + b.size / 2;
               const fy = b.y + b.size / 2;
               const fl = b.letter;
-              schedule(() => addFlyEmoji(fx, fy, fl), 250);
+              const entry = pickWord(fl);
+              schedule(() => addFlyEmoji(fx, fy, fl, entry.emoji), 250);
               registerTargetHit();
             }
-          } else if (d < bs * 2) {
-            const force = 6 * (1 - d / (bs * 2)) + 1.5;
+          } else if (d < bs * 2.5) {
+            // Дальние шарики отбрасываются волной
+            const force = 9 * (1 - d / (bs * 2.5)) + 2.0;
             b.vx += (dx / d) * force;
             b.vy += (dy / d) * force;
+            // Визуальный эффект отбрасывания
+            addPopEffect(b.x + b.size / 2, b.y + b.size / 2, APP_THEME.accentAmber, '💫');
           }
         }
         return;
@@ -532,21 +611,9 @@ export default function BubblesScreen() {
         addPopEffect(cx, startY, APP_THEME.accentAmber, '⚡');
         addRing(cx, startY, APP_THEME.accentAmber);
         const boltId = nextUid();
-        const fall = new Animated.Value(0);
-        const boltOpacity = new Animated.Value(0);
-        setBolts((prev) => [...prev, { id: boltId, x: cx, startY, fall, opacity: boltOpacity }]);
-        Animated.sequence([
-          Animated.timing(boltOpacity, { toValue: 1, duration: 50, useNativeDriver: true }),
-          Animated.timing(boltOpacity, { toValue: 0.3, duration: 70, useNativeDriver: true }),
-          Animated.timing(boltOpacity, { toValue: 1, duration: 50, useNativeDriver: true }),
-          Animated.timing(boltOpacity, { toValue: 0, duration: 110, useNativeDriver: true }),
-        ]).start();
-        Animated.timing(fall, {
-          toValue: 1,
-          duration: 260,
-          easing: Easing.in(Easing.quad),
-          useNativeDriver: true,
-        }).start(() => {
+        setBolts((prev) => [...prev, { id: boltId, x: cx, startY }]);
+        // Логика поражения шариков после падения молнии (260ms в BoltItem)
+        schedule(() => {
           const fh = sizesRef.current.fieldH;
           for (const b of [...bubblesRef.current]) {
             if (b.isPopping) continue;
@@ -558,14 +625,40 @@ export default function BubblesScreen() {
                 const fx = b.x + b.size / 2;
                 const fy = b.y + b.size / 2;
                 const fl = b.letter;
-                schedule(() => addFlyEmoji(fx, fy, fl), 250);
+                const entry = pickWord(fl);
+                schedule(() => addFlyEmoji(fx, fy, fl, entry.emoji), 250);
                 registerTargetHit();
               }
             }
           }
           addRing(cx, Math.max(20, fh - r.s(20)), APP_THEME.accentAmber);
-          setBolts((prev) => prev.filter((bb) => bb.id !== boltId));
-        });
+        }, 260);
+        // Удаляем болт после завершения анимации (260ms + 110ms мигание)
+        schedule(() => setBolts((prev) => prev.filter((bb) => bb.id !== boltId)), 400);
+        return;
+      }
+
+      if (bubble.type === 'magnet') {
+        // Магнит 🧲: притягивает все правильные буквы, но не лопается
+        playSfx('star');
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        const cx = bubble.x + bubble.size / 2;
+        const cy = bubble.y + bubble.size / 2;
+        addRing(cx, cy, APP_THEME.accentPurple);
+        // Находим все правильные шарики и притягиваем их к магниту
+        const targetLetter = targetRef.current;
+        let magnetCount = 0;
+        for (const b of [...bubblesRef.current]) {
+          // Пропускаем уже прилипшие, лопающиеся, не-target шарики
+          if (b.isPopping || b.magnetStuck || b.magnetPull) continue;
+          if (b.type !== 'normal' || b.letter !== targetLetter) continue;
+          b.magnetPull = { x: cx, y: cy };
+          magnetCount++;
+        }
+        if (magnetCount > 0) {
+          addPopEffect(cx, cy, APP_THEME.accentPurple, '🧲');
+          showComboText(`🧲 x${magnetCount}!`);
+        }
         return;
       }
 
@@ -594,7 +687,7 @@ export default function BubblesScreen() {
       const isCorrect = bubble.letter === targetRef.current;
       if (isCorrect) {
         playSfx('correct');
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+        safeHaptic();
         const newCombo = comboRef.current + 1;
         setCombo(newCombo);
         const points = 1 + Math.floor(newCombo / 3);
@@ -602,8 +695,8 @@ export default function BubblesScreen() {
         hitsRef.current += 1;
 
         Speech.stop();
-        const word = LETTER_WORDS[bubble.letter] || bubble.letter;
-        Speech.speak(`${LETTER_SOUNDS[bubble.letter]}, ${word}!`, {
+        const entry = pickWord(bubble.letter);
+        Speech.speak(`${LETTER_SOUNDS[bubble.letter]}, ${entry.word}!`, {
           language: 'ru-RU',
           pitch: 1.1,
           rate: 0.9,
@@ -618,7 +711,7 @@ export default function BubblesScreen() {
         const flyX = bubble.x + bubble.size / 2;
         const flyY = bubble.y + bubble.size / 2;
         const flyLetter = bubble.letter;
-        schedule(() => addFlyEmoji(flyX, flyY, flyLetter), 250);
+        schedule(() => addFlyEmoji(flyX, flyY, flyLetter, entry.emoji), 250);
 
         // Уровень — каждые 10 верных шариков; за уровень — звезда в копилку
         const newLevel = Math.floor(hitsRef.current / 10) + 1;
@@ -648,6 +741,7 @@ export default function BubblesScreen() {
       animateWeather,
       registerTargetHit,
       schedule,
+      pickWord,
       r,
     ],
   );
@@ -718,21 +812,10 @@ export default function BubblesScreen() {
   // ─── ЖИЗНЕННЫЙ ЦИКЛ ЭКРАНА ────────────────────────────
   useFocusEffect(
     useCallback(() => {
+      // Обновляем настройки звука при фокусе
       refreshSoundSettings();
-      return () => {
-        Speech.stop();
-        clearAll();
-        bubblesRef.current = [];
-        transitioningRef.current = false;
-        setIsTransitioning(false);
-        persistBest(scoreRef.current);
-      };
-    }, [clearAll]),
-  );
-
-  // Физика: цикл останавливается, когда экран не в фокусе
-  useFocusEffect(
-    useCallback(() => {
+      
+      // Запускаем анимационный цикл физики
       let raf = 0;
       let last = 0;
       let alive = true;
@@ -753,11 +836,19 @@ export default function BubblesScreen() {
         raf = requestAnimationFrame(tick);
       };
       raf = requestAnimationFrame(tick);
+      
+      // Cleanup: останавливаем анимацию и очищаем состояние
       return () => {
         alive = false;
         cancelAnimationFrame(raf);
+        Speech.stop();
+        clearAll();
+        bubblesRef.current = [];
+        transitioningRef.current = false;
+        setIsTransitioning(false);
+        persistBest(scoreRef.current);
       };
-    }, []),
+    }, [clearAll]),
   );
 
   // Отдых: после длинной сессии предлагаем передохнуть
@@ -781,71 +872,18 @@ export default function BubblesScreen() {
   }, []);
 
   // ─── ЭФФЕКТЫ ПО СПИСКУ ШАРИКОВ ────────────────────────
-  // Появление шариков (только для новых — повторные рендеры не мигают)
+  // Шлейф ⚡ за всплывающей молнией (каждые 300мс, если reduceMotion выключен)
   useEffect(() => {
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    bubbleList.forEach((b, i) => {
-      if (b.entered) return;
-      b.entered = true;
-      b.opacity.setValue(0);
-      b.scale.setValue(0);
-      const t = setTimeout(() => {
-        Animated.parallel([
-          Animated.spring(b.opacity, { toValue: 1, friction: 4, tension: 80, useNativeDriver: true }),
-          Animated.spring(b.scale, { toValue: 1, friction: 5, tension: 100, useNativeDriver: true }),
-        ]).start();
-      }, i * 40);
-      timers.push(t);
-    });
-    return () => timers.forEach(clearTimeout);
-  }, [bubbleList]);
-
-  // Моргание глаз у каждого обычного шарика — со своим интервалом
-  useEffect(() => {
-    const map = blinkCleanupsRef.current;
-    const aliveIds = new Set<number>();
-    bubbleList.forEach((b) => {
-      if (b.type !== 'normal') return;
-      aliveIds.add(b.id);
-      if (map.has(b.id)) return;
-      let alive = true;
-      const timers: ReturnType<typeof setTimeout>[] = [];
-      const loop = () => {
-        if (!alive) return;
-        const t = setTimeout(() => {
-          if (!alive) return;
-          Animated.sequence([
-            Animated.timing(b.blink, { toValue: 1, duration: 90, useNativeDriver: true }),
-            Animated.delay(130),
-            Animated.timing(b.blink, { toValue: 0, duration: 90, useNativeDriver: true }),
-          ]).start(({ finished }) => {
-            if (finished && alive) loop();
-          });
-        }, 1200 + Math.random() * 4000);
-        timers.push(t);
-      };
-      loop();
-      map.set(b.id, () => {
-        alive = false;
-        timers.forEach(clearTimeout);
-        b.blink.stopAnimation();
-      });
-    });
-    map.forEach((cleanup, id) => {
-      if (!aliveIds.has(id)) {
-        cleanup();
-        map.delete(id);
+    if (reduceMotion) return;
+    const interval = setInterval(() => {
+      for (const b of bubblesRef.current) {
+        if (b.type === 'lightning' && !b.isPopping && b.y > 0) {
+          addPopEffect(b.x + b.size / 2, b.y + b.size, APP_THEME.accentAmber, '⚡');
+        }
       }
-    });
-  }, [bubbleList]);
-
-  useEffect(() => {
-    const map = blinkCleanupsRef.current;
-    return () => {
-      map.forEach((cleanup) => cleanup());
-      map.clear();
-    };
-  }, []);
+    }, 300);
+    return () => clearInterval(interval);
+  }, [reduceMotion, addPopEffect]);
 
   // Осень: шарики уменьшаются на 20% и становятся тёплыми
   useEffect(() => {
@@ -996,6 +1034,7 @@ export default function BubblesScreen() {
               fontSize={bubbleFontSize}
               sleepy={weather?.key === 'night'}
               onActivate={handleActivate}
+              reduceMotion={reduceMotion}
             />
           ))}
 
@@ -1005,11 +1044,9 @@ export default function BubblesScreen() {
             rings={rings}
             bolts={bolts}
             shards={shards}
-            introEmoji={introEmoji}
-            introAnim={weatherIntroAnim}
             comboText={comboText}
             fieldH={fieldH}
-            s={r.s}
+            s={s}
             ghostLetter={isTransitioning ? target : null}
             reduceMotion={reduceMotion}
           />
@@ -1019,9 +1056,11 @@ export default function BubblesScreen() {
               weather={weather}
               fieldH={fieldH}
               screenW={screenW}
-              fade={weatherFadeAnim}
-              fx={weatherFx}
-              s={r.s}
+              fade={weatherFade}
+              introEmoji={introEmoji}
+              introAnim={weatherIntro}
+              s={s}
+              reduceMotion={reduceMotion}
             />
           )}
         </View>
@@ -1080,11 +1119,11 @@ export default function BubblesScreen() {
       </SafeAreaView>
 
       {/* Плавная переходная заливка при смене погоды */}
-      <Animated.View
+      <ReAnimated.View
         pointerEvents="none"
         style={[
           styles.weatherCrossfade,
-          { backgroundColor: crossfadeColor, opacity: bgFadeAnim },
+          { backgroundColor: crossfadeColor, opacity: bgFade },
         ]}
       />
     </GradientBackground>

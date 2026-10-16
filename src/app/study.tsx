@@ -5,7 +5,7 @@ import BackButton from '../components/BackButton';
 import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { useVideoPlayer } from 'expo-video';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { useResponsive } from '../utils/responsive';
 import { SCREEN_STYLES, SIZES } from '../utils/sharedStyles';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
@@ -31,9 +31,18 @@ import FirstUseHint from '../components/study/FirstUseHint';
 import Confetti from '../components/study/Confetti';
 import type { BoxLayout, SparkState } from '../components/study/types';
 
-import {
-  Animated,
+import Animated, {
   Easing,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import {
+  Animated as RNAnimated,
   SafeAreaView,
   StyleSheet,
   Text,
@@ -55,6 +64,9 @@ const RHYME_MS_PER_CHAR = 75;
 const RHYME_PAUSE_MS = 250;
 const WORD_SPEECH = { language: 'ru-RU', pitch: 1.1, rate: 0.85 };
 const VOWEL_SET = new Set(VOWELS);
+
+// Приветственное видео-иконка (кружок в левом верхнем углу)
+const WELCOME_VIDEO = require('../../assets/images/events/hello-video.mp4');
 
 type HintFlags = { letter: boolean; image: boolean };
 type Pos = { left: number; top: number };
@@ -189,32 +201,59 @@ export default function StudyScreen() {
   const [imageHintVisible, setImageHintVisible] = useState(false);
 
   const [bgGlowColor, setBgGlowColor] = useState<string>(APP_THEME.accentBlue);
-  const bgGlowOpacity = useRef(new Animated.Value(0)).current;
+  const bgGlow = useSharedValue(0); // 0..1
+
+  const bgGlowStyle = useAnimatedStyle(() => ({
+    opacity: bgGlow.value * 0.22, // interpolate [0,1]→[0, 0.22]
+  }));
 
   const [starVisible, setStarVisible] = useState(false);
-  const starX = useRef(new Animated.Value(0)).current;
-  const starY = useRef(new Animated.Value(0)).current;
-  const starOpacity = useRef(new Animated.Value(0)).current;
-  const starScale = useRef(new Animated.Value(1)).current;
+  const starX = useSharedValue(0);
+  const starY = useSharedValue(0);
+  const starOpacity = useSharedValue(0);
+  const starScale = useSharedValue(0.5);
 
-  const progressAnim = useRef(new Animated.Value(0)).current;
-  const progressPulse = useRef(new Animated.Value(1)).current;
+  const starStyle = useAnimatedStyle(() => ({
+    opacity: starOpacity.value,
+    transform: [
+      { translateX: starX.value },
+      { translateY: starY.value },
+      { scale: starScale.value },
+    ],
+  }));
+
+  const progressValue = useSharedValue(0);
+
+  const progressStyle = useAnimatedStyle(() => ({
+    width: `${progressValue.value * 100}%`,
+  }));
+  const progressPulse = useSharedValue(1);
+
+  const progressPulseStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: progressPulse.value }],
+  }));
 
   const [confettiKey, setConfettiKey] = useState(0);
+
+  // ─── ПРИВЕТСТВЕННОЕ ВИДЕО ──────────────────────────────
+  const [welcomeVisible, setWelcomeVisible] = useState(true);
+  const welcomeOpacity = useSharedValue(0);
+  const welcomeScale = useSharedValue(0.8);
+  const welcomeHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const sparks = useMemo<SparkState[]>(
     () =>
       Array.from({ length: SPARKS_COUNT }, () => ({
-        progress: new Animated.Value(0),
+        progress: new RNAnimated.Value(0),
         angle: 0,
       })),
     [],
   );
 
   const flipValues = useMemo(() => {
-    const map: Record<string, Animated.Value> = {};
+    const map: Record<string, RNAnimated.Value> = {};
     Object.keys(VIDEO_MAP).forEach((letter) => {
-      map[letter] = new Animated.Value(0);
+      map[letter] = new RNAnimated.Value(0);
     });
     return map;
   }, []);
@@ -229,6 +268,55 @@ export default function StudyScreen() {
   const expandedPlayer = useVideoPlayer(expandedSource, (p) => {
     p.loop = true;
   });
+
+  const welcomePlayer = useVideoPlayer(welcomeVisible ? WELCOME_VIDEO : null, (p) => {
+    p.loop = true;
+    p.muted = true;
+  });
+
+  // Автоскрытие приветственного видео
+  const hideWelcome = useCallback(() => {
+    setWelcomeVisible((prev) => {
+      if (!prev) return prev;
+      if (welcomeHideTimerRef.current) {
+        clearTimeout(welcomeHideTimerRef.current);
+        welcomeHideTimerRef.current = null;
+      }
+      try {
+        welcomePlayer?.pause();
+      } catch {}
+      return false;
+    });
+  }, [welcomePlayer]);
+
+  // Анимация приветственного видео: появление через 300мс, автоскрытие через 6с
+  useEffect(() => {
+    if (!welcomeVisible) return;
+
+    if (reduceMotion) {
+      // Без анимации — сразу показываем
+      welcomeOpacity.value = 1;
+      welcomeScale.value = 1;
+    } else {
+      welcomeOpacity.value = withDelay(300, withTiming(1, { duration: 400 }));
+      welcomeScale.value = withDelay(
+        300,
+        withSpring(1, { damping: 12, stiffness: 140 }),
+      );
+    }
+
+    const timer = setTimeout(() => {
+      hideWelcome();
+    }, 6300); // 300ms задержка + 6000ms показ
+
+    welcomeHideTimerRef.current = timer;
+    return () => clearTimeout(timer);
+  }, [welcomeVisible, hideWelcome, welcomeOpacity, welcomeScale, reduceMotion]);
+
+  const welcomeAnimStyle = useAnimatedStyle(() => ({
+    opacity: welcomeOpacity.value,
+    transform: [{ scale: welcomeScale.value }],
+  }));
 
   useEffect(() => {
     if (!cellPlayer) return;
@@ -304,13 +392,11 @@ export default function StudyScreen() {
 
   useEffect(() => {
     const progressTo = studied.size / ALPHABET.length;
-    Animated.timing(progressAnim, {
-      toValue: progressTo,
+    progressValue.value = withTiming(progressTo, {
       duration: reduceMotion ? 0 : 600,
       easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start();
-  }, [studied.size, progressAnim, reduceMotion]);
+    });
+  }, [studied.size, reduceMotion, progressValue]);
 
   // ─── ФОКУС И УХОД С ЭКРАНА ────────────────────────────
   const clearRhymeTimers = useCallback(() => {
@@ -330,13 +416,18 @@ export default function StudyScreen() {
         try {
           expandedPlayer?.pause();
         } catch {}
-        Animated.timing(bgGlowOpacity, {
-          toValue: 0,
-          duration: 300,
-          useNativeDriver: true,
-        }).start();
+        try {
+          welcomePlayer?.pause();
+        } catch {}
+        bgGlow.value = withTiming(0, { duration: 300 });
+        // Сбрасываем приветственное видео, чтобы при возврате оно показалось заново
+        setWelcomeVisible(false);
+        if (welcomeHideTimerRef.current) {
+          clearTimeout(welcomeHideTimerRef.current);
+          welcomeHideTimerRef.current = null;
+        }
       };
-    }, [cellPlayer, expandedPlayer, bgGlowOpacity, clearRhymeTimers]),
+    }, [cellPlayer, expandedPlayer, welcomePlayer, bgGlow, clearRhymeTimers]),
   );
 
   useEffect(() => {
@@ -366,14 +457,9 @@ export default function StudyScreen() {
   const updateBgGlow = useCallback(
     (letter: string) => {
       setBgGlowColor(LETTER_COLORS[letter] ?? APP_THEME.accentBlue);
-      Animated.timing(bgGlowOpacity, {
-        toValue: 1,
-        duration: 450,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
-      }).start();
+      bgGlow.value = withTiming(1, { duration: 450, easing: Easing.out(Easing.quad) });
     },
-    [bgGlowOpacity],
+    [bgGlow],
   );
 
   const presentLetter = useCallback(
@@ -392,53 +478,50 @@ export default function StudyScreen() {
   // ─── ЗВЕЗДА И ПРОГРЕСС ────────────────────────────────
   const animateStarFly = useCallback(
     (startX: number, startY: number, endX: number, endY: number) => {
+      // Начальные позиции (синхронно на UI-thread)
+      starX.value = startX;
+      starY.value = startY;
+      starOpacity.value = 0;
+      starScale.value = 0.5;
       setStarVisible(true);
-      starX.setValue(startX);
-      starY.setValue(startY);
-      starOpacity.setValue(0);
-      starScale.setValue(0.5);
 
-      Animated.parallel([
-        Animated.timing(starOpacity, { toValue: 1, duration: 200, useNativeDriver: true }),
-        Animated.spring(starScale, { toValue: 1.4, friction: 4, tension: 100, useNativeDriver: true }),
-      ]).start(() => {
-        Animated.parallel([
-          Animated.timing(starX, {
-            toValue: endX,
+      // Фаза 1: появление (opacity 200ms + spring scale)
+      starOpacity.value = withTiming(1, { duration: 200 });
+      starScale.value = withSpring(
+        1.4,
+        { damping: 8, stiffness: 200 },
+        () => {
+          'worklet';
+          // Фаза 2: полёт к прогресс-бару (после завершения spring)
+          starX.value = withTiming(endX, {
             duration: 800,
             easing: Easing.inOut(Easing.quad),
-            useNativeDriver: true,
-          }),
-          Animated.timing(starY, {
-            toValue: endY,
+          });
+          starY.value = withTiming(endY, {
             duration: 800,
             easing: Easing.inOut(Easing.quad),
-            useNativeDriver: true,
-          }),
-          Animated.timing(starOpacity, {
-            toValue: 0,
-            duration: 300,
-            delay: 550,
-            useNativeDriver: true,
-          }),
-          Animated.timing(starScale, { toValue: 0.6, duration: 800, useNativeDriver: true }),
-        ]).start(() => setStarVisible(false));
-      });
+          });
+          starScale.value = withTiming(0.6, { duration: 800 });
+          // Исчезновение с задержкой 550ms (пока звезда летит)
+          starOpacity.value = withDelay(
+            550,
+            withTiming(0, { duration: 300 }, () => {
+              'worklet';
+              runOnJS(setStarVisible)(false);
+            }),
+          );
+        },
+      );
     },
     [starX, starY, starOpacity, starScale],
   );
 
   const pulseProgress = useCallback(() => {
     if (reduceMotion) return;
-    Animated.sequence([
-      Animated.spring(progressPulse, {
-        toValue: 1.06,
-        friction: 4,
-        tension: 160,
-        useNativeDriver: true,
-      }),
-      Animated.spring(progressPulse, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }),
-    ]).start();
+    progressPulse.value = withSequence(
+      withSpring(1.06, { damping: 4, stiffness: 160 }),
+      withSpring(1, { damping: 5, stiffness: 120 }),
+    );
   }, [progressPulse, reduceMotion]);
 
   const flyStarToProgress = useCallback(
@@ -486,7 +569,7 @@ export default function StudyScreen() {
       schedule(() => {
         playSparkNote(SPARK_NOTES[i % SPARK_NOTES.length]);
         if (reduceMotion) return;
-        Animated.timing(spark.progress, {
+        RNAnimated.timing(spark.progress, {
           toValue: 1,
           duration: 700,
           easing: Easing.out(Easing.quad),
@@ -499,7 +582,7 @@ export default function StudyScreen() {
   // ─── ВИДЕО-КЛЕТКИ ─────────────────────────────────────
   const flipBack = useCallback(
     (letter: string) => {
-      Animated.timing(flipValues[letter], {
+      RNAnimated.timing(flipValues[letter], {
         toValue: 0,
         duration: reduceMotion ? 0 : 400,
         easing: Easing.inOut(Easing.ease),
@@ -541,6 +624,7 @@ export default function StudyScreen() {
 
   const handleLetterPress = useCallback(
     (letter: string) => {
+      hideWelcome();
       const hasVideo = !!VIDEO_MAP[letter];
 
       if (hasVideo && pendingVideoRef.current === letter) {
@@ -571,7 +655,7 @@ export default function StudyScreen() {
       if (hasVideo) {
         const flip = flipValues[letter];
         flip.setValue(0);
-        Animated.timing(flip, {
+        RNAnimated.timing(flip, {
           toValue: 1,
           duration: reduceMotion ? 0 : 500,
           easing: Easing.inOut(Easing.ease),
@@ -605,13 +689,15 @@ export default function StudyScreen() {
   );
 
   const handleRepeatWord = useCallback(() => {
+    hideWelcome();
     const letter = activeLetterRef.current;
     if (!letter) return;
     playSfx('click');
     startWord(speakWord(letter, variantIndicesRef.current[letter] ?? 0));
-  }, [speakWord, startWord]);
+  }, [speakWord, startWord, hideWelcome]);
 
   const handleShowAll = useCallback(() => {
+    hideWelcome();
     if (showAll) {
       stopShowAll();
       return;
@@ -637,9 +723,10 @@ export default function StudyScreen() {
     };
 
     showAllTimerRef.current = setTimeout(showNext, 400);
-  }, [showAll, stopShowAll, presentLetter]);
+  }, [showAll, stopShowAll, presentLetter, hideWelcome]);
 
   const handleVariantPress = useCallback(() => {
+    hideWelcome();
     const letter = activeLetterRef.current;
     if (!letter) return;
     const variants = LETTER_VARIANTS[letter] ?? [];
@@ -653,15 +740,11 @@ export default function StudyScreen() {
       () => {
         if (activeLetterRef.current !== letter) return;
         startWord(speakWord(letter, next));
-        bgGlowOpacity.setValue(0.7);
-        Animated.timing(bgGlowOpacity, {
-          toValue: 1,
-          duration: 400,
-          useNativeDriver: true,
-        }).start();
+        bgGlow.value = 0.7; // мгновенная установка
+        bgGlow.value = withTiming(1, { duration: 400 }); // плавный переход 0.7→1
       },
     );
-  }, [setVariantIdx, startWord, speakWord, bgGlowOpacity]);
+  }, [setVariantIdx, startWord, speakWord, bgGlow, hideWelcome]);
 
   // ─── СТИХ ─────────────────────────────────────────────
   const finishRhyme = useCallback(() => {
@@ -729,20 +812,10 @@ export default function StudyScreen() {
     setCardColumnPos(layout);
   }, []);
 
-  const bgGlowAlpha = bgGlowOpacity.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, 0.22],
-  });
-
   const activeVariants = activeLetter ? LETTER_VARIANTS[activeLetter] ?? [] : [];
   const activeVariantIdx = activeLetter ? variantIndices[activeLetter] ?? 0 : 0;
   const activeLetterColor = activeLetter ? LETTER_COLORS[activeLetter] : APP_THEME.accentBlue;
   const hasMultipleVariants = activeVariants.length > 1;
-
-  const progressWidth = progressAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['0%', '100%'],
-  });
 
   return (
     <GradientBackground>
@@ -752,26 +825,55 @@ export default function StudyScreen() {
           StyleSheet.absoluteFill,
           {
             backgroundColor: bgGlowColor,
-            opacity: bgGlowAlpha,
           },
+          bgGlowStyle,
         ]}
       />
 
       <SafeAreaView style={styles.safeArea}>
         <View ref={rootRef} style={styles.root}>
           <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
-            <BackButton />
+            <BackButton onPress={hideWelcome} />
           </View>
+
+          {/* Приветственное видео-иконка (появляется при входе и исчезает) */}
+          {welcomeVisible && (
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.welcomeVideoWrap,
+                {
+                  width: r.s(r.isSmall ? 56 : r.isTablet ? 88 : 72),
+                  height: r.s(r.isSmall ? 56 : r.isTablet ? 88 : 72),
+                  borderRadius: r.s(r.isSmall ? 56 : r.isTablet ? 88 : 72) / 2,
+                  top: topBarH + r.s(8),
+                  left: paddingH,
+                },
+                welcomeAnimStyle,
+              ]}
+            >
+              <VideoView
+                player={welcomePlayer}
+                style={{
+                  width: r.s(r.isSmall ? 56 : r.isTablet ? 88 : 72),
+                  height: r.s(r.isSmall ? 56 : r.isTablet ? 88 : 72),
+                }}
+                contentFit="cover"
+                nativeControls={false}
+              />
+            </Animated.View>
+          )}
 
           <Animated.View
             ref={progressRef}
             style={[
               styles.progressBarContainer,
-              { paddingHorizontal: paddingH, transform: [{ scale: progressPulse }] },
+              { paddingHorizontal: paddingH },
+              progressPulseStyle,
             ]}
           >
             <View style={styles.progressBarTrack}>
-              <Animated.View style={[styles.progressBarFill, { width: progressWidth }]} />
+              <Animated.View style={[styles.progressBarFill, progressStyle]} />
             </View>
             <Text style={styles.progressBarText}>
               Изучено: {studied.size} / {ALPHABET.length}
@@ -780,7 +882,10 @@ export default function StudyScreen() {
 
           <FilterBar
             value={filterType}
-            onChange={setFilterType}
+            onChange={(key) => {
+              hideWelcome();
+              setFilterType(key);
+            }}
             paddingH={paddingH}
             reduceMotion={reduceMotion}
           />
@@ -925,11 +1030,8 @@ export default function StudyScreen() {
               pointerEvents="none"
               style={[
                 styles.flyingStar,
-                {
-                  fontSize: starSize,
-                  opacity: starOpacity,
-                  transform: [{ translateX: starX }, { translateY: starY }, { scale: starScale }],
-                },
+                { fontSize: starSize },
+                starStyle,
               ]}
             >
               ⭐
@@ -968,6 +1070,14 @@ const styles = StyleSheet.create({
   safeArea: { ...SCREEN_STYLES.safeArea },
   topBar: {
     ...SCREEN_STYLES.topBar,
+  },
+  welcomeVideoWrap: {
+    position: 'absolute',
+    zIndex: 50,
+    overflow: 'hidden',
+    ...SIZES.shadowLg,
+    borderWidth: 2,
+    borderColor: APP_THEME.hairline,
   },
   root: {
     flex: 1,
