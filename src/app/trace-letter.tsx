@@ -1,20 +1,16 @@
 /**
- * «Обведи букву» — рисовалка-трафарет для детей 2–7 лет.
+ * «Нарисуй и угадай букву» — свободная рисовалка для детей 2–7 лет.
  *
- * Механика (как в Paint): на белом холсте нарисована буква-трафарет
- * очень широкими серыми линиями (strokeWidth = boardSize × 0.22),
- * вписанными во внутренний квадрат с отступом boardPadding = 8%.
- * Ребёнок выбирает цвет и водит пальцем по холсту — остаются цветные
- * штрихи. Один непрерывный жест = один штрих; штрихи накапливаются.
- * Во время штриха точки ограничены «дорожкой» буквы: палец ушёл за
- * трафарет — точка не рисуется (штрих не рвётся, продолжится на букве).
- * Трафарет стирается только вместе со сменой буквы (сам не «пачкается»).
+ * Механика:
+ * 1. Пустой холст с эмодзи-подсказкой (водяной знак) + задание «Нарисуй: [слово]»
+ * 2. Ребёнок рисует свободно (без ограничений)
+ * 3. При 10%+ заполнении — плавно появляется кнопка «Сдать» + видео wink
+ * 4. Тап «Сдать» → холст переворачивается → показывается картинка-отгадка со словом
+ * 5. Кнопка меняется на «Далее»
+ * 6. Тап «Далее» → холст переворачивается обратно → новое задание
  *
- *  • ↩️ Отменить последний штрих   • 🗑️ Очистить всё
- *  • ⭐ Готово → +1 ⭐ и баннер    • ⏭️ Пропустить букву
- *
- * Никаких: tap-раскраски по сегментам, галереи, AsyncStorage,
- * trace-обвода по точкам (waypoints), конфетти по сегментам.
+ * Озвучка (TTS ru-RU, ребёнок не умеет читать): при каждом новом задании голос
+ * «Нарисуй …», при сдаче — «Молодец! Это …!».
  */
 
 import * as Speech from 'expo-speech';
@@ -22,7 +18,7 @@ import * as Haptics from 'expo-haptics';
 import BackButton from '../components/BackButton';
 import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Svg, { G, Path } from 'react-native-svg';
+import Svg, { G, Path, Text as SvgText } from 'react-native-svg';
 import { useFocusEffect } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
@@ -31,679 +27,90 @@ import { playSfx, refreshSoundSettings } from '../utils/sounds';
 import { APP_THEME, DRAW_PALETTE } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import Animated, {
-  cancelAnimation,
   useAnimatedStyle,
   useSharedValue,
+  withTiming,
   withSpring,
+  withSequence,
+  withRepeat,
+  interpolate,
+  Easing,
 } from 'react-native-reanimated';
 
 import {
   View,
   Text,
+  Image,
   StyleSheet,
   SafeAreaView,
   TouchableOpacity,
-  ScrollView,
   PanResponder,
 } from 'react-native';
 import { addStars, getStars, getBestScores, incrementBestScore } from '../utils/storage';
+import { useVideoPlayer, VideoView } from 'expo-video';
+import { useTimers } from '../hooks/useTimers';
 
-// ─── Данные букв ─────────────────────────────────────────
-// Точка и сегмент — в нормализованных координатах 0..1.
-// Сегмент — отрезок из двух точек (только прямые линии, без дуг).
-type Point = [number, number];
-type Segment = [Point, Point];
-type LetterData = { letter: string; segments: Segment[] };
+// ─── Видео wink ─────────────────────────────────────────
+const WINK_VIDEO = require('../../assets/images/events/wink.mp4');
 
-// 29 кириллических букв (В пропущена — без дуг её не сделать честно).
-// Все буквы вписаны в квадрат ~0.15..0.9, чтобы не прилипать к краям.
-// Н — русская (две вертикали + горизонталь). Р — с замкнутой верхней чашей.
-// Порядок: А, Б, Г, Е, Ё, Ж, Й, К, Л, М, Н, О, П, Р, С, Т, У, Ф, Х, Ц, Ч, Ш, Щ, Ъ, Ы, Ь, Э, Ю, Я
-const LETTERS: LetterData[] = [
-  {
-    letter: 'А',
-    segments: [
-      [
-        [0.5, 0.1],
-        [0.15, 0.9],
-      ],
-      [
-        [0.5, 0.1],
-        [0.85, 0.9],
-      ],
-      [
-        [0.3, 0.6],
-        [0.7, 0.6],
-      ],
-    ],
-  },
-  {
-    // Б: вертикаль + шляпка сверху + НИЖНЯЯ чаша (правая стенка чаши —
-    // нижняя половина: 0.5 → 0.9, иначе чаша не замыкается)
-    letter: 'Б',
-    segments: [
-      [
-        [0.2, 0.1],
-        [0.2, 0.9],
-      ],
-      [
-        [0.2, 0.1],
-        [0.75, 0.1],
-      ],
-      [
-        [0.75, 0.5],
-        [0.75, 0.9],
-      ],
-      [
-        [0.2, 0.5],
-        [0.75, 0.5],
-      ],
-      [
-        [0.2, 0.9],
-        [0.75, 0.9],
-      ],
-    ],
-  },
-  {
-    // Г: вертикаль + горизонталь сверху
-    letter: 'Г',
-    segments: [
-      [
-        [0.2, 0.1],
-        [0.2, 0.9],
-      ],
-      [
-        [0.2, 0.1],
-        [0.85, 0.1],
-      ],
-    ],
-  },
-  {
-    letter: 'Е',
-    segments: [
-      [
-        [0.2, 0.1],
-        [0.2, 0.9],
-      ],
-      [
-        [0.2, 0.1],
-        [0.85, 0.1],
-      ],
-      [
-        [0.2, 0.5],
-        [0.7, 0.5],
-      ],
-      [
-        [0.2, 0.9],
-        [0.85, 0.9],
-      ],
-    ],
-  },
-  {
-    // Ё: Е + две точки сверху (6 сегментов)
-    letter: 'Ё',
-    segments: [
-      [
-        [0.2, 0.2],
-        [0.2, 0.9],
-      ],
-      [
-        [0.2, 0.2],
-        [0.85, 0.2],
-      ],
-      [
-        [0.2, 0.55],
-        [0.7, 0.55],
-      ],
-      [
-        [0.2, 0.9],
-        [0.85, 0.9],
-      ],
-      [
-        [0.35, 0.05],
-        [0.45, 0.05],
-      ],
-      [
-        [0.6, 0.05],
-        [0.7, 0.05],
-      ],
-    ],
-  },
-  {
-    // Ж упрощённая: центральная вертикаль + 4 прямых «крыла» к её середине.
-    // (Вариант «3 вертикали + перекладины» рисуется как решётка — не Ж.)
-    letter: 'Ж',
-    segments: [
-      [
-        [0.5, 0.1],
-        [0.5, 0.9],
-      ],
-      [
-        [0.15, 0.1],
-        [0.5, 0.5],
-      ],
-      [
-        [0.15, 0.9],
-        [0.5, 0.5],
-      ],
-      [
-        [0.85, 0.1],
-        [0.5, 0.5],
-      ],
-      [
-        [0.85, 0.9],
-        [0.5, 0.5],
-      ],
-    ],
-  },
-  {
-    // Й: Н + кратка сверху (5 сегментов)
-    letter: 'Й',
-    segments: [
-      [
-        [0.2, 0.25],
-        [0.2, 0.9],
-      ],
-      [
-        [0.2, 0.25],
-        [0.8, 0.9],
-      ],
-      [
-        [0.8, 0.25],
-        [0.8, 0.9],
-      ],
-      [
-        [0.35, 0.05],
-        [0.5, 0.12],
-      ],
-      [
-        [0.5, 0.12],
-        [0.65, 0.05],
-      ],
-    ],
-  },
-  {
-    // К: вертикаль + две диагонали, расходящиеся от середины вертикали
-    letter: 'К',
-    segments: [
-      [
-        [0.2, 0.1],
-        [0.2, 0.9],
-      ],
-      [
-        [0.2, 0.5],
-        [0.8, 0.1],
-      ],
-      [
-        [0.2, 0.5],
-        [0.8, 0.9],
-      ],
-    ],
-  },
-  {
-    letter: 'Л',
-    segments: [
-      [
-        [0.15, 0.9],
-        [0.5, 0.1],
-      ],
-      [
-        [0.5, 0.1],
-        [0.85, 0.9],
-      ],
-    ],
-  },
-  {
-    letter: 'М',
-    segments: [
-      [
-        [0.15, 0.9],
-        [0.15, 0.1],
-      ],
-      [
-        [0.15, 0.1],
-        [0.5, 0.55],
-      ],
-      [
-        [0.5, 0.55],
-        [0.85, 0.1],
-      ],
-      [
-        [0.85, 0.1],
-        [0.85, 0.9],
-      ],
-    ],
-  },
-  {
-    // Н — РУССКАЯ: две вертикали + горизонталь посередине (не латинская H)
-    letter: 'Н',
-    segments: [
-      [
-        [0.2, 0.1],
-        [0.2, 0.9],
-      ],
-      [
-        [0.2, 0.5],
-        [0.8, 0.5],
-      ],
-      [
-        [0.8, 0.1],
-        [0.8, 0.9],
-      ],
-    ],
-  },
-  {
-    // О упрощённая — квадрат со срезанными «полями» углами (0.25..0.75 / 0.15..0.85)
-    letter: 'О',
-    segments: [
-      [
-        [0.25, 0.15],
-        [0.75, 0.15],
-      ],
-      [
-        [0.75, 0.15],
-        [0.75, 0.85],
-      ],
-      [
-        [0.75, 0.85],
-        [0.25, 0.85],
-      ],
-      [
-        [0.25, 0.85],
-        [0.25, 0.15],
-      ],
-    ],
-  },
-  {
-    letter: 'П',
-    segments: [
-      [
-        [0.2, 0.9],
-        [0.2, 0.1],
-      ],
-      [
-        [0.2, 0.1],
-        [0.8, 0.1],
-      ],
-      [
-        [0.8, 0.1],
-        [0.8, 0.9],
-      ],
-    ],
-  },
-  {
-    // Р — русская: вертикаль + верхняя горизонталь + правый стояк
-    // (верхняя половина) + средняя горизонталь — чаша замкнута
-    letter: 'Р',
-    segments: [
-      [
-        [0.2, 0.1],
-        [0.2, 0.9],
-      ],
-      [
-        [0.2, 0.1],
-        [0.75, 0.1],
-      ],
-      [
-        [0.75, 0.1],
-        [0.75, 0.5],
-      ],
-      [
-        [0.2, 0.5],
-        [0.75, 0.5],
-      ],
-    ],
-  },
-  {
-    // С упрощённая: верх, левая вертикаль, низ
-    letter: 'С',
-    segments: [
-      [
-        [0.8, 0.1],
-        [0.2, 0.1],
-      ],
-      [
-        [0.2, 0.1],
-        [0.2, 0.9],
-      ],
-      [
-        [0.2, 0.9],
-        [0.8, 0.9],
-      ],
-    ],
-  },
-  {
-    letter: 'Т',
-    segments: [
-      [
-        [0.1, 0.1],
-        [0.9, 0.1],
-      ],
-      [
-        [0.5, 0.1],
-        [0.5, 0.9],
-      ],
-    ],
-  },
-  {
-    // У: две диагонали сходятся ниже центра (0.55) + вертикальный хвост
-    letter: 'У',
-    segments: [
-      [
-        [0.2, 0.1],
-        [0.5, 0.55],
-      ],
-      [
-        [0.8, 0.1],
-        [0.5, 0.55],
-      ],
-      [
-        [0.5, 0.55],
-        [0.5, 0.9],
-      ],
-    ],
-  },
-  {
-    // Ф: вертикаль по центру + квадрат вокруг (5 сегментов)
-    letter: 'Ф',
-    segments: [
-      [
-        [0.5, 0.1],
-        [0.5, 0.9],
-      ],
-      [
-        [0.25, 0.3],
-        [0.75, 0.3],
-      ],
-      [
-        [0.75, 0.3],
-        [0.75, 0.7],
-      ],
-      [
-        [0.75, 0.7],
-        [0.25, 0.7],
-      ],
-      [
-        [0.25, 0.7],
-        [0.25, 0.3],
-      ],
-    ],
-  },
-  {
-    letter: 'Х',
-    segments: [
-      [
-        [0.2, 0.1],
-        [0.8, 0.9],
-      ],
-      [
-        [0.8, 0.1],
-        [0.2, 0.9],
-      ],
-    ],
-  },
-  {
-    // Ц: П + хвост снизу-справа (4 сегмента)
-    letter: 'Ц',
-    segments: [
-      [
-        [0.2, 0.1],
-        [0.2, 0.9],
-      ],
-      [
-        [0.2, 0.1],
-        [0.7, 0.1],
-      ],
-      [
-        [0.7, 0.1],
-        [0.7, 0.9],
-      ],
-      [
-        [0.7, 0.9],
-        [0.85, 0.95],
-      ],
-    ],
-  },
-  {
-    // Ч: вертикаль + крючок (3 сегмента)
-    letter: 'Ч',
-    segments: [
-      [
-        [0.2, 0.1],
-        [0.2, 0.5],
-      ],
-      [
-        [0.2, 0.5],
-        [0.8, 0.5],
-      ],
-      [
-        [0.8, 0.5],
-        [0.8, 0.9],
-      ],
-    ],
-  },
-  {
-    // Ш: три вертикали + низ (4 сегмента)
-    letter: 'Ш',
-    segments: [
-      [
-        [0.15, 0.1],
-        [0.15, 0.9],
-      ],
-      [
-        [0.5, 0.1],
-        [0.5, 0.9],
-      ],
-      [
-        [0.85, 0.1],
-        [0.85, 0.9],
-      ],
-      [
-        [0.15, 0.9],
-        [0.85, 0.9],
-      ],
-    ],
-  },
-  {
-    // Щ: Ш + хвост снизу-справа (5 сегментов)
-    letter: 'Щ',
-    segments: [
-      [
-        [0.15, 0.1],
-        [0.15, 0.9],
-      ],
-      [
-        [0.45, 0.1],
-        [0.45, 0.9],
-      ],
-      [
-        [0.75, 0.1],
-        [0.75, 0.9],
-      ],
-      [
-        [0.15, 0.9],
-        [0.75, 0.9],
-      ],
-      [
-        [0.75, 0.9],
-        [0.9, 0.95],
-      ],
-    ],
-  },
-  {
-    // Ъ: перекладина + Ь (6 сегментов)
-    letter: 'Ъ',
-    segments: [
-      [
-        [0.15, 0.1],
-        [0.15, 0.3],
-      ],
-      [
-        [0.15, 0.1],
-        [0.4, 0.1],
-      ],
-      [
-        [0.4, 0.1],
-        [0.4, 0.9],
-      ],
-      [
-        [0.4, 0.5],
-        [0.8, 0.5],
-      ],
-      [
-        [0.8, 0.5],
-        [0.8, 0.9],
-      ],
-      [
-        [0.4, 0.9],
-        [0.8, 0.9],
-      ],
-    ],
-  },
-  {
-    // Ы: Ь + вертикаль справа (5 сегментов)
-    letter: 'Ы',
-    segments: [
-      [
-        [0.15, 0.1],
-        [0.15, 0.9],
-      ],
-      [
-        [0.15, 0.5],
-        [0.4, 0.5],
-      ],
-      [
-        [0.4, 0.5],
-        [0.4, 0.9],
-      ],
-      [
-        [0.15, 0.9],
-        [0.4, 0.9],
-      ],
-      [
-        [0.75, 0.1],
-        [0.75, 0.9],
-      ],
-    ],
-  },
-  {
-    // Ь: вертикаль + чаша (4 сегмента)
-    letter: 'Ь',
-    segments: [
-      [
-        [0.3, 0.1],
-        [0.3, 0.9],
-      ],
-      [
-        [0.3, 0.5],
-        [0.75, 0.5],
-      ],
-      [
-        [0.75, 0.5],
-        [0.75, 0.9],
-      ],
-      [
-        [0.3, 0.9],
-        [0.75, 0.9],
-      ],
-    ],
-  },
-  {
-    // Э: С зеркальная + язычок (4 сегмента)
-    letter: 'Э',
-    segments: [
-      [
-        [0.8, 0.1],
-        [0.2, 0.1],
-      ],
-      [
-        [0.2, 0.1],
-        [0.2, 0.9],
-      ],
-      [
-        [0.2, 0.9],
-        [0.8, 0.9],
-      ],
-      [
-        [0.45, 0.5],
-        [0.8, 0.5],
-      ],
-    ],
-  },
-  {
-    // Ю: вертикаль + квадрат сбоку (6 сегментов)
-    letter: 'Ю',
-    segments: [
-      [
-        [0.15, 0.1],
-        [0.15, 0.9],
-      ],
-      [
-        [0.15, 0.5],
-        [0.4, 0.5],
-      ],
-      [
-        [0.4, 0.25],
-        [0.8, 0.25],
-      ],
-      [
-        [0.8, 0.25],
-        [0.8, 0.75],
-      ],
-      [
-        [0.8, 0.75],
-        [0.4, 0.75],
-      ],
-      [
-        [0.4, 0.75],
-        [0.4, 0.25],
-      ],
-    ],
-  },
-  {
-    // Я: перевёрнутая R (5 сегментов)
-    letter: 'Я',
-    segments: [
-      [
-        [0.8, 0.1],
-        [0.8, 0.9],
-      ],
-      [
-        [0.2, 0.1],
-        [0.8, 0.1],
-      ],
-      [
-        [0.2, 0.1],
-        [0.2, 0.5],
-      ],
-      [
-        [0.2, 0.5],
-        [0.8, 0.5],
-      ],
-      [
-        [0.2, 0.5],
-        [0.8, 0.9],
-      ],
-    ],
-  },
+// ─── Задания для рисования ───────────────────────────────
+// Каждое задание: слово для подписи и озвучки на обороте («Это Слон!»),
+// форма для задания «Нарисуй …» (вин. падеж), эмодзи-подсказка,
+// картинка-отгадка на обороте карточки (пути из data/alphabet.ts)
+type Task = {
+  word: string;
+  say: string; // «Нарисуй слона» — для голоса
+  emoji: string;
+  image: number; // require(...)
+};
+
+// 18 заданий: животные и простые предметы.
+// Сложные для рисования слова убраны.
+const TASKS: Task[] = [
+  // Животные (14)
+  { word: 'Слон', say: 'слона', emoji: '🐘', image: require('../../assets/images/words/c1.jpg') },
+  { word: 'Кот', say: 'кота', emoji: '🐱', image: require('../../assets/images/words/k2.jpg') },
+  { word: 'Собака', say: 'собаку', emoji: '🐶', image: require('../../assets/images/words/c3.jpg') },
+  { word: 'Заяц', say: 'зайца', emoji: '🐰', image: require('../../assets/images/words/z2.jpg') },
+  { word: 'Медведь', say: 'медведя', emoji: '🐻', image: require('../../assets/images/words/m2.jpg') },
+  { word: 'Лиса', say: 'лису', emoji: '🦊', image: require('../../assets/images/words/l3.jpg') },
+  { word: 'Ёжик', say: 'ёжика', emoji: '🦔', image: require('../../assets/images/words/ye1.jpg') },
+  { word: 'Тигр', say: 'тигра', emoji: '🐯', image: require('../../assets/images/words/t1.jpg') },
+  { word: 'Лев', say: 'льва', emoji: '🦁', image: require('../../assets/images/words/l1.jpg') },
+  { word: 'Панда', say: 'панду', emoji: '🐼', image: require('../../assets/images/words/p1.jpg') },
+  { word: 'Жираф', say: 'жирафа', emoji: '🦒', image: require('../../assets/images/words/je1.jpeg') },
+  { word: 'Зебра', say: 'зебру', emoji: '🦓', image: require('../../assets/images/words/z1.jpg') },
+  { word: 'Сова', say: 'сову', emoji: '🦉', image: require('../../assets/images/words/c2.jpg') },
+  { word: 'Пингвин', say: 'пингвина', emoji: '🐧', image: require('../../assets/images/words/p1.jpg') },
+
+  // Простые предметы (4) — неодушевлённые: вин. падеж = им.
+  { word: 'Дом', say: 'дом', emoji: '🏠', image: require('../../assets/images/words/d1.jpeg') },
+  { word: 'Цветок', say: 'цветок', emoji: '🌸', image: require('../../assets/images/words/ce1.jpg') },
+  { word: 'Гриб', say: 'гриб', emoji: '🍄', image: require('../../assets/images/words/g1.jpeg') },
+  { word: 'Яблоко', say: 'яблоко', emoji: '🍎', image: require('../../assets/images/words/ya1.jpg') },
 ];
 
+// Случайное задание (не повторяет предыдущее)
+function pickRandomTask(excludeWord?: string): Task {
+  const pool = excludeWord
+    ? TASKS.filter((t) => t.word !== excludeWord)
+    : TASKS;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
 // ─── Штрихи ──────────────────────────────────────────────
-// Один штрих = один непрерывный жест пальца.
-// points — нормализованные координаты 0..1 (переживают смену размера окна)
-// width — толщина в пикселях на момент рисования.
 type Stroke = {
-  points: number[][];
+  points: number[][]; // нормализованные координаты 0..1
   color: string;
   width: number;
 };
 
-// 3 размера кисти (доля от boardSize): маленькая / средняя / большая
+// 3 размера кисти (доля от boardSize)
 const BRUSH_FACTORS = [0.02, 0.04, 0.08];
 
-// Массив точек → SVG path строка «M x0 y0 L x1 y1 …».
-// Одиночная точка (короткий тап) растягивается на 0.5px, чтобы
-// strokeLinecap="round" гарантированно нарисовал «каплю» во всех браузерах.
+// Точки → SVG path «M x0 y0 L x1 y1 …».
+// Одиночная точка растягивается на 0.5px — strokeLinecap round гарантированно
+// нарисует «каплю» во всех браузерах.
 function strokePath(points: number[][], size: number): string {
   if (points.length === 0) return '';
   let d = '';
@@ -720,38 +127,30 @@ function strokePath(points: number[][], size: number): string {
   return d;
 }
 
-// ─── Удержание штриха «на букве» ─────────────────────────
-// Расстояние от точки до ОТРЕЗКА (не прямой) — в нормализованных координатах.
-function distToSegment(
-  px: number,
-  py: number,
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number,
-): number {
-  const dx = x2 - x1;
-  const dy = y2 - y1;
-  const len2 = dx * dx + dy * dy;
-  if (len2 === 0) return Math.hypot(px - x1, py - y1);
-  let t = ((px - x1) * dx + (py - y1) * dy) / len2;
-  t = Math.max(0, Math.min(1, t));
-  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
-}
+// ─── Подсчёт заполнения холста ────────────────────────────
+// Сетка 10×10 = 100 клеток. Для каждого штриха отмечаем клетки,
+// через которые он проходит (с учётом толщины кисти).
+const GRID_SIZE = 10;
 
-// Точка считается «на букве», если она не дальше threshold от осевой
-// линии хотя бы одного сегмента-трафарета. Board — квадрат, поэтому
-// нормализованные координаты изотропны и одного числового порога достаточно.
-function isPointOnLetter(
-  nx: number,
-  ny: number,
-  segments: Segment[],
-  threshold: number,
-): boolean {
-  for (const [a, b] of segments) {
-    if (distToSegment(nx, ny, a[0], a[1], b[0], b[1]) <= threshold) return true;
+function countFilledCells(strokes: Stroke[]): number {
+  const cells = new Set<string>();
+  const cellSize = 1 / GRID_SIZE;
+  for (const stroke of strokes) {
+    for (const [px, py] of stroke.points) {
+      const cellX = Math.floor(px / cellSize);
+      const cellY = Math.floor(py / cellSize);
+      for (let dx = -1; dx <= 1; dx++) {
+        for (let dy = -1; dy <= 1; dy++) {
+          const cx = cellX + dx;
+          const cy = cellY + dy;
+          if (cx >= 0 && cx < GRID_SIZE && cy >= 0 && cy < GRID_SIZE) {
+            cells.add(`${cx},${cy}`);
+          }
+        }
+      }
+    }
   }
-  return false;
+  return cells.size;
 }
 
 // ─── Экран ───────────────────────────────────────────────
@@ -760,9 +159,8 @@ export default function TraceLetterScreen() {
   const reduceMotion = useReduceMotion();
   const haptic = useSafeHaptic();
 
-  const [letterIndex, setLetterIndex] = useState(() =>
-    Math.floor(Math.random() * LETTERS.length)
-  );
+  // Текущее задание
+  const [currentTask, setCurrentTask] = useState<Task>(() => pickRandomTask());
   const [stars, setStars] = useState(0);
   const [sessionCount, setSessionCount] = useState(0);
   const [totalTraced, setTotalTraced] = useState(0);
@@ -771,69 +169,65 @@ export default function TraceLetterScreen() {
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [liveStroke, setLiveStroke] = useState<Stroke | null>(null);
   const [selectedColor, setSelectedColor] = useState(DRAW_PALETTE[0].color);
-  const [brushIdx, setBrushIdx] = useState<0 | 1 | 2>(1); // средняя по умолчанию
-  const [done, setDone] = useState(false); // показан баннер успеха
+  const [brushIdx, setBrushIdx] = useState<0 | 1 | 2>(1);
 
-  const currentLetter = LETTERS[letterIndex];
+  // Переворот карточки и заполнение
+  const [flipped, setFlipped] = useState(false);
+  // Идёт анимация переворота: в покое стороны рендерятся БЕЗ 3D-трансформа —
+  // иначе веб-браузер растеризует слой и холст виден «в мыло» (blur)
+  const [flipActive, setFlipActive] = useState(false);
+  const [fillPercent, setFillPercent] = useState(0);
+
+  // Таймеры экрана (очищаются при размонтировании — внутри хука)
+  const { schedule } = useTimers();
 
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
   const topBarH = r.s(r.isSmall ? 44 : 52);
 
-  const panelW = r.isSmall ? r.s(70) : r.isTablet ? r.s(140) : r.s(110);
+  // Кружок цвета и кнопка кисти (колонка палитры справа)
+  const swatchSize = r.s(r.isSmall ? 26 : 34);
+  const brushSize = r.s(r.isSmall ? 22 : 30);
+  const gridGap = r.s(r.isSmall ? 5 : 8);
+  const brushGap = r.s(r.isSmall ? 5 : 8);
 
-  const swatchSize = r.s(r.isSmall ? 34 : 40);
-  const availW = r.width - panelW * 2 - paddingH * 2 - r.s(16);
-  // Низ: ряд палитры (1.5 × свотч из-за paddingVertical) + ряд кистей + отступы
-  const reserve = swatchSize * 2.5 + r.s(30);
-  const availH = r.height - topBarH - reserve;
+  // Колонки по бокам холста: слева задание и кнопки, справа палитра.
+  // Ширину правой колонки задают кисти (3 в ряд) — карточка палитры по центру.
+  const leftColW = r.s(r.isSmall ? 92 : 124);
+  const rightColW = brushSize * 3 + brushGap * 2;
+  const colGap = r.s(r.isSmall ? 8 : 12);
 
-  const boardSize = Math.max(140, Math.floor(Math.min(availW, availH)));
+  // Холст — максимум доступного места между колонками:
+  // по ширине — остаток между колонками, по высоте — всё под шапкой.
+  const availW = r.width - paddingH * 2 - leftColW - rightColW - colGap * 2;
+  const availH = r.height - topBarH - r.s(24);
+  const boardSize = Math.max(200, Math.min(560, Math.floor(Math.min(availW, availH))));
 
-  // Внутренний отступ холста: буквы и штрихи живут в квадрате innerSize,
-  // сдвинутом на boardPadding — толстые штрихи трафарета не прилипают к краям
-  const boardPadding = Math.round(boardSize * 0.08);
-  const innerSize = boardSize - boardPadding * 2;
-
-  // Трафарет: ОЧЕНЬ широкие серые линии — по ним легко «ехать» кистью
-  const templateWidth = Math.max(20, Math.round(boardSize * 0.22));
   const brushWidth = Math.max(4, Math.round(boardSize * BRUSH_FACTORS[brushIdx]));
 
-  // Допустимое расстояние точки штриха до осевой линии буквы (в норм.
-  // координатах): половина трафарета + запас 0.02 − половина кисти, чтобы
-  // КРАЙ цветной линии не выползал за серую дорожку. Минимум 0.02 — на случай
-  // очень толстой кисти (иначе рисовать стало бы невозможно).
-  const clampRadius = Math.max(
-    0.02,
-    templateWidth / 2 / innerSize + 0.02 - brushWidth / 2 / innerSize,
-  );
-
-  // Refs для PanResponder (responder создаётся один раз, читает актуальное)
-  const boardPadRef = useRef(boardPadding);
-  boardPadRef.current = boardPadding;
-  const innerRef = useRef(innerSize);
-  innerRef.current = innerSize;
-  const letterRef = useRef<Segment[]>(currentLetter.segments);
-  letterRef.current = currentLetter.segments;
-  const clampRef = useRef(clampRadius);
-  clampRef.current = clampRadius;
+  // Refs для PanResponder
+  const boardSizeRef = useRef(boardSize);
+  boardSizeRef.current = boardSize;
   const colorRef = useRef(selectedColor);
   colorRef.current = selectedColor;
   const brushWidthRef = useRef(brushWidth);
   brushWidthRef.current = brushWidth;
-  const doneRef = useRef(done);
-  doneRef.current = done;
+  const flippedRef = useRef(flipped);
+  flippedRef.current = flipped;
   const pendingStrokeRef = useRef<Stroke | null>(null);
 
-  // Reanimated: пружинное появление баннера (scale 0 → ~1.1 → 1 за счёт
-  // недодемпфированной пружины)
-  const bannerSV = useSharedValue(0);
-  const bannerStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: bannerSV.value }],
-    opacity: Math.min(1, bannerSV.value * 1.2),
-  }));
+  // Видео wink
+  const winkPlayer = useVideoPlayer(WINK_VIDEO, (p) => {
+    p.loop = true;
+    p.muted = true;
+    p.play();
+  });
 
-  const pendingTimeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  // Анимация переворота карточки
+  const flipValue = useSharedValue(0);
+
+  // Анимация появления кнопки «Сдать» (scale + opacity)
+  const submitScale = useSharedValue(0);
 
   useFocusEffect(
     useCallback(() => {
@@ -842,49 +236,80 @@ export default function TraceLetterScreen() {
       getBestScores().then((b) => setTotalTraced(b.traceLetters ?? 0));
 
       return () => {
-        pendingTimeoutsRef.current.forEach(clearTimeout);
-        pendingTimeoutsRef.current = [];
-        Speech.stop();
+        winkPlayer?.pause();
+        Speech.stop(); // ушли с экрана — прибор замолкает
       };
-    }, []),
+    }, [winkPlayer]),
   );
 
-  const schedule = useCallback((fn: () => void, ms: number) => {
-    const id = setTimeout(fn, ms);
-    pendingTimeoutsRef.current.push(id);
-    return id;
-  }, []);
+  // Подсчёт заполнения при изменении штрихов
+  useEffect(() => {
+    const filled = countFilledCells(strokes);
+    const percent = (filled / (GRID_SIZE * GRID_SIZE)) * 100;
+    setFillPercent(percent);
+  }, [strokes]);
 
-  // Отмена анимации баннера при размонтировании
-  useEffect(
-    () => () => {
-      cancelAnimation(bannerSV);
-    },
-    [bannerSV],
-  );
+  // Можно ли сдать (10%+ заполнение и не перевёрнуто)
+  const canSubmit = fillPercent >= 10 && !flipped;
 
-  // Озвучка задания при старте / смене буквы
+  // Плавно показываем/скрываем кнопку «Сдать»
+  useEffect(() => {
+    if (reduceMotion) {
+      submitScale.value = canSubmit ? 1 : 0;
+    } else {
+      submitScale.value = canSubmit
+        ? withSpring(1, { damping: 10, stiffness: 180, mass: 0.7 })
+        : withTiming(0, { duration: 200 });
+    }
+  }, [canSubmit, reduceMotion, submitScale]);
+
+  // «Дыхание» кнопки «Сдать» — мягко подсказывает: рисунок готов
+  const pulseScale = useSharedValue(1);
+  useEffect(() => {
+    if (reduceMotion || !canSubmit) {
+      pulseScale.value = withTiming(1, { duration: 150 });
+      return;
+    }
+    pulseScale.value = withRepeat(
+      withSequence(
+        withTiming(1.04, { duration: 700, easing: Easing.inOut(Easing.ease) }),
+        withTiming(1, { duration: 700, easing: Easing.inOut(Easing.ease) }),
+      ),
+      -1,
+      false,
+    );
+  }, [canSubmit, reduceMotion, pulseScale]);
+
+  // Голосовое задание — при старте экрана и при каждом новом задании
+  // (ребёнок не умеет читать). Форма вин. падежа: «Нарисуй слона».
   useEffect(() => {
     schedule(() => {
       Speech.stop();
-      Speech.speak(`Обведи букву ${currentLetter.letter.toLowerCase()}`, {
+      Speech.speak(`Нарисуй ${currentTask.say}`, {
         language: 'ru-RU',
         pitch: 1.1,
         rate: 0.9,
       });
-    }, 300);
-  }, [letterIndex, currentLetter.letter, schedule]);
+    }, 650);
+  }, [currentTask.word, currentTask.say, schedule]);
 
-  // Смена буквы: холст чистый, трафарет новый, баннер убран
+  // Видео wink: запускаем/ставим на паузу в зависимости от canSubmit и flipped
   useEffect(() => {
-    setStrokes([]);
-    setLiveStroke(null);
-    pendingStrokeRef.current = null;
-    setDone(false);
-    bannerSV.value = 0;
-  }, [letterIndex, bannerSV]);
+    if (!winkPlayer) return;
+    if (flipped) {
+      try {
+        winkPlayer.pause();
+      } catch {}
+    } else if (canSubmit) {
+      try {
+        winkPlayer.loop = true;
+        winkPlayer.muted = true;
+        winkPlayer.play();
+      } catch {}
+    }
+  }, [winkPlayer, flipped, canSubmit]);
 
-  // ─── Рисование (PanResponder как в Paint) ──────────────
+  // ─── Рисование (PanResponder без ограничений) ──────────
   const commitStroke = useCallback(() => {
     const stroke = pendingStrokeRef.current;
     pendingStrokeRef.current = null;
@@ -897,21 +322,20 @@ export default function TraceLetterScreen() {
   const drawResponder = useMemo(
     () =>
       PanResponder.create({
-        onStartShouldSetPanResponder: () => !doneRef.current,
-        onMoveShouldSetPanResponder: () => !doneRef.current,
+        // Capture-фазы: первый тап обязан начать штрих — ничего не отдаём наверх
+        onStartShouldSetPanResponderCapture: () => !flippedRef.current,
+        onMoveShouldSetPanResponderCapture: () => !flippedRef.current,
+        onStartShouldSetPanResponder: () => !flippedRef.current,
+        onMoveShouldSetPanResponder: () => !flippedRef.current,
+        // Жест не отбирается: штрих не рвётся и не «проглатывается» первым тапом
+        onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: (evt) => {
-          if (doneRef.current) return;
+          if (flippedRef.current) return;
           const { locationX, locationY } = evt.nativeEvent;
-          const pad = boardPadRef.current;
-          const inner = innerRef.current || 1;
-          // Компенсация внутреннего отступа: нормализуем в систему 0..1 холста
-          const nx = (locationX - pad) / inner;
-          const ny = (locationY - pad) / inner;
-          // Точка за пределами внутреннего квадрата — штрих не начинаем
+          const size = boardSizeRef.current || 1;
+          const nx = locationX / size;
+          const ny = locationY / size;
           if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
-          // И начинаем штрих ТОЛЬКО на букве (задача 3, подход B):
-          // тап по пустому месту не рисует
-          if (!isPointOnLetter(nx, ny, letterRef.current, clampRef.current)) return;
           const stroke: Stroke = {
             points: [[nx, ny]],
             color: colorRef.current,
@@ -922,20 +346,12 @@ export default function TraceLetterScreen() {
         },
         onPanResponderMove: (evt) => {
           const stroke = pendingStrokeRef.current;
-          if (!stroke || doneRef.current) return;
+          if (!stroke || flippedRef.current) return;
           const { locationX, locationY } = evt.nativeEvent;
-          const pad = boardPadRef.current;
-          const inner = innerRef.current || 1;
-          const nx = (locationX - pad) / inner;
-          const ny = (locationY - pad) / inner;
-          // За границей внутреннего холста — точку не добавляем, но штрих
-          // не рвём: вернётся на букву — продолжится (стена, а не ластик)
+          const size = boardSizeRef.current || 1;
+          const nx = locationX / size;
+          const ny = locationY / size;
           if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
-          // Ограничение «внутри буквы» активное всего штриха: точка дальше
-          // clampRadius от осевой линии трафарета — игнорируем
-          if (!isPointOnLetter(nx, ny, letterRef.current, clampRef.current)) return;
-          // Не дублировать точку, если палец почти не сдвинулся
-          // (< 0.005 ≈ 1.5px на inner 300px).
           const last = stroke.points[stroke.points.length - 1];
           if (last && Math.hypot(nx - last[0], ny - last[1]) < 0.005) return;
           stroke.points.push([nx, ny]);
@@ -947,52 +363,88 @@ export default function TraceLetterScreen() {
     [commitStroke],
   );
 
+  // ─── Переворот карточки ────────────────────────────────
+  // 3D-трансформ (perspective + rotateY) держится ТОЛЬКО на время анимации:
+  // постоянный 3D-слой на вебе заставляет браузер растеризовать SVG-холст и
+  // линии становятся размытыми. В покое — статичные плоские стороны.
+  const flipCard = useCallback(
+    (toBack: boolean) => {
+      setFlipped(toBack);
+      if (reduceMotion) {
+        flipValue.value = toBack ? 1 : 0;
+        setFlipActive(false); // без анимации — сразу статичная сторона
+      } else {
+        setFlipActive(true); // на время анимации включаем 3D-слой
+        flipValue.value = withTiming(toBack ? 1 : 0, {
+          duration: 600,
+          easing: Easing.inOut(Easing.ease),
+        });
+        schedule(() => setFlipActive(false), 650);
+      }
+      playSfx('click');
+      haptic(Haptics.ImpactFeedbackStyle.Light);
+    },
+    [reduceMotion, flipValue, haptic, schedule],
+  );
+
+  const frontStyle = useAnimatedStyle(() => ({
+    transform: [
+      { perspective: 1000 },
+      { rotateY: `${interpolate(flipValue.value, [0, 1], [0, 180])}deg` },
+    ],
+    backfaceVisibility: 'hidden' as const,
+    opacity: flipValue.value < 0.5 ? 1 : 0,
+  }));
+
+  const backStyle = useAnimatedStyle(() => ({
+    transform: [
+      { perspective: 1000 },
+      { rotateY: `${interpolate(flipValue.value, [0, 1], [180, 360])}deg` },
+    ],
+    backfaceVisibility: 'hidden' as const,
+    opacity: flipValue.value >= 0.5 ? 1 : 0,
+  }));
+
+  const submitBtnStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: submitScale.value * pulseScale.value }],
+    opacity: submitScale.value,
+  }));
+
   // ─── Кнопки ────────────────────────────────────────────
   const handleUndo = useCallback(() => {
-    if (done) return;
+    if (flipped) return;
     playSfx('click');
     if (strokes.length === 0) return;
     haptic(Haptics.ImpactFeedbackStyle.Light);
     setStrokes((prev) => prev.slice(0, -1));
-  }, [done, strokes.length, haptic]);
+  }, [flipped, strokes.length, haptic]);
 
   const handleClear = useCallback(() => {
-    if (done) return;
+    if (flipped) return;
     playSfx('click');
     if (strokes.length === 0) return;
     haptic(Haptics.ImpactFeedbackStyle.Light);
     setStrokes([]);
     setLiveStroke(null);
     pendingStrokeRef.current = null;
-  }, [done, strokes.length, haptic]);
+  }, [flipped, strokes.length, haptic]);
 
-  const handleSkip = useCallback(() => {
-    playSfx('click');
-    haptic(Haptics.ImpactFeedbackStyle.Light);
-    Speech.stop();
-    setLetterIndex((i) => (i + 1) % LETTERS.length);
-  }, [haptic]);
-
-  // «Готово» — награда за старание: +1 ⭐, баннер, затем следующая буква
-  const handleDone = useCallback(() => {
-    if (done) return; // баннер уже показан, авто-переход запланирован
-    if (strokes.length === 0) {
-      Speech.stop();
-      Speech.speak('Сначала обведи букву!', { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
-      return;
-    }
-
-    setDone(true);
+  // «Сдать» — перевернуть на картинку-отгадку
+  const handleSubmit = useCallback(() => {
+    if (flipped) return;
+    flipCard(true);
     playSfx('win');
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
 
-    if (reduceMotion) bannerSV.value = 1;
-    else bannerSV.value = withSpring(1, { damping: 6, stiffness: 120, mass: 0.9 });
-
+    // Ребёнок может не уметь читать — голос называет отгадку
     schedule(() => {
       Speech.stop();
-      Speech.speak('Молодец! Красивый рисунок!', { language: 'ru-RU', pitch: 1.3, rate: 1.0 });
-    }, 200);
+      Speech.speak(`Молодец! Это ${currentTask.word}!`, {
+        language: 'ru-RU',
+        pitch: 1.2,
+        rate: 0.9,
+      });
+    }, 400);
 
     (async () => {
       const total = await addStars(1);
@@ -1001,39 +453,24 @@ export default function TraceLetterScreen() {
       setTotalTraced(next);
       setSessionCount((s) => s + 1);
     })();
+  }, [currentTask.word, flipped, flipCard, schedule]);
 
-    // 2.5 с баннер → следующая буква (её effect очистит холст)
-    schedule(() => {
-      setLetterIndex((i) => (i + 1) % LETTERS.length);
-    }, 2500);
-  }, [done, strokes.length, reduceMotion, bannerSV, schedule]);
+  // «Далее» — перевернуть обратно и новое задание
+  const handleSkip = useCallback(() => {
+    flipCard(false);
+    setStrokes([]);
+    setLiveStroke(null);
+    setFillPercent(0);
+    setCurrentTask(pickRandomTask(currentTask.word));
+  }, [currentTask.word, flipCard]);
 
-  // ─── SVG: трафарет буквы (постоянный, под штрихами) ────
-  const templatePaths = useMemo(() => {
-    return currentLetter.segments.map((seg, segIdx) => {
-      const d = `M ${seg[0][0] * innerSize} ${seg[0][1] * innerSize} L ${seg[1][0] * innerSize} ${seg[1][1] * innerSize}`;
-      return (
-        <Path
-          key={`tpl-${segIdx}`}
-          d={d}
-          stroke={APP_THEME.surfaceMuted}
-          strokeWidth={templateWidth}
-          fill="none"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      );
-    });
-  }, [currentLetter, innerSize, templateWidth]);
-
-  // ─── SVG: штрихи ребёнка + живой штрих поверх трафарета ─
-  // Толщина кисти в px задана от boardSize, координаты — от innerSize
+  // ─── SVG: штрихи + живой штрих ─────────────────────────
   const strokesNodes = useMemo(() => {
     const all = liveStroke ? [...strokes, liveStroke] : strokes;
     return all.map((st, i) => (
       <Path
         key={i}
-        d={strokePath(st.points, innerSize)}
+        d={strokePath(st.points, boardSize)}
         stroke={st.color}
         strokeWidth={st.width}
         fill="none"
@@ -1041,14 +478,96 @@ export default function TraceLetterScreen() {
         strokeLinejoin="round"
       />
     ));
-  }, [strokes, liveStroke, innerSize]);
+  }, [strokes, liveStroke, boardSize]);
 
   const isEmpty = strokes.length === 0;
+
+  // ─── Содержимое сторон карточки ────────────────────────
+  // Лицевая сторона: холст с водяным знаком и штрихами
+  const frontContent = (
+    <View
+      {...drawResponder.panHandlers}
+      accessibilityRole="image"
+      accessibilityLabel={`Холст для рисования. Нарисуй ${currentTask.word}`}
+      style={[styles.board, { width: boardSize, height: boardSize, borderRadius: r.s(20) }]}
+    >
+      <Svg width={boardSize} height={boardSize}>
+        {/* Водяной знак — бледный эмодзи на пустом холсте */}
+        {isEmpty && (
+          <G opacity={0.18}>
+            <SvgText
+              x={boardSize / 2}
+              y={boardSize / 2}
+              fontSize={boardSize * 0.45}
+              textAnchor="middle"
+              alignmentBaseline="central"
+            >
+              {currentTask.emoji}
+            </SvgText>
+          </G>
+        )}
+        <G>{strokesNodes}</G>
+      </Svg>
+    </View>
+  );
+
+  // Оборот: картинка-отгадка + слово и звёздочки-декор
+  const backContent = (
+    <>
+      {/* Декоративные звёздочки по углам */}
+      <Text style={[styles.revealStar, { top: r.s(10), left: r.s(14), fontSize: r.s(22) }]}>
+        ✨
+      </Text>
+      <Text style={[styles.revealStar, { top: r.s(10), right: r.s(14), fontSize: r.s(22) }]}>
+        ✨
+      </Text>
+
+      {/* Картинка */}
+      <Image
+        source={currentTask.image}
+        style={{
+          width: boardSize * 0.62,
+          height: boardSize * 0.62,
+          borderRadius: r.s(14),
+        }}
+        resizeMode="contain"
+      />
+
+      {/* Слово-отгадка */}
+      <View
+        style={{
+          marginTop: r.s(10),
+          backgroundColor: APP_THEME.accentGold,
+          paddingHorizontal: r.s(16),
+          paddingVertical: r.s(6),
+          borderRadius: r.s(14),
+          ...SIZES.shadowSm,
+        }}
+      >
+        <Text
+          style={{
+            fontSize: r.s(r.isSmall ? 16 : 20),
+            fontWeight: 'bold',
+            color: APP_THEME.textDark,
+          }}
+        >
+          {currentTask.word}
+        </Text>
+      </View>
+
+      <Text style={[styles.revealStar, { bottom: r.s(14), left: r.s(14), fontSize: r.s(18) }]}>
+        ⭐
+      </Text>
+      <Text style={[styles.revealStar, { bottom: r.s(14), right: r.s(14), fontSize: r.s(18) }]}>
+        ⭐
+      </Text>
+    </>
+  );
 
   return (
     <GradientBackground>
       <SafeAreaView style={styles.safeArea}>
-        {/* Шапка: без текстовых подписей — только эмодзи + число */}
+        {/* Шапка */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
           <BackButton />
 
@@ -1114,218 +633,150 @@ export default function TraceLetterScreen() {
           </View>
         </View>
 
-        {/* Основная зона: буквы | холст + палитра | инструменты */}
-        <View style={[styles.mainArea, { paddingHorizontal: paddingH }]}>
-          {/* ЛЕВАЯ ПАНЕЛЬ — быстрый выбор букв */}
-          <View style={[styles.sidePanel, { width: panelW }]}>
-            <Text style={[styles.panelTitle, { fontSize: r.s(r.isSmall ? 9 : 12) }]}>Буквы</Text>
-            <View style={[styles.lettersGrid, { width: panelW }]}>
-              {LETTERS.map((item, i) => {
-                const isCurrent = i === letterIndex;
-                return (
-                  <TouchableOpacity
-                    key={item.letter}
-                    onPress={() => {
-                      playSfx('click');
-                      setLetterIndex(i);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Буква ${item.letter}`}
-                    style={[
-                      styles.miniLetter,
-                      {
-                        width: r.s(r.isSmall ? 24 : r.isTablet ? 44 : 34),
-                        height: r.s(r.isSmall ? 24 : r.isTablet ? 44 : 34),
-                        borderRadius: r.s(8),
-                        margin: r.s(r.isSmall ? 1.5 : 2),
-                      },
-                      isCurrent && styles.miniLetterCurrent,
-                    ]}
-                    activeOpacity={0.7}
-                  >
-                    <Text
-                      style={[
-                        styles.miniLetterText,
-                        {
-                          fontSize: r.s(r.isSmall ? 12 : r.isTablet ? 22 : 17),
-                          color: isCurrent ? APP_THEME.surface : APP_THEME.textPrimary,
-                        },
-                      ]}
-                    >
-                      {item.letter}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
-
-          {/* ЦЕНТР — холст, палитра, кисти */}
-          <View style={styles.boardArea}>
-            {/* Холст: под штрихами — серая буква-трафарет */}
-            <View
-              {...drawResponder.panHandlers}
-              accessibilityRole="image"
-              accessibilityLabel={`Холст с буквой ${currentLetter.letter}. Води пальцем по серым линиям буквы, чтобы обвести её`}
-              style={[
-                styles.board,
-                { width: boardSize, height: boardSize, borderRadius: r.s(20) },
-              ]}
-            >
-              <Svg width={boardSize} height={boardSize}>
-                {/* Всё содержимое — во внутренней системе координат
-                    innerSize, сдвинутой на boardPadding от краёв холста */}
-                <G transform={`translate(${boardPadding}, ${boardPadding})`}>
-                  {templatePaths}
-                  {strokesNodes}
-                </G>
-              </Svg>
-            </View>
-
-            {/* Палитра — 12 цветов, горизонтальный скролл.
-                Явная высота + paddingVertical: иначе увеличенный активный
-                кружок (scale) обрезается сверху/снизу переполнением ScrollView */}
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={{ width: availW, height: swatchSize * 1.5, marginTop: r.s(8) }}
-              contentContainerStyle={{
-                alignItems: 'center',
-                gap: r.s(8),
-                paddingHorizontal: r.s(4),
-                paddingVertical: swatchSize * 0.25,
-              }}
-            >
-              {DRAW_PALETTE.map((c) => {
-                const isActive = selectedColor === c.color;
-                return (
-                  <TouchableOpacity
-                    key={c.label}
-                    onPress={() => {
-                      playSfx('click');
-                      setSelectedColor(c.color);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Цвет: ${c.label}`}
-                    accessibilityState={{ selected: isActive }}
-                    hitSlop={6}
-                    style={[
-                      styles.swatch,
-                      {
-                        width: swatchSize,
-                        height: swatchSize,
-                        borderRadius: swatchSize / 2,
-                        backgroundColor: c.color,
-                      },
-                      isActive && styles.swatchActive,
-                    ]}
-                  />
-                );
-              })}
-            </ScrollView>
-
-            {/* Кисти — 3 размера (круг меньше/средне/большой) */}
-            <View style={{ flexDirection: 'row', gap: r.s(8), marginTop: r.s(6) }}>
-              {[0.28, 0.5, 0.78].map((ratio, i) => {
-                const isActive = brushIdx === i;
-                const dot = Math.max(6, Math.round(swatchSize * ratio));
-                return (
-                  <TouchableOpacity
-                    key={`brush-${i}`}
-                    onPress={() => {
-                      playSfx('click');
-                      setBrushIdx(i as 0 | 1 | 2);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Кисть ${['тонкая', 'средняя', 'толстая'][i]}`}
-                    accessibilityState={{ selected: isActive }}
-                    hitSlop={6}
-                    style={[
-                      styles.brushBtn,
-                      {
-                        width: swatchSize,
-                        height: swatchSize,
-                        borderRadius: swatchSize / 2,
-                      },
-                      isActive && styles.swatchActive,
-                    ]}
-                  >
-                    <View
-                      style={{
-                        width: dot,
-                        height: dot,
-                        borderRadius: dot / 2,
-                        backgroundColor: selectedColor,
-                      }}
-                    />
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
-
-          {/* ПРАВАЯ ПАНЕЛЬ — буква и инструменты */}
-          <View style={[styles.sidePanel, { width: panelW }]}>
-            <Text style={[styles.panelTitle, { fontSize: r.s(r.isSmall ? 9 : 12) }]}>Буква</Text>
-
+        {/* Основная строка: задание и кнопки слева | холст | палитра справа */}
+        <View
+          style={{
+            flex: 1,
+            flexDirection: 'row',
+            paddingHorizontal: paddingH,
+            gap: colGap,
+          }}
+        >
+          {/* Левая колонка: задание, кнопка, видео wink, инструменты */}
+          <View
+            style={[
+              styles.sideColumn,
+              { width: leftColW, gap: r.s(r.isSmall ? 8 : 10) },
+            ]}
+          >
+            {/* Задание — карточка с эмодзи и словом */}
             <View
               style={[
-                styles.letterCircle,
+                styles.taskCard,
                 {
-                  width: r.s(r.isSmall ? 50 : r.isTablet ? 110 : 82),
-                  height: r.s(r.isSmall ? 50 : r.isTablet ? 110 : 82),
-                  borderRadius: r.s(r.isSmall ? 25 : r.isTablet ? 55 : 41),
-                  borderWidth: r.isSmall ? 3 : 4,
-                  marginBottom: r.s(8),
+                  paddingVertical: r.s(r.isSmall ? 8 : 10),
+                  paddingHorizontal: r.s(10),
+                  borderRadius: r.s(r.isSmall ? 16 : 20),
+                  width: '100%',
                 },
               ]}
             >
               <Text
                 style={{
-                  fontSize: r.s(r.isSmall ? 22 : r.isTablet ? 56 : 40),
-                  fontWeight: 'bold',
-                  color: APP_THEME.accentBlue,
-                  lineHeight: r.s(r.isSmall ? 26 : r.isTablet ? 60 : 44),
+                  fontSize: r.s(r.isSmall ? 44 : 56),
+                  lineHeight: r.s(r.isSmall ? 52 : 64),
                 }}
               >
-                {currentLetter.letter}
+                {currentTask.emoji}
+              </Text>
+              <Text
+                style={{
+                  fontSize: r.s(r.isSmall ? 12 : 14),
+                  color: APP_THEME.textSecondary,
+                  fontWeight: '600',
+                  marginTop: r.s(4),
+                }}
+              >
+                Нарисуй:
+              </Text>
+              <Text
+                numberOfLines={2}
+                style={{
+                  fontSize: r.s(r.isSmall ? 16 : 20),
+                  fontWeight: 'bold',
+                  color: APP_THEME.textPrimary,
+                  textAlign: 'center',
+                }}
+              >
+                {currentTask.word}
               </Text>
             </View>
 
-            {/* Готово — забрать ⭐ */}
-            <TouchableOpacity
-              onPress={handleDone}
-              accessibilityRole="button"
-              accessibilityLabel="Готово, закончить рисунок"
-              activeOpacity={0.8}
-              style={[
-                styles.doneButton,
-                {
-                  width: panelW - r.s(16),
-                  height: r.s(r.isSmall ? 34 : r.isTablet ? 56 : 44),
-                  borderRadius: r.s(12),
-                  opacity: isEmpty ? 0.5 : 1,
-                },
-              ]}
-            >
-              <Text style={{ fontSize: r.s(r.isSmall ? 12 : 16) }}>⭐</Text>
-              <Text
+            {/* Кнопка «Сдать» (пружина + дыхание) / «Далее» после сдачи */}
+            {flipped ? (
+              <TouchableOpacity
+                onPress={handleSkip}
+                style={[
+                  styles.nextBtn,
+                  {
+                    paddingVertical: r.s(11),
+                    borderRadius: r.s(24),
+                    width: '100%',
+                  },
+                ]}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Следующее задание"
+              >
+                <Text
+                  style={{
+                    fontSize: r.s(r.isSmall ? 14 : 16),
+                    fontWeight: 'bold',
+                    color: APP_THEME.surface,
+                  }}
+                >
+                  Далее ➡️
+                </Text>
+              </TouchableOpacity>
+            ) : (
+              <Animated.View style={[submitBtnStyle, { width: '100%' }]}>
+                <TouchableOpacity
+                  onPress={handleSubmit}
+                  style={[
+                    styles.submitBtn,
+                    {
+                      paddingVertical: r.s(11),
+                      borderRadius: r.s(24),
+                      width: '100%',
+                    },
+                  ]}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Сдать рисунок"
+                >
+                  <Text
+                    style={{
+                      fontSize: r.s(r.isSmall ? 14 : 16),
+                      fontWeight: 'bold',
+                      color: APP_THEME.surface,
+                    }}
+                  >
+                    ✅ Сдать
+                  </Text>
+                </TouchableOpacity>
+              </Animated.View>
+            )}
+
+            {/* Видео wink — играет, пока доступна сдача */}
+            {canSubmit && !reduceMotion && (
+              <View
                 style={{
-                  fontSize: r.s(r.isSmall ? 9 : 11),
-                  fontWeight: 'bold',
-                  color: APP_THEME.surface,
+                  width: r.s(r.isSmall ? 40 : 48),
+                  height: r.s(r.isSmall ? 40 : 48),
+                  borderRadius: r.s(r.isSmall ? 20 : 24),
+                  overflow: 'hidden',
+                  borderWidth: 2,
+                  borderColor: APP_THEME.surface,
+                  ...SIZES.shadowSm,
                 }}
               >
-                Готово
-              </Text>
-            </TouchableOpacity>
+                <VideoView
+                  player={winkPlayer}
+                  style={{ width: r.s(r.isSmall ? 40 : 48), height: r.s(r.isSmall ? 40 : 48) }}
+                  contentFit="cover"
+                  nativeControls={false}
+                />
+              </View>
+            )}
 
-            {/* Отменить / Очистить — ряд иконок */}
-            <View style={{ flexDirection: 'row', gap: r.s(6), marginTop: r.s(6) }}>
+            {/* Отменить / Очистить */}
+            <View style={{ flexDirection: 'row', gap: r.s(6) }}>
               <TouchableOpacity
                 onPress={handleUndo}
+                disabled={flipped || isEmpty}
                 accessibilityRole="button"
                 accessibilityLabel="Отменить последний штрих"
+                accessibilityState={{ disabled: flipped || isEmpty }}
                 hitSlop={4}
                 style={[
                   styles.toolBtn,
@@ -1333,7 +784,7 @@ export default function TraceLetterScreen() {
                     width: swatchSize,
                     height: swatchSize,
                     borderRadius: r.s(12),
-                    opacity: isEmpty ? 0.4 : 1,
+                    opacity: flipped || isEmpty ? 0.4 : 1,
                   },
                 ]}
               >
@@ -1341,8 +792,10 @@ export default function TraceLetterScreen() {
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={handleClear}
+                disabled={flipped || isEmpty}
                 accessibilityRole="button"
                 accessibilityLabel="Очистить холст"
+                accessibilityState={{ disabled: flipped || isEmpty }}
                 hitSlop={4}
                 style={[
                   styles.toolBtn,
@@ -1350,90 +803,153 @@ export default function TraceLetterScreen() {
                     width: swatchSize,
                     height: swatchSize,
                     borderRadius: r.s(12),
-                    opacity: isEmpty ? 0.4 : 1,
+                    opacity: flipped || isEmpty ? 0.4 : 1,
                   },
                 ]}
               >
                 <Text style={{ fontSize: r.s(r.isSmall ? 16 : 22) }}>🗑️</Text>
               </TouchableOpacity>
             </View>
+          </View>
 
-            {/* Пропустить букву */}
-            <TouchableOpacity
-              onPress={handleSkip}
-              accessibilityRole="button"
-              accessibilityLabel="Пропустить букву"
-              activeOpacity={0.8}
+          {/* Центр — холст с переворотом */}
+          <View style={styles.boardArea}>
+          <View style={{ position: 'relative', width: boardSize, height: boardSize }}>
+            {flipActive ? (
+              // В анимации: обе стороны с 3D-трансформом (perspective + rotateY)
+              <>
+                <Animated.View
+                  style={[
+                    StyleSheet.absoluteFill,
+                    frontStyle,
+                    styles.cardFace,
+                    { borderRadius: r.s(20) },
+                  ]}
+                >
+                  {frontContent}
+                </Animated.View>
+                <Animated.View
+                  style={[
+                    StyleSheet.absoluteFill,
+                    backStyle,
+                    styles.cardFace,
+                    styles.revealCard,
+                    { borderRadius: r.s(20) },
+                  ]}
+                >
+                  {backContent}
+                </Animated.View>
+              </>
+            ) : (
+              // В покое — плоские стороны без 3D-трансформа: браузер не создаёт
+              // compositing-слой, SVG остаётся резким (нет blur при первом тапе)
+              flipped ? (
+                <View style={[styles.cardFace, styles.revealCard, { borderRadius: r.s(20) }]}>
+                  {backContent}
+                </View>
+              ) : (
+                <View style={[styles.cardFace, { borderRadius: r.s(20) }]}>
+                  {frontContent}
+                </View>
+              )
+            )}
+          </View>
+          </View>
+
+          {/* Правая колонка: палитра 2×6 + кисти; при сдаче недоступна, но видна */}
+          <View style={[styles.sideColumn, { width: rightColW }]}>
+            <View
               style={[
-                styles.skipButton,
+                styles.toolsCard,
                 {
-                  width: panelW - r.s(16),
-                  height: r.s(r.isSmall ? 34 : r.isTablet ? 56 : 44),
-                  borderRadius: r.s(12),
-                  marginTop: r.s(6),
+                  paddingHorizontal: r.s(r.isSmall ? 6 : 10),
+                  paddingVertical: r.s(r.isSmall ? 8 : 10),
+                  borderRadius: r.s(r.isSmall ? 14 : 18),
+                  opacity: flipped ? 0.4 : 1,
                 },
               ]}
             >
-              <Text style={{ fontSize: r.s(r.isSmall ? 12 : 16) }}>⏭️</Text>
-              <Text
-                style={{
-                  fontSize: r.s(r.isSmall ? 9 : 11),
-                  fontWeight: 'bold',
-                  color: APP_THEME.surface,
-                }}
-              >
-                Пропустить
-              </Text>
-            </TouchableOpacity>
+              {/* 12 цветов — вертикальная сетка 2 колонки × 6 рядов */}
+              <View style={{ flexDirection: 'row', gap: gridGap }}>
+                {[0, 1].map((col) => (
+                  <View key={col} style={{ gap: gridGap }}>
+                    {DRAW_PALETTE.slice(col * 6, col * 6 + 6).map((c) => {
+                      const isActive = selectedColor === c.color;
+                      return (
+                        <TouchableOpacity
+                          key={c.label}
+                          onPress={() => {
+                            playSfx('click');
+                            colorRef.current = c.color; // синхронно — до перерисовки
+                            setSelectedColor(c.color);
+                          }}
+                          disabled={flipped}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Цвет: ${c.label}`}
+                          accessibilityState={{ selected: isActive, disabled: flipped }}
+                          hitSlop={4}
+                          style={[
+                            styles.swatch,
+                            {
+                              width: swatchSize,
+                              height: swatchSize,
+                              borderRadius: swatchSize / 2,
+                              backgroundColor: c.color,
+                            },
+                            isActive && styles.swatchActive,
+                          ]}
+                        />
+                      );
+                    })}
+                  </View>
+                ))}
+              </View>
+
+              {/* Разделитель */}
+              <View style={[styles.toolsDivider, { marginVertical: r.s(r.isSmall ? 6 : 8) }]} />
+
+              {/* Кисти — три кнопки в ряд */}
+              <View style={{ flexDirection: 'row', justifyContent: 'center', gap: brushGap }}>
+                {[0.28, 0.5, 0.78].map((ratio, i) => {
+                  const isActive = brushIdx === i;
+                  const dot = Math.max(6, Math.round(brushSize * ratio));
+                  return (
+                    <TouchableOpacity
+                      key={`brush-${i}`}
+                      onPress={() => {
+                        playSfx('click');
+                        setBrushIdx(i as 0 | 1 | 2);
+                      }}
+                      disabled={flipped}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Кисть ${['тонкая', 'средняя', 'толстая'][i]}`}
+                      accessibilityState={{ selected: isActive, disabled: flipped }}
+                      hitSlop={4}
+                      style={[
+                        styles.brushBtn,
+                        {
+                          width: brushSize,
+                          height: brushSize,
+                          borderRadius: brushSize / 2,
+                        },
+                        isActive && styles.swatchActive,
+                      ]}
+                    >
+                      <View
+                        style={{
+                          width: dot,
+                          height: dot,
+                          borderRadius: dot / 2,
+                          backgroundColor: selectedColor,
+                        }}
+                      />
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
           </View>
         </View>
-
-        {/* Баннер успеха (Reanimated с пружинным перелётом ~1.1 → 1) */}
-        {done && (
-          <View style={styles.bannerOverlay}>
-            <Animated.View
-              style={[
-                styles.bannerCard,
-                {
-                  paddingHorizontal: r.s(r.isSmall ? 24 : r.isTablet ? 50 : 40),
-                  paddingVertical: r.s(r.isSmall ? 14 : r.isTablet ? 30 : 24),
-                  borderRadius: r.s(r.isSmall ? 18 : 26),
-                  minWidth: r.s(r.isSmall ? 180 : r.isTablet ? 320 : 220),
-                },
-                bannerStyle,
-              ]}
-            >
-              <Text
-                style={{
-                  fontSize: r.s(r.isSmall ? 60 : r.isTablet ? 140 : 96),
-                  lineHeight: r.s(r.isSmall ? 66 : r.isTablet ? 146 : 102),
-                }}
-              >
-                {currentLetter.letter}
-              </Text>
-              <Text
-                style={{
-                  fontSize: r.s(r.isSmall ? 16 : r.isTablet ? 30 : 22),
-                  fontWeight: 'bold',
-                  color: APP_THEME.textPrimary,
-                  marginTop: r.s(4),
-                }}
-              >
-                Молодец!
-              </Text>
-              <Text
-                style={{
-                  fontSize: r.s(r.isSmall ? 14 : r.isTablet ? 26 : 20),
-                  fontWeight: 'bold',
-                  color: APP_THEME.accentGold,
-                  marginTop: r.s(2),
-                }}
-              >
-                +1 ⭐
-              </Text>
-            </Animated.View>
-          </View>
-        )}
       </SafeAreaView>
     </GradientBackground>
   );
@@ -1454,41 +970,19 @@ const styles = StyleSheet.create({
   },
   scoreValue: { fontWeight: 'bold', color: APP_THEME.accentBlue },
 
-  mainArea: {
-    flex: 1,
-    flexDirection: 'row',
+  // Карточка задания — полупрозрачная белая карточка: эмодзи + слово
+  taskCard: {
     alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-
-  sidePanel: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  panelTitle: {
-    fontWeight: '600',
-    color: APP_THEME.textSecondary,
-    marginBottom: 6,
-  },
-
-  lettersGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  miniLetter: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: APP_THEME.surface,
+    backgroundColor: APP_THEME.glassSolid,
+    borderWidth: 2,
+    borderColor: APP_THEME.hairline,
     ...SIZES.shadowSm,
   },
-  miniLetterCurrent: {
-    backgroundColor: APP_THEME.accentBlue,
-    transform: [{ scale: 1.15 }],
-  },
-  miniLetterText: {
-    fontWeight: 'bold',
+
+  // Колонки сбоку от холста — содержимое по центру вертикали
+  sideColumn: {
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 
   boardArea: {
@@ -1496,11 +990,45 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+
+  cardFace: {
+    position: 'absolute',
+    width: '100%',
+    height: '100%',
+  },
+
   board: {
     backgroundColor: APP_THEME.surface,
     ...SIZES.shadowMd,
     position: 'relative',
     overflow: 'hidden',
+    borderWidth: 3,
+    borderColor: APP_THEME.hairline,
+  },
+
+  // Обратная сторона карточки — радостный «успех»
+  revealCard: {
+    backgroundColor: APP_THEME.surfaceLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 4,
+    borderColor: APP_THEME.accentGold,
+    ...SIZES.shadowLg,
+  },
+  revealStar: {
+    position: 'absolute',
+  },
+
+  // Карточка для палитры + кистей
+  toolsCard: {
+    backgroundColor: APP_THEME.glassSolid,
+    borderWidth: 2,
+    borderColor: APP_THEME.hairline,
+    ...SIZES.shadowSm,
+  },
+  toolsDivider: {
+    height: 1,
+    backgroundColor: APP_THEME.hairline,
   },
 
   swatch: {
@@ -1509,7 +1037,6 @@ const styles = StyleSheet.create({
   },
   swatchActive: {
     borderColor: APP_THEME.textDark,
-    // 1.10 вместо 1.15 — меньше вылезает за границы ряда палитры
     transform: [{ scale: 1.1 }],
   },
   brushBtn: {
@@ -1521,50 +1048,27 @@ const styles = StyleSheet.create({
     ...SIZES.shadowSm,
   },
 
-  letterCircle: {
-    backgroundColor: APP_THEME.surface,
-    borderColor: APP_THEME.accentBlue,
-    justifyContent: 'center',
-    alignItems: 'center',
-    ...SIZES.shadowMd,
-  },
-
-  doneButton: {
+  submitBtn: {
+    backgroundColor: APP_THEME.accentGreen,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    backgroundColor: APP_THEME.accentGreen,
     ...SIZES.shadowMd,
   },
-  skipButton: {
-    backgroundColor: APP_THEME.accentRed,
+
+  // «Далее» — позитивный шаг вперёд, синий (не «отказ»)
+  nextBtn: {
+    backgroundColor: APP_THEME.accentBlue,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     ...SIZES.shadowMd,
   },
+
   toolBtn: {
     backgroundColor: APP_THEME.surface,
     alignItems: 'center',
     justifyContent: 'center',
     ...SIZES.shadowSm,
-  },
-
-  bannerOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    justifyContent: 'center',
-    alignItems: 'center',
-    pointerEvents: 'none',
-  },
-  bannerCard: {
-    backgroundColor: APP_THEME.surface,
-    alignItems: 'center',
-    borderWidth: 4,
-    borderColor: APP_THEME.accentGreen,
-    ...SIZES.shadowXl,
   },
 });

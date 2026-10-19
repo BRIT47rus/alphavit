@@ -9,7 +9,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
 import { useSafeHaptic } from '../hooks/useSafeHaptic';
-import { LETTER_COLORS } from '../utils/studyColors';
+import { LETTER_COLORS, hexToRgba } from '../utils/studyColors';
 import { ALPHABET } from '../data/alphabet';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
 import { APP_THEME } from '../utils/theme';
@@ -18,6 +18,7 @@ import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import {
   View,
   Text,
+  Image,
   StyleSheet,
   SafeAreaView,
   TouchableOpacity,
@@ -35,72 +36,77 @@ import Reanimated, {
 import { addStars, getStars, getBestScores, incrementBestScore, updateBestScore } from '../utils/storage';
 
 // ─── Слова: пропущена одна буква ────────────────────────
+// emoji — картинка require(...) из assets/images/words (те же, что в «Алфавите»),
+// либо строка-эмодзи как fallback, пока подходящей картинки нет.
 type Puzzle = {
-  emoji: string;
+  emoji: string | number;
   word: string;
   missingIndex: number;
   distractors: string[];
 };
 
+// Картинки те же, что в «Алфавите» (data/alphabet.ts → LETTER_VARIANTS).
+// Если подходящей картинки в assets/images/words нет — остаётся строка-эмодзи
+// как fallback (рендер выбран по typeof). Помечены TODO.
 const PUZZLES: Puzzle[] = [
   // ─── Животные ────────────────────────────────────────
-  { emoji: '🐱', word: 'КОТ', missingIndex: 0, distractors: ['Р', 'М', 'Т'] },
-  { emoji: '🦊', word: 'ЛИСА', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
-  { emoji: '🐺', word: 'ВОЛК', missingIndex: 0, distractors: ['М', 'Н', 'Р'] },
-  { emoji: '🐰', word: 'ЗАЯЦ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
-  { emoji: '🐻', word: 'МЕДВЕДЬ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
-  { emoji: '🐯', word: 'ТИГР', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
-  { emoji: '🐘', word: 'СЛОН', missingIndex: 0, distractors: ['М', 'Н', 'Р'] },
-  { emoji: '🦒', word: 'ЖИРАФ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
-  { emoji: '🦓', word: 'ЗЕБРА', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
-  { emoji: '🐼', word: 'ПАНДА', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
-  { emoji: '🐒', word: 'ОБЕЗЬЯНА', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
+  { emoji: require('../../assets/images/words/k2.jpg'), word: 'КОТ', missingIndex: 0, distractors: ['Р', 'М', 'Т'] }, // Кот
+  { emoji: '🦊', word: 'ЛИСА', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Лиса»
+  { emoji: require('../../assets/images/words/v2.jpg'), word: 'ВОЛК', missingIndex: 0, distractors: ['М', 'Н', 'Р'] }, // Волк
+  { emoji: require('../../assets/images/words/z2.jpg'), word: 'ЗАЯЦ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // Заяц
+  { emoji: require('../../assets/images/words/m2.jpg'), word: 'МЕДВЕДЬ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // Медведь
+  { emoji: require('../../assets/images/words/t1.jpg'), word: 'ТИГР', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // Тигр
+  { emoji: require('../../assets/images/words/c1.jpg'), word: 'СЛОН', missingIndex: 0, distractors: ['М', 'Н', 'Р'] }, // Слон
+  { emoji: require('../../assets/images/words/je1.jpeg'), word: 'ЖИРАФ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // Жираф
+  { emoji: require('../../assets/images/words/z1.jpg'), word: 'ЗЕБРА', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // Зебра
+  { emoji: '🐼', word: 'ПАНДА', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Панда»
+  { emoji: '🐒', word: 'ОБЕЗЬЯНА', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Обезьяна»
 
   // ─── Еда ─────────────────────────────────────────────
-  { emoji: '🧀', word: 'СЫР', missingIndex: 0, distractors: ['М', 'Н', 'Р'] },
-  { emoji: '🍞', word: 'ХЛЕБ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
-  { emoji: '🍰', word: 'ТОРТ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
-  { emoji: '🍕', word: 'ПИЦЦА', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
-  { emoji: '🍎', word: 'ЯБЛОКО', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
-  { emoji: '🍌', word: 'БАНАН', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
-  { emoji: '🥕', word: 'МОРКОВЬ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
-  { emoji: '🍉', word: 'АРБУЗ', missingIndex: 0, distractors: ['О', 'У', 'И'] },
+  { emoji: '🧀', word: 'СЫР', missingIndex: 0, distractors: ['М', 'Н', 'Р'] }, // TODO: нет картинки «Сыр»
+  { emoji: require('../../assets/images/words/h1.jpg'), word: 'ХЛЕБ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // Хлеб
+  { emoji: require('../../assets/images/words/t2.jpg'), word: 'ТОРТ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // Торт
+  { emoji: '🍕', word: 'ПИЦЦА', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Пицца»
+  { emoji: require('../../assets/images/words/ya1.jpg'), word: 'ЯБЛОКО', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // Яблоко
+  { emoji: require('../../assets/images/words/b1.jpg'), word: 'БАНАН', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // Банан
+  { emoji: '🥕', word: 'МОРКОВЬ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Морковь»
+  { emoji: require('../../assets/images/words/a1.jpg'), word: 'АРБУЗ', missingIndex: 0, distractors: ['О', 'У', 'И'] }, // Арбуз
 
   // ─── Природа ─────────────────────────────────────────
-  { emoji: '🌲', word: 'ЛЕС', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
-  { emoji: '⛰️', word: 'ГОРА', missingIndex: 0, distractors: ['О', 'У', 'И'] },
-  { emoji: '🏞️', word: 'РЕКА', missingIndex: 0, distractors: ['Н', 'М', 'Т'] },
-  { emoji: '☀️', word: 'СОЛНЦЕ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
-  { emoji: '🌙', word: 'ЛУНА', missingIndex: 0, distractors: ['М', 'Н', 'Р'] },
-  { emoji: '⭐', word: 'ЗВЕЗДА', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
-  { emoji: '☁️', word: 'ОБЛАКО', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
-  { emoji: '❄️', word: 'СНЕГ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
+  { emoji: '🌲', word: 'ЛЕС', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Лес» (d3.jpeg — «Дерево», не подходит)
+  { emoji: '⛰️', word: 'ГОРА', missingIndex: 0, distractors: ['О', 'У', 'И'] }, // TODO: нет картинки «Гора»
+  { emoji: '🏞️', word: 'РЕКА', missingIndex: 0, distractors: ['Н', 'М', 'Т'] }, // TODO: нет картинки «Река»
+  { emoji: '☀️', word: 'СОЛНЦЕ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Солнце»
+  { emoji: '🌙', word: 'ЛУНА', missingIndex: 0, distractors: ['М', 'Н', 'Р'] }, // TODO: нет картинки «Луна»
+  { emoji: '⭐', word: 'ЗВЕЗДА', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Звезда»
+  { emoji: require('../../assets/images/words/o1.jpg'), word: 'ОБЛАКО', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // Облако
+  { emoji: '❄️', word: 'СНЕГ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Снег»
 
   // ─── Техника ─────────────────────────────────────────
-  { emoji: '🚗', word: 'МАШИНА', missingIndex: 0, distractors: ['О', 'У', 'Е'] },
-  { emoji: '🚂', word: 'ПОЕЗД', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
-  { emoji: '✈️', word: 'САМОЛЁТ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
-  { emoji: '🚀', word: 'РАКЕТА', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
-  { emoji: '🤖', word: 'РОБОТ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
-  { emoji: '📱', word: 'ТЕЛЕФОН', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
+  { emoji: '🚗', word: 'МАШИНА', missingIndex: 0, distractors: ['О', 'У', 'Е'] }, // TODO: нет картинки «Машина»
+  { emoji: '🚂', word: 'ПОЕЗД', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Поезд»
+  { emoji: require('../../assets/images/words/c4.jpg'), word: 'САМОЛЁТ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // Самолёт
+  { emoji: require('../../assets/images/words/r3.jpg'), word: 'РАКЕТА', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // Ракета
+  { emoji: '🤖', word: 'РОБОТ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Робот»
+  { emoji: '📱', word: 'ТЕЛЕФОН', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Телефон»
 
   // ─── Дом ─────────────────────────────────────────────
-  { emoji: '🏠', word: 'ДОМ', missingIndex: 0, distractors: ['О', 'М', 'К'] },
-  { emoji: '🪑', word: 'СТУЛ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
-  { emoji: '🛏️', word: 'КРОВАТЬ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
-  { emoji: '🪟', word: 'ОКНО', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
-  { emoji: '🚪', word: 'ДВЕРЬ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
+  { emoji: require('../../assets/images/words/d1.jpeg'), word: 'ДОМ', missingIndex: 0, distractors: ['О', 'М', 'К'] }, // Дом
+  { emoji: '🪑', word: 'СТУЛ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Стул»
+  { emoji: '🛏️', word: 'КРОВАТЬ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Кровать»
+  { emoji: '🪟', word: 'ОКНО', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Окно»
+  { emoji: '🚪', word: 'ДВЕРЬ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Дверь»
 
   // ─── Разное ──────────────────────────────────────────
-  { emoji: '🌲', word: 'ЕЛЬ', missingIndex: 0, distractors: ['Э', 'И', 'Ю'] },
-  { emoji: '🐟', word: 'РЫБА', missingIndex: 0, distractors: ['Л', 'М', 'С'] },
-  { emoji: '🐄', word: 'КОРОВА', missingIndex: 0, distractors: ['Л', 'М', 'Н'] },
-  { emoji: '🥛', word: 'МОЛОКО', missingIndex: 0, distractors: ['А', 'У', 'Ы'] },
-  { emoji: '🐔', word: 'КУРИЦА', missingIndex: 0, distractors: ['Л', 'М', 'Н'] },
-  { emoji: '🐶', word: 'СОБАКА', missingIndex: 0, distractors: ['Р', 'М', 'Т'] },
-  { emoji: '🖼️', word: 'КАРТИНА', missingIndex: 0, distractors: ['Л', 'М', 'Н'] },
-  { emoji: '🌊', word: 'МОРЕ', missingIndex: 0, distractors: ['А', 'У', 'Ы'] },
-  { emoji: '🐐', word: 'КОЗА', missingIndex: 0, distractors: ['О', 'У', 'Ы'] },
+  { emoji: require('../../assets/images/words/ye2.jpg'), word: 'ЕЛЬ', missingIndex: 0, distractors: ['Э', 'И', 'Ю'] }, // Ёлка — та же хвойная ёлочка
+  { emoji: require('../../assets/images/words/r1.jpg'), word: 'РЫБА', missingIndex: 0, distractors: ['Л', 'М', 'С'] }, // Рыба
+  { emoji: require('../../assets/images/words/k1.jpg'), word: 'КОРОВА', missingIndex: 0, distractors: ['Л', 'М', 'Н'] }, // Корова
+  { emoji: '🥛', word: 'МОЛОКО', missingIndex: 0, distractors: ['А', 'У', 'Ы'] }, // TODO: нет картинки «Молоко»
+  { emoji: '🐔', word: 'КУРИЦА', missingIndex: 0, distractors: ['Л', 'М', 'Н'] }, // TODO: p2.jpg — «Петух», не подходит для «Курица»
+  { emoji: require('../../assets/images/words/c3.jpg'), word: 'СОБАКА', missingIndex: 0, distractors: ['Р', 'М', 'Т'] }, // Собака
+  { emoji: '🖼️', word: 'КАРТИНА', missingIndex: 0, distractors: ['Л', 'М', 'Н'] }, // TODO: нет картинки «Картина»
+  { emoji: '🌊', word: 'МОРЕ', missingIndex: 0, distractors: ['А', 'У', 'Ы'] }, // TODO: нет картинки «Море»
+  { emoji: '🐐', word: 'КОЗА', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Коза»
 ];
 
 function shuffle<T>(arr: T[]): T[] {
@@ -175,7 +181,7 @@ let nextId = 1;
 // Эмодзи для «взрыва» при верном ответе (циклично по 6 искрам)
 const SPARK_CHARS = ['✨', '⭐', '🎉'];
 
-// Видео-реакции: кружок над эмодзи-картинкой при ответе
+// Видео-реакции: кружок слева от собираемого слова при ответе (успех / ошибка)
 const SUCCESS_VIDEO = require('../../assets/images/events/success.mp4');
 const SAD_VIDEO = require('../../assets/images/events/sad.mp4');
 const REACTION_SHOW_MS = 1500;
@@ -204,7 +210,7 @@ export default function MissingLetterScreen() {
   // Финальная модалка после 10 правильных (задача 9)
   const [showSummary, setShowSummary] = useState(false);
 
-  // Видео-реакция над эмодзи-картинкой (успех / ошибка)
+  // Видео-реакция слева от слова (успех / ошибка)
   const [reactionVideo, setReactionVideo] = useState<{
     type: 'success' | 'sad';
   } | null>(null);
@@ -303,7 +309,8 @@ export default function MissingLetterScreen() {
     p.loop = false;
     p.muted = true;
   });
-  const reactionSize = r.s(r.isSmall ? 56 : 72);
+  // Компактный размер: видео стоит в одной строке со словом, крупное — вытеснит буквы
+  const reactionSize = r.s(r.isSmall ? 48 : 56);
 
   // Запуск видео при смене источника или реакции, пауза при отсутствии
   useEffect(() => {
@@ -458,10 +465,16 @@ export default function MissingLetterScreen() {
   const topBarH = r.s(r.isSmall ? 44 : 52);
   const hintH = r.s(r.isSmall ? 26 : 32);
 
-  const emojiSize = r.s(r.isSmall ? 60 : r.isTablet ? 130 : 100);
+  // Размер картинки (emojiSize) и рамка — считаются ниже, после wordCharSize
+  // и optionSize: для них нужны высоты всех рядов раскладки, чтобы карточка
+  // не наезжала на слово снизу и кнопки-варианты.
 
   const wordLength = puzzle.word.length;
-  const availW = r.width - paddingH * 2 - r.s(20);
+  // Ширина слова: слово в ряд с видео-котом слева и симметричным пустым
+  // слотом справа (чтобы слово стояло по центру и не прыгало при ответе).
+  // Оба слота вычитаем из доступной ширины — буквы не залезут под видео.
+  const reactionSlotW = reactionSize + r.s(12);
+  const availW = r.width - paddingH * 2 - r.s(20) - reactionSlotW * 2;
   const letterGap = r.s(r.isSmall ? 2 : 4);
   const letterByW = (availW - letterGap * (wordLength - 1)) / wordLength;
   const letterByH = r.height * 0.22;
@@ -489,6 +502,54 @@ export default function MissingLetterScreen() {
 
   // Баннер Яндекс-рекламы — только на вебе (см. AdBanner / study.tsx)
   const bannerHeight = r.isWeb ? 56 : 0;
+
+  // ─── Карточка с картинкой: размер + рамка ────────────
+  // Картинку увеличили примерно в 1.5–2 раза (было 60/100/130):
+  // ребёнок 2–7 лет сначала узнаёт картинку — потом буквы.
+  const emojiBase = r.s(r.isSmall ? 110 : r.isTablet ? 200 : 160);
+  // Рамка-карточка: обводка цветом буквы + «воздух» по бокам
+  const frameBorder = r.s(4);
+  const framePad = r.s(20);
+  const frameChrome = framePad * 2 + frameBorder * 2; // наценка рамки по высоте
+  // Цвет обводки — цвет потерянной буквы (как кнопки вариантов и «Алфавит»)
+  const frameColor = LETTER_COLORS[correctLetter] ?? APP_THEME.accentBlue;
+
+  // Свободная высота emojiArea (flex:1): экран минус ряды раскладки.
+  // Считаем по тем же числам, из которых строится экран; 22 — прогресс-бар
+  // (8+8 отступы + 6 бар); на isSmall варианты переносятся сеткой 2×2 — ряд выше.
+  const optionsRowH = r.isSmall
+    ? optionSize * 2 + optionsGap * 2 + r.s(16)
+    : optionSize + r.s(10) + r.s(16);
+  const emojiAreaH =
+    r.height -
+    (topBarH + 22 + hintH + (wordCharSize + r.s(10) + r.s(12)) + optionsRowH + bannerHeight) -
+    r.s(8); // 8 — страховочный зазор
+
+  // След старой картинки без рамки: на плотных экранах (телефон в landscape —
+  // см. orientation.ts, там жёсткий лок) места мало, и эмодзи уже наезжал на ряды.
+  // Белая карточка не должна занимать БОЛЬШЕ места, чем занимал эмодзи, — не усугубляем.
+  const oldFootprint = r.s(r.isSmall ? 60 : r.isTablet ? 130 : 100);
+  // Итог: картинка крупная, но не больше свободного места и 28% высоты экрана
+  const emojiSize = Math.max(
+    r.s(40),
+    Math.min(
+      emojiBase,
+      r.height * 0.28,
+      Math.max(oldFootprint, Math.min(emojiAreaH, r.height * 0.34)) - frameChrome,
+    ),
+  );
+  const frameSize = emojiSize + frameChrome;
+
+  // L-уголки по углам рамки (как на карточках «Алфавита»): позиция + бортики
+  const cornerInset = r.s(10);
+  const cornerLen = r.s(18);
+  const cornerW = r.s(3);
+  const frameCorners = [
+    { top: cornerInset, left: cornerInset, borderTopWidth: cornerW, borderLeftWidth: cornerW },
+    { top: cornerInset, right: cornerInset, borderTopWidth: cornerW, borderRightWidth: cornerW },
+    { bottom: cornerInset, left: cornerInset, borderBottomWidth: cornerW, borderLeftWidth: cornerW },
+    { bottom: cornerInset, right: cornerInset, borderBottomWidth: cornerW, borderRightWidth: cornerW },
+  ];
 
   // ─── Инициализация раунда ─────────────────────────────
   useEffect(() => {
@@ -632,7 +693,7 @@ export default function MissingLetterScreen() {
         // Обновляем рекорд серии
         updateBestScore('missingStreak', newStreak, 'max');
 
-        // Видео-реакция: success над эмодзи-картинкой
+        // Видео-реакция: success слева от слова
         showReaction('success');
 
         // Озвучка серии при достижениях (задача 2)
@@ -749,7 +810,7 @@ export default function MissingLetterScreen() {
           rate: 1.0,
         });
 
-        // Видео-реакция: sad над эмодзи-картинкой
+        // Видео-реакция: sad слева от слова
         showReaction('sad');
 
         // Сбрасываем серию при ошибке (задача 2)
@@ -981,42 +1042,71 @@ export default function MissingLetterScreen() {
           Какая буква потерялась?
         </Text>
 
-        {/* Эмодзи + взрыв искр при верном ответе (задача 6) */}
+        {/* Карточка с картинкой слова + взрыв искр при верном ответе (задача 6) */}
         <View style={styles.emojiArea} {...swipePanResponder.panHandlers}>
           <Reanimated.View style={[styles.emojiWrapper, swipeAnimatedStyle]}>
-            <Animated.Text style={[{ fontSize: emojiSize }, { transform: [{ scale: emojiPulse }] }]}>
-              {puzzle.emoji}
-            </Animated.Text>
+            {/* Карточка-рамка: обводка цветом потерянной буквы, мягкая тень,
+                светлый фон. Пульс emojiPulse перенесён на карточку — при верном
+                ответе «дышит» вся карточка, картинка не вылезает за рамку. */}
+            <Animated.View
+              style={[
+                styles.puzzleFrame,
+                {
+                  width: frameSize,
+                  height: frameSize,
+                  borderRadius: r.s(r.isSmall ? 24 : 32),
+                  borderWidth: frameBorder,
+                  borderColor: frameColor,
+                  transform: [{ scale: emojiPulse }],
+                },
+              ]}
+            >
+              {/* мягкое свечение за картинкой — в тон буквы (приём DisplayCard) */}
+              <View
+                style={[
+                  styles.frameGlow,
+                  {
+                    width: emojiSize + r.s(12),
+                    height: emojiSize + r.s(12),
+                    borderRadius: r.s(20),
+                    backgroundColor: hexToRgba(frameColor, 0.12),
+                  },
+                ]}
+              />
+              {typeof puzzle.emoji === 'string' ? (
+                // Fallback: подходящей картинки нет — показываем эмодзи
+                <Text style={{ fontSize: emojiSize }}>{puzzle.emoji}</Text>
+              ) : (
+                // Картинка из assets/images/words (те же, что в «Алфавите»);
+                // пульсация — на самой карточке-рамке (см. выше)
+                <Image
+                  source={puzzle.emoji}
+                  style={{ width: emojiSize, height: emojiSize }}
+                  resizeMode="contain"
+                  accessibilityLabel={puzzle.word}
+                />
+              )}
+              {/* декоративные L-уголки по углам рамки */}
+              {frameCorners.map((pos, i) => (
+                <View
+                  key={i}
+                  pointerEvents="none"
+                  style={[
+                    styles.frameCorner,
+                    { width: cornerLen, height: cornerLen, borderColor: frameColor },
+                    pos,
+                  ]}
+                />
+              ))}
+            </Animated.View>
           </Reanimated.View>
 
-          {/* Видео-реакция над эмодзи-картинкой (успех / ошибка) */}
-          {reactionVideo && reactionPlayer && (
-            <Reanimated.View
-              style={[
-                styles.reactionWrap,
-                {
-                  width: reactionSize,
-                  height: reactionSize,
-                  borderRadius: reactionSize / 2,
-                  top: r.s(8),
-                  right: r.s(8),
-                },
-                reactionStyle,
-              ]}
-              pointerEvents="none"
-            >
-              <VideoView
-                player={reactionPlayer}
-                style={{ width: reactionSize, height: reactionSize, borderRadius: reactionSize / 2 }}
-                contentFit="cover"
-                nativeControls={false}
-              />
-            </Reanimated.View>
-          )}
           {/* тот же приём, что в study/LetterCell: absolute-дочерние элементы
               центрируются flex-родителем, летят только transform-ами */}
           {sparks.map((sp, si) => {
-            const travel = r.s(r.isSmall ? 60 : 90);
+            // дальность полёта — не меньше 0.7 рамки: искры вылетают за края
+            // карточки, а не «тлеют» под ней (карточка стала крупнее)
+            const travel = Math.max(r.s(r.isSmall ? 60 : 90), frameSize * 0.7);
             const dx = Math.cos(sp.angle) * travel;
             const dy = Math.sin(sp.angle) * travel;
             return (
@@ -1079,17 +1169,48 @@ export default function MissingLetterScreen() {
           </View>
         </View>
 
-        {/* Слово с пропуском */}
-        <View
-          style={[
-            styles.wordRow,
-            {
-              marginBottom: r.s(12),
-              minHeight: wordCharSize + r.s(10),
-            },
-          ]}
-        >
-          {renderWord()}
+        {/* Слово с пропуском; слева — видео-реакция кота (успех / ошибка).
+            Слот занят всегда: при показе видео ничего не сдвигается,
+            длинное слово не наползает на кота (учтено в availW) */}
+        <View style={styles.wordLine}>
+          <View style={[styles.reactionSlot, { width: reactionSlotW, height: reactionSize }]}>
+            {reactionVideo && reactionPlayer && (
+              <Reanimated.View
+                style={[
+                  styles.reactionWrap,
+                  {
+                    width: reactionSize,
+                    height: reactionSize,
+                    borderRadius: reactionSize / 2,
+                  },
+                  reactionStyle,
+                ]}
+                pointerEvents="none"
+              >
+                <VideoView
+                  player={reactionPlayer}
+                  style={{ width: reactionSize, height: reactionSize, borderRadius: reactionSize / 2 }}
+                  contentFit="cover"
+                  nativeControls={false}
+                />
+              </Reanimated.View>
+            )}
+          </View>
+
+          <View
+            style={[
+              styles.wordRow,
+              {
+                marginBottom: r.s(12),
+                minHeight: wordCharSize + r.s(10),
+              },
+            ]}
+          >
+            {renderWord()}
+          </View>
+
+          {/* симметричный пустый слот справа — слово остаётся по центру */}
+          <View style={{ width: reactionSlotW }} />
         </View>
 
         {/* Варианты букв */}
@@ -1281,9 +1402,39 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 
-  reactionWrap: {
+  // ─── Карточка-рамка вокруг картинки («Буква потерялась») ───
+  // Карточка: светлый фон, мягкая тень, скругление; обводка цветом буквы,
+  // ширина/высота/радиус — инлайном, от раскладки экрана (см. frameSize)
+  puzzleFrame: {
+    backgroundColor: APP_THEME.surface,
+    justifyContent: 'center',
+    alignItems: 'center',
+    ...SIZES.shadowLg,
+    overflow: 'hidden', // скругляет jpg-картинку по радиусу карточки
+  },
+  // Мягкое свечение за картинкой — тон буквы (цвет — инлайном)
+  frameGlow: {
+    position: 'absolute', // центрируется flex-родителем (приём как у искр)
+  },
+  // L-уголок рамки: позиция и бортики — инлайном (frameCorners)
+  frameCorner: {
     position: 'absolute',
-    zIndex: 100,
+  },
+
+  // Ряд: [слот видео] [слово по центру] [пустой слот] — видео на уровне слова
+  wordLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  // Постоянный слот под видео-кота: ширина зарезервирована, пока видео нет — пусто
+  reactionSlot: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  reactionWrap: {
     overflow: 'hidden',
     ...SIZES.shadowLg,
     borderWidth: 2,

@@ -829,11 +829,26 @@ export default function StudyScreen() {
 
       <SafeAreaView style={styles.safeArea}>
         <View ref={rootRef} style={styles.root}>
-          <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+          {/* Единая строка-топбар: BackButton слева, прогресс-бар справа от него.
+              maxWidth ограничивает строку как content (веб), а maxWidth бара гасит
+              вылет пульса scale 1.06 за экран и наезд на кнопку. */}
+          <View
+            style={[
+              styles.topBar,
+              {
+                minHeight: topBarH,
+                width: '100%',
+                maxWidth: contentMaxW,
+                alignSelf: 'center',
+                paddingHorizontal: paddingH,
+                gap: r.s(r.isSmall ? 8 : 12),
+              },
+            ]}
+          >
             <BackButton onPress={hideWelcome} />
             <Animated.View
               ref={progressRef}
-              style={[styles.progressBarContainer, { flex: 1, marginLeft: 12 }, progressPulseStyle]}
+              style={[styles.progressBarContainer, { flex: 1, maxWidth: 420 }, progressPulseStyle]}
             >
               <View style={styles.progressBarTrack}>
                 <Animated.View style={[styles.progressBarFill, progressStyle]} />

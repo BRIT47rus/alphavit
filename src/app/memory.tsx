@@ -1,38 +1,122 @@
 import * as Speech from 'expo-speech';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import BackButton from '../components/BackButton';
 import GradientBackground from '../components/GradientBackground';
+import Confetti from '../components/study/Confetti';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
-import { addStars, getStars } from '../utils/storage';
+import { addStars, getBestScores, getStars, updateBestScore } from '../utils/storage';
+import { useReduceMotion } from '../utils/motion';
+import { LETTER_COLORS } from '../utils/studyColors';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 
 import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
 
-// ─── Пары ────────────────────────────────────────────────
-type Pair = {
-  emoji: string;
-  letter: string;
-  syllables: string[];
-  color: string;
+// ─── Режимы игры: эмодзи ↔ буквы ─────────────────────────
+type GameMode = 'emoji' | 'letter';
+
+// Ключ AsyncStorage для сохранения выбранного режима (задача 1)
+const MODE_KEY = '@alphabet_memory_mode';
+
+// Элемент пула: эмодзи со словом и слогами — или просто буква
+type PoolEntry = {
+  value: string; // что нарисовано на карточке (эмодзи или буква)
+  word?: string; // слово целиком (режим эмодзи — для баннера)
+  syllables?: string[]; // слоги слова (режим эмодзи — для баннера)
 };
 
-const PAIRS: Pair[] = [
-  { emoji: '🍉', letter: 'А', syllables: ['АР', 'БУЗ'], color: APP_THEME.accentRed },
-  { emoji: '🍌', letter: 'Б', syllables: ['БА', 'НАН'], color: APP_THEME.accentGold },
-  { emoji: '🏠', letter: 'Д', syllables: ['ДОМ'], color: APP_THEME.accentBlue },
-  { emoji: '🌙', letter: 'Л', syllables: ['ЛУ', 'НА'], color: APP_THEME.accentPurple },
-  { emoji: '🐟', letter: 'Р', syllables: ['РЫ', 'БА'], color: APP_THEME.accentCyan },
-  { emoji: '🐱', letter: 'К', syllables: ['КОТ'], color: APP_THEME.accentGreen },
+// ─── Пулы значений (задача 2: разнообразие) ──────────────
+// Каждый эмодзи знает своё слово и слоги — баннер со слогами
+// теперь работает для ЛЮБОЙ выпавшей пары, а не для шести старых.
+const EMOJI_POOL: PoolEntry[] = [
+  // Животные
+  { value: '🐱', word: 'КОТ', syllables: ['КОТ'] },
+  { value: '🐶', word: 'ПЁС', syllables: ['ПЁС'] },
+  { value: '🐭', word: 'МЫШКА', syllables: ['МЫШ', 'КА'] },
+  { value: '🐰', word: 'ЗАЯЦ', syllables: ['ЗА', 'ЯЦ'] },
+  { value: '🐻', word: 'МИШКА', syllables: ['МИШ', 'КА'] },
+  { value: '🐼', word: 'ПАНДА', syllables: ['ПАН', 'ДА'] },
+  { value: '🦊', word: 'ЛИСА', syllables: ['ЛИ', 'СА'] },
+  { value: '🐯', word: 'ТИГР', syllables: ['ТИГР'] },
+  { value: '🦁', word: 'ЛЕВ', syllables: ['ЛЕВ'] },
+  { value: '🐸', word: 'ЖАБА', syllables: ['ЖА', 'БА'] },
+  { value: '🐷', word: 'СВИНКА', syllables: ['СВИН', 'КА'] },
+  { value: '🐮', word: 'КОРОВА', syllables: ['КО', 'РО', 'ВА'] },
+  { value: '🐵', word: 'МАРТЫШКА', syllables: ['МАР', 'ТЫШ', 'КА'] },
+  { value: '🐔', word: 'КУРИЦА', syllables: ['КУ', 'РИ', 'ЦА'] },
+  { value: '🦉', word: 'СОВА', syllables: ['СО', 'ВА'] },
+  { value: '🐧', word: 'ПИНГВИН', syllables: ['ПИН', 'ГВИН'] },
+  { value: '🐟', word: 'РЫБА', syllables: ['РЫ', 'БА'] },
+  { value: '🐢', word: 'ЧЕРЕПАХА', syllables: ['ЧЕ', 'РЕ', 'ПА', 'ХА'] },
+  { value: '🦋', word: 'БАБОЧКА', syllables: ['БА', 'БОЧ', 'КА'] },
+  { value: '🐘', word: 'СЛОН', syllables: ['СЛОН'] },
+  // Фрукты
+  { value: '🍉', word: 'АРБУЗ', syllables: ['АР', 'БУЗ'] },
+  { value: '🍌', word: 'БАНАН', syllables: ['БА', 'НАН'] },
+  { value: '🍎', word: 'ЯБЛОКО', syllables: ['ЯБ', 'ЛО', 'КО'] },
+  { value: '🍇', word: 'ВИНОГРАД', syllables: ['ВИ', 'НО', 'ГРАД'] },
+  { value: '🍓', word: 'КЛУБНИКА', syllables: ['КЛУБ', 'НИ', 'КА'] },
+  { value: '🍊', word: 'АПЕЛЬСИН', syllables: ['А', 'ПЕЛЬ', 'СИН'] },
+  { value: '🍋', word: 'ЛИМОН', syllables: ['ЛИ', 'МОН'] },
+  { value: '🍒', word: 'ВИШНЯ', syllables: ['ВИШ', 'НЯ'] },
+  { value: '🍑', word: 'ПЕРСИК', syllables: ['ПЕР', 'СИК'] },
+  { value: '🥝', word: 'КИВИ', syllables: ['КИ', 'ВИ'] },
+  // Природа
+  { value: '🌙', word: 'ЛУНА', syllables: ['ЛУ', 'НА'] },
+  { value: '☀️', word: 'СОЛНЦЕ', syllables: ['СОЛН', 'ЦЕ'] },
+  { value: '🌲', word: 'ЁЛКА', syllables: ['ЁЛ', 'КА'] },
+  { value: '🌺', word: 'ЦВЕТОК', syllables: ['ЦВЕ', 'ТОК'] },
+  { value: '🌷', word: 'ТЮЛЬПАН', syllables: ['ТЮЛЬ', 'ПАН'] },
+  { value: '🍄', word: 'ГРИБ', syllables: ['ГРИБ'] },
+  { value: '🌈', word: 'РАДУГА', syllables: ['РА', 'ДУ', 'ГА'] },
+  { value: '⭐', word: 'ЗВЕЗДА', syllables: ['ЗВЕЗ', 'ДА'] },
+  { value: '☁️', word: 'ОБЛАКО', syllables: ['ОБ', 'ЛА', 'КО'] },
+  // Транспорт
+  { value: '🚗', word: 'МАШИНА', syllables: ['МА', 'ШИ', 'НА'] },
+  { value: '🚌', word: 'АВТОБУС', syllables: ['АВ', 'ТО', 'БУС'] },
+  { value: '🚕', word: 'ТАКСИ', syllables: ['ТАК', 'СИ'] },
+  { value: '✈️', word: 'САМОЛЁТ', syllables: ['СА', 'МО', 'ЛЁТ'] },
+  { value: '🚀', word: 'РАКЕТА', syllables: ['РА', 'КЕ', 'ТА'] },
+  { value: '🚂', word: 'ПАРАВОЗ', syllables: ['ПА', 'РА', 'ВОЗ'] },
+  { value: '⛵', word: 'ПАРУСНИК', syllables: ['ПА', 'РУС', 'НИК'] },
+  { value: '🚁', word: 'ВЕРТОЛЁТ', syllables: ['ВЕР', 'ТО', 'ЛЁТ'] },
+  { value: '🏍️', word: 'МОТОЦИКЛ', syllables: ['МО', 'ТО', 'ЦИКЛ'] },
 ];
+
+// Режим букв — только кириллица (требование задачи 1)
+const LETTER_POOL: PoolEntry[] = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'.split('').map((l) => ({
+  value: l,
+}));
+
+// Сколько уникальных пар в раунде (сетка 4×3 = 12 карточек, по 2 каждой)
+const UNIQUE_PAIRS = 6;
+
+// Палитра цветов пар в режиме эмодзи — только токены темы
+// (правило дизайн-системы: никаких hex в экранах)
+const PAIR_PALETTE = [
+  APP_THEME.accentRed,
+  APP_THEME.accentGold,
+  APP_THEME.accentBlue,
+  APP_THEME.accentGreen,
+  APP_THEME.accentPurple,
+  APP_THEME.accentCyan,
+];
+
+// Цвет пары: буквы — из LETTER_COLORS, эмодзи — из палитры по номеру пары
+function pairColor(mode: GameMode, item: PoolEntry, pairId: number): string {
+  if (mode === 'letter') return LETTER_COLORS[item.value] ?? APP_THEME.accentYellow;
+  return PAIR_PALETTE[pairId % PAIR_PALETTE.length];
+}
 
 type Card = {
   id: number;
-  pairId: number;
-  emoji: string;
-  color: string;
+  pairId: number; // индекс пары в раунде (0..5)
+  kind: GameMode; // режим карточки — выбирает стиль текста на лице
+  value: string; // эмодзи или буква
+  color: string; // цвет открытой карточки (токен из APP_THEME)
 };
 
 function shuffle<T>(arr: T[]): T[] {
@@ -44,14 +128,28 @@ function shuffle<T>(arr: T[]): T[] {
   return a;
 }
 
-function createDeck(): Card[] {
-  const cards: Card[] = [];
-  let id = 1;
-  PAIRS.forEach((pair, pairId) => {
-    cards.push({ id: id++, pairId, emoji: pair.emoji, color: pair.color });
-    cards.push({ id: id++, pairId, emoji: pair.emoji, color: pair.color });
+// Случайно выбрать N уникальных элементов пула (задача 2)
+function pickRandomSet<T>(pool: T[], count: number): T[] {
+  return shuffle(pool).slice(0, count);
+}
+
+// Собрать колоду раунда: 6 случайных значений из пула, каждое дважды,
+// перемешать. Возвращает и карточки, и выбранный набор (для панелей/баннера).
+function createDeck(mode: GameMode): { deck: Card[]; roundSet: PoolEntry[] } {
+  const pool = mode === 'emoji' ? EMOJI_POOL : LETTER_POOL;
+  const roundSet = pickRandomSet(pool, UNIQUE_PAIRS);
+  const doubled: PoolEntry[] = [...roundSet, ...roundSet];
+  const deck: Card[] = shuffle(doubled).map((entry, idx) => {
+    const pairId = roundSet.findIndex((e) => e.value === entry.value);
+    return {
+      id: idx + 1,
+      pairId,
+      kind: mode,
+      value: entry.value,
+      color: pairColor(mode, entry, pairId),
+    };
   });
-  return shuffle(cards);
+  return { deck, roundSet };
 }
 
 const COLS = 4;
@@ -62,6 +160,10 @@ type CardViewProps = {
   card: Card;
   isFaceUp: boolean;
   isMatched: boolean;
+  isWrong: boolean; // карточка из неверной пары — трясём перед закрытием
+  reduceMotion: boolean; // системная настройка «Уменьшить движение»
+  entryIndex: number; // позиция карточки — задержка каскадного появления
+  roundId: number; // номер раунда — перезапуск каскада на каждой раздаче
   onPress: () => void;
   size: number;
   gap: number;
@@ -74,6 +176,10 @@ function CardView({
   card,
   isFaceUp,
   isMatched,
+  isWrong,
+  reduceMotion,
+  entryIndex,
+  roundId,
   onPress,
   size,
   gap,
@@ -82,14 +188,81 @@ function CardView({
   borderRadius,
 }: CardViewProps) {
   const flipAnim = useRef(new Animated.Value(isFaceUp ? 1 : 0)).current;
+  // Каскадное появление (задача 4.6): scale — пружинка, opacity — fade
+  const appearScale = useRef(new Animated.Value(1)).current;
+  const appearOpacity = useRef(new Animated.Value(1)).current;
+  // Пульс совпадения и «поселение» пары (задача 4.4 / 5.10)
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+  // Тряска при ошибке (задача 4.7)
+  const shakeAnim = useRef(new Animated.Value(0)).current;
 
+  // 3D-переворот (rotateY + perspective) — при reduceMotion мгновенный
   useEffect(() => {
     Animated.timing(flipAnim, {
       toValue: isFaceUp ? 1 : 0,
-      duration: 320,
+      duration: reduceMotion ? 0 : 320,
       useNativeDriver: true,
     }).start();
-  }, [isFaceUp, flipAnim]);
+  }, [isFaceUp, flipAnim, reduceMotion]);
+
+  // Каскадное появление: каждая карточка с задержкой entryIndex * 45 мс
+  useEffect(() => {
+    if (reduceMotion) {
+      appearScale.setValue(1);
+      appearOpacity.setValue(1);
+      return;
+    }
+    appearScale.setValue(0);
+    appearOpacity.setValue(0);
+    Animated.parallel([
+      Animated.sequence([
+        Animated.delay(entryIndex * 45),
+        Animated.spring(appearScale, {
+          toValue: 1,
+          friction: 5,
+          tension: 120,
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.sequence([
+        Animated.delay(entryIndex * 45),
+        Animated.timing(appearOpacity, { toValue: 1, duration: 180, useNativeDriver: true }),
+      ]),
+    ]).start();
+  }, [roundId, entryIndex, reduceMotion, appearScale, appearOpacity]);
+
+  // Совпадение: пружинка 1 → 1.15 → 0.95 (успокоившаяся пара — 5.10)
+  useEffect(() => {
+    if (isMatched) {
+      if (reduceMotion) {
+        pulseAnim.setValue(0.95);
+        return;
+      }
+      Animated.sequence([
+        Animated.timing(pulseAnim, { toValue: 1.15, duration: 140, useNativeDriver: true }),
+        Animated.timing(pulseAnim, { toValue: 0.95, duration: 220, useNativeDriver: true }),
+      ]).start();
+    } else {
+      // Сброс при новом раунде (карточки переиспользуются по id)
+      pulseAnim.setValue(1);
+    }
+  }, [isMatched, reduceMotion, pulseAnim]);
+
+  // Ошибка: тряска translateX ±5px перед закрытием
+  useEffect(() => {
+    if (!isWrong) return;
+    if (reduceMotion) {
+      shakeAnim.setValue(0);
+      return;
+    }
+    Animated.sequence([
+      Animated.timing(shakeAnim, { toValue: 5, duration: 50, useNativeDriver: true }),
+      Animated.timing(shakeAnim, { toValue: -5, duration: 80, useNativeDriver: true }),
+      Animated.timing(shakeAnim, { toValue: 5, duration: 80, useNativeDriver: true }),
+      Animated.timing(shakeAnim, { toValue: -5, duration: 80, useNativeDriver: true }),
+      Animated.timing(shakeAnim, { toValue: 0, duration: 60, useNativeDriver: true }),
+    ]).start();
+  }, [isWrong, reduceMotion, shakeAnim]);
 
   const frontRotate = flipAnim.interpolate({
     inputRange: [0, 1],
@@ -106,38 +279,68 @@ function CardView({
       onPress={onPress}
       disabled={isFaceUp || isMatched}
       style={{ width: size, height: size, margin: gap / 2 }}
+      accessibilityRole="button"
+      accessibilityLabel={isFaceUp ? `Карточка ${card.value}` : 'Закрытая карточка'}
     >
-      <View style={{ width: size, height: size, position: 'relative' }}>
+      {/* Слой 1: каскадное появление */}
+      <Animated.View
+        style={{
+          width: size,
+          height: size,
+          opacity: appearOpacity,
+          transform: [{ scale: appearScale }],
+        }}
+      >
+        {/* Слой 2: пульс совпадения + тряска ошибки */}
         <Animated.View
-          style={[
-            styles.cardFace,
-            styles.cardBackFace,
-            {
-              width: size,
-              height: size,
-              borderRadius,
-              transform: [{ perspective: 1000 }, { rotateY: frontRotate }],
-            },
-          ]}
+          style={{
+            width: size,
+            height: size,
+            transform: [{ scale: pulseAnim }, { translateX: shakeAnim }],
+          }}
         >
-          <Text style={[styles.cardQuestion, { fontSize: questionSize }]}>?</Text>
-        </Animated.View>
+          <View style={{ width: size, height: size, position: 'relative' }}>
+            {/* Рубашка — синяя с большим белым «?» (задача 5.1) */}
+            <Animated.View
+              style={[
+                styles.cardFace,
+                styles.cardBackFace,
+                {
+                  width: size,
+                  height: size,
+                  borderRadius,
+                  transform: [{ perspective: 1000 }, { rotateY: frontRotate }],
+                },
+              ]}
+            >
+              <Text style={[styles.cardQuestion, { fontSize: questionSize }]}>?</Text>
+            </Animated.View>
 
-        <Animated.View
-          style={[
-            styles.cardFace,
-            {
-              width: size,
-              height: size,
-              borderRadius,
-              backgroundColor: isMatched ? APP_THEME.accentGreen : card.color,
-              transform: [{ perspective: 1000 }, { rotateY: backRotate }],
-            },
-          ]}
-        >
-          <Text style={[styles.cardEmoji, { fontSize: emojiSize }]}>{card.emoji}</Text>
+            {/* Лицо — цвет пары (5.2); у совпавших — зелёная рамка и приглушение (5.10) */}
+            <Animated.View
+              style={[
+                styles.cardFace,
+                {
+                  width: size,
+                  height: size,
+                  borderRadius,
+                  backgroundColor: card.color,
+                  borderWidth: isMatched ? 3 : 0,
+                  borderColor: APP_THEME.accentGreen,
+                  opacity: isMatched ? 0.85 : 1,
+                  transform: [{ perspective: 1000 }, { rotateY: backRotate }],
+                },
+              ]}
+            >
+              {card.kind === 'letter' ? (
+                <Text style={[styles.cardLetter, { fontSize: emojiSize }]}>{card.value}</Text>
+              ) : (
+                <Text style={[styles.cardEmoji, { fontSize: emojiSize }]}>{card.value}</Text>
+              )}
+            </Animated.View>
+          </View>
         </Animated.View>
-      </View>
+      </Animated.View>
     </TouchableOpacity>
   );
 }
@@ -146,47 +349,72 @@ function CardView({
 export default function MemoryScreen() {
   const router = useRouter();
   const r = useResponsive();
+  const reduceMotion = useReduceMotion();
 
-  const [deck, setDeck] = useState<Card[]>(() => createDeck());
+  // Колода и набор пар текущего раунда (для панелей и баннера)
+  const [board, setBoard] = useState(() => createDeck('emoji'));
+  const deck = board.deck;
+  const roundSet = board.roundSet;
+  const [roundId, setRoundId] = useState(0); // номер раунда — триггер каскада
+  const [mode, setMode] = useState<GameMode>('emoji');
   const [flipped, setFlipped] = useState<number[]>([]);
   const [matchedPairs, setMatchedPairs] = useState<Set<number>>(new Set());
+  const [wrongIds, setWrongIds] = useState<number[]>([]); // пара с ошибкой — тряска
   const [stars, setStars] = useState(0);
   const [moves, setMoves] = useState(0);
+  const [bestMoves, setBestMoves] = useState<number | null>(null);
   const [allDone, setAllDone] = useState(false);
-  const [bannerPair, setBannerPair] = useState<Pair | null>(null);
+  const [bannerItem, setBannerItem] = useState<PoolEntry | null>(null);
+  const [confettiTrigger, setConfettiTrigger] = useState(0);
+  const [bonusToast, setBonusToast] = useState(0); // счётчик показа «+1 ⭐»
 
   const bannerOpacity = useRef(new Animated.Value(0)).current;
   const bannerScale = useRef(new Animated.Value(0.6)).current;
+  // Пружинка победной модалки (задача 5.9)
+  const winScale = useRef(new Animated.Value(0)).current;
+  const winOpacity = useRef(new Animated.Value(0)).current;
+  // Всплывающий «+1 ⭐» за серию (задача 3)
+  const bonusOpacity = useRef(new Animated.Value(0)).current;
+  const bonusRise = useRef(new Animated.Value(0)).current;
 
   const flippedRef = useRef<number[]>([]);
   flippedRef.current = flipped;
+  const modeRef = useRef<GameMode>('emoji');
+  modeRef.current = mode;
   const checkingRef = useRef(false);
   const pendingTimeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  // Счётчики для обработчиков — через ref, чтобы не ловить stale-замыкания
+  const movesRef = useRef(0);
+  const matchedCountRef = useRef(0);
+  const streakRef = useRef(0); // серия верных пар подряд (для бонусных звёзд)
 
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
   const topBarH = r.s(r.isSmall ? 44 : 52);
+  const hintH = r.s(r.isSmall ? 14 : 20); // строка-подсказка «Найди пары!» (5.6)
 
   const panelW = r.isSmall ? r.s(78) : r.isTablet ? r.s(150) : r.s(110);
   const colGap = r.s(8);
 
   const availW = r.width - panelW * 2 - paddingH * 2 - colGap * 2;
-  const availH = r.height - topBarH - r.s(8);
+  const availH = r.height - topBarH - hintH - r.s(8);
 
-  const gap = r.isSmall ? 3 : 5;
+  // Gap между карточками увеличен, чтобы сетка «дышала» (задача 5.5);
+  // на маленьких телефонах — компактнее, чтобы карточки не съёжились
+  const gap = r.isSmall ? 6 : 10;
   const cardByW = (availW - gap * (COLS - 1)) / COLS;
   const cardByH = (availH - gap * (ROWS - 1)) / ROWS;
   const cardSize = Math.max(40, Math.floor(Math.min(cardByW, cardByH)));
 
   const cardEmojiSize = Math.floor(cardSize * 0.6);
   const cardQuestionSize = Math.floor(cardSize * 0.5);
-  const cardRadius = r.isSmall ? 8 : 12;
+  // Мягкое «детское» скругление ~20% размера карточки (задача 5.3)
+  const cardRadius = Math.round(cardSize * 0.2);
 
   const panelTitleSize = r.s(r.isSmall ? 9 : 12);
 
   const collectSize = r.isSmall ? (panelW - r.s(10)) / 2 : (panelW - r.s(14)) / 2;
   const collectEmojiSize = r.s(r.isSmall ? 14 : r.isTablet ? 32 : 24);
-  const collectLetterSize = r.s(r.isSmall ? 10 : r.isTablet ? 18 : 14);
   const collectQuestionSize = r.s(r.isSmall ? 12 : r.isTablet ? 20 : 16);
 
   const pairsCircleSize = r.s(r.isSmall ? 50 : r.isTablet ? 110 : 82);
@@ -194,7 +422,12 @@ export default function MemoryScreen() {
   const pairsTotalSize = r.s(r.isSmall ? 8 : 11);
   const statH = r.s(r.isSmall ? 18 : r.isTablet ? 30 : 24);
   const statLabelSize = r.s(r.isSmall ? 8 : r.isTablet ? 12 : 10);
-  const statValueSize = r.s(r.isSmall ? 10 : r.isTablet ? 16 : 13);
+  // Счётчики крупнее: меньше текста, больше эмодзи и цифр (задача 5.7)
+  const statValueSize = r.s(r.isSmall ? 12 : r.isTablet ? 20 : 16);
+  // Переключатель режима (задача 1) — по образцу match3
+  const modeBtnH = r.s(r.isSmall ? 28 : r.isTablet ? 46 : 36);
+  const modeIconSize = r.s(r.isSmall ? 12 : r.isTablet ? 20 : 16);
+  const modeLabelSize = r.s(r.isSmall ? 10 : r.isTablet ? 14 : 12);
   const restartIconSize = r.s(r.isSmall ? 14 : 20);
   const restartLabelSize = r.s(r.isSmall ? 8 : 11);
   const restartBtnH = r.s(r.isSmall ? 30 : r.isTablet ? 50 : 40);
@@ -202,10 +435,9 @@ export default function MemoryScreen() {
   const backBtnSize = r.s(r.isSmall ? 26 : 32);
   const topTitleSize = r.s(r.isSmall ? 15 : 20);
 
-  const bannerEmojiSize = r.s(r.isSmall ? 32 : r.isTablet ? 64 : 48);
-  const bannerLetterSize = r.s(r.isSmall ? 36 : r.isTablet ? 76 : 56);
+  const bannerValueSize = r.s(r.isSmall ? 40 : r.isTablet ? 80 : 60);
+  const bannerWordSize = r.s(r.isSmall ? 16 : r.isTablet ? 32 : 24);
   const bannerSyllSize = r.s(r.isSmall ? 20 : r.isTablet ? 38 : 28);
-  const bannerDashSize = bannerSyllSize;
   const bannerPadding = r.s(r.isSmall ? 20 : r.isTablet ? 36 : 28);
   const bannerRadius = r.s(r.isSmall ? 18 : 24);
   const bannerMinW = r.s(r.isSmall ? 160 : r.isTablet ? 300 : 240);
@@ -214,6 +446,8 @@ export default function MemoryScreen() {
     useCallback(() => {
       refreshSoundSettings();
       getStars().then(setStars);
+      // Рекорд «Мемори» — минимум ходов (пишется в таблицу трофеев)
+      getBestScores().then((best) => setBestMoves(best.memoryMoves ?? null));
       return () => {
         pendingTimeoutsRef.current.forEach(clearTimeout);
         pendingTimeoutsRef.current = [];
@@ -228,9 +462,11 @@ export default function MemoryScreen() {
     return id;
   }, []);
 
-  const showWordBanner = useCallback(
-    (pair: Pair, onComplete: () => void) => {
-      setBannerPair(pair);
+  // Баннер при совпадении: эмодзи → слово → слоги (или просто буква).
+  // По окончании речи баннер прячется и разблокирует поле.
+  const showMatchBanner = useCallback(
+    (item: PoolEntry, onComplete: () => void) => {
+      setBannerItem(item);
       bannerOpacity.setValue(0);
       bannerScale.setValue(0.6);
 
@@ -248,24 +484,38 @@ export default function MemoryScreen() {
         }),
       ]).start();
 
-      Speech.stop();
-      Speech.speak(`Буква ${pair.letter}`, {
-        language: 'ru-RU',
-        pitch: 1.1,
-        rate: 0.9,
-      });
+      let hideAt: number;
+      if (item.syllables && item.syllables.length > 0) {
+        // Эмодзи-режим: «Буква К» (первая буква слова) + слоги по одному
+        Speech.stop();
+        Speech.speak(`Буква ${item.word?.[0] ?? ''}`, {
+          language: 'ru-RU',
+          pitch: 1.1,
+          rate: 0.9,
+        });
 
-      let delay = 800;
-      pair.syllables.forEach((syl) => {
-        schedule(() => {
-          Speech.speak(syl, {
-            language: 'ru-RU',
-            pitch: 1.1,
-            rate: 0.8,
-          });
-        }, delay);
-        delay += 750;
-      });
+        let delay = 800;
+        item.syllables.forEach((syl) => {
+          schedule(() => {
+            Speech.speak(syl, {
+              language: 'ru-RU',
+              pitch: 1.1,
+              rate: 0.8,
+            });
+          }, delay);
+          delay += 750;
+        });
+        hideAt = delay + 400;
+      } else {
+        // Режим букв: просто «Буква М» — баннер заметно короче
+        Speech.stop();
+        Speech.speak(`Буква ${item.value}`, {
+          language: 'ru-RU',
+          pitch: 1.1,
+          rate: 0.9,
+        });
+        hideAt = 1500;
+      }
 
       schedule(() => {
         Animated.parallel([
@@ -280,32 +530,113 @@ export default function MemoryScreen() {
             useNativeDriver: true,
           }),
         ]).start(() => {
-          setBannerPair(null);
+          setBannerItem(null);
           onComplete();
         });
-      }, delay + 400);
+      }, hideAt);
     },
     [bannerOpacity, bannerScale, schedule],
   );
 
-  const startNewGame = useCallback(() => {
-    Speech.stop();
-    playSfx('click');
-    setDeck(createDeck());
-    setFlipped([]);
-    setMatchedPairs(new Set());
-    setMoves(0);
-    setAllDone(false);
-    setBannerPair(null);
-    checkingRef.current = false;
-    schedule(() => {
-      Speech.speak('Найди пары картинок', {
-        language: 'ru-RU',
-        pitch: 1.1,
-        rate: 0.9,
-      });
-    }, 250);
-  }, [schedule]);
+  const startNewGame = useCallback(
+    (m: GameMode = modeRef.current) => {
+      Speech.stop();
+      playSfx('click');
+      setBoard(createDeck(m));
+      setRoundId((id) => id + 1); // перезапуск каскадного появления
+      setFlipped([]);
+      setMatchedPairs(new Set());
+      setMoves(0);
+      movesRef.current = 0;
+      matchedCountRef.current = 0;
+      streakRef.current = 0;
+      setAllDone(false);
+      setBannerItem(null);
+      setWrongIds([]);
+      checkingRef.current = false;
+      schedule(() => {
+        Speech.speak(m === 'letter' ? 'Найди пары букв' : 'Найди пары картинок', {
+          language: 'ru-RU',
+          pitch: 1.1,
+          rate: 0.9,
+        });
+      }, 250);
+    },
+    [schedule],
+  );
+
+  // ─── Переключение режима: эмодзи ↔ буквы (задача 1) ──────
+  // Смена режима = новая раздача из соответствующего пула.
+  // Выбор сохраняется в AsyncStorage и переживает сессии.
+  const handleModeChange = useCallback(
+    (newMode: GameMode) => {
+      if (newMode === modeRef.current) return;
+      // playSfx('click') внутри уже даёт лёгкую вибрацию (см. sounds.ts),
+      // отдельный haptic не дублируем
+      playSfx('click');
+      setMode(newMode);
+      modeRef.current = newMode;
+      AsyncStorage.setItem(MODE_KEY, newMode).catch(() => {});
+      startNewGame(newMode);
+    },
+    [startNewGame],
+  );
+
+  // Загрузка сохранённого режима при монтировании — РОВНО один раз
+  // (паттерн match3: защита от повторного запуска в StrictMode на web)
+  const boardInitRef = useRef(false);
+  useEffect(() => {
+    if (boardInitRef.current) return;
+    boardInitRef.current = true;
+    AsyncStorage.getItem(MODE_KEY)
+      .then((saved) => {
+        if ((saved === 'letter' || saved === 'emoji') && saved !== modeRef.current) {
+          setMode(saved);
+          modeRef.current = saved;
+          startNewGame(saved);
+        }
+      })
+      .catch(() => {});
+  }, [startNewGame]);
+
+  // Пружинка победной модалки: scale 0 → 1.1 → 1 (задача 5.9)
+  useEffect(() => {
+    if (!allDone) {
+      winScale.setValue(0);
+      winOpacity.setValue(0);
+      return;
+    }
+    if (reduceMotion) {
+      winScale.setValue(1);
+      winOpacity.setValue(1);
+      return;
+    }
+    winOpacity.setValue(0);
+    winScale.setValue(0);
+    Animated.parallel([
+      Animated.timing(winOpacity, { toValue: 1, duration: 200, useNativeDriver: true }),
+      Animated.sequence([
+        Animated.timing(winScale, { toValue: 1.1, duration: 200, useNativeDriver: true }),
+        Animated.timing(winScale, { toValue: 1, duration: 150, useNativeDriver: true }),
+      ]),
+    ]).start();
+  }, [allDone, reduceMotion, winScale, winOpacity]);
+
+  // Всплывающий «+1 ⭐» за серию из 3 пар подряд (задача 3)
+  useEffect(() => {
+    if (!bonusToast || reduceMotion) return;
+    bonusOpacity.setValue(1);
+    bonusRise.setValue(0);
+    Animated.parallel([
+      Animated.timing(bonusOpacity, {
+        toValue: 0,
+        duration: 800,
+        delay: 600,
+        useNativeDriver: true,
+      }),
+      Animated.timing(bonusRise, { toValue: -26, duration: 1400, useNativeDriver: true }),
+    ]).start();
+  }, [bonusToast, reduceMotion, bonusOpacity, bonusRise]);
 
   const handleCardTap = useCallback(
     (card: Card) => {
@@ -315,12 +646,20 @@ export default function MemoryScreen() {
 
       playSfx('click');
 
+      // Режим букв: озвучиваем перевёрнутую букву — обучающий эффект (4.8)
+      if (card.kind === 'letter') {
+        Speech.stop();
+        Speech.speak(card.value, { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
+      }
+
       const newFlipped = [...flippedRef.current, card.id];
       setFlipped(newFlipped);
 
       if (newFlipped.length === 2) {
         checkingRef.current = true;
-        setMoves((m) => m + 1);
+        const nextMoves = movesRef.current + 1;
+        movesRef.current = nextMoves;
+        setMoves(nextMoves);
 
         const [firstId, secondId] = newFlipped;
         const firstCard = deck.find((c) => c.id === firstId);
@@ -334,10 +673,16 @@ export default function MemoryScreen() {
         const isMatch = firstCard.pairId === secondCard.pairId;
 
         if (isMatch) {
-          const pair = PAIRS[firstCard.pairId];
+          const item = roundSet[firstCard.pairId];
 
           schedule(() => {
             playSfx('correct');
+            // Звезда следом, с задержкой 200 мс (задача 4.2)
+            schedule(() => playSfx('star'), 200);
+
+            matchedCountRef.current += 1;
+            streakRef.current += 1;
+            const nextCount = matchedCountRef.current;
             setMatchedPairs((prev) => {
               const next = new Set(prev);
               next.add(firstCard.pairId);
@@ -345,36 +690,50 @@ export default function MemoryScreen() {
             });
             setFlipped([]);
 
-            showWordBanner(pair, () => {
+            // Бонус +1 ⭐ за каждые 3 пары подряд без ошибки (задача 3)
+            if (streakRef.current % 3 === 0 && nextCount < UNIQUE_PAIRS) {
+              addStars(1).then(setStars);
+              setBonusToast((n) => n + 1);
+            }
+
+            showMatchBanner(item, () => {
               checkingRef.current = false;
-              if (matchedPairs.size + 1 === PAIRS.length) {
+              if (nextCount === UNIQUE_PAIRS) {
+                // ПОЛНАЯ ПОБЕДА (задача 3): +2 ⭐, конфетти, рекорд ходов
                 playSfx('win');
                 setAllDone(true);
+                setConfettiTrigger((n) => n + 1);
                 (async () => {
-                  const total = await addStars(1);
+                  const total = await addStars(2);
                   setStars(total);
+                  const record = await updateBestScore('memoryMoves', movesRef.current, 'min');
+                  setBestMoves(record.current);
                 })();
                 schedule(() => {
                   Speech.stop();
-                  Speech.speak('Ты нашёл все пары! Умница!', {
+                  Speech.speak('Молодец! Все пары найдены!', {
                     language: 'ru-RU',
                     pitch: 1.3,
-                    rate: 1.0,
+                    rate: 0.9,
                   });
                 }, 300);
               }
             });
           }, 500);
         } else {
+          // Ошибка: серия сбрасывается, карточки трясутся перед закрытием (4.7)
+          streakRef.current = 0;
           playSfx('wrong');
+          setWrongIds([firstId, secondId]);
           schedule(() => {
+            setWrongIds([]);
             setFlipped([]);
             checkingRef.current = false;
           }, 900);
         }
       }
     },
-    [deck, matchedPairs, schedule, showWordBanner],
+    [deck, roundSet, matchedPairs, schedule, showMatchBanner],
   );
 
   // Разбиваем колоду на 3 строки по 4 карточки
@@ -395,6 +754,14 @@ export default function MemoryScreen() {
           <View style={{ width: r.s(44) }} />
         </View>
 
+        {/* Подсказка под шапкой (5.6). Ребёнок не читает — при старте
+            та же фраза дублируется голосом (см. startNewGame) */}
+        <View style={[styles.hintRow, { height: hintH }]}>
+          <Text style={[styles.hintText, { fontSize: r.s(r.isSmall ? 10 : 14) }]}>
+            Найди пары!
+          </Text>
+        </View>
+
         {/* Основная зона */}
         <View
           style={[
@@ -405,15 +772,15 @@ export default function MemoryScreen() {
             },
           ]}
         >
-          {/* ЛЕВАЯ ПАНЕЛЬ */}
+          {/* ЛЕВАЯ ПАНЕЛЬ — коллекция пар текущего раунда */}
           <View style={[styles.sidePanel, { width: panelW }]}>
             <Text style={[styles.panelTitle, { fontSize: panelTitleSize }]}>Найдено</Text>
             <View style={[styles.collectGrid, { width: panelW }]}>
-              {PAIRS.map((pair, i) => {
+              {roundSet.map((item, i) => {
                 const found = matchedPairs.has(i);
                 return (
                   <View
-                    key={i}
+                    key={`${item.value}-${i}`}
                     style={[
                       styles.collectCard,
                       {
@@ -421,28 +788,21 @@ export default function MemoryScreen() {
                         height: collectSize,
                         borderRadius: r.s(8),
                         margin: r.s(2),
-                        backgroundColor: found ? pair.color : APP_THEME.surfaceMuted,
+                        backgroundColor: found
+                          ? pairColor(mode, item, i)
+                          : APP_THEME.surfaceMuted,
                       },
                     ]}
                   >
-                    <Text
-                      style={{
-                        fontSize: collectEmojiSize,
-                        opacity: found ? 1 : 0.25,
-                      }}
-                    >
-                      {pair.emoji}
-                    </Text>
                     {found ? (
                       <Text
                         style={{
-                          fontSize: collectLetterSize,
-                          fontWeight: 'bold',
+                          fontSize: collectEmojiSize,
                           color: APP_THEME.surface,
-                          marginTop: r.s(1),
+                          fontWeight: 'bold',
                         }}
                       >
-                        {pair.letter}
+                        {item.value}
                       </Text>
                     ) : (
                       <Text
@@ -450,7 +810,6 @@ export default function MemoryScreen() {
                           fontSize: collectQuestionSize,
                           fontWeight: 'bold',
                           color: APP_THEME.textMuted,
-                          marginTop: r.s(1),
                         }}
                       >
                         ?
@@ -476,6 +835,10 @@ export default function MemoryScreen() {
                         card={card}
                         isFaceUp={isFaceUp || isMatched}
                         isMatched={isMatched}
+                        isWrong={wrongIds.includes(card.id)}
+                        reduceMotion={reduceMotion}
+                        entryIndex={card.id - 1}
+                        roundId={roundId}
                         onPress={() => handleCardTap(card)}
                         size={cardSize}
                         gap={gap}
@@ -490,7 +853,7 @@ export default function MemoryScreen() {
             </View>
           </View>
 
-          {/* ПРАВАЯ ПАНЕЛЬ */}
+          {/* ПРАВАЯ ПАНЕЛЬ — прогресс, счётчики, режим */}
           <View style={[styles.sidePanel, { width: panelW }]}>
             <Text style={[styles.panelTitle, { fontSize: panelTitleSize }]}>Прогресс</Text>
 
@@ -517,10 +880,11 @@ export default function MemoryScreen() {
                 {matchedPairs.size}
               </Text>
               <Text style={{ fontSize: pairsTotalSize, color: APP_THEME.textSecondary }}>
-                из {PAIRS.length}
+                из {UNIQUE_PAIRS}
               </Text>
             </View>
 
+            {/* Крупные счётчики с эмодзи: меньше текста, больше цифр (5.7) */}
             <View
               style={[
                 styles.statRow,
@@ -543,9 +907,45 @@ export default function MemoryScreen() {
                 Ходы
               </Text>
               <Text
-                style={{ fontSize: statValueSize, fontWeight: 'bold', color: APP_THEME.accentBlue }}
+                style={{
+                  fontSize: statValueSize,
+                  fontWeight: 'bold',
+                  color: APP_THEME.accentBlue,
+                }}
               >
-                {moves}
+                🎯 {moves}
+              </Text>
+            </View>
+
+            <View
+              style={[
+                styles.statRow,
+                {
+                  width: panelW - r.s(12),
+                  paddingHorizontal: r.s(5),
+                  height: statH,
+                  borderRadius: r.s(8),
+                  marginVertical: r.s(2),
+                },
+              ]}
+            >
+              <Text
+                style={{
+                  fontSize: statLabelSize,
+                  color: APP_THEME.textSecondary,
+                  fontWeight: '600',
+                }}
+              >
+                Рекорд
+              </Text>
+              <Text
+                style={{
+                  fontSize: statValueSize,
+                  fontWeight: 'bold',
+                  color: APP_THEME.accentGold,
+                }}
+              >
+                🏅 {bestMoves ?? '—'}
               </Text>
             </View>
 
@@ -581,6 +981,87 @@ export default function MemoryScreen() {
               </Text>
             </View>
 
+            {/* Всплывающий «+1 ⭐» за серию из 3 пар подряд (задача 3) */}
+            {bonusToast > 0 && (
+              <Animated.Text
+                pointerEvents="none"
+                style={[
+                  styles.bonusToast,
+                  {
+                    fontSize: statValueSize + 2,
+                    opacity: bonusOpacity,
+                    transform: [{ translateY: bonusRise }],
+                  },
+                ]}
+              >
+                +1 ⭐
+              </Animated.Text>
+            )}
+
+            {/* Переключатель режима: эмодзи ↔ буквы (задача 1) — по образцу match3 */}
+            <View style={{ gap: r.s(6), width: panelW - r.s(12), marginTop: r.s(6) }}>
+              <TouchableOpacity
+                style={[
+                  styles.modeButton,
+                  {
+                    minHeight: modeBtnH,
+                    borderRadius: r.s(12),
+                    backgroundColor:
+                      mode === 'emoji' ? APP_THEME.accentGreen : APP_THEME.surfaceMuted,
+                  },
+                ]}
+                onPress={() => handleModeChange('emoji')}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Играть с картинками"
+                disabled={mode === 'emoji'}
+                hitSlop={{ top: 4, bottom: 4, left: 6, right: 6 }}
+              >
+                <Text style={{ fontSize: modeIconSize }}>🍉</Text>
+                <Text
+                  style={[
+                    styles.modeLabel,
+                    {
+                      fontSize: modeLabelSize,
+                      color: mode === 'emoji' ? APP_THEME.surface : APP_THEME.textSecondary,
+                    },
+                  ]}
+                >
+                  Эмодзи
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.modeButton,
+                  {
+                    minHeight: modeBtnH,
+                    borderRadius: r.s(12),
+                    backgroundColor:
+                      mode === 'letter' ? APP_THEME.accentPurple : APP_THEME.surfaceMuted,
+                  },
+                ]}
+                onPress={() => handleModeChange('letter')}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Играть с буквами"
+                disabled={mode === 'letter'}
+                hitSlop={{ top: 4, bottom: 4, left: 6, right: 6 }}
+              >
+                <Text style={{ fontSize: modeIconSize }}>🔤</Text>
+                <Text
+                  style={[
+                    styles.modeLabel,
+                    {
+                      fontSize: modeLabelSize,
+                      color: mode === 'letter' ? APP_THEME.surface : APP_THEME.textSecondary,
+                    },
+                  ]}
+                >
+                  Буквы
+                </Text>
+              </TouchableOpacity>
+            </View>
+
             <TouchableOpacity
               style={[
                 styles.restartButton,
@@ -591,8 +1072,10 @@ export default function MemoryScreen() {
                   marginTop: r.s(6),
                 },
               ]}
-              onPress={startNewGame}
+              onPress={() => startNewGame()}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Начать заново"
             >
               <Text style={{ fontSize: restartIconSize }}>🔄</Text>
               <Text
@@ -609,8 +1092,9 @@ export default function MemoryScreen() {
           </View>
         </View>
 
-        {/* Баннер */}
-        {bannerPair && (
+        {/* Баннер совпадения: значение → слово → слоги (режим эмодзи)
+            или просто крупная буква (режим букв) */}
+        {bannerItem && (
           <Animated.View
             pointerEvents="none"
             style={[
@@ -632,56 +1116,73 @@ export default function MemoryScreen() {
                 },
               ]}
             >
-              <Text style={{ fontSize: bannerEmojiSize }}>{bannerPair.emoji}</Text>
               <Text
                 style={{
-                  fontSize: bannerLetterSize,
-                  fontWeight: 'bold',
-                  color: APP_THEME.accentRed,
-                  lineHeight: bannerLetterSize + 6,
+                  fontSize: bannerValueSize,
+                  lineHeight: bannerValueSize + 6,
                 }}
               >
-                {bannerPair.letter}
+                {bannerItem.value}
               </Text>
-              <View style={styles.bannerSyllablesRow}>
-                {bannerPair.syllables.map((syl, i) => (
-                  <React.Fragment key={i}>
-                    <Text
-                      style={{
-                        fontSize: bannerSyllSize,
-                        fontWeight: 'bold',
-                        color: APP_THEME.textPrimary,
-                        letterSpacing: 1,
-                      }}
-                    >
-                      {syl}
-                    </Text>
-                    {i < bannerPair.syllables.length - 1 && (
+              {bannerItem.word && (
+                <Text
+                  style={{
+                    fontSize: bannerWordSize,
+                    fontWeight: 'bold',
+                    color: APP_THEME.textPrimary,
+                  }}
+                >
+                  {bannerItem.word}
+                </Text>
+              )}
+              {!!bannerItem.syllables?.length && (
+                <View style={styles.bannerSyllablesRow}>
+                  {bannerItem.syllables.map((syl, i) => (
+                    <React.Fragment key={i}>
                       <Text
                         style={{
-                          fontSize: bannerDashSize,
+                          fontSize: bannerSyllSize,
                           fontWeight: 'bold',
-                          color: APP_THEME.textMuted,
-                          marginHorizontal: r.s(4),
+                          color: APP_THEME.textPrimary,
+                          letterSpacing: 1,
                         }}
                       >
-                        ·
+                        {syl}
                       </Text>
-                    )}
-                  </React.Fragment>
-                ))}
-              </View>
+                      {i < bannerItem.syllables!.length - 1 && (
+                        <Text
+                          style={{
+                            fontSize: bannerSyllSize,
+                            fontWeight: 'bold',
+                            color: APP_THEME.textMuted,
+                            marginHorizontal: r.s(4),
+                          }}
+                        >
+                          ·
+                        </Text>
+                      )}
+                    </React.Fragment>
+                  ))}
+                </View>
+              )}
             </View>
           </Animated.View>
         )}
 
-        {/* Победный экран */}
-        {allDone && !bannerPair && (
-          <View style={styles.winOverlay} pointerEvents="box-none">
-            <View
+        {/* Конфетти при полной победе (4.5) — переиспользуем study-компонент */}
+        {allDone && <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />}
+
+        {/* Победный экран: пружинная модалка с ходами и наградой (5.9) */}
+        {allDone && !bannerItem && (
+          <Animated.View
+            style={[styles.winOverlay, { opacity: winOpacity }]}
+            pointerEvents="box-none"
+          >
+            <Animated.View
               style={[
                 styles.winCard,
                 {
+                  transform: [{ scale: winScale }],
                   paddingHorizontal: r.s(r.isSmall ? 24 : 36),
                   paddingVertical: r.s(r.isSmall ? 18 : 24),
                   borderRadius: r.s(22),
@@ -699,17 +1200,29 @@ export default function MemoryScreen() {
                   textAlign: 'center',
                 }}
               >
-                Ты нашёл все пары!
+                🎉 Молодец! 🎉
               </Text>
               <Text
                 style={{
-                  fontSize: r.s(r.isSmall ? 14 : 18),
+                  fontSize: r.s(r.isSmall ? 13 : 16),
+                  fontWeight: '600',
+                  color: APP_THEME.textSecondary,
+                  marginBottom: r.s(6),
+                  textAlign: 'center',
+                }}
+              >
+                Все пары найдены за {moves}{' '}
+                {moves === 1 ? 'ход' : moves % 10 >= 2 && moves % 10 <= 4 && (moves % 100 < 10 || moves % 100 >= 20) ? 'хода' : 'ходов'}!
+              </Text>
+              <Text
+                style={{
+                  fontSize: r.s(r.isSmall ? 15 : 19),
                   fontWeight: 'bold',
                   color: APP_THEME.accentGold,
                   marginBottom: r.s(10),
                 }}
               >
-                +1 ⭐
+                +2 ⭐
               </Text>
               <TouchableOpacity
                 style={[
@@ -720,8 +1233,10 @@ export default function MemoryScreen() {
                     borderRadius: r.s(18),
                   },
                 ]}
-                onPress={startNewGame}
+                onPress={() => startNewGame()}
                 activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Играть ещё раз"
               >
                 <Text
                   style={{
@@ -730,11 +1245,11 @@ export default function MemoryScreen() {
                     color: APP_THEME.surface,
                   }}
                 >
-                  Играть снова
+                  Играть ещё
                 </Text>
               </TouchableOpacity>
-            </View>
-          </View>
+            </Animated.View>
+          </Animated.View>
         )}
       </View>
     </GradientBackground>
@@ -829,8 +1344,9 @@ const styles = StyleSheet.create({
     backfaceVisibility: 'hidden',
     ...SIZES.shadowMd,
   },
+  // Рубашка карточки — синяя, с большим белым «?» (задача 5.1)
   cardBackFace: {
-    backgroundColor: APP_THEME.accentYellow,
+    backgroundColor: APP_THEME.accentBlue,
   },
   cardQuestion: {
     color: APP_THEME.surface,
@@ -838,6 +1354,47 @@ const styles = StyleSheet.create({
   },
   cardEmoji: {
     textAlign: 'center',
+  },
+  // Буква на лице карточки — белая с мягкой тенью (читается на любом цвете)
+  cardLetter: {
+    color: APP_THEME.surface,
+    fontWeight: 'bold',
+    textShadowColor: APP_THEME.inkShadow,
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
+  },
+
+  // Переключатель режима (задача 1)
+  modeButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    ...SIZES.shadowSm,
+  },
+  modeLabel: {
+    fontWeight: 'bold',
+  },
+
+  // Строка-подсказка под шапкой (задача 5.6)
+  hintRow: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  hintText: {
+    color: APP_THEME.textSecondary,
+    fontWeight: '600',
+  },
+
+  // Всплывающий «+1 ⭐» за серию (задача 3)
+  bonusToast: {
+    position: 'absolute',
+    top: '38%',
+    fontWeight: 'bold',
+    color: APP_THEME.starDark,
+    textShadowColor: APP_THEME.glowYellow,
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 8,
   },
 
   bannerOverlay: {

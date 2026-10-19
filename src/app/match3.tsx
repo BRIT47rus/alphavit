@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useFocusEffect } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import Reanimated, {
+  cancelAnimation,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -28,25 +29,76 @@ import {
   Easing,
   PanResponder,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { addStars, getStars, getBestScores, updateBestScore } from '../utils/storage';
 import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
+import { useSafeHaptic } from '../hooks/useSafeHaptic';
+import { hexToRgba } from '../utils/studyColors';
+import { LETTER_POOL, LETTER_TILES, TILE_COLORS, TILE_POOL } from '../data/match3';
+import * as Haptics from 'expo-haptics';
+
+// ─── Режим отображения кубиков ────────────────────────────────
+type TileMode = 'emoji' | 'letter';
 
 // ─── Игровые элементы ────────────────────────────────────
 type TileType = {
   emoji: string;
   letter: string;
+  // Слово-подсказка: расшифровка эмодзи (попап) и карточки «Собрано»
+  word: string;
   syllables: string[];
   color: string;
 };
 
-const TILES: TileType[] = [
-  { emoji: '🍉', letter: 'А', syllables: ['АР', 'БУЗ'], color: APP_THEME.accentRed },
-  { emoji: '🍌', letter: 'Б', syllables: ['БА', 'НАН'], color: APP_THEME.accentGold },
-  { emoji: '🏠', letter: 'Д', syllables: ['ДОМ'], color: APP_THEME.accentBlue },
-  { emoji: '🌙', letter: 'Л', syllables: ['ЛУ', 'НА'], color: APP_THEME.accentPurple },
-  { emoji: '🌲', letter: 'Е', syllables: ['ЕЛЬ'], color: APP_THEME.accentGreen },
-];
+// Сколько разных кубиков в одной игре. Для сетки 4×4 и матча 3+
+// пяти мало (матчи собираются сами собой) — берём шесть.
+const SET_SIZE = 6;
+
+// Равномерное случайное перемешивание (Фишер–Йейтс): вариант
+// sort(() => Math.random() - 0.5) перемешивает со смещением.
+// keyOf — дедупликация: 🏠 и 🏡 оба «Дом», в одну игру им вместе не место.
+function pickRandomSet<T>(pool: readonly T[], count: number, keyOf?: (item: T) => string): T[] {
+  const shuffled = [...pool];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  if (!keyOf) return shuffled.slice(0, count);
+  const seen = new Set<string>();
+  const picked: T[] = [];
+  for (const item of shuffled) {
+    const key = keyOf(item);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    picked.push(item);
+    if (picked.length === count) break;
+  }
+  return picked;
+}
+
+// Случайный набор для режима картинок: шестёрка эмодзи, уникальная по словам.
+// Цвета — по индексу в наборе, из палитры TILE_COLORS.
+function buildEmojiTiles(): TileType[] {
+  return pickRandomSet(TILE_POOL, SET_SIZE, (t) => t.word).map((t, i) => ({
+    ...t,
+    color: TILE_COLORS[i % TILE_COLORS.length],
+  }));
+}
+
+// Случайный набор для режима букв: шестёрка букв + каноническое слово каждой
+function buildLetterTiles(): TileType[] {
+  return pickRandomSet(LETTER_POOL, SET_SIZE).map((letter, i) => {
+    const t = LETTER_TILES[letter];
+    return {
+      emoji: t?.emoji ?? '🔤',
+      word: t?.word ?? letter,
+      syllables: t?.syllables ?? [],
+      letter,
+      color: TILE_COLORS[i % TILE_COLORS.length],
+    };
+  });
+}
 
 const GRID_SIZE = 4;
 const MATCH_MIN = 3;
@@ -55,6 +107,8 @@ const STARS_PER_MATCH = 8;
 const DRAG_START_SLOP = 10;
 // Количество частиц во взрыве
 const EXPLOSION_PARTICLES = 8;
+// Ключ для сохранения режима отображения в AsyncStorage
+const TILE_MODE_KEY = '@alphabet_match3_tile_mode';
 
 // Приветственное видео-иконка (паттерн из study.tsx; реальный файл — magik.mp4)
 const WELCOME_VIDEO = require('../../assets/images/events/magik.mp4');
@@ -69,6 +123,8 @@ const BOMB_AFTER_MATCHES = 5;
 const BOMB_CHANCE = 0.3;
 const BOMB_EMOJI = '💣';
 const BOMB_FLASH_EMOJI = '💥';
+// Сколько висит попап-расшифровка эмодзи «А — Арбуз» (задача 3)
+const POPUP_LIFETIME_MS = 2000;
 
 type Grid = (number | null)[][];
 type CellPos = { r: number; c: number };
@@ -77,8 +133,8 @@ type CellPos = { r: number; c: number };
 // emoji — опциональная «наклейка» в центре (💥 для бомбы), обычные матчи без неё
 type BurstDef = { id: number; x: number; y: number; color: string; emoji?: string };
 
-function randomIndex(): number {
-  return Math.floor(Math.random() * TILES.length);
+function randomIndex(tileCount: number): number {
+  return Math.floor(Math.random() * tileCount);
 }
 
 function clamp(v: number, min: number, max: number): number {
@@ -133,7 +189,7 @@ type GravityResult = {
   spawned: Array<{ r: number; c: number; fall: number }>;
 };
 
-function applyGravity(grid: Grid): GravityResult {
+function applyGravity(grid: Grid, tileCount: number): GravityResult {
   const newGrid: Grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
   const moves: GravityResult['moves'] = [];
   const spawned: GravityResult['spawned'] = [];
@@ -150,7 +206,7 @@ function applyGravity(grid: Grid): GravityResult {
     // Сколько кубиков исчезло в колонке — столько новых упадёт сверху
     const removed = writeRow + 1;
     for (let r = writeRow; r >= 0; r--) {
-      newGrid[r][c] = randomIndex();
+      newGrid[r][c] = randomIndex(tileCount);
       spawned.push({ r, c, fall: removed });
     }
   }
@@ -174,20 +230,20 @@ function hasPossibleMoves(grid: Grid): boolean {
   return false;
 }
 
-function createInitialGrid(): Grid {
+function createInitialGrid(tileCount: number): Grid {
   for (let attempt = 0; attempt < 50; attempt++) {
     const grid: Grid = [];
 
     for (let r = 0; r < GRID_SIZE; r++) {
       const row: (number | null)[] = [];
       for (let c = 0; c < GRID_SIZE; c++) {
-        let tile = randomIndex();
+        let tile = randomIndex(tileCount);
         let tries = 0;
         while (tries < 30) {
           const hMatch = c >= 2 && row[c - 1] === tile && row[c - 2] === tile;
           const vMatch = r >= 2 && grid[r - 1]?.[c] === tile && grid[r - 2]?.[c] === tile;
           if (!hMatch && !vMatch) break;
-          tile = randomIndex();
+          tile = randomIndex(tileCount);
           tries++;
         }
         row.push(tile);
@@ -410,7 +466,9 @@ export default function Match3Screen() {
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
   const topBarH = r.s(r.isSmall ? 44 : 52);
-  const hintBarH = r.s(r.isSmall ? 26 : 32);
+  // На телефонах подложка ниже — освобождаем высоту для шести карточек «Собрано»
+  // и крупных кнопок переключения режима
+  const hintBarH = r.s(r.isTablet ? 32 : 26);
 
   const panelW = r.isSmall ? r.s(72) : r.isTablet ? r.s(140) : r.s(110);
 
@@ -424,12 +482,14 @@ export default function Match3Screen() {
   const cellGap = r.isSmall ? 2 : 4;
 
   const cellEmojiSize = Math.floor((cellSize - cellGap * 2) * 0.62);
-  const collectCardH = r.isSmall ? r.s(30) : r.isTablet ? r.s(58) : r.s(46);
+  // Шесть карточек «Собрано» (было 5): на телефоне/планшете пониже, чтобы ряд не вылез за экран
+  const collectCardH = r.isSmall ? r.s(30) : r.isTablet ? r.s(50) : r.s(36);
   const collectEmojiSize = r.s(r.isSmall ? 16 : r.isTablet ? 32 : 24);
   const collectLetterSize = r.s(r.isSmall ? 13 : r.isTablet ? 26 : 20);
 
   const panelTitleSize = r.s(r.isSmall ? 9 : 12);
-  const progressCircleSize = r.s(r.isSmall ? 54 : r.isTablet ? 100 : 78);
+  // Круг прогресса на телефоне чуть меньше — уступаем высоту кнопкам режима
+  const progressCircleSize = r.s(r.isSmall ? 54 : r.isTablet ? 100 : 70);
   const progressValueSize = r.s(r.isSmall ? 18 : r.isTablet ? 36 : 26);
   const progressTotalSize = r.s(r.isSmall ? 8 : 10);
   const shuffleBtnH = r.s(r.isSmall ? 42 : r.isTablet ? 70 : 56);
@@ -441,17 +501,31 @@ export default function Match3Screen() {
   const scoreValueSize = r.s(r.isSmall ? 12 : 15);
   const hintTextSize = r.s(r.isSmall ? 11 : 14);
 
-  const bannerLetterSize = r.s(r.isSmall ? 50 : r.isTablet ? 96 : 72);
-  const bannerSyllableSize = r.s(r.isSmall ? 22 : r.isTablet ? 42 : 34);
-  const bannerEmojiSize = r.s(r.isSmall ? 30 : r.isTablet ? 56 : 44);
+  // Кнопки переключения режима (задача 1): иконка над подписью, крупная зона тапа
+  const modeBtnH = r.s(r.isSmall ? 48 : r.isTablet ? 56 : 44);
+  const modeIconSize = r.s(r.isSmall ? 20 : r.isTablet ? 26 : 22);
+  const modeLabelSize = r.s(r.isSmall ? 12 : r.isTablet ? 14 : 12);
 
-  const [grid, setGrid] = useState<Grid>(() => createInitialGrid());
+  // Попап-расшифровка эмодзи «А — Арбуз» (задача 3)
+  const popupLetterSize = r.s(r.isSmall ? 24 : r.isTablet ? 34 : 32);
+  const popupWordSize = r.s(r.isSmall ? 14 : r.isTablet ? 20 : 18);
+
+  // МЕГА-БОМБА при deadlock: диаметр круга в центре поля
+  const megaBombSize = r.s(r.isSmall ? 100 : 130);
+
+  // Текущий набор кубиков: каждая новая игра — случайная выборка из пула (задача 2)
+  const [tiles, setTiles] = useState<TileType[]>(() => buildEmojiTiles());
+  const [grid, setGrid] = useState<Grid>(() => createInitialGrid(SET_SIZE));
   const [score, setScore] = useState(0);
   const [stars, setStars] = useState(0);
-  const [bannerTile, setBannerTile] = useState<TileType | null>(null);
   const [starProgress, setStarProgress] = useState(0);
   const [collected, setCollected] = useState<Set<number>>(new Set());
   const [bestScore, setBestScore] = useState(0);
+  // Режим отображения кубиков: эмодзи или буквы
+  const [tileMode, setTileMode] = useState<TileMode>('emoji');
+  // Режим для колбэков: попап-расшифровка показывается только в режиме картинок
+  const tileModeRef = useRef<TileMode>(tileMode);
+  tileModeRef.current = tileMode;
   // Кубик, который сейчас тащат (рисуется поверх соседей)
   const [dragging, setDragging] = useState<CellPos | null>(null);
   // Сосед, над которым находится палец (подсветка цели)
@@ -478,6 +552,47 @@ export default function Match3Screen() {
   const reduceMotion = useReduceMotion();
   const reduceMotionRef = useRef(false);
   reduceMotionRef.current = reduceMotion;
+
+  // ─── МЕГА-БОМБА (спасение при deadlock: возможных ходов нет) ─────
+  // Появляется в центре поля, пульсирует; тап — взрыв ВСЕХ плиток.
+  const [megaBombVisible, setMegaBombVisible] = useState(false);
+  const megaBombRef = useRef(false);
+  // Единая точка обновления (ref + state) — по образцу setBombsSynced:
+  // колбэки-каскады читают актуальное значение без перезамыканий
+  const setMegaBombSynced = useCallback((visible: boolean) => {
+    megaBombRef.current = visible;
+    setMegaBombVisible(visible);
+  }, []);
+
+  // Пульсация (Reanimated: worklet идёт в rAF и на web).
+  // «Уменьшить движение» — без цикла, статичный размер.
+  const bombPulse = useSharedValue(1);
+  useEffect(() => {
+    if (!megaBombVisible) {
+      bombPulse.value = 1;
+      return;
+    }
+    if (reduceMotion) return; // значение уже конечное (1)
+    bombPulse.value = withRepeat(
+      withSequence(
+        withTiming(1.15, { duration: 700 }),
+        withTiming(1, { duration: 700 }),
+      ),
+      -1,
+      false,
+    );
+    return () => {
+      cancelAnimation(bombPulse);
+      bombPulse.value = 1;
+    };
+  }, [megaBombVisible, bombPulse, reduceMotion]);
+
+  const bombStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: bombPulse.value }],
+  }));
+
+  // Безопасная вибрация (web — тихий no-op внутри хука)
+  const safeHaptic = useSafeHaptic();
 
   // ─── ПРИВЕТСТВЕННОЕ ВИДЕО (паттерн из study.tsx) ─────────
   const [welcomeVisible, setWelcomeVisible] = useState(true);
@@ -552,6 +667,56 @@ export default function Match3Screen() {
     transform: [{ scale: welcomeScale.value }],
   }));
 
+  // ─── Попап-расшифровка «буква + слово» (только режим картинок) ───
+  // Появляется после успешного матча в левом верхнем углу — там же, где
+  // приветственное видео: к этому моменту оно уже погасло (любое касание
+  // гасит его раньше, а матч без касания не собрать).
+  const [popupInfo, setPopupInfo] = useState<{ letter: string; word: string } | null>(null);
+  const popupOpacity = useSharedValue(0);
+  const popupScale = useSharedValue(0.8);
+  const popupTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showEmojiPopup = useCallback((tile: TileType) => {
+    // Только в режиме картинок и только со словом-расшифровкой
+    if (tileModeRef.current !== 'emoji' || !tile.word) return;
+    if (popupTimerRef.current) {
+      clearTimeout(popupTimerRef.current);
+      popupTimerRef.current = null;
+    }
+    setPopupInfo({ letter: tile.letter, word: tile.word });
+  }, []);
+
+  // Появление пружиной, автоскрытие через 2 секунды.
+  // «Уменьшить движение» — без пружин, значения сразу конечные.
+  useEffect(() => {
+    if (popupInfo) {
+      if (reduceMotionRef.current) {
+        popupOpacity.value = 1;
+        popupScale.value = 1;
+      } else {
+        popupOpacity.value = withTiming(1, { duration: 200 });
+        popupScale.value = withSpring(1, { damping: 12, stiffness: 140 });
+      }
+      popupTimerRef.current = setTimeout(() => {
+        popupTimerRef.current = null;
+        setPopupInfo(null);
+      }, POPUP_LIFETIME_MS);
+    } else {
+      if (reduceMotionRef.current) {
+        popupOpacity.value = 0;
+        popupScale.value = 0.8;
+      } else {
+        popupOpacity.value = withTiming(0, { duration: 200 });
+        popupScale.value = withTiming(0.8, { duration: 200 });
+      }
+    }
+  }, [popupInfo, popupOpacity, popupScale]);
+
+  const popupAnimStyle = useAnimatedStyle(() => ({
+    opacity: popupOpacity.value,
+    transform: [{ scale: popupScale.value }],
+  }));
+
   // ─── Анимационные значения на каждую клетку ─────────────
   const scalesRef = useRef<Animated.Value[][] | null>(null);
   if (scalesRef.current === null) {
@@ -569,11 +734,11 @@ export default function Match3Screen() {
   }
   const translations = translationsRef.current!;
 
-  const bannerOpacity = useRef(new Animated.Value(0)).current;
-  const bannerScale = useRef(new Animated.Value(0.6)).current;
-
   const gridRef = useRef(grid);
   gridRef.current = grid;
+  // Текущий набор кубиков — для колбэков (каскады читают кубик по индексу сетки)
+  const tilesRef = useRef(tiles);
+  tilesRef.current = tiles;
   const draggingRef = useRef<CellPos | null>(null);
   draggingRef.current = dragging;
   const hoverRef = useRef<CellPos | null>(null);
@@ -604,7 +769,8 @@ export default function Match3Screen() {
   const progressPulse = useRef(new Animated.Value(1)).current;
   const collectScalesRef = useRef<Animated.Value[] | null>(null);
   if (collectScalesRef.current === null) {
-    collectScalesRef.current = TILES.map(() => new Animated.Value(1));
+    // Пружинка на каждый кубик текущего набора (SET_SIZE)
+    collectScalesRef.current = Array.from({ length: SET_SIZE }, () => new Animated.Value(1));
   }
   const collectScales = collectScalesRef.current!;
   const prevCollectedRef = useRef<Set<number>>(new Set());
@@ -716,10 +882,6 @@ export default function Match3Screen() {
         try {
           welcomePlayerRef.current?.pause();
         } catch {}
-        // Баннер скрывался по таймауту из списка — без сброса он «замёрз» бы поверх поля
-        bannerOpacity.setValue(0);
-        bannerScale.setValue(0.6);
-        setBannerTile(null);
         setBursts([]);
         updateDragging(null);
         clearHover();
@@ -731,11 +893,15 @@ export default function Match3Screen() {
             scales[rr][cc].setValue(1);
           }
         }
+        // Ушли с экрана — гасим попап-расшифровку, таймер не должен «выстрелить»
+        if (popupTimerRef.current) {
+          clearTimeout(popupTimerRef.current);
+          popupTimerRef.current = null;
+        }
+        setPopupInfo(null);
         Speech.stop();
       };
     }, [
-      bannerOpacity,
-      bannerScale,
       clearAll,
       clearHover,
       popInWave,
@@ -753,60 +919,6 @@ export default function Match3Screen() {
       }
     }
   }, [scales]);
-
-  const showBanner = useCallback(
-    (tile: TileType) => {
-      Speech.stop();
-      setBannerTile(tile);
-      bannerOpacity.setValue(0);
-      bannerScale.setValue(0.6);
-
-      Animated.parallel([
-        Animated.timing(bannerOpacity, {
-          toValue: 1,
-          duration: 200,
-          useNativeDriver: true,
-        }),
-        Animated.spring(bannerScale, {
-          toValue: 1,
-          friction: 4,
-          tension: 100,
-          useNativeDriver: true,
-        }),
-      ]).start();
-
-      // Озвучка ТОЛЬКО после успешного матча: короткая похвала + звук буквы.
-      // Слово и цепочку слогов не читаем — это долго и мешает ребёнку (задача 1).
-      Speech.speak('Молодец!', {
-        language: 'ru-RU',
-        pitch: 1.2,
-        rate: 1.0,
-      });
-      schedule(() => {
-        Speech.speak(tile.letter.toLowerCase(), {
-          language: 'ru-RU',
-          pitch: 1.05,
-          rate: 1.0,
-        });
-      }, 650);
-
-      schedule(() => {
-        Animated.parallel([
-          Animated.timing(bannerOpacity, {
-            toValue: 0,
-            duration: 300,
-            useNativeDriver: true,
-          }),
-          Animated.timing(bannerScale, {
-            toValue: 0.6,
-            duration: 300,
-            useNativeDriver: true,
-          }),
-        ]).start(() => setBannerTile(null));
-      }, 2000);
-    },
-    [bannerOpacity, bannerScale, schedule],
-  );
 
   // ─── Полёт звезды от сгоревшего кубика к прогресс-кругу (как в study) ───
   const animateStarFly = useCallback(
@@ -873,6 +985,8 @@ export default function Match3Screen() {
     setBursts([]);
     // Новое поле — бомб нет (старые сгорели вместе со старым полем)
     setBombsSynced(new Set());
+    // Мега-бомба от старого поля больше не нужна
+    setMegaBombSynced(false);
 
     for (let rr = 0; rr < GRID_SIZE; rr++) {
       for (let cc = 0; cc < GRID_SIZE; cc++) {
@@ -880,18 +994,53 @@ export default function Match3Screen() {
       }
     }
 
+    // Автоперезапуск «нет ходов»: расклад свежий, набор тот же —
+    // смена набора только у новой игры (кнопка 🔀 / смена режима)
     const waveMs = popInWave();
-    setGrid(createInitialGrid());
-    // Голосовое подтверждение — важно при автоперемешивании (дети не читают)
-    Speech.speak('Перемешиваем!', {
-      language: 'ru-RU',
-      pitch: 1.1,
-      rate: 0.95,
-    });
+    setGrid(createInitialGrid(tilesRef.current.length));
     schedule(() => {
       busyRef.current = false;
     }, 240 + waveMs);
-  }, [clearHover, popInWave, schedule, setBombsSynced, translations, updateDragging]);
+  }, [clearHover, popInWave, schedule, setBombsSynced, setMegaBombSynced, translations, updateDragging]);
+
+  // ─── Новая игра: новый случайный набор + свежее поле ─────
+  // Вызывается при смене режима, по кнопке «Перемешать» и при входе
+  // с сохранённым режимом букв. Раньше набор кубиков (5 эмодзи) был
+  // фиксированным — теперь каждая игра играет своей шестёркой (задача 2).
+  const startNewGame = useCallback(
+    (mode: TileMode) => {
+      // Набор под режим: картинки — случайные эмодзи, буквы — случайные буквы
+      const nextTiles = mode === 'emoji' ? buildEmojiTiles() : buildLetterTiles();
+      tilesRef.current = nextTiles;
+      setTiles(nextTiles);
+
+      // Индексы «Собрано» относились к старому набору — обнуляем
+      const emptyCollected = new Set<number>();
+      collectedRef.current = emptyCollected;
+      setCollected(emptyCollected);
+
+      updateDragging(null);
+      clearHover();
+      setBursts([]);
+      // Новое поле — бомб нет (старые сгорели вместе со старым набором)
+      setBombsSynced(new Set());
+      // Мега-бомба от старого набора больше не нужна
+      setMegaBombSynced(false);
+      for (let rr = 0; rr < GRID_SIZE; rr++) {
+        for (let cc = 0; cc < GRID_SIZE; cc++) {
+          translations[rr][cc].setValue({ x: 0, y: 0 });
+        }
+      }
+      // Волна пересборки — на это время блокируем взаимодействия
+      busyRef.current = true;
+      const waveMs = popInWave();
+      setGrid(createInitialGrid(nextTiles.length));
+      schedule(() => {
+        busyRef.current = false;
+      }, 240 + waveMs);
+    },
+    [clearHover, popInWave, schedule, setBombsSynced, setMegaBombSynced, translations, updateDragging],
+  );
 
   // ─── Очки и прогресс звёзд после очистки клеток ─────────
   // Используется и обычным матчем, и детонацией бомбы.
@@ -933,7 +1082,7 @@ export default function Match3Screen() {
       const cleaned: Grid = startGrid.map((row, rr) =>
         row.map((tile, cc) => (cleared.has(`${rr}-${cc}`) ? null : tile)),
       );
-      const g = applyGravity(cleaned);
+      const g = applyGravity(cleaned, tilesRef.current.length);
 
       const nextBombs = new Set<string>();
       bombsRef.current.forEach((k) => {
@@ -1013,17 +1162,8 @@ export default function Match3Screen() {
 
       // Звуковой сигнал появления — ребёнок не читает, заметит по звуку и пульсации
       playSfx('star');
-      // Голос чуть позже, чтобы не перебить «Молодец! + буква» последнего матча
-      schedule(() => {
-        Speech.stop();
-        Speech.speak('Бомба!', {
-          language: 'ru-RU',
-          pitch: 1.25,
-          rate: 1,
-        });
-      }, 1200);
     },
-    [schedule, setBombsSynced],
+    [setBombsSynced],
   );
 
   // ─── Каскады: матчи → взрыв → падение → новые кубики ─────
@@ -1033,7 +1173,20 @@ export default function Match3Screen() {
 
       if (matched.size === 0) {
         if (!hasPossibleMoves(startGrid)) {
-          schedule(() => restartBoard(), 420);
+          // Deadlock: ходов нет. Раньше поле тихо пересобиралось само
+          // (schedule(restartBoard, 420)) — ребёнок видел «игра сама
+          // перезапустилась». Теперь показываем мега-бомбу: спасение —
+          // тап по ней (или 🔀 / смена режима). Поле остаётся заблокировано.
+          schedule(() => {
+            setMegaBombSynced(true);
+            playSfx('star');
+            Speech.stop();
+            Speech.speak('Нажми на большую бомбу!', {
+              language: 'ru-RU',
+              pitch: 1.1,
+              rate: 0.9,
+            });
+          }, 420);
         } else {
           // Поле стабильно — проверка появления бомбы (одна за раз)
           maybeSpawnBomb(startGrid);
@@ -1052,16 +1205,32 @@ export default function Match3Screen() {
         bombChargeRef.current += 1;
 
         const tileIdx = firstTileInMatches(startGrid, matched);
-        if (tileIdx !== null) {
-          showBanner(TILES[tileIdx]);
+        const tile: TileType | undefined =
+          tileIdx !== null ? tilesRef.current[tileIdx] : undefined;
+        if (tileIdx !== null && tile) {
+          // Голосовое сопровождение матча — только короткая похвала.
+          // Буквы и слова больше не озвучиваются при лопании кубиков:
+          // расшифровка «А — Арбуз» осталась визуальной (попап).
+          Speech.stop();
+          Speech.speak('Молодец!', {
+            language: 'ru-RU',
+            pitch: 1.2,
+            rate: 1.0,
+          });
+
+          // Режим картинок: попап-расшифровка «А — Арбуз» (только визуально)
+          if (tileModeRef.current === 'emoji') {
+            showEmojiPopup(tile);
+          }
+
           if (!collectedRef.current.has(tileIdx)) {
             const next = new Set(collectedRef.current);
             next.add(tileIdx);
             collectedRef.current = next;
             setCollected(next);
 
-            // Все 5 букв собраны — мини-праздник (как win-экран в memory)
-            if (next.size === TILES.length) {
+            // Весь набор собран — мини-праздник (как win-экран в memory)
+            if (next.size === tilesRef.current.length) {
               schedule(() => {
                 playSfx('win');
                 Speech.stop();
@@ -1082,11 +1251,12 @@ export default function Match3Screen() {
       matched.forEach((key) => {
         const [rr, cc] = key.split('-').map(Number);
         const t = startGrid[rr][cc];
+        const burstTile = t !== null ? tilesRef.current[t] : undefined;
         newBursts.push({
           id: burstIdRef.current++,
           x: cc * cellSize + cellSize / 2,
           y: rr * cellSize + cellSize / 2,
-          color: t !== null ? TILES[t].color : APP_THEME.accentYellow,
+          color: burstTile ? burstTile.color : APP_THEME.accentYellow,
         });
         if (reduced) {
           Animated.timing(scales[rr][cc], {
@@ -1126,10 +1296,10 @@ export default function Match3Screen() {
       cellSize,
       collapseGrid,
       maybeSpawnBomb,
-      restartBoard,
       schedule,
       scales,
-      showBanner,
+      setMegaBombSynced,
+      showEmojiPopup,
     ],
   );
 
@@ -1229,6 +1399,78 @@ export default function Match3Screen() {
       setBombsSynced,
     ],
   );
+
+  // ─── Мега-бомба: взрыв ВСЕХ плиток (спасение от deadlock) ───
+  const explodeAllTiles = useCallback(() => {
+    const reduced = reduceMotionRef.current;
+    const newBursts: BurstDef[] = [];
+    for (let rr = 0; rr < GRID_SIZE; rr++) {
+      for (let cc = 0; cc < GRID_SIZE; cc++) {
+        newBursts.push({
+          id: burstIdRef.current++,
+          x: cc * cellSize + cellSize / 2,
+          y: rr * cellSize + cellSize / 2,
+          color: APP_THEME.accentOrange,
+          emoji: '💥',
+        });
+        // Каждая плитка схлопывается (при «Уменьшить движение» — просто гаснет)
+        if (reduced) {
+          Animated.timing(scales[rr][cc], {
+            toValue: 0,
+            duration: 150,
+            useNativeDriver: true,
+          }).start();
+        } else {
+          Animated.sequence([
+            Animated.timing(scales[rr][cc], {
+              toValue: 1.3,
+              duration: 110,
+              easing: Easing.out(Easing.quad),
+              useNativeDriver: true,
+            }),
+            Animated.timing(scales[rr][cc], {
+              toValue: 0,
+              duration: 200,
+              easing: Easing.in(Easing.quad),
+              useNativeDriver: true,
+            }),
+          ]).start();
+        }
+      }
+    }
+    if (!reduced) setBursts((prev) => [...prev, ...newBursts]);
+
+    // Очки за каждую плитку поля (без прогресса круга — звезда отдельной наградой)
+    awardMatch(GRID_SIZE * GRID_SIZE, 0);
+
+    // 400мс — даём взрыву разыграться, затем свежее поле: restartBoard
+    // сам создаёт расклад с гарантированным ходом и снимает busyRef
+    schedule(() => restartBoard(), 400);
+  }, [awardMatch, cellSize, restartBoard, scales, schedule]);
+
+  const handleMegaBombPress = useCallback(() => {
+    if (!megaBombRef.current) return; // бомбы нет / уже взорвана
+    setMegaBombSynced(false);
+    busyRef.current = true;
+
+    playSfx('win');
+    safeHaptic(Haptics.ImpactFeedbackStyle.Heavy);
+
+    Speech.stop();
+    Speech.speak('Бум! Все плитки взорвались!', {
+      language: 'ru-RU',
+      pitch: 1.2,
+      rate: 0.9,
+    });
+
+    // Награда за спасение: +1 ⭐ напрямую в копилку (мимо прогресс-круга)
+    (async () => {
+      const total = await addStars(1);
+      setStars(total);
+    })();
+
+    explodeAllTiles();
+  }, [explodeAllTiles, safeHaptic, setMegaBombSynced]);
 
   const removeBurst = useCallback((id: number) => {
     setBursts((prev) => prev.filter((b) => b.id !== id));
@@ -1412,12 +1654,49 @@ export default function Match3Screen() {
   }, [cellSize, finishDrag, hideWelcome, snapBack, scales, translations, updateDragging]);
 
   const handleShuffle = useCallback(() => {
-    if (busyRef.current || draggingRef.current) return;
+    // При deadlock поле заблокировано (busyRef), но 🔀 остаётся выходом
+    // наравне с мега-бомбой
+    if (draggingRef.current) return;
+    if (busyRef.current && !megaBombRef.current) return;
     hideWelcome(true);
     playSfx('click');
-    busyRef.current = true;
-    restartBoard();
-  }, [hideWelcome, restartBoard]);
+    // «Перемешать» = новая игра со свежим случайным набором (задача 2)
+    startNewGame(tileMode);
+  }, [hideWelcome, startNewGame, tileMode]);
+
+  // ─── Переключение режима: эмодзи ↔ буквы ─────────────────
+  // Смена режима — как новая игра: случайный набор под выбранный режим
+  // и свежее поле. Выбор сохраняем в AsyncStorage.
+  const handleModeChange = useCallback(
+    (newMode: TileMode) => {
+      if (newMode === tileMode) return;
+      if (draggingRef.current) return;
+      // При deadlock режимы тоже остаются выходом (как 🔀)
+      if (busyRef.current && !megaBombRef.current) return;
+      playSfx('click');
+      setTileMode(newMode);
+      AsyncStorage.setItem(TILE_MODE_KEY, newMode);
+      startNewGame(newMode);
+    },
+    [startNewGame, tileMode],
+  );
+
+  // Загрузка сохранённого режима при монтировании. Если сохранён режим
+  // букв — сразу пересобираем набор (стартовый собирали из эмодзи).
+  // Флаг boardInitRef: эффект должен отработать РОВНО один раз. Без него
+  // повторный запуск (StrictMode на web, повторный промис) пересобирал
+  // поле без действий пользователя — причина «самоперезапуска» №2.
+  const boardInitRef = useRef(false);
+  useEffect(() => {
+    if (boardInitRef.current) return;
+    boardInitRef.current = true;
+    AsyncStorage.getItem(TILE_MODE_KEY).then((saved) => {
+      if (saved === 'letter' || saved === 'emoji') {
+        setTileMode(saved);
+        if (saved !== tileModeRef.current) startNewGame(saved);
+      }
+    });
+  }, [startNewGame]);
 
   const progressPercent = Math.round((starProgress / STARS_PER_MATCH) * 100);
   const isOnRecord = score > 0 && score >= bestScore;
@@ -1433,20 +1712,20 @@ export default function Match3Screen() {
 
           <View style={[styles.scoreGroup, { gap: r.s(6) }]}>
             <View style={[styles.scoreBox, { minWidth: scoreBoxMinW }]}>
-              <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>
-                {isOnRecord ? '🏅 Рекорд!' : 'Очки'}
-              </Text>
+              <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Очки</Text>
               <Animated.Text
                 style={[
                   styles.scoreValue,
                   {
                     fontSize: scoreValueSize,
-                    color: APP_THEME.accentBlue,
+                    // Рекорд побит — очки подсвечиваются золотом с 🔥,
+                    // чтобы не дублировать плашку «Рекорд» рядом
+                    color: isOnRecord ? APP_THEME.accentGold : APP_THEME.accentBlue,
                     transform: [{ scale: scoreBump }],
                   },
                 ]}
               >
-                {score}
+                {isOnRecord ? `🔥 ${score}` : score}
               </Animated.Text>
             </View>
 
@@ -1472,7 +1751,7 @@ export default function Match3Screen() {
 
         <View style={[styles.hintBar, { height: hintBarH }]}>
           <Text style={[styles.hintText, { fontSize: hintTextSize }]}>
-            Перетащи картинку на соседнюю
+            {tileMode === 'letter' ? 'Перетащи букву на соседнюю' : 'Перетащи картинку на соседнюю'}
           </Text>
         </View>
 
@@ -1504,12 +1783,39 @@ export default function Match3Screen() {
           </Reanimated.View>
         )}
 
+        {/* Попап-расшифровка эмодзи: «А — Арбуз» (задача 3, только режим картинок).
+            Левый верхний угол — где приветственное видео: к матчу оно уже погасло. */}
+        {popupInfo && tileMode === 'emoji' && (
+          <Reanimated.View
+            pointerEvents="none"
+            style={[
+              styles.emojiPopup,
+              {
+                top: topBarH + r.s(8),
+                left: paddingH,
+                paddingHorizontal: r.s(12),
+                paddingVertical: r.s(8),
+                gap: r.s(8),
+                borderRadius: SIZES.radiusLg,
+              },
+              popupAnimStyle,
+            ]}
+          >
+            <Text style={[styles.emojiPopupLetter, { fontSize: popupLetterSize }]}>
+              {popupInfo.letter}
+            </Text>
+            <Text style={[styles.emojiPopupWord, { fontSize: popupWordSize }]}>
+              {popupInfo.word}
+            </Text>
+          </Reanimated.View>
+        )}
+
         {/* Основная зона */}
         <View style={[styles.mainArea, { paddingHorizontal: paddingH }]}>
           {/* ЛЕВАЯ ПАНЕЛЬ */}
           <View style={[styles.sidePanel, { width: panelW }]}>
             <Text style={[styles.panelTitle, { fontSize: panelTitleSize }]}>Собрано</Text>
-            {TILES.map((t, i) => {
+            {tiles.map((t, i) => {
               const isCollected = collected.has(i);
               return (
                 <Animated.View
@@ -1567,15 +1873,22 @@ export default function Match3Screen() {
                       {t.emoji}
                     </Text>
                     <Text
+                      numberOfLines={1}
                       style={[
                         styles.collectLetter,
                         {
-                          fontSize: collectLetterSize,
+                          // Режим картинок: слово (Персик) вместо буквы — у разных
+                          // картинок бывают одинаковые буквы (Лев/Лиса/Луна → «Л Л Л»)
+                          fontSize:
+                            tileMode === 'emoji'
+                              ? Math.round(collectLetterSize * (r.isTablet ? 0.6 : 0.72))
+                              : collectLetterSize,
                           color: isCollected ? APP_THEME.surface : APP_THEME.textMuted,
+                          flexShrink: 1,
                         },
                       ]}
                     >
-                      {t.letter}
+                      {tileMode === 'emoji' ? t.word : t.letter}
                     </Text>
                   </TouchableOpacity>
                 </Animated.View>
@@ -1603,7 +1916,7 @@ export default function Match3Screen() {
                   {row.map((tileIdx, colIdx) => {
                     const isDragSource = dragging?.r === rowIdx && dragging?.c === colIdx;
                     const isTarget = hover?.r === rowIdx && hover?.c === colIdx;
-                    const tile = tileIdx !== null ? TILES[tileIdx] : null;
+                    const tile = tileIdx !== null ? tiles[tileIdx] : null;
                     // Кубик-бомба: обычный тайл + флаг бомбы на этой позиции
                     const isBomb = tile !== null && bombs.has(`${rowIdx}-${colIdx}`);
                     return (
@@ -1667,6 +1980,18 @@ export default function Match3Screen() {
                           {tile &&
                             (isBomb ? (
                               <BombFace fontSize={cellEmojiSize} reduced={reduceMotion} />
+                            ) : tileMode === 'letter' ? (
+                              <Text
+                                style={[
+                                  styles.cellLetter,
+                                  {
+                                    fontSize: cellEmojiSize * 0.8,
+                                    color: APP_THEME.surface,
+                                  },
+                                ]}
+                              >
+                                {tile.letter}
+                              </Text>
                             ) : (
                               <Text style={[styles.cellEmoji, { fontSize: cellEmojiSize }]}>
                                 {tile.emoji}
@@ -1706,6 +2031,34 @@ export default function Match3Screen() {
                   />
                 ))}
               </View>
+
+              {/* МЕГА-БОМБА: только при deadlock (ходов нет). Пульсирует,
+                  чтобы ребёнок заметил; тап — взрыв всех плиток. */}
+              {megaBombVisible && (
+                <Reanimated.View
+                  style={[
+                    styles.megaBombWrap,
+                    {
+                      width: megaBombSize,
+                      height: megaBombSize,
+                      borderRadius: megaBombSize / 2,
+                      marginLeft: -megaBombSize / 2,
+                      marginTop: -megaBombSize / 2,
+                    },
+                    bombStyle,
+                  ]}
+                >
+                  <TouchableOpacity
+                    onPress={handleMegaBombPress}
+                    activeOpacity={0.8}
+                    style={styles.megaBombButton}
+                    accessibilityRole="button"
+                    accessibilityLabel="Большая бомба, нажми чтобы взорвать все плитки"
+                  >
+                    <Text style={{ fontSize: megaBombSize * 0.7 }}>💣</Text>
+                  </TouchableOpacity>
+                </Reanimated.View>
+              )}
             </View>
           </View>
 
@@ -1778,72 +2131,72 @@ export default function Match3Screen() {
                 Перемешать
               </Text>
             </TouchableOpacity>
-          </View>
-        </View>
 
-        {/* Баннер */}
-        {bannerTile && (
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.bannerOverlay,
-              {
-                opacity: bannerOpacity,
-                transform: [{ scale: bannerScale }],
-              },
-            ]}
-          >
-            <View
-              style={[
-                styles.bannerCard,
-                {
-                  paddingHorizontal: r.s(24),
-                  paddingVertical: r.s(16),
-                  borderRadius: SIZES.radiusXl,
-                  minWidth: r.s(180),
-                  borderWidth: 4,
-                },
-              ]}
-            >
-              <Text style={{ fontSize: bannerEmojiSize, marginBottom: r.s(4) }}>
-                {bannerTile.emoji}
-              </Text>
-              <Text
+            {/* Переключатель режима: эмодзи ↔ буквы — крупные кнопки (задача 1) */}
+            <View style={{ marginTop: r.s(8), gap: r.s(10), width: panelW - r.s(12) }}>
+              <TouchableOpacity
                 style={[
-                  styles.bannerLetter,
+                  styles.modeButton,
                   {
-                    fontSize: bannerLetterSize,
-                    lineHeight: bannerLetterSize + 8,
+                    minHeight: modeBtnH,
+                    backgroundColor:
+                      tileMode === 'emoji' ? APP_THEME.accentGreen : APP_THEME.surfaceMuted,
+                    borderRadius: SIZES.radiusMd,
                   },
                 ]}
+                onPress={() => handleModeChange('emoji')}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Показывать эмодзи на кубиках"
+                disabled={tileMode === 'emoji'}
+                hitSlop={{ top: 4, bottom: 4, left: 6, right: 6 }}
               >
-                {bannerTile.letter}
-              </Text>
-              <View style={styles.bannerSyllablesRow}>
-                {bannerTile.syllables.map((syl, i) => (
-                  <React.Fragment key={i}>
-                    <Text style={[styles.bannerSyllable, { fontSize: bannerSyllableSize }]}>
-                      {syl}
-                    </Text>
-                    {i < bannerTile.syllables.length - 1 && (
-                      <Text
-                        style={[
-                          styles.bannerDash,
-                          {
-                            fontSize: bannerSyllableSize,
-                            marginHorizontal: r.s(5),
-                          },
-                        ]}
-                      >
-                        ·
-                      </Text>
-                    )}
-                  </React.Fragment>
-                ))}
-              </View>
+                <Text style={{ fontSize: modeIconSize }}>🍉</Text>
+                <Text
+                  style={[
+                    styles.modeLabel,
+                    {
+                      fontSize: modeLabelSize,
+                      color: tileMode === 'emoji' ? APP_THEME.surface : APP_THEME.textSecondary,
+                    },
+                  ]}
+                >
+                  Картинки
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.modeButton,
+                  {
+                    minHeight: modeBtnH,
+                    backgroundColor:
+                      tileMode === 'letter' ? APP_THEME.accentPurple : APP_THEME.surfaceMuted,
+                    borderRadius: SIZES.radiusMd,
+                  },
+                ]}
+                onPress={() => handleModeChange('letter')}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Показывать буквы на кубиках"
+                disabled={tileMode === 'letter'}
+                hitSlop={{ top: 4, bottom: 4, left: 6, right: 6 }}
+              >
+                <Text style={{ fontSize: modeIconSize }}>🔤</Text>
+                <Text
+                  style={[
+                    styles.modeLabel,
+                    {
+                      fontSize: modeLabelSize,
+                      color: tileMode === 'letter' ? APP_THEME.surface : APP_THEME.textSecondary,
+                    },
+                  ]}
+                >
+                  Буквы
+                </Text>
+              </TouchableOpacity>
             </View>
-          </Animated.View>
-        )}
+          </View>
+        </View>
 
           {/* Летящая к прогрессу звезда (как в study) */}
           {starVisible && (
@@ -1969,6 +2322,11 @@ const styles = StyleSheet.create({
     ...SIZES.shadowMd,
   },
   cellEmoji: { textAlign: 'center' },
+  // Буква на кубике (крупная, жирная, хорошо видна на цветном фоне)
+  cellLetter: {
+    textAlign: 'center',
+    fontWeight: '900',
+  },
 
   // Полёт звезды и корень для измерений (паттерн из study)
   root: { flex: 1 },
@@ -1998,6 +2356,26 @@ const styles = StyleSheet.create({
   burstRing: { position: 'absolute', borderWidth: 3 },
   burstParticle: { position: 'absolute' },
   burstEmoji: { position: 'absolute', textAlign: 'center' },
+
+  // МЕГА-БОМБА (deadlock): полупрозрачный красный круг в центре поля,
+  // поверх кубиков. Цвет и прозрачность — токен + hexToRgba, без хардкода.
+  megaBombWrap: {
+    position: 'absolute',
+    top: '50%',
+    left: '50%',
+    zIndex: 100,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: hexToRgba(APP_THEME.accentRed, 0.3),
+    borderWidth: 4,
+    borderColor: APP_THEME.accentRed,
+    ...SIZES.shadowXl,
+  },
+  megaBombButton: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
 
   progressCircle: {
     backgroundColor: APP_THEME.surface,
@@ -2031,38 +2409,30 @@ const styles = StyleSheet.create({
     color: APP_THEME.surface,
     fontWeight: '600',
   },
-
-  bannerOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+  // Кнопки переключения режима: иконка над подписью (как у «Перемешать») —
+  // крупная зона тапа; minHeight и размеры текста задаются в JSX (modeBtnH и др.)
+  modeButton: {
+    flexDirection: 'column',
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
+    paddingVertical: 2,
+    gap: 3,
+    ...SIZES.shadowSm,
   },
-  bannerCard: {
-    backgroundColor: APP_THEME.surface,
-    alignItems: 'center',
-    ...SIZES.shadowXl,
-    borderColor: APP_THEME.accentGold,
+  modeLabel: {
+    fontWeight: '600',
   },
-  bannerLetter: {
-    fontWeight: 'bold',
-    color: APP_THEME.accentRed,
-  },
-  bannerSyllablesRow: {
+  // Попап-расшифровка эмодзи «А — Арбуз» (левый верхний угол, задача 3)
+  emojiPopup: {
+    position: 'absolute',
+    zIndex: 100,
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 4,
+    backgroundColor: APP_THEME.surface,
+    borderWidth: 2,
+    borderColor: APP_THEME.accentBlue,
+    ...SIZES.shadowMd,
   },
-  bannerSyllable: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-    letterSpacing: 1,
-  },
-  bannerDash: {
-    fontWeight: 'bold',
-    color: APP_THEME.textMuted,
-  },
+  emojiPopupLetter: { fontWeight: 'bold', color: APP_THEME.accentBlue },
+  emojiPopupWord: { fontWeight: 'bold', color: APP_THEME.textPrimary },
 });
