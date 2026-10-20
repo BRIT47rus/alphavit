@@ -13,7 +13,7 @@ import { LETTER_COLORS, hexToRgba } from '../utils/studyColors';
 import { ALPHABET } from '../data/alphabet';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
 import { APP_THEME } from '../utils/theme';
-import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
+import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
 
 import {
   View,
@@ -1558,9 +1558,7 @@ const styles = StyleSheet.create({
   },
   wordCharSolved: {
     color: APP_THEME.accentGreen,
-    textShadowColor: APP_THEME.glowGreen,
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 16,
+    ...textShadowStyle(0, 0, 16, APP_THEME.glowGreen),
   },
 
   optionsRow: {
@@ -1585,8 +1583,6 @@ const styles = StyleSheet.create({
     color: APP_THEME.surface,
   },
   optionTextCorrect: {
-    textShadowColor: APP_THEME.surface,
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 10,
+    ...textShadowStyle(0, 0, 10, APP_THEME.surface),
   },
 });

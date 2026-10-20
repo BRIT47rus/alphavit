@@ -11,7 +11,7 @@ import { addStars, getBestScores, getStars, updateBestScore } from '../utils/sto
 import { useReduceMotion } from '../utils/motion';
 import { LETTER_COLORS } from '../utils/studyColors';
 import { APP_THEME } from '../utils/theme';
-import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
+import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
 
 import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
 
@@ -1047,7 +1047,16 @@ export default function MemoryScreen() {
                 disabled={mode === 'letter'}
                 hitSlop={{ top: 4, bottom: 4, left: 6, right: 6 }}
               >
-                <Text style={{ fontSize: modeIconSize }}>🔤</Text>
+                {/* Эмодзи 🔤 не у всех шрифтов есть — текстовый «АБВ» надёжнее */}
+                <Text
+                  style={{
+                    fontSize: modeLabelSize + 2,
+                    fontWeight: 'bold',
+                    color: mode === 'letter' ? APP_THEME.surface : APP_THEME.textSecondary,
+                  }}
+                >
+                  АБВ
+                </Text>
                 <Text
                   style={[
                     styles.modeLabel,
@@ -1359,9 +1368,7 @@ const styles = StyleSheet.create({
   cardLetter: {
     color: APP_THEME.surface,
     fontWeight: 'bold',
-    textShadowColor: APP_THEME.inkShadow,
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 2,
+    ...textShadowStyle(0, 1, 2, APP_THEME.inkShadow),
   },
 
   // Переключатель режима (задача 1)
@@ -1392,9 +1399,7 @@ const styles = StyleSheet.create({
     top: '38%',
     fontWeight: 'bold',
     color: APP_THEME.starDark,
-    textShadowColor: APP_THEME.glowYellow,
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 8,
+    ...textShadowStyle(0, 0, 8, APP_THEME.glowYellow),
   },
 
   bannerOverlay: {

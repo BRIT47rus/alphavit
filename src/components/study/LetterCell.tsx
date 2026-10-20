@@ -345,9 +345,7 @@ const styles = StyleSheet.create({
     ...SIZES.shadowMd,
   },
   letterButtonActive: {
-    shadowOpacity: 0.5,
-    shadowRadius: 12,
-    elevation: 10,
+    boxShadow: [{ offsetX: 0, offsetY: 3, blurRadius: 12, color: APP_THEME.shadowGlowColor }],
   },
   letterText: {
     fontWeight: 'bold',

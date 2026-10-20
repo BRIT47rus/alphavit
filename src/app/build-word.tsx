@@ -570,8 +570,7 @@ const styles = StyleSheet.create({
   syllableUsed: {
     backgroundColor: APP_THEME.surfaceMuted,
     opacity: 0.4,
-    shadowOpacity: 0,
-    elevation: 0,
+    boxShadow: 'none',
   },
   syllableText: {
     fontWeight: 'bold',

@@ -7,7 +7,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useFocusEffect } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useResponsive } from '../utils/responsive';
-import { SCREEN_STYLES, SIZES } from '../utils/sharedStyles';
+import { SCREEN_STYLES, SIZES, textShadowStyle } from '../utils/sharedStyles';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
 import { APP_THEME } from '../utils/theme';
 import { useReduceMotion } from '../utils/motion';
@@ -1116,9 +1116,7 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     zIndex: 1000,
-    textShadowColor: APP_THEME.sparkGlow,
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 10,
+    ...textShadowStyle(0, 0, 10, APP_THEME.sparkGlow),
   },
 
   progressBarContainer: {

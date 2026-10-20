@@ -1,8 +1,11 @@
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, type TextStyle } from 'react-native';
 import { APP_THEME } from './theme';
 import { useResponsive } from './responsive';
 
 // ─── ОБЩИЕ РАЗМЕРЫ И ОТСТУПЫ ─────────────────────────────
+// Тени — в новом формате boxShadow (RN New Architecture + RN-web 0.21):
+// старые shadow*/elevation-пропсы устарели и дают предупреждения на web.
+// Цвета теней — токены из APP_THEME (правило дизайн-системы).
 export const SIZES = {
   // Скругления
   radiusSm: 12,
@@ -20,34 +23,41 @@ export const SIZES = {
 
   // Тени
   shadowSm: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
+    boxShadow: [{ offsetX: 0, offsetY: 2, blurRadius: 4, color: APP_THEME.shadowSmColor }],
   },
   shadowMd: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-    elevation: 4,
+    boxShadow: [{ offsetX: 0, offsetY: 3, blurRadius: 6, color: APP_THEME.shadowMdColor }],
   },
   shadowLg: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 6,
+    boxShadow: [{ offsetX: 0, offsetY: 4, blurRadius: 8, color: APP_THEME.shadowLgColor }],
   },
   shadowXl: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3,
-    shadowRadius: 16,
-    elevation: 12,
+    boxShadow: [{ offsetX: 0, offsetY: 6, blurRadius: 16, color: APP_THEME.shadowXlColor }],
   },
 } as const;
+
+/**
+ * Тень текста: на web — шорткат textShadow (react-native-web 0.21 принимает
+ * CSS-строку напрямую), на нативе — раздельные textShadow*-пропсы (шортката
+ * в RN-типах нет, поэтому web-ветка с явным кастом).
+ * Использование: ...textShadowStyle(0, 1, 2, APP_THEME.inkShadow)
+ */
+export function textShadowStyle(
+  offsetX: number,
+  offsetY: number,
+  blurRadius: number,
+  color: string,
+): TextStyle {
+  if (Platform.OS === 'web') {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return { textShadow: `${offsetX}px ${offsetY}px ${blurRadius}px ${color}` } as unknown as TextStyle;
+  }
+  return {
+    textShadowColor: color,
+    textShadowOffset: { width: offsetX, height: offsetY },
+    textShadowRadius: blurRadius,
+  };
+}
 
 // ─── ОБЩИЕ СТИЛИ КНОПОК ──────────────────────────────────
 export const BUTTON_STYLES = {

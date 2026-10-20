@@ -4,7 +4,7 @@ import AnimatedWord from './AnimatedWord';
 import type { BoxLayout } from './types';
 import type { LetterVariant } from '../../data/alphabet';
 import { APP_THEME } from '../../utils/theme';
-import { SIZES } from '../../utils/sharedStyles';
+import { SIZES, textShadowStyle } from '../../utils/sharedStyles';
 import { hexToRgba } from '../../utils/studyColors';
 
 export type DisplayCardHandle = {
@@ -319,9 +319,7 @@ const styles = StyleSheet.create({
   bigLetter: {
     fontWeight: 'bold',
     textAlign: 'center',
-    textShadowColor: APP_THEME.letterGlow,
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 4,
+    ...textShadowStyle(0, 2, 4, APP_THEME.letterGlow),
   },
   dots: {
     flexDirection: 'row',

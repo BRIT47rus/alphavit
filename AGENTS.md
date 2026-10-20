@@ -50,12 +50,12 @@ npx.cmd expo install --fix      # fix incompatible package versions
 
 ```
 src/
-├── app/            # 12 экранов = маршруты Expo Router
-│   ├── index.tsx            # главное меню (10 кнопок, премиум-модалки, ежедневная награда)
+├── app/            # 13 экранов = маршруты Expo Router
+│   ├── index.tsx            # главное меню (11 кнопок, премиум-модалки, ежедневная награда)
 │   ├── study.tsx            # Алфавит (сборка экрана + логика; детали — раздел «study.tsx — архитектура»)
 │   ├── bubbles.tsx          # Шарики (физика, погоды, спецшарики — самая «живая» механика)
 │   ├── game.tsx, syllables.tsx, match3.tsx, build-word.tsx,
-│   ├── missing-letter.tsx, memory.tsx, trace-letter.tsx,
+│   ├── missing-letter.tsx, memory.tsx, trace-letter.tsx, snake.tsx,
 │   ├── trophies.tsx         # рекорды/достижения
 │   └── parents.tsx          # родительский контроль (защита — пример из примерения)
 ├── components/     # BackButton, GradientBackground, PremiumLockModal, AdBanner

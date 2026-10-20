@@ -60,6 +60,14 @@ export const APP_THEME = {
   star: '#FFB800',
   starDark: '#B8860B',
 
+  // ─── Тени (boxShadow) ──────────────────────────────────
+  // Цвета теней для boxShadow-массивов в SIZES и активных состояний
+  shadowSmColor: 'rgba(0, 0, 0, 0.10)',
+  shadowMdColor: 'rgba(0, 0, 0, 0.15)',
+  shadowLgColor: 'rgba(0, 0, 0, 0.20)',
+  shadowXlColor: 'rgba(0, 0, 0, 0.30)',
+  shadowGlowColor: 'rgba(0, 0, 0, 0.50)', // усиленная тень активных элементов (LetterCell)
+
   // ─── Оверлеи и подложки (study) ───────────────────────
   overlayLight: 'rgba(0, 0, 0, 0.55)',
   overlayDeep: 'rgba(0, 0, 0, 0.75)',
@@ -69,6 +77,10 @@ export const APP_THEME = {
   sparkGlow: 'rgba(255, 200, 0, 0.8)',
   letterGlow: 'rgba(255, 255, 255, 0.6)',
   eraserTint: 'rgba(138, 138, 138, 0.28)', // кружок ластика в рисовалке
+
+  // ─── Ночной режим (snake, 7.3) ────────────────────────
+  nightBoardBg: '#1A1A2E', // тёмный холст
+  nightGrid: '#2A2A4E', // линии сетки ночью
 
   // ─── Погодные эффекты и HUD (bubbles) ─────────────────
   progressDotOff: 'rgba(0, 0, 0, 0.18)',
@@ -93,10 +105,12 @@ export const APP_THEME = {
 };
 
 /**
- * Палитра рисовалки «Обведи букву» — 12 цветов (яркие, «красочные»).
+ * Палитра рисовалки «Нарисуй и угадай» — 13 цветов (яркие, «красочные»).
+ * Белый — первый: белый фон холста им же и «затирается», плюс рамка-кружок.
  * Hex живут только здесь (правило дизайн-системы), экран импортирует список.
  */
 export const DRAW_PALETTE: { color: string; label: string }[] = [
+  { color: APP_THEME.surface, label: 'Белый' },
   { color: '#FF3B30', label: 'Красный' },
   { color: '#FF9500', label: 'Оранжевый' },
   { color: '#FFCC00', label: 'Жёлтый' },

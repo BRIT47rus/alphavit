@@ -7,7 +7,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
 import { APP_THEME } from '../utils/theme';
-import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
+import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
 
 import {
   View,
@@ -934,9 +934,7 @@ const styles = StyleSheet.create({
   syllableTextTracing: { color: APP_THEME.accentOrange },
   syllableTextPlaying: {
     color: APP_THEME.accentGold,
-    textShadowColor: APP_THEME.glowYellow,
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 18,
+    ...textShadowStyle(0, 0, 18, APP_THEME.glowYellow),
   },
   successText: {
     position: 'absolute',

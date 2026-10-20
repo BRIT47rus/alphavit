@@ -372,8 +372,9 @@ export default function GameScreen() {
   const celebrationAnimStyle = useAnimatedStyle(() => ({
     transform: [{ scale: celebrationScale.value }],
     opacity: celebrationOpacity.value,
-    // лёгкое свечение: тень баннера следует за появлением (задача 10)
-    shadowOpacity: interpolate(celebrationOpacity.value, [0, 1], [0, 0.7]),
+    // Тень-свечение больше не анимируется отдельно: общий opacity баннера
+    // 0→1 уже «проявляет» boxShadow (старый shadowOpacity в worklet
+    // несовместим с boxShadow и давал deprecation-варнинг на web)
   }));
 
   // Прогресс до следующей звезды: 0–5 → ⭐, 5–10 → 🌟 (задача 6)
@@ -892,7 +893,6 @@ export default function GameScreen() {
                   paddingHorizontal: r.s(30),
                   paddingVertical: r.s(20),
                   borderRadius: r.s(30),
-                  shadowColor: APP_THEME.star,
                 },
                 celebrationAnimStyle,
               ]}
@@ -997,7 +997,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row', // эмодзи слева от текста (задача 10)
     alignItems: 'center',
     justifyContent: 'center',
-    ...SIZES.shadowXl,
+    // Звёздное свечение вместо чёрной тени shadowXl (токен sparkGlow);
+    // «проявляется» общим opacity баннера (см. celebrationAnimStyle)
+    boxShadow: [{ offsetX: 0, offsetY: 6, blurRadius: 16, color: APP_THEME.sparkGlow }],
   },
   celebrationText: { fontWeight: 'bold', color: APP_THEME.surface },
 

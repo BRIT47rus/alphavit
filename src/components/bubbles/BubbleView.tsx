@@ -13,7 +13,7 @@ import ReAnimated, {
 } from 'react-native-reanimated';
 import type { Bubble } from '../../utils/bubblePhysics';
 import { APP_THEME } from '../../utils/theme';
-import { SIZES } from '../../utils/sharedStyles';
+import { SIZES, textShadowStyle } from '../../utils/sharedStyles';
 import { readableTextOn } from '../../utils/contrast';
 
 type Props = {
@@ -227,9 +227,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   letterShadow: {
-    textShadowColor: APP_THEME.inkShadow,
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 3,
+    ...textShadowStyle(0, 1, 3, APP_THEME.inkShadow),
   },
   emoji: {
     textAlign: 'center',

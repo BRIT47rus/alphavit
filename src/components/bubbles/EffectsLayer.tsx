@@ -11,6 +11,7 @@ import ReAnimated, {
   interpolate,
 } from 'react-native-reanimated';
 import { APP_THEME } from '../../utils/theme';
+import { textShadowStyle } from '../../utils/sharedStyles';
 
 export type PopEffect = {
   id: number;
@@ -358,9 +359,7 @@ const styles = StyleSheet.create({
   comboTextBig: {
     fontWeight: 'bold',
     color: APP_THEME.accentOrange,
-    textShadowColor: APP_THEME.inkShadow,
-    textShadowOffset: { width: 1, height: 1 },
-    textShadowRadius: 4,
+    ...textShadowStyle(1, 1, 4, APP_THEME.inkShadow),
   },
   flyEmoji: { position: 'absolute', textAlign: 'center' },
   shockRing: {

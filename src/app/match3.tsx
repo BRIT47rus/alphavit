@@ -17,7 +17,7 @@ import Reanimated, {
 import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
 import { APP_THEME } from '../utils/theme';
-import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
+import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
 
 import {
   View,
@@ -2181,7 +2181,16 @@ export default function Match3Screen() {
                 disabled={tileMode === 'letter'}
                 hitSlop={{ top: 4, bottom: 4, left: 6, right: 6 }}
               >
-                <Text style={{ fontSize: modeIconSize }}>🔤</Text>
+                {/* Эмодзи 🔤 не у всех шрифтов есть — текстовый «АБВ» надёжнее */}
+                <Text
+                  style={{
+                    fontSize: modeLabelSize + 2,
+                    fontWeight: 'bold',
+                    color: tileMode === 'letter' ? APP_THEME.surface : APP_THEME.textSecondary,
+                  }}
+                >
+                  АБВ
+                </Text>
                 <Text
                   style={[
                     styles.modeLabel,
@@ -2345,9 +2354,7 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     zIndex: 50,
-    textShadowColor: APP_THEME.sparkGlow,
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 10,
+    ...textShadowStyle(0, 0, 10, APP_THEME.sparkGlow),
   },
 
   // Взрывы: слой поверх сетки

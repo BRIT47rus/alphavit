@@ -68,6 +68,7 @@ const GAMES: GameEntry[] = [
     color: APP_THEME.accentEmerald,
     route: '/trace-letter',
   },
+  { id: 'snake', title: 'Змейка', emoji: '🐍', color: APP_THEME.accentSeaGreen, route: '/snake' },
 ];
 
 // ─── Константы масштаба для веба ────────────────────────
@@ -84,7 +85,7 @@ type CategoryDef = {
 
 const GAME_CATEGORIES: CategoryDef[] = [
   { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'trace-letter'] },
-  { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'memory'] },
+  { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'memory', 'snake'] },
   { emoji: '📖', label: 'Читаем', gameIds: ['syllables', 'build-word'] },
 ];
 
@@ -98,6 +99,7 @@ const BEST_SCORE_KEY: Record<string, keyof BestScores> = {
   'missing-letter': 'missingLetters',
   memory: 'memoryMoves',
   'trace-letter': 'traceLetters',
+  snake: 'snakeWords',
 };
 
 // ─── Подсказки доступности ──────────────────────────────
@@ -111,6 +113,7 @@ const GAME_HINTS: Record<string, string> = {
   'missing-letter': 'Угадай пропущенную букву',
   memory: 'Найди пары карточек',
   'trace-letter': 'Обведи букву пальцем',
+  snake: 'Веди змейку и собирай буквы слова',
 };
 
 // ─── Кнопка игры с пружинной анимацией и визуальным состоянием ──
