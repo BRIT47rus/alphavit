@@ -17,7 +17,7 @@ import * as Speech from 'expo-speech';
 import BackButton from '../components/BackButton';
 import GradientBackground from '../components/GradientBackground';
 import Confetti from '../components/study/Confetti'; // 2.5: общий конфетти из «Алфавита»
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import {
   View,
@@ -36,11 +36,13 @@ import type { GestureResponderEvent } from 'react-native';import Animated, {
   withRepeat,
   withSequence,
   withSpring,
+  cancelAnimation,
   Easing,
   interpolate,
 } from 'react-native-reanimated';
 import type { SharedValue } from 'react-native-reanimated';
 import { useResponsive } from '../utils/responsive';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
 import { LETTER_COLORS } from '../utils/studyColors';
@@ -75,7 +77,7 @@ type Trail = { id: number; pos: Point; color: string };
 
 /** Лужицы-замедлители (1.1): проехал — следующий шаг в 1,5 раза дольше */
 type ObstacleType = 'water' | 'stone' | 'mud';
-type Obstacle = { id: number; x: number; y: number; type: ObstacleType };
+type Obstacle = { id: number; x: number; y: number; type: ObstacleType; moving: boolean };
 
 /**
  * Направление движения змейки: 4 стороны + 4 диагонали.
@@ -146,11 +148,63 @@ const WORDS: GameWord[] = [
   { word: 'ЭСКИМО', emoji: '🍦', image: require('../../assets/images/words/ee1.jpg') },
 ];
 
-/** Слово без повтора предыдущего (для «Перемешать» и авто-смены) */
-function pickRandomWord(exclude?: GameWord): GameWord {
-  const pool = exclude ? WORDS.filter((w) => w.word !== exclude.word) : WORDS;
-  const list = pool.length > 0 ? pool : WORDS;
-  return list[Math.floor(Math.random() * list.length)];
+// ─────────────────────────────────────────────────────────
+// УРОВНИ СЛОВ И СКИНЫ (3.1, 3.2)
+// ⚠️ WORDS не расширяется — уровни только фильтруют по длине.
+// ─────────────────────────────────────────────────────────
+
+type WordLevel = 1 | 2 | 3;
+
+/** Уровень ограничивает максимальную длину слова: 1 → 3 буквы, 2 → 4, 3 → все */
+const LEVEL_MAX_LEN: Record<WordLevel, number> = { 1: 3, 2: 4, 3: 99 };
+
+/** Слово будущего раунда: фильтр по уровню, без повтора предыдущего (3.1) */
+function pickRandomWord(exclude: GameWord | undefined, maxLen: number): GameWord {
+  const byLen = WORDS.filter((w) => w.word.length <= maxLen);
+  let pool = byLen.filter((w) => w.word !== exclude?.word);
+  if (pool.length === 0) pool = byLen;
+  if (pool.length === 0) pool = WORDS;
+  return pool[Math.floor(Math.random() * pool.length)]!;
+}
+
+const LEVEL_KEY = '@alphabet_snake_level';
+const SKIN_KEY = '@alphabet_snake_skin';
+
+type Skin = 'classic' | 'rainbow' | 'fire' | 'ice';
+
+const SKINS: { key: Skin; label: string }[] = [
+  { key: 'classic', label: 'Классика' },
+  { key: 'rainbow', label: 'Радуга' },
+  { key: 'fire', label: 'Огонь' },
+  { key: 'ice', label: 'Лёд' },
+];
+
+/** Загрузка/сохранение уровня и скина — try/catch безопасно (не критично для игры) */
+async function loadSnakeLevel(): Promise<WordLevel> {
+  try {
+    const v = await AsyncStorage.getItem(LEVEL_KEY);
+    const n = v ? parseInt(v, 10) : 1;
+    return n === 2 || n === 3 ? (n as WordLevel) : 1;
+  } catch {
+    return 1;
+  }
+}
+async function saveSnakeLevel(level: WordLevel): Promise<void> {
+  try {
+    await AsyncStorage.setItem(LEVEL_KEY, String(level));
+  } catch {}
+}
+async function loadSnakeSkin(): Promise<Skin> {
+  try {
+    const v = await AsyncStorage.getItem(SKIN_KEY);
+    if (v === 'rainbow' || v === 'fire' || v === 'ice' || v === 'classic') return v;
+  } catch {}
+  return 'classic';
+}
+async function saveSnakeSkin(skin: Skin): Promise<void> {
+  try {
+    await AsyncStorage.setItem(SKIN_KEY, skin);
+  } catch {}
 }
 
 /**
@@ -266,12 +320,14 @@ const OBSTACLE_EMOJI: Record<ObstacleType, string> = {
   stone: '🪨',
   mud: '🟤',
 };
-/** 1.4: с каждой съеденной буквой шаг быстрее на 20 мс (минимум 300) */
+/** 1.4: с каждой съеденной буквой шаг быстрее на 20 мс; пол — не ниже 380
+ *  (требование «децим не сложнее»; базовая скорость 450/380 не менялась) */
 const SPEED_STEP_MS = 20;
-const SPEED_MIN_MS = 300;
-/** 1.5: кот выходит на 4-буквенных словах через 5 с, шагает раз в 3 с, поймал — замерли на 1 с */
-const CAT_SPAWN_DELAY_MS = 5000;
-const CAT_STEP_MS = 3000;
+const SPEED_MIN_MS = 380;
+/** 1.5: кот выходит на 4-буквенных словах (или в 50% коротких) через 3 с,
+ *  шагает быстро — раз в 1,2 с; поймал — замерли на 1 с */
+const CAT_SPAWN_DELAY_MS = 3000;
+const CAT_STEP_MS = 1200;
 const CAT_FREEZE_MS = 1000;
 /** 7.4 (соревнование с котом): включать только после настройки «сложность»
  *  в родительском контроле — для 2–4 лет слишком стрессово */
@@ -288,14 +344,49 @@ const NIGHT_CHANCE = 0.2;
  * TODO: добавить require('.../assets/sounds/snake_bg.mp3'), когда будет файл.
  */
 const MUSIC_FILE: number | null = null;
+
+/** 1.3: символы брызг при наезде на лужицу/камешек/грязь */
+const SPLASH_MS = 500;
+const SPLASH_CHARS: Record<ObstacleType, string[]> = {
+  water: ['💧', '💦', '💧'],
+  stone: ['🪨', '💥', '🪨'],
+  mud: ['🟤', '💨', '🟤'],
+};
+
+/** 2.1: портал 🌪️ — пара связанных клеток; шанс на раунд (4+ букв) */
+const PORTAL_CHANCE = 0.3;
+const PORTAL_SPAWN_DELAY_MS = 2500;
+/** 2.2: доля подвижных лужиц и их период */
+const MOVING_CHANCE = 0.2;
+const MOVING_STEP_MS = 2000;
+/** 2.3: буква прячется, если её не съели за 8 с */
+const LETTER_HIDE_MS = 8000;
+/** 2.5: бонусная звезда ⭐ на поле */
+const BONUS_CHANCE = 0.3;
+const BONUS_SPAWN_DELAY_MS = 1500;
+/** 3.3: магический кружок 🌈 → сезонная тема на раунд */
+const MAGIC_CHANCE = 0.4;
+const MAGIC_SPAWN_DELAY_MS = 3000;
+/** 5.1/5.2: гладим змему и помощник-ёжик в углу */
+const PET_BLINK_MS = 300; // глаза закрыты при гладьбе
+const HEART_MS = 700; // полёт сердечка
+const HELPER_ALERT_MS = 5000; // бездействие → стрелка к букве
+const HELPER_HAPPY_MS = 1300; // прыжки радости после съедания
 /** Когда уйти на новое слово (500 + 2500 = 3000 от момента победы) */
 const NEXT_ROUND_MS = 3000;
+/** 1.5: награда на каждые N собранных слов — модалка + ⭐ */
+const WORDS_FOR_BONUS = 10;
+const WORDS_BONUS_STARS = 5;
+/** 1.5: длительность бар-анимации ширины */
+const WORD_BAR_MS = 600;
 /** Длительность вспышки ✨ при съедании */
 const SPARK_MS = 700;
 
 /** След (2.1): через сколько кружок следа растворяется и сколько их может висеть */
 const TRAIL_MS = 400;
 const TRAIL_MAX = 9;
+/** 4.3: след — радужный, цвета по кругу (токены theme.ts) */
+const RAINBOW_LEN = APP_THEME.rainbowColors.length;
 
 /** Глаза (2.2): за сколько при повороте глаза «доезжают» до новой стороны */
 const EYE_TURN_MS = 100;
@@ -338,6 +429,8 @@ function SnakeSegment({
   tweenMs,
   reduceMotion,
   letter,
+  blink,
+  spawnFrom,
 }: {
   pos: Point;
   cell: number;
@@ -349,17 +442,29 @@ function SnakeSegment({
   reduceMotion: boolean;
   /** Буква слова, уже «съеденная» этим кругом (undefined — пустой круг) */
   letter?: string;
+  /** 5.1: ребёнок гладит голову — глаза закрыты */
+  blink?: boolean;
+  /** 4.3: откуда «въезжает» новый сегмент при росте (клетка соседа) */
+  spawnFrom?: Point;
 }) {
   const pad = (cell - diameter) / 2;
-  const x = useSharedValue(pos.x * cell + pad);
-  const y = useSharedValue(pos.y * cell + pad);
+  // 4.3: новый сегмент стартует с клетки предыдущего (мягкое «въезжание»);
+  // при reduceMotion — сразу на конечной позиции
+  const fromX = spawnFrom && !reduceMotion ? spawnFrom.x * cell + pad : pos.x * cell + pad;
+  const fromY = spawnFrom && !reduceMotion ? spawnFrom.y * cell + pad : pos.y * cell + pad;
+  const x = useSharedValue(fromX);
+  const y = useSharedValue(fromY);
 
-  useEffect(() => {
+  // 1.4: useLayoutEffect — tween стартует до отрисовки кадра, без 16–50 мс задержки
+  useLayoutEffect(() => {
     const tx = pos.x * cell + pad;
     const ty = pos.y * cell + pad;
     // Прыжок через край (wrap-around) или «Уменьшить движение» — без анимации
     const jumped =
       Math.abs(tx - x.value) > cell * 1.5 || Math.abs(ty - y.value) > cell * 1.5;
+    // 4.1: явно гасим предыдущий tween (страховка от дребезга прогресса)
+    cancelAnimation(x);
+    cancelAnimation(y);
     if (reduceMotion || jumped) {
       x.value = tx;
       y.value = ty;
@@ -408,6 +513,7 @@ function SnakeSegment({
           pupilD={pupilD}
           fwd={fwd}
           side={side}
+          blink={blink ?? false} // 5.1: закрытые глаза при гладьбе
         />
       ))
     : null;
@@ -461,6 +567,7 @@ function AnimatedEye({
   pupilD,
   fwd,
   side,
+  blink,
 }: {
   uX: SharedValue<number>;
   uY: SharedValue<number>;
@@ -470,6 +577,8 @@ function AnimatedEye({
   pupilD: number;
   fwd: number;
   side: number;
+  /** 5.1: глаз закрыт (гладим голову) */
+  blink: boolean;
 }) {
   const half = diameter / 2;
   const eyeStyle = useAnimatedStyle(() => {
@@ -486,6 +595,24 @@ function AnimatedEye({
     left: (eyeD - pupilD) / 2 + uX.value * pupilD * 0.35,
     top: (eyeD - pupilD) / 2 + uY.value * pupilD * 0.35,
   }));
+
+  if (blink) {
+    // Закрытый глаз — узкая «полоска» без зрачка (позицию даёт eyeStyle)
+    return (
+      <Animated.View
+        style={[
+          {
+            position: 'absolute',
+            width: eyeD,
+            height: eyeD * 0.35,
+            borderRadius: eyeD / 2,
+            backgroundColor: APP_THEME.textDark,
+          },
+          eyeStyle,
+        ]}
+      />
+    );
+  }
 
   return (
     <Animated.View
@@ -554,6 +681,389 @@ function TrailDot({ pos, cell, color }: { pos: Point; cell: number; color: strin
     />
   );
 }
+
+/** 1.4: покачивание кота — «дыхание» scale; при шаге — лёгкий боб */
+function CatSprite({ cat, cell, reduceMotion }: { cat: Point; cell: number; reduceMotion: boolean }) {
+  const bob = useSharedValue(0);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      bob.value = 0;
+      return;
+    }
+    bob.value = withRepeat(
+      withSequence(
+        withTiming(cell * 0.06, { duration: 500, easing: Easing.inOut(Easing.quad) }),
+        withTiming(-cell * 0.04, { duration: 500, easing: Easing.inOut(Easing.quad) }),
+      ),
+      -1,
+      true,
+    );
+  }, [bob, cell, reduceMotion]);
+
+  const catStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: bob.value }],
+  }));
+
+  return (
+    <View
+      pointerEvents="none"
+      accessibilityLabel="Кот"
+      style={{
+        position: 'absolute',
+        left: cat.x * cell,
+        top: cat.y * cell,
+        width: cell,
+        height: cell,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Animated.View style={catStyle}>
+        <Text style={{ fontSize: cell * 0.9 }}>🐱</Text>
+      </Animated.View>
+    </View>
+  );
+}
+
+/** 2.2: одна лужица; «живая» — потрескивается-покачивается на месте */
+function ObstacleSprite({ o, cell, reduceMotion }: { o: Obstacle; cell: number; reduceMotion: boolean }) {
+  const bob = useSharedValue(0);
+
+  useEffect(() => {
+    if (!o.moving || reduceMotion) {
+      bob.value = 0;
+      return;
+    }
+    bob.value = withRepeat(
+      withSequence(
+        withTiming(cell * 0.07, { duration: 380, easing: Easing.inOut(Easing.quad) }),
+        withTiming(-cell * 0.05, { duration: 380, easing: Easing.inOut(Easing.quad) }),
+      ),
+      -1,
+      true,
+    );
+  }, [bob, o.moving, cell, reduceMotion]);
+
+  const wob = useAnimatedStyle(() => ({ transform: [{ translateY: bob.value }] }));
+
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: o.x * cell,
+        top: o.y * cell,
+        width: cell,
+        height: cell,
+        alignItems: 'center',
+        justifyContent: 'center',
+        opacity: 0.6,
+      }}
+    >
+      <Animated.View style={wob}>
+        <Text style={{ fontSize: cell * 0.6 }}>{OBSTACLE_EMOJI[o.type]}</Text>
+      </Animated.View>
+    </View>
+  );
+}
+
+/** 2.5: бонусная звезда ⭐ на поле — пульсирует, как целевая буква */
+function StarBonus({ pos, cell, reduceMotion }: { pos: Point; cell: number; reduceMotion: boolean }) {
+  const pulse = useSharedValue(1);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      pulse.value = 1;
+      return;
+    }
+    pulse.value = withRepeat(
+      withSequence(
+        withTiming(1.15, { duration: 550, easing: Easing.inOut(Easing.quad) }),
+        withTiming(1, { duration: 550, easing: Easing.inOut(Easing.quad) }),
+      ),
+      -1,
+      false,
+    );
+  }, [pulse, reduceMotion]);
+
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: pos.x * cell,
+        top: pos.y * cell,
+        width: cell,
+        height: cell,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Animated.Text style={[{ fontSize: cell * 0.65 }, style]}>⭐</Animated.Text>
+    </Animated.View>
+  );
+}
+
+/** 3.3: магический кружок 🌈 — съел → сезонная тема на раунд; пульсирует */
+function MagicOrb({ pos, cell, reduceMotion }: { pos: Point; cell: number; reduceMotion: boolean }) {
+  const pulse = useSharedValue(1);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      pulse.value = 1;
+      return;
+    }
+    pulse.value = withRepeat(
+      withSequence(
+        withTiming(1.18, { duration: 450, easing: Easing.inOut(Easing.quad) }),
+        withTiming(1, { duration: 450, easing: Easing.inOut(Easing.quad) }),
+      ),
+      -1,
+      false,
+    );
+  }, [pulse, reduceMotion]);
+
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: pos.x * cell,
+        top: pos.y * cell,
+        width: cell,
+        height: cell,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Animated.Text style={[{ fontSize: cell * 0.65 }, style]}>🌈</Animated.Text>
+    </Animated.View>
+  );
+}
+
+/**
+ * 4.1 Фоновые элементы холста: 2 облака ☁️ (плывут по горизонтали; только
+ * на коротких словах — не задирать хвост при долгих сборах) и 1 бабочка 🦋
+ * (кружит у края). При reduceMotion — статичные декорации.
+ */
+function BackgroundFx({
+  boardSize,
+  smallWord,
+  reduceMotion,
+}: {
+  boardSize: number;
+  smallWord: boolean;
+  reduceMotion: boolean;
+}) {
+  const cloud1 = useSharedValue(-boardSize * 0.25);
+  const cloud2 = useSharedValue(-boardSize * 0.25);
+  const fly = useSharedValue(0);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      cloud1.value = boardSize * 0.08;
+      cloud2.value = boardSize * 0.55;
+      fly.value = 0;
+      return;
+    }
+    if (smallWord) {
+      // Облака «пила»: плывут справа налево, при выезде — снова справа
+      cloud1.value = withRepeat(
+        withTiming(-boardSize * 0.25, { duration: 9000, easing: Easing.inOut(Easing.quad) }),
+        -1,
+        false,
+      );
+      cloud2.value = withRepeat(
+        withTiming(-boardSize * 0.25, { duration: 14000, easing: Easing.inOut(Easing.quad) }),
+        -1,
+        false,
+      );
+    }
+    // Бабочка: покачивается по вертикали и «привязана» к правому краю,
+    // лёгкий полёт по кругу через фазовый interpolate
+    fly.value = withRepeat(withTiming(1, { duration: 6000, easing: Easing.inOut(Easing.quad) }), -1, false);
+  }, [cloud1, cloud2, fly, boardSize, smallWord, reduceMotion]);
+
+  const cloud1Style = useAnimatedStyle(() => ({ translateX: cloud1.value }));
+  const cloud2Style = useAnimatedStyle(() => ({ translateX: cloud2.value }));
+  const flyStyle = useAnimatedStyle(() => ({
+    left: interpolate(fly.value, [0, 1], [boardSize * 0.7, boardSize * 0.88]),
+    top: interpolate(fly.value, [0, 1], [boardSize * 0.12, boardSize * 0.3]),
+  }));
+
+  const cloudFont = Math.max(16, boardSize * 0.07);
+
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {smallWord && (
+        <>
+          <Animated.Text style={[{ position: 'absolute', left: boardSize, top: boardSize * 0.1, fontSize: cloudFont }, cloud1Style]}>
+            ☁️
+          </Animated.Text>
+          <Animated.Text style={[{ position: 'absolute', left: boardSize, top: boardSize * 0.05, fontSize: cloudFont * 0.8 }, cloud2Style]}>
+            ☁️
+          </Animated.Text>
+        </>
+      )}
+      <Animated.Text style={[{ position: 'absolute', fontSize: cloudFont * 0.75 }, flyStyle]}>
+        🦋
+      </Animated.Text>
+    </View>
+  );
+}
+
+/** 5.1: сердечко, вылетающее вверх из головы при гладьбе */
+function HeartFly({ pos, cell, offset }: { pos: Point; cell: number; offset: number }) {
+  const y = useSharedValue(cell * 0.2);
+  const opacity = useSharedValue(1);
+
+  useEffect(() => {
+    y.value = withTiming(-cell * 1.1, { duration: HEART_MS, easing: Easing.out(Easing.quad) });
+    opacity.value = withTiming(0, { duration: HEART_MS, easing: Easing.in(Easing.quad) });
+  }, [y, opacity, cell]);
+
+  const style = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [{ translateY: y.value }],
+  }));
+
+  return (
+    <Animated.Text
+      pointerEvents="none"
+      style={[
+        {
+          position: 'absolute',
+          left: pos.x * cell + cell / 2 + offset,
+          top: pos.y * cell - cell * 0.2,
+          fontSize: cell * 0.55,
+        },
+        style,
+      ]}
+    >
+      ❤️
+    </Animated.Text>
+  );
+}
+
+/** 5.2: ёжик-помощник в углу холста; позы: idle/pointing/happy/sad */
+function HelperPet({
+  pose,
+  cellSize,
+  boardSize,
+  letterPos,
+  reduceMotion,
+}: {
+  pose: 'idle' | 'pointing' | 'happy' | 'sad';
+  cellSize: number;
+  boardSize: number;
+  letterPos: Point | null;
+  reduceMotion: boolean;
+}) {
+  const wiggle = useSharedValue(0);
+  const eye = useSharedValue(1);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      wiggle.value = 0;
+      eye.value = 1;
+      return;
+    }
+    const size = cellSize;
+    if (pose === 'happy') {
+      // Радость: прыжки
+      wiggle.value = withRepeat(
+        withSequence(
+          withTiming(-size * 0.28, { duration: 260, easing: Easing.out(Easing.quad) }),
+          withTiming(0, { duration: 220, easing: Easing.in(Easing.quad) }),
+        ),
+        -1,
+        false,
+      );
+      eye.value = 1;
+    } else if (pose === 'sad') {
+      // «Жаль, что поймал» — покачал головой
+      wiggle.value = withRepeat(
+        withSequence(
+          withTiming(-size * 0.1, { duration: 140, easing: Easing.inOut(Easing.quad) }),
+          withTiming(size * 0.1, { duration: 140, easing: Easing.inOut(Easing.quad) }),
+        ),
+        4,
+        true,
+      );
+      eye.value = 1;
+    } else {
+      wiggle.value = withRepeat(
+        withSequence(
+          withTiming(-size * 0.06, { duration: 700, easing: Easing.inOut(Easing.quad) }),
+          withTiming(0, { duration: 700, easing: Easing.inOut(Easing.quad) }),
+        ),
+        -1,
+        false,
+      );
+      eye.value = 1;
+    }
+  }, [pose, reduceMotion, cellSize, wiggle, eye]);
+
+  const petStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: wiggle.value }],
+  }));
+
+  // Стрелка к букве: угол от ёжика (стоит слева-внизу) до центра клетки буквы
+  const helperCx = cellSize * 0.7;
+  const helperCy = boardSize - cellSize * 0.7;
+  const arrowAngle = letterPos
+    ? (Math.atan2(
+        letterPos.y * cellSize + cellSize / 2 - helperCy,
+        letterPos.x * cellSize + cellSize / 2 - helperCx,
+      ) *
+        180) /
+      Math.PI
+    : 0;
+
+  return (
+    <View
+      pointerEvents="none"
+      accessibilityLabel={`Помощник: ${
+        pose === 'pointing' ? 'указывает на букву' : pose === 'happy' ? 'радуется' : pose === 'sad' ? 'огорчён' : 'ждёт'
+      }`}
+      style={{
+        position: 'absolute',
+        left: 0,
+        bottom: 0,
+        width: cellSize * 1.4,
+        height: cellSize * 1.4,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Animated.View style={petStyle}>
+        <Text style={{ fontSize: cellSize * 1.05 }}>🦔</Text>
+      </Animated.View>
+      {pose === 'pointing' && letterPos && (
+        <Text
+          style={{
+            position: 'absolute',
+            left: cellSize * 1.15,
+            top: cellSize * 0.1,
+            fontSize: cellSize * 0.6,
+            transform: [{ rotate: `${arrowAngle}deg` }],
+          }}
+        >
+          ➡️
+        </Text>
+      )}
+    </View>
+  );
+}
+
+/**
+ * 5.1: подсказка-силуэт (2.6) рендерится отдельно в блоке холста.
+ */
 
 /**
  * Целевая буква на холсте: крупный круг с буквой, пульсирующая жёлтая
@@ -737,6 +1247,46 @@ function EatSpark({ cell, chars }: { cell: number; chars: string[] }) {
 }
 
 /**
+ * 1.3 Брызги наезда на лужицу: 3 символа (водяные/каменные/грязевые)
+ * разлетаются из центра клетки — по образцу EatSpark.
+ */
+function SplashEffect({
+  cell,
+  chars,
+}: {
+  cell: number;
+  chars: string[];
+}) {
+  const progress = useSharedValue(0);
+
+  useEffect(() => {
+    progress.value = withTiming(1, { duration: SPLASH_MS, easing: Easing.out(Easing.quad) });
+  }, [progress]);
+
+  const travel = cell * 0.7;
+  const size = Math.max(12, cell * 0.45);
+
+  return (
+    <View
+      pointerEvents="none"
+      style={{ position: 'absolute', left: 0, top: 0, width: cell, height: cell }}
+    >
+      {chars.map((ch, i) => (
+        <SparkParticle
+          key={i}
+          progress={progress}
+          angle={(Math.PI * 2 * i) / chars.length - Math.PI / 2} // вверх
+          travel={travel}
+          char={ch}
+          size={size}
+          center={cell / 2}
+        />
+      ))}
+    </View>
+  );
+}
+
+/**
  * Стрелка-подсказка: стоит рядом с буквой со стороны змейки и указывает
  * на неё. Появляется, если ребёнок не нажимал управление 10 секунд.
  */
@@ -839,7 +1389,7 @@ export default function SnakeScreen() {
   // ─── Состояние игры ────────────────────────────────────
   const [snake, setSnake] = useState<Point[]>(INITIAL_SNAKE);
   const [direction, setDirection] = useState<Direction>('right'); // только для рендера (глаза)
-  const [targetWord, setTargetWord] = useState<GameWord>(() => pickRandomWord());
+  const [targetWord, setTargetWord] = useState<GameWord>(() => pickRandomWord(undefined, 99));
   const [collectedCount, setCollectedCount] = useState(1); // первая буква уже в животе
   const [letterPos, setLetterPos] = useState<Point | null>(null);
   const [gameState, setGameState] = useState<GameState>('playing');
@@ -856,15 +1406,44 @@ export default function SnakeScreen() {
   const [cat, setCat] = useState<Point | null>(null); // 1.5: кот-погоня
   const [nightMode, setNightMode] = useState(false); // 7.3: ночной раунд
   const [isSurprise, setSurprise] = useState(false); // 7.2: буква-подарок 🎁
+  const [splash, setSplash] = useState<{ id: number; pos: Point; type: ObstacleType } | null>(
+    null,
+  ); // 1.3: брызги лужицы
+  const [bonusModal, setBonusModal] = useState<'words' | 'level' | null>(null); // 1.5/3.1: модалка наград
+  const [portals, setPortals] = useState<[Point, Point] | null>(null); // 2.1: пара порталов
+  const [letterHidePuff, setLetterHidePuff] = useState<{ id: number; pos: Point } | null>(
+    null,
+  ); // 2.3: «пуф» на месте спрятавшейся буквы
+  const [bonusPos, setBonusPos] = useState<Point | null>(null); // 2.5: бонусная ⭐
+  const [wordLevel, setWordLevel] = useState<WordLevel>(1); // 3.1: уровень слов
+  const [skin, setSkin] = useState<Skin>('classic'); // 3.2: скин змейки
+  const [season, setSeason] = useState<(typeof APP_THEME.seasons)[number]['key'] | null>(
+    null,
+  ); // 3.3: сезонная тема на раунд
+  const [magicOrb, setMagicOrb] = useState<Point | null>(null); // 3.3: магический 🌈
+  const [petBlink, setPetBlink] = useState(false); // 5.1: глаза закрыты (гладим)
+  const [hearts, setHearts] = useState<{ id: number; pos: Point }[]>([]); // 5.1: сердечки
+  const [helperPose, setHelperPose] = useState<'idle' | 'pointing' | 'happy' | 'sad'>(
+    'idle',
+  ); // 5.2: ёжик-помощник
 
-  // 1.4: с каждой съеденной буквой шаг быстрее на SPEED_STEP_MS (не ниже SPEED_MIN_MS)
+  // 1.4: с каждой съеденной буквой шаг быстрее на SPEED_STEP_MS (не ниже 380)
   const currentSpeed = Math.max(SPEED_MIN_MS, speedMs - (collectedCount - 1) * SPEED_STEP_MS);
+
+  // 1.2: соседняя по направлению клетка — подсказка, куда сейчас шагнёт голова
+  // (unit-вектор округляем до ±1/0 — работает и для диагоналей; re-render идёт
+  // при смене direction, поэтому ref не нужен)
+  const nextCell: Point = {
+    x: (snake[0].x + Math.round(dirToUnit(direction).x) + GRID) % GRID,
+    y: (snake[0].y + Math.round(dirToUnit(direction).y) + GRID) % GRID,
+  };
+  const nextCellSize = cellSize * 0.4;
 
   // ─── Refs для таймера и обработчиков (правило AGENTS: ──
   // состояние, нужное обработчикам, живёт в ref — иначе замыкания врём)
   const snakeRef = useRef<Point[]>(INITIAL_SNAKE);
   const directionRef = useRef<Direction>('right');
-  const pendingDirRef = useRef<Direction>('right'); // буфер поворота
+  const dirQueueRef = useRef<Direction[]>([]); // очередь направлений (макс 3) — 1.1
   const letterPosRef = useRef<Point | null>(null);
   const collectedRef = useRef(1);
   const wordRef = useRef(targetWord);
@@ -881,17 +1460,49 @@ export default function SnakeScreen() {
   const isSurpriseRef = useRef(false); // 7.2: зеркало isSurprise для логики (правило AGENTS)
   const musicPlayerRef = useRef<AudioPlayer | null>(null); // 3.1: фоновая музыка
   const stepCounterRef = useRef(0); // 3.2: счётчик шагов (для «шорк», когда появится файл)
+  // 1.1: настоящая задержка текущего шага — обновляется в tick ДО setSnake
+  const stepDelayRef = useRef(speedMs);
+  const splashIdRef = useRef(0); // 1.3: id всплесков
+  const portalsRef = useRef<[Point, Point] | null>(null); // 2.1: зеркал портал для логики
+  const letterSpawnAtRef = useRef(0); // 2.3: когда спавнилась буква (тика прятки)
+  const puffIdRef = useRef(0); // 2.3: id «пуфов»
+  const bonusRef = useRef<Point | null>(null); // 2.5: зеркало бонусной звезды
+  const wordLevelRef = useRef<WordLevel>(1); // 3.1: зеркало уровня (startRound читает ref)
+  const skinRef = useRef<Skin>('classic'); // 3.2: зеркало скина
+  const magicRef = useRef<Point | null>(null); // 3.3: зеркало магического кружка
+  const heartIdRef = useRef(0); // 5.1: id сердечек
+  const grantTimeRef = useRef(0); // 5.1: начало жеста (короткий тап = гладьба)
+  const helperTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null); // 5.2
 
-  // Плавное появление змейки при старте раунда
+  // Плавное появление змейки при старте раунда: 2.1 — ТОЛЬКО opacity,
+  // scale убран (двойная трансформация + движение = рывки первых 300 мс)
   const snakeEnter = useSharedValue(0);
   const snakeEnterStyle = useAnimatedStyle(() => ({
     opacity: snakeEnter.value,
-    transform: [{ scale: 0.8 + 0.2 * snakeEnter.value }],
   }));
 
   // Появление карточки победы: scale 0 → 1.1 → 1
   const cardScale = useSharedValue(0);
-  const cardStyle = useAnimatedStyle(() => ({ transform: [{ scale: cardScale.value }] }));
+  // 4.2: карточка вылетает снизу (translateY от центра вниз) с бентом
+  const cardY = useSharedValue(0);
+  const cardStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: cardScale.value }, { translateY: cardY.value }],
+  }));
+
+  // 4.2: «танец» змейки при победе — полный оборот полотна за 1 с
+  const danceRot = useSharedValue(0);
+  const snakeDanceStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${danceRot.value}deg` }],
+  }));
+  useEffect(() => {
+    if (!confettiTrigger) return;
+    if (reduceMotion) {
+      danceRot.value = 0;
+      return;
+    }
+    danceRot.value = 0;
+    danceRot.value = withTiming(360, { duration: 1000, easing: Easing.inOut(Easing.quad) });
+  }, [confettiTrigger, reduceMotion, danceRot]);
 
   // ─── Подсказка-стрелка: показать, если не двигался 10 с ─
   const clearHintTimer = useCallback(() => {
@@ -907,10 +1518,19 @@ export default function SnakeScreen() {
     hintTimerRef.current = schedule(() => setHintVisible(true), HINT_DELAY_MS);
   }, [schedule, clearHintTimer]);
 
-  /** Любой ввод управления = «ребёнок активен» — откладываем подсказку */
+  /** Любой ввод управления = «ребёнок активен» — откладываем подсказку,
+   *  ёжик возвращается в «ждёт» с новым 5-секундным окном (5.2) */
   const resetHint = useCallback(() => {
     startHintTimer();
-  }, [startHintTimer]);
+    if (helperTimerRef.current) {
+      clearTimeout(helperTimerRef.current);
+      helperTimerRef.current = null;
+    }
+    setHelperPose('idle');
+    helperTimerRef.current = schedule(() => {
+      if (letterPosRef.current && !reduceMotion) setHelperPose('pointing');
+    }, HELPER_ALERT_MS);
+  }, [startHintTimer, schedule, reduceMotion]);
 
   // ─── Спавн целевой буквы ───────────────────────────────
   const spawnLetter = useCallback(
@@ -920,6 +1540,7 @@ export default function SnakeScreen() {
       const pos = randomFreeCell(taken, GRID);
       letterPosRef.current = pos;
       setLetterPos(pos);
+      letterSpawnAtRef.current = Date.now(); // 2.3: отсчёт «пряток» буквы
       // 7.2: иногда буква превращается в подарок 🎁 (+1 ⭐ при съедании)
       const surprise = Math.random() < SURPRISE_CHANCE;
       isSurpriseRef.current = surprise;
@@ -931,16 +1552,50 @@ export default function SnakeScreen() {
 
   // ─── Кот поймал голову (1.5): змея замерла на секунду ──
   const freezeFromCat = useCallback(() => {
-    playSfx('wrong');
+    playSfx('wrong'); // хаптика Warning внутри playSfx — не дублируем Haptics
     Speech.stop();
-    Speech.speak('Мяу! Догоню!', { language: 'ru-RU', pitch: 1.3, rate: 0.9 });
+    Speech.speak('Мяу! Догоню!', { language: 'ru-RU', pitch: 1.4, rate: 0.95 });
     setGameState('cat-caught'); // таймеры движения и кота встают (стейт-гейт)
+    setHelperPose('sad'); // 5.2: ёжик сочувствует
     const token = roundTokenRef.current;
     schedule(() => {
       if (roundTokenRef.current !== token) return;
       setGameState('playing'); // отошли — можно играть
+      resetHint(); // ёжик снова «ждёт» (+ новое окно подсказки)
     }, CAT_FREEZE_MS);
-  }, [schedule]);
+  }, [schedule, resetHint]);
+
+  // ─── 5.1 Погладить змейку: короткий тап по голове ──────
+  const handlePet = useCallback(() => {
+    playSfx('click'); // хаптика Light внутри
+    Speech.stop();
+    Speech.speak('Шшш!', { language: 'ru-RU', pitch: 1.3, rate: 0.95 }); // «шипит от радости»
+    // Глаза моргают
+    setPetBlink(true);
+    schedule(() => setPetBlink(false), PET_BLINK_MS);
+    // Сердечки ×2 из головы (второе со смещением, чтобы не липли)
+    if (!reduceMotion) {
+      heartIdRef.current += 1;
+      const h1 = heartIdRef.current;
+      const head = snakeRef.current[0];
+      setHearts((arr) => [
+        ...arr,
+        { id: h1, pos: head },
+        { id: h1 + 0.5, pos: head },
+      ]);
+      schedule(
+        () => setHearts((arr) => arr.filter((h) => h.id !== h1 && h.id !== h1 + 0.5)),
+        HEART_MS + 60,
+      );
+      heartIdRef.current += 1; // следующая гладьба — другое id
+    }
+  }, [schedule, reduceMotion]);
+
+  // Свежая ссылка на handlePet для PanResponder (memo deps — только cellSize)
+  const handlePetRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    handlePetRef.current = handlePet;
+  }, [handlePet]);
 
   // ─── Слово собрано ─────────────────────────────────────
   const handleWordComplete = useCallback(
@@ -982,7 +1637,35 @@ export default function SnakeScreen() {
             setStars(total);
             const nextBest = await incrementBestScore('snakeWords', 1);
             setBestScore(nextBest);
-            setSessionCount((s) => s + 1);
+            const newSessionCount = sessionCount + 1;
+            setSessionCount(newSessionCount);
+            // 1.5 + 3.1: каждые 10 слов — либо повышение уровня (пока не максимум),
+            // либо бонусная модалка «Собрал 10 слов!»
+            if (newSessionCount % WORDS_FOR_BONUS === 0) {
+              if (wordLevelRef.current < 3) {
+                const nextLevel = (wordLevelRef.current + 1) as WordLevel;
+                wordLevelRef.current = nextLevel;
+                setWordLevel(nextLevel);
+                void saveSnakeLevel(nextLevel);
+                const totalLvl = await addStars(3);
+                setStars(totalLvl);
+                setBonusModal('level');
+                Speech.speak(`Уровень ${nextLevel}! Сложнее слова!`, {
+                  language: 'ru-RU',
+                  pitch: 1.3,
+                  rate: 0.95,
+                });
+              } else {
+                const totalBonus = await addStars(WORDS_BONUS_STARS);
+                setStars(totalBonus);
+                setBonusModal('words');
+                Speech.speak('Ты собрал 10 слов!', {
+                  language: 'ru-RU',
+                  pitch: 1.4,
+                  rate: 0.9,
+                });
+              }
+            }
           })();
         },
         CARD_DELAY_MS,
@@ -997,7 +1680,7 @@ export default function SnakeScreen() {
         NEXT_ROUND_MS,
       );
     },
-    [schedule, clearHintTimer],
+    [schedule, clearHintTimer, sessionCount],
   );
   // startRound объявлен ниже — держим ссылку в ref, чтобы не получить
   // циклическое замыкание useCallback
@@ -1012,6 +1695,12 @@ export default function SnakeScreen() {
       setCollectedCount(next);
 
       playSfx('correct'); // звук + вибрация Success
+      // TODO (4.4): заменить на playSfx('chomp'), когда появится файл
+      // (сейчас нет mp3 — fallback на 'correct', который уже играет)
+
+      // 5.2: ёжик радуется каждой съеденной букве (@1.3с), потом снова «ждёт»
+      setHelperPose('happy');
+      schedule(() => resetHint(), HELPER_HAPPY_MS);
 
       // Вспышка ✨ в точке съедания (без искр при reduceMotion)
       if (!reduceMotion) {
@@ -1048,7 +1737,7 @@ export default function SnakeScreen() {
         );
       }
     },
-    [reduceMotion, schedule, handleWordComplete, spawnLetter],
+    [reduceMotion, schedule, handleWordComplete, spawnLetter, resetHint],
   );
 
   // ─── Применение нового раунда (после fade-out старой змейки, 2.7) ──
@@ -1061,14 +1750,17 @@ export default function SnakeScreen() {
       snakeRef.current = INITIAL_SNAKE;
       setSnake(INITIAL_SNAKE);
       directionRef.current = 'right';
-      pendingDirRef.current = 'right';
+      dirQueueRef.current = []; // 1.1: очередь направлений обнуляется на новом раунде
       setDirection('right');
       letterPosRef.current = null;
       setLetterPos(null);
       setGameState('playing');
       setShowCard(false);
+      setBonusModal(null); // модалки наград не переживают смену раунда (1.5/3.1)
       setSpark(null);
       setTrails([]); // 2.1: старый след не переживает смену раунда
+      setHearts([]); // 5.1: старые сердечки — тоже
+      setHelperPose('idle'); // 5.2: ёжик с чистого листа
 
       // 1.1: лужицы — 2 на коротких словах, 3 на длинных; не на змейке и не друг на друге
       const obstacleCount = w.word.length >= 4 ? 3 : 2;
@@ -1084,17 +1776,19 @@ export default function SnakeScreen() {
           x: cell.x,
           y: cell.y,
           type: types[Math.floor(Math.random() * types.length)]!,
+          // 2.2: 20 % лужиц «живые» — двигаются
+          moving: Math.random() < MOVING_CHANCE,
         });
       }
       obRef.current = list;
       setObstacles(list);
       slowNextRef.current = false; // замедление прошлого раунда не переживает сброс
 
-      // 1.5: кот живёт только на 4-буквенных словах, выходит через паузу
+      // 1.5: кот — на 4-буквенных словах всегда, на коротких — в половине раундов
       setCat(null);
       catRef.current = null;
       const token = roundTokenRef.current;
-      if (w.word.length >= 4) {
+      if (w.word.length >= 4 || Math.random() < 0.5) {
         schedule(() => {
           if (roundTokenRef.current !== token) return;
           const c = randomFreeCell(
@@ -1103,12 +1797,73 @@ export default function SnakeScreen() {
           );
           catRef.current = c;
           setCat(c);
+          Speech.stop();
+          Speech.speak('Мяу!', { language: 'ru-RU', pitch: 1.4, rate: 0.95 });
         }, CAT_SPAWN_DELAY_MS);
       }
 
       // 7.3: ночной режим — случайно, один раунд
       const night = Math.random() < NIGHT_CHANCE;
       setNightMode(night);
+
+      // 2.3: «пуф» пряток и 2.5 бонусная звезда прошлого раунда не живут
+      setLetterHidePuff(null);
+      setBonusPos(null);
+      bonusRef.current = null;
+
+      // 2.1: пара порталов 🌪️ — на 4+ буквенных словах с шансом 30 %
+      setPortals(null);
+      portalsRef.current = null;
+      if (w.word.length >= 4 && Math.random() < PORTAL_CHANCE) {
+        schedule(() => {
+          if (roundTokenRef.current !== token) return;
+          const taken = [
+            ...INITIAL_SNAKE,
+            ...obRef.current.map((o) => ({ x: o.x, y: o.y })),
+          ];
+          const a = randomFreeCell(taken, GRID);
+          const b = randomFreeCell([...taken, a], GRID);
+          const pr: [Point, Point] = [a, b];
+          portalsRef.current = pr;
+          setPortals(pr);
+        }, PORTAL_SPAWN_DELAY_MS);
+      }
+
+      // 2.5: бонусная звезда ⭐ — шанс 30 %, появляется чуть позже раунда
+      if (Math.random() < BONUS_CHANCE) {
+        schedule(() => {
+          if (roundTokenRef.current !== token) return;
+          const taken = [
+            ...snakeRef.current,
+            ...obRef.current.map((o) => ({ x: o.x, y: o.y })),
+            ...(portalsRef.current ?? []),
+            ...(letterPosRef.current ? [letterPosRef.current] : []),
+          ];
+          const c = randomFreeCell(taken, GRID);
+          bonusRef.current = c;
+          setBonusPos(c);
+        }, BONUS_SPAWN_DELAY_MS);
+      }
+
+      // 3.3: сезонный сброс — тема живёт ОДИН раунд; магический 🌈 с шансом 40 %
+      setSeason(null);
+      setMagicOrb(null);
+      magicRef.current = null;
+      if (Math.random() < MAGIC_CHANCE) {
+        schedule(() => {
+          if (roundTokenRef.current !== token) return;
+          const taken = [
+            ...snakeRef.current,
+            ...obRef.current.map((o) => ({ x: o.x, y: o.y })),
+            ...(portalsRef.current ?? []),
+            ...(bonusRef.current ? [bonusRef.current] : []),
+            ...(letterPosRef.current ? [letterPosRef.current] : []),
+          ];
+          const c = randomFreeCell(taken, GRID);
+          magicRef.current = c;
+          setMagicOrb(c);
+        }, MAGIC_SPAWN_DELAY_MS);
+      }
 
       // Плавное появление новой змейки (при reduceMotion — сразу видна)
       if (reduceMotion) {
@@ -1120,7 +1875,8 @@ export default function SnakeScreen() {
       // Разместить первую целевую букву (индекс 1 — вторая буква слова)
       spawnLetter(1, INITIAL_SNAKE);
 
-      // Озвучить задание
+      // Озвучить задание; TODO (4.4): перед речью — playSfx('hiss') «шшш»,
+      // когда появится файл (сейчас fallback-звука шипения нет — молчим)
       Speech.stop();
       Speech.speak(`Собери слово ${w.word}. Найди букву ${w.word[1]}`, {
         language: 'ru-RU',
@@ -1137,7 +1893,7 @@ export default function SnakeScreen() {
   // При reduceMotion — мгновенно, без фаз.
   const startRound = useCallback(
     (word?: GameWord) => {
-      const w = word ?? pickRandomWord(wordRef.current);
+      const w = word ?? pickRandomWord(wordRef.current, LEVEL_MAX_LEN[wordLevelRef.current]); // 3.1
       roundTokenRef.current += 1; // отменяем отложенные действия прошлого раунда
       const token = roundTokenRef.current;
 
@@ -1165,16 +1921,22 @@ export default function SnakeScreen() {
     startRoundRef.current = () => startRound();
   }, [startRound]);
 
-  // ─── Управление направлением ───────────────────────────
+  // ─── Управление направлением (1.1: очередь из 3) ───────
   const handleDirectionChange = useCallback(
     (newDir: Direction) => {
       if (gameState !== 'playing' || showCard) return;
       resetHint(); // ребёнок активен — откладываем подсказку
-      // Направление не изменилось — ничего не делаем: плавное руление
-      // (удержание пальца/мыши) шлёт события непрерывно, и без этой
-      // проверки «click» тикал бы на каждый mousemove
-      if (pendingDirRef.current === newDir) return;
-      pendingDirRef.current = newDir; // применится на следующем шаге
+      // Дедупликация: не толкаем направление, если оно уже последнее
+      // в очереди или совпадает с текущим ходом. Иначе плавное руление
+      // (удержание пальца/мыши) заваливало бы очередь спамом,
+      // и «click» тикал бы на каждый mousemove
+      const last =
+        dirQueueRef.current[dirQueueRef.current.length - 1] ?? directionRef.current;
+      if (last === newDir) return;
+      if (dirQueueRef.current.length >= 3) {
+        dirQueueRef.current.shift(); // очередь ограничена тремя командами
+      }
+      dirQueueRef.current.push(newDir); // применится на ближайших шагах
       playSfx('click'); // лёгкая вибрация уже внутри playSfx
     },
     [gameState, showCard, resetHint],
@@ -1215,14 +1977,36 @@ export default function SnakeScreen() {
     };
 
     return PanResponder.create({
-      onStartShouldSetPanResponder: (evt) =>
-        (evt.nativeEvent as { button?: number }).button !== 2, // не захватываем ПКМ
+      onStartShouldSetPanResponder: (evt) => {
+        // 5.1: штемпель начала жеста — короткий тап (<100 мс) = гладьба
+        grantTimeRef.current = Date.now();
+        return (evt.nativeEvent as { button?: number }).button !== 2; // не захватываем ПКМ
+      },
       onMoveShouldSetPanResponder: (evt) =>
         !rmbHoldingRef.current, // движение при удержании — наш жест
       // Нажали — сразу ведём к точке касания (и «тап», и «удержание»)
       onPanResponderGrant: steer,
       // Держим и ведём — рулим непрерывно, пока палец не отпущен
       onPanResponderMove: steer,
+      // 5.1: отпустили — если жест был коротким и попал в голову, гладим
+      onPanResponderRelease: (evt) => {
+        if (rmbHoldingRef.current) return; // ПКМ — не гладим
+        if (Date.now() - grantTimeRef.current > 120) return; // это руление
+        const ne = evt.nativeEvent as unknown as {
+          locationX?: number;
+          locationY?: number;
+          offsetX?: number;
+          offsetY?: number;
+        };
+        const lx = Number.isFinite(ne.locationX) ? ne.locationX! : ne.offsetX;
+        const ly = Number.isFinite(ne.locationY) ? ne.locationY! : ne.offsetY;
+        if (!Number.isFinite(lx) || !Number.isFinite(ly)) return;
+        const head = snakeRef.current[0];
+        const dx = lx! - (head.x + 0.5) * cellSize;
+        const dy = ly! - (head.y + 0.5) * cellSize;
+        // Палец на голове (радиус 0.55·cell) — гладим
+        if (Math.hypot(dx, dy) < cellSize * 0.55) handlePetRef.current();
+      },
     });
   }, [cellSize]);
 
@@ -1302,12 +2086,12 @@ export default function SnakeScreen() {
       // (TODO: добавить в sounds.ts SOUND_FILES.step и играть тут каждый 3-й шаг)
       stepCounterRef.current += 1;
 
-      // 1. Применяем буфер направления (разворот на 180° запрещён,
-      //    включая встречные диагонали — например, up-left ↔ down-right)
-      const newDir = pendingDirRef.current;
+      // 1. Очередь направлений (1.1): берём первую команду. Противоположные
+      //    (в т.ч. встречные диагонали, OPPOSITE_PAIRS) — выбрасываем: если
+      //    в очереди ещё есть команды, превую валидную возьмём на след. шаге.
       const cur = directionRef.current;
-      const isOpposite = OPPOSITE_PAIRS[newDir] === cur;
-      if (!isOpposite && newDir !== cur) {
+      const newDir = dirQueueRef.current.shift();
+      if (newDir && OPPOSITE_PAIRS[newDir] !== cur && newDir !== cur) {
         directionRef.current = newDir;
         setDirection(newDir); // обновить глаза головы
       }
@@ -1331,18 +2115,89 @@ export default function SnakeScreen() {
         newHead.y = (head.y + 1) % GRID;
       }
 
-      // 3. Съел ли букву?
+      // 3. Съел ли букву? (ЕЩЁ не съели: сначала портал & бонуса)
+
+      // 2.1 Портал: голова вошла в одну из двух завязанных клеток —
+      // выход из другой (телепорт «перепрыгнет» через anim в SnakeSegment).
+      const pr = portalsRef.current;
+      if (pr) {
+        const [a, b] = pr;
+        const out: Point | null =
+          newHead.x === a.x && newHead.y === a.y
+            ? b
+            : newHead.x === b.x && newHead.y === b.y
+              ? a
+              : null;
+        if (out) {
+          newHead.x = out.x;
+          newHead.y = out.y;
+          playSfx('star');
+          // искры в клетке выхода
+          if (!reduceMotion) {
+            sparkIdRef.current += 1;
+            const sId = sparkIdRef.current;
+            setSpark({ id: sId, pos: out });
+            schedule(() => setSpark((s) => (s && s.id === sId ? null : s)), SPARK_MS);
+          }
+        }
+      }
+
+      // 2.5 Бонусная звезда: попали головой — +1 ⭐
+      const bonus = bonusRef.current;
+      if (bonus && newHead.x === bonus.x && newHead.y === bonus.y) {
+        bonusRef.current = null;
+        setBonusPos(null);
+        playSfx('star');
+        (async () => {
+          const total = await addStars(1);
+          setStars(total);
+        })();
+        if (!reduceMotion) {
+          sparkIdRef.current += 1;
+          const sId = sparkIdRef.current;
+          setSpark({ id: sId, pos: newHead });
+          schedule(() => setSpark((s) => (s && s.id === sId ? null : s)), SPARK_MS);
+        }
+      }
+
+      // 3.3 Магический кружок 🌈: съели — сезонная тема до конца раунда
+      const orb = magicRef.current;
+      if (orb && newHead.x === orb.x && newHead.y === orb.y) {
+        magicRef.current = null;
+        setMagicOrb(null);
+        const s = APP_THEME.seasons[Math.floor(Math.random() * APP_THEME.seasons.length)]!;
+        setSeason(s.key);
+        playSfx('star');
+        Speech.stop();
+        Speech.speak(s.name, { language: 'ru-RU', pitch: 1.4, rate: 0.95 });
+        if (!reduceMotion) {
+          sparkIdRef.current += 1;
+          const sId = sparkIdRef.current;
+          setSpark({ id: sId, pos: newHead });
+          schedule(() => setSpark((s) => (s && s.id === sId ? null : s)), SPARK_MS);
+        }
+      }
+
       const lp = letterPosRef.current;
       const ate = !!lp && newHead.x === lp.x && newHead.y === lp.y;
 
       // Новая змейка: голова + круги с буквами + один пустой «следующий» круг.
       // При съедании длина растёт СРАЗУ в этом кадре: съеденная буква
       // «падает» в следующий круг, а в хвосте тут же появляется новый пустой.
-      // Побочные эффекты — ТОЛЬКО вне updater-функции setState (правило AGENTS).
       const collectedNow = collectedRef.current + (ate ? 1 : 0);
       const targetLen = snakeLength(collectedNow, wordRef.current.word.length);
       const prevSnake = snakeRef.current;
       const newSnake = [newHead, ...prevSnake].slice(0, targetLen);
+
+      // 1.1/1.2 (ГЛАВНОЕ): реальная задержка ЭТОГО шага вычисляется ДО
+      // обновления состояния и пишется в ref — рендер возьмёт её в tweenMs
+      // (×1.1 запас) ещё до планирования следующего шага. Никаких пауз.
+      const nextDelay = slowNextRef.current
+        ? Math.round(currentSpeed * SLOW_FACTOR)
+        : currentSpeed;
+      stepDelayRef.current = nextDelay;
+      slowNextRef.current = false; // флаг использован — расходуем
+
       snakeRef.current = newSnake;
       setSnake(newSnake);
 
@@ -1353,15 +2208,32 @@ export default function SnakeScreen() {
         const tId = trailIdRef.current;
         const tail = prevSnake[prevSnake.length - 1];
         setTrails((arr) =>
-          [...arr, { id: tId, pos: tail, color: APP_THEME.accentGreen }].slice(-TRAIL_MAX),
+          [
+            ...arr,
+            {
+              id: tId,
+              pos: tail,
+              // 4.3: радужный след — цвет по кругу из токенов
+              color: APP_THEME.rainbowColors[tId % RAINBOW_LEN]!,
+            },
+          ].slice(-TRAIL_MAX),
         );
         // Родитель сам убирает кружок, когда тот растворился
         schedule(() => setTrails((arr) => arr.filter((t) => t.id !== tId)), TRAIL_MS + 60);
       }
 
-      // 1.1: голова вступила в лужицу — следующий шаг медленнее
-      if (obRef.current.some((o) => o.x === newHead.x && o.y === newHead.y)) {
+      // 1.1 Лужа: голова въехала в клетку — шаг, который выезжает из неё,
+      // замедлен (флаг прочитается в следующем tick при расчёте nextDelay)
+      const ob = obRef.current.find((o) => o.x === newHead.x && o.y === newHead.y);
+      if (ob) {
         slowNextRef.current = true;
+        playSfx('star'); // хаптика Success внутри playSfx — не дублируем Haptics
+        if (!reduceMotion) {
+          splashIdRef.current += 1;
+          const sId = splashIdRef.current;
+          setSplash({ id: sId, pos: newHead, type: ob.type });
+          schedule(() => setSplash((s) => (s && s.id === sId ? null : s)), SPLASH_MS);
+        }
       }
 
       // 1.5: голова въехала в клетку с котом — замерли
@@ -1376,12 +2248,8 @@ export default function SnakeScreen() {
         handleEat(lp);
       }
 
-      // Следующая пауза: лужа замедляет на 1,5 шага
-      const delay = slowNextRef.current
-        ? Math.round(currentSpeed * SLOW_FACTOR)
-        : currentSpeed;
-      slowNextRef.current = false;
-      timer = setTimeout(tick, delay);
+      // Следующий шаг приходит через эту же задержку — синхронно с tween
+      timer = setTimeout(tick, nextDelay);
     };
     timer = setTimeout(tick, currentSpeed);
 
@@ -1389,6 +2257,88 @@ export default function SnakeScreen() {
       if (timer) clearTimeout(timer);
     };
   }, [focused, gameState, showCard, currentSpeed, GRID, handleEat, reduceMotion, schedule, freezeFromCat]);
+
+  // ─── Подвижные лужицы (2.2): шаг раз в 2 с, краб-ходом ──
+  useEffect(() => {
+    if (!focused || gameState !== 'playing' || showCard || reduceMotion) return;
+
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const stepObstacles = () => {
+      const list = obRef.current;
+      if (list.some((o) => o.moving)) {
+        // Что нельзя занимать: змейка, буква, порталы, кот, бонус-звезда, другие лужицы
+        const occupied = new Set<string>([
+          ...snakeRef.current.map((p) => `${p.x},${p.y}`),
+          ...(letterPosRef.current
+            ? [`${letterPosRef.current.x},${letterPosRef.current.y}`]
+            : []),
+          ...(portalsRef.current ?? []).map((p) => `${p.x},${p.y}`),
+          ...(catRef.current ? [`${catRef.current.x},${catRef.current.y}`] : []),
+          ...(bonusRef.current ? [`${bonusRef.current.x},${bonusRef.current.y}`] : []),
+          ...list.map((o) => `${o.x},${o.y}`),
+        ]);
+        const dirs = [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ] as const;
+        let changed = false;
+        const nextList = list.map((o) => {
+          if (!o.moving) return o;
+          const d = dirs[Math.floor(Math.random() * dirs.length)]!;
+          const nx = o.x + d[0];
+          const ny = o.y + d[1];
+          // Край холста или занято — лужица стоит на месте
+          if (nx < 0 || ny < 0 || nx >= GRID || ny >= GRID) return o;
+          if (occupied.has(`${nx},${ny}`)) return o;
+          occupied.delete(`${o.x},${o.y}`);
+          occupied.add(`${nx},${ny}`);
+          changed = true;
+          return { ...o, x: nx, y: ny };
+        });
+        if (changed) {
+          obRef.current = nextList;
+          setObstacles(nextList);
+        }
+      }
+      timer = setTimeout(stepObstacles, MOVING_STEP_MS);
+    };
+    timer = setTimeout(stepObstacles, MOVING_STEP_MS);
+
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+  }, [focused, gameState, showCard, reduceMotion]);
+
+  // ─── Буква прячется (2.3): не съели за 8 с — телепорт с «пуфом» ──
+  useEffect(() => {
+    if (!focused || gameState !== 'playing' || showCard) return;
+
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const checkHide = () => {
+      const lp = letterPosRef.current;
+      if (lp && Date.now() - letterSpawnAtRef.current >= LETTER_HIDE_MS) {
+        // «Пуф» 💨 на старом месте, звук, озвучка — и буква в новом доме
+        playSfx('click');
+        Speech.stop();
+        Speech.speak('Ищи букву!', { language: 'ru-RU', pitch: 1.2, rate: 0.9 });
+        if (!reduceMotion) {
+          puffIdRef.current += 1;
+          const pId = puffIdRef.current;
+          setLetterHidePuff({ id: pId, pos: lp });
+          schedule(() => setLetterHidePuff((p) => (p && p.id === pId ? null : p)), SPARK_MS);
+        }
+        spawnLetter(collectedRef.current, snakeRef.current);
+      }
+      timer = setTimeout(checkHide, 1000);
+    };
+    timer = setTimeout(checkHide, 2000);
+
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+  }, [focused, gameState, showCard, reduceMotion, spawnLetter, schedule]);
 
   // ─── Кот-погоня (1.5): медленно идёт к голове ──────────
   useEffect(() => {
@@ -1458,7 +2408,11 @@ export default function SnakeScreen() {
     if (showCard) {
       if (reduceMotion) {
         cardScale.value = 1; // без анимации при «Уменьшить движение»
+        cardY.value = 0;
       } else {
+        // 4.2: вылет снизу с bounce
+        cardY.value = r.height * 0.35;
+        cardY.value = withTiming(0, { duration: 300, easing: Easing.out(Easing.quad) });
         cardScale.value = withSequence(
           withTiming(1.1, { duration: 220, easing: Easing.out(Easing.quad) }),
           withSpring(1, { damping: 8, stiffness: 180 }),
@@ -1466,8 +2420,9 @@ export default function SnakeScreen() {
       }
     } else {
       cardScale.value = 0;
+      cardY.value = 0;
     }
-  }, [showCard, reduceMotion, cardScale]);
+  }, [showCard, reduceMotion, cardScale, cardY, r.height]);
 
   // ─── Фон-музыка (3.1): graceful fallback, пока нет mp3 ─
   const startMusic = useCallback(() => {
@@ -1494,6 +2449,15 @@ export default function SnakeScreen() {
       setFocused(true);
       refreshSoundSettings();
       startMusic(); // 3.1: фоновая мелодия (пока нет файла — тихо)
+      // 3.1/3.2: подтягиваем уровень слов и скин из AsyncStorage
+      void loadSnakeLevel().then((lv) => {
+        wordLevelRef.current = lv;
+        setWordLevel(lv);
+      });
+      void loadSnakeSkin().then((sk) => {
+        skinRef.current = sk;
+        setSkin(sk);
+      });
       (async () => {
         const [scores, total] = await Promise.all([getBestScores(), getStars()]);
         setBestScore(scores.snakeWords ?? 0);
@@ -1538,6 +2502,41 @@ export default function SnakeScreen() {
       ? LETTER_COLORS[targetWord.word[collectedCount]] ?? APP_THEME.accentYellow
       : APP_THEME.accentYellow;
   const currentTargetChar = targetWord.word[collectedCount] ?? '';
+
+  // ─── 3.3 Сезонная тема: тема поверх ночи; цвет головы/пустых кругов змейки
+  const seasonData = APP_THEME.seasons.find((s) => s.key === season) ?? null;
+  const boardBg = seasonData
+    ? seasonData.bg
+    : nightMode
+      ? APP_THEME.nightBoardBg
+      : null;
+  const gridColor = seasonData
+    ? seasonData.grid
+    : nightMode
+      ? APP_THEME.nightGrid
+      : null;
+
+  // ─── 3.2/3.3 Цвет сегмента змейки: скин (или тема сезона) ──
+  const rainbowLen = APP_THEME.rainbowColors.length;
+  const colorForSegment = (i: number, hasLetter: boolean, ch: string | undefined): string => {
+    // Сезонная тема перекрашивает голову и пустые круги
+    if (seasonData) return seasonData.snakeColor;
+    const rainbow = APP_THEME.rainbowColors[i % rainbowLen]!;
+    if (skin === 'rainbow') return rainbow; // каждый круг — свой цвет
+    if (i === 0) {
+      if (skin === 'fire') return APP_THEME.fireHead;
+      if (skin === 'ice') return APP_THEME.iceHead;
+      return APP_THEME.accentGreen; // скин «Классика»
+    }
+    if (hasLetter) return LETTER_COLORS[ch ?? ''] ?? APP_THEME.accentEmerald; // цвет буквы — всегда
+    if (skin === 'fire') {
+      return i % 2 === 0 ? APP_THEME.fireBody : APP_THEME.fireBodyAlt;
+    }
+    if (skin === 'ice') {
+      return i % 2 === 0 ? APP_THEME.iceBody : APP_THEME.iceBodyAlt;
+    }
+    return APP_THEME.accentEmerald; // пустой «следующий» круг
+  };
 
   const bellyFontSize = r.s(r.isSmall ? 16 : 22);
   const statFontSize = r.s(r.isSmall ? 12 : 14);
@@ -1630,7 +2629,55 @@ export default function SnakeScreen() {
             >
               {currentSpeed > 420 ? '🐢' : currentSpeed >= 380 ? '🐇' : '⚡'}
             </Text>
+
+            {/* 3.2 Смена скина змейки — тап циклически переключает */}
+            <TouchableOpacity
+              onPress={() => {
+                playSfx('click');
+                const idx = SKINS.findIndex((s) => s.key === skinRef.current);
+                const next = SKINS[(idx + 1) % SKINS.length]!;
+                skinRef.current = next.key;
+                setSkin(next.key);
+                void saveSnakeSkin(next.key);
+              }}
+              activeOpacity={0.75}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              style={[
+                styles.shuffleButton,
+                { width: shuffleSize, height: shuffleSize, borderRadius: shuffleSize / 2 },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="Скин змейки"
+              accessibilityHint={`Сейчас: ${SKINS.find((s) => s.key === skinRef.current)?.label ?? 'Классика'}. Тап — следующий скин`}
+            >
+              <Text style={{ fontSize: shuffleSize * 0.5 }}>🎨</Text>
+            </TouchableOpacity>
           </View>
+        </View>
+
+        {/* 1.5 Прогресс до награды: N/10 слов за сессию (под шапкой) */}
+        <View
+          pointerEvents="none"
+          style={{ paddingHorizontal: r.padding, paddingTop: SIZES.paddingXs }}
+        >
+          <View style={styles.wordBarTrack}>
+            <View
+              style={[
+                styles.wordBarFill,
+                { width: `${((sessionCount % WORDS_FOR_BONUS) / WORDS_FOR_BONUS) * 100}%` },
+              ]}
+            />
+          </View>
+          <Text
+            style={{
+              fontSize: Math.max(9, statFontSize - 2),
+              color: APP_THEME.textSecondary,
+              textAlign: 'right',
+              marginTop: 2,
+            }}
+          >
+            {sessionCount % WORDS_FOR_BONUS}/10 слов
+          </Text>
         </View>
 
         {/* ─── Холст ─────────────────────────────────────── */}
@@ -1639,7 +2686,7 @@ export default function SnakeScreen() {
             style={[
               styles.board,
               { width: boardSize, height: boardSize },
-              nightMode && { backgroundColor: APP_THEME.nightBoardBg }, // 7.3
+              boardBg && { backgroundColor: boardBg }, // 7.3 ночь / 3.3 сезонная тема
             ]}
             {...panResponder.panHandlers}
             accessibilityRole="none"
@@ -1670,14 +2717,14 @@ export default function SnakeScreen() {
                       style={[
                         styles.gridLineH,
                         { top: (i + 1) * cellSize },
-                        nightMode && { backgroundColor: APP_THEME.nightGrid }, // 7.3
+                        gridColor && { backgroundColor: gridColor }, // 7.3/3.3
                       ]}
                     />
                     <View
                       style={[
                         styles.gridLineV,
                         { left: (i + 1) * cellSize },
-                        nightMode && { backgroundColor: APP_THEME.nightGrid }, // 7.3
+                        gridColor && { backgroundColor: gridColor }, // 7.3/3.3
                       ]}
                     />
                   </React.Fragment>
@@ -1685,10 +2732,37 @@ export default function SnakeScreen() {
               </View>
             )}
 
+            {/* 1.2: точка следующего шага — маленький кружок по курсу головы */}
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                left: nextCell.x * cellSize + (cellSize - nextCellSize) / 2,
+                top: nextCell.y * cellSize + (cellSize - nextCellSize) / 2,
+                width: nextCellSize,
+                height: nextCellSize,
+                borderRadius: nextCellSize / 2,
+                backgroundColor: APP_THEME.accentGreen,
+                opacity: 0.3,
+              }}
+            />
+
+            {/* 4.1 Фоновые элементы (облака на коротких словах + бабочка) */}
+            <BackgroundFx
+              boardSize={boardSize}
+              smallWord={targetWord.word.length <= 4}
+              reduceMotion={reduceMotion}
+            />
+
             {/* Змейка (появляется плавно при старте раунда) */}
             <Animated.View
               pointerEvents="none"
-              style={[StyleSheet.absoluteFill, snakeEnterStyle]}
+              style={[
+                StyleSheet.absoluteFill,
+                snakeEnterStyle,
+                // 4.2: танец — полный оборот при победе (на worklet)
+                snakeDanceStyle,
+              ]}
             >
             {/* 2.1 След (под змейкой) */}
             {trails.map((t) => (
@@ -1709,17 +2783,23 @@ export default function SnakeScreen() {
                       6,
                       i === 0 ? segBase : hasLetter ? segBase * 0.92 : segBase * 0.8,
                     )}
-                    color={
+                    // 4.3: голова монтируется заново каждый tick (key = индекс) —
+                    // даём ей «въезд» из ПРЕДЫДУЩЕЙ позиции (это snake[1] после
+                    // сдвига); хвост — от соседа слева. Wrap/портал дают >1.5·cell
+                    // и телепортируются мгновенно (проверка jumped в сегменте)
+                    spawnFrom={
                       i === 0
-                        ? APP_THEME.accentGreen // голова с глазами
-                        : hasLetter
-                          ? LETTER_COLORS[ch ?? ''] ?? APP_THEME.accentEmerald // цвет буквы
-                          : APP_THEME.accentEmerald // пустой «следующий» круг
+                        ? snake[1]
+                        : i === snake.length - 1 && snake.length > 1
+                          ? snake[i - 1]
+                          : undefined
                     }
+                    color={colorForSegment(i, hasLetter, ch)} // 3.2 скин / 3.3 сезон
                     letter={ch}
                     isHead={i === 0}
                     direction={direction}
-                    tweenMs={speedMs}
+                    blink={petBlink} // 5.1: глаза закрыты, пока гладят
+                    tweenMs={Math.round(stepDelayRef.current * 1.1)} // 1.3: tween с запасом 10% — overlap без пауз
                     reduceMotion={reduceMotion}
                   />
                 );
@@ -1737,42 +2817,58 @@ export default function SnakeScreen() {
               />
             )}
 
-            {/* 1.1 Лужицы-замедлители (оставаются до смены раунда) */}
+            {/* 1.1 Лужицы-замедлители (2.2: часть — подвижные) */}
             {obstacles.map((o) => (
+              <ObstacleSprite key={o.id} o={o} cell={cellSize} reduceMotion={reduceMotion} />
+            ))}
+
+            {/* 2.1 Пара порталов 🌪️ */}
+            {portals?.map((p, i) => (
               <View
-                key={o.id}
+                key={`portal-${i}`}
                 pointerEvents="none"
                 style={{
                   position: 'absolute',
-                  left: o.x * cellSize,
-                  top: o.y * cellSize,
+                  left: p.x * cellSize,
+                  top: p.y * cellSize,
                   width: cellSize,
                   height: cellSize,
                   alignItems: 'center',
                   justifyContent: 'center',
-                  opacity: 0.6,
+                  opacity: 0.7,
                 }}
               >
-                <Text style={{ fontSize: cellSize * 0.6 }}>{OBSTACLE_EMOJI[o.type]}</Text>
+                <Text style={{ fontSize: cellSize * 0.7 }}>🌪️</Text>
               </View>
             ))}
 
-            {/* 1.5 Кот-погоня: медленно идёт к голове; догнал — змейка замирает */}
-            {cat && (
+            {/* 2.5 Бонусная звезда ⭐ */}
+            {bonusPos && (
+              <StarBonus pos={bonusPos} cell={cellSize} reduceMotion={reduceMotion} />
+            )}
+
+            {/* 3.3 Магический кружок 🌈 */}
+            {magicOrb && (
+              <MagicOrb pos={magicOrb} cell={cellSize} reduceMotion={reduceMotion} />
+            )}
+
+            {/* 1.5 Кот-погоня: идёт к голове, покачивается; догнал — замерли */}
+            {cat && <CatSprite cat={cat} cell={cellSize} reduceMotion={reduceMotion} />}
+
+            {/* 2.3 «Пуф» на месте спрятавшейся буквы */}
+            {letterHidePuff && (
               <View
+                key={letterHidePuff.id}
                 pointerEvents="none"
-                accessibilityLabel="Кот"
                 style={{
                   position: 'absolute',
-                  left: cat.x * cellSize,
-                  top: cat.y * cellSize,
+                  left: letterHidePuff.pos.x * cellSize,
+                  top: letterHidePuff.pos.y * cellSize,
                   width: cellSize,
                   height: cellSize,
-                  alignItems: 'center',
-                  justifyContent: 'center',
                 }}
               >
-                <Text style={{ fontSize: cellSize * 0.9 }}>🐱</Text>
+                <EatSpark cell={cellSize} chars={['💨', '💨']} />
               </View>
             )}
 
@@ -1790,6 +2886,33 @@ export default function SnakeScreen() {
                 }}
               >
                 <EatSpark cell={cellSize} chars={SPARK_CHARS} />
+              </View>
+            )}
+
+            {/* 5.1 Сердечки от гладьбы (позиция = клетка головы) */}
+            {hearts.map((h, i) => (
+              <HeartFly
+                key={`${h.id}-${i}`}
+                pos={h.pos}
+                cell={cellSize}
+                offset={i === 0 ? 0 : -cellSize * 0.5}
+              />
+            ))}
+
+            {/* 1.3 Брызги наезда на лужицу */}
+            {splash && (
+              <View
+                key={splash.id}
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  left: splash.pos.x * cellSize,
+                  top: splash.pos.y * cellSize,
+                  width: cellSize,
+                  height: cellSize,
+                }}
+              >
+                <SplashEffect cell={cellSize} chars={SPLASH_CHARS[splash.type]} />
               </View>
             )}
 
@@ -1824,6 +2947,15 @@ export default function SnakeScreen() {
             </View>
           </View>
         </View>
+
+        {/* 5.2 Ёжик-помощник — вне сетки, у нижнего-левого края */}
+        <HelperPet
+          pose={helperPose}
+          cellSize={cellSize}
+          boardSize={boardSize}
+          letterPos={letterPos}
+          reduceMotion={reduceMotion}
+        />
 
         {/* 2.5: конфетти при победе (общий компонент, сам проверяет reduceMotion) */}
         {confettiTrigger > 0 && (
@@ -1869,6 +3001,48 @@ export default function SnakeScreen() {
               </View>
               <Text style={{ fontSize: r.s(18), marginTop: r.s(12), color: APP_THEME.accentGold, fontWeight: 'bold' }}>
                 +2 ⭐
+              </Text>
+            </Animated.View>
+          </TouchableOpacity>
+        )}
+
+        {/* 1.5/3.1 Модалка наград — поверх карточки, тап = закрыть:
+            «Уровень N!» (повышение) или «10 слов!» (максимум) */}
+        {bonusModal && (
+          <TouchableOpacity
+            style={styles.cardOverlay}
+            activeOpacity={1}
+            onPress={() => {
+              playSfx('click');
+              setBonusModal(null);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Закрыть награду"
+          >
+            <Animated.View style={[styles.card, cardStyle]}>
+              <Text style={{ fontSize: r.s(64) }}>{bonusModal === 'level' ? '🚀' : '🎉'}</Text>
+              <Text
+                style={{
+                  fontSize: r.s(26),
+                  fontWeight: 'bold',
+                  color: APP_THEME.textPrimary,
+                  textAlign: 'center',
+                  marginTop: SIZES.paddingSm,
+                }}
+              >
+                {bonusModal === 'level'
+                  ? `Уровень ${wordLevel}! Сложнее слова!`
+                  : 'Ты собрал 10 слов!'}
+              </Text>
+              <Text
+                style={{
+                  fontSize: r.s(22),
+                  color: APP_THEME.accentGold,
+                  fontWeight: 'bold',
+                  marginTop: r.s(8),
+                }}
+              >
+                {bonusModal === 'level' ? '+3 ⭐' : `+${WORDS_BONUS_STARS} ⭐`}
               </Text>
             </Animated.View>
           </TouchableOpacity>
@@ -1952,6 +3126,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     ...SIZES.shadowMd,
+  },
+
+  // 1.5 Прогресс слов до награды
+  wordBarTrack: {
+    height: 6,
+    borderRadius: SIZES.radiusSm / 2,
+    backgroundColor: APP_THEME.surfaceLight,
+    overflow: 'hidden',
+  },
+  wordBarFill: {
+    height: '100%',
+    borderRadius: SIZES.radiusSm / 2,
+    backgroundColor: APP_THEME.accentGold,
   },
 
   // Карточка победы

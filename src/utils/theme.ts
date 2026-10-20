@@ -82,6 +82,24 @@ export const APP_THEME = {
   nightBoardBg: '#1A1A2E', // тёмный холст
   nightGrid: '#2A2A4E', // линии сетки ночью
 
+  // ─── Скины змейки (snake, 3.2) ────────────────────────
+  rainbowColors: ['#FF6B6B', '#FFB800', '#6BCB77', '#4D96FF', '#A66DD4'], // скин «Радуга»
+  fireHead: '#E53935', // скин «Огонь»: голова
+  fireBody: '#FF9800', // скин «Огонь»: тело (чётные круги)
+  fireBodyAlt: '#FFB300', // скин «Огонь»: тело (нечётные круги)
+  iceHead: '#81D4FA', // скин «Лёд»: голова
+  iceBody: '#E1F5FE', // скин «Лёд»: тело (чётные круги)
+  iceBodyAlt: '#B3E5FC', // скин «Лёд»: тело (нечётные круги)
+
+  // ─── Сезонные темы (snake, 3.3): выдаются магическим кружком 🌈 ──
+  seasons: [
+    { key: 'winter', emoji: '❄️', name: 'Зима!', bg: '#E8F4FF', grid: '#B8D8F8', snakeColor: '#4D96FF' },
+    { key: 'autumn', emoji: '🍂', name: 'Осень!', bg: '#FFF3E0', grid: '#D4B896', snakeColor: '#FFA726' },
+    { key: 'spring', emoji: '🌸', name: 'Весна!', bg: '#FFF0F5', grid: '#F8C8DC', snakeColor: '#6BCB77' },
+    { key: 'summer', emoji: '☀️', name: 'Лето!', bg: '#FFFCE8', grid: '#FFE066', snakeColor: '#FFB800' },
+    { key: 'night', emoji: '🌙', name: 'Ночь!', bg: '#1A1A2E', grid: '#2A2A4E', snakeColor: '#A66DD4' },
+  ],
+
   // ─── Погодные эффекты и HUD (bubbles) ─────────────────
   progressDotOff: 'rgba(0, 0, 0, 0.18)',
   glassSoft: 'rgba(255, 255, 255, 0.5)',
@@ -105,7 +123,7 @@ export const APP_THEME = {
 };
 
 /**
- * Палитра рисовалки «Нарисуй и угадай» — 13 цветов (яркие, «красочные»).
+ * Палитра рисовалки «Нарисуй и угадай» — 19 цветов (яркие, «красочные»).
  * Белый — первый: белый фон холста им же и «затирается», плюс рамка-кружок.
  * Hex живут только здесь (правило дизайн-системы), экран импортирует список.
  */
@@ -115,13 +133,19 @@ export const DRAW_PALETTE: { color: string; label: string }[] = [
   { color: '#FF9500', label: 'Оранжевый' },
   { color: '#FFCC00', label: 'Жёлтый' },
   { color: '#34C759', label: 'Зелёный' },
+  { color: '#7ED321', label: 'Салатовый' },
+  { color: '#2E7D32', label: 'Тёмно-зелёный' },
   { color: '#00C7BE', label: 'Бирюзовый' },
   { color: '#30B0C7', label: 'Голубой' },
   { color: '#007AFF', label: 'Синий' },
+  { color: '#1F4E9C', label: 'Тёмно-синий' },
   { color: '#5856D6', label: 'Индиго' },
   { color: '#AF52DE', label: 'Фиолетовый' },
   { color: '#FF2D55', label: 'Розовый' },
   { color: '#A2845E', label: 'Коричневый' },
+  { color: '#5D4037', label: 'Кофейный' },
+  { color: '#8E8E93', label: 'Серый' },
+  { color: '#FFDBAC', label: 'Телесный' },
   { color: '#1C1C1E', label: 'Чёрный' },
 ];
 
@@ -156,3 +180,13 @@ export const WEATHER_PALETTES = {
   fog: ['#C9CCD1', '#DDDFE3', '#ECEEF0'],
   rainbow: ['#F8B4B4', '#F8D4A8', '#F5F0B0', '#BDE8B8', '#B4D8F0', '#C8B4E8', '#F0B4D8'],
 } as const;
+
+/** Сезонный тип (snake, 3.3): ключевая строка сайта + тема, выдаваемая магическим 🌈 */
+export type SeasonTheme = {
+  key: 'winter' | 'autumn' | 'spring' | 'summer' | 'night';
+  emoji: string;
+  name: string; // «Зима!» — озвучка при съедании
+  bg: string; // фон холста на раунд
+  grid: string; // цвет линий сетки на раунд
+  snakeColor: string; // цвет головы/пустых кругов на раунд
+};

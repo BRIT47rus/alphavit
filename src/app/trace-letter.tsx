@@ -19,14 +19,14 @@ import * as Haptics from 'expo-haptics';
 import BackButton from '../components/BackButton';
 import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import Svg, { G, Path, Rect, Ellipse, Circle, Text as SvgText } from 'react-native-svg';
+import Svg, { G, Path, Rect, Ellipse, Circle } from 'react-native-svg';
 import { useFocusEffect } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
 import { useSafeHaptic } from '../hooks/useSafeHaptic';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
 import { APP_THEME, DRAW_PALETTE } from '../utils/theme';
-import { LETTER_COLORS } from '../utils/studyColors';
+import { LETTER_COLORS, hexToRgba } from '../utils/studyColors';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import Animated, {
   useAnimatedStyle,
@@ -37,6 +37,7 @@ import Animated, {
   withSequence,
   withRepeat,
   interpolate,
+  interpolateColor,
   Easing,
 } from 'react-native-reanimated';
 
@@ -48,6 +49,9 @@ import {
   SafeAreaView,
   TouchableOpacity,
   PanResponder,
+  Modal,
+  Platform,
+  type ViewStyle,
 } from 'react-native';
 import { addStars, getStars, getBestScores, incrementBestScore } from '../utils/storage';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -106,11 +110,16 @@ type Stroke = {
   points: number[][]; // нормализованные координаты 0..1
   color: string;
   width: number;
+  mode?: BrushMode; // режим кисти, которым нарисован штрих (неон рисуется с свечением)
+  seq?: number; // порядок добавления — для ластика и общего «Отменить»
 };
 
 // Толщина кисти: ползунок масштабирует долю меньшей стороны холста в этих пределах
 const BRUSH_MIN = 0.015;
 const BRUSH_MAX = 0.1;
+
+// Режимы кисти
+type BrushMode = 'solid' | 'rainbow' | 'neon' | 'pastel';
 
 // Точки → SVG path «M x0 y0 L x1 y1 …» (x — от ширины, y — от высоты холста).
 // Одиночная точка растягивается на 0.5px — strokeLinecap round гарантированно
@@ -180,7 +189,19 @@ function countFilledCells(
 }
 
 // ─── Штампы: формочки и эмодзи-наклейки ──────────────────
-type ShapeKind = 'square' | 'circle' | 'triangle' | 'star' | 'heart' | 'oval' | 'diamond' | 'hexagon';
+type ShapeKind =
+  | 'square'
+  | 'circle'
+  | 'triangle'
+  | 'star'
+  | 'heart'
+  | 'oval'
+  | 'diamond'
+  | 'hexagon'
+  | 'pentagon'
+  | 'cross'
+  | 'trapezoid'
+  | 'semicircle';
 type StampKind = ShapeKind | 'emoji';
 
 type Stamp = {
@@ -198,7 +219,20 @@ type Stamp = {
 };
 
 // Набор формочек (только обводка) и эмодзи-наклеек
-const STAMP_SHAPES: ShapeKind[] = ['circle', 'square', 'triangle', 'star', 'heart', 'oval', 'diamond', 'hexagon'];
+const STAMP_SHAPES: ShapeKind[] = [
+  'circle',
+  'square',
+  'triangle',
+  'star',
+  'heart',
+  'oval',
+  'diamond',
+  'hexagon',
+  'pentagon',
+  'cross',
+  'trapezoid',
+  'semicircle',
+];
 const SHAPE_LABELS: Record<ShapeKind, string> = {
   circle: 'Круг',
   square: 'Квадрат',
@@ -208,9 +242,13 @@ const SHAPE_LABELS: Record<ShapeKind, string> = {
   oval: 'Овал',
   diamond: 'Ромб',
   hexagon: 'Шестиугольник',
+  pentagon: 'Пятиугольник',
+  cross: 'Крестик',
+  trapezoid: 'Трапеция',
+  semicircle: 'Полукруг',
 };
 
-// Эмодзи-наклейки — предметы и природа (не смайлики), с подписями для a11y
+// Эмодзи-наклейки — предметы, природа и зверята (не смайлики), с подписями для a11y
 const STAMP_EMOJI: { char: string; label: string }[] = [
   { char: '🍄', label: 'Гриб' },
   { char: '🌲', label: 'Ёлка' },
@@ -224,14 +262,19 @@ const STAMP_EMOJI: { char: string; label: string }[] = [
   { char: '🍎', label: 'Яблоко' },
   { char: '🚗', label: 'Машинка' },
   { char: '🦋', label: 'Бабочка' },
+  { char: '🎈', label: 'Шарик' },
+  { char: '🎁', label: 'Подарок' },
+  { char: '⚽', label: 'Мяч' },
+  { char: '🚀', label: 'Ракета' },
+  { char: '🐞', label: 'Божья коровка' },
+  { char: '🐰', label: 'Заяц' },
+  { char: '🐱', label: 'Кот' },
+  { char: '🐻', label: 'Мишка' },
+  { char: '🦊', label: 'Лиса' },
+  { char: '🐧', label: 'Пингвин' },
 ];
 // Эмодзи на странице палитры (остальное — по кнопке «Ещё»)
-const EMOJI_PER_PAGE = 6;
-// Формочек на странице палитры
-const SHAPES_PER_PAGE = 4;
-
-// Быстрые цвета для формочек (полная палитра — во вкладке «Цвета и кисти»)
-const CORE_COLOR_LABELS = ['Красный', 'Оранжевый', 'Жёлтый', 'Зелёный', 'Голубой', 'Чёрный'];
+// Быстрые цвета для формочек удалены — цвет выбирается в панели под штампом
 
 // 5-конечная звезда, вписанная в size×size
 function starPath(size: number): string {
@@ -260,6 +303,34 @@ function heartPath(size: number): string {
     ` C ${s * 0.5} ${s * 0.25}, ${s * 0.57} ${s * 0.14}, ${s * 0.68} ${s * 0.14}` +
     ` C ${s * 0.9} ${s * 0.14}, ${s * 0.92} ${s * 0.56}, ${s * 0.5} ${s * 0.86} Z`
   );
+}
+
+// Крестик («плюс»)
+function crossPath(size: number): string {
+  const s = size;
+  return (
+    `M ${s * 0.37} ${s * 0.06} H ${s * 0.63} V ${s * 0.37} H ${s * 0.94} V ${s * 0.63}` +
+    ` H ${s * 0.63} V ${s * 0.94} H ${s * 0.37} V ${s * 0.63} H ${s * 0.06} V ${s * 0.37} H ${s * 0.37} Z`
+  );
+}
+
+// Трапеция
+function trapezoidPath(size: number): string {
+  const s = size;
+  return `M ${s * 0.24} ${s * 0.2} H ${s * 0.76} L ${s * 0.94} ${s * 0.8} H ${s * 0.06} Z`;
+}
+
+// Полукруг («купол»)
+function semicirclePath(size: number): string {
+  const r = size * 0.44;
+  const cx = size * 0.5;
+  const cy = size * 0.66;
+  return `M ${(cx - r).toFixed(1)} ${cy.toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${(cx + r).toFixed(1)} ${cy.toFixed(1)} Z`;
+}
+
+// Тонкая обводка формочки — не зависит от толщины кисти, растёт с размером фигуры
+function shapeStrokeWidth(size: number): number {
+  return Math.max(2, Math.min(8, Math.round(size * 0.035)));
 }
 
 // Правильный n-угольник (треугольник/ромб/шестиугольник), вписан в size×size
@@ -353,6 +424,42 @@ function ShapeGlyph({ shape, size, color, strokeWidth }: {
       {shape === 'heart' && (
         <Path d={heartPath(size)} stroke={color} strokeWidth={strokeWidth} fill="none" strokeLinejoin="round" />
       )}
+      {shape === 'pentagon' && (
+        <Path
+          d={regularPolygonPath(size, 5)}
+          stroke={color}
+          strokeWidth={strokeWidth}
+          fill="none"
+          strokeLinejoin="round"
+        />
+      )}
+      {shape === 'cross' && (
+        <Path
+          d={crossPath(size)}
+          stroke={color}
+          strokeWidth={strokeWidth}
+          fill="none"
+          strokeLinejoin="round"
+        />
+      )}
+      {shape === 'trapezoid' && (
+        <Path
+          d={trapezoidPath(size)}
+          stroke={color}
+          strokeWidth={strokeWidth}
+          fill="none"
+          strokeLinejoin="round"
+        />
+      )}
+      {shape === 'semicircle' && (
+        <Path
+          d={semicirclePath(size)}
+          stroke={color}
+          strokeWidth={strokeWidth}
+          fill="none"
+          strokeLinejoin="round"
+        />
+      )}
     </Svg>
   );
 }
@@ -432,23 +539,200 @@ function SizeSlider({ value, onChange, disabled, preview, label }: {
   );
 }
 
+// ─── Водяной знак на пустом холсте — лёгкая пульсация ────
+function WatermarkHint({ emoji, size, reduceMotion }: {
+  emoji: string;
+  size: number;
+  reduceMotion: boolean;
+}) {
+  const pulse = useSharedValue(0.18);
+  useEffect(() => {
+    if (reduceMotion) {
+      pulse.value = 0.18; // без анимации — статичная бледность
+      return;
+    }
+    pulse.value = withRepeat(
+      withSequence(
+        withTiming(0.22, { duration: 1200, easing: Easing.inOut(Easing.quad) }),
+        withTiming(0.18, { duration: 1200, easing: Easing.inOut(Easing.quad) }),
+      ),
+      -1,
+      false,
+    );
+  }, [reduceMotion, pulse]);
+
+  const pulseStyle = useAnimatedStyle(() => ({ opacity: pulse.value }));
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }, pulseStyle]}
+    >
+      <Text style={{ fontSize: size, lineHeight: size * 1.1 }}>{emoji}</Text>
+    </Animated.View>
+  );
+}
+
+// ─── Подсказка «Рисуй пальцем!» на пустом холсте ─────────
+function DrawHint({ size, reduceMotion }: { size: number; reduceMotion: boolean }) {
+  const pulse = useSharedValue(0.6);
+  useEffect(() => {
+    if (reduceMotion) {
+      pulse.value = 1;
+      return;
+    }
+    pulse.value = withRepeat(
+      withSequence(
+        withTiming(1, { duration: 700 }),
+        withTiming(0.6, { duration: 700 }),
+      ),
+      -1,
+      false,
+    );
+  }, [reduceMotion, pulse]);
+
+  const pulseStyle = useAnimatedStyle(() => ({ opacity: pulse.value }));
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        StyleSheet.absoluteFill,
+        { alignItems: 'center', justifyContent: 'flex-end', paddingBottom: '10%' },
+        pulseStyle,
+      ]}
+    >
+      <Text
+        style={{
+          fontSize: size,
+          lineHeight: size * 1.3,
+          fontWeight: 'bold',
+          color: APP_THEME.accentBlue,
+        }}
+      >
+        Рисуй пальцем! ➡️
+      </Text>
+    </Animated.View>
+  );
+}
+
+// ─── Вкладка панели инструментов — плавная смена цвета ───
+function TabButton({ icon, label, height, iconSize, active, disabled, onPress }: {
+  icon: string;
+  label: string;
+  height: number;
+  iconSize: number;
+  active: boolean;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  const progress = useSharedValue(active ? 1 : 0);
+  useEffect(() => {
+    progress.value = withTiming(active ? 1 : 0, { duration: 200 });
+  }, [active, progress]);
+
+  const boxStyle = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(progress.value, [0, 1], [APP_THEME.surface, APP_THEME.accentBlue]),
+  }));
+  const iconStyle = useAnimatedStyle(() => ({
+    color: interpolateColor(progress.value, [0, 1], [APP_THEME.textSecondary, APP_THEME.surface]),
+  }));
+
+  return (
+    <Animated.View
+      style={[styles.toolBtn, styles.tabBtn, { height }, boxStyle, { opacity: disabled ? 0.6 : 1 }]}
+    >
+      <TouchableOpacity
+        onPress={onPress}
+        disabled={disabled}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ selected: active, disabled }}
+        hitSlop={4}
+        style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
+      >
+        <Animated.Text style={[{ fontSize: iconSize }, iconStyle]}>{icon}</Animated.Text>
+      </TouchableOpacity>
+    </Animated.View>
+  );
+}
+
+// ─── Кружок цвета в палитре: активный — крупнее, с белой обводкой ──
+function SwatchButton({ color, label, size, active, disabled, onPress }: {
+  color: string;
+  label: string;
+  size: number;
+  active: boolean;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  const activeScale = useSharedValue(active ? 1.15 : 1);
+  useEffect(() => {
+    activeScale.value = withSpring(active ? 1.15 : 1, { damping: 10 });
+  }, [active, activeScale]);
+
+  const scaleStyle = useAnimatedStyle(() => ({ transform: [{ scale: activeScale.value }] }));
+
+  return (
+    <Animated.View
+      style={[
+        scaleStyle,
+        {
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          // Активный — белая обводка + тень: видно на любой подложке
+          borderWidth: 3,
+          borderColor: active ? APP_THEME.surface : 'transparent',
+          ...(active ? SIZES.shadowMd : {}),
+        },
+      ]}
+    >
+      <TouchableOpacity
+        onPress={onPress}
+        disabled={disabled}
+        accessibilityRole="button"
+        accessibilityLabel={`Цвет: ${label}`}
+        accessibilityState={{ selected: active, disabled }}
+        hitSlop={4}
+        style={[
+          styles.swatch,
+          {
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            backgroundColor: color,
+            // Белому кружку нужна рамка — иначе сливается с карточкой
+            borderColor: color === APP_THEME.surface ? APP_THEME.hairline : 'transparent',
+          },
+        ]}
+      />
+    </Animated.View>
+  );
+}
+
 // Штамп на холсте: формочка или эмодзи. Активный (editing) перетаскивается
 // и настраивается панелью под ним; зафиксированный — статичная картинка.
-function StampView({ stamp, boardW, boardH, panelW, panelH, disabled, onChange, onSizeChange, onRotationChange, onApply }: {
+function StampView({ stamp, boardW, boardH, panelW, panelH, reduceMotion, disabled, onChange, onSizeChange, onRotationChange, onColorChange, onApply, onDelete }: {
   stamp: Stamp;
   boardW: number;
   boardH: number;
   panelW: number;
   panelH: number;
+  reduceMotion: boolean;
   disabled: boolean;
   onChange: (id: number, x: number, y: number) => void;
   onSizeChange: (id: number, size: number) => void;
   onRotationChange: (id: number, rotation: number) => void;
+  onColorChange: (id: number, color: string) => void;
   onApply: (id: number) => void;
+  onDelete: (id: number) => void;
 }) {
   const posRef = useRef({ x: stamp.x, y: stamp.y });
   posRef.current = { x: stamp.x, y: stamp.y };
   const startRef = useRef({ x: stamp.x, y: stamp.y });
+  // Палец вышел за пределы холста — штамп помечен на удаление
+  const dragOutRef = useRef(false);
 
   const panResponder = useMemo(
     () =>
@@ -460,22 +744,65 @@ function StampView({ stamp, boardW, boardH, panelW, panelH, disabled, onChange, 
         onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: () => {
           startRef.current = { ...posRef.current };
+          dragOutRef.current = false;
         },
         onPanResponderMove: (_, g) => {
           if (disabled || !stamp.editing) return;
+          const rawX = startRef.current.x + g.dx;
+          const rawY = startRef.current.y + g.dy;
+          // Отпустил за краем холста — штамп будет удалён
+          dragOutRef.current = rawX < 0 || rawX > boardW || rawY < 0 || rawY > boardH;
           const half = stamp.size / 2;
-          const x = Math.min(Math.max(startRef.current.x + g.dx, half), Math.max(half, boardW - half));
-          const y = Math.min(Math.max(startRef.current.y + g.dy, half), Math.max(half, boardH - half));
+          const x = Math.min(Math.max(rawX, half), Math.max(half, boardW - half));
+          const y = Math.min(Math.max(rawY, half), Math.max(half, boardH - half));
           onChange(stamp.id, x, y);
         },
+        onPanResponderRelease: () => {
+          if (dragOutRef.current) onDelete(stamp.id);
+          dragOutRef.current = false;
+        },
       }),
-    [stamp.id, stamp.size, stamp.editing, boardW, boardH, disabled, onChange],
+    [stamp.id, stamp.size, stamp.editing, boardW, boardH, disabled, onChange, onDelete],
   );
 
   // Пределы размера штампа (для нормализации ползунка)
   const boardBase = Math.min(boardW, boardH);
   const minSize = Math.round(boardBase * 0.08);
   const maxSize = Math.round(boardBase * 0.5);
+
+  // Появление штампа — пружинка (reduceMotion — сразу конечное состояние)
+  const enterScale = useSharedValue(reduceMotion ? 1 : 0.3);
+  useEffect(() => {
+    if (reduceMotion) {
+      enterScale.value = 1;
+      return;
+    }
+    enterScale.value = withSequence(
+      withTiming(1.15, { duration: 180, easing: Easing.out(Easing.quad) }),
+      withSpring(1, { damping: 8, stiffness: 200 }),
+    );
+  }, [reduceMotion, enterScale]);
+
+  const enterStyle = useAnimatedStyle(() => ({ transform: [{ scale: enterScale.value }] }));
+
+  // Панель редактирования — slide down + fade
+  const panelOpacity = useSharedValue(0);
+  const panelTranslateY = useSharedValue(-10);
+  useEffect(() => {
+    if (!stamp.editing) return;
+    if (reduceMotion) {
+      panelOpacity.value = 1;
+      panelTranslateY.value = 0;
+      return;
+    }
+    panelOpacity.value = withTiming(1, { duration: 200 });
+    panelTranslateY.value = withSpring(0, { damping: 12 });
+  }, [stamp.editing, reduceMotion, panelOpacity, panelTranslateY]);
+
+  const panelAnimStyle = useAnimatedStyle(() => ({
+    opacity: panelOpacity.value,
+    transform: [{ translateY: panelTranslateY.value }],
+  }));
 
   // Панель под штампом; если снизу не влезает — над штампом.
   // По горизонтали зажата в границы холста.
@@ -496,51 +823,71 @@ function StampView({ stamp, boardW, boardH, panelW, panelH, disabled, onChange, 
         zIndex: stamp.editing ? 100 : 1,
       }}
     >
-      {/* Сам штамп — вращается и перетаскивается своим жестом */}
-      <View
-        {...panResponder.panHandlers}
-        accessibilityLabel={
-          stamp.kind === 'emoji'
-            ? `Эмодзи ${stamp.value}`
-            : `Формочка ${SHAPE_LABELS[stamp.value as ShapeKind]}`
-        }
-        style={{
-          flex: 1,
-          alignItems: 'center',
-          justifyContent: 'center',
-          transform: [{ rotate: `${stamp.rotation}deg` }],
-        }}
-      >
-        {stamp.kind === 'emoji' ? (
-          <Text style={{ fontSize: stamp.size * 0.92, lineHeight: stamp.size, textAlign: 'center' }}>
-            {stamp.value}
-          </Text>
-        ) : (
-          <ShapeGlyph
-            shape={stamp.value as ShapeKind}
-            size={stamp.size}
-            color={stamp.color}
-            strokeWidth={stamp.width}
-          />
-        )}
-      </View>
-
-      {/* Панель контролов — НЕ вращается вместе со штампом; скрыта при флипе */}
-      {stamp.editing && !disabled && (
+      {/* Сам штамп — появляется с пружинкой, вращается, перетаскивается */}
+      <Animated.View style={[{ flex: 1 }, enterStyle]}>
         <View
+          {...panResponder.panHandlers}
+          accessibilityLabel={
+            stamp.kind === 'emoji'
+              ? `Эмодзи ${stamp.value}`
+              : `Формочка ${SHAPE_LABELS[stamp.value as ShapeKind]}`
+          }
           style={{
-            position: 'absolute',
-            top: panelTop,
-            left: panelLeft,
-            width: panelW,
-            backgroundColor: APP_THEME.surface,
-            borderRadius: 12,
-            padding: 8,
-            borderWidth: 2,
-            borderColor: APP_THEME.accentBlue,
-            ...SIZES.shadowLg,
+            flex: 1,
+            alignItems: 'center',
+            justifyContent: 'center',
+            transform: [{ rotate: `${stamp.rotation}deg` }],
           }}
         >
+          {stamp.kind === 'emoji' ? (
+            <Text style={{ fontSize: stamp.size * 0.92, lineHeight: stamp.size, textAlign: 'center' }}>
+              {stamp.value}
+            </Text>
+          ) : (
+            <ShapeGlyph
+              shape={stamp.value as ShapeKind}
+              size={stamp.size}
+              color={stamp.color}
+              strokeWidth={stamp.width}
+            />
+          )}
+        </View>
+      </Animated.View>
+
+      {/* Панель контролов — НЕ вращается, появляется slide-down'ом; скрыта при флипе */}
+      {stamp.editing && !disabled && (
+        <Animated.View
+          style={[
+            panelAnimStyle,
+            {
+              position: 'absolute',
+              top: panelTop,
+              left: panelLeft,
+              width: panelW,
+              backgroundColor: APP_THEME.surface,
+              borderRadius: 16,
+              padding: 8,
+              paddingTop: 16, // запас под цветную полоску сверху
+              borderWidth: 2,
+              borderColor: APP_THEME.accentBlue,
+              boxShadow: [{ offsetX: 0, offsetY: 4, blurRadius: 16, color: APP_THEME.shadowXlColor }],
+            },
+          ]}
+        >
+          {/* Цветная полоска сверху панели */}
+          <View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 4,
+              backgroundColor: APP_THEME.accentBlue,
+              borderTopLeftRadius: 16,
+              borderTopRightRadius: 16,
+            }}
+          />
           {/* Размер */}
           <Text style={{ fontSize: 10, color: APP_THEME.textSecondary, marginBottom: 2 }}>
             Размер
@@ -565,6 +912,52 @@ function StampView({ stamp, boardW, boardH, panelW, panelH, disabled, onChange, 
             preview={null}
           />
 
+          {/* Цвет — только для формочек, эмодзи всегда цветные.
+              Меняется мгновенно, как и ползунки */}
+          {stamp.kind !== 'emoji' && (
+            <>
+              <Text
+                style={{
+                  fontSize: 10,
+                  color: APP_THEME.textSecondary,
+                  marginTop: 6,
+                  marginBottom: 4,
+                  textAlign: 'center',
+                }}
+              >
+                Цвет
+              </Text>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  justifyContent: 'center',
+                  gap: 4,
+                  marginBottom: 4,
+                }}
+              >
+                {DRAW_PALETTE.map((c) => (
+                  <TouchableOpacity
+                    key={c.label}
+                    onPress={() => onColorChange(stamp.id, c.color)}
+                    style={{
+                      width: 20,
+                      height: 20,
+                      borderRadius: 10,
+                      backgroundColor: c.color,
+                      // Активный цвет — рамка темнее и толще; у белого рамка видна всегда
+                      borderWidth: stamp.color === c.color ? 2 : 1,
+                      borderColor:
+                        stamp.color === c.color ? APP_THEME.textDark : APP_THEME.hairline,
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Цвет: ${c.label}`}
+                  />
+                ))}
+              </View>
+            </>
+          )}
+
           {/* Готово — зафиксировать */}
           <TouchableOpacity
             onPress={() => onApply(stamp.id)}
@@ -582,19 +975,195 @@ function StampView({ stamp, boardW, boardH, panelW, panelH, disabled, onChange, 
               ✓ Готово
             </Text>
           </TouchableOpacity>
-        </View>
+        </Animated.View>
       )}
     </View>
   );
 }
 
+// ─── Модалка «Обведи букву» — тренировка формы буквы ─────
+// Упрощённая версия: бледная буква-шаблон + рисование поверх (без проверки)
+function TraceModal({ visible, letter, color, reduceMotion, onClose }: {
+  visible: boolean;
+  letter: string;
+  color: string;
+  reduceMotion: boolean;
+  onClose: () => void;
+}) {
+  const [strokes, setStrokes] = useState<number[][][]>([]);
+  const [live, setLive] = useState<number[][] | null>(null);
+  const liveRef = useRef<number[][] | null>(null);
+  const areaRef = useRef<View | null>(null);
+  const sizeRef = useRef({ w: 1, h: 1 });
+
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: () => true,
+        onPanResponderGrant: (evt) => {
+          const { locationX, locationY } = evt.nativeEvent;
+          const { w, h } = sizeRef.current;
+          const pts = [[locationX / w, locationY / h]];
+          liveRef.current = pts;
+          setLive(pts);
+        },
+        onPanResponderMove: (evt) => {
+          const liveNow = liveRef.current;
+          if (!liveNow) return;
+          const { w, h } = sizeRef.current;
+          const { locationX, locationY } = evt.nativeEvent;
+          const last = liveNow[liveNow.length - 1];
+          const nx = locationX / w;
+          const ny = locationY / h;
+          if (last && Math.hypot(nx - last[0], ny - last[1]) < 0.01) return;
+          const pts = [...liveNow, [nx, ny]];
+          liveRef.current = pts;
+          setLive(pts);
+        },
+        onPanResponderRelease: () => {
+          const liveNow = liveRef.current;
+          if (liveNow && liveNow.length > 1) {
+            setStrokes((prev) => [...prev, liveNow]);
+          }
+          liveRef.current = null;
+          setLive(null);
+        },
+      }),
+    [],
+  );
+
+  const reset = useCallback(() => {
+    setStrokes([]);
+    setLive(null);
+    liveRef.current = null;
+  }, []);
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType={reduceMotion ? 'none' : 'fade'}
+      onRequestClose={onClose}
+    >
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: APP_THEME.overlayLight,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <View
+          style={{
+            width: '86%',
+            maxWidth: 460,
+            backgroundColor: APP_THEME.surface,
+            borderRadius: 24,
+            padding: 14,
+            alignItems: 'center',
+            ...SIZES.shadowLg,
+          }}
+        >
+          <Text style={{ fontSize: 14, fontWeight: 'bold', color: APP_THEME.textSecondary }}>
+            Обведи букву
+          </Text>
+
+          {/* Область буквы: бледный шаблон + штрихи поверх */}
+          <View
+            ref={areaRef}
+            {...panResponder.panHandlers}
+            accessibilityLabel={`Шаблон буквы ${letter}. Обведи её пальцем`}
+            onLayout={(e) => {
+              const { width, height } = e.nativeEvent.layout;
+              sizeRef.current = { w: Math.max(1, width), h: Math.max(1, height) };
+            }}
+            style={{
+              width: '100%',
+              height: 240,
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginTop: 8,
+              borderRadius: 16,
+              backgroundColor: APP_THEME.surfaceLight,
+              overflow: 'hidden',
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 190,
+                lineHeight: 210,
+                fontWeight: 'bold',
+                color: hexToRgba(color, 0.25),
+              }}
+            >
+              {letter}
+            </Text>
+            <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
+              {[...strokes, ...(live ? [live] : [])].map((pts, i) => (
+                <Path
+                  key={i}
+                  d={strokePath(pts, sizeRef.current.w, sizeRef.current.h)}
+                  stroke={color}
+                  strokeWidth={8}
+                  fill="none"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              ))}
+            </Svg>
+          </View>
+
+          {/* Кнопки */}
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+            <TouchableOpacity
+              onPress={reset}
+              accessibilityRole="button"
+              accessibilityLabel="Стереть всё"
+              style={{
+                paddingVertical: 8,
+                paddingHorizontal: 18,
+                borderRadius: 14,
+                backgroundColor: APP_THEME.surfaceMuted,
+              }}
+            >
+              <Text style={{ fontSize: 14, fontWeight: 'bold', color: APP_THEME.textPrimary }}>
+                🧽 Сначала
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel="Готово, закрыть тренировку"
+              style={{
+                paddingVertical: 8,
+                paddingHorizontal: 18,
+                borderRadius: 14,
+                backgroundColor: APP_THEME.accentGreen,
+                ...SIZES.shadowSm,
+              }}
+            >
+              <Text style={{ fontSize: 14, fontWeight: 'bold', color: APP_THEME.surface }}>
+                ✓ Готово
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 // Источник штампа в палитре: тап — поставить в центр холста,
 // перетаскивание — бросить на холст в точке отпускания.
-// height не задан — кнопка растягивается на высоту ряда (авто-заполнение панели)
-function StampSource({ preview, label, height, disabled, onTap, onDragStart, onDragMove, onDrop, onDragCancel }: {
+// height не задан — кнопка растягивается на высоту ряда (авто-заполнение панели).
+// index — порядковый номер: превью «дышат» по очереди, друг за другом
+function StampSource({ preview, label, height, index, reduceMotion, disabled, onTap, onDragStart, onDragMove, onDrop, onDragCancel }: {
   preview: ReactNode;
   label: string;
   height?: number;
+  index?: number;
+  reduceMotion?: boolean;
   disabled: boolean;
   onTap: () => void;
   onDragStart: () => void;
@@ -602,6 +1171,25 @@ function StampSource({ preview, label, height, disabled, onTap, onDragStart, onD
   onDrop: (pageX: number, pageY: number, moved: boolean) => void;
   onDragCancel: () => void;
 }) {
+  // «Дыхание» превью: каждый следующий штамп начинает пульсировать позже
+  const breathe = useSharedValue(1);
+  useEffect(() => {
+    if (reduceMotion) return; // без анимации — статичные кнопки
+    const delay = (index ?? 0) * 150;
+    breathe.value = withDelay(
+      delay,
+      withRepeat(
+        withSequence(
+          withTiming(1.06, { duration: 800 }),
+          withTiming(1, { duration: 800 }),
+        ),
+        -1,
+        false,
+      ),
+    );
+  }, [index, reduceMotion, breathe]);
+
+  const breatheStyle = useAnimatedStyle(() => ({ transform: [{ scale: breathe.value }] }));
   const movedRef = useRef(false);
   const panResponder = useMemo(
     () =>
@@ -635,7 +1223,8 @@ function StampSource({ preview, label, height, disabled, onTap, onDragStart, onD
       accessibilityState={{ disabled }}
       style={[styles.stampSource, { height, opacity: disabled ? 0.6 : 1 }]}
     >
-      {preview}
+      {/* Превью «дышит» — пульс по очереди с соседями */}
+      <Animated.View style={breatheStyle}>{preview}</Animated.View>
     </View>
   );
 }
@@ -646,6 +1235,23 @@ function chunkArray<T>(arr: T[], size: number): T[][] {
   for (let i = 0; i < arr.length; i += size) rows.push(arr.slice(i, i + size));
   return rows;
 }
+
+// Веб: запрет выделения текста/фигур при перетаскивании
+// (иначе эмодзи «выделяются» синей рамкой, как текст)
+const NO_SELECT = Platform.select({ web: { userSelect: 'none' } }) as unknown as ViewStyle;
+
+// Для радужной кисти — все цвета кроме белого (он невидим на холсте)
+const RAINBOW_COLORS = DRAW_PALETTE.filter((c) => c.color !== APP_THEME.surface);
+
+// Точки-подсказки «где рисовать» — эллипс из 8 точек вокруг центра
+const DOT_GUIDES: number[][] = (() => {
+  const pts: number[][] = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (2 * Math.PI * i) / 8 - Math.PI / 2;
+    pts.push([0.5 + 0.3 * Math.cos(a), 0.52 + 0.36 * Math.sin(a)]);
+  }
+  return pts;
+})();
 
 // ─── Экран ───────────────────────────────────────────────
 export default function TraceLetterScreen() {
@@ -670,15 +1276,28 @@ export default function TraceLetterScreen() {
   );
   // Толщина кисти — ползунок 0..1 между BRUSH_MIN и BRUSH_MAX
   const [brushScale, setBrushScale] = useState(0.4);
+  // Режим кисти: обычная / радуга / неон / пастель
+  const [brushMode, setBrushMode] = useState<BrushMode>('solid');
+  // Точки-подсказки «где рисовать»
+  const [showDots, setShowDots] = useState(false);
+  // Открыта тренировка «Обведи букву» (какая буква)
+  const [traceLetter, setTraceLetter] = useState<string | null>(null);
   // Вкладка панели инструментов: цвета и кисти / формочки / эмодзи-наклейки
   const [toolTab, setToolTab] = useState<'colors' | 'shapes' | 'emoji'>('colors');
   // Активный (редактируемый) штамп — под ним панель с ползунками размера и наклона
   const [editingStampId, setEditingStampId] = useState<number | null>(null);
+  // Измеренная высота контента вкладки (для адаптивной пагинации).
+  // До первого onLayout = 0 — считаем, что всё влезает (fallback)
+  const [availableH, setAvailableH] = useState(0);
   // Страницы палитр формочек и эмодзи (листаются кнопкой «Ещё»)
   const [shapePage, setShapePage] = useState(0);
   const [emojiPage, setEmojiPage] = useState(0);
   // Штампы (формочки и эмодзи), добавленные на холст
   const [stamps, setStamps] = useState<Stamp[]>([]);
+  // Ластик — режим стирания штрихов и штампов касанием
+  const [eraserOn, setEraserOn] = useState(false);
+  // Недавние цвета кисти — до 5 штук
+  const [recentColors, setRecentColors] = useState<string[]>([]);
   // «Призрак» при перетаскивании штампа из палитры (координаты окна)
   const [ghost, setGhost] = useState<Stamp | null>(null);
 
@@ -708,20 +1327,37 @@ export default function TraceLetterScreen() {
   const dividerH = r.s(r.isSmall ? 5 : 7) * 2 + 1;
   const sectionGap = r.s(r.isSmall ? 6 : 8);
   const gridGap = r.s(r.isSmall ? 4 : 6);
-  // Блок кисти-ползунка: подпись + ползунок + зазор
-  const brushBlockH = r.s(12) + r.s(4) + 32 + sectionGap;
-  // Кружок цвета: хотим 30/36, но поджимаем под доступную высоту, чтобы ничего не обрезалось
-  const paletteRows = Math.ceil(DRAW_PALETTE.length / 3);
-  const cardInnerH = availH - cardPadV * 2 - tabsH - dividerH;
-  const colorsAreaH = cardInnerH - brushBlockH;
-  const swatchByH = Math.floor((colorsAreaH - gridGap * (paletteRows - 1)) / paletteRows);
-  const swatchSize = Math.max(18, Math.min(r.s(r.isSmall ? 30 : 36), swatchByH));
+  // Блок кисти-ползунка: подпись + ползунок + режимы кисти + зазоры
+  const brushBlockH = r.s(12) + r.s(4) + 32 + r.s(4) + 32 + sectionGap;
+  // Второй разделитель (между кружками и кистью) с отступами
+  const divider2H = r.s(r.isSmall ? 5 : 7) * 2 + 1;
+  // Резерв под ряд «Недавние» (появляется после первого выбранного цвета)
+  const recentReserveH = recentColors.length > 0 ? r.s(30) : 0;
+  // Высота области контента: точная — из onLayout, до измерения — оценка из окна
+  const measuredContentH =
+    availableH > 0 ? availableH : availH - cardPadV * 2 - tabsH - dividerH;
+  const colorsAreaH = measuredContentH - brushBlockH - divider2H - recentReserveH;
+  // Кружки палитры: перебираем число колонок (3/4/5) и берём то,
+  // где кружок крупнее — при 19 цветах на телефоне 5 колонок крупнее, чем 3
+  const paletteLayout = [3, 4, 5].reduce<{ cols: number; size: number }>(
+    (best, cols) => {
+      const rows = Math.ceil(DRAW_PALETTE.length / cols);
+      const byH = Math.floor((colorsAreaH - gridGap * (rows - 1)) / rows);
+      const size = Math.max(14, Math.min(r.s(r.isSmall ? 30 : 36), byH));
+      return size > best.size ? { cols, size } : best;
+    },
+    { cols: 3, size: 0 },
+  );
+  const swatchSize = paletteLayout.size;
   const brushSize = swatchSize;
 
   // Левая колонка — компактная (задание + кнопки), лишнее место — холсту
-  const leftColW = r.s(r.isSmall ? 96 : 108);
-  // Правая колонка: ряд из 3 кружков + поля карточки инструментов + запас
-  const rightColW = swatchSize * 3 + gridGap * 2 + cardPadX * 2 + r.s(8);
+  const leftColW = r.s(r.isSmall ? 132 : 162);
+  // Кнопки инструментов ↩️ 🗑️ 💡 🪄 — компактные круглые
+  const toolBtnSize = r.s(r.isSmall ? 30 : 36);
+  // Правая колонка: ряд из N кружков + поля карточки инструментов + запас
+  const rightColW =
+    swatchSize * paletteLayout.cols + gridGap * (paletteLayout.cols - 1) + cardPadX * 2 + r.s(8);
 
   // Холст — ПРЯМОУГОЛЬНИК на всё доступное место между колонками:
   // по ширине — минус внешние поля и зазоры (TIGHT_GAP ×4) и обе колонки;
@@ -763,6 +1399,16 @@ export default function TraceLetterScreen() {
   const flippedRef = useRef(flipped);
   flippedRef.current = flipped;
   const pendingStrokeRef = useRef<Stroke | null>(null);
+  // Штрихи: зеркало для ластика
+  const strokesRef = useRef(strokes);
+  strokesRef.current = strokes;
+  // Ластик: зеркало для PanResponder холста
+  const eraserOnRef = useRef(eraserOn);
+  eraserOnRef.current = eraserOn;
+  // Режим кисти: зеркало для PanResponder холста + счётчик радуги
+  const brushModeRef = useRef(brushMode);
+  brushModeRef.current = brushMode;
+  const rainbowIndexRef = useRef(0);
   // Штампы: зеркало для PanResponder холста + общая история (штрихи и штампы)
   const stampsRef = useRef(stamps);
   stampsRef.current = stamps;
@@ -811,7 +1457,23 @@ export default function TraceLetterScreen() {
 
   // Панель редактирования активного штампа (под ним на холсте)
   const stampPanelW = r.s(r.isSmall ? 140 : 160);
-  const stampPanelH = 155; // оценочная высота панели — для clamp и зоны захвата
+  const stampPanelH = 250; // оценочная высота панели с цветами — для clamp и зоны захвата
+
+  // ── Адаптивная пагинация палитр (формочки/эмодзи) ──
+  // Кнопки фиксированной высоты; сколько рядов влезает — столько и на странице
+  const stampBtnH = r.s(r.isSmall ? 52 : 60);
+  const rowH = stampBtnH + gridGap;
+  const pagerH = r.s(r.isSmall ? 24 : 28) + sectionGap;
+  // Ряды без pager: если всё влезает — «Ещё» не показываем вовсе
+  const maxRowsAll = availableH > 0 ? Math.floor(availableH / rowH) : 99;
+  const maxItemsAll = maxRowsAll * 2;
+  const shapesFitAll = STAMP_SHAPES.length <= maxItemsAll;
+  const emojisFitAll = STAMP_EMOJI.length <= maxItemsAll;
+  // Если не влезает — резервируем место под pager и считаем размер страницы
+  const maxRowsPager = availableH > 0 ? Math.floor((availableH - pagerH - gridGap) / rowH) : 99;
+  const maxItemsPerPage = Math.max(4, maxRowsPager * 2);
+  const shapesPerPage = shapesFitAll ? STAMP_SHAPES.length : Math.max(4, maxItemsPerPage);
+  const emojisPerPage = emojisFitAll ? STAMP_EMOJI.length : Math.max(6, maxItemsPerPage);
 
   // Можно ли сдать (10%+ заполнение и не перевёрнуто)
   const canSubmit = fillPercent >= 10 && !flipped;
@@ -876,8 +1538,10 @@ export default function TraceLetterScreen() {
   // ─── Рисование (PanResponder без ограничений) ──────────
   // Тач на штампе? — холст не должен перехватывать жест (штамп тащится сам).
   // У активного штампа зона шире — вместе с панелью контролов
-  const hitStamp = (x: number, y: number): boolean =>
-    stampsRef.current.some((st) => {
+  const hitStamp = (x: number, y: number): boolean => {
+    // Ластик главнее: холст всегда перехватывает жест, чтобы стереть объект
+    if (eraserOnRef.current) return false;
+    return stampsRef.current.some((st) => {
       if (st.editing) {
         const panelAbove = st.y + st.size / 2 + stampPanelH + 8 > boardHRef.current;
         const top = panelAbove ? st.y - st.size / 2 - stampPanelH - 8 : st.y - st.size / 2;
@@ -891,17 +1555,56 @@ export default function TraceLetterScreen() {
       }
       return Math.abs(x - st.x) <= st.size / 2 && Math.abs(y - st.y) <= st.size / 2;
     });
+  };
 
   const commitStroke = useCallback(() => {
     const stroke = pendingStrokeRef.current;
     pendingStrokeRef.current = null;
     if (stroke && stroke.points.length > 0) {
       seqRef.current += 1;
-      historyRef.current.push({ type: 'stroke', seq: seqRef.current });
-      setStrokes((prev) => [...prev, stroke]);
+      const seq = seqRef.current;
+      historyRef.current.push({ type: 'stroke', seq });
+      setStrokes((prev) => [...prev, { ...stroke, seq }]);
     }
     setLiveStroke(null);
   }, []);
+
+  // Ластик: удалить штамп или штрих под пальцем (штрих при этом не создаётся)
+  const eraseAt = useCallback(
+    (locationX: number, locationY: number) => {
+      const w = boardWRef.current || 1;
+      const h = boardHRef.current || 1;
+      const nx = locationX / w;
+      const ny = locationY / h;
+      // 1. Штампы — приоритет верхним (идём с конца массива)
+      for (let i = stampsRef.current.length - 1; i >= 0; i--) {
+        const st = stampsRef.current[i];
+        if (Math.hypot(locationX - st.x, locationY - st.y) <= st.size / 2) {
+          historyRef.current = historyRef.current.filter((e) => e.seq !== st.seq);
+          if (st.editing) setEditingStampId(null);
+          setStamps((prev) => prev.filter((s) => s.id !== st.id));
+          playSfx('click');
+          haptic(Haptics.ImpactFeedbackStyle.Light);
+          return;
+        }
+      }
+      // 2. Штрихи — по расстоянию до точек (минимальный радиус захвата — 2% холста)
+      for (let i = strokesRef.current.length - 1; i >= 0; i--) {
+        const st = strokesRef.current[i];
+        const radius = Math.max(0.02, (st.width / w) * 0.8);
+        if (st.points.some(([px, py]) => Math.hypot(px - nx, py - ny) < radius)) {
+          historyRef.current = historyRef.current.filter(
+            (e) => !(e.type === 'stroke' && e.seq === st.seq),
+          );
+          setStrokes((prev) => prev.filter((s) => s.seq !== st.seq));
+          playSfx('click');
+          haptic(Haptics.ImpactFeedbackStyle.Light);
+          return;
+        }
+      }
+    },
+    [haptic],
+  );
 
   // Поставить штамп: тап — в центр с лёгким случайным сдвигом,
   // перетаскивание — в точку броска (координаты холста)
@@ -932,7 +1635,7 @@ export default function TraceLetterScreen() {
           y,
           size,
           color: colorRef.current,
-          width: brushWidthRef.current,
+          width: shapeStrokeWidth(size),
           seq: seqRef.current,
           rotation: 0,
           editing: true,
@@ -966,6 +1669,35 @@ export default function TraceLetterScreen() {
   const updateStampRotation = useCallback((id: number, rotation: number) => {
     setStamps((prev) => prev.map((s) => (s.id === id ? { ...s, rotation } : s)));
   }, []);
+
+  // Удаление штампа перетаскиванием за край холста
+  const deleteStamp = useCallback((id: number) => {
+    const removed = stampsRef.current.find((st) => st.id === id);
+    if (!removed) return;
+    historyRef.current = historyRef.current.filter((e) => e.seq !== removed.seq);
+    if (removed.editing) setEditingStampId(null);
+    setStamps((prev) => prev.filter((st) => st.id !== id));
+    playSfx('click');
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+  }, []);
+
+  // Недавние цвета кисти — до 5 штук, наверх списка
+  const pushRecentColor = useCallback((color: string) => {
+    setRecentColors((prev) => {
+      const filtered = prev.filter((c) => c !== color);
+      return [color, ...filtered].slice(0, 5);
+    });
+  }, []);
+
+  // Цвет активной формочки (кружки в панели под ней) — меняется мгновенно
+  const updateStampColor = useCallback(
+    (id: number, color: string) => {
+      playSfx('click');
+      haptic(Haptics.ImpactFeedbackStyle.Light);
+      setStamps((prev) => prev.map((s) => (s.id === id ? { ...s, color } : s)));
+    },
+    [haptic],
+  );
 
   // «✓ Готово» — зафиксировать штамп (панель скрыта, перетаскивание выключено)
   const applyStamp = useCallback(
@@ -1016,7 +1748,7 @@ export default function TraceLetterScreen() {
           y: -9999,
           size: defaultStampSize,
           color: colorRef.current,
-          width: brushWidthRef.current,
+          width: shapeStrokeWidth(defaultStampSize),
           rotation: 0,
           editing: false,
         }),
@@ -1055,10 +1787,29 @@ export default function TraceLetterScreen() {
           const nx = locationX / w;
           const ny = locationY / h;
           if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
+          // Ластик активен — стираем объект под пальцем, штрих не создаём
+          if (eraserOnRef.current) {
+            eraseAt(locationX, locationY);
+            return;
+          }
+          // Режим кисти: радуга (каждый штрих — новый цвет), неон (толще +
+          // звонкий звук), пастель (цвет с прозрачностью 0.6)
+          let strokeColor = colorRef.current;
+          let strokeWidth = brushWidthRef.current;
+          if (brushModeRef.current === 'rainbow') {
+            strokeColor = RAINBOW_COLORS[rainbowIndexRef.current % RAINBOW_COLORS.length].color;
+            rainbowIndexRef.current += 1;
+          } else if (brushModeRef.current === 'neon') {
+            strokeWidth = Math.round(strokeWidth * 1.2);
+            playSfx('star');
+          } else if (brushModeRef.current === 'pastel') {
+            strokeColor = hexToRgba(colorRef.current, 0.6);
+          }
           const stroke: Stroke = {
             points: [[nx, ny]],
-            color: colorRef.current,
-            width: brushWidthRef.current,
+            color: strokeColor,
+            width: strokeWidth,
+            mode: brushModeRef.current,
           };
           pendingStrokeRef.current = stroke;
           setLiveStroke(stroke);
@@ -1080,7 +1831,7 @@ export default function TraceLetterScreen() {
         onPanResponderRelease: () => commitStroke(),
         onPanResponderTerminate: () => commitStroke(),
       }),
-    [commitStroke],
+    [commitStroke, eraseAt],
   );
 
   // ─── Переворот карточки ────────────────────────────────
@@ -1146,6 +1897,78 @@ export default function TraceLetterScreen() {
     transform: [{ scale: letterScale.value }],
   }));
 
+  // ─── Оборот карточки: картинка «выпрыгивает», звёздочки крутятся ──
+  const imgScale = useSharedValue(0.8);
+  useEffect(() => {
+    if (!flipped) {
+      imgScale.value = 0.8;
+      return;
+    }
+    if (reduceMotion) {
+      imgScale.value = 1;
+      return;
+    }
+    imgScale.value = withDelay(
+      300,
+      withSequence(withTiming(1.05, { duration: 250 }), withSpring(1, { damping: 8 })),
+    );
+  }, [flipped, reduceMotion, imgScale]);
+
+  const revealImgStyle = useAnimatedStyle(() => ({ transform: [{ scale: imgScale.value }] }));
+
+  const starRotate = useSharedValue(0);
+  useEffect(() => {
+    if (!flipped || reduceMotion) return;
+    starRotate.value = withRepeat(
+      withTiming(360, { duration: 4000, easing: Easing.linear }),
+      -1,
+      false,
+    );
+  }, [flipped, reduceMotion, starRotate]);
+
+  const starStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${starRotate.value}deg` }] }));
+
+  // ─── Волшебная палочка 🪄: тряска холста + «Ух ты!» ────
+  const wandShake = useSharedValue(0);
+  const shakeBoard = useCallback(() => {
+    playSfx('star');
+    haptic(Haptics.ImpactFeedbackStyle.Medium);
+    if (reduceMotion) return; // без тряски — только звук и голос
+    wandShake.value = withSequence(
+      withTiming(-5, { duration: 60 }),
+      withTiming(5, { duration: 60 }),
+      withTiming(-5, { duration: 60 }),
+      withTiming(5, { duration: 60 }),
+      withTiming(-5, { duration: 60 }),
+      withTiming(0, { duration: 60 }),
+    );
+    schedule(() => {
+      Speech.stop();
+      Speech.speak('Ух ты!', { language: 'ru-RU', pitch: 1.5, rate: 0.95 });
+    }, 250);
+  }, [reduceMotion, haptic, schedule, wandShake]);
+
+  const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateY: wandShake.value }] }));
+
+  // ─── Момент достижения 10%: звук + вибро + вспышка на кнопке ──
+  const wasCanSubmit = useRef(false);
+  const flashOpacity = useSharedValue(0);
+  useEffect(() => {
+    if (canSubmit && !wasCanSubmit.current) {
+      playSfx('star');
+      haptic(Haptics.ImpactFeedbackStyle.Medium);
+      if (reduceMotion) {
+        flashOpacity.value = 0;
+      } else {
+        flashOpacity.value = withSequence(
+          withTiming(0.5, { duration: 200 }),
+          withTiming(0, { duration: 250 }),
+        );
+      }
+    }
+    wasCanSubmit.current = canSubmit;
+  }, [canSubmit, reduceMotion, haptic, flashOpacity]);
+
   // ─── Кнопки ────────────────────────────────────────────
   const handleUndo = useCallback(() => {
     if (flipped) return;
@@ -1183,6 +2006,7 @@ export default function TraceLetterScreen() {
     // Все штампы фиксируются — на обороте ничего не редактируется
     setStamps((prev) => prev.map((s) => ({ ...s, editing: false })));
     setEditingStampId(null);
+    setEraserOn(false); // ластик при сдаче выключается
     playSfx('win');
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
 
@@ -1221,20 +2045,66 @@ export default function TraceLetterScreen() {
   // ─── SVG: штрихи + живой штрих ─────────────────────────
   const strokesNodes = useMemo(() => {
     const all = liveStroke ? [...strokes, liveStroke] : strokes;
-    return all.map((st, i) => (
-      <Path
-        key={i}
-        d={strokePath(st.points, boardW, boardH)}
-        stroke={st.color}
-        strokeWidth={st.width}
-        fill="none"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    ));
+    return all.map((st, i) => {
+      const d = strokePath(st.points, boardW, boardH);
+      // Неон: широкая полупрозрачная «свечение» + яркая сердцевина
+      if (st.mode === 'neon') {
+        return (
+          <G key={i}>
+            <Path
+              d={d}
+              stroke={hexToRgba(st.color, 0.3)}
+              strokeWidth={st.width * 2}
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <Path
+              d={d}
+              stroke={st.color}
+              strokeWidth={st.width}
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </G>
+        );
+      }
+      return (
+        <Path
+          key={i}
+          d={d}
+          stroke={st.color}
+          strokeWidth={st.width}
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      );
+    });
   }, [strokes, liveStroke, boardW, boardH]);
 
   const isEmpty = strokes.length === 0 && stamps.length === 0;
+
+  // ─── Подсказка «Рисуй пальцем!» на пустом холсте ───────
+  // Показывается после 5 секунд тишины; текст пульсирует, голос — один раз
+  const [showDrawHint, setShowDrawHint] = useState(false);
+  useEffect(() => {
+    if (!isEmpty) {
+      setShowDrawHint(false);
+      return;
+    }
+    const t = setTimeout(() => setShowDrawHint(true), 5000);
+    return () => clearTimeout(t);
+  }, [isEmpty]);
+
+  useEffect(() => {
+    if (!showDrawHint) return;
+    schedule(() => {
+      Speech.stop();
+      Speech.speak('Рисуй пальцем!', { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
+    }, 300);
+  }, [showDrawHint, schedule]);
 
   // ─── Содержимое сторон карточки ────────────────────────
   // Лицевая сторона: холст с водяным знаком, штрихами и штампами
@@ -1246,22 +2116,32 @@ export default function TraceLetterScreen() {
       style={[styles.board, { width: boardW, height: boardH, borderRadius: r.s(20) }]}
     >
       <Svg width={boardW} height={boardH}>
-        {/* Водяной знак — бледный эмодзи на пустом холсте */}
-        {isEmpty && (
-          <G opacity={0.18}>
-            <SvgText
-              x={boardW / 2}
-              y={boardH / 2}
-              fontSize={boardBase * 0.45}
-              textAnchor="middle"
-              alignmentBaseline="central"
-            >
-              {currentTask.emoji}
-            </SvgText>
+        <G>{strokesNodes}</G>
+        {/* Точки-подсказки «где рисовать» — включаются кнопкой 💡 */}
+        {showDots && isEmpty && (
+          <G>
+            {DOT_GUIDES.map(([dx, dy], i) => (
+              <Circle
+                key={i}
+                cx={dx * boardW}
+                cy={dy * boardH}
+                r={Math.max(4, boardBase * 0.012)}
+                fill={hexToRgba(APP_THEME.accentBlue, 0.35)}
+              />
+            ))}
           </G>
         )}
-        <G>{strokesNodes}</G>
       </Svg>
+
+      {/* Водяной знак — пульсирующий эмодзи на пустом холсте (под штрихами) */}
+      {isEmpty && (
+        <WatermarkHint emoji={currentTask.emoji} size={boardBase * 0.45} reduceMotion={reduceMotion} />
+      )}
+
+      {/* Подсказка «Рисуй пальцем!» — после 5 сек пустого холста */}
+      {isEmpty && showDrawHint && (
+        <DrawHint size={r.s(r.isSmall ? 16 : 20)} reduceMotion={reduceMotion} />
+      )}
 
       {/* Штампы — поверх штрихов; активный редактируется панелью под ним */}
       {stamps.map((st) => (
@@ -1272,11 +2152,14 @@ export default function TraceLetterScreen() {
           boardH={boardH}
           panelW={stampPanelW}
           panelH={stampPanelH}
+          reduceMotion={reduceMotion}
           disabled={flipped}
           onChange={updateStamp}
           onSizeChange={updateStampSize}
           onRotationChange={updateStampRotation}
+          onColorChange={updateStampColor}
           onApply={applyStamp}
+          onDelete={deleteStamp}
         />
       ))}
     </View>
@@ -1286,23 +2169,36 @@ export default function TraceLetterScreen() {
   const backContent = (
     <>
       {/* Декоративные звёздочки по углам */}
-      <Text style={[styles.revealStar, { top: r.s(10), left: r.s(14), fontSize: r.s(22) }]}>
-        ✨
-      </Text>
-      <Text style={[styles.revealStar, { top: r.s(10), right: r.s(14), fontSize: r.s(22) }]}>
-        ✨
-      </Text>
+      {/* Вращающиеся звёздочки по углам */}
+      <Animated.View style={[styles.revealStar, { top: r.s(10), left: r.s(14) }, starStyle]}>
+        <Text style={{ fontSize: r.s(22) }}>✨</Text>
+      </Animated.View>
+      <Animated.View style={[styles.revealStar, { top: r.s(10), right: r.s(14) }, starStyle]}>
+        <Text style={{ fontSize: r.s(22) }}>✨</Text>
+      </Animated.View>
 
-      {/* Картинка */}
-      <Image
-        source={currentTask.image}
-        style={{
-          width: boardBase * 0.55,
-          height: boardBase * 0.55,
-          borderRadius: r.s(14),
-        }}
-        resizeMode="contain"
-      />
+      {/* Картинка с золотым свечением + пружинка появления после флипа */}
+      <Animated.View
+        style={[
+          revealImgStyle,
+          {
+            borderRadius: r.s(14),
+            boxShadow: [
+              { offsetX: 0, offsetY: 0, blurRadius: 20, color: hexToRgba(APP_THEME.accentGold, 0.5) },
+            ],
+          },
+        ]}
+      >
+        <Image
+          source={currentTask.image}
+          style={{
+            width: boardBase * 0.55,
+            height: boardBase * 0.55,
+            borderRadius: r.s(14),
+          }}
+          resizeMode="contain"
+        />
+      </Animated.View>
 
       {/* Первая буква — тире — слово (буква огромная, своего цвета из study) */}
       <View
@@ -1344,20 +2240,44 @@ export default function TraceLetterScreen() {
         </Text>
       </View>
 
-      <Text style={[styles.revealStar, { bottom: r.s(14), left: r.s(14), fontSize: r.s(18) }]}>
-        ⭐
-      </Text>
-      <Text style={[styles.revealStar, { bottom: r.s(14), right: r.s(14), fontSize: r.s(18) }]}>
-        ⭐
-      </Text>
+      {/* Тренировка «Обведи букву» — упрощённая модалка с шаблоном */}
+      <TouchableOpacity
+        onPress={() => setTraceLetter(firstLetter)}
+        style={{
+          marginTop: r.s(10),
+          backgroundColor: APP_THEME.accentBlue,
+          paddingHorizontal: r.s(16),
+          paddingVertical: r.s(7),
+          borderRadius: r.s(16),
+          ...SIZES.shadowSm,
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={`Обвести букву ${firstLetter}`}
+      >
+        <Text style={{ fontSize: r.s(r.isSmall ? 13 : 16), fontWeight: 'bold', color: APP_THEME.surface }}>
+          ✏️ Обведи букву
+        </Text>
+      </TouchableOpacity>
+
+      {/* Вращающиеся звёздочки снизу */}
+      <Animated.View style={[styles.revealStar, { bottom: r.s(14), left: r.s(14) }, starStyle]}>
+        <Text style={{ fontSize: r.s(18) }}>⭐</Text>
+      </Animated.View>
+      <Animated.View style={[styles.revealStar, { bottom: r.s(14), right: r.s(14) }, starStyle]}>
+        <Text style={{ fontSize: r.s(18) }}>⭐</Text>
+      </Animated.View>
     </>
   );
 
-  // Страницы палитр формочек и эмодзи
-  const shapePages = chunkArray(STAMP_SHAPES, SHAPES_PER_PAGE);
-  const emojiPages = chunkArray(STAMP_EMOJI, EMOJI_PER_PAGE);
-  // Быстрые цвета для формочек (полная палитра — во вкладке «Цвета и кисти»)
-  const shapeColors = DRAW_PALETTE.filter((c) => CORE_COLOR_LABELS.includes(c.label));
+  // Страницы палитр формочек и эмодзи (адаптивные — по числу вмещающихся рядов)
+  const shapePages = chunkArray(STAMP_SHAPES, shapesPerPage);
+  const emojiPages = chunkArray(STAMP_EMOJI, emojisPerPage);
+
+  // При resize/повороте страницы сбрасываются — нельзя остаться на несуществующей
+  useEffect(() => {
+    setShapePage(0);
+    setEmojiPage(0);
+  }, [maxItemsPerPage, shapesPerPage, emojisPerPage]);
 
   // Листалка палитры: точки-страницы + кнопка «Ещё» (ребёнок не читает — точки)
   const renderPager = (count: number, index: number, onNext: () => void, label: string) => (
@@ -1411,7 +2331,7 @@ export default function TraceLetterScreen() {
 
   return (
     <GradientBackground>
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={[styles.safeArea, NO_SELECT]}>
         {/* Шапка */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
           <BackButton />
@@ -1590,33 +2510,69 @@ export default function TraceLetterScreen() {
                     ✅ Сдать
                   </Text>
                 </TouchableOpacity>
+                {/* Вспышка в момент появления кнопки (порог 10%) */}
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    StyleSheet.absoluteFill,
+                    { borderRadius: r.s(24), backgroundColor: APP_THEME.surface, opacity: flashOpacity },
+                  ]}
+                />
               </Animated.View>
             )}
 
-            {/* Видео wink — играет, пока доступна сдача (круглое, r.s(44)) */}
-            {canSubmit && !reduceMotion && (
-              <View
-                style={{
-                  width: r.s(44),
-                  height: r.s(44),
-                  borderRadius: r.s(22),
-                  overflow: 'hidden',
-                  borderWidth: 2,
-                  borderColor: APP_THEME.surface,
-                  ...SIZES.shadowSm,
+            {/* Ластик + видео wink в одном ряду */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: r.s(8) }}>
+              {/* Ластик — стирает штрихи и штампы касанием */}
+              <TouchableOpacity
+                onPress={() => {
+                  playSfx('click');
+                  setEraserOn((v) => !v);
                 }}
+                disabled={flipped || isEmpty}
+                accessibilityRole="button"
+                accessibilityLabel="Ластик — стирать штрихи и наклейки"
+                accessibilityState={{ selected: eraserOn, disabled: flipped || isEmpty }}
+                hitSlop={4}
+                style={[
+                  styles.toolBtn,
+                  {
+                    width: r.s(44),
+                    height: r.s(44),
+                    borderRadius: r.s(22),
+                    backgroundColor: eraserOn ? APP_THEME.accentOrange : APP_THEME.surface,
+                    opacity: flipped || isEmpty ? 0.4 : 1,
+                  },
+                ]}
               >
-                <VideoView
-                  player={winkPlayer}
-                  style={{ width: r.s(44), height: r.s(44) }}
-                  contentFit="cover"
-                  nativeControls={false}
-                />
-              </View>
-            )}
+                <Text style={{ fontSize: r.s(r.isSmall ? 16 : 20) }}>🧽</Text>
+              </TouchableOpacity>
 
-            {/* Отменить / Очистить */}
-            <View style={{ flexDirection: 'row', gap: r.s(6) }}>
+              {/* Видео wink — играет, пока доступна сдача (круглое, r.s(44)) */}
+              {canSubmit && !reduceMotion && (
+                <View
+                  style={{
+                    width: r.s(44),
+                    height: r.s(44),
+                    borderRadius: r.s(22),
+                    overflow: 'hidden',
+                    borderWidth: 2,
+                    borderColor: APP_THEME.surface,
+                    ...SIZES.shadowSm,
+                  }}
+                >
+                  <VideoView
+                    player={winkPlayer}
+                    style={{ width: r.s(44), height: r.s(44) }}
+                    contentFit="cover"
+                    nativeControls={false}
+                  />
+                </View>
+              )}
+            </View>
+
+            {/* Отменить / Очистить / Точки-подсказки 💡 / Волшебная палочка 🪄 */}
+            <View style={{ flexDirection: 'row', gap: r.s(4) }}>
               <TouchableOpacity
                 onPress={handleUndo}
                 disabled={flipped || isEmpty}
@@ -1627,14 +2583,14 @@ export default function TraceLetterScreen() {
                 style={[
                   styles.toolBtn,
                   {
-                    width: r.s(44),
-                    height: r.s(44),
-                    borderRadius: r.s(22),
+                    width: toolBtnSize,
+                    height: toolBtnSize,
+                    borderRadius: toolBtnSize / 2,
                     opacity: flipped || isEmpty ? 0.4 : 1,
                   },
                 ]}
               >
-                <Text style={{ fontSize: r.s(r.isSmall ? 16 : 22) }}>↩️</Text>
+                <Text style={{ fontSize: r.s(r.isSmall ? 14 : 18) }}>↩️</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={handleClear}
@@ -1646,20 +2602,61 @@ export default function TraceLetterScreen() {
                 style={[
                   styles.toolBtn,
                   {
-                    width: r.s(44),
-                    height: r.s(44),
-                    borderRadius: r.s(22),
+                    width: toolBtnSize,
+                    height: toolBtnSize,
+                    borderRadius: toolBtnSize / 2,
                     opacity: flipped || isEmpty ? 0.4 : 1,
                   },
                 ]}
               >
-                <Text style={{ fontSize: r.s(r.isSmall ? 16 : 22) }}>🗑️</Text>
+                <Text style={{ fontSize: r.s(r.isSmall ? 14 : 18) }}>🗑️</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => {
+                  playSfx('click');
+                  setShowDots((v) => !v);
+                }}
+                disabled={flipped}
+                accessibilityRole="button"
+                accessibilityLabel="Точки-подсказки: где рисовать"
+                accessibilityState={{ selected: showDots, disabled: flipped }}
+                hitSlop={4}
+                style={[
+                  styles.toolBtn,
+                  {
+                    width: toolBtnSize,
+                    height: toolBtnSize,
+                    borderRadius: toolBtnSize / 2,
+                    backgroundColor: showDots ? APP_THEME.accentGold : APP_THEME.surface,
+                    opacity: flipped ? 0.4 : 1,
+                  },
+                ]}
+              >
+                <Text style={{ fontSize: r.s(r.isSmall ? 14 : 18) }}>💡</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={shakeBoard}
+                disabled={flipped}
+                accessibilityRole="button"
+                accessibilityLabel="Волшебная палочка"
+                hitSlop={4}
+                style={[
+                  styles.toolBtn,
+                  {
+                    width: toolBtnSize,
+                    height: toolBtnSize,
+                    borderRadius: toolBtnSize / 2,
+                    opacity: flipped ? 0.4 : 1,
+                  },
+                ]}
+              >
+                <Text style={{ fontSize: r.s(r.isSmall ? 14 : 18) }}>🪄</Text>
               </TouchableOpacity>
             </View>
           </View>
 
-          {/* Центр — холст с переворотом */}
-          <View style={styles.boardArea}>
+          {/* Центр — холст с переворотом (трясётся от волшебной палочки) */}
+          <Animated.View style={[styles.boardArea, shakeStyle]}>
           <View
             ref={boardRef}
             style={{ position: 'relative', width: boardW, height: boardH }}
@@ -1703,7 +2700,7 @@ export default function TraceLetterScreen() {
               )
             )}
           </View>
-          </View>
+          </Animated.View>
 
           {/* Правая колонка: вкладки — цвета/формочки/эмодзи; при сдаче недоступна, но видна */}
           <View style={[styles.sideColumn, { width: rightColW }]}>
@@ -1720,7 +2717,7 @@ export default function TraceLetterScreen() {
                 },
               ]}
             >
-              {/* Переключатель набора инструментов */}
+              {/* Переключатель набора инструментов — активная вкладка синееет плавно */}
               <View style={{ flexDirection: 'row', gap: r.s(4), width: '100%' }}>
                 {(
                   [
@@ -1728,35 +2725,22 @@ export default function TraceLetterScreen() {
                     { key: 'shapes', icon: '⭐', label: 'Формочки' },
                     { key: 'emoji', icon: '😀', label: 'Эмодзи-наклейки' },
                   ] as const
-                ).map((t) => {
-                  const isActive = toolTab === t.key;
-                  return (
-                    <TouchableOpacity
-                      key={t.key}
-                      onPress={() => {
-                        playSfx('click');
-                        setToolTab(t.key);
-                      }}
-                      disabled={flipped}
-                      accessibilityRole="button"
-                      accessibilityLabel={t.label}
-                      accessibilityState={{ selected: isActive, disabled: flipped }}
-                      hitSlop={4}
-                      style={[
-                        styles.toolBtn,
-                        styles.tabBtn,
-                        {
-                          height: r.s(r.isSmall ? 28 : 32),
-                          borderRadius: r.s(10),
-                          borderColor: isActive ? APP_THEME.textDark : 'transparent',
-                          opacity: flipped ? 0.6 : isActive ? 1 : 0.5,
-                        },
-                      ]}
-                    >
-                      <Text style={{ fontSize: r.s(r.isSmall ? 13 : 16) }}>{t.icon}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
+                ).map((t) => (
+                  <TabButton
+                    key={t.key}
+                    icon={t.icon}
+                    label={t.label}
+                    height={tabsH}
+                    iconSize={r.s(r.isSmall ? 13 : 16)}
+                    active={toolTab === t.key}
+                    disabled={flipped}
+                    onPress={() => {
+                      playSfx('click');
+                      setToolTab(t.key);
+                      setEraserOn(false); // смена вкладки выключает ластик
+                    }}
+                  />
+                ))}
               </View>
 
               {/* Разделитель */}
@@ -1765,14 +2749,59 @@ export default function TraceLetterScreen() {
               {/* Размер штампов — отдельный блок под вкладками (для формочек и эмодзи) */}
               {/* Убран: размер теперь меняется ползунками в панели под штампом на холсте */}
 
-              {/* Контент вкладки — распределён по всей оставшейся высоте карточки */}
-              <View style={{ flex: 1, justifyContent: 'space-evenly', gap: gridGap, width: '100%' }}>
+              {/* Контент вкладки — распределён по всей оставшейся высоте карточки.
+                  onLayout меряет высоту — для адаптивной пагинации (сколько рядов влезает) */}
+              <View
+                style={{ flex: 1, justifyContent: 'space-evenly', gap: gridGap, width: '100%' }}
+                onLayout={(e) => setAvailableH(e.nativeEvent.layout.height)}
+              >
 
               {/* Цвета и кисти — 13 кружков (белый первый) + 3 кисти */}
               {toolTab === 'colors' && (
                 <>
-                  <View style={{ gap: gridGap }}>
-                    {chunkArray(DRAW_PALETTE, 3).map((row, ri) => (
+                <View style={{ gap: gridGap, width: '100%' }}>
+                  {/* Недавние цвета — до 5 последних выбранных */}
+                  {recentColors.length > 0 && (
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        gap: gridGap,
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        width: '100%',
+                      }}
+                    >
+                      <Text style={{ fontSize: r.s(10), color: APP_THEME.textSecondary }}>
+                        Недавние:
+                      </Text>
+                      {recentColors.map((c) => (
+                        <TouchableOpacity
+                          key={c}
+                          onPress={() => {
+                            playSfx('click');
+                            colorRef.current = c; // синхронно — до перерисовки
+                            setSelectedColor(c);
+                            setEraserOn(false);
+                          }}
+                          accessibilityRole="button"
+                          accessibilityLabel="Недавний цвет"
+                          hitSlop={4}
+                          style={{
+                            width: swatchSize * 0.7,
+                            height: swatchSize * 0.7,
+                            borderRadius: swatchSize * 0.35,
+                            backgroundColor: c,
+                            borderWidth: 2,
+                            borderColor: APP_THEME.hairline,
+                          }}
+                        />
+                      ))}
+                    </View>
+                  )}
+
+                  {/* Кружки — размер подогнан под доступную высоту без обрезов */}
+                  <View style={{ gap: gridGap, width: '100%' }}>
+                    {chunkArray(DRAW_PALETTE, paletteLayout.cols).map((row, ri) => (
                       <View
                         key={ri}
                         style={{ flexDirection: 'row', justifyContent: 'center', gap: gridGap }}
@@ -1780,37 +2809,27 @@ export default function TraceLetterScreen() {
                         {row.map((c) => {
                           const isActive = selectedColor === c.color;
                           return (
-                            <TouchableOpacity
+                            <SwatchButton
                               key={c.label}
+                              color={c.color}
+                              label={c.label}
+                              size={swatchSize}
+                              active={isActive}
+                              disabled={flipped}
                               onPress={() => {
                                 playSfx('click');
                                 colorRef.current = c.color; // синхронно — до перерисовки
                                 setSelectedColor(c.color);
+                                pushRecentColor(c.color);
+                                setEraserOn(false);
                               }}
-                              disabled={flipped}
-                              accessibilityRole="button"
-                              accessibilityLabel={`Цвет: ${c.label}`}
-                              accessibilityState={{ selected: isActive, disabled: flipped }}
-                              hitSlop={4}
-                              style={[
-                                styles.swatch,
-                                {
-                                  width: swatchSize,
-                                  height: swatchSize,
-                                  borderRadius: swatchSize / 2,
-                                  backgroundColor: c.color,
-                                  // Белому кружку нужна рамка — иначе сливается с карточкой
-                                  borderColor:
-                                    c.color === APP_THEME.surface ? APP_THEME.hairline : 'transparent',
-                                },
-                                isActive && styles.swatchActive,
-                              ]}
                             />
                           );
                         })}
                       </View>
                     ))}
                   </View>
+                </View>
 
                   {/* Разделитель */}
                   <View style={[styles.toolsDivider, { marginVertical: r.s(r.isSmall ? 5 : 7) }]} />
@@ -1844,62 +2863,65 @@ export default function TraceLetterScreen() {
                       }
                     />
                   </View>
+
+                  {/* Режимы кисти: обычная / радуга / неон / пастель */}
+                  <View style={{ flexDirection: 'row', gap: r.s(4), width: '100%' }}>
+                    {(['solid', 'rainbow', 'neon', 'pastel'] as const).map((mode) => {
+                      const isActive = brushMode === mode;
+                      const icons = { solid: '●', rainbow: '🌈', neon: '✨', pastel: '○' } as const;
+                      const names = { solid: 'Обычная', rainbow: 'Радуга', neon: 'Неон', pastel: 'Пастель' } as const;
+                      return (
+                        <TouchableOpacity
+                          key={mode}
+                          onPress={() => {
+                            playSfx('click');
+                            setBrushMode(mode);
+                          }}
+                          disabled={flipped}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Кисть: ${names[mode]}`}
+                          accessibilityState={{ selected: isActive, disabled: flipped }}
+                          hitSlop={4}
+                          style={{
+                            flex: 1,
+                            height: r.s(32),
+                            borderRadius: r.s(10),
+                            backgroundColor: isActive ? APP_THEME.accentBlue : APP_THEME.surface,
+                            borderWidth: 2,
+                            borderColor: 'transparent',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <Text
+                            style={{
+                              fontSize: r.s(r.isSmall ? 12 : 14),
+                              color: isActive ? APP_THEME.surface : APP_THEME.textPrimary,
+                            }}
+                          >
+                            {icons[mode]}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
                 </>
               )}
 
               {/* Формочки — только обводка; тап ставит в центр, drag — куда бросили */}
               {toolTab === 'shapes' && (
-                <View style={{ gap: sectionGap, width: '100%' }}>
-                  {/* Быстрые цвета формочек (полная палитра — во вкладке 🖌️) */}
+                <View style={{ gap: gridGap, width: '100%' }}>
+                  {/* Страница формочек — 2 колонки, кнопки фиксированной высоты */}
                   <View style={{ gap: gridGap, width: '100%' }}>
-                    {chunkArray(shapeColors, 3).map((row, ri) => (
-                      <View
-                        key={ri}
-                        style={{ flexDirection: 'row', justifyContent: 'center', gap: gridGap }}
-                      >
-                        {row.map((c) => {
-                          const isActive = selectedColor === c.color;
-                          const mini = r.s(r.isSmall ? 26 : 30);
-                          return (
-                            <TouchableOpacity
-                              key={c.label}
-                              onPress={() => {
-                                playSfx('click');
-                                colorRef.current = c.color; // синхронно — до перерисовки
-                                setSelectedColor(c.color);
-                              }}
-                              disabled={flipped}
-                              accessibilityRole="button"
-                              accessibilityLabel={`Цвет формочек: ${c.label}`}
-                              accessibilityState={{ selected: isActive, disabled: flipped }}
-                              hitSlop={4}
-                              style={[
-                                styles.swatch,
-                                {
-                                  width: mini,
-                                  height: mini,
-                                  borderRadius: mini / 2,
-                                  backgroundColor: c.color,
-                                  borderColor:
-                                    c.color === APP_THEME.surface ? APP_THEME.hairline : 'transparent',
-                                },
-                                isActive && styles.swatchActive,
-                              ]}
-                            />
-                          );
-                        })}
-                      </View>
-                    ))}
-                  </View>
-
-                  {/* Страница формочек — 4 штуки, 2 колонки (кнопки заполняют высоту) */}
-                  <View style={{ flex: 1, gap: gridGap, width: '100%' }}>
                     {chunkArray(shapePages[shapePage] ?? shapePages[0], 2).map((row, ri) => (
-                      <View key={ri} style={{ flex: 1, flexDirection: 'row', gap: gridGap }}>
-                        {row.map((sh) => (
+                      <View key={ri} style={{ flexDirection: 'row', gap: gridGap }}>
+                        {row.map((sh, ci) => (
                           <StampSource
                             key={sh}
                             label={`Формочка: ${SHAPE_LABELS[sh]}`}
+                            height={stampBtnH}
+                            index={ri * 2 + ci}
+                            reduceMotion={reduceMotion}
                             disabled={flipped}
                             preview={
                               <ShapeGlyph
@@ -1916,27 +2938,32 @@ export default function TraceLetterScreen() {
                     ))}
                   </View>
 
-                  {/* Листалка формочек */}
-                  {renderPager(
-                    shapePages.length,
-                    shapePage,
-                    () => setShapePage((p) => (p + 1) % shapePages.length),
-                    'Ещё формочки',
-                  )}
+                  {/* Листалка — только если формы НЕ влезают целиком */}
+                  {!shapesFitAll &&
+                    shapePages.length > 1 &&
+                    renderPager(
+                      shapePages.length,
+                      shapePage,
+                      () => setShapePage((p) => (p + 1) % shapePages.length),
+                      'Ещё формочки',
+                    )}
                 </View>
               )}
 
               {/* Эмодзи-наклейки (предметы) — тап ставит в центр, drag — куда бросили */}
               {toolTab === 'emoji' && (
-                <View style={{ gap: sectionGap, width: '100%' }}>
-                  {/* Страница палитры эмодзи — 6 штук, 2 колонки (кнопки заполняют высоту) */}
-                  <View style={{ flex: 1, gap: gridGap, width: '100%' }}>
+                <View style={{ gap: gridGap, width: '100%' }}>
+                  {/* Страница палитры эмодзи — 2 колонки, кнопки фиксированной высоты */}
+                  <View style={{ gap: gridGap, width: '100%' }}>
                     {chunkArray(emojiPages[emojiPage] ?? emojiPages[0], 2).map((row, ri) => (
-                      <View key={ri} style={{ flex: 1, flexDirection: 'row', gap: gridGap }}>
-                        {row.map((e) => (
+                      <View key={ri} style={{ flexDirection: 'row', gap: gridGap }}>
+                        {row.map((e, ci) => (
                           <StampSource
                             key={e.char}
                             label={`Эмодзи ${e.label}`}
+                            height={stampBtnH}
+                            index={ri * 2 + ci}
+                            reduceMotion={reduceMotion}
                             disabled={flipped}
                             preview={
                               <Text
@@ -1955,19 +2982,32 @@ export default function TraceLetterScreen() {
                     ))}
                   </View>
 
-                  {/* Листалка эмодзи */}
-                  {renderPager(
-                    emojiPages.length,
-                    emojiPage,
-                    () => setEmojiPage((p) => (p + 1) % emojiPages.length),
-                    'Ещё эмодзи',
-                  )}
+                  {/* Листалка — только если эмодзи НЕ влезают целиком */}
+                  {!emojisFitAll &&
+                    emojiPages.length > 1 &&
+                    renderPager(
+                      emojiPages.length,
+                      emojiPage,
+                      () => setEmojiPage((p) => (p + 1) % emojiPages.length),
+                      'Ещё эмодзи',
+                    )}
                 </View>
               )}
               </View>
             </View>
           </View>
         </View>
+
+        {/* Тренировка «Обведи букву» — упрощённая модалка с шаблоном */}
+        {traceLetter && (
+          <TraceModal
+            visible
+            letter={traceLetter}
+            color={LETTER_COLORS[traceLetter] ?? APP_THEME.accentBlue}
+            reduceMotion={reduceMotion}
+            onClose={() => setTraceLetter(null)}
+          />
+        )}
 
         {/* Призрак штампа при перетаскивании из палитры (касания не перехватывает) */}
         {ghost && (
@@ -2131,6 +3171,7 @@ const styles = StyleSheet.create({
   tabBtn: {
     flex: 1,
     borderWidth: 2,
+    borderColor: 'transparent',
   },
 
   // Кнопка-источник штампа в палитре (формочка или эмодзи-наклейка)
