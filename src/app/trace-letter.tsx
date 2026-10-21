@@ -4,10 +4,10 @@
  * Механика:
  * 1. Пустой холст с эмодзи-шаблоном (виден, пока включён 💡) + задание «Нарисуй: [слово]»
  * 2. Ребёнок рисует свободно (без ограничений)
- * 3. При 10%+ заполнении — плавно появляется кнопка «Дальше» НАД холстом + видео wink
- * 4. Тап «Дальше» → холст переворачивается → картинка-отгадка + первая буква и слово
+ * 3. При 10%+ заполнении — плавно появляется кнопка «Далее» НАД холстом + видео wink
+ * 4. Тап «Далее» → холст переворачивается → картинка-отгадка + первая буква и слово
  *    (голос называет букву и отгадку: «С, Слон!»)
- * 5. Кнопка меняется на синюю «Далее» (тоже над холстом)
+ * 5. Кнопка остаётся на месте — та же зелёная «Далее» (тоже над холстом)
  * 6. Тап «Далее» → холст переворачивается обратно → новое задание
  *
  * Озвучка (TTS ru-RU, ребёнок не умеет читать): при каждом новом задании голос
@@ -1489,6 +1489,16 @@ export default function TraceLetterScreen() {
   boardH = Math.max(boardH, Math.min(240, availH));
   boardW = Math.floor(boardW);
   boardH = Math.floor(boardH);
+
+  // ── Полоса под кнопкой «Далее» НАД холстом (стрелка-подсказка на макете) ──
+  // Холст опускается ниже на высоту кнопки: она не перекрывает область
+  // рисования, тапы мимо кнопки (box-none) проходят к градиенту/холсту.
+  const nextBtnH = r.s((r.isSmall ? 14 : 16) * 2) + r.s(r.isSmall ? 26 : 32); // паддинги + строка текста
+  const btnStripH = r.s(8) + nextBtnH + r.s(6); // отступ сверху + кнопка + зазор до холста
+  boardH = Math.max(180, boardH - btnStripH);
+  // Пропорции пересчитываются под новую высоту (холст не превращается в «полосу»)
+  boardW = Math.floor(Math.min(boardW, boardH * 2));
+  boardH = Math.floor(Math.min(boardH, boardW * 2.2));
   // База для относительных размеров (сторона, если бы холст был квадратом)
   const boardBase = Math.min(boardW, boardH);
 
@@ -1536,7 +1546,7 @@ export default function TraceLetterScreen() {
   // Анимация переворота карточки
   const flipValue = useSharedValue(0);
 
-  // Анимация появления кнопки «Дальше» (scale + opacity)
+  // Анимация появления кнопки «Далее» (scale + opacity)
   const submitScale = useSharedValue(0);
 
   useFocusEffect(
@@ -1586,7 +1596,7 @@ export default function TraceLetterScreen() {
   // Можно ли сдать (10%+ заполнение и не перевёрнуто)
   const canSubmit = fillPercent >= 10 && !flipped;
 
-  // Плавно показываем/скрываем кнопку «Дальше»
+  // Плавно показываем/скрываем кнопку «Далее»
   useEffect(() => {
     if (reduceMotion) {
       submitScale.value = canSubmit ? 1 : 0;
@@ -1597,7 +1607,7 @@ export default function TraceLetterScreen() {
     }
   }, [canSubmit, reduceMotion, submitScale]);
 
-  // «Дыхание» кнопки «Дальше» — мягко подсказывает: рисунок готов
+  // «Дыхание» кнопки «Далее» — мягко подсказывает: рисунок готов
   const pulseScale = useSharedValue(1);
   useEffect(() => {
     if (reduceMotion || !canSubmit) {
@@ -2041,24 +2051,18 @@ export default function TraceLetterScreen() {
 
   const starStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${starRotate.value}deg` }] }));
 
-  // ─── Момент достижения 10%: звук + вибро + вспышка на кнопке ──
+  // ─── Момент достижения 10%: звук + вибро ──
+  // (белая вспышка на кнопке удалена: на вебе rAF мог замереть во время
+  // withSequence — flashOpacity застревал на 0.3–0.5 и «заливал» кнопку
+  // белым прямоугольником без текста. Сигнал о 10% — звук и пружинка).
   const wasCanSubmit = useRef(false);
-  const flashOpacity = useSharedValue(0);
   useEffect(() => {
     if (canSubmit && !wasCanSubmit.current) {
       playSfx('star');
       haptic(Haptics.ImpactFeedbackStyle.Medium);
-      if (reduceMotion) {
-        flashOpacity.value = 0;
-      } else {
-        flashOpacity.value = withSequence(
-          withTiming(0.5, { duration: 200 }),
-          withTiming(0, { duration: 250 }),
-        );
-      }
     }
     wasCanSubmit.current = canSubmit;
-  }, [canSubmit, reduceMotion, haptic, flashOpacity]);
+  }, [canSubmit, haptic]);
 
   // ─── Кнопки ────────────────────────────────────────────
   const handleUndo = useCallback(() => {
@@ -2495,7 +2499,7 @@ export default function TraceLetterScreen() {
           <View
             style={[
               styles.sideColumn,
-              // Без кнопок «Дальше»/«Далее» колонка стала короче — чуть больше
+              // Без кнопки «Далее» колонка стала короче — чуть больше
               // воздуха между заданием, ластиком и рядом инструментов
               { width: leftColW, gap: r.s(r.isSmall ? 10 : 14) },
             ]}
@@ -2661,10 +2665,84 @@ export default function TraceLetterScreen() {
 
           {/* Центр — холст с переворотом */}
           <View style={styles.boardArea}>
-          <View
-            ref={boardRef}
-            style={{ position: 'relative', width: boardW, height: boardH }}
-          >
+            {/* Кнопка «Далее» — НАД холстом, в полосе над его верхним краем
+                (туда указывает стрелка-подсказка). box-none: тапы мимо кнопки
+                проходят дальше, рисованию она не мешает */}
+            <Animated.View
+              pointerEvents="box-none"
+              style={[
+                {
+                  position: 'absolute',
+                  top: r.s(8),
+                  left: 0,
+                  right: 0,
+                  alignItems: 'center',
+                  zIndex: 100,
+                },
+              ]}
+            >
+              {canSubmit && !flipped && (
+                <Animated.View style={submitBtnStyle}>
+                  <TouchableOpacity
+                    onPress={handleSubmit}
+                    style={[
+                      styles.overlayBtn,
+                      {
+                        paddingVertical: r.s(r.isSmall ? 14 : 16),
+                        paddingHorizontal: r.s(r.isSmall ? 32 : 40),
+                        borderRadius: r.s(r.isSmall ? 26 : 32),
+                      },
+                    ]}
+                    activeOpacity={0.85}
+                    accessibilityRole="button"
+                    accessibilityLabel="Далее"
+                  >
+                    <Text
+                      style={[styles.overlayBtnText, { fontSize: r.s(r.isSmall ? 18 : 22) }]}
+                    >
+                      Далее
+                    </Text>
+                  </TouchableOpacity>
+                </Animated.View>
+              )}
+
+              {/* «Далее» после сдачи — там же над холстом, той же зелёной:
+                  ребёнок снова видит «куда жать» на самом рисунке */}
+              {flipped && (
+                <TouchableOpacity
+                  onPress={handleSkip}
+                  style={[
+                    styles.overlayBtn,
+                    {
+                      paddingVertical: r.s(r.isSmall ? 14 : 16),
+                      paddingHorizontal: r.s(r.isSmall ? 32 : 40),
+                      borderRadius: r.s(r.isSmall ? 26 : 32),
+                    },
+                  ]}
+                  activeOpacity={0.85}
+                  accessibilityRole="button"
+                  accessibilityLabel="Далее"
+                >
+                  <Text
+                    style={[styles.overlayBtnText, { fontSize: r.s(r.isSmall ? 18 : 22) }]}
+                  >
+                    Далее
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </Animated.View>
+
+            {/* Холст — под полосой с кнопкой (marginTop = высота полосы):
+                кнопка не перекрывает область рисования */}
+            <View
+              ref={boardRef}
+              style={{
+                position: 'relative',
+                width: boardW,
+                height: boardH,
+                marginTop: btnStripH,
+              }}
+            >
             {flipActive ? (
               // В анимации: обе стороны с 3D-трансформом (perspective + rotateY)
               <>
@@ -2703,86 +2781,6 @@ export default function TraceLetterScreen() {
                 </View>
               )
             )}
-
-            {/* «Дальше» — крупная кнопка НАД холстом сверху (top 8, по центру);
-                контейнер box-none пропускает касания к рисованию в свободных местах */}
-            <Animated.View
-              pointerEvents="box-none"
-              style={[
-                {
-                  position: 'absolute',
-                  top: r.s(8),
-                  left: 0,
-                  right: 0,
-                  alignItems: 'center',
-                  zIndex: 100,
-                },
-              ]}
-            >
-              {canSubmit && !flipped && (
-                <Animated.View style={submitBtnStyle}>
-                  <TouchableOpacity
-                    onPress={handleSubmit}
-                    style={{
-                      paddingVertical: r.s(16),
-                      paddingHorizontal: r.s(40),
-                      borderRadius: r.s(32),
-                      backgroundColor: APP_THEME.accentGreen,
-                      ...SIZES.shadowLg,
-                    }}
-                    activeOpacity={0.85}
-                    accessibilityRole="button"
-                    accessibilityLabel="Дальше"
-                  >
-                    <Text
-                      style={{
-                        fontSize: r.s(r.isSmall ? 18 : 22),
-                        fontWeight: 'bold',
-                        color: APP_THEME.surface,
-                      }}
-                    >
-                      Дальше ➡️
-                    </Text>
-                  </TouchableOpacity>
-                  {/* Вспышка в момент появления кнопки (порог 10%) */}
-                  <Animated.View
-                    pointerEvents="none"
-                    style={[
-                      StyleSheet.absoluteFill,
-                      { borderRadius: r.s(32), backgroundColor: APP_THEME.surface, opacity: flashOpacity },
-                    ]}
-                  />
-                </Animated.View>
-              )}
-
-              {/* «Далее» после сдачи — там же над холстом, но синяя:
-                  ребёнок снова видит «куда жать» на самом рисунке */}
-              {flipped && (
-                <TouchableOpacity
-                  onPress={handleSkip}
-                  style={{
-                    paddingVertical: r.s(16),
-                    paddingHorizontal: r.s(40),
-                    borderRadius: r.s(32),
-                    backgroundColor: APP_THEME.accentBlue,
-                    ...SIZES.shadowLg,
-                  }}
-                  activeOpacity={0.85}
-                  accessibilityRole="button"
-                  accessibilityLabel="Следующее задание"
-                >
-                  <Text
-                    style={{
-                      fontSize: r.s(r.isSmall ? 18 : 22),
-                      fontWeight: 'bold',
-                      color: APP_THEME.surface,
-                    }}
-                  >
-                    Далее ➡️
-                  </Text>
-                </TouchableOpacity>
-              )}
-            </Animated.View>
           </View>
           </View>
 
@@ -3232,6 +3230,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     ...SIZES.shadowSm,
+  },
+
+  // Кнопки «Далее» над холстом (обе — зелёные, текст белый).
+  // База без адаптивных размеров: padding/radius/fontSize приходят
+  // через style={[styles.overlayBtn, {...}]} — r доступен только в компоненте
+  overlayBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: APP_THEME.accentGreen,
+    ...SIZES.shadowLg,
+  },
+  overlayBtnText: {
+    fontWeight: 'bold',
+    color: APP_THEME.surface,
   },
 
   // Переключатель вкладок панели инструментов (цвета/формочки/эмодзи)

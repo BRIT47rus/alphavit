@@ -60,9 +60,14 @@ const HINT_LETTER_DELAY = 600;
 const HINT_DURATION = 3500;
 const HINT_HALF = 24;
 const HINT_OFFSET = 64;
-const RHYME_MS_PER_CHAR = 75;
+// Подсветка строк стиха приблизительная; при rate 0.85 речь ~на 6% медленнее,
+// чем была на 0.9 → 75 мс/символ стало 80.
+const RHYME_MS_PER_CHAR = 80;
 const RHYME_PAUSE_MS = 250;
-const WORD_SPEECH = { language: 'ru-RU', pitch: 1.1, rate: 0.85 };
+// Голос TTS: тон ниже прежнего (1.1 → 1.0) — мягче, «не пискляво».
+// Темп оставлен 0.85: медленнее — «твёрдый знак, подъезд» не влезает
+// в цикл «Показать все» (2.2 с на букву) и будет резаться следующей фразой.
+const WORD_SPEECH = { language: 'ru-RU', pitch: 1.0, rate: 0.85 };
 const VOWEL_SET = new Set(VOWELS);
 
 // Приветственное видео-иконка (кружок в левом верхнем углу)
@@ -381,7 +386,7 @@ export default function StudyScreen() {
     };
     setImageHint(pos);
     setImageHintVisible(true);
-    Speech.speak('Нажми на картинку!', { language: 'ru-RU', rate: 0.9 });
+    Speech.speak('Нажми на картинку!', { language: 'ru-RU', pitch: 1.0, rate: 0.85 });
     schedule(() => setImageHintVisible(false), HINT_DURATION);
   }, [cardColumnPos, schedule]);
 
@@ -551,7 +556,7 @@ export default function StudyScreen() {
     playSfx('win');
     setConfettiKey((k) => k + 1);
     Speech.stop();
-    Speech.speak('Ура! Ты выучил все буквы!', { language: 'ru-RU', pitch: 1.2, rate: 0.9 });
+    Speech.speak('Ура! Ты выучил все буквы!', { language: 'ru-RU', pitch: 1.05, rate: 0.85 });
   }, []);
 
   // ─── ИСКРЫ ────────────────────────────────────────────
@@ -775,8 +780,8 @@ export default function StudyScreen() {
 
       Speech.speak(rhyme, {
         language: 'ru-RU',
-        pitch: 1.2,
-        rate: 0.9,
+        pitch: 1.05,
+        rate: 0.85,
         onDone: finishRhyme,
         onStopped: finishRhyme,
         onError: finishRhyme,

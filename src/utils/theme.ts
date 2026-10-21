@@ -60,6 +60,12 @@ export const APP_THEME = {
   star: '#FFB800',
   starDark: '#B8860B',
 
+  // ─── «Собери слово» (build-word) ───────────────────────
+  slotNumberText: '#9AA5B1', // номер в пустом слоте
+  winFlash: '#4ADE80', // зелёная вспышка экрана при победе
+  goldBright: '#F5C518', // золотое слово (каждое 5-е): обводка карточки
+  shadowGoldColor: 'rgba(245, 197, 24, 0.45)', // золотое свечение карточки/бейджей
+
   // ─── Тени (boxShadow) ──────────────────────────────────
   // Цвета теней для boxShadow-массивов в SIZES и активных состояний
   shadowSmColor: 'rgba(0, 0, 0, 0.10)',
@@ -73,6 +79,7 @@ export const APP_THEME = {
   overlayDeep: 'rgba(0, 0, 0, 0.75)',
   glassLight: 'rgba(255, 255, 255, 0.6)',
   glassSolid: 'rgba(255, 255, 255, 0.95)',
+  glassFaint: 'rgba(255, 255, 255, 0.2)', // пустой слот зоны событий (змея)
   hairline: 'rgba(0, 0, 0, 0.08)',
   sparkGlow: 'rgba(255, 200, 0, 0.8)',
   letterGlow: 'rgba(255, 255, 255, 0.6)',

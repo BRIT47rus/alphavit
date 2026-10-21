@@ -75,11 +75,61 @@ type GameWord = {
   image: number; // require(...)
 };
 
-/** Координата в сетке холста: 0..GRID-1 */
+/** Координата в сетке холста: 0..GRID-1 (для объектов: буква, лужи, стены…) */
 type Point = { x: number; y: number };
 
+/** Координата в ПИКСЕЛЯХ холста: 0..boardSize (внутренние точки змейки) */
+type PixelPoint = { x: number; y: number };
+
+/** Нормализовать угол в диапазон -PI..PI */
+function normalizeAngle(a: number): number {
+  let r = a;
+  while (r > Math.PI) r -= Math.PI * 2;
+  while (r < -Math.PI) r += Math.PI * 2;
+  return r;
+}
+
+/**
+ * Правка B: вектор «голова → точка касания» в УГОЛ (радианы, 0 = вправо,
+ * вниз = +PI/2). Без секторов — полный 360°. null — касание у самой головы.
+ */
+function vectorToAngle(dx: number, dy: number, minDist: number): number | null {
+  if (Math.hypot(dx, dy) < minDist) return null;
+  return Math.atan2(dy, dx);
+}
+
+/** Центр клетки в пикселях (объекты живут на сетке, змейка — в пикселях) */
+function cellCenter(c: Point, cell: number): PixelPoint {
+  return { x: c.x * cell + cell / 2, y: c.y * cell + cell / 2 };
+}
+
+/** Есть ли касание головой (dist < порога) */
+function near(a: PixelPoint, b: PixelPoint, dist: number): boolean {
+  return Math.hypot(a.x - b.x, a.y - b.y) < dist;
+}
+
+/**
+ * Кратчайшая дельта через край холста (для rope-follow через wrap):
+ * например dx = boardSize - 2 → читается как -2 («перейди край»)
+ */
+function wrapDelta(d: number, size: number): number {
+  if (d > size / 2) return d - size;
+  if (d < -size / 2) return d + size;
+  return d;
+}
+
+/** Стартовая змейка в пикселях: голова в центре, два сегмента позади (справа→влево, угол 0) */
+function createInitialSnake(boardSize: number, cell: number): PixelPoint[] {
+  const head = { x: boardSize / 2, y: boardSize / 2 };
+  return [
+    head,
+    { x: head.x - cell, y: head.y },
+    { x: head.x - cell * 2, y: head.y },
+  ];
+}
+
 /** След за змейкой (2.1): исчезающий кружок на месте ушедшего хвоста */
-type Trail = { id: number; pos: Point; color: string };
+type Trail = { id: number; pos: PixelPoint; color: string };
 
 /** Лужицы-замедлители (1.1) + паутины (этап 3): прилипает на 1 с */
 type ObstacleType = 'water' | 'stone' | 'mud' | 'sticky';
@@ -98,19 +148,20 @@ type EventCube = {
   kind: EventCubeKind;
 };
 
+/** Этап 3: стены — фигуры из 2–5 клеток; голова в клетку стены не проходит,
+ * а разворачивается на 180° (без смерти, как у всего поля) */
+type WallShape = 'line' | 'l-shape' | 'square' | 'zigzag';
+
+type Wall = {
+  id: number;
+  cells: Point[];
+};
+
 /**
- * Направление движения змейки: 4 стороны + 4 диагонали.
- * Диагонали приходят из вектора «голова → тап/курсор».
+ * Направление движения (правка B): УГЛАМИ —
+ * `angleRef`/`headAngleShared` (радианы, 0 = вправо). Никаких
+ * дискретных направлений: полный 360°.
  */
-type Direction =
-  | 'up'
-  | 'down'
-  | 'left'
-  | 'right'
-  | 'up-left'
-  | 'up-right'
-  | 'down-left'
-  | 'down-right';
 
 type GameState = 'playing' | 'won' | 'transitioning' | 'cat-caught';
 
@@ -198,6 +249,49 @@ const SKINS: { key: Skin; label: string }[] = [
   { key: 'ice', label: 'Лёд' },
 ];
 
+/**
+ * Этап 2: события из зелёного блока — тап по кубику 🎁 запускает случайное
+ * событие: временный эффект на N секунд (durationMs > 0) или до естественного
+ * конца (durationMs = 0: до конца раунда / до N съеденных букв).
+ * Эти события ЖИВУТ В ПАНЕЛИ и не зависят от кубиков на холсте
+ * (stars/speed/multiplier) — те остаются как были.
+ */
+type SnakeEventKey =
+  | 'winter'
+  | 'lightning'
+  | 'disco'
+  | 'colorChange'
+  | 'magnet'
+  | 'starRain';
+
+type SnakeEvent = {
+  key: SnakeEventKey;
+  label: string; // озвучка + бейдж активного события
+  emoji: string;
+  durationMs: number; // 0 — до конца раунда / до израсходования
+};
+
+const SNAKE_EVENTS: SnakeEvent[] = [
+  { key: 'winter', label: 'Зима!', emoji: '❄️', durationMs: 8000 },
+  { key: 'lightning', label: 'Молния!', emoji: '⚡', durationMs: 5000 },
+  { key: 'disco', label: 'Дискотека!', emoji: '🎉', durationMs: 6000 },
+  { key: 'colorChange', label: 'Новый цвет!', emoji: '🐛', durationMs: 0 },
+  { key: 'magnet', label: 'Магнит!', emoji: '✨', durationMs: 0 },
+  { key: 'starRain', label: 'Звёзды!', emoji: '🌟', durationMs: 10000 },
+];
+
+/** Этап 2: сколько звёзд роняет «звёздный дождь» (по 1 ⭐ за каждую) */
+const STAR_RAIN_COUNT = 5;
+/** Этап 3: стены — шанс 40 % на раунд, спавн через 4 с, живут 15 с;
+ * голова при столкновении разворачивается на 180° */
+const WALL_CHANCE = 0.4;
+const WALL_SPAWN_DELAY_MS = 4000;
+const WALL_LIFETIME_MS = 15000;
+/** Этап 2: кубик события появляется раз в 8–12 с (правка F: было 15–20) и живёт 8 с */
+const EVENT_SPAWN_MIN_MS = 8000;
+const EVENT_SPAWN_JITTER_MS = 4000;
+const EVENT_CUBE_LIFETIME_MS = 8000;
+
 /** Загрузка/сохранение уровня и скина — try/catch безопасно (не критично для игры) */
 async function loadSnakeLevel(): Promise<WordLevel> {
   try {
@@ -225,47 +319,6 @@ async function saveSnakeSkin(skin: Skin): Promise<void> {
     await AsyncStorage.setItem(SKIN_KEY, skin);
   } catch {}
 }
-
-/**
- * Единичный вектор направления (для глаз головы). Для диагоналей —
- * нормализованный (1/√2 ≈ 0.707), поэтому перпендикуляр и смещения
- * работают для всех 8 направлений одинаково.
- */
-function dirToUnit(d: Direction): { x: number; y: number } {
-  switch (d) {
-    case 'up':
-      return { x: 0, y: -1 };
-    case 'down':
-      return { x: 0, y: 1 };
-    case 'left':
-      return { x: -1, y: 0 };
-    case 'right':
-      return { x: 1, y: 0 };
-    case 'up-left':
-      return { x: -0.707, y: -0.707 };
-    case 'up-right':
-      return { x: 0.707, y: -0.707 };
-    case 'down-left':
-      return { x: -0.707, y: 0.707 };
-    case 'down-right':
-      return { x: 0.707, y: 0.707 };
-  }
-}
-
-/**
- * Противоположные направления (запрет разворота на 180°).
- * Диагональ — противоположна встречной диагонали.
- */
-const OPPOSITE_PAIRS: Record<Direction, Direction> = {
-  up: 'down',
-  down: 'up',
-  left: 'right',
-  right: 'left',
-  'up-left': 'down-right',
-  'up-right': 'down-left',
-  'down-left': 'up-right',
-  'down-right': 'up-left',
-};
 
 /**
  * Случайная свободная клетка (не входящая в `taken`), 100 попыток — с запасом.
@@ -313,34 +366,69 @@ function randomFreeCellNear(
 }
 
 /**
- * Преобразует вектор (dx, dy) «от головы к точке тапа/курсора»
- * в 8-направление. Угол разбит на 8 секторов по 45°.
- * Возвращает null, если вектор слишком мал (тап прямо на голове).
+ * Этап 3: сгенерировать стену случайной формы (line / l-shape / square /
+ * zigzag), чьи клетки свободны (нет в `taken`). Клетки заворачиваются через
+ * край холста, как ход змейки. Стена валидна, если набралось ≥ 2 клеток.
  */
-function vectorToDirection(dx: number, dy: number, minDist: number): Direction | null {
-  if (Math.hypot(dx, dy) < minDist) return null;
-  const angle = (Math.atan2(dy, dx) * 180) / Math.PI; // -180..180
-  if (angle >= -22.5 && angle < 22.5) return 'right';
-  if (angle >= 22.5 && angle < 67.5) return 'down-right';
-  if (angle >= 67.5 && angle < 112.5) return 'down';
-  if (angle >= 112.5 && angle < 157.5) return 'down-left';
-  if (angle >= 157.5 || angle < -157.5) return 'left';
-  if (angle >= -157.5 && angle < -112.5) return 'up-left';
-  if (angle >= -112.5 && angle < -67.5) return 'up';
-  if (angle >= -67.5 && angle < -22.5) return 'up-right';
-  return 'right';
+function createWall(gridMax: number, taken: Point[]): Wall | null {
+  const shapes: WallShape[] = ['line', 'l-shape', 'square', 'zigzag'];
+  const shape = shapes[Math.floor(Math.random() * shapes.length)]!;
+
+  const start = randomFreeCell(taken, gridMax);
+  const cells: Point[] = [start];
+  /** Клетка свободна и ещё не в стене */
+  const free = (c: Point): boolean =>
+    !taken.some((t) => t.x === c.x && t.y === c.y) &&
+    !cells.some((t) => t.x === c.x && t.y === c.y);
+
+  if (shape === 'line') {
+    // Линия 2–3 клетки: горизонтальная или вертикальная
+    const horizontal = Math.random() < 0.5;
+    const len = 2 + Math.floor(Math.random() * 2); // 2..3
+    for (let i = 1; i < len; i++) {
+      const c = horizontal
+        ? { x: (start.x + i) % gridMax, y: start.y }
+        : { x: start.x, y: (start.y + i) % gridMax };
+      if (free(c)) cells.push(c);
+    }
+  } else if (shape === 'l-shape') {
+    // L-образная: сторона + примыкающая клетка
+    const dx = Math.random() < 0.5 ? 1 : -1;
+    const dy = Math.random() < 0.5 ? 1 : -1;
+    const c1 = { x: (start.x + dx + gridMax) % gridMax, y: start.y };
+    const c2 = { x: start.x, y: (start.y + dy + gridMax) % gridMax };
+    [c1, c2].forEach((c) => {
+      if (free(c)) cells.push(c);
+    });
+  } else if (shape === 'square') {
+    // Квадрат 2×2 (три новых клетки)
+    const right = (start.x + 1) % gridMax;
+    const down = (start.y + 1) % gridMax;
+    [
+      { x: right, y: start.y },
+      { x: start.x, y: down },
+      { x: right, y: down },
+    ].forEach((c) => {
+      if (free(c)) cells.push(c);
+    });
+  } else {
+    // zigzag: излом из 3 клеток
+    const dx = Math.random() < 0.5 ? 1 : -1;
+    const c1 = { x: (start.x + dx + gridMax) % gridMax, y: start.y };
+    const c2 = { x: (start.x + dx + gridMax) % gridMax, y: (start.y + 1) % gridMax };
+    [c1, c2].forEach((c) => {
+      if (free(c)) cells.push(c);
+    });
+  }
+
+  if (cells.length < 2) return null; // не получилась фигура — стены нет
+  return { id: Date.now(), cells };
 }
 
 // ─────────────────────────────────────────────────────────
 // КОНСТАНТЫ
 // ─────────────────────────────────────────────────────────
 
-/** Стартовая змейка: голова + 2 сегмента (максимум — всегда 3) */
-const INITIAL_SNAKE: Point[] = [
-  { x: 5, y: 5 }, // голова
-  { x: 4, y: 5 },
-  { x: 3, y: 5 },
-];
 /**
  * Длина змейки: голова + круги с уже собранными буквами + один пустой
  * зелёный круг — куда «упадёт» следующая съеденная буква.
@@ -382,10 +470,11 @@ const SURPRISE_CHANCE = 0.15;
 /** 7.2: бонус за съеденный подарок */
 const SURPRISE_STARS = 1;
 /**
- * Этап 2: событийный кубик 🎁 — шанс 25 % на раунд; появляется через 3 с,
- * живёт 8 с; тапы до порога вида → награда (6 видов — см. CUBE_VIEW).
+ * Этап 2: событийный кубик 🎁 — шанс 40 % на раунд (правка F: было 25 %);
+ * появляется через 3 с, живёт 8 с; тапы до порога вида → награда
+ * (6 видов — см. CUBE_VIEW).
  */
-const CUBE_CHANCE = 0.25;
+const CUBE_CHANCE = 0.4;
 const CUBE_SPAWN_DELAY_MS = 3000;
 const CUBE_LIFETIME_MS = 8000;
 /** Сколько тапов нужно на каждый вид кубика */
@@ -518,9 +607,6 @@ const TRAIL_MAX = 9;
 /** 4.3: след — радужный, цвета по кругу (токены theme.ts) */
 const RAINBOW_LEN = APP_THEME.rainbowColors.length;
 
-/** Глаза (2.2): за сколько при повороте глаза «доезжают» до новой стороны */
-const EYE_TURN_MS = 100;
-
 /** Похвала при победе (3.4): случайная фраза без повтора подряд */
 type Praise = { text: string; pitch: number };
 const PRAISE_PHRASES: Praise[] = [
@@ -558,26 +644,27 @@ const SnakeSegment = React.memo(
     index,
     targetsShared,
     durationShared,
+    headAngle,
     cell,
     diameter,
     color,
     isHead,
-    direction,
     reduceMotion,
     letter,
     blink,
   }: {
     /** Позиция сегмента в змейке: 0 — голова */
     index: number;
-    /** Целевые клетки всех сегментов — тик обновляет их напрямую в UI-потоке */
-    targetsShared: SharedValue<Point[]>;
+    /** Целевые ПИКСЕЛЬНЫЕ позиции всех сегментов — тик пишет их в UI-поток */
+    targetsShared: SharedValue<PixelPoint[]>;
     /** Длительность tween текущего шага (мс) — ровно задержка шага */
     durationShared: SharedValue<number>;
+    /** Общий угол головы (радианы) — глаза следят на worklet-е */
+    headAngle: SharedValue<number>;
     cell: number;
     diameter: number;
     color: string;
     isHead: boolean;
-    direction: Direction;
     reduceMotion: boolean;
     /** Буква слова, уже «съеденная» этим кругом (undefined — пустой круг) */
     letter?: string;
@@ -586,38 +673,26 @@ const SnakeSegment = React.memo(
   }) {
     const pad = (cell - diameter) / 2;
 
-    // cell/pad дублируются в shared: worklet реакции всегда читает актуальные
-    // значения (реакция зависит и от них — при смене раскладки позиции
-    // пересчитаются по новому cell, не дожидаясь следующего шага)
-    const cellSV = useSharedValue(cell);
-    const padSV = useSharedValue(pad);
-    useEffect(() => {
-      cellSV.value = cell;
-      padSV.value = pad;
-    }, [cell, pad, cellSV, padSV]);
-
-    // Инициализация — сразу на целевой позиции: новый сегмент (при росте
-    // змейки) появляется на месте, без «въезда»
-    const x = useSharedValue((targetsShared.value[index]?.x ?? 0) * cell + pad);
-    const y = useSharedValue((targetsShared.value[index]?.y ?? 0) * cell + pad);
+    // Инициализация — сразу на целевой пиксельной позиции: новый сегмент
+    // (при росте змейки) появляется на месте, без «въезда»
+    const x = useSharedValue(targetsShared.value[index]?.x ?? 0);
+    const y = useSharedValue(targetsShared.value[index]?.y ?? 0);
 
     // ГЛАВНОЕ (анти-джиттер): реакция срабатывает МГНОВЕННО, как только тик
     // обновил targetsShared — tween стартует в UI-потоке с точностью ±1 кадр.
     // Раньше: tick → setState → render → useLayoutEffect → tween (20–80 мс
-    // гуляющей задержки = рывки). Геттер возвращает кортеж из цели и cell/pad:
-    // любой из них изменился — реакция пересчитает позицию.
+    // гуляющей задержки = рывки). Цели уже в пикселях — без cell-умножений.
     useAnimatedReaction(
-      () => [targetsShared.value[index], cellSV.value, padSV.value] as const,
+      () => targetsShared.value[index],
       (curr) => {
-        const target = curr?.[0];
-        if (!target) return;
-        const tx = target.x * cellSV.value + padSV.value;
-        const ty = target.y * cellSV.value + padSV.value;
+        if (!curr) return;
+        const tx = curr.x;
+        const ty = curr.y;
         // Прыжок через край (wrap/портал > 1,5 клетки) или «Уменьшить
         // движение» — телепорт без анимации
         const jumped =
-          Math.abs(tx - x.value) > cellSV.value * 1.5 ||
-          Math.abs(ty - y.value) > cellSV.value * 1.5;
+          Math.abs(tx - x.value) > cell * 1.5 ||
+          Math.abs(ty - y.value) > cell * 1.5;
         cancelAnimation(x);
         cancelAnimation(y);
         if (reduceMotion || jumped) {
@@ -635,24 +710,9 @@ const SnakeSegment = React.memo(
       transform: [{ translateX: x.value }, { translateY: y.value }],
     }));
 
-    // ── Глаза головы: «доезжают» при повороте (2.2) ──
-    // Единичный вектор направления живёт в sharedValues: при смене
-    // направления оси доезжают плавно (100 мс), а глаза/зрачки следят
-    // за вектором через useAnimatedStyle внутри AnimatedEye.
-    const headU = dirToUnit(direction);
-    const eyeUx = useSharedValue(headU.x);
-    const eyeUy = useSharedValue(headU.y);
-    useEffect(() => {
-      const u = dirToUnit(direction);
-      if (reduceMotion) {
-        eyeUx.value = u.x; // сразу в конечную точку — без анимации
-        eyeUy.value = u.y;
-        return;
-      }
-      eyeUx.value = withTiming(u.x, { duration: EYE_TURN_MS, easing: Easing.linear });
-      eyeUy.value = withTiming(u.y, { duration: EYE_TURN_MS, easing: Easing.linear });
-    }, [direction, reduceMotion, eyeUx, eyeUy]);
-
+    // ── Глаза головы (правка B): смотрят по НЕПРЕРЫВНОМУ углу ──
+    // headAngle — общий shared value: cos/sin считаются на worklet-е,
+    // глаза следят за рулением мгновенно и плавно без ре-рендеров.
     const half = diameter / 2;
     const fwd = diameter * 0.2; // смещение глаза вперёд по направлению
     const side = diameter * 0.2; // и в стороны
@@ -662,8 +722,7 @@ const SnakeSegment = React.memo(
       ? [1, -1].map((sign) => (
           <AnimatedEye
             key={sign}
-            uX={eyeUx}
-            uY={eyeUy}
+            headAngle={headAngle}
             sign={sign}
             diameter={diameter}
             eyeD={eyeD}
@@ -710,28 +769,26 @@ const SnakeSegment = React.memo(
     );
   },
   // Мемо-компаратор: позиция (pos) в пропсах больше не живёт — тик не
-  // должен перерисовывать сегменты. targetsShared/durationShared — stable
-  // shared values (identity не меняется), их сравнивать не нужно.
+  // должен перерисовывать сегменты. targetsShared/durationShared/headAngle —
+  // stable shared values (identity не меняется), их сравнивать не нужно.
   (prev, next) =>
     prev.index === next.index &&
     prev.cell === next.cell &&
     prev.diameter === next.diameter &&
     prev.color === next.color &&
     prev.isHead === next.isHead &&
-    prev.direction === next.direction &&
     prev.letter === next.letter &&
     prev.blink === next.blink &&
     prev.reduceMotion === next.reduceMotion,
 );
 
 /**
- * Один глаз головы (2.2): позиция глаза и зрачка зависит от SharedValue
- * единичного вектора направления — при повороте они «доезжают»
- * плавно (100 мс), а не прыгают мгновенно.
+ * Один глаз головы (2.2) — правка B: позиция глаза и зрачка считаются
+ * на worklet-е из НЕПРЕРЫВНОГО угла (cos/sin shared value): при 360°
+ * рулении глаза следят за направлением мгновенно и плавно.
  */
 function AnimatedEye({
-  uX,
-  uY,
+  headAngle,
   sign,
   diameter,
   eyeD,
@@ -740,8 +797,7 @@ function AnimatedEye({
   side,
   blink,
 }: {
-  uX: SharedValue<number>;
-  uY: SharedValue<number>;
+  headAngle: SharedValue<number>;
   sign: number;
   diameter: number;
   eyeD: number;
@@ -753,9 +809,9 @@ function AnimatedEye({
 }) {
   const half = diameter / 2;
   const eyeStyle = useAnimatedStyle(() => {
-    const ux = uX.value;
-    const uy = uY.value;
-    const px = -uy; // перпендикуляр — работает и для диагоналей
+    const ux = Math.cos(headAngle.value);
+    const uy = Math.sin(headAngle.value);
+    const px = -uy; // перпендикуляр — работает и для любого угла
     const py = ux;
     return {
       left: half + ux * fwd + px * side * sign - eyeD / 2,
@@ -763,8 +819,8 @@ function AnimatedEye({
     };
   });
   const pupilStyle = useAnimatedStyle(() => ({
-    left: (eyeD - pupilD) / 2 + uX.value * pupilD * 0.35,
-    top: (eyeD - pupilD) / 2 + uY.value * pupilD * 0.35,
+    left: (eyeD - pupilD) / 2 + Math.cos(headAngle.value) * pupilD * 0.35,
+    top: (eyeD - pupilD) / 2 + Math.sin(headAngle.value) * pupilD * 0.35,
   }));
 
   if (blink) {
@@ -818,9 +874,9 @@ function AnimatedEye({
  * Исчезающий кружок следа (2.1): полупрозрачная точка на месте хвоста,
  * растворяющаяся за TRAIL_MS. Родитель сам убирает её из массива.
  */
-function TrailDot({ pos, cell, color }: { pos: Point; cell: number; color: string }) {
+function TrailDot({ pos, cell, color }: { pos: PixelPoint; cell: number; color: string }) {
+  // Правка B: pos в пикселях — кружок центрируем на точке хвоста
   const d = cell * 0.5;
-  const pad = (cell - d) / 2;
   const opacity = useSharedValue(0.4);
   const scale = useSharedValue(1);
 
@@ -840,8 +896,8 @@ function TrailDot({ pos, cell, color }: { pos: Point; cell: number; color: strin
       style={[
         {
           position: 'absolute',
-          left: pos.x * cell + pad,
-          top: pos.y * cell + pad,
+          left: pos.x - d / 2,
+          top: pos.y - d / 2,
           width: d,
           height: d,
           borderRadius: d / 2,
@@ -1088,8 +1144,8 @@ function BackgroundFx({
   );
 }
 
-/** 5.1: сердечко, вылетающее вверх из головы при гладьбе */
-function HeartFly({ pos, cell, offset }: { pos: Point; cell: number; offset: number }) {
+/** 5.1: сердечко, вылетающее вверх из головы при гладьбе (правка B: pos в пикселях) */
+function HeartFly({ pos, cell, offset }: { pos: PixelPoint; cell: number; offset: number }) {
   const y = useSharedValue(cell * 0.2);
   const opacity = useSharedValue(1);
 
@@ -1109,8 +1165,8 @@ function HeartFly({ pos, cell, offset }: { pos: Point; cell: number; offset: num
       style={[
         {
           position: 'absolute',
-          left: pos.x * cell + cell / 2 + offset,
-          top: pos.y * cell - cell * 0.2,
+          left: pos.x + cell / 2 + offset,
+          top: pos.y - cell * 0.2,
           fontSize: cell * 0.55,
         },
         style,
@@ -1460,6 +1516,7 @@ function SplashEffect({
 /**
  * Стрелка-подсказка: стоит рядом с буквой со стороны змейки и указывает
  * на неё. Появляется, если ребёнок не нажимал управление 10 секунд.
+ * Правка B: from/to в ПИКСЕЛЯХ (голова змейки и центр клетки буквы).
  */
 function HintArrow({
   from,
@@ -1468,16 +1525,16 @@ function HintArrow({
   boardSize,
   reduceMotion,
 }: {
-  from: Point;
-  to: Point;
+  from: PixelPoint;
+  to: PixelPoint;
   cell: number;
   boardSize: number;
   reduceMotion: boolean;
 }) {
-  const fromCx = from.x * cell + cell / 2;
-  const fromCy = from.y * cell + cell / 2;
-  const toCx = to.x * cell + cell / 2;
-  const toCy = to.y * cell + cell / 2;
+  const fromCx = from.x;
+  const fromCy = from.y;
+  const toCx = to.x;
+  const toCy = to.y;
 
   // Направление «от змейки к букве»
   const angle = Math.atan2(toCy - fromCy, toCx - fromCx);
@@ -1534,12 +1591,11 @@ function HintArrow({
 }
 
 /**
- * Этап 2: экранный джойстик — полупрозрачный круг с движущейся «ручкой».
- * Ведёшь пальцем от точки касания — змейка получает направление (те же
- * 8 секторов, что и у руления по холсту, через общий vectorToDirection);
- * отпускаешь — змейка продолжает ехать (команда `null` игнорируется).
- * Работает независимо от PanResponder холста: тапы мимо круга проходят
- * сквозь контейнер (pointerEvents="box-none").
+ * Этап 2, правка B: экранный джойстик — полупрозрачный круг с движущейся
+ * «ручкой». Ведёшь пальцем от точки касания — змейке уходит НЕПРЕРЫВНЫЙ
+ * УГОЛ (atan2(dx, dy) радианы, полный 360°); отпускаешь — змейка продолжает
+ * ехать (команда `null` игнорируется). Работает независимо от PanResponder
+ * холста: тапы мимо круга проходят сквозь контейнер (pointerEvents="box-none").
  */
 function Joystick({
   size,
@@ -1549,8 +1605,8 @@ function Joystick({
   themeColor,
 }: {
   size: number;
-  /** Направление по ходу ведения; null — мёртвая зона или палец отпущен */
-  onChange: (dir: Direction | null) => void;
+  /** Угол (радианы) по ходу ведения; null — мёртвая зона или палец отпущен */
+  onChange: (angle: number | null) => void;
   disabled: boolean;
   /** «Уменьшить движение»: только внешний круг, без движущейся ручки */
   reduceMotion: boolean;
@@ -1569,7 +1625,7 @@ function Joystick({
     onChangeRef.current = onChange;
   });
 
-  // Шаг рулёжки: вектор «центр → палец» → 8-направление (общий хелпер).
+  // Шаг рулёжки: вектор «центр → палец» непрерывным углом (atan2).
   // Мёртвая зона — 30 % радиуса: лёгкий тап в центре команды не даёт.
   const handleMove = useCallback(
     (pageX: number, pageY: number) => {
@@ -1586,7 +1642,7 @@ function Joystick({
         onChangeRef.current(null);
         return;
       }
-      onChangeRef.current(vectorToDirection(dx, dy, maxOffset * 0.4));
+      onChangeRef.current(dist < maxOffset * 0.4 ? null : angle);
     },
     [maxOffset],
   );
@@ -1734,6 +1790,41 @@ function WeatherBadge({ emoji, fontSize }: { emoji: string; fontSize: number }) 
   );
 }
 
+/**
+ * Этап 2: пульс кубика события (сичность 0.97 ↔ 1.06); «Уменьшить
+ * движение» — кубик статичен. На тап не влияет (обёртка, не touchable).
+ */
+function EventCubePulse({
+  reduceMotion,
+  children,
+}: {
+  reduceMotion: boolean;
+  children: React.ReactNode;
+}) {
+  const scale = useSharedValue(1);
+  useEffect(() => {
+    if (reduceMotion) return;
+    scale.value = withRepeat(
+      withSequence(
+        withTiming(1.06, { duration: 500, easing: Easing.inOut(Easing.quad) }),
+        withTiming(0.97, { duration: 500, easing: Easing.inOut(Easing.quad) }),
+      ),
+      -1,
+      true,
+    );
+    return () => cancelAnimation(scale);
+  }, [reduceMotion, scale]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+
+  return (
+    <Animated.View
+      style={[{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }, style]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
 // ─────────────────────────────────────────────────────────
 // ГЛАВНЫЙ КОМПОНЕНТ
 // ─────────────────────────────────────────────────────────
@@ -1758,9 +1849,23 @@ export default function SnakeScreen() {
   );
   const cellSize = boardSize / GRID;
 
+  // ─── Зелёный блок управления (панель справа от холста) ─
+  // На широких экранах (веб/планшет) по бокам холста остаётся пустое место —
+  // туда встаёт панель: джойстик + игровые кнопки (+ зона событий — этап 2).
+  // На узких телефонах панель не помещается — управление остаётся как было:
+  // кнопки в шапке, джойстик плавает в правом нижнем углу.
+  const panelPad = r.s(12);
+  const panelJoystick = r.s(r.isSmall ? 110 : 128);
+  const panelW = panelJoystick + panelPad * 2;
+  const eventZoneSize = r.s(r.isSmall ? 60 : 72); // зона событий в панели
+  const sideGap = (r.width - boardSize) / 2; // зазор справа от холста
+  const hasSideRoom = sideGap >= panelW + r.s(8);
+
   // ─── Состояние игры ────────────────────────────────────
-  const [snake, setSnake] = useState<Point[]>(INITIAL_SNAKE);
-  const [direction, setDirection] = useState<Direction>('right'); // только для рендера (глаза)
+  // Правка B: змейка в ПИКСЕЛЬНЫХ координатах (0..boardSize), движение под
+  // любым углом 360°. Сетка остаётся только для объектов (буква, лужи, стены…)
+  const [initialSnake] = useState(() => createInitialSnake(boardSize, cellSize));
+  const [snake, setSnake] = useState<PixelPoint[]>(initialSnake);
   const [targetWord, setTargetWord] = useState<GameWord>(() => pickRandomWord(undefined, 99));
   const [collectedCount, setCollectedCount] = useState(1); // первая буква уже в животе
   const [letterPos, setLetterPos] = useState<Point | null>(null);
@@ -1770,19 +1875,19 @@ export default function SnakeScreen() {
   const [stars, setStars] = useState(0);
   const [bestScore, setBestScore] = useState(0);
   const [hintVisible, setHintVisible] = useState(false);
-  const [spark, setSpark] = useState<{ id: number; pos: Point } | null>(null);
+  const [spark, setSpark] = useState<{ id: number; pos: PixelPoint } | null>(null);
   const [focused, setFocused] = useState(false);
   const [trails, setTrails] = useState<Trail[]>([]); // 2.1: след за змейкой
   const [confettiTrigger, setConfettiTrigger] = useState(0); // 2.5: конфетти при победе
   const [obstacles, setObstacles] = useState<Obstacle[]>([]); // 1.1: лужицы
   const [cat, setCat] = useState<Point | null>(null); // 1.5: кот-погоня
   const [isSurprise, setSurprise] = useState(false); // 7.2: буква-подарок 🎁
-  const [splash, setSplash] = useState<{ id: number; pos: Point; type: ObstacleType } | null>(
+  const [splash, setSplash] = useState<{ id: number; pos: PixelPoint; type: ObstacleType } | null>(
     null,
   ); // 1.3: брызги лужицы
   const [bonusModal, setBonusModal] = useState<'words' | 'level' | null>(null); // 1.5/3.1: модалка наград
   const [portals, setPortals] = useState<[Point, Point] | null>(null); // 2.1: пара порталов
-  const [letterHidePuff, setLetterHidePuff] = useState<{ id: number; pos: Point } | null>(
+  const [letterHidePuff, setLetterHidePuff] = useState<{ id: number; pos: PixelPoint } | null>(
     null,
   ); // 2.3: «пуф» на месте спрятавшейся буквы
   const [bonusPos, setBonusPos] = useState<Point | null>(null); // 2.5: бонусная ⭐
@@ -1794,9 +1899,19 @@ export default function SnakeScreen() {
   const [introEmoji, setIntroEmoji] = useState<string | null>(null);
   const [magnetPos, setMagnetPos] = useState<Point | null>(null); // Этап 3: магнит 🧲
   const [streak, setStreak] = useState(0); // Этап 3: серия 🔥
+  // Этап 2: события зелёного блока
+  const [activeEvent, setActiveEvent] = useState<SnakeEvent | null>(null);
+  const [eventCubeVisible, setEventCubeVisible] = useState(false);
+  const [eventCubeId, setEventCubeId] = useState(0);
+  const [lightningCubeVisible, setLightningCubeVisible] = useState(false); // правка C: кубик-молния
+  const [speedBoostActive, setSpeedBoostActive] = useState(false); // индикация «⚡ ×2» в шапке
+  const [starRain, setStarRain] = useState<Point[]>([]); // звёзды дождя на поле
+  const [walls, setWalls] = useState<Wall[]>([]); // Этап 3: стены на поле
+  const [flashVisible, setFlashVisible] = useState(false); // вспышка молнии
+  const [discoColorIdx, setDiscoColorIdx] = useState(0); // кадр перелива дискотеки
   const [magicOrb, setMagicOrb] = useState<Point | null>(null); // 3.3: магический 🌈
   const [petBlink, setPetBlink] = useState(false); // 5.1: глаза закрыты (гладим)
-  const [hearts, setHearts] = useState<{ id: number; pos: Point }[]>([]); // 5.1: сердечки
+  const [hearts, setHearts] = useState<{ id: number; pos: PixelPoint }[]>([]); // 5.1: сердечки
   const [helperPose, setHelperPose] = useState<'idle' | 'pointing' | 'happy' | 'sad'>(
     'idle',
   ); // 5.2: ёжик-помощник
@@ -1815,7 +1930,14 @@ export default function SnakeScreen() {
   const magnetRef = useRef<Point | null>(null); // Этап 3: позиция магнита для логики
   const magnetStickyRef = useRef(0); // сколько ещё букв спавнятся близко к голове
   const streakRef = useRef(0); // Этап 3: серия 🔥 (буквы без луж/паутины/кота)
+  // Этап 2: зеркала событий зелёного блока
+  const activeEventRef = useRef<SnakeEvent | null>(null);
+  const starRainRef = useRef<Point[]>([]); // звёзды дождя для логики тика
+  const wallsRef = useRef<Wall[]>([]); // Этап 3: стены для логики тика/спавнов
   const sessionCountRef = useRef(0); // Этап 6: зеркало sessionCount (гейт погоды)
+  // Правка B: «Найди букву Y» озвучивается только при самом первом входе —
+  // все последующие applyRound (новые раунды/перемешать) говорят только слово
+  const isFirstRoundRef = useRef(true);
   useEffect(() => {
     eventCubesRef.current = eventCubes;
   }, [eventCubes]);
@@ -1823,27 +1945,30 @@ export default function SnakeScreen() {
   // 1.4: с каждой съеденной буквой шаг быстрее на SPEED_STEP_MS (не ниже 380)
   const currentSpeed = Math.max(SPEED_MIN_MS, speedMs - (collectedCount - 1) * SPEED_STEP_MS);
 
-  // 1.2: соседняя по направлению клетка — подсказка, куда сейчас шагнёт голова
-  // (unit-вектор округляем до ±1/0 — работает и для диагоналей; re-render идёт
-  // при смене direction, поэтому ref не нужен)
-  const nextCell: Point = {
-    x: (snake[0].x + Math.round(dirToUnit(direction).x) + GRID) % GRID,
-    y: (snake[0].y + Math.round(dirToUnit(direction).y) + GRID) % GRID,
+  // Правка B: направление змейки — УГОЛ (радианы) и его зеркала:
+  // ref — для tickFn/обработчиков, shared value — для глаз головы (worklet),
+  // никакого углового state: глаза анимируются на UI-потоке без ре-рендеров
+  const angleRef = useRef(0);
+  const headAngleShared = useSharedValue(0);
+
+  // 1.2: «луч направления» — кружок перед головой по текущему углу
+  // (превью следующего шага; рендер обновляется вместе со змейкой)
+  const raySize = cellSize * 0.35;
+  const rayPos: PixelPoint = {
+    x: snake[0].x + Math.cos(angleRef.current) * cellSize * 0.95,
+    y: snake[0].y + Math.sin(angleRef.current) * cellSize * 0.95,
   };
-  const nextCellSize = cellSize * 0.4;
 
   // ─── Refs для таймера и обработчиков (правило AGENTS: ──
-  // состояние, нужное обработчикам, живёт в ref — иначе замыкания врём)
-  const snakeRef = useRef<Point[]>(INITIAL_SNAKE);
-  const directionRef = useRef<Direction>('right');
-  const dirQueueRef = useRef<Direction[]>([]); // очередь направлений (макс 3) — 1.1
+  // состояние, нужное обработчикам, живёт в ref — иначе замыкания врум)
+  const snakeRef = useRef<PixelPoint[]>(snake);
   const letterPosRef = useRef<Point | null>(null);
   const collectedRef = useRef(1);
   const wordRef = useRef(targetWord);
   const roundTokenRef = useRef(0); // отмена «запланированных» действий старого раунда
   const sparkIdRef = useRef(0);
   const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const dirHandlerRef = useRef<(d: Direction) => void>(() => {});
+  const dirHandlerRef = useRef<(a: number | null) => void>(() => {});
   const rmbHoldingRef = useRef(false); // зажата ли правая кнопка мыши (web)
   const trailIdRef = useRef(0); // id кружков следа
   const praiseIdxRef = useRef(-1); // индекс прошлой похвалы (3.4: без повтора подряд)
@@ -1870,7 +1995,17 @@ export default function SnakeScreen() {
   // useAnimatedReaction в каждом сегменте стартует tween БЕЗ ожидания
   // React-рендера (старт ±1 кадр вместо гуляющих 20–80 мс — это и
   // убирает рывки).
-  const segmentTargets = useSharedValue<Point[]>(INITIAL_SNAKE);
+  // Правка B: змейка в пикселях — цели для useAnimatedReaction приходят
+  // напрямую (без умножения на cellSize)
+  const segmentTargets = useSharedValue<PixelPoint[]>(initialSnake);
+
+  // Правка B: снапшот змейки в КЛЕТКАХ — для спавнов предметов
+  // (буква/лужи/кубики и т.п. живут на сетке)
+  const snakeCells = (): Point[] =>
+    snakeRef.current.map((p) => ({
+      x: Math.floor(p.x / cellSize),
+      y: Math.floor(p.y / cellSize),
+    }));
   // Длительность tween текущего шага — РОВНО задержка шага (без 1.1x:
   // старт теперь синхронный, наложение не нужно)
   const tweenDuration = useSharedValue(speedMs);
@@ -1991,20 +2126,10 @@ export default function SnakeScreen() {
     transform: [{ scale: cardScale.value }, { translateY: cardY.value }],
   }));
 
-  // 4.2: «танец» змейки при победе — полный оборот полотна за 1 с
-  const danceRot = useSharedValue(0);
-  const snakeDanceStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${danceRot.value}deg` }],
-  }));
-  useEffect(() => {
-    if (!confettiTrigger) return;
-    if (reduceMotion) {
-      danceRot.value = 0;
-      return;
-    }
-    danceRot.value = 0;
-    danceRot.value = withTiming(360, { duration: 1000, easing: Easing.inOut(Easing.quad) });
-  }, [confettiTrigger, reduceMotion, danceRot]);
+  // (Танец змейки при победе убран: при завершении слова змейка просто
+  // останавливается — handleWordComplete переводит стейт в 'transitioning',
+  // tickEnabled=false и тик замирает на последней позиции. Конфетти и
+  // карточка остались как были.)
 
   // ─── Подсказка-стрелка: показать, если не двигался 10 с ─
   const clearHintTimer = useCallback(() => {
@@ -2042,6 +2167,8 @@ export default function SnakeScreen() {
         ...snakeSnapshot,
         ...obRef.current,
         ...(magnetRef.current ? [magnetRef.current] : []),
+        ...starRainRef.current,
+        ...wallsRef.current.flatMap((w) => w.cells), // Этап 3: не в стене
       ];
       // Этап 3: магнитный след — пока есть заряды, буква появляется
       // в 2 клетках от головы (не надо искать по всему холсту)
@@ -2105,8 +2232,7 @@ export default function SnakeScreen() {
   // ─── 5.1 Погладить змейку: короткий тап по голове ──────
   const handlePet = useCallback(() => {
     playSfx('click'); // хаптика Light внутри
-    Speech.stop();
-    Speech.speak('Шшш!', { language: 'ru-RU', pitch: 1.3, rate: 0.95 }); // «шипит от радости»
+    // Озвучка «Шшш!» убрана — гладьба звучит только кликом (правка A)
     // Глаза моргают
     setPetBlink(true);
     schedule(() => setPetBlink(false), PET_BLINK_MS);
@@ -2114,7 +2240,7 @@ export default function SnakeScreen() {
     if (!reduceMotion) {
       heartIdRef.current += 1;
       const h1 = heartIdRef.current;
-      const head = snakeRef.current[0];
+      const head = snakeRef.current[0]; // правка B: голова в пикселях
       setHearts((arr) => [
         ...arr,
         { id: h1, pos: head },
@@ -2284,11 +2410,12 @@ export default function SnakeScreen() {
       setHelperPose('happy');
       schedule(() => resetHint(), HELPER_HAPPY_MS);
 
-      // Вспышка ✨ в точке съедания (без искр при reduceMotion)
+      // Вспышка ✨ в точке съедания (без искр при reduceMotion);
+      // правка B: pos теперь в ПИКСЕЛЯХ (центр клетки буквы)
       if (!reduceMotion) {
         sparkIdRef.current += 1;
         const id = sparkIdRef.current;
-        setSpark({ id, pos });
+        setSpark({ id, pos: cellCenter(pos, cellSize) });
         schedule(() => setSpark((s) => (s && s.id === id ? null : s)), SPARK_MS);
       }
 
@@ -2313,13 +2440,13 @@ export default function SnakeScreen() {
         schedule(
           () => {
             if (roundTokenRef.current !== token) return;
-            spawnLetter(next, snakeRef.current);
+            spawnLetter(next, snakeCells());
           },
           EAT_SPAWN_DELAY_MS,
         );
       }
     },
-    [reduceMotion, schedule, handleWordComplete, spawnLetter, resetHint],
+    [reduceMotion, schedule, handleWordComplete, spawnLetter, resetHint, cellSize],
   );
 
   // ─── Применение нового раунда (после fade-out старой змейки, 2.7) ──
@@ -2329,17 +2456,17 @@ export default function SnakeScreen() {
       setTargetWord(w);
       collectedRef.current = 1; // первая буква уже «в животе»
       setCollectedCount(1);
-      snakeRef.current = INITIAL_SNAKE;
-      setSnake(INITIAL_SNAKE);
+      // Правка B: новая змейка в ПИКСЕЛЯХ (центр холста), угол → 0 (вправо)
+      snakeRef.current = initialSnake;
+      setSnake(initialSnake);
       // Анти-джиттер: сброс UI-движка — сегменты поедут/телепортируются
-      // в стартовые клетки (проверка «прыжка» решит), аккумулятор с нуля
-      segmentTargets.value = INITIAL_SNAKE;
+      // в стартовые позиции (проверка «прыжка» решит), аккумулятор с нуля
+      segmentTargets.value = initialSnake;
       tweenDuration.value = speedMs;
       tickDurationSV.value = speedMs;
       tickAccum.value = 0;
-      directionRef.current = 'right';
-      dirQueueRef.current = []; // 1.1: очередь направлений обнуляется на новом раунде
-      setDirection('right');
+      angleRef.current = 0;
+      headAngleShared.value = 0;
       letterPosRef.current = null;
       setLetterPos(null);
       setGameState('playing');
@@ -2361,7 +2488,7 @@ export default function SnakeScreen() {
       const list: Obstacle[] = [];
       for (let i = 0; i < obstacleCount; i++) {
         const cell = randomFreeCell(
-          [...INITIAL_SNAKE, ...list.map((o) => ({ x: o.x, y: o.y }))],
+          [...initialSnake, ...list.map((o) => ({ x: o.x, y: o.y }))],
           GRID,
         );
         const sticky = Math.random() < OBSTACLE_STICKY_CHANCE;
@@ -2394,7 +2521,7 @@ export default function SnakeScreen() {
         schedule(() => {
           if (roundTokenRef.current !== token) return;
           const c = randomFreeCell(
-            [...INITIAL_SNAKE, ...obRef.current.map((o) => ({ x: o.x, y: o.y }))],
+            [...initialSnake, ...obRef.current.map((o) => ({ x: o.x, y: o.y }))],
             GRID,
           );
           catRef.current = c;
@@ -2410,7 +2537,7 @@ export default function SnakeScreen() {
           if (roundTokenRef.current !== token) return;
           const c = randomFreeCell(
             [
-              ...snakeRef.current,
+              ...snakeCells(),
               ...obRef.current.map((o) => ({ x: o.x, y: o.y })),
               ...(letterPosRef.current ? [letterPosRef.current] : []),
               ...(portalsRef.current ?? []),
@@ -2428,6 +2555,54 @@ export default function SnakeScreen() {
         }, MAGNET_SPAWN_DELAY_MS);
       }
 
+      // Этап 3: стены — шанс 40 % на раунд; спавн через 4 с (когда уже встали
+      // лужицы/кот/магнит — стены их не занимают), живут 15 с, исчезают сами
+      if (Math.random() < WALL_CHANCE) {
+        schedule(() => {
+          if (roundTokenRef.current !== token) return; // раунд сменился
+          // Что нельзя занимать стеной (включая окрестности головы радиус 2 —
+          // улучшение 4: не рожать стену вплотную к змейке)
+          const headPx = snakeRef.current[0];
+          // Правка B: голова в пикселях → клетка для зоны-радиуса
+          const head = {
+            x: Math.floor(headPx.x / cellSize),
+            y: Math.floor(headPx.y / cellSize),
+          };
+          const taken: Point[] = [
+            ...snakeCells(),
+            ...obRef.current.map((o) => ({ x: o.x, y: o.y })),
+            ...(letterPosRef.current ? [letterPosRef.current] : []),
+            ...(portalsRef.current ?? []),
+            ...(bonusRef.current ? [bonusRef.current] : []),
+            ...(magicRef.current ? [magicRef.current] : []),
+            ...(catRef.current ? [catRef.current] : []),
+            ...(magnetRef.current ? [magnetRef.current] : []),
+            ...starRainRef.current,
+            ...eventCubesRef.current.map((c) => ({ x: c.x, y: c.y })),
+          ];
+          for (let dx = -2; dx <= 2; dx++) {
+            for (let dy = -2; dy <= 2; dy++) {
+              taken.push({
+                x: (head.x + dx + GRID) % GRID,
+                y: (head.y + dy + GRID) % GRID,
+              });
+            }
+          }
+          const wall = createWall(GRID, taken);
+          if (wall) {
+            wallsRef.current = [...wallsRef.current, wall];
+            setWalls(wallsRef.current);
+            playSfx('click'); // лёгкий сигнал появления (хаптика Light внутри)
+            // Стена живёт 15 с — потом растворяется сама
+            schedule(() => {
+              if (roundTokenRef.current !== token) return;
+              wallsRef.current = wallsRef.current.filter((w) => w.id !== wall.id);
+              setWalls(wallsRef.current);
+            }, WALL_LIFETIME_MS);
+          }
+        }, WALL_SPAWN_DELAY_MS);
+      }
+
       // Погода живёт ОДИН раунд (как сезон раньше): при новом раунде —
       // плавное гашение частиц и возврат фона (animateWeather(null) молчит)
       animateWeather(null);
@@ -2437,7 +2612,7 @@ export default function SnakeScreen() {
       setBonusPos(null);
       bonusRef.current = null;
 
-      // Этап 2: кубики и их бонусы не переживают смену раунда; скин из
+      // Этап 2: кубик/бонусы не переживают смену раунда; скин из
       // «перекраски» также откатывается к выбранному владельцем
       setEventCubes([]);
       eventCubesRef.current = [];
@@ -2447,6 +2622,20 @@ export default function SnakeScreen() {
       scoreMultiplierLeftRef.current = 0;
       skinRef.current = savedSkinRef.current;
       setSkin(savedSkinRef.current);
+      // Этап 2: панельные события тоже с чистого листа
+      setActiveEvent(null);
+      setEventCubeVisible(false);
+      setEventCubeId(0);
+      setFlashVisible(false);
+      setStarRain([]);
+      starRainRef.current = [];
+      // Правка C: кубик-молния и индикация буста не переживают раунд
+      setLightningCubeVisible(false);
+      setSpeedBoostActive(false);
+
+      // Этап 3: стены прошлого раунда не живут
+      setWalls([]);
+      wallsRef.current = [];
 
       // 2.1: пара порталов 🌪️ — на 4+ буквенных словах с шансом 30 %
       setPortals(null);
@@ -2455,7 +2644,7 @@ export default function SnakeScreen() {
         schedule(() => {
           if (roundTokenRef.current !== token) return;
           const taken = [
-            ...INITIAL_SNAKE,
+            ...initialSnake,
             ...obRef.current.map((o) => ({ x: o.x, y: o.y })),
             ...(catRef.current ? [catRef.current] : []),
             ...(magnetRef.current ? [magnetRef.current] : []),
@@ -2473,7 +2662,7 @@ export default function SnakeScreen() {
         schedule(() => {
           if (roundTokenRef.current !== token) return;
           const taken = [
-            ...snakeRef.current,
+            ...snakeCells(),
             ...obRef.current.map((o) => ({ x: o.x, y: o.y })),
             ...(portalsRef.current ?? []),
             ...(magnetRef.current ? [magnetRef.current] : []),
@@ -2497,7 +2686,7 @@ export default function SnakeScreen() {
         schedule(() => {
           if (roundTokenRef.current !== token) return;
           const taken = [
-            ...snakeRef.current,
+            ...snakeCells(),
             ...obRef.current.map((o) => ({ x: o.x, y: o.y })),
             ...(portalsRef.current ?? []),
             ...(bonusRef.current ? [bonusRef.current] : []),
@@ -2517,7 +2706,7 @@ export default function SnakeScreen() {
         schedule(() => {
           if (roundTokenRef.current !== token) return;
           const taken = [
-            ...snakeRef.current,
+            ...snakeCells(),
             ...obRef.current.map((o) => ({ x: o.x, y: o.y })),
             ...(letterPosRef.current ? [letterPosRef.current] : []),
             ...(portalsRef.current ?? []),
@@ -2562,8 +2751,9 @@ export default function SnakeScreen() {
         snakeEnter.value = withTiming(1, { duration: 300, easing: Easing.out(Easing.quad) });
       }
 
-      // Разместить первую целевую букву (индекс 1 — вторая буква слова)
-      spawnLetter(1, INITIAL_SNAKE);
+      // Разместить первую целевую букву (индекс 1 — вторая буква слова);
+      // правка B: снапшот змейки в клетках
+      spawnLetter(1, snakeCells());
 
       // Озвучить задание.
       // Этап 4: тихое «шипение» змейки при старте раунда — свой звук появится
@@ -2571,16 +2761,24 @@ export default function SnakeScreen() {
       // сейчас — мягкий короткий клик, не громче похвалы
       playSfx('click');
       Speech.stop();
-      Speech.speak(`Собери слово ${w.word}. Найди букву ${w.word[1]}`, {
-        language: 'ru-RU',
-        pitch: 1.1,
-        rate: 0.9,
-      });
+      // Правка B: «Найди букву Y» — только при самом первом входе в игру;
+      // в новых раундах ребёнок уже знает правила — говорим только слово
+      Speech.speak(
+        isFirstRoundRef.current
+          ? `Собери слово ${w.word}. Найди букву ${w.word[1]}`
+          : `Собери слово ${w.word}`,
+        {
+          language: 'ru-RU',
+          pitch: 1.1,
+          rate: 0.9,
+        },
+      );
+      isFirstRoundRef.current = false;
       // 3.3: пропеть первую целевую букву веселей (Speech ставит её в очередь)
       Speech.speak(w.word[1], { language: 'ru-RU', pitch: 1.4, rate: 1.0 });
     },
     [reduceMotion, snakeEnter, spawnLetter, schedule, GRID,
-     segmentTargets, tweenDuration, tickDurationSV, tickAccum, speedMs, animateWeather],
+     segmentTargets, tweenDuration, tickDurationSV, tickAccum, speedMs, animateWeather, cellSize],
   );
 
   // ─── Новый раунд (2.7): старая змейка растворяется, потом новая плавно выезжает.
@@ -2615,31 +2813,33 @@ export default function SnakeScreen() {
     startRoundRef.current = () => startRound();
   }, [startRound]);
 
-  // ─── Управление направлением (1.1: очередь из 3) ───────
-  const handleDirectionChange = useCallback(
-    (newDir: Direction) => {
+  // ─── Правка B: управление УГЛОМ (360°) ─────────────────
+  // Каналы (джойстик/удержание холста/ПКМ) передают угол: atan2(dy, dx).
+  // Разворот на 180° (перекрытие >135°) запрещён — согласовано с прежними
+  // правилами «не развернись резко».
+  const handleAngleChange = useCallback(
+    (newAngle: number) => {
       if (gameState !== 'playing' || showCard) return;
       resetHint(); // ребёнок активен — откладываем подсказку
-      // Дедупликация: не толкаем направление, если оно уже последнее
-      // в очереди или совпадает с текущим ходом. Иначе плавное руление
-      // (удержание пальца/мыши) заваливало бы очередь спамом,
-      // и «click» тикал бы на каждый mousemove
-      const last =
-        dirQueueRef.current[dirQueueRef.current.length - 1] ?? directionRef.current;
-      if (last === newDir) return;
-      if (dirQueueRef.current.length >= 3) {
-        dirQueueRef.current.shift(); // очередь ограничена тремя командами
+      const diff = Math.abs(normalizeAngle(newAngle - angleRef.current));
+      if (diff > Math.PI * 0.75) return; // резкий разворот запрещён
+      angleRef.current = newAngle;
+      headAngleShared.value = newAngle; // глаза головы следят на worklet-е
+      if (diff >= 0.12) {
+        // озвучка/клик только на значимом повороте (>~7°) — иначе
+        // непрерывное руление заваливало бы «click» на каждый move
+        playSfx('click'); // лёгкая вибрация уже внутри playSfx
       }
-      dirQueueRef.current.push(newDir); // применится на ближайших шагах
-      playSfx('click'); // лёгкая вибрация уже внутри playSfx
     },
     [gameState, showCard, resetHint],
   );
 
-  // Каналы управления (свайп/тап/ПКМ) зовут единый обработчик направления
+  // Каналы управления (свайп/тап/ПКМ) зовут единый обработчик угла
   useEffect(() => {
-    dirHandlerRef.current = handleDirectionChange;
-  }, [handleDirectionChange]);
+    dirHandlerRef.current = (a: number | null) => {
+      if (a !== null) handleAngleChange(a);
+    };
+  }, [handleAngleChange]);
 
   // ─── Этап 3: событийные кубики 🎁 ──────────────────────
   // В какую клетку (если вообще в кубик) пришёл тап по холсту
@@ -2676,7 +2876,8 @@ export default function SnakeScreen() {
     if (!reduceMotion) {
       sparkIdRef.current += 1;
       const sId = sparkIdRef.current;
-      setSpark({ id: sId, pos: { x: cube.x, y: cube.y } });
+      // Правка B: искра в пикселях (центр клетки кубика)
+      setSpark({ id: sId, pos: cellCenter({ x: cube.x, y: cube.y }, cellSize) });
       schedule(() => setSpark((s) => (s && s.id === sId ? null : s)), SPARK_MS);
     }
 
@@ -2693,8 +2894,12 @@ export default function SnakeScreen() {
       speedBoostTokenRef.current += 1;
       const boostToken = speedBoostTokenRef.current;
       speedBoostRef.current = CUBE_SPEED_BOOST;
+      setSpeedBoostActive(true);
       schedule(() => {
-        if (speedBoostTokenRef.current === boostToken) speedBoostRef.current = 1;
+        if (speedBoostTokenRef.current === boostToken) {
+          speedBoostRef.current = 1;
+          setSpeedBoostActive(false);
+        }
       }, CUBE_SPEED_BOOST_MS);
       Speech.stop();
       Speech.speak('Быстрее!', { language: 'ru-RU', pitch: 1.5, rate: 1.0 });
@@ -2757,8 +2962,8 @@ export default function SnakeScreen() {
   // по мере её движения вектор цели перестраивается, и змейка может
   // плавно вести курс во все стороны (360°, дискретно по 8 секторам).
   const panResponder = useMemo(() => {
-    // Общий «рулёжный» шаг: вектор «голова → точка касания» → 8-направление.
-    // Натив даёт locationX/Y, web-события — offsetX/Y (оба варианта).
+    // Правка B: «рулёжный» шаг — вектор «голова → точка касания» в ПИКСЕЛЯХ
+    // → непрерывный угол (atan2). Натив даёт locationX/Y, web — offsetX/Y.
     const steer = (evt: GestureResponderEvent) => {
       const ne = evt.nativeEvent as unknown as {
         locationX?: number;
@@ -2770,12 +2975,12 @@ export default function SnakeScreen() {
       const ly = Number.isFinite(ne.locationY) ? ne.locationY! : ne.offsetY;
       if (!Number.isFinite(lx) || !Number.isFinite(ly)) return;
       const head = snakeRef.current[0];
-      const dx = lx! - (head.x + 0.5) * cellSize;
-      const dy = ly! - (head.y + 0.5) * cellSize;
+      const dx = lx! - head.x;
+      const dy = ly! - head.y;
       // Слишком близко к голове — направление неясно, пропускаем
       // (иначе змейка дёргается, когда палец стоит рядом с ней)
-      const dir = vectorToDirection(dx, dy, cellSize * 0.5);
-      if (dir) dirHandlerRef.current(dir);
+      const angle = vectorToAngle(dx, dy, cellSize * 0.5);
+      if (angle !== null) dirHandlerRef.current(angle);
     };
 
     return PanResponder.create({
@@ -2854,41 +3059,41 @@ export default function SnakeScreen() {
     const board = document.querySelector<HTMLElement>('[aria-label^="Холст игры"]');
     if (!board) return;
 
-    // Направление «от головы змейки к курсору» — 8 направлений
-    // (диагонали работают: курсор в углу квадрата вокруг головы)
-    const toDir = (clientX: number, clientY: number): Direction | null => {
+    // Правка B: направление «от головы змейки к курсору» — непрерывный угол
+    // (atan2 в пикселях); никакого квантования в 8 секторов
+    const toAngle = (clientX: number, clientY: number): number | null => {
       const rect = board.getBoundingClientRect();
       const head = snakeRef.current[0];
-      const dx = clientX - (rect.left + (head.x + 0.5) * cellSize);
-      const dy = clientY - (rect.top + (head.y + 0.5) * cellSize);
+      const dx = clientX - (rect.left + head.x);
+      const dy = clientY - (rect.top + head.y);
       // Мышь точнее пальца — порог чуть меньше, чем у тапа (0.4 против 0.5)
-      return vectorToDirection(dx, dy, cellSize * 0.4);
+      return vectorToAngle(dx, dy, cellSize * 0.4);
     };
 
-    let lastDir: Direction | null = null; // не спамим сменой направления на каждый mousemove
+    let lastAngle: number | null = null; // не спамим кликами на каждый mousemove
 
     const onMouseDown = (e: MouseEvent) => {
       if (e.button !== 2) return; // только правая кнопка мыши
       e.preventDefault();
       rmbHoldingRef.current = true;
-      lastDir = null;
-      const d = toDir(e.clientX, e.clientY);
-      if (d) {
-        lastDir = d;
-        dirHandlerRef.current(d);
+      lastAngle = null;
+      const a = toAngle(e.clientX, e.clientY);
+      if (a !== null) {
+        lastAngle = a;
+        dirHandlerRef.current(a);
       }
     };
     const onMouseMove = (e: MouseEvent) => {
       if (!rmbHoldingRef.current) return;
-      const d = toDir(e.clientX, e.clientY);
-      if (d && d !== lastDir) {
-        lastDir = d;
-        dirHandlerRef.current(d);
+      const a = toAngle(e.clientX, e.clientY);
+      if (a !== null && (lastAngle === null || Math.abs(normalizeAngle(a - lastAngle)) >= 0.12)) {
+        lastAngle = a;
+        dirHandlerRef.current(a);
       }
     };
     const stop = () => {
       rmbHoldingRef.current = false;
-      lastDir = null;
+      lastAngle = null;
     };
     const onContextMenu = (e: Event) => e.preventDefault(); // ПКМ = управление
 
@@ -2929,65 +3134,59 @@ export default function SnakeScreen() {
       // (TODO: добавить в sounds.ts SOUND_FILES.step и играть тут каждый 3-й шаг)
       stepCounterRef.current += 1;
 
-      // 1. Очередь направлений (1.1): берём первую команду. Противоположные
-      //    (в т.ч. встречные диагонали, OPPOSITE_PAIRS) — выбрасываем: если
-      //    в очереди ещё есть команды, превую валидную возьмём на след. шаге.
-      const cur = directionRef.current;
-      const newDir = dirQueueRef.current.shift();
-      if (newDir && OPPOSITE_PAIRS[newDir] !== cur && newDir !== cur) {
-        directionRef.current = newDir;
-        setDirection(newDir); // обновить глаза головы
-      }
-
-      // 2. Новая голова. Wrap-around: выход за край → появляемся с другой
-      //    стороны (для диагоналей — сразу по обеим осям). Смерти НЕТ:
-      //    ни от стен, ни от своего хвоста (для детей).
+      // ── Правка B: движение в ПИКСЕЛЯХ под непрерывным углом ──
+      // Один тик = один шаг cellSize (визуальная скорость как раньше:
+      // клетка за 450/380 мс). Wrap-around в пикселях: выход за край —
+      // появляемся с другой стороны. Смерти НЕТ (ни стены, ни хвост).
       const head = snakeRef.current[0];
-      const d = directionRef.current;
-      const newHead: Point = { x: head.x, y: head.y };
-      // Ось X: влево — для left и левых диагоналей, вправо — для правых
-      if (d === 'left' || d === 'up-left' || d === 'down-left') {
-        newHead.x = (head.x - 1 + GRID) % GRID;
-      } else if (d === 'right' || d === 'up-right' || d === 'down-right') {
-        newHead.x = (head.x + 1) % GRID;
-      }
-      // Ось Y: вверх — для up и верхних диагоналей, вниз — для нижних
-      if (d === 'up' || d === 'up-left' || d === 'up-right') {
-        newHead.y = (head.y - 1 + GRID) % GRID;
-      } else if (d === 'down' || d === 'down-left' || d === 'down-right') {
-        newHead.y = (head.y + 1) % GRID;
+      const step = cellSize;
+      let newHead: PixelPoint = {
+        x: head.x + Math.cos(angleRef.current) * step,
+        y: head.y + Math.sin(angleRef.current) * step,
+      };
+      newHead.x = ((newHead.x % boardSize) + boardSize) % boardSize;
+      newHead.y = ((newHead.y % boardSize) + boardSize) % boardSize;
+
+      // Этап 3: стена — головой в клетку стены не заезжаем. Разворот на 180°:
+      // сегменты не растут, tween не трогаем — следующий тик пойдёт обратно
+      const hitWall = wallsRef.current.find((w) =>
+        w.cells.some((c) => near(newHead, cellCenter(c, cellSize), cellSize * 0.7)),
+      );
+      if (hitWall) {
+        angleRef.current = normalizeAngle(angleRef.current + Math.PI);
+        headAngleShared.value = angleRef.current; // глаза разворачиваются
+        playSfx('wrong'); // хаптика Warning внутри playSfx
+        return; // этот шаг отменён; следующий — через интервал тика
       }
 
       // 3. Съел ли букву? (ЕЩЁ не съели: сначала портал & бонуса)
 
-      // 2.1 Портал: голова вошла в одну из двух завязанных клеток —
-      // выход из другой (телепорт «перепрыгнет» через anim в SnakeSegment).
+      // 2.1 Портал: голова рядом с одной из пары — вылет из другой
+      // (телепорт «перепрыгнет» через anim в SnakeSegment)
       const pr = portalsRef.current;
       if (pr) {
         const [a, b] = pr;
-        const out: Point | null =
-          newHead.x === a.x && newHead.y === a.y
-            ? b
-            : newHead.x === b.x && newHead.y === b.y
-              ? a
-              : null;
+        const ac = cellCenter(a, cellSize);
+        const bc = cellCenter(b, cellSize);
+        let out: Point | null = null;
+        if (near(newHead, ac, cellSize * 0.7)) out = b;
+        else if (near(newHead, bc, cellSize * 0.7)) out = a;
         if (out) {
-          newHead.x = out.x;
-          newHead.y = out.y;
+          newHead = cellCenter(out, cellSize);
           playSfx('star');
           // искры в клетке выхода
           if (!reduceMotion) {
             sparkIdRef.current += 1;
             const sId = sparkIdRef.current;
-            setSpark({ id: sId, pos: out });
+            setSpark({ id: sId, pos: newHead });
             schedule(() => setSpark((s) => (s && s.id === sId ? null : s)), SPARK_MS);
           }
         }
       }
 
-      // 2.5 Бонусная звезда: попали головой — +1 ⭐
+      // 2.5 Бонусная звезда: коснулся головой — +1 ⭐
       const bonus = bonusRef.current;
-      if (bonus && newHead.x === bonus.x && newHead.y === bonus.y) {
+      if (bonus && near(newHead, cellCenter(bonus, cellSize), cellSize * 0.7)) {
         bonusRef.current = null;
         setBonusPos(null);
         playSfx('star');
@@ -3003,11 +3202,34 @@ export default function SnakeScreen() {
         }
       }
 
-      // 3.3 Магический кружок 🌈: съели — смена погоды до конца раунда.
+      // Этап 2: звёздный дождь — голова собрала одну из звёзд события (+1 ⭐)
+      if (starRainRef.current.length > 0) {
+        const hitIdx = starRainRef.current.findIndex((p) =>
+          near(newHead, cellCenter(p, cellSize), cellSize * 0.7),
+        );
+        if (hitIdx >= 0) {
+          const rest = starRainRef.current.filter((_, i) => i !== hitIdx);
+          starRainRef.current = rest;
+          setStarRain(rest);
+          playSfx('star');
+          (async () => {
+            const total = await addStars(1);
+            setStars(total);
+          })();
+          if (!reduceMotion) {
+            sparkIdRef.current += 1;
+            const sId = sparkIdRef.current;
+            setSpark({ id: sId, pos: newHead });
+            schedule(() => setSpark((s) => (s && s.id === sId ? null : s)), SPARK_MS);
+          }
+        }
+      }
+
+      // 3.3 Магический кружок 🌈: коснулся — смена погоды до конца раунда.
       // Этап 6: выбираем из погод, доступных уровню слов (1 — ☀️🌧️,
       // 2 — +❄️🌫️, 3 — все шесть), и не повторяем текущую
       const orb = magicRef.current;
-      if (orb && newHead.x === orb.x && newHead.y === orb.y) {
+      if (orb && near(newHead, cellCenter(orb, cellSize), cellSize * 0.7)) {
         magicRef.current = null;
         setMagicOrb(null);
         const w = pickSnakeWeather(
@@ -3025,23 +3247,42 @@ export default function SnakeScreen() {
       }
 
       const lp = letterPosRef.current;
-      const ate = !!lp && newHead.x === lp.x && newHead.y === lp.y;
+      const ate = !!lp && near(newHead, cellCenter(lp, cellSize), cellSize * 0.7);
 
-      // Новая змейка: голова + круги с буквами + один пустой «следующий» круг.
-      // При съедании длина растёт СРАЗУ в этом кадре: съеденная буква
-      // «падает» в следующий круг, а в хвосте тут же появляется новый пустой.
-      // Кубик «шарик» дорастает +2 пустых круга — при съедании буква всегда
-      // падает в БЛИЖАЙШИЙ к голове (буквы остаются на своих местах);
-      // индексы букво-кругов (1..collected) трим не задевает — режется
-      // только хвост с пустыми кругами.
+      // ── Правка B: rope-follow — сегменты тянутся к предыдущему ──
+      // Дельта считается через край (wrapDelta), чтобы хвост переезжал
+      // wrap так же бесшовно, как раньше. При съедании хвост дублируется
+      // (rope сам растянет копию на следующий шаг).
+      const prevSnake = snakeRef.current;
+      const newSnake: PixelPoint[] = [...prevSnake];
+      newSnake[0] = newHead;
+      for (let i = 1; i < newSnake.length; i++) {
+        const prev = newSnake[i - 1];
+        const cur = newSnake[i];
+        const dx = wrapDelta(prev.x - cur.x, boardSize);
+        const dy = wrapDelta(prev.y - cur.y, boardSize);
+        const dist = Math.hypot(dx, dy);
+        if (dist > cellSize) {
+          const move = dist - cellSize;
+          const nx = cur.x + (dx / dist) * move;
+          const ny = cur.y + (dy / dist) * move;
+          newSnake[i] = {
+            x: ((nx % boardSize) + boardSize) % boardSize,
+            y: ((ny % boardSize) + boardSize) % boardSize,
+          };
+        }
+      }
+
+      // Длина: baseLen + пустые круги роста; не длиннее prev+1 (рост по кругу)
       const collectedNow = collectedRef.current + (ate ? 1 : 0);
       const baseLen = snakeLength(collectedNow, wordRef.current.word.length);
-      let targetLen = baseLen + (growLeftRef.current > 0 ? CUBE_GROW_LEN : 0);
-      const prevSnake = snakeRef.current;
-      // Не длиннее массива-кандидата: grew частично покажется на след. шаге,
-      // зато без phantom-клеток (слайс не умеет придумывать хвост)
-      targetLen = Math.min(targetLen, prevSnake.length + 1);
-      const newSnake = [newHead, ...prevSnake].slice(0, targetLen);
+      const targetLen = baseLen + (growLeftRef.current > 0 ? CUBE_GROW_LEN : 0);
+      const cap = Math.min(targetLen, prevSnake.length + 1);
+      while (newSnake.length < cap) {
+        const tail = newSnake[newSnake.length - 1];
+        newSnake.push({ x: tail.x, y: tail.y });
+      }
+      while (newSnake.length > targetLen) newSnake.pop();
 
       // 1.1/1.2 + Этап 3 + погоды: реальная задержка ЭТОГО шага (лужа —
       // дольше, буст кубика — короче, погода ≤1.25× дольше: снег/туман
@@ -3066,8 +3307,8 @@ export default function SnakeScreen() {
       tickDurationSV.value = nextDelay;
       segmentTargets.value = newSnake;
 
-      // 2.1 След: хвост ушёл из клетки → оставляем растворяющийся кружок
-      // на его прежнем месте (при съедании хвост стоит — след не нужен).
+      // 2.1 След: хвост ушёл с места → растворяющийся кружок на прежней
+      // точке (при съедании хвост стоит — след не нужен)
       if (!reduceMotion && newSnake.length === prevSnake.length) {
         trailIdRef.current += 1;
         const tId = trailIdRef.current;
@@ -3087,11 +3328,12 @@ export default function SnakeScreen() {
         schedule(() => setTrails((arr) => arr.filter((t) => t.id !== tId)), TRAIL_MS + 60);
       }
 
-      // 1.1 Лужа: голова въехала в клетку — шаг, который выезжает из неё,
-      // замедлен (флаг прочитается в следующем tick при расчёте nextDelay).
+      // 1.1 Лужа: коснулся центр клетки — следующий шаг выезда замедляем.
       // Этап 3: паутина 🕸️ не замедляет — прилипает на 1 с. Любое
       // препятствие рвёт серию 🔥.
-      const ob = obRef.current.find((o) => o.x === newHead.x && o.y === newHead.y);
+      const ob = obRef.current.find((o) =>
+        near(newHead, cellCenter(o, cellSize), cellSize * 0.6),
+      );
       if (ob) {
         breakStreak();
         playSfx(ob.type === 'sticky' ? 'wrong' : 'star');
@@ -3108,16 +3350,16 @@ export default function SnakeScreen() {
         }
       }
 
-      // 1.5: голова въехала в клетку с котом — замерли
+      // 1.5: коснулся кота — замерли
       const catCell = catRef.current;
-      if (catCell && newHead.x === catCell.x && newHead.y === catCell.y) {
+      if (catCell && near(newHead, cellCenter(catCell, cellSize), cellSize * 0.7)) {
         freezeFromCat();
       }
 
       // Этап 3: голова наехала на магнит 🧲 — 3 буквы будут спавниться
       // близко к голове (текущая — сразу телепортируется поближе)
       const magnet = magnetRef.current;
-      if (magnet && newHead.x === magnet.x && newHead.y === magnet.y) {
+      if (magnet && near(newHead, cellCenter(magnet, cellSize), cellSize * 0.7)) {
         magnetRef.current = null;
         setMagnetPos(null);
         magnetStickyRef.current = MAGNET_LETTERS;
@@ -3127,11 +3369,11 @@ export default function SnakeScreen() {
         if (!reduceMotion) {
           sparkIdRef.current += 1;
           const sId = sparkIdRef.current;
-          setSpark({ id: sId, pos: magnet });
+          setSpark({ id: sId, pos: cellCenter(magnet, cellSize) });
           schedule(() => setSpark((s) => (s && s.id === sId ? null : s)), SPARK_MS);
         }
         if (letterPosRef.current) {
-          spawnLetter(collectedRef.current, snakeRef.current); // 1-й из 3 зарядов
+          spawnLetter(collectedRef.current, snakeCells()); // 1-й из 3 зарядов
         }
       }
 
@@ -3146,7 +3388,7 @@ export default function SnakeScreen() {
     },
     [currentSpeed, GRID, handleEat, reduceMotion, schedule, freezeFromCat,
      segmentTargets, tweenDuration, tickDurationSV, tickAccum, animateWeather,
-     breakStreak, freezeSticky, spawnLetter],
+     breakStreak, freezeSticky, spawnLetter, boardSize, cellSize, headAngleShared],
   );
 
   // Движок тика: на каждый кадр копим дельту (первый кадр — 16 мс, фон —
@@ -3176,7 +3418,7 @@ export default function SnakeScreen() {
         // Что нельзя занимать: змейка, буква, порталы, кот, бонус-звезда,
         // магнит, другие лужицы
         const occupied = new Set<string>([
-          ...snakeRef.current.map((p) => `${p.x},${p.y}`),
+          ...snakeCells().map((c) => `${c.x},${c.y}`),
           ...(letterPosRef.current
             ? [`${letterPosRef.current.x},${letterPosRef.current.y}`]
             : []),
@@ -3186,6 +3428,11 @@ export default function SnakeScreen() {
           ...(magnetRef.current
             ? [`${magnetRef.current.x},${magnetRef.current.y}`]
             : []),
+          ...starRainRef.current.map((p) => `${p.x},${p.y}`),
+          // Этап 3: клетки стен не занимаются бродячими лужами
+          ...wallsRef.current.flatMap((w) =>
+            w.cells.map((c) => `${c.x},${c.y}`),
+          ),
           ...list.map((o) => `${o.x},${o.y}`),
         ]);
         const dirs = [
@@ -3237,10 +3484,11 @@ export default function SnakeScreen() {
         if (!reduceMotion) {
           puffIdRef.current += 1;
           const pId = puffIdRef.current;
-          setLetterHidePuff({ id: pId, pos: lp });
+          // Правка B: «пуф» в пикселях (центр клетки буквы)
+          setLetterHidePuff({ id: pId, pos: cellCenter(lp, cellSize) });
           schedule(() => setLetterHidePuff((p) => (p && p.id === pId ? null : p)), SPARK_MS);
         }
-        spawnLetter(collectedRef.current, snakeRef.current);
+        spawnLetter(collectedRef.current, snakeCells());
       }
       timer = setTimeout(checkHide, 1000);
     };
@@ -3249,7 +3497,91 @@ export default function SnakeScreen() {
     return () => {
       if (timer) clearTimeout(timer);
     };
-  }, [focused, gameState, showCard, reduceMotion, spawnLetter, schedule]);
+  }, [focused, gameState, showCard, reduceMotion, spawnLetter, schedule, cellSize]);
+
+  // ─── Этап 2: зеркала событий (правило AGENTS) ──────────
+  useEffect(() => {
+    activeEventRef.current = activeEvent;
+  }, [activeEvent]);
+  useEffect(() => {
+    starRainRef.current = starRain;
+  }, [starRain]);
+  useEffect(() => {
+    wallsRef.current = walls;
+  }, [walls]);
+
+  // Правка B: при смене раскладки (cellSize меняется — поворот/resize)
+  // переносим змейку в новые пиксельные координаты (те же клетки)
+  const cellSizeRef = useRef(cellSize);
+  useEffect(() => {
+    const prev = cellSizeRef.current;
+    if (prev === cellSize) return;
+    cellSizeRef.current = cellSize;
+    const remapped = snakeRef.current.map((p) => ({
+      x: Math.floor(p.x / prev) * cellSize + cellSize / 2,
+      y: Math.floor(p.y / prev) * cellSize + cellSize / 2,
+    }));
+    snakeRef.current = remapped;
+    setSnake(remapped);
+    segmentTargets.value = remapped;
+  }, [cellSize, segmentTargets]);
+
+  // ─── Этап 2: спавн кубика события 🎁 в зелёной панели ──
+  // Раз в 15–20 с (пока играем, зоны есть, кубика нет и событие не активно).
+  // schedule() — авто-очистка при уходе с экрана; смена раунда/пауза просто
+  // перезапускает эффект (deps), недоживший таймер отменяется в cleanup.
+  useEffect(() => {
+    if (!focused || gameState !== 'playing' || showCard) return;
+    if (!hasSideRoom) return; // зоны событий нет (узкий экран)
+    if (eventCubeVisible || activeEvent) return; // уже есть кубик / событие
+
+    const token = roundTokenRef.current;
+    const spawnTimer = schedule(
+      () => {
+        if (roundTokenRef.current !== token) return;
+        setEventCubeId(Date.now());
+        setEventCubeVisible(true);
+        // Кубик живёт 8 с — если не тапнули, исчезает сам
+        schedule(() => setEventCubeVisible(false), EVENT_CUBE_LIFETIME_MS);
+      },
+      EVENT_SPAWN_MIN_MS + Math.random() * EVENT_SPAWN_JITTER_MS,
+    );
+    return () => {
+      if (spawnTimer) clearTimeout(spawnTimer);
+    };
+  }, [focused, gameState, showCard, eventCubeVisible, activeEvent, hasSideRoom, schedule]);
+
+  // ─── Правка C: спавн кубика-молнии ⚡ (ускорение ×2) ────
+  // Раз в 12–18 с, живёт 6 с; независим от панельных событий и hasSideRoom
+  // (кубик рендерится и в зелёной панели, и во floating-колонке узких экранов)
+  useEffect(() => {
+    if (!focused || gameState !== 'playing' || showCard) return;
+    if (lightningCubeVisible) return;
+
+    const token = roundTokenRef.current;
+    const spawnTimer = schedule(
+      () => {
+        if (roundTokenRef.current !== token) return;
+        setLightningCubeVisible(true);
+        // Кубик живёт 6 с — если не тапнули, исчезает сам
+        schedule(() => setLightningCubeVisible(false), 6000);
+      },
+      12000 + Math.random() * 6000,
+    );
+    return () => {
+      if (spawnTimer) clearTimeout(spawnTimer);
+    };
+  }, [focused, gameState, showCard, lightningCubeVisible, schedule]);
+
+  // ─── Этап 2: дискотека — фон холста переливается (300 мс шаг) ──
+  // reduceMotion — без перелива (остовётся только радужный скин)
+  useEffect(() => {
+    if (activeEvent?.key !== 'disco' || reduceMotion) return;
+    const id = setInterval(() => {
+      setDiscoColorIdx((i) => i + 1); // звука в updater нет — его зовёт schedule
+    }, 300);
+    return () => clearInterval(id);
+  }, [activeEvent, reduceMotion]);
 
   // ─── Кот-погоня (1.5): медленно идёт к голове ──────────
   useEffect(() => {
@@ -3259,7 +3591,12 @@ export default function SnakeScreen() {
     const stepCat = () => {
       const c = catRef.current;
       if (!c) return;
-      const head = snakeRef.current[0];
+      // Правка B: голова в пикселях → клетка (для клеточной погони кота)
+      const headPx = snakeRef.current[0];
+      const head = {
+        x: Math.floor(headPx.x / cellSize),
+        y: Math.floor(headPx.y / cellSize),
+      };
       // Простая погоня: шаг по доминирующей оси к голове
       const dx = head.x - c.x;
       const dy = head.y - c.y;
@@ -3280,7 +3617,7 @@ export default function SnakeScreen() {
           playSfx('wrong');
           Speech.stop();
           Speech.speak('Кот съел букву!', { language: 'ru-RU', pitch: 1.2, rate: 0.9 });
-          spawnLetter(collectedRef.current, snakeRef.current);
+          spawnLetter(collectedRef.current, snakeCells());
         }
       }
 
@@ -3296,7 +3633,7 @@ export default function SnakeScreen() {
     return () => {
       if (timer) clearTimeout(timer);
     };
-  }, [focused, gameState, showCard, cat, reduceMotion, freezeFromCat, spawnLetter]);
+  }, [focused, gameState, showCard, cat, reduceMotion, freezeFromCat, spawnLetter, cellSize]);
 
   // ─── Монтирование: первая буква + плавное появление ────
   useEffect(() => {
@@ -3305,7 +3642,7 @@ export default function SnakeScreen() {
     } else {
       snakeEnter.value = withTiming(1, { duration: 300, easing: Easing.out(Easing.quad) });
     }
-    spawnLetter(1, INITIAL_SNAKE);
+    spawnLetter(1, snakeCells());
     // Этап 4: «шипение» в начале игры — пока fallback 'click' (см. applyRound)
     playSfx('click');
     Speech.speak(`Собери слово ${wordRef.current.word}. Найди букву ${wordRef.current.word[1]}`, {
@@ -3406,6 +3743,153 @@ export default function SnakeScreen() {
     startRound();
   }, [startRound]);
 
+  // ─── Этап 2: события зелёного блока ────────────────────
+  /** Применить эффект события (вызывается один раз при запуске) */
+  const applyEventEffect = (e: SnakeEvent) => {
+    if (e.key === 'winter') {
+      // Зима: змейка в ледяном скине + голубая заливка холста (рендер ниже)
+      skinRef.current = 'ice';
+      setSkin('ice');
+    } else if (e.key === 'lightning') {
+      // Молния: вспышка, лужи телепортируются, змейка на 20 % быстрее
+      playSfx('wrong');
+      if (!reduceMotion) {
+        setFlashVisible(true);
+        schedule(() => setFlashVisible(false), 300);
+      }
+      setSpeedBoostActive(true); // индикация буста в шапке
+      const placed: Point[] = []; // уже занятые новыми лужами клетки
+      const newObs = obRef.current.map((o) => {
+        const taken = [
+          ...snakeCells(),
+          ...(letterPosRef.current ? [letterPosRef.current] : []),
+          ...(portalsRef.current ?? []),
+          ...(magnetRef.current ? [magnetRef.current] : []),
+          ...(bonusRef.current ? [bonusRef.current] : []),
+          ...starRainRef.current,
+          ...wallsRef.current.flatMap((w) => w.cells), // Этап 3: не в стене
+          ...placed,
+        ];
+        const p = randomFreeCell(taken, GRID);
+        placed.push(p);
+        return { ...o, x: p.x, y: p.y };
+      });
+      obRef.current = newObs;
+      setObstacles(newObs);
+      speedBoostRef.current = 0.8; // сбросится в resetEventEffect
+    } else if (e.key === 'disco') {
+      // Дискотека: радужный скин + перелив фона (интервал в useEffect ниже)
+      skinRef.current = 'rainbow';
+      setSkin('rainbow');
+      setDiscoColorIdx(0);
+      // «Win» в ритме — 5 раз за 6 с (каждые ~1.2 с), schedule сам чистится
+      for (let k = 1; k <= 5; k++) schedule(() => playSfx('win'), k * 1200);
+    } else if (e.key === 'colorChange') {
+      // Смена цвета: случайный скин (не текущий) — до конца раунда
+      const other = SKINS.filter((s) => s.key !== skinRef.current);
+      const next = other[Math.floor(Math.random() * other.length)]!;
+      skinRef.current = next.key;
+      setSkin(next.key);
+    } else if (e.key === 'magnet') {
+      // Магнит: следующие 3 буквы появляются в 2 клетках от головы
+      magnetStickyRef.current = 3;
+    } else if (e.key === 'starRain') {
+      // Звёздный дождь: 5 ⭐ на свободных клетках, каждая = +1 ⭐
+      const stars: Point[] = [];
+      for (let i = 0; i < STAR_RAIN_COUNT; i++) {
+        const taken = [
+          ...snakeCells(),
+          ...obRef.current.map((o) => ({ x: o.x, y: o.y })),
+          ...(letterPosRef.current ? [letterPosRef.current] : []),
+          ...(portalsRef.current ?? []),
+          ...(magnetRef.current ? [magnetRef.current] : []),
+          ...(bonusRef.current ? [bonusRef.current] : []),
+          ...stars,
+        ];
+        stars.push(randomFreeCell(taken, GRID));
+      }
+      starRainRef.current = stars;
+      setStarRain(stars);
+    }
+  };
+
+  /** Откатить эффект (по таймеру события; durationMs=0 не откатывается) */
+  const resetEventEffect = (e: SnakeEvent) => {
+    if (e.key === 'lightning') {
+      speedBoostRef.current = 1;
+      setSpeedBoostActive(false);
+    } else if (e.key === 'winter' || e.key === 'disco') {
+      // временные скины возвращают скин владельца (эталон)
+      skinRef.current = savedSkinRef.current;
+      setSkin(savedSkinRef.current);
+    } else if (e.key === 'starRain') {
+      // несобранные звёзды исчезают
+      starRainRef.current = [];
+      setStarRain([]);
+    }
+    // magnet/colorChange — durationMs 0: живут до естественного конца
+  };
+
+  /** Тап по кубику события в зелёной панели */
+  const handleEventCubeTap = () => {
+    if (!eventCubeVisible) return;
+    playSfx('win'); // хаптика Success внутри playSfx — Haptics не дублируем
+
+    // Случайное событие, не совпадающее с текущим
+    const available = SNAKE_EVENTS.filter(
+      (e) => e.key !== activeEventRef.current?.key,
+    );
+    const newEvent = available[Math.floor(Math.random() * available.length)]!;
+
+    setActiveEvent(newEvent);
+    setEventCubeVisible(false); // кубик израсходован
+    setEventCubeId(0);
+
+    Speech.stop();
+    Speech.speak(newEvent.label, { language: 'ru-RU', pitch: 1.4, rate: 0.95 });
+
+    applyEventEffect(newEvent);
+
+    // Авто-окончание (только у timed-событий); guard по ключу — на случай,
+    // пока событие активно, стартовало другое
+    if (newEvent.durationMs > 0) {
+      schedule(() => {
+        if (activeEventRef.current?.key !== newEvent.key) return;
+        setActiveEvent(null);
+        resetEventEffect(newEvent);
+      }, newEvent.durationMs);
+    }
+  };
+
+  // ─── Правка C: тап по кубику-молнии ⚡ — ускорение ×2 на 5 с ──
+  const handleLightningTap = () => {
+    if (!lightningCubeVisible) return;
+    playSfx('win'); // хаптика Success внутри playSfx — Haptics не дублируем
+    setLightningCubeVisible(false); // кубик израсходован
+
+    Speech.stop();
+    Speech.speak('Молния! Быстрее!', { language: 'ru-RU', pitch: 1.5, rate: 1.0 });
+
+    if (!reduceMotion) {
+      // короткая белая вспышка — блик удара (200 мс)
+      setFlashVisible(true);
+      schedule(() => setFlashVisible(false), 200);
+    }
+
+    // Ускорение ×2: множитель тика 0.5 (nextDelay = base × 0.5).
+    // Через общий speedBoostTokenRef: не затрёт и не будет затёрт
+    // бустом speed-кубика, действующим в этот момент
+    speedBoostTokenRef.current += 1;
+    const boostToken = speedBoostTokenRef.current;
+    speedBoostRef.current = 0.5; // ×2 к скорости; не ниже 0.4 по ТЗ
+    setSpeedBoostActive(true); // индикация «⚡ ×2» в шапке
+    schedule(() => {
+      if (speedBoostTokenRef.current !== boostToken) return;
+      speedBoostRef.current = 1;
+      setSpeedBoostActive(false);
+    }, 5000);
+  };
+
   // ─── Раскладка холста ──────────────────────────────────
   const segBase = cellSize * 0.85; // диаметр головы
   // Уже собранные буквы — они же отображены в кругах змейки
@@ -3455,6 +3939,69 @@ export default function SnakeScreen() {
   const bellyFontSize = r.s(r.isSmall ? 16 : 22);
   const statFontSize = r.s(r.isSmall ? 12 : 14);
   const shuffleSize = r.s(r.isSmall ? 30 : 34);
+
+  // Этап: игровые кнопки («Перемешать»/«Пропустить»/«Скин») — рендерятся
+  // либо в зелёной панели (широкие экраны), либо во floating-колонке справа
+  // (узкие). Размер передаётся вызывающим: панель — 30/34, колонка — 44.
+  const renderGameButtons = (btnSize: number) => (
+    <>
+      {/* «Перемешать» — новое слово */}
+      <TouchableOpacity
+        onPress={handleShuffle}
+        activeOpacity={0.75}
+        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        style={[
+          styles.shuffleButton,
+          { width: btnSize, height: btnSize, borderRadius: btnSize / 2 },
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel="Другое слово"
+        accessibilityHint="Перемешать и начать новое слово"
+      >
+        <Text style={{ fontSize: btnSize * 0.5 }}>🔄</Text>
+      </TouchableOpacity>
+
+      {/* 6.1 «Пропустить слово» — новое слово без наград */}
+      <TouchableOpacity
+        onPress={handleSkip}
+        activeOpacity={0.75}
+        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        style={[
+          styles.shuffleButton,
+          { width: btnSize, height: btnSize, borderRadius: btnSize / 2 },
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel="Пропустить слово"
+        accessibilityHint="Начать другое слово без награды"
+      >
+        <Text style={{ fontSize: btnSize * 0.5 }}>⏭️</Text>
+      </TouchableOpacity>
+
+      {/* 3.2 Смена скина змейки — тап циклически переключает (и сохраняет) */}
+      <TouchableOpacity
+        onPress={() => {
+          playSfx('click');
+          const idx = SKINS.findIndex((s) => s.key === skinRef.current);
+          const next = SKINS[(idx + 1) % SKINS.length]!;
+          skinRef.current = next.key;
+          setSkin(next.key);
+          savedSkinRef.current = next.key; // эталон для отката кубика-«перекраски»
+          void saveSnakeSkin(next.key);
+        }}
+        activeOpacity={0.75}
+        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        style={[
+          styles.shuffleButton,
+          { width: btnSize, height: btnSize, borderRadius: btnSize / 2 },
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel="Скин змейки"
+        accessibilityHint={`Сейчас: ${SKINS.find((s) => s.key === skinRef.current)?.label ?? 'Классика'}. Тап — следующий скин`}
+      >
+        <Text style={{ fontSize: btnSize * 0.5 }}>🎨</Text>
+      </TouchableOpacity>
+    </>
+  );
 
   return (
     <GradientBackground>
@@ -3528,37 +4075,9 @@ export default function SnakeScreen() {
               <WeatherBadge emoji={weather.emoji} fontSize={statFontSize + 4} />
             )}
 
-            {/* «Перемешать» — новое слово */}
-            <TouchableOpacity
-              onPress={handleShuffle}
-              activeOpacity={0.75}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              style={[
-                styles.shuffleButton,
-                { width: shuffleSize, height: shuffleSize, borderRadius: shuffleSize / 2 },
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Другое слово"
-              accessibilityHint="Перемешать и начать новое слово"
-            >
-              <Text style={{ fontSize: shuffleSize * 0.5 }}>🔄</Text>
-            </TouchableOpacity>
-
-            {/* 6.1 «Пропустить слово» — новое слово без наград */}
-            <TouchableOpacity
-              onPress={handleSkip}
-              activeOpacity={0.75}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              style={[
-                styles.shuffleButton,
-                { width: shuffleSize, height: shuffleSize, borderRadius: shuffleSize / 2 },
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Пропустить слово"
-              accessibilityHint="Начать другое слово без награды"
-            >
-              <Text style={{ fontSize: shuffleSize * 0.5 }}>⏭️</Text>
-            </TouchableOpacity>
+            {/* Правка E: игровые кнопки ушли из шапки — на широких экранах
+                в зелёной панели, на узких во floating-колонке справа.
+                В шапке остались только счётчики и индикатор скорости */}
 
             {/* 6.4 Индикатор скорости: 🐢 медленно / 🐇 средне / ⚡ быстро */}
             <Text
@@ -3568,29 +4087,29 @@ export default function SnakeScreen() {
               {currentSpeed > 420 ? '🐢' : currentSpeed >= 380 ? '🐇' : '⚡'}
             </Text>
 
-            {/* 3.2 Смена скина змейки — тап циклически переключает (и сохраняет) */}
-            <TouchableOpacity
-              onPress={() => {
-                playSfx('click');
-                const idx = SKINS.findIndex((s) => s.key === skinRef.current);
-                const next = SKINS[(idx + 1) % SKINS.length]!;
-                skinRef.current = next.key;
-                setSkin(next.key);
-                savedSkinRef.current = next.key; // эталон для отката кубика-«перекраски»
-                void saveSnakeSkin(next.key);
-              }}
-              activeOpacity={0.75}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              style={[
-                styles.shuffleButton,
-                { width: shuffleSize, height: shuffleSize, borderRadius: shuffleSize / 2 },
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Скин змейки"
-              accessibilityHint={`Сейчас: ${SKINS.find((s) => s.key === skinRef.current)?.label ?? 'Классика'}. Тап — следующий скин`}
-            >
-              <Text style={{ fontSize: shuffleSize * 0.5 }}>🎨</Text>
-            </TouchableOpacity>
+            {/* Правка C: индикация активного буста скорости (молния/кубик) */}
+            {speedBoostActive && (
+              <Text
+                style={{
+                  fontSize: statFontSize + 2,
+                  fontWeight: 'bold',
+                  color: APP_THEME.accentAmber,
+                }}
+                accessibilityLabel="Ускорение включено"
+              >
+                ⚡ ×2
+              </Text>
+            )}
+
+            {/* Этап 3: индикатор стен — говорят, что стены часть игры */}
+            {walls.length > 0 && (
+              <Text
+                style={{ fontSize: statFontSize + 3, marginLeft: SIZES.paddingXs }}
+                accessibilityLabel="На поле стены"
+              >
+                🧱
+              </Text>
+            )}
           </View>
         </View>
 
@@ -3671,16 +4190,17 @@ export default function SnakeScreen() {
               </View>
             )}
 
-            {/* 1.2: точка следующего шага — маленький кружок по курсу головы */}
+            {/* 1.2: «луч направления» (правка B) — кружок перед головой
+                по текущему углу; обновляется вместе с ходом змейки */}
             <View
               pointerEvents="none"
               style={{
                 position: 'absolute',
-                left: nextCell.x * cellSize + (cellSize - nextCellSize) / 2,
-                top: nextCell.y * cellSize + (cellSize - nextCellSize) / 2,
-                width: nextCellSize,
-                height: nextCellSize,
-                borderRadius: nextCellSize / 2,
+                left: rayPos.x - raySize / 2,
+                top: rayPos.y - raySize / 2,
+                width: raySize,
+                height: raySize,
+                borderRadius: raySize / 2,
                 backgroundColor: APP_THEME.accentGreen,
                 opacity: 0.3,
               }}
@@ -3693,15 +4213,37 @@ export default function SnakeScreen() {
               reduceMotion={reduceMotion}
             />
 
-            {/* Змейка (появляется плавно при старте раунда) */}
+            {/* Этап 3: стены — обводка ячеек (под змейкой, над фоном) */}
+            {walls.map((w) => (
+              <View
+                key={`wall-${w.id}`}
+                pointerEvents="none"
+                style={StyleSheet.absoluteFill}
+              >
+                {w.cells.map((c, i) => (
+                  <View
+                    key={i}
+                    style={{
+                      position: 'absolute',
+                      left: c.x * cellSize,
+                      top: c.y * cellSize,
+                      width: cellSize,
+                      height: cellSize,
+                      borderWidth: 3,
+                      borderColor: APP_THEME.textDark,
+                      borderRadius: cellSize * 0.15,
+                      backgroundColor: APP_THEME.hairline, // rgba(0,0,0,0.08) — токен как в ТЗ
+                    }}
+                  />
+                ))}
+              </View>
+            ))}
+
+            {/* Змейка (появляется плавно при старте раунда); при победе
+                просто останавливается — танец полотна убран */}
             <Animated.View
               pointerEvents="none"
-              style={[
-                StyleSheet.absoluteFill,
-                snakeEnterStyle,
-                // 4.2: танец — полный оборот при победе (на worklet)
-                snakeDanceStyle,
-              ]}
+              style={[StyleSheet.absoluteFill, snakeEnterStyle]}
             >
             {/* 2.1 След (под змейкой) */}
             {trails.map((t) => (
@@ -3719,18 +4261,19 @@ export default function SnakeScreen() {
                     index={i}
                     // Анти-джиттер: позиция живёт ТОЛЬКО в shared values —
                     // тик обновляет targetsShared прямо в UI-потоке, сегменты
-                    // едут через useAnimatedReaction (без перерендеров)
+                    // едут через useAnimatedReaction (без перерендеров);
+                    // правка B: цели в пикселях, глаза — по общему углу
                     targetsShared={segmentTargets}
                     durationShared={tweenDuration}
+                    headAngle={headAngleShared}
                     cell={cellSize}
                     diameter={Math.max(
                       6,
                       i === 0 ? segBase : hasLetter ? segBase * 0.92 : segBase * 0.8,
                     )}
-                    color={colorForSegment(i, hasLetter, ch)} // 3.2 скин / 3.3 сезон
+                    color={colorForSegment(i, hasLetter, ch)} // 3.2 скин
                     letter={ch}
                     isHead={i === 0}
-                    direction={direction}
                     blink={petBlink} // 5.1: глаза закрыты, пока гладят
                     reduceMotion={reduceMotion}
                   />
@@ -3789,6 +4332,11 @@ export default function SnakeScreen() {
             {bonusPos && (
               <StarBonus pos={bonusPos} cell={cellSize} reduceMotion={reduceMotion} />
             )}
+
+            {/* Этап 2: звёздный дождь — звёзды события (каждая = +1 ⭐) */}
+            {starRain.map((p, i) => (
+              <StarBonus key={`starRain-${eventCubeId}-${i}`} pos={p} cell={cellSize} reduceMotion={reduceMotion} />
+            ))}
 
             {/* 3.3 Магический кружок 🌈 */}
             {magicOrb && (
@@ -3893,8 +4441,9 @@ export default function SnakeScreen() {
                 pointerEvents="none"
                 style={{
                   position: 'absolute',
-                  left: letterHidePuff.pos.x * cellSize,
-                  top: letterHidePuff.pos.y * cellSize,
+                  // Правка B: pos в пикселях — центрируем клетку эффекта
+                  left: letterHidePuff.pos.x - cellSize / 2,
+                  top: letterHidePuff.pos.y - cellSize / 2,
                   width: cellSize,
                   height: cellSize,
                 }}
@@ -3903,15 +4452,15 @@ export default function SnakeScreen() {
               </View>
             )}
 
-            {/* Вспышка ✨ при съедании */}
+            {/* Вспышка ✨ при съедании (правка B: пиксели) */}
             {spark && (
               <View
                 key={spark.id}
                 pointerEvents="none"
                 style={{
                   position: 'absolute',
-                  left: spark.pos.x * cellSize,
-                  top: spark.pos.y * cellSize,
+                  left: spark.pos.x - cellSize / 2,
+                  top: spark.pos.y - cellSize / 2,
                   width: cellSize,
                   height: cellSize,
                 }}
@@ -3920,7 +4469,7 @@ export default function SnakeScreen() {
               </View>
             )}
 
-            {/* 5.1 Сердечки от гладьбы (позиция = клетка головы) */}
+            {/* 5.1 Сердечки от гладьбы (позиция = голова, пиксели) */}
             {hearts.map((h, i) => (
               <HeartFly
                 key={`${h.id}-${i}`}
@@ -3930,15 +4479,15 @@ export default function SnakeScreen() {
               />
             ))}
 
-            {/* 1.3 Брызги наезда на лужицу */}
+            {/* 1.3 Брызги наезда на лужицу (правка B: пиксели) */}
             {splash && (
               <View
                 key={splash.id}
                 pointerEvents="none"
                 style={{
                   position: 'absolute',
-                  left: splash.pos.x * cellSize,
-                  top: splash.pos.y * cellSize,
+                  left: splash.pos.x - cellSize / 2,
+                  top: splash.pos.y - cellSize / 2,
                   width: cellSize,
                   height: cellSize,
                 }}
@@ -3947,11 +4496,12 @@ export default function SnakeScreen() {
               </View>
             )}
 
-            {/* Подсказка-стрелка (через 10 с бездействия) */}
-            {hintVisible && letterPos && snake[0] && (
+            {/* Подсказка-стрелка (через 10 с бездействия) — правка B:
+                from = голова в пикселях, to = центр клетки буквы */}
+            {hintVisible && letterPos && (
               <HintArrow
-                from={snake[0]}
-                to={letterPos}
+                from={snakeRef.current[0]}
+                to={cellCenter(letterPos, cellSize)}
                 cell={cellSize}
                 boardSize={boardSize}
                 reduceMotion={reduceMotion}
@@ -4000,33 +4550,207 @@ export default function SnakeScreen() {
                 { backgroundColor: crossfadeColor, opacity: bgFade },
               ]}
             />
+
+            {/* Этап 2: визуальные следы активного события (поверх холста) */}
+            {activeEvent?.key === 'winter' && (
+              // Зима — лёгкая голубая заливка
+              <View
+                pointerEvents="none"
+                style={[
+                  StyleSheet.absoluteFill,
+                  { backgroundColor: APP_THEME.iceHead, opacity: 0.15 },
+                ]}
+              />
+            )}
+            {activeEvent?.key === 'disco' && !reduceMotion && (
+              // Дискотека — фон переливается радугой (шаг 300 мс)
+              <View
+                pointerEvents="none"
+                style={[
+                  StyleSheet.absoluteFill,
+                  {
+                    backgroundColor:
+                      APP_THEME.rainbowColors[
+                        discoColorIdx % APP_THEME.rainbowColors.length
+                      ]!,
+                    opacity: 0.15,
+                  },
+                ]}
+              />
+            )}
+            {flashVisible && (
+              // Молния — белая вспышка 300 мс
+              <View
+                pointerEvents="none"
+                style={[
+                  StyleSheet.absoluteFill,
+                  { backgroundColor: APP_THEME.surface, opacity: 0.9 },
+                ]}
+              />
+            )}
           </View>
+
+          {/* Зелёный блок управления — панель справа от холста (широкие экраны):
+              зона событий (этап 2) + джойстик + игровые кнопки. На узких экранах
+              панель не помещается (hasSideRoom = false) и управление остаётся
+              в шапке и в плавающем джойстике */}
+          {hasSideRoom && (
+            <View
+              style={[
+                styles.controlPanel,
+                {
+                  right: r.s(8),
+                  width: panelW,
+                  padding: panelPad,
+                  borderRadius: r.s(20),
+                },
+              ]}
+            >
+              {/* Правка A: основная часть панели (зона событий, джойстик,
+                  бейдж) — по центру; кнопки и молния прижаты к НИЗУ панели
+                  (синий бокс на скриншоте) */}
+              <View style={[styles.controlPanelBody, { gap: r.s(12) }]}>
+                {/* Этап 2: зона событий зелёного блока — раз в 15–20 с тут
+                    появляется кубик 🎁; тап запускает случайное событие */}
+                <View
+                  style={[
+                    styles.eventsZone,
+                    { width: eventZoneSize, height: eventZoneSize },
+                  ]}
+                >
+                  {eventCubeVisible ? (
+                    <TouchableOpacity
+                      key={eventCubeId}
+                      onPress={handleEventCubeTap}
+                      activeOpacity={0.8}
+                      style={styles.eventCube}
+                      accessibilityRole="button"
+                      accessibilityLabel="Кубик события. Нажми, чтобы запустить случайное событие"
+                    >
+                      <EventCubePulse reduceMotion={reduceMotion}>
+                        <Text style={{ fontSize: r.s(r.isSmall ? 32 : 40) }}>🎁</Text>
+                      </EventCubePulse>
+                    </TouchableOpacity>
+                  ) : (
+                    // Пустой слот: показывает эмодзи активного события (или точку)
+                    <View style={styles.eventCubeEmpty}>
+                      <Text style={{ fontSize: r.s(24), opacity: 0.45 }}>
+                        {activeEvent ? activeEvent.emoji : '·'}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+
+                <Joystick
+                  size={panelJoystick}
+                  onChange={(dir) => {
+                    if (dir !== null) handleAngleChange(dir);
+                  }}
+                  disabled={!focused || gameState !== 'playing' || showCard}
+                  reduceMotion={reduceMotion}
+                  themeColor={APP_THEME.accentBlue}
+                />
+
+                {/* Этап 2: бейдж активного события — эмодзи + название */}
+                {activeEvent && (
+                  <View style={styles.activeEventBadge}>
+                    <Text style={{ fontSize: r.s(24) }}>{activeEvent.emoji}</Text>
+                    <Text
+                      style={[
+                        styles.activeEventLabel,
+                        { fontSize: r.s(r.isSmall ? 10 : 12) },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {activeEvent.label}
+                    </Text>
+                  </View>
+                )}
+              </View>
+
+              {/* Правка A: нижняя группа панели — кнопки (44px) и молния */}
+              <View style={[styles.controlPanelBottom, { gap: r.s(10) }]}>
+                {renderGameButtons(r.s(44))}
+
+                {/* Правка C: кубик-молния ⚡ — под кнопками, тап =
+                    ускорение ×2 на 5 с; скрывается, когда израсходован */}
+                {lightningCubeVisible && (
+                  <TouchableOpacity
+                    key={`lightning-${eventCubeId}`}
+                    onPress={handleLightningTap}
+                    activeOpacity={0.8}
+                    style={[styles.lightningCube, { width: eventZoneSize, height: eventZoneSize }]}
+                    accessibilityRole="button"
+                    accessibilityLabel="Кубик молнии. Нажми, чтобы змейка помчалась быстрее"
+                  >
+                    <EventCubePulse reduceMotion={reduceMotion}>
+                      <Text style={{ fontSize: r.s(r.isSmall ? 28 : 34) }}>⚡</Text>
+                    </EventCubePulse>
+                  </TouchableOpacity>
+                )}
+              </View>
+            </View>
+          )}
         </View>
 
-        {/* Этап 2: джойстик — полупрозрачный круг в правом нижнем углу
-            ЭКРАНА (в левом живёт ёжик-помощник). Контейнер с
-            pointerEvents="box-none": тапы мимо круга проходят к холсту.
-            В дереве позже кружок не важен — перекрытия с холстом почти нет. */}
-        <View
-          pointerEvents="box-none"
-          style={{
-            position: 'absolute',
-            right: r.padding,
-            bottom: r.padding + r.s(20),
-            alignItems: 'flex-end',
-            zIndex: 50,
-          }}
-        >
-          <Joystick
-            size={r.s(r.isSmall ? 110 : 140)}
-            onChange={(dir) => {
-              if (dir) handleDirectionChange(dir);
+        {/* Правка A: на узких экранах — floating-колонка справа; кнопки
+            и молния прижаты к НИЗУ правого края (джойстик при этом сдвинут
+            чуть левее, чтобы соседствовать с колонкой) */}
+        {!hasSideRoom && (
+          <View
+            style={{
+              position: 'absolute',
+              top: topBarH + r.s(30),
+              bottom: r.s(20),
+              right: r.s(6),
+              justifyContent: 'flex-end',
+              alignItems: 'center',
+              gap: r.s(8),
+              zIndex: 50,
             }}
-            disabled={!focused || gameState !== 'playing' || showCard}
-            reduceMotion={reduceMotion}
-            themeColor={APP_THEME.accentBlue}
-          />
-        </View>
+          >
+            {renderGameButtons(r.s(44))}
+            {/* Правка C: молния ⚡ — под кнопками в той же колонке */}
+            {lightningCubeVisible && (
+              <TouchableOpacity
+                onPress={handleLightningTap}
+                activeOpacity={0.8}
+                style={[styles.lightningCube, { width: r.s(52), height: r.s(52) }]}
+                accessibilityRole="button"
+                accessibilityLabel="Кубик молнии. Нажми, чтобы змейка помчалась быстрее"
+              >
+                <EventCubePulse reduceMotion={reduceMotion}>
+                  <Text style={{ fontSize: r.s(28) }}>⚡</Text>
+                </EventCubePulse>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
+
+        {/* Джойстик в углу — только на узких экранах (на широких он в панели);
+            right сдвинут на ширину кнопочной колонки, чтобы соседствовать */}
+        {!hasSideRoom && (
+          <View
+            pointerEvents="box-none"
+            style={{
+              position: 'absolute',
+              right: r.padding + r.s(56),
+              bottom: r.padding + r.s(20),
+              alignItems: 'flex-end',
+              zIndex: 50,
+            }}
+          >
+            <Joystick
+              size={r.s(r.isSmall ? 110 : 140)}
+              onChange={(dir) => {
+                if (dir !== null) handleAngleChange(dir);
+              }}
+              disabled={!focused || gameState !== 'playing' || showCard}
+              reduceMotion={reduceMotion}
+              themeColor={APP_THEME.accentBlue}
+            />
+          </View>
+        )}
 
         {/* 5.2 Ёжик-помощник — вне сетки, у нижнего-левого края */}
         <HelperPet
@@ -4194,6 +4918,66 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  // Зелёный блок управления — панель справа от холста (широкие экраны);
+  // правка A: контент — body по центру, кнопки прижаты вниз
+  controlPanel: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    justifyContent: 'flex-start',
+    alignItems: 'center',
+    backgroundColor: APP_THEME.accentGreen,
+    ...SIZES.shadowMd,
+  },
+  controlPanelBody: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  controlPanelBottom: {
+    alignItems: 'center',
+  },
+
+  // Этап 2: зона событий панели (размер — из рендера, r-зависимый)
+  eventsZone: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  eventCube: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 14,
+    backgroundColor: APP_THEME.accentOrange,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...SIZES.shadowMd,
+  },
+  eventCubeEmpty: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 14,
+    backgroundColor: APP_THEME.glassFaint,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  activeEventBadge: {
+    alignItems: 'center',
+    gap: 2,
+  },
+  activeEventLabel: {
+    fontWeight: 'bold',
+    color: APP_THEME.surface,
+    textAlign: 'center',
+  },
+
+  // Правка C: кубик-молния (размер — из рендера, r-зависимый)
+  lightningCube: {
+    borderRadius: 16,
+    backgroundColor: APP_THEME.accentAmber,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...SIZES.shadowLg,
   },
   board: {
     backgroundColor: APP_THEME.surface,

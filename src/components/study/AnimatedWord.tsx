@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 import { APP_THEME } from '../../utils/theme';
 
 type Props = {
@@ -30,6 +30,15 @@ export default function AnimatedWord({ text, runKey, fontSize, reduceMotion }: P
       anim.stop();
     };
   }, [anims, reduceMotion]);
+
+  // «Уменьшить движение»: финальное слово сразу, без посимвольной анимации
+  if (reduceMotion) {
+    return (
+      <View style={styles.row}>
+        <Text style={[styles.char, { fontSize }]}>{text}</Text>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.row}>

@@ -1,102 +1,54 @@
 import * as Speech from 'expo-speech';
+import * as Haptics from 'expo-haptics';
 import BackButton from '../components/BackButton';
 import GradientBackground from '../components/GradientBackground';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useFocusEffect, useRouter } from 'expo-router';
+import AdBanner from '../components/AdBanner';
+import Confetti from '../components/study/Confetti';
+import Mascot, { type MascotPose } from '../components/Mascot';
+import AnimatedWord from '../components/study/AnimatedWord';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
+import { useReduceMotion } from '../utils/motion';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
+import { LETTER_COLORS } from '../utils/studyColors';
 
-import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, Animated } from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, Pressable, PanResponder } from 'react-native';
+import Reanimated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withTiming,
+  withSequence,
+  withDelay,
+  withRepeat,
+  cancelAnimation,
+  Easing,
+} from 'react-native-reanimated';
 import { addStars, getStars, getBestScores, incrementBestScore } from '../utils/storage';
+import { BUILD_WORDS, type BuildWord } from '../data/buildWords';
 
-type Word = {
-  emoji: string;
-  syllables: { text: string; sound: string }[];
-};
+// ─── Тайминги победной реплики ─────────────────────────────
+// «Молодец!» → слоги по очереди → СЛОВО ЦЕЛИКОМ → следующее слово.
+// Переход происходит только после озвучки всего слова (не посреди речи).
+const WIN_SPEECH_DELAY = 250; // «Молодец!» после фанфар
+const SYL_SPEECH_DELAY = 1700; // слоги после «Молодец!»
+const SYL_STEP = 650; // пауза между слогами
+const WHOLE_WORD_GAP = 550; // после последнего слога — слово целиком
+const NEXT_WORD_AFTER_WORD = 1900; // после начала озвучки слова — переход
 
-const WORDS: Word[] = [
-  {
-    emoji: '🚗',
-    syllables: [
-      { text: 'МА', sound: 'ма' },
-      { text: 'ШИ', sound: 'ши' },
-      { text: 'НА', sound: 'на' },
-    ],
-  },
-  {
-    emoji: '🥛',
-    syllables: [
-      { text: 'МО', sound: 'мо' },
-      { text: 'ЛО', sound: 'ло' },
-      { text: 'КО', sound: 'ко' },
-    ],
-  },
-  {
-    emoji: '🐄',
-    syllables: [
-      { text: 'КО', sound: 'ко' },
-      { text: 'РО', sound: 'ро' },
-      { text: 'ВА', sound: 'ва' },
-    ],
-  },
-  {
-    emoji: '🐶',
-    syllables: [
-      { text: 'СО', sound: 'со' },
-      { text: 'БА', sound: 'ба' },
-      { text: 'КА', sound: 'ка' },
-    ],
-  },
-  {
-    emoji: '🐔',
-    syllables: [
-      { text: 'КУ', sound: 'ку' },
-      { text: 'РИ', sound: 'ри' },
-      { text: 'ЦА', sound: 'ца' },
-    ],
-  },
-  {
-    emoji: '🖼️',
-    syllables: [
-      { text: 'КАР', sound: 'кар' },
-      { text: 'ТИ', sound: 'ти' },
-      { text: 'НА', sound: 'на' },
-    ],
-  },
-  {
-    emoji: '🍉',
-    syllables: [
-      { text: 'АР', sound: 'ар' },
-      { text: 'БУЗ', sound: 'буз' },
-    ],
-  },
-  {
-    emoji: '🐟',
-    syllables: [
-      { text: 'РЫ', sound: 'ры' },
-      { text: 'БА', sound: 'ба' },
-    ],
-  },
-  {
-    emoji: '🌙',
-    syllables: [
-      { text: 'ЛУ', sound: 'лу' },
-      { text: 'НА', sound: 'на' },
-    ],
-  },
-  { emoji: '🏠', syllables: [{ text: 'ДОМ', sound: 'дом' }] },
-  { emoji: '🌲', syllables: [{ text: 'ЕЛЬ', sound: 'ель' }] },
-];
+const HINT_AFTER = 2; // ошибок подряд → пульс правильного слога
+const AUTO_PLACE_AFTER = 4; // ошибок подряд → ставим правильный слог сами
+const IDLE_HINT_MS = 8000; // бездействие → авто-подсказка
+const FLIGHT_MS = 420; // полёт слога от кнопки к слоту
+const FLY_BADGE_W = 60; // размер «летящего» бейджа
+const FLY_BADGE_H = 44;
 
-function shuffle<T>(arr: T[]): T[] {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
+/** Цвет слога (и его будущего слота) — палитра букв из study, по первой букве звука */
+function syllableColor(sound: string): string {
+  return LETTER_COLORS[sound[0]?.toUpperCase() ?? ''] ?? APP_THEME.accentBlue;
 }
 
 type ShuffledSyllable = {
@@ -107,39 +59,556 @@ type ShuffledSyllable = {
   used: boolean;
 };
 
+/** Состояние раунда одним объектом — placed и shuffled всегда согласованы */
+type RoundState = {
+  shuffled: ShuffledSyllable[];
+  placed: (ShuffledSyllable | null)[];
+};
+
+function shuffle<T>(arr: T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
 let nextId = 1;
 
+type TouchableOpacityRef = React.ComponentRef<typeof TouchableOpacity>;
+
+function makeRound(word: BuildWord): RoundState {
+  const shuffled: ShuffledSyllable[] = shuffle(
+    word.syllables.map((s, i) => ({
+      id: nextId++,
+      text: s.text,
+      sound: s.sound,
+      originalIndex: i,
+      used: false,
+    })),
+  );
+  return { shuffled, placed: Array(word.syllables.length).fill(null) };
+}
+
+// ─── Слот для слога ────────────────────────────────────────
+type WordSlotProps = {
+  index: number;
+  syllable: ShuffledSyllable | null;
+  isNext: boolean;
+  celebrating: boolean;
+  width: number;
+  height: number;
+  radius: number;
+  margin: number;
+  font: number;
+  /** Токен кнопки 💡 — инкремент запускает тройной пульс следующего слота */
+  pulseToken: number;
+  reduceMotion: boolean;
+  onPress: () => void;
+  /** Для measureInWindow — цель полёта слога */
+  slotRef: (el: TouchableOpacityRef | null) => void;
+};
+
+function WordSlot({
+  index,
+  syllable,
+  isNext,
+  celebrating,
+  width,
+  height,
+  radius,
+  margin,
+  font,
+  pulseToken,
+  reduceMotion,
+  onPress,
+  slotRef,
+}: WordSlotProps) {
+  // Заполнение: entrance scale 0.6 → 1 (fill 0 → 1); в победном пульсе fill уходит выше 1
+  const fill = useSharedValue(1);
+  const flash = useSharedValue(0);
+  // Пульс «следующего» слота — подсказка «сюда кладём» (не пульсирует, когда слово собрано)
+  const pulse = useSharedValue(1);
+  const prevIdRef = useRef<number | null>(syllable ? syllable.id : null);
+
+  // Слог встал: пружинка + вспышка
+  useEffect(() => {
+    const id = syllable ? syllable.id : null;
+    const appeared = id !== null && prevIdRef.current !== id;
+    prevIdRef.current = id;
+    if (!appeared) return;
+    if (reduceMotion) {
+      fill.value = 1;
+      flash.value = 0;
+      return;
+    }
+    fill.value = 0;
+    fill.value = withSpring(1, { damping: 9, stiffness: 220 });
+    flash.value = withSequence(withTiming(0.65, { duration: 90 }), withTiming(0, { duration: 260 }));
+  }, [syllable, fill, flash, reduceMotion]);
+
+  // Пульс следующего пустого слота — только пока есть куда класть
+  useEffect(() => {
+    if (!isNext || celebrating || syllable || reduceMotion) {
+      cancelAnimation(pulse);
+      pulse.value = 1;
+      return;
+    }
+    pulse.value = withRepeat(
+      withSequence(
+        withTiming(1.06, { duration: 650, easing: Easing.inOut(Easing.quad) }),
+        withTiming(1, { duration: 650, easing: Easing.inOut(Easing.quad) }),
+      ),
+      -1,
+      false,
+    );
+    return () => cancelAnimation(pulse);
+  }, [isNext, celebrating, syllable, reduceMotion, pulse]);
+
+  // Победный «хоровод» заполненных слотов
+  useEffect(() => {
+    if (!celebrating || !syllable) return;
+    if (reduceMotion) {
+      fill.value = 1;
+      return;
+    }
+    fill.value = withSequence(
+      withTiming(1.18, { duration: 260 }),
+      withTiming(1, { duration: 260 }),
+      withDelay(140, withTiming(1.18, { duration: 260 })),
+      withTiming(1, { duration: 260 }),
+    );
+  }, [celebrating, syllable, reduceMotion, fill]);
+
+  // 💡 Подсказка: тройной пульс следующего слота (по токену)
+  useEffect(() => {
+    if (!pulseToken || !isNext || syllable || reduceMotion) return;
+    fill.value = withSequence(
+      withTiming(1.18, { duration: 220 }),
+      withTiming(1, { duration: 220 }),
+      withDelay(100, withTiming(1.18, { duration: 220 })),
+      withTiming(1, { duration: 220 }),
+      withDelay(100, withTiming(1.18, { duration: 220 })),
+      withTiming(1, { duration: 220 }),
+    );
+    // Намеренно только pulseToken: реагируем на каждый инкремент кнопки 💡
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pulseToken]);
+
+  const fillStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: 0.6 + 0.4 * fill.value }, { scale: pulse.value }],
+  }));
+  const flashStyle = useAnimatedStyle(() => ({ opacity: flash.value }));
+
+  return (
+    <Reanimated.View style={fillStyle}>
+      <TouchableOpacity
+        ref={slotRef}
+        activeOpacity={0.8}
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={
+          syllable
+            ? `Слот ${index + 1}, слог ${syllable.text}. Нажми, чтобы вернуть`
+            : `Слот ${index + 1}, пустой`
+        }
+        style={[
+          styles.slot,
+          {
+            minWidth: width,
+            height,
+            borderRadius: radius,
+            marginHorizontal: margin,
+            backgroundColor: syllable ? syllableColor(syllable.sound) : APP_THEME.surfaceMuted,
+          },
+          syllable
+            ? styles.slotFilled
+            : [styles.slotEmpty, isNext && !celebrating && styles.slotNext],
+        ]}
+      >
+        {syllable ? (
+          <>
+            <Text style={[styles.slotText, { fontSize: font }]}>{syllable.text}</Text>
+            {!celebrating && <Text style={[styles.slotUndo, { fontSize: Math.max(12, font * 0.4) }]}>↩️</Text>}
+          </>
+        ) : (
+          <View style={styles.slotInner}>
+            <Text style={styles.slotNumber}>{index + 1}</Text>
+            <Text style={styles.slotDot}>•</Text>
+          </View>
+        )}
+        {syllable && !reduceMotion && (
+          <Reanimated.View
+            pointerEvents="none"
+            style={[
+              styles.slotFlash,
+              { borderRadius: radius },
+              flashStyle,
+            ]}
+          />
+        )}
+      </TouchableOpacity>
+    </Reanimated.View>
+  );
+}
+
+// ─── Кнопка слога ──────────────────────────────────────────
+type SyllableButtonProps = {
+  syl: ShuffledSyllable;
+  color: string;
+  index: number;
+  height: number;
+  radius: number;
+  margin: number;
+  font: number;
+  wrong: { id: number; token: number };
+  hintId: number | null;
+  celebrating: boolean;
+  /** Слог летит в слот — кнопка приглушена и заблокирована */
+  dimmed: boolean;
+  reduceMotion: boolean;
+  onPress: () => void;
+  onLongPress: () => void;
+  /** Для measureInWindow — стартовая точка полёта слога */
+  buttonRef: (el: View | null) => void;
+};
+
+function SyllableButton({
+  syl,
+  color,
+  index,
+  height,
+  radius,
+  margin,
+  font,
+  wrong,
+  hintId,
+  celebrating,
+  dimmed,
+  reduceMotion,
+  onPress,
+  onLongPress,
+  buttonRef,
+}: SyllableButtonProps) {
+  const enter = useSharedValue(reduceMotion ? 1 : 0);
+  const press = useSharedValue(1);
+  const used = useSharedValue(syl.used ? 1 : 0);
+  const shake = useSharedValue(0);
+  const hintPulse = useSharedValue(1);
+  // Long press (медленное произношение) — отменяет обычный тап
+  const longPressedRef = useRef(false);
+
+  // Каскадное появление при новой раздаче (key = syl.id → remount)
+  useEffect(() => {
+    if (reduceMotion) {
+      enter.value = 1;
+      return;
+    }
+    enter.value = 0;
+    enter.value = withDelay(index * 70, withSpring(1, { damping: 10, stiffness: 180 }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduceMotion]);
+
+  // «Использованная» кнопка плавно тает (остаётся призраком, чтобы ряд не прыгал)
+  useEffect(() => {
+    used.value = withTiming(syl.used ? 1 : 0, { duration: syl.used ? 260 : 120 });
+  }, [syl.used, used]);
+
+  // Тряска при промахе (по токену — повторные промахи по той же кнопке тоже трясутся)
+  useEffect(() => {
+    if (wrong.token === 0 || wrong.id !== syl.id || reduceMotion) return;
+    shake.value = withSequence(
+      withTiming(-8, { duration: 55 }),
+      withTiming(8, { duration: 55 }),
+      withTiming(-5, { duration: 55 }),
+      withTiming(0, { duration: 55 }),
+    );
+  }, [wrong, syl.id, reduceMotion, shake]);
+
+  // Подсказка: пульс правильной кнопки, пока её не поставили
+  const isHint = hintId === syl.id && !syl.used;
+  useEffect(() => {
+    if (!isHint || reduceMotion) {
+      cancelAnimation(hintPulse);
+      hintPulse.value = 1;
+      return;
+    }
+    hintPulse.value = withRepeat(
+      withSequence(withTiming(1.1, { duration: 340 }), withTiming(1, { duration: 340 })),
+      -1,
+      false,
+    );
+    return () => cancelAnimation(hintPulse);
+  }, [isHint, reduceMotion, hintPulse]);
+
+  const animStyle = useAnimatedStyle(() => ({
+    opacity: enter.value * (1 - 0.8 * used.value) * (dimmed ? 0.3 : 1),
+    transform: [
+      { scale: enter.value * press.value * hintPulse.value * (1 - 0.25 * used.value) },
+      { translateX: shake.value },
+    ],
+  }));
+
+  return (
+    <Reanimated.View style={animStyle}>
+      <Pressable
+        ref={buttonRef}
+        disabled={syl.used || celebrating || dimmed}
+        onPress={() => {
+          if (longPressedRef.current) return;
+          onPress();
+        }}
+        onLongPress={() => {
+          longPressedRef.current = true;
+          onLongPress();
+        }}
+        delayLongPress={500}
+        onPressIn={() => {
+          longPressedRef.current = false;
+          press.value = withTiming(0.92, { duration: 70 });
+        }}
+        onPressOut={() => {
+          press.value = withSpring(1, { damping: 8, stiffness: 160 });
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={`Слог ${syl.text}`}
+        style={[
+          styles.syllableButton,
+          {
+            height,
+            marginHorizontal: margin,
+            // Кнопка по содержимому: «МА» уже, чем «МАШ»
+            minWidth: 60,
+            paddingHorizontal: 18,
+            borderRadius: radius,
+            backgroundColor: color,
+          },
+          isHint && styles.syllableHint,
+        ]}
+      >
+        <Text style={[styles.syllableText, { fontSize: font }]}>{syl.text}</Text>
+      </Pressable>
+    </Reanimated.View>
+  );
+}
+
+// ─── Карточка с эмодзи (тап — услышать слово ещё раз) ─────
+type WordCardProps = {
+  word: BuildWord;
+  runKey: number;
+  emojiSize: number;
+  font: number;
+  celebrating: boolean;
+  /** Каждое 5-е слово — золотое (обводка + свечение) */
+  golden: boolean;
+  reduceMotion: boolean;
+  onPress: () => void;
+  /** Для measureInWindow — стартовая точка полёта звезды */
+  innerRef?: (el: TouchableOpacityRef | null) => void;
+};
+
+function WordCard({ word, runKey, emojiSize, font, celebrating, golden, reduceMotion, onPress, innerRef }: WordCardProps) {
+  const enter = useSharedValue(reduceMotion ? 1 : 0);
+  const pulse = useSharedValue(1);
+
+  // Пружинное появление при смене слова
+  useEffect(() => {
+    if (reduceMotion) {
+      enter.value = 1;
+      return;
+    }
+    enter.value = 0;
+    enter.value = withSpring(1, { damping: 9, stiffness: 150 });
+  }, [runKey, reduceMotion, enter]);
+
+  // Победный пульс карточки
+  useEffect(() => {
+    if (!celebrating || reduceMotion) return;
+    pulse.value = withSequence(
+      withTiming(1.18, { duration: 300 }),
+      withTiming(1, { duration: 300 }),
+      withTiming(1.18, { duration: 300 }),
+      withTiming(1, { duration: 300 }),
+    );
+  }, [celebrating, reduceMotion, pulse]);
+
+  const animStyle = useAnimatedStyle(() => ({
+    opacity: enter.value,
+    transform: [{ scale: enter.value * pulse.value }],
+  }));
+
+  return (
+    <Reanimated.View style={animStyle}>
+      <TouchableOpacity
+        ref={innerRef}
+        activeOpacity={0.85}
+        disabled={celebrating}
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`Слово ${word.text}. Нажми, чтобы услышать ещё раз`}
+        style={[styles.wordCard, golden && styles.wordCardGolden]}
+      >
+        <Text style={{ fontSize: emojiSize, lineHeight: emojiSize * 1.15 }}>{word.emoji}</Text>
+        {celebrating && (
+          <AnimatedWord
+            text={word.text}
+            runKey={runKey}
+            fontSize={font}
+            reduceMotion={reduceMotion}
+          />
+        )}
+      </TouchableOpacity>
+    </Reanimated.View>
+  );
+}
+
+// ─── Чип счётчика «эмодзи + число» ─────────────────────────
+type ScoreChipProps = {
+  emoji: string;
+  value: number;
+  minWidth: number;
+  valueSize: number;
+  label: string;
+  /** Для measureInWindow — цель полёта звезды (нужен только у чипа ⭐) */
+  innerRef?: (el: View | null) => void;
+};
+
+function ScoreChip({ emoji, value, minWidth, valueSize, label, innerRef }: ScoreChipProps) {
+  return (
+    <View
+      ref={innerRef}
+      style={[styles.chip, { minWidth }]}
+      accessibilityLabel={`${label}: ${value}`}
+    >
+      <Text style={styles.chipEmoji}>{emoji}</Text>
+      <Text style={[styles.chipValue, { fontSize: valueSize }]}>{value}</Text>
+    </View>
+  );
+}
+
+// ─── Экран ─────────────────────────────────────────────────
 export default function BuildWordScreen() {
-  const router = useRouter();
   const r = useResponsive();
+  const reduceMotion = useReduceMotion();
 
   const [wordIndex, setWordIndex] = useState(0);
-  const [shuffled, setShuffled] = useState<ShuffledSyllable[]>([]);
-  const [placed, setPlaced] = useState<(ShuffledSyllable | null)[]>([]);
+  const [round, setRound] = useState<RoundState>(() => makeRound(BUILD_WORDS[0]));
+  const [celebrating, setCelebrating] = useState(false);
+  const [hintSyllableId, setHintSyllableId] = useState<number | null>(null);
+  const [wrong, setWrong] = useState({ id: 0, token: 0 });
+  const [confettiTrigger, setConfettiTrigger] = useState(0);
   const [stars, setStars] = useState(0);
   const [sessionCount, setSessionCount] = useState(0);
   const [totalBuilt, setTotalBuilt] = useState(0);
+  /** Слог в полёте — кнопка приглушена, слот ждёт приземления */
+  const [flying, setFlying] = useState<{ id: number; text: string; color: string } | null>(null);
+  const [slotPulseToken, setSlotPulseToken] = useState(0);
+  /** Праздник: звезда летит к счётчику ⭐, бейджи золота и серии */
+  const [starFlying, setStarFlying] = useState(false);
+  const [goldenBadge, setGoldenBadge] = useState(false);
+  const [comboBadge, setComboBadge] = useState<{ text: string } | null>(null);
 
-  const word = WORDS[wordIndex];
+  // Синхронное зеркало раунда: обработчики тапов читают его, а не стейт из замыкания —
+  // быстрый второй тап никогда не видит устаревший placed/shuffled
+  const roundRef = useRef<RoundState>(round);
+
+  const setRoundSync = useCallback((next: RoundState) => {
+    roundRef.current = next;
+    setRound(next);
+  }, []);
+
+  const word = BUILD_WORDS[wordIndex];
   const totalSlots = word.syllables.length;
+  const nextEmpty = round.placed.findIndex((p) => p === null);
 
-  const shakeAnims = useRef<{ [key: number]: Animated.Value }>({});
-  const navigatingRef = useRef(false);
+  const wordIndexRef = useRef(0);
+  const celebratingRef = useRef(false);
+  const wrongStreakRef = useRef(0);
+  const queueRef = useRef<number[]>([]);
   const pendingTimeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const flyingRef = useRef(false);
+  const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const buttonRefs = useRef<Record<number, View | null>>({});
+  const slotRefs = useRef<Record<number, TouchableOpacityRef | null>>({});
+  const comboRef = useRef(0); // серия слов подряд без единой ошибки
+  const hadErrorRef = useRef(false); // в текущем слове была ошибка (для сброса серии)
+  const cardRef = useRef<TouchableOpacityRef | null>(null); // эмодзи-карточка (старт звезды)
+  const starChipRef = useRef<View | null>(null); // чип ⭐ (цель звезды)
 
-  useFocusEffect(
-    useCallback(() => {
-      refreshSoundSettings();
-      getStars().then(setStars);
-      getBestScores().then((b) => setTotalBuilt(b.buildWords ?? 0));
+  // Полёт слога: позиция через transform (правило проекта — не left/top)
+  const flyX = useSharedValue(0);
+  const flyY = useSharedValue(0);
+  const flyScale = useSharedValue(1);
+  const flyOpacity = useSharedValue(0);
 
-      return () => {
-        pendingTimeoutsRef.current.forEach(clearTimeout);
-        pendingTimeoutsRef.current = [];
-        Speech.stop();
-      };
-    }, []),
-  );
+  const flyStyle = useAnimatedStyle(() => ({
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    opacity: flyOpacity.value,
+    transform: [
+      { translateX: flyX.value - FLY_BADGE_W / 2 },
+      { translateY: flyY.value - FLY_BADGE_H / 2 },
+      { scale: flyScale.value },
+    ],
+  }));
+
+  // Праздник: вспышка экрана и полёт звезды к счётчику ⭐
+  const flashOpacity = useSharedValue(0);
+  const flashStyle = useAnimatedStyle(() => ({ opacity: flashOpacity.value }));
+  const starX = useSharedValue(0);
+  const starY = useSharedValue(0);
+  const starScale = useSharedValue(1);
+  const starOpacity = useSharedValue(0);
+  const starStyle = useAnimatedStyle(() => ({
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    opacity: starOpacity.value,
+    transform: [
+      { translateX: starX.value - 16 },
+      { translateY: starY.value - 16 },
+      { scale: starScale.value },
+    ],
+  }));
+
+  // Бейджи «🏆 +2 ⭐» и «🔥 ×N» — пружинное появление
+  const goldEnter = useSharedValue(0);
+  useEffect(() => {
+    if (!goldenBadge) {
+      goldEnter.value = 0;
+      return;
+    }
+    if (reduceMotion) {
+      goldEnter.value = 1;
+      return;
+    }
+    goldEnter.value = 0;
+    goldEnter.value = withSpring(1, { damping: 9, stiffness: 170 });
+  }, [goldenBadge, reduceMotion, goldEnter]);
+  const goldStyle = useAnimatedStyle(() => ({
+    opacity: goldEnter.value,
+    transform: [{ scale: goldEnter.value }],
+  }));
+
+  const comboEnter = useSharedValue(0);
+  useEffect(() => {
+    if (!comboBadge) {
+      comboEnter.value = 0;
+      return;
+    }
+    if (reduceMotion) {
+      comboEnter.value = 1;
+      return;
+    }
+    comboEnter.value = 0;
+    comboEnter.value = withSpring(1, { damping: 9, stiffness: 170 });
+  }, [comboBadge, reduceMotion, comboEnter]);
+  const comboStyle = useAnimatedStyle(() => ({
+    opacity: comboEnter.value,
+    transform: [{ scale: comboEnter.value }],
+  }));
 
   const schedule = useCallback((fn: () => void, ms: number) => {
     const id = setTimeout(fn, ms);
@@ -147,301 +616,645 @@ export default function BuildWordScreen() {
     return id;
   }, []);
 
-  // ─── Адаптивные размеры ────────────────────────────────
-  const paddingH = r.padding;
-  const topBarH = r.s(r.isSmall ? 44 : 52);
-  const hintH = r.s(r.isSmall ? 26 : 32);
+  const clearScheduled = useCallback(() => {
+    pendingTimeoutsRef.current.forEach(clearTimeout);
+    pendingTimeoutsRef.current = [];
+  }, []);
 
-  const emojiSize = r.s(r.isSmall ? 60 : r.isTablet ? 140 : 100);
+  /** Следующее слово — случайное, без повтора текущего и без повторов, пока очередь не кончится */
+  const pickNextWord = useCallback((current: number): number => {
+    if (queueRef.current.length === 0) {
+      const pool = BUILD_WORDS.map((_, i) => i).filter((i) => i !== current);
+      // fallback на случай единственного слова: повторяем текущее, чтобы не остаться без хода
+      queueRef.current = pool.length > 0 ? shuffle(pool) : [current];
+    }
+    return queueRef.current.shift() as number;
+  }, []);
 
-  const availW = r.width - paddingH * 2;
-  const maxSlots = Math.max(totalSlots, 3);
-  const slotGap = r.s(r.isSmall ? 6 : 10);
-  const slotByW = (availW - slotGap * (maxSlots - 1) - r.s(20)) / maxSlots;
-  const slotByH = r.height * 0.22;
-  const slotW = Math.max(50, Math.floor(Math.min(slotByW, 130)));
-  const slotH = Math.max(50, Math.floor(Math.min(slotByH, 110)));
-  const slotRadius = r.s(r.isSmall ? 12 : 20);
-  const slotFont = Math.floor(slotW * 0.45);
-
-  const buttonByW = (availW - slotGap * (maxSlots - 1) - r.s(20)) / maxSlots;
-  const buttonByH = r.height * 0.2;
-  const buttonW = Math.max(50, Math.floor(Math.min(buttonByW, 150)));
-  const buttonH = Math.max(44, Math.floor(Math.min(buttonByH, 100)));
-  const buttonRadius = r.s(r.isSmall ? 12 : 20);
-  const buttonFont = Math.floor(buttonH * 0.45);
-
-  const backBtnSize = r.s(r.isSmall ? 26 : 32);
-  const scoreBoxMinW = r.s(r.isSmall ? 55 : 72);
-  const scoreLabelSize = r.s(r.isSmall ? 8 : 10);
-  const scoreValueSize = r.s(r.isSmall ? 12 : 15);
-  const skipBtnPaddingH = r.s(r.isSmall ? 6 : 10);
-  const skipTextSize = r.s(r.isSmall ? 11 : 13);
-
-  const hintTextSize = r.s(r.isSmall ? 12 : 14);
-
-  // ─── Инициализация раунда ─────────────────────────────
-  useEffect(() => {
-    const shuffledList: ShuffledSyllable[] = shuffle(
-      word.syllables.map((s, i) => ({
-        id: nextId++,
-        text: s.text,
-        sound: s.sound,
-        originalIndex: i,
-        used: false,
-      })),
-    );
-    shuffledList.forEach((s) => {
-      shakeAnims.current[s.id] = new Animated.Value(0);
+  /** Авто-подсказка: подсветить и озвучить нужный слог (после ошибок или бездействия) */
+  const triggerHint = useCallback(() => {
+    if (celebratingRef.current) return;
+    const state = roundRef.current;
+    const nextEmpty = state.placed.findIndex((p) => p === null);
+    if (nextEmpty === -1) return;
+    const correct = state.shuffled.find((x) => !x.used && x.originalIndex === nextEmpty);
+    if (!correct) return;
+    setHintSyllableId(correct.id);
+    Speech.stop();
+    Speech.speak('Попробуй этот слог', {
+      language: 'ru-RU',
+      pitch: 1.1,
+      rate: 0.9,
     });
+  }, []);
 
-    setShuffled(shuffledList);
-    setPlaced(Array(totalSlots).fill(null));
-    navigatingRef.current = false;
-  }, [word, totalSlots]);
+  /** Таймер бездействия: 8 секунд без тапов — авто-подсказка */
+  const resetIdleTimer = useCallback(() => {
+    if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+    idleTimerRef.current = null;
+    if (celebratingRef.current) return;
+    idleTimerRef.current = setTimeout(() => {
+      idleTimerRef.current = null;
+      triggerHint();
+    }, IDLE_HINT_MS);
+  }, [triggerHint]);
 
+  /** Звезда ⭐ летит от эмодзи-карточки к счётчику звёзд (400 мс, transform) */
+  const launchStarFlight = useCallback(() => {
+    if (reduceMotion) return;
+    const card = cardRef.current;
+    const chip = starChipRef.current;
+    if (!card || !chip) return;
+    const flightWord = wordIndexRef.current;
+    card.measureInWindow((bx, by, bw, bh) => {
+      chip.measureInWindow((cx, cy, cw, ch) => {
+        if (wordIndexRef.current !== flightWord) return;
+        starX.value = bx + bw / 2;
+        starY.value = by + bh / 2;
+        starScale.value = 1;
+        starOpacity.value = 1;
+        setStarFlying(true);
+        starX.value = withTiming(cx + cw / 2, { duration: 400, easing: Easing.out(Easing.cubic) });
+        starY.value = withTiming(cy + ch / 2, { duration: 400, easing: Easing.out(Easing.cubic) });
+        starScale.value = withTiming(0.4, { duration: 400, easing: Easing.out(Easing.cubic) });
+        starOpacity.value = withDelay(320, withTiming(0, { duration: 80 }));
+        schedule(() => setStarFlying(false), 430);
+      });
+    });
+  }, [reduceMotion, schedule, starX, starY, starScale, starOpacity]);
+
+  /** Раздать новое слово: отменяет все таймеры (в т.ч. хвост победной реплики) и сбрасывает раунд */
+  const dealWord = useCallback(
+    (index: number) => {
+      clearScheduled();
+      wordIndexRef.current = index;
+      celebratingRef.current = false;
+      wrongStreakRef.current = 0;
+      const fresh = makeRound(BUILD_WORDS[index]);
+      roundRef.current = fresh;
+      setWordIndex(index);
+      setRound(fresh);
+      setCelebrating(false);
+      setHintSyllableId(null);
+      // Сброс трясочного стейта — на новом слове не должно остаться «залипшей» тряски
+      setWrong({ id: 0, token: 0 });
+      // Полёт и таймер бездействия не переживают раздачу
+      flyingRef.current = false;
+      setFlying(null);
+      setStarFlying(false);
+      setGoldenBadge(false);
+      setComboBadge(null);
+      hadErrorRef.current = false;
+      resetIdleTimer();
+    },
+    [clearScheduled, resetIdleTimer],
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      refreshSoundSettings();
+      getStars().then(setStars);
+      getBestScores().then((b) => setTotalBuilt(b.buildWords ?? 0));
+
+      // Если ушли с экрана посреди празднования — при возврате раздать слово заново
+      if (celebratingRef.current) {
+        dealWord(pickNextWord(wordIndexRef.current));
+      }
+      resetIdleTimer();
+
+      return () => {
+        clearScheduled();
+        if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+        flyingRef.current = false;
+        setFlying(null);
+        Speech.stop();
+      };
+    }, [dealWord, pickNextWord, clearScheduled, resetIdleTimer]),
+  );
+
+  // Озвучка задания в начале раунда: «Собери слово МАШИНА»
   useEffect(() => {
     schedule(() => {
       Speech.stop();
-      Speech.speak('Собери слово', {
+      Speech.speak(`Собери слово ${word.text}`, {
         language: 'ru-RU',
         pitch: 1.1,
         rate: 0.9,
       });
     }, 300);
+    // word полностью определяется wordIndex (модульный массив BUILD_WORDS)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wordIndex, schedule]);
+
+  // Подсказка «Слушай слово…» — появляется заново с каждым словом и через 5 сек тает (5.1)
+  const [hintGone, setHintGone] = useState(false);
+  const hintOpacity = useSharedValue(1);
+  const hintStyle = useAnimatedStyle(() => ({ opacity: hintOpacity.value }));
+  useEffect(() => {
+    setHintGone(false);
+    hintOpacity.value = 1;
+    if (reduceMotion) {
+      // без анимации: просто исчезает через 5 сек
+      schedule(() => {
+        hintOpacity.value = 0;
+        setHintGone(true);
+      }, 5000);
+      return;
+    }
+    schedule(() => {
+      hintOpacity.value = withTiming(0, { duration: 400 });
+    }, 5000);
+    schedule(() => setHintGone(true), 5500);
+  }, [wordIndex, schedule, reduceMotion, hintOpacity]);
+
+  /** Поставить слог в слот (общее для верного тапа и авто-подсказки) */
+  const placeSyllable = useCallback(
+    (syl: ShuffledSyllable, slotIndex: number) => {
+      wrongStreakRef.current = 0;
+      setHintSyllableId(null);
+      playSfx('correct');
+      Speech.stop();
+      Speech.speak(syl.sound, {
+        language: 'ru-RU',
+        pitch: 1.1,
+        rate: 0.8,
+      });
+      setRoundSync({
+        placed: roundRef.current.placed.map((p, i) => (i === slotIndex ? { ...syl, used: true } : p)),
+        shuffled: roundRef.current.shuffled.map((x) => (x.id === syl.id ? { ...x, used: true } : x)),
+      });
+      if (slotIndex === totalSlots - 1) {
+        // Победа — празднуем сразу здесь, а не в useEffect по форме placed
+        celebratingRef.current = true;
+        setCelebrating(true);
+
+        playSfx('win');
+        setConfettiTrigger((c) => c + 1);
+
+        // Зелёная вспышка экрана (reduceMotion — без вспышек)
+        if (!reduceMotion) {
+          flashOpacity.value = withSequence(
+            withTiming(0.3, { duration: 120 }),
+            withTiming(0, { duration: 250 }),
+          );
+        }
+
+        // Комбо: слово собрано без единой ошибки → серия растёт, иначе сброс
+        if (!hadErrorRef.current) comboRef.current += 1;
+        else comboRef.current = 0;
+        const combo = comboRef.current;
+        let bonusStars = 0;
+        if (combo === 3) {
+          bonusStars = 1;
+          setComboBadge({ text: '🔥 ×3' });
+          playSfx('star');
+        } else if (combo === 5) {
+          bonusStars = 2;
+          setComboBadge({ text: '🔥 ×5' });
+          playSfx('star');
+        } else {
+          setComboBadge(null);
+        }
+        schedule(() => setComboBadge(null), 1500);
+
+        // Каждое 5-е слово — золотое: +2 ⭐ и бейдж «🏆 +2 ⭐»
+        const isGolden = (wordIndexRef.current + 1) % 5 === 0;
+        setGoldenBadge(isGolden);
+
+        // Звезда летит от карточки к счётчику ⭐
+        launchStarFlight();
+
+        schedule(() => {
+          Speech.stop();
+          Speech.speak('Молодец! Ты собрал слово!', {
+            language: 'ru-RU',
+            pitch: 1.3,
+            rate: 1.0,
+          });
+        }, WIN_SPEECH_DELAY);
+
+        schedule(() => {
+          let delay = 0;
+          word.syllables.forEach((s) => {
+            schedule(() => {
+              Speech.speak(s.sound, {
+                language: 'ru-RU',
+                pitch: 1.1,
+                rate: 0.8,
+              });
+            }, delay);
+            delay += SYL_STEP;
+          });
+          // Слово целиком — чтобы ребёнок услышал его собранным
+          schedule(() => {
+            Speech.speak(word.text, {
+              language: 'ru-RU',
+              pitch: 1.1,
+              rate: 0.85,
+            });
+          }, delay + WHOLE_WORD_GAP);
+          // Переход — только после озвучки слова целиком
+          schedule(() => {
+            dealWord(pickNextWord(wordIndexRef.current));
+          }, delay + WHOLE_WORD_GAP + NEXT_WORD_AFTER_WORD);
+        }, SYL_SPEECH_DELAY);
+
+        (async () => {
+          const total = await addStars((isGolden ? 2 : 1) + bonusStars);
+          setStars(total);
+          const next = await incrementBestScore('buildWords', 1);
+          setTotalBuilt(next);
+          setSessionCount((s) => s + 1);
+        })();
+      }
+    },
+    [dealWord, pickNextWord, schedule, totalSlots, word, setRoundSync, reduceMotion, flashOpacity, launchStarFlight],
+  );
+
+  /** Коммит слога в слот после приземления (или сразу, если полёт не нужен) */
+  const commitPlacement = useCallback(
+    (syl: ShuffledSyllable, slotIndex: number) => {
+      flyingRef.current = false;
+      setFlying(null);
+      placeSyllable(syl, slotIndex);
+    },
+    [placeSyllable],
+  );
+
+  /** Полёт слога от кнопки к слоту; без измерений/reduceMotion — кладём сразу */
+  const startFlight = useCallback(
+    (syl: ShuffledSyllable, slotIndex: number) => {
+      if (flyingRef.current) return;
+      const btn = buttonRefs.current[syl.id];
+      const slot = slotRefs.current[slotIndex];
+      if (!btn || !slot || reduceMotion) {
+        commitPlacement(syl, slotIndex);
+        return;
+      }
+      flyingRef.current = true;
+      setFlying({ id: syl.id, text: syl.text, color: syllableColor(syl.sound) });
+      const flightWord = wordIndexRef.current; // защита от раздачи слова посреди полёта
+      btn.measureInWindow((bx, by, bw, bh) => {
+        slot.measureInWindow((sx, sy, sw, sh) => {
+          // Слово сменилось, пока шли измерения — полёт отменяется
+          if (wordIndexRef.current !== flightWord) {
+            flyingRef.current = false;
+            setFlying(null);
+            return;
+          }
+          if (bw <= 0 && bh <= 0) {
+            commitPlacement(syl, slotIndex);
+            return;
+          }
+          flyX.value = bx + bw / 2;
+          flyY.value = by + bh / 2;
+          flyScale.value = 1;
+          flyOpacity.value = 1;
+          flyX.value = withTiming(sx + sw / 2, { duration: FLIGHT_MS, easing: Easing.out(Easing.cubic) });
+          flyY.value = withTiming(sy + sh / 2, { duration: FLIGHT_MS, easing: Easing.out(Easing.cubic) });
+          flyScale.value = withSequence(
+            withTiming(1.25, { duration: 180, easing: Easing.out(Easing.quad) }),
+            withTiming(1, { duration: 240 }),
+          );
+          flyOpacity.value = withDelay(FLIGHT_MS - 80, withTiming(0, { duration: 80 }));
+          // Приземление — через общий планировщик (чистится при уходе/раздаче)
+          schedule(() => commitPlacement(syl, slotIndex), FLIGHT_MS + 20);
+        });
+      });
+    },
+    [commitPlacement, reduceMotion, schedule, flyX, flyY, flyScale, flyOpacity],
+  );
 
   const handleSyllableTap = useCallback(
     (s: ShuffledSyllable) => {
-      if (navigatingRef.current) return;
-      if (s.used) return;
+      if (celebratingRef.current) return;
+      if (flyingRef.current) return;
 
-      const nextEmpty = placed.findIndex((p) => p === null);
+      // Читаем актуальное состояние раунда из зеркала, а не из замыкания:
+      // быстрый второй тап по той же кнопке или по следующей не получает стейл
+      const state = roundRef.current;
+      const live = state.shuffled.find((x) => x.id === s.id);
+      if (!live || live.used) return;
+      const nextEmpty = state.placed.findIndex((p) => p === null);
       if (nextEmpty === -1) return;
 
-      const isCorrect = s.originalIndex === nextEmpty;
+      if (s.originalIndex === nextEmpty) {
+        resetIdleTimer();
+        startFlight(live, nextEmpty);
+        return;
+      }
 
-      if (isCorrect) {
-        playSfx('correct');
-        Speech.stop();
-        Speech.speak(s.sound, {
-          language: 'ru-RU',
-          pitch: 1.1,
-          rate: 0.8,
-        });
+      // Промах: мягкая реакция без словесного «Не так»
+      const misses = wrongStreakRef.current + 1;
+      resetIdleTimer();
 
-        const newPlaced = [...placed];
-        newPlaced[nextEmpty] = s;
-        setPlaced(newPlaced);
-
-        const newShuffled = shuffled.map((x) => (x.id === s.id ? { ...x, used: true } : x));
-        setShuffled(newShuffled);
-      } else {
-        playSfx('wrong');
-        Speech.stop();
-        Speech.speak('Не так', {
-          language: 'ru-RU',
-          pitch: 1.0,
-          rate: 1.0,
-        });
-
-        const anim = shakeAnims.current[s.id];
-        if (anim) {
-          anim.setValue(0);
-          Animated.sequence([
-            Animated.timing(anim, { toValue: 1, duration: 60, useNativeDriver: true }),
-            Animated.timing(anim, { toValue: -1, duration: 60, useNativeDriver: true }),
-            Animated.timing(anim, { toValue: 1, duration: 60, useNativeDriver: true }),
-            Animated.timing(anim, { toValue: 0, duration: 60, useNativeDriver: true }),
-          ]).start();
+      if (misses >= AUTO_PLACE_AFTER) {
+        // Не наказываем — ставим правильный слог сами с той же анимацией
+        const correct = state.shuffled.find((x) => !x.used && x.originalIndex === nextEmpty);
+        if (correct) {
+          startFlight(correct, nextEmpty);
         }
+        return;
+      }
+
+      wrongStreakRef.current = misses;
+      hadErrorRef.current = true;
+      playSfx('wrong');
+      setWrong((prev) => ({ id: s.id, token: prev.token + 1 }));
+
+      if (misses >= HINT_AFTER) {
+        triggerHint();
       }
     },
-    [placed, shuffled],
+    [startFlight, triggerHint, resetIdleTimer],
   );
 
-  useEffect(() => {
-    if (placed.length === 0) return;
-    if (placed.every((p) => p !== null) && !navigatingRef.current) {
-      navigatingRef.current = true;
+  /** Long press на слоге — медленное произношение */
+  const handleSyllableLongPress = useCallback(
+    (s: ShuffledSyllable) => {
+      if (celebratingRef.current || flyingRef.current) return;
+      const live = roundRef.current.shuffled.find((x) => x.id === s.id);
+      if (!live || live.used) return;
+      Speech.stop();
+      Speech.speak(live.sound, {
+        language: 'ru-RU',
+        pitch: 1.1,
+        rate: 0.5,
+      });
+      resetIdleTimer();
+    },
+    [resetIdleTimer],
+  );
 
-      playSfx('win');
-
-      schedule(() => {
+  /** Тап по заполненному слоту — вернуть слог в ряд (undo); по пустому — озвучить номер слота */
+  const handleSlotPress = useCallback(
+    (slotIndex: number) => {
+      if (celebratingRef.current) return;
+      const p = roundRef.current.placed[slotIndex];
+      resetIdleTimer();
+      if (!p) {
+        // Пустой слот: только озвучка, ничего не заполняет
         Speech.stop();
-        Speech.speak('Молодец! Ты собрал слово!', {
+        Speech.speak(`Слот ${slotIndex + 1}`, {
           language: 'ru-RU',
-          pitch: 1.3,
-          rate: 1.0,
+          pitch: 1.1,
+          rate: 0.9,
         });
-      }, 200);
+        return;
+      }
+      playSfx('click');
+      setHintSyllableId(null);
+      setRoundSync({
+        placed: roundRef.current.placed.map((x, i) => (i === slotIndex ? null : x)),
+        shuffled: roundRef.current.shuffled.map((x) => (x.id === p.id ? { ...x, used: false } : x)),
+      });
+    },
+    [setRoundSync, resetIdleTimer],
+  );
 
-      (async () => {
-        const total = await addStars(1);
-        setStars(total);
-        const next = await incrementBestScore('buildWords', 1);
-        setTotalBuilt(next);
-        setSessionCount((s) => s + 1);
-      })();
-
-      schedule(() => {
-        let delay = 0;
-        word.syllables.forEach((syl) => {
-          schedule(() => {
-            Speech.speak(syl.sound, {
-              language: 'ru-RU',
-              pitch: 1.1,
-              rate: 0.8,
-            });
-          }, delay);
-          delay += 700;
-        });
-
-        schedule(() => {
-          setWordIndex((i) => (i + 1) % WORDS.length);
-        }, delay + 900);
-      }, 1500);
-    }
-  }, [placed, word.syllables, schedule]);
-
+  /** «Другое слово» — во время празднования заблокирована (переход идёт сам, по таймеру реплики) */
   const handleSkip = useCallback(() => {
-    if (navigatingRef.current) return;
+    if (celebratingRef.current) return;
     playSfx('click');
     Speech.stop();
-    setWordIndex((i) => (i + 1) % WORDS.length);
-  }, []);
+    dealWord(pickNextWord(wordIndexRef.current));
+  }, [dealWord, pickNextWord]);
+
+  /** Тап по картинке — услышать слово ещё раз */
+  const handleWordPress = useCallback(() => {
+    if (celebratingRef.current) return;
+    Speech.stop();
+    Speech.speak(word.text, {
+      language: 'ru-RU',
+      pitch: 1.1,
+      rate: 0.85,
+    });
+    resetIdleTimer();
+  }, [word, resetIdleTimer]);
+
+  /** Кнопка 💡: медленно озвучить нужный слог + тройной пульс его слота */
+  const handleHintButton = useCallback(() => {
+    if (celebratingRef.current || flyingRef.current) return;
+    const state = roundRef.current;
+    const nextEmpty = state.placed.findIndex((p) => p === null);
+    if (nextEmpty === -1) return;
+    const correct = state.shuffled.find((x) => !x.used && x.originalIndex === nextEmpty);
+    if (!correct) return;
+    Speech.stop();
+    Speech.speak(correct.sound, {
+      language: 'ru-RU',
+      pitch: 1.1,
+      rate: 0.6,
+    });
+    setHintSyllableId(correct.id);
+    setSlotPulseToken((t) => t + 1);
+    Haptics.selectionAsync().catch(() => {});
+    resetIdleTimer();
+  }, [resetIdleTimer]);
+
+  /** Кнопка «🎵 Стих» — прочитать стих про собранное слово */
+  const handleVersePress = useCallback(() => {
+    if (!word.verse) return;
+    Speech.stop();
+    Speech.speak(word.verse, {
+      language: 'ru-RU',
+      pitch: 1.1,
+      rate: 0.85,
+    });
+  }, [word]);
+
+  // Свайп влево по области карточки — следующее слово (порог 60px, угол < 30°)
+  const swipeResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, g) =>
+          Math.abs(g.dx) > 24 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
+        onPanResponderRelease: (_, g) => {
+          if (g.dx < -60 && Math.abs(g.dy) < Math.abs(g.dx) * 0.577) {
+            if (!celebratingRef.current) {
+              handleSkip();
+            }
+          }
+        },
+      }),
+    [handleSkip],
+  );
+
+  // ─── Адаптивные размеры ────────────────────────────────
+  const paddingH = r.padding;
+  const topBarH = r.s(r.isSmall ? 44 : 52);
+  const hintH = r.s(r.isSmall ? 26 : 32);
+
+  const emojiSize = r.s(r.isSmall ? 72 : r.isTablet ? 150 : 110);
+  const cardFont = r.s(r.isSmall ? 18 : 26);
+
+  const availW = r.width - paddingH * 2;
+  const maxSlots = Math.max(totalSlots, 3);
+  const slotByH = r.height * 0.22;
+  // Ширина слота: минимум 44 (детская тап-зона), потолок 96; зазор = margin × 2 на слот
+  const slotMargin = 5;
+  const slotW = Math.max(44, Math.min(Math.floor((availW - slotMargin * 2 * maxSlots) / maxSlots), 96));
+  // Защита от переполнения: если ряд не влезает — зазор между слотами 6px, ширину слота не трогаем
+  const rowOverflow = slotW * maxSlots + slotMargin * 2 * maxSlots > availW;
+  const slotGap = rowOverflow ? 3 : slotMargin;
+  const slotH = Math.max(50, Math.floor(Math.min(slotByH, 110)));
+  const slotFont = Math.floor(slotW * 0.45);
+
+  const buttonByH = r.height * 0.2;
+  const buttonH = Math.max(44, Math.floor(Math.min(buttonByH, 100)));
+  const buttonFont = Math.floor(buttonH * 0.45);
+  const slotRadius = r.isSmall ? SIZES.radiusSm : SIZES.radiusLg;
+  const buttonRadius = slotRadius;
+
+  const chipMinW = r.s(r.isSmall ? 52 : 68);
+  // Значения счётчиков крупные: 18 (обычный), 16 (small) — не мельче
+  const chipValueSize = r.isSmall ? 16 : 18;
+  const skipSize = r.isSmall ? 48 : 52;
+
+  const hintTextSize = r.s(r.isSmall ? 12 : 14);
+  const mascotSize = r.s(r.isSmall ? 40 : 56);
+  const bannerHeight = r.isWeb ? 56 : 0;
+  const hintBtnSize = 44; // кнопка 💡 по ТЗ — 44px
+  // Маскот живёт ВЫШЕ ряда кнопок слогов (не перекрывает их даже на маленьких экранах)
+  const mascotBottom = (r.isSmall ? 16 : 24) + buttonH + bannerHeight;
+
+  const mascotPose: MascotPose = celebrating ? 'happy' : hintSyllableId !== null ? 'hint' : 'idle';
+  // Каждое 5-е слово — золотое (+2 ⭐ и бейдж)
+  const isGolden = (wordIndex + 1) % 5 === 0;
 
   return (
     <GradientBackground>
       <SafeAreaView style={styles.safeArea}>
-        {/* Шапка */}
+        {/* Шапка: назад · счётчики · другое слово */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
           <BackButton />
 
-          <View
-            style={[
-              styles.scoreBox,
-              {
-                minWidth: scoreBoxMinW,
-                paddingHorizontal: r.s(8),
-                paddingVertical: r.s(3),
-                borderRadius: r.s(12),
-                marginHorizontal: r.s(2),
-              },
-            ]}
-          >
-            <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Сейчас</Text>
-            <Text style={[styles.scoreValue, { fontSize: scoreValueSize }]}>{sessionCount}</Text>
+          <View style={styles.chipsRow}>
+            <ScoreChip
+              emoji="✅"
+              value={sessionCount}
+              minWidth={chipMinW}
+              valueSize={chipValueSize}
+              label="Собрано слов за игру"
+            />
+            <ScoreChip
+              emoji="🏅"
+              value={totalBuilt}
+              minWidth={chipMinW}
+              valueSize={chipValueSize}
+              label="Всего собрано слов"
+            />
+            <ScoreChip
+              emoji="⭐"
+              value={stars}
+              minWidth={chipMinW}
+              valueSize={chipValueSize}
+              label="Звёзды"
+              innerRef={(el) => {
+                starChipRef.current = el;
+              }}
+            />
           </View>
 
-          <View
-            style={[
-              styles.scoreBox,
-              {
-                minWidth: scoreBoxMinW,
-                paddingHorizontal: r.s(8),
-                paddingVertical: r.s(3),
-                borderRadius: r.s(12),
-                marginHorizontal: r.s(2),
-              },
-            ]}
-          >
-            <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Всего</Text>
-            <Text
-              style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.starDark }]}
-            >
-              🏅 {totalBuilt}
-            </Text>
-          </View>
-
-          <View
-            style={[
-              styles.scoreBox,
-              {
-                minWidth: scoreBoxMinW,
-                paddingHorizontal: r.s(8),
-                paddingVertical: r.s(3),
-                borderRadius: r.s(12),
-                marginHorizontal: r.s(2),
-              },
-            ]}
-          >
-            <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Звёзды</Text>
-            <Text
-              style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.starDark }]}
-            >
-              ⭐ {stars}
-            </Text>
-          </View>
-
-          <TouchableOpacity
-            style={[
-              styles.skipButton,
-              {
-                paddingHorizontal: skipBtnPaddingH,
-                height: topBarH,
-                justifyContent: 'center',
-              },
-            ]}
-            onPress={handleSkip}
-          >
-            <Text
-              style={{ fontSize: skipTextSize, color: APP_THEME.textSecondary, fontWeight: '600' }}
-            >
-              Другое →
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Подсказка */}
-        <Text
-          style={[
-            styles.hint,
-            {
-              fontSize: hintTextSize,
-              height: hintH,
-              lineHeight: hintH,
-            },
-          ]}
-        >
-          Тапни на слоги в правильном порядке
-        </Text>
-
-        {/* Эмодзи */}
-        <View style={styles.emojiArea}>
-          <Text style={{ fontSize: emojiSize }}>{word.emoji}</Text>
-        </View>
-
-        {/* Слоты под слоги */}
-        <View
-          style={[
-            styles.slotsRow,
-            {
-              marginBottom: r.s(10),
-              minHeight: slotH,
-            },
-          ]}
-        >
-          {placed.map((p, i) => (
-            <View
-              key={i}
+          <View style={styles.headerButtons}>
+            <TouchableOpacity
               style={[
-                styles.slot,
+                styles.skipButton,
+                { width: hintBtnSize, height: hintBtnSize, borderRadius: SIZES.radiusRound, marginRight: 6 },
+              ]}
+              onPress={handleHintButton}
+              accessibilityRole="button"
+              accessibilityLabel="Подсказка"
+            >
+              <Text style={{ fontSize: r.s(r.isSmall ? 18 : 22) }}>💡</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.skipButton, { width: skipSize, height: skipSize, borderRadius: SIZES.radiusRound }]}
+              onPress={handleSkip}
+              accessibilityRole="button"
+              accessibilityLabel="Другое слово"
+            >
+              <Text style={{ fontSize: r.s(r.isSmall ? 20 : 24) }}>🔄</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Подсказка (для родителей — дети не читают, задание озвучено); через 5 сек тает */}
+        {!hintGone && (
+          <Reanimated.View style={hintStyle} pointerEvents="none">
+            <Text
+              style={[
+                styles.hint,
                 {
-                  minWidth: slotW,
-                  height: slotH,
-                  marginHorizontal: slotGap / 2,
-                  borderRadius: slotRadius,
+                  fontSize: hintTextSize,
+                  height: hintH,
+                  lineHeight: hintH,
                 },
-                p ? styles.slotFilled : styles.slotEmpty,
               ]}
             >
-              {p ? (
-                <Text style={[styles.slotText, { fontSize: slotFont }]}>{p.text}</Text>
-              ) : (
-                <Text style={[styles.slotPlaceholder, { fontSize: slotFont }]}>•</Text>
-              )}
+              Слушай слово и тапай слоги по порядку
+            </Text>
+          </Reanimated.View>
+        )}
+
+        {/* Эмодзи-карточка: тап — услышать слово ещё раз; свайп влево — другое слово */}
+        <View style={styles.emojiArea} {...swipeResponder.panHandlers}>
+          <WordCard
+            word={word}
+            runKey={wordIndex}
+            emojiSize={emojiSize}
+            font={cardFont}
+            celebrating={celebrating}
+            golden={isGolden}
+            reduceMotion={reduceMotion}
+            onPress={handleWordPress}
+            innerRef={(el) => {
+              cardRef.current = el;
+            }}
+          />
+          {/* Стих про собранное слово — только на празднике */}
+          {celebrating && word.verse && (
+            <TouchableOpacity
+              style={[styles.verseButton, { marginTop: r.s(10) }]}
+              onPress={handleVersePress}
+              accessibilityRole="button"
+              accessibilityLabel="Послушать стих про слово"
+            >
+              <Text style={styles.verseButtonText}>🎵 Стих</Text>
+            </TouchableOpacity>
+          )}
+          {/* Бейдж «золотого» слова — над карточкой */}
+          {goldenBadge && (
+            <View pointerEvents="none" style={styles.goldBadgeRow}>
+              <Reanimated.View style={[styles.goldBadge, goldStyle]}>
+                <Text style={styles.goldBadgeText}>🏆 +2 ⭐</Text>
+              </Reanimated.View>
             </View>
+          )}
+        </View>
+
+        {/* Слоты под слоги (тап по заполненному — вернуть слог) */}
+        <View style={[styles.slotsRow, { marginBottom: r.s(10), minHeight: slotH }]}>
+          {round.placed.map((p, i) => (
+            <WordSlot
+              key={i}
+              index={i}
+              syllable={p}
+              isNext={i === nextEmpty}
+              celebrating={celebrating}
+              width={slotW}
+              height={slotH}
+              radius={slotRadius}
+              margin={slotGap}
+              font={slotFont}
+              pulseToken={slotPulseToken}
+              reduceMotion={reduceMotion}
+              onPress={() => handleSlotPress(i)}
+              slotRef={(el) => {
+                slotRefs.current[i] = el;
+              }}
+            />
           ))}
         </View>
 
@@ -455,46 +1268,74 @@ export default function BuildWordScreen() {
             },
           ]}
         >
-          {shuffled.map((s) => {
-            const shake = shakeAnims.current[s.id];
-            const translateX = shake
-              ? shake.interpolate({
-                  inputRange: [-1, 1],
-                  outputRange: [-8, 8],
-                })
-              : 0;
-            return (
-              <Animated.View key={s.id} style={{ transform: [{ translateX }] }}>
-                <TouchableOpacity
-                  activeOpacity={0.7}
-                  onPress={() => handleSyllableTap(s)}
-                  disabled={s.used}
-                  style={[
-                    styles.syllableButton,
-                    {
-                      minWidth: buttonW,
-                      height: buttonH,
-                      paddingHorizontal: r.s(r.isSmall ? 10 : 18),
-                      marginHorizontal: slotGap / 2,
-                      borderRadius: buttonRadius,
-                    },
-                    s.used && styles.syllableUsed,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.syllableText,
-                      { fontSize: buttonFont },
-                      s.used && styles.syllableTextUsed,
-                    ]}
-                  >
-                    {s.text}
-                  </Text>
-                </TouchableOpacity>
-              </Animated.View>
-            );
-          })}
+          {round.shuffled.map((s, i) => (
+            <SyllableButton
+              key={s.id}
+              syl={s}
+              index={i}
+              color={syllableColor(s.sound)}
+              height={buttonH}
+              radius={buttonRadius}
+              margin={slotGap}
+              font={buttonFont}
+              wrong={wrong}
+              hintId={hintSyllableId}
+              celebrating={celebrating}
+              dimmed={flying?.id === s.id}
+              reduceMotion={reduceMotion}
+              onPress={() => handleSyllableTap(s)}
+              onLongPress={() => handleSyllableLongPress(s)}
+              buttonRef={(el) => {
+                buttonRefs.current[s.id] = el;
+              }}
+            />
+          ))}
         </View>
+
+        {/* Зелёная вспышка при победе — под маскотом и конфетти */}
+        <Reanimated.View pointerEvents="none" style={[styles.winFlash, flashStyle]} />
+
+        {/* «Летящий» слог — поверх всего, приземляется в слот (этап 3) */}
+        {flying && (
+          <Reanimated.View
+            pointerEvents="none"
+            style={[styles.flyBadge, flyStyle, { backgroundColor: flying.color }]}
+          >
+            <Text style={styles.flyText}>{flying.text}</Text>
+          </Reanimated.View>
+        )}
+
+        {/* Звезда летит от карточки к счётчику ⭐ */}
+        {starFlying && (
+          <Reanimated.View pointerEvents="none" style={[styles.flyStar, starStyle]}>
+            <Text style={styles.flyStarText}>⭐</Text>
+          </Reanimated.View>
+        )}
+
+        {/* Бейдж серии 🔥 — рядом со счётчиком ⭐ */}
+        {comboBadge && (
+          <Reanimated.View
+            pointerEvents="none"
+            style={[
+              styles.comboBadge,
+              comboStyle,
+              { right: paddingH + hintBtnSize + skipSize + 12, top: topBarH + 6 },
+            ]}
+          >
+            <Text style={styles.comboBadgeText}>{comboBadge.text}</Text>
+          </Reanimated.View>
+        )}
+
+        {/* Котёнок-маскот: радуется победе, подсказывает при затруднении */}
+        <View pointerEvents="none" style={{ position: 'absolute', left: r.s(8), bottom: mascotBottom }}>
+          <Mascot pose={mascotPose} size={mascotSize} reduceMotion={reduceMotion} />
+        </View>
+
+        {/* Баннер Яндекс-рекламы — только на вебе (как в других играх) */}
+        {r.isWeb && <AdBanner height={bannerHeight} />}
+
+        {/* Конфетти при победе (общий компонент из study) */}
+        <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
       </SafeAreaView>
     </GradientBackground>
   );
@@ -508,15 +1349,40 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
 
-  scoreBox: {
+  chipsRow: {
+    flexDirection: 'row',
     alignItems: 'center',
+  },
+  headerButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: SIZES.radiusSm,
+    marginHorizontal: 2,
     backgroundColor: APP_THEME.surface,
     ...SIZES.shadowSm,
   },
-  scoreLabel: { color: APP_THEME.textSecondary },
-  scoreValue: { fontWeight: 'bold', color: APP_THEME.accentBlue },
+  chipEmoji: { fontSize: 14 },
+  chipValue: {
+    fontWeight: 'bold',
+    fontSize: 16,
+    color: APP_THEME.textPrimary,
+  },
 
-  skipButton: { alignItems: 'flex-end' },
+  skipButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: APP_THEME.surface,
+    marginLeft: 4,
+    ...SIZES.shadowMd,
+  },
 
   hint: {
     textAlign: 'center',
@@ -527,6 +1393,39 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  wordCard: {
+    alignItems: 'center',
+    backgroundColor: APP_THEME.surface,
+    borderRadius: SIZES.radiusXl,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderWidth: 3,
+    borderColor: APP_THEME.accentGold,
+    ...SIZES.shadowMd,
+  },
+  wordCardGolden: {
+    borderColor: APP_THEME.goldBright,
+    boxShadow: [{ offsetX: 0, offsetY: 4, blurRadius: 10, color: APP_THEME.shadowGoldColor }],
+  },
+  goldBadgeRow: {
+    position: 'absolute',
+    top: 4,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+  },
+  goldBadge: {
+    backgroundColor: APP_THEME.goldBright,
+    borderRadius: SIZES.radiusRound,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    boxShadow: [{ offsetX: 0, offsetY: 3, blurRadius: 8, color: APP_THEME.shadowGoldColor }],
+  },
+  goldBadgeText: {
+    fontWeight: 'bold',
+    fontSize: 14,
+    color: APP_THEME.surface,
   },
 
   slotsRow: {
@@ -544,16 +1443,46 @@ const styles = StyleSheet.create({
     borderColor: APP_THEME.borderWarm,
     borderStyle: 'dashed',
   },
+  slotNext: {
+    borderColor: APP_THEME.accentBlue,
+  },
   slotFilled: {
-    backgroundColor: APP_THEME.accentGreen,
     ...SIZES.shadowMd,
   },
   slotText: {
     fontWeight: 'bold',
     color: APP_THEME.surface,
   },
-  slotPlaceholder: {
+  slotInner: {
+    flex: 1,
+    width: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  slotNumber: {
+    position: 'absolute',
+    top: 4,
+    left: 6,
+    fontSize: 12,
+    fontWeight: '600',
+    color: APP_THEME.slotNumberText,
+  },
+  slotDot: {
     color: APP_THEME.borderWarm,
+  },
+  slotUndo: {
+    position: 'absolute',
+    top: 2,
+    right: 4,
+    opacity: 0.7,
+  },
+  slotFlash: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: APP_THEME.flashWhite,
   },
 
   syllablesRow: {
@@ -562,21 +1491,75 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   syllableButton: {
-    backgroundColor: APP_THEME.accentBlue,
     justifyContent: 'center',
     alignItems: 'center',
+    borderWidth: 3,
+    borderColor: 'transparent',
     ...SIZES.shadowMd,
   },
-  syllableUsed: {
-    backgroundColor: APP_THEME.surfaceMuted,
-    opacity: 0.4,
-    boxShadow: 'none',
+  syllableHint: {
+    borderColor: APP_THEME.accentGold,
   },
   syllableText: {
     fontWeight: 'bold',
     color: APP_THEME.surface,
   },
-  syllableTextUsed: {
-    color: APP_THEME.textMuted,
+  flyBadge: {
+    width: FLY_BADGE_W,
+    height: FLY_BADGE_H,
+    borderRadius: SIZES.radiusMd,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...SIZES.shadowMd,
+  },
+  flyText: {
+    fontWeight: 'bold',
+    fontSize: 20,
+    color: APP_THEME.surface,
+  },
+  winFlash: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: APP_THEME.winFlash,
+  },
+  flyStar: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    width: 32,
+    height: 32,
+  },
+  flyStarText: {
+    fontSize: 30,
+  },
+  comboBadge: {
+    position: 'absolute',
+    backgroundColor: APP_THEME.accentOrange,
+    borderRadius: SIZES.radiusRound,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    ...SIZES.shadowMd,
+  },
+  comboBadgeText: {
+    fontWeight: 'bold',
+    fontSize: 13,
+    color: APP_THEME.surface,
+  },
+  verseButton: {
+    backgroundColor: APP_THEME.surface,
+    borderRadius: SIZES.radiusRound,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderWidth: 2,
+    borderColor: APP_THEME.accentGold,
+    ...SIZES.shadowSm,
+  },
+  verseButtonText: {
+    fontWeight: 'bold',
+    fontSize: 15,
+    color: APP_THEME.textPrimary,
   },
 });
