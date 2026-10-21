@@ -82,6 +82,18 @@ export const APP_THEME = {
   nightBoardBg: '#1A1A2E', // тёмный холст
   nightGrid: '#2A2A4E', // линии сетки ночью
 
+  // ─── Погоды змейки (snake, этап погод): фон холста и сетка ──
+  snakeGridSand: '#D4B896', // тёплая песочная сетка — «Солнце» и «Осень»
+  weatherRainBoard: '#E8F4FF', // «Дождь»: голубой холст
+  weatherRainGrid: '#A8C8F8', // «Дождь»: сетка
+  weatherSnowBoard: '#F0F8FF', // «Снег»: снежно-белый холст
+  weatherSnowGrid: '#C8E0F8', // «Снег»: сетка
+  weatherFogBoard: '#F0F0F0', // «Туман»: серый холст
+  weatherFogGrid: '#D0D0D0', // «Туман»: сетка
+  weatherAutumnBoard: '#FFF3E0', // «Осень»: тёплый холст
+  weatherFogBand: 'rgba(255, 255, 255, 0.4)', // полосы тумана
+  weatherSunRay: '#FFD870', // лучи «Солнца» (прозрачность анимируется в слое)
+
   // ─── Скины змейки (snake, 3.2) ────────────────────────
   rainbowColors: ['#FF6B6B', '#FFB800', '#6BCB77', '#4D96FF', '#A66DD4'], // скин «Радуга»
   fireHead: '#E53935', // скин «Огонь»: голова
