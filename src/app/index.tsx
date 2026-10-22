@@ -49,7 +49,7 @@ type GameEntry = {
 const GAMES: GameEntry[] = [
   { id: 'study', title: 'Алфавит', emoji: '📚', color: APP_THEME.accentBlue, route: '/study' },
   { id: 'bubbles', title: 'Шарики', emoji: '🫧', color: APP_THEME.accentPurple, route: '/bubbles' },
-  { id: 'match3', title: '3 в ряд', emoji: '🧩', color: APP_THEME.accentCyan, route: '/match3' },
+  { id: 'match3', title: '3 в ряд', emoji: '💎', color: APP_THEME.accentCyan, route: '/match3' },
   { id: 'game', title: 'Найди букву', emoji: '🎮', color: APP_THEME.accentRed, route: '/game' },
   { id: 'syllables', title: 'Слоги', emoji: '📖', color: APP_THEME.accentGreen, route: '/syllables' },
   { id: 'build-word', title: 'Собери слово', emoji: '🧱', color: APP_THEME.accentDeepOrange, route: '/build-word' },
@@ -69,6 +69,7 @@ const GAMES: GameEntry[] = [
     route: '/trace-letter',
   },
   { id: 'snake', title: 'Змейка', emoji: '🐍', color: APP_THEME.accentSeaGreen, route: '/snake' },
+  { id: 'mosaic', title: 'Мозаика', emoji: '🧩', color: APP_THEME.accentIndigo, route: '/mosaic' },
 ];
 
 // ─── Константы масштаба для веба ────────────────────────
@@ -85,7 +86,7 @@ type CategoryDef = {
 
 const GAME_CATEGORIES: CategoryDef[] = [
   { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'trace-letter'] },
-  { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'memory', 'snake'] },
+  { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'mosaic', 'memory', 'snake'] },
   { emoji: '📖', label: 'Читаем', gameIds: ['syllables', 'build-word'] },
 ];
 
@@ -100,6 +101,7 @@ const BEST_SCORE_KEY: Record<string, keyof BestScores> = {
   memory: 'memoryMoves',
   'trace-letter': 'traceLetters',
   snake: 'snakeWords',
+  mosaic: 'mosaicWords',
 };
 
 // ─── Подсказки доступности ──────────────────────────────
@@ -114,6 +116,7 @@ const GAME_HINTS: Record<string, string> = {
   memory: 'Найди пары карточек',
   'trace-letter': 'Обведи букву пальцем',
   snake: 'Веди змейку и собирай буквы слова',
+  mosaic: 'Собери картинку из кусочков',
 };
 
 // ─── Кнопка игры с пружинной анимацией и визуальным состоянием ──

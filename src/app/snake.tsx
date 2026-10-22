@@ -29,9 +29,10 @@ import {
   PanResponder,
   TouchableOpacity,
 } from 'react-native';
-import type { GestureResponderEvent } from 'react-native';import Animated, {
+import type { GestureResponderEvent, ViewStyle } from 'react-native';import Animated, {
   useSharedValue,
   useAnimatedStyle,
+  useAnimatedProps,
   useAnimatedReaction,
   useFrameCallback,
   runOnJS,
@@ -63,6 +64,7 @@ import {
 } from '../utils/storage';
 import { pickSnakeWeather, type SnakeWeather, type SnakeWeatherKey } from '../data/snakeWeather';
 import SnakeWeatherLayer from '../components/snake/WeatherLayer';
+import Svg, { Circle } from 'react-native-svg'; // 2.5: круговой прогресс кубика
 
 // ─────────────────────────────────────────────────────────
 // ТИПЫ
@@ -135,8 +137,8 @@ type Trail = { id: number; pos: PixelPoint; color: string };
 type ObstacleType = 'water' | 'stone' | 'mud' | 'sticky';
 type Obstacle = { id: number; x: number; y: number; type: ObstacleType; moving: boolean };
 
-/** Этап 2: вид награды событийного кубика */
-type EventCubeKind = 'stars' | 'speed' | 'multiplier' | 'grow' | 'target' | 'skin';
+/** Этап 2 (2.6): вид награды событийного кубика — ТРИ вида: ⭐ / ⚡ / 🎈 */
+type EventCubeKind = 'stars' | 'speed' | 'grow';
 
 /** Этап 3: событийный кубик 🎁 — ребёнок тапает N раз за время жизни → награда */
 type EventCube = {
@@ -228,6 +230,46 @@ type WordLevel = 1 | 2 | 3;
 /** Уровень ограничивает максимальную длину слова: 1 → 3 буквы, 2 → 4, 3 → все */
 const LEVEL_MAX_LEN: Record<WordLevel, number> = { 1: 3, 2: 4, 3: 99 };
 
+/**
+ * 3.2: какие механики включены на каждом уровне слов. Первый раунд сессии
+ * (3.1 онбординг) ВСЕГДА пустой — без кота/луж/кубиков/погоды, темп 600 мс.
+ */
+const MECHANICS_BY_LEVEL: Record<
+  WordLevel,
+  {
+    obstacles: number; // сколько лужиц
+    stickyChance: number; // шанс паутины
+    cat: boolean;
+    walls: boolean;
+    portals: boolean;
+    cubes: boolean;
+    weather: boolean;
+  }
+> = {
+  1: { obstacles: 2, stickyChance: 0, cat: false, walls: false, portals: false, cubes: false, weather: false },
+  2: { obstacles: 3, stickyChance: 0.2, cat: true, walls: false, portals: true, cubes: true, weather: true },
+  3: { obstacles: 3, stickyChance: 0.2, cat: true, walls: true, portals: true, cubes: true, weather: true },
+};
+
+/** 3.1: пустой набор механик — раунд онбординга (голый холст) */
+const EMPTY_MECHANICS: {
+  obstacles: number;
+  stickyChance: number;
+  cat: boolean;
+  walls: boolean;
+  portals: boolean;
+  cubes: boolean;
+  weather: boolean;
+} = {
+  obstacles: 0,
+  stickyChance: 0,
+  cat: false,
+  walls: false,
+  portals: false,
+  cubes: false,
+  weather: false,
+};
+
 /** Слово будущего раунда: фильтр по уровню, без повтора предыдущего (3.1) */
 function pickRandomWord(exclude: GameWord | undefined, maxLen: number): GameWord {
   const byLen = WORDS.filter((w) => w.word.length <= maxLen);
@@ -250,47 +292,16 @@ const SKINS: { key: Skin; label: string }[] = [
 ];
 
 /**
- * Этап 2: события из зелёного блока — тап по кубику 🎁 запускает случайное
- * событие: временный эффект на N секунд (durationMs > 0) или до естественного
- * конца (durationMs = 0: до конца раунда / до N съеденных букв).
- * Эти события ЖИВУТ В ПАНЕЛИ и не зависят от кубиков на холсте
- * (stars/speed/multiplier) — те остаются как были.
+ * Этап 2 (2.6): панельные события (winter/lightning/disco/colorChange/
+ * magnet/starRain) УДАЛЕНЫ — победа над «событийным шумом». Магнит остаётся
+ * отдельным предметом на поле (magnetPos), молния — кубик-кнопка в панели.
  */
-type SnakeEventKey =
-  | 'winter'
-  | 'lightning'
-  | 'disco'
-  | 'colorChange'
-  | 'magnet'
-  | 'starRain';
 
-type SnakeEvent = {
-  key: SnakeEventKey;
-  label: string; // озвучка + бейдж активного события
-  emoji: string;
-  durationMs: number; // 0 — до конца раунда / до израсходования
-};
-
-const SNAKE_EVENTS: SnakeEvent[] = [
-  { key: 'winter', label: 'Зима!', emoji: '❄️', durationMs: 8000 },
-  { key: 'lightning', label: 'Молния!', emoji: '⚡', durationMs: 5000 },
-  { key: 'disco', label: 'Дискотека!', emoji: '🎉', durationMs: 6000 },
-  { key: 'colorChange', label: 'Новый цвет!', emoji: '🐛', durationMs: 0 },
-  { key: 'magnet', label: 'Магнит!', emoji: '✨', durationMs: 0 },
-  { key: 'starRain', label: 'Звёзды!', emoji: '🌟', durationMs: 10000 },
-];
-
-/** Этап 2: сколько звёзд роняет «звёздный дождь» (по 1 ⭐ за каждую) */
-const STAR_RAIN_COUNT = 5;
 /** Этап 3: стены — шанс 40 % на раунд, спавн через 4 с, живут 15 с;
  * голова при столкновении разворачивается на 180° */
 const WALL_CHANCE = 0.4;
 const WALL_SPAWN_DELAY_MS = 4000;
 const WALL_LIFETIME_MS = 15000;
-/** Этап 2: кубик события появляется раз в 8–12 с (правка F: было 15–20) и живёт 8 с */
-const EVENT_SPAWN_MIN_MS = 8000;
-const EVENT_SPAWN_JITTER_MS = 4000;
-const EVENT_CUBE_LIFETIME_MS = 8000;
 
 /** Загрузка/сохранение уровня и скина — try/catch безопасно (не критично для игры) */
 async function loadSnakeLevel(): Promise<WordLevel> {
@@ -453,10 +464,12 @@ const OBSTACLE_EMOJI: Record<ObstacleType, string> = {
   mud: '🟤',
   sticky: '🕸️',
 };
-/** 1.4: с каждой съеденной буквой шаг быстрее на 20 мс; пол — не ниже 380
- *  (требование «децим не сложнее»; базовая скорость 450/380 не менялась) */
+/** Правка B: скорость — не менялись */
 const SPEED_STEP_MS = 20;
 const SPEED_MIN_MS = 380;
+/** Этап 3: мягкий старт — первый раунд разгоняется 600 мс → штатный за 2 с */
+const SOFT_START_MS = 2000;
+const SOFT_START_DELAY_MS = 600;
 /** 1.5: кот выходит на 4-буквенных словах (или в 50% коротких) через 3 с,
  *  шагает быстро — раз в 1,2 с; поймал — замерли на 1 с */
 const CAT_SPAWN_DELAY_MS = 3000;
@@ -465,14 +478,11 @@ const CAT_FREEZE_MS = 1000;
 /** 7.4 (соревнование с котом): включать только после настройки «сложность»
  *  в родительском контроле — для 2–4 лет слишком стрессово */
 const CAT_COMPETITION_ENABLED = false;
-/** 7.2: шанс, что буква будет «подарком» 🎁 */
-const SURPRISE_CHANCE = 0.15;
-/** 7.2: бонус за съеденный подарок */
-const SURPRISE_STARS = 1;
+/** (7.2: механика буквы-сюрприза 🎁 удалена — цель всегда настоящая буква;
+ *  🎁 остаётся только в карточке победы как награда) */
 /**
- * Этап 2: событийный кубик 🎁 — шанс 40 % на раунд (правка F: было 25 %);
- * появляется через 3 с, живёт 8 с; тапы до порога вида → награда
- * (6 видов — см. CUBE_VIEW).
+ * Этап 2: кубик-событие на холсте — шанс 40 %, появляется через 3 с,
+ * живёт 8 с; тапы до порога вида → награда (3 вида — см. CUBE_VIEW, 2.6).
  */
 const CUBE_CHANCE = 0.4;
 const CUBE_SPAWN_DELAY_MS = 3000;
@@ -481,19 +491,17 @@ const CUBE_LIFETIME_MS = 8000;
 const CUBE_TAPS_BY_KIND: Record<EventCubeKind, number> = {
   stars: 5,
   speed: 5,
-  multiplier: 5,
   grow: 5,
-  target: 3,
-  skin: 2,
 };
-/** Как кубик выглядит (эмодзи + фон) — токены theme.ts */
-const CUBE_VIEW: Record<EventCubeKind, { emoji: string; bg: string }> = {
+/** Как кубик выглядит (эмодзи + фон + форма) — токены theme.ts.
+ *  2.5: молния ⚡ — ромб (синий), ⭐ / 🎈 — квадрат «подарок» (свои цвета) */
+const CUBE_VIEW: Record<
+  EventCubeKind,
+  { emoji: string; bg: string; diamond?: boolean }
+> = {
   stars: { emoji: '⭐', bg: APP_THEME.accentGold },
-  speed: { emoji: '⚡', bg: APP_THEME.accentAmber },
-  multiplier: { emoji: '✨', bg: APP_THEME.accentPink },
-  grow: { emoji: '🎈', bg: APP_THEME.accentBlue },
-  target: { emoji: '🎯', bg: APP_THEME.accentGreen },
-  skin: { emoji: '🎨', bg: APP_THEME.accentPurple },
+  speed: { emoji: '⚡', bg: APP_THEME.accentBlue, diamond: true },
+  grow: { emoji: '🎈', bg: APP_THEME.accentOrange },
 };
 /** Кубик «скорость»: множитель тика (быстрее — шаг короче) и длительность буста */
 const CUBE_SPEED_BOOST = 0.7;
@@ -501,11 +509,8 @@ const CUBE_SPEED_BOOST_MS = 5000;
 /** Кубик «шарик»: на сколько сегментов растёт змейка и на сколько долго */
 const CUBE_GROW_LEN = 2;
 const CUBE_GROW_MS = 5000;
-/** Кубик «множитель»: сколько съеденных букв дают +2 ⭐ каждая */
-const CUBE_MULTIPLIER_LETTERS = 3;
-const CUBE_MULTIPLIER_STARS = 2;
-/** Кубик «мишень»: бонус ⭐ за следующую съеденную букву (двойной счёт) */
-const CUBE_TARGET_STARS = 2;
+/* 2.6: кубики «множитель»/«мишень»/«перекраска» удалены —
+ * их константы и refs (multiplierLeft/scoreMultiplier) тоже. */
 /**
  * Этап 3: магнит 🧲 — на 4+ буквенных словах шанс 20 %; съели — следующие
  * 3 буквы появляются в радиусе 2 клеток от головы (упрощённый «магнит»)
@@ -522,6 +527,9 @@ const STREAK_HERO = 5;
 const STREAK_LEGEND = 10;
 const STREAK_STARS_HERO = 3;
 const STREAK_STARS_LEGEND = 5;
+/** 2.1: пороги всплывающего тоста 🔥 и его длительность (1,5 с) */
+const STREAK_TOAST_AT = [3, 5, 10];
+const STREAK_TOAST_MS = 1500;
 /** (7.3/сезоны заменены погодами: шансы и фильтр — см. data/snakeWeather.ts) */
 /**
  * 3.1: фоновая мелодия. Файла пока НЕТ — graceful fallback: функции
@@ -549,10 +557,7 @@ const WEATHER_SOUND_FILES: Record<SnakeWeatherKey, number | null> = {
 const CUBE_SFX: Record<EventCubeKind, SoundName> = {
   stars: 'win',
   speed: 'win',
-  multiplier: 'win',
   grow: 'star',
-  target: 'win',
-  skin: 'click',
 };
 
 /** 1.3: символы брызг при наезде на лужицу/камешек/грязь/паутину */
@@ -1337,15 +1342,17 @@ function TargetLetter({
   const circleStyle = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
   const ringStyle = useAnimatedStyle(() => ({ opacity: glow.value }));
 
-  // 2.3: внешний жёлтый glow — синхронизирован с пульсом через ту же
+  // 2.3 → 2.4: внешний жёлтый glow — синхронизирован с пульсом через ту же
   // sharedValue (без отдельного таймера). При reduceMotion — статичный.
+  // 2.4: ореол КРУПНЕЕ (spread 1.7×) и ЯРЧЕ (пульс opacity 0.4 → 0.7) —
+  // ребёнок 2–7 должен замечать цель мгновенно.
   const glowSpotStyle = useAnimatedStyle(() => {
     if (reduceMotion) {
-      return { opacity: 0.4, transform: [{ scale: 1.2 }] };
+      return { opacity: 0.7, transform: [{ scale: 1.4 }] };
     }
     return {
-      opacity: interpolate(pulse.value, [1, 1.12], [0.3, 0.6]),
-      transform: [{ scale: interpolate(pulse.value, [1, 1.12], [1.2, 1.5]) }],
+      opacity: interpolate(pulse.value, [1, 1.12], [0.45, 0.7]),
+      transform: [{ scale: interpolate(pulse.value, [1, 1.12], [1.3, 1.7]) }],
     };
   });
 
@@ -1368,17 +1375,17 @@ function TargetLetter({
         circleStyle,
       ]}
     >
-      {/* Жёлтый glow-ореол за кругом (2.3) — дыхание, синхронное с пульсом */}
+      {/* Жёлтый glow-ореол за кругом (2.3/2.4) — дыхание, крупнее и ярче */}
       <Animated.View
         pointerEvents="none"
         style={[
           {
             position: 'absolute',
-            left: -d * 0.25,
-            top: -d * 0.25,
-            width: d * 1.5,
-            height: d * 1.5,
-            borderRadius: d * 0.75,
+            left: -d * 0.35,
+            top: -d * 0.35,
+            width: d * 1.7,
+            height: d * 1.7,
+            borderRadius: d * 0.85,
             backgroundColor: APP_THEME.glowYellow,
           },
           glowSpotStyle,
@@ -1401,6 +1408,50 @@ function TargetLetter({
         {letter}
       </Text>
     </Animated.View>
+  );
+}
+
+/**
+ * 2.9: буква победного слова — вылетает пружиной (withSpring, damping 8,
+ * stiffness 160) со сдвигом 60 мс от предыдущей. При reduceMotion — сразу 1.
+ */
+function WordLetter({
+  ch,
+  index,
+  size,
+  reduceMotion,
+}: {
+  ch: string;
+  index: number;
+  size: number;
+  reduceMotion: boolean;
+}) {
+  const scale = useSharedValue(reduceMotion ? 1 : 0);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      scale.value = 1;
+      return;
+    }
+    scale.value = withDelay(
+      index * 60,
+      withSpring(1, { damping: 8, stiffness: 160, mass: 0.7 }),
+    );
+  }, [scale, index, reduceMotion]);
+
+  const style = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  return (
+    <Animated.Text
+      style={[
+        { fontSize: size, fontWeight: 'bold', color: LETTER_COLORS[ch] ?? APP_THEME.accentBlue },
+        style,
+      ]}
+    >
+      {ch}
+    </Animated.Text>
   );
 }
 
@@ -1591,6 +1642,59 @@ function HintArrow({
 }
 
 /**
+ * 2.4: ПОСТОЯННАЯ тонкая пунктирная линия от головы змейки к целевой букве
+ * (opacity 0.25) — ребёнок всегда видит, куда искать, не дожидаясь
+ * HintArrow через 10 с. Точки лежат по линейной интерполяции «голова →
+ * центр буквы»; при reduceMotion — та же статичная линия.
+ * Линия рисуется только когда буква дальше полутора клеток (вплотную — шум).
+ */
+function GuidelineDots({
+  from,
+  to,
+  cell,
+}: {
+  from: PixelPoint;
+  to: PixelPoint;
+  cell: number;
+}) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist < cell * 1.5) return null;
+
+  const n = Math.max(4, Math.min(14, Math.round(dist / (cell * 0.45))));
+  const dot = Math.max(3, cell * 0.09);
+
+  return (
+    <View
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, { zIndex: 55 }]}
+      accessibilityLabel="Линия-подсказка к букве"
+    >
+      {Array.from({ length: n }, (_, i) => {
+        const t = (i + 1) / (n + 1);
+        return (
+          <View
+            key={`dot-${i}`}
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              left: from.x + dx * t - dot / 2,
+              top: from.y + dy * t - dot / 2,
+              width: dot,
+              height: dot,
+              borderRadius: dot / 2,
+              backgroundColor: APP_THEME.textDark,
+              opacity: 0.25,
+            }}
+          />
+        );
+      })}
+    </View>
+  );
+}
+
+/**
  * Этап 2, правка B: экранный джойстик — полупрозрачный круг с движущейся
  * «ручкой». Ведёшь пальцем от точки касания — змейке уходит НЕПРЕРЫВНЫЙ
  * УГОЛ (atan2(dx, dy) радианы, полный 360°); отпускаешь — змейка продолжает
@@ -1768,25 +1872,56 @@ function EdgeLetterArrow({
   );
 }
 
+// 2.1: бейдж погоды в шапке удалён (погода теперь интро-эмодзи на холсте).
+
 /**
- * Этап 5: бейдж погоды в шапке — маленький эмодзи текущей погоды;
- * появление — плавное проявление 400 мс (исчезает вместе с исчезновением
- * стейта: бейдж размонтируется, когда погода сбросится).
+ * 2.1: всплывающий тост серии 🔥 («×3») — появляется на порогах 3/5/10,
+ * держится STREAK_TOAST_MS и растворяется. При reduceMotion — статично.
  */
-function WeatherBadge({ emoji, fontSize }: { emoji: string; fontSize: number }) {
+function StreakToast({ streak, reduceMotion }: { streak: number; reduceMotion: boolean }) {
   const opacity = useSharedValue(0);
+  const scale = useSharedValue(reduceMotion ? 1 : 0.6);
+
   useEffect(() => {
-    opacity.value = withTiming(1, { duration: 400, easing: Easing.out(Easing.quad) });
-  }, [opacity]);
-  const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
+    if (reduceMotion) {
+      opacity.value = 1;
+      scale.value = 1;
+      return;
+    }
+    opacity.value = withSequence(
+      withTiming(1, { duration: 200, easing: Easing.out(Easing.quad) }),
+      withDelay(STREAK_TOAST_MS - 200, withTiming(0, { duration: 350 })),
+    );
+    scale.value = withSpring(1, { damping: 10, stiffness: 160 });
+  }, [opacity, scale, reduceMotion]);
+
+  const style = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [{ scale: scale.value }],
+  }));
 
   return (
-    <Animated.Text
-      style={[{ fontSize }, style]}
-      accessibilityLabel={`Погода: ${emoji}`}
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        {
+          position: 'absolute',
+          alignSelf: 'center',
+          top: 8,
+          paddingHorizontal: SIZES.paddingMd,
+          paddingVertical: SIZES.paddingSm,
+          borderRadius: SIZES.radiusXl,
+          backgroundColor: APP_THEME.overlayDeep,
+          zIndex: 90,
+        },
+        style,
+      ]}
+      accessibilityLabel={`Серия ${streak} букв подряд`}
     >
-      {emoji}
-    </Animated.Text>
+      <Text style={{ fontSize: 22, fontWeight: 'bold', color: APP_THEME.surface }}>
+        🔥 ×{streak}
+      </Text>
+    </Animated.View>
   );
 }
 
@@ -1825,9 +1960,125 @@ function EventCubePulse({
   );
 }
 
+/**
+ * Этап 2 (2.5): событийный кубик на холсте. Вид по типу: молния ⚡ — синий
+ * РОМБ (rotate 45°, accentBlue), ⭐/🎈 — квадраты-«подарки» (gold/orange).
+ * Прогресс тапов — КРУГОВОЕ кольцо: SVG-окружность с strokeDasharray,
+ * strokeDashoffset анимируется Reanimated (по числу тапов).
+ */
+const CubeRing = Animated.createAnimatedComponent(Circle);
+
+function EventCubeSprite({
+  cube,
+  cell,
+  reduceMotion,
+}: {
+  cube: EventCube;
+  cell: number;
+  reduceMotion: boolean;
+}) {
+  const view = CUBE_VIEW[cube.kind];
+  const size = cell * 0.9;
+  const half = cell / 2;
+
+  // Кольцо-прогресс: растёт с каждым тапом (0 → полная окружность)
+  const ringR = cell * 0.55;
+  const ringCircumference = 2 * Math.PI * ringR;
+  const strokeWidth = Math.max(3, cell * 0.09);
+  const progress = useSharedValue(0);
+  useEffect(() => {
+    progress.value = withTiming(cube.taps / cube.tapsNeeded, {
+      duration: 220,
+      easing: Easing.out(Easing.quad),
+    });
+  }, [cube.taps, cube.tapsNeeded, progress]);
+  const ringProps = useAnimatedProps(() => ({
+    strokeDashoffset: ringCircumference * (1 - progress.value),
+  }));
+
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: cube.x * cell,
+        top: cube.y * cell,
+        width: cell,
+        height: cell,
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 60,
+      }}
+    >
+      {/* Круговое кольцо прогресса (2.5) — вокруг кубика, отсчёт с «12 часов» */}
+      <Svg
+        pointerEvents="none"
+        width={cell}
+        height={cell}
+        style={{ position: 'absolute', left: 0, top: 0 }}
+      >
+        {/* Серая подложка-дорожка (видна и ночью — textSoft) */}
+        <Circle
+          cx={half}
+          cy={half}
+          r={ringR}
+          stroke={APP_THEME.textSoft}
+          strokeWidth={strokeWidth}
+          fill="none"
+          strokeDasharray={`${ringCircumference} ${ringCircumference}`}
+          strokeLinecap="round"
+          transform={`rotate(-90 ${half} ${half})`}
+        />
+        {/* Заполненная часть — по числу тапов, пружинит с 30 % overshoot */}
+        <CubeRing
+          cx={half}
+          cy={half}
+          r={ringR}
+          stroke={APP_THEME.accentGreen}
+          strokeWidth={strokeWidth}
+          fill="none"
+          strokeDasharray={`${ringCircumference} ${ringCircumference}`}
+          strokeLinecap="round"
+          transform={`rotate(-90 ${half} ${half})`}
+          animatedProps={ringProps}
+        />
+      </Svg>
+
+      {/* Тело кубика: ромб (молния) или квадрат; эмодзи компенсирует поворот */}
+      <EventCubePulse reduceMotion={reduceMotion}>
+        <View
+          style={{
+            width: size,
+            height: size,
+            borderRadius: size * (view.diamond ? 0.24 : 0.2),
+            backgroundColor: view.bg,
+            alignItems: 'center',
+            justifyContent: 'center',
+            transform: view.diamond ? [{ rotate: '45deg' }] : undefined,
+            ...SIZES.shadowMd,
+          }}
+        >
+          <Text
+            style={{
+              fontSize: cell * 0.55,
+              transform: view.diamond ? [{ rotate: '-45deg' }] : undefined,
+            }}
+          >
+            {view.emoji}
+          </Text>
+        </View>
+      </EventCubePulse>
+    </View>
+  );
+}
+
 // ─────────────────────────────────────────────────────────
 // ГЛАВНЫЙ КОМПОНЕНТ
 // ─────────────────────────────────────────────────────────
+
+/** Web: запрет выделения элементов при зажатой ЛКМ/двойных кликах
+ *  (на нативе не применяется — Platform вернёт undefined) */
+const NO_SELECT = Platform.select({ web: { userSelect: 'none' } }) as unknown as ViewStyle;
 
 export default function SnakeScreen() {
   const r = useResponsive();
@@ -1864,8 +2115,12 @@ export default function SnakeScreen() {
   // ─── Состояние игры ────────────────────────────────────
   // Правка B: змейка в ПИКСЕЛЬНЫХ координатах (0..boardSize), движение под
   // любым углом 360°. Сетка остаётся только для объектов (буква, лужи, стены…)
-  const [initialSnake] = useState(() => createInitialSnake(boardSize, cellSize));
-  const [snake, setSnake] = useState<PixelPoint[]>(initialSnake);
+  // 1.2: initialSnake больше НЕ стейт (устаревал при повороте/resize —
+  // cellSize менялся). Змейка пересоздаётся в applyRound на каждый раунд;
+  // в первом рендере достаточно «свежей» змейки для текущего холста.
+  const [snake, setSnake] = useState<PixelPoint[]>(() =>
+    createInitialSnake(boardSize, cellSize),
+  );
   const [targetWord, setTargetWord] = useState<GameWord>(() => pickRandomWord(undefined, 99));
   const [collectedCount, setCollectedCount] = useState(1); // первая буква уже в животе
   const [letterPos, setLetterPos] = useState<Point | null>(null);
@@ -1881,7 +2136,6 @@ export default function SnakeScreen() {
   const [confettiTrigger, setConfettiTrigger] = useState(0); // 2.5: конфетти при победе
   const [obstacles, setObstacles] = useState<Obstacle[]>([]); // 1.1: лужицы
   const [cat, setCat] = useState<Point | null>(null); // 1.5: кот-погоня
-  const [isSurprise, setSurprise] = useState(false); // 7.2: буква-подарок 🎁
   const [splash, setSplash] = useState<{ id: number; pos: PixelPoint; type: ObstacleType } | null>(
     null,
   ); // 1.3: брызги лужицы
@@ -1898,17 +2152,12 @@ export default function SnakeScreen() {
   const [crossfadeColor, setCrossfadeColor] = useState<string>(APP_THEME.surface);
   const [introEmoji, setIntroEmoji] = useState<string | null>(null);
   const [magnetPos, setMagnetPos] = useState<Point | null>(null); // Этап 3: магнит 🧲
-  const [streak, setStreak] = useState(0); // Этап 3: серия 🔥
-  // Этап 2: события зелёного блока
-  const [activeEvent, setActiveEvent] = useState<SnakeEvent | null>(null);
-  const [eventCubeVisible, setEventCubeVisible] = useState(false);
-  const [eventCubeId, setEventCubeId] = useState(0);
+  // 2.1: серия 🔥 больше НЕ постоянный индикатор в шапке — всплывающий тост
+  // на порогах 3/5/10 (стек слов-серии живёт в streakRef)
+  const [streakToast, setStreakToast] = useState<number | null>(null);
   const [lightningCubeVisible, setLightningCubeVisible] = useState(false); // правка C: кубик-молния
-  const [speedBoostActive, setSpeedBoostActive] = useState(false); // индикация «⚡ ×2» в шапке
-  const [starRain, setStarRain] = useState<Point[]>([]); // звёзды дождя на поле
   const [walls, setWalls] = useState<Wall[]>([]); // Этап 3: стены на поле
   const [flashVisible, setFlashVisible] = useState(false); // вспышка молнии
-  const [discoColorIdx, setDiscoColorIdx] = useState(0); // кадр перелива дискотеки
   const [magicOrb, setMagicOrb] = useState<Point | null>(null); // 3.3: магический 🌈
   const [petBlink, setPetBlink] = useState(false); // 5.1: глаза закрыты (гладим)
   const [hearts, setHearts] = useState<{ id: number; pos: PixelPoint }[]>([]); // 5.1: сердечки
@@ -1922,22 +2171,25 @@ export default function SnakeScreen() {
   const eventCubesRef = useRef<EventCube[]>([]);
   const speedBoostRef = useRef(1); // множитель тика (кубик «скорость», 0.7 на 5 с)
   const speedBoostTokenRef = useRef(0); // повторные бусты не сокращают друг друга
-  const multiplierLeftRef = useRef(0); // сколько ещё букв дают +2 ⭐
   const growLeftRef = useRef(0); // кубик «шарик»: пока >0 — змейка длиннее на 2 круга
   const growTokenRef = useRef(0); // повторные шарики не сокращают друг друга
-  const scoreMultiplierLeftRef = useRef(0); // кубик «мишень»: бонус за следующую букву
   const savedSkinRef = useRef<Skin>('classic'); // скин владельца (из AsyncStorage)
   const magnetRef = useRef<Point | null>(null); // Этап 3: позиция магнита для логики
   const magnetStickyRef = useRef(0); // сколько ещё букв спавнятся близко к голове
   const streakRef = useRef(0); // Этап 3: серия 🔥 (буквы без луж/паутины/кота)
-  // Этап 2: зеркала событий зелёного блока
-  const activeEventRef = useRef<SnakeEvent | null>(null);
-  const starRainRef = useRef<Point[]>([]); // звёзды дождя для логики тика
+  // 2.1: тост серии живёт 1,5 с — id-токен, чтобы быстрые серии не «моргали»
+  // старым числом после нескольких съеданий подряд
+  const streakToastTokenRef = useRef(0);
   const wallsRef = useRef<Wall[]>([]); // Этап 3: стены для логики тика/спавнов
   const sessionCountRef = useRef(0); // Этап 6: зеркало sessionCount (гейт погоды)
   // Правка B: «Найди букву Y» озвучивается только при самом первом входе —
   // все последующие applyRound (новые раунды/перемешать) говорят только слово
+  // Правка B: «Найди букву Y» озвучивается только при самом первом входе —
+  // все последующие applyRound (новые раунды/перемешать) говорят только слово
   const isFirstRoundRef = useRef(true);
+  // 3.1: онбординг — ПЕРВЫЙ раунд сессии всегда «пустой» (без кота/луж/
+  // кубиков/погоды, темп 600 мс); снимается после первого собранного слова
+  const isOnboardingRef = useRef(true);
   useEffect(() => {
     eventCubesRef.current = eventCubes;
   }, [eventCubes]);
@@ -1951,13 +2203,22 @@ export default function SnakeScreen() {
   const angleRef = useRef(0);
   const headAngleShared = useSharedValue(0);
 
-  // 1.2: «луч направления» — кружок перед головой по текущему углу
-  // (превью следующего шага; рендер обновляется вместе со змейкой)
-  const raySize = cellSize * 0.35;
+  // Этап 3: «луч направления» — стрелка перед головой по текущему углу
+  // (превью следующего шага; рендер обновляется вместе со змейкой);
+  // rotate в градусах — эмодзи ➡️ по умолчанию смотрит вправо (угол 0)
+  const raySize = cellSize * 0.4;
   const rayPos: PixelPoint = {
     x: snake[0].x + Math.cos(angleRef.current) * cellSize * 0.95,
     y: snake[0].y + Math.sin(angleRef.current) * cellSize * 0.95,
   };
+  const rayAngleDeg = (Math.atan2(
+    Math.sin(angleRef.current),
+    Math.cos(angleRef.current),
+  ) * 180) / Math.PI;
+
+  // Этап 3: мягкий старт — на первом раунде темп доезжает от 600 мс до
+  // штатного за 2 с (линейно); ref хранит момент старта разгона (или null)
+  const slowStartAtRef = useRef<number | null>(null);
 
   // ─── Refs для таймера и обработчиков (правило AGENTS: ──
   // состояние, нужное обработчикам, живёт в ref — иначе замыкания врум)
@@ -1975,7 +2236,6 @@ export default function SnakeScreen() {
   const obRef = useRef<Obstacle[]>([]); // зеркало obstacles для логики (правило AGENTS)
   const catRef = useRef<Point | null>(null); // позиция кота для логики
   const slowNextRef = useRef(false); // 1.1: следующий шаг замедлен (голова в луже)
-  const isSurpriseRef = useRef(false); // 7.2: зеркало isSurprise для логики (правило AGENTS)
   const musicPlayerRef = useRef<AudioPlayer | null>(null); // 3.1: фоновая музыка
   const stepCounterRef = useRef(0); // 3.2: счётчик шагов (для «шорк», когда появится файл)
   const splashIdRef = useRef(0); // 1.3: id всплесков
@@ -1989,6 +2249,11 @@ export default function SnakeScreen() {
   const heartIdRef = useRef(0); // 5.1: id сердечек
   const grantTimeRef = useRef(0); // 5.1: начало жеста (короткий тап = гладьба)
   const helperTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null); // 5.2
+  // 2.4/3.5: когда был последний ввод (джойстик/холст/ПКМ) —
+  // голос-подсказка «Ищи букву X» каждые 5 с бездействия и idle-пауза
+  const lastInputAtRef = useRef(Date.now());
+  // 3.3: «Кот близко!» озвучивается один раз за раунд (обнуляется в applyRound)
+  const catWarnedRef = useRef(false);
 
   // ─── Анти-джиттер: движение змейки через shared values ─
   // Тик (frameCallback) кладёт сюда целевые клетки всех сегментов —
@@ -1997,7 +2262,9 @@ export default function SnakeScreen() {
   // убирает рывки).
   // Правка B: змейка в пикселях — цели для useAnimatedReaction приходят
   // напрямую (без умножения на cellSize)
-  const segmentTargets = useSharedValue<PixelPoint[]>(initialSnake);
+  const segmentTargets = useSharedValue<PixelPoint[]>(
+    createInitialSnake(boardSize, cellSize),
+  );
 
   // Правка B: снапшот змейки в КЛЕТКАХ — для спавнов предметов
   // (буква/лужи/кубики и т.п. живут на сетке)
@@ -2126,6 +2393,18 @@ export default function SnakeScreen() {
     transform: [{ scale: cardScale.value }, { translateY: cardY.value }],
   }));
 
+  // 2.3: полоса «до награды» — ширина через withTiming (600 мс), без текста
+  const wordBarProgress = useSharedValue(0);
+  useEffect(() => {
+    const target = (sessionCount % WORDS_FOR_BONUS) / WORDS_FOR_BONUS;
+    wordBarProgress.value = withTiming(target, { duration: WORD_BAR_MS });
+  }, [sessionCount, wordBarProgress]);
+  const wordBarFillStyle = useAnimatedStyle(() => ({
+    width: `${Math.round(
+      interpolate(wordBarProgress.value, [0, 1], [0, 100]),
+    )}%`,
+  }));
+
   // (Танец змейки при победе убран: при завершении слова змейка просто
   // останавливается — handleWordComplete переводит стейт в 'transitioning',
   // tickEnabled=false и тик замирает на последней позиции. Конфетти и
@@ -2167,7 +2446,6 @@ export default function SnakeScreen() {
         ...snakeSnapshot,
         ...obRef.current,
         ...(magnetRef.current ? [magnetRef.current] : []),
-        ...starRainRef.current,
         ...wallsRef.current.flatMap((w) => w.cells), // Этап 3: не в стене
       ];
       // Этап 3: магнитный след — пока есть заряды, буква появляется
@@ -2182,21 +2460,15 @@ export default function SnakeScreen() {
       letterPosRef.current = pos;
       setLetterPos(pos);
       letterSpawnAtRef.current = Date.now(); // 2.3: отсчёт «пряток» буквы
-      // 7.2: иногда буква превращается в подарок 🎁 (+1 ⭐ при съедании)
-      const surprise = Math.random() < SURPRISE_CHANCE;
-      isSurpriseRef.current = surprise;
-      setSurprise(surprise);
       startHintTimer(); // на новую букву — новый отсчёт подсказки
     },
     [GRID, startHintTimer],
   );
 
   // ─── Этап 3: серия 🔥 — препятствия/застревания/кот её рвут ─
+  // 2.1: постоянный индикатор убран — breakStreak трогает только ref
   const breakStreak = useCallback(() => {
-    if (streakRef.current > 0) {
-      streakRef.current = 0;
-      setStreak(0);
-    }
+    streakRef.current = 0;
   }, []);
 
   // ─── Кот поймал голову (1.5): змея замерла на секунду ──
@@ -2300,7 +2572,9 @@ export default function SnakeScreen() {
             setStars(total);
             const nextBest = await incrementBestScore('snakeWords', 1);
             setBestScore(nextBest);
-            const newSessionCount = sessionCount + 1;
+            // 1.5: через ref-зеркало — замыкание по стейту теряло быстрые
+            // победы подряд (гонка двух завершений слов)
+            const newSessionCount = sessionCountRef.current + 1;
             setSessionCount(newSessionCount);
             sessionCountRef.current = newSessionCount; // Этап 6: зеркало для гейта погоды
             // 1.5 + 3.1: каждые 10 слов — либо повышение уровня (пока не максимум),
@@ -2344,7 +2618,7 @@ export default function SnakeScreen() {
         NEXT_ROUND_MS,
       );
     },
-    [schedule, clearHintTimer, sessionCount],
+    [schedule, clearHintTimer], // 1.5: sessionCount больше не зависимость (читаем ref)
   );
   // startRound объявлен ниже — держим ссылку в ref, чтобы не получить
   // циклическое замыкание useCallback
@@ -2362,31 +2636,19 @@ export default function SnakeScreen() {
       // TODO (4.4): заменить на playSfx('chomp'), когда появится файл
       // (сейчас нет mp3 — fallback на 'correct', который уже играет)
 
-      // Этап 3: кубик «двойные звёзды» — каждая из следующих букв даёт +2 ⭐
-      if (multiplierLeftRef.current > 0) {
-        multiplierLeftRef.current -= 1;
-        playSfx('star');
-        (async () => {
-          const total = await addStars(CUBE_MULTIPLIER_STARS);
-          setStars(total);
-        })();
-      }
-
-      // Этап 2: кубик «мишень» 🎯 — бонус +2 ⭐ за ЭТУ букву (двойной счёт;
-      // награда разовая, перезаряжается новым тапом кубика)
-      if (scoreMultiplierLeftRef.current > 0) {
-        scoreMultiplierLeftRef.current -= 1;
-        playSfx('star');
-        (async () => {
-          const total = await addStars(CUBE_TARGET_STARS);
-          setStars(total);
-        })();
-      }
-
-      // Этап 3: серия 🔥 — буква подряд без препятствий/кота; награды на 5 и 10
+      // Этап 3: серия 🔥 — буква подряд без препятствий/кота; награды на 5 и 10.
+      // 2.1: на порогах 3/5/10 показываем всплывающий тост 🔥 (1,5 с)
       streakRef.current += 1;
       const newStreak = streakRef.current;
-      setStreak(newStreak);
+      if (STREAK_TOAST_AT.includes(newStreak)) {
+        streakToastTokenRef.current += 1;
+        const toastToken = streakToastTokenRef.current;
+        setStreakToast(newStreak);
+        // +350 мс — ждём и растворение тоста (fade-out 350 мс внутри)
+        schedule(() => {
+          if (streakToastTokenRef.current === toastToken) setStreakToast(null);
+        }, STREAK_TOAST_MS + 350);
+      }
       if (newStreak === STREAK_HERO) {
         playSfx('star');
         Speech.speak('Отлично! Серия!', { language: 'ru-RU', pitch: 1.4, rate: 1.0 });
@@ -2403,7 +2665,7 @@ export default function SnakeScreen() {
         })();
         setConfettiTrigger((c) => c + 1); // конфетти + «танец» змейки
         streakRef.current = 0; // серия начата заново — следующая на новом витке
-        setStreak(0);
+        setStreakToast(null);
       }
 
       // 5.2: ёжик радуется каждой съеденной букве (@1.3с), потом снова «ждёт»
@@ -2425,15 +2687,7 @@ export default function SnakeScreen() {
         // Слово собрано — озвучим его целиком на карточке
         handleWordComplete(w);
       } else {
-        // 7.2: съеден подарок — бонус ⭐ и особая озвучка
         Speech.stop();
-        if (isSurpriseRef.current) {
-          Speech.speak('Подарок!', { language: 'ru-RU', pitch: 1.5, rate: 0.95 });
-          (async () => {
-            const total = await addStars(SURPRISE_STARS);
-            setStars(total);
-          })();
-        }
         // 3.3: буква «пропевается» веселее (pitch 1.4, rate 1.0)
         Speech.speak(w.word[next - 1], { language: 'ru-RU', pitch: 1.4, rate: 1.0 });
         // Следующая буква появляется чуть позже (пусть вспышка проиграет)
@@ -2456,14 +2710,19 @@ export default function SnakeScreen() {
       setTargetWord(w);
       collectedRef.current = 1; // первая буква уже «в животе»
       setCollectedCount(1);
-      // Правка B: новая змейка в ПИКСЕЛЯХ (центр холста), угол → 0 (вправо)
-      snakeRef.current = initialSnake;
-      setSnake(initialSnake);
+      // Правка B: новая змейка в ПИКСЕЛЯХ (центр холста), угол → 0 (вправо).
+      // 1.2: змейка пересоздаётся НА КАЖДЫЙ раунд под актуальные boardSize/
+      // cellSize — поворот/resize больше не оставляет устаревшие координаты.
+      const freshSnake = createInitialSnake(boardSize, cellSize);
+      snakeRef.current = freshSnake;
+      setSnake(freshSnake);
       // Анти-джиттер: сброс UI-движка — сегменты поедут/телепортируются
       // в стартовые позиции (проверка «прыжка» решит), аккумулятор с нуля
-      segmentTargets.value = initialSnake;
-      tweenDuration.value = speedMs;
-      tickDurationSV.value = speedMs;
+      segmentTargets.value = freshSnake;
+      // 3.1: онбординг — медленный темп 600 мс; дальше — штатная скорость
+      const roundSpeed = isOnboardingRef.current ? 600 : speedMs;
+      tweenDuration.value = roundSpeed;
+      tickDurationSV.value = roundSpeed;
       tickAccum.value = 0;
       angleRef.current = 0;
       headAngleShared.value = 0;
@@ -2476,22 +2735,23 @@ export default function SnakeScreen() {
       setTrails([]); // 2.1: старый след не переживает смену раунда
       setHearts([]); // 5.1: старые сердечки — тоже
       setHelperPose('idle'); // 5.2: ёжик с чистого листа
+      catWarnedRef.current = false; // 3.3: «Кот близко!» — раз за раунд
 
-      // 1.1: лужицы — 2 на коротких словах, 3 на длинных; не на змейке и не друг
-      // на друге. Этап 3: каждая вторая-в-пятая (20 %) — паутина 🕸️: она не
-      // замедляет, а прилипает; паук не ходит (moving только у лужиц)
-      const obstacleCount = w.word.length >= 4 ? 3 : 2;
-      // типы без паутины — sticky выбирается отдельно (свой шанс 20 %)
+      // 3.2: механики раунда — по уровню слов (или пустой онбординг, 3.1)
+      const mech = isOnboardingRef.current ? EMPTY_MECHANICS : MECHANICS_BY_LEVEL[wordLevelRef.current];
+
+      // 1.1/3.2: лужицы — количество и шанс паутины из таблицы уровня;
+      // не на змейке и не друг на друге
       const types = (Object.keys(OBSTACLE_EMOJI) as ObstacleType[]).filter(
         (t) => t !== 'sticky',
       );
       const list: Obstacle[] = [];
-      for (let i = 0; i < obstacleCount; i++) {
+      for (let i = 0; i < mech.obstacles; i++) {
         const cell = randomFreeCell(
-          [...initialSnake, ...list.map((o) => ({ x: o.x, y: o.y }))],
+          [...freshSnake, ...list.map((o) => ({ x: o.x, y: o.y }))],
           GRID,
         );
-        const sticky = Math.random() < OBSTACLE_STICKY_CHANCE;
+        const sticky = Math.random() < mech.stickyChance;
         list.push({
           id: i + 1,
           x: cell.x,
@@ -2508,20 +2768,20 @@ export default function SnakeScreen() {
       slowNextRef.current = false; // замедление прошлого раунда не переживает сброс
 
       // Этап 3: магнит 🧲 — на 4+ буквенных словах шанс 20 %; съели —
-      // 3 буквы спавнятся рядом с головой
+      // 3 буквы спавнятся рядом с головой (3.2: только с включённой механикой)
       setMagnetPos(null);
       magnetRef.current = null;
       magnetStickyRef.current = 0;
 
-      // 1.5: кот — на 4-буквенных словах всегда, на коротких — в половине раундов
+      // 1.5 + 3.2: кот — только если уровень разрешает
       setCat(null);
       catRef.current = null;
       const token = roundTokenRef.current;
-      if (w.word.length >= 4 || Math.random() < 0.5) {
+      if (mech.cat && (w.word.length >= 4 || Math.random() < 0.5)) {
         schedule(() => {
           if (roundTokenRef.current !== token) return;
           const c = randomFreeCell(
-            [...initialSnake, ...obRef.current.map((o) => ({ x: o.x, y: o.y }))],
+            [...freshSnake, ...obRef.current.map((o) => ({ x: o.x, y: o.y }))],
             GRID,
           );
           catRef.current = c;
@@ -2532,7 +2792,8 @@ export default function SnakeScreen() {
       }
 
       // Этап 3: спавн магнита — после кота, чтобы не занимать его клетку
-      if (w.word.length >= 4 && Math.random() < MAGNET_CHANCE) {
+      // (3.1: в онбординге магнита нет)
+      if (!isOnboardingRef.current && w.word.length >= 4 && Math.random() < MAGNET_CHANCE) {
         schedule(() => {
           if (roundTokenRef.current !== token) return;
           const c = randomFreeCell(
@@ -2556,8 +2817,9 @@ export default function SnakeScreen() {
       }
 
       // Этап 3: стены — шанс 40 % на раунд; спавн через 4 с (когда уже встали
-      // лужицы/кот/магнит — стены их не занимают), живут 15 с, исчезают сами
-      if (Math.random() < WALL_CHANCE) {
+      // лужицы/кот/магнит — стены их не занимают), живут 15 с, исчезают сами.
+      // 3.2: только если уровень разрешает стены
+      if (mech.walls && Math.random() < WALL_CHANCE) {
         schedule(() => {
           if (roundTokenRef.current !== token) return; // раунд сменился
           // Что нельзя занимать стеной (включая окрестности головы радиус 2 —
@@ -2577,7 +2839,6 @@ export default function SnakeScreen() {
             ...(magicRef.current ? [magicRef.current] : []),
             ...(catRef.current ? [catRef.current] : []),
             ...(magnetRef.current ? [magnetRef.current] : []),
-            ...starRainRef.current,
             ...eventCubesRef.current.map((c) => ({ x: c.x, y: c.y })),
           ];
           for (let dx = -2; dx <= 2; dx++) {
@@ -2617,34 +2878,29 @@ export default function SnakeScreen() {
       setEventCubes([]);
       eventCubesRef.current = [];
       speedBoostRef.current = 1;
-      multiplierLeftRef.current = 0;
       growLeftRef.current = 0;
-      scoreMultiplierLeftRef.current = 0;
       skinRef.current = savedSkinRef.current;
       setSkin(savedSkinRef.current);
-      // Этап 2: панельные события тоже с чистого листа
-      setActiveEvent(null);
-      setEventCubeVisible(false);
-      setEventCubeId(0);
       setFlashVisible(false);
-      setStarRain([]);
-      starRainRef.current = [];
-      // Правка C: кубик-молния и индикация буста не переживают раунд
+      // Правка C: кубик-молния не переживает раунд (2.6: панельные события
+      // и звёздный дождь удалены — их стейтов больше нет)
       setLightningCubeVisible(false);
-      setSpeedBoostActive(false);
+      streakRef.current = 0; // серия 🔥 не переживает смену раунда
+      setStreakToast(null);
 
       // Этап 3: стены прошлого раунда не живут
       setWalls([]);
       wallsRef.current = [];
 
       // 2.1: пара порталов 🌪️ — на 4+ буквенных словах с шансом 30 %
+      // (3.2: только с включённым уровнем порталов)
       setPortals(null);
       portalsRef.current = null;
-      if (w.word.length >= 4 && Math.random() < PORTAL_CHANCE) {
+      if (mech.portals && w.word.length >= 4 && Math.random() < PORTAL_CHANCE) {
         schedule(() => {
           if (roundTokenRef.current !== token) return;
           const taken = [
-            ...initialSnake,
+            ...freshSnake,
             ...obRef.current.map((o) => ({ x: o.x, y: o.y })),
             ...(catRef.current ? [catRef.current] : []),
             ...(magnetRef.current ? [magnetRef.current] : []),
@@ -2657,8 +2913,9 @@ export default function SnakeScreen() {
         }, PORTAL_SPAWN_DELAY_MS);
       }
 
-      // 2.5: бонусная звезда ⭐ — шанс 30 %, появляется чуть позже раунда
-      if (Math.random() < BONUS_CHANCE) {
+      // 2.5: бонусная звезда ⭐ — шанс 30 %; появляется чуть позже раунда
+      // (3.1: в онбординге бонусной звезды нет)
+      if (!isOnboardingRef.current && Math.random() < BONUS_CHANCE) {
         schedule(() => {
           if (roundTokenRef.current !== token) return;
           const taken = [
@@ -2680,6 +2937,7 @@ export default function SnakeScreen() {
       setMagicOrb(null);
       magicRef.current = null;
       if (
+        mech.weather &&
         sessionCountRef.current > 0 &&
         Math.random() < WEATHER_CHANCE_BY_LEVEL[wordLevelRef.current]
       ) {
@@ -2752,8 +3010,14 @@ export default function SnakeScreen() {
       }
 
       // Разместить первую целевую букву (индекс 1 — вторая буква слова);
-      // правка B: снапшот змейки в клетках
-      spawnLetter(1, snakeCells());
+      // 1.2: снапшот из СВЕЖЕЙ змейки (не из замыкания-стейта)
+      spawnLetter(
+        1,
+        freshSnake.map((p) => ({
+          x: Math.floor(p.x / cellSize),
+          y: Math.floor(p.y / cellSize),
+        })),
+      );
 
       // Озвучить задание.
       // Этап 4: тихое «шипение» змейки при старте раунда — свой звук появится
@@ -2777,7 +3041,7 @@ export default function SnakeScreen() {
       // 3.3: пропеть первую целевую букву веселей (Speech ставит её в очередь)
       Speech.speak(w.word[1], { language: 'ru-RU', pitch: 1.4, rate: 1.0 });
     },
-    [reduceMotion, snakeEnter, spawnLetter, schedule, GRID,
+    [reduceMotion, snakeEnter, spawnLetter, schedule, GRID, boardSize,
      segmentTargets, tweenDuration, tickDurationSV, tickAccum, speedMs, animateWeather, cellSize],
   );
 
@@ -2820,6 +3084,7 @@ export default function SnakeScreen() {
   const handleAngleChange = useCallback(
     (newAngle: number) => {
       if (gameState !== 'playing' || showCard) return;
+      lastInputAtRef.current = Date.now(); // 2.4/3.5: ребёнок активен
       resetHint(); // ребёнок активен — откладываем подсказку
       const diff = Math.abs(normalizeAngle(newAngle - angleRef.current));
       if (diff > Math.PI * 0.75) return; // резкий разворот запрещён
@@ -2894,22 +3159,14 @@ export default function SnakeScreen() {
       speedBoostTokenRef.current += 1;
       const boostToken = speedBoostTokenRef.current;
       speedBoostRef.current = CUBE_SPEED_BOOST;
-      setSpeedBoostActive(true);
       schedule(() => {
         if (speedBoostTokenRef.current === boostToken) {
           speedBoostRef.current = 1;
-          setSpeedBoostActive(false);
         }
       }, CUBE_SPEED_BOOST_MS);
       Speech.stop();
       Speech.speak('Быстрее!', { language: 'ru-RU', pitch: 1.5, rate: 1.0 });
-    } else {
-      // «Двойные звёзды»: следующие 3 съеденные буквы дают +2 ⭐ каждая
-      multiplierLeftRef.current = CUBE_MULTIPLIER_LETTERS;
-      Speech.stop();
-      Speech.speak('Двойные звёзды!', { language: 'ru-RU', pitch: 1.4, rate: 0.95 });
-    }
-    if (cube.kind === 'grow') {
+    } else if (cube.kind === 'grow') {
       // «Шарик»: змейка временно длиннее на 2 круга (токен — повторный
       // шарик не сокращает ссылку первого)
       growTokenRef.current += 1;
@@ -2920,23 +3177,9 @@ export default function SnakeScreen() {
       }, CUBE_GROW_MS);
       Speech.stop();
       Speech.speak('Расту!', { language: 'ru-RU', pitch: 1.4, rate: 1.0 });
-    } else if (cube.kind === 'target') {
-      // «Мишень»: за следующую съеденную букву — бонус +2 ⭐ (двойной счёт)
-      scoreMultiplierLeftRef.current = 1;
-      Speech.stop();
-      Speech.speak('Двойные очки!', { language: 'ru-RU', pitch: 1.4, rate: 0.95 });
-    } else if (cube.kind === 'skin') {
-      // «Перекраска»: случайный скин (не текущий) на раунд; сохранённый
-      // вернётся при applyRound — ни один скин не перезатирается
-      const other = SKINS.filter((s) => s.key !== skinRef.current);
-      const nextSkin = other[Math.floor(Math.random() * other.length)]!.key;
-      skinRef.current = nextSkin;
-      setSkin(nextSkin);
-      Speech.stop();
-      Speech.speak('Новый цвет!', { language: 'ru-RU', pitch: 1.4, rate: 1.0 });
     }
 
-    // Удалить сработавший кубик
+    // Удалить сработавший кубик (РОВНО один раз, в конце)
     const rest = eventCubesRef.current.filter((c) => c.id !== cubeId);
     eventCubesRef.current = rest;
     setEventCubes(rest);
@@ -3056,7 +3299,9 @@ export default function SnakeScreen() {
   // является элементом управления, а не меню.
   useEffect(() => {
     if (Platform.OS !== 'web') return;
-    const board = document.querySelector<HTMLElement>('[aria-label^="Холст игры"]');
+    // 1.4: холст ищем по стабильному id (см. рендер board) — селектор по
+    // aria-label ломался при любой правке текста подсказки
+    const board = document.getElementById('snake-board');
     if (!board) return;
 
     // Правка B: направление «от головы змейки к курсору» — непрерывный угол
@@ -3202,29 +3447,6 @@ export default function SnakeScreen() {
         }
       }
 
-      // Этап 2: звёздный дождь — голова собрала одну из звёзд события (+1 ⭐)
-      if (starRainRef.current.length > 0) {
-        const hitIdx = starRainRef.current.findIndex((p) =>
-          near(newHead, cellCenter(p, cellSize), cellSize * 0.7),
-        );
-        if (hitIdx >= 0) {
-          const rest = starRainRef.current.filter((_, i) => i !== hitIdx);
-          starRainRef.current = rest;
-          setStarRain(rest);
-          playSfx('star');
-          (async () => {
-            const total = await addStars(1);
-            setStars(total);
-          })();
-          if (!reduceMotion) {
-            sparkIdRef.current += 1;
-            const sId = sparkIdRef.current;
-            setSpark({ id: sId, pos: newHead });
-            schedule(() => setSpark((s) => (s && s.id === sId ? null : s)), SPARK_MS);
-          }
-        }
-      }
-
       // 3.3 Магический кружок 🌈: коснулся — смена погоды до конца раунда.
       // Этап 6: выбираем из погод, доступных уровню слов (1 — ☀️🌧️,
       // 2 — +❄️🌫️, 3 — все шесть), и не повторяем текущую
@@ -3287,9 +3509,21 @@ export default function SnakeScreen() {
       // 1.1/1.2 + Этап 3 + погоды: реальная задержка ЭТОГО шага (лужа —
       // дольше, буст кубика — короче, погода ≤1.25× дольше: снег/туман
       // «вяжут»). Она же — длительность tween (БЕЗ 1.1x) и интервал тика.
-      const base = slowNextRef.current
+      let base = slowNextRef.current
         ? Math.round(currentSpeed * SLOW_FACTOR)
         : currentSpeed;
+
+      // Этап 3: мягкий старт первого раунда — линейный разгон от 600 мс до
+      // штатного темпа за 2 с; по завершении ref обнуляется и не мешает
+      if (slowStartAtRef.current !== null) {
+        const t = (Date.now() - slowStartAtRef.current) / SOFT_START_MS;
+        if (t >= 1) {
+          slowStartAtRef.current = null; // разгон закончен — живём штатно
+        } else {
+          base = Math.round(SOFT_START_DELAY_MS + (base - SOFT_START_DELAY_MS) * t);
+        }
+      }
+
       const weatherFactor = weatherRef.current
         ? 1 / weatherRef.current.speedMultiplier
         : 1; // 0.8 → шаг на 25 % дольше
@@ -3428,7 +3662,6 @@ export default function SnakeScreen() {
           ...(magnetRef.current
             ? [`${magnetRef.current.x},${magnetRef.current.y}`]
             : []),
-          ...starRainRef.current.map((p) => `${p.x},${p.y}`),
           // Этап 3: клетки стен не занимаются бродячими лужами
           ...wallsRef.current.flatMap((w) =>
             w.cells.map((c) => `${c.x},${c.y}`),
@@ -3499,13 +3732,24 @@ export default function SnakeScreen() {
     };
   }, [focused, gameState, showCard, reduceMotion, spawnLetter, schedule, cellSize]);
 
-  // ─── Этап 2: зеркала событий (правило AGENTS) ──────────
+  // ─── 2.4: голос-подсказка каждые 5 сек бездействия («Ищи букву X») ──
   useEffect(() => {
-    activeEventRef.current = activeEvent;
-  }, [activeEvent]);
-  useEffect(() => {
-    starRainRef.current = starRain;
-  }, [starRain]);
+    if (!focused || gameState !== 'playing' || showCard || bonusModal) return;
+    const id = setInterval(() => {
+      const idleMs = Date.now() - lastInputAtRef.current;
+      if (idleMs < 5000) return;
+      const lp = letterPosRef.current;
+      const w = wordRef.current;
+      if (!lp) return;
+      const ch = w.word[collectedRef.current];
+      if (!ch) return;
+      Speech.stop(); // не накладываем речь саму на себя
+      Speech.speak(`Ищи букву ${ch}`, { language: 'ru-RU', rate: 0.95, pitch: 1.1 });
+    }, 5000);
+    return () => clearInterval(id);
+  }, [focused, gameState, showCard, bonusModal]);
+
+  // ─── Этап 2 (2.6): зеркала панельных событий удалены вместе с событиями ──
   useEffect(() => {
     wallsRef.current = walls;
   }, [walls]);
@@ -3526,33 +3770,8 @@ export default function SnakeScreen() {
     segmentTargets.value = remapped;
   }, [cellSize, segmentTargets]);
 
-  // ─── Этап 2: спавн кубика события 🎁 в зелёной панели ──
-  // Раз в 15–20 с (пока играем, зоны есть, кубика нет и событие не активно).
-  // schedule() — авто-очистка при уходе с экрана; смена раунда/пауза просто
-  // перезапускает эффект (deps), недоживший таймер отменяется в cleanup.
-  useEffect(() => {
-    if (!focused || gameState !== 'playing' || showCard) return;
-    if (!hasSideRoom) return; // зоны событий нет (узкий экран)
-    if (eventCubeVisible || activeEvent) return; // уже есть кубик / событие
-
-    const token = roundTokenRef.current;
-    const spawnTimer = schedule(
-      () => {
-        if (roundTokenRef.current !== token) return;
-        setEventCubeId(Date.now());
-        setEventCubeVisible(true);
-        // Кубик живёт 8 с — если не тапнули, исчезает сам
-        schedule(() => setEventCubeVisible(false), EVENT_CUBE_LIFETIME_MS);
-      },
-      EVENT_SPAWN_MIN_MS + Math.random() * EVENT_SPAWN_JITTER_MS,
-    );
-    return () => {
-      if (spawnTimer) clearTimeout(spawnTimer);
-    };
-  }, [focused, gameState, showCard, eventCubeVisible, activeEvent, hasSideRoom, schedule]);
-
   // ─── Правка C: спавн кубика-молнии ⚡ (ускорение ×2) ────
-  // Раз в 12–18 с, живёт 6 с; независим от панельных событий и hasSideRoom
+  // Раз в 12–18 с, живёт 6 с; независим от hasSideRoom
   // (кубик рендерится и в зелёной панели, и во floating-колонке узких экранов)
   useEffect(() => {
     if (!focused || gameState !== 'playing' || showCard) return;
@@ -3573,15 +3792,7 @@ export default function SnakeScreen() {
     };
   }, [focused, gameState, showCard, lightningCubeVisible, schedule]);
 
-  // ─── Этап 2: дискотека — фон холста переливается (300 мс шаг) ──
-  // reduceMotion — без перелива (остовётся только радужный скин)
-  useEffect(() => {
-    if (activeEvent?.key !== 'disco' || reduceMotion) return;
-    const id = setInterval(() => {
-      setDiscoColorIdx((i) => i + 1); // звука в updater нет — его зовёт schedule
-    }, 300);
-    return () => clearInterval(id);
-  }, [activeEvent, reduceMotion]);
+  // 2.6: эффект дискотеки удалён вместе с панельным событием.
 
   // ─── Кот-погоня (1.5): медленно идёт к голове ──────────
   useEffect(() => {
@@ -3645,6 +3856,9 @@ export default function SnakeScreen() {
     spawnLetter(1, snakeCells());
     // Этап 4: «шипение» в начале игры — пока fallback 'click' (см. applyRound)
     playSfx('click');
+    // Этап 3: мягкий старт — первый раунд ползёт медленнее (600 мс) и
+    // за 2 с разгоняется до штатного (450/380); при reduceMotion — сразу штатно
+    if (!reduceMotion) slowStartAtRef.current = Date.now();
     Speech.speak(`Собери слово ${wordRef.current.word}. Найди букву ${wordRef.current.word[1]}`, {
       language: 'ru-RU',
       pitch: 1.1,
@@ -3724,142 +3938,34 @@ export default function SnakeScreen() {
   );
 
   // «Перемешать» — новое слово, если ребёнок застрял
+  // 1.6: пока открыта модалка награды (10 слов / уровень), панели жмём мимо
   const handleShuffle = useCallback(() => {
+    if (bonusModal) return;
     playSfx('click');
     startRound();
-  }, [startRound]);
+  }, [startRound, bonusModal]);
 
   // 6.1 «Пропустить слово» — смена слова БЕЗ наград (если застрял)
+  // 1.6: игнорируем, пока открыта модалка награды
   const handleSkip = useCallback(() => {
+    if (bonusModal) return;
     playSfx('click');
     Speech.stop();
     Speech.speak('Пропускаем слово', { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
     startRound();
-  }, [startRound]);
+  }, [startRound, bonusModal]);
 
   // Тап по карточке — сразу к следующему слову
+  // 1.6: тап «мимо» по модалке награды не закрывает её досрочно
   const skipCard = useCallback(() => {
+    if (bonusModal) return;
     playSfx('click');
     startRound();
-  }, [startRound]);
+  }, [startRound, bonusModal]);
 
-  // ─── Этап 2: события зелёного блока ────────────────────
-  /** Применить эффект события (вызывается один раз при запуске) */
-  const applyEventEffect = (e: SnakeEvent) => {
-    if (e.key === 'winter') {
-      // Зима: змейка в ледяном скине + голубая заливка холста (рендер ниже)
-      skinRef.current = 'ice';
-      setSkin('ice');
-    } else if (e.key === 'lightning') {
-      // Молния: вспышка, лужи телепортируются, змейка на 20 % быстрее
-      playSfx('wrong');
-      if (!reduceMotion) {
-        setFlashVisible(true);
-        schedule(() => setFlashVisible(false), 300);
-      }
-      setSpeedBoostActive(true); // индикация буста в шапке
-      const placed: Point[] = []; // уже занятые новыми лужами клетки
-      const newObs = obRef.current.map((o) => {
-        const taken = [
-          ...snakeCells(),
-          ...(letterPosRef.current ? [letterPosRef.current] : []),
-          ...(portalsRef.current ?? []),
-          ...(magnetRef.current ? [magnetRef.current] : []),
-          ...(bonusRef.current ? [bonusRef.current] : []),
-          ...starRainRef.current,
-          ...wallsRef.current.flatMap((w) => w.cells), // Этап 3: не в стене
-          ...placed,
-        ];
-        const p = randomFreeCell(taken, GRID);
-        placed.push(p);
-        return { ...o, x: p.x, y: p.y };
-      });
-      obRef.current = newObs;
-      setObstacles(newObs);
-      speedBoostRef.current = 0.8; // сбросится в resetEventEffect
-    } else if (e.key === 'disco') {
-      // Дискотека: радужный скин + перелив фона (интервал в useEffect ниже)
-      skinRef.current = 'rainbow';
-      setSkin('rainbow');
-      setDiscoColorIdx(0);
-      // «Win» в ритме — 5 раз за 6 с (каждые ~1.2 с), schedule сам чистится
-      for (let k = 1; k <= 5; k++) schedule(() => playSfx('win'), k * 1200);
-    } else if (e.key === 'colorChange') {
-      // Смена цвета: случайный скин (не текущий) — до конца раунда
-      const other = SKINS.filter((s) => s.key !== skinRef.current);
-      const next = other[Math.floor(Math.random() * other.length)]!;
-      skinRef.current = next.key;
-      setSkin(next.key);
-    } else if (e.key === 'magnet') {
-      // Магнит: следующие 3 буквы появляются в 2 клетках от головы
-      magnetStickyRef.current = 3;
-    } else if (e.key === 'starRain') {
-      // Звёздный дождь: 5 ⭐ на свободных клетках, каждая = +1 ⭐
-      const stars: Point[] = [];
-      for (let i = 0; i < STAR_RAIN_COUNT; i++) {
-        const taken = [
-          ...snakeCells(),
-          ...obRef.current.map((o) => ({ x: o.x, y: o.y })),
-          ...(letterPosRef.current ? [letterPosRef.current] : []),
-          ...(portalsRef.current ?? []),
-          ...(magnetRef.current ? [magnetRef.current] : []),
-          ...(bonusRef.current ? [bonusRef.current] : []),
-          ...stars,
-        ];
-        stars.push(randomFreeCell(taken, GRID));
-      }
-      starRainRef.current = stars;
-      setStarRain(stars);
-    }
-  };
-
-  /** Откатить эффект (по таймеру события; durationMs=0 не откатывается) */
-  const resetEventEffect = (e: SnakeEvent) => {
-    if (e.key === 'lightning') {
-      speedBoostRef.current = 1;
-      setSpeedBoostActive(false);
-    } else if (e.key === 'winter' || e.key === 'disco') {
-      // временные скины возвращают скин владельца (эталон)
-      skinRef.current = savedSkinRef.current;
-      setSkin(savedSkinRef.current);
-    } else if (e.key === 'starRain') {
-      // несобранные звёзды исчезают
-      starRainRef.current = [];
-      setStarRain([]);
-    }
-    // magnet/colorChange — durationMs 0: живут до естественного конца
-  };
-
-  /** Тап по кубику события в зелёной панели */
-  const handleEventCubeTap = () => {
-    if (!eventCubeVisible) return;
-    playSfx('win'); // хаптика Success внутри playSfx — Haptics не дублируем
-
-    // Случайное событие, не совпадающее с текущим
-    const available = SNAKE_EVENTS.filter(
-      (e) => e.key !== activeEventRef.current?.key,
-    );
-    const newEvent = available[Math.floor(Math.random() * available.length)]!;
-
-    setActiveEvent(newEvent);
-    setEventCubeVisible(false); // кубик израсходован
-    setEventCubeId(0);
-
-    Speech.stop();
-    Speech.speak(newEvent.label, { language: 'ru-RU', pitch: 1.4, rate: 0.95 });
-
-    applyEventEffect(newEvent);
-
-    // Авто-окончание (только у timed-событий); guard по ключу — на случай,
-    // пока событие активно, стартовало другое
-    if (newEvent.durationMs > 0) {
-      schedule(() => {
-        if (activeEventRef.current?.key !== newEvent.key) return;
-        setActiveEvent(null);
-        resetEventEffect(newEvent);
-      }, newEvent.durationMs);
-    }
-  };
+  // ─── Этап 2 (2.6): панельные события удалены (applyEventEffect/ —
+  // resetEventEffect/handleEventCubeTap больше не нужны). Магнит 🧲 остаётся
+  // отдельным предметом на поле (см. tickFn), молния — кубик-кнопка ниже.
 
   // ─── Правка C: тап по кубику-молнии ⚡ — ускорение ×2 на 5 с ──
   const handleLightningTap = () => {
@@ -3882,11 +3988,9 @@ export default function SnakeScreen() {
     speedBoostTokenRef.current += 1;
     const boostToken = speedBoostTokenRef.current;
     speedBoostRef.current = 0.5; // ×2 к скорости; не ниже 0.4 по ТЗ
-    setSpeedBoostActive(true); // индикация «⚡ ×2» в шапке
     schedule(() => {
       if (speedBoostTokenRef.current !== boostToken) return;
       speedBoostRef.current = 1;
-      setSpeedBoostActive(false);
     }, 5000);
   };
 
@@ -3902,15 +4006,7 @@ export default function SnakeScreen() {
       : APP_THEME.accentYellow;
   const currentTargetChar = targetWord.word[collectedCount] ?? '';
 
-  // Этап 5: цвет подписи «Живот:» подстраивается под погоду
-  const BELLY_WEATHER_COLORS: Partial<Record<SnakeWeatherKey, string>> = {
-    rain: APP_THEME.accentBlue,
-    snow: APP_THEME.accentCyan,
-    night: APP_THEME.accentGold,
-    autumn: APP_THEME.accentOrange,
-  };
-  const bellyLabelColor =
-    (weather && BELLY_WEATHER_COLORS[weather.key]) || APP_THEME.textSecondary;
+  // 2.2: подпись «Живот:» удалена — теперь эмодзи + буквы + счётчик N/M
 
   // Погоды: фон холста и сетка — от активной погоды (старые night/сезоны ушли)
   const boardBg = weather ? weather.boardBg : null;
@@ -3977,48 +4073,24 @@ export default function SnakeScreen() {
         <Text style={{ fontSize: btnSize * 0.5 }}>⏭️</Text>
       </TouchableOpacity>
 
-      {/* 3.2 Смена скина змейки — тап циклически переключает (и сохраняет) */}
-      <TouchableOpacity
-        onPress={() => {
-          playSfx('click');
-          const idx = SKINS.findIndex((s) => s.key === skinRef.current);
-          const next = SKINS[(idx + 1) % SKINS.length]!;
-          skinRef.current = next.key;
-          setSkin(next.key);
-          savedSkinRef.current = next.key; // эталон для отката кубика-«перекраски»
-          void saveSnakeSkin(next.key);
-        }}
-        activeOpacity={0.75}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        style={[
-          styles.shuffleButton,
-          { width: btnSize, height: btnSize, borderRadius: btnSize / 2 },
-        ]}
-        accessibilityRole="button"
-        accessibilityLabel="Скин змейки"
-        accessibilityHint={`Сейчас: ${SKINS.find((s) => s.key === skinRef.current)?.label ?? 'Классика'}. Тап — следующий скин`}
-      >
-        <Text style={{ fontSize: btnSize * 0.5 }}>🎨</Text>
-      </TouchableOpacity>
+      {/* 2.7: кнопка скина 🎨 убрана из панели — скин выбирается в
+          родительской зоне (этап 4.3), ребёнку он выдаётся за достижения */}
     </>
   );
 
   return (
     <GradientBackground>
-      <SafeAreaView style={styles.safeArea}>
+      {/* Web: userSelect none — при зажатой ЛКМ элементы не выделяются */}
+      <SafeAreaView style={[styles.safeArea, NO_SELECT]}>
         {/* ─── Шапка: назад + «живот» + счётчики + перемешать ─── */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: r.padding }]}>
           <BackButton />
 
-          {/* Прогресс слова: «К _ _» — собранное цветное, остаток серым */}
+          {/* 2.2: прогресс слова БЕЗ текста: [🐱] [К][О][_] 2/3 —
+              ребёнок не читает подписи, эмодзи и цвет несут смысл */}
           <View style={styles.belly}>
-            <Text
-              style={[
-                styles.bellyLabel,
-                { fontSize: r.s(r.isSmall ? 11 : 13), color: bellyLabelColor },
-              ]}
-            >
-              Живот:
+            <Text style={{ fontSize: r.s(r.isSmall ? 16 : 20), marginRight: SIZES.paddingXs }}>
+              {targetWord.emoji}
             </Text>
             {targetWord.word.split('').map((ch, i) => (
               <Text
@@ -4036,9 +4108,22 @@ export default function SnakeScreen() {
                 {i < collectedCount ? ch : '_'}
               </Text>
             ))}
+            <Text
+              style={{
+                fontSize: statFontSize,
+                fontWeight: 'bold',
+                marginLeft: SIZES.paddingXs,
+                color: APP_THEME.textSecondary,
+              }}
+              accessibilityLabel={`Собрано ${collectedCount} из ${targetWord.word.length} букв`}
+            >
+              {collectedCount}/{targetWord.word.length}
+            </Text>
           </View>
 
-          {/* Счётчики: слова за сессию, рекорд, звёзды */}
+          {/* Счётчики (2.1: только ребёнку-понятные чипы): слова, рекорд,
+              звёзды. Все «родительские» индикаторы (серия/погода/скорость/
+              буст/стены) убраны — серия всплывает тостом 🔥 у холста */}
           <View style={styles.statsRow}>
             <View style={[styles.statBadge, { backgroundColor: APP_THEME.accentGreen }]}>
               <Text style={[styles.statText, { fontSize: statFontSize, color: APP_THEME.surface }]}>
@@ -4055,86 +4140,29 @@ export default function SnakeScreen() {
                 ⭐ {stars}
               </Text>
             </View>
-
-            {/* Этап 3: серия 🔥 — сколько букв подряд без луж/паутины/кота */}
-            {streak >= 2 && (
-              <Text
-                style={{
-                  fontSize: statFontSize + 2,
-                  fontWeight: 'bold',
-                  marginLeft: SIZES.paddingXs,
-                }}
-                accessibilityLabel={`Серия: ${streak}`}
-              >
-                🔥 ×{streak}
-              </Text>
-            )}
-
-            {/* Этап 5: маленький эмодзи текущей погоды — проявляется плавно */}
-            {weather && (
-              <WeatherBadge emoji={weather.emoji} fontSize={statFontSize + 4} />
-            )}
-
-            {/* Правка E: игровые кнопки ушли из шапки — на широких экранах
-                в зелёной панели, на узких во floating-колонке справа.
-                В шапке остались только счётчики и индикатор скорости */}
-
-            {/* 6.4 Индикатор скорости: 🐢 медленно / 🐇 средне / ⚡ быстро */}
-            <Text
-              style={{ fontSize: statFontSize + 4, marginLeft: SIZES.paddingXs }}
-              accessibilityLabel={`Скорость: ${currentSpeed} мс`}
-            >
-              {currentSpeed > 420 ? '🐢' : currentSpeed >= 380 ? '🐇' : '⚡'}
-            </Text>
-
-            {/* Правка C: индикация активного буста скорости (молния/кубик) */}
-            {speedBoostActive && (
-              <Text
-                style={{
-                  fontSize: statFontSize + 2,
-                  fontWeight: 'bold',
-                  color: APP_THEME.accentAmber,
-                }}
-                accessibilityLabel="Ускорение включено"
-              >
-                ⚡ ×2
-              </Text>
-            )}
-
-            {/* Этап 3: индикатор стен — говорят, что стены часть игры */}
-            {walls.length > 0 && (
-              <Text
-                style={{ fontSize: statFontSize + 3, marginLeft: SIZES.paddingXs }}
-                accessibilityLabel="На поле стены"
-              >
-                🧱
-              </Text>
-            )}
           </View>
         </View>
 
-        {/* 1.5 Прогресс до награды: N/10 слов за сессию (под шапкой) */}
+        {/* 1.5 → 2.3: прогресс до награды — полоса (ширина анимируется)
+            + маленькая иконка 🎁 справа. Текст «N/10 слов» убран */}
         <View
           pointerEvents="none"
-          style={{ paddingHorizontal: r.padding, paddingTop: SIZES.paddingXs }}
+          style={{
+            paddingHorizontal: r.padding,
+            paddingTop: SIZES.paddingXs,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: SIZES.paddingXs,
+          }}
         >
-          <View style={styles.wordBarTrack}>
-            <View
-              style={[
-                styles.wordBarFill,
-                { width: `${((sessionCount % WORDS_FOR_BONUS) / WORDS_FOR_BONUS) * 100}%` },
-              ]}
-            />
+          <View style={[styles.wordBarTrack, { flex: 1 }]}>
+            <Animated.View style={[styles.wordBarFill, wordBarFillStyle]} />
           </View>
           <Text
-            style={{
-              fontSize: Math.max(9, statFontSize - 2),
-              color: APP_THEME.textSecondary,
-              textAlign: 'right',
-              marginTop: 2,
-            }}
+            style={{ fontSize: Math.max(12, statFontSize) }}
+            accessibilityLabel={`Собрано ${sessionCount % WORDS_FOR_BONUS} из ${WORDS_FOR_BONUS} слов до награды`}
           >
-            {sessionCount % WORDS_FOR_BONUS}/10 слов
+            🎁
           </Text>
         </View>
 
@@ -4146,6 +4174,9 @@ export default function SnakeScreen() {
               { width: boardSize, height: boardSize },
               boardBg && { backgroundColor: boardBg }, // фон погоды
             ]}
+            // 1.4: стабильный DOM-id на вебе — ПКМ-управление ищет холст
+            // по id, а не по хрупкому aria-label-селектору
+            id={Platform.OS === 'web' ? 'snake-board' : undefined}
             {...panResponder.panHandlers}
             accessibilityRole="none"
             accessibilityLabel={`Холст игры. Змейка собирает слово ${targetWord.word}. Нужная буква — ${currentTargetChar}. Уже в змейке: ${lettersInSnake}`}
@@ -4190,21 +4221,47 @@ export default function SnakeScreen() {
               </View>
             )}
 
-            {/* 1.2: «луч направления» (правка B) — кружок перед головой
-                по текущему углу; обновляется вместе с ходом змейки */}
-            <View
+            {/* Этап 3: «луч направления» — маленькая стрелка ➡️ перед головой,
+                повёрнутая по текущему углу; показывает, куда поедет змейка */}
+            <Text
               pointerEvents="none"
               style={{
                 position: 'absolute',
                 left: rayPos.x - raySize / 2,
                 top: rayPos.y - raySize / 2,
-                width: raySize,
-                height: raySize,
-                borderRadius: raySize / 2,
-                backgroundColor: APP_THEME.accentGreen,
-                opacity: 0.3,
+                fontSize: raySize,
+                opacity: 0.35,
+                transform: [{ rotate: `${rayAngleDeg}deg` }],
               }}
-            />
+            >
+              ➡️
+            </Text>
+
+            {/* Этап 3 (DEV-отладка): текущий угол в градусах — только в dev,
+                помогает понять, куда рулит ребёнок; в релизе не рисуется */}
+            {__DEV__ && (
+              <Text
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  left: 4,
+                  top: 4,
+                  fontSize: 10,
+                  fontWeight: 'bold',
+                  color: APP_THEME.textSoft,
+                  opacity: 0.8,
+                }}
+              >
+                ∠ {((Math.round(normalizeAngle(angleRef.current) * 180 / Math.PI) + 360) % 360)}°
+              </Text>
+            )}
+
+            {/* 2.1: всплывающий тост серии 🔥 (пороги 3/5/10) */}
+            {streakToast !== null && (
+              <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 8, zIndex: 90 }}>
+                <StreakToast streak={streakToast} reduceMotion={reduceMotion} />
+              </View>
+            )}
 
             {/* 4.1 Фоновые элементы (облака на коротких словах + бабочка) */}
             <BackgroundFx
@@ -4281,11 +4338,19 @@ export default function SnakeScreen() {
               })}
             </Animated.View>
 
-            {/* Целевая буква (7.2: сюрприз выглядит как 🎁, какая буква — узнаем при съедании) */}
+            {/* Целевая буква (1.3: всегда настоящая буква) + 2.4: постоянная
+                пунктирная линия от головы к букве (opacity 0.25) */}
+            {letterPos && (
+              <GuidelineDots
+                from={snake[0]}
+                to={cellCenter(letterPos, cellSize)}
+                cell={cellSize}
+              />
+            )}
             {letterPos && (
               <TargetLetter
                 pos={letterPos}
-                letter={isSurprise ? '🎁' : currentTargetChar}
+                letter={currentTargetChar}
                 cell={cellSize}
                 color={letterColor}
                 reduceMotion={reduceMotion}
@@ -4328,15 +4393,12 @@ export default function SnakeScreen() {
               </View>
             ))}
 
-            {/* 2.5 Бонусная звезда ⭐ */}
+            {/* 2.5 Бонусная звезда ⭐ (1.3: 🎁-сюрприз убран — цель всегда
+                настоящая буква; «подарком» остаётся бонусная звезда на поле
+                и эмодзи-награда в карточке победы) */}
             {bonusPos && (
               <StarBonus pos={bonusPos} cell={cellSize} reduceMotion={reduceMotion} />
             )}
-
-            {/* Этап 2: звёздный дождь — звёзды события (каждая = +1 ⭐) */}
-            {starRain.map((p, i) => (
-              <StarBonus key={`starRain-${eventCubeId}-${i}`} pos={p} cell={cellSize} reduceMotion={reduceMotion} />
-            ))}
 
             {/* 3.3 Магический кружок 🌈 */}
             {magicOrb && (
@@ -4374,61 +4436,12 @@ export default function SnakeScreen() {
               </View>
             )}
 
-            {/* Этап 2: событийные кубики 🎁 (6 видов) — тапы ловит PanResponder
-                холста (pointerEvents="none" на кубике), порог тапов вида → награда */}
+            {/* Этап 2 (2.6): событийные кубики на холсте — 3 вида ⭐/⚡/🎈.
+                2.5: молния ⚡ — синий ромб, остальные — квадраты-«подарки»
+                со своими цветами; прогресс тапов — КРУГОВОЙ ring вокруг
+                кубика (вместо точечного). Тапы ловит PanResponder холста */}
             {eventCubes.map((c) => (
-              <View
-                key={c.id}
-                pointerEvents="none"
-                style={{
-                  position: 'absolute',
-                  left: c.x * cellSize,
-                  top: c.y * cellSize,
-                  width: cellSize,
-                  height: cellSize,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  zIndex: 60,
-                }}
-              >
-                <View
-                  style={{
-                    width: cellSize * 0.9,
-                    height: cellSize * 0.9,
-                    borderRadius: cellSize * 0.2,
-                    backgroundColor: CUBE_VIEW[c.kind].bg, // цвет по виду награды
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    ...SIZES.shadowMd,
-                  }}
-                >
-                  <Text style={{ fontSize: cellSize * 0.55 }}>{CUBE_VIEW[c.kind].emoji}</Text>
-                </View>
-                {/* Точки прогресса под кубиком: ● ● ● ○ ○. «Выключенная»
-                    точка — textSoft (не hairline: ночью холст тёмный,
-                    hairline там невидим) */}
-                <View
-                  style={{
-                    position: 'absolute',
-                    bottom: -10,
-                    flexDirection: 'row',
-                    gap: 2,
-                  }}
-                >
-                  {Array.from({ length: c.tapsNeeded }, (_, i) => (
-                    <View
-                      key={i}
-                      style={{
-                        width: 5,
-                        height: 5,
-                        borderRadius: 2.5,
-                        backgroundColor:
-                          i < c.taps ? APP_THEME.accentGreen : APP_THEME.textSoft,
-                      }}
-                    />
-                  ))}
-                </View>
-              </View>
+              <EventCubeSprite key={c.id} cube={c} cell={cellSize} reduceMotion={reduceMotion} />
             ))}
 
             {/* 1.5 Кот-погоня: идёт к голове, покачивается; догнал — замерли */}
@@ -4551,35 +4564,9 @@ export default function SnakeScreen() {
               ]}
             />
 
-            {/* Этап 2: визуальные следы активного события (поверх холста) */}
-            {activeEvent?.key === 'winter' && (
-              // Зима — лёгкая голубая заливка
-              <View
-                pointerEvents="none"
-                style={[
-                  StyleSheet.absoluteFill,
-                  { backgroundColor: APP_THEME.iceHead, opacity: 0.15 },
-                ]}
-              />
-            )}
-            {activeEvent?.key === 'disco' && !reduceMotion && (
-              // Дискотека — фон переливается радугой (шаг 300 мс)
-              <View
-                pointerEvents="none"
-                style={[
-                  StyleSheet.absoluteFill,
-                  {
-                    backgroundColor:
-                      APP_THEME.rainbowColors[
-                        discoColorIdx % APP_THEME.rainbowColors.length
-                      ]!,
-                    opacity: 0.15,
-                  },
-                ]}
-              />
-            )}
+            {/* 2.6: оверлеи зимы/дискотеки удалены вместе с событиями */}
             {flashVisible && (
-              // Молния — белая вспышка 300 мс
+              // Молния (кубик-кнопка) — белая вспышка 300 мс
               <View
                 pointerEvents="none"
                 style={[
@@ -4606,41 +4593,9 @@ export default function SnakeScreen() {
                 },
               ]}
             >
-              {/* Правка A: основная часть панели (зона событий, джойстик,
-                  бейдж) — по центру; кнопки и молния прижаты к НИЗУ панели
-                  (синий бокс на скриншоте) */}
+              {/* 2.6/правка A: зона панельных событий удалена — в панели
+                  остался центр (джойстик) и низ (кнопки + молния) */}
               <View style={[styles.controlPanelBody, { gap: r.s(12) }]}>
-                {/* Этап 2: зона событий зелёного блока — раз в 15–20 с тут
-                    появляется кубик 🎁; тап запускает случайное событие */}
-                <View
-                  style={[
-                    styles.eventsZone,
-                    { width: eventZoneSize, height: eventZoneSize },
-                  ]}
-                >
-                  {eventCubeVisible ? (
-                    <TouchableOpacity
-                      key={eventCubeId}
-                      onPress={handleEventCubeTap}
-                      activeOpacity={0.8}
-                      style={styles.eventCube}
-                      accessibilityRole="button"
-                      accessibilityLabel="Кубик события. Нажми, чтобы запустить случайное событие"
-                    >
-                      <EventCubePulse reduceMotion={reduceMotion}>
-                        <Text style={{ fontSize: r.s(r.isSmall ? 32 : 40) }}>🎁</Text>
-                      </EventCubePulse>
-                    </TouchableOpacity>
-                  ) : (
-                    // Пустой слот: показывает эмодзи активного события (или точку)
-                    <View style={styles.eventCubeEmpty}>
-                      <Text style={{ fontSize: r.s(24), opacity: 0.45 }}>
-                        {activeEvent ? activeEvent.emoji : '·'}
-                      </Text>
-                    </View>
-                  )}
-                </View>
-
                 <Joystick
                   size={panelJoystick}
                   onChange={(dir) => {
@@ -4650,33 +4605,16 @@ export default function SnakeScreen() {
                   reduceMotion={reduceMotion}
                   themeColor={APP_THEME.accentBlue}
                 />
-
-                {/* Этап 2: бейдж активного события — эмодзи + название */}
-                {activeEvent && (
-                  <View style={styles.activeEventBadge}>
-                    <Text style={{ fontSize: r.s(24) }}>{activeEvent.emoji}</Text>
-                    <Text
-                      style={[
-                        styles.activeEventLabel,
-                        { fontSize: r.s(r.isSmall ? 10 : 12) },
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {activeEvent.label}
-                    </Text>
-                  </View>
-                )}
               </View>
 
               {/* Правка A: нижняя группа панели — кнопки (44px) и молния */}
               <View style={[styles.controlPanelBottom, { gap: r.s(10) }]}>
                 {renderGameButtons(r.s(44))}
 
-                {/* Правка C: кубик-молния ⚡ — под кнопками, тап =
-                    ускорение ×2 на 5 с; скрывается, когда израсходован */}
+                {/* Правка C + 2.5: кубик-молния ⚡ — СИНИЙ РОМБ (под кнопками,
+                    тап = ускорение ×2 на 5 с), скрывается, когда израсходован */}
                 {lightningCubeVisible && (
                   <TouchableOpacity
-                    key={`lightning-${eventCubeId}`}
                     onPress={handleLightningTap}
                     activeOpacity={0.8}
                     style={[styles.lightningCube, { width: eventZoneSize, height: eventZoneSize }]}
@@ -4684,7 +4622,27 @@ export default function SnakeScreen() {
                     accessibilityLabel="Кубик молнии. Нажми, чтобы змейка помчалась быстрее"
                   >
                     <EventCubePulse reduceMotion={reduceMotion}>
-                      <Text style={{ fontSize: r.s(r.isSmall ? 28 : 34) }}>⚡</Text>
+                      <View
+                        style={{
+                          width: eventZoneSize * 0.72,
+                          height: eventZoneSize * 0.72,
+                          borderRadius: eventZoneSize * 0.17,
+                          backgroundColor: APP_THEME.accentBlue,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          transform: [{ rotate: '45deg' }],
+                          ...SIZES.shadowMd,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: r.s(r.isSmall ? 28 : 34),
+                            transform: [{ rotate: '-45deg' }],
+                          }}
+                        >
+                          ⚡
+                        </Text>
+                      </View>
                     </EventCubePulse>
                   </TouchableOpacity>
                 )}
@@ -4710,7 +4668,7 @@ export default function SnakeScreen() {
             }}
           >
             {renderGameButtons(r.s(44))}
-            {/* Правка C: молния ⚡ — под кнопками в той же колонке */}
+            {/* Правка C + 2.5: молния ⚡ — синий РОМБ, под кнопками в колонке */}
             {lightningCubeVisible && (
               <TouchableOpacity
                 onPress={handleLightningTap}
@@ -4720,7 +4678,27 @@ export default function SnakeScreen() {
                 accessibilityLabel="Кубик молнии. Нажми, чтобы змейка помчалась быстрее"
               >
                 <EventCubePulse reduceMotion={reduceMotion}>
-                  <Text style={{ fontSize: r.s(28) }}>⚡</Text>
+                  <View
+                    style={{
+                      width: r.s(38),
+                      height: r.s(38),
+                      borderRadius: r.s(9),
+                      backgroundColor: APP_THEME.accentBlue,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transform: [{ rotate: '45deg' }],
+                      ...SIZES.shadowMd,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: r.s(24),
+                        transform: [{ rotate: '-45deg' }],
+                      }}
+                    >
+                      ⚡
+                    </Text>
+                  </View>
                 </EventCubePulse>
               </TouchableOpacity>
             )}
@@ -4795,27 +4773,19 @@ export default function SnakeScreen() {
                 style={{ width: Math.min(r.s(r.isSmall ? 170 : 220), Math.floor(r.height * 0.42)), height: Math.min(r.s(r.isSmall ? 170 : 220), Math.floor(r.height * 0.42)) }}
                 resizeMode="contain"
               />
+              {/* 2.9: слово целиком — КРУПНЫЕ буквы, каждая вылетает пружиной
+                  (stagger 60 мс); эмодзи — в конце той же строки */}
               <View style={styles.cardWordRow}>
-                <Text
-                  style={{
-                    fontSize: r.s(48),
-                    fontWeight: 'bold',
-                    color: LETTER_COLORS[targetWord.word[0]] ?? APP_THEME.accentBlue,
-                  }}
-                >
-                  {targetWord.word[0]}
-                </Text>
-                <Text style={{ fontSize: r.s(32), color: APP_THEME.textSecondary }}>—</Text>
-                <Text
-                  style={{
-                    fontSize: r.s(28),
-                    fontWeight: 'bold',
-                    color: APP_THEME.textPrimary,
-                  }}
-                >
-                  {targetWord.word}
-                </Text>
-                <Text style={{ fontSize: r.s(28) }}>{targetWord.emoji}</Text>
+                {targetWord.word.split('').map((ch, i) => (
+                  <WordLetter
+                    key={`${ch}-${i}`}
+                    ch={ch}
+                    index={i}
+                    size={r.s(r.isSmall ? 44 : 56)}
+                    reduceMotion={reduceMotion}
+                  />
+                ))}
+                <Text style={{ fontSize: r.s(r.isSmall ? 36 : 44) }}>{targetWord.emoji}</Text>
               </View>
               <Text style={{ fontSize: r.s(18), marginTop: r.s(12), color: APP_THEME.accentGold, fontWeight: 'bold' }}>
                 +2 ⭐
@@ -4878,17 +4848,13 @@ const styles = StyleSheet.create({
   safeArea: { ...SCREEN_STYLES.safeArea },
   topBar: { ...SCREEN_STYLES.topBar },
 
-  // «Живот» — собранные буквы слова
+  // 2.2: «Живот» — иконка слова + собранные буквы + счётчик N/M
   belly: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'nowrap',
     marginHorizontal: SIZES.paddingMd,
-  },
-  bellyLabel: {
-    color: APP_THEME.textSecondary,
-    marginRight: SIZES.paddingXs,
   },
 
   // Счётчики справа
@@ -4939,45 +4905,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 
-  // Этап 2: зона событий панели (размер — из рендера, r-зависимый)
-  eventsZone: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  eventCube: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 14,
-    backgroundColor: APP_THEME.accentOrange,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...SIZES.shadowMd,
-  },
-  eventCubeEmpty: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 14,
-    backgroundColor: APP_THEME.glassFaint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  activeEventBadge: {
-    alignItems: 'center',
-    gap: 2,
-  },
-  activeEventLabel: {
-    fontWeight: 'bold',
-    color: APP_THEME.surface,
-    textAlign: 'center',
-  },
+  // 2.6: стили зоны панельных событий удалены (событий больше нет)
 
-  // Правка C: кубик-молния (размер — из рендера, r-зависимый)
+  // Правка C + 2.5: кубик-молния (размер из рендера; фон — у внутреннего
+  // ромба, обёртка прозрачна)
   lightningCube: {
     borderRadius: 16,
-    backgroundColor: APP_THEME.accentAmber,
+    backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
-    ...SIZES.shadowLg,
   },
   board: {
     backgroundColor: APP_THEME.surface,

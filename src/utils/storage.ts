@@ -229,6 +229,7 @@ export type BestScores = {
   missingStreak?: number; // Буква потерялась — макс. серия подряд
   traceLetters?: number; // Обведи букву — всего обведено
   snakeWords?: number; // Змейка — всего слов собрано
+  mosaicWords?: number; // Мозаика — всего картинок собрано
 };
 
 export async function getBestScores(): Promise<BestScores> {

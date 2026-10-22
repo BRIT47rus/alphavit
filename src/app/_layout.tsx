@@ -18,6 +18,7 @@ export default function RootLayout() {
       <Stack.Screen name="memory" />
       <Stack.Screen name="trace-letter" />
       <Stack.Screen name="snake" />
+      <Stack.Screen name="mosaic" />
       <Stack.Screen name="trophies" />
       <Stack.Screen name="parents" />
     </Stack>

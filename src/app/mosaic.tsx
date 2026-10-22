@@ -1,0 +1,927 @@
+/**
+ * «Мозаика» — мини-игра: собери картинку из кусочков.
+ *
+ * Холст N×N с едва заметной подложкой картинки и пунктирными ячейками;
+ * внизу лоток с перемешанными кусочками. Ребёнок перетаскивает кусочек
+ * пальцем (Gesture.Pan + Reanimated shared values): при подъёме правильная
+ * ячейка пульсирует золотым, рядом с ней кусочек «примагничивается» (snap).
+ * Никакого проигрыша и таймера: все куски на месте → победа, конфетти, +2 ⭐.
+ *
+ * Как устроен drag (этап 2):
+ * — у кусочка в лотке Gesture.Pan; общий на экран набор shared values
+ *   (dragTX/dragTY/dragScale + dragLock) — одновременен только один drag,
+ *   блокировка — worklet-guard по dragLock;
+ * — на захвате кусочек в лотке гаснет (opacity 0), а в корне экрана
+ *   появляется «летящий» кусочек в оверлее: left/top = позиция куска
+ *   (measureInWindow при захвате) минус позиция корня, далее translate —
+ *   за пальцем;
+ * — координаты ячеек считаем геометрически от прямоугольника холста
+ *   (measureInWindow холста при захвате), центр летящего куска сравнивается
+ *   с центром ближайшей ячейки, порог cellSize * 0.8 (широкий — для детей).
+ */
+import BackButton from '../components/BackButton';
+import GradientBackground from '../components/GradientBackground';
+import AdBanner from '../components/AdBanner';
+import Confetti from '../components/study/Confetti';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { View, Text, Image, StyleSheet, SafeAreaView, TouchableOpacity, Modal } from 'react-native';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useFocusEffect } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+import * as Speech from 'expo-speech';
+import Reanimated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withTiming,
+  withSequence,
+  withRepeat,
+  cancelAnimation,
+  Easing,
+  runOnJS,
+  type SharedValue,
+} from 'react-native-reanimated';
+import { useResponsive } from '../utils/responsive';
+import { useReduceMotion } from '../utils/motion';
+import { useTimers } from '../hooks/useTimers';
+import { playSfx, refreshSoundSettings } from '../utils/sounds';
+import { addStars, getStars, incrementBestScore } from '../utils/storage';
+import { APP_THEME } from '../utils/theme';
+import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
+import { LETTER_COLORS } from '../utils/studyColors';
+import {
+  MOSAIC_IMAGES,
+  makePieces,
+  computeMosaicLayout,
+  type MosaicImage,
+  type MosaicLevel,
+  type Piece,
+} from '../data/mosaicData';
+
+const SNAP_MS = 250; // полёт кусочка к ячейке при попадании
+const SNAP_MS_REDUCED = 150; // …и при «Уменьшить движение»
+const RETURN_SETTLE_MS = 500; // возврат с withSpring — время на полный отдых пружины
+const SNAP_THRESHOLD = 0.8; // радиус притяжения = cellSize * 0.8
+
+/** Измеряемый элемент (host-инстанс RN View умеет measureInWindow) */
+type Measurable = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void };
+
+/** Обрезок картинки: Image размером n×size, сдвинутый на (-col·size, -row·size) */
+function PieceFace({
+  source,
+  n,
+  row,
+  col,
+  size,
+  radius,
+}: {
+  source: number;
+  n: number;
+  row: number;
+  col: number;
+  size: number;
+  radius: number;
+}) {
+  return (
+    <View style={{ width: size, height: size, overflow: 'hidden', borderRadius: radius }}>
+      <Image
+        source={source}
+        style={{
+          width: size * n,
+          height: size * n,
+          marginLeft: -col * size,
+          marginTop: -row * size,
+        }}
+        resizeMode="stretch"
+      />
+    </View>
+  );
+}
+
+// ─── Ячейка холста ─────────────────────────────────────────
+type BoardCellProps = {
+  piece: Piece;
+  source: number;
+  n: number;
+  x: number;
+  y: number;
+  size: number;
+  placed: boolean;
+  /** Тащат кусочек, которому сюда — золотой пульс */
+  hinted: boolean;
+  reduceMotion: boolean;
+};
+
+const BoardCell = React.memo(function BoardCell({
+  piece,
+  source,
+  n,
+  x,
+  y,
+  size,
+  placed,
+  hinted,
+  reduceMotion,
+}: BoardCellProps) {
+  const fill = useSharedValue(1); // появление вставленного кусочка 0.6 → 1
+  const flash = useSharedValue(0); // белая вспышка при snap
+  const pulse = useSharedValue(1); // золотой пульс подсказки
+
+  // Кусочек встал: пружинка + вспышка (паттерн WordSlot из build-word)
+  useEffect(() => {
+    if (!placed) {
+      fill.value = 1;
+      return;
+    }
+    if (reduceMotion) {
+      fill.value = 1;
+      flash.value = 0;
+      return;
+    }
+    fill.value = 0;
+    fill.value = withSpring(1, { damping: 9, stiffness: 220 });
+    flash.value = withSequence(withTiming(0.7, { duration: 90 }), withTiming(0, { duration: 260 }));
+  }, [placed, reduceMotion, fill, flash]);
+
+  // Пульс правильной ячейки, пока её кусочек тащат (reduceMotion — без пульса,
+  // золотой контур остаётся статичным через стили cellHint)
+  useEffect(() => {
+    if (!hinted || reduceMotion) {
+      cancelAnimation(pulse);
+      pulse.value = 1;
+      return;
+    }
+    pulse.value = withRepeat(
+      withSequence(
+        withTiming(1.06, { duration: 200, easing: Easing.inOut(Easing.quad) }),
+        withTiming(1, { duration: 200, easing: Easing.inOut(Easing.quad) }),
+      ),
+      -1,
+      true,
+    );
+    return () => {
+      cancelAnimation(pulse);
+    };
+  }, [hinted, reduceMotion, pulse]);
+
+  const fillStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: 0.6 + 0.4 * fill.value }],
+  }));
+  const flashStyle = useAnimatedStyle(() => ({ opacity: flash.value }));
+  const pulseStyle = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
+
+  return (
+    <Reanimated.View
+      style={[
+        styles.cell,
+        hinted && styles.cellHint,
+        { left: x, top: y, width: size, height: size },
+        pulseStyle,
+      ]}
+      accessibilityLabel={placed ? 'Кусочек на месте' : 'Пустая ячейка'}
+    >
+      {placed && (
+        <Reanimated.View style={fillStyle}>
+          <PieceFace source={source} n={n} row={piece.row} col={piece.col} size={size} radius={4} />
+        </Reanimated.View>
+      )}
+      {placed && !reduceMotion && (
+        <Reanimated.View pointerEvents="none" style={[styles.cellFlash, flashStyle]} />
+      )}
+    </Reanimated.View>
+  );
+});
+
+// ─── Кусочек в лотке (Gesture.Pan) ─────────────────────────
+type TrayPieceProps = {
+  piece: Piece;
+  source: number;
+  n: number;
+  size: number;
+  /** Скрыть, пока этот кусочек тащат в оверлее */
+  hidden: boolean;
+  /** Жест включён (выключается на экране победы) */
+  enabled: boolean;
+  dragLock: SharedValue<number>;
+  dragTX: SharedValue<number>;
+  dragTY: SharedValue<number>;
+  dragScale: SharedValue<number>;
+  /** Регистрация хоста кусочка — экран по нему меряет стартовую позицию */
+  registerView: (id: number, el: Measurable | null) => void;
+  onBegin: (id: number) => void;
+  onDrop: (id: number, tx: number, ty: number) => void;
+  onFinalize: (id: number) => void;
+};
+
+const TrayPieceView = React.memo(function TrayPieceView({
+  piece,
+  source,
+  n,
+  size,
+  hidden,
+  enabled,
+  dragLock,
+  dragTX,
+  dragTY,
+  dragScale,
+  registerView,
+  onBegin,
+  onDrop,
+  onFinalize,
+}: TrayPieceProps) {
+  const hostRef = useRef<Measurable | null>(null);
+  const id = piece.id;
+
+  const setRef = useCallback(
+    (el: any) => {
+      hostRef.current = el;
+      registerView(id, el);
+    },
+    [id, registerView],
+  );
+
+  const gesture = useMemo(
+    () =>
+      Gesture.Pan()
+        .enabled(enabled)
+        .maxPointers(1)
+        .shouldCancelWhenOutside(false)
+        .onStart(() => {
+          'worklet';
+          // одновременен только один drag
+          if (dragLock.value >= 0) return;
+          dragLock.value = id;
+          dragTX.value = 0;
+          dragTY.value = 0;
+          dragScale.value = 1.15;
+          runOnJS(onBegin)(id);
+        })
+        .onUpdate((e) => {
+          'worklet';
+          if (dragLock.value !== id) return;
+          dragTX.value = e.translationX;
+          dragTY.value = e.translationY;
+        })
+        .onEnd((e) => {
+          'worklet';
+          if (dragLock.value !== id) return;
+          runOnJS(onDrop)(id, e.translationX, e.translationY);
+        })
+        .onFinalize(() => {
+          'worklet';
+          if (dragLock.value !== id) return;
+          // сюда доходим только при отмене жеста: после onDrop lock держится
+          // до конца анимации, а JS-guard в onDragFinalize различает случаи
+          runOnJS(onFinalize)(id);
+        }),
+    [enabled, id, dragLock, dragTX, dragTY, dragScale, onBegin, onDrop, onFinalize],
+  );
+
+  return (
+    <GestureDetector gesture={gesture}>
+      <View
+        ref={setRef}
+        pointerEvents={hidden ? 'none' : 'auto'}
+        style={[styles.trayPiece, { width: size, height: size, opacity: hidden ? 0 : 1 }]}
+        accessibilityRole="image"
+        accessibilityLabel="Кусочек картинки — перетащи на холст"
+      >
+        <PieceFace source={source} n={n} row={piece.row} col={piece.col} size={size} radius={6} />
+      </View>
+    </GestureDetector>
+  );
+});
+
+// ─── Чип счётчика «эмодзи + число» (как в build-word) ─────
+type ScoreChipProps = {
+  emoji: string;
+  value: number;
+  minWidth: number;
+  valueSize: number;
+  label: string;
+};
+
+function ScoreChip({ emoji, value, minWidth, valueSize, label }: ScoreChipProps) {
+  return (
+    <View style={[styles.chip, { minWidth }]} accessibilityLabel={`${label}: ${value}`}>
+      <Text style={styles.chipEmoji}>{emoji}</Text>
+      <Text style={[styles.chipValue, { fontSize: valueSize }]}>{value}</Text>
+    </View>
+  );
+}
+
+// ─── Экран ─────────────────────────────────────────────────
+export default function MosaicScreen() {
+  const r = useResponsive();
+  const reduceMotion = useReduceMotion();
+
+  const [word, setWord] = useState<MosaicImage>(() =>
+    MOSAIC_IMAGES[Math.floor(Math.random() * MOSAIC_IMAGES.length)],
+  );
+  const [level, setLevel] = useState<MosaicLevel>(2);
+  /** Заполнены ли ячейки (индекс = row*level+col) */
+  const [placed, setPlaced] = useState<boolean[]>(() => Array(4).fill(false));
+  /** Кусочки в лотке (перемешаны) */
+  const [shuffled, setShuffled] = useState<Piece[]>(() => makePieces(2));
+  const [stars, setStars] = useState(0);
+  const [sessionCount, setSessionCount] = useState(0);
+  /** Карточка победы поверх всего */
+  const [winVisible, setWinVisible] = useState(false);
+  const [confettiTrigger, setConfettiTrigger] = useState(0);
+  /** Летящий кусочек: id + стартовая позиция в координатах корневого View */
+  const [drag, setDrag] = useState<{ id: number; left: number; top: number; size: number } | null>(null);
+  /** Ячейка с золотым пульсом = id тащимого кусочка (index === row*level+col) */
+  const [hintId, setHintId] = useState<number | null>(null);
+
+  // Синхронные зеркала для worklet-вызванных колбэков (см. правило реф-состояния)
+  const wordRef = useRef(word);
+  const placedRef = useRef(placed);
+  const levelRef = useRef<MosaicLevel>(level);
+  const celebratingRef = useRef(false);
+  /** Последние 3 показанные картинки — чтобы не повторялись подряд */
+  const recentRef = useRef<string[]>([]);
+  const { schedule } = useTimers();
+
+  // ─── Shared values перетаскивания (экрана: активен всегда один drag) ───
+  const dragLock = useSharedValue(-1); // id тащимого кусочка, -1 — свободно
+  const dragTX = useSharedValue(0);
+  const dragTY = useSharedValue(0);
+  const dragScale = useSharedValue(1);
+  /** JS-зеркало блокировки (кросс-тредовые чтения shared values не надёжны) */
+  const dragLockJsRef = useRef(-1);
+
+  // ─── Измерения в координатах окна ──────────────────────
+  const rootRef = useRef<View>(null);
+  const boardRef = useRef<View>(null);
+  const pieceViewsRef = useRef<Record<number, Measurable | null>>({});
+  const pieceStartRef = useRef<{ id: number; x: number; y: number } | null>(null);
+  const boardWinRef = useRef<{ x: number; y: number } | null>(null);
+  /** Кусочек, для которого onDrop уже принял решение (snap/возврат) — finalize не мешает */
+  const dropTokenRef = useRef(-1);
+
+  const registerView = useCallback((id: number, el: Measurable | null) => {
+    pieceViewsRef.current[id] = el;
+  }, []);
+
+  // ─── Раскладка: холст + лоток ──────────────────────────
+  const paddingH = r.padding;
+  const topBarH = r.s(r.isSmall ? 44 : 52);
+  const bannerHeight = r.isWeb ? 56 : 0;
+  const availW = r.width - paddingH * 2;
+  const availH = r.height - topBarH - paddingH - bannerHeight;
+
+  const plan = useMemo(
+    () =>
+      computeMosaicLayout(
+        level * level,
+        availW,
+        availH,
+        /* minCell */ 44,
+        /* idealPiece */ r.isSmall ? 64 : r.isTablet || r.isWeb ? 88 : 80,
+      ),
+    [level, availW, availH, r],
+  );
+  const { boardSize, pieceSize, gap } = plan;
+  const cellSize = boardSize / level;
+
+  // актуальные размеры — в ref, чтобы onDrop не зависел от замыкания рендера
+  const planRef = useRef({ boardSize, pieceSize, cellSize, level });
+  planRef.current = { boardSize, pieceSize, cellSize, level };
+
+  // ─── Новая мозаика («Другая картинка» без наград, «Далее» после победы) ───
+  const applyRound = useCallback(
+    (nextWord: MosaicImage, nextLevel: MosaicLevel) => {
+      // не должно остаться незакрытых полётов при смене раунда
+      if (dragLockJsRef.current >= 0) {
+        dragLock.value = -1;
+        dragLockJsRef.current = -1;
+      }
+      wordRef.current = nextWord;
+      placedRef.current = Array(nextLevel * nextLevel).fill(false);
+      levelRef.current = nextLevel;
+      celebratingRef.current = false;
+      dropTokenRef.current = -1;
+      pieceStartRef.current = null;
+      dragTX.value = 0;
+      dragTY.value = 0;
+      dragScale.value = 1;
+      setWord(nextWord);
+      setLevel(nextLevel);
+      setPlaced(placedRef.current);
+      setShuffled(makePieces(nextLevel));
+      setDrag(null);
+      setHintId(null);
+      setWinVisible(false);
+    },
+    [dragLock, dragTX, dragTY, dragScale],
+  );
+
+  /** Следующая картинка: случайная, без повтора текущей и последних трёх */
+  const pickNextWord = useCallback((): MosaicImage => {
+    const avoid = new Set([wordRef.current.text, ...recentRef.current]);
+    let pool = MOSAIC_IMAGES.filter((w) => !avoid.has(w.text));
+    if (pool.length === 0) {
+      pool = MOSAIC_IMAGES.filter((w) => w.text !== wordRef.current.text);
+    }
+    if (pool.length === 0) pool = [...MOSAIC_IMAGES];
+    return pool[Math.floor(Math.random() * pool.length)];
+  }, []);
+
+  /** Перейти к новой мозаике (текущая уходит в «последние 3») */
+  const startNewRound = useCallback(
+    (nextLevel: MosaicLevel) => {
+      recentRef.current = [...recentRef.current, wordRef.current.text].slice(-3);
+      applyRound(pickNextWord(), nextLevel);
+    },
+    [applyRound, pickNextWord],
+  );
+
+  /** 🔄 — новая картинка без наград (ребёнок застрял) */
+  const handleNewWord = useCallback(() => {
+    if (celebratingRef.current) return;
+    playSfx('click');
+    Speech.stop();
+    startNewRound(levelRef.current);
+  }, [startNewRound]);
+
+  useFocusEffect(
+    useCallback(() => {
+      refreshSoundSettings();
+      getStars().then(setStars);
+      return () => {
+        Speech.stop();
+      };
+    }, []),
+  );
+
+  // Озвучка задания с новой картинкой: «Собери картинку»
+  useEffect(() => {
+    schedule(() => {
+      Speech.stop();
+      Speech.speak('Собери картинку', { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
+    }, 350);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [word.text]);
+
+  // ─── Drag-колбэки (стабильные: передаются в memo-компоненты) ───
+
+  /** Захват кусочка: измеряем кусочек, корень и холст в координатах окна */
+  const onDragBegin = useCallback(
+    (id: number) => {
+      dragLockJsRef.current = id;
+      Haptics.selectionAsync().catch(() => {});
+      setHintId(id);
+      pieceStartRef.current = null;
+      dropTokenRef.current = -1;
+
+      const host = pieceViewsRef.current[id];
+      const root = rootRef.current;
+      const board = boardRef.current;
+      if (!host || !root || !board) return; // измерять нечем — полёт отменится мягко
+      board.measureInWindow((bx, by) => {
+        boardWinRef.current = { x: bx, y: by };
+      });
+      root.measureInWindow((rx, ry) => {
+        host.measureInWindow((px, py, pw) => {
+          if (dragLockJsRef.current !== id) return; // к этому времени уже отпустили
+          pieceStartRef.current = { id, x: px, y: py };
+          setDrag({ id, left: px - rx, top: py - ry, size: pw });
+        });
+      });
+    },
+    [],
+  );
+
+  /** Завершить перетаскивание: летящий кусочек убрать, блокировку снять */
+  const endDrag = useCallback(() => {
+    dragLock.value = -1;
+    dragLockJsRef.current = -1;
+    dropTokenRef.current = -1;
+    pieceStartRef.current = null;
+    dragTX.value = 0;
+    dragTY.value = 0;
+    dragScale.value = 1;
+    setDrag(null);
+    setHintId(null);
+  }, [dragLock, dragTX, dragTY, dragScale]);
+
+  /** Все куски на месте → победа: фанфары, конфетти, голос, награда, карточка */
+  const handleWin = useCallback(() => {
+    celebratingRef.current = true;
+    const winWord = wordRef.current;
+
+    playSfx('win');
+    schedule(() => playSfx('star'), 200);
+    setConfettiTrigger((c) => c + 1);
+
+    schedule(() => {
+      Speech.stop();
+      Speech.speak(`Молодец! Это ${winWord.text.toLowerCase()}!`, {
+        language: 'ru-RU',
+        pitch: 1.3,
+        rate: 0.95,
+      });
+    }, 350);
+    schedule(() => setWinVisible(true), 400);
+
+    (async () => {
+      const total = await addStars(2);
+      setStars(total);
+      await incrementBestScore('mosaicWords', 1);
+      setSessionCount((s) => s + 1);
+    })();
+  }, [schedule]);
+
+  /** Кусочек встал в ячейку */
+  const commitPlacement = useCallback(
+    (id: number) => {
+      const nextPlaced = placedRef.current.map((p, i) => (i === id ? true : p));
+      placedRef.current = nextPlaced;
+      setPlaced(nextPlaced);
+      setShuffled((prev) => prev.filter((p) => p.id !== id));
+      endDrag();
+      if (nextPlaced.every(Boolean)) {
+        handleWin();
+      }
+    },
+    [endDrag, handleWin],
+  );
+
+  /** Отпустил далеко / в чужую — мягкий возврат в лоток (звук «клик», не «ошибка») */
+  const returnHome = useCallback(
+    (id: number, softSound: boolean) => {
+      if (dragLockJsRef.current !== id) return;
+      if (softSound) playSfx('click');
+      dropTokenRef.current = id;
+      if (reduceMotion) {
+        dragScale.value = withTiming(1, { duration: SNAP_MS_REDUCED });
+        dragTX.value = withTiming(0, { duration: SNAP_MS_REDUCED });
+        dragTY.value = withTiming(0, { duration: SNAP_MS_REDUCED });
+        schedule(() => {
+          if (dropTokenRef.current === id) endDrag();
+        }, SNAP_MS_REDUCED + 20);
+      } else {
+        dragScale.value = withSpring(1, { damping: 10, stiffness: 180 });
+        dragTX.value = withSpring(0, { damping: 8, stiffness: 140 });
+        dragTY.value = withSpring(0, { damping: 8, stiffness: 140 });
+        schedule(() => {
+          if (dropTokenRef.current === id) endDrag();
+        }, RETURN_SETTLE_MS);
+      }
+    },
+    [dragTX, dragTY, dragScale, reduceMotion, endDrag, schedule],
+  );
+
+  /** Отмена жеста без onEnd (системный перехват) — тоже убрать кусочек домой */
+  const onDragFinalize = useCallback(
+    (id: number) => {
+      if (dropTokenRef.current === id) return; // onDrop уже в деле
+      returnHome(id, false);
+    },
+    [returnHome],
+  );
+
+  /** Отпустил: проверяем ближайшую ячейку; порог широкий — для детей */
+  const onDragDrop = useCallback(
+    (id: number, tx: number, ty: number) => {
+      const start = pieceStartRef.current;
+      const board = boardWinRef.current;
+      const { cellSize: cell, level: lv, pieceSize: ps } = planRef.current;
+      if (!start || start.id !== id || !board) {
+        // измерения не успели — безопасный возврат без «ошибки»
+        returnHome(id, false);
+        return;
+      }
+      // центр летящего кусочка в координатах окна
+      const cx = start.x + ps / 2 + tx;
+      const cy = start.y + ps / 2 + ty;
+
+      // ближайшая ячейка (координаты — геометрически от прямоугольника холста)
+      let bestIdx = -1;
+      let bestDist = Number.POSITIVE_INFINITY;
+      for (let row = 0; row < lv; row++) {
+        for (let col = 0; col < lv; col++) {
+          const dx = board.x + (col + 0.5) * cell - cx;
+          const dy = board.y + (row + 0.5) * cell - cy;
+          const d = Math.hypot(dx, dy);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = row * lv + col;
+          }
+        }
+      }
+
+      // id кусочка === индекс его правильной ячейки
+      if (bestIdx === id && bestDist < cell * SNAP_THRESHOLD) {
+        dropTokenRef.current = id;
+        playSfx('correct');
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        const cellRow = Math.floor(id / lv);
+        const cellCol = id % lv;
+        const targetTx = board.x + (cellCol + 0.5) * cell - (start.x + ps / 2);
+        const targetTy = board.y + (cellRow + 0.5) * cell - (start.y + ps / 2);
+        const targetScale = cell / ps; // долетев, кусочек уже размера ячейки
+        const dur = reduceMotion ? SNAP_MS_REDUCED : SNAP_MS;
+        const ease = Easing.out(Easing.cubic);
+        dragTX.value = withTiming(targetTx, { duration: dur, easing: ease });
+        dragTY.value = withTiming(targetTy, { duration: dur, easing: ease });
+        dragScale.value = withTiming(targetScale, { duration: dur, easing: ease });
+        schedule(() => {
+          if (dropTokenRef.current === id) commitPlacement(id);
+        }, dur + 20);
+        return;
+      }
+
+      returnHome(id, true);
+    },
+    [dragTX, dragTY, dragScale, reduceMotion, commitPlacement, returnHome, schedule],
+  );
+
+  /** «Далее» — новая мозаика (в этапе 3 — тот же уровень; прогрессия — этап 5) */
+  const handleNext = useCallback(() => {
+    Speech.stop();
+    playSfx('click');
+    startNewRound(levelRef.current);
+  }, [startNewRound]);
+
+  /** Тап по карточке победы — услышать слово ещё раз */
+  const handleWordRepeat = useCallback(() => {
+    Speech.stop();
+    Speech.speak(wordRef.current.text.toLowerCase(), {
+      language: 'ru-RU',
+      pitch: 1.1,
+      rate: 0.85,
+    });
+  }, []);
+
+  // ─── Холст ─────────────────────────────────────────────
+  const cells = useMemo(() => {
+    const out: Piece[] = [];
+    for (let row = 0; row < level; row++) {
+      for (let col = 0; col < level; col++) {
+        out.push({ id: row * level + col, row, col });
+      }
+    }
+    return out;
+  }, [level]);
+
+  // translate — на слое во весь экран; scale — на самом кусочке (иначе
+  // масштабился бы вокруг центра экрана)
+  const flyTranslateStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: dragTX.value }, { translateY: dragTY.value }],
+  }));
+  const flyScaleStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: dragScale.value }],
+  }));
+
+  const dragPiece = drag ? shuffled.find((p) => p.id === drag.id) ?? null : null;
+
+  const chipMinW = r.s(r.isSmall ? 52 : 68);
+  const chipValueSize = r.isSmall ? 16 : 18;
+  const btnSize = r.s(r.isSmall ? 44 : 52);
+  // карточка победы: картинка ~60 % экрана (на маленьких — сколько влезает)
+  const winImageSize = Math.max(120, Math.min(availW * 0.5, availH * 0.55));
+
+  return (
+    <GestureHandlerRootView style={styles.root}>
+      <GradientBackground>
+        <SafeAreaView style={styles.safeArea}>
+          <View ref={rootRef} style={styles.rootView}>
+            {/* Шапка: назад · название · счётчики · другое слово */}
+            <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+              <BackButton />
+
+              <Text
+                style={[
+                  styles.title,
+                  { fontSize: r.s(r.isSmall ? 15 : 19), maxWidth: r.s(r.isSmall ? 110 : 160) },
+                ]}
+                numberOfLines={1}
+              >
+                Мозаика
+              </Text>
+
+              <View style={styles.chipsRow}>
+                <ScoreChip
+                  emoji="⭐"
+                  value={stars}
+                  minWidth={chipMinW}
+                  valueSize={chipValueSize}
+                  label="Звёзды"
+                />
+                <ScoreChip
+                  emoji="🧩"
+                  value={sessionCount}
+                  minWidth={chipMinW}
+                  valueSize={chipValueSize}
+                  label="Собрано мозаик"
+                />
+                <TouchableOpacity
+                  style={[styles.roundButton, { width: btnSize, height: btnSize, borderRadius: SIZES.radiusRound }]}
+                  onPress={handleNewWord}
+                  accessibilityRole="button"
+                  accessibilityLabel="Другая картинка"
+                >
+                  <Text style={{ fontSize: r.s(r.isSmall ? 20 : 24) }}>🔄</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Контент: холст сверху, лоток снизу */}
+            <View style={[styles.content, { paddingHorizontal: paddingH }]}>
+              {/* Холст — квадрат с подложкой и пунктирной сеткой */}
+              <View
+                ref={boardRef}
+                style={[
+                  styles.board,
+                  { width: boardSize, height: boardSize, borderRadius: SIZES.radiusSm },
+                ]}
+              >
+                <Image
+                  source={word.image}
+                  style={{
+                    width: boardSize,
+                    height: boardSize,
+                    opacity: 0.08,
+                    borderRadius: SIZES.radiusSm,
+                  }}
+                  resizeMode="stretch"
+                />
+                {cells.map((c) => (
+                  <BoardCell
+                    key={`${level}-${word.text}-${c.id}`}
+                    piece={c}
+                    source={word.image}
+                    n={level}
+                    x={c.col * cellSize}
+                    y={c.row * cellSize}
+                    size={cellSize}
+                    placed={placed[c.id]}
+                    hinted={hintId === c.id}
+                    reduceMotion={reduceMotion}
+                  />
+                ))}
+              </View>
+
+              {/* Лоток с перемешанными кусочками */}
+              <View style={[styles.tray, { gap }]}>
+                {shuffled.map((p) => (
+                  <TrayPieceView
+                    key={`${word.text}-${p.id}`}
+                    piece={p}
+                    source={word.image}
+                    n={level}
+                    size={pieceSize}
+                    hidden={drag?.id === p.id}
+                    enabled={!winVisible}
+                    dragLock={dragLock}
+                    dragTX={dragTX}
+                    dragTY={dragTY}
+                    dragScale={dragScale}
+                    registerView={registerView}
+                    onBegin={onDragBegin}
+                    onDrop={onDragDrop}
+                    onFinalize={onDragFinalize}
+                  />
+                ))}
+              </View>
+            </View>
+
+            {/* Летящий кусочек — оверлей поверх всего, следует за пальцем */}
+            {drag && dragPiece && (
+              <Reanimated.View pointerEvents="none" style={[styles.flyLayer, flyTranslateStyle]}>
+                <Reanimated.View
+                  style={[
+                    styles.flyPiece,
+                    { left: drag.left, top: drag.top, width: drag.size, height: drag.size },
+                    flyScaleStyle,
+                  ]}
+                >
+                  <PieceFace
+                    source={word.image}
+                    n={level}
+                    row={dragPiece.row}
+                    col={dragPiece.col}
+                    size={drag.size}
+                    radius={6}
+                  />
+                </Reanimated.View>
+              </Reanimated.View>
+            )}
+          </View>
+
+          {/* Баннер Яндекс-рекламы — только на вебе (как в других играх) */}
+          {r.isWeb && <AdBanner height={bannerHeight} />}
+        </SafeAreaView>
+      </GradientBackground>
+    </GestureHandlerRootView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  safeArea: { ...SCREEN_STYLES.safeArea },
+  rootView: { flex: 1 },
+
+  topBar: {
+    ...SCREEN_STYLES.topBar,
+    justifyContent: 'space-between',
+  },
+  title: {
+    fontWeight: 'bold',
+    color: APP_THEME.textPrimary,
+    textAlign: 'center',
+  },
+  chipsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: SIZES.radiusSm,
+    marginHorizontal: 2,
+    backgroundColor: APP_THEME.surface,
+    ...SIZES.shadowSm,
+  },
+  chipEmoji: { fontSize: 14 },
+  chipValue: {
+    fontWeight: 'bold',
+    fontSize: 16,
+    color: APP_THEME.textPrimary,
+  },
+  roundButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: APP_THEME.surface,
+    marginLeft: 6,
+    ...SIZES.shadowMd,
+  },
+
+  content: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: SIZES.paddingSm,
+  },
+
+  board: {
+    backgroundColor: APP_THEME.glassLight,
+    ...SIZES.shadowMd,
+  },
+  cell: {
+    position: 'absolute',
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: APP_THEME.mosaicCellBorder,
+    borderRadius: 6,
+    backgroundColor: APP_THEME.mosaicCellFill,
+    overflow: 'hidden',
+  },
+  cellHint: {
+    borderStyle: 'solid',
+    borderColor: APP_THEME.accentGold,
+    backgroundColor: APP_THEME.mosaicHintGlow,
+  },
+  cellFlash: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: APP_THEME.flashWhite,
+    borderRadius: 4,
+  },
+
+  tray: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
+    alignSelf: 'stretch',
+  },
+  trayPiece: {
+    ...SIZES.shadowMd,
+    backgroundColor: APP_THEME.surface,
+  },
+
+  flyLayer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 100,
+  },
+  flyPiece: {
+    position: 'absolute',
+    ...SIZES.shadowXl,
+    backgroundColor: APP_THEME.surface,
+    borderRadius: 6,
+    overflow: 'hidden',
+  },
+});

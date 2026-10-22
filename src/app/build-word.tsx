@@ -31,13 +31,14 @@ import { addStars, getStars, getBestScores, incrementBestScore } from '../utils/
 import { BUILD_WORDS, type BuildWord } from '../data/buildWords';
 
 // ─── Тайминги победной реплики ─────────────────────────────
-// «Молодец!» → слоги по очереди → СЛОВО ЦЕЛИКОМ → следующее слово.
-// Переход происходит только после озвучки всего слова (не посреди речи).
+// «Молодец!» → слоги по очереди → СЛОВО ЦЕЛИКОМ.
+// АВТО-ПЕРЕХОДА больше нет: стих («🎵 Стих») можно дослушать без спешки.
+// Дальше ведёт зелёная кнопка «Далее ➡» либо 30-секундная страховка (1.1).
 const WIN_SPEECH_DELAY = 250; // «Молодец!» после фанфар
 const SYL_SPEECH_DELAY = 1700; // слоги после «Молодец!»
 const SYL_STEP = 650; // пауза между слогами
 const WHOLE_WORD_GAP = 550; // после последнего слога — слово целиком
-const NEXT_WORD_AFTER_WORD = 1900; // после начала озвучки слова — переход
+const NEXT_WORD_FALLBACK_MS = 30000; // страховка: ребёнок «залип» в празднике — тихий переход
 
 const HINT_AFTER = 2; // ошибок подряд → пульс правильного слога
 const AUTO_PLACE_AFTER = 4; // ошибок подряд → ставим правильный слог сами
@@ -378,9 +379,9 @@ function SyllableButton({
           {
             height,
             marginHorizontal: margin,
-            // Кнопка по содержимому: «МА» уже, чем «МАШ»
-            minWidth: 60,
-            paddingHorizontal: 18,
+            // Кнопка по содержимому: «МА» уже, чем «МАШ» (крупнее — 1.5)
+            minWidth: 72,
+            paddingHorizontal: 22,
             borderRadius: radius,
             backgroundColor: color,
           },
@@ -621,14 +622,21 @@ export default function BuildWordScreen() {
     pendingTimeoutsRef.current = [];
   }, []);
 
-  /** Следующее слово — случайное, без повтора текущего и без повторов, пока очередь не кончится */
+  /** Следующее слово — случайное, без повтора текущего и трёх предыдущих (1.4) */
+  const recentWordsRef = useRef<string[]>([]);
   const pickNextWord = useCallback((current: number): number => {
     if (queueRef.current.length === 0) {
-      const pool = BUILD_WORDS.map((_, i) => i).filter((i) => i !== current);
+      const pool = BUILD_WORDS.map((_, i) => i).filter(
+        (i) => i !== current && !recentWordsRef.current.includes(BUILD_WORDS[i].text),
+      );
+      const others = BUILD_WORDS.map((_, i) => i).filter((i) => i !== current);
       // fallback на случай единственного слова: повторяем текущее, чтобы не остаться без хода
-      queueRef.current = pool.length > 0 ? shuffle(pool) : [current];
+      queueRef.current =
+        pool.length > 0 ? shuffle(pool) : others.length > 0 ? shuffle(others) : [current];
     }
-    return queueRef.current.shift() as number;
+    const idx = queueRef.current.shift() as number;
+    recentWordsRef.current = [BUILD_WORDS[idx].text, ...recentWordsRef.current].slice(0, 3);
+    return idx;
   }, []);
 
   /** Авто-подсказка: подсветить и озвучить нужный слог (после ошибок или бездействия) */
@@ -853,11 +861,13 @@ export default function BuildWordScreen() {
               rate: 0.85,
             });
           }, delay + WHOLE_WORD_GAP);
-          // Переход — только после озвучки слова целиком
-          schedule(() => {
-            dealWord(pickNextWord(wordIndexRef.current));
-          }, delay + WHOLE_WORD_GAP + NEXT_WORD_AFTER_WORD);
         }, SYL_SPEECH_DELAY);
+
+        // Страховка (1.1): если ребёнок «залип» в празднике — через 30 с тихо идём дальше.
+        // dealWord чистит все запланированные таймеры, так что при ручном «Далее» дубля не будет.
+        schedule(() => {
+          dealWord(pickNextWord(wordIndexRef.current));
+        }, NEXT_WORD_FALLBACK_MS);
 
         (async () => {
           const total = await addStars((isGolden ? 2 : 1) + bonusStars);
@@ -893,6 +903,11 @@ export default function BuildWordScreen() {
       }
       flyingRef.current = true;
       setFlying({ id: syl.id, text: syl.text, color: syllableColor(syl.sound) });
+      // Страховка (1.6): если measureInWindow не вызовется (размонтирование, веб-глюк),
+      // flyingRef «залипнет» и все тапы заблокируются — добиваем placement принудительно
+      schedule(() => {
+        if (flyingRef.current) commitPlacement(syl, slotIndex);
+      }, FLIGHT_MS + 500);
       const flightWord = wordIndexRef.current; // защита от раздачи слова посреди полёта
       btn.measureInWindow((bx, by, bw, bh) => {
         slot.measureInWindow((sx, sy, sw, sh) => {
@@ -902,6 +917,8 @@ export default function BuildWordScreen() {
             setFlying(null);
             return;
           }
+          // Полёт уже добит страховкой (или отменён раздачей) — не ставим слог второй раз
+          if (!flyingRef.current) return;
           if (bw <= 0 && bh <= 0) {
             commitPlacement(syl, slotIndex);
             return;
@@ -1090,19 +1107,17 @@ export default function BuildWordScreen() {
 
   const availW = r.width - paddingH * 2;
   const maxSlots = Math.max(totalSlots, 3);
-  const slotByH = r.height * 0.22;
-  // Ширина слота: минимум 44 (детская тап-зона), потолок 96; зазор = margin × 2 на слот
+  // Ширина слота: минимум 56 (детская тап-зона), потолок 120 (1.5); зазор = margin × 2 на слот
   const slotMargin = 5;
-  const slotW = Math.max(44, Math.min(Math.floor((availW - slotMargin * 2 * maxSlots) / maxSlots), 96));
-  // Защита от переполнения: если ряд не влезает — зазор между слотами 6px, ширину слота не трогаем
+  const slotW = Math.max(56, Math.min(Math.floor((availW - slotMargin * 2 * maxSlots) / maxSlots), 120));
+  // Защита от переполнения: если ряд не влезает — зазор между слотами 3px, ширину слота не трогаем
   const rowOverflow = slotW * maxSlots + slotMargin * 2 * maxSlots > availW;
   const slotGap = rowOverflow ? 3 : slotMargin;
-  const slotH = Math.max(50, Math.floor(Math.min(slotByH, 110)));
-  const slotFont = Math.floor(slotW * 0.45);
+  const slotH = Math.max(60, Math.floor(Math.min(r.height * 0.24, 130)));
+  const slotFont = Math.floor(slotH * 0.52);
 
-  const buttonByH = r.height * 0.2;
-  const buttonH = Math.max(44, Math.floor(Math.min(buttonByH, 100)));
-  const buttonFont = Math.floor(buttonH * 0.45);
+  const buttonH = Math.max(56, Math.floor(Math.min(r.height * 0.22, 120)));
+  const buttonFont = Math.floor(buttonH * 0.52);
   const slotRadius = r.isSmall ? SIZES.radiusSm : SIZES.radiusLg;
   const buttonRadius = slotRadius;
 
@@ -1180,8 +1195,8 @@ export default function BuildWordScreen() {
           </View>
         </View>
 
-        {/* Подсказка (для родителей — дети не читают, задание озвучено); через 5 сек тает */}
-        {!hintGone && (
+        {/* Подсказка (для родителей — дети не читают, задание озвучено); через 5 сек тает; скрыта на празднике */}
+        {!hintGone && !celebrating && (
           <Reanimated.View style={hintStyle} pointerEvents="none">
             <Text
               style={[
@@ -1200,6 +1215,23 @@ export default function BuildWordScreen() {
 
         {/* Эмодзи-карточка: тап — услышать слово ещё раз; свайп влево — другое слово */}
         <View style={styles.emojiArea} {...swipeResponder.panHandlers}>
+          {/* «Далее» — переход только вручную, стих можно дослушать (1.1) */}
+          {celebrating && (
+            <View style={styles.nextButtonRow}>
+              <TouchableOpacity
+                style={styles.nextButton}
+                onPress={() => {
+                  playSfx('click');
+                  Speech.stop();
+                  dealWord(pickNextWord(wordIndexRef.current));
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Следующее слово"
+              >
+                <Text style={styles.nextButtonText}>Далее ➡</Text>
+              </TouchableOpacity>
+            </View>
+          )}
           <WordCard
             word={word}
             runKey={wordIndex}
@@ -1410,7 +1442,7 @@ const styles = StyleSheet.create({
   },
   goldBadgeRow: {
     position: 'absolute',
-    top: 4,
+    top: 59, // под кнопкой «Далее ➡» (52 + 7) — оба видны только на празднике
     left: 0,
     right: 0,
     alignItems: 'center',
@@ -1463,7 +1495,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 4,
     left: 6,
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600',
     color: APP_THEME.slotNumberText,
   },
@@ -1561,5 +1593,24 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     fontSize: 15,
     color: APP_THEME.textPrimary,
+  },
+
+  // Зелёная кнопка «Далее ➡» на празднике (1.1)
+  nextButtonRow: {
+    alignItems: 'center',
+    paddingVertical: 8,
+    height: 52,
+  },
+  nextButton: {
+    backgroundColor: APP_THEME.accentGreen,
+    paddingHorizontal: 32,
+    paddingVertical: 10,
+    borderRadius: SIZES.radiusRound,
+    ...SIZES.shadowMd,
+  },
+  nextButtonText: {
+    color: APP_THEME.surface,
+    fontWeight: 'bold',
+    fontSize: 18,
   },
 });
