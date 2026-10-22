@@ -20,9 +20,13 @@ Expo ships breaking changes every SDK release. APIs you remember are likely rena
 
 ### Commands (вАЖНО для этой машины)
 
-`bun`/`bunx` в проекте не установлены, а PowerShell с политикой выполнения не запускает `npx` напрямую — **использовать `npx.cmd`**:
+`bun`/`bunx` в проекте не установлены, а PowerShell с политикой выполнения не запускает `npx`/`npm` напрямую — **использовать `npx.cmd`/`npm.cmd`**:
 
 ```bash
+npm.cmd run check              # tsc --noEmit + проверка окружения (быстро, без сборки)
+npm.cmd run check:env          # только окружение: зависимости, ассеты, cmd AutoRun
+npm.cmd run check:android      # то же + java/adb/ANDROID_HOME (диагностика нативной сборки)
+npm.cmd run lint               # ESLint (flat config, eslint-config-expo) — ~50 с
 npx.cmd expo install <package>  # ALWAYS instead of npm/yarn/pnpm add — SDK-compatible версии
 npx.cmd expo start              # dev server
 npx.cmd expo start --web        # веб-версия (проверять поведение для Яндекс Игр!)
@@ -30,7 +34,7 @@ npx.cmd tsc --noEmit            # typecheck — ОБЯЗАТЕЛЕН после 
 npx.cmd expo install --fix      # fix incompatible package versions
 ```
 
-⚠️ **`expo lint` НЕ работает** — `eslint` не установлен в devDependencies (при попытке починить: `npx.cmd expo install --save-dev eslint` и запустить). До тех пор проверка — только `tsc --noEmit`.
+**ESLint работает:** `eslint.config.js` (flat config) + `eslint-config-expo`. Сейчас 0 ошибок и ~50 предупреждений (неиспользуемые переменные, `exhaustive-deps`) — они не валят прогон. Правила React Compiler (`react-hooks/refs`, `immutability`, `purity`, `preserve-manual-memoization`, `use-memo`) **выключены осознанно**: компилятор в проекте не включён, а `sharedValue.value = …` в Reanimated — единственный способ записи. Включать их — только вместе с компилятором. Линт идёт ~50 с, поэтому в `npm.cmd run check` не входит: запускать отдельно после крупных правок.
 
 ### Navigation & Routing
 
@@ -50,28 +54,35 @@ npx.cmd expo install --fix      # fix incompatible package versions
 
 ```
 src/
-├── app/            # 13 экранов = маршруты Expo Router
+├── app/            # 16 экранов = маршруты Expo Router
 │   ├── index.tsx            # главное меню (11 кнопок, премиум-модалки, ежедневная награда)
 │   ├── study.tsx            # Алфавит (сборка экрана + логика; детали — раздел «study.tsx — архитектура»)
 │   ├── bubbles.tsx          # Шарики (физика, погоды, спецшарики — самая «живая» механика)
 │   ├── game.tsx, syllables.tsx, match3.tsx, build-word.tsx,
 │   ├── missing-letter.tsx, memory.tsx, trace-letter.tsx, snake.tsx,
+│   ├── mosaic.tsx           # Мозаика (drag&drop кусочков; детали — раздел «mosaic.tsx — архитектура»)
+│   ├── word-album.tsx       # «Альбом слов» змейки (сетка карточек + категории)
+│   ├── parent-zone.tsx      # Зона родителей змейки (PIN-звезда, скорость, механики, сброс)
 │   ├── trophies.tsx         # рекорды/достижения
-│   └── parents.tsx          # родительский контроль (защита — пример из примерения)
+│   ├── parents.tsx          # родительский контроль (защита — пример из примерения)
+│   └── +html.tsx            # корневой HTML веб-сборки: Yandex Games SDK, мета-теги, ScrollViewStyleReset
 ├── components/     # BackButton, GradientBackground, PremiumLockModal, AdBanner
 │   └── study/      # компоненты экрана study (LetterCell, DisplayCard, FilterBar, ...)
 ├── data/           # alphabet.ts — буквы, варианты слов, стихи, VIDEO_MAP (study)
+│                   # mosaicData.ts — картинки, кусочки, раскладка (mosaic)
+│                   # snakeWords.ts / snakeCategories.ts / snakeBadges.ts (змейка)
 ├── hooks/          # useTimers (таймеры с очисткой)
-└── utils/          # storage, premium, ads, yandex, errors, adRewards, dailyGift,
-                    # sounds, responsive, orientation, theme, sharedStyles,
-                    # studyColors (цвета букв), sparkSound (звук искр), motion (useReduceMotion)
-assets/             # картинки (слова), звуки (пока пусто), видео (33 mp4 букв)
-index.html          # веб-версия с подключением Yandex Games SDK
+└── utils/          # storage, premium, ads, yandex, cloudSave, errors, adRewards, dailyGift,
+                    # sounds + audioEngine (звук), responsive, orientation, theme, sharedStyles,
+                    # studyColors (цвета букв), sparkSound (звук искр), motion (useReduceMotion),
+                    # mosaicProgress (уровень/победы «Мозаики»),
+                    # snakeStorage (альбом/категория/бейджи/настройки родзоны)
+assets/             # картинки (слова), звуки (WAV в sounds/), видео (33 mp4 букв)
 ```
 
 - **Хранение:** AsyncStorage, все ключи с префиксом `@alphabet_*` (см. таблицу в Readme.md).
 - **Ориентация:** телефоны всегда landscape, планшеты обе (`orientation.ts`).
-- **Озвучка:** `expo-speech` (TTS, `language: 'ru-RU'`) + `expo-audio`; звук/вибрация — `expo-haptics`, `sounds.ts`.
+- **Озвучка:** `expo-speech` (TTS, `language: 'ru-RU'`); звук — `react-native-audio-api` (`utils/audioEngine.ts`), вибрация — `expo-haptics`, настройки/имена — `sounds.ts`.
 
 ---
 
@@ -95,13 +106,29 @@ index.html          # веб-версия с подключением Yandex Gam
 - Всё должно работать на **react-native-web**: избегать библиотек с «чисто нативным» поведением без веб-поддержки; анимации — встроенный `Animated` (успешно работает и на web, и на Android), кроме погоды в `bubbles` — она на **Reanimated 4** (web-поддержка подтверждена: rAF + прямые записи transform; см. правило 15 раздела bubbles).
 - `AdBanner` и рекламные баннеры — **только веб** (`r.isWeb && ...`).
 - `expo-haptics` на вебе — тихий no-op (`.catch(() => {})` обязателен).
-- Yandex SDK — `src/utils/yandex.ts` (rewarded/interstitial/banner); fallback-заглушка работает без SDK.
+- Yandex SDK — `src/utils/yandex.ts` (rewarded/interstitial/banner); fallback-заглушка работает без SDK. Сам `<script>` подключается в `src/app/+html.tsx` — только внутри iframe Яндекса или на его домене (см. «Веб/Яндекс» ниже).
+- **Звук и реклама:** сервис Яндекса требует тишины во время ролика — `showRewardedVideo`/`showInterstitialVideo` в `yandex.ts` вызывают `pauseAudio('ad')` на `onOpen` и `resumeAudio('ad')` на `onClose`/`onError`. Не убирать.
+
+## Веб/Яндекс — обязательные правила
+
+1. **Корневой HTML — только `src/app/+html.tsx`** (Expo Router). Отдельного `index.html` в проекте нет и не должно быть. Это единственное место, где живут `<script>` Яндекса, мета-теги и `ScrollViewStyleReset`.
+2. **Заголовок вкладки — через `<Head>` из `expo-router/head`** в `src/app/_layout.tsx`. Без него шаблон отдаёт пустой `<title data-rh="true">`, и вкладка безымянная (первый `<title>` в документе выигрывает).
+3. **Yandex SDK грузится по условию и синхронно** (`document.write`, чтобы не было гонки с бандлом): вне iframe/домена Яндекса скрипт не подключается — иначе SDK сыпет `No parent to post message` в консоль на каждом локальном запуске. Проверка: `window.parent !== window` или `yandex.ru|net|com` в hostname. Путь — **относительный `/sdk.js`** (рекомендация Яндекса для игр, загруженных в Консоль: п. 1.19.1 требует актуальный лоадер). Абсолютный `https://yandex.ru/games/sdk/v2` — только запасной вариант внутри `ensureSdkScript()` (`utils/yandex.ts`), для своего домена/локального iframe.
+4. **SDK инициализируется один раз при старте** — `initYandexSDK()` в `useEffect` корневого `_layout.tsx`, а не «когда понадобится реклама». Без этого платформа не видит инициализацию (`W` на debug-панели) и не получает Game Ready.
+5. **`LoadingAPI.ready()` — только через `markGameReady()`** из `_layout` (когда первый экран готов к взаимодействию — после облачного бутстрапа). Не звать по таймеру и не оборачивать в `requestAnimationFrame`: в фоновой вкладке rAF не срабатывает и Game Ready не уходит никогда (п. 1.19.2).
+6. **Геймплей размечен `GameplayAPI`** (п. 1.19.3). `setGameplayScreen(active)` вызывается из `_layout` по списку `GAMEPLAY_ROUTES` (study, bubbles, match3, game, syllables, build-word, missing-letter, memory, trace-letter, snake, mosaic; меню/альбомы/трофеи/родзоны — `false`). Внутри `yandex.ts` состояние сводится так: `start()` только когда игрок на игровом экране, не в рекламе и вкладка в фокусе; иначе `stop()`. События платформы `game_api_pause`/`game_api_resume` подписаны там же.
+7. **`isYandexPlatform()` не должен проверять `window.ysdk`** — SDK его не выставляет (`const ysdk = await YaGames.init()`). Признаки: наш инстанс после `init()`, наличие `YaGames` или жизнь в iframe. На этой ошибке реклама на платформе молча не показывалась вовсе.
+8. **Реклама:** `wasShown` в `onClose` уважается (платформа может отказать в показе — это не «успех»); на `onOpen` — `pauseAudio('ad')` + `stop()` геймплея, на `onClose`/`onError` — обратно.
+9. **Пауза звука** — `pauseAudio('ad' | 'hidden')` / `resumeAudio(reason?)` в `audioEngine`: набор причин, снимается только когда уходят все. `AppState` (react-native-web поверх Page Visibility) глушит звук при уходе со вкладки автоматически.
+10. **Облачные сохранения — `src/utils/cloudSave.ts`** (Яндекс `player.setData`/`getData`). В облаке один ключ `alphabet_progress` = `{ v, savedAt, data }`, где `data` — все локальные `@alphabet_*` (кроме служебного `@alphabet_cloud_synced_at`). При старте: локально пусто → забираем облако (новое устройство); `cloud.savedAt > syncedAt` → в облаке играли позже (другое устройство) → забираем облако; иначе отправляем локальное. Дальше — раз в 60 с и при уходе со вкладки, только если снимок изменился (`flush: true`).
+11. **`bootstrapCloudProgress()` идёт до первого экрана** (в `_layout`, параллельно с `initAudio`/`loadSoundSettings`): иначе меню покажет нули, а прогресс приедет позже и сам не перерисуется. Внутри таймауты по 2.5 с — без сети/вне Яндекса игра стартует мгновенно на локальных данных.
+12. **Сбросы прогресса обязаны звать `scheduleCloudSync()`** (`resetAllProgress`, `resetStars`, `resetBestScores`, `resetSnakeProgress`, `resetMosaicProgress`): иначе следующий старт восстановит удалённое из облака.
+13. **Лимиты платформы:** `getPlayer()` — 20 запросов / 5 мин (поэтому инстанс кэшируется в `getYandexPlayer()`), `setData`/`getData` — 100 / 5 мин, 200 КБ на игрока (снимок > 150 КБ не отправляется).
 
 ---
 
 ## Известные проблемы (не чинить молча, если не входит в задачу — но и не усугублять)
 
-- `expo lint` падает: `eslint` не установлен в devDependencies.
 - `src/global.css` осиротел (подключался только удалённым `constants/theme.ts`); CSS-переменные шрифтов `--font-*` сейчас не активны.
 - ~~`study.tsx` — 2000+ строк, кандидат на разбиение~~ — разбит 2026-10-15 (компоненты в `components/study/`, данные в `data/alphabet.ts`). Остаток: `study.tsx` ≈ 1070 строк (сборка + логика), логика ещё может уйти в хуки (`useStudyProgress`, `useVideoFlip`) — по желанию владельца.
 - ~~Система жизней/GameOver в bubbles, мёртвый код `gameStarted`/`weatherTimerRef`, цель в «Гласных» из полного алфавита~~ — исправлено 2026-10-15 (жизни убраны полностью, игра без проигрыша; рекорд пишется в таблицы трофеев).
@@ -152,7 +179,7 @@ index.html          # веб-версия с подключением Yandex Gam
 10. **Стих:** подсветка строк приблизительная (`RHYME_MS_PER_CHAR = 75`, по длине строк), не синхронизирована с речью. Не обещать точную синхронизацию.
 11. **Поведение:** тап по букве во время «Показать все» останавливает показ.
 12. **Цвета и стили:** новые цвета — в `APP_THEME` (`theme.ts`), в том числе `rgba`-оверлеи (`overlayLight`, `overlayDeep`, `glassLight`, `glassSolid`, `hairline`, `sparkGlow`, `letterGlow`). Тени и радиусы — через `SIZES`.
-13. **Озвучка букв/слов — стандартный `Speech.speak` (expo-speech), БЕЗ локальных аудиофайлов.** Silero-эксперимент (66 WAV + `generate_audio.py` + плееры expo-audio в study) откачен 2026-10-21 по решению владельца: скрипт, аудио и pip-библиотеки удалены. Не возвращать аудио-словари/плееры в study без явного запроса владельца. (`expo-audio` в проекте остаётся — его использует `utils/sounds.ts` для `playSfx`.)
+13. **Озвучка букв/слов — стандартный `Speech.speak` (expo-speech), БЕЗ локальных аудиофайлов.** Silero-эксперимент (66 WAV + `generate_audio.py` + плееры expo-audio в study) откачен 2026-10-21 по решению владельца: скрипт, аудио и pip-библиотеки удалены. Не возвращать аудио-словари/плееры в study без явного запроса владельца. (`expo-audio` удалён из зависимостей 2026-10-22: эффекты играет `playSfx` из `utils/sounds.ts` → `utils/audioEngine.ts` на react-native-audio-api.)
 
 ---
 
@@ -193,8 +220,85 @@ index.html          # веб-версия с подключением Yandex Gam
 
 ---
 
+## mosaic.tsx — архитектура (актуально на 2026-10-22)
+
+| Файл | Что внутри |
+|------|-----------|
+| `src/app/mosaic.tsx` | Экран: раскладка, drag&drop, победа, подсказка, обучение |
+| `src/data/mosaicData.ts` | `MOSAIC_IMAGES` (18 картинок), `Piece`, `makePieces`, `computeMosaicLayout` |
+| `src/utils/mosaicProgress.ts` | Ключи `@alphabet_mosaic_*`, победы по уровням, автопрогрессия 2×2→3×3→4×4 |
+
+Правила:
+
+1. **id кусочка = индекс его правильной ячейки** (`row * level + col`). Проверка попадания — `bestIdx === id`, ничего больше сверять не нужно.
+2. **Один drag на экран.** Блокировка — `dragLock` (SharedValue) в worklet-guard **и** JS-зеркало `dragLockJsRef` (кросс-тредовые чтения shared value не надёжны).
+3. **Летящий кусочек — в оверлее корня.** Позиция — `measureInWindow` кусочка минус позиция корня; translate — на слое во весь экран, scale — на самом кусочке (иначе масштаб вокруг центра экрана). Кусочек в лотке на время drag — `opacity: 0`, но не размонтируется (иначе теряется измерение).
+4. **Координаты ячеек — геометрически** от `measureInWindow` холста (не по layout каждой ячейки). Порог притяжения `cellSize * 0.8`, коммит/возврат — через `schedule()` + `dropTokenRef` (без колбэков анимаций).
+5. **Промах — не ошибка:** `playSfx('click')`, пружинный возврат, никаких «неверно».
+6. **Прогресс:** уровень читается в `useFocusEffect`, победа сразу пишется (`recordMosaicWin`). `Settings.mosaicAlways2x2` важнее прогрессии; `Settings.mosaicShowGhost` (default ON) — подложка холста. Первая игра (`completed.length === 0`) — обучение 2×2 без 💡/🔄.
+7. **reduceMotion:** snap `withTiming(150)`, возврат `withTiming`, без пульсов/вспышек/конфетти; подсказка — статичный золотой контур.
+8. **`GestureHandlerRootView` только в mosaic** — в остальном приложении его нет, не оборачивать другие экраны без запроса.
+
+---
+
+## snake.tsx — архитектура (актуально на 2026-10-22)
+
+| Файл | Что внутри |
+|------|-----------|
+| `src/app/snake.tsx` | Экран целиком: тик-движок (`useFrameCallback` + `tickFn`), раунды (`applyRound`/`startRound`), жесты (PanResponder → угол 360°), погода, кубики, кот, карточка победы, альбом/родзона-кнопки |
+| `src/data/snakeWords.ts` | `GameWord`, `SNAKE_WORDS` (34 слова, картинки из `assets/images/words`) |
+| `src/data/snakeCategories.ts` | `SnakeCategory` (`all/animals/food/things`), `SNAKE_CATEGORIES`, `wordsForCategory` |
+| `src/data/snakeBadges.ts` | `SnakeStats`, `SnakeBadge`, `SNAKE_BADGES` (5 бейджей с `check`) |
+| `src/data/snakeWeather.ts` | Погоды, палитры, `pickSnakeWeather`, `WEATHERS_BY_LEVEL` |
+| `src/utils/snakeStorage.ts` | Ключи `@alphabet_snake_*`: альбом, категория, бейджи, ежедневная награда, настройки родзоны, сброс |
+| `src/components/snake/WeatherLayer.tsx` | Слой погоды (Reanimated, частицы/интро) |
+| `src/app/word-album.tsx` | «Альбом слов»: сетка собранных слов + категории |
+| `src/app/parent-zone.tsx` | Родительская зона: PIN «звезда ×3», скорость, тумблеры, скин, бейджи, сброс |
+
+Правила:
+
+1. **Движение — только пиксельное и через `segmentTargets`/`tweenDuration`.** `tickFn` пишет цели в shared values, сегменты тянутся `useAnimatedReaction`. Никаких `left/top` у змейки.
+2. **Состояние для обработчиков — в ref** (`snakeRef`, `letterPosRef`, `roundTokenRef`, `parentCfgRef`, `categoryRef`, `catWarnedRef`). Колбэки мемо-сегментов стабильные.
+3. **Онбординг (3.1):** первый раунд сессии — `EMPTY_MECHANICS` и темп 600 мс; `isOnboardingRef` снимается в `handleWordComplete` после первого слова.
+4. **Механики (3.2 + 4.3):** `MECHANICS_BY_LEVEL` (лужи/паутина/кот/стены/порталы/кубики/погода) поверх неё гасят тумблеры `parentCfg` (кот/кубики/погода). Скорость — `speedMs = базовая × SNAKE_SPEED_FACTOR[speed]`.
+5. **Отскок от стены — по нормали:** `2·φнормали − угол`, при скользящем ударе ±90°; звук `'bonk'` (не `'wrong'`).
+6. **Idle-пауза (3.5):** без ввода >3 с шаг ×2, >6 с `tickEnabled.value = false`; любой ввод в `handleAngleChange` возвращает движение. При `reduceMotion` не замедляем.
+7. **Кот (3.3):** расстояние до головы — `catDist`; при ≤2 клетках красная пульсирующая обводка (при `reduceMotion` статичная), «Кот близко!» — один раз за раунд (`catWarnedRef`).
+8. **Награды (3.7/4.4/4.5):** звезда летит из карточки в чип ⭐ (`measureInWindow`, Reanimated, 600 мс, дуга; при `reduceMotion` — пропуск). Ежедневная +5 ⭐ и новые бейджи — тостом `BoardToast` на уровне корня (выше карточки победы). Поглаживание: каждое 5-е — +1 ⭐.
+9. **Альбом:** `markWordCollected` в `handleWordComplete`; бейджи проверяются там же (`awardSnakeBadges` со статистикой `bestWords/albumSize/stars`). Категория и настройки родзоны перечитываются в `useFocusEffect` — возврат с других экранов применяется к следующему слову.
+10. **Не ломать:** wrap-around, rope-follow, анти-джиттер (`segmentTargets`/`tweenDuration`/`tickAccum`), `reduceMotion`, `r.isSmall`/`r.isTablet`, погоду, `Speech.stop()` перед каждой новой фразой.
+
+---
+
+## Звук — архитектура (актуально на 2026-10-22)
+
+| Файл | Что внутри |
+|------|-----------|
+| `src/utils/audioEngine.ts` | Один `AudioContext` (react-native-audio-api), реестр `SOUND_SOURCES`, предзагрузка WAV в `AudioBuffer`, `playSound` (очередь первого тапа — `pendingSound`), `playLoop`/`LoopHandle`, `stopAllSounds`, `isAudioReady` |
+| `src/utils/sounds.ts` | `SoundName` → `AudioKey`, настройка «звук вкл/выкл», вибрация (`expo-haptics`), `playSfx` |
+| `src/app/_layout.tsx` | `initAudio()` + `loadSoundSettings()` в `useEffect` при старте (рендер не блокируется) |
+| `assets/sounds/` | `click/correct/wrong/star/win/pop/bonk.wav` (7 файлов, ~250 КБ) |
+| `scripts/generate-sfx.js` | Генератор этих WAV (синусы + шум + огибающие), `node scripts/generate-sfx.js` |
+
+Правила:
+
+1. **Один контекст на приложение.** Создаётся только в `initAudio()`; в экранах `new AudioContext()` не вызывать. Повторный `initAudio()` возвращает тот же промис.
+2. **Буферы переиспользуются, source — нет.** `AudioBufferSourceNode` одноразовый: на каждое воспроизведение новый узел, `AudioBuffer` — из `Map`. Поэтому звуки накладываются (correct + star + win).
+3. **Эффекты — только через `playSfx(name)`.** Новый звук: файл в `assets/sounds/`, ключ в `SOUND_SOURCES` + `DEFAULT_VOLUME`, затем имя в `SoundName`/`AUDIO_KEYS`. Для UI-нажатий отдельного набора нет: везде играет `'click'` (70 вызовов `playSfx('click')`) — не плодить дубли.
+4. **Настройка «звук выкл» — в `sounds.ts`.** Глушит и звук, и вибрацию (поведение сохранено с прежней реализации). Кэш настроек прогревается в `_layout`, `refreshSoundSettings()` вызывают экраны в `useFocusEffect`.
+5. **Ошибки не роняют игру.** Нет файла/нативного модуля — `playSound` тихо пропускает; `initAudio` ловит исключение и помечает движок недоступным.
+6. **Первый тап не теряется.** Пока `initAudio()` декодирует буферы, `playSound` складывает последний запрос в `pendingSound` (один слот), а после `initialized = true` проигрывает его. Не убирать «как лишнее»: на слабом устройстве/медленной сети ребёнок реально успевает нажать в это окно, и без очереди звук пропадает молча.
+7. **Веб.** `decodeAudioData` на web получает URI через `expo-asset`, на native — сам модуль `require(...)`. Браузерный автоплей: контекст создаётся suspended, `playSound`/`pointerdown` вызывают `resume()`.
+8. **Expo Go не подходит** — библиотека содержит нативный код, нужен development build (`npx expo run:android|ios`). На web работает через Web Audio API.
+9. **Фоновые лупы** (музыка/погода змейки) — `playLoop(source, volume)` + `handle.stop()`; пока файлы `null`, функции молчат.
+10. **Не возвращать `expo-audio`/`expo-av` для эффектов.** Оба пакета удалены из зависимостей 2026-10-22 (вместе с плагином — он добавлял `RECORD_AUDIO`/`MODIFY_AUDIO_SETTINGS`). Для новых звуков — только `react-native-audio-api` через `audioEngine`.
+11. **Манифест держим чистым.** После `expo prebuild` в `AndroidManifest.xml` не должно быть `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`, `FOREGROUND_SERVICE*`: детское приложение не просит микрофон. Плагин `react-native-audio-api` уже настроен на `androidPermissions: []`/`androidForegroundService: false`.
+12. **Нативная сборка на этой машине требует правки реестра.** `HKLM\SOFTWARE\Microsoft\Command Processor\AutoRun = "chcp 1251"` печатает ошибку в stdout каждого `cmd /c`, а Expo-плагин автолинковки парсит этот stdout как JSON → падение `android/settings.gradle:32`. Лечится (нужен админ): `Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Command Processor' -Name AutoRun -Value 'chcp 1251 >nul'`.
+
+---
+
 ## Быстрый старт для агента (этот репозиторий)
 
 1. Прочитать этот файл и `Readme.md` (раздел «Что сделано» за последнюю дату и раздел `study.tsx`).
-2. Проверка типов: запускать напрямую `node node_modules\typescript\bin\tsc --noEmit --pretty false` (обёртка `npx.cmd` в этой среде даёт нечитаемый вывод). Пустой вывод = ошибок нет. `match3.tsx` переработан агентом 2026-10-15 (drag&drop, взрывы, полёт звезды) и компилируется чисто — это не незакоммиченная работа владельца. Если tsc показывает ошибки в файлах bubbles/study — это, скорее всего, параллельная сессия, не править без запроса.
+2. Проверка типов: запускать напрямую `node node_modules\typescript\bin\tsc --noEmit --pretty false` (обёртка `npx.cmd` в этой среде даёт нечитаемый вывод). Пустой вывод = ошибок нет. Быстрая сводка «типы + окружение» — `npm.cmd run check`, диагностика нативной сборки — `npm.cmd run check:android` (`scripts/check-env.js`). `match3.tsx` переработан агентом 2026-10-15 (drag&drop, взрывы, полёт звезды) и компилируется чисто — это не незакоммиченная работа владельца. Если tsc показывает ошибки в файлах bubbles/study — это, скорее всего, параллельная сессия, не править без запроса.
 3. Не трогать TODO-разделы `Readme.md` и незакоммиченные файлы владельца (см. «Правила работы»).

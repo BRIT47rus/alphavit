@@ -27,6 +27,12 @@ import {
   LetterRange,
   SyllableCount,
 } from '../utils/storage';
+import {
+  DEFAULT_MOSAIC_PROGRESS,
+  loadMosaicProgress,
+  resetMosaicProgress,
+  type MosaicProgress,
+} from '../utils/mosaicProgress';
 
 type Gate = 'question' | 'unlocked';
 
@@ -52,6 +58,7 @@ export default function ParentsScreen() {
   const [question, setQuestion] = useState({ a: 0, b: 0 });
   const [settings, setSettings] = useState<Settings | null>(null);
   const [stars, setStars] = useState(0);
+  const [mosaic, setMosaic] = useState<MosaicProgress>(DEFAULT_MOSAIC_PROGRESS);
 
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
@@ -119,6 +126,8 @@ export default function ParentsScreen() {
         setSettings(s);
         const st = await getStars();
         setStars(st);
+        const mp = await loadMosaicProgress();
+        setMosaic(mp);
       })();
     }
   }, [gate]);
@@ -176,6 +185,25 @@ export default function ParentsScreen() {
             await resetAllProgress();
             setStars(0);
             Alert.alert('Готово', 'Прогресс сброшен');
+          },
+        },
+      ],
+    );
+  };
+
+  const handleResetMosaic = () => {
+    Alert.alert(
+      'Сбросить прогресс «Мозаики»?',
+      'Уровень вернётся к 2×2, а собранные картинки забудутся. Звёзды и другие игры не изменятся.',
+      [
+        { text: 'Отмена', style: 'cancel' },
+        {
+          text: 'Сбросить',
+          style: 'destructive',
+          onPress: async () => {
+            await resetMosaicProgress();
+            setMosaic(await loadMosaicProgress());
+            Alert.alert('Готово', 'Прогресс мозаики сброшен');
           },
         },
       ],
@@ -526,6 +554,87 @@ export default function ParentsScreen() {
                 </TouchableOpacity>
               );
             })}
+          </View>
+
+          {/* Мозаика */}
+          <Text
+            style={[
+              styles.sectionTitle,
+              {
+                fontSize: sectionTitleSize,
+                marginTop: sectionMarginTop,
+                marginBottom: r.s(2),
+              },
+            ]}
+          >
+            🧩 Мозаика
+          </Text>
+          <Text
+            style={[
+              styles.sectionHint,
+              { fontSize: sectionHintSize, marginBottom: sectionMarginBottom },
+            ]}
+          >
+            Собери картинку из кусочков · сетка {mosaic.level}×{mosaic.level}
+          </Text>
+          <View style={[styles.card, { padding: cardPadding, borderRadius: cardRadius }]}>
+            <View
+              style={[
+                styles.switchRow,
+                {
+                  paddingVertical: rowPaddingV,
+                  paddingHorizontal: rowPaddingH,
+                },
+              ]}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.switchLabel, { fontSize: switchLabelSize }]}>
+                  Всегда 2×2
+                </Text>
+                <Text style={[styles.switchHint, { fontSize: switchHintSize, marginTop: r.s(1) }]}>
+                  Не увеличивать сетку с прогрессом
+                </Text>
+              </View>
+              <Switch
+                value={settings.mosaicAlways2x2}
+                onValueChange={(v) => updateSetting({ mosaicAlways2x2: v })}
+                trackColor={{ false: APP_THEME.borderWarm, true: APP_THEME.accentGreen }}
+                thumbColor={APP_THEME.surface}
+              />
+            </View>
+            <View
+              style={[
+                styles.switchRow,
+                {
+                  paddingVertical: rowPaddingV,
+                  paddingHorizontal: rowPaddingH,
+                },
+              ]}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.switchLabel, { fontSize: switchLabelSize }]}>
+                  Показывать подложку
+                </Text>
+                <Text style={[styles.switchHint, { fontSize: switchHintSize, marginTop: r.s(1) }]}>
+                  Бледная картинка-подсказка на холсте
+                </Text>
+              </View>
+              <Switch
+                value={settings.mosaicShowGhost}
+                onValueChange={(v) => updateSetting({ mosaicShowGhost: v })}
+                trackColor={{ false: APP_THEME.borderWarm, true: APP_THEME.accentGreen }}
+                thumbColor={APP_THEME.surface}
+              />
+            </View>
+            <TouchableOpacity
+              style={[styles.dangerButton, { paddingVertical: dangerPaddingV }]}
+              onPress={handleResetMosaic}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.dangerButtonText, { fontSize: dangerTextSize }]}>
+                🗑️ Сбросить прогресс мозаики
+              </Text>
+            </TouchableOpacity>
           </View>
 
           {/* Прогресс */}

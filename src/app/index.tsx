@@ -622,6 +622,27 @@ export default function HomeScreen() {
             >
               <Text style={{ fontSize: actionIconSize }}>⚙️</Text>
             </TouchableOpacity>
+
+            {/* 4.1: «Альбом слов» змейки — ребёнок может пересматривать
+                собранные слова и слушать их */}
+            <TouchableOpacity
+              style={[
+                styles.parentsButton,
+                {
+                  marginLeft: headerGapSmall,
+                  width: actionButtonSize,
+                  height: actionButtonSize,
+                  borderRadius: actionButtonRadius,
+                },
+              ]}
+              onPress={() => router.push('/word-album')}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Альбом слов"
+              accessibilityHint="Слова, собранные в змейке"
+            >
+              <Text style={{ fontSize: actionIconSize }}>📖</Text>
+            </TouchableOpacity>
           </View>
 
           {/* Категории игр */}

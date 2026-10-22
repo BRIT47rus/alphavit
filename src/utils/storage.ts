@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { scheduleCloudSync } from './cloudSave';
+
 const STARS_KEY = '@alphabet_stars';
 const STREAK_KEY = '@alphabet_streak';
 const ACHIEVEMENTS_KEY = '@alphabet_achievements';
@@ -40,6 +42,7 @@ export async function spendStars(count: number): Promise<number> {
 
 export async function resetStars(): Promise<void> {
   await AsyncStorage.removeItem(STARS_KEY);
+  scheduleCloudSync();
 }
 
 // ─────────────────────────────────────────────────────────
@@ -172,12 +175,18 @@ export type Settings = {
   letterRange: LetterRange;
   soundEnabled: boolean;
   syllableCounts: SyllableCount[];
+  /** «Мозаика»: всегда сетка 2×2 (даже если ребёнок вырос до 3×3 / 4×4) */
+  mosaicAlways2x2: boolean;
+  /** «Мозаика»: показывать бледную подложку картинки на холсте */
+  mosaicShowGhost: boolean;
 };
 
 const DEFAULT_SETTINGS: Settings = {
   letterRange: 'all',
   soundEnabled: true,
   syllableCounts: [2, 3],
+  mosaicAlways2x2: false,
+  mosaicShowGhost: true,
 };
 
 export async function getSettings(): Promise<Settings> {
@@ -276,6 +285,7 @@ export async function incrementBestScore<K extends keyof BestScores>(
 
 export async function resetBestScores(): Promise<void> {
   await AsyncStorage.removeItem(BEST_KEY);
+  scheduleCloudSync();
 }
 
 // ─────────────────────────────────────────────────────────
@@ -284,4 +294,6 @@ export async function resetBestScores(): Promise<void> {
 
 export async function resetAllProgress(): Promise<void> {
   await AsyncStorage.multiRemove([STARS_KEY, STREAK_KEY, ACHIEVEMENTS_KEY, BEST_KEY]);
+  // Сразу отправляем «пустой» снимок наверх, иначе облако восстановит старое.
+  scheduleCloudSync();
 }

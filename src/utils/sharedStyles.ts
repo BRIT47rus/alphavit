@@ -49,7 +49,6 @@ export function textShadowStyle(
   color: string,
 ): TextStyle {
   if (Platform.OS === 'web') {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return { textShadow: `${offsetX}px ${offsetY}px ${blurRadius}px ${color}` } as unknown as TextStyle;
   }
   return {

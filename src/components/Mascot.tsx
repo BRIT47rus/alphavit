@@ -3,11 +3,12 @@
  * Пока используется эмодзи; позже можно заменить на видео.
  *
  * Позы:
- *   idle  — 🐱  просто смотрит
- *   happy — 😸  радуется (правильный ответ)
- *   sad   — 😿  грустит (ошибка)
- *   hint  — 🙀  удивлён (подсказка)
- *   win   — 😻  в восторге (серия 5+)
+ *   idle     — 🐱  просто смотрит
+ *   happy    — 😸  радуется (правильный ответ)
+ *   sad      — 😿  грустит (ошибка)
+ *   hint     — 🙀  удивлён (подсказка)
+ *   win      — 😻  в восторге (серия 5+)
+ *   thinking — 🤔  задумался (ребёнок долго бездействует)
  *
  * Анимации через Reanimated:
  *   - пружинка scale при смене позы (1 → 1.15 → 1)
@@ -26,7 +27,7 @@ import Reanimated, {
   cancelAnimation,
 } from 'react-native-reanimated';
 
-export type MascotPose = 'idle' | 'happy' | 'sad' | 'hint' | 'win';
+export type MascotPose = 'idle' | 'happy' | 'sad' | 'hint' | 'win' | 'thinking';
 
 const POSE_EMOJI: Record<MascotPose, string> = {
   idle: '🐱',
@@ -34,6 +35,7 @@ const POSE_EMOJI: Record<MascotPose, string> = {
   sad: '😿',
   hint: '🙀',
   win: '😻',
+  thinking: '🤔',
 };
 
 type Props = {

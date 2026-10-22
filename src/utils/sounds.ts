@@ -1,23 +1,28 @@
 import * as Haptics from 'expo-haptics';
-import { AudioPlayer, createAudioPlayer } from 'expo-audio';
 import { getSettings } from './storage';
+import { playSound, stopAllSounds, type AudioKey } from './audioEngine';
 
 // ─────────────────────────────────────────────────────────
-// Звуковые файлы. Положите свои mp3 в assets/sounds/ и раскомментируйте.
-// Пока файлов нет — работает только вибрация.
+// Звуковые эффекты приложения.
+//
+// Сам звук живёт в audioEngine (react-native-audio-api):
+// один AudioContext, предзагруженные WAV-буферы, новый source-узел
+// на каждое воспроизведение. Здесь — только имена, настройка
+// «звук вкл/выкл» и вибрация (она от аудио не зависит).
 // ─────────────────────────────────────────────────────────
-const SOUND_FILES: { [key: string]: any } = {
-  // click:    require('../assets/sounds/click.mp3'),
-  // correct:  require('../assets/sounds/correct.mp3'),
-  // wrong:    require('../assets/sounds/wrong.mp3'),
-  // star:     require('../assets/sounds/star.mp3'),
-  // win:      require('../assets/sounds/win.mp3'),
-  // pop:      require('../assets/sounds/pop.mp3'),
+
+export type SoundName = 'click' | 'correct' | 'wrong' | 'star' | 'win' | 'pop' | 'bonk';
+
+/** Старые имена → ключи аудио-движка */
+const AUDIO_KEYS: Record<SoundName, AudioKey> = {
+  click: 'click',
+  correct: 'correct',
+  wrong: 'wrong',
+  star: 'star',
+  win: 'win',
+  pop: 'pop',
+  bonk: 'bonk',
 };
-
-export type SoundName = 'click' | 'correct' | 'wrong' | 'star' | 'win' | 'pop';
-
-const players: { [key: string]: AudioPlayer } = {};
 
 /** Загрузить настройки звука один раз (кэш) */
 let soundEnabledCache = true;
@@ -37,29 +42,16 @@ export function isSoundEnabled() {
 export async function refreshSoundSettings() {
   const s = await getSettings();
   soundEnabledCache = s.soundEnabled;
+  soundLoaded = true;
 }
 
-/** Воспроизвести звук. Если файла нет — просто вибрируем (если можно). */
+/** Воспроизвести звук + тактильный отклик. */
 export async function playSfx(name: SoundName) {
   if (!soundLoaded) await loadSoundSettings();
+  // Родитель выключил звук — молчим (и не вибрируем, как раньше).
   if (!soundEnabledCache) return;
 
-  const file = SOUND_FILES[name];
-
-  // Воспроизведение файла, если он есть
-  if (file) {
-    try {
-      let player = players[name];
-      if (!player) {
-        player = createAudioPlayer(file);
-        players[name] = player;
-      }
-      player.seekTo(0);
-      player.play();
-    } catch (e) {
-      // тихо
-    }
-  }
+  playSound(AUDIO_KEYS[name]);
 
   // Вибрация для тактильного отклика
   try {
@@ -80,6 +72,10 @@ export async function playSfx(name: SoundName) {
       case 'pop':
         await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
         break;
+      case 'bonk':
+        // «Бонк» о стену — тяжёлый удар (отличается от предупреждения 'wrong')
+        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+        break;
     }
   } catch {
     // Haptics может не работать на эмуляторе — это нормально
@@ -87,9 +83,5 @@ export async function playSfx(name: SoundName) {
 }
 
 export function stopAllSfx() {
-  Object.values(players).forEach((p) => {
-    try {
-      p.pause();
-    } catch {}
-  });
+  stopAllSounds();
 }

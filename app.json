@@ -17,7 +17,8 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.anonymous.AlphabetKids"
     },
     "web": {
       "output": "static",
@@ -47,9 +48,16 @@
           "position": "relative"
         }
       ],
-      "expo-audio",
-      "react-native-google-mobile-ads",
-      "expo-video"
+      "expo-video",
+      [
+        "react-native-audio-api",
+        {
+          "iosBackgroundMode": false,
+          "androidForegroundService": false,
+          "androidPermissions": []
+        }
+      ],
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,

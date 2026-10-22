@@ -1,17 +1,21 @@
 /**
  * Интеграция с Yandex Games SDK.
  *
- * Использование:
- * 1. Подключите SDK в index.html (web версия):
- *    <script src="https://yandex.ru/games/sdk/v2"></script>
+ * Требования платформы, которые закрывает этот файл (п. 1.19 «Методы SDK»):
+ *   • SDK инициализируется по документации: скрипт `/sdk.js` подключается в
+ *     `src/app/+html.tsx`, затем `YaGames.init()` — один раз на приложение.
+ *   • `LoadingAPI.ready()` вызывается не «когда захотелось», а когда игра
+ *     реально готова: см. `markGameReady()` (вызывает `_layout.tsx` после
+ *     первого отрисованного экрана).
+ *   • `GameplayAPI.start()/stop()` размечают геймплей: `setGameplayScreen()`
+ *     из `_layout.tsx` при смене маршрута, плюс реклама и уход фокуса.
  *
- * 2. Инициализируйте при старте приложения:
- *    import { initYandexSDK } from './yandex';
- *    await initYandexSDK();
- *
- * 3. Показывайте рекламу через:
- *    import { showRewardedVideo, showBannerAdv } from './yandex';
+ * Звук на время ролика глушится/возобновляется здесь же
+ * (`pauseAudio('ad')` / `resumeAudio('ad')` из audioEngine).
  */
+
+import { Platform } from 'react-native';
+import { pauseAudio, resumeAudio } from './audioEngine';
 
 export type YandexSDK = {
   adv: {
@@ -19,22 +23,28 @@ export type YandexSDK = {
       callbacks: {
         onOpen?: () => void;
         onRewarded?: () => void;
-        onClose?: () => void;
+        onClose?: (wasShown?: boolean) => void;
         onError?: (e: unknown) => void;
       };
     }) => void;
     showFullscreenAdv: (opts: {
       callbacks: {
-        onClose?: () => void;
+        onOpen?: () => void;
+        onClose?: (wasShown?: boolean) => void;
         onError?: (e: unknown) => void;
       };
     }) => void;
-    showBannerAdv: () => void;
-    hideBannerAdv: () => void;
+    showBannerAdv: () => Promise<{ stickyAdvIsShowing: boolean; reason?: string }>;
+    hideBannerAdv: () => Promise<{ stickyAdvIsShowing: boolean }>;
   };
   features: {
     LoadingAPI?: {
       ready: () => void;
+    };
+    /** Разметка геймплея (п. 1.19.3). Может отсутствовать в старых версиях SDK. */
+    GameplayAPI?: {
+      start: () => void;
+      stop: () => void;
     };
   };
   feedback: {
@@ -45,14 +55,13 @@ export type YandexSDK = {
   auth: {
     openAuthDialog: () => Promise<void>;
   };
-  eventBus: {
-    on: (event: string, callback: () => void) => void;
-    off: (event: string, callback: () => void) => void;
-  };
+  /** События платформы: `game_api_pause` / `game_api_resume` (потеря фокуса). */
+  on?: (event: string, callback: () => void) => void;
+  off?: (event: string, callback: () => void) => void;
 };
 
 export type YandexPlayer = {
-  setData: (data: Record<string, unknown>) => Promise<void>;
+  setData: (data: Record<string, unknown>, flush?: boolean) => Promise<void>;
   getData: (keys?: string[]) => Promise<Record<string, unknown>>;
   setStats: (stats: Record<string, number>) => Promise<void>;
   getStats: (keys?: string[]) => Promise<Record<string, number>>;
@@ -67,11 +76,172 @@ declare global {
   }
 }
 
+/** Абсолютный путь — для интеграции на своём домене (запасной вариант). */
+const SDK_FALLBACK_URL = 'https://yandex.ru/games/sdk/v2';
+
 let ysdk: YandexSDK | null = null;
 let initializing: Promise<YandexSDK | null> | null = null;
 
+// ─── Готовность игры (Game Ready) ─────────────────────────
+
+let gameReadyRequested = false;
+let gameReadySignaled = false;
+
 /**
- * Инициализация Yandex Games SDK.
+ * Сообщить платформе, что игра готова к взаимодействию (LoadingAPI.ready).
+ *
+ * Вызывается из `_layout.tsx` после первого отрисованного экрана: по правилам
+ * Яндекса `ready()` нельзя звать «по таймеру», только когда игра реально
+ * готова и на экране нет загрузки. Если SDK ещё инициализируется — вызов
+ * произойдёт сразу после `init()`, ровно один раз.
+ */
+export function markGameReady(): void {
+  gameReadyRequested = true;
+  signalGameReady();
+}
+
+function signalGameReady(): void {
+  if (!gameReadyRequested || gameReadySignaled || !ysdk) return;
+  gameReadySignaled = true;
+  try {
+    ysdk.features.LoadingAPI?.ready();
+    console.log('[Yandex] Game Ready отправлен');
+  } catch (e) {
+    console.warn('[Yandex] Ошибка LoadingAPI.ready:', e);
+  }
+}
+
+// ─── Разметка геймплея (GameplayAPI) ──────────────────────
+
+let onGameplayScreen = false;
+let platformPaused = false;
+let adShowing = false;
+let gameplayActive = false;
+
+/**
+ * Привести состояние GameplayAPI к текущей ситуации.
+ * `start()` — только когда игрок реально в игре: экран геймплея, нет рекламы,
+ * вкладка в фокусе. Иначе `stop()`. Лишние вызовы не отправляем.
+ */
+function syncGameplay(): void {
+  if (!ysdk) return;
+
+  const shouldRun = onGameplayScreen && !platformPaused && !adShowing;
+  if (shouldRun === gameplayActive) return;
+  gameplayActive = shouldRun;
+
+  try {
+    if (shouldRun) {
+      ysdk.features.GameplayAPI?.start();
+    } else {
+      ysdk.features.GameplayAPI?.stop();
+    }
+  } catch (e) {
+    console.warn('[Yandex] Ошибка GameplayAPI:', e);
+  }
+}
+
+/**
+ * Игрок на экране с геймплеем (true) или в меню/альбоме/настройках (false).
+ * Вызывать при каждой смене маршрута — из `_layout.tsx`.
+ */
+export function setGameplayScreen(active: boolean): void {
+  if (onGameplayScreen === active) return;
+  onGameplayScreen = active;
+  syncGameplay();
+}
+
+/** Начало рекламы: тишина (требование Яндекса) + стоп геймплея. */
+function beginAd(): void {
+  adShowing = true;
+  pauseAudio('ad');
+  syncGameplay();
+}
+
+/** Конец рекламы: возвращаем звук и (если игрок всё ещё в игре) геймплей. */
+function endAd(): void {
+  adShowing = false;
+  void resumeAudio('ad');
+  syncGameplay();
+}
+
+// ─── Загрузка и инициализация SDK ─────────────────────────
+
+/**
+ * Мы внутри платформы: iframe Яндекса или домен Яндекса.
+ * Только web: на native нет `window.location`, и `window.parent` тоже нет
+ * (проверка `window.parent !== window` там всегда «истинна»).
+ */
+function isInsideYandex(): boolean {
+  if (Platform.OS !== 'web') return false;
+  if (typeof window === 'undefined' || !window.location?.hostname) return false;
+  const onYandex = /(^|\.)yandex\.(ru|net|com)$/i.test(window.location.hostname);
+  return window.parent !== window || onYandex;
+}
+
+async function waitForYaGames(timeoutMs: number): Promise<boolean> {
+  if (window.YaGames) return true;
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    if (window.YaGames) return true;
+  }
+  return false;
+}
+
+/** Динамическая загрузка скрипта (разрешена документацией SDK). */
+function loadScript(src: string, timeoutMs = 8000): Promise<boolean> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      resolve(ok);
+    };
+
+    const script = document.createElement('script');
+    script.src = src;
+    script.async = true;
+    script.onload = () => done(true);
+    script.onerror = () => done(false);
+    document.head.appendChild(script);
+    setTimeout(() => done(false), timeoutMs);
+  });
+}
+
+/**
+ * Убедиться, что `window.YaGames` доступен.
+ *
+ * Внутри платформы `/sdk.js` подключён синхронно в `+html.tsx`, поэтому
+ * обычно ждать нечего. Если относительный путь не отдал SDK (локальный
+ * сервер, свой домен, кэш), подтягиваем абсолютный адрес — по документации
+ * это второй равноправный способ подключения.
+ */
+async function ensureSdkScript(): Promise<boolean> {
+  if (await waitForYaGames(1200)) return true;
+  if (!isInsideYandex()) return false;
+
+  const loaded = await loadScript(SDK_FALLBACK_URL);
+  return loaded ? waitForYaGames(4000) : false;
+}
+
+function subscribePlatformEvents(sdk: YandexSDK): void {
+  try {
+    sdk.on?.('game_api_pause', () => {
+      platformPaused = true;
+      syncGameplay();
+    });
+    sdk.on?.('game_api_resume', () => {
+      platformPaused = false;
+      syncGameplay();
+    });
+  } catch (e) {
+    console.warn('[Yandex] Не удалось подписаться на события платформы:', e);
+  }
+}
+
+/**
+ * Инициализация Yandex Games SDK. Один раз на приложение.
  * Безопасно вызывать несколько раз — вернёт тот же инстанс.
  */
 export async function initYandexSDK(): Promise<YandexSDK | null> {
@@ -81,17 +251,24 @@ export async function initYandexSDK(): Promise<YandexSDK | null> {
 
   initializing = (async () => {
     try {
-      if (!window.YaGames) {
-        console.warn('[Yandex] YaGames SDK не найден. Убедитесь, что скрипт подключён в index.html');
+      if (!isInsideYandex()) {
+        // Вне платформы SDK не нужен: реклама идёт через заглушки.
         return null;
       }
-      ysdk = await window.YaGames.init();
 
-      // Уведомляем SDK, что игра загрузилась
-      ysdk.features.LoadingAPI?.ready();
+      if (!(await ensureSdkScript())) {
+        console.warn('[Yandex] SDK не загрузился — реклама и Game Ready недоступны');
+        return null;
+      }
+
+      const sdk = await window.YaGames!.init();
+      ysdk = sdk;
+
+      subscribePlatformEvents(sdk);
+      signalGameReady(); // если экран уже успел отрисоваться раньше SDK
 
       console.log('[Yandex] SDK инициализирован');
-      return ysdk;
+      return sdk;
     } catch (e) {
       console.error('[Yandex] Ошибка инициализации:', e);
       return null;
@@ -102,6 +279,8 @@ export async function initYandexSDK(): Promise<YandexSDK | null> {
 
   return initializing;
 }
+
+// ─── Реклама ──────────────────────────────────────────────
 
 /**
  * Показать вознаграждаемую рекламу.
@@ -116,22 +295,37 @@ export async function showRewardedVideo(): Promise<boolean> {
   }
 
   return new Promise((resolve) => {
+    let rewarded = false;
+
     try {
       sdk.adv.showRewardedVideo({
         callbacks: {
-          onRewarded: () => resolve(true),
-          onClose: () => resolve(false),
-          onError: () => resolve(false),
+          onOpen: beginAd,
+          onRewarded: () => {
+            rewarded = true;
+            resolve(true);
+          },
+          onClose: () => {
+            endAd();
+            if (!rewarded) resolve(false);
+          },
+          onError: () => {
+            endAd();
+            resolve(false);
+          },
         },
       });
     } catch {
+      endAd();
       resolve(false);
     }
   });
 }
 
 /**
- * Показать полноэкранную рекламу ( interstitial ).
+ * Показать полноэкранную рекламу (interstitial).
+ * Возвращает true, если реклама действительно была показана:
+ * платформа может отказать (слишком частый вызов) — тогда `wasShown === false`.
  */
 export async function showInterstitialVideo(): Promise<boolean> {
   const sdk = ysdk || (await initYandexSDK());
@@ -141,11 +335,19 @@ export async function showInterstitialVideo(): Promise<boolean> {
     try {
       sdk.adv.showFullscreenAdv({
         callbacks: {
-          onClose: () => resolve(true),
-          onError: () => resolve(false),
+          onOpen: beginAd,
+          onClose: (wasShown) => {
+            endAd();
+            resolve(wasShown !== false);
+          },
+          onError: () => {
+            endAd();
+            resolve(false);
+          },
         },
       });
     } catch {
+      endAd();
       resolve(false);
     }
   });
@@ -158,7 +360,7 @@ export function showBannerAdv(): void {
   const sdk = ysdk;
   if (!sdk) return;
   try {
-    sdk.adv.showBannerAdv();
+    void sdk.adv.showBannerAdv();
   } catch (e) {
     console.warn('[Yandex] Ошибка showBannerAdv:', e);
   }
@@ -171,7 +373,7 @@ export function hideBannerAdv(): void {
   const sdk = ysdk;
   if (!sdk) return;
   try {
-    sdk.adv.hideBannerAdv();
+    void sdk.adv.hideBannerAdv();
   } catch (e) {
     console.warn('[Yandex] Ошибка hideBannerAdv:', e);
   }
@@ -203,14 +405,40 @@ export async function requestReview(): Promise<boolean> {
 }
 
 /**
- * Сохранить данные игрока в облако Яндекса.
+ * Объект `Player` — один на приложение.
+ *
+ * `getPlayer()` платформа ограничивает 20 запросами за 5 минут, поэтому
+ * инстанс кэшируем: без кэша каждая синхронизация прогресса тратила бы лимит.
  */
-export async function savePlayerData(data: Record<string, unknown>): Promise<boolean> {
+let cachedPlayer: YandexPlayer | null = null;
+
+export async function getYandexPlayer(): Promise<YandexPlayer | null> {
+  if (cachedPlayer) return cachedPlayer;
+
   const sdk = ysdk || (await initYandexSDK());
-  if (!sdk) return false;
+  if (!sdk) return null;
+
   try {
-    const player = await sdk.getPlayer();
-    await player.setData(data);
+    cachedPlayer = await sdk.getPlayer();
+    return cachedPlayer;
+  } catch (e) {
+    console.warn('[Yandex] Не удалось получить игрока:', e);
+    return null;
+  }
+}
+
+/**
+ * Сохранить данные игрока в облако Яндекса.
+ * `flush: true` — отправить сразу, не ставя в очередь (лимит: 100 запросов / 5 мин).
+ */
+export async function savePlayerData(
+  data: Record<string, unknown>,
+  flush = false,
+): Promise<boolean> {
+  const player = await getYandexPlayer();
+  if (!player) return false;
+  try {
+    await player.setData(data, flush);
     return true;
   } catch (e) {
     console.warn('[Yandex] Ошибка сохранения данных:', e);
@@ -222,10 +450,9 @@ export async function savePlayerData(data: Record<string, unknown>): Promise<boo
  * Загрузить данные игрока из облака Яндекса.
  */
 export async function loadPlayerData(keys?: string[]): Promise<Record<string, unknown>> {
-  const sdk = ysdk || (await initYandexSDK());
-  if (!sdk) return {};
+  const player = await getYandexPlayer();
+  if (!player) return {};
   try {
-    const player = await sdk.getPlayer();
     return await player.getData(keys);
   } catch {
     return {};
@@ -233,8 +460,14 @@ export async function loadPlayerData(keys?: string[]): Promise<Record<string, un
 }
 
 /**
- * Проверяет, запущено ли приложение на Яндекс Играх.
+ * Запущено ли приложение на Яндекс Играх.
+ *
+ * Важно: SDK НЕ выставляет `window.ysdk` автоматически — проверять нужно наш
+ * инстанс после `init()`, наличие `YaGames` или сам факт жизни в iframe.
+ * Раньше здесь был только `window.ysdk`, из-за чего реклама на платформе
+ * молча не показывалась, а SDK вообще не инициализировался.
  */
 export function isYandexPlatform(): boolean {
-  return typeof window !== 'undefined' && !!window.ysdk;
+  if (typeof window === 'undefined') return false;
+  return ysdk !== null || typeof window.YaGames !== 'undefined' || isInsideYandex();
 }

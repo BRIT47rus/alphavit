@@ -36,6 +36,7 @@ import Reanimated, {
   withTiming,
   withSequence,
   withRepeat,
+  withDelay,
   cancelAnimation,
   Easing,
   runOnJS,
@@ -45,7 +46,13 @@ import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
-import { addStars, getStars, incrementBestScore } from '../utils/storage';
+import { addStars, getStars, incrementBestScore, getSettings, type Settings } from '../utils/storage';
+import {
+  levelAfterWins,
+  loadMosaicProgress,
+  recordMosaicWin,
+  type MosaicProgress,
+} from '../utils/mosaicProgress';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { LETTER_COLORS } from '../utils/studyColors';
@@ -200,6 +207,10 @@ type TrayPieceProps = {
   size: number;
   /** Скрыть, пока этот кусочек тащат в оверлее */
   hidden: boolean;
+  /** Подсказка 💡: золотой пульс кусочка */
+  hinted: boolean;
+  /** «Уменьшить движение» — пульс выключен, остаётся статичный золотой контур */
+  reduceMotion: boolean;
   /** Жест включён (выключается на экране победы) */
   enabled: boolean;
   dragLock: SharedValue<number>;
@@ -219,6 +230,8 @@ const TrayPieceView = React.memo(function TrayPieceView({
   n,
   size,
   hidden,
+  hinted,
+  reduceMotion,
   enabled,
   dragLock,
   dragTX,
@@ -231,6 +244,29 @@ const TrayPieceView = React.memo(function TrayPieceView({
 }: TrayPieceProps) {
   const hostRef = useRef<Measurable | null>(null);
   const id = piece.id;
+
+  // Подсказка 💡 — мягкий золотой пульс кусочка (без него — статичный контур)
+  const hintPulse = useSharedValue(1);
+  useEffect(() => {
+    if (!hinted || reduceMotion) {
+      cancelAnimation(hintPulse);
+      hintPulse.value = 1;
+      return;
+    }
+    hintPulse.value = withRepeat(
+      withSequence(
+        withTiming(1.1, { duration: 280, easing: Easing.inOut(Easing.quad) }),
+        withTiming(1, { duration: 280, easing: Easing.inOut(Easing.quad) }),
+      ),
+      -1,
+      true,
+    );
+    return () => {
+      cancelAnimation(hintPulse);
+    };
+  }, [hinted, reduceMotion, hintPulse]);
+
+  const hintStyle = useAnimatedStyle(() => ({ transform: [{ scale: hintPulse.value }] }));
 
   const setRef = useCallback(
     (el: any) => {
@@ -282,11 +318,17 @@ const TrayPieceView = React.memo(function TrayPieceView({
       <View
         ref={setRef}
         pointerEvents={hidden ? 'none' : 'auto'}
-        style={[styles.trayPiece, { width: size, height: size, opacity: hidden ? 0 : 1 }]}
+        style={[
+          styles.trayPiece,
+          hinted && styles.trayPieceHint,
+          { width: size, height: size, opacity: hidden ? 0 : 1 },
+        ]}
         accessibilityRole="image"
         accessibilityLabel="Кусочек картинки — перетащи на холст"
       >
-        <PieceFace source={source} n={n} row={piece.row} col={piece.col} size={size} radius={6} />
+        <Reanimated.View style={[hintStyle, { width: size, height: size }]}>
+          <PieceFace source={source} n={n} row={piece.row} col={piece.col} size={size} radius={6} />
+        </Reanimated.View>
       </View>
     </GestureDetector>
   );
@@ -332,12 +374,23 @@ export default function MosaicScreen() {
   const [drag, setDrag] = useState<{ id: number; left: number; top: number; size: number } | null>(null);
   /** Ячейка с золотым пульсом = id тащимого кусочка (index === row*level+col) */
   const [hintId, setHintId] = useState<number | null>(null);
+  /** Настройки родителя (подложка, фиксированный 2×2) */
+  const [settings, setSettings] = useState<Settings | null>(null);
+  /** Первая игра в жизни: 2×2, без 💡/🔄, подсказка-текст (этап 4) */
+  const [onboarding, setOnboarding] = useState(false);
+  /** Уровень для следующей мозаики (пришёл из прогресса после победы) */
+  const [nextLevel, setNextLevel] = useState<MosaicLevel | null>(null);
+  /** Повысился ли уровень на этой победе (для карточки победы) */
+  const [levelUpTo, setLevelUpTo] = useState<MosaicLevel | null>(null);
 
   // Синхронные зеркала для worklet-вызванных колбэков (см. правило реф-состояния)
   const wordRef = useRef(word);
   const placedRef = useRef(placed);
   const levelRef = useRef<MosaicLevel>(level);
+  const settingsRef = useRef<Settings | null>(null);
   const celebratingRef = useRef(false);
+  /** Загруженный прогресс «Мозаики» (уровень, победы, собранные слова) */
+  const progressRef = useRef<MosaicProgress | null>(null);
   /** Последние 3 показанные картинки — чтобы не повторялись подряд */
   const recentRef = useRef<string[]>([]);
   const { schedule } = useTimers();
@@ -412,6 +465,8 @@ export default function MosaicScreen() {
       setDrag(null);
       setHintId(null);
       setWinVisible(false);
+      setNextLevel(null);
+      setLevelUpTo(null);
     },
     [dragLock, dragTX, dragTY, dragScale],
   );
@@ -444,15 +499,67 @@ export default function MosaicScreen() {
     startNewRound(levelRef.current);
   }, [startNewRound]);
 
+  /** 💡 — бесплатная подсказка: золотой пульс кусочка и его ячейки */
+  const handleHint = useCallback(() => {
+    if (celebratingRef.current || dragLockJsRef.current >= 0) return;
+    const free: number[] = [];
+    placedRef.current.forEach((p, i) => {
+      if (!p) free.push(i);
+    });
+    if (free.length === 0) return;
+    const id = free[Math.floor(Math.random() * free.length)];
+    playSfx('click');
+    Speech.stop();
+    Speech.speak('Этот кусочек сюда', { language: 'ru-RU', pitch: 1.15, rate: 0.9 });
+    setHintId(id);
+    schedule(() => setHintId((prev) => (prev === id ? null : prev)), 2600);
+  }, [schedule]);
+
+  // Прогресс + настройки родителя — при каждом входе на экран (этап 5)
   useFocusEffect(
     useCallback(() => {
       refreshSoundSettings();
-      getStars().then(setStars);
+      let alive = true;
+      (async () => {
+        const [starCount, progress, parentSettings] = await Promise.all([
+          getStars(),
+          loadMosaicProgress(),
+          getSettings(),
+        ]);
+        if (!alive) return;
+        setStars(starCount);
+        progressRef.current = progress;
+        setSettings(parentSettings);
+        settingsRef.current = parentSettings;
+
+        // Первая игра в жизни: 2×2 без 💡/🔄 и с текстовой подсказкой
+        const firstGame = progress.completed.length === 0;
+        setOnboarding(firstGame);
+        const target: MosaicLevel =
+          firstGame || parentSettings.mosaicAlways2x2 ? 2 : progress.level;
+        if (target !== levelRef.current) applyRound(wordRef.current, target);
+      })();
       return () => {
+        alive = false;
         Speech.stop();
       };
-    }, []),
+    }, [applyRound]),
   );
+
+  // Подсказка-текст на первой игре: показать и плавно убрать через 5 с
+  const onboardOpacity = useSharedValue(0);
+  useEffect(() => {
+    if (!onboarding) {
+      onboardOpacity.value = 0;
+      return;
+    }
+    onboardOpacity.value = 1;
+    onboardOpacity.value = withDelay(
+      4300,
+      withTiming(0, { duration: reduceMotion ? 0 : 700 }),
+    );
+  }, [onboarding, reduceMotion, onboardOpacity]);
+  const onboardStyle = useAnimatedStyle(() => ({ opacity: onboardOpacity.value }));
 
   // Озвучка задания с новой картинкой: «Собери картинку»
   useEffect(() => {
@@ -509,6 +616,8 @@ export default function MosaicScreen() {
   const handleWin = useCallback(() => {
     celebratingRef.current = true;
     const winWord = wordRef.current;
+    const lv = levelRef.current;
+    const forced2x2 = settingsRef.current?.mosaicAlways2x2 ?? false;
 
     playSfx('win');
     schedule(() => playSfx('star'), 200);
@@ -524,11 +633,28 @@ export default function MosaicScreen() {
     }, 350);
     schedule(() => setWinVisible(true), 400);
 
+    // Уровень следующей мозаики считаем сразу, не дожидаясь AsyncStorage
+    const progress = progressRef.current;
+    if (progress) {
+      const wins = { ...progress.wins, [lv]: progress.wins[lv] + 1 };
+      const expected = levelAfterWins(lv, wins);
+      setNextLevel(forced2x2 ? 2 : expected);
+      setLevelUpTo(!forced2x2 && expected !== lv ? expected : null);
+    }
+    // Первая победа открывает полные элементы управления (💡/🔄)
+    setOnboarding(false);
+
     (async () => {
       const total = await addStars(2);
       setStars(total);
       await incrementBestScore('mosaicWords', 1);
       setSessionCount((s) => s + 1);
+
+      const res = await recordMosaicWin(winWord.text, lv);
+      progressRef.current = res.progress;
+      const force2x2 = settingsRef.current?.mosaicAlways2x2 ?? false;
+      setNextLevel(force2x2 ? 2 : res.nextLevel);
+      setLevelUpTo(!force2x2 && res.leveledUp ? res.nextLevel : null);
     })();
   }, [schedule]);
 
@@ -637,12 +763,13 @@ export default function MosaicScreen() {
     [dragTX, dragTY, dragScale, reduceMotion, commitPlacement, returnHome, schedule],
   );
 
-  /** «Далее» — новая мозаика (в этапе 3 — тот же уровень; прогрессия — этап 5) */
+  /** «Далее» — новая мозаика (уровень из прогрессии, «Всегда 2×2» — приоритет) */
   const handleNext = useCallback(() => {
     Speech.stop();
     playSfx('click');
-    startNewRound(levelRef.current);
-  }, [startNewRound]);
+    const wanted = nextLevel ?? levelRef.current;
+    startNewRound(settingsRef.current?.mosaicAlways2x2 ? 2 : wanted);
+  }, [startNewRound, nextLevel]);
 
   /** Тап по карточке победы — услышать слово ещё раз */
   const handleWordRepeat = useCallback(() => {
@@ -679,8 +806,14 @@ export default function MosaicScreen() {
   const chipMinW = r.s(r.isSmall ? 52 : 68);
   const chipValueSize = r.isSmall ? 16 : 18;
   const btnSize = r.s(r.isSmall ? 44 : 52);
-  // карточка победы: картинка ~60 % экрана (на маленьких — сколько влезает)
-  const winImageSize = Math.max(120, Math.min(availW * 0.5, availH * 0.55));
+  // Карточка победы: картинка ~55 % свободной высоты, но с запасом на слово,
+  // награду и кнопку «Далее» (иначе на SE-landscape карточка не влезает)
+  const winImageSize = Math.max(
+    96,
+    Math.min(availW * 0.5, availH * 0.55, availH - r.s(180)),
+  );
+  /** Бледная подложка картинки (родитель может выключить в настройках) */
+  const showGhost = settings?.mosaicShowGhost !== false;
 
   return (
     <GestureHandlerRootView style={styles.root}>
@@ -716,14 +849,33 @@ export default function MosaicScreen() {
                   valueSize={chipValueSize}
                   label="Собрано мозаик"
                 />
-                <TouchableOpacity
-                  style={[styles.roundButton, { width: btnSize, height: btnSize, borderRadius: SIZES.radiusRound }]}
-                  onPress={handleNewWord}
-                  accessibilityRole="button"
-                  accessibilityLabel="Другая картинка"
-                >
-                  <Text style={{ fontSize: r.s(r.isSmall ? 20 : 24) }}>🔄</Text>
-                </TouchableOpacity>
+                {/* На первой игре подсказка и смена картинки спрятаны (этап 4) */}
+                {!onboarding && (
+                  <>
+                    <TouchableOpacity
+                      style={[
+                        styles.roundButton,
+                        { width: btnSize, height: btnSize, borderRadius: SIZES.radiusRound },
+                      ]}
+                      onPress={handleHint}
+                      accessibilityRole="button"
+                      accessibilityLabel="Подсказка — какой кусочек куда"
+                    >
+                      <Text style={{ fontSize: r.s(r.isSmall ? 20 : 24) }}>💡</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[
+                        styles.roundButton,
+                        { width: btnSize, height: btnSize, borderRadius: SIZES.radiusRound },
+                      ]}
+                      onPress={handleNewWord}
+                      accessibilityRole="button"
+                      accessibilityLabel="Другая картинка"
+                    >
+                      <Text style={{ fontSize: r.s(r.isSmall ? 20 : 24) }}>🔄</Text>
+                    </TouchableOpacity>
+                  </>
+                )}
               </View>
             </View>
 
@@ -737,16 +889,18 @@ export default function MosaicScreen() {
                   { width: boardSize, height: boardSize, borderRadius: SIZES.radiusSm },
                 ]}
               >
-                <Image
-                  source={word.image}
-                  style={{
-                    width: boardSize,
-                    height: boardSize,
-                    opacity: 0.08,
-                    borderRadius: SIZES.radiusSm,
-                  }}
-                  resizeMode="stretch"
-                />
+                {showGhost && (
+                  <Image
+                    source={word.image}
+                    style={{
+                      width: boardSize,
+                      height: boardSize,
+                      opacity: 0.08,
+                      borderRadius: SIZES.radiusSm,
+                    }}
+                    resizeMode="stretch"
+                  />
+                )}
                 {cells.map((c) => (
                   <BoardCell
                     key={`${level}-${word.text}-${c.id}`}
@@ -773,6 +927,8 @@ export default function MosaicScreen() {
                     n={level}
                     size={pieceSize}
                     hidden={drag?.id === p.id}
+                    hinted={hintId === p.id}
+                    reduceMotion={reduceMotion}
                     enabled={!winVisible}
                     dragLock={dragLock}
                     dragTX={dragTX}
@@ -785,6 +941,20 @@ export default function MosaicScreen() {
                   />
                 ))}
               </View>
+
+              {/* Подсказка-текст на первой игре: «Перетащи кусочек на место» */}
+              {onboarding && (
+                <Reanimated.View
+                  pointerEvents="none"
+                  style={[styles.onboardHint, { height: boardSize }, onboardStyle]}
+                >
+                  <View style={styles.onboardBubble}>
+                    <Text style={[styles.onboardText, { fontSize: r.s(r.isSmall ? 15 : 21) }]}>
+                      Перетащи кусочек на место
+                    </Text>
+                  </View>
+                </Reanimated.View>
+              )}
             </View>
 
             {/* Летящий кусочек — оверлей поверх всего, следует за пальцем */}
@@ -810,8 +980,65 @@ export default function MosaicScreen() {
             )}
           </View>
 
+          {/* Конфетти при победе (общий компонент из study) */}
+          <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
+
           {/* Баннер Яндекс-рекламы — только на вебе (как в других играх) */}
           {r.isWeb && <AdBanner height={bannerHeight} />}
+
+          {/* Карточка победы: целая картинка + слово + «Далее» */}
+          <Modal visible={winVisible} transparent animationType="fade" onRequestClose={handleNext}>
+            <View style={styles.winOverlay}>
+              <TouchableOpacity
+                style={styles.winCard}
+                activeOpacity={0.9}
+                onPress={handleWordRepeat}
+                accessibilityRole="button"
+                accessibilityLabel={`Картинка ${word.text}. Нажми, чтобы услышать ещё раз`}
+              >
+                <Image
+                  source={word.image}
+                  style={{ width: winImageSize, height: winImageSize, borderRadius: SIZES.radiusMd }}
+                  resizeMode="cover"
+                />
+                <View style={styles.winWordRow}>
+                  <Text style={{ fontSize: r.s(r.isSmall ? 24 : 32) }}>{word.emoji}</Text>
+                  <Text
+                    style={[
+                      styles.winWord,
+                      {
+                        fontSize: r.s(r.isSmall ? 26 : 36),
+                        color: LETTER_COLORS[word.text[0]] ?? APP_THEME.accentBlue,
+                      },
+                    ]}
+                  >
+                    {word.text}
+                  </Text>
+                </View>
+                <View style={styles.winReward}>
+                  <Text style={{ fontSize: r.s(r.isSmall ? 15 : 18) }}>🧩 Собрано!</Text>
+                  <Text
+                    style={[
+                      styles.winRewardText,
+                      { fontSize: r.s(r.isSmall ? 18 : 22) },
+                    ]}
+                  >
+                    +2 ⭐
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  style={[styles.winNext, { borderRadius: SIZES.radiusLg }]}
+                  onPress={handleNext}
+                  accessibilityRole="button"
+                  accessibilityLabel="Далее — новая мозаика"
+                >
+                  <Text style={[styles.winNextText, { fontSize: r.s(r.isSmall ? 17 : 20) }]}>
+                    {levelUpTo ? `Далее ${levelUpTo}×${levelUpTo} ➡` : 'Далее ➡'}
+                  </Text>
+                </TouchableOpacity>
+              </TouchableOpacity>
+            </View>
+          </Modal>
         </SafeAreaView>
       </GradientBackground>
     </GestureHandlerRootView>
@@ -908,6 +1135,32 @@ const styles = StyleSheet.create({
     ...SIZES.shadowMd,
     backgroundColor: APP_THEME.surface,
   },
+  trayPieceHint: {
+    // золотое свечение (без рамки: border съедал бы место у картинки)
+    boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius: 12, color: APP_THEME.mosaicHintGlow }],
+  },
+
+  // Подсказка-текст на первой игре (этап 4)
+  onboardHint: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  onboardBubble: {
+    backgroundColor: APP_THEME.glassSolid,
+    borderRadius: SIZES.radiusLg,
+    paddingHorizontal: SIZES.paddingLg,
+    paddingVertical: SIZES.paddingMd,
+    ...SIZES.shadowMd,
+  },
+  onboardText: {
+    fontWeight: 'bold',
+    color: APP_THEME.textPrimary,
+    textAlign: 'center',
+  },
 
   flyLayer: {
     position: 'absolute',
@@ -923,5 +1176,61 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.surface,
     borderRadius: 6,
     overflow: 'hidden',
+  },
+
+  // ─── Карточка победы ────────────────────────────────────
+  winOverlay: {
+    flex: 1,
+    backgroundColor: APP_THEME.overlayLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: SIZES.paddingLg,
+  },
+  winCard: {
+    alignItems: 'center',
+    backgroundColor: APP_THEME.surface,
+    borderRadius: SIZES.radiusXl,
+    paddingHorizontal: SIZES.paddingLg,
+    paddingVertical: SIZES.paddingMd,
+    borderWidth: 3,
+    borderColor: APP_THEME.accentGold,
+    maxWidth: '100%',
+    ...SIZES.shadowXl,
+  },
+  winWordRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SIZES.paddingSm,
+    marginTop: SIZES.paddingSm,
+  },
+  winWord: {
+    fontWeight: 'bold',
+  },
+  winReward: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SIZES.paddingSm,
+    backgroundColor: APP_THEME.surfaceLight,
+    borderRadius: SIZES.radiusRound,
+    paddingHorizontal: SIZES.paddingLg,
+    paddingVertical: SIZES.paddingXs,
+    marginTop: SIZES.paddingSm,
+  },
+  winRewardText: {
+    fontWeight: 'bold',
+    color: APP_THEME.starDark,
+  },
+  winNext: {
+    backgroundColor: APP_THEME.accentGreen,
+    paddingHorizontal: SIZES.paddingXl,
+    paddingVertical: SIZES.paddingMd,
+    marginTop: SIZES.paddingMd,
+    minHeight: 44,
+    justifyContent: 'center',
+    ...SIZES.shadowMd,
+  },
+  winNextText: {
+    fontWeight: 'bold',
+    color: APP_THEME.surface,
   },
 });

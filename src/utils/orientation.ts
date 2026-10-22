@@ -57,7 +57,7 @@ export function useForceLandscape() {
     (async () => {
       try {
         await ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE);
-      } catch (e) {
+      } catch {
         // Игнорируем — на некоторых устройствах не поддерживается
       }
     })();

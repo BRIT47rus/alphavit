@@ -1,6 +1,5 @@
 import { Platform } from 'react-native';
 import { showRewardedVideo as yandexRewarded, showInterstitialVideo as yandexInterstitial, isYandexPlatform } from './yandex';
-import { reportError } from './errors';
 
 /**
  * Обёртка для показа рекламы.
