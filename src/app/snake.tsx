@@ -14,10 +14,11 @@
  * Разворот на 180° мгновенно — запрещён.
  */
 import * as Speech from 'expo-speech';
-import BackButton from '../components/BackButton';
 import GradientBackground from '../components/GradientBackground';
 import Confetti from '../components/study/Confetti'; // 2.5: общий конфетти из «Алфавита»
 import { FLY_STAR_SIZE, SNAKE_STYLES as styles } from '../components/snake/snakeStyles';
+import GameButtons from '../components/snake/GameButtons';
+import SnakeTopBar from '../components/snake/SnakeTopBar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import {
@@ -4367,119 +4368,25 @@ export default function SnakeScreen() {
     return APP_THEME.accentEmerald; // пустой «следующий» круг
   };
 
-  const bellyFontSize = r.s(r.isSmall ? 16 : 22);
   const statFontSize = r.s(r.isSmall ? 12 : 14);
-  const shuffleSize = r.s(r.isSmall ? 30 : 34);
 
-  // Этап: игровые кнопки («Перемешать»/«Пропустить»/«Скин») — рендерятся
-  // либо в зелёной панели (широкие экраны), либо во floating-колонке справа
-  // (узкие). Размер передаётся вызывающим: панель — 30/34, колонка — 44.
-  const renderGameButtons = (btnSize: number) => (
-    <>
-      {/* «Перемешать» — новое слово */}
-      <TouchableOpacity
-        onPress={handleShuffle}
-        activeOpacity={0.75}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        style={[
-          styles.shuffleButton,
-          { width: btnSize, height: btnSize, borderRadius: btnSize / 2 },
-        ]}
-        accessibilityRole="button"
-        accessibilityLabel="Другое слово"
-        accessibilityHint="Перемешать и начать новое слово"
-      >
-        <Text style={{ fontSize: btnSize * 0.5 }}>🔄</Text>
-      </TouchableOpacity>
-
-      {/* 6.1 «Пропустить слово» — новое слово без наград */}
-      <TouchableOpacity
-        onPress={handleSkip}
-        activeOpacity={0.75}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        style={[
-          styles.shuffleButton,
-          { width: btnSize, height: btnSize, borderRadius: btnSize / 2 },
-        ]}
-        accessibilityRole="button"
-        accessibilityLabel="Пропустить слово"
-        accessibilityHint="Начать другое слово без награды"
-      >
-        <Text style={{ fontSize: btnSize * 0.5 }}>⏭️</Text>
-      </TouchableOpacity>
-
-      {/* 2.7: кнопка скина 🎨 убрана из панели — скин выбирается в
-          родительской зоне (этап 4.3), ребёнку он выдаётся за достижения */}
-    </>
-  );
+  // Этап: игровые кнопки («Перемешать»/«Пропустить») — компонент GameButtons
+  // рендерится либо в зелёной панели, либо во floating-колонке справа.
 
   return (
     <GradientBackground>
       {/* Web: userSelect none — при зажатой ЛКМ элементы не выделяются */}
       <SafeAreaView ref={rootRef} style={[styles.safeArea, NO_SELECT]}>
-        {/* ─── Шапка: назад + «живот» + счётчики + перемешать ─── */}
-        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: r.padding }]}>
-          <BackButton />
-
-          {/* 2.2: прогресс слова БЕЗ текста: [🐱] [К][О][_] 2/3 —
-              ребёнок не читает подписи, эмодзи и цвет несут смысл */}
-          <View style={styles.belly}>
-            <Text style={{ fontSize: r.s(r.isSmall ? 16 : 20), marginRight: SIZES.paddingXs }}>
-              {targetWord.emoji}
-            </Text>
-            {targetWord.word.split('').map((ch, i) => (
-              <Text
-                key={`${ch}-${i}`}
-                style={{
-                  fontSize: bellyFontSize,
-                  fontWeight: 'bold',
-                  marginHorizontal: r.s(2),
-                  color:
-                    i < collectedCount
-                      ? LETTER_COLORS[ch] ?? APP_THEME.accentBlue
-                      : APP_THEME.textMuted,
-                }}
-              >
-                {i < collectedCount ? ch : '_'}
-              </Text>
-            ))}
-            <Text
-              style={{
-                fontSize: statFontSize,
-                fontWeight: 'bold',
-                marginLeft: SIZES.paddingXs,
-                color: APP_THEME.textSecondary,
-              }}
-              accessibilityLabel={`Собрано ${collectedCount} из ${targetWord.word.length} букв`}
-            >
-              {collectedCount}/{targetWord.word.length}
-            </Text>
-          </View>
-
-          {/* Счётчики (2.1: только ребёнку-понятные чипы): слова, рекорд,
-              звёзды. Все «родительские» индикаторы (серия/погода/скорость/
-              буст/стены) убраны — серия всплывает тостом 🔥 у холста */}
-          <View style={styles.statsRow}>
-            <View style={[styles.statBadge, { backgroundColor: APP_THEME.accentGreen }]}>
-              <Text style={[styles.statText, { fontSize: statFontSize, color: APP_THEME.textDark }]}>
-                ✅ {sessionCount}
-              </Text>
-            </View>
-            <View style={[styles.statBadge, { backgroundColor: APP_THEME.accentGold }]}>
-              <Text style={[styles.statText, { fontSize: statFontSize, color: APP_THEME.textDark }]}>
-                🏅 {bestScore}
-              </Text>
-            </View>
-            <View
-              ref={starChipRef}
-              style={[styles.statBadge, { backgroundColor: APP_THEME.surfaceLight }]}
-            >
-              <Text style={[styles.statText, { fontSize: statFontSize, color: APP_THEME.starDark }]}>
-                ⭐ {stars}
-              </Text>
-            </View>
-          </View>
-        </View>
+        {/* ─── Шапка: назад + «живот» + счётчики ─── */}
+        <SnakeTopBar
+          targetWord={targetWord}
+          collectedCount={collectedCount}
+          sessionCount={sessionCount}
+          bestScore={bestScore}
+          stars={stars}
+          starChipRef={starChipRef}
+          statFontSize={statFontSize}
+        />
 
         {/* 1.5 → 2.3: прогресс до награды — полоса (ширина анимируется)
             + маленькая иконка 🎁 справа. Текст «N/10 слов» убран.
@@ -4983,7 +4890,7 @@ export default function SnakeScreen() {
 
               {/* Правка A: нижняя группа панели — кнопки (44px) и молния */}
               <View style={[styles.controlPanelBottom, { gap: r.s(10) }]}>
-                {renderGameButtons(r.s(44))}
+                <GameButtons size={r.s(44)} onShuffle={handleShuffle} onSkip={handleSkip} />
 
                 {/* Правка C + 2.5: кубик-молния ⚡ — СИНИЙ РОМБ (под кнопками,
                     тап = ускорение ×2 на 5 с), скрывается, когда израсходован */}
@@ -5041,7 +4948,7 @@ export default function SnakeScreen() {
               zIndex: 50,
             }}
           >
-            {renderGameButtons(r.s(44))}
+            <GameButtons size={r.s(44)} onShuffle={handleShuffle} onSkip={handleSkip} />
             {/* Правка C + 2.5: молния ⚡ — синий РОМБ, под кнопками в колонке */}
             {lightningCubeVisible && (
               <TouchableOpacity
