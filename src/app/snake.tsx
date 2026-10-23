@@ -18,6 +18,8 @@ import GradientBackground from '../components/GradientBackground';
 import Confetti from '../components/study/Confetti'; // 2.5: общий конфетти из «Алфавита»
 import { FLY_STAR_SIZE, SNAKE_STYLES as styles } from '../components/snake/snakeStyles';
 import GameButtons from '../components/snake/GameButtons';
+import EventCubePulse from '../components/snake/EventCubePulse';
+import LightningCube from '../components/snake/LightningCube';
 import SnakeTopBar from '../components/snake/SnakeTopBar';
 import SnakeProgressRow from '../components/snake/SnakeProgressRow';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -2031,41 +2033,6 @@ function BoardToast({
       >
         {text}
       </Text>
-    </Animated.View>
-  );
-}
-
-/**
- * Этап 2: пульс кубика события (сичность 0.97 ↔ 1.06); «Уменьшить
- * движение» — кубик статичен. На тап не влияет (обёртка, не touchable).
- */
-function EventCubePulse({
-  reduceMotion,
-  children,
-}: {
-  reduceMotion: boolean;
-  children: React.ReactNode;
-}) {
-  const scale = useSharedValue(1);
-  useEffect(() => {
-    if (reduceMotion) return;
-    scale.value = withRepeat(
-      withSequence(
-        withTiming(1.06, { duration: 500, easing: Easing.inOut(Easing.quad) }),
-        withTiming(0.97, { duration: 500, easing: Easing.inOut(Easing.quad) }),
-      ),
-      -1,
-      true,
-    );
-    return () => cancelAnimation(scale);
-  }, [reduceMotion, scale]);
-  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-
-  return (
-    <Animated.View
-      style={[{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }, style]}
-    >
-      {children}
     </Animated.View>
   );
 }
@@ -4857,37 +4824,14 @@ export default function SnakeScreen() {
                 {/* Правка C + 2.5: кубик-молния ⚡ — СИНИЙ РОМБ (под кнопками,
                     тап = ускорение ×2 на 5 с), скрывается, когда израсходован */}
                 {lightningCubeVisible && (
-                  <TouchableOpacity
+                  <LightningCube
+                    size={eventZoneSize}
+                    diamond={eventZoneSize * 0.72}
+                    radius={eventZoneSize * 0.17}
+                    emojiSize={r.s(r.isSmall ? 28 : 34)}
+                    reduceMotion={reduceMotion}
                     onPress={handleLightningTap}
-                    activeOpacity={0.8}
-                    style={[styles.lightningCube, { width: eventZoneSize, height: eventZoneSize }]}
-                    accessibilityRole="button"
-                    accessibilityLabel="Кубик молнии. Нажми, чтобы змейка помчалась быстрее"
-                  >
-                    <EventCubePulse reduceMotion={reduceMotion}>
-                      <View
-                        style={{
-                          width: eventZoneSize * 0.72,
-                          height: eventZoneSize * 0.72,
-                          borderRadius: eventZoneSize * 0.17,
-                          backgroundColor: APP_THEME.accentBlue,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          transform: [{ rotate: '45deg' }],
-                          ...SIZES.shadowMd,
-                        }}
-                      >
-                        <Text
-                          style={{
-                            fontSize: r.s(r.isSmall ? 28 : 34),
-                            transform: [{ rotate: '-45deg' }],
-                          }}
-                        >
-                          ⚡
-                        </Text>
-                      </View>
-                    </EventCubePulse>
-                  </TouchableOpacity>
+                  />
                 )}
               </View>
             </View>
@@ -4913,37 +4857,14 @@ export default function SnakeScreen() {
             <GameButtons size={r.s(44)} onShuffle={handleShuffle} onSkip={handleSkip} />
             {/* Правка C + 2.5: молния ⚡ — синий РОМБ, под кнопками в колонке */}
             {lightningCubeVisible && (
-              <TouchableOpacity
+              <LightningCube
+                size={r.s(52)}
+                diamond={r.s(38)}
+                radius={r.s(9)}
+                emojiSize={r.s(24)}
+                reduceMotion={reduceMotion}
                 onPress={handleLightningTap}
-                activeOpacity={0.8}
-                style={[styles.lightningCube, { width: r.s(52), height: r.s(52) }]}
-                accessibilityRole="button"
-                accessibilityLabel="Кубик молнии. Нажми, чтобы змейка помчалась быстрее"
-              >
-                <EventCubePulse reduceMotion={reduceMotion}>
-                  <View
-                    style={{
-                      width: r.s(38),
-                      height: r.s(38),
-                      borderRadius: r.s(9),
-                      backgroundColor: APP_THEME.accentBlue,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      transform: [{ rotate: '45deg' }],
-                      ...SIZES.shadowMd,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        fontSize: r.s(24),
-                        transform: [{ rotate: '-45deg' }],
-                      }}
-                    >
-                      ⚡
-                    </Text>
-                  </View>
-                </EventCubePulse>
-              </TouchableOpacity>
+              />
             )}
           </View>
         )}
