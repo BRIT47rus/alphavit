@@ -19,8 +19,8 @@ export const APP_THEME = {
   surfaceLight: '#FFF3C4', // светлые акценты (бейджи)
   surfaceMuted: '#EFE7D6', // нейтральные (слоты, пустые карточки)
   textPrimary: '#4A4A4A', // основной текст
-  textSecondary: '#8A8A8A', // вторичный текст
-  textMuted: '#B0A088', // приглушённый текст
+  textSecondary: '#6E6E6E', // вторичный текст: 5.1:1 на белом, 4.6:1 на surfaceLight
+  textMuted: '#7D6B52', // приглушённый текст: 5.1:1 на белом (было 2.55:1)
 
   // ─── Акцентные цвета ──────────────────────────────────
   accentBlue: '#4D96FF',

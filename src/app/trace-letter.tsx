@@ -703,7 +703,8 @@ function TabButton({ icon, label, height, iconSize, active, disabled, onPress }:
     backgroundColor: interpolateColor(progress.value, [0, 1], [APP_THEME.surface, APP_THEME.accentBlue]),
   }));
   const iconStyle = useAnimatedStyle(() => ({
-    color: interpolateColor(progress.value, [0, 1], [APP_THEME.textSecondary, APP_THEME.surface]),
+    // Активный таб — синий фон: белая иконка даёт 2.95:1, тёмная — 4.29:1.
+    color: interpolateColor(progress.value, [0, 1], [APP_THEME.textSecondary, APP_THEME.textDark]),
   }));
 
   return (
