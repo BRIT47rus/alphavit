@@ -17,6 +17,7 @@ import * as Speech from 'expo-speech';
 import BackButton from '../components/BackButton';
 import GradientBackground from '../components/GradientBackground';
 import Confetti from '../components/study/Confetti'; // 2.5: общий конфетти из «Алфавита»
+import { FLY_STAR_SIZE, SNAKE_STYLES as styles } from '../components/snake/snakeStyles';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import {
@@ -56,7 +57,7 @@ import { playSfx, refreshSoundSettings, type SoundName } from '../utils/sounds';
 import { playLoop, type LoopHandle } from '../utils/audioEngine';
 import { onPlatformPause } from '../utils/yandex';
 import { APP_THEME } from '../utils/theme';
-import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
+import { SIZES } from '../utils/sharedStyles';
 import {
   addStars,
   getBestScores,
@@ -414,8 +415,7 @@ const HINT_DELAY_MS = 10000;
 const EAT_SPAWN_DELAY_MS = 400;
 /** Когда показать карточку победы */
 const CARD_DELAY_MS = 500;
-/** 3.7: звезда из карточки в чип ⭐ — размер, задержка старта и полёт */
-const FLY_STAR_SIZE = 44;
+/** 3.7: звезда из карточки в чип ⭐ — размер (в snakeStyles), задержка старта и полёт */
 const FLY_STAR_DELAY_MS = 400;
 const FLY_STAR_MS = 600;
 /** 2.5: фанфары (второй звук) после победного звука */
@@ -5241,160 +5241,3 @@ export default function SnakeScreen() {
     </GradientBackground>
   );
 }
-
-// ─────────────────────────────────────────────────────────
-// СТИЛИ
-// ─────────────────────────────────────────────────────────
-
-const styles = StyleSheet.create({
-  safeArea: { ...SCREEN_STYLES.safeArea },
-  topBar: { ...SCREEN_STYLES.topBar },
-
-  // 2.2: «Живот» — иконка слова + собранные буквы + счётчик N/M
-  belly: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'nowrap',
-    marginHorizontal: SIZES.paddingMd,
-  },
-
-  // Счётчики справа
-  statsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  statBadge: {
-    paddingHorizontal: SIZES.paddingSm,
-    paddingVertical: SIZES.paddingXs,
-    borderRadius: SIZES.radiusSm,
-    marginHorizontal: SIZES.paddingXs,
-  },
-  statText: {
-    fontWeight: 'bold',
-  },
-  shuffleButton: {
-    backgroundColor: APP_THEME.surface,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginLeft: SIZES.paddingXs,
-    ...SIZES.shadowSm,
-  },
-
-  // Холст
-  boardArea: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  // Зелёный блок управления — панель справа от холста (широкие экраны);
-  // правка A: контент — body по центру, кнопки прижаты вниз
-  controlPanel: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    justifyContent: 'flex-start',
-    alignItems: 'center',
-    backgroundColor: APP_THEME.accentGreen,
-    ...SIZES.shadowMd,
-  },
-  controlPanelBody: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  controlPanelBottom: {
-    alignItems: 'center',
-  },
-
-  // 2.6: стили зоны панельных событий удалены (событий больше нет)
-
-  // Правка C + 2.5: кубик-молния (размер из рендера; фон — у внутреннего
-  // ромба, обёртка прозрачна)
-  lightningCube: {
-    borderRadius: 16,
-    backgroundColor: 'transparent',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  board: {
-    backgroundColor: APP_THEME.surface,
-    borderRadius: SIZES.radiusMd,
-    overflow: 'hidden',
-    ...SIZES.shadowLg,
-  },
-  gridLineH: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    height: 1,
-    backgroundColor: APP_THEME.hairline,
-  },
-  gridLineV: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    width: 1,
-    backgroundColor: APP_THEME.hairline,
-  },
-  letterCircle: {
-    position: 'absolute',
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...SIZES.shadowMd,
-  },
-
-  // 1.5 Прогресс слов до награды
-  wordBarTrack: {
-    height: 6,
-    borderRadius: SIZES.radiusSm / 2,
-    backgroundColor: APP_THEME.surfaceLight,
-    overflow: 'hidden',
-  },
-  wordBarFill: {
-    height: '100%',
-    borderRadius: SIZES.radiusSm / 2,
-    backgroundColor: APP_THEME.accentGold,
-  },
-
-  // 3.7: летящая звезда (позиционируется transform-ом из window-координат)
-  flyStar: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    width: FLY_STAR_SIZE,
-    height: FLY_STAR_SIZE,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 200,
-  },
-
-  // Карточка победы
-  cardOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: APP_THEME.overlayLight,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  card: {
-    backgroundColor: APP_THEME.surface,
-    borderRadius: SIZES.radiusXl,
-    paddingHorizontal: SIZES.paddingXl,
-    paddingVertical: SIZES.paddingLg,
-    alignItems: 'center',
-    borderWidth: 4,
-    borderColor: APP_THEME.accentGold,
-    maxWidth: '90%',
-    ...SIZES.shadowXl,
-  },
-  cardWordRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SIZES.paddingMd,
-    marginTop: SIZES.paddingLg,
-  },
-});
