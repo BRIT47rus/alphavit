@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { showRewardedAd } from '../utils/ads';
 import { SIZES } from '../utils/sharedStyles';
 import { APP_THEME } from '../utils/theme';
@@ -41,63 +41,74 @@ export default function PremiumLockModal({
   onStarsChanged,
 }: Props) {
   const [busy, setBusy] = useState(false);
+  /** Синхронный двойник busy: state обновляется не сразу, двойной тап проскакивал. */
+  const busyRef = useRef(false);
 
   const canAfford = currentStars >= STAR_UNLOCK_COST;
 
   // ─── Открыть за звёзды ──────────────────────────────
   const handleUnlockWithStars = async () => {
-    if (busy) return;
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
 
-    const result = await unlockGameWithStars(gameId);
-    setBusy(false);
+    try {
+      const result = await unlockGameWithStars(gameId);
 
-    if (result.success) {
-      onStarsChanged(currentStars - STAR_UNLOCK_COST);
-      Alert.alert(
-        '🎉 Игра открыта!',
-        `«${gameTitle}» доступна на ${STAR_UNLOCK_DAYS} дня. Играй с удовольствием!`,
-        [{ text: 'Отлично!', onPress: onUnlocked }],
-      );
-    } else if (result.error === 'not_enough_stars') {
-      Alert.alert(
-        'Мало звёзд',
-        `Нужно ${STAR_UNLOCK_COST} ⭐, у тебя ${currentStars}. Играй в другие игры или посмотри видео, чтобы получить больше!`,
-      );
-    } else {
-      Alert.alert('Ошибка', 'Не удалось открыть игру');
+      if (result.success) {
+        onStarsChanged(currentStars - STAR_UNLOCK_COST);
+        Alert.alert(
+          '🎉 Игра открыта!',
+          `«${gameTitle}» доступна на ${STAR_UNLOCK_DAYS} дня. Играй с удовольствием!`,
+          [{ text: 'Отлично!', onPress: onUnlocked }],
+        );
+      } else if (result.error === 'not_enough_stars') {
+        Alert.alert(
+          'Мало звёзд',
+          `Нужно ${STAR_UNLOCK_COST} ⭐, у тебя ${currentStars}. Играй в другие игры или посмотри видео, чтобы получить больше!`,
+        );
+      } else {
+        Alert.alert('Ошибка', 'Не удалось открыть игру');
+      }
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
     }
   };
 
   // ─── Открыть за рекламу ─────────────────────────────
   const handleWatchAd = async () => {
-    if (busy) return;
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
 
-    const adResult = await showRewardedAd();
+    try {
+      const adResult = await showRewardedAd();
 
-    if (!adResult.success) {
-      setBusy(false);
-      if (adResult.error === 'closed') {
-        Alert.alert('Видео не досмотрено', 'Чтобы открыть игру, посмотри видео до конца.');
-      } else {
-        Alert.alert('Реклама недоступна', 'Попробуй позже или открой игру за звёзды.');
+      if (!adResult.success) {
+        if (adResult.error === 'closed') {
+          Alert.alert('Видео не досмотрено', 'Чтобы открыть игру, посмотри видео до конца.');
+        } else {
+          Alert.alert('Реклама недоступна', 'Попробуй позже или открой игру за звёзды.');
+        }
+        return;
       }
-      return;
-    }
 
-    // Реклама просмотрена — открываем игру
-    const unlockResult = await unlockGameWithAd(gameId);
-    setBusy(false);
+      // Реклама просмотрена — открываем игру
+      const unlockResult = await unlockGameWithAd(gameId);
 
-    if (unlockResult.success) {
-      Alert.alert(
-        '🎉 Игра открыта!',
-        `«${gameTitle}» доступна на ${AD_UNLOCK_DAYS} день. Играй с удовольствием!`,
-        [{ text: 'Отлично!', onPress: onUnlocked }],
-      );
-    } else {
-      Alert.alert('Ошибка', 'Не удалось открыть игру');
+      if (unlockResult.success) {
+        Alert.alert(
+          '🎉 Игра открыта!',
+          `«${gameTitle}» доступна на ${AD_UNLOCK_DAYS} день. Играй с удовольствием!`,
+          [{ text: 'Отлично!', onPress: onUnlocked }],
+        );
+      } else {
+        Alert.alert('Ошибка', 'Не удалось открыть игру');
+      }
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
     }
   };
 

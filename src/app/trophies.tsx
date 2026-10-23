@@ -1,5 +1,5 @@
 import GradientBackground from '../components/GradientBackground';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { showRewardedAd } from '../utils/ads';
 import { useResponsive } from '../utils/responsive';
@@ -38,6 +38,8 @@ export default function TrophiesScreen() {
   const [best, setBest] = useState<BestScores>({});
   const [giftAvailable, setGiftAvailable] = useState(true);
   const [giftBusy, setGiftBusy] = useState(false);
+  /** Синхронный двойник giftBusy: state обновляется не сразу, двойной тап проскакивал. */
+  const giftBusyRef = useRef(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -63,36 +65,45 @@ export default function TrophiesScreen() {
 
   // ─── Получить ежедневный подарок ──────────────────────
   const handleDailyGift = async () => {
-    if (giftBusy) return;
+    if (giftBusyRef.current) return;
+    giftBusyRef.current = true;
 
-    const status = await getDailyGiftStatus();
-    if (!status.available) {
-      Alert.alert('🎁 Уже получено', 'Возвращайся завтра за новым подарком!');
-      setGiftAvailable(false);
-      return;
-    }
-
-    setGiftBusy(true);
-    const adResult = await showRewardedAd();
-
-    if (!adResult.success) {
-      setGiftBusy(false);
-      if (adResult.error === 'closed') {
-        Alert.alert('Видео не досмотрено', 'Посмотри видео до конца, чтобы получить подарок.');
-      } else {
-        Alert.alert('Реклама недоступна', 'Попробуй позже.');
+    try {
+      const status = await getDailyGiftStatus();
+      if (!status.available) {
+        Alert.alert('🎁 Уже получено', 'Возвращайся завтра за новым подарком!');
+        setGiftAvailable(false);
+        return;
       }
-      return;
+
+      setGiftBusy(true);
+      const adResult = await showRewardedAd();
+
+      if (!adResult.success) {
+        if (adResult.error === 'closed') {
+          Alert.alert('Видео не досмотрено', 'Посмотри видео до конца, чтобы получить подарок.');
+        } else {
+          Alert.alert('Реклама недоступна', 'Попробуй позже.');
+        }
+        return;
+      }
+
+      const newTotal = await addStars(DAILY_GIFT_VALUE);
+      try {
+        await markDailyGiftClaimed();
+      } catch (e) {
+        // Звёзды уже начислены — не откатываем, но сбой фиксируем.
+        console.warn('[Gift] Не удалось отметить подарок:', e);
+      }
+
+      setStars(newTotal);
+      setGiftAvailable(false);
+
+      Alert.alert(`+${DAILY_GIFT_VALUE} ⭐`, `Подарок получен! Теперь у тебя ${newTotal} звёзд.`);
+    } finally {
+      giftBusyRef.current = false;
+      setGiftBusy(false);
     }
-
-    const newTotal = await addStars(DAILY_GIFT_VALUE);
-    await markDailyGiftClaimed();
-
-    setStars(newTotal);
-    setGiftAvailable(false);
-    setGiftBusy(false);
-
-    Alert.alert(`+${DAILY_GIFT_VALUE} ⭐`, `Подарок получен! Теперь у тебя ${newTotal} звёзд.`);
   };
 
   const displayStars = Math.min(stars, 20);

@@ -248,6 +248,10 @@ export default function HomeScreen() {
   const [adRewardAvailable, setAdRewardAvailable] = useState(true);
   const [adRewardRemainingMs, setAdRewardRemainingMs] = useState(0);
   const [adBusy, setAdBusy] = useState(false);
+  /** Синхронный двойник adBusy: state обновляется не сразу, двойной тап проскакивал. */
+  const adBusyRef = useRef(false);
+  /** То же для кнопки «Удвоить». */
+  const doublingRef = useRef(false);
 
   const [lockModal, setLockModal] = useState<{
     visible: boolean;
@@ -441,75 +445,79 @@ export default function HomeScreen() {
   };
 
   const handleDoubleStreakReward = async () => {
-    if (streakModal.doubling || streakModal.doubled) return;
+    if (doublingRef.current || streakModal.doubled) return;
 
+    doublingRef.current = true;
     setStreakModal((prev) => ({ ...prev, doubling: true }));
 
-    const adResult = await showRewardedAd();
+    try {
+      const adResult = await showRewardedAd();
 
-    if (!adResult.success) {
-      setStreakModal((prev) => ({ ...prev, doubling: false }));
-      if (adResult.error === 'closed') {
-        Alert.alert('Видео не досмотрено', 'Посмотри видео до конца, чтобы удвоить награду.');
-      } else {
-        Alert.alert('Реклама недоступна', 'Попробуй позже.');
+      if (!adResult.success) {
+        if (adResult.error === 'closed') {
+          Alert.alert('Видео не досмотрено', 'Посмотри видео до конца, чтобы удвоить награду.');
+        } else {
+          Alert.alert('Реклама недоступна', 'Попробуй позже.');
+        }
+        return;
       }
-      return;
+
+      const newTotal = await addStars(streakModal.reward);
+      setStars(newTotal);
+      setStreakModal((prev) => ({ ...prev, doubled: true }));
+    } finally {
+      doublingRef.current = false;
+      setStreakModal((prev) => ({ ...prev, doubling: false }));
     }
-
-    const newTotal = await addStars(streakModal.reward);
-    setStars(newTotal);
-
-    setStreakModal((prev) => ({
-      ...prev,
-      doubled: true,
-      doubling: false,
-    }));
   };
 
   const handleAdReward = async () => {
-    if (adBusy) return;
+    if (adBusyRef.current) return;
+    adBusyRef.current = true;
 
-    const status = await getStarRewardStatus();
-    if (!status.available) {
-      Alert.alert(
-        '⏳ Немного подожди',
-        `Следующая награда будет доступна через ${formatCooldown(status.remainingMs)}.`,
-      );
-      setAdRewardAvailable(false);
-      setAdRewardRemainingMs(status.remainingMs);
-      return;
-    }
-
-    setAdBusy(true);
-    const adResult = await showRewardedAd();
-
-    if (!adResult.success) {
-      setAdBusy(false);
-      if (adResult.error === 'closed') {
-        Alert.alert('Видео не досмотрено', 'Посмотри видео до конца, чтобы получить награду.');
-      } else {
-        Alert.alert('Реклама недоступна', 'Попробуй позже.');
-      }
-      return;
-    }
-
-    const newTotal = await addStars(STAR_REWARD_VALUE);
     try {
-      await markStarRewardClaimed();
-    } catch (e) {
-      // Звёзды уже начислены — не откатываем, но сбой фиксируем.
-      console.warn('[Ads] Не удалось отметить награду:', e);
+      const status = await getStarRewardStatus();
+      if (!status.available) {
+        Alert.alert(
+          '⏳ Немного подожди',
+          `Следующая награда будет доступна через ${formatCooldown(status.remainingMs)}.`,
+        );
+        setAdRewardAvailable(false);
+        setAdRewardRemainingMs(status.remainingMs);
+        return;
+      }
+
+      setAdBusy(true);
+      const adResult = await showRewardedAd();
+
+      if (!adResult.success) {
+        if (adResult.error === 'closed') {
+          Alert.alert('Видео не досмотрено', 'Посмотри видео до конца, чтобы получить награду.');
+        } else {
+          Alert.alert('Реклама недоступна', 'Попробуй позже.');
+        }
+        return;
+      }
+
+      const newTotal = await addStars(STAR_REWARD_VALUE);
+      try {
+        await markStarRewardClaimed();
+      } catch (e) {
+        // Звёзды уже начислены — не откатываем, но сбой фиксируем.
+        console.warn('[Ads] Не удалось отметить награду:', e);
+      }
+
+      setStars(newTotal);
+
+      const newStatus = await getStarRewardStatus();
+      setAdRewardAvailable(newStatus.available);
+      setAdRewardRemainingMs(newStatus.remainingMs);
+
+      Alert.alert(`+${STAR_REWARD_VALUE} ⭐`, `Отлично! Теперь у тебя ${newTotal} звёзд.`);
+    } finally {
+      adBusyRef.current = false;
+      setAdBusy(false);
     }
-
-    setStars(newTotal);
-    setAdBusy(false);
-
-    const newStatus = await getStarRewardStatus();
-    setAdRewardAvailable(newStatus.available);
-    setAdRewardRemainingMs(newStatus.remainingMs);
-
-    Alert.alert(`+${STAR_REWARD_VALUE} ⭐`, `Отлично! Теперь у тебя ${newTotal} звёзд.`);
   };
 
   const streakRewardTotal = streakModal.doubled ? streakModal.reward * 2 : streakModal.reward;
