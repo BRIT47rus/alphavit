@@ -6,6 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
+import { useReduceMotion } from '../utils/motion';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
 
@@ -263,6 +264,7 @@ type Layout = { x: number; y: number; width: number; height: number };
 export default function SyllablesScreen() {
   const router = useRouter();
   const r = useResponsive();
+  const reduceMotion = useReduceMotion();
 
   const [shuffledWords] = useState<Word[]>(() => shuffle(WORDS));
 
@@ -330,6 +332,11 @@ export default function SyllablesScreen() {
   const activationBlockedRef = useRef(false);
   const lastSwitchRef = useRef(0);
 
+  // Настройка «Уменьшить движение» читается через ref: колбэки остаются стабильными,
+  // иначе смена настройки перезапускала бы эффект победы и начисляла звезду дважды
+  const reduceMotionRef = useRef(reduceMotion);
+  reduceMotionRef.current = reduceMotion;
+
   const pendingTimeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useFocusEffect(
@@ -358,6 +365,8 @@ export default function SyllablesScreen() {
       if (!v) return;
       v.stopAnimation();
       v.setValue(1);
+      // «Уменьшить движение»: слог всё равно выделяется цветом, но без пружины
+      if (reduceMotionRef.current) return;
       Animated.sequence([
         Animated.spring(v, { toValue: 1.45, friction: 3, tension: 120, useNativeDriver: true }),
         Animated.spring(v, { toValue: 1, friction: 4, tension: 80, useNativeDriver: true }),
@@ -370,6 +379,10 @@ export default function SyllablesScreen() {
     (i: number) => {
       const v = syllableScales[i];
       if (!v) return;
+      if (reduceMotionRef.current) {
+        v.setValue(1);
+        return;
+      }
       Animated.sequence([
         Animated.timing(v, { toValue: 1.15, duration: 120, useNativeDriver: true }),
         Animated.timing(v, { toValue: 1, duration: 150, useNativeDriver: true }),
@@ -381,6 +394,7 @@ export default function SyllablesScreen() {
   const pulseStar = useCallback(() => {
     starPulse.stopAnimation();
     starPulse.setValue(1);
+    if (reduceMotionRef.current) return;
     Animated.sequence([
       Animated.spring(starPulse, {
         toValue: 1.6,
@@ -557,19 +571,25 @@ export default function SyllablesScreen() {
     if (allTraced) {
       emojiScale.setValue(0);
       emojiRotate.setValue(0);
-      Animated.parallel([
-        Animated.spring(emojiScale, {
-          toValue: 1,
-          friction: 4,
-          tension: 90,
-          useNativeDriver: true,
-        }),
-        Animated.timing(emojiRotate, {
-          toValue: 1,
-          duration: 500,
-          useNativeDriver: true,
-        }),
-      ]).start();
+      if (reduceMotionRef.current) {
+        // «Уменьшить движение»: картинка появляется сразу, без пружины и поворота
+        emojiScale.setValue(1);
+        emojiRotate.setValue(1);
+      } else {
+        Animated.parallel([
+          Animated.spring(emojiScale, {
+            toValue: 1,
+            friction: 4,
+            tension: 90,
+            useNativeDriver: true,
+          }),
+          Animated.timing(emojiRotate, {
+            toValue: 1,
+            duration: 500,
+            useNativeDriver: true,
+          }),
+        ]).start();
+      }
 
       (async () => {
         const total = await addStars(1);
