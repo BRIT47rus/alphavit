@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from 'react-native';
 import { getYandexPlayer } from './yandex';
+import { trackStorageError } from './analytics';
 
 /**
  * Облачные сохранения прогресса (Yandex Games → `player.setData` / `getData`).
@@ -63,8 +64,12 @@ let lastPushed: string | null = null;
 // Чтение / запись локального состояния
 // ─────────────────────────────────────────────────────────
 
-/** Все наши ключи из AsyncStorage (сырые строки, как их пишут экраны). */
-async function readLocal(): Promise<Record<string, string>> {
+/**
+ * Все наши ключи из AsyncStorage (сырые строки, как их пишут экраны).
+ * `null` — прочитать не удалось: это НЕ «пустой прогресс», отправлять такое в
+ * облако нельзя (иначе пустой снимок затрёт прогресс на других устройствах).
+ */
+async function readLocal(): Promise<Record<string, string> | null> {
   try {
     const keys = (await AsyncStorage.getAllKeys()).filter(
       (key) => key.startsWith(KEY_PREFIX) && key !== SYNCED_AT_KEY && key !== RESET_AT_KEY,
@@ -77,8 +82,10 @@ async function readLocal(): Promise<Record<string, string>> {
       if (value != null) data[key] = value;
     }
     return data;
-  } catch {
-    return {};
+  } catch (e) {
+    console.warn('[Cloud] Не удалось прочитать локальные сохранения:', e);
+    trackStorageError(e);
+    return null;
   }
 }
 
@@ -153,7 +160,7 @@ async function applySnapshot(snapshot: Snapshot): Promise<boolean> {
 }
 
 /** Внутренние функции для smoke-тестов. В приложении не использовать. */
-export const __cloudTesting = { applySnapshot };
+export const __cloudTesting = { applySnapshot, readLocal };
 
 // ─────────────────────────────────────────────────────────
 // Облако
@@ -229,6 +236,8 @@ export async function syncCloudNow(): Promise<void> {
 
   try {
     const local = await readLocal();
+    // Хранилище недоступно — не знаем состояние, ничего не отправляем.
+    if (!local) return;
     const json = JSON.stringify(local);
 
     if (json === lastPushed) return;
@@ -289,15 +298,22 @@ function startCloudLoop(): void {
  * Всегда завершается (внутри таймауты): без сети/вне Яндекса игра просто
  * стартует на локальных данных.
  */
-export async function bootstrapCloudProgress(): Promise<void> {
-  const player = await withTimeout(getYandexPlayer(), BOOT_TIMEOUT_MS);
+export async function bootstrapCloudProgress(): Promise<boolean> {
+  const [player, local] = await Promise.all([
+    withTimeout(getYandexPlayer(), BOOT_TIMEOUT_MS),
+    readLocal(),
+  ]);
+
+  // Хранилище недоступно: стартовать с «пустым» прогрессом нельзя — экраны
+  // покажут нули, а первые же записи перетрут настоящие данные.
+  if (!local) return false;
+
   if (!player) {
     startCloudLoop();
-    return;
+    return true;
   }
 
-  const [local, cloud, syncedAtRaw] = await Promise.all([
-    readLocal(),
+  const [cloud, syncedAtRaw] = await Promise.all([
     withTimeout(readCloudSnapshot(), BOOT_TIMEOUT_MS),
     AsyncStorage.getItem(SYNCED_AT_KEY).catch(() => null),
   ]);
@@ -309,7 +325,7 @@ export async function bootstrapCloudProgress(): Promise<void> {
     lastPushed = localEmpty ? null : JSON.stringify(local);
     if (!localEmpty) await pushSnapshot(local);
     startCloudLoop();
-    return;
+    return true;
   }
 
   const syncedAt = Number(syncedAtRaw) || 0;
@@ -325,4 +341,5 @@ export async function bootstrapCloudProgress(): Promise<void> {
   }
 
   startCloudLoop();
+  return true;
 }

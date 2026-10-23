@@ -33,6 +33,8 @@ const GAMEPLAY_ROUTES = new Set([
 export default function RootLayout() {
   const pathname = usePathname();
   const [booted, setBooted] = useState(false);
+  const [storageFailed, setStorageFailed] = useState(false);
+  const [bootAttempt, setBootAttempt] = useState(0);
 
   // Управляет ориентацией: на телефонах — только landscape, на планшетах — обе
   useOrientationLock();
@@ -47,14 +49,25 @@ export default function RootLayout() {
       // Облако читаем до первого экрана: иначе меню покажет нули, а прогресс
       // приедет позже и само не перерисуется. Внутри — таймауты, поэтому без
       // сети/вне Яндекса игра стартует на локальных данных без задержки.
-      await Promise.all([initAudio(), loadSoundSettings(), bootstrapCloudProgress()]);
-      if (alive) setBooted(true);
+      try {
+        const [, , cloudOk] = await Promise.all([
+          initAudio(),
+          loadSoundSettings(),
+          bootstrapCloudProgress(),
+        ]);
+        if (alive) setStorageFailed(!cloudOk);
+      } catch (e) {
+        // Ошибка старта не должна оставить ребёнка на пустом экране.
+        trackClientError(e);
+      } finally {
+        if (alive) setBooted(true);
+      }
     })();
 
     return () => {
       alive = false;
     };
-  }, []);
+  }, [bootAttempt]);
 
   // Yandex Games SDK: инициализация + Game Ready.
   // ready() отправляем, когда первый экран уже готов к взаимодействию (после
@@ -80,24 +93,42 @@ export default function RootLayout() {
         <title>Азбука — учим буквы</title>
       </Head>
       {booted ? (
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="index" />
-          <Stack.Screen name="study" />
-          <Stack.Screen name="bubbles" />
-          <Stack.Screen name="match3" />
-          <Stack.Screen name="game" />
-          <Stack.Screen name="syllables" />
-          <Stack.Screen name="build-word" />
-          <Stack.Screen name="missing-letter" />
-          <Stack.Screen name="memory" />
-          <Stack.Screen name="trace-letter" />
-          <Stack.Screen name="snake" />
-          <Stack.Screen name="mosaic" />
-          <Stack.Screen name="word-album" />
-          <Stack.Screen name="parent-zone" />
-          <Stack.Screen name="trophies" />
-          <Stack.Screen name="parents" />
-        </Stack>
+        storageFailed ? (
+          <View style={styles.errorRoot}>
+            <Text style={styles.errorEmoji}>💾</Text>
+            <Text style={styles.errorTitle}>Не удалось прочитать сохранения</Text>
+            <Text style={styles.errorText}>
+              Попробуй перезапустить приложение. Прогресс не потеряется.
+            </Text>
+            <Pressable
+              onPress={() => setBootAttempt((n) => n + 1)}
+              style={styles.errorButton}
+              accessibilityRole="button"
+              accessibilityLabel="Попробовать прочитать сохранения ещё раз"
+            >
+              <Text style={styles.errorButtonText}>Попробовать снова</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="index" />
+            <Stack.Screen name="study" />
+            <Stack.Screen name="bubbles" />
+            <Stack.Screen name="match3" />
+            <Stack.Screen name="game" />
+            <Stack.Screen name="syllables" />
+            <Stack.Screen name="build-word" />
+            <Stack.Screen name="missing-letter" />
+            <Stack.Screen name="memory" />
+            <Stack.Screen name="trace-letter" />
+            <Stack.Screen name="snake" />
+            <Stack.Screen name="mosaic" />
+            <Stack.Screen name="word-album" />
+            <Stack.Screen name="parent-zone" />
+            <Stack.Screen name="trophies" />
+            <Stack.Screen name="parents" />
+          </Stack>
+        )
       ) : null}
     </>
   );
