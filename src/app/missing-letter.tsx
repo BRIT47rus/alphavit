@@ -1535,7 +1535,7 @@ const styles = StyleSheet.create({
   modalButtonText: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: APP_THEME.surface,
+    color: APP_THEME.textDark,
   },
 
   modalButtonTextSecondary: {
@@ -1580,7 +1580,7 @@ const styles = StyleSheet.create({
   },
   optionText: {
     fontWeight: 'bold',
-    color: APP_THEME.surface,
+    color: APP_THEME.textDark,
   },
   optionTextCorrect: {
     ...textShadowStyle(0, 0, 10, APP_THEME.surface),

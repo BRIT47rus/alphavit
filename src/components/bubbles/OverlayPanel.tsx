@@ -86,5 +86,5 @@ const styles = StyleSheet.create({
     ...SIZES.shadowSm,
   },
   buttonEmoji: { fontSize: 22, marginRight: 8 },
-  buttonText: { fontSize: 16, fontWeight: 'bold', color: APP_THEME.surface },
+  buttonText: { fontSize: 16, fontWeight: 'bold', color: APP_THEME.textDark },
 });

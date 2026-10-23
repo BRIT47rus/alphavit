@@ -132,8 +132,10 @@ export default function PremiumLockModal({
           >
             <Text style={styles.optionEmoji}>⭐</Text>
             <View style={styles.optionTextWrap}>
-              <Text style={styles.optionTitle}>Открыть за {STAR_UNLOCK_COST} ⭐</Text>
-              <Text style={styles.optionSubtitle}>
+              <Text style={[styles.optionTitle, styles.optionTitleOnYellow]}>
+                Открыть за {STAR_UNLOCK_COST} ⭐
+              </Text>
+              <Text style={[styles.optionSubtitle, styles.optionSubtitleOnYellow]}>
                 {canAfford
                   ? `На ${STAR_UNLOCK_DAYS} дня · у тебя ${currentStars} ⭐`
                   : `Нужно ${STAR_UNLOCK_COST} ⭐ · у тебя ${currentStars}`}
@@ -244,6 +246,14 @@ const styles = StyleSheet.create({
     color: APP_THEME.surface,
     opacity: 0.9,
     marginTop: 2,
+  },
+  /** Жёлтая кнопка: белый текст на #FFD93D даёт 1.38:1 — только тёмный. */
+  optionTitleOnYellow: {
+    color: APP_THEME.textDark,
+  },
+  optionSubtitleOnYellow: {
+    color: APP_THEME.textDark,
+    opacity: 0.9,
   },
 
   cancelButton: {

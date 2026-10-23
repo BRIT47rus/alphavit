@@ -1080,7 +1080,7 @@ function StampView({ stamp, boardW, boardH, panelW, panelH, reduceMotion, disabl
             accessibilityRole="button"
             accessibilityLabel="Применить размер и наклон"
           >
-            <Text style={{ fontSize: 14, fontWeight: 'bold', color: APP_THEME.surface }}>
+            <Text style={{ fontSize: 14, fontWeight: 'bold', color: APP_THEME.textDark }}>
               ✓ Готово
             </Text>
           </TouchableOpacity>
@@ -1252,7 +1252,7 @@ function TraceModal({ visible, letter, color, reduceMotion, onClose }: {
                 ...SIZES.shadowSm,
               }}
             >
-              <Text style={{ fontSize: 14, fontWeight: 'bold', color: APP_THEME.surface }}>
+              <Text style={{ fontSize: 14, fontWeight: 'bold', color: APP_THEME.textDark }}>
                 ✓ Готово
               </Text>
             </TouchableOpacity>
@@ -2341,7 +2341,7 @@ export default function TraceLetterScreen() {
         accessibilityRole="button"
         accessibilityLabel={`Обвести букву ${firstLetter}`}
       >
-        <Text style={{ fontSize: r.s(r.isSmall ? 13 : 16), fontWeight: 'bold', color: APP_THEME.surface }}>
+        <Text style={{ fontSize: r.s(r.isSmall ? 13 : 16), fontWeight: 'bold', color: APP_THEME.textDark }}>
           ✏️ Обведи букву
         </Text>
       </TouchableOpacity>
@@ -3243,7 +3243,7 @@ const styles = StyleSheet.create({
   },
   overlayBtnText: {
     fontWeight: 'bold',
-    color: APP_THEME.surface,
+    color: APP_THEME.textDark,
   },
 
   // Переключатель вкладок панели инструментов (цвета/формочки/эмодзи)

@@ -765,7 +765,7 @@ const styles = StyleSheet.create({
   },
   giftButtonTextDone: {
     fontWeight: 'bold',
-    color: APP_THEME.surface,
+    color: APP_THEME.textDark,
   },
 
   // ─── Карточки статистики ──────────────────────────────

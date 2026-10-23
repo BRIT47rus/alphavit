@@ -4461,7 +4461,7 @@ export default function SnakeScreen() {
               буст/стены) убраны — серия всплывает тостом 🔥 у холста */}
           <View style={styles.statsRow}>
             <View style={[styles.statBadge, { backgroundColor: APP_THEME.accentGreen }]}>
-              <Text style={[styles.statText, { fontSize: statFontSize, color: APP_THEME.surface }]}>
+              <Text style={[styles.statText, { fontSize: statFontSize, color: APP_THEME.textDark }]}>
                 ✅ {sessionCount}
               </Text>
             </View>
