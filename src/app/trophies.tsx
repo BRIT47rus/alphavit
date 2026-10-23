@@ -1,5 +1,6 @@
 import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useRef, useState } from 'react';
+import * as Speech from 'expo-speech';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { showRewardedAd } from '../utils/ads';
 import { useResponsive } from '../utils/responsive';
@@ -55,8 +56,22 @@ export default function TrophiesScreen() {
         const gift = await getDailyGiftStatus();
         setGiftAvailable(gift.available);
       })();
+
+      return () => {
+        Speech.stop();
+      };
     }, []),
   );
+
+  // Ребёнок не читает — достижение озвучивается по тапу (как задания в играх)
+  const speakAchievement = useCallback((title: string, description: string, isUnlocked: boolean) => {
+    Speech.stop();
+    Speech.speak(isUnlocked ? `${title}. ${description}` : `${title}. Пока закрыто. ${description}`, {
+      language: 'ru-RU',
+      pitch: 1.0,
+      rate: 0.85,
+    });
+  }, []);
 
   const handleReset = async () => {
     await resetStars();
@@ -644,8 +659,16 @@ export default function TrophiesScreen() {
             {ACHIEVEMENTS.map((a) => {
               const isUnlocked = unlocked.has(a.id);
               return (
-                <View
+                <TouchableOpacity
                   key={a.id}
+                  onPress={() => speakAchievement(a.title, a.description, isUnlocked)}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    isUnlocked
+                      ? `${a.title}. ${a.description}`
+                      : `${a.title}. Пока закрыто. ${a.description}`
+                  }
                   style={[
                     styles.achievementCard,
                     {
@@ -687,7 +710,7 @@ export default function TrophiesScreen() {
                   >
                     {a.description}
                   </Text>
-                </View>
+                </TouchableOpacity>
               );
             })}
           </View>
