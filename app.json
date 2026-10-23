@@ -1,13 +1,14 @@
 {
   "expo": {
-    "name": "AlphabetKids",
+    "name": "Азбука",
     "slug": "AlphabetKids",
     "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "alphabetkids",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "ios": {
+      "bundleIdentifier": "ru.alphabetkids.app",
       "icon": "./assets/expo.icon"
     },
     "android": {
@@ -18,7 +19,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.AlphabetKids"
+      "package": "ru.alphabetkids.app",
+      "versionCode": 1
     },
     "web": {
       "output": "static",
