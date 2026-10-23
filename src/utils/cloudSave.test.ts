@@ -81,3 +81,19 @@ describe('applySnapshot', () => {
     expect(await AsyncStorage.getItem('@alphabet_stars')).toBe('9');
   });
 });
+
+describe('readLocal', () => {
+  it('при ошибке хранилища возвращает null, а не пустой объект', async () => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const getAllKeys = jest
+      .spyOn(AsyncStorage, 'getAllKeys')
+      .mockRejectedValueOnce(new Error('storage broken'));
+
+    await expect(__cloudTesting.readLocal()).resolves.toBeNull();
+
+    getAllKeys.mockRestore();
+    errorSpy.mockRestore();
+    warnSpy.mockRestore();
+  });
+});
