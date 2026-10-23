@@ -19,6 +19,7 @@ import Confetti from '../components/study/Confetti'; // 2.5: общий конф
 import { FLY_STAR_SIZE, SNAKE_STYLES as styles } from '../components/snake/snakeStyles';
 import GameButtons from '../components/snake/GameButtons';
 import SnakeTopBar from '../components/snake/SnakeTopBar';
+import SnakeProgressRow from '../components/snake/SnakeProgressRow';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import {
@@ -2523,11 +2524,6 @@ export default function SnakeScreen() {
     const target = (sessionCount % WORDS_FOR_BONUS) / WORDS_FOR_BONUS;
     wordBarProgress.value = withTiming(target, { duration: WORD_BAR_MS });
   }, [sessionCount, wordBarProgress]);
-  const wordBarFillStyle = useAnimatedStyle(() => ({
-    width: `${Math.round(
-      interpolate(wordBarProgress.value, [0, 1], [0, 100]),
-    )}%`,
-  }));
 
   // (Танец змейки при победе убран: при завершении слова змейка просто
   // останавливается — handleWordComplete переводит стейт в 'transitioning',
@@ -4388,54 +4384,20 @@ export default function SnakeScreen() {
           statFontSize={statFontSize}
         />
 
-        {/* 1.5 → 2.3: прогресс до награды — полоса (ширина анимируется)
-            + маленькая иконка 🎁 справа. Текст «N/10 слов» убран.
-            4.1/4.3: справа — входы в «Альбом слов» и родительскую зону */}
-        <View
-          style={{
-            paddingHorizontal: r.padding,
-            paddingTop: SIZES.paddingXs,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: SIZES.paddingSm,
+        <SnakeProgressRow
+          progress={wordBarProgress}
+          sessionCount={sessionCount}
+          statFontSize={statFontSize}
+          wordsForBonus={WORDS_FOR_BONUS}
+          onAlbum={() => {
+            playSfx('click');
+            router.push('/word-album');
           }}
-        >
-          <View style={[styles.wordBarTrack, { flex: 1 }]} pointerEvents="none">
-            <Animated.View style={[styles.wordBarFill, wordBarFillStyle]} />
-          </View>
-          <Text
-            style={{ fontSize: Math.max(12, statFontSize) }}
-            accessibilityLabel={`Собрано ${sessionCount % WORDS_FOR_BONUS} из ${WORDS_FOR_BONUS} слов до награды`}
-          >
-            🎁
-          </Text>
-          <TouchableOpacity
-            onPress={() => {
-              playSfx('click');
-              router.push('/word-album');
-            }}
-            activeOpacity={0.75}
-            hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
-            accessibilityRole="button"
-            accessibilityLabel="Альбом слов"
-            accessibilityHint="Посмотреть все собранные слова"
-          >
-            <Text style={{ fontSize: Math.max(18, statFontSize + 4) }}>📖</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => {
-              playSfx('click');
-              router.push('/parent-zone');
-            }}
-            activeOpacity={0.75}
-            hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
-            accessibilityRole="button"
-            accessibilityLabel="Для родителей"
-            accessibilityHint="Настройки змейки: скорость, механики, сброс прогресса"
-          >
-            <Text style={{ fontSize: Math.max(18, statFontSize + 4) }}>🛡️</Text>
-          </TouchableOpacity>
-        </View>
+          onParent={() => {
+            playSfx('click');
+            router.push('/parent-zone');
+          }}
+        />
 
         {/* ─── Холст ─────────────────────────────────────── */}
         <View style={styles.boardArea}>
