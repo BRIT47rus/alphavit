@@ -14,7 +14,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { MosaicLevel } from '../data/mosaicData';
-import { scheduleCloudSync } from './cloudSave';
+import { markResetAt, scheduleCloudSync } from './cloudSave';
 
 export const MOSAIC_LEVEL_KEY = '@alphabet_mosaic_level';
 export const MOSAIC_COMPLETED_KEY = '@alphabet_mosaic_completed';
@@ -123,5 +123,6 @@ export async function resetMosaicProgress(): Promise<void> {
   } catch {
     // ignore
   }
+  await markResetAt();
   scheduleCloudSync();
 }

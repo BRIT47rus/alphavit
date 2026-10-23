@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { scheduleCloudSync } from './cloudSave';
+import { markResetAt, scheduleCloudSync } from './cloudSave';
 
 const STARS_KEY = '@alphabet_stars';
 const STREAK_KEY = '@alphabet_streak';
@@ -42,6 +42,7 @@ export async function spendStars(count: number): Promise<number> {
 
 export async function resetStars(): Promise<void> {
   await AsyncStorage.removeItem(STARS_KEY);
+  await markResetAt(); // чтобы другое устройство не вернуло старые звёзды
   scheduleCloudSync();
 }
 
@@ -285,6 +286,7 @@ export async function incrementBestScore<K extends keyof BestScores>(
 
 export async function resetBestScores(): Promise<void> {
   await AsyncStorage.removeItem(BEST_KEY);
+  await markResetAt();
   scheduleCloudSync();
 }
 
@@ -294,6 +296,8 @@ export async function resetBestScores(): Promise<void> {
 
 export async function resetAllProgress(): Promise<void> {
   await AsyncStorage.multiRemove([STARS_KEY, STREAK_KEY, ACHIEVEMENTS_KEY, BEST_KEY]);
+  // Метка сброса: без неё облако на другом устройстве восстановит старое.
+  await markResetAt();
   // Сразу отправляем «пустой» снимок наверх, иначе облако восстановит старое.
   scheduleCloudSync();
 }

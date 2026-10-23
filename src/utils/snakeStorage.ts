@@ -6,7 +6,7 @@
  * не критичен для игры — экран не должен падать).
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { scheduleCloudSync } from './cloudSave';
+import { markResetAt, scheduleCloudSync } from './cloudSave';
 import {
   SNAKE_BADGES,
   SNAKE_BADGES_KEY,
@@ -255,5 +255,6 @@ export async function resetSnakeProgress(): Promise<void> {
       await AsyncStorage.setItem(SNAKE_BEST_KEY, JSON.stringify(scores));
     }
   } catch {}
+  await markResetAt();
   scheduleCloudSync();
 }
