@@ -8,6 +8,7 @@ jest.mock('./yandex', () => ({
 }));
 
 jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock-фабрика не может использовать import
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
