@@ -803,6 +803,8 @@ function StampView({ stamp, boardW, boardH, panelW, panelH, reduceMotion, disabl
   const startRef = useRef({ x: stamp.x, y: stamp.y });
   // Палец вышел за пределы холста — штамп помечен на удаление
   const dragOutRef = useRef(false);
+  // Фактическая высота панели: оценка panelH нужна только до первого layout'а
+  const [measuredPanelH, setMeasuredPanelH] = useState(0);
 
   // Кружки палитры: подбираем размер и зазор так, чтобы влезло целое число колонок
   // (было жёстко 20×20 без запаса — для детского пальца слишком мелко)
@@ -888,11 +890,20 @@ function StampView({ stamp, boardW, boardH, panelW, panelH, reduceMotion, disabl
   }));
 
   // Панель под штампом; если снизу не влезает — над штампом.
-  // По горизонтали зажата в границы холста.
+  // По горизонтали зажата в границы холста, по вертикали — тоже (иначе у штампа
+  // у верхнего края панель уезжала за холст и была недоступна).
   const stampLeft = stamp.x - stamp.size / 2;
-  const panelBelow = stamp.y + stamp.size / 2 + panelH + 8 <= boardH;
+  const stampTop = stamp.y - stamp.size / 2;
+  const panelHeight = measuredPanelH > 0 ? measuredPanelH : panelH;
+  const spaceBelow = boardH - (stampTop + stamp.size) - 8;
+  const spaceAbove = stampTop - 8;
+  const panelBelow = spaceBelow >= panelHeight || spaceBelow >= spaceAbove;
   const panelLeft = Math.max(4, Math.min(stamp.x - panelW / 2, boardW - panelW - 4)) - stampLeft;
-  const panelTop = panelBelow ? stamp.size + 8 : -(panelH + 8);
+  const desiredTop = panelBelow ? stamp.size + 8 : -(panelHeight + 8);
+  const panelTop = Math.max(
+    4 - stampTop,
+    Math.min(desiredTop, boardH - stampTop - panelHeight - 4),
+  );
 
   return (
     <View
@@ -940,6 +951,10 @@ function StampView({ stamp, boardW, boardH, panelW, panelH, reduceMotion, disabl
       {/* Панель контролов — НЕ вращается, появляется slide-down'ом; скрыта при флипе */}
       {stamp.editing && !disabled && (
         <Animated.View
+          onLayout={(e) => {
+            const height = Math.round(e.nativeEvent.layout.height);
+            if (height > 0 && height !== measuredPanelH) setMeasuredPanelH(height);
+          }}
           style={[
             panelAnimStyle,
             {
