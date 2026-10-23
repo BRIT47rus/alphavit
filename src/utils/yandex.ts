@@ -79,11 +79,17 @@ declare global {
 
 /** Абсолютный путь — для интеграции на своём домене (запасной вариант). */
 const SDK_FALLBACK_URL = 'https://yandex.ru/games/sdk/v2';
+/** После сбоя инициализации не пытаемся снова чаще, чем раз в 5 минут. */
+const SDK_RETRY_MS = 5 * 60_000;
+/** Сколько ждём ответа рекламы: дольше ребёнок не будет смотреть на спиннер. */
+const AD_TIMEOUT_MS = 30_000;
 
 let ysdk: YandexSDK | null = null;
 let initializing: Promise<YandexSDK | null> | null = null;
 /** Хочет ли UI видеть стики-баннер (решение запоминается до инициализации SDK). */
 let bannerWanted = false;
+/** Время последнего сбоя инициализации (0 — сбоев не было). */
+let sdkFailedAt = 0;
 
 // ─── Готовность игры (Game Ready) ─────────────────────────
 
@@ -282,6 +288,8 @@ function subscribePlatformEvents(sdk: YandexSDK): void {
 export async function initYandexSDK(): Promise<YandexSDK | null> {
   if (typeof window === 'undefined') return null;
   if (ysdk) return ysdk;
+  // Недавно уже падало — не тратим секунды ребёнка на повторные попытки.
+  if (sdkFailedAt && Date.now() - sdkFailedAt < SDK_RETRY_MS) return null;
   if (initializing) return initializing;
 
   initializing = (async () => {
@@ -292,12 +300,14 @@ export async function initYandexSDK(): Promise<YandexSDK | null> {
       }
 
       if (!(await ensureSdkScript())) {
+        sdkFailedAt = Date.now();
         console.warn('[Yandex] SDK не загрузился — реклама и Game Ready недоступны');
         return null;
       }
 
       const sdk = await window.YaGames!.init();
       ysdk = sdk;
+      sdkFailedAt = 0;
 
       // Экран мог попросить баннер раньше, чем SDK был готов.
       if (bannerWanted) void setBannerVisible(true);
@@ -308,6 +318,7 @@ export async function initYandexSDK(): Promise<YandexSDK | null> {
       console.log('[Yandex] SDK инициализирован');
       return sdk;
     } catch (e) {
+      sdkFailedAt = Date.now();
       console.error('[Yandex] Ошибка инициализации:', e);
       return null;
     } finally {
@@ -320,42 +331,58 @@ export async function initYandexSDK(): Promise<YandexSDK | null> {
 
 // ─── Реклама ──────────────────────────────────────────────
 
+export type RewardedOutcome = 'rewarded' | 'closed' | 'unavailable';
+
 /**
  * Показать вознаграждаемую рекламу.
- * Возвращает true если пользователь получил награду.
+ *
+ * `rewarded` — награда получена, `closed` — игрок закрыл ролик раньше,
+ * `unavailable` — показа не было (нет SDK/филла, таймаут).
+ *
+ * Раньше при недоступном SDK возвращалось `true` («бесплатная» награда), а
+ * зависший колбэк оставлял ребёнка со спиннером навсегда. Таймаут закрывает
+ * и то, и другое: дольше `timeoutMs` ждать бессмысленно.
  */
-export async function showRewardedVideo(): Promise<boolean> {
-  const sdk = ysdk || (await initYandexSDK());
-  if (!sdk) {
-    // Fallback для разработки / не-Яндекс платформ
-    console.log('[Yandex] Реклама недоступна (fallback)');
-    return true;
-  }
+export async function showRewardedVideo(timeoutMs: number = AD_TIMEOUT_MS): Promise<RewardedOutcome> {
+  if (Platform.OS !== 'web') return 'unavailable';
 
-  return new Promise((resolve) => {
-    let rewarded = false;
+  const sdk = ysdk || (await initYandexSDK());
+  if (!sdk) return 'unavailable';
+
+  return new Promise<RewardedOutcome>((resolve) => {
+    let settled = false;
+    let guard: ReturnType<typeof setTimeout> | undefined;
+
+    const finish = (outcome: RewardedOutcome) => {
+      if (settled) return;
+      settled = true;
+      if (guard) clearTimeout(guard);
+      resolve(outcome);
+    };
+
+    guard = setTimeout(() => {
+      endAd(); // ролик мог «открыться», но не закрыться
+      finish('unavailable');
+    }, timeoutMs);
 
     try {
       sdk.adv.showRewardedVideo({
         callbacks: {
           onOpen: beginAd,
-          onRewarded: () => {
-            rewarded = true;
-            resolve(true);
-          },
+          onRewarded: () => finish('rewarded'),
           onClose: () => {
             endAd();
-            if (!rewarded) resolve(false);
+            finish('closed');
           },
           onError: () => {
             endAd();
-            resolve(false);
+            finish('unavailable');
           },
         },
       });
     } catch {
       endAd();
-      resolve(false);
+      finish('unavailable');
     }
   });
 }

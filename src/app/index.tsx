@@ -495,7 +495,12 @@ export default function HomeScreen() {
     }
 
     const newTotal = await addStars(STAR_REWARD_VALUE);
-    await markStarRewardClaimed();
+    try {
+      await markStarRewardClaimed();
+    } catch (e) {
+      // Звёзды уже начислены — не откатываем, но сбой фиксируем.
+      console.warn('[Ads] Не удалось отметить награду:', e);
+    }
 
     setStars(newTotal);
     setAdBusy(false);

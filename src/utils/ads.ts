@@ -18,8 +18,10 @@ export type AdResult = {
  */
 export async function showRewardedAd(): Promise<AdResult> {
   if (Platform.OS === 'web' && isYandexPlatform()) {
-    const rewarded = await yandexRewarded();
-    return { success: rewarded, error: rewarded ? undefined : 'closed' };
+    const outcome = await yandexRewarded();
+    if (outcome === 'rewarded') return { success: true };
+    // 'closed' — не досмотрел, 'unavailable' — показа не было: тексты разные.
+    return { success: false, error: outcome === 'closed' ? 'closed' : 'unavailable' };
   }
 
   if (__DEV__) {
