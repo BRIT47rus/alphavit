@@ -1,53 +1,42 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { APP_THEME } from '../utils/theme';
+import { setBannerVisible } from '../utils/yandex';
 
 type Props = {
   height?: number;
 };
 
 /**
- * Заглушка баннера для веб-версии.
+ * Полоса под стики-баннер платформы (Яндекс Игры).
  *
- * Настоящий стики-баннер показывает сама платформа (Консоль → Реклама);
- * включать/выключать его из кода — через `showBannerAdv()` / `hideBannerAdv()`
- * из `utils/yandex.ts` (никогда не через `window.ysdk` — SDK его не выставляет).
+ * Сам баннер рисует платформа поверх игры, поэтому из кода — только
+ * включить/выключить и оставить пустое место, чтобы он не накрывал кнопки.
+ * Высота учитывает нижний safe-area inset: на телефоне в браузере полоса
+ * не должна залезать под системную панель.
  *
- * На телефоне/планшете баннер не показывается (см. study.tsx).
+ * Вне веба компонент не рендерится (на native рекламы пока нет).
  */
 export default function AdBanner({ height = 56 }: Props) {
-  return (
-    <View style={[styles.container, { height }]}>
-      <View style={styles.inner}>
-        <Text style={styles.emoji}>📢</Text>
-        <Text style={styles.text}>Здесь будет реклама · Yandex Games</Text>
-      </View>
-    </View>
-  );
+  const insets = useSafeAreaInsets();
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    void setBannerVisible(true);
+    return () => {
+      void setBannerVisible(false);
+    };
+  }, []);
+
+  if (Platform.OS !== 'web') return null;
+  return <View style={[styles.container, { height: height + insets.bottom }]} />;
 }
 
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    backgroundColor: 'rgba(255, 255, 255, 0.5)',
     borderTopWidth: 1,
-    borderTopColor: 'rgba(0, 0, 0, 0.06)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  inner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-  },
-  emoji: {
-    fontSize: 18,
-    marginRight: 8,
-  },
-  text: {
-    fontSize: 12,
-    color: APP_THEME.textSecondary,
-    fontWeight: '500',
+    borderTopColor: APP_THEME.hairline,
   },
 });

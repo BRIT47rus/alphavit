@@ -81,6 +81,8 @@ const SDK_FALLBACK_URL = 'https://yandex.ru/games/sdk/v2';
 
 let ysdk: YandexSDK | null = null;
 let initializing: Promise<YandexSDK | null> | null = null;
+/** Хочет ли UI видеть стики-баннер (решение запоминается до инициализации SDK). */
+let bannerWanted = false;
 
 // ─── Готовность игры (Game Ready) ─────────────────────────
 
@@ -264,6 +266,9 @@ export async function initYandexSDK(): Promise<YandexSDK | null> {
       const sdk = await window.YaGames!.init();
       ysdk = sdk;
 
+      // Экран мог попросить баннер раньше, чем SDK был готов.
+      if (bannerWanted) void setBannerVisible(true);
+
       subscribePlatformEvents(sdk);
       signalGameReady(); // если экран уже успел отрисоваться раньше SDK
 
@@ -376,6 +381,33 @@ export function hideBannerAdv(): void {
     void sdk.adv.hideBannerAdv();
   } catch (e) {
     console.warn('[Yandex] Ошибка hideBannerAdv:', e);
+  }
+}
+
+/**
+ * Показать/скрыть стики-баннер платформы.
+ *
+ * Экран вызывает это при монтировании, часто раньше, чем `initYandexSDK()`
+ * успевает создать `ysdk`. Раньше в такой ситуации вызов молча терялся и
+ * баннер не появлялся никогда — теперь намерение хранится и применяется сразу
+ * после инициализации (см. `initYandexSDK`).
+ */
+export async function setBannerVisible(visible: boolean): Promise<void> {
+  bannerWanted = visible;
+  const sdk = ysdk || (await initYandexSDK());
+  if (!sdk) return;
+  try {
+    if (visible) {
+      const result = await sdk.adv.showBannerAdv();
+      // Отказ платформы (нет филла, лимит) — не ошибка: просто пишем в лог.
+      if (!result?.stickyAdvIsShowing) {
+        console.log('[Yandex] Баннер не показан:', result?.reason ?? 'без причины');
+      }
+    } else {
+      await sdk.adv.hideBannerAdv();
+    }
+  } catch (e) {
+    console.warn('[Yandex] Ошибка баннера:', e);
   }
 }
 
