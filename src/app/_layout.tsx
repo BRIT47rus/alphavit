@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Stack, usePathname } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import Head from 'expo-router/head';
 import { useOrientationLock } from '../utils/orientation';
 import { initAudio } from '../utils/audioEngine';
 import { loadSoundSettings } from '../utils/sounds';
 import { initYandexSDK, markGameReady, setGameplayScreen } from '../utils/yandex';
 import { bootstrapCloudProgress } from '../utils/cloudSave';
+import { trackClientError } from '../utils/analytics';
+import { APP_THEME } from '../utils/theme';
+import { SIZES } from '../utils/sharedStyles';
 
 /**
  * Экраны с игровым процессом — для разметки геймплея Яндекс Игр (п. 1.19.3).
@@ -98,3 +102,68 @@ export default function RootLayout() {
     </>
   );
 }
+
+/**
+ * Ловит ошибки рендера всего дерева маршрутов: вместо белого экрана ребёнок
+ * видит кнопку «Попробовать снова» (в iframe Яндекса нет даже кнопки браузера).
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    trackClientError(error);
+  }, [error]);
+
+  return (
+    <View style={styles.errorRoot}>
+      <Text style={styles.errorEmoji}>😿</Text>
+      <Text style={styles.errorTitle}>Что-то сломалось</Text>
+      <Text style={styles.errorText}>Нажми кнопку — попробуем ещё раз. Прогресс не потеряется.</Text>
+      <Pressable
+        onPress={() => {
+          void retry();
+        }}
+        style={styles.errorButton}
+        accessibilityRole="button"
+        accessibilityLabel="Попробовать снова"
+      >
+        <Text style={styles.errorButtonText}>Попробовать снова</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  errorRoot: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+    backgroundColor: APP_THEME.surfaceLight,
+  },
+  errorEmoji: { fontSize: 56 },
+  errorTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: APP_THEME.textPrimary,
+    marginTop: 12,
+  },
+  errorText: {
+    fontSize: 15,
+    color: APP_THEME.textPrimary,
+    textAlign: 'center',
+    marginTop: 8,
+    maxWidth: 420,
+  },
+  errorButton: {
+    marginTop: 20,
+    paddingVertical: 14,
+    paddingHorizontal: 28,
+    borderRadius: SIZES.radiusLg,
+    backgroundColor: APP_THEME.accentViolet,
+    ...SIZES.shadowMd,
+  },
+  errorButtonText: {
+    fontSize: 17,
+    fontWeight: 'bold',
+    color: APP_THEME.surface,
+  },
+});
