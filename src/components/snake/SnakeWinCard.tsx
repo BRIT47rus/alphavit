@@ -1,0 +1,85 @@
+import { type RefObject } from 'react';
+import { Image, Text, TouchableOpacity, View, type ViewStyle } from 'react-native';
+import Animated, { type AnimatedStyle } from 'react-native-reanimated';
+import { useResponsive } from '../../utils/responsive';
+import { APP_THEME } from '../../utils/theme';
+import { SNAKE_STYLES as styles } from './snakeStyles';
+import WordLetter from './WordLetter';
+import type { GameWord } from '../../data/snakeWords';
+import type { SnakeWeather } from '../../data/snakeWeather';
+
+/**
+ * Карточка победы: картинка слова, крупные буквы (пружинный вылет) и +2 ⭐.
+ * `cardStyle` (scale/translate) и `cardViewRef` живут в экране — из карточки
+ * считается старт полёта звезды в чип шапки.
+ */
+export default function SnakeWinCard({
+  targetWord,
+  weather,
+  reduceMotion,
+  cardStyle,
+  cardViewRef,
+  onPress,
+}: {
+  targetWord: GameWord;
+  weather: SnakeWeather | null;
+  reduceMotion: boolean;
+  cardStyle: AnimatedStyle<ViewStyle>;
+  cardViewRef: RefObject<View | null>;
+  onPress: () => void;
+}) {
+  const r = useResponsive();
+  const imageSize = Math.min(r.s(r.isSmall ? 170 : 220), Math.floor(r.height * 0.42));
+
+  return (
+    <TouchableOpacity
+      style={styles.cardOverlay}
+      activeOpacity={1}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="Следующее слово"
+    >
+      <Animated.View ref={cardViewRef} style={[styles.card, cardStyle]}>
+        {/* Этап 5: след погоды на карточке победы — маленький уголок */}
+        {weather && (
+          <Text
+            style={{
+              position: 'absolute',
+              top: r.s(8),
+              right: r.s(10),
+              fontSize: r.s(28),
+              opacity: 0.6,
+            }}
+          >
+            {weather.emoji}
+          </Text>
+        )}
+        <Image source={targetWord.image} style={{ width: imageSize, height: imageSize }} resizeMode="contain" />
+        {/* 2.9: слово целиком — КРУПНЫЕ буквы, каждая вылетает пружиной
+            (stagger 60 мс); эмодзи — в конце той же строки */}
+        <View style={styles.cardWordRow}>
+          {targetWord.word.split('').map((ch, i) => (
+            <WordLetter
+              key={`${ch}-${i}`}
+              ch={ch}
+              index={i}
+              size={r.s(r.isSmall ? 44 : 56)}
+              reduceMotion={reduceMotion}
+            />
+          ))}
+          <Text style={{ fontSize: r.s(r.isSmall ? 36 : 44) }}>{targetWord.emoji}</Text>
+        </View>
+        <Text
+          style={{
+            fontSize: r.s(18),
+            marginTop: r.s(12),
+            color: APP_THEME.accentGold,
+            fontWeight: 'bold',
+          }}
+        >
+          +2 ⭐
+        </Text>
+      </Animated.View>
+    </TouchableOpacity>
+  );
+}

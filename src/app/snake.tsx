@@ -20,6 +20,8 @@ import { FLY_STAR_SIZE, SNAKE_STYLES as styles } from '../components/snake/snake
 import GameButtons from '../components/snake/GameButtons';
 import EventCubePulse from '../components/snake/EventCubePulse';
 import LightningCube from '../components/snake/LightningCube';
+import SnakeWinCard from '../components/snake/SnakeWinCard';
+import SnakeBonusModal from '../components/snake/SnakeBonusModal';
 import SnakeTopBar from '../components/snake/SnakeTopBar';
 import SnakeProgressRow from '../components/snake/SnakeProgressRow';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -1455,50 +1457,6 @@ function TargetLetter({
         {letter}
       </Text>
     </Animated.View>
-  );
-}
-
-/**
- * 2.9: буква победного слова — вылетает пружиной (withSpring, damping 8,
- * stiffness 160) со сдвигом 60 мс от предыдущей. При reduceMotion — сразу 1.
- */
-function WordLetter({
-  ch,
-  index,
-  size,
-  reduceMotion,
-}: {
-  ch: string;
-  index: number;
-  size: number;
-  reduceMotion: boolean;
-}) {
-  const scale = useSharedValue(reduceMotion ? 1 : 0);
-
-  useEffect(() => {
-    if (reduceMotion) {
-      scale.value = 1;
-      return;
-    }
-    scale.value = withDelay(
-      index * 60,
-      withSpring(1, { damping: 8, stiffness: 160, mass: 0.7 }),
-    );
-  }, [scale, index, reduceMotion]);
-
-  const style = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
-
-  return (
-    <Animated.Text
-      style={[
-        { fontSize: size, fontWeight: 'bold', color: LETTER_COLORS[ch] ?? APP_THEME.accentBlue },
-        style,
-      ]}
-    >
-      {ch}
-    </Animated.Text>
   );
 }
 
@@ -4938,94 +4896,29 @@ export default function SnakeScreen() {
 
         {/* ─── Карточка победы ───────────────────────────── */}
         {showCard && (
-          <TouchableOpacity
-            style={styles.cardOverlay}
-            activeOpacity={1}
+          <SnakeWinCard
+            targetWord={targetWord}
+            weather={weather}
+            reduceMotion={reduceMotion}
+            cardStyle={cardStyle}
+            cardViewRef={cardViewRef}
             onPress={skipCard}
-            accessibilityRole="button"
-            accessibilityLabel="Следующее слово"
-          >
-            <Animated.View ref={cardViewRef} style={[styles.card, cardStyle]}>
-              {/* Этап 5: след погоды на карточке победы — маленький уголок */}
-              {weather && (
-                <Text
-                  style={{
-                    position: 'absolute',
-                    top: r.s(8),
-                    right: r.s(10),
-                    fontSize: r.s(28),
-                    opacity: 0.6,
-                  }}
-                >
-                  {weather.emoji}
-                </Text>
-              )}
-              <Image
-                source={targetWord.image}
-                style={{ width: Math.min(r.s(r.isSmall ? 170 : 220), Math.floor(r.height * 0.42)), height: Math.min(r.s(r.isSmall ? 170 : 220), Math.floor(r.height * 0.42)) }}
-                resizeMode="contain"
-              />
-              {/* 2.9: слово целиком — КРУПНЫЕ буквы, каждая вылетает пружиной
-                  (stagger 60 мс); эмодзи — в конце той же строки */}
-              <View style={styles.cardWordRow}>
-                {targetWord.word.split('').map((ch, i) => (
-                  <WordLetter
-                    key={`${ch}-${i}`}
-                    ch={ch}
-                    index={i}
-                    size={r.s(r.isSmall ? 44 : 56)}
-                    reduceMotion={reduceMotion}
-                  />
-                ))}
-                <Text style={{ fontSize: r.s(r.isSmall ? 36 : 44) }}>{targetWord.emoji}</Text>
-              </View>
-              <Text style={{ fontSize: r.s(18), marginTop: r.s(12), color: APP_THEME.accentGold, fontWeight: 'bold' }}>
-                +2 ⭐
-              </Text>
-            </Animated.View>
-          </TouchableOpacity>
+          />
         )}
 
         {/* 1.5/3.1 Модалка наград — поверх карточки, тап = закрыть:
             «Уровень N!» (повышение) или «10 слов!» (максимум) */}
         {bonusModal && (
-          <TouchableOpacity
-            style={styles.cardOverlay}
-            activeOpacity={1}
-            onPress={() => {
+          <SnakeBonusModal
+            kind={bonusModal}
+            wordLevel={wordLevel}
+            wordsBonusStars={WORDS_BONUS_STARS}
+            cardStyle={cardStyle}
+            onClose={() => {
               playSfx('click');
               setBonusModal(null);
             }}
-            accessibilityRole="button"
-            accessibilityLabel="Закрыть награду"
-          >
-            <Animated.View style={[styles.card, cardStyle]}>
-              <Text style={{ fontSize: r.s(64) }}>{bonusModal === 'level' ? '🚀' : '🎉'}</Text>
-              <Text
-                style={{
-                  fontSize: r.s(26),
-                  fontWeight: 'bold',
-                  color: APP_THEME.textPrimary,
-                  textAlign: 'center',
-                  marginTop: SIZES.paddingSm,
-                }}
-              >
-                {bonusModal === 'level'
-                  ? `Уровень ${wordLevel}! Сложнее слова!`
-                  : 'Ты собрал 10 слов!'}
-              </Text>
-              <Text
-                style={{
-                  fontSize: r.s(22),
-                  color: APP_THEME.accentGold,
-                  fontWeight: 'bold',
-                  marginTop: r.s(8),
-                }}
-              >
-                {bonusModal === 'level' ? '+3 ⭐' : `+${WORDS_BONUS_STARS} ⭐`}
-              </Text>
-            </Animated.View>
-          </TouchableOpacity>
+          />
         )}
       </SafeAreaView>
     </GradientBackground>
