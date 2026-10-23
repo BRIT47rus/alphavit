@@ -804,6 +804,15 @@ function StampView({ stamp, boardW, boardH, panelW, panelH, reduceMotion, disabl
   // Палец вышел за пределы холста — штамп помечен на удаление
   const dragOutRef = useRef(false);
 
+  // Кружки палитры: подбираем размер и зазор так, чтобы влезло целое число колонок
+  // (было жёстко 20×20 без запаса — для детского пальца слишком мелко)
+  const colorCols = panelW >= 160 ? 5 : 4;
+  const colorGap = Math.max(4, Math.round(panelW / 30));
+  const colorSize = Math.min(
+    30,
+    Math.floor((panelW - 16 - colorGap * (colorCols - 1)) / colorCols),
+  );
+
   const panResponder = useMemo(
     () =>
       PanResponder.create({
@@ -1042,7 +1051,7 @@ function StampView({ stamp, boardW, boardH, panelW, panelH, reduceMotion, disabl
                   flexDirection: 'row',
                   flexWrap: 'wrap',
                   justifyContent: 'center',
-                  gap: 4,
+                  gap: colorGap,
                   marginBottom: 4,
                 }}
               >
@@ -1050,10 +1059,11 @@ function StampView({ stamp, boardW, boardH, panelW, panelH, reduceMotion, disabl
                   <TouchableOpacity
                     key={c.label}
                     onPress={() => onColorChange(stamp.id, c.color)}
+                    hitSlop={7}
                     style={{
-                      width: 20,
-                      height: 20,
-                      borderRadius: 10,
+                      width: colorSize,
+                      height: colorSize,
+                      borderRadius: colorSize / 2,
                       backgroundColor: c.color,
                       // Активный цвет — рамка темнее и толще; у белого рамка видна всегда
                       borderWidth: stamp.color === c.color ? 2 : 1,
@@ -1062,6 +1072,7 @@ function StampView({ stamp, boardW, boardH, panelW, panelH, reduceMotion, disabl
                     }}
                     accessibilityRole="button"
                     accessibilityLabel={`Цвет: ${c.label}`}
+                    accessibilityState={{ selected: stamp.color === c.color }}
                   />
                 ))}
               </View>
@@ -1575,8 +1586,8 @@ export default function TraceLetterScreen() {
   const defaultStampSize = Math.round(boardBase * 0.2);
 
   // Панель редактирования активного штампа (под ним на холсте)
-  const stampPanelW = r.s(r.isSmall ? 140 : 160);
-  const stampPanelH = 300; // оценочная высота панели (размер+наклон+толщина+цвет) — для clamp и зоны захвата
+  const stampPanelW = r.s(r.isSmall ? 160 : 180);
+  const stampPanelH = 360; // оценочная высота панели (размер+наклон+толщина+цвет) — для clamp и зоны захвата
 
   // ── Адаптивная пагинация палитр (формочки/эмодзи) ──
   // Кнопки фиксированной высоты; сколько рядов влезает — столько и на странице
