@@ -3,6 +3,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import * as Speech from 'expo-speech';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { showRewardedAd } from '../utils/ads';
+import { showKidAlert } from '../utils/kidAlert';
 import { useResponsive } from '../utils/responsive';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
@@ -14,7 +15,6 @@ import {
   StyleSheet,
   SafeAreaView,
   ScrollView,
-  Alert,
   ActivityIndicator,
 } from 'react-native';
 import {
@@ -86,7 +86,7 @@ export default function TrophiesScreen() {
     try {
       const status = await getDailyGiftStatus();
       if (!status.available) {
-        Alert.alert('🎁 Уже получено', 'Возвращайся завтра за новым подарком!');
+        showKidAlert('🎁 Уже получено', 'Возвращайся завтра за новым подарком!');
         setGiftAvailable(false);
         return;
       }
@@ -96,9 +96,9 @@ export default function TrophiesScreen() {
 
       if (!adResult.success) {
         if (adResult.error === 'closed') {
-          Alert.alert('Видео не досмотрено', 'Посмотри видео до конца, чтобы получить подарок.');
+          showKidAlert('Видео не досмотрено', 'Посмотри видео до конца, чтобы получить подарок.');
         } else {
-          Alert.alert('Реклама недоступна', 'Попробуй позже.');
+          showKidAlert('Реклама недоступна', 'Попробуй позже.');
         }
         return;
       }
@@ -114,7 +114,7 @@ export default function TrophiesScreen() {
       setStars(newTotal);
       setGiftAvailable(false);
 
-      Alert.alert(`+${DAILY_GIFT_VALUE} ⭐`, `Подарок получен! Теперь у тебя ${newTotal} звёзд.`);
+      showKidAlert(`+${DAILY_GIFT_VALUE} ⭐`, `Подарок получен! Теперь у тебя ${newTotal} звёзд.`);
     } finally {
       giftBusyRef.current = false;
       setGiftBusy(false);

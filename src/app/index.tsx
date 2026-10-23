@@ -4,6 +4,7 @@ import PremiumLockModal from '../components/PremiumLockModal';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { showRewardedAd } from '../utils/ads';
+import { showKidAlert } from '../utils/kidAlert';
 import { isGameUnlocked, STAR_UNLOCK_COST } from '../utils/premium';
 import { useResponsive } from '../utils/responsive';
 import { addStars, getStars, updateStreak, getBestScores, BestScores } from '../utils/storage';
@@ -28,7 +29,6 @@ import {
   ScrollView,
   Modal,
   Animated,
-  Alert,
   ActivityIndicator,
 } from 'react-native';
 import {
@@ -455,9 +455,9 @@ export default function HomeScreen() {
 
       if (!adResult.success) {
         if (adResult.error === 'closed') {
-          Alert.alert('Видео не досмотрено', 'Посмотри видео до конца, чтобы удвоить награду.');
+          showKidAlert('Видео не досмотрено', 'Посмотри видео до конца, чтобы удвоить награду.');
         } else {
-          Alert.alert('Реклама недоступна', 'Попробуй позже.');
+          showKidAlert('Реклама недоступна', 'Попробуй позже.');
         }
         return;
       }
@@ -478,7 +478,7 @@ export default function HomeScreen() {
     try {
       const status = await getStarRewardStatus();
       if (!status.available) {
-        Alert.alert(
+        showKidAlert(
           '⏳ Немного подожди',
           `Следующая награда будет доступна через ${formatCooldown(status.remainingMs)}.`,
         );
@@ -492,9 +492,9 @@ export default function HomeScreen() {
 
       if (!adResult.success) {
         if (adResult.error === 'closed') {
-          Alert.alert('Видео не досмотрено', 'Посмотри видео до конца, чтобы получить награду.');
+          showKidAlert('Видео не досмотрено', 'Посмотри видео до конца, чтобы получить награду.');
         } else {
-          Alert.alert('Реклама недоступна', 'Попробуй позже.');
+          showKidAlert('Реклама недоступна', 'Попробуй позже.');
         }
         return;
       }
@@ -513,7 +513,7 @@ export default function HomeScreen() {
       setAdRewardAvailable(newStatus.available);
       setAdRewardRemainingMs(newStatus.remainingMs);
 
-      Alert.alert(`+${STAR_REWARD_VALUE} ⭐`, `Отлично! Теперь у тебя ${newTotal} звёзд.`);
+      showKidAlert(`+${STAR_REWARD_VALUE} ⭐`, `Отлично! Теперь у тебя ${newTotal} звёзд.`);
     } finally {
       adBusyRef.current = false;
       setAdBusy(false);

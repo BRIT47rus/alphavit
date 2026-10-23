@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import Head from 'expo-router/head';
+import KidAlertHost from '../components/KidAlertHost';
 import { useOrientationLock } from '../utils/orientation';
 import { initAudio } from '../utils/audioEngine';
 import { loadSoundSettings } from '../utils/sounds';
@@ -130,6 +131,8 @@ export default function RootLayout() {
           </Stack>
         )
       ) : null}
+      {/* Детские диалоги вместо системного Alert: крупный текст + озвучка */}
+      <KidAlertHost />
     </>
   );
 }

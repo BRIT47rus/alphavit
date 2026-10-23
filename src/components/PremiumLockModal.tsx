@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { showRewardedAd } from '../utils/ads';
+import { showKidAlert } from '../utils/kidAlert';
 import { SIZES } from '../utils/sharedStyles';
 import { APP_THEME } from '../utils/theme';
 
@@ -10,7 +11,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   Animated,
-  Alert,
   ActivityIndicator,
 } from 'react-native';
 import {
@@ -57,18 +57,18 @@ export default function PremiumLockModal({
 
       if (result.success) {
         onStarsChanged(currentStars - STAR_UNLOCK_COST);
-        Alert.alert(
+        showKidAlert(
           '🎉 Игра открыта!',
           `«${gameTitle}» доступна на ${STAR_UNLOCK_DAYS} дня. Играй с удовольствием!`,
           [{ text: 'Отлично!', onPress: onUnlocked }],
         );
       } else if (result.error === 'not_enough_stars') {
-        Alert.alert(
+        showKidAlert(
           'Мало звёзд',
           `Нужно ${STAR_UNLOCK_COST} ⭐, у тебя ${currentStars}. Играй в другие игры или посмотри видео, чтобы получить больше!`,
         );
       } else {
-        Alert.alert('Ошибка', 'Не удалось открыть игру');
+        showKidAlert('Ошибка', 'Не удалось открыть игру');
       }
     } finally {
       busyRef.current = false;
@@ -87,9 +87,9 @@ export default function PremiumLockModal({
 
       if (!adResult.success) {
         if (adResult.error === 'closed') {
-          Alert.alert('Видео не досмотрено', 'Чтобы открыть игру, посмотри видео до конца.');
+          showKidAlert('Видео не досмотрено', 'Чтобы открыть игру, посмотри видео до конца.');
         } else {
-          Alert.alert('Реклама недоступна', 'Попробуй позже или открой игру за звёзды.');
+          showKidAlert('Реклама недоступна', 'Попробуй позже или открой игру за звёзды.');
         }
         return;
       }
@@ -98,13 +98,13 @@ export default function PremiumLockModal({
       const unlockResult = await unlockGameWithAd(gameId);
 
       if (unlockResult.success) {
-        Alert.alert(
+        showKidAlert(
           '🎉 Игра открыта!',
           `«${gameTitle}» доступна на ${AD_UNLOCK_DAYS} день. Играй с удовольствием!`,
           [{ text: 'Отлично!', onPress: onUnlocked }],
         );
       } else {
-        Alert.alert('Ошибка', 'Не удалось открыть игру');
+        showKidAlert('Ошибка', 'Не удалось открыть игру');
       }
     } finally {
       busyRef.current = false;
