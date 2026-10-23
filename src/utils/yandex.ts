@@ -15,6 +15,7 @@
  */
 
 import { Platform } from 'react-native';
+import * as Speech from 'expo-speech';
 import { pauseAudio, resumeAudio } from './audioEngine';
 
 export type YandexSDK = {
@@ -227,15 +228,47 @@ async function ensureSdkScript(): Promise<boolean> {
   return loaded ? waitForYaGames(4000) : false;
 }
 
+type PauseListener = (paused: boolean) => void;
+const pauseListeners = new Set<PauseListener>();
+
+/**
+ * Подписка на паузу платформы (оверлей, ролик, системный диалог).
+ * Возвращает функцию отписки.
+ */
+export function onPlatformPause(cb: PauseListener): () => void {
+  pauseListeners.add(cb);
+  return () => {
+    pauseListeners.delete(cb);
+  };
+}
+
+function notifyPlatformPause(paused: boolean): void {
+  pauseListeners.forEach((cb) => {
+    try {
+      cb(paused);
+    } catch (e) {
+      console.warn('[Yandex] Ошибка обработчика паузы:', e);
+    }
+  });
+}
+
 function subscribePlatformEvents(sdk: YandexSDK): void {
   try {
     sdk.on?.('game_api_pause', () => {
       platformPaused = true;
+      // Требование площадки: под оверлеем/рекламой — тишина. Голос TTS
+      // останавливаем отдельно, иначе ребёнок слышит его поверх ролика.
+      pauseAudio('hidden');
+      void Speech.stop();
       syncGameplay();
+      notifyPlatformPause(true);
     });
     sdk.on?.('game_api_resume', () => {
       platformPaused = false;
+      // Речь сама не возобновляется: повторять фразу с середины нельзя.
+      void resumeAudio('hidden');
       syncGameplay();
+      notifyPlatformPause(false);
     });
   } catch (e) {
     console.warn('[Yandex] Не удалось подписаться на события платформы:', e);

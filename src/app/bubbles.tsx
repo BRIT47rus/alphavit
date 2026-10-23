@@ -14,6 +14,7 @@ import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
 import { useSafeHaptic } from '../hooks/useSafeHaptic';
 import { addStars, getBestScores, updateBestScore } from '../utils/storage';
+import { onPlatformPause } from '../utils/yandex';
 import {
   LETTER_SOUNDS,
   LETTER_WORDS,
@@ -130,6 +131,8 @@ export default function BubblesScreen() {
   const [restCycle, setRestCycle] = useState(0);
   const [collectionOpen, setCollectionOpen] = useState(false);
   const [collection, setCollection] = useState<string[]>([]);
+  /** Пауза платформы (Яндекс: game_api_pause) — отдельно от ручной паузы. */
+  const [platformPaused, setPlatformPaused] = useState(false);
 
   const bubblesRef = useRef<Bubble[]>([]);
   const targetRef = useRef(target);
@@ -150,7 +153,10 @@ export default function BubblesScreen() {
   const usedWordsRef = useRef<Set<string>>(new Set());
   const collectionRef = useRef<string[]>([]);
   const pausedRef = useRef(false);
-  pausedRef.current = overlay !== null || collectionOpen;
+  pausedRef.current = overlay !== null || collectionOpen || platformPaused;
+
+  // Пауза площадки: останавливаем физику, но не сбрасываем раунд.
+  useEffect(() => onPlatformPause(setPlatformPaused), []);
   const speedRef = useRef(1);
   const weatherFxRef = useRef({ speed: 1, gravity: 0 });
   const sizesRef = useRef({ screenW, fieldH });

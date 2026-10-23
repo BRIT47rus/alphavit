@@ -54,6 +54,7 @@ import { LETTER_COLORS } from '../utils/studyColors';
 import { readableTextOn } from '../utils/contrast';
 import { playSfx, refreshSoundSettings, type SoundName } from '../utils/sounds';
 import { playLoop, type LoopHandle } from '../utils/audioEngine';
+import { onPlatformPause } from '../utils/yandex';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import {
@@ -2399,6 +2400,8 @@ export default function SnakeScreen() {
   const tweenDuration = useSharedValue(speedMs);
   // Тик-движок: аккумулятор кадровых дельт (шаг — когда набран интервал)
   const tickAccum = useSharedValue(0);
+  /** Пауза платформы (game_api_pause): отдельный флаг, чтобы не путать с фокусом. */
+  const platformPausedRef = useRef(false);
   const tickEnabled = useSharedValue(false); // тик крутится всегда, шагает только в игре
   const tickDurationSV = useSharedValue(speedMs); // длительность ТЕКУЩЕГО шага
 
@@ -3318,7 +3321,7 @@ export default function SnakeScreen() {
       lastInputAtRef.current = Date.now(); // 2.4/3.5: ребёнок активен
       // 3.5: если тик стоял на idle-паузе — любой ввод возвращает движение
       if (!tickEnabled.value) {
-        tickEnabled.value = focused && !bonusModal;
+        tickEnabled.value = focused && !bonusModal && !platformPausedRef.current;
         if (tickEnabled.value) tickAccum.value = 0;
       }
       resetHint(); // ребёнок активен — откладываем подсказку
@@ -3603,9 +3606,22 @@ export default function SnakeScreen() {
   // Врата тика: frameCallback крутится всегда, но шагает только в игре.
   // Включение = новый забег — аккумулятор с нуля (без «хвоста» паузы).
   useEffect(() => {
-    tickEnabled.value = focused && gameState === 'playing' && !showCard && !bonusModal;
+    tickEnabled.value =
+      focused && gameState === 'playing' && !showCard && !bonusModal && !platformPausedRef.current;
     if (tickEnabled.value) tickAccum.value = 0;
   }, [focused, gameState, showCard, bonusModal, tickEnabled, tickAccum]);
+
+  // Пауза площадки: тик замирает, но раунд, скорость и позиция сохраняются.
+  useEffect(
+    () =>
+      onPlatformPause((paused) => {
+        platformPausedRef.current = paused;
+        tickEnabled.value =
+          !paused && focused && gameState === 'playing' && !showCard && !bonusModal;
+        if (tickEnabled.value) tickAccum.value = 0;
+      }),
+    [focused, gameState, showCard, bonusModal, tickEnabled, tickAccum],
+  );
 
   // Логика одного шага (без setTimeout — следующий тик наберёт frameCallback).
   // Свежая версия попадает в worklet автоматически: замыкание пересоздаётся
