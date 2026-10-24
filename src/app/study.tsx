@@ -214,6 +214,10 @@ export default function StudyScreen() {
   const rootRef = useRef<View>(null);
   const progressRef = useRef<View>(null);
   const cardRef = useRef<DisplayCardHandle>(null);
+  // DisplayCard.cycle не идемпотентен: второй вызов во время анимации
+  // перезапускает те же Animated.Value, оба колбэка срабатывают и слово
+  // озвучивается дважды. Гард живёт здесь, компонент не трогаем.
+  const cardBusyRef = useRef(false);
   const cardWrapRef = useRef<View>(null);
   const gridRef = useRef<View>(null);
   const cellNodesRef = useRef(new Map<string, View | null>());
@@ -846,20 +850,29 @@ export default function StudyScreen() {
     if (!letter) return;
     const variants = LETTER_VARIANTS[letter] ?? [];
     if (variants.length <= 1) return;
+    if (cardBusyRef.current) return;
 
     playSfx('click');
     const next = ((variantIndicesRef.current[letter] ?? 0) + 1) % variants.length;
 
+    cardBusyRef.current = true;
+    // 220 мс «уход» + 280 мс «приход». Страховка на случай, если onDone
+    // не придёт (анимация прервана) — карточка не должна залипнуть.
+    schedule(() => {
+      cardBusyRef.current = false;
+    }, 700);
+
     cardRef.current?.cycle(
       () => setVariantIdx(letter, next),
       () => {
+        cardBusyRef.current = false;
         if (activeLetterRef.current !== letter) return;
         startWord(speakWord(letter, next));
         bgGlow.value = 0.7; // мгновенная установка
         bgGlow.value = withTiming(1, { duration: 400 }); // плавный переход 0.7→1
       },
     );
-  }, [setVariantIdx, startWord, speakWord, bgGlow, hideWelcome]);
+  }, [setVariantIdx, startWord, speakWord, bgGlow, hideWelcome, schedule]);
 
   // ─── СТИХ ─────────────────────────────────────────────
   const finishRhyme = useCallback(() => {
