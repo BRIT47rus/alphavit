@@ -503,7 +503,7 @@ function WordCard({ word, runKey, emojiSize, font, celebrating, golden, winEmoji
         accessibilityLabel={`Слово ${word.text}. Нажми, чтобы услышать ещё раз`}
         style={[styles.wordCard, golden && styles.wordCardGolden]}
       >
-        {/* Точка роста — низ эмодзи: на победе он тянется вверх, не заезжая на слово и кнопку «Стих» */}
+        {/* Точка роста — низ эмодзи: на победе он тянется вверх, не заезжая на слово */}
         <Reanimated.View style={[emojiStyle, styles.emojiScaleAnchor]}>
           <Text style={{ fontSize: emojiSize, lineHeight: emojiSize * 1.15 }}>{word.emoji}</Text>
         </Reanimated.View>
@@ -596,6 +596,8 @@ export default function BuildWordScreen() {
   const wrongStreakRef = useRef(0);
   const queueRef = useRef<number[]>([]);
   const pendingTimeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  /** Победная речь («Молодец!» → слоги → слово) — отменяется отдельно от прочих таймеров */
+  const victorySpeechTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const flyingRef = useRef(false);
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const buttonRefs = useRef<Record<number, View | null>>({});
@@ -698,6 +700,31 @@ export default function BuildWordScreen() {
     transform: [{ scale: versePulse.value }],
   }));
 
+  // Появление блока кнопок победы: справа (выезд по X), на узком экране — снизу (по Y).
+  // Breakpoint: с 360 px карточка + колонка кнопок влезают в строку (iPhone SE 320 — нет).
+  const canFitSide = r.width >= 360;
+  const sideButtonsEnter = useSharedValue(reduceMotion ? 1 : 0);
+  useEffect(() => {
+    if (!celebrating) {
+      cancelAnimation(sideButtonsEnter);
+      sideButtonsEnter.value = reduceMotion ? 1 : 0;
+      return;
+    }
+    if (reduceMotion) {
+      cancelAnimation(sideButtonsEnter);
+      sideButtonsEnter.value = 1;
+      return;
+    }
+    sideButtonsEnter.value = 0;
+    sideButtonsEnter.value = withSpring(1, { damping: 10, stiffness: 160 });
+  }, [celebrating, reduceMotion, sideButtonsEnter]);
+  const sideButtonsStyle = useAnimatedStyle(() => ({
+    opacity: sideButtonsEnter.value,
+    transform: canFitSide
+      ? [{ translateX: (1 - sideButtonsEnter.value) * 20 }]
+      : [{ translateY: (1 - sideButtonsEnter.value) * 12 }],
+  }));
+
   const schedule = useCallback((fn: () => void, ms: number) => {
     const id = setTimeout(fn, ms);
     pendingTimeoutsRef.current.push(id);
@@ -707,6 +734,25 @@ export default function BuildWordScreen() {
   const clearScheduled = useCallback(() => {
     pendingTimeoutsRef.current.forEach(clearTimeout);
     pendingTimeoutsRef.current = [];
+    // Победная речь — подмножество pending; чистим и её список, чтобы id не копились
+    victorySpeechTimersRef.current = [];
+  }, []);
+
+  /**
+   * Таймер победной речи. Отменяется целиком при тапе «🎵 Стих» (2): иначе «Молодец!»
+   * и слоги, запланированные до тапа, вызовут Speech.stop() и оборвут стих.
+   */
+  const scheduleVictorySpeech = useCallback(
+    (fn: () => void, ms: number) => {
+      const id = schedule(fn, ms);
+      victorySpeechTimersRef.current.push(id);
+    },
+    [schedule],
+  );
+
+  const cancelVictorySpeech = useCallback(() => {
+    victorySpeechTimersRef.current.forEach(clearTimeout);
+    victorySpeechTimersRef.current = [];
   }, []);
 
   /** Следующее слово — случайное, без повтора текущего и трёх предыдущих (1.4) */
@@ -925,7 +971,7 @@ export default function BuildWordScreen() {
         // Звезда летит от карточки к счётчику ⭐
         launchStarFlight();
 
-        schedule(() => {
+        scheduleVictorySpeech(() => {
           Speech.stop();
           Speech.speak('Молодец! Ты собрал слово!', {
             language: 'ru-RU',
@@ -934,10 +980,10 @@ export default function BuildWordScreen() {
           });
         }, WIN_SPEECH_DELAY);
 
-        schedule(() => {
+        scheduleVictorySpeech(() => {
           let delay = 0;
           word.syllables.forEach((s) => {
-            schedule(() => {
+            scheduleVictorySpeech(() => {
               Speech.speak(s.sound, {
                 language: 'ru-RU',
                 pitch: 1.1,
@@ -947,7 +993,7 @@ export default function BuildWordScreen() {
             delay += SYL_STEP;
           });
           // Слово целиком — чтобы ребёнок услышал его собранным
-          schedule(() => {
+          scheduleVictorySpeech(() => {
             Speech.speak(word.text, {
               language: 'ru-RU',
               pitch: 1.1,
@@ -971,7 +1017,7 @@ export default function BuildWordScreen() {
         })();
       }
     },
-    [dealWord, pickNextWord, schedule, totalSlots, word, setRoundSync, reduceMotion, flashOpacity, launchStarFlight],
+    [dealWord, pickNextWord, schedule, scheduleVictorySpeech, totalSlots, word, setRoundSync, reduceMotion, flashOpacity, launchStarFlight],
   );
 
   /** Коммит слога в слот после приземления (или сразу, если полёт не нужен) */
@@ -1168,13 +1214,22 @@ export default function BuildWordScreen() {
   /** Кнопка «🎵 Стих» — прочитать стих про собранное слово */
   const handleVersePress = useCallback(() => {
     if (!word.verse) return;
+    // Победная речь ещё в очереди — снимаем её, иначе «Молодец!»/слоги оборвут стих (2)
+    cancelVictorySpeech();
     Speech.stop();
     Speech.speak(word.verse, {
       language: 'ru-RU',
       pitch: 1.1,
       rate: 0.85,
     });
-  }, [word]);
+  }, [word, cancelVictorySpeech]);
+
+  /** Кнопка «Далее ➡» — забрать звёзды-таймеры и раздать следующее слово (доступна только на празднике) */
+  const handleNextWord = useCallback(() => {
+    playSfx('click');
+    Speech.stop();
+    dealWord(pickNextWord(wordIndexRef.current));
+  }, [dealWord, pickNextWord]);
 
   // Свайп влево по области карточки — следующее слово (порог 60px, угол < 30°)
   const swipeResponder = useMemo(
@@ -1226,6 +1281,12 @@ export default function BuildWordScreen() {
   const mascotSize = r.s(r.isSmall ? 40 : 56);
   const bannerHeight = r.isWeb ? 56 : 0;
   const hintBtnSize = 44; // кнопка 💡 по ТЗ — 44px
+
+  // Кнопки победы справа от карточки: на планшете/вебе — крупнее (3.5)
+  const sideBtnMinWidth = r.s(r.isTablet || r.isWeb ? 150 : 112);
+  const sideBtnMinHeight = Math.max(44, r.s(r.isTablet ? 52 : 48)); // тап-зона не меньше 44
+  const sideBtnFont = r.s(r.isSmall ? 17 : r.isTablet ? 20 : 16);
+  const sideBtnPadH = r.s(14);
   // Маскот живёт ВЫШЕ ряда кнопок слогов (не перекрывает их даже на маленьких экранах)
   const mascotBottom = (r.isSmall ? 16 : 24) + buttonH + bannerHeight;
 
@@ -1325,58 +1386,89 @@ export default function BuildWordScreen() {
 
         {/* Эмодзи-карточка: тап — услышать слово ещё раз; свайп влево — другое слово */}
         <View style={styles.emojiArea} {...swipeResponder.panHandlers}>
-          {/* «Далее» — переход только вручную, стих можно дослушать (1.1) */}
-          {celebrating && (
-            <View style={styles.nextButtonRow}>
-              <TouchableOpacity
-                style={styles.nextButton}
-                onPress={() => {
-                  playSfx('click');
-                  Speech.stop();
-                  dealWord(pickNextWord(wordIndexRef.current));
+          {/* Победа: карточка слева, кнопки справа колонкой.
+              Узкий экран (< 360) — кнопки под карточкой в одну строку (canFitSide) */}
+          <View
+            style={[
+              styles.winRow,
+              { maxWidth: r.contentMaxWidth, paddingHorizontal: r.s(12) },
+              canFitSide ? { gap: r.s(10) } : [styles.winRowStacked, { gap: r.s(8) }],
+            ]}
+          >
+            <View style={styles.winCardColumn}>
+              <WordCard
+                word={word}
+                runKey={wordIndex}
+                emojiSize={emojiSize}
+                font={cardFont}
+                celebrating={celebrating}
+                golden={isGolden}
+                winEmojiScale={winEmojiScale}
+                reduceMotion={reduceMotion}
+                onPress={handleWordPress}
+                innerRef={(el) => {
+                  cardRef.current = el;
                 }}
-                accessibilityRole="button"
-                accessibilityLabel="Следующее слово"
-              >
-                <Text style={styles.nextButtonText}>Далее ➡</Text>
-              </TouchableOpacity>
+              />
+              {/* Бейдж «золотого» слова — над карточкой (движется вместе с ней) */}
+              {goldenBadge && (
+                <View pointerEvents="none" style={styles.goldBadgeRow}>
+                  <Reanimated.View style={[styles.goldBadge, goldStyle]}>
+                    <Text style={styles.goldBadgeText}>🏆 +2 ⭐</Text>
+                  </Reanimated.View>
+                </View>
+              )}
             </View>
-          )}
-          <WordCard
-            word={word}
-            runKey={wordIndex}
-            emojiSize={emojiSize}
-            font={cardFont}
-            celebrating={celebrating}
-            golden={isGolden}
-            winEmojiScale={winEmojiScale}
-            reduceMotion={reduceMotion}
-            onPress={handleWordPress}
-            innerRef={(el) => {
-              cardRef.current = el;
-            }}
-          />
-          {/* Стих про собранное слово — только на празднике; пульсирует 3 раза (2.2) */}
-          {celebrating && word.verse && (
-            <Reanimated.View style={versePulseStyle}>
-              <TouchableOpacity
-                style={[styles.verseButton, { marginTop: r.s(10) }]}
-                onPress={handleVersePress}
-                accessibilityRole="button"
-                accessibilityLabel="Послушать стих про слово"
+
+            {/* «🎵 Стих» сверху, «Далее ➡» снизу (в узком варианте — в ряд) — только на празднике */}
+            {celebrating && (
+              <Reanimated.View
+                style={[
+                  styles.winButtonsColumn,
+                  canFitSide
+                    ? { minWidth: sideBtnMinWidth, gap: r.s(8) }
+                    : [styles.winButtonsRowCompact, { gap: r.s(8) }],
+                  sideButtonsStyle,
+                ]}
               >
-                <Text style={styles.verseButtonText}>🎵 Стих</Text>
-              </TouchableOpacity>
-            </Reanimated.View>
-          )}
-          {/* Бейдж «золотого» слова — над карточкой */}
-          {goldenBadge && (
-            <View pointerEvents="none" style={styles.goldBadgeRow}>
-              <Reanimated.View style={[styles.goldBadge, goldStyle]}>
-                <Text style={styles.goldBadgeText}>🏆 +2 ⭐</Text>
+                {word.verse && (
+                  <Reanimated.View style={versePulseStyle}>
+                    <TouchableOpacity
+                      style={[
+                        styles.sideButton,
+                        { minHeight: sideBtnMinHeight, paddingHorizontal: sideBtnPadH },
+                      ]}
+                      onPress={handleVersePress}
+                      accessibilityRole="button"
+                      accessibilityLabel="Послушать стих про слово"
+                    >
+                      <Text style={[styles.sideButtonText, { fontSize: sideBtnFont }]}>🎵 Стих</Text>
+                    </TouchableOpacity>
+                  </Reanimated.View>
+                )}
+                <TouchableOpacity
+                  style={[
+                    styles.sideButton,
+                    styles.sideButtonPrimary,
+                    { minHeight: sideBtnMinHeight, paddingHorizontal: sideBtnPadH },
+                  ]}
+                  onPress={handleNextWord}
+                  accessibilityRole="button"
+                  accessibilityLabel="Следующее слово"
+                >
+                  <Text
+                    style={[
+                      styles.sideButtonText,
+                      styles.sideButtonPrimaryText,
+                      { fontSize: sideBtnFont },
+                    ]}
+                  >
+                    Далее ➡
+                  </Text>
+                </TouchableOpacity>
               </Reanimated.View>
-            </View>
-          )}
+            )}
+          </View>
         </View>
 
         {/* Слоты под слоги (тап по заполненному — вернуть слог) */}
@@ -1542,6 +1634,57 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  // Победа: карточка + кнопки. В сторону (row) по умолчанию, на узком экране — column.
+  winRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+  },
+  winRowStacked: {
+    flexDirection: 'column',
+  },
+  winCardColumn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 1,
+  },
+  winButtonsColumn: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    justifyContent: 'center',
+  },
+  // Узкий экран (< 360): кнопки под карточкой в одну строку, компактно (3.3)
+  winButtonsRowCompact: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // Вторичная кнопка («🎵 Стих») — светлая с золотой обводкой
+  sideButton: {
+    minHeight: 44,
+    paddingVertical: 8,
+    borderRadius: SIZES.radiusLg,
+    backgroundColor: APP_THEME.surface,
+    borderWidth: 2,
+    borderColor: APP_THEME.accentGold,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...SIZES.shadowSm,
+  },
+  // Главная кнопка («Далее ➡») — зелёная, как «Далее» в «Мозаике»
+  sideButtonPrimary: {
+    backgroundColor: APP_THEME.accentGreen,
+    borderColor: APP_THEME.accentGreen,
+    ...SIZES.shadowMd,
+  },
+  sideButtonText: {
+    fontWeight: 'bold',
+    color: APP_THEME.textPrimary,
+  },
+  sideButtonPrimaryText: {
+    color: APP_THEME.surface,
+  },
   wordCard: {
     alignItems: 'center',
     backgroundColor: APP_THEME.surface,
@@ -1581,7 +1724,7 @@ const styles = StyleSheet.create({
   },
   goldBadgeRow: {
     position: 'absolute',
-    top: 59, // под кнопкой «Далее ➡» (52 + 7) — оба видны только на празднике
+    top: -30, // над карточкой: бейдж привязан к карточке, а не к области экрана
     left: 0,
     right: 0,
     alignItems: 'center',
@@ -1734,40 +1877,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: 'bold',
     color: APP_THEME.accentOrange,
-  },
-  verseButton: {
-    height: 48,
-    justifyContent: 'center',
-    backgroundColor: APP_THEME.surface,
-    borderRadius: SIZES.radiusRound,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderWidth: 3,
-    borderColor: APP_THEME.accentGold,
-    ...SIZES.shadowSm,
-  },
-  verseButtonText: {
-    fontWeight: 'bold',
-    fontSize: 18,
-    color: APP_THEME.textPrimary,
-  },
-
-  // Зелёная кнопка «Далее ➡» на празднике (1.1)
-  nextButtonRow: {
-    alignItems: 'center',
-    paddingVertical: 8,
-    height: 52,
-  },
-  nextButton: {
-    backgroundColor: APP_THEME.accentGreen,
-    paddingHorizontal: 32,
-    paddingVertical: 10,
-    borderRadius: SIZES.radiusRound,
-    ...SIZES.shadowMd,
-  },
-  nextButtonText: {
-    color: APP_THEME.surface,
-    fontWeight: 'bold',
-    fontSize: 18,
   },
 });
