@@ -25,6 +25,7 @@ import AdBanner from '../components/AdBanner';
 import Confetti from '../components/study/Confetti';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Image, StyleSheet, SafeAreaView, TouchableOpacity, Modal } from 'react-native';
+import Svg, { Defs, ClipPath, Path, Image as SvgImage } from 'react-native-svg';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -56,6 +57,7 @@ import {
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { LETTER_COLORS } from '../utils/studyColors';
+import { generatePiecePath, tabDepthFor } from '../utils/mosaicPath';
 import {
   MOSAIC_IMAGES,
   makePieces,
@@ -80,28 +82,97 @@ function PieceFace({
   row,
   col,
   size,
-  radius,
+  uid,
+  hint = false,
+  outline = false,
 }: {
   source: number;
   n: number;
   row: number;
   col: number;
+  /** Сторона тела кусочка (без выступов) */
   size: number;
-  radius: number;
+  /** Уникальный префикс id для clipPath (cell-3, tray-3, fly-…) */
+  uid: string;
+  /** Подсказка 💡 — золотой контур */
+  hint?: boolean;
+  /** Тонкий контур (лоток и летящий кусочек — чтобы форма читалась на фоне) */
+  outline?: boolean;
 }) {
+  // Пазловая форма: тело size×size, выступы выходят за него на tab с каждой стороны
+  const tab = tabDepthFor(size);
+  const box = size + tab * 2;
+  const path = useMemo(() => generatePiecePath(row, col, n, size), [row, col, n, size]);
+  const clipId = `mosaic-clip-${uid}`;
   return (
-    <View style={{ width: size, height: size, overflow: 'hidden', borderRadius: radius }}>
-      <Image
-        source={source}
-        style={{
-          width: size * n,
-          height: size * n,
-          marginLeft: -col * size,
-          marginTop: -row * size,
-        }}
-        resizeMode="stretch"
+    <Svg width={box} height={box} viewBox={`0 0 ${box} ${box}`}>
+      <Defs>
+        <ClipPath id={clipId}>
+          <Path d={path} transform={`translate(${tab}, ${tab})`} />
+        </ClipPath>
+      </Defs>
+      {/* Картинка в координатах всего пазла: под выступом лежат пиксели соседней
+          ячейки, поэтому при сборке швы не видны */}
+      <SvgImage
+        href={source}
+        x={tab - col * size}
+        y={tab - row * size}
+        width={size * n}
+        height={size * n}
+        preserveAspectRatio="none"
+        clipPath={`url(#${clipId})`}
       />
-    </View>
+      {(hint || outline) && (
+        <Path
+          d={path}
+          transform={`translate(${tab}, ${tab})`}
+          fill="none"
+          stroke={hint ? APP_THEME.accentGold : APP_THEME.mosaicCellBorder}
+          strokeWidth={hint ? 3 : 2}
+          strokeLinejoin="round"
+        />
+      )}
+    </Svg>
+  );
+}
+
+/** Пустая ячейка холста: пунктирный пазловый контур (или заливка/вспышка) */
+function CellShape({
+  n,
+  row,
+  col,
+  size,
+  fill,
+  stroke,
+  strokeWidth = 2,
+  dashed = false,
+}: {
+  n: number;
+  row: number;
+  col: number;
+  size: number;
+  fill?: string;
+  stroke?: string;
+  strokeWidth?: number;
+  dashed?: boolean;
+}) {
+  const tab = tabDepthFor(size);
+  const box = size + tab * 2;
+  const path = useMemo(() => generatePiecePath(row, col, n, size), [row, col, n, size]);
+  const dash = Math.max(4, Math.round(size * 0.07));
+  const dashGap = Math.max(3, Math.round(size * 0.05));
+  return (
+    <Svg width={box} height={box} viewBox={`0 0 ${box} ${box}`}>
+      <Path
+        d={path}
+        transform={`translate(${tab}, ${tab})`}
+        fill={fill ?? 'none'}
+        stroke={stroke ?? 'none'}
+        strokeWidth={stroke ? strokeWidth : 0}
+        strokeDasharray={dashed ? `${dash},${dashGap}` : undefined}
+        strokeLinejoin="round"
+      />
+    </Svg>
   );
 }
 
@@ -151,7 +222,7 @@ const BoardCell = React.memo(function BoardCell({
   }, [placed, reduceMotion, fill, flash]);
 
   // Пульс правильной ячейки, пока её кусочек тащат (reduceMotion — без пульса,
-  // золотой контур остаётся статичным через стили cellHint)
+  // золотой контур остаётся статичным: CellShape со stroke = accentGold)
   useEffect(() => {
     if (!hinted || reduceMotion) {
       cancelAnimation(pulse);
@@ -177,23 +248,48 @@ const BoardCell = React.memo(function BoardCell({
   const flashStyle = useAnimatedStyle(() => ({ opacity: flash.value }));
   const pulseStyle = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
 
+  // Контейнер ячейки больше самой ячейки на пазловые выступы с двух сторон
+  const tab = tabDepthFor(size);
+  const box = size + tab * 2;
+
   return (
     <Reanimated.View
-      style={[
-        styles.cell,
-        hinted && styles.cellHint,
-        { left: x, top: y, width: size, height: size },
-        pulseStyle,
-      ]}
+      style={[styles.cellBox, { left: x - tab, top: y - tab, width: box, height: box }, pulseStyle]}
       accessibilityLabel={placed ? 'Кусочек на месте' : 'Пустая ячейка'}
     >
+      {!placed && (
+        <CellShape
+          n={n}
+          row={piece.row}
+          col={piece.col}
+          size={size}
+          fill={hinted ? APP_THEME.mosaicHintGlow : APP_THEME.mosaicCellFill}
+          stroke={hinted ? APP_THEME.accentGold : APP_THEME.mosaicCellBorder}
+          dashed={!hinted}
+        />
+      )}
       {placed && (
-        <Reanimated.View style={fillStyle}>
-          <PieceFace source={source} n={n} row={piece.row} col={piece.col} size={size} radius={4} />
+        <Reanimated.View style={[StyleSheet.absoluteFill, fillStyle]}>
+          <PieceFace
+            source={source}
+            n={n}
+            row={piece.row}
+            col={piece.col}
+            size={size}
+            uid={`cell-${piece.id}`}
+          />
         </Reanimated.View>
       )}
       {placed && !reduceMotion && (
-        <Reanimated.View pointerEvents="none" style={[styles.cellFlash, flashStyle]} />
+        <Reanimated.View pointerEvents="none" style={[StyleSheet.absoluteFill, flashStyle]}>
+          <CellShape
+            n={n}
+            row={piece.row}
+            col={piece.col}
+            size={size}
+            fill={APP_THEME.flashWhite}
+          />
+        </Reanimated.View>
       )}
     </Reanimated.View>
   );
@@ -244,6 +340,7 @@ const TrayPieceView = React.memo(function TrayPieceView({
 }: TrayPieceProps) {
   const hostRef = useRef<Measurable | null>(null);
   const id = piece.id;
+  const tab = tabDepthFor(size);
 
   // Подсказка 💡 — мягкий золотой пульс кусочка (без него — статичный контур)
   const hintPulse = useSharedValue(1);
@@ -320,14 +417,30 @@ const TrayPieceView = React.memo(function TrayPieceView({
         pointerEvents={hidden ? 'none' : 'auto'}
         style={[
           styles.trayPiece,
-          hinted && styles.trayPieceHint,
           { width: size, height: size, opacity: hidden ? 0 : 1 },
         ]}
         accessibilityRole="image"
         accessibilityLabel="Кусочек картинки — перетащи на холст"
       >
-        <Reanimated.View style={[hintStyle, { width: size, height: size }]}>
-          <PieceFace source={source} n={n} row={piece.row} col={piece.col} size={size} radius={6} />
+        {/* Бокс с выступами центрирован по хосту: масштаб пульса идёт от центра
+            кусочка, а measureInWindow продолжает мерить ровно size×size */}
+        <Reanimated.View
+          style={[
+            styles.trayPieceBox,
+            hintStyle,
+            { left: -tab, top: -tab, width: size + tab * 2, height: size + tab * 2 },
+          ]}
+        >
+          <PieceFace
+            source={source}
+            n={n}
+            row={piece.row}
+            col={piece.col}
+            size={size}
+            uid={`tray-${id}`}
+            hint={hinted}
+            outline
+          />
         </Reanimated.View>
       </View>
     </GestureDetector>
@@ -421,7 +534,9 @@ export default function MosaicScreen() {
   const topBarH = r.s(r.isSmall ? 44 : 52);
   const bannerHeight = r.isWeb ? 56 : 0;
   const availW = r.width - paddingH * 2;
-  const availH = r.height - topBarH - paddingH - bannerHeight;
+  // из высоты вычитаем ещё и вертикальные отступы content (SIZES.paddingSm ×2),
+  // иначе на iPhone SE холст + лоток вылезают за экран
+  const availH = r.height - topBarH - paddingH - bannerHeight - SIZES.paddingSm * 2;
 
   const plan = useMemo(
     () =>
@@ -802,6 +917,8 @@ export default function MosaicScreen() {
   }));
 
   const dragPiece = drag ? shuffled.find((p) => p.id === drag.id) ?? null : null;
+  /** Пазловые выступы летящего кусочка (бокс больше хоста на 2·tab) */
+  const flyTab = drag ? tabDepthFor(drag.size) : 0;
 
   const chipMinW = r.s(r.isSmall ? 52 : 68);
   const chipValueSize = r.isSmall ? 16 : 18;
@@ -917,8 +1034,10 @@ export default function MosaicScreen() {
                 ))}
               </View>
 
-              {/* Лоток с перемешанными кусочками */}
-              <View style={[styles.tray, { gap }]}>
+              {/* Лоток с перемешанными кусочками. paddingVertical = глубина
+                  пазлового выступа: бокс лотка вмещает выступы верхнего и
+                  нижнего ряда, поэтому они не наезжают на холст */}
+              <View style={[styles.tray, { gap, paddingVertical: tabDepthFor(pieceSize) }]}>
                 {shuffled.map((p) => (
                   <TrayPieceView
                     key={`${word.text}-${p.id}`}
@@ -967,14 +1086,25 @@ export default function MosaicScreen() {
                     flyScaleStyle,
                   ]}
                 >
-                  <PieceFace
-                    source={word.image}
-                    n={level}
-                    row={dragPiece.row}
-                    col={dragPiece.col}
-                    size={drag.size}
-                    radius={6}
-                  />
+                  <View
+                    style={{
+                      position: 'absolute',
+                      left: -flyTab,
+                      top: -flyTab,
+                      width: drag.size + flyTab * 2,
+                      height: drag.size + flyTab * 2,
+                    }}
+                  >
+                    <PieceFace
+                      source={word.image}
+                      n={level}
+                      row={dragPiece.row}
+                      col={dragPiece.col}
+                      size={drag.size}
+                      uid={`fly-${dragPiece.id}`}
+                      outline
+                    />
+                  </View>
                 </Reanimated.View>
               </Reanimated.View>
             )}
@@ -1100,28 +1230,10 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.glassLight,
     ...SIZES.shadowMd,
   },
-  cell: {
+  // Контейнер ячейки: на cellSize + пазловые выступы с двух сторон.
+  // Без рамки/фона/overflow — форму рисует SVG (CellShape / PieceFace)
+  cellBox: {
     position: 'absolute',
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    borderColor: APP_THEME.mosaicCellBorder,
-    borderRadius: 6,
-    backgroundColor: APP_THEME.mosaicCellFill,
-    overflow: 'hidden',
-  },
-  cellHint: {
-    borderStyle: 'solid',
-    borderColor: APP_THEME.accentGold,
-    backgroundColor: APP_THEME.mosaicHintGlow,
-  },
-  cellFlash: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: APP_THEME.flashWhite,
-    borderRadius: 4,
   },
 
   tray: {
@@ -1131,13 +1243,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'stretch',
   },
-  trayPiece: {
-    ...SIZES.shadowMd,
-    backgroundColor: APP_THEME.surface,
-  },
-  trayPieceHint: {
-    // золотое свечение (без рамки: border съедал бы место у картинки)
-    boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius: 12, color: APP_THEME.mosaicHintGlow }],
+  // Хост кусочка — ровно size×size (по нему меряется старт drag).
+  // Фон/рамку/тень не рисуем: форма пазла уже непрозрачная, а квадратная
+  // подложка выдавала бы «плитку» под выступами
+  trayPiece: {},
+  trayPieceBox: {
+    position: 'absolute',
   },
 
   // Подсказка-текст на первой игре (этап 4)
@@ -1172,10 +1283,6 @@ const styles = StyleSheet.create({
   },
   flyPiece: {
     position: 'absolute',
-    ...SIZES.shadowXl,
-    backgroundColor: APP_THEME.surface,
-    borderRadius: 6,
-    overflow: 'hidden',
   },
 
   // ─── Карточка победы ────────────────────────────────────

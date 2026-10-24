@@ -6,6 +6,8 @@
  * файлу: КОТ — k2.jpg, ДОМ — d1.jpeg и т. д.
  */
 
+import { tabDepthFor } from '../utils/mosaicPath';
+
 export type MosaicLevel = 2 | 3 | 4; // размер сетки (N×N)
 
 export type MosaicImage = {
@@ -95,10 +97,21 @@ export type MosaicLayoutPlan = {
 };
 
 /**
- * Подбираем размеры: холст — квадрат по центру, лоток внизу.
- * boardSize = min(availW, availH*0.55), но если лотку с кусочками (мин. ~44 px)
- * не хватает места — уменьшаем холст, пока всё не влезет.
- * На крупных экранах лоток — не больше 2 рядов (ребёнку легко дотянуться).
+ * Подбираем размеры: холст — крупный квадрат по центру, лоток внизу.
+ *
+ * Холст стараемся сделать максимально большим: до 98 % доступной ширины
+ * и до 68 % высоты (но не больше, чем нужно для ячейки minCell), а лотку
+ * отдаём остаток. Куски в лотке намеренно МЕНЬШЕ ячейки поля (~72 %):
+ * при snap кусочек «вырастает» до размера ячейки (targetScale = cell/ps).
+ *
+ * Если лоток не влезает по высоте — сначала уменьшаем кусочки (0.72 → 0.62
+ * → 0.55 от ячейки), и только потом сам холст. Так на маленьких экранах
+ * (iPhone SE, landscape) картинка остаётся крупной, а лоток ужимается.
+ * `gap` в лотке равен глубине пазлового выступа (0.2 от кусочка, не меньше
+ * 4 px): иначе выступ соседа наезжал бы на картинку кусочка рядом. Высота
+ * лотка в расчёте включает выступы (2 × tabDepth) — в экране лоток получает
+ * `paddingVertical: tabDepth`, чтобы выступы верхнего/нижнего ряда не
+ * наезжали на холст.
  */
 export function computeMosaicLayout(
   count: number,
@@ -107,34 +120,79 @@ export function computeMosaicLayout(
   minCell: number,
   idealPiece: number,
 ): MosaicLayoutPlan {
-  const gap = 8;
-  const boardCeil = Math.min(availW, availH * 0.55);
-  const boardFloor = Math.max(minCell * 2, Math.min(availW, availH * 0.3));
+  const level = Math.max(1, Math.round(Math.sqrt(Math.max(count, 1))));
+  const W = Math.max(1, availW);
+  const H = Math.max(1, availH);
 
-  const fitTray = (maxTrayH: number) => {
-    let piece = Math.min(idealPiece, Math.floor((availW - gap) / 1) - gap); // не шире экрана
-    piece = Math.max(44, piece);
-    for (; piece >= 44; piece -= 4) {
-      const perRow = Math.max(1, Math.min(count, Math.floor((availW + gap) / (piece + gap))));
-      const rows = Math.ceil(count / perRow);
-      if (rows > 2 && piece > 44) continue; // на широких экранах держим лоток ≤ 2 рядов
-      const trayH = rows * piece + (rows + 1) * gap;
-      if (trayH <= maxTrayH) return { piece, rows, perRow, trayH };
-    }
-    // совсем тесно — один ряд мелких кусочков, сколько влезет по ширине
-    const perRow = Math.max(1, Math.min(count, Math.floor((availW + gap) / (44 + gap))));
-    const rows = Math.ceil(count / perRow);
-    return { piece: 44, rows, perRow, trayH: rows * 44 + (rows + 1) * gap };
+  /** gap в лотке — не меньше глубины пазлового выступа (иначе кусочки наезжают) */
+  const gapFor = (piece: number) => Math.max(4, Math.ceil(tabDepthFor(piece)));
+
+  /** Лоток под данный размер кусочка: сколько в ряду, сколько рядов, высота */
+  const trayFor = (piece: number) => {
+    const gap = gapFor(piece);
+    const cap = Math.max(1, Math.floor((W + gap) / (piece + gap)));
+    const capCount = Math.max(1, Math.min(count, cap));
+    const rows = Math.ceil(count / capCount);
+    // ряды выравниваем: 4 куска при ёмкости 3 — это 2+2, а не 3+1
+    const perRow = Math.max(1, Math.min(cap, Math.ceil(count / rows)));
+    // (rows + 1) * gap — запас на округления flexWrap и «дыхание» лотка,
+    // 2 * tabDepth — пазловые выступы торчат за сетку лотка сверху и снизу
+    const trayH = rows * piece + (rows + 1) * gap + 2 * tabDepthFor(piece);
+    return { piece, gap, rows, perRow, trayH };
   };
 
-  // стартуем с потолка холста и «уступаем» место лотку по 16 px
-  for (let board = boardCeil; board >= boardFloor; board -= 16) {
-    const trayMaxH = availH - board - gap * 2;
-    const t = fitTray(Math.max(trayMaxH, 60));
-    if (t.trayH <= availH - board - gap * 2 + 1 || board === boardFloor) {
-      return { boardSize: Math.floor(board), pieceSize: t.piece, gap, rows: t.rows, perRow: t.perRow };
+  // Потолок холста: до 68 % высоты, до 98 % ширины, не крупнее «5 ячеек minCell»
+  const boardCeil = Math.min(H * 0.68, W * 0.98, minCell * level * 5);
+  // Пол: ячейка не мельче minCell
+  const boardFloor = Math.min(boardCeil, Math.max(minCell * level, 88));
+
+  // Доля от ячейки для кусочка в лотке: обычная, затем всё компактнее
+  const PIECE_SCALES = [0.72, 0.62, 0.55];
+  const MIN_PIECE = 30;
+
+  /** Лучший вариант под этот размер холста или null, если лоток не влезает */
+  const fit = (board: number) => {
+    const cell = board / level;
+    for (const scale of PIECE_SCALES) {
+      let piece = Math.max(MIN_PIECE, Math.min(Math.floor(cell * scale), idealPiece));
+      let t = trayFor(piece);
+      // мелочь (2×2 / 3×3): если все куски почти влезают в один ряд —
+      // чуть уменьшаем их, чтобы лоток не разъезжался на два ряда
+      if (count <= 9 && t.rows > 1 && t.rows <= 2) {
+        const gap = gapFor(piece);
+        const oneRow = Math.floor((W - (count - 1) * gap) / count);
+        if (oneRow >= MIN_PIECE && oneRow >= piece * 0.85) {
+          piece = oneRow;
+          t = trayFor(piece);
+        }
+      }
+      if (board + t.trayH <= H) return t;
+    }
+    return null;
+  };
+
+  // Идём от самого крупного холста вниз: первый вариант, который влез, — лучший
+  for (let board = boardCeil; board >= boardFloor; board -= 4) {
+    const t = fit(board);
+    if (t) {
+      return {
+        boardSize: Math.floor(board),
+        pieceSize: t.piece,
+        gap: t.gap,
+        rows: t.rows,
+        perRow: t.perRow,
+      };
     }
   }
-  const t = fitTray(availH - boardFloor - gap * 2);
-  return { boardSize: Math.floor(boardFloor), pieceSize: t.piece, gap, rows: t.rows, perRow: t.perRow };
+
+  // Совсем тесно (крошечный landscape): минимальный холст и мелкий лоток
+  const board = Math.max(minCell * level, Math.min(boardFloor, W));
+  const t = trayFor(MIN_PIECE);
+  return {
+    boardSize: Math.floor(board),
+    pieceSize: t.piece,
+    gap: t.gap,
+    rows: t.rows,
+    perRow: t.perRow,
+  };
 }
