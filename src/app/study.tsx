@@ -43,6 +43,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import {
   Animated as RNAnimated,
+  type LayoutChangeEvent,
   SafeAreaView,
   StyleSheet,
   Text,
@@ -101,8 +102,24 @@ export default function StudyScreen() {
   const contentMaxW = r.contentMaxWidth;
   const contentW = Math.min(r.width, contentMaxW);
 
-  const lettersPerRow = r.isWeb ? 7 : r.isTablet ? 11 : r.isSmall ? 7 : 9;
-  const rows = Math.ceil(ALPHABET.length / lettersPerRow);
+  // ─── HEADER BLOCK (замеры) ────────────────────────────
+  // Высоты FilterBar и блока кнопок — единственный источник правды; они
+  // приходят из onLayout. Дефолты нужны только до первого замера (один
+  // кадр), иначе gridH считался бы «без шапки» и сетка наезжала на кнопки.
+  const filterBarRef = useRef<View>(null);
+  const controlsRef = useRef<View>(null);
+  const filterBarHRef = useRef(0);
+  const controlsHRef = useRef(0);
+  const [, bumpHeaderLayout] = useState(0);
+
+  const headerPadTop = r.s(4);
+  const headerPadBottom = r.s(4);
+  const headerGap = r.s(6);
+  const filterBarH = filterBarHRef.current || r.s(r.isSmall ? 40 : 48);
+  const controlsH = controlsHRef.current || r.s(r.isSmall ? 48 : 56);
+  const headerBlockH = filterBarH + controlsH + headerPadTop + headerPadBottom + headerGap;
+
+  const baseLettersPerRow = r.isWeb ? 7 : r.isTablet ? 11 : r.isSmall ? 7 : 9;
   const gap = r.isWeb ? 10 : r.isSmall ? 2 : r.s(3);
 
   const cardRatio = r.isWeb ? 0.3 : 0.25;
@@ -111,12 +128,40 @@ export default function StudyScreen() {
   const rightColW = (contentW - paddingH * 2) * gridRatio - gapBetweenCols;
 
   const bannerHeight = r.isWeb ? 56 : 0;
-  const gridH = r.height - topBarH - paddingV * 2 - bannerHeight - (r.isWeb ? 24 : 0);
+  const gridH = Math.max(
+    0,
+    r.height
+      - topBarH
+      - headerBlockH
+      - paddingV * 2
+      - bannerHeight
+      - (r.isWeb ? 24 : 0)
+      - r.s(8),
+  );
 
-  const cellByW = (rightColW - lettersPerRow * gap) / lettersPerRow;
-  const cellByH = (gridH - rows * gap) / rows;
+  // Колонки: базовое число, но если ячейка не проходит по высоте даже в
+  // MIN_CELL (телефон в landscape), добавляем колонки — рядов меньше,
+  // ячейки крупнее. На обычных экранах базовое число не меняется.
+  const fitGrid = (perRow: number) => {
+    const rowCount = Math.ceil(ALPHABET.length / perRow);
+    const cellW = (rightColW - perRow * gap) / perRow;
+    const cellH = (gridH - rowCount * gap) / rowCount;
+    return { perRow, rows: rowCount, size: Math.min(cellW, cellH) };
+  };
+  let gridFit = fitGrid(baseLettersPerRow);
+  if (gridFit.size < MIN_CELL) {
+    for (let candidate = baseLettersPerRow + 1; candidate <= 13; candidate++) {
+      const next = fitGrid(candidate);
+      if (next.size > gridFit.size) gridFit = next;
+    }
+  }
+  const lettersPerRow = gridFit.perRow;
+
   const maxCellSize = r.isWeb ? 150 : r.isTablet ? 100 : 999;
-  const cellSize = Math.max(MIN_CELL, Math.min(Math.floor(Math.min(cellByW, cellByH)), maxCellSize));
+  // MIN_CELL — ориентир: если места меньше, ячейку уменьшаем (иначе буквы
+  // обрежутся), а тап-зону добирает hitSlop до MIN_TAP.
+  const cellSize = Math.max(1, Math.min(Math.floor(gridFit.size), maxCellSize));
+
   const cellFont = Math.floor(cellSize * 0.55);
   const cellRadius = cellSize * 0.28;
   const hitSlop = Math.max(0, Math.ceil((MIN_TAP - cellSize) / 2));
@@ -155,6 +200,8 @@ export default function StudyScreen() {
   const rootRef = useRef<View>(null);
   const progressRef = useRef<View>(null);
   const cardRef = useRef<DisplayCardHandle>(null);
+  const cardWrapRef = useRef<View>(null);
+  const gridRef = useRef<View>(null);
   const cellNodesRef = useRef(new Map<string, View | null>());
   const cellLayoutsRef = useRef(new Map<string, BoxLayout>());
   const hintsRef = useRef<HintFlags>({ letter: false, image: false });
@@ -195,7 +242,6 @@ export default function StudyScreen() {
   const rhymeTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   const [hintsLoaded, setHintsLoaded] = useState(false);
-  const [cardColumnPos, setCardColumnPos] = useState<BoxLayout | null>(null);
   const [letterHint, setLetterHint] = useState<Pos | null>(null);
   const [letterHintVisible, setLetterHintVisible] = useState(false);
   const [imageHint, setImageHint] = useState<Pos | null>(null);
@@ -274,6 +320,14 @@ export default function StudyScreen() {
     p.loop = true;
     p.muted = true;
   });
+
+  // useVideoPlayer пересоздаёт плеер при смене источника (новый объект на каждую
+  // видео-букву и на скрытие welcome). Если держать плееры в deps useFocusEffect,
+  // его cleanup срабатывает на каждом таком пересоздании — а cleanup глушит речь
+  // (Speech.stop()), и озвучка буквы обрывалась через кадр после тапа.
+  // Поэтому доступ к плеерам из focus-эффекта — только через ref.
+  const playersRef = useRef({ cellPlayer, expandedPlayer, welcomePlayer });
+  playersRef.current = { cellPlayer, expandedPlayer, welcomePlayer };
 
   // Автоскрытие приветственного видео
   const hideWelcome = useCallback(() => {
@@ -375,20 +429,35 @@ export default function StudyScreen() {
   }, []);
 
   // ─── ПОДСКАЗКА НА КАРТИНКУ (ПОСЛЕ ПЕРВОГО КЛИКА) ────
+  // Подсказки теперь рендерятся в корне экрана (а не внутри content/grid):
+  // contentWrapper обрезает сетку по overflow, поэтому координаты считаем
+  // от root через measureInWindow — визуально подсказка там же, где была.
+  const showImageHint = useCallback(
+    (pos: Pos) => {
+      setImageHint(pos);
+      setImageHintVisible(true);
+      Speech.speak('Нажми на картинку!', { language: 'ru-RU', pitch: 1.0, rate: 0.85 });
+      schedule(() => setImageHintVisible(false), HINT_DURATION);
+    },
+    [schedule],
+  );
+
   const maybeShowImageHint = useCallback(() => {
     if (hintsRef.current.image) return;
-    if (!cardColumnPos) return;
-    hintsRef.current = { ...hintsRef.current, image: true };
-    saveJson(HINT_KEY, hintsRef.current);
-    const pos = {
-      left: cardColumnPos.x + cardColumnPos.width / 2 - HINT_HALF,
-      top: cardColumnPos.y - HINT_OFFSET,
-    };
-    setImageHint(pos);
-    setImageHintVisible(true);
-    Speech.speak('Нажми на картинку!', { language: 'ru-RU', pitch: 1.0, rate: 0.85 });
-    schedule(() => setImageHintVisible(false), HINT_DURATION);
-  }, [cardColumnPos, schedule]);
+    (async () => {
+      const [root, card] = await Promise.all([
+        measure(rootRef.current),
+        measure(cardWrapRef.current),
+      ]);
+      if (!root || !card || hintsRef.current.image) return;
+      hintsRef.current = { ...hintsRef.current, image: true };
+      saveJson(HINT_KEY, hintsRef.current);
+      showImageHint({
+        left: card.x - root.x + card.width / 2 - HINT_HALF,
+        top: card.y - root.y - HINT_OFFSET,
+      });
+    })();
+  }, [showImageHint]);
 
   useEffect(() => {
     const progressTo = studied.size / ALPHABET.length;
@@ -410,14 +479,15 @@ export default function StudyScreen() {
       return () => {
         Speech.stop();
         clearRhymeTimers();
+        const players = playersRef.current;
         try {
-          cellPlayer?.pause();
+          players.cellPlayer?.pause();
         } catch {}
         try {
-          expandedPlayer?.pause();
+          players.expandedPlayer?.pause();
         } catch {}
         try {
-          welcomePlayer?.pause();
+          players.welcomePlayer?.pause();
         } catch {}
         bgGlow.value = withTiming(0, { duration: 300 });
         // Сбрасываем приветственное видео, чтобы при возврате оно показалось заново
@@ -427,7 +497,7 @@ export default function StudyScreen() {
           welcomeHideTimerRef.current = null;
         }
       };
-    }, [cellPlayer, expandedPlayer, welcomePlayer, bgGlow, clearRhymeTimers]),
+    }, [bgGlow, clearRhymeTimers]),
   );
 
   useEffect(() => {
@@ -598,14 +668,21 @@ export default function StudyScreen() {
       if (hintsRef.current.letter) return;
       const layout = cellLayoutsRef.current.get(letter);
       if (!layout) return;
-      hintsRef.current = { ...hintsRef.current, letter: true };
-      saveJson(HINT_KEY, hintsRef.current);
-      setLetterHint({
-        left: layout.x + layout.width / 2 - HINT_HALF,
-        top: layout.y - HINT_OFFSET,
-      });
-      setLetterHintVisible(true);
-      schedule(() => setLetterHintVisible(false), HINT_DURATION);
+      (async () => {
+        const [root, grid] = await Promise.all([
+          measure(rootRef.current),
+          measure(gridRef.current),
+        ]);
+        if (!root || !grid || hintsRef.current.letter) return;
+        hintsRef.current = { ...hintsRef.current, letter: true };
+        saveJson(HINT_KEY, hintsRef.current);
+        setLetterHint({
+          left: grid.x - root.x + layout.x + layout.width / 2 - HINT_HALF,
+          top: grid.y - root.y + layout.y - HINT_OFFSET,
+        });
+        setLetterHintVisible(true);
+        schedule(() => setLetterHintVisible(false), HINT_DURATION);
+      })();
     },
     [schedule],
   );
@@ -810,9 +887,30 @@ export default function StudyScreen() {
     cellLayoutsRef.current.set(letter, layout);
   }, []);
 
-  const handleCardLayout = useCallback((layout: BoxLayout) => {
-    setCardColumnPos(layout);
+  // Замеры header'а: высоты держим в ref, одним setState-«толчком» просим
+  // пересчитать gridH (без этого сетка жила бы по дефолтам до следующего
+  // постороннего ререндера).
+  const setHeaderHeight = useCallback((target: 'filter' | 'controls', height: number) => {
+    const ref = target === 'filter' ? filterBarHRef : controlsHRef;
+    if (Math.abs(ref.current - height) < 0.5) return;
+    ref.current = height;
+    bumpHeaderLayout((v) => v + 1);
   }, []);
+
+  const handleFilterBarLayout = useCallback(
+    (e: LayoutChangeEvent) => setHeaderHeight('filter', e.nativeEvent.layout.height),
+    [setHeaderHeight],
+  );
+
+  const handleControlsLayout = useCallback(
+    (e: LayoutChangeEvent) => setHeaderHeight('controls', e.nativeEvent.layout.height),
+    [setHeaderHeight],
+  );
+
+  // Проп onLayout у DisplayCard обязательный; позицию карточки для
+  // подсказки берём у её обёртки (cardWrapRef) — координаты от root,
+  // а не от content, чтобы подсказка не обрезалась overflow'ом.
+  const handleCardLayout = useCallback(() => {}, []);
 
   const activeVariants = activeLetter ? LETTER_VARIANTS[activeLetter] ?? [] : [];
   const activeVariantIdx = activeLetter ? variantIndices[activeLetter] ?? 0 : 0;
@@ -892,63 +990,81 @@ export default function StudyScreen() {
             </Animated.View>
           )}
 
-          <FilterBar
-            value={filterType}
-            onChange={(key) => {
-              hideWelcome();
-              setFilterType(key);
-            }}
-            paddingH={paddingH}
-            reduceMotion={reduceMotion}
-          />
+          {/* Единый header: фильтры + кнопки, прижат к topBar. Высоты детей
+              замеряются onLayout и вычитаются из gridH — поэтому сетка
+              больше не может «уехать» под кнопки. */}
+          <View
+            style={[
+              styles.headerBlock,
+              {
+                maxWidth: contentMaxW,
+                paddingHorizontal: paddingH,
+                paddingTop: headerPadTop,
+                paddingBottom: headerPadBottom,
+                gap: headerGap,
+              },
+            ]}
+          >
+            <View ref={filterBarRef} onLayout={handleFilterBarLayout}>
+              <FilterBar
+                value={filterType}
+                onChange={(key) => {
+                  hideWelcome();
+                  setFilterType(key);
+                }}
+                paddingH={0}
+                reduceMotion={reduceMotion}
+              />
+            </View>
 
-          <View style={[styles.controlButtons, { paddingHorizontal: paddingH }]}>
-            <TouchableOpacity
-              onPress={handleRepeatWord}
-              disabled={!activeLetter}
-              style={[
-                styles.controlButton,
-                styles.repeatButton,
-                !activeLetter && styles.controlButtonDisabled,
-              ]}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel="Повторить слово"
-            >
-              <Text style={styles.controlButtonEmoji}>🔄</Text>
-              <Text style={styles.controlButtonText}>Повторить</Text>
-            </TouchableOpacity>
+            <View ref={controlsRef} onLayout={handleControlsLayout} style={styles.controlButtons}>
+              <TouchableOpacity
+                onPress={handleRepeatWord}
+                disabled={!activeLetter}
+                style={[
+                  styles.controlButton,
+                  styles.repeatButton,
+                  !activeLetter && styles.controlButtonDisabled,
+                ]}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Повторить слово"
+              >
+                <Text style={styles.controlButtonEmoji}>🔄</Text>
+                <Text style={styles.controlButtonText}>Повторить</Text>
+              </TouchableOpacity>
 
-            <TouchableOpacity
-              onPress={() => activeLetter && playRhyme(activeLetter)}
-              disabled={!activeLetter || isRhymePlaying}
-              style={[
-                styles.controlButton,
-                styles.rhymeButton,
-                (!activeLetter || isRhymePlaying) && styles.controlButtonDisabled,
-              ]}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel="Стих или песенка на букву"
-            >
-              <Text style={styles.controlButtonEmoji}>🎵</Text>
-              <Text style={styles.controlButtonText}>{isRhymePlaying ? 'Играет...' : 'Стих'}</Text>
-            </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => activeLetter && playRhyme(activeLetter)}
+                disabled={!activeLetter || isRhymePlaying}
+                style={[
+                  styles.controlButton,
+                  styles.rhymeButton,
+                  (!activeLetter || isRhymePlaying) && styles.controlButtonDisabled,
+                ]}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Стих или песенка на букву"
+              >
+                <Text style={styles.controlButtonEmoji}>🎵</Text>
+                <Text style={styles.controlButtonText}>{isRhymePlaying ? 'Играет...' : 'Стих'}</Text>
+              </TouchableOpacity>
 
-            <TouchableOpacity
-              onPress={handleShowAll}
-              style={[
-                styles.controlButton,
-                styles.showAllButton,
-                showAll && styles.controlButtonActive,
-              ]}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel={showAll ? 'Остановить' : 'Показать все буквы'}
-            >
-              <Text style={styles.controlButtonEmoji}>{showAll ? '⏹️' : '▶️'}</Text>
-              <Text style={styles.controlButtonText}>{showAll ? 'Стоп' : 'Показать все'}</Text>
-            </TouchableOpacity>
+              <TouchableOpacity
+                onPress={handleShowAll}
+                style={[
+                  styles.controlButton,
+                  styles.showAllButton,
+                  showAll && styles.controlButtonActive,
+                ]}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={showAll ? 'Остановить' : 'Показать все буквы'}
+              >
+                <Text style={styles.controlButtonEmoji}>{showAll ? '⏹️' : '▶️'}</Text>
+                <Text style={styles.controlButtonText}>{showAll ? 'Стоп' : 'Показать все'}</Text>
+              </TouchableOpacity>
+            </View>
           </View>
 
           <View style={styles.contentWrapper}>
@@ -962,22 +1078,24 @@ export default function StudyScreen() {
                 },
               ]}
             >
-              <DisplayCard
-                ref={cardRef}
-                activeLetter={activeLetter}
-                activeColor={activeLetterColor}
-                variants={activeVariants}
-                variantIdx={activeVariantIdx}
-                wordText={wordText}
-                wordKey={wordKey}
-                reduceMotion={reduceMotion}
-                sizes={cardSizes}
-                onLayout={handleCardLayout}
-                onPress={handleVariantPress}
-              />
+              <View ref={cardWrapRef} style={{ flex: cardRatio, marginRight: gapBetweenCols }}>
+                <DisplayCard
+                  ref={cardRef}
+                  activeLetter={activeLetter}
+                  activeColor={activeLetterColor}
+                  variants={activeVariants}
+                  variantIdx={activeVariantIdx}
+                  wordText={wordText}
+                  wordKey={wordKey}
+                  reduceMotion={reduceMotion}
+                  sizes={{ ...cardSizes, flex: 1, marginRight: 0 }}
+                  onLayout={handleCardLayout}
+                  onPress={handleVariantPress}
+                />
+              </View>
 
               <View style={[styles.lettersColumn, { flex: gridRatio }]}>
-                <View style={styles.grid}>
+                <View ref={gridRef} style={styles.grid}>
                   {filteredAlphabet.map((letter, index) => {
                     const hasVideo = !!VIDEO_MAP[letter];
                     const isActive = activeLetter === letter;
@@ -1012,28 +1130,30 @@ export default function StudyScreen() {
                       />
                     );
                   })}
-
-                  {letterHint && (
-                    <FirstUseHint
-                      visible={letterHintVisible}
-                      left={letterHint.left}
-                      top={letterHint.top}
-                      reduceMotion={reduceMotion}
-                    />
-                  )}
                 </View>
               </View>
-
-              {imageHint && (
-                <FirstUseHint
-                  visible={imageHintVisible}
-                  left={imageHint.left}
-                  top={imageHint.top}
-                  reduceMotion={reduceMotion}
-                />
-              )}
             </View>
           </View>
+
+          {/* Подсказки — на уровне root (вне обрезающих контейнеров),
+              координаты считаются от root через measureInWindow. */}
+          {letterHint && (
+            <FirstUseHint
+              visible={letterHintVisible}
+              left={letterHint.left}
+              top={letterHint.top}
+              reduceMotion={reduceMotion}
+            />
+          )}
+
+          {imageHint && (
+            <FirstUseHint
+              visible={imageHintVisible}
+              left={imageHint.left}
+              top={imageHint.top}
+              reduceMotion={reduceMotion}
+            />
+          )}
 
           {r.isWeb && <AdBanner height={bannerHeight} />}
 
@@ -1085,7 +1205,9 @@ const styles = StyleSheet.create({
   },
   welcomeVideoWrap: {
     position: 'absolute',
-    zIndex: 50,
+    // Ниже headerBlock (zIndex 10): фильтры и кнопки всегда сверху,
+    // приветственный кружок не может их перекрыть.
+    zIndex: 5,
     overflow: 'hidden',
     ...SIZES.shadowLg,
     borderWidth: 2,
@@ -1093,21 +1215,31 @@ const styles = StyleSheet.create({
   },
   root: {
     flex: 1,
+    position: 'relative',
+  },
+  headerBlock: {
+    width: '100%',
+    alignSelf: 'center',
+    zIndex: 10,
   },
   contentWrapper: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   content: {
     flex: 1,
     width: '100%',
     flexDirection: 'row',
     position: 'relative',
+    overflow: 'hidden',
   },
   lettersColumn: {
     justifyContent: 'center',
     alignItems: 'center',
+    overflow: 'hidden',
+    flexShrink: 1,
   },
   grid: {
     flexDirection: 'row',
@@ -1153,7 +1285,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     gap: 10,
-    paddingBottom: 8,
   },
   controlButton: {
     flexDirection: 'row',
