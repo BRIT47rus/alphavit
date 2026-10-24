@@ -491,6 +491,12 @@ export default function MosaicScreen() {
   const [settings, setSettings] = useState<Settings | null>(null);
   /** Первая игра в жизни: 2×2, без 💡/🔄, подсказка-текст (этап 4) */
   const [onboarding, setOnboarding] = useState(false);
+  /**
+   * Прогресс прочитан из AsyncStorage. До этого не рисуем холст/лоток и не
+   * показываем 💡/🔄: иначе первый кадр — 2×2 без сохранённого уровня (прыжок
+   * раскладки на входе) и с кнопками, которые тут же прячутся на онбординге
+   */
+  const [progressLoaded, setProgressLoaded] = useState(false);
   /** Уровень для следующей мозаики (пришёл из прогресса после победы) */
   const [nextLevel, setNextLevel] = useState<MosaicLevel | null>(null);
   /** Повысился ли уровень на этой победе (для карточки победы) */
@@ -653,6 +659,7 @@ export default function MosaicScreen() {
         const target: MosaicLevel =
           firstGame || parentSettings.mosaicAlways2x2 ? 2 : progress.level;
         if (target !== levelRef.current) applyRound(wordRef.current, target);
+        setProgressLoaded(true);
       })();
       return () => {
         alive = false;
@@ -978,8 +985,9 @@ export default function MosaicScreen() {
                   valueSize={chipValueSize}
                   label="Собрано мозаик"
                 />
-                {/* На первой игре подсказка и смена картинки спрятаны (этап 4) */}
-                {!onboarding && (
+                {/* На первой игре подсказка и смена картинки спрятаны (этап 4),
+                    а до чтения прогресса не показываем их вовсе — без мигания */}
+                {progressLoaded && !onboarding && (
                   <>
                     <TouchableOpacity
                       style={[
@@ -1010,68 +1018,74 @@ export default function MosaicScreen() {
 
             {/* Контент: холст сверху, лоток снизу */}
             <View style={[styles.content, { paddingHorizontal: paddingH }]}>
-              {/* Холст — квадрат с подложкой и пунктирной сеткой */}
-              <View
-                ref={boardRef}
-                style={[
-                  styles.board,
-                  { width: boardSize, height: boardSize, borderRadius: SIZES.radiusSm },
-                ]}
-              >
-                {showGhost && (
-                  <Image
-                    source={word.image}
-                    style={{
-                      width: boardSize,
-                      height: boardSize,
-                      opacity: 0.08,
-                      borderRadius: SIZES.radiusSm,
-                    }}
-                    resizeMode="stretch"
-                  />
-                )}
-                {cells.map((c) => (
-                  <BoardCell
-                    key={`${level}-${word.text}-${c.id}`}
-                    piece={c}
-                    source={word.image}
-                    n={level}
-                    x={c.col * cellSize}
-                    y={c.row * cellSize}
-                    size={cellSize}
-                    placed={placed[c.id]}
-                    hinted={hintId === c.id}
-                    reduceMotion={reduceMotion}
-                  />
-                ))}
-              </View>
+              {/* Холст и лоток — только после чтения прогресса: иначе первый
+                  кадр рисуется 2×2 и тут же перестраивается в сохранённый уровень */}
+              {progressLoaded && (
+                <>
+                  {/* Холст — квадрат с подложкой и пунктирной сеткой */}
+                  <View
+                    ref={boardRef}
+                    style={[
+                      styles.board,
+                      { width: boardSize, height: boardSize, borderRadius: SIZES.radiusSm },
+                    ]}
+                  >
+                    {showGhost && (
+                      <Image
+                        source={word.image}
+                        style={{
+                          width: boardSize,
+                          height: boardSize,
+                          opacity: 0.08,
+                          borderRadius: SIZES.radiusSm,
+                        }}
+                        resizeMode="stretch"
+                      />
+                    )}
+                    {cells.map((c) => (
+                      <BoardCell
+                        key={`${level}-${word.text}-${c.id}`}
+                        piece={c}
+                        source={word.image}
+                        n={level}
+                        x={c.col * cellSize}
+                        y={c.row * cellSize}
+                        size={cellSize}
+                        placed={placed[c.id]}
+                        hinted={hintId === c.id}
+                        reduceMotion={reduceMotion}
+                      />
+                    ))}
+                  </View>
 
-              {/* Лоток с перемешанными кусочками. paddingVertical = глубина
-                  пазлового выступа: бокс лотка вмещает выступы верхнего и
-                  нижнего ряда, поэтому они не наезжают на холст */}
-              <View style={[styles.tray, { gap, paddingVertical: tabDepthFor(pieceSize) }]}>
-                {shuffled.map((p) => (
-                  <TrayPieceView
-                    key={`${word.text}-${p.id}`}
-                    piece={p}
-                    source={word.image}
-                    n={level}
-                    size={pieceSize}
-                    hidden={drag?.id === p.id}
-                    hinted={hintId === p.id}
-                    reduceMotion={reduceMotion}
-                    enabled={!winVisible}
-                    dragLock={dragLock}
-                    dragTX={dragTX}
-                    dragTY={dragTY}
-                    dragScale={dragScale}
-                    registerView={registerView}
-                    onBegin={onDragBegin}
-                    onDrop={onDragDrop}
-                    onFinalize={onDragFinalize}
-                  />
-                ))}
-              </View>
+                  {/* Лоток с перемешанными кусочками. paddingVertical = глубина
+                      пазлового выступа: бокс лотка вмещает выступы верхнего и
+                      нижнего ряда, поэтому они не наезжают на холст */}
+                  <View style={[styles.tray, { gap, paddingVertical: tabDepthFor(pieceSize) }]}>
+                    {shuffled.map((p) => (
+                      <TrayPieceView
+                        key={`${word.text}-${p.id}`}
+                        piece={p}
+                        source={word.image}
+                        n={level}
+                        size={pieceSize}
+                        hidden={drag?.id === p.id}
+                        hinted={hintId === p.id}
+                        reduceMotion={reduceMotion}
+                        enabled={!winVisible}
+                        dragLock={dragLock}
+                        dragTX={dragTX}
+                        dragTY={dragTY}
+                        dragScale={dragScale}
+                        registerView={registerView}
+                        onBegin={onDragBegin}
+                        onDrop={onDragDrop}
+                        onFinalize={onDragFinalize}
+                      />
+                    ))}
+                  </View>
+                </>
+              )}
 
               {/* Подсказка-текст на первой игре: «Перетащи кусочек на место» */}
               {onboarding && (
