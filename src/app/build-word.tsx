@@ -602,6 +602,8 @@ export default function BuildWordScreen() {
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** Страховка «залип в празднике» — отдельно, чтобы её мог снять тап «🎵 Стих» (3) */
   const nextWordFallbackRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Единственный таймер «маскот грустит» — иначе новый промах гасит грусть прошлым таймером (10) */
+  const mascotSadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const buttonRefs = useRef<Record<number, View | null>>({});
   const slotRefs = useRef<Record<number, TouchableOpacityRef | null>>({});
   const comboRef = useRef(0); // серия слов подряд без единой ошибки
@@ -1128,9 +1130,14 @@ export default function BuildWordScreen() {
       setWrong((prev) => ({ id: s.id, token: prev.token + 1 }));
 
       if (misses >= HINT_AFTER) {
-        // Маскот коротко грустит (800 мс) и подсвечивает правильный слог (2.6)
+        // Маскот коротко грустит (800 мс) и подсвечивает правильный слог (2.6).
+        // Таймер один: новый промах продлевает грусть, а не гасит её старым таймером.
+        if (mascotSadTimerRef.current) clearTimeout(mascotSadTimerRef.current);
         setMascotSad(true);
-        schedule(() => setMascotSad(false), 800);
+        mascotSadTimerRef.current = schedule(() => {
+          mascotSadTimerRef.current = null;
+          setMascotSad(false);
+        }, 800);
         triggerHint();
       }
     },
