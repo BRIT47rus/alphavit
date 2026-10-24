@@ -56,7 +56,6 @@ const STUDIED_KEY = '@alphabet_studied_letters';
 const HINT_KEY = '@alphabet_hints_shown';
 const MIN_CELL = 40;
 const MIN_TAP = 44;
-const HINT_SHOW_DELAY = 800;
 const HINT_LETTER_DELAY = 600;
 const HINT_DURATION = 3500;
 const HINT_HALF = 24;
@@ -797,6 +796,7 @@ export default function StudyScreen() {
       showLetterHintOnce,
       flipBack,
       maybeShowImageHint,
+      hideWelcome,
     ],
   );
 
@@ -951,7 +951,6 @@ export default function StudyScreen() {
   const activeVariants = activeLetter ? LETTER_VARIANTS[activeLetter] ?? [] : [];
   const activeVariantIdx = activeLetter ? variantIndices[activeLetter] ?? 0 : 0;
   const activeLetterColor = activeLetter ? LETTER_COLORS[activeLetter] : APP_THEME.accentBlue;
-  const hasMultipleVariants = activeVariants.length > 1;
 
   return (
     <GradientBackground>
