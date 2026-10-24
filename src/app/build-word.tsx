@@ -600,6 +600,8 @@ export default function BuildWordScreen() {
   const victorySpeechTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const flyingRef = useRef(false);
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Страховка «залип в празднике» — отдельно, чтобы её мог снять тап «🎵 Стих» (3) */
+  const nextWordFallbackRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const buttonRefs = useRef<Record<number, View | null>>({});
   const slotRefs = useRef<Record<number, TouchableOpacityRef | null>>({});
   const comboRef = useRef(0); // серия слов подряд без единой ошибки
@@ -736,6 +738,10 @@ export default function BuildWordScreen() {
     pendingTimeoutsRef.current = [];
     // Победная речь — подмножество pending; чистим и её список, чтобы id не копились
     victorySpeechTimersRef.current = [];
+    if (nextWordFallbackRef.current) {
+      clearTimeout(nextWordFallbackRef.current);
+      nextWordFallbackRef.current = null;
+    }
   }, []);
 
   /**
@@ -1003,8 +1009,11 @@ export default function BuildWordScreen() {
         }, SYL_SPEECH_DELAY);
 
         // Страховка (1.1): если ребёнок «залип» в празднике — через 30 с тихо идём дальше.
-        // dealWord чистит все запланированные таймеры, так что при ручном «Далее» дубля не будет.
-        schedule(() => {
+        // Отдельный таймер (а не общий schedule): тап «🎵 Стих» снимает его — ребёнок активен,
+        // и стих не должен обрываться переходом к новому слову (3).
+        if (nextWordFallbackRef.current) clearTimeout(nextWordFallbackRef.current);
+        nextWordFallbackRef.current = schedule(() => {
+          nextWordFallbackRef.current = null;
           dealWord(pickNextWord(wordIndexRef.current));
         }, NEXT_WORD_FALLBACK_MS);
 
@@ -1216,6 +1225,11 @@ export default function BuildWordScreen() {
     if (!word.verse) return;
     // Победная речь ещё в очереди — снимаем её, иначе «Молодец!»/слоги оборвут стих (2)
     cancelVictorySpeech();
+    // Ребёнок активен — 30-секундная страховка «залип» больше не нужна (3)
+    if (nextWordFallbackRef.current) {
+      clearTimeout(nextWordFallbackRef.current);
+      nextWordFallbackRef.current = null;
+    }
     Speech.stop();
     Speech.speak(word.verse, {
       language: 'ru-RU',
