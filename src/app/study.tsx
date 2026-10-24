@@ -95,6 +95,21 @@ export default function StudyScreen() {
   const reduceMotion = useReduceMotion();
   const { schedule } = useTimers();
 
+  // ─── ФИЛЬТР ───────────────────────────────────────────
+  // Объявлен до расчёта сетки: число рядов и размер ячейки зависят от того,
+  // сколько букв реально показываем (иначе под фильтром «Гласные» сетка
+  // считалась по 33 буквам и ячейки оставались мелкими).
+  const [filterType, setFilterType] = useState<FilterKey>('all');
+  const filteredAlphabet = useMemo(
+    () =>
+      ALPHABET.filter((letter) => {
+        if (filterType === 'vowels') return VOWEL_SET.has(letter);
+        if (filterType === 'consonants') return !VOWEL_SET.has(letter);
+        return true;
+      }),
+    [filterType],
+  );
+
   // ─── РАЗМЕРЫ ──────────────────────────────────────────
   const topBarH = r.s(r.isSmall ? 44 : 52);
   const paddingH = r.padding;
@@ -143,7 +158,7 @@ export default function StudyScreen() {
   // MIN_CELL (телефон в landscape), добавляем колонки — рядов меньше,
   // ячейки крупнее. На обычных экранах базовое число не меняется.
   const fitGrid = (perRow: number) => {
-    const rowCount = Math.ceil(ALPHABET.length / perRow);
+    const rowCount = Math.ceil(filteredAlphabet.length / perRow);
     const cellW = (rightColW - perRow * gap) / perRow;
     const cellH = (gridH - rowCount * gap) / rowCount;
     return { perRow, rows: rowCount, size: Math.min(cellW, cellH) };
@@ -215,17 +230,6 @@ export default function StudyScreen() {
   // Флаг жизни цепочки «Показать все»: таймер-тик может быть уже поставлен, но
   // после stop/unmount его нельзя доигрывать (иначе речь идёт на другом экране).
   const showAllActiveRef = useRef(false);
-
-  const [filterType, setFilterType] = useState<FilterKey>('all');
-  const filteredAlphabet = useMemo(
-    () =>
-      ALPHABET.filter((letter) => {
-        if (filterType === 'vowels') return VOWEL_SET.has(letter);
-        if (filterType === 'consonants') return !VOWEL_SET.has(letter);
-        return true;
-      }),
-    [filterType],
-  );
 
   const [variantIndices, setVariantIndices] = useState<Record<string, number>>({});
   const variantIndicesRef = useRef<Record<string, number>>({});
