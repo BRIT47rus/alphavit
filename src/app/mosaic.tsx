@@ -557,7 +557,9 @@ export default function MosaicScreen() {
         /* minCell */ 44,
         /* idealPiece */ r.isSmall ? 64 : r.isTablet || r.isWeb ? 88 : 80,
       ),
-    [level, availW, availH, r],
+    // именно примитивы: `useResponsive()` отдаёт НОВЫЙ объект `r` (и новую `s`)
+    // на каждый рендер, из-за чего раскладка пересчитывалась при любом setState
+    [level, availW, availH, r.isSmall, r.isTablet, r.isWeb],
   );
   const { boardSize, pieceSize, gap } = plan;
   const cellSize = boardSize / level;
