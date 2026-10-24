@@ -143,7 +143,7 @@ assets/             # картинки (слова), звуки (WAV в sounds/)
 
 ---
 
-## study.tsx — архитектура (актуально на 2026-10-21)
+## study.tsx — архитектура (актуально на 2026-10-24)
 
 Карта файлов:
 
@@ -171,15 +171,16 @@ assets/             # картинки (слова), звуки (WAV в sounds/)
 2. **Сохранение** — `saveJson(key, value)`; прогресс: `@alphabet_studied_letters` (массив), подсказки: `@alphabet_hints_shown` (`{letter, image}`).
 3. **Таймеры экрана** — через `schedule()` из `useTimers` (чистится при уходе). Отдельно: `showAllTimerRef` (показ всех букв) и `rhymeTimersRef` (подсветка строк стиха).
 4. **Видео-флип.** `playingLetter` — источник для `cellPlayer`. При смене буквы предыдущая карточка переворачивается назад (`flipBack`), и только в конце анимации источник переключается на новую букву (через `pendingVideoRef`). Не менять `playingLetter` напрямую при переходе между видео-буквами. Тап по уже открытой видео-букве открывает `ExpandedVideo`.
-5. **Подсказки без текста** (ребёнок не читает). На букву — `FirstUseHint` внутри `grid` (координаты `onLayout` относительны сетки). На картинку — внутри `content`, с голосовой подсказкой. Показываются один раз.
+5. **Подсказки без текста** (ребёнок не читает). `FirstUseHint` рендерятся на уровне `root` (вне `contentWrapper`), иначе `overflow: hidden` срезает 👇 у верхнего ряда. Координаты — от `root` через `measureInWindow` (`gridRef` + layout ячейки; для карточки — `cardWrapRef`). Показываются один раз.
 6. **Звезда и прогресс.** Звезда летит от ячейки к прогресс-бару; координаты через `measureInWindow` относительно корневого `View` (`rootRef`, внутри `SafeAreaView`). Бар анимируется через `progressAnim` (width, `useNativeDriver: false`). 33/33 → `celebrate()`: `playSfx('win')`, конфетти, голос.
 7. **Ячейки:** `key = ${filterType}-${letter}` — смена фильтра пересоздаёт ячейки и переигрывает каскад. Не возвращать `letterScales` по индексу — он ломался при фильтрах.
-8. **Тач-зоны:** `MIN_TAP = 44` через `hitSlop`, `MIN_CELL = 40`. Не уменьшать ниже.
+8. **Тач-зоны:** `MIN_TAP = 44` через `hitSlop`, `MIN_CELL = 40` — ориентир. На очень низких экранах (iPhone SE 568×320 в landscape) ячейка может быть меньше 40: не поднимать её обратно до `MIN_CELL`, иначе сетка обрежется по высоте.
 9. **«Уменьшить движение»:** `reduceMotion` из `useReduceMotion()` пробрасывается во все компоненты. При `true` — без искр, ореола, полётов, конфетти, дыхания; значения сразу в конечном состоянии.
 10. **Стих:** подсветка строк приблизительная (`RHYME_MS_PER_CHAR = 75`, по длине строк), не синхронизирована с речью. Не обещать точную синхронизацию.
 11. **Поведение:** тап по букве во время «Показать все» останавливает показ.
 12. **Цвета и стили:** новые цвета — в `APP_THEME` (`theme.ts`), в том числе `rgba`-оверлеи (`overlayLight`, `overlayDeep`, `glassLight`, `glassSolid`, `hairline`, `sparkGlow`, `letterGlow`). Тени и радиусы — через `SIZES`.
 13. **Озвучка букв/слов — стандартный `Speech.speak` (expo-speech), БЕЗ локальных аудиофайлов.** Silero-эксперимент (66 WAV + `generate_audio.py` + плееры expo-audio в study) откачен 2026-10-21 по решению владельца: скрипт, аудио и pip-библиотеки удалены. Не возвращать аудио-словари/плееры в study без явного запроса владельца. (`expo-audio` удалён из зависимостей 2026-10-22: эффекты играет `playSfx` из `utils/sounds.ts` → `utils/audioEngine.ts` на react-native-audio-api.)
+14. **Раскладка: единый header + замеры.** `FilterBar` и кнопки — в одном `styles.headerBlock` сразу под topBar (`zIndex: 10`); внешние отступы только у него (в `FilterBar` передаётся `paddingH: 0`, у `controlButtons` своих отступов нет). Высоты детей — в `filterBarHRef`/`controlsHRef` из `onLayout`, один `bumpHeaderLayout()` пересчитывает `gridH`; `gridH` вычитает `headerBlockH`. `contentWrapper`/`content`/`lettersColumn` — `overflow: 'hidden'`, у колонки `flexShrink: 1`. Если при базовом числе колонок ячейка не влезает по высоте, колонок становится больше (до 13) — не возвращать жёстко 7/9/11. Welcome-видео — `zIndex: 5`, ниже header'а.
 
 ---
 
@@ -220,12 +221,13 @@ assets/             # картинки (слова), звуки (WAV в sounds/)
 
 ---
 
-## mosaic.tsx — архитектура (актуально на 2026-10-22)
+## mosaic.tsx — архитектура (актуально на 2026-10-24)
 
 | Файл | Что внутри |
 |------|-----------|
-| `src/app/mosaic.tsx` | Экран: раскладка, drag&drop, победа, подсказка, обучение |
+| `src/app/mosaic.tsx` | Экран: раскладка, drag&drop, победа, подсказка, обучение. Рендер кусочка — `PieceFace` (SVG + clip-path), контур ячейки — `CellShape` |
 | `src/data/mosaicData.ts` | `MOSAIC_IMAGES` (18 картинок), `Piece`, `makePieces`, `computeMosaicLayout` |
+| `src/utils/mosaicPath.ts` | `generatePiecePath` — детерминированная пазловая форма (лапки/впадины), `tabDepthFor`, `edgeH`/`edgeV` |
 | `src/utils/mosaicProgress.ts` | Ключи `@alphabet_mosaic_*`, победы по уровням, автопрогрессия 2×2→3×3→4×4 |
 
 Правила:
@@ -238,6 +240,14 @@ assets/             # картинки (слова), звуки (WAV в sounds/)
 6. **Прогресс:** уровень читается в `useFocusEffect`, победа сразу пишется (`recordMosaicWin`). `Settings.mosaicAlways2x2` важнее прогрессии; `Settings.mosaicShowGhost` (default ON) — подложка холста. Первая игра (`completed.length === 0`) — обучение 2×2 без 💡/🔄.
 7. **reduceMotion:** snap `withTiming(150)`, возврат `withTiming`, без пульсов/вспышек/конфетти; подсказка — статичный золотой контур.
 8. **`GestureHandlerRootView` только в mosaic** — в остальном приложении его нет, не оборачивать другие экраны без запроса.
+9. **Раскладка (`computeMosaicLayout`, 2026-10-24).** Холст — до `min(H·0.68, W·0.98, minCell·level·5)`, поиск вниз шагом 4 px. Куски в лотке — доля ячейки `0.72 → 0.62 → 0.55` (что не влезло — ужимаем куски, и только потом холст), `idealPiece` сверху. **`gap` лотка = ДВА выступа** (`ceil(2·tabDepth) + 2`, min 6): бокс кусочка торчит на выступ в каждую сторону, поэтому соседи сближаются на `2·tabDepth` — при меньшем зазоре выступы сливаются в пятно (правка 2026-10-24; ценой стало то, что куски в лотке кое-где на 15–20 % мельче). Ёмкость ряда считается по `piece + gap` с поправкой `−2·tabDepth`, иначе крайние выступы вылезают за отступ. Высота лотка в расчёте включает `2·tabDepth`, а сам лоток получает `paddingVertical: tabDepthFor(pieceSize)`. Для 2×2/3×3 есть попытка уместить всё в один ряд (если кусок теряет ≤15 %). **Fallback-ветка** (когда не влезает ни один вариант) обязана вычитать лоток из высоты: `board = max(minCell, min(boardFloor, W, H − trayH))` — иначе 4×4 на 568×320 уезжает под экран. `availH` на экране уже без `SIZES.paddingSm * 2`.
+10. **Форма кусочка — SVG clip-path (`react-native-svg`), не квадрат.** `generatePiecePath(row, col, level, size)` рисует тело `size×size` и выступы за его границы на `±tabDepth`; путь в локальных координатах ячейки, поэтому рендер идёт в боксе `size + 2·tab` со сдвигом `(tab, tab)` (`transform="translate(tab,tab)"`). Рёбра внутренние описываются один раз на границу: `right = edgeV(row,col)`, `left = invert(edgeV(row,col-1))`, `bottom = edgeH(row,col)`, `top = invert(edgeH(row-1,col))`, внешние — `flat`. Хеш только целочисленный (без `Math.random`), поэтому форма не «прыгает» между рендерами.
+11. **Картинка под выступом — пиксели соседней ячейки.** В `PieceFace` `<SvgImage>` ставится в координатах всего пазла: `x = tab − col·size`, `y = tab − row·size`, `width = height = size·n`, `preserveAspectRatio="none"` (как прежний `resizeMode="stretch"`), сверху `clipPath="url(#…)"` со ссылкой на `<Defs><ClipPath><Path d/></ClipPath></Defs>`. Поэтому при сборке швов не видно. На web `href={require(...)}` работает — `react-native-svg` сам резолвит ассет через `resolveAssetUri`; `clip-path` режет и живопись, и hit-testing (проверено в браузере).
+12. **Контейнер кусочка всегда ровно `pieceSize` (или `cellSize` на холсте)** — по нему меряется `measureInWindow` и считается центр в `onDragDrop`. Выступы не расширяют хост, а рисуются в дочернем боксе `size + 2·tab` со сдвигом `−tab` (лоток/летящий) либо в контейнере `size + 2·tab` на холсте (`left = x − tab`). Не «увеличивать хост под выступы» — разъедется математика snap.
+13. **Пустая ячейка** — `CellShape`: заливка `mosaicCellFill` + пунктир `mosaicCellBorder`; подсказка — `mosaicHintGlow` + сплошной `accentGold`. На **положенном** кусочке обводку не рисуем (иначе видны швы), только вспышка `flashWhite` формой пазла. Лоток/летящий — тонкий контур `mosaicCellBorder`, подсказка — `accentGold`.
+14. **Фон/тень у кусочков убраны:** квадратная подложка под пазловой формой выдавала «плитку». Не возвращать `backgroundColor`/`boxShadow` на хост лотка и летящий кусочек.
+15. **Проверка формы без устройства:** `node <temp>/mosaic-path-check.mjs` (импортирует `mosaicPath.ts` напрямую, Node 24) — площади всех кусочков в сумме ровно `size²·level²` и точки стыков совпадают; в браузере — `document.elementFromPoint` против `Path2D` (вне формы `image` не хитается).
+16. **Вход на экран ждёт прогресс (`progressLoaded`).** `level` стартует `2`, а сохранённый приходит из AsyncStorage — холст/лоток и 💡/🔄 рендерятся только после чтения (`progressLoaded`), иначе первый кадр рисует 2×2 и тут же перестраивается в 3×3/4×4 (прыжок раскладки), а кнопки мигают на онбординге. `cleanup` у `useFocusEffect` снимает `dragLock`/`dropToken`/`pieceStart` и очищает `drag`/`hintId`: уход с экрана посреди жеста не должен оставлять залипшую блокировку. `BoardCell` — `accessible` + `accessibilityRole="image"` (один `accessibilityLabel` без `accessible` VoiceOver не читает).
 
 ---
 
