@@ -107,11 +107,12 @@ export type MosaicLayoutPlan = {
  * Если лоток не влезает по высоте — сначала уменьшаем кусочки (0.72 → 0.62
  * → 0.55 от ячейки), и только потом сам холст. Так на маленьких экранах
  * (iPhone SE, landscape) картинка остаётся крупной, а лоток ужимается.
- * `gap` в лотке равен глубине пазлового выступа (0.2 от кусочка, не меньше
- * 4 px): иначе выступ соседа наезжал бы на картинку кусочка рядом. Высота
- * лотка в расчёте включает выступы (2 × tabDepth) — в экране лоток получает
- * `paddingVertical: tabDepth`, чтобы выступы верхнего/нижнего ряда не
- * наезжали на холст.
+ * `gap` в лотке = ДВА пазловых выступа (0.2 от кусочка × 2 + 2 px): бокс
+ * кусочка торчит на выступ в каждую сторону, поэтому соседи сближаются на
+ * `2 · tabDepth` — при меньшем зазоре выступы сливаются в одно пятно.
+ * Высота лотка в расчёте включает выступы (2 × tabDepth) — в экране лоток
+ * получает `paddingVertical: tabDepth`, чтобы выступы верхнего/нижнего ряда
+ * не наезжали на холст.
  */
 export function computeMosaicLayout(
   count: number,
@@ -124,13 +125,15 @@ export function computeMosaicLayout(
   const W = Math.max(1, availW);
   const H = Math.max(1, availH);
 
-  /** gap в лотке — не меньше глубины пазлового выступа (иначе кусочки наезжают) */
-  const gapFor = (piece: number) => Math.max(4, Math.ceil(tabDepthFor(piece)));
+  /** gap в лотке — два пазловых выступа (свой и соседа) + 2 px воздуха */
+  const gapFor = (piece: number) => Math.max(6, Math.ceil(tabDepthFor(piece) * 2) + 2);
 
   /** Лоток под данный размер кусочка: сколько в ряду, сколько рядов, высота */
   const trayFor = (piece: number) => {
     const gap = gapFor(piece);
-    const cap = Math.max(1, Math.floor((W + gap) / (piece + gap)));
+    // боксы кусочков шире тел на выступ с каждой стороны — ёмкость ряда
+    // считаем по `piece + 2·tab`, иначе крайние выступы вылезают за отступ
+    const cap = Math.max(1, Math.floor((W + gap - tabDepthFor(piece) * 2) / (piece + gap)));
     const capCount = Math.max(1, Math.min(count, cap));
     const rows = Math.ceil(count / capCount);
     // ряды выравниваем: 4 куска при ёмкости 3 — это 2+2, а не 3+1
