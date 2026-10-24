@@ -212,6 +212,9 @@ export default function StudyScreen() {
   const studiedRef = useRef<Set<string>>(studied);
   const [showAll, setShowAll] = useState(false);
   const showAllTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Флаг жизни цепочки «Показать все»: таймер-тик может быть уже поставлен, но
+  // после stop/unmount его нельзя доигрывать (иначе речь идёт на другом экране).
+  const showAllActiveRef = useRef(false);
 
   const [filterType, setFilterType] = useState<FilterKey>('all');
   const filteredAlphabet = useMemo(
@@ -473,11 +476,29 @@ export default function StudyScreen() {
     rhymeTimersRef.current = [];
   }, []);
 
+  // Объявлено до useFocusEffect: его cleanup обязан гасить цепочку «Показать все»,
+  // иначе setTimeout продолжает звать presentLetter → Speech.speak уже на другом
+  // экране. resetCard=false — при уходе с экрана карточку не чистим.
+  const stopShowAll = useCallback((resetCard = true) => {
+    showAllActiveRef.current = false;
+    if (showAllTimerRef.current) {
+      clearTimeout(showAllTimerRef.current);
+      showAllTimerRef.current = null;
+    }
+    setShowAll(false);
+    Speech.stop();
+    if (resetCard) {
+      activeLetterRef.current = null;
+      setActiveLetter(null);
+    }
+  }, []);
+
   useFocusEffect(
     useCallback(() => {
       refreshSoundSettings();
       return () => {
         Speech.stop();
+        stopShowAll(false);
         clearRhymeTimers();
         const players = playersRef.current;
         try {
@@ -497,7 +518,7 @@ export default function StudyScreen() {
           welcomeHideTimerRef.current = null;
         }
       };
-    }, [bgGlow, clearRhymeTimers]),
+    }, [bgGlow, clearRhymeTimers, stopShowAll]),
   );
 
   useEffect(() => {
@@ -688,17 +709,6 @@ export default function StudyScreen() {
   );
 
   // ─── ОБРАБОТЧИКИ ──────────────────────────────────────
-  const stopShowAll = useCallback(() => {
-    if (showAllTimerRef.current) {
-      clearTimeout(showAllTimerRef.current);
-      showAllTimerRef.current = null;
-    }
-    setShowAll(false);
-    Speech.stop();
-    activeLetterRef.current = null;
-    setActiveLetter(null);
-  }, []);
-
   const handleLetterPress = useCallback(
     (letter: string) => {
       hideWelcome();
@@ -783,10 +793,13 @@ export default function StudyScreen() {
     }
     playSfx('click');
     setShowAll(true);
+    showAllActiveRef.current = true;
 
     let idx = 0;
     const showNext = () => {
+      if (!showAllActiveRef.current) return;
       if (idx >= ALPHABET.length) {
+        showAllActiveRef.current = false;
         showAllTimerRef.current = null;
         setShowAll(false);
         activeLetterRef.current = null;
