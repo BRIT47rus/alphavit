@@ -1364,6 +1364,7 @@ const styles = StyleSheet.create({
   },
   winNextText: {
     fontWeight: 'bold',
-    color: APP_THEME.surface,
+    // тёмный текст на accentGreen: 6.3:1 (белый давал 2.0:1 — ниже порога WCAG AA)
+    color: APP_THEME.textDark,
   },
 });
