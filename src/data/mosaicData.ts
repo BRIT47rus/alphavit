@@ -188,9 +188,11 @@ export function computeMosaicLayout(
     }
   }
 
-  // Совсем тесно (крошечный landscape): минимальный холст и мелкий лоток
-  const board = Math.max(minCell * level, Math.min(boardFloor, W));
+  // Совсем тесно (крошечный landscape): минимальный холст и мелкий лоток.
+  // Холст обязан влезть по высоте ВМЕСТЕ с лотком — иначе (4×4 на 568×320)
+  // нижний ряд кусочков уезжает за экран
   const t = trayFor(MIN_PIECE);
+  const board = Math.max(minCell, Math.min(boardFloor, W, H - t.trayH));
   return {
     boardSize: Math.floor(board),
     pieceSize: t.piece,
