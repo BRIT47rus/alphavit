@@ -9,7 +9,7 @@
  * `@alphabet_snake_category` и подхватывается экраном «Змейка» на фокусе.
  */
 import React, { useCallback, useState } from 'react';
-import * as Speech from 'expo-speech';
+import { Speech } from '../utils/speech';
 import { router, useFocusEffect } from 'expo-router';
 import {
   View,

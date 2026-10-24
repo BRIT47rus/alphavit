@@ -14,7 +14,7 @@
  * «Нарисуй …», при сдаче — «Б, Бегемот!» (буква + слово).
  */
 
-import * as Speech from 'expo-speech';
+import { Speech } from '../utils/speech';
 import * as Haptics from 'expo-haptics';
 import BackButton from '../components/BackButton';
 import GradientBackground from '../components/GradientBackground';

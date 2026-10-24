@@ -1,6 +1,6 @@
 import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useRef, useState } from 'react';
-import * as Speech from 'expo-speech';
+import { Speech } from '../utils/speech';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { showRewardedAd } from '../utils/ads';
 import { showKidAlert } from '../utils/kidAlert';

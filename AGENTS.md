@@ -82,7 +82,7 @@ assets/             # картинки (слова), звуки (WAV в sounds/)
 
 - **Хранение:** AsyncStorage, все ключи с префиксом `@alphabet_*` (см. таблицу в Readme.md).
 - **Ориентация:** телефоны всегда landscape, планшеты обе (`orientation.ts`).
-- **Озвучка:** `expo-speech` (TTS, `language: 'ru-RU'`); звук — `react-native-audio-api` (`utils/audioEngine.ts`), вибрация — `expo-haptics`, настройки/имена — `sounds.ts`.
+- **Озвучка:** `expo-speech` (TTS, `language: 'ru-RU'`) — только через `utils/speech.ts` (подчиняется тумблеру «Включить озвучку»); звук — `react-native-audio-api` (`utils/audioEngine.ts`), вибрация — `expo-haptics`, настройки/имена — `sounds.ts`.
 
 ---
 
@@ -111,7 +111,7 @@ assets/             # картинки (слова), звуки (WAV в sounds/)
 
 ## Веб/Яндекс — обязательные правила
 
-1. **Корневой HTML — только `src/app/+html.tsx`** (Expo Router). Отдельного `index.html` в проекте нет и не должно быть. Это единственное место, где живут `<script>` Яндекса, мета-теги и `ScrollViewStyleReset`.
+1. **Корневой HTML — только `src/app/+html.tsx`** (Expo Router). Отдельного `index.html` в проекте нет и не должно быть. Это единственное место, где живут `<script>` Яндекса, мета-теги и `ScrollViewStyleReset`. Там же — мобильные запреты веба: `user-scalable=no` + `touch-action: manipulation` (двойной тап ребёнка не зумит страницу), `overscroll-behavior: none` (свайп вниз не вызывает pull-to-refresh — это перезагрузка посреди раунда), `user-select: none` вне `input`/`textarea` (долгий тап не открывает меню выделения).
 2. **Заголовок вкладки — через `<Head>` из `expo-router/head`** в `src/app/_layout.tsx`. Без него шаблон отдаёт пустой `<title data-rh="true">`, и вкладка безымянная (первый `<title>` в документе выигрывает).
 3. **Yandex SDK грузится по условию и синхронно** (`document.write`, чтобы не было гонки с бандлом): вне iframe/домена Яндекса скрипт не подключается — иначе SDK сыпет `No parent to post message` в консоль на каждом локальном запуске. Проверка: `window.parent !== window` или `yandex.ru|net|com` в hostname. Путь — **относительный `/sdk.js`** (рекомендация Яндекса для игр, загруженных в Консоль: п. 1.19.1 требует актуальный лоадер). Абсолютный `https://yandex.ru/games/sdk/v2` — только запасной вариант внутри `ensureSdkScript()` (`utils/yandex.ts`), для своего домена/локального iframe.
 4. **SDK инициализируется один раз при старте** — `initYandexSDK()` в `useEffect` корневого `_layout.tsx`, а не «когда понадобится реклама». Без этого платформа не видит инициализацию (`W` на debug-панели) и не получает Game Ready.
@@ -286,6 +286,7 @@ assets/             # картинки (слова), звуки (WAV в sounds/)
 |------|-----------|
 | `src/utils/audioEngine.ts` | Один `AudioContext` (react-native-audio-api), реестр `SOUND_SOURCES`, предзагрузка WAV в `AudioBuffer`, `playSound` (очередь первого тапа — `pendingSound`), `playLoop`/`LoopHandle`, `stopAllSounds`, `isAudioReady` |
 | `src/utils/sounds.ts` | `SoundName` → `AudioKey`, настройка «звук вкл/выкл», вибрация (`expo-haptics`), `playSfx` |
+| `src/utils/speech.ts` | Единая точка TTS: `Speech.speak` молчит при выключенной озвучке, `Speech.stop` работает всегда |
 | `src/app/_layout.tsx` | `initAudio()` + `loadSoundSettings()` в `useEffect` при старте (рендер не блокируется) |
 | `assets/sounds/` | `click/correct/wrong/star/win/pop/bonk.wav` (7 файлов, ~250 КБ) |
 | `scripts/generate-sfx.js` | Генератор этих WAV (синусы + шум + огибающие), `node scripts/generate-sfx.js` |
@@ -295,8 +296,8 @@ assets/             # картинки (слова), звуки (WAV в sounds/)
 1. **Один контекст на приложение.** Создаётся только в `initAudio()`; в экранах `new AudioContext()` не вызывать. Повторный `initAudio()` возвращает тот же промис.
 2. **Буферы переиспользуются, source — нет.** `AudioBufferSourceNode` одноразовый: на каждое воспроизведение новый узел, `AudioBuffer` — из `Map`. Поэтому звуки накладываются (correct + star + win).
 3. **Эффекты — только через `playSfx(name)`.** Новый звук: файл в `assets/sounds/`, ключ в `SOUND_SOURCES` + `DEFAULT_VOLUME`, затем имя в `SoundName`/`AUDIO_KEYS`. Для UI-нажатий отдельного набора нет: везде играет `'click'` (70 вызовов `playSfx('click')`) — не плодить дубли.
-4. **Настройка «звук выкл» — в `sounds.ts`.** Глушит и звук, и вибрацию (поведение сохранено с прежней реализации). Кэш настроек прогревается в `_layout`, `refreshSoundSettings()` вызывают экраны в `useFocusEffect`.
-5. **Ошибки не роняют игру.** Нет файла/нативного модуля — `playSound` тихо пропускает; `initAudio` ловит исключение и помечает движок недоступным.
+4. **Настройка «звук выкл» — в `sounds.ts`.** Глушит звук, вибрацию **и TTS**: тумблер в родзоне подписан «Включить озвучку — Голос читает буквы и слова». Поэтому голос — только через `utils/speech.ts`, напрямую `expo-speech` в экранах не импортировать (см. правило 13). Кэш настроек прогревается в `_layout`, `refreshSoundSettings()` вызывают экраны в `useFocusEffect`.
+5. **Ошибки не роняют игру.** Нет файла/нативного модуля — `playSound` тихо пропускает; `initAudio` ловит исключение и помечает движок недоступным. **Модуль грузится лениво** (`loadAudioContextCtor()` → `require` внутри `try/catch`), а не статическим `import`: статический импорт выполняется при загрузке бандла и при отсутствии модуля (Expo Go, сборка без prebuild) роняет всё приложение в белый экран. Не возвращать статический импорт.
 6. **Первый тап не теряется.** Пока `initAudio()` декодирует буферы, `playSound` складывает последний запрос в `pendingSound` (один слот), а после `initialized = true` проигрывает его. Не убирать «как лишнее»: на слабом устройстве/медленной сети ребёнок реально успевает нажать в это окно, и без очереди звук пропадает молча.
 7. **Веб.** `decodeAudioData` на web получает URI через `expo-asset`, на native — сам модуль `require(...)`. Браузерный автоплей: контекст создаётся suspended, `playSound`/`pointerdown` вызывают `resume()`.
 8. **Expo Go не подходит** — библиотека содержит нативный код, нужен development build (`npx expo run:android|ios`). На web работает через Web Audio API.
@@ -304,6 +305,7 @@ assets/             # картинки (слова), звуки (WAV в sounds/)
 10. **Не возвращать `expo-audio`/`expo-av` для эффектов.** Оба пакета удалены из зависимостей 2026-10-22 (вместе с плагином — он добавлял `RECORD_AUDIO`/`MODIFY_AUDIO_SETTINGS`). Для новых звуков — только `react-native-audio-api` через `audioEngine`.
 11. **Манифест держим чистым.** После `expo prebuild` в `AndroidManifest.xml` не должно быть `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`, `FOREGROUND_SERVICE*`: детское приложение не просит микрофон. Плагин `react-native-audio-api` уже настроен на `androidPermissions: []`/`androidForegroundService: false`.
 12. **Нативная сборка на этой машине требует правки реестра.** `HKLM\SOFTWARE\Microsoft\Command Processor\AutoRun = "chcp 1251"` печатает ошибку в stdout каждого `cmd /c`, а Expo-плагин автолинковки парсит этот stdout как JSON → падение `android/settings.gradle:32`. Лечится (нужен админ): `Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Command Processor' -Name AutoRun -Value 'chcp 1251 >nul'`.
+13. **TTS — только через `utils/speech.ts`.** В экранах пишем `import { Speech } from '../utils/speech';` (не `import * as Speech from 'expo-speech'`): обёртка режет `speak` при выключенной озвучке и оставляет `stop` рабочим всегда. Новые экраны/фразы — тем же импортом, иначе тумблер снова начнёт «врать».
 
 ---
 

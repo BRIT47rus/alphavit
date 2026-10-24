@@ -33,6 +33,7 @@ import {
   resetMosaicProgress,
   type MosaicProgress,
 } from '../utils/mosaicProgress';
+import { Speech } from '../utils/speech';
 
 type Gate = 'question' | 'unlocked';
 
@@ -152,6 +153,8 @@ export default function ParentsScreen() {
   const updateSetting = useCallback(
     async (patch: Partial<Settings>) => {
       if (!settings) return;
+      // Озвучку выключили — обрываем фразу, которая уже звучит
+      if (patch.soundEnabled === false) void Speech.stop();
       const next = { ...settings, ...patch };
       setSettings(next);
       await saveSettings(next);
@@ -175,7 +178,7 @@ export default function ParentsScreen() {
   const handleResetProgress = () => {
     Alert.alert(
       'Сбросить прогресс?',
-      'Все звёзды, стрики, достижения и рекорды будут удалены. Настройки сохранятся.',
+      'Весь прогресс: звёзды, серии, достижения, рекорды, изученные буквы, альбом и уровень «Змейки», прогресс «Мозаики». Настройки сохранятся.',
       [
         { text: 'Отмена', style: 'cancel' },
         {
@@ -184,6 +187,7 @@ export default function ParentsScreen() {
           onPress: async () => {
             await resetAllProgress();
             setStars(0);
+            setMosaic(DEFAULT_MOSAIC_PROGRESS);
             Alert.alert('Готово', 'Прогресс сброшен');
           },
         },

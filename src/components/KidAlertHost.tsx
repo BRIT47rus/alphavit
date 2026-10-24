@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import * as Speech from 'expo-speech';
+import { Speech } from '../utils/speech';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   dismissKidAlert,

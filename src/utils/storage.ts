@@ -294,8 +294,41 @@ export async function resetBestScores(): Promise<void> {
 // СБРОС ВСЕГО ПРОГРЕССА
 // ─────────────────────────────────────────────────────────
 
+/** Общий префикс всех ключей приложения (см. таблицу в Readme.md). */
+const KEY_PREFIX = '@alphabet_';
+
+/**
+ * Ключи, которые переживают сброс: это предпочтения, а не прогресс.
+ * Новый ключ-настройка (звук, скорость, скин, режим) → добавить сюда,
+ * иначе «сброс всего прогресса» сбросит и его.
+ */
+const RESET_KEEP_KEYS = new Set<string>([
+  SETTINGS_KEY, // звук, сложность слов, подсказки (utils/storage.ts)
+  '@alphabet_snake_parent', // скорость и тумблеры змейки (utils/snakeStorage.ts)
+  '@alphabet_snake_skin', // выбранный скин змейки (utils/snakeStorage.ts)
+  '@alphabet_match3_tile_mode', // вид плиток «Три в ряд» (app/match3.tsx)
+  '@alphabet_memory_mode', // режим «Мемори» (app/memory.tsx)
+  '@alphabet_cloud_synced_at', // служебная метка облака (utils/cloudSave.ts)
+]);
+
+/**
+ * Стереть весь прогресс всех игр: звёзды, серии, достижения, рекорды,
+ * изученные буквы, подсказки, коллекцию эмодзи, уровень/альбом змейки,
+ * прогресс мозаики, покупки за звёзды. Родительские настройки остаются.
+ *
+ * Ключи не перечисляются руками — берём все `@alphabet_*`: иначе новый
+ * экран тихо останется «не сброшенным» (так и было до 2026-10-24:
+ * изученные буквы, змейка и мозаика переживали сброс, хотя диалог
+ * обещал «весь прогресс будет стёрт»).
+ */
 export async function resetAllProgress(): Promise<void> {
-  await AsyncStorage.multiRemove([STARS_KEY, STREAK_KEY, ACHIEVEMENTS_KEY, BEST_KEY]);
+  try {
+    const keys = await AsyncStorage.getAllKeys();
+    const toRemove = keys.filter((key) => key.startsWith(KEY_PREFIX) && !RESET_KEEP_KEYS.has(key));
+    if (toRemove.length > 0) await AsyncStorage.multiRemove(toRemove);
+  } catch (e) {
+    console.warn('[storage] не удалось стереть весь прогресс:', e);
+  }
   // Метка сброса: без неё облако на другом устройстве восстановит старое.
   await markResetAt();
   // Сразу отправляем «пустой» снимок наверх, иначе облако восстановит старое.

@@ -1,4 +1,4 @@
-import * as Speech from 'expo-speech';
+import { Speech } from '../utils/speech';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import BackButton from '../components/BackButton';
 import GradientBackground from '../components/GradientBackground';

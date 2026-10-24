@@ -1,4 +1,4 @@
-import * as Speech from 'expo-speech';
+import { Speech } from '../utils/speech';
 import * as Haptics from 'expo-haptics';
 import BackButton from '../components/BackButton';
 import GradientBackground from '../components/GradientBackground';
@@ -1768,7 +1768,8 @@ const styles = StyleSheet.create({
   goldBadgeText: {
     fontWeight: 'bold',
     fontSize: 14,
-    color: APP_THEME.surface,
+    // Белый на золоте — 1.63:1; тёмный — 7.75:1
+    color: APP_THEME.textDark,
   },
 
   slotsRow: {
@@ -1895,7 +1896,8 @@ const styles = StyleSheet.create({
   comboBadgeText: {
     fontWeight: 'bold',
     fontSize: 18,
-    color: APP_THEME.surface,
+    // Белый на оранжевом — 1.94:1; тёмный — 6.5:1
+    color: APP_THEME.textDark,
   },
   comboBadgeArrow: {
     position: 'absolute',

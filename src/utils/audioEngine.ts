@@ -1,7 +1,10 @@
 import { AppState, Platform } from 'react-native';
 import { Asset } from 'expo-asset';
-import { AudioContext } from 'react-native-audio-api';
-import type { AudioBuffer, AudioBufferSourceNode } from 'react-native-audio-api';
+import type {
+  AudioBuffer,
+  AudioBufferSourceNode,
+  AudioContext,
+} from 'react-native-audio-api';
 
 // ─────────────────────────────────────────────────────────
 // Единая точка входа для всех звуковых эффектов.
@@ -114,6 +117,24 @@ function flushPendingSound() {
 }
 
 /**
+ * Нативный модуль звука подгружается лениво, а не статическим import.
+ * Статический import выполнялся при загрузке бандла: если модуля нет
+ * (Expo Go, сборка без prebuild, браузер без Web Audio), падал весь
+ * бандл — вместо игры без звука получался белый экран. Здесь ошибка
+ * остаётся внутри try/catch, и игра продолжает работать молча.
+ */
+function loadAudioContextCtor(): (new () => AudioContext) | null {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- ленивая загрузка: без модуля игра работает молча
+    const mod: unknown = require('react-native-audio-api');
+    const ctor = (mod as { AudioContext?: new () => AudioContext }).AudioContext;
+    return typeof ctor === 'function' ? ctor : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Создать AudioContext и предзагрузить все звуки.
  * Идемпотентно: повторные вызовы возвращают тот же промис.
  * Рендер не блокируется — вызывать «fire and forget».
@@ -124,7 +145,13 @@ export function initAudio(): Promise<void> {
 
   initPromise = (async () => {
     try {
-      audioContext = new AudioContext();
+      const AudioContextCtor = loadAudioContextCtor();
+      if (!AudioContextCtor) {
+        failed = true;
+        console.warn('[audio] react-native-audio-api недоступен — играем без звука');
+        return;
+      }
+      audioContext = new AudioContextCtor();
       installWebUnlock();
       installAppStateHandling();
 

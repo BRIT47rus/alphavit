@@ -29,7 +29,7 @@ import Svg, { Defs, ClipPath, Path, Image as SvgImage } from 'react-native-svg';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import * as Speech from 'expo-speech';
+import { Speech } from '../utils/speech';
 import Reanimated, {
   useSharedValue,
   useAnimatedStyle,

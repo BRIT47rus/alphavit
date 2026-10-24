@@ -239,12 +239,12 @@ const styles = StyleSheet.create({
   optionTitle: {
     fontSize: 17,
     fontWeight: 'bold',
-    color: APP_THEME.surface,
+    // Базовая кнопка — фиолетовая (adOption): белый даёт 3.65:1, тёмный 4.5:1
+    color: APP_THEME.textOnAccent,
   },
   optionSubtitle: {
     fontSize: 12,
-    color: APP_THEME.surface,
-    opacity: 0.9,
+    color: APP_THEME.textOnAccent,
     marginTop: 2,
   },
   /** Жёлтая кнопка: белый текст на #FFD93D даёт 1.38:1 — только тёмный. */

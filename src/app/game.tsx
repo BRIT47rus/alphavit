@@ -1,4 +1,4 @@
-import * as Speech from 'expo-speech';
+import { Speech } from '../utils/speech';
 import * as Haptics from 'expo-haptics';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import BackButton from '../components/BackButton';
@@ -361,6 +361,11 @@ export default function GameScreen() {
   const reactionScale = useSharedValue(0.8);
   const buttonLayoutsRef = useRef<Record<string, { x: number; y: number; width: number; height: number }>>({});
   const reactionTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  // Один ответ на раунд: без блокировки второй тап (дети жмут быстро) добавлял
+  // очки и стрик, раздувал рекорд «серии» и ставил второй таймер нового раунда.
+  const answerLockRef = useRef(false);
+  const roundTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wrongTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const activeAlphabetRef = useRef(activeAlphabet);
   activeAlphabetRef.current = activeAlphabet;
@@ -486,6 +491,21 @@ export default function GameScreen() {
         // Очистка таймеров видео-реакций при уходе с экрана
         reactionTimersRef.current.forEach(clearTimeout);
         reactionTimersRef.current = [];
+        // Раунд мог не дойти до конца: снимаем блокировку ответа и её таймеры,
+        // иначе первый тап после возврата игнорировался бы, а setRound прилетел
+        // бы уже на размонтированный/перезапущенный экран
+        if (roundTimerRef.current) {
+          clearTimeout(roundTimerRef.current);
+          roundTimerRef.current = null;
+        }
+        if (wrongTimerRef.current) {
+          clearTimeout(wrongTimerRef.current);
+          wrongTimerRef.current = null;
+        }
+        answerLockRef.current = false;
+        setPressedRight(null);
+        setPressedWrong(null);
+        setCorrectWord(null);
       };
     }, [generateRound]),
   );
@@ -567,6 +587,10 @@ export default function GameScreen() {
   }, [reduceMotion, reactionOpacity, reactionScale]);
 
   const handleChoice = async (letter: string) => {
+    // Один тап на раунд (см. answerLockRef): второй тап игнорируется.
+    if (answerLockRef.current) return;
+    answerLockRef.current = true;
+
     if (letter === round.target) {
       setPressedRight(letter);
       // видео-реакция: успех над правильной кнопкой
@@ -579,6 +603,19 @@ export default function GameScreen() {
       const newStreak = streak + 1;
       setStreak(newStreak);
       setScore((s) => s + 1);
+
+      // Новый раунд ставим до await ниже: даже если сохранение звёзд/рекорда
+      // упадёт, раунд обязан смениться и снять блокировку ответа.
+      const roundTimer = setTimeout(() => {
+        roundTimerRef.current = null;
+        answerLockRef.current = false;
+        setPressedRight(null);
+        setCorrectWord(null);
+        setWrongStreak(0); // новый раунд — счётчик ошибок чистим (задача 9)
+        setHintOn(false);
+        setRound(generateRound(round.target));
+      }, 1200);
+      roundTimerRef.current = roundTimer;
 
       const result = await updateBestScore('gameStreak', newStreak, 'max');
       if (result.updated) setBestStreak(result.current);
@@ -629,14 +666,6 @@ export default function GameScreen() {
           });
         }, 800);
       }
-
-      setTimeout(() => {
-        setPressedRight(null);
-        setCorrectWord(null);
-        setWrongStreak(0); // новый раунд — счётчик ошибок чистим (задача 9)
-        setHintOn(false);
-        setRound(generateRound(round.target));
-      }, 1200);
     } else {
       playSfx('wrong');
       showReaction(letter, 'sad');
@@ -665,7 +694,13 @@ export default function GameScreen() {
         }, 600);
       }
 
-      setTimeout(() => setPressedWrong(null), 700);
+      if (wrongTimerRef.current) clearTimeout(wrongTimerRef.current);
+      wrongTimerRef.current = setTimeout(() => {
+        wrongTimerRef.current = null;
+        setPressedWrong(null);
+      }, 700);
+      // Ошибка раунд не меняет — следующую попытку разрешаем сразу
+      answerLockRef.current = false;
     }
   };
 

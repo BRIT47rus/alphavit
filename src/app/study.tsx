@@ -1,4 +1,4 @@
-import * as Speech from 'expo-speech';
+import { Speech } from '../utils/speech';
 import AdBanner from '../components/AdBanner';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import BackButton from '../components/BackButton';
@@ -1380,6 +1380,8 @@ const styles = StyleSheet.create({
   controlButtonText: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: APP_THEME.surface,
+    // Фон кнопок — акценты (синий/фиолетовый/зелёный/красный): белый там
+    // давал 2.0–3.7:1, тёмный — 4.5–8.2:1
+    color: APP_THEME.textOnAccent,
   },
 });

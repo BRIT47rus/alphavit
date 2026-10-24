@@ -143,6 +143,7 @@ const styles = StyleSheet.create({
   closeText: {
     fontSize: 15,
     fontWeight: 'bold',
-    color: APP_THEME.surface,
+    // Белый на фиолетовом — 3.65:1, тёмный — 4.5:1
+    color: APP_THEME.textOnAccent,
   },
 });

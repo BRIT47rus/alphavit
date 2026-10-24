@@ -10,7 +10,7 @@
  * перечитывает их на фокусе (см. `useFocusEffect` в `app/snake.tsx`).
  */
 import React, { useCallback, useRef, useState } from 'react';
-import * as Speech from 'expo-speech';
+import { Speech } from '../utils/speech';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useFocusEffect } from 'expo-router';
 import {

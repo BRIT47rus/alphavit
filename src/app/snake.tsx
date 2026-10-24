@@ -13,7 +13,7 @@
  * поэтому за счёт непрерывного руления змейка идёт в любую из 360°.
  * Разворот на 180° мгновенно — запрещён.
  */
-import * as Speech from 'expo-speech';
+import { Speech } from '../utils/speech';
 import GradientBackground from '../components/GradientBackground';
 import Confetti from '../components/study/Confetti'; // 2.5: общий конфетти из «Алфавита»
 import { FLY_STAR_SIZE, SNAKE_STYLES as styles } from '../components/snake/snakeStyles';

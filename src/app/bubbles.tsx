@@ -1,4 +1,4 @@
-import * as Speech from 'expo-speech';
+import { Speech } from '../utils/speech';
 import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import AdBanner from '../components/AdBanner';

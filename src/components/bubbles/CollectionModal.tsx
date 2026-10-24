@@ -123,5 +123,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     ...SIZES.shadowSm,
   },
-  closeText: { fontSize: 16, fontWeight: 'bold', color: APP_THEME.surface },
+  closeText: { fontSize: 16, fontWeight: 'bold', color: APP_THEME.textOnAccent },
 });

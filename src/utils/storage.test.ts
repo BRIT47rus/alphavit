@@ -1,6 +1,12 @@
 /// <reference types="jest" />
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { addStars, getBestScores, getStars, incrementBestScore } from './storage';
+import {
+  addStars,
+  getBestScores,
+  getStars,
+  incrementBestScore,
+  resetAllProgress,
+} from './storage';
 
 // Облако в тестах не нужно: `yandex.ts` тянет audioEngine (нативный модуль).
 jest.mock('./yandex', () => ({
@@ -43,5 +49,44 @@ describe('рекорды', () => {
 
     const best = await getBestScores();
     expect(best.buildWords).toBe(2);
+  });
+});
+
+describe('сброс всего прогресса', () => {
+  it('стирает прогресс всех игр, но не родительские настройки', async () => {
+    await AsyncStorage.setItem('@alphabet_stars', '7');
+    await AsyncStorage.setItem('@alphabet_studied_letters', '["А","Б"]');
+    await AsyncStorage.setItem('@alphabet_hints_shown', '{"letter":true}');
+    await AsyncStorage.setItem('@alphabet_bubbles_collection', '["А🐣"]');
+    await AsyncStorage.setItem('@alphabet_snake_collected_words', '["КОТ"]');
+    await AsyncStorage.setItem('@alphabet_snake_level', '4');
+    await AsyncStorage.setItem('@alphabet_mosaic_level', '3');
+    await AsyncStorage.setItem('@alphabet_game_unlocks', '{"memory":123}');
+    // Предпочтения — должны пережить сброс
+    await AsyncStorage.setItem('@alphabet_settings', '{"soundEnabled":false}');
+    await AsyncStorage.setItem('@alphabet_snake_parent', '{"speed":"fast"}');
+
+    await resetAllProgress();
+
+    await expect(AsyncStorage.getItem('@alphabet_stars')).resolves.toBeNull();
+    await expect(AsyncStorage.getItem('@alphabet_studied_letters')).resolves.toBeNull();
+    await expect(AsyncStorage.getItem('@alphabet_hints_shown')).resolves.toBeNull();
+    await expect(AsyncStorage.getItem('@alphabet_bubbles_collection')).resolves.toBeNull();
+    await expect(AsyncStorage.getItem('@alphabet_snake_collected_words')).resolves.toBeNull();
+    await expect(AsyncStorage.getItem('@alphabet_snake_level')).resolves.toBeNull();
+    await expect(AsyncStorage.getItem('@alphabet_mosaic_level')).resolves.toBeNull();
+    await expect(AsyncStorage.getItem('@alphabet_game_unlocks')).resolves.toBeNull();
+
+    await expect(AsyncStorage.getItem('@alphabet_settings')).resolves.not.toBeNull();
+    await expect(AsyncStorage.getItem('@alphabet_snake_parent')).resolves.not.toBeNull();
+  });
+
+  it('пишет метку сброса после очистки, чтобы облако не вернуло старое', async () => {
+    await AsyncStorage.setItem('@alphabet_stars', '7');
+
+    await resetAllProgress();
+
+    const resetAt = Number(await AsyncStorage.getItem('@alphabet_reset_at'));
+    expect(resetAt).toBeGreaterThan(0);
   });
 });

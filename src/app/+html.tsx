@@ -29,9 +29,15 @@ export default function Root({ children }: PropsWithChildren) {
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+        {/*
+          Игра — фиксированный landscape-экран, поэтому зум запрещён:
+          ребёнок 2–7 лет жмёт постоянно, двойной тап масштабировал страницу,
+          а вернуть масштаб пальцами он не умеет (iOS игнорирует
+          user-scalable=no, для него работает touch-action в style ниже).
+        */}
         <meta
           name="viewport"
-          content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover"
+          content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, shrink-to-fit=no, viewport-fit=cover"
         />
 
         <meta
@@ -42,6 +48,36 @@ export default function Root({ children }: PropsWithChildren) {
         {/* Мобильный веб: полноэкранный режим без адресной строки */}
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
+
+        {/*
+          Мобильный веб, продолжение (проверять пальцем на телефоне):
+          • touch-action: manipulation — двойной тап не зумит (iOS/Android);
+          • overscroll-behavior — свайп вниз у кромки не вызывает
+            pull-to-refresh Chrome (это перезагрузка посреди раунда);
+          • user-select / touch-callout — долгий тап не открывает системное
+            меню выделения текста поверх игры;
+          • tap-highlight — без серой вспышки на каждом нажатии (Android).
+          Поля ввода (ответ в родительской зоне) остаются выделяемыми,
+          иначе на iOS в них нельзя поставить курсор.
+        */}
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `
+              html, body {
+                overscroll-behavior: none;
+                touch-action: manipulation;
+                -webkit-user-select: none;
+                user-select: none;
+                -webkit-touch-callout: none;
+                -webkit-tap-highlight-color: transparent;
+              }
+              input, textarea {
+                -webkit-user-select: text;
+                user-select: text;
+              }
+            `,
+          }}
+        />
 
         {/* Отключает прокрутку body — ScrollView ведёт себя как на native */}
         <ScrollViewStyleReset />

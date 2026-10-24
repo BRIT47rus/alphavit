@@ -14,4 +14,22 @@ describe('контраст текстовых токенов', () => {
       expect(contrastRatio(APP_THEME[key], APP_THEME.surfaceLight)).toBeGreaterThanOrEqual(4.5);
     },
   );
+
+  // Белый текст на акцентах давал 1.63–3.65:1 (бейджи build-word, кнопки study,
+  // RhymeModal, PremiumLockModal) — это была ошибка, а не «стиль».
+  it.each([
+    'accentBlue',
+    'accentPurple',
+    'accentRed',
+    'accentGreen',
+    'accentOrange',
+    'goldBright',
+  ] as const)('textOnAccent читается на %s', (bg) => {
+    expect(contrastRatio(APP_THEME.textOnAccent, APP_THEME[bg])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('textDark читается на золоте и оранжевом (бейджи build-word)', () => {
+    expect(contrastRatio(APP_THEME.textDark, APP_THEME.goldBright)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(APP_THEME.textDark, APP_THEME.accentOrange)).toBeGreaterThanOrEqual(4.5);
+  });
 });

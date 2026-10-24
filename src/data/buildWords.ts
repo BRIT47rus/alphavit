@@ -529,7 +529,7 @@ export const BUILD_WORDS_MAIN: BuildWord[] = [
     text: 'УТЁНОК',
     emoji: '🦆',
     verse: 'Утёнок за мамой: кря-кря!\nИдут купаться — вся семья!',
-    syllables: [{ text: 'У', sound: 'у' }, { text: 'ТЕ', sound: 'те' }, { text: 'НОК', sound: 'нок' }],
+    syllables: [{ text: 'У', sound: 'у' }, { text: 'ТЁ', sound: 'тё' }, { text: 'НОК', sound: 'нок' }],
   },
   {
     text: 'ФЛАМИНГО',
