@@ -255,6 +255,10 @@ const BoardCell = React.memo(function BoardCell({
   return (
     <Reanimated.View
       style={[styles.cellBox, { left: x - tab, top: y - tab, width: box, height: box }, pulseStyle]}
+      // accessible обязателен: лейбл сам по себе не делает View элементом
+      // VoiceOver/TalkBack (isAccessibilityElement остаётся false)
+      accessible
+      accessibilityRole="image"
       accessibilityLabel={placed ? 'Кусочек на месте' : 'Пустая ячейка'}
     >
       {!placed && (
