@@ -458,7 +458,9 @@ export default function StudyScreen() {
   );
 
   const maybeShowImageHint = useCallback(() => {
-    if (hintsRef.current.image) return;
+    // До загрузки @alphabet_hints_shown флаги пустые — иначе подсказка
+    // показывается повторно при медленном старте AsyncStorage.
+    if (!hintsLoaded || hintsRef.current.image) return;
     (async () => {
       const [root, card] = await Promise.all([
         measure(rootRef.current),
@@ -472,7 +474,7 @@ export default function StudyScreen() {
         top: card.y - root.y - HINT_OFFSET,
       });
     })();
-  }, [showImageHint]);
+  }, [showImageHint, hintsLoaded]);
 
   useEffect(() => {
     const progressTo = studied.size / ALPHABET.length;
@@ -703,7 +705,7 @@ export default function StudyScreen() {
   // ─── ПОДСКАЗКА НА БУКВУ ───────────────────────────────
   const showLetterHintOnce = useCallback(
     (letter: string) => {
-      if (hintsRef.current.letter) return;
+      if (!hintsLoaded || hintsRef.current.letter) return;
       const layout = cellLayoutsRef.current.get(letter);
       if (!layout) return;
       (async () => {
@@ -722,7 +724,7 @@ export default function StudyScreen() {
         schedule(() => setLetterHintVisible(false), HINT_DURATION);
       })();
     },
-    [schedule],
+    [schedule, hintsLoaded],
   );
 
   // ─── ОБРАБОТЧИКИ ──────────────────────────────────────
