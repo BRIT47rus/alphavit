@@ -256,6 +256,9 @@ export default function StudyScreen() {
   const [letterHintVisible, setLetterHintVisible] = useState(false);
   const [imageHint, setImageHint] = useState<Pos | null>(null);
   const [imageHintVisible, setImageHintVisible] = useState(false);
+  // Размер экрана на момент замера подсказки: после поворота/ресайза координаты
+  // (measureInWindow) устаревают, и 👇 висел бы не над тем элементом.
+  const [hintScreen, setHintScreen] = useState({ w: 0, h: 0 });
 
   const [bgGlowColor, setBgGlowColor] = useState<string>(APP_THEME.accentBlue);
   const bgGlow = useSharedValue(0); // 0..1
@@ -457,11 +460,12 @@ export default function StudyScreen() {
   const showImageHint = useCallback(
     (pos: Pos) => {
       setImageHint(pos);
+      setHintScreen({ w: r.width, h: r.height });
       setImageHintVisible(true);
       Speech.speak('Нажми на картинку!', { language: 'ru-RU', pitch: 1.0, rate: 0.85 });
       schedule(() => setImageHintVisible(false), HINT_DURATION);
     },
-    [schedule],
+    [schedule, r.width, r.height],
   );
 
   const maybeShowImageHint = useCallback(() => {
@@ -727,11 +731,12 @@ export default function StudyScreen() {
           left: grid.x - root.x + layout.x + layout.width / 2 - HINT_HALF,
           top: grid.y - root.y + layout.y - HINT_OFFSET,
         });
+        setHintScreen({ w: r.width, h: r.height });
         setLetterHintVisible(true);
         schedule(() => setLetterHintVisible(false), HINT_DURATION);
       })();
     },
-    [schedule, hintsLoaded],
+    [schedule, hintsLoaded, r.width, r.height],
   );
 
   // ─── ОБРАБОТЧИКИ ──────────────────────────────────────
@@ -964,6 +969,8 @@ export default function StudyScreen() {
   const activeVariants = activeLetter ? LETTER_VARIANTS[activeLetter] ?? [] : [];
   const activeVariantIdx = activeLetter ? variantIndices[activeLetter] ?? 0 : 0;
   const activeLetterColor = activeLetter ? LETTER_COLORS[activeLetter] : APP_THEME.accentBlue;
+  // Координаты подсказок валидны только на том размере экрана, где замерялись.
+  const hintsPositionValid = hintScreen.w === r.width && hintScreen.h === r.height;
 
   return (
     <GradientBackground>
@@ -1187,7 +1194,7 @@ export default function StudyScreen() {
               координаты считаются от root через measureInWindow. */}
           {letterHint && (
             <FirstUseHint
-              visible={letterHintVisible}
+              visible={letterHintVisible && hintsPositionValid}
               left={letterHint.left}
               top={letterHint.top}
               reduceMotion={reduceMotion}
@@ -1196,7 +1203,7 @@ export default function StudyScreen() {
 
           {imageHint && (
             <FirstUseHint
-              visible={imageHintVisible}
+              visible={imageHintVisible && hintsPositionValid}
               left={imageHint.left}
               top={imageHint.top}
               reduceMotion={reduceMotion}
