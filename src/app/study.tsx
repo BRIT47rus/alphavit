@@ -376,6 +376,18 @@ export default function StudyScreen() {
     transform: [{ scale: welcomeScale.value }],
   }));
 
+  // useVideoPlayer только создаёт плеер — автоплея нет, и без play() в кружке
+  // висел статичный первый кадр ролика.
+  useEffect(() => {
+    if (!welcomeVisible || !welcomePlayer) return;
+    const t = setTimeout(() => {
+      try {
+        welcomePlayer.play();
+      } catch {}
+    }, 100);
+    return () => clearTimeout(t);
+  }, [welcomeVisible, welcomePlayer]);
+
   useEffect(() => {
     if (!cellPlayer) return;
     const t = setTimeout(() => {
@@ -496,6 +508,11 @@ export default function StudyScreen() {
   useFocusEffect(
     useCallback(() => {
       refreshSoundSettings();
+      // Cleanup скрывает приветствие при уходе — значит, при возврате его надо
+      // показать заново вместе с анимацией появления.
+      setWelcomeVisible(true);
+      welcomeOpacity.value = 0;
+      welcomeScale.value = 0.8;
       return () => {
         Speech.stop();
         stopShowAll(false);
@@ -518,7 +535,7 @@ export default function StudyScreen() {
           welcomeHideTimerRef.current = null;
         }
       };
-    }, [bgGlow, clearRhymeTimers, stopShowAll]),
+    }, [bgGlow, clearRhymeTimers, stopShowAll, welcomeOpacity, welcomeScale]),
   );
 
   useEffect(() => {
