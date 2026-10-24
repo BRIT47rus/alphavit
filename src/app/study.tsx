@@ -521,6 +521,13 @@ export default function StudyScreen() {
   useFocusEffect(
     useCallback(() => {
       refreshSoundSettings();
+      // Cleanup ставит видео на паузу; без этого после возврата открытая
+      // видео-буква оставалась замершим кадром.
+      if (pendingVideoRef.current) {
+        try {
+          playersRef.current.cellPlayer?.play();
+        } catch {}
+      }
       // Cleanup скрывает приветствие при уходе — значит, при возврате его надо
       // показать заново вместе с анимацией появления.
       setWelcomeVisible(true);
