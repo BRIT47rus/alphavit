@@ -1225,6 +1225,9 @@ export default function BuildWordScreen() {
     if (!word.verse) return;
     // Победная речь ещё в очереди — снимаем её, иначе «Молодец!»/слоги оборвут стих (2)
     cancelVictorySpeech();
+    // Пульс «заметьте кнопку» больше не нужен — стих уже играет (6)
+    cancelAnimation(versePulse);
+    versePulse.value = 1;
     // Ребёнок активен — 30-секундная страховка «залип» больше не нужна (3)
     if (nextWordFallbackRef.current) {
       clearTimeout(nextWordFallbackRef.current);
@@ -1236,7 +1239,7 @@ export default function BuildWordScreen() {
       pitch: 1.1,
       rate: 0.85,
     });
-  }, [word, cancelVictorySpeech]);
+  }, [word, cancelVictorySpeech, versePulse]);
 
   /** Кнопка «Далее ➡» — забрать звёзды-таймеры и раздать следующее слово (доступна только на празднике) */
   const handleNextWord = useCallback(() => {
