@@ -657,8 +657,20 @@ export default function MosaicScreen() {
       return () => {
         alive = false;
         Speech.stop();
+        // Ушли с экрана посреди перетаскивания (blur раньше, чем жест дошёл до
+        // onFinalize): снимаем блокировку, иначе кусочки больше не таскаются,
+        // а «летящий» кусочек остаётся висеть в оверлее
+        dragLock.value = -1;
+        dragLockJsRef.current = -1;
+        dropTokenRef.current = -1;
+        pieceStartRef.current = null;
+        dragTX.value = 0;
+        dragTY.value = 0;
+        dragScale.value = 1;
+        setDrag(null);
+        setHintId(null);
       };
-    }, [applyRound]),
+    }, [applyRound, dragLock, dragTX, dragTY, dragScale]),
   );
 
   // Подсказка-текст на первой игре: показать и плавно убрать через 5 с
