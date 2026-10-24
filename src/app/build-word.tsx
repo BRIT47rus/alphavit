@@ -1697,7 +1697,8 @@ const styles = StyleSheet.create({
     color: APP_THEME.textPrimary,
   },
   sideButtonPrimaryText: {
-    color: APP_THEME.surface,
+    // Тёмный текст на accentGreen: 6.28:1 (белый давал 2.01:1 — ниже AA)
+    color: APP_THEME.textDark,
   },
   wordCard: {
     alignItems: 'center',
