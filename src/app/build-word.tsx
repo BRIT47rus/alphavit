@@ -28,8 +28,15 @@ import Reanimated, {
   interpolateColor,
   Easing,
 } from 'react-native-reanimated';
-import { addStars, getStars, getBestScores, incrementBestScore } from '../utils/storage';
-import { BUILD_WORDS, type BuildWord } from '../data/buildWords';
+import {
+  addStars,
+  getStars,
+  getBestScores,
+  incrementBestScore,
+  getSettings,
+  getCachedSettings,
+} from '../utils/storage';
+import { BUILD_WORDS, indicesForSyllableCounts, type BuildWord } from '../data/buildWords';
 
 // ─── Тайминги победной реплики ─────────────────────────────
 // «Молодец!» → слоги по очереди → СЛОВО ЦЕЛИКОМ.
@@ -560,8 +567,15 @@ export default function BuildWordScreen() {
   const r = useResponsive();
   const reduceMotion = useReduceMotion();
 
-  const [wordIndex, setWordIndex] = useState(0);
-  const [round, setRound] = useState<RoundState>(() => makeRound(BUILD_WORDS[0]));
+  // «Сложность слов» (родзона): из какого пула раздавать слова. Кэш настроек
+  // греется на старте (`loadSoundSettings` → `getSettings`), поэтому первое слово
+  // выбирается уже из разрешённого пула — слово не подменяется в первом кадре.
+  const poolRef = useRef<number[]>(indicesForSyllableCounts(getCachedSettings()?.syllableCounts));
+  const [wordIndex, setWordIndex] = useState(() => {
+    const pool = poolRef.current;
+    return pool[Math.floor(Math.random() * pool.length)] ?? 0;
+  });
+  const [round, setRound] = useState<RoundState>(() => makeRound(BUILD_WORDS[wordIndex]));
   const [celebrating, setCelebrating] = useState(false);
   const [hintSyllableId, setHintSyllableId] = useState<number | null>(null);
   const [wrong, setWrong] = useState({ id: 0, token: 0 });
@@ -593,7 +607,7 @@ export default function BuildWordScreen() {
   const totalSlots = word.syllables.length;
   const nextEmpty = round.placed.findIndex((p) => p === null);
 
-  const wordIndexRef = useRef(0);
+  const wordIndexRef = useRef(wordIndex);
   const celebratingRef = useRef(false);
   const wrongStreakRef = useRef(0);
   const queueRef = useRef<number[]>([]);
@@ -769,10 +783,11 @@ export default function BuildWordScreen() {
   const recentWordsRef = useRef<string[]>([]);
   const pickNextWord = useCallback((current: number): number => {
     if (queueRef.current.length === 0) {
-      const pool = BUILD_WORDS.map((_, i) => i).filter(
+      const allowed = poolRef.current;
+      const pool = allowed.filter(
         (i) => i !== current && !recentWordsRef.current.includes(BUILD_WORDS[i].text),
       );
-      const others = BUILD_WORDS.map((_, i) => i).filter((i) => i !== current);
+      const others = allowed.filter((i) => i !== current);
       // fallback на случай единственного слова: повторяем текущее, чтобы не остаться без хода
       queueRef.current =
         pool.length > 0 ? shuffle(pool) : others.length > 0 ? shuffle(others) : [current];
@@ -873,6 +888,25 @@ export default function BuildWordScreen() {
       getStars().then(setStars);
       getBestScores().then((b) => setTotalBuilt(b.buildWords ?? 0));
 
+      // «Сложность слов» из родзоны. Читаем на фокусе: вернулись из родзоны —
+      // пул сменился, очередь и «недавние» слова от старого пула больше не годятся.
+      let cancelled = false;
+      getSettings().then((s) => {
+        if (cancelled) return;
+        const nextPool = indicesForSyllableCounts(s.syllableCounts);
+        const samePool =
+          nextPool.length === poolRef.current.length &&
+          nextPool.every((i, k) => i === poolRef.current[k]);
+        poolRef.current = nextPool;
+        if (samePool) return;
+        queueRef.current = [];
+        recentWordsRef.current = [];
+        // Текущее слово вне нового фильтра — сразу раздать подходящее
+        if (!nextPool.includes(wordIndexRef.current)) {
+          dealWord(pickNextWord(wordIndexRef.current));
+        }
+      });
+
       // Если ушли с экрана посреди празднования — при возврате раздать слово заново
       if (celebratingRef.current) {
         dealWord(pickNextWord(wordIndexRef.current));
@@ -880,6 +914,7 @@ export default function BuildWordScreen() {
       resetIdleTimer();
 
       return () => {
+        cancelled = true;
         clearScheduled();
         if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
         flyingRef.current = false;
@@ -1499,64 +1534,71 @@ export default function BuildWordScreen() {
           </View>
         </View>
 
-        {/* Слоты под слоги (тап по заполненному — вернуть слог) */}
-        <View style={[styles.slotsRow, { marginBottom: r.s(10), minHeight: slotH }]}>
-          {round.placed.map((p, i) => (
-            <WordSlot
-              key={i}
-              index={i}
-              syllable={p}
-              isNext={i === nextEmpty}
-              celebrating={celebrating}
-              width={slotW}
-              height={slotH}
-              radius={slotRadius}
-              margin={slotGap}
-              font={slotFont}
-              pulseToken={slotPulseToken}
-              correctColor={nextCorrectColor}
-              reduceMotion={reduceMotion}
-              onPress={() => handleSlotPress(i)}
-              slotRef={(el) => {
-                slotRefs.current[i] = el;
-              }}
-            />
-          ))}
-        </View>
+        {/* Слоты и лоток слогов — только в игре: на победе карточка уже показывает
+            собранное слово, а пустой лоток (все слоги использованы) вместе со слотами
+            съедал ~160 px высоты. Замер в веб-сборке 568×320: в emojiArea оставалось
+            51 px против карточки 172 px — она наезжала на шапку и повисала над лотком */}
+        {!celebrating && (
+          <>
+            <View style={[styles.slotsRow, { marginBottom: r.s(10), minHeight: slotH }]}>
+              {round.placed.map((p, i) => (
+                <WordSlot
+                  key={i}
+                  index={i}
+                  syllable={p}
+                  isNext={i === nextEmpty}
+                  celebrating={celebrating}
+                  width={slotW}
+                  height={slotH}
+                  radius={slotRadius}
+                  margin={slotGap}
+                  font={slotFont}
+                  pulseToken={slotPulseToken}
+                  correctColor={nextCorrectColor}
+                  reduceMotion={reduceMotion}
+                  onPress={() => handleSlotPress(i)}
+                  slotRef={(el) => {
+                    slotRefs.current[i] = el;
+                  }}
+                />
+              ))}
+            </View>
 
-        {/* Доступные слоги */}
-        <View
-          style={[
-            styles.syllablesRow,
-            {
-              paddingBottom: r.s(16),
-              minHeight: buttonH + r.s(10),
-            },
-          ]}
-        >
-          {round.shuffled.map((s, i) => (
-            <SyllableButton
-              key={s.id}
-              syl={s}
-              index={i}
-              color={syllableColor(s.sound)}
-              height={buttonH}
-              radius={buttonRadius}
-              margin={slotGap}
-              font={buttonFont}
-              wrong={wrong}
-              hintId={hintSyllableId}
-              celebrating={celebrating}
-              dimmed={flying?.id === s.id}
-              reduceMotion={reduceMotion}
-              onPress={() => handleSyllableTap(s)}
-              onLongPress={() => handleSyllableLongPress(s)}
-              buttonRef={(el) => {
-                buttonRefs.current[s.id] = el;
-              }}
-            />
-          ))}
-        </View>
+            {/* Доступные слоги */}
+            <View
+              style={[
+                styles.syllablesRow,
+                {
+                  paddingBottom: r.s(16),
+                  minHeight: buttonH + r.s(10),
+                },
+              ]}
+            >
+              {round.shuffled.map((s, i) => (
+                <SyllableButton
+                  key={s.id}
+                  syl={s}
+                  index={i}
+                  color={syllableColor(s.sound)}
+                  height={buttonH}
+                  radius={buttonRadius}
+                  margin={slotGap}
+                  font={buttonFont}
+                  wrong={wrong}
+                  hintId={hintSyllableId}
+                  celebrating={celebrating}
+                  dimmed={flying?.id === s.id}
+                  reduceMotion={reduceMotion}
+                  onPress={() => handleSyllableTap(s)}
+                  onLongPress={() => handleSyllableLongPress(s)}
+                  buttonRef={(el) => {
+                    buttonRefs.current[s.id] = el;
+                  }}
+                />
+              ))}
+            </View>
+          </>
+        )}
 
         {/* Зелёная вспышка при победе — под маскотом и конфетти */}
         <Reanimated.View pointerEvents="none" style={[styles.winFlash, flashStyle]} />

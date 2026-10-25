@@ -104,7 +104,7 @@ export const LETTER_VARIANTS: Record<string, LetterVariant[]> = {
     { sound: 'тэ', word: 'Трактор', emoji: require('../../assets/images/words/t3.jpg') },
   ],
   У: [
-    { sound: 'у', word: 'Утенок', emoji: require('../../assets/images/words/u1.jpg') },
+    { sound: 'у', word: 'Утёнок', emoji: require('../../assets/images/words/u1.jpg') },
     { sound: 'у', word: 'Улитка', emoji: require('../../assets/images/words/u2.jpg') },
   ],
   Ф: [

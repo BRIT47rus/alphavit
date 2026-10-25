@@ -1,3 +1,4 @@
+import { AppState } from 'react-native';
 import * as ExpoSpeech from 'expo-speech';
 import { isSoundEnabled } from './sounds';
 
@@ -28,3 +29,25 @@ export const Speech = {
     return ExpoSpeech.stop();
   },
 };
+
+let lifecycleInstalled = false;
+
+/**
+ * Свернуть вкладку / уйти в фон — голос обязан замолчать.
+ *
+ * Эффекты глушит `audioEngine` по тому же событию (`pauseAudio('hidden')`),
+ * но TTS живёт в expo-speech и раньше продолжал читать букву уже без ребёнка:
+ * вернувшись, он слышал середину давно закончившегося задания.
+ *
+ * Ставится один раз из `_layout` (как `initAudio`). Возврат во вкладку ничего
+ * не возобновляет: фраза короткая, а новую игру/букву ребёнок выберет сам.
+ */
+export function initSpeechLifecycle(): void {
+  if (lifecycleInstalled) return;
+  lifecycleInstalled = true;
+
+  AppState.addEventListener('change', (state) => {
+    if (state === 'active') return;
+    void ExpoSpeech.stop();
+  });
+}

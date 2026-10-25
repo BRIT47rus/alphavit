@@ -579,3 +579,15 @@ export const BUILD_WORDS_MAIN: BuildWord[] = [
 
 /** Пул по умолчанию = основной (только 2+ слога). */
 export const BUILD_WORDS: BuildWord[] = BUILD_WORDS_MAIN;
+
+/**
+ * Индексы слов, разрешённых настройкой «Сложность слов» (родзона: 2/3/4 слога).
+ * Пустой фильтр или отсутствие подходящих слов → весь пул: игра не должна
+ * остаться без слов (например, в MAIN три 4-сложных, но фильтр может прийти битым).
+ */
+export function indicesForSyllableCounts(counts: readonly number[] | undefined): number[] {
+  const all = BUILD_WORDS.map((_, i) => i);
+  if (!counts || counts.length === 0) return all;
+  const allowed = all.filter((i) => counts.includes(BUILD_WORDS[i].syllables.length));
+  return allowed.length > 0 ? allowed : all;
+}

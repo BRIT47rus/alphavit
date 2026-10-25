@@ -5,6 +5,7 @@ import Head from 'expo-router/head';
 import KidAlertHost from '../components/KidAlertHost';
 import { useOrientationLock } from '../utils/orientation';
 import { initAudio } from '../utils/audioEngine';
+import { initSpeechLifecycle } from '../utils/speech';
 import { loadSoundSettings } from '../utils/sounds';
 import { initYandexSDK, markGameReady, setGameplayScreen } from '../utils/yandex';
 import { bootstrapCloudProgress } from '../utils/cloudSave';
@@ -42,6 +43,11 @@ export default function RootLayout() {
 
   useEffect(() => {
     let alive = true;
+
+    // Голос молчит, когда вкладка/приложение уходит в фон (эффекты глушит
+    // audioEngine). Ставим синхронно — до любых await, чтобы подписка была
+    // на месте, даже если старт упадёт на чтении сохранений.
+    initSpeechLifecycle();
 
     void (async () => {
       // Звук: один AudioContext + предзагрузка WAV в фоне (рендер не ждём).

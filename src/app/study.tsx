@@ -6,7 +6,7 @@ import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { useResponsive } from '../utils/responsive';
+import { hitSlopFor, useResponsive } from '../utils/responsive';
 import { SCREEN_STYLES, SIZES, textShadowStyle } from '../utils/sharedStyles';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
 import { APP_THEME } from '../utils/theme';
@@ -178,7 +178,9 @@ export default function StudyScreen() {
 
   const cellFont = Math.floor(cellSize * 0.55);
   const cellRadius = cellSize * 0.28;
-  const hitSlop = Math.max(0, Math.ceil((MIN_TAP - cellSize) / 2));
+  // Тап-зону добираем до MIN_TAP, но не дальше половины зазора: иначе на
+  // тесном экране зона залезает на соседнюю букву (см. hitSlopFor).
+  const hitSlop = hitSlopFor(cellSize, gap, MIN_TAP);
   const sparkSize = Math.max(8, Math.floor(cellSize * 0.18));
   const sparkTravel = cellSize * 0.9;
 

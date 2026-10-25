@@ -498,7 +498,7 @@ export default function ParentsScreen() {
               { fontSize: sectionHintSize, marginBottom: sectionMarginBottom },
             ]}
           >
-            Какие слова использовать в играх со слогами
+            Какие слова раздавать в игре «Собери слово»
           </Text>
           <View style={[styles.card, { padding: cardPadding, borderRadius: cardRadius }]}>
             {SYLLABLE_OPTIONS.map((opt) => {

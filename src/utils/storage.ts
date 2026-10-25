@@ -190,18 +190,34 @@ const DEFAULT_SETTINGS: Settings = {
   mosaicShowGhost: true,
 };
 
+/** Кэш настроек: экранам иногда нужен синхронный ответ (какое слово раздать
+ *  в первом кадре), а AsyncStorage асинхронный. Греется в `getSettings()` —
+ *  её зовут при старте (`loadSoundSettings`) и на фокусе экранов. */
+let settingsCache: Settings | null = null;
+
+/** Настройки из кэша (null — ещё ни разу не читали) */
+export function getCachedSettings(): Settings | null {
+  return settingsCache;
+}
+
 export async function getSettings(): Promise<Settings> {
   try {
     const raw = await AsyncStorage.getItem(SETTINGS_KEY);
-    if (!raw) return DEFAULT_SETTINGS;
+    if (!raw) {
+      settingsCache = DEFAULT_SETTINGS;
+      return DEFAULT_SETTINGS;
+    }
     const parsed = JSON.parse(raw);
-    return { ...DEFAULT_SETTINGS, ...parsed };
+    const merged = { ...DEFAULT_SETTINGS, ...parsed };
+    settingsCache = merged;
+    return merged;
   } catch {
-    return DEFAULT_SETTINGS;
+    return settingsCache ?? DEFAULT_SETTINGS;
   }
 }
 
 export async function saveSettings(settings: Settings): Promise<void> {
+  settingsCache = settings;
   await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 }
 

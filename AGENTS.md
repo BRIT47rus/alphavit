@@ -80,7 +80,7 @@ src/
 assets/             # картинки (слова), звуки (WAV в sounds/), видео (33 mp4 букв)
 ```
 
-- **Хранение:** AsyncStorage, все ключи с префиксом `@alphabet_*` (см. таблицу в Readme.md).
+- **Хранение:** AsyncStorage, все ключи с префиксом `@alphabet_*` (см. таблицу в Readme.md). Настройки — `getSettings()`/`saveSettings()` в `utils/storage.ts`; для синхронного чтения в первом кадре есть `getCachedSettings()` (кэш греется в `getSettings()`, при старте — через `loadSoundSettings`). Настройка `syllableCounts` (2/3/4 слога) читается «Собери слово»: пул строит `indicesForSyllableCounts()` из `data/buildWords.ts`, пустой фильтр → весь пул.
 - **Ориентация:** телефоны всегда landscape, планшеты обе (`orientation.ts`).
 - **Озвучка:** `expo-speech` (TTS, `language: 'ru-RU'`) — только через `utils/speech.ts` (подчиняется тумблеру «Включить озвучку»); звук — `react-native-audio-api` (`utils/audioEngine.ts`), вибрация — `expo-haptics`, настройки/имена — `sounds.ts`.
 
@@ -174,7 +174,7 @@ assets/             # картинки (слова), звуки (WAV в sounds/)
 5. **Подсказки без текста** (ребёнок не читает). `FirstUseHint` рендерятся на уровне `root` (вне `contentWrapper`), иначе `overflow: hidden` срезает 👇 у верхнего ряда. Координаты — от `root` через `measureInWindow` (`gridRef` + layout ячейки; для карточки — `cardWrapRef`). Показываются один раз.
 6. **Звезда и прогресс.** Звезда летит от ячейки к прогресс-бару; координаты через `measureInWindow` относительно корневого `View` (`rootRef`, внутри `SafeAreaView`). Бар анимируется через `progressAnim` (width, `useNativeDriver: false`). 33/33 → `celebrate()`: `playSfx('win')`, конфетти, голос.
 7. **Ячейки:** `key = ${filterType}-${letter}` — смена фильтра пересоздаёт ячейки и переигрывает каскад. Не возвращать `letterScales` по индексу — он ломался при фильтрах.
-8. **Тач-зоны:** `MIN_TAP = 44` через `hitSlop`, `MIN_CELL = 40` — ориентир. На очень низких экранах (iPhone SE 568×320 в landscape) ячейка может быть меньше 40: не поднимать её обратно до `MIN_CELL`, иначе сетка обрежется по высоте.
+8. **Тач-зоны:** `MIN_TAP = 44` через `hitSlop`, `MIN_CELL = 40` — ориентир. На очень низких экранах (iPhone SE 568×320 в landscape) ячейка может быть меньше 40: не поднимать её обратно до `MIN_CELL`, иначе сетка обрежется по высоте. **hitSlop считает `hitSlopFor(cellSize, gap, MIN_TAP)` из `utils/responsive.ts`, а не формула на месте:** расширение не больше половины зазора (`2·hitSlop ≤ gap`), иначе зоны соседей перекрываются и касание у края буквы открывает соседнюю (RN отдаёт его тому, кто нарисован позже). Замер до правки: 640×360 — ячейка 19, зазор 10, hitSlop 13 → перекрытие 16 px, то есть половина ячейки; после — 5 и ровно в стык.
 9. **«Уменьшить движение»:** `reduceMotion` из `useReduceMotion()` пробрасывается во все компоненты. При `true` — без искр, ореола, полётов, конфетти, дыхания; значения сразу в конечном состоянии.
 10. **Стих:** подсветка строк приблизительная (`RHYME_MS_PER_CHAR = 75`, по длине строк), не синхронизирована с речью. Не обещать точную синхронизацию.
 11. **Поведение:** тап по букве во время «Показать все» останавливает показ.
@@ -305,7 +305,7 @@ assets/             # картинки (слова), звуки (WAV в sounds/)
 10. **Не возвращать `expo-audio`/`expo-av` для эффектов.** Оба пакета удалены из зависимостей 2026-10-22 (вместе с плагином — он добавлял `RECORD_AUDIO`/`MODIFY_AUDIO_SETTINGS`). Для новых звуков — только `react-native-audio-api` через `audioEngine`.
 11. **Манифест держим чистым.** После `expo prebuild` в `AndroidManifest.xml` не должно быть `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`, `FOREGROUND_SERVICE*`: детское приложение не просит микрофон. Плагин `react-native-audio-api` уже настроен на `androidPermissions: []`/`androidForegroundService: false`.
 12. **Нативная сборка на этой машине требует правки реестра.** `HKLM\SOFTWARE\Microsoft\Command Processor\AutoRun = "chcp 1251"` печатает ошибку в stdout каждого `cmd /c`, а Expo-плагин автолинковки парсит этот stdout как JSON → падение `android/settings.gradle:32`. Лечится (нужен админ): `Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Command Processor' -Name AutoRun -Value 'chcp 1251 >nul'`.
-13. **TTS — только через `utils/speech.ts`.** В экранах пишем `import { Speech } from '../utils/speech';` (не `import * as Speech from 'expo-speech'`): обёртка режет `speak` при выключенной озвучке и оставляет `stop` рабочим всегда. Новые экраны/фразы — тем же импортом, иначе тумблер снова начнёт «врать».
+13. **TTS — только через `utils/speech.ts`.** В экранах пишем `import { Speech } from '../utils/speech';` (не `import * as Speech from 'expo-speech'`): обёртка режет `speak` при выключенной озвучке и оставляет `stop` рабочим всегда. Новые экраны/фразы — тем же импортом, иначе тумблер снова начнёт «врать». **Фон:** `initSpeechLifecycle()` (там же) подписывается на `AppState` и глушит голос, когда вкладка/приложение уходит в фон — эффекты в этот момент глушит `pauseAudio('hidden')`, а раньше TTS продолжал читать без ребёнка. Ставится один раз в `_layout` рядом с `initAudio()` (синхронно, до `await` старта). Возврат во вкладку ничего не возобновляет — фраза короткая.
 
 ---
 

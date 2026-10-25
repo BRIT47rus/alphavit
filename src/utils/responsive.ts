@@ -2,6 +2,26 @@ import { Platform, useWindowDimensions } from 'react-native';
 
 export type DeviceType = 'small-phone' | 'phone' | 'large-phone' | 'tablet' | 'web';
 
+/**
+ * Тап-зона ячейки по `hitSlop`: добираем до `minTarget`, но не налезаем на
+ * соседнюю ячейку — зазор делится пополам, поэтому расширенные зоны
+ * стыкуются вплотную и не перекрываются.
+ *
+ * Почему есть предел: раньше hitSlop считался как `(44 − cellSize) / 2` без
+ * ограничения. На тесном экране (568×320: ячейка ~30 px, зазор 2 px) зона
+ * выступала на 7 px с каждой стороны — на 6 px внутрь соседа, и касание у края
+ * буквы открывало соседнюю (RN отдаёт касание тому, кто нарисован позже).
+ * Выигранные 4 px не стоят «не той буквы»: ребёнок целится в глиф внутри
+ * ячейки, а расширение до края зазора делает всю сетку тапабельной без дыр.
+ *
+ * `gap` — расстояние между ячейками (может быть дробным после `r.s()`).
+ */
+export function hitSlopFor(cellSize: number, gap: number, minTarget = 44): number {
+  const needed = Math.ceil((minTarget - cellSize) / 2);
+  const halfGap = Math.floor(gap / 2);
+  return Math.max(0, Math.min(needed, halfGap));
+}
+
 export type Responsive = {
   // Размеры экрана
   width: number;
