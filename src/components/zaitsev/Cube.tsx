@@ -18,6 +18,11 @@
  * ровно по своим границам — «летящий» кубик и drag-математика считают центр
  * по хосту (смещение передней грани на depth/2 в пределах порога слота).
  *
+ * Углы граней — ОСТРЫЕ (без border-radius): скруглённая передняя грань не
+ * стыковалась со скошенными верхней/правой — в углах были «щели» и нахлёсты.
+ * У настоящего деревянного кубика углы острые; 3D-ощущение дают три оттенка
+ * граней и тень «приземления».
+ *
  * Жесты: Gesture.Pan (drag в лотке — только когда переданы drag-пропсы)
  * снаружи, Pressable (тап — fallback для малышей) внутри. Пан активируется
  * только после ~10 px движения, чистый тап доходит до Pressable.
@@ -109,7 +114,6 @@ export default function Cube({
 }: CubeProps) {
   const colors = CUBE_COLORS[syllable.kind as SyllableKind];
   const depth = Math.round(size * 0.16);
-  const radius = Math.round(size * 0.14);
   // Длинные склады (ВЕДЬ, ГВИН) — мельче, чтобы не вылезали за грань
   const font = Math.round(size * (syllable.text.length > 2 ? 0.34 : 0.42));
 
@@ -226,7 +230,7 @@ export default function Cube({
   const frontStyle: StyleProp<ViewStyle> = {
     width: size,
     height: size,
-    borderRadius: radius,
+    borderRadius: 0, // острые углы: грани стыкуются без щелей и нахлёстов
     backgroundColor: colors.bg,
     borderWidth: hinted ? 3 : 1,
     borderColor: hinted ? APP_THEME.accentGold : hexToRgba(colors.border, 0.45),
