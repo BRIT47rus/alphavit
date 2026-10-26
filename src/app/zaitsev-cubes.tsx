@@ -285,6 +285,13 @@ export default function ZaitsevCubesScreen() {
   const rootRef = useRef<View>(null);
   const slotsRowRef = useRef<View>(null);
   const rowWinRef = useRef<{ x: number; y: number } | null>(null);
+  /**
+   * Реальные центры слотов в координатах окна, измеряются на onDragBegin.
+   * Формула «row.left + i * slotStride» предполагает прижатие слотов к левому
+   * краю, а slotsRow центрирует содержимое (justifyContent: 'center') — при
+   * любых отступах/рамках ряда расчёт уезжает мимо. Измерение надёжнее.
+   */
+  const slotCentersRef = useRef<{ x: number; y: number }[]>([]);
   const cubeViewsRef = useRef<Record<number, Measurable | null>>({});
   const slotRefs = useRef<Record<number, View | null>>({});
 
@@ -365,6 +372,7 @@ export default function ZaitsevCubesScreen() {
     dragLockJsRef.current = -1;
     dropTokenRef.current = -1;
     cubeStartRef.current = null;
+    slotCentersRef.current = [];
     dragTX.value = 0;
     dragTY.value = 0;
     dragScale.value = 1;
@@ -418,6 +426,10 @@ export default function ZaitsevCubesScreen() {
         return;
       }
       flyingRef.current = false;
+      // Успех — серия промахов завершена: маскот не должен грустить «по старым»
+      // ошибкам (сброс до расчёта следующей серии)
+      wrongStreakRef.current = 0;
+      resetMascotSad();
       const slots = st.slots.map((p, i) => (i === slotIndex ? cube.syl : p));
       const next: ZaitsevRound = { word: st.word, slots, cubes: st.cubes.filter((c) => c.id !== id) };
       roundRef.current = next;
@@ -430,7 +442,7 @@ export default function ZaitsevCubesScreen() {
         handleWin();
       }
     },
-    [endDrag, handleWin],
+    [endDrag, handleWin, resetMascotSad],
   );
 
   /** Мягкий возврат кубика в лоток (промах — звук «клик», не «ошибка») */
@@ -467,13 +479,28 @@ export default function ZaitsevCubesScreen() {
     [returnHome],
   );
 
-  /** Захват кубика: измеряем кубик, корень и ряд слотов в координатах окна */
+  /** Захват кубика: измеряем кубик, корень, ряд слотов и центры самих слотов */
   const onDragBegin = useCallback((id: number) => {
     if (celebratingRef.current || flyingRef.current) return;
     dragLockJsRef.current = id;
     Haptics.selectionAsync().catch(() => {});
     dropTokenRef.current = -1;
     cubeStartRef.current = null;
+
+    // Центры слотов — измерением (justifyContent: 'center' у ряда, формулой
+    // от левого края не считается; см. slotCentersRef)
+    const st = roundRef.current;
+    if (st) {
+      const slotCenters: { x: number; y: number }[] = [];
+      st.slots.forEach((_, i) => {
+        const el = slotRefs.current[i];
+        if (!el) return;
+        el.measureInWindow((sx, sy, sw, sh) => {
+          slotCenters[i] = { x: sx + sw / 2, y: sy + sh / 2 };
+        });
+      });
+      slotCentersRef.current = slotCenters;
+    }
 
     const host = cubeViewsRef.current[id];
     const root = rootRef.current;
@@ -511,30 +538,43 @@ export default function ZaitsevCubesScreen() {
       const cy = start.y + start.w / 2 + ty;
 
       const { slotSize, slotStride } = layoutRef.current;
-      // центры пустых слотов (ряд сам по ширине контента, слоты с начала ряда)
+      // центры пустых слотов: сначала измеренные на onDragBegin (ряд
+      // центрирует содержимое), при отсутствии измерений — формула от левого
+      // края ряда (прежнее поведение)
+      const centers = slotCentersRef.current;
+      const centerFor = (i: number): { x: number; y: number } => {
+        const m = centers[i];
+        if (m) return m;
+        return {
+          x: row.x + i * slotStride + slotSize / 2,
+          y: row.y + slotSize / 2,
+        };
+      };
       let bestIdx = -1;
       let bestDist = Number.POSITIVE_INFINITY;
+      let bestCenter: { x: number; y: number } | null = null;
       for (let i = 0; i < st.slots.length; i++) {
         if (st.slots[i] !== null) continue;
-        const sx = row.x + i * slotStride + slotSize / 2;
-        const sy = row.y + slotSize / 2;
-        const d = Math.hypot(sx - cx, sy - cy);
+        const center = centerFor(i);
+        const d = Math.hypot(center.x - cx, center.y - cy);
         if (d < bestDist) {
           bestDist = d;
           bestIdx = i;
+          bestCenter = center;
         }
       }
 
       if (
         bestIdx >= 0 &&
+        bestCenter &&
         bestDist < slotSize * SNAP_THRESHOLD &&
         st.word.syllables[bestIdx].text === cube.syl.text
       ) {
-        // Попадание: snap к центру слота, масштаб передней грани → slotSize
+        // Попадание: snap к измеренному центру слота, масштаб передней грани → slotSize
         dropTokenRef.current = id;
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-        const targetTx = row.x + bestIdx * slotStride + slotSize / 2 - (start.x + start.w / 2);
-        const targetTy = row.y + slotSize / 2 - (start.y + start.w / 2);
+        const targetTx = bestCenter.x - (start.x + start.w / 2);
+        const targetTy = bestCenter.y - (start.y + start.w / 2);
         const targetScale = slotSize / layoutRef.current.cubeSize;
         const dur = reduceMotionRef.current ? SNAP_MS_REDUCED : SNAP_MS;
         const ease = Easing.out(Easing.cubic);
@@ -719,6 +759,7 @@ export default function ZaitsevCubesScreen() {
         dragLockJsRef.current = -1;
         dropTokenRef.current = -1;
         cubeStartRef.current = null;
+        slotCentersRef.current = [];
         dragTX.value = 0;
         dragTY.value = 0;
         dragScale.value = 1;
