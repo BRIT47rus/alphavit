@@ -8,7 +8,8 @@
  *   · синий — твёрдый склад (МА, ПА, НО, ...);
  *   · зелёный — мягкий склад (МЯ, ЧА, ЩУ, ...).
  * — Кубиков больше, чем слотов (дистракторы по уровню: 4/6/8 — в лотке 6–11
- *   кубиков, среди них минимум 2 контрастных по цвету склада).
+ *   кубиков, среди них минимум 2 контрастных по цвету склада; на онбординге —
+ *   1 контрастный, чтобы выбор не был тривиальным «два одинаковых»).
  * — Drag (Gesture.Pan) — основной, tap — fallback для малышей.
  * — Без проигрыша: неверный слот — возврат домой, click (не wrong).
  * — Победа — Modal с «🎵 Стих» / «Далее», без авто-перехода.
@@ -76,9 +77,11 @@ const RETURN_SETTLE_MS = 500; // возврат кубика в лоток по�
 const FLIGHT_MS = 420; // полёт кубика после тапа
 const SNAP_THRESHOLD = 0.8; // порог попадания в слот (доля от slotSize)
 const HINT_MS = 2600; // сколько горит подсветка 💡
-const WIN_SPEECH_DELAY = 350; // «Молодец!» после последнего склада
+const WIN_SPEECH_DELAY = 350; // пауза после последнего склада перед победной цепочкой
+const SYL_SFX_STEP_MS = 650; // шаг между складами в победном проговаривании
+const SYL_WORD_GAP_MS = 300; // пауза после складов перед словом целиком
+const PRAISE_DELAY_MS = 1200; // пауза между словом и «Молодец!»
 const STAR_SFX_DELAY = 200; // playSfx('star') после win
-const WIN_CARD_DELAY = 400; // карточка победы после win
 const INTRO_SPEECH_DELAY = 300; // «Собери слово …» после раздачи
 const WIN_STARS = 2; // награда за слово
 
@@ -248,7 +251,7 @@ export default function ZaitsevCubesScreen() {
   const [confettiTrigger, setConfettiTrigger] = useState(0);
   /** Летящий/тащимый кубик: позиция в координатах корневого View */
   const [drag, setDrag] = useState<{ id: number; left: number; top: number; size: number } | null>(null);
-  /** Первая игра в жизни: easy-слово, 0 дистракторов, без 💡/🔄 */
+  /** Первая игра в жизни: easy-слово, 1 контрастный дистрактор, без 💡/🔄 */
   const [onboarding, setOnboarding] = useState(false);
   /** Прогресс прочитан — до этого не рисуем раунд (без прыжка раскладки) */
   const [progressLoaded, setProgressLoaded] = useState(false);
@@ -390,6 +393,22 @@ export default function ZaitsevCubesScreen() {
     schedule(() => playSfx('star'), STAR_SFX_DELAY);
     setConfettiTrigger((c) => c + 1);
 
+    // Методика Зайцева: победное слово — по слогам, затем целиком, затем
+    // похвала. Цепочка стартует после короткого хвоста последнего склада
+    // (commitPlacement уже произнёс слово целиком) — WIN_SPEECH_DELAY.
+    const syls = winWord.syllables.map((s) => s.text);
+    let delay = WIN_SPEECH_DELAY;
+    syls.forEach((s) => {
+      schedule(() => {
+        Speech.stop();
+        Speech.speak(s.toLowerCase(), { language: 'ru-RU', pitch: 1.1, rate: 0.8 });
+      }, delay);
+      delay += SYL_SFX_STEP_MS;
+    });
+    schedule(() => {
+      Speech.stop();
+      Speech.speak(winWord.text.toLowerCase(), { language: 'ru-RU', pitch: 1.1, rate: 0.85 });
+    }, delay + SYL_WORD_GAP_MS);
     schedule(() => {
       Speech.stop();
       Speech.speak(`Молодец! Ты прочитал ${winWord.text.toLowerCase()}!`, {
@@ -397,8 +416,9 @@ export default function ZaitsevCubesScreen() {
         pitch: 1.3,
         rate: 0.95,
       });
-    }, WIN_SPEECH_DELAY);
-    schedule(() => setWinVisible(true), WIN_CARD_DELAY);
+    }, delay + SYL_WORD_GAP_MS + PRAISE_DELAY_MS);
+    // Карточка победы — после похвалы (не перекрывает её)
+    schedule(() => setWinVisible(true), delay + SYL_WORD_GAP_MS + PRAISE_DELAY_MS);
 
     // Первая победа открывает полные элементы управления (💡/🔄)
     onboardingRef.current = false;
@@ -437,7 +457,18 @@ export default function ZaitsevCubesScreen() {
       endDrag();
       playSfx('correct');
       Speech.stop();
-      Speech.speak(cube.syl.sound, { language: 'ru-RU', pitch: 1.1, rate: 0.8 });
+      // Методика Зайцева: слышим, как склады складываются в слово. Не «МА»,
+      // а «МА», «МАМА»; на полном слове — слово целиком (похвала — в handleWin)
+      const filledCount = slots.filter((s) => s !== null).length;
+      if (filledCount === slots.length) {
+        Speech.speak(st.word.text.toLowerCase(), { language: 'ru-RU', pitch: 1.1, rate: 0.85 });
+      } else {
+        const partial = st.word.syllables
+          .slice(0, filledCount)
+          .map((s) => s.text)
+          .join('');
+        Speech.speak(partial.toLowerCase(), { language: 'ru-RU', pitch: 1.1, rate: 0.85 });
+      }
       if (slots.every((p) => p !== null)) {
         handleWin();
       }
@@ -747,7 +778,7 @@ export default function ZaitsevCubesScreen() {
         const pool = firstGame ? ZAITSEV_WORDS_EASY : ZAITSEV_WORDS;
         const first = pool[Math.floor(Math.random() * pool.length)];
         recentRef.current = [first.text];
-        applyRound(first, firstGame ? 0 : undefined);
+        applyRound(first, firstGame ? 1 : undefined);
         setProgressLoaded(true);
       })();
       return () => {
