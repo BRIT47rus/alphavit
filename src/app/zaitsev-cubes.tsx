@@ -1,0 +1,1350 @@
+/**
+ * «Кубики Зайцева» — сборка слова из слоговых кубиков.
+ *
+ * Методика (упрощённая для мобильного):
+ * — Карточка сверху показывает ЦЕЛОЕ слово (не по слогам!) — ребёнок читает.
+ * — Кубики: 1 слог = 1 кубик, цвет по типу склада (см. CUBE_COLORS в theme.ts):
+ *   · золотой — гласный склад (А, О, У, Я, ...);
+ *   · синий — твёрдый склад (МА, ПА, НО, ...);
+ *   · зелёный — мягкий склад (МЯ, ЧА, ЩУ, ...).
+ * — Кубиков больше, чем слотов (дистракторы по уровню: 1/2/3).
+ * — Drag (Gesture.Pan) — основной, tap — fallback для малышей.
+ * — Без проигрыша: неверный слот — возврат домой, click (не wrong).
+ * — Победа — Modal с «🎵 Стих» / «Далее», без авто-перехода.
+ *
+ * Архитектура (по mosaic/build-word):
+ * — Общий набор shared values экрана (dragTX/TY/Scale + dragLock): одновременно
+ *   только один drag/полёт; JS-зеркало dragLockJsRef — кросс-тредовые чтения
+ *   shared values не надёжны.
+ * — «Летящий» кубик — один, в оверлее корня: left/top от measureInWindow кубика
+ *   минус позиция корня, движение — translateX/Y (не left/top!), scale — на
+ *   боксе кубика (иначе масштабировался бы вокруг центра экрана).
+ * — Состояние для обработчиков — через ref (roundRef, celebratingRef,
+ *   flyingRef, wrongStreakRef, recentRef, onboardingRef): колбэки стабильные.
+ * — Таймеры — schedule/clearAll из useTimers (чистятся при уходе и раздаче).
+ * — Порог попадания slotSize * 0.8; сравнение складов — по тексту слога,
+ *   поэтому МА-МА встаёт в любой из двух слотов (порядок неважен).
+ * — Раскладка считается раз на раунд (roundKey): после постановки кубика
+ *   кубиков в лотке меньше, но размеры не прыгают.
+ */
+import { Speech } from '../utils/speech';
+import * as Haptics from 'expo-haptics';
+import BackButton from '../components/BackButton';
+import GradientBackground from '../components/GradientBackground';
+import AdBanner from '../components/AdBanner';
+import Confetti from '../components/study/Confetti';
+import Mascot, { type MascotPose } from '../components/Mascot';
+import Cube from '../components/zaitsev/Cube';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { Image, Modal, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import Reanimated, {
+  cancelAnimation,
+  interpolateColor,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withSequence,
+  withSpring,
+  withTiming,
+  Easing,
+} from 'react-native-reanimated';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useResponsive, type Responsive } from '../utils/responsive';
+import { useReduceMotion } from '../utils/motion';
+import { playSfx, refreshSoundSettings } from '../utils/sounds';
+import { APP_THEME, CUBE_COLORS, type SyllableKind } from '../utils/theme';
+import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
+import { DEEP_LETTER_COLORS } from '../utils/studyColors';
+import { addStars, getBestScores, getStars, incrementBestScore } from '../utils/storage';
+import { useTimers } from '../hooks/useTimers';
+import {
+  makeZaitsevRound,
+  ZAITSEV_WORDS,
+  ZAITSEV_WORDS_EASY,
+  type ZaitsevRound,
+  type ZaitsevSyllable,
+  type ZaitsevWord,
+} from '../data/zaitsevData';
+import { loadZaitsevProgress, recordZaitsevWin, type ZaitsevLevel } from '../utils/zaitsevProgress';
+
+// ─── Тайминги (как в mosaic/build-word) ───────────────────
+const SNAP_MS = 250; // snap кубика в слот после правильного drop
+const SNAP_MS_REDUCED = 150; // reduceMotion — без пружинок
+const RETURN_SETTLE_MS = 500; // возврат кубика в лоток после промаха
+const FLIGHT_MS = 420; // полёт кубика после тапа
+const SNAP_THRESHOLD = 0.8; // порог попадания в слот (доля от slotSize)
+const HINT_MS = 2600; // сколько горит подсветка 💡
+const WIN_SPEECH_DELAY = 350; // «Молодец!» после последнего склада
+const STAR_SFX_DELAY = 200; // playSfx('star') после win
+const WIN_CARD_DELAY = 400; // карточка победы после win
+const INTRO_SPEECH_DELAY = 300; // «Собери слово …» после раздачи
+const WIN_STARS = 2; // награда за слово
+
+/** Измеряемый элемент (host-инстанс RN View умеет measureInWindow) */
+type Measurable = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void };
+
+// ─── Раскладка ────────────────────────────────────────────
+type ZaitsevLayout = {
+  cubeSize: number; // сторона передней грани кубика
+  depth: number; // «глубина» кубика (верхняя/правая грань)
+  slotSize: number; // сторона слота
+  slotStride: number; // шаг слотов (slotSize + gap)
+  imageSize: number; // картинка на карточке
+  textH: number; // высота строки слова на карточке
+  gap: number;
+};
+
+/**
+ * Раскладка экрана: подбор cubeSize вниз от базового, пока карточка + слоты +
+ * лоток (в 1–2 ряда) не влезут в availH. Модель точная: учитывает паддинг
+ * карточки (16) + рамку (до 6) + отступ строки слова (4) = cardExtra, и
+ * paddingVertical лотка (2·depth). Картинка добирает остаток, но не ниже 44.
+ * Ширина ограничивает кубики/слоты отдельно (лоток в ряд).
+ *
+ * Проверено симуляцией на SE landscape (640×320), SE portrait, 390×844,
+ * 915×412, планшете и вебе — вплоть до худшего раунда (3 склада + 3
+ * дистрактора) всё влезает без скролла.
+ */
+function computeLayout(
+  availW: number,
+  availH: number,
+  nSlots: number,
+  nCubes: number,
+  r: Responsive,
+): ZaitsevLayout {
+  const gap = r.s(8);
+  // Максимум кубиков: 3 склада + 3 дистрактора = 6 → лоток в 1–2 ряда
+  const trayRows = nCubes <= 4 ? 1 : 2;
+  const perRow = Math.ceil(nCubes / trayRows);
+  const cubeBase = r.s(r.isSmall ? 56 : r.isTablet ? 84 : 72);
+  const imageBase = r.s(r.isSmall ? 90 : r.isTablet ? 160 : 120);
+  const textH = r.s(r.isSmall ? 28 : 40); // строка слова + эмодзи на карточке
+  const imageMin = 44;
+  const cardExtra = 26; // паддинг карточки 16 + золотая рамка 6 + отступ слова 4
+
+  let cubeSize = 44;
+  let slotSize = 44;
+  let imageSize = imageMin;
+  for (let size = cubeBase; size >= 44; size -= 4) {
+    const d = Math.round(size * 0.16);
+    const slot = Math.max(44, Math.min(Math.round(size * 0.86), r.s(68)));
+    const band = trayRows * (size + d) + (trayRows - 1) * gap;
+    const trayH = band + 2 * d;
+    const img = Math.max(imageMin, Math.min(imageBase, availH - slot - trayH - textH - cardExtra));
+    const cardH = img + textH + cardExtra;
+    if (cardH + slot + trayH <= availH) {
+      cubeSize = size;
+      slotSize = slot;
+      imageSize = img;
+      break;
+    }
+  }
+  // Ширина: кубики (perRow в ряду) и слоты должны влезать в строку
+  const maxByWidthCubes = Math.floor((availW - (perRow - 1) * gap) / perRow);
+  const maxByWidthSlots = Math.floor((availW - (nSlots - 1) * gap) / nSlots);
+  cubeSize = Math.max(40, Math.min(cubeSize, maxByWidthCubes));
+  slotSize = Math.max(40, Math.min(slotSize, maxByWidthSlots, Math.round(cubeSize * 0.9)));
+  const depth = Math.round(cubeSize * 0.16);
+  const band = trayRows * (cubeSize + depth) + (trayRows - 1) * gap;
+  imageSize = Math.max(imageMin, Math.min(imageBase, availH - slotSize - (band + 2 * depth) - textH - cardExtra));
+  return { cubeSize, depth, slotSize, slotStride: slotSize + gap, imageSize, textH, gap };
+}
+
+// ─── Чип счётчика «эмодзи + число» (как в build-word/mosaic) ──
+function ScoreChip({
+  emoji,
+  value,
+  minWidth,
+  valueSize,
+  label,
+}: {
+  emoji: string;
+  value: number;
+  minWidth: number;
+  valueSize: number;
+  label: string;
+}) {
+  return (
+    <View style={[styles.chip, { minWidth }]} accessibilityLabel={`${label}: ${value}`}>
+      <Text style={styles.chipEmoji}>{emoji}</Text>
+      <Text style={[styles.chipValue, { fontSize: valueSize }]}>{value}</Text>
+    </View>
+  );
+}
+
+// ─── Слот ─────────────────────────────────────────────────
+type SlotViewProps = {
+  index: number;
+  filled: ZaitsevSyllable | null;
+  /** kind правильного склада этого слота — цвет обводки пустого */
+  correctKind: SyllableKind;
+  size: number;
+  depth: number;
+  isNext: boolean;
+  hinted: boolean;
+  celebrating: boolean;
+  reduceMotion: boolean;
+  slotRef: (el: View | null) => void;
+};
+
+function SlotView({
+  index,
+  filled,
+  correctKind,
+  size,
+  depth,
+  isNext,
+  hinted,
+  celebrating,
+  reduceMotion,
+  slotRef,
+}: SlotViewProps) {
+  // Пульс обводки следующего пустого слота (reduceMotion — статичная обводка)
+  const pulse = useSharedValue(0);
+  useEffect(() => {
+    if (!isNext || filled || celebrating || reduceMotion) {
+      cancelAnimation(pulse);
+      pulse.value = 0;
+      return;
+    }
+    pulse.value = withRepeat(
+      withSequence(withTiming(1, { duration: 550 }), withTiming(0.35, { duration: 550 })),
+      -1,
+      false,
+    );
+    return () => cancelAnimation(pulse);
+  }, [isNext, filled, celebrating, reduceMotion, pulse]);
+
+  const pulseStyle = useAnimatedStyle(() => ({ opacity: pulse.value }));
+
+  return (
+    <View
+      ref={slotRef}
+      style={[
+        styles.slot,
+        {
+          width: size,
+          height: size,
+          borderRadius: size * 0.14,
+          borderWidth: filled ? 0 : 3,
+        },
+      ]}
+      accessibilityLabel={filled ? `Слог ${filled.text} на месте` : `Пустой слот ${index + 1}`}
+    >
+      {filled ? (
+        // Кубик в слоте: приподнят на depth, чтобы передняя грань легла ровно
+        // в контур слота, а «крыша» смотрела вверх (как у настоящего кубика)
+        <View style={{ marginTop: -depth }}>
+          <Cube
+            syllable={filled}
+            size={size}
+            disabled
+            reduceMotion={reduceMotion}
+            a11yRole="image"
+            accessibilityLabel={`Слог ${filled.text} на месте`}
+          />
+        </View>
+      ) : (
+        <>
+          <Text style={[styles.slotNumber, { fontSize: size * 0.4 }]}>{index + 1}</Text>
+          {/* Статичная обводка: подсказка 💡 — золотая, «следующий» — цвет склада */}
+          {(isNext || hinted) && !celebrating && (
+            <View
+              pointerEvents="none"
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  borderWidth: 3,
+                  borderRadius: size * 0.14,
+                  borderColor: hinted ? APP_THEME.accentGold : CUBE_COLORS[correctKind].border,
+                  opacity: hinted ? 1 : 0.55,
+                },
+              ]}
+            />
+          )}
+          {/* Пульс «сюда кладём» — только у следующего и без reduceMotion */}
+          {isNext && !hinted && !celebrating && !reduceMotion && (
+            <Reanimated.View
+              pointerEvents="none"
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  borderWidth: 3,
+                  borderRadius: size * 0.14,
+                  borderColor: CUBE_COLORS[correctKind].border,
+                },
+                pulseStyle,
+              ]}
+            />
+          )}
+        </>
+      )}
+    </View>
+  );
+}
+
+// ─── Экран ─────────────────────────────────────────────────
+export default function ZaitsevCubesScreen() {
+  const r = useResponsive();
+  const reduceMotion = useReduceMotion();
+  const { schedule, clearAll } = useTimers();
+  /** reduceMotion в стабильных колбэках (без пересоздания) */
+  const reduceMotionRef = useRef(reduceMotion);
+  reduceMotionRef.current = reduceMotion;
+
+  // ─── Состояние ─────────────────────────────────────────
+  const [round, setRound] = useState<ZaitsevRound | null>(null);
+  const [celebrating, setCelebrating] = useState(false);
+  const [winVisible, setWinVisible] = useState(false);
+  const [wrong, setWrong] = useState({ id: 0, token: 0 });
+  const [hintCubId, setHintCubId] = useState<number | null>(null);
+  const [hintSlotIndex, setHintSlotIndex] = useState<number | null>(null);
+  const [stars, setStars] = useState(0);
+  const [sessionCount, setSessionCount] = useState(0);
+  const [totalRead, setTotalRead] = useState(0);
+  /** Номер слова в сессии (1-based) — каждое 5-е золотое */
+  const [sessionWordNum, setSessionWordNum] = useState(0);
+  const [confettiTrigger, setConfettiTrigger] = useState(0);
+  /** Летящий/тащимый кубик: позиция в координатах корневого View */
+  const [drag, setDrag] = useState<{ id: number; left: number; top: number; size: number } | null>(null);
+  /** Первая игра в жизни: easy-слово, 0 дистракторов, без 💡/🔄 */
+  const [onboarding, setOnboarding] = useState(false);
+  /** Прогресс прочитан — до этого не рисуем раунд (без прыжка раскладки) */
+  const [progressLoaded, setProgressLoaded] = useState(false);
+  /** Ключ раздачи — раскладка считается раз на раунд */
+  const [roundKey, setRoundKey] = useState(0);
+  const [mascotSad, setMascotSad] = useState(false);
+
+  // ─── Синхронные зеркала (правило реф-состояния) ────────
+  const roundRef = useRef<ZaitsevRound | null>(null);
+  const celebratingRef = useRef(false);
+  const flyingRef = useRef(false);
+  const onboardingRef = useRef(false);
+  const levelRef = useRef<ZaitsevLevel>(1);
+  const wrongStreakRef = useRef(0);
+  /** Последние 3 слова — чтобы не повторялись подряд */
+  const recentRef = useRef<string[]>([]);
+  /** Кубиков в раунде на момент раздачи (для раскладки лотка) */
+  const cubeCountRef = useRef(2);
+  const mascotSadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // ─── Shared values drag/полёта (один жест за раз) ──────
+  const dragLock = useSharedValue(-1); // id тащимого кубика, -1 — свободно
+  const dragTX = useSharedValue(0);
+  const dragTY = useSharedValue(0);
+  const dragScale = useSharedValue(1);
+  /** JS-зеркало блокировки */
+  const dragLockJsRef = useRef(-1);
+  /** Кубик, для которого drop уже принял решение — finalize не мешает */
+  const dropTokenRef = useRef(-1);
+  /** Стартовые координаты кубика (хост) в окне */
+  const cubeStartRef = useRef<{ id: number; x: number; y: number; w: number } | null>(null);
+
+  // ─── Измерения ─────────────────────────────────────────
+  const rootRef = useRef<View>(null);
+  const slotsRowRef = useRef<View>(null);
+  const rowWinRef = useRef<{ x: number; y: number } | null>(null);
+  const cubeViewsRef = useRef<Record<number, Measurable | null>>({});
+  const slotRefs = useRef<Record<number, View | null>>({});
+
+  const registerCubeView = useCallback((id: number, el: Measurable | null) => {
+    cubeViewsRef.current[id] = el;
+  }, []);
+
+  const resetMascotSad = useCallback(() => {
+    if (mascotSadTimerRef.current) {
+      clearTimeout(mascotSadTimerRef.current);
+      mascotSadTimerRef.current = null;
+    }
+    setMascotSad(false);
+  }, []);
+
+  // ─── Раскладка ─────────────────────────────────────────
+  const paddingH = r.padding;
+  const topBarH = r.s(r.isSmall ? 44 : 52);
+  const bannerHeight = r.isWeb ? 56 : 0;
+  const availW = Math.min(r.width - paddingH * 2, 720); // веб: контент центрирован
+  const availH = r.height - topBarH - bannerHeight - SIZES.paddingSm * 2;
+
+  const nSlots = round ? round.slots.length : 2;
+  const layout = useMemo(
+    () =>
+      computeLayout(
+        availW,
+        availH,
+        nSlots,
+        // кубиков считаем по раздаче: постановки внутри раунда не меняют раскладку
+        cubeCountRef.current,
+        r,
+      ),
+    // примитивы — как в mosaic: `r` новый объект на каждый рендер
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [availW, availH, nSlots, roundKey, r.isSmall, r.isTablet, r.isWeb],
+  );
+  const layoutRef = useRef(layout);
+  layoutRef.current = layout;
+
+  // ─── Завершить drag: летящий кубик убрать, блокировки снять ──
+  const endDrag = useCallback(() => {
+    dragLock.value = -1;
+    dragLockJsRef.current = -1;
+    dropTokenRef.current = -1;
+    cubeStartRef.current = null;
+    dragTX.value = 0;
+    dragTY.value = 0;
+    dragScale.value = 1;
+    setDrag(null);
+  }, [dragLock, dragTX, dragTY, dragScale]);
+
+  // ─── Победа ────────────────────────────────────────────
+  const handleWin = useCallback(() => {
+    celebratingRef.current = true;
+    setCelebrating(true);
+    const winWord = roundRef.current?.word;
+    if (!winWord) return;
+
+    playSfx('win');
+    schedule(() => playSfx('star'), STAR_SFX_DELAY);
+    setConfettiTrigger((c) => c + 1);
+
+    schedule(() => {
+      Speech.stop();
+      Speech.speak(`Молодец! Ты прочитал ${winWord.text.toLowerCase()}!`, {
+        language: 'ru-RU',
+        pitch: 1.3,
+        rate: 0.95,
+      });
+    }, WIN_SPEECH_DELAY);
+    schedule(() => setWinVisible(true), WIN_CARD_DELAY);
+
+    // Первая победа открывает полные элементы управления (💡/🔄)
+    onboardingRef.current = false;
+    setOnboarding(false);
+
+    (async () => {
+      const total = await addStars(WIN_STARS);
+      setStars(total);
+      const best = await incrementBestScore('zaitsevWords', 1);
+      setTotalRead(best);
+      setSessionCount((s) => s + 1);
+      const res = await recordZaitsevWin(winWord.text);
+      levelRef.current = res.nextLevel;
+    })();
+  }, [schedule]);
+
+  /** Кубик встал в слот (общее для drag-snap и тапа) */
+  const commitPlacement = useCallback(
+    (id: number, slotIndex: number) => {
+      const st = roundRef.current;
+      if (!st) return;
+      const cube = st.cubes.find((c) => c.id === id);
+      if (!cube) {
+        endDrag();
+        return;
+      }
+      flyingRef.current = false;
+      const slots = st.slots.map((p, i) => (i === slotIndex ? cube.syl : p));
+      const next: ZaitsevRound = { word: st.word, slots, cubes: st.cubes.filter((c) => c.id !== id) };
+      roundRef.current = next;
+      setRound(next);
+      endDrag();
+      playSfx('correct');
+      Speech.stop();
+      Speech.speak(cube.syl.sound, { language: 'ru-RU', pitch: 1.1, rate: 0.8 });
+      if (slots.every((p) => p !== null)) {
+        handleWin();
+      }
+    },
+    [endDrag, handleWin],
+  );
+
+  /** Мягкий возврат кубика в лоток (промах — звук «клик», не «ошибка») */
+  const returnHome = useCallback(
+    (id: number, softSound: boolean) => {
+      if (dragLockJsRef.current !== id) return;
+      if (softSound) playSfx('click');
+      dropTokenRef.current = id;
+      if (reduceMotionRef.current) {
+        dragScale.value = withTiming(1, { duration: SNAP_MS_REDUCED });
+        dragTX.value = withTiming(0, { duration: SNAP_MS_REDUCED });
+        dragTY.value = withTiming(0, { duration: SNAP_MS_REDUCED });
+        schedule(() => {
+          if (dropTokenRef.current === id) endDrag();
+        }, SNAP_MS_REDUCED + 20);
+      } else {
+        dragScale.value = withSpring(1, { damping: 10, stiffness: 180 });
+        dragTX.value = withSpring(0, { damping: 8, stiffness: 140 });
+        dragTY.value = withSpring(0, { damping: 8, stiffness: 140 });
+        schedule(() => {
+          if (dropTokenRef.current === id) endDrag();
+        }, RETURN_SETTLE_MS);
+      }
+    },
+    [dragTX, dragTY, dragScale, endDrag, schedule],
+  );
+
+  /** Отмена жеста без onEnd (системный перехват) — вернуть домой без звука */
+  const onDragFinalize = useCallback(
+    (id: number) => {
+      if (dropTokenRef.current === id) return; // onDrop уже в деле
+      returnHome(id, false);
+    },
+    [returnHome],
+  );
+
+  /** Захват кубика: измеряем кубик, корень и ряд слотов в координатах окна */
+  const onDragBegin = useCallback((id: number) => {
+    if (celebratingRef.current || flyingRef.current) return;
+    dragLockJsRef.current = id;
+    Haptics.selectionAsync().catch(() => {});
+    dropTokenRef.current = -1;
+    cubeStartRef.current = null;
+
+    const host = cubeViewsRef.current[id];
+    const root = rootRef.current;
+    const row = slotsRowRef.current;
+    if (!host || !root || !row) return; // измерять нечем — drop вернёт домой мягко
+    row.measureInWindow((bx, by) => {
+      rowWinRef.current = { x: bx, y: by };
+    });
+    root.measureInWindow((rx, ry) => {
+      host.measureInWindow((px, py, pw) => {
+        if (dragLockJsRef.current !== id) return; // к этому времени уже отпустили
+        cubeStartRef.current = { id, x: px, y: py, w: pw };
+        setDrag({ id, left: px - rx, top: py - ry, size: pw });
+      });
+    });
+  }, []);
+
+  /** Отпустил: ближайший ПУСТОЙ слот; склад совпал — snap, иначе — возврат */
+  const onDragDrop = useCallback(
+    (id: number, tx: number, ty: number) => {
+      const start = cubeStartRef.current;
+      const row = rowWinRef.current;
+      const st = roundRef.current;
+      if (!start || start.id !== id || !row || !st) {
+        returnHome(id, false);
+        return;
+      }
+      const cube = st.cubes.find((c) => c.id === id);
+      if (!cube) {
+        returnHome(id, false);
+        return;
+      }
+      // центр летящего кубика в координатах окна (хост — квадрат: h = w)
+      const cx = start.x + start.w / 2 + tx;
+      const cy = start.y + start.w / 2 + ty;
+
+      const { slotSize, slotStride } = layoutRef.current;
+      // центры пустых слотов (ряд сам по ширине контента, слоты с начала ряда)
+      let bestIdx = -1;
+      let bestDist = Number.POSITIVE_INFINITY;
+      for (let i = 0; i < st.slots.length; i++) {
+        if (st.slots[i] !== null) continue;
+        const sx = row.x + i * slotStride + slotSize / 2;
+        const sy = row.y + slotSize / 2;
+        const d = Math.hypot(sx - cx, sy - cy);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      }
+
+      if (
+        bestIdx >= 0 &&
+        bestDist < slotSize * SNAP_THRESHOLD &&
+        st.word.syllables[bestIdx].text === cube.syl.text
+      ) {
+        // Попадание: snap к центру слота, масштаб передней грани → slotSize
+        dropTokenRef.current = id;
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        const targetTx = row.x + bestIdx * slotStride + slotSize / 2 - (start.x + start.w / 2);
+        const targetTy = row.y + slotSize / 2 - (start.y + start.w / 2);
+        const targetScale = slotSize / layoutRef.current.cubeSize;
+        const dur = reduceMotionRef.current ? SNAP_MS_REDUCED : SNAP_MS;
+        const ease = Easing.out(Easing.cubic);
+        dragTX.value = withTiming(targetTx, { duration: dur, easing: ease });
+        dragTY.value = withTiming(targetTy, { duration: dur, easing: ease });
+        dragScale.value = withTiming(targetScale, { duration: dur, easing: ease });
+        schedule(() => {
+          if (dropTokenRef.current === id) commitPlacement(id, bestIdx);
+        }, dur + 20);
+        return;
+      }
+
+      returnHome(id, true);
+    },
+    [commitPlacement, returnHome, schedule, dragTX, dragTY, dragScale],
+  );
+
+  /** Полёт кубика после тапа (fallback для малышей) — тот же оверлей */
+  const startFlight = useCallback(
+    (cubeId: number, slotIndex: number) => {
+      if (flyingRef.current) return;
+      const root = rootRef.current;
+      const host = cubeViewsRef.current[cubeId];
+      const slot = slotRefs.current[slotIndex];
+      if (!root || !host || !slot || reduceMotionRef.current) {
+        commitPlacement(cubeId, slotIndex);
+        return;
+      }
+      flyingRef.current = true;
+      dragLock.value = cubeId;
+      dragLockJsRef.current = cubeId;
+      dropTokenRef.current = -1;
+      // Страховка (как в build-word): если измерение не состоится, flyingRef
+      // «залипнет» и все тапы заблокируются — добиваем placement принудительно
+      schedule(() => {
+        if (flyingRef.current) commitPlacement(cubeId, slotIndex);
+      }, FLIGHT_MS + 500);
+      root.measureInWindow((rx, ry) => {
+        host.measureInWindow((px, py, pw) => {
+          if (dragLockJsRef.current !== cubeId) return;
+          cubeStartRef.current = { id: cubeId, x: px, y: py, w: pw };
+          setDrag({ id: cubeId, left: px - rx, top: py - ry, size: pw });
+          slot.measureInWindow((sx, sy, sw, sh) => {
+            if (dragLockJsRef.current !== cubeId) return;
+            if (!flyingRef.current) return;
+            dropTokenRef.current = cubeId;
+            const targetTx = sx + sw / 2 - (px + pw / 2);
+            const targetTy = sy + sh / 2 - (py + pw / 2);
+            const targetScale = layoutRef.current.slotSize / layoutRef.current.cubeSize;
+            dragTX.value = withTiming(targetTx, { duration: FLIGHT_MS, easing: Easing.out(Easing.cubic) });
+            dragTY.value = withTiming(targetTy, { duration: FLIGHT_MS, easing: Easing.out(Easing.cubic) });
+            dragScale.value = withTiming(targetScale, { duration: FLIGHT_MS, easing: Easing.out(Easing.cubic) });
+            schedule(() => {
+              if (dropTokenRef.current === cubeId) commitPlacement(cubeId, slotIndex);
+            }, FLIGHT_MS + 20);
+          });
+        });
+      });
+    },
+    [commitPlacement, schedule, dragLock, dragTX, dragTY, dragScale],
+  );
+
+  /** Тап по кубику в лотке: правильный — летит в первый подходящий слот, иначе — тряска */
+  const handleCubeTap = useCallback(
+    (cubeId: number) => {
+      if (celebratingRef.current || flyingRef.current) return;
+      const st = roundRef.current;
+      if (!st) return;
+      const cube = st.cubes.find((c) => c.id === cubeId);
+      if (!cube) return;
+      const firstEmpty = st.slots.findIndex((p) => p === null);
+      if (firstEmpty === -1) return;
+      resetMascotSad();
+
+      if (st.word.syllables[firstEmpty].text === cube.syl.text) {
+        startFlight(cubeId, firstEmpty);
+        return;
+      }
+      // Промах: мягкая реакция без словесного «Не так»
+      wrongStreakRef.current += 1;
+      playSfx('click');
+      setWrong((prev) => ({ id: cubeId, token: prev.token + 1 }));
+      if (wrongStreakRef.current >= 2) {
+        // Маскот коротко грустит (800 мс) — без «ошибок» в звуке и речи
+        if (mascotSadTimerRef.current) clearTimeout(mascotSadTimerRef.current);
+        setMascotSad(true);
+        mascotSadTimerRef.current = setTimeout(() => {
+          mascotSadTimerRef.current = null;
+          setMascotSad(false);
+        }, 800);
+      }
+    },
+    [resetMascotSad, startFlight],
+  );
+
+  /** Долгий тап по кубику — медленно произнести склад */
+  const handleCubeLongPress = useCallback((cubeId: number) => {
+    if (celebratingRef.current || flyingRef.current) return;
+    const cube = roundRef.current?.cubes.find((c) => c.id === cubeId);
+    if (!cube) return;
+    Speech.stop();
+    Speech.speak(cube.syl.sound, { language: 'ru-RU', pitch: 1.1, rate: 0.5 });
+  }, []);
+
+  // ─── Раздача ───────────────────────────────────────────
+  const applyRound = useCallback(
+    (nextWord: ZaitsevWord, distractorCount?: number) => {
+      clearAll();
+      celebratingRef.current = false;
+      wrongStreakRef.current = 0;
+      flyingRef.current = false;
+      dropTokenRef.current = -1;
+      cubeStartRef.current = null;
+      dragLock.value = -1;
+      dragLockJsRef.current = -1;
+      dragTX.value = 0;
+      dragTY.value = 0;
+      dragScale.value = 1;
+      const fresh = makeZaitsevRound(nextWord, levelRef.current, distractorCount);
+      cubeCountRef.current = fresh.cubes.length;
+      roundRef.current = fresh;
+      recentRef.current = [nextWord.text, ...recentRef.current.filter((t) => t !== nextWord.text)].slice(0, 3);
+      setRound(fresh);
+      setRoundKey((k) => k + 1);
+      setSessionWordNum((n) => n + 1);
+      setCelebrating(false);
+      setWinVisible(false);
+      setWrong({ id: 0, token: 0 });
+      setHintCubId(null);
+      setHintSlotIndex(null);
+      setDrag(null);
+    },
+    [clearAll, dragLock, dragTX, dragTY, dragScale],
+  );
+
+  /** Следующее слово: случайное, без повтора текущего и последних трёх */
+  const pickNextWord = useCallback((): ZaitsevWord => {
+    const pool = onboardingRef.current ? ZAITSEV_WORDS_EASY : ZAITSEV_WORDS;
+    const avoid = new Set([roundRef.current?.word.text ?? '', ...recentRef.current]);
+    let candidates = pool.filter((w) => !avoid.has(w.text));
+    if (candidates.length === 0) candidates = pool.filter((w) => w.text !== roundRef.current?.word.text);
+    if (candidates.length === 0) candidates = [...pool];
+    return candidates[Math.floor(Math.random() * candidates.length)];
+  }, []);
+
+  const dealNext = useCallback(() => {
+    applyRound(pickNextWord());
+  }, [applyRound, pickNextWord]);
+
+  // ─── Прогресс + онбординг при входе (как в mosaic) ─────
+  useFocusEffect(
+    useCallback(() => {
+      refreshSoundSettings();
+      let alive = true;
+      (async () => {
+        const [starCount, progress, best] = await Promise.all([
+          getStars(),
+          loadZaitsevProgress(),
+          getBestScores(),
+        ]);
+        if (!alive) return;
+        setStars(starCount);
+        setTotalRead(best.zaitsevWords ?? 0);
+        levelRef.current = progress.level;
+        // Онбординг: играем впервые (или прогресс стёрт родителем)
+        const firstGame = !progress.seen && progress.collected.length === 0;
+        onboardingRef.current = firstGame;
+        setOnboarding(firstGame);
+        // Первый вход / возврат после празднования — всегда новое слово
+        const pool = firstGame ? ZAITSEV_WORDS_EASY : ZAITSEV_WORDS;
+        const first = pool[Math.floor(Math.random() * pool.length)];
+        recentRef.current = [first.text];
+        applyRound(first, firstGame ? 0 : undefined);
+        setProgressLoaded(true);
+      })();
+      return () => {
+        alive = false;
+        Speech.stop();
+        clearAll();
+        // Ушли в середине drag/полёта — снять блокировки, иначе кубики «залипнут»
+        dragLock.value = -1;
+        dragLockJsRef.current = -1;
+        dropTokenRef.current = -1;
+        cubeStartRef.current = null;
+        dragTX.value = 0;
+        dragTY.value = 0;
+        dragScale.value = 1;
+        flyingRef.current = false;
+        setDrag(null);
+        setWinVisible(false);
+        setHintCubId(null);
+        setHintSlotIndex(null);
+        celebratingRef.current = false;
+        resetMascotSad();
+      };
+    }, [applyRound, clearAll, dragLock, dragTX, dragTY, dragScale, resetMascotSad]),
+  );
+
+  // Озвучка задания в начале раунда: «Собери слово КОТ»
+  const wordText = round?.word.text;
+  useEffect(() => {
+    if (!wordText) return;
+    schedule(() => {
+      Speech.stop();
+      Speech.speak(`Собери слово ${wordText}`, { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
+    }, INTRO_SPEECH_DELAY);
+  }, [wordText, schedule]);
+
+  // Подсказка-текст на первой игре: показать и плавно убрать через 5 с
+  const onboardOpacity = useSharedValue(0);
+  useEffect(() => {
+    if (!onboarding) {
+      onboardOpacity.value = 0;
+      return;
+    }
+    onboardOpacity.value = 1;
+    onboardOpacity.value = withDelay(4300, withTiming(0, { duration: reduceMotion ? 0 : 700 }));
+  }, [onboarding, reduceMotion, onboardOpacity]);
+  const onboardStyle = useAnimatedStyle(() => ({ opacity: onboardOpacity.value }));
+
+  // Золотое слово (каждое 5-е): рамка «дышит» (как в build-word)
+  const golden = sessionWordNum > 0 && sessionWordNum % 5 === 0;
+  const goldPulse = useSharedValue(0);
+  useEffect(() => {
+    if (!golden || reduceMotion) {
+      cancelAnimation(goldPulse);
+      goldPulse.value = 0;
+      return;
+    }
+    goldPulse.value = withRepeat(withTiming(1, { duration: 900 }), -1, true);
+    return () => cancelAnimation(goldPulse);
+  }, [golden, reduceMotion, goldPulse]);
+  const goldBorderStyle = useAnimatedStyle(() => ({
+    borderColor: interpolateColor(goldPulse.value, [0, 1], [APP_THEME.accentGold, APP_THEME.goldBright]),
+  }));
+
+  /** 💡 — подсветить случайный подходящий кубик и его слот */
+  const handleHint = useCallback(() => {
+    if (celebratingRef.current || flyingRef.current || dragLockJsRef.current >= 0) return;
+    const st = roundRef.current;
+    if (!st) return;
+    const emptyIdx = st.slots.map((p, i) => (p === null ? i : -1)).filter((i) => i >= 0);
+    const options = st.cubes.filter((c) => emptyIdx.some((i) => st.word.syllables[i].text === c.syl.text));
+    if (options.length === 0) return;
+    const pick = options[Math.floor(Math.random() * options.length)];
+    const slotIdx = emptyIdx.find((i) => st.word.syllables[i].text === pick.syl.text);
+    if (slotIdx === undefined) return;
+    playSfx('click');
+    Speech.stop();
+    Speech.speak('Этот кубик сюда', { language: 'ru-RU', pitch: 1.15, rate: 0.9 });
+    setHintCubId(pick.id);
+    setHintSlotIndex(slotIdx);
+    schedule(() => {
+      setHintCubId((prev) => (prev === pick.id ? null : prev));
+      setHintSlotIndex((prev) => (prev === slotIdx ? null : prev));
+    }, HINT_MS);
+  }, [schedule]);
+
+  /** 🔄 — новое слово без наград (ребёнок застрял) */
+  const handleSkip = useCallback(() => {
+    if (celebratingRef.current || dragLockJsRef.current >= 0) return;
+    playSfx('click');
+    Speech.stop();
+    dealNext();
+  }, [dealNext]);
+
+  /** Тап по карточке — услышать слово ещё раз */
+  const handleWordPress = useCallback(() => {
+    if (celebratingRef.current || !wordText) return;
+    Speech.stop();
+    Speech.speak(wordText, { language: 'ru-RU', pitch: 1.1, rate: 0.85 });
+  }, [wordText]);
+
+  /** «Далее» на карточке победы */
+  const handleNext = useCallback(() => {
+    playSfx('click');
+    Speech.stop();
+    dealNext();
+  }, [dealNext]);
+
+  /** «🎵 Стих» — прочитать стих, не закрывая карточку победы */
+  const handleVersePress = useCallback(() => {
+    const verse = roundRef.current?.word.verse;
+    if (!verse) return;
+    playSfx('click');
+    Speech.stop();
+    Speech.speak(verse, { language: 'ru-RU', pitch: 1.1, rate: 0.85 });
+  }, []);
+
+  /** Тап по картинке победы — услышать слово ещё раз */
+  const handleWinWordRepeat = useCallback(() => {
+    const w = roundRef.current?.word;
+    if (!w) return;
+    Speech.stop();
+    Speech.speak(w.text.toLowerCase(), { language: 'ru-RU', pitch: 1.1, rate: 0.85 });
+  }, []);
+
+  // ─── Shared values → стили оверлея ─────────────────────
+  // translate — на слое во весь экран; scale — на боксе кубика (как в mosaic)
+  const flyTranslateStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: dragTX.value }, { translateY: dragTY.value }],
+  }));
+  const flyScaleStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: dragScale.value }],
+  }));
+
+  // ─── Адаптивные значения шапки ─────────────────────────
+  const chipMinW = r.s(r.isSmall ? 52 : 68);
+  const chipValueSize = r.isSmall ? 16 : 18;
+  const btnSize = r.s(r.isSmall ? 44 : 52);
+  const canFitSide = r.width >= 360;
+  const winImageSize = Math.max(96, Math.min(availW * 0.5, availH * 0.55, availH - r.s(180)));
+  const mascotPose: MascotPose = celebrating ? 'happy' : mascotSad ? 'sad' : hintCubId !== null ? 'hint' : 'idle';
+  const mascotSize = r.s(r.isSmall ? 40 : 56);
+
+  const word = round?.word ?? null;
+  const nextEmptyIndex = round ? round.slots.findIndex((x) => x === null) : -1;
+  const dragCube = drag ? round?.cubes.find((c) => c.id === drag.id) ?? null : null;
+
+  return (
+    <GestureHandlerRootView style={styles.root}>
+      <GradientBackground>
+        <SafeAreaView style={styles.safeArea}>
+          <View ref={rootRef} style={styles.rootView}>
+            {/* Шапка: назад · название · счётчики · 💡 · 🔄 */}
+            <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+              <BackButton />
+              <Text
+                style={[styles.title, { fontSize: r.s(r.isSmall ? 15 : 19), maxWidth: r.s(r.isSmall ? 110 : 160) }]}
+                numberOfLines={1}
+              >
+                {r.isSmall ? 'Кубики' : 'Кубики Зайцева'}
+              </Text>
+              <View style={styles.chipsRow}>
+                <ScoreChip emoji="⭐" value={stars} minWidth={chipMinW} valueSize={chipValueSize} label="Звёзды" />
+                <ScoreChip emoji="✅" value={sessionCount} minWidth={chipMinW} valueSize={chipValueSize} label="Слов за игру" />
+                <ScoreChip emoji="🏅" value={totalRead} minWidth={chipMinW} valueSize={chipValueSize} label="Всего прочитано" />
+                {/* На онбординге подсказка и смена слова спрятаны (как в mosaic) */}
+                {progressLoaded && !onboarding && (
+                  <>
+                    <TouchableOpacity
+                      style={[styles.roundButton, { width: btnSize, height: btnSize, borderRadius: SIZES.radiusRound }]}
+                      onPress={handleHint}
+                      accessibilityRole="button"
+                      accessibilityLabel="Подсказка — какой кубик куда"
+                    >
+                      <Text style={{ fontSize: r.s(r.isSmall ? 20 : 24) }}>💡</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.roundButton, { width: btnSize, height: btnSize, borderRadius: SIZES.radiusRound }]}
+                      onPress={handleSkip}
+                      accessibilityRole="button"
+                      accessibilityLabel="Другое слово"
+                    >
+                      <Text style={{ fontSize: r.s(r.isSmall ? 20 : 24) }}>🔄</Text>
+                    </TouchableOpacity>
+                  </>
+                )}
+              </View>
+            </View>
+
+            {/* Контент — только после чтения прогресса (без прыжка раскладки) */}
+            {round && word && progressLoaded && (
+              <View style={[styles.content, { paddingHorizontal: paddingH, maxWidth: availW }]}>
+                {/* Карточка: ЦЕЛОЕ слово + картинка; тап — услышать ещё раз */}
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={handleWordPress}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Слово ${word.text}. Нажми, чтобы услышать ещё раз`}
+                  style={[styles.card, golden && { borderWidth: 3 }]}
+                >
+                  <Image
+                    source={word.image}
+                    style={{ width: layout.imageSize, height: layout.imageSize, borderRadius: SIZES.radiusMd }}
+                    resizeMode="cover"
+                  />
+                  <View style={styles.cardWordRow}>
+                    {/* Белая карточка → тёмный оттенок палитры букв (≥6:1, как в mosaic) */}
+                    <Text
+                      style={[
+                        styles.cardWord,
+                        {
+                          fontSize: r.s(r.isSmall ? 22 : 28),
+                          color: DEEP_LETTER_COLORS[word.text[0]] ?? APP_THEME.accentBlue,
+                        },
+                      ]}
+                    >
+                      {word.text}
+                    </Text>
+                    <Text style={{ fontSize: r.s(24) }}>{word.emoji}</Text>
+                  </View>
+                  {golden && <Text style={styles.goldTrophy}>🏆</Text>}
+                  {/* Пульс золотой рамки — поверх статичной обводки (как в build-word) */}
+                  {golden && (
+                    <Reanimated.View
+                      pointerEvents="none"
+                      style={[
+                        StyleSheet.absoluteFill,
+                        { borderRadius: SIZES.radiusXl, borderWidth: 3 },
+                        goldBorderStyle,
+                      ]}
+                    />
+                  )}
+                </TouchableOpacity>
+
+                {/* Слоты: ряд пустых ячеек по числу слогов */}
+                <View ref={slotsRowRef} style={[styles.slotsRow, { gap: layout.gap }]}>
+                  {round.slots.map((p, i) => (
+                    <SlotView
+                      key={`${roundKey}-${i}`}
+                      index={i}
+                      filled={p}
+                      correctKind={word.syllables[i].kind}
+                      size={layout.slotSize}
+                      depth={layout.depth}
+                      isNext={i === nextEmptyIndex}
+                      hinted={hintSlotIndex === i}
+                      celebrating={celebrating}
+                      reduceMotion={reduceMotion}
+                      slotRef={(el) => {
+                        slotRefs.current[i] = el;
+                      }}
+                    />
+                  ))}
+                </View>
+
+                {/* Лоток: все кубики раунда, перемешаны */}
+                <View style={[styles.tray, { gap: layout.gap, paddingVertical: layout.depth }]}>
+                  {round.cubes.map((cube) => (
+                    <View
+                      key={`${roundKey}-${cube.id}`}
+                      style={{ opacity: drag?.id === cube.id ? 0 : 1 }}
+                      pointerEvents={drag?.id === cube.id ? 'none' : 'auto'}
+                    >
+                      <Cube
+                        syllable={cube.syl}
+                        size={layout.cubeSize}
+                        cubeId={cube.id}
+                        reduceMotion={reduceMotion}
+                        dimmed={drag?.id === cube.id}
+                        hinted={hintCubId === cube.id}
+                        wrongToken={wrong.id === cube.id ? wrong.token : 0}
+                        onPress={() => handleCubeTap(cube.id)}
+                        onLongPress={() => handleCubeLongPress(cube.id)}
+                        dragEnabled
+                        dragLock={dragLock}
+                        dragTX={dragTX}
+                        dragTY={dragTY}
+                        dragScale={dragScale}
+                        onDragBegin={onDragBegin}
+                        onDragDrop={onDragDrop}
+                        onDragFinalize={onDragFinalize}
+                        innerRef={(el) => {
+                          registerCubeView(cube.id, el);
+                        }}
+                      />
+                    </View>
+                  ))}
+                </View>
+              </View>
+            )}
+
+            {/* Подсказка-текст на первой игре: «Перетащи кубики на место» */}
+            {onboarding && round && (
+              <Reanimated.View pointerEvents="none" style={[styles.onboardHint, onboardStyle]}>
+                <View style={styles.onboardBubble}>
+                  <Text style={[styles.onboardText, { fontSize: r.s(r.isSmall ? 15 : 21) }]}>
+                    Перетащи кубики на место
+                  </Text>
+                </View>
+              </Reanimated.View>
+            )}
+
+            {/* Маскот снизу-слева */}
+            <View pointerEvents="none" style={[styles.mascot, { left: r.s(8), bottom: bannerHeight + r.s(4) }]}>
+              <Mascot pose={mascotPose} size={mascotSize} reduceMotion={reduceMotion} />
+            </View>
+
+            {/* Летящий кубик — оверлей поверх всего, следует за пальцем */}
+            {drag && dragCube && (
+              <Reanimated.View pointerEvents="none" style={[styles.flyLayer, flyTranslateStyle]}>
+                <Reanimated.View
+                  style={[
+                    styles.flyCube,
+                    { left: drag.left, top: drag.top, width: drag.size, height: drag.size },
+                    flyScaleStyle,
+                  ]}
+                >
+                  <Cube
+                    syllable={dragCube.syl}
+                    size={layout.cubeSize}
+                    reduceMotion={reduceMotion}
+                    entrance={false}
+                    disabled
+                    a11yRole="image"
+                    accessibilityLabel={`Кубик ${dragCube.syl.text}`}
+                  />
+                </Reanimated.View>
+              </Reanimated.View>
+            )}
+          </View>
+
+          {/* Конфетти при победе (общий компонент из study) */}
+          <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
+
+          {/* Баннер Яндекс-рекламы — только на вебе (как в других играх) */}
+          {r.isWeb && <AdBanner height={bannerHeight} />}
+
+          {/* Карточка победы: картинка + слово + «+2 ⭐» + «🎵 Стих» / «Далее» */}
+          <Modal visible={winVisible} transparent animationType="fade" onRequestClose={handleNext}>
+            <View style={styles.winOverlay}>
+              <View style={[styles.winCard, { maxWidth: availW }]}>
+                <View style={[styles.winBody, canFitSide && { flexDirection: 'row' }]}>
+                  <TouchableOpacity
+                    onPress={handleWinWordRepeat}
+                    activeOpacity={0.85}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Картинка ${word?.text ?? ''}. Нажми, чтобы услышать ещё раз`}
+                  >
+                    {word && (
+                      <Image
+                        source={word.image}
+                        style={{ width: winImageSize, height: winImageSize, borderRadius: SIZES.radiusMd }}
+                        resizeMode="cover"
+                      />
+                    )}
+                  </TouchableOpacity>
+                  <View style={styles.winInfo}>
+                    <View style={styles.winWordRow}>
+                      <Text style={{ fontSize: r.s(r.isSmall ? 24 : 32) }}>{word?.emoji}</Text>
+                      <Text
+                        style={[
+                          styles.winWord,
+                          {
+                            fontSize: r.s(r.isSmall ? 26 : 36),
+                            color: word ? DEEP_LETTER_COLORS[word.text[0]] ?? APP_THEME.textPrimary : APP_THEME.textPrimary,
+                          },
+                        ]}
+                      >
+                        {word?.text}
+                      </Text>
+                    </View>
+                    <View style={styles.winReward}>
+                      <Text style={{ fontSize: r.s(r.isSmall ? 15 : 18) }}>🧊 Прочитано!</Text>
+                      <Text style={[styles.winRewardText, { fontSize: r.s(r.isSmall ? 18 : 22) }]}>+{WIN_STARS} ⭐</Text>
+                    </View>
+                    {word?.verse && (
+                      <TouchableOpacity
+                        style={[styles.winButton, { borderRadius: SIZES.radiusLg }]}
+                        onPress={handleVersePress}
+                        accessibilityRole="button"
+                        accessibilityLabel="Послушать стих про слово"
+                      >
+                        <Text style={[styles.winButtonText, { fontSize: r.s(r.isSmall ? 16 : 19) }]}>🎵 Стих</Text>
+                      </TouchableOpacity>
+                    )}
+                    <TouchableOpacity
+                      style={[styles.winButton, styles.winButtonPrimary, { borderRadius: SIZES.radiusLg }]}
+                      onPress={handleNext}
+                      accessibilityRole="button"
+                      accessibilityLabel="Следующее слово"
+                    >
+                      <Text style={[styles.winButtonText, styles.winButtonPrimaryText, { fontSize: r.s(r.isSmall ? 17 : 20) }]}>
+                        Далее ➡
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </View>
+            </View>
+          </Modal>
+        </SafeAreaView>
+      </GradientBackground>
+    </GestureHandlerRootView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  safeArea: { ...SCREEN_STYLES.safeArea },
+  rootView: { flex: 1 },
+
+  topBar: {
+    ...SCREEN_STYLES.topBar,
+    justifyContent: 'space-between',
+  },
+  title: {
+    fontWeight: 'bold',
+    color: APP_THEME.textPrimary,
+    textAlign: 'center',
+  },
+  chipsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: SIZES.radiusSm,
+    marginHorizontal: 2,
+    backgroundColor: APP_THEME.surface,
+    ...SIZES.shadowSm,
+  },
+  chipEmoji: { fontSize: 14 },
+  chipValue: {
+    fontWeight: 'bold',
+    fontSize: 16,
+    color: APP_THEME.textPrimary,
+  },
+  roundButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: APP_THEME.surface,
+    marginLeft: 6,
+    ...SIZES.shadowMd,
+  },
+
+  content: {
+    flex: 1,
+    alignSelf: 'center',
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+
+  card: {
+    alignItems: 'center',
+    backgroundColor: APP_THEME.surface,
+    borderRadius: SIZES.radiusXl,
+    padding: SIZES.paddingSm,
+    borderWidth: 2,
+    borderColor: APP_THEME.accentGold,
+    ...SIZES.shadowMd,
+  },
+  cardWordRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 4,
+  },
+  cardWord: {
+    fontWeight: 'bold',
+  },
+  goldTrophy: {
+    position: 'absolute',
+    top: 4,
+    right: 8,
+    fontSize: 20,
+  },
+
+  slotsRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    minHeight: 44,
+  },
+  slot: {
+    borderColor: APP_THEME.borderWarm,
+    borderStyle: 'dashed',
+    backgroundColor: APP_THEME.glassFaint,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  slotNumber: {
+    fontWeight: 'bold',
+    color: APP_THEME.slotNumberText,
+  },
+
+  tray: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
+    alignSelf: 'stretch',
+  },
+
+  onboardHint: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: '35%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  onboardBubble: {
+    backgroundColor: APP_THEME.glassSolid,
+    borderRadius: SIZES.radiusLg,
+    paddingHorizontal: SIZES.paddingLg,
+    paddingVertical: SIZES.paddingMd,
+    ...SIZES.shadowMd,
+  },
+  onboardText: {
+    fontWeight: 'bold',
+    color: APP_THEME.textPrimary,
+    textAlign: 'center',
+  },
+
+  mascot: {
+    position: 'absolute',
+  },
+
+  flyLayer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 100,
+  },
+  flyCube: {
+    position: 'absolute',
+  },
+
+  // ─── Карточка победы ────────────────────────────────────
+  winOverlay: {
+    flex: 1,
+    backgroundColor: APP_THEME.overlayLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: SIZES.paddingLg,
+  },
+  winCard: {
+    alignItems: 'center',
+    backgroundColor: APP_THEME.surface,
+    borderRadius: SIZES.radiusXl,
+    paddingHorizontal: SIZES.paddingLg,
+    paddingVertical: SIZES.paddingMd,
+    borderWidth: 3,
+    borderColor: APP_THEME.accentGold,
+    ...SIZES.shadowXl,
+  },
+  winBody: {
+    alignItems: 'center',
+    gap: SIZES.paddingMd,
+  },
+  winInfo: {
+    alignItems: 'center',
+    gap: SIZES.paddingSm,
+  },
+  winWordRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  winWord: {
+    fontWeight: 'bold',
+    color: APP_THEME.textPrimary,
+  },
+  winReward: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: APP_THEME.surfaceLight,
+    paddingHorizontal: SIZES.paddingMd,
+    paddingVertical: 4,
+    borderRadius: SIZES.radiusMd,
+  },
+  winRewardText: {
+    fontWeight: 'bold',
+    color: APP_THEME.starDark,
+  },
+  winButton: {
+    minHeight: 44,
+    paddingHorizontal: SIZES.paddingLg,
+    paddingVertical: SIZES.paddingSm,
+    backgroundColor: APP_THEME.surfaceLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...SIZES.shadowSm,
+  },
+  winButtonText: {
+    fontWeight: 'bold',
+    color: APP_THEME.textPrimary,
+  },
+  winButtonPrimary: {
+    backgroundColor: APP_THEME.accentGreen,
+  },
+  winButtonPrimaryText: {
+    color: APP_THEME.surface,
+  },
+});

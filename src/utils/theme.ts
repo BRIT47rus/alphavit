@@ -69,6 +69,26 @@ export const APP_THEME = {
   goldBright: '#F5C518', // золотое слово (каждое 5-е): обводка карточки
   shadowGoldColor: 'rgba(245, 197, 24, 0.45)', // золотое свечение карточки/бейджей
 
+  // ─── «Кубики Зайцева» (zaitsev-cubes) ───────────────────
+  // Цвета — по методике Зайцева: золотой (гласный склад), синий (твёрдый), зелёный (мягкий).
+  // Контраст текста на передней грани (WCAG, по расчёту): #3E2723 на #FFC94A — 9.0:1,
+  // #0B2B47 на #5DB5F0 — 6.4:1, #0E3119 на #5EC97E — 6.8:1. Все ≥ 4.5:1.
+  zaitsevVowelBg: '#FFC94A',
+  zaitsevVowelBgLight: '#FFE28A',
+  zaitsevVowelBgDark: '#E0A800',
+  zaitsevVowelText: '#3E2723',
+  zaitsevVowelBorder: '#B07800',
+  zaitsevHardBg: '#5DB5F0',
+  zaitsevHardBgLight: '#9ED3F8',
+  zaitsevHardBgDark: '#2887C5',
+  zaitsevHardText: '#0B2B47',
+  zaitsevHardBorder: '#1E6CA0',
+  zaitsevSoftBg: '#5EC97E',
+  zaitsevSoftBgLight: '#98DEA9',
+  zaitsevSoftBgDark: '#2E9A4F',
+  zaitsevSoftText: '#0E3119',
+  zaitsevSoftBorder: '#1D6A36',
+
   // ─── «Мозаика» (mosaic) ────────────────────────────────
   mosaicCellBorder: 'rgba(0, 0, 0, 0.25)', // пунктирный контур пустой ячейки холста
   mosaicCellFill: 'rgba(255, 255, 255, 0.28)', // едва заметная подложка ячейки
@@ -216,4 +236,41 @@ export type SeasonTheme = {
   bg: string; // фон холста на раунд
   grid: string; // цвет линий сетки на раунд
   snakeColor: string; // цвет головы/пустых кругов на раунд
+};
+
+/** Тип склада Зайцева: гласный / твёрдый / мягкий (см. syllableKind в data/zaitsevData.ts) */
+export type SyllableKind = 'vowel' | 'hard' | 'soft';
+
+/**
+ * Цвета кубиков «Зайцева» по типу склада (методика: золотый/синий/зелёный).
+ * Токены — из APP_THEME выше (правило дизайн-системы: hex только здесь).
+ */
+export const CUBE_COLORS: Record<SyllableKind, {
+  bg: string; // передняя грань
+  bgLight: string; // верхняя грань (светлее)
+  bgDark: string; // правая грань (темнее)
+  text: string; // текст на передней грани
+  border: string; // обводка/подсказка
+}> = {
+  vowel: {
+    bg: APP_THEME.zaitsevVowelBg,
+    bgLight: APP_THEME.zaitsevVowelBgLight,
+    bgDark: APP_THEME.zaitsevVowelBgDark,
+    text: APP_THEME.zaitsevVowelText,
+    border: APP_THEME.zaitsevVowelBorder,
+  },
+  hard: {
+    bg: APP_THEME.zaitsevHardBg,
+    bgLight: APP_THEME.zaitsevHardBgLight,
+    bgDark: APP_THEME.zaitsevHardBgDark,
+    text: APP_THEME.zaitsevHardText,
+    border: APP_THEME.zaitsevHardBorder,
+  },
+  soft: {
+    bg: APP_THEME.zaitsevSoftBg,
+    bgLight: APP_THEME.zaitsevSoftBgLight,
+    bgDark: APP_THEME.zaitsevSoftBgDark,
+    text: APP_THEME.zaitsevSoftText,
+    border: APP_THEME.zaitsevSoftBorder,
+  },
 };
