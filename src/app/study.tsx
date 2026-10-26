@@ -112,7 +112,13 @@ export default function StudyScreen() {
   // ─── РАЗМЕРЫ ──────────────────────────────────────────
   const topBarH = r.s(r.isSmall ? 44 : 52);
   const paddingH = r.padding;
-  const paddingV = r.padding / 2;
+  // Низкий экран (телефон в landscape, маленькое окно браузера или iframe):
+  // на 360 px высоты шапка, отступы и баннер съедают почти всё, и на сетку
+  // остаётся ~90 px — ячейки превращаются в точки (замер 568×320: 6 px при
+  // pitch 16). В этом режиме убираем «воздух»: вертикальные отступы шапки,
+  // нижний отступ контента и веб-запас. Смысл и размеры кнопок не меняются.
+  const tightH = r.height < 370;
+  const paddingV = tightH ? r.s(4) : r.padding / 2;
   const contentMaxW = r.contentMaxWidth;
   const contentW = Math.min(r.width, contentMaxW);
 
@@ -126,9 +132,9 @@ export default function StudyScreen() {
   const controlsHRef = useRef(0);
   const [, bumpHeaderLayout] = useState(0);
 
-  const headerPadTop = r.s(4);
-  const headerPadBottom = r.s(4);
-  const headerGap = r.s(6);
+  const headerPadTop = tightH ? 0 : r.s(4);
+  const headerPadBottom = tightH ? 0 : r.s(4);
+  const headerGap = tightH ? r.s(2) : r.s(6);
   const filterBarH = filterBarHRef.current || r.s(r.isSmall ? 40 : 48);
   const controlsH = controlsHRef.current || r.s(r.isSmall ? 48 : 56);
   const headerBlockH = filterBarH + controlsH + headerPadTop + headerPadBottom + headerGap;
@@ -142,15 +148,18 @@ export default function StudyScreen() {
   const rightColW = (contentW - paddingH * 2) * gridRatio - gapBetweenCols;
 
   const bannerHeight = r.isWeb ? 56 : 0;
+  // Веб-запас 24 px — страховка от скролла на обычных экранах; на низком
+  // экране он сам становится причиной сжатой сетки, поэтому снимается.
+  const webSlack = r.isWeb && !tightH ? 24 : 0;
   const gridH = Math.max(
     0,
-    r.height
-      - topBarH
-      - headerBlockH
-      - paddingV * 2
-      - bannerHeight
-      - (r.isWeb ? 24 : 0)
-      - r.s(8),
+    r.height -
+      topBarH -
+      headerBlockH -
+      paddingV * 2 -
+      bannerHeight -
+      webSlack -
+      r.s(8),
   );
 
   // Колонки: базовое число, но если ячейка не проходит по высоте даже в
