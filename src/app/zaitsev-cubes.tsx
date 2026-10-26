@@ -27,7 +27,9 @@
  * — Порог попадания slotSize * 0.8; сравнение складов — по тексту слога,
  *   поэтому МА-МА встаёт в любой из двух слотов (порядок неважен).
  * — Раскладка считается раз на раунд (roundKey): после постановки кубика
- *   кубиков в лотке меньше, но размеры не прыгают.
+ *   размеры не прыгают. Ряды лотка фиксируются на раздаче (по исходному
+ *   набору кубиков), поставленный кубик заменяется «призраком» (opacity 0.15)
+ *   — оставшиеся кубики не двигаются и не перемонтируются вообще.
  */
 import { Speech } from '../utils/speech';
 import * as Haptics from 'expo-haptics';
@@ -56,7 +58,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useResponsive, type Responsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
-import { APP_THEME } from '../utils/theme';
+import { APP_THEME, CUBE_COLORS, type SyllableKind } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { DEEP_LETTER_COLORS } from '../utils/studyColors';
 import { addStars, getBestScores, getStars, incrementBestScore } from '../utils/storage';
@@ -272,6 +274,8 @@ export default function ZaitsevCubesScreen() {
   const recentRef = useRef<string[]>([]);
   /** Кубиков в раунде на момент раздачи (для раскладки лотка) */
   const cubeCountRef = useRef(2);
+  /** Исходный набор кубиков раунда — ряды лотка строятся по нему (см. trayRowsArr) */
+  const initialCubesRef = useRef<ZaitsevRound['cubes']>([]);
   const mascotSadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // ─── Shared values drag/полёта (один жест за раз) ──────
@@ -339,19 +343,28 @@ export default function ZaitsevCubesScreen() {
 
   // ─── Лоток: 1–3 ряда + «накиданность» кубиков ──────────
   /**
-   * Ряды лотка. Число рядов фиксируется на раздаче (layout.trayRows — по
-   * ширине экрана), кубики делятся поровну: после постановки кубика ряды не
-   * перестраиваются в «полку», а последний ряд просто укорачивается.
+   * Ряды лотка. Число рядов и состав рядов фиксируются на РАЗДАЧЕ (по
+   * initialCubesRef): поставленный кубик не удаляется из ряда, а заменяется
+   * «призраком» (см. aliveIds в рендере). Поэтому при постановках кубики
+   * гарантированно не двигаются и не перемонтируются (key и позиция в массиве
+   * неизменны) — лоток не «перестраивается» после каждого успеха.
    */
   const trayRowsArr = useMemo(() => {
-    const cubes = round?.cubes ?? [];
-    const perRow = Math.max(1, Math.ceil(cubes.length / Math.max(1, layout.trayRows)));
+    const initial = initialCubesRef.current;
+    if (initial.length === 0) return [];
+    const rowCount = Math.max(1, layout.trayRows);
+    const perRow = Math.max(1, Math.ceil(initial.length / rowCount));
     const arr: ZaitsevRound['cubes'][] = [];
-    for (let i = 0; i < cubes.length; i += perRow) {
-      arr.push(cubes.slice(i, i + perRow));
+    for (let i = 0; i < initial.length; i += perRow) {
+      arr.push(initial.slice(i, i + perRow));
     }
     return arr;
-  }, [round, layout.trayRows]);
+    // начальный список меняется только с раздачей (roundKey)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roundKey, layout.trayRows]);
+
+  /** id кубиков, ещё стоящих в лотке (поставленные → «призрак»-placeholder) */
+  const aliveIds = useMemo(() => new Set((round?.cubes ?? []).map((c) => c.id)), [round]);
 
   /**
    * Постоянный сдвиг/поворот каждого кубика (хеш по id, детерминированный):
@@ -733,6 +746,7 @@ export default function ZaitsevCubesScreen() {
       dragScale.value = 1;
       const fresh = makeZaitsevRound(nextWord, levelRef.current, distractorCount);
       cubeCountRef.current = fresh.cubes.length;
+      initialCubesRef.current = fresh.cubes;
       roundRef.current = fresh;
       recentRef.current = [nextWord.text, ...recentRef.current.filter((t) => t !== nextWord.text)].slice(0, 3);
       setRound(fresh);
@@ -1068,6 +1082,38 @@ export default function ZaitsevCubesScreen() {
                       <View key={`${roundKey}-row${ri}`} style={[styles.trayRow, { gap: layout.gap }]}>
                         {row.map((cube) => {
                           const off = cubeOffsets[cube.id] ?? { dx: 0, dy: 0, rot: 0 };
+                          // Поставленный кубик оставляет «призрак» (тот же размер
+                          // и сдвиг, opacity 0.15): ряды лотка не схлопываются,
+                          // остальные кубики стоят на местах
+                          if (!aliveIds.has(cube.id)) {
+                            const ghostColors = CUBE_COLORS[cube.syl.kind as SyllableKind];
+                            return (
+                              <View
+                                key={`${roundKey}-ghost-${cube.id}`}
+                                style={{
+                                  opacity: 0.15,
+                                  transform: [
+                                    { translateX: off.dx },
+                                    { translateY: off.dy },
+                                    { rotate: `${reduceMotion ? 0 : off.rot}deg` },
+                                  ],
+                                }}
+                              >
+                                <View style={{ width: layout.cubeSize + layout.depth, height: layout.cubeSize + layout.depth }}>
+                                  <View
+                                    style={{
+                                      position: 'absolute',
+                                      left: 0,
+                                      top: layout.depth,
+                                      width: layout.cubeSize,
+                                      height: layout.cubeSize,
+                                      backgroundColor: ghostColors.bg,
+                                    }}
+                                  />
+                                </View>
+                              </View>
+                            );
+                          }
                           return (
                             <View
                               key={`${roundKey}-${cube.id}`}
