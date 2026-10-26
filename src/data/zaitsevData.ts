@@ -280,14 +280,20 @@ export const ZAITSEV_WORDS_EASY: ZaitsevWord[] = [
 
 // ─── Дистракторы ──────────────────────────────────────────
 
-/** Тексты кубиков-дистракторов: покрывают все три типа склада */
+/**
+ * Тексты кубиков-дистракторов: покрывают все три типа склада — 48 штук,
+ * чтобы пул не выгорал при 4/6/8 дистракторах на раунд:
+ *  10 гласных + 22 твёрдых + 16 мягких. kind вычисляет syllableKind().
+ */
 const DISTRACTOR_TEXTS = [
-  // Гласные склады
+  // Гласные склады (10)
   'А', 'О', 'У', 'И', 'Ы', 'Э', 'Я', 'Ё', 'Ю', 'Е',
-  // Твёрдые склады
+  // Твёрдые склады (22)
   'ПА', 'МО', 'НУ', 'ДО', 'БА', 'ТО', 'РА', 'СО', 'КА', 'ЛУ',
-  // Мягкие склады
-  'МЯ', 'ЛИ', 'НИ', 'ТЯ', 'СИ', 'ЧА', 'ЩУ', 'КЕ', 'ДЮ', 'БЕ',
+  'НО', 'ВА', 'ЗА', 'ГО', 'ТУ', 'РО', 'ДА', 'ЖА', 'ША', 'ЦА', 'ХА', 'ФА',
+  // Мягкие склады (16)
+  'МЯ', 'ЛИ', 'НИ', 'ТЯ', 'СИ', 'ЧА', 'ЩУ', 'ЩА', 'ЧУ', 'ЛЕ',
+  'ТЕ', 'ДЕ', 'ЗЕ', 'ВЕ', 'БЕ', 'ПЕ',
 ];
 
 /** kind вычисляется syllableKind() — не пишется руками, рассинхрона нет */
@@ -313,21 +319,73 @@ export function shuffleZaitsev<T>(arr: T[]): T[] {
 }
 
 /**
+ * Дистракторов на уровень: 1 → 4, 2 → 6, 3 → 8 (плюс слоги слова —
+ * итого в лотке 6–11 кубиков).
+ */
+const DISTRACTORS_BY_LEVEL = { 1: 4, 2: 6, 3: 8 } as const;
+
+/**
+ * Выбрать n дистракторов так, чтобы среди них был цветовой контраст к слову:
+ * сначала склады типов, которых НЕТ в слове (минимум 2, если пул позволяет),
+ * потом добираем складами тех же типов, что у слова. Иначе ребёнок искал бы
+ * «одинаковый цвет из шести синих» — контраст цвета подсказывает ответ.
+ * Если слово само покрывает все три типа (УТЁНОК: У + ТЁ + НОК) и контрастных
+ * типов не существует — гарантируем минимум 2 разных типа среди дистракторов.
+ * Все picked уникальны и не совпадают со слогами слова.
+ */
+function pickDistractors(word: ZaitsevWord, n: number): ZaitsevSyllable[] {
+  const used = new Set(word.syllables.map((s) => s.text));
+  const usedKinds = new Set(word.syllables.map((s) => s.kind));
+  const contrast: ZaitsevSyllable[] = [];
+  const same: ZaitsevSyllable[] = [];
+  for (const s of DISTRACTOR_SYLLABLES) {
+    if (used.has(s.text)) continue;
+    (usedKinds.has(s.kind) ? same : contrast).push(s);
+  }
+  shuffleZaitsev(contrast);
+  shuffleZaitsev(same);
+  const result: ZaitsevSyllable[] = [];
+  const kindsInResult = new Set<SyllableKind>();
+  // 1) минимум 2 «контрастных» по цвету (если набирается)
+  while (result.length < Math.min(2, n)) {
+    if (contrast.length > 0) {
+      const s = contrast.pop()!;
+      result.push(s);
+      kindsInResult.add(s.kind);
+      continue;
+    }
+    // Контраст пуст — берём из same, но тип, которого ещё нет в результате
+    const idx = same.findIndex((s) => !kindsInResult.has(s.kind));
+    if (idx < 0) break;
+    const [s] = same.splice(idx, 1);
+    result.push(s);
+    kindsInResult.add(s.kind);
+  }
+  // 2) добиваем до n складами тех же типов, что у слова
+  while (result.length < n && same.length > 0) {
+    result.push(same.pop()!);
+  }
+  // 3) пул мал — берём остатки контрастных
+  while (result.length < n && contrast.length > 0) {
+    result.push(contrast.pop()!);
+  }
+  return result;
+}
+
+/**
  * Собрать раунд: слоги слова + `distractorCount` дистракторов (по умолчанию =
- * уровень: 1/2/3). На онбординге передают distractorCount = 0.
- * Защита: если дистракторы кончились (пул исчерпан), раунд всё равно валиден —
- * кубиков не меньше, чем слотов.
+ * уровень: 4/6/8). На онбординге передают distractorCount = 0.
+ * Слоги в кубиках перемешаны — цвета идут вперемешку, ребёнок ищет по слогу
+ * и по цвету, а не «все синие слева».
  */
 export function makeZaitsevRound(
   word: ZaitsevWord,
   level: 1 | 2 | 3,
   distractorCount?: number,
 ): ZaitsevRound {
-  const n = Math.max(0, distractorCount ?? level);
+  const n = Math.max(0, distractorCount ?? DISTRACTORS_BY_LEVEL[level]);
   const cubes = word.syllables.map((s, i) => ({ id: i + 1, syl: s }));
-  const used = new Set(word.syllables.map((s) => s.text));
-  const pool = shuffleZaitsev(DISTRACTOR_SYLLABLES.filter((s) => !used.has(s.text)));
-  pool.slice(0, n).forEach((s, i) => cubes.push({ id: 100 + i, syl: s }));
+  pickDistractors(word, n).forEach((s, i) => cubes.push({ id: 100 + i, syl: s }));
   return {
     word,
     slots: word.syllables.map(() => null),

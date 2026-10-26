@@ -7,7 +7,8 @@
  *   · золотой — гласный склад (А, О, У, Я, ...);
  *   · синий — твёрдый склад (МА, ПА, НО, ...);
  *   · зелёный — мягкий склад (МЯ, ЧА, ЩУ, ...).
- * — Кубиков больше, чем слотов (дистракторы по уровню: 1/2/3).
+ * — Кубиков больше, чем слотов (дистракторы по уровню: 4/6/8 — в лотке 6–11
+ *   кубиков, среди них минимум 2 контрастных по цвету склада).
  * — Drag (Gesture.Pan) — основной, tap — fallback для малышей.
  * — Без проигрыша: неверный слот — возврат домой, click (не wrong).
  * — Победа — Modal с «🎵 Стих» / «Далее», без авто-перехода.
@@ -94,18 +95,24 @@ type ZaitsevLayout = {
   imageSize: number; // картинка на карточке
   textH: number; // высота строки слова на карточке
   gap: number;
+  trayRows: number; // рядов в лотке (1–3, по ширине экрана)
+  trayPad: number; // paddingVertical лотка (запас на тень «приземления»)
 };
 
 /**
  * Раскладка экрана: подбор cubeSize вниз от базового, пока карточка + слоты +
- * лоток (в 1–2 ряда) не влезут в availH. Модель точная: учитывает паддинг
+ * лоток (в 1–3 ряда) не влезут в availH. Рядов в лотке столько, сколько
+ * кубиков влезает в ширину: «лишние» кубики уходят во второй/третий ряд,
+ * а не в обрезку — на SE landscape (568×320) 11 кубиков встают в 2 ряда
+ * по 6+5, на планшете — 3 ряда по 4. Модель точная: учитывает паддинг
  * карточки (16) + рамку (до 6) + отступ строки слова (4) = cardExtra, и
- * paddingVertical лотка (2·depth). Картинка добирает остаток, но не ниже 44.
- * Ширина ограничивает кубики/слоты отдельно (лоток в ряд).
+ * paddingVertical лотка. Картинка добирает остаток, но не ниже 44.
+ * Ширина ограничивает кубики (perRowFit, хост кубика на depth шире грани)
+ * и слоты отдельно.
  *
- * Проверено симуляцией на SE landscape (640×320), SE portrait, 390×844,
- * 915×412, планшете и вебе — вплоть до худшего раунда (3 склада + 3
- * дистрактора) всё влезает без скролла.
+ * Проверено симуляцией на SE landscape (568×320), 667×375, 844×390,
+ * 915×412, планшете (1024×768 и 768×1024) и вебе — худший раунд
+ * (3 склада + 8 дистракторов = 11 кубиков) влезает без скролла.
  */
 function computeLayout(
   availW: number,
@@ -115,41 +122,81 @@ function computeLayout(
   r: Responsive,
 ): ZaitsevLayout {
   const gap = r.s(8);
-  // Максимум кубиков: 3 склада + 3 дистрактора = 6 → лоток в 1–2 ряда
-  const trayRows = nCubes <= 4 ? 1 : 2;
-  const perRow = Math.ceil(nCubes / trayRows);
-  const cubeBase = r.s(r.isSmall ? 56 : r.isTablet ? 84 : 72);
+  const trayPad = r.s(8); // paddingVertical лотка — с запасом на тень под кубиком
+  // 12+ кубиков (запас на слова из 4 слогов) — мельче база, иначе ряды не влезают
+  const cubeBase = r.s(
+    nCubes >= 12
+      ? r.isSmall ? 48 : r.isTablet ? 76 : 64
+      : r.isSmall ? 56 : r.isTablet ? 84 : 72,
+  );
   const imageBase = r.s(r.isSmall ? 90 : r.isTablet ? 160 : 120);
   const textH = r.s(r.isSmall ? 28 : 40); // строка слова + эмодзи на карточке
   const imageMin = 44;
+  // Разумный минимум картинки: на планшете жадный подбор крупного кубика
+  // иначе зажимает картинку карточки до 47 px. Если с таким минимумом не
+  // влезает ни один размер — финальный кламп вернёт imageMin (как раньше).
+  const imgFloor = Math.max(imageMin, Math.round(imageBase * 0.5));
   const cardExtra = 26; // паддинг карточки 16 + золотая рамка 6 + отступ слова 4
 
   let cubeSize = 44;
   let slotSize = 44;
   let imageSize = imageMin;
+  let trayRows = 1;
+  // Шаг 1: перебор сверху вниз; значения каждой итерации запоминаем — если
+  // ни один размер не влез, fallback = последняя попытка (size 44), а не
+  // «1 ряд», который может быть шире экрана.
   for (let size = cubeBase; size >= 44; size -= 4) {
     const d = Math.round(size * 0.16);
     const slot = Math.max(44, Math.min(Math.round(size * 0.86), r.s(68)));
-    const band = trayRows * (size + d) + (trayRows - 1) * gap;
-    const trayH = band + 2 * d;
-    const img = Math.max(imageMin, Math.min(imageBase, availH - slot - trayH - textH - cardExtra));
+    // Сколько кубиков влезает в один ряд по ширине (хост = size + depth)
+    const perRowFit = Math.max(1, Math.floor((availW + gap) / (size + d + gap)));
+    const rows = Math.min(3, Math.max(1, Math.ceil(nCubes / perRowFit)));
+    const band = rows * (size + d) + (rows - 1) * gap;
+    const trayH = band + 2 * trayPad;
+    const img = Math.max(imgFloor, Math.min(imageBase, availH - slot - trayH - textH - cardExtra));
     const cardH = img + textH + cardExtra;
-    if (cardH + slot + trayH <= availH) {
-      cubeSize = size;
-      slotSize = slot;
-      imageSize = img;
-      break;
+    cubeSize = size;
+    slotSize = slot;
+    trayRows = rows;
+    imageSize = img;
+    if (cardH + slot + trayH <= availH) break;
+  }
+  // Шаг 2: ширина — слоты в строку (кубики клампятся в шаге 3 под свой perRow).
+  // Слот не ниже 44 — тап-минимум для ребёнка (и slotsRow minHeight: 44).
+  const maxByWidthSlots = Math.floor((availW - (nSlots - 1) * gap) / nSlots);
+  slotSize = Math.max(44, Math.min(slotSize, maxByWidthSlots));
+  // Шаг 3: подгонка под финальные размеры — перебираем «ряды ↓ × кубик ↓»,
+  // пока карточка + слоты + лоток не влезут в availH. На обычных экранах
+  // первая же итерация совпадает с шагом 1 и завершается сразу.
+  let fitted = false;
+  const rows0 = Math.min(3, Math.max(1, Math.ceil(nCubes / Math.max(1, Math.floor((availW + gap) / (cubeSize + Math.round(cubeSize * 0.16) + gap))))));
+  for (let rows = rows0; rows >= 1 && !fitted; rows--) {
+    for (let size = cubeSize; size >= 40 && !fitted; size -= 4) {
+      const perRow = Math.max(1, Math.ceil(nCubes / rows));
+      const maxByWidthCubes = Math.floor(((availW - (perRow - 1) * gap) / perRow) / 1.16);
+      const s2 = Math.max(40, Math.min(size, maxByWidthCubes));
+      const d2 = Math.round(s2 * 0.16);
+      const slot2 = Math.max(44, Math.min(slotSize, Math.round(s2 * 0.9)));
+      const band = rows * (s2 + d2) + (rows - 1) * gap;
+      const img = Math.max(imageMin, Math.min(imageBase, availH - slot2 - (band + 2 * trayPad) - textH - cardExtra));
+      const cardH = img + textH + cardExtra;
+      if (cardH + slot2 + band + 2 * trayPad <= availH) {
+        cubeSize = s2;
+        slotSize = slot2;
+        trayRows = rows;
+        imageSize = img;
+        fitted = true;
+      }
     }
   }
-  // Ширина: кубики (perRow в ряду) и слоты должны влезать в строку
-  const maxByWidthCubes = Math.floor((availW - (perRow - 1) * gap) / perRow);
-  const maxByWidthSlots = Math.floor((availW - (nSlots - 1) * gap) / nSlots);
-  cubeSize = Math.max(40, Math.min(cubeSize, maxByWidthCubes));
-  slotSize = Math.max(40, Math.min(slotSize, maxByWidthSlots, Math.round(cubeSize * 0.9)));
+  if (!fitted) {
+    // Отступать больше некуда: минимальные кубики в 1 ряд, картинка — 44
+    const d2 = Math.round(cubeSize * 0.16);
+    trayRows = 1;
+    imageSize = Math.max(imageMin, Math.min(imageBase, availH - slotSize - (cubeSize + d2 + 2 * trayPad) - textH - cardExtra));
+  }
   const depth = Math.round(cubeSize * 0.16);
-  const band = trayRows * (cubeSize + depth) + (trayRows - 1) * gap;
-  imageSize = Math.max(imageMin, Math.min(imageBase, availH - slotSize - (band + 2 * depth) - textH - cardExtra));
-  return { cubeSize, depth, slotSize, slotStride: slotSize + gap, imageSize, textH, gap };
+  return { cubeSize, depth, slotSize, slotStride: slotSize + gap, imageSize, textH, gap, trayRows, trayPad };
 }
 
 // ─── Чип счётчика «эмодзи + число» (как в build-word/mosaic) ──
@@ -385,6 +432,40 @@ export default function ZaitsevCubesScreen() {
   );
   const layoutRef = useRef(layout);
   layoutRef.current = layout;
+
+  // ─── Лоток: 1–3 ряда + «накиданность» кубиков ──────────
+  /**
+   * Ряды лотка. Число рядов фиксируется на раздаче (layout.trayRows — по
+   * ширине экрана), кубики делятся поровну: после постановки кубика ряды не
+   * перестраиваются в «полку», а последний ряд просто укорачивается.
+   */
+  const trayRowsArr = useMemo(() => {
+    const cubes = round?.cubes ?? [];
+    const perRow = Math.max(1, Math.ceil(cubes.length / Math.max(1, layout.trayRows)));
+    const arr: ZaitsevRound['cubes'][] = [];
+    for (let i = 0; i < cubes.length; i += perRow) {
+      arr.push(cubes.slice(i, i + perRow));
+    }
+    return arr;
+  }, [round, layout.trayRows]);
+
+  /**
+   * Постоянный сдвиг/поворот каждого кубика (хеш по id, детерминированный):
+   * при перерисовках — например, когда другой кубик летит в слот — кубики не
+   * дёргаются. «Накиданы, как настоящие кубики на столе», а не ровная полка.
+   */
+  const cubeOffsets = useMemo(() => {
+    const m: Record<number, { dx: number; dy: number; rot: number }> = {};
+    (round?.cubes ?? []).forEach((c) => {
+      const seed = c.id * 9301 + 49297;
+      m[c.id] = {
+        dx: ((seed % 100) / 100 - 0.5) * 12, // −6..+6 px
+        dy: ((seed % 63) / 63 - 0.5) * 8, // −4..+4 px
+        rot: ((seed % 41) / 41 - 0.5) * 6, // −3..+3°
+      };
+    });
+    return m;
+  }, [round]);
 
   // ─── Завершить drag: летящий кубик убрать, блокировки снять ──
   const endDrag = useCallback(() => {
@@ -989,36 +1070,51 @@ export default function ZaitsevCubesScreen() {
                   ))}
                 </View>
 
-                {/* Лоток: все кубики раунда, перемешаны */}
-                <View style={[styles.tray, { gap: layout.gap, paddingVertical: layout.depth }]}>
-                  {round.cubes.map((cube) => (
-                    <View
-                      key={`${roundKey}-${cube.id}`}
-                      style={{ opacity: drag?.id === cube.id ? 0 : 1 }}
-                      pointerEvents={drag?.id === cube.id ? 'none' : 'auto'}
-                    >
-                      <Cube
-                        syllable={cube.syl}
-                        size={layout.cubeSize}
-                        cubeId={cube.id}
-                        reduceMotion={reduceMotion}
-                        dimmed={drag?.id === cube.id}
-                        hinted={hintCubId === cube.id}
-                        wrongToken={wrong.id === cube.id ? wrong.token : 0}
-                        onPress={() => handleCubeTap(cube.id)}
-                        onLongPress={() => handleCubeLongPress(cube.id)}
-                        dragEnabled
-                        dragLock={dragLock}
-                        dragTX={dragTX}
-                        dragTY={dragTY}
-                        dragScale={dragScale}
-                        onDragBegin={onDragBegin}
-                        onDragDrop={onDragDrop}
-                        onDragFinalize={onDragFinalize}
-                        innerRef={(el) => {
-                          registerCubeView(cube.id, el);
-                        }}
-                      />
+                {/* Лоток: 1–3 ряда, кубики «накиданы» со стабильным сдвигом */}
+                <View style={[styles.tray, { gap: layout.gap, paddingVertical: layout.trayPad }]}>
+                  {trayRowsArr.map((row, ri) => (
+                    <View key={`${roundKey}-row${ri}`} style={[styles.trayRow, { gap: layout.gap }]}>
+                      {row.map((cube) => {
+                        const off = cubeOffsets[cube.id] ?? { dx: 0, dy: 0, rot: 0 };
+                        return (
+                          <View
+                            key={`${roundKey}-${cube.id}`}
+                            style={{
+                              opacity: drag?.id === cube.id ? 0 : 1,
+                              transform: [
+                                { translateX: off.dx },
+                                { translateY: off.dy },
+                                // «Уменьшить движение» — без поворота, сдвиг остаётся
+                                { rotate: `${reduceMotion ? 0 : off.rot}deg` },
+                              ],
+                            }}
+                            pointerEvents={drag?.id === cube.id ? 'none' : 'auto'}
+                          >
+                            <Cube
+                              syllable={cube.syl}
+                              size={layout.cubeSize}
+                              cubeId={cube.id}
+                              reduceMotion={reduceMotion}
+                              dimmed={drag?.id === cube.id}
+                              hinted={hintCubId === cube.id}
+                              wrongToken={wrong.id === cube.id ? wrong.token : 0}
+                              onPress={() => handleCubeTap(cube.id)}
+                              onLongPress={() => handleCubeLongPress(cube.id)}
+                              dragEnabled
+                              dragLock={dragLock}
+                              dragTX={dragTX}
+                              dragTY={dragTY}
+                              dragScale={dragScale}
+                              onDragBegin={onDragBegin}
+                              onDragDrop={onDragDrop}
+                              onDragFinalize={onDragFinalize}
+                              innerRef={(el) => {
+                                registerCubeView(cube.id, el);
+                              }}
+                            />
+                          </View>
+                        );
+                      })}
                     </View>
                   ))}
                 </View>
@@ -1236,11 +1332,14 @@ const styles = StyleSheet.create({
   },
 
   tray: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
+    flexDirection: 'column',
     alignItems: 'center',
     alignSelf: 'stretch',
+  },
+  trayRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 
   onboardHint: {

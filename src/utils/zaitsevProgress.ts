@@ -9,7 +9,7 @@
  *   '@alphabet_zaitsev_seen'  — '1': онбординг (первая игра) пройден
  *
  * Прогрессия уровня — по числу собранных слов: 5 слов → уровень 2, ещё 5 (10) → 3.
- * Уровень влияет только на количество кубиков-дистракторов (1/2/3).
+ * Уровень влияет только на количество кубиков-дистракторов (4/6/8).
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { markResetAt, scheduleCloudSync } from './cloudSave';
