@@ -22,7 +22,7 @@
  *
  * Цвета — CUBE_COLORS/APP_THEME из utils/theme.ts (hex только там).
  */
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Reanimated, {
   cancelAnimation,
@@ -31,6 +31,7 @@ import Reanimated, {
   withDelay,
   withRepeat,
   withSequence,
+  withSpring,
   withTiming,
   Easing,
 } from 'react-native-reanimated';
@@ -124,6 +125,33 @@ export default function Slot({
     transform: [{ scale: pulse.value * celebrate.value }],
   }));
 
+  // «Всасывание»: слот принимает кубик — scale 0.85 → 1 (кубик «падает» на
+  // место) + короткая вспышка белым. Запускается по смене слога (null → текст);
+  // у ZaitsevSyllable нет id, текст слога уникален в рамках раунда.
+  const fill = useSharedValue(1);
+  const flash = useSharedValue(0);
+  const prevTextRef = useRef<string | null>(null);
+  useEffect(() => {
+    const text = syllable?.text ?? null;
+    const appeared = text !== null && prevTextRef.current !== text;
+    prevTextRef.current = text;
+    if (!appeared) return;
+    if (reduceMotion) {
+      fill.value = 1;
+      return;
+    }
+    fill.value = 0.85;
+    fill.value = withSpring(1, { damping: 12, stiffness: 200 });
+    flash.value = withSequence(
+      withTiming(0.55, { duration: 90 }),
+      withTiming(0, { duration: 260 }),
+    );
+  }, [syllable?.text, reduceMotion, fill, flash]);
+  const fillStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: fill.value }],
+  }));
+  const flashStyle = useAnimatedStyle(() => ({ opacity: flash.value }));
+
   const borderColor = hinted ? APP_THEME.accentGold : colors.border;
 
   return (
@@ -151,17 +179,20 @@ export default function Slot({
         >
           {filled ? (
             // Кубик в слоте: приподнят на depth, чтобы передняя грань легла ровно
-            // в контур слота, а «крыша» смотрела вверх (как у настоящего кубика)
-            <View style={{ marginTop: -depth }}>
+            // в контур слота, а «крыша» смотрела вверх (как у настоящего кубика).
+            // entrance={false}: появление ведёт «всасывание» (fillStyle) — без
+            // повторного входа поверх него
+            <Reanimated.View style={[{ marginTop: -depth }, fillStyle]}>
               <Cube
                 syllable={syllable}
                 size={size}
                 disabled
                 reduceMotion={reduceMotion}
+                entrance={false}
                 a11yRole="image"
                 accessibilityLabel={`Слог ${syllable.text} на месте`}
               />
-            </View>
+            </Reanimated.View>
           ) : (
             <>
               {/* Круг-индикатор цвета склада (верхний левый угол) */}
@@ -204,6 +235,11 @@ export default function Slot({
               )}
             </>
           )}
+          {/* Вспышка «слот принял кубик» — поверх содержимого, гаснет за 350 мс */}
+          <Reanimated.View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: APP_THEME.surface }, flashStyle]}
+          />
         </View>
       </Reanimated.View>
     </View>
