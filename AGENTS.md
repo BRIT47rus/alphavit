@@ -34,7 +34,7 @@ npx.cmd tsc --noEmit            # typecheck — ОБЯЗАТЕЛЕН после 
 npx.cmd expo install --fix      # fix incompatible package versions
 ```
 
-**ESLint работает:** `eslint.config.js` (flat config) + `eslint-config-expo`. Сейчас 0 ошибок и ~50 предупреждений (неиспользуемые переменные, `exhaustive-deps`) — они не валят прогон. Правила React Compiler (`react-hooks/refs`, `immutability`, `purity`, `preserve-manual-memoization`, `use-memo`) **выключены осознанно**: компилятор в проекте не включён, а `sharedValue.value = …` в Reanimated — единственный способ записи. Включать их — только вместе с компилятором. Линт идёт ~50 с, поэтому в `npm.cmd run check` не входит: запускать отдельно после крупных правок.
+**ESLint работает:** `eslint.config.js` (flat config) + `eslint-config-expo`. Сейчас 0 ошибок и ~50 предупреждений (неиспользуемые переменные, `exhaustive-deps`) — они не валят прогон. Правила React Compiler (`react-hooks/refs`, `immutability`, `purity`, `preserve-manual-memoization`, `use-memo`) **выключены осознанно**: компилятор в проекте выключен (`app.json` → `experiments.reactCompiler: false`), а `sharedValue.value = …` в Reanimated — единственный способ записи. Включать их — только вместе с компилятором и отдельной задачей: замер 2026-10-26 дал **373 предупреждения** в 40 файлах (`refs` 267, `immutability` 90, `purity` 12), худшие `match3` 58 / `memory` 52 / `snake` 38. Важно: `babel-plugin-react-compiler` в зависимостях **установлен** (его тянет Expo), поэтому `reactCompiler: true` включается молча и так же молча меняет стиль кода — не поднимать этот флаг «на всякий случай». Линт идёт ~50 с, поэтому в `npm.cmd run check` не входит: запускать отдельно после крупных правок.
 
 ### Navigation & Routing
 
@@ -44,7 +44,7 @@ npx.cmd expo install --fix      # fix incompatible package versions
 
 ### Rules (Expo)
 
-- `ios/` и `android/` в проекте нет — они генерируются (Continuous Native Generation). Никогда не создавать/не редактировать руками — настраивать через `app.json` и config plugins.
+- `ios/` в проекте нет, `android/` генерируется (Continuous Native Generation) и в git не входит. **Локальная `android/` — стейл от prebuild 2026-10-22:** `applicationId 'com.anonymous.AlphabetKids'` (в `app.json` — `ru.alphabetkids.app`), `app_name` латиницей, `release` подписан debug-ключом. `expo run:android` собирает именно её, поэтому перед нативной сборкой — удалить папку и `npx.cmd expo prebuild --clean --platform android`. Руками не редактировать — только `app.json` и config plugins.
 - Expo Go включает только свои модули: после добавления нативной библиотеки нужен dev build (`npx.cmd expo run:ios|android` или `eas build --profile development`).
 - Предпочитать официальные Expo-модули сторонним библиотекам. Docs: https://docs.expo.dev/versions/latest/index.md
 
@@ -97,7 +97,8 @@ assets/             # картинки (слова), звуки (WAV в sounds/)
 ## Детская доступность (2–7 лет, принципиально)
 
 - Крупные тапы (минимум ~44px, у шариков — `hitSlop`), ничего мелкого и быстрого.
-- Ребёнок не читает → **озвучка TTS ru-RU** обязательна для заданий; визуальные подсказки — эмодзи и крупные буквы.
+- Ребёнок не читает → **озвучка TTS ru-RU** обязательна для заданий; визуальные подсказки — эмодзи и крупные буквы. В главном меню голос один раз за запуск говорит «Привет! Выбери игру» (`index.tsx`), дальше ведут экраны.
+- **Из любого действия есть выход, который не надо «заслужить».** Если экран ждёт правильного действия (обвести букву, провести по слогам), рядом всегда есть крупная иконная кнопка «другое» (🔄, 44×44+), а не текстовый линк в 11 px: `trace-letter` («Далее» появляется только при `canSubmit` → раньше единственным выходом был «Назад» в меню), `syllables` (было «Другое →» мелким серым).
 - Учитывать системную настройку **«Уменьшить движение»** (в bubbles: `AccessibilityInfo` → замедление физики).
 - `accessibilityRole`/`accessibilityLabel` на всех интерактивных элементах.
 
@@ -107,7 +108,8 @@ assets/             # картинки (слова), звуки (WAV в sounds/)
 - `AdBanner` и рекламные баннеры — **только веб** (`r.isWeb && ...`).
 - `expo-haptics` на вебе — тихий no-op (`.catch(() => {})` обязателен).
 - Yandex SDK — `src/utils/yandex.ts` (rewarded/interstitial/banner); fallback-заглушка работает без SDK. Сам `<script>` подключается в `src/app/+html.tsx` — только внутри iframe Яндекса или на его домене (см. «Веб/Яндекс» ниже).
-- **Звук и реклама:** сервис Яндекса требует тишины во время ролика — `showRewardedVideo`/`showInterstitialVideo` в `yandex.ts` вызывают `pauseAudio('ad')` на `onOpen` и `resumeAudio('ad')` на `onClose`/`onError`. Не убирать.
+- **Звук и реклама:** сервис Яндекса требует тишины во время ролика — `showRewardedVideo`/`showInterstitialVideo` в `yandex.ts` вызывают `pauseAudio('ad')` на `onOpen` и `resumeAudio('ad')` на `onClose`/`onError`. Не убирать. TTS живёт в `expo-speech` отдельно, поэтому `beginAd()` дополнительно зовёт `Speech.stop()` — `game_api_pause` приходит не всегда, и без явного стопа голос дочитывает фразу поверх ролика.
+- **Диалоги — только `showKidAlert` (`utils/kidAlert`), никогда `Alert.alert`:** в `react-native-web` он пустой (`class Alert { static alert() {} }`), диалог молча не показывается. На этом уже была потеряна вся родительская зона `parents.tsx` (сброс прогресса/мозаики на вебе не работал) и подтверждения сброса.
 
 ## Веб/Яндекс — обязательные правила
 
@@ -124,6 +126,8 @@ assets/             # картинки (слова), звуки (WAV в sounds/)
 11. **`bootstrapCloudProgress()` идёт до первого экрана** (в `_layout`, параллельно с `initAudio`/`loadSoundSettings`): иначе меню покажет нули, а прогресс приедет позже и сам не перерисуется. Внутри таймауты по 2.5 с — без сети/вне Яндекса игра стартует мгновенно на локальных данных.
 12. **Сбросы прогресса обязаны звать `scheduleCloudSync()`** (`resetAllProgress`, `resetStars`, `resetBestScores`, `resetSnakeProgress`, `resetMosaicProgress`): иначе следующий старт восстановит удалённое из облака.
 13. **Лимиты платформы:** `getPlayer()` — 20 запросов / 5 мин (поэтому инстанс кэшируется в `getYandexPlayer()`), `setData`/`getData` — 100 / 5 мин, 200 КБ на игрока (снимок > 150 КБ не отправляется).
+14. **Первый кадр — не белый экран.** Пока грузится бандл и идёт облачный бутстрап (`booted`), виден **статичный сплэш `#boot-splash`** из `+html.tsx` (CSS-only, цвета из `APP_THEME`, фон = `BG_GRADIENT`). Снимает его `_layout` (класс `hide` + `remove` через 400 мс) в том же эффекте, где `SplashScreen.hideAsync()` снимает нативную заставку (`preventAutoHideAsync` — на уровне модуля). Сплэш обязан быть в разметке, а не в React: до бандла React ещё не существует. Не переносить его в `_layout` и не показывать `null` вместо него.
+15. **Веб-сборка режется по маршрутам.** `app.json` → плагин `expo-router` с `asyncRoutes: { default: false, web: 'production' }`: каждый маршрут — свой чанк, меню готово к тапу на **2.2 МБ** вместо 3.1 МБ (экранные чанки 8–275 КБ). Плата: свой `SuspenseFallback` с async routes **не работает**, поэтому первый тап в ещё не загруженный экран — пустой экран на время скачивания. Отсюда обязательный второй кусок: меню после старта «греет» маршруты через `router.prefetch` лесенкой (`index.tsx`, 600 мс + 220 мс на маршрут). Не убирать ни `asyncRoutes`, ни prefetch по отдельности: первое без второго — пустые экраны на медленной сети, второе без первого — лишняя работа. Меряется `node node_modules\typescript\bin\tsc` + разбор `dist/index.html` (список чанков на страницу).
 
 ---
 
@@ -132,6 +136,7 @@ assets/             # картинки (слова), звуки (WAV в sounds/)
 - `src/global.css` осиротел (подключался только удалённым `constants/theme.ts`); CSS-переменные шрифтов `--font-*` сейчас не активны.
 - ~~`study.tsx` — 2000+ строк, кандидат на разбиение~~ — разбит 2026-10-15 (компоненты в `components/study/`, данные в `data/alphabet.ts`). Остаток: `study.tsx` ≈ 1070 строк (сборка + логика), логика ещё может уйти в хуки (`useStudyProgress`, `useVideoFlip`) — по желанию владельца.
 - ~~Система жизней/GameOver в bubbles, мёртвый код `gameStarted`/`weatherTimerRef`, цель в «Гласных» из полного алфавита~~ — исправлено 2026-10-15 (жизни убраны полностью, игра без проигрыша; рекорд пишется в таблицы трофеев).
+- **Палитра букв как цвет текста** (третье ревью, 2026-10-26 — частично исправлено 2026-10-26). `LETTER_COLORS` — пастель, рассчитана на **тёмную букву на цветной плитке**; белый текст на ней даёт 1.73–4.23:1 (ни одна из 33 букв не проходит 4.5:1, 22 — ниже 3.0:1). Заведено три роли цвета в `utils/studyColors.ts` (таблица замеров — в его шапке): `LETTER_COLORS` — подложка + `textOnAccent`; `DARK_LETTER_COLORS` (28 %) — подложка «изученной» буквы + белый текст; `DEEP_LETTER_COLORS` (50 %) — сама буква как текст на белом/светлом (6.1–10.9:1). Исправлено: `snake/WordLetter.tsx`, `snake/SnakeTopBar.tsx`, `game.tsx` (`optionText`), `match3.tsx` (режим букв), `mosaic.tsx` (слово на карточке победы), `trace-letter.tsx` (буква на доске), `+N ⭐` в `SnakeWinCard`/`SnakeBonusModal` (теперь `textPrimary`). **Осталось (нужно решение владельца — меняется вид экранов):** белая буква на пастельной плитке в `components/study/LetterCell.tsx` (`letterText`), `memory.tsx` (`cardLetter`, `collectCard`) и `build-word.tsx` (`syllableText`/`flyText`). Важно: в study `DARK_LETTER_COLORS` — это **фон** изученной ячейки с белой буквой, а не цвет текста (раньше в этом файле было написано иначе).
 
 ## Правила работы в этом репозитории
 
@@ -151,7 +156,7 @@ assets/             # картинки (слова), звуки (WAV в sounds/)
 |------|-----------|
 | `src/app/study.tsx` | Сборка экрана: раскладка, состояние, видео-плееры, обработчики, подсказки |
 | `src/data/alphabet.ts` | `ALPHABET`, `VOWELS`, `LETTER_VARIANTS` (слова + картинки), `RHYMES` (стихи), `VIDEO_MAP` (33 видео) |
-| `src/utils/studyColors.ts` | `LETTER_COLORS`, `DARK_LETTER_COLORS`, `hexToRgba` (цвета букв из палитры `APP_THEME`) |
+| `src/utils/studyColors.ts` | `LETTER_COLORS` (подложка), `DARK_LETTER_COLORS` (подложка изученной), `DEEP_LETTER_COLORS` (буква-текст на светлом), `hexToRgba` (цвета букв из палитры `APP_THEME`) |
 | `src/utils/sparkSound.ts` | `playSparkNote` (один общий `AudioContext`, web-only), `SPARK_NOTES` |
 | `src/utils/motion.ts` | `useReduceMotion()` — подписка на «Уменьшить движение» |
 | `src/hooks/useTimers.ts` | `schedule(fn, ms)` + `clearAll`, очистка при размонтировании |

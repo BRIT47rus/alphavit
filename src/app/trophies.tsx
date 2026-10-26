@@ -74,8 +74,22 @@ export default function TrophiesScreen() {
   }, []);
 
   const handleReset = async () => {
-    await resetStars();
-    setStars(0);
+    // Звёзды — награда ребёнка, и сброс уходит в облако (resetStars →
+    // markResetAt + scheduleCloudSync). Один случайный тап стирать их не должен.
+    showKidAlert(
+      'Сбросить звёзды?',
+      'Все звёзды обнулятся, а достижения и рекорды останутся.',
+      [
+        { text: 'Отмена', cancel: true },
+        {
+          text: 'Сбросить',
+          onPress: async () => {
+            await resetStars();
+            setStars(0);
+          },
+        },
+      ],
+    );
   };
 
   // ─── Получить ежедневный подарок ──────────────────────

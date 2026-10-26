@@ -1,6 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { showRewardedAd } from '../utils/ads';
 import { showKidAlert } from '../utils/kidAlert';
+import { Speech } from '../utils/speech';
 import { SIZES } from '../utils/sharedStyles';
 import { APP_THEME } from '../utils/theme';
 
@@ -46,8 +47,33 @@ export default function PremiumLockModal({
 
   const canAfford = currentStars >= STAR_UNLOCK_COST;
 
+  // Ребёнок 2–7 лет не читает: объясняем голосом, что делать.
+  // Ушли с модалки — фраза замолкает (иначе договаривала в меню).
+  useEffect(() => {
+    if (!visible) return;
+    Speech.speak(`«${gameTitle}» закрыта. Открой за звёзды или посмотри видео.`);
+    return () => {
+      void Speech.stop();
+    };
+  }, [visible, gameTitle]);
+
   // ─── Открыть за звёзды ──────────────────────────────
-  const handleUnlockWithStars = async () => {
+  // Списывается 30 ⭐, поэтому сначала подтверждение: один случайный тап по
+  // кнопке не должен обнулять накопленное. Внутри — та же защита от двойного тапа.
+  const handleUnlockWithStars = () => {
+    if (busyRef.current || !canAfford) return;
+    void Speech.stop();
+    showKidAlert(
+      `Отдать ${STAR_UNLOCK_COST} ⭐?`,
+      `«${gameTitle}» откроется на ${STAR_UNLOCK_DAYS} дня.`,
+      [
+        { text: 'Отмена', cancel: true },
+        { text: 'Открыть', onPress: () => void unlockWithStars() },
+      ],
+    );
+  };
+
+  const unlockWithStars = async () => {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
@@ -129,6 +155,13 @@ export default function PremiumLockModal({
             onPress={handleUnlockWithStars}
             disabled={!canAfford || busy}
             activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !canAfford || busy }}
+            accessibilityLabel={
+              canAfford
+                ? `Открыть игру «${gameTitle}» за ${STAR_UNLOCK_COST} звёзд, у тебя ${currentStars}`
+                : `Нужно ${STAR_UNLOCK_COST} звёзд, у тебя ${currentStars} — пока не хватает`
+            }
           >
             <Text style={styles.optionEmoji}>⭐</Text>
             <View style={styles.optionTextWrap}>
@@ -149,6 +182,9 @@ export default function PremiumLockModal({
             onPress={handleWatchAd}
             disabled={busy}
             activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: busy }}
+            accessibilityLabel={`Посмотреть видео и открыть игру «${gameTitle}» на ${AD_UNLOCK_DAYS} день`}
           >
             {busy ? (
               <ActivityIndicator color={APP_THEME.surface} style={{ marginRight: 14 }} />
@@ -161,12 +197,14 @@ export default function PremiumLockModal({
             </View>
           </TouchableOpacity>
 
-          {/* Кнопка "Позже" */}
+          {/* Кнопка "Позже" — тап-зона не меньше 44 px */}
           <TouchableOpacity
             style={styles.cancelButton}
             onPress={onClose}
             disabled={busy}
             activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Закрыть и вернуться в меню"
           >
             <Text style={styles.cancelText}>Позже</Text>
           </TouchableOpacity>
@@ -257,13 +295,17 @@ const styles = StyleSheet.create({
   },
 
   cancelButton: {
-    marginTop: 6,
-    paddingVertical: 8,
-    paddingHorizontal: 24,
+    marginTop: SIZES.paddingXs,
+    minHeight: 44,
+    minWidth: 120,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: SIZES.paddingSm,
+    paddingHorizontal: SIZES.paddingLg,
   },
   cancelText: {
-    fontSize: 14,
-    color: APP_THEME.textMuted,
+    fontSize: 18,
+    color: APP_THEME.textSecondary,
     fontWeight: '600',
   },
 });

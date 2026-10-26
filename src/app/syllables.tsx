@@ -306,7 +306,6 @@ export default function SyllablesScreen() {
   const scoreLabelSize = r.s(r.isSmall ? 8 : 10);
   const scoreValueSize = r.s(r.isSmall ? 11 : 14);
   const starsBadgeTextSize = r.s(r.isSmall ? 12 : 14);
-  const skipTextSize = r.s(r.isSmall ? 11 : 13);
 
   const hintTextSize = r.s(r.isSmall ? 11 : 15);
   const successTextSize = r.s(r.isSmall ? 16 : 22);
@@ -775,21 +774,20 @@ export default function SyllablesScreen() {
 
           <TouchableOpacity
             style={{
-              paddingHorizontal: r.s(6),
-              height: topBarH,
+              width: r.s(44),
+              height: r.s(44),
+              alignItems: 'center',
               justifyContent: 'center',
             }}
             onPress={handleSkip}
+            activeOpacity={0.7}
+            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+            accessibilityRole="button"
+            accessibilityLabel="Другое слово — пропустить это"
           >
-            <Text
-              style={{
-                fontSize: skipTextSize,
-                color: APP_THEME.textSecondary,
-                fontWeight: '600',
-              }}
-            >
-              Другое →
-            </Text>
+            {/* Иконка, а не текст: ребёнок 2–7 лет не читает. Раньше здесь было
+                «Другое →» в 11 px — единственный выход, если слоги не пройдены */}
+            <Text style={{ fontSize: r.s(22) }}>🔄</Text>
           </TouchableOpacity>
         </View>
 

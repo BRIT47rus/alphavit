@@ -56,7 +56,7 @@ import {
 } from '../utils/mosaicProgress';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
-import { LETTER_COLORS } from '../utils/studyColors';
+import { DEEP_LETTER_COLORS } from '../utils/studyColors';
 import { generatePiecePath, tabDepthFor } from '../utils/mosaicPath';
 import {
   MOSAIC_IMAGES,
@@ -1170,7 +1170,8 @@ export default function MosaicScreen() {
                       styles.winWord,
                       {
                         fontSize: r.s(r.isSmall ? 26 : 36),
-                        color: LETTER_COLORS[word.text[0]] ?? APP_THEME.accentBlue,
+                        // карточка победы белая → тёмный оттенок палитры (≥6:1)
+                        color: DEEP_LETTER_COLORS[word.text[0]] ?? APP_THEME.textPrimary,
                       },
                     ]}
                   >

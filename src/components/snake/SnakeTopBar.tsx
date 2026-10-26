@@ -1,7 +1,7 @@
 import { type RefObject } from 'react';
 import { Text, View } from 'react-native';
 import BackButton from '../BackButton';
-import { LETTER_COLORS } from '../../utils/studyColors';
+import { DEEP_LETTER_COLORS } from '../../utils/studyColors';
 import { useResponsive } from '../../utils/responsive';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
@@ -55,7 +55,7 @@ export default function SnakeTopBar({
               marginHorizontal: r.s(2),
               color:
                 i < collectedCount
-                  ? LETTER_COLORS[ch] ?? APP_THEME.accentBlue
+                  ? DEEP_LETTER_COLORS[ch] ?? APP_THEME.textPrimary
                   : APP_THEME.textMuted,
             }}
           >

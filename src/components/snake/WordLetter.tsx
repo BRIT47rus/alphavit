@@ -5,7 +5,7 @@ import Animated, {
   withDelay,
   withSpring,
 } from 'react-native-reanimated';
-import { LETTER_COLORS } from '../../utils/studyColors';
+import { DEEP_LETTER_COLORS } from '../../utils/studyColors';
 import { APP_THEME } from '../../utils/theme';
 
 /**
@@ -40,7 +40,8 @@ export default function WordLetter({
   return (
     <Animated.Text
       style={[
-        { fontSize: size, fontWeight: 'bold', color: LETTER_COLORS[ch] ?? APP_THEME.accentBlue },
+        // Карточка победы белая → тёмный оттенок палитры (≥6:1), не сам пастельный цвет
+        { fontSize: size, fontWeight: 'bold', color: DEEP_LETTER_COLORS[ch] ?? APP_THEME.textPrimary },
         style,
       ]}
     >

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import Head from 'expo-router/head';
 import KidAlertHost from '../components/KidAlertHost';
 import { useOrientationLock } from '../utils/orientation';
@@ -30,7 +31,15 @@ const GAMEPLAY_ROUTES = new Set([
   'trace-letter',
   'snake',
   'mosaic',
+  'zaitsev-cubes',
 ]);
+
+/**
+ * Заставку держим до `booted`: пока читаются сохранения и облако (до 2.5 с),
+ * ребёнок видит иконку приложения, а не белый экран. На вебе вызов — no-op:
+ * там снимается статичный `#boot-splash` из `src/app/+html.tsx`.
+ */
+void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   const pathname = usePathname();
@@ -75,6 +84,19 @@ export default function RootLayout() {
       alive = false;
     };
   }, [bootAttempt]);
+
+  // Первый экран готов — снимаем заставку: нативную (expo-splash-screen) и
+  // статичный веб-лоадер из `+html.tsx` (fade + remove, чтобы не мешал тапам).
+  useEffect(() => {
+    if (!booted) return;
+    void SplashScreen.hideAsync().catch(() => {});
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const splash = document.getElementById('boot-splash');
+    if (!splash) return;
+    splash.classList.add('hide');
+    const timer = setTimeout(() => splash.remove(), 400);
+    return () => clearTimeout(timer);
+  }, [booted]);
 
   // Yandex Games SDK: инициализация + Game Ready.
   // ready() отправляем, когда первый экран уже готов к взаимодействию (после

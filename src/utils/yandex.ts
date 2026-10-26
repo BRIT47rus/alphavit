@@ -164,6 +164,10 @@ export function setGameplayScreen(active: boolean): void {
 function beginAd(): void {
   adShowing = true;
   pauseAudio('ad');
+  // Требование площадки: под роликом тишина. Эффекты глушит pauseAudio, а TTS
+  // живёт в expo-speech отдельно — без явного stop голос дочитывает фразу
+  // поверх рекламы (событие game_api_pause приходит не всегда).
+  void Speech.stop();
   syncGameplay();
 }
 

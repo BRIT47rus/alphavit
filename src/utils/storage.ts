@@ -256,6 +256,7 @@ export type BestScores = {
   traceLetters?: number; // Обведи букву — всего обведено
   snakeWords?: number; // Змейка — всего слов собрано
   mosaicWords?: number; // Мозаика — всего картинок собрано
+  zaitsevWords?: number; // Кубики Зайцева — всего слов прочитано
 };
 
 export async function getBestScores(): Promise<BestScores> {

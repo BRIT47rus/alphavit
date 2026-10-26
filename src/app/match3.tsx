@@ -1986,7 +1986,8 @@ export default function Match3Screen() {
                                   styles.cellLetter,
                                   {
                                     fontSize: cellEmojiSize * 0.8,
-                                    color: APP_THEME.surface,
+                                    // на пастельных плитках белая буква давала 1.7–3.7:1
+                                    color: APP_THEME.textOnAccent,
                                   },
                                 ]}
                               >

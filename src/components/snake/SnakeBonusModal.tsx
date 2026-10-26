@@ -49,7 +49,8 @@ export default function SnakeBonusModal({
         <Text
           style={{
             fontSize: r.s(22),
-            color: APP_THEME.accentGold,
+            // gold на белой карточке — 1.73:1, текст читался хуже иконки ⭐
+            color: APP_THEME.textPrimary,
             fontWeight: 'bold',
             marginTop: r.s(8),
           }}

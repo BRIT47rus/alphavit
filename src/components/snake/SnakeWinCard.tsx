@@ -73,7 +73,8 @@ export default function SnakeWinCard({
           style={{
             fontSize: r.s(18),
             marginTop: r.s(12),
-            color: APP_THEME.accentGold,
+            // gold на белом давал 1.73:1; цвет звезды несёт эмодзи ⭐
+            color: APP_THEME.textPrimary,
             fontWeight: 'bold',
           }}
         >

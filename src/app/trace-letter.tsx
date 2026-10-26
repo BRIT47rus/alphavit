@@ -26,7 +26,7 @@ import { useReduceMotion } from '../utils/motion';
 import { useSafeHaptic } from '../hooks/useSafeHaptic';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
 import { APP_THEME, DRAW_PALETTE } from '../utils/theme';
-import { LETTER_COLORS, hexToRgba } from '../utils/studyColors';
+import { DEEP_LETTER_COLORS, LETTER_COLORS, hexToRgba } from '../utils/studyColors';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import Animated, {
   useAnimatedStyle,
@@ -2332,7 +2332,8 @@ export default function TraceLetterScreen() {
               fontSize: boardBase * 0.22,
               lineHeight: boardBase * 0.24,
               fontWeight: 'bold',
-              color: LETTER_COLORS[firstLetter] ?? APP_THEME.accentBlue,
+              // доска белая → тёмный оттенок палитры (≥6:1)
+              color: DEEP_LETTER_COLORS[firstLetter] ?? APP_THEME.textPrimary,
             },
           ]}
         >
@@ -2510,6 +2511,32 @@ export default function TraceLetterScreen() {
               ⭐ {stars}
             </Text>
           </View>
+
+          {/*
+            Выход из тупика. «Далее» появляется только при `canSubmit`
+            (заполнено ≥10 % буквы): если у ребёнка не выходит обвести,
+            раньше единственным выходом был «Назад» в меню — раунд бросался.
+            Кнопка есть всегда, звёзд не даёт (награда — только за обводку).
+          */}
+          <TouchableOpacity
+            onPress={() => {
+              playSfx('click');
+              void Speech.stop();
+              handleSkip();
+            }}
+            style={{
+              width: r.s(44),
+              height: r.s(44),
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+            activeOpacity={0.7}
+            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+            accessibilityRole="button"
+            accessibilityLabel="Другое задание — пропустить это"
+          >
+            <Text style={{ fontSize: r.s(22) }}>🔄</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Основная строка: задание и кнопки слева | холст | палитра справа.

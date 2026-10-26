@@ -14,7 +14,6 @@ import {
   ScrollView,
   Switch,
   TextInput,
-  Alert,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
@@ -34,6 +33,7 @@ import {
   type MosaicProgress,
 } from '../utils/mosaicProgress';
 import { Speech } from '../utils/speech';
+import { showKidAlert } from '../utils/kidAlert';
 
 type Gate = 'question' | 'unlocked';
 
@@ -145,7 +145,7 @@ export default function ParentsScreen() {
     if (num === question.a * question.b) {
       setGate('unlocked');
     } else {
-      Alert.alert('Неверно', 'Попробуй ещё раз');
+      showKidAlert('Неверно', 'Попробуй ещё раз');
       generateQuestion();
     }
   };
@@ -176,19 +176,18 @@ export default function ParentsScreen() {
   };
 
   const handleResetProgress = () => {
-    Alert.alert(
+    showKidAlert(
       'Сбросить прогресс?',
       'Весь прогресс: звёзды, серии, достижения, рекорды, изученные буквы, альбом и уровень «Змейки», прогресс «Мозаики». Настройки сохранятся.',
       [
-        { text: 'Отмена', style: 'cancel' },
+        { text: 'Отмена', cancel: true },
         {
           text: 'Сбросить',
-          style: 'destructive',
           onPress: async () => {
             await resetAllProgress();
             setStars(0);
             setMosaic(DEFAULT_MOSAIC_PROGRESS);
-            Alert.alert('Готово', 'Прогресс сброшен');
+            showKidAlert('Готово', 'Прогресс сброшен');
           },
         },
       ],
@@ -196,18 +195,17 @@ export default function ParentsScreen() {
   };
 
   const handleResetMosaic = () => {
-    Alert.alert(
+    showKidAlert(
       'Сбросить прогресс «Мозаики»?',
       'Уровень вернётся к 2×2, а собранные картинки забудутся. Звёзды и другие игры не изменятся.',
       [
-        { text: 'Отмена', style: 'cancel' },
+        { text: 'Отмена', cancel: true },
         {
           text: 'Сбросить',
-          style: 'destructive',
           onPress: async () => {
             await resetMosaicProgress();
             setMosaic(await loadMosaicProgress());
-            Alert.alert('Готово', 'Прогресс мозаики сброшен');
+            showKidAlert('Готово', 'Прогресс мозаики сброшен');
           },
         },
       ],

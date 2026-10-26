@@ -2,7 +2,7 @@ import AdBanner from '../components/AdBanner';
 import GradientBackground from '../components/GradientBackground';
 import PremiumLockModal from '../components/PremiumLockModal';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { showRewardedAd } from '../utils/ads';
 import { showKidAlert } from '../utils/kidAlert';
 import { isGameUnlocked, STAR_UNLOCK_COST } from '../utils/premium';
@@ -11,6 +11,7 @@ import { addStars, getStars, updateStreak, getBestScores, BestScores } from '../
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { playSfx } from '../utils/sounds';
+import { Speech } from '../utils/speech';
 import { getDailyGiftStatus } from '../utils/dailyGift';
 import { useReduceMotion } from '../utils/motion';
 import * as Haptics from 'expo-haptics';
@@ -70,6 +71,13 @@ const GAMES: GameEntry[] = [
   },
   { id: 'snake', title: 'Змейка', emoji: '🐍', color: APP_THEME.accentSeaGreen, route: '/snake' },
   { id: 'mosaic', title: 'Мозаика', emoji: '🧩', color: APP_THEME.accentIndigo, route: '/mosaic' },
+  {
+    id: 'zaitsev-cubes',
+    title: 'Кубики Зайцева',
+    emoji: '🎲',
+    color: APP_THEME.accentAmber,
+    route: '/zaitsev-cubes',
+  },
 ];
 
 // ─── Константы масштаба для веба ────────────────────────
@@ -87,7 +95,7 @@ type CategoryDef = {
 const GAME_CATEGORIES: CategoryDef[] = [
   { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'trace-letter'] },
   { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'mosaic', 'memory', 'snake'] },
-  { emoji: '📖', label: 'Читаем', gameIds: ['syllables', 'build-word'] },
+  { emoji: '📖', label: 'Читаем', gameIds: ['syllables', 'build-word', 'zaitsev-cubes'] },
 ];
 
 // ─── Маппинг рекордов для игр ───────────────────────────
@@ -102,6 +110,7 @@ const BEST_SCORE_KEY: Record<string, keyof BestScores> = {
   'trace-letter': 'traceLetters',
   snake: 'snakeWords',
   mosaic: 'mosaicWords',
+  'zaitsev-cubes': 'zaitsevWords',
 };
 
 // ─── Подсказки доступности ──────────────────────────────
@@ -117,6 +126,7 @@ const GAME_HINTS: Record<string, string> = {
   'trace-letter': 'Обведи букву пальцем',
   snake: 'Веди змейку и собирай буквы слова',
   mosaic: 'Собери картинку из кусочков',
+  'zaitsev-cubes': 'Собери слово из кубиков-слогов',
 };
 
 // ─── Кнопка игры с пружинной анимацией и визуальным состоянием ──
@@ -370,9 +380,32 @@ export default function HomeScreen() {
     }
   }, [streakScale]);
 
+  // Приветствие голосом — один раз за запуск. Ребёнок 2–7 лет не читает ни
+  // заголовки разделов, ни названия игр; без подсказки меню — просто цветные
+  // плитки. Дальше голос ведут сами экраны (буква/слово по тапу).
+  const greetedRef = useRef(false);
+
+  // Догрузка чанков экранов в фоне. В веб-сборке включены async routes
+  // (`app.json` → expo-router.asyncRoutes): каждый маршрут — отдельный чанк,
+  // поэтому меню готово к тапу на ~2.2 МБ вместо ~3.1 МБ. Свой Suspense-
+  // fallback async routes не поддерживает — без предзагрузки первый тап в игру
+  // показывал бы пустой экран на время скачивания чанка. Поэтому после старта
+  // (лесенкой, чтобы не спорить с первым кадром) греем маршруты из меню.
+  useEffect(() => {
+    const timers = GAMES.map((game, i) =>
+      setTimeout(() => router.prefetch(game.route as Href), 600 + i * 220),
+    );
+    return () => timers.forEach(clearTimeout);
+  }, []);
+
   useFocusEffect(
     useCallback(() => {
       refreshAll();
+      if (greetedRef.current) return;
+      greetedRef.current = true;
+      // Задержка — чтобы не спорить со звуком старта (initAudio) и диалогами
+      const timer = setTimeout(() => Speech.speak('Привет! Выбери игру'), 900);
+      return () => clearTimeout(timer);
     }, [refreshAll]),
   );
 

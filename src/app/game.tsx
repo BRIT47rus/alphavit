@@ -1006,7 +1006,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     ...SIZES.shadowLg,
   },
-  optionText: { fontWeight: 'bold', color: APP_THEME.surface },
+  // Буква на пастельной плитке: тёмный `textOnAccent` (3.9–9.5:1), белый давал 1.7–4.2:1.
+  // На вспышках «верно/неверно» (accentGreen/accentRed) тёмный тоже читается (8.2/5.9:1).
+  optionText: { fontWeight: 'bold', color: APP_THEME.textOnAccent },
 
   // Бейдж эмодзи слова у правильной кнопки (задача 3)
   wordBadge: {
