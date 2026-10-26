@@ -36,6 +36,7 @@ import AdBanner from '../components/AdBanner';
 import Confetti from '../components/study/Confetti';
 import Mascot, { type MascotPose } from '../components/Mascot';
 import Cube from '../components/zaitsev/Cube';
+import Slot from '../components/zaitsev/Slot';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Image, Modal, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -46,16 +47,15 @@ import Reanimated, {
   useSharedValue,
   withDelay,
   withRepeat,
-  withSequence,
-  withSpring,
   withTiming,
+  withSpring,
   Easing,
 } from 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useResponsive, type Responsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
-import { APP_THEME, CUBE_COLORS, type SyllableKind } from '../utils/theme';
+import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { DEEP_LETTER_COLORS } from '../utils/studyColors';
 import { addStars, getBestScores, getStars, incrementBestScore } from '../utils/storage';
@@ -65,7 +65,6 @@ import {
   ZAITSEV_WORDS,
   ZAITSEV_WORDS_EASY,
   type ZaitsevRound,
-  type ZaitsevSyllable,
   type ZaitsevWord,
 } from '../data/zaitsevData';
 import { loadZaitsevProgress, recordZaitsevWin, type ZaitsevLevel } from '../utils/zaitsevProgress';
@@ -222,115 +221,8 @@ function ScoreChip({
 }
 
 // ─── Слот ─────────────────────────────────────────────────
-type SlotViewProps = {
-  index: number;
-  filled: ZaitsevSyllable | null;
-  /** kind правильного склада этого слота — цвет обводки пустого */
-  correctKind: SyllableKind;
-  size: number;
-  depth: number;
-  isNext: boolean;
-  hinted: boolean;
-  celebrating: boolean;
-  reduceMotion: boolean;
-  slotRef: (el: View | null) => void;
-};
-
-function SlotView({
-  index,
-  filled,
-  correctKind,
-  size,
-  depth,
-  isNext,
-  hinted,
-  celebrating,
-  reduceMotion,
-  slotRef,
-}: SlotViewProps) {
-  // Пульс обводки следующего пустого слота (reduceMotion — статичная обводка)
-  const pulse = useSharedValue(0);
-  useEffect(() => {
-    if (!isNext || filled || celebrating || reduceMotion) {
-      cancelAnimation(pulse);
-      pulse.value = 0;
-      return;
-    }
-    pulse.value = withRepeat(
-      withSequence(withTiming(1, { duration: 550 }), withTiming(0.35, { duration: 550 })),
-      -1,
-      false,
-    );
-    return () => cancelAnimation(pulse);
-  }, [isNext, filled, celebrating, reduceMotion, pulse]);
-
-  const pulseStyle = useAnimatedStyle(() => ({ opacity: pulse.value }));
-
-  return (
-    <View
-      ref={slotRef}
-      style={[
-        styles.slot,
-        {
-          width: size,
-          height: size,
-          borderRadius: size * 0.14,
-          borderWidth: filled ? 0 : 3,
-        },
-      ]}
-      accessibilityLabel={filled ? `Слог ${filled.text} на месте` : `Пустой слот ${index + 1}`}
-    >
-      {filled ? (
-        // Кубик в слоте: приподнят на depth, чтобы передняя грань легла ровно
-        // в контур слота, а «крыша» смотрела вверх (как у настоящего кубика)
-        <View style={{ marginTop: -depth }}>
-          <Cube
-            syllable={filled}
-            size={size}
-            disabled
-            reduceMotion={reduceMotion}
-            a11yRole="image"
-            accessibilityLabel={`Слог ${filled.text} на месте`}
-          />
-        </View>
-      ) : (
-        <>
-          <Text style={[styles.slotNumber, { fontSize: size * 0.4 }]}>{index + 1}</Text>
-          {/* Статичная обводка: подсказка 💡 — золотая, «следующий» — цвет склада */}
-          {(isNext || hinted) && !celebrating && (
-            <View
-              pointerEvents="none"
-              style={[
-                StyleSheet.absoluteFill,
-                {
-                  borderWidth: 3,
-                  borderRadius: size * 0.14,
-                  borderColor: hinted ? APP_THEME.accentGold : CUBE_COLORS[correctKind].border,
-                  opacity: hinted ? 1 : 0.55,
-                },
-              ]}
-            />
-          )}
-          {/* Пульс «сюда кладём» — только у следующего и без reduceMotion */}
-          {isNext && !hinted && !celebrating && !reduceMotion && (
-            <Reanimated.View
-              pointerEvents="none"
-              style={[
-                StyleSheet.absoluteFill,
-                {
-                  borderWidth: 3,
-                  borderRadius: size * 0.14,
-                  borderColor: CUBE_COLORS[correctKind].border,
-                },
-                pulseStyle,
-              ]}
-            />
-          )}
-        </>
-      )}
-    </View>
-  );
-}
+// Компонент вынесен в components/zaitsev/Slot.tsx: цветной tint-фон,
+// круг-индикатор склада, номер, нижняя полоса, пульс «сюда кладём».
 
 // ─── Экран ─────────────────────────────────────────────────
 export default function ZaitsevCubesScreen() {
@@ -1049,19 +941,19 @@ export default function ZaitsevCubesScreen() {
                   )}
                 </TouchableOpacity>
 
-                {/* Слоты: ряд пустых ячеек по числу слогов */}
+                {/* Слоты: ряд пустых ячеек по числу слогов; цвет = тип склада */}
                 <View ref={slotsRowRef} style={[styles.slotsRow, { gap: layout.gap }]}>
                   {round.slots.map((p, i) => (
-                    <SlotView
+                    <Slot
                       key={`${roundKey}-${i}`}
-                      index={i}
-                      filled={p}
-                      correctKind={word.syllables[i].kind}
-                      size={layout.slotSize}
-                      depth={layout.depth}
+                      kind={word.syllables[i].kind}
+                      index={i + 1}
+                      syllable={p}
                       isNext={i === nextEmptyIndex}
                       hinted={hintSlotIndex === i}
                       celebrating={celebrating}
+                      size={layout.slotSize}
+                      depth={layout.depth}
                       reduceMotion={reduceMotion}
                       slotRef={(el) => {
                         slotRefs.current[i] = el;
@@ -1318,17 +1210,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     minHeight: 44,
-  },
-  slot: {
-    borderColor: APP_THEME.borderWarm,
-    borderStyle: 'dashed',
-    backgroundColor: APP_THEME.glassFaint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  slotNumber: {
-    fontWeight: 'bold',
-    color: APP_THEME.slotNumberText,
   },
 
   tray: {
