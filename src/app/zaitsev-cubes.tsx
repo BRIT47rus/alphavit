@@ -258,6 +258,8 @@ export default function ZaitsevCubesScreen() {
   /** Ключ раздачи — раскладка считается раз на раунд */
   const [roundKey, setRoundKey] = useState(0);
   const [mascotSad, setMascotSad] = useState(false);
+  /** Уровень, открытый последней победой (показываем на карточке «Далее») */
+  const [levelUpTo, setLevelUpTo] = useState<ZaitsevLevel | null>(null);
 
   // ─── Синхронные зеркала (правило реф-состояния) ────────
   const roundRef = useRef<ZaitsevRound | null>(null);
@@ -431,6 +433,11 @@ export default function ZaitsevCubesScreen() {
       setTotalRead(best);
       setSessionCount((s) => s + 1);
       const res = await recordZaitsevWin(winWord.text);
+      if (res.leveledUp && res.nextLevel !== levelRef.current) {
+        setLevelUpTo(res.nextLevel);
+      } else {
+        setLevelUpTo(null);
+      }
       levelRef.current = res.nextLevel;
     })();
   }, [schedule]);
@@ -737,6 +744,7 @@ export default function ZaitsevCubesScreen() {
       setHintCubId(null);
       setHintSlotIndex(null);
       setDrag(null);
+      setLevelUpTo(null);
     },
     [clearAll, dragLock, dragTX, dragTY, dragScale],
   );
@@ -843,8 +851,18 @@ export default function ZaitsevCubesScreen() {
     borderColor: interpolateColor(goldPulse.value, [0, 1], [APP_THEME.accentGold, APP_THEME.goldBright]),
   }));
 
-  /** 💡 — подсветить случайный подходящий кубик и его слот */
-  const handleHint = useCallback(() => {
+  // Пустой лоток при победе: плавно растворяется (round.cubes опустел),
+  // чтобы перед карточкой победы не оставалось «провала» в макете
+  const trayFade = useSharedValue(1);
+  useEffect(() => {
+    const empty = round?.cubes.length === 0;
+    trayFade.value = withTiming(empty ? 0 : 1, {
+      duration: reduceMotion ? 0 : 250,
+    });
+  }, [round?.cubes.length, reduceMotion, trayFade]);
+  const trayFadeStyle = useAnimatedStyle(() => ({ opacity: trayFade.value }));
+
+  /** 💡 — подсветить случайный подходящий кубик и его слот */  const handleHint = useCallback(() => {
     if (celebratingRef.current || flyingRef.current || dragLockJsRef.current >= 0) return;
     const st = roundRef.current;
     if (!st) return;
@@ -919,7 +937,15 @@ export default function ZaitsevCubesScreen() {
   const btnSize = r.s(r.isSmall ? 44 : 52);
   const canFitSide = r.width >= 360;
   const winImageSize = Math.max(96, Math.min(availW * 0.5, availH * 0.55, availH - r.s(180)));
-  const mascotPose: MascotPose = celebrating ? 'happy' : mascotSad ? 'sad' : hintCubId !== null ? 'hint' : 'idle';
+  const mascotPose: MascotPose = celebrating
+    ? 'happy'
+    : mascotSad
+      ? 'sad'
+      : onboarding
+        ? 'hint'
+        : hintCubId !== null
+          ? 'hint'
+          : 'idle';
   const mascotSize = r.s(r.isSmall ? 40 : 56);
 
   const word = round?.word ?? null;
@@ -1034,54 +1060,57 @@ export default function ZaitsevCubesScreen() {
                   ))}
                 </View>
 
-                {/* Лоток: 1–3 ряда, кубики «накиданы» со стабильным сдвигом */}
-                <View style={[styles.tray, { gap: layout.gap, paddingVertical: layout.trayPad }]}>
-                  {trayRowsArr.map((row, ri) => (
-                    <View key={`${roundKey}-row${ri}`} style={[styles.trayRow, { gap: layout.gap }]}>
-                      {row.map((cube) => {
-                        const off = cubeOffsets[cube.id] ?? { dx: 0, dy: 0, rot: 0 };
-                        return (
-                          <View
-                            key={`${roundKey}-${cube.id}`}
-                            style={{
-                              opacity: drag?.id === cube.id ? 0 : 1,
-                              transform: [
-                                { translateX: off.dx },
-                                { translateY: off.dy },
-                                // «Уменьшить движение» — без поворота, сдвиг остаётся
-                                { rotate: `${reduceMotion ? 0 : off.rot}deg` },
-                              ],
-                            }}
-                            pointerEvents={drag?.id === cube.id ? 'none' : 'auto'}
-                          >
-                            <Cube
-                              syllable={cube.syl}
-                              size={layout.cubeSize}
-                              cubeId={cube.id}
-                              reduceMotion={reduceMotion}
-                              dimmed={drag?.id === cube.id}
-                              hinted={hintCubId === cube.id}
-                              wrongToken={wrong.id === cube.id ? wrong.token : 0}
-                              onPress={() => handleCubeTap(cube.id)}
-                              onLongPress={() => handleCubeLongPress(cube.id)}
-                              dragEnabled
-                              dragLock={dragLock}
-                              dragTX={dragTX}
-                              dragTY={dragTY}
-                              dragScale={dragScale}
-                              onDragBegin={onDragBegin}
-                              onDragDrop={onDragDrop}
-                              onDragFinalize={onDragFinalize}
-                              innerRef={(el) => {
-                                registerCubeView(cube.id, el);
+                {/* Лоток: 1–3 ряда, кубики «накиданы» со стабильным сдвигом;
+                    при победе (лоток пуст) плавно растворяется */}
+                <Reanimated.View style={[styles.trayWrap, trayFadeStyle]}>
+                  <View style={[styles.tray, { gap: layout.gap, paddingVertical: layout.trayPad }]}>
+                    {trayRowsArr.map((row, ri) => (
+                      <View key={`${roundKey}-row${ri}`} style={[styles.trayRow, { gap: layout.gap }]}>
+                        {row.map((cube) => {
+                          const off = cubeOffsets[cube.id] ?? { dx: 0, dy: 0, rot: 0 };
+                          return (
+                            <View
+                              key={`${roundKey}-${cube.id}`}
+                              style={{
+                                opacity: drag?.id === cube.id ? 0 : 1,
+                                transform: [
+                                  { translateX: off.dx },
+                                  { translateY: off.dy },
+                                  // «Уменьшить движение» — без поворота, сдвиг остаётся
+                                  { rotate: `${reduceMotion ? 0 : off.rot}deg` },
+                                ],
                               }}
-                            />
-                          </View>
-                        );
-                      })}
-                    </View>
-                  ))}
-                </View>
+                              pointerEvents={drag?.id === cube.id ? 'none' : 'auto'}
+                            >
+                              <Cube
+                                syllable={cube.syl}
+                                size={layout.cubeSize}
+                                cubeId={cube.id}
+                                reduceMotion={reduceMotion}
+                                dimmed={drag?.id === cube.id}
+                                hinted={hintCubId === cube.id}
+                                wrongToken={wrong.id === cube.id ? wrong.token : 0}
+                                onPress={() => handleCubeTap(cube.id)}
+                                onLongPress={() => handleCubeLongPress(cube.id)}
+                                dragEnabled
+                                dragLock={dragLock}
+                                dragTX={dragTX}
+                                dragTY={dragTY}
+                                dragScale={dragScale}
+                                onDragBegin={onDragBegin}
+                                onDragDrop={onDragDrop}
+                                onDragFinalize={onDragFinalize}
+                                innerRef={(el) => {
+                                  registerCubeView(cube.id, el);
+                                }}
+                              />
+                            </View>
+                          );
+                        })}
+                      </View>
+                    ))}
+                  </View>
+                </Reanimated.View>
               </View>
             )}
 
@@ -1186,7 +1215,7 @@ export default function ZaitsevCubesScreen() {
                       accessibilityLabel="Следующее слово"
                     >
                       <Text style={[styles.winButtonText, styles.winButtonPrimaryText, { fontSize: r.s(r.isSmall ? 17 : 20) }]}>
-                        Далее ➡
+                        {levelUpTo ? `Далее (уровень ${levelUpTo}) ➡` : 'Далее ➡'}
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -1284,6 +1313,9 @@ const styles = StyleSheet.create({
     minHeight: 44,
   },
 
+  trayWrap: {
+    alignSelf: 'stretch',
+  },
   tray: {
     flexDirection: 'column',
     alignItems: 'center',

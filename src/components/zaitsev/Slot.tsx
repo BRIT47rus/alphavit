@@ -11,6 +11,9 @@
  * Следующий пустой слот пульсирует (масштаб 1↔1.06); при «Уменьшить
  * движение» пульса нет — цветная подсветка остаётся.
  *
+ * Победа: заполненные слоты делают «хоровод»-волну (scale 1↔1.15, слева
+ * направо — index*100 мс); reduceMotion — без волны.
+ *
  * Заполненный слот: сплошная рамка, без тинта, внутри — кубик (приподнят на
  * depth, чтобы «крыша» смотрела вверх; выступает за бокс слота — поэтому у
  * бокса нет overflow: hidden).
@@ -25,6 +28,7 @@ import Reanimated, {
   cancelAnimation,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withRepeat,
   withSequence,
   withTiming,
@@ -94,7 +98,31 @@ export default function Slot({
     return () => cancelAnimation(pulse);
   }, [isNext, filled, hinted, celebrating, reduceMotion, pulse]);
 
-  const pulseStyle = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
+  // Волна «хоровода» при победе: слева направо, два качка у каждого слота
+  // (как в build-word). reduceMotion — статично (celebrate остаётся 1)
+  const celebrate = useSharedValue(1);
+  useEffect(() => {
+    if (!celebrating || !syllable) return;
+    if (reduceMotion) {
+      cancelAnimation(celebrate);
+      celebrate.value = 1;
+      return;
+    }
+    celebrate.value = withDelay(
+      index * 100,
+      withSequence(
+        withTiming(1.15, { duration: 260 }),
+        withTiming(1, { duration: 260 }),
+        withDelay(140, withTiming(1.15, { duration: 260 })),
+        withTiming(1, { duration: 260 }),
+      ),
+    );
+    return () => cancelAnimation(celebrate);
+  }, [celebrating, syllable, index, reduceMotion, celebrate]);
+
+  const pulseStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: pulse.value * celebrate.value }],
+  }));
 
   const borderColor = hinted ? APP_THEME.accentGold : colors.border;
 
@@ -106,7 +134,9 @@ export default function Slot({
       style={{ width: size, height: size }}
       accessibilityLabel={filled ? `Слог ${syllable.text} на месте` : `Пустой слот ${index}`}
     >
-      <Reanimated.View style={[styles.fill, !filled && pulseStyle]}>
+      {/* pulseStyle применяется всегда: у заполненного слота pulse пересчитывается
+          в 1 эффектом, а celebrate.value накапливает волну победы */}
+      <Reanimated.View style={[styles.fill, pulseStyle]}>
         <View
           style={[
             styles.box,
