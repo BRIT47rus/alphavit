@@ -164,7 +164,7 @@ function GameButton({
     if (!reduceMotion) {
       scale.value = withSpring(0.94, { damping: 14, stiffness: 350 });
     }
-    // Вибрацию (Light) поднимает сам playSfx('click') — отдельный вызов не нужен
+    // Вибрацию (Light) поднимает сам playSfx — отдельный вызов не нужен
     playSfx('click');
   }, [reduceMotion, scale]);
 
