@@ -17,7 +17,9 @@ const { spawnSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const wantAndroid = process.argv.slice(2).includes('--android');
 
-const SOUNDS = ['click', 'correct', 'wrong', 'star', 'win', 'pop', 'bonk'];
+// Имена соответствуют фактическим файлам (v2/v3/v4 — переработанные 2026-10-27,
+// см. AGENTS.md, правило 19; `node scripts/generate-sfx.js` производит ровно их).
+const SOUNDS = ['click_v4', 'correct', 'wrong_v3', 'star_v2', 'win', 'pop', 'bonk'];
 const REQUIRED_MODULES = ['expo', 'expo-router', 'expo-asset', 'react-native-audio-api'];
 // Пакеты, которые были удалены намеренно (см. AGENTS.md, раздел «Звук»).
 const FORBIDDEN_MODULES = ['expo-audio', 'expo-av', 'react-native-google-mobile-ads'];
