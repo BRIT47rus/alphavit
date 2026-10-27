@@ -17,6 +17,7 @@
 import { Platform } from 'react-native';
 import * as Speech from 'expo-speech';
 import { pauseAudio, resumeAudio } from './audioEngine';
+import { pauseMusic, resumeMusic } from './musicPlayer';
 
 export type YandexSDK = {
   adv: {
@@ -168,6 +169,10 @@ function beginAd(): void {
   // живёт в expo-speech отдельно — без явного stop голос дочитывает фразу
   // поверх рекламы (событие game_api_pause приходит не всегда).
   void Speech.stop();
+  // Фоновая музыка тоже молчит под роликом: suspend контекста её и так
+  // замораживает, но явный стоп нужен, чтобы после рекламы трек точно
+  // стартовал заново (а не дозвучивал замороженный хвост).
+  pauseMusic();
   syncGameplay();
 }
 
@@ -175,6 +180,7 @@ function beginAd(): void {
 function endAd(): void {
   adShowing = false;
   void resumeAudio('ad');
+  resumeMusic();
   syncGameplay();
 }
 
@@ -270,6 +276,7 @@ function subscribePlatformEvents(sdk: YandexSDK): void {
       // останавливаем отдельно, иначе ребёнок слышит его поверх ролика.
       pauseAudio('hidden');
       void Speech.stop();
+      pauseMusic();
       syncGameplay();
       notifyPlatformPause(true);
     });
@@ -277,6 +284,7 @@ function subscribePlatformEvents(sdk: YandexSDK): void {
       platformPaused = false;
       // Речь сама не возобновляется: повторять фразу с середины нельзя.
       void resumeAudio('hidden');
+      resumeMusic();
       syncGameplay();
       notifyPlatformPause(false);
     });

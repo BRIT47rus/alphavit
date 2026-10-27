@@ -2,13 +2,15 @@ import { Speech } from '../utils/speech';
 import AdBanner from '../components/AdBanner';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import BackButton from '../components/BackButton';
+import MusicButton from '../components/MusicButton';
 import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { hitSlopFor, useResponsive } from '../utils/responsive';
 import { SCREEN_STYLES, SIZES, textShadowStyle } from '../utils/sharedStyles';
-import { playSfx, refreshSoundSettings } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playLetterSound, stopLetterSound } from '../utils/sounds';
+import { hasLetterAudio } from '../utils/letterAudio';
 import { APP_THEME } from '../utils/theme';
 import { useReduceMotion } from '../utils/motion';
 import { DARK_LETTER_COLORS, LETTER_COLORS } from '../utils/studyColors';
@@ -68,6 +70,10 @@ const RHYME_PAUSE_MS = 250;
 // Темп оставлен 0.85: медленнее — «твёрдый знак, подъезд» не влезает
 // в цикл «Показать все» (2.2 с на букву) и будет резаться следующей фразой.
 const WORD_SPEECH = { language: 'ru-RU', pitch: 1.0, rate: 0.85 };
+// Задержка TTS-слова после аудио буквы: записи в bukvi/ — 0.5–1.1 с
+// (медиана ~0.65 с), TTS «заводится» ещё ~100–200 мс, поэтому 700 мс
+// закрывают почти все файлы без наложения на хвост самых длинных.
+const LETTER_WORD_DELAY_MS = 700;
 const VOWEL_SET = new Set(VOWELS);
 
 // Приветственное видео-иконка (кружок в левом верхнем углу)
@@ -506,6 +512,21 @@ export default function StudyScreen() {
     });
   }, [studied.size, reduceMotion, progressValue]);
 
+  // ─── ОЗВУЧКА БУКВ ФАЙЛАМИ + ОТЛОЖЕННОЕ СЛОВО ──────────
+  // Слово говорим TTS через LETTER_WORD_DELAY_MS после старта аудио буквы.
+  // seq и таймер не дают «хвосту» прошлой буквы прозвучать после тапа по
+  // следующей (быстрые тапы — слышна только последняя; паттерн dropTokenRef
+  // из mosaic). Токен инвалидируется в cancelPendingWordSpeak.
+  const speakSeqRef = useRef(0);
+  const wordSpeakTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelPendingWordSpeak = useCallback(() => {
+    if (wordSpeakTimerRef.current) {
+      clearTimeout(wordSpeakTimerRef.current);
+      wordSpeakTimerRef.current = null;
+    }
+    speakSeqRef.current++;
+  }, []);
+
   // ─── ФОКУС И УХОД С ЭКРАНА ────────────────────────────
   const clearRhymeTimers = useCallback(() => {
     rhymeTimersRef.current.forEach(clearTimeout);
@@ -523,11 +544,13 @@ export default function StudyScreen() {
     }
     setShowAll(false);
     Speech.stop();
+    cancelPendingWordSpeak();
+    stopLetterSound();
     if (resetCard) {
       activeLetterRef.current = null;
       setActiveLetter(null);
     }
-  }, []);
+  }, [cancelPendingWordSpeak]);
 
   useFocusEffect(
     useCallback(() => {
@@ -546,6 +569,8 @@ export default function StudyScreen() {
       welcomeScale.value = 0.8;
       return () => {
         Speech.stop();
+        cancelPendingWordSpeak();
+        stopLetterSound();
         stopShowAll(false);
         clearRhymeTimers();
         const players = playersRef.current;
@@ -566,7 +591,7 @@ export default function StudyScreen() {
           welcomeHideTimerRef.current = null;
         }
       };
-    }, [bgGlow, clearRhymeTimers, stopShowAll, welcomeOpacity, welcomeScale]),
+    }, [bgGlow, cancelPendingWordSpeak, clearRhymeTimers, stopShowAll, welcomeOpacity, welcomeScale]),
   );
 
   useEffect(() => {
@@ -581,17 +606,46 @@ export default function StudyScreen() {
     setWordKey((k) => k + 1);
   }, []);
 
-  const speakWord = useCallback((letter: string, variantIdx: number): string => {
-    const variants = LETTER_VARIANTS[letter] ?? [];
-    const data: LetterVariant = variants[variantIdx] ?? {
-      sound: letter,
-      word: letter,
-      emoji: '❓',
-    };
-    Speech.stop();
-    Speech.speak(`${data.sound}, ${data.word}`, WORD_SPEECH);
-    return `${letter} — ${data.word}`;
-  }, []);
+  const speakWord = useCallback(
+    (letter: string, variantIdx: number): string => {
+      const variants = LETTER_VARIANTS[letter] ?? [];
+      const data: LetterVariant = variants[variantIdx] ?? {
+        sound: letter,
+        word: letter,
+        emoji: '❓',
+      };
+
+      // Нет записанного файла (У, Ь) — старое поведение целиком и синхронно.
+      if (!hasLetterAudio(letter)) {
+        Speech.stop();
+        cancelPendingWordSpeak();
+        Speech.speak(`${data.sound}, ${data.word}`, WORD_SPEECH);
+        return `${letter} — ${data.word}`;
+      }
+
+      Speech.stop();
+      cancelPendingWordSpeak();
+      const seq = speakSeqRef.current;
+      void playLetterSound(letter).then((played) => {
+        // Пока декодировали/играли файл, тапнули другую букву —
+        // слово прошлой уже не говорим.
+        if (seq !== speakSeqRef.current) return;
+        if (played) {
+          // Дать аудио буквы прозвучать, затем озвучить слово TTS.
+          wordSpeakTimerRef.current = schedule(() => {
+            wordSpeakTimerRef.current = null;
+            if (seq !== speakSeqRef.current) return;
+            Speech.speak(data.word, WORD_SPEECH);
+          }, LETTER_WORD_DELAY_MS);
+        } else {
+          // Файл не заиграл (нет движка/пауза/ошибка декода) — как раньше.
+          Speech.speak(`${data.sound}, ${data.word}`, WORD_SPEECH);
+        }
+      });
+      return `${letter} — ${data.word}`;
+    },
+    [cancelPendingWordSpeak, schedule],
+  );
 
   const updateBgGlow = useCallback(
     (letter: string) => {
@@ -1033,6 +1087,8 @@ export default function StudyScreen() {
                 Изучено: {studied.size} / {ALPHABET.length}
               </Text>
             </Animated.View>
+
+            <MusicButton />
           </View>
 
           {/* Приветственное видео-иконка (появляется при входе и исчезает) */}

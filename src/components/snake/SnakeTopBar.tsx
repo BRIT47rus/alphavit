@@ -1,6 +1,7 @@
 import { type RefObject } from 'react';
 import { Text, View } from 'react-native';
 import BackButton from '../BackButton';
+import MusicButton from '../MusicButton';
 import { DEEP_LETTER_COLORS } from '../../utils/studyColors';
 import { useResponsive } from '../../utils/responsive';
 import { APP_THEME } from '../../utils/theme';
@@ -96,6 +97,8 @@ export default function SnakeTopBar({
           </Text>
         </View>
       </View>
+
+      <MusicButton />
     </View>
   );
 }

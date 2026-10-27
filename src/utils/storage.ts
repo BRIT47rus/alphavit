@@ -321,6 +321,7 @@ const KEY_PREFIX = '@alphabet_';
  */
 const RESET_KEEP_KEYS = new Set<string>([
   SETTINGS_KEY, // звук, сложность слов, подсказки (utils/storage.ts)
+  '@alphabet_music_enabled', // фоновая музыка (utils/musicPlayer.ts)
   '@alphabet_snake_parent', // скорость и тумблеры змейки (utils/snakeStorage.ts)
   '@alphabet_snake_skin', // выбранный скин змейки (utils/snakeStorage.ts)
   '@alphabet_match3_tile_mode', // вид плиток «Три в ряд» (app/match3.tsx)

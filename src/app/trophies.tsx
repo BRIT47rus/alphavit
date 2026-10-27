@@ -1,4 +1,5 @@
 import GradientBackground from '../components/GradientBackground';
+import MusicButton from '../components/MusicButton';
 import React, { useCallback, useRef, useState } from 'react';
 import { Speech } from '../utils/speech';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -226,7 +227,7 @@ export default function TrophiesScreen() {
 
           <Text style={[styles.topTitle, { fontSize: topTitleSize }]}>🏆 Трофеи</Text>
 
-          <View style={{ width: r.s(44) }} />
+          <MusicButton />
         </View>
 
         <ScrollView

@@ -36,6 +36,9 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
+# тяжёлые оригиналы фоновой музыки (сжатые копии — в assets/audio/music/)
+assets/audio/music/originals/
+
 example
 
 # generated native folders

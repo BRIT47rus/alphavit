@@ -1,6 +1,7 @@
 import { Speech } from '../utils/speech';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import BackButton from '../components/BackButton';
+import MusicButton from '../components/MusicButton';
 import GradientBackground from '../components/GradientBackground';
 import AdBanner from '../components/AdBanner';
 import Confetti from '../components/study/Confetti';
@@ -1011,6 +1012,8 @@ export default function MissingLetterScreen() {
               </Text>
             </View>
           )}
+
+          <MusicButton />
         </View>
 
         {/* Прогресс-бар до следующей награды (задача 3) */}

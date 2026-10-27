@@ -34,6 +34,7 @@
 import { Speech } from '../utils/speech';
 import * as Haptics from 'expo-haptics';
 import BackButton from '../components/BackButton';
+import MusicButton from '../components/MusicButton';
 import GradientBackground from '../components/GradientBackground';
 import AdBanner from '../components/AdBanner';
 import Confetti from '../components/study/Confetti';
@@ -1010,6 +1011,8 @@ export default function ZaitsevCubesScreen() {
                   </>
                 )}
               </View>
+
+              <MusicButton />
             </View>
 
             {/* Контент — только после чтения прогресса (без прыжка раскладки) */}

@@ -2,6 +2,7 @@ import { Speech } from '../utils/speech';
 import * as Haptics from 'expo-haptics';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import BackButton from '../components/BackButton';
+import MusicButton from '../components/MusicButton';
 import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -798,6 +799,8 @@ export default function GameScreen() {
               🏅 {bestStreak}
             </Text>
           </View>
+
+          <MusicButton />
         </View>
 
         <View

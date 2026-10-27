@@ -1,9 +1,11 @@
 import GradientBackground from '../components/GradientBackground';
+import MusicButton from '../components/MusicButton';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
+import { useMusic } from '../contexts/MusicContext';
 
 import {
   View,
@@ -53,11 +55,13 @@ const SYLLABLE_OPTIONS: { value: SyllableCount; label: string }[] = [
 export default function ParentsScreen() {
   const router = useRouter();
   const r = useResponsive();
-
   const [gate, setGate] = useState<Gate>('question');
   const [answer, setAnswer] = useState('');
   const [question, setQuestion] = useState({ a: 0, b: 0 });
   const [settings, setSettings] = useState<Settings | null>(null);
+  // Фоновая музыка — отдельная настройка (не «Включить озвучку»):
+  // общее состояние с кнопкой 🎵 в шапках (MusicContext).
+  const music = useMusic();
   const [stars, setStars] = useState(0);
   const [mosaic, setMosaic] = useState<MosaicProgress>(DEFAULT_MOSAIC_PROGRESS);
 
@@ -239,7 +243,7 @@ export default function ParentsScreen() {
               </Text>
             </TouchableOpacity>
             <Text style={[styles.topTitle, { fontSize: topTitleSize }]}>Для родителей</Text>
-            <View style={{ width: r.s(44) }} />
+            <MusicButton />
           </View>
 
           <KeyboardAvoidingView
@@ -340,7 +344,7 @@ export default function ParentsScreen() {
             </Text>
           </TouchableOpacity>
           <Text style={[styles.topTitle, { fontSize: topTitleSize }]}>Настройки</Text>
-          <View style={{ width: r.s(44) }} />
+          <MusicButton />
         </View>
 
         <ScrollView
@@ -471,6 +475,33 @@ export default function ParentsScreen() {
               <Switch
                 value={settings.soundEnabled}
                 onValueChange={(v) => updateSetting({ soundEnabled: v })}
+                trackColor={{ false: APP_THEME.borderWarm, true: APP_THEME.accentGreen }}
+                thumbColor={APP_THEME.surface}
+              />
+            </View>
+
+            {/* Фоновая музыка — НЕ часть «озвучки»: глушится только сама,
+                синхронно с кнопкой 🎵 в шапках экранов (MusicContext) */}
+            <View
+              style={[
+                styles.switchRow,
+                {
+                  paddingVertical: rowPaddingV,
+                  paddingHorizontal: rowPaddingH,
+                },
+              ]}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.switchLabel, { fontSize: switchLabelSize }]}>
+                  Фоновая музыка
+                </Text>
+                <Text style={[styles.switchHint, { fontSize: switchHintSize, marginTop: r.s(1) }]}>
+                  Мелодия играет во всех играх
+                </Text>
+              </View>
+              <Switch
+                value={music.enabled}
+                onValueChange={music.setEnabled}
                 trackColor={{ false: APP_THEME.borderWarm, true: APP_THEME.accentGreen }}
                 thumbColor={APP_THEME.surface}
               />

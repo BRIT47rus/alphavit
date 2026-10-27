@@ -1,6 +1,7 @@
 import { AppState } from 'react-native';
 import * as ExpoSpeech from 'expo-speech';
 import { isSoundEnabled } from './sounds';
+import { duckMusic, unduckMusic } from './musicPlayer';
 
 // ─────────────────────────────────────────────────────────
 // Единая точка озвучки (TTS).
@@ -15,17 +16,71 @@ import { isSoundEnabled } from './sounds';
 //
 // `stop()` работает всегда: прервать уже начатую фразу нужно и при
 // выключенном звуке (уход с экрана, реклама, пауза платформы).
+//
+// Ducking музыки: каждая фраза на время речи приглушает фоновую музыку
+// (musicPlayer.duckMusic / unduckMusic). Обёртка здесь, а не на местах
+// вызова, — экраны не знают про музыку вообще. Подсчёт активных фраз —
+// счётчиком: быстрые тапы по буквам дают stop()+speak() внахлёст, и
+// unduck от прерванной фразы не должен глушить duck новой.
 // ─────────────────────────────────────────────────────────
+
+/** Сколько фраз сейчас говорит (налагаются при быстрых тапах ребёнка). */
+let activeUtterances = 0;
+/** Страховка: TTS-движок не отдал ни onDone, ни onStopped, ни onError —
+ *  музыка не должна остаться приглушённой навсегда. */
+let duckResetTimer: ReturnType<typeof setTimeout> | null = null;
+const DUCK_MAX_MS = 30_000;
+
+function duckForSpeech(): void {
+  activeUtterances += 1;
+  duckMusic();
+  if (duckResetTimer) clearTimeout(duckResetTimer);
+  duckResetTimer = setTimeout(() => {
+    duckResetTimer = null;
+    if (activeUtterances > 0) {
+      activeUtterances = 0;
+      unduckMusic();
+    }
+  }, DUCK_MAX_MS);
+}
+
+function unduckForSpeech(): void {
+  activeUtterances = Math.max(0, activeUtterances - 1);
+  if (activeUtterances === 0) {
+    if (duckResetTimer) {
+      clearTimeout(duckResetTimer);
+      duckResetTimer = null;
+    }
+    unduckMusic();
+  }
+}
 
 export const Speech = {
   speak(text: string, options?: ExpoSpeech.SpeechOptions): void {
     // Кэш настроек прогревается в _layout до первого экрана,
     // поэтому синхронной проверки достаточно (см. AGENTS: звук).
     if (!isSoundEnabled()) return;
-    ExpoSpeech.speak(text, options);
+
+    duckForSpeech();
+    ExpoSpeech.speak(text, {
+      ...options,
+      onDone: () => {
+        unduckForSpeech();
+        options?.onDone?.();
+      },
+      onStopped: () => {
+        unduckForSpeech();
+        options?.onStopped?.();
+      },
+      onError: (e: Error) => {
+        unduckForSpeech();
+        options?.onError?.(e);
+      },
+    });
   },
 
   stop(): Promise<void> {
+    // onStopped активной фразы сработает и снимет ducking сам.
     return ExpoSpeech.stop();
   },
 };

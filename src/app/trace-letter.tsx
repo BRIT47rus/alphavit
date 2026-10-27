@@ -17,6 +17,7 @@
 import { Speech } from '../utils/speech';
 import * as Haptics from 'expo-haptics';
 import BackButton from '../components/BackButton';
+import MusicButton from '../components/MusicButton';
 import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Svg, { G, Path, Rect, Ellipse, Circle } from 'react-native-svg';
@@ -2537,6 +2538,8 @@ export default function TraceLetterScreen() {
           >
             <Text style={{ fontSize: r.s(22) }}>🔄</Text>
           </TouchableOpacity>
+
+          <MusicButton />
         </View>
 
         {/* Основная строка: задание и кнопки слева | холст | палитра справа.

@@ -8,6 +8,8 @@ import { useOrientationLock } from '../utils/orientation';
 import { initAudio } from '../utils/audioEngine';
 import { initSpeechLifecycle } from '../utils/speech';
 import { loadSoundSettings } from '../utils/sounds';
+import { loadMusicSettings, startMusic, stopMusic } from '../utils/musicPlayer';
+import { MusicProvider } from '../contexts/MusicContext';
 import { initYandexSDK, markGameReady, setGameplayScreen } from '../utils/yandex';
 import { bootstrapCloudProgress } from '../utils/cloudSave';
 import { trackClientError } from '../utils/analytics';
@@ -70,8 +72,15 @@ export default function RootLayout() {
           initAudio(),
           loadSoundSettings(),
           bootstrapCloudProgress(),
+          // «Музыка вкл/выкл» — отдельная настройка (не «Включить озвучку»),
+          // читается до первого экрана, чтобы кнопка в шапке не мигала.
+          loadMusicSettings(),
         ]);
         if (alive) setStorageFailed(!cloudOk);
+        // Музыка сквозная: стартует один раз и живёт через все экраны.
+        // На вебе контекст suspended до первого тапа — трек начнёт звучать
+        // с первым касанием (unlock уже ставит audioEngine).
+        void startMusic();
       } catch (e) {
         // Ошибка старта не должна оставить ребёнка на пустом экране.
         trackClientError(e);
@@ -82,6 +91,9 @@ export default function RootLayout() {
 
     return () => {
       alive = false;
+      // Полный размонтирование корня (закрытие приложения): музыка не должна
+      // оставаться играть. Ретрай бутстрапа — тоже честный рестарт плеера.
+      stopMusic();
     };
   }, [bootAttempt]);
 
@@ -121,46 +133,48 @@ export default function RootLayout() {
       <Head>
         <title>Азбука — учим буквы</title>
       </Head>
-      {booted ? (
-        storageFailed ? (
-          <View style={styles.errorRoot}>
-            <Text style={styles.errorEmoji}>💾</Text>
-            <Text style={styles.errorTitle}>Не удалось прочитать сохранения</Text>
-            <Text style={styles.errorText}>
-              Попробуй перезапустить приложение. Прогресс не потеряется.
-            </Text>
-            <Pressable
-              onPress={() => setBootAttempt((n) => n + 1)}
-              style={styles.errorButton}
-              accessibilityRole="button"
-              accessibilityLabel="Попробовать прочитать сохранения ещё раз"
-            >
-              <Text style={styles.errorButtonText}>Попробовать снова</Text>
-            </Pressable>
-          </View>
-        ) : (
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="index" />
-            <Stack.Screen name="study" />
-            <Stack.Screen name="bubbles" />
-            <Stack.Screen name="match3" />
-            <Stack.Screen name="game" />
-            <Stack.Screen name="syllables" />
-            <Stack.Screen name="build-word" />
-            <Stack.Screen name="missing-letter" />
-            <Stack.Screen name="memory" />
-            <Stack.Screen name="trace-letter" />
-            <Stack.Screen name="snake" />
-            <Stack.Screen name="mosaic" />
-            <Stack.Screen name="word-album" />
-            <Stack.Screen name="parent-zone" />
-            <Stack.Screen name="trophies" />
-            <Stack.Screen name="parents" />
-          </Stack>
-        )
-      ) : null}
-      {/* Детские диалоги вместо системного Alert: крупный текст + озвучка */}
-      <KidAlertHost />
+      <MusicProvider>
+        {booted ? (
+          storageFailed ? (
+            <View style={styles.errorRoot}>
+              <Text style={styles.errorEmoji}>💾</Text>
+              <Text style={styles.errorTitle}>Не удалось прочитать сохранения</Text>
+              <Text style={styles.errorText}>
+                Попробуй перезапустить приложение. Прогресс не потеряется.
+              </Text>
+              <Pressable
+                onPress={() => setBootAttempt((n) => n + 1)}
+                style={styles.errorButton}
+                accessibilityRole="button"
+                accessibilityLabel="Попробовать прочитать сохранения ещё раз"
+              >
+                <Text style={styles.errorButtonText}>Попробовать снова</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="index" />
+              <Stack.Screen name="study" />
+              <Stack.Screen name="bubbles" />
+              <Stack.Screen name="match3" />
+              <Stack.Screen name="game" />
+              <Stack.Screen name="syllables" />
+              <Stack.Screen name="build-word" />
+              <Stack.Screen name="missing-letter" />
+              <Stack.Screen name="memory" />
+              <Stack.Screen name="trace-letter" />
+              <Stack.Screen name="snake" />
+              <Stack.Screen name="mosaic" />
+              <Stack.Screen name="word-album" />
+              <Stack.Screen name="parent-zone" />
+              <Stack.Screen name="trophies" />
+              <Stack.Screen name="parents" />
+            </Stack>
+          )
+        ) : null}
+        {/* Детские диалоги вместо системного Alert: крупный текст + озвучка */}
+        <KidAlertHost />
+      </MusicProvider>
     </>
   );
 }

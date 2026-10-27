@@ -1,5 +1,6 @@
 import AdBanner from '../components/AdBanner';
 import GradientBackground from '../components/GradientBackground';
+import MusicButton from '../components/MusicButton';
 import PremiumLockModal from '../components/PremiumLockModal';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
@@ -682,6 +683,9 @@ export default function HomeScreen() {
             >
               <Text style={{ fontSize: actionIconSize }}>📖</Text>
             </TouchableOpacity>
+
+            {/* Музыка всего приложения — та же кнопка, что в шапках игр */}
+            <MusicButton size={actionButtonSize} />
           </View>
 
           {/* Категории игр */}

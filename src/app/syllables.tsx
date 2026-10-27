@@ -1,5 +1,6 @@
 import { Speech } from '../utils/speech';
 import BackButton from '../components/BackButton';
+import MusicButton from '../components/MusicButton';
 import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Svg, { Path } from 'react-native-svg';
@@ -789,6 +790,10 @@ export default function SyllablesScreen() {
                 «Другое →» в 11 px — единственный выход, если слоги не пройдены */}
             <Text style={{ fontSize: r.s(22) }}>🔄</Text>
           </TouchableOpacity>
+
+          <View style={{ flex: 1 }} />
+
+          <MusicButton />
         </View>
 
         {/* Подсказка */}

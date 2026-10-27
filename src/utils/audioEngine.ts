@@ -4,6 +4,7 @@ import type {
   AudioBuffer,
   AudioBufferSourceNode,
   AudioContext,
+  GainNode,
 } from 'react-native-audio-api';
 
 // ─────────────────────────────────────────────────────────
@@ -280,6 +281,27 @@ export function isAudioReady(): boolean {
   return initialized && buffers.size > 0;
 }
 
+/** Движок недоступен (нет нативного модуля / Web Audio) — звуковой канал молчит. */
+export function isEngineFailed(): boolean {
+  return failed;
+}
+
+/**
+ * Общий AudioContext приложения — единственный (создаётся в `initAudio`).
+ * Фоновая музыка играет на этом же контексте (`musicPlayer.ts`), поэтому
+ * suspend при рекламе/фоне (`pauseAudio('ad' | 'hidden')`) автоматически
+ * замораживает и её, а после возврата она продолжается с той же позиции.
+ * null — движок ещё инициализируется или недоступен.
+ */
+export function getAudioContext(): AudioContext | null {
+  return audioContext;
+}
+
+/** Источник для decodeAudioData: на native — модуль, на web — URI. */
+export function resolveAssetSource(source: number): number | string {
+  return resolveSource(source);
+}
+
 /**
  * Воспроизвести звук. Новый source-узел на каждый вызов —
  * поэтому звуки свободно накладываются (correct + star + win).
@@ -359,6 +381,106 @@ export type LoopHandle = {
 const loopBuffers = new Map<number, AudioBuffer>();
 
 /**
+ * Озвучка БУКВ записанными файлами (assets/audio/bukvi/, карта — letterAudio.ts).
+ *
+ * Отдельный канал поверх общего контекста: записи ИМЁН букв играют
+ * с громкостью 1 и rate 1 (файлы уже записаны в естественном темпе),
+ * поэтому они НЕ вносятся в SOUND_PARAMS — та таблица про UI-эффекты.
+ *
+ * «Играет только последняя буква»: новый тап останавливает предыдущий
+ * источник (ребёнок быстро тапает по сетке — наложения не скапливаются,
+ * как Speech.stop() перед каждой новой фразой). Буферы декодируются
+ * один раз и кэшируются по asset-модулю.
+ */
+const letterBuffers = new Map<number, AudioBuffer>();
+let currentLetterSource: AudioBufferSourceNode | null = null;
+let currentLetterGain: GainNode | null = null;
+
+/** Остановить играющую букву (новый тап, реклама, уход с экрана). */
+export function stopLetterSources(): void {
+  const source = currentLetterSource;
+  const gain = currentLetterGain;
+  currentLetterSource = null;
+  currentLetterGain = null;
+  if (!source) return;
+  try {
+    source.stop();
+  } catch {
+    // уже остановлен
+  }
+  try {
+    source.disconnect();
+    gain?.disconnect();
+  } catch {
+    // узел уже отключён — onEnded почистит
+  }
+}
+
+/**
+ * Сыграть asset-модуль буквы. true — файл сыграл (или уже играет),
+ * false — файла не удалось декодировать / движок недоступен / пауза —
+ * вызывающий код делает TTS fallback.
+ */
+export async function playLetterAsset(source: number): Promise<boolean> {
+  if (failed) return false;
+  if (pauseReasons.size > 0) return false; // реклама / вкладка в фоне
+
+  // Первый тап может прийти до окончания предзагрузки SFX: дожидаемся
+  // инициализации (идемпотентно), чтобы не терять самое первое слово.
+  if (!audioContext || !initialized) {
+    await initAudio();
+    if (!audioContext || !initialized) return false;
+  }
+  const context = audioContext;
+
+  try {
+    let buffer = letterBuffers.get(source);
+    if (!buffer) {
+      buffer = await context.decodeAudioData(resolveSource(source));
+      letterBuffers.set(source, buffer);
+    }
+    if (pauseReasons.size > 0) return false; // пауза пришла во время декодирования
+
+    if (context.state === 'suspended') {
+      void resumeAudio();
+    }
+
+    stopLetterSources();
+
+    const node = context.createBufferSource();
+    node.buffer = buffer;
+    const gain = context.createGain();
+    gain.gain.value = 1;
+    node.connect(gain);
+    gain.connect(context.destination);
+
+    currentLetterSource = node;
+    currentLetterGain = gain;
+    // В activeSources — чтобы stopAllSounds (реклама, свёрнутая вкладка,
+    // уход с экрана) глушил букву вместе с эффектами.
+    activeSources.add(node);
+    node.onEnded = () => {
+      activeSources.delete(node);
+      if (currentLetterSource === node) {
+        currentLetterSource = null;
+        currentLetterGain = null;
+      }
+      try {
+        node.disconnect();
+        gain.disconnect();
+      } catch {
+        // узел уже отключён
+      }
+    };
+    node.start(context.currentTime);
+    return true;
+  } catch (e) {
+    console.warn('[audio] failed to play letter', e);
+    return false;
+  }
+}
+
+/**
  * Зацикленное воспроизведение произвольного asset-модуля
  * (фоновая музыка / погодный фон). Буфер декодируется один раз и кэшируется.
  */
@@ -418,4 +540,5 @@ export function stopAllSounds(): void {
     }
   }
   activeSources.clear();
+  stopLetterSources();
 }

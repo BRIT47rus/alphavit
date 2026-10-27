@@ -1,6 +1,7 @@
 import { Speech } from '../utils/speech';
 import * as Haptics from 'expo-haptics';
 import BackButton from '../components/BackButton';
+import MusicButton from '../components/MusicButton';
 import GradientBackground from '../components/GradientBackground';
 import AdBanner from '../components/AdBanner';
 import Confetti from '../components/study/Confetti';
@@ -1427,6 +1428,8 @@ export default function BuildWordScreen() {
               <Text style={{ fontSize: r.s(r.isSmall ? 20 : 24) }}>🔄</Text>
             </TouchableOpacity>
           </View>
+
+          <MusicButton />
         </View>
 
         {/* Подсказка (для родителей — дети не читают, задание озвучено); через 5 сек тает; скрыта на празднике */}

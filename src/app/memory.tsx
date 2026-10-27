@@ -1,6 +1,7 @@
 import { Speech } from '../utils/speech';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import BackButton from '../components/BackButton';
+import MusicButton from '../components/MusicButton';
 import GradientBackground from '../components/GradientBackground';
 import Confetti from '../components/study/Confetti';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -751,7 +752,7 @@ export default function MemoryScreen() {
 
           <Text style={[styles.topTitle, { fontSize: topTitleSize }]}>Мемори</Text>
 
-          <View style={{ width: r.s(44) }} />
+          <MusicButton />
         </View>
 
         {/* Подсказка под шапкой (5.6). Ребёнок не читает — при старте

@@ -3,6 +3,7 @@ import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import AdBanner from '../components/AdBanner';
 import BackButton from '../components/BackButton';
+import MusicButton from '../components/MusicButton';
 import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -1003,6 +1004,8 @@ export default function BubblesScreen() {
           >
             <Text style={styles.hudText}>⏸️</Text>
           </TouchableOpacity>
+
+          <MusicButton />
         </View>
 
         {/* ЗАДАНИЕ: буква и прогресс раунда одной плашкой */}

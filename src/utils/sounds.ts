@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { getSettings } from './storage';
-import { playSound, stopAllSounds, type AudioKey, type PlayOpts } from './audioEngine';
+import { playSound, stopAllSounds, playLetterAsset, stopLetterSources, type AudioKey, type PlayOpts } from './audioEngine';
+import { getLetterAudio } from './letterAudio';
 
 // ─────────────────────────────────────────────────────────
 // Звуковые эффекты приложения.
@@ -101,4 +102,28 @@ export async function playSfx(name: SoundName, opts?: PlayOpts) {
 
 export function stopAllSfx() {
   stopAllSounds();
+}
+
+/**
+ * Озвучить БУКВУ записанным файлом (assets/audio/bukvi/, карта letterAudio.ts).
+ *
+ * Возвращает true, если файл реально играет, false — если файла для буквы
+ * нет / движок недоступен / звук в паузе — тогда вызывающий код делает
+ * TTS fallback (старое поведение). Общий AudioContext, второй не создаётся;
+ * новый вызов останавливает предыдущую букву («слышна только последняя»).
+ *
+ * Тумблер «Включить озвучку» (родзона) действует и здесь: файлы букв —
+ * это «голос читает буквы», как TTS, а не SFX. Вибрации у букв нет.
+ */
+export async function playLetterSound(letter: string): Promise<boolean> {
+  if (!soundLoaded) await loadSoundSettings();
+  if (!soundEnabledCache) return false;
+  const source = getLetterAudio(letter);
+  if (source === null) return false;
+  return playLetterAsset(source);
+}
+
+/** Остановить играющую букву (уход с экрана, прерывание цепочки). */
+export function stopLetterSound(): void {
+  stopLetterSources();
 }

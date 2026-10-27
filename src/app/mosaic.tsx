@@ -20,6 +20,7 @@
  *   с центром ближайшей ячейки, порог cellSize * 0.8 (широкий — для детей).
  */
 import BackButton from '../components/BackButton';
+import MusicButton from '../components/MusicButton';
 import GradientBackground from '../components/GradientBackground';
 import AdBanner from '../components/AdBanner';
 import Confetti from '../components/study/Confetti';
@@ -1020,6 +1021,8 @@ export default function MosaicScreen() {
                   </>
                 )}
               </View>
+
+              <MusicButton />
             </View>
 
             {/* Контент: холст сверху, лоток снизу */}

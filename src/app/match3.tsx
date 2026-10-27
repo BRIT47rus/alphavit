@@ -1,5 +1,6 @@
 import { Speech } from '../utils/speech';
 import BackButton from '../components/BackButton';
+import MusicButton from '../components/MusicButton';
 import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
@@ -1747,6 +1748,8 @@ export default function Match3Screen() {
               </Text>
             </View>
           </View>
+
+          <MusicButton />
         </View>
 
         <View style={[styles.hintBar, { height: hintBarH }]}>

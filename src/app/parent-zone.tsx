@@ -23,6 +23,7 @@ import {
   Switch,
 } from 'react-native';
 import BackButton from '../components/BackButton';
+import MusicButton from '../components/MusicButton';
 import GradientBackground from '../components/GradientBackground';
 import { useResponsive } from '../utils/responsive';
 import { useTimers } from '../hooks/useTimers';
@@ -247,7 +248,10 @@ export default function ParentZoneScreen() {
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: r.padding }]}>
           <BackButton />
           <Text style={[styles.title, { fontSize: titleSize }]}>🛡️ Родителям</Text>
-          <View style={{ width: r.s(44) }} />
+
+          <View style={{ flex: 1 }} />
+
+          <MusicButton />
         </View>
 
         {!unlocked ? (

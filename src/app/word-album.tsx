@@ -21,6 +21,7 @@ import {
   ScrollView,
 } from 'react-native';
 import BackButton from '../components/BackButton';
+import MusicButton from '../components/MusicButton';
 import GradientBackground from '../components/GradientBackground';
 import { useResponsive } from '../utils/responsive';
 import { APP_THEME } from '../utils/theme';
@@ -117,6 +118,10 @@ export default function WordAlbumScreen() {
               {collectedInCategory}/{words.length}
             </Text>
           </View>
+
+          <View style={{ flex: 1 }} />
+
+          <MusicButton />
         </View>
 
         {/* 4.2: категории слов */}
