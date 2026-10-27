@@ -165,6 +165,7 @@ export default function RootLayout() {
               <Stack.Screen name="trace-letter" />
               <Stack.Screen name="snake" />
               <Stack.Screen name="mosaic" />
+              <Stack.Screen name="zaitsev-cubes" />
               <Stack.Screen name="word-album" />
               <Stack.Screen name="parent-zone" />
               <Stack.Screen name="trophies" />

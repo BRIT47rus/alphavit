@@ -14,7 +14,6 @@ import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { playSfx } from '../utils/sounds';
 import { getDailyGiftStatus } from '../utils/dailyGift';
 import { useReduceMotion } from '../utils/motion';
-import * as Haptics from 'expo-haptics';
 import Reanimated, {
   useSharedValue,
   useAnimatedStyle,
@@ -165,8 +164,8 @@ function GameButton({
     if (!reduceMotion) {
       scale.value = withSpring(0.94, { damping: 14, stiffness: 350 });
     }
+    // Вибрацию (Light) поднимает сам playSfx('click') — отдельный вызов не нужен
     playSfx('click');
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
   }, [reduceMotion, scale]);
 
   const handlePressOut = useCallback(() => {
