@@ -106,6 +106,7 @@ export default function WordAlbumScreen() {
           </Text>
           <View
             style={[styles.countBadge, { backgroundColor: APP_THEME.surfaceLight }]}
+            accessible
             accessibilityLabel={`Собрано ${collectedInCategory} из ${words.length} слов`}
           >
             <Text

@@ -52,6 +52,13 @@ const SYLLABLE_OPTIONS: { value: SyllableCount; label: string }[] = [
   { value: 4, label: '4 слога (ЧЕ-РЕ-ПА-ХА)' },
 ];
 
+// Метки для VoiceOver/TalkBack на чекбоксах сложности (коротко, словами)
+const SYLLABLE_A11Y: Record<SyllableCount, string> = {
+  2: 'Два слога',
+  3: 'Три слога',
+  4: 'Четыре слога',
+};
+
 export default function ParentsScreen() {
   const router = useRouter();
   const r = useResponsive();
@@ -294,6 +301,7 @@ export default function ParentsScreen() {
               placeholderTextColor={APP_THEME.textMuted}
               maxLength={3}
               autoFocus
+              accessibilityLabel="Ответ на пример"
             />
 
             <TouchableOpacity
@@ -307,6 +315,8 @@ export default function ParentsScreen() {
               ]}
               onPress={checkAnswer}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Проверить ответ и войти"
             >
               <Text style={[styles.submitText, { fontSize: submitTextSize }]}>Войти</Text>
             </TouchableOpacity>
@@ -477,6 +487,8 @@ export default function ParentsScreen() {
                 onValueChange={(v) => updateSetting({ soundEnabled: v })}
                 trackColor={{ false: APP_THEME.borderWarm, true: APP_THEME.accentGreen }}
                 thumbColor={APP_THEME.surface}
+                accessibilityRole="switch"
+                accessibilityLabel="Звук"
               />
             </View>
 
@@ -504,6 +516,8 @@ export default function ParentsScreen() {
                 onValueChange={music.setEnabled}
                 trackColor={{ false: APP_THEME.borderWarm, true: APP_THEME.accentGreen }}
                 thumbColor={APP_THEME.surface}
+                accessibilityRole="switch"
+                accessibilityLabel="Музыка"
               />
             </View>
           </View>
@@ -547,6 +561,8 @@ export default function ParentsScreen() {
                   ]}
                   onPress={() => toggleSyllable(opt.value)}
                   activeOpacity={0.8}
+                  accessibilityRole="checkbox"
+                  accessibilityLabel={SYLLABLE_A11Y[opt.value]}
                 >
                   <View
                     style={[
@@ -663,6 +679,8 @@ export default function ParentsScreen() {
               style={[styles.dangerButton, { paddingVertical: dangerPaddingV }]}
               onPress={handleResetMosaic}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Сбросить прогресс мозаики"
             >
               <Text style={[styles.dangerButtonText, { fontSize: dangerTextSize }]}>
                 🗑️ Сбросить прогресс мозаики
@@ -704,6 +722,8 @@ export default function ParentsScreen() {
               style={[styles.dangerButton, { paddingVertical: dangerPaddingV }]}
               onPress={handleResetProgress}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Сбросить весь прогресс"
             >
               <Text style={[styles.dangerButtonText, { fontSize: dangerTextSize }]}>
                 🗑️ Сбросить весь прогресс
