@@ -26,7 +26,6 @@ const GAMEPLAY_ROUTES = new Set([
   'bubbles',
   'match3',
   'game',
-  'syllables',
   'build-word',
   'missing-letter',
   'memory',
@@ -158,7 +157,6 @@ export default function RootLayout() {
               <Stack.Screen name="bubbles" />
               <Stack.Screen name="match3" />
               <Stack.Screen name="game" />
-              <Stack.Screen name="syllables" />
               <Stack.Screen name="build-word" />
               <Stack.Screen name="missing-letter" />
               <Stack.Screen name="memory" />

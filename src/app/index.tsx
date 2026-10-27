@@ -51,7 +51,6 @@ const GAMES: GameEntry[] = [
   { id: 'bubbles', title: 'Шарики', emoji: '🫧', color: APP_THEME.accentPurple, route: '/bubbles' },
   { id: 'match3', title: '3 в ряд', emoji: '💎', color: APP_THEME.accentCyan, route: '/match3' },
   { id: 'game', title: 'Найди букву', emoji: '🎮', color: APP_THEME.accentRed, route: '/game' },
-  { id: 'syllables', title: 'Слоги', emoji: '📖', color: APP_THEME.accentGreen, route: '/syllables' },
   { id: 'build-word', title: 'Собери слово', emoji: '🧱', color: APP_THEME.accentDeepOrange, route: '/build-word' },
   {
     id: 'missing-letter',
@@ -94,7 +93,7 @@ type CategoryDef = {
 const GAME_CATEGORIES: CategoryDef[] = [
   { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'trace-letter'] },
   { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'mosaic', 'memory', 'snake'] },
-  { emoji: '📖', label: 'Читаем', gameIds: ['syllables', 'build-word', 'zaitsev-cubes'] },
+  { emoji: '📖', label: 'Читаем', gameIds: ['build-word', 'zaitsev-cubes'] },
 ];
 
 // ─── Маппинг рекордов для игр ───────────────────────────
@@ -102,7 +101,6 @@ const BEST_SCORE_KEY: Record<string, keyof BestScores> = {
   bubbles: 'bubblesScore',
   match3: 'match3Score',
   game: 'gameStreak',
-  syllables: 'syllablesWords',
   'build-word': 'buildWords',
   'missing-letter': 'missingLetters',
   memory: 'memoryMoves',
@@ -118,7 +116,6 @@ const GAME_HINTS: Record<string, string> = {
   bubbles: 'Лопай шарики с буквами',
   match3: 'Собирай три в ряд',
   game: 'Найди нужную букву',
-  syllables: 'Читай слова по слогам',
   'build-word': 'Собери слово из букв',
   'missing-letter': 'Угадай пропущенную букву',
   memory: 'Найди пары карточек',
