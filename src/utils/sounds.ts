@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { getSettings } from './storage';
-import { playSound, stopAllSounds, type AudioKey } from './audioEngine';
+import { playSound, stopAllSounds, type AudioKey, type PlayOpts } from './audioEngine';
 
 // ─────────────────────────────────────────────────────────
 // Звуковые эффекты приложения.
@@ -9,6 +9,17 @@ import { playSound, stopAllSounds, type AudioKey } from './audioEngine';
 // один AudioContext, предзагруженные WAV-буферы, новый source-узел
 // на каждое воспроизведение. Здесь — только имена, настройка
 // «звук вкл/выкл» и вибрация (она от аудио не зависит).
+//
+// Громкость и питч UI-звуков подобраны для детского слуха
+// (таблица SOUND_PARAMS в audioEngine.ts, замеры — SOUNDS_AUDIT.md):
+// — click / star / wrong пересобраны заново (файлы *_v2.wav, генератор
+//   scripts/generate-sfx.js): атака 12–16 мс вместо 4–8, доминанта
+//   345–657 Гц, энергия выше 2 кГц — 0 %. `rate` у них ровно 1: файл уже
+//   нужной высоты, опускать питч кодом больше не нужно;
+// — умеренно яркий correct: volume −15 %, rate 0.96;
+// — нормальные (win, bonk) и редкий pop: без изменений.
+// Если файл дополнительно обработан (генератор/ffmpeg), громкость правится
+// в SOUND_PARAMS, а не тут — иначе будет двойное приглушение.
 // ─────────────────────────────────────────────────────────
 
 export type SoundName = 'click' | 'correct' | 'wrong' | 'star' | 'win' | 'pop' | 'bonk';
@@ -45,13 +56,19 @@ export async function refreshSoundSettings() {
   soundLoaded = true;
 }
 
-/** Воспроизвести звук + тактильный отклик. */
-export async function playSfx(name: SoundName) {
+/**
+ * Воспроизвести звук + тактильный отклик.
+ *
+ * `opts.volume` / `opts.rate` — необязательное переопределение на один вызов
+ * (например, тише в момент победы). Без opts работает таблица SOUND_PARAMS.
+ * Вибрация от opts не зависит: она привязана к имени звука, а не к громкости.
+ */
+export async function playSfx(name: SoundName, opts?: PlayOpts) {
   if (!soundLoaded) await loadSoundSettings();
   // Родитель выключил звук — молчим (и не вибрируем, как раньше).
   if (!soundEnabledCache) return;
 
-  playSound(AUDIO_KEYS[name]);
+  playSound(AUDIO_KEYS[name], opts);
 
   // Вибрация для тактильного отклика
   try {

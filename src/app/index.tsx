@@ -11,7 +11,6 @@ import { addStars, getStars, updateStreak, getBestScores, BestScores } from '../
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { playSfx } from '../utils/sounds';
-import { Speech } from '../utils/speech';
 import { getDailyGiftStatus } from '../utils/dailyGift';
 import { useReduceMotion } from '../utils/motion';
 import * as Haptics from 'expo-haptics';
@@ -380,10 +379,9 @@ export default function HomeScreen() {
     }
   }, [streakScale]);
 
-  // Приветствие голосом — один раз за запуск. Ребёнок 2–7 лет не читает ни
-  // заголовки разделов, ни названия игр; без подсказки меню — просто цветные
-  // плитки. Дальше голос ведут сами экраны (буква/слово по тапу).
-  const greetedRef = useRef(false);
+  // Приветствие голосом убрано по запросу владельца (2026-10-27): при запуске
+  // приложение должно быть тихим, первый звук — только осознанное действие
+  // ребёнка. Задания на экранах по-прежнему озвучиваются (это не приветствие).
 
   // Догрузка чанков экранов в фоне. В веб-сборке включены async routes
   // (`app.json` → expo-router.asyncRoutes): каждый маршрут — отдельный чанк,
@@ -401,11 +399,6 @@ export default function HomeScreen() {
   useFocusEffect(
     useCallback(() => {
       refreshAll();
-      if (greetedRef.current) return;
-      greetedRef.current = true;
-      // Задержка — чтобы не спорить со звуком старта (initAudio) и диалогами
-      const timer = setTimeout(() => Speech.speak('Привет! Выбери игру'), 900);
-      return () => clearTimeout(timer);
     }, [refreshAll]),
   );
 

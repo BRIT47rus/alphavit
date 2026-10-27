@@ -60,6 +60,7 @@ import { useTimers } from '../hooks/useTimers';
 import { LETTER_COLORS } from '../utils/studyColors';
 import { readableTextOn } from '../utils/contrast';
 import { playSfx, refreshSoundSettings, type SoundName } from '../utils/sounds';
+import * as Haptics from 'expo-haptics';
 import { playLoop, type LoopHandle } from '../utils/audioEngine';
 import { onPlatformPause } from '../utils/yandex';
 import { APP_THEME } from '../utils/theme';
@@ -446,6 +447,13 @@ const SOFT_START_DELAY_MS = 600;
  */
 const IDLE_SLOW_MS = 3000;
 const IDLE_PAUSE_MS = 6000;
+/**
+ * Пауза между тактильными «щелчками» при рулении, мс.
+ * Звук руления убран (2026-10-27), вибрация осталась — но impactAsync
+ * вызывается на каждый pointermove, и без паузы вместо «щелчка» получается
+ * непрерывный гул. 200 мс = максимум ~5 откликов в секунду на быстром свайпе.
+ */
+const TURN_HAPTIC_MS = 200;
 /** 3.3: на каком расстоянии (клетки) кот «близко» и когда мяукает предупреждение */
 const CAT_ALARM_DIST = 2;
 const CAT_WARN_DIST = 3;
@@ -2301,6 +2309,8 @@ export default function SnakeScreen() {
   // 2.4/3.5: когда был последний ввод (джойстик/холст/ПКМ) —
   // голос-подсказка «Ищи букву X» каждые 5 с бездействия и idle-пауза
   const lastInputAtRef = useRef(Date.now());
+  // 2026-10-27: пауза между тактильными откликами руления (см. TURN_HAPTIC_MS)
+  const lastTurnHapticAtRef = useRef(0);
   // 3.3: «Кот близко!» озвучивается один раз за раунд (обнуляется в applyRound)
   const catWarnedRef = useRef(false);
 
@@ -3251,10 +3261,16 @@ export default function SnakeScreen() {
       if (diff > Math.PI * 0.75) return; // резкий разворот запрещён
       angleRef.current = newAngle;
       headAngleShared.value = newAngle; // глаза головы следят на worklet-е
+      // Звук руления убран по запросу владельца (2026-10-27): «click» на каждый
+      // значимый поворот при активном свайпе сливался в треск. Вибрация осталась,
+      // но с паузой TURN_HAPTIC_MS — иначе impactAsync шёл на каждый pointermove
+      // и давал непрерывный гул вместо тактильного «щелчка».
       if (diff >= 0.12) {
-        // озвучка/клик только на значимом повороте (>~7°) — иначе
-        // непрерывное руление заваливало бы «click» на каждый move
-        playSfx('click'); // лёгкая вибрация уже внутри playSfx
+        const now = Date.now();
+        if (now - lastTurnHapticAtRef.current > TURN_HAPTIC_MS) {
+          lastTurnHapticAtRef.current = now;
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        }
       }
     },
     [gameState, showCard, resetHint, focused, bonusModal, tickEnabled, tickAccum],

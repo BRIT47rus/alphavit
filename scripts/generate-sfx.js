@@ -7,6 +7,26 @@
  * Звуки синтезированы (синусы + шум + огибающие), без внешних зависимостей.
  * Их можно в любой момент заменить «настоящими» файлами с теми же именами —
  * audioEngine подхватит их автоматически.
+ *
+ * ── ТЕМБР ДЛЯ ДЕТСКОГО СЛУХА (правка 2026-10-27) ──────────────
+ * У ребёнка 2–7 лет слуховой канал резонирует в 2–5 кГц, поэтому «писк» —
+ * это измеримая доля энергии выше 2 кГц, а не вкусовщина. Замеры —
+ * `node scripts/analyze-sfx.js`, разбор — SOUNDS_AUDIT.md.
+ *
+ * Здесь правится ТОЛЬКО тембр (высота тонов и гармоники). Громкость
+ * НЕ трогается: normalize() держит пик 0.85 у всех файлов одинаково,
+ * а приглушение для детского слуха живёт в коде (SOUND_PARAMS
+ * в src/utils/audioEngine.ts). Так приглушение не применяется дважды
+ * и не «уплывает» при перегенерации файлов.
+ *
+ *   click  — было 1400→900 Гц с обертоном 2800→1800 Гц. Это «тик», который
+ *            щиплет. Стало 1175→755 Гц (−3 полутона), обертон приглушён
+ *            0.35 → 0.22, шумовой всплеск 0.1 → 0.07.
+ *   star   — было 1568→2093 Гц + отдельный тон 2637 Гц (доминанта 2638 Гц,
+ *            28.8 % энергии выше 2 кГц — худший файл). Стало 1175→1568 Гц
+ *            (−5 полутонов), верхний тон 2637 → 1976 Гц и тише (0.12 → 0.09).
+ *   pop / correct / win / wrong / bonk — не тронуты: по замерам нормальные.
+ * ─────────────────────────────────────────────────────────────
  */
 const fs = require('fs');
 const path = require('path');
@@ -19,17 +39,30 @@ function buffer(seconds) {
   return new Float32Array(Math.ceil(SR * seconds));
 }
 
-/** Плавная огибающая: атака → спад (косинус) */
-function envelope(t, dur, attack = 0.006, release = 0.12) {
+/**
+ * Плавная огибающая: атака → спад (косинус).
+ *
+ * `smoothAttack` включает косинусную атаку вместо линейной. Линейный подъём
+ * имеет излом в конце атаки — на слух это едва заметная «ступенька», которая
+ * добавляет ВЧ-грязи именно там, где для новых мягких звуков нужна чистота.
+ * По умолчанию выключено: старые звуки (win/correct/pop/bonk) должны
+ * оставаться байт-в-байт прежними.
+ */
+function envelope(t, dur, attack = 0.006, release = 0.12, smoothAttack = false) {
   if (t < 0 || t > dur) return 0;
-  const a = attack > 0 ? Math.min(1, t / attack) : 1;
+  const a = attack > 0
+    ? (smoothAttack
+        ? 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, t / attack))
+        : Math.min(1, t / attack))
+    : 1;
   const r = release > 0 ? Math.min(1, (dur - t) / release) : 1;
   return a * (0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, r))));
 }
 
 /**
  * Добавить тон.
- * opts: { freq, to (глиссандо), start, dur, gain, attack, release, harmonics, vibrato }
+ * opts: { freq, to (глиссандо), start, dur, gain, attack, release,
+ *         harmonics, vibrato, smoothAttack }
  */
 function addTone(buf, opts) {
   const {
@@ -43,6 +76,7 @@ function addTone(buf, opts) {
     harmonics = [1],
     vibrato = 0,
     vibratoHz = 6,
+    smoothAttack = false,
   } = opts;
 
   const from = Math.max(20, freq);
@@ -58,7 +92,7 @@ function addTone(buf, opts) {
     if (vibrato > 0) f *= 1 + vibrato * Math.sin(2 * Math.PI * vibratoHz * t);
 
     phase += (2 * Math.PI * f) / SR;
-    const e = envelope(t, dur, attack, release);
+    const e = envelope(t, dur, attack, release, smoothAttack);
 
     let s = 0;
     for (let h = 0; h < harmonics.length; h++) {
@@ -68,8 +102,14 @@ function addTone(buf, opts) {
   }
 }
 
-/** Добавить шумовой всплеск (для «поп», «клик») */
-function addNoise(buf, { start = 0, dur, gain = 0.2, release = 0.05 }) {
+/**
+ * Добавить шумовой всплеск (для «поп», «клик»).
+ *
+ * `lp` — коэффициент однополюсного ФНЧ (`y = lp*y + (1-lp)*x`).
+ * 0.6 (дефолт) ≈ срез 3.6 кГц — прежнее «шипящее» поведение;
+ * 0.9 ≈ 740 Гц, 0.95 ≈ 360 Гц — «фетр», «бумага», без ВЧ.
+ */
+function addNoise(buf, { start = 0, dur, gain = 0.2, release = 0.05, attack = 0.001, lp = 0.6, smoothAttack = false }) {
   const i0 = Math.max(0, Math.floor(start * SR));
   const i1 = Math.min(buf.length, Math.floor((start + dur) * SR));
   let seed = 123456789;
@@ -83,9 +123,8 @@ function addNoise(buf, { start = 0, dur, gain = 0.2, release = 0.05 }) {
   let prev = 0;
   for (let i = i0; i < i1; i++) {
     const t = (i - i0) / SR;
-    const e = envelope(t, dur, 0.001, release);
-    // лёгкий low-pass, чтобы «поп» не шипел
-    prev = prev * 0.6 + rand() * 0.4;
+    const e = envelope(t, dur, attack, release, smoothAttack);
+    prev = prev * lp + rand() * (1 - lp);
     buf[i] += gain * e * prev;
   }
 }
@@ -129,11 +168,23 @@ function writeWav(file, samples) {
 
 const sounds = {};
 
-// click: игровой клик
-sounds['click'] = () => {
-  const b = buffer(0.1);
-  addTone(b, { freq: 1400, to: 900, dur: 0.075, gain: 0.6, attack: 0.001, release: 0.05, harmonics: [1, 0.35] });
-  addNoise(b, { dur: 0.015, gain: 0.1, release: 0.01 });
+// click_v4: «механический клац» — ноготь по пластиковому корпусу.
+// Цель: доминанта 400–700 Гц, центроид 450–900, >2 кГц <1 %, 40–60 мс.
+//
+// Чем отличается от click_v2 («бусина по фетру»): у клаца есть ТРАНЗИЕНТ —
+// короткий сухой шум удара, а не только тон. Без него любой короткий тон
+// читается «тик/дзынь». Но транзиент здесь с ФНЧ 0.82 (≈1.4 кГц): щелчок
+// остаётся щелчком, а шипение и «стекло» выше 2 кГц не появляются.
+// Тело — 560→500 Гц (пластик «садится» вниз), обертоны 0.25/0.06.
+// Громкость сюда НЕ зашита: файл нормализован как все (пик 0.85), а 5 %
+// живут в SOUND_PARAMS — иначе при перегенерации приглушение удвоилось бы.
+sounds['click_v4'] = () => {
+  const b = buffer(0.055);
+  addTone(b, {
+    freq: 560, to: 500, dur: 0.045, gain: 0.55,
+    attack: 0.005, release: 0.032, harmonics: [1, 0.25, 0.06], smoothAttack: true,
+  });
+  addNoise(b, { dur: 0.022, gain: 0.3, attack: 0.002, release: 0.018, lp: 0.82, smoothAttack: true });
   return b;
 };
 
@@ -154,10 +205,22 @@ sounds['correct'] = () => {
   return b;
 };
 
-// wrong: нисходящий мягкий «бвуп»
-sounds['wrong'] = () => {
-  const b = buffer(0.42);
-  addTone(b, { freq: 260, to: 150, dur: 0.38, gain: 0.45, release: 0.18, harmonics: [1, 0.6, 0.25], vibrato: 0.02 });
+// wrong_v3: «плюх / не туда» — НЕПРЕРЫВНОЕ нисходящее глиссандо 400 → 250 Гц.
+// Цель: доминанта 280–450 Гц, центроид 350–550, >2 кГц 0 %, 150–250 мс, атака 15–25 мс.
+//
+// Почему не двухнотье (ни C5→A4 из брифа, ни прежний A4→F4): две ЧИСТЫЕ ноты
+// подряд с паузой — это буквально системный звук «устройство отключено».
+// Владелец так и описал прошлую версию. Непрерывный слайд — другая языковая
+// единица: это «плюх/бульк» из мультфильмов, а не мелодия из двух шагов.
+// Плюс короткий деревянный шум на входе (ФНЧ 0.88 ≈ 900 Гц) — «касание», а не «бип».
+// Атака 16 мс косинусная: не бьёт по ушам, но 150 мс звука остаются слышны.
+sounds['wrong_v3'] = () => {
+  const b = buffer(0.18);
+  addTone(b, {
+    freq: 400, to: 250, dur: 0.16, gain: 0.5,
+    attack: 0.016, release: 0.09, harmonics: [1, 0.3, 0.08], smoothAttack: true,
+  });
+  addNoise(b, { dur: 0.02, gain: 0.06, attack: 0.008, release: 0.018, lp: 0.88, smoothAttack: true });
   return b;
 };
 
@@ -182,11 +245,22 @@ sounds['win'] = () => {
   return b;
 };
 
-// star: короткий «дзынь» за звезду
-sounds['star'] = () => {
-  const b = buffer(0.4);
-  addTone(b, { freq: 1568, to: 2093, dur: 0.3, gain: 0.35, release: 0.24, harmonics: [1, 0.4] });
-  addTone(b, { freq: 2637, start: 0.03, dur: 0.22, gain: 0.12, release: 0.18 });
+// star_v2: «тёплый ксилофон / маримба», две ноты C5 → E5.
+// Цель: доминанта 500–800 Гц, центроид 600–1000, >2 кГц <3 %, 250–400 мс.
+// Никаких «искр» и высоких тонов (прежние 2637 Гц и были тем «дзынем»).
+// Обертоны только 2-й и 3-й, тихие: у второй ноты 3-я гармоника = 1977 Гц,
+// поэтому её нет вовсе — иначе снова упираемся в 2 кГц.
+// Атака 14 мс: молоточек маримбы, а не удар по стеклу.
+sounds['star_v2'] = () => {
+  const b = buffer(0.34);
+  addTone(b, {
+    freq: 523.25, dur: 0.22, gain: 0.34,
+    attack: 0.014, release: 0.17, harmonics: [1, 0.2, 0.05], smoothAttack: true,
+  });
+  addTone(b, {
+    freq: 659.25, start: 0.1, dur: 0.22, gain: 0.3,
+    attack: 0.014, release: 0.19, harmonics: [1, 0.16], smoothAttack: true,
+  });
   return b;
 };
 

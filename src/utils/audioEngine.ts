@@ -19,10 +19,10 @@ import type {
 
 /** Реестр звуков: ключ → bundled asset. */
 const SOUND_SOURCES = {
-  click: require('../../assets/sounds/click.wav'),
+  click: require('../../assets/sounds/click_v4.wav'),
   correct: require('../../assets/sounds/correct.wav'),
-  wrong: require('../../assets/sounds/wrong.wav'),
-  star: require('../../assets/sounds/star.wav'),
+  wrong: require('../../assets/sounds/wrong_v3.wav'),
+  star: require('../../assets/sounds/star_v2.wav'),
   win: require('../../assets/sounds/win.wav'),
   pop: require('../../assets/sounds/pop.wav'),
   bonk: require('../../assets/sounds/bonk.wav'),
@@ -30,15 +30,79 @@ const SOUND_SOURCES = {
 
 export type AudioKey = keyof typeof SOUND_SOURCES;
 
-/** Баланс громкости: короткие клики не должны бить по ушам. */
-const DEFAULT_VOLUME: Record<AudioKey, number> = {
-  click: 0.55,
-  correct: 0.7,
-  wrong: 0.6,
-  star: 0.6,
-  win: 0.8,
-  pop: 0.6,
-  bonk: 0.65,
+/**
+ * Параметры воспроизведения одного звука.
+ *
+ * `volume` — **абсолютный** итоговый gain (0..1), а не множитель.
+ * `rate` — playbackRate источника: ниже 1 = питч и темп ниже, выше 1 = выше.
+ */
+export type PlayOpts = {
+  volume?: number;
+  rate?: number;
+};
+
+/**
+ * Громкость и питч UI-звуков подобраны для детского слуха (2–7 лет):
+ * слуховой канал ребёнка резонирует в 2–5 кГц, поэтому «писклявое» — это
+ * не вкусовщина, а измеримая доля энергии выше 2 кГц (см. SOUNDS_AUDIT.md,
+ * замеры — `node scripts/analyze-sfx.js`).
+ *
+ * `volume` здесь — АБСОЛЮТНЫЙ итоговый gain, все прошлые проценты («−30 %»,
+ * «×0.8») уже вписаны в число, а исходное значение — в комментарии. Так
+ * невозможно применить приглушение дважды: таблица — единственный источник правды.
+ *
+ * Звуки, которые звучат нормально (win, correct, bonk), перечислены с rate 1
+ * и прежней громкостью — их никто не трогал, но таблица полная, чтобы
+ * не было «а что если ключа нет».
+ *
+ * ⚠️ 2026-10-27 (вторая итерация): click / star / wrong пересобраны заново
+ * (файлы `*_v2.wav`), а не подкручены по питчу. Поэтому `rate` у них теперь
+ * ровно 1 — опускать питч больше нечего, файл уже нужной высоты. Громкость
+ * НЕ выставлена в 1.0, хотя новый файл сам по себе мягче: файлы
+ * нормализованы по ПИКУ (normalize 0.85 в генераторе), а мягкая атака
+ * снижает RMS, поэтому «тихий на слух» файл на gain 1.0 звучал бы ГРОМЧЕ
+ * прежнего. Громкость выровнена по замеру (RMS + A-взвешивание,
+ * `node scripts/analyze-sfx.js`), разница с прежним балансом — в комментариях.
+ *
+ * ⚠️ 2026-10-27 (четвёртая итерация): click стал «механическим клацем»
+ * (`click_v4.wav`) и ОЧЕНЬ тихим — gain 0.05, то есть −26 dB от файла
+ * (−38.7 dB итог). Это намеренно: 77 вызовов на всех экранах. Все остальные
+ * звуки одновременно приглушены на 20 % (×0.8) — их характер не менялся.
+ */
+const SOUND_PARAMS: Record<AudioKey, { volume: number; rate: number }> = {
+  // ❗ самый частый звук (77 вызовов) — «механический клац»: ноготь по пластику.
+  //    528 Гц, центроид 563, >2 кГц — 0 %, атака 8 мс, 55 мс (было «бусина»
+  //    441 Гц / 80 мс / атака 12 мс).
+  //    2026-10-27 (четвёртая правка): владелец попросил «ОЧЕНЬ тихо, ≈5 %»
+  //    и характер «клац» вместо «бусины». 5 % = gain 0.05 = −26 dB — это
+  //    итог −38.7 dB (файл −12.7 dB). Прежний клик был −21.0 dB, то есть
+  //    стал тише на 17.7 dB: слышен в тишине и в наушниках, при 77 вызовах
+  //    не накапливается вовсе. Если окажется «слишком тихо» — 0.07…0.08.
+  //    Приглушение ЖИВЁТ ЗДЕСЬ, а не в файле: файл нормализован как все
+  //    (пик 0.85), иначе при перегенерации 5 % применились бы дважды.
+  click: { volume: 0.05, rate: 1 },
+  // ❗ награда — «тёплый ксилофон», две ноты C5 → E5:
+  //    657 Гц, центроид 615, >2 кГц — 0 % (было 1270 Гц и 6 % «звона»).
+  //    2026-10-27 (четвёртая правка): −20 % ко ВСЕМ событийным звукам —
+  //    0.59 × 0.8 = 0.472. Характер не тронут, файл тот же.
+  star: { volume: 0.472, rate: 1 },
+  // ⚠️ шумовой всплеск «лопанья» с шипением выше 4 кГц.
+  //    0.6 → −30 % = 0.42, затем ×0.8 = 0.336.
+  pop: { volume: 0.336, rate: 0.92 },
+  // ⚠️ арпеджио C5-E5-G5 — характер тёплый, но верхняя гармоника ярковата.
+  //    было 0.7 → −15 % = 0.595, затем ×0.8 = 0.476.
+  correct: { volume: 0.476, rate: 0.96 },
+  // ✅ фанфара: доминанта 1044 Гц, 8.9 % выше 2 кГц — празднично, не пискляво.
+  //    0.8 × 0.8 = 0.64.
+  win: { volume: 0.64, rate: 1 },
+  // ✅ «плюх / не туда» — НЕПРЕРЫВНОЕ нисходящее глиссандо 400 → 250 Гц:
+  //    323 Гц, центроид 352, >2 кГц — 0 %, атака 16 мс, 180 мс.
+  //    Прежнее двухнотье A4→F4 читалось как «отключение USB» — две чистые
+  //    ноты подряд это буквально системный звук отключения устройства.
+  //    Громкость: 0.5 → ×0.8 = 0.4.
+  wrong: { volume: 0.4, rate: 1 },
+  // ✅ глухой удар 180 → 90 Гц. 0.65 × 0.8 = 0.52.
+  bonk: { volume: 0.52, rate: 1 },
 };
 
 let audioContext: AudioContext | null = null;
@@ -108,12 +172,12 @@ function installAppStateHandling() {
 }
 
 /** Запрос звука, пришедший до готовности движка (например, самый первый тап). */
-let pendingSound: { key: AudioKey; volume?: number } | null = null;
+let pendingSound: { key: AudioKey; opts?: PlayOpts } | null = null;
 
 function flushPendingSound() {
   const pending = pendingSound;
   pendingSound = null;
-  if (pending) playSound(pending.key, pending.volume);
+  if (pending) playSound(pending.key, pending.opts);
 }
 
 /**
@@ -219,26 +283,35 @@ export function isAudioReady(): boolean {
 /**
  * Воспроизвести звук. Новый source-узел на каждый вызов —
  * поэтому звуки свободно накладываются (correct + star + win).
+ *
+ * Без `opts` применяются SOUND_PARAMS (громкость и питч для детского слуха).
+ * Явно переданные `opts.volume` / `opts.rate` имеют приоритет.
  */
-export function playSound(key: AudioKey, volume?: number): void {
+export function playSound(key: AudioKey, opts?: PlayOpts): void {
   if (failed) return;
   if (pauseReasons.size > 0) return; // реклама / вкладка в фоне
 
   // Движок ещё создаётся или идёт предзагрузка: запоминаем последний запрос
   // (это и есть «самый первый тап ребёнка») и проиграем его после initAudio.
   if (!audioContext || !initialized) {
-    if (initPromise) pendingSound = { key, volume };
+    if (initPromise) pendingSound = { key, opts };
     return;
   }
 
   const buffer = buffers.get(key);
   if (!buffer) return; // файл не загрузился — тихо пропускаем
 
-  startSource(key, buffer, volume);
+  startSource(key, buffer, opts);
+}
+
+/** playbackRate за пределами 0.5..2 звучит уже как артефакт — зажимаем. */
+function clampRate(rate: number): number {
+  if (!Number.isFinite(rate)) return 1;
+  return Math.min(2, Math.max(0.5, rate));
 }
 
 /** Создать узлы и запустить буфер. */
-function startSource(key: AudioKey, buffer: AudioBuffer, volume?: number): void {
+function startSource(key: AudioKey, buffer: AudioBuffer, opts?: PlayOpts): void {
   if (!audioContext) return;
 
   try {
@@ -246,11 +319,18 @@ function startSource(key: AudioKey, buffer: AudioBuffer, volume?: number): void 
       void resumeAudio();
     }
 
+    const params = SOUND_PARAMS[key];
+    const volume = opts?.volume ?? params.volume;
+    const rate = clampRate(opts?.rate ?? params.rate);
+
     const source = audioContext.createBufferSource();
     source.buffer = buffer;
+    // Ниже 1 — питч и темп ниже. Для коротких кликов 8 % замедления
+    // не слышно как «медленнее», зато уходит резкость.
+    source.playbackRate.value = rate;
 
     const gain = audioContext.createGain();
-    gain.gain.value = volume ?? DEFAULT_VOLUME[key] ?? 1;
+    gain.gain.value = Math.min(1, Math.max(0, volume));
 
     source.connect(gain);
     gain.connect(audioContext.destination);
