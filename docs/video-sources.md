@@ -25,7 +25,10 @@ Browser совместимо), `moov` в начале файла (**faststart** 
 ## Событийные видео — `assets/images/events/` (9 шт.)
 
 **Сжаты** (сумма была 6.15 MB > бюджета 5 MB). Оригиналы — нетронутые в
-`assets/images/events/originals/` (в `.gitignore`, для отката).
+`assets/images/events/originals/` (для отката).
+⚠ на 2026-10-28 папка **в git** (9 файлов, 5.85 MB по `git ls-files`),
+а не в `.gitignore` — это противоречит строке ниже; решение
+(сохранить/удалить/добавить в `.gitignore`) — Wave 1, вопрос владельца Q5.
 
 ```
 ffmpeg -i originals/XX.mp4 -map 0:v -map_metadata -1 \

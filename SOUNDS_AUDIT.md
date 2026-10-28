@@ -16,7 +16,7 @@
 - **Файлы синтезированы** скриптом `scripts/generate-sfx.js` (синусы + шум +
   огибающие, детерминированно). «Файл-фикс» здесь — это правка параметров синтеза
   и перегенерация, а не ffmpeg: изменение воспроизводимо и лежит в git как код.
-- **`ffmpeg` на машине не установлен** (`where.exe ffmpeg` → не найден).
+- **`ffmpeg` установлен с 2026-10-27** (9.0.2, Gyan.WinGet; `ffprobe` тоже в PATH — использовался для аудита музыки и букв в ревью 5).
 
 **Бриф 2** просил сгенерировать новые семплы через SoundsFree / SoundSFX / AI.
 **Эти сервисы из среды агента недоступны** (нет аккаунта, нет ключа, нет браузерной
@@ -51,7 +51,7 @@
 
 | Файл | Ключ `playSfx` | Длит. | Атака | Доминанта | Онсет | Центроид | >2 кГц | Громк. | Вызовов |
 |---|---|---|---|---|---|---|---|---|---|
-| `click_v4.wav` | `'click'` | 55 ms | **8 ms** | **528 Hz** | 599 Hz | **563 Hz** | **0.0 %** | −12.7 dB | **77** |
+| `click_v4.wav` | `'click'` | 55 ms | **8 ms** | **528 Hz** | 599 Hz | **563 Hz** | **0.0 %** | −12.7 dB | **82** (81 вызов + 1 в комментарии; grep, 2026-10-28) |
 | `star_v2.wav` | `'star'` | 340 ms | **13 ms** | **657 Hz** | 546 Hz | **615 Hz** | **0.0 %** | −13.3 dB | 24 |
 | `wrong_v3.wav` | `'wrong'` | 180 ms | **16 ms** | **323 Hz** | 421 Hz | **352 Hz** | **0.0 %** | −13.6 dB | 11 |
 | `pop.wav` | `'pop'` | 160 ms | 11 ms | 441 Hz | 1529 Hz | 1324 Hz | 12.5 % | −16.9 dB | 2 |
@@ -75,12 +75,12 @@ bonk      100.0 |  0.0 |  0.0 |  0.0 |  0.0
 
 | Ключ | Экраны |
 |---|---|
-| `click` | все 15: `index`, `study`, `bubbles`, `build-word`, `game`, `match3`, `memory`, `missing-letter`, `mosaic`, `parent-zone`, `snake`, `syllables`, `trace-letter`, `word-album`, `zaitsev-cubes` |
+| `click` | все 16: `index`, `study`, `bubbles`, `build-sentence`, `build-word`, `game`, `match3`, `memory`, `missing-letter`, `mosaic`, `parent-zone`, `snake`, `trace-letter`, `word-album`, `zaitsev-cubes`, компоненты (`study/FilterBar`, `MusicButton`) |
 | `star` | `bubbles`, `build-word`, `game`, `match3`, `memory`, `mosaic`, `parent-zone`, `snake`, `trace-letter`, `zaitsev-cubes` |
-| `win` | `bubbles`, `build-word`, `match3`, `memory`, `mosaic`, `snake`, `study`, `syllables`, `trace-letter`, `zaitsev-cubes` |
+| `win` | `bubbles`, `build-sentence`, `build-word`, `match3`, `memory`, `mosaic`, `snake`, `study`, `trace-letter`, `zaitsev-cubes` |
 | `wrong` | `bubbles`, `build-word`, `game`, `match3`, `memory`, `missing-letter`, `parent-zone`, `snake` |
 | `correct` | `bubbles`, `build-word`, `game`, `memory`, `missing-letter`, `mosaic`, `snake`, `zaitsev-cubes` |
-| `pop` | `match3`, `syllables` |
+| `pop` | `match3` (1 вызов; `syllables` удалён 2026-10-27) |
 | `bonk` | `snake` |
 
 **Вывод по п. 3.4 брифа:** других ключей нет. Все 77 «кликов» — это `'click'`,
