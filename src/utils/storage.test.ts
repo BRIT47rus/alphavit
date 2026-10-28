@@ -2,10 +2,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   addStars,
+  getCachedBestScores,
   getBestScores,
   getStars,
   incrementBestScore,
+  preloadBestScores,
   resetAllProgress,
+  resetBestScores,
 } from './storage';
 
 // Облако в тестах не нужно: `yandex.ts` тянет audioEngine (нативный модуль).
@@ -49,6 +52,40 @@ describe('рекорды', () => {
 
     const best = await getBestScores();
     expect(best.buildWords).toBe(2);
+  });
+});
+
+describe('синхронный кэш рекордов', () => {
+  it('preloadBestScores читает хранилище в кэш, доступный синхронно', async () => {
+    await AsyncStorage.setItem('@alphabet_best', JSON.stringify({ buildSentences: 5 }));
+
+    await preloadBestScores();
+
+    expect(getCachedBestScores().buildSentences).toBe(5);
+  });
+
+  it('getBestScores на пустом хранилище кэширует пустой объект', async () => {
+    await preloadBestScores();
+
+    expect(getCachedBestScores()).toEqual({});
+  });
+
+  it('incrementBestScore обновляет кэш после записи', async () => {
+    await preloadBestScores();
+    expect(getCachedBestScores().buildSentences ?? 0).toBe(0);
+
+    const next = await incrementBestScore('buildSentences', 1);
+
+    expect(next).toBe(1);
+    expect(getCachedBestScores().buildSentences).toBe(1);
+  });
+
+  it('resetBestScores обнуляет кэш', async () => {
+    await incrementBestScore('buildSentences', 2);
+
+    await resetBestScores();
+
+    expect(getCachedBestScores()).toEqual({});
   });
 });
 

@@ -250,6 +250,7 @@ export type BestScores = {
   match3Score?: number; // 3 в ряд — макс. очков
   bubblesScore?: number; // Шарики — макс. очков
   buildWords?: number; // Собери слово — всего собрано
+  buildSentences?: number; // Собери предложение — всего собрано
   missingLetters?: number; // Буква потерялась — всего угадано
   missingStreak?: number; // Буква потерялась — макс. серия подряд
   traceLetters?: number; // Обведи букву — всего обведено
@@ -258,13 +259,31 @@ export type BestScores = {
   zaitsevWords?: number; // Кубики Зайцева — всего слов прочитано
 };
 
+/** Синхронный кэш рекордов: стартовый уровень «Собери предложение» выбирается
+ *  в первом кадре (по 2 или по 3 слова — какой пул раздавать), а AsyncStorage
+ *  асинхронный. Обновляется в каждом чтении/записи ниже; греется в
+ *  `preloadBestScores()` из `_layout` до первого экрана. */
+let cachedBestScores: BestScores | null = null;
+
+/** Рекорды из кэша (пустой объект — ещё ни разу не читали). */
+export function getCachedBestScores(): BestScores {
+  return cachedBestScores ?? {};
+}
+
+/** Прогреть кэш рекордов до первого экрана: fire-and-forget из `_layout`. */
+export async function preloadBestScores(): Promise<void> {
+  await getBestScores();
+}
+
 export async function getBestScores(): Promise<BestScores> {
   try {
     const raw = await AsyncStorage.getItem(BEST_KEY);
-    if (!raw) return {};
-    return JSON.parse(raw);
+    const parsed: BestScores = raw ? JSON.parse(raw) : {};
+    cachedBestScores = parsed;
+    return parsed;
   } catch {
-    return {};
+    // Чтение сорвалось — отдаём старый кэш, если он есть (свежее пустого).
+    return cachedBestScores ?? {};
   }
 }
 
@@ -282,6 +301,7 @@ export async function updateBestScore<K extends keyof BestScores>(
 
   if (shouldUpdate) {
     scores[key] = value;
+    cachedBestScores = scores; // кэш синхронен с хранилищем после каждой записи
     await AsyncStorage.setItem(BEST_KEY, JSON.stringify(scores));
     return { updated: true, current: value };
   }
@@ -296,11 +316,13 @@ export async function incrementBestScore<K extends keyof BestScores>(
   const current = (scores[key] as number) ?? 0;
   const next = current + delta;
   scores[key] = next;
+  cachedBestScores = scores; // кэш синхронен с хранилищем после каждой записи
   await AsyncStorage.setItem(BEST_KEY, JSON.stringify(scores));
   return next;
 }
 
 export async function resetBestScores(): Promise<void> {
+  cachedBestScores = null; // иначе после сброса уровень «Собери предложения» останется высоким
   await AsyncStorage.removeItem(BEST_KEY);
   await markResetAt();
   scheduleCloudSync();
@@ -339,6 +361,9 @@ const RESET_KEEP_KEYS = new Set<string>([
  * обещал «весь прогресс будет стёрт»).
  */
 export async function resetAllProgress(): Promise<void> {
+  // Кэш рекордов тоже сбрасываем: иначе после общего сброса «Собери
+  // предложение» продолжит раздавать 3-словные из устаревшего уровня.
+  cachedBestScores = null;
   try {
     const keys = await AsyncStorage.getAllKeys();
     const toRemove = keys.filter((key) => key.startsWith(KEY_PREFIX) && !RESET_KEEP_KEYS.has(key));

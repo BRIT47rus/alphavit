@@ -146,6 +146,7 @@ export default function TrophiesScreen() {
     (best.match3Score ?? 0) > 0 ||
     (best.bubblesScore ?? 0) > 0 ||
     (best.buildWords ?? 0) > 0 ||
+    (best.buildSentences ?? 0) > 0 ||
     (best.missingLetters ?? 0) > 0 ||
     (best.traceLetters ?? 0) > 0;
 
@@ -528,6 +529,33 @@ export default function TrophiesScreen() {
                     numberOfLines={2}
                   >
                     Слов собрано
+                  </Text>
+                </View>
+              )}
+
+              {(best.buildSentences ?? 0) > 0 && (
+                <View
+                  style={[
+                    styles.recordCard,
+                    {
+                      paddingVertical: recordCardPaddingV,
+                      borderRadius: recordCardRadius,
+                      marginBottom: recordMarginBottom,
+                      borderWidth: recordBorderW,
+                    },
+                  ]}
+                >
+                  <Text style={{ fontSize: recordEmojiSize }}>📝</Text>
+                  <Text
+                    style={[styles.recordValue, { fontSize: recordValueSize, marginTop: r.s(2) }]}
+                  >
+                    {best.buildSentences}
+                  </Text>
+                  <Text
+                    style={[styles.recordLabel, { fontSize: recordLabelSize }]}
+                    numberOfLines={2}
+                  >
+                    Предложений собрано
                   </Text>
                 </View>
               )}

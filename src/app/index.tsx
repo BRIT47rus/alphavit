@@ -53,6 +53,13 @@ const GAMES: GameEntry[] = [
   { id: 'game', title: 'Найди букву', emoji: '🎮', color: APP_THEME.accentRed, route: '/game' },
   { id: 'build-word', title: 'Собери слово', emoji: '🧱', color: APP_THEME.accentDeepOrange, route: '/build-word' },
   {
+    id: 'build-sentence',
+    title: 'Собери предложение',
+    emoji: '📝',
+    color: APP_THEME.accentTangerine,
+    route: '/build-sentence',
+  },
+  {
     id: 'missing-letter',
     title: 'Буква потерялась',
     emoji: '❓',
@@ -93,7 +100,7 @@ type CategoryDef = {
 const GAME_CATEGORIES: CategoryDef[] = [
   { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'trace-letter'] },
   { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'mosaic', 'memory', 'snake'] },
-  { emoji: '📖', label: 'Читаем', gameIds: ['build-word', 'zaitsev-cubes'] },
+  { emoji: '📖', label: 'Читаем', gameIds: ['build-word', 'build-sentence', 'zaitsev-cubes'] },
 ];
 
 // ─── Маппинг рекордов для игр ───────────────────────────
@@ -102,6 +109,7 @@ const BEST_SCORE_KEY: Record<string, keyof BestScores> = {
   match3: 'match3Score',
   game: 'gameStreak',
   'build-word': 'buildWords',
+  'build-sentence': 'buildSentences',
   'missing-letter': 'missingLetters',
   memory: 'memoryMoves',
   'trace-letter': 'traceLetters',
@@ -117,6 +125,7 @@ const GAME_HINTS: Record<string, string> = {
   match3: 'Собирай три в ряд',
   game: 'Найди нужную букву',
   'build-word': 'Собери слово из букв',
+  'build-sentence': 'Сложи слова по порядку — получится предложение',
   'missing-letter': 'Угадай пропущенную букву',
   memory: 'Найди пары карточек',
   'trace-letter': 'Обведи букву пальцем',

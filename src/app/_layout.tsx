@@ -12,6 +12,7 @@ import { loadMusicSettings, startMusic, stopMusic } from '../utils/musicPlayer';
 import { MusicProvider } from '../contexts/MusicContext';
 import { initYandexSDK, markGameReady, setGameplayScreen } from '../utils/yandex';
 import { bootstrapCloudProgress } from '../utils/cloudSave';
+import { preloadBestScores } from '../utils/storage';
 import { trackClientError } from '../utils/analytics';
 import { APP_THEME } from '../utils/theme';
 import { SIZES } from '../utils/sharedStyles';
@@ -27,6 +28,7 @@ const GAMEPLAY_ROUTES = new Set([
   'match3',
   'game',
   'build-word',
+  'build-sentence',
   'missing-letter',
   'memory',
   'trace-letter',
@@ -75,6 +77,11 @@ export default function RootLayout() {
           // читается до первого экрана, чтобы кнопка в шапке не мигала.
           loadMusicSettings(),
         ]);
+        // Рекорды — в синхронный кэш: стартовый уровень «Собери предложение»
+        // (по 2 или по 3 слова) выбирается в первом кадре экрана. Греем после
+        // облачного бутстрапа: если облако привезло прогресс, кэш получит
+        // уже актуальное значение. Не ждём — экран меню и так грузится дольше.
+        void preloadBestScores();
         if (alive) setStorageFailed(!cloudOk);
         // Музыка сквозная: стартует один раз и живёт через все экраны.
         // На вебе контекст suspended до первого тапа — трек начнёт звучать
@@ -158,6 +165,7 @@ export default function RootLayout() {
               <Stack.Screen name="match3" />
               <Stack.Screen name="game" />
               <Stack.Screen name="build-word" />
+              <Stack.Screen name="build-sentence" />
               <Stack.Screen name="missing-letter" />
               <Stack.Screen name="memory" />
               <Stack.Screen name="trace-letter" />
