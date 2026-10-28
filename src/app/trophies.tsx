@@ -1,8 +1,9 @@
 import GradientBackground from '../components/GradientBackground';
 import MusicButton from '../components/MusicButton';
+import BackButton from '../components/BackButton';
 import React, { useCallback, useRef, useState } from 'react';
 import { Speech } from '../utils/speech';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { showRewardedAd } from '../utils/ads';
 import { showKidAlert } from '../utils/kidAlert';
 import { useResponsive } from '../utils/responsive';
@@ -31,7 +32,6 @@ import {
 import { getDailyGiftStatus, markDailyGiftClaimed, DAILY_GIFT_VALUE } from '../utils/dailyGift';
 
 export default function TrophiesScreen() {
-  const router = useRouter();
   const r = useResponsive();
 
   const [stars, setStars] = useState(0);
@@ -154,7 +154,6 @@ export default function TrophiesScreen() {
   const paddingH = r.padding;
   const topBarH = r.s(r.isSmall ? 44 : 52);
 
-  const backBtnSize = r.s(r.isSmall ? 26 : 32);
   const topTitleSize = r.s(r.isSmall ? 16 : 20);
 
   const sectionTitleSize = r.s(r.isSmall ? 14 : r.isTablet ? 22 : 18);
@@ -204,26 +203,7 @@ export default function TrophiesScreen() {
       <SafeAreaView style={styles.safeArea}>
         {/* Шапка */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
-          <TouchableOpacity
-            style={{
-              width: r.s(44),
-              height: topBarH,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-            onPress={() => router.back()}
-          >
-            <Text
-              style={{
-                fontSize: backBtnSize,
-                color: APP_THEME.accentBlue,
-                fontWeight: 'bold',
-                lineHeight: backBtnSize + 2,
-              }}
-            >
-              ←
-            </Text>
-          </TouchableOpacity>
+          <BackButton />
 
           <Text style={[styles.topTitle, { fontSize: topTitleSize }]}>🏆 Трофеи</Text>
 
