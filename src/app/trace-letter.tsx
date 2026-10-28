@@ -1377,17 +1377,9 @@ function chunkArray<T>(arr: T[], size: number): T[][] {
 // (иначе эмодзи «выделяются» синей рамкой, как текст)
 const NO_SELECT = Platform.select({ web: { userSelect: 'none' } }) as unknown as ViewStyle;
 
-// Цвета радуги вдоль штриха для радужной кисти (красный → фиолетовый).
+// Опорные точки спектра для радужной кисти — в APP_THEME.rainbowStops (AGENTS пр. 1).
 // Штрих разбивается на ~24 сегмента, каждый — своего цвета из этих опорных точек.
-const RAINBOW_STOPS = [
-  '#FF0000', // красный
-  '#FF7F00', // оранжевый
-  '#FFFF00', // жёлтый
-  '#00FF00', // зелёный
-  '#00BFFF', // голубой
-  '#0000FF', // синий
-  '#8B00FF', // фиолетовый
-];
+const RAINBOW_STOPS = APP_THEME.rainbowStops;
 
 // ─── Экран ───────────────────────────────────────────────
 export default function TraceLetterScreen() {
