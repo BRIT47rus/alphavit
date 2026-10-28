@@ -103,6 +103,16 @@ export function initSpeechLifecycle(): void {
 
   AppState.addEventListener('change', (state) => {
     if (state === 'active') return;
-    void ExpoSpeech.stop();
+    // Стоп голоса через обёртку: onStopped активной фразы снимет ducking.
+    void Speech.stop();
+    // lifecycle-пауза сбрасывает ducking, иначе счётчик не уменьшается колбэками:
+    // при уходе в фон expo-speech может не отдать onStopped (фраза убита), и
+    // музыка осталась бы приглушённой до 30-секундной страховки.
+    activeUtterances = 0;
+    if (duckResetTimer) {
+      clearTimeout(duckResetTimer);
+      duckResetTimer = null;
+    }
+    unduckMusic();
   });
 }
