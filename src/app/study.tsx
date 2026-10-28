@@ -10,7 +10,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { hitSlopFor, useResponsive } from '../utils/responsive';
 import { SCREEN_STYLES, SIZES, textShadowStyle } from '../utils/sharedStyles';
 import { playSfx, refreshSoundSettings, playLetterSound, stopLetterSound } from '../utils/sounds';
-import { hasLetterAudio } from '../utils/letterAudio';
+import { hasLetterAudio, LETTER_DURATIONS_MS } from '../utils/letterAudio';
 import { APP_THEME } from '../utils/theme';
 import { useReduceMotion } from '../utils/motion';
 import { DARK_LETTER_COLORS, LETTER_COLORS } from '../utils/studyColors';
@@ -73,7 +73,8 @@ const WORD_SPEECH = { language: 'ru-RU', pitch: 1.0, rate: 0.85 };
 // Задержка TTS-слова после аудио буквы: записи в bukvi/ — 0.5–1.1 с
 // (медиана ~0.65 с), TTS «заводится» ещё ~100–200 мс, поэтому 700 мс
 // закрывают почти все файлы без наложения на хвост самых длинных.
-const LETTER_WORD_DELAY_MS = 700;
+const LETTER_WORD_DELAY_MS = 700; // fallback, если буквы нет в LETTER_DURATIONS_MS
+const WORD_AFTER_LETTER_GAP_MS = 200; // пауза между концом записи буквы и словом
 const VOWEL_SET = new Set(VOWELS);
 
 // Приветственное видео-иконка (кружок в левом верхнем углу)
@@ -513,7 +514,8 @@ export default function StudyScreen() {
   }, [studied.size, reduceMotion, progressValue]);
 
   // ─── ОЗВУЧКА БУКВ ФАЙЛАМИ + ОТЛОЖЕННОЕ СЛОВО ──────────
-  // Слово говорим TTS через LETTER_WORD_DELAY_MS после старта аудио буквы.
+  // Слово говорим TTS через (длительность файла буквы + 200 мс) после старта
+  // аудио; для букв без записи в карте — прежний fallback 700 мс.
   // seq и таймер не дают «хвосту» прошлой буквы прозвучать после тапа по
   // следующей (быстрые тапы — слышна только последняя; паттерн dropTokenRef
   // из mosaic). Токен инвалидируется в cancelPendingWordSpeak.
@@ -631,12 +633,13 @@ export default function StudyScreen() {
         // слово прошлой уже не говорим.
         if (seq !== speakSeqRef.current) return;
         if (played) {
-          // Дать аудио буквы прозвучать, затем озвучить слово TTS.
+          // Дать аудио буквы прозвучать (длительность из LETTER_DURATIONS_MS —
+          // ffprobe 2026-10-28), затем озвучить слово TTS.
           wordSpeakTimerRef.current = schedule(() => {
             wordSpeakTimerRef.current = null;
             if (seq !== speakSeqRef.current) return;
             Speech.speak(data.word, WORD_SPEECH);
-          }, LETTER_WORD_DELAY_MS);
+          }, (LETTER_DURATIONS_MS[letter] ?? LETTER_WORD_DELAY_MS) + WORD_AFTER_LETTER_GAP_MS);
         } else {
           // Файл не заиграл (нет движка/пауза/ошибка декода) — как раньше.
           Speech.speak(`${data.sound}, ${data.word}`, WORD_SPEECH);
