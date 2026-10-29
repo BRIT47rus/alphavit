@@ -35,6 +35,7 @@ import Reanimated, {
   withTiming,
 } from 'react-native-reanimated';
 import { addStars, getStars, getBestScores, incrementBestScore, updateBestScore } from '../utils/storage';
+import { getWordDuration } from '../utils/letterAudio';
 
 // ─── Слова: пропущена одна буква ────────────────────────
 // emoji — картинка require(...) из assets/images/words (те же, что в «Алфавите»),
@@ -243,6 +244,10 @@ export default function MissingLetterScreen() {
   const pendingTimeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   // Слово ответа сыграло записью: остальные буквы в очереди TTS уже не нужны
   const wordFilePlayedRef = useRef(false);
+  // Слово-награда последнего верного ответа (для паузы перед «Какая буква
+  // потерялась?» в новом пузле — R6-01). Стирается эффектом при смене пузла
+  // и в handleSkip.
+  const rewardWordRef = useRef('');
 
   // ─── Reanimated shared values для новых анимаций ─────
   // Прогресс-бар до следующей звезды (задача 3)
@@ -606,15 +611,25 @@ export default function MissingLetterScreen() {
     clearReactionTimers();
     setReactionVideo(null);
 
+    // Фраза нового пузла: если слово-награда прозвучало записью (карта
+    // WORD_DURATIONS_MS — R6-01), ждём её конца + 200 мс, иначе прежние «+300»
+    // обрывали mp3 на ~500 мс (старт слова 2200 → переход 2400 → остановка 2700).
+    // Для TTS-слов (нет в WORD_DURATIONS_MS) — прежние 300 мс: TTS-очередь
+    // фразу не рвёт. Переход к следующему пузлу (картинка) не двигаем —
+    // меняется только пауза до голосовой фразы, аудио-слово успевает договорить.
+    const rewardMs = rewardWordRef.current ? getWordDuration(rewardWordRef.current) ?? 0 : 0;
+    rewardWordRef.current = '';
     schedule(() => {
       Speech.stop();
-      stopWordSound();
+      // Запись слова к этому моменту доиграла (она длиннее паузы) — канал
+      // слов глушим только после паузы: раньше глушили раньше времени.
+      if (rewardMs === 0) stopWordSound();
       Speech.speak('Какая буква потерялась?', {
         language: 'ru-RU',
         pitch: 1.1,
         rate: 0.9,
       });
-    }, 300);
+    }, rewardMs > 0 ? Math.max(300, rewardMs + 200) : 300);
     // currentMissing в зависимостях: смена пузла задаёт новую случайную позицию,
     // а с ней пересобираются варианты (correctLetter считается от currentMissing).
   }, [puzzleIndex, currentMissing, correctLetter, puzzle.distractors, letterScale, schedule, clearReactionTimers]);
@@ -759,6 +774,9 @@ export default function MissingLetterScreen() {
 
         // Рандомизация слова для озвучки (задача 4)
         const spokenWord = pickWord(correctLetter);
+        // Слово-награду запоминаем для паузы перед «Какая буква потерялась?»
+        // в следующем пузле (R6-01) — сам этот эффект её стирает
+        rewardWordRef.current = spokenWord;
 
         // по буквам: «д, о, м» — старт в 1100 мс, шаг 350 мс между буквами.
         // Строочными: TTS читает звук буквы, а не её название («к», а не «ка»).
@@ -890,6 +908,8 @@ export default function MissingLetterScreen() {
     Speech.stop();
     stopLetterSound();
     stopWordSound();
+    // Пропуск без решения: нет слова-награды → фраза нового пузла по старым 300 мс
+    rewardWordRef.current = '';
     goNextPuzzle();
   }, [goNextPuzzle]);
 
