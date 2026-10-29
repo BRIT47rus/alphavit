@@ -180,6 +180,8 @@ const collectAudioRequires = (srcRel) => {
 const audioRequires = [
   ...collectAudioRequires('src/utils/letterAudio.ts'),
   ...collectAudioRequires('src/utils/musicPlayer.ts'),
+  ...collectAudioRequires('src/utils/actionAudio.ts'),
+  ...collectAudioRequires('src/utils/rhymeAudio.ts'),
 ];
 
 const mp3ByDir = (sub) =>
@@ -212,6 +214,8 @@ const checkMp3 = (label, dirRel, names) => {
 
 checkMp3('буквы', 'assets/audio/bukvi', mp3ByDir('bukvi'));
 checkMp3('слова', 'assets/audio/bukvi/words', mp3ByDir('bukvi/words'));
+checkMp3('фразы (actions)', 'assets/audio/actions', mp3ByDir('actions'));
+checkMp3('стихи (styhi)', 'assets/audio/styhi', mp3ByDir('styhi'));
 checkMp3('музыка', 'assets/audio/music', mp3ByDir('music'));
 
 // Сироты: mp3 букв в папке, которые карта не подключает (h.mp3, c.mp3 — набор
