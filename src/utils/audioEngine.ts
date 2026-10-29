@@ -382,9 +382,10 @@ const loopBuffers = new Map<number, AudioBuffer>();
 
 /**
  * Озвучка БУКВ и СЛОВ записанными файлами (assets/audio/bukvi/, карта —
- * letterAudio.ts).
+ * letterAudio.ts) и фраз-действий (assets/audio/actions/, карта —
+ * actionAudio.ts).
  *
- * Два ОТДЕЛЬНЫХ канала поверх общего контекста: записи играют с громкостью 1
+ * Три ОТДЕЛЬНЫХ канала поверх общего контекста: записи играют с громкостью 1
  * и rate 1 (файлы уже записаны в естественном темпе), поэтому они НЕ вносятся
  * в SOUND_PARAMS — та таблица про UI-эффекты.
  *
@@ -410,6 +411,7 @@ function makeChannel(label: string): AssetChannel {
 
 const letterChannel = makeChannel('letter');
 const wordChannel = makeChannel('word');
+const actionChannel = makeChannel('action');
 
 function stopChannel(channel: AssetChannel): void {
   const source = channel.current;
@@ -438,6 +440,11 @@ export function stopLetterSources(): void {
 /** Остановить играющее слово (новый тап, уход с экрана, «Показать все»). */
 export function stopWordSources(): void {
   stopChannel(wordChannel);
+}
+
+/** Остановить играющую фразу-действие (уход с экрана, новый тап). */
+export function stopActionSources(): void {
+  stopChannel(actionChannel);
 }
 
 /**
@@ -514,6 +521,11 @@ export async function playWordAsset(source: number): Promise<boolean> {
   return playAssetOn(wordChannel, source);
 }
 
+/** Сыграть asset-модуль фразы-действия («Молодец!», задания; отдельный канал). */
+export async function playActionAsset(source: number): Promise<boolean> {
+  return playAssetOn(actionChannel, source);
+}
+
 /**
  * Зацикленное воспроизведение произвольного asset-модуля
  * (фоновая музыка / погодный фон). Буфер декодируется один раз и кэшируется.
@@ -576,4 +588,5 @@ export function stopAllSounds(): void {
   activeSources.clear();
   stopLetterSources();
   stopWordSources();
+  stopActionSources();
 }

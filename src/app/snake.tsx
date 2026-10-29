@@ -59,7 +59,8 @@ import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
 import { LETTER_COLORS } from '../utils/studyColors';
 import { readableTextOn } from '../utils/contrast';
-import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetterSound, type SoundName } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetterSound, playActionSound, stopActionSound, type SoundName } from '../utils/sounds';
+import { getActionAudioDuration } from '../utils/actionAudio';
 import * as Haptics from 'expo-haptics';
 import { playLoop, type LoopHandle } from '../utils/audioEngine';
 import { onPlatformPause } from '../utils/yandex';
@@ -608,24 +609,25 @@ const TRAIL_MAX = 9;
 const RAINBOW_LEN = APP_THEME.rainbowColors.length;
 
 /** Похвала при победе (3.4): случайная фраза без повтора подряд */
-type Praise = { text: string; pitch: number };
+type Praise = { text: string; pitch: number; key: string };
 /**
  * 3.6: 12 фраз похвалы — ребёнок слышит разную реакцию, а не одну и ту же
- * (случайно, без повтора подряд). Питч — «голос» каждой фразы.
+ * (случайно, без повтора подряд). Питч — «голос» TTS-фолбэка; фраза играется
+ * файлом из actions/ (key), при отсутствии — TTS (text, питч).
  */
 const PRAISE_PHRASES: Praise[] = [
-  { text: 'Молодец!', pitch: 1.3 },
-  { text: 'Супер!', pitch: 1.4 },
-  { text: 'Ух ты!', pitch: 1.5 },
-  { text: 'Здорово!', pitch: 1.35 },
-  { text: 'Отлично!', pitch: 1.3 },
-  { text: 'Вот это да!', pitch: 1.45 },
-  { text: 'Как здорово!', pitch: 1.3 },
-  { text: 'Ты справился!', pitch: 1.25 },
-  { text: 'Здорово получилось!', pitch: 1.3 },
-  { text: 'Умница!', pitch: 1.4 },
-  { text: 'Победа!', pitch: 1.5 },
-  { text: 'Класс!', pitch: 1.45 },
+  { text: 'Молодец!', pitch: 1.3, key: 'molodec' },
+  { text: 'Супер!', pitch: 1.4, key: 'super' },
+  { text: 'Ух ты!', pitch: 1.5, key: 'uhhty' },
+  { text: 'Здорово!', pitch: 1.35, key: 'zdorovo' },
+  { text: 'Отлично!', pitch: 1.3, key: 'otlichno' },
+  { text: 'Вот это да!', pitch: 1.45, key: 'votetoda' },
+  { text: 'Как здорово!', pitch: 1.3, key: 'kakzdorovo' },
+  { text: 'Ты справился!', pitch: 1.25, key: 'tuspravilsya' },
+  { text: 'Здорово получилось!', pitch: 1.3, key: 'zdorovopoluchilos' },
+  { text: 'Умница!', pitch: 1.4, key: 'umniza' },
+  { text: 'Победа!', pitch: 1.5, key: 'pobeda' },
+  { text: 'Класс!', pitch: 1.45, key: 'class' },
 ];
 
 /** Случайная похвала, не совпадающая с предыдущей (prev — её индекс) */
@@ -2598,7 +2600,11 @@ export default function SnakeScreen() {
     breakStreak(); // серия не переживаетвстречу с котом
     playSfx('wrong'); // хаптика Warning внутри playSfx — не дублируем Haptics
     Speech.stop();
-    Speech.speak('Мяу! Догоню!', { language: 'ru-RU', pitch: 1.4, rate: 0.95 });
+    void playActionSound('myaudogony').then((played) => {
+      if (!played) {
+        Speech.speak('Мяу! Догоню!', { language: 'ru-RU', pitch: 1.4, rate: 0.95 });
+      }
+    });
     setGameState('cat-caught'); // таймеры движения и кота встают (стейт-гейт)
     setHelperPose('sad'); // 5.2: ёжик сочувствует
     const token = roundTokenRef.current;
@@ -2613,7 +2619,11 @@ export default function SnakeScreen() {
   const freezeSticky = useCallback(() => {
     playSfx('wrong'); // хаптика Warning внутри
     Speech.stop();
-    Speech.speak('Ой! Застрял!', { language: 'ru-RU', pitch: 1.2, rate: 0.9 });
+    void playActionSound('oyzastryal').then((played) => {
+      if (!played) {
+        Speech.speak('Ой! Застрял!', { language: 'ru-RU', pitch: 1.2, rate: 0.9 });
+      }
+    });
     setGameState('cat-caught'); // общий стейт-гейт движения (все таймеры встают)
     const token = roundTokenRef.current;
     schedule(() => {
@@ -2694,13 +2704,22 @@ export default function SnakeScreen() {
           if (roundTokenRef.current !== token) return; // раунд уже сменили
           setShowCard(true);
           Speech.stop();
-          // 3.4: похвала + слово. Похвала — фраза (TTS, питч выбранной фразы),
-          // слово — записью из words/, если она есть, иначе TTS. Раньше это
-          // была одна фраза «Молодец! кот!»; теперь две части подряд.
-          Speech.speak(praise.praise.text, {
-            language: 'ru-RU',
-            pitch: praise.praise.pitch,
-            rate: 0.9,
+          stopActionSound();
+          // 3.4: похвала + слово. Похвала — файлом из actions/, если есть,
+          // иначе TTS (питч — «голос» TTS-фолбэка). Слово — записью из
+          // words/, если она есть, иначе TTS. Раньше это была одна фраза
+          // «Молодец! кот!»; теперь две части подряд. Задержка перед словом —
+          // из длительности файла похвалы (ффпробе) — раньше фиксированные
+          // 800 мс нарезали длинные похвалы следующим звуком; для TTS — 800.
+          const praiseDurationMs = getActionAudioDuration(praise.praise.key);
+          void playActionSound(praise.praise.key).then((played) => {
+            if (!played) {
+              Speech.speak(praise.praise.text, {
+                language: 'ru-RU',
+                pitch: praise.praise.pitch,
+                rate: 0.9,
+              });
+            }
           });
           schedule(() => {
             if (roundTokenRef.current !== token) return;
@@ -2714,7 +2733,7 @@ export default function SnakeScreen() {
                 });
               }
             });
-          }, SNAKE_PRAISE_TO_WORD_MS);
+          }, praiseDurationMs !== null ? praiseDurationMs + 200 : SNAKE_PRAISE_TO_WORD_MS);
 
           // Награда: +2 ⭐ и счётчик слов (он же рекорд)
           (async () => {
@@ -2757,10 +2776,14 @@ export default function SnakeScreen() {
                 const totalBonus = await addStars(WORDS_BONUS_STARS);
                 setStars(totalBonus);
                 setBonusModal('words');
-                Speech.speak('Ты собрал 10 слов!', {
-                  language: 'ru-RU',
-                  pitch: 1.4,
-                  rate: 0.9,
+                void playActionSound('tysobral10slov').then((played) => {
+                  if (!played) {
+                    Speech.speak('Ты собрал 10 слов!', {
+                      language: 'ru-RU',
+                      pitch: 1.4,
+                      rate: 0.9,
+                    });
+                  }
                 });
               }
             }
@@ -2817,14 +2840,22 @@ export default function SnakeScreen() {
       }
       if (newStreak === STREAK_HERO) {
         playSfx('star');
-        Speech.speak('Отлично! Серия!', { language: 'ru-RU', pitch: 1.4, rate: 1.0 });
+        void playActionSound('otlichnoseria').then((played) => {
+          if (!played) {
+            Speech.speak('Отлично! Серия!', { language: 'ru-RU', pitch: 1.4, rate: 1.0 });
+          }
+        });
         (async () => {
           const total = await addStars(STREAK_STARS_HERO);
           setStars(total);
         })();
       } else if (newStreak === STREAK_LEGEND) {
         playSfx('win');
-        Speech.speak('Невероятно!', { language: 'ru-RU', pitch: 1.5, rate: 1.0 });
+        void playActionSound('neveroyatno').then((played) => {
+          if (!played) {
+            Speech.speak('Невероятно!', { language: 'ru-RU', pitch: 1.5, rate: 1.0 });
+          }
+        });
         (async () => {
           const total = await addStars(STREAK_STARS_LEGEND);
           setStars(total);
@@ -2973,7 +3004,11 @@ export default function SnakeScreen() {
           const hy = Math.floor(hp.y / cellSize);
           setCatDist(Math.abs(c.x - hx) + Math.abs(c.y - hy));
           Speech.stop();
-          Speech.speak('Мяу!', { language: 'ru-RU', pitch: 1.4, rate: 0.95 });
+          void playActionSound('myau').then((played) => {
+            if (!played) {
+              Speech.speak('Мяу!', { language: 'ru-RU', pitch: 1.4, rate: 0.95 });
+            }
+          });
         }, CAT_SPAWN_DELAY_MS);
       }
 
@@ -3354,7 +3389,11 @@ export default function SnakeScreen() {
         setStars(total);
       })();
       Speech.stop();
-      Speech.speak('Три звезды!', { language: 'ru-RU', pitch: 1.4, rate: 0.95 });
+      void playActionSound('trizvezdy').then((played) => {
+        if (!played) {
+          Speech.speak('Три звезды!', { language: 'ru-RU', pitch: 1.4, rate: 0.95 });
+        }
+      });
     } else if (cube.kind === 'speed') {
       // Ускорение на 5 с — множителем в tickFn: тик постоянно перезаписывает
       // tickDurationSV, прямой её сдвиг тут же отменился бы следующим тиком
@@ -3367,7 +3406,11 @@ export default function SnakeScreen() {
         }
       }, CUBE_SPEED_BOOST_MS);
       Speech.stop();
-      Speech.speak('Быстрее!', { language: 'ru-RU', pitch: 1.5, rate: 1.0 });
+      void playActionSound('byastree').then((played) => {
+        if (!played) {
+          Speech.speak('Быстрее!', { language: 'ru-RU', pitch: 1.5, rate: 1.0 });
+        }
+      });
     } else if (cube.kind === 'grow') {
       // «Шарик»: змейка временно длиннее на 2 круга (токен — повторный
       // шарик не сокращает ссылку первого)
@@ -3378,7 +3421,11 @@ export default function SnakeScreen() {
         if (growTokenRef.current === growToken) growLeftRef.current = 0;
       }, CUBE_GROW_MS);
       Speech.stop();
-      Speech.speak('Расту!', { language: 'ru-RU', pitch: 1.4, rate: 1.0 });
+      void playActionSound('rastu').then((played) => {
+        if (!played) {
+          Speech.speak('Расту!', { language: 'ru-RU', pitch: 1.4, rate: 1.0 });
+        }
+      });
     }
 
     // Удалить сработавший кубик (РОВНО один раз, в конце)
@@ -3859,7 +3906,11 @@ export default function SnakeScreen() {
         magnetStickyRef.current = MAGNET_LETTERS;
         playSfx('star');
         Speech.stop();
-        Speech.speak('Магнит!', { language: 'ru-RU', pitch: 1.4, rate: 1.0 });
+        void playActionSound('magnit').then((played) => {
+          if (!played) {
+            Speech.speak('Магнит!', { language: 'ru-RU', pitch: 1.4, rate: 1.0 });
+          }
+        });
         if (!reduceMotion) {
           sparkIdRef.current += 1;
           const sId = sparkIdRef.current;
@@ -3974,7 +4025,11 @@ export default function SnakeScreen() {
         // «Пуф» 💨 на старом месте, звук, озвучка — и буква в новом доме
         playSfx('click');
         Speech.stop();
-        Speech.speak('Ищи букву!', { language: 'ru-RU', pitch: 1.2, rate: 0.9 });
+        void playActionSound('ishibukvu').then((played) => {
+          if (!played) {
+            Speech.speak('Ищи букву!', { language: 'ru-RU', pitch: 1.2, rate: 0.9 });
+          }
+        });
         if (!reduceMotion) {
           puffIdRef.current += 1;
           const pId = puffIdRef.current;
@@ -4089,7 +4144,11 @@ export default function SnakeScreen() {
       if (dist <= CAT_WARN_DIST && !catWarnedRef.current) {
         catWarnedRef.current = true;
         Speech.stop();
-        Speech.speak('Кот близко!', { language: 'ru-RU', pitch: 1.25, rate: 0.95 });
+        void playActionSound('kotblizko').then((played) => {
+          if (!played) {
+            Speech.speak('Кот близко!', { language: 'ru-RU', pitch: 1.25, rate: 0.95 });
+          }
+        });
       }
 
       // 7.4 (выключено до настройки «сложность»): кот может съесть букву первым —
@@ -4099,7 +4158,11 @@ export default function SnakeScreen() {
         if (lp && next.x === lp.x && next.y === lp.y) {
           playSfx('wrong');
           Speech.stop();
-          Speech.speak('Кот съел букву!', { language: 'ru-RU', pitch: 1.2, rate: 0.9 });
+          void playActionSound('kotsielbukvu').then((played) => {
+            if (!played) {
+              Speech.speak('Кот съел букву!', { language: 'ru-RU', pitch: 1.2, rate: 0.9 });
+            }
+          });
           spawnLetter(collectedRef.current, snakeCells());
         }
       }
@@ -4218,10 +4281,14 @@ export default function SnakeScreen() {
           showGameToast(`🎁 +${SNAKE_DAILY_STARS} ⭐`);
           schedule(() => {
             Speech.stop();
-            Speech.speak('Подарок за сегодня! Пять звёзд!', {
-              language: 'ru-RU',
-              pitch: 1.3,
-              rate: 0.95,
+            void playActionSound('podarokzasegodnya5zvezd').then((played) => {
+              if (!played) {
+                Speech.speak('Подарок за сегодня! Пять звёзд!', {
+                  language: 'ru-RU',
+                  pitch: 1.3,
+                  rate: 0.95,
+                });
+              }
             });
           }, 900);
         }
@@ -4231,6 +4298,7 @@ export default function SnakeScreen() {
         Speech.stop();
         stopLetterSound();
         stopWordSound();
+        stopActionSound();
         stopMusic(); // 3.1: вышли с экрана — музыка стоп
         resetWeather(); // и частицы погоды тоже гаснут (не крутится в фоне)
       };
@@ -4251,7 +4319,11 @@ export default function SnakeScreen() {
     if (bonusModal) return;
     playSfx('click');
     Speech.stop();
-    Speech.speak('Пропускаем слово', { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
+    void playActionSound('propuskaem slovo').then((played) => {
+      if (!played) {
+        Speech.speak('Пропускаем слово', { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
+      }
+    });
     startRound();
   }, [startRound, bonusModal]);
 
@@ -4274,7 +4346,11 @@ export default function SnakeScreen() {
     setLightningCubeVisible(false); // кубик израсходован
 
     Speech.stop();
-    Speech.speak('Молния! Быстрее!', { language: 'ru-RU', pitch: 1.5, rate: 1.0 });
+    void playActionSound('molniyabistree').then((played) => {
+      if (!played) {
+        Speech.speak('Молния! Быстрее!', { language: 'ru-RU', pitch: 1.5, rate: 1.0 });
+      }
+    });
 
     if (!reduceMotion) {
       // короткая белая вспышка — блик удара (200 мс)

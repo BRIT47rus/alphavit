@@ -11,7 +11,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useFocusEffect } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
-import { playSfx, refreshSoundSettings } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playActionSound, stopActionSound } from '../utils/sounds';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { LETTER_COLORS, hexToRgba } from '../utils/studyColors';
@@ -808,10 +808,14 @@ export default function BuildWordScreen() {
     if (!correct) return;
     setHintSyllableId(correct.id);
     Speech.stop();
-    Speech.speak('Попробуй этот слог', {
-      language: 'ru-RU',
-      pitch: 1.1,
-      rate: 0.9,
+    void playActionSound('poprobuietotslog').then((played) => {
+      if (!played) {
+        Speech.speak('Попробуй этот слог', {
+          language: 'ru-RU',
+          pitch: 1.1,
+          rate: 0.9,
+        });
+      }
     });
   }, []);
 
@@ -921,6 +925,7 @@ export default function BuildWordScreen() {
         flyingRef.current = false;
         setFlying(null);
         Speech.stop();
+        stopActionSound();
       };
     }, [dealWord, pickNextWord, clearScheduled, resetIdleTimer]),
   );
@@ -1019,10 +1024,15 @@ export default function BuildWordScreen() {
 
         scheduleVictorySpeech(() => {
           Speech.stop();
-          Speech.speak('Молодец! Ты собрал слово!', {
-            language: 'ru-RU',
-            pitch: 1.3,
-            rate: 1.0,
+          stopActionSound();
+          void playActionSound('molodectusobralslovo').then((played) => {
+            if (!played) {
+              Speech.speak('Молодец! Ты собрал слово!', {
+                language: 'ru-RU',
+                pitch: 1.3,
+                rate: 1.0,
+              });
+            }
           });
         }, WIN_SPEECH_DELAY);
 

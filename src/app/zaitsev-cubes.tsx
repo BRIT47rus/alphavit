@@ -58,7 +58,7 @@ import Reanimated, {
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useResponsive, type Responsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
-import { playSfx, refreshSoundSettings } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playActionSound, stopActionSound } from '../utils/sounds';
 import { APP_THEME, CUBE_COLORS, type SyllableKind } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { DEEP_LETTER_COLORS } from '../utils/studyColors';
@@ -807,6 +807,7 @@ export default function ZaitsevCubesScreen() {
       return () => {
         alive = false;
         Speech.stop();
+        stopActionSound();
         clearAll();
         // Ушли в середине drag/полёта — снять блокировки, иначе кубики «залипнут»
         dragLock.value = -1;
@@ -889,7 +890,11 @@ export default function ZaitsevCubesScreen() {
     if (slotIdx === undefined) return;
     playSfx('click');
     Speech.stop();
-    Speech.speak('Этот кубик сюда', { language: 'ru-RU', pitch: 1.15, rate: 0.9 });
+    void playActionSound('etotkubiksuda').then((played) => {
+      if (!played) {
+        Speech.speak('Этот кубик сюда', { language: 'ru-RU', pitch: 1.15, rate: 0.9 });
+      }
+    });
     setHintCubId(pick.id);
     setHintSlotIndex(slotIdx);
     schedule(() => {

@@ -9,7 +9,7 @@ import { useFocusEffect } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { hitSlopFor, useResponsive } from '../utils/responsive';
 import { SCREEN_STYLES, SIZES, textShadowStyle } from '../utils/sharedStyles';
-import { playSfx, refreshSoundSettings, playLetterSound, stopLetterSound, playWordSound, stopWordSound } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playLetterSound, stopLetterSound, playWordSound, stopWordSound, playActionSound, stopActionSound } from '../utils/sounds';
 import { hasLetterAudio, LETTER_DURATIONS_MS } from '../utils/letterAudio';
 import { APP_THEME } from '../utils/theme';
 import { useReduceMotion } from '../utils/motion';
@@ -481,7 +481,11 @@ export default function StudyScreen() {
       setImageHint(pos);
       setHintScreen({ w: r.width, h: r.height });
       setImageHintVisible(true);
-      Speech.speak('Нажми на картинку!', { language: 'ru-RU', pitch: 1.0, rate: 0.85 });
+      void playActionSound('najminakartinu').then((played) => {
+        if (!played) {
+          Speech.speak('Нажми на картинку!', { language: 'ru-RU', pitch: 1.0, rate: 0.85 });
+        }
+      });
       schedule(() => setImageHintVisible(false), HINT_DURATION);
     },
     [schedule, r.width, r.height],
@@ -555,6 +559,7 @@ export default function StudyScreen() {
     cancelPendingWordSpeak();
     stopLetterSound();
     stopWordSound();
+    stopActionSound();
     if (resetCard) {
       activeLetterRef.current = null;
       setActiveLetter(null);
@@ -581,6 +586,7 @@ export default function StudyScreen() {
         cancelPendingWordSpeak();
         stopLetterSound();
         stopWordSound();
+        stopActionSound();
         stopShowAll(false);
         clearRhymeTimers();
         const players = playersRef.current;
@@ -791,8 +797,13 @@ export default function StudyScreen() {
   const celebrate = useCallback(() => {
     playSfx('win');
     setConfettiKey((k) => k + 1);
-    Speech.stop();
-    Speech.speak('Ура! Ты выучил все буквы!', { language: 'ru-RU', pitch: 1.05, rate: 0.85 });
+    cancelPendingWordSpeak();
+    stopActionSound();
+    void playActionSound('uratyviuchilvsebukvu').then((played) => {
+      if (!played) {
+        Speech.speak('Ура! Ты выучил все буквы!', { language: 'ru-RU', pitch: 1.05, rate: 0.85 });
+      }
+    });
   }, []);
 
   // ─── ИСКРЫ ────────────────────────────────────────────

@@ -7,7 +7,7 @@ import Confetti from '../components/study/Confetti';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
-import { playSfx, refreshSoundSettings, playLetterSound, stopLetterSound, stopWordSound } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playLetterSound, stopLetterSound, stopWordSound, playActionSound, stopActionSound } from '../utils/sounds';
 import { addStars, getBestScores, getStars, updateBestScore } from '../utils/storage';
 import { useReduceMotion } from '../utils/motion';
 import { LETTER_COLORS } from '../utils/studyColors';
@@ -455,6 +455,7 @@ export default function MemoryScreen() {
         Speech.stop();
         stopLetterSound();
         stopWordSound();
+        stopActionSound();
       };
     }, []),
   );
@@ -564,10 +565,15 @@ export default function MemoryScreen() {
       setWrongIds([]);
       checkingRef.current = false;
       schedule(() => {
-        Speech.speak(m === 'letter' ? 'Найди пары букв' : 'Найди пары картинок', {
-          language: 'ru-RU',
-          pitch: 1.1,
-          rate: 0.9,
+        const actionKey = m === 'letter' ? 'naidiparybukv' : 'naidiparikartinok';
+        void playActionSound(actionKey).then((played) => {
+          if (!played) {
+            Speech.speak(m === 'letter' ? 'Найди пары букв' : 'Найди пары картинок', {
+              language: 'ru-RU',
+              pitch: 1.1,
+              rate: 0.9,
+            });
+          }
         });
       }, 250);
     },
@@ -727,10 +733,14 @@ export default function MemoryScreen() {
                 })();
                 schedule(() => {
                   Speech.stop();
-                  Speech.speak('Молодец! Все пары найдены!', {
-                    language: 'ru-RU',
-                    pitch: 1.3,
-                    rate: 0.9,
+                  void playActionSound('molodecvseparynaideny').then((played) => {
+                    if (!played) {
+                      Speech.speak('Молодец! Все пары найдены!', {
+                        language: 'ru-RU',
+                        pitch: 1.3,
+                        rate: 0.9,
+                      });
+                    }
                   });
                 }, 300);
               }

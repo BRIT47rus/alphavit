@@ -16,7 +16,7 @@ import Reanimated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useResponsive } from '../utils/responsive';
-import { playSfx, refreshSoundSettings } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playActionSound, stopActionSound } from '../utils/sounds';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
 
@@ -862,10 +862,14 @@ export default function Match3Screen() {
 
       // Голосовое задание при входе — дети не читают подсказку
       schedule(() => {
-        Speech.speak('Перетащи картинки и собери три в ряд!', {
-          language: 'ru-RU',
-          pitch: 1.1,
-          rate: 0.9,
+        void playActionSound('peretashikartinkiisoberitrivryad').then((played) => {
+          if (!played) {
+            Speech.speak('Перетащи картинки и собери три в ряд!', {
+              language: 'ru-RU',
+              pitch: 1.1,
+              rate: 0.9,
+            });
+          }
         });
       }, 250);
 
@@ -901,6 +905,7 @@ export default function Match3Screen() {
         }
         setPopupInfo(null);
         Speech.stop();
+        stopActionSound();
       };
     }, [
       clearAll,
@@ -1182,10 +1187,14 @@ export default function Match3Screen() {
             setMegaBombSynced(true);
             playSfx('star');
             Speech.stop();
-            Speech.speak('Нажми на большую бомбу!', {
-              language: 'ru-RU',
-              pitch: 1.1,
-              rate: 0.9,
+            void playActionSound('najminabolshuyubombu').then((played) => {
+              if (!played) {
+                Speech.speak('Нажми на большую бомбу!', {
+                  language: 'ru-RU',
+                  pitch: 1.1,
+                  rate: 0.9,
+                });
+              }
             });
           }, 420);
         } else {
@@ -1213,10 +1222,14 @@ export default function Match3Screen() {
           // Буквы и слова больше не озвучиваются при лопании кубиков:
           // расшифровка «А — Арбуз» осталась визуальной (попап).
           Speech.stop();
-          Speech.speak('Молодец!', {
-            language: 'ru-RU',
-            pitch: 1.2,
-            rate: 1.0,
+          void playActionSound('molodec').then((played) => {
+            if (!played) {
+              Speech.speak('Молодец!', {
+                language: 'ru-RU',
+                pitch: 1.2,
+                rate: 1.0,
+              });
+            }
           });
 
           // Режим картинок: попап-расшифровка «А — Арбуз» (только визуально)
@@ -1235,10 +1248,14 @@ export default function Match3Screen() {
               schedule(() => {
                 playSfx('win');
                 Speech.stop();
-                Speech.speak('Умница! Все буквы собраны!', {
-                  language: 'ru-RU',
-                  pitch: 1.3,
-                  rate: 0.95,
+                void playActionSound('umnizavsebukvisobranu').then((played) => {
+                  if (!played) {
+                    Speech.speak('Умница! Все буквы собраны!', {
+                      language: 'ru-RU',
+                      pitch: 1.3,
+                      rate: 0.95,
+                    });
+                  }
                 });
               }, 2300);
             }
@@ -1329,10 +1346,14 @@ export default function Match3Screen() {
       // Эффект: звук/вибрация + «Молодец!» + вспышка 💥 в каждой клетке линии
       playSfx('win');
       Speech.stop();
-      Speech.speak('Молодец!', {
-        language: 'ru-RU',
-        pitch: 1.25,
-        rate: 1,
+      void playActionSound('molodec').then((played) => {
+        if (!played) {
+          Speech.speak('Молодец!', {
+            language: 'ru-RU',
+            pitch: 1.25,
+            rate: 1,
+          });
+        }
       });
 
       const reduced = reduceMotionRef.current;
@@ -1458,10 +1479,14 @@ export default function Match3Screen() {
     safeHaptic(Haptics.ImpactFeedbackStyle.Heavy);
 
     Speech.stop();
-    Speech.speak('Бум! Все плитки взорвались!', {
-      language: 'ru-RU',
-      pitch: 1.2,
-      rate: 0.9,
+    void playActionSound('bumvseplitkivzorvalis').then((played) => {
+      if (!played) {
+        Speech.speak('Бум! Все плитки взорвались!', {
+          language: 'ru-RU',
+          pitch: 1.2,
+          rate: 0.9,
+        });
+      }
     });
 
     // Награда за спасение: +1 ⭐ напрямую в копилку (мимо прогресс-круга)

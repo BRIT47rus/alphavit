@@ -25,7 +25,7 @@ import { useFocusEffect } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
 import { useSafeHaptic } from '../hooks/useSafeHaptic';
-import { playSfx, refreshSoundSettings } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playActionSound, stopActionSound } from '../utils/sounds';
 import { APP_THEME, DRAW_PALETTE } from '../utils/theme';
 import { DEEP_LETTER_COLORS, LETTER_COLORS, hexToRgba } from '../utils/studyColors';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
@@ -1578,6 +1578,7 @@ export default function TraceLetterScreen() {
       return () => {
         winkPlayer?.pause();
         Speech.stop(); // ушли с экрана — прибор замолкает
+        stopActionSound();
       };
     }, [winkPlayer]),
   );
@@ -2221,7 +2222,11 @@ export default function TraceLetterScreen() {
     if (!showDrawHint) return;
     schedule(() => {
       Speech.stop();
-      Speech.speak('Рисуй пальцем!', { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
+      void playActionSound('risuipalcem').then((played) => {
+        if (!played) {
+          Speech.speak('Рисуй пальцем!', { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
+        }
+      });
     }, 300);
   }, [showDrawHint, schedule]);
 

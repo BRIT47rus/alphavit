@@ -47,7 +47,8 @@ import Reanimated, {
 import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
-import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetterSound } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetterSound, playActionSound, stopActionSound } from '../utils/sounds';
+import { getActionAudioDuration } from '../utils/actionAudio';
 import { addStars, getStars, incrementBestScore, getSettings, type Settings } from '../utils/storage';
 import {
   levelAfterWins,
@@ -73,9 +74,10 @@ const SNAP_MS_REDUCED = 150; // …и при «Уменьшить движени
 const RETURN_SETTLE_MS = 500; // возврат с withSpring — время на полный отдых пружины
 const SNAP_THRESHOLD = 0.8; // радиус притяжения = cellSize * 0.8
 /**
- * Пауза между «Молодец!» и словом на победе: слово может играть записью
- * (words/), а запись не встаёт в очередь TTS, поэтому ждём, пока похвала
- * договорит (раньше это была одна фраза «Молодец! Это кот!»).
+ * Пауза между «Молодец!» и словом на победе (TTS-фолбэк: файл похвалы — 0.96 с,
+ * и тогда задержка берётся из ACTION_DURATIONS_MS + 200). Слово может играть
+ * записью (words/), а запись не встаёт в очередь TTS, поэтому ждём, пока
+ * похвала договорит (раньше это была одна фраза «Молодец! Это кот!»).
  */
 const MOSAIC_PRAISE_TO_WORD_MS = 800;
 
@@ -644,7 +646,11 @@ export default function MosaicScreen() {
     const id = free[Math.floor(Math.random() * free.length)];
     playSfx('click');
     Speech.stop();
-    Speech.speak('Этот кусочек сюда', { language: 'ru-RU', pitch: 1.15, rate: 0.9 });
+    void playActionSound('etotkusocheksuda').then((played) => {
+      if (!played) {
+        Speech.speak('Этот кусочек сюда', { language: 'ru-RU', pitch: 1.15, rate: 0.9 });
+      }
+    });
     setHintId(id);
     schedule(() => setHintId((prev) => (prev === id ? null : prev)), 2600);
   }, [schedule]);
@@ -679,6 +685,7 @@ export default function MosaicScreen() {
         Speech.stop();
         stopLetterSound();
         stopWordSound();
+        stopActionSound();
         // Ушли с экрана посреди перетаскивания (blur раньше, чем жест дошёл до
         // onFinalize): снимаем блокировку, иначе кусочки больше не таскаются,
         // а «летящий» кусочек остаётся висеть в оверлее
@@ -716,7 +723,11 @@ export default function MosaicScreen() {
       Speech.stop();
       stopLetterSound();
       stopWordSound();
-      Speech.speak('Собери картинку', { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
+      void playActionSound('soberikartinku').then((played) => {
+        if (!played) {
+          Speech.speak('Собери картинку', { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
+        }
+      });
     }, 350);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [word.text]);
@@ -778,12 +789,19 @@ export default function MosaicScreen() {
       Speech.stop();
       stopLetterSound();
       stopWordSound();
-      // «Молодец!» — фраза (TTS), слово — записью из words/, если она есть,
-      // иначе TTS. Раньше это была одна фраза «Молодец! Это кот!».
-      Speech.speak('Молодец!', {
-        language: 'ru-RU',
-        pitch: 1.3,
-        rate: 0.95,
+      // «Молодец!» — фраза файлом (actions), слово — записью из words/, если
+      // она есть, иначе TTS. Раньше это была одна TTS-фраза «Молодец! Это кот!».
+      // Задержка перед словом — от конца файла похвалы (ffprobe + 200 мс):
+      // раньше 800 мс нарезали файл «Молодец!» (0.96 с) словом.
+      const praiseMs = (getActionAudioDuration('molodec') ?? 800) + 200;
+      void playActionSound('molodec').then((played) => {
+        if (!played) {
+          Speech.speak('Молодец!', {
+            language: 'ru-RU',
+            pitch: 1.3,
+            rate: 0.95,
+          });
+        }
       });
       schedule(() => {
         void playWordSound(winWord.text).then((played) => {
@@ -795,7 +813,7 @@ export default function MosaicScreen() {
             });
           }
         });
-      }, MOSAIC_PRAISE_TO_WORD_MS);
+      }, praiseMs);
     }, 350);
     schedule(() => setWinVisible(true), 400);
 
@@ -934,6 +952,7 @@ export default function MosaicScreen() {
     Speech.stop();
     stopLetterSound();
     stopWordSound();
+    stopActionSound();
     playSfx('click');
     const wanted = nextLevel ?? levelRef.current;
     startNewRound(settingsRef.current?.mosaicAlways2x2 ? 2 : wanted);
@@ -944,6 +963,7 @@ export default function MosaicScreen() {
     Speech.stop();
     stopLetterSound();
     stopWordSound();
+    stopActionSound();
     // Запись из words/, если есть, иначе TTS (как было)
     void playWordSound(wordRef.current.text).then((played) => {
       if (!played) {

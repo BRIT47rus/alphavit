@@ -32,10 +32,13 @@ import {
   refreshSoundSettings,
   playLetterSound,
   playWordSound,
+  playActionSound,
   stopLetterSound,
   stopWordSound,
+  stopActionSound,
 } from '../utils/sounds';
 import { LETTER_DURATIONS_MS, getWordDuration } from '../utils/letterAudio';
+import { getActionAudioDuration } from '../utils/actionAudio';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 
@@ -544,6 +547,7 @@ export default function GameScreen() {
         voiceBusyUntilRef.current = 0;
         stopLetterSound();
         stopWordSound();
+        stopActionSound();
         Speech.stop();
       };
     }, [generateRound]),
@@ -559,6 +563,7 @@ export default function GameScreen() {
         voiceBusyUntilRef.current = 0;
         stopLetterSound();
         stopWordSound();
+        stopActionSound();
         Speech.stop();
         Speech.speak(`Найди букву ${LETTER_SOUNDS[letter]}`, {
           language: 'ru-RU',
@@ -688,10 +693,15 @@ export default function GameScreen() {
         Speech.stop();
         stopLetterSound();
         stopWordSound();
-        Speech.speak('Отлично! Ты получаешь звезду!', {
-          language: 'ru-RU',
-          pitch: 1.3,
-          rate: 1.0,
+        stopActionSound();
+        void playActionSound('otlichnotypoluchaeshzvezdu').then((played) => {
+          if (!played) {
+            Speech.speak('Отлично! Ты получаешь звезду!', {
+              language: 'ru-RU',
+              pitch: 1.3,
+              rate: 1.0,
+            });
+          }
         });
         showCelebration('⭐', '+1 звезда!');
       } else if (newStreak === 10) {
@@ -701,10 +711,15 @@ export default function GameScreen() {
         Speech.stop();
         stopLetterSound();
         stopWordSound();
-        Speech.speak('Вот это да! Ещё одна звезда!', {
-          language: 'ru-RU',
-          pitch: 1.3,
-          rate: 1.0,
+        stopActionSound();
+        void playActionSound('votetodaesheodnazvezda').then((played) => {
+          if (!played) {
+            Speech.speak('Вот это да! Ещё одна звезда!', {
+              language: 'ru-RU',
+              pitch: 1.3,
+              rate: 1.0,
+            });
+          }
         });
         showCelebration('🌟', 'Ещё звезда!');
         setStreak(0);
@@ -713,10 +728,15 @@ export default function GameScreen() {
         Speech.stop();
         stopLetterSound();
         stopWordSound();
-        Speech.speak('Молодец!', {
-          language: 'ru-RU',
-          pitch: 1.3,
-          rate: 1.0,
+        stopActionSound();
+        void playActionSound('molodec').then((played) => {
+          if (!played) {
+            Speech.speak('Молодец!', {
+              language: 'ru-RU',
+              pitch: 1.3,
+              rate: 1.0,
+            });
+          }
         });
       }
 
@@ -724,11 +744,23 @@ export default function GameScreen() {
       // Раньше это была одна TTS-фраза «ка — Кот!»; теперь имя буквы играет
       // записью (assets/audio/bukvi), а слово — записью из words/, если она
       // есть, иначе TTS. Задержка перед словом — из длительности файла буквы.
+      // Перед этим играется похвала файлом (actions/) — старт буквы откладываем
+      // на конец ПОХВАЛЫ (длительность ffprobe + 200 мс). Раньше старт был
+      // фиксированный 800 мс, и файл «Отлично! Ты получаешь звезду!» (2.64 с)
+      // перерезался бы буквой.
       const entry = pickRandomWord(letter);
       setCorrectWord(entry);
       if (entry) {
         const seq = ++voiceSeqRef.current;
         const letterMs = LETTER_DURATIONS_MS[letter] ?? 700;
+        let praiseMs = 800;
+        if (newStreak === 5) {
+          praiseMs = (getActionAudioDuration('otlichnotypoluchaeshzvezdu') ?? 800) + 200;
+        } else if (newStreak === 10) {
+          praiseMs = (getActionAudioDuration('votetodaesheodnazvezda') ?? 800) + 200;
+        } else {
+          praiseMs = (getActionAudioDuration('molodec') ?? 800) + 200;
+        }
         schedule(() => {
           if (voiceSeqRef.current !== seq) return;
           void playLetterSound(letter).then((played) => {
@@ -737,18 +769,18 @@ export default function GameScreen() {
               Speech.speak(LETTER_SOUNDS[letter], WORD_SPEECH);
             }
           });
-        }, 800);
+        }, praiseMs);
         schedule(() => {
           if (voiceSeqRef.current !== seq) return;
           playWordStep(entry.word);
-        }, 800 + letterMs + WORD_AFTER_LETTER_GAP_MS);
+        }, praiseMs + letterMs + WORD_AFTER_LETTER_GAP_MS);
         // Запас до задания следующего раунда: длительность записи из карты
         // (ffprobe, R6-03) + пауза. Раньше были константные 1000 мс — «голубь»
         // (1.36 с) и «вертолёт» (1.12 с) обрезались бы сейчас, когда записи
         // в пуле (`LETTER_WORDS`) это ловилось впритык (арбуз 1.04 с — минус 40 мс).
         const wordTailMs = (getWordDuration(entry.word) ?? WORD_TAIL_MS) + WORD_TAIL_GAP_MS;
         voiceBusyUntilRef.current =
-          Date.now() + 800 + letterMs + WORD_AFTER_LETTER_GAP_MS + wordTailMs;
+          Date.now() + praiseMs + letterMs + WORD_AFTER_LETTER_GAP_MS + wordTailMs;
       }
     } else {
       playSfx('wrong');
@@ -760,10 +792,15 @@ export default function GameScreen() {
       Speech.stop();
       stopLetterSound();
       stopWordSound();
-      Speech.speak('Попробуй ещё', {
-        language: 'ru-RU',
-        pitch: 1.0,
-        rate: 1.0,
+      stopActionSound();
+      void playActionSound('poprobuiwshe').then((played) => {
+        if (!played) {
+          Speech.speak('Попробуй ещё', {
+            language: 'ru-RU',
+            pitch: 1.0,
+            rate: 1.0,
+          });
+        }
       });
 
       // ─── Подсказка после 3 ошибок подряд (задача 9) ───
@@ -772,10 +809,16 @@ export default function GameScreen() {
       if (ns >= 3) {
         setHintOn(true);
         schedule(() => {
-          Speech.speak('Попробуй ещё, вот эта буква', {
-            language: 'ru-RU',
-            pitch: 1.1,
-            rate: 0.9,
+          Speech.stop();
+          stopActionSound();
+          void playActionSound('poprobuiwshevotetabukva').then((played) => {
+            if (!played) {
+              Speech.speak('Попробуй ещё, вот эта буква', {
+                language: 'ru-RU',
+                pitch: 1.1,
+                rate: 0.9,
+              });
+            }
           });
         }, 600);
       }

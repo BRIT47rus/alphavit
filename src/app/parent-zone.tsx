@@ -29,7 +29,7 @@ import { useResponsive } from '../utils/responsive';
 import { useTimers } from '../hooks/useTimers';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
-import { playSfx } from '../utils/sounds';
+import { playSfx, playActionSound, stopActionSound } from '../utils/sounds';
 import { getBestScores, getStars } from '../utils/storage';
 import {
   SNAKE_BADGES,
@@ -129,12 +129,17 @@ export default function ParentZoneScreen() {
         } catch {}
       })();
       Speech.stop();
-      Speech.speak('Раздел для родителей. Нажми на звёздочку три раза', {
-        language: 'ru-RU',
-        rate: 0.95,
+      void playActionSound('razdeldlyaroditeleynajminazvezdu3raza').then((played) => {
+        if (!played) {
+          Speech.speak('Раздел для родителей. Нажми на звёздочку три раза', {
+            language: 'ru-RU',
+            rate: 0.95,
+          });
+        }
       });
       return () => {
         Speech.stop();
+        stopActionSound();
       };
     }, [loadAll]),
   );
@@ -151,7 +156,11 @@ export default function ParentZoneScreen() {
       setUnlocked(true);
       playSfx('star');
       Speech.stop();
-      Speech.speak('Добро пожаловать!', { language: 'ru-RU', pitch: 1.2, rate: 0.95 });
+      void playActionSound('dobropojalovat').then((played) => {
+        if (!played) {
+          Speech.speak('Добро пожаловать!', { language: 'ru-RU', pitch: 1.2, rate: 0.95 });
+        }
+      });
       return;
     }
     // Окно сбрасывается, если медлить: токен — чтобы новый тап продлевал окно
@@ -192,7 +201,11 @@ export default function ParentZoneScreen() {
     setConfirmReset(false);
     await loadAll();
     Speech.stop();
-    Speech.speak('Прогресс змейки сброшен', { language: 'ru-RU', pitch: 1.1, rate: 0.95 });
+    void playActionSound('progreszmeikisbroshen').then((played) => {
+      if (!played) {
+        Speech.speak('Прогресс змейки сброшен', { language: 'ru-RU', pitch: 1.1, rate: 0.95 });
+      }
+    });
   };
 
   const topBarH = r.s(r.isSmall ? 44 : 52);

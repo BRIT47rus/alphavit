@@ -1,0 +1,216 @@
+// ─────────────────────────────────────────────────────────
+// Аудио фраз-действий (assets/audio/actions/, набор 2026-10-29,
+// коммит ab9395b) — задания, похвалы, погоды, кот змейки.
+// Раньше эти фразы озвучивались TTS в экранах.
+//
+// Ключ — имя файла без .mp3. Исключение: 'propuskaem slovo' —
+// имя файла с пробелом (решение владельца 2026-10-29: не переименовывать).
+//
+// Играют поверх общего AudioContext через playActionAsset
+// (отдельный канал: слово/буква не обрывают фразу) на громкости 1
+// и rate 1 — записи уже в естественном темпе, в SOUND_PARAMS НЕ вносятся.
+// Нет ключа (динамическая фраза «Собери слово МАШИНА», «Потерялась буква X»,
+// трофеи и т.п.) — экран говорит её TTS, как раньше.
+//
+// Транслит владельца иногда неочевиден по смыслу; «близкие» фразы
+// (molodeceto, poprobuiesherazpoteryalasbikva) на слух не проверены —
+// приёмка за владельцем (см. docs/audio-new-assets.md, раздел 0.4).
+// ─────────────────────────────────────────────────────────
+
+export const ACTION_AUDIO: Record<string, number> = {
+  'propuskaem slovo': require('../../assets/audio/actions/propuskaem slovo.mp3'),
+  'bumvseplitkivzorvalis': require('../../assets/audio/actions/bumvseplitkivzorvalis.mp3'),
+  'bukva': require('../../assets/audio/actions/bukva.mp3'),
+  'byastree': require('../../assets/audio/actions/byastree.mp3'),
+  'class': require('../../assets/audio/actions/class.mp3'),
+  'coberislovo': require('../../assets/audio/actions/coberislovo.mp3'),
+  'desyattigenii': require('../../assets/audio/actions/desyattigenii.mp3'),
+  'dobropojalovat': require('../../assets/audio/actions/dobropojalovat.mp3'),
+  'dojd': require('../../assets/audio/actions/dojd.mp3'),
+  'eda': require('../../assets/audio/actions/eda.mp3'),
+  'etoslovoeshenesobrano': require('../../assets/audio/actions/etoslovoeshenesobrano.mp3'),
+  'etotkubiksuda': require('../../assets/audio/actions/etotkubiksuda.mp3'),
+  'etotkusocheksuda': require('../../assets/audio/actions/etotkusocheksuda.mp3'),
+  'igraivdrugieigriiliposmotrivideo': require('../../assets/audio/actions/igraivdrugieigriiliposmotrivideo.mp3'),
+  'igraotkruta': require('../../assets/audio/actions/igraotkruta.mp3'),
+  'ishibukvu': require('../../assets/audio/actions/ishibukvu.mp3'),
+  'jivotnye': require('../../assets/audio/actions/jivotnye.mp3'),
+  'kakayabukvapoteralas': require('../../assets/audio/actions/kakayabukvapoteralas.mp3'),
+  'kakzdorovo': require('../../assets/audio/actions/kakzdorovo.mp3'),
+  'kotblizko': require('../../assets/audio/actions/kotblizko.mp3'),
+  'kotsielbukvu': require('../../assets/audio/actions/kotsielbukvu.mp3'),
+  'magnit': require('../../assets/audio/actions/magnit.mp3'),
+  'malozvezd': require('../../assets/audio/actions/malozvezd.mp3'),
+  'molnii': require('../../assets/audio/actions/molnii.mp3'),
+  'molniyabistree': require('../../assets/audio/actions/molniyabistree.mp3'),
+  'molodec': require('../../assets/audio/actions/molodec.mp3'),
+  'molodeceto': require('../../assets/audio/actions/molodeceto.mp3'),
+  'molodectiprochital': require('../../assets/audio/actions/molodectiprochital.mp3'),
+  'molodectusobralslovo': require('../../assets/audio/actions/molodectusobralslovo.mp3'),
+  'molodecvseparynaideny': require('../../assets/audio/actions/molodecvseparynaideny.mp3'),
+  'myau': require('../../assets/audio/actions/myau.mp3'),
+  'myaudogony': require('../../assets/audio/actions/myaudogony.mp3'),
+  'naidiparikartinok': require('../../assets/audio/actions/naidiparikartinok.mp3'),
+  'naidiparybukv': require('../../assets/audio/actions/naidiparybukv.mp3'),
+  'naidybukvu': require('../../assets/audio/actions/naidybukvu.mp3'),
+  'najminabolshuyubombu': require('../../assets/audio/actions/najminabolshuyubombu.mp3'),
+  'najminakartinu': require('../../assets/audio/actions/najminakartinu.mp3'),
+  'narisui': require('../../assets/audio/actions/narisui.mp3'),
+  'netak': require('../../assets/audio/actions/netak.mp3'),
+  'neveroyatno': require('../../assets/audio/actions/neveroyatno.mp3'),
+  'noch': require('../../assets/audio/actions/noch.mp3'),
+  'osen': require('../../assets/audio/actions/osen.mp3'),
+  'oshibakaneudalosotkritigru': require('../../assets/audio/actions/oshibakaneudalosotkritigru.mp3'),
+  'otlichno': require('../../assets/audio/actions/otlichno.mp3'),
+  'otlichnoseria': require('../../assets/audio/actions/otlichnoseria.mp3'),
+  'otlichnotypoluchaeshzvezdu': require('../../assets/audio/actions/otlichnotypoluchaeshzvezdu.mp3'),
+  'oyzastryal': require('../../assets/audio/actions/oyzastryal.mp3'),
+  'peretashikartinkiisoberitrivryad': require('../../assets/audio/actions/peretashikartinkiisoberitrivryad.mp3'),
+  'pobeda': require('../../assets/audio/actions/pobeda.mp3'),
+  'podarokzasegodnya5zvezd': require('../../assets/audio/actions/podarokzasegodnya5zvezd.mp3'),
+  'poprobuiesherazpoteryalasbikva': require('../../assets/audio/actions/poprobuiesherazpoteryalasbikva.mp3'),
+  'poprobuietotslog': require('../../assets/audio/actions/poprobuietotslog.mp3'),
+  'poprobuiwshe': require('../../assets/audio/actions/poprobuiwshe.mp3'),
+  'poprobuiwshevotetabukva': require('../../assets/audio/actions/poprobuiwshevotetabukva.mp3'),
+  'poteryalasbukva': require('../../assets/audio/actions/poteryalasbukva.mp3'),
+  'predmetu': require('../../assets/audio/actions/predmetu.mp3'),
+  'progreszmeikisbroshen': require('../../assets/audio/actions/progreszmeikisbroshen.mp3'),
+  'pyatpodryad': require('../../assets/audio/actions/pyatpodryad.mp3'),
+  'raduga': require('../../assets/audio/actions/raduga.mp3'),
+  'razdeldlyaroditeleynajminazvezdu3raza': require('../../assets/audio/actions/razdeldlyaroditeleynajminazvezdu3raza.mp3'),
+  'rastu': require('../../assets/audio/actions/rastu.mp3'),
+  'risuipalcem': require('../../assets/audio/actions/risuipalcem.mp3'),
+  'slot': require('../../assets/audio/actions/slot.mp3'),
+  'sneg': require('../../assets/audio/actions/sneg.mp3'),
+  'soberikartinku': require('../../assets/audio/actions/soberikartinku.mp3'),
+  'soberislovo': require('../../assets/audio/actions/soberislovo.mp3'),
+  'solnce': require('../../assets/audio/actions/solnce.mp3'),
+  'solnechno': require('../../assets/audio/actions/solnechno.mp3'),
+  'super': require('../../assets/audio/actions/super.mp3'),
+  'tripodryad': require('../../assets/audio/actions/tripodryad.mp3'),
+  'trizvezdy': require('../../assets/audio/actions/trizvezdy.mp3'),
+  'tuman': require('../../assets/audio/actions/tuman.mp3'),
+  'tuspravilsya': require('../../assets/audio/actions/tuspravilsya.mp3'),
+  'tysobral10slov': require('../../assets/audio/actions/tysobral10slov.mp3'),
+  'uhhty': require('../../assets/audio/actions/uhhty.mp3'),
+  'umniza': require('../../assets/audio/actions/umniza.mp3'),
+  'umnizavsebukvisobranu': require('../../assets/audio/actions/umnizavsebukvisobranu.mp3'),
+  'uratiugadaldesyatslov': require('../../assets/audio/actions/uratiugadaldesyatslov.mp3'),
+  'uratyviuchilvsebukvu': require('../../assets/audio/actions/uratyviuchilvsebukvu.mp3'),
+  'uroven': require('../../assets/audio/actions/uroven.mp3'),
+  'vidionedosmotreno': require('../../assets/audio/actions/vidionedosmotreno.mp3'),
+  'votetoda': require('../../assets/audio/actions/votetoda.mp3'),
+  'votetodaesheodnazvezda': require('../../assets/audio/actions/votetodaesheodnazvezda.mp3'),
+  'vse': require('../../assets/audio/actions/vse.mp3'),
+  'zdorovo': require('../../assets/audio/actions/zdorovo.mp3'),
+  'zdorovopoluchilos': require('../../assets/audio/actions/zdorovopoluchilos.mp3'),
+  'zima': require('../../assets/audio/actions/zima.mp3'),
+};
+
+/** Asset-модуль фразы-действия или null — ключа нет, caller говорит TTS. */
+export function getActionAudio(key: string): number | null {
+  return ACTION_AUDIO[key] ?? null;
+}
+
+/**
+ * Длительности фраз в мс (источник — ffprobe 2026-10-29, округление вверх
+ * до 50 мс; при перегенерации mp3 — обновить). Кто читает: цепочки
+ * «похвала → следующий звук» (snake, mosaic, game) — раньше фиксированные
+ * 800 мс нарезали длинные файлы («Отлично! Ты получаешь звезду!» 2.64 с)
+ * следующим звуком.
+ */
+export const ACTION_DURATIONS_MS: Record<string, number> = {
+  'propuskaem slovo': 1300, // 1.280
+  'bumvseplitkivzorvalis': 2650, // 2.640
+  'bukva': 750, // 0.720
+  'byastree': 1050, // 1.040
+  'class': 800, // 0.800
+  'coberislovo': 1300, // 1.280
+  'desyattigenii': 2200, // 2.160
+  'dobropojalovat': 1400, // 1.360
+  'dojd': 800, // 0.800
+  'eda': 750, // 0.720
+  'etoslovoeshenesobrano': 2200, // 2.160
+  'etotkubiksuda': 1400, // 1.360
+  'etotkusocheksuda': 1700, // 1.680
+  'igraivdrugieigriiliposmotrivideo': 4250, // 4.240
+  'igraotkruta': 1600, // 1.600
+  'ishibukvu': 1150, // 1.120
+  'jivotnye': 1000, // 0.960
+  'kakayabukvapoteralas': 1700, // 1.680
+  'kakzdorovo': 1300, // 1.280
+  'kotblizko': 1450, // 1.440
+  'kotsielbukvu': 1700, // 1.680
+  'magnit': 1050, // 1.040
+  'malozvezd': 1200, // 1.200
+  'molnii': 900, // 0.880
+  'molniyabistree': 1850, // 1.840
+  'molodec': 1000, // 0.960
+  'molodeceto': 1600, // 1.600
+  'molodectiprochital': 1950, // 1.920
+  'molodectusobralslovo': 2250, // 2.240
+  'molodecvseparynaideny': 2500, // 2.480
+  'myau': 1000, // 0.960
+  'myaudogony': 1600, // 1.600
+  'naidiparikartinok': 1700, // 1.680
+  'naidiparybukv': 1550, // 1.520
+  'naidybukvu': 1200, // 1.200
+  'najminabolshuyubombu': 2200, // 2.160
+  'najminakartinu': 1400, // 1.360
+  'narisui': 900, // 0.880
+  'netak': 1050, // 1.040
+  'neveroyatno': 1450, // 1.440
+  'noch': 800, // 0.800
+  'osen': 1000, // 0.960
+  'oshibakaneudalosotkritigru': 2650, // 2.640
+  'otlichno': 1150, // 1.120
+  'otlichnoseria': 1850, // 1.840
+  'otlichnotypoluchaeshzvezdu': 2650, // 2.640
+  'oyzastryal': 1850, // 1.840
+  'peretashikartinkiisoberitrivryad': 2900, // 2.880
+  'pobeda': 900, // 0.880
+  'podarokzasegodnya5zvezd': 2500, // 2.480
+  'poprobuiesherazpoteryalasbikva': 2750, // 2.720
+  'poprobuietotslog': 1600, // 1.600
+  'poprobuiwshe': 1200, // 1.200
+  'poprobuiwshevotetabukva': 2650, // 2.640
+  'poteryalasbukva': 1600, // 1.600
+  'predmetu': 900, // 0.880
+  'progreszmeikisbroshen': 1950, // 1.920
+  'pyatpodryad': 1400, // 1.360
+  'raduga': 800, // 0.800
+  'razdeldlyaroditeleynajminazvezdu3raza': 3850, // 3.840
+  'rastu': 900, // 0.880
+  'risuipalcem': 1300, // 1.280
+  'slot': 800, // 0.800
+  'sneg': 800, // 0.800
+  'soberikartinku': 1400, // 1.360
+  'soberislovo': 1300, // 1.280
+  'solnce': 900, // 0.880
+  'solnechno': 1150, // 1.120
+  'super': 1000, // 0.960
+  'tripodryad': 1200, // 1.200
+  'trizvezdy': 1050, // 1.040
+  'tuman': 1050, // 1.040
+  'tuspravilsya': 1300, // 1.280
+  'tysobral10slov': 2000, // 2.000
+  'uhhty': 1150, // 1.120
+  'umniza': 900, // 0.880
+  'umnizavsebukvisobranu': 2600, // 2.560
+  'uratiugadaldesyatslov': 2800, // 2.800
+  'uratyviuchilvsebukvu': 3000, // 2.960
+  'uroven': 800, // 0.800
+  'vidionedosmotreno': 4600, // 4.560
+  'votetoda': 1550, // 1.520
+  'votetodaesheodnazvezda': 2900, // 2.880
+  'vse': 650, // 0.640
+  'zdorovo': 900, // 0.880
+  'zdorovopoluchilos': 1550, // 1.520
+  'zima': 900, // 0.880
+};
+
+/** Длительность записи фразы в мс или null — ключа нет (TTS-фраза). */
+export function getActionAudioDuration(key: string): number | null {
+  const ms = ACTION_DURATIONS_MS[key];
+  return typeof ms === 'number' ? ms : null;
+}

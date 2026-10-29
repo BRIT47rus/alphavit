@@ -1,7 +1,8 @@
 import * as Haptics from 'expo-haptics';
 import { getSettings } from './storage';
-import { playSound, stopAllSounds, playLetterAsset, stopLetterSources, playWordAsset, stopWordSources, type AudioKey, type PlayOpts } from './audioEngine';
+import { playSound, stopAllSounds, playLetterAsset, stopLetterSources, playWordAsset, stopWordSources, playActionAsset, stopActionSources, type AudioKey, type PlayOpts } from './audioEngine';
 import { getLetterAudio, getWordAudio } from './letterAudio';
+import { getActionAudio } from './actionAudio';
 
 // ─────────────────────────────────────────────────────────
 // Звуковые эффекты приложения.
@@ -151,4 +152,29 @@ export async function playWordSound(word: string): Promise<boolean> {
 /** Остановить играющее слово (уход с экрана, прерывание цепочки). */
 export function stopWordSound(): void {
   stopWordSources();
+}
+
+/**
+ * Озвучить фразу-действие файлом (assets/audio/actions/, карта
+ * ACTION_AUDIO в actionAudio.ts) — «Молодец!», задания, кот змейки.
+ * Ключ — имя файла без .mp3 (см. actionAudio.ts).
+ *
+ * Возвращает true, если файл реально играет, false — если ключа нет
+ * (динамическая фраза) / движок недоступен / звук в паузе: тогда вызывающий
+ * код говорит фразу через TTS, как раньше. Канал отдельный от букв/слов.
+ *
+ * Тумблер «Включить озвучку» действует и здесь — фразы это «голос».
+ * Вибрации нет.
+ */
+export async function playActionSound(key: string): Promise<boolean> {
+  if (!soundLoaded) await loadSoundSettings();
+  if (!soundEnabledCache) return false;
+  const source = getActionAudio(key);
+  if (source === null) return false;
+  return playActionAsset(source);
+}
+
+/** Остановить играющую фразу-действие (уход с экрана, прерывание цепочки). */
+export function stopActionSound(): void {
+  stopActionSources();
 }

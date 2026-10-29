@@ -26,7 +26,7 @@ import GradientBackground from '../components/GradientBackground';
 import { useResponsive } from '../utils/responsive';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
-import { playSfx, playWordSound, stopLetterSound, stopWordSound } from '../utils/sounds';
+import { playSfx, playWordSound, stopLetterSound, stopWordSound, playActionSound, stopActionSound } from '../utils/sounds';
 import {
   SNAKE_CATEGORIES,
   wordsForCategory,
@@ -53,6 +53,7 @@ export default function WordAlbumScreen() {
         Speech.stop();
         stopLetterSound();
         stopWordSound();
+        stopActionSound();
       };
     }, []),
   );
@@ -65,6 +66,7 @@ export default function WordAlbumScreen() {
     Speech.stop();
     stopLetterSound();
     stopWordSound();
+    stopActionSound();
     const def = SNAKE_CATEGORIES.find((x) => x.key === c);
     if (def) Speech.speak(def.label, { language: 'ru-RU', pitch: 1.2, rate: 0.95 });
   };
@@ -90,6 +92,7 @@ export default function WordAlbumScreen() {
     Speech.stop();
     stopLetterSound();
     stopWordSound();
+    stopActionSound();
     if (isCollected) {
       // Слово — записью из words/, если она есть, иначе TTS (как было)
       void playWordSound(word).then((played) => {
@@ -98,10 +101,14 @@ export default function WordAlbumScreen() {
         }
       });
     } else {
-      Speech.speak('Это слово ещё не собрано', {
-        language: 'ru-RU',
-        pitch: 1.1,
-        rate: 0.95,
+      void playActionSound('etoslovoeshenesobrano').then((played) => {
+        if (!played) {
+          Speech.speak('Это слово ещё не собрано', {
+            language: 'ru-RU',
+            pitch: 1.1,
+            rate: 0.95,
+          });
+        }
       });
     }
   };

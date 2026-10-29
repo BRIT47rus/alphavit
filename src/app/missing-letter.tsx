@@ -12,7 +12,7 @@ import { useReduceMotion } from '../utils/motion';
 import { useSafeHaptic } from '../hooks/useSafeHaptic';
 import { LETTER_COLORS, hexToRgba } from '../utils/studyColors';
 import { ALPHABET } from '../data/alphabet';
-import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetterSound } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetterSound, playActionSound, stopActionSound } from '../utils/sounds';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
 
@@ -447,6 +447,7 @@ export default function MissingLetterScreen() {
         Speech.stop();
         stopLetterSound();
         stopWordSound();
+        stopActionSound();
       };
     }, [clearReactionTimers]),
   );
@@ -624,10 +625,14 @@ export default function MissingLetterScreen() {
       // Запись слова к этому моменту доиграла (она длиннее паузы) — канал
       // слов глушим только после паузы: раньше глушили раньше времени.
       if (rewardMs === 0) stopWordSound();
-      Speech.speak('Какая буква потерялась?', {
-        language: 'ru-RU',
-        pitch: 1.1,
-        rate: 0.9,
+      void playActionSound('kakayabukvapoteralas').then((played) => {
+        if (!played) {
+          Speech.speak('Какая буква потерялась?', {
+            language: 'ru-RU',
+            pitch: 1.1,
+            rate: 0.9,
+          });
+        }
       });
     }, rewardMs > 0 ? Math.max(300, rewardMs + 200) : 300);
     // currentMissing в зависимостях: смена пузла задаёт новую случайную позицию,
@@ -721,17 +726,29 @@ export default function MissingLetterScreen() {
         // Озвучка серии при достижениях (задача 2)
         if (newStreak === 3) {
           schedule(() => {
-            Speech.speak('Три подряд!', { language: 'ru-RU', pitch: 1.3, rate: 1.0 });
+            void playActionSound('tripodryad').then((played) => {
+              if (!played) {
+                Speech.speak('Три подряд!', { language: 'ru-RU', pitch: 1.3, rate: 1.0 });
+              }
+            });
           }, 300);
         } else if (newStreak === 5) {
           schedule(() => {
-            Speech.speak('Пять подряд!', { language: 'ru-RU', pitch: 1.4, rate: 1.0 });
+            void playActionSound('pyatpodryad').then((played) => {
+              if (!played) {
+                Speech.speak('Пять подряд!', { language: 'ru-RU', pitch: 1.4, rate: 1.0 });
+              }
+            });
             addStars(1);
             setConfettiTrigger((c) => c + 1);
           }, 300);
         } else if (newStreak === 10) {
           schedule(() => {
-            Speech.speak('Десять! Ты гений!', { language: 'ru-RU', pitch: 1.5, rate: 1.0 });
+            void playActionSound('desyattigenii').then((played) => {
+              if (!played) {
+                Speech.speak('Десять! Ты гений!', { language: 'ru-RU', pitch: 1.5, rate: 1.0 });
+              }
+            });
             addStars(2);
             setConfettiTrigger((c) => c + 1);
           }, 300);
@@ -765,10 +782,14 @@ export default function MissingLetterScreen() {
 
         schedule(() => {
           Speech.stop();
-          Speech.speak('Молодец!', {
-            language: 'ru-RU',
-            pitch: 1.3,
-            rate: 1.0,
+          void playActionSound('molodec').then((played) => {
+            if (!played) {
+              Speech.speak('Молодец!', {
+                language: 'ru-RU',
+                pitch: 1.3,
+                rate: 1.0,
+              });
+            }
           });
         }, 100);
 
@@ -826,10 +847,14 @@ export default function MissingLetterScreen() {
           if (newSessionCount === 10) {
             schedule(() => {
               setShowSummary(true);
-              Speech.speak('Ура! Ты угадал десять слов!', {
-                language: 'ru-RU',
-                pitch: 1.4,
-                rate: 1.0,
+              void playActionSound('uratiugadaldesyatslov').then((played) => {
+                if (!played) {
+                  Speech.speak('Ура! Ты угадал десять слов!', {
+                    language: 'ru-RU',
+                    pitch: 1.4,
+                    rate: 1.0,
+                  });
+                }
               });
               setConfettiTrigger((c) => c + 1);
             }, 2500);
@@ -842,10 +867,14 @@ export default function MissingLetterScreen() {
       } else {
         playSfx('wrong');
         Speech.stop();
-        Speech.speak('Не так', {
-          language: 'ru-RU',
-          pitch: 1.0,
-          rate: 1.0,
+        void playActionSound('netak').then((played) => {
+          if (!played) {
+            Speech.speak('Не так', {
+              language: 'ru-RU',
+              pitch: 1.0,
+              rate: 1.0,
+            });
+          }
         });
 
         // Видео-реакция: sad слева от слова
@@ -908,6 +937,7 @@ export default function MissingLetterScreen() {
     Speech.stop();
     stopLetterSound();
     stopWordSound();
+    stopActionSound();
     // Пропуск без решения: нет слова-награды → фраза нового пузла по старым 300 мс
     rewardWordRef.current = '';
     goNextPuzzle();
