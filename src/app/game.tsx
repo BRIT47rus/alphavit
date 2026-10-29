@@ -27,7 +27,15 @@ import { useTimers } from '../hooks/useTimers';
 import { LETTER_COLORS } from '../utils/studyColors';
 import { LETTER_WORDS } from '../data/bubbles';
 import type { WordEntry } from '../data/bubbles';
-import { playSfx, refreshSoundSettings } from '../utils/sounds';
+import {
+  playSfx,
+  refreshSoundSettings,
+  playLetterSound,
+  playWordSound,
+  stopLetterSound,
+  stopWordSound,
+} from '../utils/sounds';
+import { LETTER_DURATIONS_MS } from '../utils/letterAudio';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 
@@ -80,6 +88,17 @@ const LETTER_SOUNDS: { [key: string]: string } = {
 };
 
 type Round = { target: string; options: string[] };
+
+/** Пауза между концом записи имени буквы и словом на неё. */
+const WORD_AFTER_LETTER_GAP_MS = 150;
+/**
+ * Запас после старта слова: пока запись (или TTS) слова звучит, задание
+ * следующего раунда не начинает говорить — иначе Speech.stop() обрезал бы
+ * слово на середине. Длительностей слов в проекте нет, поэтому с запасом.
+ */
+const WORD_TAIL_MS = 1000;
+/** Параметры для TTS-фолбэка слова (раньше — общая фраза «ка — Кот!»). */
+const WORD_SPEECH = { language: 'ru-RU', pitch: 1.15, rate: 0.95 };
 
 function shuffle<T>(arr: T[]): T[] {
   const a = [...arr];
@@ -371,6 +390,16 @@ export default function GameScreen() {
   const activeAlphabetRef = useRef(activeAlphabet);
   activeAlphabetRef.current = activeAlphabet;
 
+  // ─── Озвучка буквы и слова (mp3 из assets/audio/bukvi) ───
+  // Токен гасит отложенное слово, если экран уже ушёл из фокуса или начался
+  // новый ответ: без него таймер договаривал слово на чужом раунде.
+  const voiceSeqRef = useRef(0);
+  // Докуда занят голос (эпоха мс): пока слово звучит, задание следующего
+  // раунда ждёт — иначе Speech.stop() обрезал бы запись на середине.
+  const voiceBusyUntilRef = useRef(0);
+  // Токен отложенного задания: повторный вызов speakTask отменяет прошлый.
+  const taskSeqRef = useRef(0);
+
   // ─── Reanimated: celebrationScale / прогресс до звезды ───
   const celebrationScale = useSharedValue(0);
   const celebrationOpacity = useSharedValue(0);
@@ -507,16 +536,44 @@ export default function GameScreen() {
         setPressedRight(null);
         setPressedWrong(null);
         setCorrectWord(null);
+        // Голос не должен договаривать букву/слово на чужом экране
+        voiceSeqRef.current += 1;
+        voiceBusyUntilRef.current = 0;
+        stopLetterSound();
+        stopWordSound();
+        Speech.stop();
       };
     }, [generateRound]),
   );
 
-  const speakTask = useCallback((letter: string) => {
-    Speech.stop();
-    Speech.speak(`Найди букву ${LETTER_SOUNDS[letter]}`, {
-      language: 'ru-RU',
-      pitch: 1.1,
-      rate: 0.85,
+  const speakTask = useCallback(
+    (letter: string) => {
+      // Задание («Найди букву ка») — фраза, поэтому TTS. Но если слово
+      // предыдущего раунда ещё звучит файлом, начинаем после него.
+      const seq = ++taskSeqRef.current;
+      const speakNow = () => {
+        if (taskSeqRef.current !== seq) return;
+        voiceBusyUntilRef.current = 0;
+        stopLetterSound();
+        stopWordSound();
+        Speech.stop();
+        Speech.speak(`Найди букву ${LETTER_SOUNDS[letter]}`, {
+          language: 'ru-RU',
+          pitch: 1.1,
+          rate: 0.85,
+        });
+      };
+      const wait = voiceBusyUntilRef.current - Date.now();
+      if (wait > 0) schedule(speakNow, wait + 50);
+      else speakNow();
+    },
+    [schedule],
+  );
+
+  /** Слово на угаданную букву: запись из words/, если есть, иначе TTS. */
+  const playWordStep = useCallback((word: string) => {
+    void playWordSound(word).then((played) => {
+      if (!played) Speech.speak(word, WORD_SPEECH);
     });
   }, []);
 
@@ -626,6 +683,8 @@ export default function GameScreen() {
         const total = await addStars(1);
         setTotalStars(total);
         Speech.stop();
+        stopLetterSound();
+        stopWordSound();
         Speech.speak('Отлично! Ты получаешь звезду!', {
           language: 'ru-RU',
           pitch: 1.3,
@@ -637,6 +696,8 @@ export default function GameScreen() {
         const total = await addStars(1);
         setTotalStars(total);
         Speech.stop();
+        stopLetterSound();
+        stopWordSound();
         Speech.speak('Вот это да! Ещё одна звезда!', {
           language: 'ru-RU',
           pitch: 1.3,
@@ -647,6 +708,8 @@ export default function GameScreen() {
       } else {
         playSfx('correct');
         Speech.stop();
+        stopLetterSound();
+        stopWordSound();
         Speech.speak('Молодец!', {
           language: 'ru-RU',
           pitch: 1.3,
@@ -654,18 +717,30 @@ export default function GameScreen() {
         });
       }
 
-      // слово на эту букву: эмодзи-бейдж у кнопки + озвучка «ка — Кот!» (задача 3).
-      // Речь встаёт в очередь — не перекрывает «Молодец!»/речь звезды.
+      // Слово на эту букву: эмодзи-бейдж у кнопки + озвучка (задача 3).
+      // Раньше это была одна TTS-фраза «ка — Кот!»; теперь имя буквы играет
+      // записью (assets/audio/bukvi), а слово — записью из words/, если она
+      // есть, иначе TTS. Задержка перед словом — из длительности файла буквы.
       const entry = pickRandomWord(letter);
       setCorrectWord(entry);
       if (entry) {
+        const seq = ++voiceSeqRef.current;
+        const letterMs = LETTER_DURATIONS_MS[letter] ?? 700;
         schedule(() => {
-          Speech.speak(`${LETTER_SOUNDS[letter]} — ${entry.word}!`, {
-            language: 'ru-RU',
-            pitch: 1.15,
-            rate: 0.95,
+          if (voiceSeqRef.current !== seq) return;
+          void playLetterSound(letter).then((played) => {
+            if (voiceSeqRef.current !== seq) return;
+            if (!played) {
+              Speech.speak(LETTER_SOUNDS[letter], WORD_SPEECH);
+            }
           });
         }, 800);
+        schedule(() => {
+          if (voiceSeqRef.current !== seq) return;
+          playWordStep(entry.word);
+        }, 800 + letterMs + WORD_AFTER_LETTER_GAP_MS);
+        voiceBusyUntilRef.current =
+          Date.now() + 800 + letterMs + WORD_AFTER_LETTER_GAP_MS + WORD_TAIL_MS;
       }
     } else {
       playSfx('wrong');
@@ -675,6 +750,8 @@ export default function GameScreen() {
       setPressedWrong(letter);
       setStreak(0);
       Speech.stop();
+      stopLetterSound();
+      stopWordSound();
       Speech.speak('Попробуй ещё', {
         language: 'ru-RU',
         pitch: 1.0,

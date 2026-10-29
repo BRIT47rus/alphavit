@@ -26,7 +26,7 @@ import GradientBackground from '../components/GradientBackground';
 import { useResponsive } from '../utils/responsive';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
-import { playSfx } from '../utils/sounds';
+import { playSfx, playWordSound, stopLetterSound, stopWordSound } from '../utils/sounds';
 import {
   SNAKE_CATEGORIES,
   wordsForCategory,
@@ -51,6 +51,8 @@ export default function WordAlbumScreen() {
       })();
       return () => {
         Speech.stop();
+        stopLetterSound();
+        stopWordSound();
       };
     }, []),
   );
@@ -61,6 +63,8 @@ export default function WordAlbumScreen() {
     void saveSnakeCategory(c);
     // Категория меняет набор слов — проговариваем её название
     Speech.stop();
+    stopLetterSound();
+    stopWordSound();
     const def = SNAKE_CATEGORIES.find((x) => x.key === c);
     if (def) Speech.speak(def.label, { language: 'ru-RU', pitch: 1.2, rate: 0.95 });
   };
@@ -84,8 +88,15 @@ export default function WordAlbumScreen() {
   const handleWordPress = (word: string, isCollected: boolean) => {
     playSfx('click');
     Speech.stop();
+    stopLetterSound();
+    stopWordSound();
     if (isCollected) {
-      Speech.speak(word, { language: 'ru-RU', pitch: 1.15, rate: 0.85 });
+      // Слово — записью из words/, если она есть, иначе TTS (как было)
+      void playWordSound(word).then((played) => {
+        if (!played) {
+          Speech.speak(word, { language: 'ru-RU', pitch: 1.15, rate: 0.85 });
+        }
+      });
     } else {
       Speech.speak('Это слово ещё не собрано', {
         language: 'ru-RU',

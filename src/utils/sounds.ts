@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { getSettings } from './storage';
-import { playSound, stopAllSounds, playLetterAsset, stopLetterSources, type AudioKey, type PlayOpts } from './audioEngine';
-import { getLetterAudio } from './letterAudio';
+import { playSound, stopAllSounds, playLetterAsset, stopLetterSources, playWordAsset, stopWordSources, type AudioKey, type PlayOpts } from './audioEngine';
+import { getLetterAudio, getWordAudio } from './letterAudio';
 
 // ─────────────────────────────────────────────────────────
 // Звуковые эффекты приложения.
@@ -126,4 +126,29 @@ export async function playLetterSound(letter: string): Promise<boolean> {
 /** Остановить играющую букву (уход с экрана, прерывание цепочки). */
 export function stopLetterSound(): void {
   stopLetterSources();
+}
+
+/**
+ * Озвучить СЛОВО записанным файлом (assets/audio/bukvi/words/, карта
+ * WORD_AUDIO в letterAudio.ts).
+ *
+ * Возвращает true, если файл реально играет, false — если записи для слова
+ * нет / движок недоступен / звук в паузе: тогда вызывающий код говорит слово
+ * через TTS (как раньше). Канал отдельный от букв, поэтому слово не обрывает
+ * имя буквы, которое ещё доигрывает.
+ *
+ * Тумблер «Включить озвучку» действует и здесь — это «голос читает слова».
+ * Вибрации у слов нет.
+ */
+export async function playWordSound(word: string): Promise<boolean> {
+  if (!soundLoaded) await loadSoundSettings();
+  if (!soundEnabledCache) return false;
+  const source = getWordAudio(word);
+  if (source === null) return false;
+  return playWordAsset(source);
+}
+
+/** Остановить играющее слово (уход с экрана, прерывание цепочки). */
+export function stopWordSound(): void {
+  stopWordSources();
 }

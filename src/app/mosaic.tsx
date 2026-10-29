@@ -47,7 +47,7 @@ import Reanimated, {
 import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
-import { playSfx, refreshSoundSettings } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetterSound } from '../utils/sounds';
 import { addStars, getStars, incrementBestScore, getSettings, type Settings } from '../utils/storage';
 import {
   levelAfterWins,
@@ -72,6 +72,12 @@ const SNAP_MS = 250; // полёт кусочка к ячейке при поп�
 const SNAP_MS_REDUCED = 150; // …и при «Уменьшить движение»
 const RETURN_SETTLE_MS = 500; // возврат с withSpring — время на полный отдых пружины
 const SNAP_THRESHOLD = 0.8; // радиус притяжения = cellSize * 0.8
+/**
+ * Пауза между «Молодец!» и словом на победе: слово может играть записью
+ * (words/), а запись не встаёт в очередь TTS, поэтому ждём, пока похвала
+ * договорит (раньше это была одна фраза «Молодец! Это кот!»).
+ */
+const MOSAIC_PRAISE_TO_WORD_MS = 800;
 
 /** Измеряемый элемент (host-инстанс RN View умеет measureInWindow) */
 type Measurable = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void };
@@ -671,6 +677,8 @@ export default function MosaicScreen() {
       return () => {
         alive = false;
         Speech.stop();
+        stopLetterSound();
+        stopWordSound();
         // Ушли с экрана посреди перетаскивания (blur раньше, чем жест дошёл до
         // onFinalize): снимаем блокировку, иначе кусочки больше не таскаются,
         // а «летящий» кусочек остаётся висеть в оверлее
@@ -706,6 +714,8 @@ export default function MosaicScreen() {
   useEffect(() => {
     schedule(() => {
       Speech.stop();
+      stopLetterSound();
+      stopWordSound();
       Speech.speak('Собери картинку', { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
     }, 350);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -766,11 +776,26 @@ export default function MosaicScreen() {
 
     schedule(() => {
       Speech.stop();
-      Speech.speak(`Молодец! Это ${winWord.text.toLowerCase()}!`, {
+      stopLetterSound();
+      stopWordSound();
+      // «Молодец!» — фраза (TTS), слово — записью из words/, если она есть,
+      // иначе TTS. Раньше это была одна фраза «Молодец! Это кот!».
+      Speech.speak('Молодец!', {
         language: 'ru-RU',
         pitch: 1.3,
         rate: 0.95,
       });
+      schedule(() => {
+        void playWordSound(winWord.text).then((played) => {
+          if (!played) {
+            Speech.speak(winWord.text.toLowerCase(), {
+              language: 'ru-RU',
+              pitch: 1.3,
+              rate: 0.95,
+            });
+          }
+        });
+      }, MOSAIC_PRAISE_TO_WORD_MS);
     }, 350);
     schedule(() => setWinVisible(true), 400);
 
@@ -907,6 +932,8 @@ export default function MosaicScreen() {
   /** «Далее» — новая мозаика (уровень из прогрессии, «Всегда 2×2» — приоритет) */
   const handleNext = useCallback(() => {
     Speech.stop();
+    stopLetterSound();
+    stopWordSound();
     playSfx('click');
     const wanted = nextLevel ?? levelRef.current;
     startNewRound(settingsRef.current?.mosaicAlways2x2 ? 2 : wanted);
@@ -915,10 +942,17 @@ export default function MosaicScreen() {
   /** Тап по карточке победы — услышать слово ещё раз */
   const handleWordRepeat = useCallback(() => {
     Speech.stop();
-    Speech.speak(wordRef.current.text.toLowerCase(), {
-      language: 'ru-RU',
-      pitch: 1.1,
-      rate: 0.85,
+    stopLetterSound();
+    stopWordSound();
+    // Запись из words/, если есть, иначе TTS (как было)
+    void playWordSound(wordRef.current.text).then((played) => {
+      if (!played) {
+        Speech.speak(wordRef.current.text.toLowerCase(), {
+          language: 'ru-RU',
+          pitch: 1.1,
+          rate: 0.85,
+        });
+      }
     });
   }, []);
 

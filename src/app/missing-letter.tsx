@@ -12,7 +12,7 @@ import { useReduceMotion } from '../utils/motion';
 import { useSafeHaptic } from '../hooks/useSafeHaptic';
 import { LETTER_COLORS, hexToRgba } from '../utils/studyColors';
 import { ALPHABET } from '../data/alphabet';
-import { playSfx, refreshSoundSettings } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetterSound } from '../utils/sounds';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
 
@@ -241,6 +241,8 @@ export default function MissingLetterScreen() {
 
   const navigatingRef = useRef(false);
   const pendingTimeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  // Слово ответа сыграло записью: остальные буквы в очереди TTS уже не нужны
+  const wordFilePlayedRef = useRef(false);
 
   // ─── Reanimated shared values для новых анимаций ─────
   // Прогресс-бар до следующей звезды (задача 3)
@@ -438,6 +440,8 @@ export default function MissingLetterScreen() {
         sparkTimersRef.current = [];
         clearReactionTimers();
         Speech.stop();
+        stopLetterSound();
+        stopWordSound();
       };
     }, [clearReactionTimers]),
   );
@@ -593,6 +597,7 @@ export default function MissingLetterScreen() {
     hintScale.setValue(1); // и сброшенная подсказка-пульс
     letterScale.setValue(0);
     navigatingRef.current = false;
+    wordFilePlayedRef.current = false;
     // убрать искры прошлого пузла
     sparkTimersRef.current.forEach(clearTimeout);
     sparkTimersRef.current = [];
@@ -603,6 +608,7 @@ export default function MissingLetterScreen() {
 
     schedule(() => {
       Speech.stop();
+      stopWordSound();
       Speech.speak('Какая буква потерялась?', {
         language: 'ru-RU',
         pitch: 1.1,
@@ -760,6 +766,8 @@ export default function MissingLetterScreen() {
         // произношение идёт последовательно без наложений.
         puzzle.word.split('').forEach((ch, ci) => {
           schedule(() => {
+            // Слово уже сыграло записью — буквы после него не договариваем
+            if (wordFilePlayedRef.current) return;
             Speech.speak(ch.toLowerCase(), {
               language: 'ru-RU',
               pitch: 1.2,
@@ -768,12 +776,23 @@ export default function MissingLetterScreen() {
           }, 1100 + ci * 350);
         });
 
-        // затем целиком: «дом!» — с той же задержкой, что была раньше для слова
+        // затем целиком: «дом!» — с той же задержкой, что была раньше для слова.
+        // Теперь — записью из words/, если она есть; иначе TTS (как раньше,
+        // в общей очереди после побуквенного проговаривания). Файл в очередь
+        // TTS не встаёт, поэтому остаток букв гасим — иначе слово звучало бы
+        // поверх них (длины слов в мс в проекте нет).
         schedule(() => {
-          Speech.speak(spokenWord, {
-            language: 'ru-RU',
-            pitch: 1.1,
-            rate: 0.8,
+          void playWordSound(spokenWord).then((played) => {
+            if (!played) {
+              Speech.speak(spokenWord, {
+                language: 'ru-RU',
+                pitch: 1.1,
+                rate: 0.8,
+              });
+              return;
+            }
+            wordFilePlayedRef.current = true;
+            Speech.stop();
           });
         }, 2200);
 
@@ -869,6 +888,8 @@ export default function MissingLetterScreen() {
     if (navigatingRef.current) return;
     playSfx('click');
     Speech.stop();
+    stopLetterSound();
+    stopWordSound();
     goNextPuzzle();
   }, [goNextPuzzle]);
 

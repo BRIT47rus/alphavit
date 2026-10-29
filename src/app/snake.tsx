@@ -59,7 +59,7 @@ import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
 import { LETTER_COLORS } from '../utils/studyColors';
 import { readableTextOn } from '../utils/contrast';
-import { playSfx, refreshSoundSettings, type SoundName } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetterSound, type SoundName } from '../utils/sounds';
 import * as Haptics from 'expo-haptics';
 import { playLoop, type LoopHandle } from '../utils/audioEngine';
 import { onPlatformPause } from '../utils/yandex';
@@ -427,6 +427,12 @@ const FLY_STAR_DELAY_MS = 400;
 const FLY_STAR_MS = 600;
 /** 2.5: фанфары (второй звук) после победного звука */
 const STAR_FANFARE_MS = 200;
+/**
+ * Пауза между похвалой и словом на карточке победы: слово играет записью
+ * (words/), а запись не встаёт в очередь TTS — похвала короткая, 800 мс
+ * хватает, чтобы она договорила (было одной фразой «Молодец! кот!»).
+ */
+const SNAKE_PRAISE_TO_WORD_MS = 800;
 /** 1.1: во сколько раз шаг по лужице медленнее */
 const SLOW_FACTOR = 1.5;
 const OBSTACLE_EMOJI: Record<ObstacleType, string> = {
@@ -2688,12 +2694,27 @@ export default function SnakeScreen() {
           if (roundTokenRef.current !== token) return; // раунд уже сменили
           setShowCard(true);
           Speech.stop();
-          // 3.4: похвала + слово — питч берётся у выбранной фразы
-          Speech.speak(`${praise.praise.text} ${w.word}!`, {
+          // 3.4: похвала + слово. Похвала — фраза (TTS, питч выбранной фразы),
+          // слово — записью из words/, если она есть, иначе TTS. Раньше это
+          // была одна фраза «Молодец! кот!»; теперь две части подряд.
+          Speech.speak(praise.praise.text, {
             language: 'ru-RU',
             pitch: praise.praise.pitch,
             rate: 0.9,
           });
+          schedule(() => {
+            if (roundTokenRef.current !== token) return;
+            void playWordSound(w.word).then((played) => {
+              if (roundTokenRef.current !== token) return;
+              if (!played) {
+                Speech.speak(w.word, {
+                  language: 'ru-RU',
+                  pitch: praise.praise.pitch,
+                  rate: 0.9,
+                });
+              }
+            });
+          }, SNAKE_PRAISE_TO_WORD_MS);
 
           // Награда: +2 ⭐ и счётчик слов (он же рекорд)
           (async () => {
@@ -2833,7 +2854,11 @@ export default function SnakeScreen() {
         handleWordComplete(w);
       } else {
         Speech.stop();
-        // 3.3: буква «пропевается» веселее (pitch 1.4, rate 1.0)
+        stopLetterSound();
+        stopWordSound();
+        // 3.3: буква «пропевается» веселее (pitch 1.4, rate 1.0).
+        // Файлы в bukvi/ — НАЗВАНИЯ букв («эм»), а тут поётся звук буквы
+        // из слова, поэтому остаётся TTS (решение владельца — см. отчёт).
         Speech.speak(w.word[next - 1], { language: 'ru-RU', pitch: 1.4, rate: 1.0 });
         // Следующая буква появляется чуть позже (пусть вспышка проиграет)
         schedule(
@@ -4204,6 +4229,8 @@ export default function SnakeScreen() {
       return () => {
         setFocused(false);
         Speech.stop();
+        stopLetterSound();
+        stopWordSound();
         stopMusic(); // 3.1: вышли с экрана — музыка стоп
         resetWeather(); // и частицы погоды тоже гаснут (не крутится в фоне)
       };

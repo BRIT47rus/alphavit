@@ -381,27 +381,41 @@ export type LoopHandle = {
 const loopBuffers = new Map<number, AudioBuffer>();
 
 /**
- * Озвучка БУКВ записанными файлами (assets/audio/bukvi/, карта — letterAudio.ts).
+ * Озвучка БУКВ и СЛОВ записанными файлами (assets/audio/bukvi/, карта —
+ * letterAudio.ts).
  *
- * Отдельный канал поверх общего контекста: записи ИМЁН букв играют
- * с громкостью 1 и rate 1 (файлы уже записаны в естественном темпе),
- * поэтому они НЕ вносятся в SOUND_PARAMS — та таблица про UI-эффекты.
+ * Два ОТДЕЛЬНЫХ канала поверх общего контекста: записи играют с громкостью 1
+ * и rate 1 (файлы уже записаны в естественном темпе), поэтому они НЕ вносятся
+ * в SOUND_PARAMS — та таблица про UI-эффекты.
  *
- * «Играет только последняя буква»: новый тап останавливает предыдущий
- * источник (ребёнок быстро тапает по сетке — наложения не скапливаются,
- * как Speech.stop() перед каждой новой фразой). Буферы декодируются
- * один раз и кэшируются по asset-модулю.
+ * Зачем раздельно, а не «одна дорожка»: слово стартует через 200 мс после
+ * конца буквы, и если бы оба шли по одному каналу, остановка предыдущего
+ * источника в `playLetterAsset` обрывала бы только что запущенное слово.
+ *
+ * «Играет только последняя запись своего канала»: новый тап останавливает
+ * предыдущий источник того же канала (ребёнок быстро тапает по сетке —
+ * наложения не скапливаются, как Speech.stop() перед каждой новой фразой).
+ * Буферы декодируются один раз и кэшируются по asset-модулю.
  */
-const letterBuffers = new Map<number, AudioBuffer>();
-let currentLetterSource: AudioBufferSourceNode | null = null;
-let currentLetterGain: GainNode | null = null;
+type AssetChannel = {
+  buffers: Map<number, AudioBuffer>;
+  current: AudioBufferSourceNode | null;
+  gain: GainNode | null;
+  label: string;
+};
 
-/** Остановить играющую букву (новый тап, реклама, уход с экрана). */
-export function stopLetterSources(): void {
-  const source = currentLetterSource;
-  const gain = currentLetterGain;
-  currentLetterSource = null;
-  currentLetterGain = null;
+function makeChannel(label: string): AssetChannel {
+  return { buffers: new Map(), current: null, gain: null, label };
+}
+
+const letterChannel = makeChannel('letter');
+const wordChannel = makeChannel('word');
+
+function stopChannel(channel: AssetChannel): void {
+  const source = channel.current;
+  const gain = channel.gain;
+  channel.current = null;
+  channel.gain = null;
   if (!source) return;
   try {
     source.stop();
@@ -416,12 +430,22 @@ export function stopLetterSources(): void {
   }
 }
 
+/** Остановить играющую букву (новый тап, реклама, уход с экрана). */
+export function stopLetterSources(): void {
+  stopChannel(letterChannel);
+}
+
+/** Остановить играющее слово (новый тап, уход с экрана, «Показать все»). */
+export function stopWordSources(): void {
+  stopChannel(wordChannel);
+}
+
 /**
- * Сыграть asset-модуль буквы. true — файл сыграл (или уже играет),
+ * Сыграть asset-модуль на канале. true — файл сыграл (или уже играет),
  * false — файла не удалось декодировать / движок недоступен / пауза —
  * вызывающий код делает TTS fallback.
  */
-export async function playLetterAsset(source: number): Promise<boolean> {
+async function playAssetOn(channel: AssetChannel, source: number): Promise<boolean> {
   if (failed) return false;
   if (pauseReasons.size > 0) return false; // реклама / вкладка в фоне
 
@@ -434,10 +458,10 @@ export async function playLetterAsset(source: number): Promise<boolean> {
   const context = audioContext;
 
   try {
-    let buffer = letterBuffers.get(source);
+    let buffer = channel.buffers.get(source);
     if (!buffer) {
       buffer = await context.decodeAudioData(resolveSource(source));
-      letterBuffers.set(source, buffer);
+      channel.buffers.set(source, buffer);
     }
     if (pauseReasons.size > 0) return false; // пауза пришла во время декодирования
 
@@ -445,7 +469,7 @@ export async function playLetterAsset(source: number): Promise<boolean> {
       void resumeAudio();
     }
 
-    stopLetterSources();
+    stopChannel(channel);
 
     const node = context.createBufferSource();
     node.buffer = buffer;
@@ -454,16 +478,16 @@ export async function playLetterAsset(source: number): Promise<boolean> {
     node.connect(gain);
     gain.connect(context.destination);
 
-    currentLetterSource = node;
-    currentLetterGain = gain;
+    channel.current = node;
+    channel.gain = gain;
     // В activeSources — чтобы stopAllSounds (реклама, свёрнутая вкладка,
-    // уход с экрана) глушил букву вместе с эффектами.
+    // уход с экрана) глушил запись вместе с эффектами.
     activeSources.add(node);
     node.onEnded = () => {
       activeSources.delete(node);
-      if (currentLetterSource === node) {
-        currentLetterSource = null;
-        currentLetterGain = null;
+      if (channel.current === node) {
+        channel.current = null;
+        channel.gain = null;
       }
       try {
         node.disconnect();
@@ -475,9 +499,19 @@ export async function playLetterAsset(source: number): Promise<boolean> {
     node.start(context.currentTime);
     return true;
   } catch (e) {
-    console.warn('[audio] failed to play letter', e);
+    console.warn(`[audio] failed to play ${channel.label}`, e);
     return false;
   }
+}
+
+/** Сыграть asset-модуль буквы (см. playAssetOn). */
+export async function playLetterAsset(source: number): Promise<boolean> {
+  return playAssetOn(letterChannel, source);
+}
+
+/** Сыграть asset-модуль слова (отдельный канал — не обрывает букву). */
+export async function playWordAsset(source: number): Promise<boolean> {
+  return playAssetOn(wordChannel, source);
 }
 
 /**
@@ -541,4 +575,5 @@ export function stopAllSounds(): void {
   }
   activeSources.clear();
   stopLetterSources();
+  stopWordSources();
 }

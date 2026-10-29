@@ -43,7 +43,7 @@ import { useTimers } from '../hooks/useTimers';
 import { reportError } from '../utils/errors';
 import { useReduceMotion } from '../utils/motion';
 import { useResponsive } from '../utils/responsive';
-import { playSfx, refreshSoundSettings } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetterSound } from '../utils/sounds';
 import { Speech } from '../utils/speech';
 import { addStars, getCachedBestScores, getBestScores, getStars, incrementBestScore } from '../utils/storage';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
@@ -879,6 +879,8 @@ export default function BuildSentenceScreen() {
         flyingRef.current = false;
         setFlying(null);
         Speech.stop();
+        stopLetterSound();
+        stopWordSound();
       };
     }, [dealSentence, pickNext, resetIdleTimer, clearAll]),
   );
@@ -903,10 +905,17 @@ export default function BuildSentenceScreen() {
       setHintWordId(null);
       playSfx('correct');
       Speech.stop();
-      Speech.speak(w.sound, {
-        language: 'ru-RU',
-        pitch: 1.1,
-        rate: 0.8,
+      stopLetterSound();
+      stopWordSound();
+      // Слово — записью из words/, если она есть, иначе TTS (как было)
+      void playWordSound(w.sound).then((played) => {
+        if (!played) {
+          Speech.speak(w.sound, {
+            language: 'ru-RU',
+            pitch: 1.1,
+            rate: 0.8,
+          });
+        }
       });
 
       setRoundSync({
@@ -985,15 +994,22 @@ export default function BuildSentenceScreen() {
         let delay = 0;
         sentence.words.forEach((item) => {
           schedule(() => {
-            Speech.speak(item.sound, {
-              language: 'ru-RU',
-              pitch: 1.1,
-              rate: 0.8,
+            // Каждое слово — записью из words/, если она есть, иначе TTS.
+            // Шаг WORD_STEP прежний; чужой канал не даёт словам наложиться.
+            void playWordSound(item.sound).then((played) => {
+              if (!played) {
+                Speech.speak(item.sound, {
+                  language: 'ru-RU',
+                  pitch: 1.1,
+                  rate: 0.8,
+                });
+              }
             });
           }, delay);
           delay += WORD_STEP;
         });
         schedule(() => {
+          stopWordSound(); // предложение целиком — только TTS (записей фраз нет)
           Speech.speak(sentence.text.toLowerCase(), {
             language: 'ru-RU',
             pitch: 1.1,
@@ -1192,6 +1208,8 @@ export default function BuildSentenceScreen() {
     if (celebratingRef.current) return;
     playSfx('click');
     Speech.stop();
+    stopLetterSound();
+    stopWordSound();
     dealSentence(pickNext(sentenceIdRef.current));
   }, [dealSentence, pickNext]);
 
@@ -1199,6 +1217,8 @@ export default function BuildSentenceScreen() {
   const handleCardPress = useCallback(() => {
     if (celebratingRef.current) return;
     Speech.stop();
+    stopLetterSound();
+    stopWordSound();
     Speech.speak(sentence.text.toLowerCase(), {
       language: 'ru-RU',
       pitch: 1.1,
@@ -1232,6 +1252,8 @@ export default function BuildSentenceScreen() {
   const handleNext = useCallback(() => {
     playSfx('click');
     Speech.stop();
+    stopLetterSound();
+    stopWordSound();
     dealSentence(pickNext(sentenceIdRef.current));
   }, [dealSentence, pickNext]);
 

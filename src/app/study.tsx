@@ -9,7 +9,7 @@ import { useFocusEffect } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { hitSlopFor, useResponsive } from '../utils/responsive';
 import { SCREEN_STYLES, SIZES, textShadowStyle } from '../utils/sharedStyles';
-import { playSfx, refreshSoundSettings, playLetterSound, stopLetterSound } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playLetterSound, stopLetterSound, playWordSound, stopWordSound } from '../utils/sounds';
 import { hasLetterAudio, LETTER_DURATIONS_MS } from '../utils/letterAudio';
 import { APP_THEME } from '../utils/theme';
 import { useReduceMotion } from '../utils/motion';
@@ -513,12 +513,13 @@ export default function StudyScreen() {
     });
   }, [studied.size, reduceMotion, progressValue]);
 
-  // ─── ОЗВУЧКА БУКВ ФАЙЛАМИ + ОТЛОЖЕННОЕ СЛОВО ──────────
-  // Слово говорим TTS через (длительность файла буквы + 200 мс) после старта
-  // аудио; для букв без записи в карте — прежний fallback 700 мс.
-  // seq и таймер не дают «хвосту» прошлой буквы прозвучать после тапа по
-  // следующей (быстрые тапы — слышна только последняя; паттерн dropTokenRef
-  // из mosaic). Токен инвалидируется в cancelPendingWordSpeak.
+  // ─── ОЗВУЧКА БУКВ И СЛОВ ФАЙЛАМИ ──────────────────────
+  // Буква играет записью из assets/audio/bukvi/, слово — записью из
+  // assets/audio/bukvi/words/ через (длительность файла буквы + 200 мс);
+  // если записи слова нет — его говорит TTS (как раньше).
+  // seq и таймер не дают «хвосту» прошлой буквы/слова прозвучать после тапа
+  // по следующей (быстрые тапы — слышна только последняя; паттерн dropTokenRef
+  // из mosaic). Всю цепочку рвёт cancelPendingWordSpeak.
   const speakSeqRef = useRef(0);
   const wordSpeakTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancelPendingWordSpeak = useCallback(() => {
@@ -527,6 +528,10 @@ export default function StudyScreen() {
       wordSpeakTimerRef.current = null;
     }
     speakSeqRef.current++;
+    // Глушим то, что уже звучит: TTS и запись слова (каналы разные —
+    // stopWordSound не трогает играющую букву).
+    Speech.stop();
+    stopWordSound();
   }, []);
 
   // ─── ФОКУС И УХОД С ЭКРАНА ────────────────────────────
@@ -548,6 +553,7 @@ export default function StudyScreen() {
     Speech.stop();
     cancelPendingWordSpeak();
     stopLetterSound();
+    stopWordSound();
     if (resetCard) {
       activeLetterRef.current = null;
       setActiveLetter(null);
@@ -573,6 +579,7 @@ export default function StudyScreen() {
         Speech.stop();
         cancelPendingWordSpeak();
         stopLetterSound();
+        stopWordSound();
         stopShowAll(false);
         clearRhymeTimers();
         const players = playersRef.current;
@@ -617,28 +624,38 @@ export default function StudyScreen() {
         emoji: '❓',
       };
 
-      // Нет записанного файла (У, Ь) — старое поведение целиком и синхронно.
+      // Обрываем предыдущую цепочку: таймер слова, TTS, играющее слово.
+      cancelPendingWordSpeak();
+      const seq = speakSeqRef.current;
+
+      // Слово: записью, если она есть, иначе TTS (прежнее поведение).
+      const speakWordAloud = () => {
+        if (seq !== speakSeqRef.current) return;
+        void playWordSound(data.word).then((played) => {
+          if (played) return;
+          // Пока декодировали, тапнули другую букву — слово уже не нужно.
+          if (seq !== speakSeqRef.current) return;
+          Speech.speak(data.word, WORD_SPEECH);
+        });
+      };
+
+      // Букв без записи больше нет (33/33), ветка оставлена на случай,
+      // если файл уберут: тогда «буква, слово» звучит одной фразой TTS.
       if (!hasLetterAudio(letter)) {
-        Speech.stop();
-        cancelPendingWordSpeak();
         Speech.speak(`${data.sound}, ${data.word}`, WORD_SPEECH);
         return `${letter} — ${data.word}`;
       }
 
-      Speech.stop();
-      cancelPendingWordSpeak();
-      const seq = speakSeqRef.current;
       void playLetterSound(letter).then((played) => {
         // Пока декодировали/играли файл, тапнули другую букву —
         // слово прошлой уже не говорим.
         if (seq !== speakSeqRef.current) return;
         if (played) {
           // Дать аудио буквы прозвучать (длительность из LETTER_DURATIONS_MS —
-          // ffprobe 2026-10-28), затем озвучить слово TTS.
+          // ffprobe 2026-10-29), затем озвучить слово.
           wordSpeakTimerRef.current = schedule(() => {
             wordSpeakTimerRef.current = null;
-            if (seq !== speakSeqRef.current) return;
-            Speech.speak(data.word, WORD_SPEECH);
+            speakWordAloud();
           }, (LETTER_DURATIONS_MS[letter] ?? LETTER_WORD_DELAY_MS) + WORD_AFTER_LETTER_GAP_MS);
         } else {
           // Файл не заиграл (нет движка/пауза/ошибка декода) — как раньше.
@@ -648,6 +665,28 @@ export default function StudyScreen() {
       return `${letter} — ${data.word}`;
     },
     [cancelPendingWordSpeak, schedule],
+  );
+
+  /**
+   * Озвучить только СЛОВО (смена варианта на карточке): букву повторно не
+   * называем — её уже назвали при выборе буквы. Запись слова, если она есть,
+   * иначе TTS.
+   */
+  const speakVariantWord = useCallback(
+    (letter: string, variantIdx: number): string => {
+      const data = (LETTER_VARIANTS[letter] ?? [])[variantIdx];
+      if (!data) return `${letter} — `;
+
+      cancelPendingWordSpeak();
+      const seq = speakSeqRef.current;
+      void playWordSound(data.word).then((played) => {
+        if (played) return;
+        if (seq !== speakSeqRef.current) return;
+        Speech.speak(data.word, WORD_SPEECH);
+      });
+      return `${letter} — ${data.word}`;
+    },
+    [cancelPendingWordSpeak],
   );
 
   const updateBgGlow = useCallback(
@@ -947,12 +986,12 @@ export default function StudyScreen() {
       () => {
         cardBusyRef.current = false;
         if (activeLetterRef.current !== letter) return;
-        startWord(speakWord(letter, next));
+        startWord(speakVariantWord(letter, next));
         bgGlow.value = 0.7; // мгновенная установка
         bgGlow.value = withTiming(1, { duration: 400 }); // плавный переход 0.7→1
       },
     );
-  }, [setVariantIdx, startWord, speakWord, bgGlow, hideWelcome, schedule]);
+  }, [setVariantIdx, startWord, speakVariantWord, bgGlow, hideWelcome, schedule]);
 
   // ─── СТИХ ─────────────────────────────────────────────
   const finishRhyme = useCallback(() => {

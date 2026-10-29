@@ -7,7 +7,7 @@ import Confetti from '../components/study/Confetti';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
-import { playSfx, refreshSoundSettings } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playLetterSound, stopLetterSound, stopWordSound } from '../utils/sounds';
 import { addStars, getBestScores, getStars, updateBestScore } from '../utils/storage';
 import { useReduceMotion } from '../utils/motion';
 import { LETTER_COLORS } from '../utils/studyColors';
@@ -453,6 +453,8 @@ export default function MemoryScreen() {
         pendingTimeoutsRef.current.forEach(clearTimeout);
         pendingTimeoutsRef.current = [];
         Speech.stop();
+        stopLetterSound();
+        stopWordSound();
       };
     }, []),
   );
@@ -489,6 +491,8 @@ export default function MemoryScreen() {
       if (item.syllables && item.syllables.length > 0) {
         // Эмодзи-режим: «Буква К» (первая буква слова) + слоги по одному
         Speech.stop();
+        stopLetterSound();
+        stopWordSound();
         Speech.speak(`Буква ${item.word?.[0] ?? ''}`, {
           language: 'ru-RU',
           pitch: 1.1,
@@ -510,6 +514,8 @@ export default function MemoryScreen() {
       } else {
         // Режим букв: просто «Буква М» — баннер заметно короче
         Speech.stop();
+        stopLetterSound();
+        stopWordSound();
         Speech.speak(`Буква ${item.value}`, {
           language: 'ru-RU',
           pitch: 1.1,
@@ -542,6 +548,8 @@ export default function MemoryScreen() {
   const startNewGame = useCallback(
     (m: GameMode = modeRef.current) => {
       Speech.stop();
+      stopLetterSound();
+      stopWordSound();
       playSfx('click');
       setBoard(createDeck(m));
       setRoundId((id) => id + 1); // перезапуск каскадного появления
@@ -647,10 +655,17 @@ export default function MemoryScreen() {
 
       playSfx('click');
 
-      // Режим букв: озвучиваем перевёрнутую букву — обучающий эффект (4.8)
+      // Режим букв: озвучиваем перевёрнутую букву — обучающий эффект (4.8).
+      // Имя буквы («эм») играет записью из assets/audio/bukvi, если она есть,
+      // иначе TTS (как раньше).
       if (card.kind === 'letter') {
         Speech.stop();
-        Speech.speak(card.value, { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
+        stopWordSound();
+        void playLetterSound(card.value).then((played) => {
+          if (!played) {
+            Speech.speak(card.value, { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
+          }
+        });
       }
 
       const newFlipped = [...flippedRef.current, card.id];
