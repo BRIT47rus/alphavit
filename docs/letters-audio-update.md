@@ -136,7 +136,7 @@
   в `study.tsx`, `letterAudio.ts`, `audioEngine.ts`, `sounds.ts` предупреждений нет).
 - **E3 jest:** 7 suites / **50 passed**, exit 0. Тестов на `WORD_AUDIO` не добавлял
   (в проекте нет тестов на аудио; замена — скриптовая проверка).
-- **E4 check:** `npm.cmd run check` — tsc чисто, `check-env.js` exit **1**, но не из-за ассетов:
+- **E4 check:** `npm.cmd run check` — tsc чисто, `check-env.js` exit **0** (проверено Ревью 6);
   единственное предупреждение — известный `HKLM\...\AutoRun = "chcp 1251"` (AGENTS, «Звук», п. 12).
   Раздел «Ассеты» зелёный: звуки 7 WAV, видео 33 MP4, картинки слов 79. **mp3 букв `check-env.js`
   не считает вообще** — обновлять нечего.
