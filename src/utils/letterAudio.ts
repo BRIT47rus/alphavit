@@ -153,3 +153,39 @@ export const LETTER_DURATIONS_MS: Record<string, number> = {
   Ю: 750, // yu.mp3 0.743
   Я: 650, // ya.mp3 0.604
 };
+
+/**
+ * Длительности записей СЛОВ в мс (источник — ffprobe 2026-10-29 по
+ * `bukvi/words/`, округление вверх до 50 мс; при перегенерации mp3 — обновить).
+ * Ключи — ровно как в `WORD_AUDIO` (слово в нижнем регистре), поэтому можно
+ * проверить инвариант `Object.keys(WORD_DURATIONS_MS) === Object.keys(WORD_AUDIO)`.
+ * Кто читает: `game.tsx` (запас, пока задание следующего раунда не заговорит)
+ * и `missing-letter.tsx` (задержка фразы «Какая буква потерялась?» после слова-награды)
+ * — раньше оба считали «на глаз» (1000 мс), и записи длиннее секунды («голубь» 1.36 с,
+ * «вертолёт» 1.12 с) обрезало бы первой же фразой.
+ */
+export const WORD_DURATIONS_MS: Record<string, number> = {
+  арбуз: 1050, // arbuz.mp3 1.040
+  ананас: 750, // ananas.mp3 0.720
+  банан: 650, // banan.mp3 0.640
+  бабочка: 1000, // babochka.mp3 0.960
+  виноград: 750, // vinograd.mp3 0.720
+  волк: 1000, // volk.mp3 0.960
+  вертолёт: 1150, // vertolet.mp3 1.120
+  гриб: 650, // grib.mp3 0.640
+  горилла: 750, // gorrila.mp3 0.720
+  голубь: 1400, // golub.mp3 1.360 — самая длинная
+  дом: 750, // dom.mp3 0.720
+  дельфин: 650, // delfin.mp3 0.640
+  дерево: 750, // derevo.mp3 0.720
+  енот: 650, // enot.mp3 0.640
+  единорог: 1050, // edinorog.mp3 1.040
+  ёжик: 750, // ejik.mp3 0.720
+  ёлка: 650, // elka.mp3 0.640
+};
+
+/** Длительность записи слова в мс или null — записи нет, caller говорит TTS. */
+export function getWordDuration(word: string): number | null {
+  const ms = WORD_DURATIONS_MS[normalizeWordKey(word)];
+  return typeof ms === 'number' ? ms : null;
+}
