@@ -2067,6 +2067,47 @@ A-взвешенный сдвиг (IEC 61672) и долю энергии выш�
   через `ДОМ` (в «ДЕВОЧКА РИСУЕТ ДОМ» он последнее слово; ранее здесь ошибочно было
   «недостижима» — Ревью 6, R6-02).
 
+## ✅ Слова 17→84, новые наборы actions/ и styhi/ (2026-10-29)
+
+Владелец добавил коммитом `ab9395b "add audio"` новые наборы mp3. От инвентаризации (блок 0):
+**перестановки путей бкви↔words не было** — буквы остались в `bukvi/`, слова в `bukvi/words/`
+(постановка задачи содержала инверсию; решение владельца — работать по факту). Отчёт:
+`docs/audio-new-assets.md`. Коммиты: `58be4eb` (A), `dbf5aa4` (B), `8681b93` (C), `db2ffae` (F).
+
+- **Слова: 17 → 84.** `WORD_AUDIO` теперь покрывает **все 85 вариантов** `LETTER_VARIANTS`
+  (85-й — «Медведь» у М и Ь — файл `medved.mp3` общий); `WORD_DURATIONS_MS` — 84 значения
+  (ffprobe 2026-10-29, округление до 50 мс). Файлы букв (`bukvi/`) не менялись — `LETTER_AUDIO`
+  и `LETTER_DURATIONS_MS` не тронуты.
+- **Фразы: `actions/` (87 mp3) → `ACTION_AUDIO` (new `utils/actionAudio.ts`), третий канал
+  `actionChannel` в `audioEngine`, `playActionSound(key)`/`stopActionSound()` в `sounds.ts`.**
+  41 TTS-фраза заменена файлом в 11 экранах (game, missing-letter, memory, mosaic, snake,
+  zaitsev-cubes, build-word, trace-letter, study, match3, word-album, parent-zone) — «Молодец!»,
+  задания, похвалы змейки (у `PRAISE_PHRASES` появился `key`), кот, бонусы, погоды.
+  Динамические фразы с подстановкой («Найди букву X», «Собери слово X», «Потерялась буква X»,
+  «Уровень N», интро погод, трофеи) — **по-прежнему TTS** (ответствующих файлов нет).
+- **Стихи: `styhi/` (33 mp3) → `RHYME_AUDIO` (new `utils/rhymeAudio.ts`), четвёртый канал
+  `rhymeChannel`, `playRhymeSound(letter)` в `RhymeModal`** (study) — файл, если запись есть,
+  иначе TTS. Конвенция имён папки **отличается** от bukvi (Х=h, Ц=c, Ы=ui, Ь=myagznak, Э=eee)
+  — таблица своя. `RHYME_DURATIONS_MS` замерена (7.04–10.72 с), под подсветку строк
+  не используется (приблизительная по `RHYME_MS_PER_CHAR`, как и было).
+- **Цепочки «похвала → звук» по длине файла:** game/mosaic/snake вычисляют задержку из
+  `ACTION_DURATIONS_MS + 200` (±TTS-фолбэк 800 мс) — раньше фиксированные 800 мс нарезали
+  «Отлично! Ты получаешь звезду!» (2.64 с) следующим звуком. Образец — R6-03 (`WORD_DURATIONS_MS`).
+- **Cleanup:** `stopActionSound()`/`stopRhymeSound()` рядом с `stopLetterSound`/`stopWordSound`
+  во всех затронутых экранах; `stopAllSounds()` гасит все четыре канала.
+- **Слоги (build-word, zaitsev-cubes) не тронуты** — владелец ещё не записал (TTS).
+- **`check-env.js`:** сверка пяти наборов mp3 по require-картам (33 + 84 + 87 + 33 + 10 музыки),
+  негативный тест exit 1. Сироты `h.mp3`/`c.mp3` владелец сам удалил в `ab9395b`.
+- **Проверки:** tsc — 0; lint — 0 ошибок / 44 warnings (baseline); jest — 54/54 (обновлён
+  `letterAudio.test.ts` под 84); check — exit 0; export — 19 маршрутов, **247 mp3 в бандле**
+  (33+84+87+33+10), `propuskaem slovo.mp3` (с пробелом) бандлится нормально. Живой прогон
+  (Chrome, Metro): study А → `A.mp3` → `arbuz.mp3` файлом (TTS — 0 вызовов), «Стих» → `styhi/a.mp3`
+  + модалка с подсветкой, подсказка → `najminakartinu.mp3`; game верный «Б» → `molodec.mp3` +
+  `b.mp3` + `banan.mp3`; звук off → ни одного fetch mp3 и вызова TTS, музыка продолжается;
+  уход с экрана — код закрыт stopAllSounds/stop*Sound (live-переход через SPA в этих
+  условиях перезагружает страницу — тест непоказателен, как и в прошлой волне). Слуховая
+  приёмка сопоставлений (в т.ч. «близких» `molodeceto`, `poprobuiesherazpoteryalasbikva`) — за владельцем.
+
 ## 📂 Структура проекта
 
 ```

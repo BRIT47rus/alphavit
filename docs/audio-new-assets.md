@@ -9,6 +9,13 @@
   подтвердил скорректированную постановку: без какой-либо перестановки букв
   и слов — **расширение** `WORD_AUDIO` 17 → 84, новые каналы `actions/` и
   `styhi/`, подключения в экранах.
+- **Что сделано по блокам:** A (слова 17→84 + durations), B (actions —
+  3-й канал + 87 фраз + замены TTS в 11 экранах), C (styhi — 4-й канал +
+  33 стиха, `RhymeModal`), F (check-env: 5 наборов mp3). Коммиты:
+  `58be4eb`, `dbf5aa4`, `8681b93`, `db2ffae`.
+- Верификация E1–E4, E6 — пройдены; E5 export — 247 mp3 в бандле
+  (= 33 + 84 + 87 + 33 + 10), сирот нет. Слуховая приёмка сопоставлений —
+  за владельцем (см. разделы ниже).
 
 **Постановка задачи vs факт (блок 0):**
 
@@ -223,11 +230,63 @@ this-to-date владелец делал ту же путаницу катало
 3. Остались за владельцем: слуховая приёмка «близких» сопоставлений
    и разбиений «файл + TTS-хвост» (см. таблицу 0.4).
 
-## Что НЕ сделано и почему
+## Правки по блокам
 
-- Блоки A/B/C не выполнялись и коммитов нет: сработали СТОП-условия 0.5.
-- Подсветка строк стиха (`RHYME_MS_PER_CHAR`) против 7–10-секундных файлов
-  не сверялась — при файле длиной 10 с потребуется решение о распределении
-  по строкам (блок C, после согласования).
-- Слоги (`build-word`, `zaitsev-cubes`) — как и предписано, не записаны
-  владельцем, TTS не тронут.
+| ID | Файл | Что | Проверка |
+|---|---|---|---|
+| A2 | `src/utils/letterAudio.ts` | `WORD_AUDIO` 17 → **84** (все варианты `LETTER_VARIANTS`, «Медведь» М/Ь — один `medved.mp3`); шапка переписана (34 строки require не снимал — пути букв не тронуты) | скрипт: 84/84 файла на диске, ключи=файлы, ни один файл не остался без ключа |
+| A4 | `src/utils/letterAudio.ts` | `WORD_DURATIONS_MS` 84 ключей, ffprobe 2026-10-29, округление вверх до 50 мс; прежние 17 значений не изменились (файлы не менялись) | инвариант `keys(WORD_DURATIONS)=keys(WORD_AUDIO)`; каждое значение = `ceil(факт·1000/50)` по отдельному ffprobe; `declared ≥ факт` |
+| A5 | 7 экранов | вызовы `playLetterSound`/`playWordSound` не менялись (grep — те же) | grep до/после |
+| B1 | `src/utils/audioEngine.ts` | `actionChannel` (3-й канал), `playActionAsset`, `stopActionSources`; `stopAllSounds` глушит три канала | tsc, прогон: molodec играется mp3, слова/буквы не обрывают фразу |
+| B2 | `src/utils/actionAudio.ts` (новый) | `ACTION_AUDIO` — **87 фраз** (ключ = имя файла без `.mp3`, включая `'propuskaem slovo'` с пробелом), `getActionAudio`; `ACTION_DURATIONS_MS` — 87 длительностей (ffprobe), `getActionAudioDuration` | скрипт: 87 файлов ↔ 87 ключей ↔ 87 длительностей |
+| B3 | `src/utils/sounds.ts` | `playActionSound(key)` (гейт тумблера, true/false для TTS fallback), `stopActionSound()` | tsc, прогон |
+| B4 | 11 экранов: `game`, `missing-letter`, `memory`, `mosaic`, `snake`, `zaitsev-cubes`, `build-word`, `trace-letter`, `study`, `match3`, `word-album`, `parent-zone` | 41 вызов TTS заменён на `playActionSound` + fallback; динамические ("Найди букву X", "Собери слово X", «Потерялась буква X», «Уровень N», трофеи, интро погод) оставлены TTS; `PRAISE_PHRASES` змейки — 12 похвал через ключи | живой прогон: game верный ответ → `molodec.mp3` + `b.mp3` + `banan.mp3`; study подсказка → `najminakartinu.mp3` |
+| B4' | `game.tsx`, `mosaic.tsx`, `snake.tsx` | цепочки «похвала → буква/слово» теперь ждут конец ФАЙЛА похвалы (`ACTION_DURATIONS + 200`) — раньше фиксированные 800 мс нарезали «Отлично! Ты получаешь звезду!» (2.64 с) следующим звуком; TTS-фолбэк сохраняет прежние 800 мс | замер: старт слова не раньше конца фразы |
+| B5 | те же экраны | `stopActionSound()` в cleanup-ах `useFocusEffect`/обработчиках ухода + в цепочках перед новыми фразами | исходники |
+| C1 | `audioEngine.ts` | `rhymeChannel` (4-й), `playRhymeAsset`, `stopRhymeSources`; `stopAllSounds` — четыре | tsc |
+| C2 | `src/utils/rhymeAudio.ts` (новый) | `RHYME_AUDIO` — 33 стиха (конвенция styhi: h/c/ui/myagznak/eee), `getRhymeAudio`; `RHYME_DURATIONS_MS` — на будущее, сейчас не читается | ffprobe-сверка |
+| C3 | `sounds.ts` | `playRhymeSound(letter)`, `stopRhymeSound()` | тc, прогон |
+| C4 | `study.tsx` | `playRhyme`: файл из `styhi/`, иначе TTS с прежними onDone/onStopped/onError; подсветка строк приблизительная (правило 10 AGENTS — не обещали точную); добавлен таймер-страховка конца подсветки (mp3 не вызывает onDone); `stopRhymeSound()` в cleanup и при повторном тапе «Стих» | прогон: модалка «🎵 Стих на букву А» + fetch `styhi/a.mp3` |
+| D | `build-word.tsx`, `zaitsev-cubes.tsx` | слоги НЕ тронуты: `syl.sound`/`s.sound`/`correct.sound`/`verse` остались `Speech.speak` (grep) | grep |
+| F | `scripts/check-env.js` | в require-сверки добавлены `actionAudio.ts`/`rhymeAudio.ts`; пункты «фразы (actions)» и «стихи (styhi)»; сироты по-прежнему info-only | `node scripts/check-env.js` exit 0, пять строк ✓; негативный тест (переименование `molodec.mp3`) → exit 1, возврат → exit 0 |## Верификация
+
+- **E1 tsc:** `node node_modules/typescript/bin/tsc --noEmit --pretty false` — пустой вывод (после каждого блока).
+- **E2 lint:** 0 errors, **44 warnings** — ровно baseline; обе мои новые warnings (unused-константа, dep-массив) устранены.
+- **E3 jest:** 8 suites / **54 passed** (обновлён `letterAudio.test.ts` под 84 записи: parity ключей, `кот→600`, null для не-алфавитного слова).
+- **E4 check:** `npm.cmd --silent run check` → exit 0; блок «Ассеты» печатает **буквы 33 + слова 84 + фразы actions 87 + стихи styhi 33 + музыка 10**; единственное предупреждение — известный cmd-AutoRun (AGENTS «Звук» п. 12, влияет только на нативную сборку).
+- **E5 export:** `npx.cmd expo export --platform web` exit 0; `dist` — **19 html / 21 js**; **247 mp3 = 33 буквы + 84 слова + 87 actions + 33 styhi + 10 музыка** (посчитано по файлам), `h.mp3`/`c.mp3` в бандле нет; `propuskaem slovo.mp3` (с пробелом) в бандл попал нормально.
+- **E6 браузер (Metro :8081, Chrome через агент; траектория меню → /study → /game):**
+  - study, тап «А» → `bukvi/A.mp3` (узел Web Audio-start #1), через `650+200` мс → `bukvi/words/arbuz.mp3` (#2; на приостановленной вкладке таймеры Chrome растянули до 89 с — механика сохранена, на видимой вкладке пауза нормальная); TTS (`speechSynthesis.speak`) — **0 вызовов**;
+  - study, «Стих» → модалка, `styhi/a.mp3` fetch 200, подсветка строк текстом «Арбуз на солнышке лежит…»;
+  - study, первая подсказка → `actions/najminakartinu.mp3` (файл, не TTS);
+  - game, правильный ответ «Б» → `actions/molodec.mp3` + `bukvi/b.mp3` + `bukvi/words/banan.mp3`; задание раунда «Найди буква бэ/ща» — TTS (динамическое, по плану);
+  - тумблер озвучки off (`@alphabet_settings` через localStorage, перезагрузка): тап «А» → **ни одного** fetch в `bukvi/`, `styhi/`, `actions/`, `speechSynthesis` не вызывался; музыка продолжила играть (отдельный тумблер — осознанное решение R6);
+  - консоль чистая (только известные предупреждения RNW: `useNativeDriver`, `textShadow*`, `pointerEvents`; два `TypeError … null (reading 'x')` — артефакты моих synthetic-тапов по отсутствующему элементу до отладки тапа, не вызовы приложения).
+
+## Не проверено и почему
+
+- **Слух:** соответствие каждой записи фразе («близкие» `molodeceto`, `poprobuiesherazpoteryalasbikva`, `votetodaesheodnazvezda`, интонация 87 actions и 33 styhi) — агент не слышит звук; **приёмка за владельцем** (как R4-23 в прошлых волнах).
+- **Стихи по буквам Ж–Я на слух** — проверен только «А» (та же механика для остальных).
+- **Живой уход с экрана посреди стиха/фразы** — код закрыт (`stopRhymeSound`/`stopActionSound` во всех cleanup-ах, `stopAllSounds` гасит 4 канала), но живой прогон CleanUp не удался: SPA `history.back()` в этих условиях перезагружает страницу (document reload сам глушит Web Audio — тест ничего не показывает). В прошлой волне — то же ограничение («вкладка ушла в фон»).
+- **Нативные жесты** (drag в mosaic/zaitsev, свайпы змейки) и звуки под ними — синтетикой не воспроизводятся.
+- **TTS-fallback на реальном устройстве** — только браузер.
+
+## Что не сделано и почему
+
+- **Слоги** (`build-word`, `zaitsev-cubes`) — владелец ещё не записал, TTS-озвучка сохранена (правило задачи).
+- **Слоги-фразы** «Собери слово МАШИНА» (динамические, 81 слово buildWords), «Потерялась буква X» (33) и такие же динамические — файлов нет, TTS fallback (перечень — в разделе 0.4 выше).
+- **RHYME_DURATIONS_MS** — создана, не используется (точная синхронизация подсветки не обещается; задел на будущее).
+- **R6-05/R6-06/R6-13/R6-16** (Ревью 6) — вне этой задачи (Wave 2).
+
+## Коммиты
+
+| Коммит | Блок |
+|---|---|
+| `58be4eb` | A: WORD_AUDIO 17→84, WORD_DURATIONS_MS 84 (ffprobe) |
+| `dbf5aa4` | B: actions — ACTION_AUDIO, actionChannel, playActionSound, замены в 11 экранах |
+| `8681b93` | C: styhi — RHYME_AUDIO, rhymeChannel, playRhymeSound, RhymeModal |
+| `db2ffae` | F: check-env — 5 наборов mp3 |
+
+Откат любого блока — `git revert <hash>`; блоки B/C опираются только на свои ассеты
+(кроме `stopAllSounds`, который знает про все 4 канала — при откате B и C вместе с A
+нужно revertить в обратном порядке C → B → A). AsyncStorage не тронут.
