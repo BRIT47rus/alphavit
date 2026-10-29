@@ -9,7 +9,7 @@ import { useFocusEffect } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { hitSlopFor, useResponsive } from '../utils/responsive';
 import { SCREEN_STYLES, SIZES, textShadowStyle } from '../utils/sharedStyles';
-import { playSfx, refreshSoundSettings, playLetterSound, stopLetterSound, playWordSound, stopWordSound, playActionSound, stopActionSound } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playLetterSound, stopLetterSound, playWordSound, stopWordSound, playActionSound, stopActionSound, playRhymeSound, stopRhymeSound } from '../utils/sounds';
 import { hasLetterAudio, LETTER_DURATIONS_MS } from '../utils/letterAudio';
 import { APP_THEME } from '../utils/theme';
 import { useReduceMotion } from '../utils/motion';
@@ -587,6 +587,7 @@ export default function StudyScreen() {
         stopLetterSound();
         stopWordSound();
         stopActionSound();
+        stopRhymeSound();
         stopShowAll(false);
         clearRhymeTimers();
         const players = playersRef.current;
@@ -804,7 +805,7 @@ export default function StudyScreen() {
         Speech.speak('Ура! Ты выучил все буквы!', { language: 'ru-RU', pitch: 1.05, rate: 0.85 });
       }
     });
-  }, []);
+  }, [cancelPendingWordSpeak]);
 
   // ─── ИСКРЫ ────────────────────────────────────────────
   const fireSparks = useCallback(() => {
@@ -1018,6 +1019,7 @@ export default function StudyScreen() {
       if (!rhyme) return;
       playSfx('click');
       Speech.stop();
+      stopRhymeSound(); // тап по «Стих» другой буквы — предыдущий mp3 гасим (TTS очередь не встаёт, mp3 на своём канале)
       clearRhymeTimers();
 
       setRhymeLetter(letter);
@@ -1034,14 +1036,31 @@ export default function StudyScreen() {
         }
         start += line.length * RHYME_MS_PER_CHAR + RHYME_PAUSE_MS;
       });
+      // Конец подсветки: у TTS финал приходит в onDone (и гасит таймеры),
+      // у файла onEnded не слушается — гасим таймером по суммарной длине.
+      const endTimer = setTimeout(() => {
+        setActiveLine(-1);
+        setIsRhymePlaying(false);
+      }, start);
+      rhymeTimersRef.current.push(endTimer);
 
-      Speech.speak(rhyme, {
-        language: 'ru-RU',
-        pitch: 1.05,
-        rate: 0.85,
-        onDone: finishRhyme,
-        onStopped: finishRhyme,
-        onError: finishRhyme,
+      // Стих — файлом из styhi/, если запись есть; иначе TTS (как раньше).
+      // Подсветка строк остаётся приблизительной (по длине строки): точная
+      // синхронизация с mp3 не обещалась и без записи (правило 10 AGENTS).
+      void playRhymeSound(letter).then((played) => {
+        if (played) {
+          // Файл не попадает в очередь TTS и не вызывает onDone — финал
+          // списка подсветки по таймерам уже запланирован выше
+          return;
+        }
+        Speech.speak(rhyme, {
+          language: 'ru-RU',
+          pitch: 1.05,
+          rate: 0.85,
+          onDone: finishRhyme,
+          onStopped: finishRhyme,
+          onError: finishRhyme,
+        });
       });
     },
     [clearRhymeTimers, finishRhyme],
@@ -1049,6 +1068,7 @@ export default function StudyScreen() {
 
   const closeRhyme = useCallback(() => {
     Speech.stop();
+    stopRhymeSound();
     finishRhyme();
     setShowRhymeModal(false);
   }, [finishRhyme]);

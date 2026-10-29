@@ -1,8 +1,9 @@
 import * as Haptics from 'expo-haptics';
 import { getSettings } from './storage';
-import { playSound, stopAllSounds, playLetterAsset, stopLetterSources, playWordAsset, stopWordSources, playActionAsset, stopActionSources, type AudioKey, type PlayOpts } from './audioEngine';
+import { playSound, stopAllSounds, playLetterAsset, stopLetterSources, playWordAsset, stopWordSources, playActionAsset, stopActionSources, playRhymeAsset, stopRhymeSources, type AudioKey, type PlayOpts } from './audioEngine';
 import { getLetterAudio, getWordAudio } from './letterAudio';
 import { getActionAudio } from './actionAudio';
+import { getRhymeAudio } from './rhymeAudio';
 
 // ─────────────────────────────────────────────────────────
 // Звуковые эффекты приложения.
@@ -177,4 +178,26 @@ export async function playActionSound(key: string): Promise<boolean> {
 /** Остановить играющую фразу-действие (уход с экрана, прерывание цепочки). */
 export function stopActionSound(): void {
   stopActionSources();
+}
+
+/**
+ * Озвучить СТИХ буквы файлом (assets/audio/styhi/, карта RHYME_AUDIO в
+ * rhymeAudio.ts) — вместо TTS-прочтения в RhymeModal.
+ *
+ * Возвращает true, если файл реально играет, false — если записи для буквы
+ * нет / движок недоступен / звук в паузе: тогда вызывающий код читает стих
+ * TTS, как раньше. Канал отдельный от фраз и слов.
+ * Тумблер «Включить озвучку» действует и здесь — стих это «голос».
+ */
+export async function playRhymeSound(letter: string): Promise<boolean> {
+  if (!soundLoaded) await loadSoundSettings();
+  if (!soundEnabledCache) return false;
+  const source = getRhymeAudio(letter);
+  if (source === null) return false;
+  return playRhymeAsset(source);
+}
+
+/** Остановить играющий стих (уход с экрана, закрытие модалки стиха). */
+export function stopRhymeSound(): void {
+  stopRhymeSources();
 }

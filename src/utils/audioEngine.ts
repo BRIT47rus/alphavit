@@ -382,10 +382,11 @@ const loopBuffers = new Map<number, AudioBuffer>();
 
 /**
  * Озвучка БУКВ и СЛОВ записанными файлами (assets/audio/bukvi/, карта —
- * letterAudio.ts) и фраз-действий (assets/audio/actions/, карта —
- * actionAudio.ts).
+ * letterAudio.ts), фраз-действий (assets/audio/actions/, карта —
+ * actionAudio.ts) и стихов (assets/audio/styhi/, карта — rhymeAudio.ts).
  *
- * Три ОТДЕЛЬНЫХ канала поверх общего контекста: записи играют с громкостью 1
+ * Четыре ОТДЕЛЬНЫХ канала поверх общего контекста: записи играют с
+ * громкостью 1
  * и rate 1 (файлы уже записаны в естественном темпе), поэтому они НЕ вносятся
  * в SOUND_PARAMS — та таблица про UI-эффекты.
  *
@@ -412,6 +413,7 @@ function makeChannel(label: string): AssetChannel {
 const letterChannel = makeChannel('letter');
 const wordChannel = makeChannel('word');
 const actionChannel = makeChannel('action');
+const rhymeChannel = makeChannel('rhyme');
 
 function stopChannel(channel: AssetChannel): void {
   const source = channel.current;
@@ -445,6 +447,11 @@ export function stopWordSources(): void {
 /** Остановить играющую фразу-действие (уход с экрана, новый тап). */
 export function stopActionSources(): void {
   stopChannel(actionChannel);
+}
+
+/** Остановить играющий стих (уход с экрана, закрытие модалки). */
+export function stopRhymeSources(): void {
+  stopChannel(rhymeChannel);
 }
 
 /**
@@ -526,6 +533,11 @@ export async function playActionAsset(source: number): Promise<boolean> {
   return playAssetOn(actionChannel, source);
 }
 
+/** Сыграть asset-модуль стиха (styhi/, отдельный канал — не обрывается заданиями). */
+export async function playRhymeAsset(source: number): Promise<boolean> {
+  return playAssetOn(rhymeChannel, source);
+}
+
 /**
  * Зацикленное воспроизведение произвольного asset-модуля
  * (фоновая музыка / погодный фон). Буфер декодируется один раз и кэшируется.
@@ -589,4 +601,5 @@ export function stopAllSounds(): void {
   stopLetterSources();
   stopWordSources();
   stopActionSources();
+  stopRhymeSources();
 }

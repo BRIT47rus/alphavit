@@ -73,14 +73,6 @@ const SNAP_MS = 250; // полёт кусочка к ячейке при поп�
 const SNAP_MS_REDUCED = 150; // …и при «Уменьшить движение»
 const RETURN_SETTLE_MS = 500; // возврат с withSpring — время на полный отдых пружины
 const SNAP_THRESHOLD = 0.8; // радиус притяжения = cellSize * 0.8
-/**
- * Пауза между «Молодец!» и словом на победе (TTS-фолбэк: файл похвалы — 0.96 с,
- * и тогда задержка берётся из ACTION_DURATIONS_MS + 200). Слово может играть
- * записью (words/), а запись не встаёт в очередь TTS, поэтому ждём, пока
- * похвала договорит (раньше это была одна фраза «Молодец! Это кот!»).
- */
-const MOSAIC_PRAISE_TO_WORD_MS = 800;
-
 /** Измеряемый элемент (host-инстанс RN View умеет measureInWindow) */
 type Measurable = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void };
 
