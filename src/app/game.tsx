@@ -35,7 +35,7 @@ import {
   stopLetterSound,
   stopWordSound,
 } from '../utils/sounds';
-import { LETTER_DURATIONS_MS } from '../utils/letterAudio';
+import { LETTER_DURATIONS_MS, getWordDuration } from '../utils/letterAudio';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 
@@ -92,11 +92,14 @@ type Round = { target: string; options: string[] };
 /** Пауза между концом записи имени буквы и словом на неё. */
 const WORD_AFTER_LETTER_GAP_MS = 150;
 /**
- * Запас после старта слова: пока запись (или TTS) слова звучит, задание
- * следующего раунда не начинает говорить — иначе Speech.stop() обрезал бы
- * слово на середине. Длительностей слов в проекте нет, поэтому с запасом.
+ * Fallback-длительность слова (TTS — слова нет в `WORD_DURATIONS_MS`): пока
+ * слово звучит, задание следующего раунда не начинает говорить — иначе
+ * Speech.stop() обрезало бы его на середине. Для записанных слов длительность
+ * берётся из карты (ffprobe) + пауза ниже.
  */
 const WORD_TAIL_MS = 1000;
+/** Пауза после конца записи слова, прежде чем задание следующего раунда заговорит. */
+const WORD_TAIL_GAP_MS = 200;
 /** Параметры для TTS-фолбэка слова (раньше — общая фраза «ка — Кот!»). */
 const WORD_SPEECH = { language: 'ru-RU', pitch: 1.15, rate: 0.95 };
 
@@ -739,8 +742,13 @@ export default function GameScreen() {
           if (voiceSeqRef.current !== seq) return;
           playWordStep(entry.word);
         }, 800 + letterMs + WORD_AFTER_LETTER_GAP_MS);
+        // Запас до задания следующего раунда: длительность записи из карты
+        // (ffprobe, R6-03) + пауза. Раньше были константные 1000 мс — «голубь»
+        // (1.36 с) и «вертолёт» (1.12 с) обрезались бы сейчас, когда записи
+        // в пуле (`LETTER_WORDS`) это ловилось впритык (арбуз 1.04 с — минус 40 мс).
+        const wordTailMs = (getWordDuration(entry.word) ?? WORD_TAIL_MS) + WORD_TAIL_GAP_MS;
         voiceBusyUntilRef.current =
-          Date.now() + 800 + letterMs + WORD_AFTER_LETTER_GAP_MS + WORD_TAIL_MS;
+          Date.now() + 800 + letterMs + WORD_AFTER_LETTER_GAP_MS + wordTailMs;
       }
     } else {
       playSfx('wrong');
