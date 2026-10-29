@@ -155,6 +155,78 @@ if (words > 0) {
   warn('assets/images/words пуста', 'Картинки нужны для study/mosaic/snake');
 }
 
+// ─── Записи: mp3 букв и слов (карты letterAudio.ts) + музыка ─────
+// Сверяемся ПО ИМЕНАМ из require-строк исходников, а не по количеству файлов
+// в папке: сироты старого набора (h.mp3, c.mp3) не должны ломать гейт, а
+// расхождение карты и файлов нужно ловить именно на этом уровне.
+
+const collectAudioRequires = (srcRel) => {
+  try {
+    const src = fs.readFileSync(path.join(ROOT, srcRel), 'utf8');
+    const names = new Set();
+    const re = /require\('(?:\.\.\/)*assets\/audio\//g;
+    let m;
+    while ((m = re.exec(src))) {
+      // Хвост require-строки — путь внутри assets/audio/ («bukvi/A.mp3»).
+      const tail = src.slice(re.lastIndex, src.indexOf("'", re.lastIndex));
+      names.add(tail);
+    }
+    return [...names];
+  } catch {
+    return [];
+  }
+};
+
+const audioRequires = [
+  ...collectAudioRequires('src/utils/letterAudio.ts'),
+  ...collectAudioRequires('src/utils/musicPlayer.ts'),
+];
+
+const mp3ByDir = (sub) =>
+  audioRequires
+    .filter(
+      (p) =>
+        p.toLowerCase().endsWith('.mp3') &&
+        p.startsWith(`${sub}/`) &&
+        // Вложенных папок в этих картах нет: «bukvi/x.mp3» — буква,
+        // «bukvi/words/x.mp3» — слово. Точная папка не должна ловить вложенные.
+        !p.slice(sub.length + 1).includes('/'),
+    )
+    .map((p) => path.basename(p))
+    .sort();
+
+const checkMp3 = (label, dirRel, names) => {
+  if (names.length === 0) {
+    fail(`${label}: карта не читается (${dirRel} в исходниках)`, 'Проверить require-строки в letterAudio.ts/musicPlayer.ts');
+    return;
+  }
+  const missing = names.filter((name) => !exists(path.join(dirRel, name)));
+  if (missing.length === 0) {
+    const totalKb =
+      names.reduce((sum, name) => sum + fs.statSync(path.join(ROOT, dirRel, name)).size, 0) / 1024;
+    ok(`${label}: ${names.length} mp3 (~${totalKb.toFixed(0)} КБ)`);
+  } else {
+    fail(`${label}: нет mp3 ${missing.join(', ')}`, `Файлы из карты ${dirRel} отсутствуют — перегенерировать или поправить карту`);
+  }
+};
+
+checkMp3('буквы', 'assets/audio/bukvi', mp3ByDir('bukvi'));
+checkMp3('слова', 'assets/audio/bukvi/words', mp3ByDir('bukvi/words'));
+checkMp3('музыка', 'assets/audio/music', mp3ByDir('music'));
+
+// Сироты: mp3 букв в папке, которые карта не подключает (h.mp3, c.mp3 — набор
+// 2026-10-28). Не ошибка (в бандл не попадают), только заметка.
+const lettersDir = path.join(ROOT, 'assets', 'audio', 'bukvi');
+if (fs.existsSync(lettersDir)) {
+  const referenced = new Set(mp3ByDir('bukvi'));
+  const orphans = fs
+    .readdirSync(lettersDir)
+    .filter((f) => f.toLowerCase().endsWith('.mp3') && !referenced.has(f));
+  if (orphans.length > 0) {
+    info(`сироты (карта не подключает, в бандл не попадают): ${orphans.join(', ')}`);
+  }
+}
+
 // ─── Windows: сломанный AutoRun у cmd ─────────────────────
 // Expo-плагин автолинковки запускает `cmd /c` и парсит stdout как JSON,
 // поэтому любая посторонняя строка (например, «Не удалось найти… 1251»)
