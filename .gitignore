@@ -44,3 +44,6 @@ example
 # generated native folders
 /ios
 /android
+
+# untracked-файлы владельца (R7-10): инсталлер TD и тестовое видео
+assets/videos/forLive/

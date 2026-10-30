@@ -5,15 +5,15 @@
 
 ## 🔊 Слоги — пятый аудио-канал (2026-10-30)
 
-Записи слогов `assets/audio/slogi/` (128 mp3) подключены в «Собери слово» и «Кубики Зайцева» — отчёт: `docs/syllables-audio.md`.
+Записи слогов `assets/audio/slogi/` (155 mp3) подключены в «Собери слово» и «Кубики Зайцева» — отчёты: `docs/syllables-audio.md`, `docs/audio-new-assets.md`.
 
-- **Приоритет:** `slogi/<слог>.mp3` → одинарная гласная через `playLetterSound` (bukvi/) → TTS (остались: `ка`, `га`, `зе`, `бра`, `бла`, `кот`, `слон`, `ски`)
+- **Приоритет:** `slogi/<слог>.mp3` → одинарная гласная через `playLetterSound` (bukvi/) → TTS (TTS не осталось: покрытие полное, фолбэк — только для непредвиденных случаев)
 - **Новый канал:** `syllableChannel` в audioEngine (не обрывает букву/слово, которое доигрывает); `playSyllableSound`/`stopSyllableSound` — в sounds.ts, карта и длительности — `src/utils/syllableAudio.ts` (ffprobe, ceil 50 мс)
 - **build-word:** тап по слогу и победа (слоги по 650 мс + слово через `playWordSound`) — файлом; долгий тап и 💡 — осознанно TTS (mp3 rate 1)
 - **zaitsev-cubes:** постановка склада, «МА / МАМА» (серия с зазором 80 мс после конца записи) и победная цепочка — файлом; долгий тап — TTS
 - **Неоднозначные имена файлов** (по исключению, проверить на слух): `mii.mp3`='ми', `vii.mp3`='ви', `ryu.mp3`='ры', `te.mp3`='тё', `shet.mp3`='щёт'; сирота `koshka.mp3` (0.40 с — вероятно, ошибочно названный слог «ка») не подключена — ждём владельца
 - **Смежные:** match3/memory тоже озвучивают слоги — оставлены на TTS, отдельная задача
-- **check-env:** «✓ слоги (slogi): 128 mp3» + предупреждение о сиротах; отрицательный тест проверен
+- **check-env:** «✓ слоги (slogi): 155 mp3» + предупреждение о сиротах (`koshka.mp3`); отрицательный тест проверен
 
 ---
 
@@ -56,12 +56,12 @@
   - `src/components/` — переиспользуемые компоненты (BackButton, GradientBackground, PremiumLockModal, AdBanner, папка `study/`)
   - `src/data/` — данные алфавита (`alphabet.ts`: буквы, слова, стихи, видео)
   - `src/hooks/` — хуки (`useTimers`)
-  - `assets/sounds/` — звуковые эффекты (7 WAV: `click_v4`, `correct`, `wrong_v3`, `star_v2`, `win`, `pop`, `bonk`)
-  - `assets/audio/` — записанный голос: `bukvi/` — 33 mp3-имени буквы и `bukvi/words/` — 17 mp3-слов для «Алфавита» (карты — `src/utils/letterAudio.ts`)
+  - `assets/sounds/` — звуковые эффекты (7 WAV: `click_v4`, `correct`, `wrong_v3`, `star_v2`, `win`, `pop`, `bonk`). ⚠ 2026-10-30 — волна SFX заменена владельцем на mp3 (39 файлов в `assets/sounds/*.mp3`), пока **не подключена** в код: по умолчанию откат к WAV, подключение — отдельная задача после прослушивания
+  - `assets/audio/` — записанный голос: `bukvi/` — 33 mp3-имени буквы, `bukvi/words/` — 186 mp3-слов, `actions/` — 87 mp3-фраз, `styhi/` — 33 mp3-стиха, `slogi/` — 155 mp3-слогов, `music/` — 10 mp3-треков (карты — `src/utils/letterAudio.ts`, `actionAudio.ts`, `rhymeAudio.ts`, `syllableAudio.ts`)
   - `assets/videos/` — 33 видео с буквами (mp4, подключены в `src/data/alphabet.ts`)
 - **Ориентация:** умная — телефоны всегда landscape, планшеты обе
 - **Хранение:** AsyncStorage (`@alphabet_*`)
-- **Озвучка:** буквы «Алфавита» — записи из `assets/audio/bukvi/` (не TTS); слова, у которых есть запись в `bukvi/words/` (17 вариантов А–Ё), — тоже файлом, остальные слова + стихи/похвалы — `expo-speech` (TTS)
+- **Озвучка:** буквы «Алфавита» — записи из `assets/audio/bukvi/` (не TTS); слова, у которых есть запись в `bukvi/words/` (186 вариантов, полное покрытие `LETTER_VARIANTS` + внеалфавитные слова), — тоже файлом; слоги — записи из `assets/audio/slogi/` (155); остальные слова без записи + стихи/похвалы — `expo-speech` (TTS)
 - **Звук/вибрация:** `react-native-audio-api` (Web Audio API) + `expo-haptics`
 - **Дуги:** `react-native-svg`
 - **Градиент:** `expo-linear-gradient`
@@ -125,7 +125,7 @@
 - Кнопка «Перемешать»
 
 ### 7. `build-word.tsx` — Собери слово ⭐ ОБНОВЛЕНО 2026-10-24 (кнопки победы справа от карточки)
-- **40 слов** (8 односложных «лёгкий старт», 20 двусложных, 12 трёхсложных) в `src/data/buildWords.ts`; порядок — случайная очередь без повтора подряд; у каждого слова стих-двустишие (`verse`)
+- **89 слов** — 81 основного пула с 2+ слогами (`BUILD_WORDS_MAIN`) + 8 односложных «лёгкий старт» (`BUILD_WORDS_EASY`) в `src/data/buildWords.ts`; порядок — случайная очередь без повтора подряд; у каждого слова стих-двустишие (`verse`)
 - Ребёнок тапает слоги в правильном порядке: слог **летит** в слот (Reanimated + measureInWindow, 420 мс), встаёт с пружинкой и вспышкой; следующий пустой слот подсвечен и пульсирует
 - **Undo:** тап по заполненному слоту (↩️) возвращает слог в ряд; тап по пустому — озвучивает «Слот N»; **long press на слоге** — медленное произношение
 - **Подсказки:** 💡 в шапке (медленная озвучка нужного слога + тройной пульс слота), авто-подсказка после 2 промахов и после 8 сек бездействия; после 4 промахов — слог ставится сам
@@ -240,7 +240,7 @@
 - **adRewards.ts` — награда за видео (кулдаун 30 мин)
 - **dailyGift.ts` — ежедневный подарок
 - **sounds.ts** — `playSfx` (звук + вибрация), `playLetterSound`/`stopLetterSound` (буквы) поверх `audioEngine.ts`
-- **letterAudio.ts** ⭐ НОВОЕ — `LETTER_AUDIO` (33 буквы → mp3 из `assets/audio/bukvi/`), `WORD_AUDIO` (17 слов → mp3 из `bukvi/words/`), `hasLetterAudio`/`getLetterAudio`/`getWordAudio`, `LETTER_DURATIONS_MS`; слова без записи — TTS fallback
+- **letterAudio.ts** ⭐ НОВОЕ — `LETTER_AUDIO` (33 буквы → mp3 из `assets/audio/bukvi/`), `WORD_AUDIO` (186 слов → mp3 из `bukvi/words/`), `hasLetterAudio`/`getLetterAudio`/`getWordAudio`, `LETTER_DURATIONS_MS`, `WORD_DURATIONS_MS`; слова без записи — TTS fallback
 - **audioEngine.ts** ⭐ НОВОЕ — один `AudioContext` (react-native-audio-api), предзагрузка WAV-буферов, `playSound`/`playLoop`/`playLetterAsset`/`playWordAsset`/`stopAllSounds`
 - **responsive.ts** — адаптивность (isWeb, scale, s())
 - **orientation.ts` — управление ориентацией
@@ -2186,6 +2186,23 @@ zaitsev/build-word/snake, «Собери предложение», «Собер�
   в чистом замере «открыл → 10 с» — 0 аудио-вызовов; тап → задание mp3;
   «новый день»/возврат во вкладку — тишина; тумблер озвучки off — 0 вызовов.
   Инструментирование снято полностью.
+
+## ✅ Интеграция записей: +102 слова, слоги по `Audio2.md`, Wave 0 Ревью 6 (2026-10-30)
+
+- **Слова:** интегрировано **102 новых слова** из `bukvi/words/` — `WORD_AUDIO`
+  вырос 84 → **186** (`WORD_DURATIONS_MS` 186), полное покрытие внеалфавитных
+  слов экранов (коммиты A/E серии, карта — `src/utils/letterAudio.ts`).
+- **Слоги:** **27 новых слогов** → `SYLLABLE_AUDIO` **155** (`SYLLABLE_DURATIONS_MS`),
+  пятый канал `syllableChannel` затем подключён в `build-word`/`zaitsev-cubes`.
+- Сверка с диском — `node scripts/check-env.js`: буквы 33, слова 186,
+  действия 87, стихи 33, слоги 155, музыка 10; отчёты —
+  `docs/audio-integration-2.md`, `docs/audio-new-assets.md`,
+  `docs/syllables-audio.md`.
+- **Картинки:** инвентаризация всего `assets/` — `Pictures.md`
+  (сводка, статусы «используется/служебный/сирота», MD5-дубликаты)
+  + детали в `docs/pictures-audit.md`.
+- **Wave 0 по Ревью 6 закрыт 9/9** (R6-01…R6-12 + Q2) — токены, a11y,
+  сплэш, сироты аудио.
 
 ## 📂 Структура проекта
 
