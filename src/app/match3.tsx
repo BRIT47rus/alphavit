@@ -1344,7 +1344,7 @@ export default function Match3Screen() {
       setBombsSynced(nextBombs);
 
       // Эффект: звук/вибрация + «Молодец!» + вспышка 💥 в каждой клетке линии
-      playSfx('win');
+      playSfx('explosion');
       Speech.stop();
       void playActionSound('molodec').then((played) => {
         if (!played) {
@@ -1475,7 +1475,7 @@ export default function Match3Screen() {
     setMegaBombSynced(false);
     busyRef.current = true;
 
-    playSfx('win');
+    playSfx('big_bomb');
     safeHaptic(Haptics.ImpactFeedbackStyle.Heavy);
 
     Speech.stop();

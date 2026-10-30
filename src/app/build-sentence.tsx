@@ -1078,6 +1078,7 @@ export default function BuildSentenceScreen() {
       }
       flyingRef.current = true;
       setFlying({ id: w.id, text: w.text, color: wordColor(w) });
+      playSfx('whoosh'); // короткий «свист» полёта (три варианта, без вибрации)
       // Страховка: если measureInWindow не вызовется, flyingRef «залипнет» и тапы
       // заблокируются — добиваем placement принудительно
       schedule(() => {

@@ -920,7 +920,7 @@ export default function MosaicScreen() {
       // id кусочка === индекс его правильной ячейки
       if (bestIdx === id && bestDist < cell * SNAP_THRESHOLD) {
         dropTokenRef.current = id;
-        playSfx('correct');
+        playSfx('slide'); // «шшш» ставящегося кусочка + Light (правка 2026-10-30)
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         const cellRow = Math.floor(id / lv);
         const cellCol = id % lv;

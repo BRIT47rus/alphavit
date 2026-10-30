@@ -511,6 +511,9 @@ export default function BubblesScreen() {
         weatherVoiceRef.current = playVoiceSequence([
           key ? { kind: 'action', key, fallback: label } : { kind: 'tts', text: label },
         ]);
+        // Радуга — «вау»-погода: короткий звенящий аккорд вторит голосу
+        // (файлы rainbows появились 2026-10-30).
+        if (w.key === 'rainbow') playSfx('rainbow');
       }
       weatherFade.value = withTiming(0, { duration: fadeOutMs });
       schedule(() => {
@@ -640,7 +643,7 @@ export default function BubblesScreen() {
 
       if (bubble.type === 'lightning') {
         // Молния ⚡: бьёт вниз, задетые шарики лопаются
-        playSfx('star');
+        playSfx('lightning');
         // Голос: «Молнии!» записью из actions/ (ключа `molniya` в карте нет —
         // `molnii` это та же фраза, что у грозовой погоды)
         specialVoiceRef.current = playVoiceSequence([{ kind: 'action', key: 'molnii' }]);
@@ -706,7 +709,7 @@ export default function BubblesScreen() {
 
       if (bubble.type === 'magic') {
         // Волшебный квадрат 🌈 — конфетти и новая погода на фоне
-        playSfx('win');
+        playSfx('magic');
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         popAndRemoveBubble(bubble);
         const cx = bubble.x + bubble.size / 2;

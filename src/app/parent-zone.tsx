@@ -175,7 +175,7 @@ export default function ParentZoneScreen() {
 
   // ─── Изменение настроек ────────────────────────────────
   const updateCfg = (patch: Partial<SnakeParentSettings>) => {
-    playSfx('click');
+    playSfx('toggle'); // тихий «тугл» (2026-10-30; раньше был клик)
     const next = { ...cfg, ...patch };
     setCfg(next);
     void saveSnakeParentSettings(next);

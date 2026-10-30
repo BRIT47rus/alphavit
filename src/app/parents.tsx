@@ -28,6 +28,7 @@ import {
   LetterRange,
   SyllableCount,
 } from '../utils/storage';
+import { playSfx } from '../utils/sounds';
 import {
   DEFAULT_MOSAIC_PROGRESS,
   loadMosaicProgress,
@@ -164,6 +165,9 @@ export default function ParentsScreen() {
   const updateSetting = useCallback(
     async (patch: Partial<Settings>) => {
       if (!settings) return;
+      // Тихий «тугл» на переключениях (тумблеры Включить озвучку/музыку,
+      // мозаичность, слоги); если выключили звук — playSfx молчит сам.
+      playSfx('toggle');
       // Озвучку выключили — обрываем фразу, которая уже звучит
       if (patch.soundEnabled === false) void Speech.stop();
       const next = { ...settings, ...patch };

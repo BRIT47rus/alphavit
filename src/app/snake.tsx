@@ -542,12 +542,28 @@ const MUSIC_FILE: number | null = null;
  * require(...) под каждую погоду (дождь — шум, ночь — сверчки и т.п.).
  */
 const WEATHER_SOUND_FILES: Record<SnakeWeatherKey, number | null> = {
-  sunny: null,
-  rain: null, // TODO: require('../assets/sounds/weather_rain.mp3'),
-  snow: null, // TODO: require('../assets/sounds/weather_snow.mp3'),
-  fog: null,
-  autumn: null, // TODO: require('../assets/sounds/weather_autumn.mp3'),
-  night: null, // TODO: require('../assets/sounds/weather_night.mp3'),
+  sunny: require('../../assets/sounds/weather_sunny.mp3'),
+  rain: require('../../assets/sounds/weather_rain.mp3'),
+  snow: require('../../assets/sounds/weather_snow.mp3'),
+  fog: null, // файла нет (владелец записал 5 из 6) — тихо, без крэша
+  autumn: require('../../assets/sounds/weather_autumn.mp3'),
+  night: require('../../assets/sounds/weather_night.mp3'),
+};
+
+/**
+ * Громкость погодных лупов — выровнена ПО ЗАМЕРУ (Mmax, ffprobe ebur128):
+ * gain_dB = −28 − Mmax(файла), линейно. Без этого rain играл бы на 10 dB
+ * громче night: записи владельца сделаны на разных уровнях. Цель −28 LUFS
+ * Mmax = тихий фон поверх музыки;-playLoop НЕ читает SOUND_PARAMS — тут
+ * таблица громкостей, как было у 0.25 ранее.
+ */
+const WEATHER_LOOP_VOLUME: Record<SnakeWeatherKey, number> = {
+  sunny: 0.274, // −16.77 → −28
+  rain: 0.852, // −26.61 → −28
+  snow: 0.199, // −13.98 → −28
+  fog: 0.25, // файла нет — не играется (число не используется)
+  autumn: 0.672, // −24.54 → −28
+  night: 0.153, // −11.72 → −28
 };
 
 /** Этап 4: звук срабатывания кубика — свой у каждого вида */
@@ -2361,8 +2377,8 @@ export default function SnakeScreen() {
   const weatherIntro = useSharedValue(0); // интро-эмодзи 0→пружинка→0
   const weatherSeqRef = useRef(0); // гонки быстрых смен погоды
 
-  // Этап 4: фон погод — луп через audioEngine. Файлов пока нет
-  // (WEATHER_SOUND_FILES из null) — функции тихо ничего не делают.
+  // Этап 4: фон погод — луп через audioEngine. Пять из шести погод записаны
+  // (для fog файла нет — функция тихо ничего не делает).
   const weatherLoopsRef = useRef<Partial<Record<SnakeWeatherKey, LoopHandle>>>({});
   const weatherSoundKeyRef = useRef<SnakeWeatherKey | null>(null);
   const stopWeatherSound = useCallback(() => {
@@ -2377,7 +2393,7 @@ export default function SnakeScreen() {
       weatherSoundKeyRef.current = key;
       if (!file) return; // файла нет — тихо, без крэша (TODO у константы)
 
-      void playLoop(file, 0.25).then((handle) => {
+      void playLoop(file, WEATHER_LOOP_VOLUME[key]).then((handle) => {
         if (!handle) return;
         // погода успела смениться / ушли с экрана — не оставляем играть
         if (weatherSoundKeyRef.current !== key) {
@@ -2636,8 +2652,8 @@ export default function SnakeScreen() {
 
   // ─── 5.1 Погладить змейку: короткий тап по голове ──────
   const handlePet = useCallback(() => {
-    playSfx('click'); // хаптика Light внутри
-    // Озвучка «Шшш!» убрана — гладьба звучит только кликом (правка A)
+    playSfx('pet'); // хаптика Light внутри
+    // Озвучка «Шшш!» убрана — гладьба звучит звуком pet (шерсть/мур)
     // Глаза моргают
     setPetBlink(true);
     schedule(() => setPetBlink(false), PET_BLINK_MS);
@@ -2822,9 +2838,7 @@ export default function SnakeScreen() {
       collectedRef.current = next;
       setCollectedCount(next);
 
-      playSfx('correct'); // звук + вибрация Success
-      // TODO (4.4): заменить на playSfx('chomp'), когда появится файл
-      // (сейчас нет mp3 — fallback на 'correct', который уже играет)
+      playSfx('chomp'); // звук + вибрация Light (TODO 4.4 закрыт 2026-10-30)
 
       // Этап 3: серия 🔥 — буква подряд без препятствий/кота; награды на 5 и 10.
       // 2.1: на порогах 3/5/10 показываем всплывающий тост 🔥 (1,5 с)
@@ -3241,10 +3255,9 @@ export default function SnakeScreen() {
       );
 
       // Озвучить задание.
-      // Этап 4: тихое «шипение» змейки при старте раунда — свой звук появится
-      // с mp3 (TODO: playSfx('hiss'), расширить SoundName в sounds.ts);
-      // сейчас — мягкий короткий клик, не громче похвалы
-      playSfx('click');
+      // Этап 4: тихое «шипение» змейки при старте раунда — файл появился
+      // (исключение из «руления молча»: это событие старта, не руление).
+      playSfx('hiss');
       Speech.stop();
       // Правка B: «Найди букву Y» — только при самом первом входе в игру;
       // в новых раундах ребёнок уже знает правила — говорим только слово
@@ -3638,9 +3651,10 @@ export default function SnakeScreen() {
   // Свежая версия попадает в worklet автоматически: замыкание пересоздаётся
   // при смене любой из этих зависимостей.
   const tickFn = useCallback(() => {
-      // 3.2: счётчик шагов — звук «шорк» появится, когда будет файл
-      // (TODO: добавить в sounds.ts SOUND_FILES.step и играть тут каждый 3-й шаг)
+      // 3.2: счётчик шагов — каждый 3-й шаг играет «шорк» одним из трёх
+      // вариантов (файлы появились 2026-10-30; без вибрации — см. sounds.ts).
       stepCounterRef.current += 1;
+      if (stepCounterRef.current % 3 === 0) playSfx('step');
 
       // ── Правка B: движение в ПИКСЕЛЯХ под непрерывным углом ──
       // Один тик = один шаг cellSize (визуальная скорость как раньше:

@@ -1029,6 +1029,11 @@ export default function BuildWordScreen() {
         // Каждое 5-е слово — золотое: +2 ⭐ и бейдж «🏆 +2 ⭐»
         const isGolden = (wordIndexRef.current + 1) % 5 === 0;
         setGoldenBadge(isGolden);
+        if (isGolden) {
+          // Золотое слово — свой перезвон поверх win (600 мс позже, чтобы
+          // не сливаться с фанфарой; файл появился 2026-10-30).
+          schedule(() => playSfx('bonus'), 600);
+        }
 
         // Звезда летит от карточки к счётчику ⭐
         launchStarFlight();
@@ -1123,6 +1128,7 @@ export default function BuildWordScreen() {
       }
       flyingRef.current = true;
       setFlying({ id: syl.id, text: syl.text, color: syllableColor(syl.sound) });
+      playSfx('whoosh'); // короткий «свист» полёта (три варианта, без вибрации)
       // Страховка (1.6): если measureInWindow не вызовется (размонтирование, веб-глюк),
       // flyingRef «залипнет» и все тапы заблокируются — добиваем placement принудительно
       schedule(() => {
