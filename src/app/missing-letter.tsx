@@ -36,6 +36,7 @@ import Reanimated, {
 } from 'react-native-reanimated';
 import { addStars, getStars, getBestScores, incrementBestScore, updateBestScore } from '../utils/storage';
 import { getWordDuration } from '../utils/letterAudio';
+import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 
 // ─── Слова: пропущена одна буква ────────────────────────
 // emoji — картинка require(...) из assets/images/words (те же, что в «Алфавите»),
@@ -248,6 +249,10 @@ export default function MissingLetterScreen() {
   // потерялась?» в новом пузле — R6-01). Стирается эффектом при смене пузла
   // и в handleSkip.
   const rewardWordRef = useRef('');
+  // Голосовые последовательности (фраза пузла / подсказка «Потерялась буква» +
+  // буква): cleanup экрана их отменяет, чтобы фраза не дочитывалась в меню.
+  const startVoiceRef = useRef<VoiceSequenceHandle | null>(null);
+  const hintVoiceRef = useRef<VoiceSequenceHandle | null>(null);
 
   // ─── Reanimated shared values для новых анимаций ─────
   // Прогресс-бар до следующей звезды (задача 3)
@@ -444,6 +449,11 @@ export default function MissingLetterScreen() {
         sparkTimersRef.current.forEach(clearTimeout);
         sparkTimersRef.current = [];
         clearReactionTimers();
+        // Последовательности живут на своих таймерах — их мало заглушить.
+        startVoiceRef.current?.cancel();
+        startVoiceRef.current = null;
+        hintVoiceRef.current?.cancel();
+        hintVoiceRef.current = null;
         Speech.stop();
         stopLetterSound();
         stopWordSound();
@@ -621,19 +631,15 @@ export default function MissingLetterScreen() {
     const rewardMs = rewardWordRef.current ? getWordDuration(rewardWordRef.current) ?? 0 : 0;
     rewardWordRef.current = '';
     schedule(() => {
-      Speech.stop();
       // Запись слова к этому моменту доиграла (она длиннее паузы) — канал
       // слов глушим только после паузы: раньше глушили раньше времени.
       if (rewardMs === 0) stopWordSound();
-      void playActionSound('kakayabukvapoteralas').then((played) => {
-        if (!played) {
-          Speech.speak('Какая буква потерялась?', {
-            language: 'ru-RU',
-            pitch: 1.1,
-            rate: 0.9,
-          });
-        }
-      });
+      // Фраза нового пузла — записью из actions/ (playVoiceSequence глушит
+      // каналы и TTS сам). TTS-текст передан как fallback: если файла нет
+      // или движок недоступен, звучит прежняя реплика.
+      startVoiceRef.current = playVoiceSequence([
+        { kind: 'action', key: 'kakayabukvapoteralas', fallback: 'Какая буква потерялась?' },
+      ]);
     }, rewardMs > 0 ? Math.max(300, rewardMs + 200) : 300);
     // currentMissing в зависимостях: смена пузла задаёт новую случайную позицию,
     // а с ней пересобираются варианты (correctLetter считается от currentMissing).
@@ -706,6 +712,11 @@ export default function MissingLetterScreen() {
     (opt: Option) => {
       if (navigatingRef.current) return;
       if (solved) return;
+
+      // Ответ гасит недозвучавшую подсказку: её второй шаг (буква) не должен
+      // звучать поверх похвалы и слова-награды.
+      hintVoiceRef.current?.cancel();
+      hintVoiceRef.current = null;
 
       if (opt.isCorrect) {
         playSfx('correct');
@@ -900,13 +911,17 @@ export default function MissingLetterScreen() {
         if (wrongStreakCount >= 2) {
           // подсветка правильного варианта (пульс внутри — с проверкой reduceMotion)
           pulseCorrectHint();
-          // голосовая подсказка — сразу после «Не так», называем букву звуком
+          // голосовая подсказка — сразу после «Не так»: записанная фраза +
+          // имя потерявшейся буквы (склейка). TTS — только если файла нет.
           schedule(() => {
-            Speech.speak(`Попробуй ещё раз, потерялась буква ${correctLetter.toLowerCase()}`, {
-              language: 'ru-RU',
-              pitch: 1.1,
-              rate: 0.9,
-            });
+            hintVoiceRef.current = playVoiceSequence([
+              {
+                kind: 'action',
+                key: 'poprobuiesherazpoteryalasbikva',
+                fallback: 'Попробуй ещё раз, потерялась буква',
+              },
+              { kind: 'letter', letter: correctLetter },
+            ]);
           }, 600);
         }
       }
@@ -920,20 +935,26 @@ export default function MissingLetterScreen() {
   const handleHint = useCallback(() => {
     if (solved || navigatingRef.current) return;
     playSfx('click');
-    Speech.stop();
     pulseCorrectHint();
     schedule(() => {
-      Speech.speak(`Потерялась буква ${correctLetter.toLowerCase()}`, {
-        language: 'ru-RU',
-        pitch: 1.1,
-        rate: 0.9,
-      });
+      // Склейка: «Потерялась буква» (actions/) + имя буквы (bukvi/).
+      // Раньше это была одна TTS-фраза со строчной буквой — запись буквы
+      // в ней не участвовала.
+      hintVoiceRef.current = playVoiceSequence([
+        { kind: 'action', key: 'poteryalasbukva', fallback: 'Потерялась буква' },
+        { kind: 'letter', letter: correctLetter },
+      ]);
     }, 200);
   }, [solved, correctLetter, pulseCorrectHint, schedule]);
 
   const handleSkip = useCallback(() => {
     if (navigatingRef.current) return;
     playSfx('click');
+    // Пропуск отменяет и фразу пузла, и подсказку: на новом пузле они не нужны.
+    startVoiceRef.current?.cancel();
+    startVoiceRef.current = null;
+    hintVoiceRef.current?.cancel();
+    hintVoiceRef.current = null;
     Speech.stop();
     stopLetterSound();
     stopWordSound();
