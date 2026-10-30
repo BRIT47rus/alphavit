@@ -383,9 +383,10 @@ const loopBuffers = new Map<number, AudioBuffer>();
 /**
  * Озвучка БУКВ и СЛОВ записанными файлами (assets/audio/bukvi/, карта —
  * letterAudio.ts), фраз-действий (assets/audio/actions/, карта —
- * actionAudio.ts) и стихов (assets/audio/styhi/, карта — rhymeAudio.ts).
+ * actionAudio.ts), стихов (assets/audio/styhi/, карта — rhymeAudio.ts)
+ * и слогов игр (assets/audio/slogi/, карта — syllableAudio.ts).
  *
- * Четыре ОТДЕЛЬНЫХ канала поверх общего контекста: записи играют с
+ * Пять ОТДЕЛЬНЫХ каналов поверх общего контекста: записи играют с
  * громкостью 1
  * и rate 1 (файлы уже записаны в естественном темпе), поэтому они НЕ вносятся
  * в SOUND_PARAMS — та таблица про UI-эффекты.
@@ -414,6 +415,7 @@ const letterChannel = makeChannel('letter');
 const wordChannel = makeChannel('word');
 const actionChannel = makeChannel('action');
 const rhymeChannel = makeChannel('rhyme');
+const syllableChannel = makeChannel('syllable');
 
 function stopChannel(channel: AssetChannel): void {
   const source = channel.current;
@@ -452,6 +454,11 @@ export function stopActionSources(): void {
 /** Остановить играющий стих (уход с экрана, закрытие модалки). */
 export function stopRhymeSources(): void {
   stopChannel(rhymeChannel);
+}
+
+/** Остановить играющий слог (уход с экрана, новый тап). */
+export function stopSyllableSources(): void {
+  stopChannel(syllableChannel);
 }
 
 /**
@@ -538,6 +545,11 @@ export async function playRhymeAsset(source: number): Promise<boolean> {
   return playAssetOn(rhymeChannel, source);
 }
 
+/** Сыграть asset-модуль слога (slogi/, отдельный канал — не обрывает букву/слово). */
+export async function playSyllableAsset(source: number): Promise<boolean> {
+  return playAssetOn(syllableChannel, source);
+}
+
 /**
  * Зацикленное воспроизведение произвольного asset-модуля
  * (фоновая музыка / погодный фон). Буфер декодируется один раз и кэшируется.
@@ -602,4 +614,5 @@ export function stopAllSounds(): void {
   stopWordSources();
   stopActionSources();
   stopRhymeSources();
+  stopSyllableSources();
 }
