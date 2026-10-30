@@ -59,7 +59,8 @@ import Reanimated, {
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useResponsive, type Responsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
-import { playSfx, refreshSoundSettings, playActionSound, stopActionSound } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playActionSound, stopActionSound, playSyllableSound, stopSyllableSound, playWordSound } from '../utils/sounds';
+import { getSyllableDuration } from '../utils/syllableAudio';
 import { APP_THEME, CUBE_COLORS, type SyllableKind } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { DEEP_LETTER_COLORS } from '../utils/studyColors';
@@ -413,18 +414,27 @@ export default function ZaitsevCubesScreen() {
     // Методика Зайцева: победное слово — по слогам, затем целиком, затем
     // похвала. Цепочка стартует после короткого хвоста последнего склада
     // (commitPlacement уже произнёс слово целиком) — WIN_SPEECH_DELAY.
+    // Слоги — файлом из slogi/ (одинарные гласные — из bukvi/), нет записи — TTS.
     const syls = winWord.syllables.map((s) => s.text);
     let delay = WIN_SPEECH_DELAY;
     syls.forEach((s) => {
       schedule(() => {
         Speech.stop();
-        Speech.speak(s.toLowerCase(), { language: 'ru-RU', pitch: 1.1, rate: 0.8 });
+        void playSyllableSound(s.toLowerCase()).then((played) => {
+          if (!played) {
+            Speech.speak(s.toLowerCase(), { language: 'ru-RU', pitch: 1.1, rate: 0.8 });
+          }
+        });
       }, delay);
       delay += SYL_SFX_STEP_MS;
     });
     schedule(() => {
       Speech.stop();
-      Speech.speak(winWord.text.toLowerCase(), { language: 'ru-RU', pitch: 1.1, rate: 0.85 });
+      void playWordSound(winWord.text.toLowerCase()).then((played) => {
+        if (!played) {
+          Speech.speak(winWord.text.toLowerCase(), { language: 'ru-RU', pitch: 1.1, rate: 0.85 });
+        }
+      });
     }, delay + SYL_WORD_GAP_MS);
     schedule(() => {
       Speech.stop();
@@ -480,16 +490,31 @@ export default function ZaitsevCubesScreen() {
       playSfx('correct');
       Speech.stop();
       // Методика Зайцева: слышим, как склады складываются в слово. Не «МА»,
-      // а «МА», «МАМА»; на полном слове — слово целиком (похвала — в handleWin)
+      // а «МА», «МАМА»; на полном слове — слово целиком (похвала — в handleWin).
+      // Слоги — файлом из slogi/ (одинарные гласные — из bukvi/), нет записи —
+      // TTS; внутри серии зазор 80 мс после фактической длительности записи
+      // (getSyllableDuration), чтобы слоги звучали «слитно», не наезжая.
       const filledCount = slots.filter((s) => s !== null).length;
       if (filledCount === slots.length) {
-        Speech.speak(st.word.text.toLowerCase(), { language: 'ru-RU', pitch: 1.1, rate: 0.85 });
+        void playWordSound(st.word.text.toLowerCase()).then((played) => {
+          if (!played) {
+            Speech.speak(st.word.text.toLowerCase(), { language: 'ru-RU', pitch: 1.1, rate: 0.85 });
+          }
+        });
       } else {
-        const partial = st.word.syllables
-          .slice(0, filledCount)
-          .map((s) => s.text)
-          .join('');
-        Speech.speak(partial.toLowerCase(), { language: 'ru-RU', pitch: 1.1, rate: 0.85 });
+        const collected = st.word.syllables.slice(0, filledCount);
+        let sylDelay = 0;
+        for (const syl of collected) {
+          schedule(() => {
+            Speech.stop();
+            void playSyllableSound(syl.text.toLowerCase()).then((played) => {
+              if (!played) {
+                Speech.speak(syl.text.toLowerCase(), { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
+              }
+            });
+          }, sylDelay);
+          sylDelay += getSyllableDuration(syl.text) + 80;
+        }
       }
       if (slots.every((p) => p !== null)) {
         handleWin();
@@ -809,6 +834,7 @@ export default function ZaitsevCubesScreen() {
         alive = false;
         Speech.stop();
         stopActionSound();
+        stopSyllableSound();
         clearAll();
         // Ушли в середине drag/полёта — снять блокировки, иначе кубики «залипнут»
         dragLock.value = -1;
