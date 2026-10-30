@@ -1,9 +1,11 @@
 import * as Haptics from 'expo-haptics';
 import { getSettings } from './storage';
-import { playSound, stopAllSounds, playLetterAsset, stopLetterSources, playWordAsset, stopWordSources, playActionAsset, stopActionSources, playRhymeAsset, stopRhymeSources, type AudioKey, type PlayOpts } from './audioEngine';
+import { playSound, stopAllSounds, playLetterAsset, stopLetterSources, playWordAsset, stopWordSources, playActionAsset, stopActionSources, playRhymeAsset, stopRhymeSources, playSyllableAsset, stopSyllableSources, type AudioKey, type PlayOpts } from './audioEngine';
 import { getLetterAudio, getWordAudio } from './letterAudio';
 import { getActionAudio } from './actionAudio';
 import { getRhymeAudio } from './rhymeAudio';
+import { getSyllableAudio } from './syllableAudio';
+import { VOWELS } from '../data/alphabet';
 
 // ─────────────────────────────────────────────────────────
 // Звуковые эффекты приложения.
@@ -200,4 +202,37 @@ export async function playRhymeSound(letter: string): Promise<boolean> {
 /** Остановить играющий стих (уход с экрана, закрытие модалки стиха). */
 export function stopRhymeSound(): void {
   stopRhymeSources();
+}
+
+/**
+ * Озвучить СЛОГ записью (assets/audio/slogi/, карта SYLLABLE_AUDIO в
+ * syllableAudio.ts) — build-word и zaitsev-cubes.
+ *
+ * Приоритет источников:
+ *  1. slogi/<слог>.mp3 — обычные склады;
+ *  2. одинарная гласная ('у','о','е',…) — записи слога нет, играет запись
+ *     БУКВЫ из bukvi/ через playLetterSound (для гласных имя = звук);
+ *  3. false — записи нет совсем: вызывающий код говорит слог через TTS.
+ *
+ * Возвращает true, если что-то реально играет. Канал отдельный от
+ * букв/слов/фраз, поэтому слог не обрывает запись, которая доигрывает.
+ * Тумблер «Включить озвучку» действует и здесь — слоги это «голос».
+ * Вибрации нет. rate 1: растяжка mp3 невозможна, «медленные» чтения
+ * (долгий тап, 💡) остаются на TTS.
+ */
+export async function playSyllableSound(syllable: string): Promise<boolean> {
+  if (!soundLoaded) await loadSoundSettings();
+  if (!soundEnabledCache) return false;
+  const source = getSyllableAudio(syllable);
+  if (source !== undefined) return playSyllableAsset(source);
+  const syl = syllable.toLowerCase();
+  if (syl.length === 1 && VOWELS.includes(syl.toUpperCase())) {
+    return playLetterSound(syl.toUpperCase());
+  }
+  return false;
+}
+
+/** Остановить играющий слог (уход с экрана, прерывание цепочки). */
+export function stopSyllableSound(): void {
+  stopSyllableSources();
 }
