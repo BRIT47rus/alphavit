@@ -12,7 +12,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useFocusEffect } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
-import { playSfx, refreshSoundSettings, playActionSound, stopActionSound } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playActionSound, stopActionSound, playSyllableSound, stopSyllableSound, playWordSound } from '../utils/sounds';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { LETTER_COLORS, hexToRgba } from '../utils/studyColors';
@@ -927,6 +927,7 @@ export default function BuildWordScreen() {
         setFlying(null);
         Speech.stop();
         stopActionSound();
+        stopSyllableSound();
       };
     }, [dealWord, pickNextWord, clearScheduled, resetIdleTimer]),
   );
@@ -976,10 +977,16 @@ export default function BuildWordScreen() {
       setHintSyllableId(null);
       playSfx('correct');
       Speech.stop();
-      Speech.speak(syl.sound, {
-        language: 'ru-RU',
-        pitch: 1.1,
-        rate: 0.8,
+      // Слог файлом из slogi/ (одинарная гласная — из bukvi/); нет записи —
+      // TTS, как раньше. stop перед mp3 обязателен: TTS мог доигрывать фразу.
+      void playSyllableSound(syl.sound).then((played) => {
+        if (!played) {
+          Speech.speak(syl.sound, {
+            language: 'ru-RU',
+            pitch: 1.1,
+            rate: 0.8,
+          });
+        }
       });
       setRoundSync({
         placed: roundRef.current.placed.map((p, i) => (i === slotIndex ? { ...syl, used: true } : p)),
@@ -1044,20 +1051,31 @@ export default function BuildWordScreen() {
           let delay = 0;
           word.syllables.forEach((s) => {
             scheduleVictorySpeech(() => {
-              Speech.speak(s.sound, {
-                language: 'ru-RU',
-                pitch: 1.1,
-                rate: 0.8,
+              Speech.stop();
+              void playSyllableSound(s.sound).then((played) => {
+                if (!played) {
+                  Speech.speak(s.sound, {
+                    language: 'ru-RU',
+                    pitch: 1.1,
+                    rate: 0.8,
+                  });
+                }
               });
             }, delay);
             delay += SYL_STEP;
           });
-          // Слово целиком — чтобы ребёнок услышал его собранным
+          // Слово целиком — чтобы ребёнок услышал его собранным;
+          // запись слова (WORD_AUDIO) или TTS, как раньше
           scheduleVictorySpeech(() => {
-            Speech.speak(word.text, {
-              language: 'ru-RU',
-              pitch: 1.1,
-              rate: 0.85,
+            Speech.stop();
+            void playWordSound(word.text.toLowerCase()).then((played) => {
+              if (!played) {
+                Speech.speak(word.text, {
+                  language: 'ru-RU',
+                  pitch: 1.1,
+                  rate: 0.85,
+                });
+              }
             });
           }, delay + WHOLE_WORD_GAP);
         }, SYL_SPEECH_DELAY);
