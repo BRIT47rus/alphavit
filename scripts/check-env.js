@@ -220,33 +220,32 @@ checkMp3('стихи (styhi)', 'assets/audio/styhi', mp3ByDir('styhi'));
 checkMp3('слоги (slogi)', 'assets/audio/slogi', mp3ByDir('slogi'));
 checkMp3('музыка', 'assets/audio/music', mp3ByDir('music'));
 
-// Сироты: mp3 букв в папке, которые карта не подключает (h.mp3, c.mp3 — набор
-// 2026-10-28). Не ошибка (в бандл не попадают), только заметка.
-const lettersDir = path.join(ROOT, 'assets', 'audio', 'bukvi');
-if (fs.existsSync(lettersDir)) {
-  const referenced = new Set(mp3ByDir('bukvi'));
-  const orphans = fs
-    .readdirSync(lettersDir)
-    .filter((f) => f.toLowerCase().endsWith('.mp3') && !referenced.has(f));
-  if (orphans.length > 0) {
-    info(`сироты (карта не подключает, в бандл не попадают): ${orphans.join(', ')}`);
-  }
-}
+// Сироты: mp3 в папке, которые карта не подключает. Не ошибка (в бандл
+// не попадают), только заметка: h.mp3/c.mp3 — буквы вне карты (удалены
+// владельцем 2026-10-29), koshka.mp3 в slogi/ — «возможный слог 'ка'»,
+// судьбу решает владелец (Audio2.md, примечание 2).
+const AUDIO_DIRS = [
+  ['буквы', 'assets/audio/bukvi', 'bukvi'],
+  ['слова', 'assets/audio/bukvi/words', 'bukvi/words'],
+  ['фразы', 'assets/audio/actions', 'actions'],
+  ['стихи', 'assets/audio/styhi', 'styhi'],
+  ['слоги', 'assets/audio/slogi', 'slogi'],
+  ['музыка', 'assets/audio/music', 'music'],
+];
 
-// Сироты слогов (карта syllableAudio.ts vs файловая система slogi/):
-// тот же принцип — предупреждение, не ошибка (koshka.mp3 — сомнительный
-// файл, см. docs/syllables-audio.md).
-const slogiDir = path.join(ROOT, 'assets', 'audio', 'slogi');
-if (fs.existsSync(slogiDir)) {
-  const referenced = new Set(mp3ByDir('slogi'));
+for (const [label, dirRel, sub] of AUDIO_DIRS) {
+  const dirAbs = path.join(ROOT, dirRel);
+  if (!fs.existsSync(dirAbs)) continue;
+  const referenced = new Set(mp3ByDir(sub));
   const orphans = fs
-    .readdirSync(slogiDir)
+    .readdirSync(dirAbs)
     .filter((f) => f.toLowerCase().endsWith('.mp3') && !referenced.has(f));
   if (orphans.length > 0) {
-    warn(
-      `сироты в slogi/ (карта слогов не подключает): ${orphans.join(', ')}`,
-      'Проверить документ docs/syllables-audio.md: файл либо запланирован к подтверждению, либо лишний',
-    );
+    const hint =
+      sub === 'slogi'
+        ? 'koshka.mp3 — «возможный слог „ка“», решение за владельцем (Audio2.md, примечание 2)'
+        : 'Файл либо запланирован к подтверждению, либо лишний — решение за владельцем';
+    warn(`сироты в ${dirRel}/ (карта ${label} не подключает): ${orphans.join(', ')}`, hint);
   }
 }
 
