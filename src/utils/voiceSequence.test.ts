@@ -37,7 +37,7 @@ describe('voiceSequence — длительности шагов', () => {
   it('word: регистр нормализуется, слово без записи — запасной 1000 мс', () => {
     expect(stepDuration({ kind: 'word', word: 'Слон' })).toBe(800);
     expect(stepDuration({ kind: 'word', word: ' ЗАЯЦ ' })).toBe(650);
-    expect(stepDuration({ kind: 'word', word: 'панда' })).toBe(1000); // записи нет
+    expect(stepDuration({ kind: 'word', word: 'маша' })).toBe(1000); // записи нет
   });
 
   it('tts: не короче 800 мс и растёт с длиной фразы', () => {

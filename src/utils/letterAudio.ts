@@ -10,10 +10,11 @@
 // 200–227 кбит/с, 0.40–1.28 с (ffprobe 2026-10-29).
 // Сироты h.mp3/c.mp3 удалены владельцем 2026-10-29 (коммит ab9395b).
 //
-// Покрытие: 33/33 имени буквы и все 85 вариантов слов `LETTER_VARIANTS`
-// (84 уникальных слова; «Медведь» у М и Ь — один файл medved.mp3).
-// Слова вне `LETTER_VARIANTS` (bubbles, пазлы missing-letter: аист, панда,
-// машина и др.) записей не имеют — остаются TTS fallback.
+// Покрытие: 33/33 имени буквы; 186 слов (`bukvi/words/`) = 84 уникальных
+// из `LETTER_VARIANTS` («Медведь» у М и Ь — один файл medved.mp3) + 102 из
+// пулов bubbles / пазлов missing-letter / build-sentence / BASE_SENTENCE_WORDS
+// (набор 2026-10-30, ffprobe 2026-10-30; Audio2.md § «Нужно записать: слова»).
+// Слова вне этих пулов — TTS fallback.
 // Чтобы добавить запись: положить mp3 в нужную папку и добавить строку
 // в LETTER_AUDIO / WORD_AUDIO ниже.
 //
@@ -59,9 +60,12 @@ export const LETTER_AUDIO: Record<string, number> = {
 
 /**
  * Записи СЛОВ (assets/audio/bukvi/words/), ключ — слово в нижнем регистре
- * ровно так, как оно записано в `LETTER_VARIANTS[letter][i].word`.
- * 84 слов — все варианты всех 33 букв (85 вариантов; «Медведь» у М и Ь —
- * один медведь-файл на оба). Нет слова в карте — TTS (как раньше).
+ * ровно так, как оно записано в данных:
+ *   • `LETTER_VARIANTS[letter][i].word` (84 чт. на 85 вариантов, «Медведь»
+ *     у М и Ь — один медведь-файл на оба);
+ *   • пулы bubbles / пазлов missing-letter / build-sentence / словарь
+ *     BASE_SENTENCE_WORDS (102 записи, набор 2026-10-30).
+ * Нет слова в карте — TTS (как раньше).
  */
 export const WORD_AUDIO: Record<string, number> = {
   // А–Ё (17 записей из прежнего набора, пути и файлы не менялись)
@@ -150,6 +154,116 @@ export const WORD_AUDIO: Record<string, number> = {
   юла: require('../../assets/audio/bukvi/words/yula.mp3'),
   яблоко: require('../../assets/audio/bukvi/words/yabloko.mp3'),
   ящерица: require('../../assets/audio/bukvi/words/yasherica.mp3'),
+
+  // Набор 2026-10-30 (коммит «add audio», перечень — Audio2.md § «Нужно
+  // записать: слова»): 102 записи пулов bubbles / пазлов missing-letter /
+  // build-sentence / словаря BASE_SENTENCE_WORDS. Ключ = слово в нижнем
+  // регистре ровно как в данных (словоформы: «книгу», «рыбу», «раму»…).
+  // aist.mp3 — файл, записанный владельцем под GUID-именем
+  // (d33bac5cba2a367adc085ad4a7c7a895_9a…fdf.mp3), переименован `git mv`
+  // по подтверждению владельца 2026-10-30, что это «аист».
+  аист: require('../../assets/audio/bukvi/words/aist.mp3'),
+  астра: require('../../assets/audio/bukvi/words/astra.mp3'),
+  бабушка: require('../../assets/audio/bukvi/words/babushka.mp3'),
+  барабан: require('../../assets/audio/bukvi/words/baraban.mp3'),
+  бежит: require('../../assets/audio/bukvi/words/bejit.mp3'),
+  белка: require('../../assets/audio/bukvi/words/belka.mp3'),
+  брат: require('../../assets/audio/bukvi/words/brat.mp3'),
+  цапля: require('../../assets/audio/bukvi/words/caplya.mp3'),
+  чай: require('../../assets/audio/bukvi/words/chay.mp3'),
+  чинит: require('../../assets/audio/bukvi/words/chinit.mp3'),
+  читает: require('../../assets/audio/bukvi/words/chitaet.mp3'),
+  дети: require('../../assets/audio/bukvi/words/deti.mp3'),
+  девочка: require('../../assets/audio/bukvi/words/devochka.mp3'),
+  дождь: require('../../assets/audio/bukvi/words/dojd.mp3'),
+  дома: require('../../assets/audio/bukvi/words/doma.mp3'),
+  дверь: require('../../assets/audio/bukvi/words/dver.mp3'),
+  дятел: require('../../assets/audio/bukvi/words/dyatel.mp3'),
+  ежевика: require('../../assets/audio/bukvi/words/ejevika.mp3'),
+  ель: require('../../assets/audio/bukvi/words/el.mp3'),
+  ест: require('../../assets/audio/bukvi/words/est.mp3'),
+  этаж: require('../../assets/audio/bukvi/words/etaj.mp3'),
+  флаг: require('../../assets/audio/bukvi/words/flag.mp3'),
+  футбол: require('../../assets/audio/bukvi/words/futbol.mp3'),
+  гном: require('../../assets/audio/bukvi/words/gnom.mp3'),
+  гора: require('../../assets/audio/bukvi/words/gora.mp3'),
+  груша: require('../../assets/audio/bukvi/words/grusha.mp3'),
+  хомяк: require('../../assets/audio/bukvi/words/homyak.mp3'),
+  хвост: require('../../assets/audio/bukvi/words/hvost.mp3'),
+  идёт: require('../../assets/audio/bukvi/words/idet.mp3'),
+  играет: require('../../assets/audio/bukvi/words/igraet.mp3'),
+  играют: require('../../assets/audio/bukvi/words/igrayut.mp3'),
+  ива: require('../../assets/audio/bukvi/words/iva.mp3'),
+  картина: require('../../assets/audio/bukvi/words/kartina.mp3'),
+  кит: require('../../assets/audio/bukvi/words/kit.mp3'),
+  книгу: require('../../assets/audio/bukvi/words/knigu.mp3'),
+  коньки: require('../../assets/audio/bukvi/words/konki.mp3'),
+  кошка: require('../../assets/audio/bukvi/words/koshka.mp3'),
+  кость: require('../../assets/audio/bukvi/words/kost.mp3'),
+  кота: require('../../assets/audio/bukvi/words/kota.mp3'),
+  коза: require('../../assets/audio/bukvi/words/koza.mp3'),
+  кровать: require('../../assets/audio/bukvi/words/krovat.mp3'),
+  курица: require('../../assets/audio/bukvi/words/kurica.mp3'),
+  лает: require('../../assets/audio/bukvi/words/laet.mp3'),
+  лес: require('../../assets/audio/bukvi/words/les.mp3'),
+  летит: require('../../assets/audio/bukvi/words/letit.mp3'),
+  лиса: require('../../assets/audio/bukvi/words/lisa.mp3'),
+  ловит: require('../../assets/audio/bukvi/words/lovit.mp3'),
+  луна: require('../../assets/audio/bukvi/words/luna.mp3'),
+  мальчик: require('../../assets/audio/bukvi/words/malchik.mp3'),
+  мама: require('../../assets/audio/bukvi/words/mama.mp3'),
+  машина: require('../../assets/audio/bukvi/words/mashina.mp3'),
+  моет: require('../../assets/audio/bukvi/words/moet.mp3'),
+  молоко: require('../../assets/audio/bukvi/words/moloko.mp3'),
+  море: require('../../assets/audio/bukvi/words/more.mp3'),
+  морковь: require('../../assets/audio/bukvi/words/morkov.mp3'),
+  мяч: require('../../assets/audio/bukvi/words/myach.mp3'),
+  мышку: require('../../assets/audio/bukvi/words/myshku.mp3'),
+  нос: require('../../assets/audio/bukvi/words/nos.mp3'),
+  обезьяна: require('../../assets/audio/bukvi/words/obezyana.mp3'),
+  окно: require('../../assets/audio/bukvi/words/okno.mp3'),
+  оля: require('../../assets/audio/bukvi/words/olya.mp3'),
+  орех: require('../../assets/audio/bukvi/words/oreh.mp3'),
+  панда: require('../../assets/audio/bukvi/words/panda.mp3'),
+  папа: require('../../assets/audio/bukvi/words/papa.mp3'),
+  пёс: require('../../assets/audio/bukvi/words/pes.mp3'),
+  пьёт: require('../../assets/audio/bukvi/words/pet.mp3'),
+  пицца: require('../../assets/audio/bukvi/words/picca.mp3'),
+  поёт: require('../../assets/audio/bukvi/words/poet.mp3'),
+  поезд: require('../../assets/audio/bukvi/words/poezd.mp3'),
+  птица: require('../../assets/audio/bukvi/words/ptica.mp3'),
+  рак: require('../../assets/audio/bukvi/words/rak.mp3'),
+  раму: require('../../assets/audio/bukvi/words/ramu.mp3'),
+  река: require('../../assets/audio/bukvi/words/reka.mp3'),
+  рисует: require('../../assets/audio/bukvi/words/risuet.mp3'),
+  робот: require('../../assets/audio/bukvi/words/robot.mp3'),
+  роза: require('../../assets/audio/bukvi/words/roza.mp3'),
+  рыбу: require('../../assets/audio/bukvi/words/rybu.mp3'),
+  шарф: require('../../assets/audio/bukvi/words/sharf.mp3'),
+  шарик: require('../../assets/audio/bukvi/words/sharik.mp3'),
+  щенок: require('../../assets/audio/bukvi/words/shenok.mp3'),
+  шоколад: require('../../assets/audio/bukvi/words/shokolad.mp3'),
+  снег: require('../../assets/audio/bukvi/words/sneg.mp3'),
+  солнце: require('../../assets/audio/bukvi/words/solnce.mp3'),
+  спит: require('../../assets/audio/bukvi/words/spit.mp3'),
+  стул: require('../../assets/audio/bukvi/words/stul.mp3'),
+  суп: require('../../assets/audio/bukvi/words/sup.mp3'),
+  светит: require('../../assets/audio/bukvi/words/svetit.mp3'),
+  телефон: require('../../assets/audio/bukvi/words/telefon.mp3'),
+  трава: require('../../assets/audio/bukvi/words/trava.mp3'),
+  тучи: require('../../assets/audio/bukvi/words/tuchi.mp3'),
+  ухо: require('../../assets/audio/bukvi/words/uho.mp3'),
+  утка: require('../../assets/audio/bukvi/words/utka.mp3'),
+  варит: require('../../assets/audio/bukvi/words/varit.mp3'),
+  вместе: require('../../assets/audio/bukvi/words/vmeste.mp3'),
+  вода: require('../../assets/audio/bukvi/words/voda.mp3'),
+  ворона: require('../../assets/audio/bukvi/words/vorona.mp3'),
+  вяжет: require('../../assets/audio/bukvi/words/vyajet.mp3'),
+  ягода: require('../../assets/audio/bukvi/words/yagoda.mp3'),
+  'йо-йо': require('../../assets/audio/bukvi/words/yoyo.mp3'),
+  зима: require('../../assets/audio/bukvi/words/zima.mp3'),
+  зонтик: require('../../assets/audio/bukvi/words/zontik.mp3'),
+  звезда: require('../../assets/audio/bukvi/words/zvezda.mp3'),
 };
 
 /** Есть ли для буквы записанный аудиофайл (иначе — TTS fallback). */
@@ -220,8 +334,9 @@ export const LETTER_DURATIONS_MS: Record<string, number> = {
 };
 
 /**
- * Длительности записей СЛОВ в мс (источник — ffprobe 2026-10-29 по
- * `bukvi/words/`, округление вверх до 50 мс; при перегенерации mp3 — обновить).
+ * Длительности записей СЛОВ в мс (источник — ffprobe: набор 2026-10-29
+ * по `bukvi/words/` для `LETTER_VARIANTS`, набор 2026-10-30 для 102 пулов;
+ * округление вверх до 50 мс; при перегенерации mp3 — обновить).
  * Ключи — ровно как в `WORD_AUDIO` (слово в нижнем регистре), поэтому можно
  * проверить инвариант `Object.keys(WORD_DURATIONS_MS) === Object.keys(WORD_AUDIO)`.
  * Кто читает: `game.tsx` (запас, пока задание следующего раунда не заговорит)
@@ -316,6 +431,110 @@ export const WORD_DURATIONS_MS: Record<string, number> = {
   юла: 750, // yula.mp3 0.720
   яблоко: 900, // yabloko.mp3 0.880
   ящерица: 1050, // yasherica.mp3 1.040
+
+  // 102 новых записи (набор 2026-10-30, ffprobe 2026-10-30, ceil до 50 мс)
+  аист: 900, // aist.mp3 0.880
+  астра: 750, // astra.mp3 0.720
+  бабушка: 1200, // babushka.mp3 1.200
+  барабан: 900, // baraban.mp3 0.880
+  бежит: 750, // bejit.mp3 0.720
+  белка: 650, // belka.mp3 0.640
+  брат: 900, // brat.mp3 0.880
+  цапля: 1050, // caplya.mp3 1.040
+  чай: 650, // chay.mp3 0.640
+  чинит: 1000, // chinit.mp3 0.960
+  читает: 650, // chitaet.mp3 0.640
+  дети: 900, // deti.mp3 0.880
+  девочка: 750, // devochka.mp3 0.720
+  дождь: 500, // dojd.mp3 0.480
+  дома: 650, // doma.mp3 0.640
+  дверь: 500, // dver.mp3 0.480
+  дятел: 650, // dyatel.mp3 0.640
+  ежевика: 900, // ejevika.mp3 0.880
+  ель: 650, // el.mp3 0.640
+  ест: 750, // est.mp3 0.720
+  этаж: 1050, // etaj.mp3 1.040
+  флаг: 1000, // flag.mp3 0.960
+  футбол: 1000, // futbol.mp3 0.960
+  гном: 750, // gnom.mp3 0.720
+  гора: 650, // gora.mp3 0.640
+  груша: 900, // grusha.mp3 0.880
+  хомяк: 900, // homyak.mp3 0.880
+  хвост: 750, // hvost.mp3 0.720
+  идёт: 600, // idet.mp3 0.560
+  играет: 750, // igraet.mp3 0.720
+  играют: 650, // igrayut.mp3 0.640
+  ива: 750, // iva.mp3 0.720
+  картина: 900, // kartina.mp3 0.880
+  кит: 600, // kit.mp3 0.560
+  книгу: 650, // knigu.mp3 0.640
+  коньки: 1050, // konki.mp3 1.040
+  кошка: 1000, // koshka.mp3 0.960
+  кость: 750, // kost.mp3 0.720
+  кота: 600, // kota.mp3 0.560
+  коза: 900, // koza.mp3 0.880
+  кровать: 1150, // krovat.mp3 1.120
+  курица: 900, // kurica.mp3 0.880
+  лает: 750, // laet.mp3 0.720
+  лес: 650, // les.mp3 0.640
+  летит: 900, // letit.mp3 0.880
+  лиса: 750, // lisa.mp3 0.720
+  ловит: 750, // lovit.mp3 0.720
+  луна: 750, // luna.mp3 0.720
+  мальчик: 600, // malchik.mp3 0.560
+  мама: 650, // mama.mp3 0.640
+  машина: 1050, // mashina.mp3 1.040
+  моет: 650, // moet.mp3 0.640
+  молоко: 1000, // moloko.mp3 0.960
+  море: 900, // more.mp3 0.880
+  морковь: 1000, // morkov.mp3 0.960
+  мяч: 650, // myach.mp3 0.640
+  мышку: 600, // myshku.mp3 0.560
+  нос: 650, // nos.mp3 0.640
+  обезьяна: 1050, // obezyana.mp3 1.040
+  окно: 650, // okno.mp3 0.640
+  оля: 750, // olya.mp3 0.720
+  орех: 650, // oreh.mp3 0.640
+  панда: 650, // panda.mp3 0.640
+  папа: 900, // papa.mp3 0.880
+  пёс: 750, // pes.mp3 0.720
+  пьёт: 600, // pet.mp3 0.560
+  пицца: 1000, // picca.mp3 0.960
+  поёт: 1000, // poet.mp3 0.960
+  поезд: 1000, // poezd.mp3 0.960
+  птица: 650, // ptica.mp3 0.640
+  рак: 650, // rak.mp3 0.640
+  раму: 750, // ramu.mp3 0.720
+  река: 1400, // reka.mp3 1.360
+  рисует: 750, // risuet.mp3 0.720
+  робот: 600, // robot.mp3 0.560
+  роза: 900, // roza.mp3 0.880
+  рыбу: 600, // rybu.mp3 0.560
+  шарф: 650, // sharf.mp3 0.640
+  шарик: 1000, // sharik.mp3 0.960
+  щенок: 900, // shenok.mp3 0.880
+  шоколад: 900, // shokolad.mp3 0.880
+  снег: 1200, // sneg.mp3 1.200
+  солнце: 900, // solnce.mp3 0.880
+  спит: 1050, // spit.mp3 1.040
+  стул: 1150, // stul.mp3 1.120
+  суп: 650, // sup.mp3 0.640
+  светит: 750, // svetit.mp3 0.720
+  телефон: 750, // telefon.mp3 0.720
+  трава: 650, // trava.mp3 0.640
+  тучи: 1000, // tuchi.mp3 0.960
+  ухо: 650, // uho.mp3 0.640
+  утка: 750, // utka.mp3 0.720
+  варит: 600, // varit.mp3 0.560
+  вместе: 650, // vmeste.mp3 0.640
+  вода: 1000, // voda.mp3 0.960
+  ворона: 650, // vorona.mp3 0.640
+  вяжет: 1050, // vyajet.mp3 1.040
+  ягода: 650, // yagoda.mp3 0.640
+  'йо-йо': 750, // yoyo.mp3 0.720
+  зима: 650, // zima.mp3 0.640
+  зонтик: 600, // zontik.mp3 0.560
+  звезда: 1050, // zvezda.mp3 1.040
 };
 
 /** Длительность записи слова в мс или null — записи нет, caller говорит TTS. */
