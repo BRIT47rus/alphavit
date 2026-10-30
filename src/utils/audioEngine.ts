@@ -18,16 +18,83 @@ import type {
 //   проглатывается: игра продолжает работать без звука.
 // ─────────────────────────────────────────────────────────
 
-/** Реестр звуков: ключ → bundled asset. */
+/**
+ * Реестр звуков: ключ → bundled asset ИЛИ массив вариантов.
+ *
+ * Варианты (2026-10-30, владелец перегенерировал весь набор): файлы с одной
+ * базой и номером в конце (`pop.mp3` + `pop2.mp3`) — одна группа; при каждом
+ * `playSound` выбирается случайный вариант, чтобы звук не приедался.
+ * Сигнатура `playSfx('pop')` в экранах не меняется — варианты живут здесь.
+ *
+ * Формат — mp3 (как весь голосовой блок приложения, Audio2.md; Chrome
+ * декодирует mp3 в `decodeAudioData`, m4a/AAC — нет). Расширение `.mp3`
+ * честное: файлы внешней генерации (Lavf-максер), `generate-sfx.js` их
+ * не воспроизводит.
+ *
+ * ⚠ 2026-10-30, пр. 18: старые `win/bonk/correct/pop` (и перезаписанные
+ * `click/star/wrong`) заменены перегенерацией владельца — это осознанное
+ * исключение, история прежних файлов в git (`click_v4/star_v2/wrong_v3`).
+ * Сироты (не попадают ни в какую группу, не играются):
+ * `slide2/slide3` — почти беззвучные варианты группы slide (−34.5/−48.2 LUFS
+ * Momentary против −24.9/−20.1 у slide/slide4; усиление на +10…+26 dB
+ * подняло бы шум mp3-декода) — кандидат на перезапись владельцем.
+ */
+type AudioSource = number | number[];
+
 const SOUND_SOURCES = {
-  click: require('../../assets/sounds/click_v4.wav'),
-  correct: require('../../assets/sounds/correct.wav'),
-  wrong: require('../../assets/sounds/wrong_v3.wav'),
-  star: require('../../assets/sounds/star_v2.wav'),
-  win: require('../../assets/sounds/win.wav'),
-  pop: require('../../assets/sounds/pop.wav'),
-  bonk: require('../../assets/sounds/bonk.wav'),
-} as const;
+  click: require('../../assets/sounds/click.mp3'),
+  correct: require('../../assets/sounds/correct.mp3'),
+  wrong: require('../../assets/sounds/wrong.mp3'),
+  star: require('../../assets/sounds/star.mp3'),
+  // «Фанфары» — два варианта; порядок массива = порядок в SOUND_PARAMS
+  win: [
+    require('../../assets/sounds/win.mp3'),
+    require('../../assets/sounds/win2.mp3'),
+  ],
+  pop: [
+    require('../../assets/sounds/pop.mp3'),
+    require('../../assets/sounds/pop2.mp3'),
+  ],
+  bonk: require('../../assets/sounds/bonk.mp3'),
+  // Новые события 2026-10-30 (см. интеграцию в snake/match3/bubbles/…):
+  hiss: [
+    require('../../assets/sounds/hiss.mp3'),
+    require('../../assets/sounds/hiss2.mp3'),
+    require('../../assets/sounds/hiss3.mp3'),
+  ],
+  chomp: [
+    require('../../assets/sounds/chomp.mp3'),
+    require('../../assets/sounds/chomp2.mp3'),
+  ],
+  explosion: require('../../assets/sounds/explosion.mp3'),
+  big_bomb: require('../../assets/sounds/big_bomb.mp3'),
+  bonus: require('../../assets/sounds/bonus.mp3'),
+  magic: require('../../assets/sounds/magic.mp3'),
+  lightning: [
+    require('../../assets/sounds/lightning.mp3'),
+    require('../../assets/sounds/lightning2.mp3'),
+  ],
+  rainbow: [
+    require('../../assets/sounds/rainbow.mp3'),
+    require('../../assets/sounds/rainbow2.mp3'),
+  ],
+  slide: [
+    require('../../assets/sounds/slide.mp3'),
+    require('../../assets/sounds/slide4.mp3'),
+  ],
+  step: [
+    require('../../assets/sounds/step.mp3'),
+    require('../../assets/sounds/step2.mp3'),
+    require('../../assets/sounds/step3.mp3'),
+  ],
+  toggle: require('../../assets/sounds/toggle.mp3'),
+  whoosh: [
+    require('../../assets/sounds/whoosh.mp3'),
+    require('../../assets/sounds/whoosh2.mp3'),
+    require('../../assets/sounds/whoosh3.mp3'),
+  ],
+  pet: require('../../assets/sounds/pet.mp3'),
+} as const satisfies Record<string, AudioSource>;
 
 export type AudioKey = keyof typeof SOUND_SOURCES;
 
@@ -48,66 +115,108 @@ export type PlayOpts = {
  * не вкусовщина, а измеримая доля энергии выше 2 кГц (см. SOUNDS_AUDIT.md,
  * замеры — `node scripts/analyze-sfx.js`).
  *
- * `volume` здесь — АБСОЛЮТНЫЙ итоговый gain, все прошлые проценты («−30 %»,
- * «×0.8») уже вписаны в число, а исходное значение — в комментарии. Так
- * невозможно применить приглушение дважды: таблица — единственный источник правды.
+ * `volume` здесь — АБСОЛЮТНЫЙ итоговый gain, а не множитель: таблица —
+ * единственный источник правды, двойное приглушение исключено по построению.
  *
- * Звуки, которые звучат нормально (win, correct, bonk), перечислены с rate 1
- * и прежней громкостью — их никто не трогал, но таблица полная, чтобы
- * не было «а что если ключа нет».
+ * ⚠ 2026-10-30 (перегенерация владельцем): ВСЕ файлы заменены на mp3
+ * внешней генерации (было: синтез генератором). Прежние абсолютные числа
+ * (click 0.05, star 0.472…) к новым файлам неприменимы и стёрты —
+ * громкость выставлена заново по замерам ffprobe ebur128:
+ * `gain_dB = цель − Mmax(файла)`, где Mmax — максимум Momentary (400 мс),
+ * громкость активной части файла (Integrated разбавляется 1-секундным
+ * хвостом тишины). Цели — иерархия громкости: клики/UI −26 LUFS, события
+ * −20…−22, награды −19, «большие» события (win) −17. Пики держатся ниже
+ * −0.5 dBFS (slide.mp3 упёрся в пик: gain 0.962 вместо 1.10, остаточный
+ * разброс внутри группы 0.24 dB — см. SFX-отчёт).
  *
- * ⚠️ 2026-10-27 (вторая итерация): click / star / wrong пересобраны заново
- * (файлы `*_v2.wav`), а не подкручены по питчу. Поэтому `rate` у них теперь
- * ровно 1 — опускать питч больше нечего, файл уже нужной высоты. Громкость
- * НЕ выставлена в 1.0, хотя новый файл сам по себе мягче: файлы
- * нормализованы по ПИКУ (normalize 0.85 в генераторе), а мягкая атака
- * снижает RMS, поэтому «тихий на слух» файл на gain 1.0 звучал бы ГРОМЧЕ
- * прежнего. Громкость выровнена по замеру (RMS + A-взвешивание,
- * `node scripts/analyze-sfx.js`), разница с прежним балансом — в комментариях.
+ * ⚠ Варианты: после gain все варианты группы играют на одном уровне.
+ * Группам, где разброс исходных файлов >2 dB (chomp, rainbow, slide, step,
+ * whoosh), назначены ИНДИВИДУАЛЬНЫЕ gain — массив в том же порядке, что
+ * массив SOUND_SOURCES; меньше 2 dB разброса — один gain на группу.
  *
- * ⚠️ 2026-10-27 (четвёртая итерация): click стал «механическим клацем»
- * (`click_v4.wav`) и ОЧЕНЬ тихим — gain 0.05, то есть −26 dB от файла
- * (−38.7 dB итог). Это намеренно: 77 вызовов на всех экранах. Все остальные
- * звуки одновременно приглушены на 20 % (×0.8) — их характер не менялся.
+ * `rate = 1` у всех: файлы перегенерированы нужной высоты, опускать питч
+ * кодом поверх — двойная правка (AGENTS пр. 15).
  */
-const SOUND_PARAMS: Record<AudioKey, { volume: number; rate: number }> = {
-  // ❗ самый частый звук (77 вызовов) — «механический клац»: ноготь по пластику.
-  //    528 Гц, центроид 563, >2 кГц — 0 %, атака 8 мс, 55 мс (было «бусина»
-  //    441 Гц / 80 мс / атака 12 мс).
-  //    2026-10-27 (четвёртая правка): владелец попросил «ОЧЕНЬ тихо, ≈5 %»
-  //    и характер «клац» вместо «бусины». 5 % = gain 0.05 = −26 dB — это
-  //    итог −38.7 dB (файл −12.7 dB). Прежний клик был −21.0 dB, то есть
-  //    стал тише на 17.7 dB: слышен в тишине и в наушниках, при 77 вызовах
-  //    не накапливается вовсе. Если окажется «слишком тихо» — 0.07…0.08.
-  //    Приглушение ЖИВЁТ ЗДЕСЬ, а не в файле: файл нормализован как все
-  //    (пик 0.85), иначе при перегенерации 5 % применились бы дважды.
-  click: { volume: 0.05, rate: 1 },
-  // ❗ награда — «тёплый ксилофон», две ноты C5 → E5:
-  //    657 Гц, центроид 615, >2 кГц — 0 % (было 1270 Гц и 6 % «звона»).
-  //    2026-10-27 (четвёртая правка): −20 % ко ВСЕМ событийным звукам —
-  //    0.59 × 0.8 = 0.472. Характер не тронут, файл тот же.
-  star: { volume: 0.472, rate: 1 },
-  // ⚠️ шумовой всплеск «лопанья» с шипением выше 4 кГц.
-  //    0.6 → −30 % = 0.42, затем ×0.8 = 0.336.
-  pop: { volume: 0.336, rate: 0.92 },
-  // ⚠️ арпеджио C5-E5-G5 — характер тёплый, но верхняя гармоника ярковата.
-  //    было 0.7 → −15 % = 0.595, затем ×0.8 = 0.476.
-  correct: { volume: 0.476, rate: 0.96 },
-  // ✅ фанфара: доминанта 1044 Гц, 8.9 % выше 2 кГц — празднично, не пискляво.
-  //    0.8 × 0.8 = 0.64.
-  win: { volume: 0.64, rate: 1 },
-  // ✅ «плюх / не туда» — НЕПРЕРЫВНОЕ нисходящее глиссандо 400 → 250 Гц:
-  //    323 Гц, центроид 352, >2 кГц — 0 %, атака 16 мс, 180 мс.
-  //    Прежнее двухнотье A4→F4 читалось как «отключение USB» — две чистые
-  //    ноты подряд это буквально системный звук отключения устройства.
-  //    Громкость: 0.5 → ×0.8 = 0.4.
-  wrong: { volume: 0.4, rate: 1 },
-  // ✅ глухой удар 180 → 90 Гц. 0.65 × 0.8 = 0.52.
-  bonk: { volume: 0.52, rate: 1 },
+const SOUND_PARAMS: Record<
+  AudioKey,
+  { volume: number; rate: number } | { volume: number; rate: number }[]
+> = {
+  // ❗ самый частый звук (~150 вызовов 'click' по коду): тихий опорный клик,
+  //    файл −18.81 LUFS Mmax → цель −26.
+  click: { volume: 0.437, rate: 1 },
+  // «Тёплое арпеджио» верного ответа: файл −16.90 → цель −19.
+  correct: { volume: 0.785, rate: 1 },
+  // «Плюх / не туда»: файл очень громкий (−3.87) → цель −20.
+  wrong: { volume: 0.156, rate: 1 },
+  // Награда-звезда (серия, порталы, кубики): файл −14.99 → цель −19.
+  star: { volume: 0.63, rate: 1 },
+  // ❗ фанфары победы — ДВА варианта: файл −6.54 / −8.22, разброс 1.68 dB
+  //    (< 2) → один gain по win (после gain: −17 / −18.7).
+  win: { volume: 0.3, rate: 1 },
+  // Шарик лопнул — ДВА варианта: −13.71 / −12.17, разброс 1.54 (< 2) →
+  // один gain по pop (после gain: −20 / −18.5).
+  pop: { volume: 0.484, rate: 1 },
+  // Глухой удар о стену: файл −17.03 → цель −20.
+  bonk: { volume: 0.71, rate: 1 },
+  // Старт раунда змейки «шшш» — ТРИ варианта: −7.78/−8.25/−8.55, разброс
+  // 0.77 (< 2) → один gain по среднему (−20…−20.8 после gain).
+  hiss: { volume: 0.245, rate: 1 },
+  // Змейка съела букву — ДВА варианта с разбросом 4.82 dB → индивидуальные:
+  // оба играют на −20.
+  chomp: [
+    { volume: 0.44, rate: 1 },
+    { volume: 0.253, rate: 1 },
+  ],
+  // Взрыв бомбы (match3, ряд/колонка): файл −14.95 → цель −19.
+  explosion: { volume: 0.628, rate: 1 },
+  // Мега-бомба (взрыв всего поля): файл −18.38 → цель −19 (пик −2.4 dBFS
+  // позволяет только +0.6 dB усиления; ниже просто не выйти).
+  big_bomb: { volume: 0.931, rate: 1 },
+  // Золотое слово (build-word, каждое 5-е): файл −13.79 → цель −19.
+  bonus: { volume: 0.549, rate: 1 },
+  // Волшебный квадрат bubbles: файл −11.54 → цель −19.
+  magic: { volume: 0.424, rate: 1 },
+  // Молния bubbles — ДВА варианта: −3.50/−4.52, разброс 1.02 (< 2) → один
+  // gain по среднему (после gain: −20 / −21). В файлах пик декодирования
+  // +1.8 dBFS — сверху разрешающий gain неприменим, только приглушение.
+  lightning: { volume: 0.15, rate: 1 },
+  // Радуга (погода bubbles) — ДВА варианта, разброс 4.24 dB → индивидуальные:
+  // оба играют на −19.
+  rainbow: [
+    { volume: 0.672, rate: 1 },
+    { volume: 0.412, rate: 1 },
+  ],
+  // Кусочек мозаики встал на место — два РАБОЧИХ варианта (slide2/slide3 —
+  // сироты-тихони, в группу не входят): −24.90/−20.09, разброс 4.81 dB →
+  // индивидуальные, цель −25. slide упёрся в пик файла (−0.16 dBFS):
+  // gain 0.962 → −25.24; slide4 → −25. Остаток 0.24 dB.
+  slide: [
+    { volume: 0.962, rate: 1 },
+    { volume: 0.568, rate: 1 },
+  ],
+  // Каждый 3-й шаг змейки — ТРИ варианта, разброс 2.27 dB → индивидуальные:
+  // все играют на −26 (фоновый «шорк», не главный голос).
+  step: [
+    { volume: 0.149, rate: 1 },
+    { volume: 0.148, rate: 1 },
+    { volume: 0.115, rate: 1 },
+  ],
+  // Тумблер родзоны: файл −23.80 → цель −26.
+  toggle: { volume: 0.776, rate: 1 },
+  // Полёт слога/слова в слот — ТРИ варианта, разброс 2.86 dB → индивидуальные:
+  // все на −22.
+  whoosh: [
+    { volume: 0.193, rate: 1 },
+    { volume: 0.268, rate: 1 },
+    { volume: 0.204, rate: 1 },
+  ],
+  // Поглаживание змейки: файл −9.70 → цель −22.
+  pet: { volume: 0.243, rate: 1 },
 };
 
 let audioContext: AudioContext | null = null;
-const buffers = new Map<AudioKey, AudioBuffer>();
+/** Буферы по ключу — массив в том же порядке, что SOUND_SOURCES[key]. */
+const buffers = new Map<AudioKey, AudioBuffer[]>();
 const activeSources = new Set<AudioBufferSourceNode>();
 let initialized = false;
 let failed = false;
@@ -220,15 +329,22 @@ export function initAudio(): Promise<void> {
       installWebUnlock();
       installAppStateHandling();
 
-      const entries = Object.entries(SOUND_SOURCES) as [AudioKey, number][];
+      const entries = Object.entries(SOUND_SOURCES) as [AudioKey, AudioSource][];
       await Promise.all(
-        entries.map(async ([key, source]) => {
-          try {
-            const buffer = await audioContext!.decodeAudioData(resolveSource(source));
-            buffers.set(key, buffer);
-          } catch (e) {
-            console.warn(`[audio] failed to preload "${key}"`, e);
-          }
+        entries.map(async ([key, src]) => {
+          const sources = normalizeSources(src);
+          const decoded = await Promise.all(
+            sources.map(async (s) => {
+              try {
+                return await audioContext!.decodeAudioData(resolveSource(s));
+              } catch (e) {
+                console.warn(`[audio] failed to preload "${key}"`, e);
+                return null;
+              }
+            }),
+          );
+          const ok = decoded.filter((b): b is AudioBuffer => b !== null);
+          if (ok.length > 0) buffers.set(key, ok);
         }),
       );
 
@@ -302,12 +418,25 @@ export function resolveAssetSource(source: number): number | string {
   return resolveSource(source);
 }
 
+/** Нормализовать источник(ы) ключа в массив — варианты могут быть один файл. */
+function normalizeSources(src: AudioSource): number[] {
+  return Array.isArray(src) ? src : [src];
+}
+
 /**
  * Воспроизвести звук. Новый source-узел на каждый вызов —
  * поэтому звуки свободно накладываются (correct + star + win).
  *
+ * Если у ключа несколько вариантов (SOUND_SOURCES[key] — массив), случайно
+ * выбирается один: звук одних и тех же событий не «приедается». `Math.random`
+ * здесь достаточно: это игра, а не розыгрыш призов — криптостойкость не нужна.
+ * `pendingSound` хранит ТОЛЬКО ключ и opts (не выбранный вариант) — при
+ * отложенном первом тапе выбор варианта случится заново, «залипания» нет.
+ *
  * Без `opts` применяются SOUND_PARAMS (громкость и питч для детского слуха).
- * Явно переданные `opts.volume` / `opts.rate` имеют приоритет.
+ * Явно переданные `opts.volume` / `opts.rate` имеют приоритет; у групповых
+ * с индивидуальными gain вариант i берёт строку params[i] (падение длины —
+ * на первую строку).
  */
 export function playSound(key: AudioKey, opts?: PlayOpts): void {
   if (failed) return;
@@ -320,20 +449,27 @@ export function playSound(key: AudioKey, opts?: PlayOpts): void {
     return;
   }
 
-  const buffer = buffers.get(key);
-  if (!buffer) return; // файл не загрузился — тихо пропускаем
+  const list = buffers.get(key);
+  if (!list || list.length === 0) return; // файлы не загрузились — тихо пропускаем
 
-  startSource(key, buffer, opts);
+  const variantIdx =
+    list.length === 1 ? 0 : Math.floor(Math.random() * list.length);
+  startSource(key, list[variantIdx]!, variantIdx, opts);
 }
 
-/** playbackRate за пределами 0.5..2 звучит уже как артефакт — зажимаем. */
+/** Равнизу 0.5..2 звучит уже как артефакт — зажимаем; у новых файлов всегда 1. */
 function clampRate(rate: number): number {
   if (!Number.isFinite(rate)) return 1;
   return Math.min(2, Math.max(0.5, rate));
 }
 
 /** Создать узлы и запустить буфер. */
-function startSource(key: AudioKey, buffer: AudioBuffer, opts?: PlayOpts): void {
+function startSource(
+  key: AudioKey,
+  buffer: AudioBuffer,
+  variantIdx: number,
+  opts?: PlayOpts,
+): void {
   if (!audioContext) return;
 
   try {
@@ -341,7 +477,9 @@ function startSource(key: AudioKey, buffer: AudioBuffer, opts?: PlayOpts): void 
       void resumeAudio();
     }
 
-    const params = SOUND_PARAMS[key];
+    const raw = SOUND_PARAMS[key];
+    const defaults = Array.isArray(raw) ? (raw[variantIdx] ?? raw[0]) : raw;
+    const params = defaults ?? {};
     const volume = opts?.volume ?? params.volume;
     const rate = clampRate(opts?.rate ?? params.rate);
 

@@ -17,19 +17,38 @@ import { VOWELS } from '../data/alphabet';
 //
 // Громкость и питч UI-звуков подобраны для детского слуха
 // (таблица SOUND_PARAMS в audioEngine.ts, замеры — SOUNDS_AUDIT.md):
-// — click / star / wrong пересобраны заново (файлы *_v2.wav, генератор
-//   scripts/generate-sfx.js): атака 12–16 мс вместо 4–8, доминанта
-//   345–657 Гц, энергия выше 2 кГц — 0 %. `rate` у них ровно 1: файл уже
-//   нужной высоты, опускать питч кодом больше не нужно;
-// — умеренно яркий correct: volume −15 %, rate 0.96;
-// — нормальные (win, bonk) и редкий pop: без изменений.
-// Если файл дополнительно обработан (генератор/ffmpeg), громкость правится
+// — 2026-10-30 все файлы перегенерированы владельцем (mp3, внешняя генерация),
+//   части файлов — варианты (pop/pop2, win/win2…): случайный выбор живёт в
+//   audioEngine, сигнатура playSfx(name) не меняется;
+// — громкость выставлена заново по замерам ffprobe ebur128 (Mmax), rate = 1;
+// Если файл дополнительно обработан, громкость правится
 // в SOUND_PARAMS, а не тут — иначе будет двойное приглушение.
 // ─────────────────────────────────────────────────────────
 
-export type SoundName = 'click' | 'correct' | 'wrong' | 'star' | 'win' | 'pop' | 'bonk';
+export type SoundName =
+  | 'click'
+  | 'correct'
+  | 'wrong'
+  | 'star'
+  | 'win'
+  | 'pop'
+  | 'bonk'
+  // Новые события 2026-10-30 (файлы перегенерированы владельцем полностью):
+  | 'hiss' // старт раунда змейки («шшш»)
+  | 'chomp' // съедание буквы в змейке
+  | 'step' // каждый 3-й шаг змейки (TODO 3.2 закрыт)
+  | 'whoosh' // полёт слога (build-word) / слова (build-sentence) в слот
+  | 'pet' // поглаживание змейки
+  | 'slide' // кусочек мозаики встал на место
+  | 'toggle' // тумблеры родзон (parents / parent-zone)
+  | 'explosion' // детонация бомбы (match3)
+  | 'big_bomb' // мега-бомба (match3, взрыв всего поля)
+  | 'bonus' // золотое слово (build-word, каждое 5-е)
+  | 'magic' // волшебный квадрат bubbles
+  | 'lightning' // молния bubbles
+  | 'rainbow'; // радуга-погода bubbles
 
-/** Старые имена → ключи аудио-движка */
+/** Имена → ключи аудио-движка (1:1; варианты — внутри движка) */
 const AUDIO_KEYS: Record<SoundName, AudioKey> = {
   click: 'click',
   correct: 'correct',
@@ -38,6 +57,19 @@ const AUDIO_KEYS: Record<SoundName, AudioKey> = {
   win: 'win',
   pop: 'pop',
   bonk: 'bonk',
+  hiss: 'hiss',
+  chomp: 'chomp',
+  step: 'step',
+  whoosh: 'whoosh',
+  pet: 'pet',
+  slide: 'slide',
+  toggle: 'toggle',
+  explosion: 'explosion',
+  big_bomb: 'big_bomb',
+  bonus: 'bonus',
+  magic: 'magic',
+  lightning: 'lightning',
+  rainbow: 'rainbow',
 };
 
 /** Загрузить настройки звука один раз (кэш) */
@@ -97,6 +129,31 @@ export async function playSfx(name: SoundName, opts?: PlayOpts) {
       case 'bonk':
         // «Бонк» о стену — тяжёлый удар (отличается от предупреждения 'wrong')
         await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+        break;
+      // ─── Новые звуки 2026-10-30 ─────────────────────────
+      case 'toggle':
+      case 'hiss':
+      case 'chomp':
+      case 'pet':
+      case 'slide':
+        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        break;
+      case 'step':
+      case 'whoosh':
+        // Фоновые/переходные звуки (каждый 3-й шаг, каждый полёт слога) —
+        // без вибрации, иначе «бзз» непрерывно.
+        break;
+      case 'explosion':
+      case 'magic':
+      case 'lightning':
+      case 'rainbow':
+        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        break;
+      case 'big_bomb':
+        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+        break;
+      case 'bonus':
+        await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         break;
     }
   } catch {

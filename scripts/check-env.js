@@ -17,9 +17,17 @@ const { spawnSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const wantAndroid = process.argv.slice(2).includes('--android');
 
-// Имена соответствуют фактическим файлам (v2/v3/v4 — переработанные 2026-10-27,
-// см. AGENTS.md, правило 19; `node scripts/generate-sfx.js` производит ровно их).
-const SOUNDS = ['click_v4', 'correct', 'wrong_v3', 'star_v2', 'win', 'pop', 'bonk'];
+// Активные файлы SFX (mp3, перегенерация владельца 2026-10-30; сироты
+// slide2/slide3 — вне группы и вне списка, см. SFX-отчёт и Audio2.md).
+const SOUNDS = [
+  'click', 'correct', 'wrong', 'star', 'win', 'win2', 'pop', 'pop2', 'bonk',
+  'hiss', 'hiss2', 'hiss3', 'chomp', 'chomp2', 'explosion', 'big_bomb',
+  'bonus', 'magic', 'lightning', 'lightning2', 'rainbow', 'rainbow2',
+  'slide', 'slide4', 'step', 'step2', 'step3', 'toggle',
+  'whoosh', 'whoosh2', 'whoosh3', 'pet',
+  'weather_sunny', 'weather_rain', 'weather_snow', 'weather_autumn',
+  'weather_night',
+];
 const REQUIRED_MODULES = ['expo', 'expo-router', 'expo-asset', 'react-native-audio-api'];
 // Пакеты, которые были удалены намеренно (см. AGENTS.md, раздел «Звук»).
 const FORBIDDEN_MODULES = ['expo-audio', 'expo-av', 'react-native-google-mobile-ads'];
@@ -115,17 +123,17 @@ if (nodeModulesMissing) {
 
 section('Ассеты');
 
-const missingSounds = SOUNDS.filter((name) => !exists(path.join('assets', 'sounds', `${name}.wav`)));
+const missingSounds = SOUNDS.filter((name) => !exists(path.join('assets', 'sounds', `${name}.mp3`)));
 if (missingSounds.length === 0) {
   const totalKb = SOUNDS.reduce(
-    (sum, name) => sum + fs.statSync(path.join(ROOT, 'assets', 'sounds', `${name}.wav`)).size,
+    (sum, name) => sum + fs.statSync(path.join(ROOT, 'assets', 'sounds', `${name}.mp3`)).size,
     0,
   ) / 1024;
-  ok(`звуки: ${SOUNDS.length} WAV (~${totalKb.toFixed(0)} КБ)`);
+  ok(`звуки: ${SOUNDS.length} mp3 (~${totalKb.toFixed(0)} КБ)`);
 } else {
   fail(
     `нет звуков: ${missingSounds.join(', ')}`,
-    'Пересоздать: node scripts/generate-sfx.js (или положить настоящие файлы с теми же именами)',
+    'Файлы перегенерированы владельцем 2026-10-30 (mp3, внешняя генерация) — проверить assets/sounds/.',
   );
 }
 
