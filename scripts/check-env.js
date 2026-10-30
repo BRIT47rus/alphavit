@@ -182,6 +182,7 @@ const audioRequires = [
   ...collectAudioRequires('src/utils/musicPlayer.ts'),
   ...collectAudioRequires('src/utils/actionAudio.ts'),
   ...collectAudioRequires('src/utils/rhymeAudio.ts'),
+  ...collectAudioRequires('src/utils/syllableAudio.ts'),
 ];
 
 const mp3ByDir = (sub) =>
@@ -216,6 +217,7 @@ checkMp3('буквы', 'assets/audio/bukvi', mp3ByDir('bukvi'));
 checkMp3('слова', 'assets/audio/bukvi/words', mp3ByDir('bukvi/words'));
 checkMp3('фразы (actions)', 'assets/audio/actions', mp3ByDir('actions'));
 checkMp3('стихи (styhi)', 'assets/audio/styhi', mp3ByDir('styhi'));
+checkMp3('слоги (slogi)', 'assets/audio/slogi', mp3ByDir('slogi'));
 checkMp3('музыка', 'assets/audio/music', mp3ByDir('music'));
 
 // Сироты: mp3 букв в папке, которые карта не подключает (h.mp3, c.mp3 — набор
@@ -228,6 +230,23 @@ if (fs.existsSync(lettersDir)) {
     .filter((f) => f.toLowerCase().endsWith('.mp3') && !referenced.has(f));
   if (orphans.length > 0) {
     info(`сироты (карта не подключает, в бандл не попадают): ${orphans.join(', ')}`);
+  }
+}
+
+// Сироты слогов (карта syllableAudio.ts vs файловая система slogi/):
+// тот же принцип — предупреждение, не ошибка (koshka.mp3 — сомнительный
+// файл, см. docs/syllables-audio.md).
+const slogiDir = path.join(ROOT, 'assets', 'audio', 'slogi');
+if (fs.existsSync(slogiDir)) {
+  const referenced = new Set(mp3ByDir('slogi'));
+  const orphans = fs
+    .readdirSync(slogiDir)
+    .filter((f) => f.toLowerCase().endsWith('.mp3') && !referenced.has(f));
+  if (orphans.length > 0) {
+    warn(
+      `сироты в slogi/ (карта слогов не подключает): ${orphans.join(', ')}`,
+      'Проверить документ docs/syllables-audio.md: файл либо запланирован к подтверждению, либо лишний',
+    );
   }
 }
 
