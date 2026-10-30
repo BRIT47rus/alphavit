@@ -39,6 +39,7 @@ import {
 } from '../utils/sounds';
 import { LETTER_DURATIONS_MS, getWordDuration } from '../utils/letterAudio';
 import { getActionAudioDuration } from '../utils/actionAudio';
+import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 
@@ -405,6 +406,9 @@ export default function GameScreen() {
   const voiceBusyUntilRef = useRef(0);
   // Токен отложенного задания: повторный вызов speakTask отменяет прошлый.
   const taskSeqRef = useRef(0);
+  // Текущая голосовая последовательность задания («Найди букву» + буква):
+  // cleanup экрана её отменяет, чтобы фраза не дочитывалась в меню.
+  const taskVoiceRef = useRef<VoiceSequenceHandle | null>(null);
 
   // ─── Reanimated: celebrationScale / прогресс до звезды ───
   const celebrationScale = useSharedValue(0);
@@ -545,6 +549,10 @@ export default function GameScreen() {
         // Голос не должен договаривать букву/слово на чужом экране
         voiceSeqRef.current += 1;
         voiceBusyUntilRef.current = 0;
+        // Отменяем и голосовую последовательность задания (её таймеры живут
+        // вне useTimers, поэтому одних stop*Sound ниже недостаточно).
+        taskVoiceRef.current?.cancel();
+        taskVoiceRef.current = null;
         stopLetterSound();
         stopWordSound();
         stopActionSound();
@@ -555,21 +563,19 @@ export default function GameScreen() {
 
   const speakTask = useCallback(
     (letter: string) => {
-      // Задание («Найди букву ка») — фраза, поэтому TTS. Но если слово
-      // предыдущего раунда ещё звучит файлом, начинаем после него.
+      // Задание — склейка двух записей: «Найди букву» (actions/) + имя буквы
+      // (bukvi/). Раньше это был один TTS-вызов «Найди букву ка», и записанные
+      // фразы в нём не участвовали. Если слово предыдущего раунда ещё звучит
+      // файлом, начинаем после него (voiceBusyUntilRef).
       const seq = ++taskSeqRef.current;
       const speakNow = () => {
         if (taskSeqRef.current !== seq) return;
         voiceBusyUntilRef.current = 0;
-        stopLetterSound();
-        stopWordSound();
-        stopActionSound();
-        Speech.stop();
-        Speech.speak(`Найди букву ${LETTER_SOUNDS[letter]}`, {
-          language: 'ru-RU',
-          pitch: 1.1,
-          rate: 0.85,
-        });
+        // playVoiceSequence сам глушит каналы и TTS — один голосовой поток.
+        taskVoiceRef.current = playVoiceSequence([
+          { kind: 'action', key: 'naidybukvu' },
+          { kind: 'letter', letter },
+        ]);
       };
       const wait = voiceBusyUntilRef.current - Date.now();
       if (wait > 0) schedule(speakNow, wait + 50);
