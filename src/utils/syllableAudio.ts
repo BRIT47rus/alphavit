@@ -14,14 +14,16 @@
 //   'ви' → vii.mp3 (аналогично);
 //   'ры' → ryu.mp3 ( conventional 'ryi' отсутствует; 'рю' в играх не встречается).
 // Коллизии разрешены по приоритету «слог слова важнее дистрактора»:
-//   te.mp3 → 'тё' ('те' — кубик-дистрактор, озвучивается только долгим тапом,
-//            который остаётся TTS — asset-каналы играют на rate 1);
-//   sha.mp3 → 'ша' ('ща' — дистрактор, аналогично TTS).
-//   koshka.mp3 (0.40 с — слишком быстро для слова) НЕ включён: возможен
-//   слог 'ка', ждём подтверждения владельца.
+//   te.mp3 → 'тё' ('те' — кубик-дистрактор; с 2026-10-30 у 'те' есть своя
+//            запись tye.mp3, долгий тап остаётся TTS — rate 0.5/0.8);
+//   sha.mp3 → 'ша' ('ща' — дистрактор; с 2026-10-30 у 'ща' есть своя
+//            запись shcha.mp3).
+// Набор 2026-10-30 (Audio2.md § «Нужно записать: слоги»): +27 ключей —
+// группа 1 (односложные слова EASY, «по желанию владельца» — записаны все 9),
+// группа 2 (слоги слов: ка/га/зе/бра/бла/ски) и группа 3 (дистракторы).
+// Сирота koshka.mp3 (slogi/, 0.40 с — «возможен слог 'ка'») остаётся вне
+// карты: у 'ка' теперь своя запись ka.mp3; судьбу файла решает владелец.
 //
-// Не покрыто файлами (TTS fallback в playSyllableSound):
-//   'ка', 'га', 'зе', 'бра', 'бла', 'кот', 'слон', 'ски'.
 // Одинарные гласные ('а','о','у','и','ы','э','я','ё','ю','е') в slogi/
 // не лежат — играют записью буквы из bukvi/ (для гласных имя = звук)
 // через playLetterSound.
@@ -162,6 +164,40 @@ export const SYLLABLE_AUDIO: Record<string, number> = {
   'юб': require('../../assets/audio/slogi/yub.mp3'),
   'яб': require('../../assets/audio/slogi/yab.mp3'),
   'яц': require('../../assets/audio/slogi/yac.mp3'),
+
+  // Набор 2026-10-30 (коммит «add audio», перечень — Audio2.md § «Нужно
+  // записать: слоги»): +27 ключей. 'ща' → shcha.mp3 и 'те' → tye.mp3 —
+  // записи дистракторов на свободных именах (sha.mp3/te.mp3 заняты 'ша'/'тё').
+  // группа 1 — односложные слова (build-word EASY; «по желанию владельца» — записаны все 9)
+  'дом': require('../../assets/audio/slogi/dom.mp3'),
+  'ель': require('../../assets/audio/slogi/el.mp3'),
+  'мяч': require('../../assets/audio/slogi/myach.mp3'),
+  'кит': require('../../assets/audio/slogi/kit.mp3'),
+  'лев': require('../../assets/audio/slogi/lev.mp3'),
+  'слон': require('../../assets/audio/slogi/slon.mp3'),
+  'сыр': require('../../assets/audio/slogi/syr.mp3'),
+  'торт': require('../../assets/audio/slogi/tort.mp3'),
+  'кот': require('../../assets/audio/slogi/kot.mp3'),
+  // группа 2 — слоги слов
+  'ка': require('../../assets/audio/slogi/ka.mp3'),
+  'га': require('../../assets/audio/slogi/ga.mp3'),
+  'зе': require('../../assets/audio/slogi/ze.mp3'),
+  'бра': require('../../assets/audio/slogi/bra.mp3'),
+  'бла': require('../../assets/audio/slogi/bla.mp3'),
+  'ски': require('../../assets/audio/slogi/ski.mp3'),
+  // группа 3 — кубики-дистракторы
+  'ну': require('../../assets/audio/slogi/nu.mp3'),
+  'до': require('../../assets/audio/slogi/do.mp3'),
+  'ту': require('../../assets/audio/slogi/tu.mp3'),
+  'фа': require('../../assets/audio/slogi/fa.mp3'),
+  'мя': require('../../assets/audio/slogi/mya.mp3'),
+  'тя': require('../../assets/audio/slogi/tya.mp3'),
+  'си': require('../../assets/audio/slogi/si.mp3'),
+  'ща': require('../../assets/audio/slogi/shcha.mp3'),
+  'чу': require('../../assets/audio/slogi/chu.mp3'),
+  'те': require('../../assets/audio/slogi/tye.mp3'),
+  'ве': require('../../assets/audio/slogi/ve.mp3'),
+  'бе': require('../../assets/audio/slogi/be.mp3'),
 };
 
 /** Длительности слогов в мс (ffprobe 2026-10-30, округление вверх до 50).
@@ -296,6 +332,35 @@ export const SYLLABLE_DURATIONS_MS: Record<string, number> = {
   'юб': 500, // yub.mp3 0.48
   'яб': 650, // yab.mp3 0.64
   'яц': 750, // yac.mp3 0.72
+
+  // 27 новых записей (набор 2026-10-30, ffprobe 2026-10-30, ceil до 50 мс)
+  'дом': 500, // slogi/dom.mp3 0.48
+  'ель': 600, // el.mp3 0.56
+  'мяч': 500, // myach.mp3 0.48
+  'кит': 650, // kit.mp3 0.64
+  'лев': 600, // lev.mp3 0.56
+  'слон': 900, // slon.mp3 0.88
+  'сыр': 600, // syr.mp3 0.56
+  'торт': 600, // tort.mp3 0.56
+  'кот': 600, // kot.mp3 0.56
+  'ка': 750, // ka.mp3 0.72
+  'га': 750, // ga.mp3 0.72
+  'зе': 750, // ze.mp3 0.72
+  'бра': 750, // bra.mp3 0.72
+  'бла': 600, // bla.mp3 0.56
+  'ски': 900, // ski.mp3 0.88
+  'ну': 750, // nu.mp3 0.72
+  'до': 600, // do.mp3 0.56
+  'ту': 650, // tu.mp3 0.64
+  'фа': 600, // fa.mp3 0.56
+  'мя': 650, // mya.mp3 0.64
+  'тя': 650, // tya.mp3 0.64
+  'си': 500, // si.mp3 0.48
+  'ща': 600, // shcha.mp3 0.56
+  'чу': 600, // chu.mp3 0.56
+  'те': 900, // tye.mp3 0.88
+  'ве': 650, // ve.mp3 0.64
+  'бе': 600, // be.mp3 0.56
 };
 
 /** Есть ли запись слога (регистр не важен: 'ма' и 'МА' — одно и то же). */
