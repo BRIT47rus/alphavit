@@ -17,13 +17,13 @@ import { useSafeHaptic } from '../hooks/useSafeHaptic';
 import { addStars, getBestScores, updateBestScore } from '../utils/storage';
 import { onPlatformPause } from '../utils/yandex';
 import {
-  LETTER_SOUNDS,
   LETTER_WORDS,
   type WordEntry,
   TARGET_HITS_PER_LETTER,
   WEATHERS,
   type Weather,
 } from '../data/bubbles';
+import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import {
   BASE_FRAME_MS,
   createBubble,
@@ -67,6 +67,22 @@ const TODDLER_COUNT = 4;
 const MAGIC_CHANCE = 0.9;
 /** Шанс второго волшебного квадрата в том же раунде */
 const DOUBLE_MAGIC_CHANCE = 0.3;
+
+/**
+ * Погода → записанная фраза в actions/ (все девять ярлыков записаны,
+ * см. docs/audio-new-assets.md). Ключа нет в карте — остаётся TTS-ярлык.
+ */
+const WEATHER_VOICE: Record<string, string> = {
+  sun: 'solnce',
+  rain: 'dojd',
+  snow: 'sneg',
+  storm: 'molnii',
+  winter: 'zima',
+  autumn: 'osen',
+  night: 'noch',
+  fog: 'tuman',
+  rainbow: 'raduga',
+};
 
 type Overlay = 'pause' | 'rest' | null;
 
@@ -164,6 +180,12 @@ export default function BubblesScreen() {
   const handlePressRef = useRef<(b: Bubble) => void>(() => {});
   const gestureRef = useRef({ hit: new Set<number>(), ox: 0, oy: 0 });
   const fieldRef = useRef<View>(null);
+  // Голосовые последовательности (задание, погода, хлопок, спец-шарики):
+  // cleanup экрана их отменяет — фраза не дочитывается на другом экране.
+  const taskVoiceRef = useRef<VoiceSequenceHandle | null>(null);
+  const weatherVoiceRef = useRef<VoiceSequenceHandle | null>(null);
+  const popVoiceRef = useRef<VoiceSequenceHandle | null>(null);
+  const specialVoiceRef = useRef<VoiceSequenceHandle | null>(null);
 
   const bubbleSize = r.isSmall
     ? Math.floor(Math.min(r.width, r.height) * 0.22)
@@ -275,8 +297,12 @@ export default function BubblesScreen() {
   const speakTask = useCallback(
     (letter: string, delay: number) => {
       schedule(() => {
-        Speech.stop();
-        Speech.speak(`Найди букву ${letter}`, { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
+        // Склейка: «Найди букву» (actions/) + имя буквы (bukvi/). Раньше это
+        // был один TTS-вызов, и записанные фразы в задании не участвовали.
+        taskVoiceRef.current = playVoiceSequence([
+          { kind: 'action', key: 'naidybukvu', fallback: 'Найди букву' },
+          { kind: 'letter', letter },
+        ]);
       }, delay);
     },
     [schedule],
@@ -478,9 +504,13 @@ export default function BubblesScreen() {
       const nextColors = w ? w.colors : BG_GRADIENT.colors;
       const fadeOutMs = w ? 500 : 600;
       if (w) {
-        // Голосом называем погоду — дети не читают интро-эмодзи
-        Speech.stop();
-        Speech.speak(w.label.replace('!', ''), { language: 'ru-RU', pitch: 1.1, rate: 0.95 });
+        // Голосом называем погоду — дети не читают интро-эмодзи. Все девять
+        // ярлыков записаны в actions/ (WEATHER_VOICE), иначе — прежний TTS.
+        const key = WEATHER_VOICE[w.key];
+        const label = w.label.replace('!', '').trim();
+        weatherVoiceRef.current = playVoiceSequence([
+          key ? { kind: 'action', key, fallback: label } : { kind: 'tts', text: label },
+        ]);
       }
       weatherFade.value = withTiming(0, { duration: fadeOutMs });
       schedule(() => {
@@ -611,6 +641,9 @@ export default function BubblesScreen() {
       if (bubble.type === 'lightning') {
         // Молния ⚡: бьёт вниз, задетые шарики лопаются
         playSfx('star');
+        // Голос: «Молнии!» записью из actions/ (ключа `molniya` в карте нет —
+        // `molnii` это та же фраза, что у грозовой погоды)
+        specialVoiceRef.current = playVoiceSequence([{ kind: 'action', key: 'molnii' }]);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
         const cx = bubble.x + bubble.size / 2;
         const startY = bubble.y;
@@ -648,6 +681,8 @@ export default function BubblesScreen() {
       if (bubble.type === 'magnet') {
         // Магнит 🧲: притягивает все правильные буквы, но не лопается
         playSfx('star');
+        // «Магнит!» — запись из actions/ (тот же файл, что в змейке)
+        specialVoiceRef.current = playVoiceSequence([{ kind: 'action', key: 'magnit' }]);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         const cx = bubble.x + bubble.size / 2;
         const cy = bubble.y + bubble.size / 2;
@@ -701,13 +736,14 @@ export default function BubblesScreen() {
         setScore((s) => s + points);
         hitsRef.current += 1;
 
-        Speech.stop();
         const entry = pickWord(bubble.letter);
-        Speech.speak(`${LETTER_SOUNDS[bubble.letter]}, ${entry.word}!`, {
-          language: 'ru-RU',
-          pitch: 1.1,
-          rate: 0.9,
-        });
+        // Склейка: имя буквы (bukvi/) + слово (words/). Половина слов
+        // LETTER_WORDS записи не имеет (аист, панда, машина…) — там TTS-фолбэк
+        // хелпера, но буква всё равно звучит записью.
+        popVoiceRef.current = playVoiceSequence([
+          { kind: 'letter', letter: bubble.letter },
+          { kind: 'word', word: entry.word },
+        ]);
 
         if (newCombo === 3) showComboText('Отлично! 🔥');
         else if (newCombo === 5) showComboText('Супер! 🌟');
@@ -848,6 +884,15 @@ export default function BubblesScreen() {
       return () => {
         alive = false;
         cancelAnimationFrame(raf);
+        // Последовательности живут на своих таймерах — гасим их, а не только звук
+        taskVoiceRef.current?.cancel();
+        taskVoiceRef.current = null;
+        weatherVoiceRef.current?.cancel();
+        weatherVoiceRef.current = null;
+        popVoiceRef.current?.cancel();
+        popVoiceRef.current = null;
+        specialVoiceRef.current?.cancel();
+        specialVoiceRef.current = null;
         Speech.stop();
         clearAll();
         bubblesRef.current = [];
