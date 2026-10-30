@@ -31,6 +31,7 @@ import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-g
 import { useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { Speech } from '../utils/speech';
+import { hasUserGesture } from '../utils/firstGesture';
 import Reanimated, {
   useSharedValue,
   useAnimatedStyle,
@@ -712,6 +713,9 @@ export default function MosaicScreen() {
   // Озвучка задания с новой картинкой: «Собери картинку»
   useEffect(() => {
     schedule(() => {
+      // prefetch-монтирование (web, догрев из меню) — старт молча; настоящий
+      // вход монтирует экран заново, сообщение звучит как раньше.
+      if (!hasUserGesture()) return;
       Speech.stop();
       stopLetterSound();
       stopWordSound();

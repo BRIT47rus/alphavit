@@ -14,6 +14,7 @@
  * Разворот на 180° мгновенно — запрещён.
  */
 import { Speech } from '../utils/speech';
+import { hasUserGesture } from '../utils/firstGesture';
 import GradientBackground from '../components/GradientBackground';
 import Confetti from '../components/study/Confetti'; // 2.5: общий конфетти из «Алфавита»
 import { FLY_STAR_SIZE, SNAKE_STYLES as styles } from '../components/snake/snakeStyles';
@@ -4189,6 +4190,10 @@ export default function SnakeScreen() {
       snakeEnter.value = withTiming(1, { duration: 300, easing: Easing.out(Easing.quad) });
     }
     spawnLetter(1, snakeCells());
+    // «Первый тап ещё не был» (prefetch-монтирование, догрев чанков меню на web:
+    // экран смонтирован без жеста) — старт молча. При настоящем входе экран
+    // монтируется заново и играет как раньше.
+    if (!hasUserGesture()) return;
     // Этап 4: «шипение» в начале игры — пока fallback 'click' (см. applyRound)
     playSfx('click');
     // Этап 3: мягкий старт — первый раунд ползёт медленнее (600 мс) и

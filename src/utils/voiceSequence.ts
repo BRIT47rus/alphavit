@@ -9,6 +9,7 @@ import {
   stopWordSound,
 } from './sounds';
 import { Speech } from './speech';
+import { hasUserGesture } from './firstGesture';
 
 // ─────────────────────────────────────────────────────────
 // Склейка голосовых фраз: «фраза + буква», «фраза + слово»,
@@ -66,6 +67,9 @@ const SPEECH_OPTS = { language: 'ru-RU', pitch: 1.1, rate: 0.9 } as const;
 let sequenceToken = 0;
 /** Таймеры текущей последовательности — чтобы снять их и из cancel(), и извне. */
 let activeTimers: ReturnType<typeof setTimeout>[] = [];
+
+/** No-op handle для гейта «первый тап ещё не был» (prefetch-монтирование). */
+const SILENT_HANDLE: VoiceSequenceHandle = { cancel: () => {}, totalMs: 0 };
 
 /** Ключ слова для карт: как в letterAudio (`normalizeWordKey`). */
 function wordKey(word: string): string {
@@ -150,16 +154,17 @@ export function playVoiceSequence(
   steps: VoiceStep[],
   opts: { gapMs?: number } = {},
 ): VoiceSequenceHandle {
+  // Правило «запуск молча»: prefetch-монтирование (web, догрев чанков в меню)
+  // не может говорить — экранный mount-эффект вызвал нас без единого жеста.
+  // настоящая навигация монтирует экран заново, так что звук не теряется.
+  if (steps.length === 0 || !hasUserGesture()) return SILENT_HANDLE;
+
   const gapMs = opts.gapMs ?? DEFAULT_GAP_MS;
 
   // Новый поток: гасим и предыдущие таймеры, и уже звучащие записи с TTS.
   const myToken = ++sequenceToken;
   stopChannelsAndTimers();
   Speech.stop();
-
-  if (steps.length === 0) {
-    return { cancel: () => {}, totalMs: 0 };
-  }
 
   const timers: ReturnType<typeof setTimeout>[] = [];
   let cursor = 0;

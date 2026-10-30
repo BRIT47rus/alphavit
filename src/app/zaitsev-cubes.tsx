@@ -32,6 +32,7 @@
  *   — оставшиеся кубики не двигаются и не перемонтируются вообще.
  */
 import { Speech } from '../utils/speech';
+import { hasUserGesture } from '../utils/firstGesture';
 import * as Haptics from 'expo-haptics';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
@@ -834,6 +835,9 @@ export default function ZaitsevCubesScreen() {
   useEffect(() => {
     if (!wordText) return;
     schedule(() => {
+      // prefetch-монтирование (web) — старт молча; настоящий вход монтирует
+      // экран заново и сообщение прозвучит.
+      if (!hasUserGesture()) return;
       Speech.stop();
       Speech.speak(`Собери слово ${wordText}`, { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
     }, INTRO_SPEECH_DELAY);

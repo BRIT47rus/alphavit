@@ -1,4 +1,5 @@
 import { Speech } from '../utils/speech';
+import { hasUserGesture } from '../utils/firstGesture';
 import * as Haptics from 'expo-haptics';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
@@ -933,6 +934,9 @@ export default function BuildWordScreen() {
   // Озвучка задания в начале раунда: «Собери слово МАШИНА»
   useEffect(() => {
     schedule(() => {
+      // prefetch-монтирование (web, догрев из меню) — старт молча; настоящий
+      // вход монтирует экран заново, сообщение звучит как раньше.
+      if (!hasUserGesture()) return;
       Speech.stop();
       Speech.speak(`Собери слово ${word.text}`, {
         language: 'ru-RU',

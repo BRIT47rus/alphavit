@@ -45,6 +45,7 @@ import { useReduceMotion } from '../utils/motion';
 import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetterSound } from '../utils/sounds';
 import { Speech } from '../utils/speech';
+import { hasUserGesture } from '../utils/firstGesture';
 import { addStars, getCachedBestScores, getBestScores, getStars, incrementBestScore } from '../utils/storage';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { APP_THEME } from '../utils/theme';
@@ -888,6 +889,9 @@ export default function BuildSentenceScreen() {
   // Задание в начале раунда (текст фразы не подсказываем — его можно услышать по карточке)
   useEffect(() => {
     schedule(() => {
+      // prefetch-монтирование (web, догрев из меню) — старт молча; настоящий
+      // вход монтирует экран заново, сообщение звучит как раньше.
+      if (!hasUserGesture()) return;
       Speech.stop();
       Speech.speak('Собери предложение', {
         language: 'ru-RU',
