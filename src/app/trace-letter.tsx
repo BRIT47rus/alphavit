@@ -25,7 +25,7 @@ import { useFocusEffect } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
 import { useSafeHaptic } from '../hooks/useSafeHaptic';
-import { playSfx, refreshSoundSettings, playActionSound, stopActionSound } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, stopActionSound } from '../utils/sounds';
 import { APP_THEME, DRAW_PALETTE } from '../utils/theme';
 import { DEEP_LETTER_COLORS, LETTER_COLORS, hexToRgba } from '../utils/studyColors';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
@@ -57,6 +57,7 @@ import {
 import { addStars, getStars, getBestScores, incrementBestScore } from '../utils/storage';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useTimers } from '../hooks/useTimers';
+import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 
 // ─── Видео wink ─────────────────────────────────────────
 const WINK_VIDEO = require('../../assets/images/events/wink.mp4');
@@ -642,48 +643,9 @@ function WatermarkHint({ emoji, size, reduceMotion }: {
   );
 }
 
-// ─── Подсказка «Рисуй пальцем!» на пустом холсте ─────────
-function DrawHint({ size, reduceMotion }: { size: number; reduceMotion: boolean }) {
-  const pulse = useSharedValue(0.6);
-  useEffect(() => {
-    if (reduceMotion) {
-      pulse.value = 1;
-      return;
-    }
-    pulse.value = withRepeat(
-      withSequence(
-        withTiming(1, { duration: 700 }),
-        withTiming(0.6, { duration: 700 }),
-      ),
-      -1,
-      false,
-    );
-  }, [reduceMotion, pulse]);
-
-  const pulseStyle = useAnimatedStyle(() => ({ opacity: pulse.value }));
-
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={[
-        StyleSheet.absoluteFill,
-        { alignItems: 'center', justifyContent: 'flex-end', paddingBottom: '10%' },
-        pulseStyle,
-      ]}
-    >
-      <Text
-        style={{
-          fontSize: size,
-          lineHeight: size * 1.3,
-          fontWeight: 'bold',
-          color: APP_THEME.accentBlue,
-        }}
-      >
-        Рисуй пальцем! ➡️
-      </Text>
-    </Animated.View>
-  );
-}
+// ─── Подсказка «Рисуй пальцем!» удалена 2026-10-30 ───────
+// (текст на пустом холсте + её озвучка `risuipalcem` — запрос владельца:
+// ребёнок сам трогает холст, надпись только перекрывала шаблон)
 
 // ─── Вкладка панели инструментов — плавная смена цвета ───
 function TabButton({ icon, label, height, iconSize, active, disabled, onPress }: {
@@ -1556,6 +1518,11 @@ export default function TraceLetterScreen() {
   // Контейнер холста — для перевода координат окна в координаты холста
   const boardRef = useRef<View | null>(null);
 
+  // Голосовые последовательности: задание («Нарисуй» + слово) и отгадка
+  // (буква + слово). cleanup экрана их отменяет — фраза не дочитывается в меню.
+  const taskVoiceRef = useRef<VoiceSequenceHandle | null>(null);
+  const revealVoiceRef = useRef<VoiceSequenceHandle | null>(null);
+
   // Видео wink
   const winkPlayer = useVideoPlayer(WINK_VIDEO, (p) => {
     p.loop = true;
@@ -1577,6 +1544,11 @@ export default function TraceLetterScreen() {
 
       return () => {
         winkPlayer?.pause();
+        // Последовательности (задание/отгадка) живут на своих таймерах — гасим их
+        taskVoiceRef.current?.cancel();
+        taskVoiceRef.current = null;
+        revealVoiceRef.current?.cancel();
+        revealVoiceRef.current = null;
         Speech.stop(); // ушли с экрана — прибор замолкает
         stopActionSound();
       };
@@ -1646,15 +1618,15 @@ export default function TraceLetterScreen() {
   }, [canSubmit, reduceMotion, pulseScale]);
 
   // Голосовое задание — при старте экрана и при каждом новом задании
-  // (ребёнок не умеет читать). Форма вин. падежа: «Нарисуй слона».
+  // (ребёнок не умеет читать). Склейка: «Нарисуй» (actions/) + слово из
+  // words/ в ИМЕНИТЕЛЬНОМ падеже — `say` («слона») в карте слов нет, ключи
+  // там именительные («слон»). Нет записи (лиса, панда) — TTS-фолбэк хелпера.
   useEffect(() => {
     schedule(() => {
-      Speech.stop();
-      Speech.speak(`Нарисуй ${currentTask.say}`, {
-        language: 'ru-RU',
-        pitch: 1.1,
-        rate: 0.9,
-      });
+      taskVoiceRef.current = playVoiceSequence([
+        { kind: 'action', key: 'narisui', fallback: 'Нарисуй' },
+        { kind: 'word', word: currentTask.word },
+      ]);
     }, 650);
   }, [currentTask.word, currentTask.say, schedule]);
 
@@ -2127,14 +2099,13 @@ export default function TraceLetterScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
 
     // Ребёнок может не уметь читать — голос называет букву и отгадку: «С, Слон!»
-    // (400ms — чтобы основная часть flip-анимации успела пройти)
+    // (400ms — чтобы основная часть flip-анимации успела пройти).
+    // Склейка двух записей: буква из bukvi/, слово из words/ (иначе TTS).
     schedule(() => {
-      Speech.stop();
-      Speech.speak(`${firstLetter}, ${currentTask.word}!`, {
-        language: 'ru-RU',
-        pitch: 1.1,
-        rate: 0.9,
-      });
+      revealVoiceRef.current = playVoiceSequence([
+        { kind: 'letter', letter: firstLetter },
+        { kind: 'word', word: currentTask.word },
+      ]);
     }, 400);
 
     (async () => {
@@ -2148,6 +2119,9 @@ export default function TraceLetterScreen() {
 
   // «Далее» — перевернуть обратно и новое задание
   const handleSkip = useCallback(() => {
+    // Отгадка прошлого задания не должна дозвучивать поверх нового
+    revealVoiceRef.current?.cancel();
+    revealVoiceRef.current = null;
     flipCard(false);
     setStrokes([]);
     setStamps([]);
@@ -2206,29 +2180,10 @@ export default function TraceLetterScreen() {
 
   const isEmpty = strokes.length === 0 && stamps.length === 0;
 
-  // ─── Подсказка «Рисуй пальцем!» на пустом холсте ───────
-  // Показывается после 5 секунд тишины; текст пульсирует, голос — один раз
-  const [showDrawHint, setShowDrawHint] = useState(false);
-  useEffect(() => {
-    if (!isEmpty) {
-      setShowDrawHint(false);
-      return;
-    }
-    const t = setTimeout(() => setShowDrawHint(true), 5000);
-    return () => clearTimeout(t);
-  }, [isEmpty]);
+  // Подсказка «Рисуй пальцем!» (текст на пустом холсте + её озвучка) удалена
+  // 2026-10-30 по запросу владельца: ребёнок и так трогает холст, а надпись
+  // перекрывала эмодзи-шаблон. Сама идея 5-секундной подсказки не возвращается.
 
-  useEffect(() => {
-    if (!showDrawHint) return;
-    schedule(() => {
-      Speech.stop();
-      void playActionSound('risuipalcem').then((played) => {
-        if (!played) {
-          Speech.speak('Рисуй пальцем!', { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
-        }
-      });
-    }, 300);
-  }, [showDrawHint, schedule]);
 
   // ─── Содержимое сторон карточки ────────────────────────
   // Лицевая сторона: холст с водяным знаком, штрихами и штампами
@@ -2249,10 +2204,7 @@ export default function TraceLetterScreen() {
         <WatermarkHint emoji={currentTask.emoji} size={boardBase * 0.68} reduceMotion={reduceMotion} />
       )}
 
-      {/* Подсказка «Рисуй пальцем!» — после 5 сек пустого холста */}
-      {isEmpty && showDrawHint && (
-        <DrawHint size={r.s(r.isSmall ? 16 : 20)} reduceMotion={reduceMotion} />
-      )}
+      {/* Подсказка «Рисуй пальцем!» удалена 2026-10-30 (запрос владельца) */}
 
       {/* Штампы — поверх штрихов; активный редактируется панелью под ним */}
       {stamps.map((st) => (
