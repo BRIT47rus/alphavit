@@ -5,7 +5,7 @@
 
 ## 🔉 SFX — новые эффекты с вариантами (2026-10-30)
 
-Владелец перегенерировал **все** эффекты — 39 mp3 в `assets/sounds/` (7 прежних перезаписаны, 13 новых событий, часть — вариантами; click_v4/star_v2/wrong_v3 удалены владельцем). Отчёт: `docs/sfx-new-integration.md`, замеры — `SOUNDS_AUDIT.md` (итерация 5).
+Владелец перегенерировал **все** эффекты — 39 mp3 в `assets/sounds/` (7 прежних перезаписаны, 13 новых событий, часть — вариантами; прежние WAV — `click_v4.wav`/`star_v2.wav`/`wrong_v3.wav` и 4 одноимённых `win/correct/pop/bonk.wav` — удалены в Wave 0 по Ревью 8, история в git). Отчёт: `docs/sfx-new-integration.md`, замеры — `SOUNDS_AUDIT.md` (итерация 5).
 
 - **Варианты в движке:** `playSfx('pop')` играет случайный `pop`/`pop2` — группы в `SOUND_SOURCES` (`number[]`), сигнатура в экранах не менялась; `pendingSound` хранит key, вариант выбирается заново
 - **13 новых звуков подключены** построчно: chomp/hiss/step(каждый 3-й)/pet/погодные лупы (змея), explosion/big_bomb (3 в ряд), slide (мозаика), magic/lightning/rainbow (шарики), whoosh (сбор слова/предложения), bonus (золотое слово), toggle (родзона)
@@ -66,7 +66,7 @@
   - `src/components/` — переиспользуемые компоненты (BackButton, GradientBackground, PremiumLockModal, AdBanner, папка `study/`)
   - `src/data/` — данные алфавита (`alphabet.ts`: буквы, слова, стихи, видео)
   - `src/hooks/` — хуки (`useTimers`)
-  - `assets/sounds/` — звуковые эффекты (7 WAV: `click_v4`, `correct`, `wrong_v3`, `star_v2`, `win`, `pop`, `bonk`). ⚠ 2026-10-30 — волна SFX заменена владельцем на mp3 (39 файлов в `assets/sounds/*.mp3`), пока **не подключена** в код: по умолчанию откат к WAV, подключение — отдельная задача после прослушивания
+  - `assets/sounds/` — звуковые эффекты: **39 mp3** (34 one-shot по 1.000 с + 5 погодных лупов по 15 с), 9 групп вариантов с случайным выбором в движке, 13 новых событий. SFX-волна завершена 2026-10-30 и подключена в 9 экранов (`snake`, `match3`, `mosaic`, `bubbles`, `build-word`, `build-sentence`, `parents`, `parent-zone` + `study`/`game`/`missing-letter`/`memory`/`word-album`/`zaitsev-cubes` — по факту интеграции). Подробности: `docs/sfx-new-integration.md`, `SOUNDS_AUDIT.md` (итерация 5). Старые 7 WAV удалены в Wave 0 по Ревью 8 (история в git). Примечание: в `SOUND_SOURCES` 37 активных mp3 — сироты `slide2/slide3.mp3` (почти беззвучные) и `fog` (файл не записан) кодом не используются
   - `assets/audio/` — записанный голос: `bukvi/` — 33 mp3-имени буквы, `bukvi/words/` — 186 mp3-слов, `actions/` — 87 mp3-фраз, `styhi/` — 33 mp3-стиха, `slogi/` — 155 mp3-слогов, `music/` — 10 mp3-треков (карты — `src/utils/letterAudio.ts`, `actionAudio.ts`, `rhymeAudio.ts`, `syllableAudio.ts`)
   - `assets/videos/` — 33 видео с буквами (mp4, подключены в `src/data/alphabet.ts`)
 - **Ориентация:** умная — телефоны всегда landscape, планшеты обе
