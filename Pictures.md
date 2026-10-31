@@ -25,7 +25,7 @@
 | `assets/images/events/` | 9 (mp4) | 4.21 MB | 5 | 0 | 4 | mp4 |
 | `assets/images/events/originals/` | 9 (mp4) | 5.85 MB | 0 (резерв) | 0 | 0 (резерв) | mp4 |
 | `assets/images/logos/` | 8 | 1.20 MB | 0 | 0 | 8 | jpg ×4, jpeg ×4 |
-| `assets/icons/` | 6 | 1.20 MB | 0 | 0 | 6 (untracked) | jpg ×6 |
+| `assets/icons/` | 6 | 1.20 MB | 0 | 0 | 6 (committed `7e679a3`; были untracked до 2026-10-31) | jpg ×6 |
 | `assets/images/` (корень) | 16 | 1.74 MB | 0 | 6 | 10 | png ×14, jpg ×2 |
 | `assets/images/tabIcons/` | 6 | 2.1 KB | 0 | 0 | 6 | png ×6 |
 | `assets/images/templates/` | 4 | 145 KB | 0 | 0 | 4 | jpeg ×2, jpg ×2 |
@@ -275,19 +275,18 @@ JPG-файлы из этой папки (`hello.jpg`, `success.jpg`, `sleep.jpg`
 
 ---
 
-## `assets/icons/` — 6 файлов, **untracked-файлы владельца** (не трогать!)
+## `assets/icons/` — 6 файлов, **committed в `7e679a3` (файлы владельца)** (не трогать!)
 
-Каталог **не в git** (untracked) — незакоммиченные файлы владельца
-(правило репозитория: не удалять).
+Каталог **в git с 2026-10-30** (коммит `7e679a3`; до этого были untracked) —
 
 | # | Файл | Размеры | Вес | Описание (по имени) | Статус |
 |---|---|---|---|---|---|
-| 1 | `babochka.jpg` | 1024×1024 | 207 KB | Бабочка (транслит «бабочка») | untracked, 0 `require` |
-| 2 | `Heart.jpg` | 500×500 | 31 KB | Сердце | untracked, 0 `require` |
-| 3 | `sharp.jpg` | 1024×1024 | 307 KB | «Шарп»? — описание не найдено, требует ручного просмотра | untracked, 0 `require` |
-| 4 | `Snowflake.jpg` | 1024×1024 | 198 KB | Снежинка | untracked, 0 `require` |
-| 5 | `Star.jpg` | 1024×1024 | 269 KB | Звезда | untracked, 0 `require` |
-| 6 | `Sun.jpg` | 1024×1024 | 216 KB | Солнце | untracked, 0 `require` |
+| 1 | `babochka.jpg` | 1024×1024 | 207 KB | Бабочка (транслит «бабочка») | committed `7e679a3`, 0 `require` |
+| 2 | `Heart.jpg` | 500×500 | 31 KB | Сердце | committed `7e679a3`, 0 `require` |
+| 3 | `sharp.jpg` | 1024×1024 | 307 KB | «Шарп»? — описание не найдено, требует ручного просмотра | committed `7e679a3`, 0 `require` |
+| 4 | `Snowflake.jpg` | 1024×1024 | 198 KB | Снежинка | committed `7e679a3`, 0 `require` |
+| 5 | `Star.jpg` | 1024×1024 | 269 KB | Звезда | committed `7e679a3`, 0 `require` |
+| 6 | `Sun.jpg` | 1024×1024 | 216 KB | Солнце | committed `7e679a3`, 0 `require` |
 
 ---
 
