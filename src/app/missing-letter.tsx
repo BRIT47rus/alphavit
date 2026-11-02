@@ -624,6 +624,9 @@ export default function MissingLetterScreen() {
   // позицию пропуска, чтобы ребёнок не привыкал к «_» на одном и том же месте.
   // Оба стейта обновляются синхронно — кадр «старая позиция на новом слове» не появится.
   const goNextPuzzle = useCallback(() => {
+    // P3-9: модалка финала открыта — свайп/⏭ не перескакивают через неё.
+    // Читаем ref, showSummary в deps не добавляем (P2-3).
+    if (showSummaryRef.current) return;
     const next = (puzzleIndex + 1) % shuffledPuzzles.length;
     setCurrentMissing(Math.floor(Math.random() * shuffledPuzzles[next].word.length));
     setPuzzleIndex(next);
