@@ -1104,7 +1104,12 @@ export default function MissingLetterScreen() {
           <View
             style={styles.progressBar}
             accessibilityRole="progressbar"
+            // RN native использует accessibilityValue; на RNW этой версии object
+            // не мапится в aria-value* — поэтому дублируем ARIA-пропсами (P3-4)
             accessibilityValue={{ min: 0, max: 5, now: streak % 5 }}
+            aria-valuemin={0}
+            aria-valuemax={5}
+            aria-valuenow={streak % 5}
             accessibilityLabel={`До звезды ${streak % 5} из 5`}
           >
             <Reanimated.View
@@ -1410,7 +1415,11 @@ export default function MissingLetterScreen() {
           visible={showSummary}
           transparent
           animationType="none"
-          onRequestClose={() => setShowSummary(false)}
+          onRequestClose={() => {
+            setShowSummary(false);
+            showSummaryRef.current = false; // синхронно, как в «Продолжить» (P2-3/C3)
+            navigatingRef.current = false;
+          }}
         >
           <View style={styles.modalOverlay}>
             <Reanimated.View style={[styles.modalContent, modalContentStyle]}>
@@ -1424,6 +1433,10 @@ export default function MissingLetterScreen() {
                     setShowSummary(false);
                     // P2-3/C3: сбрасываем ref до эффекта — следующая фраза пузла должна играть
                     showSummaryRef.current = false;
+                    // И navigatingRef: 10-й ответ не делал переход (goNextPuzzle
+                    // заблокирован guard'ом), init-эффект не сбросил его — после
+                    // «Продолжить» свайп/⏭ должны работать заново.
+                    navigatingRef.current = false;
                     setSessionCount(0);
                     setStreak(0);
                   }}
@@ -1436,6 +1449,8 @@ export default function MissingLetterScreen() {
                   style={[styles.modalButton, styles.modalButtonSecondary]}
                   onPress={() => {
                     setShowSummary(false);
+                    showSummaryRef.current = false; // синхронно (P2-3/C3)
+                    navigatingRef.current = false;
                     router.back();
                   }}
                   accessibilityRole="button"
