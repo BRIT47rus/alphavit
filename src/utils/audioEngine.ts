@@ -516,6 +516,19 @@ export type LoopHandle = {
   stop: () => void;
 };
 
+/**
+ * Тумблер «Включить озвучку» гасит и лупы (погодные фоны bubbles/snake).
+ * Флаг ставит sounds.ts вместе с кэшем настроек (setLoopsMuted) — сам
+ * движок не импортирует sounds.ts (у того обратная зависимость), а семантика
+ * та же, что у playSfx: гейтятся НОВЫЕ запуски, уже играющий луп не обрываем.
+ */
+let loopsMuted = false;
+
+/** Гейт лупов тумблером звука (вызывается из sounds.ts при загрузке/смене настроек). */
+export function setLoopsMuted(muted: boolean): void {
+  loopsMuted = muted;
+}
+
 const loopBuffers = new Map<number, AudioBuffer>();
 
 /**
@@ -693,6 +706,7 @@ export async function playSyllableAsset(source: number): Promise<boolean> {
  * (фоновая музыка / погодный фон). Буфер декодируется один раз и кэшируется.
  */
 export async function playLoop(source: number, volume = 0.4): Promise<LoopHandle | null> {
+  if (loopsMuted) return null; // тумблер «Включить озвучку» выключен — тишина
   if (!audioContext || failed) return null;
   if (pauseReasons.size > 0) return null; // реклама / вкладка в фоне
   const context = audioContext;
@@ -700,6 +714,14 @@ export async function playLoop(source: number, volume = 0.4): Promise<LoopHandle
   try {
     let buffer = loopBuffers.get(source);
     if (!buffer) {
+      // PCM дорогой (15 с × 44.1 кГц × stereo × float32 ≈ 5.3 МБ на файл):
+      // держим «текущий + один предыдущий», а не все 9 погод (~26 МБ за
+      // сессию). Следующий луп заранее не известен, поэтому второй слот —
+      // удаляем самый старый перед set.
+      if (loopBuffers.size >= 2) {
+        const oldest = loopBuffers.keys().next().value;
+        if (oldest !== undefined && oldest !== source) loopBuffers.delete(oldest);
+      }
       buffer = await context.decodeAudioData(resolveSource(source));
       loopBuffers.set(source, buffer);
     }

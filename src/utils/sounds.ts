@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { getSettings } from './storage';
-import { playSound, stopAllSounds, playLetterAsset, stopLetterSources, playWordAsset, stopWordSources, playActionAsset, stopActionSources, playRhymeAsset, stopRhymeSources, playSyllableAsset, stopSyllableSources, type AudioKey, type PlayOpts } from './audioEngine';
+import { playSound, stopAllSounds, setLoopsMuted, playLetterAsset, stopLetterSources, playWordAsset, stopWordSources, playActionAsset, stopActionSources, playRhymeAsset, stopRhymeSources, playSyllableAsset, stopSyllableSources, type AudioKey, type PlayOpts } from './audioEngine';
 import { getLetterAudio, getWordAudio } from './letterAudio';
 import { getActionAudio } from './actionAudio';
 import { getRhymeAudio } from './rhymeAudio';
@@ -79,6 +79,7 @@ let soundLoaded = false;
 export async function loadSoundSettings() {
   const s = await getSettings();
   soundEnabledCache = s.soundEnabled;
+  setLoopsMuted(!s.soundEnabled); // лупы погоды (bubbles/snake) глушит тот же тумблер
   soundLoaded = true;
 }
 
@@ -90,6 +91,7 @@ export function isSoundEnabled() {
 export async function refreshSoundSettings() {
   const s = await getSettings();
   soundEnabledCache = s.soundEnabled;
+  setLoopsMuted(!s.soundEnabled); // лупы погоды (bubbles/snake) глушит тот же тумблер
   soundLoaded = true;
 }
 
