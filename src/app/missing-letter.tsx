@@ -433,7 +433,11 @@ export default function MissingLetterScreen() {
   );
 
   const schedule = useCallback((fn: () => void, ms: number) => {
-    const id = setTimeout(fn, ms);
+    // P3-1: выполненные id удаляем из реестра — массив не растёт линейно за сессию
+    const id = setTimeout(() => {
+      pendingTimeoutsRef.current = pendingTimeoutsRef.current.filter((x) => x !== id);
+      fn();
+    }, ms);
     pendingTimeoutsRef.current.push(id);
     return id;
   }, []);
