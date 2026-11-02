@@ -434,13 +434,16 @@ export default function BubblesScreen() {
   );
 
   const addPopEffect = useCallback((x: number, y: number, color: string, emoji = '✨') => {
+    // «Уменьшить движение» — эффекты лопания глушим (сбор эмодзи — addFlyEmoji — работает)
+    if (reduceMotion) return;
     const id = nextUid();
     setPopEffects((prev) => [...prev, { id, x, y, color, emoji }]);
     // Удаляем после завершения анимации (600ms в PopEffectItem)
     schedule(() => setPopEffects((prev) => prev.filter((e) => e.id !== id)), 650);
-  }, [schedule]);
+  }, [schedule, reduceMotion]);
 
   const addShards = useCallback((x: number, y: number, color: string) => {
+    if (reduceMotion) return;
     const id = nextUid();
     const parts = Array.from({ length: 6 }, (_, i) => {
       const a = (i / 6) * Math.PI * 2 + Math.random() * 0.6;
@@ -450,7 +453,7 @@ export default function BubblesScreen() {
     setShards((prev) => [...prev, { id, x, y, color, parts }]);
     // Удаляем после завершения анимации (480ms в ShardItem)
     schedule(() => setShards((prev) => prev.filter((s) => s.id !== id)), 500);
-  }, [schedule]);
+  }, [schedule, reduceMotion]);
 
   /** Шарик лопает с осколками и убирается с поля (раунд не перезапускается) */
   const popAndRemoveBubble = useCallback(
@@ -516,11 +519,12 @@ export default function BubblesScreen() {
   );
 
   const addRing = useCallback((x: number, y: number, color: string) => {
+    if (reduceMotion) return;
     const id = nextUid();
     setRings((prev) => [...prev, { id, x, y, color }]);
     // Удаляем после завершения анимации (550ms в RingItem)
     schedule(() => setRings((prev) => prev.filter((rr) => rr.id !== id)), 600);
-  }, [schedule]);
+  }, [schedule, reduceMotion]);
 
   // ─── ПОГОДА ───────────────────────────────────────────
   /**
