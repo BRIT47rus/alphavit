@@ -3,6 +3,20 @@
 **Последнее обновление:** 2026-11-02
 **Статус:** MVP + визуал + адаптивность + реклама + Яндекс SDK + единый стиль (цвета/тени/радиусы — в токенах) + фильтры + стихи. Готов к публикации на Яндекс Игры.
 
+## 🐛 bubbles — Wave 0 + P1/P2/P3 по ревью (2026-11-02)
+
+11 атомарных коммитов по ревью `docs/bubbles-review.md`: P1 · P2-2 · P2-3/P3-7 · P3-5…P3-13. Отчёт: `docs/bubbles-fix-2026-11-02.md`.
+
+- **P1:** `pauseAudio` ('ad'/'hidden') больше НЕ глушит лупы — `stopAllSounds(keepLoops=true)` аддитивно, loop-узлы живут в suspended-контексте и возобновляются сами (как музыка musicPlayer). После сворачивания вкладки/рекламы погодный фон больше не молчит до смены погоды; **snake.tsx получил фикс бесплатно** (тот же `playLoop`, включая его музыку)
+- **P2-2:** `playLoop` гейтится тумблером «Включить озвучку» (`setLoopsMuted` из sounds.ts; гейт Siri только новых стартов). Побочный эффект: музыка змейки тоже гейтится этим тумблером
+- **P3-13:** `loopBuffers` — вытеснение (текущий + 1 предыдущий ≈ 10.6 МБ вместо ~26 МБ за сессию)
+- **P2-3/P3-7:** убраны 7 дублей вибрации (`Haptics.notificationAsync`/`safeHaptic`) — вибро одна от `playSfx`, тумблер звука глушит и её
+- **P3-5:** дедуп `startWeatherLoop` строго по ключу (при null-handle ключ освобождается для ретрая); **P3-6:** осень один раз за раунд; **P3-8:** 🎒-коллекция глушит луп
+- **P3-9:** a11y scoreBox/levelBox/CollectionModal (`aria-modal`)/ProgressDots; важный вывод для проекта: **RNW 0.21 мапит `aria-value*` только через флат-пропсы `accessibilityValueNow/Max/Min`**, объектная `accessibilityValue` — только-native
+- **P3-10:** `reduceMotion` — no-op для addShards/addRing/addPopEffect; **P3-11:** BubbleView → `React.memo` (компаратор с `isPopping`/`isTarget` — без них ломались бы лопание и золотая рамка); **P3-12:** мёртвый код (Animated/Easing, withSpring, Bubble.opacity/scale/blink/entered, LETTER_SOUNDS)
+- **Проверки:** tsc 0; lint 0/39 (все предупреждения прежние, −4); jest 68/68; check-env 0; export 0 (21 чанк); живой прогон: тап целевой буквы работает, `aria-value*` и `aria-modal` в DOM, `weather_snow.mp3` на смену погоды — 1 запрос, консоль чистая
+- **Вне scope:** P2-4 (ducking), P3-14 (Ъ/Ы/Ь), INFO — Wave 2
+
 ## 🌤 bubbles — фоновые лупы погоды (2026-11-02)
 
 При появлении погоды на «Шариках» играет тихий атмосферный луп из `assets/sounds/weather_*.mp3` (`playLoop` из audioEngine, **не** musicPlayer/SOUND_PARAMS). Отчёт: `docs/bubbles-weather-sound.md`.
