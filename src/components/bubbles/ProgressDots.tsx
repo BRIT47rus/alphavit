@@ -48,6 +48,7 @@ export default function ProgressDots({ total, filled, size, gap, reduceMotion, a
       style={[styles.row, { gap }]}
       accessibilityRole="progressbar"
       accessibilityLabel={accessibilityLabel}
+      accessibilityValue={{ min: 0, max: total, now: filled }}
     >
       {Array.from({ length: total }, (_, i) => (
         <Dot key={i} on={i < filled} size={size} reduceMotion={reduceMotion} />

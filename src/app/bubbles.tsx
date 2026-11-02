@@ -1133,12 +1133,16 @@ export default function BubblesScreen() {
           >
             <Text style={styles.hudText}>🎒 {collection.length}</Text>
           </TouchableOpacity>
-          <View style={styles.levelBox} accessibilityLabel={`Уровень ${level}`}>
+          <View style={styles.levelBox} accessible accessibilityLabel={`Уровень ${level}`}>
             <Text style={styles.levelLabel}>Ур.</Text>
             <Text style={styles.levelValue}>{level}</Text>
           </View>
           {!toddler && (
-            <View style={[styles.scoreBox, { minWidth: scoreBoxMinW }]}>
+            <View
+              style={[styles.scoreBox, { minWidth: scoreBoxMinW }]}
+              accessible
+              accessibilityLabel={`Очки: ${score}${best > 0 ? `, рекорд ${Math.max(best, score)}` : ''}`}
+            >
               <Text style={styles.scoreLabel}>Очки</Text>
               <Text style={styles.scoreValue}>{score}</Text>
               {best > 0 && <Text style={styles.bestText}>рекорд {Math.max(best, score)}</Text>}

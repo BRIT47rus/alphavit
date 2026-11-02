@@ -23,7 +23,11 @@ export default function CollectionModal({ visible, collected, onClose }: Props) 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.overlay} onPress={onClose} accessibilityLabel="Закрыть коллекцию">
-        <Pressable style={styles.card} onPress={() => {}}>
+        <Pressable
+          style={styles.card}
+          onPress={() => {}}
+          accessibilityViewIsModal
+        >
           <Text style={styles.title}>🎒 Коллекция</Text>
           <Text style={styles.summary}>
             Собрано: {Math.min(collected.length, total)} из {total}
