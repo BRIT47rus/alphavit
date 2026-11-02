@@ -61,7 +61,7 @@ function emojiFor(bubble: Bubble): string | null {
   }
 }
 
-export default function BubbleView({ bubble, fontSize, sleepy, onActivate, reduceMotion = false }: Props) {
+function BubbleView({ bubble, fontSize, sleepy, onActivate, reduceMotion = false }: Props) {
   const isNormal = bubble.type === 'normal';
   const emoji = emojiFor(bubble);
   const letterColor = readableTextOn(bubble.color, APP_THEME.surface, APP_THEME.textDark);
@@ -233,3 +233,27 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 });
+
+/**
+ * Шарик перерисовывается ТОЛЬКО при смене «визуальных» полей: позиция (x/y)
+ * идёт через pos (shared value) и не участвует в сравнении, а сам объект
+ * bubble мутируется в stepBubbles — поэтому shallow-сравнение ссылок
+ * недостаточно. isPopping включён обязатель: его мутация запускает
+ * анимацию лопания через useEffect внутри компонента.
+ */
+export default React.memo(
+  BubbleView,
+  (prev, next) =>
+    prev.bubble.id === next.bubble.id &&
+    prev.bubble.letter === next.bubble.letter &&
+    prev.bubble.color === next.bubble.color &&
+    prev.bubble.size === next.bubble.size &&
+    prev.bubble.type === next.bubble.type &&
+    prev.bubble.isTarget === next.bubble.isTarget &&
+    prev.bubble.isPopping === next.bubble.isPopping &&
+    prev.bubble.magicWeather === next.bubble.magicWeather &&
+    prev.bubble.index === next.bubble.index &&
+    prev.fontSize === next.fontSize &&
+    prev.sleepy === next.sleepy &&
+    prev.reduceMotion === next.reduceMotion,
+);
