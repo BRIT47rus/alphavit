@@ -3,8 +3,9 @@
  *
  * Холст N×N с едва заметной подложкой картинки и пунктирными ячейками;
  * внизу лоток с перемешанными кусочками. Ребёнок перетаскивает кусочек
- * пальцем (Gesture.Pan + Reanimated shared values): при подъёме правильная
- * ячейка пульсирует золотым, рядом с ней кусочек «примагничивается» (snap).
+ * пальцем (Gesture.Pan + Reanimated shared values): правильная ячейка на
+ * захвате НЕ подсвечивается — золотой пульс «кусочек + ячейка» только по
+ * явному нажатию 💡; после дропа кусочек «примагничивается» (snap).
  * Никакого проигрыша и таймера: все куски на месте → победа, конфетти, +2 ⭐.
  *
  * Как устроен drag (этап 2):
@@ -25,7 +26,16 @@ import GradientBackground from '../components/GradientBackground';
 import AdBanner from '../components/AdBanner';
 import Confetti from '../components/study/Confetti';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Image, StyleSheet, SafeAreaView, TouchableOpacity, Modal } from 'react-native';
+import {
+  View,
+  Text,
+  Image,
+  StyleSheet,
+  SafeAreaView,
+  TouchableOpacity,
+  Modal,
+  AccessibilityInfo,
+} from 'react-native';
 import Svg, { Defs, ClipPath, Path, Image as SvgImage } from 'react-native-svg';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useFocusEffect } from 'expo-router';
@@ -74,6 +84,10 @@ const SNAP_MS = 250; // полёт кусочка к ячейке при поп�
 const SNAP_MS_REDUCED = 150; // …и при «Уменьшить движение»
 const RETURN_SETTLE_MS = 500; // возврат с withSpring — время на полный отдых пружины
 const SNAP_THRESHOLD = 0.8; // радиус притяжения = cellSize * 0.8
+const HINT_MS = 4000; // подсказка 💡 горит 4 с
+const HINT_COOLDOWN_MS = 3000; // кулдаун кнопки 💡 после нажатия
+const IDLE_HINT_MS = 12000; // простой без касаний → приглашение «нажми 💡»
+const WRONG_HINT_WINDOW_MS = 6000; // промах «помнит» себя 6 с для 💡
 /** Измеряемый элемент (host-инстанс RN View умеет measureInWindow) */
 type Measurable = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void };
 
@@ -315,6 +329,8 @@ type TrayPieceProps = {
   reduceMotion: boolean;
   /** Жест включён (выключается на экране победы) */
   enabled: boolean;
+  /** Карточка победы открыта — кусочек прочитается как заблокированный (a11y) */
+  winVisible: boolean;
   dragLock: SharedValue<number>;
   dragTX: SharedValue<number>;
   dragTY: SharedValue<number>;
@@ -335,6 +351,7 @@ const TrayPieceView = React.memo(function TrayPieceView({
   hinted,
   reduceMotion,
   enabled,
+  winVisible,
   dragLock,
   dragTX,
   dragTY,
@@ -427,6 +444,7 @@ const TrayPieceView = React.memo(function TrayPieceView({
         ]}
         accessibilityRole="image"
         accessibilityLabel="Кусочек картинки — перетащи на холст"
+        accessibilityState={{ disabled: winVisible }}
       >
         {/* Бокс с выступами центрирован по хосту: масштаб пульса идёт от центра
             кусочка, а measureInWindow продолжает мерить ровно size×size */}
@@ -457,16 +475,19 @@ const TrayPieceView = React.memo(function TrayPieceView({
 type ScoreChipProps = {
   emoji: string;
   value: number;
+  /** Необязательный хвост «/N» внутри чипа (например «из 9»): без нового state */
+  suffix?: number;
   minWidth: number;
   valueSize: number;
   label: string;
 };
 
-function ScoreChip({ emoji, value, minWidth, valueSize, label }: ScoreChipProps) {
+function ScoreChip({ emoji, value, suffix, minWidth, valueSize, label }: ScoreChipProps) {
+  const shown = suffix !== undefined ? `${value}/${suffix}` : `${value}`;
   return (
-    <View style={[styles.chip, { minWidth }]} accessibilityLabel={`${label}: ${value}`}>
+    <View style={[styles.chip, { minWidth }]} accessibilityLabel={`${label}: ${value}${suffix !== undefined ? ` из ${suffix}` : ''}`}>
       <Text style={styles.chipEmoji}>{emoji}</Text>
-      <Text style={[styles.chipValue, { fontSize: valueSize }]}>{value}</Text>
+      <Text style={[styles.chipValue, { fontSize: valueSize }]}>{shown}</Text>
     </View>
   );
 }
@@ -491,8 +512,14 @@ export default function MosaicScreen() {
   const [confettiTrigger, setConfettiTrigger] = useState(0);
   /** Летящий кусочек: id + стартовая позиция в координатах корневого View */
   const [drag, setDrag] = useState<{ id: number; left: number; top: number; size: number } | null>(null);
-  /** Ячейка с золотым пульсом = id тащимого кусочка (index === row*level+col) */
+  /** Ячейка с золотым пульсом = id тащимого кусочка (index === row*level+col)
+   *  Подсвечивается ТОЛЬКО по явному нажатию 💡 (см. handleHint) */
   const [hintId, setHintId] = useState<number | null>(null);
+  /** Кулдаун кнопки 💡: 3 с после нажатия кнопка бледная и тап игнорируется */
+  const [hintCooldown, setHintCooldown] = useState(false);
+  /** Долгий простой: пульсирует ТОЛЬКО кнопка 💡 (приглашение нажать),
+   *  правильную ячейку/кусочек это НЕ подсвечивает */
+  const [idleHint, setIdleHint] = useState(false);
   /** Настройки родителя (подложка, фиксированный 2×2) */
   const [settings, setSettings] = useState<Settings | null>(null);
   /** Первая игра в жизни: 2×2, без 💡/🔄, подсказка-текст (этап 4) */
@@ -518,6 +545,15 @@ export default function MosaicScreen() {
   const progressRef = useRef<MosaicProgress | null>(null);
   /** Последние 3 показанные картинки — чтобы не повторялись подряд */
   const recentRef = useRef<string[]>([]);
+  /** Последний промах (кусок вернулся в лоток с «кликом»): ещё 6 с нажатие 💡
+   *  подскажет именно его (правило выбора цели, не рандом) */
+  const lastWrongPieceRef = useRef<{ id: number; at: number } | null>(null);
+  /** Промахи подряд: на 2-м — одно «дыхание» кнопки 💡 (без подсветки ячейки) */
+  const wrongStreakRef = useRef(0);
+  /** Токен раунда: сбросившийся после смены раунда idle-таймер не срабатывает */
+  const roundTokenRef = useRef(0);
+  /** id idle-таймера — чтобы сбросить его до срабатывания */
+  const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { schedule } = useTimers();
 
   // ─── Shared values перетаскивания (экрана: активен всегда один drag) ───
@@ -527,6 +563,8 @@ export default function MosaicScreen() {
   const dragScale = useSharedValue(1);
   /** JS-зеркало блокировки (кросс-тредовые чтения shared values не надёжны) */
   const dragLockJsRef = useRef(-1);
+  /** Пульс(ы) кнопки 💡: 3 цикла — idle-приглашение, 1 цикл — 2 промаха подряд */
+  const hintBtnScale = useSharedValue(1);
 
   // ─── Измерения в координатах окна ──────────────────────
   const rootRef = useRef<View>(null);
@@ -570,6 +608,60 @@ export default function MosaicScreen() {
   const planRef = useRef({ boardSize, pieceSize, cellSize, level });
   planRef.current = { boardSize, pieceSize, cellSize, level };
 
+  // ─── Idle-приглашение «нажми 💡» (12 с без касаний) ────────────────────
+  /** Сбрасывает idle-таймер: гасит пульс и отсчитывает 12 с заново. Сброс —
+   *  на любом касании (Gesture.Manual ниже), onDragBegin, handleHint,
+   *  commitPlacement, applyRound */
+  const resetIdle = useCallback(() => {
+    setIdleHint(false);
+    if (idleTimerRef.current !== null) {
+      // отмена запланированного, не новое планирование (планирует только schedule)
+      clearTimeout(idleTimerRef.current);
+      idleTimerRef.current = null;
+    }
+    const token = roundTokenRef.current;
+    idleTimerRef.current = schedule(() => {
+      idleTimerRef.current = null;
+      // раунд/сессия сменились за время простоя — приглашение не нужно
+      if (celebratingRef.current || dragLockJsRef.current >= 0) return;
+      if (roundTokenRef.current !== token) return;
+      setIdleHint(true);
+    }, IDLE_HINT_MS);
+  }, [schedule]);
+
+  /** Один цикл «дыхания» кнопки 💡 — мягкий намёк после 2 промахов подряд.
+   *  Ячейку это не подсвечивает: подсветка — только по явному нажатию 💡 */
+  const triggerHintBreath = useCallback(() => {
+    if (reduceMotion) return;
+    cancelAnimation(hintBtnScale);
+    hintBtnScale.value = withSequence(
+      withTiming(1.06, { duration: 450, easing: Easing.inOut(Easing.quad) }),
+      withTiming(1, { duration: 450, easing: Easing.inOut(Easing.quad) }),
+    );
+  }, [reduceMotion, hintBtnScale]);
+
+  // Idle: пульс ТОЛЬКО кнопки 💡, 3 цикла масштаба. При reduceMotion пульса
+  // нет — остаётся статичный золотой контур (roundButtonIdleOutline)
+  useEffect(() => {
+    if (!idleHint || reduceMotion) {
+      cancelAnimation(hintBtnScale);
+      hintBtnScale.value = 1;
+      return;
+    }
+    hintBtnScale.value = withRepeat(
+      withSequence(
+        withTiming(1.06, { duration: 450, easing: Easing.inOut(Easing.quad) }),
+        withTiming(1, { duration: 450, easing: Easing.inOut(Easing.quad) }),
+      ),
+      3,
+    );
+    return () => cancelAnimation(hintBtnScale);
+  }, [idleHint, reduceMotion, hintBtnScale]);
+
+  const hintPulseStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: hintBtnScale.value }],
+  }));
+
   // ─── Новая мозаика («Другая картинка» без наград, «Далее» после победы) ───
   const applyRound = useCallback(
     (nextWord: MosaicImage, nextLevel: MosaicLevel) => {
@@ -583,6 +675,14 @@ export default function MosaicScreen() {
       levelRef.current = nextLevel;
       celebratingRef.current = false;
       dropTokenRef.current = -1;
+      // новый раунд гасит подсказку, серию промахов, кулдаун и пульс кнопки 💡
+      lastWrongPieceRef.current = null;
+      wrongStreakRef.current = 0;
+      roundTokenRef.current += 1;
+      setHintCooldown(false);
+      cancelAnimation(hintBtnScale);
+      hintBtnScale.value = 1;
+      resetIdle();
       pieceStartRef.current = null;
       dragTX.value = 0;
       dragTY.value = 0;
@@ -597,7 +697,7 @@ export default function MosaicScreen() {
       setNextLevel(null);
       setLevelUpTo(null);
     },
-    [dragLock, dragTX, dragTY, dragScale],
+    [dragLock, dragTX, dragTY, dragScale, resetIdle, hintBtnScale],
   );
 
   /** Следующая картинка: случайная, без повтора текущей и последних трёх */
@@ -628,15 +728,25 @@ export default function MosaicScreen() {
     startNewRound(levelRef.current);
   }, [startNewRound]);
 
-  /** 💡 — бесплатная подсказка: золотой пульс кусочка и его ячейки */
+  /** 💡 — бесплатная подсказка: золотой пульс кусочка и его ячейки.
+   *  Цель — по правилу: промах последних 6 с (если ещё не поставлен), иначе
+   *  кусочек с минимальным id (детерминированно). Кнопка — кулдаун 3 с,
+   *  озвучка фразы не обрывается */
   const handleHint = useCallback(() => {
-    if (celebratingRef.current || dragLockJsRef.current >= 0) return;
+    if (celebratingRef.current || hintCooldown || dragLockJsRef.current >= 0) return;
     const free: number[] = [];
     placedRef.current.forEach((p, i) => {
       if (!p) free.push(i);
     });
     if (free.length === 0) return;
-    const id = free[Math.floor(Math.random() * free.length)];
+    const last = lastWrongPieceRef.current;
+    const id =
+      last && !placedRef.current[last.id] && Date.now() - last.at < WRONG_HINT_WINDOW_MS
+        ? last.id
+        : free[0]; // placedRef обходим по возрастанию → free[0] и есть минимальный id
+    resetIdle();
+    setHintCooldown(true);
+    schedule(() => setHintCooldown(false), HINT_COOLDOWN_MS);
     playSfx('click');
     Speech.stop();
     void playActionSound('etotkusocheksuda').then((played) => {
@@ -645,8 +755,8 @@ export default function MosaicScreen() {
       }
     });
     setHintId(id);
-    schedule(() => setHintId((prev) => (prev === id ? null : prev)), 2600);
-  }, [schedule]);
+    schedule(() => setHintId((prev) => (prev === id ? null : prev)), HINT_MS);
+  }, [schedule, hintCooldown, resetIdle]);
 
   // Прогресс + настройки родителя — при каждом входе на экран (этап 5)
   useFocusEffect(
@@ -691,6 +801,16 @@ export default function MosaicScreen() {
         dragScale.value = 1;
         setDrag(null);
         setHintId(null);
+        // сброс подсказочных веток: консоль экрана чиста и на входе
+        lastWrongPieceRef.current = null;
+        wrongStreakRef.current = 0;
+        roundTokenRef.current += 1;
+        setHintCooldown(false);
+        setIdleHint(false);
+        if (idleTimerRef.current !== null) {
+          clearTimeout(idleTimerRef.current);
+          idleTimerRef.current = null;
+        }
       };
     }, [applyRound, dragLock, dragTX, dragTY, dragScale]),
   );
@@ -735,7 +855,9 @@ export default function MosaicScreen() {
     (id: number) => {
       dragLockJsRef.current = id;
       Haptics.selectionAsync().catch(() => {});
-      setHintId(id);
+      // АВТО-ПОДСВЕТКИ НЕТ: правильная ячейка не выдаётся на захвате,
+      // подсветка — только по явному нажатию 💡 (handleHint)
+      resetIdle();
       pieceStartRef.current = null;
       dropTokenRef.current = -1;
 
@@ -754,10 +876,12 @@ export default function MosaicScreen() {
         });
       });
     },
-    [],
+    [resetIdle],
   );
 
-  /** Завершить перетаскивание: летящий кусочек убрать, блокировку снять */
+  /** Завершить перетаскивание: летящий кусочек убрать, блокировку снять.
+   *  Подсказку 💡 намеренно НЕ гасим здесь — ребёнок мог нажать её во время
+   *  перетаскивания; гасится по таймеру, в applyRound и в cleanup */
   const endDrag = useCallback(() => {
     dragLock.value = -1;
     dragLockJsRef.current = -1;
@@ -767,7 +891,6 @@ export default function MosaicScreen() {
     dragTY.value = 0;
     dragScale.value = 1;
     setDrag(null);
-    setHintId(null);
   }, [dragLock, dragTX, dragTY, dragScale]);
 
   /** Все куски на месте → победа: фанфары, конфетти, голос, награда, карточка */
@@ -845,19 +968,38 @@ export default function MosaicScreen() {
       placedRef.current = nextPlaced;
       setPlaced(nextPlaced);
       setShuffled((prev) => prev.filter((p) => p.id !== id));
+      // успех сбрасывает серию промахов и «последний промах» для 💡
+      lastWrongPieceRef.current = null;
+      wrongStreakRef.current = 0;
+      resetIdle();
+      // объявление для VoiceOver/TalkBack — ровно одно на постановку
+      AccessibilityInfo.announceForAccessibility(
+        `Кусочек на месте, ${nextPlaced.filter(Boolean).length} из ${nextPlaced.length}`,
+      );
       endDrag();
       if (nextPlaced.every(Boolean)) {
         handleWin();
       }
     },
-    [endDrag, handleWin],
+    [endDrag, handleWin, resetIdle],
   );
 
   /** Отпустил далеко / в чужую — мягкий возврат в лоток (звук «клик», не «ошибка») */
   const returnHome = useCallback(
     (id: number, softSound: boolean) => {
       if (dragLockJsRef.current !== id) return;
-      if (softSound) playSfx('click');
+      if (softSound) {
+        playSfx('click');
+        // Промах «запоминается»: 6 с нажатие 💡 подскажет именно этот кусочек
+        lastWrongPieceRef.current = { id, at: Date.now() };
+        wrongStreakRef.current += 1;
+        if (wrongStreakRef.current === 2) {
+          // 2 промаха подряд — мягкий намёк: одно «дыхание» кнопки 💡, без голоса.
+          // Ячейку НЕ подсвечиваем: подсветка — только по нажатию 💡
+          triggerHintBreath();
+        }
+        resetIdle();
+      }
       dropTokenRef.current = id;
       if (reduceMotion) {
         dragScale.value = withTiming(1, { duration: SNAP_MS_REDUCED });
@@ -875,7 +1017,7 @@ export default function MosaicScreen() {
         }, RETURN_SETTLE_MS);
       }
     },
-    [dragTX, dragTY, dragScale, reduceMotion, endDrag, schedule],
+    [dragTX, dragTY, dragScale, reduceMotion, endDrag, schedule, resetIdle, triggerHintBreath],
   );
 
   /** Отмена жеста без onEnd (системный перехват) — тоже убрать кусочек домой */
@@ -996,7 +1138,15 @@ export default function MosaicScreen() {
   /** Пазловые выступы летящего кусочка (бокс больше хоста на 2·tab) */
   const flyTab = drag ? tabDepthFor(drag.size) : 0;
 
+  /** Любое касание содержимого экрана сбрасывает idle-приглашение «нажми 💡».
+   *  Manual не активируется и не мешает Pan-жестам кусочков — только наблюдает */
+  const idleTouchGesture = useMemo(
+    () => Gesture.Manual().runOnJS(true).onTouchesDown(() => resetIdle()),
+    [resetIdle],
+  );
+
   const chipMinW = r.s(r.isSmall ? 52 : 68);
+  const chipMinWr = r.s(r.isSmall ? 44 : 56);
   const chipValueSize = r.isSmall ? 16 : 18;
   const btnSize = r.s(r.isSmall ? 44 : 52);
   // Карточка победы: картинка ~55 % свободной высоты, но с запасом на слово,
@@ -1012,7 +1162,10 @@ export default function MosaicScreen() {
     <GestureHandlerRootView style={styles.root}>
       <GradientBackground>
         <SafeAreaView style={styles.safeArea}>
-          <View ref={rootRef} style={styles.rootView}>
+          {/* Обёртка для idle-сброса: любой тач внутри экрана считается
+              активностью (Manual-жест не мешает Pan-жестам кусочков) */}
+          <GestureDetector gesture={idleTouchGesture}>
+            <View ref={rootRef} style={styles.rootView}>
             {/* Шапка: назад · название · счётчики · другое слово */}
             <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
               <BackButton />
@@ -1042,6 +1195,24 @@ export default function MosaicScreen() {
                   valueSize={chipValueSize}
                   label="Собрано мозаик"
                 />
+                {/* Прогресс раунда: кусочков на холсте из всего количества
+                    (placed.filter(Boolean) — без нового state) и размер мозаики */}
+                <ScoreChip
+                  emoji="🧩"
+                  value={placed.filter(Boolean).length}
+                  suffix={placed.length}
+                  minWidth={chipMinWr}
+                  valueSize={chipValueSize}
+                  label="Кусочков на месте"
+                />
+                <View
+                  style={[styles.chip, { minWidth: chipMinWr }]}
+                  accessibilityLabel={`Уровень: ${level} на ${level}`}
+                >
+                  <Text style={[styles.chipValue, { fontSize: chipValueSize }]}>
+                    {`${level}×${level}`}
+                  </Text>
+                </View>
                 {/* На первой игре подсказка и смена картинки спрятаны (этап 4),
                     а до чтения прогресса не показываем их вовсе — без мигания */}
                 {progressLoaded && !onboarding && (
@@ -1050,12 +1221,18 @@ export default function MosaicScreen() {
                       style={[
                         styles.roundButton,
                         { width: btnSize, height: btnSize, borderRadius: SIZES.radiusRound },
+                        idleHint && reduceMotion && styles.roundButtonIdleOutline,
+                        hintCooldown && styles.roundButtonCooldown,
                       ]}
                       onPress={handleHint}
+                      disabled={hintCooldown}
                       accessibilityRole="button"
                       accessibilityLabel="Подсказка — какой кусочек куда"
+                      accessibilityState={{ disabled: hintCooldown }}
                     >
-                      <Text style={{ fontSize: r.s(r.isSmall ? 20 : 24) }}>💡</Text>
+                      <Reanimated.View style={hintPulseStyle}>
+                        <Text style={{ fontSize: r.s(r.isSmall ? 20 : 24) }}>💡</Text>
+                      </Reanimated.View>
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={[
@@ -1132,6 +1309,7 @@ export default function MosaicScreen() {
                         hinted={hintId === p.id}
                         reduceMotion={reduceMotion}
                         enabled={!winVisible}
+                        winVisible={winVisible}
                         dragLock={dragLock}
                         dragTX={dragTX}
                         dragTY={dragTY}
@@ -1193,7 +1371,8 @@ export default function MosaicScreen() {
                 </Reanimated.View>
               </Reanimated.View>
             )}
-          </View>
+            </View>
+          </GestureDetector>
 
           {/* Конфетти при победе (общий компонент из study) */}
           <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
@@ -1304,6 +1483,13 @@ const styles = StyleSheet.create({
     marginLeft: 6,
     ...SIZES.shadowMd,
   },
+  // Кулдаун 💡: бледная кнопка, тап игнорируется (disabled на Touchable)
+  roundButtonCooldown: { opacity: 0.5 },
+  // reduceMotion-замена пульса на приглашении: статичный золотой контур
+  roundButtonIdleOutline: {
+    borderWidth: 2,
+    borderColor: APP_THEME.accentGold,
+  },
 
   content: {
     flex: 1,
@@ -1369,6 +1555,8 @@ const styles = StyleSheet.create({
   },
   flyPiece: {
     position: 'absolute',
+    // тень «отрывает» летящий кусочек от доски
+    ...SIZES.shadowLg,
   },
 
   // ─── Карточка победы ────────────────────────────────────

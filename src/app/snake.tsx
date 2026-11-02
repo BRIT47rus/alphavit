@@ -60,7 +60,8 @@ import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
 import { LETTER_COLORS } from '../utils/studyColors';
 import { readableTextOn } from '../utils/contrast';
-import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetterSound, playActionSound, stopActionSound, type SoundName } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, playLetterSound, stopLetterSound, playActionSound, stopActionSound, type SoundName } from '../utils/sounds';
+import { playVoiceSequence } from '../utils/voiceSequence';
 import { getActionAudioDuration } from '../utils/actionAudio';
 import * as Haptics from 'expo-haptics';
 import { playLoop, type LoopHandle } from '../utils/audioEngine';
@@ -2338,6 +2339,35 @@ export default function SnakeScreen() {
   const lastTurnHapticAtRef = useRef(0);
   // 3.3: «Кот близко!» озвучивается один раз за раунд (обнуляется в applyRound)
   const catWarnedRef = useRef(false);
+  // Задание раунда — склейка записей (actions/ + bukvi/ + words/). Handle живёт
+  // в ref: его таймеры вне useTimers, поэтому cleanup следит за ним отдельно.
+  const taskVoiceRef = useRef<ReturnType<typeof playVoiceSequence> | null>(null);
+
+  /**
+   * Озвучка задания раунда — одна точка для mount-эффекта и applyRound
+   * (без дублирования склейки). Отменяет предыдущую последовательность и
+   * все голосовые каналы перед новой. Первый раунд — с «Найди букву X»:
+   * action + слово + первая целевая буква отдельным шагом letter.
+   */
+  const speakRoundTask = useCallback((w: GameWord, isFirst: boolean) => {
+    taskVoiceRef.current?.cancel();
+    Speech.stop();
+    stopLetterSound();
+    stopWordSound();
+    stopActionSound();
+    taskVoiceRef.current = playVoiceSequence(
+      isFirst
+        ? [
+            { kind: 'action', key: 'soberislovo' },
+            { kind: 'word', word: w.word },
+            { kind: 'letter', letter: w.word[1] },
+          ]
+        : [
+            { kind: 'action', key: 'soberislovo' },
+            { kind: 'word', word: w.word },
+          ],
+    );
+  }, []);
 
   // ─── Анти-джиттер: движение змейки через shared values ─
   // Тик (frameCallback) кладёт сюда целевые клетки всех сегментов —
@@ -2902,10 +2932,14 @@ export default function SnakeScreen() {
         Speech.stop();
         stopLetterSound();
         stopWordSound();
-        // 3.3: буква «пропевается» веселее (pitch 1.4, rate 1.0).
-        // Файлы в bukvi/ — НАЗВАНИЯ букв («эм»), а тут поётся звук буквы
-        // из слова, поэтому остаётся TTS (решение владельца — см. отчёт).
-        Speech.speak(w.word[next - 1], { language: 'ru-RU', pitch: 1.4, rate: 1.0 });
+        // Буква играется файлом из bukvi/ (имя буквы, решение владельца);
+        // нет записи — TTS-фолбэк. stopLetterSound() перед этим обрывает
+        // предыдущую запись канала
+        void playLetterSound(w.word[next - 1]).then((played) => {
+          if (!played) {
+            Speech.speak(w.word[next - 1], { language: 'ru-RU', pitch: 1.4, rate: 1.0 });
+          }
+        });
         // Следующая буква появляется чуть позже (пусть вспышка проиграет)
         schedule(
           () => {
@@ -3258,24 +3292,14 @@ export default function SnakeScreen() {
       // Этап 4: тихое «шипение» змейки при старте раунда — файл появился
       // (исключение из «руления молча»: это событие старта, не руление).
       playSfx('hiss');
-      Speech.stop();
-      // Правка B: «Найди букву Y» — только при самом первом входе в игру;
-      // в новых раундах ребёнок уже знает правила — говорим только слово
-      Speech.speak(
-        isFirstRoundRef.current
-          ? `Собери слово ${w.word}. Найди букву ${w.word[1]}`
-          : `Собери слово ${w.word}`,
-        {
-          language: 'ru-RU',
-          pitch: 1.1,
-          rate: 0.9,
-        },
-      );
+      // Задание — файлами: «Собери слово» (actions/) + слово (words/),
+      // на первом раунде ещё и первая целевая буква (bukvi/). Файлы в bukvi/
+      // — НАЗВАНИЯ букв («эм», «ка») — выбор владельца (методика letter name).
+      // speakRoundTask гасит предыдущую склейку и каналы перед новой.
+      speakRoundTask(w, isFirstRoundRef.current);
       isFirstRoundRef.current = false;
-      // 3.3: пропеть первую целевую букву веселей (Speech ставит её в очередь)
-      Speech.speak(w.word[1], { language: 'ru-RU', pitch: 1.4, rate: 1.0 });
     },
-    [reduceMotion, snakeEnter, spawnLetter, schedule, GRID, boardSize,
+    [reduceMotion, snakeEnter, spawnLetter, schedule, speakRoundTask, GRID, boardSize,
      segmentTargets, tweenDuration, tickDurationSV, tickAccum, speedMs, animateWeather, cellSize],
   );
 
@@ -4074,6 +4098,9 @@ export default function SnakeScreen() {
       if (!lp) return;
       const ch = w.word[collectedRef.current];
       if (!ch) return;
+      // Динамическая фраза «Ищи букву X» — остаётся TTS: файла с
+      // подстановкой буквы нет, готовый ishibukvu.mp3 («Ищи букву!») без
+      // буквы терял бы информативность для ребёнка (в решениях P1.3).
       Speech.stop(); // не накладываем речь саму на себя
       Speech.speak(`Ищи букву ${ch}`, { language: 'ru-RU', rate: 0.95, pitch: 1.1 });
     }, 5000);
@@ -4213,11 +4240,9 @@ export default function SnakeScreen() {
     // Этап 3: мягкий старт — первый раунд ползёт медленнее (600 мс) и
     // за 2 с разгоняется до штатного (450/380); при reduceMotion — сразу штатно
     if (!reduceMotion) slowStartAtRef.current = Date.now();
-    Speech.speak(`Собери слово ${wordRef.current.word}. Найди букву ${wordRef.current.word[1]}`, {
-      language: 'ru-RU',
-      pitch: 1.1,
-      rate: 0.9,
-    });
+    // Задание раунда файлами — та же склейка, что и в applyRound:
+    // «Собери слово» + слово + «Найди букву X» первого раунда
+    speakRoundTask(wordRef.current, isFirstRoundRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- эффект монтирования
   }, []);
 
@@ -4314,6 +4339,10 @@ export default function SnakeScreen() {
       })();
       return () => {
         setFocused(false);
+        // Голос задания (playVoiceSequence) держит свои таймеры вне useTimers —
+        // гасим последовательность первыми (его cancel глушит каналы и TTS сам)
+        taskVoiceRef.current?.cancel();
+        taskVoiceRef.current = null;
         Speech.stop();
         stopLetterSound();
         stopWordSound();
