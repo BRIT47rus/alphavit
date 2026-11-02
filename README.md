@@ -3,6 +3,16 @@
 **Последнее обновление:** 2026-11-02
 **Статус:** MVP + визуал + адаптивность + реклама + Яндекс SDK + единый стиль (цвета/тени/радиусы — в токенах) + фильтры + стихи. Готов к публикации на Яндекс Игры.
 
+## 🌤 bubbles — фоновые лупы погоды (2026-11-02)
+
+При появлении погоды на «Шариках» играет тихий атмосферный луп из `assets/sounds/weather_*.mp3` (`playLoop` из audioEngine, **не** musicPlayer/SOUND_PARAMS). Отчёт: `docs/bubbles-weather-sound.md`.
+
+- **A:** карта `WEATHER_LOOP_FILES` в `bubbles.tsx` — 5 из 9 погод с файлом (sun/rain/snow/autumn/night), `storm`/`winter`/`fog`/`rainbow` — `null` (тишина; фраза-ярлык `WEATHER_VOICE` и SFX `rainbow` как были)
+- **B/C/D:** `startWeatherLoop`/`stopWeatherLoop` (дедуп по ключу, токен гонит «сменилась погода, пока буфер декодировался» — как в snake); старт при `animateWeather(w)`, стоп при `animateWeather(null)`/`resetWeather`, стоп/старт при паузе-отдыхе-платформенной паузе (`useEffect` на `[overlay, platformPaused, weather?.key]`), стоп в cleanup `useFocusEffect`
+- **Громкость — по замерам Mmax (решение владельца):** та же таблица, что у лупов змейки (`sunny 0.274 / rain 0.852 / snow 0.199 / autumn 0.672 / night 0.153`, цель −28 LUFS) — записи сделаны на разных уровнях, плоская громкость давала рваный фон
+- **snake.tsx не тронут** — там погодные лупы подключены ещё 2026-10-30 (`WEATHER_SOUND_FILES` заполнен)
+- **Проверки:** tsc 0; lint 0 ошибок / 43 warnings (baseline; в bubbles новых нет); jest 68/68; check-env exit 0; export web exit 0 (21 чанк); живой прогон на dist: `weather_night`/`weather_autumn` грузятся и стартуют лупом, пауза→стоп, Продолжить→старт, Назад→стоп
+
 ## 🔡 «Буква потерялась» — фикс по ревью (2026-11-02)
 
 Все пункты P1-1 / P2-1…P2-4 / P3-1…P3-9 / INFO-1 закрыты точечными правками в `src/app/missing-letter.tsx` (10 атомарных коммитов). Отчёт: `docs/missing-letter-fix-2026-11-02.md`.

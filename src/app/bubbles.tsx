@@ -24,6 +24,7 @@ import {
   type Weather,
 } from '../data/bubbles';
 import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
+import { playLoop, type LoopHandle } from '../utils/audioEngine';
 import {
   BASE_FRAME_MS,
   createBubble,
@@ -82,6 +83,38 @@ const WEATHER_VOICE: Record<string, string> = {
   night: 'noch',
   fog: 'tuman',
   rainbow: 'raduga',
+};
+
+/**
+ * Погода → фоновый луп assets/sounds/weather_*.mp3 (5 файлов по 15.000 с,
+ * ffprobe 2026-11-02; те же файлы играют и в snake.tsx). Записаны только
+ * sun/rain/snow/autumn/night — для storm/winter/fog/rainbow файла НЕТ:
+ * null = тишина (остаются фраза-ярлык из WEATHER_VOICE и SFX 'rainbow').
+ */
+const WEATHER_LOOP_FILES: Record<string, number | null> = {
+  sun: require('../../assets/sounds/weather_sunny.mp3'),
+  rain: require('../../assets/sounds/weather_rain.mp3'),
+  snow: require('../../assets/sounds/weather_snow.mp3'),
+  storm: null,
+  winter: null,
+  autumn: require('../../assets/sounds/weather_autumn.mp3'),
+  night: require('../../assets/sounds/weather_night.mp3'),
+  fog: null,
+  rainbow: null,
+};
+
+/**
+ * Громкость лупов — ПО ЗАМЕРУ (Mmax, ffprobe ebur128), та же таблица, что
+ * в snake.tsx: записи владельца сделаны на разных уровнях (rain на ~15 dB
+ * громче night), плоский gain дал бы рваный фон. Цель −28 LUFS Mmax —
+ * тихий фон поверх музыки (playLoop громкость из SOUND_PARAMS не читает).
+ */
+const WEATHER_LOOP_VOLUME: Record<string, number> = {
+  sun: 0.274, // −16.77 → −28
+  rain: 0.852, // −26.61 → −28
+  snow: 0.199, // −13.98 → −28
+  autumn: 0.672, // −24.54 → −28
+  night: 0.153, // −11.72 → −28
 };
 
 type Overlay = 'pause' | 'rest' | null;
@@ -494,6 +527,44 @@ export default function BubblesScreen() {
 
   // ─── ПОГОДА ───────────────────────────────────────────
   /**
+   * Фоновый луп погоды (assets/sounds/weather_*.mp3) через playLoop
+   * audioEngine. Дедуп по ключу: если погода та же и луп жив — не
+   * перезапускаем (эффект пауз зовёт startWeatherLoop на каждый возврат).
+   * Токен гонит «сменилась погода, пока буфер декодировался» —
+   * запоздавший handle гасится и не остается играть на фоне (та же
+   * схема, что у startWeatherSound в snake.tsx).
+   */
+  const weatherLoopRef = useRef<LoopHandle | null>(null);
+  const weatherLoopKeyRef = useRef<string | null>(null);
+  const weatherLoopTokenRef = useRef(0);
+
+  const stopWeatherLoop = useCallback(() => {
+    weatherLoopTokenRef.current++;
+    weatherLoopKeyRef.current = null;
+    weatherLoopRef.current?.stop();
+    weatherLoopRef.current = null;
+  }, []);
+
+  const startWeatherLoop = useCallback((key: string) => {
+    if (weatherLoopKeyRef.current === key && weatherLoopRef.current) return; // уже играет
+    const src = WEATHER_LOOP_FILES[key];
+    const token = ++weatherLoopTokenRef.current;
+    weatherLoopKeyRef.current = key;
+    weatherLoopRef.current?.stop();
+    weatherLoopRef.current = null;
+    if (src == null) return; // файла нет — тишина (фраза-ярлык играет отдельно)
+    void playLoop(src, WEATHER_LOOP_VOLUME[key] ?? 0.08).then((handle) => {
+      if (!handle) return;
+      if (token !== weatherLoopTokenRef.current) {
+        // пока декодировался — погода сменилась / бросили / ушли с экрана
+        handle.stop();
+        return;
+      }
+      weatherLoopRef.current = handle;
+    });
+  }, []);
+
+  /**
    * Плавная смена погоды: эффекты гаснут → фон перетекает → эффекты и интро
    * проявляются. Шаги — через `schedule()` (отменяются при уходе с экрана и
    * при новой смене погоды через weatherSeqRef), сами переходы — Reanimated.
@@ -514,6 +585,12 @@ export default function BubblesScreen() {
         // Радуга — «вау»-погода: короткий звенящий аккорд вторит голосу
         // (файлы rainbows появились 2026-10-30).
         if (w.key === 'rainbow') playSfx('rainbow');
+        // Атмосферный фон погоды (для погод без файла — тихо). Файл есть
+        // только у sun/rain/snow/autumn/night — см. WEATHER_LOOP_FILES.
+        startWeatherLoop(w.key);
+      } else {
+        // Погода гаснет в конце раунда — фон тоже замолкает.
+        stopWeatherLoop();
       }
       weatherFade.value = withTiming(0, { duration: fadeOutMs });
       schedule(() => {
@@ -539,20 +616,34 @@ export default function BubblesScreen() {
         }, 400);
       }, fadeOutMs);
     },
-    [schedule, bgFade, weatherFade, weatherIntro],
+    [schedule, bgFade, weatherFade, weatherIntro, startWeatherLoop, stopWeatherLoop],
   );
 
   const resetWeather = useCallback(() => {
     weatherSeqRef.current++;
     setWeather(null);
     setIntroEmoji(null);
+    stopWeatherLoop();
     cancelAnimation(bgFade);
     cancelAnimation(weatherFade);
     cancelAnimation(weatherIntro);
     bgFade.value = 0;
     weatherFade.value = 0;
     weatherIntro.value = 0;
-  }, [bgFade, weatherFade, weatherIntro]);
+  }, [bgFade, weatherFade, weatherIntro, stopWeatherLoop]);
+
+  const currentWeatherKey = weather?.key;
+  // Луп погоды vs паузы: пауза/отдых/платформенная пауза — стоп; вернулись
+  // к игре — луп той же погоды снова играет. Дедуп по ключу в
+  // startWeatherLoop не даёт перезапускать его зря между рендерами.
+  useEffect(() => {
+    const paused = overlay !== null || platformPaused;
+    if (paused) {
+      stopWeatherLoop();
+    } else if (currentWeatherKey) {
+      startWeatherLoop(currentWeatherKey);
+    }
+  }, [overlay, platformPaused, currentWeatherKey, startWeatherLoop, stopWeatherLoop]);
 
   // ─── ЛОГИКА РАУНДА ────────────────────────────────────
   /** Засчитать один лопнутый цель-шарик; после последнего — новая буква и новый раунд */
@@ -896,6 +987,7 @@ export default function BubblesScreen() {
         popVoiceRef.current = null;
         specialVoiceRef.current?.cancel();
         specialVoiceRef.current = null;
+        stopWeatherLoop();
         Speech.stop();
         clearAll();
         bubblesRef.current = [];
@@ -903,7 +995,7 @@ export default function BubblesScreen() {
         setIsTransitioning(false);
         persistBest(scoreRef.current);
       };
-    }, [clearAll]),
+    }, [clearAll, stopWeatherLoop]),
   );
 
   // Отдых: после длинной сессии предлагаем передохнуть
