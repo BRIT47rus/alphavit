@@ -289,7 +289,10 @@ export default function MissingLetterScreen() {
     const t = setTimeout(() => {
       try {
         if (reactionSource) {
-          reactionPlayer.play();
+          // P3-7: тайпинг expo-video — play(): void, но web-имплементация может
+          // вернуть промис, и AbortError летит в консоль как unhandled rejection.
+          const played = reactionPlayer.play() as unknown as Promise<unknown> | undefined;
+          played?.catch(() => {});
         } else {
           reactionPlayer.pause();
         }
