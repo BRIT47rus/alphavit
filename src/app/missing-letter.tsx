@@ -583,8 +583,12 @@ export default function MissingLetterScreen() {
       // Фраза нового пузла — записью из actions/ (playVoiceSequence глушит
       // каналы и TTS сам). TTS-текст передан как fallback: если файла нет
       // или движок недоступен, звучит прежняя реплика.
+      // kakayabukvapoteralas НЕ используем: внутри записи слышны две фразы
+      // («найди букву» + «какая потерялась», 1.68 с). Диагностика 2026-11-02:
+      // второго вызова на экране нет — двойная фраза в самом mp3. Короткая
+      // poteryalasbukva («Потерялась буква», 1.6 с) звучит одной фразой.
       startVoiceRef.current = playVoiceSequence([
-        { kind: 'action', key: 'kakayabukvapoteralas', fallback: 'Какая буква потерялась?' },
+        { kind: 'action', key: 'poteryalasbukva', fallback: 'Потерялась буква' },
       ]);
     }, rewardMs > 0 ? Math.max(300, rewardMs + 200) : 300);
     // currentMissing в зависимостях: смена пузла задаёт новую случайную позицию,
