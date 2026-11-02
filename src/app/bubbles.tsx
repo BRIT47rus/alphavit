@@ -525,11 +525,15 @@ export default function BubblesScreen() {
   // ─── ПОГОДА ───────────────────────────────────────────
   /**
    * Фоновый луп погоды (assets/sounds/weather_*.mp3) через playLoop
-   * audioEngine. Дедуп по ключу: если погода та же и луп жив — не
-   * перезапускаем (эффект пауз зовёт startWeatherLoop на каждый возврат).
-   * Токен гонит «сменилась погода, пока буфер декодировался» —
-   * запоздавший handle гасится и не остается играть на фоне (та же
-   * схема, что у startWeatherSound в snake.tsx).
+   * audioEngine. Дедуп строго по ключу: пока погода не сменилась, повторный
+   * вызов (эффект пауз, возврат фокуса) ничего не делает — раньше
+   * animateWeather и эффект пауз могли стартовать второй playLoop, и фонов
+   * играли два.
+   * Токен гонит «сменилась погода, пока буфер декодировался» — запоздавший
+   * handle гасится и не остается играть на фоне (та же схема, что у
+   * startWeatherSound в snake.tsx). Если playLoop вернул null (пауза,
+   * свёрнутая вкладка, тумблер звука) ключ освобождается — следующий вызов
+   * сможет повторить попытку.
    */
   const weatherLoopRef = useRef<LoopHandle | null>(null);
   const weatherLoopKeyRef = useRef<string | null>(null);
@@ -543,7 +547,7 @@ export default function BubblesScreen() {
   }, []);
 
   const startWeatherLoop = useCallback((key: string) => {
-    if (weatherLoopKeyRef.current === key && weatherLoopRef.current) return; // уже играет
+    if (weatherLoopKeyRef.current === key) return; // эта погода уже стартует/играет
     const src = WEATHER_LOOP_FILES[key];
     const token = ++weatherLoopTokenRef.current;
     weatherLoopKeyRef.current = key;
@@ -551,7 +555,12 @@ export default function BubblesScreen() {
     weatherLoopRef.current = null;
     if (src == null) return; // файла нет — тишина (фраза-ярлык играет отдельно)
     void playLoop(src, WEATHER_LOOP_VOLUME[key] ?? 0.08).then((handle) => {
-      if (!handle) return;
+      if (!handle) {
+        // движок недоступен / реклама / фон / тумблер звука — вернём ключ,
+        // чтобы следующий startWeatherLoop смог повторить попытку
+        if (token === weatherLoopTokenRef.current) weatherLoopKeyRef.current = null;
+        return;
+      }
       if (token !== weatherLoopTokenRef.current) {
         // пока декодировался — погода сменилась / бросили / ушли с экрана
         handle.stop();
