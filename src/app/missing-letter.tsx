@@ -36,6 +36,7 @@ import Reanimated, {
 } from 'react-native-reanimated';
 import { addStars, getStars, getBestScores, incrementBestScore, updateBestScore } from '../utils/storage';
 import { getWordDuration } from '../utils/letterAudio';
+import { ACTION_DURATIONS_MS } from '../utils/actionAudio';
 import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 
 // ─── Слова: пропущена одна буква ────────────────────────
@@ -714,7 +715,8 @@ export default function MissingLetterScreen() {
                 Speech.speak('Три подряд!', { language: 'ru-RU', pitch: 1.3, rate: 1.0 });
               }
             });
-          }, 300);
+            // P2-1: похвала серии после конца «Молодца» (molodec, 0.96 с), не поверх него
+          }, 100 + (ACTION_DURATIONS_MS['molodec'] ?? 960) + 150);
         } else if (newStreak === 5) {
           schedule(() => {
             void playActionSound('pyatpodryad').then((played) => {
@@ -724,7 +726,8 @@ export default function MissingLetterScreen() {
             });
             addStars(1);
             setConfettiTrigger((c) => c + 1);
-          }, 300);
+            // P2-1: после конца «Молодца»
+          }, 100 + (ACTION_DURATIONS_MS['molodec'] ?? 960) + 150);
         } else if (newStreak === 10) {
           schedule(() => {
             void playActionSound('desyattigenii').then((played) => {
@@ -734,7 +737,8 @@ export default function MissingLetterScreen() {
             });
             addStars(2);
             setConfettiTrigger((c) => c + 1);
-          }, 300);
+            // P2-1: после конца «Молодца»
+          }, 100 + (ACTION_DURATIONS_MS['molodec'] ?? 960) + 150);
         }
 
         letterScale.setValue(0);
@@ -878,7 +882,8 @@ export default function MissingLetterScreen() {
               },
               { kind: 'letter', letter: correctLetter },
             ]);
-          }, 600);
+            // P2-2: подсказка после конца «Не так» (netak, 1.04 с) — раньше обрывалась на 0.58 с
+          }, (ACTION_DURATIONS_MS['netak'] ?? 1040) + 150);
         }
       }
     },
