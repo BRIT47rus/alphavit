@@ -639,17 +639,17 @@ export default function BubblesScreen() {
   }, [bgFade, weatherFade, weatherIntro, stopWeatherLoop]);
 
   const currentWeatherKey = weather?.key;
-  // Луп погоды vs паузы: пауза/отдых/платформенная пауза — стоп; вернулись
-  // к игре — луп той же погоды снова играет. Дедуп по ключу в
+  // Луп погоды vs паузы: пауза/отдых/платформенная пауза/коллекция — стоп;
+  // вернулись к игре — луп той же погоды снова играет. Дедуп по ключу в
   // startWeatherLoop не даёт перезапускать его зря между рендерами.
   useEffect(() => {
-    const paused = overlay !== null || platformPaused;
+    const paused = overlay !== null || platformPaused || collectionOpen;
     if (paused) {
       stopWeatherLoop();
     } else if (currentWeatherKey) {
       startWeatherLoop(currentWeatherKey);
     }
-  }, [overlay, platformPaused, currentWeatherKey, startWeatherLoop, stopWeatherLoop]);
+  }, [overlay, platformPaused, collectionOpen, currentWeatherKey, startWeatherLoop, stopWeatherLoop]);
 
   // ─── ЛОГИКА РАУНДА ────────────────────────────────────
   /** Засчитать один лопнутый цель-шарик; после последнего — новая буква и новый раунд */
