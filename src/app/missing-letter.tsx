@@ -201,6 +201,12 @@ export default function MissingLetterScreen() {
   // буква): cleanup экрана их отменяет, чтобы фраза не дочитывалась в меню.
   const startVoiceRef = useRef<VoiceSequenceHandle | null>(null);
   const hintVoiceRef = useRef<VoiceSequenceHandle | null>(null);
+  // Живые ссылки для PanResponder (P1-1 ревью 2026-11-02): PanResponder создаётся
+  // один раз и замыкает значения первого рендера, поэтому goNextPuzzle / reduceMotion /
+  // showSummary читаем из refs — актуальные на момент свайпа.
+  const goNextRef = useRef<() => void>(() => {});
+  const reduceMotionRef = useRef(reduceMotion);
+  const showSummaryRef = useRef(showSummary);
 
   // ─── Reanimated shared values для новых анимаций ─────
   // Прогресс-бар до следующей звезды (задача 3)
@@ -225,7 +231,8 @@ export default function MissingLetterScreen() {
         return Math.abs(gestureState.dx) > 30;
       },
       onPanResponderMove: (_, gestureState) => {
-        if (!reduceMotion) {
+        // P1-1: через ref — замыкание PanResponder держит reduceMotion первого рендера
+        if (!reduceMotionRef.current) {
           swipeTranslateX.value = gestureState.dx;
         }
       },
@@ -234,7 +241,8 @@ export default function MissingLetterScreen() {
           // Свайп достаточно длинный — переходим к следующему пузлу
           if (!navigatingRef.current) {
             playSfx('click');
-            goNextPuzzle();
+            // P1-1: goNextPuzzle из замыкания первого рендера всегда листал с индекса 0
+            goNextRef.current();
           }
         }
         // Возвращаем эмодзи на место
@@ -608,6 +616,18 @@ export default function MissingLetterScreen() {
     clearReactionTimers();
     setReactionVideo(null);
   }, [puzzleIndex, clearReactionTimers, shuffledPuzzles]);
+
+  // Синхронизация refs для PanResponder и guard'ов (P1-1, P2-3, P3-9): PanResponder
+  // замыкает refs-объекты (стабильные), значения здесь догоняют до актуальных.
+  useEffect(() => {
+    reduceMotionRef.current = reduceMotion;
+  }, [reduceMotion]);
+  useEffect(() => {
+    showSummaryRef.current = showSummary;
+  }, [showSummary]);
+  useEffect(() => {
+    goNextRef.current = goNextPuzzle;
+  }, [goNextPuzzle]);
 
   // Пульсация правильного варианта scale 1 → 1.15 → 1, три цикла
   // (общая для авто-подсказки после 2 ошибок и для кнопки 💡)
