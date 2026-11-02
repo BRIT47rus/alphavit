@@ -909,6 +909,8 @@ export default function BubblesScreen() {
         hitsRef.current = 0;
       }
       resetWeather();
+      // Новый раунд — новые шарики полного размера: осеннее сжатие придёт заново
+      autumnAppliedRef.current = false;
       alphabetIndexRef.current = 0;
       const t = randomTargetLetter(m);
       targetRef.current = t;
@@ -1030,9 +1032,18 @@ export default function BubblesScreen() {
     return () => clearInterval(interval);
   }, [reduceMotion, addPopEffect]);
 
-  // Осень: шарики уменьшаются на 20% и становятся тёплыми
+  // Осень: шарики уменьшаются на 20% и становятся тёплыми.
+  // Флаг — чтобы повторный вход в осень не умножал 0.8 на 0.8 (0.64×):
+  // эффект срабатывает на каждый рендер [weather], а объект Weather —
+  // один и тот же из WEATHERS.
+  const autumnAppliedRef = useRef(false);
   useEffect(() => {
-    if (weather?.key !== 'autumn') return;
+    if (weather?.key !== 'autumn') {
+      autumnAppliedRef.current = false; // ушли из осени — следующий вход применит снова
+      return;
+    }
+    if (autumnAppliedRef.current) return; // уже применили — не накапливаем
+    autumnAppliedRef.current = true;
     const warmColors = [
       APP_THEME.accentTangerine,
       APP_THEME.accentDeepOrange,
