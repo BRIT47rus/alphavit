@@ -51,7 +51,7 @@ import ReAnimated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { Animated, Easing, PanResponder, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { PanResponder, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 /** Порядок букв для режима «А→Я» */
 const ALPHABET_ORDER = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'.split('');

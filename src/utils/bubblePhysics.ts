@@ -16,15 +16,9 @@ export type Bubble = {
   vx: number;
   vy: number;
   pos: Animated.ValueXY;
-  opacity: Animated.Value;
-  scale: Animated.Value;
   isPopping: boolean;
   size: number;
   type: BubbleType;
-  /** Моргание глаз (0 — открыты, 1 — закрыты) */
-  blink: Animated.Value;
-  /** Эффект появления уже проигран (чтобы не мигал при удалении соседей) */
-  entered: boolean;
   /** Какую погоду покажет волшебный квадрат */
   magicWeather?: Weather;
   /** Скорость всплытия для молнии (положительное значение, применяется как -vy) */
@@ -133,13 +127,9 @@ export function createBubble(o: SpawnOptions): Bubble {
     vx: Math.cos(angle) * speed,
     vy: Math.sin(angle) * speed,
     pos: new Animated.ValueXY({ x, y }),
-    opacity: new Animated.Value(0),
-    scale: new Animated.Value(1),
     isPopping: false,
     size,
     type,
-    blink: new Animated.Value(0),
-    entered: false,
   };
 }
 

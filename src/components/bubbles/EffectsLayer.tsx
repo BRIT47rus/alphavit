@@ -5,7 +5,6 @@ import ReAnimated, {
   withTiming,
   withDelay,
   withSequence,
-  withSpring,
   withRepeat,
   useAnimatedStyle,
   interpolate,
