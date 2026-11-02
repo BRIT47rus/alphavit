@@ -194,6 +194,9 @@ export default function MissingLetterScreen() {
   const r = useResponsive();
   const reduceMotion = useReduceMotion();
 
+  // Случайный порядок пузлов на каждую сессию: первая карточка не всегда КОТ.
+  // shuffle живёт здесь же (используется ещё и для вариантов ответа).
+  const [shuffledPuzzles] = useState(() => shuffle(PUZZLES));
   const [puzzleIndex, setPuzzleIndex] = useState(0);
   const [options, setOptions] = useState<Option[]>([]);
   const [solved, setSolved] = useState(false);
@@ -224,11 +227,11 @@ export default function MissingLetterScreen() {
   // Индекс пропущенной буквы выбирается случайно при каждом показе пузла —
   // иначе ребёнок запоминает, что пропуск всегда в одном месте.
   const [currentMissing, setCurrentMissing] = useState(() =>
-    Math.floor(Math.random() * PUZZLES[0].word.length),
+    Math.floor(Math.random() * shuffledPuzzles[0].word.length),
   );
 
-  const puzzle = PUZZLES[puzzleIndex];
-  // correctLetter зависит от currentMissing, а не от puzzle.missingIndex
+  const puzzle = shuffledPuzzles[puzzleIndex];
+  // correctLetter зависит от случайного currentMissing (пропуск каждый раз в новом месте).
   const correctLetter = puzzle.word[currentMissing];
 
   const shakeAnims = useRef<{ [key: number]: Animated.Value }>({});
@@ -649,8 +652,8 @@ export default function MissingLetterScreen() {
   // позицию пропуска, чтобы ребёнок не привыкал к «_» на одном и том же месте.
   // Оба стейта обновляются синхронно — кадр «старая позиция на новом слове» не появится.
   const goNextPuzzle = useCallback(() => {
-    const next = (puzzleIndex + 1) % PUZZLES.length;
-    setCurrentMissing(Math.floor(Math.random() * PUZZLES[next].word.length));
+    const next = (puzzleIndex + 1) % shuffledPuzzles.length;
+    setCurrentMissing(Math.floor(Math.random() * shuffledPuzzles[next].word.length));
     setPuzzleIndex(next);
     // сброс видео-реакции при переходе к следующему пузлу
     clearReactionTimers();
