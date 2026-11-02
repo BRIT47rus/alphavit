@@ -585,6 +585,9 @@ export default function MissingLetterScreen() {
     // Для TTS-слов (нет в WORD_DURATIONS_MS) — прежние 300 мс: TTS-очередь
     // фразу не рвёт. Переход к следующему пузлу (картинка) не двигаем —
     // меняется только пауза до голосовой фразы, аудио-слово успевает договорить.
+    // Слово стартует на 1100, переход на 2400 — фраза после конца слова:
+    // 1100 + dur + 200 - 2400 = max(300, dur - 1100) (P2-4, rev. 2026-11-02).
+    // Для dur 500–1360 → 300; для dur 1500 → 400 (тишина 300–400 мс вместо 1500).
     const rewardMs = rewardWordRef.current ? getWordDuration(rewardWordRef.current) ?? 0 : 0;
     rewardWordRef.current = '';
     schedule(() => {
@@ -604,7 +607,7 @@ export default function MissingLetterScreen() {
       startVoiceRef.current = playVoiceSequence([
         { kind: 'action', key: 'poteryalasbukva', fallback: 'Потерялась буква' },
       ]);
-    }, rewardMs > 0 ? Math.max(300, rewardMs + 200) : 300);
+    }, rewardMs > 0 ? Math.max(300, rewardMs - 1100) : 300);
     // currentMissing в зависимостях: смена пузла задаёт новую случайную позицию,
     // а с ней пересобираются варианты (correctLetter считается от currentMissing).
   }, [puzzleIndex, currentMissing, correctLetter, puzzle.distractors, letterScale, schedule, clearReactionTimers]);
