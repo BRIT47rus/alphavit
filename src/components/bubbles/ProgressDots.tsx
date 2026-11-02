@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, Platform, StyleSheet, View } from 'react-native';
 import { APP_THEME } from '../../utils/theme';
 
 type Props = {
@@ -43,12 +43,18 @@ function Dot({ on, size, reduceMotion }: { on: boolean; size: number; reduceMoti
 
 /** Прогресс раунда: точки заполняются зелёным и «пружинят» при заполнении */
 export default function ProgressDots({ total, filled, size, gap, reduceMotion, accessibilityLabel }: Props) {
+  // RNW 0.21 мапит на aria-valuenow/max только флат-пропсы
+  // (accessibilityValueMax/Now); объектная accessibilityValue — нативный API.
+  const valueProps =
+    Platform.OS === 'web'
+      ? { accessibilityValueMin: 0, accessibilityValueMax: total, accessibilityValueNow: filled }
+      : { accessibilityValue: { min: 0, max: total, now: filled } };
   return (
     <View
       style={[styles.row, { gap }]}
       accessibilityRole="progressbar"
       accessibilityLabel={accessibilityLabel}
-      accessibilityValue={{ min: 0, max: total, now: filled }}
+      {...valueProps}
     >
       {Array.from({ length: total }, (_, i) => (
         <Dot key={i} on={i < filled} size={size} reduceMotion={reduceMotion} />
