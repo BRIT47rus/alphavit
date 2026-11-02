@@ -591,6 +591,9 @@ export default function MissingLetterScreen() {
       // Запись слова к этому моменту доиграла (она длиннее паузы) — канал
       // слов глушим только после паузы: раньше глушили раньше времени.
       if (rewardMs === 0) stopWordSound();
+      // P2-3: финальная модалка открыта (showSummaryRef) — фразу нового пузла
+      // не играем, иначе она обрывает «Ура! Ты угадал десять слов!»
+      if (showSummaryRef.current) return;
       // Фраза нового пузла — записью из actions/ (playVoiceSequence глушит
       // каналы и TTS сам). TTS-текст передан как fallback: если файла нет
       // или движок недоступен, звучит прежняя реплика.
@@ -816,6 +819,10 @@ export default function MissingLetterScreen() {
 
           // Финальная модалка после 10 правильных (задача 9)
           if (newSessionCount === 10) {
+            // P2-3: синхронно ставим ref ДО schedule(goNextPuzzle, 2400) — иначе
+            // init-эффект нового пузла (2400) увидит showSummaryRef = false и
+            // запустит фразу нового пузла поверх «Ура!» (обрыв через 200 мс).
+            showSummaryRef.current = true;
             schedule(() => {
               setShowSummary(true);
               void playActionSound('uratiugadaldesyatslov').then((played) => {
@@ -828,7 +835,9 @@ export default function MissingLetterScreen() {
                 }
               });
               setConfettiTrigger((c) => c + 1);
-            }, 2500);
+              // P2-3: 2200 вместо 2500 — «Ура!» (2.8 с, старт 2500) доигрывает
+              // целиком, т.к. фразу нового пузла init-эффект не играет
+            }, 2200);
           }
         })();
 
@@ -1387,6 +1396,8 @@ export default function MissingLetterScreen() {
                   style={[styles.modalButton, styles.modalButtonPrimary]}
                   onPress={() => {
                     setShowSummary(false);
+                    // P2-3/C3: сбрасываем ref до эффекта — следующая фраза пузла должна играть
+                    showSummaryRef.current = false;
                     setSessionCount(0);
                     setStreak(0);
                   }}
