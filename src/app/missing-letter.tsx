@@ -44,7 +44,6 @@ import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSeque
 type Puzzle = {
   emoji: string | number;
   word: string;
-  missingIndex: number;
   distractors: string[];
 };
 
@@ -53,63 +52,63 @@ type Puzzle = {
 // как fallback (рендер выбран по typeof). Помечены TODO.
 const PUZZLES: Puzzle[] = [
   // ─── Животные ────────────────────────────────────────
-  { emoji: require('../../assets/images/words/k2.jpg'), word: 'КОТ', missingIndex: 0, distractors: ['Р', 'М', 'Т'] }, // Кот
-  { emoji: '🦊', word: 'ЛИСА', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Лиса»
-  { emoji: require('../../assets/images/words/v2.jpg'), word: 'ВОЛК', missingIndex: 0, distractors: ['М', 'Н', 'Р'] }, // Волк
-  { emoji: require('../../assets/images/words/z2.jpg'), word: 'ЗАЯЦ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // Заяц
-  { emoji: require('../../assets/images/words/m2.jpg'), word: 'МЕДВЕДЬ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // Медведь
-  { emoji: require('../../assets/images/words/t1.jpg'), word: 'ТИГР', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // Тигр
-  { emoji: require('../../assets/images/words/c1.jpg'), word: 'СЛОН', missingIndex: 0, distractors: ['М', 'Н', 'Р'] }, // Слон
-  { emoji: require('../../assets/images/words/je1.jpeg'), word: 'ЖИРАФ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // Жираф
-  { emoji: require('../../assets/images/words/z1.jpg'), word: 'ЗЕБРА', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // Зебра
-  { emoji: '🐼', word: 'ПАНДА', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Панда»
-  { emoji: '🐒', word: 'ОБЕЗЬЯНА', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Обезьяна»
+  { emoji: require('../../assets/images/words/k2.jpg'), word: 'КОТ', distractors: ['Р', 'М', 'Т'] }, // Кот
+  { emoji: '🦊', word: 'ЛИСА', distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Лиса»
+  { emoji: require('../../assets/images/words/v2.jpg'), word: 'ВОЛК', distractors: ['М', 'Н', 'Р'] }, // Волк
+  { emoji: require('../../assets/images/words/z2.jpg'), word: 'ЗАЯЦ', distractors: ['О', 'У', 'Ы'] }, // Заяц
+  { emoji: require('../../assets/images/words/m2.jpg'), word: 'МЕДВЕДЬ', distractors: ['О', 'У', 'Ы'] }, // Медведь
+  { emoji: require('../../assets/images/words/t1.jpg'), word: 'ТИГР', distractors: ['О', 'У', 'Ы'] }, // Тигр
+  { emoji: require('../../assets/images/words/c1.jpg'), word: 'СЛОН', distractors: ['М', 'Н', 'Р'] }, // Слон
+  { emoji: require('../../assets/images/words/je1.jpeg'), word: 'ЖИРАФ', distractors: ['О', 'У', 'Ы'] }, // Жираф
+  { emoji: require('../../assets/images/words/z1.jpg'), word: 'ЗЕБРА', distractors: ['О', 'У', 'Ы'] }, // Зебра
+  { emoji: '🐼', word: 'ПАНДА', distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Панда»
+  { emoji: '🐒', word: 'ОБЕЗЬЯНА', distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Обезьяна»
 
   // ─── Еда ─────────────────────────────────────────────
-  { emoji: '🧀', word: 'СЫР', missingIndex: 0, distractors: ['М', 'Н', 'Р'] }, // TODO: нет картинки «Сыр»
-  { emoji: require('../../assets/images/words/h1.jpg'), word: 'ХЛЕБ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // Хлеб
-  { emoji: require('../../assets/images/words/t2.jpg'), word: 'ТОРТ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // Торт
-  { emoji: '🍕', word: 'ПИЦЦА', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Пицца»
-  { emoji: require('../../assets/images/words/ya1.jpg'), word: 'ЯБЛОКО', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // Яблоко
-  { emoji: require('../../assets/images/words/b1.jpg'), word: 'БАНАН', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // Банан
-  { emoji: '🥕', word: 'МОРКОВЬ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Морковь»
-  { emoji: require('../../assets/images/words/a1.jpg'), word: 'АРБУЗ', missingIndex: 0, distractors: ['О', 'У', 'И'] }, // Арбуз
+  { emoji: '🧀', word: 'СЫР', distractors: ['М', 'Н', 'Р'] }, // TODO: нет картинки «Сыр»
+  { emoji: require('../../assets/images/words/h1.jpg'), word: 'ХЛЕБ', distractors: ['О', 'У', 'Ы'] }, // Хлеб
+  { emoji: require('../../assets/images/words/t2.jpg'), word: 'ТОРТ', distractors: ['О', 'У', 'Ы'] }, // Торт
+  { emoji: '🍕', word: 'ПИЦЦА', distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Пицца»
+  { emoji: require('../../assets/images/words/ya1.jpg'), word: 'ЯБЛОКО', distractors: ['О', 'У', 'Ы'] }, // Яблоко
+  { emoji: require('../../assets/images/words/b1.jpg'), word: 'БАНАН', distractors: ['О', 'У', 'Ы'] }, // Банан
+  { emoji: '🥕', word: 'МОРКОВЬ', distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Морковь»
+  { emoji: require('../../assets/images/words/a1.jpg'), word: 'АРБУЗ', distractors: ['О', 'У', 'И'] }, // Арбуз
 
   // ─── Природа ─────────────────────────────────────────
-  { emoji: '🌲', word: 'ЛЕС', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Лес» (d3.jpeg — «Дерево», не подходит)
-  { emoji: '⛰️', word: 'ГОРА', missingIndex: 0, distractors: ['О', 'У', 'И'] }, // TODO: нет картинки «Гора»
-  { emoji: '🏞️', word: 'РЕКА', missingIndex: 0, distractors: ['Н', 'М', 'Т'] }, // TODO: нет картинки «Река»
-  { emoji: '☀️', word: 'СОЛНЦЕ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Солнце»
-  { emoji: '🌙', word: 'ЛУНА', missingIndex: 0, distractors: ['М', 'Н', 'Р'] }, // TODO: нет картинки «Луна»
-  { emoji: '⭐', word: 'ЗВЕЗДА', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Звезда»
-  { emoji: require('../../assets/images/words/o1.jpg'), word: 'ОБЛАКО', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // Облако
-  { emoji: '❄️', word: 'СНЕГ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Снег»
+  { emoji: '🌲', word: 'ЛЕС', distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Лес» (d3.jpeg — «Дерево», не подходит)
+  { emoji: '⛰️', word: 'ГОРА', distractors: ['О', 'У', 'И'] }, // TODO: нет картинки «Гора»
+  { emoji: '🏞️', word: 'РЕКА', distractors: ['Н', 'М', 'Т'] }, // TODO: нет картинки «Река»
+  { emoji: '☀️', word: 'СОЛНЦЕ', distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Солнце»
+  { emoji: '🌙', word: 'ЛУНА', distractors: ['М', 'Н', 'Р'] }, // TODO: нет картинки «Луна»
+  { emoji: '⭐', word: 'ЗВЕЗДА', distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Звезда»
+  { emoji: require('../../assets/images/words/o1.jpg'), word: 'ОБЛАКО', distractors: ['О', 'У', 'Ы'] }, // Облако
+  { emoji: '❄️', word: 'СНЕГ', distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Снег»
 
   // ─── Техника ─────────────────────────────────────────
-  { emoji: '🚗', word: 'МАШИНА', missingIndex: 0, distractors: ['О', 'У', 'Е'] }, // TODO: нет картинки «Машина»
-  { emoji: '🚂', word: 'ПОЕЗД', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Поезд»
-  { emoji: require('../../assets/images/words/c4.jpg'), word: 'САМОЛЁТ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // Самолёт
-  { emoji: require('../../assets/images/words/r3.jpg'), word: 'РАКЕТА', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // Ракета
-  { emoji: '🤖', word: 'РОБОТ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Робот»
-  { emoji: '📱', word: 'ТЕЛЕФОН', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Телефон»
+  { emoji: '🚗', word: 'МАШИНА', distractors: ['О', 'У', 'Е'] }, // TODO: нет картинки «Машина»
+  { emoji: '🚂', word: 'ПОЕЗД', distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Поезд»
+  { emoji: require('../../assets/images/words/c4.jpg'), word: 'САМОЛЁТ', distractors: ['О', 'У', 'Ы'] }, // Самолёт
+  { emoji: require('../../assets/images/words/r3.jpg'), word: 'РАКЕТА', distractors: ['О', 'У', 'Ы'] }, // Ракета
+  { emoji: '🤖', word: 'РОБОТ', distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Робот»
+  { emoji: '📱', word: 'ТЕЛЕФОН', distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Телефон»
 
   // ─── Дом ─────────────────────────────────────────────
-  { emoji: require('../../assets/images/words/d1.jpeg'), word: 'ДОМ', missingIndex: 0, distractors: ['О', 'М', 'К'] }, // Дом
-  { emoji: '🪑', word: 'СТУЛ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Стул»
-  { emoji: '🛏️', word: 'КРОВАТЬ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Кровать»
-  { emoji: '🪟', word: 'ОКНО', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Окно»
-  { emoji: '🚪', word: 'ДВЕРЬ', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Дверь»
+  { emoji: require('../../assets/images/words/d1.jpeg'), word: 'ДОМ', distractors: ['О', 'М', 'К'] }, // Дом
+  { emoji: '🪑', word: 'СТУЛ', distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Стул»
+  { emoji: '🛏️', word: 'КРОВАТЬ', distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Кровать»
+  { emoji: '🪟', word: 'ОКНО', distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Окно»
+  { emoji: '🚪', word: 'ДВЕРЬ', distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Дверь»
 
   // ─── Разное ──────────────────────────────────────────
-  { emoji: require('../../assets/images/words/ye2.jpg'), word: 'ЕЛЬ', missingIndex: 0, distractors: ['Э', 'И', 'Ю'] }, // Ёлка — та же хвойная ёлочка
-  { emoji: require('../../assets/images/words/r1.jpg'), word: 'РЫБА', missingIndex: 0, distractors: ['Л', 'М', 'С'] }, // Рыба
-  { emoji: require('../../assets/images/words/k1.jpg'), word: 'КОРОВА', missingIndex: 0, distractors: ['Л', 'М', 'Н'] }, // Корова
-  { emoji: '🥛', word: 'МОЛОКО', missingIndex: 0, distractors: ['А', 'У', 'Ы'] }, // TODO: нет картинки «Молоко»
-  { emoji: '🐔', word: 'КУРИЦА', missingIndex: 0, distractors: ['Л', 'М', 'Н'] }, // TODO: p2.jpg — «Петух», не подходит для «Курица»
-  { emoji: require('../../assets/images/words/c3.jpg'), word: 'СОБАКА', missingIndex: 0, distractors: ['Р', 'М', 'Т'] }, // Собака
-  { emoji: '🖼️', word: 'КАРТИНА', missingIndex: 0, distractors: ['Л', 'М', 'Н'] }, // TODO: нет картинки «Картина»
-  { emoji: '🌊', word: 'МОРЕ', missingIndex: 0, distractors: ['А', 'У', 'Ы'] }, // TODO: нет картинки «Море»
-  { emoji: '🐐', word: 'КОЗА', missingIndex: 0, distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Коза»
+  { emoji: require('../../assets/images/words/ye2.jpg'), word: 'ЕЛЬ', distractors: ['Э', 'И', 'Ю'] }, // Ёлка — та же хвойная ёлочка
+  { emoji: require('../../assets/images/words/r1.jpg'), word: 'РЫБА', distractors: ['Л', 'М', 'С'] }, // Рыба
+  { emoji: require('../../assets/images/words/k1.jpg'), word: 'КОРОВА', distractors: ['Л', 'М', 'Н'] }, // Корова
+  { emoji: '🥛', word: 'МОЛОКО', distractors: ['А', 'У', 'Ы'] }, // TODO: нет картинки «Молоко»
+  { emoji: '🐔', word: 'КУРИЦА', distractors: ['Л', 'М', 'Н'] }, // TODO: p2.jpg — «Петух», не подходит для «Курица»
+  { emoji: require('../../assets/images/words/c3.jpg'), word: 'СОБАКА', distractors: ['Р', 'М', 'Т'] }, // Собака
+  { emoji: '🖼️', word: 'КАРТИНА', distractors: ['Л', 'М', 'Н'] }, // TODO: нет картинки «Картина»
+  { emoji: '🌊', word: 'МОРЕ', distractors: ['А', 'У', 'Ы'] }, // TODO: нет картинки «Море»
+  { emoji: '🐐', word: 'КОЗА', distractors: ['О', 'У', 'Ы'] }, // TODO: нет картинки «Коза»
 ];
 
 function shuffle<T>(arr: T[]): T[] {
@@ -119,62 +118,6 @@ function shuffle<T>(arr: T[]): T[] {
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
-}
-
-// Словарь слов по буквам для рандомизации озвучки (задача 4)
-const WORD_BY_LETTER: Record<string, string[]> = {
-  А: ['арбуз', 'ананас', 'аист', 'астра'],
-  Б: ['банан', 'бабочка', 'белка', 'барабан'],
-  В: ['волк', 'вода', 'виноград', 'ворона'],
-  Г: ['гриб', 'гора', 'гном', 'груша'],
-  Д: ['дом', 'дельфин', 'дерево', 'дятел'],
-  Е: ['енот', 'ель'],
-  Ё: ['ёжик', 'ёлка'],
-  Ж: ['жук', 'жираф', 'жаба'],
-  З: ['заяц', 'зебра', 'зима'],
-  И: ['игрушка', 'индюк', 'ива'],
-  Й: ['йогурт', 'йо-йо'],
-  К: ['кот', 'корова', 'кит', 'коза'],
-  Л: ['лев', 'лиса', 'лимон'],
-  М: ['мышка', 'медведь', 'мяч', 'молоко'],
-  Н: ['нос', 'носорог', 'носки'],
-  О: ['облако', 'олень', 'орех'],
-  П: ['пингвин', 'пёс', 'птица'],
-  Р: ['рыба', 'роза', 'рак'],
-  С: ['солнце', 'слон', 'сова'],
-  Т: ['тигр', 'торт', 'трава'],
-  У: ['утка', 'ухо', 'улитка'],
-  Ф: ['флаг', 'футбол', 'фонарь'],
-  Х: ['хлеб', 'хомяк', 'хвост'],
-  Ц: ['цветок', 'цыплёнок', 'цапля'],
-  Ч: ['часы', 'черепаха', 'чай'],
-  Ш: ['шарик', 'шапка', 'шоколад'],
-  Щ: ['щенок', 'щука', 'щёлка'],
-  Ъ: ['съел'],
-  Ы: ['сыр', 'мышь'],
-  Ь: ['медведь', 'лось'],
-  Э: ['эскимо', 'эму', 'экскаватор'],
-  Ю: ['юла', 'юбка'],
-  Я: ['яблоко', 'ягода', 'яхта'],
-};
-
-// Защита от повтора слова подряд для одной буквы
-const lastWordIndexRef = { current: {} as Record<string, number> };
-
-function pickWord(letter: string): string {
-  const words = WORD_BY_LETTER[letter];
-  if (!words || words.length === 0) return letter.toLowerCase();
-
-  const lastIndex = lastWordIndexRef.current[letter] ?? -1;
-  let idx = Math.floor(Math.random() * words.length);
-
-  // Если выпало то же слово — берём следующее
-  if (words.length > 1 && idx === lastIndex) {
-    idx = (idx + 1) % words.length;
-  }
-
-  lastWordIndexRef.current[letter] = idx;
-  return words[idx];
 }
 
 type Option = { id: number; letter: string; isCorrect: boolean };
@@ -658,7 +601,7 @@ export default function MissingLetterScreen() {
     // сброс видео-реакции при переходе к следующему пузлу
     clearReactionTimers();
     setReactionVideo(null);
-  }, [puzzleIndex, clearReactionTimers]);
+  }, [puzzleIndex, clearReactionTimers, shuffledPuzzles]);
 
   // Пульсация правильного варианта scale 1 → 1.15 → 1, три цикла
   // (общая для авто-подсказки после 2 ошибок и для кнопки 💡)
@@ -807,8 +750,9 @@ export default function MissingLetterScreen() {
           });
         }, 100);
 
-        // Рандомизация слова для озвучки (задача 4)
-        const spokenWord = pickWord(correctLetter);
+        // Слово-награда — слово карточки: картинка показывает «КОТ» →
+        // звучит «кот», а не случайное слово на букву «к» (было pickWord).
+        const spokenWord = puzzle.word.toLowerCase();
         // Слово-награду запоминаем для паузы перед «Какая буква потерялась?»
         // в следующем пузле (R6-01) — сам этот эффект её стирает
         rewardWordRef.current = spokenWord;
