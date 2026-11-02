@@ -192,7 +192,8 @@ export default function MissingLetterScreen() {
   const pendingTimeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   // Слово-награда сыграла записью. Побуквенное TTS убрано 2026-11-02, так что
   // флаг больше никем не читается — ref оставлен под Wave 2 (опциональное
-  // побуквенное в настройках родителя).
+  // побуквенное в настройках родителя). Заготовка Wave 2: опция «побуквенно»
+  // через Settings. Сейчас не читается (P3-2 ревью 2026-11-02).
   const wordFilePlayedRef = useRef(false);
   // Слово-награда последнего верного ответа (для паузы перед «Какая буква
   // потерялась?» в новом пузле — R6-01). Стирается эффектом при смене пузла
@@ -214,8 +215,8 @@ export default function MissingLetterScreen() {
   const progressWidth = useSharedValue(0);
   // Свайп эмодзи (задача 6)
   const swipeTranslateX = useSharedValue(0);
-  // Пружинка кнопок вариантов при нажатии (задача 8)
-  const buttonScales = useRef<Record<number, ReturnType<typeof useSharedValue>>>({});
+  // P3-2 (ревью 2026-11-02): мёртвый buttonScales удалён — нажатия кнопок
+  // вариантов живут в pressScales (Animated.Value), этот реестр не читался.
 
   // Анимация модалки (задача 9)
   const modalScale = useSharedValue(0);
