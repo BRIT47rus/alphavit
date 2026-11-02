@@ -363,14 +363,20 @@ export function initAudio(): Promise<void> {
 
 /**
  * Приостановить звук (реклама, свёрнутая вкладка).
- * Гасит уже играющие эффекты и вешает паузу на контекст;
- * новые `playSound` игнорируются, пока пауза не снята.
+ * Гасит уже играющие эффекты, записи и вешает паузу на контекст;
+ * новых `playSound`/`playLoop` игнорируются, пока пауза не снята.
+ *
+ * ЛУПЫ (playLoop) НЕ гасятся: их узлы живут в приостановленном контексте
+ * и возобновляются сами (musicPlayer устроен так же). Раньше
+ * stopAllSounds() убивал loop-узел, а handle оставался у владельца
+ * (bubbles/snake) — дедуп «уже играет» блокировал перезапуск, и после
+ * возврата вкладки/рекламы фон замолкал до следующей смены погоды.
  */
 export function pauseAudio(reason: AudioPauseReason): void {
   pauseReasons.add(reason);
   if (!audioContext) return;
 
-  stopAllSounds();
+  stopAllSounds(true); // keepLoops: лупы продолжают жить под suspend
   if (audioContext.state === 'running') {
     void audioContext.suspend().catch(() => {});
   }
@@ -530,6 +536,8 @@ export function setLoopsMuted(muted: boolean): void {
 }
 
 const loopBuffers = new Map<number, AudioBuffer>();
+/** Все живые loop-узлы — stopAllSounds(true) (pauseAudio) их обходит. */
+const loopSources = new Set<AudioBufferSourceNode>();
 
 /**
  * Озвучка БУКВ и СЛОВ записанными файлами (assets/audio/bukvi/, карта —
@@ -740,11 +748,13 @@ export async function playLoop(source: number, volume = 0.4): Promise<LoopHandle
     gain.connect(context.destination);
 
     activeSources.add(node);
+    loopSources.add(node);
     node.start(context.currentTime);
 
     return {
       stop: () => {
         activeSources.delete(node);
+        loopSources.delete(node);
         try {
           node.stop();
           node.disconnect();
@@ -760,16 +770,24 @@ export async function playLoop(source: number, volume = 0.4): Promise<LoopHandle
   }
 }
 
-/** Остановить все звучащие эффекты (например, при выходе с экрана). */
-export function stopAllSounds(): void {
-  for (const source of activeSources) {
+/** Остановить все звучащие источники.
+ *
+ * `keepLoops` — аддитивно для pauseAudio: loop-узлы (playLoop) НЕ
+ * останавливаются и остаются в activeSources — они продолжают жить в
+ * приостановленном контексте, а handle у владельца остаётся валидным.
+ * Каналы записей (буквы/слова/фразы/стихи/слоги) глушатся всегда.
+ * Без аргументов поведение прежнее: останавливает вообще всё.
+ */
+export function stopAllSounds(keepLoops = false): void {
+  for (const source of [...activeSources]) {
+    if (keepLoops && loopSources.has(source)) continue;
     try {
       source.stop();
     } catch {
       // уже остановлен
     }
+    activeSources.delete(source);
   }
-  activeSources.clear();
   stopLetterSources();
   stopWordSources();
   stopActionSources();
