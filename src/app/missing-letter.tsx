@@ -978,6 +978,7 @@ export default function MissingLetterScreen() {
               },
               styles.wordCharMissing,
             ]}
+            accessibilityLabel="Пропущенная буква"
           >
             _
           </Text>
@@ -1019,6 +1020,7 @@ export default function MissingLetterScreen() {
                 marginHorizontal: r.s(2),
               },
             ]}
+            accessibilityLabel={`Собрано за сессию: ${sessionCount}`}
           >
             <Text style={[styles.scoreValue, { fontSize: scoreValueSize }]}>✅ {sessionCount}</Text>
           </View>
@@ -1034,6 +1036,7 @@ export default function MissingLetterScreen() {
                 marginHorizontal: r.s(2),
               },
             ]}
+            accessibilityLabel={`Всего собрано: ${totalSolved}`}
           >
             <Text
               style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.starDark }]}
@@ -1053,6 +1056,7 @@ export default function MissingLetterScreen() {
                 marginHorizontal: r.s(2),
               },
             ]}
+            accessibilityLabel={`Звёзды: ${stars}`}
           >
             <Text
               style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.starDark }]}
@@ -1074,6 +1078,7 @@ export default function MissingLetterScreen() {
                   marginHorizontal: r.s(2),
                 },
               ]}
+              accessibilityLabel={`Серия: ${streak}`}
             >
               <Text
                 style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.accentOrange }]}
@@ -1088,7 +1093,12 @@ export default function MissingLetterScreen() {
 
         {/* Прогресс-бар до следующей награды (задача 3) */}
         <View style={styles.progressContainer}>
-          <View style={styles.progressBar}>
+          <View
+            style={styles.progressBar}
+            accessibilityRole="progressbar"
+            accessibilityValue={{ min: 0, max: 5, now: streak % 5 }}
+            accessibilityLabel={`До звезды ${streak % 5} из 5`}
+          >
             <Reanimated.View
               style={[
                 styles.progressFill,
@@ -1409,6 +1419,8 @@ export default function MissingLetterScreen() {
                     setSessionCount(0);
                     setStreak(0);
                   }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Продолжить игру"
                 >
                   <Text style={styles.modalButtonText}>Продолжить</Text>
                 </TouchableOpacity>
@@ -1418,6 +1430,8 @@ export default function MissingLetterScreen() {
                     setShowSummary(false);
                     router.back();
                   }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Вернуться в главное меню"
                 >
                   <Text style={styles.modalButtonTextSecondary}>В меню</Text>
                 </TouchableOpacity>
