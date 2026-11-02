@@ -1,5 +1,4 @@
 import { Speech } from '../utils/speech';
-import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import AdBanner from '../components/AdBanner';
 import BackButton from '../components/BackButton';
@@ -13,7 +12,6 @@ import { APP_THEME, BG_GRADIENT } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
-import { useSafeHaptic } from '../hooks/useSafeHaptic';
 import { addStars, getBestScores, updateBestScore } from '../utils/storage';
 import { onPlatformPause } from '../utils/yandex';
 import {
@@ -142,7 +140,6 @@ export default function BubblesScreen() {
   const router = useRouter();
   const reduceMotion = useReduceMotion();
   const { schedule, clearAll } = useTimers();
-  const safeHaptic = useSafeHaptic();
 
   // ─── РАЗМЕРЫ ──────────────────────────────────────────
   const paddingH = r.padding;
@@ -681,7 +678,6 @@ export default function BubblesScreen() {
       if (bubble.type === 'enemy') {
         // Лопнули врага — штраф, враг исчезает
         playSfx('wrong');
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
         setScore((s) => Math.max(0, s - 1));
         setCombo(0);
         addPopEffect(bubble.x + bubble.size / 2, bubble.y + bubble.size / 2, APP_THEME.danger, '💥');
@@ -692,7 +688,6 @@ export default function BubblesScreen() {
       if (bubble.type === 'bonus') {
         // Звезда 💥: взрыв, шарики вокруг лопаются или разлетаются волной
         playSfx('win');
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         const cx = bubble.x + bubble.size / 2;
         const cy = bubble.y + bubble.size / 2;
         popAndRemoveBubble(bubble);
@@ -738,7 +733,6 @@ export default function BubblesScreen() {
         // Голос: «Молнии!» записью из actions/ (ключа `molniya` в карте нет —
         // `molnii` это та же фраза, что у грозовой погоды)
         specialVoiceRef.current = playVoiceSequence([{ kind: 'action', key: 'molnii' }]);
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
         const cx = bubble.x + bubble.size / 2;
         const startY = bubble.y;
         popAndRemoveBubble(bubble);
@@ -777,7 +771,6 @@ export default function BubblesScreen() {
         playSfx('star');
         // «Магнит!» — запись из actions/ (тот же файл, что в змейке)
         specialVoiceRef.current = playVoiceSequence([{ kind: 'action', key: 'magnit' }]);
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         const cx = bubble.x + bubble.size / 2;
         const cy = bubble.y + bubble.size / 2;
         addRing(cx, cy, APP_THEME.accentPurple);
@@ -801,7 +794,6 @@ export default function BubblesScreen() {
       if (bubble.type === 'magic') {
         // Волшебный квадрат 🌈 — конфетти и новая погода на фоне
         playSfx('magic');
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         popAndRemoveBubble(bubble);
         const cx = bubble.x + bubble.size / 2;
         const cy = bubble.y + bubble.size / 2;
@@ -823,7 +815,6 @@ export default function BubblesScreen() {
       const isCorrect = bubble.letter === targetRef.current;
       if (isCorrect) {
         playSfx('correct');
-        safeHaptic();
         const newCombo = comboRef.current + 1;
         setCombo(newCombo);
         const points = 1 + Math.floor(newCombo / 3);
@@ -856,7 +847,6 @@ export default function BubblesScreen() {
           levelRef.current = newLevel;
           setLevel(newLevel);
           playSfx('win');
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
           showComboText(`Уровень ${newLevel}! ⭐`);
           addStars(1).catch(() => {});
         }
@@ -864,7 +854,6 @@ export default function BubblesScreen() {
         registerTargetHit();
       } else {
         playSfx('wrong');
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
         setCombo(0);
         addPopEffect(bubble.x + bubble.size / 2, bubble.y + bubble.size / 2, APP_THEME.danger, '💥');
       }
