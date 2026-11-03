@@ -284,6 +284,17 @@ export const WORD_AUDIO: Record<string, number> = {
   паровоз: require('../../assets/audio/bukvi/words/paravoz.mp3'),
   парусник: require('../../assets/audio/bukvi/words/parusnik.mp3'),
   мотоцикл: require('../../assets/audio/bukvi/words/motocikl.mp3'),
+
+  // Набор 2026-11-03 (волна build-word): 6 слов пула «Собери слово», которых
+  // не было в карте (перечень — docs/build-word-audit-2026-11-03.md §2.2 —
+  // теперь покрытие пулов build-word полное: 89/89). Файлы владельца пришли
+  // в корень bukvi/, перемещены в words/ (как набор «Мемори» выше).
+  ложка: require('../../assets/audio/bukvi/words/lozhka.mp3'),
+  чашка: require('../../assets/audio/bukvi/words/chashka.mp3'),
+  пчела: require('../../assets/audio/bukvi/words/pchela.mp3'),
+  кролик: require('../../assets/audio/bukvi/words/krolik.mp3'),
+  лягушка: require('../../assets/audio/bukvi/words/lyagushka.mp3'),
+  подарок: require('../../assets/audio/bukvi/words/podarok.mp3'),
 };
 
 /** Есть ли для буквы записанный аудиофайл (иначе — TTS fallback). */
@@ -572,6 +583,14 @@ export const WORD_DURATIONS_MS: Record<string, number> = {
   паровоз: 1000, // paravoz.mp3 0.960
   парусник: 1000, // parusnik.mp3 0.960
   мотоцикл: 1150, // motocikl.mp3 1.120
+
+  // Набор 2026-11-03 (волна build-word) — ffprobe, округление вверх до 50
+  ложка: 1000, // lozhka.mp3 0.960
+  чашка: 800, // chashka.mp3 0.800
+  пчела: 800, // pchela.mp3 0.800
+  кролик: 750, // krolik.mp3 0.720
+  лягушка: 1000, // lyagushka.mp3 0.960
+  подарок: 900, // podarok.mp3 0.880
 };
 
 /** Длительность записи слова в мс или null — записи нет, caller говорит TTS. */

@@ -76,7 +76,9 @@ import {
 } from '../utils/storage';
 import { pickSnakeWeather, type SnakeWeather, type SnakeWeatherKey } from '../data/snakeWeather';
 import SnakeWeatherLayer from '../components/snake/WeatherLayer';
-import Svg, { Circle } from 'react-native-svg'; // 2.5: круговой прогресс кубика
+// 2.5: круговой прогресс кубика; 2026-11-03: Path — шеврон направления и
+// спираль портала (векторные спрайты вместо эмодзи ➡️/🌪️)
+import Svg, { Circle, Path } from 'react-native-svg';
 // Этап 4: слова, категории, альбом/бейджи/ежедневная награда и настройки
 // родительской зоны живут в отдельных модулях
 import type { GameWord } from '../data/snakeWords';
@@ -421,6 +423,8 @@ const snakeLength = (collected: number, wordLen: number): number =>
 
 /** Через сколько показать стрелку-подсказку, если ребёнок не двигается */
 const HINT_DELAY_MS = 10000;
+/** Первый раунд — ёжика больше нет, компенсируем короткой стрелкой (P2-4) */
+const HINT_DELAY_ONBOARDING_MS = 4000;
 /** Пауза перед спавном следующей буквы (чтобы вспышка съедания прошла) */
 const EAT_SPAWN_DELAY_MS = 400;
 /** Когда показать карточку победы */
@@ -567,6 +571,24 @@ const WEATHER_LOOP_VOLUME: Record<SnakeWeatherKey, number> = {
   night: 0.153, // −11.72 → −28
 };
 
+/**
+ * 2026-11-03 (D4): ГОЛОС погоды — не лупы, а записи из actions/ (тот же
+ * движок, что фразы). Все шесть есть на диске, ключ = имя файла без .mp3:
+ *   sunny → solnechno.mp3 («Солнечно!» — как introLabel, не «Солнце!»)
+ *   rain  → dojd.mp3      snow → sneg.mp3     fog → tuman.mp3
+ *   autumn→ osen.mp3      night→ noch.mp3
+ * ⚠️ Не путать с WEATHER_SOUND_FILES выше — там фоновые ЛУПЫ (weather_*.mp3),
+ * это отдельный слой, он не трогается.
+ */
+const WEATHER_VOICE_KEY: Record<SnakeWeatherKey, string> = {
+  sunny: 'solnechno',
+  rain: 'dojd',
+  snow: 'sneg',
+  fog: 'tuman',
+  autumn: 'osen',
+  night: 'noch',
+};
+
 /** Этап 4: звук срабатывания кубика — свой у каждого вида */
 const CUBE_SFX: Record<EventCubeKind, SoundName> = {
   stars: 'win',
@@ -605,11 +627,9 @@ const WEATHERS_BY_LEVEL: Record<WordLevel, SnakeWeatherKey[]> = {
   2: ['sunny', 'rain', 'snow', 'fog'],
   3: ['sunny', 'rain', 'snow', 'fog', 'autumn', 'night'],
 };
-/** 5.1/5.2: гладим змему и помощник-ёжик в углу */
+/** 5.1: гладим змейку (ёжик-помощник убран 2026-11-03 — он дублировал HintArrow) */
 const PET_BLINK_MS = 300; // глаза закрыты при гладьбе
 const HEART_MS = 700; // полёт сердечка
-const HELPER_ALERT_MS = 5000; // бездействие → стрелка к букве
-const HELPER_HAPPY_MS = 1300; // прыжки радости после съедания
 /** Когда уйти на новое слово (500 + 2500 = 3000 от момента победы) */
 const NEXT_ROUND_MS = 3000;
 /** 1.5: награда на каждые N собранных слов — модалка + ⭐ */
@@ -627,25 +647,26 @@ const TRAIL_MAX = 9;
 const RAINBOW_LEN = APP_THEME.rainbowColors.length;
 
 /** Похвала при победе (3.4): случайная фраза без повтора подряд */
-type Praise = { text: string; pitch: number; key: string };
+type Praise = { key: string };
 /**
  * 3.6: 12 фраз похвалы — ребёнок слышит разную реакцию, а не одну и ту же
- * (случайно, без повтора подряд). Питч — «голос» TTS-фолбэка; фраза играется
- * файлом из actions/ (key), при отсутствии — TTS (text, питч).
+ * (случайно, без повтора подряд). 2026-11-03: голос только mp3 — фраза
+ * играется файлом из actions/ по ключу (playActionSound); поля text/pitch
+ * (TTS-эпоха) удалены — см. P3-8 аудита docs/snake-audit-2026-11-03.md.
  */
 const PRAISE_PHRASES: Praise[] = [
-  { text: 'Молодец!', pitch: 1.3, key: 'molodec' },
-  { text: 'Супер!', pitch: 1.4, key: 'super' },
-  { text: 'Ух ты!', pitch: 1.5, key: 'uhhty' },
-  { text: 'Здорово!', pitch: 1.35, key: 'zdorovo' },
-  { text: 'Отлично!', pitch: 1.3, key: 'otlichno' },
-  { text: 'Вот это да!', pitch: 1.45, key: 'votetoda' },
-  { text: 'Как здорово!', pitch: 1.3, key: 'kakzdorovo' },
-  { text: 'Ты справился!', pitch: 1.25, key: 'tuspravilsya' },
-  { text: 'Здорово получилось!', pitch: 1.3, key: 'zdorovopoluchilos' },
-  { text: 'Умница!', pitch: 1.4, key: 'umniza' },
-  { text: 'Победа!', pitch: 1.5, key: 'pobeda' },
-  { text: 'Класс!', pitch: 1.45, key: 'class' },
+  { key: 'molodec' },
+  { key: 'super' },
+  { key: 'uhhty' },
+  { key: 'zdorovo' },
+  { key: 'otlichno' },
+  { key: 'votetoda' },
+  { key: 'kakzdorovo' },
+  { key: 'tuspravilsya' },
+  { key: 'zdorovopoluchilos' },
+  { key: 'umniza' },
+  { key: 'pobeda' },
+  { key: 'class' },
 ];
 
 /** Случайная похвала, не совпадающая с предыдущей (prev — её индекс) */
@@ -683,6 +704,8 @@ const SnakeSegment = React.memo(
     reduceMotion,
     letter,
     blink,
+    initX,
+    initY,
   }: {
     /** Позиция сегмента в змейке: 0 — голова */
     index: number;
@@ -701,13 +724,21 @@ const SnakeSegment = React.memo(
     letter?: string;
     /** 5.1: ребёнок гладит голову — глаза закрыты */
     blink?: boolean;
+    /** Начальная позиция этого сегмента (снимок того же тика; проп, не
+     *  чтение shared value — чтение .value в рендере запрещено Reanimated
+     *  и спамило предупреждениями каждый шаг змейки на web). */
+    initX: number;
+    initY: number;
   }) {
     const pad = (cell - diameter) / 2;
 
-    // Инициализация — сразу на целевой пиксельной позиции: новый сегмент
-    // (при росте змейки) появляется на месте, без «въезда»
-    const x = useSharedValue(targetsShared.value[index]?.x ?? 0);
-    const y = useSharedValue(targetsShared.value[index]?.y ?? 0);
+    // Инициализация — сразу на целевой пиксельной позиции (из пропа): новый
+    // сегмент (при росте змейки) появляется на месте, без «въезда».
+    // Читали targetsShared.value[index] прямо в рендере — Reanimated strict
+    // ронял предупреждение (и джанк) на КАЖДЫЙ шаг: позиция ведётся
+    // useAnimatedReaction, снимок на монтирование даёт родитель.
+    const x = useSharedValue(initX);
+    const y = useSharedValue(initY);
 
     // ГЛАВНОЕ (анти-джиттер): реакция срабатывает МГНОВЕННО, как только тик
     // обновил targetsShared — tween стартует в UI-потоке с точностью ±1 кадр.
@@ -1232,6 +1263,235 @@ function BackgroundFx({
   );
 }
 
+/**
+ * Этап 3 (2026-11-03): «луч направления» — SVG-шеврон перед головой змейки.
+ * Раньше здесь стоял эмодзи ➡️: он не подчиняется палитре (эмодзи всегда
+ * цветной) и «прыгает» по базовой линии шрифта. Вектор из трёх уголков
+ * читается как курсор движения, красится токеном и поворачивается ровно.
+ *
+ * Позицию/угол/размер считает родитель (rayPos / rayAngleDeg / raySize) —
+ * компонент только рисует. Пульс 1↔1.06 — три цикла на старте раунда
+ * (roundKey = слово раунда), при «Уменьшить движение» — статично.
+ */
+function DirectionRay({
+  x,
+  y,
+  size,
+  angleDeg,
+  roundKey,
+  reduceMotion,
+}: {
+  /** Центр стрелки в пикселях холста */
+  x: number;
+  y: number;
+  /** Размер бокса (= raySize, cellSize * 0.4); рисунок внутри — 0.7 от него */
+  size: number;
+  /** Поворот в градусах (0 = вправо) */
+  angleDeg: number;
+  /** Смена раунда — перезапуск пульса */
+  roundKey: string;
+  reduceMotion: boolean;
+}) {
+  const pulse = useSharedValue(1);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      pulse.value = 1;
+      return;
+    }
+    pulse.value = withRepeat(
+      withSequence(
+        withTiming(1.06, { duration: 420, easing: Easing.inOut(Easing.quad) }),
+        withTiming(1, { duration: 420, easing: Easing.inOut(Easing.quad) }),
+      ),
+      3,
+      false,
+    );
+    return () => cancelAnimation(pulse);
+  }, [roundKey, reduceMotion, pulse]);
+
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
+
+  // cellSize * 0.28 при raySize = cellSize * 0.4 — размер из ТЗ
+  const art = size * 0.7;
+  const stroke = Math.max(2, art * 0.16);
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        {
+          position: 'absolute',
+          left: x - size / 2,
+          top: y - size / 2,
+          width: size,
+          height: size,
+          alignItems: 'center',
+          justifyContent: 'center',
+          opacity: 0.55,
+        },
+        style,
+      ]}
+    >
+      <View style={{ transform: [{ rotate: `${angleDeg}deg` }] }}>
+        <Svg width={art} height={art} viewBox="0 0 24 24">
+          {/* Три уголка «курсора»: от хвоста к носу яркость растёт */}
+          <Path
+            d="M3 5.5 L10 12 L3 18.5"
+            stroke={APP_THEME.textDark}
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill="none"
+            opacity={0.4}
+          />
+          <Path
+            d="M9 5.5 L16 12 L9 18.5"
+            stroke={APP_THEME.textDark}
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill="none"
+            opacity={0.7}
+          />
+          <Path
+            d="M15 5.5 L22 12 L15 18.5"
+            stroke={APP_THEME.textDark}
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill="none"
+          />
+        </Svg>
+      </View>
+    </Animated.View>
+  );
+}
+
+/**
+ * 2.1 (2026-11-03): портал — векторный «тоннель» вместо эмодзи 🌪️.
+ * Кольца одной палитры (accentPurple снаружи, accentCyan внутри), но
+ * вращаются в РАЗНЫЕ стороны: вход — по часовой, выход — против. Это
+ * визуальная подсказка «заходишь тут — выходишь там» (ребёнок не читает).
+ * Внешнее кольцо — пунктир (strokeDasharray) и вращается как целый слой;
+ * внутренняя спираль — эффект глубины. Пульс 1↔1.06 за 2 с.
+ * При «Уменьшить движение» — статичный кадр.
+ */
+function PortalSprite({
+  pos,
+  cell,
+  reduceMotion,
+  reverse,
+}: {
+  pos: Point;
+  cell: number;
+  reduceMotion: boolean;
+  /** true — выход: вращение против часовой */
+  reverse: boolean;
+}) {
+  const spin = useSharedValue(0);
+  const pulse = useSharedValue(1);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      spin.value = 0;
+      pulse.value = 1;
+      return;
+    }
+    spin.value = withRepeat(
+      withTiming(360, { duration: 4000, easing: Easing.linear }),
+      -1,
+      false,
+    );
+    pulse.value = withRepeat(
+      withSequence(
+        withTiming(1.06, { duration: 1000, easing: Easing.inOut(Easing.quad) }),
+        withTiming(1, { duration: 1000, easing: Easing.inOut(Easing.quad) }),
+      ),
+      -1,
+      false,
+    );
+    return () => {
+      cancelAnimation(spin);
+      cancelAnimation(pulse);
+    };
+  }, [spin, pulse, reduceMotion]);
+
+  const spinStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${reverse ? -spin.value : spin.value}deg` }],
+  }));
+  const pulseStyle = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
+
+  const size = cell;
+  const half = size / 2;
+  const strokeW = Math.max(2, size * 0.08); // из ТЗ: толщина = cellSize * 0.08
+  const outerR = size * 0.42;
+  const middleR = size * 0.29;
+  const innerR = size * 0.18;
+
+  return (
+    <Animated.View
+      accessible
+      accessibilityLabel="Портал"
+      pointerEvents="none"
+      style={[
+        {
+          position: 'absolute',
+          left: pos.x * cell,
+          top: pos.y * cell,
+          width: size,
+          height: size,
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        pulseStyle,
+      ]}
+    >
+      {/* Внешнее пунктирное кольцо — вращается целиком */}
+      <Animated.View style={[{ position: 'absolute', width: size, height: size }, spinStyle]}>
+        <Svg width={size} height={size}>
+          <Circle
+            cx={half}
+            cy={half}
+            r={outerR}
+            stroke={APP_THEME.accentPurple}
+            strokeWidth={strokeW}
+            strokeDasharray={`${size * 0.16} ${size * 0.12}`}
+            strokeLinecap="round"
+            fill="none"
+          />
+        </Svg>
+      </Animated.View>
+
+      {/* Среднее кольцо + тёмный «зев» тоннеля */}
+      <Svg width={size} height={size} style={{ position: 'absolute' }}>
+        <Circle
+          cx={half}
+          cy={half}
+          r={middleR}
+          stroke={APP_THEME.accentCyan}
+          strokeWidth={strokeW}
+          fill="none"
+          opacity={0.9}
+        />
+        <Circle cx={half} cy={half} r={innerR} fill={APP_THEME.overlayDeep} />
+      </Svg>
+
+      {/* Спираль-«глубина» */}
+      <Svg width={size} height={size} viewBox="0 0 24 24" style={{ position: 'absolute' }}>
+        <Path
+          d="M12 12 a2 2 0 1 1 4 0 a4 4 0 1 1 -8 0 a6 6 0 1 1 12 0"
+          stroke={APP_THEME.accentCyan}
+          strokeWidth={1.2}
+          strokeLinecap="round"
+          fill="none"
+          opacity={0.85}
+        />
+      </Svg>
+    </Animated.View>
+  );
+}
+
 /** 5.1: сердечко, вылетающее вверх из головы при гладьбе (правка B: pos в пикселях) */
 function HeartFly({ pos, cell, offset }: { pos: PixelPoint; cell: number; offset: number }) {
   const y = useSharedValue(cell * 0.2);
@@ -1262,117 +1522,6 @@ function HeartFly({ pos, cell, offset }: { pos: PixelPoint; cell: number; offset
     >
       ❤️
     </Animated.Text>
-  );
-}
-
-/** 5.2: ёжик-помощник в углу холста; позы: idle/pointing/happy/sad */
-function HelperPet({
-  pose,
-  cellSize,
-  boardSize,
-  letterPos,
-  reduceMotion,
-}: {
-  pose: 'idle' | 'pointing' | 'happy' | 'sad';
-  cellSize: number;
-  boardSize: number;
-  letterPos: Point | null;
-  reduceMotion: boolean;
-}) {
-  const wiggle = useSharedValue(0);
-  const eye = useSharedValue(1);
-
-  useEffect(() => {
-    if (reduceMotion) {
-      wiggle.value = 0;
-      eye.value = 1;
-      return;
-    }
-    const size = cellSize;
-    if (pose === 'happy') {
-      // Радость: прыжки
-      wiggle.value = withRepeat(
-        withSequence(
-          withTiming(-size * 0.28, { duration: 260, easing: Easing.out(Easing.quad) }),
-          withTiming(0, { duration: 220, easing: Easing.in(Easing.quad) }),
-        ),
-        -1,
-        false,
-      );
-      eye.value = 1;
-    } else if (pose === 'sad') {
-      // «Жаль, что поймал» — покачал головой
-      wiggle.value = withRepeat(
-        withSequence(
-          withTiming(-size * 0.1, { duration: 140, easing: Easing.inOut(Easing.quad) }),
-          withTiming(size * 0.1, { duration: 140, easing: Easing.inOut(Easing.quad) }),
-        ),
-        4,
-        true,
-      );
-      eye.value = 1;
-    } else {
-      wiggle.value = withRepeat(
-        withSequence(
-          withTiming(-size * 0.06, { duration: 700, easing: Easing.inOut(Easing.quad) }),
-          withTiming(0, { duration: 700, easing: Easing.inOut(Easing.quad) }),
-        ),
-        -1,
-        false,
-      );
-      eye.value = 1;
-    }
-  }, [pose, reduceMotion, cellSize, wiggle, eye]);
-
-  const petStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: wiggle.value }],
-  }));
-
-  // Стрелка к букве: угол от ёжика (стоит слева-внизу) до центра клетки буквы
-  const helperCx = cellSize * 0.7;
-  const helperCy = boardSize - cellSize * 0.7;
-  const arrowAngle = letterPos
-    ? (Math.atan2(
-        letterPos.y * cellSize + cellSize / 2 - helperCy,
-        letterPos.x * cellSize + cellSize / 2 - helperCx,
-      ) *
-        180) /
-      Math.PI
-    : 0;
-
-  return (
-    <View
-      pointerEvents="none"
-      accessibilityLabel={`Помощник: ${
-        pose === 'pointing' ? 'указывает на букву' : pose === 'happy' ? 'радуется' : pose === 'sad' ? 'огорчён' : 'ждёт'
-      }`}
-      style={{
-        position: 'absolute',
-        left: 0,
-        bottom: 0,
-        width: cellSize * 1.4,
-        height: cellSize * 1.4,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Animated.View style={petStyle}>
-        <Text style={{ fontSize: cellSize * 1.05 }}>🦔</Text>
-      </Animated.View>
-      {pose === 'pointing' && letterPos && (
-        <Text
-          style={{
-            position: 'absolute',
-            left: cellSize * 1.15,
-            top: cellSize * 0.1,
-            fontSize: cellSize * 0.6,
-            transform: [{ rotate: `${arrowAngle}deg` }],
-          }}
-        >
-          ➡️
-        </Text>
-      )}
-    </View>
   );
 }
 
@@ -2154,6 +2303,20 @@ export default function SnakeScreen() {
   const reduceMotion = useReduceMotion();
   const { schedule } = useTimers();
 
+  /**
+   * 2026-11-03 (D2): единая точка «записи нет» — как в memory. TTS в змейке
+   * больше НЕТ: голос только mp3 (bukvi/ + words/ + actions/). Если файла нет
+   * или звук выключен, событие проходит молча, а в DEV видно, чего не хватает.
+   * Ложное срабатывание возможно при выключенной озвучке (play*Sound вернёт
+   * false) — это DEV-диагностика, не пользовательский лог.
+   */
+  const reportMissingVoice = useCallback(
+    (kind: 'letter' | 'word' | 'syllable' | 'action' | 'weather', key: string) => {
+      if (__DEV__) console.warn(`[snake] нет mp3: ${kind}/${key}`);
+    },
+    [],
+  );
+
   // ─── Размеры сетки и холста ────────────────────────────
   const GRID = r.isSmall ? 10 : r.isTablet ? 14 : 12; // клеток
   // 4.2/4.3: категория слов и настройки родительской зоны (читаются на фокусе)
@@ -2243,9 +2406,6 @@ export default function SnakeScreen() {
   const [magicOrb, setMagicOrb] = useState<Point | null>(null); // 3.3: магический 🌈
   const [petBlink, setPetBlink] = useState(false); // 5.1: глаза закрыты (гладим)
   const [hearts, setHearts] = useState<{ id: number; pos: PixelPoint }[]>([]); // 5.1: сердечки
-  const [helperPose, setHelperPose] = useState<'idle' | 'pointing' | 'happy' | 'sad'>(
-    'idle',
-  ); // 5.2: ёжик-помощник
   const [eventCubes, setEventCubes] = useState<EventCube[]>([]); // Этап 3: кубики
 
   // Этап 3 (зеркала для логики — правило AGENTS): кубики, буст скорости
@@ -2331,10 +2491,13 @@ export default function SnakeScreen() {
   const heartIdRef = useRef(0); // 5.1: id сердечек
   const petCountRef = useRef(0); // 3.8: счётчик поглаживаний (каждое 5-е — ⭐)
   const grantTimeRef = useRef(0); // 5.1: начало жеста (короткий тап = гладьба)
-  const helperTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null); // 5.2
   // 2.4/3.5: когда был последний ввод (джойстик/холст/ПКМ) —
   // голос-подсказка «Ищи букву X» каждые 5 с бездействия и idle-пауза
   const lastInputAtRef = useRef(Date.now());
+  // P1-2: «Ищи букву!» — один раз за эпизод бездействия. Сброс — на любом
+  // вводе (resetHint) и в новом раунде (applyRound); тикер idle-эффекта
+  // продолжает считать «прошло ≥5 с», но играет фразу один раз.
+  const idleVoicePlayedRef = useRef(false);
   // 2026-10-27: пауза между тактильными откликами руления (см. TURN_HAPTIC_MS)
   const lastTurnHapticAtRef = useRef(0);
   // 3.3: «Кот близко!» озвучивается один раз за раунд (обнуляется в applyRound)
@@ -2446,9 +2609,13 @@ export default function SnakeScreen() {
       const seq = ++weatherSeqRef.current;
       const fadeOutMs = w ? 500 : 600;
       if (w) {
-        // Голос называет погоду — дети не читают интро-эмодзи
+        // Голос называет погоду — дети не читают интро-эмодзи.
+        // 2026-11-03 (D3/D4): mp3 из actions/ вместо TTS: записи уже есть
+        // (dojd/sneg/solnechno/tuman/osen/noch), карта — WEATHER_VOICE_KEY.
         Speech.stop();
-        Speech.speak(w.introLabel, { language: 'ru-RU', pitch: 1.1, rate: 0.95 });
+        void playActionSound(WEATHER_VOICE_KEY[w.key]).then((played) => {
+          if (!played) reportMissingVoice('weather', WEATHER_VOICE_KEY[w.key]);
+        });
       }
       weatherFade.value = withTiming(0, { duration: fadeOutMs });
       schedule(() => {
@@ -2477,7 +2644,8 @@ export default function SnakeScreen() {
         }, 400);
       }, fadeOutMs);
     },
-    [schedule, bgFade, weatherFade, weatherIntro, startWeatherSound, stopWeatherSound],
+    [schedule, bgFade, weatherFade, weatherIntro, startWeatherSound, stopWeatherSound,
+     reportMissingVoice],
   );
 
   const resetWeather = useCallback(() => {
@@ -2592,22 +2760,18 @@ export default function SnakeScreen() {
   const startHintTimer = useCallback(() => {
     clearHintTimer();
     setHintVisible(false);
-    hintTimerRef.current = schedule(() => setHintVisible(true), HINT_DELAY_MS);
+    // P2-4: первый раунд сессии (онбординг) — стрелка через 4 с, дальше 10 с
+    const delay = isOnboardingRef.current ? HINT_DELAY_ONBOARDING_MS : HINT_DELAY_MS;
+    hintTimerRef.current = schedule(() => setHintVisible(true), delay);
   }, [schedule, clearHintTimer]);
 
-  /** Любой ввод управления = «ребёнок активен» — откладываем подсказку,
-   *  ёжик возвращается в «ждёт» с новым 5-секундным окном (5.2) */
+  /** Любой ввод управления = «ребёнок активен» — откладываем подсказку-стрелку
+   *  (HintArrow через 10 с бездействия). Ёжик убран 2026-11-03: он дублировал
+   *  ту же подсказку и держал лишний таймер. */
   const resetHint = useCallback(() => {
+    idleVoicePlayedRef.current = false; // P1-2: новый эпизод бездействия
     startHintTimer();
-    if (helperTimerRef.current) {
-      clearTimeout(helperTimerRef.current);
-      helperTimerRef.current = null;
-    }
-    setHelperPose('idle');
-    helperTimerRef.current = schedule(() => {
-      if (letterPosRef.current && !reduceMotion) setHelperPose('pointing');
-    }, HELPER_ALERT_MS);
-  }, [startHintTimer, schedule, reduceMotion]);
+  }, [startHintTimer]);
 
   // ─── Спавн целевой буквы ───────────────────────────────
   const spawnLetter = useCallback(
@@ -2644,32 +2808,27 @@ export default function SnakeScreen() {
 
   // ─── Кот поймал голову (1.5): змея замерла на секунду ──
   const freezeFromCat = useCallback(() => {
-    breakStreak(); // серия не переживаетвстречу с котом
+    breakStreak(); // серия не переживает встречу с котом
     playSfx('wrong'); // хаптика Warning внутри playSfx — не дублируем Haptics
     Speech.stop();
     void playActionSound('myaudogony').then((played) => {
-      if (!played) {
-        Speech.speak('Мяу! Догоню!', { language: 'ru-RU', pitch: 1.4, rate: 0.95 });
-      }
+      if (!played) reportMissingVoice('action', 'myaudogony');
     });
     setGameState('cat-caught'); // таймеры движения и кота встают (стейт-гейт)
-    setHelperPose('sad'); // 5.2: ёжик сочувствует
     const token = roundTokenRef.current;
     schedule(() => {
       if (roundTokenRef.current !== token) return;
       setGameState('playing'); // отошли — можно играть
-      resetHint(); // ёжик снова «ждёт» (+ новое окно подсказки)
+      resetHint(); // новое окно подсказки-стрелки
     }, CAT_FREEZE_MS);
-  }, [schedule, resetHint, breakStreak]);
+  }, [schedule, resetHint, breakStreak, reportMissingVoice]);
 
   // ─── Этап 3: паутина 🕸️ прилипила — замерли на 1 с ────
   const freezeSticky = useCallback(() => {
     playSfx('wrong'); // хаптика Warning внутри
     Speech.stop();
     void playActionSound('oyzastryal').then((played) => {
-      if (!played) {
-        Speech.speak('Ой! Застрял!', { language: 'ru-RU', pitch: 1.2, rate: 0.9 });
-      }
+      if (!played) reportMissingVoice('action', 'oyzastryal');
     });
     setGameState('cat-caught'); // общий стейт-гейт движения (все таймеры встают)
     const token = roundTokenRef.current;
@@ -2678,7 +2837,7 @@ export default function SnakeScreen() {
       setGameState('playing');
       resetHint();
     }, STICKY_MS);
-  }, [schedule, resetHint]);
+  }, [schedule, resetHint, reportMissingVoice]);
 
   // ─── 5.1 Погладить змейку: короткий тап по голове ──────
   const handlePet = useCallback(() => {
@@ -2752,33 +2911,19 @@ export default function SnakeScreen() {
           setShowCard(true);
           Speech.stop();
           stopActionSound();
-          // 3.4: похвала + слово. Похвала — файлом из actions/, если есть,
-          // иначе TTS (питч — «голос» TTS-фолбэка). Слово — записью из
-          // words/, если она есть, иначе TTS. Раньше это была одна фраза
-          // «Молодец! кот!»; теперь две части подряд. Задержка перед словом —
-          // из длительности файла похвалы (ффпробе) — раньше фиксированные
-          // 800 мс нарезали длинные похвалы следующим звуком; для TTS — 800.
+          // 3.4: похвала + слово. 2026-11-03 (D2): TTS-фолбэков больше нет —
+          // только mp3. Похвала — actions/, слово — words/. Задержка перед
+          // словом — из длительности файла похвалы (ffprobe), иначе 800 мс.
+          // Раньше это была одна фраза «Молодец! кот!»; теперь две части подряд.
           const praiseDurationMs = getActionAudioDuration(praise.praise.key);
           void playActionSound(praise.praise.key).then((played) => {
-            if (!played) {
-              Speech.speak(praise.praise.text, {
-                language: 'ru-RU',
-                pitch: praise.praise.pitch,
-                rate: 0.9,
-              });
-            }
+            if (!played) reportMissingVoice('action', praise.praise.key);
           });
           schedule(() => {
             if (roundTokenRef.current !== token) return;
             void playWordSound(w.word).then((played) => {
               if (roundTokenRef.current !== token) return;
-              if (!played) {
-                Speech.speak(w.word, {
-                  language: 'ru-RU',
-                  pitch: praise.praise.pitch,
-                  rate: 0.9,
-                });
-              }
+              if (!played) reportMissingVoice('word', w.word);
             });
           }, praiseDurationMs !== null ? praiseDurationMs + 200 : SNAKE_PRAISE_TO_WORD_MS);
 
@@ -2814,23 +2959,18 @@ export default function SnakeScreen() {
                 const totalLvl = await addStars(3);
                 setStars(totalLvl);
                 setBonusModal('level');
-                Speech.speak(`Уровень ${nextLevel}! Сложнее слова!`, {
-                  language: 'ru-RU',
-                  pitch: 1.3,
-                  rate: 0.95,
-                });
+                // 2026-11-03 (D3-3): записи «Уровень N! Сложнее слова!» НЕТ —
+                // в actions/ есть только uroven.mp3 («Уровень», без номера и
+                // без второй части), поэтому уровень проходит молча + DEV-варн.
+                // Нужны uroven2.mp3 / uroven3.mp3 — тогда одна строка ниже
+                // заменится на playActionSound(`uroven${nextLevel}`).
+                reportMissingVoice('action', `uroven${nextLevel}`);
               } else {
                 const totalBonus = await addStars(WORDS_BONUS_STARS);
                 setStars(totalBonus);
                 setBonusModal('words');
                 void playActionSound('tysobral10slov').then((played) => {
-                  if (!played) {
-                    Speech.speak('Ты собрал 10 слов!', {
-                      language: 'ru-RU',
-                      pitch: 1.4,
-                      rate: 0.9,
-                    });
-                  }
+                  if (!played) reportMissingVoice('action', 'tysobral10slov');
                 });
               }
             }
@@ -2854,7 +2994,7 @@ export default function SnakeScreen() {
         NEXT_ROUND_MS,
       );
     },
-    [schedule, clearHintTimer, flyStarToChip, showGameToast], // 1.5: sessionCount больше не зависимость (читаем ref)
+    [schedule, clearHintTimer, flyStarToChip, showGameToast, reportMissingVoice], // 1.5: sessionCount больше не зависимость (читаем ref)
   );
   // startRound объявлен ниже — держим ссылку в ref, чтобы не получить
   // циклическое замыкание useCallback
@@ -2886,9 +3026,7 @@ export default function SnakeScreen() {
       if (newStreak === STREAK_HERO) {
         playSfx('star');
         void playActionSound('otlichnoseria').then((played) => {
-          if (!played) {
-            Speech.speak('Отлично! Серия!', { language: 'ru-RU', pitch: 1.4, rate: 1.0 });
-          }
+          if (!played) reportMissingVoice('action', 'otlichnoseria');
         });
         (async () => {
           const total = await addStars(STREAK_STARS_HERO);
@@ -2897,9 +3035,7 @@ export default function SnakeScreen() {
       } else if (newStreak === STREAK_LEGEND) {
         playSfx('win');
         void playActionSound('neveroyatno').then((played) => {
-          if (!played) {
-            Speech.speak('Невероятно!', { language: 'ru-RU', pitch: 1.5, rate: 1.0 });
-          }
+          if (!played) reportMissingVoice('action', 'neveroyatno');
         });
         (async () => {
           const total = await addStars(STREAK_STARS_LEGEND);
@@ -2909,10 +3045,6 @@ export default function SnakeScreen() {
         streakRef.current = 0; // серия начата заново — следующая на новом витке
         setStreakToast(null);
       }
-
-      // 5.2: ёжик радуется каждой съеденной букве (@1.3с), потом снова «ждёт»
-      setHelperPose('happy');
-      schedule(() => resetHint(), HELPER_HAPPY_MS);
 
       // Вспышка ✨ в точке съедания (без искр при reduceMotion);
       // правка B: pos теперь в ПИКСЕЛЯХ (центр клетки буквы)
@@ -2932,13 +3064,11 @@ export default function SnakeScreen() {
         Speech.stop();
         stopLetterSound();
         stopWordSound();
-        // Буква играется файлом из bukvi/ (имя буквы, решение владельца);
-        // нет записи — TTS-фолбэк. stopLetterSound() перед этим обрывает
-        // предыдущую запись канала
+        // Буква играется файлом из bukvi/ (имя буквы, решение владельца).
+        // Нет записи — молчим и пишем в DEV (TTS убран 2026-11-03, D2).
+        // stopLetterSound() перед этим обрывает предыдущую запись канала
         void playLetterSound(w.word[next - 1]).then((played) => {
-          if (!played) {
-            Speech.speak(w.word[next - 1], { language: 'ru-RU', pitch: 1.4, rate: 1.0 });
-          }
+          if (!played) reportMissingVoice('letter', w.word[next - 1]);
         });
         // Следующая буква появляется чуть позже (пусть вспышка проиграет)
         schedule(
@@ -2950,7 +3080,7 @@ export default function SnakeScreen() {
         );
       }
     },
-    [reduceMotion, schedule, handleWordComplete, spawnLetter, resetHint, cellSize],
+    [reduceMotion, schedule, handleWordComplete, spawnLetter, cellSize, reportMissingVoice],
   );
 
   // ─── Применение нового раунда (после fade-out старой змейки, 2.7) ──
@@ -2960,6 +3090,7 @@ export default function SnakeScreen() {
       setTargetWord(w);
       collectedRef.current = 1; // первая буква уже «в животе»
       setCollectedCount(1);
+      idleVoicePlayedRef.current = false; // P1-2: новый раунд — новый эпизод
       // Правка B: новая змейка в ПИКСЕЛЯХ (центр холста), угол → 0 (вправо).
       // 1.2: змейка пересоздаётся НА КАЖДЫЙ раунд под актуальные boardSize/
       // cellSize — поворот/resize больше не оставляет устаревшие координаты.
@@ -2984,7 +3115,6 @@ export default function SnakeScreen() {
       setSpark(null);
       setTrails([]); // 2.1: старый след не переживает смену раунда
       setHearts([]); // 5.1: старые сердечки — тоже
-      setHelperPose('idle'); // 5.2: ёжик с чистого листа
       catWarnedRef.current = false; // 3.3: «Кот близко!» — раз за раунд
 
       // 3.2: механики раунда — по уровню слов (или пустой онбординг, 3.1)
@@ -3033,6 +3163,18 @@ export default function SnakeScreen() {
       magnetRef.current = null;
       magnetStickyRef.current = 0;
 
+      // Озвучить задание — ДО планирования кота (P2-6): задержка спавна читает
+      // СВЕЖИЙ totalMs текущей склейки, а не handle прошлого раунда.
+      // Этап 4: тихое «шипение» змейки при старте раунда — файл появился
+      // (исключение из «руления молча»: это событие старта, не руление).
+      playSfx('hiss');
+      // Задание — файлами: «Собери слово» (actions/) + слово (words/),
+      // на первом раунде ещё и первая целевая буква (bukvi/). Файлы в bukvi/
+      // — НАЗВАНИЯ букв («эм», «ка») — выбор владельца (методика letter name).
+      // speakRoundTask гасит предыдущую склейку и каналы перед новой.
+      speakRoundTask(w, isFirstRoundRef.current);
+      isFirstRoundRef.current = false;
+
       // 1.5 + 3.2: кот — только если уровень разрешает
       setCat(null);
       catRef.current = null;
@@ -3054,11 +3196,11 @@ export default function SnakeScreen() {
           setCatDist(Math.abs(c.x - hx) + Math.abs(c.y - hy));
           Speech.stop();
           void playActionSound('myau').then((played) => {
-            if (!played) {
-              Speech.speak('Мяу!', { language: 'ru-RU', pitch: 1.4, rate: 0.95 });
-            }
+            if (!played) reportMissingVoice('action', 'myau');
           });
-        }, CAT_SPAWN_DELAY_MS);
+          // Мяу не наезжает на букву задания: ждём конца склейки + 200 мс
+          // (P2-6 аудита). CAT_SPAWN_DELAY_MS остаётся минимумом.
+        }, Math.max(CAT_SPAWN_DELAY_MS, (taskVoiceRef.current?.totalMs ?? 0) + 200));
       }
 
       // Этап 3: спавн магнита — после кота, чтобы не занимать его клетку
@@ -3287,20 +3429,10 @@ export default function SnakeScreen() {
           y: Math.floor(p.y / cellSize),
         })),
       );
-
-      // Озвучить задание.
-      // Этап 4: тихое «шипение» змейки при старте раунда — файл появился
-      // (исключение из «руления молча»: это событие старта, не руление).
-      playSfx('hiss');
-      // Задание — файлами: «Собери слово» (actions/) + слово (words/),
-      // на первом раунде ещё и первая целевая буква (bukvi/). Файлы в bukvi/
-      // — НАЗВАНИЯ букв («эм», «ка») — выбор владельца (методика letter name).
-      // speakRoundTask гасит предыдущую склейку и каналы перед новой.
-      speakRoundTask(w, isFirstRoundRef.current);
-      isFirstRoundRef.current = false;
     },
     [reduceMotion, snakeEnter, spawnLetter, schedule, speakRoundTask, GRID, boardSize,
-     segmentTargets, tweenDuration, tickDurationSV, tickAccum, speedMs, animateWeather, cellSize],
+     segmentTargets, tweenDuration, tickDurationSV, tickAccum, speedMs, animateWeather, cellSize,
+     reportMissingVoice],
   );
 
   // ─── Новый раунд (2.7): старая змейка растворяется, потом новая плавно выезжает.
@@ -3428,9 +3560,7 @@ export default function SnakeScreen() {
       })();
       Speech.stop();
       void playActionSound('trizvezdy').then((played) => {
-        if (!played) {
-          Speech.speak('Три звезды!', { language: 'ru-RU', pitch: 1.4, rate: 0.95 });
-        }
+        if (!played) reportMissingVoice('action', 'trizvezdy');
       });
     } else if (cube.kind === 'speed') {
       // Ускорение на 5 с — множителем в tickFn: тик постоянно перезаписывает
@@ -3445,9 +3575,7 @@ export default function SnakeScreen() {
       }, CUBE_SPEED_BOOST_MS);
       Speech.stop();
       void playActionSound('byastree').then((played) => {
-        if (!played) {
-          Speech.speak('Быстрее!', { language: 'ru-RU', pitch: 1.5, rate: 1.0 });
-        }
+        if (!played) reportMissingVoice('action', 'byastree');
       });
     } else if (cube.kind === 'grow') {
       // «Шарик»: змейка временно длиннее на 2 круга (токен — повторный
@@ -3460,9 +3588,7 @@ export default function SnakeScreen() {
       }, CUBE_GROW_MS);
       Speech.stop();
       void playActionSound('rastu').then((played) => {
-        if (!played) {
-          Speech.speak('Расту!', { language: 'ru-RU', pitch: 1.4, rate: 1.0 });
-        }
+        if (!played) reportMissingVoice('action', 'rastu');
       });
     }
 
@@ -3946,9 +4072,7 @@ export default function SnakeScreen() {
         playSfx('star');
         Speech.stop();
         void playActionSound('magnit').then((played) => {
-          if (!played) {
-            Speech.speak('Магнит!', { language: 'ru-RU', pitch: 1.4, rate: 1.0 });
-          }
+          if (!played) reportMissingVoice('action', 'magnit');
         });
         if (!reduceMotion) {
           sparkIdRef.current += 1;
@@ -3973,7 +4097,7 @@ export default function SnakeScreen() {
     [currentSpeed, GRID, handleEat, reduceMotion, schedule, freezeFromCat,
      segmentTargets, tweenDuration, tickDurationSV, tickAccum, animateWeather,
      breakStreak, freezeSticky, spawnLetter, boardSize, cellSize, headAngleShared,
-     tickEnabled],
+     tickEnabled, reportMissingVoice],
   );
 
   // Движок тика: на каждый кадр копим дельту (первый кадр — 16 мс, фон —
@@ -4065,9 +4189,7 @@ export default function SnakeScreen() {
         playSfx('click');
         Speech.stop();
         void playActionSound('ishibukvu').then((played) => {
-          if (!played) {
-            Speech.speak('Ищи букву!', { language: 'ru-RU', pitch: 1.2, rate: 0.9 });
-          }
+          if (!played) reportMissingVoice('action', 'ishibukvu');
         });
         if (!reduceMotion) {
           puffIdRef.current += 1;
@@ -4085,27 +4207,33 @@ export default function SnakeScreen() {
     return () => {
       if (timer) clearTimeout(timer);
     };
-  }, [focused, gameState, showCard, reduceMotion, spawnLetter, schedule, cellSize]);
+  }, [focused, gameState, showCard, reduceMotion, spawnLetter, schedule, cellSize,
+      reportMissingVoice]);
 
-  // ─── 2.4: голос-подсказка каждые 5 сек бездействия («Ищи букву X») ──
+  // ─── 2.4: голос-подсказка каждые 5 сек бездействия («Ищи букву!») ──
   useEffect(() => {
     if (!focused || gameState !== 'playing' || showCard || bonusModal) return;
     const id = setInterval(() => {
       const idleMs = Date.now() - lastInputAtRef.current;
       if (idleMs < 5000) return;
-      const lp = letterPosRef.current;
-      const w = wordRef.current;
-      if (!lp) return;
-      const ch = w.word[collectedRef.current];
-      if (!ch) return;
-      // Динамическая фраза «Ищи букву X» — остаётся TTS: файла с
-      // подстановкой буквы нет, готовый ishibukvu.mp3 («Ищи букву!») без
-      // буквы терял бы информативность для ребёнка (в решениях P1.3).
-      Speech.stop(); // не накладываем речь саму на себя
-      Speech.speak(`Ищи букву ${ch}`, { language: 'ru-RU', rate: 0.95, pitch: 1.1 });
+      if (!letterPosRef.current) return;
+      // Следующая буква должна существовать (слово ещё не собрано)
+      if (!wordRef.current.word[collectedRef.current]) return;
+      // 2026-11-03 (D3-2): TTS «Ищи букву X» заменён записью ishibukvu.mp3
+      // («Ищи букву!»). Файла с ПОДСТАНОВКОЙ буквы нет, а выдумывать ключ
+      // (ishibukvu<X>) нельзя — буква и так видна на поле: TargetLetter
+      // пульсирует и светится ореолом. Если записи нет — тишина + DEV-варн.
+      // P1-2: фраза играет один раз за эпизод бездействия; повторный
+      // эпизод — снова одна подсказка (сброс — resetHint/applyRound).
+      if (idleVoicePlayedRef.current) return;
+      idleVoicePlayedRef.current = true;
+      Speech.stop(); // mp3 не встаёт в очередь TTS — гасим фразу перед файлом
+      void playActionSound('ishibukvu').then((played) => {
+        if (!played) reportMissingVoice('action', 'ishibukvu');
+      });
     }, 5000);
     return () => clearInterval(id);
-  }, [focused, gameState, showCard, bonusModal]);
+  }, [focused, gameState, showCard, bonusModal, reportMissingVoice]);
 
   // ─── Этап 2 (2.6): зеркала панельных событий удалены вместе с событиями ──
   useEffect(() => {
@@ -4187,9 +4315,7 @@ export default function SnakeScreen() {
         catWarnedRef.current = true;
         Speech.stop();
         void playActionSound('kotblizko').then((played) => {
-          if (!played) {
-            Speech.speak('Кот близко!', { language: 'ru-RU', pitch: 1.25, rate: 0.95 });
-          }
+          if (!played) reportMissingVoice('action', 'kotblizko');
         });
       }
 
@@ -4201,9 +4327,7 @@ export default function SnakeScreen() {
           playSfx('wrong');
           Speech.stop();
           void playActionSound('kotsielbukvu').then((played) => {
-            if (!played) {
-              Speech.speak('Кот съел букву!', { language: 'ru-RU', pitch: 1.2, rate: 0.9 });
-            }
+            if (!played) reportMissingVoice('action', 'kotsielbukvu');
           });
           spawnLetter(collectedRef.current, snakeCells());
         }
@@ -4221,7 +4345,8 @@ export default function SnakeScreen() {
     return () => {
       if (timer) clearTimeout(timer);
     };
-  }, [focused, gameState, showCard, cat, reduceMotion, freezeFromCat, spawnLetter, cellSize]);
+  }, [focused, gameState, showCard, cat, reduceMotion, freezeFromCat, spawnLetter, cellSize,
+      reportMissingVoice]);
 
   // ─── Монтирование: первая буква + плавное появление ────
   useEffect(() => {
@@ -4326,13 +4451,7 @@ export default function SnakeScreen() {
           schedule(() => {
             Speech.stop();
             void playActionSound('podarokzasegodnya5zvezd').then((played) => {
-              if (!played) {
-                Speech.speak('Подарок за сегодня! Пять звёзд!', {
-                  language: 'ru-RU',
-                  pitch: 1.3,
-                  rate: 0.95,
-                });
-              }
+              if (!played) reportMissingVoice('action', 'podarokzasegodnya5zvezd');
             });
           }, 900);
         }
@@ -4350,7 +4469,7 @@ export default function SnakeScreen() {
         stopMusic(); // 3.1: вышли с экрана — музыка стоп
         resetWeather(); // и частицы погоды тоже гаснут (не крутится в фоне)
       };
-    }, [startMusic, stopMusic, resetWeather, showGameToast, schedule]),
+    }, [startMusic, stopMusic, resetWeather, showGameToast, schedule, reportMissingVoice]),
   );
 
   // «Перемешать» — новое слово, если ребёнок застрял
@@ -4368,12 +4487,10 @@ export default function SnakeScreen() {
     playSfx('click');
     Speech.stop();
     void playActionSound('propuskaem slovo').then((played) => {
-      if (!played) {
-        Speech.speak('Пропускаем слово', { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
-      }
+      if (!played) reportMissingVoice('action', 'propuskaem slovo');
     });
     startRound();
-  }, [startRound, bonusModal]);
+  }, [startRound, bonusModal, reportMissingVoice]);
 
   // Тап по карточке — сразу к следующему слову
   // 1.6: тап «мимо» по модалке награды не закрывает её досрочно
@@ -4395,9 +4512,7 @@ export default function SnakeScreen() {
 
     Speech.stop();
     void playActionSound('molniyabistree').then((played) => {
-      if (!played) {
-        Speech.speak('Молния! Быстрее!', { language: 'ru-RU', pitch: 1.5, rate: 1.0 });
-      }
+      if (!played) reportMissingVoice('action', 'molniyabistree');
     });
 
     if (!reduceMotion) {
@@ -4546,21 +4661,17 @@ export default function SnakeScreen() {
               </View>
             )}
 
-            {/* Этап 3: «луч направления» — маленькая стрелка ➡️ перед головой,
-                повёрнутая по текущему углу; показывает, куда поедет змейка */}
-            <Text
-              pointerEvents="none"
-              style={{
-                position: 'absolute',
-                left: rayPos.x - raySize / 2,
-                top: rayPos.y - raySize / 2,
-                fontSize: raySize,
-                opacity: 0.35,
-                transform: [{ rotate: `${rayAngleDeg}deg` }],
-              }}
-            >
-              ➡️
-            </Text>
+            {/* Этап 3 (2026-11-03): «луч направления» — SVG-шеврон перед
+                головой по текущему углу; показывает, куда поедет змейка.
+                Позиция/угол/размер — те же rayPos / rayAngleDeg / raySize */}
+            <DirectionRay
+              x={rayPos.x}
+              y={rayPos.y}
+              size={raySize}
+              angleDeg={rayAngleDeg}
+              roundKey={targetWord.word}
+              reduceMotion={reduceMotion}
+            />
 
             {/* Этап 3 (DEV-отладка): текущий угол в градусах — только в dev,
                 помогает понять, куда рулит ребёнок; в релизе не рисуется */}
@@ -4652,6 +4763,8 @@ export default function SnakeScreen() {
                     durationShared={tweenDuration}
                     headAngle={headAngleShared}
                     cell={cellSize}
+                    initX={seg.x}
+                    initY={seg.y}
                     diameter={Math.max(
                       6,
                       i === 0 ? segBase : hasLetter ? segBase * 0.92 : segBase * 0.8,
@@ -4701,24 +4814,16 @@ export default function SnakeScreen() {
               <ObstacleSprite key={o.id} o={o} cell={cellSize} reduceMotion={reduceMotion} />
             ))}
 
-            {/* 2.1 Пара порталов 🌪️ */}
+            {/* 2.1 Пара порталов: векторный «тоннель» (вход — по часовой,
+                выход — против). Позиции/телепорт в tickFn не менялись */}
             {portals?.map((p, i) => (
-              <View
+              <PortalSprite
                 key={`portal-${i}`}
-                pointerEvents="none"
-                style={{
-                  position: 'absolute',
-                  left: p.x * cellSize,
-                  top: p.y * cellSize,
-                  width: cellSize,
-                  height: cellSize,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  opacity: 0.7,
-                }}
-              >
-                <Text style={{ fontSize: cellSize * 0.7 }}>🌪️</Text>
-              </View>
+                pos={p}
+                cell={cellSize}
+                reduceMotion={reduceMotion}
+                reverse={i === 1}
+              />
             ))}
 
             {/* 2.5 Бонусная звезда ⭐ (1.3: 🎁-сюрприз убран — цель всегда
@@ -5019,14 +5124,7 @@ export default function SnakeScreen() {
           </View>
         )}
 
-        {/* 5.2 Ёжик-помощник — вне сетки, у нижнего-левого края */}
-        <HelperPet
-          pose={helperPose}
-          cellSize={cellSize}
-          boardSize={boardSize}
-          letterPos={letterPos}
-          reduceMotion={reduceMotion}
-        />
+        {/* 5.2 Ёжик-помощник удалён 2026-11-03 (дублировал HintArrow) */}
 
         {/* 2.5: конфетти при победе (общий компонент, сам проверяет reduceMotion) */}
         {confettiTrigger > 0 && (

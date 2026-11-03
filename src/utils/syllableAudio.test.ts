@@ -38,7 +38,7 @@ describe('syllableAudio — карты', () => {
     }
     expect(getSyllableDuration('ща')).toBe(600);     // shcha.mp3 0.56 — не sha.mp3
     expect(getSyllableDuration('те')).toBe(900);     // tye.mp3 0.88 — не te.mp3
-    expect(getSyllableDuration('тё')).toBe(650);     // прежняя te.mp3 на месте
+    expect(getSyllableDuration('тё')).toBe(600);     // tyo.mp3 0.56 (запись владельца 2026-11-03)
   });
 
   it('набор 2026-11-03 (волна 2 Мемори) — все 24 слога на месте', () => {
