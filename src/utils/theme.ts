@@ -103,6 +103,7 @@ export const APP_THEME = {
   shadowGlowColor: 'rgba(0, 0, 0, 0.50)', // усиленная тень активных элементов (LetterCell)
 
   // ─── Оверлеи и подложки (study) ───────────────────────
+  overlaySoft: 'rgba(0, 0, 0, 0.35)', // мягкое затемнение позади модалок (Мемори — победа)
   overlayLight: 'rgba(0, 0, 0, 0.55)',
   overlayDeep: 'rgba(0, 0, 0, 0.75)',
   glassLight: 'rgba(255, 255, 255, 0.6)',

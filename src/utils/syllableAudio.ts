@@ -198,6 +198,36 @@ export const SYLLABLE_AUDIO: Record<string, number> = {
   'те': require('../../assets/audio/slogi/tye.mp3'),
   'ве': require('../../assets/audio/slogi/ve.mp3'),
   'бе': require('../../assets/audio/slogi/be.mp3'),
+
+  // Набор 2026-11-03 (волна 2 «Мемори», перечень — отчёт
+  // docs/memory-no-tts-wave2-2026-11-03.diff + чат): +24 ключа —
+  // закрыли последние ~25 слоговых вхождений пула EMOJI_POOL (48 слов).
+  // Транслит slug'ов по конвенции карты: е после согласной → ye ('це' = cye.mp3,
+  // cf. 'те' = tye.mp3), 'ы' → yi ('тыш' = tyish.mp3, cf. 'мыш' = myish.mp3).
+  'пёс': require('../../assets/audio/slogi/pes.mp3'),
+  'миш': require('../../assets/audio/slogi/mish.mp3'),
+  'пан': require('../../assets/audio/slogi/pan.mp3'),
+  'тигр': require('../../assets/audio/slogi/tigr.mp3'),
+  'свин': require('../../assets/audio/slogi/svin.mp3'),
+  'мар': require('../../assets/audio/slogi/mar.mp3'),
+  'тыш': require('../../assets/audio/slogi/tyish.mp3'),
+  'клуб': require('../../assets/audio/slogi/klub.mp3'),
+  'пель': require('../../assets/audio/slogi/pel.mp3'),
+  'син': require('../../assets/audio/slogi/sin.mp3'),
+  'пер': require('../../assets/audio/slogi/per.mp3'),
+  'сик': require('../../assets/audio/slogi/sik.mp3'),
+  'солн': require('../../assets/audio/slogi/soln.mp3'),
+  'це': require('../../assets/audio/slogi/cye.mp3'),
+  'тюль': require('../../assets/audio/slogi/tyul.mp3'),
+  'гриб': require('../../assets/audio/slogi/grib.mp3'),
+  'ду': require('../../assets/audio/slogi/du.mp3'),
+  'звез': require('../../assets/audio/slogi/zvez.mp3'),
+  'ав': require('../../assets/audio/slogi/av.mp3'),
+  'бус': require('../../assets/audio/slogi/bus.mp3'),
+  'так': require('../../assets/audio/slogi/tak.mp3'),
+  'воз': require('../../assets/audio/slogi/voz.mp3'),
+  'рус': require('../../assets/audio/slogi/rus.mp3'),
+  'цикл': require('../../assets/audio/slogi/cicl.mp3'),
 };
 
 /** Длительности слогов в мс (ffprobe 2026-10-30, округление вверх до 50).
@@ -361,6 +391,32 @@ export const SYLLABLE_DURATIONS_MS: Record<string, number> = {
   'те': 900, // tye.mp3 0.88
   'ве': 650, // ve.mp3 0.64
   'бе': 600, // be.mp3 0.56
+
+  // Набор 2026-11-03 (волна 2 «Мемори») — ffprobe, округление вверх до 50
+  'пёс': 1050, // pes.mp3 1.04
+  'миш': 900, // mish.mp3 0.88
+  'пан': 650, // pan.mp3 0.64
+  'тигр': 800, // tigr.mp3 0.80
+  'свин': 800, // svin.mp3 0.80
+  'мар': 800, // mar.mp3 0.80
+  'тыш': 650, // tyish.mp3 0.64
+  'клуб': 900, // klub.mp3 0.88
+  'пель': 800, // pel.mp3 0.80
+  'син': 800, // sin.mp3 0.80
+  'пер': 650, // per.mp3 0.64
+  'сик': 800, // sik.mp3 0.80
+  'солн': 800, // soln.mp3 0.80
+  'це': 650, // cye.mp3 0.64
+  'тюль': 650, // tyul.mp3 0.64
+  'гриб': 800, // grib.mp3 0.80
+  'ду': 750, // du.mp3 0.72
+  'звез': 900, // zvez.mp3 0.88
+  'ав': 750, // av.mp3 0.72
+  'бус': 900, // bus.mp3 0.88
+  'так': 800, // tak.mp3 0.80
+  'воз': 800, // voz.mp3 0.80
+  'рус': 750, // rus.mp3 0.72
+  'цикл': 800, // cicl.mp3 0.80
 };
 
 /** Есть ли запись слога (регистр не важен: 'ма' и 'МА' — одно и то же). */

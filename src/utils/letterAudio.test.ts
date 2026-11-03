@@ -2,9 +2,21 @@ import { LETTER_AUDIO, LETTER_DURATIONS_MS, WORD_AUDIO, WORD_DURATIONS_MS, getWo
 
 /** Карты записей: длительности слов покрывают ровно те же ключи, что WORD_AUDIO. */
 describe('letterAudio — карты', () => {
-  it('WORD_DURATIONS_MS — те же ключи, что и WORD_AUDIO (186: 84 LETTER_VARIANTS + 102 пулов 2026-10-30)', () => {
+  it('WORD_DURATIONS_MS — те же ключи, что и WORD_AUDIO (186 + 15 волны 2 «Мемори» = 201)', () => {
     expect(Object.keys(WORD_DURATIONS_MS).sort()).toEqual(Object.keys(WORD_AUDIO).sort());
-    expect(Object.keys(WORD_AUDIO)).toHaveLength(186);
+    expect(Object.keys(WORD_AUDIO)).toHaveLength(201);
+  });
+
+  it('набор 2026-11-03 (волна 2 Мемори) — все 15 слов на месте, «мишка» ≠ «мышка»', () => {
+    for (const w of [
+      'мишка', 'свинка', 'мартышка', 'клубника', 'апельсин', 'вишня', 'персик',
+      'киви', 'тюльпан', 'радуга', 'автобус', 'такси', 'паровоз', 'парусник', 'мотоцикл',
+    ]) {
+      expect(getWordDuration(w)).toBeGreaterThan(0);
+    }
+    // mishka.mp3 — «мышка» (0.72), «мишка» — отдельный mishka2.mp3 (0.80)
+    expect(getWordDuration('мышка')).toBe(750);
+    expect(getWordDuration('мишка')).toBe(850);
   });
 
   it('длительности слов: кратны 50 мс и не короче самого короткого файла (0.48 с)', () => {

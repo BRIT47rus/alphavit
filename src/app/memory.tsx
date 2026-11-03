@@ -7,14 +7,17 @@ import Confetti from '../components/study/Confetti';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
-import { playSfx, refreshSoundSettings, playLetterSound, stopLetterSound, stopWordSound, playActionSound, stopActionSound } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playLetterSound, stopLetterSound, stopWordSound, playWordSound, playActionSound, stopActionSound, playSyllableSound, stopSyllableSound } from '../utils/sounds';
+import { playVoiceSequence, cancelVoiceSequence } from '../utils/voiceSequence';
+import { SYLLABLE_DURATIONS_MS } from '../utils/syllableAudio';
+import { WORD_DURATIONS_MS } from '../utils/letterAudio';
 import { addStars, getBestScores, getStars, updateBestScore } from '../utils/storage';
 import { useReduceMotion } from '../utils/motion';
 import { LETTER_COLORS } from '../utils/studyColors';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
 
-import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Animated, type ViewStyle } from 'react-native';
 
 // ─── Режимы игры: эмодзи ↔ буквы ─────────────────────────
 type GameMode = 'emoji' | 'letter';
@@ -112,6 +115,10 @@ function pairColor(mode: GameMode, item: PoolEntry, pairId: number): string {
   return PAIR_PALETTE[pairId % PAIR_PALETTE.length];
 }
 
+// Рубашка карточки — цвет по ПОЗИЦИИ (card.id % 3), не по паре:
+// покраска по pairId выдавала бы пару до переворота (аудит P3-8)
+const CARD_BACK_COLORS = [APP_THEME.accentBlue, APP_THEME.accentCyan, APP_THEME.accentPurple];
+
 type Card = {
   id: number;
   pairId: number; // индекс пары в раунде (0..5)
@@ -166,6 +173,7 @@ type CardViewProps = {
   entryIndex: number; // позиция карточки — задержка каскадного появления
   roundId: number; // номер раунда — перезапуск каскада на каждой раздаче
   onPress: () => void;
+  label: string; // метка для скринридера — считает родитель (по режиму)
   size: number;
   gap: number;
   emojiSize: number;
@@ -182,6 +190,7 @@ function CardView({
   entryIndex,
   roundId,
   onPress,
+  label,
   size,
   gap,
   emojiSize,
@@ -189,9 +198,9 @@ function CardView({
   borderRadius,
 }: CardViewProps) {
   const flipAnim = useRef(new Animated.Value(isFaceUp ? 1 : 0)).current;
-  // Каскадное появление (задача 4.6): scale — пружинка, opacity — fade
+  // Каскадное появление (задача 4.6): только scale-пружинка —
+  // отдельный opacity-аниматор убран (аудит P3-8, −12 аниматоров на раздачу)
   const appearScale = useRef(new Animated.Value(1)).current;
-  const appearOpacity = useRef(new Animated.Value(1)).current;
   // Пульс совпадения и «поселение» пары (задача 4.4 / 5.10)
   const pulseAnim = useRef(new Animated.Value(1)).current;
   // Тряска при ошибке (задача 4.7)
@@ -206,31 +215,23 @@ function CardView({
     }).start();
   }, [isFaceUp, flipAnim, reduceMotion]);
 
-  // Каскадное появление: каждая карточка с задержкой entryIndex * 45 мс
+  // Каскадное появление: каждая карточка с задержкой min(entryIndex, 8) * 45 мс
   useEffect(() => {
     if (reduceMotion) {
       appearScale.setValue(1);
-      appearOpacity.setValue(1);
       return;
     }
     appearScale.setValue(0);
-    appearOpacity.setValue(0);
-    Animated.parallel([
-      Animated.sequence([
-        Animated.delay(entryIndex * 45),
-        Animated.spring(appearScale, {
-          toValue: 1,
-          friction: 5,
-          tension: 120,
-          useNativeDriver: true,
-        }),
-      ]),
-      Animated.sequence([
-        Animated.delay(entryIndex * 45),
-        Animated.timing(appearOpacity, { toValue: 1, duration: 180, useNativeDriver: true }),
-      ]),
+    Animated.sequence([
+      Animated.delay(Math.min(entryIndex, 8) * 45),
+      Animated.spring(appearScale, {
+        toValue: 1,
+        friction: 5,
+        tension: 120,
+        useNativeDriver: true,
+      }),
     ]).start();
-  }, [roundId, entryIndex, reduceMotion, appearScale, appearOpacity]);
+  }, [roundId, entryIndex, reduceMotion, appearScale]);
 
   // Совпадение: пружинка 1 → 1.15 → 0.95 (успокоившаяся пара — 5.10)
   useEffect(() => {
@@ -281,14 +282,14 @@ function CardView({
       disabled={isFaceUp || isMatched}
       style={{ width: size, height: size, margin: gap / 2 }}
       accessibilityRole="button"
-      accessibilityLabel={isFaceUp ? `Карточка ${card.value}` : 'Закрытая карточка'}
+      accessibilityLabel={label}
+      accessibilityState={{ selected: isFaceUp, disabled: isMatched }}
     >
-      {/* Слой 1: каскадное появление */}
+      {/* Слой 1: каскадное появление — scale-пружинка */}
       <Animated.View
         style={{
           width: size,
           height: size,
-          opacity: appearOpacity,
           transform: [{ scale: appearScale }],
         }}
       >
@@ -301,15 +302,15 @@ function CardView({
           }}
         >
           <View style={{ width: size, height: size, position: 'relative' }}>
-            {/* Рубашка — синяя с большим белым «?» (задача 5.1) */}
+            {/* Рубашка — 3 цвета по позиции, с большим белым «?» (задача 5.1) */}
             <Animated.View
               style={[
                 styles.cardFace,
-                styles.cardBackFace,
                 {
                   width: size,
                   height: size,
                   borderRadius,
+                  backgroundColor: CARD_BACK_COLORS[card.id % 3],
                   transform: [{ perspective: 1000 }, { rotateY: frontRotate }],
                 },
               ]}
@@ -368,6 +369,8 @@ export default function MemoryScreen() {
   const [bannerItem, setBannerItem] = useState<PoolEntry | null>(null);
   const [confettiTrigger, setConfettiTrigger] = useState(0);
   const [bonusToast, setBonusToast] = useState(0); // счётчик показа «+1 ⭐»
+  // Индекс слога, который играет СЕЙЧАС (подсветка в баннере — цвет токена)
+  const [activeSyllable, setActiveSyllable] = useState<number | null>(null);
 
   const bannerOpacity = useRef(new Animated.Value(0)).current;
   const bannerScale = useRef(new Animated.Value(0.6)).current;
@@ -388,13 +391,25 @@ export default function MemoryScreen() {
   const movesRef = useRef(0);
   const matchedCountRef = useRef(0);
   const streakRef = useRef(0); // серия верных пар подряд (для бонусных звёзд)
+  // Активная голосовая склейка баннера («Буква К» / «Буква М») — отменяется в cleanup и startNewGame
+  const bannerVoiceRef = useRef<ReturnType<typeof playVoiceSequence> | null>(null);
+  // Токен цепочки баннера: гасит ещё не проигравшиеся schedule-шаги (слоги/слово/скрытие)
+  const bannerChainRef = useRef(0);
+  // «Три подряд!» сыграл бонус — голос сказать сразу после закрытия баннера (аудит №10)
+  const bonusJustFiredRef = useRef(false);
 
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
   const topBarH = r.s(r.isSmall ? 44 : 52);
-  const hintH = r.s(r.isSmall ? 14 : 20); // строка-подсказка «Найди пары!» (5.6)
+  // Строка-подсказка «Найди пары!» (5.6). Ребёнок не читает — текст дублирует
+  // голос задания; на маленьком экране и при «Уменьшить движение» не рендерим,
+  // освободившиеся пиксели достаются сетке (аудит P3-8)
+  const hintRowShown = !r.isSmall && !reduceMotion;
+  const hintH = hintRowShown ? r.s(20) : 0;
 
-  const panelW = r.isSmall ? r.s(78) : r.isTablet ? r.s(150) : r.s(110);
+  // На планшете панели ужимаются, чтобы отдать место сетке
+  // (в портрете карточки вырастают с ~62 до ~100 px — аудит P1-1, минимальная версия)
+  const panelW = r.isSmall ? r.s(78) : r.s(110);
   const colGap = r.s(8);
 
   const availW = r.width - panelW * 2 - paddingH * 2 - colGap * 2;
@@ -405,7 +420,10 @@ export default function MemoryScreen() {
   const gap = r.isSmall ? 6 : 10;
   const cardByW = (availW - gap * (COLS - 1)) / COLS;
   const cardByH = (availH - gap * (ROWS - 1)) / ROWS;
-  const cardSize = Math.max(40, Math.floor(Math.min(cardByW, cardByH)));
+  // Узкое окно: сетка не влезает по ширине даже в 40 px — считаем честно
+  // по ширине и НЕ обрезаем `overflow: hidden` (аудит P1-1, узкий веб)
+  const gridUnfit = Math.min(cardByW, cardByH) < 40;
+  const cardSize = gridUnfit ? Math.floor(cardByW) : Math.max(40, Math.floor(Math.min(cardByW, cardByH)));
 
   const cardEmojiSize = Math.floor(cardSize * 0.6);
   const cardQuestionSize = Math.floor(cardSize * 0.5);
@@ -422,9 +440,9 @@ export default function MemoryScreen() {
   const pairsValueSize = r.s(r.isSmall ? 16 : r.isTablet ? 38 : 28);
   const pairsTotalSize = r.s(r.isSmall ? 8 : 11);
   const statH = r.s(r.isSmall ? 18 : r.isTablet ? 30 : 24);
-  const statLabelSize = r.s(r.isSmall ? 8 : r.isTablet ? 12 : 10);
-  // Счётчики крупнее: меньше текста, больше эмодзи и цифр (задача 5.7)
-  const statValueSize = r.s(r.isSmall ? 12 : r.isTablet ? 20 : 16);
+  // Счётчики крупнее: подписи убраны (B3), эмодзи и цифры выросли
+  // Мелкие подписи 8–10 px не читались — смысл перенесён в accessibilityLabel
+  const statValueSize = r.s(r.isSmall ? 12 : r.isTablet ? 20 : 16) + 4;
   // Переключатель режима (задача 1) — по образцу match3
   const modeBtnH = r.s(r.isSmall ? 28 : r.isTablet ? 46 : 36);
   const modeIconSize = r.s(r.isSmall ? 12 : r.isTablet ? 20 : 16);
@@ -436,12 +454,31 @@ export default function MemoryScreen() {
   const backBtnSize = r.s(r.isSmall ? 26 : 32);
   const topTitleSize = r.s(r.isSmall ? 15 : 20);
 
-  const bannerValueSize = r.s(r.isSmall ? 40 : r.isTablet ? 80 : 60);
+  const bannerValueSize = r.s(r.isSmall ? 34 : r.isTablet ? 80 : 60);
   const bannerWordSize = r.s(r.isSmall ? 16 : r.isTablet ? 32 : 24);
   const bannerSyllSize = r.s(r.isSmall ? 20 : r.isTablet ? 38 : 28);
   const bannerPadding = r.s(r.isSmall ? 20 : r.isTablet ? 36 : 28);
   const bannerRadius = r.s(r.isSmall ? 18 : 24);
-  const bannerMinW = r.s(r.isSmall ? 160 : r.isTablet ? 300 : 240);
+  // На маленьком экране баннер — полоса под шапкой (B7): minWidth и большой
+  // вертикальный паддинг не нужны, сетка остаётся видимой
+  const bannerMinW = r.isSmall ? 0 : r.s(r.isTablet ? 300 : 240);
+
+  /** Остановить все пять голосовых каналов (аудит §4: каналы независимы). */
+  const stopAllVoice = useCallback(() => {
+    Speech.stop();
+    stopLetterSound();
+    stopWordSound();
+    stopActionSound();
+    stopSyllableSound();
+  }, []);
+
+  /** Сообщить об отсутствующей mp3 (без TTS-подмены — решение владельца). */
+  const reportMissingVoice = useCallback(
+    (kind: 'letter' | 'word' | 'syllable' | 'action', key: string) => {
+      if (__DEV__) console.warn(`[memory] нет mp3: ${kind}/${key}`);
+    },
+    [],
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -452,12 +489,16 @@ export default function MemoryScreen() {
       return () => {
         pendingTimeoutsRef.current.forEach(clearTimeout);
         pendingTimeoutsRef.current = [];
-        Speech.stop();
-        stopLetterSound();
-        stopWordSound();
-        stopActionSound();
+        bannerVoiceRef.current?.cancel();
+        bannerVoiceRef.current = null;
+        bannerChainRef.current += 1;
+        cancelVoiceSequence();
+        stopAllVoice();
+        // Бонус-голос предыдущей сессии не должен «доехать» сюда (баг #2)
+        bonusJustFiredRef.current = false;
+        checkingRef.current = false;
       };
-    }, []),
+    }, [stopAllVoice]),
   );
 
   const schedule = useCallback((fn: () => void, ms: number) => {
@@ -466,13 +507,22 @@ export default function MemoryScreen() {
     return id;
   }, []);
 
-  // Баннер при совпадении: эмодзи → слово → слоги (или просто буква).
-  // По окончании речи баннер прячется и разблокирует поле.
+  // Баннер при совпадении: слово по слогам (эмодзи) или «Буква + имя буквы»
+  // (буквы). По окончании речи баннер прячется и разблокирует поле.
+  // Голос — только mp3 (bukva + bukvi/ + slogi/ + words/); если записи нет —
+  // reportMissingVoice, БЕЗ TTS-подмены (решение владельца, волна 2).
   const showMatchBanner = useCallback(
     (item: PoolEntry, onComplete: () => void) => {
+      // Отменить голосовую цепочку ПРЕДЫДУЩЕГО баннера (баг #1): chain-guard
+      // этого файла не достаёт до внутренних таймеров voiceSequence
+      bannerVoiceRef.current?.cancel();
+      bannerVoiceRef.current = null;
+      cancelVoiceSequence();
+
       setBannerItem(item);
       bannerOpacity.setValue(0);
       bannerScale.setValue(0.6);
+      setActiveSyllable(null);
 
       Animated.parallel([
         Animated.timing(bannerOpacity, {
@@ -488,44 +538,71 @@ export default function MemoryScreen() {
         }),
       ]).start();
 
+      // Новый баннер гасит отложенные слоги/слово/скрытие предыдущего,
+      // затем — все голосовые каналы (один источник правды)
+      const chain = (bannerChainRef.current += 1);
+      stopAllVoice();
+
       let hideAt: number;
       if (item.syllables && item.syllables.length > 0) {
-        // Эмодзи-режим: «Буква К» (первая буква слова) + слоги по одному
-        Speech.stop();
-        stopLetterSound();
-        stopWordSound();
-        Speech.speak(`Буква ${item.word?.[0] ?? ''}`, {
-          language: 'ru-RU',
-          pitch: 1.1,
-          rate: 0.9,
-        });
+        // В эмодзи-режиме имя первой буквы не звучит (решение владельца):
+        // сразу слоги + слово целиком — так короче и методически чище.
+        bannerVoiceRef.current = null;
+        const leadInMs = 300; // даём SFX 'correct' (playSfx) прозвучать
+        let delay = leadInMs;
 
-        let delay = 800;
-        item.syllables.forEach((syl) => {
+        // Односложное слово: слог и слово — одно и то же («КОТ»),
+        // слог-шаг пропускаем, чтобы не слышать слово дважды
+        const skipSyllables =
+          item.syllables.length === 1 &&
+          item.syllables[0].toLowerCase() === item.word!.toLowerCase();
+        if (skipSyllables && __DEV__) {
+          console.info('[memory] односложное слово, слог пропущен:', item.word);
+        }
+        const spokenSyllables = skipSyllables ? [] : item.syllables;
+
+        spokenSyllables.forEach((syl, idx) => {
           schedule(() => {
-            Speech.speak(syl, {
-              language: 'ru-RU',
-              pitch: 1.1,
-              rate: 0.8,
+            if (bannerChainRef.current !== chain) return;
+            // Подсветка: цвет слога меняется в момент старта его записи
+            setActiveSyllable(idx);
+            void playSyllableSound(syl).then((played) => {
+              if (!played && bannerChainRef.current === chain) {
+                reportMissingVoice('syllable', syl);
+              }
             });
           }, delay);
-          delay += 750;
+          // пауза = длительность записи слога + зазор; нет записи — 750 как раньше
+          delay += (SYLLABLE_DURATIONS_MS[syl.toLowerCase()] ?? 750) + 250;
         });
+
+        schedule(() => {
+          if (bannerChainRef.current !== chain) return;
+          // слово звучит без «текущего слога» — подсветка гаснет
+          setActiveSyllable(null);
+          void playWordSound(item.word!).then((played) => {
+            if (!played && bannerChainRef.current === chain) {
+              reportMissingVoice('word', item.word!);
+            }
+          });
+        }, delay);
+        // сдвинуть hideAt на длительность записи слова + 300 мс (нет записи — 1000)
+        delay += (WORD_DURATIONS_MS[item.word!.toLowerCase()] ?? 1000) + 300;
         hideAt = delay + 400;
       } else {
-        // Режим букв: просто «Буква М» — баннер заметно короче
-        Speech.stop();
-        stopLetterSound();
-        stopWordSound();
-        Speech.speak(`Буква ${item.value}`, {
-          language: 'ru-RU',
-          pitch: 1.1,
-          rate: 0.9,
-        });
-        hideAt = 1500;
+        // Режим букв: «Буква М» — склейка bukva.mp3 + bukvi/<буква>.mp3.
+        // Без fallback: шаг без записи voiceSequence молча пропускает
+        // и продолжает цепочку (runStep: played=false → без Speech) —
+        // TTS-подмены быть не должно (решение владельца)
+        bannerVoiceRef.current = playVoiceSequence([
+          { kind: 'action', key: 'bukva' },
+          { kind: 'letter', letter: item.value },
+        ]);
+        hideAt = bannerVoiceRef.current.totalMs + 400;
       }
 
       schedule(() => {
+        if (bannerChainRef.current !== chain) return;
         Animated.parallel([
           Animated.timing(bannerOpacity, {
             toValue: 0,
@@ -539,18 +616,24 @@ export default function MemoryScreen() {
           }),
         ]).start(() => {
           setBannerItem(null);
+          setActiveSyllable(null);
           onComplete();
         });
       }, hideAt);
     },
-    [bannerOpacity, bannerScale, schedule],
+    [bannerOpacity, bannerScale, schedule, stopAllVoice, reportMissingVoice],
   );
 
   const startNewGame = useCallback(
     (m: GameMode = modeRef.current) => {
-      Speech.stop();
-      stopLetterSound();
-      stopWordSound();
+      // Остановки голосов ДО старта раунда (A4): доигрывающие каналы и
+      // баннер не должны наложиться на фразу задания «Найди пары…»
+      bannerVoiceRef.current?.cancel();
+      bannerVoiceRef.current = null;
+      bannerChainRef.current += 1; // гасит отложенные слоги/слово старого баннера
+      cancelVoiceSequence();
+      stopAllVoice();
+      bonusJustFiredRef.current = false;
       playSfx('click');
       setBoard(createDeck(m));
       setRoundId((id) => id + 1); // перезапуск каскадного появления
@@ -567,17 +650,11 @@ export default function MemoryScreen() {
       schedule(() => {
         const actionKey = m === 'letter' ? 'naidiparybukv' : 'naidiparikartinok';
         void playActionSound(actionKey).then((played) => {
-          if (!played) {
-            Speech.speak(m === 'letter' ? 'Найди пары букв' : 'Найди пары картинок', {
-              language: 'ru-RU',
-              pitch: 1.1,
-              rate: 0.9,
-            });
-          }
+          if (!played) reportMissingVoice('action', actionKey);
         });
       }, 250);
     },
-    [schedule],
+    [schedule, stopAllVoice, reportMissingVoice],
   );
 
   // ─── Переключение режима: эмодзи ↔ буквы (задача 1) ──────
@@ -663,14 +740,12 @@ export default function MemoryScreen() {
 
       // Режим букв: озвучиваем перевёрнутую букву — обучающий эффект (4.8).
       // Имя буквы («эм») играет записью из assets/audio/bukvi, если она есть,
-      // иначе TTS (как раньше).
+      // иначе только сообщаем (без TTS — решение владельца)
       if (card.kind === 'letter') {
         Speech.stop();
         stopWordSound();
         void playLetterSound(card.value).then((played) => {
-          if (!played) {
-            Speech.speak(card.value, { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
-          }
+          if (!played) reportMissingVoice('letter', card.value);
         });
       }
 
@@ -716,10 +791,22 @@ export default function MemoryScreen() {
             if (streakRef.current % 3 === 0 && nextCount < UNIQUE_PAIRS) {
               addStars(1).then(setStars);
               setBonusToast((n) => n + 1);
+              // голос скажем только в onComplete баннера — не рвёт «Буква К» (аудит №10)
+              bonusJustFiredRef.current = true;
             }
 
             showMatchBanner(item, () => {
               checkingRef.current = false;
+
+              // «Три подряд!» — после закрытия баннера (канал action свободен)
+              if (bonusJustFiredRef.current) {
+                bonusJustFiredRef.current = false;
+                Speech.stop();
+                void playActionSound('tripodryad').then((played) => {
+                  if (!played) reportMissingVoice('action', 'tripodryad');
+                });
+              }
+
               if (nextCount === UNIQUE_PAIRS) {
                 // ПОЛНАЯ ПОБЕДА (задача 3): +2 ⭐, конфетти, рекорд ходов
                 playSfx('win');
@@ -734,13 +821,7 @@ export default function MemoryScreen() {
                 schedule(() => {
                   Speech.stop();
                   void playActionSound('molodecvseparynaideny').then((played) => {
-                    if (!played) {
-                      Speech.speak('Молодец! Все пары найдены!', {
-                        language: 'ru-RU',
-                        pitch: 1.3,
-                        rate: 0.9,
-                      });
-                    }
+                    if (!played) reportMissingVoice('action', 'molodecvseparynaideny');
                   });
                 }, 300);
               }
@@ -759,7 +840,7 @@ export default function MemoryScreen() {
         }
       }
     },
-    [deck, roundSet, matchedPairs, schedule, showMatchBanner],
+    [deck, roundSet, matchedPairs, schedule, showMatchBanner, reportMissingVoice],
   );
 
   // Разбиваем колоду на 3 строки по 4 карточки
@@ -767,6 +848,19 @@ export default function MemoryScreen() {
   for (let i = 0; i < deck.length; i += COLS) {
     rowsOfCards.push(deck.slice(i, i + COLS));
   }
+
+  // Баннер: обычный режим — полноэкранный с центрированной карточкой;
+  // маленький экран — полоса под шапкой без перекрытия сетки (B7)
+  const bannerBaseStyle: ViewStyle = r.isSmall
+    ? {
+        position: 'absolute',
+        left: paddingH,
+        right: paddingH,
+        top: topBarH + hintH + 8,
+        alignItems: 'center',
+        justifyContent: 'flex-start',
+      }
+    : styles.bannerOverlay;
 
   return (
     <GradientBackground>
@@ -781,12 +875,13 @@ export default function MemoryScreen() {
         </View>
 
         {/* Подсказка под шапкой (5.6). Ребёнок не читает — при старте
-            та же фраза дублируется голосом (см. startNewGame) */}
-        <View style={[styles.hintRow, { height: hintH }]}>
-          <Text style={[styles.hintText, { fontSize: r.s(r.isSmall ? 10 : 14) }]}>
-            Найди пары!
-          </Text>
-        </View>
+            та же фраза дублируется голосом (см. startNewGame).
+            На маленьком экране и при «Уменьшить движение» не рендерим (P3-8) */}
+        {hintRowShown && (
+          <View style={[styles.hintRow, { height: hintH }]}>
+            <Text style={[styles.hintText, { fontSize: r.s(14) }]}>Найди пары!</Text>
+          </View>
+        )}
 
         {/* Основная зона */}
         <View
@@ -847,8 +942,8 @@ export default function MemoryScreen() {
             </View>
           </View>
 
-          {/* ЦЕНТР — сетка 4×3 */}
-          <View style={styles.gridArea}>
+          {/* ЦЕНТР — сетка 4×3 (на узком окне без обрезки — P1-1) */}
+          <View style={[styles.gridArea, gridUnfit ? styles.gridAreaOpen : null]}>
             <View style={styles.grid}>
               {rowsOfCards.map((row, ri) => (
                 <View key={ri} style={styles.gridRow}>
@@ -866,6 +961,13 @@ export default function MemoryScreen() {
                         entryIndex={card.id - 1}
                         roundId={roundId}
                         onPress={() => handleCardTap(card)}
+                        label={
+                          isFaceUp || isMatched
+                            ? card.kind === 'letter'
+                              ? `Буква ${card.value}`
+                              : `Карточка: ${roundSet[card.pairId].word}`
+                            : 'Закрытая карточка'
+                        }
                         size={cardSize}
                         gap={gap}
                         emojiSize={cardEmojiSize}
@@ -910,28 +1012,21 @@ export default function MemoryScreen() {
               </Text>
             </View>
 
-            {/* Крупные счётчики с эмодзи: меньше текста, больше цифр (5.7) */}
+            {/* Крупные счётчики: эмодзи + число, подписи в accessibilityLabel (B3) */}
             <View
               style={[
                 styles.statRow,
                 {
                   width: panelW - r.s(12),
                   paddingHorizontal: r.s(5),
-                  height: statH,
+                  height: statH + 6,
                   borderRadius: r.s(8),
                   marginVertical: r.s(2),
                 },
               ]}
+              accessibilityRole="text"
+              accessibilityLabel={`Ходы: ${moves}`}
             >
-              <Text
-                style={{
-                  fontSize: statLabelSize,
-                  color: APP_THEME.textSecondary,
-                  fontWeight: '600',
-                }}
-              >
-                Ходы
-              </Text>
               <Text
                 style={{
                   fontSize: statValueSize,
@@ -949,21 +1044,14 @@ export default function MemoryScreen() {
                 {
                   width: panelW - r.s(12),
                   paddingHorizontal: r.s(5),
-                  height: statH,
+                  height: statH + 6,
                   borderRadius: r.s(8),
                   marginVertical: r.s(2),
                 },
               ]}
+              accessibilityRole="text"
+              accessibilityLabel={`Рекорд: ${bestMoves ?? '—'}`}
             >
-              <Text
-                style={{
-                  fontSize: statLabelSize,
-                  color: APP_THEME.textSecondary,
-                  fontWeight: '600',
-                }}
-              >
-                Рекорд
-              </Text>
               <Text
                 style={{
                   fontSize: statValueSize,
@@ -981,21 +1069,14 @@ export default function MemoryScreen() {
                 {
                   width: panelW - r.s(12),
                   paddingHorizontal: r.s(5),
-                  height: statH,
+                  height: statH + 6,
                   borderRadius: r.s(8),
                   marginVertical: r.s(2),
                 },
               ]}
+              accessibilityRole="text"
+              accessibilityLabel={`Звёзды: ${stars}`}
             >
-              <Text
-                style={{
-                  fontSize: statLabelSize,
-                  color: APP_THEME.textSecondary,
-                  fontWeight: '600',
-                }}
-              >
-                Звёзды
-              </Text>
               <Text
                 style={{
                   fontSize: statValueSize,
@@ -1007,31 +1088,23 @@ export default function MemoryScreen() {
               </Text>
             </View>
 
-            {/* Всплывающий «+1 ⭐» за серию из 3 пар подряд (задача 3) */}
-            {bonusToast > 0 && (
-              <Animated.Text
-                pointerEvents="none"
-                style={[
-                  styles.bonusToast,
-                  {
-                    fontSize: statValueSize + 2,
-                    opacity: bonusOpacity,
-                    transform: [{ translateY: bonusRise }],
-                  },
-                ]}
-              >
-                +1 ⭐
-              </Animated.Text>
-            )}
-
-            {/* Переключатель режима: эмодзи ↔ буквы (задача 1) — по образцу match3 */}
-            <View style={{ gap: r.s(6), width: panelW - r.s(12), marginTop: r.s(6) }}>
+            {/* Переключатель режима: эмодзи ↔ буквы (задача 1) — по образцу match3.
+                На маленьком экране — ряд иконок без подписей (B4) */}
+            <View
+              style={{
+                flexDirection: r.isSmall ? 'row' : 'column',
+                gap: r.isSmall ? 8 : r.s(6),
+                width: panelW - r.s(12),
+                marginTop: r.s(6),
+              }}
+            >
               <TouchableOpacity
                 style={[
                   styles.modeButton,
                   {
-                    minHeight: modeBtnH,
+                    minHeight: r.isSmall ? 40 : modeBtnH,
                     borderRadius: r.s(12),
+                    flex: r.isSmall ? 1 : undefined,
                     backgroundColor:
                       mode === 'emoji' ? APP_THEME.accentGreen : APP_THEME.surfaceMuted,
                   },
@@ -1043,25 +1116,28 @@ export default function MemoryScreen() {
                 disabled={mode === 'emoji'}
                 hitSlop={{ top: 4, bottom: 4, left: 6, right: 6 }}
               >
-                <Text style={{ fontSize: modeIconSize }}>🍉</Text>
-                <Text
-                  style={[
-                    styles.modeLabel,
-                    {
-                      fontSize: modeLabelSize,
-                      color: mode === 'emoji' ? APP_THEME.surface : APP_THEME.textSecondary,
-                    },
-                  ]}
-                >
-                  Эмодзи
-                </Text>
+                <Text style={{ fontSize: r.isSmall ? 18 : modeIconSize }}>🍉</Text>
+                {!r.isSmall && (
+                  <Text
+                    style={[
+                      styles.modeLabel,
+                      {
+                        fontSize: modeLabelSize,
+                        color: mode === 'emoji' ? APP_THEME.surface : APP_THEME.textSecondary,
+                      },
+                    ]}
+                  >
+                    Эмодзи
+                  </Text>
+                )}
               </TouchableOpacity>
               <TouchableOpacity
                 style={[
                   styles.modeButton,
                   {
-                    minHeight: modeBtnH,
+                    minHeight: r.isSmall ? 40 : modeBtnH,
                     borderRadius: r.s(12),
+                    flex: r.isSmall ? 1 : undefined,
                     backgroundColor:
                       mode === 'letter' ? APP_THEME.accentPurple : APP_THEME.surfaceMuted,
                   },
@@ -1076,24 +1152,26 @@ export default function MemoryScreen() {
                 {/* Эмодзи 🔤 не у всех шрифтов есть — текстовый «АБВ» надёжнее */}
                 <Text
                   style={{
-                    fontSize: modeLabelSize + 2,
+                    fontSize: r.isSmall ? 16 : modeLabelSize + 2,
                     fontWeight: 'bold',
                     color: mode === 'letter' ? APP_THEME.surface : APP_THEME.textSecondary,
                   }}
                 >
                   АБВ
                 </Text>
-                <Text
-                  style={[
-                    styles.modeLabel,
-                    {
-                      fontSize: modeLabelSize,
-                      color: mode === 'letter' ? APP_THEME.surface : APP_THEME.textSecondary,
-                    },
-                  ]}
-                >
-                  Буквы
-                </Text>
+                {!r.isSmall && (
+                  <Text
+                    style={[
+                      styles.modeLabel,
+                      {
+                        fontSize: modeLabelSize,
+                        color: mode === 'letter' ? APP_THEME.surface : APP_THEME.textSecondary,
+                      },
+                    ]}
+                  >
+                    Буквы
+                  </Text>
+                )}
               </TouchableOpacity>
             </View>
 
@@ -1128,12 +1206,13 @@ export default function MemoryScreen() {
         </View>
 
         {/* Баннер совпадения: значение → слово → слоги (режим эмодзи)
-            или просто крупная буква (режим букв) */}
+            или просто крупная буква (режим букв).
+            На маленьком экране — полоса под шапкой, сетка видна (B7) */}
         {bannerItem && (
           <Animated.View
             pointerEvents="none"
             style={[
-              styles.bannerOverlay,
+              bannerBaseStyle,
               {
                 opacity: bannerOpacity,
                 transform: [{ scale: bannerScale }],
@@ -1145,7 +1224,7 @@ export default function MemoryScreen() {
                 styles.bannerCard,
                 {
                   paddingHorizontal: bannerPadding,
-                  paddingVertical: bannerPadding * 0.7,
+                  paddingVertical: bannerPadding * (r.isSmall ? 0.5 : 0.7),
                   borderRadius: bannerRadius,
                   minWidth: bannerMinW,
                 },
@@ -1171,37 +1250,72 @@ export default function MemoryScreen() {
                 </Text>
               )}
               {!!bannerItem.syllables?.length && (
-                <View style={styles.bannerSyllablesRow}>
-                  {bannerItem.syllables.map((syl, i) => (
-                    <React.Fragment key={i}>
-                      <Text
-                        style={{
-                          fontSize: bannerSyllSize,
-                          fontWeight: 'bold',
-                          color: APP_THEME.textPrimary,
-                          letterSpacing: 1,
-                        }}
-                      >
-                        {syl}
-                      </Text>
-                      {i < bannerItem.syllables!.length - 1 && (
+                <View
+                  style={[
+                    styles.bannerSyllablesRow,
+                    bannerItem.syllables.length > 3
+                      ? { flexWrap: 'wrap', rowGap: 2, justifyContent: 'center' }
+                      : null,
+                  ]}
+                >
+                  {bannerItem.syllables.map((syl, i) => {
+                    // 4+ слога: шрифт мельче, строка переносится (B7)
+                    const sylFontSize =
+                      bannerItem.syllables!.length > 3 ? bannerSyllSize * 0.85 : bannerSyllSize;
+                    return (
+                      <React.Fragment key={i}>
                         <Text
                           style={{
-                            fontSize: bannerSyllSize,
+                            fontSize: sylFontSize,
                             fontWeight: 'bold',
-                            color: APP_THEME.textMuted,
-                            marginHorizontal: r.s(4),
+                            // «сейчас звучит» — тёмное золото; остальные — обычный текст
+                            color:
+                              i === activeSyllable
+                                ? APP_THEME.starDark
+                                : APP_THEME.textPrimary,
+                            letterSpacing: 1,
                           }}
                         >
-                          ·
+                          {syl}
                         </Text>
-                      )}
-                    </React.Fragment>
-                  ))}
+                        {i < bannerItem.syllables!.length - 1 && (
+                          <Text
+                            style={{
+                              fontSize: sylFontSize,
+                              fontWeight: 'bold',
+                              color: APP_THEME.textMuted,
+                              marginHorizontal: r.s(4),
+                            }}
+                          >
+                            ·
+                          </Text>
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
                 </View>
               )}
             </View>
           </Animated.View>
+        )}
+
+        {/* Всплывающий «+1 ⭐» за серию из 3 пар подряд (B5):
+            оверлей на уровне корня — не перекрывает счётчик ⭐ в панели */}
+        {bonusToast > 0 && (
+          <Animated.Text
+            pointerEvents="none"
+            style={[
+              styles.bonusToast,
+              {
+                top: topBarH + hintH + 8,
+                fontSize: statValueSize + 2,
+                opacity: bonusOpacity,
+                transform: [{ translateY: bonusRise }],
+              },
+            ]}
+          >
+            +1 ⭐
+          </Animated.Text>
         )}
 
         {/* Конфетти при полной победе (4.5) — переиспользуем study-компонент */}
@@ -1339,6 +1453,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     overflow: 'hidden',
   },
+  // На узком окне (P1-1) сетка влезает по расчёту — обрезка не нужна
+  gridAreaOpen: {
+    overflow: 'visible',
+  },
   grid: {
     justifyContent: 'center',
     alignItems: 'center',
@@ -1379,10 +1497,6 @@ const styles = StyleSheet.create({
     backfaceVisibility: 'hidden',
     ...SIZES.shadowMd,
   },
-  // Рубашка карточки — синяя, с большим белым «?» (задача 5.1)
-  cardBackFace: {
-    backgroundColor: APP_THEME.accentBlue,
-  },
   cardQuestion: {
     color: APP_THEME.surface,
     fontWeight: 'bold',
@@ -1419,10 +1533,13 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 
-  // Всплывающий «+1 ⭐» за серию (задача 3)
+  // Всплывающий «+1 ⭐» за серию (задача 3): оверлей на уровне корня (B5)
   bonusToast: {
     position: 'absolute',
-    top: '38%',
+    left: 0,
+    right: 0,
+    alignSelf: 'center',
+    textAlign: 'center',
     fontWeight: 'bold',
     color: APP_THEME.starDark,
     ...textShadowStyle(0, 0, 8, APP_THEME.glowYellow),
@@ -1458,7 +1575,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.35)',
+    backgroundColor: APP_THEME.overlaySoft, // токен вместо rgba-литерала (B2)
   },
   winCard: {
     backgroundColor: APP_THEME.surface,

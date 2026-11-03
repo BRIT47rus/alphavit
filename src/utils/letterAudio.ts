@@ -264,6 +264,26 @@ export const WORD_AUDIO: Record<string, number> = {
   зима: require('../../assets/audio/bukvi/words/zima.mp3'),
   зонтик: require('../../assets/audio/bukvi/words/zontik.mp3'),
   звезда: require('../../assets/audio/bukvi/words/zvezda.mp3'),
+
+  // Набор 2026-11-03 (волна 2 «Мемори», 15 слов пула EMOJI_POOL, перечень —
+  // чат-отчёт «НУЖНО ЗАПИСАТЬ»): файлы владельца пришли в корень bukvi/,
+  // перемещены в words/; mishka2.mp3 — «мишка» (медвежонок 🐻), т.к.
+  // mishka.mp3 уже занят словом «мышка» 🐭 (разовое решение владельца в чате).
+  мишка: require('../../assets/audio/bukvi/words/mishka2.mp3'),
+  свинка: require('../../assets/audio/bukvi/words/svinka.mp3'),
+  мартышка: require('../../assets/audio/bukvi/words/martyshka.mp3'),
+  клубника: require('../../assets/audio/bukvi/words/klubnika.mp3'),
+  апельсин: require('../../assets/audio/bukvi/words/apelsin.mp3'),
+  вишня: require('../../assets/audio/bukvi/words/vishnya.mp3'),
+  персик: require('../../assets/audio/bukvi/words/persik.mp3'),
+  киви: require('../../assets/audio/bukvi/words/kivi.mp3'),
+  тюльпан: require('../../assets/audio/bukvi/words/tyulpan.mp3'),
+  радуга: require('../../assets/audio/bukvi/words/raduga.mp3'),
+  автобус: require('../../assets/audio/bukvi/words/avtobus.mp3'),
+  такси: require('../../assets/audio/bukvi/words/taksi.mp3'),
+  паровоз: require('../../assets/audio/bukvi/words/paravoz.mp3'),
+  парусник: require('../../assets/audio/bukvi/words/parusnik.mp3'),
+  мотоцикл: require('../../assets/audio/bukvi/words/motocikl.mp3'),
 };
 
 /** Есть ли для буквы записанный аудиофайл (иначе — TTS fallback). */
@@ -535,6 +555,23 @@ export const WORD_DURATIONS_MS: Record<string, number> = {
   зима: 650, // zima.mp3 0.640
   зонтик: 600, // zontik.mp3 0.560
   звезда: 1050, // zvezda.mp3 1.040
+
+  // Набор 2026-11-03 (волна 2 «Мемори») — ffprobe, округление вверх до 50
+  мишка: 850, // mishka2.mp3 0.800
+  свинка: 1000, // svinka.mp3 0.960
+  мартышка: 1000, // martyshka.mp3 0.960
+  клубника: 900, // klubnika.mp3 0.880
+  апельсин: 1000, // apelsin.mp3 0.960
+  вишня: 800, // vishnya.mp3 0.800
+  персик: 1000, // persik.mp3 0.960
+  киви: 650, // kivi.mp3 0.640
+  тюльпан: 900, // tyulpan.mp3 0.880
+  радуга: 800, // raduga.mp3 0.800
+  автобус: 1050, // avtobus.mp3 1.040
+  такси: 900, // taksi.mp3 0.880
+  паровоз: 1000, // paravoz.mp3 0.960
+  парусник: 1000, // parusnik.mp3 0.960
+  мотоцикл: 1150, // motocikl.mp3 1.120
 };
 
 /** Длительность записи слова в мс или null — записи нет, caller говорит TTS. */
