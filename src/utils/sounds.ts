@@ -1,10 +1,11 @@
 import * as Haptics from 'expo-haptics';
 import { getSettings } from './storage';
-import { playSound, stopAllSounds, setLoopsMuted, playLetterAsset, stopLetterSources, playWordAsset, stopWordSources, playActionAsset, stopActionSources, playRhymeAsset, stopRhymeSources, playSyllableAsset, stopSyllableSources, type AudioKey, type PlayOpts } from './audioEngine';
+import { playSound, stopAllSounds, setLoopsMuted, playLetterAsset, stopLetterSources, playWordAsset, stopWordSources, playActionAsset, stopActionSources, playRhymeAsset, stopRhymeSources, playSyllableAsset, stopSyllableSources, playVerseAsset, stopVerseSources, type AudioKey, type PlayOpts } from './audioEngine';
 import { getLetterAudio, getWordAudio } from './letterAudio';
 import { getActionAudio } from './actionAudio';
 import { getRhymeAudio } from './rhymeAudio';
 import { getSyllableAudio } from './syllableAudio';
+import { getVerseAudio } from './verseAudio';
 import { VOWELS } from '../data/alphabet';
 
 // ─────────────────────────────────────────────────────────
@@ -294,4 +295,29 @@ export async function playSyllableSound(syllable: string): Promise<boolean> {
 /** Остановить играющий слог (уход с экрана, прерывание цепочки). */
 export function stopSyllableSound(): void {
   stopSyllableSources();
+}
+
+/**
+ * Озвучить СТИХ СЛОВА записью (assets/audio/styhi_words/, карта VERSE_AUDIO
+ * в verseAudio.ts) — кнопка «🎵 Стих» на празднике «Собери слово».
+ *
+ * Не путать с playRhymeSound: там стихи на БУКВЫ Алфавита (styhi/, study).
+ *
+ * Возвращает true, если файл реально играет, false — если записи для слова
+ * нет / движок недоступен / звук в паузе: тогда вызывающий код молчит
+ * (TTS-подмены нет — решение владельца). Канал отдельный от букв/слов/фраз,
+ * поэтому стих не обрывает запись, которая доигрывает.
+ * Тумблер «Включить озвучку» действует и здесь — стих это «голос».
+ */
+export async function playVerseSound(word: string): Promise<boolean> {
+  if (!soundLoaded) await loadSoundSettings();
+  if (!soundEnabledCache) return false;
+  const source = getVerseAudio(word);
+  if (source === undefined) return false;
+  return playVerseAsset(source);
+}
+
+/** Остановить играющий стих слова (уход с экрана, «Далее», «Другое слово»). */
+export function stopVerseSound(): void {
+  stopVerseSources();
 }

@@ -191,6 +191,7 @@ const audioRequires = [
   ...collectAudioRequires('src/utils/actionAudio.ts'),
   ...collectAudioRequires('src/utils/rhymeAudio.ts'),
   ...collectAudioRequires('src/utils/syllableAudio.ts'),
+  ...collectAudioRequires('src/utils/verseAudio.ts'),
 ];
 
 const mp3ByDir = (sub) =>
@@ -225,6 +226,7 @@ checkMp3('буквы', 'assets/audio/bukvi', mp3ByDir('bukvi'));
 checkMp3('слова', 'assets/audio/bukvi/words', mp3ByDir('bukvi/words'));
 checkMp3('фразы (actions)', 'assets/audio/actions', mp3ByDir('actions'));
 checkMp3('стихи (styhi)', 'assets/audio/styhi', mp3ByDir('styhi'));
+checkMp3('стихи слов (styhi_words)', 'assets/audio/styhi_words', mp3ByDir('styhi_words'));
 checkMp3('слоги (slogi)', 'assets/audio/slogi', mp3ByDir('slogi'));
 checkMp3('музыка', 'assets/audio/music', mp3ByDir('music'));
 
@@ -237,6 +239,7 @@ const AUDIO_DIRS = [
   ['слова', 'assets/audio/bukvi/words', 'bukvi/words'],
   ['фразы', 'assets/audio/actions', 'actions'],
   ['стихи', 'assets/audio/styhi', 'styhi'],
+  ['стихи слов', 'assets/audio/styhi_words', 'styhi_words'],
   ['слоги', 'assets/audio/slogi', 'slogi'],
   ['музыка', 'assets/audio/music', 'music'],
 ];

@@ -12,7 +12,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useFocusEffect } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
-import { playSfx, refreshSoundSettings, playActionSound, stopActionSound, playSyllableSound, stopSyllableSound, playWordSound, stopWordSound } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playActionSound, stopActionSound, playSyllableSound, stopSyllableSound, playWordSound, stopWordSound, playVerseSound, stopVerseSound } from '../utils/sounds';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { LETTER_COLORS, hexToRgba } from '../utils/studyColors';
@@ -799,7 +799,7 @@ export default function BuildWordScreen() {
 
   /** Сообщить об отсутствующей mp3 (без TTS-подмены — решение владельца; врёт при выключенной озвучке). */
   const reportMissingVoice = useCallback(
-    (kind: 'letter' | 'word' | 'syllable' | 'action', key: string) => {
+    (kind: 'letter' | 'word' | 'syllable' | 'action' | 'verse', key: string) => {
       if (__DEV__) console.warn(`[build-word] нет mp3: ${kind}/${key}`);
     },
     [],
@@ -911,6 +911,7 @@ export default function BuildWordScreen() {
       stopActionSound();
       stopSyllableSound();
       stopWordSound();
+      stopVerseSound();
       clearScheduled();
       wordIndexRef.current = index;
       celebratingRef.current = false;
@@ -980,6 +981,7 @@ export default function BuildWordScreen() {
         stopActionSound();
         stopSyllableSound();
         stopWordSound();
+        stopVerseSound();
       };
     }, [dealWord, pickNextWord, clearScheduled, resetIdleTimer]),
   );
@@ -1294,12 +1296,13 @@ export default function BuildWordScreen() {
   const handleSkip = useCallback(() => {
     if (celebratingRef.current) return;
     playSfx('click');
-    // Гасим голос ДО раздачи: победная/заданийая речь mp3 не должна
+    // Гасим голос ДО раздачи: победная/заданийая речь и стих mp3 не должны
     // доигрывать поверх нового слова (C2)
     Speech.stop();
     stopActionSound();
     stopSyllableSound();
     stopWordSound();
+    stopVerseSound();
     taskVoiceRef.current?.cancel();
     taskVoiceRef.current = null;
     dealWord(pickNextWord(wordIndexRef.current));
@@ -1350,26 +1353,30 @@ export default function BuildWordScreen() {
       nextWordFallbackRef.current = null;
     }
     Speech.stop();
-    // Записей стихов для слов build-word нет (styhi/ — стихи по буквам study).
-    // Кнопку оставляем: появится, когда владелец запишет стихи. Словом стих
-    // не подменяем — ребёнок ждёт именно стих (A7).
+    // Стих записью из styhi_words/ (карта VERSE_AUDIO, verseAudio.ts —
+    // набор 2026-11-03, все 89 слов). Хвосты других голосов гасим
+    // («стих — один голосовой поток»), poemu stop перед mp3 обязателен.
     stopActionSound();
     stopSyllableSound();
     stopWordSound();
+    stopVerseSound();
     taskVoiceRef.current?.cancel();
     taskVoiceRef.current = null;
-    reportMissingVoice('action', `verse_${word.text}`);
+    void playVerseSound(word.text).then((played) => {
+      if (!played) reportMissingVoice('verse', word.text);
+    });
   }, [word, cancelVictorySpeech, versePulse, reportMissingVoice]);
 
   /** Кнопка «Далее ➡» — забрать звёзды-таймеры и раздать следующее слово (доступна только на празднике) */
   const handleNextWord = useCallback(() => {
     playSfx('click');
-    // Гасим голос ДО раздачи: победная речь mp3 не должна доигрывать
+    // Гасим голос ДО раздачи: победная речь и стих mp3 не должны доигрывать
     // поверх нового слова (C2)
     Speech.stop();
     stopActionSound();
     stopSyllableSound();
     stopWordSound();
+    stopVerseSound();
     taskVoiceRef.current?.cancel();
     taskVoiceRef.current = null;
     dealWord(pickNextWord(wordIndexRef.current));

@@ -576,6 +576,7 @@ const wordChannel = makeChannel('word');
 const actionChannel = makeChannel('action');
 const rhymeChannel = makeChannel('rhyme');
 const syllableChannel = makeChannel('syllable');
+const verseChannel = makeChannel('verse');
 
 function stopChannel(channel: AssetChannel): void {
   const source = channel.current;
@@ -619,6 +620,11 @@ export function stopRhymeSources(): void {
 /** Остановить играющий слог (уход с экрана, новый тап). */
 export function stopSyllableSources(): void {
   stopChannel(syllableChannel);
+}
+
+/** Остановить играющий стих слова (уход с экрана, «Далее»/«Другое слово»). */
+export function stopVerseSources(): void {
+  stopChannel(verseChannel);
 }
 
 /**
@@ -710,6 +716,11 @@ export async function playSyllableAsset(source: number): Promise<boolean> {
   return playAssetOn(syllableChannel, source);
 }
 
+/** Сыграть asset-модуль стиха слова (styhi_words/, отдельный канал). */
+export async function playVerseAsset(source: number): Promise<boolean> {
+  return playAssetOn(verseChannel, source);
+}
+
 /**
  * Зацикленное воспроизведение произвольного asset-модуля
  * (фоновая музыка / погодный фон). Буфер декодируется один раз и кэшируется.
@@ -776,7 +787,7 @@ export async function playLoop(source: number, volume = 0.4): Promise<LoopHandle
  * `keepLoops` — аддитивно для pauseAudio: loop-узлы (playLoop) НЕ
  * останавливаются и остаются в activeSources — они продолжают жить в
  * приостановленном контексте, а handle у владельца остаётся валидным.
- * Каналы записей (буквы/слова/фразы/стихи/слоги) глушатся всегда.
+ * Каналы записей (буквы/слова/фразы/стихи букв/слоги/стихи слов) глушатся всегда.
  * Без аргументов поведение прежнее: останавливает вообще всё.
  */
 export function stopAllSounds(keepLoops = false): void {
@@ -794,4 +805,5 @@ export function stopAllSounds(keepLoops = false): void {
   stopActionSources();
   stopRhymeSources();
   stopSyllableSources();
+  stopVerseSources();
 }
