@@ -176,6 +176,8 @@ type MenuEntry = {
   label: string;
   gameIds: string[];
   borderColor: string;
+  /** Логотип на всю карточку (как GameEntry.logo у игр); нет файла — эмодзи-фолбэк. */
+  logo?: number;
   /** Ежедневный подарок доступен — показать 🎁 (только «Трофеи»). */
   showGiftBadge?: boolean;
 };
@@ -194,6 +196,14 @@ const CATEGORY_BORDER: Record<string, string> = {
 };
 // Категория без списка игр (у нас одна — «Трофеи») — золотая
 const CATEGORY_FALLBACK_BORDER = APP_THEME.accentGold;
+
+// Логотипы карточек категорий (принцип GameEntry.logo: нет файла — эмодзи-фолбэк)
+const CATEGORY_LOGOS: Record<string, number | undefined> = {
+  Учимся: require('../../assets/images/logos/category-study.jpg'),
+  Играем: require('../../assets/images/logos/category-play.jpg'),
+  Читаем: require('../../assets/images/logos/category-read.jpg'),
+  Трофеи: require('../../assets/images/logos/category-trophies.jpg'),
+};
 
 // ─── Маппинг рекордов для игр ───────────────────────────
 const BEST_SCORE_KEY: Record<string, keyof BestScores> = {
@@ -471,29 +481,83 @@ function CategoryButton({
             : 'Посмотри свои достижения и рекорды'
         }
       >
-        <Text style={{ fontSize: emojiSize }}>{category.emoji}</Text>
-        <Text
-          style={{
-            fontSize: labelSize,
-            fontWeight: 'bold',
-            color: APP_THEME.textPrimary,
-            marginTop: labelSize * 0.2,
-          }}
-        >
-          {category.label}
-        </Text>
-        {category.gameIds.length > 0 && (
-          <Text style={{ fontSize: countSize, color: APP_THEME.textSecondary, marginTop: 2 }}>
-            {category.gameIds.length}{' '}
-            {category.gameIds.length === 1
-              ? 'игра'
-              : category.gameIds.length < 5
-                ? 'игры'
-                : 'игр'}
-          </Text>
+        {category.logo ? (
+          <>
+            {/* Логотип: картинка на всю карточку — как у игровых кнопок */}
+            <Image
+              source={category.logo}
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: '100%',
+                height: '100%',
+                borderRadius: SIZES.radiusXl,
+              }}
+              resizeMode="cover"
+            />
+            {/* Скрим под подписью: затемнение к низу — текст читается на любой картинке */}
+            <LinearGradient
+              pointerEvents="none"
+              colors={[APP_THEME.scrimTransparent, APP_THEME.overlayLight]}
+              locations={[0, 1]}
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: '45%',
+                borderBottomLeftRadius: SIZES.radiusXl,
+                borderBottomRightRadius: SIZES.radiusXl,
+              }}
+            />
+            {/* Подпись поверх картинки */}
+            <Text
+              style={[
+                {
+                  position: 'absolute',
+                  left: SIZES.paddingSm,
+                  right: SIZES.paddingSm,
+                  bottom: SIZES.paddingMd,
+                  fontSize: labelSize,
+                  fontWeight: 'bold',
+                  color: APP_THEME.surface,
+                  textAlign: 'center',
+                },
+                textShadowStyle(0, 1, 3, APP_THEME.overlayDeep),
+              ]}
+            >
+              {category.label}
+            </Text>
+          </>
+        ) : (
+          <>
+            {/* Иконка: эмодзи-фолбэк (логотипа нет) */}
+            <Text style={{ fontSize: emojiSize }}>{category.emoji}</Text>
+            <Text
+              style={{
+                fontSize: labelSize,
+                fontWeight: 'bold',
+                color: APP_THEME.textPrimary,
+                marginTop: labelSize * 0.2,
+              }}
+            >
+              {category.label}
+            </Text>
+            {category.gameIds.length > 0 && (
+              <Text style={{ fontSize: countSize, color: APP_THEME.textSecondary, marginTop: 2 }}>
+                {category.gameIds.length}{' '}
+                {category.gameIds.length === 1
+                  ? 'игра'
+                  : category.gameIds.length < 5
+                    ? 'игры'
+                    : 'игр'}
+              </Text>
+            )}
+          </>
         )}
         {category.showGiftBadge && (
-          <View style={styles.giftBadge}>
+          <View style={[styles.giftBadge, { zIndex: 2 }]}>
             <Text style={{ fontSize: badgeTextSize }}>🎁</Text>
           </View>
         )}
@@ -951,12 +1015,14 @@ export default function HomeScreen() {
       ...GAME_CATEGORIES.map((pathCategory) => ({
         ...pathCategory,
         borderColor: CATEGORY_BORDER[pathCategory.label] ?? CATEGORY_FALLBACK_BORDER,
+        logo: CATEGORY_LOGOS[pathCategory.label],
       })),
       {
         emoji: '🏆',
         label: 'Трофеи',
         gameIds: [],
         borderColor: CATEGORY_FALLBACK_BORDER,
+        logo: CATEGORY_LOGOS['Трофеи'],
         showGiftBadge: dailyGiftAvailable,
       },
     ],
