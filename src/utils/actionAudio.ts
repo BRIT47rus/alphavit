@@ -1,6 +1,10 @@
 // ─────────────────────────────────────────────────────────
 // Аудио фраз-действий (assets/audio/actions/, набор 2026-10-29,
 // коммит ab9395b) — задания, похвалы, погоды, кот змейки.
+// +7 ключей 2026-11-05 (волна build-sentence): soberipredlozhenie,
+// molodecpredlozheniesobrano, molodecteppotrislova, poprobuietoslovo,
+// zdesbudetpervoeslovo / zdesbudetvtoroeslovo / zdesbudettretieslovo —
+// всего 94 файла (ffprobe 2026-11-05).
 // Раньше эти фразы озвучивались TTS в экранах.
 //
 // Ключ — имя файла без .mp3. Исключение: 'propuskaem slovo' —
@@ -45,7 +49,9 @@ export const ACTION_AUDIO: Record<string, number> = {
   'molniyabistree': require('../../assets/audio/actions/molniyabistree.mp3'),
   'molodec': require('../../assets/audio/actions/molodec.mp3'),
   'molodeceto': require('../../assets/audio/actions/molodeceto.mp3'),
+  'molodecpredlozheniesobrano': require('../../assets/audio/actions/molodecpredlozheniesobrano.mp3'),
   'molodectiprochital': require('../../assets/audio/actions/molodectiprochital.mp3'),
+  'molodecteppotrislova': require('../../assets/audio/actions/molodecteppotrislova.mp3'),
   'molodectusobralslovo': require('../../assets/audio/actions/molodectusobralslovo.mp3'),
   'molodecvseparynaideny': require('../../assets/audio/actions/molodecvseparynaideny.mp3'),
   'myau': require('../../assets/audio/actions/myau.mp3'),
@@ -69,6 +75,7 @@ export const ACTION_AUDIO: Record<string, number> = {
   'pobeda': require('../../assets/audio/actions/pobeda.mp3'),
   'podarokzasegodnya5zvezd': require('../../assets/audio/actions/podarokzasegodnya5zvezd.mp3'),
   'poprobuiesherazpoteryalasbikva': require('../../assets/audio/actions/poprobuiesherazpoteryalasbikva.mp3'),
+  'poprobuietoslovo': require('../../assets/audio/actions/poprobuietoslovo.mp3'),
   'poprobuietotslog': require('../../assets/audio/actions/poprobuietotslog.mp3'),
   'poprobuiwshe': require('../../assets/audio/actions/poprobuiwshe.mp3'),
   'poprobuiwshevotetabukva': require('../../assets/audio/actions/poprobuiwshevotetabukva.mp3'),
@@ -83,6 +90,7 @@ export const ACTION_AUDIO: Record<string, number> = {
   'slot': require('../../assets/audio/actions/slot.mp3'),
   'sneg': require('../../assets/audio/actions/sneg.mp3'),
   'soberikartinku': require('../../assets/audio/actions/soberikartinku.mp3'),
+  'soberipredlozhenie': require('../../assets/audio/actions/soberipredlozhenie.mp3'),
   'soberislovo': require('../../assets/audio/actions/soberislovo.mp3'),
   'solnce': require('../../assets/audio/actions/solnce.mp3'),
   'solnechno': require('../../assets/audio/actions/solnechno.mp3'),
@@ -102,6 +110,9 @@ export const ACTION_AUDIO: Record<string, number> = {
   'votetoda': require('../../assets/audio/actions/votetoda.mp3'),
   'votetodaesheodnazvezda': require('../../assets/audio/actions/votetodaesheodnazvezda.mp3'),
   'vse': require('../../assets/audio/actions/vse.mp3'),
+  'zdesbudetpervoeslovo': require('../../assets/audio/actions/zdesbudetpervoeslovo.mp3'),
+  'zdesbudettretieslovo': require('../../assets/audio/actions/zdesbudettretieslovo.mp3'),
+  'zdesbudetvtoroeslovo': require('../../assets/audio/actions/zdesbudetvtoroeslovo.mp3'),
   'zdorovo': require('../../assets/audio/actions/zdorovo.mp3'),
   'zdorovopoluchilos': require('../../assets/audio/actions/zdorovopoluchilos.mp3'),
   'zima': require('../../assets/audio/actions/zima.mp3'),
@@ -147,7 +158,9 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'molniyabistree': 1850, // 1.840
   'molodec': 1000, // 0.960
   'molodeceto': 1600, // 1.600
+  'molodecpredlozheniesobrano': 2400, // 2.400
   'molodectiprochital': 1950, // 1.920
+  'molodecteppotrislova': 2600, // 2.600
   'molodectusobralslovo': 2250, // 2.240
   'molodecvseparynaideny': 2500, // 2.480
   'myau': 1000, // 0.960
@@ -171,6 +184,7 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'pobeda': 900, // 0.880
   'podarokzasegodnya5zvezd': 2500, // 2.480
   'poprobuiesherazpoteryalasbikva': 2750, // 2.720
+  'poprobuietoslovo': 1600, // 1.600
   'poprobuietotslog': 1600, // 1.600
   'poprobuiwshe': 1200, // 1.200
   'poprobuiwshevotetabukva': 2650, // 2.640
@@ -185,6 +199,7 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'slot': 800, // 0.800
   'sneg': 800, // 0.800
   'soberikartinku': 1400, // 1.360
+  'soberipredlozhenie': 1450, // 1.450
   'soberislovo': 1300, // 1.280
   'solnce': 900, // 0.880
   'solnechno': 1150, // 1.120
@@ -204,6 +219,9 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'votetoda': 1550, // 1.520
   'votetodaesheodnazvezda': 2900, // 2.880
   'vse': 650, // 0.640
+  'zdesbudetpervoeslovo': 1950, // 1.950
+  'zdesbudettretieslovo': 1850, // 1.850
+  'zdesbudetvtoroeslovo': 2000, // 2.000
   'zdorovo': 900, // 0.880
   'zdorovopoluchilos': 1550, // 1.520
   'zima': 900, // 0.880

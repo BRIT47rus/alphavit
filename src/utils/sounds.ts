@@ -1,11 +1,12 @@
 import * as Haptics from 'expo-haptics';
 import { getSettings } from './storage';
-import { playSound, stopAllSounds, setLoopsMuted, playLetterAsset, stopLetterSources, playWordAsset, stopWordSources, playActionAsset, stopActionSources, playRhymeAsset, stopRhymeSources, playSyllableAsset, stopSyllableSources, playVerseAsset, stopVerseSources, type AudioKey, type PlayOpts } from './audioEngine';
+import { playSound, stopAllSounds, setLoopsMuted, playLetterAsset, stopLetterSources, playWordAsset, stopWordSources, playActionAsset, stopActionSources, playRhymeAsset, stopRhymeSources, playSyllableAsset, stopSyllableSources, playVerseAsset, stopVerseSources, playSentenceAsset, stopSentenceSources, type AudioKey, type PlayOpts } from './audioEngine';
 import { getLetterAudio, getWordAudio } from './letterAudio';
 import { getActionAudio } from './actionAudio';
 import { getRhymeAudio } from './rhymeAudio';
 import { getSyllableAudio } from './syllableAudio';
 import { getVerseAudio } from './verseAudio';
+import { getSentenceAudio } from './sentenceAudio';
 import { VOWELS } from '../data/alphabet';
 
 // ─────────────────────────────────────────────────────────
@@ -320,4 +321,34 @@ export async function playVerseSound(word: string): Promise<boolean> {
 /** Остановить играющий стих слова (уход с экрана, «Далее», «Другое слово»). */
 export function stopVerseSound(): void {
   stopVerseSources();
+}
+
+/**
+ * Озвучить ПРЕДЛОЖЕНИЕ целиком записью (assets/audio/sentences/,
+ * карта SENTENCE_AUDIO в sentenceAudio.ts) — один mp3 = одна фраза
+ * («мальчик играет»), не склейка слов. build-sentence: победная цепочка
+ * и тап по карточке.
+ *
+ * Ключ — sentence.id из buildSentences.ts ('kot-spit'; файл на диске —
+ * 'kot_spit.mp3'). Возвращает true,
+ * если файл реально играет, false — если записи для id нет / движок
+ * недоступен / звук в паузе: тогда вызывающий код ставит reportMissingVoice
+ * (TTS-подмены в build-sentence нет — решение владельца, голос = 0 робота).
+ * Канал отдельный от букв/слов/фраз, поэтому фраза не обрывает слово,
+ * которое доигрывает, и наоборот.
+ *
+ * Тумблер «Включить озвучку» действует и здесь — это «голос». Вибрации нет.
+ * rate 1: записи в естественном темпе.
+ */
+export async function playSentenceSound(sentenceId: string): Promise<boolean> {
+  if (!soundLoaded) await loadSoundSettings();
+  if (!soundEnabledCache) return false;
+  const source = getSentenceAudio(sentenceId);
+  if (source === null) return false;
+  return playSentenceAsset(source);
+}
+
+/** Остановить играющее предложение (уход с экрана, «Далее», новый раунд). */
+export function stopSentenceSound(): void {
+  stopSentenceSources();
 }

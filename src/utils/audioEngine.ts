@@ -543,10 +543,12 @@ const loopSources = new Set<AudioBufferSourceNode>();
 /**
  * Озвучка БУКВ и СЛОВ записанными файлами (assets/audio/bukvi/, карта —
  * letterAudio.ts), фраз-действий (assets/audio/actions/, карта —
- * actionAudio.ts), стихов (assets/audio/styhi/, карта — rhymeAudio.ts)
- * и слогов игр (assets/audio/slogi/, карта — syllableAudio.ts).
+ * actionAudio.ts), стихов (assets/audio/styhi/, карта — rhymeAudio.ts),
+ * слогов игр (assets/audio/slogi/, карта — syllableAudio.ts),
+ * стихов слов (assets/audio/styhi_words/, карта — verseAudio.ts)
+ * и целых предложений (assets/audio/sentences/, карта — sentenceAudio.ts).
  *
- * Пять ОТДЕЛЬНЫХ каналов поверх общего контекста: записи играют с
+ * Семь ОТДЕЛЬНЫХ каналов поверх общего контекста: записи играют с
  * громкостью 1
  * и rate 1 (файлы уже записаны в естественном темпе), поэтому они НЕ вносятся
  * в SOUND_PARAMS — та таблица про UI-эффекты.
@@ -554,6 +556,8 @@ const loopSources = new Set<AudioBufferSourceNode>();
  * Зачем раздельно, а не «одна дорожка»: слово стартует через 200 мс после
  * конца буквы, и если бы оба шли по одному каналу, остановка предыдущего
  * источника в `playLetterAsset` обрывала бы только что запущенное слово.
+ * Предложение целиком («мальчик играет») — свой канал, чтобы склейка
+ * победных слов (wordChannel) не обрывала фразу и наоборот (build-sentence).
  *
  * «Играет только последняя запись своего канала»: новый тап останавливает
  * предыдущий источник того же канала (ребёнок быстро тапает по сетке —
@@ -577,6 +581,7 @@ const actionChannel = makeChannel('action');
 const rhymeChannel = makeChannel('rhyme');
 const syllableChannel = makeChannel('syllable');
 const verseChannel = makeChannel('verse');
+const sentenceChannel = makeChannel('sentence');
 
 function stopChannel(channel: AssetChannel): void {
   const source = channel.current;
@@ -625,6 +630,11 @@ export function stopSyllableSources(): void {
 /** Остановить играющий стих слова (уход с экрана, «Далее»/«Другое слово»). */
 export function stopVerseSources(): void {
   stopChannel(verseChannel);
+}
+
+/** Остановить играющее предложение (уход с экрана, «Далее», новый раунд). */
+export function stopSentenceSources(): void {
+  stopChannel(sentenceChannel);
 }
 
 /**
@@ -721,6 +731,11 @@ export async function playVerseAsset(source: number): Promise<boolean> {
   return playAssetOn(verseChannel, source);
 }
 
+/** Сыграть asset-модуль предложения целиком (sentences/, отдельный канал — не обрывает слово/букву). */
+export async function playSentenceAsset(source: number): Promise<boolean> {
+  return playAssetOn(sentenceChannel, source);
+}
+
 /**
  * Зацикленное воспроизведение произвольного asset-модуля
  * (фоновая музыка / погодный фон). Буфер декодируется один раз и кэшируется.
@@ -787,7 +802,8 @@ export async function playLoop(source: number, volume = 0.4): Promise<LoopHandle
  * `keepLoops` — аддитивно для pauseAudio: loop-узлы (playLoop) НЕ
  * останавливаются и остаются в activeSources — они продолжают жить в
  * приостановленном контексте, а handle у владельца остаётся валидным.
- * Каналы записей (буквы/слова/фразы/стихи букв/слоги/стихи слов) глушатся всегда.
+ * Каналы записей (буквы/слова/фразы/стихи букв/слоги/стихи слов/предложения)
+ * глушатся всегда.
  * Без аргументов поведение прежнее: останавливает вообще всё.
  */
 export function stopAllSounds(keepLoops = false): void {
@@ -806,4 +822,5 @@ export function stopAllSounds(keepLoops = false): void {
   stopRhymeSources();
   stopSyllableSources();
   stopVerseSources();
+  stopSentenceSources();
 }

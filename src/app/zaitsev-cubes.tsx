@@ -59,8 +59,18 @@ import Reanimated, {
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useResponsive, type Responsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
-import { playSfx, refreshSoundSettings, playActionSound, stopActionSound, playSyllableSound, stopSyllableSound, playWordSound } from '../utils/sounds';
-import { getSyllableDuration } from '../utils/syllableAudio';
+import {
+  playSfx,
+  refreshSoundSettings,
+  playActionSound,
+  stopActionSound,
+  playSyllableSound,
+  stopSyllableSound,
+  playWordSound,
+  stopWordSound,
+} from '../utils/sounds';
+import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
+import { ACTION_DURATIONS_MS } from '../utils/actionAudio';
 import { APP_THEME, CUBE_COLORS, type SyllableKind } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { DEEP_LETTER_COLORS } from '../utils/studyColors';
@@ -86,6 +96,11 @@ const WIN_SPEECH_DELAY = 350; // пауза после последнего ск
 const SYL_SFX_STEP_MS = 650; // шаг между складами в победном проговаривании
 const SYL_WORD_GAP_MS = 300; // пауза после складов перед словом целиком
 const PRAISE_DELAY_MS = 1200; // пауза между словом и «Молодец!»
+/** Похвала файлом: «Молодец! Ты прочитал!» (actions/, ключ записан 2026-10-29).
+ *  Имя слова — отдельной записью (WORD_AUDIO): динамическую фразу
+ *  «…прочитал УЛИТКА» одним файлом не записать. */
+const PRAISE_KEY = 'molodectiprochital';
+const PRAISE_WORD_GAP_MS = 150; // пауза между похвалой и повтором слова
 const STAR_SFX_DELAY = 200; // playSfx('star') после win
 const INTRO_SPEECH_DELAY = 300; // «Собери слово …» после раздачи
 const WIN_STARS = 2; // награда за слово
@@ -311,6 +326,21 @@ export default function ZaitsevCubesScreen() {
     cubeViewsRef.current[id] = el;
   }, []);
 
+  /**
+   * Сообщить об отсутствующей mp3 (TTS-подмены в экране нет — решение владельца:
+   * голос = только записи). Предупреждение видно лишь в DEV и врёт при
+   * выключенном тумблере «Включить озвучку» — это осознанно (паттерн memory.tsx).
+   */
+  const reportMissingVoice = useCallback(
+    (kind: 'word' | 'syllable' | 'action' | 'verse', key: string) => {
+      if (__DEV__) console.warn(`[zaitsev] нет mp3: ${kind}/${key}`);
+    },
+    [],
+  );
+
+  /** Голосовая склейка задания раунда — отменяется при уходе/смене слова */
+  const taskVoiceRef = useRef<VoiceSequenceHandle | null>(null);
+
   const resetMascotSad = useCallback(() => {
     if (mascotSadTimerRef.current) {
       clearTimeout(mascotSadTimerRef.current);
@@ -414,38 +444,45 @@ export default function ZaitsevCubesScreen() {
     // Методика Зайцева: победное слово — по слогам, затем целиком, затем
     // похвала. Цепочка стартует после короткого хвоста последнего склада
     // (commitPlacement уже произнёс слово целиком) — WIN_SPEECH_DELAY.
-    // Слоги — файлом из slogi/ (одинарные гласные — из bukvi/), нет записи — TTS.
+    // Все шаги — записями (slogi/ → bukvi/ для одинарных гласных, bukvi/words/,
+    // actions/); нет записи — тишина + DEV-репорт, TTS не подменяет.
     const syls = winWord.syllables.map((s) => s.text);
     let delay = WIN_SPEECH_DELAY;
     syls.forEach((s) => {
       schedule(() => {
         Speech.stop();
         void playSyllableSound(s.toLowerCase()).then((played) => {
-          if (!played) {
-            Speech.speak(s.toLowerCase(), { language: 'ru-RU', pitch: 1.1, rate: 0.8 });
-          }
+          if (!played) reportMissingVoice('syllable', s.toLowerCase());
         });
       }, delay);
       delay += SYL_SFX_STEP_MS;
     });
     schedule(() => {
       Speech.stop();
+      stopWordSound();
       void playWordSound(winWord.text.toLowerCase()).then((played) => {
-        if (!played) {
-          Speech.speak(winWord.text.toLowerCase(), { language: 'ru-RU', pitch: 1.1, rate: 0.85 });
-        }
+        if (!played) reportMissingVoice('word', winWord.text.toLowerCase());
       });
     }, delay + SYL_WORD_GAP_MS);
+    // Похвала: «Молодец! Ты прочитал!» файлом, затем (после фактической
+    // длительности записи) слово ещё раз — так фраза звучит цельно и с именем
+    // слова, хотя одной записью динамическое слово не сделать.
+    const praiseAt = delay + SYL_WORD_GAP_MS + PRAISE_DELAY_MS;
     schedule(() => {
       Speech.stop();
-      Speech.speak(`Молодец! Ты прочитал ${winWord.text.toLowerCase()}!`, {
-        language: 'ru-RU',
-        pitch: 1.3,
-        rate: 0.95,
+      stopActionSound();
+      void playActionSound(PRAISE_KEY).then((played) => {
+        if (!played) reportMissingVoice('action', PRAISE_KEY);
       });
-    }, delay + SYL_WORD_GAP_MS + PRAISE_DELAY_MS);
+    }, praiseAt);
+    schedule(() => {
+      stopWordSound();
+      void playWordSound(winWord.text.toLowerCase()).then((played) => {
+        if (!played) reportMissingVoice('word', winWord.text.toLowerCase());
+      });
+    }, praiseAt + (ACTION_DURATIONS_MS[PRAISE_KEY] ?? 1000) + PRAISE_WORD_GAP_MS);
     // Карточка победы — после похвалы (не перекрывает её)
-    schedule(() => setWinVisible(true), delay + SYL_WORD_GAP_MS + PRAISE_DELAY_MS);
+    schedule(() => setWinVisible(true), praiseAt);
 
     // Первая победа открывает полные элементы управления (💡/🔄)
     onboardingRef.current = false;
@@ -465,7 +502,7 @@ export default function ZaitsevCubesScreen() {
       }
       levelRef.current = res.nextLevel;
     })();
-  }, [schedule]);
+  }, [reportMissingVoice, schedule]);
 
   /** Кубик встал в слот (общее для drag-snap и тапа) */
   const commitPlacement = useCallback(
@@ -489,38 +526,28 @@ export default function ZaitsevCubesScreen() {
       endDrag();
       playSfx('correct');
       Speech.stop();
-      // Методика Зайцева: слышим, как склады складываются в слово. Не «МА»,
-      // а «МА», «МАМА»; на полном слове — слово целиком (похвала — в handleWin).
-      // Слоги — файлом из slogi/ (одинарные гласные — из bukvi/), нет записи —
-      // TTS; внутри серии зазор 80 мс после фактической длительности записи
-      // (getSyllableDuration), чтобы слоги звучали «слитно», не наезжая.
+      stopSyllableSound();
+      // Озвучиваем ТОЛЬКО текущий слог. Раньше проигрывались все собранные
+      // подряд, ребёнок слышал «у-лит» вместо «лит». Методика Зайцева — слог
+      // как единица, не накопление.
+      // Полное слово — отдельное событие (сборка завершена): слово целиком,
+      // похвала — в handleWin.
       const filledCount = slots.filter((s) => s !== null).length;
       if (filledCount === slots.length) {
+        stopWordSound();
         void playWordSound(st.word.text.toLowerCase()).then((played) => {
-          if (!played) {
-            Speech.speak(st.word.text.toLowerCase(), { language: 'ru-RU', pitch: 1.1, rate: 0.85 });
-          }
+          if (!played) reportMissingVoice('word', st.word.text.toLowerCase());
         });
       } else {
-        const collected = st.word.syllables.slice(0, filledCount);
-        let sylDelay = 0;
-        for (const syl of collected) {
-          schedule(() => {
-            Speech.stop();
-            void playSyllableSound(syl.text.toLowerCase()).then((played) => {
-              if (!played) {
-                Speech.speak(syl.text.toLowerCase(), { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
-              }
-            });
-          }, sylDelay);
-          sylDelay += getSyllableDuration(syl.text) + 80;
-        }
+        void playSyllableSound(cube.syl.text.toLowerCase()).then((played) => {
+          if (!played) reportMissingVoice('syllable', cube.syl.text.toLowerCase());
+        });
       }
       if (slots.every((p) => p !== null)) {
         handleWin();
       }
     },
-    [endDrag, handleWin, resetMascotSad],
+    [endDrag, handleWin, reportMissingVoice, resetMascotSad],
   );
 
   /** Мягкий возврат кубика в лоток (промах — звук «клик», не «ошибка») */
@@ -748,19 +775,36 @@ export default function ZaitsevCubesScreen() {
     [resetMascotSad, startFlight],
   );
 
-  /** Долгий тап по кубику — медленно произнести склад */
-  const handleCubeLongPress = useCallback((cubeId: number) => {
-    if (celebratingRef.current || flyingRef.current) return;
-    const cube = roundRef.current?.cubes.find((c) => c.id === cubeId);
-    if (!cube) return;
-    Speech.stop();
-    Speech.speak(cube.syl.sound, { language: 'ru-RU', pitch: 1.1, rate: 0.5 });
-  }, []);
+  /** Долгий тап по кубику — произнести склад (запись слота, обычный темп) */
+  const handleCubeLongPress = useCallback(
+    (cubeId: number) => {
+      if (celebratingRef.current || flyingRef.current) return;
+      const cube = roundRef.current?.cubes.find((c) => c.id === cubeId);
+      if (!cube) return;
+      Speech.stop();
+      stopSyllableSound();
+      // Замедленных записей слогов нет (slogi/ — один темп), поэтому «медленно»
+      // больше не растягивается: играет обычная запись склада. Если понадобится
+      // медленный темп — отдельная папка slogi_slow/ (P2 в аудите).
+      void playSyllableSound(cube.syl.text.toLowerCase()).then((played) => {
+        if (!played) reportMissingVoice('syllable', cube.syl.text.toLowerCase());
+      });
+    },
+    [reportMissingVoice],
+  );
 
   // ─── Раздача ───────────────────────────────────────────
   const applyRound = useCallback(
     (nextWord: ZaitsevWord, distractorCount?: number) => {
       clearAll();
+      // Новая раздача — старый голос не должен дочитываться поверх неё:
+      // склейка задания, слоги, слово, фраза, TTS (каналы независимы).
+      taskVoiceRef.current?.cancel();
+      taskVoiceRef.current = null;
+      Speech.stop();
+      stopActionSound();
+      stopSyllableSound();
+      stopWordSound();
       celebratingRef.current = false;
       wrongStreakRef.current = 0;
       flyingRef.current = false;
@@ -832,9 +876,12 @@ export default function ZaitsevCubesScreen() {
       })();
       return () => {
         alive = false;
+        taskVoiceRef.current?.cancel();
+        taskVoiceRef.current = null;
         Speech.stop();
         stopActionSound();
         stopSyllableSound();
+        stopWordSound();
         clearAll();
         // Ушли в середине drag/полёта — снять блокировки, иначе кубики «залипнут»
         dragLock.value = -1;
@@ -856,7 +903,9 @@ export default function ZaitsevCubesScreen() {
     }, [applyRound, clearAll, dragLock, dragTX, dragTY, dragScale, resetMascotSad]),
   );
 
-  // Озвучка задания в начале раунда: «Собери слово КОТ»
+  // Озвучка задания в начале раунда: «Собери слово!» + слово — обе записи
+  // (actions/ + bukvi/words/), склейка через playVoiceSequence: гейт «первый тап»
+  // и отмена предыдущей склейки уже внутри. TTS в экране больше нет.
   const wordText = round?.word.text;
   useEffect(() => {
     if (!wordText) return;
@@ -864,8 +913,15 @@ export default function ZaitsevCubesScreen() {
       // prefetch-монтирование (web) — старт молча; настоящий вход монтирует
       // экран заново и сообщение прозвучит.
       if (!hasUserGesture()) return;
+      taskVoiceRef.current?.cancel();
       Speech.stop();
-      Speech.speak(`Собери слово ${wordText}`, { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
+      stopActionSound();
+      stopSyllableSound();
+      stopWordSound();
+      taskVoiceRef.current = playVoiceSequence([
+        { kind: 'action', key: 'soberislovo' },
+        { kind: 'word', word: wordText },
+      ]);
     }, INTRO_SPEECH_DELAY);
   }, [wordText, schedule]);
 
@@ -908,22 +964,26 @@ export default function ZaitsevCubesScreen() {
   }, [round?.cubes.length, reduceMotion, trayFade]);
   const trayFadeStyle = useAnimatedStyle(() => ({ opacity: trayFade.value }));
 
-  /** 💡 — подсветить случайный подходящий кубик и его слот */  const handleHint = useCallback(() => {
+  /** 💡 — подсветить кубик для ПЕРВОГО пустого слота и сам слот */
+  const handleHint = useCallback(() => {
     if (celebratingRef.current || flyingRef.current || dragLockJsRef.current >= 0) return;
     const st = roundRef.current;
     if (!st) return;
-    const emptyIdx = st.slots.map((p, i) => (p === null ? i : -1)).filter((i) => i >= 0);
-    const options = st.cubes.filter((c) => emptyIdx.some((i) => st.word.syllables[i].text === c.syl.text));
-    if (options.length === 0) return;
-    const pick = options[Math.floor(Math.random() * options.length)];
-    const slotIdx = emptyIdx.find((i) => st.word.syllables[i].text === pick.syl.text);
-    if (slotIdx === undefined) return;
+    // Подсказка ведёт к первому пустому слоту (nextEmptyIndex), не к случайному.
+    // Раньше при нескольких пустых слотах могла подсказать последний (или
+    // средний), путая ребёнка: он видел «мыш → слот 3», хотя ставить надо в 1-й.
+    const emptySlot = st.slots.findIndex((p) => p === null);
+    if (emptySlot === -1) return; // нечего подсказывать
+    const correctText = st.word.syllables[emptySlot].text;
+    const pick = st.cubes.find((c) => c.syl.text === correctText);
+    if (!pick) return; // кубика нужного склада нет в лотке (не должно быть)
+    const slotIdx = emptySlot;
+    if (__DEV__) console.log('[zaitsev] hint → slot', emptySlot, 'cube', pick.syl.text);
     playSfx('click');
     Speech.stop();
+    stopActionSound();
     void playActionSound('etotkubiksuda').then((played) => {
-      if (!played) {
-        Speech.speak('Этот кубик сюда', { language: 'ru-RU', pitch: 1.15, rate: 0.9 });
-      }
+      if (!played) reportMissingVoice('action', 'etotkubiksuda');
     });
     setHintCubId(pick.id);
     setHintSlotIndex(slotIdx);
@@ -931,7 +991,7 @@ export default function ZaitsevCubesScreen() {
       setHintCubId((prev) => (prev === pick.id ? null : prev));
       setHintSlotIndex((prev) => (prev === slotIdx ? null : prev));
     }, HINT_MS);
-  }, [schedule]);
+  }, [reportMissingVoice, schedule]);
 
   /** 🔄 — новое слово без наград (ребёнок застрял) */
   const handleSkip = useCallback(() => {
@@ -941,36 +1001,54 @@ export default function ZaitsevCubesScreen() {
     dealNext();
   }, [dealNext]);
 
-  /** Тап по карточке — услышать слово ещё раз */
+  /** Тап по карточке — услышать слово ещё раз (запись из bukvi/words/) */
   const handleWordPress = useCallback(() => {
     if (celebratingRef.current || !wordText) return;
     Speech.stop();
-    Speech.speak(wordText, { language: 'ru-RU', pitch: 1.1, rate: 0.85 });
-  }, [wordText]);
+    stopWordSound();
+    void playWordSound(wordText).then((played) => {
+      if (!played) reportMissingVoice('word', wordText.toLowerCase());
+    });
+  }, [reportMissingVoice, wordText]);
 
   /** «Далее» на карточке победы */
   const handleNext = useCallback(() => {
     playSfx('click');
     Speech.stop();
+    stopWordSound();
     dealNext();
   }, [dealNext]);
 
-  /** «🎵 Стих» — прочитать стих, не закрывая карточку победы */
+  /**
+   * «🎵 Стих» — прочитать стих, не закрывая карточку победы.
+   *
+   * Записи именно этих стихов НЕТ: стихи zaitsevData.ts отличаются от текстов
+   * buildWords.ts (12 из 13 — другие двустишия, «Кот» в build-word отсутствует),
+   * а VERSE_AUDIO/styhi_words/ записан под build-word. Играть чужой текст
+   * нельзя (ребёнок слышит не тот стих, что в данных), TTS выведен из экрана —
+   * поэтому тишина + DEV-репорт до записи styhi_zaitsev/ (13 файлов, §4 аудита).
+   */
   const handleVersePress = useCallback(() => {
     const verse = roundRef.current?.word.verse;
     if (!verse) return;
     playSfx('click');
     Speech.stop();
-    Speech.speak(verse, { language: 'ru-RU', pitch: 1.1, rate: 0.85 });
-  }, []);
+    stopActionSound();
+    stopWordSound();
+    const w = roundRef.current?.word.text;
+    if (w) reportMissingVoice('verse', w);
+  }, [reportMissingVoice]);
 
-  /** Тап по картинке победы — услышать слово ещё раз */
+  /** Тап по картинке победы — услышать слово ещё раз (запись из bukvi/words/) */
   const handleWinWordRepeat = useCallback(() => {
     const w = roundRef.current?.word;
     if (!w) return;
     Speech.stop();
-    Speech.speak(w.text.toLowerCase(), { language: 'ru-RU', pitch: 1.1, rate: 0.85 });
-  }, []);
+    stopWordSound();
+    void playWordSound(w.text.toLowerCase()).then((played) => {
+      if (!played) reportMissingVoice('word', w.text.toLowerCase());
+    });
+  }, [reportMissingVoice]);
 
   // ─── Shared values → стили оверлея ─────────────────────
   // translate — на слое во весь экран; scale — на боксе кубика (как в mosaic)

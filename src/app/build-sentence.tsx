@@ -4,8 +4,10 @@
  * Прямое продолжение «Собери слово» (build-word.tsx), но строительный блок —
  * слово, а не слог: ребёнок тапает слова по порядку и собирает короткую фразу.
  * Паттерны взяты из build-word, файл отдельный (build-word не трогаем):
- * слоты, полёт через `measureInWindow`, `useTimers`, `playSfx`, TTS через
- * `utils/speech`, `Mascot`, `Confetti`, `AnimatedWord`.
+ * слоты, полёт через `measureInWindow`, `useTimers`, `playSfx`,
+ * голос — записями mp3 (`bukvi/words/`, `actions/`, `sentences/`;
+ * `Speech.stop()` — только защитный, TTS в этой игре нет),
+ * Mascot, Confetti, AnimatedWord.
  *
  * Что важно не сломать:
  *  1. Победа проверяется в обработчике тапа (момент установки последнего слова),
@@ -14,6 +16,11 @@
  *     раздаём новое предложение (`useFocusEffect`), а не застреваем в победе.
  *  3. Летящее слово: позиция только через `transform`, коммит — через `schedule`
  *     с защитой по id предложения + страховочный таймер `FLIGHT_MS + 500`.
+ *  4. Победная цепочка (похвала → слова → фраза целиком) идёт по РЕАЛЬНЫМ
+ *     длительностям mp3 (WORD_/ACTION_/SENTENCE_DURATIONS_MS) на ТРЁХ каналах
+ *     (word/action/sentence): фиксированные 600/1700/650 мс обрезали записи
+ *     до 1.2 с (аудит 2026-11-03, F1/F2). Нет записи → reportMissingVoice,
+ *     БЕЗ TTS-подмены (робота в этой игре нет).
  */
 import * as Haptics from 'expo-haptics';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -43,31 +50,29 @@ import { useTimers } from '../hooks/useTimers';
 import { reportError } from '../utils/errors';
 import { useReduceMotion } from '../utils/motion';
 import { useResponsive } from '../utils/responsive';
-import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetterSound } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetterSound, playActionSound, stopActionSound, playSentenceSound, stopSentenceSound, stopSyllableSound } from '../utils/sounds';
 import { Speech } from '../utils/speech';
 import { hasUserGesture } from '../utils/firstGesture';
 import { addStars, getCachedBestScores, getBestScores, getStars, incrementBestScore } from '../utils/storage';
+import { ACTION_DURATIONS_MS } from '../utils/actionAudio';
+import { WORD_DURATIONS_MS } from '../utils/letterAudio';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { APP_THEME } from '../utils/theme';
 import { LETTER_COLORS, hexToRgba } from '../utils/studyColors';
 import { sentencesForLevel, type Sentence, type SentenceWord } from '../data/buildSentences';
 
 // ─── Тайминги ──────────────────────────────────────────────
-const WIN_SPEECH_DELAY = 600; // «Молодец!» — после того, как последнее слово договорено
-// Слова по одному — после «Молодец!». Фразы expo-speech НЕ обрывают друг друга,
-// а встают в очередь: на вебе speechSynthesis (проверено живым замером 2026-10-28 —
-// слово, запланированное на t=+1100 мс, стартовало на t=4278 после onend winPhrase
-// на t=4194), на Android — TextToSpeech.QUEUE_ADD, на iOS — enqueue AVSpeechSynthesizer.
-// «Молодец! Теперь по три слова!» на голосе по умолчанию звучит ~3.9 с (не ~2 с),
-// поэтому 1700 не про «успеть до конца фразы»: слова просто ждут в очереди.
-// Если на каком-то устройстве обрыв всё же слышен — поднять с запасом до ~4500.
-const WORD_SPEECH_START = 1700;
-const WORD_STEP = 650; // пауза между словами
-const WHOLE_SENTENCE_GAP = 550; // после последнего слова — предложение целиком
+// Победная цепочка («Молодец!» → пауза 350 мс → предложение целиком, 2026-11-05).
+// Похвала стартует ПОСЛЕ конца последнего поставленного слова — по РЕАЛЬНОЙ
+// длительности mp3 из карты WORD_DURATIONS_MS (ffprobe; находка F1/F2 аудита
+// 2026-11-03: прежняя фиксированная 600 мс обрезала длинные записи —
+// «бабушка» 1.20 с). `Speech.stop()` внутри шага — по образцу build-word:
+// гасит хвост чужого канала, сам TTS в этой игре больше не звучит.
+const WIN_DELAY_FLOOR_MS = 300; // похвала не раньше (страховка от нулевой длительности)
 const NEXT_FALLBACK_MS = 30000; // «залип» в празднике — тихий переход к следующему
 const HINT_AFTER = 2; // промахов подряд → кольцо и пульс правильного слова
 const AUTO_PLACE_AFTER = 4; // промахов подряд → ставим правильное слово сами
-const IDLE_HINT_MS = 8000; // бездействие → авто-подсказка
+const IDLE_HINT_MS = 6000; // бездействие → авто-подсказка (6 с: 2–3 года, помощь раньше аудита P3-11)
 const FLIGHT_MS = 420; // полёт слова от кнопки к слоту
 const FLY_W = 110; // размер «летящего» бейджа
 const FLY_H = 56;
@@ -78,6 +83,24 @@ const COMBO_BADGE_MS = 1500;
 /** Цвет слова и его слота — палитра букв из study, по первой букве */
 function wordColor(w: SentenceWord): string {
   return LETTER_COLORS[w.text[0]?.toUpperCase() ?? ''] ?? APP_THEME.accentBlue;
+}
+
+/** «первое/второе/третье» — порядок слота; 4-сложных предложений нет (данных нет). */
+const SLOT_ORDINALS = ['первое', 'второе', 'третье'] as const;
+
+function slotOrdinal(index: number): string {
+  return SLOT_ORDINALS[index] ?? `${index + 1}-е`;
+}
+
+/**
+ * DEV-предупреждение: записи для {kind}/{key} нет (a11y-паттерн memory/snake/
+ * build-word). Место помечено для следующей волны записи; TTS-подмены нет.
+ */
+function reportMissingVoice(
+  kind: 'word' | 'action' | 'sentence' | 'slow_word',
+  key: string,
+): void {
+  if (__DEV__) console.warn(`[build-sentence] нет mp3: ${kind}/${key}`);
 }
 
 type ShuffledWord = {
@@ -239,8 +262,8 @@ function SentenceSlot({
         accessibilityRole="button"
         accessibilityLabel={
           word
-            ? `Слот ${index + 1}, слово ${word.text}. Нажми, чтобы вернуть`
-            : `Слот ${index + 1}, пустой`
+            ? `Слово ${word.text}, ${slotOrdinal(index)} в предложении. Нажми, чтобы вернуть`
+            : `${slotOrdinal(index)} место в предложении, пустое`
         }
         accessibilityHint={word ? undefined : 'Сюда нужно поставить слово'}
         style={[
@@ -766,10 +789,10 @@ export default function BuildSentenceScreen() {
     setHintWordId(correct.id);
     setSlotPulseToken((t) => t + 1);
     Speech.stop();
-    Speech.speak('Попробуй это слово', {
-      language: 'ru-RU',
-      pitch: 1.1,
-      rate: 0.9,
+    stopActionSound();
+    // «Попробуй это слово» — записью (actions/poprobuietoslovo), без TTS
+    void playActionSound('poprobuietoslovo').then((played) => {
+      if (!played) reportMissingVoice('action', 'poprobuietoslovo');
     });
   }, []);
 
@@ -813,6 +836,13 @@ export default function BuildSentenceScreen() {
   /** Раздать новое предложение: снять все таймеры и сбросить раунд */
   const dealSentence = useCallback(
     (next: Sentence) => {
+      // Новый раунд — глушим всё голосовое: похвала / слово / фраза с победного
+      // праздника не должны доигрывать поверх задания нового предложения.
+      Speech.stop();
+      stopActionSound();
+      stopSyllableSound();
+      stopWordSound();
+      stopSentenceSound();
       clearAll();
       sentenceIdRef.current = next.id;
       celebratingRef.current = false;
@@ -882,21 +912,24 @@ export default function BuildSentenceScreen() {
         Speech.stop();
         stopLetterSound();
         stopWordSound();
+        stopActionSound();
+        stopSyllableSound();
+        stopSentenceSound();
       };
     }, [dealSentence, pickNext, resetIdleTimer, clearAll]),
   );
 
-  // Задание в начале раунда (текст фразы не подсказываем — его можно услышать по карточке)
+  // Задание в начале раунда — записью (actions/soberipredlozhenie): текст фразы
+  // не подсказываем — его можно услышать по карточке
   useEffect(() => {
     schedule(() => {
       // prefetch-монтирование (web, догрев из меню) — старт молча; настоящий
-      // вход монтирует экран заново, сообщение звучит как раньше.
+      // вход монтирует экран заново, задание звучит как раньше.
       if (!hasUserGesture()) return;
       Speech.stop();
-      Speech.speak('Собери предложение', {
-        language: 'ru-RU',
-        pitch: 1.1,
-        rate: 0.9,
+      stopActionSound();
+      void playActionSound('soberipredlozhenie').then((played) => {
+        if (!played) reportMissingVoice('action', 'soberipredlozhenie');
       });
     }, 300);
   }, [sentenceId, schedule]);
@@ -911,15 +944,10 @@ export default function BuildSentenceScreen() {
       Speech.stop();
       stopLetterSound();
       stopWordSound();
-      // Слово — записью из words/, если она есть, иначе TTS (как было)
+      stopSentenceSound();
+      // Слово — записью из words/ (49/49 покрытие): нет записи → DEV-warn, без TTS
       void playWordSound(w.sound).then((played) => {
-        if (!played) {
-          Speech.speak(w.sound, {
-            language: 'ru-RU',
-            pitch: 1.1,
-            rate: 0.8,
-          });
-        }
+        if (!played) reportMissingVoice('word', w.sound);
       });
 
       setRoundSync({
@@ -976,51 +1004,48 @@ export default function BuildSentenceScreen() {
 
       launchStarFlight();
 
-      // «Молодец!» → слова по одному → предложение целиком.
+      // «Молодец!» → пауза → предложение целиком — mp3 на отдельных каналах
+      // (action/sentence), старт похвалы — по реальной длительности последнего
+      // поставленного слова, а не фиксированные 600 мс: «бабушка» (1.20 с)
+      // раньше обрывалась похвалой (F1/F2 аудита 2026-11-03).
       // На 5-й победе (переход на 3 слова) — один раз «Теперь по три слова!»,
-      // в составе победной фразы: отдельный таймер обрезался бы «Молодец!»
+      // в составе победной цепочки: отдельный таймер обрезался бы «Молодец!»
       // или отменялся dealSentence при быстром «Далее».
-      let winPhrase = 'Молодец! Предложение собрано!';
+      // Диктовка по словам из цепочки убрана (2026-11-05): собрал → похвала →
+      // предложение целиком; слова звучат только при постановке в слот.
+      let praiseKey = 'molodecpredlozheniesobrano';
       if (solvedRef.current === LEVEL_UP_WINS && !levelUpAnnouncedRef.current) {
         levelUpAnnouncedRef.current = true;
-        winPhrase = 'Молодец! Теперь по три слова!';
+        praiseKey = 'molodecteppotrislova';
       }
+      const praiseDur = ACTION_DURATIONS_MS[praiseKey] ?? 800;
+
+      // F2: похвала стартует ПОСЛЕ конца последнего слова (последнее слово
+      // играет mp3 до 1.2 с), а не через фиксированные 600 мс.
+      const lastWord = sentence.words[sentence.words.length - 1];
+      const winDelay = Math.max(
+        WIN_DELAY_FLOOR_MS,
+        (WORD_DURATIONS_MS[lastWord.text.toLowerCase()] ?? 700) + 100,
+      );
       schedule(() => {
         Speech.stop();
-        Speech.speak(winPhrase, {
-          language: 'ru-RU',
-          pitch: 1.3,
-          rate: 1.0,
+        stopActionSound();
+        void playActionSound(praiseKey).then((played) => {
+          if (!played) reportMissingVoice('action', praiseKey);
         });
-      }, WIN_SPEECH_DELAY);
+      }, winDelay);
 
+      // Предложение целиком — записью из sentences/ (одной фразой, не склейка):
+      // конец похвалы + 350 мс «вдоха», чтобы не слипалось с последним слогом.
       schedule(() => {
-        let delay = 0;
-        sentence.words.forEach((item) => {
-          schedule(() => {
-            // Каждое слово — записью из words/, если она есть, иначе TTS.
-            // Шаг WORD_STEP прежний; чужой канал не даёт словам наложиться.
-            void playWordSound(item.sound).then((played) => {
-              if (!played) {
-                Speech.speak(item.sound, {
-                  language: 'ru-RU',
-                  pitch: 1.1,
-                  rate: 0.8,
-                });
-              }
-            });
-          }, delay);
-          delay += WORD_STEP;
+        Speech.stop();
+        stopActionSound();
+        stopWordSound();
+        stopSentenceSound();
+        void playSentenceSound(sentenceIdRef.current).then((played) => {
+          if (!played) reportMissingVoice('sentence', sentenceIdRef.current);
         });
-        schedule(() => {
-          stopWordSound(); // предложение целиком — только TTS (записей фраз нет)
-          Speech.speak(sentence.text.toLowerCase(), {
-            language: 'ru-RU',
-            pitch: 1.1,
-            rate: 0.85,
-          });
-        }, delay + WHOLE_SENTENCE_GAP);
-      }, WORD_SPEECH_START);
+      }, winDelay + praiseDur + 350);
 
       // Страховка: «залип» в празднике — через 30 с тихо идём дальше
       schedule(() => dealSentence(pickNext(sentenceIdRef.current)), NEXT_FALLBACK_MS);
@@ -1151,15 +1176,17 @@ export default function BuildSentenceScreen() {
       setWrong((prev) => ({ id: tapped.id, token: prev.token + 1 }));
 
       if (misses >= HINT_AFTER) {
+        // Грусть держится до верного слова (placeWord сбрасывает) или до новой
+        // раздачи — 800 мс ребёнок не успевал считать (P2-1 аудита 2026-11-03)
         setMascotSad(true);
-        schedule(() => setMascotSad(false), 800);
         triggerHint();
       }
     },
-    [startFlight, triggerHint, resetIdleTimer, schedule],
+    [startFlight, triggerHint, resetIdleTimer],
   );
 
-  /** Long press на слове — медленное произношение */
+  /** Long press на слове — произнести слово ещё раз записью
+   *  (медленных версий нет — см. отчёт 2026-11-05; без TTS) */
   const handleWordLongPress = useCallback(
     (tapped: ShuffledWord) => {
       if (celebratingRef.current || flyingRef.current) return;
@@ -1167,10 +1194,9 @@ export default function BuildSentenceScreen() {
       if (!live || live.used) return;
       playSfx('click'); // щелчок + вибрация Light уже внутри playSfx
       Speech.stop();
-      Speech.speak(live.sound, {
-        language: 'ru-RU',
-        pitch: 1.1,
-        rate: 0.5,
+      stopWordSound();
+      void playWordSound(live.sound).then((played) => {
+        if (!played) reportMissingVoice('word', live.sound);
       });
       resetIdleTimer();
     },
@@ -1184,15 +1210,19 @@ export default function BuildSentenceScreen() {
       const placedWord = roundRef.current.placed[slotIndex];
       resetIdleTimer();
       if (!placedWord) {
-        // Ребёнок не читает: «Слот 2» ничего ему не говорит — озвучиваем
-        // назначение слота (4-словных предложений нет, цифра — на всякий случай)
-        const ordinals = ['первое', 'второе', 'третье', 'четвёртое'];
-        const ordinal = ordinals[slotIndex] ?? `${slotIndex + 1}`;
+        // Ребёнок не читает: номер слота ничего ему не говорит — озвучиваем
+        // назначение (4-сложных предложений нет → ровно три записи,
+        // «четвёртое» из прежних ordinals убрано как недостижимое)
+        const key =
+          slotIndex === 0
+            ? 'zdesbudetpervoeslovo'
+            : slotIndex === 1
+              ? 'zdesbudetvtoroeslovo'
+              : 'zdesbudettretieslovo';
         Speech.stop();
-        Speech.speak(`Здесь будет ${ordinal} слово`, {
-          language: 'ru-RU',
-          pitch: 1.1,
-          rate: 0.9,
+        stopActionSound();
+        void playActionSound(key).then((played) => {
+          if (!played) reportMissingVoice('action', key);
         });
         return;
       }
@@ -1215,24 +1245,27 @@ export default function BuildSentenceScreen() {
     Speech.stop();
     stopLetterSound();
     stopWordSound();
+    stopActionSound();
+    stopSyllableSound();
+    stopSentenceSound();
     dealSentence(pickNext(sentenceIdRef.current));
   }, [dealSentence, pickNext]);
 
-  /** Тап по карточке — услышать предложение ещё раз */
+  /** Тап по карточке — услышать предложение ещё раз (запись из sentences/) */
   const handleCardPress = useCallback(() => {
     if (celebratingRef.current) return;
     Speech.stop();
     stopLetterSound();
     stopWordSound();
-    Speech.speak(sentence.text.toLowerCase(), {
-      language: 'ru-RU',
-      pitch: 1.1,
-      rate: 0.85,
+    stopSentenceSound();
+    void playSentenceSound(sentence.id).then((played) => {
+      if (!played) reportMissingVoice('sentence', sentence.id);
     });
     resetIdleTimer();
   }, [sentence, resetIdleTimer]);
 
-  /** Кнопка 💡: медленно озвучить нужное слово + тройной пульс его слота */
+  /** Кнопка 💡: озвучить нужное слово + тройной пульс его слота.
+   *  Медленных записей нет (см. отчёт 2026-11-05) — обычный темп вместо TTS rate 0.6 */
   const handleHintButton = useCallback(() => {
     if (celebratingRef.current || flyingRef.current) return;
     const state = roundRef.current;
@@ -1241,10 +1274,9 @@ export default function BuildSentenceScreen() {
     const correct = state.shuffled.find((x) => !x.used && x.originalIndex === empty);
     if (!correct) return;
     Speech.stop();
-    Speech.speak(correct.sound, {
-      language: 'ru-RU',
-      pitch: 1.1,
-      rate: 0.6,
+    stopWordSound();
+    void playWordSound(correct.sound).then((played) => {
+      if (!played) reportMissingVoice('word', correct.sound);
     });
     setHintWordId(correct.id);
     setSlotPulseToken((t) => t + 1);
@@ -1259,6 +1291,9 @@ export default function BuildSentenceScreen() {
     Speech.stop();
     stopLetterSound();
     stopWordSound();
+    stopActionSound();
+    stopSyllableSound();
+    stopSentenceSound();
     dealSentence(pickNext(sentenceIdRef.current));
   }, [dealSentence, pickNext]);
 
