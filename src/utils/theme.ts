@@ -110,6 +110,7 @@ export const APP_THEME = {
   glassSolid: 'rgba(255, 255, 255, 0.95)',
   glassFaint: 'rgba(255, 255, 255, 0.2)', // пустой слот зоны событий (змея)
   hairline: 'rgba(0, 0, 0, 0.08)',
+  scrimTransparent: 'rgba(0, 0, 0, 0)', // прозрачная точка градиента-скрима под подписью кнопки-логотипа (index)
   sparkGlow: 'rgba(255, 200, 0, 0.8)',
   letterGlow: 'rgba(255, 255, 255, 0.6)',
   eraserTint: 'rgba(138, 138, 138, 0.28)', // кружок ластика в рисовалке

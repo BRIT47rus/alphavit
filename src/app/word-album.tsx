@@ -1,12 +1,18 @@
 /**
  * «Альбом слов» (этап 4.1–4.2).
  *
- * Ребёнок видит все слова «Змейки»: собранные — с картинкой и цветом, ещё
- * не собранные — закрыты «?». Тап по собранной карточке озвучивает слово
- * (TTS ru-RU) — альбом работает и как «карточки для повторения».
+ * Ребёнок видит все слова «Змейки»: собранные — с картинкой и словом, ещё
+ * не собранные — закрыты «?» с видимой первой буквой («К···»). Тап по
+ * собранной карточке озвучивает слово записью (WORD_AUDIO, покрытие пула
+ * 34/34), по несобранной — mp3 «Это слово ещё не собрано»; альбом работает
+ * и как «карточки для повторения».
+ *
+ * TTS на экране нет (волна 2026-11-05, голосовое API не используется):
+ * нет записи — тишина + reportMissingVoice (DEV-предупреждение).
  *
  * Категории (4.2) — те же, что фильтруют слова в игре: выбор сохраняется в
  * `@alphabet_snake_category` и подхватывается экраном «Змейка» на фокусе.
+ * Смена категории — mp3-название (готовые записи vse/jivotnye/eda/predmetu).
  */
 import React, { useCallback, useState } from 'react';
 import { Speech } from '../utils/speech';
@@ -38,6 +44,20 @@ import {
   saveSnakeCategory,
 } from '../utils/snakeStorage';
 
+/**
+ * Категория → ключ mp3-названия в ACTION_AUDIO (assets/audio/actions/).
+ * Целевых kategoriya* не записано; играем существующие записи владельца
+ * (`vse`/`jivotnye`/`eda`/`predmetu` — в карте есть и нигде не использовались).
+ * Слуховая приёмка за владельцем: если содержание не соответствует —
+ * записать kategoriya{All,Animals,Food,Objects}.mp3 и заменить ключи здесь.
+ */
+const CATEGORY_VOICE_KEY: Record<SnakeCategory, string> = {
+  all: 'vse',
+  animals: 'jivotnye',
+  food: 'eda',
+  things: 'predmetu',
+};
+
 export default function WordAlbumScreen() {
   const r = useResponsive();
   const [category, setCategory] = useState<SnakeCategory>('all');
@@ -58,17 +78,22 @@ export default function WordAlbumScreen() {
     }, []),
   );
 
+  /** Нет записи/движка — TTS-подмены нет, тишина (паттерн memory/trophies). */
+  const reportMissingVoice = useCallback((kind: 'word' | 'action', key: string) => {
+    if (__DEV__) console.warn(`[word-album] нет mp3: ${kind}/${key}`);
+  }, []);
+
   const pickCategory = (c: SnakeCategory) => {
     playSfx('click');
     setCategory(c);
     void saveSnakeCategory(c);
-    // Категория меняет набор слов — проговариваем её название
-    Speech.stop();
+    // Категория меняет набор слов — проговариваем её название записью
     stopLetterSound();
     stopWordSound();
     stopActionSound();
-    const def = SNAKE_CATEGORIES.find((x) => x.key === c);
-    if (def) Speech.speak(def.label, { language: 'ru-RU', pitch: 1.2, rate: 0.95 });
+    void playActionSound(CATEGORY_VOICE_KEY[c]).then((played) => {
+      if (!played) reportMissingVoice('action', CATEGORY_VOICE_KEY[c]);
+    });
   };
 
   const words = wordsForCategory(category);
@@ -85,7 +110,9 @@ export default function WordAlbumScreen() {
     Math.min(6, Math.floor((r.width - r.padding * 2 + gap) / (targetW + gap))),
   );
   const cardW = Math.floor((r.width - r.padding * 2 - gap * (cols - 1)) / cols);
-  const cardH = Math.round(cardW * 1.02);
+  // Подпись с эмодзи на 82 px картах обрезалась (numberOfLines 1) — теперь
+  // допускаем 2 строки, высота карточки выше на ~15 % (аудит C6, 2026-11-05)
+  const cardH = Math.round(cardW * 1.17);
 
   const handleWordPress = (word: string, isCollected: boolean) => {
     playSfx('click');
@@ -94,21 +121,14 @@ export default function WordAlbumScreen() {
     stopWordSound();
     stopActionSound();
     if (isCollected) {
-      // Слово — записью из words/, если она есть, иначе TTS (как было)
+      // Слово — записью из words/ (пул 34/34); нет записи — тишина
       void playWordSound(word).then((played) => {
-        if (!played) {
-          Speech.speak(word, { language: 'ru-RU', pitch: 1.15, rate: 0.85 });
-        }
+        if (!played) reportMissingVoice('word', word);
       });
     } else {
+      // «Это слово ещё не собрано» записью; нет записи — тишина
       void playActionSound('etoslovoeshenesobrano').then((played) => {
-        if (!played) {
-          Speech.speak('Это слово ещё не собрано', {
-            language: 'ru-RU',
-            pitch: 1.1,
-            rate: 0.95,
-          });
-        }
+        if (!played) reportMissingVoice('action', 'etoslovoeshenesobrano');
       });
     }
   };
@@ -119,8 +139,13 @@ export default function WordAlbumScreen() {
         {/* Шапка: назад + заголовок + счётчик */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: r.padding }]}>
           <BackButton />
-          <Text style={[styles.title, { fontSize: r.s(r.isSmall ? 18 : 22) }]}>
-            📖 Альбом слов
+          {/* На узком экране — короткий заголовок (не сжать «📖 Альбом слов»
+              счётчиком и кнопкой музыки), полный текст — в a11y-лейбле (C7) */}
+          <Text
+            style={[styles.title, { fontSize: r.s(r.isSmall ? 18 : 22) }]}
+            accessibilityLabel={r.isSmall ? 'Альбом слов' : undefined}
+          >
+            {r.isSmall ? '📖 Альбом' : '📖 Альбом слов'}
           </Text>
           <View
             style={[styles.countBadge, { backgroundColor: APP_THEME.surfaceLight }]}
@@ -156,6 +181,8 @@ export default function WordAlbumScreen() {
                 style={[
                   styles.chip,
                   {
+                    // На isSmall уплотняем: 4 чипа должны встать в один ряд (C8)
+                    paddingHorizontal: r.isSmall ? SIZES.paddingSm : SIZES.paddingMd,
                     backgroundColor: active ? APP_THEME.accentGreen : APP_THEME.surface,
                     borderColor: active ? APP_THEME.accentGreen : APP_THEME.surfaceLight,
                   },
@@ -166,7 +193,7 @@ export default function WordAlbumScreen() {
               >
                 <Text
                   style={{
-                    fontSize: r.s(r.isSmall ? 12 : 14),
+                    fontSize: r.s(r.isSmall ? 11 : 14),
                     fontWeight: 'bold',
                     color: active ? APP_THEME.surface : APP_THEME.textPrimary,
                   }}
@@ -178,7 +205,50 @@ export default function WordAlbumScreen() {
           })}
         </View>
 
+        {/* Пустой стейт (C4): ни одного слова ещё не собрано — подсказка,
+            где их взять. В категории ≠ all баннер вместо сетки, во «Всех» —
+            компактный над сеткой (пул виден, первые буквы мотивируют). */}
+        {collected.length === 0 && (
+          <View
+            style={[
+              styles.emptyBanner,
+              {
+                marginHorizontal: r.padding,
+                marginTop: SIZES.paddingSm,
+                marginBottom: category === 'all' ? SIZES.paddingXs : 0,
+                paddingVertical: category === 'all' ? SIZES.paddingSm : r.s(20),
+              },
+            ]}
+            accessibilityRole="text"
+            accessibilityLabel="Собери первое слово в «Змейке» — тогда оно появится здесь"
+          >
+            <Text style={{ fontSize: category === 'all' ? r.s(r.isSmall ? 18 : 24) : r.s(r.isSmall ? 28 : 36) }}>
+              📖
+            </Text>
+            <Text
+              style={{
+                fontSize: r.s(r.isSmall ? 11 : 13),
+                fontWeight: 'bold',
+                color: APP_THEME.textPrimary,
+              }}
+            >
+              Собери первое слово в «Змейке»
+            </Text>
+            {category !== 'all' && (
+              <Text
+                style={{
+                  fontSize: r.s(r.isSmall ? 11 : 13),
+                  color: APP_THEME.textSecondary,
+                }}
+              >
+                — тогда оно появится здесь
+              </Text>
+            )}
+          </View>
+        )}
+
         <ScrollView
+          accessibilityLabel={`Сетка слов, ${words.length} карточек`}
           contentContainerStyle={{
             paddingHorizontal: r.padding,
             paddingTop: SIZES.paddingSm,
@@ -190,58 +260,64 @@ export default function WordAlbumScreen() {
           }}
           showsVerticalScrollIndicator={false}
         >
-          {words.map((w) => {
-            const isCollected = collectedSet.has(w.word);
-            return (
-              <TouchableOpacity
-                key={w.word}
-                onPress={() => handleWordPress(w.word, isCollected)}
-                activeOpacity={0.8}
-                style={[
-                  styles.card,
-                  {
-                    width: cardW,
-                    height: cardH,
-                    backgroundColor: isCollected ? APP_THEME.surface : APP_THEME.surfaceLight,
-                    borderColor: isCollected ? APP_THEME.accentGold : APP_THEME.hairline,
-                  },
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  isCollected ? `Слово ${w.word}. Нажми, чтобы услышать` : 'Слово не собрано'
-                }
-              >
-                {isCollected ? (
-                  <Image
-                    source={w.image}
-                    resizeMode="contain"
-                    style={{ width: cardW * 0.6, height: cardW * 0.6 }}
-                  />
-                ) : (
+          {/* Категория ≠ all и ничего не собрано — вместо стены «?» баннер (C4) */}
+          {!(collected.length === 0 && category !== 'all') &&
+            words.map((w) => {
+              const isCollected = collectedSet.has(w.word);
+              return (
+                <TouchableOpacity
+                  key={w.word}
+                  onPress={() => handleWordPress(w.word, isCollected)}
+                  activeOpacity={0.8}
+                  style={[
+                    styles.card,
+                    {
+                      width: cardW,
+                      height: cardH,
+                      backgroundColor: isCollected ? APP_THEME.surface : APP_THEME.surfaceLight,
+                      borderColor: isCollected ? APP_THEME.accentGold : APP_THEME.hairline,
+                    },
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    isCollected
+                      ? `Слово ${w.word}. Нажми, чтобы услышать`
+                      : `Слово не собрано, начинается на ${w.word[0]}`
+                  }
+                >
+                  {isCollected ? (
+                    <Image
+                      source={w.image}
+                      resizeMode="contain"
+                      style={{ width: cardW * 0.6, height: cardW * 0.6 }}
+                    />
+                  ) : (
+                    <Text
+                      style={{
+                        fontSize: cardW * 0.42,
+                        fontWeight: 'bold',
+                        color: APP_THEME.textMuted,
+                      }}
+                    >
+                      ?
+                    </Text>
+                  )}
                   <Text
+                    numberOfLines={2}
                     style={{
-                      fontSize: cardW * 0.42,
+                      fontSize: r.s(r.isSmall ? 12 : 14),
                       fontWeight: 'bold',
-                      color: APP_THEME.textMuted,
+                      color: isCollected ? APP_THEME.textPrimary : APP_THEME.textMuted,
+                      marginTop: SIZES.paddingXs,
                     }}
                   >
-                    ?
+                    {/* C5: первая буква вместо «· · ·» — ребёнок видит, что
+                        за слово можно собрать («К···») */}
+                    {isCollected ? `${w.emoji} ${w.word}` : `${w.word[0]}···`}
                   </Text>
-                )}
-                <Text
-                  numberOfLines={1}
-                  style={{
-                    fontSize: r.s(r.isSmall ? 12 : 14),
-                    fontWeight: 'bold',
-                    color: isCollected ? APP_THEME.textPrimary : APP_THEME.textMuted,
-                    marginTop: SIZES.paddingXs,
-                  }}
-                >
-                  {isCollected ? `${w.emoji} ${w.word}` : '· · ·'}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
+                </TouchableOpacity>
+              );
+            })}
         </ScrollView>
 
         {/* Вход в родительскую зону (и подсказка для взрослых) */}
@@ -301,6 +377,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: SIZES.paddingXs,
+    ...SIZES.shadowSm,
+  },
+  // Баннер пустого стейта (C4): 0 собранных — подсказка, где взять слова
+  emptyBanner: {
+    backgroundColor: APP_THEME.surface,
+    borderWidth: 2,
+    borderColor: APP_THEME.hairline,
+    borderRadius: SIZES.radiusLg,
+    alignItems: 'center',
+    gap: SIZES.paddingXs,
+    paddingHorizontal: SIZES.paddingMd,
     ...SIZES.shadowSm,
   },
   parentsLink: {

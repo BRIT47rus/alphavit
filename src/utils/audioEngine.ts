@@ -548,7 +548,7 @@ const loopSources = new Set<AudioBufferSourceNode>();
  * стихов слов (assets/audio/styhi_words/, карта — verseAudio.ts)
  * и целых предложений (assets/audio/sentences/, карта — sentenceAudio.ts).
  *
- * Семь ОТДЕЛЬНЫХ каналов поверх общего контекста: записи играют с
+ * Восемь ОТДЕЛЬНЫХ каналов поверх общего контекста: записи играют с
  * громкостью 1
  * и rate 1 (файлы уже записаны в естественном темпе), поэтому они НЕ вносятся
  * в SOUND_PARAMS — та таблица про UI-эффекты.
@@ -582,6 +582,7 @@ const rhymeChannel = makeChannel('rhyme');
 const syllableChannel = makeChannel('syllable');
 const verseChannel = makeChannel('verse');
 const sentenceChannel = makeChannel('sentence');
+const verseZaitsevChannel = makeChannel('verseZaitsev');
 
 function stopChannel(channel: AssetChannel): void {
   const source = channel.current;
@@ -635,6 +636,16 @@ export function stopVerseSources(): void {
 /** Остановить играющее предложение (уход с экрана, «Далее», новый раунд). */
 export function stopSentenceSources(): void {
   stopChannel(sentenceChannel);
+}
+
+/**
+ * Остановить играющий стих «Кубиков Зайцева» (уход с экрана, «Далее»).
+ * Отдельно от verseChannel: стихи zaitsev — другие тексты (styhi_zaitsev/),
+ * а на web экраны чанкуют по маршрутам, и build-word может играть свёрнутый
+ * стих, когда zaitsev уже открыт — каналы не обрывают друг друга.
+ */
+export function stopVerseZaitsevSources(): void {
+  stopChannel(verseZaitsevChannel);
 }
 
 /**
@@ -736,6 +747,11 @@ export async function playSentenceAsset(source: number): Promise<boolean> {
   return playAssetOn(sentenceChannel, source);
 }
 
+/** Сыграть asset-модуль стиха «Кубиков Зайцева» (styhi_zaitsev/, отдельный канал). */
+export async function playVerseZaitsevAsset(source: number): Promise<boolean> {
+  return playAssetOn(verseZaitsevChannel, source);
+}
+
 /**
  * Зацикленное воспроизведение произвольного asset-модуля
  * (фоновая музыка / погодный фон). Буфер декодируется один раз и кэшируется.
@@ -823,4 +839,5 @@ export function stopAllSounds(keepLoops = false): void {
   stopSyllableSources();
   stopVerseSources();
   stopSentenceSources();
+  stopVerseZaitsevSources();
 }

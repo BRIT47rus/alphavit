@@ -68,6 +68,8 @@ import {
   stopSyllableSound,
   playWordSound,
   stopWordSound,
+  playVerseZaitsevSound,
+  stopVerseZaitsevSound,
 } from '../utils/sounds';
 import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { ACTION_DURATIONS_MS } from '../utils/actionAudio';
@@ -882,6 +884,7 @@ export default function ZaitsevCubesScreen() {
         stopActionSound();
         stopSyllableSound();
         stopWordSound();
+        stopVerseZaitsevSound();
         clearAll();
         // Ушли в середине drag/полёта — снять блокировки, иначе кубики «залипнут»
         dragLock.value = -1;
@@ -1016,27 +1019,32 @@ export default function ZaitsevCubesScreen() {
     playSfx('click');
     Speech.stop();
     stopWordSound();
+    // Стих мог ещё дочитываться — новая раздача его не должна слышать
+    stopVerseZaitsevSound();
     dealNext();
   }, [dealNext]);
 
   /**
    * «🎵 Стих» — прочитать стих, не закрывая карточку победы.
    *
-   * Записи именно этих стихов НЕТ: стихи zaitsevData.ts отличаются от текстов
-   * buildWords.ts (12 из 13 — другие двустишия, «Кот» в build-word отсутствует),
-   * а VERSE_AUDIO/styhi_words/ записан под build-word. Играть чужой текст
-   * нельзя (ребёнок слышит не тот стих, что в данных), TTS выведен из экрана —
-   * поэтому тишина + DEV-репорт до записи styhi_zaitsev/ (13 файлов, §4 аудита).
+   * Играет запись из styhi_zaitsev/ (verseZaitsevAudio.ts): стихи zaitsevData.ts
+   * отличаются от buildWords.ts (12 из 13 — другие двустишия, «кот» в
+   * build-word отсутствует), поэтому styhi_words/ (verseAudio.ts) на этом
+   * экране НЕ используется. Нет записи — тишина + DEV-репорт, TTS-подмены нет
+   * (решение владельца «голос = записи»).
    */
   const handleVersePress = useCallback(() => {
-    const verse = roundRef.current?.word.verse;
-    if (!verse) return;
+    const w = roundRef.current?.word;
+    if (!w || !w.verse) return;
     playSfx('click');
     Speech.stop();
-    stopActionSound();
+    stopSyllableSound();
     stopWordSound();
-    const w = roundRef.current?.word.text;
-    if (w) reportMissingVoice('verse', w);
+    stopActionSound();
+    stopVerseZaitsevSound();
+    void playVerseZaitsevSound(w.text).then((played) => {
+      if (!played) reportMissingVoice('verse', w.text);
+    });
   }, [reportMissingVoice]);
 
   /** Тап по картинке победы — услышать слово ещё раз (запись из bukvi/words/) */

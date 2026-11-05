@@ -1,12 +1,13 @@
 import * as Haptics from 'expo-haptics';
 import { getSettings } from './storage';
-import { playSound, stopAllSounds, setLoopsMuted, playLetterAsset, stopLetterSources, playWordAsset, stopWordSources, playActionAsset, stopActionSources, playRhymeAsset, stopRhymeSources, playSyllableAsset, stopSyllableSources, playVerseAsset, stopVerseSources, playSentenceAsset, stopSentenceSources, type AudioKey, type PlayOpts } from './audioEngine';
+import { playSound, stopAllSounds, setLoopsMuted, playLetterAsset, stopLetterSources, playWordAsset, stopWordSources, playActionAsset, stopActionSources, playRhymeAsset, stopRhymeSources, playSyllableAsset, stopSyllableSources, playVerseAsset, stopVerseSources, playSentenceAsset, stopSentenceSources, playVerseZaitsevAsset, stopVerseZaitsevSources, type AudioKey, type PlayOpts } from './audioEngine';
 import { getLetterAudio, getWordAudio } from './letterAudio';
 import { getActionAudio } from './actionAudio';
 import { getRhymeAudio } from './rhymeAudio';
 import { getSyllableAudio } from './syllableAudio';
 import { getVerseAudio } from './verseAudio';
 import { getSentenceAudio } from './sentenceAudio';
+import { getVerseZaitsevAudio } from './verseZaitsevAudio';
 import { VOWELS } from '../data/alphabet';
 
 // ─────────────────────────────────────────────────────────
@@ -351,4 +352,33 @@ export async function playSentenceSound(sentenceId: string): Promise<boolean> {
 /** Остановить играющее предложение (уход с экрана, «Далее», новый раунд). */
 export function stopSentenceSound(): void {
   stopSentenceSources();
+}
+
+/**
+ * Озвучить СТИХ СЛОВА «Кубиков Зайцева» записью (assets/audio/styhi_zaitsev/,
+ * карта VERSE_ZAITSEV_AUDIO в verseZaitsevAudio.ts) — кнопка «🎵 Стих» на
+ * карточке победы zaitsev-cubes.
+ *
+ * НЕ путать с playVerseSound (styhi_words/, стихи build-word — другие
+ * тексты: verses zaitsevData.ts отличаются от buildWords.ts).
+ *
+ * Возвращает true, если файл реально играет, false — если записи для слова
+ * нет / движок недоступен / звук в паузе: тогда вызывающий код ставит
+ * reportMissingVoice (TTS-подмены на экране нет — решение владельца).
+ * Канал отдельный от стихов build-word (verseZaitsevChannel), от слов, букв
+ * и фраз — стих не обрывает запись, которая доигрывает.
+ * Тумблер «Включить озвучку» действует и здесь — стих это «голос».
+ * Вибрации нет, rate 1 (записи в естественном темпе).
+ */
+export async function playVerseZaitsevSound(word: string): Promise<boolean> {
+  if (!soundLoaded) await loadSoundSettings();
+  if (!soundEnabledCache) return false;
+  const source = getVerseZaitsevAudio(word);
+  if (source === null) return false;
+  return playVerseZaitsevAsset(source);
+}
+
+/** Остановить играющий стих «Кубиков Зайцева» (уход с экрана, «Далее»). */
+export function stopVerseZaitsevSound(): void {
+  stopVerseZaitsevSources();
 }

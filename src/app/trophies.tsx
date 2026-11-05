@@ -3,7 +3,9 @@ import MusicButton from '../components/MusicButton';
 import BackButton from '../components/BackButton';
 import React, { useCallback, useRef, useState } from 'react';
 import { Speech } from '../utils/speech';
-import { useFocusEffect } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { wordsForCategory } from '../data/snakeCategories';
 import { showRewardedAd } from '../utils/ads';
 import { showKidAlert } from '../utils/kidAlert';
 import { useResponsive } from '../utils/responsive';
@@ -30,9 +32,42 @@ import {
   addStars,
 } from '../utils/storage';
 import { getDailyGiftStatus, markDailyGiftClaimed, DAILY_GIFT_VALUE } from '../utils/dailyGift';
+import { getCollectedWords } from '../utils/snakeStorage';
+import { playActionSound, stopActionSound, playSfx } from '../utils/sounds';
+
+/** Слов в альбоме «Змейки» — весь пул (для подзаголовка блока альбома) */
+const TOTAL_ALBUM_WORDS = wordsForCategory('all').length;
+
+// ─── Карточки рекордов ─────────────────────────────────
+// Аудит 2026-11-05: раньше «Личные рекорды» показывали только 8 полей
+// (memoryMoves…traceLetters) — рекорды «Змейки», «Мозаики», «Кубиков
+// Зайцева» и серия «Буквы потерялась» существовали, но блок оставался
+// пустым («hasAnyRecord = false»). Карточки и hasAnyRecord строятся
+// из одного списка, новые поля больше не забудутся.
+// Порядок: игры в порядке меню, счётные («собрано») — после очковых.
+const RECORD_CARDS: {
+  field: keyof BestScores;
+  emoji: string;
+  label: string;
+  player: string;
+}[] = [
+  { field: 'memoryMoves', emoji: '🎴', label: 'Мемори — ходов', player: 'Мемори' },
+  { field: 'gameStreak', emoji: '🎮', label: 'Найди букву — серия', player: 'Найди букву' },
+  { field: 'match3Score', emoji: '🧩', label: '3 в ряд — очки', player: '3 в ряд' },
+  { field: 'bubblesScore', emoji: '🫧', label: 'Шарики — очки', player: 'Шарики' },
+  { field: 'snakeWords', emoji: '🐍', label: 'Змейка — слов', player: 'Змейка' },
+  { field: 'mosaicWords', emoji: '🎨', label: 'Мозаика — картин', player: 'Мозаика' },
+  { field: 'buildWords', emoji: '🧱', label: 'Слов собрано', player: 'Собери слово' },
+  { field: 'buildSentences', emoji: '📝', label: 'Предложений собрано', player: 'Собери предложение' },
+  { field: 'zaitsevWords', emoji: '🧊', label: 'Кубики — слов', player: 'Кубики Зайцева' },
+  { field: 'missingLetters', emoji: '❓', label: 'Букв угадано', player: 'Буква потерялась' },
+  { field: 'missingStreak', emoji: '🔥', label: 'Буква — серия', player: 'Буква потерялась' },
+  { field: 'traceLetters', emoji: '✏️', label: 'Букв обведено', player: 'Нарисуй и угадай' },
+];
 
 export default function TrophiesScreen() {
   const r = useResponsive();
+  const router = useRouter();
 
   const [stars, setStars] = useState(0);
   const [streak, setStreak] = useState(0);
@@ -40,6 +75,8 @@ export default function TrophiesScreen() {
   const [best, setBest] = useState<BestScores>({});
   const [giftAvailable, setGiftAvailable] = useState(true);
   const [giftBusy, setGiftBusy] = useState(false);
+  /** Сколько слов собрано в альбоме «Змейки» — подзаголовок блока альбома */
+  const [collectedCount, setCollectedCount] = useState(0);
   /** Синхронный двойник giftBusy: state обновляется не сразу, двойной тап проскакивал. */
   const giftBusyRef = useRef(false);
 
@@ -56,30 +93,47 @@ export default function TrophiesScreen() {
         setBest(b);
         const gift = await getDailyGiftStatus();
         setGiftAvailable(gift.available);
+        // Альбом перечитывается на фокусе: вернулись из «Змейки» — счётчик свежий
+        const cw = await getCollectedWords();
+        setCollectedCount(cw.length);
       })();
 
       return () => {
+        // Защита: чужой TTS из предыдущего экрана не дочитывается здесь.
         Speech.stop();
+        // mp3-фраза тапа по достижению не доигрывается в меню.
+        stopActionSound();
       };
     }, []),
   );
 
-  // Ребёнок не читает — достижение озвучивается по тапу (как задания в играх)
-  const speakAchievement = useCallback((title: string, description: string, isUnlocked: boolean) => {
-    Speech.stop();
-    Speech.speak(isUnlocked ? `${title}. ${description}` : `${title}. Пока закрыто. ${description}`, {
-      language: 'ru-RU',
-      pitch: 1.0,
-      rate: 0.85,
-    });
+  // Тап по достижению: mp3-фраза (записи владельца 2026-11-05) + лёгкая
+  // вибрация, не зависящая от тумблера «озвучка». Названия и условия так же
+  // целиком в accessibilityLabel — их читает screen reader без тапа.
+  // Запись играет в actionChannel; TTS-подмены нет (голос = 0 робота):
+  // нет файла/звук недоступен — тишина + reportMissingVoice (DEV).
+  const reportMissingVoice = useCallback((kind: string, key: string) => {
+    if (__DEV__) console.warn(`[trophies] нет mp3: ${kind}/${key}`);
   }, []);
+
+  const handleAchievementPress = useCallback((isUnlocked: boolean) => {
+    Haptics.selectionAsync().catch(() => {});
+    void playActionSound(isUnlocked ? 'dostizhenieotkryto' : 'dostizheniezakryto').then((played) => {
+      if (!played) {
+        reportMissingVoice(
+          'action',
+          isUnlocked ? 'dostizhenieotkryto' : 'dostizheniezakryto',
+        );
+      }
+    });
+  }, [reportMissingVoice]);
 
   const handleReset = async () => {
     // Звёзды — награда ребёнка, и сброс уходит в облако (resetStars →
     // markResetAt + scheduleCloudSync). Один случайный тап стирать их не должен.
     showKidAlert(
       'Сбросить звёзды?',
-      'Все звёзды обнулятся, а достижения и рекорды останутся.',
+      'Сбросятся только звёзды. Достижения и рекорды останутся. Игры и прогресс не тронем.',
       [
         { text: 'Отмена', cancel: true },
         {
@@ -136,19 +190,12 @@ export default function TrophiesScreen() {
     }
   };
 
-  const displayStars = Math.min(stars, 20);
   const unlockedCount = unlocked.size;
   const totalAchievements = ACHIEVEMENTS.length;
 
-  const hasAnyRecord =
-    (best.memoryMoves ?? 0) > 0 ||
-    (best.gameStreak ?? 0) > 0 ||
-    (best.match3Score ?? 0) > 0 ||
-    (best.bubblesScore ?? 0) > 0 ||
-    (best.buildWords ?? 0) > 0 ||
-    (best.buildSentences ?? 0) > 0 ||
-    (best.missingLetters ?? 0) > 0 ||
-    (best.traceLetters ?? 0) > 0;
+  // hasAnyRecord — из того же списка, что и карточки: рекорды «Змейки»,
+  // «Мозаики», «Кубиков» и missingStreak тоже считаются (баг аудита 2026-11-05).
+  const hasAnyRecord = RECORD_CARDS.some(({ field }) => (best[field] ?? 0) > 0);
 
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
@@ -167,10 +214,9 @@ export default function TrophiesScreen() {
   const statCardRadius = r.s(r.isSmall ? 12 : 18);
   const statMarginBottom = r.s(r.isSmall ? 10 : 16);
 
-  const starIconSize = r.s(r.isSmall ? 16 : r.isTablet ? 36 : 24);
-  const moreStarsSize = r.s(r.isSmall ? 12 : 16);
-  const starsMiniPaddingV = r.s(r.isSmall ? 6 : 10);
-  const starsMiniRadius = r.s(r.isSmall ? 12 : 18);
+  // Крупная цифра звёзд вместо мини-сетки (аудит 2026-11-05 — её дубль
+  // есть в карточке ⭐ статистики; отдельный блок удалён по решению
+  // владельца 2026-11-05).
 
   const recordCardPaddingV = r.s(r.isSmall ? 6 : 10);
   const recordCardRadius = r.s(r.isSmall ? 10 : 14);
@@ -183,7 +229,7 @@ export default function TrophiesScreen() {
   const achCardPaddingV = r.s(r.isSmall ? 8 : 12);
   const achCardRadius = r.s(r.isSmall ? 10 : 16);
   const achEmojiSize = r.s(r.isSmall ? 24 : r.isTablet ? 52 : 34);
-  const achTitleSize = r.s(r.isSmall ? 10 : r.isTablet ? 18 : 13);
+  const achTitleSize = r.s(r.isSmall ? 11 : r.isTablet ? 18 : 13);
   const achDescSize = r.s(r.isSmall ? 8 : r.isTablet ? 13 : 10);
   const achMarginBottom = r.s(r.isSmall ? 6 : 10);
   const achBorderW = r.isSmall ? 2 : 3;
@@ -217,6 +263,61 @@ export default function TrophiesScreen() {
           ]}
           showsVerticalScrollIndicator={false}
         >
+          {/* ─── Блок «Альбом слов» (вход в коллекцию «Змейки») ──
+              Стили giftCard/giftLeft — те же, что у подарка; цвет —
+              accentBlue, чтобы блок отличался от «Ежедневного подарка». */}
+          <TouchableOpacity
+            onPress={() => {
+              playSfx('click');
+              router.push('/word-album');
+            }}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel={`Альбом слов. Собрано ${collectedCount} из ${TOTAL_ALBUM_WORDS}. Нажми, чтобы открыть`}
+            style={[
+              styles.giftCard,
+              {
+                paddingVertical: r.s(r.isSmall ? 12 : 16),
+                paddingHorizontal: r.s(r.isSmall ? 12 : 18),
+                borderRadius: statCardRadius,
+                marginTop: r.s(6),
+                marginBottom: r.s(6),
+                borderColor: APP_THEME.accentBlue,
+              },
+            ]}
+          >
+            <View style={styles.giftLeft}>
+              <Text style={{ fontSize: giftIconSize }}>📖</Text>
+              <View style={{ marginLeft: r.s(12), flexShrink: 1 }}>
+                <Text style={[styles.giftTitle, { fontSize: giftTitleSize }]}>
+                  Альбом слов
+                </Text>
+                <Text
+                  style={[styles.giftSubtitle, { fontSize: giftSubtitleSize, marginTop: r.s(2) }]}
+                >
+                  {collectedCount === 0
+                    ? `0 из ${TOTAL_ALBUM_WORDS} · заходи в «Змейку» — собирай слова`
+                    : `${collectedCount} из ${TOTAL_ALBUM_WORDS} · тап — открыть`}
+                </Text>
+              </View>
+            </View>
+            <View
+              style={[
+                styles.giftButton,
+                {
+                  paddingHorizontal: r.s(16),
+                  paddingVertical: giftButtonPaddingV,
+                  borderRadius: r.s(16),
+                  backgroundColor: APP_THEME.accentBlue,
+                },
+              ]}
+            >
+              <Text style={[styles.giftButtonText, { fontSize: giftButtonTextSize }]}>
+                📖 Открыть
+              </Text>
+            </View>
+          </TouchableOpacity>
+
           {/* ─── Блок ежедневного подарка ─────────────────── */}
           <View
             style={[
@@ -378,221 +479,39 @@ export default function TrophiesScreen() {
           </Text>
           {hasAnyRecord ? (
             <View style={styles.recordsGrid}>
-              {(best.memoryMoves ?? 0) > 0 && (
-                <View
-                  style={[
-                    styles.recordCard,
-                    {
-                      paddingVertical: recordCardPaddingV,
-                      borderRadius: recordCardRadius,
-                      marginBottom: recordMarginBottom,
-                      borderWidth: recordBorderW,
-                    },
-                  ]}
-                >
-                  <Text style={{ fontSize: recordEmojiSize }}>🎴</Text>
-                  <Text
-                    style={[styles.recordValue, { fontSize: recordValueSize, marginTop: r.s(2) }]}
+              {RECORD_CARDS.map(({ field, emoji, label, player }) => {
+                const value = best[field] ?? 0;
+                if (value <= 0) return null;
+                return (
+                  <View
+                    key={field}
+                    accessibilityRole="text"
+                    accessibilityLabel={`${player}, лучший результат: ${value}`}
+                    style={[
+                      styles.recordCard,
+                      {
+                        paddingVertical: recordCardPaddingV,
+                        borderRadius: recordCardRadius,
+                        marginBottom: recordMarginBottom,
+                        borderWidth: recordBorderW,
+                      },
+                    ]}
                   >
-                    {best.memoryMoves}
-                  </Text>
-                  <Text
-                    style={[styles.recordLabel, { fontSize: recordLabelSize }]}
-                    numberOfLines={2}
-                  >
-                    Мемори — ходов
-                  </Text>
-                </View>
-              )}
-
-              {(best.gameStreak ?? 0) > 0 && (
-                <View
-                  style={[
-                    styles.recordCard,
-                    {
-                      paddingVertical: recordCardPaddingV,
-                      borderRadius: recordCardRadius,
-                      marginBottom: recordMarginBottom,
-                      borderWidth: recordBorderW,
-                    },
-                  ]}
-                >
-                  <Text style={{ fontSize: recordEmojiSize }}>🎮</Text>
-                  <Text
-                    style={[styles.recordValue, { fontSize: recordValueSize, marginTop: r.s(2) }]}
-                  >
-                    {best.gameStreak}
-                  </Text>
-                  <Text
-                    style={[styles.recordLabel, { fontSize: recordLabelSize }]}
-                    numberOfLines={2}
-                  >
-                    Найди букву — серия
-                  </Text>
-                </View>
-              )}
-
-              {(best.match3Score ?? 0) > 0 && (
-                <View
-                  style={[
-                    styles.recordCard,
-                    {
-                      paddingVertical: recordCardPaddingV,
-                      borderRadius: recordCardRadius,
-                      marginBottom: recordMarginBottom,
-                      borderWidth: recordBorderW,
-                    },
-                  ]}
-                >
-                  <Text style={{ fontSize: recordEmojiSize }}>🧩</Text>
-                  <Text
-                    style={[styles.recordValue, { fontSize: recordValueSize, marginTop: r.s(2) }]}
-                  >
-                    {best.match3Score}
-                  </Text>
-                  <Text
-                    style={[styles.recordLabel, { fontSize: recordLabelSize }]}
-                    numberOfLines={2}
-                  >
-                    3 в ряд — очки
-                  </Text>
-                </View>
-              )}
-
-              {(best.bubblesScore ?? 0) > 0 && (
-                <View
-                  style={[
-                    styles.recordCard,
-                    {
-                      paddingVertical: recordCardPaddingV,
-                      borderRadius: recordCardRadius,
-                      marginBottom: recordMarginBottom,
-                      borderWidth: recordBorderW,
-                    },
-                  ]}
-                >
-                  <Text style={{ fontSize: recordEmojiSize }}>🫧</Text>
-                  <Text
-                    style={[styles.recordValue, { fontSize: recordValueSize, marginTop: r.s(2) }]}
-                  >
-                    {best.bubblesScore}
-                  </Text>
-                  <Text
-                    style={[styles.recordLabel, { fontSize: recordLabelSize }]}
-                    numberOfLines={2}
-                  >
-                    Шарики — очки
-                  </Text>
-                </View>
-              )}
-
-              {(best.buildWords ?? 0) > 0 && (
-                <View
-                  style={[
-                    styles.recordCard,
-                    {
-                      paddingVertical: recordCardPaddingV,
-                      borderRadius: recordCardRadius,
-                      marginBottom: recordMarginBottom,
-                      borderWidth: recordBorderW,
-                    },
-                  ]}
-                >
-                  <Text style={{ fontSize: recordEmojiSize }}>🧱</Text>
-                  <Text
-                    style={[styles.recordValue, { fontSize: recordValueSize, marginTop: r.s(2) }]}
-                  >
-                    {best.buildWords}
-                  </Text>
-                  <Text
-                    style={[styles.recordLabel, { fontSize: recordLabelSize }]}
-                    numberOfLines={2}
-                  >
-                    Слов собрано
-                  </Text>
-                </View>
-              )}
-
-              {(best.buildSentences ?? 0) > 0 && (
-                <View
-                  style={[
-                    styles.recordCard,
-                    {
-                      paddingVertical: recordCardPaddingV,
-                      borderRadius: recordCardRadius,
-                      marginBottom: recordMarginBottom,
-                      borderWidth: recordBorderW,
-                    },
-                  ]}
-                >
-                  <Text style={{ fontSize: recordEmojiSize }}>📝</Text>
-                  <Text
-                    style={[styles.recordValue, { fontSize: recordValueSize, marginTop: r.s(2) }]}
-                  >
-                    {best.buildSentences}
-                  </Text>
-                  <Text
-                    style={[styles.recordLabel, { fontSize: recordLabelSize }]}
-                    numberOfLines={2}
-                  >
-                    Предложений собрано
-                  </Text>
-                </View>
-              )}
-
-              {(best.missingLetters ?? 0) > 0 && (
-                <View
-                  style={[
-                    styles.recordCard,
-                    {
-                      paddingVertical: recordCardPaddingV,
-                      borderRadius: recordCardRadius,
-                      marginBottom: recordMarginBottom,
-                      borderWidth: recordBorderW,
-                    },
-                  ]}
-                >
-                  <Text style={{ fontSize: recordEmojiSize }}>❓</Text>
-                  <Text
-                    style={[styles.recordValue, { fontSize: recordValueSize, marginTop: r.s(2) }]}
-                  >
-                    {best.missingLetters}
-                  </Text>
-                  <Text
-                    style={[styles.recordLabel, { fontSize: recordLabelSize }]}
-                    numberOfLines={2}
-                  >
-                    Букв угадано
-                  </Text>
-                </View>
-              )}
-
-              {(best.traceLetters ?? 0) > 0 && (
-                <View
-                  style={[
-                    styles.recordCard,
-                    {
-                      paddingVertical: recordCardPaddingV,
-                      borderRadius: recordCardRadius,
-                      marginBottom: recordMarginBottom,
-                      borderWidth: recordBorderW,
-                    },
-                  ]}
-                >
-                  <Text style={{ fontSize: recordEmojiSize }}>✏️</Text>
-                  <Text
-                    style={[styles.recordValue, { fontSize: recordValueSize, marginTop: r.s(2) }]}
-                  >
-                    {best.traceLetters}
-                  </Text>
-                  <Text
-                    style={[styles.recordLabel, { fontSize: recordLabelSize }]}
-                    numberOfLines={2}
-                  >
-                    Букв обведено
-                  </Text>
-                </View>
-              )}
+                    <Text style={{ fontSize: recordEmojiSize }}>{emoji}</Text>
+                    <Text
+                      style={[styles.recordValue, { fontSize: recordValueSize, marginTop: r.s(2) }]}
+                    >
+                      {value}
+                    </Text>
+                    <Text
+                      style={[styles.recordLabel, { fontSize: recordLabelSize }]}
+                      numberOfLines={2}
+                    >
+                      {label}
+                    </Text>
+                  </View>
+                );
+              })}
             </View>
           ) : (
             <View
@@ -608,32 +527,6 @@ export default function TrophiesScreen() {
               <Text style={[styles.emptyRecordsText, { fontSize: emptyTextSize }]}>
                 Играй — здесь появятся твои рекорды!
               </Text>
-            </View>
-          )}
-
-          {/* Мини-сетка звёзд */}
-          {stars > 0 && (
-            <View
-              style={[
-                styles.starsMiniGrid,
-                {
-                  paddingVertical: starsMiniPaddingV,
-                  paddingHorizontal: r.s(10),
-                  borderRadius: starsMiniRadius,
-                  marginBottom: statMarginBottom,
-                },
-              ]}
-            >
-              {Array.from({ length: displayStars }).map((_, i) => (
-                <Text key={i} style={{ fontSize: starIconSize, margin: r.s(2) }}>
-                  ⭐
-                </Text>
-              ))}
-              {stars > 20 && (
-                <Text style={[styles.moreStars, { fontSize: moreStarsSize, marginLeft: r.s(6) }]}>
-                  +{stars - 20}
-                </Text>
-              )}
             </View>
           )}
 
@@ -656,7 +549,7 @@ export default function TrophiesScreen() {
               return (
                 <TouchableOpacity
                   key={a.id}
-                  onPress={() => speakAchievement(a.title, a.description, isUnlocked)}
+                  onPress={() => handleAchievementPress(isUnlocked)}
                   activeOpacity={0.8}
                   accessibilityRole="button"
                   accessibilityLabel={
@@ -666,6 +559,8 @@ export default function TrophiesScreen() {
                   }
                   style={[
                     styles.achievementCard,
+                    // На планшете/вебе — 3 колонки (аудит D-4, 2026-11-05)
+                    r.isTablet && { width: '31%' },
                     {
                       paddingVertical: achCardPaddingV,
                       paddingHorizontal: r.s(8),
@@ -695,7 +590,7 @@ export default function TrophiesScreen() {
                         color: isUnlocked ? APP_THEME.textPrimary : APP_THEME.textSecondary,
                       },
                     ]}
-                    numberOfLines={1}
+                    numberOfLines={2}
                   >
                     {a.title}
                   </Text>
@@ -843,18 +738,6 @@ const styles = StyleSheet.create({
   emptyRecordsText: {
     color: APP_THEME.textMuted,
     textAlign: 'center',
-  },
-
-  starsMiniGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: APP_THEME.surface,
-  },
-  moreStars: {
-    fontWeight: 'bold',
-    color: APP_THEME.starDark,
   },
 
   achievementsGrid: {

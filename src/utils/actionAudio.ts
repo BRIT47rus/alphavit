@@ -5,6 +5,10 @@
 // molodecpredlozheniesobrano, molodecteppotrislova, poprobuietoslovo,
 // zdesbudetpervoeslovo / zdesbudetvtoroeslovo / zdesbudettretieslovo —
 // всего 94 файла (ffprobe 2026-11-05).
+// +2 ключа 2026-11-05 (трофеи, записи владельца): dostizhenieotkryto
+// («Достижение открыто!») / dostizheniezakryto («Пока закрыто, играй
+// дальше!») — тап по карточке достижения на trophies — всего 96 файлов
+// (ffprobe 2026-11-05).
 // Раньше эти фразы озвучивались TTS в экранах.
 //
 // Ключ — имя файла без .mp3. Исключение: 'propuskaem slovo' —
@@ -30,6 +34,8 @@ export const ACTION_AUDIO: Record<string, number> = {
   'coberislovo': require('../../assets/audio/actions/coberislovo.mp3'),
   'desyattigenii': require('../../assets/audio/actions/desyattigenii.mp3'),
   'dobropojalovat': require('../../assets/audio/actions/dobropojalovat.mp3'),
+  'dostizhenieotkryto': require('../../assets/audio/actions/dostizhenieotkryto.mp3'),
+  'dostizheniezakryto': require('../../assets/audio/actions/dostizheniezakryto.mp3'),
   'dojd': require('../../assets/audio/actions/dojd.mp3'),
   'eda': require('../../assets/audio/actions/eda.mp3'),
   'etoslovoeshenesobrano': require('../../assets/audio/actions/etoslovoeshenesobrano.mp3'),
@@ -139,6 +145,8 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'coberislovo': 1300, // 1.280
   'desyattigenii': 2200, // 2.160
   'dobropojalovat': 1400, // 1.360
+  'dostizhenieotkryto': 1950, // 1.920
+  'dostizheniezakryto': 2200, // 2.160
   'dojd': 800, // 0.800
   'eda': 750, // 0.720
   'etoslovoeshenesobrano': 2200, // 2.160

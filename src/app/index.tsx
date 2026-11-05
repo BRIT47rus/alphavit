@@ -10,7 +10,7 @@ import { isGameUnlocked, STAR_UNLOCK_COST } from '../utils/premium';
 import { useResponsive } from '../utils/responsive';
 import { addStars, getStars, updateStreak, getBestScores, BestScores } from '../utils/storage';
 import { APP_THEME } from '../utils/theme';
-import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
+import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
 import { playSfx } from '../utils/sounds';
 import { getDailyGiftStatus } from '../utils/dailyGift';
 import { useReduceMotion } from '../utils/motion';
@@ -30,7 +30,9 @@ import {
   Modal,
   Animated,
   ActivityIndicator,
+  Image,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import {
   getStarRewardStatus,
   markStarRewardClaimed,
@@ -41,21 +43,59 @@ import {
 type GameEntry = {
   id: string;
   title: string;
+  /** Fallback, если логотипа нет (логотипы есть не у всех игр). */
   emoji: string;
+  /** Логотип кнопки из assets/images/logos/; undefined → играем эмодзи. */
+  logo?: number;
   color: string;
   route: string;
 };
 
 const GAMES: GameEntry[] = [
-  { id: 'study', title: 'Алфавит', emoji: '📚', color: APP_THEME.accentBlue, route: '/study' },
-  { id: 'bubbles', title: 'Шарики', emoji: '🫧', color: APP_THEME.accentPurple, route: '/bubbles' },
-  { id: 'match3', title: '3 в ряд', emoji: '💎', color: APP_THEME.accentCyan, route: '/match3' },
-  { id: 'game', title: 'Найди букву', emoji: '🎮', color: APP_THEME.accentRed, route: '/game' },
-  { id: 'build-word', title: 'Собери слово', emoji: '🧱', color: APP_THEME.accentDeepOrange, route: '/build-word' },
+  {
+    id: 'study',
+    title: 'Алфавит',
+    emoji: '📚',
+    logo: require('../../assets/images/logos/study.jpg'),
+    color: APP_THEME.accentBlue,
+    route: '/study',
+  },
+  {
+    id: 'bubbles',
+    title: 'Шарики',
+    emoji: '🫧',
+    logo: require('../../assets/images/logos/bubbles-logo.jpg'),
+    color: APP_THEME.accentPurple,
+    route: '/bubbles',
+  },
+  {
+    id: 'match3',
+    title: '3 в ряд',
+    emoji: '💎',
+    logo: require('../../assets/images/logos/match3-logo.jpg'),
+    color: APP_THEME.accentCyan,
+    route: '/match3',
+  },
+  {
+    id: 'game',
+    title: 'Найди букву',
+    emoji: '🎮',
+    color: APP_THEME.accentRed,
+    route: '/game',
+  },
+  {
+    id: 'build-word',
+    title: 'Собери слово',
+    emoji: '🧱',
+    logo: require('../../assets/images/logos/build-word.jpg'),
+    color: APP_THEME.accentDeepOrange,
+    route: '/build-word',
+  },
   {
     id: 'build-sentence',
     title: 'Собери предложение',
     emoji: '📝',
+    logo: require('../../assets/images/logos/build-sentence.png'),
     color: APP_THEME.accentTangerine,
     route: '/build-sentence',
   },
@@ -63,27 +103,55 @@ const GAMES: GameEntry[] = [
     id: 'missing-letter',
     title: 'Буква потерялась',
     emoji: '❓',
+    logo: require('../../assets/images/logos/missing-letter-logo.jpeg'),
     color: APP_THEME.danger,
     route: '/missing-letter',
   },
-  { id: 'memory', title: 'Мемори', emoji: '🎴', color: APP_THEME.accentViolet, route: '/memory' },
+  {
+    id: 'memory',
+    title: 'Мемори',
+    emoji: '🎴',
+    logo: require('../../assets/images/logos/memory-logo.jpeg'),
+    color: APP_THEME.accentViolet,
+    route: '/memory',
+  },
   {
     id: 'trace-letter',
     title: 'Обведи букву',
     emoji: '✏️',
+    logo: require('../../assets/images/logos/trace-letter.jpg'),
     color: APP_THEME.accentEmerald,
     route: '/trace-letter',
   },
-  { id: 'snake', title: 'Змейка', emoji: '🐍', color: APP_THEME.accentSeaGreen, route: '/snake' },
-  { id: 'mosaic', title: 'Мозаика', emoji: '🧩', color: APP_THEME.accentIndigo, route: '/mosaic' },
+  {
+    id: 'snake',
+    title: 'Змейка',
+    emoji: '🐍',
+    logo: require('../../assets/images/logos/snake.jpg'),
+    color: APP_THEME.accentSeaGreen,
+    route: '/snake',
+  },
+  {
+    id: 'mosaic',
+    title: 'Мозаика',
+    emoji: '🧩',
+    logo: require('../../assets/images/logos/mosaic.jpg'),
+    color: APP_THEME.accentIndigo,
+    route: '/mosaic',
+  },
   {
     id: 'zaitsev-cubes',
     title: 'Кубики Зайцева',
     emoji: '🎲',
+    logo: require('../../assets/images/logos/zaitsev.jpg'),
     color: APP_THEME.accentAmber,
     route: '/zaitsev-cubes',
   },
 ];
+
+// Логотип широкой кнопки «Трофеи» — не GameEntry, кнопка всегда одна
+// (as number | undefined — как у GameEntry.logo: нет файла → эмодзи-фолбэк)
+const TROPHIES_LOGO = require('../../assets/images/logos/trophies.jpg') as number | undefined;
 
 // ─── Константы масштаба для веба ────────────────────────
 const WEB_SCALE_BASE = 1200;
@@ -186,7 +254,8 @@ function GameButton({
         style={[
           styles.button,
           {
-            backgroundColor: game.color,
+            // Логотип заливает кнопку целиком — цветную подложку не показываем
+            backgroundColor: game.logo ? undefined : game.color,
             width,
             height,
             borderRadius,
@@ -205,34 +274,102 @@ function GameButton({
         }
         accessibilityHint={GAME_HINTS[game.id] ?? ''}
       >
-        {/* Затемняющий оверлей для заблокированных игр */}
-        {isLocked && (
-          <View
-            pointerEvents="none"
-            style={[
-              StyleSheet.absoluteFill,
-              {
-                backgroundColor: 'rgba(0,0,0,0.3)',
+        {game.logo ? (
+          <>
+            {/* Логотип: картинка на всю кнопку */}
+            <Image
+              source={game.logo}
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width,
+                height,
                 borderRadius,
-              },
-            ]}
-          />
-        )}
+                opacity: isLocked ? 0.5 : 1,
+              }}
+              resizeMode="cover"
+            />
+            {/* Затемняющий оверлей для заблокированных игр */}
+            {isLocked && (
+              <View
+                pointerEvents="none"
+                style={[
+                  StyleSheet.absoluteFill,
+                  {
+                    backgroundColor: 'rgba(0,0,0,0.3)',
+                    borderRadius,
+                  },
+                ]}
+              />
+            )}
+            {/* Скрим под подписью: затемнение к низу — текст читается на любой картинке */}
+            <LinearGradient
+              pointerEvents="none"
+              colors={[APP_THEME.scrimTransparent, APP_THEME.overlayLight]}
+              locations={[0, 1]}
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: Math.round(height * 0.45),
+                borderBottomLeftRadius: borderRadius,
+                borderBottomRightRadius: borderRadius,
+              }}
+            />
+            {/* Подпись поверх картинки */}
+            <Text
+              style={[
+                styles.buttonText,
+                textShadowStyle(0, 1, 3, APP_THEME.overlayDeep),
+                {
+                  position: 'absolute',
+                  left: SIZES.paddingSm,
+                  right: SIZES.paddingSm,
+                  bottom: Math.round(height * 0.06),
+                  fontSize: textSize,
+                  textAlign: 'center',
+                  opacity: isLocked ? 0.5 : 1,
+                },
+              ]}
+            >
+              {game.title}
+            </Text>
+          </>
+        ) : (
+          <>
+            {/* Затемняющий оверлей для заблокированных игр */}
+            {isLocked && (
+              <View
+                pointerEvents="none"
+                style={[
+                  StyleSheet.absoluteFill,
+                  {
+                    backgroundColor: 'rgba(0,0,0,0.3)',
+                    borderRadius,
+                  },
+                ]}
+              />
+            )}
 
-        <Text
-          style={[
-            styles.buttonEmoji,
-            {
-              fontSize: emojiSize,
-              opacity: isLocked ? 0.5 : 1,
-            },
-          ]}
-        >
-          {game.emoji}
-        </Text>
-        <Text style={[styles.buttonText, { fontSize: textSize }]}>
-          {game.title}
-        </Text>
+            {/* Иконка: эмодзи-фолбэк (логотипа нет) */}
+            <Text
+              style={[
+                styles.buttonEmoji,
+                {
+                  fontSize: emojiSize,
+                  opacity: isLocked ? 0.5 : 1,
+                },
+              ]}
+            >
+              {game.emoji}
+            </Text>
+            <Text style={[styles.buttonText, { fontSize: textSize }]}>
+              {game.title}
+            </Text>
+          </>
+        )}
 
         {/* Бейдж: замок + цена для заблокированных, рекорд для открытых */}
         {isLocked ? (
@@ -668,27 +805,6 @@ export default function HomeScreen() {
               <Text style={{ fontSize: actionIconSize }}>⚙️</Text>
             </TouchableOpacity>
 
-            {/* 4.1: «Альбом слов» змейки — ребёнок может пересматривать
-                собранные слова и слушать их */}
-            <TouchableOpacity
-              style={[
-                styles.parentsButton,
-                {
-                  marginLeft: headerGapSmall,
-                  width: actionButtonSize,
-                  height: actionButtonSize,
-                  borderRadius: actionButtonRadius,
-                },
-              ]}
-              onPress={() => router.push('/word-album')}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel="Альбом слов"
-              accessibilityHint="Слова, собранные в змейке"
-            >
-              <Text style={{ fontSize: actionIconSize }}>📖</Text>
-            </TouchableOpacity>
-
             {/* Музыка всего приложения — та же кнопка, что в шапках игр */}
             <MusicButton size={actionButtonSize} />
           </View>
@@ -736,7 +852,8 @@ export default function HomeScreen() {
                 styles.button,
                 styles.trophiesButton,
                 {
-                  backgroundColor: APP_THEME.accentGold,
+                  // Логотип заливает кнопку целиком — цветную подложку не показываем
+                  backgroundColor: TROPHIES_LOGO ? undefined : APP_THEME.accentGold,
                   width: menuMaxWidth,
                   height: buttonH,
                   marginVertical: buttonMargin * 2,
@@ -749,10 +866,63 @@ export default function HomeScreen() {
               accessibilityLabel="Трофеи"
               accessibilityHint="Посмотри свои достижения и рекорды"
             >
-              <Text style={[styles.buttonEmoji, { fontSize: buttonEmojiSize, marginBottom: 0, marginRight: 12 }]}>
-                🏆
-              </Text>
-              <Text style={[styles.buttonText, { fontSize: buttonTextSize }]}>Трофеи</Text>
+              {TROPHIES_LOGO ? (
+                <>
+                  {/* Логотип: картинка на всю широкую кнопку */}
+                  <Image
+                    source={TROPHIES_LOGO}
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      width: '100%',
+                      height: '100%',
+                      borderRadius: buttonBorderRadius,
+                    }}
+                    resizeMode="cover"
+                  />
+                  {/* Скрим под подписью — как у игровых кнопок */}
+                  <LinearGradient
+                    pointerEvents="none"
+                    colors={[APP_THEME.scrimTransparent, APP_THEME.overlayLight]}
+                    locations={[0, 1]}
+                    style={{
+                      position: 'absolute',
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: Math.round(buttonH * 0.45),
+                      borderBottomLeftRadius: buttonBorderRadius,
+                      borderBottomRightRadius: buttonBorderRadius,
+                    }}
+                  />
+                  <Text
+                    style={[
+                      styles.buttonText,
+                      textShadowStyle(0, 1, 3, APP_THEME.overlayDeep),
+                      {
+                        position: 'absolute',
+                        left: SIZES.paddingSm,
+                        right: SIZES.paddingSm,
+                        bottom: Math.round(buttonH * 0.06),
+                        fontSize: buttonTextSize,
+                        textAlign: 'center',
+                      },
+                    ]}
+                  >
+                    Трофеи
+                  </Text>
+                </>
+              ) : (
+                <>
+                  <Text
+                    style={[styles.buttonEmoji, { fontSize: buttonEmojiSize, marginBottom: 0, marginRight: 12 }]}
+                  >
+                    🏆
+                  </Text>
+                  <Text style={[styles.buttonText, { fontSize: buttonTextSize }]}>Трофеи</Text>
+                </>
+              )}
               {dailyGiftAvailable && !reduceMotion && (
                 <View style={styles.giftBadge}>
                   <Text style={{ fontSize: r.isWeb ? Math.round(16 * webScale) : r.s(11) }}>🎁</Text>
