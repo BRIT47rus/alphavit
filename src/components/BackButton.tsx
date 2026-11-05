@@ -11,13 +11,19 @@ type Props = {
   size?: number;
   /** Дополнительный callback при нажатии (вызывается перед router.back()) */
   onPress?: () => void;
+  /** Обработать нажатие самостоятельно: router.back() НЕ вызывается
+   *  (кнопка «← Категории» на втором уровне главного меню). */
+  noBack?: boolean;
+  /** Скринридер-подпись (по умолчанию — «Назад»). */
+  label?: string;
 };
 
 /**
  * Кнопка "Назад" — круглая синяя кнопка с белой стрелкой.
- * Возвращает на предыдущий экран через router.back().
+ * По умолчанию возвращает на предыдущий экран через router.back();
+ * с prop noBack нажатие отдаётся в onPress без навигации.
  */
-export default function BackButton({ size, onPress }: Props) {
+export default function BackButton({ size, onPress, noBack, label }: Props) {
   const router = useRouter();
   const r = useResponsive();
 
@@ -28,7 +34,7 @@ export default function BackButton({ size, onPress }: Props) {
     <TouchableOpacity
       onPress={() => {
         onPress?.();
-        router.back();
+        if (!noBack) router.back();
       }}
       activeOpacity={0.7}
       hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
@@ -41,7 +47,7 @@ export default function BackButton({ size, onPress }: Props) {
         },
       ]}
       accessibilityRole="button"
-      accessibilityLabel="Назад"
+      accessibilityLabel={label ?? 'Назад'}
     >
       {/* Внутренний круг для эффекта "вдавленности" */}
       <View

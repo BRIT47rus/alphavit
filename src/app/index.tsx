@@ -1,4 +1,5 @@
 import AdBanner from '../components/AdBanner';
+import BackButton from '../components/BackButton';
 import GradientBackground from '../components/GradientBackground';
 import MusicButton from '../components/MusicButton';
 import PremiumLockModal from '../components/PremiumLockModal';
@@ -14,10 +15,14 @@ import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
 import { playSfx } from '../utils/sounds';
 import { getDailyGiftStatus } from '../utils/dailyGift';
 import { useReduceMotion } from '../utils/motion';
+import { useTimers } from '../hooks/useTimers';
 import Reanimated, {
   useSharedValue,
   useAnimatedStyle,
   withSpring,
+  withTiming,
+  interpolate,
+  Easing,
 } from 'react-native-reanimated';
 
 import {
@@ -31,6 +36,7 @@ import {
   Animated,
   ActivityIndicator,
   Image,
+  type LayoutChangeEvent,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
@@ -149,10 +155,6 @@ const GAMES: GameEntry[] = [
   },
 ];
 
-// Логотип широкой кнопки «Трофеи» — не GameEntry, кнопка всегда одна
-// (as number | undefined — как у GameEntry.logo: нет файла → эмодзи-фолбэк)
-const TROPHIES_LOGO = require('../../assets/images/logos/trophies.jpg') as number | undefined;
-
 // ─── Константы масштаба для веба ────────────────────────
 const WEB_SCALE_BASE = 1200;
 const WEB_SCALE_MIN = 0.9;
@@ -165,11 +167,33 @@ type CategoryDef = {
   gameIds: string[];
 };
 
+/** Зазор сетки категорий (styles.categoriesGrid.gap — держим в одной константе, чтобы ширина 2×2 сходилась). */
+const CATEGORY_GAP = 12;
+
+/** Запись уровня «категории» — реальная категория или статическая «Трофеи». */
+type MenuEntry = {
+  emoji: string;
+  label: string;
+  gameIds: string[];
+  borderColor: string;
+  /** Ежедневный подарок доступен — показать 🎁 (только «Трофеи»). */
+  showGiftBadge?: boolean;
+};
+
 const GAME_CATEGORIES: CategoryDef[] = [
   { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'trace-letter'] },
   { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'mosaic', 'memory', 'snake'] },
   { emoji: '📖', label: 'Читаем', gameIds: ['build-word', 'build-sentence', 'zaitsev-cubes'] },
 ];
+
+// Цвет рамки карточки категории (GAME_CATEGORIES данные не трогаем — карта рядом)
+const CATEGORY_BORDER: Record<string, string> = {
+  Учимся: APP_THEME.accentBlue,
+  Играем: APP_THEME.accentPurple,
+  Читаем: APP_THEME.accentGreen,
+};
+// Категория без списка игр (у нас одна — «Трофеи») — золотая
+const CATEGORY_FALLBACK_BORDER = APP_THEME.accentGold;
 
 // ─── Маппинг рекордов для игр ───────────────────────────
 const BEST_SCORE_KEY: Record<string, keyof BestScores> = {
@@ -386,10 +410,118 @@ function GameButton({
   );
 }
 
+// ─── Крупная кнопка-категория для стартового уровня ─────
+function CategoryButton({
+  category,
+  onPress,
+  isWeb,
+  isSmall,
+  isTablet,
+  webScale,
+  rsScale,
+  reduceMotion,
+}: {
+  category: MenuEntry;
+  onPress: () => void;
+  isWeb: boolean;
+  isSmall: boolean;
+  isTablet: boolean;
+  webScale: number;
+  /** Тот же множитель, что у r.s() на мобильных. */
+  rsScale: number;
+  reduceMotion: boolean;
+}) {
+  const scale = useSharedValue(1);
+  const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+
+  const handlePressIn = useCallback(() => {
+    if (!reduceMotion) scale.value = withSpring(0.96, { damping: 14, stiffness: 320 });
+    // Один click на нажатие — ровно как в GameButton: playSfx в handlePressIn,
+    // а не в onPress, чтобы звук не дублировался.
+    playSfx('click');
+  }, [reduceMotion, scale]);
+  const handlePressOut = useCallback(() => {
+    if (!reduceMotion) scale.value = withSpring(1, { damping: 14, stiffness: 320 });
+  }, [reduceMotion, scale]);
+
+  const emojiSize = isWeb
+    ? Math.round(72 * webScale)
+    : Math.round((isSmall ? 44 : isTablet ? 64 : 54) * rsScale);
+  const labelSize = isWeb
+    ? Math.round(20 * webScale)
+    : Math.round((isSmall ? 14 : 18) * rsScale);
+  const countSize = isWeb
+    ? Math.round(14 * webScale)
+    : Math.round((isSmall ? 11 : 13) * rsScale);
+  const badgeTextSize = isWeb ? Math.round(16 * webScale) : Math.round(11 * rsScale);
+
+  return (
+    <Reanimated.View style={[animatedStyle, styles.categoryButtonWrap]}>
+      <TouchableOpacity
+        style={[styles.categoryButton, { borderColor: category.borderColor }]}
+        onPress={onPress}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel={category.label}
+        accessibilityHint={
+          category.gameIds.length > 0
+            ? `Список игр категории «${category.label}»`
+            : 'Посмотри свои достижения и рекорды'
+        }
+      >
+        <Text style={{ fontSize: emojiSize }}>{category.emoji}</Text>
+        <Text
+          style={{
+            fontSize: labelSize,
+            fontWeight: 'bold',
+            color: APP_THEME.textPrimary,
+            marginTop: labelSize * 0.2,
+          }}
+        >
+          {category.label}
+        </Text>
+        {category.gameIds.length > 0 && (
+          <Text style={{ fontSize: countSize, color: APP_THEME.textSecondary, marginTop: 2 }}>
+            {category.gameIds.length}{' '}
+            {category.gameIds.length === 1
+              ? 'игра'
+              : category.gameIds.length < 5
+                ? 'игры'
+                : 'игр'}
+          </Text>
+        )}
+        {category.showGiftBadge && (
+          <View style={styles.giftBadge}>
+            <Text style={{ fontSize: badgeTextSize }}>🎁</Text>
+          </View>
+        )}
+      </TouchableOpacity>
+    </Reanimated.View>
+  );
+}
+
 export default function HomeScreen() {
   const router = useRouter();
   const r = useResponsive();
   const reduceMotion = useReduceMotion();
+  const { schedule } = useTimers();
+
+  // ─── Двухуровневое меню: категории → игры категории ────
+  type MenuView = 'categories' | 'games';
+  const [view, setView] = useState<MenuView>('categories');
+  const [activeCategory, setActiveCategory] = useState<string>('');
+  /** 0 = категории, 1 = игры выбранной категории. */
+  const transition = useSharedValue(0);
+  /**
+   * Категория, из которой была открыта игра: BackButton на игровом экране
+   * делает router.back(), а меню по фокусу восстанавливает сетку именно
+   * этой категории, а не стартовый уровень.
+   */
+  const lastGameCategoryRef = useRef<string | null>(null);
+  /** Ref сетки игр — для веб-замера площади (ResizeObserver). */
+  const gamesGridRef = useRef<View>(null);
 
   const [stars, setStars] = useState(0);
   const [unlocked, setUnlocked] = useState<{ [key: string]: boolean }>({});
@@ -429,14 +561,9 @@ export default function HomeScreen() {
   // Для веба — своя шкала, зависящая от ширины окна (ограничена до 1.4)
   const webScale = r.isWeb ? Math.min(WEB_SCALE_MAX, Math.max(WEB_SCALE_MIN, r.width / WEB_SCALE_BASE)) : 1;
 
-  // На вебе — крупные элементы, на мобильных — как было
-  const buttonW = r.isWeb
-    ? Math.round(180 * webScale)
-    : r.s(r.isTablet ? 130 : r.isSmall ? 88 : 104);
-
-  const buttonH = r.isWeb
-    ? Math.round(150 * webScale)
-    : r.s(r.isTablet ? 110 : r.isSmall ? 76 : 88);
+  // На вебе — крупные элементы, на мобильных — как было.
+  // Размеры кнопок уровня «игры» считаются не константами, а по измеренной
+  // площади сетки (см. gamesSizing ниже), поэтому кнопки растягиваются.
 
   const buttonMargin = r.isWeb ? Math.round(10 * webScale) : r.isSmall ? 3 : 4;
 
@@ -478,6 +605,49 @@ export default function HomeScreen() {
 
   // Баннер внизу — только на вебе
   const bannerHeight = r.isWeb ? Math.round(100 * webScale) : 0;
+
+  // ─── Размеры уровня «категории» ───────────────────────
+  // Очень узкий экран — категории в одну колонку.
+  const singleColumn = !r.isWeb && r.width < 320;
+
+  // ─── Сетка игр уровня 2: кнопки растягиваются на всю площадь ────
+  // Площадь измеряется onLayout (высота уже без баннера: AdBanner — flex-сиблинг
+  // вне ScrollView, ничего не накрывает), размеры кнопок подбираются так,
+  // чтобы ряды заполняли её целиком, без пустот и обрезаний.
+  const [gamesArea, setGamesArea] = useState({ w: 0, h: 0 });
+  const onGamesAreaLayout = useCallback((e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    setGamesArea((prev) =>
+      Math.abs(prev.w - width) > 0.5 || Math.abs(prev.h - height) > 0.5
+        ? { w: width, h: height }
+        : prev,
+    );
+  }, []);
+  /** Спейсер для центрирования заголовка категории (компенсация BackButton слева). */
+  const backBtnSize = r.s(r.isSmall ? 44 : 52);
+  /**
+   * Синхронный замер площади сетки на вебе (DOM-rect). Вызывается в момент
+   * смены уровня и после анимации: RO/resize-наблюдение может отстать от
+   * лейаута, а размеры нужны уже на первом кадре анимации.
+   * Компенсация scale: слой игр во время перехода анимируется 0.9→1,
+   * getBoundingClientRect учитывает этот масштаб — делим на него.
+   * На нативе onLayout работает штатно — замер не нужен.
+   */
+  const measureGamesArea = useCallback(() => {
+    if (!r.isWeb) return;
+    const node = gamesGridRef.current as unknown as HTMLElement | null;
+    if (!node) return;
+    const rect = node.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const scale = 0.9 + 0.1 * transition.value; // interpolate 0.9→1 по transition
+    const width = rect.width / scale;
+    const height = rect.height / scale;
+    setGamesArea((prev) =>
+      Math.abs(prev.w - width) > 0.5 || Math.abs(prev.h - height) > 0.5
+        ? { w: width, h: height }
+        : prev,
+    );
+  }, [r.isWeb, transition]);
 
   // ─── Обновление данных ────────────────────────────────
   const refreshAll = useCallback(async () => {
@@ -541,9 +711,56 @@ export default function HomeScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      // Возврат из игры: если игра была открыта с уровня «игры» — показать
+      // сетку той же категории, иначе (трофеи/родители/старт) — категории.
+      const fromCategory = lastGameCategoryRef.current;
+      lastGameCategoryRef.current = null;
+      measureGamesArea(); // окно могло сместиться, пока игра была открыта
+      if (fromCategory && GAME_CATEGORIES.some((c) => c.label === fromCategory)) {
+        setActiveCategory(fromCategory);
+        setView('games');
+        transition.value = 1; // без анимации: игрок уже был на этом уровне
+      } else {
+        setView('categories');
+        setActiveCategory('');
+        transition.value = 0;
+      }
       refreshAll();
-    }, [refreshAll]),
+    }, [refreshAll, transition, measureGamesArea]),
   );
+
+  // ─── Анимации перехода между уровнями меню ────────────
+  const categoriesStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(transition.value, [0, 1], [1, 0]),
+    transform: [
+      { translateX: interpolate(transition.value, [0, 1], [0, -80]) },
+      { scale: interpolate(transition.value, [0, 1], [1, 0.9]) },
+    ],
+  }));
+
+  const gamesStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(transition.value, [0, 1], [0, 1]),
+    transform: [
+      { translateX: interpolate(transition.value, [0, 1], [80, 0]) },
+      { scale: interpolate(transition.value, [0, 1], [0.9, 1]) },
+    ],
+  }));
+
+  // Дожимающий замер после смены уровня: первый рендер сетки игр может пройти
+  // по размерам, снятым до того как лейаут (шрифты/заголовок) устаканился.
+  // Мерим несколько кадров подряд — размеры кнопок сходятся точными.
+  React.useEffect(() => {
+    if (!r.isWeb) return;
+    measureGamesArea();
+    let raf = 0;
+    let attempts = 0;
+    const step = () => {
+      measureGamesArea();
+      if (++attempts < 8) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [r.isWeb, view, activeCategory, measureGamesArea]);
 
   // Пульсация кнопки видео — 3 цикла при появлении возможности, потом остановка
   React.useEffect(() => {
@@ -583,7 +800,42 @@ export default function HomeScreen() {
   }, [stars, starsBounce, reduceMotion]);
 
   // ─── Обработчики ──────────────────────────────────────
+  const handleCategoryPress = (pathCategory: CategoryDef) => {
+    measureGamesArea(); // размеры сетки — на первый же кадр анимации
+    setActiveCategory(pathCategory.label);
+    setView('games');
+    if (reduceMotion) {
+      transition.value = 1;
+    } else {
+      transition.value = withTiming(1, { duration: 400, easing: Easing.inOut(Easing.cubic) });
+      // страх на случай, если дожимающие кадры попали на серёдку анимации
+      schedule(measureGamesArea, 450);
+    }
+  };
+
+  const handleBackToCategories = () => {
+    measureGamesArea();
+    if (reduceMotion) {
+      transition.value = 0;
+      setView('categories');
+    } else {
+      transition.value = withTiming(0, { duration: 400, easing: Easing.inOut(Easing.cubic) });
+      // view переключаем после окончания анимации — pointerEvents уже
+      // определяется view (см. разметку), тапы не проскакивают.
+      schedule(() => setView('categories'), 420);
+      schedule(measureGamesArea, 450);
+    }
+  };
+
+  // «Трофеи» — без перехода на второй уровень
+  const handleTrophiesPress = () => {
+    router.push('/trophies');
+  };
+
   const handleGamePress = (game: GameEntry) => {
+    // BackButton в игре вернёт нас сюда через router.back() — запоминаем,
+    // с какого уровня открыли, чтобы восстановить сетку категории.
+    lastGameCategoryRef.current = view === 'games' ? activeCategory : null;
     if (unlocked[game.id] === false) {
       setLockModal({
         visible: true,
@@ -598,6 +850,8 @@ export default function HomeScreen() {
 
   const handleUnlockSuccess = async () => {
     const route = lockModal.route;
+    // Модалка открыта с текущего уровня — тот же ref, что и в handleGamePress
+    lastGameCategoryRef.current = view === 'games' ? activeCategory : null;
     setLockModal({ visible: false, gameId: '', gameTitle: '', route: '' });
     await refreshAll();
     if (route) router.push(route as any);
@@ -690,6 +944,107 @@ export default function HomeScreen() {
   };
 
   const streakRewardTotal = streakModal.doubled ? streakModal.reward * 2 : streakModal.reward;
+
+  // ─── Записи стартового уровня меню ────────────────────
+  const menuEntries: MenuEntry[] = useMemo(
+    () => [
+      ...GAME_CATEGORIES.map((pathCategory) => ({
+        ...pathCategory,
+        borderColor: CATEGORY_BORDER[pathCategory.label] ?? CATEGORY_FALLBACK_BORDER,
+      })),
+      {
+        emoji: '🏆',
+        label: 'Трофеи',
+        gameIds: [],
+        borderColor: CATEGORY_FALLBACK_BORDER,
+        showGiftBadge: dailyGiftAvailable,
+      },
+    ],
+    [dailyGiftAvailable],
+  );
+
+  // Строки уровня «категории»: 2×2 (по две карточки в ряду), на очень узком
+  // экране (r.width < 320) — одна колонка на всю ширину.
+  const categoryRows = useMemo(() => {
+    const perRow = singleColumn ? 1 : 2;
+    const rows: MenuEntry[][] = [];
+    for (let i = 0; i < menuEntries.length; i += perRow) {
+      rows.push(menuEntries.slice(i, i + perRow));
+    }
+    return rows;
+  }, [menuEntries, singleColumn]);
+
+  const activeCategoryDef = GAME_CATEGORIES.find((c) => c.label === activeCategory);
+  const activeCategoryEmoji = activeCategoryDef?.emoji ?? '';
+  const activeCategoryGames = useMemo(
+    () => activeCategoryDef?.gameIds ?? [],
+    [activeCategoryDef],
+  );
+
+  // Раскладка сетки игр по измеренной площади: подбираем число колонок так,
+  // чтобы кнопки заполняли всё место (ширина × высота) без пустот и без
+  // выхода за границы — тогда ничего не обрезается и баннер не накрывает.
+  const gamesSizing = useMemo(() => {
+    const count = activeCategoryGames.length;
+    const { w, h } = gamesArea;
+    if (!count || w <= 0 || h <= 0) return null;
+
+    const m2 = buttonMargin * 2; // у каждой кнопки margin со всех сторон
+    const target = 1.25; // привычная пропорция кнопки (близко к прежней 180×150)
+
+    type Sizing = { bw: number; bh: number; score: number; ok: boolean };
+    const candidates: Sizing[] = [];
+    for (let cols = 1; cols <= count; cols++) {
+      const rows = Math.ceil(count / cols);
+      const bw = (w - cols * m2) / cols;
+      const bh = (h - rows * m2) / rows;
+      // Детские минимумы: тап-зона с запасом; не проходят — кандидат отбрасываем
+      const ok = bw >= 64 && bh >= 56;
+      const aspect = bw / bh;
+      // Максимизируем ограничивающее измерение при целевой пропорции:
+      // лёгкий штраф за уход от неё, чтобы веб/планшет не выбирали уродливое
+      candidates.push({
+        bw,
+        bh,
+        ok,
+        score: Math.min(bw / target, bh) - Math.abs(Math.log2(aspect / target)) * 8,
+      });
+    }
+
+    const passing = candidates.filter((c) => c.ok);
+    const best = (passing.length ? passing : candidates).reduce((a, b) =>
+      b.score > a.score ? b : a,
+    );
+    return { buttonW: Math.round(best.bw), buttonH: Math.round(best.bh) };
+  }, [activeCategoryGames, gamesArea, buttonMargin]);
+
+  /** Тот же рендер кнопки игры, что был в плоском списке; размеры — из gamesSizing. */
+  const renderGameButton = (gameId: string) => {
+    if (!gamesSizing) return null;
+    const game = GAMES.find((g) => g.id === gameId);
+    if (!game) return null;
+
+    const isLocked = unlocked[gameId] === false;
+    const scoreKey = BEST_SCORE_KEY[gameId];
+    const bestScore = scoreKey ? (bestScores[scoreKey] ?? 0) : 0;
+
+    return (
+      <GameButton
+        key={gameId}
+        game={game}
+        isLocked={unlockedLoading ? false : isLocked}
+        bestScore={bestScore}
+        onPress={() => handleGamePress(game)}
+        width={gamesSizing.buttonW}
+        height={gamesSizing.buttonH}
+        margin={buttonMargin}
+        borderRadius={buttonBorderRadius}
+        emojiSize={buttonEmojiSize}
+        textSize={buttonTextSize}
+        reduceMotion={reduceMotion}
+      />
+    );
+  };
 
   return (
     <GradientBackground>
@@ -809,126 +1164,81 @@ export default function HomeScreen() {
             <MusicButton size={actionButtonSize} />
           </View>
 
-          {/* Категории игр */}
-          <View style={{ maxWidth: menuMaxWidth, alignSelf: 'center' }}>
-            {GAME_CATEGORIES.map((category) => (
-              <View key={category.label} style={styles.categorySection}>
-                <Text style={[styles.categoryTitle, { fontSize: subtitleSize }]}>
-                  {category.emoji} {category.label}
-                </Text>
-                <View style={styles.buttonsRow}>
-                  {category.gameIds.map((gameId) => {
-                    const game = GAMES.find((g) => g.id === gameId);
-                    if (!game) return null;
-
-                    const isLocked = unlocked[gameId] === false;
-                    const scoreKey = BEST_SCORE_KEY[gameId];
-                    const bestScore = scoreKey ? (bestScores[scoreKey] ?? 0) : 0;
-
-                    return (
-                      <GameButton
-                        key={gameId}
-                        game={game}
-                        isLocked={unlockedLoading ? false : isLocked}
-                        bestScore={bestScore}
-                        onPress={() => handleGamePress(game)}
-                        width={buttonW}
-                        height={buttonH}
-                        margin={buttonMargin}
-                        borderRadius={buttonBorderRadius}
-                        emojiSize={buttonEmojiSize}
-                        textSize={buttonTextSize}
+          {/* ─── Двухуровневое меню: категории → игры ──────── */}
+          <View style={[styles.body, { maxWidth: menuMaxWidth, alignSelf: 'center', flex: 1 }]}>
+            {/* Уровень 1: категории — flex-ряды заполняют всё пространство */}
+            <Reanimated.View
+              style={[
+                StyleSheet.absoluteFill,
+                categoriesStyle,
+                // pointerEvents в style: props-вариант с RN 0.81 deprecated и сыпет
+                // предупреждение в консоль на каждом рендере
+                { pointerEvents: view === 'categories' ? 'auto' : 'none' },
+              ]}
+            >
+              <View style={styles.categoriesFill}>
+                {categoryRows.map((row) => (
+                  <View key={row[0].label} style={styles.categoryRow}>
+                    {row.map((entry) => (
+                      <CategoryButton
+                        key={entry.label}
+                        category={entry}
+                        onPress={
+                          entry.label === 'Трофеи'
+                            ? handleTrophiesPress
+                            : () => handleCategoryPress(entry)
+                        }
+                        isWeb={r.isWeb}
+                        isSmall={r.isSmall}
+                        isTablet={r.isTablet}
+                        webScale={webScale}
+                        rsScale={r.scale}
                         reduceMotion={reduceMotion}
                       />
-                    );
-                  })}
-                </View>
+                    ))}
+                  </View>
+                ))}
               </View>
-            ))}
+            </Reanimated.View>
 
-            {/* Широкая кнопка трофеев */}
-            <TouchableOpacity
+            {/* Уровень 2: игры выбранной категории */}
+            <Reanimated.View
               style={[
-                styles.button,
-                styles.trophiesButton,
-                {
-                  // Логотип заливает кнопку целиком — цветную подложку не показываем
-                  backgroundColor: TROPHIES_LOGO ? undefined : APP_THEME.accentGold,
-                  width: menuMaxWidth,
-                  height: buttonH,
-                  marginVertical: buttonMargin * 2,
-                  borderRadius: buttonBorderRadius,
-                },
+                StyleSheet.absoluteFill,
+                gamesStyle,
+                { pointerEvents: view === 'games' ? 'auto' : 'none' },
               ]}
-              onPress={() => router.push('/trophies')}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel="Трофеи"
-              accessibilityHint="Посмотри свои достижения и рекорды"
             >
-              {TROPHIES_LOGO ? (
-                <>
-                  {/* Логотип: картинка на всю широкую кнопку */}
-                  <Image
-                    source={TROPHIES_LOGO}
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      width: '100%',
-                      height: '100%',
-                      borderRadius: buttonBorderRadius,
-                    }}
-                    resizeMode="cover"
-                  />
-                  {/* Скрим под подписью — как у игровых кнопок */}
-                  <LinearGradient
-                    pointerEvents="none"
-                    colors={[APP_THEME.scrimTransparent, APP_THEME.overlayLight]}
-                    locations={[0, 1]}
-                    style={{
-                      position: 'absolute',
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      height: Math.round(buttonH * 0.45),
-                      borderBottomLeftRadius: buttonBorderRadius,
-                      borderBottomRightRadius: buttonBorderRadius,
-                    }}
+              <View style={styles.gamesWrap}>
+                <View style={styles.gamesHeader}>
+                  {/* Та же кнопка назад, что на игровых экранах (router.back() не зовётся — переход уровня меню) */}
+                  <BackButton
+                    noBack
+                    label="Назад к категориям"
+                    onPress={handleBackToCategories}
                   />
                   <Text
                     style={[
-                      styles.buttonText,
-                      textShadowStyle(0, 1, 3, APP_THEME.overlayDeep),
-                      {
-                        position: 'absolute',
-                        left: SIZES.paddingSm,
-                        right: SIZES.paddingSm,
-                        bottom: Math.round(buttonH * 0.06),
-                        fontSize: buttonTextSize,
-                        textAlign: 'center',
-                      },
+                      styles.gamesTitle,
+                      { fontSize: r.s(r.isSmall ? 20 : r.isTablet ? 26 : 24) },
                     ]}
                   >
-                    Трофеи
+                    {activeCategoryEmoji} {activeCategory}
                   </Text>
-                </>
-              ) : (
-                <>
-                  <Text
-                    style={[styles.buttonEmoji, { fontSize: buttonEmojiSize, marginBottom: 0, marginRight: 12 }]}
-                  >
-                    🏆
-                  </Text>
-                  <Text style={[styles.buttonText, { fontSize: buttonTextSize }]}>Трофеи</Text>
-                </>
-              )}
-              {dailyGiftAvailable && !reduceMotion && (
-                <View style={styles.giftBadge}>
-                  <Text style={{ fontSize: r.isWeb ? Math.round(16 * webScale) : r.s(11) }}>🎁</Text>
+                  {/* Спейсер: заголовок центрируется относительно всей шапки, а не остатка */}
+                  <View style={{ width: backBtnSize }} />
                 </View>
-              )}
-            </TouchableOpacity>
+                {/* Площадь измеряется без баннера (AdBanner — сиблинг вне Scroll),
+                    кнопки растягиваются ровно на неё → ничего не обрезается */}
+                <View ref={gamesGridRef} style={styles.gamesGrid} onLayout={onGamesAreaLayout}>
+                  {gamesSizing && (
+                    <View style={styles.buttonsRow}>
+                      {activeCategoryGames.map(renderGameButton)}
+                    </View>
+                  )}
+                </View>
+              </View>
+            </Reanimated.View>
           </View>
         </ScrollView>
 
@@ -1069,14 +1379,60 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignSelf: 'center',
   },
-  categorySection: {
-    marginBottom: 16,
+
+  // ─── Двухуровневое меню ─────────────────────────────────
+  body: {
+    flex: 1,
+    width: '100%',
   },
-  categoryTitle: {
-    fontWeight: '600',
-    color: APP_THEME.textSecondary,
-    marginBottom: 8,
+  // Уровень 1: категории растягиваются по всему пространству (2×2 flex-рядов)
+  categoriesFill: {
+    flex: 1,
+    paddingHorizontal: SIZES.paddingMd,
+    paddingVertical: SIZES.paddingSm,
+    gap: CATEGORY_GAP,
+  },
+  categoryRow: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: CATEGORY_GAP,
+  },
+  categoryButtonWrap: {
+    flex: 1,
+  },
+  categoryButton: {
+    flex: 1,
+    backgroundColor: APP_THEME.surface,
+    borderRadius: SIZES.radiusXl,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 3,
+    padding: SIZES.paddingMd,
+    ...SIZES.shadowMd,
+    position: 'relative',
+  },
+  // Уровень 2: шапка категории + сетка игр, заполняющая остаток высоты
+  gamesWrap: {
+    flex: 1,
+    paddingHorizontal: SIZES.paddingMd,
+    paddingVertical: SIZES.paddingSm,
+    gap: CATEGORY_GAP,
+  },
+  gamesHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SIZES.paddingSm,
+  },
+  gamesTitle: {
+    flex: 1,
+    fontWeight: 'bold',
+    color: APP_THEME.textPrimary,
     textAlign: 'center',
+  },
+  gamesGrid: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   button: {
     justifyContent: 'center',
@@ -1084,11 +1440,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     ...SIZES.shadowMd,
     position: 'relative',
-  },
-  trophiesButton: {
-    flexDirection: 'row',
-    paddingHorizontal: 20,
-    ...SIZES.shadowLg,
   },
   buttonEmoji: {},
   buttonText: {
