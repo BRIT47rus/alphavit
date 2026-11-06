@@ -27,9 +27,10 @@ const YANDEX_SDK_URL = '/sdk.js';
 /**
  * Статичный веб-лоадер (сплэш). Пока грузится бандл (один чанк ≈3 МБ) и идёт
  * облачный бутстрап (`booted` в `_layout`), ребёнок видит фон приложения и
- * букву «А» — вместо белого экрана. Разметка CSS-only: она есть в HTML до
- * бандла, а `_layout` добавляет ей `.hide`, когда первый экран готов.
- * Цвета — только из `APP_THEME`, фон — как у `BG_GRADIENT`.
+ * логотип «Буквоша» на белой карточке — вместо белого экрана. Разметка
+ * CSS-only: она есть в HTML до бандла, а `_layout` добавляет ей `.hide`,
+ * когда первый экран готов. Цвета — только из `APP_THEME`, фон — как у
+ * `BG_GRADIENT`.
  */
 const SPLASH_CSS = `
   #boot-splash {
@@ -54,16 +55,25 @@ const SPLASH_CSS = `
     pointer-events: none;
   }
   #boot-splash .boot-splash__badge {
-    width: 108px;
-    height: 108px;
-    border-radius: 30px;
+    width: clamp(180px, 24vh, 260px);
+    height: clamp(180px, 24vh, 260px);
+    border-radius: clamp(28px, 5vh, 48px);
+    padding: 0;
     display: flex;
     align-items: center;
     justify-content: center;
     background: ${APP_THEME.surface};
     box-shadow: 0 10px 24px rgba(0, 0, 0, .18);
-    font: 700 68px/1 "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
-    color: ${APP_THEME.accentPeriwinkle};
+  }
+  /* Логотип (прозрачный webp) растягивается на всю карточку: width/height
+     100% + object-fit contain держит пропорции, display block снимает
+     baseline-gap. Раньше карточка была фиксированной 108px, а логотип
+     занимал 70% её внутренностей — выглядел «маленьким» в центре. */
+  #boot-splash .boot-splash__badge img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
   }
   #boot-splash .boot-splash__dots {
     display: flex;
@@ -106,7 +116,7 @@ export default function Root({ children }: PropsWithChildren) {
 
         <meta
           name="description"
-          content="Детская игра-азбука: буквы, слова, стихи и мини-игры. Учимся читать играя."
+          content="Буквоша — детская игра для обучения чтению: 12 мини-игр, буквы, слоги, слова и предложения"
         />
 
         {/* Мобильный веб: полноэкранный режим без адресной строки */}
@@ -179,7 +189,9 @@ export default function Root({ children }: PropsWithChildren) {
           прочитаны сохранения и первый экран готов.
         */}
         <div id="boot-splash" aria-hidden="true">
-          <div className="boot-splash__badge">А</div>
+          <div className="boot-splash__badge">
+            <img src="/main-logo-splash.webp" alt="" />
+          </div>
           <div className="boot-splash__dots">
             <span />
             <span />

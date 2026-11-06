@@ -25,7 +25,7 @@
 import * as Haptics from 'expo-haptics';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View, Pressable } from 'react-native';
+import { SafeAreaView, StyleSheet, Text, Image, TouchableOpacity, View, Pressable } from 'react-native';
 import Reanimated, {
   cancelAnimation,
   Easing,
@@ -46,6 +46,7 @@ import MusicButton from '../components/MusicButton';
 import GradientBackground from '../components/GradientBackground';
 import AnimatedWord from '../components/study/AnimatedWord';
 import Confetti from '../components/study/Confetti';
+import CelebrateIcon from '../components/CelebrateIcon';
 import { useTimers } from '../hooks/useTimers';
 import { reportError } from '../utils/errors';
 import { useReduceMotion } from '../utils/motion';
@@ -58,6 +59,8 @@ import { ACTION_DURATIONS_MS } from '../utils/actionAudio';
 import { WORD_DURATIONS_MS } from '../utils/letterAudio';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { APP_THEME } from '../utils/theme';
+import { WEATHER_ICONS } from '../utils/weatherIcons';
+import { pickPrimary } from '../utils/pickVariant';
 import { LETTER_COLORS, hexToRgba } from '../utils/studyColors';
 import { sentencesForLevel, type Sentence, type SentenceWord } from '../data/buildSentences';
 
@@ -489,6 +492,7 @@ function SentenceCard({
   onPress,
   innerRef,
 }: SentenceCardProps) {
+  const r = useResponsive();
   const enter = useSharedValue(reduceMotion ? 1 : 0);
   const pulse = useSharedValue(1);
   const goldPulse = useSharedValue(0);
@@ -559,7 +563,17 @@ function SentenceCard({
         {celebrating && (
           <AnimatedWord text={sentence.text} runKey={runKey} fontSize={font} reduceMotion={reduceMotion} />
         )}
-        {golden && <Text style={styles.goldTrophy}>🏆</Text>}
+        {/* Золотой бейдж — картинка медали вместо эмодзи (часть G) */}
+        {golden && (
+          <View style={styles.goldTrophy} pointerEvents="none">
+            <CelebrateIcon
+              kind="medal"
+              size={r.s(r.isSmall ? 28 : 36)}
+              reduceMotion={reduceMotion}
+              animate="bounce"
+            />
+          </View>
+        )}
         {golden && !reduceMotion && (
           <Reanimated.View
             pointerEvents="none"
@@ -1563,10 +1577,15 @@ export default function BuildSentenceScreen() {
           </Reanimated.View>
         )}
 
-        {/* Звезда летит от карточки к счётчику ⭐ */}
+        {/* Звезда летит от карточки к счётчику ⭐ — картинка вместо эмодзи
+            (праздничный элемент, pickPrimary: стабильно один вариант) */}
         {starFlying && (
           <Reanimated.View pointerEvents="none" style={[styles.flyStar, starStyle]}>
-            <Text style={styles.flyStarText}>⭐</Text>
+            <Image
+              source={pickPrimary(WEATHER_ICONS.star)}
+              style={{ width: 24, height: 24 }}
+              resizeMode="contain"
+            />
           </Reanimated.View>
         )}
 
@@ -1718,7 +1737,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 6,
     right: 6,
-    fontSize: 20,
   },
   goldBorderOverlay: {
     position: 'absolute',
@@ -1854,7 +1872,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  flyStarText: { fontSize: 24 },
   comboBadge: {
     position: 'absolute',
     backgroundColor: APP_THEME.surface,

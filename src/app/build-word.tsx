@@ -8,19 +8,22 @@ import AdBanner from '../components/AdBanner';
 import Confetti from '../components/study/Confetti';
 import Mascot, { type MascotPose } from '../components/Mascot';
 import AnimatedWord from '../components/study/AnimatedWord';
+import CelebrateIcon from '../components/CelebrateIcon';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
 import { playSfx, refreshSoundSettings, playActionSound, stopActionSound, playSyllableSound, stopSyllableSound, playWordSound, stopWordSound, playVerseSound, stopVerseSound } from '../utils/sounds';
 import { APP_THEME } from '../utils/theme';
+import { WEATHER_ICONS } from '../utils/weatherIcons';
+import { pickPrimary } from '../utils/pickVariant';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { LETTER_COLORS, hexToRgba } from '../utils/studyColors';
 import { playVoiceSequence } from '../utils/voiceSequence';
 import { ACTION_DURATIONS_MS } from '../utils/actionAudio';
 import { SYLLABLE_DURATIONS_MS } from '../utils/syllableAudio';
 
-import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, Pressable, PanResponder } from 'react-native';
+import { View, Text, Image, StyleSheet, SafeAreaView, TouchableOpacity, Pressable, PanResponder } from 'react-native';
 import Reanimated, {
   useSharedValue,
   useAnimatedStyle,
@@ -453,6 +456,7 @@ type WordCardProps = {
 };
 
 function WordCard({ word, runKey, emojiSize, font, celebrating, golden, winEmojiScale, reduceMotion, onPress, innerRef }: WordCardProps) {
+  const r = useResponsive();
   const enter = useSharedValue(reduceMotion ? 1 : 0);
   const pulse = useSharedValue(1);
   // Эмодзи на победе плавно растёт (2.3)
@@ -540,8 +544,18 @@ function WordCard({ word, runKey, emojiSize, font, celebrating, golden, winEmoji
             reduceMotion={reduceMotion}
           />
         )}
-        {/* 🏆 виден ЗАРАНЕЕ — ребёнок понимает, что слово особенное (2.4) */}
-        {golden && <Text style={styles.goldTrophy}>🏆</Text>}
+        {/* Золотой бейдж — картинка медали вместо эмодзи (часть G); виден
+            ЗАРАНЕЕ — ребёнок понимает, что слово особенное (2.4) */}
+        {golden && (
+          <View style={styles.goldTrophy} pointerEvents="none">
+            <CelebrateIcon
+              kind="medal"
+              size={r.s(r.isSmall ? 28 : 36)}
+              reduceMotion={reduceMotion}
+              animate="bounce"
+            />
+          </View>
+        )}
         {/* Пульс золотой рамки — поверх статичной золотой обводки */}
         {golden && !reduceMotion && (
           <Reanimated.View
@@ -1703,10 +1717,15 @@ export default function BuildWordScreen() {
           </Reanimated.View>
         )}
 
-        {/* Звезда летит от карточки к счётчику ⭐ */}
+        {/* Звезда летит от карточки к счётчику ⭐ — картинка вместо эмодзи
+            (праздничный элемент, pickPrimary: стабильно один вариант) */}
         {starFlying && (
           <Reanimated.View pointerEvents="none" style={[styles.flyStar, starStyle]}>
-            <Text style={styles.flyStarText}>⭐</Text>
+            <Image
+              source={pickPrimary(WEATHER_ICONS.star)}
+              style={{ width: 30, height: 30 }}
+              resizeMode="contain"
+            />
           </Reanimated.View>
         )}
 
@@ -1864,15 +1883,11 @@ const styles = StyleSheet.create({
   emojiScaleAnchor: {
     transformOrigin: 'center bottom',
   },
-  // 🏆 заранее — ребёнок видит, что слово особенное (2.4)
+  // Бейдж-слот золотого слова: картинка медали (CelebrateIcon, часть G)
   goldTrophy: {
     position: 'absolute',
     top: 6,
     right: 6,
-    fontSize: 20,
-    textShadowColor: APP_THEME.goldBright,
-    textShadowRadius: 6,
-    textShadowOffset: { width: 0, height: 0 },
   },
   // Пульсирующая золотая обводка поверх статичной (2.4)
   goldBorderOverlay: {
@@ -2010,9 +2025,6 @@ const styles = StyleSheet.create({
     top: 0,
     width: 32,
     height: 32,
-  },
-  flyStarText: {
-    fontSize: 30,
   },
   comboBadge: {
     position: 'absolute',

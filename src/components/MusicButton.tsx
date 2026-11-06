@@ -1,10 +1,11 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { Image, StyleSheet, Text, TouchableOpacity } from 'react-native';
 import { APP_THEME } from '../utils/theme';
 import { SIZES } from '../utils/sharedStyles';
 import { useResponsive } from '../utils/responsive';
 import { playSfx } from '../utils/sounds';
 import { useMusic } from '../contexts/MusicContext';
+import { UI_ICONS, UI_ICONS_AVAILABLE } from '../utils/uiIcons';
 
 type Props = {
   /** Переопределить размер (в меню кнопки шапки 36–52 px). */
@@ -18,9 +19,9 @@ type Props = {
  * тумблер в родительской зоне). Состояние синхронно с тумблером через
  * MusicContext и переживает перезапуск (AsyncStorage).
  *
- * Выключенное состояние читается ребёнком без текста: эмодзи 🔇 и
- * полупрозрачность, без анимаций (просто swap — «Уменьшить движение»
- * не надо учитывать).
+ * Выключенное состояние читается ребёнком без текста: отдельная картинка
+ * ui-music-off (или эмодзи 🔇 если файла нет) и полупрозрачность, без
+ * анимаций (просто swap — «Уменьшить движение» учитывать не надо).
  */
 export default function MusicButton({ size: sizeProp }: Props) {
   const { enabled, setEnabled } = useMusic();
@@ -48,7 +49,25 @@ export default function MusicButton({ size: sizeProp }: Props) {
         },
       ]}
     >
-      <Text style={{ fontSize: size * 0.45 }}>{enabled ? '🎵' : '🔇'}</Text>
+      {/* Иконка — картинка из uiIcons (волна 3A): своя на вкл/выкл; файла
+          нет — эмодзи-фолбэк. С 2026-11-06 файлы — прозрачные webp
+          (перегенерация владельца), поэтому без круглой маски: contain
+          и 0.7 кнопки. */}
+      {enabled && UI_ICONS_AVAILABLE.musicOn ? (
+        <Image
+          source={UI_ICONS.musicOn}
+          style={{ width: size * 0.7, height: size * 0.7 }}
+          resizeMode="contain"
+        />
+      ) : !enabled && UI_ICONS_AVAILABLE.musicOff ? (
+        <Image
+          source={UI_ICONS.musicOff}
+          style={{ width: size * 0.7, height: size * 0.7 }}
+          resizeMode="contain"
+        />
+      ) : (
+        <Text style={{ fontSize: size * 0.45 }}>{enabled ? '🎵' : '🔇'}</Text>
+      )}
     </TouchableOpacity>
   );
 }

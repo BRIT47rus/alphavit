@@ -42,6 +42,7 @@ import Confetti from '../components/study/Confetti';
 import Mascot, { type MascotPose } from '../components/Mascot';
 import Cube from '../components/zaitsev/Cube';
 import Slot from '../components/zaitsev/Slot';
+import CelebrateIcon from '../components/CelebrateIcon';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Image, Modal, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -1167,7 +1168,17 @@ export default function ZaitsevCubesScreen() {
                     </Text>
                     <Text style={{ fontSize: r.s(24) }}>{word.emoji}</Text>
                   </View>
-                  {golden && <Text style={styles.goldTrophy}>🏆</Text>}
+                  {/* Золотой бейдж — картинка медали вместо эмодзи (часть G) */}
+                  {golden && (
+                    <View style={styles.goldTrophy} pointerEvents="none">
+                      <CelebrateIcon
+                        kind="medal"
+                        size={r.s(r.isSmall ? 24 : 30)}
+                        reduceMotion={reduceMotion}
+                        animate="bounce"
+                      />
+                    </View>
+                  )}
                   {/* Пульс золотой рамки — поверх статичной обводки (как в build-word) */}
                   {golden && (
                     <Reanimated.View
@@ -1499,7 +1510,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 4,
     right: 8,
-    fontSize: 20,
   },
 
   slotsRow: {

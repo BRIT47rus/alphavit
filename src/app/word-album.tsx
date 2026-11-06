@@ -30,6 +30,10 @@ import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import GradientBackground from '../components/GradientBackground';
 import { useResponsive } from '../utils/responsive';
+import { useReduceMotion } from '../utils/motion';
+import FadeIn from '../components/FadeIn';
+import { EMPTY, EMPTY_AVAILABLE } from '../utils/emptyIllustrations';
+import { pickVariant } from '../utils/pickVariant';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { playSfx, playWordSound, stopLetterSound, stopWordSound, playActionSound, stopActionSound } from '../utils/sounds';
@@ -60,8 +64,14 @@ const CATEGORY_VOICE_KEY: Record<SnakeCategory, string> = {
 
 export default function WordAlbumScreen() {
   const r = useResponsive();
+  const reduceMotion = useReduceMotion();
   const [category, setCategory] = useState<SnakeCategory>('all');
   const [collected, setCollected] = useState<string[]>([]);
+
+  // Пустой стейт: вариант картинки фиксируется на монтирование (правило F3)
+  const emptyAlbumSrc = React.useState(() =>
+    EMPTY_AVAILABLE.album ? pickVariant(EMPTY.album) : null,
+  )[0];
 
   useFocusEffect(
     useCallback(() => {
@@ -205,64 +215,69 @@ export default function WordAlbumScreen() {
           })}
         </View>
 
-        {/* Пустой стейт (C4): ни одного слова ещё не собрано — подсказка,
-            где их взять. В категории ≠ all баннер вместо сетки, во «Всех» —
-            компактный над сеткой (пул виден, первые буквы мотивируют). */}
-        {collected.length === 0 && (
-          <View
-            style={[
-              styles.emptyBanner,
-              {
-                marginHorizontal: r.padding,
-                marginTop: SIZES.paddingSm,
-                marginBottom: category === 'all' ? SIZES.paddingXs : 0,
-                paddingVertical: category === 'all' ? SIZES.paddingSm : r.s(20),
-              },
-            ]}
-            accessibilityRole="text"
-            accessibilityLabel="Собери первое слово в «Змейке» — тогда оно появится здесь"
-          >
-            <Text style={{ fontSize: category === 'all' ? r.s(r.isSmall ? 18 : 24) : r.s(r.isSmall ? 28 : 36) }}>
-              📖
-            </Text>
-            <Text
-              style={{
-                fontSize: r.s(r.isSmall ? 11 : 13),
-                fontWeight: 'bold',
-                color: APP_THEME.textPrimary,
-              }}
+        {/* Пустой стейт (F3): ни одного слова не собрано — картинка, подсказка
+            и выход в «Змейку» (выход есть всегда, не надо «заслуживать»).
+            Сетка карточек рендерится только когда собран хотя бы)<< один. */}
+        {collected.length === 0 ? (
+          <FadeIn reduceMotion={reduceMotion} style={{ flex: 1 }}>
+            <View
+              style={[
+                styles.emptyAlbum,
+                {
+                  paddingHorizontal: r.padding,
+                  marginTop: r.s(r.isSmall ? 4 : 16),
+                },
+              ]}
+              accessible
+              accessibilityRole="text"
+              accessibilityLabel="Альбом пока пуст. Собери первое слово в Змейке — оно появится здесь"
             >
-              Собери первое слово в «Змейке»
-            </Text>
-            {category !== 'all' && (
-              <Text
-                style={{
-                  fontSize: r.s(r.isSmall ? 11 : 13),
-                  color: APP_THEME.textSecondary,
-                }}
-              >
-                — тогда оно появится здесь
+              {emptyAlbumSrc !== null && (
+                <Image
+                  source={emptyAlbumSrc}
+                  style={{
+                    width: r.s(r.isSmall ? 96 : 140),
+                    height: r.s(r.isSmall ? 96 : 140),
+                  }}
+                  resizeMode="contain"
+                />
+              )}
+              <Text style={[styles.emptyAlbumTitle, { fontSize: r.s(18) }]}>
+                Альбом пока пуст
               </Text>
-            )}
-          </View>
-        )}
-
-        <ScrollView
-          accessibilityLabel={`Сетка слов, ${words.length} карточек`}
-          contentContainerStyle={{
-            paddingHorizontal: r.padding,
-            paddingTop: SIZES.paddingSm,
-            paddingBottom: r.s(28),
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            gap,
-            alignContent: 'flex-start',
-          }}
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Категория ≠ all и ничего не собрано — вместо стены «?» баннер (C4) */}
-          {!(collected.length === 0 && category !== 'all') &&
-            words.map((w) => {
+              <Text style={[styles.emptyAlbumHint, { fontSize: r.s(13) }]}>
+                Собери первое слово в «Змейке» — оно появится здесь
+              </Text>
+              <TouchableOpacity
+                onPress={() => {
+                  playSfx('click');
+                  router.push('/snake');
+                }}
+                activeOpacity={0.85}
+                style={styles.emptyAlbumButton}
+                accessibilityRole="button"
+                accessibilityLabel="Играть в Змейку"
+              >
+                <Text style={[styles.emptyAlbumButtonText, { fontSize: r.s(15) }]}>
+                  Играть в Змейку
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </FadeIn>
+        ) : (
+          <ScrollView
+            accessibilityLabel={`Сетка слов, ${words.length} карточек`}
+            contentContainerStyle={{
+              paddingHorizontal: r.padding,
+              paddingTop: SIZES.paddingSm,
+              paddingBottom: r.s(28),
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              gap,
+              alignContent: 'flex-start',
+            }}
+            showsVerticalScrollIndicator={false}
+          >{words.map((w) => {
               const isCollected = collectedSet.has(w.word);
               return (
                 <TouchableOpacity
@@ -318,7 +333,8 @@ export default function WordAlbumScreen() {
                 </TouchableOpacity>
               );
             })}
-        </ScrollView>
+          </ScrollView>
+        )}
 
         {/* Вход в родительскую зону (и подсказка для взрослых) */}
         <TouchableOpacity
@@ -379,16 +395,36 @@ const styles = StyleSheet.create({
     padding: SIZES.paddingXs,
     ...SIZES.shadowSm,
   },
-  // Баннер пустого стейта (C4): 0 собранных — подсказка, где взять слова
-  emptyBanner: {
-    backgroundColor: APP_THEME.surface,
-    borderWidth: 2,
-    borderColor: APP_THEME.hairline,
-    borderRadius: SIZES.radiusLg,
+  // Пустой стейт альбома (F3): картинка + подсказка + кнопка «Играть в Змейку»
+  emptyAlbum: {
+    flex: 1,
     alignItems: 'center',
-    gap: SIZES.paddingXs,
-    paddingHorizontal: SIZES.paddingMd,
-    ...SIZES.shadowSm,
+    justifyContent: 'center',
+    padding: SIZES.paddingLg,
+  },
+  emptyAlbumTitle: {
+    fontWeight: 'bold',
+    color: APP_THEME.textPrimary,
+    marginTop: SIZES.paddingMd,
+  },
+  emptyAlbumHint: {
+    color: APP_THEME.textSecondary,
+    textAlign: 'center',
+    marginTop: 6,
+    paddingHorizontal: 16,
+    maxWidth: 420,
+  },
+  emptyAlbumButton: {
+    marginTop: 16,
+    paddingHorizontal: 24,
+    paddingVertical: 14,
+    borderRadius: SIZES.radiusRound,
+    backgroundColor: APP_THEME.accentGreen,
+    ...SIZES.shadowMd,
+  },
+  emptyAlbumButtonText: {
+    fontWeight: 'bold',
+    color: APP_THEME.textOnAccent,
   },
   parentsLink: {
     alignSelf: 'center',

@@ -4,6 +4,7 @@ import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import GradientBackground from '../components/GradientBackground';
 import Confetti from '../components/study/Confetti';
+import CelebrateIcon from '../components/CelebrateIcon';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
@@ -1339,7 +1340,15 @@ export default function MemoryScreen() {
                 },
               ]}
             >
-              <Text style={{ fontSize: r.s(r.isSmall ? 42 : 56), marginBottom: r.s(4) }}>🎉</Text>
+              {/* Победная картинка вместо эмодзи (часть G); эмодзи-фолбэк */}
+              <View style={{ marginBottom: r.s(4) }}>
+                <CelebrateIcon
+                  kind="popper"
+                  size={r.s(r.isSmall ? 52 : 64)}
+                  reduceMotion={reduceMotion}
+                  animate="pop"
+                />
+              </View>
               <Text
                 style={{
                   fontSize: r.s(r.isSmall ? 16 : 20),

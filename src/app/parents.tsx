@@ -10,6 +10,7 @@ import { useMusic } from '../contexts/MusicContext';
 import {
   View,
   Text,
+  Image,
   StyleSheet,
   SafeAreaView,
   TouchableOpacity,
@@ -19,6 +20,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { UI_ICONS, UI_ICONS_AVAILABLE } from '../utils/uiIcons';
 import {
   getSettings,
   saveSettings,
@@ -526,19 +528,19 @@ export default function ParentsScreen() {
             </View>
           </View>
 
-          {/* Сложность слов */}
-          <Text
-            style={[
-              styles.sectionTitle,
-              {
-                fontSize: sectionTitleSize,
-                marginTop: sectionMarginTop,
-                marginBottom: r.s(2),
-              },
-            ]}
-          >
-            📖 Сложность слов
-          </Text>
+          {/* Сложность слов: иконка альбома картинкой рядом с заголовком (P2) */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: sectionMarginTop, marginBottom: r.s(2) }}>
+            {UI_ICONS_AVAILABLE.album ? (
+              <Image
+                source={UI_ICONS.album}
+                style={{ width: r.s(18), height: r.s(18), borderRadius: 4 }}
+                resizeMode="contain"
+              />
+            ) : null}
+            <Text style={[styles.sectionTitle, { fontSize: sectionTitleSize }]}>
+              {UI_ICONS_AVAILABLE.album ? 'Сложность слов' : '📖 Сложность слов'}
+            </Text>
+          </View>
           <Text
             style={[
               styles.sectionHint,
@@ -737,8 +739,8 @@ export default function ParentsScreen() {
 
           {/* Подвал */}
           <Text style={[styles.aboutText, { fontSize: aboutTextSize, marginTop: r.s(24) }]}>
-            Азбука · v1.0{'\n'}
-            Обучение детей чтению в игровой форме
+            Буквоша · v1.0{'\n'}
+            От буквы к слову — играя!
           </Text>
         </ScrollView>
       </SafeAreaView>

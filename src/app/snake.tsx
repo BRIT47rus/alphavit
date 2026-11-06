@@ -25,6 +25,8 @@ import SnakeWinCard from '../components/snake/SnakeWinCard';
 import SnakeBonusModal from '../components/snake/SnakeBonusModal';
 import SnakeTopBar from '../components/snake/SnakeTopBar';
 import SnakeProgressRow from '../components/snake/SnakeProgressRow';
+import { WEATHER_ICONS, WEATHER_ICONS_AVAILABLE } from '../utils/weatherIcons';
+import { pickPrimary, pickVariant } from '../utils/pickVariant';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import {
@@ -620,7 +622,14 @@ const BONUS_SPAWN_DELAY_MS = 1500;
  *  погод — по уровню слов; спавн через 3 с) */
 const MAGIC_SPAWN_DELAY_MS = 3000;
 /** Этап 6: шанс погоды (появления 🌈) на раунд по уровню слов */
-const WEATHER_CHANCE_BY_LEVEL: Record<WordLevel, number> = { 1: 0.2, 2: 0.35, 3: 0.5 };
+const WEATHER_CHANCE_BY_LEVEL: Record<WordLevel, number> = {
+  // Волна 3F: в ~2 раза чаще (было 0.2/0.35/0.5); 100 % не даём — погода
+  // остаётся «событием». Первый раунд сессии погоды не получает,
+  // WEATHERS_BY_LEVEL и speedMultiplier не тронуты.
+  1: 0.4,
+  2: 0.55,
+  3: 0.7,
+};
 /** Этап 6: доступные погоды по уровню слов — простые → все шесть */
 const WEATHERS_BY_LEVEL: Record<WordLevel, SnakeWeatherKey[]> = {
   1: ['sunny', 'rain'],
@@ -1243,17 +1252,29 @@ function BackgroundFx({
   }));
 
   const cloudFont = Math.max(16, boardSize * 0.07);
+  // Декоративные облака — картинки из weatherIcons (фоновый декор, P1):
+  // варианты размешиваются при монтировании поля (pickVariant)
+  const cloud1Src = React.useState(() =>
+    WEATHER_ICONS_AVAILABLE.cloud ? pickVariant(WEATHER_ICONS.cloud) : null,
+  )[0];
+  const cloud2Src = React.useState(() =>
+    WEATHER_ICONS_AVAILABLE.cloud ? pickVariant(WEATHER_ICONS.cloud) : null,
+  )[0];
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       {smallWord && (
         <>
-          <Animated.Text style={[{ position: 'absolute', left: boardSize, top: boardSize * 0.1, fontSize: cloudFont }, cloud1Style]}>
-            ☁️
-          </Animated.Text>
-          <Animated.Text style={[{ position: 'absolute', left: boardSize, top: boardSize * 0.05, fontSize: cloudFont * 0.8 }, cloud2Style]}>
-            ☁️
-          </Animated.Text>
+          <Animated.View style={[{ position: 'absolute', left: boardSize, top: boardSize * 0.1, width: cloudFont, height: cloudFont }, cloud1Style]}>
+            {cloud1Src !== null && (
+              <Image source={cloud1Src} style={{ width: cloudFont, height: cloudFont }} resizeMode="contain" />
+            )}
+          </Animated.View>
+          <Animated.View style={[{ position: 'absolute', left: boardSize, top: boardSize * 0.05, width: cloudFont * 0.8, height: cloudFont * 0.8 }, cloud2Style]}>
+            {cloud2Src !== null && (
+              <Image source={cloud2Src} style={{ width: cloudFont * 0.8, height: cloudFont * 0.8 }} resizeMode="contain" />
+            )}
+          </Animated.View>
         </>
       )}
       <Animated.Text style={[{ position: 'absolute', fontSize: cloudFont * 0.75 }, flyStyle]}>
@@ -5131,10 +5152,15 @@ export default function SnakeScreen() {
           <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
         )}
 
-        {/* 3.7: звезда, летящая из карточки победы в чип ⭐ шапки */}
+        {/* 3.7: звезда, летящая из карточки победы в чип ⭐ шапки — картинка
+            вместо эмодзи (праздничный элемент, pickPrimary — стабильный вариант) */}
         {flyVisible && (
           <Animated.View pointerEvents="none" style={[styles.flyStar, flyStyle]}>
-            <Text style={{ fontSize: r.s(34) }}>⭐</Text>
+            <Image
+              source={pickPrimary(WEATHER_ICONS.star)}
+              style={{ width: r.s(34), height: r.s(34) }}
+              resizeMode="contain"
+            />
           </Animated.View>
         )}
 
@@ -5179,6 +5205,7 @@ export default function SnakeScreen() {
             wordLevel={wordLevel}
             wordsBonusStars={WORDS_BONUS_STARS}
             cardStyle={cardStyle}
+            reduceMotion={reduceMotion}
             onClose={() => {
               playSfx('click');
               setBonusModal(null);

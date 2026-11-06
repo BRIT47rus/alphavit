@@ -9,18 +9,25 @@ import { wordsForCategory } from '../data/snakeCategories';
 import { showRewardedAd } from '../utils/ads';
 import { showKidAlert } from '../utils/kidAlert';
 import { useResponsive } from '../utils/responsive';
+import { useReduceMotion } from '../utils/motion';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 
 import {
   View,
   Text,
+  Image,
   TouchableOpacity,
   StyleSheet,
   SafeAreaView,
   ScrollView,
   ActivityIndicator,
 } from 'react-native';
+import FadeIn from '../components/FadeIn';
+import CelebrateIcon from '../components/CelebrateIcon';
+import { EMPTY, EMPTY_AVAILABLE } from '../utils/emptyIllustrations';
+import { pickVariant } from '../utils/pickVariant';
+import { UI_ICONS, UI_ICONS_AVAILABLE } from '../utils/uiIcons';
 import {
   getStars,
   resetStars,
@@ -68,6 +75,13 @@ const RECORD_CARDS: {
 export default function TrophiesScreen() {
   const r = useResponsive();
   const router = useRouter();
+  const reduceMotion = useReduceMotion();
+
+  // Пустой стейт рекордов: вариант картинки фиксируется при монтировании
+  // и не пересчитывается на рендерах (правило F1).
+  const emptyTrophiesSrc = React.useState(() =>
+    EMPTY_AVAILABLE.trophies ? pickVariant(EMPTY.trophies) : null,
+  )[0];
 
   const [stars, setStars] = useState(0);
   const [streak, setStreak] = useState(0);
@@ -287,7 +301,16 @@ export default function TrophiesScreen() {
             ]}
           >
             <View style={styles.giftLeft}>
-              <Text style={{ fontSize: giftIconSize }}>📖</Text>
+              {/* Иконка альбома — картинка из uiIcons (P2, стабильный первый вариант) */}
+              {UI_ICONS_AVAILABLE.album ? (
+                <Image
+                  source={UI_ICONS.album}
+                  style={{ width: giftIconSize, height: giftIconSize, borderRadius: SIZES.radiusSm }}
+                  resizeMode="contain"
+                />
+              ) : (
+                <Text style={{ fontSize: giftIconSize }}>📖</Text>
+              )}
               <View style={{ marginLeft: r.s(12), flexShrink: 1 }}>
                 <Text style={[styles.giftTitle, { fontSize: giftTitleSize }]}>
                   Альбом слов
@@ -312,9 +335,23 @@ export default function TrophiesScreen() {
                 },
               ]}
             >
-              <Text style={[styles.giftButtonText, { fontSize: giftButtonTextSize }]}>
-                📖 Открыть
-              </Text>
+              {UI_ICONS_AVAILABLE.album ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Image
+                    source={UI_ICONS.album}
+                    style={{ width: r.s(16), height: r.s(16), borderRadius: SIZES.radiusSm, marginRight: 5 }}
+                    resizeMode="contain"
+                  />
+                  <Text style={[styles.giftButtonText, { fontSize: giftButtonTextSize }]}>
+                    {/* Иконка альбома картинкой — эмодзи из текста убран */}
+                    Открыть
+                  </Text>
+                </View>
+              ) : (
+                <Text style={[styles.giftButtonText, { fontSize: giftButtonTextSize }]}>
+                  📖 Открыть
+                </Text>
+              )}
             </View>
           </TouchableOpacity>
 
@@ -333,7 +370,18 @@ export default function TrophiesScreen() {
             ]}
           >
             <View style={styles.giftLeft}>
-              <Text style={{ fontSize: giftIconSize }}>{giftAvailable ? '🎁' : '🎉'}</Text>
+              {/* Получено — праздничная картинка (popper); не получено — 🎁:
+                  картинки-подарка нет, эмодзи остаётся */}
+              {giftAvailable ? (
+                <Text style={{ fontSize: giftIconSize }}>🎁</Text>
+              ) : (
+                <CelebrateIcon
+                  kind="popper"
+                  size={giftIconSize}
+                  reduceMotion={reduceMotion}
+                  animate="pop"
+                />
+              )}
               <View style={{ marginLeft: r.s(12), flexShrink: 1 }}>
                 <Text style={[styles.giftTitle, { fontSize: giftTitleSize }]}>
                   {giftAvailable ? 'Ежедневный подарок' : 'Подарок получен!'}
@@ -364,6 +412,18 @@ export default function TrophiesScreen() {
               >
                 {giftBusy ? (
                   <ActivityIndicator color={APP_THEME.surface} />
+                ) : UI_ICONS_AVAILABLE.ad ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Image
+                      source={UI_ICONS.ad}
+                      style={{ width: r.s(18), height: r.s(18), borderRadius: 4, marginRight: 6 }}
+                      resizeMode="contain"
+                    />
+                    <Text style={[styles.giftButtonText, { fontSize: giftButtonTextSize }]}>
+                      {/* Иконка видео картинкой (ui-icons, pickPrimary) */}
+                      Получить
+                    </Text>
+                  </View>
                 ) : (
                   <Text style={[styles.giftButtonText, { fontSize: giftButtonTextSize }]}>
                     🎬 Получить
@@ -514,20 +574,35 @@ export default function TrophiesScreen() {
               })}
             </View>
           ) : (
-            <View
-              style={[
-                styles.emptyRecords,
-                {
-                  paddingVertical: r.s(r.isSmall ? 12 : 16),
-                  borderRadius: recordCardRadius,
-                  marginBottom: statMarginBottom,
-                },
-              ]}
-            >
-              <Text style={[styles.emptyRecordsText, { fontSize: emptyTextSize }]}>
-                Играй — здесь появятся твои рекорды!
-              </Text>
-            </View>
+            <FadeIn reduceMotion={reduceMotion}>
+              <View
+                style={[
+                  styles.emptyRecords,
+                  {
+                    paddingVertical: r.s(r.isSmall ? 12 : 16),
+                    borderRadius: recordCardRadius,
+                    marginBottom: statMarginBottom,
+                  },
+                ]}
+              >
+                {emptyTrophiesSrc !== null && (
+                  <Image
+                    source={emptyTrophiesSrc}
+                    style={{
+                      width: r.s(120),
+                      height: r.s(120),
+                      opacity: 0.85,
+                      marginBottom: r.s(8),
+                      borderRadius: SIZES.radiusMd,
+                    }}
+                    resizeMode="contain"
+                  />
+                )}
+                <Text style={[styles.emptyRecordsText, { fontSize: emptyTextSize }]}>
+                  Играй — здесь появятся твои рекорды!
+                </Text>
+              </View>
+            </FadeIn>
           )}
 
           {/* Достижения */}
@@ -543,6 +618,24 @@ export default function TrophiesScreen() {
           >
             🎖️ Достижения
           </Text>
+          {/* Все достижения закрыты — баннер с картинкой над сеткой (правило F2) */}
+          {unlockedCount === 0 && EMPTY_AVAILABLE.records && (
+            <FadeIn reduceMotion={reduceMotion} style={{ alignItems: 'center', marginBottom: r.s(8) }}>
+              <Image
+                source={pickVariant(EMPTY.records)}
+                style={{
+                  width: r.s(80),
+                  height: r.s(80),
+                  opacity: 0.8,
+                  borderRadius: SIZES.radiusMd,
+                }}
+                resizeMode="contain"
+              />
+              <Text style={[styles.sectionSubtitle, { fontSize: r.s(12), marginTop: 4 }]}>
+                Собери все достижения — они появятся здесь!
+              </Text>
+            </FadeIn>
+          )}
           <View style={styles.achievementsGrid}>
             {ACHIEVEMENTS.map((a) => {
               const isUnlocked = unlocked.has(a.id);
@@ -707,6 +800,11 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontWeight: 'bold',
     color: APP_THEME.textPrimary,
+  },
+  sectionSubtitle: {
+    color: APP_THEME.textSecondary,
+    textAlign: 'center',
+    paddingHorizontal: SIZES.paddingLg,
   },
 
   // ─── Рекорды ──────────────────────────────────────────

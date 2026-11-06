@@ -5,6 +5,7 @@ import { useResponsive } from '../../utils/responsive';
 import { APP_THEME } from '../../utils/theme';
 import { SNAKE_STYLES as styles } from './snakeStyles';
 import WordLetter from './WordLetter';
+import WeatherParticle from '../weather/WeatherParticle';
 import type { GameWord } from '../../data/snakeWords';
 import type { SnakeWeather } from '../../data/snakeWeather';
 
@@ -40,19 +41,14 @@ export default function SnakeWinCard({
       accessibilityLabel="Следующее слово"
     >
       <Animated.View ref={cardViewRef} style={[styles.card, cardStyle]}>
-        {/* Этап 5: след погоды на карточке победы — маленький уголок */}
+        {/* Этап 5: след погоды на карточке победы — маленький уголок;
+            картинный погодный глиф с эмодзи-фолбэком (часть H) */}
         {weather && (
-          <Text
-            style={{
-              position: 'absolute',
-              top: r.s(8),
-              right: r.s(10),
-              fontSize: r.s(28),
-              opacity: 0.6,
-            }}
+          <View
+            style={{ position: 'absolute', top: r.s(8), right: r.s(10), opacity: 0.6 }}
           >
-            {weather.emoji}
-          </Text>
+            <WeatherParticle emoji={weather.emoji} size={r.s(28)} />
+          </View>
         )}
         <Image source={targetWord.image} style={{ width: imageSize, height: imageSize }} resizeMode="contain" />
         {/* 2.9: слово целиком — КРУПНЫЕ буквы, каждая вылетает пружиной

@@ -21,9 +21,14 @@ import Reanimated, {
   useAnimatedStyle,
   withSpring,
   withTiming,
+  withRepeat,
   interpolate,
   Easing,
 } from 'react-native-reanimated';
+import { MENU_DECOR, MENU_DECOR_AVAILABLE } from '../utils/menuDecor';
+import { pickVariant, pickPrimary } from '../utils/pickVariant';
+import { UI_ICONS, UI_ICONS_AVAILABLE } from '../utils/uiIcons';
+import { CATEGORY_ICONS } from '../utils/categoryIcons';
 
 import {
   View,
@@ -62,7 +67,7 @@ const GAMES: GameEntry[] = [
     id: 'study',
     title: 'Алфавит',
     emoji: '📚',
-    logo: require('../../assets/images/logos/study.jpg'),
+    logo: require('../../assets/images/logos/webp/study.webp'),
     color: APP_THEME.accentBlue,
     route: '/study',
   },
@@ -70,7 +75,7 @@ const GAMES: GameEntry[] = [
     id: 'bubbles',
     title: 'Шарики',
     emoji: '🫧',
-    logo: require('../../assets/images/logos/bubbles-logo.jpg'),
+    logo: require('../../assets/images/logos/webp/bubbles-logo.webp'),
     color: APP_THEME.accentPurple,
     route: '/bubbles',
   },
@@ -78,7 +83,7 @@ const GAMES: GameEntry[] = [
     id: 'match3',
     title: '3 в ряд',
     emoji: '💎',
-    logo: require('../../assets/images/logos/match3-logo.jpg'),
+    logo: require('../../assets/images/logos/webp/match3-logo.webp'),
     color: APP_THEME.accentCyan,
     route: '/match3',
   },
@@ -86,6 +91,7 @@ const GAMES: GameEntry[] = [
     id: 'game',
     title: 'Найди букву',
     emoji: '🎮',
+    logo: require('../../assets/images/logos/webp/game.webp'),
     color: APP_THEME.accentRed,
     route: '/game',
   },
@@ -93,7 +99,7 @@ const GAMES: GameEntry[] = [
     id: 'build-word',
     title: 'Собери слово',
     emoji: '🧱',
-    logo: require('../../assets/images/logos/build-word.jpg'),
+    logo: require('../../assets/images/logos/webp/build-word.webp'),
     color: APP_THEME.accentDeepOrange,
     route: '/build-word',
   },
@@ -101,7 +107,7 @@ const GAMES: GameEntry[] = [
     id: 'build-sentence',
     title: 'Собери предложение',
     emoji: '📝',
-    logo: require('../../assets/images/logos/build-sentence.png'),
+    logo: require('../../assets/images/logos/webp/build-sentence.webp'),
     color: APP_THEME.accentTangerine,
     route: '/build-sentence',
   },
@@ -109,7 +115,7 @@ const GAMES: GameEntry[] = [
     id: 'missing-letter',
     title: 'Буква потерялась',
     emoji: '❓',
-    logo: require('../../assets/images/logos/missing-letter-logo.jpeg'),
+    logo: require('../../assets/images/logos/webp/missing-letter-logo.webp'),
     color: APP_THEME.danger,
     route: '/missing-letter',
   },
@@ -117,7 +123,7 @@ const GAMES: GameEntry[] = [
     id: 'memory',
     title: 'Мемори',
     emoji: '🎴',
-    logo: require('../../assets/images/logos/memory-logo.jpeg'),
+    logo: require('../../assets/images/logos/webp/memory-logo.webp'),
     color: APP_THEME.accentViolet,
     route: '/memory',
   },
@@ -125,7 +131,7 @@ const GAMES: GameEntry[] = [
     id: 'trace-letter',
     title: 'Обведи букву',
     emoji: '✏️',
-    logo: require('../../assets/images/logos/trace-letter.jpg'),
+    logo: require('../../assets/images/logos/webp/trace-letter.webp'),
     color: APP_THEME.accentEmerald,
     route: '/trace-letter',
   },
@@ -133,7 +139,7 @@ const GAMES: GameEntry[] = [
     id: 'snake',
     title: 'Змейка',
     emoji: '🐍',
-    logo: require('../../assets/images/logos/snake.jpg'),
+    logo: require('../../assets/images/logos/webp/snake.webp'),
     color: APP_THEME.accentSeaGreen,
     route: '/snake',
   },
@@ -141,7 +147,7 @@ const GAMES: GameEntry[] = [
     id: 'mosaic',
     title: 'Мозаика',
     emoji: '🧩',
-    logo: require('../../assets/images/logos/mosaic.jpg'),
+    logo: require('../../assets/images/logos/webp/mosaic.webp'),
     color: APP_THEME.accentIndigo,
     route: '/mosaic',
   },
@@ -149,7 +155,7 @@ const GAMES: GameEntry[] = [
     id: 'zaitsev-cubes',
     title: 'Кубики Зайцева',
     emoji: '🎲',
-    logo: require('../../assets/images/logos/zaitsev.jpg'),
+    logo: require('../../assets/images/logos/webp/zaitsev.webp'),
     color: APP_THEME.accentAmber,
     route: '/zaitsev-cubes',
   },
@@ -197,12 +203,13 @@ const CATEGORY_BORDER: Record<string, string> = {
 // Категория без списка игр (у нас одна — «Трофеи») — золотая
 const CATEGORY_FALLBACK_BORDER = APP_THEME.accentGold;
 
-// Логотипы карточек категорий (принцип GameEntry.logo: нет файла — эмодзи-фолбэк)
+// Логотипы карточек категорий (categoryIcons.ts: тот же арт из print-исходников,
+// webp ~3× меньше; нет файла — эмодзи-фолбэк)
 const CATEGORY_LOGOS: Record<string, number | undefined> = {
-  Учимся: require('../../assets/images/logos/category-study.jpg'),
-  Играем: require('../../assets/images/logos/category-play.jpg'),
-  Читаем: require('../../assets/images/logos/category-read.jpg'),
-  Трофеи: require('../../assets/images/logos/category-trophies.jpg'),
+  Учимся: CATEGORY_ICONS.study,
+  Играем: CATEGORY_ICONS.play,
+  Читаем: CATEGORY_ICONS.read,
+  Трофеи: CATEGORY_ICONS.trophies,
 };
 
 // ─── Маппинг рекордов для игр ───────────────────────────
@@ -363,7 +370,8 @@ function GameButton({
                   right: SIZES.paddingSm,
                   bottom: Math.round(height * 0.06),
                   fontSize: textSize,
-                  textAlign: 'center',
+                  // Подпись слева внизу, отступы не трогаем (крупный шрифт ребёнку)
+                  textAlign: 'left',
                   opacity: isLocked ? 0.5 : 1,
                 },
               ]}
@@ -399,7 +407,20 @@ function GameButton({
             >
               {game.emoji}
             </Text>
-            <Text style={[styles.buttonText, { fontSize: textSize }]}>
+            {/* Подпись слева внизу — та же раскладка, что у кнопок с логотипом */}
+            <Text
+              style={[
+                styles.buttonText,
+                {
+                  fontSize: textSize,
+                  alignSelf: 'flex-start',
+                  marginTop: 'auto',
+                  paddingHorizontal: SIZES.paddingSm,
+                  textAlign: 'left',
+                  opacity: isLocked ? 0.5 : 1,
+                },
+              ]}
+            >
               {game.title}
             </Text>
           </>
@@ -458,11 +479,11 @@ function CategoryButton({
     ? Math.round(72 * webScale)
     : Math.round((isSmall ? 44 : isTablet ? 64 : 54) * rsScale);
   const labelSize = isWeb
-    ? Math.round(20 * webScale)
-    : Math.round((isSmall ? 14 : 18) * rsScale);
+    ? Math.round(26 * webScale)
+    : Math.round((isSmall ? 18 : 22) * rsScale);
   const countSize = isWeb
-    ? Math.round(14 * webScale)
-    : Math.round((isSmall ? 11 : 13) * rsScale);
+    ? Math.round(16 * webScale)
+    : Math.round((isSmall ? 13 : 15) * rsScale);
   const badgeTextSize = isWeb ? Math.round(16 * webScale) : Math.round(11 * rsScale);
 
   return (
@@ -511,18 +532,18 @@ function CategoryButton({
                 borderBottomRightRadius: SIZES.radiusXl,
               }}
             />
-            {/* Подпись поверх картинки */}
+            {/* Подпись поверх картинки — слева внизу, крупный шрифт */}
             <Text
               style={[
                 {
                   position: 'absolute',
-                  left: SIZES.paddingSm,
-                  right: SIZES.paddingSm,
+                  left: SIZES.paddingMd,
+                  right: SIZES.paddingMd,
                   bottom: SIZES.paddingMd,
                   fontSize: labelSize,
                   fontWeight: 'bold',
                   color: APP_THEME.surface,
-                  textAlign: 'center',
+                  textAlign: 'left',
                 },
                 textShadowStyle(0, 1, 3, APP_THEME.overlayDeep),
               ]}
@@ -534,26 +555,35 @@ function CategoryButton({
           <>
             {/* Иконка: эмодзи-фолбэк (логотипа нет) */}
             <Text style={{ fontSize: emojiSize }}>{category.emoji}</Text>
-            <Text
-              style={{
-                fontSize: labelSize,
-                fontWeight: 'bold',
-                color: APP_THEME.textPrimary,
-                marginTop: labelSize * 0.2,
-              }}
-            >
-              {category.label}
-            </Text>
-            {category.gameIds.length > 0 && (
-              <Text style={{ fontSize: countSize, color: APP_THEME.textSecondary, marginTop: 2 }}>
-                {category.gameIds.length}{' '}
-                {category.gameIds.length === 1
-                  ? 'игра'
-                  : category.gameIds.length < 5
-                    ? 'игры'
-                    : 'игр'}
+            {/* Подпись + счётчик — внизу слева, как у карточек с логотипом */}
+            <View style={styles.categoryFallbackLabel}>
+              <Text
+                style={{
+                  fontSize: labelSize,
+                  fontWeight: 'bold',
+                  color: APP_THEME.textPrimary,
+                  textAlign: 'left',
+                }}
+              >
+                {category.label}
               </Text>
-            )}
+              {category.gameIds.length > 0 && (
+                <Text
+                  style={{
+                    fontSize: countSize,
+                    color: APP_THEME.textSecondary,
+                    textAlign: 'left',
+                  }}
+                >
+                  {category.gameIds.length}{' '}
+                  {category.gameIds.length === 1
+                    ? 'игра'
+                    : category.gameIds.length < 5
+                      ? 'игры'
+                      : 'игр'}
+                </Text>
+              )}
+            </View>
           </>
         )}
         {category.showGiftBadge && (
@@ -565,6 +595,111 @@ function CategoryButton({
     </Reanimated.View>
   );
 }
+
+// ─── Фоновый декор главного экрана (часть D) ────────────
+// Облако/солнце/звёзды — webp-иллюстрации из menuDecor, мягкие (0.15–0.18)
+// поверх градиента и пузырьков, под контентом. Варианты облака и звёзд
+// фиксируются на монтирование (pickVariant в useState — при каждом заходе
+// в меню могут быть разными), солнце — без вариантов. «Уменьшить движение»:
+// всё статично, значения сразу в конечном состоянии.
+const BackgroundDecor = React.memo(function BackgroundDecor({
+  width,
+  height,
+  reduceMotion,
+}: {
+  width: number;
+  height: number;
+  reduceMotion: boolean;
+}) {
+  // Случайные варианты, зафиксированные на монтирование компонента
+  const cloudSrc = React.useState(() =>
+    MENU_DECOR_AVAILABLE.cloud ? pickVariant(MENU_DECOR.cloud) : null,
+  )[0];
+  const starsSrc = React.useState(() =>
+    MENU_DECOR_AVAILABLE.stars ? pickVariant(MENU_DECOR.stars) : null,
+  )[0];
+
+  const cloudDrift = useSharedValue(0);
+  const sunPulse = useSharedValue(1);
+  const starsTwinkle = useSharedValue(0.2);
+
+  React.useEffect(() => {
+    if (reduceMotion) {
+      cloudDrift.value = 0;
+      sunPulse.value = 1;
+      starsTwinkle.value = 0.2;
+      return;
+    }
+    cloudDrift.value = withRepeat(
+      withTiming(1, { duration: 8000, easing: Easing.inOut(Easing.quad) }),
+      -1,
+      true,
+    );
+    sunPulse.value = withRepeat(
+      withTiming(1.06, { duration: 4000, easing: Easing.inOut(Easing.quad) }),
+      -1,
+      true,
+    );
+    starsTwinkle.value = withRepeat(
+      withTiming(0.35, { duration: 3000, easing: Easing.inOut(Easing.quad) }),
+      -1,
+      true,
+    );
+  }, [reduceMotion, cloudDrift, sunPulse, starsTwinkle]);
+
+  const cloudStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: interpolate(cloudDrift.value, [0, 1], [-15, 15]) }],
+  }));
+  const sunStyle = useAnimatedStyle(() => ({ transform: [{ scale: sunPulse.value }] }));
+  const starsStyle = useAnimatedStyle(() => ({ opacity: starsTwinkle.value }));
+
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {cloudSrc !== null && (
+        <Reanimated.View
+          style={[
+            { position: 'absolute', left: -width * 0.05, top: height * 0.08, opacity: 0.18 },
+            cloudStyle,
+          ]}
+        >
+          <Image
+            source={cloudSrc}
+            style={{ width: width * 0.28, height: width * 0.28 }}
+            resizeMode="contain"
+          />
+        </Reanimated.View>
+      )}
+      {MENU_DECOR_AVAILABLE.sun && (
+        <Reanimated.View
+          style={[
+            { position: 'absolute', right: -width * 0.02, top: height * 0.03, opacity: 0.15 },
+            sunStyle,
+          ]}
+        >
+          <Image
+            source={MENU_DECOR.sun}
+            style={{ width: width * 0.18, height: width * 0.18 }}
+            resizeMode="contain"
+          />
+        </Reanimated.View>
+      )}
+      {starsSrc !== null && (
+        <Reanimated.View
+          style={[
+            { position: 'absolute', left: width * 0.02, bottom: height * 0.06 },
+            starsStyle,
+          ]}
+        >
+          <Image
+            source={starsSrc}
+            style={{ width: width * 0.15, height: width * 0.15 }}
+            resizeMode="contain"
+          />
+        </Reanimated.View>
+      )}
+    </View>
+  );
+});
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -635,7 +770,7 @@ export default function HomeScreen() {
 
   const buttonEmojiSize = r.isWeb ? Math.round(52 * webScale) : r.s(r.isSmall ? 22 : 28);
 
-  const buttonTextSize = r.isWeb ? Math.round(16 * webScale) : r.s(r.isSmall ? 9 : 10.5);
+  const buttonTextSize = r.isWeb ? Math.round(20 * webScale) : r.s(r.isSmall ? 12 : 14);
 
   // Шапка
   const headerEmojiSize = r.isWeb ? Math.round(56 * webScale) : r.s(r.isSmall ? 28 : 36);
@@ -1114,6 +1249,7 @@ export default function HomeScreen() {
 
   return (
     <GradientBackground>
+      <BackgroundDecor width={r.width} height={r.height} reduceMotion={reduceMotion} />
       <SafeAreaView style={styles.safeArea}>
         <ScrollView
           contentContainerStyle={[
@@ -1134,14 +1270,22 @@ export default function HomeScreen() {
               },
             ]}
           >
-            <Text
-              style={[styles.emoji, { fontSize: headerEmojiSize, marginRight: headerGapSmall }]}
-            >
-              🎈
-            </Text>
+            {/* Логотип приложения (прозрачная webp-копия исходника — рисуется на градиенте) */}
+            <Image
+              source={require('../../assets/images/logos/webp/main-logo-splash.webp')}
+              style={{
+                width: headerEmojiSize * 1.6,
+                height: headerEmojiSize * 1.6,
+                marginRight: headerGapSmall,
+              }}
+              resizeMode="contain"
+              accessibilityIgnoresInvertColors
+            />
             <View style={{ marginRight: headerGapSmall }}>
-              <Text style={[styles.title, { fontSize: titleSize }]}>Азбука</Text>
-              <Text style={[styles.subtitle, { fontSize: subtitleSize }]}>Учим буквы вместе!</Text>
+              <Text style={[styles.title, { fontSize: titleSize }]}>Буквоша</Text>
+              <Text style={[styles.subtitle, { fontSize: subtitleSize }]}>
+                От буквы к слову — играя!
+              </Text>
             </View>
 
             {/* Бейдж звёзд — с bounce-анимацией при изменении */}
@@ -1192,7 +1336,16 @@ export default function HomeScreen() {
                 {adBusy ? (
                   <ActivityIndicator color={APP_THEME.surface} size="small" />
                 ) : adRewardAvailable ? (
-                  <Text style={{ fontSize: actionIconSize }}>🎬</Text>
+                  UI_ICONS_AVAILABLE.ad ? (
+                    <Image
+                      source={pickPrimary(UI_ICONS.ad)}
+                      style={{ width: '100%', height: '100%', borderRadius: actionButtonRadius }}
+                      resizeMode="cover"
+                      accessibilityIgnoresInvertColors
+                    />
+                  ) : (
+                    <Text style={{ fontSize: actionIconSize }}>🎬</Text>
+                  )
                 ) : (
                   <Text
                     style={{
@@ -1223,7 +1376,16 @@ export default function HomeScreen() {
               accessibilityRole="button"
               accessibilityLabel="Настройки для родителей"
             >
-              <Text style={{ fontSize: actionIconSize }}>⚙️</Text>
+              {UI_ICONS_AVAILABLE.settings ? (
+                <Image
+                  source={pickPrimary(UI_ICONS.settings)}
+                  style={{ width: '100%', height: '100%', borderRadius: actionButtonRadius }}
+                  resizeMode="cover"
+                  accessibilityIgnoresInvertColors
+                />
+              ) : (
+                <Text style={{ fontSize: actionIconSize }}>⚙️</Text>
+              )}
             </TouchableOpacity>
 
             {/* Музыка всего приложения — та же кнопка, что в шапках игр */}
@@ -1351,7 +1513,20 @@ export default function HomeScreen() {
                     <ActivityIndicator color={APP_THEME.surface} />
                   ) : (
                     <>
-                      <Text style={styles.modalDoubleEmoji}>🎬</Text>
+                      {UI_ICONS_AVAILABLE.ad ? (
+                        <Image
+                          source={pickPrimary(UI_ICONS.ad)}
+                          style={{
+                            width: 24,
+                            height: 24,
+                            borderRadius: SIZES.radiusSm,
+                            marginRight: 8,
+                          }}
+                          resizeMode="cover"
+                        />
+                      ) : (
+                        <Text style={styles.modalDoubleEmoji}>🎬</Text>
+                      )}
                       <Text style={styles.modalDoubleText}>
                         Посмотреть — получить +{streakModal.reward * 2} ⭐
                       </Text>
@@ -1408,7 +1583,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emoji: {},
   title: {
     fontWeight: 'bold',
     color: APP_THEME.textPrimary,
@@ -1477,6 +1651,11 @@ const styles = StyleSheet.create({
     ...SIZES.shadowMd,
     position: 'relative',
   },
+  // Подпись фолбэк-карточки (без логотипа): внизу слева, отступы карточки сохранены
+  categoryFallbackLabel: {
+    alignSelf: 'stretch',
+    marginTop: 'auto',
+  },
   // Уровень 2: шапка категории + сетка игр, заполняющая остаток высоты
   gamesWrap: {
     flex: 1,
@@ -1511,7 +1690,7 @@ const styles = StyleSheet.create({
   buttonText: {
     fontWeight: 'bold',
     color: APP_THEME.surface,
-    textAlign: 'center',
+    textAlign: 'left',
   },
   lockBadge: {
     position: 'absolute',

@@ -16,6 +16,7 @@ import { router, useFocusEffect } from 'expo-router';
 import {
   View,
   Text,
+  Image,
   TouchableOpacity,
   StyleSheet,
   SafeAreaView,
@@ -31,6 +32,9 @@ import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { playSfx, playActionSound, stopActionSound } from '../utils/sounds';
 import { getBestScores, getStars } from '../utils/storage';
+import { UI_ICONS, UI_ICONS_AVAILABLE } from '../utils/uiIcons';
+import { WEATHER_ICONS, WEATHER_ICONS_AVAILABLE } from '../utils/weatherIcons';
+import { pickPrimary } from '../utils/pickVariant';
 import {
   SNAKE_BADGES,
 } from '../data/snakeBadges';
@@ -290,7 +294,17 @@ export default function ParentZoneScreen() {
               accessibilityLabel="Звёздочка"
               accessibilityHint={`Нажми ${UNLOCK_TAPS} раза, чтобы открыть настройки`}
             >
-              <Text style={{ fontSize: r.s(76) }}>⭐</Text>
+              {/* Звезда входа — картинка из weatherIcons (pickPrimary, стабильный
+                  вариант); файла нет — эмодзи-фолбэк */}
+              {WEATHER_ICONS_AVAILABLE.star ? (
+                <Image
+                  source={pickPrimary(WEATHER_ICONS.star)}
+                  style={{ width: r.s(76), height: r.s(76) }}
+                  resizeMode="contain"
+                />
+              ) : (
+                <Text style={{ fontSize: r.s(76) }}>⭐</Text>
+              )}
             </TouchableOpacity>
             <View style={styles.dotsRow}>
               {Array.from({ length: UNLOCK_TAPS }, (_, i) => (
@@ -502,9 +516,18 @@ export default function ParentZoneScreen() {
               accessibilityRole="button"
               accessibilityLabel="Открыть альбом слов"
             >
-              <Text style={{ fontSize: bodySize, color: APP_THEME.accentBlue, fontWeight: 'bold' }}>
-                📖 Открыть альбом слов
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                {UI_ICONS_AVAILABLE.album && (
+                  <Image
+                    source={UI_ICONS.album}
+                    style={{ width: r.s(16), height: r.s(16), borderRadius: 4, marginRight: 5 }}
+                    resizeMode="contain"
+                  />
+                )}
+                <Text style={{ fontSize: bodySize, color: APP_THEME.accentBlue, fontWeight: 'bold' }}>
+                  {UI_ICONS_AVAILABLE.album ? 'Открыть альбом слов' : '📖 Открыть альбом слов'}
+                </Text>
+              </View>
             </TouchableOpacity>
           </ScrollView>
         )}

@@ -1,10 +1,11 @@
-import { Text, TouchableOpacity } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 import Animated, { type AnimatedStyle } from 'react-native-reanimated';
 import { useResponsive } from '../../utils/responsive';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
 import { SNAKE_STYLES as styles } from './snakeStyles';
 import type { ViewStyle } from 'react-native';
+import CelebrateIcon from '../CelebrateIcon';
 
 /**
  * 1.5/3.1 Модалка наград — поверх карточки победы, тап = закрыть:
@@ -15,12 +16,15 @@ export default function SnakeBonusModal({
   wordLevel,
   wordsBonusStars,
   cardStyle,
+  reduceMotion,
   onClose,
 }: {
   kind: 'words' | 'level';
   wordLevel: number;
   wordsBonusStars: number;
   cardStyle: AnimatedStyle<ViewStyle>;
+  /** «Уменьшить движение» из экрана: CelebrateIcon без pop-анимации */
+  reduceMotion?: boolean;
   onClose: () => void;
 }) {
   const r = useResponsive();
@@ -34,7 +38,20 @@ export default function SnakeBonusModal({
       accessibilityLabel="Закрыть награду"
     >
       <Animated.View style={[styles.card, cardStyle]}>
-        <Text style={{ fontSize: r.s(64) }}>{kind === 'level' ? '🚀' : '🎉'}</Text>
+        {/* Праздничная картинка вместо эмодзи (часть 1.6); для «Уровень N»
+            картинки-ракеты нет — эмодзи остаётся */}
+        {kind !== 'level' ? (
+          <View style={{ marginBottom: SIZES.paddingXs }}>
+            <CelebrateIcon
+              kind="popper"
+              size={r.s(64)}
+              reduceMotion={reduceMotion ?? false}
+              animate="pop"
+            />
+          </View>
+        ) : (
+          <Text style={{ fontSize: r.s(64) }}>🚀</Text>
+        )}
         <Text
           style={{
             fontSize: r.s(26),

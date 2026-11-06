@@ -137,7 +137,7 @@ export default function RootLayout() {
     <>
       {/* Заголовок вкладки для веба. Без него шаблон страницы отдаёт пустой <title>. */}
       <Head>
-        <title>Азбука — учим буквы</title>
+        <title>Буквоша — от буквы к слову, играя</title>
       </Head>
       <MusicProvider>
         {booted ? (

@@ -152,6 +152,35 @@ export function buildWeatherField(
     });
   };
 
+  /**
+   * Капля-стикер (💧/💦 → weather-drop, волна 3 по запросу владельца):
+   * добавляется К СТРУЯМ, не вместо. Рендерится глифом через
+   * WeatherParticle; картинка крупнее эмодзи-кегля (IMAGE_SCALE в слое).
+   */
+  const addDropGlyph = (opts: { count: number; dur: [number, number] }) => {
+    for (let i = 0; i < Math.round(opts.count * density); i++) {
+      const near = r() > 0.45;
+      fall.push({
+        id: fall.length,
+        kind: 'glyph',
+        x: rnd(r, 0, Math.max(1, fieldW)),
+        w: 0,
+        h: 0,
+        fontSize: s(rnd(r, 13, 21)),
+        glyph: pick(r, ['💧', '💦']),
+        color: APP_THEME.surface,
+        travelY: pathY,
+        dur: rnd(r, opts.dur[0], opts.dur[1]),
+        phase: r(),
+        sway: s(rnd(r, 2, 8)),
+        swayCycles: rnd(r, 0.4, 1),
+        spin: 0,
+        drift: 0.9,
+        opacity: near ? rnd(r, 0.85, 1) : rnd(r, 0.5, 0.75),
+      });
+    }
+  };
+
   const addFlake = (glyph?: string) => {
     const near = r() > 0.5;
     fall.push({
@@ -220,6 +249,8 @@ export function buildWeatherField(
           dur: [700, 1300],
         });
       }
+      // Капли-стикеры к струям (волна 3B, по запросу владельца)
+      addDropGlyph({ count: 7, dur: [900, 1500] });
       return { fall, twinkle, fog, wind: 0.5 };
     }
     case 'storm': {
@@ -227,6 +258,8 @@ export function buildWeatherField(
       for (let i = 0; i < n; i++) {
         addDrop({ color: APP_THEME.stormDrop, dur: [520, 900], drift: 1.15, opacity: 0.9 });
       }
+      // Капли-стикеры к струям (волна 3B); в шторм их чуть меньше и они быстрее
+      addDropGlyph({ count: 5, dur: [600, 1000] });
       return { fall, twinkle, fog, wind: 1 };
     }
     case 'snow': {

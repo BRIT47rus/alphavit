@@ -1,5 +1,11 @@
 import React, { useEffect, useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import {
+  Image,
+  StyleSheet,
+  Text,
+  View,
+  type ImageStyle,
+} from 'react-native';
 import Animated, {
   Easing,
   Extrapolation,
@@ -13,12 +19,21 @@ import Animated, {
   withSequence,
   withTiming,
   type SharedValue,
-} from 'react-native-reanimated';
-import { APP_THEME } from '../../utils/theme';
+} from 'react-native-reanimated';import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
+import { hasWeatherImage, WEATHER_ICONS, WEATHER_ICONS_AVAILABLE } from '../../utils/weatherIcons';
+import { pickVariant } from '../../utils/pickVariant';
 import type { Weather } from '../../data/bubbles';
 import { buildWeatherField, type FallFx, type FogFx, type TwinkleFx } from './weatherField';
 import RainbowArc from './RainbowArc';
+import WeatherParticle from '../weather/WeatherParticle';
+
+/**
+ * Размеры частиц-картинок (волна 3C): эмодзи-кегель мал для стикера, поэтому
+ * картинные глифы рисуются в 1.5× от прежнего fontSize. Эмодзи-fallback
+ * остаётся в исходном кегле (уменьшение «только для картинок»).
+ */
+const IMAGE_SCALE = 1.5;
 
 /**
  * Слой погоды на Reanimated 4.
@@ -134,12 +149,18 @@ const FallParticle = React.memo(function FallParticle({
   });
 
   if (fx.kind === 'glyph') {
+    const rawSize = fx.fontSize ?? 16;
+    // Только для картинок (C): стикер в 1.5× крупнее эмодзи-кегля;
+    // эмодзи-фолбэк — в исходном кегле
+    const size = hasWeatherImage(fx.glyph ?? '') ? rawSize * IMAGE_SCALE : rawSize;
+    // Погодная картинка (частица H): снежинки/листья — webp с размешиванием;
+    // нет маппинга — эмодзи-фолбэк с тем же кеглем
     return (
-      <Animated.Text
-        style={[styles.fall, { left: fx.x, top: FALL_TOP, fontSize: fx.fontSize ?? 16 }, style]}
+      <Animated.View
+        style={[styles.fall, { left: fx.x, top: FALL_TOP, width: size, height: size }, style]}
       >
-        {fx.glyph}
-      </Animated.Text>
+        <WeatherParticle emoji={fx.glyph ?? ''} size={size} />
+      </Animated.View>
     );
   }
 
@@ -161,6 +182,10 @@ const FallParticle = React.memo(function FallParticle({
       ]}
     />
   );
+  // Волна 3D/B: в bubbles дождь/гроза — ПОЛОСКИ-СТРУИ из weatherField.ts
+  // (rainDrop/stormDrop) + добавленные капли-стикеры 💧/💦 (glyph →
+  // weather-drop, крупнее эмодзи-кегля). В snake капли 💧 — тоже
+  // картинки из weather-drop.
 });
 
 const Twinkle = React.memo(function Twinkle({ fx, reduceMotion }: { fx: TwinkleFx; reduceMotion: boolean }) {
@@ -179,10 +204,14 @@ const Twinkle = React.memo(function Twinkle({ fx, reduceMotion }: { fx: TwinkleF
   });
 
   if (fx.sparkle) {
+    const rawSize = fx.fontSize ?? 14;
+    const size = hasWeatherImage('✨') ? rawSize * IMAGE_SCALE : rawSize;
     return (
-      <Animated.Text style={[styles.fall, { left: fx.x, top: fx.y, fontSize: fx.fontSize ?? 14 }, style]}>
-        ✨
-      </Animated.Text>
+      <Animated.View
+        style={[styles.fall, { left: fx.x, top: fx.y, width: size, height: size }, style]}
+      >
+        <WeatherParticle emoji="✨" size={size} />
+      </Animated.View>
     );
   }
   return (
@@ -313,7 +342,9 @@ const SunFx = React.memo(function SunFx({ s, reduceMotion }: { s: (n: number) =>
           />
         ))}
       </Animated.View>
-      <Animated.Text style={[styles.sunCore, { fontSize: core }, emojiStyle]}>☀️</Animated.Text>
+      <Animated.View style={[styles.sunCore, { width: core, height: core }, emojiStyle]}>
+        <WeatherParticle emoji="☀️" size={core} />
+      </Animated.View>
     </View>
   );
 });
@@ -352,25 +383,50 @@ const MoonFx = React.memo(function MoonFx({ s, reduceMotion }: { s: (n: number) 
           haloStyle,
         ]}
       />
-      <Animated.Text style={[styles.sunCore, { fontSize: core }]}>🌙</Animated.Text>
+      <Animated.View style={[styles.sunCore, { width: core, height: core }]}>
+        <WeatherParticle emoji="🌙" size={core} />
+      </Animated.View>
     </View>
+  );
+});
+
+/** Картинка молнии (волна 3E): источник фиксируется на монтирование
+ * (useState + pickVariant). Рендерится как ребёнок StormFlash — появляется и
+ * гаснет вместе со вспышкой, без собственного таймера. SVG StormFlash не
+ * тронут, частота вспышек не менялась. */
+const LightningBolt = React.memo(function LightningBolt({
+  size,
+  style,
+}: {
+  size: number;
+  style?: ImageStyle;
+}) {
+  const src = React.useState(() =>
+    WEATHER_ICONS_AVAILABLE.lightning ? pickVariant(WEATHER_ICONS.lightning) : null,
+  )[0];
+  if (src === null) return null;
+  return (
+    <Image source={src} style={[style, { width: size, height: size }]} resizeMode="contain" />
   );
 });
 
 /**
  * Вспышка грозы. Два слоя с несоизмеримыми периодами (3.3 с и 5.4 с) дают
- * «неслучайно-случайные» удары — без единого таймера.
+ * «неслучайно-случайные» удары — без единого таймера. children (картинка
+ * молнии) живут в том же слое и гаснут вместе со вспышкой.
  */
 const StormFlash = React.memo(function StormFlash({
   period,
   delay,
   peak,
   color,
+  children,
 }: {
   period: number;
   delay: number;
   peak: number;
   color: string;
+  children?: React.ReactNode;
 }) {
   const f = useSharedValue(0);
 
@@ -397,7 +453,9 @@ const StormFlash = React.memo(function StormFlash({
     <Animated.View
       pointerEvents="none"
       style={[StyleSheet.absoluteFill, { backgroundColor: color }, { opacity: f }]}
-    />
+    >
+      {children}
+    </Animated.View>
   );
 });
 
@@ -421,9 +479,9 @@ const WeatherIntro = React.memo(function WeatherIntro({
   }));
   return (
     <View style={styles.introWrap} pointerEvents="none">
-      <Animated.Text style={[styles.intro, { fontSize: s(90) }, style]} accessibilityElementsHidden>
-        {emoji}
-      </Animated.Text>
+      <Animated.View style={[styles.intro, { width: s(90), height: s(90) }, style]} accessibilityElementsHidden>
+        <WeatherParticle emoji={emoji} size={s(90)} />
+      </Animated.View>
     </View>
   );
 });
@@ -485,7 +543,16 @@ export default React.memo(function WeatherLayer({
 
       {weather.key === 'storm' && !reduceMotion && (
         <>
-          <StormFlash period={3300} delay={420} peak={0.6} color={APP_THEME.flashWhite} />
+          {/* Средняя молния с сильной вспышкой (волна 3E, доработка по
+              фидбеку: крупнее — 35 % ширины / 50 % высоты поля, прижата к
+              верхнему правому углу, центр поля свободен; ребёнок StormFlash
+              гаснет вместе со вспышкой; reduceMotion сюда не попадает) */}
+          <StormFlash period={3300} delay={420} peak={0.6} color={APP_THEME.flashWhite}>
+            <LightningBolt
+              size={Math.min(screenW * 0.35, fieldH * 0.5)}
+              style={{ position: 'absolute', top: fieldH * 0.03, right: screenW * 0.07 }}
+            />
+          </StormFlash>
           <StormFlash period={5400} delay={1200} peak={0.4} color={APP_THEME.flashSoft} />
         </>
       )}
@@ -510,7 +577,7 @@ const styles = StyleSheet.create({
   halo: { position: 'absolute' },
   rays: { position: 'absolute' },
   ray: { position: 'absolute', backgroundColor: APP_THEME.sunRay },
-  sunCore: { textAlign: 'center' },
+  sunCore: { alignItems: 'center', justifyContent: 'center' },
   introWrap: {
     position: 'absolute',
     top: 0,
@@ -520,5 +587,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  intro: { textAlign: 'center' },
+  intro: { alignItems: 'center', justifyContent: 'center' },
 });

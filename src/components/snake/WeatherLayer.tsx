@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   Extrapolation,
@@ -15,6 +15,14 @@ import Animated, {
 import { APP_THEME } from '../../utils/theme';
 import type { SnakeWeather } from '../../data/snakeWeather';
 import { buildSnakeWeatherField } from './weatherField';
+import WeatherParticle from '../weather/WeatherParticle';
+import { hasWeatherImage } from '../../utils/weatherIcons';
+
+/**
+ * Размеры частиц-картинок (волна 3C): картинка-стикер в 1.5× эмодзи-кегля;
+ * эмодзи-fallback — в исходном размере. Физика/количество не менялись.
+ */
+const IMAGE_SCALE = 1.5;
 
 /**
  * Погодный слой змейки — адаптация bubbles/WeatherLayer.
@@ -86,6 +94,9 @@ const FallGlyph = React.memo(function FallGlyph({
 }) {
   const p = useLoop(fx.dur, reduceMotion);
 
+  // Картинный глиф крупнее эмодзи-кегля (C); fallback — исходный размер
+  const size = hasWeatherImage(fx.emoji) ? fx.fontSize * IMAGE_SCALE : fx.fontSize;
+
   const style = useAnimatedStyle(() => {
     const t = phaseAt(p, fx.phase, reduceMotion);
     // мягкое появление/уход по краям пути — без «выключателя» в кадре
@@ -110,11 +121,11 @@ const FallGlyph = React.memo(function FallGlyph({
   });
 
   return (
-    <Animated.Text
-      style={[styles.particle, { left: fx.x, top: FALL_TOP, fontSize: fx.fontSize }, style]}
+    <Animated.View
+      style={[styles.particle, { left: fx.x, top: FALL_TOP, width: size, height: size }, style]}
     >
-      {fx.emoji}
-    </Animated.Text>
+      <WeatherParticle emoji={fx.emoji} size={size} />
+    </Animated.View>
   );
 });
 
@@ -136,6 +147,9 @@ const TwinkleStar = React.memo(function TwinkleStar({
 }) {
   const p = useLoop(fx.dur, reduceMotion);
 
+  // Звезда — картинный стикер в 1.5× (C); fallback — исходный размер
+  const size = hasWeatherImage('⭐') ? fx.fontSize * IMAGE_SCALE : fx.fontSize;
+
   const style = useAnimatedStyle(() => {
     // cos на полном цикле непрерывен: мигание 0.2 ↔ 1 без рывков
     const k = 0.5 - 0.5 * Math.cos(phaseAt(p, fx.phase, reduceMotion) * Math.PI * 2);
@@ -148,11 +162,11 @@ const TwinkleStar = React.memo(function TwinkleStar({
   });
 
   return (
-    <Animated.Text
-      style={[styles.particle, { left: fx.x, top: fx.y, fontSize: fx.fontSize }, style]}
+    <Animated.View
+      style={[styles.particle, { left: fx.x, top: fx.y, width: size, height: size }, style]}
     >
-      ⭐
-    </Animated.Text>
+      <WeatherParticle emoji="⭐" size={size} />
+    </Animated.View>
   );
 });
 
@@ -283,12 +297,12 @@ const WeatherIntro = React.memo(function WeatherIntro({
   }));
   return (
     <View style={styles.introWrap} pointerEvents="none">
-      <Animated.Text
-        style={[styles.intro, { fontSize: boardSize * 0.3 }, style]}
+      <Animated.View
+        style={[styles.intro, { width: boardSize * 0.3, height: boardSize * 0.3 }, style]}
         accessibilityElementsHidden
       >
-        {emoji}
-      </Animated.Text>
+        <WeatherParticle emoji={emoji} size={boardSize * 0.3} />
+      </Animated.View>
     </View>
   );
 });
@@ -358,5 +372,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  intro: { textAlign: 'center' },
+  intro: { alignItems: 'center', justifyContent: 'center' },
 });
