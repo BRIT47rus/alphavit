@@ -1,5 +1,7 @@
 import React from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+// expo-image: иконка музыки без «дыры»
+import { Image } from 'expo-image';
 import { APP_THEME } from '../utils/theme';
 import { SIZES } from '../utils/sharedStyles';
 import { useResponsive } from '../utils/responsive';
@@ -57,13 +59,18 @@ export default function MusicButton({ size: sizeProp }: Props) {
         <Image
           source={UI_ICONS.musicOn}
           style={{ width: size * 0.7, height: size * 0.7 }}
-          resizeMode="contain"
+          contentFit="contain"
+          // Тумблер — мгновенный swap иконки (по решению волны 3: без анимаций)
+          transition={0}
+          priority="high"
         />
       ) : !enabled && UI_ICONS_AVAILABLE.musicOff ? (
         <Image
           source={UI_ICONS.musicOff}
           style={{ width: size * 0.7, height: size * 0.7 }}
-          resizeMode="contain"
+          contentFit="contain"
+          transition={0}
+          priority="high"
         />
       ) : (
         <Text style={{ fontSize: size * 0.45 }}>{enabled ? '🎵' : '🔇'}</Text>

@@ -1,5 +1,7 @@
 import React, { useEffect } from 'react';
-import { Image, Text } from 'react-native';
+import { Text } from 'react-native';
+// expo-image: праздничная картинка без «дыры» (fade отключён — opacity ведёт Reanimated)
+import { Image } from 'expo-image';
 import Reanimated, {
   useSharedValue,
   useAnimatedStyle,
@@ -91,7 +93,7 @@ export default function CelebrateIcon({
 
   return (
     <Reanimated.View style={style}>
-      <Image source={src} style={{ width: size, height: size }} resizeMode="contain" />
+      <Image source={src} style={{ width: size, height: size }} contentFit="contain" transition={0} />
     </Reanimated.View>
   );
 }

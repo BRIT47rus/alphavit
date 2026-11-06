@@ -6,11 +6,12 @@ import { useResponsive } from '../utils/responsive';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { useMusic } from '../contexts/MusicContext';
+// expo-image: иконка в заголовке без «дыры»
+import { Image } from 'expo-image';
 
 import {
   View,
   Text,
-  Image,
   StyleSheet,
   SafeAreaView,
   TouchableOpacity,
@@ -534,7 +535,10 @@ export default function ParentsScreen() {
               <Image
                 source={UI_ICONS.album}
                 style={{ width: r.s(18), height: r.s(18), borderRadius: 4 }}
-                resizeMode="contain"
+                contentFit="contain"
+                placeholder={APP_THEME.surfaceMuted}
+                transition={200}
+                priority="high"
               />
             ) : null}
             <Text style={[styles.sectionTitle, { fontSize: sectionTitleSize }]}>

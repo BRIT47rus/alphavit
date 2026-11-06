@@ -29,13 +29,15 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   View,
   Text,
-  Image,
   StyleSheet,
   SafeAreaView,
   TouchableOpacity,
   Modal,
   AccessibilityInfo,
 } from 'react-native';
+// expo-image: подложка-призрак и карточка победы без «дыр»; SvgImage (пазловые
+// кусочки с clipPath) ниже — из react-native-svg, его НЕ заменяем (пазловая форма)
+import { Image } from 'expo-image';
 import Svg, { Defs, ClipPath, Path, Image as SvgImage } from 'react-native-svg';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useFocusEffect } from 'expo-router';
@@ -1275,7 +1277,11 @@ export default function MosaicScreen() {
                           opacity: 0.08,
                           borderRadius: SIZES.radiusSm,
                         }}
-                        resizeMode="stretch"
+                        contentFit="fill"
+                        placeholder={APP_THEME.mosaicCellFill}
+                        priority="high"
+                        // Подложка-призрак не должна всплывать fade'ом после раскладки
+                        transition={0}
                       />
                     )}
                     {cells.map((c) => (
@@ -1393,7 +1399,9 @@ export default function MosaicScreen() {
                 <Image
                   source={word.image}
                   style={{ width: winImageSize, height: winImageSize, borderRadius: SIZES.radiusMd }}
-                  resizeMode="cover"
+                  contentFit="cover"
+                  placeholder={APP_THEME.surfaceMuted}
+                  transition={200}
                 />
                 <View style={styles.winWordRow}>
                   <Text style={{ fontSize: r.s(r.isSmall ? 24 : 32) }}>{word.emoji}</Text>

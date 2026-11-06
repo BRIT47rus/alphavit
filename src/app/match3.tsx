@@ -4,7 +4,10 @@ import MusicButton from '../components/MusicButton';
 import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { useVideoPlayer, VideoView } from 'expo-video';
+import { useVideoPlayer } from 'expo-video';
+// постер вместо чёрного прямоугольника у приветственного видео
+import VideoWithPoster from '../components/video/VideoWithPoster';
+import { EVENT_POSTERS } from '../utils/videoPosters';
 import Reanimated, {
   cancelAnimation,
   useAnimatedStyle,
@@ -603,8 +606,10 @@ export default function Match3Screen() {
   const welcomeScale = useSharedValue(0.8);
   const welcomeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // null-источник после скрытия — плеер освобождает видеопамять (как в study)
-  const welcomePlayer = useVideoPlayer(welcomeVisible ? WELCOME_VIDEO : null, (p) => {
+  // null-источник после скрытия — плеер освобождает видеопамять (как в study).
+  // reduceMotion: декоративное welcome-видео не монтируется (как в study/trace-letter).
+  const showWelcomeVideo = welcomeVisible && !reduceMotion;
+  const welcomePlayer = useVideoPlayer(showWelcomeVideo ? WELCOME_VIDEO : null, (p) => {
     p.loop = true;
     p.muted = true;
     // Без звука (задача 2); try/catch — на null-источнике вызов не обязан быть валидным
@@ -1784,7 +1789,7 @@ export default function Match3Screen() {
         </View>
 
         {/* Приветственное видео-иконка (появляется при входе, гаснет сама или при тапе) */}
-        {welcomeVisible && (
+        {showWelcomeVideo && (
           <Reanimated.View
             pointerEvents="none"
             style={[
@@ -1799,14 +1804,14 @@ export default function Match3Screen() {
               welcomeAnimStyle,
             ]}
           >
-            <VideoView
+            <VideoWithPoster
               player={welcomePlayer}
+              poster={EVENT_POSTERS.magik}
               style={{
                 width: r.s(r.isSmall ? 56 : r.isTablet ? 88 : 72),
                 height: r.s(r.isSmall ? 56 : r.isTablet ? 88 : 72),
               }}
               contentFit="cover"
-              nativeControls={false}
             />
           </Reanimated.View>
         )}

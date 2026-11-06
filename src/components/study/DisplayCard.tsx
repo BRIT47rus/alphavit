@@ -1,5 +1,7 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
-import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+// expo-image: плейсхолдер вместо «дыры» при загрузке картинок слов
+import { Image } from 'expo-image';
 import AnimatedWord from './AnimatedWord';
 import type { BoxLayout } from './types';
 import type { LetterVariant } from '../../data/alphabet';
@@ -221,7 +223,14 @@ const DisplayCard = forwardRef<DisplayCardHandle, Props>(function DisplayCard(
               {typeof data.emoji === 'string' ? (
                 <Text style={{ fontSize: sizes.emoji, textAlign: 'center' }}>{data.emoji}</Text>
               ) : (
-                <Image source={data.emoji} style={styles.image} resizeMode="contain" />
+                <Image
+                  source={data.emoji}
+                  style={styles.image}
+                  contentFit="contain"
+                  placeholder={APP_THEME.surfaceMuted}
+                  // Родительский Animated.View уже ведёт opacity — двойной fade даст мигание
+                  transition={0}
+                />
               )}
             </Animated.View>
 

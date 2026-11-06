@@ -25,7 +25,9 @@
 import * as Haptics from 'expo-haptics';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { SafeAreaView, StyleSheet, Text, Image, TouchableOpacity, View, Pressable } from 'react-native';
+import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View, Pressable } from 'react-native';
+// expo-image: летящая звезда — картинка без мерцания при полёте
+import { Image } from 'expo-image';
 import Reanimated, {
   cancelAnimation,
   Easing,
@@ -1584,7 +1586,9 @@ export default function BuildSentenceScreen() {
             <Image
               source={pickPrimary(WEATHER_ICONS.star)}
               style={{ width: 24, height: 24 }}
-              resizeMode="contain"
+              contentFit="contain"
+              // Полёт ведёт opacity — fade картинки дал бы мерцание
+              transition={0}
             />
           </Reanimated.View>
         )}

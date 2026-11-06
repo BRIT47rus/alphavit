@@ -1,5 +1,7 @@
 import React from 'react';
-import { Image, Text } from 'react-native';
+import { Text } from 'react-native';
+// expo-image: погодный стикер без «дыры» (fade отключён — движение ведёт родитель)
+import { Image } from 'expo-image';
 import {
   EMOJI_TO_WEATHER_KEY,
   WEATHER_ICONS,
@@ -30,7 +32,8 @@ export default function WeatherParticle({
       <Image
         source={pickVariant(WEATHER_ICONS[key])}
         style={{ width: size, height: size }}
-        resizeMode="contain"
+        contentFit="contain"
+        transition={0}
       />
     );
   }

@@ -16,13 +16,14 @@ import { router, useFocusEffect } from 'expo-router';
 import {
   View,
   Text,
-  Image,
   TouchableOpacity,
   StyleSheet,
   SafeAreaView,
   ScrollView,
   Switch,
 } from 'react-native';
+// expo-image: PIN-звезда и иконки без «дыр»
+import { Image } from 'expo-image';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import GradientBackground from '../components/GradientBackground';
@@ -300,7 +301,9 @@ export default function ParentZoneScreen() {
                 <Image
                   source={pickPrimary(WEATHER_ICONS.star)}
                   style={{ width: r.s(76), height: r.s(76) }}
-                  resizeMode="contain"
+                  contentFit="contain"
+                  placeholder={APP_THEME.surfaceMuted}
+                  transition={200}
                 />
               ) : (
                 <Text style={{ fontSize: r.s(76) }}>⭐</Text>
@@ -521,7 +524,10 @@ export default function ParentZoneScreen() {
                   <Image
                     source={UI_ICONS.album}
                     style={{ width: r.s(16), height: r.s(16), borderRadius: 4, marginRight: 5 }}
-                    resizeMode="contain"
+                    contentFit="contain"
+                    placeholder={APP_THEME.surfaceMuted}
+                    transition={200}
+                    priority="high"
                   />
                 )}
                 <Text style={{ fontSize: bodySize, color: APP_THEME.accentBlue, fontWeight: 'bold' }}>

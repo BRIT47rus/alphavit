@@ -1,11 +1,15 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { Animated, BackHandler, Easing, StyleSheet, Text, TouchableOpacity } from 'react-native';
-import { VideoView, type VideoPlayer } from 'expo-video';
+import { type VideoPlayer } from 'expo-video';
+// постер вместо чёрного прямоугольника, пока видео на весь экран грузится
+import VideoWithPoster from '../video/VideoWithPoster';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
 
 type Props = {
   player: VideoPlayer;
+  /** Постер (первый кадр mp4) — виден до readyToPlay и при ошибке. */
+  poster?: number;
   size: number;
   radius: number;
   closeSize: number;
@@ -16,6 +20,7 @@ type Props = {
 
 export default function ExpandedVideo({
   player,
+  poster,
   size,
   radius,
   closeSize,
@@ -81,11 +86,12 @@ export default function ExpandedVideo({
           { width: size, height: size, borderRadius: radius, transform: [{ scale }] },
         ]}
       >
-        <VideoView
+        <VideoWithPoster
           player={player}
+          poster={poster}
           style={{ width: size, height: size, borderRadius: radius }}
           contentFit="contain"
-          nativeControls={false}
+          accessibilityLabel="Буква"
         />
 
         <TouchableOpacity

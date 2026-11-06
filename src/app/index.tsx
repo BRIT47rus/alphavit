@@ -5,6 +5,9 @@ import MusicButton from '../components/MusicButton';
 import PremiumLockModal from '../components/PremiumLockModal';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
+// Плейсхолдер + плавное появление картинок (Task «Долгая загрузка медиа»):
+// expo-image вместо RN Image — «дыр» на web при загрузке нет.
+import { Image } from 'expo-image';
 import { showRewardedAd } from '../utils/ads';
 import { showKidAlert } from '../utils/kidAlert';
 import { isGameUnlocked, STAR_UNLOCK_COST } from '../utils/premium';
@@ -40,7 +43,6 @@ import {
   Modal,
   Animated,
   ActivityIndicator,
-  Image,
   type LayoutChangeEvent,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -317,7 +319,7 @@ function GameButton({
       >
         {game.logo ? (
           <>
-            {/* Логотип: картинка на всю кнопку */}
+            {/* Логотип: картинка на всю кнопку. Плейсхолдер закрывает «дыру», пока webp грузится */}
             <Image
               source={game.logo}
               style={{
@@ -329,7 +331,11 @@ function GameButton({
                 borderRadius,
                 opacity: isLocked ? 0.5 : 1,
               }}
-              resizeMode="cover"
+              contentFit="cover"
+              placeholder={APP_THEME.surfaceMuted}
+              placeholderContentFit="cover"
+              transition={reduceMotion ? 0 : 200}
+              priority="high"
             />
             {/* Затемняющий оверлей для заблокированных игр */}
             {isLocked && (
@@ -515,7 +521,11 @@ function CategoryButton({
                 height: '100%',
                 borderRadius: SIZES.radiusXl,
               }}
-              resizeMode="cover"
+              contentFit="cover"
+              placeholder={APP_THEME.surfaceMuted}
+              placeholderContentFit="cover"
+              transition={reduceMotion ? 0 : 200}
+              priority="high"
             />
             {/* Скрим под подписью: затемнение к низу — текст читается на любой картинке */}
             <LinearGradient
@@ -665,7 +675,10 @@ const BackgroundDecor = React.memo(function BackgroundDecor({
           <Image
             source={cloudSrc}
             style={{ width: width * 0.28, height: width * 0.28 }}
-            resizeMode="contain"
+            contentFit="contain"
+            // Внутри Reanimated-контейнера (opacity дрейфует) — без fade, иначе мигание
+            transition={0}
+            priority="low"
           />
         </Reanimated.View>
       )}
@@ -679,7 +692,9 @@ const BackgroundDecor = React.memo(function BackgroundDecor({
           <Image
             source={MENU_DECOR.sun}
             style={{ width: width * 0.18, height: width * 0.18 }}
-            resizeMode="contain"
+            contentFit="contain"
+            transition={0}
+            priority="low"
           />
         </Reanimated.View>
       )}
@@ -693,7 +708,9 @@ const BackgroundDecor = React.memo(function BackgroundDecor({
           <Image
             source={starsSrc}
             style={{ width: width * 0.15, height: width * 0.15 }}
-            resizeMode="contain"
+            contentFit="contain"
+            transition={0}
+            priority="low"
           />
         </Reanimated.View>
       )}
@@ -1278,7 +1295,10 @@ export default function HomeScreen() {
                 height: headerEmojiSize * 1.6,
                 marginRight: headerGapSmall,
               }}
-              resizeMode="contain"
+              contentFit="contain"
+              placeholder={APP_THEME.surfaceMuted}
+              transition={200}
+              priority="high"
               accessibilityIgnoresInvertColors
             />
             <View style={{ marginRight: headerGapSmall }}>
@@ -1340,7 +1360,10 @@ export default function HomeScreen() {
                     <Image
                       source={pickPrimary(UI_ICONS.ad)}
                       style={{ width: '100%', height: '100%', borderRadius: actionButtonRadius }}
-                      resizeMode="cover"
+                      contentFit="cover"
+                      placeholder={APP_THEME.surfaceMuted}
+                      transition={200}
+                      priority="high"
                       accessibilityIgnoresInvertColors
                     />
                   ) : (
@@ -1380,7 +1403,10 @@ export default function HomeScreen() {
                 <Image
                   source={pickPrimary(UI_ICONS.settings)}
                   style={{ width: '100%', height: '100%', borderRadius: actionButtonRadius }}
-                  resizeMode="cover"
+                  contentFit="cover"
+                  placeholder={APP_THEME.surfaceMuted}
+                  transition={200}
+                  priority="high"
                   accessibilityIgnoresInvertColors
                 />
               ) : (
@@ -1522,7 +1548,10 @@ export default function HomeScreen() {
                             borderRadius: SIZES.radiusSm,
                             marginRight: 8,
                           }}
-                          resizeMode="cover"
+                          contentFit="cover"
+                          placeholder={APP_THEME.surfaceMuted}
+                          transition={200}
+                          priority="high"
                         />
                       ) : (
                         <Text style={styles.modalDoubleEmoji}>🎬</Text>

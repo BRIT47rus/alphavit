@@ -17,10 +17,11 @@
 import React, { useCallback, useState } from 'react';
 import { Speech } from '../utils/speech';
 import { router, useFocusEffect } from 'expo-router';
+// expo-image: карточки альбома и пустой стейт без «дыр»
+import { Image } from 'expo-image';
 import {
   View,
   Text,
-  Image,
   TouchableOpacity,
   StyleSheet,
   SafeAreaView,
@@ -239,7 +240,11 @@ export default function WordAlbumScreen() {
                     width: r.s(r.isSmall ? 96 : 140),
                     height: r.s(r.isSmall ? 96 : 140),
                   }}
-                  resizeMode="contain"
+                  contentFit="contain"
+                  placeholder={APP_THEME.surfaceMuted}
+                  priority="low"
+                  // Внутри FadeIn (opacity анимирует контейнер) — без вторoй фады
+                  transition={0}
                 />
               )}
               <Text style={[styles.emptyAlbumTitle, { fontSize: r.s(18) }]}>
@@ -303,8 +308,12 @@ export default function WordAlbumScreen() {
                   {isCollected ? (
                     <Image
                       source={w.image}
-                      resizeMode="contain"
+                      contentFit="contain"
+                      placeholder={APP_THEME.surfaceMuted}
                       style={{ width: cardW * 0.6, height: cardW * 0.6 }}
+                      // Сетка большая — картинки не в кадре грузятся последними
+                      priority="low"
+                      transition={200}
                     />
                   ) : (
                     <Text

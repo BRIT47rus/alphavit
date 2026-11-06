@@ -6,7 +6,9 @@ import MusicButton from '../components/MusicButton';
 import GradientBackground from '../components/GradientBackground';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { useVideoPlayer, VideoView } from 'expo-video';
+import { useVideoPlayer } from 'expo-video';
+import VideoWithPoster from '../components/video/VideoWithPoster';
+import { posterForLetter, EVENT_POSTERS } from '../utils/videoPosters';
 import { hitSlopFor, useResponsive } from '../utils/responsive';
 import { SCREEN_STYLES, SIZES, textShadowStyle } from '../utils/sharedStyles';
 import { playSfx, refreshSoundSettings, playLetterSound, stopLetterSound, playWordSound, stopWordSound, playActionSound, stopActionSound, playRhymeSound, stopRhymeSound } from '../utils/sounds';
@@ -348,7 +350,10 @@ export default function StudyScreen() {
     p.loop = true;
   });
 
-  const welcomePlayer = useVideoPlayer(welcomeVisible ? WELCOME_VIDEO : null, (p) => {
+  // reduceMotion: декоративное welcome-видео не монтируется (как wink в trace-letter) —
+  // постер и«дыры» здесь не нужны: кружок просто не рисуется
+  const showWelcomeVideo = welcomeVisible && !reduceMotion;
+  const welcomePlayer = useVideoPlayer(showWelcomeVideo ? WELCOME_VIDEO : null, (p) => {
     p.loop = true;
     p.muted = true;
   });
@@ -1166,7 +1171,7 @@ export default function StudyScreen() {
           </View>
 
           {/* Приветственное видео-иконка (появляется при входе и исчезает) */}
-          {welcomeVisible && (
+          {showWelcomeVideo && (
             <Animated.View
               pointerEvents="none"
               style={[
@@ -1181,14 +1186,14 @@ export default function StudyScreen() {
                 welcomeAnimStyle,
               ]}
             >
-              <VideoView
+              <VideoWithPoster
                 player={welcomePlayer}
+                poster={EVENT_POSTERS.welcome}
                 style={{
                   width: r.s(r.isSmall ? 56 : r.isTablet ? 88 : 72),
                   height: r.s(r.isSmall ? 56 : r.isTablet ? 88 : 72),
                 }}
                 contentFit="cover"
-                nativeControls={false}
               />
             </Animated.View>
           )}
@@ -1387,6 +1392,7 @@ export default function StudyScreen() {
           {expandedLetter && expandedSource && expandedPlayer && (
             <ExpandedVideo
               player={expandedPlayer}
+              poster={posterForLetter(expandedLetter)}
               size={expandedSize}
               radius={expandedRadius}
               closeSize={closeBtnSize}

@@ -23,7 +23,9 @@ import { playVoiceSequence } from '../utils/voiceSequence';
 import { ACTION_DURATIONS_MS } from '../utils/actionAudio';
 import { SYLLABLE_DURATIONS_MS } from '../utils/syllableAudio';
 
-import { View, Text, Image, StyleSheet, SafeAreaView, TouchableOpacity, Pressable, PanResponder } from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, Pressable, PanResponder } from 'react-native';
+// expo-image: летящая звезда — картинка без мерцания при полёте
+import { Image } from 'expo-image';
 import Reanimated, {
   useSharedValue,
   useAnimatedStyle,
@@ -1724,7 +1726,9 @@ export default function BuildWordScreen() {
             <Image
               source={pickPrimary(WEATHER_ICONS.star)}
               style={{ width: 30, height: 30 }}
-              resizeMode="contain"
+              contentFit="contain"
+              // Полёт ведёт opacity — fade картинки дал бы мерцание
+              transition={0}
             />
           </Reanimated.View>
         )}

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
+// expo-image: картинка-молния без «дыры» (fade отключён — гаснет со вспышкой слоя)
+import { Image } from 'expo-image';
 import {
-  Image,
   StyleSheet,
   Text,
   View,
@@ -406,7 +407,7 @@ const LightningBolt = React.memo(function LightningBolt({
   )[0];
   if (src === null) return null;
   return (
-    <Image source={src} style={[style, { width: size, height: size }]} resizeMode="contain" />
+    <Image source={src} style={[style, { width: size, height: size }]} contentFit="contain" transition={0} />
   );
 });
 

@@ -45,7 +45,6 @@ import Animated, {
 import {
   View,
   Text,
-  Image,
   StyleSheet,
   SafeAreaView,
   TouchableOpacity,
@@ -54,8 +53,13 @@ import {
   Platform,
   type ViewStyle,
 } from 'react-native';
+// expo-image: картинка отгадки без «дыры»; RN-Image из react-native-svg (штампы) не тронут
+import { Image } from 'expo-image';
 import { addStars, getStars, getBestScores, incrementBestScore } from '../utils/storage';
-import { useVideoPlayer, VideoView } from 'expo-video';
+import { useVideoPlayer } from 'expo-video';
+// постер вместо чёрного прямоугольника у wink-видео
+import VideoWithPoster from '../components/video/VideoWithPoster';
+import { EVENT_POSTERS } from '../utils/videoPosters';
 import { useTimers } from '../hooks/useTimers';
 import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 
@@ -2260,7 +2264,9 @@ export default function TraceLetterScreen() {
             height: boardBase * 0.55,
             borderRadius: r.s(14),
           }}
-          resizeMode="contain"
+          contentFit="contain"
+          placeholder={APP_THEME.surfaceMuted}
+          transition={0}
         />
       </Animated.View>
 
@@ -2593,11 +2599,11 @@ export default function TraceLetterScreen() {
                     ...SIZES.shadowSm,
                   }}
                 >
-                  <VideoView
+                  <VideoWithPoster
                     player={winkPlayer}
+                    poster={EVENT_POSTERS.wink}
                     style={{ width: r.s(44), height: r.s(44) }}
                     contentFit="cover"
-                    nativeControls={false}
                   />
                 </View>
               )}

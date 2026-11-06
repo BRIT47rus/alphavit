@@ -29,10 +29,11 @@ import { WEATHER_ICONS, WEATHER_ICONS_AVAILABLE } from '../utils/weatherIcons';
 import { pickPrimary, pickVariant } from '../utils/pickVariant';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
+// expo-image: облака/силуэт/подсказка/летящая звезда без «дыр»
+import { Image } from 'expo-image';
 import {
   View,
   Text,
-  Image,
   Platform,
   StyleSheet,
   SafeAreaView,
@@ -1267,12 +1268,12 @@ function BackgroundFx({
         <>
           <Animated.View style={[{ position: 'absolute', left: boardSize, top: boardSize * 0.1, width: cloudFont, height: cloudFont }, cloud1Style]}>
             {cloud1Src !== null && (
-              <Image source={cloud1Src} style={{ width: cloudFont, height: cloudFont }} resizeMode="contain" />
+              <Image source={cloud1Src} style={{ width: cloudFont, height: cloudFont }} contentFit="contain" transition={0} priority="low" />
             )}
           </Animated.View>
           <Animated.View style={[{ position: 'absolute', left: boardSize, top: boardSize * 0.05, width: cloudFont * 0.8, height: cloudFont * 0.8 }, cloud2Style]}>
             {cloud2Src !== null && (
-              <Image source={cloud2Src} style={{ width: cloudFont * 0.8, height: cloudFont * 0.8 }} resizeMode="contain" />
+              <Image source={cloud2Src} style={{ width: cloudFont * 0.8, height: cloudFont * 0.8 }} contentFit="contain" transition={0} priority="low" />
             )}
           </Animated.View>
         </>
@@ -4646,7 +4647,10 @@ export default function SnakeScreen() {
             <View pointerEvents="none" style={StyleSheet.absoluteFill}>
               <Image
                 source={targetWord.image}
-                resizeMode="contain"
+                contentFit="contain"
+                // Силуэт на 8 % виден всегда — «дыры» здесь не видно, fade лишний
+                transition={0}
+                priority="low"
                 style={{
                   position: 'absolute',
                   width: boardSize * 0.6,
@@ -4986,7 +4990,11 @@ export default function SnakeScreen() {
             <View pointerEvents="none">
               <Image
                 source={targetWord.image}
-                resizeMode="cover"
+                contentFit="cover"
+                placeholder={APP_THEME.surfaceMuted}
+                // Меняется каждый раунд — подложка сразу, без «дыры» и без вспышки фады
+                transition={0}
+                priority="low"
                 style={{
                   position: 'absolute',
                   right: 8,
@@ -5159,7 +5167,9 @@ export default function SnakeScreen() {
             <Image
               source={pickPrimary(WEATHER_ICONS.star)}
               style={{ width: r.s(34), height: r.s(34) }}
-              resizeMode="contain"
+              contentFit="contain"
+              // Полёт ведёт opacity — fade картинки дал бы мерцание
+              transition={0}
             />
           </Animated.View>
         )}

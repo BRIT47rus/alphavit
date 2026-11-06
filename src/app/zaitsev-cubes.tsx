@@ -45,7 +45,9 @@ import Slot from '../components/zaitsev/Slot';
 import CelebrateIcon from '../components/CelebrateIcon';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { Image, Modal, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+// expo-image: карточка слова и карточка победы без «дыр»
+import { Image } from 'expo-image';
 import Reanimated, {
   cancelAnimation,
   interpolateColor,
@@ -1151,7 +1153,9 @@ export default function ZaitsevCubesScreen() {
                   <Image
                     source={word.image}
                     style={{ width: layout.imageSize, height: layout.imageSize, borderRadius: SIZES.radiusMd }}
-                    resizeMode="cover"
+                    contentFit="cover"
+                    placeholder={APP_THEME.surfaceMuted}
+                    transition={200}
                   />
                   <View style={styles.cardWordRow}>
                     {/* Белая карточка → тёмный оттенок палитры букв (≥6:1, как в mosaic) */}
@@ -1382,7 +1386,9 @@ export default function ZaitsevCubesScreen() {
                       <Image
                         source={word.image}
                         style={{ width: winImageSize, height: winImageSize, borderRadius: SIZES.radiusMd }}
-                        resizeMode="cover"
+                        contentFit="cover"
+                        placeholder={APP_THEME.surfaceMuted}
+                        transition={200}
                       />
                     )}
                   </TouchableOpacity>

@@ -13,6 +13,7 @@ import { MusicProvider } from '../contexts/MusicContext';
 import { initYandexSDK, markGameReady, setGameplayScreen } from '../utils/yandex';
 import { bootstrapCloudProgress } from '../utils/cloudSave';
 import { preloadBestScores } from '../utils/storage';
+import { preloadMenuImages } from '../utils/imagePrefetch';
 import { trackClientError } from '../utils/analytics';
 import { APP_THEME } from '../utils/theme';
 import { SIZES } from '../utils/sharedStyles';
@@ -125,6 +126,9 @@ export default function RootLayout() {
     if (!booted) return;
     void initYandexSDK();
     markGameReady();
+    // Картинки меню — в кэш expo-image (не ждём, параллельно с Game Ready):
+    // первый рендер сетки рисует логотипы из кэша, а не плейсхолдер.
+    void preloadMenuImages();
   }, [booted]);
 
   // Разметка геймплея: вошёл в игру — start(), вернулся в меню — stop().

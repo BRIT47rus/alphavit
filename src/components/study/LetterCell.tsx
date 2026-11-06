@@ -1,6 +1,9 @@
 import React, { memo, useCallback, useEffect, useRef } from 'react';
 import { Animated, Easing, LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
-import { VideoView, type VideoPlayer } from 'expo-video';
+import { type VideoPlayer } from 'expo-video';
+// постер вместо чёрного прямоугольника, пока буквенное mp4 грузится
+import VideoWithPoster from '../video/VideoWithPoster';
+import { posterForLetter } from '../../utils/videoPosters';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
 import type { BoxLayout, SparkState } from './types';
@@ -258,11 +261,12 @@ function LetterCell({
               ]}
             >
               {showVideo && (
-                <VideoView
+                <VideoWithPoster
                   player={player}
+                  poster={posterForLetter(letter)}
                   style={{ width: size, height: size }}
                   contentFit="cover"
-                  nativeControls={false}
+                  accessibilityLabel={`Буква ${letter}`}
                 />
               )}
             </Animated.View>

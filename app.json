@@ -67,7 +67,8 @@
           "androidPermissions": []
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "expo-image"
     ],
     "experiments": {
       "typedRoutes": true,

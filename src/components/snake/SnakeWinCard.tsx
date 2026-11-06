@@ -1,5 +1,7 @@
 import { type RefObject } from 'react';
-import { Image, Text, TouchableOpacity, View, type ViewStyle } from 'react-native';
+import { Text, TouchableOpacity, View, type ViewStyle } from 'react-native';
+// expo-image: картинка на карточке победы без «дыры»
+import { Image } from 'expo-image';
 import Animated, { type AnimatedStyle } from 'react-native-reanimated';
 import { useResponsive } from '../../utils/responsive';
 import { APP_THEME } from '../../utils/theme';
@@ -50,7 +52,14 @@ export default function SnakeWinCard({
             <WeatherParticle emoji={weather.emoji} size={r.s(28)} />
           </View>
         )}
-        <Image source={targetWord.image} style={{ width: imageSize, height: imageSize }} resizeMode="contain" />
+        <Image
+          source={targetWord.image}
+          style={{ width: imageSize, height: imageSize }}
+          contentFit="contain"
+          placeholder={APP_THEME.surfaceMuted}
+          // Карточка въезжает Reanimated-транформом — fade картинки не нужен
+          transition={0}
+        />
         {/* 2.9: слово целиком — КРУПНЫЕ буквы, каждая вылетает пружиной
             (stagger 60 мс); эмодзи — в конце той же строки */}
         <View style={styles.cardWordRow}>

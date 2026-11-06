@@ -1,6 +1,9 @@
 import { Speech } from '../utils/speech';
 import * as Haptics from 'expo-haptics';
-import { useVideoPlayer, VideoView } from 'expo-video';
+import { useVideoPlayer } from 'expo-video';
+// постер вместо чёрного прямоугольника у видео-реакций
+import VideoWithPoster from '../components/video/VideoWithPoster';
+import { EVENT_POSTERS } from '../utils/videoPosters';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import GradientBackground from '../components/GradientBackground';
@@ -1046,11 +1049,11 @@ export default function GameScreen() {
                 reactionStyle,
               ]}
             >
-              <VideoView
+              <VideoWithPoster
                 player={reactionPlayer}
+                poster={reactionVideo.type === 'success' ? EVENT_POSTERS.success : EVENT_POSTERS.sad}
                 style={{ width: reactionSize, height: reactionSize }}
                 contentFit="cover"
-                nativeControls={false}
               />
             </Animated.View>
           )}

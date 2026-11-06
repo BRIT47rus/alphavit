@@ -16,7 +16,6 @@ import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import {
   View,
   Text,
-  Image,
   TouchableOpacity,
   StyleSheet,
   SafeAreaView,
@@ -25,6 +24,8 @@ import {
 } from 'react-native';
 import FadeIn from '../components/FadeIn';
 import CelebrateIcon from '../components/CelebrateIcon';
+// expo-image: иконки и пустые стейты без «дыр»
+import { Image } from 'expo-image';
 import { EMPTY, EMPTY_AVAILABLE } from '../utils/emptyIllustrations';
 import { pickVariant } from '../utils/pickVariant';
 import { UI_ICONS, UI_ICONS_AVAILABLE } from '../utils/uiIcons';
@@ -306,7 +307,10 @@ export default function TrophiesScreen() {
                 <Image
                   source={UI_ICONS.album}
                   style={{ width: giftIconSize, height: giftIconSize, borderRadius: SIZES.radiusSm }}
-                  resizeMode="contain"
+                  contentFit="contain"
+                  placeholder={APP_THEME.surfaceMuted}
+                  transition={200}
+                  priority="high"
                 />
               ) : (
                 <Text style={{ fontSize: giftIconSize }}>📖</Text>
@@ -340,7 +344,10 @@ export default function TrophiesScreen() {
                   <Image
                     source={UI_ICONS.album}
                     style={{ width: r.s(16), height: r.s(16), borderRadius: SIZES.radiusSm, marginRight: 5 }}
-                    resizeMode="contain"
+                    contentFit="contain"
+                    placeholder={APP_THEME.surfaceMuted}
+                    transition={200}
+                    priority="high"
                   />
                   <Text style={[styles.giftButtonText, { fontSize: giftButtonTextSize }]}>
                     {/* Иконка альбома картинкой — эмодзи из текста убран */}
@@ -417,7 +424,10 @@ export default function TrophiesScreen() {
                     <Image
                       source={UI_ICONS.ad}
                       style={{ width: r.s(18), height: r.s(18), borderRadius: 4, marginRight: 6 }}
-                      resizeMode="contain"
+                      contentFit="contain"
+                      placeholder={APP_THEME.surfaceMuted}
+                      transition={200}
+                      priority="high"
                     />
                     <Text style={[styles.giftButtonText, { fontSize: giftButtonTextSize }]}>
                       {/* Иконка видео картинкой (ui-icons, pickPrimary) */}
@@ -595,7 +605,11 @@ export default function TrophiesScreen() {
                       marginBottom: r.s(8),
                       borderRadius: SIZES.radiusMd,
                     }}
-                    resizeMode="contain"
+                    contentFit="contain"
+                    placeholder={APP_THEME.surfaceMuted}
+                    priority="low"
+                    // Внутри FadeIn — без второй фады
+                    transition={0}
                   />
                 )}
                 <Text style={[styles.emptyRecordsText, { fontSize: emptyTextSize }]}>
@@ -629,7 +643,10 @@ export default function TrophiesScreen() {
                   opacity: 0.8,
                   borderRadius: SIZES.radiusMd,
                 }}
-                resizeMode="contain"
+                contentFit="contain"
+                placeholder={APP_THEME.surfaceMuted}
+                priority="low"
+                transition={0}
               />
               <Text style={[styles.sectionSubtitle, { fontSize: r.s(12), marginTop: 4 }]}>
                 Собери все достижения — они появятся здесь!
