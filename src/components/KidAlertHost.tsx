@@ -1,5 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { Speech } from '../utils/speech';
+import { getActionAudio } from '../utils/actionAudio';
+import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   dismissKidAlert,
@@ -22,13 +24,28 @@ export default function KidAlertHost() {
   );
   const reduceMotion = useReduceMotion();
 
-  // Ребёнок не читает — заголовок и текст озвучиваются при открытии
+  // Ребёнок не читает — заголовок и текст озвучиваются при открытии.
+  // С voiceKeys — записи из assets/audio/actions/ (склейка playVoiceSequence):
+  // шаги играют по очереди, числа/названия в тексте остаются визуальными.
+  // Нет записи у ключа — тишина + DEV-варн (политика snake/memory).
   useEffect(() => {
     if (!request) return;
     Speech.stop();
-    const phrase = request.message ? `${request.title}. ${request.message}` : request.title;
-    Speech.speak(phrase, { language: 'ru-RU', pitch: 1.0, rate: 0.85 });
+    const keys = request.voiceKeys;
+    let handle: VoiceSequenceHandle | null = null;
+    if (keys && keys.length > 0) {
+      if (__DEV__) {
+        keys.forEach((key) => {
+          if (getActionAudio(key) === null) console.warn(`[kid-alert] нет mp3: action/${key}`);
+        });
+      }
+      handle = playVoiceSequence(keys.map((key) => ({ kind: 'action', key })));
+    } else {
+      const phrase = request.message ? `${request.title}. ${request.message}` : request.title;
+      Speech.speak(phrase, { language: 'ru-RU', pitch: 1.0, rate: 0.85 });
+    }
     return () => {
+      handle?.cancel();
       Speech.stop();
     };
   }, [request]);

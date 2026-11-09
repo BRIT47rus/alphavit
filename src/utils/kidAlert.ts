@@ -19,6 +19,14 @@ export type KidAlertRequest = {
   title: string;
   message?: string;
   actions: KidAlertAction[];
+  /**
+   * Ключи фраз-действий (assets/audio/actions/, ACTION_AUDIO): диалог
+   * озвучивается записями вместо TTS — по одному шагу на ключ
+   * (склейка playVoiceSequence). Поля нет — TTS, как раньше.
+   * Нет записи у ключа — тишина + DEV-варн (политика snake/memory),
+   * робот-подмены не возвращаем.
+   */
+  voiceKeys?: string[];
 };
 
 let current: KidAlertRequest | null = null;
@@ -30,13 +38,19 @@ function emit() {
 }
 
 /** Показать диалог. Без кнопок появляется одна — «Хорошо». */
-export function showKidAlert(title: string, message?: string, actions?: KidAlertAction[]) {
+export function showKidAlert(
+  title: string,
+  message?: string,
+  actions?: KidAlertAction[],
+  voiceKeys?: string[],
+) {
   sequence += 1;
   current = {
     id: sequence,
     title,
     message,
     actions: actions && actions.length > 0 ? actions : [{ text: 'Хорошо' }],
+    voiceKeys,
   };
   emit();
 }

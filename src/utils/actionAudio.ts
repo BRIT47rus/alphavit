@@ -9,6 +9,11 @@
 // («Достижение открыто!») / dostizheniezakryto («Пока закрыто, играй
 // дальше!») — тап по карточке достижения на trophies — всего 96 файлов
 // (ffprobe 2026-11-05).
+// +7 ключей 2026-11-09 (волна UX-меню/премиум, записи владельца):
+// premiumzakryta3vryad / premiumzakrytabukvapoteryalas / premiumzakrytamemori /
+// premiumzakrytaobvedibukvu / premiumzakrytasoberislovo («X закрыта. Открой
+// за звёзды или посмотри видео.» — PremiumLockModal) и
+// reklamanedostupnapoprobuypozzhe — всего 103 файла (ffprobe 2026-11-09).
 // Раньше эти фразы озвучивались TTS в экранах.
 //
 // Ключ — имя файла без .mp3. Исключение: 'propuskaem slovo' —
@@ -87,11 +92,21 @@ export const ACTION_AUDIO: Record<string, number> = {
   'poprobuiwshevotetabukva': require('../../assets/audio/actions/poprobuiwshevotetabukva.mp3'),
   'poteryalasbukva': require('../../assets/audio/actions/poteryalasbukva.mp3'),
   'predmetu': require('../../assets/audio/actions/predmetu.mp3'),
+  // «X закрыта. Открой за звёзды или посмотри видео.» — полные фразы по
+  // названию игры (записи владельца по аудиту TTS P1-2, 2026-11-09;
+  // ffprobe 2026-11-09). trace-letter — файл со старым названием
+  // «Обведи букву», не переименовывался (аудио-карты — отдельная волна).
+  'premiumzakrytabukvapoteryalas': require('../../assets/audio/actions/premiumzakrytabukvapoteryalas.mp3'),
+  'premiumzakryta3vryad': require('../../assets/audio/actions/premiumzakryta3vryad.mp3'),
+  'premiumzakrytamemori': require('../../assets/audio/actions/premiumzakrytamemori.mp3'),
+  'premiumzakrytaobvedibukvu': require('../../assets/audio/actions/premiumzakrytaobvedibukvu.mp3'),
+  'premiumzakrytasoberislovo': require('../../assets/audio/actions/premiumzakrytasoberislovo.mp3'),
   'progreszmeikisbroshen': require('../../assets/audio/actions/progreszmeikisbroshen.mp3'),
   'pyatpodryad': require('../../assets/audio/actions/pyatpodryad.mp3'),
   'raduga': require('../../assets/audio/actions/raduga.mp3'),
   'razdeldlyaroditeleynajminazvezdu3raza': require('../../assets/audio/actions/razdeldlyaroditeleynajminazvezdu3raza.mp3'),
   'rastu': require('../../assets/audio/actions/rastu.mp3'),
+  'reklamanedostupnapoprobuypozzhe': require('../../assets/audio/actions/reklamanedostupnapoprobuypozzhe.mp3'),
   'risuipalcem': require('../../assets/audio/actions/risuipalcem.mp3'),
   'slot': require('../../assets/audio/actions/slot.mp3'),
   'sneg': require('../../assets/audio/actions/sneg.mp3'),
@@ -198,11 +213,17 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'poprobuiwshevotetabukva': 2650, // 2.640
   'poteryalasbukva': 1600, // 1.600
   'predmetu': 900, // 0.880
+  'premiumzakrytabukvapoteryalas': 4900, // 4.880
+  'premiumzakryta3vryad': 4600, // 4.560
+  'premiumzakrytamemori': 4400, // 4.400
+  'premiumzakrytaobvedibukvu': 4800, // 4.800
+  'premiumzakrytasoberislovo': 4800, // 4.800
   'progreszmeikisbroshen': 1950, // 1.920
   'pyatpodryad': 1400, // 1.360
   'raduga': 800, // 0.800
   'razdeldlyaroditeleynajminazvezdu3raza': 3850, // 3.840
   'rastu': 900, // 0.880
+  'reklamanedostupnapoprobuypozzhe': 2650, // 2.640
   'risuipalcem': 1300, // 1.280
   'slot': 800, // 0.800
   'sneg': 800, // 0.800

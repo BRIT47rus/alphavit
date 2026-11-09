@@ -1,7 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { showRewardedAd } from '../utils/ads';
 import { showKidAlert } from '../utils/kidAlert';
-import { Speech } from '../utils/speech';
+import { getActionAudio } from '../utils/actionAudio';
+import {
+  cancelVoiceSequence,
+  playVoiceSequence,
+  type VoiceSequenceHandle,
+} from '../utils/voiceSequence';
 import { SIZES } from '../utils/sharedStyles';
 import { APP_THEME } from '../utils/theme';
 
@@ -32,6 +37,20 @@ type Props = {
   onStarsChanged: (newStars: number) => void;
 };
 
+/**
+ * Ключи записей ««X» закрыта. Открой за звёзды или посмотри видео.»
+ * (assets/audio/actions/, записи владельца по аудиту TTS P1-2).
+ * trace-letter — файл premiumzakrytaobvedibukvu записан со старым
+ * названием игры («Обведи букву»); mp3 не переименовываем (отдельная волна).
+ */
+const PREMIUM_LOCK_VOICE: Record<string, string> = {
+  match3: 'premiumzakryta3vryad',
+  memory: 'premiumzakrytamemori',
+  'build-word': 'premiumzakrytasoberislovo',
+  'missing-letter': 'premiumzakrytabukvapoteryalas',
+  'trace-letter': 'premiumzakrytaobvedibukvu',
+};
+
 export default function PremiumLockModal({
   visible,
   gameId,
@@ -48,21 +67,34 @@ export default function PremiumLockModal({
   const canAfford = currentStars >= STAR_UNLOCK_COST;
 
   // Ребёнок 2–7 лет не читает: объясняем голосом, что делать.
-  // Ушли с модалки — фраза замолкает (иначе договаривала в меню).
+  // Фраза — запись владельца по названию игры (PREMIUM_LOCK_VOICE),
+  // склейкой playVoiceSequence: один голосовой поток, быстрые тапы
+  // по разным играм не наезжают друг на друга. Нет ключа/записи —
+  // тишина + DEV-варн, без TTS-робота (политика snake/memory).
+  // Ушли с модалки (или открыли поверх алерт) — фраза замолкает.
   useEffect(() => {
     if (!visible) return;
-    Speech.speak(`«${gameTitle}» закрыта. Открой за звёзды или посмотри видео.`);
+    const voiceKey = PREMIUM_LOCK_VOICE[gameId] ?? null;
+    if (!voiceKey || getActionAudio(voiceKey) === null) {
+      if (__DEV__) {
+        console.warn(`[premium-lock] нет mp3: action/${voiceKey ?? `${gameId}-lock-voice`}`);
+      }
+      return;
+    }
+    const handle: VoiceSequenceHandle = playVoiceSequence([{ kind: 'action', key: voiceKey }]);
     return () => {
-      void Speech.stop();
+      handle.cancel();
     };
-  }, [visible, gameTitle]);
+  }, [visible, gameId]);
 
   // ─── Открыть за звёзды ──────────────────────────────
   // Списывается 30 ⭐, поэтому сначала подтверждение: один случайный тап по
   // кнопке не должен обнулять накопленное. Внутри — та же защита от двойного тапа.
   const handleUnlockWithStars = () => {
     if (busyRef.current || !canAfford) return;
-    void Speech.stop();
+    // Гасим и mp3-фразу модалки, и TTS-хвост: у подтверждения свой голос
+    // (TTS — фраза динамическая), без этого он звучал бы поверх записи
+    cancelVoiceSequence();
     showKidAlert(
       `Отдать ${STAR_UNLOCK_COST} ⭐?`,
       `«${gameTitle}» откроется на ${STAR_UNLOCK_DAYS} дня.`,
@@ -87,14 +119,21 @@ export default function PremiumLockModal({
           '🎉 Игра открыта!',
           `«${gameTitle}» доступна на ${STAR_UNLOCK_DAYS} дня. Играй с удовольствием!`,
           [{ text: 'Отлично!', onPress: onUnlocked }],
+          // Голос — запись «Игра открыта!»; хвост с названием/сроком
+          // остаётся визуальным (динамика без записи, аудит §7-B)
+          ['igraotkruta'],
         );
       } else if (result.error === 'not_enough_stars') {
         showKidAlert(
           'Мало звёзд',
           `Нужно ${STAR_UNLOCK_COST} ⭐, у тебя ${currentStars}. Играй в другие игры или посмотри видео, чтобы получить больше!`,
+          undefined,
+          // «Мало звёзд» + «Играй в другие игры или посмотри видео…» —
+          // сироты аудита, числа в тексте остаются визуальными
+          ['malozvezd', 'igraivdrugieigriiliposmotrivideo'],
         );
       } else {
-        showKidAlert('Ошибка', 'Не удалось открыть игру');
+        showKidAlert('Ошибка', 'Не удалось открыть игру', undefined, ['oshibakaneudalosotkritigru']);
       }
     } finally {
       busyRef.current = false;
@@ -108,14 +147,31 @@ export default function PremiumLockModal({
     busyRef.current = true;
     setBusy(true);
 
+    // Фраза модалки не должна «договориться» поверх ролика (тишина в рекламе —
+    // требование платформы) и не должна воскреснуть из suspend после него
+    cancelVoiceSequence();
+
     try {
       const adResult = await showRewardedAd();
 
       if (!adResult.success) {
         if (adResult.error === 'closed') {
-          showKidAlert('Видео не досмотрено', 'Чтобы открыть игру, посмотри видео до конца.');
+          showKidAlert(
+            'Видео не досмотрено',
+            'Чтобы открыть игру, посмотри видео до конца.',
+            undefined,
+            ['vidionedosmotreno'],
+          );
         } else {
-          showKidAlert('Реклама недоступна', 'Попробуй позже или открой игру за звёзды.');
+          showKidAlert(
+            'Реклама недоступна',
+            'Попробуй позже или открой игру за звёзды.',
+            undefined,
+            // Запись говорит «Реклама недоступна, попробуй позже» —
+            // хвост «или открой за звёзды» остаётся визуальным (звёздная
+            // кнопка модалки перед глазами)
+            ['reklamanedostupnapoprobuypozzhe'],
+          );
         }
         return;
       }
@@ -128,9 +184,10 @@ export default function PremiumLockModal({
           '🎉 Игра открыта!',
           `«${gameTitle}» доступна на ${AD_UNLOCK_DAYS} день. Играй с удовольствием!`,
           [{ text: 'Отлично!', onPress: onUnlocked }],
+          ['igraotkruta'],
         );
       } else {
-        showKidAlert('Ошибка', 'Не удалось открыть игру');
+        showKidAlert('Ошибка', 'Не удалось открыть игру', undefined, ['oshibakaneudalosotkritigru']);
       }
     } finally {
       busyRef.current = false;
