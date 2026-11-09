@@ -84,7 +84,9 @@ export const GAMES: GameEntry[] = [
   },
   {
     id: 'trace-letter',
-    title: 'Обведи букву',
+    // «Рисовалка» — название по решению владельца (2026-11-09, было «Обведи букву»);
+    // маршрут /trace-letter и ключи AsyncStorage не менялись
+    title: 'Рисовалка',
     emoji: '✏️',
     logo: require('../../assets/images/logos/trace-letter.webp'),
     color: APP_THEME.accentEmerald,
@@ -186,7 +188,7 @@ export const GAME_HINTS: Record<string, string> = {
   'build-sentence': 'Сложи слова по порядку — получится предложение',
   'missing-letter': 'Угадай пропущенную букву',
   memory: 'Найди пары карточек',
-  'trace-letter': 'Обведи букву пальцем',
+  'trace-letter': 'Рисуй буквы пальцем',
   snake: 'Веди змейку и собирай буквы слова',
   mosaic: 'Собери картинку из кусочков',
   'zaitsev-cubes': 'Собери слово из кубиков-слогов',

@@ -253,7 +253,7 @@ export type BestScores = {
   buildSentences?: number; // Собери предложение — всего собрано
   missingLetters?: number; // Буква потерялась — всего угадано
   missingStreak?: number; // Буква потерялась — макс. серия подряд
-  traceLetters?: number; // Обведи букву — всего обведено
+  traceLetters?: number; // Рисовалка — всего обведено
   snakeWords?: number; // Змейка — всего слов собрано
   mosaicWords?: number; // Мозаика — всего картинок собрано
   zaitsevWords?: number; // Кубики Зайцева — всего слов прочитано

@@ -137,7 +137,7 @@ export default function TraceLetterScreen() {
   // Эмодзи-шаблон на холсте (💡): «что рисуем» — виден ВСЕГДА, пока включён,
   // даже когда ребёнок уже начал рисовать (шаблон — ориентир для обвода)
   const [showTemplate, setShowTemplate] = useState(true);
-  // Открыта тренировка «Обведи букву» (какая буква)
+  // Открыта тренировка обводки буквы (какая буква)
   const [traceLetter, setTraceLetter] = useState<string | null>(null);
   // Вкладка панели инструментов: цвета и кисти / формочки / эмодзи-наклейки
   const [toolTab, setToolTab] = useState<'colors' | 'shapes' | 'emoji'>('colors');
@@ -1063,7 +1063,7 @@ export default function TraceLetterScreen() {
         </Text>
       </View>
 
-      {/* Тренировка «Обведи букву» — упрощённая модалка с шаблоном */}
+      {/* Тренировка обводки буквы — упрощённая модалка с шаблоном */}
       <TouchableOpacity
         onPress={() => setTraceLetter(firstLetter)}
         style={{
@@ -1844,7 +1844,7 @@ export default function TraceLetterScreen() {
           </View>
         </View>
 
-        {/* Тренировка «Обведи букву» — упрощённая модалка с шаблоном */}
+        {/* Тренировка обводки буквы — упрощённая модалка с шаблоном */}
         {traceLetter && (
           <TraceModal
             visible
