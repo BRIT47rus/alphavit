@@ -120,7 +120,6 @@ const WELCOME_LIFETIME_MS = 6300;
 const BOMB_AFTER_MATCHES = 5;
 const BOMB_CHANCE = 0.3;
 const BOMB_EMOJI = '💣';
-const BOMB_FLASH_EMOJI = '💥';
 // Сколько висит попап-расшифровка эмодзи «А — Арбуз» (задача 3)
 const POPUP_LIFETIME_MS = 2000;
 
@@ -200,7 +199,7 @@ function Explosion({
   onDoneRef.current = onDone;
 
   const particles = useMemo(() => {
-    const list: Array<{ dx: number; dy: number; size: number; color: string }> = [];
+    const list: { dx: number; dy: number; size: number; color: string }[] = [];
     for (let i = 0; i < EXPLOSION_PARTICLES; i++) {
       const angle = (Math.PI * 2 * i) / EXPLOSION_PARTICLES + (Math.random() - 0.5) * 0.7;
       const dist = size * (0.6 + Math.random() * 0.8);

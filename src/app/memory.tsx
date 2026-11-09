@@ -7,7 +7,7 @@ import Confetti from '../components/study/Confetti';
 import CelebrateIcon from '../components/CelebrateIcon';
 import CardView from '../components/memory/CardView';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings, playLetterSound, stopLetterSound, stopWordSound, playWordSound, playActionSound, stopActionSound, playSyllableSound, stopSyllableSound } from '../utils/sounds';
 import { preloadForRoute } from '../utils/mediaPreloader';
@@ -38,7 +38,6 @@ const ROWS = 3;
 
 // ─── Основной экран ──────────────────────────────────────
 export default function MemoryScreen() {
-  const router = useRouter();
   const r = useResponsive();
   const reduceMotion = useReduceMotion();
 
@@ -140,7 +139,6 @@ export default function MemoryScreen() {
   const restartLabelSize = r.s(r.isSmall ? 8 : 11);
   const restartBtnH = r.s(r.isSmall ? 30 : r.isTablet ? 50 : 40);
 
-  const backBtnSize = r.s(r.isSmall ? 26 : 32);
   const topTitleSize = r.s(r.isSmall ? 15 : 20);
 
   const bannerValueSize = r.s(r.isSmall ? 34 : r.isTablet ? 80 : 60);

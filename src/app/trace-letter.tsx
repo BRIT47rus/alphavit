@@ -141,8 +141,6 @@ export default function TraceLetterScreen() {
   const [traceLetter, setTraceLetter] = useState<string | null>(null);
   // Вкладка панели инструментов: цвета и кисти / формочки / эмодзи-наклейки
   const [toolTab, setToolTab] = useState<'colors' | 'shapes' | 'emoji'>('colors');
-  // Активный (редактируемый) штамп — под ним панель с ползунками размера и наклона
-  const [editingStampId, setEditingStampId] = useState<number | null>(null);
   // Измеренная высота контента вкладки (для адаптивной пагинации).
   // До первого onLayout = 0 — считаем, что всё влезает (fallback)
   const [availableH, setAvailableH] = useState(0);
@@ -206,7 +204,6 @@ export default function TraceLetterScreen() {
     { cols: 3, size: 0 },
   );
   const swatchSize = paletteLayout.size;
-  const brushSize = swatchSize;
 
   // Левая колонка — компактная (задание + кнопки), лишнее место — холсту
   const leftColW = r.s(r.isSmall ? 132 : 162);
@@ -459,7 +456,6 @@ export default function TraceLetterScreen() {
         const st = stampsRef.current[i];
         if (Math.hypot(locationX - st.x, locationY - st.y) <= st.size / 2) {
           historyRef.current = historyRef.current.filter((e) => e.seq !== st.seq);
-          if (st.editing) setEditingStampId(null);
           setStamps((prev) => prev.filter((s) => s.id !== st.id));
           playSfx('click');
           haptic(Haptics.ImpactFeedbackStyle.Light);
@@ -519,7 +515,6 @@ export default function TraceLetterScreen() {
           editing: true,
         },
       ]);
-      setEditingStampId(newId);
     },
     [haptic],
   );
@@ -558,7 +553,6 @@ export default function TraceLetterScreen() {
     const removed = stampsRef.current.find((st) => st.id === id);
     if (!removed) return;
     historyRef.current = historyRef.current.filter((e) => e.seq !== removed.seq);
-    if (removed.editing) setEditingStampId(null);
     setStamps((prev) => prev.filter((st) => st.id !== id));
     playSfx('click');
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
@@ -588,7 +582,6 @@ export default function TraceLetterScreen() {
       playSfx('click');
       haptic(Haptics.ImpactFeedbackStyle.Light);
       setStamps((prev) => prev.map((s) => (s.id === id ? { ...s, editing: false } : s)));
-      setEditingStampId(null);
     },
     [haptic],
   );
@@ -836,8 +829,6 @@ export default function TraceLetterScreen() {
       setStrokes((prev) => prev.slice(0, -1));
     } else {
       // Если удалили активный штамп — закрываем его панель редактирования
-      const removed = stamps.find((st) => st.seq === last.seq);
-      if (removed?.editing) setEditingStampId(null);
       setStamps((prev) => prev.filter((st) => st.seq !== last.seq));
     }
   }, [flipped, stamps, haptic]);
@@ -860,7 +851,6 @@ export default function TraceLetterScreen() {
     flipCard(true);
     // Все штампы фиксируются — на обороте ничего не редактируется
     setStamps((prev) => prev.map((s) => ({ ...s, editing: false })));
-    setEditingStampId(null);
     setEraserOn(false); // ластик при сдаче выключается
     playSfx('win');
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -892,7 +882,6 @@ export default function TraceLetterScreen() {
     flipCard(false);
     setStrokes([]);
     setStamps([]);
-    setEditingStampId(null);
     setLiveStroke(null);
     setFillPercent(0);
     historyRef.current = [];

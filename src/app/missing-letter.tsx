@@ -14,7 +14,6 @@ import { useResponsive } from '../utils/responsive';
 // expo-image: плейсхолдер вместо «дыры» в карточке-рамке при загрузке картинки
 import { Image } from 'expo-image';
 import { useReduceMotion } from '../utils/motion';
-import { useSafeHaptic } from '../hooks/useSafeHaptic';
 import { LETTER_COLORS, hexToRgba } from '../utils/studyColors';
 import { ALPHABET } from '../data/alphabet';
 import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetterSound, playActionSound, stopActionSound } from '../utils/sounds';
@@ -205,8 +204,6 @@ export default function MissingLetterScreen() {
     transform: [{ scale: modalScale.value }],
   }));
 
-  // ─── Инициализация useSafeHaptic ─────────────────────
-  const safeHaptic = useSafeHaptic();
 
   // ─── Видео-реакция: плеер, анимация, эффект воспроизведения ───
   const reactionSource = reactionVideo
@@ -414,7 +411,6 @@ export default function MissingLetterScreen() {
   // На планшете/вебе остаётся один ряд из четырёх.
   const optionFlexBasis = r.isSmall ? '48%' : undefined;
 
-  const backBtnSize = r.s(r.isSmall ? 26 : 32);
   const scoreBoxMinW = r.s(r.isSmall ? 55 : 72);
   const scoreValueSize = r.s(r.isSmall ? 14 : 17); // подпись убрана — значение стало крупнее
   // Крупные круглые кнопки подсказки/пропуска по правому краю (см. sideActions)

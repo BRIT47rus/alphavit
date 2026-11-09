@@ -9,7 +9,7 @@ import MusicButton from '../components/MusicButton';
 import GradientBackground from '../components/GradientBackground';
 import AnimatedOptionButton from '../components/game/AnimatedOptionButton';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Animated, {
   useSharedValue,
@@ -45,7 +45,6 @@ import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 
 import {
   addStars,
-  getStars,
   getSettings,
   isLetterInRange,
   LetterRange,
@@ -80,7 +79,6 @@ const SAD_VIDEO = require('../../assets/images/events/sad.mp4');
 const REACTION_SHOW_MS = 1500;
 
 export default function GameScreen() {
-  const router = useRouter();
   const r = useResponsive();
   const reduceMotion = useReduceMotion();
   const safeHaptic = useSafeHaptic();
@@ -93,7 +91,6 @@ export default function GameScreen() {
   }));
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
-  const [totalStars, setTotalStars] = useState(0);
   const [pressedWrong, setPressedWrong] = useState<string | null>(null);
   const [pressedRight, setPressedRight] = useState<string | null>(null);
   const [celebration, setCelebration] = useState<{ emoji: string; text: string } | null>(null);
@@ -245,9 +242,6 @@ export default function GameScreen() {
         activeAlphabetRef.current = alphabet;
 
         setRound(generateRound());
-
-        const st = await getStars();
-        setTotalStars(st);
 
         const best = await getBestScores();
         setBestStreak(best.gameStreak ?? 0);
@@ -422,8 +416,7 @@ export default function GameScreen() {
 
       if (newStreak === 5) {
         playSfx('star');
-        const total = await addStars(1);
-        setTotalStars(total);
+        await addStars(1);
         Speech.stop();
         stopLetterSound();
         stopWordSound();
@@ -440,8 +433,7 @@ export default function GameScreen() {
         showCelebration('⭐', '+1 звезда!');
       } else if (newStreak === 10) {
         playSfx('star');
-        const total = await addStars(1);
-        setTotalStars(total);
+        await addStars(1);
         Speech.stop();
         stopLetterSound();
         stopWordSound();
@@ -586,7 +578,6 @@ export default function GameScreen() {
   const buttonSize = Math.max(60, Math.min(buttonByW, buttonByH, 240));
   const buttonFont = Math.floor(buttonSize * 0.55);
 
-  const backBtnSize = r.s(r.isSmall ? 26 : 32);
   const scoreBoxMinW = r.s(r.isSmall ? 60 : 75);
   const scoreValueSize = r.s(r.isSmall ? 17 : 21); // ×1.3 — подписей нет, числа стали крупнее (задача 7)
 

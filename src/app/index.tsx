@@ -170,7 +170,6 @@ export default function HomeScreen() {
         : 640;
 
   const headerMarginBottom = r.isWeb ? Math.round(24 * webScale) : r.s(r.isSmall ? 4 : 8);
-  const headerGap = r.isWeb ? Math.round(16 * webScale) : r.s(8);
   const headerGapSmall = r.isWeb ? Math.round(10 * webScale) : r.s(6);
 
   // Баннер внизу — только на вебе
