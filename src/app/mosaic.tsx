@@ -1,3 +1,42 @@
+import * as Haptics from 'expo-haptics';
+import AdBanner from '../components/AdBanner';
+import BackButton from '../components/BackButton';
+import Confetti from '../components/study/Confetti';
+import GradientBackground from '../components/GradientBackground';
+import MusicButton from '../components/MusicButton';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Svg, { ClipPath, Defs, Image as SvgImage, Path } from 'react-native-svg';
+import { Image } from 'expo-image';
+import { useFocusEffect } from 'expo-router';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useTimers } from '../hooks/useTimers';
+import { getActionAudioDuration } from '../utils/actionAudio';
+import { hasUserGesture } from '../utils/firstGesture';
+import { preloadForRoute } from '../utils/mediaPreloader';
+import { generatePiecePath, tabDepthFor } from '../utils/mosaicPath';
+import { useReduceMotion } from '../utils/motion';
+import { useResponsive } from '../utils/responsive';
+import { SCREEN_STYLES, SIZES } from '../utils/sharedStyles';
+import {
+  playActionSound,
+  playSfx,
+  playWordSound,
+  refreshSoundSettings,
+  stopActionSound,
+  stopLetterSound,
+  stopWordSound,
+} from '../utils/sounds';
+import { Speech } from '../utils/speech';
+import {
+  addStars,
+  getSettings,
+  getStars,
+  incrementBestScore,
+  type Settings,
+} from '../utils/storage';
+import { DEEP_LETTER_COLORS } from '../utils/studyColors';
+import { APP_THEME } from '../utils/theme';
+
 /**
  * «Мозаика» — мини-игра: собери картинку из кусочков.
  *
@@ -20,12 +59,6 @@
  *   (measureInWindow холста при захвате), центр летящего куска сравнивается
  *   с центром ближайшей ячейки, порог cellSize * 0.8 (широкий — для детей).
  */
-import BackButton from '../components/BackButton';
-import MusicButton from '../components/MusicButton';
-import GradientBackground from '../components/GradientBackground';
-import AdBanner from '../components/AdBanner';
-import Confetti from '../components/study/Confetti';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -37,13 +70,6 @@ import {
 } from 'react-native';
 // expo-image: подложка-призрак и карточка победы без «дыр»; SvgImage (пазловые
 // кусочки с clipPath) ниже — из react-native-svg, его НЕ заменяем (пазловая форма)
-import { Image } from 'expo-image';
-import Svg, { Defs, ClipPath, Path, Image as SvgImage } from 'react-native-svg';
-import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
-import { useFocusEffect } from 'expo-router';
-import * as Haptics from 'expo-haptics';
-import { Speech } from '../utils/speech';
-import { hasUserGesture } from '../utils/firstGesture';
 import Reanimated, {
   useSharedValue,
   useAnimatedStyle,
@@ -57,23 +83,12 @@ import Reanimated, {
   runOnJS,
   type SharedValue,
 } from 'react-native-reanimated';
-import { useResponsive } from '../utils/responsive';
-import { useReduceMotion } from '../utils/motion';
-import { useTimers } from '../hooks/useTimers';
-import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetterSound, playActionSound, stopActionSound } from '../utils/sounds';
-import { preloadForRoute } from '../utils/mediaPreloader';
-import { getActionAudioDuration } from '../utils/actionAudio';
-import { addStars, getStars, incrementBestScore, getSettings, type Settings } from '../utils/storage';
 import {
   levelAfterWins,
   loadMosaicProgress,
   recordMosaicWin,
   type MosaicProgress,
 } from '../utils/mosaicProgress';
-import { APP_THEME } from '../utils/theme';
-import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
-import { DEEP_LETTER_COLORS } from '../utils/studyColors';
-import { generatePiecePath, tabDepthFor } from '../utils/mosaicPath';
 import {
   MOSAIC_IMAGES,
   makePieces,
@@ -92,7 +107,9 @@ const HINT_COOLDOWN_MS = 3000; // кулдаун кнопки 💡 после н
 const IDLE_HINT_MS = 12000; // простой без касаний → приглашение «нажми 💡»
 const WRONG_HINT_WINDOW_MS = 6000; // промах «помнит» себя 6 с для 💡
 /** Измеряемый элемент (host-инстанс RN View умеет measureInWindow) */
-type Measurable = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void };
+type Measurable = {
+  measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void;
+};
 
 /** Обрезок картинки: Image размером n×size, сдвинутый на (-col·size, -row·size) */
 function PieceFace({
@@ -441,10 +458,7 @@ const TrayPieceView = React.memo(function TrayPieceView({
       <View
         ref={setRef}
         pointerEvents={hidden ? 'none' : 'auto'}
-        style={[
-          styles.trayPiece,
-          { width: size, height: size, opacity: hidden ? 0 : 1 },
-        ]}
+        style={[styles.trayPiece, { width: size, height: size, opacity: hidden ? 0 : 1 }]}
         accessibilityRole="image"
         accessibilityLabel="Кусочек картинки — перетащи на холст"
         accessibilityState={{ disabled: winVisible }}
@@ -488,7 +502,10 @@ type ScoreChipProps = {
 function ScoreChip({ emoji, value, suffix, minWidth, valueSize, label }: ScoreChipProps) {
   const shown = suffix !== undefined ? `${value}/${suffix}` : `${value}`;
   return (
-    <View style={[styles.chip, { minWidth }]} accessibilityLabel={`${label}: ${value}${suffix !== undefined ? ` из ${suffix}` : ''}`}>
+    <View
+      style={[styles.chip, { minWidth }]}
+      accessibilityLabel={`${label}: ${value}${suffix !== undefined ? ` из ${suffix}` : ''}`}
+    >
       <Text style={styles.chipEmoji}>{emoji}</Text>
       <Text style={[styles.chipValue, { fontSize: valueSize }]}>{shown}</Text>
     </View>
@@ -500,8 +517,8 @@ export default function MosaicScreen() {
   const r = useResponsive();
   const reduceMotion = useReduceMotion();
 
-  const [word, setWord] = useState<MosaicImage>(() =>
-    MOSAIC_IMAGES[Math.floor(Math.random() * MOSAIC_IMAGES.length)],
+  const [word, setWord] = useState<MosaicImage>(
+    () => MOSAIC_IMAGES[Math.floor(Math.random() * MOSAIC_IMAGES.length)],
   );
   const [level, setLevel] = useState<MosaicLevel>(2);
   /** Заполнены ли ячейки (индекс = row*level+col) */
@@ -514,7 +531,9 @@ export default function MosaicScreen() {
   const [winVisible, setWinVisible] = useState(false);
   const [confettiTrigger, setConfettiTrigger] = useState(0);
   /** Летящий кусочек: id + стартовая позиция в координатах корневого View */
-  const [drag, setDrag] = useState<{ id: number; left: number; top: number; size: number } | null>(null);
+  const [drag, setDrag] = useState<{ id: number; left: number; top: number; size: number } | null>(
+    null,
+  );
   /** Ячейка с золотым пульсом = id тащимого кусочка (index === row*level+col)
    *  Подсвечивается ТОЛЬКО по явному нажатию 💡 (см. handleHint) */
   const [hintId, setHintId] = useState<number | null>(null);
@@ -827,10 +846,7 @@ export default function MosaicScreen() {
       return;
     }
     onboardOpacity.value = 1;
-    onboardOpacity.value = withDelay(
-      4300,
-      withTiming(0, { duration: reduceMotion ? 0 : 700 }),
-    );
+    onboardOpacity.value = withDelay(4300, withTiming(0, { duration: reduceMotion ? 0 : 700 }));
   }, [onboarding, reduceMotion, onboardOpacity]);
   const onboardStyle = useAnimatedStyle(() => ({ opacity: onboardOpacity.value }));
 
@@ -1138,14 +1154,17 @@ export default function MosaicScreen() {
     transform: [{ scale: dragScale.value }],
   }));
 
-  const dragPiece = drag ? shuffled.find((p) => p.id === drag.id) ?? null : null;
+  const dragPiece = drag ? (shuffled.find((p) => p.id === drag.id) ?? null) : null;
   /** Пазловые выступы летящего кусочка (бокс больше хоста на 2·tab) */
   const flyTab = drag ? tabDepthFor(drag.size) : 0;
 
   /** Любое касание содержимого экрана сбрасывает idle-приглашение «нажми 💡».
    *  Manual не активируется и не мешает Pan-жестам кусочков — только наблюдает */
   const idleTouchGesture = useMemo(
-    () => Gesture.Manual().runOnJS(true).onTouchesDown(() => resetIdle()),
+    () =>
+      Gesture.Manual()
+        .runOnJS(true)
+        .onTouchesDown(() => resetIdle()),
     [resetIdle],
   );
 
@@ -1155,10 +1174,7 @@ export default function MosaicScreen() {
   const btnSize = r.s(r.isSmall ? 44 : 52);
   // Карточка победы: картинка ~55 % свободной высоты, но с запасом на слово,
   // награду и кнопку «Далее» (иначе на SE-landscape карточка не влезает)
-  const winImageSize = Math.max(
-    96,
-    Math.min(availW * 0.5, availH * 0.55, availH - r.s(180)),
-  );
+  const winImageSize = Math.max(96, Math.min(availW * 0.5, availH * 0.55, availH - r.s(180)));
   /** Бледная подложка картинки (родитель может выключить в настройках) */
   const showGhost = settings?.mosaicShowGhost !== false;
 
@@ -1170,215 +1186,215 @@ export default function MosaicScreen() {
               активностью (Manual-жест не мешает Pan-жестам кусочков) */}
           <GestureDetector gesture={idleTouchGesture}>
             <View ref={rootRef} style={styles.rootView}>
-            {/* Шапка: назад · название · счётчики · другое слово */}
-            <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
-              <BackButton />
+              {/* Шапка: назад · название · счётчики · другое слово */}
+              <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+                <BackButton />
 
-              <Text
-                style={[
-                  styles.title,
-                  { fontSize: r.s(r.isSmall ? 15 : 19), maxWidth: r.s(r.isSmall ? 110 : 160) },
-                ]}
-                numberOfLines={1}
-              >
-                Мозаика
-              </Text>
-
-              <View style={styles.chipsRow}>
-                <ScoreChip
-                  emoji="⭐"
-                  value={stars}
-                  minWidth={chipMinW}
-                  valueSize={chipValueSize}
-                  label="Звёзды"
-                />
-                <ScoreChip
-                  emoji="🧩"
-                  value={sessionCount}
-                  minWidth={chipMinW}
-                  valueSize={chipValueSize}
-                  label="Собрано мозаик"
-                />
-                {/* Прогресс раунда: кусочков на холсте из всего количества
-                    (placed.filter(Boolean) — без нового state) и размер мозаики */}
-                <ScoreChip
-                  emoji="🧩"
-                  value={placed.filter(Boolean).length}
-                  suffix={placed.length}
-                  minWidth={chipMinWr}
-                  valueSize={chipValueSize}
-                  label="Кусочков на месте"
-                />
-                <View
-                  style={[styles.chip, { minWidth: chipMinWr }]}
-                  accessibilityLabel={`Уровень: ${level} на ${level}`}
+                <Text
+                  style={[
+                    styles.title,
+                    { fontSize: r.s(r.isSmall ? 15 : 19), maxWidth: r.s(r.isSmall ? 110 : 160) },
+                  ]}
+                  numberOfLines={1}
                 >
-                  <Text style={[styles.chipValue, { fontSize: chipValueSize }]}>
-                    {`${level}×${level}`}
-                  </Text>
-                </View>
-                {/* На первой игре подсказка и смена картинки спрятаны (этап 4),
+                  Мозайка
+                </Text>
+
+                <View style={styles.chipsRow}>
+                  <ScoreChip
+                    emoji="⭐"
+                    value={stars}
+                    minWidth={chipMinW}
+                    valueSize={chipValueSize}
+                    label="Звёзды"
+                  />
+                  <ScoreChip
+                    emoji="🧩"
+                    value={sessionCount}
+                    minWidth={chipMinW}
+                    valueSize={chipValueSize}
+                    label="Собрано мозаик"
+                  />
+                  {/* Прогресс раунда: кусочков на холсте из всего количества
+                    (placed.filter(Boolean) — без нового state) и размер мозаики */}
+                  <ScoreChip
+                    emoji="🧩"
+                    value={placed.filter(Boolean).length}
+                    suffix={placed.length}
+                    minWidth={chipMinWr}
+                    valueSize={chipValueSize}
+                    label="Кусочков на месте"
+                  />
+                  <View
+                    style={[styles.chip, { minWidth: chipMinWr }]}
+                    accessibilityLabel={`Уровень: ${level} на ${level}`}
+                  >
+                    <Text style={[styles.chipValue, { fontSize: chipValueSize }]}>
+                      {`${level}×${level}`}
+                    </Text>
+                  </View>
+                  {/* На первой игре подсказка и смена картинки спрятаны (этап 4),
                     а до чтения прогресса не показываем их вовсе — без мигания */}
-                {progressLoaded && !onboarding && (
+                  {progressLoaded && !onboarding && (
+                    <>
+                      <TouchableOpacity
+                        style={[
+                          styles.roundButton,
+                          { width: btnSize, height: btnSize, borderRadius: SIZES.radiusRound },
+                          idleHint && reduceMotion && styles.roundButtonIdleOutline,
+                          hintCooldown && styles.roundButtonCooldown,
+                        ]}
+                        onPress={handleHint}
+                        disabled={hintCooldown}
+                        accessibilityRole="button"
+                        accessibilityLabel="Подсказка — какой кусочек куда"
+                        accessibilityState={{ disabled: hintCooldown }}
+                      >
+                        <Reanimated.View style={hintPulseStyle}>
+                          <Text style={{ fontSize: r.s(r.isSmall ? 20 : 24) }}>💡</Text>
+                        </Reanimated.View>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[
+                          styles.roundButton,
+                          { width: btnSize, height: btnSize, borderRadius: SIZES.radiusRound },
+                        ]}
+                        onPress={handleNewWord}
+                        accessibilityRole="button"
+                        accessibilityLabel="Другая картинка"
+                      >
+                        <Text style={{ fontSize: r.s(r.isSmall ? 20 : 24) }}>🔄</Text>
+                      </TouchableOpacity>
+                    </>
+                  )}
+                </View>
+
+                <MusicButton />
+              </View>
+
+              {/* Контент: холст сверху, лоток снизу */}
+              <View style={[styles.content, { paddingHorizontal: paddingH }]}>
+                {/* Холст и лоток — только после чтения прогресса: иначе первый
+                  кадр рисуется 2×2 и тут же перестраивается в сохранённый уровень */}
+                {progressLoaded && (
                   <>
-                    <TouchableOpacity
+                    {/* Холст — квадрат с подложкой и пунктирной сеткой */}
+                    <View
+                      ref={boardRef}
                       style={[
-                        styles.roundButton,
-                        { width: btnSize, height: btnSize, borderRadius: SIZES.radiusRound },
-                        idleHint && reduceMotion && styles.roundButtonIdleOutline,
-                        hintCooldown && styles.roundButtonCooldown,
+                        styles.board,
+                        { width: boardSize, height: boardSize, borderRadius: SIZES.radiusSm },
                       ]}
-                      onPress={handleHint}
-                      disabled={hintCooldown}
-                      accessibilityRole="button"
-                      accessibilityLabel="Подсказка — какой кусочек куда"
-                      accessibilityState={{ disabled: hintCooldown }}
                     >
-                      <Reanimated.View style={hintPulseStyle}>
-                        <Text style={{ fontSize: r.s(r.isSmall ? 20 : 24) }}>💡</Text>
-                      </Reanimated.View>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[
-                        styles.roundButton,
-                        { width: btnSize, height: btnSize, borderRadius: SIZES.radiusRound },
-                      ]}
-                      onPress={handleNewWord}
-                      accessibilityRole="button"
-                      accessibilityLabel="Другая картинка"
-                    >
-                      <Text style={{ fontSize: r.s(r.isSmall ? 20 : 24) }}>🔄</Text>
-                    </TouchableOpacity>
+                      {showGhost && (
+                        <Image
+                          source={word.image}
+                          style={{
+                            width: boardSize,
+                            height: boardSize,
+                            opacity: 0.08,
+                            borderRadius: SIZES.radiusSm,
+                          }}
+                          contentFit="fill"
+                          placeholder={APP_THEME.mosaicCellFill}
+                          priority="high"
+                          // Подложка-призрак не должна всплывать fade'ом после раскладки
+                          transition={0}
+                        />
+                      )}
+                      {cells.map((c) => (
+                        <BoardCell
+                          key={`${level}-${word.text}-${c.id}`}
+                          piece={c}
+                          source={word.image}
+                          n={level}
+                          x={c.col * cellSize}
+                          y={c.row * cellSize}
+                          size={cellSize}
+                          placed={placed[c.id]}
+                          hinted={hintId === c.id}
+                          reduceMotion={reduceMotion}
+                        />
+                      ))}
+                    </View>
+
+                    {/* Лоток с перемешанными кусочками. paddingVertical = глубина
+                      пазлового выступа: бокс лотка вмещает выступы верхнего и
+                      нижнего ряда, поэтому они не наезжают на холст */}
+                    <View style={[styles.tray, { gap, paddingVertical: tabDepthFor(pieceSize) }]}>
+                      {shuffled.map((p) => (
+                        <TrayPieceView
+                          key={`${word.text}-${p.id}`}
+                          piece={p}
+                          source={word.image}
+                          n={level}
+                          size={pieceSize}
+                          hidden={drag?.id === p.id}
+                          hinted={hintId === p.id}
+                          reduceMotion={reduceMotion}
+                          enabled={!winVisible}
+                          winVisible={winVisible}
+                          dragLock={dragLock}
+                          dragTX={dragTX}
+                          dragTY={dragTY}
+                          dragScale={dragScale}
+                          registerView={registerView}
+                          onBegin={onDragBegin}
+                          onDrop={onDragDrop}
+                          onFinalize={onDragFinalize}
+                        />
+                      ))}
+                    </View>
                   </>
+                )}
+
+                {/* Подсказка-текст на первой игре: «Перетащи кусочек на место» */}
+                {onboarding && (
+                  <Reanimated.View
+                    pointerEvents="none"
+                    style={[styles.onboardHint, { height: boardSize }, onboardStyle]}
+                  >
+                    <View style={styles.onboardBubble}>
+                      <Text style={[styles.onboardText, { fontSize: r.s(r.isSmall ? 15 : 21) }]}>
+                        Перетащи кусочек на место
+                      </Text>
+                    </View>
+                  </Reanimated.View>
                 )}
               </View>
 
-              <MusicButton />
-            </View>
-
-            {/* Контент: холст сверху, лоток снизу */}
-            <View style={[styles.content, { paddingHorizontal: paddingH }]}>
-              {/* Холст и лоток — только после чтения прогресса: иначе первый
-                  кадр рисуется 2×2 и тут же перестраивается в сохранённый уровень */}
-              {progressLoaded && (
-                <>
-                  {/* Холст — квадрат с подложкой и пунктирной сеткой */}
-                  <View
-                    ref={boardRef}
+              {/* Летящий кусочек — оверлей поверх всего, следует за пальцем */}
+              {drag && dragPiece && (
+                <Reanimated.View pointerEvents="none" style={[styles.flyLayer, flyTranslateStyle]}>
+                  <Reanimated.View
                     style={[
-                      styles.board,
-                      { width: boardSize, height: boardSize, borderRadius: SIZES.radiusSm },
+                      styles.flyPiece,
+                      { left: drag.left, top: drag.top, width: drag.size, height: drag.size },
+                      flyScaleStyle,
                     ]}
                   >
-                    {showGhost && (
-                      <Image
-                        source={word.image}
-                        style={{
-                          width: boardSize,
-                          height: boardSize,
-                          opacity: 0.08,
-                          borderRadius: SIZES.radiusSm,
-                        }}
-                        contentFit="fill"
-                        placeholder={APP_THEME.mosaicCellFill}
-                        priority="high"
-                        // Подложка-призрак не должна всплывать fade'ом после раскладки
-                        transition={0}
-                      />
-                    )}
-                    {cells.map((c) => (
-                      <BoardCell
-                        key={`${level}-${word.text}-${c.id}`}
-                        piece={c}
+                    <View
+                      style={{
+                        position: 'absolute',
+                        left: -flyTab,
+                        top: -flyTab,
+                        width: drag.size + flyTab * 2,
+                        height: drag.size + flyTab * 2,
+                      }}
+                    >
+                      <PieceFace
                         source={word.image}
                         n={level}
-                        x={c.col * cellSize}
-                        y={c.row * cellSize}
-                        size={cellSize}
-                        placed={placed[c.id]}
-                        hinted={hintId === c.id}
-                        reduceMotion={reduceMotion}
+                        row={dragPiece.row}
+                        col={dragPiece.col}
+                        size={drag.size}
+                        uid={`fly-${dragPiece.id}`}
+                        outline
                       />
-                    ))}
-                  </View>
-
-                  {/* Лоток с перемешанными кусочками. paddingVertical = глубина
-                      пазлового выступа: бокс лотка вмещает выступы верхнего и
-                      нижнего ряда, поэтому они не наезжают на холст */}
-                  <View style={[styles.tray, { gap, paddingVertical: tabDepthFor(pieceSize) }]}>
-                    {shuffled.map((p) => (
-                      <TrayPieceView
-                        key={`${word.text}-${p.id}`}
-                        piece={p}
-                        source={word.image}
-                        n={level}
-                        size={pieceSize}
-                        hidden={drag?.id === p.id}
-                        hinted={hintId === p.id}
-                        reduceMotion={reduceMotion}
-                        enabled={!winVisible}
-                        winVisible={winVisible}
-                        dragLock={dragLock}
-                        dragTX={dragTX}
-                        dragTY={dragTY}
-                        dragScale={dragScale}
-                        registerView={registerView}
-                        onBegin={onDragBegin}
-                        onDrop={onDragDrop}
-                        onFinalize={onDragFinalize}
-                      />
-                    ))}
-                  </View>
-                </>
-              )}
-
-              {/* Подсказка-текст на первой игре: «Перетащи кусочек на место» */}
-              {onboarding && (
-                <Reanimated.View
-                  pointerEvents="none"
-                  style={[styles.onboardHint, { height: boardSize }, onboardStyle]}
-                >
-                  <View style={styles.onboardBubble}>
-                    <Text style={[styles.onboardText, { fontSize: r.s(r.isSmall ? 15 : 21) }]}>
-                      Перетащи кусочек на место
-                    </Text>
-                  </View>
+                    </View>
+                  </Reanimated.View>
                 </Reanimated.View>
               )}
-            </View>
-
-            {/* Летящий кусочек — оверлей поверх всего, следует за пальцем */}
-            {drag && dragPiece && (
-              <Reanimated.View pointerEvents="none" style={[styles.flyLayer, flyTranslateStyle]}>
-                <Reanimated.View
-                  style={[
-                    styles.flyPiece,
-                    { left: drag.left, top: drag.top, width: drag.size, height: drag.size },
-                    flyScaleStyle,
-                  ]}
-                >
-                  <View
-                    style={{
-                      position: 'absolute',
-                      left: -flyTab,
-                      top: -flyTab,
-                      width: drag.size + flyTab * 2,
-                      height: drag.size + flyTab * 2,
-                    }}
-                  >
-                    <PieceFace
-                      source={word.image}
-                      n={level}
-                      row={dragPiece.row}
-                      col={dragPiece.col}
-                      size={drag.size}
-                      uid={`fly-${dragPiece.id}`}
-                      outline
-                    />
-                  </View>
-                </Reanimated.View>
-              </Reanimated.View>
-            )}
             </View>
           </GestureDetector>
 
@@ -1400,7 +1416,11 @@ export default function MosaicScreen() {
               >
                 <Image
                   source={word.image}
-                  style={{ width: winImageSize, height: winImageSize, borderRadius: SIZES.radiusMd }}
+                  style={{
+                    width: winImageSize,
+                    height: winImageSize,
+                    borderRadius: SIZES.radiusMd,
+                  }}
                   contentFit="cover"
                   placeholder={APP_THEME.surfaceMuted}
                   transition={200}
@@ -1422,12 +1442,7 @@ export default function MosaicScreen() {
                 </View>
                 <View style={styles.winReward}>
                   <Text style={{ fontSize: r.s(r.isSmall ? 15 : 18) }}>🧩 Собрано!</Text>
-                  <Text
-                    style={[
-                      styles.winRewardText,
-                      { fontSize: r.s(r.isSmall ? 18 : 22) },
-                    ]}
-                  >
+                  <Text style={[styles.winRewardText, { fontSize: r.s(r.isSmall ? 18 : 22) }]}>
                     +2 ⭐
                   </Text>
                 </View>

@@ -20,6 +20,7 @@ import Reanimated, {
 } from 'react-native-reanimated';
 import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings, playActionSound, stopActionSound, playSyllableSound, stopSyllableSound, stopLetterSound } from '../utils/sounds';
+import { preloadForRoute } from '../utils/mediaPreloader';
 import { getSyllableDuration } from '../utils/syllableAudio';
 import { LETTER_DURATIONS_MS } from '../utils/letterAudio';
 import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
