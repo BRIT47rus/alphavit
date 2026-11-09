@@ -23,8 +23,8 @@ import { trackClientError } from '../utils/analytics';
 import { APP_THEME } from '../utils/theme';
 import { SIZES } from '../utils/sharedStyles';
 
-/** Game Ready ждёт Tier 0 (логотипы) не дольше этого лимита — как облачный бутстрап. */
-const TIER0_GAME_READY_LIMIT_MS = 2500;
+/** Логотипы меню (Tier 0) — потолок ожидания в boot (как у облачного бутстрапа). */
+const TIER0_BOOT_LIMIT_MS = 2500;
 
 /**
  * Экраны с игровым процессом — для разметки геймплея Яндекс Игр (п. 1.19.3).
@@ -91,6 +91,9 @@ export default function RootLayout() {
           // «Музыка вкл/выкл» — отдельная настройка (не «Включить озвучку»),
           // читается до первого экрана, чтобы кнопка в шапке не мигала.
           loadMusicSettings(),
+          // Tier 0: splash держится, пока логотипы меню не в кэше (потолок,
+          // как у облака — на холодной сети не блокируемся дольше лимита).
+          preloadTier0Capped(TIER0_BOOT_LIMIT_MS),
         ]);
         // Рекорды — в синхронный кэш: стартовый уровень «Собери предложение»
         // (по 2 или по 3 слова) выбирается в первом кадре экрана. Греем после
@@ -130,31 +133,24 @@ export default function RootLayout() {
   }, [booted]);
 
   // Yandex Games SDK: инициализация + Game Ready.
-  // ready() отправляем, когда первый экран готов к взаимодействию И Tier 0
-  // (логотипы меню) уже в кэше — с потолком TIER0_GAME_READY_LIMIT_MS, чтобы
-  // на холодной сети Game Ready не завис (тот же бюджет, что у облака).
+  // boot уже дождался Tier 0 (логотипы в кэше — см. boot-эффект), поэтому
+  // ready() уходит сразу при снятии splash: платформа получает Game Ready
+  // тогда, когда игрок реально видит интерфейс с картинками.
   // Без requestAnimationFrame: в фоновой вкладке rAF не вызывается вообще,
   // и Game Ready не ушёл бы никогда.
   useEffect(() => {
     if (!booted) return;
     void initYandexSDK();
-    let alive = true;
-    void (async () => {
-      await preloadTier0Capped(TIER0_GAME_READY_LIMIT_MS);
-      if (!alive) return;
-      markGameReady();
-      // Музыка — Tier 3 по времени старта: после Game Ready её первый трек
-      // (~1 МБ) не забирает полосу у Tier 0; звучит только с первым тапом.
-      void startMusic();
-      // Tier 1 (фон, ничего не ждёт): 33 mp3 букв (~0.5 МБ → буферы канала —
-      // тап по букве играет мгновенно) + постеры всех 38 видео (591 КБ).
-      preloadTier1Background();
-      // Tier 3: картинки слов (~15 МБ в HTTP-кэш) — по idle/таймеру ~5 с.
-      scheduleIdlePreload();
-    })();
-    return () => {
-      alive = false;
-    };
+    markGameReady();
+    // Музыка — Tier 3 по времени старта: после Game Ready её первый трек
+    // (~1 МБ) не забирает полосу у Tier 0; звучит только с первым тапом.
+    void startMusic();
+    // Tier 1 (фон, ничего не ждёт): 33 mp3 букв + слова первого варианта
+    // каждой буквы + постеры видео + картинки дефолтных вариантов — первый
+    // тап в study/game обслужен полностью из памяти.
+    preloadTier1Background();
+    // Tier 3: картинки всех вариантов слов (~15 МБ в HTTP-кэш) — по idle/таймеру.
+    scheduleIdlePreload();
   }, [booted]);
 
   // Разметка геймплея: вошёл в игру — start(), вернулся в меню — stop().
