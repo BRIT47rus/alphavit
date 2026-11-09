@@ -1,42 +1,233 @@
 import { warmVoiceAssets } from './audioEngine';
 import { preloadMenuImages, preloadImageAssets, preloadVideoPosters } from './imagePrefetch';
+import { prewarmFirstTrack } from './musicPlayer';
+import { reportError } from './errors';
 
 import {
   ROUTE_WARM_SETS,
   defaultStudyImageModules,
   defaultWordSources,
   letterSources,
+  startupActionSources,
   type WarmSet,
 } from '../data/mediaWarm';
 import { LETTER_VARIANTS } from '../data/alphabet';
 
 /**
- * Слоистая предзагрузка медиа (слои Tier 0–3; механика).
+ * Слоистая предзагрузка медиа (слои Tier 0–3) — с БЛОКИРУЮЩИМИ гейтами
+ * (волна 2026-11-09, владелец: «при старте не убирать экран загрузки, пока
+ * картинки для категорий и игр, а также музыка с озвучкой не будут готовы.
+ * При заходе в игру — тоже экран загрузки, пока не загрузятся все медиа»).
  *
  * Наборы «что качать» живут в `data/mediaWarm.ts`; здесь — только исполнение:
  *
- * • **Tier 0 — блокирующий (≤ ~1 МБ):** логотипы 12 игр + 4 категории + шапка.
- *   boot их ЖДЁТ с потолком (см. _layout) — splash не снимается раньше картинок.
- * • **Tier 1 — фон сразу после Game Ready:** 33 mp3 букв + mp3 слов ПЕРВОГО
- *   варианта каждой буквы (то, что звучит на первом тапе) + постеры всех видео
- *   + картинки дефолтных вариантов (левая карточка «Азбуки»).
- * • **Tier 2 — при входе на экран (`preloadForRoute`):** mp3 слов/слогов
- *   конкретного экрана (наборы из `data/mediaWarm.ts`), не блокируя рендер.
+ * • **Стартовый минимум (`preloadStartup`) — блокирует splash:** логотипы
+ *   меню (12 игр + 4 категории + шапка), 33 mp3 букв, 4 первые фразы-actions,
+ *   ПЕРВЫЙ трек музыки. Потолок ожидания — 8 с (boot не блокируется навсегда).
+ * • **Tier 1 — фон сразу после Game Ready:** слова ПЕРВОГО варианта каждой
+ *   буквы, постеры всех видео, картинки дефолтных вариантов. Буквы уже
+ *   в стартовом минимуме — повторный прогрев идемпотентен (no-op).
+ * • **Пакет маршрута (`preloadRouteBlocking`) — блокирует GameLoadingOverlay:**
+ *   mp3 слов/слогов конкретного экрана (наборы из `data/mediaWarm.ts`).
  * • **Tier 3 — idle:** картинки ВСЕХ вариантов слов (дефолтные уже в Tier 1).
  *
  * Экономия памяти — в самом audioEngine (LRU-бюджет PCM 48 МБ). Стихи/styhi,
- * actions и музыка не греются: их прогрев выметает всё полезное и потребляет
- * десятки МБ PCM; открываются явным тапом (decode ~20 мс).
+ * actions (кроме четырёх стартовых) и музыка (кроме первого трека) не греются:
+ * их прогрев выметает всё полезное и потребляет десятки МБ PCM; открываются
+ * явным тапом (decode ~20 мс).
  */
 
-// ─── Tier 0 ───────────────────────────────────────────────────────────
+/** Итог блокирующей загрузки: сколько файлов обслужено/упало и за сколько мс. */
+export type PreloadResult = {
+  loaded: number;
+  failed: number;
+  total: number;
+  ms: number;
+};
 
-/** Логотипы 12 игр + 4 категории + шапка (≤ ~1 МБ webp) — их ждёт Game Ready и splash. */
+/** (загружено файлов, всего файлов) — для прогресс-бара splash/оверлея. */
+export type PreloadProgress = (done: number, total: number) => void;
+
+// ─── Стартовый минимум (блокирует splash) ─────────────────────────────
+
+let startupJob: Promise<PreloadResult> | null = null;
+
+/**
+ * Стартовый минимум: логотипы (17) + 33 буквы + 4 actions + первый трек
+ * музыки. Все группы параллельно; ошибки не бросаются — файл, который
+ * не скачался, попадает в `failed` (logo → плейсхолдер, звук → тишина).
+ * Идемпотентно: повторный вызов возвращает тот же промис (прогресс-колбэк
+ * первого вызова продолжает работать).
+ */
+export function preloadStartup(onProgress?: PreloadProgress): Promise<PreloadResult> {
+  if (startupJob) return startupJob;
+
+  const units = [...letterSources(), ...startupActionSources()].length + 17 + 1;
+  const started = Date.now();
+  let done = 0;
+  let loaded = 0;
+  let failed = 0;
+
+  const count = (ok: boolean) => {
+    if (ok) loaded++;
+    else failed++;
+  };
+  const step = (ok: boolean) => {
+    count(ok);
+    done++;
+    onProgress?.(done, units);
+  };
+
+  const jobs = [
+    // Логотипы: 17 webp (~0.85 МБ) — картинки меню к первому кадру.
+    preloadMenuImages(step)
+      .catch(() => {})
+      .then(() => {}),
+    // Буквы: 33 mp3 (~0.56 МБ) — тап по букве в /study звучит мгновенно.
+    warmVoiceAssets('letter', letterSources(), step),
+    // Первые фразы-задания/похвалы (~4 файла).
+    warmVoiceAssets('action', startupActionSources(), step),
+    // Первый трек музыки (~0.8 МБ) — музыка с первого тапа без задержки.
+    prewarmFirstTrack()
+      .then((ok) => step(ok))
+      .catch(() => {}),
+  ];
+
+  startupJob = Promise.all(jobs).then(() => ({
+    loaded,
+    failed,
+    total: units,
+    ms: Date.now() - started,
+  }));
+  // Прогресс-колбэк мог посчитать не всё (упавшая пачка) — на финише
+  // выставляем честный итог.
+  void startupJob.then((res) => onProgress?.(res.total, res.total));
+  return startupJob;
+}
+
+/**
+ * Тот же стартовый минимум с ПОТОЛКОМ ожидания: по истечении лимита промис
+ * резолвится (догрузка продолжается в фоне — недогруженное дообслужится
+ * по требованию). `timedOut: true` — потолок сработал (для отчёта/телеметрии).
+ */
+export function preloadStartupCapped(
+  limitMs: number,
+  onProgress?: PreloadProgress,
+): Promise<PreloadResult & { timedOut: boolean }> {
+  return withCap(preloadStartup(onProgress), limitMs);
+}
+
+// ─── Пакет маршрута (блокирует GameLoadingOverlay) ────────────────────
+
+/** Промисы по маршрутам: первый вызов качает, повторные — мгновенный ответ.
+ * Кэш переживающих LRU вымещение буферов не критичен: вымещенное вернётся
+ * декодом по тапу (~20 мс, файл уже в HTTP-кэше). */
+const routeJobs = new Map<string, Promise<PreloadResult>>();
+
+async function runWarmSets(sets: WarmSet[], onProgress?: PreloadProgress): Promise<PreloadResult> {
+  const started = Date.now();
+  const total = sets.reduce((n, set) => n + set.sources.length, 0);
+  let done = 0;
+  let loaded = 0;
+  let failed = 0;
+
+  await Promise.all(
+    sets.map((set) =>
+      warmVoiceAssets(set.channel, set.sources, (ok) => {
+        if (ok) loaded++;
+        else failed++;
+        done++;
+        onProgress?.(done, total);
+      }),
+    ),
+  );
+  return { loaded, failed, total, ms: Date.now() - started };
+}
+
+/**
+ * Блокирующая загрузка пакета маршрута (карта — ROUTE_WARM_SETS в
+ * `data/mediaWarm.ts`). Ошибки не бросаются: упавший файл — в `failed`,
+ * запись кэша удаляется, следующий вход перезагрузит.
+ */
+export function preloadRouteBlocking(route: string, onProgress?: PreloadProgress): Promise<PreloadResult> {
+  const cached = routeJobs.get(route);
+  if (cached) return cached;
+
+  const sets = ROUTE_WARM_SETS[route];
+  if (!sets || sets.length === 0) {
+    return Promise.resolve({ loaded: 0, failed: 0, total: 0, ms: 0 });
+  }
+
+  const job = runWarmSets(sets, onProgress).then((res) => {
+    if (res.failed > 0) routeJobs.delete(route); // недогружено — догреть при следующем входе
+    return res;
+  });
+  routeJobs.set(route, job);
+  return job;
+}
+
+/** Пакет маршрута с потолком ожидания (страховка от «вечной загрузки»). */
+export function preloadRouteCapped(
+  route: string,
+  limitMs: number,
+  onProgress?: PreloadProgress,
+): Promise<PreloadResult & { timedOut: boolean }> {
+  return withCap(preloadRouteBlocking(route, onProgress), limitMs);
+}
+
+/** Уже ли прогрет маршрут (повторный вход — оверлей не показываем вовсе). */
+export function isRoutePreloaded(route: string): boolean {
+  return routeJobs.has(route);
+}
+
+/** Есть ли у маршрута пакет прогрева (гейт оверлея только для таких маршрутов). */
+export function hasRouteWarmSet(route: string): boolean {
+  const sets = ROUTE_WARM_SETS[route];
+  return !!sets && sets.length > 0;
+}
+
+/** Рейс промиса с таймером. При истечении потолка резолвится НЕМЕДЛЕННО
+ * (timedOut: true, частичный итог неизвестен) — задача продолжает жить в фоне
+ * и обслуживает кэш; гейт загрузки не ждёт её окончания. */
+function withCap(job: Promise<PreloadResult>, limitMs: number): Promise<PreloadResult & { timedOut: boolean }> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (value: PreloadResult & { timedOut: boolean }) => {
+      if (settled) return;
+      settled = true;
+      resolve(value);
+    };
+    const timer = setTimeout(() => {
+      reportError({
+        message: 'media preload cap reached — releasing the loading gate',
+        code: 'media-preload-timeout',
+        severity: 'warning',
+        context: { limitMs },
+      });
+      finish({ loaded: 0, failed: 0, total: 0, ms: limitMs, timedOut: true });
+    }, limitMs);
+    void job.then(
+      (res) => {
+        clearTimeout(timer);
+        finish({ ...res, timedOut: false });
+      },
+      () => {
+        clearTimeout(timer);
+        finish({ loaded: 0, failed: 0, total: 0, ms: 0, timedOut: false });
+      },
+    );
+  });
+}
+
+// ─── Tier 0 (совместимость) / Tier 1 / Tier 3 ──────────────────────────
+
+/** Логотипы 12 игр + 4 категории + шапка — теперь внутри preloadStartup.
+ * Оставлен для совместимости вызовов вне boot (прогрев без аудио). */
 export function preloadTier0(): Promise<void> {
   return preloadMenuImages();
 }
 
-/** Логотипы не дольше заданного лимита (boot ждёт с потолком, см. _layout). */
+/** Логотипы не дольше заданного лимита. */
 export async function preloadTier0Capped(limitMs: number): Promise<void> {
   await new Promise<void>((resolve) => {
     let settled = false;
@@ -58,11 +249,11 @@ export async function preloadTier0Capped(limitMs: number): Promise<void> {
 // ─── Tier 1: первое действие ребёнка всегда уже обслужено ────────────
 
 /**
- * После Game Ready, фон: буквы (33), СЛОВА ПЕРВОГО варианта каждой буквы
- * (33 — они же слова пулов большинства игр), постеры видео (38) и картинки
- * дефолтных вариантов (левая карточка «Азбуки»). К моменту, когда ребёнок
- * дойдёт до study, первый тап по любой букве обслужен полностью: буква,
- * слово и видео-кадр — из памяти.
+ * После Game Ready, фон: буквы (уже в стартовом минимуме — no-op), СЛОВА
+ * ПЕРВОГО варианта каждой буквы (33 — они же слова пулов большинства игр),
+ * постеры видео (38) и картинки дефолтных вариантов (левая карточка
+ * «Азбуки»). К моменту, когда ребёнок дойдёт до study, первый тап по любой
+ * букве обслужен полностью: буква, слово и видео-кадр — из памяти.
  */
 export function preloadTier1Background(): void {
   void Promise.all([
@@ -75,15 +266,15 @@ export function preloadTier1Background(): void {
 
 // ─── Tier 2: вызывается каждый экран при монтировании ────────────────
 
-/** Прогрев наборов конкретного маршрута (карта — data/mediaWarm.ts).
+/**
+ * Прогрев наборов конкретного маршрута. Теперь — тонкий делегат к
+ * `preloadRouteBlocking`: тот же кэш промисов, что у блокирующего гейта
+ * `_layout`, поэтому экран и оверлей не декодируют один файл дважды.
  * Не бросается, ничего не ждёт/не блокирует, ошибки глотаются. Повторный
- * вход идемпотентен: прогретое — no-op, вымещенное LRU — догревается. */
+ * вход идемпотентен: прогретое — no-op, вымещенное LRU — догревается.
+ */
 export function preloadForRoute(route: string): void {
-  const sets: WarmSet[] | undefined = ROUTE_WARM_SETS[route];
-  if (!sets) return;
-  for (const set of sets) {
-    void warmVoiceAssets(set.channel, set.sources).catch(() => {});
-  }
+  void preloadRouteBlocking(route).catch(() => {});
 }
 
 // ─── Tier 3: idle — картинки всех вариантов в HTTP-кэш ────────────────

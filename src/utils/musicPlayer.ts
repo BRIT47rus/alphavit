@@ -323,6 +323,20 @@ export async function startMusic(): Promise<void> {
   playVoice(currentIndex, buffer, token);
 }
 
+/**
+ * Прогреть ПЕРВЫЙ трек плейлиста в кэш (без игры) — часть «стартового минимума»
+ * блокирующего splash (2026-11-09): после снятия загрузки музыка заиграет
+ * с первого тапа без network+decode задержки. Идемпотентно: буфер уже в кэше —
+ * мгновенный resolve. Больше первого трека НЕ греем (каждый трек — десятки МБ
+ * PCM, полный плейлист не влезает — см. шапку файла).
+ * false — файл не декодировался (нет сети/движка): startMusic повторит попытку.
+ */
+export async function prewarmFirstTrack(): Promise<boolean> {
+  await initAudio();
+  const buffer = await ensureLoaded(0);
+  return buffer !== null;
+}
+
 /** Выключить музыку с плавным затуханием (mute, пауза рекламы). */
 export function stopMusic(): void {
   startToken++; // отложенные переходы/предзагрузки инвалидируются

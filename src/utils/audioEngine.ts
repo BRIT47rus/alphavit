@@ -824,20 +824,33 @@ export type WarmAssetSource = number | string | { uri: string };
 export async function warmVoiceAssets(
   channelName: VoiceChannelName,
   sources: readonly WarmAssetSource[],
+  /** Прогресс по одному файлу: ok=true декодировался, false — упал (не блокирует остальных). */
+  onOne?: (ok: boolean) => void,
 ): Promise<void> {
-  if (failed) return;
+  if (failed) {
+    for (let i = 0; i < sources.length; i++) onOne?.(false);
+    return;
+  }
   if (!audioContext) await initAudio();
-  if (!audioContext || failed) return;
+  if (!audioContext || failed) {
+    for (let i = 0; i < sources.length; i++) onOne?.(false);
+    return;
+  }
   const context = audioContext;
   const channel = VOICE_CHANNELS[channelName];
   await Promise.all(
     sources.map(async (s) => {
       const key = s as number; // ключ кэша — value бандл-модуля (number на native, string на web)
-      if (channel.buffers.has(key)) return;
+      if (channel.buffers.has(key)) {
+        onOne?.(true);
+        return;
+      }
       try {
         cacheVoiceBuffer(channel, key, await context.decodeAudioData(resolveSource(s as number)));
+        onOne?.(true);
       } catch (e) {
         console.warn(`[audio] failed to warm ${channelName} mp3`, e);
+        onOne?.(false);
       }
     }),
   );

@@ -2,6 +2,7 @@ import type { VoiceChannelName, WarmAssetSource } from '../utils/audioEngine';
 import { LETTER_AUDIO, WORD_AUDIO } from '../utils/letterAudio';
 import { SYLLABLE_AUDIO } from '../utils/syllableAudio';
 import { SENTENCE_AUDIO } from '../utils/sentenceAudio';
+import { ACTION_AUDIO } from '../utils/actionAudio';
 
 import { LETTER_VARIANTS } from './alphabet';
 import { LETTER_WORDS } from './bubbles';
@@ -59,6 +60,19 @@ export function syllableSources(syllables: Iterable<string>): WarmAssetSource[] 
  * РџСЂРѕРіСЂРµРІР°РµС‚СЃСЏ РІ Tier 1 РІРјРµСЃС‚Рµ СЃ Р±СѓРєРІР°РјРё: Рє РјРѕРјРµРЅС‚Сѓ С‚Р°РїР° РјРіРЅРѕРІРµРЅРЅРѕ. */
 export function defaultWordSources(): WarmAssetSource[] {
   return wordSources(Object.values(LETTER_VARIANTS).flatMap((variants) => (variants[0] ? [variants[0].word] : [])));
+}
+
+/**
+ * Первые фразы-действия стартового минимума splash (блокирующая загрузка
+ * 2026-11-09): самые частые в первые ~30 с сессии — задания двух самых
+ * популярных игр и две универсальные похвалы. Файлы маленькие (~40 КБ mp3),
+ * PCM после декода — единицы МБ. Остальные 92 фразы — on-demand decode
+ * (задержка скрыта расписанием «похвала → следующий звук»).
+ */
+const STARTUP_ACTION_KEYS = ['soberislovo', 'naidybukvu', 'molodec', 'otlichno'] as const;
+
+export function startupActionSources(): WarmAssetSource[] {
+  return STARTUP_ACTION_KEYS.map((key) => ACTION_AUDIO[key]).filter((m): m is number => m !== undefined);
 }
 
 /** РљР°СЂС‚РёРЅРєРё РџР•Р Р’РћР“Рћ РІР°СЂРёР°РЅС‚Р° РєР°Р¶РґРѕР№ Р±СѓРєРІС‹ (require-РјРѕРґСѓР»Рё) вЂ” РєР°СЂС‚РѕС‡РєР° СЃР»РµРІР°
@@ -142,6 +156,12 @@ const zaitsevSyllables = (): string[] => [
   ...DISTRACTOR_SYLLABLES.map((s) => s.text),
 ];
 
+/** match3 (волна B, 2026-11-09): тап по плитке играет её слоги через
+ * playSyllableSound — греем слоги ВСЕХ плиток LETTER_TILES (34 слова,
+ * ~70 слогов) рядом со словами плиток. */
+const match3Syllables = (): string[] =>
+  Object.values(LETTER_TILES).flatMap((t) => t.syllables);
+
 /** Route name в†’ РЅР°Р±РѕСЂС‹ РїСЂРѕРіСЂРµРІР°. Р­РєСЂР°РЅС‹ Р·РѕРІСѓС‚ `preloadForRoute(route)`. */
 export const ROUTE_WARM_SETS: Record<string, WarmSet[]> = {
   study: [
@@ -151,7 +171,10 @@ export const ROUTE_WARM_SETS: Record<string, WarmSet[]> = {
   ],
   bubbles: [{ channel: 'word', sources: wordSources(poolWords()) }],
   game: [{ channel: 'word', sources: wordSources(poolWords()) }],
-  match3: [{ channel: 'word', sources: wordSources(Object.values(LETTER_TILES).map((t) => t.word)) }],
+  match3: [
+    { channel: 'word', sources: wordSources(Object.values(LETTER_TILES).map((t) => t.word)) },
+    { channel: 'syllable', sources: syllableSources(match3Syllables()) },
+  ],
   snake: [{ channel: 'word', sources: wordSources(SNAKE_WORDS.map((w) => w.word)) }],
   mosaic: [{ channel: 'word', sources: wordSources(MOSAIC_IMAGES.map((i) => i.text)) }],
   'missing-letter': [{ channel: 'word', sources: wordSources(MISSING_LETTER_WORDS) }],
@@ -163,6 +186,9 @@ export const ROUTE_WARM_SETS: Record<string, WarmSet[]> = {
     { channel: 'sentence', sources: Object.values(SENTENCE_AUDIO) },
   ],
   'zaitsev-cubes': [{ channel: 'syllable', sources: syllableSources(zaitsevSyllables()) }],
+  // «Альбом слов»: сетка собранных слов змейки — тот же пул, что у snake;
+  // вход в альбом напрямую (без игры в змейку) тоже обслужен из памяти.
+  'word-album': [{ channel: 'word', sources: wordSources(SNAKE_WORDS.map((w) => w.word)) }],
 };
 
 /** Р‘СѓРєРІС‹ вЂ” Tier 1 (СѓСЂРѕРІРµРЅСЊ app, РѕРґРёРЅР°РєРѕРІС‹Р№ РґР»СЏ РІСЃРµС… СЌРєСЂР°РЅРѕРІ). */

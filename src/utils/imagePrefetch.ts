@@ -50,25 +50,11 @@ function resolveUri(asset: Asset): string | null {
   return asset.localUri ?? asset.uri ?? null;
 }
 
-/** Скачивает критичные картинки меню в кэш expo-image. Вызывать один раз после boot. */
-export async function preloadMenuImages(): Promise<void> {
-  try {
-    const modules = [...GAME_LOGOS, ...CATEGORY_LOGOS, MAIN_LOGO];
-    const uris = await Promise.all(
-      modules.map(async (m) => {
-        const asset = Asset.fromModule(m);
-        if (!asset.downloaded) {
-          await asset.downloadAsync().catch(() => null);
-        }
-        return resolveUri(asset);
-      }),
-    );
-    const urls = uris.filter((u): u is string => u !== null);
-    if (urls.length === 0) return;
-    await Image.prefetch(urls, 'disk').catch(() => false);
-  } catch {
-    // ошибки предзагрузки не влияют на игру (плейсхолдеры закрывают пустоты)
-  }
+/** Скачивает критичные картинки меню в кэш expo-image. Вызывать один раз после boot.
+ * `onOne(ok)` — прогресс по каждой картинке (блокирующий splash считает файлы). */
+export async function preloadMenuImages(onOne?: (ok: boolean) => void): Promise<void> {
+  const modules = [...GAME_LOGOS, ...CATEGORY_LOGOS, MAIN_LOGO];
+  await preloadImageAssets(modules, onOne);
 }
 
 /**
@@ -88,21 +74,30 @@ export async function preloadVideoPosters(): Promise<void> {
 
 /** Обобщённая пачка картинок в кэш expo-image (Tier 1/3 медиа-пайплайна):
  * resolve URI через expo-asset и `Image.prefetch(urls, 'disk')`.
- * Модуль ассета в бандле: number (native), string-URI или дескриптор {uri} (web). */
+ * Модуль ассета в бандле: number (native), string-URI или дескриптор {uri} (web).
+ * `onOne(ok)` — по каждому модулю: URI резолвнулся (скачали/уже был) — ok=true. */
 export async function preloadImageAssets(
   modules: readonly (number | string | { uri: string })[],
+  onOne?: (ok: boolean) => void,
 ): Promise<void> {
   const uris = await Promise.all(
     modules.map(async (m) => {
-      // дескриптор-«картинки» в бандле шире референсного типа fromModule:
-      // расширяем до {uri} без width/height — Asset.fromModule на web
-      // резолвит строкой-URI (реально передаётся строка/число).
-      const mod = m as number | string | { uri: string; width: number; height: number };
-      const asset = Asset.fromModule(mod);
-      if (!asset.downloaded) {
-        await asset.downloadAsync().catch(() => null);
+      try {
+        // дескриптор-«картинки» в бандле шире референсного типа fromModule:
+        // расширяем до {uri} без width/height — Asset.fromModule на web
+        // резолвит строкой-URI (реально передаётся строка/число).
+        const mod = m as number | string | { uri: string; width: number; height: number };
+        const asset = Asset.fromModule(mod);
+        if (!asset.downloaded) {
+          await asset.downloadAsync().catch(() => null);
+        }
+        const uri = resolveUri(asset);
+        onOne?.(uri !== null);
+        return uri;
+      } catch {
+        onOne?.(false);
+        return null;
       }
-      return resolveUri(asset);
     }),
   );
   const urls = uris.filter((u): u is string => u !== null);
