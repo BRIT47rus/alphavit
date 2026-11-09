@@ -22,26 +22,26 @@ export type Task = {
 // Сложные для рисования слова убраны.
 export const TASKS: Task[] = [
   // Животные (14)
-  { word: 'Слон', say: 'слона', emoji: '🐘', image: require('../../assets/images/words/c1.jpg') },
-  { word: 'Кот', say: 'кота', emoji: '🐱', image: require('../../assets/images/words/k2.jpg') },
-  { word: 'Собака', say: 'собаку', emoji: '🐶', image: require('../../assets/images/words/c3.jpg') },
-  { word: 'Заяц', say: 'зайца', emoji: '🐰', image: require('../../assets/images/words/z2.jpg') },
-  { word: 'Медведь', say: 'медведя', emoji: '🐻', image: require('../../assets/images/words/m2.jpg') },
-  { word: 'Лиса', say: 'лису', emoji: '🦊', image: require('../../assets/images/words/l3.jpg') },
-  { word: 'Ёжик', say: 'ёжика', emoji: '🦔', image: require('../../assets/images/words/ye1.jpg') },
-  { word: 'Тигр', say: 'тигра', emoji: '🐯', image: require('../../assets/images/words/t1.jpg') },
-  { word: 'Лев', say: 'льва', emoji: '🦁', image: require('../../assets/images/words/l1.jpg') },
-  { word: 'Панда', say: 'панду', emoji: '🐼', image: require('../../assets/images/words/p1.jpg') },
-  { word: 'Жираф', say: 'жирафа', emoji: '🦒', image: require('../../assets/images/words/je1.jpeg') },
-  { word: 'Зебра', say: 'зебру', emoji: '🦓', image: require('../../assets/images/words/z1.jpg') },
-  { word: 'Сова', say: 'сову', emoji: '🦉', image: require('../../assets/images/words/c2.jpg') },
-  { word: 'Пингвин', say: 'пингвина', emoji: '🐧', image: require('../../assets/images/words/p1.jpg') },
+  { word: 'Слон', say: 'слона', emoji: '🐘', image: require('../../assets/images/words/c1.webp') },
+  { word: 'Кот', say: 'кота', emoji: '🐱', image: require('../../assets/images/words/k2.webp') },
+  { word: 'Собака', say: 'собаку', emoji: '🐶', image: require('../../assets/images/words/c3.webp') },
+  { word: 'Заяц', say: 'зайца', emoji: '🐰', image: require('../../assets/images/words/z2.webp') },
+  { word: 'Медведь', say: 'медведя', emoji: '🐻', image: require('../../assets/images/words/m2.webp') },
+  { word: 'Лиса', say: 'лису', emoji: '🦊', image: require('../../assets/images/words/l3.webp') },
+  { word: 'Ёжик', say: 'ёжика', emoji: '🦔', image: require('../../assets/images/words/ye1.webp') },
+  { word: 'Тигр', say: 'тигра', emoji: '🐯', image: require('../../assets/images/words/t1.webp') },
+  { word: 'Лев', say: 'льва', emoji: '🦁', image: require('../../assets/images/words/l1.webp') },
+  { word: 'Панда', say: 'панду', emoji: '🐼', image: require('../../assets/images/words/p1.webp') },
+  { word: 'Жираф', say: 'жирафа', emoji: '🦒', image: require('../../assets/images/words/je1.webp') },
+  { word: 'Зебра', say: 'зебру', emoji: '🦓', image: require('../../assets/images/words/z1.webp') },
+  { word: 'Сова', say: 'сову', emoji: '🦉', image: require('../../assets/images/words/c2.webp') },
+  { word: 'Пингвин', say: 'пингвина', emoji: '🐧', image: require('../../assets/images/words/p1.webp') },
 
   // Простые предметы (4) — неодушевлённые: вин. падеж = им.
-  { word: 'Дом', say: 'дом', emoji: '🏠', image: require('../../assets/images/words/d1.jpeg') },
-  { word: 'Цветок', say: 'цветок', emoji: '🌸', image: require('../../assets/images/words/ce1.jpg') },
-  { word: 'Гриб', say: 'гриб', emoji: '🍄', image: require('../../assets/images/words/g1.jpeg') },
-  { word: 'Яблоко', say: 'яблоко', emoji: '🍎', image: require('../../assets/images/words/ya1.jpg') },
+  { word: 'Дом', say: 'дом', emoji: '🏠', image: require('../../assets/images/words/d1.webp') },
+  { word: 'Цветок', say: 'цветок', emoji: '🌸', image: require('../../assets/images/words/ce1.webp') },
+  { word: 'Гриб', say: 'гриб', emoji: '🍄', image: require('../../assets/images/words/g1.webp') },
+  { word: 'Яблоко', say: 'яблоко', emoji: '🍎', image: require('../../assets/images/words/ya1.webp') },
 ];
 
 // Случайное задание (не повторяет предыдущее)
