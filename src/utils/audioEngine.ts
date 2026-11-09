@@ -622,6 +622,38 @@ const verseChannel = makeChannel('verse');
 const sentenceChannel = makeChannel('sentence');
 const verseZaitsevChannel = makeChannel('verseZaitsev');
 
+// ─── LRU-бюджет декодированного PCM (слоистая предзагрузка 2026-11-09) ───
+// Буферы каналов теперь пополняются не только тапами, но и фоновым прогревом
+// (warmVoiceAssets → per-route preloadForRoute). Чтобы PCM не рос бесконечно
+// при переходах между экранами, держим общий бюджет (~48 МБ) и выметаем самых
+// «старых»: запись, к которой дольше всех не обращались, удаляется из
+// channel.buffers и вернётся декодом при следующем play (tap).
+// Буфер, который прямо играет, спасает own-ссылку у source-узла — выгрузка из
+// Map не обрывает звук.
+const PCM_CAP_BYTES = 48 * 1024 * 1024;
+let voiceCacheBytes = 0;
+const voiceCacheOrder: { channel: AssetChannel; source: number; bytes: number }[] = [];
+
+function cacheVoiceBuffer(channel: AssetChannel, source: number, buffer: AudioBuffer): void {
+  if (channel.buffers.has(source)) return;
+  channel.buffers.set(source, buffer);
+
+  const bytes = buffer.duration * buffer.sampleRate * buffer.numberOfChannels * 4;
+  const idx = voiceCacheOrder.findIndex((e) => e.channel === channel && e.source === source);
+  if (idx >= 0) voiceCacheOrder.splice(idx, 1); // вернулся после выгрузки — наверх
+  else voiceCacheBytes += bytes;
+  voiceCacheOrder.push({ channel, source, bytes });
+
+  let total = voiceCacheBytes;
+  while (total > PCM_CAP_BYTES && voiceCacheOrder.length > 1) {
+    const oldest = voiceCacheOrder.shift();
+    if (!oldest) break;
+    oldest.channel.buffers.delete(oldest.source);
+    total -= oldest.bytes;
+  }
+  voiceCacheBytes = Math.max(0, total);
+}
+
 function stopChannel(channel: AssetChannel): void {
   const source = channel.current;
   const gain = channel.gain;
@@ -707,7 +739,7 @@ async function playAssetOn(channel: AssetChannel, source: number): Promise<boole
     let buffer = channel.buffers.get(source);
     if (!buffer) {
       buffer = await context.decodeAudioData(resolveSource(source));
-      channel.buffers.set(source, buffer);
+      cacheVoiceBuffer(channel, source, buffer);
     }
     if (pauseReasons.size > 0) return false; // пауза пришла во время декодирования
 
@@ -756,28 +788,60 @@ export async function playLetterAsset(source: number): Promise<boolean> {
 }
 
 /**
- * Прогрев записей БУКВ (assets/audio/bukvi/) в фоновом режиме: файлы 33 букв
- * (≈0.5 МБ суммарно) скачиваются и декодируются, пока ребёнок смотрит на сетку,
- * чтобы тап по букве играл мгновенно, без network-раундтрипа и decodeAudioData.
- * Вызывается из _layout после boot (см. там); дубликаты — через буферный кэш
- * канала, повторный вызов идемпотентен. Ошибки глотаются (нет сети — тап
- * декодирует по требованию, как раньше).
+ * Прогрев голосовых записей в фоновом режиме: список asset-модулей декодируется
+ * в буфер канала, чтобы тап/play играл мгновенно, без network-раундтрипа и
+ * decodeAudioData. Не играют ничего — только кэш; повторный вызов идемпотентен,
+ * ошибки глотаются (нет сети — play декодирует по требованию, как раньше).
+ * Каналы: 'letter' bukvi/, 'word' bukvi/words/, 'action' actions/, 'rhyme'
+ * styhi/, 'syllable' slogi/, 'verse' styhi_words/, 'sentence' sentences/,
+ * 'verseZaitsev' styhi_zaitsev/.
+ * Вызывается из mediaPreloader (Tier 1 — буквы; Tier 2 — наборы экрана).
  */
-export async function warmLetterAssets(sources: number[]): Promise<void> {
+export type VoiceChannelName =
+  | 'letter'
+  | 'word'
+  | 'action'
+  | 'rhyme'
+  | 'syllable'
+  | 'verse'
+  | 'sentence'
+  | 'verseZaitsev';
+
+const VOICE_CHANNELS: Record<VoiceChannelName, AssetChannel> = {
+  letter: letterChannel,
+  word: wordChannel,
+  action: actionChannel,
+  rhyme: rhymeChannel,
+  syllable: syllableChannel,
+  verse: verseChannel,
+  sentence: sentenceChannel,
+  verseZaitsev: verseZaitsevChannel,
+};
+
+export async function warmVoiceAssets(
+  channelName: VoiceChannelName,
+  sources: number[],
+): Promise<void> {
   if (failed) return;
   if (!audioContext) await initAudio();
   if (!audioContext || failed) return;
   const context = audioContext;
+  const channel = VOICE_CHANNELS[channelName];
   await Promise.all(
     sources.map(async (s) => {
-      if (letterChannel.buffers.has(s)) return;
+      if (channel.buffers.has(s)) return;
       try {
-        letterChannel.buffers.set(s, await context.decodeAudioData(resolveSource(s)));
+        cacheVoiceBuffer(channel, s, await context.decodeAudioData(resolveSource(s)));
       } catch (e) {
-        console.warn('[audio] failed to warm letter mp3', e);
+        console.warn(`[audio] failed to warm ${channelName} mp3`, e);
       }
     }),
   );
+}
+
+/** Совместимость: прогрев 33 букв = warmVoiceAssets('letter', …). */
+export async function warmLetterAssets(sources: number[]): Promise<void> {
+  return warmVoiceAssets('letter', sources);
 }
 
 /** Сыграть asset-модуль слова (отдельный канал — не обрывает букву). */
