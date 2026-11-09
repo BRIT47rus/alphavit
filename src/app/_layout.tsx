@@ -13,7 +13,11 @@ import { MusicProvider } from '../contexts/MusicContext';
 import { initYandexSDK, markGameReady, setGameplayScreen } from '../utils/yandex';
 import { bootstrapCloudProgress } from '../utils/cloudSave';
 import { preloadBestScores } from '../utils/storage';
+import GameLoadingOverlay, { type GameLoadingProgress } from '../components/GameLoadingOverlay';
 import {
+  hasRouteWarmSet,
+  isRoutePreloaded,
+  preloadRouteCapped,
   preloadStartup,
   preloadStartupCapped,
   preloadTier1Background,
@@ -30,6 +34,9 @@ import { SIZES } from '../utils/sharedStyles';
  * плейсхолдеры/тишина/decode на тапе), ошибка уходит в reportError.
  */
 const STARTUP_MEDIA_LIMIT_MS = 8000;
+
+/** Пакет маршрута (mp3 слов/слогов игры) — потолок ожидания оверлея. */
+const ROUTE_MEDIA_LIMIT_MS = 6000;
 
 /** Прогресс стартового минимума — в статичный splash веб-сборки (DOM до
  * монтирования React). На native статичного splash нет — там прогресс не
@@ -74,6 +81,9 @@ export default function RootLayout() {
   const [booted, setBooted] = useState(false);
   const [storageFailed, setStorageFailed] = useState(false);
   const [bootAttempt, setBootAttempt] = useState(0);
+  // Гейт игрового маршрута: какой экран грузится (null — оверлей скрыт).
+  const [gateRoute, setGateRoute] = useState<string | null>(null);
+  const [gateProgress, setGateProgress] = useState<GameLoadingProgress>(null);
 
   // Управляет ориентацией: на телефонах — только landscape, на планшетах — обе
   useOrientationLock();
@@ -181,6 +191,35 @@ export default function RootLayout() {
     setGameplayScreen(GAMEPLAY_ROUTES.has(route));
   }, [pathname]);
 
+  // Гейт маршрута (блокирующая загрузка игры, 2026-11-09): вошли в игру —
+  // оверлей над Stack'ом, пока пакет медиа этой игры не готов (mp3 слов/слогов).
+  // Экран под оверлеем монтируется и греет свои анимации; касания перехватывает
+  // оверлей. У маршрута без пакета (меню/трофеи/родзоны) и уже прогретого
+  // оверлея нет вовсе; потолок 6 с снимает его принудительно.
+  useEffect(() => {
+    const route = pathname.split('/')[1] ?? '';
+    if (!hasRouteWarmSet(route) || isRoutePreloaded(route)) {
+      setGateRoute((prev) => (prev === null ? prev : null));
+      return;
+    }
+    let alive = true;
+    setGateRoute(route);
+    setGateProgress(null);
+    void preloadRouteCapped(route, ROUTE_MEDIA_LIMIT_MS, (done, total) => {
+      if (alive) setGateProgress({ done, total });
+    }).then(
+      () => {
+        if (alive) setGateRoute((prev) => (prev === route ? null : prev));
+      },
+      () => {
+        if (alive) setGateRoute((prev) => (prev === route ? null : prev));
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [pathname]);
+
   return (
     <>
       {/* Заголовок вкладки для веба. Без него шаблон страницы отдаёт пустой <title>. */}
@@ -227,6 +266,10 @@ export default function RootLayout() {
             </Stack>
           )
         ) : null}
+        {/* Блокирующая загрузка игры: поверх Stack'а, пока пакет медиа
+            маршрута не готов (гейт — эффект [pathname] выше). После
+            KidAlertHost нет — детские диалоги важнее загрузки. */}
+        <GameLoadingOverlay visible={gateRoute !== null} progress={gateProgress} />
         {/* Детские диалоги вместо системного Alert: крупный текст + озвучка */}
         <KidAlertHost />
       </MusicProvider>
