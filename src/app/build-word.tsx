@@ -7,8 +7,11 @@ import GradientBackground from '../components/GradientBackground';
 import AdBanner from '../components/AdBanner';
 import Confetti from '../components/study/Confetti';
 import Mascot, { type MascotPose } from '../components/Mascot';
-import AnimatedWord from '../components/study/AnimatedWord';
-import CelebrateIcon from '../components/CelebrateIcon';
+import WordSlot from '../components/buildWord/WordSlot';
+import SyllableButton from '../components/buildWord/SyllableButton';
+import WordCard from '../components/buildWord/WordCard';
+import ScoreChip from '../components/buildWord/ScoreChip';
+import type { ShuffledSyllable, TouchableOpacityRef } from '../components/buildWord/types';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
@@ -19,12 +22,13 @@ import { APP_THEME } from '../utils/theme';
 import { WEATHER_ICONS } from '../utils/weatherIcons';
 import { pickPrimary } from '../utils/pickVariant';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
-import { LETTER_COLORS, hexToRgba } from '../utils/studyColors';
+import { shuffle } from '../utils/randomize';
+import { syllableColor } from '../utils/buildWordColors';
 import { playVoiceSequence } from '../utils/voiceSequence';
 import { ACTION_DURATIONS_MS } from '../utils/actionAudio';
 import { SYLLABLE_DURATIONS_MS } from '../utils/syllableAudio';
 
-import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, Pressable, PanResponder } from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, PanResponder } from 'react-native';
 // expo-image: летящая звезда — картинка без мерцания при полёте
 import { Image } from 'expo-image';
 import Reanimated, {
@@ -36,7 +40,6 @@ import Reanimated, {
   withDelay,
   withRepeat,
   cancelAnimation,
-  interpolateColor,
   Easing,
 } from 'react-native-reanimated';
 import {
@@ -79,37 +82,13 @@ const FLIGHT_MS = 420; // полёт слога от кнопки к слоту
 const FLY_BADGE_W = 60; // размер «летящего» бейджа
 const FLY_BADGE_H = 44;
 
-/** Цвет слога (и его будущего слота) — палитра букв из study, по первой букве звука */
-function syllableColor(sound: string): string {
-  return LETTER_COLORS[sound[0]?.toUpperCase() ?? ''] ?? APP_THEME.accentBlue;
-}
-
-type ShuffledSyllable = {
-  id: number;
-  text: string;
-  sound: string;
-  originalIndex: number;
-  used: boolean;
-};
-
 /** Состояние раунда одним объектом — placed и shuffled всегда согласованы */
 type RoundState = {
   shuffled: ShuffledSyllable[];
   placed: (ShuffledSyllable | null)[];
 };
 
-function shuffle<T>(arr: T[]): T[] {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
 let nextId = 1;
-
-type TouchableOpacityRef = React.ComponentRef<typeof TouchableOpacity>;
 
 function makeRound(word: BuildWord): RoundState {
   const shuffled: ShuffledSyllable[] = shuffle(
@@ -124,476 +103,13 @@ function makeRound(word: BuildWord): RoundState {
   return { shuffled, placed: Array(word.syllables.length).fill(null) };
 }
 
-// ─── Слот для слога ────────────────────────────────────────
-type WordSlotProps = {
-  index: number;
-  syllable: ShuffledSyllable | null;
-  isNext: boolean;
-  celebrating: boolean;
-  width: number;
-  height: number;
-  radius: number;
-  margin: number;
-  font: number;
-  /** Токен кнопки 💡 — инкремент запускает тройной пульс следующего слота */
-  pulseToken: number;
-  /** Цвет обводки «следующего» слота = цвет правильного слога (2.7); null → accentBlue */
-  correctColor: string | null;
-  reduceMotion: boolean;
-  onPress: () => void;
-  /** Для measureInWindow — цель полёта слога */
-  slotRef: (el: TouchableOpacityRef | null) => void;
-};
+// ─── Кнопка слога — вынесена в src/components/buildWord/SyllableButton.tsx ──
 
-function WordSlot({
-  index,
-  syllable,
-  isNext,
-  celebrating,
-  width,
-  height,
-  radius,
-  margin,
-  font,
-  pulseToken,
-  correctColor,
-  reduceMotion,
-  onPress,
-  slotRef,
-}: WordSlotProps) {
-  // Заполнение: entrance scale 0.6 → 1 (fill 0 → 1); в победном пульсе fill уходит выше 1
-  const fill = useSharedValue(1);
-  const flash = useSharedValue(0);
-  // Пульс «следующего» слота — подсказка «сюда кладём» (не пульсирует, когда слово собрано)
-  const pulse = useSharedValue(1);
-  const prevIdRef = useRef<number | null>(syllable ? syllable.id : null);
+// ─── Карточка с эмодзи — вынесена в src/components/buildWord/WordCard.tsx ───
 
-  // Слог встал: пружинка + вспышка
-  useEffect(() => {
-    const id = syllable ? syllable.id : null;
-    const appeared = id !== null && prevIdRef.current !== id;
-    prevIdRef.current = id;
-    if (!appeared) return;
-    if (reduceMotion) {
-      fill.value = 1;
-      flash.value = 0;
-      return;
-    }
-    fill.value = 0;
-    fill.value = withSpring(1, { damping: 9, stiffness: 220 });
-    flash.value = withSequence(withTiming(0.65, { duration: 90 }), withTiming(0, { duration: 260 }));
-  }, [syllable, fill, flash, reduceMotion]);
+// ─── Чип счётчика — вынесен в src/components/buildWord/ScoreChip.tsx ────────
 
-  // Пульс следующего пустого слота — только пока есть куда класть
-  useEffect(() => {
-    if (!isNext || celebrating || syllable || reduceMotion) {
-      cancelAnimation(pulse);
-      pulse.value = 1;
-      return;
-    }
-    pulse.value = withRepeat(
-      withSequence(
-        withTiming(1.06, { duration: 650, easing: Easing.inOut(Easing.quad) }),
-        withTiming(1, { duration: 650, easing: Easing.inOut(Easing.quad) }),
-      ),
-      -1,
-      false,
-    );
-    return () => cancelAnimation(pulse);
-  }, [isNext, celebrating, syllable, reduceMotion, pulse]);
-
-  // Победный «хоровод» заполненных слотов
-  useEffect(() => {
-    if (!celebrating || !syllable) return;
-    if (reduceMotion) {
-      fill.value = 1;
-      return;
-    }
-    fill.value = withSequence(
-      withTiming(1.18, { duration: 260 }),
-      withTiming(1, { duration: 260 }),
-      withDelay(140, withTiming(1.18, { duration: 260 })),
-      withTiming(1, { duration: 260 }),
-    );
-  }, [celebrating, syllable, reduceMotion, fill]);
-
-  // 💡 Подсказка: тройной пульс следующего слота (по токену)
-  useEffect(() => {
-    if (!pulseToken || !isNext || syllable || reduceMotion) return;
-    fill.value = withSequence(
-      withTiming(1.18, { duration: 220 }),
-      withTiming(1, { duration: 220 }),
-      withDelay(100, withTiming(1.18, { duration: 220 })),
-      withTiming(1, { duration: 220 }),
-      withDelay(100, withTiming(1.18, { duration: 220 })),
-      withTiming(1, { duration: 220 }),
-    );
-    // Намеренно только pulseToken: реагируем на каждый инкремент кнопки 💡
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pulseToken]);
-
-  const fillStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: 0.6 + 0.4 * fill.value }, { scale: pulse.value }],
-  }));
-  const flashStyle = useAnimatedStyle(() => ({ opacity: flash.value }));
-
-  return (
-    <Reanimated.View style={fillStyle}>
-      <TouchableOpacity
-        ref={slotRef}
-        activeOpacity={0.8}
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={
-          syllable
-            ? `Слот ${index + 1}, слог ${syllable.text}. Нажми, чтобы вернуть`
-            : `Слот ${index + 1}, пустой`
-        }
-        style={[
-          styles.slot,
-          {
-            minWidth: width,
-            height,
-            borderRadius: radius,
-            marginHorizontal: margin,
-            backgroundColor: syllable ? syllableColor(syllable.sound) : APP_THEME.surfaceMuted,
-          },
-          syllable
-            ? styles.slotFilled
-            : [
-                styles.slotEmpty,
-                // Обводка следующего слота — цветом правильного слога (2.7)
-                isNext && !celebrating && { borderColor: correctColor ?? APP_THEME.accentBlue },
-              ],
-        ]}
-      >
-        {syllable ? (
-          <>
-            <Text style={[styles.slotText, { fontSize: font }]}>{syllable.text}</Text>
-            {!celebrating && <Text style={[styles.slotUndo, { fontSize: Math.max(12, font * 0.4) }]}>↩️</Text>}
-          </>
-        ) : (
-          <View style={styles.slotInner}>
-            <Text style={styles.slotNumber}>{index + 1}</Text>
-            <Text style={styles.slotDot}>•</Text>
-          </View>
-        )}
-        {syllable && !reduceMotion && (
-          <Reanimated.View
-            pointerEvents="none"
-            style={[
-              styles.slotFlash,
-              { borderRadius: radius },
-              flashStyle,
-            ]}
-          />
-        )}
-      </TouchableOpacity>
-    </Reanimated.View>
-  );
-}
-
-// ─── Кнопка слога ──────────────────────────────────────────
-type SyllableButtonProps = {
-  syl: ShuffledSyllable;
-  color: string;
-  index: number;
-  height: number;
-  radius: number;
-  margin: number;
-  font: number;
-  wrong: { id: number; token: number };
-  hintId: number | null;
-  celebrating: boolean;
-  /** Слог летит в слот — кнопка приглушена и заблокирована */
-  dimmed: boolean;
-  reduceMotion: boolean;
-  onPress: () => void;
-  onLongPress: () => void;
-  /** Для measureInWindow — стартовая точка полёта слога */
-  buttonRef: (el: View | null) => void;
-};
-
-function SyllableButton({
-  syl,
-  color,
-  index,
-  height,
-  radius,
-  margin,
-  font,
-  wrong,
-  hintId,
-  celebrating,
-  dimmed,
-  reduceMotion,
-  onPress,
-  onLongPress,
-  buttonRef,
-}: SyllableButtonProps) {
-  const enter = useSharedValue(reduceMotion ? 1 : 0);
-  const press = useSharedValue(1);
-  const used = useSharedValue(syl.used ? 1 : 0);
-  const shake = useSharedValue(0);
-  const hintPulse = useSharedValue(1);
-  // Long press (медленное произношение) — отменяет обычный тап
-  const longPressedRef = useRef(false);
-
-  // Каскадное появление при новой раздаче (key = syl.id → remount)
-  useEffect(() => {
-    if (reduceMotion) {
-      enter.value = 1;
-      return;
-    }
-    enter.value = 0;
-    enter.value = withDelay(index * 70, withSpring(1, { damping: 10, stiffness: 180 }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reduceMotion]);
-
-  // «Использованная» кнопка плавно тает (остаётся призраком, чтобы ряд не прыгал)
-  useEffect(() => {
-    used.value = withTiming(syl.used ? 1 : 0, { duration: syl.used ? 260 : 120 });
-  }, [syl.used, used]);
-
-  // Тряска при промахе (по токену — повторные промахи по той же кнопке тоже трясутся)
-  useEffect(() => {
-    if (wrong.token === 0 || wrong.id !== syl.id || reduceMotion) return;
-    shake.value = withSequence(
-      withTiming(-8, { duration: 55 }),
-      withTiming(8, { duration: 55 }),
-      withTiming(-5, { duration: 55 }),
-      withTiming(0, { duration: 55 }),
-    );
-  }, [wrong, syl.id, reduceMotion, shake]);
-
-  // Подсказка: пульс правильной кнопки, пока её не поставили
-  const isHint = hintId === syl.id && !syl.used;
-  useEffect(() => {
-    if (!isHint || reduceMotion) {
-      cancelAnimation(hintPulse);
-      hintPulse.value = 1;
-      return;
-    }
-    hintPulse.value = withRepeat(
-      withSequence(withTiming(1.1, { duration: 340 }), withTiming(1, { duration: 340 })),
-      -1,
-      false,
-    );
-    return () => cancelAnimation(hintPulse);
-  }, [isHint, reduceMotion, hintPulse]);
-
-  const animStyle = useAnimatedStyle(() => ({
-    // Использованный слог остаётся на месте (без уменьшения) — «призрак» с галочкой ✅
-    opacity: enter.value * (dimmed ? 0.3 : 1),
-    transform: [
-      { scale: enter.value * press.value * hintPulse.value },
-      { translateX: shake.value },
-    ],
-  }));
-  // Текст «тает», но не исчезает полностью: 1 → 0.35
-  const textFadeStyle = useAnimatedStyle(() => ({ opacity: 1 - 0.65 * used.value }));
-
-  return (
-    <Reanimated.View style={animStyle}>
-      <Pressable
-        ref={buttonRef}
-        disabled={syl.used || celebrating || dimmed}
-        onPress={() => {
-          if (longPressedRef.current) return;
-          onPress();
-        }}
-        onLongPress={() => {
-          longPressedRef.current = true;
-          onLongPress();
-        }}
-        delayLongPress={500}
-        onPressIn={() => {
-          longPressedRef.current = false;
-          press.value = withTiming(0.92, { duration: 70 });
-        }}
-        onPressOut={() => {
-          press.value = withSpring(1, { damping: 8, stiffness: 160 });
-        }}
-        accessibilityRole="button"
-        accessibilityLabel={`Слог ${syl.text}`}
-        style={[
-          styles.syllableButton,
-          {
-            height,
-            marginHorizontal: margin,
-            // Кнопка по содержимому: «МА» уже, чем «МАШ» (крупнее — 1.5)
-            minWidth: 72,
-            paddingHorizontal: 22,
-            borderRadius: radius,
-            // Использованная — бледная подложка (2.1), текст гасится анимацией
-            backgroundColor: syl.used ? hexToRgba(color, 0.35) : color,
-          },
-          isHint && styles.syllableHint,
-        ]}
-      >
-        <Reanimated.Text style={[styles.syllableText, { fontSize: font }, textFadeStyle]}>
-          {syl.text}
-        </Reanimated.Text>
-        {/* Галочка у использованного слога — яркая, ребёнку понятно «уже взяли» (2.1) */}
-        {syl.used && <Text style={styles.syllableUsedCheck}>✅</Text>}
-      </Pressable>
-    </Reanimated.View>
-  );
-}
-
-// ─── Карточка с эмодзи (тап — услышать слово ещё раз) ─────
-type WordCardProps = {
-  word: BuildWord;
-  runKey: number;
-  emojiSize: number;
-  font: number;
-  celebrating: boolean;
-  /** Каждое 5-е слово — золотое (обводка + свечение) */
-  golden: boolean;
-  /** Во сколько раз растёт эмодзи на победе (2.3; на маленьких экранах меньше) */
-  winEmojiScale: number;
-  reduceMotion: boolean;
-  onPress: () => void;
-  /** Для measureInWindow — стартовая точка полёта звезды */
-  innerRef?: (el: TouchableOpacityRef | null) => void;
-};
-
-function WordCard({ word, runKey, emojiSize, font, celebrating, golden, winEmojiScale, reduceMotion, onPress, innerRef }: WordCardProps) {
-  const r = useResponsive();
-  const enter = useSharedValue(reduceMotion ? 1 : 0);
-  const pulse = useSharedValue(1);
-  // Эмодзи на победе плавно растёт (2.3)
-  const emojiScale = useSharedValue(1);
-  // Золотая рамка «дышит» ещё ДО победы (2.4)
-  const goldPulse = useSharedValue(0);
-
-  // Пружинное появление при смене слова
-  useEffect(() => {
-    if (reduceMotion) {
-      enter.value = 1;
-      return;
-    }
-    enter.value = 0;
-    enter.value = withSpring(1, { damping: 9, stiffness: 150 });
-  }, [runKey, reduceMotion, enter]);
-
-  // Победный пульс карточки
-  useEffect(() => {
-    if (!celebrating || reduceMotion) return;
-    pulse.value = withSequence(
-      withTiming(1.18, { duration: 300 }),
-      withTiming(1, { duration: 300 }),
-      withTiming(1.18, { duration: 300 }),
-      withTiming(1, { duration: 300 }),
-    );
-  }, [celebrating, reduceMotion, pulse]);
-
-  // Эмодзи: 1 → winEmojiScale на победе; reduceMotion — сразу статично 1.15 (2.3)
-  useEffect(() => {
-    if (!celebrating) {
-      emojiScale.value = withTiming(1, { duration: 180 });
-      return;
-    }
-    if (reduceMotion) {
-      emojiScale.value = 1.15;
-      return;
-    }
-    emojiScale.value = withSpring(winEmojiScale, { damping: 8, stiffness: 140 });
-  }, [celebrating, reduceMotion, winEmojiScale, emojiScale]);
-
-  // Золотое слово: рамка пульсирует ДО победы (2.4); reduceMotion — статичная
-  useEffect(() => {
-    if (!golden || reduceMotion) {
-      cancelAnimation(goldPulse);
-      goldPulse.value = 0;
-      return;
-    }
-    goldPulse.value = 0;
-    goldPulse.value = withRepeat(withTiming(1, { duration: 900 }), -1, true);
-    return () => cancelAnimation(goldPulse);
-  }, [golden, reduceMotion, goldPulse]);
-
-  const animStyle = useAnimatedStyle(() => ({
-    opacity: enter.value,
-    transform: [{ scale: enter.value * pulse.value }],
-  }));
-  const emojiStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: emojiScale.value }],
-  }));
-  const goldBorderStyle = useAnimatedStyle(() => ({
-    borderColor: interpolateColor(goldPulse.value, [0, 1], [APP_THEME.accentGold, APP_THEME.goldBright]),
-  }));
-
-  return (
-    <Reanimated.View style={animStyle}>
-      <TouchableOpacity
-        ref={innerRef}
-        activeOpacity={0.85}
-        disabled={celebrating}
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={`Слово ${word.text}. Нажми, чтобы услышать ещё раз`}
-        style={[styles.wordCard, golden && styles.wordCardGolden]}
-      >
-        {/* Точка роста — низ эмодзи: на победе он тянется вверх, не заезжая на слово */}
-        <Reanimated.View style={[emojiStyle, styles.emojiScaleAnchor]}>
-          <Text style={{ fontSize: emojiSize, lineHeight: emojiSize * 1.15 }}>{word.emoji}</Text>
-        </Reanimated.View>
-        {celebrating && (
-          <AnimatedWord
-            text={word.text}
-            runKey={runKey}
-            fontSize={font}
-            reduceMotion={reduceMotion}
-          />
-        )}
-        {/* Золотой бейдж — картинка медали вместо эмодзи (часть G); виден
-            ЗАРАНЕЕ — ребёнок понимает, что слово особенное (2.4) */}
-        {golden && (
-          <View style={styles.goldTrophy} pointerEvents="none">
-            <CelebrateIcon
-              kind="medal"
-              size={r.s(r.isSmall ? 28 : 36)}
-              reduceMotion={reduceMotion}
-              animate="bounce"
-            />
-          </View>
-        )}
-        {/* Пульс золотой рамки — поверх статичной золотой обводки */}
-        {golden && !reduceMotion && (
-          <Reanimated.View
-            pointerEvents="none"
-            style={[styles.goldBorderOverlay, { borderRadius: SIZES.radiusXl }, goldBorderStyle]}
-          />
-        )}
-      </TouchableOpacity>
-    </Reanimated.View>
-  );
-}
-
-// ─── Чип счётчика «эмодзи + число» ─────────────────────────
-type ScoreChipProps = {
-  emoji: string;
-  value: number;
-  minWidth: number;
-  valueSize: number;
-  label: string;
-  /** Для measureInWindow — цель полёта звезды (нужен только у чипа ⭐) */
-  innerRef?: (el: View | null) => void;
-};
-
-function ScoreChip({ emoji, value, minWidth, valueSize, label, innerRef }: ScoreChipProps) {
-  return (
-    <View
-      ref={innerRef}
-      style={[styles.chip, { minWidth }]}
-      accessibilityLabel={`${label}: ${value}`}
-    >
-      <Text style={styles.chipEmoji}>{emoji}</Text>
-      <Text style={[styles.chipValue, { fontSize: valueSize }]}>{value}</Text>
-    </View>
-  );
-}
+// ─── Слот для слога — вынесен в src/components/buildWord/WordSlot.tsx ──────
 
 // ─── Экран ─────────────────────────────────────────────────
 export default function BuildWordScreen() {
@@ -1782,24 +1298,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: SIZES.radiusSm,
-    marginHorizontal: 2,
-    backgroundColor: APP_THEME.surface,
-    ...SIZES.shadowSm,
-  },
-  chipEmoji: { fontSize: 14 },
-  chipValue: {
-    fontWeight: 'bold',
-    fontSize: 16,
-    color: APP_THEME.textPrimary,
-  },
+  // chip / chipEmoji / chipValue — src/components/buildWord/ScoreChip.tsx
 
   skipButton: {
     alignItems: 'center',
@@ -1871,39 +1370,8 @@ const styles = StyleSheet.create({
     // Тёмный текст на accentGreen: 6.28:1 (белый давал 2.01:1 — ниже AA)
     color: APP_THEME.textDark,
   },
-  wordCard: {
-    alignItems: 'center',
-    backgroundColor: APP_THEME.surface,
-    borderRadius: SIZES.radiusXl,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderWidth: 3,
-    borderColor: APP_THEME.accentGold,
-    ...SIZES.shadowMd,
-  },
-  wordCardGolden: {
-    borderColor: APP_THEME.goldBright,
-    boxShadow: [{ offsetX: 0, offsetY: 4, blurRadius: 10, color: APP_THEME.shadowGoldColor }],
-  },
-  // Точка роста эмодзи — низ: раздувается вверх (2.3)
-  emojiScaleAnchor: {
-    transformOrigin: 'center bottom',
-  },
-  // Бейдж-слот золотого слова: картинка медали (CelebrateIcon, часть G)
-  goldTrophy: {
-    position: 'absolute',
-    top: 6,
-    right: 6,
-  },
-  // Пульсирующая золотая обводка поверх статичной (2.4)
-  goldBorderOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    borderWidth: 3,
-  },
+  // wordCard / wordCardGolden / emojiScaleAnchor / goldTrophy / goldBorderOverlay —
+  // src/components/buildWord/WordCard.tsx
   goldBadgeRow: {
     position: 'absolute',
     top: -30, // над карточкой: бейдж привязан к карточке, а не к области экрана
@@ -1930,80 +1398,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  slot: {
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  slotEmpty: {
-    backgroundColor: APP_THEME.surfaceMuted,
-    borderWidth: 3,
-    borderColor: APP_THEME.borderWarm,
-    borderStyle: 'dashed',
-  },
-  slotFilled: {
-    ...SIZES.shadowMd,
-  },
-  slotText: {
-    fontWeight: 'bold',
-    color: APP_THEME.surface,
-  },
-  slotInner: {
-    flex: 1,
-    width: '100%',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  slotNumber: {
-    position: 'absolute',
-    top: 4,
-    left: 6,
-    fontSize: 14,
-    fontWeight: '600',
-    color: APP_THEME.slotNumberText,
-  },
-  slotDot: {
-    color: APP_THEME.borderWarm,
-  },
-  slotUndo: {
-    position: 'absolute',
-    top: 2,
-    right: 4,
-    opacity: 0.7,
-  },
-  slotFlash: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: APP_THEME.flashWhite,
-  },
+  // slot / slotEmpty / slotFilled / slotText / slotInner / slotNumber / slotDot /
+  // slotUndo / slotFlash — src/components/buildWord/WordSlot.tsx
 
   syllablesRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  syllableButton: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 3,
-    borderColor: 'transparent',
-    ...SIZES.shadowMd,
-  },
-  syllableHint: {
-    borderColor: APP_THEME.accentGold,
-  },
-  syllableText: {
-    fontWeight: 'bold',
-    color: APP_THEME.surface,
-  },
-  syllableUsedCheck: {
-    position: 'absolute',
-    top: 2,
-    right: 4,
-    fontSize: 12,
-  },
+  // syllableButton / syllableHint / syllableText / syllableUsedCheck —
+  // src/components/buildWord/SyllableButton.tsx
+
   flyBadge: {
     width: FLY_BADGE_W,
     height: FLY_BADGE_H,
