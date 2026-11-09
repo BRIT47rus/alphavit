@@ -1,0 +1,193 @@
+// ─── Данные главного меню (перенос из src/app/index.tsx, поведение не менялось) ───
+// Другие файлы эти списки НЕ импортируют: src/utils/imagePrefetch.ts держит свою
+// локальную копию списков логотипов (комментарии ссылаются на GAMES только текстом),
+// src/utils/premium.ts — свой список PREMIUM_GAMES. Имена и состав данных сохранены.
+import { CATEGORY_ICONS } from '../utils/categoryIcons';
+import type { BestScores } from '../utils/storage';
+import { APP_THEME } from '../utils/theme';
+
+export type GameEntry = {
+  id: string;
+  title: string;
+  /** Fallback, если логотипа нет (логотипы есть не у всех игр). */
+  emoji: string;
+  /** Логотип кнопки из assets/images/logos/; undefined → играем эмодзи. */
+  logo?: number;
+  color: string;
+  route: string;
+};
+
+export const GAMES: GameEntry[] = [
+  {
+    id: 'study',
+    title: 'Алфавит',
+    emoji: '📚',
+    logo: require('../../assets/images/logos/webp/study.webp'),
+    color: APP_THEME.accentBlue,
+    route: '/study',
+  },
+  {
+    id: 'bubbles',
+    title: 'Шарики',
+    emoji: '🫧',
+    logo: require('../../assets/images/logos/webp/bubbles-logo.webp'),
+    color: APP_THEME.accentPurple,
+    route: '/bubbles',
+  },
+  {
+    id: 'match3',
+    title: '3 в ряд',
+    emoji: '💎',
+    logo: require('../../assets/images/logos/webp/match3-logo.webp'),
+    color: APP_THEME.accentCyan,
+    route: '/match3',
+  },
+  {
+    id: 'game',
+    title: 'Найди букву',
+    emoji: '🎮',
+    logo: require('../../assets/images/logos/webp/game.webp'),
+    color: APP_THEME.accentRed,
+    route: '/game',
+  },
+  {
+    id: 'build-word',
+    title: 'Собери слово',
+    emoji: '🧱',
+    logo: require('../../assets/images/logos/webp/build-word.webp'),
+    color: APP_THEME.accentDeepOrange,
+    route: '/build-word',
+  },
+  {
+    id: 'build-sentence',
+    title: 'Собери предложение',
+    emoji: '📝',
+    logo: require('../../assets/images/logos/webp/build-sentence.webp'),
+    color: APP_THEME.accentTangerine,
+    route: '/build-sentence',
+  },
+  {
+    id: 'missing-letter',
+    title: 'Буква потерялась',
+    emoji: '❓',
+    logo: require('../../assets/images/logos/webp/missing-letter-logo.webp'),
+    color: APP_THEME.danger,
+    route: '/missing-letter',
+  },
+  {
+    id: 'memory',
+    title: 'Мемори',
+    emoji: '🎴',
+    logo: require('../../assets/images/logos/webp/memory-logo.webp'),
+    color: APP_THEME.accentViolet,
+    route: '/memory',
+  },
+  {
+    id: 'trace-letter',
+    title: 'Обведи букву',
+    emoji: '✏️',
+    logo: require('../../assets/images/logos/webp/trace-letter.webp'),
+    color: APP_THEME.accentEmerald,
+    route: '/trace-letter',
+  },
+  {
+    id: 'snake',
+    title: 'Змейка',
+    emoji: '🐍',
+    logo: require('../../assets/images/logos/webp/snake.webp'),
+    color: APP_THEME.accentSeaGreen,
+    route: '/snake',
+  },
+  {
+    id: 'mosaic',
+    title: 'Мозаика',
+    emoji: '🧩',
+    logo: require('../../assets/images/logos/webp/mosaic.webp'),
+    color: APP_THEME.accentIndigo,
+    route: '/mosaic',
+  },
+  {
+    id: 'zaitsev-cubes',
+    title: 'Кубики Зайцева',
+    emoji: '🎲',
+    logo: require('../../assets/images/logos/webp/zaitsev.webp'),
+    color: APP_THEME.accentAmber,
+    route: '/zaitsev-cubes',
+  },
+];
+
+// ─── Категории игр ──────────────────────────────────────
+export type CategoryDef = {
+  emoji: string;
+  label: string;
+  gameIds: string[];
+};
+
+/** Запись уровня «категории» — реальная категория или статическая «Трофеи». */
+export type MenuEntry = {
+  emoji: string;
+  label: string;
+  gameIds: string[];
+  borderColor: string;
+  /** Логотип на всю карточку (как GameEntry.logo у игр); нет файла — эмодзи-фолбэк. */
+  logo?: number;
+  /** Ежедневный подарок доступен — показать 🎁 (только «Трофеи»). */
+  showGiftBadge?: boolean;
+};
+
+export const GAME_CATEGORIES: CategoryDef[] = [
+  { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'trace-letter'] },
+  { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'mosaic', 'memory', 'snake'] },
+  { emoji: '📖', label: 'Читаем', gameIds: ['build-word', 'build-sentence', 'zaitsev-cubes'] },
+];
+
+// Цвет рамки карточки категории (GAME_CATEGORIES данные не трогаем — карта рядом)
+export const CATEGORY_BORDER: Record<string, string> = {
+  Учимся: APP_THEME.accentBlue,
+  Играем: APP_THEME.accentPurple,
+  Читаем: APP_THEME.accentGreen,
+};
+// Категория без списка игр (у нас одна — «Трофеи») — золотая
+export const CATEGORY_FALLBACK_BORDER = APP_THEME.accentGold;
+
+// Логотипы карточек категорий (categoryIcons.ts: тот же арт из print-исходников,
+// webp ~3× меньше; нет файла — эмодзи-фолбэк)
+export const CATEGORY_LOGOS: Record<string, number | undefined> = {
+  Учимся: CATEGORY_ICONS.study,
+  Играем: CATEGORY_ICONS.play,
+  Читаем: CATEGORY_ICONS.read,
+  Трофеи: CATEGORY_ICONS.trophies,
+};
+
+// ─── Маппинг рекордов для игр ───────────────────────────
+// AsyncStorage-ключи хранит utils/storage.ts (BestScores) — здесь только карта
+// «игра → поле рекорда». Названия полей не менять.
+export const BEST_SCORE_KEY: Record<string, keyof BestScores> = {
+  bubbles: 'bubblesScore',
+  match3: 'match3Score',
+  game: 'gameStreak',
+  'build-word': 'buildWords',
+  'build-sentence': 'buildSentences',
+  'missing-letter': 'missingLetters',
+  memory: 'memoryMoves',
+  'trace-letter': 'traceLetters',
+  snake: 'snakeWords',
+  mosaic: 'mosaicWords',
+  'zaitsev-cubes': 'zaitsevWords',
+};
+
+// ─── Подсказки доступности ──────────────────────────────
+export const GAME_HINTS: Record<string, string> = {
+  study: 'Изучай буквы, смотри видео и читай стихи',
+  bubbles: 'Лопай шарики с буквами',
+  match3: 'Собирай три в ряд',
+  game: 'Найди нужную букву',
+  'build-word': 'Собери слово из букв',
+  'build-sentence': 'Сложи слова по порядку — получится предложение',
+  'missing-letter': 'Угадай пропущенную букву',
+  memory: 'Найди пары карточек',
+  'trace-letter': 'Обведи букву пальцем',
+  snake: 'Веди змейку и собирай буквы слова',
+  mosaic: 'Собери картинку из кусочков',
+  'zaitsev-cubes': 'Собери слово из кубиков-слогов',
+};

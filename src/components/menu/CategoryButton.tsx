@@ -1,0 +1,205 @@
+// ─── Крупная кнопка-категория для стартового уровня ─────
+// Перенос из src/app/index.tsx: чисто пропсовый компонент + свои стили
+// (styles.categoryButtonWrap/categoryButton/categoryFallbackLabel/giftBadge).
+import React, { useCallback } from 'react';
+import Reanimated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Image } from 'expo-image';
+import { APP_THEME } from '../../utils/theme';
+import { SIZES, textShadowStyle } from '../../utils/sharedStyles';
+import { playSfx } from '../../utils/sounds';
+import type { MenuEntry } from '../../data/menuGames';
+
+export function CategoryButton({
+  category,
+  onPress,
+  isWeb,
+  isSmall,
+  isTablet,
+  webScale,
+  rsScale,
+  reduceMotion,
+}: {
+  category: MenuEntry;
+  onPress: () => void;
+  isWeb: boolean;
+  isSmall: boolean;
+  isTablet: boolean;
+  webScale: number;
+  /** Тот же множитель, что у r.s() на мобильных. */
+  rsScale: number;
+  reduceMotion: boolean;
+}) {
+  const scale = useSharedValue(1);
+  const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+
+  const handlePressIn = useCallback(() => {
+    if (!reduceMotion) scale.value = withSpring(0.96, { damping: 14, stiffness: 320 });
+    // Один click на нажатие — ровно как в GameButton: playSfx в handlePressIn,
+    // а не в onPress, чтобы звук не дублировался.
+    playSfx('click');
+  }, [reduceMotion, scale]);
+  const handlePressOut = useCallback(() => {
+    if (!reduceMotion) scale.value = withSpring(1, { damping: 14, stiffness: 320 });
+  }, [reduceMotion, scale]);
+
+  const emojiSize = isWeb
+    ? Math.round(72 * webScale)
+    : Math.round((isSmall ? 44 : isTablet ? 64 : 54) * rsScale);
+  const labelSize = isWeb
+    ? Math.round(26 * webScale)
+    : Math.round((isSmall ? 18 : 22) * rsScale);
+  const countSize = isWeb
+    ? Math.round(16 * webScale)
+    : Math.round((isSmall ? 13 : 15) * rsScale);
+  const badgeTextSize = isWeb ? Math.round(16 * webScale) : Math.round(11 * rsScale);
+
+  return (
+    <Reanimated.View style={[animatedStyle, styles.categoryButtonWrap]}>
+      <TouchableOpacity
+        style={[styles.categoryButton, { borderColor: category.borderColor }]}
+        onPress={onPress}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel={category.label}
+        accessibilityHint={
+          category.gameIds.length > 0
+            ? `Список игр категории «${category.label}»`
+            : 'Посмотри свои достижения и рекорды'
+        }
+      >
+        {category.logo ? (
+          <>
+            {/* Логотип: картинка на всю карточку — как у игровых кнопок */}
+            <Image
+              source={category.logo}
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: '100%',
+                height: '100%',
+                borderRadius: SIZES.radiusXl,
+              }}
+              contentFit="cover"
+              placeholder={APP_THEME.surfaceMuted}
+              placeholderContentFit="cover"
+              transition={reduceMotion ? 0 : 200}
+              priority="high"
+            />
+            {/* Скрим под подписью: затемнение к низу — текст читается на любой картинке */}
+            <LinearGradient
+              pointerEvents="none"
+              colors={[APP_THEME.scrimTransparent, APP_THEME.overlayLight]}
+              locations={[0, 1]}
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: '45%',
+                borderBottomLeftRadius: SIZES.radiusXl,
+                borderBottomRightRadius: SIZES.radiusXl,
+              }}
+            />
+            {/* Подпись поверх картинки — слева внизу, крупный шрифт */}
+            <Text
+              style={[
+                {
+                  position: 'absolute',
+                  left: SIZES.paddingMd,
+                  right: SIZES.paddingMd,
+                  bottom: SIZES.paddingMd,
+                  fontSize: labelSize,
+                  fontWeight: 'bold',
+                  color: APP_THEME.surface,
+                  textAlign: 'left',
+                },
+                textShadowStyle(0, 1, 3, APP_THEME.overlayDeep),
+              ]}
+            >
+              {category.label}
+            </Text>
+          </>
+        ) : (
+          <>
+            {/* Иконка: эмодзи-фолбэк (логотипа нет) */}
+            <Text style={{ fontSize: emojiSize }}>{category.emoji}</Text>
+            {/* Подпись + счётчик — внизу слева, как у карточек с логотипом */}
+            <View style={styles.categoryFallbackLabel}>
+              <Text
+                style={{
+                  fontSize: labelSize,
+                  fontWeight: 'bold',
+                  color: APP_THEME.textPrimary,
+                  textAlign: 'left',
+                }}
+              >
+                {category.label}
+              </Text>
+              {category.gameIds.length > 0 && (
+                <Text
+                  style={{
+                    fontSize: countSize,
+                    color: APP_THEME.textSecondary,
+                    textAlign: 'left',
+                  }}
+                >
+                  {category.gameIds.length}{' '}
+                  {category.gameIds.length === 1
+                    ? 'игра'
+                    : category.gameIds.length < 5
+                      ? 'игры'
+                      : 'игр'}
+                </Text>
+              )}
+            </View>
+          </>
+        )}
+        {category.showGiftBadge && (
+          <View style={[styles.giftBadge, { zIndex: 2 }]}>
+            <Text style={{ fontSize: badgeTextSize }}>🎁</Text>
+          </View>
+        )}
+      </TouchableOpacity>
+    </Reanimated.View>
+  );
+}
+
+// Стили, использовавшиеся только CategoryButton (перенесены с index.tsx без изменений)
+const styles = StyleSheet.create({
+  categoryButtonWrap: {
+    flex: 1,
+  },
+  categoryButton: {
+    flex: 1,
+    backgroundColor: APP_THEME.surface,
+    borderRadius: SIZES.radiusXl,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 3,
+    padding: SIZES.paddingMd,
+    ...SIZES.shadowMd,
+    position: 'relative',
+  },
+  // Подпись фолбэк-карточки (без логотипа): внизу слева, отступы карточки сохранены
+  categoryFallbackLabel: {
+    alignSelf: 'stretch',
+    marginTop: 'auto',
+  },
+  giftBadge: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: APP_THEME.accentRed,
+    justifyContent: 'center',
+    alignItems: 'center',
+    ...SIZES.shadowSm,
+  },
+});

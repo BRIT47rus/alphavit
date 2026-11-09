@@ -3,6 +3,22 @@ import BackButton from '../components/BackButton';
 import GradientBackground from '../components/GradientBackground';
 import MusicButton from '../components/MusicButton';
 import PremiumLockModal from '../components/PremiumLockModal';
+import { GameButton } from '../components/menu/GameButton';
+import { CategoryButton } from '../components/menu/CategoryButton';
+import { BackgroundDecor } from '../components/menu/BackgroundDecor';
+// Данные главного меню (перенос в src/data/menuGames.ts, поведение не менялось)
+import {
+  GAMES,
+  GAME_CATEGORIES,
+  CATEGORY_LOGOS,
+  CATEGORY_BORDER,
+  CATEGORY_FALLBACK_BORDER,
+  BEST_SCORE_KEY,
+  type GameEntry,
+  type CategoryDef,
+  type MenuEntry,
+} from '../data/menuGames';
+import { declOfDays, formatShortTimer } from '../utils/menuTime';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 // Плейсхолдер + плавное появление картинок (Task «Долгая загрузка медиа»):
@@ -10,28 +26,23 @@ import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { Image } from 'expo-image';
 import { showRewardedAd } from '../utils/ads';
 import { showKidAlert } from '../utils/kidAlert';
-import { isGameUnlocked, STAR_UNLOCK_COST } from '../utils/premium';
+import { isGameUnlocked } from '../utils/premium';
 import { useResponsive } from '../utils/responsive';
 import { addStars, getStars, updateStreak, getBestScores, BestScores } from '../utils/storage';
 import { APP_THEME } from '../utils/theme';
-import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
-import { playSfx } from '../utils/sounds';
+import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { getDailyGiftStatus } from '../utils/dailyGift';
 import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
 import Reanimated, {
   useSharedValue,
   useAnimatedStyle,
-  withSpring,
   withTiming,
-  withRepeat,
   interpolate,
   Easing,
 } from 'react-native-reanimated';
-import { MENU_DECOR, MENU_DECOR_AVAILABLE } from '../utils/menuDecor';
-import { pickVariant, pickPrimary } from '../utils/pickVariant';
+import { pickPrimary } from '../utils/pickVariant';
 import { UI_ICONS, UI_ICONS_AVAILABLE } from '../utils/uiIcons';
-import { CATEGORY_ICONS } from '../utils/categoryIcons';
 
 import {
   View,
@@ -45,7 +56,6 @@ import {
   ActivityIndicator,
   type LayoutChangeEvent,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import {
   getStarRewardStatus,
   markStarRewardClaimed,
@@ -53,670 +63,14 @@ import {
   STAR_REWARD_VALUE,
 } from '../utils/adRewards';
 
-type GameEntry = {
-  id: string;
-  title: string;
-  /** Fallback, если логотипа нет (логотипы есть не у всех игр). */
-  emoji: string;
-  /** Логотип кнопки из assets/images/logos/; undefined → играем эмодзи. */
-  logo?: number;
-  color: string;
-  route: string;
-};
-
-const GAMES: GameEntry[] = [
-  {
-    id: 'study',
-    title: 'Алфавит',
-    emoji: '📚',
-    logo: require('../../assets/images/logos/webp/study.webp'),
-    color: APP_THEME.accentBlue,
-    route: '/study',
-  },
-  {
-    id: 'bubbles',
-    title: 'Шарики',
-    emoji: '🫧',
-    logo: require('../../assets/images/logos/webp/bubbles-logo.webp'),
-    color: APP_THEME.accentPurple,
-    route: '/bubbles',
-  },
-  {
-    id: 'match3',
-    title: '3 в ряд',
-    emoji: '💎',
-    logo: require('../../assets/images/logos/webp/match3-logo.webp'),
-    color: APP_THEME.accentCyan,
-    route: '/match3',
-  },
-  {
-    id: 'game',
-    title: 'Найди букву',
-    emoji: '🎮',
-    logo: require('../../assets/images/logos/webp/game.webp'),
-    color: APP_THEME.accentRed,
-    route: '/game',
-  },
-  {
-    id: 'build-word',
-    title: 'Собери слово',
-    emoji: '🧱',
-    logo: require('../../assets/images/logos/webp/build-word.webp'),
-    color: APP_THEME.accentDeepOrange,
-    route: '/build-word',
-  },
-  {
-    id: 'build-sentence',
-    title: 'Собери предложение',
-    emoji: '📝',
-    logo: require('../../assets/images/logos/webp/build-sentence.webp'),
-    color: APP_THEME.accentTangerine,
-    route: '/build-sentence',
-  },
-  {
-    id: 'missing-letter',
-    title: 'Буква потерялась',
-    emoji: '❓',
-    logo: require('../../assets/images/logos/webp/missing-letter-logo.webp'),
-    color: APP_THEME.danger,
-    route: '/missing-letter',
-  },
-  {
-    id: 'memory',
-    title: 'Мемори',
-    emoji: '🎴',
-    logo: require('../../assets/images/logos/webp/memory-logo.webp'),
-    color: APP_THEME.accentViolet,
-    route: '/memory',
-  },
-  {
-    id: 'trace-letter',
-    title: 'Обведи букву',
-    emoji: '✏️',
-    logo: require('../../assets/images/logos/webp/trace-letter.webp'),
-    color: APP_THEME.accentEmerald,
-    route: '/trace-letter',
-  },
-  {
-    id: 'snake',
-    title: 'Змейка',
-    emoji: '🐍',
-    logo: require('../../assets/images/logos/webp/snake.webp'),
-    color: APP_THEME.accentSeaGreen,
-    route: '/snake',
-  },
-  {
-    id: 'mosaic',
-    title: 'Мозаика',
-    emoji: '🧩',
-    logo: require('../../assets/images/logos/webp/mosaic.webp'),
-    color: APP_THEME.accentIndigo,
-    route: '/mosaic',
-  },
-  {
-    id: 'zaitsev-cubes',
-    title: 'Кубики Зайцева',
-    emoji: '🎲',
-    logo: require('../../assets/images/logos/webp/zaitsev.webp'),
-    color: APP_THEME.accentAmber,
-    route: '/zaitsev-cubes',
-  },
-];
-
 // ─── Константы масштаба для веба ────────────────────────
 const WEB_SCALE_BASE = 1200;
 const WEB_SCALE_MIN = 0.9;
 const WEB_SCALE_MAX = 1.4;
 
 // ─── Категории игр ──────────────────────────────────────
-type CategoryDef = {
-  emoji: string;
-  label: string;
-  gameIds: string[];
-};
-
 /** Зазор сетки категорий (styles.categoriesGrid.gap — держим в одной константе, чтобы ширина 2×2 сходилась). */
 const CATEGORY_GAP = 12;
-
-/** Запись уровня «категории» — реальная категория или статическая «Трофеи». */
-type MenuEntry = {
-  emoji: string;
-  label: string;
-  gameIds: string[];
-  borderColor: string;
-  /** Логотип на всю карточку (как GameEntry.logo у игр); нет файла — эмодзи-фолбэк. */
-  logo?: number;
-  /** Ежедневный подарок доступен — показать 🎁 (только «Трофеи»). */
-  showGiftBadge?: boolean;
-};
-
-const GAME_CATEGORIES: CategoryDef[] = [
-  { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'trace-letter'] },
-  { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'mosaic', 'memory', 'snake'] },
-  { emoji: '📖', label: 'Читаем', gameIds: ['build-word', 'build-sentence', 'zaitsev-cubes'] },
-];
-
-// Цвет рамки карточки категории (GAME_CATEGORIES данные не трогаем — карта рядом)
-const CATEGORY_BORDER: Record<string, string> = {
-  Учимся: APP_THEME.accentBlue,
-  Играем: APP_THEME.accentPurple,
-  Читаем: APP_THEME.accentGreen,
-};
-// Категория без списка игр (у нас одна — «Трофеи») — золотая
-const CATEGORY_FALLBACK_BORDER = APP_THEME.accentGold;
-
-// Логотипы карточек категорий (categoryIcons.ts: тот же арт из print-исходников,
-// webp ~3× меньше; нет файла — эмодзи-фолбэк)
-const CATEGORY_LOGOS: Record<string, number | undefined> = {
-  Учимся: CATEGORY_ICONS.study,
-  Играем: CATEGORY_ICONS.play,
-  Читаем: CATEGORY_ICONS.read,
-  Трофеи: CATEGORY_ICONS.trophies,
-};
-
-// ─── Маппинг рекордов для игр ───────────────────────────
-const BEST_SCORE_KEY: Record<string, keyof BestScores> = {
-  bubbles: 'bubblesScore',
-  match3: 'match3Score',
-  game: 'gameStreak',
-  'build-word': 'buildWords',
-  'build-sentence': 'buildSentences',
-  'missing-letter': 'missingLetters',
-  memory: 'memoryMoves',
-  'trace-letter': 'traceLetters',
-  snake: 'snakeWords',
-  mosaic: 'mosaicWords',
-  'zaitsev-cubes': 'zaitsevWords',
-};
-
-// ─── Подсказки доступности ──────────────────────────────
-const GAME_HINTS: Record<string, string> = {
-  study: 'Изучай буквы, смотри видео и читай стихи',
-  bubbles: 'Лопай шарики с буквами',
-  match3: 'Собирай три в ряд',
-  game: 'Найди нужную букву',
-  'build-word': 'Собери слово из букв',
-  'build-sentence': 'Сложи слова по порядку — получится предложение',
-  'missing-letter': 'Угадай пропущенную букву',
-  memory: 'Найди пары карточек',
-  'trace-letter': 'Обведи букву пальцем',
-  snake: 'Веди змейку и собирай буквы слова',
-  mosaic: 'Собери картинку из кусочков',
-  'zaitsev-cubes': 'Собери слово из кубиков-слогов',
-};
-
-// ─── Кнопка игры с пружинной анимацией и визуальным состоянием ──
-function GameButton({
-  game,
-  isLocked,
-  bestScore,
-  onPress,
-  width,
-  height,
-  margin,
-  borderRadius,
-  emojiSize,
-  textSize,
-  reduceMotion,
-}: {
-  game: GameEntry;
-  isLocked: boolean;
-  bestScore: number;
-  onPress: () => void;
-  width: number;
-  height: number;
-  margin: number;
-  borderRadius: number;
-  emojiSize: number;
-  textSize: number;
-  reduceMotion: boolean;
-}) {
-  const scale = useSharedValue(1);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
-
-  const handlePressIn = useCallback(() => {
-    if (!reduceMotion) {
-      scale.value = withSpring(0.94, { damping: 14, stiffness: 350 });
-    }
-    // Вибрацию (Light) поднимает сам playSfx — отдельный вызов не нужен
-    playSfx('click');
-  }, [reduceMotion, scale]);
-
-  const handlePressOut = useCallback(() => {
-    if (!reduceMotion) {
-      scale.value = withSpring(1, { damping: 14, stiffness: 350 });
-    }
-  }, [reduceMotion, scale]);
-
-  return (
-    <Reanimated.View style={[animatedStyle, { margin }]}>
-      <TouchableOpacity
-        style={[
-          styles.button,
-          {
-            // Логотип заливает кнопку целиком — цветную подложку не показываем
-            backgroundColor: game.logo ? undefined : game.color,
-            width,
-            height,
-            borderRadius,
-            opacity: isLocked ? 0.65 : 1,
-          },
-        ]}
-        onPress={onPress}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-        activeOpacity={0.8}
-        accessibilityRole="button"
-        accessibilityLabel={
-          isLocked
-            ? `${game.title}, закрыта, нужно ${STAR_UNLOCK_COST} звёзд`
-            : game.title
-        }
-        accessibilityHint={GAME_HINTS[game.id] ?? ''}
-      >
-        {game.logo ? (
-          <>
-            {/* Логотип: картинка на всю кнопку. Плейсхолдер закрывает «дыру», пока webp грузится */}
-            <Image
-              source={game.logo}
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                width,
-                height,
-                borderRadius,
-                opacity: isLocked ? 0.5 : 1,
-              }}
-              contentFit="cover"
-              placeholder={APP_THEME.surfaceMuted}
-              placeholderContentFit="cover"
-              transition={reduceMotion ? 0 : 200}
-              priority="high"
-            />
-            {/* Затемняющий оверлей для заблокированных игр */}
-            {isLocked && (
-              <View
-                pointerEvents="none"
-                style={[
-                  StyleSheet.absoluteFill,
-                  {
-                    backgroundColor: 'rgba(0,0,0,0.3)',
-                    borderRadius,
-                  },
-                ]}
-              />
-            )}
-            {/* Скрим под подписью: затемнение к низу — текст читается на любой картинке */}
-            <LinearGradient
-              pointerEvents="none"
-              colors={[APP_THEME.scrimTransparent, APP_THEME.overlayLight]}
-              locations={[0, 1]}
-              style={{
-                position: 'absolute',
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: Math.round(height * 0.45),
-                borderBottomLeftRadius: borderRadius,
-                borderBottomRightRadius: borderRadius,
-              }}
-            />
-            {/* Подпись поверх картинки */}
-            <Text
-              style={[
-                styles.buttonText,
-                textShadowStyle(0, 1, 3, APP_THEME.overlayDeep),
-                {
-                  position: 'absolute',
-                  left: SIZES.paddingSm,
-                  right: SIZES.paddingSm,
-                  bottom: Math.round(height * 0.06),
-                  fontSize: textSize,
-                  // Подпись слева внизу, отступы не трогаем (крупный шрифт ребёнку)
-                  textAlign: 'left',
-                  opacity: isLocked ? 0.5 : 1,
-                },
-              ]}
-            >
-              {game.title}
-            </Text>
-          </>
-        ) : (
-          <>
-            {/* Затемняющий оверлей для заблокированных игр */}
-            {isLocked && (
-              <View
-                pointerEvents="none"
-                style={[
-                  StyleSheet.absoluteFill,
-                  {
-                    backgroundColor: 'rgba(0,0,0,0.3)',
-                    borderRadius,
-                  },
-                ]}
-              />
-            )}
-
-            {/* Иконка: эмодзи-фолбэк (логотипа нет) */}
-            <Text
-              style={[
-                styles.buttonEmoji,
-                {
-                  fontSize: emojiSize,
-                  opacity: isLocked ? 0.5 : 1,
-                },
-              ]}
-            >
-              {game.emoji}
-            </Text>
-            {/* Подпись слева внизу — та же раскладка, что у кнопок с логотипом */}
-            <Text
-              style={[
-                styles.buttonText,
-                {
-                  fontSize: textSize,
-                  alignSelf: 'flex-start',
-                  marginTop: 'auto',
-                  paddingHorizontal: SIZES.paddingSm,
-                  textAlign: 'left',
-                  opacity: isLocked ? 0.5 : 1,
-                },
-              ]}
-            >
-              {game.title}
-            </Text>
-          </>
-        )}
-
-        {/* Бейдж: замок + цена для заблокированных, рекорд для открытых */}
-        {isLocked ? (
-          <View style={styles.lockBadge}>
-            <Text style={styles.lockBadgeText}>🔒 {STAR_UNLOCK_COST}⭐</Text>
-          </View>
-        ) : bestScore > 0 ? (
-          <View style={styles.recordBadge}>
-            <Text style={styles.recordBadgeText}>🏅 {bestScore}</Text>
-          </View>
-        ) : null}
-      </TouchableOpacity>
-    </Reanimated.View>
-  );
-}
-
-// ─── Крупная кнопка-категория для стартового уровня ─────
-function CategoryButton({
-  category,
-  onPress,
-  isWeb,
-  isSmall,
-  isTablet,
-  webScale,
-  rsScale,
-  reduceMotion,
-}: {
-  category: MenuEntry;
-  onPress: () => void;
-  isWeb: boolean;
-  isSmall: boolean;
-  isTablet: boolean;
-  webScale: number;
-  /** Тот же множитель, что у r.s() на мобильных. */
-  rsScale: number;
-  reduceMotion: boolean;
-}) {
-  const scale = useSharedValue(1);
-  const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-
-  const handlePressIn = useCallback(() => {
-    if (!reduceMotion) scale.value = withSpring(0.96, { damping: 14, stiffness: 320 });
-    // Один click на нажатие — ровно как в GameButton: playSfx в handlePressIn,
-    // а не в onPress, чтобы звук не дублировался.
-    playSfx('click');
-  }, [reduceMotion, scale]);
-  const handlePressOut = useCallback(() => {
-    if (!reduceMotion) scale.value = withSpring(1, { damping: 14, stiffness: 320 });
-  }, [reduceMotion, scale]);
-
-  const emojiSize = isWeb
-    ? Math.round(72 * webScale)
-    : Math.round((isSmall ? 44 : isTablet ? 64 : 54) * rsScale);
-  const labelSize = isWeb
-    ? Math.round(26 * webScale)
-    : Math.round((isSmall ? 18 : 22) * rsScale);
-  const countSize = isWeb
-    ? Math.round(16 * webScale)
-    : Math.round((isSmall ? 13 : 15) * rsScale);
-  const badgeTextSize = isWeb ? Math.round(16 * webScale) : Math.round(11 * rsScale);
-
-  return (
-    <Reanimated.View style={[animatedStyle, styles.categoryButtonWrap]}>
-      <TouchableOpacity
-        style={[styles.categoryButton, { borderColor: category.borderColor }]}
-        onPress={onPress}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-        activeOpacity={0.85}
-        accessibilityRole="button"
-        accessibilityLabel={category.label}
-        accessibilityHint={
-          category.gameIds.length > 0
-            ? `Список игр категории «${category.label}»`
-            : 'Посмотри свои достижения и рекорды'
-        }
-      >
-        {category.logo ? (
-          <>
-            {/* Логотип: картинка на всю карточку — как у игровых кнопок */}
-            <Image
-              source={category.logo}
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                width: '100%',
-                height: '100%',
-                borderRadius: SIZES.radiusXl,
-              }}
-              contentFit="cover"
-              placeholder={APP_THEME.surfaceMuted}
-              placeholderContentFit="cover"
-              transition={reduceMotion ? 0 : 200}
-              priority="high"
-            />
-            {/* Скрим под подписью: затемнение к низу — текст читается на любой картинке */}
-            <LinearGradient
-              pointerEvents="none"
-              colors={[APP_THEME.scrimTransparent, APP_THEME.overlayLight]}
-              locations={[0, 1]}
-              style={{
-                position: 'absolute',
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: '45%',
-                borderBottomLeftRadius: SIZES.radiusXl,
-                borderBottomRightRadius: SIZES.radiusXl,
-              }}
-            />
-            {/* Подпись поверх картинки — слева внизу, крупный шрифт */}
-            <Text
-              style={[
-                {
-                  position: 'absolute',
-                  left: SIZES.paddingMd,
-                  right: SIZES.paddingMd,
-                  bottom: SIZES.paddingMd,
-                  fontSize: labelSize,
-                  fontWeight: 'bold',
-                  color: APP_THEME.surface,
-                  textAlign: 'left',
-                },
-                textShadowStyle(0, 1, 3, APP_THEME.overlayDeep),
-              ]}
-            >
-              {category.label}
-            </Text>
-          </>
-        ) : (
-          <>
-            {/* Иконка: эмодзи-фолбэк (логотипа нет) */}
-            <Text style={{ fontSize: emojiSize }}>{category.emoji}</Text>
-            {/* Подпись + счётчик — внизу слева, как у карточек с логотипом */}
-            <View style={styles.categoryFallbackLabel}>
-              <Text
-                style={{
-                  fontSize: labelSize,
-                  fontWeight: 'bold',
-                  color: APP_THEME.textPrimary,
-                  textAlign: 'left',
-                }}
-              >
-                {category.label}
-              </Text>
-              {category.gameIds.length > 0 && (
-                <Text
-                  style={{
-                    fontSize: countSize,
-                    color: APP_THEME.textSecondary,
-                    textAlign: 'left',
-                  }}
-                >
-                  {category.gameIds.length}{' '}
-                  {category.gameIds.length === 1
-                    ? 'игра'
-                    : category.gameIds.length < 5
-                      ? 'игры'
-                      : 'игр'}
-                </Text>
-              )}
-            </View>
-          </>
-        )}
-        {category.showGiftBadge && (
-          <View style={[styles.giftBadge, { zIndex: 2 }]}>
-            <Text style={{ fontSize: badgeTextSize }}>🎁</Text>
-          </View>
-        )}
-      </TouchableOpacity>
-    </Reanimated.View>
-  );
-}
-
-// ─── Фоновый декор главного экрана (часть D) ────────────
-// Облако/солнце/звёзды — webp-иллюстрации из menuDecor, мягкие (0.15–0.18)
-// поверх градиента и пузырьков, под контентом. Варианты облака и звёзд
-// фиксируются на монтирование (pickVariant в useState — при каждом заходе
-// в меню могут быть разными), солнце — без вариантов. «Уменьшить движение»:
-// всё статично, значения сразу в конечном состоянии.
-const BackgroundDecor = React.memo(function BackgroundDecor({
-  width,
-  height,
-  reduceMotion,
-}: {
-  width: number;
-  height: number;
-  reduceMotion: boolean;
-}) {
-  // Случайные варианты, зафиксированные на монтирование компонента
-  const cloudSrc = React.useState(() =>
-    MENU_DECOR_AVAILABLE.cloud ? pickVariant(MENU_DECOR.cloud) : null,
-  )[0];
-  const starsSrc = React.useState(() =>
-    MENU_DECOR_AVAILABLE.stars ? pickVariant(MENU_DECOR.stars) : null,
-  )[0];
-
-  const cloudDrift = useSharedValue(0);
-  const sunPulse = useSharedValue(1);
-  const starsTwinkle = useSharedValue(0.2);
-
-  React.useEffect(() => {
-    if (reduceMotion) {
-      cloudDrift.value = 0;
-      sunPulse.value = 1;
-      starsTwinkle.value = 0.2;
-      return;
-    }
-    cloudDrift.value = withRepeat(
-      withTiming(1, { duration: 8000, easing: Easing.inOut(Easing.quad) }),
-      -1,
-      true,
-    );
-    sunPulse.value = withRepeat(
-      withTiming(1.06, { duration: 4000, easing: Easing.inOut(Easing.quad) }),
-      -1,
-      true,
-    );
-    starsTwinkle.value = withRepeat(
-      withTiming(0.35, { duration: 3000, easing: Easing.inOut(Easing.quad) }),
-      -1,
-      true,
-    );
-  }, [reduceMotion, cloudDrift, sunPulse, starsTwinkle]);
-
-  const cloudStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: interpolate(cloudDrift.value, [0, 1], [-15, 15]) }],
-  }));
-  const sunStyle = useAnimatedStyle(() => ({ transform: [{ scale: sunPulse.value }] }));
-  const starsStyle = useAnimatedStyle(() => ({ opacity: starsTwinkle.value }));
-
-  return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {cloudSrc !== null && (
-        <Reanimated.View
-          style={[
-            { position: 'absolute', left: -width * 0.05, top: height * 0.08, opacity: 0.18 },
-            cloudStyle,
-          ]}
-        >
-          <Image
-            source={cloudSrc}
-            style={{ width: width * 0.28, height: width * 0.28 }}
-            contentFit="contain"
-            // Внутри Reanimated-контейнера (opacity дрейфует) — без fade, иначе мигание
-            transition={0}
-            priority="low"
-          />
-        </Reanimated.View>
-      )}
-      {MENU_DECOR_AVAILABLE.sun && (
-        <Reanimated.View
-          style={[
-            { position: 'absolute', right: -width * 0.02, top: height * 0.03, opacity: 0.15 },
-            sunStyle,
-          ]}
-        >
-          <Image
-            source={MENU_DECOR.sun}
-            style={{ width: width * 0.18, height: width * 0.18 }}
-            contentFit="contain"
-            transition={0}
-            priority="low"
-          />
-        </Reanimated.View>
-      )}
-      {starsSrc !== null && (
-        <Reanimated.View
-          style={[
-            { position: 'absolute', left: width * 0.02, bottom: height * 0.06 },
-            starsStyle,
-          ]}
-        >
-          <Image
-            source={starsSrc}
-            style={{ width: width * 0.15, height: width * 0.15 }}
-            contentFit="contain"
-            transition={0}
-            priority="low"
-          />
-        </Reanimated.View>
-      )}
-    </View>
-  );
-});
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -1582,24 +936,6 @@ export default function HomeScreen() {
   );
 }
 
-function declOfDays(n: number): string {
-  const mod10 = n % 10;
-  const mod100 = n % 100;
-  if (mod10 === 1 && mod100 !== 11) return 'день';
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return 'дня';
-  return 'дней';
-}
-
-function formatShortTimer(ms: number): string {
-  if (ms <= 0) return '0м';
-  const minutes = Math.ceil(ms / 60000);
-  if (minutes >= 60) {
-    const hours = Math.ceil(minutes / 60);
-    return `${hours}ч`;
-  }
-  return `${minutes}м`;
-}
-
 const styles = StyleSheet.create({
   safeArea: { ...SCREEN_STYLES.safeArea },
 
@@ -1666,25 +1002,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: CATEGORY_GAP,
   },
-  categoryButtonWrap: {
-    flex: 1,
-  },
-  categoryButton: {
-    flex: 1,
-    backgroundColor: APP_THEME.surface,
-    borderRadius: SIZES.radiusXl,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 3,
-    padding: SIZES.paddingMd,
-    ...SIZES.shadowMd,
-    position: 'relative',
-  },
-  // Подпись фолбэк-карточки (без логотипа): внизу слева, отступы карточки сохранены
-  categoryFallbackLabel: {
-    alignSelf: 'stretch',
-    marginTop: 'auto',
-  },
   // Уровень 2: шапка категории + сетка игр, заполняющая остаток высоты
   gamesWrap: {
     flex: 1,
@@ -1707,60 +1024,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  button: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 4,
-    ...SIZES.shadowMd,
-    position: 'relative',
-  },
-  buttonEmoji: {},
-  buttonText: {
-    fontWeight: 'bold',
-    color: APP_THEME.surface,
-    textAlign: 'left',
-  },
-  lockBadge: {
-    position: 'absolute',
-    top: 6,
-    right: 6,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: SIZES.radiusSm,
-  },
-  lockBadgeText: {
-    fontSize: 10,
-    fontWeight: 'bold',
-    color: APP_THEME.surface,
-  },
-  recordBadge: {
-    position: 'absolute',
-    top: 6,
-    right: 6,
-    backgroundColor: APP_THEME.surfaceLight,
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: SIZES.radiusSm,
-    ...SIZES.shadowSm,
-  },
-  recordBadgeText: {
-    fontSize: 10,
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-  },
-  giftBadge: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: APP_THEME.accentRed,
-    justifyContent: 'center',
-    alignItems: 'center',
-    ...SIZES.shadowSm,
   },
 
   modalOverlay: {
