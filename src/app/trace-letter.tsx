@@ -26,6 +26,7 @@ import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
 import { useSafeHaptic } from '../hooks/useSafeHaptic';
 import { playSfx, refreshSoundSettings, stopActionSound } from '../utils/sounds';
+import { preloadForRoute } from '../utils/mediaPreloader';
 import { APP_THEME, DRAW_PALETTE } from '../utils/theme';
 import { DEEP_LETTER_COLORS, LETTER_COLORS, hexToRgba } from '../utils/studyColors';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
@@ -1542,6 +1543,7 @@ export default function TraceLetterScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      preloadForRoute('trace-letter');
       refreshSoundSettings();
       getStars().then(setStars);
       getBestScores().then((b) => setTotalTraced(b.traceLetters ?? 0));

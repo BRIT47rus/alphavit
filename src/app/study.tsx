@@ -12,6 +12,7 @@ import { posterForLetter, EVENT_POSTERS } from '../utils/videoPosters';
 import { hitSlopFor, useResponsive } from '../utils/responsive';
 import { SCREEN_STYLES, SIZES, textShadowStyle } from '../utils/sharedStyles';
 import { playSfx, refreshSoundSettings, playLetterSound, stopLetterSound, playWordSound, stopWordSound, playActionSound, stopActionSound, playRhymeSound, stopRhymeSound } from '../utils/sounds';
+import { preloadForRoute } from '../utils/mediaPreloader';
 import { hasLetterAudio, LETTER_DURATIONS_MS } from '../utils/letterAudio';
 import { APP_THEME } from '../utils/theme';
 import { useReduceMotion } from '../utils/motion';
@@ -573,8 +574,9 @@ export default function StudyScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      // Tier 2: прогрев mp3 слов/стихов этого экрана (не блокирует рендер).
+      preloadForRoute('study');
       refreshSoundSettings();
-      // Cleanup ставит видео на паузу; без этого после возврата открытая
       // видео-буква оставалась замершим кадром.
       if (pendingVideoRef.current) {
         try {

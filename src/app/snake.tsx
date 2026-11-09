@@ -64,6 +64,7 @@ import { useTimers } from '../hooks/useTimers';
 import { LETTER_COLORS } from '../utils/studyColors';
 import { readableTextOn } from '../utils/contrast';
 import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, playLetterSound, stopLetterSound, playActionSound, stopActionSound, type SoundName } from '../utils/sounds';
+import { preloadForRoute } from '../utils/mediaPreloader';
 import { playVoiceSequence } from '../utils/voiceSequence';
 import { getActionAudioDuration } from '../utils/actionAudio';
 import * as Haptics from 'expo-haptics';
@@ -4438,6 +4439,7 @@ export default function SnakeScreen() {
   // ─── Фокус экрана: пауза вне фокуса, звук, данные ─────
   useFocusEffect(
     useCallback(() => {
+      preloadForRoute('snake');
       setFocused(true);
       refreshSoundSettings();
       startMusic(); // 3.1: фоновая мелодия (пока нет файла — тихо)

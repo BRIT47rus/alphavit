@@ -18,6 +18,7 @@ import { useSafeHaptic } from '../hooks/useSafeHaptic';
 import { LETTER_COLORS, hexToRgba } from '../utils/studyColors';
 import { ALPHABET } from '../data/alphabet';
 import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetterSound, playActionSound, stopActionSound } from '../utils/sounds';
+import { preloadForRoute } from '../utils/mediaPreloader';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
 
@@ -410,6 +411,7 @@ export default function MissingLetterScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      preloadForRoute('missing-letter');
       refreshSoundSettings();
       getStars().then(setStars);
       getBestScores().then((b) => setTotalSolved(b.missingLetters ?? 0));

@@ -20,6 +20,7 @@ import Reanimated, {
 } from 'react-native-reanimated';
 import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings, playActionSound, stopActionSound } from '../utils/sounds';
+import { preloadForRoute } from '../utils/mediaPreloader';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
 
@@ -854,6 +855,7 @@ export default function Match3Screen() {
 
   useFocusEffect(
     useCallback(() => {
+      preloadForRoute('match3');
       refreshSoundSettings();
       getStars().then(setStars);
       getBestScores().then((b) => setBestScore(b.match3Score ?? 0));

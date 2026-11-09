@@ -40,6 +40,7 @@ import {
   stopWordSound,
   stopActionSound,
 } from '../utils/sounds';
+import { preloadForRoute } from '../utils/mediaPreloader';
 import { LETTER_DURATIONS_MS, getWordDuration } from '../utils/letterAudio';
 import { getActionAudioDuration } from '../utils/actionAudio';
 import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
@@ -508,6 +509,7 @@ export default function GameScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      preloadForRoute('game');
       (async () => {
         await refreshSoundSettings();
 

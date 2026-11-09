@@ -9,6 +9,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings, playLetterSound, stopLetterSound, stopWordSound, playWordSound, playActionSound, stopActionSound, playSyllableSound, stopSyllableSound } from '../utils/sounds';
+import { preloadForRoute } from '../utils/mediaPreloader';
 import { playVoiceSequence, cancelVoiceSequence } from '../utils/voiceSequence';
 import { SYLLABLE_DURATIONS_MS } from '../utils/syllableAudio';
 import { WORD_DURATIONS_MS } from '../utils/letterAudio';
@@ -483,6 +484,7 @@ export default function MemoryScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      preloadForRoute('memory');
       refreshSoundSettings();
       getStars().then(setStars);
       // Рекорд «Мемори» — минимум ходов (пишется в таблицу трофеев)

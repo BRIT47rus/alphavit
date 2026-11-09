@@ -14,6 +14,7 @@ import { useFocusEffect } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
 import { playSfx, refreshSoundSettings, playActionSound, stopActionSound, playSyllableSound, stopSyllableSound, playWordSound, stopWordSound, playVerseSound, stopVerseSound } from '../utils/sounds';
+import { preloadForRoute } from '../utils/mediaPreloader';
 import { APP_THEME } from '../utils/theme';
 import { WEATHER_ICONS } from '../utils/weatherIcons';
 import { pickPrimary } from '../utils/pickVariant';
@@ -956,6 +957,7 @@ export default function BuildWordScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      preloadForRoute('build-word');
       refreshSoundSettings();
       getStars().then(setStars);
       getBestScores().then((b) => setTotalBuilt(b.buildWords ?? 0));

@@ -74,6 +74,7 @@ import {
   playVerseZaitsevSound,
   stopVerseZaitsevSound,
 } from '../utils/sounds';
+import { preloadForRoute } from '../utils/mediaPreloader';
 import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { ACTION_DURATIONS_MS } from '../utils/actionAudio';
 import { APP_THEME, CUBE_COLORS, type SyllableKind } from '../utils/theme';
@@ -856,6 +857,7 @@ export default function ZaitsevCubesScreen() {
   // ─── Прогресс + онбординг при входе (как в mosaic) ─────
   useFocusEffect(
     useCallback(() => {
+      preloadForRoute('zaitsev-cubes');
       refreshSoundSettings();
       let alive = true;
       (async () => {

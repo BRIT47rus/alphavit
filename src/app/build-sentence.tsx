@@ -54,6 +54,7 @@ import { reportError } from '../utils/errors';
 import { useReduceMotion } from '../utils/motion';
 import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetterSound, playActionSound, stopActionSound, playSentenceSound, stopSentenceSound, stopSyllableSound } from '../utils/sounds';
+import { preloadForRoute } from '../utils/mediaPreloader';
 import { Speech } from '../utils/speech';
 import { hasUserGesture } from '../utils/firstGesture';
 import { addStars, getCachedBestScores, getBestScores, getStars, incrementBestScore } from '../utils/storage';
@@ -891,6 +892,7 @@ export default function BuildSentenceScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      preloadForRoute('build-sentence');
       refreshSoundSettings();
       getStars().then(setStars);
       getBestScores().then((b) => {

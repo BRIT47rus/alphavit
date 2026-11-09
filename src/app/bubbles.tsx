@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
+import { preloadForRoute } from '../utils/mediaPreloader';
 import { APP_THEME, BG_GRADIENT } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { useReduceMotion } from '../utils/motion';
@@ -953,6 +954,8 @@ export default function BubblesScreen() {
   // ─── ЖИЗНЕННЫЙ ЦИКЛ ЭКРАНА ────────────────────────────
   useFocusEffect(
     useCallback(() => {
+      // Tier 2: прогрев mp3 слов этого экрана (не блокирует рендер).
+      preloadForRoute('bubbles');
       // Обновляем настройки звука при фокусе
       refreshSoundSettings();
       

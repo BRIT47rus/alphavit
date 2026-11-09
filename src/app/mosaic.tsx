@@ -61,6 +61,7 @@ import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
 import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetterSound, playActionSound, stopActionSound } from '../utils/sounds';
+import { preloadForRoute } from '../utils/mediaPreloader';
 import { getActionAudioDuration } from '../utils/actionAudio';
 import { addStars, getStars, incrementBestScore, getSettings, type Settings } from '../utils/storage';
 import {
@@ -763,6 +764,7 @@ export default function MosaicScreen() {
   // Прогресс + настройки родителя — при каждом входе на экран (этап 5)
   useFocusEffect(
     useCallback(() => {
+      preloadForRoute('mosaic');
       refreshSoundSettings();
       let alive = true;
       (async () => {
