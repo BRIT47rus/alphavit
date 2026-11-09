@@ -80,20 +80,25 @@ export async function preloadMenuImages(): Promise<void> {
  */
 export async function preloadVideoPosters(): Promise<void> {
   try {
-    const modules: number[] = [...Object.values(VIDEO_POSTERS)];
-    const uris = await Promise.all(
-      modules.map(async (m) => {
-        const asset = Asset.fromModule(m);
-        if (!asset.downloaded) {
-          await asset.downloadAsync().catch(() => null);
-        }
-        return resolveUri(asset);
-      }),
-    );
-    const urls = uris.filter((u): u is string => u !== null);
-    if (urls.length === 0) return;
-    await Image.prefetch(urls, 'disk').catch(() => false);
+    await preloadImageAssets(Object.values(VIDEO_POSTERS));
   } catch {
     // постеры лениво качнутся по тапу — как раньше
   }
+}
+
+/** Обобщённая пачка картинок в кэш expo-image (Tier 1/3 медиа-пайплайна):
+ * resolve URI через expo-asset и `Image.prefetch(urls, 'disk')`. */
+export async function preloadImageAssets(modules: number[]): Promise<void> {
+  const uris = await Promise.all(
+    modules.map(async (m) => {
+      const asset = Asset.fromModule(m);
+      if (!asset.downloaded) {
+        await asset.downloadAsync().catch(() => null);
+      }
+      return resolveUri(asset);
+    }),
+  );
+  const urls = uris.filter((u): u is string => u !== null);
+  if (urls.length === 0) return;
+  await Image.prefetch(urls, 'disk').catch(() => false);
 }

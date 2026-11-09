@@ -1,0 +1,165 @@
+import type { VoiceChannelName } from '../utils/audioEngine';
+import { LETTER_AUDIO, WORD_AUDIO } from '../utils/letterAudio';
+import { SYLLABLE_AUDIO } from '../utils/syllableAudio';
+import { SENTENCE_AUDIO } from '../utils/sentenceAudio';
+
+import { LETTER_VARIANTS } from './alphabet';
+import { LETTER_WORDS } from './bubbles';
+import { LETTER_TILES } from './match3';
+import { MOSAIC_IMAGES } from './mosaicData';
+import { SNAKE_WORDS } from './snakeWords';
+import { BUILD_WORDS, BUILD_WORDS_EASY } from './buildWords';
+import { BASE_SENTENCE_WORDS, SENTENCES } from './buildSentences';
+import { DISTRACTOR_SYLLABLES, ZAITSEV_WORDS, ZAITSEV_WORDS_EASY } from './zaitsevData';
+
+/**
+ * Наборы прогрева медиа по экранам (слоистая предзагрузка Tier 1–3).
+ *
+ * ЧИСТЫЙ(data) модуль: только списки источников, никаких fetch'ей — исполнение
+ * в `utils/mediaPreloader.ts`. Механика не знает, что качать; данные не знают
+ * ни про сеть, ни про LRU.
+ *
+ * НЕ прогреваем осознанно (см. mediaPreloader): стихи styhi/styhi_words
+ * (60+ МБ PCM, открываются явным тапом), actions (96 фраз, on-demand decode
+ * ~20 мс), музыка (lazy-стрим).
+ */
+
+// ─── Хелперы: слово/слог → asset-модули из голосовых карт ───────────
+
+export const lower = (s: string): string => s.trim().toLowerCase();
+
+/** Модули слов, у которых есть запись в WORD_AUDIO (дедуп). */
+export function wordSources(words: Iterable<string>): number[] {
+  const set = new Set<number>();
+  for (const w of words) {
+    const mod = WORD_AUDIO[lower(w)];
+    if (typeof mod === 'number') set.add(mod);
+  }
+  return [...set];
+}
+
+/** Модули слогов из SYLLABLE_AUDIO (ключ = слог строчными). */
+export function syllableSources(syllables: Iterable<string>): number[] {
+  const set = new Set<number>();
+  for (const s of syllables) {
+    const mod = SYLLABLE_AUDIO[lower(s)];
+    if (typeof mod === 'number') set.add(mod);
+  }
+  return [...set];
+}
+
+// ─── Дефолтные множества (Tier 1) ────────────────────────────────────
+
+/** Слово ПЕРВОГО варианта каждой буквы — то, что звучит при первом тапе
+ * по букве в «Азбуке» (и это же слово у большинства других игр-пулов).
+ * Прогревается в Tier 1 вместе с буквами: к моменту тапа мгновенно. */
+export function defaultWordSources(): number[] {
+  return wordSources(Object.values(LETTER_VARIANTS).flatMap((variants) => (variants[0] ? [variants[0].word] : [])));
+}
+
+/** Картинки ПЕРВОГО варианта каждой буквы (require-модули) — карточка слева
+ * в «Азбуке»/большинство пулов рисует именно их; греются в Tier 1. */
+export function defaultStudyImageModules(): number[] {
+  const set = new Set<number>();
+  for (const variants of Object.values(LETTER_VARIANTS)) {
+    const first = variants[0];
+    if (first && typeof first.emoji === 'number') set.add(first.emoji);
+  }
+  return [...set];
+}
+
+/** Все варианты слов study (85) — Tier 2 маршрута study. */
+export function studyWordSources(): number[] {
+  return wordSources(Object.values(LETTER_VARIANTS).flatMap((variants) => variants.map((v) => v.word)));
+}
+
+// ─── Пулы слов для экранов, чьи данные живут внутри app-файла ────────
+// Экспортировать их из файла маршрута нельзя (Expo Router запрещает лишние
+// named exports у экранов), поэтому списки слов дублируются здесь ТОЛЬКО
+// строчными именами (не картинки/файлы). Стареют безопасно: слово, которого
+// нет в WORD_AUDIO, просто не греется — play декодирует по требованию.
+// TODO (по согласию владельца): вынести пулы в src/data/, тогда заменить
+// ручные списки на импорты.
+
+/** memory.tsx — 48 карточек, режим «Слог»/«Слово». Слоги НЕ дублируем: разбор
+ * слова не алгоритмический (МЫШ|КА), ошибка копии сделает кэш бесполезным;
+ * их оставляем on-demand. */
+const MEMORY_WORDS = [
+  'КОТ', 'ПЁС', 'МЫШКА', 'ЗАЯЦ', 'МИШКА', 'ПАНДА', 'ЛИСА', 'ТИГР', 'ЛЕВ',
+  'ЖАБА', 'СВИНКА', 'КОРОВА', 'МАРТЫШКА', 'КУРИЦА', 'СОВА', 'ПИНГВИН',
+  'РЫБА', 'ЧЕРЕПАХА', 'БАБОЧКА', 'СЛОН',
+  'АРБУЗ', 'БАНАН', 'ЯБЛОКО', 'ВИНОГРАД', 'КЛУБНИКА', 'АПЕЛЬСИН', 'ЛИМОН',
+  'ВИШНЯ', 'ПЕРСИК', 'КИВИ',
+  'ЛУНА', 'СОЛНЦЕ', 'ЁЛКА', 'ЦВЕТОК', 'ТЮЛЬПАН', 'ГРИБ', 'РАДУГА',
+  'ЗВЕЗДА', 'ОБЛАКО',
+  'МАШИНА', 'АВТОБУС', 'ТАКСИ', 'САМОЛЁТ', 'РАКЕТА', 'ПАРАВОЗ',
+  'ПАРУСНИК', 'ВЕРТОЛЁТ', 'МОТОЦИКЛ',
+];
+
+/** missing-letter.tsx — PUZZLES (слова пазлов; буквы уже прогреты Tier 1). */
+const MISSING_LETTER_WORDS = [
+  'КОТ', 'ЛИСА', 'ВОЛК', 'ЗАЯЦ', 'МЕДВЕДЬ', 'ТИГР', 'СЛОН', 'ЖИРАФ',
+  'ЗЕБРА', 'ПАНДА', 'ОБЕЗЬЯНА', 'СЫР', 'ХЛЕБ', 'ТОРТ', 'ПИЦЦА', 'ЯБЛОКО',
+  'БАНАН', 'МОРКОВЬ', 'АРБУЗ', 'ЛЕС', 'ГОРА', 'РЕКА', 'СОЛНЦЕ', 'ЛУНА',
+  'ЗВЕЗДА', 'ОБЛАКО', 'СНЕГ', 'МАШИНА', 'ПОЕЗД', 'САМОЛЁТ', 'РАКЕТА',
+  'РОБОТ', 'ТЕЛЕФОН', 'ДОМ', 'СТУЛ', 'КРОВАТЬ', 'ОКНО', 'ДВЕРЬ', 'ЕЛЬ',
+  'РЫБА', 'КОРОВА', 'МОЛОКО', 'КУРИЦА', 'СОБАКА', 'КАРТИНА', 'МОРЕ', 'КОЗА',
+];
+
+/** trace-letter.tsx — TASKS (слово в именительном — им и играет). */
+const TRACE_LETTER_WORDS = [
+  'Слон', 'Кот', 'Собака', 'Заяц', 'Медведь', 'Лиса', 'Ёжик', 'Тигр',
+  'Лев', 'Панда', 'Жираф', 'Зебра', 'Сова', 'Пингвин',
+  'Дом', 'Цветок', 'Гриб', 'Яблоко',
+];
+
+// ─── Карта «экран → наборы прогрева» (Tier 2) ──────────────────────
+
+export type WarmSet = { channel: VoiceChannelName; sources: number[] };
+
+const poolWords = (): string[] =>
+  Object.values(LETTER_WORDS).flatMap((entries) => entries.map((e) => e.word));
+
+const buildWordSounds = (): string[] => {
+  const all = [...BUILD_WORDS, ...BUILD_WORDS_EASY];
+  return [...all.flatMap((w) => w.syllables.map((s) => s.sound)), ...all.map((w) => w.text)];
+};
+
+const buildSentenceWords = (): string[] => [
+  ...BASE_SENTENCE_WORDS,
+  ...SENTENCES.flatMap((s) => s.words.map((w) => w.text)),
+];
+
+const zaitsevSyllables = (): string[] => [
+  ...ZAITSEV_WORDS.flatMap((w) => w.syllables.map((s) => s.text)),
+  ...ZAITSEV_WORDS_EASY.flatMap((w) => w.syllables.map((s) => s.text)),
+  ...DISTRACTOR_SYLLABLES.map((s) => s.text),
+];
+
+/** Route name → наборы прогрева. Экраны зовут `preloadForRoute(route)`. */
+export const ROUTE_WARM_SETS: Record<string, WarmSet[]> = {
+  study: [
+    // Дефолтные слова и буквы уже в Tier 1 — на входе догреваем остальные
+    // варианты. Стихи styhi/ не греем (см. шапку).
+    { channel: 'word', sources: studyWordSources() },
+  ],
+  bubbles: [{ channel: 'word', sources: wordSources(poolWords()) }],
+  game: [{ channel: 'word', sources: wordSources(poolWords()) }],
+  match3: [{ channel: 'word', sources: wordSources(Object.values(LETTER_TILES).map((t) => t.word)) }],
+  snake: [{ channel: 'word', sources: wordSources(SNAKE_WORDS.map((w) => w.word)) }],
+  mosaic: [{ channel: 'word', sources: wordSources(MOSAIC_IMAGES.map((i) => i.text)) }],
+  'missing-letter': [{ channel: 'word', sources: wordSources(MISSING_LETTER_WORDS) }],
+  memory: [{ channel: 'word', sources: wordSources(MEMORY_WORDS) }],
+  'trace-letter': [{ channel: 'word', sources: wordSources(TRACE_LETTER_WORDS) }],
+  'build-word': [{ channel: 'syllable', sources: syllableSources(buildWordSounds()) }],
+  'build-sentence': [
+    { channel: 'word', sources: wordSources(buildSentenceWords()) },
+    { channel: 'sentence', sources: Object.values(SENTENCE_AUDIO) },
+  ],
+  'zaitsev-cubes': [{ channel: 'syllable', sources: syllableSources(zaitsevSyllables()) }],
+};
+
+/** Буквы — Tier 1 (уровень app, одинаковый для всех экранов). */
+export function letterSources(): number[] {
+  return Object.values(LETTER_AUDIO);
+}
