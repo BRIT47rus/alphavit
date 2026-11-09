@@ -16,6 +16,7 @@ import { useTimers } from '../hooks/useTimers';
 import { addStars, getBestScores, updateBestScore } from '../utils/storage';
 import { onPlatformPause } from '../utils/yandex';
 import {
+  ALPHABET_ORDER,
   LETTER_WORDS,
   type WordEntry,
   TARGET_HITS_PER_LETTER,
@@ -54,8 +55,6 @@ import ReAnimated, {
 } from 'react-native-reanimated';
 import { PanResponder, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-/** Порядок букв для режима «А→Я» */
-const ALPHABET_ORDER = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'.split('');
 const COLLECTION_KEY = '@alphabet_bubbles_collection';
 const TODDLER_KEY = '@alphabet_bubbles_toddler';
 /** Через сколько минут игры предлагаем отдохнуть (настройка для родителей — по желанию) */

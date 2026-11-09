@@ -222,3 +222,6 @@ export const BUBBLE_COLORS = [
 
 /** Сколько верно лопнутых шариков нужно для смены буквы */
 export const TARGET_HITS_PER_LETTER = 3;
+
+/** Порядок букв для режима «А→Я» */
+export const ALPHABET_ORDER = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'.split('');
