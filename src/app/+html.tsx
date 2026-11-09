@@ -208,7 +208,7 @@ export default function Root({ children }: PropsWithChildren) {
         */}
         <div id="boot-splash" aria-hidden="true">
           <div className="boot-splash__badge">
-            <img src="/main-logo-splash.webp" alt="" />
+            <img src="/main-logo.png" alt="" />
           </div>
           <div className="boot-splash__bar">
             <div className="boot-splash__bar-fill" id="boot-splash-bar" />

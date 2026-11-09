@@ -640,9 +640,9 @@ export default function HomeScreen() {
               },
             ]}
           >
-            {/* Логотип приложения (прозрачная webp-копия исходника — рисуется на градиенте) */}
+            {/* Логотип приложения (PNG-исходник — рисуется на градиенте) */}
             <Image
-              source={require('../../assets/images/logos/webp/main-logo-splash.webp')}
+              source={require('../../assets/images/logos/main-logo.png')}
               style={{
                 width: headerEmojiSize * 1.6,
                 height: headerEmojiSize * 1.6,

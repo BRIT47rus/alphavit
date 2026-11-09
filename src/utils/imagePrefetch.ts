@@ -20,18 +20,18 @@ import { VIDEO_POSTERS } from './videoPosters';
 
 // 12 логотипов игровых кнопок (тот же список, что GAMES в src/app/index.tsx)
 const GAME_LOGOS: number[] = [
-  require('../../assets/images/logos/webp/study.webp'),
-  require('../../assets/images/logos/webp/bubbles-logo.webp'),
-  require('../../assets/images/logos/webp/match3-logo.webp'),
-  require('../../assets/images/logos/webp/game.webp'),
-  require('../../assets/images/logos/webp/build-word.webp'),
-  require('../../assets/images/logos/webp/build-sentence.webp'),
-  require('../../assets/images/logos/webp/missing-letter-logo.webp'),
-  require('../../assets/images/logos/webp/memory-logo.webp'),
-  require('../../assets/images/logos/webp/trace-letter.webp'),
-  require('../../assets/images/logos/webp/snake.webp'),
-  require('../../assets/images/logos/webp/mosaic.webp'),
-  require('../../assets/images/logos/webp/zaitsev.webp'),
+  require('../../assets/images/logos/study.webp'),
+  require('../../assets/images/logos/bubbles-logo.webp'),
+  require('../../assets/images/logos/match3-logo.webp'),
+  require('../../assets/images/logos/game.webp'),
+  require('../../assets/images/logos/build-word.webp'),
+  require('../../assets/images/logos/build-sentence.webp'),
+  require('../../assets/images/logos/missing-letter-logo.webp'),
+  require('../../assets/images/logos/memory-logo.webp'),
+  require('../../assets/images/logos/trace-letter.webp'),
+  require('../../assets/images/logos/snake.webp'),
+  require('../../assets/images/logos/mosaic.webp'),
+  require('../../assets/images/logos/zaitsev.webp'),
 ];
 
 // 4 логотипа карточек категорий (тот же список, что CATEGORY_LOGOS в index.tsx)
@@ -42,8 +42,8 @@ const CATEGORY_LOGOS: number[] = [
   CATEGORY_ICONS.trophies,
 ].filter((m): m is number => typeof m === 'number');
 
-// Лого шапки меню
-const MAIN_LOGO = require('../../assets/images/logos/webp/main-logo-splash.webp');
+// Лого шапки меню — PNG-исходник (владелец 2026-11-09: единственный не-webp)
+const MAIN_LOGO = require('../../assets/images/logos/main-logo.png');
 
 function resolveUri(asset: Asset): string | null {
   // native: локальный файл бандла; web: URL под dist/assets

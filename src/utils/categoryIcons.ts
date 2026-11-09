@@ -1,5 +1,5 @@
 /**
- * Иконки категорий главного меню (assets/images/logos/webp/category-*.webp).
+ * Иконки категорий главного меню (assets/images/logos/category-*.webp).
  * Появились в папке logos/webp как webp-копии print-исходников (один и тот же
  * арт, jpg-файл в ~3 раза тяжелее) - картинки берутся отсюда.
  *
@@ -9,10 +9,10 @@
  */
 
 export const CATEGORY_ICONS = {
-  study: require('../../assets/images/logos/webp/category-study.webp') as number,
-  play: require('../../assets/images/logos/webp/category-play.webp') as number,
-  read: require('../../assets/images/logos/webp/category-read.webp') as number,
-  trophies: require('../../assets/images/logos/webp/category-trophies.webp') as number,
+  study: require('../../assets/images/logos/category-study.webp') as number,
+  play: require('../../assets/images/logos/category-play.webp') as number,
+  read: require('../../assets/images/logos/category-read.webp') as number,
+  trophies: require('../../assets/images/logos/category-trophies.webp') as number,
 } as const;
 
 export const CATEGORY_ICONS_AVAILABLE = {
