@@ -310,12 +310,12 @@ function loadAudioContextCtor(): (new () => AudioContext) | null {
 }
 
 /**
- * Создать AudioContext и предзагрузить все звуки.
- * Идемпотентно: повторные вызовы возвращают тот же промис.
- * Рендер не блокируется — вызывать «fire and forget».
+ * Контекст готов и «минимальные» проверки пройдены. Полная предзагрузка всех
+ * SFX больше НЕ входит в это понятие: 39 mp3 декодируются в фоне, а каждый
+ * звук при первом вызове декодируется по требованию (getBuffersFor) —
+ * иначе boot (см. _layout) и первый тап ждали бы все файлы.
  */
 export function initAudio(): Promise<void> {
-  if (initialized) return Promise.resolve();
   if (initPromise) return initPromise;
 
   initPromise = (async () => {
@@ -323,6 +323,8 @@ export function initAudio(): Promise<void> {
       const AudioContextCtor = loadAudioContextCtor();
       if (!AudioContextCtor) {
         failed = true;
+        initialized = true;
+        flushPendingSound();
         console.warn('[audio] react-native-audio-api недоступен — играем без звука');
         return;
       }
@@ -330,36 +332,69 @@ export function initAudio(): Promise<void> {
       installWebUnlock();
       installAppStateHandling();
 
-      const entries = Object.entries(SOUND_SOURCES) as [AudioKey, AudioSource][];
-      await Promise.all(
-        entries.map(async ([key, src]) => {
-          const sources = normalizeSources(src);
-          const decoded = await Promise.all(
-            sources.map(async (s) => {
-              try {
-                return await audioContext!.decodeAudioData(resolveSource(s));
-              } catch (e) {
-                console.warn(`[audio] failed to preload "${key}"`, e);
-                return null;
-              }
-            }),
-          );
-          const ok = decoded.filter((b): b is AudioBuffer => b !== null);
-          if (ok.length > 0) buffers.set(key, ok);
-        }),
-      );
-
+      // Контекст готов — можно играть. Фоновая предзагрузка SFX идёт параллельно
+      // и ничего не держит: ни boot (меню раньше), ни первый тап ребёнка.
       initialized = true;
       flushPendingSound();
+      void Promise.all((Object.keys(SOUND_SOURCES) as AudioKey[]).map((k) => getBuffersFor(k)))
+        .catch(() => {});
     } catch (e) {
       // Нет нативного модуля (Expo Go) или Web Audio недоступен —
       // приложение работает без звука, без крашей.
       failed = true;
+      initialized = true;
       console.warn('[audio] engine unavailable', e);
     }
   })();
 
   return initPromise;
+}
+
+/** Декоды по ключу: in-flight/on-done промисы (мимо buffers — для ретрая при сбоях). */
+const keyDecodes = new Map<AudioKey, Promise<AudioBuffer[]>>();
+
+/**
+ * Буферы одного ключа SFX: из кэша или по требованию.
+ * Файлы небольшие (~10–30 КБ mp3), decodeAudioData кмс-рого; ключ декодируется
+ * один раз и живёт в `buffers`. Если все варианты ключа упали — промис
+ * удаляется из `keyDecodes`, следующий вызов попробует снова.
+ */
+function getBuffersFor(key: AudioKey): Promise<AudioBuffer[]> {
+  const cached = buffers.get(key);
+  if (cached) return Promise.resolve(cached);
+
+  const inflight = keyDecodes.get(key);
+  if (inflight) return inflight;
+
+  const decode = (async () => {
+    const context = audioContext;
+    if (!context) return [];
+    const decoded = await Promise.all(
+      normalizeSources(SOUND_SOURCES[key]).map(async (s) => {
+        try {
+          return await context.decodeAudioData(resolveSource(s));
+        } catch (e) {
+          console.warn(`[audio] failed to load "${key}"`, e);
+          return null;
+        }
+      }),
+    );
+    const ok = decoded.filter((b): b is AudioBuffer => b !== null);
+    if (ok.length === 0) {
+      keyDecodes.delete(key); // позволить повторную попытку на следующем play
+      return [];
+    }
+    buffers.set(key, ok);
+    return ok;
+  })();
+  keyDecodes.set(key, decode);
+  // Успешный decode уходит из in-flight реестра (дальше отвечает buffers);
+  // сравнение по идентичности не трёт промис более новой попытки того же ключа.
+  void decode.then((list) => {
+    if (list.length > 0 && keyDecodes.get(key) === decode) keyDecodes.delete(key);
+  });
+  decode.catch(() => {});
+  return decode;
 }
 
 /**
@@ -399,9 +434,9 @@ export function resumeAudio(reason?: AudioPauseReason): Promise<void> {
   return audioContext.resume().catch(() => {});
 }
 
-/** Готов ли движок: контекст создан и игровые звуки декодированы. */
+/** Готов ли движок: контекст создан. Предзагрузка SFX идёт в фоне и не считается. */
 export function isAudioReady(): boolean {
-  return initialized && buffers.size > 0;
+  return initialized && audioContext !== null;
 }
 
 /** Движок недоступен (нет нативного модуля / Web Audio) — звуковой канал молчит. */
@@ -449,19 +484,22 @@ export function playSound(key: AudioKey, opts?: PlayOpts): void {
   if (failed) return;
   if (pauseReasons.size > 0) return; // реклама / вкладка в фоне
 
-  // Движок ещё создаётся или идёт предзагрузка: запоминаем последний запрос
-  // (это и есть «самый первый тап ребёнка») и проиграем его после initAudio.
-  if (!audioContext || !initialized) {
+  // Контекст ещё не создан: запоминаем последний запрос (это и есть «самый
+  // первый тап ребёнка»), проиграем сразу после initAudio.
+  if (!audioContext) {
     if (initPromise) pendingSound = { key, opts };
     return;
   }
 
-  const list = buffers.get(key);
-  if (!list || list.length === 0) return; // файлы не загрузились — тихо пропускаем
-
-  const variantIdx =
-    list.length === 1 ? 0 : Math.floor(Math.random() * list.length);
-  startSource(key, list[variantIdx]!, variantIdx, opts);
+  // Декод по требованию с кэшем: пока идёт фоновая предзагрузка, тап не ждёт
+  // все 39 SFX — только свой ключ (мс-рого, файлы по 10–30 КБ).
+  void getBuffersFor(key)
+    .then((list) => {
+      if (list.length === 0) return; // файлы не загрузились — тихо пропускаем
+      const variantIdx = list.length === 1 ? 0 : Math.floor(Math.random() * list.length);
+      startSource(key, list[variantIdx]!, variantIdx, opts);
+    })
+    .catch(() => {});
 }
 
 /** Равнизу 0.5..2 звучит уже как артефакт — зажимаем; у новых файлов всегда 1. */
@@ -715,6 +753,31 @@ async function playAssetOn(channel: AssetChannel, source: number): Promise<boole
 /** Сыграть asset-модуль буквы (см. playAssetOn). */
 export async function playLetterAsset(source: number): Promise<boolean> {
   return playAssetOn(letterChannel, source);
+}
+
+/**
+ * Прогрев записей БУКВ (assets/audio/bukvi/) в фоновом режиме: файлы 33 букв
+ * (≈0.5 МБ суммарно) скачиваются и декодируются, пока ребёнок смотрит на сетку,
+ * чтобы тап по букве играл мгновенно, без network-раундтрипа и decodeAudioData.
+ * Вызывается из _layout после boot (см. там); дубликаты — через буферный кэш
+ * канала, повторный вызов идемпотентен. Ошибки глотаются (нет сети — тап
+ * декодирует по требованию, как раньше).
+ */
+export async function warmLetterAssets(sources: number[]): Promise<void> {
+  if (failed) return;
+  if (!audioContext) await initAudio();
+  if (!audioContext || failed) return;
+  const context = audioContext;
+  await Promise.all(
+    sources.map(async (s) => {
+      if (letterChannel.buffers.has(s)) return;
+      try {
+        letterChannel.buffers.set(s, await context.decodeAudioData(resolveSource(s)));
+      } catch (e) {
+        console.warn('[audio] failed to warm letter mp3', e);
+      }
+    }),
+  );
 }
 
 /** Сыграть asset-модуль слова (отдельный канал — не обрывает букву). */
