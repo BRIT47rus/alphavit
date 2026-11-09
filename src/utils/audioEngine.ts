@@ -818,9 +818,12 @@ const VOICE_CHANNELS: Record<VoiceChannelName, AssetChannel> = {
   verseZaitsev: verseZaitsevChannel,
 };
 
+/** asset-модуль require(): number (native) или string-URI/дескриптор {uri} (web). */
+export type WarmAssetSource = number | string | { uri: string };
+
 export async function warmVoiceAssets(
   channelName: VoiceChannelName,
-  sources: number[],
+  sources: readonly WarmAssetSource[],
 ): Promise<void> {
   if (failed) return;
   if (!audioContext) await initAudio();
@@ -829,9 +832,10 @@ export async function warmVoiceAssets(
   const channel = VOICE_CHANNELS[channelName];
   await Promise.all(
     sources.map(async (s) => {
-      if (channel.buffers.has(s)) return;
+      const key = s as number; // ключ кэша — value бандл-модуля (number на native, string на web)
+      if (channel.buffers.has(key)) return;
       try {
-        cacheVoiceBuffer(channel, s, await context.decodeAudioData(resolveSource(s)));
+        cacheVoiceBuffer(channel, key, await context.decodeAudioData(resolveSource(s as number)));
       } catch (e) {
         console.warn(`[audio] failed to warm ${channelName} mp3`, e);
       }

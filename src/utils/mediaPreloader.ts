@@ -104,7 +104,8 @@ export function scheduleIdlePreload(): void {
           ...new Set(
             Object.values(LETTER_VARIANTS)
               .flatMap((variants) => variants.map((v) => v.emoji))
-              .filter((m): m is number => typeof m === 'number'),
+              // эмодзи — строка-символ; картинка варианта — number/string/object
+              .filter((m) => m && typeof m !== 'string'),
           ),
         ];
         if (modules.length === 0) return;

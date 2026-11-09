@@ -87,11 +87,18 @@ export async function preloadVideoPosters(): Promise<void> {
 }
 
 /** Обобщённая пачка картинок в кэш expo-image (Tier 1/3 медиа-пайплайна):
- * resolve URI через expo-asset и `Image.prefetch(urls, 'disk')`. */
-export async function preloadImageAssets(modules: number[]): Promise<void> {
+ * resolve URI через expo-asset и `Image.prefetch(urls, 'disk')`.
+ * Модуль ассета в бандле: number (native), string-URI или дескриптор {uri} (web). */
+export async function preloadImageAssets(
+  modules: readonly (number | string | { uri: string })[],
+): Promise<void> {
   const uris = await Promise.all(
     modules.map(async (m) => {
-      const asset = Asset.fromModule(m);
+      // дескриптор-«картинки» в бандле шире референсного типа fromModule:
+      // расширяем до {uri} без width/height — Asset.fromModule на web
+      // резолвит строкой-URI (реально передаётся строка/число).
+      const mod = m as number | string | { uri: string; width: number; height: number };
+      const asset = Asset.fromModule(mod);
       if (!asset.downloaded) {
         await asset.downloadAsync().catch(() => null);
       }
