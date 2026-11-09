@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import GradientBackground from './GradientBackground';
 import { useReduceMotion } from '../utils/motion';
@@ -95,39 +95,34 @@ function PulsingDots({ reduceMotion }: { reduceMotion: boolean }) {
 export default function GameLoadingOverlay({ visible, progress }: Props) {
   const reduceMotion = useReduceMotion();
   const opacity = useRef(new Animated.Value(0)).current;
-  // mounted держит оверлей на экране во время fade-out; по завершении — null.
-  const [mounted, setMounted] = useState(visible);
+  // «Когда-нибудь показывался»: до первого гейта слой вообще не рендерится.
+  // ref, а не setState — setState в эффекте даёт каскад рендеров (линт).
+  const everShown = useRef(false);
+  everShown.current = everShown.current || visible;
 
   useEffect(() => {
-    if (visible) {
-      setMounted(true);
-      if (reduceMotion) {
-        opacity.setValue(1);
-        return;
-      }
-      Animated.timing(opacity, { toValue: 1, duration: 160, useNativeDriver: true }).start();
-      return;
-    }
     if (reduceMotion) {
-      opacity.setValue(0);
-      setMounted(false);
+      opacity.setValue(visible ? 1 : 0);
       return;
     }
-    Animated.timing(opacity, { toValue: 0, duration: 220, useNativeDriver: true }).start(() =>
-      setMounted(false),
-    );
+    Animated.timing(opacity, {
+      toValue: visible ? 1 : 0,
+      duration: visible ? 160 : 220,
+      useNativeDriver: true,
+    }).start();
   }, [visible, reduceMotion, opacity]);
 
-  if (!mounted) return null;
+  if (!everShown.current) return null;
 
   const pct = progress && progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : null;
 
   return (
     <Animated.View
       style={[StyleSheet.absoluteFill, styles.root, { opacity }]}
-      pointerEvents="auto"
-      accessibilityViewIsModal
+      pointerEvents={visible ? 'auto' : 'none'}
+      accessibilityViewIsModal={visible}
       accessibilityLabel="Загрузка игры"
+      importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
     >
       <GradientBackground animated={!reduceMotion}>
         <View style={styles.center}>

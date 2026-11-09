@@ -7,7 +7,7 @@ import { reportError } from './errors';
 jest.mock('./audioEngine', () => ({
   warmVoiceAssets: jest.fn(
     async (_channel: string, sources: readonly unknown[], onOne?: (ok: boolean) => void) => {
-      for (const _s of sources) onOne?.(true);
+      for (let i = 0; i < sources.length; i++) onOne?.(true);
     },
   ),
 }));
@@ -120,7 +120,7 @@ describe('mediaPreloader — стартовый минимум (splash)', () => 
   });
 
   it('preloadStartup: идемпотентен, прогресс доезжает до (total, total)', async () => {
-    const progress: Array<[number, number]> = [];
+    const progress: [number, number][] = [];
     const first = await preloadStartup((done, total) => progress.push([done, total]));
     const second = await preloadStartup();
 
