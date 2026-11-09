@@ -25,9 +25,10 @@ import { APP_THEME } from '../utils/theme';
 const YANDEX_SDK_URL = '/sdk.js';
 
 /**
- * Статичный веб-лоадер (сплэш). Пока грузится бандл (один чанк ≈3 МБ) и идёт
- * облачный бутстрап (`booted` в `_layout`), ребёнок видит фон приложения и
- * логотип «Буквоша» на белой карточке — вместо белого экрана. Разметка
+ * Статичный веб-лоадер (сплэш). Пока грузится бандл, облачный бутстрап и
+ * «стартовый минимум» медиа (логотипы, 33 буквы, первый трек музыки — до 8 с,
+ * прогресс пишет `_layout` в `#boot-splash-bar`), ребёнок видит фон приложения
+ * и логотип «Буквоша» на белой карточке — вместо белого экрана. Разметка
  * CSS-only: она есть в HTML до бандла, а `_layout` добавляет ей `.hide`,
  * когда первый экран готов. Цвета — только из `APP_THEME`, фон — как у
  * `BG_GRADIENT`.
@@ -79,6 +80,22 @@ const SPLASH_CSS = `
     display: flex;
     gap: 10px;
   }
+  /* Прогресс стартового минимума (логотипы + буквы + первый трек музыки).
+     Ширину fill пишет _layout по колбэку preloadStartup; до JS — 6%. */
+  #boot-splash .boot-splash__bar {
+    width: clamp(160px, 30vh, 260px);
+    height: 12px;
+    border-radius: 999px;
+    background: ${APP_THEME.glassLight};
+    overflow: hidden;
+  }
+  #boot-splash .boot-splash__bar-fill {
+    width: 6%;
+    height: 100%;
+    border-radius: 999px;
+    background: ${APP_THEME.accentViolet};
+    transition: width .25s ease;
+  }
   #boot-splash .boot-splash__dots span {
     width: 12px;
     height: 12px;
@@ -94,6 +111,7 @@ const SPLASH_CSS = `
   }
   @media (prefers-reduced-motion: reduce) {
     #boot-splash .boot-splash__dots span { animation: none; opacity: .8; }
+    #boot-splash .boot-splash__bar-fill { transition: none; }
   }
 `;
 
@@ -191,6 +209,9 @@ export default function Root({ children }: PropsWithChildren) {
         <div id="boot-splash" aria-hidden="true">
           <div className="boot-splash__badge">
             <img src="/main-logo-splash.webp" alt="" />
+          </div>
+          <div className="boot-splash__bar">
+            <div className="boot-splash__bar-fill" id="boot-splash-bar" />
           </div>
           <div className="boot-splash__dots">
             <span />

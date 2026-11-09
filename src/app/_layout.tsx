@@ -14,8 +14,8 @@ import { initYandexSDK, markGameReady, setGameplayScreen } from '../utils/yandex
 import { bootstrapCloudProgress } from '../utils/cloudSave';
 import { preloadBestScores } from '../utils/storage';
 import {
-  preloadTier0,
-  preloadTier0Capped,
+  preloadStartup,
+  preloadStartupCapped,
   preloadTier1Background,
   scheduleIdlePreload,
 } from '../utils/mediaPreloader';
@@ -23,8 +23,24 @@ import { trackClientError } from '../utils/analytics';
 import { APP_THEME } from '../utils/theme';
 import { SIZES } from '../utils/sharedStyles';
 
-/** Логотипы меню (Tier 0) — потолок ожидания в boot (как у облачного бутстрапа). */
-const TIER0_BOOT_LIMIT_MS = 2500;
+/**
+ * Стартовый минимум (логотипы + 33 буквы + первые actions + первый трек
+ * музыки) — потолок ожидания в boot. Больше НЕ блокируем никогда: по истечении
+ * splash снимается принудительно (недогруженное дообслуживается по требованию:
+ * плейсхолдеры/тишина/decode на тапе), ошибка уходит в reportError.
+ */
+const STARTUP_MEDIA_LIMIT_MS = 8000;
+
+/** Прогресс стартового минимума — в статичный splash веб-сборки (DOM до
+ * монтирования React). На native статичного splash нет — там прогресс не
+ * виден (нативная заставка статична), это осознанно. */
+function setBootSplashProgress(done: number, total: number): void {
+  if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+  const fill = document.getElementById('boot-splash-bar');
+  if (!fill) return;
+  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  fill.style.width = `${Math.max(6, Math.min(100, pct))}%`;
+}
 
 /**
  * Экраны с игровым процессом — для разметки геймплея Яндекс Игр (п. 1.19.3).
@@ -70,11 +86,12 @@ export default function RootLayout() {
     // на месте, даже если старт упадёт на чтении сохранений.
     initSpeechLifecycle();
 
-    // Tier 0: логотипы меню — качаем сразу, НЕ дожидаясь boot: раньше они
-    // стартовали только после booted, и Game Ready мог уйти раньше картинок.
-    // Пока идут initAudio/облако, браузер успевает скачать ~1 МБ webp —
-    // меню монтируется с логотипами из кэша. Параллельно со всем, ничего не ждёт.
-    void preloadTier0();
+    // Стартовый минимум: логотипы меню + 33 mp3 букв + первые actions + первый
+    // трек музыки — качаем сразу, НЕ дожидаясь boot. Промис идемпотентен:
+    // preloadStartupCapped в Promise.all ниже вернёт тот же job, прогресс
+    // продолжает течь в splash. Пока идут initAudio/облако, браузер успевает
+    // скачать заметную часть минимума.
+    void preloadStartup(setBootSplashProgress);
 
     void (async () => {
       // Звук: один AudioContext + предзагрузка WAV в фоне (рендер не ждём).
@@ -91,9 +108,10 @@ export default function RootLayout() {
           // «Музыка вкл/выкл» — отдельная настройка (не «Включить озвучку»),
           // читается до первого экрана, чтобы кнопка в шапке не мигала.
           loadMusicSettings(),
-          // Tier 0: splash держится, пока логотипы меню не в кэше (потолок,
-          // как у облака — на холодной сети не блокируемся дольше лимита).
-          preloadTier0Capped(TIER0_BOOT_LIMIT_MS),
+          // Стартовый минимум: splash держится, пока логотипы не в кэше, буквы
+          // и первый трек музыки не декодированы (потолок 8 с — на холодной
+          // сети не блокируемся дольше; недогруженное догреется в фоне).
+          preloadStartupCapped(STARTUP_MEDIA_LIMIT_MS),
         ]);
         // Рекорды — в синхронный кэш: стартовый уровень «Собери предложение»
         // (по 2 или по 3 слова) выбирается в первом кадре экрана. Греем после
@@ -121,8 +139,10 @@ export default function RootLayout() {
 
   // Первый экран готов — снимаем заставку: нативную (expo-splash-screen) и
   // статичный веб-лоадер из `+html.tsx` (fade + remove, чтобы не мешал тапам).
+  // Прогресс-бар splash перед уходом добивается до 100% (эстетика финала).
   useEffect(() => {
     if (!booted) return;
+    setBootSplashProgress(1, 1);
     void SplashScreen.hideAsync().catch(() => {});
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
     const splash = document.getElementById('boot-splash');
@@ -133,21 +153,23 @@ export default function RootLayout() {
   }, [booted]);
 
   // Yandex Games SDK: инициализация + Game Ready.
-  // boot уже дождался Tier 0 (логотипы в кэше — см. boot-эффект), поэтому
-  // ready() уходит сразу при снятии splash: платформа получает Game Ready
-  // тогда, когда игрок реально видит интерфейс с картинками.
+  // boot теперь дождался стартового минимума (логотипы в кэше, буквы и первый
+  // трек музыки декодированы — потолок 8 с), поэтому ready() уходит при снятии
+  // splash: платформа получает Game Ready тогда, когда ребёнок реально видит
+  // готовый интерфейс и первый тап озвучен из памяти. На холодной сети потолок
+  // ограничивает ожидание; решение по таймингу — docs/blocking-loading-screens-2026-11-09.md.
   // Без requestAnimationFrame: в фоновой вкладке rAF не вызывается вообще,
   // и Game Ready не ушёл бы никогда.
   useEffect(() => {
     if (!booted) return;
     void initYandexSDK();
     markGameReady();
-    // Музыка — Tier 3 по времени старта: после Game Ready её первый трек
-    // (~1 МБ) не забирает полосу у Tier 0; звучит только с первым тапом.
+    // Музыка — после Game Ready: её плеер стартует, но первый трек УЖЕ декодирован
+    // в стартовом минимуме (prewarmFirstTrack) — заиграет с первого тапа мгновенно.
     void startMusic();
-    // Tier 1 (фон, ничего не ждёт): 33 mp3 букв + слова первого варианта
-    // каждой буквы + постеры видео + картинки дефолтных вариантов — первый
-    // тап в study/game обслужен полностью из памяти.
+    // Tier 1 (фон, ничего не ждёт): слова первого варианта каждой буквы + постеры
+    // видео + картинки дефолтных вариантов. Буквы уже в стартовом минимуме —
+    // этот прогрев их просто пропустит (идемпотентно).
     preloadTier1Background();
     // Tier 3: картинки всех вариантов слов (~15 МБ в HTTP-кэш) — по idle/таймеру.
     scheduleIdlePreload();
