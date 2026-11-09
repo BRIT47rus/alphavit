@@ -1,6 +1,8 @@
 // ─────────────────────────────────────────────────────────
 // Аудио СЛОГОВ игр (assets/audio/slogi/, набор 2026-10-30).
-// build-word («Собери слово») и zaitsev-cubes («Кубики Зайцева»).
+// build-word («Собери слово»), zaitsev-cubes («Кубики Зайцева»),
+// memory («Мемори», 2026-11-03) и match3 («3 в ряд», тап по собранной
+// плитке, 2026-11-09).
 //
 // Ключ — слог в нижнем регистре ('ма', 'ши', 'тё'), файл — транслит в
 // slogi/. Транслит owner'а (отличается от bukvi/ и styhi/): ж=j, х=h,
@@ -230,6 +232,33 @@ export const SYLLABLE_AUDIO: Record<string, number> = {
   'воз': require('../../assets/audio/slogi/voz.mp3'),
   'рус': require('../../assets/audio/slogi/rus.mp3'),
   'цикл': require('../../assets/audio/slogi/cicl.mp3'),
+
+  // Набор 2026-11-09 (волна B «3 в ряд», перечень — отчёт
+  // docs/tts-audit-2026-11-09.md §6 P1-1): +19 ключей — слоги тапа по
+  // собранной плитке match3 (TILE_POOL + LETTER_TILES в data/match3.ts;
+  // код вызывает playSyllableSound, ключи приходят в ВЕРХНЕМ регистре —
+  // играют через toLowerCase()/hasSyllableAudio). 'езд' уже был в карте
+  // (slog слова «Поезд», build-word/zaitsev) — файл ezd.mp3 перезаписан
+  // владельцем под match3 (замер 2026-11-09: 0.80 с, было 0.64).
+  'зем': require('../../assets/audio/slogi/zem.mp3'),
+  'реш': require('../../assets/audio/slogi/resh.mp3'),
+  'ция': require('../../assets/audio/slogi/ciya.mp3'),
+  'рабль': require('../../assets/audio/slogi/rabl.mp3'),
+  'вать': require('../../assets/audio/slogi/vat.mp3'),
+  'стул': require('../../assets/audio/slogi/stul.mp3'),
+  'дверь': require('../../assets/audio/slogi/dver.mp3'),
+  'ок': require('../../assets/audio/slogi/ok.mp3'),
+  'баскет': require('../../assets/audio/slogi/basket.mp3'),
+  'бол': require('../../assets/audio/slogi/bol.mp3'),
+  'рик': require('../../assets/audio/slogi/rik.mp3'),
+  'крас': require('../../assets/audio/slogi/kras.mp3'),
+  'груш': require('../../assets/audio/slogi/grush.mp3'),
+  'ут': require('../../assets/audio/slogi/ut.mp3'),
+  'флаг': require('../../assets/audio/slogi/flag.mp3'),
+  'хлеб': require('../../assets/audio/slogi/hleb.mp3'),
+  'цап': require('../../assets/audio/slogi/cap.mp3'),
+  'под': require('../../assets/audio/slogi/pod.mp3'),
+  'конь': require('../../assets/audio/slogi/kon.mp3'),
 };
 
 /** Длительности слогов в мс (ffprobe 2026-10-30, округление вверх до 50).
@@ -258,7 +287,8 @@ export const SYLLABLE_DURATIONS_MS: Record<string, number> = {
   'ди': 500, // di.mp3 0.48
   'дор': 600, // dor.mp3 0.56
   'дюк': 650, // duk.mp3 0.64
-  'езд': 650, // ezd.mp3 0.64
+  //'езд': was 650 (ezd.mp3 0.64) — файл перезаписан владельцем 2026-11-09 под match3, замер 0.80 с.
+  'езд': 800, // ezd.mp3 0.80
   'ёл': 650, // yol.mp3 0.64
   'жа': 750, // ja.mp3 0.72
   'жи': 750, // ji.mp3 0.72
@@ -419,6 +449,27 @@ export const SYLLABLE_DURATIONS_MS: Record<string, number> = {
   'воз': 800, // voz.mp3 0.80
   'рус': 750, // rus.mp3 0.72
   'цикл': 800, // cicl.mp3 0.80
+
+  // Набор 2026-11-09 (волна B «3 в ряд») — ffprobe 2026-11-09, округление вверх до 50 мс
+  'зем': 1000, // zem.mp3 0.96
+  'реш': 800, // resh.mp3 0.80
+  'ция': 750, // ciya.mp3 0.72
+  'рабль': 750, // rabl.mp3 0.72
+  'вать': 750, // vat.mp3 0.72
+  'стул': 800, // stul.mp3 0.80
+  'дверь': 750, // dver.mp3 0.72
+  'ок': 800, // ok.mp3 0.80
+  'баскет': 900, // basket.mp3 0.88
+  'бол': 800, // bol.mp3 0.80
+  'рик': 800, // rik.mp3 0.80
+  'крас': 800, // kras.mp3 0.80
+  'груш': 900, // grush.mp3 0.88
+  'ут': 750, // ut.mp3 0.72
+  'флаг': 900, // flag.mp3 0.88
+  'хлеб': 900, // hleb.mp3 0.88
+  'цап': 800, // cap.mp3 0.80
+  'под': 650, // pod.mp3 0.64
+  'конь': 650, // kon.mp3 0.64
 };
 
 /** Есть ли запись слога (регистр не важен: 'ма' и 'МА' — одно и то же). */
