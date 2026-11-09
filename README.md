@@ -3,6 +3,15 @@
 **Последнее обновление:** 2026-11-09
 **Статус:** MVP + визуал + адаптивность + реклама + Яндекс SDK + единый стиль (цвета/тени/радиусы — в токенах) + фильтры + стихи. Готов к публикации на Яндекс Игры.
 
+## 🧩 Рефакторинг больших экранов: разнос без изменения поведения (2026-11-09)
+
+Все файлы > 1000 строк в `src/app/` разнесены на модули (data / utils / components/<screen>) — **поведение не изменено**: Reanimated-worklets (анти-джиттер змейки, drag&drop мозаики), аудио-каналы/токены cleanup, AsyncStorage-ключи, Yandex SDK и code-splitting не тронуты. Полный отчёт с таблицей «было → стало» — `docs/refactor-large-files-2026-11-09.md`.
+
+- snake 5230 → 3210 (`data/snakeMechanics`, `utils/snakeEngine`, 11 групп спрайтов в `components/snake/`; DirectionRay/PortalSprite — отдельными файлами по правилу 12), trace-letter 3280 → 2009, build-word 2062 → 1468, build-sentence 1899 → 1291, index 1857 → 1120, match3 2527 → 2358 (`utils/match3Grid`), game 1194 → 887; memory/missing-letter/zaitsev/mosaic/bubbles — вынесены данные и чистые куски, остальное — запретные зоны паспорта.
+- Новая общая утилита `utils/randomize.ts` (shuffle + pickRandomSet) — тела функций раньше копировались посимвольно в 6 экранах.
+- Мёртвый код удалён (стейт `totalStars`/`editingStampId` — писались, но никем не читались; `router`/`backBtnSize`/`BOMB_FLASH_EMOJI`/прочее); eslint `src`: 0 ошибок / 22 warnings.
+- Проверки: tsc 0 ошибок, jest 12/12 (79 тестов), `npm run check` exit 0, `expo export --platform web` exit 0. Живой прогон дистрибутива (Chrome): меню + все 13 экранов — рендер и 0 ошибок консоли; тап по слогу в build-word работает. Не проверено живьём: drag-жесты (match3/mosaic/snake/trace — эти зоны не трогались), звук на слух, reduceMotion.
+
 ## 🗣️ Аудит TTS: 4 живых места, 35 мёртвых фолбэков, 33 файла в P1 (2026-11-09)
 
 Вопрос владельца — где ещё звучит робот и что осталось записать. Статический аудит: код и ассеты **не менялись** (только чтение), живой прогон не делался. Полный отчёт — `docs/tts-audit-2026-11-09.md`.

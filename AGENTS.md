@@ -236,7 +236,11 @@ assets/             # картинки (слова), звуки (WAV в sounds/)
 
 | Файл | Что внутри |
 |------|-----------|
-| `src/app/mosaic.tsx` | Экран: раскладка, drag&drop, победа, подсказка, обучение. Рендер кусочка — `PieceFace` (SVG + clip-path), контур ячейки — `CellShape` |
+| `src/app/mosaic.tsx` | Экран: раскладка, drag&drop, победа, подсказка, обучение. Рендер кусочка и лотка — `TrayPieceView` (Gesture.Pan + worklets, сознательно оставлен в экране) |
+| `src/components/mosaic/PieceFace.tsx` | `PieceFace` — SVG рендер кусочка с clip-path (разнесено 2026-11-09, 1:1) |
+| `src/components/mosaic/CellShape.tsx` | `CellShape` — контур пустой ячейки/подсказки (разнесено 2026-11-09, 1:1) |
+| `src/components/mosaic/BoardCell.tsx` | `BoardCell` — мемо-компонент ячейки холста (`fill`/`flash`/`pulse` — его собственные shared values) (2026-11-09) |
+| `src/components/mosaic/ScoreChip.tsx` | Чип счётчика; стили `chip`/`chipValue` синхронизируются с экраном (общие с чипом уровня) |
 | `src/data/mosaicData.ts` | `MOSAIC_IMAGES` (18 картинок), `Piece`, `makePieces`, `computeMosaicLayout` |
 | `src/utils/mosaicPath.ts` | `generatePiecePath` — детерминированная пазловая форма (лапки/впадины), `tabDepthFor`, `edgeH`/`edgeV` |
 | `src/utils/mosaicProgress.ts` | Ключи `@alphabet_mosaic_*`, победы по уровням, автопрогрессия 2×2→3×3→4×4 |
@@ -262,11 +266,24 @@ assets/             # картинки (слова), звуки (WAV в sounds/)
 
 ---
 
-## snake.tsx — архитектура (актуально на 2026-10-22)
+## snake.tsx — архитектура (актуально на 2026-11-09 — экран разнесён)
 
 | Файл | Что внутри |
 |------|-----------|
-| `src/app/snake.tsx` | Экран целиком: тик-движок (`useFrameCallback` + `tickFn`), раунды (`applyRound`/`startRound`), жесты (PanResponder → угол 360°), погода, кубики, кот, карточка победы, альбом/родзона-кнопки |
+| `src/app/snake.tsx` | Оркестрация: тик-движок (`useFrameCallback` + `tickFn`, анти-джиттер — НЕ выносить), раунды (`applyRound`/`startRound`), жесты (PanResponder → угол 360°), аудио-цепочки/cleanup, AsyncStorage-загрузка уровня/скина |
+| `src/utils/snakeEngine.ts` | Чистая математика: `Point`/`PixelPoint`, `normalizeAngle`/`vectorToAngle`/`cellCenter`/`near`/`wrapDelta`, `createInitialSnake`, `pickRandomWord`, `randomFreeCell`/`randomFreeCellNear`, `createWall`, `Trail`/`Obstacle`/`EventCube`/`Wall`/`GameState`/`WordLevel`/`Skin`, `PRAISE_PHRASES`/`nextPraise` |
+| `src/data/snakeMechanics.ts` | Настройки механик: `MECHANICS_BY_LEVEL`/`EMPTY_MECHANICS`, `WALL_*`/`CUBE_*`/`MAGNET_*`/`CAT_*`/`STREAK_*`/`PORTAL_*`/`OBSTACLE_EMOJI`, аудио-карты `MUSIC_FILE`/`WEATHER_SOUND_FILES`/`WEATHER_LOOP_VOLUME`/`WEATHER_VOICE_KEY` (перенесены дословно, слои НЕ объединять) |
+| `src/components/snake/SnakeSegment.tsx` | `SnakeSegment` (memo с компаратором) + `AnimatedEye` + `TrailDot` |
+| `src/components/snake/BoardSprites.tsx` | `CatSprite`, `ObstacleSprite`, `EventCubeSprite` + `CubeRing` |
+| `src/components/snake/BonusSprites.tsx` | `StarBonus`, `MagicOrb` |
+| `src/components/snake/DirectionRay.tsx` | Луч направления — **отдельный файл** (правило 12: рисует, геометрию ведёт tickFn экрана) |
+| `src/components/snake/PortalSprite.tsx` | Порталы — **отдельный файл** (правило 12) |
+| `src/components/snake/SparkFx.tsx` | `EatSpark`/`SplashEffect` (+ приватный `SparkParticle`) |
+| `src/components/snake/Hints.tsx` | `HintArrow`, `GuidelineDots`, `EdgeLetterArrow` |
+| `src/components/snake/Joystick.tsx` | Джойстик управления |
+| `src/components/snake/Toasts.tsx` | `StreakToast`, `BoardToast` |
+| `src/components/snake/TargetLetter.tsx` | `TargetLetter` + `HeartFly` |
+| `src/components/snake/BackgroundFx.tsx` | Небо/декор фона |
 | `src/data/snakeWords.ts` | `GameWord`, `SNAKE_WORDS` (34 слова, картинки из `assets/images/words`) |
 | `src/data/snakeCategories.ts` | `SnakeCategory` (`all/animals/food/things`), `SNAKE_CATEGORIES`, `wordsForCategory` |
 | `src/data/snakeBadges.ts` | `SnakeStats`, `SnakeBadge`, `SNAKE_BADGES` (5 бейджей с `check`) |
