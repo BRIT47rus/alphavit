@@ -5,7 +5,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import Head from 'expo-router/head';
 import KidAlertHost from '../components/KidAlertHost';
 import { useOrientationLock } from '../utils/orientation';
-import { initAudio, warmLetterAssets } from '../utils/audioEngine';
+import { initAudio } from '../utils/audioEngine';
 import { initSpeechLifecycle } from '../utils/speech';
 import { loadSoundSettings } from '../utils/sounds';
 import { loadMusicSettings, startMusic, stopMusic } from '../utils/musicPlayer';
@@ -13,11 +13,18 @@ import { MusicProvider } from '../contexts/MusicContext';
 import { initYandexSDK, markGameReady, setGameplayScreen } from '../utils/yandex';
 import { bootstrapCloudProgress } from '../utils/cloudSave';
 import { preloadBestScores } from '../utils/storage';
-import { preloadMenuImages, preloadVideoPosters } from '../utils/imagePrefetch';
-import { LETTER_AUDIO } from '../utils/letterAudio';
+import {
+  preloadTier0,
+  preloadTier0Capped,
+  preloadTier1Background,
+  scheduleIdlePreload,
+} from '../utils/mediaPreloader';
 import { trackClientError } from '../utils/analytics';
 import { APP_THEME } from '../utils/theme';
 import { SIZES } from '../utils/sharedStyles';
+
+/** Game Ready ждёт Tier 0 (логотипы) не дольше этого лимита — как облачный бутстрап. */
+const TIER0_GAME_READY_LIMIT_MS = 2500;
 
 /**
  * Экраны с игровым процессом — для разметки геймплея Яндекс Игр (п. 1.19.3).
@@ -63,12 +70,11 @@ export default function RootLayout() {
     // на месте, даже если старт упадёт на чтении сохранений.
     initSpeechLifecycle();
 
-    // Картинки меню — качаем сразу, НЕ дожидаясь boot: раньше они стартовали
-    // только после booted (а booted ждал initAudio и облако), и логотипы
-    // грузились «с нуля» уже нарисованным меню. Пока идут initAudio/облако,
-    // браузер успевает скачать ~0.6 МБ webp — меню монтируется с картинками
-    // из кэша. Параллельно со всем, ничего не ждёт.
-    void preloadMenuImages();
+    // Tier 0: логотипы меню — качаем сразу, НЕ дожидаясь boot: раньше они
+    // стартовали только после booted, и Game Ready мог уйти раньше картинок.
+    // Пока идут initAudio/облако, браузер успевает скачать ~1 МБ webp —
+    // меню монтируется с логотипами из кэша. Параллельно со всем, ничего не ждёт.
+    void preloadTier0();
 
     void (async () => {
       // Звук: один AudioContext + предзагрузка WAV в фоне (рендер не ждём).
@@ -92,10 +98,8 @@ export default function RootLayout() {
         // уже актуальное значение. Не ждём — экран меню и так грузится дольше.
         void preloadBestScores();
         if (alive) setStorageFailed(!cloudOk);
-        // Музыка сквозная: стартует один раз и живёт через все экраны.
-        // На вебе контекст suspended до первого тапа — трек начнёт звучать
-        // с первым касанием (unlock уже ставит audioEngine).
-        void startMusic();
+        // Музыку переносим за Game Ready — см. эффект [booted]: её первый
+        // трек не должен забирать полосу у Tier 0 в окне бутстрапа.
       } catch (e) {
         // Ошибка старта не должна оставить ребёнка на пустом экране.
         trackClientError(e);
@@ -126,22 +130,31 @@ export default function RootLayout() {
   }, [booted]);
 
   // Yandex Games SDK: инициализация + Game Ready.
-  // ready() отправляем, когда первый экран уже готов к взаимодействию (после
-  // облачного бутстрапа): по правилам платформы это момент, когда игрок реально
-  // может начать играть. Без requestAnimationFrame: в фоновой вкладке rAF не
-  // вызывается вообще, и Game Ready не ушёл бы никогда.
+  // ready() отправляем, когда первый экран готов к взаимодействию И Tier 0
+  // (логотипы меню) уже в кэше — с потолком TIER0_GAME_READY_LIMIT_MS, чтобы
+  // на холодной сети Game Ready не завис (тот же бюджет, что у облака).
+  // Без requestAnimationFrame: в фоновой вкладке rAF не вызывается вообще,
+  // и Game Ready не ушёл бы никогда.
   useEffect(() => {
     if (!booted) return;
     void initYandexSDK();
-    markGameReady();
-    // Фоновый прогрев после boot — всё параллельно, ничего не ждёт:
-    // • 33 mp3 букв (≈0.5 МБ) декодируются в буфер letterChannel ещё до entry
-    //   на /study — тап по букве играет мгновенно (замер «до»: decode+fetch
-    //   ~130–250 мс на тап, на медленной сети до секунды тишины);
-    // • postеры видео (38 webp, 591 КБ) в кэш expo-image — тап по букве в
-    //   /study не рисует чёрный прямоугольник на время их скачивания.
-    void warmLetterAssets(Object.values(LETTER_AUDIO));
-    void preloadVideoPosters();
+    let alive = true;
+    void (async () => {
+      await preloadTier0Capped(TIER0_GAME_READY_LIMIT_MS);
+      if (!alive) return;
+      markGameReady();
+      // Музыка — Tier 3 по времени старта: после Game Ready её первый трек
+      // (~1 МБ) не забирает полосу у Tier 0; звучит только с первым тапом.
+      void startMusic();
+      // Tier 1 (фон, ничего не ждёт): 33 mp3 букв (~0.5 МБ → буферы канала —
+      // тап по букве играет мгновенно) + постеры всех 38 видео (591 КБ).
+      preloadTier1Background();
+      // Tier 3: картинки слов (~15 МБ в HTTP-кэш) — по idle/таймеру ~5 с.
+      scheduleIdlePreload();
+    })();
+    return () => {
+      alive = false;
+    };
   }, [booted]);
 
   // Разметка геймплея: вошёл в игру — start(), вернулся в меню — stop().
