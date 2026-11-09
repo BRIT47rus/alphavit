@@ -19,8 +19,10 @@ import Reanimated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useResponsive } from '../utils/responsive';
-import { playSfx, refreshSoundSettings, playActionSound, stopActionSound } from '../utils/sounds';
-import { preloadForRoute } from '../utils/mediaPreloader';
+import { playSfx, refreshSoundSettings, playActionSound, stopActionSound, playSyllableSound, stopSyllableSound, stopLetterSound } from '../utils/sounds';
+import { getSyllableDuration } from '../utils/syllableAudio';
+import { LETTER_DURATIONS_MS } from '../utils/letterAudio';
+import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
 
@@ -760,6 +762,21 @@ export default function Match3Screen() {
   // Общие таймеры с автоочисткой (хук из hooks/useTimers — как в study)
   const { schedule, clearAll } = useTimers();
 
+  // ─── Повторная озвучка собранной плитки — только mp3 (волна B) ──
+  // Цепочка «Буква X» → слоги: handle playVoiceSequence + свои отложенные
+  // шаги под токен. Новый тап бампит токен — отложенные слоги прежнего
+  // тапа дальше не играют (без наезда «Буква А» на слоги «Кота»).
+  const replayVoiceRef = useRef<VoiceSequenceHandle | null>(null);
+  const replayChainRef = useRef(0);
+
+  /** Сообщить об отсутствующей mp3 (без TTS-подмены — решение владельца). */
+  const reportMissingVoice = useCallback(
+    (kind: 'letter' | 'word' | 'syllable' | 'action', key: string) => {
+      if (__DEV__) console.warn(`[match3] нет mp3: ${kind}/${key}`);
+    },
+    [],
+  );
+
   // ─── Полёт звезды к прогресс-кругу (паттерн из study) ──
   const rootRef = useRef<View>(null);
   const boardRef = useRef<View>(null);
@@ -911,6 +928,12 @@ export default function Match3Screen() {
           popupTimerRef.current = null;
         }
         setPopupInfo(null);
+        // Цепочка тапа по собранной плитке не дочитывается после ухода
+        replayVoiceRef.current?.cancel();
+        replayVoiceRef.current = null;
+        replayChainRef.current += 1;
+        stopSyllableSound();
+        stopLetterSound();
         Speech.stop();
         stopActionSound();
       };
@@ -1861,24 +1884,46 @@ export default function Match3Screen() {
                     disabled={!isCollected}
                     activeOpacity={0.7}
                     onPress={() => {
-                      // Повторная озвучка буквы и слогов (закрепление)
+                      // Повторная озвучка буквы и слогов (закрепление) —
+                      // только mp3: actions/bukva.mp3 + bukvi/ + slogi/.
+                      // TTS убран волной B 2026-11-09 (отчёт
+                      // docs/tts-audit-2026-11-09.md §P1-1); записи нет —
+                      // тишина + reportMissingVoice (решение владельца).
                       playSfx('click');
-                      Speech.stop();
-                      Speech.speak(`Буква ${t.letter}`, {
-                        language: 'ru-RU',
-                        pitch: 1.1,
-                        rate: 0.9,
-                      });
-                      let delay = 700;
+                      // Новый тап гасит цепочку предыдущего: cancel()
+                      // глушит action/letter + TTS, слог — руками, а
+                      // отложенные шаги бампит токен.
+                      replayVoiceRef.current?.cancel();
+                      replayVoiceRef.current = null;
+                      replayChainRef.current += 1;
+                      const token = replayChainRef.current;
+                      stopSyllableSound();
+                      // «Буква X» склейкой: слово «Буква» —
+                      // actions/bukva.mp3 (запись уже есть, не писать
+                      // заново), имя буквы — bukvi/ (33/33).
+                      const seq = playVoiceSequence([
+                        { kind: 'action', key: 'bukva', fallback: `Буква ${t.letter}` },
+                        { kind: 'letter', letter: t.letter },
+                      ]);
+                      replayVoiceRef.current = seq;
+                      // Слоги по одному; пауза = длительность записи
+                      // (SYLLABLE_DURATIONS_MS, для одинарных гласных —
+                      // LETTER_DURATIONS_MS) + 200 мс зазора — не фиксированные 700.
+                      let delay = seq.totalMs + 200;
                       t.syllables.forEach((syl) => {
+                        const sylMs =
+                          syl.length === 1
+                            ? (LETTER_DURATIONS_MS[syl.toUpperCase()] ?? 700)
+                            : getSyllableDuration(syl);
                         schedule(() => {
-                          Speech.speak(syl, {
-                            language: 'ru-RU',
-                            pitch: 1.1,
-                            rate: 0.8,
+                          if (replayChainRef.current !== token) return;
+                          void playSyllableSound(syl).then((played) => {
+                            if (!played && replayChainRef.current === token) {
+                              reportMissingVoice('syllable', syl.toLowerCase());
+                            }
                           });
                         }, delay);
-                        delay += 700;
+                        delay += sylMs + 200;
                       });
                     }}
                     accessibilityRole="button"
