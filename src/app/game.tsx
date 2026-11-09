@@ -7,6 +7,7 @@ import { EVENT_POSTERS } from '../utils/videoPosters';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import GradientBackground from '../components/GradientBackground';
+import AnimatedOptionButton from '../components/game/AnimatedOptionButton';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -15,14 +16,9 @@ import Animated, {
   useAnimatedStyle,
   withSpring,
   withTiming,
-  withDelay,
   withSequence,
-  withRepeat,
-  interpolate,
-  interpolateColor,
   Easing,
 } from 'react-native-reanimated';
-import type { SharedValue } from 'react-native-reanimated';
 import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
 import { useSafeHaptic } from '../hooks/useSafeHaptic';
@@ -56,44 +52,8 @@ import {
   getBestScores,
   updateBestScore,
 } from '../utils/storage';
-
-const FULL_ALPHABET = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'.split('');
-
-const LETTER_SOUNDS: { [key: string]: string } = {
-  А: 'а',
-  Б: 'бэ',
-  В: 'вэ',
-  Г: 'гэ',
-  Д: 'дэ',
-  Е: 'е',
-  Ё: 'ё',
-  Ж: 'жэ',
-  З: 'зэ',
-  И: 'и',
-  Й: 'й',
-  К: 'ка',
-  Л: 'эль',
-  М: 'эм',
-  Н: 'эн',
-  О: 'о',
-  П: 'пэ',
-  Р: 'эр',
-  С: 'эс',
-  Т: 'тэ',
-  У: 'у',
-  Ф: 'эф',
-  Х: 'ха',
-  Ц: 'цэ',
-  Ч: 'че',
-  Ш: 'ша',
-  Щ: 'ща',
-  Ъ: 'твёрдый знак',
-  Ы: 'ы',
-  Ь: 'мягкий знак',
-  Э: 'э',
-  Ю: 'ю',
-  Я: 'я',
-};
+import { FULL_ALPHABET, LETTER_SOUNDS } from '../data/gameLetters';
+import { shuffle } from '../utils/randomize';
 
 type Round = { target: string; options: string[] };
 
@@ -111,250 +71,13 @@ const WORD_TAIL_GAP_MS = 200;
 /** Параметры для TTS-фолбэка слова (раньше — общая фраза «ка — Кот!»). */
 const WORD_SPEECH = { language: 'ru-RU', pitch: 1.15, rate: 0.95 };
 
-function shuffle<T>(arr: T[]): T[] {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
+// Фолбэк-цвет кнопки по букве (LETTER_COLORS), сам цвет — токен темы
 const OPTION_COLOR_NORMAL = APP_THEME.accentYellow;
-const OPTION_COLOR_WRONG = APP_THEME.accentRed;
-const OPTION_COLOR_RIGHT = APP_THEME.accentGreen;
 
 // Видео-реакции: кружок над выбранной кнопкой (успех / ошибка)
 const SUCCESS_VIDEO = require('../../assets/images/events/success.mp4');
 const SAD_VIDEO = require('../../assets/images/events/sad.mp4');
 const REACTION_SHOW_MS = 1500;
-
-/* ─── Взрыв искр: 6 эмодзи разлетаются от центра кнопки (задача 5) ───
-   Монтируется только при верном ответе — старт анимации на mount. */
-const BURST_CHARS = ['✨', '⭐', '🎉'];
-
-function SparkFlake({
-  progress,
-  angle,
-  travel,
-  char,
-  fontSize,
-}: {
-  progress: SharedValue<number>;
-  angle: number;
-  travel: number;
-  char: string;
-  fontSize: number;
-}) {
-  const style = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0, 0.6, 1], [1, 0.9, 0]),
-    transform: [
-      { translateX: interpolate(progress.value, [0, 1], [0, Math.cos(angle) * travel]) },
-      { translateY: interpolate(progress.value, [0, 1], [0, Math.sin(angle) * travel]) },
-      { scale: interpolate(progress.value, [0, 0.4, 1], [0.4, 1.15, 0.6]) },
-    ],
-  }));
-  return (
-    <Animated.Text pointerEvents="none" style={[styles.sparkFlake, { fontSize }, style]}>
-      {char}
-    </Animated.Text>
-  );
-}
-
-function SparkBurst({ travel, fontSize }: { travel: number; fontSize: number }) {
-  const progress = useSharedValue(0);
-  useEffect(() => {
-    // 700 мс, easing.out(quad) — как «полёт» искр в других играх
-    progress.value = withTiming(1, { duration: 700, easing: Easing.out(Easing.quad) });
-  }, [progress]);
-  return (
-    <>
-      {Array.from({ length: 6 }, (_, i) => (
-        <SparkFlake
-          key={i}
-          progress={progress}
-          angle={(Math.PI * 2 * i) / 6}
-          travel={travel}
-          char={BURST_CHARS[i % BURST_CHARS.length]}
-          fontSize={fontSize}
-        />
-      ))}
-    </>
-  );
-}
-
-/* ─── Анимированная кнопка варианта (каскад + цвет + тряска + пружинка + искры) ─── */
-function AnimatedOptionButton({
-  letter,
-  index,
-  isWrong,
-  isRight,
-  size,
-  font,
-  gap,
-  onPress,
-  baseColor,
-  reduceMotion,
-  hint,
-  word,
-}: {
-  letter: string;
-  index: number;
-  isWrong: boolean;
-  isRight: boolean;
-  size: number;
-  font: number;
-  gap: number;
-  onPress: () => void;
-  /** Цвет кнопки по букве (LETTER_COLORS), фолбэк — жёлтый (задача 4) */
-  baseColor: string;
-  /** «Уменьшить движение» — без тряски, искр и пульса */
-  reduceMotion: boolean;
-  /** true после 3 ошибок подряд — пульсируем, показывая правильный вариант (задача 9) */
-  hint: boolean;
-  /** Слово на букву — эмодзи-бейдж у правильной кнопки при верном ответе (задача 3) */
-  word: WordEntry | null;
-}) {
-  const enterScale = useSharedValue(0);
-  const enterOpacity = useSharedValue(0);
-  const pressScale = useSharedValue(1);
-  const colorProgress = useSharedValue(0); // 0 = normal, 1 = wrong, 2 = right
-  const shake = useSharedValue(0); // тряска при ошибке (задача 2)
-  const hintScale = useSharedValue(1); // пульс подсказки (задача 9)
-  const badgeScale = useSharedValue(0); // появление бейджа слова (задача 3)
-  const safeHaptic = useSafeHaptic();
-
-  // Каскадное появление при монтировании (key = letter → remount при новом раунде)
-  useEffect(() => {
-    const delay = index * 80;
-    enterScale.value = withDelay(delay, withSpring(1, { damping: 8, stiffness: 200 }));
-    enterOpacity.value = withDelay(delay, withTiming(1, { duration: 220 }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [letter]);
-
-  // Плавный переход цвета и масштаба при wrong / right (+ тряска при ошибке)
-  useEffect(() => {
-    if (isWrong) {
-      colorProgress.value = withTiming(1, { duration: 200 });
-      pressScale.value = withTiming(0.94, { duration: 150 });
-      // тряска влево-вправо; при reduceMotion остаётся только смена цвета
-      if (!reduceMotion) {
-        shake.value = withSequence(
-          withTiming(-8, { duration: 50 }),
-          withTiming(8, { duration: 50 }),
-          withTiming(-6, { duration: 50 }),
-          withTiming(0, { duration: 50 }),
-        );
-      }
-    } else if (isRight) {
-      colorProgress.value = withTiming(2, { duration: 200 });
-      pressScale.value = withTiming(1.08, { duration: 150 });
-    } else {
-      colorProgress.value = withTiming(0, { duration: 200 });
-      pressScale.value = withTiming(1, { duration: 150 });
-    }
-  }, [isWrong, isRight, colorProgress, pressScale, shake, reduceMotion]);
-
-  // Бейдж слова: пружинка 0 → 1 при верном ответе
-  useEffect(() => {
-    if (isRight && word) {
-      badgeScale.value = reduceMotion ? 1 : withSpring(1, { damping: 6, stiffness: 220 });
-    } else {
-      badgeScale.value = 0;
-    }
-  }, [isRight, word, badgeScale, reduceMotion]);
-
-  // Пульс подсказки: scale 1 → 1.15 → 1, три цикла
-  useEffect(() => {
-    if (hint && !reduceMotion) {
-      hintScale.value = withRepeat(
-        withSequence(
-          withTiming(1.15, { duration: 300, easing: Easing.inOut(Easing.quad) }),
-          withTiming(1, { duration: 300, easing: Easing.inOut(Easing.quad) }),
-        ),
-        // первый прогон + 2 повтора = 3 цикла
-        2,
-        false,
-      );
-    } else if (!hint) {
-      hintScale.value = withTiming(1, { duration: 120 });
-    }
-  }, [hint, reduceMotion, hintScale]);
-
-  const animStyle = useAnimatedStyle(() => {
-    const bg = interpolateColor(
-      colorProgress.value,
-      [0, 1, 2],
-      [baseColor, OPTION_COLOR_WRONG, OPTION_COLOR_RIGHT],
-    );
-    return {
-      width: size,
-      height: size,
-      borderRadius: size * 0.28,
-      marginHorizontal: gap / 2,
-      backgroundColor: bg,
-      transform: [
-        { translateX: shake.value },
-        { scale: enterScale.value * pressScale.value * hintScale.value },
-      ],
-      opacity: enterOpacity.value,
-    };
-  });
-
-  const badgeStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: badgeScale.value }],
-  }));
-
-  return (
-    <TouchableOpacity
-      onPress={onPress}
-      onPressIn={() => {
-        // отклик на касание: щелчок + лёгкая вибрация + пружинка (задачи 1, 8)
-        playSfx('click');
-        safeHaptic(Haptics.ImpactFeedbackStyle.Light);
-        pressScale.value = withSpring(0.94, { damping: 10, stiffness: 300 });
-      }}
-      onPressOut={() => {
-        // отпускаем — но не в 1, а в масштаб текущего состояния,
-        // чтобы не «съедать» ужимание ошибки / увеличение успеха
-        const target = isWrong ? 0.94 : isRight ? 1.08 : 1;
-        pressScale.value = withSpring(target, { damping: 10, stiffness: 300 });
-      }}
-      activeOpacity={0.7}
-      accessibilityRole="button"
-      accessibilityLabel={`Буква ${letter}`}
-    >
-      <Animated.View style={[styles.optionButtonBase, animStyle]}>
-        <Text style={[styles.optionText, { fontSize: font }]}>{letter}</Text>
-
-        {/* эмодзи слова у правильной кнопки (задача 3) */}
-        {isRight && word ? (
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.wordBadge,
-              {
-                top: -font * 0.5,
-                right: -font * 0.28,
-                width: font * 0.66,
-                height: font * 0.66,
-                borderRadius: font * 0.33,
-              },
-              badgeStyle,
-            ]}
-          >
-            <Text style={{ fontSize: font * 0.4 }}>{word.emoji}</Text>
-          </Animated.View>
-        ) : null}
-
-        {/* взрыв искр (задача 5) */}
-        {isRight && !reduceMotion ? (
-          <SparkBurst travel={Math.max(44, size * 0.5)} fontSize={font * 0.34} />
-        ) : null}
-      </Animated.View>
-    </TouchableOpacity>
-  );
-}
 
 export default function GameScreen() {
   const router = useRouter();
@@ -1142,28 +865,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  optionButtonBase: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    ...SIZES.shadowLg,
-  },
-  // Буква на пастельной плитке: тёмный `textOnAccent` (3.9–9.5:1), белый давал 1.7–4.2:1.
-  // На вспышках «верно/неверно» (accentGreen/accentRed) тёмный тоже читается (8.2/5.9:1).
-  optionText: { fontWeight: 'bold', color: APP_THEME.textOnAccent },
-
-  // Бейдж эмодзи слова у правильной кнопки (задача 3)
-  wordBadge: {
-    position: 'absolute',
-    backgroundColor: APP_THEME.surface,
-    justifyContent: 'center',
-    alignItems: 'center',
-    ...SIZES.shadowSm,
-  },
-
-  // Искра «взрыва» — летит от центра кнопки transform-ами (задача 5)
-  sparkFlake: {
-    position: 'absolute',
   },
 
   celebrationOverlay: {
