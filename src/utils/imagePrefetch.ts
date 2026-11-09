@@ -1,6 +1,7 @@
 import { Asset } from 'expo-asset';
 import { Image } from 'expo-image';
 import { CATEGORY_ICONS } from './categoryIcons';
+import { VIDEO_POSTERS } from './videoPosters';
 
 /**
  * Предзагрузка критичных картинок главного меню (Task «Долгая загрузка медиа»).
@@ -67,5 +68,32 @@ export async function preloadMenuImages(): Promise<void> {
     await Image.prefetch(urls, 'disk').catch(() => false);
   } catch {
     // ошибки предзагрузки не влияют на игру (плейсхолдеры закрывают пустоты)
+  }
+}
+
+/**
+ * Постеры видео (38 webp, 591 КБ суммарно): 33 буквенных для /study и 5
+ * событийных (welcome/реакции/wink). Раньше постер скачивался ТОЛЬКО в момент
+ * тапа по букве — на холодном кэше он появлялся через сетевой раундтрип, и
+ * из-под него был виден тёмный VideoView. Качаем пачкой после boot, параллельно
+ * с остальными фон-загрузками; ошибки глотаются.
+ */
+export async function preloadVideoPosters(): Promise<void> {
+  try {
+    const modules: number[] = [...Object.values(VIDEO_POSTERS)];
+    const uris = await Promise.all(
+      modules.map(async (m) => {
+        const asset = Asset.fromModule(m);
+        if (!asset.downloaded) {
+          await asset.downloadAsync().catch(() => null);
+        }
+        return resolveUri(asset);
+      }),
+    );
+    const urls = uris.filter((u): u is string => u !== null);
+    if (urls.length === 0) return;
+    await Image.prefetch(urls, 'disk').catch(() => false);
+  } catch {
+    // постеры лениво качнутся по тапу — как раньше
   }
 }

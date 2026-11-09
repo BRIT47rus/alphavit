@@ -5,7 +5,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import Head from 'expo-router/head';
 import KidAlertHost from '../components/KidAlertHost';
 import { useOrientationLock } from '../utils/orientation';
-import { initAudio } from '../utils/audioEngine';
+import { initAudio, warmLetterAssets } from '../utils/audioEngine';
 import { initSpeechLifecycle } from '../utils/speech';
 import { loadSoundSettings } from '../utils/sounds';
 import { loadMusicSettings, startMusic, stopMusic } from '../utils/musicPlayer';
@@ -13,7 +13,8 @@ import { MusicProvider } from '../contexts/MusicContext';
 import { initYandexSDK, markGameReady, setGameplayScreen } from '../utils/yandex';
 import { bootstrapCloudProgress } from '../utils/cloudSave';
 import { preloadBestScores } from '../utils/storage';
-import { preloadMenuImages } from '../utils/imagePrefetch';
+import { preloadMenuImages, preloadVideoPosters } from '../utils/imagePrefetch';
+import { LETTER_AUDIO } from '../utils/letterAudio';
 import { trackClientError } from '../utils/analytics';
 import { APP_THEME } from '../utils/theme';
 import { SIZES } from '../utils/sharedStyles';
@@ -61,6 +62,13 @@ export default function RootLayout() {
     // audioEngine). Ставим синхронно — до любых await, чтобы подписка была
     // на месте, даже если старт упадёт на чтении сохранений.
     initSpeechLifecycle();
+
+    // Картинки меню — качаем сразу, НЕ дожидаясь boot: раньше они стартовали
+    // только после booted (а booted ждал initAudio и облако), и логотипы
+    // грузились «с нуля» уже нарисованным меню. Пока идут initAudio/облако,
+    // браузер успевает скачать ~0.6 МБ webp — меню монтируется с картинками
+    // из кэша. Параллельно со всем, ничего не ждёт.
+    void preloadMenuImages();
 
     void (async () => {
       // Звук: один AudioContext + предзагрузка WAV в фоне (рендер не ждём).
@@ -126,9 +134,14 @@ export default function RootLayout() {
     if (!booted) return;
     void initYandexSDK();
     markGameReady();
-    // Картинки меню — в кэш expo-image (не ждём, параллельно с Game Ready):
-    // первый рендер сетки рисует логотипы из кэша, а не плейсхолдер.
-    void preloadMenuImages();
+    // Фоновый прогрев после boot — всё параллельно, ничего не ждёт:
+    // • 33 mp3 букв (≈0.5 МБ) декодируются в буфер letterChannel ещё до entry
+    //   на /study — тап по букве играет мгновенно (замер «до»: decode+fetch
+    //   ~130–250 мс на тап, на медленной сети до секунды тишины);
+    // • postеры видео (38 webp, 591 КБ) в кэш expo-image — тап по букве в
+    //   /study не рисует чёрный прямоугольник на время их скачивания.
+    void warmLetterAssets(Object.values(LETTER_AUDIO));
+    void preloadVideoPosters();
   }, [booted]);
 
   // Разметка геймплея: вошёл в игру — start(), вернулся в меню — stop().
