@@ -123,6 +123,8 @@ export function preloadStartupCapped(
  * Кэш переживающих LRU вымещение буферов не критичен: вымещенное вернётся
  * декодом по тапу (~20 мс, файл уже в HTTP-кэше). */
 const routeJobs = new Map<string, Promise<PreloadResult>>();
+/** Маршруты, чей пакет УЖЕ догружен (failed = 0) — оверлей на них не показываем. */
+const routeSettled = new Set<string>();
 
 async function runWarmSets(sets: WarmSet[], onProgress?: PreloadProgress): Promise<PreloadResult> {
   const started = Date.now();
@@ -159,7 +161,13 @@ export function preloadRouteBlocking(route: string, onProgress?: PreloadProgress
   }
 
   const job = runWarmSets(sets, onProgress).then((res) => {
-    if (res.failed > 0) routeJobs.delete(route); // недогружено — догреть при следующем входе
+    if (res.failed > 0) {
+      // Недогружено: кэш промиса сбрасывается, следующий вход перезагрузит
+      // (и снова под гейтом, пока не доедет).
+      routeJobs.delete(route);
+    } else {
+      routeSettled.add(route);
+    }
     return res;
   });
   routeJobs.set(route, job);
@@ -175,9 +183,11 @@ export function preloadRouteCapped(
   return withCap(preloadRouteBlocking(route, onProgress), limitMs);
 }
 
-/** Уже ли прогрет маршрут (повторный вход — оверлей не показываем вовсе). */
+/** Пакет маршрута уже догружен (повторный вход — оверлей не показываем вовсе).
+ * In-flight прогрев НЕ считается готовым: повторный вход в игру посреди
+ * загрузки снова покажет оверлей и догорит вместе с тем же промисом. */
 export function isRoutePreloaded(route: string): boolean {
-  return routeJobs.has(route);
+  return routeSettled.has(route);
 }
 
 /** Есть ли у маршрута пакет прогрева (гейт оверлея только для таких маршрутов). */
