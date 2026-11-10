@@ -335,7 +335,7 @@ export default function HomeScreen() {
   }, [showMenuHint]);
 
   // Баннер внизу — только на вебе
-  const bannerHeight = r.isWeb ? Math.round(100 * webScale) : 0;
+  const bannerHeight = r.isWeb && !r.isMobilePhone ? Math.round(100 * webScale) : 0;
 
   // ─── Размеры уровня «категории» ───────────────────────
   // Очень узкий экран — категории в одну колонку.
@@ -1104,7 +1104,7 @@ export default function HomeScreen() {
         </ScrollView>
 
         {/* ─── Баннер внизу (только на вебе) ───────────── */}
-        {r.isWeb && <AdBanner height={bannerHeight} />}
+        {r.isWeb && !r.isMobilePhone && <AdBanner height={bannerHeight} />}
 
         <PremiumLockModal
           visible={lockModal.visible}

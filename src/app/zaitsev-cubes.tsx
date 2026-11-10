@@ -243,7 +243,7 @@ export default function ZaitsevCubesScreen() {
   // ─── Раскладка ─────────────────────────────────────────
   const paddingH = r.padding;
   const topBarH = r.s(r.isSmall ? 44 : 52);
-  const bannerHeight = r.isWeb ? 56 : 0;
+  const bannerHeight = r.isWeb && !r.isMobilePhone ? 56 : 0;
   const availW = Math.min(r.width - paddingH * 2, 720); // веб: контент центрирован
   const availH = r.height - topBarH - bannerHeight - SIZES.paddingSm * 2;
 
@@ -1256,7 +1256,7 @@ export default function ZaitsevCubesScreen() {
           <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
 
           {/* Баннер Яндекс-рекламы — только на вебе (как в других играх) */}
-          {r.isWeb && <AdBanner height={bannerHeight} />}
+          {r.isWeb && !r.isMobilePhone && <AdBanner height={bannerHeight} />}
 
           {/* Карточка победы: картинка + слово + «+2 ⭐» + «🎵 Стих» / «Далее» */}
           <Modal visible={winVisible} transparent animationType="fade" onRequestClose={handleNext}>

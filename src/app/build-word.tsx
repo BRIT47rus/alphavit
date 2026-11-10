@@ -964,7 +964,7 @@ export default function BuildWordScreen() {
 
   const hintTextSize = r.s(r.isSmall ? 12 : 14);
   const mascotSize = r.s(r.isSmall ? 40 : 56);
-  const bannerHeight = r.isWeb ? 56 : 0;
+  const bannerHeight = r.isWeb && !r.isMobilePhone ? 56 : 0;
   const hintBtnSize = 44; // кнопка 💡 по ТЗ — 44px
 
   // Кнопки победы справа от карточки: на планшете/вебе — крупнее (3.5)
@@ -1273,7 +1273,7 @@ export default function BuildWordScreen() {
         </View>
 
         {/* Баннер Яндекс-рекламы — только на вебе (как в других играх) */}
-        {r.isWeb && <AdBanner height={bannerHeight} />}
+        {r.isWeb && !r.isMobilePhone && <AdBanner height={bannerHeight} />}
 
         {/* Конфетти при победе (общий компонент из study) */}
         <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />

@@ -358,7 +358,7 @@ export default function MosaicScreen() {
   // ─── Раскладка: холст + лоток ──────────────────────────
   const paddingH = r.padding;
   const topBarH = r.s(r.isSmall ? 44 : 52);
-  const bannerHeight = r.isWeb ? 56 : 0;
+  const bannerHeight = r.isWeb && !r.isMobilePhone ? 56 : 0;
   const availW = r.width - paddingH * 2;
   // из высоты вычитаем ещё и вертикальные отступы content (SIZES.paddingSm ×2),
   // иначе на iPhone SE холст + лоток вылезают за экран
@@ -1156,7 +1156,7 @@ export default function MosaicScreen() {
           <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
 
           {/* Баннер Яндекс-рекламы — только на вебе (как в других играх) */}
-          {r.isWeb && <AdBanner height={bannerHeight} />}
+          {r.isWeb && !r.isMobilePhone && <AdBanner height={bannerHeight} />}
 
           {/* Карточка победы: целая картинка + слово + «Далее» */}
           <Modal visible={winVisible} transparent animationType="fade" onRequestClose={handleNext}>

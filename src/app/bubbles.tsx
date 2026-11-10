@@ -146,7 +146,7 @@ export default function BubblesScreen() {
   const topBarH = r.s(r.isSmall ? 44 : 52);
   const hintBarH = r.s(r.isSmall ? 46 : 56);
   const modeBarH = r.s(58);
-  const bannerHeight = r.isWeb ? r.s(56) : 0;
+  const bannerHeight = r.isWeb && !r.isMobilePhone ? r.s(56) : 0;
 
   const [measuredFieldH, setMeasuredFieldH] = useState(0);
   const fieldH =
@@ -1273,7 +1273,7 @@ export default function BubblesScreen() {
         </View>
 
         {/* РЕКЛАМНЫЙ БАННЕР (только веб) */}
-        {r.isWeb && <AdBanner height={bannerHeight} />}
+        {r.isWeb && !r.isMobilePhone && <AdBanner height={bannerHeight} />}
 
         <OverlayPanel
           visible={overlay !== null}

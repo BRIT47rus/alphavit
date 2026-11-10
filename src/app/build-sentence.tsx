@@ -820,7 +820,7 @@ export default function BuildSentenceScreen() {
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
   const topBarH = r.s(r.isSmall ? 44 : 52);
-  const bannerHeight = r.isWeb ? 56 : 0;
+  const bannerHeight = r.isWeb && !r.isMobilePhone ? 56 : 0;
   const hintBtnSize = 44;
 
   const availW = r.width - paddingH * 2;
@@ -1118,7 +1118,7 @@ export default function BuildSentenceScreen() {
         </View>
 
         {/* Баннер Яндекс-рекламы — только на вебе */}
-        {r.isWeb && <AdBanner height={bannerHeight} />}
+        {r.isWeb && !r.isMobilePhone && <AdBanner height={bannerHeight} />}
 
         {/* Конфетти при победе (общий компонент из study) */}
         <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />

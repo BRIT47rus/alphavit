@@ -420,7 +420,7 @@ export default function MissingLetterScreen() {
   const hintTextSize = r.s(r.isSmall ? 12 : 14);
 
   // Баннер Яндекс-рекламы — только на вебе (см. AdBanner / study.tsx)
-  const bannerHeight = r.isWeb ? 56 : 0;
+  const bannerHeight = r.isWeb && !r.isMobilePhone ? 56 : 0;
 
   // ─── Карточка с картинкой: размер + рамка ────────────
   // Картинку увеличили примерно в 1.5–2 раза (было 60/100/130):
@@ -1352,7 +1352,7 @@ export default function MissingLetterScreen() {
         </View>
 
         {/* Рекламный баннер Яндекс Игр — только на вебе */}
-        {r.isWeb && <AdBanner height={bannerHeight} />}
+        {r.isWeb && !r.isMobilePhone && <AdBanner height={bannerHeight} />}
 
         {/* Конфетти для серии и финальной модалки (задача 2, 9) */}
         <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />

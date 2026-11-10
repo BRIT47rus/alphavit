@@ -158,7 +158,7 @@ export default function StudyScreen() {
   const gapBetweenCols = r.s(14);
   const rightColW = (contentW - paddingH * 2) * gridRatio - gapBetweenCols;
 
-  const bannerHeight = r.isWeb ? 56 : 0;
+  const bannerHeight = r.isWeb && !r.isMobilePhone ? 56 : 0;
   // Веб-запас 24 px — страховка от скролла на обычных экранах; на низком
   // экране он сам становится причиной сжатой сетки, поэтому снимается.
   const webSlack = r.isWeb && !tightH ? 24 : 0;
@@ -1365,7 +1365,7 @@ export default function StudyScreen() {
             />
           )}
 
-          {r.isWeb && <AdBanner height={bannerHeight} />}
+          {r.isWeb && !r.isMobilePhone && <AdBanner height={bannerHeight} />}
 
           {starVisible && (
             <Animated.Text
