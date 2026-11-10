@@ -128,7 +128,6 @@ export const ACTION_AUDIO: Record<string, number> = {
   'reklamanedostupnapoprobuypozzhe': require('../../assets/audio/actions/reklamanedostupnapoprobuypozzhe.mp3'),
   'risovalka': require('../../assets/audio/actions/risovalka.mp3'), // название игры «Рисовалка»
   'risovalkazakrita': require('../../assets/audio/actions/risovalkazakrita.mp3'), // «Рисовалка закрыта…» (PremiumLockModal; заменил premiumzakrytaobvedibukvu — 2026-11-10)
-  'risuipalcem': require('../../assets/audio/actions/risuipalcem.mp3'),
   'slot': require('../../assets/audio/actions/slot.mp3'),
   'shariki': require('../../assets/audio/actions/shariki.mp3'), // название игры «Шарики»
   'sneg': require('../../assets/audio/actions/sneg.mp3'),
@@ -258,7 +257,6 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'reklamanedostupnapoprobuypozzhe': 2650, // 2.640
   'risovalka': 1150, // 1.120
   'risovalkazakrita': 3400, // 3.360 (ffprobe 2026-11-10, «Рисовалка закрыта…»)
-  'risuipalcem': 1300, // 1.280
   'slot': 800, // 0.800
   'shariki': 900, // 0.880
   'sneg': 800, // 0.800
