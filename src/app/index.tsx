@@ -30,6 +30,8 @@ import { showRewardedAd } from '../utils/ads';
 import { showKidAlert } from '../utils/kidAlert';
 import { isGameUnlocked } from '../utils/premium';
 import { playActionSound } from '../utils/sounds';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { hasUserGesture } from '../utils/firstGesture';
 import { useResponsive } from '../utils/responsive';
 import { addStars, getStars, updateStreak, getBestScores, BestScores } from '../utils/storage';
 import { APP_THEME } from '../utils/theme';
@@ -79,6 +81,10 @@ const IDLE_BREATH_STEP_MS = 200;
 
 /** Задержка голоса названия карточки после click (playSfx — в самой кнопке). */
 const MENU_VOICE_DELAY_MS = 80;
+
+/** Флаг «подсказку 👇 в меню уже показывали» (как study, но отдельный ключ:
+    study пишет в @alphabet_hints_shown свой JSON и затёр бы новое поле). */
+const MENU_HINT_KEY = '@alphabet_menu_hint_shown';
 
 // ─── Категории игр ──────────────────────────────────────
 /** Зазор сетки категорий (styles.categoriesGrid.gap — держим в одной константе, чтобы ширина 2×2 сходилась). */
@@ -173,9 +179,16 @@ export default function HomeScreen() {
       if (idleWaveTimerRef.current) clearTimeout(idleWaveTimerRef.current);
     };
   }, []);
+
+  // ─── Подсказка «👇 нажми сюда»: состояние (размещение — ниже, после размеров) ──
+  const [menuHint, setMenuHint] = useState<{ x: number; y: number; size: number } | null>(null);
+  const firstCardRef = useRef<View>(null);
+  const hintPulse = React.useRef(new Animated.Value(1)).current;
+
   /** Responder-обёртка: capture-фаза обязана вернуть boolean (false — не захватываем). */
   const handleInteractionCapture = useCallback(() => {
     markInteraction();
+    setMenuHint((prev) => (prev ? null : prev)); // первый тап гасит подсказку 👇
     return false;
   }, [markInteraction]);
 
@@ -196,6 +209,7 @@ export default function HomeScreen() {
     },
     [schedule, reportMissingVoice],
   );
+
 
   // ─── Адаптивные размеры ───────────────────────────────
   // Для веба — своя шкала, зависящая от ширины окна (ограничена до 1.4)
@@ -241,6 +255,78 @@ export default function HomeScreen() {
 
   const headerMarginBottom = r.isWeb ? Math.round(24 * webScale) : r.s(r.isSmall ? 4 : 8);
   const headerGapSmall = r.isWeb ? Math.round(10 * webScale) : r.s(6);
+
+  // ─── Первая подсказка «👇 нажми сюда» (1.3) ──────────
+  // Первый заход в меню: пульсирующий 👇 над карточкой «Учимся» и голос
+  // «Нажми сюда» (запись). Тихий старт уважаем: без жеста (первый запуск
+  // приложения) подсказка только визуальная. Скрыть — через 5 с или первый
+  // тап; при reduceMotion рука статичная.
+  useEffect(() => {
+    if (!menuHint || reduceMotion) {
+      hintPulse.setValue(1);
+      return;
+    }
+    const anim = Animated.loop(
+      Animated.sequence([
+        Animated.timing(hintPulse, { toValue: 1.18, duration: 350, useNativeDriver: true }),
+        Animated.timing(hintPulse, { toValue: 1, duration: 350, useNativeDriver: true }),
+      ]),
+      { iterations: -1 },
+    );
+    anim.start();
+    return () => {
+      anim.stop();
+      hintPulse.setValue(1);
+    };
+  }, [menuHint, reduceMotion, hintPulse]);
+
+  const showMenuHint = useCallback(() => {
+    void AsyncStorage.setItem(MENU_HINT_KEY, '1'); // показывается один раз
+    const handSize = r.isWeb ? Math.round(44 * webScale) : r.s(38);
+    let attempts = 0;
+    const tryPlace = () => {
+      const card = firstCardRef.current;
+      if (!card) {
+        if (++attempts < 8) schedule(tryPlace, 150);
+        return;
+      }
+      card.measureInWindow((x, y, w) => {
+        if (!w) {
+          if (++attempts < 8) schedule(tryPlace, 150);
+          return;
+        }
+        setMenuHint({
+          x: Math.max(4, Math.round(x + w / 2 - handSize / 2)),
+          y: Math.max(4, Math.round(y - handSize - 6)),
+          size: handSize,
+        });
+      });
+    };
+    schedule(tryPlace, 250); // даём сетке категорий устаканиться
+    schedule(() => setMenuHint(null), 5200); // скрыть через 5 с
+    // Голос «Нажми сюда» — только если ребёнок уже с приложением играл:
+    // первый запуск остаётся молчаливым (правило «запуск — молча»)
+    if (hasUserGesture()) {
+      void playActionSound('nazhmisyuda').then((played) => {
+        if (!played) reportMissingVoice('action', 'nazhmisyuda');
+      });
+    }
+  }, [r, webScale, schedule, reportMissingVoice]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void (async () => {
+        try {
+          const shown = await AsyncStorage.getItem(MENU_HINT_KEY);
+          if (!shown) showMenuHint();
+        } catch (e) {
+          console.warn('[menu] не удалось прочитать флаг подсказки:', e);
+        }
+      })();
+      // Ушли с экрана — подсказка не должна «переезжать» на другой уровень
+      return () => setMenuHint(null);
+    }, [showMenuHint]),
+  );
 
   // Баннер внизу — только на вебе
   const bannerHeight = r.isWeb ? Math.round(100 * webScale) : 0;
@@ -700,6 +786,32 @@ export default function HomeScreen() {
   return (
     <GradientBackground>
       <BackgroundDecor width={r.width} height={r.height} reduceMotion={reduceMotion} />
+      {/* Подсказка «👇 нажми сюда» — над первой категорией (показывается один раз) */}
+      {menuHint && (
+        <View
+          pointerEvents="none"
+          accessible
+          accessibilityLabel="Нажми сюда"
+          style={{
+            position: 'absolute',
+            left: menuHint.x,
+            top: menuHint.y,
+            zIndex: 60,
+          }}
+        >
+          <Animated.Text
+            style={[
+              styles.hintHand,
+              {
+                fontSize: menuHint.size,
+                transform: [{ scale: reduceMotion ? 1 : hintPulse }],
+              },
+            ]}
+          >
+            👇
+          </Animated.Text>
+        </View>
+      )}
       <SafeAreaView
         style={styles.safeArea}
         // Любое касание содержимого сбрасывает idle-«дыхание» и его отсчёт
@@ -892,28 +1004,39 @@ export default function HomeScreen() {
               <View style={styles.categoriesFill}>
                 {categoryRows.map((row, rowIndex) => (
                   <View key={row[0].label} style={styles.categoryRow}>
-                    {row.map((entry, entryIndex) => (
-                      <CategoryButton
-                        key={entry.label}
-                        category={entry}
-                        onPress={
-                          entry.label === 'Трофеи'
-                            ? handleTrophiesPress
-                            : () => handleCategoryPress(entry)
-                        }
-                        isWeb={r.isWeb}
-                        isSmall={r.isSmall}
-                        isTablet={r.isTablet}
-                        webScale={webScale}
-                        rsScale={r.scale}
-                        reduceMotion={reduceMotion}
-                        idleActive={idleWave && view === 'categories'}
-                        idleDelayMs={
-                          (rowIndex * categoryRows[rowIndex].length + entryIndex) *
-                          IDLE_BREATH_STEP_MS
-                        }
-                      />
-                    ))}
+                    {row.map((entry, entryIndex) => {
+                      const isFirstCard = rowIndex === 0 && entryIndex === 0;
+                      const button = (
+                        <CategoryButton
+                          key={entry.label}
+                          category={entry}
+                          onPress={
+                            entry.label === 'Трофеи'
+                              ? handleTrophiesPress
+                              : () => handleCategoryPress(entry)
+                          }
+                          isWeb={r.isWeb}
+                          isSmall={r.isSmall}
+                          isTablet={r.isTablet}
+                          webScale={webScale}
+                          rsScale={r.scale}
+                          reduceMotion={reduceMotion}
+                          idleActive={idleWave && view === 'categories'}
+                          idleDelayMs={
+                            (rowIndex * categoryRows[rowIndex].length + entryIndex) *
+                            IDLE_BREATH_STEP_MS
+                          }
+                        />
+                      );
+                      // Обёртка первой карточки — для позиционирования подсказки 👇
+                      return isFirstCard ? (
+                        <View key={`hint-${entry.label}`} ref={firstCardRef} collapsable={false}>
+                          {button}
+                        </View>
+                      ) : (
+                        button
+                      );
+                    })}
                   </View>
                 ))}
               </View>
@@ -1061,6 +1184,10 @@ const styles = StyleSheet.create({
   title: {
     fontWeight: 'bold',
     color: APP_THEME.textPrimary,
+  },
+  hintHand: {
+    lineHeight: 44,
+    letterSpacing: -2,
   },
   subtitle: {
     // Слоган — тёплый шоколадный (решение владельца; 4.71:1 на верхней
