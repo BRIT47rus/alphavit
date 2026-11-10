@@ -40,15 +40,16 @@ type Props = {
 /**
  * Ключи записей ««X» закрыта. Открой за звёзды или посмотри видео.»
  * (assets/audio/actions/, записи владельца по аудиту TTS P1-2).
- * trace-letter — файл premiumzakrytaobvedibukvu записан со старым
- * названием игры («Обведи букву»); mp3 не переименовываем (отдельная волна).
+ * trace-letter — `risovalkazakrita` (2026-11-10, перезапись владельца под
+ * новое название игры «Рисовалка»; прежний premiumzakrytaobvedibukvu
+ * убран из карт, файл на диске оставлен на случай отката).
  */
 const PREMIUM_LOCK_VOICE: Record<string, string> = {
   match3: 'premiumzakryta3vryad',
   memory: 'premiumzakrytamemori',
   'build-word': 'premiumzakrytasoberislovo',
   'missing-letter': 'premiumzakrytabukvapoteryalas',
-  'trace-letter': 'premiumzakrytaobvedibukvu',
+  'trace-letter': 'risovalkazakrita',
 };
 
 export default function PremiumLockModal({

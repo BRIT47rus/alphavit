@@ -19,6 +19,9 @@
 // naidibukvu, bukvapoteralas, risovalka, zmeyka, mozayka + soberislovo /
 // soberipredlozhenie были в карте) — тап по карточке меню; у match3 /
 // memory / zaitsev-cubes записей нет — тишина (Total 114, ffprobe 2026-11-09).
+// 2026-11-10: +risovalkazakrita («Рисовалка закрыта…», ffprobe 3.360 → 3400),
+// −premiumzakrytaobvedibukvu (файл со старым названием остался на диске,
+// из карты убран) — итого 114.
 // Раньше эти фразы озвучивались TTS в экранах.
 //
 // Ключ — имя файла без .mp3. Исключение: 'propuskaem slovo' —
@@ -116,7 +119,6 @@ export const ACTION_AUDIO: Record<string, number> = {
   'premiumzakrytabukvapoteryalas': require('../../assets/audio/actions/premiumzakrytabukvapoteryalas.mp3'),
   'premiumzakryta3vryad': require('../../assets/audio/actions/premiumzakryta3vryad.mp3'),
   'premiumzakrytamemori': require('../../assets/audio/actions/premiumzakrytamemori.mp3'),
-  'premiumzakrytaobvedibukvu': require('../../assets/audio/actions/premiumzakrytaobvedibukvu.mp3'),
   'premiumzakrytasoberislovo': require('../../assets/audio/actions/premiumzakrytasoberislovo.mp3'),
   'progreszmeikisbroshen': require('../../assets/audio/actions/progreszmeikisbroshen.mp3'),
   'pyatpodryad': require('../../assets/audio/actions/pyatpodryad.mp3'),
@@ -125,6 +127,7 @@ export const ACTION_AUDIO: Record<string, number> = {
   'rastu': require('../../assets/audio/actions/rastu.mp3'),
   'reklamanedostupnapoprobuypozzhe': require('../../assets/audio/actions/reklamanedostupnapoprobuypozzhe.mp3'),
   'risovalka': require('../../assets/audio/actions/risovalka.mp3'), // название игры «Рисовалка»
+  'risovalkazakrita': require('../../assets/audio/actions/risovalkazakrita.mp3'), // «Рисовалка закрыта…» (PremiumLockModal; заменил premiumzakrytaobvedibukvu — 2026-11-10)
   'risuipalcem': require('../../assets/audio/actions/risuipalcem.mp3'),
   'slot': require('../../assets/audio/actions/slot.mp3'),
   'shariki': require('../../assets/audio/actions/shariki.mp3'), // название игры «Шарики»
@@ -246,7 +249,6 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'premiumzakrytabukvapoteryalas': 4900, // 4.880
   'premiumzakryta3vryad': 4600, // 4.560
   'premiumzakrytamemori': 4400, // 4.400
-  'premiumzakrytaobvedibukvu': 4800, // 4.800
   'premiumzakrytasoberislovo': 4800, // 4.800
   'progreszmeikisbroshen': 1950, // 1.920
   'pyatpodryad': 1400, // 1.360
@@ -255,6 +257,7 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'rastu': 900, // 0.880
   'reklamanedostupnapoprobuypozzhe': 2650, // 2.640
   'risovalka': 1150, // 1.120
+  'risovalkazakrita': 3400, // 3.360 (ffprobe 2026-11-10, «Рисовалка закрыта…»)
   'risuipalcem': 1300, // 1.280
   'slot': 800, // 0.800
   'shariki': 900, // 0.880
