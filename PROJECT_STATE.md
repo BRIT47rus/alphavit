@@ -8,27 +8,29 @@
 
 ## Что работает
 
-- **17 экранов** (Expo Router, `src/app/`): главное меню (`index`, 13 кнопок, премиум-модалки, ежедневная награда), Алфавит (`study`), Найди букву (`game`), Шарики (`bubbles`), 3 в ряд (`match3`), Собери слово (`build-word`), Собери предложение (`build-sentence`), Буква потерялась (`missing-letter`), Мемори (`memory`), Обведи букву (`trace-letter`), Змейка слов (`snake`), Мозаика (`mosaic`), Кубики Зайцева (`zaitsev-cubes`), Альбом слов (`word-album`), Трофеи, Родительская зона змейки (`parent-zone`, PIN «звезда ×3»), Родительский контроль (`parents`). Фон — `ScreenBackground` на всех экранах (последняя волна), фон меню — `GradientBackground`.
+- **17 экранов** (Expo Router, `src/app/`): главное меню (`index`, 13 кнопок, премиум-модалки, ежедневная награда), Алфавит (`study`), Найди букву (`game`), Шарики (`bubbles`), 3 в ряд (`match3`), Собери слово (`build-word`), Собери предложение (`build-sentence`), Буква потерялась (`missing-letter`), Мемори (`memory`), **Рисовалка** (`trace-letter`), Змейка слов (`snake`), Мозаика (`mosaic`), Кубики Зайцева (`zaitsev-cubes`), Альбом слов (`word-album`), Трофеи, Родительская зона змейки (`parent-zone`, PIN «звезда ×3»), Родительский контроль (`parents`). Фон — `ScreenBackground` (GradientBackground + декор по пресетам `BACKGROUND_PRESETS`) на всех экранах.
 - **Платформа:** веб-first (react-native-web). Разметка маршрутов — `asyncRoutes` + prefetch-лесенка меню; статический сплэш `#boot-splash` с прогресс-баром; гейт «Загружаем игру…» (`GameLoadingOverlay` в `_layout`) при входе в игру.
 - **Яндекс SDK:** rewarded/interstitial/banner, Game Ready, GameplayAPI (12 игровых маршрутов), `game_api_pause`/`resume`, рекламные паузы звука; облачные сохранения (`cloudSave.ts` → `player.setData`, каждые 60 с и при уходе со вкладки).
 - **Звук:** один `AudioContext` (`react-native-audio-api`), 39 SFX mp3 (`SOUND_SOURCES` + таблица `SOUND_PARAMS`), 7 голосовых каналов (буквы / слова / фразы / стихи букв / слоги / стихи слов / предложения), склейки через `playVoiceSequence`, фоновая музыка — 10 mp3-треков с ducking и кроссфейдом.
-- **Записи озвучки:** 33 буквы, 207 слов, 198 слогов, 96 фраз, 25 предложений, 33 стиха букв, 89 стихов слов, 13 стихов кубиков. TTS (`expo-speech`, только через `utils/speech.ts`) остался точечно: KidAlert, PremiumLockModal, динамические фразы («Найди букву X», интро погод и т.п.).
+- **Записи озвучки:** 33 буквы, 207 слов, 198 слогов, 114 фраз, 25 предложений, 33 стиха букв, 89 стихов слов, 13 стихов кубиков. TTS (`expo-speech`, только через `utils/speech.ts`) остался точечно: KidAlert-диалоги без `voiceKeys`, динамические фразы («Отдать 30 ⭐?», «Найди букву X», интро погод и т.п.). PremiumLockModal — mp3 (`PREMIUM_LOCK_VOICE`), алерты с голосом — `showKidAlert(..., voiceKeys?` (mp3-цепочки вместо TTS).
 - **Прелоад:** слоистый Tier 0–3 (`mediaPreloader.ts`) — стартовый минимум (17 webp-логотипов, 33 mp3 букв, 4 actions, первый трек музыки, потолок 8 с), гейты загрузки по маршрутам (`preloadRouteCapped`, потолок 6 с), LRU-бюджет 48 МБ буферов, idle-прогрев картинок.
 - **Ассеты:** webp-логотипы (17 + main-logo.png), webp-слова (79), 33 mp4-видео букв, SFX — 39 mp3.
-- **Проверки на последней волне (2026-11-09):** tsc 0 ошибок, `npm.cmd run check` exit 0, lint 0 ошибок, jest 13/13 (85 тестов), `expo export web` exit 0.
+- **Проверки на последней волне (2026-11-10, menu-ux/BG):** tsc 0 ошибок, `npm.cmd run check` exit 0, lint 0 ошибок / 23 warnings (базлайн), jest 13/13 (86 тестов, +1 контраст-тест `sloganWarm`), `expo export web` exit 0 (×2). Живой прогон: 16 маршрутов с декором, 0 ошибок консоли, подсказка 👇 стабильна (см. `docs/menu-ux-signals-2026-11-09.md`).
 
 ## В работе / у владельца
 
 - **UI-волна владельца (идёт):** `docs/responsive-review-2026-11-10/` — свежий разбор адаптивности/шапки/фона со списком правок; коммиты `ux: …` / `bg: …` (ScreenBackground на 17 экранах). Незакрытая часть — читать этот каталог, не трогать.
+- **UX-волна «сигналы нажимаемости» (2026-11-10, готова, отчёт — `docs/menu-ux-signals-2026-11-09.md`):** idle-«дыхание» карточек волной (4,5 с без касания), голосовые названия категорий/игр (+11 записей владельца в ACTION_AUDIO), первая подсказка 👇 (`@alphabet_menu_hint_shown`), шапка 36 px/приглушённая, замок 13 px + покачивание, разноцветное «Буквоша» + тёплый слоган (`sloganWarm`, 4.71:1), BG-иконки на всех 17 экранах (пресеты, crossfade вариантов), «Обведи букву» → «Рисовалка», PremiumLockModal — озвучка записями (kidAlert `voiceKeys`). Открытые вопросы владельцу — в конце отчёта (голос `etaigrazakryta`, перезапись `premiumzakrytaobvedibukvu` под «Рисовалку», счётчик «N игр», «Мозайка» в mosaic).
 - **Блокирующие экраны загрузки, генерация видео, публикация:** см. PROJECT_HISTORY.md (журнал 2026-11-09 и раздел «Мои TODO»).
 - **Идеи для будущих улучшений** — PROJECT_HISTORY.md, раздел «💡 Идеи».
 
 ## Известные проблемы (не чинить молча — детали в AGENTS.md)
 
 - **Палитра букв как цвет текста (нужное решение владельца):** белая буква на пастельной плитке осталась в 3 местах — `components/study/LetterCell.tsx` (`letterText`), `memory.tsx` (`cardLetter`/`collectCard`), `build-word.tsx` (`syllableText`/`flyText`). Исправленные экраны используют роли `LETTER_COLORS` (подложка), `DARK_LETTER_COLORS` (подложка изученной), `DEEP_LETTER_COLORS` (тёмная буква-текст) из `utils/studyColors.ts`.
-- **TTS-задолженность** (`docs/tts-audit-2026-11-09.md`): 6 экранов держат мёртвые `Speech.speak`-фолбэки (game/match3/missing-letter/mosaic/parent-zone/study); три реальные дыры записей — 20 слогов match3, ключи `slot1..3` (build-word) и `uroven2..3` (snake), опечатка «ПАРАВОЗ» в `memory.tsx` (запись есть, ключа нет).
+- **TTS-задолженность** (`docs/tts-audit-2026-11-09.md`): 6 экранов держат мёртвые `Speech.speak`-фолбэки (game/match3/missing-letter/mosaic/parent-zone/study); реальные дыры записей — 20 слогов match3 и опечатка «ПАРАВОЗ» в `memory.tsx` (запись есть, ключа нет); `slot1..3` (`build-word`) и `uroven2..3` (snake) — **файлы владельца уже на диске** (в git), остались только ключи в картах (аудио-волна).
 - `src/global.css` осиротел (подключался к удалённому `constants/theme.ts`); CSS-переменные шрифтов `--font-*` не активны.
 - `study.tsx` ≈ 1070 строк — логика может уйти в хуки (`useStudyProgress`, `useVideoFlip`), по желанию владельца.
+- **Опечатка «Мозайка»** в топбаре «Мозаики» (`mosaic.tsx:954`) — правильно «Мозаика»; правится вместе с решением владельца (запись `mozayka.mp3` пока соответствует произношению). Найдена при живом прогоне 2026-11-10, не чинить молча.
 - ~23 warnings ESLint — baseline (React Compiler выключен, `experiments.reactCompiler: false`; флаг не поднимать).
 
 ## Документация — где что
