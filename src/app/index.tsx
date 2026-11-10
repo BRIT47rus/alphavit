@@ -1169,25 +1169,40 @@ export default function HomeScreen() {
                 { pointerEvents: view === 'games' ? 'auto' : 'none' },
               ]}
             >
-              <View style={styles.gamesWrap}>
-                <View style={styles.gamesHeader}>
-                  {/* Та же кнопка назад, что на игровых экранах (router.back() не зовётся — переход уровня меню) */}
-                  <BackButton
-                    noBack
-                    label="Назад к категориям"
-                    onPress={handleBackToCategories}
-                  />
-                  <Text
-                    style={[
-                      styles.gamesTitle,
-                      { fontSize: r.s(r.isSmall ? 20 : r.isTablet ? 26 : 24) },
-                    ]}
-                  >
-                    {activeCategoryEmoji} {activeCategory}
-                  </Text>
-                  {/* Спейсер: заголовок центрируется относительно всей шапки, а не остатка */}
-                  <View style={{ width: backBtnSize }} />
-                </View>
+              <View style={styles.gamesWrap} accessibilityLabel={`${activeCategory}, игры`}>
+                {/* Десктоп (≥ 1024): шапка с «Назад» и заголовком категории — как была.
+                    Телефон/планшет (< 1024): заголовок категории убран (решение
+                    владельца 2026-11-10); освободившаяся высота уходит сетке игр.
+                    Кнопка «Назад» пока остаётся в строке шапки (перенос к логотипу —
+                    отдельная задача). */}
+                {r.width >= 1024 ? (
+                  <View style={styles.gamesHeader}>
+                    {/* Та же кнопка назад, что на игровых экранах (router.back() не зовётся — переход уровня меню) */}
+                    <BackButton
+                      noBack
+                      label="Назад к категориям"
+                      onPress={handleBackToCategories}
+                    />
+                    <Text
+                      style={[
+                        styles.gamesTitle,
+                        { fontSize: r.s(r.isSmall ? 20 : r.isTablet ? 26 : 24) },
+                      ]}
+                    >
+                      {activeCategoryEmoji} {activeCategory}
+                    </Text>
+                    {/* Спейсер: заголовок центрируется относительно всей шапки, а не остатка */}
+                    <View style={{ width: backBtnSize }} />
+                  </View>
+                ) : (
+                  <View style={styles.gamesHeader}>
+                    <BackButton
+                      noBack
+                      label="Назад к категориям"
+                      onPress={handleBackToCategories}
+                    />
+                  </View>
+                )}
                 {/* Площадь измеряется без баннера (AdBanner — сиблинг вне Scroll),
                     кнопки растягиваются ровно на неё → ничего не обрезается */}
                 <View ref={gamesGridRef} style={styles.gamesGrid} onLayout={onGamesAreaLayout}>
