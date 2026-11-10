@@ -1138,9 +1138,18 @@ export default function HomeScreen() {
                           }
                         />
                       );
-                      // Обёртка первой карточки — для позиционирования подсказки 👇
+                      // Обёртка первой карточки — для позиционирования подсказки 👇.
+                      // flex: 1 обязателен: в ряду categoryRow все карточки делят ширину
+                      // поровну (CategoryButton растягивается своим flex: 1 внутри), а
+                      // обёртка без flex сжималась по контенту — «Учимся» была полоской
+                      // ~30 px на всех экранах (регрессия 1.3, коммит 7c06e7f).
                       return isFirstCard ? (
-                        <View key={`hint-${entry.label}`} ref={firstCardRef} collapsable={false}>
+                        <View
+                          key={`hint-${entry.label}`}
+                          ref={firstCardRef}
+                          collapsable={false}
+                          style={{ flex: 1 }}
+                        >
                           {button}
                         </View>
                       ) : (
