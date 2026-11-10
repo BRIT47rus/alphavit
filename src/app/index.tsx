@@ -274,10 +274,16 @@ export default function HomeScreen() {
 
   const starsBadgePaddingV = r.isWeb ? Math.round(13 * webScale) : r.s(r.isSmall ? 8 : 10);
 
-  // Родительские/служебные кнопки шапки (🎬 видео-награда, ⚙️ родители, 🎵 музыка):
-  // решил их от контента — 36 px, приглушены, тап-зона сохранена hitSlop'ом
-  // (36 + 2×4 = 44). Логика кнопок не менялась (1.4).
-  const headerControlSize = r.isWeb ? Math.round(36 * webScale) : r.s(36);
+  // Кнопки управления шапки (2026-11-10 — дифференцированы по аудитории; до
+  // этого все были 36 px, приглушённые): 🎬 — детская («+5 ⭐ за видео», 52 px,
+  // opacity 1; в кулдауне 0.6, чтобы не дразнить), ⚙️ — «взрослая» (родительский
+  // гейт, 40 px, 0.7), 🎵 — общая (44 px — тап-минимум, 0.85). Логика кнопок
+  // не менялась (handleAdReward, родительский гейт, MusicButton toggle).
+  const videoControlSize = r.isWeb ? Math.round(52 * webScale) : r.s(52);
+
+  const parentControlSize = r.isWeb ? Math.round(40 * webScale) : r.s(40);
+
+  const musicControlSize = r.isWeb ? Math.round(44 * webScale) : r.s(44);
 
   const menuMaxWidth = r.isWeb
     ? Math.min(r.width - 60, 1300)
@@ -288,7 +294,9 @@ export default function HomeScreen() {
         : 640;
 
   const headerMarginBottom = r.isWeb ? Math.round(24 * webScale) : r.s(r.isSmall ? 4 : 8);
-  const headerGapSmall = r.isWeb ? Math.round(10 * webScale) : r.s(6);
+  // Зазор между блоками шапки — SIZES.paddingSm (8): кнопки управления
+  // не «кучкуются» и не разъезжаются даже на 320-х ширинах.
+  const headerGapSmall = r.isWeb ? Math.round(SIZES.paddingSm * webScale) : SIZES.paddingSm;
 
   // Зеркало размеров для подсказки 👇 (showMenuHint без deps на r/webScale)
   handSizeRef.current = r.isWeb ? Math.round(44 * webScale) : r.s(38);
@@ -1080,11 +1088,12 @@ export default function HomeScreen() {
               <Text style={[styles.starsText, { fontSize: starsBadgeTextSize }]}>⭐ {stars}</Text>
             </Animated.View>
 
-            {/* Кнопка +5 ⭐ за видео — служебная: 36 px, приглушённая (1.4) */}
+            {/* Кнопка +5 ⭐ за видео — детская, заметная: 52 px, opacity 1
+                (в кулдауне — приглушение 0.6, размер тот же) */}
             <Animated.View
               style={{
                 marginLeft: headerGapSmall,
-                opacity: 0.6,
+                opacity: adRewardAvailable ? 1 : 0.6,
                 transform: [{ scale: adRewardAvailable ? adPulse : 1 }],
               }}
             >
@@ -1092,9 +1101,11 @@ export default function HomeScreen() {
                 style={[
                   styles.adButton,
                   {
-                    width: adRewardAvailable ? headerControlSize : Math.round(headerControlSize * 1.6),
-                    height: headerControlSize,
-                    borderRadius: headerControlSize / 2,
+                    width: adRewardAvailable
+                      ? videoControlSize
+                      : Math.round(videoControlSize * 1.6),
+                    height: videoControlSize,
+                    borderRadius: videoControlSize / 2,
                     backgroundColor: adRewardAvailable
                       ? APP_THEME.accentPurple
                       : APP_THEME.surfaceMuted,
@@ -1103,7 +1114,7 @@ export default function HomeScreen() {
                 onPress={handleAdReward}
                 disabled={adBusy}
                 activeOpacity={0.7}
-                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                 accessibilityRole="button"
                 accessibilityLabel={
                   adRewardAvailable
@@ -1120,7 +1131,7 @@ export default function HomeScreen() {
                       style={{
                         width: '100%',
                         height: '100%',
-                        borderRadius: headerControlSize / 2,
+                        borderRadius: videoControlSize / 2,
                       }}
                       contentFit="cover"
                       placeholder={APP_THEME.surfaceMuted}
@@ -1129,12 +1140,12 @@ export default function HomeScreen() {
                       accessibilityIgnoresInvertColors
                     />
                   ) : (
-                    <Text style={{ fontSize: Math.round(headerControlSize * 0.5) }}>🎬</Text>
+                    <Text style={{ fontSize: Math.round(videoControlSize * 0.5) }}>🎬</Text>
                   )
                 ) : (
                   <Text
                     style={{
-                      fontSize: Math.round(headerControlSize * 0.4),
+                      fontSize: Math.round(videoControlSize * 0.4),
                       fontWeight: 'bold',
                       color: APP_THEME.textMuted,
                     }}
@@ -1145,21 +1156,21 @@ export default function HomeScreen() {
               </TouchableOpacity>
             </Animated.View>
 
-            {/* Кнопка настроек — родительская: 36 px, приглушённая (1.4) */}
+            {/* Кнопка настроек — родительская («взрослая»): 40 px, приглушённая */}
             <TouchableOpacity
               style={[
                 styles.parentsButton,
                 {
                   marginLeft: headerGapSmall,
-                  width: headerControlSize,
-                  height: headerControlSize,
-                  borderRadius: headerControlSize / 2,
-                  opacity: 0.6,
+                  width: parentControlSize,
+                  height: parentControlSize,
+                  borderRadius: parentControlSize / 2,
+                  opacity: 0.7,
                 },
               ]}
               onPress={() => router.push('/parents')}
               activeOpacity={0.7}
-              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               accessibilityRole="button"
               accessibilityLabel="Настройки для родителей"
             >
@@ -1169,7 +1180,7 @@ export default function HomeScreen() {
                   style={{
                     width: '100%',
                     height: '100%',
-                    borderRadius: headerControlSize / 2,
+                    borderRadius: parentControlSize / 2,
                   }}
                   contentFit="cover"
                   placeholder={APP_THEME.surfaceMuted}
@@ -1178,13 +1189,14 @@ export default function HomeScreen() {
                   accessibilityIgnoresInvertColors
                 />
               ) : (
-                <Text style={{ fontSize: Math.round(headerControlSize * 0.5) }}>⚙️</Text>
+                <Text style={{ fontSize: Math.round(parentControlSize * 0.5) }}>⚙️</Text>
               )}
             </TouchableOpacity>
 
-            {/* Музыка всего приложения — та же кнопка, что в шапках игр (1.4: 36 px, приглушённая) */}
-            <View style={{ opacity: 0.7 }}>
-              <MusicButton size={headerControlSize} />
+            {/* Музыка всего приложения — та же кнопка, что в шапках игр
+                (44 px — тап-минимум, opacity 0.85) */}
+            <View style={{ opacity: 0.85 }}>
+              <MusicButton size={musicControlSize} />
             </View>
 
             {/* Уровень «игры» на телефоне/планшете: «Назад» — слева от логотипа
