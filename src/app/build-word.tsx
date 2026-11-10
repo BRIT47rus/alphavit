@@ -938,9 +938,6 @@ export default function BuildWordScreen() {
   const topBarH = r.s(r.isSmall ? 44 : 52);
   const hintH = r.s(r.isSmall ? 26 : 32);
 
-  const emojiSize = r.s(r.isSmall ? 72 : r.isTablet ? 150 : 110);
-  const cardFont = r.s(r.isSmall ? 18 : 26);
-
   const availW = r.width - paddingH * 2;
   const maxSlots = Math.max(totalSlots, 3);
   // Ширина слота: минимум 56 (детская тап-зона), потолок 120 (1.5); зазор = margin × 2 на слот
@@ -966,6 +963,25 @@ export default function BuildWordScreen() {
   const mascotSize = r.s(r.isSmall ? 40 : 56);
   const bannerHeight = r.isWeb && !r.isMobilePhone ? 56 : 0;
   const hintBtnSize = 44; // кнопка 💡 по ТЗ — 44px
+
+  // ─── Волна D3: приоритет «контент — первый» ──────────────
+  // Слоты + лоток слогов — главный контент; строка «Слушай слово…» —
+  // второстепенное (ребёнок 2–7 не читает, задание озвучено голосом).
+  // На тесной высоте строка скрывается, эмодзи карточки поджимается под
+  // доступное место — карточка больше не наезжает на шапку и лоток
+  // (аудит адаптивности P1-7, замер 568×320: в emojiArea было 51 px против
+  // карточки 172 px). Владелец 2026-11-10: «инструкция сжимается/скрывается,
+  // но контент крупный».
+  const slotsMinH = slotH + r.s(10);
+  const trayMinH = buttonH + r.s(16);
+  const hintSpaceH = r.height - topBarH - slotsMinH - trayMinH;
+  const showHintRow = hintSpaceH > r.s(150);
+  const emojiAvailH = hintSpaceH - (showHintRow ? hintH : 0) - 26; // 26 — вертикальные отступы карточки
+  const emojiSize = Math.max(
+    52,
+    Math.min(r.s(r.isSmall ? 72 : r.isTablet ? 150 : 110), Math.floor(emojiAvailH / 1.15)),
+  );
+  const cardFont = r.s(r.isSmall ? 18 : 26);
 
   // Кнопки победы справа от карточки: на планшете/вебе — крупнее (3.5)
   const sideBtnMinWidth = r.s(r.isTablet || r.isWeb ? 150 : 112);
@@ -1053,8 +1069,10 @@ export default function BuildWordScreen() {
           <MusicButton />
         </View>
 
-        {/* Подсказка (для родителей — дети не читают, задание озвучено); через 5 сек тает; скрыта на празднике */}
-        {!hintGone && !celebrating && (
+        {/* Подсказка (для родителей — дети не читают, задание озвучено); через 5 сек
+            тает; скрыта на празднике. Волна D3: на тесной высоте не рендерится
+            вовсе (showHintRow) — место отдано слотам и лотку слогов. */}
+        {!hintGone && !celebrating && showHintRow && (
           <Reanimated.View style={hintStyle} pointerEvents="none">
             <Text
               style={[
