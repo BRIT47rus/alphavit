@@ -1,9 +1,9 @@
 // ─── Крупная кнопка-категория для стартового уровня ─────
 // Перенос из src/app/index.tsx: чисто пропсовый компонент + свои стили
 // (styles.categoryButtonWrap/categoryButton/categoryFallbackLabel/giftBadge).
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import Reanimated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import { APP_THEME } from '../../utils/theme';
@@ -20,6 +20,8 @@ export function CategoryButton({
   webScale,
   rsScale,
   reduceMotion,
+  idleActive,
+  idleDelayMs,
 }: {
   category: MenuEntry;
   onPress: () => void;
@@ -30,9 +32,41 @@ export function CategoryButton({
   /** Тот же множитель, что у r.s() на мобильных. */
   rsScale: number;
   reduceMotion: boolean;
+  /** Idle-«дыхание» меню: карточка дышит волной, когда ребёнок не трогает экран. */
+  idleActive: boolean;
+  /** Задержка перед своим «дыханием» — порядковый номер в волне (шаг 200 мс). */
+  idleDelayMs: number;
 }) {
   const scale = useSharedValue(1);
   const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+
+  // ─── Idle-«дыхание» (сигнал нажимаемости) ────────────
+  // Если ребёнок не трогает меню — карточка «дышит» (1↔1.03, цикл 1.2 с),
+  // стартуя по очереди с соседями (в волне передаётся своя задержка).
+  // Отдельный RN-Animated-слой СНАРУЖИ пружинного нажатия (Reanimated),
+  // чтобы обе анимации не писали в один shared value.
+  const idleScale = React.useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (!idleActive || reduceMotion) {
+      idleScale.setValue(1);
+      return;
+    }
+    const anim = Animated.sequence([
+      Animated.delay(idleDelayMs),
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(idleScale, { toValue: 1.03, duration: 600, useNativeDriver: true }),
+          Animated.timing(idleScale, { toValue: 1, duration: 600, useNativeDriver: true }),
+        ]),
+        { iterations: -1 },
+      ),
+    ]);
+    anim.start();
+    return () => {
+      anim.stop();
+      idleScale.setValue(1);
+    };
+  }, [idleActive, idleDelayMs, reduceMotion, idleScale]);
 
   const handlePressIn = useCallback(() => {
     if (!reduceMotion) scale.value = withSpring(0.96, { damping: 14, stiffness: 320 });
@@ -56,116 +90,118 @@ export function CategoryButton({
   const badgeTextSize = isWeb ? Math.round(16 * webScale) : Math.round(11 * rsScale);
 
   return (
-    <Reanimated.View style={[animatedStyle, styles.categoryButtonWrap]}>
-      <TouchableOpacity
-        style={[styles.categoryButton, { borderColor: category.borderColor }]}
-        onPress={onPress}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-        activeOpacity={0.85}
-        accessibilityRole="button"
-        accessibilityLabel={category.label}
-        accessibilityHint={
-          category.gameIds.length > 0
-            ? `Список игр категории «${category.label}»`
-            : 'Посмотри свои достижения и рекорды'
-        }
-      >
-        {category.logo ? (
-          <>
-            {/* Логотип: картинка на всю карточку — как у игровых кнопок */}
-            <Image
-              source={category.logo}
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                width: '100%',
-                height: '100%',
-                borderRadius: SIZES.radiusXl,
-              }}
-              contentFit="cover"
-              placeholder={APP_THEME.surfaceMuted}
-              placeholderContentFit="cover"
-              transition={reduceMotion ? 0 : 200}
-              priority="high"
-            />
-            {/* Скрим под подписью: затемнение к низу — текст читается на любой картинке */}
-            <LinearGradient
-              pointerEvents="none"
-              colors={[APP_THEME.scrimTransparent, APP_THEME.overlayLight]}
-              locations={[0, 1]}
-              style={{
-                position: 'absolute',
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: '45%',
-                borderBottomLeftRadius: SIZES.radiusXl,
-                borderBottomRightRadius: SIZES.radiusXl,
-              }}
-            />
-            {/* Подпись поверх картинки — слева внизу, крупный шрифт */}
-            <Text
-              style={[
-                {
-                  position: 'absolute',
-                  left: SIZES.paddingMd,
-                  right: SIZES.paddingMd,
-                  bottom: SIZES.paddingMd,
-                  fontSize: labelSize,
-                  fontWeight: 'bold',
-                  color: APP_THEME.surface,
-                  textAlign: 'left',
-                },
-                textShadowStyle(0, 1, 3, APP_THEME.overlayDeep),
-              ]}
-            >
-              {category.label}
-            </Text>
-          </>
-        ) : (
-          <>
-            {/* Иконка: эмодзи-фолбэк (логотипа нет) */}
-            <Text style={{ fontSize: emojiSize }}>{category.emoji}</Text>
-            {/* Подпись + счётчик — внизу слева, как у карточек с логотипом */}
-            <View style={styles.categoryFallbackLabel}>
-              <Text
+    <Animated.View style={[{ flex: 1 }, { transform: [{ scale: idleScale }] }]}>
+      <Reanimated.View style={[animatedStyle, styles.categoryButtonWrap]}>
+        <TouchableOpacity
+          style={[styles.categoryButton, { borderColor: category.borderColor }]}
+          onPress={onPress}
+          onPressIn={handlePressIn}
+          onPressOut={handlePressOut}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel={category.label}
+          accessibilityHint={
+            category.gameIds.length > 0
+              ? `Список игр категории «${category.label}»`
+              : 'Посмотри свои достижения и рекорды'
+          }
+        >
+          {category.logo ? (
+            <>
+              {/* Логотип: картинка на всю карточку — как у игровых кнопок */}
+              <Image
+                source={category.logo}
                 style={{
-                  fontSize: labelSize,
-                  fontWeight: 'bold',
-                  color: APP_THEME.textPrimary,
-                  textAlign: 'left',
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  width: '100%',
+                  height: '100%',
+                  borderRadius: SIZES.radiusXl,
                 }}
+                contentFit="cover"
+                placeholder={APP_THEME.surfaceMuted}
+                placeholderContentFit="cover"
+                transition={reduceMotion ? 0 : 200}
+                priority="high"
+              />
+              {/* Скрим под подписью: затемнение к низу — текст читается на любой картинке */}
+              <LinearGradient
+                pointerEvents="none"
+                colors={[APP_THEME.scrimTransparent, APP_THEME.overlayLight]}
+                locations={[0, 1]}
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: '45%',
+                  borderBottomLeftRadius: SIZES.radiusXl,
+                  borderBottomRightRadius: SIZES.radiusXl,
+                }}
+              />
+              {/* Подпись поверх картинки — слева внизу, крупный шрифт */}
+              <Text
+                style={[
+                  {
+                    position: 'absolute',
+                    left: SIZES.paddingMd,
+                    right: SIZES.paddingMd,
+                    bottom: SIZES.paddingMd,
+                    fontSize: labelSize,
+                    fontWeight: 'bold',
+                    color: APP_THEME.surface,
+                    textAlign: 'left',
+                  },
+                  textShadowStyle(0, 1, 3, APP_THEME.overlayDeep),
+                ]}
               >
                 {category.label}
               </Text>
-              {category.gameIds.length > 0 && (
+            </>
+          ) : (
+            <>
+              {/* Иконка: эмодзи-фолбэк (логотипа нет) */}
+              <Text style={{ fontSize: emojiSize }}>{category.emoji}</Text>
+              {/* Подпись + счётчик — внизу слева, как у карточек с логотипом */}
+              <View style={styles.categoryFallbackLabel}>
                 <Text
                   style={{
-                    fontSize: countSize,
-                    color: APP_THEME.textSecondary,
+                    fontSize: labelSize,
+                    fontWeight: 'bold',
+                    color: APP_THEME.textPrimary,
                     textAlign: 'left',
                   }}
                 >
-                  {category.gameIds.length}{' '}
-                  {category.gameIds.length === 1
-                    ? 'игра'
-                    : category.gameIds.length < 5
-                      ? 'игры'
-                      : 'игр'}
+                  {category.label}
                 </Text>
-              )}
+                {category.gameIds.length > 0 && (
+                  <Text
+                    style={{
+                      fontSize: countSize,
+                      color: APP_THEME.textSecondary,
+                      textAlign: 'left',
+                    }}
+                  >
+                    {category.gameIds.length}{' '}
+                    {category.gameIds.length === 1
+                      ? 'игра'
+                      : category.gameIds.length < 5
+                        ? 'игры'
+                        : 'игр'}
+                  </Text>
+                )}
+              </View>
+            </>
+          )}
+          {category.showGiftBadge && (
+            <View style={[styles.giftBadge, { zIndex: 2 }]}>
+              <Text style={{ fontSize: badgeTextSize }}>🎁</Text>
             </View>
-          </>
-        )}
-        {category.showGiftBadge && (
-          <View style={[styles.giftBadge, { zIndex: 2 }]}>
-            <Text style={{ fontSize: badgeTextSize }}>🎁</Text>
-          </View>
-        )}
-      </TouchableOpacity>
-    </Reanimated.View>
+          )}
+        </TouchableOpacity>
+      </Reanimated.View>
+    </Animated.View>
   );
 }
 

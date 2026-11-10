@@ -68,6 +68,12 @@ const WEB_SCALE_BASE = 1200;
 const WEB_SCALE_MIN = 0.9;
 const WEB_SCALE_MAX = 1.4;
 
+// ─── Idle-«дыхание» карточек меню ───────────────────────
+/** Через столько мс без касания начинается «дыхание» (4–5 с по решению владельца). */
+const IDLE_BREATH_DELAY_MS = 4500;
+/** Шаг волны: следующая карточка начинает дышать позже на столько. */
+const IDLE_BREATH_STEP_MS = 200;
+
 // ─── Категории игр ──────────────────────────────────────
 /** Зазор сетки категорий (styles.categoriesGrid.gap — держим в одной константе, чтобы ширина 2×2 сходилась). */
 const CATEGORY_GAP = 12;
@@ -144,6 +150,28 @@ export default function HomeScreen() {
   const adPulse = React.useRef(new Animated.Value(1)).current;
   const starsBounce = React.useRef(new Animated.Value(1)).current;
   const prevStarsRef = useRef(0);
+
+  // ─── Idle-«дыхание» меню (сигнал нажимаемости) ───────
+  // Если ребёнок не трогает экран — карточки «дышат» волной (по очереди,
+  // шаг 200 мс). Любое касание содержимого гасит дыхание и перезапускает
+  // отсчёт; при reduceMotion карточки анимацию игнорируют.
+  const [idleWave, setIdleWave] = useState(false);
+  const idleWaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const markInteraction = useCallback(() => {
+    if (idleWaveTimerRef.current) clearTimeout(idleWaveTimerRef.current);
+    setIdleWave((prev) => (prev ? false : prev)); // гасим без лишнего рендера
+    idleWaveTimerRef.current = setTimeout(() => setIdleWave(true), IDLE_BREATH_DELAY_MS);
+  }, []);
+  useEffect(() => {
+    return () => {
+      if (idleWaveTimerRef.current) clearTimeout(idleWaveTimerRef.current);
+    };
+  }, []);
+  /** Responder-обёртка: capture-фаза обязана вернуть boolean (false — не захватываем). */
+  const handleInteractionCapture = useCallback(() => {
+    markInteraction();
+    return false;
+  }, [markInteraction]);
 
   // ─── Адаптивные размеры ───────────────────────────────
   // Для веба — своя шкала, зависящая от ширины окна (ограничена до 1.4)
@@ -303,6 +331,7 @@ export default function HomeScreen() {
       const fromCategory = lastGameCategoryRef.current;
       lastGameCategoryRef.current = null;
       measureGamesArea(); // окно могло сместиться, пока игра была открыта
+      markInteraction(); // дыхание заново после возврата в меню
       if (fromCategory && GAME_CATEGORIES.some((c) => c.label === fromCategory)) {
         setActiveCategory(fromCategory);
         setView('games');
@@ -313,7 +342,7 @@ export default function HomeScreen() {
         transition.value = 0;
       }
       refreshAll();
-    }, [refreshAll, transition, measureGamesArea]),
+    }, [refreshAll, transition, measureGamesArea, markInteraction]),
   );
 
   // ─── Анимации перехода между уровнями меню ────────────
@@ -607,8 +636,9 @@ export default function HomeScreen() {
     return { buttonW: Math.round(best.bw), buttonH: Math.round(best.bh) };
   }, [activeCategoryGames, gamesArea, buttonMargin]);
 
-  /** Тот же рендер кнопки игры, что был в плоском списке; размеры — из gamesSizing. */
-  const renderGameButton = (gameId: string) => {
+  /** Тот же рендер кнопки игры, что был в плоском списке; размеры — из gamesSizing.
+      index — порядковый номер в волне idle-«дыхания». */
+  const renderGameButton = (gameId: string, index: number) => {
     if (!gamesSizing) return null;
     const game = GAMES.find((g) => g.id === gameId);
     if (!game) return null;
@@ -631,6 +661,8 @@ export default function HomeScreen() {
         emojiSize={buttonEmojiSize}
         textSize={buttonTextSize}
         reduceMotion={reduceMotion}
+        idleActive={idleWave && view === 'games'}
+        idleDelayMs={index * IDLE_BREATH_STEP_MS}
       />
     );
   };
@@ -638,7 +670,12 @@ export default function HomeScreen() {
   return (
     <GradientBackground>
       <BackgroundDecor width={r.width} height={r.height} reduceMotion={reduceMotion} />
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView
+        style={styles.safeArea}
+        // Любое касание содержимого сбрасывает idle-«дыхание» и его отсчёт
+        // (capture — до того, как Responder'ы скролла и кнопок заберут жест)
+        onStartShouldSetResponderCapture={handleInteractionCapture}
+      >
         <ScrollView
           contentContainerStyle={[
             styles.scrollContent,
@@ -823,9 +860,9 @@ export default function HomeScreen() {
               ]}
             >
               <View style={styles.categoriesFill}>
-                {categoryRows.map((row) => (
+                {categoryRows.map((row, rowIndex) => (
                   <View key={row[0].label} style={styles.categoryRow}>
-                    {row.map((entry) => (
+                    {row.map((entry, entryIndex) => (
                       <CategoryButton
                         key={entry.label}
                         category={entry}
@@ -840,6 +877,11 @@ export default function HomeScreen() {
                         webScale={webScale}
                         rsScale={r.scale}
                         reduceMotion={reduceMotion}
+                        idleActive={idleWave && view === 'categories'}
+                        idleDelayMs={
+                          (rowIndex * categoryRows[rowIndex].length + entryIndex) *
+                          IDLE_BREATH_STEP_MS
+                        }
                       />
                     ))}
                   </View>
