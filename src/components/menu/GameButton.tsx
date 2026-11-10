@@ -53,6 +53,10 @@ export function GameButton({
   // Отдельный RN-Animated-слой СНАРУЖИ пружинного нажатия (Reanimated):
   // scale 1↔1.03, цикл 1.2 с, старт — своя задержка в волне карточек.
   const idleScale = React.useRef(new Animated.Value(1)).current;
+  // Покачивание заблокированной кнопки при тапе (1.5): «замок не работает».
+  // Отдельный scale в том же transform-массиве (применяются последовательно,
+  // множатся) — не спорит ни с пружиной нажатия, ни с idle-«дыханием».
+  const shakeScale = React.useRef(new Animated.Value(1)).current;
   useEffect(() => {
     if (!idleActive || reduceMotion) {
       idleScale.setValue(1);
@@ -89,8 +93,30 @@ export function GameButton({
     }
   }, [reduceMotion, scale]);
 
+  // Заблокированная игра: покачивание при тапе (scale 1↔1.1, два цикла) —
+  // мгновенная видимая реакция «кнопка есть, но не откроется».
+  // Голос «эта игра закрыта» не добавлен умышленно: модалка, которая
+  // открывается сразу после тапа, говорит полную запись premiumzakryta*
+  // («X закрыта. Открой за звёзды…») — два голоса в один канал перебивали
+  // бы друг друга (решение зафиксировано в отчёте menu-ux-signals).
+  const handleLockedShake = useCallback(() => {
+    if (isLocked && !reduceMotion) {
+      Animated.sequence([
+        Animated.timing(shakeScale, { toValue: 1.1, duration: 130, useNativeDriver: true }),
+        Animated.timing(shakeScale, { toValue: 1, duration: 130, useNativeDriver: true }),
+        Animated.timing(shakeScale, { toValue: 1.1, duration: 130, useNativeDriver: true }),
+        Animated.timing(shakeScale, { toValue: 1, duration: 130, useNativeDriver: true }),
+      ]).start();
+    }
+  }, [isLocked, reduceMotion, shakeScale]);
+
+  const handlePress = useCallback(() => {
+    handleLockedShake();
+    onPress();
+  }, [handleLockedShake, onPress]);
+
   return (
-    <Animated.View style={{ transform: [{ scale: idleScale }] }}>
+    <Animated.View style={{ transform: [{ scale: idleScale }, { scale: shakeScale }] }}>
       <Reanimated.View style={[animatedStyle, { margin }]}>
         <TouchableOpacity
           style={[
@@ -104,7 +130,7 @@ export function GameButton({
               opacity: isLocked ? 0.65 : 1,
             },
           ]}
-          onPress={onPress}
+          onPress={handlePress}
           onPressIn={handlePressIn}
           onPressOut={handlePressOut}
           activeOpacity={0.8}
@@ -272,7 +298,8 @@ const styles = StyleSheet.create({
     borderRadius: SIZES.radiusSm,
   },
   lockBadgeText: {
-    fontSize: 10,
+    // Замок ×1.3 от прежних 10 px (1.5): ребёнок видит замок сразу
+    fontSize: 13,
     fontWeight: 'bold',
     color: APP_THEME.surface,
   },
