@@ -61,6 +61,9 @@ const STUDIED_KEY = '@alphabet_studied_letters';
 const HINT_KEY = '@alphabet_hints_shown';
 const MIN_CELL = 40;
 const MIN_TAP = 44;
+/** Волна D: клеток на странице пагинации «Азбуки» — 12+12+9 при «Все»
+ * (решение владельца 2026-11-10; см. docs/responsive-wave-D-2026-11-10.md). */
+const GRID_PAGE_SIZE = 12;
 const HINT_LETTER_DELAY = 600;
 const HINT_DURATION = 3500;
 const HINT_HALF = 24;
@@ -120,6 +123,28 @@ export default function StudyScreen() {
     [filterType],
   );
 
+  // ─── ПАГИНАЦИЯ СЕТКИ (волна D, решение владельца 2026-11-10) ───
+  // На мобильном телефоне 33 клетки на 320–430 px высоты дают ячейки
+  // 22–25 px с буквами 9–13 px (аудит P1-5) — нечитаемо для 2–7 лет.
+  // Решение: страницы по 12 клеток (12+12+9 при фильтре «Все») с крупными
+  // стрелками ‹ › и точками; планшеты/десктоп показывают все 33 как раньше.
+  const paginateGrid = r.isMobilePhone;
+  const [gridPage, setGridPage] = useState(0);
+  const gridPageCount = paginateGrid
+    ? Math.ceil(filteredAlphabet.length / GRID_PAGE_SIZE)
+    : 1;
+  const safeGridPage = Math.min(gridPage, gridPageCount - 1);
+  const pagedAlphabet = useMemo(
+    () =>
+      paginateGrid
+        ? filteredAlphabet.slice(
+            safeGridPage * GRID_PAGE_SIZE,
+            (safeGridPage + 1) * GRID_PAGE_SIZE,
+          )
+        : filteredAlphabet,
+    [paginateGrid, filteredAlphabet, safeGridPage],
+  );
+
   // ─── РАЗМЕРЫ ──────────────────────────────────────────
   const topBarH = r.s(r.isSmall ? 44 : 52);
   const paddingH = r.padding;
@@ -162,6 +187,8 @@ export default function StudyScreen() {
   // Веб-запас 24 px — страховка от скролла на обычных экранах; на низком
   // экране он сам становится причиной сжатой сетки, поэтому снимается.
   const webSlack = r.isWeb && !tightH ? 24 : 0;
+  // Стрелки-точки пагинации (волна D): высота от резервируется у сетки
+  const pagerH = paginateGrid ? r.s(38) : 0;
   const gridH = Math.max(
     0,
     r.height -
@@ -170,21 +197,27 @@ export default function StudyScreen() {
       paddingV * 2 -
       bannerHeight -
       webSlack -
+      pagerH -
       r.s(8),
   );
 
   // Колонки: базовое число, но если ячейка не проходит по высоте даже в
   // MIN_CELL (телефон в landscape), добавляем колонки — рядов меньше,
   // ячейки крупнее. На обычных экранах базовое число не меняется.
+  // Волна D: на телефоне считаем по СТРАНИЦЕ (12 клеток), а не по всем 33 —
+  // имен ими и выбраны 2 ряда по 6 (см. комментарий пагинации выше).
   const fitGrid = (perRow: number) => {
-    const rowCount = Math.ceil(filteredAlphabet.length / perRow);
+    const rowCount = Math.ceil(pagedAlphabet.length / perRow);
     const cellW = (rightColW - perRow * gap) / perRow;
-    const cellH = (gridH - rowCount * gap) / rowCount;
+    const cellH = (gridH - pagerH - rowCount * gap) / rowCount;
     return { perRow, rows: rowCount, size: Math.min(cellW, cellH) };
   };
-  let gridFit = fitGrid(baseLettersPerRow);
+  let gridFit = paginateGrid ? fitGrid(6) : fitGrid(baseLettersPerRow);
   if (gridFit.size < MIN_CELL) {
-    for (let candidate = baseLettersPerRow + 1; candidate <= 13; candidate++) {
+    // Волна D: при пагинации бежим по колонкам страницы (до 12), иначе — как
+    // раньше до 13 колонок полной сетки
+    const candidateCap = paginateGrid ? pagedAlphabet.length : 13;
+    for (let candidate = baseLettersPerRow + 1; candidate <= candidateCap; candidate++) {
       const next = fitGrid(candidate);
       if (next.size > gridFit.size) gridFit = next;
     }
@@ -961,10 +994,13 @@ export default function StudyScreen() {
     setShowAll(true);
     showAllActiveRef.current = true;
 
+    // Волна D: итерируем СОВПАДАЮЩИЙ фильтр (как раньше — всё требуемое,
+    // теперь — то, что реально видно в сетке), и при пагинации страница
+    // следует за озвучиваемой буквой (12+12+9).
     let idx = 0;
     const showNext = () => {
       if (!showAllActiveRef.current) return;
-      if (idx >= ALPHABET.length) {
+      if (idx >= filteredAlphabet.length) {
         showAllActiveRef.current = false;
         showAllTimerRef.current = null;
         setShowAll(false);
@@ -972,8 +1008,13 @@ export default function StudyScreen() {
         setActiveLetter(null);
         return;
       }
-      const letter = ALPHABET[idx];
+      const letter = filteredAlphabet[idx];
       idx++;
+      // Страница — за буквой: «Показать все» само листает 12+12+9
+      if (paginateGrid) {
+        const listIdx = filteredAlphabet.indexOf(letter);
+        if (listIdx >= 0) setGridPage(Math.floor(listIdx / GRID_PAGE_SIZE));
+      }
       activeLetterRef.current = letter;
       setActiveLetter(letter);
       presentLetter(letter, variantIndicesRef.current[letter] ?? 0);
@@ -981,7 +1022,14 @@ export default function StudyScreen() {
     };
 
     showAllTimerRef.current = setTimeout(showNext, 400);
-  }, [showAll, stopShowAll, presentLetter, hideWelcome]);
+  }, [
+    showAll,
+    stopShowAll,
+    presentLetter,
+    hideWelcome,
+    filteredAlphabet,
+    paginateGrid,
+  ]);
 
   const handleVariantPress = useCallback(() => {
     hideWelcome();
@@ -1220,6 +1268,9 @@ export default function StudyScreen() {
                 value={filterType}
                 onChange={(key) => {
                   hideWelcome();
+                  // Волна D: смена фильтра — всегда первая страница (старая
+                  // «страница 2» при «Гласные» могла остаться несуществующей)
+                  setGridPage(0);
                   setFilterType(key);
                 }}
                 paddingH={0}
@@ -1306,7 +1357,7 @@ export default function StudyScreen() {
 
               <View style={[styles.lettersColumn, { flex: gridRatio }]}>
                 <View ref={gridRef} style={styles.grid}>
-                  {filteredAlphabet.map((letter, index) => {
+                  {pagedAlphabet.map((letter, index) => {
                     const hasVideo = !!VIDEO_MAP[letter];
                     const isActive = activeLetter === letter;
                     const showVideo = hasVideo && playingLetter === letter;
@@ -1341,6 +1392,51 @@ export default function StudyScreen() {
                     );
                   })}
                 </View>
+                {/* Пагинация «Азбуки» (волна D): ‹ › по страницам + точки.
+                    Крупные тап-зоны (≥ 44), текста нет — ребёнок 2–7 лет. */}
+                {paginateGrid && (
+                  <View style={styles.gridPager}>
+                    <TouchableOpacity
+                      onPress={() => setGridPage((p) => Math.max(0, p - 1))}
+                      disabled={safeGridPage === 0}
+                      style={[styles.gridPagerArrow, safeGridPage === 0 && styles.gridPagerDisabled]}
+                      activeOpacity={0.7}
+                      hitSlop={MIN_TAP / 2}
+                      accessibilityRole="button"
+                      accessibilityLabel="Предыдущая страница букв"
+                    >
+                      <Text style={styles.gridPagerArrowText}>‹</Text>
+                    </TouchableOpacity>
+
+                    <View style={styles.gridPagerDots}>
+                      {Array.from({ length: gridPageCount }, (_, i) => (
+                        <View
+                          key={i}
+                          style={[
+                            styles.gridPagerDot,
+                            i === safeGridPage && styles.gridPagerDotActive,
+                          ]}
+                        />
+                      ))}
+                    </View>
+
+                    <TouchableOpacity
+                      onPress={() =>
+                        setGridPage((p) => Math.min(gridPageCount - 1, p + 1))
+                      }
+                      disabled={safeGridPage >= gridPageCount - 1}
+                      style={[
+                        styles.gridPagerArrow,
+                        safeGridPage >= gridPageCount - 1 && styles.gridPagerDisabled,
+                      ]}
+                      activeOpacity={0.7}
+                      accessibilityRole="button"
+                      accessibilityLabel="Следующая страница букв"
+                    >
+                      <Text style={styles.gridPagerArrowText}>›</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
               </View>
             </View>
           </View>
@@ -1458,6 +1554,49 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     position: 'relative',
+  },
+  // Пагинация «Азбуки» (волна D): ‹ точки › — крупные тап-зоны, без текста
+  gridPager: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 18,
+    height: 38,
+    marginTop: 2,
+  },
+  gridPagerArrow: {
+    width: 44,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: SIZES.radiusRound,
+    backgroundColor: APP_THEME.surface,
+    ...SIZES.shadowSm,
+  },
+  gridPagerArrowText: {
+    fontSize: 26,
+    fontWeight: 'bold',
+    color: APP_THEME.textPrimary,
+    marginTop: -2,
+  },
+  gridPagerDisabled: {
+    opacity: 0.35,
+  },
+  gridPagerDots: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  gridPagerDot: {
+    width: 10,
+    height: 10,
+    borderRadius: SIZES.radiusRound,
+    backgroundColor: APP_THEME.surface,
+  },
+  gridPagerDotActive: {
+    backgroundColor: APP_THEME.accentViolet,
+    width: 14,
+    height: 14,
   },
   flyingStar: {
     position: 'absolute',
