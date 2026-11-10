@@ -9,6 +9,7 @@ import {
 } from '../utils/voiceSequence';
 import { SIZES } from '../utils/sharedStyles';
 import { APP_THEME } from '../utils/theme';
+import { useResponsive, isPhoneRole } from '../utils/responsive';
 
 import {
   Modal,
@@ -18,6 +19,7 @@ import {
   StyleSheet,
   Animated,
   ActivityIndicator,
+  ScrollView,
 } from 'react-native';
 import {
   STAR_UNLOCK_COST,
@@ -64,6 +66,8 @@ export default function PremiumLockModal({
   const [busy, setBusy] = useState(false);
   /** Синхронный двойник busy: state обновляется не сразу, двойной тап проскакивал. */
   const busyRef = useRef(false);
+  const r = useResponsive();
+  const isPhone = isPhoneRole(r.width, r.height, r.isTablet);
 
   const canAfford = currentStars >= STAR_UNLOCK_COST;
 
@@ -196,76 +200,113 @@ export default function PremiumLockModal({
     }
   };
 
+  // Контент модалки: общий для телефона (full-screen, в скролле) и остальных
+  // (центрированная карточка). Развёрнут — без вложенной зависимости от роли.
+  const content = (
+    <>
+      <Text style={styles.lockEmoji}>🔒</Text>
+      <Text style={styles.title}>Игра закрыта</Text>
+      <Text style={styles.subtitle}>
+        «{gameTitle}» — премиум-игра.{'\n'}
+        Открой её на время — выбери способ:
+      </Text>
+      {/* Кнопка 1: Открыть за звёзды — крупный выход (мин 48 px высоты) */}
+      <TouchableOpacity
+        style={[styles.optionButton, styles.starOption, !canAfford && styles.optionDisabled]}
+        onPress={handleUnlockWithStars}
+        disabled={!canAfford || busy}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: !canAfford || busy }}
+        accessibilityLabel={
+          canAfford
+            ? `Открыть игру «${gameTitle}» за ${STAR_UNLOCK_COST} звёзд, у тебя ${currentStars}`
+            : `Нужно ${STAR_UNLOCK_COST} звёзд, у тебя ${currentStars} — пока не хватает`
+        }
+      >
+        <Text style={styles.optionEmoji}>⭐</Text>
+        <View style={styles.optionTextWrap}>
+          <Text style={[styles.optionTitle, styles.optionTitleOnYellow]}>
+            Открыть за {STAR_UNLOCK_COST} ⭐
+          </Text>
+          <Text style={[styles.optionSubtitle, styles.optionSubtitleOnYellow]}>
+            {canAfford
+              ? `На ${STAR_UNLOCK_DAYS} дня · у тебя ${currentStars} ⭐`
+              : `Нужно ${STAR_UNLOCK_COST} ⭐ · у тебя ${currentStars}`}
+          </Text>
+        </View>
+      </TouchableOpacity>
+
+      {/* Кнопка 2: Посмотреть видео */}
+      <TouchableOpacity
+        style={[styles.optionButton, styles.adOption]}
+        onPress={handleWatchAd}
+        disabled={busy}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: busy }}
+        accessibilityLabel={`Посмотреть видео и открыть игру «${gameTitle}» на ${AD_UNLOCK_DAYS} день`}
+      >
+        {busy ? (
+          <ActivityIndicator color={APP_THEME.surface} style={{ marginRight: 14 }} />
+        ) : (
+          <Text style={styles.optionEmoji}>🎬</Text>
+        )}
+        <View style={styles.optionTextWrap}>
+          <Text style={styles.optionTitle}>Посмотреть видео</Text>
+          <Text style={styles.optionSubtitle}>Открыть на {AD_UNLOCK_DAYS} день</Text>
+        </View>
+      </TouchableOpacity>
+
+      {/* Кнопка "Позже" — крупный выход (мин 48 px высоты) */}
+      <TouchableOpacity
+        style={styles.cancelButton}
+        onPress={onClose}
+        disabled={busy}
+        activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel="Закрыть и вернуться в меню"
+      >
+        <Text style={styles.cancelText}>Позже</Text>
+      </TouchableOpacity>
+    </>
+  );
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <View style={styles.card}>
-          <Text style={styles.lockEmoji}>🔒</Text>
-          <Text style={styles.title}>Игра закрыта</Text>
-          <Text style={styles.subtitle}>
-            «{gameTitle}» — премиум-игра.{'\n'}
-            Открой её на время — выбери способ:
-          </Text>
-
-          {/* Кнопка 1: Открыть за звёзды */}
-          <TouchableOpacity
-            style={[styles.optionButton, styles.starOption, !canAfford && styles.optionDisabled]}
-            onPress={handleUnlockWithStars}
-            disabled={!canAfford || busy}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !canAfford || busy }}
-            accessibilityLabel={
-              canAfford
-                ? `Открыть игру «${gameTitle}» за ${STAR_UNLOCK_COST} звёзд, у тебя ${currentStars}`
-                : `Нужно ${STAR_UNLOCK_COST} звёзд, у тебя ${currentStars} — пока не хватает`
-            }
-          >
-            <Text style={styles.optionEmoji}>⭐</Text>
-            <View style={styles.optionTextWrap}>
-              <Text style={[styles.optionTitle, styles.optionTitleOnYellow]}>
-                Открыть за {STAR_UNLOCK_COST} ⭐
-              </Text>
-              <Text style={[styles.optionSubtitle, styles.optionSubtitleOnYellow]}>
-                {canAfford
-                  ? `На ${STAR_UNLOCK_DAYS} дня · у тебя ${currentStars} ⭐`
-                  : `Нужно ${STAR_UNLOCK_COST} ⭐ · у тебя ${currentStars}`}
-              </Text>
-            </View>
-          </TouchableOpacity>
-
-          {/* Кнопка 2: Посмотреть видео */}
-          <TouchableOpacity
-            style={[styles.optionButton, styles.adOption]}
-            onPress={handleWatchAd}
-            disabled={busy}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: busy }}
-            accessibilityLabel={`Посмотреть видео и открыть игру «${gameTitle}» на ${AD_UNLOCK_DAYS} день`}
-          >
-            {busy ? (
-              <ActivityIndicator color={APP_THEME.surface} style={{ marginRight: 14 }} />
-            ) : (
-              <Text style={styles.optionEmoji}>🎬</Text>
-            )}
-            <View style={styles.optionTextWrap}>
-              <Text style={styles.optionTitle}>Посмотреть видео</Text>
-              <Text style={styles.optionSubtitle}>Открыть на {AD_UNLOCK_DAYS} день</Text>
-            </View>
-          </TouchableOpacity>
-
-          {/* Кнопка "Позже" — тап-зона не меньше 44 px */}
-          <TouchableOpacity
-            style={styles.cancelButton}
-            onPress={onClose}
-            disabled={busy}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel="Закрыть и вернуться в меню"
-          >
-            <Text style={styles.cancelText}>Позже</Text>
-          </TouchableOpacity>
+      {/* Телефонная роль: модалка full-screen (карточка 460×~440 при высоте окна
+          320 обрезала верх/низ на 61 px — кнопка «Позже» была недоступна);
+          фон непрозрачный surface, ✕ в правом верхнем углу + большая «Позже»
+          внизу. Планшет/десктоп — прежняя центрированная карточка (не тронута). */}
+      <View style={[styles.overlay, isPhone && styles.overlayPhone]}>
+        <View style={[styles.card, isPhone && styles.cardPhone]}>
+          {isPhone && (
+            <TouchableOpacity
+              style={styles.closeX}
+              onPress={onClose}
+              disabled={busy}
+              activeOpacity={0.7}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Закрыть"
+            >
+              <Text style={styles.closeXText}>✕</Text>
+            </TouchableOpacity>
+          )}
+          {/* Телефон: контент в скролле — короткий по центру, длинный скроллится.
+              Планшет/десктоп: прежняя непрерывная карточка. */}
+          {isPhone ? (
+            <ScrollView
+              style={styles.contentScroll}
+              contentContainerStyle={styles.contentPhone}
+              showsVerticalScrollIndicator={false}
+              alwaysBounceVertical={false}
+            >
+              {content}
+            </ScrollView>
+          ) : (
+            content
+          )}
         </View>
       </View>
     </Modal>
@@ -280,6 +321,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 24,
   },
+  // Телефон: full-screen — фон без паддингов, карточка на всю площадь
+  // (непрозрачный surface — MusicButton/меню под ней не видны, R3/R10)
+  overlayPhone: {
+    padding: 0,
+    backgroundColor: APP_THEME.surface,
+  },
   card: {
     width: '100%',
     maxWidth: 460,
@@ -290,6 +337,45 @@ const styles = StyleSheet.create({
     borderWidth: 4,
     borderColor: APP_THEME.accentGold,
     ...SIZES.shadowXl,
+  },
+  cardPhone: {
+    // Full-screen: без скруглений/рамки/тени, иначе рамка рисует «свисающие» края
+    height: '100%',
+    maxWidth: undefined,
+    borderRadius: 0,
+    borderWidth: 0,
+    boxShadow: [],
+  },
+  // ✕ на full-screen — 44×44, правый верхний угол (заголовок ниже, не под ней)
+  closeX: {
+    position: 'absolute',
+    top: SIZES.paddingMd + 4,
+    right: SIZES.paddingMd,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: APP_THEME.surfaceMuted,
+    zIndex: 10,
+  },
+  closeXText: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: APP_THEME.textSecondary,
+  },
+  contentScroll: {
+    width: '100%',
+    height: '100%',
+  },
+  // Короткий контент по центру, длинный — со скроллом (R6)
+  contentPhone: {
+    width: '100%',
+    minWidth: '100%',
+    minHeight: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: SIZES.paddingLg,
   },
   lockEmoji: { fontSize: 56, marginBottom: 4 },
   title: {
@@ -310,6 +396,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     width: '100%',
+    minHeight: 48,
     paddingHorizontal: 18,
     paddingVertical: 14,
     borderRadius: 18,
@@ -354,7 +441,7 @@ const styles = StyleSheet.create({
 
   cancelButton: {
     marginTop: SIZES.paddingXs,
-    minHeight: 44,
+    minHeight: 48,
     minWidth: 120,
     justifyContent: 'center',
     alignItems: 'center',

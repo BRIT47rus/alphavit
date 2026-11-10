@@ -22,6 +22,17 @@ export function hitSlopFor(cellSize: number, gap: number, minTarget = 44): numbe
   return Math.max(0, Math.min(needed, halfGap));
 }
 
+/**
+ * Роль «телефон» по геометрии окна: короткая сторона ≤ 600 и ширина < 1024 —
+ * ландшафтные телефоны (568×320…932×430) на вебе имеют ширину 600–932, простого
+ * порога по ширине недостаточно. Планшет по isTablet исключён (натив), десктоп
+ * — по ширине < 1024 не входит. Общий предикат главного меню (раскладка
+ * категорий) и модалок (PremiumLockModal/KidAlertHost full-screen) — не дублировать.
+ */
+export function isPhoneRole(width: number, height: number, isTablet: boolean): boolean {
+  return !isTablet && Math.min(width, height) <= 600 && width < 1024;
+}
+
 export type Responsive = {
   // Размеры экрана
   width: number;

@@ -32,7 +32,7 @@ import { playActionSound, stopActionSound } from '../utils/sounds';
 import { getActionAudioDuration } from '../utils/actionAudio';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { hasUserGesture } from '../utils/firstGesture';
-import { useResponsive } from '../utils/responsive';
+import { useResponsive, isPhoneRole } from '../utils/responsive';
 import { addStars, getStars, updateStreak, getBestScores, BestScores } from '../utils/storage';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
@@ -850,9 +850,9 @@ export default function HomeScreen() {
   );
 
   // ─── Раскладка категорий на телефоне («категории горизонтально») ─────
-  // Телефонная роль (по геометрии, как r.isMobilePhone/ревизии): короткая
-  // сторона ≤ 600 и ширина < 1024 — ландшафтные телефоны (568×320…932×430)
-  // на вебе имеют ширину 600–932, порог по r.width < 768 их НЕ покрывает.
+  // Роль «телефон» — общий предикат isPhoneRole (responsive.ts): короткая
+  // сторона ≤ 600 и ширина < 1024 (ландшафтные телефоны 568×320…932×430
+  // на вебе имеют ширину 600–932, порог по r.width < 768 их НЕ покрывал).
   // Здесь та же логика подбора, что у сетки игр (gamesSizing): перебираем
   // число колонок и выбираем раскладку, где карточки заполняют измеренную
   // площадь при горизонтальной пропорции (шире, чем выше).
@@ -860,7 +860,7 @@ export default function HomeScreen() {
   // Ни один кандидат не проходит по минимумам → null → fallback на гибкую
   // раскладку (flex 2×2 = «максимально возможные» карточки, как было).
   const categorySizing = useMemo(() => {
-    if (r.isTablet || Math.min(r.width, r.height) > 600 || r.width >= 1024) {
+    if (isPhoneRole(r.width, r.height, r.isTablet)) {
       return null; // планшет/десктоп — гибкая 2×2
     }
     const count = menuEntries.length;

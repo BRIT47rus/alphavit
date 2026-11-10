@@ -11,6 +11,7 @@ import {
 import { useReduceMotion } from '../utils/motion';
 import { APP_THEME } from '../utils/theme';
 import { SIZES } from '../utils/sharedStyles';
+import { useResponsive, isPhoneRole } from '../utils/responsive';
 
 /**
  * Показ детских диалогов (`showKidAlert`) поверх любого экрана.
@@ -23,6 +24,8 @@ export default function KidAlertHost() {
     getKidAlertSnapshot,
   );
   const reduceMotion = useReduceMotion();
+  const r = useResponsive();
+  const isPhone = isPhoneRole(r.width, r.height, r.isTablet);
 
   // Ребёнок не читает — заголовок и текст озвучиваются при открытии.
   // С voiceKeys — записи из assets/audio/actions/ (склейка playVoiceSequence):
@@ -59,11 +62,18 @@ export default function KidAlertHost() {
       animationType={reduceMotion ? 'none' : 'fade'}
       onRequestClose={dismissKidAlert}
     >
-      <View style={styles.backdrop}>
-        <View style={styles.card} accessibilityViewIsModal accessibilityRole="alert">
+      {/* Телефонная роль: диалог full-screen — карточка 440×~200+ на высоте
+          окна 320 с центрированием не наезжала, но длинные тексты («Мало
+          звёзд…»)+кнопки рисковали краем; та же логика, что PremiumLockModal */}
+      <View style={[styles.backdrop, isPhone && styles.backdropPhone]}>
+        <View
+          style={[styles.card, isPhone && styles.cardPhone]}
+          accessibilityViewIsModal
+          accessibilityRole="alert"
+        >
           <Text style={styles.title}>{request.title}</Text>
           {request.message ? <Text style={styles.message}>{request.message}</Text> : null}
-          <View style={styles.actions}>
+          <View style={[styles.actions, isPhone && styles.actionsPhone]}>
             {request.actions.map((action, index) => (
               <Pressable
                 key={`${action.text}-${index}`}
@@ -99,6 +109,11 @@ const styles = StyleSheet.create({
     padding: 24,
     backgroundColor: APP_THEME.overlayDeep,
   },
+  // Телефон: фон без паддингов (диалог на весь экран — R3/R10: непрозрачный
+  // тёмный фон перекрывает музыку/шапку экрана под ним)
+  backdropPhone: {
+    padding: 0,
+  },
   card: {
     width: '100%',
     maxWidth: 440,
@@ -108,6 +123,14 @@ const styles = StyleSheet.create({
     borderRadius: SIZES.radiusXl,
     backgroundColor: APP_THEME.surface,
     ...SIZES.shadowXl,
+  },
+  cardPhone: {
+    // Full-screen: без скруглений/тени, контент по центру, отступы краёв
+    height: '100%',
+    borderRadius: 0,
+    justifyContent: 'center',
+    paddingHorizontal: SIZES.paddingLg,
+    boxShadow: [],
   },
   title: {
     fontSize: 24,
@@ -127,6 +150,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     gap: 12,
+  },
+  // Телефон: узкие экраны — кнопки могут не делить ряд (132×2 + 12 на 240 px)
+  actionsPhone: {
+    flexWrap: 'wrap',
   },
   button: {
     minWidth: 132,
