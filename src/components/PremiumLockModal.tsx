@@ -341,9 +341,12 @@ const styles = StyleSheet.create({
     ...SIZES.shadowXl,
   },
   cardPhone: {
-    // Full-screen: без скруглений/рамки/тени, иначе рамка рисует «свисающие» края
+    // Full-screen: без скруглений/рамки/тени/пасдингов карточки (контент сам
+    // держит отступы) — иначе padding 24×2 съедал 48 px высоты и «Позже»
+    // вылезала за нижний край на 568×320
     height: '100%',
     maxWidth: undefined,
+    padding: 0,
     borderRadius: 0,
     borderWidth: 0,
     boxShadow: [],
@@ -370,26 +373,28 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  // Короткий контент по центру, длинный — со скроллом (R6)
+  // Короткий контент по центру, длинный — со скроллом (R6): height 100% +
+  // центр; если контент выше — контейнер растянется по контенту и скроллится
   contentPhone: {
     width: '100%',
-    minWidth: '100%',
     minHeight: '100%',
     justifyContent: 'center',
     alignItems: 'center',
+    paddingVertical: SIZES.paddingSm,
     paddingHorizontal: SIZES.paddingLg,
+    overflow: 'visible',
   },
   lockEmoji: { fontSize: 56, marginBottom: 4 },
   // Телефон: полный контент должен влезать в высоту 320 — компактные размеры
   // (скролл остаётся подстраховкой для самых тесных экранов/крупных шрифтов)
-  lockEmojiPhone: { fontSize: 44, marginBottom: 2 },
+  lockEmojiPhone: { fontSize: 40, marginBottom: 0 },
   titlePhone: { fontSize: 20, marginBottom: 4 },
   subtitlePhone: {
     fontSize: 13,
     lineHeight: 18,
     marginBottom: 12,
   },
-  optionEmojiPhone: { fontSize: 26, marginRight: 10 },
+  optionEmojiPhone: { fontSize: 24, marginRight: 10 },
   title: {
     fontSize: 24,
     fontWeight: 'bold',
@@ -417,9 +422,9 @@ const styles = StyleSheet.create({
   },
   optionButtonPhone: {
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 8,
     minHeight: 48,
-    marginBottom: 10,
+    marginBottom: 8,
   },
   starOption: {
     backgroundColor: APP_THEME.accentYellow,
