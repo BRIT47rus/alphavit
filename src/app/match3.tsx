@@ -320,8 +320,14 @@ export default function Match3Screen() {
   const cellGap = r.isSmall ? 2 : 4;
 
   const cellEmojiSize = Math.floor((cellSize - cellGap * 2) * 0.62);
-  // Шесть карточек «Собрано» (было 5): на телефоне/планшете пониже, чтобы ряд не вылез за экран
-  const collectCardH = r.isSmall ? r.s(30) : r.isTablet ? r.s(50) : r.s(36);
+  // Шесть карточек «Собрано» (было 5): на телефоне/планшете пониже, чтобы ряд не вылез за экран.
+  // Волна D3: на широких экранах (≥1000) тап-зону карточки держим ≥ 44 px.
+  const collectCardH =
+    r.width >= 1000
+      ? Math.max(r.s(r.isTablet ? 50 : 36), 44)
+      : r.isSmall
+        ? r.s(30)
+        : r.s(r.isTablet ? 50 : 36);
   const collectEmojiSize = r.s(r.isSmall ? 16 : r.isTablet ? 32 : 24);
   const collectLetterSize = r.s(r.isSmall ? 13 : r.isTablet ? 26 : 20);
 
@@ -330,7 +336,9 @@ export default function Match3Screen() {
   const progressCircleSize = r.s(r.isSmall ? 54 : r.isTablet ? 100 : 70);
   const progressValueSize = r.s(r.isSmall ? 18 : r.isTablet ? 36 : 26);
   const progressTotalSize = r.s(r.isSmall ? 8 : 10);
-  const shuffleBtnH = r.s(r.isSmall ? 42 : r.isTablet ? 70 : 56);
+  // Кнопки правой панели: волна D2/D3 — на веб-масштабе 0.85 (телефон) высота
+  // падала ниже 44 px (аудит P2-5) — зажимаем тап-зону снизу.
+  const shuffleBtnH = Math.max(44, r.s(r.isSmall ? 42 : r.isTablet ? 70 : 56));
   const shuffleIconSize = r.s(r.isSmall ? 18 : 26);
   const shuffleLabelSize = r.s(r.isSmall ? 9 : 11);
 
@@ -340,7 +348,7 @@ export default function Match3Screen() {
   const hintTextSize = r.s(r.isSmall ? 11 : 14);
 
   // Кнопки переключения режима (задача 1): иконка над подписью, крупная зона тапа
-  const modeBtnH = r.s(r.isSmall ? 48 : r.isTablet ? 56 : 44);
+  const modeBtnH = Math.max(44, r.s(r.isSmall ? 48 : r.isTablet ? 56 : 44));
   const modeIconSize = r.s(r.isSmall ? 20 : r.isTablet ? 26 : 22);
   const modeLabelSize = r.s(r.isSmall ? 12 : r.isTablet ? 14 : 12);
 

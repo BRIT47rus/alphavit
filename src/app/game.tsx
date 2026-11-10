@@ -574,7 +574,10 @@ export default function GameScreen() {
   const availW = r.width - optionsPadding;
   const availH = r.height - topBarH - r.s(60);
   const buttonByW = (availW - optionsGap * 3) / 4;
-  const buttonByH = availH * 0.75;
+  // Волна D3: варианты — главный контент, занимают больше доступной высоты
+  // (было 0.75; на планшетном портрете варианты были 105×105 в пустоте —
+  // теперь растут по высоте, ограничение 240 сохранено: «не арбуз»)
+  const buttonByH = availH * 0.85;
   const buttonSize = Math.max(60, Math.min(buttonByW, buttonByH, 240));
   const buttonFont = Math.floor(buttonSize * 0.55);
 
