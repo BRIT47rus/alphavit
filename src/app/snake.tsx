@@ -961,12 +961,11 @@ export default function SnakeScreen() {
                 const totalLvl = await addStars(3);
                 setStars(totalLvl);
                 setBonusModal('level');
-                // 2026-11-03 (D3-3): записи «Уровень N! Сложнее слова!» НЕТ —
-                // в actions/ есть только uroven.mp3 («Уровень», без номера и
-                // без второй части), поэтому уровень проходит молча + DEV-варн.
-                // Нужны uroven2.mp3 / uroven3.mp3 — тогда одна строка ниже
-                // заменится на playActionSound(`uroven${nextLevel}`).
-                reportMissingVoice('action', `uroven${nextLevel}`);
+                // 2026-11-10: записи владельца uroven2/uroven3 («Уровень два/три!»)
+                // подключены; нет записи — тишина + DEV-репорт (политика змейки)
+                void playActionSound(`uroven${nextLevel}`).then((played) => {
+                  if (!played) reportMissingVoice('action', `uroven${nextLevel}`);
+                });
               } else {
                 const totalBonus = await addStars(WORDS_BONUS_STARS);
                 setStars(totalBonus);

@@ -810,10 +810,12 @@ export default function BuildWordScreen() {
       const p = roundRef.current.placed[slotIndex];
       resetIdleTimer();
       if (!p) {
-        // Пустой слот: только озвучка, ничего не заполняет.
-        // Записей с номерами слотов нет — тишина + DEV-репорт (A6), не выдумываем.
+        // Пустой слот: только озвучка номера записи (slot1..3, 2026-11-10),
+        // ничего не заполняет. Нет записи — тишина + DEV-репорт (A6).
         Speech.stop();
-        reportMissingVoice('action', `slot${slotIndex + 1}`);
+        void playActionSound(`slot${slotIndex + 1}`).then((played) => {
+          if (!played) reportMissingVoice('action', `slot${slotIndex + 1}`);
+        });
         return;
       }
       playSfx('click');

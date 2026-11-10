@@ -21,7 +21,10 @@
 // memory / zaitsev-cubes записей нет — тишина (Total 114, ffprobe 2026-11-09).
 // 2026-11-10: +risovalkazakrita («Рисовалка закрыта…», ffprobe 3.360 → 3400),
 // −premiumzakrytaobvedibukvu (файл со старым названием остался на диске,
-// из карты убран) — итого 114.
+// из карты убран), −risuipalcem (сирота «рисуй пальцем», файл удалён),
+// +slot1/slot2/slot3/uroven2/uroven3 (записи владельца, build-word/snake),
+// −slot/uroven (сироты без номеров, файлы удалены),
+// −nazad (ключ без использования, файл на диске) — итого 116.
 // Раньше эти фразы озвучивались TTS в экранах.
 //
 // Ключ — имя файла без .mp3. Исключение: 'propuskaem slovo' —
@@ -91,7 +94,6 @@ export const ACTION_AUDIO: Record<string, number> = {
   'najminabolshuyubombu': require('../../assets/audio/actions/najminabolshuyubombu.mp3'),
   'najminakartinu': require('../../assets/audio/actions/najminakartinu.mp3'),
   'narisui': require('../../assets/audio/actions/narisui.mp3'),
-  'nazad': require('../../assets/audio/actions/nazad.mp3'),
   'nazhmisyuda': require('../../assets/audio/actions/nazhmisyuda.mp3'), // подсказка «куда нажимать» (1.3)
   'netak': require('../../assets/audio/actions/netak.mp3'),
   'neveroyatno': require('../../assets/audio/actions/neveroyatno.mp3'),
@@ -128,7 +130,9 @@ export const ACTION_AUDIO: Record<string, number> = {
   'reklamanedostupnapoprobuypozzhe': require('../../assets/audio/actions/reklamanedostupnapoprobuypozzhe.mp3'),
   'risovalka': require('../../assets/audio/actions/risovalka.mp3'), // название игры «Рисовалка»
   'risovalkazakrita': require('../../assets/audio/actions/risovalkazakrita.mp3'), // «Рисовалка закрыта…» (PremiumLockModal; заменил premiumzakrytaobvedibukvu — 2026-11-10)
-  'slot': require('../../assets/audio/actions/slot.mp3'),
+  'slot1': require('../../assets/audio/actions/slot1.mp3'), // «Слот один» (build-word, пустой слот)
+  'slot2': require('../../assets/audio/actions/slot2.mp3'),
+  'slot3': require('../../assets/audio/actions/slot3.mp3'),
   'shariki': require('../../assets/audio/actions/shariki.mp3'), // название игры «Шарики»
   'sneg': require('../../assets/audio/actions/sneg.mp3'),
   'soberikartinku': require('../../assets/audio/actions/soberikartinku.mp3'),
@@ -149,7 +153,8 @@ export const ACTION_AUDIO: Record<string, number> = {
   'umnizavsebukvisobranu': require('../../assets/audio/actions/umnizavsebukvisobranu.mp3'),
   'uratiugadaldesyatslov': require('../../assets/audio/actions/uratiugadaldesyatslov.mp3'),
   'uratyviuchilvsebukvu': require('../../assets/audio/actions/uratyviuchilvsebukvu.mp3'),
-  'uroven': require('../../assets/audio/actions/uroven.mp3'),
+  'uroven2': require('../../assets/audio/actions/uroven2.mp3'), // «Уровень два!» (snake)
+  'uroven3': require('../../assets/audio/actions/uroven3.mp3'), // «Уровень три!» (snake)
   'vidionedosmotreno': require('../../assets/audio/actions/vidionedosmotreno.mp3'),
   'votetoda': require('../../assets/audio/actions/votetoda.mp3'),
   'votetodaesheodnazvezda': require('../../assets/audio/actions/votetodaesheodnazvezda.mp3'),
@@ -257,7 +262,9 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'reklamanedostupnapoprobuypozzhe': 2650, // 2.640
   'risovalka': 1150, // 1.120
   'risovalkazakrita': 3400, // 3.360 (ffprobe 2026-11-10, «Рисовалка закрыта…»)
-  'slot': 800, // 0.800
+  'slot1': 1300, // 1.280
+  'slot2': 1300, // 1.280
+  'slot3': 1200, // 1.200
   'shariki': 900, // 0.880
   'sneg': 800, // 0.800
   'soberikartinku': 1400, // 1.360
@@ -278,7 +285,8 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'umnizavsebukvisobranu': 2600, // 2.560
   'uratiugadaldesyatslov': 2800, // 2.800
   'uratyviuchilvsebukvu': 3000, // 2.960
-  'uroven': 800, // 0.800
+  'uroven2': 2650, // 2.640 (ffprobe 2026-11-10)
+  'uroven3': 2800, // 2.800
   'vidionedosmotreno': 4600, // 4.560
   'votetoda': 1550, // 1.520
   'votetodaesheodnazvezda': 2900, // 2.880
