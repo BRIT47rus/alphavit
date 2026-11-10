@@ -88,24 +88,29 @@ export default function MemoryScreen() {
 
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
-  const topBarH = r.s(r.isSmall ? 44 : 52);
+  // Волна D3: компактные панели раньше включались только нативному
+  // `isSmall` (shortest < 360). На вебе/крупных телефонах (`isMobilePhone`)
+  // панели были «взрослыми» и не влезали по высоте (аудит P2-4: «Начать
+  // заново» под складкой вплоть до 932×430). Теперь телефон по геометрии.
+  const isPhone = r.isSmall || r.isMobilePhone;
+  const topBarH = r.s(isPhone ? 44 : 52);
   // Строка-подсказка «Найди пары!» (5.6). Ребёнок не читает — текст дублирует
-  // голос задания; на маленьком экране и при «Уменьшить движение» не рендерим,
+  // голос задания; на телефоне и при «Уменьшить движение» не рендерим,
   // освободившиеся пиксели достаются сетке (аудит P3-8)
-  const hintRowShown = !r.isSmall && !reduceMotion;
+  const hintRowShown = !isPhone && !reduceMotion;
   const hintH = hintRowShown ? r.s(20) : 0;
 
   // На планшете панели ужимаются, чтобы отдать место сетке
   // (в портрете карточки вырастают с ~62 до ~100 px — аудит P1-1, минимальная версия)
-  const panelW = r.isSmall ? r.s(78) : r.s(110);
+  const panelW = isPhone ? r.s(78) : r.s(110);
   const colGap = r.s(8);
 
   const availW = r.width - panelW * 2 - paddingH * 2 - colGap * 2;
   const availH = r.height - topBarH - hintH - r.s(8);
 
   // Gap между карточками увеличен, чтобы сетка «дышала» (задача 5.5);
-  // на маленьких телефонах — компактнее, чтобы карточки не съёжились
-  const gap = r.isSmall ? 6 : 10;
+  // на телефонах — компактнее, чтобы карточки не съёжились
+  const gap = isPhone ? 6 : 10;
   const cardByW = (availW - gap * (COLS - 1)) / COLS;
   const cardByH = (availH - gap * (ROWS - 1)) / ROWS;
   // Узкое окно: сетка не влезает по ширине даже в 40 px — считаем честно
@@ -118,32 +123,32 @@ export default function MemoryScreen() {
   // Мягкое «детское» скругление ~20% размера карточки (задача 5.3)
   const cardRadius = Math.round(cardSize * 0.2);
 
-  const panelTitleSize = r.s(r.isSmall ? 9 : 12);
+  const panelTitleSize = r.s(isPhone ? 9 : 12);
 
-  const collectSize = r.isSmall ? (panelW - r.s(10)) / 2 : (panelW - r.s(14)) / 2;
-  const collectEmojiSize = r.s(r.isSmall ? 14 : r.isTablet ? 32 : 24);
-  const collectQuestionSize = r.s(r.isSmall ? 12 : r.isTablet ? 20 : 16);
+  const collectSize = isPhone ? (panelW - r.s(10)) / 2 : (panelW - r.s(14)) / 2;
+  const collectEmojiSize = r.s(isPhone ? 14 : r.isTablet ? 32 : 24);
+  const collectQuestionSize = r.s(isPhone ? 12 : r.isTablet ? 20 : 16);
 
-  const pairsCircleSize = r.s(r.isSmall ? 50 : r.isTablet ? 110 : 82);
-  const pairsValueSize = r.s(r.isSmall ? 16 : r.isTablet ? 38 : 28);
-  const pairsTotalSize = r.s(r.isSmall ? 8 : 11);
-  const statH = r.s(r.isSmall ? 18 : r.isTablet ? 30 : 24);
+  const pairsCircleSize = r.s(isPhone ? 50 : r.isTablet ? 110 : 82);
+  const pairsValueSize = r.s(isPhone ? 16 : r.isTablet ? 38 : 28);
+  const pairsTotalSize = r.s(isPhone ? 8 : 11);
+  const statH = r.s(isPhone ? 18 : r.isTablet ? 30 : 24);
   // Счётчики крупнее: подписи убраны (B3), эмодзи и цифры выросли
   // Мелкие подписи 8–10 px не читались — смысл перенесён в accessibilityLabel
-  const statValueSize = r.s(r.isSmall ? 12 : r.isTablet ? 20 : 16) + 4;
+  const statValueSize = r.s(isPhone ? 12 : r.isTablet ? 20 : 16) + 4;
   // Переключатель режима (задача 1) — по образцу match3
-  const modeBtnH = r.s(r.isSmall ? 28 : r.isTablet ? 46 : 36);
-  const modeIconSize = r.s(r.isSmall ? 12 : r.isTablet ? 20 : 16);
-  const modeLabelSize = r.s(r.isSmall ? 10 : r.isTablet ? 14 : 12);
-  const restartIconSize = r.s(r.isSmall ? 14 : 20);
-  const restartLabelSize = r.s(r.isSmall ? 8 : 11);
-  const restartBtnH = r.s(r.isSmall ? 30 : r.isTablet ? 50 : 40);
+  const modeBtnH = r.s(isPhone ? 28 : r.isTablet ? 46 : 36);
+  const modeIconSize = r.s(isPhone ? 12 : r.isTablet ? 20 : 16);
+  const modeLabelSize = r.s(isPhone ? 10 : r.isTablet ? 14 : 12);
+  const restartIconSize = r.s(isPhone ? 14 : 20);
+  const restartLabelSize = r.s(isPhone ? 8 : 11);
+  const restartBtnH = r.s(isPhone ? 30 : r.isTablet ? 50 : 40);
 
-  const topTitleSize = r.s(r.isSmall ? 15 : 20);
+  const topTitleSize = r.s(isPhone ? 15 : 20);
 
-  const bannerValueSize = r.s(r.isSmall ? 34 : r.isTablet ? 80 : 60);
-  const bannerWordSize = r.s(r.isSmall ? 16 : r.isTablet ? 32 : 24);
-  const bannerSyllSize = r.s(r.isSmall ? 20 : r.isTablet ? 38 : 28);
+  const bannerValueSize = r.s(isPhone ? 34 : r.isTablet ? 80 : 60);
+  const bannerWordSize = r.s(isPhone ? 16 : r.isTablet ? 32 : 24);
+  const bannerSyllSize = r.s(isPhone ? 20 : r.isTablet ? 38 : 28);
   const bannerPadding = r.s(r.isSmall ? 20 : r.isTablet ? 36 : 28);
   const bannerRadius = r.s(r.isSmall ? 18 : 24);
   // На маленьком экране баннер — полоса под шапкой (B7): minWidth и большой
@@ -680,7 +685,7 @@ export default function MemoryScreen() {
                   width: pairsCircleSize,
                   height: pairsCircleSize,
                   borderRadius: pairsCircleSize / 2,
-                  borderWidth: r.isSmall ? 3 : 4,
+                  borderWidth: isPhone ? 3 : 4,
                   marginBottom: r.s(6),
                 },
               ]}
@@ -777,11 +782,11 @@ export default function MemoryScreen() {
             </View>
 
             {/* Переключатель режима: эмодзи ↔ буквы (задача 1) — по образцу match3.
-                На маленьком экране — ряд иконок без подписей (B4) */}
+                На телефоне — ряд иконок без подписей (B4) */}
             <View
               style={{
-                flexDirection: r.isSmall ? 'row' : 'column',
-                gap: r.isSmall ? 8 : r.s(6),
+                flexDirection: isPhone ? 'row' : 'column',
+                gap: isPhone ? 8 : r.s(6),
                 width: panelW - r.s(12),
                 marginTop: r.s(6),
               }}
@@ -790,9 +795,9 @@ export default function MemoryScreen() {
                 style={[
                   styles.modeButton,
                   {
-                    minHeight: r.isSmall ? 40 : modeBtnH,
+                    minHeight: isPhone ? 40 : modeBtnH,
                     borderRadius: r.s(12),
-                    flex: r.isSmall ? 1 : undefined,
+                    flex: isPhone ? 1 : undefined,
                     backgroundColor:
                       mode === 'emoji' ? APP_THEME.accentGreen : APP_THEME.surfaceMuted,
                   },
@@ -804,8 +809,8 @@ export default function MemoryScreen() {
                 disabled={mode === 'emoji'}
                 hitSlop={{ top: 4, bottom: 4, left: 6, right: 6 }}
               >
-                <Text style={{ fontSize: r.isSmall ? 18 : modeIconSize }}>🍉</Text>
-                {!r.isSmall && (
+                <Text style={{ fontSize: isPhone ? 18 : modeIconSize }}>🍉</Text>
+                {!isPhone && (
                   <Text
                     style={[
                       styles.modeLabel,
@@ -823,9 +828,9 @@ export default function MemoryScreen() {
                 style={[
                   styles.modeButton,
                   {
-                    minHeight: r.isSmall ? 40 : modeBtnH,
+                    minHeight: isPhone ? 40 : modeBtnH,
                     borderRadius: r.s(12),
-                    flex: r.isSmall ? 1 : undefined,
+                    flex: isPhone ? 1 : undefined,
                     backgroundColor:
                       mode === 'letter' ? APP_THEME.accentPurple : APP_THEME.surfaceMuted,
                   },
@@ -840,14 +845,14 @@ export default function MemoryScreen() {
                 {/* Эмодзи 🔤 не у всех шрифтов есть — текстовый «АБВ» надёжнее */}
                 <Text
                   style={{
-                    fontSize: r.isSmall ? 16 : modeLabelSize + 2,
+                    fontSize: isPhone ? 16 : modeLabelSize + 2,
                     fontWeight: 'bold',
                     color: mode === 'letter' ? APP_THEME.surface : APP_THEME.textSecondary,
                   }}
                 >
                   АБВ
                 </Text>
-                {!r.isSmall && (
+                {!isPhone && (
                   <Text
                     style={[
                       styles.modeLabel,
