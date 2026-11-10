@@ -3,7 +3,7 @@ import AdBanner from '../components/AdBanner';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
-import GradientBackground from '../components/GradientBackground';
+import ScreenBackground from '../components/ScreenBackground';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useVideoPlayer } from 'expo-video';
@@ -1126,7 +1126,7 @@ export default function StudyScreen() {
   const hintsPositionValid = hintScreen.w === r.width && hintScreen.h === r.height;
 
   return (
-    <GradientBackground>
+    <ScreenBackground preset="study">
       <Animated.View
         pointerEvents="none"
         style={[
@@ -1405,7 +1405,7 @@ export default function StudyScreen() {
           )}
         </View>
       </SafeAreaView>
-    </GradientBackground>
+    </ScreenBackground>
   );
 }
 

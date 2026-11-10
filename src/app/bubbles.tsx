@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import AdBanner from '../components/AdBanner';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
-import GradientBackground from '../components/GradientBackground';
+import ScreenBackground from '../components/ScreenBackground';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
@@ -1124,7 +1124,13 @@ export default function BubblesScreen() {
 
   // ─── ВЫЧИСЛЕНИЯ ДЛЯ РАЗМЕТКИ ─────────────────────────
   return (
-    <GradientBackground colors={weather ? weather.colors : undefined} locations={weather?.locations}>
+    <ScreenBackground
+      preset="bubbles"
+      colors={weather ? weather.colors : undefined}
+      locations={weather?.locations}
+      // Погода занимает весь фон (Reanimated-слой) — декор только без неё
+      decor={!weather}
+    >
       <SafeAreaView style={styles.safeArea}>
         {/* ВЕРХНЯЯ ПАНЕЛЬ */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
@@ -1294,7 +1300,7 @@ export default function BubblesScreen() {
           { backgroundColor: crossfadeColor, opacity: bgFade },
         ]}
       />
-    </GradientBackground>
+    </ScreenBackground>
   );
 }
 

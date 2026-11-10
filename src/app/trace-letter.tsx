@@ -18,7 +18,7 @@ import { Speech } from '../utils/speech';
 import * as Haptics from 'expo-haptics';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
-import GradientBackground from '../components/GradientBackground';
+import ScreenBackground from '../components/ScreenBackground';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Svg, { G, Path } from 'react-native-svg';
 import { useFocusEffect } from 'expo-router';
@@ -1153,7 +1153,7 @@ export default function TraceLetterScreen() {
   );
 
   return (
-    <GradientBackground>
+    <ScreenBackground preset="traceLetter">
       <SafeAreaView style={[styles.safeArea, NO_SELECT]}>
         {/* Шапка */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
@@ -1892,7 +1892,7 @@ export default function TraceLetterScreen() {
           </View>
         )}
       </SafeAreaView>
-    </GradientBackground>
+    </ScreenBackground>
   );
 }
 

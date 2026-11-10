@@ -6,7 +6,7 @@ import VideoWithPoster from '../components/video/VideoWithPoster';
 import { EVENT_POSTERS } from '../utils/videoPosters';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
-import GradientBackground from '../components/GradientBackground';
+import ScreenBackground from '../components/ScreenBackground';
 import AnimatedOptionButton from '../components/game/AnimatedOptionButton';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
@@ -588,7 +588,7 @@ export default function GameScreen() {
   const hintSize = r.s(r.isSmall ? 12 : 14);
 
   return (
-    <GradientBackground>
+    <ScreenBackground preset="game">
       <SafeAreaView style={styles.safeArea}>
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
           <BackButton />
@@ -805,7 +805,7 @@ export default function GameScreen() {
           </View>
         )}
       </SafeAreaView>
-    </GradientBackground>
+    </ScreenBackground>
   );
 }
 

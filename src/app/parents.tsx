@@ -1,4 +1,4 @@
-import GradientBackground from '../components/GradientBackground';
+import ScreenBackground from '../components/ScreenBackground';
 import MusicButton from '../components/MusicButton';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
@@ -233,7 +233,7 @@ export default function ParentsScreen() {
   // ─── Экран с вопросом ──────────────────────────────────
   if (gate === 'question') {
     return (
-      <GradientBackground>
+      <ScreenBackground preset="parents">
         <SafeAreaView style={styles.safeArea}>
           <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
             <TouchableOpacity
@@ -329,7 +329,7 @@ export default function ParentsScreen() {
             </TouchableOpacity>
           </KeyboardAvoidingView>
         </SafeAreaView>
-      </GradientBackground>
+      </ScreenBackground>
     );
   }
 
@@ -337,7 +337,7 @@ export default function ParentsScreen() {
   if (!settings) return null;
 
   return (
-    <GradientBackground>
+    <ScreenBackground preset="parents">
       <SafeAreaView style={styles.safeArea}>
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
           <TouchableOpacity
@@ -748,7 +748,7 @@ export default function ParentsScreen() {
           </Text>
         </ScrollView>
       </SafeAreaView>
-    </GradientBackground>
+    </ScreenBackground>
   );
 }
 

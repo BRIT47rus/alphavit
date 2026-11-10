@@ -29,7 +29,7 @@ import {
 } from 'react-native';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
-import GradientBackground from '../components/GradientBackground';
+import ScreenBackground from '../components/ScreenBackground';
 import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
 import FadeIn from '../components/FadeIn';
@@ -145,7 +145,7 @@ export default function WordAlbumScreen() {
   };
 
   return (
-    <GradientBackground>
+    <ScreenBackground preset="wordAlbum">
       <SafeAreaView style={styles.safeArea}>
         {/* Шапка: назад + заголовок + счётчик */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: r.padding }]}>
@@ -362,7 +362,7 @@ export default function WordAlbumScreen() {
           </Text>
         </TouchableOpacity>
       </SafeAreaView>
-    </GradientBackground>
+    </ScreenBackground>
   );
 }
 

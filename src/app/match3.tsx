@@ -1,7 +1,7 @@
 import { Speech } from '../utils/speech';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
-import GradientBackground from '../components/GradientBackground';
+import ScreenBackground from '../components/ScreenBackground';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useVideoPlayer } from 'expo-video';
@@ -1589,7 +1589,7 @@ export default function Match3Screen() {
   const isOnRecord = score > 0 && score >= bestScore;
 
   return (
-    <GradientBackground>
+    <ScreenBackground preset="match3">
       <SafeAreaView style={styles.safeArea}>
         <View ref={rootRef} style={styles.root}>
         {/* Шапка */}
@@ -2137,7 +2137,7 @@ export default function Match3Screen() {
           )}
         </View>
       </SafeAreaView>
-    </GradientBackground>
+    </ScreenBackground>
   );
 }
 

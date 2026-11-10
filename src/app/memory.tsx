@@ -2,7 +2,7 @@ import { Speech } from '../utils/speech';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
-import GradientBackground from '../components/GradientBackground';
+import ScreenBackground from '../components/ScreenBackground';
 import Confetti from '../components/study/Confetti';
 import CelebrateIcon from '../components/CelebrateIcon';
 import CardView from '../components/memory/CardView';
@@ -551,7 +551,7 @@ export default function MemoryScreen() {
     : styles.bannerOverlay;
 
   return (
-    <GradientBackground>
+    <ScreenBackground preset="memory">
       <View style={styles.safeArea}>
         {/* Шапка */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
@@ -1097,7 +1097,7 @@ export default function MemoryScreen() {
           </Animated.View>
         )}
       </View>
-    </GradientBackground>
+    </ScreenBackground>
   );
 }
 

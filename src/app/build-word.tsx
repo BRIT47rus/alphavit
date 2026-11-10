@@ -3,7 +3,7 @@ import { hasUserGesture } from '../utils/firstGesture';
 import * as Haptics from 'expo-haptics';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
-import GradientBackground from '../components/GradientBackground';
+import ScreenBackground from '../components/ScreenBackground';
 import AdBanner from '../components/AdBanner';
 import Confetti from '../components/study/Confetti';
 import Mascot, { type MascotPose } from '../components/Mascot';
@@ -994,7 +994,7 @@ export default function BuildWordScreen() {
   const winEmojiScale = r.isSmall ? 1.3 : 1.5;
 
   return (
-    <GradientBackground>
+    <ScreenBackground preset="buildWord">
       <SafeAreaView style={styles.safeArea}>
         {/* Шапка: назад · счётчики · другое слово */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
@@ -1278,7 +1278,7 @@ export default function BuildWordScreen() {
         {/* Конфетти при победе (общий компонент из study) */}
         <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
       </SafeAreaView>
-    </GradientBackground>
+    </ScreenBackground>
   );
 }
 

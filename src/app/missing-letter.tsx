@@ -5,7 +5,7 @@ import VideoWithPoster from '../components/video/VideoWithPoster';
 import { EVENT_POSTERS } from '../utils/videoPosters';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
-import GradientBackground from '../components/GradientBackground';
+import ScreenBackground from '../components/ScreenBackground';
 import AdBanner from '../components/AdBanner';
 import Confetti from '../components/study/Confetti';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -956,7 +956,7 @@ export default function MissingLetterScreen() {
   };
 
   return (
-    <GradientBackground>
+    <ScreenBackground preset="missingLetter">
       <SafeAreaView style={styles.safeArea}>
         {/* Шапка: только эмодзи + крупное число — дети 2–7 лет не читают подписи */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
@@ -1410,7 +1410,7 @@ export default function MissingLetterScreen() {
           </View>
         </Modal>
       </SafeAreaView>
-    </GradientBackground>
+    </ScreenBackground>
   );
 }
 

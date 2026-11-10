@@ -43,7 +43,7 @@ import AdBanner from '../components/AdBanner';
 import BackButton from '../components/BackButton';
 import Mascot, { type MascotPose } from '../components/Mascot';
 import MusicButton from '../components/MusicButton';
-import GradientBackground from '../components/GradientBackground';
+import ScreenBackground from '../components/ScreenBackground';
 import SentenceCard from '../components/buildSentence/SentenceCard';
 import SentenceSlot from '../components/buildSentence/SentenceSlot';
 import SentenceWordButton from '../components/buildSentence/SentenceWordButton';
@@ -877,7 +877,7 @@ export default function BuildSentenceScreen() {
   const nextCorrectColor = nextCorrect ? wordColor(nextCorrect) : null;
 
   return (
-    <GradientBackground>
+    <ScreenBackground preset="buildSentence">
       <SafeAreaView style={styles.safeArea}>
         {/* Шапка: назад · счётчики · подсказка · другое · музыка */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
@@ -1123,7 +1123,7 @@ export default function BuildSentenceScreen() {
         {/* Конфетти при победе (общий компонент из study) */}
         <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
       </SafeAreaView>
-    </GradientBackground>
+    </ScreenBackground>
   );
 }
 

@@ -26,7 +26,7 @@ import {
 import { Image } from 'expo-image';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
-import GradientBackground from '../components/GradientBackground';
+import ScreenBackground from '../components/ScreenBackground';
 import { useResponsive } from '../utils/responsive';
 import { useTimers } from '../hooks/useTimers';
 import { APP_THEME } from '../utils/theme';
@@ -261,7 +261,7 @@ export default function ParentZoneScreen() {
   );
 
   return (
-    <GradientBackground>
+    <ScreenBackground preset="parentZone">
       <SafeAreaView style={styles.safeArea}>
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: r.padding }]}>
           <BackButton />
@@ -538,7 +538,7 @@ export default function ParentZoneScreen() {
           </ScrollView>
         )}
       </SafeAreaView>
-    </GradientBackground>
+    </ScreenBackground>
   );
 }
 

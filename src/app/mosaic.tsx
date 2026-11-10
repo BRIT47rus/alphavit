@@ -4,7 +4,7 @@ import BackButton from '../components/BackButton';
 import BoardCell from '../components/mosaic/BoardCell';
 import ScoreChip from '../components/mosaic/ScoreChip';
 import Confetti from '../components/study/Confetti';
-import GradientBackground from '../components/GradientBackground';
+import ScreenBackground from '../components/ScreenBackground';
 import MusicButton from '../components/MusicButton';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image } from 'expo-image';
@@ -934,7 +934,7 @@ export default function MosaicScreen() {
 
   return (
     <GestureHandlerRootView style={styles.root}>
-      <GradientBackground>
+      <ScreenBackground preset="mosaic">
         <SafeAreaView style={styles.safeArea}>
           {/* Обёртка для idle-сброса: любой тач внутри экрана считается
               активностью (Manual-жест не мешает Pan-жестам кусочков) */}
@@ -1214,7 +1214,7 @@ export default function MosaicScreen() {
             </View>
           </Modal>
         </SafeAreaView>
-      </GradientBackground>
+      </ScreenBackground>
     </GestureHandlerRootView>
   );
 }

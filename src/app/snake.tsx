@@ -15,7 +15,7 @@
  */
 import { Speech } from '../utils/speech';
 import { hasUserGesture } from '../utils/firstGesture';
-import GradientBackground from '../components/GradientBackground';
+import ScreenBackground from '../components/ScreenBackground';
 import Confetti from '../components/study/Confetti'; // 2.5: общий конфетти из «Алфавита»
 import { FLY_STAR_SIZE, SNAKE_STYLES as styles } from '../components/snake/snakeStyles';
 import GameButtons from '../components/snake/GameButtons';
@@ -2580,7 +2580,7 @@ export default function SnakeScreen() {
   // рендерится либо в зелёной панели, либо во floating-колонке справа.
 
   return (
-    <GradientBackground>
+    <ScreenBackground preset="snake">
       {/* Web: userSelect none — при зажатой ЛКМ элементы не выделяются */}
       <SafeAreaView ref={rootRef} style={[styles.safeArea, NO_SELECT]}>
         {/* ─── Шапка: назад + «живот» + счётчики ─── */}
@@ -3204,6 +3204,6 @@ export default function SnakeScreen() {
           />
         )}
       </SafeAreaView>
-    </GradientBackground>
+    </ScreenBackground>
   );
 }

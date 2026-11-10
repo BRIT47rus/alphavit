@@ -1,4 +1,4 @@
-import GradientBackground from '../components/GradientBackground';
+import ScreenBackground from '../components/ScreenBackground';
 import MusicButton from '../components/MusicButton';
 import BackButton from '../components/BackButton';
 import React, { useCallback, useRef, useState } from 'react';
@@ -260,7 +260,7 @@ export default function TrophiesScreen() {
   const giftButtonPaddingV = r.s(r.isSmall ? 10 : 14);
 
   return (
-    <GradientBackground>
+    <ScreenBackground preset="trophies">
       <SafeAreaView style={styles.safeArea}>
         {/* Шапка */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
@@ -731,7 +731,7 @@ export default function TrophiesScreen() {
           )}
         </ScrollView>
       </SafeAreaView>
-    </GradientBackground>
+    </ScreenBackground>
   );
 }
 

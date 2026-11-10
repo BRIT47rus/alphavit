@@ -36,7 +36,7 @@ import { hasUserGesture } from '../utils/firstGesture';
 import * as Haptics from 'expo-haptics';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
-import GradientBackground from '../components/GradientBackground';
+import ScreenBackground from '../components/ScreenBackground';
 import AdBanner from '../components/AdBanner';
 import Confetti from '../components/study/Confetti';
 import Mascot, { type MascotPose } from '../components/Mascot';
@@ -984,7 +984,7 @@ export default function ZaitsevCubesScreen() {
 
   return (
     <GestureHandlerRootView style={styles.root}>
-      <GradientBackground>
+      <ScreenBackground preset="zaitsevCubes">
         <SafeAreaView style={styles.safeArea}>
           <View ref={rootRef} style={styles.rootView}>
             {/* Шапка: назад · название · счётчики · 💡 · 🔄 */}
@@ -1324,7 +1324,7 @@ export default function ZaitsevCubesScreen() {
             </View>
           </Modal>
         </SafeAreaView>
-      </GradientBackground>
+      </ScreenBackground>
     </GestureHandlerRootView>
   );
 }
