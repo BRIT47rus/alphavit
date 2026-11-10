@@ -51,18 +51,19 @@ export const SNAKE_STYLES = StyleSheet.create({
     justifyContent: 'center',
   },
   // Зелёный блок управления — панель справа от холста (широкие экраны);
-  // правка A: контент — body по центру, кнопки прижаты вниз
+  // волна D (решение владельца): панель по высоте контента (не на весь
+  // экран) и центрирована вертикально — убрана top+bottom-растяжка
+  // («большой пробел» вокруг джойстика на 1920+)
   controlPanel: {
     position: 'absolute',
-    top: 0,
-    bottom: 0,
+    top: '50%',
+    transform: [{ translateY: '-50%' }],
     justifyContent: 'flex-start',
     alignItems: 'center',
     backgroundColor: APP_THEME.accentGreen,
     ...SIZES.shadowMd,
   },
   controlPanelBody: {
-    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },

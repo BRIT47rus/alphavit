@@ -193,12 +193,16 @@ export default function TraceLetterScreen() {
     availableH > 0 ? availableH : availH - cardPadV * 2 - tabsH - dividerH;
   const colorsAreaH = measuredContentH - brushBlockH - divider2H - recentReserveH;
   // Кружки палитры: перебираем число колонок (3/4/5) и берём то,
-  // где кружок крупнее — при 19 цветах на телефоне 5 колонок крупнее, чем 3
+  // где кружок крупнее — при 19 цветах на телефоне 5 колонок крупнее, чем 3.
+  // Волна D (решение владельца): на больших экранах (1920+) панель растёт —
+  // база кружка/кнопок 48 вместо 36, иначе панель висела полоской ~210 px
+  // рядом с холстом ~1400 px.
+  const bigScreen = r.isWeb && r.width >= 1200;
   const paletteLayout = [3, 4, 5].reduce<{ cols: number; size: number }>(
     (best, cols) => {
       const rows = Math.ceil(DRAW_PALETTE.length / cols);
       const byH = Math.floor((colorsAreaH - gridGap * (rows - 1)) / rows);
-      const size = Math.max(14, Math.min(r.s(r.isSmall ? 30 : 36), byH));
+      const size = Math.max(14, Math.min(r.s(r.isSmall ? 30 : bigScreen ? 48 : 36), byH));
       return size > best.size ? { cols, size } : best;
     },
     { cols: 3, size: 0 },
@@ -207,8 +211,8 @@ export default function TraceLetterScreen() {
 
   // Левая колонка — компактная (задание + кнопки), лишнее место — холсту
   const leftColW = r.s(r.isSmall ? 132 : 162);
-  // Кнопки инструментов ↩️ 🗑️ 💡 — компактные круглые
-  const toolBtnSize = r.s(r.isSmall ? 30 : 36);
+  // Кнопки инструментов ↩️ 🗑️ 💡 — компактные круглые (на 1920+ тоже крупнее)
+  const toolBtnSize = r.s(r.isSmall ? 30 : bigScreen ? 44 : 36);
   // Правая колонка: ряд из N кружков + поля карточки инструментов + запас
   const rightColW =
     swatchSize * paletteLayout.cols + gridGap * (paletteLayout.cols - 1) + cardPadX * 2 + r.s(8);

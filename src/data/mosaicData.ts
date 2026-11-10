@@ -144,8 +144,12 @@ export function computeMosaicLayout(
     return { piece, gap, rows, perRow, trayH };
   };
 
-  // Потолок холста: до 68 % высоты, до 98 % ширины, не крупнее «5 ячеек minCell»
-  const boardCeil = Math.min(H * 0.68, W * 0.98, minCell * level * 5);
+  // Потолок холста: волна D — холст крупнее на больших экранах (решение
+  // владельца: «контент с которым взаимодействуют должен быть крупным»).
+  // Было 68 % высоты и потолок «5 ячеек» — на 1280×720 это давало 380×380
+  // и пустоту вокруг. Теперь 78 % высоты и «8 ячеек»: арбузом не становится
+  // (ограничения D3.5), но мелкий холст при большом окне уходит.
+  const boardCeil = Math.min(H * 0.78, W * 0.92, minCell * level * 8);
   // Пол: ячейка не мельче minCell
   const boardFloor = Math.min(boardCeil, Math.max(minCell * level, 88));
 
