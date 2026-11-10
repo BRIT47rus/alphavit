@@ -178,7 +178,7 @@ export default function StudyScreen() {
   const baseLettersPerRow = r.isWeb ? 7 : r.isTablet ? 11 : r.isSmall ? 7 : 9;
   const gap = r.isWeb ? 10 : r.isSmall ? 2 : r.s(3);
 
-  const cardRatio = r.isWeb ? 0.3 : 0.25;
+  const cardRatio = paginateGrid ? 0.2 : r.isWeb ? 0.3 : 0.25;
   const gridRatio = 1 - cardRatio;
   const gapBetweenCols = r.s(14);
   const rightColW = (contentW - paddingH * 2) * gridRatio - gapBetweenCols;
@@ -187,8 +187,9 @@ export default function StudyScreen() {
   // Веб-запас 24 px — страховка от скролла на обычных экранах; на низком
   // экране он сам становится причиной сжатой сетки, поэтому снимается.
   const webSlack = r.isWeb && !tightH ? 24 : 0;
-  // Стрелки-точки пагинации (волна D): высота от резервируется у сетки
-  const pagerH = paginateGrid ? r.s(38) : 0;
+  // Стрелки-точки пагинации (волна D): высота резервируется у сетки;
+  // сами стрелки — 44 px высоты (тап-зона)
+  const pagerH = paginateGrid ? r.s(44) : 0;
   const gridH = Math.max(
     0,
     r.height -
@@ -1561,12 +1562,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 18,
-    height: 38,
+    height: 44,
     marginTop: 2,
   },
   gridPagerArrow: {
     width: 44,
-    height: 38,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: SIZES.radiusRound,
