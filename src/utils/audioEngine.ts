@@ -236,22 +236,75 @@ const pauseReasons = new Set<AudioPauseReason>();
 /**
  * На вебе браузеры не дают создать/запустить AudioContext до жеста.
  * Вешаем одноразовые слушатели: первый тап/клавиша возобновляет контекст.
+ *
+ * ⚠ Жест, случившийся ДО создания контекста, терять нельзя: на холодной
+ * загрузке (белый экран/сплэш, потолок 8 с) ребёнок тапает раньше, чем
+ * `initAudio` успевает создать AudioContext, — раньше слушатели висели
+ * только после создания, первый тап пропадал, и музыка начиналась лишь со
+ * следующего тапа (часто — по категории). Поэтому вотчер жестов ставится
+ * на уровне модуля (до любых эффектов), а `installWebUnlock` при создании
+ * контекста сразу возобновляет его, если жест уже был.
  */
+let webGestureSeen = false;
+let webGestureWatchInstalled = false;
+
+/** События, которые «разблокируют» звук. click — на случай браузеров,
+ *  требующих полный цикл тапа (исторически iOS Safari), а не только down. */
+const UNLOCK_EVENT_TYPES = ['pointerdown', 'touchstart', 'keydown', 'click'] as const;
+
+function installEarlyGestureWatch() {
+  if (webGestureWatchInstalled || Platform.OS !== 'web') return;
+  if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+  webGestureWatchInstalled = true;
+  const mark = () => {
+    webGestureSeen = true;
+  };
+  window.addEventListener('pointerdown', mark, { passive: true });
+  window.addEventListener('touchstart', mark, { passive: true });
+  window.addEventListener('keydown', mark);
+  window.addEventListener('click', mark);
+}
+
+// Ставится при первом import модуля (раньше любых эффектов экранов) —
+// тот же приём, что в firstGesture.ts.
+installEarlyGestureWatch();
+
 function installWebUnlock() {
   if (webUnlockInstalled || Platform.OS !== 'web') return;
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
   webUnlockInstalled = true;
 
   const unlock = () => {
-    void resumeAudio();
-    window.removeEventListener('pointerdown', unlock);
-    window.removeEventListener('keydown', unlock);
-    window.removeEventListener('touchstart', unlock);
+    // Реклама/свёрнутая вкладка — не наша блокировка: их снимает
+    // resumeAudio('ad' | 'hidden'), а clear()-без-аргумента здесь опасен
+    // (тап ребёнка во время ролика не должен оживлять звук).
+    if (pauseReasons.size > 0) return;
+    void resumeAudio().then(() => {
+      // Слушатели снимаются только когда контекст реально ожил: браузер мог
+      // отказать в resume — тогда следующий жест попробует снова.
+      if (audioContext && audioContext.state === 'running') {
+        for (const type of UNLOCK_EVENT_TYPES) window.removeEventListener(type, unlock);
+      }
+    });
   };
 
-  window.addEventListener('pointerdown', unlock, { passive: true });
-  window.addEventListener('keydown', unlock);
-  window.addEventListener('touchstart', unlock, { passive: true });
+  for (const type of UNLOCK_EVENT_TYPES) {
+    window.addEventListener(
+      type,
+      unlock,
+      type === 'pointerdown' || type === 'touchstart' ? { passive: true } : undefined,
+    );
+  }
+  // Жест уже был (тап «раньше движка») — возобновляем немедленно, без
+  // ожидания следующего тапа: музыка стартует сразу после снятия сплэша.
+  // hasStickyActivation покрывает тапы ДО выполнения любого JS (белый экран
+  // холодной загрузки): браузер помнит активацию фрейма на весь его lifetime.
+  // Свойства нет в TS-либах — читаем через каст (Chrome/Edge/Firefox дают его).
+  const activation = (typeof navigator !== 'undefined'
+    ? (navigator as Navigator & { userActivation?: { hasStickyActivation?: boolean } | null }).userActivation
+    : null);
+  const sticky = activation?.hasStickyActivation === true;
+  if (webGestureSeen || sticky) unlock();
 }
 
 /** Источник для decodeAudioData: на native — модуль, на web — URI. */
