@@ -1,0 +1,1288 @@
+[
+ {
+  "screen": "word-album",
+  "route": "/word-album",
+  "w": 568,
+  "h": 320,
+  "mobile": false,
+  "tag": null,
+  "label": "phone SE1 landscape",
+  "ready": true,
+  "audit": {
+   "vw": 568,
+   "vh": 320,
+   "sw": 568,
+   "sh": 320,
+   "bodySh": 320,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Выключить музыку",
+     "w": 41,
+     "h": 41,
+     "x": 503,
+     "y": 2,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Все",
+     "w": 68,
+     "h": 32,
+     "x": 24,
+     "y": 44,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Животные",
+     "w": 110,
+     "h": 32,
+     "x": 100,
+     "y": 44,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Еда",
+     "w": 68,
+     "h": 32,
+     "x": 218,
+     "y": 44,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Предметы",
+     "w": 109,
+     "h": 32,
+     "x": 294,
+     "y": 44,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Для родителей",
+     "w": 143,
+     "h": 33,
+     "x": 213,
+     "y": 287,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 6,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "Собери первое слово в «Змейке» — оно поя",
+     "fs": 11,
+     "x": 125,
+     "y": 233,
+     "w": 318,
+     "h": 15
+    }
+   ],
+   "tinyCount": 1,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 1,
+   "offX": [
+    {
+     "tag": "img",
+     "label": "",
+     "x": 474,
+     "right": 588,
+     "w": 114
+    }
+   ],
+   "firstTexts": [
+    "📖 Альбом слов",
+    "0/34",
+    "🌟 Все",
+    "🐾 Животные",
+    "🍎 Еда",
+    "🏠 Предметы",
+    "Альбом пока пуст",
+    "Собери первое слово в «Змейке» — оно поя"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "word-album_568x320.png"
+ },
+ {
+  "screen": "word-album",
+  "route": "/word-album",
+  "w": 640,
+  "h": 360,
+  "mobile": false,
+  "tag": null,
+  "label": "phone budget Android landscape",
+  "ready": true,
+  "audit": {
+   "vw": 640,
+   "vh": 360,
+   "sw": 640,
+   "sh": 360,
+   "bodySh": 360,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Выключить музыку",
+     "w": 41,
+     "h": 41,
+     "x": 575,
+     "y": 2,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Все",
+     "w": 68,
+     "h": 32,
+     "x": 24,
+     "y": 44,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Животные",
+     "w": 110,
+     "h": 32,
+     "x": 100,
+     "y": 44,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Еда",
+     "w": 68,
+     "h": 32,
+     "x": 218,
+     "y": 44,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Предметы",
+     "w": 109,
+     "h": 32,
+     "x": 294,
+     "y": 44,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Для родителей",
+     "w": 143,
+     "h": 33,
+     "x": 249,
+     "y": 327,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 6,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "Собери первое слово в «Змейке» — оно поя",
+     "fs": 11,
+     "x": 161,
+     "y": 253,
+     "w": 318,
+     "h": 15
+    }
+   ],
+   "tinyCount": 1,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 1,
+   "offX": [
+    {
+     "tag": "img",
+     "label": "",
+     "x": 535,
+     "right": 663,
+     "w": 128
+    }
+   ],
+   "firstTexts": [
+    "📖 Альбом слов",
+    "0/34",
+    "🌟 Все",
+    "🐾 Животные",
+    "🍎 Еда",
+    "🏠 Предметы",
+    "Альбом пока пуст",
+    "Собери первое слово в «Змейке» — оно поя"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "word-album_640x360.png"
+ },
+ {
+  "screen": "word-album",
+  "route": "/word-album",
+  "w": 844,
+  "h": 390,
+  "mobile": false,
+  "tag": null,
+  "label": "phone iPhone 13 landscape",
+  "ready": true,
+  "audit": {
+   "vw": 844,
+   "vh": 390,
+   "sw": 844,
+   "sh": 390,
+   "bodySh": 390,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Все",
+     "w": 74,
+     "h": 35,
+     "x": 24,
+     "y": 52,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Животные",
+     "w": 124,
+     "h": 35,
+     "x": 106,
+     "y": 52,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Еда",
+     "w": 75,
+     "h": 35,
+     "x": 239,
+     "y": 52,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Предметы",
+     "w": 123,
+     "h": 35,
+     "x": 321,
+     "y": 52,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Для родителей",
+     "w": 160,
+     "h": 36,
+     "x": 342,
+     "y": 354,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 5,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 1,
+   "offX": [
+    {
+     "tag": "img",
+     "label": "",
+     "x": 706,
+     "right": 875,
+     "w": 169
+    }
+   ],
+   "firstTexts": [
+    "📖 Альбом слов",
+    "0/34",
+    "🌟 Все",
+    "🐾 Животные",
+    "🍎 Еда",
+    "🏠 Предметы",
+    "Альбом пока пуст",
+    "Собери первое слово в «Змейке» — оно поя"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "word-album_844x390.png"
+ },
+ {
+  "screen": "word-album",
+  "route": "/word-album",
+  "w": 932,
+  "h": 430,
+  "mobile": false,
+  "tag": null,
+  "label": "phone iPhone 14 Pro Max landscape",
+  "ready": true,
+  "audit": {
+   "vw": 932,
+   "vh": 430,
+   "sw": 932,
+   "sh": 430,
+   "bodySh": 430,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Все",
+     "w": 74,
+     "h": 35,
+     "x": 24,
+     "y": 52,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Животные",
+     "w": 124,
+     "h": 35,
+     "x": 106,
+     "y": 52,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Еда",
+     "w": 75,
+     "h": 35,
+     "x": 239,
+     "y": 52,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Предметы",
+     "w": 123,
+     "h": 35,
+     "x": 321,
+     "y": 52,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Для родителей",
+     "w": 160,
+     "h": 36,
+     "x": 386,
+     "y": 394,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 5,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 1,
+   "offX": [
+    {
+     "tag": "img",
+     "label": "",
+     "x": 781,
+     "right": 967,
+     "w": 186
+    }
+   ],
+   "firstTexts": [
+    "📖 Альбом слов",
+    "0/34",
+    "🌟 Все",
+    "🐾 Животные",
+    "🍎 Еда",
+    "🏠 Предметы",
+    "Альбом пока пуст",
+    "Собери первое слово в «Змейке» — оно поя"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "word-album_932x430.png"
+ },
+ {
+  "screen": "word-album",
+  "route": "/word-album",
+  "w": 320,
+  "h": 568,
+  "mobile": true,
+  "tag": null,
+  "label": "web narrow portrait",
+  "ready": true,
+  "audit": {
+   "vw": 320,
+   "vh": 568,
+   "sw": 320,
+   "sh": 568,
+   "bodySh": 568,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Выключить музыку",
+     "w": 41,
+     "h": 41,
+     "x": 255,
+     "y": 2,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Все",
+     "w": 68,
+     "h": 32,
+     "x": 24,
+     "y": 44,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Животные",
+     "w": 110,
+     "h": 32,
+     "x": 100,
+     "y": 44,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Еда",
+     "w": 68,
+     "h": 32,
+     "x": 218,
+     "y": 44,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Предметы",
+     "w": 109,
+     "h": 32,
+     "x": 24,
+     "y": 84,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Для родителей",
+     "w": 143,
+     "h": 33,
+     "x": 89,
+     "y": 535,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 6,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "Собери первое слово в «Змейке» — оно поя",
+     "fs": 11,
+     "x": 24,
+     "y": 370,
+     "w": 272,
+     "h": 30
+    }
+   ],
+   "tinyCount": 1,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 2,
+   "offX": [
+    {
+     "tag": "img",
+     "label": "",
+     "x": -5,
+     "right": 33,
+     "w": 38
+    },
+    {
+     "tag": "img",
+     "label": "",
+     "x": 266,
+     "right": 330,
+     "w": 64
+    }
+   ],
+   "firstTexts": [
+    "📖 Альбом слов",
+    "0/34",
+    "🌟 Все",
+    "🐾 Животные",
+    "🍎 Еда",
+    "🏠 Предметы",
+    "Альбом пока пуст",
+    "Собери первое слово в «Змейке» — оно поя"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "word-album_320x568.png"
+ },
+ {
+  "screen": "word-album",
+  "route": "/word-album",
+  "w": 375,
+  "h": 667,
+  "mobile": true,
+  "tag": null,
+  "label": "web Yandex mobile portrait",
+  "ready": true,
+  "audit": {
+   "vw": 375,
+   "vh": 667,
+   "sw": 375,
+   "sh": 667,
+   "bodySh": 667,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Выключить музыку",
+     "w": 41,
+     "h": 41,
+     "x": 310,
+     "y": 2,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Все",
+     "w": 68,
+     "h": 32,
+     "x": 24,
+     "y": 44,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Животные",
+     "w": 110,
+     "h": 32,
+     "x": 100,
+     "y": 44,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Еда",
+     "w": 68,
+     "h": 32,
+     "x": 218,
+     "y": 44,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Предметы",
+     "w": 109,
+     "h": 32,
+     "x": 24,
+     "y": 84,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Для родителей",
+     "w": 143,
+     "h": 33,
+     "x": 116,
+     "y": 634,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 6,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "Собери первое слово в «Змейке» — оно поя",
+     "fs": 11,
+     "x": 29,
+     "y": 427,
+     "w": 318,
+     "h": 15
+    }
+   ],
+   "tinyCount": 1,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 2,
+   "offX": [
+    {
+     "tag": "img",
+     "label": "",
+     "x": -4,
+     "right": 41,
+     "w": 45
+    },
+    {
+     "tag": "img",
+     "label": "",
+     "x": 312,
+     "right": 387,
+     "w": 75
+    }
+   ],
+   "firstTexts": [
+    "📖 Альбом слов",
+    "0/34",
+    "🌟 Все",
+    "🐾 Животные",
+    "🍎 Еда",
+    "🏠 Предметы",
+    "Альбом пока пуст",
+    "Собери первое слово в «Змейке» — оно поя"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "word-album_375x667.png"
+ },
+ {
+  "screen": "word-album",
+  "route": "/word-album",
+  "w": 414,
+  "h": 896,
+  "mobile": true,
+  "tag": null,
+  "label": "web iPhone portrait",
+  "ready": true,
+  "audit": {
+   "vw": 414,
+   "vh": 896,
+   "sw": 414,
+   "sh": 896,
+   "bodySh": 896,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Выключить музыку",
+     "w": 41,
+     "h": 41,
+     "x": 349,
+     "y": 2,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Все",
+     "w": 68,
+     "h": 32,
+     "x": 24,
+     "y": 44,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Животные",
+     "w": 110,
+     "h": 32,
+     "x": 100,
+     "y": 44,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Еда",
+     "w": 68,
+     "h": 32,
+     "x": 218,
+     "y": 44,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Предметы",
+     "w": 109,
+     "h": 32,
+     "x": 24,
+     "y": 84,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Для родителей",
+     "w": 143,
+     "h": 33,
+     "x": 136,
+     "y": 863,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 6,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "Собери первое слово в «Змейке» — оно поя",
+     "fs": 11,
+     "x": 48,
+     "y": 541,
+     "w": 318,
+     "h": 15
+    }
+   ],
+   "tinyCount": 1,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 2,
+   "offX": [
+    {
+     "tag": "img",
+     "label": "",
+     "x": -3,
+     "right": 47,
+     "w": 50
+    },
+    {
+     "tag": "img",
+     "label": "",
+     "x": 345,
+     "right": 428,
+     "w": 83
+    }
+   ],
+   "firstTexts": [
+    "📖 Альбом слов",
+    "0/34",
+    "🌟 Все",
+    "🐾 Животные",
+    "🍎 Еда",
+    "🏠 Предметы",
+    "Альбом пока пуст",
+    "Собери первое слово в «Змейке» — оно поя"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "word-album_414x896.png"
+ },
+ {
+  "screen": "word-album",
+  "route": "/word-album",
+  "w": 768,
+  "h": 1024,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet portrait 768x1024",
+  "ready": true,
+  "audit": {
+   "vw": 768,
+   "vh": 1024,
+   "sw": 768,
+   "sh": 1024,
+   "bodySh": 1024,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Все",
+     "w": 74,
+     "h": 35,
+     "x": 24,
+     "y": 52,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Животные",
+     "w": 124,
+     "h": 35,
+     "x": 106,
+     "y": 52,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Еда",
+     "w": 75,
+     "h": 35,
+     "x": 239,
+     "y": 52,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Предметы",
+     "w": 123,
+     "h": 35,
+     "x": 321,
+     "y": 52,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Для родителей",
+     "w": 160,
+     "h": 36,
+     "x": 304,
+     "y": 988,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 5,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 1,
+   "offX": [
+    {
+     "tag": "img",
+     "label": "",
+     "x": 642,
+     "right": 796,
+     "w": 154
+    }
+   ],
+   "firstTexts": [
+    "📖 Альбом слов",
+    "0/34",
+    "🌟 Все",
+    "🐾 Животные",
+    "🍎 Еда",
+    "🏠 Предметы",
+    "Альбом пока пуст",
+    "Собери первое слово в «Змейке» — оно поя"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "word-album_768x1024-tablet.png"
+ },
+ {
+  "screen": "word-album",
+  "route": "/word-album",
+  "w": 1024,
+  "h": 768,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet landscape 1024x768",
+  "ready": true,
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Все",
+     "w": 74,
+     "h": 35,
+     "x": 24,
+     "y": 52,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Животные",
+     "w": 124,
+     "h": 35,
+     "x": 106,
+     "y": 52,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Еда",
+     "w": 75,
+     "h": 35,
+     "x": 239,
+     "y": 52,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Предметы",
+     "w": 123,
+     "h": 35,
+     "x": 321,
+     "y": 52,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Для родителей",
+     "w": 160,
+     "h": 36,
+     "x": 432,
+     "y": 732,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 5,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 1,
+   "offX": [
+    {
+     "tag": "img",
+     "label": "",
+     "x": 857,
+     "right": 1062,
+     "w": 205
+    }
+   ],
+   "firstTexts": [
+    "📖 Альбом слов",
+    "0/34",
+    "🌟 Все",
+    "🐾 Животные",
+    "🍎 Еда",
+    "🏠 Предметы",
+    "Альбом пока пуст",
+    "Собери первое слово в «Змейке» — оно поя"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "word-album_1024x768-tablet.png"
+ },
+ {
+  "screen": "word-album",
+  "route": "/word-album",
+  "w": 1024,
+  "h": 768,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1024x768",
+  "ready": true,
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Все",
+     "w": 74,
+     "h": 35,
+     "x": 24,
+     "y": 52,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Животные",
+     "w": 124,
+     "h": 35,
+     "x": 106,
+     "y": 52,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Еда",
+     "w": 75,
+     "h": 35,
+     "x": 239,
+     "y": 52,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Предметы",
+     "w": 123,
+     "h": 35,
+     "x": 321,
+     "y": 52,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Для родителей",
+     "w": 160,
+     "h": 36,
+     "x": 432,
+     "y": 732,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 5,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 1,
+   "offX": [
+    {
+     "tag": "img",
+     "label": "",
+     "x": 857,
+     "right": 1062,
+     "w": 205
+    }
+   ],
+   "firstTexts": [
+    "📖 Альбом слов",
+    "0/34",
+    "🌟 Все",
+    "🐾 Животные",
+    "🍎 Еда",
+    "🏠 Предметы",
+    "Альбом пока пуст",
+    "Собери первое слово в «Змейке» — оно поя"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "word-album_1024x768-web.png"
+ },
+ {
+  "screen": "word-album",
+  "route": "/word-album",
+  "w": 1280,
+  "h": 720,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1280x720",
+  "ready": true,
+  "audit": {
+   "vw": 1280,
+   "vh": 720,
+   "sw": 1280,
+   "sh": 720,
+   "bodySh": 720,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Все",
+     "w": 84,
+     "h": 38,
+     "x": 24,
+     "y": 62,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Животные",
+     "w": 145,
+     "h": 38,
+     "x": 116,
+     "y": 62,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Еда",
+     "w": 85,
+     "h": 38,
+     "x": 269,
+     "y": 62,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Предметы",
+     "w": 143,
+     "h": 38,
+     "x": 362,
+     "y": 62,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Для родителей",
+     "w": 185,
+     "h": 40,
+     "x": 547,
+     "y": 680,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 5,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 1,
+   "offX": [
+    {
+     "tag": "img",
+     "label": "",
+     "x": 1072,
+     "right": 1328,
+     "w": 256
+    }
+   ],
+   "firstTexts": [
+    "📖 Альбом слов",
+    "0/34",
+    "🌟 Все",
+    "🐾 Животные",
+    "🍎 Еда",
+    "🏠 Предметы",
+    "Альбом пока пуст",
+    "Собери первое слово в «Змейке» — оно поя"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "word-album_1280x720-web.png"
+ },
+ {
+  "screen": "word-album",
+  "route": "/word-album",
+  "w": 1920,
+  "h": 1080,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1920x1080",
+  "ready": true,
+  "audit": {
+   "vw": 1920,
+   "vh": 1080,
+   "sw": 1920,
+   "sh": 1080,
+   "bodySh": 1080,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Все",
+     "w": 94,
+     "h": 43,
+     "x": 24,
+     "y": 73,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Животные",
+     "w": 165,
+     "h": 43,
+     "x": 126,
+     "y": 73,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Еда",
+     "w": 95,
+     "h": 43,
+     "x": 300,
+     "y": 73,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Предметы",
+     "w": 164,
+     "h": 43,
+     "x": 402,
+     "y": 73,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 4,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 1,
+   "offX": [
+    {
+     "tag": "img",
+     "label": "",
+     "x": 1611,
+     "right": 1995,
+     "w": 384
+    }
+   ],
+   "firstTexts": [
+    "📖 Альбом слов",
+    "0/34",
+    "🌟 Все",
+    "🐾 Животные",
+    "🍎 Еда",
+    "🏠 Предметы",
+    "Альбом пока пуст",
+    "Собери первое слово в «Змейке» — оно поя"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "word-album_1920x1080-web.png"
+ },
+ {
+  "screen": "word-album",
+  "route": "/word-album",
+  "w": 2560,
+  "h": 1440,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 2560x1440",
+  "ready": true,
+  "audit": {
+   "vw": 2560,
+   "vh": 1440,
+   "sw": 2560,
+   "sh": 1440,
+   "bodySh": 1440,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Все",
+     "w": 94,
+     "h": 43,
+     "x": 24,
+     "y": 73,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Животные",
+     "w": 165,
+     "h": 43,
+     "x": 126,
+     "y": 73,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Еда",
+     "w": 95,
+     "h": 43,
+     "x": 300,
+     "y": 73,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Предметы",
+     "w": 164,
+     "h": 43,
+     "x": 402,
+     "y": 73,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 4,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 1,
+   "offX": [
+    {
+     "tag": "img",
+     "label": "",
+     "x": 2148,
+     "right": 2660,
+     "w": 512
+    }
+   ],
+   "firstTexts": [
+    "📖 Альбом слов",
+    "0/34",
+    "🌟 Все",
+    "🐾 Животные",
+    "🍎 Еда",
+    "🏠 Предметы",
+    "Альбом пока пуст",
+    "Собери первое слово в «Змейке» — оно поя"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "word-album_2560x1440-web.png"
+ }
+]

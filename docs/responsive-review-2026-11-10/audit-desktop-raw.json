@@ -1,0 +1,9320 @@
+[
+ {
+  "screen": "index",
+  "route": "/",
+  "w": 768,
+  "h": 1024,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet portrait 768x1024",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 768,
+   "vh": 1024,
+   "sw": 768,
+   "sh": 1024,
+   "bodySh": 1024,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 2,
+   "offX": [
+    {
+     "tag": "img",
+     "label": "",
+     "x": -51,
+     "right": 164,
+     "w": 215
+    },
+    {
+     "tag": "img",
+     "label": "",
+     "x": 644,
+     "right": 785,
+     "w": 141
+    }
+   ],
+   "firstTexts": [
+    "Б",
+    "У",
+    "К",
+    "В",
+    "О",
+    "Ш",
+    "А",
+    "От буквы к слову — играя!"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "index_768x1024-tablet.png"
+ },
+ {
+  "screen": "index-games",
+  "route": "/",
+  "w": 768,
+  "h": 1024,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet portrait 768x1024",
+  "ready": true,
+  "dismissed": [],
+  "actions": [
+   true
+  ],
+  "dismissed2": [],
+  "audit": {
+   "vw": 768,
+   "vh": 1024,
+   "sw": 768,
+   "sh": 1024,
+   "bodySh": 1024,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "🔒  30 ⭐",
+     "fs": 10,
+     "x": 321,
+     "y": 568,
+     "w": 42,
+     "h": 14
+    },
+    {
+     "text": "🔒  30 ⭐",
+     "fs": 10,
+     "x": 663,
+     "y": 568,
+     "w": 42,
+     "h": 14
+    }
+   ],
+   "tinyCount": 2,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 2,
+   "offX": [
+    {
+     "tag": "img",
+     "label": "",
+     "x": -42,
+     "right": 173,
+     "w": 215
+    },
+    {
+     "tag": "img",
+     "label": "",
+     "x": 641,
+     "right": 787,
+     "w": 146
+    }
+   ],
+   "firstTexts": [
+    "Б",
+    "У",
+    "К",
+    "В",
+    "О",
+    "Ш",
+    "А",
+    "От буквы к слову — играя!"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "index-games_768x1024-tablet.png"
+ },
+ {
+  "screen": "study",
+  "route": "/study",
+  "w": 768,
+  "h": 1024,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet portrait 768x1024",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 768,
+   "vh": 1024,
+   "sw": 768,
+   "sh": 1024,
+   "bodySh": 1024,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "Изучено:  0  /  33",
+     "fs": 11,
+     "x": 88,
+     "y": 28,
+     "w": 420,
+     "h": 15
+    }
+   ],
+   "tinyCount": 1,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Изучено: 0 / 33",
+    "🔤",
+    "Все",
+    "🅰️",
+    "Гласные",
+    "🔡",
+    "Согласные",
+    "🔄"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "study_768x1024-tablet.png"
+ },
+ {
+  "screen": "game",
+  "route": "/game",
+  "w": 768,
+  "h": 1024,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet portrait 768x1024",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 768,
+   "vh": 1024,
+   "sw": 768,
+   "sh": 1024,
+   "bodySh": 1024,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅ 0",
+    "🔥 0",
+    "🏅 0",
+    "🔊",
+    "Повторить",
+    "Нажми на правильную букву",
+    "0/5 до ⭐",
+    "Л"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "game_768x1024-tablet.png"
+ },
+ {
+  "screen": "bubbles",
+  "route": "/bubbles",
+  "w": 768,
+  "h": 1024,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet portrait 768x1024",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 768,
+   "vh": 1024,
+   "sw": 768,
+   "sh": 1024,
+   "bodySh": 1024,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "Ур.",
+     "fs": 10,
+     "x": 540,
+     "y": 9,
+     "w": 14,
+     "h": 14
+    },
+    {
+     "text": "Очки",
+     "fs": 10,
+     "x": 593,
+     "y": 9,
+     "w": 24,
+     "h": 14
+    }
+   ],
+   "tinyCount": 2,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "🎒 0",
+    "Ур.",
+    "1",
+    "Очки",
+    "0",
+    "⏸️",
+    "Найди букву",
+    "Д"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "bubbles_768x1024-tablet.png"
+ },
+ {
+  "screen": "match3",
+  "route": "/match3",
+  "w": 768,
+  "h": 1024,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet portrait 768x1024",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 768,
+   "vh": 1024,
+   "sw": 768,
+   "sh": 1024,
+   "bodySh": 1024,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "П, ещё не собрано",
+     "w": 98,
+     "h": 36,
+     "x": 30,
+     "y": 439,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Т, ещё не собрано",
+     "w": 98,
+     "h": 36,
+     "x": 30,
+     "y": 481,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Т, ещё не собрано",
+     "w": 98,
+     "h": 36,
+     "x": 30,
+     "y": 523,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Л, ещё не собрано",
+     "w": 98,
+     "h": 36,
+     "x": 30,
+     "y": 565,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "К, ещё не собрано",
+     "w": 98,
+     "h": 36,
+     "x": 30,
+     "y": 607,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Е, ещё не собрано",
+     "w": 98,
+     "h": 36,
+     "x": 30,
+     "y": 649,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 6,
+   "clippedCount": 2,
+   "clipped": [
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 28,
+      "y": 64,
+      "w": 69,
+      "h": 69
+     },
+     "parent": "div.css-g5y9jx.r-633pao",
+     "dx": 3,
+     "dy": 3,
+     "pr": {
+      "x": 25,
+      "y": 61,
+      "w": 69,
+      "h": 69
+     }
+    },
+    {
+     "tag": "video",
+     "text": "",
+     "r": {
+      "x": 28,
+      "y": 64,
+      "w": 69,
+      "h": 69
+     },
+     "parent": "div.css-g5y9jx.r-633pao",
+     "dx": 3,
+     "dy": 3,
+     "pr": {
+      "x": 25,
+      "y": 61,
+      "w": 69,
+      "h": 69
+     }
+    }
+   ],
+   "tiny": [
+    {
+     "text": "Очки",
+     "fs": 10,
+     "x": 486,
+     "y": 9,
+     "w": 24,
+     "h": 14
+    },
+    {
+     "text": "Рекорд",
+     "fs": 10,
+     "x": 559,
+     "y": 9,
+     "w": 33,
+     "h": 14
+    },
+    {
+     "text": "Звёзды",
+     "fs": 10,
+     "x": 638,
+     "y": 9,
+     "w": 33,
+     "h": 14
+    },
+    {
+     "text": "из  8",
+     "fs": 10,
+     "x": 680,
+     "y": 473,
+     "w": 18,
+     "h": 14
+    },
+    {
+     "text": "Перемешать",
+     "fs": 11,
+     "x": 656,
+     "y": 561,
+     "w": 66,
+     "h": 15
+    }
+   ],
+   "tinyCount": 5,
+   "textClipped": [
+    {
+     "text": "Полиция",
+     "fs": 14,
+     "w": 60,
+     "h": 19,
+     "clipX": false,
+     "clipY": false,
+     "ell": true,
+     "cls": "div.css-146c3p1.r-dnmrzs"
+    }
+   ],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Очки",
+    "0",
+    "Рекорд",
+    "🏅 0",
+    "Звёзды",
+    "⭐ 6",
+    "Перетащи картинку на соседнюю",
+    "Собрано"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "match3_768x1024-tablet.png"
+ },
+ {
+  "screen": "build-word",
+  "route": "/build-word",
+  "w": 768,
+  "h": 1024,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet portrait 768x1024",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 768,
+   "vh": 1024,
+   "sw": 768,
+   "sh": 1024,
+   "bodySh": 1024,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅",
+    "0",
+    "🏅",
+    "0",
+    "⭐",
+    "6",
+    "💡",
+    "🔄"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "build-word_768x1024-tablet.png"
+ },
+ {
+  "screen": "build-sentence",
+  "route": "/build-sentence",
+  "w": 768,
+  "h": 1024,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet portrait 768x1024",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 768,
+   "vh": 1024,
+   "sw": 768,
+   "sh": 1024,
+   "bodySh": 1024,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅",
+    "0",
+    "🏅",
+    "0",
+    "⭐",
+    "6",
+    "💡",
+    "🔄"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "build-sentence_768x1024-tablet.png"
+ },
+ {
+  "screen": "missing-letter",
+  "route": "/missing-letter",
+  "w": 768,
+  "h": 1024,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet portrait 768x1024",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 768,
+   "vh": 1024,
+   "sw": 768,
+   "sh": 1024,
+   "bodySh": 1024,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅ 0",
+    "🏅 0",
+    "⭐ 6",
+    "0/5 до ⭐",
+    "Какая буква потерялась?",
+    "💡",
+    "⏭️",
+    "Р"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "missing-letter_768x1024-tablet.png"
+ },
+ {
+  "screen": "memory",
+  "route": "/memory",
+  "w": 768,
+  "h": 1024,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet portrait 768x1024",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 768,
+   "vh": 1024,
+   "sw": 768,
+   "sh": 1024,
+   "bodySh": 1024,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Играть с картинками",
+     "w": 98,
+     "h": 36,
+     "x": 640,
+     "y": 592,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Играть с буквами",
+     "w": 98,
+     "h": 36,
+     "x": 640,
+     "y": 634,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Начать заново",
+     "w": 98,
+     "h": 40,
+     "x": 640,
+     "y": 676,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 3,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "из  6",
+     "fs": 11,
+     "x": 679,
+     "y": 445,
+     "w": 20,
+     "h": 15
+    },
+    {
+     "text": "Заново",
+     "fs": 11,
+     "x": 670,
+     "y": 703,
+     "w": 39,
+     "h": 15
+    }
+   ],
+   "tinyCount": 2,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Мемори",
+    "Найди пары!",
+    "Найдено",
+    "?",
+    "?",
+    "?",
+    "?",
+    "?"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "memory_768x1024-tablet.png"
+ },
+ {
+  "screen": "trace-letter",
+  "route": "/trace-letter",
+  "w": 768,
+  "h": 1024,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet portrait 768x1024",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 768,
+   "vh": 1024,
+   "sw": 768,
+   "sh": 1024,
+   "bodySh": 1024,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Отменить последний штрих",
+     "w": 36,
+     "h": 36,
+     "x": 27,
+     "y": 625,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Очистить холст",
+     "w": 36,
+     "h": 36,
+     "x": 67,
+     "y": 625,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Шаблон-подсказка: что рисуем",
+     "w": 36,
+     "h": 36,
+     "x": 107,
+     "y": 625,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвета и кисти",
+     "w": 22,
+     "h": 28,
+     "x": 638,
+     "y": 66,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Формочки",
+     "w": 22,
+     "h": 28,
+     "x": 681,
+     "y": 66,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Эмодзи-наклейки",
+     "w": 22,
+     "h": 28,
+     "x": 724,
+     "y": 66,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Белый",
+     "w": 36,
+     "h": 36,
+     "x": 635,
+     "y": 210,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Красный",
+     "w": 41,
+     "h": 41,
+     "x": 675,
+     "y": 208,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Оранжевый",
+     "w": 36,
+     "h": 36,
+     "x": 719,
+     "y": 210,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Жёлтый",
+     "w": 36,
+     "h": 36,
+     "x": 635,
+     "y": 252,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Зелёный",
+     "w": 36,
+     "h": 36,
+     "x": 677,
+     "y": 252,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Салатовый",
+     "w": 36,
+     "h": 36,
+     "x": 719,
+     "y": 252,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Тёмно-зелёный",
+     "w": 36,
+     "h": 36,
+     "x": 635,
+     "y": 294,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Бирюзовый",
+     "w": 36,
+     "h": 36,
+     "x": 677,
+     "y": 294,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Голубой",
+     "w": 36,
+     "h": 36,
+     "x": 719,
+     "y": 294,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Синий",
+     "w": 36,
+     "h": 36,
+     "x": 635,
+     "y": 336,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Тёмно-синий",
+     "w": 36,
+     "h": 36,
+     "x": 677,
+     "y": 336,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Индиго",
+     "w": 36,
+     "h": 36,
+     "x": 719,
+     "y": 336,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Фиолетовый",
+     "w": 36,
+     "h": 36,
+     "x": 635,
+     "y": 378,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Розовый",
+     "w": 36,
+     "h": 36,
+     "x": 677,
+     "y": 378,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Коричневый",
+     "w": 36,
+     "h": 36,
+     "x": 719,
+     "y": 378,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Кофейный",
+     "w": 36,
+     "h": 36,
+     "x": 635,
+     "y": 420,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Серый",
+     "w": 36,
+     "h": 36,
+     "x": 677,
+     "y": 420,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Телесный",
+     "w": 36,
+     "h": 36,
+     "x": 719,
+     "y": 420,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Чёрный",
+     "w": 36,
+     "h": 36,
+     "x": 677,
+     "y": 462,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Толщина кисти",
+     "w": 90,
+     "h": 32,
+     "x": 664,
+     "y": 734,
+     "cls": "div.css-g5y9jx"
+    },
+    {
+     "label": "Кисть: Обычная",
+     "w": 27,
+     "h": 48,
+     "x": 630,
+     "y": 868,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Кисть: Радуга",
+     "w": 27,
+     "h": 48,
+     "x": 663,
+     "y": 868,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Кисть: Неон",
+     "w": 27,
+     "h": 48,
+     "x": 695,
+     "y": 868,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Кисть: Пастель",
+     "w": 27,
+     "h": 48,
+     "x": 728,
+     "y": 868,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 30,
+   "clippedCount": 1,
+   "clipped": [
+    {
+     "tag": "svg.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 173,
+      "y": 269,
+      "w": 446,
+      "h": 616
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 3,
+     "dy": -3,
+     "pr": {
+      "x": 170,
+      "y": 266,
+      "w": 446,
+      "h": 622
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅ 0",
+    "🏅 0",
+    "⭐ 6",
+    "🔄",
+    "🐯",
+    "Нарисуй:",
+    "Тигр",
+    "🧽"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "trace-letter_768x1024-tablet.png"
+ },
+ {
+  "screen": "trophies",
+  "route": "/trophies",
+  "w": 768,
+  "h": 1024,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet portrait 768x1024",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 768,
+   "vh": 1024,
+   "sw": 768,
+   "sh": 1024,
+   "bodySh": 1024,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "звёзд",
+     "fs": 10,
+     "x": 132,
+     "y": 360,
+     "w": 25,
+     "h": 14
+    },
+    {
+     "text": "день",
+     "fs": 10,
+     "x": 373,
+     "y": 360,
+     "w": 22,
+     "h": 14
+    },
+    {
+     "text": "достиж.",
+     "fs": 10,
+     "x": 606,
+     "y": 360,
+     "w": 36,
+     "h": 14
+    },
+    {
+     "text": "Заработай 1 звезду",
+     "fs": 10,
+     "x": 152,
+     "y": 780,
+     "w": 89,
+     "h": 14
+    },
+    {
+     "text": "Собери 10 звёзд",
+     "fs": 10,
+     "x": 533,
+     "y": 777,
+     "w": 76,
+     "h": 14
+    },
+    {
+     "text": "Собери 50 звёзд",
+     "fs": 10,
+     "x": 159,
+     "y": 900,
+     "w": 76,
+     "h": 14
+    },
+    {
+     "text": "Собери 100 звёзд",
+     "fs": 10,
+     "x": 531,
+     "y": 900,
+     "w": 81,
+     "h": 14
+    },
+    {
+     "text": "Заходи 3 дня подряд",
+     "fs": 10,
+     "x": 149,
+     "y": 1017,
+     "w": 96,
+     "h": 14
+    },
+    {
+     "text": "Заходи 7 дней подряд",
+     "fs": 10,
+     "x": 520,
+     "y": 1017,
+     "w": 102,
+     "h": 14
+    },
+    {
+     "text": "Заходи 30 дней подряд",
+     "fs": 10,
+     "x": 143,
+     "y": 1134,
+     "w": 107,
+     "h": 14
+    }
+   ],
+   "tinyCount": 10,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "🏆 Трофеи",
+    "Альбом слов",
+    "0 из 34 · заходи в «Змейку» — собирай сл",
+    "Открыть",
+    "🎁",
+    "Ежедневный подарок",
+    "Посмотри видео и получи +3 ⭐",
+    "Получить"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "trophies_768x1024-tablet.png"
+ },
+ {
+  "screen": "parents",
+  "route": "/parents",
+  "w": 768,
+  "h": 1024,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet portrait 768x1024",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 768,
+   "vh": 1024,
+   "sw": 768,
+   "sh": 1024,
+   "bodySh": 1024,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "←",
+    "Для родителей",
+    "🔒",
+    "Реши пример",
+    "Только для взрослых",
+    "4 × 7 = ?",
+    "Войти"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "parents_768x1024-tablet.png"
+ },
+ {
+  "screen": "snake",
+  "route": "/snake",
+  "w": 768,
+  "h": 1024,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet portrait 768x1024",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 768,
+   "vh": 1024,
+   "sw": 768,
+   "sh": 1024,
+   "bodySh": 1024,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Альбом слов",
+     "w": 25,
+     "h": 24,
+     "x": 687,
+     "y": 56,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Для родителей",
+     "w": 25,
+     "h": 24,
+     "x": 719,
+     "y": 56,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 2,
+   "clippedCount": 5,
+   "clipped": [
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 708,
+      "y": 293,
+      "w": 45,
+      "h": 45
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 45,
+     "dy": -65,
+     "pr": {
+      "x": 60,
+      "y": 228,
+      "w": 648,
+      "h": 648
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 708,
+      "y": 293,
+      "w": 45,
+      "h": 45
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 45,
+     "dy": -65,
+     "pr": {
+      "x": 60,
+      "y": 228,
+      "w": 648,
+      "h": 648
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 708,
+      "y": 260,
+      "w": 36,
+      "h": 36
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 36,
+     "dy": -32,
+     "pr": {
+      "x": 60,
+      "y": 228,
+      "w": 648,
+      "h": 648
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 708,
+      "y": 260,
+      "w": 36,
+      "h": 36
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 36,
+     "dy": -32,
+     "pr": {
+      "x": 60,
+      "y": 228,
+      "w": 648,
+      "h": 648
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 603,
+      "y": 123,
+      "w": 97,
+      "h": 97
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": -8,
+     "dy": 105,
+     "pr": {
+      "x": 60,
+      "y": 228,
+      "w": 648,
+      "h": 648
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "🎪",
+    "Ц",
+    "_",
+    "_",
+    "_",
+    "1/4",
+    "✅ 0",
+    "🏅 0"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "snake_768x1024-tablet.png"
+ },
+ {
+  "screen": "mosaic",
+  "route": "/mosaic",
+  "w": 768,
+  "h": 1024,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet portrait 768x1024",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 768,
+   "vh": 1024,
+   "sw": 768,
+   "sh": 1024,
+   "bodySh": 1024,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 4,
+   "clipped": [
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 63,
+      "y": 854,
+      "w": 176,
+      "h": 176
+     },
+     "parent": "svg.[object.SVGAnimatedString]",
+     "dx": 70,
+     "dy": 70,
+     "pr": {
+      "x": 133,
+      "y": 837,
+      "w": 123,
+      "h": 123
+     }
+    },
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 277,
+      "y": 766,
+      "w": 176,
+      "h": 176
+     },
+     "parent": "svg.[object.SVGAnimatedString]",
+     "dx": 70,
+     "dy": 70,
+     "pr": {
+      "x": 259,
+      "y": 837,
+      "w": 123,
+      "h": 123
+     }
+    },
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 403,
+      "y": 854,
+      "w": 176,
+      "h": 176
+     },
+     "parent": "svg.[object.SVGAnimatedString]",
+     "dx": 70,
+     "dy": 70,
+     "pr": {
+      "x": 385,
+      "y": 837,
+      "w": 123,
+      "h": 123
+     }
+    },
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 441,
+      "y": 766,
+      "w": 176,
+      "h": 176
+     },
+     "parent": "svg.[object.SVGAnimatedString]",
+     "dx": 70,
+     "dy": 70,
+     "pr": {
+      "x": 511,
+      "y": 837,
+      "w": 123,
+      "h": 123
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 2,
+   "belowFold": [
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "label": "",
+     "bottom": 1030,
+     "h": 176
+    },
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "label": "",
+     "bottom": 1030,
+     "h": 176
+    }
+   ],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Мозайка",
+    "⭐",
+    "6",
+    "🧩",
+    "0",
+    "🧩",
+    "0/4",
+    "2×2"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "mosaic_768x1024-tablet.png"
+ },
+ {
+  "screen": "word-album",
+  "route": "/word-album",
+  "w": 768,
+  "h": 1024,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet portrait 768x1024",
+  "ready": true,
+  "dismissed": [
+   "Играть в Змейку"
+  ],
+  "audit": {
+   "vw": 768,
+   "vh": 1024,
+   "sw": 768,
+   "sh": 1024,
+   "bodySh": 1024,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Альбом слов",
+     "w": 25,
+     "h": 24,
+     "x": 687,
+     "y": 56,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Для родителей",
+     "w": 25,
+     "h": 24,
+     "x": 719,
+     "y": 56,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 2,
+   "clippedCount": 5,
+   "clipped": [
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 708,
+      "y": 293,
+      "w": 45,
+      "h": 45
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 45,
+     "dy": -65,
+     "pr": {
+      "x": 60,
+      "y": 228,
+      "w": 648,
+      "h": 648
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 708,
+      "y": 293,
+      "w": 45,
+      "h": 45
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 45,
+     "dy": -65,
+     "pr": {
+      "x": 60,
+      "y": 228,
+      "w": 648,
+      "h": 648
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 708,
+      "y": 260,
+      "w": 36,
+      "h": 36
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 36,
+     "dy": -32,
+     "pr": {
+      "x": 60,
+      "y": 228,
+      "w": 648,
+      "h": 648
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 708,
+      "y": 260,
+      "w": 36,
+      "h": 36
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 36,
+     "dy": -32,
+     "pr": {
+      "x": 60,
+      "y": 228,
+      "w": 648,
+      "h": 648
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 603,
+      "y": 123,
+      "w": 97,
+      "h": 97
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": -8,
+     "dy": 105,
+     "pr": {
+      "x": 60,
+      "y": 228,
+      "w": 648,
+      "h": 648
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "📖 Альбом слов",
+    "0/34",
+    "🌟 Все",
+    "🐾 Животные",
+    "🍎 Еда",
+    "🏠 Предметы",
+    "Альбом пока пуст",
+    "Собери первое слово в «Змейке» — оно поя"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "word-album_768x1024-tablet.png"
+ },
+ {
+  "screen": "parent-zone",
+  "route": "/parent-zone",
+  "w": 768,
+  "h": 1024,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet portrait 768x1024",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 768,
+   "vh": 1024,
+   "sw": 768,
+   "sh": 1024,
+   "bodySh": 1024,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "🛡️ Родителям",
+    "Только для взрослых",
+    "Нажми на звёздочку 3 раза"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "parent-zone_768x1024-tablet.png"
+ },
+ {
+  "screen": "zaitsev-cubes",
+  "route": "/zaitsev-cubes",
+  "w": 768,
+  "h": 1024,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet portrait 768x1024",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 768,
+   "vh": 1024,
+   "sw": 768,
+   "sh": 1024,
+   "bodySh": 1024,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Кубики Зайцева",
+    "⭐",
+    "6",
+    "✅",
+    "0",
+    "🏅",
+    "0",
+    "КОТ"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "zaitsev-cubes_768x1024-tablet.png"
+ },
+ {
+  "screen": "index",
+  "route": "/",
+  "w": 1024,
+  "h": 768,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet landscape 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 2,
+   "offX": [
+    {
+     "tag": "img",
+     "label": "",
+     "x": -64,
+     "right": 223,
+     "w": 287
+    },
+    {
+     "tag": "img",
+     "label": "",
+     "x": 858,
+     "right": 1046,
+     "w": 188
+    }
+   ],
+   "firstTexts": [
+    "Б",
+    "У",
+    "К",
+    "В",
+    "О",
+    "Ш",
+    "А",
+    "От буквы к слову — играя!"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "index_1024x768-tablet.png"
+ },
+ {
+  "screen": "index-games",
+  "route": "/",
+  "w": 1024,
+  "h": 768,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet landscape 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "actions": [
+   true
+  ],
+  "dismissed2": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "🔒  30 ⭐",
+     "fs": 10,
+     "x": 919,
+     "y": 204,
+     "w": 42,
+     "h": 14
+    },
+    {
+     "text": "🔒  30 ⭐",
+     "fs": 10,
+     "x": 606,
+     "y": 440,
+     "w": 42,
+     "h": 14
+    }
+   ],
+   "tinyCount": 2,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 2,
+   "offX": [
+    {
+     "tag": "img",
+     "label": "",
+     "x": -55,
+     "right": 232,
+     "w": 287
+    },
+    {
+     "tag": "img",
+     "label": "",
+     "x": 855,
+     "right": 1050,
+     "w": 195
+    }
+   ],
+   "firstTexts": [
+    "Б",
+    "У",
+    "К",
+    "В",
+    "О",
+    "Ш",
+    "А",
+    "От буквы к слову — играя!"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "index-games_1024x768-tablet.png"
+ },
+ {
+  "screen": "study",
+  "route": "/study",
+  "w": 1024,
+  "h": 768,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet landscape 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "Изучено:  0  /  33",
+     "fs": 11,
+     "x": 88,
+     "y": 28,
+     "w": 420,
+     "h": 15
+    }
+   ],
+   "tinyCount": 1,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Изучено: 0 / 33",
+    "🔤",
+    "Все",
+    "🅰️",
+    "Гласные",
+    "🔡",
+    "Согласные",
+    "🔄"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "study_1024x768-tablet.png"
+ },
+ {
+  "screen": "game",
+  "route": "/game",
+  "w": 1024,
+  "h": 768,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet landscape 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅ 0",
+    "🔥 0",
+    "🏅 0",
+    "🔊",
+    "Повторить",
+    "Нажми на правильную букву",
+    "0/5 до ⭐",
+    "В"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "game_1024x768-tablet.png"
+ },
+ {
+  "screen": "bubbles",
+  "route": "/bubbles",
+  "w": 1024,
+  "h": 768,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet landscape 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "Ур.",
+     "fs": 10,
+     "x": 796,
+     "y": 9,
+     "w": 14,
+     "h": 14
+    },
+    {
+     "text": "Очки",
+     "fs": 10,
+     "x": 849,
+     "y": 9,
+     "w": 24,
+     "h": 14
+    }
+   ],
+   "tinyCount": 2,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "🎒 0",
+    "Ур.",
+    "1",
+    "Очки",
+    "0",
+    "⏸️",
+    "Найди букву",
+    "З"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "bubbles_1024x768-tablet.png"
+ },
+ {
+  "screen": "match3",
+  "route": "/match3",
+  "w": 1024,
+  "h": 768,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet landscape 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "П, ещё не собрано",
+     "w": 98,
+     "h": 36,
+     "x": 30,
+     "y": 311,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "М, ещё не собрано",
+     "w": 98,
+     "h": 36,
+     "x": 30,
+     "y": 353,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "К, ещё не собрано",
+     "w": 98,
+     "h": 36,
+     "x": 30,
+     "y": 395,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "С, ещё не собрано",
+     "w": 98,
+     "h": 36,
+     "x": 30,
+     "y": 437,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Т, ещё не собрано",
+     "w": 98,
+     "h": 36,
+     "x": 30,
+     "y": 479,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "П, ещё не собрано",
+     "w": 98,
+     "h": 36,
+     "x": 30,
+     "y": 521,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 6,
+   "clippedCount": 2,
+   "clipped": [
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 26,
+      "y": 62,
+      "w": 73,
+      "h": 73
+     },
+     "parent": "div.css-g5y9jx.r-633pao",
+     "dx": 3,
+     "dy": 3,
+     "pr": {
+      "x": 23,
+      "y": 59,
+      "w": 73,
+      "h": 73
+     }
+    },
+    {
+     "tag": "video",
+     "text": "",
+     "r": {
+      "x": 26,
+      "y": 62,
+      "w": 73,
+      "h": 73
+     },
+     "parent": "div.css-g5y9jx.r-633pao",
+     "dx": 3,
+     "dy": 3,
+     "pr": {
+      "x": 23,
+      "y": 59,
+      "w": 73,
+      "h": 73
+     }
+    }
+   ],
+   "tiny": [
+    {
+     "text": "Очки",
+     "fs": 10,
+     "x": 742,
+     "y": 9,
+     "w": 24,
+     "h": 14
+    },
+    {
+     "text": "Рекорд",
+     "fs": 10,
+     "x": 815,
+     "y": 9,
+     "w": 33,
+     "h": 14
+    },
+    {
+     "text": "Звёзды",
+     "fs": 10,
+     "x": 894,
+     "y": 9,
+     "w": 33,
+     "h": 14
+    },
+    {
+     "text": "из  8",
+     "fs": 10,
+     "x": 936,
+     "y": 345,
+     "w": 18,
+     "h": 14
+    },
+    {
+     "text": "Перемешать",
+     "fs": 11,
+     "x": 912,
+     "y": 433,
+     "w": 66,
+     "h": 15
+    }
+   ],
+   "tinyCount": 5,
+   "textClipped": [
+    {
+     "text": "Медведь",
+     "fs": 14,
+     "w": 60,
+     "h": 19,
+     "clipX": false,
+     "clipY": false,
+     "ell": true,
+     "cls": "div.css-146c3p1.r-dnmrzs"
+    }
+   ],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Очки",
+    "0",
+    "Рекорд",
+    "🏅 0",
+    "Звёзды",
+    "⭐ 6",
+    "Перетащи картинку на соседнюю",
+    "Собрано"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "match3_1024x768-tablet.png"
+ },
+ {
+  "screen": "build-word",
+  "route": "/build-word",
+  "w": 1024,
+  "h": 768,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet landscape 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅",
+    "0",
+    "🏅",
+    "0",
+    "⭐",
+    "6",
+    "💡",
+    "🔄"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "build-word_1024x768-tablet.png"
+ },
+ {
+  "screen": "build-sentence",
+  "route": "/build-sentence",
+  "w": 1024,
+  "h": 768,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet landscape 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅",
+    "0",
+    "🏅",
+    "0",
+    "⭐",
+    "6",
+    "💡",
+    "🔄"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "build-sentence_1024x768-tablet.png"
+ },
+ {
+  "screen": "missing-letter",
+  "route": "/missing-letter",
+  "w": 1024,
+  "h": 768,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet landscape 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 1,
+   "clipped": [
+    {
+     "tag": "div.css-146c3p1",
+     "text": "🐐",
+     "r": {
+      "x": 402,
+      "y": 169,
+      "w": 220,
+      "h": 213
+     },
+     "parent": "div.css-g5y9jx.r-1awozwy",
+     "dx": 6,
+     "dy": 3,
+     "pr": {
+      "x": 408,
+      "y": 171,
+      "w": 208,
+      "h": 208
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅ 0",
+    "🏅 0",
+    "⭐ 6",
+    "0/5 до ⭐",
+    "Какая буква потерялась?",
+    "🐐",
+    "💡",
+    "⏭️"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "missing-letter_1024x768-tablet.png"
+ },
+ {
+  "screen": "memory",
+  "route": "/memory",
+  "w": 1024,
+  "h": 768,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet landscape 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Играть с картинками",
+     "w": 98,
+     "h": 36,
+     "x": 896,
+     "y": 464,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Играть с буквами",
+     "w": 98,
+     "h": 36,
+     "x": 896,
+     "y": 506,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Начать заново",
+     "w": 98,
+     "h": 40,
+     "x": 896,
+     "y": 548,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 3,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "из  6",
+     "fs": 11,
+     "x": 935,
+     "y": 317,
+     "w": 20,
+     "h": 15
+    },
+    {
+     "text": "Заново",
+     "fs": 11,
+     "x": 926,
+     "y": 575,
+     "w": 39,
+     "h": 15
+    }
+   ],
+   "tinyCount": 2,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Мемори",
+    "Найди пары!",
+    "Найдено",
+    "?",
+    "?",
+    "?",
+    "?",
+    "?"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "memory_1024x768-tablet.png"
+ },
+ {
+  "screen": "trace-letter",
+  "route": "/trace-letter",
+  "w": 1024,
+  "h": 768,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet landscape 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Отменить последний штрих",
+     "w": 36,
+     "h": 36,
+     "x": 27,
+     "y": 497,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Очистить холст",
+     "w": 36,
+     "h": 36,
+     "x": 67,
+     "y": 497,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Шаблон-подсказка: что рисуем",
+     "w": 36,
+     "h": 36,
+     "x": 107,
+     "y": 497,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвета и кисти",
+     "w": 22,
+     "h": 28,
+     "x": 894,
+     "y": 66,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Формочки",
+     "w": 22,
+     "h": 28,
+     "x": 937,
+     "y": 66,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Эмодзи-наклейки",
+     "w": 22,
+     "h": 28,
+     "x": 980,
+     "y": 66,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Белый",
+     "w": 36,
+     "h": 36,
+     "x": 891,
+     "y": 159,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Красный",
+     "w": 41,
+     "h": 41,
+     "x": 931,
+     "y": 157,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Оранжевый",
+     "w": 36,
+     "h": 36,
+     "x": 975,
+     "y": 159,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Жёлтый",
+     "w": 36,
+     "h": 36,
+     "x": 891,
+     "y": 201,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Зелёный",
+     "w": 36,
+     "h": 36,
+     "x": 933,
+     "y": 201,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Салатовый",
+     "w": 36,
+     "h": 36,
+     "x": 975,
+     "y": 201,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Тёмно-зелёный",
+     "w": 36,
+     "h": 36,
+     "x": 891,
+     "y": 243,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Бирюзовый",
+     "w": 36,
+     "h": 36,
+     "x": 933,
+     "y": 243,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Голубой",
+     "w": 36,
+     "h": 36,
+     "x": 975,
+     "y": 243,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Синий",
+     "w": 36,
+     "h": 36,
+     "x": 891,
+     "y": 285,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Тёмно-синий",
+     "w": 36,
+     "h": 36,
+     "x": 933,
+     "y": 285,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Индиго",
+     "w": 36,
+     "h": 36,
+     "x": 975,
+     "y": 285,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Фиолетовый",
+     "w": 36,
+     "h": 36,
+     "x": 891,
+     "y": 327,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Розовый",
+     "w": 36,
+     "h": 36,
+     "x": 933,
+     "y": 327,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Коричневый",
+     "w": 36,
+     "h": 36,
+     "x": 975,
+     "y": 327,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Кофейный",
+     "w": 36,
+     "h": 36,
+     "x": 891,
+     "y": 369,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Серый",
+     "w": 36,
+     "h": 36,
+     "x": 933,
+     "y": 369,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Телесный",
+     "w": 36,
+     "h": 36,
+     "x": 975,
+     "y": 369,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Чёрный",
+     "w": 36,
+     "h": 36,
+     "x": 933,
+     "y": 411,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Толщина кисти",
+     "w": 90,
+     "h": 32,
+     "x": 920,
+     "y": 580,
+     "cls": "div.css-g5y9jx"
+    },
+    {
+     "label": "Кисть: Обычная",
+     "w": 27,
+     "h": 48,
+     "x": 886,
+     "y": 663,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Кисть: Радуга",
+     "w": 27,
+     "h": 48,
+     "x": 919,
+     "y": 663,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Кисть: Неон",
+     "w": 27,
+     "h": 48,
+     "x": 951,
+     "y": 663,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Кисть: Пастель",
+     "w": 27,
+     "h": 48,
+     "x": 984,
+     "y": 663,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 30,
+   "clippedCount": 1,
+   "clipped": [
+    {
+     "tag": "svg.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 173,
+      "y": 141,
+      "w": 702,
+      "h": 616
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 3,
+     "dy": -3,
+     "pr": {
+      "x": 170,
+      "y": 138,
+      "w": 702,
+      "h": 622
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅ 0",
+    "🏅 0",
+    "⭐ 6",
+    "🔄",
+    "🐱",
+    "Нарисуй:",
+    "Кот",
+    "🧽"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "trace-letter_1024x768-tablet.png"
+ },
+ {
+  "screen": "trophies",
+  "route": "/trophies",
+  "w": 1024,
+  "h": 768,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet landscape 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "звёзд",
+     "fs": 10,
+     "x": 174,
+     "y": 360,
+     "w": 25,
+     "h": 14
+    },
+    {
+     "text": "день",
+     "fs": 10,
+     "x": 501,
+     "y": 360,
+     "w": 22,
+     "h": 14
+    },
+    {
+     "text": "достиж.",
+     "fs": 10,
+     "x": 820,
+     "y": 360,
+     "w": 36,
+     "h": 14
+    },
+    {
+     "text": "Заработай 1 звезду",
+     "fs": 10,
+     "x": 214,
+     "y": 780,
+     "w": 89,
+     "h": 14
+    },
+    {
+     "text": "Собери 10 звёзд",
+     "fs": 10,
+     "x": 728,
+     "y": 777,
+     "w": 76,
+     "h": 14
+    },
+    {
+     "text": "Собери 50 звёзд",
+     "fs": 10,
+     "x": 220,
+     "y": 900,
+     "w": 76,
+     "h": 14
+    },
+    {
+     "text": "Собери 100 звёзд",
+     "fs": 10,
+     "x": 725,
+     "y": 900,
+     "w": 81,
+     "h": 14
+    },
+    {
+     "text": "Заходи 3 дня подряд",
+     "fs": 10,
+     "x": 210,
+     "y": 1017,
+     "w": 96,
+     "h": 14
+    },
+    {
+     "text": "Заходи 7 дней подряд",
+     "fs": 10,
+     "x": 715,
+     "y": 1017,
+     "w": 102,
+     "h": 14
+    },
+    {
+     "text": "Заходи 30 дней подряд",
+     "fs": 10,
+     "x": 205,
+     "y": 1134,
+     "w": 107,
+     "h": 14
+    }
+   ],
+   "tinyCount": 10,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "🏆 Трофеи",
+    "Альбом слов",
+    "0 из 34 · заходи в «Змейку» — собирай сл",
+    "Открыть",
+    "🎁",
+    "Ежедневный подарок",
+    "Посмотри видео и получи +3 ⭐",
+    "Получить"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "trophies_1024x768-tablet.png"
+ },
+ {
+  "screen": "parents",
+  "route": "/parents",
+  "w": 1024,
+  "h": 768,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet landscape 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "←",
+    "Для родителей",
+    "🔒",
+    "Реши пример",
+    "Только для взрослых",
+    "2 × 5 = ?",
+    "Войти"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "parents_1024x768-tablet.png"
+ },
+ {
+  "screen": "snake",
+  "route": "/snake",
+  "w": 1024,
+  "h": 768,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet landscape 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Альбом слов",
+     "w": 25,
+     "h": 24,
+     "x": 943,
+     "y": 56,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Для родителей",
+     "w": 25,
+     "h": 24,
+     "x": 975,
+     "y": 56,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 2,
+   "clippedCount": 4,
+   "clipped": [
+    {
+     "tag": "div.css-g5y9jx.r-633pao",
+     "text": "Е",
+     "r": {
+      "x": 773,
+      "y": 473,
+      "w": 61,
+      "h": 61
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 4,
+     "dy": -208,
+     "pr": {
+      "x": 194,
+      "y": 106,
+      "w": 636,
+      "h": 636
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx.r-633pao",
+     "text": "",
+     "r": {
+      "x": 726,
+      "y": 426,
+      "w": 154,
+      "h": 154
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 51,
+     "dy": -161,
+     "pr": {
+      "x": 194,
+      "y": 106,
+      "w": 636,
+      "h": 636
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx.r-633pao",
+     "text": "",
+     "r": {
+      "x": 773,
+      "y": 473,
+      "w": 61,
+      "h": 61
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 4,
+     "dy": -208,
+     "pr": {
+      "x": 194,
+      "y": 106,
+      "w": 636,
+      "h": 636
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 727,
+      "y": 3,
+      "w": 95,
+      "h": 95
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": -8,
+     "dy": 103,
+     "pr": {
+      "x": 194,
+      "y": 106,
+      "w": 636,
+      "h": 636
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "🦓",
+    "З",
+    "_",
+    "_",
+    "_",
+    "_",
+    "1/5",
+    "✅ 0"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "snake_1024x768-tablet.png"
+ },
+ {
+  "screen": "mosaic",
+  "route": "/mosaic",
+  "w": 1024,
+  "h": 768,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet landscape 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 4,
+   "clipped": [
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 191,
+      "y": 510,
+      "w": 176,
+      "h": 176
+     },
+     "parent": "svg.[object.SVGAnimatedString]",
+     "dx": 70,
+     "dy": 70,
+     "pr": {
+      "x": 261,
+      "y": 581,
+      "w": 123,
+      "h": 123
+     }
+    },
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 405,
+      "y": 598,
+      "w": 176,
+      "h": 176
+     },
+     "parent": "svg.[object.SVGAnimatedString]",
+     "dx": 70,
+     "dy": 70,
+     "pr": {
+      "x": 387,
+      "y": 581,
+      "w": 123,
+      "h": 123
+     }
+    },
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 443,
+      "y": 598,
+      "w": 176,
+      "h": 176
+     },
+     "parent": "svg.[object.SVGAnimatedString]",
+     "dx": 70,
+     "dy": 70,
+     "pr": {
+      "x": 513,
+      "y": 581,
+      "w": 123,
+      "h": 123
+     }
+    },
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 657,
+      "y": 510,
+      "w": 176,
+      "h": 176
+     },
+     "parent": "svg.[object.SVGAnimatedString]",
+     "dx": 70,
+     "dy": 70,
+     "pr": {
+      "x": 639,
+      "y": 581,
+      "w": 123,
+      "h": 123
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 2,
+   "belowFold": [
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "label": "",
+     "bottom": 774,
+     "h": 176
+    },
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "label": "",
+     "bottom": 774,
+     "h": 176
+    }
+   ],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Мозайка",
+    "⭐",
+    "6",
+    "🧩",
+    "0",
+    "🧩",
+    "0/4",
+    "2×2"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "mosaic_1024x768-tablet.png"
+ },
+ {
+  "screen": "word-album",
+  "route": "/word-album",
+  "w": 1024,
+  "h": 768,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet landscape 1024x768",
+  "ready": true,
+  "dismissed": [
+   "Играть в Змейку"
+  ],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Альбом слов",
+     "w": 25,
+     "h": 24,
+     "x": 943,
+     "y": 56,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Для родителей",
+     "w": 25,
+     "h": 24,
+     "x": 975,
+     "y": 56,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 2,
+   "clippedCount": 4,
+   "clipped": [
+    {
+     "tag": "div.css-g5y9jx.r-633pao",
+     "text": "Л",
+     "r": {
+      "x": 509,
+      "y": 103,
+      "w": 59,
+      "h": 59
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": -262,
+     "dy": 3,
+     "pr": {
+      "x": 194,
+      "y": 106,
+      "w": 636,
+      "h": 636
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx.r-633pao",
+     "text": "",
+     "r": {
+      "x": 473,
+      "y": 67,
+      "w": 131,
+      "h": 131
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": -226,
+     "dy": 39,
+     "pr": {
+      "x": 194,
+      "y": 106,
+      "w": 636,
+      "h": 636
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx.r-633pao",
+     "text": "",
+     "r": {
+      "x": 509,
+      "y": 103,
+      "w": 59,
+      "h": 59
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": -262,
+     "dy": 3,
+     "pr": {
+      "x": 194,
+      "y": 106,
+      "w": 636,
+      "h": 636
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 727,
+      "y": 3,
+      "w": 95,
+      "h": 95
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": -8,
+     "dy": 103,
+     "pr": {
+      "x": 194,
+      "y": 106,
+      "w": 636,
+      "h": 636
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "📖 Альбом слов",
+    "0/34",
+    "🌟 Все",
+    "🐾 Животные",
+    "🍎 Еда",
+    "🏠 Предметы",
+    "Альбом пока пуст",
+    "Собери первое слово в «Змейке» — оно поя"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "word-album_1024x768-tablet.png"
+ },
+ {
+  "screen": "parent-zone",
+  "route": "/parent-zone",
+  "w": 1024,
+  "h": 768,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet landscape 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "🛡️ Родителям",
+    "Только для взрослых",
+    "Нажми на звёздочку 3 раза"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "parent-zone_1024x768-tablet.png"
+ },
+ {
+  "screen": "zaitsev-cubes",
+  "route": "/zaitsev-cubes",
+  "w": 1024,
+  "h": 768,
+  "mobile": true,
+  "tag": "tablet",
+  "label": "tablet landscape 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Кубики Зайцева",
+    "⭐",
+    "6",
+    "✅",
+    "0",
+    "🏅",
+    "0",
+    "ЛИМОН"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "zaitsev-cubes_1024x768-tablet.png"
+ },
+ {
+  "screen": "index",
+  "route": "/",
+  "w": 1024,
+  "h": 768,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 2,
+   "offX": [
+    {
+     "tag": "img",
+     "label": "",
+     "x": -64,
+     "right": 223,
+     "w": 287
+    },
+    {
+     "tag": "img",
+     "label": "",
+     "x": 858,
+     "right": 1046,
+     "w": 188
+    }
+   ],
+   "firstTexts": [
+    "Б",
+    "У",
+    "К",
+    "В",
+    "О",
+    "Ш",
+    "А",
+    "От буквы к слову — играя!"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "index_1024x768-web.png"
+ },
+ {
+  "screen": "index-games",
+  "route": "/",
+  "w": 1024,
+  "h": 768,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "actions": [
+   true
+  ],
+  "dismissed2": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "🔒  30 ⭐",
+     "fs": 10,
+     "x": 919,
+     "y": 204,
+     "w": 42,
+     "h": 14
+    },
+    {
+     "text": "🔒  30 ⭐",
+     "fs": 10,
+     "x": 606,
+     "y": 440,
+     "w": 42,
+     "h": 14
+    }
+   ],
+   "tinyCount": 2,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 2,
+   "offX": [
+    {
+     "tag": "img",
+     "label": "",
+     "x": -55,
+     "right": 231,
+     "w": 287
+    },
+    {
+     "tag": "img",
+     "label": "",
+     "x": 855,
+     "right": 1050,
+     "w": 195
+    }
+   ],
+   "firstTexts": [
+    "Б",
+    "У",
+    "К",
+    "В",
+    "О",
+    "Ш",
+    "А",
+    "От буквы к слову — играя!"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "index-games_1024x768-web.png"
+ },
+ {
+  "screen": "study",
+  "route": "/study",
+  "w": 1024,
+  "h": 768,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "Изучено:  0  /  33",
+     "fs": 11,
+     "x": 88,
+     "y": 28,
+     "w": 420,
+     "h": 15
+    }
+   ],
+   "tinyCount": 1,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Изучено: 0 / 33",
+    "🔤",
+    "Все",
+    "🅰️",
+    "Гласные",
+    "🔡",
+    "Согласные",
+    "🔄"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "study_1024x768-web.png"
+ },
+ {
+  "screen": "game",
+  "route": "/game",
+  "w": 1024,
+  "h": 768,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅ 0",
+    "🔥 0",
+    "🏅 0",
+    "🔊",
+    "Повторить",
+    "Нажми на правильную букву",
+    "0/5 до ⭐",
+    "У"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "game_1024x768-web.png"
+ },
+ {
+  "screen": "bubbles",
+  "route": "/bubbles",
+  "w": 1024,
+  "h": 768,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "Ур.",
+     "fs": 10,
+     "x": 796,
+     "y": 9,
+     "w": 14,
+     "h": 14
+    },
+    {
+     "text": "Очки",
+     "fs": 10,
+     "x": 849,
+     "y": 9,
+     "w": 24,
+     "h": 14
+    }
+   ],
+   "tinyCount": 2,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "🎒 0",
+    "Ур.",
+    "1",
+    "Очки",
+    "0",
+    "⏸️",
+    "Найди букву",
+    "Ч"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "bubbles_1024x768-web.png"
+ },
+ {
+  "screen": "match3",
+  "route": "/match3",
+  "w": 1024,
+  "h": 768,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "М, ещё не собрано",
+     "w": 98,
+     "h": 36,
+     "x": 30,
+     "y": 311,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Ч, ещё не собрано",
+     "w": 98,
+     "h": 36,
+     "x": 30,
+     "y": 353,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Г, ещё не собрано",
+     "w": 98,
+     "h": 36,
+     "x": 30,
+     "y": 395,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "К, ещё не собрано",
+     "w": 98,
+     "h": 36,
+     "x": 30,
+     "y": 437,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Д, ещё не собрано",
+     "w": 98,
+     "h": 36,
+     "x": 30,
+     "y": 479,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Ш, ещё не собрано",
+     "w": 98,
+     "h": 36,
+     "x": 30,
+     "y": 521,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 6,
+   "clippedCount": 2,
+   "clipped": [
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 28,
+      "y": 64,
+      "w": 69,
+      "h": 69
+     },
+     "parent": "div.css-g5y9jx.r-633pao",
+     "dx": 3,
+     "dy": 3,
+     "pr": {
+      "x": 25,
+      "y": 61,
+      "w": 69,
+      "h": 69
+     }
+    },
+    {
+     "tag": "video",
+     "text": "",
+     "r": {
+      "x": 28,
+      "y": 64,
+      "w": 69,
+      "h": 69
+     },
+     "parent": "div.css-g5y9jx.r-633pao",
+     "dx": 3,
+     "dy": 3,
+     "pr": {
+      "x": 25,
+      "y": 61,
+      "w": 69,
+      "h": 69
+     }
+    }
+   ],
+   "tiny": [
+    {
+     "text": "Очки",
+     "fs": 10,
+     "x": 742,
+     "y": 9,
+     "w": 24,
+     "h": 14
+    },
+    {
+     "text": "Рекорд",
+     "fs": 10,
+     "x": 815,
+     "y": 9,
+     "w": 33,
+     "h": 14
+    },
+    {
+     "text": "Звёзды",
+     "fs": 10,
+     "x": 894,
+     "y": 9,
+     "w": 33,
+     "h": 14
+    },
+    {
+     "text": "из  8",
+     "fs": 10,
+     "x": 936,
+     "y": 345,
+     "w": 18,
+     "h": 14
+    },
+    {
+     "text": "Перемешать",
+     "fs": 11,
+     "x": 912,
+     "y": 433,
+     "w": 66,
+     "h": 15
+    }
+   ],
+   "tinyCount": 5,
+   "textClipped": [
+    {
+     "text": "Черешня",
+     "fs": 14,
+     "w": 60,
+     "h": 19,
+     "clipX": true,
+     "clipY": false,
+     "ell": true,
+     "cls": "div.css-146c3p1.r-dnmrzs"
+    }
+   ],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Очки",
+    "0",
+    "Рекорд",
+    "🏅 0",
+    "Звёзды",
+    "⭐ 6",
+    "Перетащи картинку на соседнюю",
+    "Собрано"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "match3_1024x768-web.png"
+ },
+ {
+  "screen": "build-word",
+  "route": "/build-word",
+  "w": 1024,
+  "h": 768,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅",
+    "0",
+    "🏅",
+    "0",
+    "⭐",
+    "6",
+    "💡",
+    "🔄"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "build-word_1024x768-web.png"
+ },
+ {
+  "screen": "build-sentence",
+  "route": "/build-sentence",
+  "w": 1024,
+  "h": 768,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅",
+    "0",
+    "🏅",
+    "0",
+    "⭐",
+    "6",
+    "💡",
+    "🔄"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "build-sentence_1024x768-web.png"
+ },
+ {
+  "screen": "missing-letter",
+  "route": "/missing-letter",
+  "w": 1024,
+  "h": 768,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 1,
+   "clipped": [
+    {
+     "tag": "div.css-146c3p1",
+     "text": "🐼",
+     "r": {
+      "x": 402,
+      "y": 169,
+      "w": 220,
+      "h": 213
+     },
+     "parent": "div.css-g5y9jx.r-1awozwy",
+     "dx": 6,
+     "dy": 3,
+     "pr": {
+      "x": 408,
+      "y": 171,
+      "w": 208,
+      "h": 208
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅ 0",
+    "🏅 0",
+    "⭐ 6",
+    "0/5 до ⭐",
+    "Какая буква потерялась?",
+    "🐼",
+    "💡",
+    "⏭️"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "missing-letter_1024x768-web.png"
+ },
+ {
+  "screen": "memory",
+  "route": "/memory",
+  "w": 1024,
+  "h": 768,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Играть с картинками",
+     "w": 98,
+     "h": 36,
+     "x": 896,
+     "y": 464,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Играть с буквами",
+     "w": 98,
+     "h": 36,
+     "x": 896,
+     "y": 506,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Начать заново",
+     "w": 98,
+     "h": 40,
+     "x": 896,
+     "y": 548,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 3,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "из  6",
+     "fs": 11,
+     "x": 935,
+     "y": 317,
+     "w": 20,
+     "h": 15
+    },
+    {
+     "text": "Заново",
+     "fs": 11,
+     "x": 926,
+     "y": 575,
+     "w": 39,
+     "h": 15
+    }
+   ],
+   "tinyCount": 2,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Мемори",
+    "Найди пары!",
+    "Найдено",
+    "?",
+    "?",
+    "?",
+    "?",
+    "?"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "memory_1024x768-web.png"
+ },
+ {
+  "screen": "trace-letter",
+  "route": "/trace-letter",
+  "w": 1024,
+  "h": 768,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Отменить последний штрих",
+     "w": 36,
+     "h": 36,
+     "x": 27,
+     "y": 497,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Очистить холст",
+     "w": 36,
+     "h": 36,
+     "x": 67,
+     "y": 497,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Шаблон-подсказка: что рисуем",
+     "w": 36,
+     "h": 36,
+     "x": 107,
+     "y": 497,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвета и кисти",
+     "w": 22,
+     "h": 28,
+     "x": 894,
+     "y": 66,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Формочки",
+     "w": 22,
+     "h": 28,
+     "x": 937,
+     "y": 66,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Эмодзи-наклейки",
+     "w": 22,
+     "h": 28,
+     "x": 980,
+     "y": 66,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Белый",
+     "w": 36,
+     "h": 36,
+     "x": 891,
+     "y": 159,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Красный",
+     "w": 41,
+     "h": 41,
+     "x": 931,
+     "y": 157,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Оранжевый",
+     "w": 36,
+     "h": 36,
+     "x": 975,
+     "y": 159,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Жёлтый",
+     "w": 36,
+     "h": 36,
+     "x": 891,
+     "y": 201,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Зелёный",
+     "w": 36,
+     "h": 36,
+     "x": 933,
+     "y": 201,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Салатовый",
+     "w": 36,
+     "h": 36,
+     "x": 975,
+     "y": 201,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Тёмно-зелёный",
+     "w": 36,
+     "h": 36,
+     "x": 891,
+     "y": 243,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Бирюзовый",
+     "w": 36,
+     "h": 36,
+     "x": 933,
+     "y": 243,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Голубой",
+     "w": 36,
+     "h": 36,
+     "x": 975,
+     "y": 243,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Синий",
+     "w": 36,
+     "h": 36,
+     "x": 891,
+     "y": 285,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Тёмно-синий",
+     "w": 36,
+     "h": 36,
+     "x": 933,
+     "y": 285,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Индиго",
+     "w": 36,
+     "h": 36,
+     "x": 975,
+     "y": 285,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Фиолетовый",
+     "w": 36,
+     "h": 36,
+     "x": 891,
+     "y": 327,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Розовый",
+     "w": 36,
+     "h": 36,
+     "x": 933,
+     "y": 327,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Коричневый",
+     "w": 36,
+     "h": 36,
+     "x": 975,
+     "y": 327,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Кофейный",
+     "w": 36,
+     "h": 36,
+     "x": 891,
+     "y": 369,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Серый",
+     "w": 36,
+     "h": 36,
+     "x": 933,
+     "y": 369,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Телесный",
+     "w": 36,
+     "h": 36,
+     "x": 975,
+     "y": 369,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Чёрный",
+     "w": 36,
+     "h": 36,
+     "x": 933,
+     "y": 411,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Толщина кисти",
+     "w": 90,
+     "h": 32,
+     "x": 920,
+     "y": 580,
+     "cls": "div.css-g5y9jx"
+    },
+    {
+     "label": "Кисть: Обычная",
+     "w": 27,
+     "h": 48,
+     "x": 886,
+     "y": 663,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Кисть: Радуга",
+     "w": 27,
+     "h": 48,
+     "x": 919,
+     "y": 663,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Кисть: Неон",
+     "w": 27,
+     "h": 48,
+     "x": 951,
+     "y": 663,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Кисть: Пастель",
+     "w": 27,
+     "h": 48,
+     "x": 984,
+     "y": 663,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 30,
+   "clippedCount": 1,
+   "clipped": [
+    {
+     "tag": "svg.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 173,
+      "y": 141,
+      "w": 702,
+      "h": 616
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 3,
+     "dy": -3,
+     "pr": {
+      "x": 170,
+      "y": 138,
+      "w": 702,
+      "h": 622
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅ 0",
+    "🏅 0",
+    "⭐ 6",
+    "🔄",
+    "🦊",
+    "Нарисуй:",
+    "Лиса",
+    "🧽"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "trace-letter_1024x768-web.png"
+ },
+ {
+  "screen": "trophies",
+  "route": "/trophies",
+  "w": 1024,
+  "h": 768,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "звёзд",
+     "fs": 10,
+     "x": 174,
+     "y": 360,
+     "w": 25,
+     "h": 14
+    },
+    {
+     "text": "день",
+     "fs": 10,
+     "x": 501,
+     "y": 360,
+     "w": 22,
+     "h": 14
+    },
+    {
+     "text": "достиж.",
+     "fs": 10,
+     "x": 820,
+     "y": 360,
+     "w": 36,
+     "h": 14
+    },
+    {
+     "text": "Заработай 1 звезду",
+     "fs": 10,
+     "x": 214,
+     "y": 780,
+     "w": 89,
+     "h": 14
+    },
+    {
+     "text": "Собери 10 звёзд",
+     "fs": 10,
+     "x": 728,
+     "y": 777,
+     "w": 76,
+     "h": 14
+    },
+    {
+     "text": "Собери 50 звёзд",
+     "fs": 10,
+     "x": 220,
+     "y": 900,
+     "w": 76,
+     "h": 14
+    },
+    {
+     "text": "Собери 100 звёзд",
+     "fs": 10,
+     "x": 725,
+     "y": 900,
+     "w": 81,
+     "h": 14
+    },
+    {
+     "text": "Заходи 3 дня подряд",
+     "fs": 10,
+     "x": 210,
+     "y": 1017,
+     "w": 96,
+     "h": 14
+    },
+    {
+     "text": "Заходи 7 дней подряд",
+     "fs": 10,
+     "x": 715,
+     "y": 1017,
+     "w": 102,
+     "h": 14
+    },
+    {
+     "text": "Заходи 30 дней подряд",
+     "fs": 10,
+     "x": 205,
+     "y": 1134,
+     "w": 107,
+     "h": 14
+    }
+   ],
+   "tinyCount": 10,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "🏆 Трофеи",
+    "Альбом слов",
+    "0 из 34 · заходи в «Змейку» — собирай сл",
+    "Открыть",
+    "🎁",
+    "Ежедневный подарок",
+    "Посмотри видео и получи +3 ⭐",
+    "Получить"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "trophies_1024x768-web.png"
+ },
+ {
+  "screen": "parents",
+  "route": "/parents",
+  "w": 1024,
+  "h": 768,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "←",
+    "Для родителей",
+    "🔒",
+    "Реши пример",
+    "Только для взрослых",
+    "4 × 9 = ?",
+    "Войти"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "parents_1024x768-web.png"
+ },
+ {
+  "screen": "snake",
+  "route": "/snake",
+  "w": 1024,
+  "h": 768,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Альбом слов",
+     "w": 25,
+     "h": 24,
+     "x": 943,
+     "y": 56,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Для родителей",
+     "w": 25,
+     "h": 24,
+     "x": 975,
+     "y": 56,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 2,
+   "clippedCount": 5,
+   "clipped": [
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 830,
+      "y": 170,
+      "w": 45,
+      "h": 45
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 45,
+     "dy": -64,
+     "pr": {
+      "x": 194,
+      "y": 106,
+      "w": 636,
+      "h": 636
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 830,
+      "y": 170,
+      "w": 45,
+      "h": 45
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 45,
+     "dy": -64,
+     "pr": {
+      "x": 194,
+      "y": 106,
+      "w": 636,
+      "h": 636
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 830,
+      "y": 138,
+      "w": 36,
+      "h": 36
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 36,
+     "dy": -32,
+     "pr": {
+      "x": 194,
+      "y": 106,
+      "w": 636,
+      "h": 636
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 830,
+      "y": 138,
+      "w": 36,
+      "h": 36
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 36,
+     "dy": -32,
+     "pr": {
+      "x": 194,
+      "y": 106,
+      "w": 636,
+      "h": 636
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 727,
+      "y": 3,
+      "w": 95,
+      "h": 95
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": -8,
+     "dy": 103,
+     "pr": {
+      "x": 194,
+      "y": 106,
+      "w": 636,
+      "h": 636
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "⌚",
+    "Ч",
+    "_",
+    "_",
+    "_",
+    "1/4",
+    "✅ 0",
+    "🏅 0"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "snake_1024x768-web.png"
+ },
+ {
+  "screen": "mosaic",
+  "route": "/mosaic",
+  "w": 1024,
+  "h": 768,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 4,
+   "clipped": [
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 279,
+      "y": 510,
+      "w": 176,
+      "h": 176
+     },
+     "parent": "svg.[object.SVGAnimatedString]",
+     "dx": 70,
+     "dy": 70,
+     "pr": {
+      "x": 261,
+      "y": 581,
+      "w": 123,
+      "h": 123
+     }
+    },
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 317,
+      "y": 598,
+      "w": 176,
+      "h": 176
+     },
+     "parent": "svg.[object.SVGAnimatedString]",
+     "dx": 70,
+     "dy": 70,
+     "pr": {
+      "x": 387,
+      "y": 581,
+      "w": 123,
+      "h": 123
+     }
+    },
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 531,
+      "y": 598,
+      "w": 176,
+      "h": 176
+     },
+     "parent": "svg.[object.SVGAnimatedString]",
+     "dx": 70,
+     "dy": 70,
+     "pr": {
+      "x": 513,
+      "y": 581,
+      "w": 123,
+      "h": 123
+     }
+    },
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 569,
+      "y": 510,
+      "w": 176,
+      "h": 176
+     },
+     "parent": "svg.[object.SVGAnimatedString]",
+     "dx": 70,
+     "dy": 70,
+     "pr": {
+      "x": 639,
+      "y": 581,
+      "w": 123,
+      "h": 123
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 2,
+   "belowFold": [
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "label": "",
+     "bottom": 774,
+     "h": 176
+    },
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "label": "",
+     "bottom": 774,
+     "h": 176
+    }
+   ],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Мозайка",
+    "⭐",
+    "6",
+    "🧩",
+    "0",
+    "🧩",
+    "0/4",
+    "2×2"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "mosaic_1024x768-web.png"
+ },
+ {
+  "screen": "word-album",
+  "route": "/word-album",
+  "w": 1024,
+  "h": 768,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1024x768",
+  "ready": true,
+  "dismissed": [
+   "Играть в Змейку"
+  ],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Альбом слов",
+     "w": 25,
+     "h": 24,
+     "x": 943,
+     "y": 56,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Для родителей",
+     "w": 25,
+     "h": 24,
+     "x": 975,
+     "y": 56,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 2,
+   "clippedCount": 5,
+   "clipped": [
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 830,
+      "y": 170,
+      "w": 45,
+      "h": 45
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 45,
+     "dy": -64,
+     "pr": {
+      "x": 194,
+      "y": 106,
+      "w": 636,
+      "h": 636
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 830,
+      "y": 170,
+      "w": 45,
+      "h": 45
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 45,
+     "dy": -64,
+     "pr": {
+      "x": 194,
+      "y": 106,
+      "w": 636,
+      "h": 636
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 830,
+      "y": 138,
+      "w": 36,
+      "h": 36
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 36,
+     "dy": -32,
+     "pr": {
+      "x": 194,
+      "y": 106,
+      "w": 636,
+      "h": 636
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 830,
+      "y": 138,
+      "w": 36,
+      "h": 36
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 36,
+     "dy": -32,
+     "pr": {
+      "x": 194,
+      "y": 106,
+      "w": 636,
+      "h": 636
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 727,
+      "y": 3,
+      "w": 95,
+      "h": 95
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": -8,
+     "dy": 103,
+     "pr": {
+      "x": 194,
+      "y": 106,
+      "w": 636,
+      "h": 636
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "📖 Альбом слов",
+    "0/34",
+    "🌟 Все",
+    "🐾 Животные",
+    "🍎 Еда",
+    "🏠 Предметы",
+    "Альбом пока пуст",
+    "Собери первое слово в «Змейке» — оно поя"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "word-album_1024x768-web.png"
+ },
+ {
+  "screen": "parent-zone",
+  "route": "/parent-zone",
+  "w": 1024,
+  "h": 768,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "🛡️ Родителям",
+    "Только для взрослых",
+    "Нажми на звёздочку 3 раза"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "parent-zone_1024x768-web.png"
+ },
+ {
+  "screen": "zaitsev-cubes",
+  "route": "/zaitsev-cubes",
+  "w": 1024,
+  "h": 768,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1024x768",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1024,
+   "vh": 768,
+   "sw": 1024,
+   "sh": 768,
+   "bodySh": 768,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Кубики Зайцева",
+    "⭐",
+    "6",
+    "✅",
+    "0",
+    "🏅",
+    "0",
+    "КОТ"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "zaitsev-cubes_1024x768-web.png"
+ },
+ {
+  "screen": "index",
+  "route": "/",
+  "w": 1280,
+  "h": 720,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1280x720",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1280,
+   "vh": 720,
+   "sw": 1280,
+   "sh": 720,
+   "bodySh": 720,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 2,
+   "offX": [
+    {
+     "tag": "img",
+     "label": "",
+     "x": -76,
+     "right": 282,
+     "w": 358
+    },
+    {
+     "tag": "img",
+     "label": "",
+     "x": 1073,
+     "right": 1308,
+     "w": 235
+    }
+   ],
+   "firstTexts": [
+    "Б",
+    "У",
+    "К",
+    "В",
+    "О",
+    "Ш",
+    "А",
+    "От буквы к слову — играя!"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "index_1280x720-web.png"
+ },
+ {
+  "screen": "index-games",
+  "route": "/",
+  "w": 1280,
+  "h": 720,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1280x720",
+  "ready": true,
+  "dismissed": [],
+  "actions": [
+   true
+  ],
+  "dismissed2": [],
+  "audit": {
+   "vw": 1280,
+   "vh": 720,
+   "sw": 1280,
+   "sh": 720,
+   "bodySh": 720,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "🔒  30 ⭐",
+     "fs": 10,
+     "x": 874,
+     "y": 236,
+     "w": 42,
+     "h": 14
+    },
+    {
+     "text": "🔒  30 ⭐",
+     "fs": 10,
+     "x": 1173,
+     "y": 236,
+     "w": 42,
+     "h": 14
+    }
+   ],
+   "tinyCount": 2,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 2,
+   "offX": [
+    {
+     "tag": "img",
+     "label": "",
+     "x": -68,
+     "right": 290,
+     "w": 358
+    },
+    {
+     "tag": "img",
+     "label": "",
+     "x": 1069,
+     "right": 1312,
+     "w": 244
+    }
+   ],
+   "firstTexts": [
+    "Б",
+    "У",
+    "К",
+    "В",
+    "О",
+    "Ш",
+    "А",
+    "От буквы к слову — играя!"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "index-games_1280x720-web.png"
+ },
+ {
+  "screen": "study",
+  "route": "/study",
+  "w": 1280,
+  "h": 720,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1280x720",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1280,
+   "vh": 720,
+   "sw": 1280,
+   "sh": 720,
+   "bodySh": 720,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "Изучено:  0  /  33",
+     "fs": 11,
+     "x": 100,
+     "y": 33,
+     "w": 420,
+     "h": 15
+    }
+   ],
+   "tinyCount": 1,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Изучено: 0 / 33",
+    "🔤",
+    "Все",
+    "🅰️",
+    "Гласные",
+    "🔡",
+    "Согласные",
+    "🔄"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "study_1280x720-web.png"
+ },
+ {
+  "screen": "game",
+  "route": "/game",
+  "w": 1280,
+  "h": 720,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1280x720",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1280,
+   "vh": 720,
+   "sw": 1280,
+   "sh": 720,
+   "bodySh": 720,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅ 0",
+    "🔥 0",
+    "🏅 0",
+    "🔊",
+    "Повторить",
+    "Нажми на правильную букву",
+    "0/5 до ⭐",
+    "А"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "game_1280x720-web.png"
+ },
+ {
+  "screen": "bubbles",
+  "route": "/bubbles",
+  "w": 1280,
+  "h": 720,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1280x720",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1280,
+   "vh": 720,
+   "sw": 1280,
+   "sh": 720,
+   "bodySh": 720,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "Ур.",
+     "fs": 10,
+     "x": 1028,
+     "y": 14,
+     "w": 14,
+     "h": 14
+    },
+    {
+     "text": "Очки",
+     "fs": 10,
+     "x": 1088,
+     "y": 14,
+     "w": 24,
+     "h": 14
+    }
+   ],
+   "tinyCount": 2,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "🎒 0",
+    "Ур.",
+    "1",
+    "Очки",
+    "0",
+    "⏸️",
+    "Найди букву",
+    "Е"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "bubbles_1280x720-web.png"
+ },
+ {
+  "screen": "match3",
+  "route": "/match3",
+  "w": 1280,
+  "h": 720,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1280x720",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1280,
+   "vh": 720,
+   "sw": 1280,
+   "sh": 720,
+   "bodySh": 720,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "С, ещё не собрано",
+     "w": 118,
+     "h": 43,
+     "x": 31,
+     "y": 270,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "К, ещё не собрано",
+     "w": 118,
+     "h": 43,
+     "x": 31,
+     "y": 321,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Б, ещё не собрано",
+     "w": 118,
+     "h": 43,
+     "x": 31,
+     "y": 372,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Д, ещё не собрано",
+     "w": 118,
+     "h": 43,
+     "x": 31,
+     "y": 423,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Р, ещё не собрано",
+     "w": 118,
+     "h": 43,
+     "x": 31,
+     "y": 474,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "П, ещё не собрано",
+     "w": 118,
+     "h": 43,
+     "x": 31,
+     "y": 525,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 6,
+   "clippedCount": 2,
+   "clipped": [
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 28,
+      "y": 76,
+      "w": 85,
+      "h": 85
+     },
+     "parent": "div.css-g5y9jx.r-633pao",
+     "dx": 3,
+     "dy": 3,
+     "pr": {
+      "x": 25,
+      "y": 73,
+      "w": 85,
+      "h": 85
+     }
+    },
+    {
+     "tag": "video",
+     "text": "",
+     "r": {
+      "x": 28,
+      "y": 76,
+      "w": 85,
+      "h": 85
+     },
+     "parent": "div.css-g5y9jx.r-633pao",
+     "dx": 3,
+     "dy": 3,
+     "pr": {
+      "x": 25,
+      "y": 73,
+      "w": 85,
+      "h": 85
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [
+    {
+     "text": "Баскетбол",
+     "fs": 17,
+     "w": 72,
+     "h": 22,
+     "clipX": true,
+     "clipY": false,
+     "ell": true,
+     "cls": "div.css-146c3p1.r-dnmrzs"
+    }
+   ],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Очки",
+    "0",
+    "Рекорд",
+    "🏅 0",
+    "Звёзды",
+    "⭐ 6",
+    "Перетащи картинку на соседнюю",
+    "Собрано"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "match3_1280x720-web.png"
+ },
+ {
+  "screen": "build-word",
+  "route": "/build-word",
+  "w": 1280,
+  "h": 720,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1280x720",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1280,
+   "vh": 720,
+   "sw": 1280,
+   "sh": 720,
+   "bodySh": 720,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅",
+    "0",
+    "🏅",
+    "0",
+    "⭐",
+    "6",
+    "💡",
+    "🔄"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "build-word_1280x720-web.png"
+ },
+ {
+  "screen": "build-sentence",
+  "route": "/build-sentence",
+  "w": 1280,
+  "h": 720,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1280x720",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1280,
+   "vh": 720,
+   "sw": 1280,
+   "sh": 720,
+   "bodySh": 720,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅",
+    "0",
+    "🏅",
+    "0",
+    "⭐",
+    "6",
+    "💡",
+    "🔄"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "build-sentence_1280x720-web.png"
+ },
+ {
+  "screen": "missing-letter",
+  "route": "/missing-letter",
+  "w": 1280,
+  "h": 720,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1280x720",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1280,
+   "vh": 720,
+   "sw": 1280,
+   "sh": 720,
+   "bodySh": 720,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅ 0",
+    "🏅 0",
+    "⭐ 6",
+    "0/5 до ⭐",
+    "Какая буква потерялась?",
+    "💡",
+    "⏭️",
+    "А"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "missing-letter_1280x720-web.png"
+ },
+ {
+  "screen": "memory",
+  "route": "/memory",
+  "w": 1280,
+  "h": 720,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1280x720",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1280,
+   "vh": 720,
+   "sw": 1280,
+   "sh": 720,
+   "bodySh": 720,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Играть с картинками",
+     "w": 118,
+     "h": 43,
+     "x": 1131,
+     "y": 453,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Играть с буквами",
+     "w": 118,
+     "h": 43,
+     "x": 1131,
+     "y": 503,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 2,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Мемори",
+    "Найди пары!",
+    "Найдено",
+    "?",
+    "?",
+    "?",
+    "?",
+    "?"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "memory_1280x720-web.png"
+ },
+ {
+  "screen": "trace-letter",
+  "route": "/trace-letter",
+  "w": 1280,
+  "h": 720,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1280x720",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1280,
+   "vh": 720,
+   "sw": 1280,
+   "sh": 720,
+   "bodySh": 720,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Отменить последний штрих",
+     "w": 43,
+     "h": 43,
+     "x": 33,
+     "y": 495,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Очистить холст",
+     "w": 43,
+     "h": 43,
+     "x": 81,
+     "y": 495,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Шаблон-подсказка: что рисуем",
+     "w": 43,
+     "h": 43,
+     "x": 129,
+     "y": 495,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвета и кисти",
+     "w": 26,
+     "h": 34,
+     "x": 1124,
+     "y": 78,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Формочки",
+     "w": 26,
+     "h": 34,
+     "x": 1175,
+     "y": 78,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Эмодзи-наклейки",
+     "w": 26,
+     "h": 34,
+     "x": 1227,
+     "y": 78,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Белый",
+     "w": 43,
+     "h": 43,
+     "x": 1120,
+     "y": 150,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Оранжевый",
+     "w": 43,
+     "h": 43,
+     "x": 1220,
+     "y": 150,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Жёлтый",
+     "w": 43,
+     "h": 43,
+     "x": 1120,
+     "y": 200,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Зелёный",
+     "w": 43,
+     "h": 43,
+     "x": 1170,
+     "y": 200,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Салатовый",
+     "w": 43,
+     "h": 43,
+     "x": 1220,
+     "y": 200,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Тёмно-зелёный",
+     "w": 43,
+     "h": 43,
+     "x": 1120,
+     "y": 250,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Бирюзовый",
+     "w": 43,
+     "h": 43,
+     "x": 1170,
+     "y": 250,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Голубой",
+     "w": 43,
+     "h": 43,
+     "x": 1220,
+     "y": 250,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Синий",
+     "w": 43,
+     "h": 43,
+     "x": 1120,
+     "y": 300,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Тёмно-синий",
+     "w": 43,
+     "h": 43,
+     "x": 1170,
+     "y": 300,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Индиго",
+     "w": 43,
+     "h": 43,
+     "x": 1220,
+     "y": 300,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Фиолетовый",
+     "w": 43,
+     "h": 43,
+     "x": 1120,
+     "y": 350,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Розовый",
+     "w": 43,
+     "h": 43,
+     "x": 1170,
+     "y": 350,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Коричневый",
+     "w": 43,
+     "h": 43,
+     "x": 1220,
+     "y": 350,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Кофейный",
+     "w": 43,
+     "h": 43,
+     "x": 1120,
+     "y": 400,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Серый",
+     "w": 43,
+     "h": 43,
+     "x": 1170,
+     "y": 400,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Телесный",
+     "w": 43,
+     "h": 43,
+     "x": 1220,
+     "y": 400,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Цвет: Чёрный",
+     "w": 43,
+     "h": 43,
+     "x": 1170,
+     "y": 450,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Толщина кисти",
+     "w": 115,
+     "h": 32,
+     "x": 1148,
+     "y": 577,
+     "cls": "div.css-g5y9jx"
+    },
+    {
+     "label": "Кисть: Обычная",
+     "w": 32,
+     "h": 58,
+     "x": 1114,
+     "y": 632,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Кисть: Радуга",
+     "w": 32,
+     "h": 58,
+     "x": 1153,
+     "y": 632,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Кисть: Неон",
+     "w": 32,
+     "h": 58,
+     "x": 1192,
+     "y": 632,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Кисть: Пастель",
+     "w": 32,
+     "h": 58,
+     "x": 1231,
+     "y": 632,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 29,
+   "clippedCount": 1,
+   "clipped": [
+    {
+     "tag": "svg.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 207,
+      "y": 217,
+      "w": 893,
+      "h": 441
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 3,
+     "dy": -3,
+     "pr": {
+      "x": 204,
+      "y": 214,
+      "w": 893,
+      "h": 447
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅ 0",
+    "🏅 0",
+    "⭐ 6",
+    "🔄",
+    "🦓",
+    "Нарисуй:",
+    "Зебра",
+    "🧽"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "trace-letter_1280x720-web.png"
+ },
+ {
+  "screen": "trophies",
+  "route": "/trophies",
+  "w": 1280,
+  "h": 720,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1280x720",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1280,
+   "vh": 720,
+   "sw": 1280,
+   "sh": 720,
+   "bodySh": 720,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "🏆 Трофеи",
+    "Альбом слов",
+    "0 из 34 · заходи в «Змейку» — собирай сл",
+    "Открыть",
+    "🎁",
+    "Ежедневный подарок",
+    "Посмотри видео и получи +3 ⭐",
+    "Получить"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "trophies_1280x720-web.png"
+ },
+ {
+  "screen": "parents",
+  "route": "/parents",
+  "w": 1280,
+  "h": 720,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1280x720",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1280,
+   "vh": 720,
+   "sw": 1280,
+   "sh": 720,
+   "bodySh": 720,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "←",
+    "Для родителей",
+    "🔒",
+    "Реши пример",
+    "Только для взрослых",
+    "9 × 6 = ?",
+    "Войти"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "parents_1280x720-web.png"
+ },
+ {
+  "screen": "snake",
+  "route": "/snake",
+  "w": 1280,
+  "h": 720,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1280x720",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1280,
+   "vh": 720,
+   "sw": 1280,
+   "sh": 720,
+   "bodySh": 720,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Альбом слов",
+     "w": 29,
+     "h": 28,
+     "x": 1190,
+     "y": 66,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Для родителей",
+     "w": 29,
+     "h": 28,
+     "x": 1227,
+     "y": 66,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 2,
+   "clippedCount": 5,
+   "clipped": [
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 928,
+      "y": 177,
+      "w": 40,
+      "h": 40
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 40,
+     "dy": -58,
+     "pr": {
+      "x": 352,
+      "y": 119,
+      "w": 576,
+      "h": 576
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 928,
+      "y": 177,
+      "w": 40,
+      "h": 40
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 40,
+     "dy": -58,
+     "pr": {
+      "x": 352,
+      "y": 119,
+      "w": 576,
+      "h": 576
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 928,
+      "y": 148,
+      "w": 32,
+      "h": 32
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 32,
+     "dy": -29,
+     "pr": {
+      "x": 352,
+      "y": 119,
+      "w": 576,
+      "h": 576
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 928,
+      "y": 148,
+      "w": 32,
+      "h": 32
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 32,
+     "dy": -29,
+     "pr": {
+      "x": 352,
+      "y": 119,
+      "w": 576,
+      "h": 576
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 834,
+      "y": 25,
+      "w": 86,
+      "h": 86
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": -8,
+     "dy": 94,
+     "pr": {
+      "x": 352,
+      "y": 119,
+      "w": 576,
+      "h": 576
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "🦝",
+    "Е",
+    "_",
+    "_",
+    "_",
+    "1/4",
+    "✅ 0",
+    "🏅 0"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "snake_1280x720-web.png"
+ },
+ {
+  "screen": "mosaic",
+  "route": "/mosaic",
+  "w": 1280,
+  "h": 720,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1280x720",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1280,
+   "vh": 720,
+   "sw": 1280,
+   "sh": 720,
+   "bodySh": 720,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 4,
+   "clipped": [
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 407,
+      "y": 462,
+      "w": 176,
+      "h": 176
+     },
+     "parent": "svg.[object.SVGAnimatedString]",
+     "dx": 70,
+     "dy": 70,
+     "pr": {
+      "x": 389,
+      "y": 533,
+      "w": 123,
+      "h": 123
+     }
+    },
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 533,
+      "y": 550,
+      "w": 176,
+      "h": 176
+     },
+     "parent": "svg.[object.SVGAnimatedString]",
+     "dx": 70,
+     "dy": 70,
+     "pr": {
+      "x": 515,
+      "y": 533,
+      "w": 123,
+      "h": 123
+     }
+    },
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 571,
+      "y": 550,
+      "w": 176,
+      "h": 176
+     },
+     "parent": "svg.[object.SVGAnimatedString]",
+     "dx": 70,
+     "dy": 70,
+     "pr": {
+      "x": 641,
+      "y": 533,
+      "w": 123,
+      "h": 123
+     }
+    },
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 697,
+      "y": 462,
+      "w": 176,
+      "h": 176
+     },
+     "parent": "svg.[object.SVGAnimatedString]",
+     "dx": 70,
+     "dy": 70,
+     "pr": {
+      "x": 767,
+      "y": 533,
+      "w": 123,
+      "h": 123
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 2,
+   "belowFold": [
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "label": "",
+     "bottom": 726,
+     "h": 176
+    },
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "label": "",
+     "bottom": 726,
+     "h": 176
+    }
+   ],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Мозайка",
+    "⭐",
+    "6",
+    "🧩",
+    "0",
+    "🧩",
+    "0/4",
+    "2×2"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "mosaic_1280x720-web.png"
+ },
+ {
+  "screen": "word-album",
+  "route": "/word-album",
+  "w": 1280,
+  "h": 720,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1280x720",
+  "ready": true,
+  "dismissed": [
+   "Играть в Змейку"
+  ],
+  "audit": {
+   "vw": 1280,
+   "vh": 720,
+   "sw": 1280,
+   "sh": 720,
+   "bodySh": 720,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Альбом слов",
+     "w": 29,
+     "h": 28,
+     "x": 1190,
+     "y": 66,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Для родителей",
+     "w": 29,
+     "h": 28,
+     "x": 1227,
+     "y": 66,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 2,
+   "clippedCount": 1,
+   "clipped": [
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 834,
+      "y": 25,
+      "w": 86,
+      "h": 86
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": -8,
+     "dy": 94,
+     "pr": {
+      "x": 352,
+      "y": 119,
+      "w": 576,
+      "h": 576
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "📖 Альбом слов",
+    "0/34",
+    "🌟 Все",
+    "🐾 Животные",
+    "🍎 Еда",
+    "🏠 Предметы",
+    "Альбом пока пуст",
+    "Собери первое слово в «Змейке» — оно поя"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "word-album_1280x720-web.png"
+ },
+ {
+  "screen": "parent-zone",
+  "route": "/parent-zone",
+  "w": 1280,
+  "h": 720,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1280x720",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1280,
+   "vh": 720,
+   "sw": 1280,
+   "sh": 720,
+   "bodySh": 720,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "🛡️ Родителям",
+    "Только для взрослых",
+    "Нажми на звёздочку 3 раза"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "parent-zone_1280x720-web.png"
+ },
+ {
+  "screen": "zaitsev-cubes",
+  "route": "/zaitsev-cubes",
+  "w": 1280,
+  "h": 720,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1280x720",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1280,
+   "vh": 720,
+   "sw": 1280,
+   "sh": 720,
+   "bodySh": 720,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Кубики Зайцева",
+    "⭐",
+    "6",
+    "✅",
+    "0",
+    "🏅",
+    "0",
+    "ЖАБА"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "zaitsev-cubes_1280x720-web.png"
+ },
+ {
+  "screen": "index",
+  "route": "/",
+  "w": 1920,
+  "h": 1080,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1920x1080",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1920,
+   "vh": 1080,
+   "sw": 1920,
+   "sh": 1080,
+   "bodySh": 1080,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 2,
+   "offX": [
+    {
+     "tag": "img",
+     "label": "",
+     "x": -108,
+     "right": 429,
+     "w": 538
+    },
+    {
+     "tag": "img",
+     "label": "",
+     "x": 1609,
+     "right": 1962,
+     "w": 353
+    }
+   ],
+   "firstTexts": [
+    "Б",
+    "У",
+    "К",
+    "В",
+    "О",
+    "Ш",
+    "А",
+    "От буквы к слову — играя!"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "index_1920x1080-web.png"
+ },
+ {
+  "screen": "index-games",
+  "route": "/",
+  "w": 1920,
+  "h": 1080,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1920x1080",
+  "ready": true,
+  "dismissed": [],
+  "actions": [
+   true
+  ],
+  "dismissed2": [],
+  "audit": {
+   "vw": 1920,
+   "vh": 1080,
+   "sw": 1920,
+   "sh": 1080,
+   "bodySh": 1080,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "🔒  30 ⭐",
+     "fs": 10,
+     "x": 1530,
+     "y": 287,
+     "w": 42,
+     "h": 14
+    },
+    {
+     "text": "🔒  30 ⭐",
+     "fs": 10,
+     "x": 1105,
+     "y": 615,
+     "w": 42,
+     "h": 14
+    }
+   ],
+   "tinyCount": 2,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 2,
+   "offX": [
+    {
+     "tag": "img",
+     "label": "",
+     "x": -100,
+     "right": 437,
+     "w": 538
+    },
+    {
+     "tag": "img",
+     "label": "",
+     "x": 1603,
+     "right": 1968,
+     "w": 365
+    }
+   ],
+   "firstTexts": [
+    "Б",
+    "У",
+    "К",
+    "В",
+    "О",
+    "Ш",
+    "А",
+    "От буквы к слову — играя!"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "index-games_1920x1080-web.png"
+ },
+ {
+  "screen": "study",
+  "route": "/study",
+  "w": 1920,
+  "h": 1080,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1920x1080",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1920,
+   "vh": 1080,
+   "sw": 1920,
+   "sh": 1080,
+   "bodySh": 1080,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "Изучено:  0  /  33",
+     "fs": 11,
+     "x": 374,
+     "y": 38,
+     "w": 420,
+     "h": 15
+    }
+   ],
+   "tinyCount": 1,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Изучено: 0 / 33",
+    "🔤",
+    "Все",
+    "🅰️",
+    "Гласные",
+    "🔡",
+    "Согласные",
+    "🔄"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "study_1920x1080-web.png"
+ },
+ {
+  "screen": "game",
+  "route": "/game",
+  "w": 1920,
+  "h": 1080,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1920x1080",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1920,
+   "vh": 1080,
+   "sw": 1920,
+   "sh": 1080,
+   "bodySh": 1080,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅ 0",
+    "🔥 0",
+    "🏅 0",
+    "🔊",
+    "Повторить",
+    "Нажми на правильную букву",
+    "0/5 до ⭐",
+    "И"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "game_1920x1080-web.png"
+ },
+ {
+  "screen": "bubbles",
+  "route": "/bubbles",
+  "w": 1920,
+  "h": 1080,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1920x1080",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1920,
+   "vh": 1080,
+   "sw": 1920,
+   "sh": 1080,
+   "bodySh": 1080,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "Ур.",
+     "fs": 10,
+     "x": 1645,
+     "y": 19,
+     "w": 14,
+     "h": 14
+    },
+    {
+     "text": "Очки",
+     "fs": 10,
+     "x": 1712,
+     "y": 19,
+     "w": 24,
+     "h": 14
+    }
+   ],
+   "tinyCount": 2,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "🎒 0",
+    "Ур.",
+    "1",
+    "Очки",
+    "0",
+    "⏸️",
+    "Найди букву",
+    "М"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "bubbles_1920x1080-web.png"
+ },
+ {
+  "screen": "match3",
+  "route": "/match3",
+  "w": 1920,
+  "h": 1080,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1920x1080",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1920,
+   "vh": 1080,
+   "sw": 1920,
+   "sh": 1080,
+   "bodySh": 1080,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 2,
+   "clipped": [
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 27,
+      "y": 87,
+      "w": 100,
+      "h": 100
+     },
+     "parent": "div.css-g5y9jx.r-633pao",
+     "dx": 3,
+     "dy": 3,
+     "pr": {
+      "x": 24,
+      "y": 84,
+      "w": 100,
+      "h": 100
+     }
+    },
+    {
+     "tag": "video",
+     "text": "",
+     "r": {
+      "x": 27,
+      "y": 87,
+      "w": 100,
+      "h": 100
+     },
+     "parent": "div.css-g5y9jx.r-633pao",
+     "dx": 3,
+     "dy": 3,
+     "pr": {
+      "x": 24,
+      "y": 84,
+      "w": 100,
+      "h": 100
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [
+    {
+     "text": "Полиция",
+     "fs": 20,
+     "w": 83,
+     "h": 27,
+     "clipX": true,
+     "clipY": false,
+     "ell": true,
+     "cls": "div.css-146c3p1.r-dnmrzs"
+    }
+   ],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Очки",
+    "0",
+    "Рекорд",
+    "🏅 0",
+    "Звёзды",
+    "⭐ 6",
+    "Перетащи картинку на соседнюю",
+    "Собрано"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "match3_1920x1080-web.png"
+ },
+ {
+  "screen": "build-word",
+  "route": "/build-word",
+  "w": 1920,
+  "h": 1080,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1920x1080",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1920,
+   "vh": 1080,
+   "sw": 1920,
+   "sh": 1080,
+   "bodySh": 1080,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅",
+    "0",
+    "🏅",
+    "0",
+    "⭐",
+    "6",
+    "💡",
+    "🔄"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "build-word_1920x1080-web.png"
+ },
+ {
+  "screen": "build-sentence",
+  "route": "/build-sentence",
+  "w": 1920,
+  "h": 1080,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1920x1080",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1920,
+   "vh": 1080,
+   "sw": 1920,
+   "sh": 1080,
+   "bodySh": 1080,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅",
+    "0",
+    "🏅",
+    "0",
+    "⭐",
+    "6",
+    "💡",
+    "🔄"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "build-sentence_1920x1080-web.png"
+ },
+ {
+  "screen": "missing-letter",
+  "route": "/missing-letter",
+  "w": 1920,
+  "h": 1080,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1920x1080",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1920,
+   "vh": 1080,
+   "sw": 1920,
+   "sh": 1080,
+   "bodySh": 1080,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 1,
+   "clipped": [
+    {
+     "tag": "div.css-146c3p1",
+     "text": "🥛",
+     "r": {
+      "x": 806,
+      "y": 292,
+      "w": 308,
+      "h": 298
+     },
+     "parent": "div.css-g5y9jx.r-1awozwy",
+     "dx": 8,
+     "dy": 3,
+     "pr": {
+      "x": 814,
+      "y": 295,
+      "w": 292,
+      "h": 292
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅ 0",
+    "🏅 0",
+    "⭐ 6",
+    "0/5 до ⭐",
+    "Какая буква потерялась?",
+    "🥛",
+    "💡",
+    "⏭️"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "missing-letter_1920x1080-web.png"
+ },
+ {
+  "screen": "memory",
+  "route": "/memory",
+  "w": 1920,
+  "h": 1080,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1920x1080",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1920,
+   "vh": 1080,
+   "sw": 1920,
+   "sh": 1080,
+   "bodySh": 1080,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Мемори",
+    "Найди пары!",
+    "Найдено",
+    "?",
+    "?",
+    "?",
+    "?",
+    "?"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "memory_1920x1080-web.png"
+ },
+ {
+  "screen": "trace-letter",
+  "route": "/trace-letter",
+  "w": 1920,
+  "h": 1080,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1920x1080",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1920,
+   "vh": 1080,
+   "sw": 1920,
+   "sh": 1080,
+   "bodySh": 1080,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Цвета и кисти",
+     "w": 30,
+     "h": 41,
+     "x": 1740,
+     "y": 91,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Формочки",
+     "w": 30,
+     "h": 41,
+     "x": 1799,
+     "y": 91,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Эмодзи-наклейки",
+     "w": 30,
+     "h": 41,
+     "x": 1859,
+     "y": 91,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Толщина кисти",
+     "w": 139,
+     "h": 32,
+     "x": 1762,
+     "y": 821,
+     "cls": "div.css-g5y9jx"
+    },
+    {
+     "label": "Кисть: Обычная",
+     "w": 37,
+     "h": 67,
+     "x": 1728,
+     "y": 929,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Кисть: Радуга",
+     "w": 37,
+     "h": 67,
+     "x": 1773,
+     "y": 929,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Кисть: Неон",
+     "w": 37,
+     "h": 67,
+     "x": 1819,
+     "y": 929,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Кисть: Пастель",
+     "w": 37,
+     "h": 67,
+     "x": 1864,
+     "y": 929,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 8,
+   "clippedCount": 1,
+   "clipped": [
+    {
+     "tag": "svg.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 276,
+      "y": 284,
+      "w": 1402,
+      "h": 695
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 3,
+     "dy": -3,
+     "pr": {
+      "x": 273,
+      "y": 281,
+      "w": 1402,
+      "h": 701
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅ 0",
+    "🏅 0",
+    "⭐ 6",
+    "🔄",
+    "🦁",
+    "Нарисуй:",
+    "Лев",
+    "🧽"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "trace-letter_1920x1080-web.png"
+ },
+ {
+  "screen": "trophies",
+  "route": "/trophies",
+  "w": 1920,
+  "h": 1080,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1920x1080",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1920,
+   "vh": 1080,
+   "sw": 1920,
+   "sh": 1080,
+   "bodySh": 1080,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "🏆 Трофеи",
+    "Альбом слов",
+    "0 из 34 · заходи в «Змейку» — собирай сл",
+    "Открыть",
+    "🎁",
+    "Ежедневный подарок",
+    "Посмотри видео и получи +3 ⭐",
+    "Получить"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "trophies_1920x1080-web.png"
+ },
+ {
+  "screen": "parents",
+  "route": "/parents",
+  "w": 1920,
+  "h": 1080,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1920x1080",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1920,
+   "vh": 1080,
+   "sw": 1920,
+   "sh": 1080,
+   "bodySh": 1080,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "←",
+    "Для родителей",
+    "🔒",
+    "Реши пример",
+    "Только для взрослых",
+    "9 × 4 = ?",
+    "Войти"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "parents_1920x1080-web.png"
+ },
+ {
+  "screen": "snake",
+  "route": "/snake",
+  "w": 1920,
+  "h": 1080,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1920x1080",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1920,
+   "vh": 1080,
+   "sw": 1920,
+   "sh": 1080,
+   "bodySh": 1080,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Альбом слов",
+     "w": 33,
+     "h": 32,
+     "x": 1822,
+     "y": 77,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Для родителей",
+     "w": 33,
+     "h": 32,
+     "x": 1863,
+     "y": 77,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 2,
+   "clippedCount": 8,
+   "clipped": [
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 1404,
+      "y": 239,
+      "w": 62,
+      "h": 62
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 62,
+     "dy": -89,
+     "pr": {
+      "x": 516,
+      "y": 151,
+      "w": 888,
+      "h": 888
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 1404,
+      "y": 239,
+      "w": 62,
+      "h": 62
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 62,
+     "dy": -89,
+     "pr": {
+      "x": 516,
+      "y": 151,
+      "w": 888,
+      "h": 888
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 1404,
+      "y": 195,
+      "w": 50,
+      "h": 50
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 50,
+     "dy": -44,
+     "pr": {
+      "x": 516,
+      "y": 151,
+      "w": 888,
+      "h": 888
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 1404,
+      "y": 195,
+      "w": 50,
+      "h": 50
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 50,
+     "dy": -44,
+     "pr": {
+      "x": 516,
+      "y": 151,
+      "w": 888,
+      "h": 888
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx.r-633pao",
+     "text": "А",
+     "r": {
+      "x": 880,
+      "y": 959,
+      "w": 85,
+      "h": 85
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": -364,
+     "dy": 6,
+     "pr": {
+      "x": 516,
+      "y": 151,
+      "w": 888,
+      "h": 888
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx.r-633pao",
+     "text": "",
+     "r": {
+      "x": 817,
+      "y": 896,
+      "w": 211,
+      "h": 211
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": -301,
+     "dy": 69,
+     "pr": {
+      "x": 516,
+      "y": 151,
+      "w": 888,
+      "h": 888
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx.r-633pao",
+     "text": "",
+     "r": {
+      "x": 880,
+      "y": 959,
+      "w": 85,
+      "h": 85
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": -364,
+     "dy": 6,
+     "pr": {
+      "x": 516,
+      "y": 151,
+      "w": 888,
+      "h": 888
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 1263,
+      "y": 9,
+      "w": 133,
+      "h": 133
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": -8,
+     "dy": 141,
+     "pr": {
+      "x": 516,
+      "y": 151,
+      "w": 888,
+      "h": 888
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 1,
+   "belowFold": [
+    {
+     "tag": "div.css-g5y9jx.r-633pao",
+     "label": "",
+     "bottom": 1107,
+     "h": 211
+    }
+   ],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "⌚",
+    "Ч",
+    "_",
+    "_",
+    "_",
+    "1/4",
+    "✅ 0",
+    "🏅 0"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "snake_1920x1080-web.png"
+ },
+ {
+  "screen": "mosaic",
+  "route": "/mosaic",
+  "w": 1920,
+  "h": 1080,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1920x1080",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1920,
+   "vh": 1080,
+   "sw": 1920,
+   "sh": 1080,
+   "bodySh": 1080,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 4,
+   "clipped": [
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 639,
+      "y": 822,
+      "w": 176,
+      "h": 176
+     },
+     "parent": "svg.[object.SVGAnimatedString]",
+     "dx": 70,
+     "dy": 70,
+     "pr": {
+      "x": 709,
+      "y": 893,
+      "w": 123,
+      "h": 123
+     }
+    },
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 853,
+      "y": 822,
+      "w": 176,
+      "h": 176
+     },
+     "parent": "svg.[object.SVGAnimatedString]",
+     "dx": 70,
+     "dy": 70,
+     "pr": {
+      "x": 835,
+      "y": 893,
+      "w": 123,
+      "h": 123
+     }
+    },
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 979,
+      "y": 910,
+      "w": 176,
+      "h": 176
+     },
+     "parent": "svg.[object.SVGAnimatedString]",
+     "dx": 70,
+     "dy": 70,
+     "pr": {
+      "x": 961,
+      "y": 893,
+      "w": 123,
+      "h": 123
+     }
+    },
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 1017,
+      "y": 910,
+      "w": 176,
+      "h": 176
+     },
+     "parent": "svg.[object.SVGAnimatedString]",
+     "dx": 70,
+     "dy": 70,
+     "pr": {
+      "x": 1087,
+      "y": 893,
+      "w": 123,
+      "h": 123
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 2,
+   "belowFold": [
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "label": "",
+     "bottom": 1086,
+     "h": 176
+    },
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "label": "",
+     "bottom": 1086,
+     "h": 176
+    }
+   ],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Мозайка",
+    "⭐",
+    "6",
+    "🧩",
+    "0",
+    "🧩",
+    "0/4",
+    "2×2"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "mosaic_1920x1080-web.png"
+ },
+ {
+  "screen": "word-album",
+  "route": "/word-album",
+  "w": 1920,
+  "h": 1080,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1920x1080",
+  "ready": true,
+  "dismissed": [
+   "Играть в Змейку"
+  ],
+  "audit": {
+   "vw": 1920,
+   "vh": 1080,
+   "sw": 1920,
+   "sh": 1080,
+   "bodySh": 1080,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Альбом слов",
+     "w": 33,
+     "h": 32,
+     "x": 1822,
+     "y": 77,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Для родителей",
+     "w": 33,
+     "h": 32,
+     "x": 1863,
+     "y": 77,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 2,
+   "clippedCount": 4,
+   "clipped": [
+    {
+     "tag": "div.css-g5y9jx.r-633pao",
+     "text": "С",
+     "r": {
+      "x": 512,
+      "y": 887,
+      "w": 81,
+      "h": 81
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 4,
+     "dy": -70,
+     "pr": {
+      "x": 516,
+      "y": 151,
+      "w": 888,
+      "h": 888
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx.r-633pao",
+     "text": "",
+     "r": {
+      "x": 463,
+      "y": 838,
+      "w": 180,
+      "h": 180
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 53,
+     "dy": -21,
+     "pr": {
+      "x": 516,
+      "y": 151,
+      "w": 888,
+      "h": 888
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx.r-633pao",
+     "text": "",
+     "r": {
+      "x": 512,
+      "y": 887,
+      "w": 81,
+      "h": 81
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 4,
+     "dy": -70,
+     "pr": {
+      "x": 516,
+      "y": 151,
+      "w": 888,
+      "h": 888
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 1263,
+      "y": 9,
+      "w": 133,
+      "h": 133
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": -8,
+     "dy": 141,
+     "pr": {
+      "x": 516,
+      "y": 151,
+      "w": 888,
+      "h": 888
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "📖 Альбом слов",
+    "0/34",
+    "🌟 Все",
+    "🐾 Животные",
+    "🍎 Еда",
+    "🏠 Предметы",
+    "Альбом пока пуст",
+    "Собери первое слово в «Змейке» — оно поя"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "word-album_1920x1080-web.png"
+ },
+ {
+  "screen": "parent-zone",
+  "route": "/parent-zone",
+  "w": 1920,
+  "h": 1080,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1920x1080",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1920,
+   "vh": 1080,
+   "sw": 1920,
+   "sh": 1080,
+   "bodySh": 1080,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "🛡️ Родителям",
+    "Только для взрослых",
+    "Нажми на звёздочку 3 раза"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "parent-zone_1920x1080-web.png"
+ },
+ {
+  "screen": "zaitsev-cubes",
+  "route": "/zaitsev-cubes",
+  "w": 1920,
+  "h": 1080,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 1920x1080",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 1920,
+   "vh": 1080,
+   "sw": 1920,
+   "sh": 1080,
+   "bodySh": 1080,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Кубики Зайцева",
+    "⭐",
+    "6",
+    "✅",
+    "0",
+    "🏅",
+    "0",
+    "ПИНГВИН"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "zaitsev-cubes_1920x1080-web.png"
+ },
+ {
+  "screen": "index",
+  "route": "/",
+  "w": 2560,
+  "h": 1440,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 2560x1440",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 2560,
+   "vh": 1440,
+   "sw": 2560,
+   "sh": 1440,
+   "bodySh": 1440,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 2,
+   "offX": [
+    {
+     "tag": "img",
+     "label": "",
+     "x": -140,
+     "right": 577,
+     "w": 717
+    },
+    {
+     "tag": "img",
+     "label": "",
+     "x": 2145,
+     "right": 2616,
+     "w": 471
+    }
+   ],
+   "firstTexts": [
+    "Б",
+    "У",
+    "К",
+    "В",
+    "О",
+    "Ш",
+    "А",
+    "От буквы к слову — играя!"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "index_2560x1440-web.png"
+ },
+ {
+  "screen": "index-games",
+  "route": "/",
+  "w": 2560,
+  "h": 1440,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 2560x1440",
+  "ready": true,
+  "dismissed": [],
+  "actions": [
+   true
+  ],
+  "dismissed2": [],
+  "audit": {
+   "vw": 2560,
+   "vh": 1440,
+   "sw": 2560,
+   "sh": 1440,
+   "bodySh": 1440,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "🔒  30 ⭐",
+     "fs": 10,
+     "x": 1212,
+     "y": 795,
+     "w": 42,
+     "h": 14
+    },
+    {
+     "text": "🔒  30 ⭐",
+     "fs": 10,
+     "x": 1850,
+     "y": 795,
+     "w": 42,
+     "h": 14
+    }
+   ],
+   "tinyCount": 2,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 2,
+   "offX": [
+    {
+     "tag": "img",
+     "label": "",
+     "x": -132,
+     "right": 585,
+     "w": 717
+    },
+    {
+     "tag": "img",
+     "label": "",
+     "x": 2137,
+     "right": 2624,
+     "w": 487
+    }
+   ],
+   "firstTexts": [
+    "Б",
+    "У",
+    "К",
+    "В",
+    "О",
+    "Ш",
+    "А",
+    "От буквы к слову — играя!"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "index-games_2560x1440-web.png"
+ },
+ {
+  "screen": "study",
+  "route": "/study",
+  "w": 2560,
+  "h": 1440,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 2560x1440",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 2560,
+   "vh": 1440,
+   "sw": 2560,
+   "sh": 1440,
+   "bodySh": 1440,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "Изучено:  0  /  33",
+     "fs": 11,
+     "x": 694,
+     "y": 38,
+     "w": 420,
+     "h": 15
+    }
+   ],
+   "tinyCount": 1,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Изучено: 0 / 33",
+    "🔤",
+    "Все",
+    "🅰️",
+    "Гласные",
+    "🔡",
+    "Согласные",
+    "🔄"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "study_2560x1440-web.png"
+ },
+ {
+  "screen": "game",
+  "route": "/game",
+  "w": 2560,
+  "h": 1440,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 2560x1440",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 2560,
+   "vh": 1440,
+   "sw": 2560,
+   "sh": 1440,
+   "bodySh": 1440,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅ 0",
+    "🔥 0",
+    "🏅 0",
+    "🔊",
+    "Повторить",
+    "Нажми на правильную букву",
+    "0/5 до ⭐",
+    "Ё"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "game_2560x1440-web.png"
+ },
+ {
+  "screen": "bubbles",
+  "route": "/bubbles",
+  "w": 2560,
+  "h": 1440,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 2560x1440",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 2560,
+   "vh": 1440,
+   "sw": 2560,
+   "sh": 1440,
+   "bodySh": 1440,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [
+    {
+     "text": "Ур.",
+     "fs": 10,
+     "x": 2285,
+     "y": 19,
+     "w": 14,
+     "h": 14
+    },
+    {
+     "text": "Очки",
+     "fs": 10,
+     "x": 2352,
+     "y": 19,
+     "w": 24,
+     "h": 14
+    }
+   ],
+   "tinyCount": 2,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "🎒 0",
+    "Ур.",
+    "1",
+    "Очки",
+    "0",
+    "⏸️",
+    "Найди букву",
+    "Е"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "bubbles_2560x1440-web.png"
+ },
+ {
+  "screen": "match3",
+  "route": "/match3",
+  "w": 2560,
+  "h": 1440,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 2560x1440",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 2560,
+   "vh": 1440,
+   "sw": 2560,
+   "sh": 1440,
+   "bodySh": 1440,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 2,
+   "clipped": [
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 27,
+      "y": 87,
+      "w": 101,
+      "h": 101
+     },
+     "parent": "div.css-g5y9jx.r-633pao",
+     "dx": 3,
+     "dy": 3,
+     "pr": {
+      "x": 24,
+      "y": 84,
+      "w": 101,
+      "h": 101
+     }
+    },
+    {
+     "tag": "video",
+     "text": "",
+     "r": {
+      "x": 27,
+      "y": 87,
+      "w": 101,
+      "h": 101
+     },
+     "parent": "div.css-g5y9jx.r-633pao",
+     "dx": 3,
+     "dy": 3,
+     "pr": {
+      "x": 24,
+      "y": 84,
+      "w": 101,
+      "h": 101
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [
+    {
+     "text": "Медведь",
+     "fs": 20,
+     "w": 83,
+     "h": 27,
+     "clipX": true,
+     "clipY": false,
+     "ell": true,
+     "cls": "div.css-146c3p1.r-dnmrzs"
+    },
+    {
+     "text": "Подарок",
+     "fs": 20,
+     "w": 83,
+     "h": 27,
+     "clipX": true,
+     "clipY": false,
+     "ell": true,
+     "cls": "div.css-146c3p1.r-dnmrzs"
+    }
+   ],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Очки",
+    "0",
+    "Рекорд",
+    "🏅 0",
+    "Звёзды",
+    "⭐ 6",
+    "Перетащи картинку на соседнюю",
+    "Собрано"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "match3_2560x1440-web.png"
+ },
+ {
+  "screen": "build-word",
+  "route": "/build-word",
+  "w": 2560,
+  "h": 1440,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 2560x1440",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 2560,
+   "vh": 1440,
+   "sw": 2560,
+   "sh": 1440,
+   "bodySh": 1440,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅",
+    "0",
+    "🏅",
+    "0",
+    "⭐",
+    "6",
+    "💡",
+    "🔄"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "build-word_2560x1440-web.png"
+ },
+ {
+  "screen": "build-sentence",
+  "route": "/build-sentence",
+  "w": 2560,
+  "h": 1440,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 2560x1440",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 2560,
+   "vh": 1440,
+   "sw": 2560,
+   "sh": 1440,
+   "bodySh": 1440,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅",
+    "0",
+    "🏅",
+    "0",
+    "⭐",
+    "6",
+    "💡",
+    "🔄"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "build-sentence_2560x1440-web.png"
+ },
+ {
+  "screen": "missing-letter",
+  "route": "/missing-letter",
+  "w": 2560,
+  "h": 1440,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 2560x1440",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 2560,
+   "vh": 1440,
+   "sw": 2560,
+   "sh": 1440,
+   "bodySh": 1440,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 1,
+   "clipped": [
+    {
+     "tag": "div.css-146c3p1",
+     "text": "🪟",
+     "r": {
+      "x": 1126,
+      "y": 472,
+      "w": 308,
+      "h": 298
+     },
+     "parent": "div.css-g5y9jx.r-1awozwy",
+     "dx": 8,
+     "dy": 3,
+     "pr": {
+      "x": 1134,
+      "y": 475,
+      "w": 292,
+      "h": 292
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅ 0",
+    "🏅 0",
+    "⭐ 6",
+    "0/5 до ⭐",
+    "Какая буква потерялась?",
+    "🪟",
+    "💡",
+    "⏭️"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "missing-letter_2560x1440-web.png"
+ },
+ {
+  "screen": "memory",
+  "route": "/memory",
+  "w": 2560,
+  "h": 1440,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 2560x1440",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 2560,
+   "vh": 1440,
+   "sw": 2560,
+   "sh": 1440,
+   "bodySh": 1440,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Мемори",
+    "Найди пары!",
+    "Найдено",
+    "?",
+    "?",
+    "?",
+    "?",
+    "?"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "memory_2560x1440-web.png"
+ },
+ {
+  "screen": "trace-letter",
+  "route": "/trace-letter",
+  "w": 2560,
+  "h": 1440,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 2560x1440",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 2560,
+   "vh": 1440,
+   "sw": 2560,
+   "sh": 1440,
+   "bodySh": 1440,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Цвета и кисти",
+     "w": 30,
+     "h": 41,
+     "x": 2380,
+     "y": 91,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Формочки",
+     "w": 30,
+     "h": 41,
+     "x": 2439,
+     "y": 91,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Эмодзи-наклейки",
+     "w": 30,
+     "h": 41,
+     "x": 2499,
+     "y": 91,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Толщина кисти",
+     "w": 139,
+     "h": 32,
+     "x": 2402,
+     "y": 1037,
+     "cls": "div.css-g5y9jx"
+    },
+    {
+     "label": "Кисть: Обычная",
+     "w": 37,
+     "h": 67,
+     "x": 2368,
+     "y": 1217,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Кисть: Радуга",
+     "w": 37,
+     "h": 67,
+     "x": 2413,
+     "y": 1217,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Кисть: Неон",
+     "w": 37,
+     "h": 67,
+     "x": 2459,
+     "y": 1217,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Кисть: Пастель",
+     "w": 37,
+     "h": 67,
+     "x": 2504,
+     "y": 1217,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 8,
+   "clippedCount": 1,
+   "clipped": [
+    {
+     "tag": "svg.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 326,
+      "y": 329,
+      "w": 1942,
+      "h": 965
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 3,
+     "dy": -3,
+     "pr": {
+      "x": 323,
+      "y": 326,
+      "w": 1942,
+      "h": 971
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "✅ 0",
+    "🏅 0",
+    "⭐ 6",
+    "🔄",
+    "🍄",
+    "Нарисуй:",
+    "Гриб",
+    "🧽"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "trace-letter_2560x1440-web.png"
+ },
+ {
+  "screen": "trophies",
+  "route": "/trophies",
+  "w": 2560,
+  "h": 1440,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 2560x1440",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 2560,
+   "vh": 1440,
+   "sw": 2560,
+   "sh": 1440,
+   "bodySh": 1440,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "🏆 Трофеи",
+    "Альбом слов",
+    "0 из 34 · заходи в «Змейку» — собирай сл",
+    "Открыть",
+    "🎁",
+    "Ежедневный подарок",
+    "Посмотри видео и получи +3 ⭐",
+    "Получить"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "trophies_2560x1440-web.png"
+ },
+ {
+  "screen": "parents",
+  "route": "/parents",
+  "w": 2560,
+  "h": 1440,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 2560x1440",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 2560,
+   "vh": 1440,
+   "sw": 2560,
+   "sh": 1440,
+   "bodySh": 1440,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "←",
+    "Для родителей",
+    "🔒",
+    "Реши пример",
+    "Только для взрослых",
+    "5 × 8 = ?",
+    "Войти"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "parents_2560x1440-web.png"
+ },
+ {
+  "screen": "snake",
+  "route": "/snake",
+  "w": 2560,
+  "h": 1440,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 2560x1440",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 2560,
+   "vh": 1440,
+   "sw": 2560,
+   "sh": 1440,
+   "bodySh": 1440,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Альбом слов",
+     "w": 33,
+     "h": 32,
+     "x": 2462,
+     "y": 77,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Для родителей",
+     "w": 33,
+     "h": 32,
+     "x": 2503,
+     "y": 77,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 2,
+   "clippedCount": 5,
+   "clipped": [
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 1886,
+      "y": 290,
+      "w": 85,
+      "h": 85
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 85,
+     "dy": -121,
+     "pr": {
+      "x": 674,
+      "y": 169,
+      "w": 1212,
+      "h": 1212
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 1886,
+      "y": 290,
+      "w": 85,
+      "h": 85
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 85,
+     "dy": -121,
+     "pr": {
+      "x": 674,
+      "y": 169,
+      "w": 1212,
+      "h": 1212
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 1886,
+      "y": 229,
+      "w": 68,
+      "h": 68
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 68,
+     "dy": -61,
+     "pr": {
+      "x": 674,
+      "y": 169,
+      "w": 1212,
+      "h": 1212
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 1886,
+      "y": 229,
+      "w": 68,
+      "h": 68
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 68,
+     "dy": -61,
+     "pr": {
+      "x": 674,
+      "y": 169,
+      "w": 1212,
+      "h": 1212
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 1696,
+      "y": -21,
+      "w": 182,
+      "h": 182
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": -8,
+     "dy": 190,
+     "pr": {
+      "x": 674,
+      "y": 169,
+      "w": 1212,
+      "h": 1212
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "🎪",
+    "Ц",
+    "_",
+    "_",
+    "_",
+    "1/4",
+    "✅ 0",
+    "🏅 0"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "snake_2560x1440-web.png"
+ },
+ {
+  "screen": "mosaic",
+  "route": "/mosaic",
+  "w": 2560,
+  "h": 1440,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 2560x1440",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 2560,
+   "vh": 1440,
+   "sw": 2560,
+   "sh": 1440,
+   "bodySh": 1440,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 4,
+   "clipped": [
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 1047,
+      "y": 1270,
+      "w": 176,
+      "h": 176
+     },
+     "parent": "svg.[object.SVGAnimatedString]",
+     "dx": 70,
+     "dy": 70,
+     "pr": {
+      "x": 1029,
+      "y": 1253,
+      "w": 123,
+      "h": 123
+     }
+    },
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 1085,
+      "y": 1182,
+      "w": 176,
+      "h": 176
+     },
+     "parent": "svg.[object.SVGAnimatedString]",
+     "dx": 70,
+     "dy": 70,
+     "pr": {
+      "x": 1155,
+      "y": 1253,
+      "w": 123,
+      "h": 123
+     }
+    },
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 1211,
+      "y": 1270,
+      "w": 176,
+      "h": 176
+     },
+     "parent": "svg.[object.SVGAnimatedString]",
+     "dx": 70,
+     "dy": 70,
+     "pr": {
+      "x": 1281,
+      "y": 1253,
+      "w": 123,
+      "h": 123
+     }
+    },
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "text": "",
+     "r": {
+      "x": 1425,
+      "y": 1182,
+      "w": 176,
+      "h": 176
+     },
+     "parent": "svg.[object.SVGAnimatedString]",
+     "dx": 70,
+     "dy": 70,
+     "pr": {
+      "x": 1407,
+      "y": 1253,
+      "w": 123,
+      "h": 123
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 2,
+   "belowFold": [
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "label": "",
+     "bottom": 1446,
+     "h": 176
+    },
+    {
+     "tag": "image.[object.SVGAnimatedString]",
+     "label": "",
+     "bottom": 1446,
+     "h": 176
+    }
+   ],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Мозайка",
+    "⭐",
+    "6",
+    "🧩",
+    "0",
+    "🧩",
+    "0/4",
+    "2×2"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "mosaic_2560x1440-web.png"
+ },
+ {
+  "screen": "word-album",
+  "route": "/word-album",
+  "w": 2560,
+  "h": 1440,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 2560x1440",
+  "ready": true,
+  "dismissed": [
+   "Играть в Змейку"
+  ],
+  "audit": {
+   "vw": 2560,
+   "vh": 1440,
+   "sw": 2560,
+   "sh": 1440,
+   "bodySh": 1440,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [
+    {
+     "label": "Альбом слов",
+     "w": 33,
+     "h": 32,
+     "x": 2462,
+     "y": 77,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    },
+    {
+     "label": "Для родителей",
+     "w": 33,
+     "h": 32,
+     "x": 2503,
+     "y": 77,
+     "cls": "button.css-g5y9jx.r-1i6wzkk"
+    }
+   ],
+   "smallCount": 2,
+   "clippedCount": 5,
+   "clipped": [
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 1886,
+      "y": 290,
+      "w": 85,
+      "h": 85
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 85,
+     "dy": -121,
+     "pr": {
+      "x": 674,
+      "y": 169,
+      "w": 1212,
+      "h": 1212
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 1886,
+      "y": 290,
+      "w": 85,
+      "h": 85
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 85,
+     "dy": -121,
+     "pr": {
+      "x": 674,
+      "y": 169,
+      "w": 1212,
+      "h": 1212
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 1886,
+      "y": 229,
+      "w": 68,
+      "h": 68
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 68,
+     "dy": -61,
+     "pr": {
+      "x": 674,
+      "y": 169,
+      "w": 1212,
+      "h": 1212
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 1886,
+      "y": 229,
+      "w": 68,
+      "h": 68
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": 68,
+     "dy": -61,
+     "pr": {
+      "x": 674,
+      "y": 169,
+      "w": 1212,
+      "h": 1212
+     }
+    },
+    {
+     "tag": "div.css-g5y9jx",
+     "text": "",
+     "r": {
+      "x": 1696,
+      "y": -21,
+      "w": 182,
+      "h": 182
+     },
+     "parent": "div.css-g5y9jx.r-14lw9ot",
+     "dx": -8,
+     "dy": 190,
+     "pr": {
+      "x": 674,
+      "y": 169,
+      "w": 1212,
+      "h": 1212
+     }
+    }
+   ],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "📖 Альбом слов",
+    "0/34",
+    "🌟 Все",
+    "🐾 Животные",
+    "🍎 Еда",
+    "🏠 Предметы",
+    "Альбом пока пуст",
+    "Собери первое слово в «Змейке» — оно поя"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "word-album_2560x1440-web.png"
+ },
+ {
+  "screen": "parent-zone",
+  "route": "/parent-zone",
+  "w": 2560,
+  "h": 1440,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 2560x1440",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 2560,
+   "vh": 1440,
+   "sw": 2560,
+   "sh": 1440,
+   "bodySh": 1440,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "🛡️ Родителям",
+    "Только для взрослых",
+    "Нажми на звёздочку 3 раза"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "parent-zone_2560x1440-web.png"
+ },
+ {
+  "screen": "zaitsev-cubes",
+  "route": "/zaitsev-cubes",
+  "w": 2560,
+  "h": 1440,
+  "mobile": false,
+  "tag": "web",
+  "label": "web 2560x1440",
+  "ready": true,
+  "dismissed": [],
+  "audit": {
+   "vw": 2560,
+   "vh": 1440,
+   "sw": 2560,
+   "sh": 1440,
+   "bodySh": 1440,
+   "hScroll": false,
+   "vScroll": false,
+   "small": [],
+   "smallCount": 0,
+   "clippedCount": 0,
+   "clipped": [],
+   "tiny": [],
+   "tinyCount": 0,
+   "textClipped": [],
+   "innerScroll": [],
+   "belowFoldCount": 0,
+   "belowFold": [],
+   "offXCount": 0,
+   "offX": [],
+   "firstTexts": [
+    "Кубики Зайцева",
+    "⭐",
+    "6",
+    "✅",
+    "0",
+    "🏅",
+    "0",
+    "РЫБА"
+   ]
+  },
+  "title": "Буквоша — от буквы к слову, играя",
+  "shot": "zaitsev-cubes_2560x1440-web.png"
+ }
+]
