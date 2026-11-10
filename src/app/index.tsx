@@ -30,7 +30,7 @@ import { isGameUnlocked } from '../utils/premium';
 import { useResponsive } from '../utils/responsive';
 import { addStars, getStars, updateStreak, getBestScores, BestScores } from '../utils/storage';
 import { APP_THEME } from '../utils/theme';
-import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
+import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
 import { getDailyGiftStatus } from '../utils/dailyGift';
 import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
@@ -71,6 +71,24 @@ const WEB_SCALE_MAX = 1.4;
 // ─── Категории игр ──────────────────────────────────────
 /** Зазор сетки категорий (styles.categoriesGrid.gap — держим в одной константе, чтобы ширина 2×2 сходилась). */
 const CATEGORY_GAP = 12;
+
+/**
+ * Цвета букв названия «Буквоша» — по одному <Text> на букву (решение владельца
+ * 2026-11-09; вложенный <Text> с разными цветами на web рисуется нестабильно).
+ * Все цвета — существующие акцентные токены APP_THEME. Пастель на светлом
+ * градиенте даёт 1.3–3.1:1 — читаемость держит тёмная тень текста
+ * (textShadowStyle, как у подписей кнопок); контраст-таблица в отчёте
+ * docs/menu-ux-signals-2026-11-09.md, приёмка на градиенте — за владельцем.
+ */
+const TITLE_LETTERS: { letter: string; color: string }[] = [
+  { letter: 'Б', color: APP_THEME.accentBlue },
+  { letter: 'У', color: APP_THEME.accentGreen },
+  { letter: 'К', color: APP_THEME.accentOrange },
+  { letter: 'В', color: APP_THEME.accentViolet },
+  { letter: 'О', color: APP_THEME.accentRose },
+  { letter: 'Ш', color: APP_THEME.accentPink },
+  { letter: 'А', color: APP_THEME.accentCyan },
+];
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -655,7 +673,28 @@ export default function HomeScreen() {
               accessibilityIgnoresInvertColors
             />
             <View style={{ marginRight: headerGapSmall }}>
-              <Text style={[styles.title, { fontSize: titleSize }]}>Буквоша</Text>
+              {/* «Буквоша» — по букве своим цветом; контейнер читается
+                  VoiceOver'ом целиком (accessibilityLabel «Буквоша»), а не по буквам */}
+              <View
+                accessible
+                accessibilityRole="text"
+                accessibilityLabel="Буквоша"
+                style={{ flexDirection: 'row' }}
+              >
+                {TITLE_LETTERS.map(({ letter, color }) => (
+                  <Text
+                    key={letter}
+                    style={[
+                      styles.title,
+                      { fontSize: titleSize, color },
+                      textShadowStyle(0, 1, 3, APP_THEME.overlayDeep),
+                    ]}
+                  >
+                    {letter}
+                  </Text>
+                ))}
+              </View>
+              {/* Слоган — тёплый токен sloganWarm (см. styles.subtitle) */}
               <Text style={[styles.subtitle, { fontSize: subtitleSize }]}>
                 От буквы к слову — играя!
               </Text>
@@ -952,7 +991,9 @@ const styles = StyleSheet.create({
     color: APP_THEME.textPrimary,
   },
   subtitle: {
-    color: APP_THEME.textSecondary,
+    // Слоган — тёплый шоколадный (решение владельца; 4.71:1 на верхней
+    // точке градиента, было 3.38:1 у серого textSecondary)
+    color: APP_THEME.sloganWarm,
     marginTop: 1,
   },
   starsBadge: {

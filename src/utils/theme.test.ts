@@ -32,4 +32,12 @@ describe('контраст текстовых токенов', () => {
     expect(contrastRatio(APP_THEME.textDark, APP_THEME.goldBright)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(APP_THEME.textDark, APP_THEME.accentOrange)).toBeGreaterThanOrEqual(4.5);
   });
+
+  // Слоган главного экрана живёт на самом светлом участке шапки — верхняя точка
+  // BG_GRADIENT. Требование ≥4.5:1 (round 2026-11-09: серый textSecondary давал 3.38:1).
+  it('sloganWarm читается на верхней точке градиента фона (≥4.5:1)', () => {
+    expect(
+      contrastRatio(APP_THEME.sloganWarm, APP_THEME.backgroundGradient.colors[0]),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
 });
