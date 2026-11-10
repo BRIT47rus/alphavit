@@ -22,6 +22,9 @@ export function CategoryButton({
   reduceMotion,
   idleActive,
   idleDelayMs,
+  width: fixedWidth,
+  height: fixedHeight,
+  labelSize: fixedLabelSize,
 }: {
   category: MenuEntry;
   onPress: () => void;
@@ -36,6 +39,13 @@ export function CategoryButton({
   idleActive: boolean;
   /** Задержка перед своим «дыханием» — порядковый номер в волне (шаг 200 мс). */
   idleDelayMs: number;
+  /** Фиксированный размер карточки (раскладка по измеренной площади на телефоне).
+   *  Не задан — карточка растягивается flex'ом (планшет/десктоп 2×2). */
+  width?: number;
+  height?: number;
+  /** Размер подписи (по ширине карточки, без переноса). По умолчанию — прежний
+   *  расчёт от роли экрана. */
+  labelSize?: number;
 }) {
   const scale = useSharedValue(1);
   const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
@@ -81,16 +91,27 @@ export function CategoryButton({
   const emojiSize = isWeb
     ? Math.round(72 * webScale)
     : Math.round((isSmall ? 44 : isTablet ? 64 : 54) * rsScale);
-  const labelSize = isWeb
-    ? Math.round(26 * webScale)
-    : Math.round((isSmall ? 18 : 22) * rsScale);
+  const labelSize =
+    fixedLabelSize ??
+    (isWeb
+      ? Math.round(26 * webScale)
+      : Math.round((isSmall ? 18 : 22) * rsScale));
   const countSize = isWeb
     ? Math.round(16 * webScale)
     : Math.round((isSmall ? 13 : 15) * rsScale);
   const badgeTextSize = isWeb ? Math.round(16 * webScale) : Math.round(11 * rsScale);
 
   return (
-    <Animated.View style={[{ flex: 1 }, { transform: [{ scale: idleScale }] }]}>
+    <Animated.View
+      style={[
+        // Фикс-раскладка (телефон): точный размер карточки; гибкая (планшет/
+        // десктоп): растягивается в ряду flex'ом, как раньше.
+        fixedWidth != null && fixedHeight != null
+          ? { width: fixedWidth, height: fixedHeight }
+          : { flex: 1 },
+        { transform: [{ scale: idleScale }] },
+      ]}
+    >
       <Reanimated.View style={[animatedStyle, styles.categoryButtonWrap]}>
         <TouchableOpacity
           style={[styles.categoryButton, { borderColor: category.borderColor }]}
@@ -140,8 +161,10 @@ export function CategoryButton({
                   borderBottomRightRadius: SIZES.radiusXl,
                 }}
               />
-              {/* Подпись поверх картинки — слева внизу, крупный шрифт */}
+              {/* Подпись поверх картинки — слева внизу, крупный шрифт,
+                  одна строка (на тесных горизонтальных карточках не переносится) */}
               <Text
+                numberOfLines={1}
                 style={[
                   {
                     position: 'absolute',
@@ -166,6 +189,7 @@ export function CategoryButton({
               {/* Подпись + счётчик — внизу слева, как у карточек с логотипом */}
               <View style={styles.categoryFallbackLabel}>
                 <Text
+                  numberOfLines={1}
                   style={{
                     fontSize: labelSize,
                     fontWeight: 'bold',

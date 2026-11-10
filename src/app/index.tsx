@@ -98,6 +98,13 @@ const MENU_HINT_KEY = '@alphabet_menu_hint_shown';
 /** Зазор сетки категорий (styles.categoriesGrid.gap — держим в одной константе, чтобы ширина 2×2 сходилась). */
 const CATEGORY_GAP = 12;
 
+// Подбор раскладки категорий на телефоне («категории горизонтально, как игры»):
+/** Целевая пропорция карточки (ширина/высота) — горизонтальная, не квадрат. */
+const CATEGORY_TARGET_ASPECT = 1.4;
+/** Детские минимумы карточки категории (ширина × высота) — как у сетки игр. */
+const CATEGORY_MIN_W = 64;
+const CATEGORY_MIN_H = 56;
+
 /**
  * Цвета букв названия «Буквоша» — по одному <Text> на букву (решение владельца
  * 2026-11-09; вложенный <Text> с разными цветами на web рисуется нестабильно).
@@ -375,6 +382,20 @@ export default function HomeScreen() {
   const onGamesAreaLayout = useCallback((e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
     setGamesArea((prev) =>
+      Math.abs(prev.w - width) > 0.5 || Math.abs(prev.h - height) > 0.5
+        ? { w: width, h: height }
+        : prev,
+    );
+  }, []);
+
+  // ─── Площадь уровня «категории» (для раскладки на телефоне) ──────
+  // Измеряется onLayout самого categoriesFill (внешние паддинги меню + свои):
+  // transform-переход уровня (scale 1↔0.9) лейаут не меняет, поэтому onLayout
+  // даёт чистую геометрию без компенсаций, в отличие от DOM-замера сетки игр.
+  const [catArea, setCatArea] = useState({ w: 0, h: 0 });
+  const onCatAreaLayout = useCallback((e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    setCatArea((prev) =>
       Math.abs(prev.w - width) > 0.5 || Math.abs(prev.h - height) > 0.5
         ? { w: width, h: height }
         : prev,
@@ -793,16 +814,69 @@ export default function HomeScreen() {
     [dailyGiftAvailable],
   );
 
-  // Строки уровня «категории»: 2×2 (по две карточки в ряду), на очень узком
+  // ─── Раскладка категорий на телефоне («категории горизонтально») ─────
+  // Телефон (< 768): та же логика подбора, что у сетки игр (gamesSizing) —
+  // перебираем число колонок и выбираем раскладку, где карточки заполняют
+  // измеренную площадь при горизонтальной пропорции (шире, чем выше).
+  // Планшет (768–1023) и десктоп (≥ 1024) — прежняя гибкая 2×2 (flex-ряды).
+  // Ни один кандидат не проходит по минимумам → null → fallback на гибкую
+  // раскладку (flex 2×2 = «максимально возможные» карточки, как было).
+  const categorySizing = useMemo(() => {
+    if (r.width >= 768) return null; // планшет/десктоп — гибкая 2×2
+    const count = menuEntries.length;
+    const { w, h } = catArea;
+    if (!count || w <= 0 || h <= 0) return null; // до первого onLayout — fallback
+
+    // categoriesFill несёт внешние паддинги уровня (горизонталь/вертикаль) —
+    // вычитаем их из измеренного размера, чтобы bw/bh были размерами карточек.
+    const availW = w - SIZES.paddingMd * 2;
+    const availH = h - SIZES.paddingSm * 2;
+
+    type Sizing = { cols: number; bw: number; bh: number; score: number; ok: boolean };
+    const candidates: Sizing[] = [];
+    for (let cols = 1; cols <= count; cols++) {
+      const rows = Math.ceil(count / cols);
+      const bw = (availW - (cols - 1) * CATEGORY_GAP) / cols;
+      const bh = (availH - (rows - 1) * CATEGORY_GAP) / rows;
+      // Детские минимумы читаемости/тап-зоны — как у игр (bw ≥ 64, bh ≥ 56)
+      const ok = bw >= CATEGORY_MIN_W && bh >= CATEGORY_MIN_H;
+      const aspect = bw / bh;
+      // Максимизируем ограничивающее измерение при целевой пропорции (горизонтальная
+      // карточка); штраф за уход от неё отсекает «квадраты» и вертикальные столбы
+      candidates.push({
+        cols,
+        bw,
+        bh,
+        ok,
+        score:
+          Math.min(bw / CATEGORY_TARGET_ASPECT, bh) -
+          Math.abs(Math.log2(aspect / CATEGORY_TARGET_ASPECT)) * 8,
+      });
+    }
+
+    const passing = candidates.filter((c) => c.ok);
+    if (passing.length === 0) return null; // fallback: прежняя гибкая раскладка
+    const best = passing.reduce((a, b) => (b.score > a.score ? b : a));
+    return {
+      cols: best.cols,
+      buttonW: Math.round(best.bw),
+      buttonH: Math.round(best.bh),
+      /** Подпись по ширине карточки (не по роли экрана): «Учимся» без переноса. */
+      labelSize: Math.round(Math.min(26, Math.max(13, best.bw * 0.16))),
+    };
+  }, [menuEntries, catArea, r.width]);
+
+  // Строки уровня «категории»: телефон (< 768) — число колонок из categorySizing;
+  // до первого замера и на планшете/десктопе — по две (2×2), на очень узком
   // экране (r.width < 320) — одна колонка на всю ширину.
+  const categoryPerRow = categorySizing ? categorySizing.cols : singleColumn ? 1 : 2;
   const categoryRows = useMemo(() => {
-    const perRow = singleColumn ? 1 : 2;
     const rows: MenuEntry[][] = [];
-    for (let i = 0; i < menuEntries.length; i += perRow) {
-      rows.push(menuEntries.slice(i, i + perRow));
+    for (let i = 0; i < menuEntries.length; i += categoryPerRow) {
+      rows.push(menuEntries.slice(i, i + categoryPerRow));
     }
     return rows;
-  }, [menuEntries, singleColumn]);
+  }, [menuEntries, categoryPerRow]);
 
   const activeCategoryDef = GAME_CATEGORIES.find((c) => c.label === activeCategory);
   const activeCategoryEmoji = activeCategoryDef?.emoji ?? '';
@@ -1136,9 +1210,18 @@ export default function HomeScreen() {
                 { pointerEvents: view === 'categories' ? 'auto' : 'none' },
               ]}
             >
-              <View style={styles.categoriesFill}>
+              <View style={styles.categoriesFill} onLayout={onCatAreaLayout}>
                 {categoryRows.map((row, rowIndex) => (
-                  <View key={row[0].label} style={styles.categoryRow}>
+                  <View
+                    key={row[0].label}
+                    style={[
+                      styles.categoryRow,
+                      categorySizing && {
+                        flex: undefined,
+                        height: categorySizing.buttonH,
+                      },
+                    ]}
+                  >
                     {row.map((entry, entryIndex) => {
                       const isFirstCard = rowIndex === 0 && entryIndex === 0;
                       const button = (
@@ -1150,6 +1233,13 @@ export default function HomeScreen() {
                               ? handleTrophiesPress
                               : () => handleCategoryPress(entry)
                           }
+                          // Телефон (< 768): карточки фиксированного размера из
+                          // categorySizing (горизонтальная раскладка «как игры»);
+                          // планшет/десктоп (и до первого замера) — undefined:
+                          // CategoryButton растягивается flex'ом, как раньше.
+                          width={categorySizing?.buttonW}
+                          height={categorySizing?.buttonH}
+                          labelSize={categorySizing?.labelSize}
                           isWeb={r.isWeb}
                           isSmall={r.isSmall}
                           isTablet={r.isTablet}
@@ -1158,22 +1248,31 @@ export default function HomeScreen() {
                           reduceMotion={reduceMotion}
                           idleActive={idleWave && view === 'categories'}
                           idleDelayMs={
-                            (rowIndex * categoryRows[rowIndex].length + entryIndex) *
+                            (rowIndex * categoryPerRow + entryIndex) *
                             IDLE_BREATH_STEP_MS
                           }
                         />
                       );
                       // Обёртка первой карточки — для позиционирования подсказки 👇.
-                      // flex: 1 обязателен: в ряду categoryRow все карточки делят ширину
-                      // поровну (CategoryButton растягивается своим flex: 1 внутри), а
-                      // обёртка без flex сжималась по контенту — «Учимся» была полоской
-                      // ~30 px на всех экранах (регрессия 1.3, коммит 7c06e7f).
+                      // flex: 1 обязателен в гибкой раскладке: в ряду categoryRow все
+                      // карточки делят ширину поровну (CategoryButton растягивается
+                      // своим flex: 1 внутри), а обёртка без flex сжималась по
+                      // контенту — «Учимся» была полоской ~30 px на всех экранах
+                      // (регрессия 1.3, коммит 7c06e7f). В фикс-раскладке обёртка
+                      // тоже держит размер карточки.
                       return isFirstCard ? (
                         <View
                           key={`hint-${entry.label}`}
                           ref={firstCardRef}
                           collapsable={false}
-                          style={{ flex: 1 }}
+                          style={[
+                            { flex: 1 },
+                            categorySizing && {
+                              flex: undefined,
+                              width: categorySizing.buttonW,
+                              height: categorySizing.buttonH,
+                            },
+                          ]}
                         >
                           {button}
                         </View>
