@@ -93,6 +93,19 @@ const GAME_BREATH_STEP_MS = 200;
 const AD_BREATH_CYCLE_MS = 3000;
 const AD_BREATH_MAX_SCALE = 1.12;
 
+/**
+ * Амплитуда «дыхания» по роли (2026-11-10): percent-scale от большой карточки
+ * растёт в пиксели — на десктопе scale 1.04 на карточке ~632 px давал +12.6 px
+ * в каждую сторону (соседи наезжали на зазор 12, пик overlap ≈ −13 px, верхний
+ * ряд подбирался к шапке). Клампим по ширине окна: мобильные — как было
+ * (карточки мелкие), планшет/десктоп — заметно тише. Разница прироста на пике:
+ * телефон 112 px → ±2.3 px, телефонный 844 (181 px) → ±3.6, планнолёт
+ * 768 (336 px) → ±4.2, десктоп (632 px) → ±3.8 — везде < половины зазора 12.
+ */
+const BREATH_MAX_DESKTOP = 1.012;
+const BREATH_MAX_TABLET_CATEGORY = 1.025;
+const BREATH_MAX_TABLET_GAME = 1.02;
+
 /** Задержка голоса названия карточки после click (playSfx — в самой кнопке). */
 const MENU_VOICE_DELAY_MS = 80;
 
@@ -306,9 +319,16 @@ export default function HomeScreen() {
         : 640;
 
   const headerMarginBottom = r.isWeb ? Math.round(24 * webScale) : r.s(r.isSmall ? 4 : 8);
-  // Зазор между блоками шапки — SIZES.paddingSm (8): кнопки управления
+  // Зазор шапки между блоками — SIZES.paddingSm (8): кнопки управления
   // не «кучкуются» и не разъезжаются даже на 320-х ширинах.
   const headerGapSmall = r.isWeb ? Math.round(SIZES.paddingSm * webScale) : SIZES.paddingSm;
+
+  // Амплитуда «дыхания» по роли (Задача «пульсация на десктопе»): на больших
+  // карточках проценты растут в px (см. комментарий у BREATH_MAX_DESKTOP).
+  const categoryBreathMax =
+    r.width >= 1024 ? BREATH_MAX_DESKTOP : r.width >= 768 ? BREATH_MAX_TABLET_CATEGORY : CATEGORY_BREATH_MAX_SCALE;
+  const gameBreathMax =
+    r.width >= 1024 ? BREATH_MAX_DESKTOP : r.width >= 768 ? BREATH_MAX_TABLET_GAME : GAME_BREATH_MAX_SCALE;
 
   // Зеркало размеров для подсказки 👇 (showMenuHint без deps на r/webScale)
   handSizeRef.current = r.isWeb ? Math.round(44 * webScale) : r.s(38);
@@ -884,7 +904,7 @@ export default function HomeScreen() {
       /** Подпись по ширине карточки (не по роли экрана): «Учимся» без переноса. */
       labelSize: Math.round(Math.min(26, Math.max(13, best.bw * 0.16))),
     };
-  }, [menuEntries, catArea, r.width]);
+  }, [menuEntries, catArea, r.width, r.height, r.isTablet]);
 
   // Строки уровня «категории»: телефонная роль — число колонок из categorySizing;
   // до первого замера и на планшете/десктопе — по две (2×2), на очень узком
@@ -970,7 +990,7 @@ export default function HomeScreen() {
         idleActive={idleWave && view === 'games'}
         idleDelayMs={index * GAME_BREATH_STEP_MS}
         idleCycleMs={MENU_BREATH_CYCLE_MS}
-        idleMaxScale={GAME_BREATH_MAX_SCALE}
+        idleMaxScale={gameBreathMax}
       />
     );
   };
@@ -1280,7 +1300,7 @@ export default function HomeScreen() {
                             CATEGORY_BREATH_STEP_MS
                           }
                           idleCycleMs={MENU_BREATH_CYCLE_MS}
-                          idleMaxScale={CATEGORY_BREATH_MAX_SCALE}
+                          idleMaxScale={categoryBreathMax}
                         />
                       );
                       // Обёртка первой карточки — для позиционирования подсказки 👇.
