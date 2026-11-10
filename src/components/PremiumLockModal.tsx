@@ -204,15 +204,17 @@ export default function PremiumLockModal({
   // (центрированная карточка). Развёрнут — без вложенной зависимости от роли.
   const content = (
     <>
-      <Text style={styles.lockEmoji}>🔒</Text>
-      <Text style={styles.title}>Игра закрыта</Text>
-      <Text style={styles.subtitle}>
+            <Text style={[styles.lockEmoji, isPhone && styles.lockEmojiPhone]}>🔒</Text>
+            <Text style={[styles.title, isPhone && styles.titlePhone]}>Игра закрыта</Text>
+      <Text style={[styles.subtitle, isPhone && styles.subtitlePhone]}>
         «{gameTitle}» — премиум-игра.{'\n'}
         Открой её на время — выбери способ:
       </Text>
       {/* Кнопка 1: Открыть за звёзды — крупный выход (мин 48 px высоты) */}
       <TouchableOpacity
-        style={[styles.optionButton, styles.starOption, !canAfford && styles.optionDisabled]}
+        style={isPhone
+          ? [styles.optionButton, styles.optionButtonPhone, styles.starOption, !canAfford && styles.optionDisabled]
+          : [styles.optionButton, styles.starOption, !canAfford && styles.optionDisabled]}
         onPress={handleUnlockWithStars}
         disabled={!canAfford || busy}
         activeOpacity={0.85}
@@ -224,7 +226,7 @@ export default function PremiumLockModal({
             : `Нужно ${STAR_UNLOCK_COST} звёзд, у тебя ${currentStars} — пока не хватает`
         }
       >
-        <Text style={styles.optionEmoji}>⭐</Text>
+        <Text style={[styles.optionEmoji, isPhone && styles.optionEmojiPhone]}>⭐</Text>
         <View style={styles.optionTextWrap}>
           <Text style={[styles.optionTitle, styles.optionTitleOnYellow]}>
             Открыть за {STAR_UNLOCK_COST} ⭐
@@ -239,7 +241,7 @@ export default function PremiumLockModal({
 
       {/* Кнопка 2: Посмотреть видео */}
       <TouchableOpacity
-        style={[styles.optionButton, styles.adOption]}
+        style={[styles.optionButton, isPhone && styles.optionButtonPhone, styles.adOption]}
         onPress={handleWatchAd}
         disabled={busy}
         activeOpacity={0.85}
@@ -250,7 +252,7 @@ export default function PremiumLockModal({
         {busy ? (
           <ActivityIndicator color={APP_THEME.surface} style={{ marginRight: 14 }} />
         ) : (
-          <Text style={styles.optionEmoji}>🎬</Text>
+          <Text style={[styles.optionEmoji, isPhone && styles.optionEmojiPhone]}>🎬</Text>
         )}
         <View style={styles.optionTextWrap}>
           <Text style={styles.optionTitle}>Посмотреть видео</Text>
@@ -378,6 +380,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: SIZES.paddingLg,
   },
   lockEmoji: { fontSize: 56, marginBottom: 4 },
+  // Телефон: полный контент должен влезать в высоту 320 — компактные размеры
+  // (скролл остаётся подстраховкой для самых тесных экранов/крупных шрифтов)
+  lockEmojiPhone: { fontSize: 44, marginBottom: 2 },
+  titlePhone: { fontSize: 20, marginBottom: 4 },
+  subtitlePhone: {
+    fontSize: 13,
+    lineHeight: 18,
+    marginBottom: 12,
+  },
+  optionEmojiPhone: { fontSize: 26, marginRight: 10 },
   title: {
     fontSize: 24,
     fontWeight: 'bold',
@@ -402,6 +414,12 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     marginBottom: 10,
     ...SIZES.shadowMd,
+  },
+  optionButtonPhone: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    minHeight: 48,
+    marginBottom: 10,
   },
   starOption: {
     backgroundColor: APP_THEME.accentYellow,
