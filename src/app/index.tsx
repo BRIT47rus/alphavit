@@ -28,7 +28,8 @@ import { Image } from 'expo-image';
 import { showRewardedAd } from '../utils/ads';
 import { showKidAlert } from '../utils/kidAlert';
 import { isGameUnlocked } from '../utils/premium';
-import { playActionSound } from '../utils/sounds';
+import { playActionSound, stopActionSound } from '../utils/sounds';
+import { getActionAudioDuration } from '../utils/actionAudio';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { hasUserGesture } from '../utils/firstGesture';
 import { useResponsive } from '../utils/responsive';
@@ -81,6 +82,14 @@ const IDLE_BREATH_STEP_MS = 200;
 /** Задержка голоса названия карточки после click (playSfx — в самой кнопке). */
 const MENU_VOICE_DELAY_MS = 80;
 
+// ─── Переход в игру (задача 4, 2026-11-10) ──────────────
+/** Фейд-аут списка при входе в игру и фейд-ин при возврате (мс). */
+const GAME_EXIT_FADE_MS = 320;
+/** Сдвиг списка при входе в игру — «вперёд = влево», как переход категорий (−80). */
+const GAME_EXIT_SHIFT_X = 60;
+/** Голос названия не держит ребёнка дольше 1,5 с (рекомендация R1). */
+const NAVIGATE_VOICE_CAP_MS = 1500;
+
 /** Флаг «подсказку 👇 в меню уже показывали» (как study, но отдельный ключ:
     study пишет в @alphabet_hints_shown свой JSON и затёр бы новое поле). */
 const MENU_HINT_KEY = '@alphabet_menu_hint_shown';
@@ -119,6 +128,8 @@ export default function HomeScreen() {
   const [activeCategory, setActiveCategory] = useState<string>('');
   /** 0 = категории, 1 = игры выбранной категории. */
   const transition = useSharedValue(0);
+  /** Задача 4: фейд списка при входе в игру (0→1) и fade-in при возврате (1→0). */
+  const gameExit = useSharedValue(0);
   /**
    * Категория, из которой была открыта игра: BackButton на игровом экране
    * делает router.back(), а меню по фокусу восстанавливает сетку именно
@@ -210,6 +221,21 @@ export default function HomeScreen() {
     },
     [schedule, reportMissingVoice],
   );
+
+  // ─── План перехода в игру (задача 4): токен + отложенный push ──
+  // См. handleGamePress ниже. Отмена — из «Назад к категориям», blur-cleanup
+  // и повторного тапа (инвалидация по токену).
+  const pendingPushRef = useRef<{ timer: ReturnType<typeof setTimeout>; token: number } | null>(null);
+  const exitTokenRef = useRef(0);
+  const cancelPendingNavigation = useCallback(() => {
+    exitTokenRef.current += 1;
+    if (pendingPushRef.current) {
+      clearTimeout(pendingPushRef.current.timer);
+      pendingPushRef.current = null;
+    }
+    stopActionSound();
+    gameExit.value = 0;
+  }, [gameExit]);
 
 
   // ─── Адаптивные размеры ───────────────────────────────
@@ -452,28 +478,55 @@ export default function HomeScreen() {
         setActiveCategory(fromCategory);
         setView('games');
         transition.value = 1; // без анимации: игрок уже был на этом уровне
+        // fade-in списка игр при возврате из игры (задача 4); reduceMotion — сразу
+        if (reduceMotion) {
+          gameExit.value = 0;
+        } else {
+          gameExit.value = 1;
+          gameExit.value = withTiming(0, { duration: GAME_EXIT_FADE_MS, easing: Easing.out(Easing.cubic) });
+        }
       } else {
         setView('categories');
         setActiveCategory('');
         transition.value = 0;
+        gameExit.value = 0; // возврат не из игры — без анимации
       }
       refreshAll();
-    }, [refreshAll, transition, measureGamesArea, markInteraction]),
+      // Уход с экрана (в т.ч. push по плану) во время голоса — гасим план и голос
+      return () => cancelPendingNavigation();
+    }, [
+      refreshAll,
+      transition,
+      measureGamesArea,
+      markInteraction,
+      cancelPendingNavigation,
+      reduceMotion,
+      gameExit,
+    ]),
   );
 
   // ─── Анимации перехода между уровнями меню ────────────
+  // gameExit (задача 4): множитель поверх — при входе в игру оба уровня
+  // плавно гаснут и уезжают влево (переход категорий при view='games'
+  // уже прозрачен, здесь это только страховка).
   const categoriesStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(transition.value, [0, 1], [1, 0]),
+    opacity: interpolate(transition.value, [0, 1], [1, 0]) * (1 - gameExit.value),
     transform: [
-      { translateX: interpolate(transition.value, [0, 1], [0, -80]) },
+      {
+        translateX:
+          interpolate(transition.value, [0, 1], [0, -80]) - GAME_EXIT_SHIFT_X * gameExit.value,
+      },
       { scale: interpolate(transition.value, [0, 1], [1, 0.9]) },
     ],
   }));
 
   const gamesStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(transition.value, [0, 1], [0, 1]),
+    opacity: interpolate(transition.value, [0, 1], [0, 1]) * (1 - gameExit.value),
     transform: [
-      { translateX: interpolate(transition.value, [0, 1], [80, 0]) },
+      {
+        translateX:
+          interpolate(transition.value, [0, 1], [80, 0]) - GAME_EXIT_SHIFT_X * gameExit.value,
+      },
       { scale: interpolate(transition.value, [0, 1], [0.9, 1]) },
     ],
   }));
@@ -548,6 +601,8 @@ export default function HomeScreen() {
   };
 
   const handleBackToCategories = () => {
+    // «Назад к категориям» во время запланированного перехода — отменяем его
+    cancelPendingNavigation();
     measureGamesArea();
     if (reduceMotion) {
       transition.value = 0;
@@ -567,6 +622,12 @@ export default function HomeScreen() {
     router.push('/trophies');
   };
 
+  // ─── Переход в игру: голос названия + fade-out списка (задача 4) ──
+  // Тап → название игры + параллельно список уезжает (gameExit 0→1, 320 мс,
+  // влево −60) → после max(голос, фейд), но не дольше 1,5 с — router.push.
+  // Нет записи названия — push сразу (ждать нечего). Повторный тап во время
+  // голоса начинает план заново (токен инвалидирует старый);
+  // refs/отмена — cancelPendingNavigation (объявлен выше, перед фокус-эффектом).
   const handleGamePress = (game: GameEntry) => {
     // BackButton в игре вернёт нас сюда через router.back() — запоминаем,
     // с какого уровня открыли, чтобы восстановить сетку категории.
@@ -578,12 +639,41 @@ export default function HomeScreen() {
         gameTitle: game.title,
         route: game.route,
       });
-    } else {
-      // Название игры голосом (запись, 2026-11-09); для заблокированных
-      // звук открываемой модалки сам скажет «игра закрыта» — не дублируем
-      speakMenuVoice(GAME_VOICE_KEY[game.id] ?? game.id);
-      router.push(game.route as any);
+      return;
     }
+
+    // Повторный тап во время голоса (R2б): гасим предыдущий план и голос,
+    // начинаем цикл заново для новой игры — «живее», чем игнорировать.
+    const token = ++exitTokenRef.current;
+    if (pendingPushRef.current) {
+      clearTimeout(pendingPushRef.current.timer);
+      pendingPushRef.current = null;
+    }
+
+    // Название игры голосом (запись, 2026-11-09). Заблокированные не доходят
+    // сюда — их озвучивает сама PremiumLockModal.
+    const voiceKey = GAME_VOICE_KEY[game.id] ?? game.id;
+    const durationMs = getActionAudioDuration(voiceKey);
+    void playActionSound(voiceKey).then((played) => {
+      if (!played) reportMissingVoice('action', voiceKey);
+    });
+
+    // fade-out списка (вперёд = влево); reduceMotion — мгновенно
+    if (!reduceMotion) {
+      gameExit.value = withTiming(1, { duration: GAME_EXIT_FADE_MS, easing: Easing.out(Easing.cubic) });
+    } else {
+      gameExit.value = 1;
+    }
+
+    // Ждём голос (но не дольше 1,5 с — R1) и фейд; записи нет — push сразу
+    const voiceMs = durationMs === null ? 0 : Math.min(durationMs + 50, NAVIGATE_VOICE_CAP_MS);
+    const waitMs = durationMs === null ? 0 : reduceMotion ? voiceMs : Math.max(voiceMs, GAME_EXIT_FADE_MS);
+    const timer = schedule(() => {
+      if (token !== exitTokenRef.current) return; // план отменён (тап/назад/blur)
+      pendingPushRef.current = null;
+      router.push(game.route as any);
+    }, waitMs);
+    pendingPushRef.current = { timer, token };
   };
 
   const handleUnlockSuccess = async () => {
