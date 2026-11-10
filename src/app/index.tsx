@@ -1,11 +1,10 @@
 import AdBanner from '../components/AdBanner';
 import BackButton from '../components/BackButton';
-import GradientBackground from '../components/GradientBackground';
+import ScreenBackground from '../components/ScreenBackground';
 import MusicButton from '../components/MusicButton';
 import PremiumLockModal from '../components/PremiumLockModal';
 import { GameButton } from '../components/menu/GameButton';
 import { CategoryButton } from '../components/menu/CategoryButton';
-import { BackgroundDecor } from '../components/menu/BackgroundDecor';
 // Данные главного меню (перенос в src/data/menuGames.ts, поведение не менялось)
 import {
   GAMES,
@@ -784,8 +783,7 @@ export default function HomeScreen() {
   };
 
   return (
-    <GradientBackground>
-      <BackgroundDecor width={r.width} height={r.height} reduceMotion={reduceMotion} />
+    <ScreenBackground preset="menu">
       {/* Подсказка «👇 нажми сюда» — над первой категорией (показывается один раз) */}
       {menuHint && (
         <View
@@ -1179,7 +1177,7 @@ export default function HomeScreen() {
           </View>
         </Modal>
       </SafeAreaView>
-    </GradientBackground>
+    </ScreenBackground>
   );
 }
 
