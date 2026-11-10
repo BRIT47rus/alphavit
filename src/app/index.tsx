@@ -179,10 +179,12 @@ export default function HomeScreen() {
     };
   }, []);
 
-  // ─── Подсказка «👇 нажми сюда»: состояние (размещение — ниже, после размеров) ──
+  // ─── Подсказка «👇 нажми сюда»: состояние (эйфект и showMenuHint — ниже) ──
   const [menuHint, setMenuHint] = useState<{ x: number; y: number; size: number } | null>(null);
   const firstCardRef = useRef<View>(null);
   const hintPulse = React.useRef(new Animated.Value(1)).current;
+  /** Размер руки — зеркалим через ref: showMenuHint не зависит от r/webScale. */
+  const handSizeRef = useRef(0);
 
   /** Responder-обёртка: capture-фаза обязана вернуть boolean (false — не захватываем). */
   const handleInteractionCapture = useCallback(() => {
@@ -255,11 +257,18 @@ export default function HomeScreen() {
   const headerMarginBottom = r.isWeb ? Math.round(24 * webScale) : r.s(r.isSmall ? 4 : 8);
   const headerGapSmall = r.isWeb ? Math.round(10 * webScale) : r.s(6);
 
+  // Зеркало размеров для подсказки 👇 (showMenuHint без deps на r/webScale)
+  handSizeRef.current = r.isWeb ? Math.round(44 * webScale) : r.s(38);
+
   // ─── Первая подсказка «👇 нажми сюда» (1.3) ──────────
   // Первый заход в меню: пульсирующий 👇 над карточкой «Учимся» и голос
   // «Нажми сюда» (запись). Тихий старт уважаем: без жеста (первый запуск
-  // приложения) подсказка только визуальная. Скрыть — через 5 с или первый
-  // тап; при reduceMotion рука статичная.
+  // приложения) подсказка только визуальная. Скрыть — через 5 с, первый
+  // тап или уход с уровня категорий; при reduceMotion рука статичная.
+  // Флаг читается ОДИН раз на монтирование (не на каждый фокус: deps
+  // не должны перестраиваться при рендерах бута — замер 2026-11-10:
+  // перезапуск эффекта на обновлениях снимал подсказку через cleanup).
+  const hintCheckedRef = useRef(false);
   useEffect(() => {
     if (!menuHint || reduceMotion) {
       hintPulse.setValue(1);
@@ -281,11 +290,11 @@ export default function HomeScreen() {
 
   const showMenuHint = useCallback(() => {
     void AsyncStorage.setItem(MENU_HINT_KEY, '1'); // показывается один раз
-    const handSize = r.isWeb ? Math.round(44 * webScale) : r.s(38);
     let attempts = 0;
     const tryPlace = () => {
+      const handSize = handSizeRef.current;
       const card = firstCardRef.current;
-      if (!card) {
+      if (!handSize || !card) {
         if (++attempts < 8) schedule(tryPlace, 150);
         return;
       }
@@ -310,22 +319,20 @@ export default function HomeScreen() {
         if (!played) reportMissingVoice('action', 'nazhmisyuda');
       });
     }
-  }, [r, webScale, schedule, reportMissingVoice]);
+  }, [schedule, reportMissingVoice]);
 
-  useFocusEffect(
-    useCallback(() => {
-      void (async () => {
-        try {
-          const shown = await AsyncStorage.getItem(MENU_HINT_KEY);
-          if (!shown) showMenuHint();
-        } catch (e) {
-          console.warn('[menu] не удалось прочитать флаг подсказки:', e);
-        }
-      })();
-      // Ушли с экрана — подсказка не должна «переезжать» на другой уровень
-      return () => setMenuHint(null);
-    }, [showMenuHint]),
-  );
+  useEffect(() => {
+    if (hintCheckedRef.current) return;
+    hintCheckedRef.current = true;
+    void (async () => {
+      try {
+        const shown = await AsyncStorage.getItem(MENU_HINT_KEY);
+        if (!shown) showMenuHint();
+      } catch (e) {
+        console.warn('[menu] не удалось прочитать флаг подсказки:', e);
+      }
+    })();
+  }, [showMenuHint]);
 
   // Баннер внизу — только на вебе
   const bannerHeight = r.isWeb ? Math.round(100 * webScale) : 0;
@@ -784,8 +791,9 @@ export default function HomeScreen() {
 
   return (
     <ScreenBackground preset="menu">
-      {/* Подсказка «👇 нажми сюда» — над первой категорией (показывается один раз) */}
-      {menuHint && (
+      {/* Подсказка «👇 нажми сюда» — над первой категорией (показывается один раз,
+          только на уровне категорий) */}
+      {menuHint && view === 'categories' && (
         <View
           pointerEvents="none"
           accessible
