@@ -13,13 +13,13 @@
 
 ---
 
-## study.tsx — архитектура (актуально на 2026-10-29)
+## study.tsx — архитектура (актуально на 2026-11-10 — волна D: пагинация сетки)
 
 Карта файлов:
 
 | Файл | Что внутри |
 |------|-----------|
-| `src/app/study.tsx` | Сборка экрана: раскладка, состояние, видео-плееры, обработчики, подсказки |
+| `src/app/study.tsx` | Сборка экрана: раскладка, состояние, видео-плееры, обработчики, подсказки; **пагинация сетки 12+12+9 на телефонах (волна D, 2026-11-10)** |
 | `src/data/alphabet.ts` | `ALPHABET`, `VOWELS`, `LETTER_VARIANTS` (слова + картинки), `RHYMES` (стихи), `VIDEO_MAP` (33 видео) |
 | `src/utils/studyColors.ts` | `LETTER_COLORS` (подложка), `DARK_LETTER_COLORS` (подложка изученной), `DEEP_LETTER_COLORS` (буква-текст на светлом), `hexToRgba` (цвета букв из палитры `APP_THEME`) |
 | `src/utils/sparkSound.ts` | `playSparkNote` (один общий `AudioContext`, web-only), `SPARK_NOTES` |
@@ -55,6 +55,7 @@
 13. **Озвучка слов/стихов/похвал — стандартный `Speech.speak` (expo-speech).** Silero-эксперимент (66 WAV + `generate_audio.py` + плееры expo-audio в study) откачен 2026-10-21 по решению владельца: скрипт, аудио и pip-библиотеки удалены. Не возвращать аудио-словари/плееры в study без явного запроса владельца. (`expo-audio` удалён из зависимостей 2026-10-22: эффекты играет `playSfx` из `utils/sounds.ts` → `utils/audioEngine.ts` на react-native-audio-api.) **Исключения (явные запросы владельца):** имя буквы в study играет mp3 из `assets/audio/bukvi/` через `LETTER_AUDIO`/`playLetterSound` (2026-10-27, правило 15), слово — mp3 из `assets/audio/bukvi/words/` через `WORD_AUDIO`/`playWordSound`, если запись есть (2026-10-29) — оба на общем движке react-native-audio-api, БЕЗ expo-audio; стихи/похвалы/фразы и слова без записи — по-прежнему только TTS.
 14. **Раскладка: единый header + замеры.** `FilterBar` и кнопки — в одном `styles.headerBlock` сразу под topBar (`zIndex: 10`); внешние отступы только у него (в `FilterBar` передаётся `paddingH: 0`, у `controlButtons` своих отступов нет). Высоты детей — в `filterBarHRef`/`controlsHRef` из `onLayout`, один `bumpHeaderLayout()` пересчитывает `gridH`; `gridH` вычитает `headerBlockH`. `contentWrapper`/`content`/`lettersColumn` — `overflow: 'hidden'`, у колонки `flexShrink: 1`. Если при базовом числе колонок ячейка не влезает по высоте, колонок становится больше (до 13) — не возвращать жёстко 7/9/11. Welcome-видео — `zIndex: 5`, ниже header'а. **Низкий экран (`tightH = r.height < 370`):** вертикальные отступы шапки (`headerPadTop/Bottom` → 0, `headerGap` → 2), нижний отступ контента (`paddingV`) и веб-запас 24 px снимаются — иначе на 320–360 px высоты шапка, отступы и баннер оставляют сетке ~90 px и ячейки становятся точками (было 6 px на 568×320; стало 22, на 640×360 — 26 вместо 19). Размеры кнопок и `MIN_TAP` не трогаются.
 15. **Имя буквы — файл, слово — файл (2026-10-27, правки 2026-10-28 и 2026-10-29; слова — все).** `speakWord` играет mp3 из `LETTER_AUDIO` (`letterAudio.ts` → `playLetterSound`), а слово — mp3 из `WORD_AUDIO` (`playWordSound`), если запись есть; иначе TTS после конца записи буквы + `WORD_AFTER_LETTER_GAP_MS = 200` (длительность файла — в `LETTER_DURATIONS_MS`: ffprobe 2026-10-29, 0.40–1.28 с; fallback 700 мс). Покрытие: 33/33 буквы, **84/85 вариантов слов** («Медведь» у М и Ь — один файл); TTS-слова остались только вне `LETTER_VARIANTS` (bubbles, пазлы missing-letter: аист, панда, машина…). Стих («Стих») — `playRhymeSound` файлом из `styhi/`, иначе TTS. Токен `speakSeqRef` + `cancelPendingWordSpeak()` (гасит таймер, `Speech.stop()` и `stopWordSound()`) инвалидируют отложенное слово при быстром тапе; `stopShowAll` и cleanup фокуса зовут их вместе с `stopLetterSound()`/`stopWordSound()` (+ `stopActionSound()`/`stopRhymeSound()`). Смена варианта на карточке (`speakVariantWord`) озвучивает **только слово** — имя буквы не повторяется. Побуквенное проговаривание (звуки, а не имена) — по-прежнему TTS.
+16. **Пагинация сетки (волна D, решение владельца 2026-11-10).** На `r.isMobilePhone` сетка показывает по `GRID_PAGE_SIZE = 12` клеток (`pagedAlphabet`), страницы листают стрелки ‹ › (44×44, тап) и точки; планшеты/десктоп — все 33 клетки без пагинации. `fitGrid` на телефоне считает по СТРАНИЦЕ (база 6 колонок, 2 ряда) и `gridH` резервирует `pagerH = r.s(44)`; карточка-видео на телефонах уже (20 % ширины) — место сетке. Смена фильтра сбрасывает страницу (`setGridPage(0)`), «Показать все» ходит по `filteredAlphabet` (по фильтру, как раньше по всему алфавиту) и страница следует за озвучиваемой буквой. Клетки страниц монтируются заново при листании (ключи `${filterType}-${letter}` уникальны) — каскад на смене страницы намеренный, как при смене фильтра.
 
 ---
 
