@@ -1,7 +1,7 @@
 // ─── Кнопка игры с пружинной анимацией и визуальным состоянием ──
 // Перенос из src/app/index.tsx: чисто пропсовый компонент + свои стили
 // (styles.button/buttonEmoji/buttonText/lockBadge/recordBadge ушли вместе с ним).
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback } from 'react';
 import Reanimated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -9,6 +9,7 @@ import { Image } from 'expo-image';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES, textShadowStyle } from '../../utils/sharedStyles';
 import { playSfx } from '../../utils/sounds';
+import { useIdleBreathScale } from '../../hooks/useIdlePulse';
 import { STAR_UNLOCK_COST } from '../../utils/premium';
 import { GAME_HINTS, type GameEntry } from '../../data/menuGames';
 
@@ -26,6 +27,8 @@ export function GameButton({
   reduceMotion,
   idleActive,
   idleDelayMs,
+  idleCycleMs,
+  idleMaxScale,
 }: {
   game: GameEntry;
   isLocked: boolean;
@@ -42,6 +45,9 @@ export function GameButton({
   idleActive: boolean;
   /** Задержка перед своим «дыханием» — порядковый номер в волне (шаг 200 мс). */
   idleDelayMs: number;
+  /** Параметры «дыхания» (унифицированный хук useIdleBreathScale). */
+  idleCycleMs: number;
+  idleMaxScale: number;
 }) {
   const scale = useSharedValue(1);
 
@@ -50,34 +56,19 @@ export function GameButton({
   }));
 
   // ─── Idle-«дыхание» (сигнал нажимаемости) ────────────
-  // Отдельный RN-Animated-слой СНАРУЖИ пружинного нажатия (Reanimated):
-  // scale 1↔1.03, цикл 1.2 с, старт — своя задержка в волне карточек.
-  const idleScale = React.useRef(new Animated.Value(1)).current;
+  // Отдельный RN-Animated-слой СНАРУЖИ пружинного нажатия (Reanimated);
+  // выносы скорости/амплитуды — унифицированный хук useIdleBreathScale.
+  const idleScale = useIdleBreathScale({
+    active: idleActive,
+    delayMs: idleDelayMs,
+    cycleMs: idleCycleMs,
+    maxScale: idleMaxScale,
+    reduceMotion,
+  });
   // Покачивание заблокированной кнопки при тапе (1.5): «замок не работает».
   // Отдельный scale в том же transform-массиве (применяются последовательно,
   // множатся) — не спорит ни с пружиной нажатия, ни с idle-«дыханием».
   const shakeScale = React.useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    if (!idleActive || reduceMotion) {
-      idleScale.setValue(1);
-      return;
-    }
-    const anim = Animated.sequence([
-      Animated.delay(idleDelayMs),
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(idleScale, { toValue: 1.03, duration: 600, useNativeDriver: true }),
-          Animated.timing(idleScale, { toValue: 1, duration: 600, useNativeDriver: true }),
-        ]),
-        { iterations: -1 },
-      ),
-    ]);
-    anim.start();
-    return () => {
-      anim.stop();
-      idleScale.setValue(1);
-    };
-  }, [idleActive, idleDelayMs, reduceMotion, idleScale]);
 
   const handlePressIn = useCallback(() => {
     if (!reduceMotion) {

@@ -1,7 +1,7 @@
 // ─── Крупная кнопка-категория для стартового уровня ─────
 // Перенос из src/app/index.tsx: чисто пропсовый компонент + свои стили
 // (styles.categoryButtonWrap/categoryButton/categoryFallbackLabel/giftBadge).
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback } from 'react';
 import Reanimated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -9,6 +9,7 @@ import { Image } from 'expo-image';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES, textShadowStyle } from '../../utils/sharedStyles';
 import { playSfx } from '../../utils/sounds';
+import { useIdleBreathScale } from '../../hooks/useIdlePulse';
 import type { MenuEntry } from '../../data/menuGames';
 
 export function CategoryButton({
@@ -22,6 +23,8 @@ export function CategoryButton({
   reduceMotion,
   idleActive,
   idleDelayMs,
+  idleCycleMs,
+  idleMaxScale,
   width: fixedWidth,
   height: fixedHeight,
   labelSize: fixedLabelSize,
@@ -37,8 +40,11 @@ export function CategoryButton({
   reduceMotion: boolean;
   /** Idle-«дыхание» меню: карточка дышит волной, когда ребёнок не трогает экран. */
   idleActive: boolean;
-  /** Задержка перед своим «дыханием» — порядковый номер в волне (шаг 200 мс). */
+  /** Задержка перед своим «дыханием» — порядковый номер в волне (шаг 300 мс). */
   idleDelayMs: number;
+  /** Параметры «дыхания» (унифицированный хук useIdleBreathScale). */
+  idleCycleMs: number;
+  idleMaxScale: number;
   /** Фиксированный размер карточки (раскладка по измеренной площади на телефоне).
    *  Не задан — карточка растягивается flex'ом (планшет/десктоп 2×2). */
   width?: number;
@@ -51,32 +57,15 @@ export function CategoryButton({
   const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
   // ─── Idle-«дыхание» (сигнал нажимаемости) ────────────
-  // Если ребёнок не трогает меню — карточка «дышит» (1↔1.03, цикл 1.2 с),
-  // стартуя по очереди с соседями (в волне передаётся своя задержка).
-  // Отдельный RN-Animated-слой СНАРУЖИ пружинного нажатия (Reanimated),
-  // чтобы обе анимации не писали в один shared value.
-  const idleScale = React.useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    if (!idleActive || reduceMotion) {
-      idleScale.setValue(1);
-      return;
-    }
-    const anim = Animated.sequence([
-      Animated.delay(idleDelayMs),
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(idleScale, { toValue: 1.03, duration: 600, useNativeDriver: true }),
-          Animated.timing(idleScale, { toValue: 1, duration: 600, useNativeDriver: true }),
-        ]),
-        { iterations: -1 },
-      ),
-    ]);
-    anim.start();
-    return () => {
-      anim.stop();
-      idleScale.setValue(1);
-    };
-  }, [idleActive, idleDelayMs, reduceMotion, idleScale]);
+  // Если ребёнок не трогает меню — карточка «дышит» волной (унифицированный
+  // хук: цикл 2.4 с, амплитуда 1.04, своя задержка в волне).
+  const idleScale = useIdleBreathScale({
+    active: idleActive,
+    delayMs: idleDelayMs,
+    cycleMs: idleCycleMs,
+    maxScale: idleMaxScale,
+    reduceMotion,
+  });
 
   const handlePressIn = useCallback(() => {
     if (!reduceMotion) scale.value = withSpring(0.96, { damping: 14, stiffness: 320 });

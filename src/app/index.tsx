@@ -39,6 +39,7 @@ import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
 import { getDailyGiftStatus } from '../utils/dailyGift';
 import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
+import { useIdlePulse, useIdleBreathScale } from '../hooks/useIdlePulse';
 import Reanimated, {
   useSharedValue,
   useAnimatedStyle,
@@ -73,11 +74,24 @@ const WEB_SCALE_BASE = 1200;
 const WEB_SCALE_MIN = 0.9;
 const WEB_SCALE_MAX = 1.4;
 
-// ─── Idle-«дыхание» карточек меню ───────────────────────
-/** Через столько мс без касания начинается «дыхание» (4–5 с по решению владельца). */
-const IDLE_BREATH_DELAY_MS = 4500;
-/** Шаг волны: следующая карточка начинает дышать позже на столько. */
-const IDLE_BREATH_STEP_MS = 200;
+// ─── Idle-«дыхание» меню (унифицированная пульсация, 2026-11-10) ────────
+// Триггеры + параметры breathe-анимаций живут в hooks/useIdlePulse
+// (экранный триггер useIdlePulse + пер-элементный useIdleBreathScale).
+/** Триггер уровней меню (категории/игры): мс без касания до старта дыхания. */
+const MENU_IDLE_TRIGGER_MS = 6000;
+/** Триггер 🎬 в шапке — реже, чтобы не отвлекать ребёнка постоянно. */
+const AD_IDLE_TRIGGER_MS = 8000;
+/** Полный цикл дыхания карточек (категории и игры), 1→max→1. */
+const MENU_BREATH_CYCLE_MS = 2400;
+/** Амплитуда карточек: категории чуть заметнее, игры тоньше. */
+const CATEGORY_BREATH_MAX_SCALE = 1.04;
+const GAME_BREATH_MAX_SCALE = 1.025;
+/** Шаг волны: карточка с номером k начинает дышать на k·шаг позже. */
+const CATEGORY_BREATH_STEP_MS = 300;
+const GAME_BREATH_STEP_MS = 200;
+/** Дыхание 🎬: цикл 3 с, амплитуда 1.12 (маленькая кнопка заметнее). */
+const AD_BREATH_CYCLE_MS = 3000;
+const AD_BREATH_MAX_SCALE = 1.12;
 
 /** Задержка голоса названия карточки после click (playSfx — в самой кнопке). */
 const MENU_VOICE_DELAY_MS = 80;
@@ -176,26 +190,24 @@ export default function HomeScreen() {
   }>({ visible: false, streak: 0, reward: 0, doubled: false, doubling: false });
 
   const streakScale = React.useRef(new Animated.Value(0)).current;
-  const adPulse = React.useRef(new Animated.Value(1)).current;
   const starsBounce = React.useRef(new Animated.Value(1)).current;
   const prevStarsRef = useRef(0);
 
-  // ─── Idle-«дыхание» меню (сигнал нажимаемости) ───────
-  // Если ребёнок не трогает экран — карточки «дышат» волной (по очереди,
-  // шаг 200 мс). Любое касание содержимого гасит дыхание и перезапускает
-  // отсчёт; при reduceMotion карточки анимацию игнорируют.
-  const [idleWave, setIdleWave] = useState(false);
-  const idleWaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // ─── Idle-«дыхание» меню (сигнал нажимаемости, hooks/useIdlePulse) ───
+  // Если ребёнок не трогает экран — карточки «дышат» волной (уровни меню:
+  // триггер 6 с), 🎬 в шапке дышит отдельно (триггер 8 с). Любое касание
+  // содержимого (capture-фаза на SafeAreaView, ниже) гасит обе пульсации
+  // и перезапускает отсчёт; reduceMotion хукам гасит всё самостоятельно.
+  const { active: idleWave, reset: resetMenuIdle } = useIdlePulse({
+    triggerMs: MENU_IDLE_TRIGGER_MS,
+  });
+  const { active: adIdlePulse, reset: resetAdIdle } = useIdlePulse({
+    triggerMs: AD_IDLE_TRIGGER_MS,
+  });
   const markInteraction = useCallback(() => {
-    if (idleWaveTimerRef.current) clearTimeout(idleWaveTimerRef.current);
-    setIdleWave((prev) => (prev ? false : prev)); // гасим без лишнего рендера
-    idleWaveTimerRef.current = setTimeout(() => setIdleWave(true), IDLE_BREATH_DELAY_MS);
-  }, []);
-  useEffect(() => {
-    return () => {
-      if (idleWaveTimerRef.current) clearTimeout(idleWaveTimerRef.current);
-    };
-  }, []);
+    resetMenuIdle();
+    resetAdIdle();
+  }, [resetMenuIdle, resetAdIdle]);
 
   // ─── Подсказка «👇 нажми сюда»: состояние (эйфект и showMenuHint — ниже) ──
   const [menuHint, setMenuHint] = useState<{ x: number; y: number; size: number } | null>(null);
@@ -584,28 +596,15 @@ export default function HomeScreen() {
     return () => cancelAnimationFrame(raf);
   }, [r.isWeb, view, activeCategory, measureGamesArea]);
 
-  // Пульсация кнопки видео — 3 цикла при появлении возможности, потом остановка
-  React.useEffect(() => {
-    if (!adRewardAvailable) return;
-    adPulse.setValue(1);
-    const pulse = Animated.loop(
-      Animated.sequence([
-        Animated.timing(adPulse, {
-          toValue: 1.1,
-          duration: 400,
-          useNativeDriver: true,
-        }),
-        Animated.timing(adPulse, {
-          toValue: 1,
-          duration: 400,
-          useNativeDriver: true,
-        }),
-      ]),
-      { iterations: 3 },
-    );
-    pulse.start();
-    return () => pulse.stop();
-  }, [adRewardAvailable, adPulse]);
+  // Дыхание 🎬 в шапке (унифицированная пульсация): после 8 с без касания,
+  // цикл 3 с, 1↔1.12 — и ТОЛЬКО пока реклама доступна: пульсация дразнит
+  // ребёнка наградой, поэтому в кулдауне кнопка статична (и приглушена).
+  const adBreathScale = useIdleBreathScale({
+    active: adIdlePulse && adRewardAvailable && !adBusy,
+    cycleMs: AD_BREATH_CYCLE_MS,
+    maxScale: AD_BREATH_MAX_SCALE,
+    reduceMotion,
+  });
 
   // Bounce бейджа звёзд при увеличении количества
   React.useEffect(() => {
@@ -964,7 +963,9 @@ export default function HomeScreen() {
         textSize={buttonTextSize}
         reduceMotion={reduceMotion}
         idleActive={idleWave && view === 'games'}
-        idleDelayMs={index * IDLE_BREATH_STEP_MS}
+        idleDelayMs={index * GAME_BREATH_STEP_MS}
+        idleCycleMs={MENU_BREATH_CYCLE_MS}
+        idleMaxScale={GAME_BREATH_MAX_SCALE}
       />
     );
   };
@@ -1094,7 +1095,7 @@ export default function HomeScreen() {
               style={{
                 marginLeft: headerGapSmall,
                 opacity: adRewardAvailable ? 1 : 0.6,
-                transform: [{ scale: adRewardAvailable ? adPulse : 1 }],
+                transform: [{ scale: adBreathScale }],
               }}
             >
               <TouchableOpacity
@@ -1271,8 +1272,10 @@ export default function HomeScreen() {
                           idleActive={idleWave && view === 'categories'}
                           idleDelayMs={
                             (rowIndex * categoryPerRow + entryIndex) *
-                            IDLE_BREATH_STEP_MS
+                            CATEGORY_BREATH_STEP_MS
                           }
+                          idleCycleMs={MENU_BREATH_CYCLE_MS}
+                          idleMaxScale={CATEGORY_BREATH_MAX_SCALE}
                         />
                       );
                       // Обёртка первой карточки — для позиционирования подсказки 👇.
