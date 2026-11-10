@@ -931,6 +931,11 @@ export default function HomeScreen() {
                 marginBottom: headerMarginBottom,
                 flexWrap: 'wrap',
               },
+              // Уровень «игры» на телефоне/планшете: слева в шапке живёт absolute
+              // BackButton (ниже) — резервируем ему место, чтобы на узких экранах
+              // логотип не заезжал под кнопку (замер на 568×320). Десктопу
+              // (≥ 1024) и уровню категорий — место не нужно, шапка не сдвигается.
+              view === 'games' && r.width < 1024 && { paddingLeft: backBtnSize + SIZES.paddingSm },
             ]}
           >
             {/* Логотип приложения (PNG-исходник — рисуется на градиенте) */}
@@ -1097,6 +1102,26 @@ export default function HomeScreen() {
             <View style={{ opacity: 0.7 }}>
               <MusicButton size={headerControlSize} />
             </View>
+
+            {/* Уровень «игры» на телефоне/планшете: «Назад» — слева от логотипа
+                (решение владельца 2026-11-10). Absolute, layout шапки не сдвигает:
+                на том же уровне строки логотипа (первая строка flexWrap-шапки),
+                прижата к левому краю; left: 0 внутри scrollContent — это уже
+                отступ r.padding (native 12 / web 24) от края вьюпорта, не 0.
+                Десктопу (≥ 1024) остаётся центрированная кнопка в gamesHeader.
+                Тап-зона 44+ у самого BackButton (hitSlop 12). */}
+            {view === 'games' && r.width < 1024 && (
+              <View
+                pointerEvents="box-none"
+                style={{ position: 'absolute', left: 0, zIndex: 50 }}
+              >
+                <BackButton
+                  noBack
+                  label="Назад к категориям"
+                  onPress={handleBackToCategories}
+                />
+              </View>
+            )}
           </View>
 
           {/* ─── Двухуровневое меню: категории → игры ──────── */}
@@ -1171,11 +1196,10 @@ export default function HomeScreen() {
             >
               <View style={styles.gamesWrap} accessibilityLabel={`${activeCategory}, игры`}>
                 {/* Десктоп (≥ 1024): шапка с «Назад» и заголовком категории — как была.
-                    Телефон/планшет (< 1024): заголовок категории убран (решение
-                    владельца 2026-11-10); освободившаяся высота уходит сетке игр.
-                    Кнопка «Назад» пока остаётся в строке шапки (перенос к логотипу —
-                    отдельная задача). */}
-                {r.width >= 1024 ? (
+                    Телефон/планшет (< 1024): шапки нет (решение владельца 2026-11-10) —
+                    «Назад» уехало к строке логотипа (см. absolute BackButton в шапке),
+                    заголовок категории убран; освободившаяся высота уходит сетке игр. */}
+                {r.width >= 1024 && (
                   <View style={styles.gamesHeader}>
                     {/* Та же кнопка назад, что на игровых экранах (router.back() не зовётся — переход уровня меню) */}
                     <BackButton
@@ -1193,14 +1217,6 @@ export default function HomeScreen() {
                     </Text>
                     {/* Спейсер: заголовок центрируется относительно всей шапки, а не остатка */}
                     <View style={{ width: backBtnSize }} />
-                  </View>
-                ) : (
-                  <View style={styles.gamesHeader}>
-                    <BackButton
-                      noBack
-                      label="Назад к категориям"
-                      onPress={handleBackToCategories}
-                    />
                   </View>
                 )}
                 {/* Площадь измеряется без баннера (AdBanner — сиблинг вне Scroll),
