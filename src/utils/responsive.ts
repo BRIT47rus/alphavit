@@ -34,6 +34,13 @@ export type Responsive = {
   isTablet: boolean;
   isSmall: boolean;
   isWeb: boolean;
+  /**
+   * Мобильный телефон (натив или веб) по геометрии окна: `min ≤ 600` и
+   * `max ≤ 1000` (типичные 320–932). Планшеты (768–1366) и десктоп (1920+)
+   * сюда не попадают. Служит политике Volны D: banner/landscape-overlay
+   * действуют только на телефонах — `docs/responsive-wave-D-2026-11-10.md`.
+   */
+  isMobilePhone: boolean;
   // Планшет в портрете — особый случай
   isTabletPortrait: boolean;
   // Масштаб для шрифтов и отступов
@@ -90,6 +97,12 @@ export function useResponsive(): Responsive {
   const isSmall = deviceType === 'small-phone';
   const isTabletPortrait = isTablet && isPortrait;
 
+  // Мобильный телефон по геометрии (волна D): short ≤ 600 и long ≤ 1000.
+  // На нативе это совпадает с deviceType (small-phone/phone/large-phone);
+  // на вебе deviceType всегда 'web', поэтому считаем по размерам окна.
+  const longest = Math.max(width, height);
+  const isMobilePhone = shortest <= 600 && longest <= 1000;
+
   // Отступы
   const padding = isWeb ? 24 : isTablet ? 24 : 12;
 
@@ -123,6 +136,7 @@ export function useResponsive(): Responsive {
     isSmall,
     isWeb,
     isTabletPortrait,
+    isMobilePhone,
     scale,
     s,
     padding,

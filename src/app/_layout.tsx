@@ -4,6 +4,7 @@ import { Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import Head from 'expo-router/head';
 import KidAlertHost from '../components/KidAlertHost';
+import OrientationGate from '../components/OrientationGate';
 import { useOrientationLock } from '../utils/orientation';
 import { initAudio } from '../utils/audioEngine';
 import { initSpeechLifecycle } from '../utils/speech';
@@ -270,6 +271,9 @@ export default function RootLayout() {
             маршрута не готов (гейт — эффект [pathname] выше). После
             KidAlertHost нет — детские диалоги важнее загрузки. */}
         <GameLoadingOverlay visible={gateRoute !== null} progress={gateProgress} />
+        {/* Поверни телефон (волна D): мобильный телефон на вебе в портрете —
+            поверх GameLoadingOverlay, поворот важнее загрузки пакета. */}
+        <OrientationGate />
         {/* Детские диалоги вместо системного Alert: крупный текст + озвучка */}
         <KidAlertHost />
       </MusicProvider>

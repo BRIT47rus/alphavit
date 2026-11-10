@@ -43,6 +43,37 @@ export function useOrientationLock() {
 }
 
 /**
+ * Веб-политика поворота (волна D): мобильный телефон в портрете показывает
+ * оверлей «Поверни телефон!» (см. `OrientationGate`), планшет/десктоп — нет.
+ *
+ * Натив залочен `useOrientationLock` выше, здесь только веб: Screen Orientation
+ * API в iframe Яндекса обычно запрещён, поэтому lock пробуем, но обещаем
+ * только graceful fallback на оверлей (никаких ошибок наружу).
+ * Оверлей сам скрывается, когда `useWindowDimensions` видит landscape —
+ * отдельной подписки на `orientationchange` не нужно.
+ */
+export function useOrientationGate() {
+  const r = useResponsive();
+  const shouldRotate = r.isMobilePhone && r.isPortrait;
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    if (!r.isMobilePhone) return;
+    const orientationApi = (
+      window.screen as { orientation?: { lock?: (o: string) => Promise<void> } } | undefined
+    )?.orientation;
+    const lock = orientationApi?.lock;
+    if (!lock) return;
+    // В iframe Яндекса lock кидает NotAllowedError — глушим, оверлей и есть план Б.
+    void Promise.resolve()
+      .then(() => lock('landscape') as unknown)
+      .catch(() => {});
+  }, [r.isMobilePhone]);
+
+  return { shouldRotate, isMobilePhone: r.isMobilePhone, isPortrait: r.isPortrait };
+}
+
+/**
  * Хук, который принудительно держит конкретный экран в landscape.
  * Используется на сложных экранах (3 в ряд, Мемори, Рисовалка),
  * где важна горизонтальная раскладка с 3 колонками.
