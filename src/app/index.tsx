@@ -240,10 +240,10 @@ export default function HomeScreen() {
 
   const starsBadgePaddingV = r.isWeb ? Math.round(13 * webScale) : r.s(r.isSmall ? 8 : 10);
 
-  const actionButtonSize = r.isWeb ? Math.round(52 * webScale) : r.s(36);
-
-  const actionButtonRadius = actionButtonSize / 2;
-  const actionIconSize = r.isWeb ? Math.round(26 * webScale) : r.s(r.isSmall ? 14 : 18);
+  // Родительские/служебные кнопки шапки (🎬 видео-награда, ⚙️ родители, 🎵 музыка):
+  // решил их от контента — 36 px, приглушены, тап-зона сохранена hitSlop'ом
+  // (36 + 2×4 = 44). Логика кнопок не менялась (1.4).
+  const headerControlSize = r.isWeb ? Math.round(36 * webScale) : r.s(36);
 
   const menuMaxWidth = r.isWeb
     ? Math.min(r.width - 60, 1300)
@@ -879,14 +879,14 @@ export default function HomeScreen() {
               </Text>
             </View>
 
-            {/* Бейдж звёзд — с bounce-анимацией при изменении */}
+            {/* Бейдж звёзд — с bounce-анимацией при изменении.
+                Прозрачный фон: это информация, а не кнопка (1.4) */}
             <Animated.View
               style={[
                 styles.starsBadge,
                 {
                   paddingHorizontal: starsBadgePaddingH,
                   paddingVertical: starsBadgePaddingV,
-                  borderRadius: actionButtonRadius,
                   marginLeft: headerGapSmall,
                   transform: [{ scale: starsBounce }],
                 },
@@ -895,10 +895,11 @@ export default function HomeScreen() {
               <Text style={[styles.starsText, { fontSize: starsBadgeTextSize }]}>⭐ {stars}</Text>
             </Animated.View>
 
-            {/* Кнопка +5 ⭐ за видео */}
+            {/* Кнопка +5 ⭐ за видео — служебная: 36 px, приглушённая (1.4) */}
             <Animated.View
               style={{
                 marginLeft: headerGapSmall,
+                opacity: 0.6,
                 transform: [{ scale: adRewardAvailable ? adPulse : 1 }],
               }}
             >
@@ -906,9 +907,9 @@ export default function HomeScreen() {
                 style={[
                   styles.adButton,
                   {
-                    width: adRewardAvailable ? actionButtonSize : Math.round(actionButtonSize * 1.6),
-                    height: actionButtonSize,
-                    borderRadius: actionButtonRadius,
+                    width: adRewardAvailable ? headerControlSize : Math.round(headerControlSize * 1.6),
+                    height: headerControlSize,
+                    borderRadius: headerControlSize / 2,
                     backgroundColor: adRewardAvailable
                       ? APP_THEME.accentPurple
                       : APP_THEME.surfaceMuted,
@@ -917,6 +918,7 @@ export default function HomeScreen() {
                 onPress={handleAdReward}
                 disabled={adBusy}
                 activeOpacity={0.7}
+                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                 accessibilityRole="button"
                 accessibilityLabel={
                   adRewardAvailable
@@ -930,7 +932,11 @@ export default function HomeScreen() {
                   UI_ICONS_AVAILABLE.ad ? (
                     <Image
                       source={pickPrimary(UI_ICONS.ad)}
-                      style={{ width: '100%', height: '100%', borderRadius: actionButtonRadius }}
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        borderRadius: headerControlSize / 2,
+                      }}
                       contentFit="cover"
                       placeholder={APP_THEME.surfaceMuted}
                       transition={200}
@@ -938,12 +944,12 @@ export default function HomeScreen() {
                       accessibilityIgnoresInvertColors
                     />
                   ) : (
-                    <Text style={{ fontSize: actionIconSize }}>🎬</Text>
+                    <Text style={{ fontSize: Math.round(headerControlSize * 0.5) }}>🎬</Text>
                   )
                 ) : (
                   <Text
                     style={{
-                      fontSize: actionIconSize * 0.65,
+                      fontSize: Math.round(headerControlSize * 0.4),
                       fontWeight: 'bold',
                       color: APP_THEME.textMuted,
                     }}
@@ -954,26 +960,32 @@ export default function HomeScreen() {
               </TouchableOpacity>
             </Animated.View>
 
-            {/* Кнопка настроек */}
+            {/* Кнопка настроек — родительская: 36 px, приглушённая (1.4) */}
             <TouchableOpacity
               style={[
                 styles.parentsButton,
                 {
                   marginLeft: headerGapSmall,
-                  width: actionButtonSize,
-                  height: actionButtonSize,
-                  borderRadius: actionButtonRadius,
+                  width: headerControlSize,
+                  height: headerControlSize,
+                  borderRadius: headerControlSize / 2,
+                  opacity: 0.6,
                 },
               ]}
               onPress={() => router.push('/parents')}
               activeOpacity={0.7}
+              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
               accessibilityRole="button"
               accessibilityLabel="Настройки для родителей"
             >
               {UI_ICONS_AVAILABLE.settings ? (
                 <Image
                   source={pickPrimary(UI_ICONS.settings)}
-                  style={{ width: '100%', height: '100%', borderRadius: actionButtonRadius }}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    borderRadius: headerControlSize / 2,
+                  }}
                   contentFit="cover"
                   placeholder={APP_THEME.surfaceMuted}
                   transition={200}
@@ -981,12 +993,14 @@ export default function HomeScreen() {
                   accessibilityIgnoresInvertColors
                 />
               ) : (
-                <Text style={{ fontSize: actionIconSize }}>⚙️</Text>
+                <Text style={{ fontSize: Math.round(headerControlSize * 0.5) }}>⚙️</Text>
               )}
             </TouchableOpacity>
 
-            {/* Музыка всего приложения — та же кнопка, что в шапках игр */}
-            <MusicButton size={actionButtonSize} />
+            {/* Музыка всего приложения — та же кнопка, что в шапках игр (1.4: 36 px, приглушённая) */}
+            <View style={{ opacity: 0.7 }}>
+              <MusicButton size={headerControlSize} />
+            </View>
           </View>
 
           {/* ─── Двухуровневое меню: категории → игры ──────── */}
@@ -1196,7 +1210,7 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   starsBadge: {
-    backgroundColor: APP_THEME.surfaceLight,
+    // Прозрачный: счётчик — информация, а не кнопка (1.4)
   },
   starsText: {
     fontWeight: 'bold',
