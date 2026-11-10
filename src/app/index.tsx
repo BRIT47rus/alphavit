@@ -14,6 +14,8 @@ import {
   CATEGORY_BORDER,
   CATEGORY_FALLBACK_BORDER,
   BEST_SCORE_KEY,
+  CATEGORY_VOICE_KEY,
+  GAME_VOICE_KEY,
   type GameEntry,
   type CategoryDef,
   type MenuEntry,
@@ -27,6 +29,7 @@ import { Image } from 'expo-image';
 import { showRewardedAd } from '../utils/ads';
 import { showKidAlert } from '../utils/kidAlert';
 import { isGameUnlocked } from '../utils/premium';
+import { playActionSound } from '../utils/sounds';
 import { useResponsive } from '../utils/responsive';
 import { addStars, getStars, updateStreak, getBestScores, BestScores } from '../utils/storage';
 import { APP_THEME } from '../utils/theme';
@@ -73,6 +76,9 @@ const WEB_SCALE_MAX = 1.4;
 const IDLE_BREATH_DELAY_MS = 4500;
 /** Шаг волны: следующая карточка начинает дышать позже на столько. */
 const IDLE_BREATH_STEP_MS = 200;
+
+/** Задержка голоса названия карточки после click (playSfx — в самой кнопке). */
+const MENU_VOICE_DELAY_MS = 80;
 
 // ─── Категории игр ──────────────────────────────────────
 /** Зазор сетки категорий (styles.categoriesGrid.gap — держим в одной константе, чтобы ширина 2×2 сходилась). */
@@ -172,6 +178,24 @@ export default function HomeScreen() {
     markInteraction();
     return false;
   }, [markInteraction]);
+
+  // ─── Голос названия карточки (1.2) ───────────────────
+  // Нет записи/движка — тишина + DEV-варн, TTS-подмены нет (политика
+  // snake/memory); быстрый тап гасит предыдущее название сам — все фразы
+  // играют в ОДНОМ канале action.
+  const reportMissingVoice = useCallback((kind: 'action', key: string) => {
+    if (__DEV__) console.warn(`[menu] нет mp3: ${kind}/${key}`);
+  }, []);
+  const speakMenuVoice = useCallback(
+    (key: string) => {
+      schedule(() => {
+        void playActionSound(key).then((played) => {
+          if (!played) reportMissingVoice('action', key);
+        });
+      }, MENU_VOICE_DELAY_MS);
+    },
+    [schedule, reportMissingVoice],
+  );
 
   // ─── Адаптивные размеры ───────────────────────────────
   // Для веба — своя шкала, зависящая от ширины окна (ограничена до 1.4)
@@ -417,6 +441,8 @@ export default function HomeScreen() {
 
   // ─── Обработчики ──────────────────────────────────────
   const handleCategoryPress = (pathCategory: CategoryDef) => {
+    // Название категории голосом (запись, 2026-11-09) — сразу после click
+    speakMenuVoice(CATEGORY_VOICE_KEY[pathCategory.label] ?? pathCategory.label);
     measureGamesArea(); // размеры сетки — на первый же кадр анимации
     setActiveCategory(pathCategory.label);
     setView('games');
@@ -445,6 +471,7 @@ export default function HomeScreen() {
 
   // «Трофеи» — без перехода на второй уровень
   const handleTrophiesPress = () => {
+    speakMenuVoice(CATEGORY_VOICE_KEY['Трофеи'] ?? 'trofei');
     router.push('/trophies');
   };
 
@@ -460,6 +487,9 @@ export default function HomeScreen() {
         route: game.route,
       });
     } else {
+      // Название игры голосом (запись, 2026-11-09); для заблокированных
+      // звук открываемой модалки сам скажет «игра закрыта» — не дублируем
+      speakMenuVoice(GAME_VOICE_KEY[game.id] ?? game.id);
       router.push(game.route as any);
     }
   };

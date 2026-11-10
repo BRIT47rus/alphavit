@@ -161,6 +161,33 @@ export const CATEGORY_LOGOS: Record<string, number | undefined> = {
   Трофеи: CATEGORY_ICONS.trophies,
 };
 
+// ─── Голосовые названия (решение владельца, 2026-11-09) ─
+// Тап по карточке озвучивает её название записью из assets/audio/actions/
+// через 80 мс после click. Записи большинства названий — новая волна
+// владельца (2026-11-09). Ключа в ACTION_AUDIO пока нет — тишина +
+// reportMissingVoice (не TTS), по общему правилу меню.
+export const CATEGORY_VOICE_KEY: Record<string, string> = {
+  Учимся: 'uchimsya',
+  Играем: 'igraem',
+  Читаем: 'chitaem',
+  Трофеи: 'trofei',
+};
+
+export const GAME_VOICE_KEY: Record<string, string> = {
+  study: 'alphavit',
+  bubbles: 'shariki',
+  match3: 'trivryad', // записи нет — тишина (см. отчёт menu-ux-signals)
+  game: 'naidibukvu',
+  'build-word': 'soberislovo',
+  'build-sentence': 'soberipredlozhenie',
+  'missing-letter': 'bukvapoteralas',
+  memory: 'memori', // записи нет — тишина (см. отчёт)
+  'trace-letter': 'risovalka',
+  snake: 'zmeyka',
+  mosaic: 'mozayka',
+  'zaitsev-cubes': 'kubikizayceva', // записи нет — тишина (см. отчёт)
+};
+
 // ─── Маппинг рекордов для игр ───────────────────────────
 // AsyncStorage-ключи хранит utils/storage.ts (BestScores) — здесь только карта
 // «игра → поле рекорда». Названия полей не менять.

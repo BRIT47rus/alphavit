@@ -14,6 +14,11 @@
 // premiumzakrytaobvedibukvu / premiumzakrytasoberislovo («X закрыта. Открой
 // за звёзды или посмотри видео.» — PremiumLockModal) и
 // reklamanedostupnapoprobuypozzhe — всего 103 файла (ffprobe 2026-11-09).
+// +11 ключей 2026-11-09 (UX-волна меню, записи владельца): названия
+// 4 категорий (uchimsya/igraem/chitaem/trofei) и 8 игр (alphavit, shariki,
+// naidibukvu, bukvapoteralas, risovalka, zmeyka, mozayka + soberislovo /
+// soberipredlozhenie были в карте) — тап по карточке меню; у match3 /
+// memory / zaitsev-cubes записей нет — тишина (Total 114, ffprobe 2026-11-09).
 // Раньше эти фразы озвучивались TTS в экранах.
 //
 // Ключ — имя файла без .mp3. Исключение: 'propuskaem slovo' —
@@ -31,11 +36,18 @@
 // ─────────────────────────────────────────────────────────
 
 export const ACTION_AUDIO: Record<string, number> = {
+  // ─── Названия меню (записи владельца по UX-волне 2026-11-09, ffprobe 2026-11-09):
+  // 4 категории + названия игр для тапа по карточкам. Тап — playSfx('click')
+  // и через 80 мс название. Нет записей: match3 («3 в ряд» → trivryad),
+  // memory («Мемори», key memori), zaitsev-cubes («Кубики Зайцева») — тишина.
+  'alphavit': require('../../assets/audio/actions/alphavit.mp3'),
   'propuskaem slovo': require('../../assets/audio/actions/propuskaem slovo.mp3'),
   'bumvseplitkivzorvalis': require('../../assets/audio/actions/bumvseplitkivzorvalis.mp3'),
   'bukva': require('../../assets/audio/actions/bukva.mp3'),
+  'bukvapoteralas': require('../../assets/audio/actions/bukvapoteralas.mp3'), // название игры «Буква потерялась»
   'byastree': require('../../assets/audio/actions/byastree.mp3'),
   'class': require('../../assets/audio/actions/class.mp3'),
+  'chitaem': require('../../assets/audio/actions/chitaem.mp3'), // категория «Читаем»
   'coberislovo': require('../../assets/audio/actions/coberislovo.mp3'),
   'desyattigenii': require('../../assets/audio/actions/desyattigenii.mp3'),
   'dobropojalovat': require('../../assets/audio/actions/dobropojalovat.mp3'),
@@ -47,6 +59,7 @@ export const ACTION_AUDIO: Record<string, number> = {
   'etotkubiksuda': require('../../assets/audio/actions/etotkubiksuda.mp3'),
   'etotkusocheksuda': require('../../assets/audio/actions/etotkusocheksuda.mp3'),
   'igraivdrugieigriiliposmotrivideo': require('../../assets/audio/actions/igraivdrugieigriiliposmotrivideo.mp3'),
+  'igraem': require('../../assets/audio/actions/igraem.mp3'), // категория «Играем»
   'igraotkruta': require('../../assets/audio/actions/igraotkruta.mp3'),
   'ishibukvu': require('../../assets/audio/actions/ishibukvu.mp3'),
   'jivotnye': require('../../assets/audio/actions/jivotnye.mp3'),
@@ -65,9 +78,11 @@ export const ACTION_AUDIO: Record<string, number> = {
   'molodecteppotrislova': require('../../assets/audio/actions/molodecteppotrislova.mp3'),
   'molodectusobralslovo': require('../../assets/audio/actions/molodectusobralslovo.mp3'),
   'molodecvseparynaideny': require('../../assets/audio/actions/molodecvseparynaideny.mp3'),
+  'mozayka': require('../../assets/audio/actions/mozayka.mp3'), // название игры «Мозаика»
   'myau': require('../../assets/audio/actions/myau.mp3'),
   'myaudogony': require('../../assets/audio/actions/myaudogony.mp3'),
   'naidiparikartinok': require('../../assets/audio/actions/naidiparikartinok.mp3'),
+  'naidibukvu': require('../../assets/audio/actions/naidibukvu.mp3'), // название игры «Найди букву»
   'naidiparybukv': require('../../assets/audio/actions/naidiparybukv.mp3'),
   'naidybukvu': require('../../assets/audio/actions/naidybukvu.mp3'),
   'najminabolshuyubombu': require('../../assets/audio/actions/najminabolshuyubombu.mp3'),
@@ -107,8 +122,10 @@ export const ACTION_AUDIO: Record<string, number> = {
   'razdeldlyaroditeleynajminazvezdu3raza': require('../../assets/audio/actions/razdeldlyaroditeleynajminazvezdu3raza.mp3'),
   'rastu': require('../../assets/audio/actions/rastu.mp3'),
   'reklamanedostupnapoprobuypozzhe': require('../../assets/audio/actions/reklamanedostupnapoprobuypozzhe.mp3'),
+  'risovalka': require('../../assets/audio/actions/risovalka.mp3'), // название игры «Рисовалка»
   'risuipalcem': require('../../assets/audio/actions/risuipalcem.mp3'),
   'slot': require('../../assets/audio/actions/slot.mp3'),
+  'shariki': require('../../assets/audio/actions/shariki.mp3'), // название игры «Шарики»
   'sneg': require('../../assets/audio/actions/sneg.mp3'),
   'soberikartinku': require('../../assets/audio/actions/soberikartinku.mp3'),
   'soberipredlozhenie': require('../../assets/audio/actions/soberipredlozhenie.mp3'),
@@ -118,9 +135,11 @@ export const ACTION_AUDIO: Record<string, number> = {
   'super': require('../../assets/audio/actions/super.mp3'),
   'tripodryad': require('../../assets/audio/actions/tripodryad.mp3'),
   'trizvezdy': require('../../assets/audio/actions/trizvezdy.mp3'),
+  'trofei': require('../../assets/audio/actions/trofei.mp3'), // категория «Трофеи»
   'tuman': require('../../assets/audio/actions/tuman.mp3'),
   'tuspravilsya': require('../../assets/audio/actions/tuspravilsya.mp3'),
   'tysobral10slov': require('../../assets/audio/actions/tysobral10slov.mp3'),
+  'uchimsya': require('../../assets/audio/actions/uchimsya.mp3'), // категория «Учимся»
   'uhhty': require('../../assets/audio/actions/uhhty.mp3'),
   'umniza': require('../../assets/audio/actions/umniza.mp3'),
   'umnizavsebukvisobranu': require('../../assets/audio/actions/umnizavsebukvisobranu.mp3'),
@@ -137,6 +156,7 @@ export const ACTION_AUDIO: Record<string, number> = {
   'zdorovo': require('../../assets/audio/actions/zdorovo.mp3'),
   'zdorovopoluchilos': require('../../assets/audio/actions/zdorovopoluchilos.mp3'),
   'zima': require('../../assets/audio/actions/zima.mp3'),
+  'zmeyka': require('../../assets/audio/actions/zmeyka.mp3'), // название игры «Змейка»
 };
 
 /** Asset-модуль фразы-действия или null — ключа нет, caller говорит TTS. */
@@ -152,11 +172,15 @@ export function getActionAudio(key: string): number | null {
  * следующим звуком.
  */
 export const ACTION_DURATIONS_MS: Record<string, number> = {
+  // Названия меню (волна UX 2026-11-09, ffprobe 2026-11-09)
+  'alphavit': 1200, // 1.200
   'propuskaem slovo': 1300, // 1.280
   'bumvseplitkivzorvalis': 2650, // 2.640
   'bukva': 750, // 0.720
+  'bukvapoteralas': 1400, // 1.360
   'byastree': 1050, // 1.040
   'class': 800, // 0.800
+  'chitaem': 800, // 0.800
   'coberislovo': 1300, // 1.280
   'desyattigenii': 2200, // 2.160
   'dobropojalovat': 1400, // 1.360
@@ -168,6 +192,7 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'etotkubiksuda': 1400, // 1.360
   'etotkusocheksuda': 1700, // 1.680
   'igraivdrugieigriiliposmotrivideo': 4250, // 4.240
+  'igraem': 900, // 0.880
   'igraotkruta': 1600, // 1.600
   'ishibukvu': 1150, // 1.120
   'jivotnye': 1000, // 0.960
@@ -186,9 +211,11 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'molodecteppotrislova': 2600, // 2.600
   'molodectusobralslovo': 2250, // 2.240
   'molodecvseparynaideny': 2500, // 2.480
+  'mozayka': 1000, // 0.960
   'myau': 1000, // 0.960
   'myaudogony': 1600, // 1.600
   'naidiparikartinok': 1700, // 1.680
+  'naidibukvu': 1200, // 1.200
   'naidiparybukv': 1550, // 1.520
   'naidybukvu': 1200, // 1.200
   'najminabolshuyubombu': 2200, // 2.160
@@ -224,8 +251,10 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'razdeldlyaroditeleynajminazvezdu3raza': 3850, // 3.840
   'rastu': 900, // 0.880
   'reklamanedostupnapoprobuypozzhe': 2650, // 2.640
+  'risovalka': 1150, // 1.120
   'risuipalcem': 1300, // 1.280
   'slot': 800, // 0.800
+  'shariki': 900, // 0.880
   'sneg': 800, // 0.800
   'soberikartinku': 1400, // 1.360
   'soberipredlozhenie': 1450, // 1.450
@@ -235,9 +264,11 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'super': 1000, // 0.960
   'tripodryad': 1200, // 1.200
   'trizvezdy': 1050, // 1.040
+  'trofei': 1050, // 1.040
   'tuman': 1050, // 1.040
   'tuspravilsya': 1300, // 1.280
   'tysobral10slov': 2000, // 2.000
+  'uchimsya': 900, // 0.880
   'uhhty': 1150, // 1.120
   'umniza': 900, // 0.880
   'umnizavsebukvisobranu': 2600, // 2.560
@@ -254,6 +285,7 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'zdorovo': 900, // 0.880
   'zdorovopoluchilos': 1550, // 1.520
   'zima': 900, // 0.880
+  'zmeyka': 1000, // 0.960
 };
 
 /** Длительность записи фразы в мс или null — ключа нет (TTS-фраза). */
