@@ -360,7 +360,6 @@ export default function Match3Screen() {
   const [grid, setGrid] = useState<Grid>(() => createInitialGrid(SET_SIZE));
   const [score, setScore] = useState(0);
   const [stars, setStars] = useState(0);
-  const [starProgress, setStarProgress] = useState(0);
   const [collected, setCollected] = useState<Set<number>>(new Set());
   const [bestScore, setBestScore] = useState(0);
   // Режим отображения кубиков: эмодзи или буквы
@@ -920,7 +919,6 @@ export default function Match3Screen() {
       const beforeStars = Math.floor(matchedCountRef.current / STARS_PER_MATCH);
       matchedCountRef.current += clearedCount;
       const afterStars = Math.floor(matchedCountRef.current / STARS_PER_MATCH);
-      setStarProgress(matchedCountRef.current % STARS_PER_MATCH);
       if (afterStars > beforeStars) {
         const gained = afterStars - beforeStars;
         playSfx('star');
