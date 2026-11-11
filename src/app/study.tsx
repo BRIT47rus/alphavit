@@ -85,7 +85,7 @@ const VOWEL_SET = new Set(VOWELS);
 // Приветственное видео-иконка (кружок в левом верхнем углу)
 const WELCOME_VIDEO = require('../../assets/images/events/hello-video.mp4');
 
-type HintFlags = { letter: boolean; image: boolean };
+type HintFlags = { letter: boolean };
 type Pos = { left: number; top: number };
 
 async function saveJson(key: string, value: unknown) {
@@ -274,7 +274,7 @@ export default function StudyScreen() {
   const gridRef = useRef<View>(null);
   const cellNodesRef = useRef(new Map<string, View | null>());
   const cellLayoutsRef = useRef(new Map<string, BoxLayout>());
-  const hintsRef = useRef<HintFlags>({ letter: false, image: false });
+  const hintsRef = useRef<HintFlags>({ letter: false });
 
   const [activeLetter, setActiveLetter] = useState<string | null>(null);
   const activeLetterRef = useRef<string | null>(null);
@@ -306,8 +306,6 @@ export default function StudyScreen() {
   const [hintsLoaded, setHintsLoaded] = useState(false);
   const [letterHint, setLetterHint] = useState<Pos | null>(null);
   const [letterHintVisible, setLetterHintVisible] = useState(false);
-  const [imageHint, setImageHint] = useState<Pos | null>(null);
-  const [imageHintVisible, setImageHintVisible] = useState(false);
   // Размер экрана на момент замера подсказки: после поворота/ресайза координаты
   // (measureInWindow) устаревают, и 👇 висел бы не над тем элементом.
   const [hintScreen, setHintScreen] = useState({ w: 0, h: 0 });
@@ -481,44 +479,6 @@ export default function StudyScreen() {
       setHintsLoaded(true);
     })();
   }, []);
-
-  // ─── ПОДСКАЗКА НА КАРТИНКУ (ПОСЛЕ ПЕРВОГО КЛИКА) ────
-  // Подсказки теперь рендерятся в корне экрана (а не внутри content/grid):
-  // contentWrapper обрезает сетку по overflow, поэтому координаты считаем
-  // от root через measureInWindow — визуально подсказка там же, где была.
-  const showImageHint = useCallback(
-    (pos: Pos) => {
-      setImageHint(pos);
-      setHintScreen({ w: r.width, h: r.height });
-      setImageHintVisible(true);
-      void playActionSound('najminakartinu').then((played) => {
-        if (!played) {
-          Speech.speak('Нажми на картинку!', { language: 'ru-RU', pitch: 1.0, rate: 0.85 });
-        }
-      });
-      schedule(() => setImageHintVisible(false), HINT_DURATION);
-    },
-    [schedule, r.width, r.height],
-  );
-
-  const maybeShowImageHint = useCallback(() => {
-    // До загрузки @alphabet_hints_shown флаги пустые — иначе подсказка
-    // показывается повторно при медленном старте AsyncStorage.
-    if (!hintsLoaded || hintsRef.current.image) return;
-    (async () => {
-      const [root, card] = await Promise.all([
-        measure(rootRef.current),
-        measure(cardWrapRef.current),
-      ]);
-      if (!root || !card || hintsRef.current.image) return;
-      hintsRef.current = { ...hintsRef.current, image: true };
-      saveJson(HINT_KEY, hintsRef.current);
-      showImageHint({
-        left: card.x - root.x + card.width / 2 - HINT_HALF,
-        top: card.y - root.y - HINT_OFFSET,
-      });
-    })();
-  }, [showImageHint, hintsLoaded]);
 
   // ─── ОЗВУЧКА БУКВ И СЛОВ ФАЙЛАМИ ──────────────────────
   // Буква играет записью из assets/audio/bukvi/, слово — записью из
@@ -823,7 +783,6 @@ export default function StudyScreen() {
       activeLetterRef.current = letter;
       setActiveLetter(letter);
       presentLetter(letter, variantIndicesRef.current[letter] ?? 0);
-      schedule(maybeShowImageHint, HINT_LETTER_DELAY);
       cardRef.current?.flash();
       fireSparks();
 
@@ -866,7 +825,6 @@ export default function StudyScreen() {
       flipValues,
       showLetterHintOnce,
       flipBack,
-      maybeShowImageHint,
       hideWelcome,
     ],
   );
@@ -1057,9 +1015,7 @@ export default function StudyScreen() {
     [setHeaderHeight],
   );
 
-  // Проп onLayout у DisplayCard обязательный; позицию карточки для
-  // подсказки берём у её обёртки (cardWrapRef) — координаты от root,
-  // а не от content, чтобы подсказка не обрезалась overflow'ом.
+  // Проп onLayout у DisplayCard обязательный; замеры карточки не нужны.
   const handleCardLayout = useCallback(() => {}, []);
 
   const activeVariants = activeLetter ? LETTER_VARIANTS[activeLetter] ?? [] : [];
@@ -1331,15 +1287,6 @@ export default function StudyScreen() {
               visible={letterHintVisible && hintsPositionValid}
               left={letterHint.left}
               top={letterHint.top}
-              reduceMotion={reduceMotion}
-            />
-          )}
-
-          {imageHint && (
-            <FirstUseHint
-              visible={imageHintVisible && hintsPositionValid}
-              left={imageHint.left}
-              top={imageHint.top}
               reduceMotion={reduceMotion}
             />
           )}
