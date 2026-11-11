@@ -181,6 +181,10 @@ export default function HomeScreen() {
   const [adRewardAvailable, setAdRewardAvailable] = useState(true);
   const [adRewardRemainingMs, setAdRewardRemainingMs] = useState(0);
   const [adBusy, setAdBusy] = useState(false);
+  /** Экран в фокусе: кулдаун-тик 🎬 не тикает в фоне (ушли в игру — интервал снят). */
+  const [screenFocused, setScreenFocused] = useState(true);
+  /** Синхронный двойник adRewardRemainingMs — читается интервалом кулдауна. */
+  const adRewardRemainingRef = useRef(0);
   /** Синхронный двойник adBusy: state обновляется не сразу, двойной тап проскакивал. */
   const adBusyRef = useRef(false);
   /** То же для кнопки «Удвоить». */
@@ -550,6 +554,27 @@ export default function HomeScreen() {
     }
   }, [streakScale]);
 
+  // ─── Живой отсчёт кулдауна 🎬 (2026-11-11: кулдаун 1 мин, формат «Nс») ──
+  // Один setInterval на экран (других в index.tsx нет): тик раз в секунду
+  // локальным вычитанием (storage — истина при входе через refreshAll).
+  // Гейты: экран в фокусе (уход в игру — cleanup) и кулдаун активен.
+  // remaining <= 0 — бейдж исчезает (не «⏳ 0с»), adRewardAvailable=true
+  // возобновляет и idle-пульсацию 🎬 (ад-хук уже гейчен на adRewardAvailable).
+  useEffect(() => {
+    adRewardRemainingRef.current = adRewardRemainingMs;
+  }, [adRewardRemainingMs]);
+
+  useEffect(() => {
+    if (!screenFocused || adRewardAvailable) return;
+    const id = setInterval(() => {
+      const next = Math.max(0, adRewardRemainingRef.current - 1000);
+      adRewardRemainingRef.current = next;
+      setAdRewardRemainingMs(next);
+      if (next <= 0) setAdRewardAvailable(true);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [screenFocused, adRewardAvailable]);
+
   // Приветствие голосом убрано по запросу владельца (2026-10-27): при запуске
   // приложение должно быть тихим, первый звук — только осознанное действие
   // ребёнка. Задания на экранах по-прежнему озвучиваются (это не приветствие).
@@ -594,8 +619,12 @@ export default function HomeScreen() {
         gameExit.value = 0; // возврат не из игры — без анимации
       }
       refreshAll();
+      setScreenFocused(true);
       // Уход с экрана (в т.ч. push по плану) во время голоса — гасим план и голос
-      return () => cancelPendingNavigation();
+      return () => {
+        cancelPendingNavigation();
+        setScreenFocused(false); // секундный тик кулдауна 🎬 в фоне не нужен
+      };
     }, [
       refreshAll,
       transition,
