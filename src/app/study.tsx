@@ -38,11 +38,9 @@ import type { BoxLayout, SparkState } from '../components/study/types';
 
 import Animated, {
   Easing,
-  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
-  withSequence,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
@@ -264,11 +262,9 @@ export default function StudyScreen() {
   const expandedSize = Math.min(r.width, r.height) * 0.72;
   const expandedRadius = r.s(24);
   const closeBtnSize = r.s(48);
-  const starSize = r.s(r.isSmall ? 28 : 40);
 
   // ─── СОСТОЯНИЕ ────────────────────────────────────────
   const rootRef = useRef<View>(null);
-  const progressRef = useRef<View>(null);
   const cardRef = useRef<DisplayCardHandle>(null);
   // DisplayCard.cycle не идемпотентен: второй вызов во время анимации
   // перезапускает те же Animated.Value, оба колбэка срабатывают и слово
@@ -321,32 +317,6 @@ export default function StudyScreen() {
 
   const bgGlowStyle = useAnimatedStyle(() => ({
     opacity: bgGlow.value * 0.22, // interpolate [0,1]→[0, 0.22]
-  }));
-
-  const [starVisible, setStarVisible] = useState(false);
-  const starX = useSharedValue(0);
-  const starY = useSharedValue(0);
-  const starOpacity = useSharedValue(0);
-  const starScale = useSharedValue(0.5);
-
-  const starStyle = useAnimatedStyle(() => ({
-    opacity: starOpacity.value,
-    transform: [
-      { translateX: starX.value },
-      { translateY: starY.value },
-      { scale: starScale.value },
-    ],
-  }));
-
-  const progressValue = useSharedValue(0);
-
-  const progressStyle = useAnimatedStyle(() => ({
-    width: `${progressValue.value * 100}%`,
-  }));
-  const progressPulse = useSharedValue(1);
-
-  const progressPulseStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: progressPulse.value }],
   }));
 
   const [confettiKey, setConfettiKey] = useState(0);
@@ -550,14 +520,6 @@ export default function StudyScreen() {
     })();
   }, [showImageHint, hintsLoaded]);
 
-  useEffect(() => {
-    const progressTo = studied.size / ALPHABET.length;
-    progressValue.value = withTiming(progressTo, {
-      duration: reduceMotion ? 0 : 600,
-      easing: Easing.out(Easing.cubic),
-    });
-  }, [studied.size, reduceMotion, progressValue]);
-
   // ─── ОЗВУЧКА БУКВ И СЛОВ ФАЙЛАМИ ──────────────────────
   // Буква играет записью из assets/audio/bukvi/, слово — записью из
   // assets/audio/bukvi/words/ через (длительность файла буквы + 200 мс);
@@ -760,71 +722,7 @@ export default function StudyScreen() {
   }, []);
 
   // ─── ЗВЕЗДА И ПРОГРЕСС ────────────────────────────────
-  const animateStarFly = useCallback(
-    (startX: number, startY: number, endX: number, endY: number) => {
-      // Начальные позиции (синхронно на UI-thread)
-      starX.value = startX;
-      starY.value = startY;
-      starOpacity.value = 0;
-      starScale.value = 0.5;
-      setStarVisible(true);
-
-      // Фаза 1: появление (opacity 200ms + spring scale)
-      starOpacity.value = withTiming(1, { duration: 200 });
-      starScale.value = withSpring(
-        1.4,
-        { damping: 8, stiffness: 200 },
-        () => {
-          'worklet';
-          // Фаза 2: полёт к прогресс-бару (после завершения spring)
-          starX.value = withTiming(endX, {
-            duration: 800,
-            easing: Easing.inOut(Easing.quad),
-          });
-          starY.value = withTiming(endY, {
-            duration: 800,
-            easing: Easing.inOut(Easing.quad),
-          });
-          starScale.value = withTiming(0.6, { duration: 800 });
-          // Исчезновение с задержкой 550ms (пока звезда летит)
-          starOpacity.value = withDelay(
-            550,
-            withTiming(0, { duration: 300 }, () => {
-              'worklet';
-              runOnJS(setStarVisible)(false);
-            }),
-          );
-        },
-      );
-    },
-    [starX, starY, starOpacity, starScale],
-  );
-
-  const pulseProgress = useCallback(() => {
-    if (reduceMotion) return;
-    progressPulse.value = withSequence(
-      withSpring(1.06, { damping: 4, stiffness: 160 }),
-      withSpring(1, { damping: 5, stiffness: 120 }),
-    );
-  }, [progressPulse, reduceMotion]);
-
-  const flyStarToProgress = useCallback(
-    async (letter: string) => {
-      if (reduceMotion) return;
-      const [root, from, to] = await Promise.all([
-        measure(rootRef.current),
-        measure(cellNodesRef.current.get(letter) ?? null),
-        measure(progressRef.current),
-      ]);
-      if (!root || !from || !to) return;
-      const sx = from.x - root.x + from.width / 2 - starSize / 2;
-      const sy = from.y - root.y + from.height / 2 - starSize / 2;
-      const ex = to.x - root.x + to.width - starSize * 0.6;
-      const ey = to.y - root.y + to.height / 2 - starSize / 2;
-      animateStarFly(sx, sy, ex, ey);
-    },
-    [reduceMotion, animateStarFly, starSize],
-  );
+  // (полоса «Изучено N/33» и её полёт звезды/пульс убраны 2026-11-11)
 
   const markStudied = useCallback((letter: string): Set<string> | null => {
     if (studiedRef.current.has(letter)) return null;
@@ -931,8 +829,6 @@ export default function StudyScreen() {
 
       const nextStudied = markStudied(letter);
       if (nextStudied) {
-        flyStarToProgress(letter);
-        schedule(pulseProgress, reduceMotion ? 0 : 780);
         if (nextStudied.size === ALPHABET.length) schedule(celebrate, 900);
       }
 
@@ -964,9 +860,7 @@ export default function StudyScreen() {
       presentLetter,
       fireSparks,
       markStudied,
-      flyStarToProgress,
       schedule,
-      pulseProgress,
       reduceMotion,
       celebrate,
       flipValues,
@@ -1189,9 +1083,8 @@ export default function StudyScreen() {
 
       <SafeAreaView style={styles.safeArea}>
         <View ref={rootRef} style={styles.root}>
-          {/* Единая строка-топбар: BackButton слева, прогресс-бар справа от него.
-              maxWidth ограничивает строку как content (веб), а maxWidth бара гасит
-              вылет пульса scale 1.06 за экран и наезд на кнопку. */}
+          {/* Единая строка-топбар: BackButton слева, MusicButton справа.
+              Бар «Изучено N/33» убран 2026-11-11 (решение владельца: экономия места). */}
           <View
             style={[
               styles.topBar,
@@ -1206,17 +1099,6 @@ export default function StudyScreen() {
             ]}
           >
             <BackButton onPress={hideWelcome} />
-            <Animated.View
-              ref={progressRef}
-              style={[styles.progressBarContainer, { flex: 1, maxWidth: 420 }, progressPulseStyle]}
-            >
-              <View style={styles.progressBarTrack}>
-                <Animated.View style={[styles.progressBarFill, progressStyle]} />
-              </View>
-              <Text style={styles.progressBarText}>
-                Изучено: {studied.size} / {ALPHABET.length}
-              </Text>
-            </Animated.View>
 
             <MusicButton />
           </View>
@@ -1464,19 +1346,6 @@ export default function StudyScreen() {
 
           {r.isWeb && !r.isMobilePhone && <AdBanner height={bannerHeight} />}
 
-          {starVisible && (
-            <Animated.Text
-              pointerEvents="none"
-              style={[
-                styles.flyingStar,
-                { fontSize: starSize },
-                starStyle,
-              ]}
-            >
-              ⭐
-            </Animated.Text>
-          )}
-
           <Confetti trigger={confettiKey} reduceMotion={reduceMotion} />
 
           <RhymeModal
@@ -1598,38 +1467,6 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.accentViolet,
     width: 14,
     height: 14,
-  },
-  flyingStar: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    zIndex: 1000,
-    ...textShadowStyle(0, 0, 10, APP_THEME.sparkGlow),
-  },
-
-  progressBarContainer: {
-    paddingTop: 6,
-    paddingBottom: 6,
-  },
-  progressBarTrack: {
-    height: 14,
-    backgroundColor: APP_THEME.glassLight,
-    borderRadius: 7,
-    overflow: 'hidden',
-    borderWidth: 2,
-    borderColor: APP_THEME.hairline,
-  },
-  progressBarFill: {
-    height: '100%',
-    backgroundColor: APP_THEME.accentGreen,
-    borderRadius: 5,
-  },
-  progressBarText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: APP_THEME.textSecondary,
-    textAlign: 'center',
-    marginTop: 4,
   },
 
   controlButtons: {
