@@ -44,8 +44,8 @@
 ### 3. MusicButton — справа
 
 - Было: `topBar` с `justifyContent: 'flex-start'` — MusicButton стояла **слева**, сразу за BackButton.
-- Стало: `topBar` с `justifyContent: 'space-between'`. BackButton — слева, MusicButton — справа. Отступы совпадают с `topBar` (`paddingHorizontal: paddingH` — 12 px на нативе, 24 px на вебе), то есть слева и справа симметрично.
-- Отклонение от запроса: владелец просил `SIZES.paddingSm/Md` (8/12). Я оставил `paddingH` топбара, потому что BackButton стоит на том же отступе: иначе кнопки слева и справа окажутся на разных расстояниях от края (на вебе — 24 слева и 12 справа). Если нужно 12 px — это одна правка в `topBar`.
+- Стало: `topBar` с `justifyContent: 'space-between'`, `paddingHorizontal: SIZES.paddingSm` (8). BackButton — слева, MusicButton — справа, оба края на 8 px.
+- Решение владельца 2026-11-11: отступ `SIZES.paddingSm` (8) «как у левого края». Раньше слева был `paddingH` (12 нативно / 24 на вебе), поэтому BackButton на вебе сдвинулся к краю — это побочный эффект, он принят.
 - Заголовка «Алфавит» в шапке нет (шапка: только BackButton и MusicButton), поэтому наезда на заголовок нет.
 
 ### 4. Размеры на `r.width < 1024`
@@ -111,9 +111,9 @@
 - `DisplayCard`, `LetterCell`, `gridH`-логика (`MIN_CELL`, `fitGrid`).
 - `package.json`, `package-lock.json`, `opencode.json` — незакоммиченные файлы владельца, в коммиты не входили.
 
-## Открытые вопросы владельцу
+## Решения владельца (2026-11-11)
 
-1. Отступ MusicButton справа: `paddingH` топбара (12 нативно / 24 на вебе) или строго `SIZES.paddingMd` (12)?
-2. Нужно ли уменьшать подпись FilterBar (сейчас 12 px — минимум в приложении)?
-3. Озвучку `najminakartinu` и её запись в `SOUND_SOURCES` — удалить отдельной правкой?
-4. Расширение тап-зоны MusicButton в меню (`index.tsx`, при `size < 44`) — оставить (правило «тап ≥ 44») или откатить `hitSlop` для меню?
+1. Отступ MusicButton справа — `SIZES.paddingSm` (8), как левый край. Сделано.
+2. Подпись FilterBar 12 px не уменьшать — минимум по AGENTS. Не менял.
+3. Озвучка `najminakartinu` и её запись в `SOUND_SOURCES` — оставить. Не удалял.
+4. MusicButton 36 px визуал + `hitSlop` 4–6 → тап-зона ≥ 44, в том числе в меню. Оставлено как есть.
