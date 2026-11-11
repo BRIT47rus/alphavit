@@ -332,10 +332,6 @@ export default function Match3Screen() {
   const collectLetterSize = r.s(r.isSmall ? 13 : r.isTablet ? 26 : 20);
 
   const panelTitleSize = r.s(r.isSmall ? 9 : 12);
-  // Круг прогресса на телефоне чуть меньше — уступаем высоту кнопкам режима
-  const progressCircleSize = r.s(r.isSmall ? 54 : r.isTablet ? 100 : 70);
-  const progressValueSize = r.s(r.isSmall ? 18 : r.isTablet ? 36 : 26);
-  const progressTotalSize = r.s(r.isSmall ? 8 : 10);
   // Кнопки правой панели: волна D2/D3 — на веб-масштабе 0.85 (телефон) высота
   // падала ниже 44 px (аудит P2-5) — зажимаем тап-зону снизу.
   const shuffleBtnH = Math.max(44, r.s(r.isSmall ? 42 : r.isTablet ? 70 : 56));
@@ -616,10 +612,10 @@ export default function Match3Screen() {
     [],
   );
 
-  // ─── Полёт звезды к прогресс-кругу (паттерн из study) ──
+  // ─── Полёт звезды к счётчику ⭐ в шапке (паттерн из study) ──
   const rootRef = useRef<View>(null);
   const boardRef = useRef<View>(null);
-  const progressRef = useRef<View>(null);
+  const starChipRef = useRef<View>(null);
   const starSize = r.s(r.isSmall ? 24 : 32);
   const [starVisible, setStarVisible] = useState(false);
   const starX = useRef(new Animated.Value(0)).current;
@@ -629,7 +625,6 @@ export default function Match3Screen() {
 
   // Пульс счёта/прогресса и поп-ин карточек «Собрано»
   const scoreBump = useRef(new Animated.Value(1)).current;
-  const progressPulse = useRef(new Animated.Value(1)).current;
   const collectScalesRef = useRef<Animated.Value[] | null>(null);
   if (collectScalesRef.current === null) {
     // Пружинка на каждый кубик текущего набора (SET_SIZE)
@@ -680,15 +675,6 @@ export default function Match3Screen() {
       Animated.spring(scoreBump, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }),
     ]).start();
   }, [score, scoreBump, reduceMotion]);
-
-  // Прогресс-круг пульсирует при заполнении
-  useEffect(() => {
-    if (starProgress === 0 || reduceMotion) return;
-    Animated.sequence([
-      Animated.spring(progressPulse, { toValue: 1.1, friction: 4, tension: 160, useNativeDriver: true }),
-      Animated.spring(progressPulse, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }),
-    ]).start();
-  }, [starProgress, progressPulse, reduceMotion]);
 
   // Новые карточки «Собрано» всплывают пружиной
   useEffect(() => {
@@ -795,7 +781,7 @@ export default function Match3Screen() {
     }
   }, [scales]);
 
-  // ─── Полёт звезды от сгоревшего кубика к прогресс-кругу (как в study) ───
+  // ─── Полёт звезды от сгоревшего кубика к счётчику ⭐ (как в study) ───
   const animateStarFly = useCallback(
     (startX: number, startY: number, endX: number, endY: number) => {
       setStarVisible(true);
@@ -841,7 +827,7 @@ export default function Match3Screen() {
       const [root, board, to] = await Promise.all([
         measure(rootRef.current),
         measure(boardRef.current),
-        measure(progressRef.current),
+        measure(starChipRef.current),
       ]);
       if (!root || !board || !to) return;
       const sx = board.x - root.x + cellGap + boardX - starSize / 2;
@@ -938,7 +924,7 @@ export default function Match3Screen() {
       if (afterStars > beforeStars) {
         const gained = afterStars - beforeStars;
         playSfx('star');
-        // Звезда летит от сгоревшего кубика к прогресс-кругу (как в study)
+        // Звезда летит от сгоревшего кубика к счётчику ⭐ (как в study)
         if (src) flyStar(src.x, src.y);
         (async () => {
           const total = await addStars(gained);
@@ -1358,7 +1344,7 @@ export default function Match3Screen() {
       }
     });
 
-    // Награда за спасение: +1 ⭐ напрямую в копилку (мимо прогресс-круга)
+    // Награда за спасение: +1 ⭐ напрямую в копилку (мимо счётчика по матчам)
     (async () => {
       const total = await addStars(1);
       setStars(total);
@@ -1593,7 +1579,6 @@ export default function Match3Screen() {
     });
   }, [startNewGame]);
 
-  const progressPercent = Math.round((starProgress / STARS_PER_MATCH) * 100);
   const isOnRecord = score > 0 && score >= bestScore;
 
   return (
@@ -1633,7 +1618,7 @@ export default function Match3Screen() {
               </Text>
             </View>
 
-            <View style={[styles.scoreBox, { minWidth: scoreBoxMinW }]}>
+            <View ref={starChipRef} style={[styles.scoreBox, { minWidth: scoreBoxMinW }]}>
               <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Звёзды</Text>
               <Text
                 style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.starDark }]}
@@ -1984,52 +1969,6 @@ export default function Match3Screen() {
 
           {/* ПРАВАЯ ПАНЕЛЬ */}
           <View style={[styles.sidePanel, { width: panelW }]}>
-            <Text style={[styles.panelTitle, { fontSize: panelTitleSize }]}>До звезды</Text>
-
-            <Animated.View style={{ transform: [{ scale: progressPulse }] }}>
-              <View
-                ref={progressRef}
-                accessibilityRole="progressbar"
-                accessibilityLabel={`До звезды ${starProgress} из ${STARS_PER_MATCH}`}
-                style={[
-                  styles.progressCircle,
-                  {
-                    width: progressCircleSize,
-                    height: progressCircleSize,
-                    borderRadius: progressCircleSize / 2,
-                    borderWidth: r.isSmall ? 3 : 4,
-                    marginBottom: r.s(6),
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.progressValue,
-                    { fontSize: progressValueSize, lineHeight: progressValueSize + 2 },
-                  ]}
-                >
-                  {starProgress}
-                </Text>
-                <Text style={[styles.progressTotal, { fontSize: progressTotalSize }]}>
-                  из {STARS_PER_MATCH}
-                </Text>
-              </View>
-            </Animated.View>
-
-            <View
-              style={[
-                styles.progressBarBg,
-                {
-                  width: panelW - r.s(24),
-                  height: r.s(6),
-                  borderRadius: r.s(3),
-                  marginBottom: r.s(10),
-                },
-              ]}
-            >
-              <View style={[styles.progressBarFill, { width: `${progressPercent}%` }]} />
-            </View>
-
             <TouchableOpacity
               style={[
                 styles.shuffleButton,
@@ -2302,28 +2241,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-
-  progressCircle: {
-    backgroundColor: APP_THEME.surface,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderColor: APP_THEME.accentYellow,
-    ...SIZES.shadowMd,
-  },
-  progressValue: {
-    fontWeight: 'bold',
-    color: APP_THEME.accentGold,
-  },
-  progressTotal: { color: APP_THEME.textSecondary },
-
-  progressBarBg: {
-    backgroundColor: APP_THEME.surfaceMuted,
-    overflow: 'hidden',
-  },
-  progressBarFill: {
-    height: '100%',
-    backgroundColor: APP_THEME.accentYellow,
   },
 
   shuffleButton: {
