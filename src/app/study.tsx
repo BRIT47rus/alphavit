@@ -166,8 +166,11 @@ export default function StudyScreen() {
   const controlsHRef = useRef(0);
   const [, bumpHeaderLayout] = useState(0);
 
-  const headerPadTop = tightH ? 0 : r.s(4);
+  // Кнопки прижаты к topBar (решение владельца 2026-11-11): верхнего отступа нет
+  const headerPadTop = 0;
   const headerPadBottom = tightH ? 0 : r.s(4);
+  // Планшет/телефон: фильтр и кнопки управления и MusicButton меньше (< 1024 px)
+  const compactControls = r.width < 1024;
   const headerGap = tightH ? r.s(2) : r.s(6);
   const filterBarH = filterBarHRef.current || r.s(r.isSmall ? 40 : 48);
   const controlsH = controlsHRef.current || r.s(r.isSmall ? 48 : 56);
@@ -1049,6 +1052,7 @@ export default function StudyScreen() {
                 width: '100%',
                 maxWidth: contentMaxW,
                 alignSelf: 'center',
+                justifyContent: 'space-between',
                 paddingHorizontal: paddingH,
                 gap: r.s(r.isSmall ? 8 : 12),
               },
@@ -1056,7 +1060,7 @@ export default function StudyScreen() {
           >
             <BackButton onPress={hideWelcome} />
 
-            <MusicButton />
+            <MusicButton size={compactControls ? 36 : undefined} />
           </View>
 
           {/* Приветственное видео-иконка (появляется при входе и исчезает) */}
@@ -1123,6 +1127,7 @@ export default function StudyScreen() {
                 disabled={!activeLetter}
                 style={[
                   styles.controlButton,
+                  compactControls && styles.controlButtonCompact,
                   styles.repeatButton,
                   !activeLetter && styles.controlButtonDisabled,
                 ]}
@@ -1130,8 +1135,8 @@ export default function StudyScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Повторить слово"
               >
-                <Text style={styles.controlButtonEmoji}>🔄</Text>
-                <Text style={styles.controlButtonText}>Повторить</Text>
+                <Text style={[styles.controlButtonEmoji, compactControls && styles.controlButtonEmojiCompact]}>🔄</Text>
+                <Text style={[styles.controlButtonText, compactControls && styles.controlButtonTextCompact]}>Повторить</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -1139,6 +1144,7 @@ export default function StudyScreen() {
                 disabled={!activeLetter || isRhymePlaying}
                 style={[
                   styles.controlButton,
+                  compactControls && styles.controlButtonCompact,
                   styles.rhymeButton,
                   (!activeLetter || isRhymePlaying) && styles.controlButtonDisabled,
                 ]}
@@ -1146,14 +1152,15 @@ export default function StudyScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Стих или песенка на букву"
               >
-                <Text style={styles.controlButtonEmoji}>🎵</Text>
-                <Text style={styles.controlButtonText}>{isRhymePlaying ? 'Играет...' : 'Стих'}</Text>
+                <Text style={[styles.controlButtonEmoji, compactControls && styles.controlButtonEmojiCompact]}>🎵</Text>
+                <Text style={[styles.controlButtonText, compactControls && styles.controlButtonTextCompact]}>{isRhymePlaying ? 'Играет...' : 'Стих'}</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
                 onPress={handleShowAll}
                 style={[
                   styles.controlButton,
+                  compactControls && styles.controlButtonCompact,
                   styles.showAllButton,
                   showAll && styles.controlButtonActive,
                 ]}
@@ -1161,8 +1168,8 @@ export default function StudyScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={showAll ? 'Остановить' : 'Показать все буквы'}
               >
-                <Text style={styles.controlButtonEmoji}>{showAll ? '⏹️' : '▶️'}</Text>
-                <Text style={styles.controlButtonText}>{showAll ? 'Стоп' : 'Показать все'}</Text>
+                <Text style={[styles.controlButtonEmoji, compactControls && styles.controlButtonEmojiCompact]}>{showAll ? '⏹️' : '▶️'}</Text>
+                <Text style={[styles.controlButtonText, compactControls && styles.controlButtonTextCompact]}>{showAll ? 'Стоп' : 'Показать все'}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -1456,5 +1463,17 @@ const styles = StyleSheet.create({
     // Фон кнопок — акценты (синий/фиолетовый/зелёный/красный): белый там
     // давал 2.0–3.7:1, тёмный — 4.5–8.2:1
     color: APP_THEME.textOnAccent,
+  },
+  // Планшет/телефон (< 1024 px): minHeight 44 сохраняем — тап-зона не меньше
+  controlButtonCompact: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  controlButtonEmojiCompact: {
+    fontSize: 18,
+    marginRight: 4,
+  },
+  controlButtonTextCompact: {
+    fontSize: 13,
   },
 });

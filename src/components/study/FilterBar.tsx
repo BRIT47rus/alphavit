@@ -3,6 +3,7 @@ import { Animated, Easing, StyleSheet, Text, TouchableOpacity, View } from 'reac
 import { playSfx } from '../../utils/sounds';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
+import { useResponsive } from '../../utils/responsive';
 
 export type FilterKey = 'all' | 'vowels' | 'consonants';
 
@@ -20,6 +21,8 @@ type Props = {
 };
 
 export default function FilterBar({ value, onChange, paddingH, reduceMotion }: Props) {
+  const r = useResponsive();
+  const compact = r.width < 1024;
   const [layouts, setLayouts] = useState<Partial<Record<FilterKey, { x: number; width: number }>>>(
     {},
   );
@@ -63,13 +66,13 @@ export default function FilterBar({ value, onChange, paddingH, reduceMotion }: P
                 playSfx('click');
                 onChange(f.key);
               }}
-              style={styles.button}
+              style={[styles.button, compact && styles.buttonCompact]}
               activeOpacity={0.7}
               accessibilityRole="button"
               accessibilityLabel={f.label}
               accessibilityState={{ selected: active }}
             >
-              <Text style={styles.emoji}>{f.emoji}</Text>
+              <Text style={[styles.emoji, compact && styles.emojiCompact]}>{f.emoji}</Text>
               <Text style={[styles.label, active && styles.labelActive]}>{f.label}</Text>
             </TouchableOpacity>
           );
@@ -109,9 +112,16 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: 12,
   },
+  buttonCompact: {
+    paddingHorizontal: 8,
+  },
   emoji: {
     fontSize: 14,
     marginRight: 4,
+  },
+  emojiCompact: {
+    fontSize: 12,
+    marginRight: 3,
   },
   label: {
     fontSize: 12,
