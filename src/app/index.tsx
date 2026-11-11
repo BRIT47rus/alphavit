@@ -429,10 +429,43 @@ export default function HomeScreen() {
   }, []);
 
   // ─── Площадь уровня «категории» (для раскладки на телефоне) ──────
-  // Измеряется onLayout самого categoriesFill (внешние паддинги меню + свои):
-  // transform-переход уровня (scale 1↔0.9) лейаут не меняет, поэтому onLayout
-  // даёт чистую геометрию без компенсаций, в отличие от DOM-замера сетки игр.
   const [catArea, setCatArea] = useState({ w: 0, h: 0 });
+  // Измеряется синхронно DOM/measure-замером (как сетка игр): onLayout у
+  // categoriesFill оказался ненадёжным на вебе (не всегда доставляется —
+  // 2026-11-11, разбор в отчёте), а размеры нужны к первому кадру. transform
+  // перехода (scale 0.9→1) компенсируется по transition, как у gamesGrid.
+  const categoriesFillRef = useRef<View>(null);
+  const measureCategoriesArea = useCallback(() => {
+    const node = categoriesFillRef.current as unknown as
+      | (HTMLElement & {
+          measure?: (cb: (x: number, y: number, width: number, height: number) => void) => void;
+        })
+      | null;
+    if (!node) return;
+    if (r.isWeb) {
+      if (typeof node.getBoundingClientRect !== 'function') return;
+      const rect = node.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      // Слой категорий во время перехода анимируется 1→0.9 — DOM-rect
+      // учитывает масштаб, делим на него (та же компенсация, что у игр).
+      const scale = 1 - 0.1 * transition.value; // слой категорий: 1→0.9 при переходе
+      // Прямой set (без prev-guard): если вернут prev, React сделает bail-out
+      // и рендера не будет — memo не пересчитается (разбор 2026-11-11).
+      setCatArea({ w: rect.width / scale, h: rect.height / scale });
+    } else if (typeof node.measure === 'function') {
+      node.measure((_x, _y, width, height) => {
+        if (width <= 0 || height <= 0) return;
+        setCatArea((prev) =>
+          Math.abs(prev.w - width) > 0.5 || Math.abs(prev.h - height) > 0.5
+            ? { w: width, h: height }
+            : prev,
+        );
+      });
+    }
+  }, [r.isWeb, transition]);
+  // onLayout оставлен страховкой: если DOM-замер не успел, событие обновит
+  // площадь (Yoga-геометрия, без компенсации масштаба — она не нужна, т.к.
+  // layout не зависит от transform).
   const onCatAreaLayout = useCallback((e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
     setCatArea((prev) =>
@@ -542,6 +575,7 @@ export default function HomeScreen() {
       const fromCategory = lastGameCategoryRef.current;
       lastGameCategoryRef.current = null;
       measureGamesArea(); // окно могло сместиться, пока игра была открыта
+      measureCategoriesArea();
       markInteraction(); // дыхание заново после возврата в меню
       if (fromCategory && GAME_CATEGORIES.some((c) => c.label === fromCategory)) {
         setActiveCategory(fromCategory);
@@ -567,6 +601,7 @@ export default function HomeScreen() {
       refreshAll,
       transition,
       measureGamesArea,
+      measureCategoriesArea,
       markInteraction,
       cancelPendingNavigation,
       reduceMotion,
@@ -603,18 +638,22 @@ export default function HomeScreen() {
   // Дожимающий замер после смены уровня: первый рендер сетки игр может пройти
   // по размерам, снятым до того как лейаут (шрифты/заголовок) устаканился.
   // Мерим несколько кадров подряд — размеры кнопок сходятся точными.
+  // Категории меряем здесь же (их раскладка тоже зависит от измеренной
+  // площади; при старте приложения первый кадр — нулевые размеры).
   React.useEffect(() => {
     if (!r.isWeb) return;
     measureGamesArea();
+    measureCategoriesArea();
     let raf = 0;
     let attempts = 0;
     const step = () => {
       measureGamesArea();
+      measureCategoriesArea();
       if (++attempts < 8) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [r.isWeb, view, activeCategory, measureGamesArea]);
+  }, [r.isWeb, view, activeCategory, measureGamesArea, measureCategoriesArea]);
 
   // Дыхание 🎬 в шапке (унифицированная пульсация): после 8 с без касания,
   // цикл 3 с, 1↔1.12 — и ТОЛЬКО пока реклама доступна: пульсация дразнит
@@ -645,6 +684,7 @@ export default function HomeScreen() {
     // Название категории голосом (запись, 2026-11-09) — сразу после click
     speakMenuVoice(CATEGORY_VOICE_KEY[pathCategory.label] ?? pathCategory.label);
     measureGamesArea(); // размеры сетки — на первый же кадр анимации
+    measureCategoriesArea(); // раскладка категорий после возврата тоже живая
     setActiveCategory(pathCategory.label);
     setView('games');
     if (reduceMotion) {
@@ -653,6 +693,7 @@ export default function HomeScreen() {
       transition.value = withTiming(1, { duration: 400, easing: Easing.inOut(Easing.cubic) });
       // страх на случай, если дожимающие кадры попали на серёдку анимации
       schedule(measureGamesArea, 450);
+      schedule(measureCategoriesArea, 450);
     }
   };
 
@@ -660,6 +701,7 @@ export default function HomeScreen() {
     // «Назад к категориям» во время запланированного перехода — отменяем его
     cancelPendingNavigation();
     measureGamesArea();
+    measureCategoriesArea();
     if (reduceMotion) {
       transition.value = 0;
       setView('categories');
@@ -669,6 +711,7 @@ export default function HomeScreen() {
       // определяется view (см. разметку), тапы не проскакивают.
       schedule(() => setView('categories'), 420);
       schedule(measureGamesArea, 450);
+      schedule(measureCategoriesArea, 450);
     }
   };
 
@@ -860,12 +903,18 @@ export default function HomeScreen() {
   // Ни один кандидат не проходит по минимумам → null → fallback на гибкую
   // раскладку (flex 2×2 = «максимально возможные» карточки, как было).
   const categorySizing = useMemo(() => {
-    if (isPhoneRole(r.width, r.height, r.isTablet)) {
-      return null; // планшет/десктоп — гибкая 2×2
+    // НЕ телефонная роль (планшет 768–1023 / десктоп ≥ 1024) — гибкая 2×2.
+    // Внимание: инверсия! isPhoneRole === true — именно телефон, где работает
+    // подбор колонок (регресс 2026-11-10: случайно инвертировали при выносе
+    // предиката в responsive.ts — телефонные роли получали fallback 2×2).
+    if (!isPhoneRole(r.width, r.height, r.isTablet)) {
+      return null;
     }
     const count = menuEntries.length;
     const { w, h } = catArea;
-    if (!count || w <= 0 || h <= 0) return null; // до первого onLayout — fallback
+    if (!count || w <= 0 || h <= 0) {
+      return null; // до первого замера — fallback
+    }
 
     // categoriesFill несёт внешние паддинги уровня (горизонталь/вертикаль) —
     // вычитаем их из измеренного размера, чтобы bw/bh были размерами карточек.
@@ -1277,7 +1326,12 @@ export default function HomeScreen() {
                 { pointerEvents: view === 'categories' ? 'auto' : 'none' },
               ]}
             >
-              <View style={styles.categoriesFill} onLayout={onCatAreaLayout}>
+              <View
+                ref={categoriesFillRef}
+                collapsable={false}
+                style={styles.categoriesFill}
+                onLayout={onCatAreaLayout}
+              >
                 {categoryRows.map((row, rowIndex) => (
                   <View
                     key={row[0].label}
