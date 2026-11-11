@@ -14,6 +14,8 @@ type Props = {
   size?: number;
 };
 
+const MIN_TAP = 44;
+
 /**
  * Кнопка «Музыка вкл/выкл» — правый край шапки каждого экрана.
  *
@@ -29,6 +31,8 @@ export default function MusicButton({ size: sizeProp }: Props) {
   const { enabled, setEnabled } = useMusic();
   const r = useResponsive();
   const size = sizeProp ?? r.s(r.isSmall ? 44 : 48);
+  // Визуал меньше 44 — тап-зону добираем hitSlop, чтобы не уменьшать касание
+  const slop = Math.max(0, Math.ceil((MIN_TAP - size) / 2));
 
   const toggle = () => {
     playSfx('click');
@@ -38,6 +42,7 @@ export default function MusicButton({ size: sizeProp }: Props) {
   return (
     <TouchableOpacity
       onPress={toggle}
+      hitSlop={{ top: slop, bottom: slop, left: slop, right: slop }}
       activeOpacity={0.7}
       accessibilityRole="button"
       accessibilityLabel={enabled ? 'Выключить музыку' : 'Включить музыку'}
