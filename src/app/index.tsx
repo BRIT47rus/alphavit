@@ -935,13 +935,18 @@ export default function HomeScreen() {
 
     const m2 = buttonMargin * 2; // у каждой кнопки margin со всех сторон
     const target = 1.25; // привычная пропорция кнопки (близко к прежней 180×150)
+    // Запас на округления flexbox (RNW): расчёт «впритык» (row = availW ровно)
+    // на 790×392 дал перенос последней плитки — второй ряд выезжал за низ
+    // сетки и обрезался. На каждую плитку отводим +1 px slack по каждому
+    // измерению: размеры чуть меньше, зато раскладка всегда сходится.
+    const slack = 4;
 
     type Sizing = { bw: number; bh: number; score: number; ok: boolean };
     const candidates: Sizing[] = [];
     for (let cols = 1; cols <= count; cols++) {
       const rows = Math.ceil(count / cols);
-      const bw = (w - cols * m2) / cols;
-      const bh = (h - rows * m2) / rows;
+      const bw = (w - cols * m2 - slack) / cols;
+      const bh = (h - rows * m2 - slack) / rows;
       // Детские минимумы: тап-зона с запасом; не проходят — кандидат отбрасываем
       const ok = bw >= 64 && bh >= 56;
       const aspect = bw / bh;
@@ -959,13 +964,27 @@ export default function HomeScreen() {
     const best = (passing.length ? passing : candidates).reduce((a, b) =>
       b.score > a.score ? b : a,
     );
-    return { buttonW: Math.round(best.bw), buttonH: Math.round(best.bh) };
+    return { buttonW: Math.round(best.bw), buttonH: Math.round(best.bh), fits: passing.length > 0 };
   }, [activeCategoryGames, gamesArea, buttonMargin]);
 
-  /** Тот же рендер кнопки игры, что был в плоском списке; размеры — из gamesSizing.
-      index — порядковый номер в волне idle-«дыхания». */
+  // Горизонтальный скролл — запасной расклад игр на мобильных (просьба
+  // владельца 2026-11-11): если ни один кандидат не проходит по детским
+  // минимумам (bw ≥ 64 / bh ≥ 56), плитки фиксированного размера едут
+  // горизонтальной лентой вместо обрезки. Планшет/десктоп — как раньше.
+  const phoneRole = isPhoneRole(r.width, r.height, r.isTablet);
+  const gamesScrollMode =
+    phoneRole && gamesArea.w > 0 && gamesSizing != null && gamesSizing.fits === false;
+  // Плитка ленты: высота — по доступной высоте сетки (clamp 56..160),
+  // ширина — комфортная детская 112.
+  const gamesScrollTile = {
+    w: 112,
+    h: Math.round(Math.max(56, Math.min(160, gamesArea.h - buttonMargin * 2 - 4))),
+  };
+
+  /** Тот же рендер кнопки игры, что был в плоском списке; размеры — из gamesSizing
+      (или из ленты горизонтального скролла). index — номер в волне дыхания. */
   const renderGameButton = (gameId: string, index: number) => {
-    if (!gamesSizing) return null;
+    if (!gamesScrollMode && !gamesSizing) return null;
     const game = GAMES.find((g) => g.id === gameId);
     if (!game) return null;
 
@@ -980,8 +999,8 @@ export default function HomeScreen() {
         isLocked={unlockedLoading ? false : isLocked}
         bestScore={bestScore}
         onPress={() => handleGamePress(game)}
-        width={gamesSizing.buttonW}
-        height={gamesSizing.buttonH}
+        width={gamesScrollMode ? gamesScrollTile.w : gamesSizing.buttonW}
+        height={gamesScrollMode ? gamesScrollTile.h : gamesSizing.buttonH}
         margin={buttonMargin}
         borderRadius={buttonBorderRadius}
         emojiSize={buttonEmojiSize}
@@ -1268,6 +1287,11 @@ export default function HomeScreen() {
                         flex: undefined,
                         height: categorySizing.buttonH,
                       },
+                      // Неполный ряд (3+1 при cols=3): карточки фиксированной
+                      // ширины — без центрирования «хвост» прилипал к левому краю
+                      categorySizing && row.length < categoryPerRow && {
+                        justifyContent: 'center',
+                      },
                     ]}
                   >
                     {row.map((entry, entryIndex) => {
@@ -1371,10 +1395,23 @@ export default function HomeScreen() {
                 {/* Площадь измеряется без баннера (AdBanner — сиблинг вне Scroll),
                     кнопки растягиваются ровно на неё → ничего не обрезается */}
                 <View ref={gamesGridRef} style={styles.gamesGrid} onLayout={onGamesAreaLayout}>
-                  {gamesSizing && (
-                    <View style={styles.buttonsRow}>
+                  {gamesScrollMode ? (
+                    /* Мобильные, тесный экран: горизонтальная лента плиток
+                       (нельзя уменьшить до детских минимумов — не обрезаем) */
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      style={{ width: '100%' }}
+                      contentContainerStyle={styles.gamesScrollRow}
+                    >
                       {activeCategoryGames.map(renderGameButton)}
-                    </View>
+                    </ScrollView>
+                  ) : (
+                    gamesSizing && (
+                      <View style={styles.buttonsRow}>
+                        {activeCategoryGames.map(renderGameButton)}
+                      </View>
+                    )
                   )}
                 </View>
               </View>
@@ -1525,6 +1562,14 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
     flexWrap: 'wrap',
     alignSelf: 'center',
+  },
+
+  // Лента горизонтального скролла (мобильный запасной расклад): плитки в ряд,
+  // вертикально по центру, с отступами от краёв
+  gamesScrollRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: SIZES.paddingSm,
   },
 
   // ─── Двухуровневое меню ─────────────────────────────────
