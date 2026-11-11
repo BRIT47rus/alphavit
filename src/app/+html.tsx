@@ -140,6 +140,16 @@ export default function Root({ children }: PropsWithChildren) {
         {/* Мобильный веб: полноэкранный режим без адресной строки */}
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        {/* Цвет адресной строки Chrome (пока строка видна — до fullscreen) */}
+        <meta name="theme-color" content={APP_THEME.backgroundGradient.colors[0]} />
+        {/*
+          PWA-манифест: «Добавить на экран “Домой”» открывает standalone-окно
+          без адресной строки — единственный полноценный путь на iOS Safari
+          (Fullscreen API там не работает). Android дублирует fullscreen API.
+        */}
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <link rel="apple-touch-icon" href="/main-logo.png" />
 
         {/*
           Мобильный веб, продолжение (проверять пальцем на телефоне):

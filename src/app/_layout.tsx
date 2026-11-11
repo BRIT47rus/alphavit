@@ -25,6 +25,7 @@ import {
   scheduleIdlePreload,
 } from '../utils/mediaPreloader';
 import { trackClientError } from '../utils/analytics';
+import { installBrowserFullscreen } from '../utils/browserFullscreen';
 import { APP_THEME } from '../utils/theme';
 import { SIZES } from '../utils/sharedStyles';
 
@@ -91,6 +92,13 @@ export default function RootLayout() {
 
   useEffect(() => {
     let alive = true;
+
+    // Полноэкранный режим мобильного браузера (просьба владельца 2026-11-11):
+    // первый жест пользователя уходит в requestFullscreen (Android) — адресная
+    // строка и панель навигации прячутся. Внутри iframe и на десктопе — no-op
+    // (см. utils/browserFullscreen.ts). iOS Safari строку не прячет — там
+    // standalone через манифест (public/manifest.webmanifest + мета в +html).
+    installBrowserFullscreen();
 
     // Голос молчит, когда вкладка/приложение уходит в фон (эффекты глушит
     // audioEngine). Ставим синхронно — до любых await, чтобы подписка была
