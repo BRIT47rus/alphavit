@@ -146,8 +146,6 @@ export default function MissingLetterScreen() {
   const firstEntryDoneRef = useRef(false);
 
   // ─── Reanimated shared values для новых анимаций ─────
-  // Прогресс-бар до следующей звезды (задача 3)
-  const progressWidth = useSharedValue(0);
   // Свайп эмодзи (задача 6)
   const swipeTranslateX = useSharedValue(0);
   // P3-2 (ревью 2026-11-02): мёртвый buttonScales удалён — нажатия кнопок
@@ -194,10 +192,6 @@ export default function MissingLetterScreen() {
   // ─── Анимированный стиль для свайпа ──────────────────
   const swipeAnimatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: swipeTranslateX.value }],
-  }));
-
-  const progressWidthStyle = useAnimatedStyle(() => ({
-    width: `${progressWidth.value}%` as any,
   }));
 
   const modalContentStyle = useAnimatedStyle(() => ({
@@ -315,12 +309,6 @@ export default function MissingLetterScreen() {
       }
     };
   }, [puzzleIndex, solved, reduceMotion, hintPulseAnim]);
-
-  // Обновляем прогресс-бар при изменении серии (задача 3)
-  useEffect(() => {
-    const progress = ((streak % 5) / 5) * 100;
-    progressWidth.value = withTiming(progress, { duration: 400 });
-  }, [streak, progressWidth]);
 
   // Анимация модалки при показе (задача 9)
   useEffect(() => {
@@ -1044,31 +1032,6 @@ export default function MissingLetterScreen() {
           <MusicButton />
         </View>
 
-        {/* Прогресс-бар до следующей награды (задача 3) */}
-        <View style={styles.progressContainer}>
-          <View
-            style={styles.progressBar}
-            accessibilityRole="progressbar"
-            // RN native использует accessibilityValue; на RNW этой версии object
-            // не мапится в aria-value* — поэтому дублируем ARIA-пропсами (P3-4)
-            accessibilityValue={{ min: 0, max: 5, now: streak % 5 }}
-            aria-valuemin={0}
-            aria-valuemax={5}
-            aria-valuenow={streak % 5}
-            accessibilityLabel={`До звезды ${streak % 5} из 5`}
-          >
-            <Reanimated.View
-              style={[
-                styles.progressFill,
-                progressWidthStyle,
-              ]}
-            />
-          </View>
-          <Text style={styles.progressText}>
-            {(streak % 5)}/5 до ⭐
-          </Text>
-        </View>
-
         {/* Подсказка */}
         <Text
           style={[
@@ -1498,34 +1461,6 @@ const styles = StyleSheet.create({
     ...SIZES.shadowLg,
     borderWidth: 2,
     borderColor: APP_THEME.hairline,
-  },
-
-  progressContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 8,
-  },
-
-  progressBar: {
-    flex: 1,
-    height: 6,
-    backgroundColor: APP_THEME.borderWarm,
-    borderRadius: 3,
-    overflow: 'hidden',
-    marginRight: 8,
-  },
-
-  progressFill: {
-    height: '100%',
-    backgroundColor: APP_THEME.accentGreen,
-    borderRadius: 3,
-  },
-
-  progressText: {
-    fontSize: 12,
-    color: APP_THEME.textSecondary,
-    fontWeight: '600',
   },
 
   modalOverlay: {
