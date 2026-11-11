@@ -194,7 +194,6 @@ import {
   WEATHERS_BY_LEVEL,
   WORDS_BONUS_STARS,
   WORDS_FOR_BONUS,
-  WORD_BAR_MS,
 } from '../data/snakeMechanics';
 
 // ─────────────────────────────────────────────────────────
@@ -677,13 +676,6 @@ export default function SnakeScreen() {
   const cardStyle = useAnimatedStyle(() => ({
     transform: [{ scale: cardScale.value }, { translateY: cardY.value }],
   }));
-
-  // 2.3: полоса «до награды» — ширина через withTiming (600 мс), без текста
-  const wordBarProgress = useSharedValue(0);
-  useEffect(() => {
-    const target = (sessionCount % WORDS_FOR_BONUS) / WORDS_FOR_BONUS;
-    wordBarProgress.value = withTiming(target, { duration: WORD_BAR_MS });
-  }, [sessionCount, wordBarProgress]);
 
   // (Танец змейки при победе убран: при завершении слова змейка просто
   // останавливается — handleWordComplete переводит стейт в 'transitioning',
@@ -2594,10 +2586,7 @@ export default function SnakeScreen() {
         />
 
         <SnakeProgressRow
-          progress={wordBarProgress}
-          sessionCount={sessionCount}
           statFontSize={statFontSize}
-          wordsForBonus={WORDS_FOR_BONUS}
           onAlbum={() => {
             playSfx('click');
             router.push('/word-album');

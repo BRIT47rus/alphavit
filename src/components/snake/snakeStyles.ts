@@ -106,19 +106,6 @@ export const SNAKE_STYLES = StyleSheet.create({
     ...SIZES.shadowMd,
   },
 
-  // 1.5 Прогресс слов до награды
-  wordBarTrack: {
-    height: 6,
-    borderRadius: SIZES.radiusSm / 2,
-    backgroundColor: APP_THEME.surfaceLight,
-    overflow: 'hidden',
-  },
-  wordBarFill: {
-    height: '100%',
-    borderRadius: SIZES.radiusSm / 2,
-    backgroundColor: APP_THEME.accentGold,
-  },
-
   // 3.7: летящая звезда (позиционируется transform-ом из window-координат)
   flyStar: {
     position: 'absolute',

@@ -242,8 +242,6 @@ export const HEART_MS = 700; // полёт сердечка
 /** 1.5: награда на каждые N собранных слов — модалка + ⭐ */
 export const WORDS_FOR_BONUS = 10;
 export const WORDS_BONUS_STARS = 5;
-/** 1.5: длительность бар-анимации ширины */
-export const WORD_BAR_MS = 600;
 /** Длительность вспышки ✨ при съедании */
 export const SPARK_MS = 700;
 
