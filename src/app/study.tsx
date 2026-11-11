@@ -10,7 +10,7 @@ import { useVideoPlayer } from 'expo-video';
 import VideoWithPoster from '../components/video/VideoWithPoster';
 import { posterForLetter, EVENT_POSTERS } from '../utils/videoPosters';
 import { hitSlopFor, useResponsive } from '../utils/responsive';
-import { SCREEN_STYLES, SIZES, textShadowStyle } from '../utils/sharedStyles';
+import { SCREEN_STYLES, SIZES } from '../utils/sharedStyles';
 import { playSfx, refreshSoundSettings, playLetterSound, stopLetterSound, playWordSound, stopWordSound, playActionSound, stopActionSound, playRhymeSound, stopRhymeSound } from '../utils/sounds';
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { hasLetterAudio, LETTER_DURATIONS_MS } from '../utils/letterAudio';
