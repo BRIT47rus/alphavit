@@ -65,7 +65,6 @@ import {
 import {
   getStarRewardStatus,
   markStarRewardClaimed,
-  formatCooldown,
   STAR_REWARD_VALUE,
 } from '../utils/adRewards';
 
@@ -828,10 +827,9 @@ export default function HomeScreen() {
     try {
       const status = await getStarRewardStatus();
       if (!status.available) {
-        showKidAlert(
-          '⏳ Немного подожди',
-          `Следующая награда будет доступна через ${formatCooldown(status.remainingMs)}.`,
-        );
+        // Кулдаун: кнопка задизейблена, тап сюда не доходит. Ветка оставлена
+        // как страховка ( гонка с интервалом) — молча синхронизируем state.
+        // Модалка «⏳ Немного подожди» убрана по решению владельца (2026-11-11).
         setAdRewardAvailable(false);
         setAdRewardRemainingMs(status.remainingMs);
         return;
@@ -1206,14 +1204,17 @@ export default function HomeScreen() {
                   },
                 ]}
                 onPress={handleAdReward}
-                disabled={adBusy}
+                // В кулдауне кнопка просто не нажимается (2026-11-11):
+                // никаких модалок «подожди» — тап по disabled глушится RNW/RN.
+                disabled={adBusy || !adRewardAvailable}
+                accessibilityState={{ disabled: adBusy || !adRewardAvailable }}
                 activeOpacity={0.7}
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                 accessibilityRole="button"
                 accessibilityLabel={
                   adRewardAvailable
                     ? 'Посмотреть видео, получить 5 звёзд'
-                    : `Следующая награда через ${formatShortTimer(adRewardRemainingMs)}`
+                    : `Кнопка видео недоступна, следующая награда через ${formatShortTimer(adRewardRemainingMs)}`
                 }
               >
                 {adBusy ? (
