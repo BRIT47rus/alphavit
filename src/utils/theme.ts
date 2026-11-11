@@ -162,7 +162,6 @@ export const APP_THEME = {
   ],
 
   // ─── Погодные эффекты и HUD (bubbles) ─────────────────
-  progressDotOff: 'rgba(0, 0, 0, 0.18)',
   glassSoft: 'rgba(255, 255, 255, 0.5)',
   snowFlake: 'rgba(255, 255, 255, 0.95)',
   snowEdge: 'rgba(180, 210, 235, 0.6)',

@@ -42,7 +42,6 @@ import EffectsLayer, {
   type Ring,
   type Shard,
 } from '../components/bubbles/EffectsLayer';
-import ProgressDots from '../components/bubbles/ProgressDots';
 import OverlayPanel from '../components/bubbles/OverlayPanel';
 import CollectionModal from '../components/bubbles/CollectionModal';
 import ReAnimated, {
@@ -1179,14 +1178,6 @@ export default function BubblesScreen() {
           <View style={[styles.hintLetterBox, { width: hintLetterBoxW, height: hintLetterBoxH }]}>
             <Text style={[styles.hintLetter, { fontSize: hintLetterSize }]}>{target}</Text>
           </View>
-          <ProgressDots
-            total={TARGET_HITS_PER_LETTER}
-            filled={targetHits}
-            size={r.s(9)}
-            gap={4}
-            reduceMotion={reduceMotion}
-            accessibilityLabel={`Лопнуто шариков: ${targetHits} из ${TARGET_HITS_PER_LETTER}`}
-          />
           {combo >= 3 && (
             <View style={styles.comboBadge}>
               <Text style={styles.comboText}>🔥 x{combo}</Text>
