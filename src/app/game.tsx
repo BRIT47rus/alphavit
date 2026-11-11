@@ -134,7 +134,7 @@ export default function GameScreen() {
   // cleanup экрана её отменяет, чтобы фраза не дочитывалась в меню.
   const taskVoiceRef = useRef<VoiceSequenceHandle | null>(null);
 
-  // ─── Reanimated: celebrationScale / прогресс до звезды ───
+  // ─── Reanimated: celebrationScale ───
   const celebrationScale = useSharedValue(0);
   const celebrationOpacity = useSharedValue(0);
 
@@ -145,21 +145,6 @@ export default function GameScreen() {
     // 0→1 уже «проявляет» boxShadow (старый shadowOpacity в worklet
     // несовместим с boxShadow и давал deprecation-варнинг на web)
   }));
-
-  // Прогресс до следующей звезды: 0–5 → ⭐, 5–10 → 🌟 (задача 6)
-  const streakGoal = streak < 5 ? 5 : 10;
-  const streakFrac = Math.min(streak, streakGoal) / streakGoal;
-  const progressTrackW = Math.min(r.width * 0.55, r.s(320));
-  const barProgress = useSharedValue(0);
-
-  useEffect(() => {
-    const target = streakFrac * progressTrackW;
-    barProgress.value = reduceMotion
-      ? target
-      : withTiming(target, { duration: 350, easing: Easing.out(Easing.quad) });
-  }, [streakFrac, progressTrackW, reduceMotion, barProgress]);
-
-  const barStyle = useAnimatedStyle(() => ({ width: barProgress.value }));
 
   // ─── ВИДЕО-РЕАКЦИИ: плеер, анимация, эффект воспроизведения ───
   const reactionSource = reactionVideo
@@ -695,23 +680,6 @@ export default function GameScreen() {
           <Text style={[styles.hint, { fontSize: hintSize }]}>Нажми на правильную букву</Text>
         </View>
 
-        {/* Прогресс до следующей звезды (задача 6) */}
-        <View style={[styles.progressWrap, { marginTop: r.s(6), paddingHorizontal: paddingH }]}>
-          <View
-            style={[
-              styles.progressTrack,
-              { width: progressTrackW, height: r.s(12), borderRadius: r.s(6), marginRight: r.s(10) },
-            ]}
-          >
-            <Animated.View
-              style={[styles.progressFill, { borderRadius: r.s(6), height: '100%' }, barStyle]}
-            />
-          </View>
-          <Text style={[styles.progressLabel, { fontSize: hintSize }]}>
-            {streak}/{streakGoal} до {streakGoal === 5 ? '⭐' : '🌟'}
-          </Text>
-        </View>
-
         <View
           style={[
             styles.optionsRow,
@@ -839,20 +807,6 @@ const styles = StyleSheet.create({
     ...SIZES.shadowSm,
   },
   hint: { color: APP_THEME.textSecondary },
-
-  progressWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  progressTrack: {
-    backgroundColor: APP_THEME.surfaceMuted,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    backgroundColor: APP_THEME.accentGold,
-  },
-  progressLabel: { color: APP_THEME.textSecondary, fontWeight: '600' },
 
   optionsRow: {
     flex: 1,
