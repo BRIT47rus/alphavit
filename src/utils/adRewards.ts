@@ -4,12 +4,18 @@ const STAR_REWARD_COOLDOWN_KEY = '@alphabet_star_reward_cooldown';
 
 // ─── Настройки награды ──────────────────────────────────
 export const STAR_REWARD_VALUE = 5; // +5 ⭐ за видео
-export const STAR_REWARD_COOLDOWN_MS = 30 * 60 * 1000; // 30 минут
+export const STAR_REWARD_COOLDOWN_MS = 60 * 1000; // 1 минута (2026-11-11, было 30 минут)
 
 /**
  * Проверяет, доступна ли награда за просмотр видео.
  * Возвращает { available, remainingMs } — если available=false,
  * remainingMs показывает, сколько миллисекунд осталось ждать.
+ *
+ * Миграция старого кулдауна (2026-11-11): в ключе хранится timestamp
+ * ПОСЛЕДНЕГО ЗАБРАННОГО НАГРАД (`markStarRewardClaimed`), а не время
+ * разблокировки, поэтому остаток всегда считается от текущего порога
+ * STAR_REWARD_COOLDOWN_MS. Старые 30-минутные записи автоматически
+ * дают remaining ≤ 60 с — специальные миграции не требуется.
  */
 export async function getStarRewardStatus(): Promise<{
   available: boolean;
@@ -40,13 +46,13 @@ export async function markStarRewardClaimed(): Promise<void> {
   await AsyncStorage.setItem(STAR_REWARD_COOLDOWN_KEY, Date.now().toString());
 }
 
-/** Форматирует остаток времени: "12 мин." / "1 ч. 5 мин." */
+/** Форматирует остаток времени: «45 с.» / «1 ч. 5 мин.» (кулдаун 2026-11-11 — 1 минута). */
 export function formatCooldown(ms: number): string {
   if (ms <= 0) return '';
-  const totalMinutes = Math.ceil(ms / 60000);
-  if (totalMinutes < 60) return `${totalMinutes} мин.`;
-  const hours = Math.floor(totalMinutes / 60);
-  const remMin = totalMinutes % 60;
+  const totalSeconds = Math.ceil(ms / 1000);
+  if (totalSeconds < 60) return `${totalSeconds} с.`;
+  const hours = Math.floor(totalSeconds / 60);
+  const remMin = totalSeconds % 60;
   if (remMin === 0) return `${hours} ч.`;
   return `${hours} ч. ${remMin} мин.`;
 }
