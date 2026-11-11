@@ -1053,7 +1053,7 @@ export default function StudyScreen() {
                 maxWidth: contentMaxW,
                 alignSelf: 'center',
                 justifyContent: 'space-between',
-                paddingHorizontal: paddingH,
+                paddingHorizontal: SIZES.paddingSm,
                 gap: r.s(r.isSmall ? 8 : 12),
               },
             ]}
