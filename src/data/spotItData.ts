@@ -1,6 +1,6 @@
 import { APP_THEME } from '../utils/theme';
 import { pickRandomSet, shuffle } from '../utils/randomize';
-import { findWordImage } from '../utils/wordImages';
+import { findWordImage, type WordImage } from '../utils/wordImages';
 
 export type SceneKey = 'farm' | 'city' | 'space' | 'forest' | 'sea';
 
@@ -10,8 +10,8 @@ export type SpotObject = {
   word: string;
   letter: string;
   scene: SceneKey;
-  /** require()-картинка из LETTER_VARIANTS или null — рисуем эмодзи. */
-  image: number | null;
+  /** Ассет-картинка слова (native id / web URL) или null — рисуем эмодзи. */
+  image: WordImage | null;
 };
 
 export type Scene = {

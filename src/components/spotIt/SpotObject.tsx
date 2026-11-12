@@ -106,8 +106,7 @@ export default function SpotObject({
         />
       ) : (
         <Text style={[styles.emoji, { fontSize: emojiSize }]}>{object.emoji}</Text>
-      )}
-      {found && (
+      )}      {found && (
         <View style={styles.check}>
           <Text style={[styles.checkText, { fontSize: Math.max(16, emojiSize * 0.45) }]}>✅</Text>
         </View>
