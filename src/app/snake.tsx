@@ -23,14 +23,12 @@ import LightningCube from '../components/snake/LightningCube';
 import SnakeWinCard from '../components/snake/SnakeWinCard';
 import SnakeBonusModal from '../components/snake/SnakeBonusModal';
 import SnakeTopBar from '../components/snake/SnakeTopBar';
-import SnakeProgressRow from '../components/snake/SnakeProgressRow';
 // Этап 5: дочерние компоненты холста разнесены в src/components/snake/*
 // (содержимое 1:1, имена/пропсы не менялись)
 import { SnakeSegment, TrailDot } from '../components/snake/SnakeSegment';
 import BackgroundFx from '../components/snake/BackgroundFx';
 import { CatSprite, EventCubeSprite, ObstacleSprite } from '../components/snake/BoardSprites';
 import { MagicOrb, StarBonus } from '../components/snake/BonusSprites';
-import { DirectionRay } from '../components/snake/DirectionRay';
 import { PortalSprite } from '../components/snake/PortalSprite';
 import { HeartFly, TargetLetter } from '../components/snake/TargetLetter';
 import { EatSpark, SplashEffect } from '../components/snake/SparkFx';
@@ -40,7 +38,7 @@ import { BoardToast, StreakToast } from '../components/snake/Toasts';
 import { WEATHER_ICONS } from '../utils/weatherIcons';
 import { pickPrimary } from '../utils/pickVariant';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 // expo-image: облака/силуэт/подсказка/летящая звезда без «дыр»
 import { Image } from 'expo-image';
 import {
@@ -348,8 +346,10 @@ export default function SnakeScreen() {
   const panelJoystick = r.s(r.isSmall ? 110 : 128);
   const panelW = panelJoystick + panelPad * 2;
   const eventZoneSize = r.s(r.isSmall ? 60 : 72); // зона событий в панели
-  const sideGap = (r.width - boardSize) / 2; // зазор справа от холста
+  const sideGap = (r.width - boardSize) / 2; // зазор по бокам от холста
   const hasSideRoom = sideGap >= panelW + r.s(8);
+  const eventPanelW = eventZoneSize + panelPad * 2;
+  const hasEventRoom = sideGap >= eventPanelW + r.s(8);
 
   // ─── Состояние игры ────────────────────────────────────
   // Правка B: змейка в ПИКСЕЛЬНЫХ координатах (0..boardSize), движение под
@@ -408,6 +408,7 @@ export default function SnakeScreen() {
   const [petBlink, setPetBlink] = useState(false); // 5.1: глаза закрыты (гладим)
   const [hearts, setHearts] = useState<{ id: number; pos: PixelPoint }[]>([]); // 5.1: сердечки
   const [eventCubes, setEventCubes] = useState<EventCube[]>([]); // Этап 3: кубики
+  const [gulpEpoch, setGulpEpoch] = useState(0); // 2026-11-12: «глоток» головы при еде
 
   // Этап 3 (зеркала для логики — правило AGENTS): кубики, буст скорости
   // и счётчик букв под «двойные звёзды»
@@ -445,19 +446,6 @@ export default function SnakeScreen() {
   // никакого углового state: глаза анимируются на UI-потоке без ре-рендеров
   const angleRef = useRef(0);
   const headAngleShared = useSharedValue(0);
-
-  // Этап 3: «луч направления» — стрелка перед головой по текущему углу
-  // (превью следующего шага; рендер обновляется вместе со змейкой);
-  // rotate в градусах — эмодзи ➡️ по умолчанию смотрит вправо (угол 0)
-  const raySize = cellSize * 0.4;
-  const rayPos: PixelPoint = {
-    x: snake[0].x + Math.cos(angleRef.current) * cellSize * 0.95,
-    y: snake[0].y + Math.sin(angleRef.current) * cellSize * 0.95,
-  };
-  const rayAngleDeg = (Math.atan2(
-    Math.sin(angleRef.current),
-    Math.cos(angleRef.current),
-  ) * 180) / Math.PI;
 
   // Этап 3: мягкий старт — на первом раунде темп доезжает от 600 мс до
   // штатного за 2 с (линейно); ref хранит момент старта разгона (или null)
@@ -1002,6 +990,7 @@ export default function SnakeScreen() {
       setCollectedCount(next);
 
       playSfx('chomp'); // звук + вибрация Light (TODO 4.4 закрыт 2026-10-30)
+      setGulpEpoch((e) => e + 1); // 2026-11-12: анимация «глотка» головы
 
       // Этап 3: серия 🔥 — буква подряд без препятствий/кота; награды на 5 и 10.
       // 2.1: на порогах 3/5/10 показываем всплывающий тост 🔥 (1,5 с)
@@ -1481,14 +1470,14 @@ export default function SnakeScreen() {
       }
       resetHint(); // ребёнок активен — откладываем подсказку
       const diff = Math.abs(normalizeAngle(newAngle - angleRef.current));
-      if (diff > Math.PI * 0.75) return; // резкий разворот запрещён
+      if (diff > Math.PI * (160 / 180)) return; // резкий разворот запрещён (>160°)
       angleRef.current = newAngle;
       headAngleShared.value = newAngle; // глаза головы следят на worklet-е
       // Звук руления убран по запросу владельца (2026-10-27): «click» на каждый
       // значимый поворот при активном свайпе сливался в треск. Вибрация осталась,
       // но с паузой TURN_HAPTIC_MS — иначе impactAsync шёл на каждый pointermove
       // и давал непрерывный гул вместо тактильного «щелчка».
-      if (diff >= 0.12) {
+      if (diff >= (3 * Math.PI) / 180) {
         const now = Date.now();
         if (now - lastTurnHapticAtRef.current > TURN_HAPTIC_MS) {
           lastTurnHapticAtRef.current = now;
@@ -1737,7 +1726,7 @@ export default function SnakeScreen() {
     const onMouseMove = (e: MouseEvent) => {
       if (!rmbHoldingRef.current) return;
       const a = toAngle(e.clientX, e.clientY);
-      if (a !== null && (lastAngle === null || Math.abs(normalizeAngle(a - lastAngle)) >= 0.12)) {
+      if (a !== null && (lastAngle === null || Math.abs(normalizeAngle(a - lastAngle)) >= (3 * Math.PI) / 180)) {
         lastAngle = a;
         dirHandlerRef.current(a);
       }
@@ -1921,7 +1910,7 @@ export default function SnakeScreen() {
       }
 
       const lp = letterPosRef.current;
-      const ate = !!lp && near(newHead, cellCenter(lp, cellSize), cellSize * 0.7);
+      const ate = !!lp && near(newHead, cellCenter(lp, cellSize), cellSize * 1.0);
 
       // ── Правка B: rope-follow — сегменты тянутся к предыдущему ──
       // Дельта считается через край (wrapDelta), чтобы хвост переезжал
@@ -2541,9 +2530,8 @@ export default function SnakeScreen() {
 
   // 2.2: подпись «Живот:» удалена — теперь эмодзи + буквы + счётчик N/M
 
-  // Погоды: фон холста и сетка — от активной погоды (старые night/сезоны ушли)
+  // Погоды: фон холста — от активной погоды (старые night/сезоны ушли)
   const boardBg = weather ? weather.boardBg : null;
-  const gridColor = weather ? weather.gridColor : null;
 
   // ─── 3.2 Цвет сегмента змейки: скин ──
   const rainbowLen = APP_THEME.rainbowColors.length;
@@ -2585,18 +2573,6 @@ export default function SnakeScreen() {
           statFontSize={statFontSize}
         />
 
-        <SnakeProgressRow
-          statFontSize={statFontSize}
-          onAlbum={() => {
-            playSfx('click');
-            router.push('/word-album');
-          }}
-          onParent={() => {
-            playSfx('click');
-            router.push('/parent-zone');
-          }}
-        />
-
         {/* ─── Холст ─────────────────────────────────────── */}
         <View style={styles.boardArea}>
           <View
@@ -2630,42 +2606,6 @@ export default function SnakeScreen() {
                 }}
               />
             </View>
-
-            {/* Тонкая сетка (по условию — только без «Уменьшить движение») */}
-            {!reduceMotion && (
-              <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-                {Array.from({ length: GRID - 1 }, (_, i) => (
-                  <React.Fragment key={i}>
-                    <View
-                      style={[
-                        styles.gridLineH,
-                        { top: (i + 1) * cellSize },
-                        gridColor && { backgroundColor: gridColor }, // цвет погоды
-                      ]}
-                    />
-                    <View
-                      style={[
-                        styles.gridLineV,
-                        { left: (i + 1) * cellSize },
-                        gridColor && { backgroundColor: gridColor }, // цвет погоды
-                      ]}
-                    />
-                  </React.Fragment>
-                ))}
-              </View>
-            )}
-
-            {/* Этап 3 (2026-11-03): «луч направления» — SVG-шеврон перед
-                головой по текущему углу; показывает, куда поедет змейка.
-                Позиция/угол/размер — те же rayPos / rayAngleDeg / raySize */}
-            <DirectionRay
-              x={rayPos.x}
-              y={rayPos.y}
-              size={raySize}
-              angleDeg={rayAngleDeg}
-              roundKey={targetWord.word}
-              reduceMotion={reduceMotion}
-            />
 
             {/* Этап 3 (DEV-отладка): текущий угол в градусах — только в dev,
                 помогает понять, куда рулит ребёнок; в релизе не рисуется */}
@@ -2767,6 +2707,7 @@ export default function SnakeScreen() {
                     letter={ch}
                     isHead={i === 0}
                     blink={petBlink} // 5.1: глаза закрыты, пока гладят
+                    gulpEpoch={i === 0 ? gulpEpoch : undefined}
                     reduceMotion={reduceMotion}
                   />
                 );
@@ -3015,10 +2956,39 @@ export default function SnakeScreen() {
             )}
           </View>
 
+          {/* Левая панель событий — кубик-молния ⚡ (широкие/средние экраны):
+              зона событий ушла влево, чтобы не перегружать правый блок управления.
+              На узких экранах (нет места слева) — fallback в правой колонке. */}
+          {hasEventRoom && (
+            <View
+              style={[
+                styles.controlPanel,
+                {
+                  left: r.s(8),
+                  width: eventPanelW,
+                  padding: panelPad,
+                  borderRadius: r.s(20),
+                  backgroundColor: APP_THEME.accentGreen,
+                },
+              ]}
+            >
+              {lightningCubeVisible && (
+                <LightningCube
+                  size={eventZoneSize}
+                  diamond={eventZoneSize * 0.72}
+                  radius={eventZoneSize * 0.17}
+                  emojiSize={r.s(r.isSmall ? 28 : 34)}
+                  reduceMotion={reduceMotion}
+                  onPress={handleLightningTap}
+                />
+              )}
+            </View>
+          )}
+
           {/* Зелёный блок управления — панель справа от холста (широкие экраны):
-              зона событий (этап 2) + джойстик + игровые кнопки. На узких экранах
-              панель не помещается (hasSideRoom = false) и управление остаётся
-              в шапке и в плавающем джойстике */}
+              джойстик + игровые кнопки. Зона событий (молния) теперь слева.
+              На узких экранах панель не помещается (hasSideRoom = false) и
+              управление остаётся в шапке и в плавающем джойстике */}
           {hasSideRoom && (
             <View
               style={[
@@ -3031,8 +3001,6 @@ export default function SnakeScreen() {
                 },
               ]}
             >
-              {/* 2.6/правка A: зона панельных событий удалена — в панели
-                  остался центр (джойстик) и низ (кнопки + молния) */}
               <View style={[styles.controlPanelBody, { gap: r.s(12) }]}>
                 <Joystick
                   size={panelJoystick}
@@ -3045,30 +3013,18 @@ export default function SnakeScreen() {
                 />
               </View>
 
-              {/* Правка A: нижняя группа панели — кнопки (44px) и молния */}
+              {/* Нижняя группа панели — только кнопки (44px) */}
               <View style={[styles.controlPanelBottom, { gap: r.s(10) }]}>
                 <GameButtons size={r.s(44)} onShuffle={handleShuffle} onSkip={handleSkip} />
-
-                {/* Правка C + 2.5: кубик-молния ⚡ — СИНИЙ РОМБ (под кнопками,
-                    тап = ускорение ×2 на 5 с), скрывается, когда израсходован */}
-                {lightningCubeVisible && (
-                  <LightningCube
-                    size={eventZoneSize}
-                    diamond={eventZoneSize * 0.72}
-                    radius={eventZoneSize * 0.17}
-                    emojiSize={r.s(r.isSmall ? 28 : 34)}
-                    reduceMotion={reduceMotion}
-                    onPress={handleLightningTap}
-                  />
-                )}
               </View>
             </View>
           )}
         </View>
 
-        {/* Правка A: на узких экранах — floating-колонка справа; кнопки
-            и молния прижаты к НИЗУ правого края (джойстик при этом сдвинут
-            чуть левее, чтобы соседствовать с колонкой) */}
+        {/* На узких экранах — floating-колонка справа; кнопки прижаты к НИЗУ
+            правого края. Молния здесь только если не хватило места слева
+            (hasEventRoom = false). Джойстик сдвинут левее, чтобы соседствовать
+            с колонкой. */}
         {!hasSideRoom && (
           <View
             style={{
@@ -3083,8 +3039,8 @@ export default function SnakeScreen() {
             }}
           >
             <GameButtons size={r.s(44)} onShuffle={handleShuffle} onSkip={handleSkip} />
-            {/* Правка C + 2.5: молния ⚡ — синий РОМБ, под кнопками в колонке */}
-            {lightningCubeVisible && (
+            {/* fallback: молния ⚡ — синий РОМБ, под кнопками в колонке */}
+            {!hasEventRoom && lightningCubeVisible && (
               <LightningCube
                 size={r.s(52)}
                 diamond={r.s(38)}
