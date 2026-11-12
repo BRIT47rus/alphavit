@@ -30,7 +30,7 @@ const styles = StyleSheet.create({
   },
   syllableText: {
     fontWeight: 'bold',
-    color: APP_THEME.surface,
+    color: APP_THEME.textOnAccent,
   },
   syllableUsedCheck: {
     position: 'absolute',

@@ -1440,7 +1440,7 @@ const styles = StyleSheet.create({
   flyText: {
     fontWeight: 'bold',
     fontSize: 20,
-    color: APP_THEME.surface,
+    color: APP_THEME.textOnAccent,
   },
   winFlash: {
     position: 'absolute',
