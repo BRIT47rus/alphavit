@@ -105,14 +105,21 @@ export default function FlyingEmojiBurst({
         const distance = 80 + (i % 3) * 20; // 80–120 px
         let dx = Math.cos(angle) * distance;
         let dy = Math.sin(angle) * distance;
-        // Клампинг в границы экрана: маленькие роли (568×320) — не вылетают
+        // Клампинг в границы экрана (568×320 — важно). Глиф эмодзи шире
+        // fontSize (~1.36×, замер 768×1024: 🌹 38px при 28), поэтому к отступу
+        // добавляем полу-ширину/полу-высоту глифа — визуальный правый/нижний
+        // край не выходит за экран.
+        const halfX = size * 0.7;
+        const halfY = size * 0.6;
+        const mx = CLAMP_MARGIN + halfX;
+        const my = CLAMP_MARGIN + halfY;
         const fx = Math.min(
-          Math.max(origin.x + dx, CLAMP_MARGIN),
-          Math.max(bounds.width - CLAMP_MARGIN, CLAMP_MARGIN),
+          Math.max(origin.x + dx, mx),
+          Math.max(bounds.width - mx, mx),
         );
         const fy = Math.min(
-          Math.max(origin.y + dy, CLAMP_MARGIN),
-          Math.max(bounds.height - CLAMP_MARGIN, CLAMP_MARGIN),
+          Math.max(origin.y + dy, my),
+          Math.max(bounds.height - my, my),
         );
         dx = fx - origin.x;
         dy = fy - origin.y;
