@@ -16,6 +16,7 @@ import { SCREEN_STYLES, SIZES } from '../utils/sharedStyles';
 import { playSfx, refreshSoundSettings, playLetterSound, stopLetterSound, playWordSound, stopWordSound, playActionSound, stopActionSound, playRhymeSound, stopRhymeSound } from '../utils/sounds';
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { hasLetterAudio, LETTER_DURATIONS_MS } from '../utils/letterAudio';
+import { RHYME_DURATIONS_MS } from '../utils/rhymeAudio';
 import { APP_THEME } from '../utils/theme';
 import { useReduceMotion } from '../utils/motion';
 import { DARK_LETTER_COLORS, LETTER_COLORS } from '../utils/studyColors';
@@ -67,8 +68,10 @@ const HINT_LETTER_DELAY = 600;
 const HINT_DURATION = 3500;
 const HINT_HALF = 24;
 const HINT_OFFSET = 64;
-// Подсветка строк стиха приблизительная; при rate 0.85 речь ~на 6% медленнее,
-// чем была на 0.9 → 75 мс/символ стало 80.
+// Подсветка строк стиха БЕЗ записи — приблизительная (fallback, P2-3:
+// с записью длительность берётся из RHYME_DURATIONS_MS). Оценка символов
+// откалибрована под TTS rate 0.85: речь ~на 6% медленнее, чем была на 0.9
+// → 75 мс/символ стало 80.
 const RHYME_MS_PER_CHAR = 80;
 const RHYME_PAUSE_MS = 250;
 // Голос TTS: тон ниже прежнего (1.1 → 1.0) — мягче, «не пискляво».
@@ -944,24 +947,36 @@ export default function StudyScreen() {
       setActiveLine(0);
 
       let start = 0;
-      rhyme.split('\n').forEach((line, i) => {
+      // P2-3 (2026-11-12): если у стиха есть запись, длительность берём
+      // ТОЧНУЮ (RHYME_DURATIONS_MS, ffprobe 2026-10-29) и делим её между
+      // строками пропорционально длине строки — подсветка заканчивается
+      // вместе с записью, а не «Й: подсветка длиннее на 1.3 с» / «Ы:
+      // короче на 1.7 с» (замер ревью). Кнопка «Играет...» (isRhymePlaying)
+      // отпускается через запись + 100 мс запаса. Без записи — прежняя
+      // оценка по символам: TTS читает сам и гасит состояние через onDone.
+      const lines = rhyme.split('\n');
+      const totalChars = lines.reduce((s, l) => s + l.length, 0) || 1;
+      const recordMs = RHYME_DURATIONS_MS[letter];
+      lines.forEach((line, i) => {
         if (i > 0) {
           const at = start;
           rhymeTimersRef.current.push(setTimeout(() => setActiveLine(i), at));
         }
-        start += line.length * RHYME_MS_PER_CHAR + RHYME_PAUSE_MS;
+        start += recordMs
+          ? (line.length / totalChars) * recordMs
+          : line.length * RHYME_MS_PER_CHAR + RHYME_PAUSE_MS;
       });
       // Конец подсветки: у TTS финал приходит в onDone (и гасит таймеры),
       // у файла onEnded не слушается — гасим таймером по суммарной длине.
       const endTimer = setTimeout(() => {
         setActiveLine(-1);
         setIsRhymePlaying(false);
-      }, start);
+      }, recordMs ? recordMs + 100 : start);
       rhymeTimersRef.current.push(endTimer);
 
       // Стих — файлом из styhi/, если запись есть; иначе TTS (как раньше).
-      // Подсветка строк остаётся приблизительной (по длине строки): точная
-      // синхронизация с mp3 не обещалась и без записи (правило 10 AGENTS).
+      // С записью подсветка теперь синхронна её длительности (P2-3); без
+      // записи подсветка остаётся приблизительной (правило 10 AGENTS).
       void playRhymeSound(letter).then((played) => {
         if (played) {
           // Файл не попадает в очередь TTS и не вызывает onDone — финал
