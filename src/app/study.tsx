@@ -57,7 +57,6 @@ import {
 const SPARKS_COUNT = 6;
 const STUDIED_KEY = '@alphabet_studied_letters';
 const HINT_KEY = '@alphabet_hints_shown';
-const MIN_CELL = 40;
 const MIN_TAP = 44;
 /** Волна D: клеток на странице пагинации «Азбуки» — 12+12+9 при «Все»
  * (решение владельца 2026-11-10; см. docs/responsive-wave-D-2026-11-10.md). */
@@ -165,6 +164,17 @@ export default function StudyScreen() {
   const filterBarHRef = useRef(0);
   const controlsHRef = useRef(0);
   const [, bumpHeaderLayout] = useState(0);
+  // Реальный размер колонки букв (onLayout): сетка считается по нему, а не по
+  // формуле от высоты окна — формула не знала точную высоту шапки и футера.
+  const [gridBox, setGridBox] = useState<{ w: number; h: number } | null>(null);
+  const handleGridBoxLayout = useCallback((e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    setGridBox((prev) =>
+      prev && Math.abs(prev.w - width) < 0.5 && Math.abs(prev.h - height) < 0.5
+        ? prev
+        : { w: width, h: height },
+    );
+  }, []);
 
   // Кнопки прижаты к topBar (решение владельца 2026-11-11): верхнего отступа нет
   const headerPadBottom = tightH ? 0 : r.s(4);
@@ -177,7 +187,6 @@ export default function StudyScreen() {
   const topBarH = Math.max(baseTopBarH, filterBarH + r.s(6));
   const headerBlockH = controlsH + headerPadBottom;
 
-  const baseLettersPerRow = r.isWeb ? 7 : r.isTablet ? 11 : r.isSmall ? 7 : 9;
   const gap = r.isWeb ? 10 : r.isSmall ? 2 : r.s(3);
 
   const cardRatio = paginateGrid ? 0.2 : r.isWeb ? 0.3 : 0.25;
@@ -206,43 +215,31 @@ export default function StudyScreen() {
       r.s(8),
   );
 
-  // Колонки: базовое число, но если ячейка не проходит по высоте даже в
-  // MIN_CELL (телефон в landscape), добавляем колонки — рядов меньше,
-  // ячейки крупнее. На обычных экранах базовое число не меняется.
-  // Волна D: на телефоне считаем по СТРАНИЦЕ (12 клеток), а не по всем 33 —
-  // имен ими и выбраны 2 ряда по 6 (см. комментарий пагинации выше).
+  // Волна D: на телефоне считаем по СТРАНИЦЕ (12 клеток), а не по всем 33.
+  // Клетки квадратные (решение владельца 2026-11-12). Перебираем число колонок
+  // и берём вариант с самой крупной клеткой; остаток места делится поровну
+  // (сетка центрируется). Ширина/высота — из реального замера колонки.
+  const areaW = gridBox?.w ?? rightColW;
+  const areaH = gridBox?.h ?? gridH;
   const fitGrid = (perRow: number) => {
     const rowCount = Math.ceil(pagedAlphabet.length / perRow);
-    const cellW = (rightColW - perRow * gap) / perRow;
-    const cellH = (gridH - rowCount * gap) / rowCount;
-    return { perRow, rows: rowCount, size: Math.min(cellW, cellH), w: cellW, h: cellH };
+    const cellW = (areaW - perRow * gap) / perRow;
+    const cellH = (areaH - rowCount * gap) / rowCount;
+    return { perRow, rows: rowCount, size: Math.min(cellW, cellH) };
   };
-  let gridFit = paginateGrid ? fitGrid(6) : fitGrid(baseLettersPerRow);
-  if (!paginateGrid) {
-    // Решение владельца 2026-11-11: буквы должны занимать всю отведённую
-    // площадь — плотность колонок перебираем всегда, а не только когда клетка
-    // меньше MIN_CELL. Выигрывает вариант с самой крупной клеткой.
-    for (let candidate = baseLettersPerRow + 1; candidate <= 13; candidate++) {
-      const next = fitGrid(candidate);
-      if (next.size > gridFit.size) gridFit = next;
-    }
-  } else if (gridFit.size < MIN_CELL) {
-    const candidateCap = pagedAlphabet.length;
-    for (let candidate = baseLettersPerRow + 1; candidate <= candidateCap; candidate++) {
-      const next = fitGrid(candidate);
-      if (next.size > gridFit.size) gridFit = next;
-    }
+  let gridFit = fitGrid(1);
+  for (let candidate = 2; candidate <= Math.min(pagedAlphabet.length, 13); candidate++) {
+    const next = fitGrid(candidate);
+    if (next.size > gridFit.size) gridFit = next;
   }
   const lettersPerRow = gridFit.perRow;
 
   const maxCellSize = r.isWeb ? 150 : r.isTablet ? 100 : 999;
-  // MIN_CELL — ориентир: если места меньше, ячейку уменьшаем (иначе буквы
-  // обрежутся), а тап-зону добирает hitSlop до MIN_TAP.
+  // Если места меньше, клетку уменьшаем (иначе буквы обрежутся), а тап-зону
+  // добирает hitSlop до MIN_TAP.
   const cellSize = Math.max(1, Math.min(Math.floor(gridFit.size), maxCellSize));
-  // Буквы заполняют всю отведённую площадь (приоритет над квадратом): клетка
-  // тянется по ширине и высоте; шрифт и радиус — от меньшей стороны (cellSize).
-  const cellWidth = Math.max(1, Math.floor(gridFit.w));
-  const cellHeight = Math.max(1, Math.floor(gridFit.h));
+  const cellWidth = cellSize;
+  const cellHeight = cellSize;
 
   const cellFont = Math.floor(cellSize * 0.55);
   const cellRadius = cellSize * 0.28;
@@ -271,7 +268,7 @@ export default function StudyScreen() {
   // Планшет/десктоп: карточка не растягивается на всю высоту — по пропорции
   // картинки (≈ 1 : 2.4 по ширине колонки) и по центру строки (решение владельца).
   const cardColW = Math.max(1, (contentW - paddingH * 2) * cardRatio - gapBetweenCols);
-  const cardFixedH = paginateGrid ? 0 : Math.min(gridH, Math.round(cardColW * 2.4));
+  const cardFixedH = paginateGrid ? 0 : Math.min(areaH, Math.round(cardColW * 2.4));
 
   const cardSizes: DisplayCardSizes = {
     flex: cardRatio,
@@ -1133,7 +1130,7 @@ export default function StudyScreen() {
                 />
               </View>
 
-              <View style={[styles.lettersColumn, { flex: gridRatio }]}>
+              <View onLayout={handleGridBoxLayout} style={[styles.lettersColumn, { flex: gridRatio }]}>
                 <View ref={gridRef} style={styles.grid}>
                   {pagedAlphabet.map((letter, index) => {
                     const hasVideo = !!VIDEO_MAP[letter];
