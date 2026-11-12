@@ -511,9 +511,10 @@ export default function GameScreen() {
       roundTimerRef.current = roundTimer;
 
       // ─── Праздник угаданной буквы (Фаза 1) ───
-      // Эмодзи этой буквы (до 4, словарь LETTER_WORDS не дублируем) и центр
-      // угаданной кнопки в координатах окна — для FlyingEmojiBurst (Фаза 2).
-      const emojis = pickEmojisForLetter(letter, 4);
+      // Эмодзи этой буквы (8 — волна v2, малые пулы повторяются до 8; словарь
+      // LETTER_WORDS не дублируем) и центр угаданной кнопки в координатах
+      // окна — для FlyingEmojiBurst (Фаза 2).
+      const emojis = pickEmojisForLetter(letter, 8);
       let originMeasured = false;
       const optionView = optionRefs.current[letter];
       if (optionView) {
@@ -895,15 +896,16 @@ export default function GameScreen() {
         </View>
 
         {/* Праздник буквы: эмодзи летят от угаданной кнопки (Фаза 2).
-            reduceMotion — не рендерим (план 4.2). absoluteFill поверх ряда —
-            координаты origin уже оконные (measureInWindow), SafeAreaView
-            без паддингов (SCREEN_STYLES.safeArea = flex:1). */}
+            8 штук (малые пулы повторяются), полёт до краёв экрана, 1800 мс —
+            волна v2. reduceMotion — не рендерим (план 4.2). absoluteFill
+            поверх ряда — координаты origin уже оконные (measureInWindow),
+            SafeAreaView без паддингов (SCREEN_STYLES.safeArea = flex:1). */}
         {letterCelebration && letterCelebration.emojis.length > 0 && !reduceMotion && (
           <FlyingEmojiBurst
             emojis={letterCelebration.emojis}
             origin={letterCelebration.origin}
             bounds={{ width: r.width, height: r.height }}
-            size={Math.min(28, Math.round(r.width / 12))}
+            size={Math.min(32, Math.max(24, Math.round(r.width / 14)))}
           />
         )}
 

@@ -3,17 +3,20 @@ import { LETTER_WORDS } from '../data/bubbles';
 /**
  * Эмодзи для праздника угаданной буквы («Найди букву»): берём из словаря слов
  * LETTER_WORDS (data/bubbles.ts — единственный источник, словарь не дублируем).
- * Возвращаем до `count` уникальных эмодзи; если слов меньше (Ъ/Ы/Ь — по одному),
- * возвращаем сколько есть.
+ * Возвращаем ровно `count` (сколько есть уникальных — до count); для малых
+ * пулов (Ъ/Ы/Ь — 1–2) повторяем имеющиеся, чтобы burst не выглядел «бедно» —
+ * позиции/задержки у повторов всё равно различаются (волна v2, Фаза 2).
  */
 export function pickEmojisForLetter(letter: string, count = 4): string[] {
   const list = LETTER_WORDS[letter];
   if (!list || list.length === 0) return [];
-  const emojis: string[] = [];
+  const unique: string[] = [];
   for (const entry of list) {
-    if (!entry.emoji || emojis.includes(entry.emoji)) continue;
-    emojis.push(entry.emoji);
-    if (emojis.length >= count) break;
+    if (!entry.emoji || unique.includes(entry.emoji)) continue;
+    unique.push(entry.emoji);
+    if (unique.length >= count) break;
   }
+  const emojis: string[] = [];
+  for (let i = 0; i < count; i++) emojis.push(unique[i % unique.length]);
   return emojis;
 }
