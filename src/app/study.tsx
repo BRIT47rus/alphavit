@@ -144,7 +144,7 @@ export default function StudyScreen() {
   );
 
   // ─── РАЗМЕРЫ ──────────────────────────────────────────
-  const topBarH = r.s(r.isSmall ? 44 : 52);
+  const baseTopBarH = r.s(r.isSmall ? 44 : 52);
   const paddingH = r.padding;
   // Низкий экран (телефон в landscape, маленькое окно браузера или iframe):
   // на 360 px высоты шапка, отступы и баннер съедают почти всё, и на сетку
@@ -167,14 +167,15 @@ export default function StudyScreen() {
   const [, bumpHeaderLayout] = useState(0);
 
   // Кнопки прижаты к topBar (решение владельца 2026-11-11): верхнего отступа нет
-  const headerPadTop = 0;
   const headerPadBottom = tightH ? 0 : r.s(4);
   // Планшет/телефон: фильтр и кнопки управления и MusicButton меньше (< 1024 px)
   const compactControls = r.width < 1024;
-  const headerGap = tightH ? r.s(2) : r.s(6);
+  // Фильтр живёт в строке топбара (рядом с BackButton/MusicButton): высота
+  // топбара подстраивается под замер фильтра, сетка вычитает фактическую.
   const filterBarH = filterBarHRef.current || r.s(r.isSmall ? 40 : 48);
   const controlsH = controlsHRef.current || r.s(r.isSmall ? 48 : 56);
-  const headerBlockH = filterBarH + controlsH + headerPadTop + headerPadBottom + headerGap;
+  const topBarH = Math.max(baseTopBarH, filterBarH + r.s(6));
+  const headerBlockH = controlsH + headerPadBottom;
 
   const baseLettersPerRow = r.isWeb ? 7 : r.isTablet ? 11 : r.isSmall ? 7 : 9;
   const gap = r.isWeb ? 10 : r.isSmall ? 2 : r.s(3);
@@ -215,10 +216,16 @@ export default function StudyScreen() {
     return { perRow, rows: rowCount, size: Math.min(cellW, cellH) };
   };
   let gridFit = paginateGrid ? fitGrid(6) : fitGrid(baseLettersPerRow);
-  if (gridFit.size < MIN_CELL) {
-    // Волна D: при пагинации бежим по колонкам страницы (до 12), иначе — как
-    // раньше до 13 колонок полной сетки
-    const candidateCap = paginateGrid ? pagedAlphabet.length : 13;
+  if (!paginateGrid) {
+    // Решение владельца 2026-11-11: буквы должны занимать всю отведённую
+    // площадь — плотность колонок перебираем всегда, а не только когда клетка
+    // меньше MIN_CELL. Выигрывает вариант с самой крупной клеткой.
+    for (let candidate = baseLettersPerRow + 1; candidate <= 13; candidate++) {
+      const next = fitGrid(candidate);
+      if (next.size > gridFit.size) gridFit = next;
+    }
+  } else if (gridFit.size < MIN_CELL) {
+    const candidateCap = pagedAlphabet.length;
     for (let candidate = baseLettersPerRow + 1; candidate <= candidateCap; candidate++) {
       const next = fitGrid(candidate);
       if (next.size > gridFit.size) gridFit = next;
@@ -248,7 +255,6 @@ export default function StudyScreen() {
   const emojiSize = r.isWeb
     ? Math.min(Math.floor(contentW * 0.2), 240)
     : r.s(r.isSmall ? 90 : r.isTablet ? 160 : 130);
-  const placeholderEmojiSize = r.isWeb ? 140 : r.s(r.isSmall ? 40 : 60);
 
   const cardSizes: DisplayCardSizes = {
     flex: cardRatio,
@@ -259,7 +265,6 @@ export default function StudyScreen() {
     bigWord: bigWordSize,
     dot: r.s(r.isSmall ? 6 : 8),
     dotGap: r.s(6),
-    placeholderEmoji: placeholderEmojiSize,
   };
 
   const expandedSize = Math.min(r.width, r.height) * 0.72;
@@ -1060,6 +1065,25 @@ export default function StudyScreen() {
           >
             <BackButton onPress={hideWelcome} />
 
+            {/* Фильтр «Все / Гласные / Согласные» — в строке топбара, по центру
+                (решение владельца 2026-11-11: выше по стрелкам на макете). */}
+            <View style={styles.topBarCenter}>
+              <View ref={filterBarRef} onLayout={handleFilterBarLayout}>
+                <FilterBar
+                  value={filterType}
+                  onChange={(key) => {
+                    hideWelcome();
+                    // Волна D: смена фильтра — всегда первая страница (старая
+                    // «страница 2» при «Гласные» могла остаться несуществующей)
+                    setGridPage(0);
+                    setFilterType(key);
+                  }}
+                  paddingH={0}
+                  reduceMotion={reduceMotion}
+                />
+              </View>
+            </View>
+
             <MusicButton size={compactControls ? 36 : undefined} />
           </View>
 
@@ -1091,8 +1115,8 @@ export default function StudyScreen() {
             </Animated.View>
           )}
 
-          {/* Единый header: фильтры + кнопки, прижат к topBar. Высоты детей
-              замеряются onLayout и вычитаются из gridH — поэтому сетка
+          {/* Единый header: только кнопки управления, прижаты к topBar.
+              Высота замеряется onLayout и вычитается из gridH — поэтому сетка
               больше не может «уехать» под кнопки. */}
           <View
             style={[
@@ -1100,27 +1124,10 @@ export default function StudyScreen() {
               {
                 maxWidth: contentMaxW,
                 paddingHorizontal: paddingH,
-                paddingTop: headerPadTop,
                 paddingBottom: headerPadBottom,
-                gap: headerGap,
               },
             ]}
           >
-            <View ref={filterBarRef} onLayout={handleFilterBarLayout}>
-              <FilterBar
-                value={filterType}
-                onChange={(key) => {
-                  hideWelcome();
-                  // Волна D: смена фильтра — всегда первая страница (старая
-                  // «страница 2» при «Гласные» могла остаться несуществующей)
-                  setGridPage(0);
-                  setFilterType(key);
-                }}
-                paddingH={0}
-                reduceMotion={reduceMotion}
-              />
-            </View>
-
             <View ref={controlsRef} onLayout={handleControlsLayout} style={styles.controlButtons}>
               <TouchableOpacity
                 onPress={handleRepeatWord}
@@ -1347,6 +1354,12 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     position: 'relative',
+  },
+  // Фильтр в строке топбара: занимает середину между Back и Music
+  topBarCenter: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   headerBlock: {
     width: '100%',
