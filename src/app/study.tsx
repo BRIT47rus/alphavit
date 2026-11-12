@@ -74,10 +74,10 @@ const HINT_OFFSET = 64;
 // → 75 мс/символ стало 80.
 const RHYME_MS_PER_CHAR = 80;
 const RHYME_PAUSE_MS = 250;
-// Голос TTS: тон ниже прежнего (1.1 → 1.0) — мягче, «не пискляво».
-// Темп 0.85: медленнее — длинные слова («твёрдый знак, подъезд») звучат
-// целиком и не обрываются следующей фразой при быстрых тапах ребёнка.
-const WORD_SPEECH = { language: 'ru-RU', pitch: 1.0, rate: 0.85 };
+/** DEV-предупреждение: записи нет — тишина, TTS-подмены нет (решение владельца). */
+function reportMissingVoice(kind: 'letter' | 'word' | 'action' | 'rhyme', key: string): void {
+  if (__DEV__) console.warn(`[study] нет mp3: ${kind}/${key}`);
+}
 // Задержка TTS-слова после аудио буквы: записи в bukvi/ — 0.40–1.28 с
 // (медиана 0.64, ffprobe 2026-10-29), TTS «заводится» ещё ~100–200 мс.
 // Константа — fallback: реальная задержка считается из LETTER_DURATIONS_MS
@@ -617,14 +617,14 @@ export default function StudyScreen() {
           if (played) return;
           // Пока декодировали, тапнули другую букву — слово уже не нужно.
           if (seq !== speakSeqRef.current) return;
-          Speech.speak(data.word, WORD_SPEECH);
+          reportMissingVoice('word', data.word);
         });
       };
 
       // Букв без записи больше нет (33/33), ветка оставлена на случай,
-      // если файл уберут: тогда «буква, слово» звучит одной фразой TTS.
+      // если файл уберут: тогда — тишина + reportMissingVoice.
       if (!hasLetterAudio(letter)) {
-        Speech.speak(`${data.sound}, ${data.word}`, WORD_SPEECH);
+        reportMissingVoice('letter', letter);
         return `${letter} — ${data.word}`;
       }
 
@@ -640,8 +640,8 @@ export default function StudyScreen() {
             speakWordAloud();
           }, (LETTER_DURATIONS_MS[letter] ?? LETTER_WORD_DELAY_MS) + WORD_AFTER_LETTER_GAP_MS);
         } else {
-          // Файл не заиграл (нет движка/пауза/ошибка декода) — как раньше.
-          Speech.speak(`${data.sound}, ${data.word}`, WORD_SPEECH);
+          // Файл не заиграл (нет движка/пауза/ошибка декода) — тишина.
+          reportMissingVoice('letter', letter);
         }
       });
       return `${letter} — ${data.word}`;
@@ -664,7 +664,7 @@ export default function StudyScreen() {
       void playWordSound(data.word).then((played) => {
         if (played) return;
         if (seq !== speakSeqRef.current) return;
-        Speech.speak(data.word, WORD_SPEECH);
+        reportMissingVoice('word', data.word);
       });
       return `${letter} — ${data.word}`;
     },
@@ -725,9 +725,7 @@ export default function StudyScreen() {
     cancelPendingWordSpeak();
     stopActionSound();
     void playActionSound('uratyviuchilvsebukvu').then((played) => {
-      if (!played) {
-        Speech.speak('Ура! Ты выучил все буквы!', { language: 'ru-RU', pitch: 1.05, rate: 0.85 });
-      }
+      if (!played) reportMissingVoice('action', 'uratyviuchilvsebukvu');
     });
   }, [cancelPendingWordSpeak]);
 
@@ -961,8 +959,8 @@ export default function StudyScreen() {
       // строками пропорционально длине строки — подсветка заканчивается
       // вместе с записью, а не «Й: подсветка длиннее на 1.3 с» / «Ы:
       // короче на 1.7 с» (замер ревью). Кнопка «Играет...» (isRhymePlaying)
-      // отпускается через запись + 100 мс запаса. Без записи — прежняя
-      // оценка по символам: TTS читает сам и гасит состояние через onDone.
+      // отпускается через запись + 100 мс запаса. Без записи — оценка по
+      // символам и тишина + reportMissingVoice; состояние гасит таймер.
       const lines = rhyme.split('\n');
       const totalChars = lines.reduce((s, l) => s + l.length, 0) || 1;
       const recordMs = RHYME_DURATIONS_MS[letter];
@@ -992,14 +990,7 @@ export default function StudyScreen() {
           // списка подсветки по таймерам уже запланирован выше
           return;
         }
-        Speech.speak(rhyme, {
-          language: 'ru-RU',
-          pitch: 1.05,
-          rate: 0.85,
-          onDone: finishRhyme,
-          onStopped: finishRhyme,
-          onError: finishRhyme,
-        });
+        reportMissingVoice('rhyme', letter);
       });
     },
     [clearRhymeTimers, finishRhyme],
