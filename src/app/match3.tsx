@@ -100,6 +100,11 @@ function buildLetterTiles(): TileType[] {
   });
 }
 
+/** DEV-предупреждение: записи нет — тишина, TTS-подмены нет (решение владельца). */
+function reportMissingVoice(kind: 'letter' | 'word' | 'syllable' | 'action', key: string): void {
+  if (__DEV__) console.warn(`[match3] нет mp3: ${kind}/${key}`);
+}
+
 const STARS_PER_MATCH = 8;
 // Порог (в px), после которого касание считается перетаскиванием, а не тапом
 const DRAG_START_SLOP = 10;
@@ -603,14 +608,6 @@ export default function Match3Screen() {
   const replayVoiceRef = useRef<VoiceSequenceHandle | null>(null);
   const replayChainRef = useRef(0);
 
-  /** Сообщить об отсутствующей mp3 (без TTS-подмены — решение владельца). */
-  const reportMissingVoice = useCallback(
-    (kind: 'letter' | 'word' | 'syllable' | 'action', key: string) => {
-      if (__DEV__) console.warn(`[match3] нет mp3: ${kind}/${key}`);
-    },
-    [],
-  );
-
   // ─── Полёт звезды к счётчику ⭐ в шапке (паттерн из study) ──
   const rootRef = useRef<View>(null);
   const boardRef = useRef<View>(null);
@@ -711,13 +708,7 @@ export default function Match3Screen() {
       // Голосовое задание при входе — дети не читают подсказку
       schedule(() => {
         void playActionSound('peretashikartinkiisoberitrivryad').then((played) => {
-          if (!played) {
-            Speech.speak('Перетащи картинки и собери три в ряд!', {
-              language: 'ru-RU',
-              pitch: 1.1,
-              rate: 0.9,
-            });
-          }
+          if (!played) reportMissingVoice('action', 'peretashikartinkiisoberitrivryad');
         });
       }, 250);
 
@@ -1041,13 +1032,7 @@ export default function Match3Screen() {
             playSfx('star');
             Speech.stop();
             void playActionSound('najminabolshuyubombu').then((played) => {
-              if (!played) {
-                Speech.speak('Нажми на большую бомбу!', {
-                  language: 'ru-RU',
-                  pitch: 1.1,
-                  rate: 0.9,
-                });
-              }
+              if (!played) reportMissingVoice('action', 'najminabolshuyubombu');
             });
           }, 420);
         } else {
@@ -1076,13 +1061,7 @@ export default function Match3Screen() {
           // расшифровка «А — Арбуз» осталась визуальной (попап).
           Speech.stop();
           void playActionSound('molodec').then((played) => {
-            if (!played) {
-              Speech.speak('Молодец!', {
-                language: 'ru-RU',
-                pitch: 1.2,
-                rate: 1.0,
-              });
-            }
+            if (!played) reportMissingVoice('action', 'molodec');
           });
 
           // Режим картинок: попап-расшифровка «А — Арбуз» (только визуально)
@@ -1102,13 +1081,7 @@ export default function Match3Screen() {
                 playSfx('win');
                 Speech.stop();
                 void playActionSound('umnizavsebukvisobranu').then((played) => {
-                  if (!played) {
-                    Speech.speak('Умница! Все буквы собраны!', {
-                      language: 'ru-RU',
-                      pitch: 1.3,
-                      rate: 0.95,
-                    });
-                  }
+                  if (!played) reportMissingVoice('action', 'umnizavsebukvisobranu');
                 });
               }, 2300);
             }
@@ -1200,13 +1173,7 @@ export default function Match3Screen() {
       playSfx('explosion');
       Speech.stop();
       void playActionSound('molodec').then((played) => {
-        if (!played) {
-          Speech.speak('Молодец!', {
-            language: 'ru-RU',
-            pitch: 1.25,
-            rate: 1,
-          });
-        }
+        if (!played) reportMissingVoice('action', 'molodec');
       });
 
       const reduced = reduceMotionRef.current;
@@ -1333,13 +1300,7 @@ export default function Match3Screen() {
 
     Speech.stop();
     void playActionSound('bumvseplitkivzorvalis').then((played) => {
-      if (!played) {
-        Speech.speak('Бум! Все плитки взорвались!', {
-          language: 'ru-RU',
-          pitch: 1.2,
-          rate: 0.9,
-        });
-      }
+      if (!played) reportMissingVoice('action', 'bumvseplitkivzorvalis');
     });
 
     // Награда за спасение: +1 ⭐ напрямую в копилку (мимо счётчика по матчам)
