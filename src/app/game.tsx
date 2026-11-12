@@ -591,7 +591,12 @@ export default function GameScreen() {
   const repeatBtnPaddingH = r.s(r.isSmall ? 10 : 14);
   const repeatBtnPaddingV = r.s(r.isSmall ? 5 : 7);
   const repeatIconSize = r.s(r.isSmall ? 15 : 18);
-  const repeatTextSize = r.s(r.isSmall ? 11 : 13);
+  // P2-5 (временный фикс в game.tsx): «Повторить» была 11 px на веб-узких ролях
+  // и 9 px на нативном small-phone — r.isSmall на вебе всегда false (deviceType
+  // 'web', responsive.ts:83-92). r.s(14) даёт ≥12 px после масштаба 0.85
+  // (узкие роли/телефоны) и 14 px на широких. Системный isSmall на вебе —
+  // отдельная волна (responsive.ts не трогаем в этой).
+  const repeatTextSize = r.s(14);
   const hintSize = r.s(r.isSmall ? 12 : 14);
 
   return (
