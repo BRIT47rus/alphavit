@@ -255,7 +255,9 @@ export default function StudyScreen() {
   );
   const lettersPerRow = gridFit.perRow;
 
-  const maxCellSize = r.isWeb ? 150 : r.isTablet ? 100 : 999;
+  // P2-6 (2026-11-12): потолок клетки на десктопе 150 → 200 — на 1920×1080
+  // и выше сетка 33 букв использовала место не полностью.
+  const maxCellSize = r.isWeb ? 200 : r.isTablet ? 100 : 999;
   // Если места меньше, клетку уменьшаем (иначе буквы обрежутся), а тап-зону
   // добирает hitSlop до MIN_TAP.
   const cellSize = Math.max(1, Math.min(Math.floor(gridFit.size), maxCellSize));
