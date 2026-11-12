@@ -10,7 +10,14 @@ import ScreenBackground from '../components/ScreenBackground';
 import AnimatedOptionButton from '../components/game/AnimatedOptionButton';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -102,8 +109,14 @@ export default function GameScreen() {
   // Ошибки подряд: с 3-й подсвечиваем правильную кнопку (задача 9)
   const [wrongStreak, setWrongStreak] = useState(0);
   const [hintOn, setHintOn] = useState(false);
+  // P2-3: замок ответа как state — попадает в aria-disabled вариантов
+  // (answerLockRef сам по себе в DOM скринридеру не виден).
+  const [locked, setLocked] = useState(false);
   // Слово на угаданную букву — эмодзи-бейдж + озвучка «ка — Кот!» (задача 3)
   const [correctWord, setCorrectWord] = useState<WordEntry | null>(null);
+  // P2-4: текст анонса для скринридеров + счётчик (key региона) — одинаковый
+  // анонс подряд («Попробуй ещё» дважды) обязан перечитаться.
+  const [liveMsg, setLiveMsg] = useState({ n: 0, text: '' });
 
   // ─── ВИДЕО-РЕАКЦИИ (кружок над кнопкой при ответе) ─────
   const [reactionVideo, setReactionVideo] = useState<{
@@ -253,6 +266,7 @@ export default function GameScreen() {
           wrongTimerRef.current = null;
         }
         answerLockRef.current = false;
+        setLocked(false); // aria-disabled вариантов снимаем вместе с ref-замком
         setPressedRight(null);
         setPressedWrong(null);
         setCorrectWord(null);
@@ -270,6 +284,14 @@ export default function GameScreen() {
       };
     }, [generateRound]),
   );
+
+  /** P2-4: анонс результата для VoiceOver/TalkBack. RNW 0.86: announceForAccessibility
+   * — noop на вебе (node_modules/react-native-web …/AccessibilityInfo:79), поэтому
+   * рядом в DOM живёт скрытый aria-live регион (см. srLive в JSX). */
+  const announce = (text: string) => {
+    setLiveMsg((m) => ({ n: m.n + 1, text }));
+    AccessibilityInfo.announceForAccessibility(text);
+  };
 
   const speakTask = useCallback(
     (letter: string) => {
@@ -372,6 +394,7 @@ export default function GameScreen() {
     // Один тап на раунд (см. answerLockRef): второй тап игнорируется.
     if (answerLockRef.current) return;
     answerLockRef.current = true;
+    setLocked(true); // P2-3: aria-disabled вариантов видит скринридер
 
     if (letter === round.target) {
       setPressedRight(letter);
@@ -385,12 +408,21 @@ export default function GameScreen() {
       const newStreak = streak + 1;
       setStreak(newStreak);
       setScore((s) => s + 1);
+      // P2-4: анонс результата скринридеру (веб — скрытый aria-live регион)
+      announce(
+        newStreak === 5
+          ? `Правильно, буква ${letter}, +1 звезда!`
+          : newStreak === 10
+            ? `Правильно, буква ${letter}, ещё звезда!`
+            : `Правильно, буква ${letter}`,
+      );
 
       // Новый раунд ставим до await ниже: даже если сохранение звёзд/рекорда
       // упадёт, раунд обязан смениться и снять блокировку ответа.
       const roundTimer = setTimeout(() => {
         roundTimerRef.current = null;
         answerLockRef.current = false;
+        setLocked(false); // P2-3: синхронно с ref-замком
         setPressedRight(null);
         setCorrectWord(null);
         setWrongStreak(0); // новый раунд — счётчик ошибок чистим (задача 9)
@@ -495,6 +527,8 @@ export default function GameScreen() {
       stopLetterSound();
       stopWordSound();
       stopActionSound();
+      // P2-4: анонс результата скринридеру (веб — скрытый aria-live регион)
+      announce('Попробуй ещё');
       void playActionSound('poprobuiwshe').then((played) => {
         if (!played) reportMissingVoice('action', 'poprobuiwshe');
       });
@@ -520,6 +554,7 @@ export default function GameScreen() {
       }, 700);
       // Ошибка раунд не меняет — следующую попытку разрешаем сразу
       answerLockRef.current = false;
+      setLocked(false); // P2-3: синхронно с ref-замком
     }
   };
 
@@ -652,6 +687,12 @@ export default function GameScreen() {
               },
             ]}
             onPress={repeatTask}
+            // P2-6: у кнопки не было role/label — скринридер молчал.
+            accessibilityRole="button"
+            accessibilityLabel="Повторить задание"
+            // P2-6: визуально кнопка ~38 px высотой — тап-зону добираем до ≥44
+            // по вертикали (паттерн MusicButton), визуал не растём.
+            hitSlop={{ top: 8, bottom: 8 }}
           >
             <Text style={{ fontSize: repeatIconSize, marginRight: r.s(5) }}>🔊</Text>
             <Text
@@ -696,6 +737,7 @@ export default function GameScreen() {
                 index={index}
                 isWrong={pressedWrong === letter}
                 isRight={pressedRight === letter}
+                locked={locked}
                 size={buttonSize}
                 font={buttonFont}
                 gap={optionsGap}
@@ -764,6 +806,13 @@ export default function GameScreen() {
             </Animated.View>
           </View>
         )}
+
+        {/* P2-4: скрытый живой регион для скринридеров. RNW 0.86 —
+            announceForAccessibility на вебе noop, анонс обязан быть в DOM
+            (aria-live транслируется RNW в атрибут — createDOMProps). */}
+        <View style={styles.srLive} aria-live="polite">
+          <Text key={liveMsg.n}>{liveMsg.text}</Text>
+        </View>
       </SafeAreaView>
     </ScreenBackground>
   );
@@ -796,6 +845,15 @@ const styles = StyleSheet.create({
     ...SIZES.shadowSm,
   },
   hint: { color: APP_THEME.textSecondary },
+
+  // P2-4: скринридер-регион — визуально скрыт, в accessibility-дереве живёт
+  srLive: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    opacity: 0,
+    overflow: 'hidden',
+  },
 
   optionsRow: {
     flex: 1,

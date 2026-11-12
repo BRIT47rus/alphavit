@@ -83,6 +83,7 @@ function AnimatedOptionButton({
   index,
   isWrong,
   isRight,
+  locked,
   size,
   font,
   gap,
@@ -96,6 +97,8 @@ function AnimatedOptionButton({
   index: number;
   isWrong: boolean;
   isRight: boolean;
+  /** P2-3: замок ответа — попадает в aria-disabled (state, не ref). */
+  locked: boolean;
   size: number;
   font: number;
   gap: number;
@@ -217,6 +220,11 @@ function AnimatedOptionButton({
       activeOpacity={0.7}
       accessibilityRole="button"
       accessibilityLabel={`Буква ${letter}`}
+      /* P2-3: RNW 0.86 не транслирует объект accessibilityState в DOM
+         (образец study 1677f07) — прямые aria-* для веба, объект для натива. */
+      aria-disabled={locked}
+      aria-selected={isRight}
+      accessibilityState={{ disabled: locked, selected: isRight }}
     >
       <Animated.View style={[styles.optionButtonBase, animStyle]}>
         <Text style={[styles.optionText, { fontSize: font }]}>{letter}</Text>
