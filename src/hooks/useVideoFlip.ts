@@ -106,6 +106,8 @@ export function useVideoFlip(reduceMotion: boolean) {
     [flipValues, flipBack, reduceMotion],
   );
 
+  const isPendingVideo = useCallback((letter: string) => pendingVideoRef.current === letter, []);
+
   const handleExpandVideo = useCallback((letter: string) => {
     setExpandedLetter(letter);
   }, []);
@@ -132,7 +134,7 @@ export function useVideoFlip(reduceMotion: boolean) {
   }, []);
 
   return {
-    pendingVideoRef,
+    isPendingVideo,
     playingLetter,
     expandedLetter,
     flipValues,

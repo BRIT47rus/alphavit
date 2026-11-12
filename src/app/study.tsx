@@ -9,7 +9,7 @@ import { useFocusEffect } from 'expo-router';
 import { useVideoPlayer } from 'expo-video';
 import VideoWithPoster from '../components/video/VideoWithPoster';
 import { posterForLetter, EVENT_POSTERS } from '../utils/videoPosters';
-import { hitSlopFor, useResponsive } from '../utils/responsive';
+import { useResponsive } from '../utils/responsive';
 import { SCREEN_STYLES, SIZES } from '../utils/sharedStyles';
 import { playSfx, refreshSoundSettings, stopLetterSound, stopWordSound, playActionSound, stopActionSound, stopRhymeSound } from '../utils/sounds';
 import { preloadForRoute } from '../utils/mediaPreloader';
@@ -22,16 +22,12 @@ import { useStudyProgress } from '../hooks/useStudyProgress';
 import { useLetterSpeech } from '../hooks/useLetterSpeech';
 import { useVideoFlip } from '../hooks/useVideoFlip';
 import { useRhymeModal } from '../hooks/useRhymeModal';
-import { reportMissingVoice, saveJson } from '../utils/studyHelpers';
-import {
-  ALPHABET,
-  LETTER_VARIANTS,
-  VIDEO_MAP,
-  VOWELS,
-} from '../data/alphabet';
+import { useStudyGrid, VOWEL_SET } from '../hooks/useStudyGrid';
+import { MIN_TAP, reportMissingVoice, saveJson } from '../utils/studyHelpers';
+import { ALPHABET, LETTER_VARIANTS, VIDEO_MAP } from '../data/alphabet';
 import LetterCell from '../components/study/LetterCell';
-import DisplayCard, { type DisplayCardHandle, type DisplayCardSizes } from '../components/study/DisplayCard';
-import FilterBar, { type FilterKey } from '../components/study/FilterBar';
+import DisplayCard, { type DisplayCardHandle } from '../components/study/DisplayCard';
+import FilterBar from '../components/study/FilterBar';
 import RhymeModal from '../components/study/RhymeModal';
 import ExpandedVideo from '../components/study/ExpandedVideo';
 import FirstUseHint from '../components/study/FirstUseHint';
@@ -48,7 +44,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import {
   Animated as RNAnimated,
-  type LayoutChangeEvent,
   SafeAreaView,
   StyleSheet,
   Text,
@@ -58,16 +53,10 @@ import {
 
 const SPARKS_COUNT = 6;
 const HINT_KEY = '@alphabet_hints_shown';
-const MIN_TAP = 44;
-/** Волна D: клеток на странице пагинации «Азбуки» — 12+12+9 при «Все»
- * (решение владельца 2026-11-10; см. docs/responsive-wave-D-2026-11-10.md). */
-const GRID_PAGE_SIZE = 12;
 const HINT_LETTER_DELAY = 600;
 const HINT_DURATION = 3500;
 const HINT_HALF = 24;
 const HINT_OFFSET = 64;
-const VOWEL_SET = new Set(VOWELS);
-
 // Приветственное видео-иконка (кружок в левом верхнем углу)
 const WELCOME_VIDEO = require('../../assets/images/events/hello-video.mp4');
 
@@ -86,196 +75,42 @@ export default function StudyScreen() {
   const reduceMotion = useReduceMotion();
   const { schedule } = useTimers();
 
-  // ─── ФИЛЬТР ───────────────────────────────────────────
-  // Объявлен до расчёта сетки: число рядов и размер ячейки зависят от того,
-  // сколько букв реально показываем (иначе под фильтром «Гласные» сетка
-  // считалась по 33 буквам и ячейки оставались мелкими).
-  const [filterType, setFilterType] = useState<FilterKey>('all');
-  const filteredAlphabet = useMemo(
-    () =>
-      ALPHABET.filter((letter) => {
-        if (filterType === 'vowels') return VOWEL_SET.has(letter);
-        if (filterType === 'consonants') return !VOWEL_SET.has(letter);
-        return true;
-      }),
-    [filterType],
-  );
-
-  // ─── ПАГИНАЦИЯ СЕТКИ (волна D, решение владельца 2026-11-10) ───
-  // На мобильном телефоне 33 клетки на 320–430 px высоты дают ячейки
-  // 22–25 px с буквами 9–13 px (аудит P1-5) — нечитаемо для 2–7 лет.
-  // Решение: страницы по 12 клеток (12+12+9 при фильтре «Все») с крупными
-  // стрелками ‹ › и точками; планшеты/десктоп показывают все 33 как раньше.
-  const paginateGrid = r.isMobilePhone;
-  const [gridPage, setGridPage] = useState(0);
-  const gridPageCount = paginateGrid
-    ? Math.ceil(filteredAlphabet.length / GRID_PAGE_SIZE)
-    : 1;
-  const safeGridPage = Math.min(gridPage, gridPageCount - 1);
-  const pagedAlphabet = useMemo(
-    () =>
-      paginateGrid
-        ? filteredAlphabet.slice(
-            safeGridPage * GRID_PAGE_SIZE,
-            (safeGridPage + 1) * GRID_PAGE_SIZE,
-          )
-        : filteredAlphabet,
-    [paginateGrid, filteredAlphabet, safeGridPage],
-  );
-
-  // ─── РАЗМЕРЫ ──────────────────────────────────────────
-  const baseTopBarH = r.s(r.isSmall ? 44 : 52);
-  const paddingH = r.padding;
-  // Низкий экран (телефон в landscape, маленькое окно браузера или iframe):
-  // на 360 px высоты шапка, отступы и баннер съедают почти всё, и на сетку
-  // остаётся ~90 px — ячейки превращаются в точки (замер 568×320: 6 px при
-  // pitch 16). В этом режиме убираем «воздух»: вертикальные отступы шапки,
-  // нижний отступ контента и веб-запас. Смысл и размеры кнопок не меняются.
-  const tightH = r.height < 370;
-  const paddingV = tightH ? r.s(4) : r.padding / 2;
-  const contentMaxW = r.contentMaxWidth;
-  const contentW = Math.min(r.width, contentMaxW);
-
-  // ─── HEADER BLOCK (замеры) ────────────────────────────
-  // Высоты FilterBar и блока кнопок — единственный источник правды; они
-  // приходят из onLayout. Дефолты нужны только до первого замера (один
-  // кадр), иначе gridH считался бы «без шапки» и сетка наезжала на кнопки.
-  const filterBarRef = useRef<View>(null);
-  const controlsRef = useRef<View>(null);
-  const filterBarHRef = useRef(0);
-  const controlsHRef = useRef(0);
-  const [, bumpHeaderLayout] = useState(0);
-  // Реальный размер колонки букв (onLayout): сетка считается по нему, а не по
-  // формуле от высоты окна — формула не знала точную высоту шапки и футера.
-  const [gridBox, setGridBox] = useState<{ w: number; h: number } | null>(null);
-  const handleGridBoxLayout = useCallback((e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    setGridBox((prev) =>
-      prev && Math.abs(prev.w - width) < 0.5 && Math.abs(prev.h - height) < 0.5
-        ? prev
-        : { w: width, h: height },
-    );
-  }, []);
-
-  // Кнопки прижаты к topBar (решение владельца 2026-11-11): верхнего отступа нет
-  const headerPadBottom = tightH ? 0 : r.s(4);
-  // Планшет/телефон: фильтр и кнопки управления и MusicButton меньше (< 1024 px)
-  const compactControls = r.width < 1024;
-  // Фильтр живёт в строке топбара (рядом с BackButton/MusicButton): высота
-  // топбара подстраивается под замер фильтра, сетка вычитает фактическую.
-  const filterBarH = filterBarHRef.current || r.s(r.isSmall ? 40 : 48);
-  const controlsH = controlsHRef.current || r.s(r.isSmall ? 48 : 56);
-  const topBarH = Math.max(baseTopBarH, filterBarH + r.s(6));
-  const headerBlockH = controlsH + headerPadBottom;
-
-  const gap = r.isWeb ? 10 : r.isSmall ? 2 : r.s(3);
-
-  const cardRatio = paginateGrid ? 0.2 : r.isWeb ? 0.3 : 0.25;
-  const gridRatio = 1 - cardRatio;
-  const gapBetweenCols = r.s(14);
-  const rightColW = (contentW - paddingH * 2) * gridRatio - gapBetweenCols;
-
-  const bannerHeight = r.isWeb && !r.isMobilePhone ? 56 : 0;
-  // Веб-запас 24 px — страховка от скролла на обычных экранах; на низком
-  // экране он сам становится причиной сжатой сетки, поэтому снимается.
-  const webSlack = r.isWeb && !tightH ? 24 : 0;
-  // Стрелки-точки пагинации (волна D): высота резервируется у сетки;
-  // сами стрелки — 44 px высоты (тап-зона)
-  // Пагинация — отдельная строка у самого низа экрана (отступ как у шапки);
-  // её высота вычитается здесь один раз, fitGrid её не трогает.
-  const pagerH = paginateGrid ? 44 + SIZES.paddingSm : 0;
-  const gridH = Math.max(
-    0,
-    r.height -
-      topBarH -
-      headerBlockH -
-      paddingV * 2 -
-      bannerHeight -
-      webSlack -
-      pagerH -
-      r.s(8),
-  );
-
-  // Волна D: на телефоне считаем по СТРАНИЦЕ (12 клеток), а не по всем 33.
-  // Клетки квадратные (решение владельца 2026-11-12). Перебираем число колонок
-  // и берём вариант с самой крупной клеткой; остаток места делится поровну
-  // (сетка центрируется). Ширина/высота — из реального замера колонки.
-  // Планшет/десктоп: карточка не растягивается на всю высоту — по пропорции
-  // картинки (≈ 1 : 2.4 по ширине колонки). Блок «карточка + буквы» центрируется
-  // по экрану (решение владельца 2026-11-12), поэтому ширина сетки — по содержимому.
-  const cardColW = Math.max(1, (contentW - paddingH * 2) * cardRatio - gapBetweenCols);
-  const areaW = paginateGrid
-    ? gridBox?.w ?? rightColW
-    : Math.max(1, contentW - paddingH * 2 - cardColW - gapBetweenCols);
-  const areaH = gridBox?.h ?? gridH;
-  const fitGrid = (perRow: number) => {
-    const rowCount = Math.ceil(pagedAlphabet.length / perRow);
-    const cellW = (areaW - perRow * gap) / perRow;
-    const cellH = (areaH - rowCount * gap) / rowCount;
-    return { perRow, rows: rowCount, size: Math.min(cellW, cellH) };
-  };
-  // Берём максимально много колонок, пока клетка не меньше 95% от лучшей:
-  // если места хватает — колонка (и ряд) добавляется сама, буквы почти не
-  // уменьшаются. Иначе решает самая крупная клетка.
-  // Телефон: не больше 2 рядов на страницу (решение владельца 2026-11-12) —
-  // иначе на узком экране (SE) ряды не влезают по высоте и буквы обрезаются.
-  const minPerRow = paginateGrid ? Math.max(1, Math.ceil(pagedAlphabet.length / 2)) : 1;
-  const candidates = Array.from(
-    { length: Math.max(1, Math.min(pagedAlphabet.length, 13) - minPerRow + 1) },
-    (_, i) => fitGrid(minPerRow + i),
-  );
-  const bestSize = Math.max(...candidates.map((c) => c.size));
-  const gridFit = candidates.reduce(
-    (pick, c) => (c.size >= bestSize * 0.95 ? c : pick),
-    candidates[0],
-  );
-  const lettersPerRow = gridFit.perRow;
-
-  // P2-6 (2026-11-12): потолок клетки на десктопе 150 → 200 — на 1920×1080
-  // и выше сетка 33 букв использовала место не полностью.
-  const maxCellSize = r.isWeb ? 200 : r.isTablet ? 100 : 999;
-  // Если места меньше, клетку уменьшаем (иначе буквы обрежутся), а тап-зону
-  // добирает hitSlop до MIN_TAP.
-  const cellSize = Math.max(1, Math.min(Math.floor(gridFit.size), maxCellSize));
-  const cellWidth = cellSize;
-  const cellHeight = cellSize;
-
-  const cellFont = Math.floor(cellSize * 0.55);
-  const cellRadius = cellSize * 0.28;
-  // Тап-зону добираем до MIN_TAP, но не дальше половины зазора: иначе на
-  // тесном экране зона залезает на соседнюю букву (см. hitSlopFor).
-  const hitSlop = hitSlopFor(cellSize, gap, MIN_TAP);
-  const sparkSize = Math.max(8, Math.floor(cellSize * 0.18));
-  const sparkTravel = cellSize * 0.9;
-
-  const bigLetterSize = r.isWeb
-    ? Math.min(Math.floor(contentW * 0.09), 120)
-    : r.s(r.isSmall ? 50 : r.isTablet ? 90 : 70);
-  const bigWordSize = r.isWeb
-    ? Math.min(Math.floor(contentW * 0.026), 32)
-    : r.s(r.isSmall ? 16 : r.isTablet ? 26 : 22);
-  const emojiSize = r.isWeb
-    ? Math.min(Math.floor(contentW * 0.2), 240)
-    : r.s(r.isSmall ? 90 : r.isTablet ? 160 : 130);
-
-  // Телефон: карточка — по высоте всей области. Буква, слово и картинка
-  // ограничены высотой, иначе точки-счётчик внизу обрезаются (баг 2026-11-12).
-  const cardBoxH = gridH + pagerH;
-  const fitEmoji = paginateGrid ? Math.min(emojiSize, Math.floor(cardBoxH * 0.42)) : emojiSize;
-  const fitLetter = paginateGrid ? Math.min(bigLetterSize, Math.floor(cardBoxH * 0.22)) : bigLetterSize;
-  const fitWord = paginateGrid ? Math.min(bigWordSize, Math.floor(cardBoxH * 0.06)) : bigWordSize;
-  const cardFixedH = paginateGrid ? 0 : Math.min(areaH, Math.round(cardColW * 2.4));
-
-  const cardSizes: DisplayCardSizes = {
-    flex: cardRatio,
-    marginRight: gapBetweenCols,
-    borderWidth: 2,
-    emoji: fitEmoji,
-    bigLetter: fitLetter,
-    bigWord: fitWord,
-    dot: r.s(r.isSmall ? 6 : 8),
-    dotGap: r.s(6),
-  };
+  const {
+    filterType,
+    changeFilter,
+    setGridPage,
+    paginateGrid,
+    gridPageCount,
+    safeGridPage,
+    pagedAlphabet,
+    filterBarRef,
+    controlsRef,
+    handleFilterBarLayout,
+    handleControlsLayout,
+    handleGridBoxLayout,
+    topBarH,
+    headerPadBottom,
+    compactControls,
+    paddingH,
+    paddingV,
+    contentMaxW,
+    gap,
+    cardRatio,
+    gridRatio,
+    gapBetweenCols,
+    bannerHeight,
+    cardColW,
+    cardFixedH,
+    cardSizes,
+    lettersPerRow,
+    cellWidth,
+    cellHeight,
+    cellFont,
+    cellRadius,
+    hitSlop,
+    sparkSize,
+    sparkTravel,
+  } = useStudyGrid(r);
 
   const expandedSize = Math.min(r.width, r.height) * 0.72;
   const expandedRadius = r.s(24);
@@ -311,7 +146,7 @@ export default function StudyScreen() {
   const variantIndicesRef = useRef<Record<string, number>>({});
 
   const {
-    pendingVideoRef,
+    isPendingVideo,
     playingLetter,
     expandedLetter,
     flipValues,
@@ -580,7 +415,7 @@ export default function StudyScreen() {
       hideWelcome();
       const hasVideo = !!VIDEO_MAP[letter];
 
-      if (hasVideo && pendingVideoRef.current === letter) {
+      if (hasVideo && isPendingVideo(letter)) {
         playSfx('click');
         handleExpandVideo(letter);
         return;
@@ -603,7 +438,7 @@ export default function StudyScreen() {
       flipToLetter(letter, hasVideo);
       if (hasVideo) {
         schedule(() => {
-          if (pendingVideoRef.current === letter) showLetterHintOnce(letter);
+          if (isPendingVideo(letter)) showLetterHintOnce(letter);
         }, HINT_LETTER_DELAY);
       }
     },
@@ -615,6 +450,7 @@ export default function StudyScreen() {
       celebrate,
       flipToLetter,
       handleExpandVideo,
+      isPendingVideo,
       showLetterHintOnce,
       hideWelcome,
     ],
@@ -703,26 +539,6 @@ export default function StudyScreen() {
     cellLayoutsRef.current.set(letter, layout);
   }, []);
 
-  // Замеры header'а: высоты держим в ref, одним setState-«толчком» просим
-  // пересчитать gridH (без этого сетка жила бы по дефолтам до следующего
-  // постороннего ререндера).
-  const setHeaderHeight = useCallback((target: 'filter' | 'controls', height: number) => {
-    const ref = target === 'filter' ? filterBarHRef : controlsHRef;
-    if (Math.abs(ref.current - height) < 0.5) return;
-    ref.current = height;
-    bumpHeaderLayout((v) => v + 1);
-  }, []);
-
-  const handleFilterBarLayout = useCallback(
-    (e: LayoutChangeEvent) => setHeaderHeight('filter', e.nativeEvent.layout.height),
-    [setHeaderHeight],
-  );
-
-  const handleControlsLayout = useCallback(
-    (e: LayoutChangeEvent) => setHeaderHeight('controls', e.nativeEvent.layout.height),
-    [setHeaderHeight],
-  );
-
   // Проп onLayout у DisplayCard обязательный; замеры карточки не нужны.
   const handleCardLayout = useCallback(() => {}, []);
 
@@ -773,10 +589,7 @@ export default function StudyScreen() {
                   value={filterType}
                   onChange={(key) => {
                     hideWelcome();
-                    // Волна D: смена фильтра — всегда первая страница (старая
-                    // «страница 2» при «Гласные» могла остаться несуществующей)
-                    setGridPage(0);
-                    setFilterType(key);
+                    changeFilter(key);
                     // P2-1 (2026-11-12): если выбранной буквы нет в новом
                     // наборе — сбрасываем выбор, иначе карточка показывает
                     // букву, которой нет в сетке. Голос прошлой буквы гасим
