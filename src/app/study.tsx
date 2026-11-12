@@ -1037,6 +1037,23 @@ export default function StudyScreen() {
                     // «страница 2» при «Гласные» могла остаться несуществующей)
                     setGridPage(0);
                     setFilterType(key);
+                    // P2-1 (2026-11-12): если выбранной буквы нет в новом
+                    // наборе — сбрасываем выбор, иначе карточка показывает
+                    // букву, которой нет в сетке. Голос прошлой буквы гасим
+                    // (seq + TTS/слово + запись буквы), чтобы он не
+                    // «договаривал» после сброса.
+                    const letter = activeLetterRef.current;
+                    if (
+                      letter &&
+                      (key === 'vowels'
+                        ? !VOWEL_SET.has(letter)
+                        : key === 'consonants' && VOWEL_SET.has(letter))
+                    ) {
+                      cancelPendingWordSpeak();
+                      stopLetterSound();
+                      activeLetterRef.current = null;
+                      setActiveLetter(null);
+                    }
                   }}
                   paddingH={0}
                   reduceMotion={reduceMotion}
