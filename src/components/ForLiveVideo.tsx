@@ -9,7 +9,7 @@
 // источника (useReleasingSharedObject внутри expo-video), поэтому
 // ручной player.remove() не нужен и не вызывается.
 // ─────────────────────────────────────────────────────────
-import { type ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { useVideoPlayer, VideoView, type VideoContentFit } from 'expo-video';
 import { getForLiveVideo } from '../utils/forLiveVideos';
@@ -65,8 +65,19 @@ function ForLiveVideoPlayer({
   const player = useVideoPlayer(source, (p) => {
     p.loop = true;
     p.muted = true;
-    p.play();
   });
+
+  // play() в 100 мс-эффекте — паттерн welcome/реакций (match3/game): на web
+  // play() из setup, до готовности <video>, теряется. Стартуем после монтажа.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try {
+        player.play();
+      } catch {}
+    }, 100);
+    return () => clearTimeout(t);
+  }, [player]);
+
   return (
     <View style={style} pointerEvents="none" accessibilityLabel={accessibilityLabel}>
       <VideoView
