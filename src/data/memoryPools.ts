@@ -67,7 +67,7 @@ export const EMOJI_POOL: PoolEntry[] = [
   { value: '🚕', word: 'ТАКСИ', syllables: ['ТАК', 'СИ'] },
   { value: '✈️', word: 'САМОЛЁТ', syllables: ['СА', 'МО', 'ЛЁТ'] },
   { value: '🚀', word: 'РАКЕТА', syllables: ['РА', 'КЕ', 'ТА'] },
-  { value: '🚂', word: 'ПАРАВОЗ', syllables: ['ПА', 'РА', 'ВОЗ'] },
+  { value: '🚂', word: 'ПАРОВОЗ', syllables: ['ПА', 'РО', 'ВОЗ'] },
   { value: '⛵', word: 'ПАРУСНИК', syllables: ['ПА', 'РУС', 'НИК'] },
   { value: '🚁', word: 'ВЕРТОЛЁТ', syllables: ['ВЕР', 'ТО', 'ЛЁТ'] },
   { value: '🏍️', word: 'МОТОЦИКЛ', syllables: ['МО', 'ТО', 'ЦИКЛ'] },
