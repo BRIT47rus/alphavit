@@ -230,8 +230,12 @@ export default function StudyScreen() {
   // Берём максимально много колонок, пока клетка не меньше 95% от лучшей:
   // если места хватает — колонка (и ряд) добавляется сама, буквы почти не
   // уменьшаются. Иначе решает самая крупная клетка.
-  const candidates = Array.from({ length: Math.min(pagedAlphabet.length, 13) }, (_, i) =>
-    fitGrid(i + 1),
+  // Телефон: не больше 2 рядов на страницу (решение владельца 2026-11-12) —
+  // иначе на узком экране (SE) ряды не влезают по высоте и буквы обрезаются.
+  const minPerRow = paginateGrid ? Math.max(1, Math.ceil(pagedAlphabet.length / 2)) : 1;
+  const candidates = Array.from(
+    { length: Math.max(1, Math.min(pagedAlphabet.length, 13) - minPerRow + 1) },
+    (_, i) => fitGrid(minPerRow + i),
   );
   const bestSize = Math.max(...candidates.map((c) => c.size));
   const gridFit = candidates.reduce(
@@ -1137,7 +1141,18 @@ export default function StudyScreen() {
               </View>
 
               <View onLayout={handleGridBoxLayout} style={[styles.lettersColumn, { flex: gridRatio }]}>
-                <View ref={gridRef} style={styles.grid}>
+                {/* Явный размер сетки: она центрируется по колонке (горизонталь и
+                    вертикаль), а не прижимается к левому краю. */}
+                <View
+                  ref={gridRef}
+                  style={[
+                    styles.grid,
+                    {
+                      width: lettersPerRow * (cellWidth + gap),
+                      height: Math.ceil(pagedAlphabet.length / lettersPerRow) * (cellHeight + gap),
+                    },
+                  ]}
+                >
                   {pagedAlphabet.map((letter, index) => {
                     const hasVideo = !!VIDEO_MAP[letter];
                     const isActive = activeLetter === letter;
