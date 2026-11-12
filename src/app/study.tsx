@@ -1,16 +1,14 @@
 import { Speech } from '../utils/speech';
 import AdBanner from '../components/AdBanner';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { useVideoPlayer } from 'expo-video';
 import VideoWithPoster from '../components/video/VideoWithPoster';
 import { posterForLetter, EVENT_POSTERS } from '../utils/videoPosters';
 import { useResponsive } from '../utils/responsive';
-import { SCREEN_STYLES, SIZES } from '../utils/sharedStyles';
+import { SIZES } from '../utils/sharedStyles';
 import { playSfx, refreshSoundSettings, stopLetterSound, stopWordSound, playActionSound, stopActionSound, stopRhymeSound } from '../utils/sounds';
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { APP_THEME } from '../utils/theme';
@@ -24,7 +22,7 @@ import { useRhymeModal } from '../hooks/useRhymeModal';
 import { useStudyGrid, VOWEL_SET } from '../hooks/useStudyGrid';
 import { useCardTapQueue } from '../hooks/useCardTapQueue';
 import { useSparkNotes } from '../hooks/useSparkNotes';
-import { MIN_TAP, reportMissingVoice, saveJson } from '../utils/studyHelpers';
+import { MIN_TAP, reportMissingVoice } from '../utils/studyHelpers';
 import { ALPHABET, LETTER_VARIANTS, VIDEO_MAP } from '../data/alphabet';
 import LetterCell from '../components/study/LetterCell';
 import DisplayCard, { type DisplayCardHandle } from '../components/study/DisplayCard';
@@ -33,14 +31,14 @@ import RhymeModal from '../components/study/RhymeModal';
 import ExpandedVideo from '../components/study/ExpandedVideo';
 import FirstUseHint from '../components/study/FirstUseHint';
 import Confetti from '../components/study/Confetti';
-import type { BoxLayout } from '../components/study/types';
+import { styles } from '../components/study/studyStyles';
+import { useWelcomeVideo } from '../hooks/useWelcomeVideo';
+import { useLetterHint } from '../hooks/useLetterHint';
 
 import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
-  withDelay,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import {
@@ -51,23 +49,7 @@ import {
   View,
 } from 'react-native';
 
-const HINT_KEY = '@alphabet_hints_shown';
 const HINT_LETTER_DELAY = 600;
-const HINT_DURATION = 3500;
-const HINT_HALF = 24;
-const HINT_OFFSET = 64;
-// Приветственное видео-иконка (кружок в левом верхнем углу)
-const WELCOME_VIDEO = require('../../assets/images/events/hello-video.mp4');
-
-type HintFlags = { letter: boolean };
-type Pos = { left: number; top: number };
-
-function measure(node: View | null): Promise<BoxLayout | null> {
-  return new Promise((resolve) => {
-    if (!node) return resolve(null);
-    node.measureInWindow((x, y, width, height) => resolve({ x, y, width, height }));
-  });
-}
 
 export default function StudyScreen() {
   const r = useResponsive();
@@ -116,13 +98,8 @@ export default function StudyScreen() {
   const closeBtnSize = r.s(48);
 
   // ─── СОСТОЯНИЕ ────────────────────────────────────────
-  const rootRef = useRef<View>(null);
   const cardRef = useRef<DisplayCardHandle>(null);
   const cardWrapRef = useRef<View>(null);
-  const gridRef = useRef<View>(null);
-  const cellNodesRef = useRef(new Map<string, View | null>());
-  const cellLayoutsRef = useRef(new Map<string, BoxLayout>());
-  const hintsRef = useRef<HintFlags>({ letter: false });
 
   const [activeLetter, setActiveLetter] = useState<string | null>(null);
   const activeLetterRef = useRef<string | null>(null);
@@ -161,13 +138,6 @@ export default function StudyScreen() {
     clearRhymeTimers,
   } = useRhymeModal();
 
-  const [hintsLoaded, setHintsLoaded] = useState(false);
-  const [letterHint, setLetterHint] = useState<Pos | null>(null);
-  const [letterHintVisible, setLetterHintVisible] = useState(false);
-  // Размер экрана на момент замера подсказки: после поворота/ресайза координаты
-  // (measureInWindow) устаревают, и 👇 висел бы не над тем элементом.
-  const [hintScreen, setHintScreen] = useState({ w: 0, h: 0 });
-
   const [bgGlowColor, setBgGlowColor] = useState<string>(APP_THEME.accentBlue);
   const bgGlow = useSharedValue(0); // 0..1
 
@@ -177,45 +147,16 @@ export default function StudyScreen() {
 
   const [confettiKey, setConfettiKey] = useState(0);
 
-  // ─── ПРИВЕТСТВЕННОЕ ВИДЕО ──────────────────────────────
-  const [welcomeVisible, setWelcomeVisible] = useState(true);
-  const welcomeOpacity = useSharedValue(0);
-  const welcomeScale = useSharedValue(0.8);
-  const welcomeHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
   const { sparks, fireSparks } = useSparkNotes(schedule, reduceMotion);
 
-  // ─── ВИДЕО ────────────────────────────────────────────
-  // reduceMotion: декоративное welcome-видео не монтируется (как wink в trace-letter) —
-  // постер и«дыры» здесь не нужны: кружок просто не рисуется
-  const showWelcomeVideo = welcomeVisible && !reduceMotion;
-  const welcomePlayer = useVideoPlayer(showWelcomeVideo ? WELCOME_VIDEO : null, (p) => {
-    p.loop = true;
-    p.muted = true;
-  });
-
-  // useVideoPlayer пересоздаёт плеер при смене источника (новый объект на каждую
-  // видео-букву и на скрытие welcome). Если держать плееры в deps useFocusEffect,
-  // его cleanup срабатывает на каждом таком пересоздании — а cleanup глушит речь
-  // (Speech.stop()), и озвучка буквы обрывалась через кадр после тапа.
-  // Поэтому доступ к плееру из focus-эффекта — только через ref.
-  const welcomePlayerRef = useRef(welcomePlayer);
-  welcomePlayerRef.current = welcomePlayer;
-
-  // Автоскрытие приветственного видео
-  const hideWelcome = useCallback(() => {
-    setWelcomeVisible((prev) => {
-      if (!prev) return prev;
-      if (welcomeHideTimerRef.current) {
-        clearTimeout(welcomeHideTimerRef.current);
-        welcomeHideTimerRef.current = null;
-      }
-      try {
-        welcomePlayer?.pause();
-      } catch {}
-      return false;
-    });
-  }, [welcomePlayer]);
+  const {
+    hideWelcome,
+    showWelcomeVideo,
+    welcomePlayer,
+    welcomeAnimStyle,
+    resetWelcome,
+    stopWelcome,
+  } = useWelcomeVideo(reduceMotion);
 
   const {
     variantIndices,
@@ -234,58 +175,6 @@ export default function StudyScreen() {
     },
   });
 
-  // Анимация приветственного видео: появление через 300мс, автоскрытие через 6с
-  useEffect(() => {
-    if (!welcomeVisible) return;
-
-    if (reduceMotion) {
-      // Без анимации — сразу показываем
-      welcomeOpacity.value = 1;
-      welcomeScale.value = 1;
-    } else {
-      welcomeOpacity.value = withDelay(300, withTiming(1, { duration: 400 }));
-      welcomeScale.value = withDelay(
-        300,
-        withSpring(1, { damping: 12, stiffness: 140 }),
-      );
-    }
-
-    const timer = setTimeout(() => {
-      hideWelcome();
-    }, 6300); // 300ms задержка + 6000ms показ
-
-    welcomeHideTimerRef.current = timer;
-    return () => clearTimeout(timer);
-  }, [welcomeVisible, hideWelcome, welcomeOpacity, welcomeScale, reduceMotion]);
-
-  const welcomeAnimStyle = useAnimatedStyle(() => ({
-    opacity: welcomeOpacity.value,
-    transform: [{ scale: welcomeScale.value }],
-  }));
-
-  // useVideoPlayer только создаёт плеер — автоплея нет, и без play() в кружке
-  // висел статичный первый кадр ролика.
-  useEffect(() => {
-    if (!welcomeVisible || !welcomePlayer) return;
-    const t = setTimeout(() => {
-      try {
-        welcomePlayer.play();
-      } catch {}
-    }, 100);
-    return () => clearTimeout(t);
-  }, [welcomeVisible, welcomePlayer]);
-
-  // ─── ЗАГРУЗКА ПОДСКАЗОК ───────────────────────────────
-  useEffect(() => {
-    (async () => {
-      try {
-        const raw = await AsyncStorage.getItem(HINT_KEY);
-        if (raw) hintsRef.current = { ...hintsRef.current, ...JSON.parse(raw) };
-      } catch {}
-      setHintsLoaded(true);
-    })();
-  }, []);
-
   // ─── ФОКУС И УХОД С ЭКРАНА ────────────────────────────
   useFocusEffect(
     useCallback(() => {
@@ -296,9 +185,7 @@ export default function StudyScreen() {
       resumePendingVideo();
       // Cleanup скрывает приветствие при уходе — значит, при возврате его надо
       // показать заново вместе с анимацией появления.
-      setWelcomeVisible(true);
-      welcomeOpacity.value = 0;
-      welcomeScale.value = 0.8;
+      resetWelcome();
       return () => {
         Speech.stop();
         cancelPendingWordSpeak();
@@ -308,18 +195,11 @@ export default function StudyScreen() {
         stopRhymeSound();
         clearRhymeTimers();
         pauseVideos();
-        try {
-          welcomePlayerRef.current?.pause();
-        } catch {}
         bgGlow.value = withTiming(0, { duration: 300 });
         // Сбрасываем приветственное видео, чтобы при возврате оно показалось заново
-        setWelcomeVisible(false);
-        if (welcomeHideTimerRef.current) {
-          clearTimeout(welcomeHideTimerRef.current);
-          welcomeHideTimerRef.current = null;
-        }
+        stopWelcome();
       };
-    }, [bgGlow, cancelPendingWordSpeak, clearRhymeTimers, pauseVideos, resumePendingVideo, welcomeOpacity, welcomeScale]),
+    }, [bgGlow, cancelPendingWordSpeak, clearRhymeTimers, pauseVideos, resumePendingVideo, resetWelcome, stopWelcome]),
   );
 
   const updateBgGlow = useCallback(
@@ -352,30 +232,15 @@ export default function StudyScreen() {
   }, [cancelPendingWordSpeak]);
 
   // ─── ПОДСКАЗКА НА БУКВУ ───────────────────────────────
-  const showLetterHintOnce = useCallback(
-    (letter: string) => {
-      if (!hintsLoaded || hintsRef.current.letter) return;
-      const layout = cellLayoutsRef.current.get(letter);
-      if (!layout) return;
-      (async () => {
-        const [root, grid] = await Promise.all([
-          measure(rootRef.current),
-          measure(gridRef.current),
-        ]);
-        if (!root || !grid || hintsRef.current.letter) return;
-        hintsRef.current = { ...hintsRef.current, letter: true };
-        saveJson(HINT_KEY, hintsRef.current);
-        setLetterHint({
-          left: grid.x - root.x + layout.x + layout.width / 2 - HINT_HALF,
-          top: grid.y - root.y + layout.y - HINT_OFFSET,
-        });
-        setHintScreen({ w: r.width, h: r.height });
-        setLetterHintVisible(true);
-        schedule(() => setLetterHintVisible(false), HINT_DURATION);
-      })();
-    },
-    [schedule, hintsLoaded, r.width, r.height],
-  );
+  const {
+    rootRef,
+    gridRef,
+    registerCell,
+    handleCellLayout,
+    showLetterHintOnce,
+    letterHint,
+    hintVisible,
+  } = useLetterHint(schedule, r.width, r.height);
 
   // ─── ОБРАБОТЧИКИ ──────────────────────────────────────
   const handleLetterPress = useCallback(
@@ -434,24 +299,12 @@ export default function StudyScreen() {
     showLetterWord(letter, getVariantIdx(letter));
   }, [showLetterWord, getVariantIdx, hideWelcome]);
 
-  // ─── РЕГИСТРАЦИЯ ЯЧЕЕК И РАСКЛАДКА ────────────────────
-  const registerCell = useCallback((letter: string, node: View | null) => {
-    if (node) cellNodesRef.current.set(letter, node);
-    else cellNodesRef.current.delete(letter);
-  }, []);
-
-  const handleCellLayout = useCallback((letter: string, layout: BoxLayout) => {
-    cellLayoutsRef.current.set(letter, layout);
-  }, []);
-
   // Проп onLayout у DisplayCard обязательный; замеры карточки не нужны.
   const handleCardLayout = useCallback(() => {}, []);
 
   const activeVariants = activeLetter ? LETTER_VARIANTS[activeLetter] ?? [] : [];
   const activeVariantIdx = activeLetter ? variantIndices[activeLetter] ?? 0 : 0;
   const activeLetterColor = activeLetter ? LETTER_COLORS[activeLetter] : APP_THEME.accentBlue;
-  // Координаты подсказок валидны только на том размере экрана, где замерялись.
-  const hintsPositionValid = hintScreen.w === r.width && hintScreen.h === r.height;
 
   return (
     <ScreenBackground preset="study">
@@ -753,7 +606,7 @@ export default function StudyScreen() {
               координаты считаются от root через measureInWindow. */}
           {letterHint && (
             <FirstUseHint
-              visible={letterHintVisible && hintsPositionValid}
+              visible={hintVisible}
               left={letterHint.left}
               top={letterHint.top}
               reduceMotion={reduceMotion}
@@ -791,152 +644,4 @@ export default function StudyScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { ...SCREEN_STYLES.safeArea },
-  topBar: {
-    ...SCREEN_STYLES.topBar,
-  },
-  welcomeVideoWrap: {
-    position: 'absolute',
-    // Ниже headerBlock (zIndex 10): фильтры и кнопки всегда сверху,
-    // приветственный кружок не может их перекрыть.
-    zIndex: 5,
-    overflow: 'hidden',
-    ...SIZES.shadowLg,
-    borderWidth: 2,
-    borderColor: APP_THEME.hairline,
-  },
-  root: {
-    flex: 1,
-    position: 'relative',
-  },
-  // Фильтр в строке топбара: занимает середину между Back и Music
-  topBarCenter: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerBlock: {
-    width: '100%',
-    alignSelf: 'center',
-    zIndex: 10,
-  },
-  contentWrapper: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  content: {
-    flex: 1,
-    width: '100%',
-    flexDirection: 'row',
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  lettersColumn: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    overflow: 'hidden',
-    flexShrink: 1,
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    alignItems: 'center',
-    position: 'relative',
-  },
-  // Пагинация «Азбуки» (волна D): ‹ точки › — крупные тап-зоны, без текста
-  gridPager: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 18,
-    height: 44,
-    marginBottom: SIZES.paddingSm,
-  },
-  gridPagerArrow: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: SIZES.radiusRound,
-    backgroundColor: APP_THEME.surface,
-    ...SIZES.shadowSm,
-  },
-  gridPagerArrowText: {
-    fontSize: 26,
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-    marginTop: -2,
-  },
-  gridPagerDisabled: {
-    opacity: 0.35,
-  },
-  gridPagerDots: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  gridPagerDot: {
-    width: 10,
-    height: 10,
-    borderRadius: SIZES.radiusRound,
-    backgroundColor: APP_THEME.surface,
-  },
-  gridPagerDotActive: {
-    backgroundColor: APP_THEME.accentViolet,
-    width: 14,
-    height: 14,
-  },
 
-  controlButtons: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 10,
-  },
-  controlButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: MIN_TAP,
-    paddingHorizontal: 20,
-    paddingVertical: 8,
-    borderRadius: SIZES.radiusMd,
-    ...SIZES.shadowMd,
-  },
-  repeatButton: {
-    backgroundColor: APP_THEME.accentBlue,
-  },
-  rhymeButton: {
-    backgroundColor: APP_THEME.accentGreen,
-  },
-  controlButtonDisabled: {
-    opacity: 0.5,
-  },
-  controlButtonEmoji: {
-    fontSize: 22,
-    marginRight: 6,
-  },
-  controlButtonText: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    // Фон кнопок — акценты (синий/фиолетовый/зелёный/красный): белый там
-    // давал 2.0–3.7:1, тёмный — 4.5–8.2:1
-    color: APP_THEME.textOnAccent,
-  },
-  // Планшет/телефон (< 1024 px): minHeight 44 сохраняем — тап-зона не меньше
-  controlButtonCompact: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  controlButtonEmojiCompact: {
-    fontSize: 18,
-    marginRight: 4,
-  },
-  controlButtonTextCompact: {
-    fontSize: 13,
-  },
-});
