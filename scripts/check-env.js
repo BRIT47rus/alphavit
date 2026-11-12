@@ -150,6 +150,15 @@ if (videos >= 33) {
   info(`видео букв: ${videos}/33 MP4 — ещё не все (известный TODO, игра работает без них)`);
 }
 
+// forLive-видео («живые награды» на карточках победы) — необязательный ассет:
+// слова без mp4 показывают старую картинку (fallback в ForLiveVideo)
+const forLiveVideos = countFiles(path.join('assets', 'videos', 'forLive'), '.mp4');
+if (forLiveVideos > 0) {
+  ok(`forLive-видео (награды): ${forLiveVideos} MP4`);
+} else {
+  info(`forLive-видео (награды): 0 — карточки победы показывают картинки (fallback)`);
+}
+
 const countImages = (rel) => {
   const dir = path.join(ROOT, rel);
   if (!fs.existsSync(dir)) return 0;
