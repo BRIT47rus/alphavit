@@ -23,6 +23,7 @@ import { useLetterSpeech } from '../hooks/useLetterSpeech';
 import { useVideoFlip } from '../hooks/useVideoFlip';
 import { useRhymeModal } from '../hooks/useRhymeModal';
 import { useStudyGrid, VOWEL_SET } from '../hooks/useStudyGrid';
+import { useCardTapQueue } from '../hooks/useCardTapQueue';
 import { MIN_TAP, reportMissingVoice, saveJson } from '../utils/studyHelpers';
 import { ALPHABET, LETTER_VARIANTS, VIDEO_MAP } from '../data/alphabet';
 import LetterCell from '../components/study/LetterCell';
@@ -119,12 +120,6 @@ export default function StudyScreen() {
   // ─── СОСТОЯНИЕ ────────────────────────────────────────
   const rootRef = useRef<View>(null);
   const cardRef = useRef<DisplayCardHandle>(null);
-  // DisplayCard.cycle не идемпотентен: второй вызов во время анимации
-  // перезапускает те же Animated.Value, оба колбэка срабатывают и слово
-  // озвучивается дважды. Гард живёт здесь, компонент не трогаем.
-  const cardBusyRef = useRef(false);
-  // P2-2 (2026-11-12): очередь тапов по карточке макс 1 (см. у handleVariantPress)
-  const pendingVariantTapRef = useRef(false);
   const cardWrapRef = useRef<View>(null);
   const gridRef = useRef<View>(null);
   const cellNodesRef = useRef(new Map<string, View | null>());
@@ -141,9 +136,6 @@ export default function StudyScreen() {
     showVariantWord,
     cancelPending: cancelPendingWordSpeak,
   } = useLetterSpeech(schedule);
-
-  const [variantIndices, setVariantIndices] = useState<Record<string, number>>({});
-  const variantIndicesRef = useRef<Record<string, number>>({});
 
   const {
     isPendingVideo,
@@ -233,6 +225,23 @@ export default function StudyScreen() {
       return false;
     });
   }, [welcomePlayer]);
+
+  const {
+    variantIndices,
+    getVariantIdx,
+    handleVariantPress,
+    cancelQueuedTap,
+  } = useCardTapQueue({
+    schedule,
+    cardRef,
+    activeLetterRef,
+    hideWelcome,
+    onCycleDone: (letter, next) => {
+      showVariantWord(letter, next);
+      bgGlow.value = 0.7; // мгновенная установка
+      bgGlow.value = withTiming(1, { duration: 400 }); // плавный переход 0.7→1
+    },
+  });
 
   // Анимация приветственного видео: появление через 300мс, автоскрытие через 6с
   useEffect(() => {
@@ -338,11 +347,6 @@ export default function StudyScreen() {
     [updateBgGlow, showLetterWord],
   );
 
-  const setVariantIdx = useCallback((letter: string, idx: number) => {
-    variantIndicesRef.current = { ...variantIndicesRef.current, [letter]: idx };
-    setVariantIndices(variantIndicesRef.current);
-  }, []);
-
   // ─── ЗВЕЗДА И ПРОГРЕСС ────────────────────────────────
   // (полоса «Изучено N/33» и её полёт звезды/пульс убраны 2026-11-11)
 
@@ -425,8 +429,8 @@ export default function StudyScreen() {
       activeLetterRef.current = letter;
       setActiveLetter(letter);
       // P2-2: отложенный тап по карточке не должен «переехать» на новую букву
-      pendingVariantTapRef.current = false;
-      presentLetter(letter, variantIndicesRef.current[letter] ?? 0);
+      cancelQueuedTap();
+      presentLetter(letter, getVariantIdx(letter));
       cardRef.current?.flash();
       fireSparks();
 
@@ -451,6 +455,8 @@ export default function StudyScreen() {
       flipToLetter,
       handleExpandVideo,
       isPendingVideo,
+      cancelQueuedTap,
+      getVariantIdx,
       showLetterHintOnce,
       hideWelcome,
     ],
@@ -461,73 +467,8 @@ export default function StudyScreen() {
     const letter = activeLetterRef.current;
     if (!letter) return;
     playSfx('click');
-    showLetterWord(letter, variantIndicesRef.current[letter] ?? 0);
-  }, [showLetterWord, hideWelcome]);
-
-  // ─── СМЕНА ВАРИАНТА (P2-2, 2026-11-12) ────────────────
-  // Тап по карточке во время анимации не теряется, а становится ОДНИМ
-  // отложенным переходом: 3 быстрых тапа → 2 перехода (не 1, как раньше;
-  // не 3 — очередь макс 1). DisplayCard.cycle не идемпотентен (перезапуск
-  // тех же Animated.Value даёт двойной колбэк), поэтому отложенный переход
-  // стартует по страховочному таймеру цикла (700 мс), когда анимации
-  // уже успокоились, — не сразу в onDone.
-  const variantCycleIdRef = useRef(0);
-  const variantCycleRef = useRef<() => void>(() => {});
-
-  const handleVariantPress = useCallback(() => {
-    hideWelcome();
-    const letter = activeLetterRef.current;
-    if (!letter) return;
-    const variants = LETTER_VARIANTS[letter] ?? [];
-    if (variants.length <= 1) return;
-    if (cardBusyRef.current) {
-      // Очередь макс 1: повторный тап только ставит флаг
-      pendingVariantTapRef.current = true;
-      return;
-    }
-    variantCycleRef.current();
-  }, [hideWelcome]);
-
-  // Выполняет один цикл смены варианта (busy-проверки уже пройдены).
-  // Держится в ref: onDone → отложенный тап → новый цикл образует цикл
-  // в зависимостях useCallback.
-  variantCycleRef.current = () => {
-    const letter = activeLetterRef.current;
-    if (!letter) return;
-    const variants = LETTER_VARIANTS[letter] ?? [];
-    if (variants.length <= 1) return;
-
-    playSfx('click');
-    const next = ((variantIndicesRef.current[letter] ?? 0) + 1) % variants.length;
-    const cycleId = ++variantCycleIdRef.current;
-
-    cardBusyRef.current = true;
-    // 220 мс «уход» + 280 мс «приход». Страховка на случай, если onDone
-    // не придёт (анимация прервана) — карточка не должна залипнуть. Здесь же
-    // выполняется отложенный тап (P2-2), если он накопился. Token не даёт
-    // страховке прошлого цикла сбить busy уже начавшегося следующего
-    // (отложенный тап мог стартовать новый цикл между onDone и таймером).
-    schedule(() => {
-      if (variantCycleIdRef.current !== cycleId) return;
-      cardBusyRef.current = false;
-      if (pendingVariantTapRef.current && !cardBusyRef.current) {
-        pendingVariantTapRef.current = false;
-        variantCycleRef.current();
-      }
-    }, 700);
-
-    cardRef.current?.cycle(
-      () => setVariantIdx(letter, next),
-      () => {
-        if (variantCycleIdRef.current !== cycleId) return;
-        cardBusyRef.current = false;
-        if (activeLetterRef.current !== letter) return;
-        showVariantWord(letter, next);
-        bgGlow.value = 0.7; // мгновенная установка
-        bgGlow.value = withTiming(1, { duration: 400 }); // плавный переход 0.7→1
-      },
-    );
-  };
+    showLetterWord(letter, getVariantIdx(letter));
+  }, [showLetterWord, getVariantIdx, hideWelcome]);
 
   // ─── РЕГИСТРАЦИЯ ЯЧЕЕК И РАСКЛАДКА ────────────────────
   const registerCell = useCallback((letter: string, node: View | null) => {
