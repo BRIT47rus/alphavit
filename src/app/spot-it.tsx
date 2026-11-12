@@ -1,0 +1,524 @@
+import React, { useCallback, useRef, useState } from 'react';
+import {
+  AccessibilityInfo,
+  Animated,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useResponsive } from '../utils/responsive';
+import { useReduceMotion } from '../utils/motion';
+import { useTimers } from '../hooks/useTimers';
+import { APP_THEME } from '../utils/theme';
+import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
+import { Speech } from '../utils/speech';
+import {
+  playSfx,
+  refreshSoundSettings,
+  playLetterSound,
+  playWordSound,
+  playActionSound,
+  stopLetterSound,
+  stopWordSound,
+  stopActionSound,
+} from '../utils/sounds';
+import { playVoiceSequence, cancelVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
+import { preloadForRoute } from '../utils/mediaPreloader';
+import { addStars, getStars, getBestScores, incrementBestScore } from '../utils/storage';
+import ScreenBackground from '../components/ScreenBackground';
+import BackButton from '../components/BackButton';
+import MusicButton from '../components/MusicButton';
+import Confetti from '../components/study/Confetti';
+import SpotObject from '../components/spotIt/SpotObject';
+import SpotTaskBar from '../components/spotIt/SpotTaskBar';
+import { buildRound, type SpotRound, type SpotObject as SpotObjectType } from '../data/spotItData';
+
+/** Праздник раунда: плашка + авто-переход. */
+const CELEBRATION_MS = 1800;
+/** Обычная пауза после верного тапа (без удлинения праздника). */
+const ANSWER_LOCK_MS = 1200;
+/** Подсказка после 3 ошибок подряд. */
+const HINT_AFTER_ERRORS = 3;
+
+/** DEV-предупреждение: записи нет — тишина, без TTS-подмены. */
+function reportMissingVoice(kind: 'letter' | 'word' | 'action', key: string): void {
+  if (__DEV__) console.warn(`[spot-it] нет mp3: ${kind}/${key}`);
+}
+
+export default function SpotItScreen() {
+  const r = useResponsive();
+  const reduceMotion = useReduceMotion();
+  const { schedule, clearAll } = useTimers();
+
+  const [round, setRound] = useState<SpotRound>(() => buildRound(0));
+  const [foundIds, setFoundIds] = useState<Set<string>>(new Set());
+  const [wrongId, setWrongId] = useState<string | null>(null);
+  const [hintId, setHintId] = useState<string | null>(null);
+  const [stars, setStars] = useState(0);
+  const [bestRounds, setBestRounds] = useState(0);
+  const [sessionRound, setSessionRound] = useState(0);
+  const [celebration, setCelebration] = useState<{ text: string } | null>(null);
+  const [confettiTrigger, setConfettiTrigger] = useState(0);
+  const [liveMsg, setLiveMsg] = useState({ n: 0, text: '' });
+
+  const answerLockRef = useRef(false);
+  const wrongStreakRef = useRef(0);
+  const noErrorStreakRef = useRef(0);
+  const hadErrorInRoundRef = useRef(false);
+  const taskVoiceRef = useRef<VoiceSequenceHandle | null>(null);
+  const roundTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wrongTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const celebrateScale = useRef(new Animated.Value(0)).current;
+  const celebrateOpacity = useRef(new Animated.Value(0)).current;
+
+  const announce = (text: string) => {
+    setLiveMsg((m) => ({ n: m.n + 1, text }));
+    AccessibilityInfo.announceForAccessibility(text);
+  };
+
+  const speakTask = useCallback(
+    (letter: string) => {
+      taskVoiceRef.current?.cancel();
+      taskVoiceRef.current = playVoiceSequence([
+        { kind: 'action', key: 'naidybukvu' },
+        { kind: 'letter', letter },
+      ]);
+    },
+    [],
+  );
+
+  const startRound = useCallback(
+    (nextIndex: number) => {
+      const next = buildRound(nextIndex);
+      setRound(next);
+      setFoundIds(new Set());
+      setWrongId(null);
+      setHintId(null);
+      setCelebration(null);
+      wrongStreakRef.current = 0;
+      hadErrorInRoundRef.current = false;
+      answerLockRef.current = false;
+      const t = setTimeout(() => speakTask(next.targetLetter), 300);
+      roundTimerRef.current = t;
+    },
+    [speakTask],
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      preloadForRoute('spot-it');
+      refreshSoundSettings();
+      getStars().then(setStars);
+      getBestScores().then((b) => setBestRounds(b.spotItRounds ?? 0));
+
+      // Озвучка задания при входе / возврате на экран. playVoiceSequence
+      // сам гейтит prefetch-монтирование (web), поэтому звук не звучит
+      // без настоящего жеста.
+      const t = setTimeout(() => speakTask(round.targetLetter), 300);
+
+      return () => {
+        clearTimeout(t);
+        clearAll();
+        taskVoiceRef.current?.cancel();
+        taskVoiceRef.current = null;
+        cancelVoiceSequence();
+        Speech.stop();
+        stopLetterSound();
+        stopWordSound();
+        stopActionSound();
+        if (roundTimerRef.current) {
+          clearTimeout(roundTimerRef.current);
+          roundTimerRef.current = null;
+        }
+        if (wrongTimerRef.current) {
+          clearTimeout(wrongTimerRef.current);
+          wrongTimerRef.current = null;
+        }
+        answerLockRef.current = false;
+      };
+    }, [clearAll, round.targetLetter, speakTask]),
+  );
+
+  const showCelebration = useCallback(
+    (text: string) => {
+      setCelebration({ text });
+      if (reduceMotion) {
+        celebrateScale.setValue(1);
+        celebrateOpacity.setValue(1);
+        return;
+      }
+      celebrateScale.setValue(0);
+      celebrateOpacity.setValue(0);
+      Animated.parallel([
+        Animated.timing(celebrateOpacity, { toValue: 1, duration: 200, useNativeDriver: true }),
+        Animated.sequence([
+          Animated.timing(celebrateScale, { toValue: 1.1, duration: 220, useNativeDriver: true }),
+          Animated.timing(celebrateScale, { toValue: 1, duration: 160, useNativeDriver: true }),
+        ]),
+      ]).start();
+    },
+    [reduceMotion, celebrateScale, celebrateOpacity],
+  );
+
+  const handleWin = useCallback(
+    (lastObject: SpotObjectType) => {
+      answerLockRef.current = true;
+      playSfx('win');
+      void playActionSound('molodec').then((played) => {
+        if (!played) reportMissingVoice('action', 'molodec');
+      });
+      setConfettiTrigger((c) => c + 1);
+
+      let bonusStars = 0;
+      if (!hadErrorInRoundRef.current) {
+        const streak = noErrorStreakRef.current + 1;
+        noErrorStreakRef.current = streak;
+        if (streak === 3) {
+          bonusStars = 1;
+          playSfx('star');
+        } else if (streak === 5) {
+          bonusStars = 2;
+          playSfx('star');
+          noErrorStreakRef.current = 0;
+        }
+      } else {
+        noErrorStreakRef.current = 0;
+      }
+
+      showCelebration(`Молодец! +${1 + bonusStars} ⭐`);
+      announce(`Правильно, ${lastObject.word}, +${1 + bonusStars} звезда!`);
+
+      (async () => {
+        const total = await addStars(1 + bonusStars);
+        setStars(total);
+        const next = await incrementBestScore('spotItRounds', 1);
+        setBestRounds(next);
+      })();
+
+      if (roundTimerRef.current) clearTimeout(roundTimerRef.current);
+      roundTimerRef.current = schedule(() => {
+        const nextIndex = sessionRound + 1;
+        setSessionRound(nextIndex);
+        startRound(nextIndex);
+      }, CELEBRATION_MS);
+    },
+    [schedule, sessionRound, startRound, showCelebration],
+  );
+
+  const handlePress = useCallback(
+    (object: SpotObjectType) => {
+      if (answerLockRef.current) return;
+      if (foundIds.has(object.id)) return;
+
+      const isTarget = round.targetObjects.some((o) => o.id === object.id);
+
+      if (isTarget) {
+        answerLockRef.current = true;
+        setFoundIds((prev) => new Set([...prev, object.id]));
+        wrongStreakRef.current = 0;
+        setWrongId(null);
+        setHintId(null);
+
+        playSfx('correct');
+        void playLetterSound(round.targetLetter).then((played) => {
+          if (!played) reportMissingVoice('letter', round.targetLetter);
+        });
+        void playWordSound(object.word).then((played) => {
+          if (!played) reportMissingVoice('word', object.word);
+        });
+        announce(`${object.word}`);
+
+        const newFoundCount = foundIds.size + 1;
+        if (newFoundCount >= round.targetCount) {
+          handleWin(object);
+        } else {
+          const t = setTimeout(() => {
+            answerLockRef.current = false;
+          }, ANSWER_LOCK_MS);
+          roundTimerRef.current = t;
+        }
+      } else {
+        playSfx('wrong');
+        setWrongId(object.id);
+        wrongStreakRef.current += 1;
+        hadErrorInRoundRef.current = true;
+        noErrorStreakRef.current = 0;
+
+        if (wrongStreakRef.current >= HINT_AFTER_ERRORS) {
+          const undiscovered = round.targetObjects.find((o) => !foundIds.has(o.id));
+          if (undiscovered) {
+            setHintId(undiscovered.id);
+          }
+          void playActionSound('poprobuiwshevotetabukva').then((played) => {
+            if (!played) reportMissingVoice('action', 'poprobuiwshevotetabukva');
+          });
+        } else {
+          void playActionSound('poprobuiwshe').then((played) => {
+            if (!played) reportMissingVoice('action', 'poprobuiwshe');
+          });
+        }
+
+        if (wrongTimerRef.current) clearTimeout(wrongTimerRef.current);
+        wrongTimerRef.current = setTimeout(() => {
+          setWrongId(null);
+          wrongTimerRef.current = null;
+        }, 700);
+      }
+    },
+    [foundIds, round, handleWin],
+  );
+
+  const repeatTask = useCallback(() => {
+    playSfx('click');
+    speakTask(round.targetLetter);
+  }, [round.targetLetter, speakTask]);
+
+  const paddingH = r.padding;
+  const isPhoneLike = r.isSmall || r.isMobilePhone || r.width < 768;
+  const topBarH = r.s(isPhoneLike ? 44 : 52);
+  const taskBarH = r.s(isPhoneLike ? 72 : 84);
+  const bottomPadding = r.s(8);
+
+  const availW = r.width - paddingH * 2;
+  const availH = r.height - topBarH - taskBarH - bottomPadding;
+
+  const total = round.totalCount;
+  const cols = Math.max(2, Math.ceil(Math.sqrt(total * (r.width / r.height))));
+  const rows = Math.ceil(total / cols);
+  const gap = r.s(isPhoneLike ? 6 : 10);
+  const maxCellW = (availW - gap * (cols - 1)) / cols;
+  const maxCellH = (availH - gap * (rows - 1)) / rows;
+  const cellSize = Math.max(60, Math.min(maxCellW, maxCellH, r.s(110)));
+  // Подписи под объектом нет (решение владельца 2026-11-12) — эмодзи
+  // занимает основную площадь ячейки, но не вылезает на планшетах.
+  const emojiSize = Math.floor(Math.min(64, cellSize * 0.7));
+
+  const scoreBoxMinW = r.s(isPhoneLike ? 60 : 75);
+  const scoreValueSize = r.s(isPhoneLike ? 17 : 21);
+  const rowsArray: SpotObjectType[][] = [];
+  for (let i = 0; i < rows; i++) {
+    rowsArray.push(round.allObjects.slice(i * cols, (i + 1) * cols));
+  }
+
+  return (
+    <ScreenBackground preset="spotIt">
+      <SafeAreaView style={styles.safeArea}>
+        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+          <BackButton />
+
+          <View
+            style={[
+              styles.scoreBox,
+              {
+                minWidth: scoreBoxMinW,
+                paddingHorizontal: r.s(10),
+                paddingVertical: r.s(4),
+                borderRadius: r.s(12),
+                backgroundColor: APP_THEME.accentBlue,
+              },
+            ]}
+          >
+            <Text
+              style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.textOnAccent }]}
+            >
+              ✅ {foundIds.size}/{round.targetCount}
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.scoreBox,
+              {
+                minWidth: scoreBoxMinW,
+                paddingHorizontal: r.s(10),
+                paddingVertical: r.s(4),
+                borderRadius: r.s(12),
+                backgroundColor: APP_THEME.accentGold,
+              },
+            ]}
+          >
+            <Text
+              style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.textDark }]}
+            >
+              🏅 {bestRounds}
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.scoreBox,
+              {
+                minWidth: scoreBoxMinW,
+                paddingHorizontal: r.s(10),
+                paddingVertical: r.s(4),
+                borderRadius: r.s(12),
+                backgroundColor: APP_THEME.accentGreen,
+              },
+            ]}
+          >
+            <Text
+              style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.textDark }]}
+            >
+              ⭐ {stars}
+            </Text>
+          </View>
+
+          <MusicButton />
+        </View>
+
+        <View style={[styles.taskBar, { height: taskBarH }]}>
+          <SpotTaskBar
+            letter={round.targetLetter}
+            scene={round.scene}
+            found={foundIds.size}
+            targetCount={round.targetCount}
+          />
+          <TouchableOpacity
+            style={[
+              styles.repeatButton,
+              {
+                paddingHorizontal: r.s(r.isSmall ? 10 : 14),
+                paddingVertical: r.s(r.isSmall ? 4 : 6),
+                borderRadius: r.s(22),
+                marginTop: r.s(4),
+              },
+            ]}
+            onPress={repeatTask}
+            accessibilityRole="button"
+            accessibilityLabel="Повторить задание"
+            hitSlop={{ top: 6, bottom: 6 }}
+          >
+            <Text style={{ fontSize: r.s(r.isSmall ? 14 : 16), marginRight: r.s(5) }}>🔊</Text>
+            <Text
+              style={{
+                fontSize: r.s(r.isSmall ? 12 : 14),
+                color: APP_THEME.textPrimary,
+                fontWeight: '600',
+              }}
+            >
+              Повторить
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        <View
+          style={[
+            styles.grid,
+            {
+              paddingHorizontal: paddingH,
+              paddingBottom: bottomPadding,
+            },
+          ]}
+        >
+          {rowsArray.map((row, ri) => (
+            <View key={ri} style={[styles.row, { gap, marginBottom: gap }]}>
+              {row.map((obj) => (
+                <SpotObject
+                  key={obj.id}
+                  object={obj}
+                  found={foundIds.has(obj.id)}
+                  wrong={wrongId === obj.id}
+                  hint={hintId === obj.id}
+                  reduceMotion={reduceMotion}
+                  onPress={() => handlePress(obj)}
+                  containerStyle={{ width: cellSize, height: cellSize }}
+                  emojiSize={emojiSize}
+                />
+              ))}
+            </View>
+          ))}
+        </View>
+
+        {celebration && (
+          <View style={styles.celebrationOverlay} pointerEvents="none">
+            <Animated.View
+              style={[
+                styles.celebrationBanner,
+                {
+                  paddingHorizontal: r.s(30),
+                  paddingVertical: r.s(20),
+                  borderRadius: r.s(30),
+                  opacity: celebrateOpacity,
+                  transform: [{ scale: celebrateScale }],
+                },
+              ]}
+            >
+              <Text style={[styles.celebrationText, { fontSize: r.s(isPhoneLike ? 22 : 28) }]}>
+                {celebration.text}
+              </Text>
+            </Animated.View>
+          </View>
+        )}
+
+        {!reduceMotion && foundIds.size >= round.targetCount && (
+          <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
+        )}
+
+        <View style={styles.srLive} aria-live="polite">
+          <Text key={liveMsg.n}>{liveMsg.text}</Text>
+        </View>
+      </SafeAreaView>
+    </ScreenBackground>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: { ...SCREEN_STYLES.safeArea },
+  topBar: {
+    ...SCREEN_STYLES.topBar,
+    justifyContent: 'space-between',
+  },
+  scoreBox: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...SIZES.shadowSm,
+  },
+  scoreValue: {
+    fontWeight: 'bold',
+  },
+  taskBar: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  repeatButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: APP_THEME.surface,
+    ...SIZES.shadowSm,
+  },
+  grid: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  celebrationOverlay: {
+    ...StyleSheet.absoluteFill,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  celebrationBanner: {
+    backgroundColor: APP_THEME.accentGold,
+    ...SIZES.shadowXl,
+  },
+  celebrationText: {
+    fontWeight: 'bold',
+    color: APP_THEME.textOnAccent,
+  },
+  srLive: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    opacity: 0,
+    overflow: 'hidden',
+  },
+});

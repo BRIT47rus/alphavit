@@ -69,6 +69,7 @@ const GAMEPLAY_ROUTES = new Set([
   'snake',
   'mosaic',
   'zaitsev-cubes',
+  'spot-it',
 ]);
 
 /**
@@ -272,6 +273,7 @@ export default function RootLayout() {
               <Stack.Screen name="parent-zone" />
               <Stack.Screen name="trophies" />
               <Stack.Screen name="parents" />
+              <Stack.Screen name="spot-it" />
             </Stack>
           )
         ) : null}

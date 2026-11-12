@@ -56,7 +56,8 @@ export type ScreenPresetKey =
   | 'trophies'
   | 'parents'
   | 'parentZone'
-  | 'wordAlbum';
+  | 'wordAlbum'
+  | 'spotIt';
 
 export type ScreenPreset = {
   items: DecorSpec[];
@@ -213,6 +214,15 @@ export const BACKGROUND_PRESETS: Record<ScreenPresetKey, ScreenPreset> = {
     items: [
       { kind: 'stars', left: 0.03, top: 0.09, size: 0.12, opacity: 0.11 },
       { kind: 'cloud', right: -0.04, top: 0.05, size: 0.2, opacity: 0.1 },
+    ],
+  },
+
+  // «Найди и покажи»: облачко + звёзды
+  spotIt: {
+    variantSwitchMs: 45000,
+    items: [
+      { kind: 'cloud', left: -0.04, top: 0.08, size: 0.2, opacity: 0.09 },
+      { kind: 'stars', right: 0.03, bottom: 0.06, size: 0.12, opacity: 0.08 },
     ],
   },
 };

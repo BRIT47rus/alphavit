@@ -116,6 +116,13 @@ export const GAMES: GameEntry[] = [
     color: APP_THEME.accentAmber,
     route: '/zaitsev-cubes',
   },
+  {
+    id: 'spot-it',
+    title: 'Найди и покажи',
+    emoji: '🔍',
+    color: APP_THEME.accentCyan,
+    route: '/spot-it',
+  },
 ];
 
 // ─── Категории игр ──────────────────────────────────────
@@ -138,7 +145,7 @@ export type MenuEntry = {
 };
 
 export const GAME_CATEGORIES: CategoryDef[] = [
-  { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'trace-letter'] },
+  { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'trace-letter', 'spot-it'] },
   { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'mosaic', 'memory', 'snake'] },
   { emoji: '📖', label: 'Читаем', gameIds: ['build-word', 'build-sentence', 'zaitsev-cubes'] },
 ];
@@ -186,6 +193,7 @@ export const GAME_VOICE_KEY: Record<string, string> = {
   snake: 'zmeyka',
   mosaic: 'mozayka',
   'zaitsev-cubes': 'kubikizayceva', // записи нет — тишина (см. отчёт)
+  'spot-it': 'naydiipokazhi', // записи нет — тишина + reportMissingVoice
 };
 
 // ─── Маппинг рекордов для игр ───────────────────────────
@@ -203,6 +211,7 @@ export const BEST_SCORE_KEY: Record<string, keyof BestScores> = {
   snake: 'snakeWords',
   mosaic: 'mosaicWords',
   'zaitsev-cubes': 'zaitsevWords',
+  'spot-it': 'spotItRounds',
 };
 
 // ─── Подсказки доступности ──────────────────────────────
@@ -219,4 +228,5 @@ export const GAME_HINTS: Record<string, string> = {
   snake: 'Веди змейку и собирай буквы слова',
   mosaic: 'Собери картинку из кусочков',
   'zaitsev-cubes': 'Собери слово из кубиков-слогов',
+  'spot-it': 'Найди все предметы на букву',
 };

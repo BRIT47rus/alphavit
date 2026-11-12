@@ -71,6 +71,7 @@ const RECORD_CARDS: {
   { field: 'missingLetters', emoji: '❓', label: 'Букв угадано', player: 'Буква потерялась' },
   { field: 'missingStreak', emoji: '🔥', label: 'Буква — серия', player: 'Буква потерялась' },
   { field: 'traceLetters', emoji: '✏️', label: 'Букв обведено', player: 'Нарисуй и угадай' },
+  { field: 'spotItRounds', emoji: '🔍', label: 'Найди и покажи — раундов', player: 'Найди и покажи' },
 ];
 
 export default function TrophiesScreen() {

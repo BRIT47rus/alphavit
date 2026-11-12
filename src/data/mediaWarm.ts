@@ -6,6 +6,7 @@ import { ACTION_AUDIO } from '../utils/actionAudio';
 
 import { LETTER_VARIANTS } from './alphabet';
 import { LETTER_WORDS } from './bubbles';
+import { SPOT_WORDS } from './spotItData';
 import { LETTER_TILES } from './match3';
 import { MOSAIC_IMAGES } from './mosaicData';
 import { SNAKE_WORDS } from './snakeWords';
@@ -189,6 +190,8 @@ export const ROUTE_WARM_SETS: Record<string, WarmSet[]> = {
   // «Альбом слов»: сетка собранных слов змейки — тот же пул, что у snake;
   // вход в альбом напрямую (без игры в змейку) тоже обслужен из памяти.
   'word-album': [{ channel: 'word', sources: wordSources(SNAKE_WORDS.map((w) => w.word)) }],
+  // «Найди и покажи»: озвучка найденных объектов — пул слов сцен.
+  'spot-it': [{ channel: 'word', sources: wordSources(SPOT_WORDS) }],
 };
 
 /** Буквы — Tier 1 (уровень app, одинаковый для всех экранов). */
