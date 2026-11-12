@@ -89,6 +89,7 @@ function AnimatedOptionButton({
   baseColor,
   reduceMotion,
   hint,
+  hintEpoch,
   word,
 }: {
   letter: string;
@@ -107,6 +108,12 @@ function AnimatedOptionButton({
   reduceMotion: boolean;
   /** true после 3 ошибок подряд — пульсируем, показывая правильный вариант (задача 9) */
   hint: boolean;
+  /**
+   * P2-8: эпоха подсказки — инкремент на каждой ошибке ≥ 3. В deps эффекта
+   * пульса: без него повторный hint=true (уже true) давал React-бейлаут и
+   * затухший пульс не возобновлялся.
+   */
+  hintEpoch: number;
   /** Слово на букву — эмодзи-бейдж у правильной кнопки при верном ответе (задача 3) */
   word: WordEntry | null;
 }) {
@@ -158,7 +165,8 @@ function AnimatedOptionButton({
     }
   }, [isRight, word, badgeScale, reduceMotion]);
 
-  // Пульс подсказки: scale 1 → 1.15 → 1, три цикла
+  // Пульс подсказки: scale 1 → 1.15 → 1, три цикла. P2-8: hintEpoch в deps —
+  // каждая новая ошибка ≥ 3 перезапускает пульс заново.
   useEffect(() => {
     if (hint && !reduceMotion) {
       hintScale.value = withRepeat(
@@ -173,7 +181,7 @@ function AnimatedOptionButton({
     } else if (!hint) {
       hintScale.value = withTiming(1, { duration: 120 });
     }
-  }, [hint, reduceMotion, hintScale]);
+  }, [hint, hintEpoch, reduceMotion, hintScale]);
 
   const animStyle = useAnimatedStyle(() => {
     const bg = interpolateColor(

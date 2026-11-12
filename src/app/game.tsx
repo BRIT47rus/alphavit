@@ -106,6 +106,9 @@ export default function GameScreen() {
   // Ошибки подряд: с 3-й подсвечиваем правильную кнопку (задача 9)
   const [wrongStreak, setWrongStreak] = useState(0);
   const [hintOn, setHintOn] = useState(false);
+  // P2-8: эпоха подсказки — инкремент на каждой ошибке ≥ 3, чтобы пульс
+  // перезапускался (setHintOn(true) на уже-true стейт React бейлаутит).
+  const [hintEpoch, setHintEpoch] = useState(0);
   // P2-3: замок ответа как state — попадает в aria-disabled вариантов
   // (answerLockRef сам по себе в DOM скринридеру не виден).
   const [locked, setLocked] = useState(false);
@@ -527,22 +530,24 @@ export default function GameScreen() {
       stopActionSound();
       // P2-4: анонс результата скринридеру (веб — скрытый aria-live регион)
       announce('Попробуй ещё');
-      void playActionSound('poprobuiwshe').then((played) => {
-        if (!played) reportMissingVoice('action', 'poprobuiwshe');
-      });
-
       // ─── Подсказка после 3 ошибок подряд (задача 9) ───
       const ns = wrongStreak + 1;
       setWrongStreak(ns);
       if (ns >= 3) {
         setHintOn(true);
-        schedule(() => {
-          Speech.stop();
-          stopActionSound();
-          void playActionSound('poprobuiwshevotetabukva').then((played) => {
-            if (!played) reportMissingVoice('action', 'poprobuiwshevotetabukva');
-          });
-        }, 600);
+        // P2-8: перезапуск пульса на каждой ошибке ≥ 3 — без инкремента эпохи
+        // 4-й и далее неверные тапы не перезапускали затухший пульс.
+        setHintEpoch((e) => e + 1);
+        // P2-9: играем сразу ПОЛНУЮ фразу — раньше сначала шла «Попробуй ещё»
+        // (1.2 с), а через 600 мс подсказка звала stopActionSound и полную
+        // фразу: ребёнок слышал обрывок «Попробуй е—».
+        void playActionSound('poprobuiwshevotetabukva').then((played) => {
+          if (!played) reportMissingVoice('action', 'poprobuiwshevotetabukva');
+        });
+      } else {
+        void playActionSound('poprobuiwshe').then((played) => {
+          if (!played) reportMissingVoice('action', 'poprobuiwshe');
+        });
       }
 
       if (wrongTimerRef.current) clearTimeout(wrongTimerRef.current);
@@ -747,6 +752,7 @@ export default function GameScreen() {
                 baseColor={LETTER_COLORS[letter] || OPTION_COLOR_NORMAL /* = APP_THEME.accentYellow */}
                 reduceMotion={reduceMotion}
                 hint={hintOn && letter === round.target}
+                hintEpoch={hintEpoch}
                 word={pressedRight === letter ? correctWord : null}
                 onPress={() => handleChoice(letter)}
               />
