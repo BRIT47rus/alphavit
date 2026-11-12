@@ -72,7 +72,7 @@ const RHYME_MS_PER_CHAR = 80;
 const RHYME_PAUSE_MS = 250;
 // Голос TTS: тон ниже прежнего (1.1 → 1.0) — мягче, «не пискляво».
 // Темп оставлен 0.85: медленнее — «твёрдый знак, подъезд» не влезает
-// в цикл «Показать все» (2.2 с на букву) и будет резаться следующей фразой.
+// в ритм показа букв и будет резаться следующей фразой.
 const WORD_SPEECH = { language: 'ru-RU', pitch: 1.0, rate: 0.85 };
 // Задержка TTS-слова после аудио буквы: записи в bukvi/ — 0.40–1.28 с
 // (медиана 0.64, ffprobe 2026-10-29), TTS «заводится» ещё ~100–200 мс.
@@ -301,11 +301,6 @@ export default function StudyScreen() {
   const activeLetterRef = useRef<string | null>(null);
   const [studied, setStudied] = useState<Set<string>>(new Set());
   const studiedRef = useRef<Set<string>>(studied);
-  const [showAll, setShowAll] = useState(false);
-  const showAllTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Флаг жизни цепочки «Показать все»: таймер-тик может быть уже поставлен, но
-  // после stop/unmount его нельзя доигрывать (иначе речь идёт на другом экране).
-  const showAllActiveRef = useRef(false);
 
   const [variantIndices, setVariantIndices] = useState<Record<string, number>>({});
   const variantIndicesRef = useRef<Record<string, number>>({});
@@ -528,27 +523,6 @@ export default function StudyScreen() {
     rhymeTimersRef.current = [];
   }, []);
 
-  // Объявлено до useFocusEffect: его cleanup обязан гасить цепочку «Показать все»,
-  // иначе setTimeout продолжает звать presentLetter → Speech.speak уже на другом
-  // экране. resetCard=false — при уходе с экрана карточку не чистим.
-  const stopShowAll = useCallback((resetCard = true) => {
-    showAllActiveRef.current = false;
-    if (showAllTimerRef.current) {
-      clearTimeout(showAllTimerRef.current);
-      showAllTimerRef.current = null;
-    }
-    setShowAll(false);
-    Speech.stop();
-    cancelPendingWordSpeak();
-    stopLetterSound();
-    stopWordSound();
-    stopActionSound();
-    if (resetCard) {
-      activeLetterRef.current = null;
-      setActiveLetter(null);
-    }
-  }, [cancelPendingWordSpeak]);
-
   useFocusEffect(
     useCallback(() => {
       // Tier 2: прогрев mp3 слов/стихов этого экрана (не блокирует рендер).
@@ -572,7 +546,6 @@ export default function StudyScreen() {
         stopWordSound();
         stopActionSound();
         stopRhymeSound();
-        stopShowAll(false);
         clearRhymeTimers();
         const players = playersRef.current;
         try {
@@ -592,14 +565,8 @@ export default function StudyScreen() {
           welcomeHideTimerRef.current = null;
         }
       };
-    }, [bgGlow, cancelPendingWordSpeak, clearRhymeTimers, stopShowAll, welcomeOpacity, welcomeScale]),
+    }, [bgGlow, cancelPendingWordSpeak, clearRhymeTimers, welcomeOpacity, welcomeScale]),
   );
-
-  useEffect(() => {
-    return () => {
-      if (showAllTimerRef.current) clearTimeout(showAllTimerRef.current);
-    };
-  }, []);
 
   // ─── ХЕЛПЕРЫ ОЗВУЧКИ И ПОКАЗА СЛОВА ───────────────────
   const startWord = useCallback((text: string) => {
@@ -798,8 +765,6 @@ export default function StudyScreen() {
         return;
       }
 
-      if (showAllTimerRef.current) stopShowAll();
-
       playSfx('click');
       activeLetterRef.current = letter;
       setActiveLetter(letter);
@@ -836,7 +801,6 @@ export default function StudyScreen() {
       }
     },
     [
-      stopShowAll,
       presentLetter,
       fireSparks,
       markStudied,
@@ -857,53 +821,6 @@ export default function StudyScreen() {
     playSfx('click');
     startWord(speakWord(letter, variantIndicesRef.current[letter] ?? 0));
   }, [speakWord, startWord, hideWelcome]);
-
-  const handleShowAll = useCallback(() => {
-    hideWelcome();
-    if (showAll) {
-      stopShowAll();
-      return;
-    }
-    playSfx('click');
-    setShowAll(true);
-    showAllActiveRef.current = true;
-
-    // Волна D: итерируем СОВПАДАЮЩИЙ фильтр (как раньше — всё требуемое,
-    // теперь — то, что реально видно в сетке), и при пагинации страница
-    // следует за озвучиваемой буквой (12+12+9).
-    let idx = 0;
-    const showNext = () => {
-      if (!showAllActiveRef.current) return;
-      if (idx >= filteredAlphabet.length) {
-        showAllActiveRef.current = false;
-        showAllTimerRef.current = null;
-        setShowAll(false);
-        activeLetterRef.current = null;
-        setActiveLetter(null);
-        return;
-      }
-      const letter = filteredAlphabet[idx];
-      idx++;
-      // Страница — за буквой: «Показать все» само листает 12+12+9
-      if (paginateGrid) {
-        const listIdx = filteredAlphabet.indexOf(letter);
-        if (listIdx >= 0) setGridPage(Math.floor(listIdx / GRID_PAGE_SIZE));
-      }
-      activeLetterRef.current = letter;
-      setActiveLetter(letter);
-      presentLetter(letter, variantIndicesRef.current[letter] ?? 0);
-      showAllTimerRef.current = setTimeout(showNext, 2200);
-    };
-
-    showAllTimerRef.current = setTimeout(showNext, 400);
-  }, [
-    showAll,
-    stopShowAll,
-    presentLetter,
-    hideWelcome,
-    filteredAlphabet,
-    paginateGrid,
-  ]);
 
   const handleVariantPress = useCallback(() => {
     hideWelcome();
@@ -1175,22 +1092,6 @@ export default function StudyScreen() {
                 <Text style={[styles.controlButtonEmoji, compactControls && styles.controlButtonEmojiCompact]}>🎵</Text>
                 <Text style={[styles.controlButtonText, compactControls && styles.controlButtonTextCompact]}>{isRhymePlaying ? 'Играет...' : 'Стих'}</Text>
               </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={handleShowAll}
-                style={[
-                  styles.controlButton,
-                  compactControls && styles.controlButtonCompact,
-                  styles.showAllButton,
-                  showAll && styles.controlButtonActive,
-                ]}
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityLabel={showAll ? 'Остановить' : 'Показать все буквы'}
-              >
-                <Text style={[styles.controlButtonEmoji, compactControls && styles.controlButtonEmojiCompact]}>{showAll ? '⏹️' : '▶️'}</Text>
-                <Text style={[styles.controlButtonText, compactControls && styles.controlButtonTextCompact]}>{showAll ? 'Стоп' : 'Показать все'}</Text>
-              </TouchableOpacity>
             </View>
           </View>
 
@@ -1259,53 +1160,55 @@ export default function StudyScreen() {
                     );
                   })}
                 </View>
-                {/* Пагинация «Азбуки» (волна D): ‹ › по страницам + точки.
-                    Крупные тап-зоны (≥ 44), текста нет — ребёнок 2–7 лет. */}
-                {paginateGrid && (
-                  <View style={styles.gridPager}>
-                    <TouchableOpacity
-                      onPress={() => setGridPage((p) => Math.max(0, p - 1))}
-                      disabled={safeGridPage === 0}
-                      style={[styles.gridPagerArrow, safeGridPage === 0 && styles.gridPagerDisabled]}
-                      activeOpacity={0.7}
-                      hitSlop={MIN_TAP / 2}
-                      accessibilityRole="button"
-                      accessibilityLabel="Предыдущая страница букв"
-                    >
-                      <Text style={styles.gridPagerArrowText}>‹</Text>
-                    </TouchableOpacity>
-
-                    <View style={styles.gridPagerDots}>
-                      {Array.from({ length: gridPageCount }, (_, i) => (
-                        <View
-                          key={i}
-                          style={[
-                            styles.gridPagerDot,
-                            i === safeGridPage && styles.gridPagerDotActive,
-                          ]}
-                        />
-                      ))}
-                    </View>
-
-                    <TouchableOpacity
-                      onPress={() =>
-                        setGridPage((p) => Math.min(gridPageCount - 1, p + 1))
-                      }
-                      disabled={safeGridPage >= gridPageCount - 1}
-                      style={[
-                        styles.gridPagerArrow,
-                        safeGridPage >= gridPageCount - 1 && styles.gridPagerDisabled,
-                      ]}
-                      activeOpacity={0.7}
-                      accessibilityRole="button"
-                      accessibilityLabel="Следующая страница букв"
-                    >
-                      <Text style={styles.gridPagerArrowText}>›</Text>
-                    </TouchableOpacity>
-                  </View>
-                )}
               </View>
             </View>
+
+            {/* Пагинация «Азбуки» (волна D): ‹ › по страницам + точки. По центру
+                нижнего края экрана (решение владельца 2026-11-12). Крупные
+                тап-зоны (≥ 44), текста нет — ребёнок 2–7 лет. */}
+            {paginateGrid && (
+              <View style={styles.gridPager}>
+                <TouchableOpacity
+                  onPress={() => setGridPage((p) => Math.max(0, p - 1))}
+                  disabled={safeGridPage === 0}
+                  style={[styles.gridPagerArrow, safeGridPage === 0 && styles.gridPagerDisabled]}
+                  activeOpacity={0.7}
+                  hitSlop={MIN_TAP / 2}
+                  accessibilityRole="button"
+                  accessibilityLabel="Предыдущая страница букв"
+                >
+                  <Text style={styles.gridPagerArrowText}>‹</Text>
+                </TouchableOpacity>
+
+                <View style={styles.gridPagerDots}>
+                  {Array.from({ length: gridPageCount }, (_, i) => (
+                    <View
+                      key={i}
+                      style={[
+                        styles.gridPagerDot,
+                        i === safeGridPage && styles.gridPagerDotActive,
+                      ]}
+                    />
+                  ))}
+                </View>
+
+                <TouchableOpacity
+                  onPress={() =>
+                    setGridPage((p) => Math.min(gridPageCount - 1, p + 1))
+                  }
+                  disabled={safeGridPage >= gridPageCount - 1}
+                  style={[
+                    styles.gridPagerArrow,
+                    safeGridPage >= gridPageCount - 1 && styles.gridPagerDisabled,
+                  ]}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel="Следующая страница букв"
+                >
+                  <Text style={styles.gridPagerArrowText}>›</Text>
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
 
           {/* Подсказки — на уровне root (вне обрезающих контейнеров),
@@ -1408,6 +1311,7 @@ const styles = StyleSheet.create({
   },
   // Пагинация «Азбуки» (волна D): ‹ точки › — крупные тап-зоны, без текста
   gridPager: {
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1468,14 +1372,8 @@ const styles = StyleSheet.create({
   repeatButton: {
     backgroundColor: APP_THEME.accentBlue,
   },
-  showAllButton: {
-    backgroundColor: APP_THEME.accentPurple,
-  },
   rhymeButton: {
     backgroundColor: APP_THEME.accentGreen,
-  },
-  controlButtonActive: {
-    backgroundColor: APP_THEME.accentRed,
   },
   controlButtonDisabled: {
     opacity: 0.5,
