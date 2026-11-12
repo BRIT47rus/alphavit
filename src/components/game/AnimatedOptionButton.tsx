@@ -75,6 +75,9 @@ function SparkBurst({ travel, fontSize }: { travel: number; fontSize: number }) 
   );
 }
 
+/* Состояние праздника угаданной буквы (запрос владельца 2026-11-12) */
+type CelebrationState = 'idle' | 'wrong-fading' | 'correct-revealed';
+
 /* ─── Анимированная кнопка варианта (каскад + цвет + тряска + пружинка + искры) ─── */
 function AnimatedOptionButton({
   letter,
@@ -91,6 +94,7 @@ function AnimatedOptionButton({
   hint,
   hintEpoch,
   word,
+  celebrationState,
 }: {
   letter: string;
   index: number;
@@ -116,6 +120,12 @@ function AnimatedOptionButton({
   hintEpoch: number;
   /** Слово на букву — эмодзи-бейдж у правильной кнопки при верном ответе (задача 3) */
   word: WordEntry | null;
+  /**
+   * Праздник угаданной буквы: правильная остаётся (correct-revealed, scale 1.1
+   * + свечение), неправильные мягко гаснут (wrong-fading, 250 мс). По умолчанию
+   * idle. reduceMotion: фейд мгновенный, угаданная без увеличения.
+   */
+  celebrationState: CelebrationState;
 }) {
   const enterScale = useSharedValue(0);
   const enterOpacity = useSharedValue(0);
@@ -124,6 +134,9 @@ function AnimatedOptionButton({
   const shake = useSharedValue(0); // тряска при ошибке (задача 2)
   const hintScale = useSharedValue(1); // пульс подсказки (задача 9)
   const badgeScale = useSharedValue(0); // появление бейджа слова (задача 3)
+  // Праздник: фейд неправильных и увеличение угаданной (2026-11-12)
+  const celebFade = useSharedValue(1);
+  const celebScale = useSharedValue(1);
 
   // Каскадное появление при монтировании (key = letter → remount при новом раунде).
   // P3-2: при «Уменьшить движение» каскада нет — кнопки сразу на месте.
@@ -189,6 +202,29 @@ function AnimatedOptionButton({
     }
   }, [hint, hintEpoch, reduceMotion, hintScale]);
 
+  // Праздник угаданной буквы: неправильные гаснут (250 мс, out cubic) — тап
+  // по ним заблокирован answerLockRef; угаданная остаётся, пружинка 1 → 1.1.
+  // reduceMotion: фейд мгновенный, угаданная без увеличения (план 4.2).
+  // idle (новый раунд): перманентные key-кнопки (буква повторилась в двух
+  // раундах подряд — remount нет) мягко возвращаются (fade-in 150 мс).
+  useEffect(() => {
+    if (celebrationState === 'wrong-fading') {
+      if (reduceMotion) {
+        celebFade.value = 0;
+        celebScale.value = 0.85;
+      } else {
+        celebFade.value = withTiming(0, { duration: 250, easing: Easing.out(Easing.cubic) });
+        celebScale.value = withTiming(0.85, { duration: 250, easing: Easing.out(Easing.cubic) });
+      }
+    } else if (celebrationState === 'correct-revealed') {
+      celebFade.value = 1;
+      celebScale.value = reduceMotion ? 1 : withSpring(1.1, { damping: 9, stiffness: 170 });
+    } else {
+      celebFade.value = reduceMotion ? 1 : withTiming(1, { duration: 150 });
+      celebScale.value = withTiming(1, { duration: 120 });
+    }
+  }, [celebrationState, reduceMotion, celebFade, celebScale]);
+
   const animStyle = useAnimatedStyle(() => {
     const bg = interpolateColor(
       colorProgress.value,
@@ -203,9 +239,9 @@ function AnimatedOptionButton({
       backgroundColor: bg,
       transform: [
         { translateX: shake.value },
-        { scale: enterScale.value * pressScale.value * hintScale.value },
+        { scale: enterScale.value * pressScale.value * hintScale.value * celebScale.value },
       ],
-      opacity: enterOpacity.value,
+      opacity: enterOpacity.value * celebFade.value,
     };
   });
 
@@ -242,7 +278,17 @@ function AnimatedOptionButton({
       aria-selected={isRight}
       accessibilityState={{ disabled: locked, selected: isRight }}
     >
-      <Animated.View style={[styles.optionButtonBase, animStyle]}>
+      <Animated.View
+        style={[
+          styles.optionButtonBase,
+          animStyle,
+          // Праздник: мягкое свечение угаданной буквы (токен sparkGlow, не литерал;
+          // статично — анимация boxShadow в worklet на web даёт deprecation-варнинг)
+          celebrationState === 'correct-revealed'
+            ? { boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius: 18, color: APP_THEME.sparkGlow }] }
+            : null,
+        ]}
+      >
         <Text style={[styles.optionText, { fontSize: font }]}>{letter}</Text>
 
         {/* эмодзи слова у правильной кнопки (задача 3) */}

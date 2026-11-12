@@ -7,6 +7,8 @@ import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import AnimatedOptionButton from '../components/game/AnimatedOptionButton';
+import FlyingEmojiBurst from '../components/game/FlyingEmojiBurst';
+import { pickEmojisForLetter } from '../utils/gameCelebration';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import {
@@ -60,6 +62,12 @@ import { FULL_ALPHABET } from '../data/gameLetters';
 import { shuffle } from '../utils/randomize';
 
 type Round = { target: string; options: string[] };
+type Point = { x: number; y: number };
+
+/** Праздник угаданной буквы: пауза до нового раунда (2026-11-12, владелец). */
+const CELEBRATION_MS = 1800;
+/** Обычная пауза (и «Уменьшить движение» — без удлинения праздника). */
+const ROUND_PAUSE_MS = 1200;
 
 /** Пауза между концом записи имени буквы и словом на неё. */
 const WORD_AFTER_LETTER_GAP_MS = 150;
@@ -117,6 +125,14 @@ export default function GameScreen() {
   // P2-4: текст анонса для скринридеров + счётчик (key региона) — одинаковый
   // анонс подряд («Попробуй ещё» дважды) обязан перечитаться.
   const [liveMsg, setLiveMsg] = useState({ n: 0, text: '' });
+  // Праздник угаданной буквы: неправильные гаснут, угаданная остаётся, вокруг
+  // летают эмодзи этой буквы (запрос владельца 2026-11-12). Имя letterCele­bration —
+  // не конфликтует со старым `celebration` (баннер ⭐/🌟 на 5/10 серии).
+  const [letterCelebration, setLetterCelebration] = useState<{
+    letter: string;
+    emojis: string[];
+    origin: Point; // центр угаданной кнопки в координатах окна
+  } | null>(null);
 
   // ─── ВИДЕО-РЕАКЦИИ (кружок над кнопкой при ответе) ─────
   const [reactionVideo, setReactionVideo] = useState<{
@@ -146,6 +162,8 @@ export default function GameScreen() {
   const voiceBusyUntilRef = useRef(0);
   // Токен отложенного задания: повторный вызов speakTask отменяет прошлый.
   const taskSeqRef = useRef(0);
+  // Обёртки вариантов: measureInWindow даёт центр угаданной кнопки для burst.
+  const optionRefs = useRef<Record<string, React.ComponentRef<typeof View> | null>>({});
   // P3-9: рекорд на старте текущей серии — 🏅 только при побитии (streak > base).
   // Простое «streak > bestStreak» не работает: рекорд обновляется в том же
   // handleChoice (streak === bestStreak сразу после побития).
@@ -280,6 +298,8 @@ export default function GameScreen() {
         setCorrectWord(null);
         // P3-1: баннер празднования не «доигрывает» после ухода с экрана
         setCelebration(null);
+        // Праздник буквы тоже не доигрывает (эмодзи/фейд) после ухода с экрана
+        setLetterCelebration(null);
         celebrationTimersRef.current.forEach(clearTimeout);
         celebrationTimersRef.current = [];
         // Голос не должен договаривать букву/слово на чужом экране
@@ -439,17 +459,49 @@ export default function GameScreen() {
 
       // Новый раунд ставим до await ниже: даже если сохранение звёзд/рекорда
       // упадёт, раунд обязан смениться и снять блокировку ответа.
+      // Праздник длиннее обычной паузы (1800 мс: фейд 250 → эмодзи 1000 →
+      // пауза 550); «Уменьшить движение» — прежние 1200 мс, без удлинения.
+      // answerLockRef держится всё это время (lock до нового раунда).
+      const roundDelay = reduceMotion ? ROUND_PAUSE_MS : CELEBRATION_MS;
       const roundTimer = setTimeout(() => {
         roundTimerRef.current = null;
         answerLockRef.current = false;
         setLocked(false); // P2-3: синхронно с ref-замком
         setPressedRight(null);
         setCorrectWord(null);
+        setLetterCelebration(null); // Фаза 3: новый раунд — праздник погашен
         setWrongStreak(0); // новый раунд — счётчик ошибок чистим (задача 9)
         setHintOn(false);
         setRound(generateRound(round.target));
-      }, 1200);
+      }, roundDelay);
       roundTimerRef.current = roundTimer;
+
+      // ─── Праздник угаданной буквы (Фаза 1) ───
+      // Эмодзи этой буквы (до 4, словарь LETTER_WORDS не дублируем) и центр
+      // угаданной кнопки в координатах окна — для FlyingEmojiBurst (Фаза 2).
+      const emojis = pickEmojisForLetter(letter, 4);
+      let originMeasured = false;
+      const optionView = optionRefs.current[letter];
+      if (optionView) {
+        optionView.measureInWindow((x, y, w, h) => {
+          originMeasured = true;
+          setLetterCelebration({
+            letter,
+            emojis,
+            origin: { x: x + w / 2, y: y + h / 2 },
+          });
+        });
+      }
+      schedule(() => {
+        // measureInWindow не ответил (редко на вебе) — фолбэк: центр экрана
+        // (план 1.2; burst с клампингом всё равно остаётся в границах).
+        if (originMeasured) return;
+        setLetterCelebration({
+          letter,
+          emojis,
+          origin: { x: r.width / 2, y: r.height / 2 },
+        });
+      }, 80);
 
       const result = await updateBestScore('gameStreak', newStreak, 'max');
       if (result.updated) setBestStreak(result.current);
@@ -750,37 +802,51 @@ export default function GameScreen() {
             },
           ]}
         >
-          {round.options.map((letter, index) => (
-            <View
-              key={letter}
-              onLayout={(e) => {
-                const l = e.nativeEvent.layout;
-                buttonLayoutsRef.current[letter] = {
-                  x: l.x,
-                  y: l.y,
-                  width: l.width,
-                  height: l.height,
-                };
-              }}
-            >
-              <AnimatedOptionButton
-                letter={letter}
-                index={index}
-                isWrong={pressedWrong === letter}
-                isRight={pressedRight === letter}
-                locked={locked}
-                size={buttonSize}
-                font={buttonFont}
-                gap={optionsGap}
-                baseColor={LETTER_COLORS[letter] || OPTION_COLOR_NORMAL /* = APP_THEME.accentYellow */}
-                reduceMotion={reduceMotion}
-                hint={hintOn && letter === round.target}
-                hintEpoch={hintEpoch}
-                word={pressedRight === letter ? correctWord : null}
-                onPress={() => handleChoice(letter)}
-              />
-            </View>
-          ))}
+          {round.options.map((letter, index) => {
+            // Праздник буквы: угаданная остаётся (correct-revealed), остальные
+            // мягко гаснут (wrong-fading); вне праздника — idle.
+            const celebrationState: 'idle' | 'wrong-fading' | 'correct-revealed' =
+              letterCelebration === null
+                ? 'idle'
+                : letterCelebration.letter === letter
+                  ? 'correct-revealed'
+                  : 'wrong-fading';
+            return (
+              <View
+                key={letter}
+                ref={(el) => {
+                  optionRefs.current[letter] = el;
+                }}
+                onLayout={(e) => {
+                  const l = e.nativeEvent.layout;
+                  buttonLayoutsRef.current[letter] = {
+                    x: l.x,
+                    y: l.y,
+                    width: l.width,
+                    height: l.height,
+                  };
+                }}
+              >
+                <AnimatedOptionButton
+                  letter={letter}
+                  index={index}
+                  isWrong={pressedWrong === letter}
+                  isRight={pressedRight === letter}
+                  locked={locked}
+                  size={buttonSize}
+                  font={buttonFont}
+                  gap={optionsGap}
+                  baseColor={LETTER_COLORS[letter] || OPTION_COLOR_NORMAL /* = APP_THEME.accentYellow */}
+                  reduceMotion={reduceMotion}
+                  hint={hintOn && letter === round.target}
+                  hintEpoch={hintEpoch}
+                  word={pressedRight === letter ? correctWord : null}
+                  celebrationState={celebrationState}
+                  onPress={() => handleChoice(letter)}
+                />
+              </View>
+            );
+          })}
 
           {/* Видео-реакция: кружок над выбранной кнопкой */}
           {reactionVideo && reactionPlayer && (
@@ -807,6 +873,19 @@ export default function GameScreen() {
             </Animated.View>
           )}
         </View>
+
+        {/* Праздник буквы: эмодзи летят от угаданной кнопки (Фаза 2).
+            reduceMotion — не рендерим (план 4.2). absoluteFill поверх ряда —
+            координаты origin уже оконные (measureInWindow), SafeAreaView
+            без паддингов (SCREEN_STYLES.safeArea = flex:1). */}
+        {letterCelebration && letterCelebration.emojis.length > 0 && !reduceMotion && (
+          <FlyingEmojiBurst
+            emojis={letterCelebration.emojis}
+            origin={letterCelebration.origin}
+            bounds={{ width: r.width, height: r.height }}
+            size={Math.min(28, Math.round(r.width / 12))}
+          />
+        )}
 
         {celebration && (
           <View style={styles.celebrationOverlay} pointerEvents="none">
