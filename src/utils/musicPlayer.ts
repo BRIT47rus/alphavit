@@ -246,12 +246,33 @@ function playVoice(index: number, buffer: AudioBuffer, token: number): void {
   source.start(startAt);
   log('track', index, 'started');
 
-  // Стык: следующий трек — на начало кроссфейд-окна.
-  const ms = Math.max(0, (crossAt - ctx.currentTime) * 1000);
-  nextTimer = setTimeout(() => {
-    nextTimer = null;
-    void advanceTo((index + 1) % MUSIC_TRACKS.length, token, voice);
-  }, ms);
+  // Стык: следующий трек — на начало кроссфейд-окна. Критерий старта —
+  // КОНТЕКСТНОЕ время достигло crossAt, а не «таймер сработал»: пока контекст
+  // заморожен (скрытая вкладка/реклама, `pauseAudio` → suspend), currentTime
+  // не идёт, и уходить в кроссфейд нельзя — на resume старый голос продолжил
+  // бы играть поверх нового (задвоение). Кроме того, Chrome в скрытой вкладке
+  // троттлит таймеры (после 5 мин — до раза в минуту): сработавший раньше
+  // стыка таймер просто перестраивается на точный остаток. «Дзынь» обрыва
+  // невозможен: у голоса заранее запланирована огибающая затухания, а страховка
+  // onEnded остаётся запасным путём (2026-11-12, docs/music-double-fix-2026-11-12.md).
+  const scheduleSeam = (): void => {
+    const ms = Math.max(0, (crossAt - ctx.currentTime) * 1000);
+    nextTimer = setTimeout(() => {
+      nextTimer = null;
+      const c = getAudioContext();
+      if (c) {
+        const remainS = crossAt - c.currentTime;
+        if (remainS > 0.05) {
+          // Стык в контекстном времени ещё не наступил (suspend или троттлинг).
+          scheduleSeam();
+          return;
+        }
+      }
+      void advanceTo((index + 1) % MUSIC_TRACKS.length, token, voice);
+    }, ms);
+  };
+  if (nextTimer) clearTimeout(nextTimer); // таймер предыдущего голоса (страховка onEnded его не оставит висеть)
+  scheduleSeam();
 
   // Фоновая предзагрузка следующего — «роликом», с задержкой между загрузками.
   if (preloadTimer) clearTimeout(preloadTimer);
@@ -281,6 +302,17 @@ async function advanceTo(index: number, token: number, expectedHead: Voice | nul
   if (!buffer) {
     // Файл не декодировался — повторим через секунду (страховка onEnded
     // остаётся запасным путём).
+    setTimeout(() => {
+      void advanceTo(index, token, expectedHead);
+    }, 1000);
+    return;
+  }
+  // Контекст заморожен (скрытая вкладка/реклама) — планировать голос нельзя:
+  // на resume старый трек продолжил бы играть поверх нового (задвоение).
+  // Стык не теряется: либо таймер стыка перестроится (scheduleSeam в playVoice),
+  // либо страховка onEnded запустит следующий трек по факту конца текущего.
+  const ctx = getAudioContext();
+  if (ctx && ctx.state !== 'running') {
     setTimeout(() => {
       void advanceTo(index, token, expectedHead);
     }, 1000);
