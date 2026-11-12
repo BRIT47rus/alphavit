@@ -100,6 +100,11 @@ import {
   type Piece,
 } from '../data/mosaicData';
 
+/** DEV-предупреждение: записи нет — тишина, TTS-подмены нет (политика snake/memory/build-word). */
+function reportMissingVoice(kind: 'word' | 'action', key: string): void {
+  if (__DEV__) console.warn(`[mosaic] нет mp3: ${kind}/${key}`);
+}
+
 const SNAP_MS = 250; // полёт кусочка к ячейке при попадании
 const SNAP_MS_REDUCED = 150; // …и при «Уменьшить движение»
 const RETURN_SETTLE_MS = 500; // возврат с withSpring — время на полный отдых пружины
@@ -526,9 +531,7 @@ export default function MosaicScreen() {
     playSfx('click');
     Speech.stop();
     void playActionSound('etotkusocheksuda').then((played) => {
-      if (!played) {
-        Speech.speak('Этот кусочек сюда', { language: 'ru-RU', pitch: 1.15, rate: 0.9 });
-      }
+      if (!played) reportMissingVoice('action', 'etotkusocheksuda');
     });
     setHintId(id);
     schedule(() => setHintId((prev) => (prev === id ? null : prev)), HINT_MS);
@@ -614,9 +617,7 @@ export default function MosaicScreen() {
       stopLetterSound();
       stopWordSound();
       void playActionSound('soberikartinku').then((played) => {
-        if (!played) {
-          Speech.speak('Собери картинку', { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
-        }
+        if (!played) reportMissingVoice('action', 'soberikartinku');
       });
     }, 350);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -688,23 +689,11 @@ export default function MosaicScreen() {
       // раньше 800 мс нарезали файл «Молодец!» (0.96 с) словом.
       const praiseMs = (getActionAudioDuration('molodec') ?? 800) + 200;
       void playActionSound('molodec').then((played) => {
-        if (!played) {
-          Speech.speak('Молодец!', {
-            language: 'ru-RU',
-            pitch: 1.3,
-            rate: 0.95,
-          });
-        }
+        if (!played) reportMissingVoice('action', 'molodec');
       });
       schedule(() => {
         void playWordSound(winWord.text).then((played) => {
-          if (!played) {
-            Speech.speak(winWord.text.toLowerCase(), {
-              language: 'ru-RU',
-              pitch: 1.3,
-              rate: 0.95,
-            });
-          }
+          if (!played) reportMissingVoice('word', winWord.text.toLowerCase());
         });
       }, praiseMs);
     }, 350);
@@ -878,13 +867,7 @@ export default function MosaicScreen() {
     stopActionSound();
     // Запись из words/, если есть, иначе TTS (как было)
     void playWordSound(wordRef.current.text).then((played) => {
-      if (!played) {
-        Speech.speak(wordRef.current.text.toLowerCase(), {
-          language: 'ru-RU',
-          pitch: 1.1,
-          rate: 0.85,
-        });
-      }
+      if (!played) reportMissingVoice('word', wordRef.current.text.toLowerCase());
     });
   }, []);
 
