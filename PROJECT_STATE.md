@@ -39,7 +39,7 @@
 
 ## Известные проблемы (не чинить молча — детали в AGENTS.md)
 
-- **Палитра букв как цвет текста (нужное решение владельца):** белая буква на пастельной плитке осталась в 3 местах — `components/study/LetterCell.tsx` (`letterText`), `memory.tsx` (`cardLetter`/`collectCard`), `build-word.tsx` (`syllableText`/`flyText`). Исправленные экраны используют роли `LETTER_COLORS` (подложка), `DARK_LETTER_COLORS` (подложка изученной), `DEEP_LETTER_COLORS` (тёмная буква-текст) из `utils/studyColors.ts`.
+- **Палитра букв как цвет текста — закрыто 2026-11-12** (отчёт `docs/letter-palette-fix-2026-11-12.md`): буква на пастели в `LetterCell` (неизученная), `memory/CardView` (`cardLetter`), `buildWord/SyllableButton` (`syllableText`) и `build-word` (`flyText`) — `textOnAccent` (3.89–9.50:1, тест `studyColors.test.ts`). Изученная ячейка study — белая на `DARK_LETTER_COLORS` (3.33–7.10:1). Остаток: порог 4.5:1 у М/Ъ (3.89) и Д/К/С/Ш (4.49) не достигнут — крупный текст, порог 3.0 выполнен; «призрак» использованного слога не замерен.
 - **TTS-задолженность** (`docs/tts-audit-2026-11-09.md`): 6 экранов держат мёртвые `Speech.speak`-фолбэки (game/match3/missing-letter/mosaic/parent-zone/study); реальные дыры записей — 20 слогов match3 и опечатка «ПАРАВОЗ» в `memory.tsx` (запись есть, ключа нет). `slot1..3` (build-word) и `uroven2..3` (snake) — **подключены 2026-11-10** (записи владельца); сироты `slot/uroven/risuipalcem/nazad` вычищены.
 - `src/global.css` осиротел (подключался к удалённому `constants/theme.ts`); CSS-переменные шрифтов `--font-*` не активны.
 - `study.tsx` ≈ 1070 строк — логика может уйти в хуки (`useStudyProgress`, `useVideoFlip`), по желанию владельца.
