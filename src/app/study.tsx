@@ -732,14 +732,21 @@ export default function StudyScreen() {
   }, [cancelPendingWordSpeak]);
 
   // ─── ИСКРЫ ────────────────────────────────────────────
+  // P2-7 (2026-11-12): ноты искр — не чаще раза в 350 мс: при быстрых тапах
+  // по букве поток «нота ×6 каждые 25 мс» сливался в кашу поверх речи.
+  // Визуал искр не тронут — рисуется на каждый тап, троттлится только звук.
+  const lastSparkAtRef = useRef(0);
   const fireSparks = useCallback(() => {
+    const now = Date.now();
+    const playNotes = now - lastSparkAtRef.current >= 350;
+    if (playNotes) lastSparkAtRef.current = now;
     sparks.forEach((spark, i) => {
       spark.angle = (i / SPARKS_COUNT) * Math.PI * 2;
       spark.progress.setValue(0);
     });
     sparks.forEach((spark, i) => {
       schedule(() => {
-        playSparkNote(SPARK_NOTES[i % SPARK_NOTES.length]);
+        if (playNotes) playSparkNote(SPARK_NOTES[i % SPARK_NOTES.length]);
         if (reduceMotion) return;
         RNAnimated.timing(spark.progress, {
           toValue: 1,
