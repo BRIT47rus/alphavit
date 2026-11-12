@@ -191,7 +191,9 @@ export default function StudyScreen() {
   const webSlack = r.isWeb && !tightH ? 24 : 0;
   // Стрелки-точки пагинации (волна D): высота резервируется у сетки;
   // сами стрелки — 44 px высоты (тап-зона)
-  const pagerH = paginateGrid ? r.s(44) : 0;
+  // Пагинация — отдельная строка у самого низа экрана (отступ как у шапки);
+  // её высота вычитается здесь один раз, fitGrid её не трогает.
+  const pagerH = paginateGrid ? 44 + SIZES.paddingSm : 0;
   const gridH = Math.max(
     0,
     r.height -
@@ -212,8 +214,8 @@ export default function StudyScreen() {
   const fitGrid = (perRow: number) => {
     const rowCount = Math.ceil(pagedAlphabet.length / perRow);
     const cellW = (rightColW - perRow * gap) / perRow;
-    const cellH = (gridH - pagerH - rowCount * gap) / rowCount;
-    return { perRow, rows: rowCount, size: Math.min(cellW, cellH) };
+    const cellH = (gridH - rowCount * gap) / rowCount;
+    return { perRow, rows: rowCount, size: Math.min(cellW, cellH), w: cellW, h: cellH };
   };
   let gridFit = paginateGrid ? fitGrid(6) : fitGrid(baseLettersPerRow);
   if (!paginateGrid) {
@@ -237,6 +239,10 @@ export default function StudyScreen() {
   // MIN_CELL — ориентир: если места меньше, ячейку уменьшаем (иначе буквы
   // обрежутся), а тап-зону добирает hitSlop до MIN_TAP.
   const cellSize = Math.max(1, Math.min(Math.floor(gridFit.size), maxCellSize));
+  // Пагинация (телефон): клетка тянется по ширине и высоте, чтобы заполнить
+  // площадь; шрифт и радиус — от меньшей стороны, чтобы буква не вылезла.
+  const cellWidth = paginateGrid ? Math.max(1, Math.floor(gridFit.w)) : cellSize;
+  const cellHeight = paginateGrid ? Math.max(1, Math.floor(gridFit.h)) : cellSize;
 
   const cellFont = Math.floor(cellSize * 0.55);
   const cellRadius = cellSize * 0.28;
@@ -256,13 +262,20 @@ export default function StudyScreen() {
     ? Math.min(Math.floor(contentW * 0.2), 240)
     : r.s(r.isSmall ? 90 : r.isTablet ? 160 : 130);
 
+  // Телефон: карточка — по высоте всей области. Буква, слово и картинка
+  // ограничены высотой, иначе точки-счётчик внизу обрезаются (баг 2026-11-12).
+  const cardBoxH = gridH + pagerH;
+  const fitEmoji = paginateGrid ? Math.min(emojiSize, Math.floor(cardBoxH * 0.42)) : emojiSize;
+  const fitLetter = paginateGrid ? Math.min(bigLetterSize, Math.floor(cardBoxH * 0.22)) : bigLetterSize;
+  const fitWord = paginateGrid ? Math.min(bigWordSize, Math.floor(cardBoxH * 0.06)) : bigWordSize;
+
   const cardSizes: DisplayCardSizes = {
     flex: cardRatio,
     marginRight: gapBetweenCols,
     borderWidth: 2,
-    emoji: emojiSize,
-    bigLetter: bigLetterSize,
-    bigWord: bigWordSize,
+    emoji: fitEmoji,
+    bigLetter: fitLetter,
+    bigWord: fitWord,
     dot: r.s(r.isSmall ? 6 : 8),
     dotGap: r.s(6),
   };
@@ -1220,7 +1233,8 @@ export default function StudyScreen() {
                         letter={letter}
                         index={index}
                         perRow={lettersPerRow}
-                        size={cellSize}
+                        size={cellWidth}
+                        height={cellHeight}
                         font={cellFont}
                         radius={cellRadius}
                         gap={gap}
@@ -1399,7 +1413,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 18,
     height: 44,
-    marginTop: 2,
+    marginBottom: SIZES.paddingSm,
   },
   gridPagerArrow: {
     width: 44,
