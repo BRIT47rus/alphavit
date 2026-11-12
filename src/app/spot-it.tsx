@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Animated,
@@ -34,6 +34,7 @@ import Confetti from '../components/study/Confetti';
 import SpotObject from '../components/spotIt/SpotObject';
 import SpotTaskBar from '../components/spotIt/SpotTaskBar';
 import { buildRound, type SpotRound, type SpotObject as SpotObjectType } from '../data/spotItData';
+import { computeGridLayout } from '../utils/spotItLayout';
 
 /** Обычная пауза после верного тапа (без удлинения праздника). */
 const ANSWER_LOCK_MS = 1200;
@@ -309,16 +310,13 @@ export default function SpotItScreen() {
   const availW = r.width - paddingH * 2;
   const availH = r.height - topBarH - taskBarH - bottomPadding;
 
-  const total = round.totalCount;
-  const cols = Math.max(2, Math.ceil(Math.sqrt(total * (r.width / r.height))));
-  const rows = Math.ceil(total / cols);
-  const gap = r.s(isPhoneLike ? 6 : 10);
-  const maxCellW = (availW - gap * (cols - 1)) / cols;
-  const maxCellH = (availH - gap * (rows - 1)) / rows;
-  const cellSize = Math.max(60, Math.min(maxCellW, maxCellH, r.s(110)));
+  const { cols, rows, cellSize, gap } = useMemo(
+    () => computeGridLayout(round.totalCount, availW, availH, SIZES.paddingSm),
+    [round.totalCount, availW, availH],
+  );
   // Подписи под объектом нет (решение владельца 2026-11-12) — эмодзи
-  // занимает основную площадь ячейки, но не вылезает на планшетах.
-  const emojiSize = Math.floor(Math.min(64, cellSize * 0.7));
+  // занимает ~3/4 ячейки; размер ячейки — из computeGridLayout.
+  const emojiSize = Math.floor(cellSize * 0.75);
 
   const scoreBoxMinW = r.s(isPhoneLike ? 60 : 75);
   const scoreValueSize = r.s(isPhoneLike ? 17 : 21);
