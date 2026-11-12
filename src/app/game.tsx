@@ -51,7 +51,7 @@ import {
   getBestScores,
   updateBestScore,
 } from '../utils/storage';
-import { FULL_ALPHABET, LETTER_SOUNDS } from '../data/gameLetters';
+import { FULL_ALPHABET } from '../data/gameLetters';
 import { shuffle } from '../utils/randomize';
 
 type Round = { target: string; options: string[] };
@@ -67,11 +67,14 @@ const WORD_AFTER_LETTER_GAP_MS = 150;
 const WORD_TAIL_MS = 1000;
 /** Пауза после конца записи слова, прежде чем задание следующего раунда заговорит. */
 const WORD_TAIL_GAP_MS = 200;
-/** Параметры для TTS-фолбэка слова (раньше — общая фраза «ка — Кот!»). */
-const WORD_SPEECH = { language: 'ru-RU', pitch: 1.15, rate: 0.95 };
 
 // Фолбэк-цвет кнопки по букве (LETTER_COLORS), сам цвет — токен темы
 const OPTION_COLOR_NORMAL = APP_THEME.accentYellow;
+
+/** DEV-предупреждение: записи нет — тишина, TTS-подмены нет (политика snake/memory/build-word). */
+function reportMissingVoice(kind: 'letter' | 'word' | 'action', key: string): void {
+  if (__DEV__) console.warn(`[game] нет mp3: ${kind}/${key}`);
+}
 
 // Видео-реакции: кружок над выбранной кнопкой (успех / ошибка)
 const SUCCESS_VIDEO = require('../../assets/images/events/success.mp4');
@@ -294,7 +297,7 @@ export default function GameScreen() {
   /** Слово на угаданную букву: запись из words/, если есть, иначе TTS. */
   const playWordStep = useCallback((word: string) => {
     void playWordSound(word).then((played) => {
-      if (!played) Speech.speak(word, WORD_SPEECH);
+      if (!played) reportMissingVoice('word', word);
     });
   }, []);
 
@@ -407,13 +410,7 @@ export default function GameScreen() {
         stopWordSound();
         stopActionSound();
         void playActionSound('otlichnotypoluchaeshzvezdu').then((played) => {
-          if (!played) {
-            Speech.speak('Отлично! Ты получаешь звезду!', {
-              language: 'ru-RU',
-              pitch: 1.3,
-              rate: 1.0,
-            });
-          }
+          if (!played) reportMissingVoice('action', 'otlichnotypoluchaeshzvezdu');
         });
         showCelebration('⭐', '+1 звезда!');
       } else if (newStreak === 10) {
@@ -424,13 +421,7 @@ export default function GameScreen() {
         stopWordSound();
         stopActionSound();
         void playActionSound('votetodaesheodnazvezda').then((played) => {
-          if (!played) {
-            Speech.speak('Вот это да! Ещё одна звезда!', {
-              language: 'ru-RU',
-              pitch: 1.3,
-              rate: 1.0,
-            });
-          }
+          if (!played) reportMissingVoice('action', 'votetodaesheodnazvezda');
         });
         showCelebration('🌟', 'Ещё звезда!');
         setStreak(0);
@@ -441,13 +432,7 @@ export default function GameScreen() {
         stopWordSound();
         stopActionSound();
         void playActionSound('molodec').then((played) => {
-          if (!played) {
-            Speech.speak('Молодец!', {
-              language: 'ru-RU',
-              pitch: 1.3,
-              rate: 1.0,
-            });
-          }
+          if (!played) reportMissingVoice('action', 'molodec');
         });
       }
 
@@ -476,9 +461,7 @@ export default function GameScreen() {
           if (voiceSeqRef.current !== seq) return;
           void playLetterSound(letter).then((played) => {
             if (voiceSeqRef.current !== seq) return;
-            if (!played) {
-              Speech.speak(LETTER_SOUNDS[letter], WORD_SPEECH);
-            }
+            if (!played) reportMissingVoice('letter', letter);
           });
         }, praiseMs);
         schedule(() => {
@@ -505,13 +488,7 @@ export default function GameScreen() {
       stopWordSound();
       stopActionSound();
       void playActionSound('poprobuiwshe').then((played) => {
-        if (!played) {
-          Speech.speak('Попробуй ещё', {
-            language: 'ru-RU',
-            pitch: 1.0,
-            rate: 1.0,
-          });
-        }
+        if (!played) reportMissingVoice('action', 'poprobuiwshe');
       });
 
       // ─── Подсказка после 3 ошибок подряд (задача 9) ───
@@ -523,13 +500,7 @@ export default function GameScreen() {
           Speech.stop();
           stopActionSound();
           void playActionSound('poprobuiwshevotetabukva').then((played) => {
-            if (!played) {
-              Speech.speak('Попробуй ещё, вот эта буква', {
-                language: 'ru-RU',
-                pitch: 1.1,
-                rate: 0.9,
-              });
-            }
+            if (!played) reportMissingVoice('action', 'poprobuiwshevotetabukva');
           });
         }, 600);
       }
