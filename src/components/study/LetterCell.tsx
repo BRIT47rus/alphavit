@@ -285,6 +285,7 @@ function LetterCell({
               // (активная) и изучена (⭐-бейдж читается как часть label).
               accessibilityLabel={`Буква ${letter}${isStudied ? ', изучена' : ''}`}
               accessibilityState={{ selected: isActive }}
+              aria-selected={isActive}
               style={[StyleSheet.absoluteFill, { borderRadius: radius }]}
             />
           </>
@@ -299,6 +300,7 @@ function LetterCell({
             // (активная) и изучена (⭐-бейдж читается как часть label).
             accessibilityLabel={`Буква ${letter}${isStudied ? ', изучена' : ''}`}
             accessibilityState={{ selected: isActive }}
+            aria-selected={isActive}
             style={[
               styles.letterButton,
               {
