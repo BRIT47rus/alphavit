@@ -1,6 +1,6 @@
 /**
  * Mascot — рыжий котёнок-маскот, который живёт в углу экрана и реагирует на действия.
- * Пока используется эмодзи; позже можно заменить на видео.
+ * На нативных платформах — Rive (RiveMascot, mascot.riv); на вебе и при ошибке загрузки — эмодзи.
  *
  * Позы:
  *   idle     — 🐱  просто смотрит
@@ -15,8 +15,8 @@
  *   - покачивание вверх-вниз в idle (через withRepeat)
  * При reduceMotion — статичный, без анимации.
  */
-import React, { useEffect } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Platform, StyleSheet, Text } from 'react-native';
 import Reanimated, {
   useSharedValue,
   useAnimatedStyle,
@@ -46,7 +46,12 @@ type Props = {
   style?: object;
 };
 
-export default function Mascot({ pose, size, reduceMotion, style }: Props) {
+// Rive — только вне веба: react-native-nitro-modules на вебе не работает.
+const RiveMascot: typeof import('./RiveMascot').default | null =
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- на вебе модуль не грузится вовсе
+  Platform.OS === 'web' ? null : require('./RiveMascot').default;
+
+function MascotEmoji({ pose, size, reduceMotion, style }: Props) {
   // Пружинка при смене позы: scale 1 → 1.15 → 1
   const poseScale = useSharedValue(1);
   // Покачивание вверх-вниз в idle (через withRepeat)
@@ -93,6 +98,20 @@ export default function Mascot({ pose, size, reduceMotion, style }: Props) {
         {POSE_EMOJI[pose]}
       </Text>
     </Reanimated.View>
+  );
+}
+
+export default function Mascot(props: Props) {
+  const [riveStatus, setRiveStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const showRive = RiveMascot !== null && riveStatus === 'ready';
+
+  return (
+    <>
+      {!showRive && <MascotEmoji {...props} />}
+      {RiveMascot && riveStatus !== 'failed' && (
+        <RiveMascot pose={props.pose} size={props.size} onStatus={setRiveStatus} />
+      )}
+    </>
   );
 }
 
