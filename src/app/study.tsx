@@ -11,9 +11,8 @@ import VideoWithPoster from '../components/video/VideoWithPoster';
 import { posterForLetter, EVENT_POSTERS } from '../utils/videoPosters';
 import { hitSlopFor, useResponsive } from '../utils/responsive';
 import { SCREEN_STYLES, SIZES } from '../utils/sharedStyles';
-import { playSfx, refreshSoundSettings, playLetterSound, stopLetterSound, playWordSound, stopWordSound, playActionSound, stopActionSound, playRhymeSound, stopRhymeSound } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, stopLetterSound, stopWordSound, playActionSound, stopActionSound, playRhymeSound, stopRhymeSound } from '../utils/sounds';
 import { preloadForRoute } from '../utils/mediaPreloader';
-import { hasLetterAudio, LETTER_DURATIONS_MS } from '../utils/letterAudio';
 import { RHYME_DURATIONS_MS } from '../utils/rhymeAudio';
 import { APP_THEME } from '../utils/theme';
 import { useReduceMotion } from '../utils/motion';
@@ -21,14 +20,14 @@ import { DARK_LETTER_COLORS, LETTER_COLORS } from '../utils/studyColors';
 import { playSparkNote, SPARK_NOTES } from '../utils/sparkSound';
 import { useTimers } from '../hooks/useTimers';
 import { useStudyProgress } from '../hooks/useStudyProgress';
-import { saveJson } from '../utils/studyHelpers';
+import { useLetterSpeech } from '../hooks/useLetterSpeech';
+import { reportMissingVoice, saveJson } from '../utils/studyHelpers';
 import {
   ALPHABET,
   LETTER_VARIANTS,
   RHYMES,
   VIDEO_MAP,
   VOWELS,
-  type LetterVariant,
 } from '../data/alphabet';
 import LetterCell from '../components/study/LetterCell';
 import DisplayCard, { type DisplayCardHandle, type DisplayCardSizes } from '../components/study/DisplayCard';
@@ -73,16 +72,6 @@ const HINT_OFFSET = 64;
 // → 75 мс/символ стало 80.
 const RHYME_MS_PER_CHAR = 80;
 const RHYME_PAUSE_MS = 250;
-/** DEV-предупреждение: записи нет — тишина, TTS-подмены нет (решение владельца). */
-function reportMissingVoice(kind: 'letter' | 'word' | 'action' | 'rhyme', key: string): void {
-  if (__DEV__) console.warn(`[study] нет mp3: ${kind}/${key}`);
-}
-// Задержка TTS-слова после аудио буквы: записи в bukvi/ — 0.40–1.28 с
-// (медиана 0.64, ffprobe 2026-10-29), TTS «заводится» ещё ~100–200 мс.
-// Константа — fallback: реальная задержка считается из LETTER_DURATIONS_MS
-// (старые 31 файл были 0.5–1.1 с, медиана 0.65 — отсюда прежние 700 мс).
-const LETTER_WORD_DELAY_MS = 700; // fallback, если буквы нет в LETTER_DURATIONS_MS
-const WORD_AFTER_LETTER_GAP_MS = 200; // пауза между концом записи буквы и словом
 const VOWEL_SET = new Set(VOWELS);
 
 // Приветственное видео-иконка (кружок в левом верхнем углу)
@@ -316,12 +305,16 @@ export default function StudyScreen() {
   const [activeLetter, setActiveLetter] = useState<string | null>(null);
   const activeLetterRef = useRef<string | null>(null);
   const { studied, markStudied } = useStudyProgress();
+  const {
+    wordText,
+    wordKey,
+    showLetterWord,
+    showVariantWord,
+    cancelPending: cancelPendingWordSpeak,
+  } = useLetterSpeech(schedule);
 
   const [variantIndices, setVariantIndices] = useState<Record<string, number>>({});
   const variantIndicesRef = useRef<Record<string, number>>({});
-
-  const [wordText, setWordText] = useState('');
-  const [wordKey, setWordKey] = useState(0);
 
   const [playingLetter, setPlayingLetter] = useState<string | null>(null);
   const pendingVideoRef = useRef<string | null>(null);
@@ -498,27 +491,6 @@ export default function StudyScreen() {
     })();
   }, []);
 
-  // ─── ОЗВУЧКА БУКВ И СЛОВ ФАЙЛАМИ ──────────────────────
-  // Буква играет записью из assets/audio/bukvi/, слово — записью из
-  // assets/audio/bukvi/words/ через (длительность файла буквы + 200 мс);
-  // если записи слова нет — его говорит TTS (как раньше).
-  // seq и таймер не дают «хвосту» прошлой буквы/слова прозвучать после тапа
-  // по следующей (быстрые тапы — слышна только последняя; паттерн dropTokenRef
-  // из mosaic). Всю цепочку рвёт cancelPendingWordSpeak.
-  const speakSeqRef = useRef(0);
-  const wordSpeakTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const cancelPendingWordSpeak = useCallback(() => {
-    if (wordSpeakTimerRef.current) {
-      clearTimeout(wordSpeakTimerRef.current);
-      wordSpeakTimerRef.current = null;
-    }
-    speakSeqRef.current++;
-    // Глушим то, что уже звучит: TTS и запись слова (каналы разные —
-    // stopWordSound не трогает играющую букву).
-    Speech.stop();
-    stopWordSound();
-  }, []);
-
   // ─── ФОКУС И УХОД С ЭКРАНА ────────────────────────────
   const clearRhymeTimers = useCallback(() => {
     rhymeTimersRef.current.forEach(clearTimeout);
@@ -570,86 +542,6 @@ export default function StudyScreen() {
     }, [bgGlow, cancelPendingWordSpeak, clearRhymeTimers, welcomeOpacity, welcomeScale]),
   );
 
-  // ─── ХЕЛПЕРЫ ОЗВУЧКИ И ПОКАЗА СЛОВА ───────────────────
-  const startWord = useCallback((text: string) => {
-    setWordText(text);
-    setWordKey((k) => k + 1);
-  }, []);
-
-  const speakWord = useCallback(
-    (letter: string, variantIdx: number): string => {
-      const variants = LETTER_VARIANTS[letter] ?? [];
-      const data: LetterVariant = variants[variantIdx] ?? {
-        sound: letter,
-        word: letter,
-        emoji: '❓',
-      };
-
-      // Обрываем предыдущую цепочку: таймер слова, TTS, играющее слово.
-      cancelPendingWordSpeak();
-      const seq = speakSeqRef.current;
-
-      // Слово: записью, если она есть, иначе TTS (прежнее поведение).
-      const speakWordAloud = () => {
-        if (seq !== speakSeqRef.current) return;
-        void playWordSound(data.word).then((played) => {
-          if (played) return;
-          // Пока декодировали, тапнули другую букву — слово уже не нужно.
-          if (seq !== speakSeqRef.current) return;
-          reportMissingVoice('word', data.word);
-        });
-      };
-
-      // Букв без записи больше нет (33/33), ветка оставлена на случай,
-      // если файл уберут: тогда — тишина + reportMissingVoice.
-      if (!hasLetterAudio(letter)) {
-        reportMissingVoice('letter', letter);
-        return `${letter} — ${data.word}`;
-      }
-
-      void playLetterSound(letter).then((played) => {
-        // Пока декодировали/играли файл, тапнули другую букву —
-        // слово прошлой уже не говорим.
-        if (seq !== speakSeqRef.current) return;
-        if (played) {
-          // Дать аудио буквы прозвучать (длительность из LETTER_DURATIONS_MS —
-          // ffprobe 2026-10-29), затем озвучить слово.
-          wordSpeakTimerRef.current = schedule(() => {
-            wordSpeakTimerRef.current = null;
-            speakWordAloud();
-          }, (LETTER_DURATIONS_MS[letter] ?? LETTER_WORD_DELAY_MS) + WORD_AFTER_LETTER_GAP_MS);
-        } else {
-          // Файл не заиграл (нет движка/пауза/ошибка декода) — тишина.
-          reportMissingVoice('letter', letter);
-        }
-      });
-      return `${letter} — ${data.word}`;
-    },
-    [cancelPendingWordSpeak, schedule],
-  );
-
-  /**
-   * Озвучить только СЛОВО (смена варианта на карточке): букву повторно не
-   * называем — её уже назвали при выборе буквы. Запись слова, если она есть,
-   * иначе TTS.
-   */
-  const speakVariantWord = useCallback(
-    (letter: string, variantIdx: number): string => {
-      const data = (LETTER_VARIANTS[letter] ?? [])[variantIdx];
-      if (!data) return `${letter} — `;
-
-      cancelPendingWordSpeak();
-      const seq = speakSeqRef.current;
-      void playWordSound(data.word).then((played) => {
-        if (played) return;
-        if (seq !== speakSeqRef.current) return;
-        reportMissingVoice('word', data.word);
-      });
-      return `${letter} — ${data.word}`;
-    },
-    [cancelPendingWordSpeak],
-  );
-
   const updateBgGlow = useCallback(
     (letter: string) => {
       setBgGlowColor(LETTER_COLORS[letter] ?? APP_THEME.accentBlue);
@@ -661,9 +553,9 @@ export default function StudyScreen() {
   const presentLetter = useCallback(
     (letter: string, variantIdx: number) => {
       updateBgGlow(letter);
-      startWord(speakWord(letter, variantIdx));
+      showLetterWord(letter, variantIdx);
     },
-    [updateBgGlow, startWord, speakWord],
+    [updateBgGlow, showLetterWord],
   );
 
   const setVariantIdx = useCallback((letter: string, idx: number) => {
@@ -818,8 +710,8 @@ export default function StudyScreen() {
     const letter = activeLetterRef.current;
     if (!letter) return;
     playSfx('click');
-    startWord(speakWord(letter, variantIndicesRef.current[letter] ?? 0));
-  }, [speakWord, startWord, hideWelcome]);
+    showLetterWord(letter, variantIndicesRef.current[letter] ?? 0);
+  }, [showLetterWord, hideWelcome]);
 
   // ─── СМЕНА ВАРИАНТА (P2-2, 2026-11-12) ────────────────
   // Тап по карточке во время анимации не теряется, а становится ОДНИМ
@@ -879,7 +771,7 @@ export default function StudyScreen() {
         if (variantCycleIdRef.current !== cycleId) return;
         cardBusyRef.current = false;
         if (activeLetterRef.current !== letter) return;
-        startWord(speakVariantWord(letter, next));
+        showVariantWord(letter, next);
         bgGlow.value = 0.7; // мгновенная установка
         bgGlow.value = withTiming(1, { duration: 400 }); // плавный переход 0.7→1
       },
