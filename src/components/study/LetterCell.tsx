@@ -13,6 +13,8 @@ type Props = {
   index: number;
   perRow: number;
   size: number;
+  /** Высота клетки; по умолчанию квадрат (size). Нужна, чтобы заполнять площадь. */
+  height?: number;
   font: number;
   radius: number;
   gap: number;
@@ -40,6 +42,7 @@ function LetterCell({
   index,
   perRow,
   size,
+  height: heightProp,
   font,
   radius,
   gap,
@@ -61,6 +64,7 @@ function LetterCell({
   onCellLayout,
   registerCell,
 }: Props) {
+  const h = heightProp ?? size;
   const entrance = useRef(new Animated.Value(0)).current;
   const press = useRef(new Animated.Value(1)).current;
   const activeScale = useRef(new Animated.Value(1)).current;
@@ -206,11 +210,11 @@ function LetterCell({
       onLayout={handleLayout}
       style={[
         styles.cell,
-        { width: size, height: size, margin: gap / 2, zIndex: showVideo ? 100 : 1 },
+        { width: size, height: h, margin: gap / 2, zIndex: showVideo ? 100 : 1 },
       ]}
     >
       {sparkNodes}
-      <Animated.View style={[styles.inner, { width: size, height: size, transform: [{ scale }] }]}>
+      <Animated.View style={[styles.inner, { width: size, height: h, transform: [{ scale }] }]}>
         {isActive && !reduceMotion && (
           <Animated.View
             pointerEvents="none"
@@ -218,7 +222,7 @@ function LetterCell({
               styles.halo,
               {
                 width: size,
-                height: size,
+                height: h,
                 borderRadius: radius,
                 backgroundColor: baseColor,
                 opacity: haloOpacity,
@@ -236,7 +240,7 @@ function LetterCell({
                 styles.flipFace,
                 {
                   width: size,
-                  height: size,
+                  height: h,
                   borderRadius: radius,
                   backgroundColor: finalBg,
                   transform: [{ rotateY: frontRotate ?? '0deg' }],
@@ -254,7 +258,7 @@ function LetterCell({
                 styles.flipBack,
                 {
                   width: size,
-                  height: size,
+                  height: h,
                   borderRadius: radius,
                   transform: [{ rotateY: backRotate ?? '180deg' }],
                 },
@@ -264,7 +268,7 @@ function LetterCell({
                 <VideoWithPoster
                   player={player}
                   poster={posterForLetter(letter)}
-                  style={{ width: size, height: size }}
+                  style={{ width: size, height: h }}
                   contentFit="cover"
                   accessibilityLabel={`Буква ${letter}`}
                 />
@@ -293,7 +297,7 @@ function LetterCell({
               styles.letterButton,
               {
                 width: size,
-                height: size,
+                height: h,
                 borderRadius: radius,
                 backgroundColor: finalBg,
               },
