@@ -57,6 +57,11 @@ let nextId = 1;
 // Эмодзи для «взрыва» при верном ответе (циклично по 6 искрам)
 const SPARK_CHARS = ['✨', '⭐', '🎉'];
 
+/** DEV-предупреждение: записи нет — тишина, TTS-подмены нет (политика snake/memory/build-word). */
+function reportMissingVoice(kind: 'word' | 'action', key: string): void {
+  if (__DEV__) console.warn(`[missing-letter] нет mp3: ${kind}/${key}`);
+}
+
 // Видео-реакции: кружок слева от собираемого слова при ответе (успех / ошибка)
 const SUCCESS_VIDEO = require('../../assets/images/events/success.mp4');
 const SAD_VIDEO = require('../../assets/images/events/sad.mp4');
@@ -661,18 +666,14 @@ export default function MissingLetterScreen() {
         if (newStreak === 3) {
           schedule(() => {
             void playActionSound('tripodryad').then((played) => {
-              if (!played) {
-                Speech.speak('Три подряд!', { language: 'ru-RU', pitch: 1.3, rate: 1.0 });
-              }
+              if (!played) reportMissingVoice('action', 'tripodryad');
             });
             // P2-1: похвала серии после конца «Молодца» (molodec, 0.96 с), не поверх него
           }, 100 + (ACTION_DURATIONS_MS['molodec'] ?? 960) + 150);
         } else if (newStreak === 5) {
           schedule(() => {
             void playActionSound('pyatpodryad').then((played) => {
-              if (!played) {
-                Speech.speak('Пять подряд!', { language: 'ru-RU', pitch: 1.4, rate: 1.0 });
-              }
+              if (!played) reportMissingVoice('action', 'pyatpodryad');
             });
             addStars(1);
             setConfettiTrigger((c) => c + 1);
@@ -681,9 +682,7 @@ export default function MissingLetterScreen() {
         } else if (newStreak === 10) {
           schedule(() => {
             void playActionSound('desyattigenii').then((played) => {
-              if (!played) {
-                Speech.speak('Десять! Ты гений!', { language: 'ru-RU', pitch: 1.5, rate: 1.0 });
-              }
+              if (!played) reportMissingVoice('action', 'desyattigenii');
             });
             addStars(2);
             setConfettiTrigger((c) => c + 1);
@@ -720,13 +719,7 @@ export default function MissingLetterScreen() {
         schedule(() => {
           Speech.stop();
           void playActionSound('molodec').then((played) => {
-            if (!played) {
-              Speech.speak('Молодец!', {
-                language: 'ru-RU',
-                pitch: 1.3,
-                rate: 1.0,
-              });
-            }
+            if (!played) reportMissingVoice('action', 'molodec');
           });
         }, 100);
 
@@ -746,11 +739,7 @@ export default function MissingLetterScreen() {
         schedule(() => {
           void playWordSound(spokenWord).then((played) => {
             if (!played) {
-              Speech.speak(spokenWord, {
-                language: 'ru-RU',
-                pitch: 1.1,
-                rate: 0.8,
-              });
+              reportMissingVoice('word', spokenWord);
               return;
             }
             wordFilePlayedRef.current = true;
@@ -775,13 +764,7 @@ export default function MissingLetterScreen() {
             schedule(() => {
               setShowSummary(true);
               void playActionSound('uratiugadaldesyatslov').then((played) => {
-                if (!played) {
-                  Speech.speak('Ура! Ты угадал десять слов!', {
-                    language: 'ru-RU',
-                    pitch: 1.4,
-                    rate: 1.0,
-                  });
-                }
+                if (!played) reportMissingVoice('action', 'uratiugadaldesyatslov');
               });
               setConfettiTrigger((c) => c + 1);
               // P2-3: 2200 вместо 2500 — «Ура!» (2.8 с, старт 2500) доигрывает
@@ -797,13 +780,7 @@ export default function MissingLetterScreen() {
         playSfx('wrong');
         Speech.stop();
         void playActionSound('netak').then((played) => {
-          if (!played) {
-            Speech.speak('Не так', {
-              language: 'ru-RU',
-              pitch: 1.0,
-              rate: 1.0,
-            });
-          }
+          if (!played) reportMissingVoice('action', 'netak');
         });
 
         // Видео-реакция: sad слева от слова
