@@ -18,7 +18,6 @@ import { Speech } from '../utils/speech';
 import {
   playSfx,
   refreshSoundSettings,
-  playLetterSound,
   playWordSound,
   playActionSound,
   stopLetterSound,
@@ -36,8 +35,6 @@ import SpotObject from '../components/spotIt/SpotObject';
 import SpotTaskBar from '../components/spotIt/SpotTaskBar';
 import { buildRound, type SpotRound, type SpotObject as SpotObjectType } from '../data/spotItData';
 
-/** Праздник раунда: плашка + авто-переход. */
-const CELEBRATION_MS = 1800;
 /** Обычная пауза после верного тапа (без удлинения праздника). */
 const ANSWER_LOCK_MS = 1200;
 /** Подсказка после 3 ошибок подряд. */
@@ -168,9 +165,15 @@ export default function SpotItScreen() {
     (lastObject: SpotObjectType) => {
       answerLockRef.current = true;
       playSfx('win');
-      void playActionSound('molodec').then((played) => {
-        if (!played) reportMissingVoice('action', 'molodec');
-      });
+      // Голос победы: «Молодец!» → слово картинки (решение владельца
+      // 2026-11-12: буква на верном тапе не звучит; в конце раунда сначала
+      // «Молодец!», дожидаемся, потом слово, потом следующий раунд).
+      // playVoiceSequence гасит предыдущий голосовой поток (задание) сам.
+      const winVoice = playVoiceSequence([
+        { kind: 'action', key: 'molodec' },
+        { kind: 'word', word: lastObject.word },
+      ]);
+      taskVoiceRef.current = winVoice;
       setConfettiTrigger((c) => c + 1);
 
       let bonusStars = 0;
@@ -199,12 +202,17 @@ export default function SpotItScreen() {
         setBestRounds(next);
       })();
 
+      // Новый раунд — после конца цепочки «Молодец!→слово» + 200 мс буфер.
+      // Cap 5000 мс (минимум 1200): если totalMs неточен или буферы не
+      // декодировались — праздник не «зависает». reduceMotion на озвучку
+      // не влияет (звук — контент, не анимация).
+      const nextRoundMs = Math.min(5000, Math.max(1200, winVoice.totalMs + 200));
       if (roundTimerRef.current) clearTimeout(roundTimerRef.current);
       roundTimerRef.current = schedule(() => {
         const nextIndex = sessionRound + 1;
         setSessionRound(nextIndex);
         startRound(nextIndex);
-      }, CELEBRATION_MS);
+      }, nextRoundMs);
     },
     [schedule, sessionRound, startRound, showCelebration],
   );
@@ -224,9 +232,9 @@ export default function SpotItScreen() {
         setHintId(null);
 
         playSfx('correct');
-        void playLetterSound(round.targetLetter).then((played) => {
-          if (!played) reportMissingVoice('letter', round.targetLetter);
-        });
+        // Только название предмета (решение владельца 2026-11-12): буква
+        // на верном тапе не произносится. Записи есть у всех слов пула;
+        // если записи нет — тишина + DEV-предупреждение (политика проекта).
         void playWordSound(object.word).then((played) => {
           if (!played) reportMissingVoice('word', object.word);
         });
