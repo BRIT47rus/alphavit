@@ -80,6 +80,11 @@ function localToday(): string {
 }
 
 /** Сколько нажатий на звезду и за какое время открывается зона */
+/** DEV-предупреждение: записи нет — тишина, TTS-подмены нет (политика snake/memory/build-word). */
+function reportMissingVoice(kind: 'action', key: string): void {
+  if (__DEV__) console.warn(`[parent-zone] нет mp3: ${kind}/${key}`);
+}
+
 const UNLOCK_TAPS = 3;
 const UNLOCK_WINDOW_MS = 2000;
 
@@ -135,12 +140,7 @@ export default function ParentZoneScreen() {
       })();
       Speech.stop();
       void playActionSound('razdeldlyaroditeleynajminazvezdu3raza').then((played) => {
-        if (!played) {
-          Speech.speak('Раздел для родителей. Нажми на звёздочку три раза', {
-            language: 'ru-RU',
-            rate: 0.95,
-          });
-        }
+        if (!played) reportMissingVoice('action', 'razdeldlyaroditeleynajminazvezdu3raza');
       });
       return () => {
         Speech.stop();
@@ -162,9 +162,7 @@ export default function ParentZoneScreen() {
       playSfx('star');
       Speech.stop();
       void playActionSound('dobropojalovat').then((played) => {
-        if (!played) {
-          Speech.speak('Добро пожаловать!', { language: 'ru-RU', pitch: 1.2, rate: 0.95 });
-        }
+        if (!played) reportMissingVoice('action', 'dobropojalovat');
       });
       return;
     }
@@ -207,9 +205,7 @@ export default function ParentZoneScreen() {
     await loadAll();
     Speech.stop();
     void playActionSound('progreszmeikisbroshen').then((played) => {
-      if (!played) {
-        Speech.speak('Прогресс змейки сброшен', { language: 'ru-RU', pitch: 1.1, rate: 0.95 });
-      }
+      if (!played) reportMissingVoice('action', 'progreszmeikisbroshen');
     });
   };
 
