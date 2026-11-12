@@ -13,6 +13,12 @@
 
 ---
 
+## study.tsx — архитектура (актуально на 2026-11-12 — разнос на хуки)
+
+Экран `study.tsx` — сборка (599 строк): состояние связано хуками. Хуки: `src/hooks/useStudyProgress.ts` (изученные + ⭐ за первое изучение), `useLetterSpeech.ts` (очередь буква→слово, `cancelPending`), `useVideoFlip.ts` (видео-плееры, флип, fullscreen), `useRhymeModal.ts` (стих), `useStudyGrid.ts` (фильтр, пагинация, замеры шапки, геометрия), `useCardTapQueue.ts` (смена варианта, очередь P2-2), `useSparkNotes.ts`, `useLetterHint.ts` (👇), `useWelcomeVideo.ts`. Стили — `src/components/study/studyStyles.ts`, общие хелперы — `src/utils/studyHelpers.ts`. Фокус-эффект с аудио-cleanup остаётся в экране. Refs из хуков в deps экрана не передаются (ESLint считает их нестабильными): `isPendingVideo()`, `getVariantIdx()`, `cardRef` создаётся в экране. Отчёт — `docs/study-refactor-2026-11-12.md`.
+
+Историческая карта ниже (состояние волны D, 2026-11-10, до разноса):
+
 ## study.tsx — архитектура (актуально на 2026-11-10 — волна D: пагинация сетки)
 
 Карта файлов:
