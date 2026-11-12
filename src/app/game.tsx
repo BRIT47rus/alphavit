@@ -8,6 +8,7 @@ import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import AnimatedOptionButton from '../components/game/AnimatedOptionButton';
 import FlyingEmojiBurst from '../components/game/FlyingEmojiBurst';
+import AmbientEmoji from '../components/game/AmbientEmoji';
 import { pickEmojisForLetter } from '../utils/gameCelebration';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
@@ -140,6 +141,13 @@ export default function GameScreen() {
     emojis: string[];
     origin: Point; // центр угаданной кнопки в координатах окна
   } | null>(null);
+  // Ambient-эмодзи задания (волна v2, Фаза 3): одно эмодзи буквы раунда
+  // плывёт через экран, пока ребёнок ищет ответ. null — нет подходящего
+  // эмодзи (пустой пул LETTER_WORDS) или праздник (не мешать burst'у).
+  const [ambientEmoji, setAmbientEmoji] = useState<{
+    letter: string;
+    emoji: string;
+  } | null>(null);
 
   // ─── ВИДЕО-РЕАКЦИИ (кружок над кнопкой при ответе) ─────
   const [reactionVideo, setReactionVideo] = useState<{
@@ -246,6 +254,17 @@ export default function GameScreen() {
     return { target, options: shuffle([target, ...wrong]) };
   }, []);
 
+  // Старт раунда = смена задания + ambient-эмодзи его буквы (Фаза 3).
+  // Без отдельного эффекта на [round]: setState в эффекте даёт каскадный
+  // рендер (react-hooks/set-state-in-effect) — ставим ambient там же, где
+  // рождается раунд (фокус экрана и таймер верного ответа).
+  const startRound = useCallback((previousTarget?: string) => {
+    const next = generateRound(previousTarget);
+    const emoji = pickEmojisForLetter(next.target, 1)[0];
+    setAmbientEmoji(emoji ? { letter: next.target, emoji } : null);
+    setRound(next);
+  }, [generateRound]);
+
   // Случайное слово на букву без повтора подряд (задача 3):
   // храним последний индекс на каждую букву и сдвигаем, если выпал он же.
   const lastWordIdxRef = useRef<Record<string, number>>({});
@@ -274,7 +293,7 @@ export default function GameScreen() {
         setActiveAlphabet(alphabet);
         activeAlphabetRef.current = alphabet;
 
-        setRound(generateRound());
+        startRound();
 
         const best = await getBestScores();
         setBestStreak(best.gameStreak ?? 0);
@@ -307,6 +326,8 @@ export default function GameScreen() {
         setCelebration(null);
         // Праздник буквы тоже не доигрывает (эмодзи/фейд) после ухода с экрана
         setLetterCelebration(null);
+        // Ambient-эмодзи не уплывает на чужой экран
+        setAmbientEmoji(null);
         celebrationTimersRef.current.forEach(clearTimeout);
         celebrationTimersRef.current = [];
         // Голос не должен договаривать букву/слово на чужом экране
@@ -321,7 +342,7 @@ export default function GameScreen() {
         stopActionSound();
         Speech.stop();
       };
-    }, [generateRound]),
+    }, [startRound]),
   );
 
   /** P2-4: анонс результата для VoiceOver/TalkBack. RNW 0.86: announceForAccessibility
@@ -441,6 +462,8 @@ export default function GameScreen() {
 
     if (letter === round.target) {
       setPressedRight(letter);
+      // Ambient-эмодзи задания останавливаем (план 3.2): не мешать burst'у.
+      setAmbientEmoji(null);
       // видео-реакция: успех над правильной кнопкой
       showReaction(letter, 'success');
       // вибрация приходит из playSfx('correct'/'star') — P2-7: отдельный
@@ -506,7 +529,7 @@ export default function GameScreen() {
         setLetterCelebration(null); // Фаза 3: новый раунд — праздник погашен
         setWrongStreak(0); // новый раунд — счётчик ошибок чистим (задача 9)
         setHintOn(false);
-        setRound(generateRound(round.target));
+        startRound(round.target);
       }, roundDelay);
       roundTimerRef.current = roundTimer;
 
@@ -894,6 +917,17 @@ export default function GameScreen() {
             </Animated.View>
           )}
         </View>
+
+        {/* Ambient-эмодзи задания (Фаза 3): одно эмодзи буквы раунда плывёт
+            через экран, пока ребёнок ищет ответ. pointerEvents none — тап
+            проходит сквозь него к кнопкам; рендерим ДО burst — праздник
+            всегда поверх. reduceMotion — не рендерим (план 3.1). */}
+        {ambientEmoji && !reduceMotion && (
+          <AmbientEmoji
+            emoji={ambientEmoji.emoji}
+            bounds={{ width: r.width, height: r.height }}
+          />
+        )}
 
         {/* Праздник буквы: эмодзи летят от угаданной кнопки (Фаза 2).
             8 штук (малые пулы повторяются), полёт до краёв экрана, 1800 мс —
