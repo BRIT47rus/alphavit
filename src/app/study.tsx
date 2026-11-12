@@ -10,8 +10,6 @@ import { useVideoPlayer } from 'expo-video';
 import VideoWithPoster from '../components/video/VideoWithPoster';
 import { posterForLetter, EVENT_POSTERS } from '../utils/videoPosters';
 import { hitSlopFor, useResponsive } from '../utils/responsive';
-import { addStars } from '../utils/storage';
-import { reportError } from '../utils/errors';
 import { SCREEN_STYLES, SIZES } from '../utils/sharedStyles';
 import { playSfx, refreshSoundSettings, playLetterSound, stopLetterSound, playWordSound, stopWordSound, playActionSound, stopActionSound, playRhymeSound, stopRhymeSound } from '../utils/sounds';
 import { preloadForRoute } from '../utils/mediaPreloader';
@@ -22,6 +20,8 @@ import { useReduceMotion } from '../utils/motion';
 import { DARK_LETTER_COLORS, LETTER_COLORS } from '../utils/studyColors';
 import { playSparkNote, SPARK_NOTES } from '../utils/sparkSound';
 import { useTimers } from '../hooks/useTimers';
+import { useStudyProgress } from '../hooks/useStudyProgress';
+import { saveJson } from '../utils/studyHelpers';
 import {
   ALPHABET,
   LETTER_VARIANTS,
@@ -58,7 +58,6 @@ import {
 } from 'react-native';
 
 const SPARKS_COUNT = 6;
-const STUDIED_KEY = '@alphabet_studied_letters';
 const HINT_KEY = '@alphabet_hints_shown';
 const MIN_TAP = 44;
 /** Волна D: клеток на странице пагинации «Азбуки» — 12+12+9 при «Все»
@@ -91,12 +90,6 @@ const WELCOME_VIDEO = require('../../assets/images/events/hello-video.mp4');
 
 type HintFlags = { letter: boolean };
 type Pos = { left: number; top: number };
-
-async function saveJson(key: string, value: unknown) {
-  try {
-    await AsyncStorage.setItem(key, JSON.stringify(value));
-  } catch {}
-}
 
 function measure(node: View | null): Promise<BoxLayout | null> {
   return new Promise((resolve) => {
@@ -322,8 +315,7 @@ export default function StudyScreen() {
 
   const [activeLetter, setActiveLetter] = useState<string | null>(null);
   const activeLetterRef = useRef<string | null>(null);
-  const [studied, setStudied] = useState<Set<string>>(new Set());
-  const studiedRef = useRef<Set<string>>(studied);
+  const { studied, markStudied } = useStudyProgress();
 
   const [variantIndices, setVariantIndices] = useState<Record<string, number>>({});
   const variantIndicesRef = useRef<Record<string, number>>({});
@@ -495,20 +487,7 @@ export default function StudyScreen() {
     return () => clearTimeout(t);
   }, [expandedPlayer, expandedSource]);
 
-  // ─── ЗАГРУЗКА ПРОГРЕССА И ПОДСКАЗОК ───────────────────
-  useEffect(() => {
-    (async () => {
-      try {
-        const raw = await AsyncStorage.getItem(STUDIED_KEY);
-        if (raw) {
-          const next = new Set(JSON.parse(raw) as string[]);
-          studiedRef.current = next;
-          setStudied(next);
-        }
-      } catch {}
-    })();
-  }, []);
-
+  // ─── ЗАГРУЗКА ПОДСКАЗОК ───────────────────────────────
   useEffect(() => {
     (async () => {
       try {
@@ -694,30 +673,6 @@ export default function StudyScreen() {
 
   // ─── ЗВЕЗДА И ПРОГРЕСС ────────────────────────────────
   // (полоса «Изучено N/33» и её полёт звезды/пульс убраны 2026-11-11)
-
-  const markStudied = useCallback((letter: string): Set<string> | null => {
-    if (studiedRef.current.has(letter)) return null;
-    const next = new Set(studiedRef.current);
-    next.add(letter);
-    studiedRef.current = next;
-    setStudied(next);
-    saveJson(STUDIED_KEY, [...next]);
-    // P2-8 (решение владельца 2026-11-12): +1 ⭐ в копилку при ПЕРВОМ
-    // изучении буквы — только здесь, в ветке «буква новая» (guard выше),
-    // поэтому повторный тап по изученной не начисляет ничего. Визуального
-    // полёта звезды нет (удалён 0ef4f0a) — индикатор «изучена» это ⭐-бейдж
-    // клетки. Не await: UI (setStudied) уже обновлён, тап не ждёт
-    // AsyncStorage; сбой хранилища не откатывает изучение — ошибка
-    // уходит в reportError, экран продолжается без звезды.
-    addStars(1).catch((e: unknown) => {
-      reportError({
-        message: e instanceof Error ? e.message : String(e),
-        severity: 'warning',
-        context: { context: 'study:addStars-for-learned-letter', letter },
-      });
-    });
-    return next;
-  }, []);
 
   const celebrate = useCallback(() => {
     playSfx('win');
