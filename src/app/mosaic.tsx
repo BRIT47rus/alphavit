@@ -2,6 +2,7 @@ import * as Haptics from 'expo-haptics';
 import AdBanner from '../components/AdBanner';
 import BackButton from '../components/BackButton';
 import BoardCell from '../components/mosaic/BoardCell';
+import ForLiveVideo from '../components/ForLiveVideo';
 import ScoreChip from '../components/mosaic/ScoreChip';
 import Confetti from '../components/study/Confetti';
 import ScreenBackground from '../components/ScreenBackground';
@@ -1151,16 +1152,27 @@ export default function MosaicScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={`Картинка ${word.text}. Нажми, чтобы услышать ещё раз`}
               >
-                <Image
-                  source={word.image}
-                  style={{
-                    width: winImageSize,
-                    height: winImageSize,
-                    borderRadius: SIZES.radiusMd,
-                  }}
+                {/* «Живая награда»: видео-петля вместо картинки (если слово покрыто),
+                    размер и радиус — как у старой Image; текст слова ниже остаётся Text-ом */}
+                <ForLiveVideo
+                  word={word.text}
+                  width={winImageSize}
+                  height={winImageSize}
+                  style={{ borderRadius: SIZES.radiusMd }}
                   contentFit="cover"
-                  placeholder={APP_THEME.surfaceMuted}
-                  transition={200}
+                  fallback={
+                    <Image
+                      source={word.image}
+                      style={{
+                        width: winImageSize,
+                        height: winImageSize,
+                        borderRadius: SIZES.radiusMd,
+                      }}
+                      contentFit="cover"
+                      placeholder={APP_THEME.surfaceMuted}
+                      transition={200}
+                    />
+                  }
                 />
                 <View style={styles.winWordRow}>
                   <Text style={{ fontSize: r.s(r.isSmall ? 24 : 32) }}>{word.emoji}</Text>

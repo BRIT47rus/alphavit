@@ -6,6 +6,7 @@ import Animated, {
   useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
+  withSequence,
   withTiming,
 } from 'react-native-reanimated';
 import type { SharedValue } from 'react-native-reanimated';
@@ -36,6 +37,7 @@ export const SnakeSegment = React.memo(
     reduceMotion,
     letter,
     blink,
+    gulpEpoch,
     initX,
     initY,
   }: {
@@ -56,6 +58,8 @@ export const SnakeSegment = React.memo(
     letter?: string;
     /** 5.1: ребёнок гладит голову — глаза закрыты */
     blink?: boolean;
+    /** 2026-11-12: инкремент при съедании буквы — голова делает «глоток» */
+    gulpEpoch?: number;
     /** Начальная позиция этого сегмента (снимок того же тика; проп, не
      *  чтение shared value — чтение .value в рендере запрещено Reanimated
      *  и спамило предупреждениями каждый шаг змейки на web). */
@@ -100,8 +104,22 @@ export const SnakeSegment = React.memo(
       },
     );
 
+    // 2026-11-12: «глоток» головы при съедании буквы — scale 1→1.15→1 за 200 мс
+    const gulpScale = useSharedValue(1);
+    useEffect(() => {
+      if (!isHead || !gulpEpoch || reduceMotion) return;
+      gulpScale.value = withSequence(
+        withTiming(1.15, { duration: 100, easing: Easing.out(Easing.quad) }),
+        withTiming(1, { duration: 100, easing: Easing.in(Easing.quad) }),
+      );
+    }, [gulpEpoch, isHead, reduceMotion, gulpScale]);
+
     const style = useAnimatedStyle(() => ({
-      transform: [{ translateX: x.value }, { translateY: y.value }],
+      transform: [
+        { translateX: x.value },
+        { translateY: y.value },
+        { scale: gulpScale.value },
+      ],
     }));
 
     // ── Глаза головы (правка B): смотрят по НЕПРЕРЫВНОМУ углу ──
@@ -128,6 +146,20 @@ export const SnakeSegment = React.memo(
         ))
       : null;
 
+    // 2026-11-12: свечение головы — статичный glow, не анимирует движение
+    const headGlow = isHead
+      ? {
+          boxShadow: [
+            {
+              offsetX: 0,
+              offsetY: 0,
+              blurRadius: diameter * 0.55,
+              color: APP_THEME.snakeHeadGlow,
+            },
+          ],
+        }
+      : undefined;
+
     return (
       <Animated.View
         pointerEvents="none"
@@ -143,6 +175,7 @@ export const SnakeSegment = React.memo(
             alignItems: 'center', // буква по центру круга
             justifyContent: 'center',
           },
+          headGlow,
           style,
         ]}
       >
@@ -173,6 +206,7 @@ export const SnakeSegment = React.memo(
     prev.isHead === next.isHead &&
     prev.letter === next.letter &&
     prev.blink === next.blink &&
+    prev.gulpEpoch === next.gulpEpoch &&
     prev.reduceMotion === next.reduceMotion,
 );
 

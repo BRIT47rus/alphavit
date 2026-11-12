@@ -81,14 +81,14 @@ export function TargetLetter({
     }
     pulse.value = withRepeat(
       withSequence(
-        withTiming(1.12, { duration: 600, easing: Easing.inOut(Easing.quad) }),
-        withTiming(1, { duration: 600, easing: Easing.inOut(Easing.quad) }),
+        withTiming(1.18, { duration: 650, easing: Easing.inOut(Easing.quad) }),
+        withTiming(1, { duration: 650, easing: Easing.inOut(Easing.quad) }),
       ),
       -1,
       false,
     );
     glow.value = withRepeat(
-      withTiming(1, { duration: 600, easing: Easing.inOut(Easing.quad) }),
+      withTiming(1, { duration: 650, easing: Easing.inOut(Easing.quad) }),
       -1,
       true,
     );
@@ -106,8 +106,8 @@ export function TargetLetter({
       return { opacity: 0.7, transform: [{ scale: 1.4 }] };
     }
     return {
-      opacity: interpolate(pulse.value, [1, 1.12], [0.45, 0.7]),
-      transform: [{ scale: interpolate(pulse.value, [1, 1.12], [1.3, 1.7]) }],
+      opacity: interpolate(pulse.value, [1, 1.18], [0.5, 0.8]),
+      transform: [{ scale: interpolate(pulse.value, [1, 1.18], [1.35, 1.85]) }],
     };
   });
 
