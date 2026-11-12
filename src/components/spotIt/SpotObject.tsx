@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { Image } from 'expo-image';
 import Reanimated, {
   useSharedValue,
   useAnimatedStyle,
@@ -91,7 +92,21 @@ export default function SpotObject({
       aria-selected={found}
       hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
     >
-      <Text style={[styles.emoji, { fontSize: emojiSize }]}>{object.emoji}</Text>
+      {/* Картинка слова из assets/images/words (если есть в LETTER_VARIANTS),
+          иначе эмодзи. transition={0} — внутри Reanimated-контейнера (shake/
+          pulse дрейфуют opacity), двойной fade не мигает (паттерн BackgroundDecor). */}
+      {object.image !== null ? (
+        <Image
+          source={object.image}
+          style={{ width: emojiSize, height: emojiSize }}
+          contentFit="contain"
+          placeholder={APP_THEME.surfaceMuted}
+          transition={0}
+          accessibilityIgnoresInvertColors
+        />
+      ) : (
+        <Text style={[styles.emoji, { fontSize: emojiSize }]}>{object.emoji}</Text>
+      )}
       {found && (
         <View style={styles.check}>
           <Text style={[styles.checkText, { fontSize: Math.max(16, emojiSize * 0.45) }]}>✅</Text>

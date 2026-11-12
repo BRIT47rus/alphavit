@@ -1,5 +1,6 @@
 import { APP_THEME } from '../utils/theme';
 import { pickRandomSet, shuffle } from '../utils/randomize';
+import { findWordImage } from '../utils/wordImages';
 
 export type SceneKey = 'farm' | 'city' | 'space' | 'forest' | 'sea';
 
@@ -9,6 +10,8 @@ export type SpotObject = {
   word: string;
   letter: string;
   scene: SceneKey;
+  /** require()-картинка из LETTER_VARIANTS или null — рисуем эмодзи. */
+  image: number | null;
 };
 
 export type Scene = {
@@ -39,7 +42,7 @@ export const SCENES: Record<SceneKey, Scene> = {
 
 /** Уникальные объекты сцен. Слова подобраны из пула WORD_AUDIO,
  *  чтобы озвучка «Кот!», «Ракета!» играла записью, а не TTS. */
-const RAW_SPOT_OBJECTS: Omit<SpotObject, 'id' | 'letter'>[] = [
+const RAW_SPOT_OBJECTS: Omit<SpotObject, 'id' | 'letter' | 'image'>[] = [
   // Ферма
   { emoji: '🐄', word: 'КОРОВА', scene: 'farm' },
   { emoji: '🐷', word: 'СВИНКА', scene: 'farm' },
@@ -130,6 +133,8 @@ export const SPOT_OBJECTS: SpotObject[] = RAW_SPOT_OBJECTS.map((o) => ({
   ...o,
   id: `${o.scene}-${o.word.toLowerCase()}`,
   letter: o.word[0].toUpperCase(),
+  // Картинка ищется один раз на модуль, не на каждый рендер.
+  image: findWordImage(o.word),
 }));
 
 /** Все уникальные слова игры — для прогрева маршрута. */
