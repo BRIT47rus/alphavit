@@ -1101,6 +1101,9 @@ export default function StudyScreen() {
                 activeOpacity={0.7}
                 accessibilityRole="button"
                 accessibilityLabel="Повторить слово"
+                // P2-4 (2026-11-12): VoiceOver поясняет, почему кнопка неактивна
+                accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
+                accessibilityState={{ disabled: !activeLetter }}
               >
                 <Text style={[styles.controlButtonEmoji, compactControls && styles.controlButtonEmojiCompact]}>🔄</Text>
                 <Text style={[styles.controlButtonText, compactControls && styles.controlButtonTextCompact]}>Повторить</Text>
@@ -1118,6 +1121,9 @@ export default function StudyScreen() {
                 activeOpacity={0.7}
                 accessibilityRole="button"
                 accessibilityLabel="Стих или песенка на букву"
+                // P2-4 (2026-11-12): VoiceOver поясняет, почему кнопка неактивна
+                accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
+                accessibilityState={{ disabled: !activeLetter || isRhymePlaying }}
               >
                 <Text style={[styles.controlButtonEmoji, compactControls && styles.controlButtonEmojiCompact]}>🎵</Text>
                 <Text style={[styles.controlButtonText, compactControls && styles.controlButtonTextCompact]}>{isRhymePlaying ? 'Играет...' : 'Стих'}</Text>

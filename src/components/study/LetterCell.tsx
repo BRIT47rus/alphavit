@@ -281,7 +281,10 @@ function LetterCell({
               onPressOut={pressOut}
               hitSlop={hitSlop}
               accessibilityRole="button"
-              accessibilityLabel={`Буква ${letter}`}
+              // P2-5 (2026-11-12): состояние клетки для VoiceOver — выбрана
+              // (активная) и изучена (⭐-бейдж читается как часть label).
+              accessibilityLabel={`Буква ${letter}${isStudied ? ', изучена' : ''}`}
+              accessibilityState={{ selected: isActive }}
               style={[StyleSheet.absoluteFill, { borderRadius: radius }]}
             />
           </>
@@ -292,7 +295,10 @@ function LetterCell({
             onPressOut={pressOut}
             hitSlop={hitSlop}
             accessibilityRole="button"
-            accessibilityLabel={`Буква ${letter}`}
+            // P2-5 (2026-11-12): состояние клетки для VoiceOver — выбрана
+            // (активная) и изучена (⭐-бейдж читается как часть label).
+            accessibilityLabel={`Буква ${letter}${isStudied ? ', изучена' : ''}`}
+            accessibilityState={{ selected: isActive }}
             style={[
               styles.letterButton,
               {
@@ -311,6 +317,7 @@ function LetterCell({
         {isStudied && (
           <Animated.View
             pointerEvents="none"
+            accessible={false}
             style={[
               styles.badge,
               {
