@@ -64,10 +64,17 @@ import { shuffle } from '../utils/randomize';
 type Round = { target: string; options: string[] };
 type Point = { x: number; y: number };
 
-/** Праздник угаданной буквы: пауза до нового раунда (2026-11-12, владелец). */
-const CELEBRATION_MS = 1800;
-/** Обычная пауза (и «Уменьшить движение» — без удлинения праздника). */
-const ROUND_PAUSE_MS = 1200;
+/**
+ * Пауза до нового раунда (волна v2, 2026-11-12): конец озвучки цепочки
+ * «похвала → буква → слово» (voiceBusyUntilRef) + хвост. Минимум — праздник
+ * виден, даже если озвучки нет (Ъ/Ы/Ь без слова); максимум — защита от
+ * «вечной паузы», если запись аномально длинная. «Уменьшить движение» ждёт
+ * столько же: озвучка — контент, а не анимация (burst/ambient не рендерятся).
+ */
+const ROUND_MIN_PAUSE_MS = 1200;
+const ROUND_MAX_PAUSE_MS = 4000;
+/** Буфер на «хвост» звука и fade после конца озвучки. */
+const VOICE_TAIL_BUFFER_MS = 200;
 
 /** Пауза между концом записи имени буквы и словом на неё. */
 const WORD_AFTER_LETTER_GAP_MS = 150;
@@ -457,12 +464,39 @@ export default function GameScreen() {
             : `Правильно, буква ${letter}`,
       );
 
+      // ─── Голосовая цепочка «похвала → буква → слово»: хронометраж ───
+      // Пауза до нового раунда = КОНЕЦ озвучки (запрос владельца v2: «выбрали
+      // Н, идёт озвучка Н—Нос, пока не закончится — не показывать новое
+      // задание»), поэтому хронометраж считаем ДО планирования таймера.
+      // Сами звуки и voiceBusyUntilRef (теми же величинами) пишутся ниже,
+      // после веток звёзд; entry/seq — без изменений прежней волны.
+      const entry = pickRandomWord(letter);
+      setCorrectWord(entry);
+      const letterMs = LETTER_DURATIONS_MS[letter] ?? 700;
+      let praiseMs = 800;
+      if (newStreak === 5) {
+        praiseMs = (getActionAudioDuration('otlichnotypoluchaeshzvezdu') ?? 800) + 200;
+      } else if (newStreak === 10) {
+        praiseMs = (getActionAudioDuration('votetodaesheodnazvezda') ?? 800) + 200;
+      } else {
+        praiseMs = (getActionAudioDuration('molodec') ?? 800) + 200;
+      }
+      const wordTailMs = entry
+        ? (getWordDuration(entry.word) ?? WORD_TAIL_MS) + WORD_TAIL_GAP_MS
+        : 0;
+      const voiceChainMs = entry
+        ? praiseMs + letterMs + WORD_AFTER_LETTER_GAP_MS + wordTailMs
+        : 0;
+
       // Новый раунд ставим до await ниже: даже если сохранение звёзд/рекорда
       // упадёт, раунд обязан смениться и снять блокировку ответа.
-      // Праздник длиннее обычной паузы (1800 мс: фейд 250 → эмодзи 1000 →
-      // пауза 550); «Уменьшить движение» — прежние 1200 мс, без удлинения.
+      // Пауза = конец озвучки + буфер (VOICE_TAIL_BUFFER_MS); клампы — см.
+      // ROUND_MIN_PAUSE_MS/ROUND_MAX_PAUSE_MS выше.
       // answerLockRef держится всё это время (lock до нового раунда).
-      const roundDelay = reduceMotion ? ROUND_PAUSE_MS : CELEBRATION_MS;
+      const roundDelay = Math.min(
+        ROUND_MAX_PAUSE_MS,
+        Math.max(ROUND_MIN_PAUSE_MS, voiceChainMs + VOICE_TAIL_BUFFER_MS),
+      );
       const roundTimer = setTimeout(() => {
         roundTimerRef.current = null;
         answerLockRef.current = false;
@@ -545,22 +579,10 @@ export default function GameScreen() {
       // записью (assets/audio/bukvi), а слово — записью из words/, если она
       // есть, иначе TTS. Задержка перед словом — из длительности файла буквы.
       // Перед этим играется похвала файлом (actions/) — старт буквы откладываем
-      // на конец ПОХВАЛЫ (длительность ffprobe + 200 мс). Раньше старт был
-      // фиксированный 800 мс, и файл «Отлично! Ты получаешь звезду!» (2.64 с)
-      // перерезался бы буквой.
-      const entry = pickRandomWord(letter);
-      setCorrectWord(entry);
+      // на конец ПОХВАЛЫ (длительность ffprobe + 200 мс). entry/praiseMs/
+      // letterMs/wordTailMs подняты выше — они нужны таймеру раунда (Фаза 1 v2).
       if (entry) {
         const seq = ++voiceSeqRef.current;
-        const letterMs = LETTER_DURATIONS_MS[letter] ?? 700;
-        let praiseMs = 800;
-        if (newStreak === 5) {
-          praiseMs = (getActionAudioDuration('otlichnotypoluchaeshzvezdu') ?? 800) + 200;
-        } else if (newStreak === 10) {
-          praiseMs = (getActionAudioDuration('votetodaesheodnazvezda') ?? 800) + 200;
-        } else {
-          praiseMs = (getActionAudioDuration('molodec') ?? 800) + 200;
-        }
         schedule(() => {
           if (voiceSeqRef.current !== seq) return;
           void playLetterSound(letter).then((played) => {
@@ -572,11 +594,9 @@ export default function GameScreen() {
           if (voiceSeqRef.current !== seq) return;
           playWordStep(entry.word);
         }, praiseMs + letterMs + WORD_AFTER_LETTER_GAP_MS);
-        // Запас до задания следующего раунда: длительность записи из карты
-        // (ffprobe, R6-03) + пауза. Раньше были константные 1000 мс — «голубь»
-        // (1.36 с) и «вертолёт» (1.12 с) обрезались бы сейчас, когда записи
-        // в пуле (`LETTER_WORDS`) это ловилось впритык (арбуз 1.04 с — минус 40 мс).
-        const wordTailMs = (getWordDuration(entry.word) ?? WORD_TAIL_MS) + WORD_TAIL_GAP_MS;
+        // Окно busy для speakTask следующего раунда (Фаза 1.5): пауза раунда
+        // уже дотянула до конца цепочки, поэтому остаток при смене раунда ≈ 0
+        // и новое задание говорит сразу, а не ждёт «хвост».
         voiceBusyUntilRef.current =
           Date.now() + praiseMs + letterMs + WORD_AFTER_LETTER_GAP_MS + wordTailMs;
       }
