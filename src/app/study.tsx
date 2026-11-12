@@ -227,11 +227,17 @@ export default function StudyScreen() {
     const cellH = (areaH - rowCount * gap) / rowCount;
     return { perRow, rows: rowCount, size: Math.min(cellW, cellH) };
   };
-  let gridFit = fitGrid(1);
-  for (let candidate = 2; candidate <= Math.min(pagedAlphabet.length, 13); candidate++) {
-    const next = fitGrid(candidate);
-    if (next.size > gridFit.size) gridFit = next;
-  }
+  // Берём максимально много колонок, пока клетка не меньше 95% от лучшей:
+  // если места хватает — колонка (и ряд) добавляется сама, буквы почти не
+  // уменьшаются. Иначе решает самая крупная клетка.
+  const candidates = Array.from({ length: Math.min(pagedAlphabet.length, 13) }, (_, i) =>
+    fitGrid(i + 1),
+  );
+  const bestSize = Math.max(...candidates.map((c) => c.size));
+  const gridFit = candidates.reduce(
+    (pick, c) => (c.size >= bestSize * 0.95 ? c : pick),
+    candidates[0],
+  );
   const lettersPerRow = gridFit.perRow;
 
   const maxCellSize = r.isWeb ? 150 : r.isTablet ? 100 : 999;
