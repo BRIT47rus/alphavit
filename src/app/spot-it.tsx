@@ -66,6 +66,10 @@ export default function SpotItScreen() {
   const noErrorStreakRef = useRef(0);
   const hadErrorInRoundRef = useRef(false);
   const taskVoiceRef = useRef<VoiceSequenceHandle | null>(null);
+  /** Счётчик раундов сессии для озвучки задания (не state — не перерисовывает). */
+  const roundCountRef = useRef(0);
+  /** Полная фраза «Найди картинку на букву» в текущем раунде (1-й и каждый 4-й). */
+  const fullTaskRef = useRef(true);
   const roundTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wrongTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -77,16 +81,23 @@ export default function SpotItScreen() {
     AccessibilityInfo.announceForAccessibility(text);
   };
 
-  const speakTask = useCallback(
-    (letter: string) => {
-      taskVoiceRef.current?.cancel();
-      taskVoiceRef.current = playVoiceSequence([
-        { kind: 'action', key: 'naidybukvu' },
-        { kind: 'letter', letter },
-      ]);
-    },
-    [],
-  );
+  const beginTaskRound = useCallback(() => {
+    roundCountRef.current += 1;
+    fullTaskRef.current = roundCountRef.current % 4 === 1;
+  }, []);
+
+  /** Полная фраза — «Найди картинку на букву» + буква; иначе только буква. */
+  const speakTask = useCallback((letter: string, full: boolean) => {
+    taskVoiceRef.current?.cancel();
+    taskVoiceRef.current = playVoiceSequence(
+      full
+        ? [
+            { kind: 'action', key: 'naydikarinkunabukvu' },
+            { kind: 'letter', letter },
+          ]
+        : [{ kind: 'letter', letter }],
+    );
+  }, []);
 
   const startRound = useCallback(
     (nextIndex: number) => {
@@ -99,10 +110,12 @@ export default function SpotItScreen() {
       wrongStreakRef.current = 0;
       hadErrorInRoundRef.current = false;
       answerLockRef.current = false;
-      const t = setTimeout(() => speakTask(next.targetLetter), 300);
+      beginTaskRound();
+      const full = fullTaskRef.current;
+      const t = setTimeout(() => speakTask(next.targetLetter, full), 300);
       roundTimerRef.current = t;
     },
-    [speakTask],
+    [speakTask, beginTaskRound],
   );
 
   useFocusEffect(
@@ -112,10 +125,12 @@ export default function SpotItScreen() {
       getStars().then(setStars);
       getBestScores().then((b) => setBestRounds(b.spotItRounds ?? 0));
 
-      // Озвучка задания при входе / возврате на экран. playVoiceSequence
-      // сам гейтит prefetch-монтирование (web), поэтому звук не звучит
-      // без настоящего жеста.
-      const t = setTimeout(() => speakTask(round.targetLetter), 300);
+      // Озвучка задания при входе / возврате на экран. Первый раунд сессии
+      // считается здесь; возврат на экран повторяет форму текущего раунда.
+      // playVoiceSequence сам гейтит prefetch-монтирование (web), поэтому
+      // звук не звучит без настоящего жеста.
+      if (roundCountRef.current === 0) beginTaskRound();
+      const t = setTimeout(() => speakTask(round.targetLetter, fullTaskRef.current), 300);
 
       return () => {
         clearTimeout(t);
@@ -137,7 +152,7 @@ export default function SpotItScreen() {
         }
         answerLockRef.current = false;
       };
-    }, [clearAll, round.targetLetter, speakTask]),
+    }, [clearAll, round.targetLetter, speakTask, beginTaskRound]),
   );
 
   const showCelebration = useCallback(
@@ -282,7 +297,7 @@ export default function SpotItScreen() {
 
   const repeatTask = useCallback(() => {
     playSfx('click');
-    speakTask(round.targetLetter);
+    speakTask(round.targetLetter, true);
   }, [round.targetLetter, speakTask]);
 
   const paddingH = r.padding;

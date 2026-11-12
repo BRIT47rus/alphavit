@@ -91,6 +91,7 @@ export const ACTION_AUDIO: Record<string, number> = {
   'naidibukvu': require('../../assets/audio/actions/naidibukvu.mp3'), // название игры «Найди букву»
   'naidiparybukv': require('../../assets/audio/actions/naidiparybukv.mp3'),
   'naidybukvu': require('../../assets/audio/actions/naidybukvu.mp3'),
+  'naydikarinkunabukvu': require('../../assets/audio/actions/naydikarinkunabukvu.mp3'),
   'najminabolshuyubombu': require('../../assets/audio/actions/najminabolshuyubombu.mp3'),
   'najminakartinu': require('../../assets/audio/actions/najminakartinu.mp3'),
   'narisui': require('../../assets/audio/actions/narisui.mp3'),
@@ -227,6 +228,7 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'naidibukvu': 1200, // 1.200
   'naidiparybukv': 1550, // 1.520
   'naidybukvu': 1200, // 1.200
+  'naydikarinkunabukvu': 1950, // 1.920, ceil 50
   'najminabolshuyubombu': 2200, // 2.160
   'najminakartinu': 1400, // 1.360
   'narisui': 900, // 0.880
