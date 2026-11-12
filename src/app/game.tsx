@@ -579,7 +579,11 @@ export default function GameScreen() {
               },
             ]}
           >
-            <Text style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.surface }]}>
+            {/* P2-1: на синем #4D96FF textOnAccent даёт 5.6:1; белый был 2.95:1,
+                а textDark — лишь 4.3:1 (6.5:1 — это на оранжевом чипе 🔥) */}
+            <Text
+              style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.textOnAccent }]}
+            >
               ✅ {score}
             </Text>
           </View>
@@ -744,10 +748,11 @@ export default function GameScreen() {
               ]}
             >
               {/* эмодзи слева, 40% от размера текста (задача 10) */}
+              {/* P2-2: на золоте #FFB800 textOnAccent даёт 9.5:1; белый был 1.73:1 */}
               <Text
                 style={{
                   fontSize: Math.round(r.s(r.isSmall ? 22 : 28) * 0.4),
-                  color: APP_THEME.surface,
+                  color: APP_THEME.textOnAccent,
                   marginRight: r.s(8),
                 }}
               >
@@ -813,7 +818,9 @@ const styles = StyleSheet.create({
     // «проявляется» общим opacity баннера (см. celebrationAnimStyle)
     boxShadow: [{ offsetX: 0, offsetY: 6, blurRadius: 16, color: APP_THEME.sparkGlow }],
   },
-  celebrationText: { fontWeight: 'bold', color: APP_THEME.surface },
+  // P2-2: на золотом баннере белый текст давал 1.73:1 — тёмный textOnAccent
+  // (как на пастелях букв) даёт 9.5:1.
+  celebrationText: { fontWeight: 'bold', color: APP_THEME.textOnAccent },
 
   // Видео-реакция: кружок над кнопкой при ответе
   reactionWrap: {

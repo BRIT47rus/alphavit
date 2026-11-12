@@ -33,6 +33,13 @@ describe('контраст текстовых токенов', () => {
     expect(contrastRatio(APP_THEME.textDark, APP_THEME.accentOrange)).toBeGreaterThanOrEqual(4.5);
   });
 
+  // game (волна game-fixes 2026-11-12): чип ✅ шапки — текст на accentBlue
+  // (был белый 2.95:1; textDark давал лишь 4.28:1, поэтому textOnAccent 5.6:1),
+  // баннер «⭐ +1 звезда!» — текст на accentGold (был белый 1.73:1, стало 9.5:1).
+  it.each(['accentBlue', 'accentGold'] as const)('textOnAccent читается на %s (чип ✅ / баннер game)', (bg) => {
+    expect(contrastRatio(APP_THEME.textOnAccent, APP_THEME[bg])).toBeGreaterThanOrEqual(4.5);
+  });
+
   // Слоган главного экрана живёт на самом светлом участке шапки — верхняя точка
   // BG_GRADIENT. Требование ≥4.5:1 (round 2026-11-09: серый textSecondary давал 3.38:1).
   it('sloganWarm читается на верхней точке градиента фона (≥4.5:1)', () => {
