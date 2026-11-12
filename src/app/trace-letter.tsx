@@ -17,6 +17,7 @@
 import { Speech } from '../utils/speech';
 import * as Haptics from 'expo-haptics';
 import BackButton from '../components/BackButton';
+import ForLiveVideo from '../components/ForLiveVideo';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -1014,16 +1015,27 @@ export default function TraceLetterScreen() {
           },
         ]}
       >
-        <Image
-          source={currentTask.image}
-          style={{
-            width: boardBase * 0.55,
-            height: boardBase * 0.55,
-            borderRadius: r.s(14),
-          }}
-          contentFit="contain"
-          placeholder={APP_THEME.surfaceMuted}
-          transition={0}
+        {/* «Живая награда»: видео-петля вместо картинки отгадки (если слово покрыто).
+            backContent монтируется только при flipActive/flipped — плеер
+            не стартует на скрытой стороне карточки. Слово ниже — Text-ом. */}
+        <ForLiveVideo
+          word={currentTask.word}
+          width={boardBase * 0.55}
+          height={boardBase * 0.55}
+          style={{ borderRadius: r.s(14) }}
+          fallback={
+            <Image
+              source={currentTask.image}
+              style={{
+                width: boardBase * 0.55,
+                height: boardBase * 0.55,
+                borderRadius: r.s(14),
+              }}
+              contentFit="contain"
+              placeholder={APP_THEME.surfaceMuted}
+              transition={0}
+            />
+          }
         />
       </Animated.View>
 
