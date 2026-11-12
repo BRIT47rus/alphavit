@@ -993,7 +993,7 @@ export default function StudyScreen() {
         reportMissingVoice('rhyme', letter);
       });
     },
-    [clearRhymeTimers, finishRhyme],
+    [clearRhymeTimers],
   );
 
   const closeRhyme = useCallback(() => {
