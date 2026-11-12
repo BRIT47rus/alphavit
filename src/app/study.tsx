@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useVideoPlayer } from 'expo-video';
 import VideoWithPoster from '../components/video/VideoWithPoster';
@@ -16,7 +16,6 @@ import { preloadForRoute } from '../utils/mediaPreloader';
 import { APP_THEME } from '../utils/theme';
 import { useReduceMotion } from '../utils/motion';
 import { DARK_LETTER_COLORS, LETTER_COLORS } from '../utils/studyColors';
-import { playSparkNote, SPARK_NOTES } from '../utils/sparkSound';
 import { useTimers } from '../hooks/useTimers';
 import { useStudyProgress } from '../hooks/useStudyProgress';
 import { useLetterSpeech } from '../hooks/useLetterSpeech';
@@ -24,6 +23,7 @@ import { useVideoFlip } from '../hooks/useVideoFlip';
 import { useRhymeModal } from '../hooks/useRhymeModal';
 import { useStudyGrid, VOWEL_SET } from '../hooks/useStudyGrid';
 import { useCardTapQueue } from '../hooks/useCardTapQueue';
+import { useSparkNotes } from '../hooks/useSparkNotes';
 import { MIN_TAP, reportMissingVoice, saveJson } from '../utils/studyHelpers';
 import { ALPHABET, LETTER_VARIANTS, VIDEO_MAP } from '../data/alphabet';
 import LetterCell from '../components/study/LetterCell';
@@ -33,7 +33,7 @@ import RhymeModal from '../components/study/RhymeModal';
 import ExpandedVideo from '../components/study/ExpandedVideo';
 import FirstUseHint from '../components/study/FirstUseHint';
 import Confetti from '../components/study/Confetti';
-import type { BoxLayout, SparkState } from '../components/study/types';
+import type { BoxLayout } from '../components/study/types';
 
 import Animated, {
   Easing,
@@ -44,7 +44,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import {
-  Animated as RNAnimated,
   SafeAreaView,
   StyleSheet,
   Text,
@@ -52,7 +51,6 @@ import {
   View,
 } from 'react-native';
 
-const SPARKS_COUNT = 6;
 const HINT_KEY = '@alphabet_hints_shown';
 const HINT_LETTER_DELAY = 600;
 const HINT_DURATION = 3500;
@@ -185,14 +183,7 @@ export default function StudyScreen() {
   const welcomeScale = useSharedValue(0.8);
   const welcomeHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const sparks = useMemo<SparkState[]>(
-    () =>
-      Array.from({ length: SPARKS_COUNT }, () => ({
-        progress: new RNAnimated.Value(0),
-        angle: 0,
-      })),
-    [],
-  );
+  const { sparks, fireSparks } = useSparkNotes(schedule, reduceMotion);
 
   // ─── ВИДЕО ────────────────────────────────────────────
   // reduceMotion: декоративное welcome-видео не монтируется (как wink в trace-letter) —
@@ -359,33 +350,6 @@ export default function StudyScreen() {
       if (!played) reportMissingVoice('action', 'uratyviuchilvsebukvu');
     });
   }, [cancelPendingWordSpeak]);
-
-  // ─── ИСКРЫ ────────────────────────────────────────────
-  // P2-7 (2026-11-12): ноты искр — не чаще раза в 350 мс: при быстрых тапах
-  // по букве поток «нота ×6 каждые 25 мс» сливался в кашу поверх речи.
-  // Визуал искр не тронут — рисуется на каждый тап, троттлится только звук.
-  const lastSparkAtRef = useRef(0);
-  const fireSparks = useCallback(() => {
-    const now = Date.now();
-    const playNotes = now - lastSparkAtRef.current >= 350;
-    if (playNotes) lastSparkAtRef.current = now;
-    sparks.forEach((spark, i) => {
-      spark.angle = (i / SPARKS_COUNT) * Math.PI * 2;
-      spark.progress.setValue(0);
-    });
-    sparks.forEach((spark, i) => {
-      schedule(() => {
-        if (playNotes) playSparkNote(SPARK_NOTES[i % SPARK_NOTES.length]);
-        if (reduceMotion) return;
-        RNAnimated.timing(spark.progress, {
-          toValue: 1,
-          duration: 700,
-          easing: Easing.out(Easing.quad),
-          useNativeDriver: true,
-        }).start();
-      }, i * 25);
-    });
-  }, [sparks, schedule, reduceMotion]);
 
   // ─── ПОДСКАЗКА НА БУКВУ ───────────────────────────────
   const showLetterHintOnce = useCallback(
