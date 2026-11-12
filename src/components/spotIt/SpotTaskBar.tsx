@@ -1,32 +1,23 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { DEEP_LETTER_COLORS } from '../../utils/studyColors';
 import { APP_THEME } from '../../utils/theme';
-import type { Scene } from '../../data/spotItData';
 
 type Props = {
   letter: string;
-  scene: Scene;
-  found: number;
-  targetCount: number;
 };
 
-export default function SpotTaskBar({ letter, scene, found, targetCount }: Props) {
-  const letterColor = DEEP_LETTER_COLORS[letter] ?? APP_THEME.textPrimary;
-
+export default function SpotTaskBar({ letter }: Props) {
   return (
-    <View style={styles.container}>
+    <View
+      style={styles.container}
+      accessible
+      accessibilityRole="text"
+      accessibilityLabel={`Найди картинку на букву ${letter}`}
+    >
       <Text style={styles.task}>
-        Найди всё на букву{' '}
-        <Text style={[styles.letter, { color: letterColor }]}>{letter}</Text>
+        Найди картинку на букву{' '}
+        <Text style={styles.letter}>{letter}</Text>
       </Text>
-      <View style={styles.sceneRow}>
-        <Text style={styles.sceneEmoji}>{scene.emoji}</Text>
-        <Text style={styles.sceneTitle}>{scene.title}</Text>
-        <Text style={styles.counter}>
-          ✅ {found}/{targetCount}
-        </Text>
-      </View>
     </View>
   );
 }
@@ -40,31 +31,12 @@ const styles = StyleSheet.create({
   task: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
+    color: APP_THEME.sloganWarm,
     textAlign: 'center',
   },
   letter: {
     fontSize: 26,
     fontWeight: 'bold',
-  },
-  sceneRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 4,
-  },
-  sceneEmoji: {
-    fontSize: 16,
-    marginRight: 4,
-  },
-  sceneTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: APP_THEME.textSecondary,
-    marginRight: 10,
-  },
-  counter: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: APP_THEME.accentBlue,
+    color: APP_THEME.letterHighlightWarm,
   },
 });

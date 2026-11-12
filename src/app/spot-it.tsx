@@ -394,12 +394,7 @@ export default function SpotItScreen() {
         </View>
 
         <View style={[styles.taskBar, { height: taskBarH }]}>
-          <SpotTaskBar
-            letter={round.targetLetter}
-            scene={round.scene}
-            found={foundIds.size}
-            targetCount={round.targetCount}
-          />
+          <SpotTaskBar letter={round.targetLetter} />
           <TouchableOpacity
             style={[
               styles.repeatButton,
