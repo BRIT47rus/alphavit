@@ -10,6 +10,8 @@ import { useVideoPlayer } from 'expo-video';
 import VideoWithPoster from '../components/video/VideoWithPoster';
 import { posterForLetter, EVENT_POSTERS } from '../utils/videoPosters';
 import { hitSlopFor, useResponsive } from '../utils/responsive';
+import { addStars } from '../utils/storage';
+import { reportError } from '../utils/errors';
 import { SCREEN_STYLES, SIZES } from '../utils/sharedStyles';
 import { playSfx, refreshSoundSettings, playLetterSound, stopLetterSound, playWordSound, stopWordSound, playActionSound, stopActionSound, playRhymeSound, stopRhymeSound } from '../utils/sounds';
 import { preloadForRoute } from '../utils/mediaPreloader';
@@ -693,6 +695,20 @@ export default function StudyScreen() {
     studiedRef.current = next;
     setStudied(next);
     saveJson(STUDIED_KEY, [...next]);
+    // P2-8 (решение владельца 2026-11-12): +1 ⭐ в копилку при ПЕРВОМ
+    // изучении буквы — только здесь, в ветке «буква новая» (guard выше),
+    // поэтому повторный тап по изученной не начисляет ничего. Визуального
+    // полёта звезды нет (удалён 0ef4f0a) — индикатор «изучена» это ⭐-бейдж
+    // клетки. Не await: UI (setStudied) уже обновлён, тап не ждёт
+    // AsyncStorage; сбой хранилища не откатывает изучение — ошибка
+    // уходит в reportError, экран продолжается без звезды.
+    addStars(1).catch((e: unknown) => {
+      reportError({
+        message: e instanceof Error ? e.message : String(e),
+        severity: 'warning',
+        context: { context: 'study:addStars-for-learned-letter', letter },
+      });
+    });
     return next;
   }, []);
 
