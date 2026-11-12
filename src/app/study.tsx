@@ -21,6 +21,7 @@ import { playSparkNote, SPARK_NOTES } from '../utils/sparkSound';
 import { useTimers } from '../hooks/useTimers';
 import { useStudyProgress } from '../hooks/useStudyProgress';
 import { useLetterSpeech } from '../hooks/useLetterSpeech';
+import { useVideoFlip } from '../hooks/useVideoFlip';
 import { reportMissingVoice, saveJson } from '../utils/studyHelpers';
 import {
   ALPHABET,
@@ -316,9 +317,20 @@ export default function StudyScreen() {
   const [variantIndices, setVariantIndices] = useState<Record<string, number>>({});
   const variantIndicesRef = useRef<Record<string, number>>({});
 
-  const [playingLetter, setPlayingLetter] = useState<string | null>(null);
-  const pendingVideoRef = useRef<string | null>(null);
-  const [expandedLetter, setExpandedLetter] = useState<string | null>(null);
+  const {
+    pendingVideoRef,
+    playingLetter,
+    expandedLetter,
+    flipValues,
+    cellPlayer,
+    expandedPlayer,
+    expandedSource,
+    flipToLetter,
+    handleExpandVideo,
+    closeExpanded,
+    resumePendingVideo,
+    pauseVideos,
+  } = useVideoFlip(reduceMotion);
 
   const [showRhymeModal, setShowRhymeModal] = useState(false);
   const [isRhymePlaying, setIsRhymePlaying] = useState(false);
@@ -358,25 +370,7 @@ export default function StudyScreen() {
     [],
   );
 
-  const flipValues = useMemo(() => {
-    const map: Record<string, RNAnimated.Value> = {};
-    Object.keys(VIDEO_MAP).forEach((letter) => {
-      map[letter] = new RNAnimated.Value(0);
-    });
-    return map;
-  }, []);
-
   // ─── ВИДЕО ────────────────────────────────────────────
-  const cellSource = playingLetter ? VIDEO_MAP[playingLetter] ?? null : null;
-  const expandedSource = expandedLetter ? VIDEO_MAP[expandedLetter] ?? null : null;
-
-  const cellPlayer = useVideoPlayer(cellSource, (p) => {
-    p.loop = true;
-  });
-  const expandedPlayer = useVideoPlayer(expandedSource, (p) => {
-    p.loop = true;
-  });
-
   // reduceMotion: декоративное welcome-видео не монтируется (как wink в trace-letter) —
   // постер и«дыры» здесь не нужны: кружок просто не рисуется
   const showWelcomeVideo = welcomeVisible && !reduceMotion;
@@ -389,9 +383,9 @@ export default function StudyScreen() {
   // видео-букву и на скрытие welcome). Если держать плееры в deps useFocusEffect,
   // его cleanup срабатывает на каждом таком пересоздании — а cleanup глушит речь
   // (Speech.stop()), и озвучка буквы обрывалась через кадр после тапа.
-  // Поэтому доступ к плеерам из focus-эффекта — только через ref.
-  const playersRef = useRef({ cellPlayer, expandedPlayer, welcomePlayer });
-  playersRef.current = { cellPlayer, expandedPlayer, welcomePlayer };
+  // Поэтому доступ к плееру из focus-эффекта — только через ref.
+  const welcomePlayerRef = useRef(welcomePlayer);
+  welcomePlayerRef.current = welcomePlayer;
 
   // Автоскрытие приветственного видео
   const hideWelcome = useCallback(() => {
@@ -449,37 +443,6 @@ export default function StudyScreen() {
     return () => clearTimeout(t);
   }, [welcomeVisible, welcomePlayer]);
 
-  useEffect(() => {
-    if (!cellPlayer) return;
-    const t = setTimeout(() => {
-      try {
-        cellPlayer.loop = true;
-        if (cellSource) cellPlayer.play();
-        else cellPlayer.pause();
-      } catch {}
-    }, 100);
-    return () => clearTimeout(t);
-  }, [cellPlayer, cellSource]);
-
-  useEffect(() => {
-    if (!cellPlayer) return;
-    try {
-      cellPlayer.muted = !!expandedLetter;
-    } catch {}
-  }, [cellPlayer, expandedLetter]);
-
-  useEffect(() => {
-    if (!expandedPlayer) return;
-    const t = setTimeout(() => {
-      try {
-        expandedPlayer.loop = true;
-        if (expandedSource) expandedPlayer.play();
-        else expandedPlayer.pause();
-      } catch {}
-    }, 200);
-    return () => clearTimeout(t);
-  }, [expandedPlayer, expandedSource]);
-
   // ─── ЗАГРУЗКА ПОДСКАЗОК ───────────────────────────────
   useEffect(() => {
     (async () => {
@@ -503,11 +466,7 @@ export default function StudyScreen() {
       preloadForRoute('study');
       refreshSoundSettings();
       // видео-буква оставалась замершим кадром.
-      if (pendingVideoRef.current) {
-        try {
-          playersRef.current.cellPlayer?.play();
-        } catch {}
-      }
+      resumePendingVideo();
       // Cleanup скрывает приветствие при уходе — значит, при возврате его надо
       // показать заново вместе с анимацией появления.
       setWelcomeVisible(true);
@@ -521,15 +480,9 @@ export default function StudyScreen() {
         stopActionSound();
         stopRhymeSound();
         clearRhymeTimers();
-        const players = playersRef.current;
+        pauseVideos();
         try {
-          players.cellPlayer?.pause();
-        } catch {}
-        try {
-          players.expandedPlayer?.pause();
-        } catch {}
-        try {
-          players.welcomePlayer?.pause();
+          welcomePlayerRef.current?.pause();
         } catch {}
         bgGlow.value = withTiming(0, { duration: 300 });
         // Сбрасываем приветственное видео, чтобы при возврате оно показалось заново
@@ -539,7 +492,7 @@ export default function StudyScreen() {
           welcomeHideTimerRef.current = null;
         }
       };
-    }, [bgGlow, cancelPendingWordSpeak, clearRhymeTimers, welcomeOpacity, welcomeScale]),
+    }, [bgGlow, cancelPendingWordSpeak, clearRhymeTimers, pauseVideos, resumePendingVideo, welcomeOpacity, welcomeScale]),
   );
 
   const updateBgGlow = useCallback(
@@ -603,19 +556,6 @@ export default function StudyScreen() {
     });
   }, [sparks, schedule, reduceMotion]);
 
-  // ─── ВИДЕО-КЛЕТКИ ─────────────────────────────────────
-  const flipBack = useCallback(
-    (letter: string) => {
-      RNAnimated.timing(flipValues[letter], {
-        toValue: 0,
-        duration: reduceMotion ? 0 : 400,
-        easing: Easing.inOut(Easing.ease),
-        useNativeDriver: true,
-      }).start(() => setPlayingLetter(pendingVideoRef.current));
-    },
-    [flipValues, reduceMotion],
-  );
-
   // ─── ПОДСКАЗКА НА БУКВУ ───────────────────────────────
   const showLetterHintOnce = useCallback(
     (letter: string) => {
@@ -650,7 +590,7 @@ export default function StudyScreen() {
 
       if (hasVideo && pendingVideoRef.current === letter) {
         playSfx('click');
-        setExpandedLetter(letter);
+        handleExpandVideo(letter);
         return;
       }
 
@@ -668,27 +608,11 @@ export default function StudyScreen() {
         if (nextStudied.size === ALPHABET.length) schedule(celebrate, 900);
       }
 
-      const prev = pendingVideoRef.current;
-      pendingVideoRef.current = hasVideo ? letter : null;
-
+      flipToLetter(letter, hasVideo);
       if (hasVideo) {
-        const flip = flipValues[letter];
-        flip.setValue(0);
-        RNAnimated.timing(flip, {
-          toValue: 1,
-          duration: reduceMotion ? 0 : 500,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }).start();
         schedule(() => {
           if (pendingVideoRef.current === letter) showLetterHintOnce(letter);
         }, HINT_LETTER_DELAY);
-      }
-
-      if (prev && prev !== letter) {
-        flipBack(prev);
-      } else {
-        setPlayingLetter(pendingVideoRef.current);
       }
     },
     [
@@ -696,11 +620,10 @@ export default function StudyScreen() {
       fireSparks,
       markStudied,
       schedule,
-      reduceMotion,
       celebrate,
-      flipValues,
+      flipToLetter,
+      handleExpandVideo,
       showLetterHintOnce,
-      flipBack,
       hideWelcome,
     ],
   );
@@ -849,10 +772,6 @@ export default function StudyScreen() {
     finishRhyme();
     setShowRhymeModal(false);
   }, [finishRhyme]);
-
-  const closeExpanded = useCallback(() => {
-    setExpandedLetter(null);
-  }, []);
 
   // ─── РЕГИСТРАЦИЯ ЯЧЕЕК И РАСКЛАДКА ────────────────────
   const registerCell = useCallback((letter: string, node: View | null) => {
