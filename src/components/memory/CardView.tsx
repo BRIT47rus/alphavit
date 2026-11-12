@@ -208,9 +208,9 @@ const styles = StyleSheet.create({
   cardEmoji: {
     textAlign: 'center',
   },
-  // Буква на лице карточки — белая с мягкой тенью (читается на любом цвете)
+  // Буква на лице карточки — тёмная на пастельной подложке LETTER_COLORS (3.9–9.5:1)
   cardLetter: {
-    color: APP_THEME.surface,
+    color: APP_THEME.textOnAccent,
     fontWeight: 'bold',
     ...textShadowStyle(0, 1, 2, APP_THEME.inkShadow),
   },
