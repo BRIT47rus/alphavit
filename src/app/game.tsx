@@ -146,6 +146,13 @@ export default function GameScreen() {
   const voiceBusyUntilRef = useRef(0);
   // Токен отложенного задания: повторный вызов speakTask отменяет прошлый.
   const taskSeqRef = useRef(0);
+  // P3-9: рекорд на старте текущей серии — 🏅 только при побитии (streak > base).
+  // Простое «streak > bestStreak» не работает: рекорд обновляется в том же
+  // handleChoice (streak === bestStreak сразу после побития).
+  const seriesBestBaseRef = useRef(0);
+  // P3-1: таймеры баннера празднования — schedule гасит их при unmount,
+  // cleanup фокуса — при уходе с экрана (баннер не должен «доигрывать»).
+  const celebrationTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   // Текущая голосовая последовательность задания («Найди букву» + буква):
   // cleanup экрана её отменяет, чтобы фраза не дочитывалась в меню.
   const taskVoiceRef = useRef<VoiceSequenceHandle | null>(null);
@@ -246,6 +253,7 @@ export default function GameScreen() {
 
         const best = await getBestScores();
         setBestStreak(best.gameStreak ?? 0);
+        seriesBestBaseRef.current = best.gameStreak ?? 0; // P3-9: база новой серии
 
         setSettingsLoaded(true);
       })();
@@ -270,6 +278,10 @@ export default function GameScreen() {
         setPressedRight(null);
         setPressedWrong(null);
         setCorrectWord(null);
+        // P3-1: баннер празднования не «доигрывает» после ухода с экрана
+        setCelebration(null);
+        celebrationTimersRef.current.forEach(clearTimeout);
+        celebrationTimersRef.current = [];
         // Голос не должен договаривать букву/слово на чужом экране
         voiceSeqRef.current += 1;
         voiceBusyUntilRef.current = 0;
@@ -346,10 +358,14 @@ export default function GameScreen() {
       );
       celebrationOpacity.value = withTiming(1, { duration: 200 });
     }
-    setTimeout(() => {
+    // P3-1: таймеры через schedule (useTimers) + ref — cleanup фокуса гасит их
+    // при уходе с экрана, а не только unmount.
+    const fadeTimer = schedule(() => {
       celebrationOpacity.value = withTiming(0, { duration: 300 });
-      setTimeout(() => setCelebration(null), 300);
+      const unmountTimer = schedule(() => setCelebration(null), 300);
+      celebrationTimersRef.current.push(unmountTimer);
     }, 1500);
+    celebrationTimersRef.current.push(fadeTimer);
   };
 
   const showReaction = useCallback((letter: string, type: 'success' | 'sad') => {
@@ -409,6 +425,9 @@ export default function GameScreen() {
       const newStreak = streak + 1;
       setStreak(newStreak);
       setScore((s) => s + 1);
+      // P3-9: база рекорда фиксируется на первом ответе серии (bestStreak state
+      // здесь ещё не обновлён этим ответом — await updateBestScore ниже).
+      if (newStreak === 1) seriesBestBaseRef.current = bestStreak;
       // P2-4: анонс результата скринридеру (веб — скрытый aria-live регион)
       announce(
         newStreak === 5
@@ -571,7 +590,11 @@ export default function GameScreen() {
     speakTask(round.target);
   };
 
-  const isOnRecord = streak > 0 && streak >= bestStreak;
+  // P3-9: 🏅 только когда серия ПРЕВЫСИЛА рекорд на её старте. Было `>=` —
+  // значок светился и при равенстве (первая же серия в жизни), обесценивая
+  // рекорд; при `streak > bestStreak` не работал бы вовсе (рекорд обновляется
+  // в том же handleChoice — streak === bestStreak сразу после побития).
+  const isOnRecord = streak > 0 && streak > seriesBestBaseRef.current;
 
   const paddingH = r.padding;
   const topBarH = r.s(r.isSmall ? 44 : 52);

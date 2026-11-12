@@ -125,13 +125,19 @@ function AnimatedOptionButton({
   const hintScale = useSharedValue(1); // пульс подсказки (задача 9)
   const badgeScale = useSharedValue(0); // появление бейджа слова (задача 3)
 
-  // Каскадное появление при монтировании (key = letter → remount при новом раунде)
+  // Каскадное появление при монтировании (key = letter → remount при новом раунде).
+  // P3-2: при «Уменьшить движение» каскада нет — кнопки сразу на месте.
   useEffect(() => {
+    if (reduceMotion) {
+      enterScale.value = 1;
+      enterOpacity.value = 1;
+      return;
+    }
     const delay = index * 80;
     enterScale.value = withDelay(delay, withSpring(1, { damping: 8, stiffness: 200 }));
     enterOpacity.value = withDelay(delay, withTiming(1, { duration: 220 }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [letter]);
+  }, [letter, reduceMotion]);
 
   // Плавный переход цвета и масштаба при wrong / right (+ тряска при ошибке)
   useEffect(() => {
@@ -213,14 +219,19 @@ function AnimatedOptionButton({
       onPressIn={() => {
         // отклик на касание: щелчок + пружинка (задача 8). P2-7: отдельный
         // safeHaptic убран — playSfx('click') сам вибрирует (Light).
+        // P3-2: при reduceMotion пружинки нет — прямая запись.
         playSfx('click');
-        pressScale.value = withSpring(0.94, { damping: 10, stiffness: 300 });
+        pressScale.value = reduceMotion
+          ? 0.94
+          : withSpring(0.94, { damping: 10, stiffness: 300 });
       }}
       onPressOut={() => {
         // отпускаем — но не в 1, а в масштаб текущего состояния,
         // чтобы не «съедать» ужимание ошибки / увеличение успеха
         const target = isWrong ? 0.94 : isRight ? 1.08 : 1;
-        pressScale.value = withSpring(target, { damping: 10, stiffness: 300 });
+        pressScale.value = reduceMotion
+          ? target
+          : withSpring(target, { damping: 10, stiffness: 300 });
       }}
       activeOpacity={0.7}
       accessibilityRole="button"
