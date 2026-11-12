@@ -35,6 +35,7 @@ import { Speech } from '../utils/speech';
 import { hasUserGesture } from '../utils/firstGesture';
 import * as Haptics from 'expo-haptics';
 import BackButton from '../components/BackButton';
+import ForLiveVideo from '../components/ForLiveVideo';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import AdBanner from '../components/AdBanner';
@@ -1270,12 +1271,23 @@ export default function ZaitsevCubesScreen() {
                     accessibilityLabel={`Картинка ${word?.text ?? ''}. Нажми, чтобы услышать ещё раз`}
                   >
                     {word && (
-                      <Image
-                        source={word.image}
-                        style={{ width: winImageSize, height: winImageSize, borderRadius: SIZES.radiusMd }}
+                      /* «Живая награда»: видео-петля вместо картинки (если слово покрыто),
+                          размер и радиус — как у старой Image; слово справа остаётся Text-ом */
+                      <ForLiveVideo
+                        word={word.text}
+                        width={winImageSize}
+                        height={winImageSize}
+                        style={{ borderRadius: SIZES.radiusMd }}
                         contentFit="cover"
-                        placeholder={APP_THEME.surfaceMuted}
-                        transition={200}
+                        fallback={
+                          <Image
+                            source={word.image}
+                            style={{ width: winImageSize, height: winImageSize, borderRadius: SIZES.radiusMd }}
+                            contentFit="cover"
+                            placeholder={APP_THEME.surfaceMuted}
+                            transition={200}
+                          />
+                        }
                       />
                     )}
                   </TouchableOpacity>
