@@ -23,7 +23,6 @@ export type DisplayCardSizes = {
   bigWord: number;
   dot: number;
   dotGap: number;
-  placeholderEmoji: number;
 };
 
 type Props = {
@@ -199,6 +198,8 @@ const DisplayCard = forwardRef<DisplayCardHandle, Props>(function DisplayCard(
           borderColor: hexToRgba(activeColor, 0.5),
           borderWidth: sizes.borderWidth,
           transform: [{ scale: pulse }],
+          // Рамка приглушена, пока ребёнок не выбрал ни одной буквы
+          opacity: activeLetter ? 1 : 0.35,
         },
       ]}
     >
@@ -279,11 +280,7 @@ const DisplayCard = forwardRef<DisplayCardHandle, Props>(function DisplayCard(
               )}
             </Animated.View>
           </>
-        ) : (
-          <Animated.View style={{ transform: [{ translateY: floatY }] }}>
-            <Text style={{ fontSize: sizes.placeholderEmoji }}>👆</Text>
-          </Animated.View>
-        )}
+        ) : null}
       </Pressable>
     </Animated.View>
   );
