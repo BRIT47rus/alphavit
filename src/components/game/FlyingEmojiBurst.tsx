@@ -1,10 +1,12 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
+  useSharedValue,
   withSequence,
   withTiming,
   withDelay,
+  cancelAnimation,
   Easing,
 } from 'react-native-reanimated';
 
@@ -18,7 +20,10 @@ const CLAMP_MARGIN = 18;
 
 type Point = { x: number; y: number };
 
-/** Один летящий эмодзи: радиальный полёт от точки + fade in/hold/fade out. */
+/** Один летящий эмодзи: радиальный полёт от точки + fade in/hold/fade out.
+ *  Анимации — shared-значения из эффекта (паттерн AnimatedOptionButton/
+ *  AmbientEmoji): worklet-созданные withDelay-анимации на web (Reanimated 4)
+ *  не заводятся — burst «зависал» в конечных значениях (замер 2026-11-12 v2). */
 function BurstEmoji({
   char,
   dx,
@@ -37,42 +42,53 @@ function BurstEmoji({
   /** Стаггер запуска (мс) — не все одновременно. */
   delay: number;
 }) {
-  const style = useAnimatedStyle(() => ({
-    opacity: withDelay(
+  // Полёт: 0 → dx/dy (out-cubic). Прозрачность: 0→1 (150) → 1 (1200) → 0 (1800).
+  // Масштаб: 0.5→1 (150) → 1 (1200) → 0.6 (1800).
+  const flyX = useSharedValue(0);
+  const flyY = useSharedValue(0);
+  const fade = useSharedValue(0);
+  const scale = useSharedValue(0.5);
+
+  useEffect(() => {
+    flyX.value = withDelay(delay, withTiming(dx, { duration: FLIGHT_MS, easing: Easing.out(Easing.cubic) }));
+    flyY.value = withDelay(delay, withTiming(dy, { duration: FLIGHT_MS, easing: Easing.out(Easing.cubic) }));
+    fade.value = withDelay(
       delay,
       withSequence(
         withTiming(1, { duration: 150, easing: Easing.out(Easing.quad) }),
         withTiming(1, { duration: FLIGHT_MS - 600 }),
         withTiming(0, { duration: 450 }),
       ),
-    ),
+    );
+    scale.value = withDelay(
+      delay,
+      withSequence(
+        withTiming(1, { duration: 150, easing: Easing.out(Easing.quad) }),
+        withTiming(1, { duration: FLIGHT_MS - 600 }),
+        withTiming(0.6, { duration: 450 }),
+      ),
+    );
+    return () => {
+      cancelAnimation(flyX);
+      cancelAnimation(flyY);
+      cancelAnimation(fade);
+      cancelAnimation(scale);
+    };
+  }, [flyX, flyY, fade, scale, dx, dy, delay]);
+
+  const style = useAnimatedStyle(() => ({
+    opacity: fade.value,
     transform: [
-      // Полёт — withTiming out(cubic) (не spring — плавнее для «полёта»)
-      { translateX: withDelay(delay, withTiming(dx, { duration: FLIGHT_MS, easing: Easing.out(Easing.cubic) })) },
-      { translateY: withDelay(delay, withTiming(dy, { duration: FLIGHT_MS, easing: Easing.out(Easing.cubic) })) },
-      {
-        scale: withDelay(
-          delay,
-          withSequence(
-            withTiming(1, { duration: 150, easing: Easing.out(Easing.quad) }),
-            withTiming(1, { duration: FLIGHT_MS - 600 }),
-            withTiming(0.6, { duration: 450 }),
-          ),
-        ),
-      },
+      { translateX: flyX.value },
+      { translateY: flyY.value },
+      { scale: scale.value },
     ],
   }));
 
   return (
     <Animated.Text
       pointerEvents="none"
-      style={[
-        styles.emoji,
-        // До старта анимации эмодзи невидим (opacity 0 / scale 0.5) —
-        // нет вспышки в точке старта, полёт растёт из 0.5 (план фазы 2 v2).
-        { left, top, fontSize: size, lineHeight: size * 1.2, opacity: 0, transform: [{ scale: 0.5 }] },
-        style,
-      ]}
+      style={[styles.emoji, { left, top, fontSize: size, lineHeight: size * 1.2 }, style]}
     >
       {char}
     </Animated.Text>
@@ -97,32 +113,32 @@ export default function FlyingEmojiBurst({
   origin: Point;
   /** Границы экрана для клампинга (useWindowDimensions) */
   bounds: { width: number; height: number };
-  /** Размер эмодзи 24–28 px (на 568×320 карточки маленькие — не 40) */
+  /** Размер эмодзи 24–32 px (на 568×320 карточки маленькие — не 40) */
   size: number;
   /** Конец полёта — для очистки, если родителю нужно раньше таймера раунда */
   onDone?: () => void;
 }) {
   useEffect(() => {
     if (!onDone) return undefined;
-    const t = setTimeout(onDone, FLIGHT_MS + 50);
+    // Конец полёта последнего эмодзи (стаггер) — для очистки, если родителю
+    // нужно раньше таймера раунда
+    const t = setTimeout(onDone, FLIGHT_MS + STAGGER_MS * emojis.length + 50);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onDone]);
 
-  const count = emojis.length;
-  if (count === 0) return null;
-
-  return (
-    <View
-      pointerEvents="none"
-      accessible={false}
-      importantForAccessibility="no-hide-descendants"
-      style={StyleSheet.absoluteFill}
-    >
-      {emojis.map((char, i) => {
+  // Цели полёта считаются ОДИН РАЗ на burst (примитивные deps): случайная
+  // дистанция и клампинг не должны пересчитываться при перерисовке родителя
+  // посреди праздника (unmount видео-реакции ~1850 мс) — иначе props dx/dy
+  // меняются и эффект BurstEmoji перезапускает полёт с середины (замер v2).
+  const targets = useMemo(
+    () =>
+      emojis.map((char, i) => {
         // Радиальный burst до краёв экрана (волна v2 — было 80–120 px):
         // 55% меньшей стороны, у каждого — 70–100% от неё (разлёт «облаком»).
         const maxDist = Math.min(bounds.width, bounds.height) * 0.55;
         const distance = maxDist * (0.7 + Math.random() * 0.3);
+        const count = emojis.length;
         const angle = (i / count) * Math.PI * 2 - Math.PI / 2;
         let dx = Math.cos(angle) * distance;
         let dy = Math.sin(angle) * distance;
@@ -142,8 +158,22 @@ export default function FlyingEmojiBurst({
           Math.max(origin.y + dy, my),
           Math.max(bounds.height - my, my),
         );
-        dx = fx - origin.x;
-        dy = fy - origin.y;
+        return { char, dx: fx - origin.x, dy: fy - origin.y, delay: i * STAGGER_MS };
+      }),
+    // примитивные deps: bounds приходит объектом на каждый рендер родителя
+    [emojis, origin.x, origin.y, bounds.width, bounds.height, size],
+  );
+
+  if (targets.length === 0) return null;
+
+  return (
+    <View
+      pointerEvents="none"
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+      style={StyleSheet.absoluteFill}
+    >
+      {targets.map(({ char, dx, dy, delay }, i) => {
         return (
           <BurstEmoji
             key={`${char}-${i}`}
@@ -153,7 +183,7 @@ export default function FlyingEmojiBurst({
             size={size}
             left={origin.x - size / 2}
             top={origin.y - size / 2}
-            delay={i * STAGGER_MS}
+            delay={delay}
           />
         );
       })}

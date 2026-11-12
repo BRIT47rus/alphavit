@@ -538,27 +538,26 @@ export default function GameScreen() {
       // LETTER_WORDS не дублируем) и центр угаданной кнопки в координатах
       // окна — для FlyingEmojiBurst (Фаза 2).
       const emojis = pickEmojisForLetter(letter, 8);
+      // Один burst на раунд: если состояние уже стоит (measureInWindow или
+      // фолбэк успели раньше) — не перезаписываем origin, иначе props dx/dy
+      // меняются и burst перезапускает анимации посреди праздника.
+      const reveal = (origin: Point) =>
+        setLetterCelebration((prev) =>
+          prev && prev.letter === letter ? prev : { letter, emojis, origin },
+        );
       let originMeasured = false;
       const optionView = optionRefs.current[letter];
       if (optionView) {
         optionView.measureInWindow((x, y, w, h) => {
           originMeasured = true;
-          setLetterCelebration({
-            letter,
-            emojis,
-            origin: { x: x + w / 2, y: y + h / 2 },
-          });
+          reveal({ x: x + w / 2, y: y + h / 2 });
         });
       }
       schedule(() => {
         // measureInWindow не ответил (редко на вебе) — фолбэк: центр экрана
         // (план 1.2; burst с клампингом всё равно остаётся в границах).
         if (originMeasured) return;
-        setLetterCelebration({
-          letter,
-          emojis,
-          origin: { x: r.width / 2, y: r.height / 2 },
-        });
+        reveal({ x: r.width / 2, y: r.height / 2 });
       }, 80);
 
       const result = await updateBestScore('gameStreak', newStreak, 'max');
