@@ -219,7 +219,13 @@ export default function StudyScreen() {
   // Клетки квадратные (решение владельца 2026-11-12). Перебираем число колонок
   // и берём вариант с самой крупной клеткой; остаток места делится поровну
   // (сетка центрируется). Ширина/высота — из реального замера колонки.
-  const areaW = gridBox?.w ?? rightColW;
+  // Планшет/десктоп: карточка не растягивается на всю высоту — по пропорции
+  // картинки (≈ 1 : 2.4 по ширине колонки). Блок «карточка + буквы» центрируется
+  // по экрану (решение владельца 2026-11-12), поэтому ширина сетки — по содержимому.
+  const cardColW = Math.max(1, (contentW - paddingH * 2) * cardRatio - gapBetweenCols);
+  const areaW = paginateGrid
+    ? gridBox?.w ?? rightColW
+    : Math.max(1, contentW - paddingH * 2 - cardColW - gapBetweenCols);
   const areaH = gridBox?.h ?? gridH;
   const fitGrid = (perRow: number) => {
     const rowCount = Math.ceil(pagedAlphabet.length / perRow);
@@ -275,9 +281,6 @@ export default function StudyScreen() {
   const fitEmoji = paginateGrid ? Math.min(emojiSize, Math.floor(cardBoxH * 0.42)) : emojiSize;
   const fitLetter = paginateGrid ? Math.min(bigLetterSize, Math.floor(cardBoxH * 0.22)) : bigLetterSize;
   const fitWord = paginateGrid ? Math.min(bigWordSize, Math.floor(cardBoxH * 0.06)) : bigWordSize;
-  // Планшет/десктоп: карточка не растягивается на всю высоту — по пропорции
-  // картинки (≈ 1 : 2.4 по ширине колонки) и по центру строки (решение владельца).
-  const cardColW = Math.max(1, (contentW - paddingH * 2) * cardRatio - gapBetweenCols);
   const cardFixedH = paginateGrid ? 0 : Math.min(areaH, Math.round(cardColW * 2.4));
 
   const cardSizes: DisplayCardSizes = {
@@ -1114,6 +1117,7 @@ export default function StudyScreen() {
                   maxWidth: contentMaxW,
                   paddingHorizontal: paddingH,
                   paddingBottom: paddingV,
+                  justifyContent: paginateGrid ? undefined : 'center',
                 },
               ]}
             >
@@ -1140,7 +1144,15 @@ export default function StudyScreen() {
                 />
               </View>
 
-              <View onLayout={handleGridBoxLayout} style={[styles.lettersColumn, { flex: gridRatio }]}>
+              <View
+                onLayout={handleGridBoxLayout}
+                style={[
+                  styles.lettersColumn,
+                  paginateGrid
+                    ? { flex: gridRatio }
+                    : { width: lettersPerRow * (cellWidth + gap) },
+                ]}
+              >
                 {/* Явный размер сетки: она центрируется по колонке (горизонталь и
                     вертикаль), а не прижимается к левому краю. */}
                 <View
