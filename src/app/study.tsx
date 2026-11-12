@@ -239,10 +239,10 @@ export default function StudyScreen() {
   // MIN_CELL — ориентир: если места меньше, ячейку уменьшаем (иначе буквы
   // обрежутся), а тап-зону добирает hitSlop до MIN_TAP.
   const cellSize = Math.max(1, Math.min(Math.floor(gridFit.size), maxCellSize));
-  // Пагинация (телефон): клетка тянется по ширине и высоте, чтобы заполнить
-  // площадь; шрифт и радиус — от меньшей стороны, чтобы буква не вылезла.
-  const cellWidth = paginateGrid ? Math.max(1, Math.floor(gridFit.w)) : cellSize;
-  const cellHeight = paginateGrid ? Math.max(1, Math.floor(gridFit.h)) : cellSize;
+  // Буквы заполняют всю отведённую площадь (приоритет над квадратом): клетка
+  // тянется по ширине и высоте; шрифт и радиус — от меньшей стороны (cellSize).
+  const cellWidth = Math.max(1, Math.floor(gridFit.w));
+  const cellHeight = Math.max(1, Math.floor(gridFit.h));
 
   const cellFont = Math.floor(cellSize * 0.55);
   const cellRadius = cellSize * 0.28;
@@ -268,6 +268,10 @@ export default function StudyScreen() {
   const fitEmoji = paginateGrid ? Math.min(emojiSize, Math.floor(cardBoxH * 0.42)) : emojiSize;
   const fitLetter = paginateGrid ? Math.min(bigLetterSize, Math.floor(cardBoxH * 0.22)) : bigLetterSize;
   const fitWord = paginateGrid ? Math.min(bigWordSize, Math.floor(cardBoxH * 0.06)) : bigWordSize;
+  // Планшет/десктоп: карточка не растягивается на всю высоту — по пропорции
+  // картинки (≈ 1 : 2.4 по ширине колонки) и по центру строки (решение владельца).
+  const cardColW = Math.max(1, (contentW - paddingH * 2) * cardRatio - gapBetweenCols);
+  const cardFixedH = paginateGrid ? 0 : Math.min(gridH, Math.round(cardColW * 2.4));
 
   const cardSizes: DisplayCardSizes = {
     flex: cardRatio,
@@ -1106,7 +1110,14 @@ export default function StudyScreen() {
                 },
               ]}
             >
-              <View ref={cardWrapRef} style={{ flex: cardRatio, marginRight: gapBetweenCols }}>
+              <View
+                ref={cardWrapRef}
+                style={
+                  cardFixedH > 0
+                    ? { width: cardColW, height: cardFixedH, alignSelf: 'center', marginRight: gapBetweenCols }
+                    : { flex: cardRatio, marginRight: gapBetweenCols }
+                }
+              >
                 <DisplayCard
                   ref={cardRef}
                   activeLetter={activeLetter}
