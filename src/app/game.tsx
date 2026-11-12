@@ -1,5 +1,4 @@
 import { Speech } from '../utils/speech';
-import * as Haptics from 'expo-haptics';
 import { useVideoPlayer } from 'expo-video';
 // постер вместо чёрного прямоугольника у видео-реакций
 import VideoWithPoster from '../components/video/VideoWithPoster';
@@ -28,7 +27,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
-import { useSafeHaptic } from '../hooks/useSafeHaptic';
 import { useTimers } from '../hooks/useTimers';
 import { LETTER_COLORS } from '../utils/studyColors';
 import { LETTER_WORDS } from '../data/bubbles';
@@ -91,7 +89,6 @@ const REACTION_SHOW_MS = 1500;
 export default function GameScreen() {
   const r = useResponsive();
   const reduceMotion = useReduceMotion();
-  const safeHaptic = useSafeHaptic();
   const { schedule } = useTimers();
 
   const [activeAlphabet, setActiveAlphabet] = useState<string[]>(FULL_ALPHABET);
@@ -400,8 +397,9 @@ export default function GameScreen() {
       setPressedRight(letter);
       // видео-реакция: успех над правильной кнопкой
       showReaction(letter, 'success');
-      // вибрация «успех» (задача 1)
-      safeHaptic(Haptics.ImpactFeedbackStyle.Medium);
+      // вибрация приходит из playSfx('correct'/'star') — P2-7: отдельный
+      // safeHaptic убран (было 3-4 вибрации на один тап, паспорт: «playSfx
+      // сам вибрирует — не дублировать»).
       // верный ответ — ошибки и подсказка сброшены (задача 9)
       setWrongStreak(0);
       setHintOn(false);
@@ -519,8 +517,8 @@ export default function GameScreen() {
       voiceBusyUntilRef.current = 0;
       playSfx('wrong');
       showReaction(letter, 'sad');
-      // вибрация «ошибка» (задача 1)
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+      // вибрация приходит из playSfx('wrong') — P2-7: явный
+      // Haptics.notificationAsync дублировал её один-в-один.
       setPressedWrong(letter);
       setStreak(0);
       Speech.stop();

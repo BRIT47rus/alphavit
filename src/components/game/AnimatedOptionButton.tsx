@@ -13,9 +13,7 @@ import Animated, {
   Easing,
 } from 'react-native-reanimated';
 import type { SharedValue } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import { playSfx } from '../../utils/sounds';
-import { useSafeHaptic } from '../../hooks/useSafeHaptic';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
 import type { WordEntry } from '../../data/bubbles';
@@ -119,7 +117,6 @@ function AnimatedOptionButton({
   const shake = useSharedValue(0); // тряска при ошибке (задача 2)
   const hintScale = useSharedValue(1); // пульс подсказки (задача 9)
   const badgeScale = useSharedValue(0); // появление бейджа слова (задача 3)
-  const safeHaptic = useSafeHaptic();
 
   // Каскадное появление при монтировании (key = letter → remount при новом раунде)
   useEffect(() => {
@@ -206,9 +203,9 @@ function AnimatedOptionButton({
     <TouchableOpacity
       onPress={onPress}
       onPressIn={() => {
-        // отклик на касание: щелчок + лёгкая вибрация + пружинка (задачи 1, 8)
+        // отклик на касание: щелчок + пружинка (задача 8). P2-7: отдельный
+        // safeHaptic убран — playSfx('click') сам вибрирует (Light).
         playSfx('click');
-        safeHaptic(Haptics.ImpactFeedbackStyle.Light);
         pressScale.value = withSpring(0.94, { damping: 10, stiffness: 300 });
       }}
       onPressOut={() => {
