@@ -41,7 +41,10 @@ export const SCENES: Record<SceneKey, Scene> = {
 };
 
 /** Уникальные объекты сцен. Слова подобраны из пула WORD_AUDIO,
- *  чтобы озвучка «Кот!», «Ракета!» играла записью, а не TTS. */
+ *  чтобы озвучка «Кот!», «Ракета!» играла записью, а не TTS.
+ *  Аудит 2026-11-12: убраны визуальные дубли и неясные эмодзи —
+ *  ДЯТЕЛ/ПТИЦА (🐦), ЁЛКА/ЛЕС (🌲, рядом с ДЕРЕВО 🌳), ВОЛК (≈ СОБАКА),
+ *  ТАКСИ (≈ МАШИНА), АИСТ/ЦАПЛЯ (оба 🦢), УТЁНОК (🐤 — цыплёнок). */
 const RAW_SPOT_OBJECTS: Omit<SpotObject, 'id' | 'letter' | 'image'>[] = [
   // Ферма
   { emoji: '🐄', word: 'КОРОВА', scene: 'farm' },
@@ -64,7 +67,6 @@ const RAW_SPOT_OBJECTS: Omit<SpotObject, 'id' | 'letter' | 'image'>[] = [
   { emoji: '🏠', word: 'ДОМ', scene: 'city' },
   { emoji: '🚗', word: 'МАШИНА', scene: 'city' },
   { emoji: '🚌', word: 'АВТОБУС', scene: 'city' },
-  { emoji: '🚕', word: 'ТАКСИ', scene: 'city' },
   { emoji: '✈️', word: 'САМОЛЁТ', scene: 'city' },
   { emoji: '🚂', word: 'ПОЕЗД', scene: 'city' },
   { emoji: '🚀', word: 'РАКЕТА', scene: 'city' },
@@ -100,15 +102,11 @@ const RAW_SPOT_OBJECTS: Omit<SpotObject, 'id' | 'letter' | 'image'>[] = [
   { emoji: '🦊', word: 'ЛИСА', scene: 'forest' },
   { emoji: '🐇', word: 'ЗАЯЦ', scene: 'forest' },
   { emoji: '🐻', word: 'МЕДВЕДЬ', scene: 'forest' },
-  { emoji: '🐺', word: 'ВОЛК', scene: 'forest' },
   { emoji: '🐿️', word: 'БЕЛКА', scene: 'forest' },
   { emoji: '🦔', word: 'ЁЖИК', scene: 'forest' },
-  { emoji: '🌲', word: 'ЁЛКА', scene: 'forest' },
   { emoji: '🌸', word: 'ЦВЕТОК', scene: 'forest' },
   { emoji: '🍓', word: 'ЯГОДА', scene: 'forest' },
   { emoji: '🐦', word: 'ПТИЦА', scene: 'forest' },
-  { emoji: '🐦', word: 'ДЯТЕЛ', scene: 'forest' },
-  { emoji: '🌲', word: 'ЛЕС', scene: 'forest' },
   { emoji: '🦉', word: 'СОВА', scene: 'forest' },
 
   // Море
@@ -121,9 +119,6 @@ const RAW_SPOT_OBJECTS: Omit<SpotObject, 'id' | 'letter' | 'image'>[] = [
   { emoji: '⛵', word: 'ПАРУСНИК', scene: 'sea' },
   { emoji: '🐧', word: 'ПИНГВИН', scene: 'sea' },
   { emoji: '🦆', word: 'УТКА', scene: 'sea' },
-  { emoji: '🦢', word: 'АИСТ', scene: 'sea' },
-  { emoji: '🦢', word: 'ЦАПЛЯ', scene: 'sea' },
-  { emoji: '🐤', word: 'УТЁНОК', scene: 'sea' },
   { emoji: '💧', word: 'ВОДА', scene: 'sea' },
   { emoji: '☀️', word: 'СОЛНЦЕ', scene: 'sea' },
   { emoji: '⚽', word: 'МЯЧ', scene: 'sea' },
