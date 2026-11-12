@@ -18,7 +18,7 @@ import { VIDEO_POSTERS } from './videoPosters';
  * Ошибки глотаем: предзагрузка — оптимизация, старт игры от неё не зависит.
  */
 
-// 12 логотипов игровых кнопок (тот же список, что GAMES в src/app/index.tsx)
+// 13 логотипов игровых кнопок (тот же список, что GAMES в src/app/index.tsx)
 const GAME_LOGOS: number[] = [
   require('../../assets/images/logos/study.webp'),
   require('../../assets/images/logos/bubbles-logo.webp'),
@@ -32,6 +32,7 @@ const GAME_LOGOS: number[] = [
   require('../../assets/images/logos/snake.webp'),
   require('../../assets/images/logos/mosaic.webp'),
   require('../../assets/images/logos/zaitsev.webp'),
+  require('../../assets/images/logos/spot.webp'),
 ];
 
 // 4 логотипа карточек категорий (тот же список, что CATEGORY_LOGOS в index.tsx)

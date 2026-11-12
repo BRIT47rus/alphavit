@@ -122,6 +122,7 @@ export const GAMES: GameEntry[] = [
     emoji: '🔍',
     color: APP_THEME.accentCyan,
     route: '/spot-it',
+    logo: require('../../assets/images/logos/spot.webp'),
   },
 ];
 
