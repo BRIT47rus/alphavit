@@ -248,7 +248,7 @@ function LetterCell({
                 isActive && styles.letterButtonActive,
               ]}
             >
-              <Text style={[styles.letterText, { fontSize: font }]}>{letter}</Text>
+              <Text style={[styles.letterText, { fontSize: font }, isStudied && styles.letterTextStudied]}>{letter}</Text>
             </Animated.View>
 
             <Animated.View
@@ -310,7 +310,7 @@ function LetterCell({
               isActive && styles.letterButtonActive,
             ]}
           >
-            <Text style={[styles.letterText, { fontSize: font }]}>{letter}</Text>
+            <Text style={[styles.letterText, { fontSize: font }, isStudied && styles.letterTextStudied]}>{letter}</Text>
           </Pressable>
         )}
 
@@ -364,6 +364,10 @@ const styles = StyleSheet.create({
   },
   letterText: {
     fontWeight: 'bold',
+    color: APP_THEME.textOnAccent,
+  },
+  // Изученная буква — белая на затемнённой подложке DARK_LETTER_COLORS (3.3–7.1:1)
+  letterTextStudied: {
     color: APP_THEME.surface,
   },
   flipFace: {
