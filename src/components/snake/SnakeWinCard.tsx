@@ -6,6 +6,7 @@ import Animated, { type AnimatedStyle } from 'react-native-reanimated';
 import { useResponsive } from '../../utils/responsive';
 import { APP_THEME } from '../../utils/theme';
 import { SNAKE_STYLES as styles } from './snakeStyles';
+import ForLiveVideo from '../ForLiveVideo';
 import WordLetter from './WordLetter';
 import WeatherParticle from '../weather/WeatherParticle';
 import type { GameWord } from '../../data/snakeWords';
@@ -52,13 +53,22 @@ export default function SnakeWinCard({
             <WeatherParticle emoji={weather.emoji} size={r.s(28)} />
           </View>
         )}
-        <Image
-          source={targetWord.image}
-          style={{ width: imageSize, height: imageSize }}
-          contentFit="contain"
-          placeholder={APP_THEME.surfaceMuted}
-          // Карточка въезжает Reanimated-транформом — fade картинки не нужен
-          transition={0}
+        {/* «Живая награда»: видео-петля вместо картинки (если слово покрыто),
+            размер — как у старой Image; слово ниже остаётся WordLetter-ом */}
+        <ForLiveVideo
+          word={targetWord.word}
+          width={imageSize}
+          height={imageSize}
+          fallback={
+            <Image
+              source={targetWord.image}
+              style={{ width: imageSize, height: imageSize }}
+              contentFit="contain"
+              placeholder={APP_THEME.surfaceMuted}
+              // Карточка въезжает Reanimated-транформом — fade картинки не нужен
+              transition={0}
+            />
+          }
         />
         {/* 2.9: слово целиком — КРУПНЫЕ буквы, каждая вылетает пружиной
             (stagger 60 мс); эмодзи — в конце той же строки */}
