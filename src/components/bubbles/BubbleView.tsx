@@ -171,7 +171,7 @@ function BubbleView({ bubble, fontSize, sleepy, onActivate, reduceMotion = false
       );
       popOpacity.value = withDelay(120, withTiming(0, { duration: 180 }));
     }
-  }, [bubble.isPopping, bubble.isInflating, popScale, popOpacity, reduceMotion]);
+  }, [bubble.isPopping, bubble.isInflating, bubble.popFade, popScale, popOpacity, reduceMotion]);
 
   const popStyle = useAnimatedStyle(() => ({
     transform: [{ scale: popScale.value }],
