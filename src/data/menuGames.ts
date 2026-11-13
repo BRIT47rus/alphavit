@@ -125,10 +125,12 @@ export const GAMES: GameEntry[] = [
     logo: require('../../assets/images/logos/spot.webp'),
   },
   {
-    // Логотипа пока нет (владелец даст draw-letter.webp) — эмодзи-фолбэк
+    // Логотип добавлен 2026-11-13 (привезён владельцем как drow-logo.webp —
+    // переименован в draw-letter.webp по конвенции <id>.webp); emoji — fallback
     id: 'draw-letter',
     title: 'Нарисуй букву',
     emoji: '✏️',
+    logo: require('../../assets/images/logos/draw-letter.webp'),
     color: APP_THEME.accentPink,
     route: '/draw-letter',
   },

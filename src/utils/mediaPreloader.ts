@@ -62,7 +62,7 @@ let startupJob: Promise<PreloadResult> | null = null;
 export function preloadStartup(onProgress?: PreloadProgress): Promise<PreloadResult> {
   if (startupJob) return startupJob;
 
-  const units = [...letterSources(), ...startupActionSources()].length + 17 + 1;
+  const units = [...letterSources(), ...startupActionSources()].length + 18 + 1;
   const started = Date.now();
   let done = 0;
   let loaded = 0;
@@ -79,7 +79,7 @@ export function preloadStartup(onProgress?: PreloadProgress): Promise<PreloadRes
   };
 
   const jobs = [
-    // Логотипы: 17 webp (~0.85 МБ) — картинки меню к первому кадру.
+    // Логотипы: 18 webp (~0.9 МБ) — картинки меню к первому кадру.
     preloadMenuImages(step)
       .catch(() => {})
       .then(() => {}),
