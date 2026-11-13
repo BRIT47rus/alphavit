@@ -5,8 +5,9 @@ import { Animated, StyleSheet, Text } from 'react-native';
 // Падающая нота для режима «Мелодия».
 //
 // Падает сверху (startY) к hitLineY (линия удара у верха клавиши).
-// Родитель следит за попаданием по времени; компонент сообщает,
-// когда нота достигла линии (onReachHitLine), чтобы засчитать мимо.
+// Родитель следит за попаданием по времени (±300 мс от hitTime); компонент
+// сообщает, когда ЗАКРЫЛОСЬ окно попадания (onWindowClosed = hitTime + 300 мс),
+// чтобы родитель засчитал «мимо». Позднее попадание (до закрытия окна) — валидно.
 // reduceMotion — нота статична у hit-line.
 // ─────────────────────────────────────────────────────────
 
@@ -25,9 +26,12 @@ export type FallingNoteProps = {
   hitTime: number;
   reduceMotion: boolean;
   state: FallingNoteState;
-  /** Вызывается, когда наступает момент hitTime, а нота ещё не сыграна. */
-  onReachHitLine: () => void;
+  /** Вызывается, когда закрылось окно попадания (hitTime + 300 мс), нота не сыграна. */
+  onWindowClosed: () => void;
 };
+
+/** Окно попадания — синхронно с экраном (родитель решает по hitTime ± это окно). */
+const HIT_WINDOW_MS = 300;
 
 const HIT_ANIM_MS = 200;
 
@@ -42,7 +46,7 @@ export default function FallingNote({
   hitTime,
   reduceMotion,
   state,
-  onReachHitLine,
+  onWindowClosed,
 }: FallingNoteProps) {
   const top = useRef(new Animated.Value(startY)).current;
   const scale = useRef(new Animated.Value(1)).current;
@@ -68,12 +72,14 @@ export default function FallingNote({
         }).start();
       }
 
-      const delay = hitTime - Date.now();
+      const delay = hitTime + HIT_WINDOW_MS - Date.now();
       const t = setTimeout(() => {
-        if (stateRef.current === 'falling') onReachHitLine();
+        if (stateRef.current === 'falling') onWindowClosed();
       }, Math.max(0, delay));
       return () => clearTimeout(t);
     }
+    // Монтирование: падение + таймер окна — один раз на жизнь ноты.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
