@@ -16,30 +16,36 @@ describe('draw-letter — геометрия обведения', () => {
     expect(distToSegment(1.3, 0, s)).toBeCloseTo(0.3);
   });
 
-  it('markCovered: точка у дорожки отмечает сегмент, далеко — нет', () => {
+  it('markCovered: точка у дорожки отмечает кусок, далеко — нет', () => {
     const { segments } = buildSegments([[[0.2, 0.5], [0.8, 0.5]]]);
     const covered = new Uint8Array(segments.length);
 
     const far = markCovered({ x: 0.5, y: 0.9 }, { x: 0.5, y: 0.9 }, segments, covered);
     expect(far).toEqual([]);
-    expect(covered[0]).toBe(0);
 
     const near = markCovered({ x: 0.5, y: 0.5 }, { x: 0.5, y: 0.5 }, segments, covered);
-    expect(near).toEqual([0]);
-    expect(covered[0]).toBe(1);
+    expect(near.length).toBeGreaterThan(0);
   });
 
-  it('markCovered: быстрый жест не перепрыгивает сегменты', () => {
-    const { segments } = buildSegments([[[0.1, 0.5], [0.3, 0.5], [0.5, 0.5], [0.7, 0.5]]]);
+  it('markCovered: покрытие локально — далёкий конец штриха не засчитан', () => {
+    const { segments } = buildSegments([[[0.2, 0.5], [0.8, 0.5]]]);
     const covered = new Uint8Array(segments.length);
-    markCovered({ x: 0.0, y: 0.5 }, { x: 0.9, y: 0.5 }, segments, covered);
-    expect(Array.from(covered)).toEqual([1, 1, 1]);
+    markCovered({ x: 0.2, y: 0.5 }, { x: 0.2, y: 0.5 }, segments, covered);
+    expect(covered[0]).toBe(1);
+    expect(covered[covered.length - 1]).toBe(0);
+  });
+
+  it('markCovered: быстрый жест не перепрыгивает куски дорожки', () => {
+    const { segments } = buildSegments([[[0.1, 0.5], [0.9, 0.5]]]);
+    const covered = new Uint8Array(segments.length);
+    markCovered({ x: 0.0, y: 0.5 }, { x: 1.0, y: 0.5 }, segments, covered);
+    expect(covered.every((c) => c === 1)).toBe(true);
   });
 
   it('coveredFraction: доля пройденной длины', () => {
     const { segments, total } = buildSegments([[[0, 0], [1, 0]], [[0, 1], [1, 1]]]);
     const covered = new Uint8Array(segments.length);
-    covered[0] = 1;
+    covered.fill(1, 0, segments.length / 2);
     expect(coveredFraction(segments, total, covered)).toBeCloseTo(0.5);
   });
 

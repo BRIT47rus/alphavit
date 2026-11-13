@@ -56,7 +56,8 @@ type Round = { drawLetter: DrawLetter; variant: LetterVariant };
 function makeRound(prevLetter?: string): Round {
   const drawLetter = pickDrawLetter(prevLetter);
   const all = LETTER_VARIANTS[drawLetter.letter] ?? [];
-  const pool = all.filter((v) => typeof v.emoji === 'number' && v.word.length <= MAX_WORD_LENGTH);
+  // Картинка — не строка (нативе число, на вебе объект require); эмодзи — строка
+  const pool = all.filter((v) => typeof v.emoji !== 'string' && v.word.length <= MAX_WORD_LENGTH);
   const variants = pool.length > 0 ? pool : all;
   return { drawLetter, variant: variants[Math.floor(Math.random() * variants.length)] };
 }
@@ -159,7 +160,7 @@ export default function DrawLetterScreen() {
   const vPad = r.s(8);
   const wide = r.width >= r.height;
   const gap = r.s(r.isSmall ? 8 : 12);
-  const leftW = wide ? r.s(r.isSmall ? 132 : 172) : 0;
+  const leftW = wide ? r.s(r.isSmall ? 150 : 184) : 0;
   const headerH = r.s(r.isSmall ? 56 : 72);
   const nextH = r.s(r.isSmall ? 44 : 52);
   const availW = wide ? r.width - paddingH * 2 - leftW - gap : r.width - paddingH * 2;
@@ -212,7 +213,9 @@ export default function DrawLetterScreen() {
       accessibilityState={{ disabled: !showNext }}
       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
     >
-      <Text style={[styles.nextText, { fontSize: r.s(wide ? 18 : 17) }]}>Далее ➡</Text>
+      <Text numberOfLines={1} style={[styles.nextText, { fontSize: r.s(wide ? 18 : 17) }]}>
+        Далее ➡
+      </Text>
     </TouchableOpacity>
   );
 
@@ -308,7 +311,7 @@ export default function DrawLetterScreen() {
 
         {wide ? (
           <View style={[styles.body, { paddingHorizontal: paddingH, gap, paddingBottom: vPad }]}>
-            <View style={{ width: leftW, flex: 0, alignItems: 'center', justifyContent: 'space-between', height: boardSize }}>
+            <View style={{ width: leftW, flexShrink: 0, alignItems: 'center', justifyContent: 'space-between', height: boardSize }}>
               {taskBlock}
               <View style={{ minHeight: nextH, justifyContent: 'center' }}>{nextButton}</View>
             </View>
@@ -379,11 +382,13 @@ const styles = StyleSheet.create({
     color: APP_THEME.letterHighlightWarm,
   },
   board: {
+    flexShrink: 0,
     backgroundColor: APP_THEME.surface,
     overflow: 'hidden',
     ...SIZES.shadowMd,
   },
   nextButton: {
+    flexShrink: 0,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: APP_THEME.accentGreen,

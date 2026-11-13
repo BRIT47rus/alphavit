@@ -10,10 +10,16 @@ export type Segment = { ax: number; ay: number; bx: number; by: number; len: num
 export const TRACK_WIDTH = 0.08;
 /** Радиус захвата: точки дальше — не засчитываются (ребёнок ведёт мимо буквы). */
 export const CLAMP_RADIUS = TRACK_WIDTH / 2 + 0.05;
+/** Максимальная длина куска дорожки — покрытие локально, а не по целому штриху. */
+export const SEGMENT_MAX_LEN = 0.03;
 /** Шаг дробления движения пальца — чтобы быстрый жест не «перепрыгивал» сегменты. */
 const SAMPLE_STEP = 0.015;
 
-/** Все отрезки всех штрихов буквы + суммарная длина дорожки. */
+/**
+ * Все отрезки всех штрихов буквы + суммарная длина дорожки.
+ * Длинные отрезки дробятся на куски ≤ SEGMENT_MAX_LEN: иначе касание у конца
+ * одной диагонали засчитало бы её целиком, и обводить по дорожке не нужно.
+ */
 export function buildSegments(strokes: number[][][]): { segments: Segment[]; total: number } {
   const segments: Segment[] = [];
   let total = 0;
@@ -22,7 +28,16 @@ export function buildSegments(strokes: number[][][]): { segments: Segment[]; tot
       const [ax, ay] = stroke[i];
       const [bx, by] = stroke[i + 1];
       const len = Math.hypot(bx - ax, by - ay);
-      segments.push({ ax, ay, bx, by, len });
+      const n = Math.max(1, Math.ceil(len / SEGMENT_MAX_LEN));
+      for (let k = 0; k < n; k++) {
+        segments.push({
+          ax: ax + ((bx - ax) * k) / n,
+          ay: ay + ((by - ay) * k) / n,
+          bx: ax + ((bx - ax) * (k + 1)) / n,
+          by: ay + ((by - ay) * (k + 1)) / n,
+          len: len / n,
+        });
+      }
       total += len;
     }
   }

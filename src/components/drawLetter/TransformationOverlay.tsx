@@ -74,15 +74,16 @@ export default function TransformationOverlay({
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Animated.View style={[styles.center, objectStyle]}>
-        {typeof variant.emoji === 'number' ? (
+        {/* require(картинки) — число в нативе, объект {uri} на вебе: эмодзи — только строка */}
+        {typeof variant.emoji === 'string' ? (
+          <Text style={{ fontSize: objectSize * 0.8 }}>{variant.emoji}</Text>
+        ) : (
           <Image
             source={variant.emoji}
             style={{ width: objectSize, height: objectSize }}
             contentFit="contain"
             transition={0}
           />
-        ) : (
-          <Text style={{ fontSize: objectSize * 0.8 }}>{variant.emoji}</Text>
         )}
         <Text
           style={[styles.word, { fontSize: size * 0.085, marginTop: size * 0.02 }]}
