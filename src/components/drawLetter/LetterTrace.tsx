@@ -57,6 +57,8 @@ type Props = {
   revealed: boolean;
   onProgress: (p: number) => void;
   onComplete: () => void;
+  /** Цвет текущего штриха и признак рисования — для ореола за холстом. */
+  onInk?: (ink: { color: string; active: boolean }) => void;
   accessibilityLabel: string;
 };
 
@@ -67,6 +69,7 @@ export default function LetterTrace({
   revealed,
   onProgress,
   onComplete,
+  onInk,
   accessibilityLabel,
 }: Props) {
   const { segments, total } = useMemo(() => buildSegments(drawLetter.strokes), [drawLetter]);
@@ -79,6 +82,16 @@ export default function LetterTrace({
   const [strokes, setStrokes] = useState<TraceStroke[]>([]);
   const [liveStroke, setLiveStroke] = useState<TraceStroke | null>(null);
   const currentRef = useRef<TraceStroke>([]);
+
+  // Цвет штриха совпадает с правилом рендера ниже (радуга по индексу штриха).
+  // Колбэк — только на начало и конец штриха, не на каждое движение пальца
+  const isDrawing = liveStroke !== null;
+  const inkColor = RAINBOW_STOPS[strokes.length % RAINBOW_STOPS.length];
+  const onInkRef = useRef(onInk);
+  onInkRef.current = onInk;
+  useEffect(() => {
+    onInkRef.current?.({ color: inkColor, active: isDrawing });
+  }, [isDrawing, inkColor]);
 
   // Покрытие шаблона
   const coverState = useMemo(() => makeCoverState(segments.length), [segments.length]);

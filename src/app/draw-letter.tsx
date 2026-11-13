@@ -43,6 +43,7 @@ import ScreenBackground from '../components/ScreenBackground';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import LetterTrace from '../components/drawLetter/LetterTrace';
+import InkGlow from '../components/drawLetter/InkGlow';
 import TransformationOverlay from '../components/drawLetter/TransformationOverlay';
 import FlyingEmojiBurst from '../components/game/FlyingEmojiBurst';
 import AmbientEmoji from '../components/game/AmbientEmoji';
@@ -80,6 +81,11 @@ export default function DrawLetterScreen() {
   const [stars, setStars] = useState(0);
   const [bestCount, setBestCount] = useState(0);
   const [liveMsg, setLiveMsg] = useState({ n: 0, text: '' });
+  // Цвет текущего штриха — для ореола за холстом (мерцает, пока ведут пальцем)
+  const [ink, setInk] = useState<{ color: string; active: boolean }>({
+    color: APP_THEME.rainbowStops[0],
+    active: false,
+  });
   // Праздник как в «Найди букву»: burst 8 эмодзи буквы от центра холста
   const [burst, setBurst] = useState<{ emojis: string[]; origin: { x: number; y: number } } | null>(
     null,
@@ -204,8 +210,10 @@ export default function DrawLetterScreen() {
   const wide = r.width >= r.height;
   const nextH = r.s(r.isSmall ? 44 : 52);
   // Колонок по бокам нет: «Далее» — в левом верхнем углу холста, холст центрирован
-  const availW = r.width - paddingH * 2;
-  const availH = r.height - topBarH - vPad * 2;
+  // Запас под ореол за холстом (с каждой стороны), чтобы он не уходил за экран
+  const glowMargin = r.s(12);
+  const availW = r.width - paddingH * 2 - glowMargin * 2;
+  const availH = r.height - topBarH - vPad * 2 - glowMargin * 2;
   const boardSize = Math.floor(Math.max(160, Math.min(availW, availH, 1000)));
 
   const scoreBoxMinW = r.s(r.isSmall ? 60 : 75);
@@ -236,38 +244,49 @@ export default function DrawLetterScreen() {
   );
 
   const board = (
-    <View
-      ref={boardRef}
-      style={[
-        styles.board,
-        { width: boardSize, height: boardSize, borderRadius: r.s(24) },
-      ]}
-    >
-      <LetterTrace
-        key={roundKey}
-        drawLetter={drawLetter}
-        size={boardSize}
+    <View style={{ width: boardSize, height: boardSize }}>
+      <InkGlow
+        color={ink.color}
+        active={ink.active}
         reduceMotion={reduceMotion}
-        revealed={completed}
-        onProgress={handleProgress}
-        onComplete={handleComplete}
-        accessibilityLabel={`Обведи букву ${letter}`}
-      />
-      <TransformationOverlay
-        letter={letter}
-        variant={variant}
         size={boardSize}
-        visible={completed}
-        reduceMotion={reduceMotion}
-        doneInMs={doneMs}
-        onDone={handleOverlayDone}
+        margin={glowMargin}
+        radius={r.s(24)}
       />
-      {/* Пока скрыта — не перехватывает рисование в углу холста */}
       <View
-        pointerEvents={showNext ? 'auto' : 'none'}
-        style={[styles.nextSlot, { top: r.s(8), left: r.s(8) }]}
+        ref={boardRef}
+        style={[
+          styles.board,
+          { width: boardSize, height: boardSize, borderRadius: r.s(24) },
+        ]}
       >
-        {nextButton}
+        <LetterTrace
+          key={roundKey}
+          drawLetter={drawLetter}
+          size={boardSize}
+          reduceMotion={reduceMotion}
+          revealed={completed}
+          onProgress={handleProgress}
+          onComplete={handleComplete}
+          onInk={setInk}
+          accessibilityLabel={`Обведи букву ${letter}`}
+        />
+        <TransformationOverlay
+          letter={letter}
+          variant={variant}
+          size={boardSize}
+          visible={completed}
+          reduceMotion={reduceMotion}
+          doneInMs={doneMs}
+          onDone={handleOverlayDone}
+        />
+        {/* Пока скрыта — не перехватывает рисование в углу холста */}
+        <View
+          pointerEvents={showNext ? 'auto' : 'none'}
+          style={[styles.nextSlot, { top: r.s(8), left: r.s(8) }]}
+        >
+          {nextButton}
+        </View>
       </View>
     </View>
   );
