@@ -95,6 +95,7 @@ export const ACTION_AUDIO: Record<string, number> = {
   'najminabolshuyubombu': require('../../assets/audio/actions/najminabolshuyubombu.mp3'),
   'najminakartinu': require('../../assets/audio/actions/najminakartinu.mp3'),
   'narisui': require('../../assets/audio/actions/narisui.mp3'),
+  'narisuibukvu': require('../../assets/audio/actions/narisuibukvu.mp3'),
   'nazhmisyuda': require('../../assets/audio/actions/nazhmisyuda.mp3'), // подсказка «куда нажимать» (1.3)
   'netak': require('../../assets/audio/actions/netak.mp3'),
   'neveroyatno': require('../../assets/audio/actions/neveroyatno.mp3'),
@@ -232,6 +233,7 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'najminabolshuyubombu': 2200, // 2.160
   'najminakartinu': 1400, // 1.360
   'narisui': 900, // 0.880
+  'narisuibukvu': 1200, // 1.200 (ffprobe 2026-11-13, «Нарисуй букву» — вход в draw-letter)
   'nazhmisyuda': 1150, // 1.120 (первая подсказка меню, ffprobe 2026-11-09)
   'netak': 1050, // 1.040
   'neveroyatno': 1450, // 1.440

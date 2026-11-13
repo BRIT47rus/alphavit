@@ -56,6 +56,7 @@ describe('voiceSequence — ключи, которые передают экра
       'poteryalasbukva', // missing-letter — подсказка 💡
       'poprobuiesherazpoteryalasbikva', // missing-letter — подсказка после 2 ошибок
       'narisui', // trace-letter — задание
+      'narisuibukvu', // draw-letter — вход в игру (задание + буква)
       'molnii', // bubbles — молния и грозовая погода
       'magnit', // bubbles — магнит
       'solnce', 'dojd', 'sneg', 'zima', 'osen', 'noch', 'tuman', 'raduga', // погода

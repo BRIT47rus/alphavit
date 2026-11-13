@@ -97,11 +97,22 @@ export default function DrawLetterScreen() {
     AccessibilityInfo.announceForAccessibility(text);
   };
 
+  // Буква первого раунда — для озвучки при входе (фокус экрана)
+  const letterRef = useRef(letter);
+  letterRef.current = letter;
+
+  // Вход в игру: «Нарисуй букву» + буква первого раунда
   useFocusEffect(
     useCallback(() => {
       refreshSoundSettings();
       getStars().then(setStars);
       getBestScores().then((b) => setBestCount(b.drawLetters ?? 0));
+      schedule(() => {
+        voiceRef.current = playVoiceSequence([
+          { kind: 'action', key: 'narisuibukvu' },
+          { kind: 'letter', letter: letterRef.current },
+        ]);
+      }, 500);
 
       return () => {
         clearAll();
@@ -113,11 +124,12 @@ export default function DrawLetterScreen() {
         stopWordSound();
         stopActionSound();
       };
-    }, [clearAll]),
+    }, [clearAll, schedule]),
   );
 
-  // Задание: буква голосом — при входе и на каждом новом раунде
+  // Новый раунд («Далее»): только буква. Первый раунд озвучен при входе (фокус выше)
   useEffect(() => {
+    if (roundKey === 0) return;
     schedule(() => {
       voiceRef.current = playVoiceSequence([{ kind: 'letter', letter }]);
     }, 500);
