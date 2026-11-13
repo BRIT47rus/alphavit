@@ -1,8 +1,7 @@
 /**
- * Холст «Нарисуй букву»: шаблон буквы (серый), пройденная дорожка — радугой,
- * эмодзи вдоль пути каждые 10%. Палец ведёт по трафарету: точки вне дорожки
- * не засчитываются (markCovered). ≥ 80% → onComplete (один раз).
- * После onComplete экран переводит revealed=true — буква уходит (fade + scale).
+ * Холст «Нарисуй букву»: светлый шаблон буквы под реальными штрихами ребёнка.
+ * Цвет появляется именно там, где ведут пальцем; прогресс считается по сегментам
+ * шаблона, которые ребёнок реально провёл вдоль дорожки. ≥ 80% → onComplete.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, StyleSheet, Text, View } from 'react-native';
@@ -21,9 +20,13 @@ import { strokePath } from '../../utils/traceShapes';
 import {
   buildSegments,
   coveredFraction,
-  markCovered,
+  addStrokePoint,
+  filterStrokePoints,
+  makeCoverState,
+  traceStroke,
   TRACK_WIDTH,
   type Segment,
+  type StrokePoint,
 } from '../../utils/drawLetterGeometry';
 
 /** Порог «оживления»: доля пройденного пути. */
@@ -35,6 +38,8 @@ const RAINBOW_STOPS = APP_THEME.rainbowStops;
 /** Эмодзи на холсте крупнее маленьких экранов — 28–36 px. */
 const EMOJI_MIN_PX = 28;
 const EMOJI_MAX_PX = 36;
+
+export type TraceStroke = StrokePoint[];
 
 type EmojiItem = {
   id: number;
@@ -71,11 +76,15 @@ export default function LetterTrace({
     [drawLetter, size],
   );
 
-  // Пройденные сегменты и состояние — в ref, перерисовка по version
-  const [covered] = useState(() => new Uint8Array(segments.length));
-  const [version, setVersion] = useState(0);
+  // Реальные штрихи ребёнка + текущий неотпущенный штрих
+  const [strokes, setStrokes] = useState<TraceStroke[]>([]);
+  const [liveStroke, setLiveStroke] = useState<TraceStroke | null>(null);
+  const currentRef = useRef<TraceStroke>([]);
+
+  // Покрытие шаблона
+  const coverState = useMemo(() => makeCoverState(segments.length), [segments.length]);
+
   const [emojis, setEmojis] = useState<EmojiItem[]>([]);
-  const lastRef = useRef<{ x: number; y: number } | null>(null);
   const nextEmojiRef = useRef(EMOJI_STEP);
   const doneRef = useRef(false);
   const emojiIdRef = useRef(0);
@@ -100,20 +109,11 @@ export default function LetterTrace({
 
   const emojiPx = Math.round(Math.min(EMOJI_MAX_PX, Math.max(EMOJI_MIN_PX, size * 0.11)));
 
-  const addPoint = useCallback(
-    (x: number, y: number) => {
-      if (revealedRef.current || doneRef.current) return;
-      if (x < 0 || x > 1 || y < 0 || y > 1) {
-        lastRef.current = null;
-        return;
-      }
-      const from = lastRef.current ?? { x, y };
-      lastRef.current = { x, y };
-      const fresh = markCovered(from, { x, y }, segments, covered);
+  // Пересчитать прогресс и эмодзи после новых пройденных сегментов
+  const afterCover = useCallback(
+    (fresh: number[]) => {
       if (fresh.length === 0) return;
-
-      const p = coveredFraction(segments, total, covered);
-      setVersion((v) => v + 1);
+      const p = coveredFraction(segments, total, coverState.covered);
 
       const placed: EmojiItem[] = [];
       while (p + 1e-9 >= nextEmojiRef.current && nextEmojiRef.current <= COMPLETE_AT + 1e-9) {
@@ -137,8 +137,40 @@ export default function LetterTrace({
         cbRef.current.onComplete();
       }
     },
-    [segments, total, covered],
+    [segments, total, coverState],
   );
+
+  const addLivePoint = useCallback(
+    (x: number, y: number) => {
+      if (revealedRef.current || doneRef.current) return false;
+      if (x < 0 || x > 1 || y < 0 || y > 1) return false;
+      const point: StrokePoint = { x, y };
+      const last = currentRef.current[currentRef.current.length - 1];
+      if (last) {
+        const dx = x - last.x;
+        const dy = y - last.y;
+        if (dx * dx + dy * dy < 1e-10) return false; // игнорируем дубли
+      }
+      currentRef.current.push(point);
+      setLiveStroke([...currentRef.current]);
+      const fresh = addStrokePoint(point, last ?? null, segments, coverState);
+      afterCover(fresh);
+      return true;
+    },
+    [segments, coverState, afterCover],
+  );
+
+  const commitStroke = useCallback(() => {
+    const raw = currentRef.current;
+    currentRef.current = [];
+    setLiveStroke(null);
+    if (raw.length === 0) return;
+    const filtered = filterStrokePoints(raw);
+    if (filtered.length === 0) return;
+    setStrokes((prev) => [...prev, filtered]);
+    const fresh = traceStroke(filtered, segments, coverState);
+    afterCover(fresh);
+  }, [segments, coverState, afterCover]);
 
   const panResponder = useMemo(
     () =>
@@ -147,49 +179,39 @@ export default function LetterTrace({
         onMoveShouldSetPanResponder: () => !revealedRef.current,
         onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: (evt) => {
+          currentRef.current = [];
           const { locationX, locationY } = evt.nativeEvent;
-          lastRef.current = null;
-          addPoint(locationX / size, locationY / size);
+          addLivePoint(locationX / size, locationY / size);
         },
         onPanResponderMove: (evt) => {
           const { locationX, locationY } = evt.nativeEvent;
-          addPoint(locationX / size, locationY / size);
+          addLivePoint(locationX / size, locationY / size);
         },
-        onPanResponderRelease: () => {
-          lastRef.current = null;
-        },
-        onPanResponderTerminate: () => {
-          lastRef.current = null;
-        },
+        onPanResponderRelease: () => commitStroke(),
+        onPanResponderTerminate: () => commitStroke(),
       }),
-    [addPoint, size],
+    [addLivePoint, commitStroke, size],
   );
 
-  // Радуга: каждый пройденный сегмент — свой цвет по позиции вдоль буквы
-  const rainbowNodes = useMemo(() => {
-    const n = segments.length;
-    const nodes: React.ReactNode[] = [];
-    for (let i = 0; i < n; i++) {
-      if (!covered[i]) continue;
-      const seg = segments[i];
-      const t = n <= 1 ? 0.5 : i / (n - 1);
-      const stopIdx = Math.min(RAINBOW_STOPS.length - 1, Math.floor(t * RAINBOW_STOPS.length));
-      nodes.push(
+  // Рендер реальных штрихов поверх шаблона
+  const strokeNodes = useMemo(() => {
+    const all: TraceStroke[] = liveStroke ? [...strokes, liveStroke] : strokes;
+    return all.map((stroke, idx) => {
+      const d = strokePath(stroke.map((p) => [p.x, p.y]), size, size);
+      const color = RAINBOW_STOPS[idx % RAINBOW_STOPS.length];
+      return (
         <Path
-          key={i}
-          d={`M ${seg.ax * size} ${seg.ay * size} L ${seg.bx * size} ${seg.by * size}`}
-          stroke={RAINBOW_STOPS[stopIdx]}
-          strokeWidth={TRACK_WIDTH * size}
+          key={`s-${idx}`}
+          d={d}
+          stroke={color}
+          strokeWidth={TRACK_WIDTH * size * 0.85}
           fill="none"
           strokeLinecap="round"
           strokeLinejoin="round"
-        />,
+        />
       );
-    }
-    return nodes;
-    // version — сигнал перерисовки: covered мутируется в ref
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [segments, covered, version, size]);
+    });
+  }, [strokes, liveStroke, size]);
 
   return (
     <View
@@ -208,7 +230,7 @@ export default function LetterTrace({
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          {rainbowNodes}
+          {strokeNodes}
         </Svg>
         {emojis.map((e) => (
           <TraceEmoji

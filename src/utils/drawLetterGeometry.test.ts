@@ -5,7 +5,11 @@ import {
   CLAMP_RADIUS,
   coveredFraction,
   distToSegment,
-  markCovered,
+  addStrokePoint,
+  makeCoverState,
+  filterStrokePoints,
+  traceStroke,
+  TRACK_WIDTH,
 } from './drawLetterGeometry';
 
 describe('draw-letter — геометрия обведения', () => {
@@ -16,41 +20,73 @@ describe('draw-letter — геометрия обведения', () => {
     expect(distToSegment(1.3, 0, s)).toBeCloseTo(0.3);
   });
 
-  it('markCovered: точка у дорожки отмечает кусок, далеко — нет', () => {
+  it('addStrokePoint: одиночный тап без движения не покрывает сегмент', () => {
     const { segments } = buildSegments([[[0.2, 0.5], [0.8, 0.5]]]);
-    const covered = new Uint8Array(segments.length);
+    const state = makeCoverState(segments.length);
 
-    const far = markCovered({ x: 0.5, y: 0.9 }, { x: 0.5, y: 0.9 }, segments, covered);
+    const far = addStrokePoint({ x: 0.5, y: 0.9 }, null, segments, state);
     expect(far).toEqual([]);
 
-    const near = markCovered({ x: 0.5, y: 0.5 }, { x: 0.5, y: 0.5 }, segments, covered);
-    expect(near.length).toBeGreaterThan(0);
+    // Один тап в середине — точка в радиусе, но размах проекций 0
+    const tap = addStrokePoint({ x: 0.5, y: 0.5 }, null, segments, state);
+    expect(tap).toEqual([]);
   });
 
-  it('markCovered: покрытие локально — далёкий конец штриха не засчитан', () => {
+  it('traceStroke: покрытие только при движении вдоль сегмента', () => {
     const { segments } = buildSegments([[[0.2, 0.5], [0.8, 0.5]]]);
-    const covered = new Uint8Array(segments.length);
-    markCovered({ x: 0.2, y: 0.5 }, { x: 0.2, y: 0.5 }, segments, covered);
-    expect(covered[0]).toBe(1);
-    expect(covered[covered.length - 1]).toBe(0);
+    const state = makeCoverState(segments.length);
+    // Плотный штрих вдоль дорожки — интерполяция заполнит точки между ключевыми
+    const stroke = [
+      { x: 0.2, y: 0.5 },
+      { x: 0.3, y: 0.5 },
+      { x: 0.4, y: 0.5 },
+      { x: 0.5, y: 0.5 },
+      { x: 0.6, y: 0.5 },
+      { x: 0.7, y: 0.5 },
+      { x: 0.8, y: 0.5 },
+    ];
+    const fresh = traceStroke(stroke, segments, state);
+    expect(fresh.length).toBeGreaterThan(0);
+    expect(coveredFraction(segments, segments.reduce((a, s) => a + s.len, 0), state.covered)).toBeCloseTo(1, 1);
   });
 
-  it('markCovered: быстрый жест не перепрыгивает куски дорожки', () => {
-    const { segments } = buildSegments([[[0.1, 0.5], [0.9, 0.5]]]);
-    const covered = new Uint8Array(segments.length);
-    markCovered({ x: 0.0, y: 0.5 }, { x: 1.0, y: 0.5 }, segments, covered);
-    expect(covered.every((c) => c === 1)).toBe(true);
+  it('traceStroke: пересечение поперёк не засчитывает всю дорожку', () => {
+    const { segments } = buildSegments([[[0.2, 0.5], [0.8, 0.5]]]);
+    const state = makeCoverState(segments.length);
+    // Палец пересёк дорожку сверху вниз около центра — размах проекций мал
+    traceStroke([{ x: 0.5, y: 0.44 }, { x: 0.5, y: 0.56 }], segments, state);
+    const frac = coveredFraction(segments, segments.reduce((a, s) => a + s.len, 0), state.covered);
+    expect(frac).toBeLessThan(0.3);
+  });
+
+  it('addStrokePoint: покрытие локально — далёкий конец штриха не засчитан', () => {
+    const { segments } = buildSegments([[[0.2, 0.5], [0.8, 0.5]]]);
+    const state = makeCoverState(segments.length);
+    traceStroke([{ x: 0.2, y: 0.5 }, { x: 0.25, y: 0.5 }], segments, state);
+    expect(state.covered[0]).toBe(1);
+    expect(state.covered[state.covered.length - 1]).toBe(0);
   });
 
   it('coveredFraction: доля пройденной длины', () => {
     const { segments, total } = buildSegments([[[0, 0], [1, 0]], [[0, 1], [1, 1]]]);
-    const covered = new Uint8Array(segments.length);
-    covered.fill(1, 0, segments.length / 2);
-    expect(coveredFraction(segments, total, covered)).toBeCloseTo(0.5);
+    const state = makeCoverState(segments.length);
+    state.covered.fill(1, 0, segments.length / 2);
+    expect(coveredFraction(segments, total, state.covered)).toBeCloseTo(0.5);
   });
 
-  it('радиус захвата = половина дорожки + 0.05', () => {
-    expect(CLAMP_RADIUS).toBeCloseTo(0.09);
+  it('filterStrokePoints прореживает микродрожание', () => {
+    const raw = [
+      { x: 0.1, y: 0.1 },
+      { x: 0.1001, y: 0.1001 },
+      { x: 0.1002, y: 0.1002 },
+      { x: 0.2, y: 0.2 },
+    ];
+    expect(filterStrokePoints(raw).length).toBe(2);
+  });
+
+  it('TRACK_WIDTH шире старого значения, CLAMP_RADIUS фиксирован и ≤ 0.07', () => {
+    expect(TRACK_WIDTH).toBe(0.1);
+    expect(CLAMP_RADIUS).toBe(0.06);
   });
 });
 
