@@ -22,8 +22,8 @@ import {
   coveredFraction,
   addStrokePoint,
   filterStrokePoints,
+  insideDrawZone,
   makeCoverState,
-  traceStroke,
   TRACK_WIDTH,
   type Segment,
   type StrokePoint,
@@ -140,11 +140,26 @@ export default function LetterTrace({
     [segments, total, coverState],
   );
 
+  // Штрих фиксируется: палец отпущен или ушёл за зону рисования
+  const commitStroke = useCallback(() => {
+    const raw = currentRef.current;
+    if (raw.length === 0) return;
+    currentRef.current = [];
+    setLiveStroke(null);
+    const filtered = filterStrokePoints(raw);
+    if (filtered.length > 0) setStrokes((prev) => [...prev, filtered]);
+  }, []);
+
   const addLivePoint = useCallback(
     (x: number, y: number) => {
       if (revealedRef.current || doneRef.current) return false;
-      if (x < 0 || x > 1 || y < 0 || y > 1) return false;
       const point: StrokePoint = { x, y };
+      // За пределами зоны (CLAMP_RADIUS от дорожки) точка не рисуется и не засчитывается:
+      // штрих обрывается, новый начнётся, когда палец вернётся в зону
+      if (x < 0 || x > 1 || y < 0 || y > 1 || !insideDrawZone(point, segments)) {
+        commitStroke();
+        return false;
+      }
       const last = currentRef.current[currentRef.current.length - 1];
       if (last) {
         const dx = x - last.x;
@@ -157,20 +172,8 @@ export default function LetterTrace({
       afterCover(fresh);
       return true;
     },
-    [segments, coverState, afterCover],
+    [segments, coverState, afterCover, commitStroke],
   );
-
-  const commitStroke = useCallback(() => {
-    const raw = currentRef.current;
-    currentRef.current = [];
-    setLiveStroke(null);
-    if (raw.length === 0) return;
-    const filtered = filterStrokePoints(raw);
-    if (filtered.length === 0) return;
-    setStrokes((prev) => [...prev, filtered]);
-    const fresh = traceStroke(filtered, segments, coverState);
-    afterCover(fresh);
-  }, [segments, coverState, afterCover]);
 
   const panResponder = useMemo(
     () =>
