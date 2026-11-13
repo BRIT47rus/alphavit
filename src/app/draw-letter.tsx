@@ -132,10 +132,14 @@ export default function DrawLetterScreen() {
     announce(`Молодец! ${round.drawLetter.letter} — ${round.variant.word}`);
 
     (async () => {
-      const total = await addStars(1);
-      setStars(total);
+      // Ребаланс звёзд (2026-11-13): +1 ⭐ за каждую вторую букву (было за
+      // каждую) — по накопленному рекорду, без нового состояния.
       const next = await incrementBestScore('drawLetters', 1);
       setBestCount(next);
+      if (next % 2 === 0) {
+        const total = await addStars(1);
+        setStars(total);
+      }
     })();
   }, [haptic, round]);
 

@@ -192,27 +192,33 @@ export default function SpotItScreen() {
       taskVoiceRef.current = winVoice;
       setConfettiTrigger((c) => c + 1);
 
+      // Ребаланс звёзд (2026-11-13): звезда — за каждый второй раунд (+1 за 2
+      // раунда, было за каждый); серия без ошибок ×5 — +1 ⭐ (было ×3 → +1,
+      // ×5 → +2). В раунде без награды праздник остаётся, но без «+N ⭐».
+      let roundStars = (sessionRound + 1) % 2 === 0 ? 1 : 0;
       let bonusStars = 0;
       if (!hadErrorInRoundRef.current) {
         const streak = noErrorStreakRef.current + 1;
         noErrorStreakRef.current = streak;
-        if (streak === 3) {
+        if (streak === 5) {
           bonusStars = 1;
-          playSfx('star');
-        } else if (streak === 5) {
-          bonusStars = 2;
           playSfx('star');
           noErrorStreakRef.current = 0;
         }
       } else {
         noErrorStreakRef.current = 0;
       }
+      const totalStars = roundStars + bonusStars;
 
-      showCelebration(`Молодец! +${1 + bonusStars} ⭐`);
-      announce(`Правильно, ${lastObject.word}, +${1 + bonusStars} звезда!`);
+      showCelebration(totalStars > 0 ? `Молодец! +${totalStars} ⭐` : 'Молодец! 🔥');
+      announce(
+        totalStars > 0
+          ? `Правильно, ${lastObject.word}, +${totalStars} звезда!`
+          : `Правильно, ${lastObject.word}`,
+      );
 
       (async () => {
-        const total = await addStars(1 + bonusStars);
+        const total = await addStars(totalStars);
         setStars(total);
         const next = await incrementBestScore('spotItRounds', 1);
         setBestRounds(next);
