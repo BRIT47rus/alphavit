@@ -134,6 +134,15 @@ export const GAMES: GameEntry[] = [
     color: APP_THEME.accentPink,
     route: '/draw-letter',
   },
+  {
+    // «Пианино» (2026-11-13): 8 гласных-клавиш, ноты — синтез playTone;
+    // логотипа нет — emoji-фолбэк (решение владельца не блокер)
+    id: 'letter-piano',
+    title: 'Пианино',
+    emoji: '🎹',
+    color: APP_THEME.accentViolet,
+    route: '/letter-piano',
+  },
 ];
 
 // ─── Категории игр ──────────────────────────────────────
@@ -156,7 +165,7 @@ export type MenuEntry = {
 };
 
 export const GAME_CATEGORIES: CategoryDef[] = [
-  { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'spot-it', 'draw-letter'] },
+  { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'spot-it', 'draw-letter', 'letter-piano'] },
   { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'mosaic', 'memory', 'snake', 'trace-letter'] },
   { emoji: '📖', label: 'Читаем', gameIds: ['build-word', 'build-sentence', 'zaitsev-cubes'] },
 ];
@@ -206,6 +215,7 @@ export const GAME_VOICE_KEY: Record<string, string> = {
   'zaitsev-cubes': 'kubikizayceva', // записи нет — тишина (см. отчёт)
   'spot-it': 'naydiipokazhi', // записи нет — тишина + reportMissingVoice
   'draw-letter': 'narisuybukvu', // записи нет — тишина + reportMissingVoice
+  'letter-piano': 'pianino', // записи нет — тишина + reportMissingVoice
 };
 
 // ─── Маппинг рекордов для игр ───────────────────────────
@@ -225,6 +235,7 @@ export const BEST_SCORE_KEY: Record<string, keyof BestScores> = {
   'zaitsev-cubes': 'zaitsevWords',
   'spot-it': 'spotItRounds',
   'draw-letter': 'drawLetters',
+  'letter-piano': 'pianoRounds',
 };
 
 // ─── Подсказки доступности ──────────────────────────────
@@ -243,4 +254,5 @@ export const GAME_HINTS: Record<string, string> = {
   'zaitsev-cubes': 'Собери слово из кубиков-слогов',
   'spot-it': 'Найди все предметы на букву',
   'draw-letter': 'Обведи букву и увидишь сюрприз',
+  'letter-piano': 'Играй на пианино и слушай буквы',
 };

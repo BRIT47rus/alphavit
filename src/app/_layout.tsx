@@ -71,6 +71,7 @@ const GAMEPLAY_ROUTES = new Set([
   'zaitsev-cubes',
   'spot-it',
   'draw-letter',
+  'letter-piano',
 ]);
 
 /**
@@ -276,6 +277,7 @@ export default function RootLayout() {
               <Stack.Screen name="parents" />
               <Stack.Screen name="spot-it" />
               <Stack.Screen name="draw-letter" />
+              <Stack.Screen name="letter-piano" />
             </Stack>
           )
         ) : null}
