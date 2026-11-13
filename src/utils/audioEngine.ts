@@ -666,23 +666,24 @@ export type ToneOpts = {
   releaseMs?: number;
 };
 
+export type ToneHandle = { stop: () => void };
+
+/** Живые затяжные ноты (startTone/stopTone). Отдельно от activeOscillators,
+ *  чтобы playTone мог отслеживать свои источники, а stopAllTones гасил
+ *  только sustain-ноты, запущенные экраном. */
+const activeTones = new Set<ToneHandle>();
+
 /**
- * Сыграть ноту синтезом (oscillator + gain с ADSR-огибающей), без файлов:
- * «Пианино» — 8 нот C4–C5, записывать их mp3 не нужно.
+ * Начать затяжную ноту (sustain). Возвращает handle с `stop()` — релиз
+ * огибающей. Экран «Пианино» держит ноту, пока палец на клавише.
  *
- * Гейты: failed / пауза (реклама, фон) / tonesMuted (тумблер «Включить
- * озвучку») / нет контекста (движок ещё не создан — ноту НЕ откладываем,
- * в отличие от playSound: первый тап ребёнка на пианино обслуживает
- * playLetterSound со своим pending-механизмом).
- *
- * Контекст suspended — пробуем resume (как startSource): autoplay-блокировка
- * снимается тем же жестом, которым ребёнок тапнул по клавише.
+ * Гейты: failed / пауза / tonesMuted / нет контекста.
  */
-export function playTone(frequency: number, durationMs: number, opts?: ToneOpts): void {
-  if (failed || tonesMuted) return;
-  if (pauseReasons.size > 0) return; // реклама / вкладка в фоне
+export function startTone(frequency: number, opts?: ToneOpts): ToneHandle | null {
+  if (failed || tonesMuted) return null;
+  if (pauseReasons.size > 0) return null;
   const context = audioContext;
-  if (!context) return;
+  if (!context) return null;
 
   try {
     if (context.state === 'suspended') {
@@ -695,35 +696,86 @@ export function playTone(frequency: number, durationMs: number, opts?: ToneOpts)
     osc.frequency.value = frequency;
 
     const now = context.currentTime;
-    const dur = Math.max(0.05, durationMs / 1000);
-    const attack = Math.min((opts?.attackMs ?? 10) / 1000, dur / 2);
-    const release = Math.min((opts?.releaseMs ?? 100) / 1000, dur / 2);
-    const vol = Math.min(1, Math.max(0, opts?.volume ?? 0.25));
+    const attack = Math.max(0, (opts?.attackMs ?? 10) / 1000);
+    const release = Math.max(0.01, (opts?.releaseMs ?? 100) / 1000);
+    const vol = Math.min(1, Math.max(0, opts?.volume ?? 0.2));
 
     gain.gain.setValueAtTime(0, now);
     gain.gain.linearRampToValueAtTime(vol, now + attack);
-    gain.gain.setValueAtTime(vol, now + dur - release);
-    gain.gain.linearRampToValueAtTime(0, now + dur);
 
     osc.connect(gain);
     gain.connect(context.destination);
 
-    activeOscillators.add(osc);
+    let stopped = false;
+    const handle: ToneHandle = {
+      stop: () => {
+        if (stopped) return;
+        stopped = true;
+        activeTones.delete(handle);
+        const t = context.currentTime;
+        try {
+          gain.gain.cancelScheduledValues(t);
+          gain.gain.setValueAtTime(gain.gain.value, t);
+          gain.gain.linearRampToValueAtTime(0, t + release);
+          osc.stop(t + release);
+        } catch {
+          // уже остановлен
+        }
+        osc.onEnded = () => {
+          try {
+            osc.disconnect();
+            gain.disconnect();
+          } catch {
+            // узел уже отключён
+          }
+        };
+      },
+    };
+
+    activeTones.add(handle);
     osc.onEnded = () => {
-      activeOscillators.delete(osc);
+      activeTones.delete(handle);
       try {
         osc.disconnect();
         gain.disconnect();
       } catch {
-        // узел уже отключён — не страшно
+        // узел уже отключён
       }
     };
 
     osc.start(now);
-    osc.stop(now + dur);
+    return handle;
   } catch (e) {
-    console.warn('[audio] failed to play tone', e);
+    console.warn('[audio] failed to start tone', e);
+    return null;
   }
+}
+
+/** Остановить все затяжные ноты (sustain). */
+export function stopAllTones(): void {
+  for (const handle of [...activeTones]) {
+    handle.stop();
+  }
+  activeTones.clear();
+}
+
+/**
+ * Сыграть ноту синтезом фиксированной длительности (oscillator + gain с
+ * ADSR-огибающей), без файлов: «Пианино» — 8 нот C4–C5.
+ *
+ * Гейты: failed / пауза (реклама, фон) / tonesMuted / нет контекста.
+ * Реализован через startTone + setTimeout(stop), чтобы не дублировать код.
+ */
+export function playTone(frequency: number, durationMs: number, opts?: ToneOpts): void {
+  if (failed || tonesMuted) return;
+  if (pauseReasons.size > 0) return;
+  const handle = startTone(frequency, opts);
+  if (!handle) return;
+  const dur = Math.max(50, durationMs);
+  const timer = setTimeout(() => handle.stop(), dur);
+  // Если нота прервётся раньше (stopAllSounds), handle.stop() — идемпотентна,
+  // а таймер отработает в пустоту. clearTimeout не критичен.
+  void timer;
 }
 
 /**
@@ -1124,7 +1176,9 @@ export function stopAllSounds(keepLoops = false): void {
     }
     activeSources.delete(source);
   }
-  // Осцилляторы playTone глушатся всегда (loop-исключение их не касается).
+  // Затяжные ноты (sustain) и осцилляторы playTone глушатся всегда
+  // (loop-исключение их не касается).
+  stopAllTones();
   for (const osc of [...activeOscillators]) {
     try {
       osc.stop();

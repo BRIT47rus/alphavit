@@ -73,7 +73,6 @@ const RECORD_CARDS: {
   { field: 'traceLetters', emoji: '✏️', label: 'Букв обведено', player: 'Нарисуй и угадай' },
   { field: 'spotItRounds', emoji: '🔍', label: 'Найди и покажи — раундов', player: 'Найди и покажи' },
   { field: 'drawLetters', emoji: '✏️', label: 'Букв оживлено', player: 'Нарисуй букву' },
-  { field: 'pianoRounds', emoji: '🎹', label: 'Пианино — заданий', player: 'Пианино' },
 ];
 
 export default function TrophiesScreen() {

@@ -192,6 +192,8 @@ export const ROUTE_WARM_SETS: Record<string, WarmSet[]> = {
   'word-album': [{ channel: 'word', sources: wordSources(SNAKE_WORDS.map((w) => w.word)) }],
   // «Найди и покажи»: озвучка найденных объектов — пул слов сцен.
   'spot-it': [{ channel: 'word', sources: wordSources(SPOT_WORDS) }],
+  // «Пианино»: 8 слогов (МА, ПА, БА, ДА, КА, ТА, НА, ЛА) — ноты синтез, не греем.
+  'letter-piano': [{ channel: 'syllable', sources: syllableSources(['МА', 'ПА', 'БА', 'ДА', 'КА', 'ТА', 'НА', 'ЛА']) }],
 };
 
 /** Буквы — Tier 1 (уровень app, одинаковый для всех экранов). */

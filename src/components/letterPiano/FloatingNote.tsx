@@ -2,9 +2,9 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, Text } from 'react-native';
 
 // ─────────────────────────────────────────────────────────
-// Взлетающая нота «Пианино»: символ ♪ (цветной текстовый глиф —
-// красится в цвет клавиши, в отличие от эмодзи 🎵) поднимается из
-// клавиши вверх: translateY −90, opacity 1→0, scale 0.8→1.2, 700 мс.
+// Взлетающая нота «Пианино»: символ 🎼 (трелист, цветной текстовый
+// глиф — красится в цвет клавиши) поднимается из клавиши вверх:
+// translateY −90, opacity 1→0, scale 0.8→1.2, 700 мс.
 //
 // Рендерится пулом родителя (не более MAX_NOTES одновременно);
 // reduceMotion — родитель не рендерит вовсе.
@@ -46,7 +46,7 @@ export default function FloatingNote({ x, y, color, size, onDone }: FloatingNote
         { left: x - size / 2, top: y - size, transform: [{ translateY }, { scale }], opacity },
       ]}
     >
-      <Text style={{ fontSize: size, color, fontWeight: 'bold', lineHeight: size + 2 }}>♪</Text>
+      <Text style={{ fontSize: size, color, fontWeight: 'bold', lineHeight: size + 2 }}>🎼</Text>
     </Animated.View>
   );
 }

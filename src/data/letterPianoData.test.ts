@@ -1,21 +1,26 @@
 /// <reference types="jest" />
 import { APP_THEME } from '../utils/theme';
 import { contrastRatio } from '../utils/contrast';
-import { buildSequence, PIANO_KEYS, PIANO_KEY_BY_LETTER } from './letterPianoData';
+import { NOTE_KEYS, SYLLABLE_KEYS } from './letterPianoData';
 
 /**
- * Данные «Пианино»: 8 гласных на одной октаве C4–C5, синтез нот (playTone) —
- * файлов не добавляется. Контраст буквы на клавише — по контракту палитры
- * букв (крупный жирный текст ≥18.66px bold → порог 3.0:1).
+ * Данные «Пианино»: 8 слоговых + 8 нотных клавиш на октаве C4–C5.
+ * Контраст буквы на клавише — по контракту палитры букв
+ * (крупный жирный текст ≥18.66px bold → порог 3.0:1).
  */
 describe('letterPianoData', () => {
-  it('ровно 8 клавиш — гласные А, Е, И, О, У, Ы, Э, Ю (без Ё/Я)', () => {
-    expect(PIANO_KEYS).toHaveLength(8);
-    expect(PIANO_KEYS.map((k) => k.letter)).toEqual(['А', 'Е', 'И', 'О', 'У', 'Ы', 'Э', 'Ю']);
+  it('ровно 8 слоговых клавиш — МА, ПА, БА, ДА, КА, ТА, НА, ЛА', () => {
+    expect(SYLLABLE_KEYS).toHaveLength(8);
+    expect(SYLLABLE_KEYS.map((k) => k.syllable)).toEqual(['МА', 'ПА', 'БА', 'ДА', 'КА', 'ТА', 'НА', 'ЛА']);
   });
 
-  it('частоты — октава C4–C5 по возрастанию', () => {
-    const freqs = PIANO_KEYS.map((k) => k.frequency);
+  it('ровно 8 нотных клавиш — До, Ре, Ми, Фа, Соль, Ля, Си, До', () => {
+    expect(NOTE_KEYS).toHaveLength(8);
+    expect(NOTE_KEYS.map((k) => k.note)).toEqual(['До', 'Ре', 'Ми', 'Фа', 'Соль', 'Ля', 'Си', 'До']);
+  });
+
+  it('частоты слогов — октава C4–C5 по возрастанию', () => {
+    const freqs = SYLLABLE_KEYS.map((k) => k.frequency);
     expect(freqs[0]).toBeCloseTo(261.63, 2); // C4
     expect(freqs[7]).toBeCloseTo(523.25, 2); // C5
     for (let i = 1; i < freqs.length; i++) {
@@ -23,31 +28,32 @@ describe('letterPianoData', () => {
     }
   });
 
-  it('соседние клавиши различимы цветом (радуга, не LETTER_COLORS с повторами)', () => {
-    for (let i = 1; i < PIANO_KEYS.length; i++) {
-      expect(PIANO_KEYS[i].color).not.toBe(PIANO_KEYS[i - 1].color);
+  it('частоты нот — октава C4–C5 по возрастанию', () => {
+    const freqs = NOTE_KEYS.map((k) => k.frequency);
+    expect(freqs[0]).toBeCloseTo(261.63, 2); // C4
+    expect(freqs[7]).toBeCloseTo(523.25, 2); // C5
+    for (let i = 1; i < freqs.length; i++) {
+      expect(freqs[i]).toBeGreaterThan(freqs[i - 1]!);
     }
   });
 
-  it.each(PIANO_KEYS)('textOnAccent читается на клавише «$letter» (≥3.0:1)', ({ color }) => {
+  it('соседние слоговые клавиши различимы цветом', () => {
+    for (let i = 1; i < SYLLABLE_KEYS.length; i++) {
+      expect(SYLLABLE_KEYS[i].color).not.toBe(SYLLABLE_KEYS[i - 1].color);
+    }
+  });
+
+  it('соседние нотные клавиши различимы цветом', () => {
+    for (let i = 1; i < NOTE_KEYS.length; i++) {
+      expect(NOTE_KEYS[i].color).not.toBe(NOTE_KEYS[i - 1].color);
+    }
+  });
+
+  it.each(SYLLABLE_KEYS)('textOnAccent читается на слоговой клавише «$syllable» (≥3.0:1)', ({ color }) => {
     expect(contrastRatio(APP_THEME.textOnAccent, color)).toBeGreaterThanOrEqual(3.0);
   });
 
-  it('все буквы есть в поиске по букве', () => {
-    for (const key of PIANO_KEYS) {
-      expect(PIANO_KEY_BY_LETTER[key.letter]).toBe(key);
-    }
-  });
-
-  it('buildSequence — 3 буквы без повтора подряд, только из 8 гласных', () => {
-    const valid = new Set(PIANO_KEYS.map((k) => k.letter));
-    for (let i = 0; i < 50; i++) {
-      const seq = buildSequence();
-      expect(seq).toHaveLength(3);
-      for (let j = 0; j < seq.length; j++) {
-        expect(valid.has(seq[j]!)).toBe(true);
-        if (j > 0) expect(seq[j]).not.toBe(seq[j - 1]);
-      }
-    }
+  it.each(NOTE_KEYS)('textOnAccent читается на нотной клавише «$note» (≥3.0:1)', ({ color }) => {
+    expect(contrastRatio(APP_THEME.textOnAccent, color)).toBeGreaterThanOrEqual(3.0);
   });
 });

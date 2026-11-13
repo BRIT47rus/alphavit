@@ -135,11 +135,11 @@ export const GAMES: GameEntry[] = [
     route: '/draw-letter',
   },
   {
-    // «Пианино» (2026-11-13): 8 гласных-клавиш, ноты — синтез playTone;
+    // «Пианино» (2026-11-13): 8 слогов/8 нот, ноты — синтез startTone/stopTone;
     // логотипа нет — emoji-фолбэк (решение владельца не блокер)
     id: 'letter-piano',
-    title: 'Пианино',
-    emoji: '🎹',
+    title: 'Слоги',
+    emoji: '🎼',
     color: APP_THEME.accentViolet,
     route: '/letter-piano',
   },
@@ -235,7 +235,6 @@ export const BEST_SCORE_KEY: Record<string, keyof BestScores> = {
   'zaitsev-cubes': 'zaitsevWords',
   'spot-it': 'spotItRounds',
   'draw-letter': 'drawLetters',
-  'letter-piano': 'pianoRounds',
 };
 
 // ─── Подсказки доступности ──────────────────────────────
@@ -254,5 +253,5 @@ export const GAME_HINTS: Record<string, string> = {
   'zaitsev-cubes': 'Собери слово из кубиков-слогов',
   'spot-it': 'Найди все предметы на букву',
   'draw-letter': 'Обведи букву и увидишь сюрприз',
-  'letter-piano': 'Играй на пианино и слушай буквы',
+  'letter-piano': 'Играй на пианино: слоги и ноты',
 };

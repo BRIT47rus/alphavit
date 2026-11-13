@@ -1,22 +1,19 @@
 import { APP_THEME } from '../utils/theme';
 
 // ─────────────────────────────────────────────────────────
-// Данные «Пианино» (letter-piano, 2026-11-13): 8 клавиш — гласные
-// А, Е, И, О, У, Ы, Э, Ю на одной октаве C4–C5.
+// Данные «Пианино» (letter-piano, 2026-11-13): 8 клавиш — слоги
+// (МА, ПА, БА, ДА, КА, ТА, НА, ЛА) и 8 нот (До–Си, До выше).
 //
-// Почему 8: для 2–7 лет одна октава белых клавиш — «как пианино», без
-// чёрных (диезы/бемоли) и хроматики. Ё и Я убраны — составные (Й+О, Й+А),
-// оставлены самые «поющиеся» гласные.
-//
-// Ноты — СИНТЕЗ (audioEngine.playTone, Web Audio API), не mp3:
-// 8 файлов не пишем, питч/длительность меняются кодом.
-// Озвучка буквы — записанные mp3 (LETTER_AUDIO, 33/33 — все 8 гласных есть).
+// Оба режима — свободная игра: нет заданий, прогресса и побед.
+// Ноты — СИНТЕЗ (audioEngine.startTone/stopTone, Web Audio API), не mp3.
+// Слоги — записи из assets/audio/slogi/ (SYLLABLE_AUDIO).
 // ─────────────────────────────────────────────────────────
 
-export type PianoKeyData = {
-  /** Гласная буква на клавише (регистр — как в LETTER_AUDIO). */
-  letter: string;
-  /** Имя ноты по-русски — для accessibilityLabel («Клавиша А, нота до»). */
+export type SyllableKeyData = {
+  kind: 'syllable';
+  /** Слог на клавише (2 буквы, верхний регистр). */
+  syllable: string;
+  /** Имя ноты по-русски — для accessibilityLabel. */
   note: string;
   /** Частота в Гц: C4=261.63 … C5=523.25. */
   frequency: number;
@@ -24,46 +21,42 @@ export type PianoKeyData = {
   color: string;
 };
 
+export type NoteKeyData = {
+  kind: 'note';
+  /** Имя ноты по-русски («До», «Ре»…). */
+  note: string;
+  frequency: number;
+  color: string;
+};
+
+export type PianoKeyData = SyllableKeyData | NoteKeyData;
+
 /**
- * Цвета клавиш — радуга из токенов темы (по одному на клавишу).
- *
- * НЕ LETTER_COLORS[letter]: та палитра красит гласные по остатку
- * `index % 5`, и на 8 гласных даёт 5 красных/2 оранжевых/1 золотую
- * клавишу («А» и «Е» — соседние одинаковые). «Радужный ксилофон»
- * (рекомендация R5) требует различимых соседей — цвета берём
- * РАЗНЫМИ токенами APP_THEME, hex в экран не попадает (правило
- * дизайн-системы). Буква на клавише — `textOnAccent`: по контракту
- * LETTER_COLORS тёмный текст проходит на всех подложках (3.9–9.5:1).
+ * 8 слоговых клавиш — все с 'А' (простые, «поющиеся» для 2–7 лет).
+ * Каждая своя нота C4–C5, чтобы «мелодия похожа на слог».
  */
-export const PIANO_KEYS: PianoKeyData[] = [
-  { letter: 'А', note: 'до', frequency: 261.63, color: APP_THEME.accentRed },
-  { letter: 'Е', note: 'ре', frequency: 293.66, color: APP_THEME.accentTangerine },
-  { letter: 'И', note: 'ми', frequency: 329.63, color: APP_THEME.accentGold },
-  { letter: 'О', note: 'фа', frequency: 349.23, color: APP_THEME.accentGreen },
-  { letter: 'У', note: 'соль', frequency: 392.0, color: APP_THEME.accentCyan },
-  { letter: 'Ы', note: 'ля', frequency: 440.0, color: APP_THEME.accentBlue },
-  { letter: 'Э', note: 'си', frequency: 493.88, color: APP_THEME.accentPurple },
-  { letter: 'Ю', note: 'до (выше)', frequency: 523.25, color: APP_THEME.accentRose },
+export const SYLLABLE_KEYS: SyllableKeyData[] = [
+  { kind: 'syllable', syllable: 'МА', note: 'до', frequency: 261.63, color: APP_THEME.accentBlue },
+  { kind: 'syllable', syllable: 'ПА', note: 'ре', frequency: 293.66, color: APP_THEME.accentGreen },
+  { kind: 'syllable', syllable: 'БА', note: 'ми', frequency: 329.63, color: APP_THEME.accentOrange },
+  { kind: 'syllable', syllable: 'ДА', note: 'фа', frequency: 349.23, color: APP_THEME.accentViolet },
+  { kind: 'syllable', syllable: 'КА', note: 'соль', frequency: 392.0, color: APP_THEME.accentRose },
+  { kind: 'syllable', syllable: 'ТА', note: 'ля', frequency: 440.0, color: APP_THEME.accentCyan },
+  { kind: 'syllable', syllable: 'НА', note: 'си', frequency: 493.88, color: APP_THEME.accentPink },
+  { kind: 'syllable', syllable: 'ЛА', note: 'до', frequency: 523.25, color: APP_THEME.accentAmber },
 ];
 
-/** Быстрый поиск клавиши по букве (задание «Сыграй»). */
-export const PIANO_KEY_BY_LETTER: Record<string, PianoKeyData> = Object.fromEntries(
-  PIANO_KEYS.map((k) => [k.letter, k]),
-);
+/** 8 нотных клавиш (До, Ре, Ми, Фа, Соль, Ля, Си, До) — без голоса. */
+export const NOTE_KEYS: NoteKeyData[] = [
+  { kind: 'note', note: 'До', frequency: 261.63, color: APP_THEME.accentBlue },
+  { kind: 'note', note: 'Ре', frequency: 293.66, color: APP_THEME.accentGreen },
+  { kind: 'note', note: 'Ми', frequency: 329.63, color: APP_THEME.accentOrange },
+  { kind: 'note', note: 'Фа', frequency: 349.23, color: APP_THEME.accentViolet },
+  { kind: 'note', note: 'Соль', frequency: 392.0, color: APP_THEME.accentRose },
+  { kind: 'note', note: 'Ля', frequency: 440.0, color: APP_THEME.accentCyan },
+  { kind: 'note', note: 'Си', frequency: 493.88, color: APP_THEME.accentPink },
+  { kind: 'note', note: 'До', frequency: 523.25, color: APP_THEME.accentAmber },
+];
 
-/**
- * Задание «Сыграй»: случайные 3 буквы без повтора ПОДРЯД (А-А-О сложно
- * для малыша — соседние одинаковые не различить; О-А-О — ок, это задание
- * на поиск, не на память).
- */
-export function buildSequence(count = 3): string[] {
-  const seq: string[] = [];
-  while (seq.length < count) {
-    const next = PIANO_KEYS[Math.floor(Math.random() * PIANO_KEYS.length)].letter;
-    if (seq.length === 0 || seq[seq.length - 1] !== next) seq.push(next);
-  }
-  return seq;
-}
-
-/** Сколько нот подряд (без паузы > 2 с) дают «ты музыкант». */
-export const MUSICIAN_STREAK = 10;
+/** Музыкальные эмодзи для взрыва при нажатии на клавишу. */
+export const MUSIC_EMOJIS = ['🎵', '🎶', '🎼', '⭐', '✨', '🎉'];
