@@ -31,6 +31,14 @@ export type Bubble = {
   magnetStuck?: boolean;
   /** ID магнита, к которому прилип шарик */
   magnetId?: number;
+  /**
+   * Праздник раунда (3-й целевой шарик): шарик НЕ лопается сразу, а
+   * надувается почти во весь экран (bubbles.tsx задаёт scale/сдвиг в центр,
+   * BubbleView анимирует). Физика его игнорирует — pos замирает.
+   */
+  isInflating?: boolean;
+  /** Параметры надувания: итоговый scale и сдвиг центра в центр поля */
+  inflate?: { scale: number; dx: number; dy: number };
 };
 
 const RESTITUTION = 0.95;
@@ -256,7 +264,9 @@ function findFreeSlot(
 
 /** Один шаг физики. Скорости не зависят от частоты кадров — умножаем на dt. */
 export function stepBubbles(bubbles: Bubble[], o: StepOptions) {
-  const active = bubbles.filter((b) => !b.isPopping && !b.magnetStuck);
+  // Надувающийся шарик (праздник раунда) вне физики: он замирает на месте,
+  // его translate анимирует BubbleView, а pos больше никто не переписывает.
+  const active = bubbles.filter((b) => !b.isPopping && !b.magnetStuck && !b.isInflating);
   const f = o.speed * o.dt;
 
   for (const b of active) {

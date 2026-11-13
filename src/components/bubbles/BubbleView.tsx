@@ -10,6 +10,7 @@ import ReAnimated, {
   cancelAnimation,
   useAnimatedStyle,
   interpolate,
+  Easing,
 } from 'react-native-reanimated';
 import type { Bubble } from '../../utils/bubblePhysics';
 import { APP_THEME } from '../../utils/theme';
@@ -116,25 +117,58 @@ function BubbleView({ bubble, fontSize, sleepy, onActivate, reduceMotion = false
     height: interpolate(blink.value, [0, 1], [eyeOpen, 2]),
   }));
 
-  // Анимация исчезновения при лопании шарика
+  // Анимация исчезновения при лопании шарика.
+  // «Уменьшить движение» — исчезновение мгновенное (эффекты лопания глушатся
+  // и в EffectsLayer); надувающийся шарик праздника сжимается в ноль.
   const popScale = useSharedValue(1);
   const popOpacity = useSharedValue(1);
 
   useEffect(() => {
     if (bubble.isPopping) {
-      popScale.value = withTiming(0.2, { duration: 220 });
+      if (reduceMotion) {
+        popScale.value = 0.01;
+        popOpacity.value = 0;
+        return;
+      }
+      popScale.value = withTiming(bubble.isInflating ? 0 : 0.2, { duration: 220 });
       popOpacity.value = withTiming(0, { duration: 220 });
     }
-  }, [bubble.isPopping, popScale, popOpacity]);
+  }, [bubble.isPopping, bubble.isInflating, popScale, popOpacity, reduceMotion]);
 
   const popStyle = useAnimatedStyle(() => ({
     transform: [{ scale: popScale.value }],
     opacity: popOpacity.value,
   }));
 
+  // Праздник раунда: шарик «надувается» — растёт до почти весь экран и
+  // переезжает в центр поля (scale и сдвиг считает bubbles.tsx). После
+  // голоса «Буква X» он лопается через обычный popStyle (выше).
+  const winScale = useSharedValue(1);
+  const winTx = useSharedValue(0);
+  const winTy = useSharedValue(0);
+
+  useEffect(() => {
+    if (!bubble.isInflating || !bubble.inflate) return;
+    const { scale, dx, dy } = bubble.inflate;
+    if (reduceMotion) {
+      // Без анимации: сразу в победном размере и в центре
+      winScale.value = scale;
+      winTx.value = dx;
+      winTy.value = dy;
+      return;
+    }
+    winScale.value = withTiming(scale, { duration: 400, easing: Easing.out(Easing.cubic) });
+    winTx.value = withTiming(dx, { duration: 400, easing: Easing.out(Easing.cubic) });
+    winTy.value = withTiming(dy, { duration: 400, easing: Easing.out(Easing.cubic) });
+  }, [bubble.isInflating, bubble.inflate, reduceMotion, winScale, winTx, winTy]);
+
+  const winStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: winTx.value }, { translateY: winTy.value }, { scale: winScale.value }],
+  }));
+
   return (
     <Animated.View
-      accessible
+      accessible={!bubble.isInflating}
       accessibilityRole="button"
       accessibilityLabel={label(bubble)}
       accessibilityActions={[{ name: 'activate', label: 'Лопнуть' }]}
@@ -148,7 +182,8 @@ function BubbleView({ bubble, fontSize, sleepy, onActivate, reduceMotion = false
         },
       ]}
     >
-      <ReAnimated.View style={[enterStyle, popStyle]}>
+      <ReAnimated.View style={winStyle}>
+        <ReAnimated.View style={[enterStyle, popStyle]}>
         <View
           style={[
             styles.body,
@@ -187,7 +222,8 @@ function BubbleView({ bubble, fontSize, sleepy, onActivate, reduceMotion = false
             {bubble.letter}
           </Text>
         )}
-      </View>
+        </View>
+        </ReAnimated.View>
       </ReAnimated.View>
     </Animated.View>
   );
@@ -251,6 +287,7 @@ export default React.memo(
     prev.bubble.type === next.bubble.type &&
     prev.bubble.isTarget === next.bubble.isTarget &&
     prev.bubble.isPopping === next.bubble.isPopping &&
+    prev.bubble.isInflating === next.bubble.isInflating &&
     prev.bubble.magicWeather === next.bubble.magicWeather &&
     prev.bubble.index === next.bubble.index &&
     prev.fontSize === next.fontSize &&

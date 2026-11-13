@@ -198,6 +198,8 @@ export default function BubblesScreen() {
   const collectionRef = useRef<string[]>([]);
   const pausedRef = useRef(false);
   pausedRef.current = overlay !== null || collectionOpen || platformPaused;
+  /** Праздник раунда (3-й целевой шарик): физика стоит, пока шарик надувается */
+  const victoryRef = useRef(false);
 
   // Пауза площадки: останавливаем физику, но не сбрасываем раунд.
   useEffect(() => onPlatformPause(setPlatformPaused), []);
@@ -213,6 +215,7 @@ export default function BubblesScreen() {
   const weatherVoiceRef = useRef<VoiceSequenceHandle | null>(null);
   const popVoiceRef = useRef<VoiceSequenceHandle | null>(null);
   const specialVoiceRef = useRef<VoiceSequenceHandle | null>(null);
+  const victoryVoiceRef = useRef<VoiceSequenceHandle | null>(null);
 
   const bubbleSize = r.isSmall
     ? Math.floor(Math.min(r.width, r.height) * 0.22)
@@ -671,6 +674,92 @@ export default function BubblesScreen() {
     }
   }, [schedule, showComboText, pickNewTarget, spawnBubbles, animateWeather]);
 
+  // ─── ПРАЗДНИК РАУНДА ──────────────────────────────────
+  /**
+   * Фаза C+D победы: все шарики разом лопаются, затем новый раунд.
+   * Один playSfx('pop') на всё поле — иначе 10 лопаний звучат «кашей».
+   * Эмодзи коллекции собирается от центра (шарик уже переехал туда).
+   */
+  const popAllVictory = useCallback(
+    (big: Bubble) => {
+      const sw = sizesRef.current.screenW;
+      const fh = sizesRef.current.fieldH;
+      const cx = sw / 2;
+      const cy = fh / 2;
+      playSfx('pop');
+      addShards(cx, cy, big.color);
+      addPopEffect(cx, cy, big.color, '✨');
+      const entry = pickWord(big.letter);
+      addFlyEmoji(cx, cy, big.letter, entry.emoji);
+      // isInflating остаётся true: popStyle сжимает большой шарик в ноль
+      // (итоговый scale = winScale × popScale → 0), остальные — обычные
+      big.isPopping = true;
+      for (const b of bubblesRef.current) {
+        if (b.id === big.id || b.isPopping) continue;
+        b.isPopping = true;
+      }
+      setBubbleList([...bubblesRef.current]);
+      schedule(() => {
+        bubblesRef.current = [];
+        setBubbleList([]);
+      }, 260);
+      // Фаза D — новый раунд: буква меняется, счётчик обнуляется, поле пустое
+      schedule(() => {
+        victoryRef.current = false;
+        transitioningRef.current = false;
+        setIsTransitioning(true);
+        targetHitsRef.current = 0;
+        setTargetHits(0);
+        pickNewTarget(600);
+        schedule(() => spawnBubbles(targetRef.current), 200);
+        schedule(() => setIsTransitioning(false), 700);
+      }, 560);
+    },
+    [schedule, addShards, addPopEffect, addFlyEmoji, pickWord, pickNewTarget, spawnBubbles],
+  );
+
+  /**
+   * Праздник раунда (3-й целевой шарик, тапом): шарик НЕ лопается сразу.
+   * Фаза A — надувание до ~90 % меньшей стороны экрана с переездом в центр
+   * поля (400 мс, анимирует BubbleView); физика стоит (victoryRef).
+   * Фаза B — голос «Буква X» записями (actions/bukva + bukvi/).
+   * Дальше popAllVictory ждёт конца записи (+200 мс) — не фикс-таймер.
+   * Награды и рекорд пишутся до анимации: уход ребёнка во время надувания
+   * ничего не теряет.
+   */
+  const startVictory = useCallback(
+    (bubble: Bubble) => {
+      transitioningRef.current = true;
+      victoryRef.current = true;
+      targetHitsRef.current = TARGET_HITS_PER_LETTER;
+      setTargetHits(TARGET_HITS_PER_LETTER);
+      showComboText('Все лопнули! 🎉');
+      // Погода держалась до конца раунда — при смене буквы гаснет
+      animateWeather(null);
+      const sw = sizesRef.current.screenW;
+      const fh = sizesRef.current.fieldH;
+      bubble.isInflating = true;
+      bubble.inflate = {
+        scale: (Math.min(sw, fh) * 0.9) / bubble.size,
+        dx: sw / 2 - (bubble.x + bubble.size / 2),
+        dy: fh / 2 - (bubble.y + bubble.size / 2),
+      };
+      setBubbleList([...bubblesRef.current]);
+      schedule(
+        () => {
+          // Склейка «Буква» + имя буквы; handle.totalMs — конец записи
+          victoryVoiceRef.current = playVoiceSequence([
+            { kind: 'action', key: 'bukva', fallback: 'Буква' },
+            { kind: 'letter', letter: bubble.letter },
+          ]);
+          schedule(() => popAllVictory(bubble), victoryVoiceRef.current.totalMs + 200);
+        },
+        reduceMotion ? 100 : 400,
+      );
+    },
+    [schedule, showComboText, animateWeather, popAllVictory, reduceMotion],
+  );
+
   const handleBubblePress = useCallback(
     (bubble: Bubble) => {
       if (bubble.isPopping || transitioningRef.current) return;
@@ -821,6 +910,27 @@ export default function BubblesScreen() {
         setScore((s) => s + points);
         hitsRef.current += 1;
 
+        // Уровень — каждые 10 верных шариков; за уровень — звезда в копилку
+        const newLevel = Math.floor(hitsRef.current / 10) + 1;
+        if (newLevel !== levelRef.current) {
+          levelRef.current = newLevel;
+          setLevel(newLevel);
+          playSfx('win');
+          showComboText(`Уровень ${newLevel}! ⭐`);
+          addStars(1).catch(() => {});
+        }
+
+        // 3-й целевой шарик — праздник: не лопаем, надуваем (см. startVictory)
+        if (
+          targetHitsRef.current + 1 >= TARGET_HITS_PER_LETTER &&
+          !transitioningRef.current
+        ) {
+          scoreRef.current += points;
+          persistBest(scoreRef.current);
+          startVictory(bubble);
+          return;
+        }
+
         const entry = pickWord(bubble.letter);
         // Склейка: имя буквы (bukvi/) + слово (words/). Половина слов
         // LETTER_WORDS записи не имеет (аист, панда, машина…) — там TTS-фолбэк
@@ -841,16 +951,6 @@ export default function BubblesScreen() {
         const flyLetter = bubble.letter;
         schedule(() => addFlyEmoji(flyX, flyY, flyLetter, entry.emoji), 250);
 
-        // Уровень — каждые 10 верных шариков; за уровень — звезда в копилку
-        const newLevel = Math.floor(hitsRef.current / 10) + 1;
-        if (newLevel !== levelRef.current) {
-          levelRef.current = newLevel;
-          setLevel(newLevel);
-          playSfx('win');
-          showComboText(`Уровень ${newLevel}! ⭐`);
-          addStars(1).catch(() => {});
-        }
-
         registerTargetHit();
       } else {
         playSfx('wrong');
@@ -866,6 +966,7 @@ export default function BubblesScreen() {
       addRing,
       animateWeather,
       registerTargetHit,
+      startVictory,
       schedule,
       pickWord,
       r,
@@ -880,6 +981,7 @@ export default function BubblesScreen() {
       clearAll();
       transitioningRef.current = false;
       setIsTransitioning(false);
+      victoryRef.current = false;
       bubblesRef.current = [];
       setBubbleList([]);
       setPopEffects([]);
@@ -952,7 +1054,7 @@ export default function BubblesScreen() {
         if (!alive) return;
         const dt = last ? Math.min(ts - last, 50) / BASE_FRAME_MS : 1;
         last = ts;
-        if (!pausedRef.current) {
+        if (!pausedRef.current && !victoryRef.current) {
           const fx = weatherFxRef.current;
           stepBubbles(bubblesRef.current, {
             screenW: sizesRef.current.screenW,
@@ -979,6 +1081,8 @@ export default function BubblesScreen() {
         popVoiceRef.current = null;
         specialVoiceRef.current?.cancel();
         specialVoiceRef.current = null;
+        victoryVoiceRef.current?.cancel();
+        victoryVoiceRef.current = null;
         stopWeatherLoop();
         Speech.stop();
         clearAll();
