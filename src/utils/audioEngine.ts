@@ -5,6 +5,7 @@ import type {
   AudioBufferSourceNode,
   AudioContext,
   GainNode,
+  OscillatorNode,
 } from 'react-native-audio-api';
 
 // ─────────────────────────────────────────────────────────
@@ -631,6 +632,100 @@ const loopBuffers = new Map<number, AudioBuffer>();
 /** Все живые loop-узлы — stopAllSounds(true) (pauseAudio) их обходит. */
 const loopSources = new Set<AudioBufferSourceNode>();
 
+// ─── Синтезированные ноты (playTone, «Пианино» 2026-11-13) ───
+// Отдельный реестр живых осцилляторов: activeSources типизирован как буферные
+// источники; ноты в него не кладём, но stopAllSounds (реклама, свёрнутая
+// вкладка, уход с экрана) должен глушить и их — нота «повисает» максимум на
+// durationMs, однако в рекламной паузе это лишний звук поверх ролика.
+
+/**
+ * Тумблер «Включить озвучку» глушит и ноты (пианино — это «звук», а не
+ * «музыка-фон»). Флаг ставит sounds.ts вместе с кэшем настроек
+ * (setTonesMuted) — сам движок не импортирует sounds.ts (у того обратная
+ * зависимость), семантика та же, что у setLoopsMuted: гейтятся НОВЫЕ запуски,
+ * уже играющая нота не обрывается.
+ */
+let tonesMuted = false;
+
+/** Гейт нот тумблером звука (вызывается из sounds.ts при загрузке/смене настроек). */
+export function setTonesMuted(muted: boolean): void {
+  tonesMuted = muted;
+}
+
+const activeOscillators = new Set<OscillatorNode>();
+
+/** Параметры ноты: тембр, абсолютная громкость и огибающая (attack/release). */
+export type ToneOpts = {
+  /** Тембр: 'triangle' — «мягче» sine, «теплее» — ксилофон (по умолчанию). */
+  type?: 'sine' | 'triangle' | 'square' | 'sawtooth';
+  /** Абсолютный итоговый gain (0..1) — как в PlayOpts.volume. */
+  volume?: number;
+  /** Атака в мс (по умолчанию 10 — без «щелчка» в начале). */
+  attackMs?: number;
+  /** Спад в мс (по умолчанию 100 — без «щелчка» в конце). */
+  releaseMs?: number;
+};
+
+/**
+ * Сыграть ноту синтезом (oscillator + gain с ADSR-огибающей), без файлов:
+ * «Пианино» — 8 нот C4–C5, записывать их mp3 не нужно.
+ *
+ * Гейты: failed / пауза (реклама, фон) / tonesMuted (тумблер «Включить
+ * озвучку») / нет контекста (движок ещё не создан — ноту НЕ откладываем,
+ * в отличие от playSound: первый тап ребёнка на пианино обслуживает
+ * playLetterSound со своим pending-механизмом).
+ *
+ * Контекст suspended — пробуем resume (как startSource): autoplay-блокировка
+ * снимается тем же жестом, которым ребёнок тапнул по клавише.
+ */
+export function playTone(frequency: number, durationMs: number, opts?: ToneOpts): void {
+  if (failed || tonesMuted) return;
+  if (pauseReasons.size > 0) return; // реклама / вкладка в фоне
+  const context = audioContext;
+  if (!context) return;
+
+  try {
+    if (context.state === 'suspended') {
+      void resumeAudio();
+    }
+
+    const osc = context.createOscillator();
+    const gain = context.createGain();
+    osc.type = opts?.type ?? 'triangle';
+    osc.frequency.value = frequency;
+
+    const now = context.currentTime;
+    const dur = Math.max(0.05, durationMs / 1000);
+    const attack = Math.min((opts?.attackMs ?? 10) / 1000, dur / 2);
+    const release = Math.min((opts?.releaseMs ?? 100) / 1000, dur / 2);
+    const vol = Math.min(1, Math.max(0, opts?.volume ?? 0.25));
+
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(vol, now + attack);
+    gain.gain.setValueAtTime(vol, now + dur - release);
+    gain.gain.linearRampToValueAtTime(0, now + dur);
+
+    osc.connect(gain);
+    gain.connect(context.destination);
+
+    activeOscillators.add(osc);
+    osc.onEnded = () => {
+      activeOscillators.delete(osc);
+      try {
+        osc.disconnect();
+        gain.disconnect();
+      } catch {
+        // узел уже отключён — не страшно
+      }
+    };
+
+    osc.start(now);
+    osc.stop(now + dur);
+  } catch (e) {
+    console.warn('[audio] failed to play tone', e);
+  }
+}
+
 /**
  * Озвучка БУКВ и СЛОВ записанными файлами (assets/audio/bukvi/, карта —
  * letterAudio.ts), фраз-действий (assets/audio/actions/, карта —
@@ -1028,6 +1123,15 @@ export function stopAllSounds(keepLoops = false): void {
       // уже остановлен
     }
     activeSources.delete(source);
+  }
+  // Осцилляторы playTone глушатся всегда (loop-исключение их не касается).
+  for (const osc of [...activeOscillators]) {
+    try {
+      osc.stop();
+    } catch {
+      // уже остановлен
+    }
+    activeOscillators.delete(osc);
   }
   stopLetterSources();
   stopWordSources();
