@@ -19,6 +19,7 @@ import { APP_THEME } from '../../utils/theme';
 import { strokePath } from '../../utils/traceShapes';
 import {
   buildSegments,
+  COMPLETE_AT,
   coveredFraction,
   addStrokePoint,
   filterStrokePoints,
@@ -29,8 +30,6 @@ import {
   type StrokePoint,
 } from '../../utils/drawLetterGeometry';
 
-/** Порог «оживления»: доля пройденного пути. */
-export const COMPLETE_AT = 0.8;
 /** Эмодзи вдоль пути — каждые 10% пути (до порога → 8 штук). */
 const EMOJI_STEP = 0.1;
 const EMOJI_POOL = ['⭐', '✨', '🌸', '🍀', '🎈', '🦋', '🌼'];
