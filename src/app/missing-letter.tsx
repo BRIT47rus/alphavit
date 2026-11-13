@@ -857,7 +857,8 @@ export default function MissingLetterScreen() {
             void playActionSound('desyattigenii').then((played) => {
               if (!played) reportMissingVoice('action', 'desyattigenii');
             });
-            addStars(2);
+            // Ребаланс звёзд (2026-11-13): было +2, стало +1.
+            addStars(1);
             setConfettiTrigger((c) => c + 1);
             // P2-1: после конца «Молодца»
           }, 100 + (ACTION_DURATIONS_MS['molodec'] ?? 960) + 150);
@@ -921,8 +922,8 @@ export default function MissingLetterScreen() {
         }, 1100);
 
         (async () => {
-          const total = await addStars(1);
-          setStars(total);
+          // Ребаланс звёзд (2026-11-13): +1 за КАЖДЫЙ верный ответ убран —
+          // звёзды только за вехи серии (5 → +1, 10 → +1) и за модалку 10 слов.
           const next = await incrementBestScore('missingLetters', 1);
           setTotalSolved(next);
           const newSessionCount = sessionCount + 1;
@@ -930,6 +931,9 @@ export default function MissingLetterScreen() {
 
           // Финальная модалка после 10 правильных (задача 9)
           if (newSessionCount === 10) {
+            // Ребаланс звёзд (2026-11-13): +1 ⭐ за каждые 10 верных ответов —
+            // на моменте «Ура!» вместо прежнего +1 за каждый ответ.
+            addStars(1).then(setStars).catch(() => {});
             // P2-3: синхронно ставим ref ДО schedule(goNextPuzzle, 2400) — иначе
             // init-эффект нового пузла (2400) увидит showSummaryRef = false и
             // запустит фразу нового пузла поверх «Ура!» (обрыв через 200 мс).
