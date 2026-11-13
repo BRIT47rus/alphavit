@@ -111,7 +111,7 @@ const PRAISE_KEY = 'molodectiprochital';
 const PRAISE_WORD_GAP_MS = 150; // пауза между похвалой и повтором слова
 const STAR_SFX_DELAY = 200; // playSfx('star') после win
 const INTRO_SPEECH_DELAY = 300; // «Собери слово …» после раздачи
-const WIN_STARS = 2; // награда за слово
+const WIN_STARS = 1; // награда за слово (ребаланс 2026-11-13, было 2)
 
 // ─── Чип счётчика «эмодзи + число» (как в build-word/mosaic) ──
 function ScoreChip({

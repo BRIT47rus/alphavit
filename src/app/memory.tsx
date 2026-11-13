@@ -18,7 +18,7 @@ import { addStars, getBestScores, getStars, updateBestScore } from '../utils/sto
 import { useReduceMotion } from '../utils/motion';
 import { createDeck, pairColor, UNIQUE_PAIRS, type Card, type GameMode, type PoolEntry } from '../data/memoryPools';
 import { APP_THEME } from '../utils/theme';
-import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
+import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 
 import { View, Text, StyleSheet, TouchableOpacity, Animated, type ViewStyle } from 'react-native';
 
@@ -56,7 +56,6 @@ export default function MemoryScreen() {
   const [allDone, setAllDone] = useState(false);
   const [bannerItem, setBannerItem] = useState<PoolEntry | null>(null);
   const [confettiTrigger, setConfettiTrigger] = useState(0);
-  const [bonusToast, setBonusToast] = useState(0); // счётчик показа «+1 ⭐»
   // Индекс слога, который играет СЕЙЧАС (подсветка в баннере — цвет токена)
   const [activeSyllable, setActiveSyllable] = useState<number | null>(null);
 
@@ -65,9 +64,6 @@ export default function MemoryScreen() {
   // Пружинка победной модалки (задача 5.9)
   const winScale = useRef(new Animated.Value(0)).current;
   const winOpacity = useRef(new Animated.Value(0)).current;
-  // Всплывающий «+1 ⭐» за серию (задача 3)
-  const bonusOpacity = useRef(new Animated.Value(0)).current;
-  const bonusRise = useRef(new Animated.Value(0)).current;
 
   const flippedRef = useRef<number[]>([]);
   flippedRef.current = flipped;
@@ -78,13 +74,10 @@ export default function MemoryScreen() {
   // Счётчики для обработчиков — через ref, чтобы не ловить stale-замыкания
   const movesRef = useRef(0);
   const matchedCountRef = useRef(0);
-  const streakRef = useRef(0); // серия верных пар подряд (для бонусных звёзд)
   // Активная голосовая склейка баннера («Буква К» / «Буква М») — отменяется в cleanup и startNewGame
   const bannerVoiceRef = useRef<ReturnType<typeof playVoiceSequence> | null>(null);
   // Токен цепочки баннера: гасит ещё не проигравшиеся schedule-шаги (слоги/слово/скрытие)
   const bannerChainRef = useRef(0);
-  // «Три подряд!» сыграл бонус — голос сказать сразу после закрытия баннера (аудит №10)
-  const bonusJustFiredRef = useRef(false);
 
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
@@ -187,8 +180,6 @@ export default function MemoryScreen() {
         bannerChainRef.current += 1;
         cancelVoiceSequence();
         stopAllVoice();
-        // Бонус-голос предыдущей сессии не должен «доехать» сюда (баг #2)
-        bonusJustFiredRef.current = false;
         checkingRef.current = false;
       };
     }, [stopAllVoice]),
@@ -326,7 +317,6 @@ export default function MemoryScreen() {
       bannerChainRef.current += 1; // гасит отложенные слоги/слово старого баннера
       cancelVoiceSequence();
       stopAllVoice();
-      bonusJustFiredRef.current = false;
       playSfx('click');
       setBoard(createDeck(m));
       setRoundId((id) => id + 1); // перезапуск каскадного появления
@@ -335,7 +325,6 @@ export default function MemoryScreen() {
       setMoves(0);
       movesRef.current = 0;
       matchedCountRef.current = 0;
-      streakRef.current = 0;
       setAllDone(false);
       setBannerItem(null);
       setWrongIds([]);
@@ -407,22 +396,6 @@ export default function MemoryScreen() {
     ]).start();
   }, [allDone, reduceMotion, winScale, winOpacity]);
 
-  // Всплывающий «+1 ⭐» за серию из 3 пар подряд (задача 3)
-  useEffect(() => {
-    if (!bonusToast || reduceMotion) return;
-    bonusOpacity.setValue(1);
-    bonusRise.setValue(0);
-    Animated.parallel([
-      Animated.timing(bonusOpacity, {
-        toValue: 0,
-        duration: 800,
-        delay: 600,
-        useNativeDriver: true,
-      }),
-      Animated.timing(bonusRise, { toValue: -26, duration: 1400, useNativeDriver: true }),
-    ]).start();
-  }, [bonusToast, reduceMotion, bonusOpacity, bonusRise]);
-
   const handleCardTap = useCallback(
     (card: Card) => {
       if (checkingRef.current) return;
@@ -471,7 +444,6 @@ export default function MemoryScreen() {
             schedule(() => playSfx('star'), 200);
 
             matchedCountRef.current += 1;
-            streakRef.current += 1;
             const nextCount = matchedCountRef.current;
             setMatchedPairs((prev) => {
               const next = new Set(prev);
@@ -480,33 +452,17 @@ export default function MemoryScreen() {
             });
             setFlipped([]);
 
-            // Бонус +1 ⭐ за каждые 3 пары подряд без ошибки (задача 3)
-            if (streakRef.current % 3 === 0 && nextCount < UNIQUE_PAIRS) {
-              addStars(1).then(setStars);
-              setBonusToast((n) => n + 1);
-              // голос скажем только в onComplete баннера — не рвёт «Буква К» (аудит №10)
-              bonusJustFiredRef.current = true;
-            }
-
             showMatchBanner(item, () => {
               checkingRef.current = false;
 
-              // «Три подряд!» — после закрытия баннера (канал action свободен)
-              if (bonusJustFiredRef.current) {
-                bonusJustFiredRef.current = false;
-                Speech.stop();
-                void playActionSound('tripodryad').then((played) => {
-                  if (!played) reportMissingVoice('action', 'tripodryad');
-                });
-              }
-
               if (nextCount === UNIQUE_PAIRS) {
-                // ПОЛНАЯ ПОБЕДА (задача 3): +2 ⭐, конфетти, рекорд ходов
+                // ПОЛНАЯ ПОБЕДА (задача 3): +1 ⭐ (ребаланс 2026-11-13, было +2),
+                // конфетти, рекорд ходов
                 playSfx('win');
                 setAllDone(true);
                 setConfettiTrigger((n) => n + 1);
                 (async () => {
-                  const total = await addStars(2);
+                  const total = await addStars(1);
                   setStars(total);
                   const record = await updateBestScore('memoryMoves', movesRef.current, 'min');
                   setBestMoves(record.current);
@@ -521,8 +477,7 @@ export default function MemoryScreen() {
             });
           }, 500);
         } else {
-          // Ошибка: серия сбрасывается, карточки трясутся перед закрытием (4.7)
-          streakRef.current = 0;
+          // Ошибка: карточки трясутся перед закрытием (4.7)
           playSfx('wrong');
           setWrongIds([firstId, secondId]);
           schedule(() => {
@@ -992,25 +947,6 @@ export default function MemoryScreen() {
           </Animated.View>
         )}
 
-        {/* Всплывающий «+1 ⭐» за серию из 3 пар подряд (B5):
-            оверлей на уровне корня — не перекрывает счётчик ⭐ в панели */}
-        {bonusToast > 0 && (
-          <Animated.Text
-            pointerEvents="none"
-            style={[
-              styles.bonusToast,
-              {
-                top: topBarH + hintH + 8,
-                fontSize: statValueSize + 2,
-                opacity: bonusOpacity,
-                transform: [{ translateY: bonusRise }],
-              },
-            ]}
-          >
-            +1 ⭐
-          </Animated.Text>
-        )}
-
         {/* Конфетти при полной победе (4.5) — переиспользуем study-компонент */}
         {allDone && <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />}
 
@@ -1211,18 +1147,6 @@ const styles = StyleSheet.create({
   hintText: {
     color: APP_THEME.textSecondary,
     fontWeight: '600',
-  },
-
-  // Всплывающий «+1 ⭐» за серию (задача 3): оверлей на уровне корня (B5)
-  bonusToast: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    alignSelf: 'center',
-    textAlign: 'center',
-    fontWeight: 'bold',
-    color: APP_THEME.starDark,
-    ...textShadowStyle(0, 0, 8, APP_THEME.glowYellow),
   },
 
   bannerOverlay: {

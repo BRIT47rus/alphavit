@@ -712,7 +712,8 @@ export default function MosaicScreen() {
     setOnboarding(false);
 
     (async () => {
-      const total = await addStars(2);
+      // Ребаланс звёзд (2026-11-13): победа +1 ⭐ (было +2).
+      const total = await addStars(1);
       setStars(total);
       await incrementBestScore('mosaicWords', 1);
       setSessionCount((s) => s + 1);
