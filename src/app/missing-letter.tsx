@@ -225,8 +225,9 @@ export default function MissingLetterScreen() {
       },
       onPanResponderMove: (_, gestureState) => {
         // P1-1: через ref — замыкание PanResponder держит reduceMotion первого рендера.
-        // Порог 10 px: карточка не «липнет» к пальцу от микродрожания при тапе.
-        if (!reduceMotionRef.current && Math.abs(gestureState.dx) > 10) {
+        // Порог 30 px — прежнее поведение свайпа: до него карточка не «липнет»
+        // к пальцу (раньше responder выдавался только на move > 30).
+        if (!reduceMotionRef.current && Math.abs(gestureState.dx) > 30) {
           swipeTranslateX.value = gestureState.dx;
         }
       },
