@@ -10,7 +10,7 @@
  *    после озвучки — кнопка «Далее».
  * 4. «Далее» → новая буква (не повторяет предыдущую).
  */
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   SafeAreaView,
@@ -44,6 +44,9 @@ import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import LetterTrace from '../components/drawLetter/LetterTrace';
 import TransformationOverlay from '../components/drawLetter/TransformationOverlay';
+import FlyingEmojiBurst from '../components/game/FlyingEmojiBurst';
+import AmbientEmoji from '../components/game/AmbientEmoji';
+import { pickEmojisForLetter } from '../utils/gameCelebration';
 
 /** Слово-предмет: короче 8 букв (подпись помещается в одну строку). */
 const MAX_WORD_LENGTH = 8;
@@ -77,10 +80,17 @@ export default function DrawLetterScreen() {
   const [stars, setStars] = useState(0);
   const [bestCount, setBestCount] = useState(0);
   const [liveMsg, setLiveMsg] = useState({ n: 0, text: '' });
+  // Праздник как в «Найди букву»: burst 8 эмодзи буквы от центра холста
+  const [burst, setBurst] = useState<{ emojis: string[]; origin: { x: number; y: number } } | null>(
+    null,
+  );
 
   const voiceRef = useRef<VoiceSequenceHandle | null>(null);
+  const boardRef = useRef<View>(null);
   const { drawLetter, variant } = round;
   const letter = drawLetter.letter;
+  // Ambient-эмодзи буквы: одно плывёт по экрану, пока ребёнок обводит (игра v2)
+  const ambientEmoji = useMemo(() => pickEmojisForLetter(letter, 1)[0], [letter]);
 
   const announce = (text: string) => {
     setLiveMsg((m) => ({ n: m.n + 1, text }));
@@ -121,6 +131,21 @@ export default function DrawLetterScreen() {
     setCompleted(true);
     playSfx('win');
     haptic(Haptics.ImpactFeedbackStyle.Medium);
+    if (!reduceMotion) {
+      const emojis = pickEmojisForLetter(round.drawLetter.letter, 8);
+      if (emojis.length > 0) {
+        const reveal = (origin: { x: number; y: number }) =>
+          setBurst((prev) => prev ?? { emojis, origin });
+        let measured = false;
+        boardRef.current?.measureInWindow((x, y, w, h) => {
+          measured = true;
+          reveal({ x: x + w / 2, y: y + h / 2 });
+        });
+        schedule(() => {
+          if (!measured) reveal({ x: r.width / 2, y: r.height / 2 });
+        }, 80);
+      }
+    }
     // «Молодец! Б — Бабочка!»: похвала, буква, слово — одним потоком
     const voice = playVoiceSequence([
       { kind: 'action', key: 'molodec' },
@@ -141,9 +166,10 @@ export default function DrawLetterScreen() {
         setStars(total);
       }
     })();
-  }, [haptic, round]);
+  }, [haptic, round, reduceMotion, schedule, r.width, r.height]);
 
   const handleOverlayDone = useCallback(() => setShowNext(true), []);
+  const handleBurstDone = useCallback(() => setBurst(null), []);
 
   const handleNext = useCallback(() => {
     playSfx('click');
@@ -156,6 +182,7 @@ export default function DrawLetterScreen() {
     setCompleted(false);
     setDoneMs(0);
     setShowNext(false);
+    setBurst(null);
   }, []);
 
   // ─── Адаптивная раскладка ───────────────────────────────
@@ -201,6 +228,7 @@ export default function DrawLetterScreen() {
 
   const board = (
     <View
+      ref={boardRef}
       style={[
         styles.board,
         { width: boardSize, height: boardSize, borderRadius: r.s(24) },
@@ -301,6 +329,24 @@ export default function DrawLetterScreen() {
             {board}
             <View style={{ minHeight: nextH, justifyContent: 'center' }}>{nextButton}</View>
           </View>
+        )}
+
+        {ambientEmoji && !completed && !reduceMotion && (
+          <AmbientEmoji
+            key={roundKey}
+            emoji={ambientEmoji}
+            bounds={{ width: r.width, height: r.height }}
+          />
+        )}
+
+        {burst && !reduceMotion && (
+          <FlyingEmojiBurst
+            emojis={burst.emojis}
+            origin={burst.origin}
+            bounds={{ width: r.width, height: r.height }}
+            size={Math.min(32, Math.max(24, Math.round(r.width / 14)))}
+            onDone={handleBurstDone}
+          />
         )}
 
         <View style={styles.srLive} aria-live="polite">
