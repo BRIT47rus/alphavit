@@ -13,7 +13,7 @@ import { APP_THEME, BG_GRADIENT } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
-import { addStars, getBestScores, updateBestScore } from '../utils/storage';
+import { addStars, updateBestScore } from '../utils/storage';
 import { onPlatformPause } from '../utils/yandex';
 import {
   ALPHABET_ORDER,
@@ -143,13 +143,13 @@ export default function BubblesScreen() {
   // ─── РАЗМЕРЫ ──────────────────────────────────────────
   const paddingH = r.padding;
   const topBarH = r.s(r.isSmall ? 44 : 52);
-  const hintBarH = r.s(r.isSmall ? 46 : 56);
   const modeBarH = r.s(58);
   const bannerHeight = r.isWeb && !r.isMobilePhone ? r.s(56) : 0;
 
   const [measuredFieldH, setMeasuredFieldH] = useState(0);
+  // Плашки задания больше нет — поле идёт сразу от шапки до панели режимов
   const fieldH =
-    measuredFieldH || Math.max(160, r.height - topBarH - hintBarH - modeBarH - bannerHeight);
+    measuredFieldH || Math.max(160, r.height - topBarH - modeBarH - bannerHeight);
   const screenW = r.width;
 
   // ─── СОСТОЯНИЕ ────────────────────────────────────────
@@ -157,11 +157,9 @@ export default function BubblesScreen() {
   const [toddler, setToddler] = useState(false);
   const [target, setTarget] = useState<string>(() => randomTargetLetter('all'));
   const [score, setScore] = useState(0);
-  const [best, setBest] = useState(0);
   const [level, setLevel] = useState(1);
   const [combo, setCombo] = useState(0);
   const [targetHits, setTargetHits] = useState(0);
-  const [taskText, setTaskText] = useState('');
   const [bubbleList, setBubbleList] = useState<Bubble[]>([]);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [popEffects, setPopEffects] = useState<PopEffect[]>([]);
@@ -273,12 +271,6 @@ export default function BubblesScreen() {
     };
   }, [toddler, baseCount, speedBase, r.isSmall, bubbleSizeClamped]);
 
-  const hintTextSize = r.s(r.isSmall ? 14 : 18);
-  const hintLetterBoxH = r.s(r.isSmall ? 38 : 48);
-  const hintLetterBoxW = r.s(r.isSmall ? 44 : 56);
-  const hintLetterSize = r.s(r.isSmall ? 28 : 36);
-  const scoreBoxMinW = r.s(r.isSmall ? 55 : 70);
-
   // Переходы погоды — Reanimated: общие значения анимируются без JS-таймеров
   const bgFade = useSharedValue(0);
   const weatherFade = useSharedValue(0);
@@ -303,9 +295,6 @@ export default function BubblesScreen() {
 
   // ─── ЗАГРУЗКА НАСТРОЕК ────────────────────────────────
   useEffect(() => {
-    getBestScores()
-      .then((b) => setBest(b.bubblesScore ?? 0))
-      .catch(() => {});
     (async () => {
       try {
         const raw = await AsyncStorage.getItem(TODDLER_KEY);
@@ -348,7 +337,6 @@ export default function BubblesScreen() {
         newTarget = randomTargetLetter(modeRef.current);
       }
       setTarget(newTarget);
-      setTaskText('Найди букву');
       speakTask(newTarget, speechDelay);
     },
     [speakTask],
@@ -918,7 +906,6 @@ export default function BubblesScreen() {
       const t = randomTargetLetter(m);
       targetRef.current = t;
       setTarget(t);
-      setTaskText('Найди букву');
       speakTask(t, 700);
       schedule(() => spawnBubbles(t), 200);
     },
@@ -1116,11 +1103,6 @@ export default function BubblesScreen() {
 
   const handleActivate = useCallback((b: Bubble) => handlePressRef.current(b), []);
 
-  const openCollection = useCallback(() => {
-    playSfx('click');
-    setCollectionOpen(true);
-  }, []);
-
   // ─── ВЫЧИСЛЕНИЯ ДЛЯ РАЗМЕТКИ ─────────────────────────
   return (
     <ScreenBackground
@@ -1136,30 +1118,6 @@ export default function BubblesScreen() {
           <BackButton />
           <View style={styles.spacer} />
           <TouchableOpacity
-            onPress={openCollection}
-            style={styles.hudBtn}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            accessibilityLabel={`Коллекция, собрано ${collection.length}`}
-          >
-            <Text style={styles.hudText}>🎒 {collection.length}</Text>
-          </TouchableOpacity>
-          <View style={styles.levelBox} accessible accessibilityLabel={`Уровень ${level}`}>
-            <Text style={styles.levelLabel}>Ур.</Text>
-            <Text style={styles.levelValue}>{level}</Text>
-          </View>
-          {!toddler && (
-            <View
-              style={[styles.scoreBox, { minWidth: scoreBoxMinW }]}
-              accessible
-              accessibilityLabel={`Очки: ${score}${best > 0 ? `, рекорд ${Math.max(best, score)}` : ''}`}
-            >
-              <Text style={styles.scoreLabel}>Очки</Text>
-              <Text style={styles.scoreValue}>{score}</Text>
-              {best > 0 && <Text style={styles.bestText}>рекорд {Math.max(best, score)}</Text>}
-            </View>
-          )}
-          <TouchableOpacity
             onPress={pauseGame}
             style={styles.hudBtn}
             activeOpacity={0.8}
@@ -1170,19 +1128,30 @@ export default function BubblesScreen() {
           </TouchableOpacity>
 
           <MusicButton />
-        </View>
 
-        {/* ЗАДАНИЕ: буква и прогресс раунда одной плашкой */}
-        <View style={[styles.hintBar, { height: hintBarH }]}>
-          <Text style={[styles.hintText, { fontSize: hintTextSize }]}>{taskText}</Text>
-          <View style={[styles.hintLetterBox, { width: hintLetterBoxW, height: hintLetterBoxH }]}>
-            <Text style={[styles.hintLetter, { fontSize: hintLetterSize }]}>{target}</Text>
-          </View>
-          {combo >= 3 && (
-            <View style={styles.comboBadge}>
-              <Text style={styles.comboText}>🔥 x{combo}</Text>
+          {/* Задание — по центру шапки: целевая буква + счётчик раунда.
+              pointerEvents="none" — тапы проходят мимо к кнопкам шапки. */}
+          <View
+            style={styles.headerTask}
+            pointerEvents="none"
+            accessible
+            accessibilityLabel={`Целевая буква ${target}, поймано ${targetHits} из ${TARGET_HITS_PER_LETTER}`}
+          >
+            <View style={styles.headerLetterBox}>
+              <Text
+                style={[styles.headerLetter, { fontSize: r.s(r.isSmall ? 26 : 32) }]}
+                accessible={false}
+              >
+                {target}
+              </Text>
             </View>
-          )}
+            <Text
+              style={[styles.headerCounter, { fontSize: r.s(r.isSmall ? 14 : 18) }]}
+              accessible={false}
+            >
+              ✅ {targetHits}/{TARGET_HITS_PER_LETTER}
+            </Text>
+          </View>
         </View>
 
         {/* ИГРОВОЕ ПОЛЕ: тап и свайп обрабатываются одним PanResponder */}
@@ -1313,62 +1282,29 @@ const styles = StyleSheet.create({
   },
   hudText: { fontSize: 16, fontWeight: 'bold', color: APP_THEME.textPrimary },
 
-  levelBox: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 44,
-    paddingHorizontal: 10,
-    marginLeft: 6,
-    borderRadius: SIZES.radiusMd,
-    backgroundColor: APP_THEME.accentYellow,
-    ...SIZES.shadowSm,
-  },
-  levelLabel: { fontSize: 10, color: APP_THEME.textDark },
-  levelValue: { fontSize: 16, fontWeight: 'bold', color: APP_THEME.textDark },
-
-  scoreBox: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 44,
-    backgroundColor: APP_THEME.surface,
-    marginLeft: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: SIZES.radiusMd,
-    ...SIZES.shadowSm,
-  },
-  scoreLabel: { fontSize: 10, color: APP_THEME.textSecondary },
-  scoreValue: { fontSize: 16, fontWeight: 'bold', color: APP_THEME.textPrimary },
-  bestText: { fontSize: 10, color: APP_THEME.textSecondary },
-
-  hintBar: {
+  // Задание в шапке: целевая буква + счётчик раунда, по центру (pointerEvents none)
+  headerTask: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'center',
-    alignSelf: 'center',
+    alignItems: 'center',
     gap: 10,
-    paddingHorizontal: 14,
-    backgroundColor: APP_THEME.glassSoft,
-    borderRadius: SIZES.radiusRound,
-    ...SIZES.shadowSm,
   },
-  hintText: { color: APP_THEME.textPrimary, fontWeight: '600' },
-  hintLetterBox: {
+  headerLetterBox: {
     backgroundColor: APP_THEME.accentBlue,
     borderRadius: SIZES.radiusSm,
     justifyContent: 'center',
     alignItems: 'center',
-    ...SIZES.shadowSm,
-  },
-  hintLetter: { color: APP_THEME.surface, fontWeight: 'bold' },
-
-  comboBadge: {
-    backgroundColor: APP_THEME.accentOrange,
     paddingHorizontal: 10,
     paddingVertical: 2,
-    borderRadius: SIZES.radiusSm,
+    ...SIZES.shadowSm,
   },
-  comboText: { color: APP_THEME.textPrimary, fontWeight: 'bold', fontSize: 12 },
+  headerLetter: { color: APP_THEME.surface, fontWeight: 'bold' },
+  headerCounter: { color: APP_THEME.textPrimary, fontWeight: '600' },
 
   field: { flex: 1, overflow: 'hidden' },
 
