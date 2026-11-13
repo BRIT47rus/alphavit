@@ -156,8 +156,8 @@ export type MenuEntry = {
 };
 
 export const GAME_CATEGORIES: CategoryDef[] = [
-  { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'trace-letter', 'spot-it', 'draw-letter'] },
-  { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'mosaic', 'memory', 'snake'] },
+  { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'spot-it', 'draw-letter'] },
+  { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'mosaic', 'memory', 'snake', 'trace-letter'] },
   { emoji: '📖', label: 'Читаем', gameIds: ['build-word', 'build-sentence', 'zaitsev-cubes'] },
 ];
 

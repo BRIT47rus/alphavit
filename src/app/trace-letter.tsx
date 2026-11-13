@@ -2,13 +2,12 @@
  * «Нарисуй и угадай букву» — свободная рисовалка для детей 2–7 лет.
  *
  * Механика:
- * 1. Пустой холст с эмодзи-шаблоном (виден, пока включён 💡) + задание «Нарисуй: [слово]»
+ * 1. Холст с эмодзи-шаблоном (в обычном режиме) или пустой (свободное рисование ✏️)
  * 2. Ребёнок рисует свободно (без ограничений)
- * 3. При 10%+ заполнении — плавно появляется кнопка «Далее» НАД холстом + видео wink
+ * 3. При 10%+ заполнении — активируется кнопка «Далее» в левой колонке + видео wink
  * 4. Тап «Далее» → холст переворачивается → картинка-отгадка + первая буква и слово
  *    (голос называет букву и отгадку: «С, Слон!»)
- * 5. Кнопка остаётся на месте — та же зелёная «Далее» (тоже над холстом)
- * 6. Тап «Далее» → холст переворачивается обратно → новое задание
+ * 5. Та же зелёная «Далее» в левой колонке переворачивает холст обратно → новое задание
  *
  * Озвучка (TTS ru-RU, ребёнок не умеет читать): при каждом новом задании голос
  * «Нарисуй …», при сдаче — «Б, Бегемот!» (буква + слово).
@@ -21,7 +20,7 @@ import ForLiveVideo from '../components/ForLiveVideo';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Svg, { G, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { useFocusEffect } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
@@ -29,7 +28,7 @@ import { useSafeHaptic } from '../hooks/useSafeHaptic';
 import { playSfx, refreshSoundSettings, stopActionSound } from '../utils/sounds';
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { APP_THEME, DRAW_PALETTE } from '../utils/theme';
-import { DEEP_LETTER_COLORS, LETTER_COLORS, hexToRgba } from '../utils/studyColors';
+import { DEEP_LETTER_COLORS, hexToRgba } from '../utils/studyColors';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import Animated, {
   useAnimatedStyle,
@@ -68,9 +67,8 @@ import WatermarkHint from '../components/trace/WatermarkHint';
 import TabButton from '../components/trace/TabButton';
 import SwatchButton from '../components/trace/SwatchButton';
 import StampView from '../components/trace/StampView';
-import TraceModal from '../components/trace/TraceModal';
 import StampSource from '../components/trace/StampSource';
-import { renderRainbowStroke } from '../components/trace/RainbowStroke';
+import StampEditPanel from '../components/trace/StampEditPanel';
 import { pickRandomTask, WINK_VIDEO, type Task } from '../data/traceLetter';
 import {
   BRUSH_MAX,
@@ -107,9 +105,6 @@ function chunkArray<T>(arr: T[], size: number): T[][] {
 // (иначе эмодзи «выделяются» синей рамкой, как текст)
 const NO_SELECT = Platform.select({ web: { userSelect: 'none' } }) as unknown as ViewStyle;
 
-// Опорные точки спектра для радужной кисти — в APP_THEME.rainbowStops (AGENTS пр. 1).
-// Штрих разбивается на ~24 сегмента, каждый — своего цвета из этих опорных точек.
-const RAINBOW_STOPS = APP_THEME.rainbowStops;
 
 // ─── Экран ───────────────────────────────────────────────
 export default function TraceLetterScreen() {
@@ -132,15 +127,14 @@ export default function TraceLetterScreen() {
   const [selectedColor, setSelectedColor] = useState(
     (DRAW_PALETTE.find((c) => c.color !== APP_THEME.surface) ?? DRAW_PALETTE[0]).color,
   );
-  // Толщина кисти — ползунок 0..1 между BRUSH_MIN и BRUSH_MAX
-  const [brushScale, setBrushScale] = useState(0.4);
-  // Режим кисти: обычная / радуга / неон / пастель
+  // Толщина кисти — ползунок 0..1 между BRUSH_MIN и BRUSH_MAX.
+  // По умолчанию минимум (самая тонкая линия) — ребёнок может сделать толще сам.
+  const [brushScale, setBrushScale] = useState(0);
+  // Режим кисти: обычная / пастель
   const [brushMode, setBrushMode] = useState<BrushMode>('solid');
-  // Эмодзи-шаблон на холсте (💡): «что рисуем» — виден ВСЕГДА, пока включён,
-  // даже когда ребёнок уже начал рисовать (шаблон — ориентир для обвода)
-  const [showTemplate, setShowTemplate] = useState(true);
-  // Открыта тренировка обводки буквы (какая буква)
-  const [traceLetter, setTraceLetter] = useState<string | null>(null);
+  // Режим «свободное рисование» (✏️): шаблон скрыт, «Далее» выключено,
+  // нет отгадки и звёзд — ребёнок просто рисует.
+  const [freeDraw, setFreeDraw] = useState(false);
   // Вкладка панели инструментов: цвета и кисти / формочки / эмодзи-наклейки
   const [toolTab, setToolTab] = useState<'colors' | 'shapes' | 'emoji'>('colors');
   // Измеренная высота контента вкладки (для адаптивной пагинации).
@@ -200,56 +194,54 @@ export default function TraceLetterScreen() {
   // база кружка/кнопок 48 вместо 36, иначе панель висела полоской ~210 px
   // рядом с холстом ~1400 px.
   const bigScreen = r.isWeb && r.width >= 1200;
+  // На телефоне правая колонка фиксирована (phoneRightW) — кружки ограничены и по ширине
+  const phoneRightW = r.s(124);
   const paletteLayout = [3, 4, 5].reduce<{ cols: number; size: number }>(
     (best, cols) => {
       const rows = Math.ceil(DRAW_PALETTE.length / cols);
       const byH = Math.floor((colorsAreaH - gridGap * (rows - 1)) / rows);
-      const size = Math.max(14, Math.min(r.s(r.isSmall ? 30 : bigScreen ? 48 : 36), byH));
+      const byW = r.isMobilePhone
+        ? Math.floor((phoneRightW - cardPadX * 2 - r.s(8) - gridGap * (cols - 1)) / cols)
+        : Infinity;
+      const size = Math.max(14, Math.min(r.s(r.isSmall ? 30 : bigScreen ? 48 : 36), byH, byW));
       return size > best.size ? { cols, size } : best;
     },
     { cols: 3, size: 0 },
   );
   const swatchSize = paletteLayout.size;
 
-  // Левая колонка — компактная (задание + кнопки), лишнее место — холсту
-  const leftColW = r.s(r.isSmall ? 132 : 162);
-  // Кнопки инструментов ↩️ 🗑️ 💡 — компактные круглые (на 1920+ тоже крупнее)
-  const toolBtnSize = r.s(r.isSmall ? 30 : bigScreen ? 44 : 36);
+  // Левая колонка — «Далее» + ластик/wink + инструменты; лишнее место — холсту
+  // На телефоне колонки уже: холст — главное (десктоп — как было)
+  const leftColW = r.isMobilePhone ? r.s(112) : r.s(r.isSmall ? 132 : 162);
+  // Кнопки инструментов ↩️ 🗑️ ✏️ — компактные круглые (на 1920+ тоже крупнее)
+  const toolBtnSize = r.isMobilePhone ? r.s(32) : r.s(r.isSmall ? 30 : bigScreen ? 44 : 36);
   // Правая колонка: ряд из N кружков + поля карточки инструментов + запас
-  const rightColW =
-    swatchSize * paletteLayout.cols + gridGap * (paletteLayout.cols - 1) + cardPadX * 2 + r.s(8);
+  const rightColW = r.isMobilePhone
+    ? phoneRightW
+    : swatchSize * paletteLayout.cols + gridGap * (paletteLayout.cols - 1) + cardPadX * 2 + r.s(8);
 
   // Холст — ПРЯМОУГОЛЬНИК на всё доступное место между колонками:
   // по ширине — минус внешние поля и зазоры (TIGHT_GAP ×4) и обе колонки;
   // по высоте — всё между шапкой и нижним краем (availH выше).
   const availW = r.width - TIGHT_GAP * 4 - leftColW - rightColW;
 
-  let boardW = availW;
-  let boardH = availH;
+  // Редактирование штампа — в правой колонке вместо инструментов (отдельной полосы нет)
+  const editingStamp = stamps.find((st) => st.editing) ?? null;
+  const boardAvailH = availH;
 
-  // На вебе ограничиваем высоту: 700px, а на очень широком окне — 0.75 высоты
-  if (r.isWeb) {
-    boardH = Math.min(boardH, r.width > 1200 ? r.height * 0.75 : 700);
-  }
+  let boardW = availW;
+  let boardH = boardAvailH;
+
   // Соотношение сторон ≤2:1 — холст не превращается в «полосу»
   boardW = Math.min(boardW, boardH * 2);
   boardH = Math.min(boardH, boardW * 2.2);
 
-  // Минимум для маленьких экранов — но никогда не больше доступного места
-  boardW = Math.max(boardW, Math.min(240, availW));
-  boardH = Math.max(boardH, Math.min(240, availH));
+  // Минимум для маленьких экранов — не больше реально доступного места
+  boardW = Math.max(boardW, Math.min(180, availW));
+  boardH = Math.max(boardH, Math.min(180, boardAvailH));
   boardW = Math.floor(boardW);
   boardH = Math.floor(boardH);
 
-  // ── Полоса под кнопкой «Далее» НАД холстом (стрелка-подсказка на макете) ──
-  // Холст опускается ниже на высоту кнопки: она не перекрывает область
-  // рисования, тапы мимо кнопки (box-none) проходят к градиенту/холсту.
-  const nextBtnH = r.s((r.isSmall ? 14 : 16) * 2) + r.s(r.isSmall ? 26 : 32); // паддинги + строка текста
-  const btnStripH = r.s(8) + nextBtnH + r.s(6); // отступ сверху + кнопка + зазор до холста
-  boardH = Math.max(180, boardH - btnStripH);
-  // Пропорции пересчитываются под новую высоту (холст не превращается в «полосу»)
-  boardW = Math.floor(Math.min(boardW, boardH * 2));
-  boardH = Math.floor(Math.min(boardH, boardW * 2.2));
   // База для относительных размеров (сторона, если бы холст был квадратом)
   const boardBase = Math.min(boardW, boardH);
 
@@ -302,8 +294,6 @@ export default function TraceLetterScreen() {
   // Анимация переворота карточки
   const flipValue = useSharedValue(0);
 
-  // Анимация появления кнопки «Далее» (scale + opacity)
-  const submitScale = useSharedValue(0);
 
   useFocusEffect(
     useCallback(() => {
@@ -336,9 +326,7 @@ export default function TraceLetterScreen() {
   // (дальше ребёнок меняет его ползунком в панели под штампом)
   const defaultStampSize = Math.round(boardBase * 0.2);
 
-  // Панель редактирования активного штампа (под ним на холсте)
-  const stampPanelW = r.s(r.isSmall ? 160 : 180);
-  const stampPanelH = 360; // оценочная высота панели (размер+наклон+толщина+цвет) — для clamp и зоны захвата
+  // Редактирование активного штампа — в правой колонке (StampEditPanel вместо инструментов).
 
   // ── Адаптивная пагинация палитр (формочки/эмодзи) ──
   // Кнопки фиксированной высоты; сколько рядов влезает — столько и на странице
@@ -356,36 +344,10 @@ export default function TraceLetterScreen() {
   const shapesPerPage = shapesFitAll ? STAMP_SHAPES.length : Math.max(4, maxItemsPerPage);
   const emojisPerPage = emojisFitAll ? STAMP_EMOJI.length : Math.max(6, maxItemsPerPage);
 
-  // Можно ли сдать (10%+ заполнение и не перевёрнуто)
-  const canSubmit = fillPercent >= 10 && !flipped;
+  // Можно ли сдать (10%+ заполнение, не перевёрнуто, не свободное рисование)
+  const canSubmit = fillPercent >= 10 && !flipped && !freeDraw;
 
-  // Плавно показываем/скрываем кнопку «Далее»
-  useEffect(() => {
-    if (reduceMotion) {
-      submitScale.value = canSubmit ? 1 : 0;
-    } else {
-      submitScale.value = canSubmit
-        ? withSpring(1, { damping: 10, stiffness: 180, mass: 0.7 })
-        : withTiming(0, { duration: 200 });
-    }
-  }, [canSubmit, reduceMotion, submitScale]);
 
-  // «Дыхание» кнопки «Далее» — мягко подсказывает: рисунок готов
-  const pulseScale = useSharedValue(1);
-  useEffect(() => {
-    if (reduceMotion || !canSubmit) {
-      pulseScale.value = withTiming(1, { duration: 150 });
-      return;
-    }
-    pulseScale.value = withRepeat(
-      withSequence(
-        withTiming(1.04, { duration: 700, easing: Easing.inOut(Easing.ease) }),
-        withTiming(1, { duration: 700, easing: Easing.inOut(Easing.ease) }),
-      ),
-      -1,
-      false,
-    );
-  }, [canSubmit, reduceMotion, pulseScale]);
 
   // Голосовое задание — при старте экрана и при каждом новом задании
   // (ребёнок не умеет читать). Склейка: «Нарисуй» (actions/) + слово из
@@ -423,18 +385,9 @@ export default function TraceLetterScreen() {
     // Ластик главнее: холст всегда перехватывает жест, чтобы стереть объект
     if (eraserOnRef.current) return false;
     return stampsRef.current.some((st) => {
-      if (st.editing) {
-        const panelAbove = st.y + st.size / 2 + stampPanelH + 8 > boardHRef.current;
-        const top = panelAbove ? st.y - st.size / 2 - stampPanelH - 8 : st.y - st.size / 2;
-        const bottom = panelAbove ? st.y - st.size / 2 : st.y + st.size / 2 + stampPanelH + 8;
-        return (
-          x >= st.x - stampPanelW / 2 - 4 &&
-          x <= st.x + stampPanelW / 2 + 4 &&
-          y >= top &&
-          y <= bottom
-        );
-      }
-      return Math.abs(x - st.x) <= st.size / 2 && Math.abs(y - st.y) <= st.size / 2;
+      // Расстояние до центра штампа — универсально для эмодзи, формочек и любого наклона
+      const hitRadius = st.size * 0.6;
+      return Math.hypot(x - st.x, y - st.y) <= hitRadius;
     });
   };
 
@@ -674,23 +627,15 @@ export default function TraceLetterScreen() {
             eraseAt(locationX, locationY);
             return;
           }
-          // Режим кисти: радуга (цвета отрисуются сегментами вдоль штриха —
-          // цвет сохранять не важно), неон (толще + звонкий звук),
-          // пастель (цвет с прозрачностью 0.6)
+          // Режим кисти: обычная или пастель (цвет с прозрачностью 0.6)
           let strokeColor = colorRef.current;
-          let strokeWidth = brushWidthRef.current;
-          if (brushModeRef.current === 'rainbow') {
-            strokeColor = RAINBOW_STOPS[0]; // любой, не важно — рисуем сегментами
-          } else if (brushModeRef.current === 'neon') {
-            strokeWidth = Math.round(strokeWidth * 1.2);
-            playSfx('star');
-          } else if (brushModeRef.current === 'pastel') {
+          if (brushModeRef.current === 'pastel') {
             strokeColor = hexToRgba(colorRef.current, 0.6);
           }
           const stroke: Stroke = {
             points: [[nx, ny]],
             color: strokeColor,
-            width: strokeWidth,
+            width: brushWidthRef.current,
             mode: brushModeRef.current,
           };
           pendingStrokeRef.current = stroke;
@@ -758,10 +703,6 @@ export default function TraceLetterScreen() {
     opacity: flipValue.value >= 0.5 ? 1 : 0,
   }));
 
-  const submitBtnStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: submitScale.value * pulseScale.value }],
-    opacity: submitScale.value,
-  }));
 
   // Пружинное появление буквы на обороте (чуть позже начала flip-анимации)
   const letterScale = useSharedValue(0);
@@ -853,7 +794,7 @@ export default function TraceLetterScreen() {
 
   // «Сдать» — перевернуть на картинку-отгадку
   const handleSubmit = useCallback(() => {
-    if (flipped) return;
+    if (flipped || freeDraw) return;
     flipCard(true);
     // Все штампы фиксируются — на обороте ничего не редактируется
     setStamps((prev) => prev.map((s) => ({ ...s, editing: false })));
@@ -878,7 +819,7 @@ export default function TraceLetterScreen() {
       setTotalTraced(next);
       setSessionCount((s) => s + 1);
     })();
-  }, [currentTask.word, firstLetter, flipped, flipCard, schedule]);
+  }, [currentTask.word, firstLetter, flipped, freeDraw, flipCard, schedule]);
 
   // «Далее» — перевернуть обратно и новое задание
   const handleSkip = useCallback(() => {
@@ -891,6 +832,7 @@ export default function TraceLetterScreen() {
     setLiveStroke(null);
     setFillPercent(0);
     historyRef.current = [];
+    setFreeDraw(false); // новое задание начинается в обычном режиме
     setCurrentTask(pickRandomTask(currentTask.word));
   }, [currentTask.word, flipCard]);
 
@@ -899,33 +841,6 @@ export default function TraceLetterScreen() {
     const all = liveStroke ? [...strokes, liveStroke] : strokes;
     return all.map((st, i) => {
       const d = strokePath(st.points, boardW, boardH);
-      // Радуга — сегменты с плавным переливом цвета вдоль штриха
-      if (st.mode === 'rainbow') {
-        return renderRainbowStroke(st.points, st.width, boardW, boardH, `rb-${i}`);
-      }
-      // Неон: широкая полупрозрачная «свечение» + яркая сердцевина
-      if (st.mode === 'neon') {
-        return (
-          <G key={i}>
-            <Path
-              d={d}
-              stroke={hexToRgba(st.color, 0.3)}
-              strokeWidth={st.width * 2}
-              fill="none"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <Path
-              d={d}
-              stroke={st.color}
-              strokeWidth={st.width}
-              fill="none"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </G>
-        );
-      }
       return (
         <Path
           key={i}
@@ -957,34 +872,27 @@ export default function TraceLetterScreen() {
       style={[styles.board, { width: boardW, height: boardH, borderRadius: r.s(20) }]}
     >
       <Svg width={boardW} height={boardH}>
-        <G>{strokesNodes}</G>
+        {strokesNodes}
       </Svg>
 
-      {/* Эмодзи-шаблон «что рисуем» — виден всегда, пока включён 💡
+      {/* Эмодзи-шаблон «что рисуем» — виден в обычном режиме
           (ребёнок обводит его; бледность 0.35 не заглушает штрихи) */}
-      {showTemplate && (
+      {!freeDraw && (
         <WatermarkHint emoji={currentTask.emoji} size={boardBase * 0.68} reduceMotion={reduceMotion} />
       )}
 
       {/* Подсказка «Рисуй пальцем!» удалена 2026-10-30 (запрос владельца) */}
 
-      {/* Штампы — поверх штрихов; активный редактируется панелью под ним */}
+      {/* Штампы — поверх штрихов; активный перетаскивается, панель — внизу экрана */}
       {stamps.map((st) => (
         <StampView
           key={st.id}
           stamp={st}
           boardW={boardW}
           boardH={boardH}
-          panelW={stampPanelW}
-          panelH={stampPanelH}
           reduceMotion={reduceMotion}
           disabled={flipped}
           onChange={updateStamp}
-          onSizeChange={updateStampSize}
-          onRotationChange={updateStampRotation}
-          onColorChange={updateStampColor}
-          onWidthChange={updateStampWidth}
-          onApply={applyStamp}
           onDelete={deleteStamp}
         />
       ))}
@@ -1080,24 +988,6 @@ export default function TraceLetterScreen() {
         </Text>
       </View>
 
-      {/* Тренировка обводки буквы — упрощённая модалка с шаблоном */}
-      <TouchableOpacity
-        onPress={() => setTraceLetter(firstLetter)}
-        style={{
-          marginTop: r.s(10),
-          backgroundColor: APP_THEME.accentBlue,
-          paddingHorizontal: r.s(16),
-          paddingVertical: r.s(7),
-          borderRadius: r.s(16),
-          ...SIZES.shadowSm,
-        }}
-        accessibilityRole="button"
-        accessibilityLabel={`Обвести букву ${firstLetter}`}
-      >
-        <Text style={{ fontSize: r.s(r.isSmall ? 13 : 16), fontWeight: 'bold', color: APP_THEME.textDark }}>
-          ✏️ Обведи букву
-        </Text>
-      </TouchableOpacity>
 
       {/* Вращающиеся звёздочки снизу */}
       <Animated.View style={[styles.revealStar, { bottom: r.s(14), left: r.s(14) }, starStyle]}>
@@ -1276,57 +1166,50 @@ export default function TraceLetterScreen() {
             gap: TIGHT_GAP,
           }}
         >
-          {/* Левая колонка: задание, ластик+wink, инструменты */}
+          {/* Левая колонка: «Далее», ластик+wink, инструменты */}
           <View
             style={[
               styles.sideColumn,
-              // Без кнопки «Далее» колонка стала короче — чуть больше
-              // воздуха между заданием, ластиком и рядом инструментов
               { width: leftColW, gap: r.s(r.isSmall ? 10 : 14) },
             ]}
           >
-            {/* Задание — карточка с эмодзи и словом */}
-            <View
+            {/* Кнопка «Далее» — сдача рисунка / следующее задание */}
+            <TouchableOpacity
+              onPress={flipped ? handleSkip : handleSubmit}
+              disabled={!canSubmit && !flipped}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel="Далее"
+              accessibilityState={{ disabled: !canSubmit && !flipped }}
               style={[
-                styles.taskCard,
+                styles.overlayBtn,
                 {
-                  paddingVertical: r.s(r.isSmall ? 8 : 10),
-                  paddingHorizontal: r.s(10),
-                  borderRadius: r.s(r.isSmall ? 16 : 20),
                   width: '100%',
+                  minHeight: r.s(r.isSmall ? 44 : 52),
+                  paddingVertical: r.s(r.isSmall ? 8 : 10),
+                  paddingHorizontal: r.s(r.isSmall ? 10 : 12),
+                  borderRadius: r.s(r.isSmall ? 16 : 20),
+                  opacity: !canSubmit && !flipped ? 0.4 : 1,
                 },
               ]}
             >
-              <Text
-                style={{
-                  fontSize: r.s(r.isSmall ? 44 : 56),
-                  lineHeight: r.s(r.isSmall ? 52 : 64),
-                }}
-              >
-                {currentTask.emoji}
-              </Text>
-              <Text
-                style={{
-                  fontSize: r.s(r.isSmall ? 12 : 14),
-                  color: APP_THEME.textSecondary,
-                  fontWeight: '600',
-                  marginTop: r.s(4),
-                }}
-              >
-                Нарисуй:
-              </Text>
-              <Text
-                numberOfLines={2}
-                style={{
-                  fontSize: r.s(r.isSmall ? 16 : 20),
-                  fontWeight: 'bold',
-                  color: APP_THEME.textPrimary,
-                  textAlign: 'center',
-                }}
-              >
-                {currentTask.word}
-              </Text>
-            </View>
+              {r.isMobilePhone ? (
+                <Svg width={r.s(28)} height={r.s(28)} viewBox="0 0 24 24">
+                  <Path
+                    d="M9 4 L17 12 L9 20"
+                    stroke={APP_THEME.textDark}
+                    strokeWidth={3}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    fill="none"
+                  />
+                </Svg>
+              ) : (
+                <Text style={[styles.overlayBtnText, { fontSize: r.s(r.isSmall ? 16 : 20) }]}>
+                  Далее
+                </Text>
+              )}
+            </TouchableOpacity>
 
             {/* Ластик + видео wink в одном ряду */}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: r.s(8) }}>
@@ -1378,7 +1261,7 @@ export default function TraceLetterScreen() {
               )}
             </View>
 
-            {/* Отменить / Очистить / Шаблон 💡 */}
+            {/* Отменить / Очистить / Свободное рисование ✏️ */}
             <View style={{ flexDirection: 'row', gap: r.s(4) }}>
               <TouchableOpacity
                 onPress={handleUndo}
@@ -1421,12 +1304,18 @@ export default function TraceLetterScreen() {
               <TouchableOpacity
                 onPress={() => {
                   playSfx('click');
-                  setShowTemplate((v) => !v);
+                  setFreeDraw((v) => !v);
+                  // Переключение режима — чистый лист (без сброса штампов)
+                  setStrokes([]);
+                  setLiveStroke(null);
+                  setFillPercent(0);
+                  pendingStrokeRef.current = null;
+                  historyRef.current = [];
                 }}
                 disabled={flipped}
                 accessibilityRole="button"
-                accessibilityLabel="Шаблон-подсказка: что рисуем"
-                accessibilityState={{ selected: showTemplate, disabled: flipped }}
+                accessibilityLabel="Свободное рисование"
+                accessibilityState={{ selected: freeDraw, disabled: flipped }}
                 hitSlop={4}
                 style={[
                   styles.toolBtn,
@@ -1434,94 +1323,24 @@ export default function TraceLetterScreen() {
                     width: toolBtnSize,
                     height: toolBtnSize,
                     borderRadius: toolBtnSize / 2,
-                    backgroundColor: showTemplate ? APP_THEME.accentGold : APP_THEME.surface,
+                    backgroundColor: freeDraw ? APP_THEME.accentGold : APP_THEME.surface,
                     opacity: flipped ? 0.4 : 1,
                   },
                 ]}
               >
-                <Text style={{ fontSize: r.s(r.isSmall ? 14 : 18) }}>💡</Text>
+                <Text style={{ fontSize: r.s(r.isSmall ? 14 : 18) }}>✏️</Text>
               </TouchableOpacity>
             </View>
           </View>
 
           {/* Центр — холст с переворотом */}
           <View style={styles.boardArea}>
-            {/* Кнопка «Далее» — НАД холстом, в полосе над его верхним краем
-                (туда указывает стрелка-подсказка). box-none: тапы мимо кнопки
-                проходят дальше, рисованию она не мешает */}
-            <Animated.View
-              pointerEvents="box-none"
-              style={[
-                {
-                  position: 'absolute',
-                  top: r.s(8),
-                  left: 0,
-                  right: 0,
-                  alignItems: 'center',
-                  zIndex: 100,
-                },
-              ]}
-            >
-              {canSubmit && !flipped && (
-                <Animated.View style={submitBtnStyle}>
-                  <TouchableOpacity
-                    onPress={handleSubmit}
-                    style={[
-                      styles.overlayBtn,
-                      {
-                        paddingVertical: r.s(r.isSmall ? 14 : 16),
-                        paddingHorizontal: r.s(r.isSmall ? 32 : 40),
-                        borderRadius: r.s(r.isSmall ? 26 : 32),
-                      },
-                    ]}
-                    activeOpacity={0.85}
-                    accessibilityRole="button"
-                    accessibilityLabel="Далее"
-                  >
-                    <Text
-                      style={[styles.overlayBtnText, { fontSize: r.s(r.isSmall ? 18 : 22) }]}
-                    >
-                      Далее
-                    </Text>
-                  </TouchableOpacity>
-                </Animated.View>
-              )}
-
-              {/* «Далее» после сдачи — там же над холстом, той же зелёной:
-                  ребёнок снова видит «куда жать» на самом рисунке */}
-              {flipped && (
-                <TouchableOpacity
-                  onPress={handleSkip}
-                  style={[
-                    styles.overlayBtn,
-                    {
-                      paddingVertical: r.s(r.isSmall ? 14 : 16),
-                      paddingHorizontal: r.s(r.isSmall ? 32 : 40),
-                      borderRadius: r.s(r.isSmall ? 26 : 32),
-                    },
-                  ]}
-                  activeOpacity={0.85}
-                  accessibilityRole="button"
-                  accessibilityLabel="Далее"
-                >
-                  <Text
-                    style={[styles.overlayBtnText, { fontSize: r.s(r.isSmall ? 18 : 22) }]}
-                  >
-                    Далее
-                  </Text>
-                </TouchableOpacity>
-              )}
-            </Animated.View>
-
-            {/* Холст — под полосой с кнопкой (marginTop = высота полосы):
-                кнопка не перекрывает область рисования */}
             <View
               ref={boardRef}
               style={{
                 position: 'relative',
                 width: boardW,
                 height: boardH,
-                marginTop: btnStripH,
               }}
             >
             {flipActive ? (
@@ -1580,6 +1399,20 @@ export default function TraceLetterScreen() {
                 },
               ]}
             >
+              {editingStamp && !flipped ? (
+                <StampEditPanel
+                  stamp={editingStamp}
+                  boardBase={boardBase}
+                  width={rightColW - cardPadX * 2}
+                  onSizeChange={updateStampSize}
+                  onRotationChange={updateStampRotation}
+                  onWidthChange={updateStampWidth}
+                  onColorChange={updateStampColor}
+                  onApply={applyStamp}
+                  onCancel={deleteStamp}
+                />
+              ) : (
+              <>
               {/* Переключатель набора инструментов — активная вкладка синееет плавно */}
               <View style={{ flexDirection: 'row', gap: r.s(4), width: '100%' }}>
                 {(
@@ -1727,12 +1560,12 @@ export default function TraceLetterScreen() {
                     />
                   </View>
 
-                  {/* Режимы кисти: обычная / радуга / неон / пастель — крупные тапы для детских пальцев */}
+                  {/* Режимы кисти: обычная / пастель — крупные тапы для детских пальцев */}
                   <View style={{ flexDirection: 'row', gap: r.s(6), width: '100%' }}>
-                    {(['solid', 'rainbow', 'neon', 'pastel'] as const).map((mode) => {
+                    {(['solid', 'pastel'] as const).map((mode) => {
                       const isActive = brushMode === mode;
-                      const icons = { solid: '●', rainbow: '🌈', neon: '✨', pastel: '○' } as const;
-                      const names = { solid: 'Обычная', rainbow: 'Радуга', neon: 'Неон', pastel: 'Пастель' } as const;
+                      const icons = { solid: '●', pastel: '○' } as const;
+                      const names = { solid: 'Обычная', pastel: 'Пастель' } as const;
                       return (
                         <TouchableOpacity
                           key={mode}
@@ -1740,7 +1573,6 @@ export default function TraceLetterScreen() {
                             playSfx('click');
                             setBrushMode(mode);
                           }}
-                          disabled={flipped}
                           accessibilityRole="button"
                           accessibilityLabel={`Кисть: ${names[mode]}`}
                           accessibilityState={{ selected: isActive, disabled: flipped }}
@@ -1783,8 +1615,6 @@ export default function TraceLetterScreen() {
                             key={sh}
                             label={`Формочка: ${SHAPE_LABELS[sh]}`}
                             height={stampBtnH}
-                            index={ri * 2 + ci}
-                            reduceMotion={reduceMotion}
                             disabled={flipped}
                             preview={
                               <ShapeGlyph
@@ -1825,8 +1655,6 @@ export default function TraceLetterScreen() {
                             key={e.char}
                             label={`Эмодзи ${e.label}`}
                             height={stampBtnH}
-                            index={ri * 2 + ci}
-                            reduceMotion={reduceMotion}
                             disabled={flipped}
                             preview={
                               <Text
@@ -1857,20 +1685,11 @@ export default function TraceLetterScreen() {
                 </View>
               )}
               </View>
+              </>
+              )}
             </View>
           </View>
         </View>
-
-        {/* Тренировка обводки буквы — упрощённая модалка с шаблоном */}
-        {traceLetter && (
-          <TraceModal
-            visible
-            letter={traceLetter}
-            color={LETTER_COLORS[traceLetter] ?? APP_THEME.accentBlue}
-            reduceMotion={reduceMotion}
-            onClose={() => setTraceLetter(null)}
-          />
-        )}
 
         {/* Призрак штампа при перетаскивании из палитры (касания не перехватывает) */}
         {ghost && (

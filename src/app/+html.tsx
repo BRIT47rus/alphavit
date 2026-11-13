@@ -134,7 +134,66 @@ export default function Root({ children }: PropsWithChildren) {
 
         <meta
           name="description"
-          content="Буквоша — детская игра для обучения чтению: 12 мини-игр, буквы, слоги, слова и предложения"
+          content="Буквоша — детская игра для обучения чтению: 12 мини-игр, буквы, слоги, слова и предложения. Для детей 2–7 лет."
+        />
+
+        <meta
+          name="keywords"
+          content="азбука, алфавит, буквы, чтение, дети, обучение чтению, игры для детей, детская игра"
+        />
+
+        {/* Open Graph / Twitter Card: заменить <домен> на реальный домен перед публикацией */}
+        <meta property="og:title" content="Буквоша — от буквы к слову, играя" />
+        <meta
+          property="og:description"
+          content="Буквоша — детская игра для обучения чтению: 12 мини-игр, буквы, слоги, слова и предложения. Для детей 2–7 лет."
+        />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="https://<домен>/" />
+        <meta property="og:image" content="https://<домен>/main-logo.png" />
+        <meta property="og:locale" content="ru_RU" />
+
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="Буквоша — от буквы к слову, играя" />
+        <meta
+          name="twitter:description"
+          content="Буквоша — детская игра для обучения чтению: 12 мини-игр, буквы, слоги, слова и предложения. Для детей 2–7 лет."
+        />
+        <meta name="twitter:image" content="https://<домен>/main-logo.png" />
+
+        <link rel="canonical" href="https://<домен>/" />
+
+        {/* JSON-LD: SoftwareApplication + PeopleAudience (2–7 лет).
+            Заменить <домен> на реальный домен перед публикацией. */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'SoftwareApplication',
+              name: 'Буквоша',
+              operatingSystem: 'Web',
+              applicationCategory: 'GameApplication',
+              genre: 'Educational',
+              description:
+                'Буквоша — детская игра для обучения чтению: буквы, слоги, слова, предложения. Для детей 2–7 лет.',
+              inLanguage: 'ru',
+              offers: {
+                '@type': 'Offer',
+                price: '0',
+                priceCurrency: 'RUB',
+              },
+              audience: {
+                '@type': 'PeopleAudience',
+                requiredMinAge: 2,
+                requiredMaxAge: 7,
+                suggestedMinAge: 2,
+                suggestedMaxAge: 7,
+              },
+              image: 'https://<домен>/main-logo.png',
+              url: 'https://<домен>/',
+            }),
+          }}
         />
 
         {/* Мобильный веб: полноэкранный режим без адресной строки */}

@@ -10,7 +10,7 @@ export type Stroke = {
   points: number[][]; // нормализованные координаты 0..1
   color: string;
   width: number;
-  mode?: BrushMode; // режим кисти, которым нарисован штрих (неон рисуется с свечением)
+  mode?: BrushMode; // режим кисти: обычная или пастель
   seq?: number; // порядок добавления — для ластика и общего «Отменить»
 };
 
@@ -19,10 +19,10 @@ export const BRUSH_MIN = 0.015;
 export const BRUSH_MAX = 0.1;
 
 // Режимы кисти
-export type BrushMode = 'solid' | 'rainbow' | 'neon' | 'pastel';
+export type BrushMode = 'solid' | 'pastel';
 
 // Точки → SVG path «M x0 y0 L x1 y1 …» (x — от ширины, y — от высоты холста).
-// Одиночная точка растягивается на 0.5px — strokeLinecap round гарантированно
+// Одиночная точка растягивается на 0.5px — strokeLinecap round гарантирует
 // нарисует «каплю» во всех браузерах.
 export function strokePath(points: number[][], w: number, h: number): string {
   if (points.length === 0) return '';
@@ -38,19 +38,6 @@ export function strokePath(points: number[][], w: number, h: number): string {
     d += ` L ${x + 0.5} ${y}`;
   }
   return d;
-}
-
-// Прореживание точек штриха до maxPoints (равномерно по индексам) —
-// чтобы радуга не плодила сотни сегментов SVG.
-export function resamplePoints(points: number[][], maxPoints: number): number[][] {
-  if (points.length <= maxPoints) return points;
-  const out: number[][] = [];
-  const step = (points.length - 1) / (maxPoints - 1);
-  for (let i = 0; i < maxPoints; i++) {
-    const idx = Math.round(i * step);
-    out.push(points[idx]);
-  }
-  return out;
 }
 
 // ─── Подсчёт заполнения холста ────────────────────────────

@@ -36,8 +36,7 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
-# тяжёлые оригиналы фоновой музыки (сжатые копии — в assets/audio/music/)
-assets/audio/music/originals/
+
 
 example
 
@@ -45,5 +44,3 @@ example
 /ios
 /android
 
-# untracked-файлы владельца (R7-10): инсталлер TD и тестовое видео
-assets/videos/forLive/
