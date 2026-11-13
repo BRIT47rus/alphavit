@@ -8,6 +8,7 @@ import {
   addStrokePoint,
   makeCoverState,
   filterStrokePoints,
+  insideDrawZone,
   traceStroke,
   TRACK_WIDTH,
 } from './drawLetterGeometry';
@@ -57,6 +58,22 @@ describe('draw-letter — геометрия обведения', () => {
     traceStroke([{ x: 0.5, y: 0.44 }, { x: 0.5, y: 0.56 }], segments, state);
     const frac = coveredFraction(segments, segments.reduce((a, s) => a + s.len, 0), state.covered);
     expect(frac).toBeLessThan(0.3);
+  });
+
+  it('traceStroke: штрих по середине дорожки не закрывает концы — прогресс < 80%', () => {
+    const { segments, total } = buildSegments([[[0.2, 0.5], [0.8, 0.5]]]);
+    const state = makeCoverState(segments.length);
+    const stroke: { x: number; y: number }[] = [];
+    for (let x = 0.35; x <= 0.651; x += 0.01) stroke.push({ x, y: 0.5 });
+    traceStroke(stroke, segments, state);
+    expect(state.covered[0]).toBe(0);
+    expect(coveredFraction(segments, total, state.covered)).toBeLessThan(0.8);
+  });
+
+  it('insideDrawZone: до CLAMP_RADIUS от дорожки — да, дальше — нет', () => {
+    const { segments } = buildSegments([[[0.2, 0.5], [0.8, 0.5]]]);
+    expect(insideDrawZone({ x: 0.5, y: 0.5 + CLAMP_RADIUS * 0.9 }, segments)).toBe(true);
+    expect(insideDrawZone({ x: 0.5, y: 0.5 + CLAMP_RADIUS * 1.5 }, segments)).toBe(false);
   });
 
   it('addStrokePoint: покрытие локально — далёкий конец штриха не засчитан', () => {

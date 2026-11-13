@@ -19,8 +19,12 @@ export const TRACK_WIDTH = 0.1;
 export const CLAMP_RADIUS = 0.06;
 /** Максимальная длина куска дорожки — покрытие локально, а не по целому штриху. */
 export const SEGMENT_MAX_LEN = 0.025;
-/** Доля длины сегмента, которую должен пересечь штрих, чтобы сегмент считался пройденным. */
-const COVERAGE_SPAN = 0.5;
+/**
+ * Доля длины сегмента, которую должен пройти штрих. Сегмент засчитывается, только если
+ * штрих прошёл ≥ 80% его длины И коснулся обоих концов (см. CoverState.reachA/B) —
+ * иначе ребёнок проводит по середине дорожки и получает «закрашено», не дойдя до углов.
+ */
+const COVERAGE_SPAN = 0.8;
 /** Минимальный шаг между точками штриха — фильтр микродрожания пальца. */
 const STROKE_STEP = 0.005;
 
@@ -73,14 +77,18 @@ function projectT(px: number, py: number, s: Segment): number {
 
 /**
  * Состояние покрытия по штрихам. Для каждого сегмента храним min/max проекцию
- * ближайших точек штриха. Сегмент считается пройденным, когда размах проекций
- * ≥ COVERAGE_SPAN (то есть ребёнок действительно провёл палец вдоль сегмента,
- * а не просто пересёк его).
+ * ближайших точек штриха и касание концов. Сегмент засчитан, когда штрих прошёл
+ * ≥ COVERAGE_SPAN его длины и коснулся обоих концов (то есть ребёнок провёл палец
+ * вдоль всего куска, а не пересёк или прошёл по середине).
  */
 export type CoverState = {
   covered: Uint8Array;
   minT: Float32Array;
   maxT: Float32Array;
+  /** Штрих касался начала сегмента (в радиусе CLAMP_RADIUS). */
+  reachA: Uint8Array;
+  /** Штрих касался конца сегмента (в радиусе CLAMP_RADIUS). */
+  reachB: Uint8Array;
 };
 
 export function makeCoverState(n: number): CoverState {
@@ -88,7 +96,20 @@ export function makeCoverState(n: number): CoverState {
     covered: new Uint8Array(n),
     minT: new Float32Array(n).fill(1),
     maxT: new Float32Array(n).fill(0),
+    reachA: new Uint8Array(n),
+    reachB: new Uint8Array(n),
   };
+}
+
+/**
+ * Зона рисования: точка допустима, если она ближе CLAMP_RADIUS к дорожке.
+ * CLAMP_RADIUS = половина TRACK_WIDTH + 10% линии — «чуть за шаблон», но не чиркать по холсту.
+ */
+export function insideDrawZone(p: StrokePoint, segments: Segment[]): boolean {
+  for (let i = 0; i < segments.length; i++) {
+    if (distToSegment(p.x, p.y, segments[i]) <= CLAMP_RADIUS) return true;
+  }
+  return false;
 }
 
 /** Интерполированные точки между a и b с шагом step (нормализованных). */
@@ -121,11 +142,18 @@ export function addStrokePoint(
   for (const q of pts) {
     for (let i = 0; i < segments.length; i++) {
       if (state.covered[i]) continue;
-      if (distToSegment(q.x, q.y, segments[i]) > CLAMP_RADIUS) continue;
-      const t = projectT(q.x, q.y, segments[i]);
+      const s = segments[i];
+      if (distToSegment(q.x, q.y, s) > CLAMP_RADIUS) continue;
+      const t = projectT(q.x, q.y, s);
       if (t < state.minT[i]) state.minT[i] = t;
       if (t > state.maxT[i]) state.maxT[i] = t;
-      if (state.maxT[i] - state.minT[i] >= COVERAGE_SPAN) {
+      if (Math.hypot(q.x - s.ax, q.y - s.ay) <= CLAMP_RADIUS) state.reachA[i] = 1;
+      if (Math.hypot(q.x - s.bx, q.y - s.by) <= CLAMP_RADIUS) state.reachB[i] = 1;
+      if (
+        state.reachA[i] &&
+        state.reachB[i] &&
+        state.maxT[i] - state.minT[i] >= COVERAGE_SPAN
+      ) {
         state.covered[i] = 1;
         if (!fresh.includes(i)) fresh.push(i);
       }
