@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import GradientBackground from './GradientBackground';
 import { useOrientationGate } from '../utils/orientation';
 import { APP_THEME } from '../utils/theme';
+
+const subscribeNoop = () => () => {};
 
 /**
  * Полноэкранный оверлей «Поверни телефон!» (волна D) — мобильный телефон
@@ -19,8 +21,12 @@ import { APP_THEME } from '../utils/theme';
  *   это инструкция, не игрушка).
  */
 export default function OrientationGate() {
+  // SSG и гидрация: на сервере размеров окна нет, и оверлей попадал в HTML
+  // (расхождение с клиентом → React #418). Поэтому на сервере и при гидрации
+  // рисуем null, оверлей появляется только уже на клиенте.
+  const isClient = useSyncExternalStore(subscribeNoop, () => true, () => false);
   const { shouldRotate } = useOrientationGate();
-  if (!shouldRotate) return null;
+  if (!isClient || !shouldRotate) return null;
 
   return (
     <View
