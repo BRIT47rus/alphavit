@@ -461,9 +461,9 @@ export default function BubblesScreen() {
   const addShards = useCallback((x: number, y: number, color: string) => {
     if (reduceMotion) return;
     const id = nextUid();
-    const parts = Array.from({ length: 6 }, (_, i) => {
-      const a = (i / 6) * Math.PI * 2 + Math.random() * 0.6;
-      const d = 36 + Math.random() * 24;
+    const parts = Array.from({ length: 10 }, (_, i) => {
+      const a = (i / 10) * Math.PI * 2 + Math.random() * 0.5;
+      const d = 52 + Math.random() * 34;
       return { dx: Math.cos(a) * d, dy: Math.sin(a) * d };
     });
     setShards((prev) => [...prev, { id, x, y, color, parts }]);
@@ -492,7 +492,7 @@ export default function BubblesScreen() {
       schedule(() => {
         bubblesRef.current = bubblesRef.current.filter((b) => b.id !== bubble.id);
         setBubbleList((prev) => prev.filter((b) => b.id !== bubble.id));
-      }, 240);
+      }, 300);
     },
     [addShards, addFlash, schedule],
   );
@@ -743,8 +743,8 @@ export default function BubblesScreen() {
         b.id === big.id || !b.isPopping ? { ...b, isPopping: true } : b,
       );
       setBubbleList(bubblesRef.current);
-      // Фаза D — новый раунд сразу после угасания старых (260 мс): новая буква
-      // и шарики появляются вместе и плавно проявляются — без пустого поля.
+      // Фаза D — новый раунд сразу после угасания старых (320 мс, взрыв 300):
+      // новая буква и шарики появляются вместе и плавно проявляются — без пустого поля.
       schedule(() => {
         victoryRef.current = false;
         transitioningRef.current = false;
@@ -754,7 +754,7 @@ export default function BubblesScreen() {
         const next = pickNewTarget(350);
         spawnBubbles(next);
         schedule(() => setIsTransitioning(false), 700);
-      }, 260);
+      }, 320);
     },
     [schedule, addShards, addPopEffect, addFlyEmoji, pickWord, pickNewTarget, spawnBubbles],
   );

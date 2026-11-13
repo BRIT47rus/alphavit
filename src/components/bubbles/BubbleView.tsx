@@ -157,8 +157,13 @@ function BubbleView({ bubble, fontSize, sleepy, onActivate, reduceMotion = false
         popOpacity.value = 0;
         return;
       }
-      popScale.value = withTiming(bubble.isInflating ? 0 : 0.2, { duration: 220 });
-      popOpacity.value = withTiming(0, { duration: 220 });
+      // Взрыв: шарик чуть раздувается, затем сжимается и гаснет (≈300 мс)
+      const end = bubble.isInflating ? 0 : 0.15;
+      popScale.value = withSequence(
+        withTiming(1.15, { duration: 90, easing: Easing.out(Easing.quad) }),
+        withTiming(end, { duration: 210, easing: Easing.in(Easing.cubic) }),
+      );
+      popOpacity.value = withDelay(120, withTiming(0, { duration: 180 }));
     }
   }, [bubble.isPopping, bubble.isInflating, popScale, popOpacity, reduceMotion]);
 
