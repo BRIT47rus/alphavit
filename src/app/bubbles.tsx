@@ -739,9 +739,11 @@ export default function BubblesScreen() {
       addFlyEmoji(cx, cy, big.letter, entry.emoji);
       // isInflating остаётся true: popStyle сжимает большой шарик в ноль
       // (итоговый scale = winScale × popScale → 0), остальные — обычные
-      bubblesRef.current = bubblesRef.current.map((b) =>
-        b.id === big.id || !b.isPopping ? { ...b, isPopping: true } : b,
-      );
+      bubblesRef.current = bubblesRef.current.map((b) => {
+        if (b.id === big.id) return { ...b, isPopping: true };
+        if (b.isPopping) return b;
+        return { ...b, isPopping: true, popFade: true };
+      });
       setBubbleList(bubblesRef.current);
       // Фаза D — новый раунд сразу после угасания старых (320 мс, взрыв 300):
       // новая буква и шарики появляются вместе и плавно проявляются — без пустого поля.

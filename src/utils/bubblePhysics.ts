@@ -39,6 +39,8 @@ export type Bubble = {
   isInflating?: boolean;
   /** Параметры надувания: итоговый scale и сдвиг центра в центр поля */
   inflate?: { scale: number; dx: number; dy: number };
+  /** Уходит плавным угасанием (праздник раунда), а не взрывом */
+  popFade?: boolean;
 };
 
 const RESTITUTION = 0.95;

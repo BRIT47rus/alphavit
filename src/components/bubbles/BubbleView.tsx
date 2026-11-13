@@ -5,7 +5,6 @@ import ReAnimated, {
   withDelay,
   withRepeat,
   withSequence,
-  withSpring,
   withTiming,
   cancelAnimation,
   useAnimatedStyle,
@@ -81,15 +80,16 @@ function BubbleView({ bubble, fontSize, sleepy, onActivate, reduceMotion = false
   const bubbleIndex = bubble.index ?? 0;
 
   useEffect(() => {
+    // Плавное проявление без отскока: каскад по индексу, 320 мс
     enter.value = withDelay(
       bubbleIndex * 40,
-      withSpring(1, { damping: 8, stiffness: 180 }),
+      withTiming(1, { duration: 320, easing: Easing.out(Easing.cubic) }),
     );
   }, [enter, bubbleIndex]);
 
   const enterStyle = useAnimatedStyle(() => ({
     opacity: enter.value,
-    transform: [{ scale: enter.value }],
+    transform: [{ scale: 0.6 + 0.4 * enter.value }],
   }));
 
   // Анимация моргания глаз (только для обычных шариков)
@@ -155,6 +155,12 @@ function BubbleView({ bubble, fontSize, sleepy, onActivate, reduceMotion = false
       if (reduceMotion) {
         popScale.value = 0.01;
         popOpacity.value = 0;
+        return;
+      }
+      if (bubble.popFade) {
+        // Праздник: остальные шарики плавно уходят, без взрыва
+        popScale.value = withTiming(0.6, { duration: 260, easing: Easing.out(Easing.quad) });
+        popOpacity.value = withTiming(0, { duration: 260 });
         return;
       }
       // Взрыв: шарик чуть раздувается, затем сжимается и гаснет (≈300 мс)
