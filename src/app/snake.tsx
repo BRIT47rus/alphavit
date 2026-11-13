@@ -176,7 +176,6 @@ import {
   STICKY_MS,
   STREAK_HERO,
   STREAK_LEGEND,
-  STREAK_STARS_HERO,
   STREAK_STARS_LEGEND,
   STREAK_TOAST_AT,
   STREAK_TOAST_MS,
@@ -478,7 +477,6 @@ export default function SnakeScreen() {
   const skinRef = useRef<Skin>('classic'); // 3.2: зеркало скина
   const magicRef = useRef<Point | null>(null); // 3.3: зеркало магического кружка
   const heartIdRef = useRef(0); // 5.1: id сердечек
-  const petCountRef = useRef(0); // 3.8: счётчик поглаживаний (каждое 5-е — ⭐)
   const grantTimeRef = useRef(0); // 5.1: начало жеста (короткий тап = гладьба)
   // 2.4/3.5: когда был последний ввод (джойстик/холст/ПКМ) —
   // голос-подсказка «Ищи букву X» каждые 5 с бездействия и idle-пауза
@@ -829,15 +827,9 @@ export default function SnakeScreen() {
     setPetBlink(true);
     schedule(() => setPetBlink(false), PET_BLINK_MS);
 
-    // 3.8: каждое 5-е поглаживание — маленькая награда ⭐ (и звёздный звук)
-    petCountRef.current += 1;
-    if (petCountRef.current % 5 === 0) {
-      playSfx('star');
-      (async () => {
-        const total = await addStars(1);
-        setStars(total);
-      })();
-    }
+    // Ребаланс звёзд (2026-11-13): награда «каждое 5-е поглаживание +1 ⭐»
+    // убрана — гладьба остаётся чисто эмоциональным действием (сердечки/морг).
+
     // Сердечки ×2 из головы (второе со смещением, чтобы не липли)
     if (!reduceMotion) {
       heartIdRef.current += 1;
@@ -909,9 +901,9 @@ export default function SnakeScreen() {
             });
           }, praiseDurationMs !== null ? praiseDurationMs + 200 : SNAKE_PRAISE_TO_WORD_MS);
 
-          // Награда: +2 ⭐ и счётчик слов (он же рекорд)
+          // Награда: +1 ⭐ (ребаланс 2026-11-13, было +2) и счётчик слов (он же рекорд)
           (async () => {
-            const total = await addStars(2);
+            const total = await addStars(1);
             setStars(total);
             const nextBest = await incrementBestScore('snakeWords', 1);
             setBestScore(nextBest);
@@ -1006,14 +998,11 @@ export default function SnakeScreen() {
         }, STREAK_TOAST_MS + 350);
       }
       if (newStreak === STREAK_HERO) {
-        playSfx('star');
+        // Ребаланс звёзд (2026-11-13): звезда за серию ×5 убрана — остаётся
+        // похвала голосом; звезда только за серию ×10 (+2 ⭐).
         void playActionSound('otlichnoseria').then((played) => {
           if (!played) reportMissingVoice('action', 'otlichnoseria');
         });
-        (async () => {
-          const total = await addStars(STREAK_STARS_HERO);
-          setStars(total);
-        })();
       } else if (newStreak === STREAK_LEGEND) {
         playSfx('win');
         void playActionSound('neveroyatno').then((played) => {

@@ -125,11 +125,11 @@ export const MAGNET_LETTERS = 3;
 /** Этап 3: паутина 🕸️ — 20 % препятствий; не замедляет, прилипает на 1 с */
 export const OBSTACLE_STICKY_CHANCE = 0.2;
 export const STICKY_MS = 1000;
-/** Этап 3: серия 🔥 — буквы подряд без луж/паутины/кота; награды на 5 и 10 */
+/** Этап 3: серия 🔥 — буквы подряд без луж/паутины/кота; звезда только на ×10
+ *  (ребаланс 2026-11-13: награда за ×5 убрана, ×10 — было 5, стало 2) */
 export const STREAK_HERO = 5;
 export const STREAK_LEGEND = 10;
-export const STREAK_STARS_HERO = 3;
-export const STREAK_STARS_LEGEND = 5;
+export const STREAK_STARS_LEGEND = 2;
 /** 2.1: пороги всплывающего тоста 🔥 и его длительность (1,5 с) */
 export const STREAK_TOAST_AT = [3, 5, 10];
 export const STREAK_TOAST_MS = 1500;
@@ -241,7 +241,8 @@ export const WEATHERS_BY_LEVEL: Record<WordLevel, SnakeWeatherKey[]> = {
 export const HEART_MS = 700; // полёт сердечка
 /** 1.5: награда на каждые N собранных слов — модалка + ⭐ */
 export const WORDS_FOR_BONUS = 10;
-export const WORDS_BONUS_STARS = 5;
+/** Ребаланс 2026-11-13: бонус модалки «Собрал 10 слов!» — было 5 ⭐ */
+export const WORDS_BONUS_STARS = 3;
 /** Длительность вспышки ✨ при съедании */
 export const SPARK_MS = 700;
 
