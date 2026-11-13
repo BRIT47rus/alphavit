@@ -479,12 +479,11 @@ export default function GameScreen() {
       // здесь ещё не обновлён этим ответом — await updateBestScore ниже).
       if (newStreak === 1) seriesBestBaseRef.current = bestStreak;
       // P2-4: анонс результата скринридеру (веб — скрытый aria-live регион)
+      // Ребаланс звёзд (2026-11-13): награды на 5-й серии нет — анонс без звезды.
       announce(
-        newStreak === 5
-          ? `Правильно, буква ${letter}, +1 звезда!`
-          : newStreak === 10
-            ? `Правильно, буква ${letter}, ещё звезда!`
-            : `Правильно, буква ${letter}`,
+        newStreak === 10
+          ? `Правильно, буква ${letter}, ещё звезда!`
+          : `Правильно, буква ${letter}`,
       );
 
       // ─── Голосовая цепочка «похвала → буква → слово»: хронометраж ───
@@ -497,9 +496,7 @@ export default function GameScreen() {
       setCorrectWord(entry);
       const letterMs = LETTER_DURATIONS_MS[letter] ?? 700;
       let praiseMs = 800;
-      if (newStreak === 5) {
-        praiseMs = (getActionAudioDuration('otlichnotypoluchaeshzvezdu') ?? 800) + 200;
-      } else if (newStreak === 10) {
+      if (newStreak === 10) {
         praiseMs = (getActionAudioDuration('votetodaesheodnazvezda') ?? 800) + 200;
       } else {
         praiseMs = (getActionAudioDuration('molodec') ?? 800) + 200;
@@ -563,18 +560,9 @@ export default function GameScreen() {
       const result = await updateBestScore('gameStreak', newStreak, 'max');
       if (result.updated) setBestStreak(result.current);
 
-      if (newStreak === 5) {
-        playSfx('star');
-        await addStars(1);
-        Speech.stop();
-        stopLetterSound();
-        stopWordSound();
-        stopActionSound();
-        void playActionSound('otlichnotypoluchaeshzvezdu').then((played) => {
-          if (!played) reportMissingVoice('action', 'otlichnotypoluchaeshzvezdu');
-        });
-        showCelebration('⭐', '+1 звезда!');
-      } else if (newStreak === 10) {
+      // Ребаланс звёзд (2026-11-13, решение владельца): награда на 5-й серии
+      // убрана — звезда только за веху 10-й серии (сброс + +1 ⭐).
+      if (newStreak === 10) {
         playSfx('star');
         await addStars(1);
         Speech.stop();
