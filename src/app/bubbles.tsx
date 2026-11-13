@@ -288,6 +288,10 @@ export default function BubblesScreen() {
     transform: [{ scale: counterPulse.value }],
   }));
 
+  /** Вспышка фона поля при победе (за шариками) */
+  const victoryFlash = useSharedValue(0);
+  const victoryFlashStyle = useAnimatedStyle(() => ({ opacity: victoryFlash.value }));
+
   useEffect(() => {
     spawnConfigRef.current = {
       toddler,
@@ -735,6 +739,15 @@ export default function BubblesScreen() {
       playSfx('pop');
       addShards(cx, cy, big.color);
       addPopEffect(cx, cy, big.color, '✨');
+      // Конфетти праздника: эмодзи разлетаются по полю (гейт — в addPopEffect)
+      for (const emoji of ['🎉', '🎊', '⭐', '🌟', '💖', '🎈', '✨']) {
+        addPopEffect(
+          cx + (Math.random() - 0.5) * sw * 0.6,
+          cy + (Math.random() - 0.5) * fh * 0.5,
+          APP_THEME.accentGold,
+          emoji,
+        );
+      }
       const entry = pickWord(big.letter);
       addFlyEmoji(cx, cy, big.letter, entry.emoji);
       // isInflating остаётся true: popStyle сжимает большой шарик в ноль
@@ -781,6 +794,12 @@ export default function BubblesScreen() {
       animateWeather(null);
       const sw = sizesRef.current.screenW;
       const fh = sizesRef.current.fieldH;
+      if (!reduceMotion) {
+        victoryFlash.value = withSequence(
+          withTiming(1, { duration: 120 }),
+          withTiming(0, { duration: 500 }),
+        );
+      }
       const inflating = {
         ...bubble,
         isInflating: true,
@@ -804,7 +823,7 @@ export default function BubblesScreen() {
         reduceMotion ? 100 : 400,
       );
     },
-    [schedule, showComboText, animateWeather, popAllVictory, reduceMotion],
+    [schedule, showComboText, animateWeather, popAllVictory, reduceMotion, victoryFlash],
   );
 
   /**
@@ -1351,6 +1370,10 @@ export default function BubblesScreen() {
           onLayout={(e) => setMeasuredFieldH(Math.round(e.nativeEvent.layout.height))}
           {...panResponder.panHandlers}
         >
+          <ReAnimated.View
+            pointerEvents="none"
+            style={[styles.victoryFlash, { backgroundColor: APP_THEME.victoryFlash }, victoryFlashStyle]}
+          />
           {bubbleList.map((bubble) => (
             <BubbleView
               key={bubble.id}
@@ -1499,6 +1522,7 @@ const styles = StyleSheet.create({
   headerCounter: { color: APP_THEME.textPrimary, fontWeight: '600' },
 
   field: { flex: 1, overflow: 'hidden' },
+  victoryFlash: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
 
   modeBar: {
     flexDirection: 'row',

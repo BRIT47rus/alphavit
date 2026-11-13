@@ -236,6 +236,19 @@ function BubbleView({ bubble, fontSize, sleepy, onActivate, reduceMotion = false
           },
         ]}
       >
+        <View
+          pointerEvents="none"
+          style={[
+            styles.gloss,
+            {
+              width: bubble.size * 0.28,
+              height: bubble.size * 0.18,
+              borderRadius: bubble.size * 0.09,
+              top: bubble.size * 0.14,
+              left: bubble.size * 0.18,
+            },
+          ]}
+        />
         {isNormal && (
           <View style={styles.eyes}>
             {[0, 1].map((i) => (
@@ -279,6 +292,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     ...SIZES.shadowMd,
+  },
+  gloss: {
+    position: 'absolute',
+    backgroundColor: APP_THEME.bubbleGloss,
+    transform: [{ rotate: '-25deg' }],
   },
   eyes: {
     flexDirection: 'row',
