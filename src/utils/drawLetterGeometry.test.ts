@@ -11,6 +11,7 @@ import {
   insideDrawZone,
   traceStroke,
   TRACK_WIDTH,
+  COMPLETE_AT,
 } from './drawLetterGeometry';
 
 describe('draw-letter — геометрия обведения', () => {
@@ -99,6 +100,20 @@ describe('draw-letter — геометрия обведения', () => {
       { x: 0.2, y: 0.2 },
     ];
     expect(filterStrokePoints(raw).length).toBe(2);
+  });
+
+  it('порог завершения — 95% (почти вся буква, допуск 5%)', () => {
+    expect(COMPLETE_AT).toBe(0.95);
+  });
+
+  it('половина штриха (50%) не засчитывает сегмент', () => {
+    const { segments } = buildSegments([[[0.2, 0.5], [0.8, 0.5]]]);
+    const state = makeCoverState(segments.length);
+    const half: { x: number; y: number }[] = [];
+    for (let x = 0.2; x <= 0.5001; x += 0.005) half.push({ x, y: 0.5 });
+    traceStroke(half, segments, state);
+    expect(state.covered[segments.length - 1]).toBe(0);
+    expect(state.covered[0]).toBe(1);
   });
 
   it('TRACK_WIDTH шире старого значения, CLAMP_RADIUS фиксирован и ≤ 0.07', () => {
