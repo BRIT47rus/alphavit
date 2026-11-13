@@ -329,6 +329,12 @@ function ShardPart({
 
 function GhostLetter({ letter, reduceMotion }: { letter: string; reduceMotion: boolean }) {
   const pulse = useSharedValue(0);
+  // Плавное проявление буквы нового задания (вместо мгновенного появления)
+  const entry = useSharedValue(0);
+
+  useEffect(() => {
+    entry.value = withTiming(1, { duration: 400, easing: Easing.out(Easing.quad) });
+  }, [entry]);
 
   useEffect(() => {
     if (reduceMotion) return;
@@ -346,7 +352,7 @@ function GhostLetter({ letter, reduceMotion }: { letter: string; reduceMotion: b
   }, [pulse, reduceMotion]);
 
   const animatedStyle = useAnimatedStyle(() => ({
-    opacity: pulse.value * 0.18 + 0.12,
+    opacity: (pulse.value * 0.18 + 0.12) * entry.value,
   }));
 
   return (

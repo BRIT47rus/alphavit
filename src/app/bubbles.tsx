@@ -366,6 +366,7 @@ export default function BubblesScreen() {
       }
       setTarget(newTarget);
       speakTask(newTarget, speechDelay);
+      return newTarget;
     },
     [speakTask],
   );
@@ -742,21 +743,18 @@ export default function BubblesScreen() {
         b.id === big.id || !b.isPopping ? { ...b, isPopping: true } : b,
       );
       setBubbleList(bubblesRef.current);
-      schedule(() => {
-        bubblesRef.current = [];
-        setBubbleList([]);
-      }, 260);
-      // Фаза D — новый раунд: буква меняется, счётчик обнуляется, поле пустое
+      // Фаза D — новый раунд сразу после угасания старых (260 мс): новая буква
+      // и шарики появляются вместе и плавно проявляются — без пустого поля.
       schedule(() => {
         victoryRef.current = false;
         transitioningRef.current = false;
         setIsTransitioning(true);
         targetHitsRef.current = 0;
         setTargetHits(0);
-        pickNewTarget(600);
-        schedule(() => spawnBubbles(targetRef.current), 200);
+        const next = pickNewTarget(350);
+        spawnBubbles(next);
         schedule(() => setIsTransitioning(false), 700);
-      }, 560);
+      }, 260);
     },
     [schedule, addShards, addPopEffect, addFlyEmoji, pickWord, pickNewTarget, spawnBubbles],
   );
