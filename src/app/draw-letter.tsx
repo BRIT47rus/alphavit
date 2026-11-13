@@ -3,8 +3,8 @@
  * превращается в предмет на ту же букву («Б — Бабочка!»).
  *
  * Механика:
- * 1. Задание: буква (голос называет её), ❓ — «какой предмет спрятался?».
- *    Предмет и слово до оживления не показываем и не называем.
+ * 1. Задание голосом (буква). Визуальной подписи и буквы на экране нет (2026-11-13):
+ *    предмет и слово до оживления не показываем и не называем.
  * 2. Палец ведёт по дорожке: пройденное — радугой, вдоль пути — эмодзи (каждые 10%).
  * 3. ≥ 80% → буква уходит, появляется предмет, «Молодец! Б — Бабочка!»,
  *    после озвучки — кнопка «Далее».
@@ -164,40 +164,16 @@ export default function DrawLetterScreen() {
   const vPad = r.s(8);
   const wide = r.width >= r.height;
   const gap = r.s(r.isSmall ? 8 : 12);
-  const leftW = wide ? r.s(r.isSmall ? 150 : 184) : 0;
-  const headerH = r.s(r.isSmall ? 56 : 72);
+  const leftW = wide ? r.s(r.isSmall ? 140 : 170) : 0;
   const nextH = r.s(r.isSmall ? 44 : 52);
   const availW = wide ? r.width - paddingH * 2 - leftW - gap : r.width - paddingH * 2;
   const availH = wide
     ? r.height - topBarH - vPad * 2
-    : r.height - topBarH - headerH - nextH - vPad * 3;
+    : r.height - topBarH - nextH - vPad * 3;
   const boardSize = Math.floor(Math.max(160, Math.min(availW, availH, r.isWeb ? 720 : 1000)));
 
   const scoreBoxMinW = r.s(r.isSmall ? 60 : 75);
   const scoreValueSize = r.s(r.isSmall ? 17 : 21);
-  const letterSize = Math.round(Math.min(boardSize * 0.42, wide ? 220 : 120));
-
-  const taskBlock = (
-    <View style={[styles.taskBlock, wide ? styles.taskBlockWide : styles.taskBlockRow]}>
-      <Text
-        style={[
-          styles.taskLabel,
-          { fontSize: r.s(wide ? (r.isSmall ? 14 : 18) : r.isSmall ? 13 : 16) },
-        ]}
-      >
-        Обведи букву
-      </Text>
-      <View style={[styles.letterRow, { gap: r.s(10) }]}>
-        <Text
-          style={[styles.letter, { fontSize: wide ? letterSize : Math.round(letterSize * 0.7) }]}
-          accessibilityLabel={`Буква ${letter}`}
-        >
-          {letter}
-        </Text>
-        <Text style={{ fontSize: r.s(wide ? 36 : 30) }}>{completed ? '🎉' : '❓'}</Text>
-      </View>
-    </View>
-  );
 
   const nextButton = (
     <TouchableOpacity
@@ -315,15 +291,13 @@ export default function DrawLetterScreen() {
 
         {wide ? (
           <View style={[styles.body, { paddingHorizontal: paddingH, gap, paddingBottom: vPad }]}>
-            <View style={{ width: leftW, flexShrink: 0, alignItems: 'center', justifyContent: 'space-between', height: boardSize }}>
-              {taskBlock}
+            <View style={{ width: leftW, flexShrink: 0, justifyContent: 'center', height: boardSize }}>
               <View style={{ minHeight: nextH, justifyContent: 'center' }}>{nextButton}</View>
             </View>
             {board}
           </View>
         ) : (
           <View style={[styles.bodyColumn, { paddingHorizontal: paddingH, paddingBottom: vPad, gap: vPad }]}>
-            <View style={{ height: headerH, justifyContent: 'center' }}>{taskBlock}</View>
             {board}
             <View style={{ minHeight: nextH, justifyContent: 'center' }}>{nextButton}</View>
           </View>
@@ -361,29 +335,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  taskBlock: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  taskBlockWide: {
-    flex: 1,
-  },
-  taskBlockRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  taskLabel: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-  },
-  letterRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  letter: {
-    fontWeight: 'bold',
-    color: APP_THEME.letterHighlightWarm,
   },
   board: {
     flexShrink: 0,
