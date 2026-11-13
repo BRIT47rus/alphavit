@@ -124,6 +124,14 @@ export const GAMES: GameEntry[] = [
     route: '/spot-it',
     logo: require('../../assets/images/logos/spot.webp'),
   },
+  {
+    // Логотипа пока нет (владелец даст draw-letter.webp) — эмодзи-фолбэк
+    id: 'draw-letter',
+    title: 'Нарисуй букву',
+    emoji: '✏️',
+    color: APP_THEME.accentPink,
+    route: '/draw-letter',
+  },
 ];
 
 // ─── Категории игр ──────────────────────────────────────
@@ -146,7 +154,7 @@ export type MenuEntry = {
 };
 
 export const GAME_CATEGORIES: CategoryDef[] = [
-  { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'trace-letter', 'spot-it'] },
+  { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'trace-letter', 'spot-it', 'draw-letter'] },
   { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'mosaic', 'memory', 'snake'] },
   { emoji: '📖', label: 'Читаем', gameIds: ['build-word', 'build-sentence', 'zaitsev-cubes'] },
 ];
@@ -195,6 +203,7 @@ export const GAME_VOICE_KEY: Record<string, string> = {
   mosaic: 'mozayka',
   'zaitsev-cubes': 'kubikizayceva', // записи нет — тишина (см. отчёт)
   'spot-it': 'naydiipokazhi', // записи нет — тишина + reportMissingVoice
+  'draw-letter': 'narisuybukvu', // записи нет — тишина + reportMissingVoice
 };
 
 // ─── Маппинг рекордов для игр ───────────────────────────
@@ -213,6 +222,7 @@ export const BEST_SCORE_KEY: Record<string, keyof BestScores> = {
   mosaic: 'mosaicWords',
   'zaitsev-cubes': 'zaitsevWords',
   'spot-it': 'spotItRounds',
+  'draw-letter': 'drawLetters',
 };
 
 // ─── Подсказки доступности ──────────────────────────────
@@ -230,4 +240,5 @@ export const GAME_HINTS: Record<string, string> = {
   mosaic: 'Собери картинку из кусочков',
   'zaitsev-cubes': 'Собери слово из кубиков-слогов',
   'spot-it': 'Найди все предметы на букву',
+  'draw-letter': 'Обведи букву и увидишь сюрприз',
 };

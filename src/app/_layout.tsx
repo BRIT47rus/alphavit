@@ -70,6 +70,7 @@ const GAMEPLAY_ROUTES = new Set([
   'mosaic',
   'zaitsev-cubes',
   'spot-it',
+  'draw-letter',
 ]);
 
 /**
@@ -274,6 +275,7 @@ export default function RootLayout() {
               <Stack.Screen name="trophies" />
               <Stack.Screen name="parents" />
               <Stack.Screen name="spot-it" />
+              <Stack.Screen name="draw-letter" />
             </Stack>
           )
         ) : null}
