@@ -125,13 +125,17 @@ function BubbleView({ bubble, fontSize, sleepy, onActivate, reduceMotion = false
       pulse.value = 1;
       return;
     }
-    pulse.value = withRepeat(
-      withSequence(
-        withTiming(1.08, { duration: 650, easing: Easing.inOut(Easing.ease) }),
-        withTiming(1, { duration: 650, easing: Easing.inOut(Easing.ease) }),
+    // Мягкий ритм: 1 ↔ 1.04, период 1 с, старт после появления шарика
+    pulse.value = withDelay(
+      400,
+      withRepeat(
+        withSequence(
+          withTiming(1.04, { duration: 500, easing: Easing.inOut(Easing.ease) }),
+          withTiming(1, { duration: 500, easing: Easing.inOut(Easing.ease) }),
+        ),
+        -1,
+        false,
       ),
-      -1,
-      true,
     );
     return () => cancelAnimation(pulse);
   }, [bubble.isTarget, bubble.isPopping, bubble.isInflating, reduceMotion, pulse]);
