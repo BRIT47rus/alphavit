@@ -205,11 +205,12 @@ export default function DrawLetterScreen() {
   const gap = r.s(r.isSmall ? 8 : 12);
   const leftW = wide ? r.s(r.isSmall ? 140 : 170) : 0;
   const nextH = r.s(r.isSmall ? 44 : 52);
-  const availW = wide ? r.width - paddingH * 2 - leftW - gap : r.width - paddingH * 2;
+  // Слева и справа от холста — одинаковые колонки: холст центрирован, а не сдвинут
+  const availW = wide ? r.width - paddingH * 2 - (leftW + gap) * 2 : r.width - paddingH * 2;
   const availH = wide
     ? r.height - topBarH - vPad * 2
     : r.height - topBarH - nextH - vPad * 3;
-  const boardSize = Math.floor(Math.max(160, Math.min(availW, availH, r.isWeb ? 720 : 1000)));
+  const boardSize = Math.floor(Math.max(160, Math.min(availW, availH, 1000)));
 
   const scoreBoxMinW = r.s(r.isSmall ? 60 : 75);
   const scoreValueSize = r.s(r.isSmall ? 17 : 21);
@@ -335,6 +336,7 @@ export default function DrawLetterScreen() {
               <View style={{ minHeight: nextH, justifyContent: 'center' }}>{nextButton}</View>
             </View>
             {board}
+            <View style={{ width: leftW, flexShrink: 0 }} />
           </View>
         ) : (
           <View style={[styles.bodyColumn, { paddingHorizontal: paddingH, paddingBottom: vPad, gap: vPad }]}>
