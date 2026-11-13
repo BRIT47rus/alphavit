@@ -1,7 +1,7 @@
 /**
  * «Оживление» буквы (draw-letter): предмет на ту же букву появляется в центре
- * холста (fade-in + пружинный scale 0.5 → 1.2 → 1), рядом — CelebrateIcon и
- * 10 частиц из центра (600 мс). Букву уводит LetterTrace (revealed=true).
+ * холста (fade-in + пружинный scale 0.5 → 1.2 → 1), в правом верхнем углу — маскот
+ * (поза happy), и 10 частиц из центра (600 мс). Букву уводит LetterTrace (revealed=true).
  * onDone — через doneInMs (конец озвучки «Молодец! Б — Бабочка!» + буфер).
  */
 import React, { useEffect, useRef } from 'react';
@@ -15,7 +15,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { Image } from 'expo-image';
-import CelebrateIcon from '../CelebrateIcon';
+import Mascot from '../Mascot';
 import { APP_THEME } from '../../utils/theme';
 
 const SPARK_EMOJI = ['✨', '⭐', '🌟', '💫', '🎉'];
@@ -93,8 +93,12 @@ export default function TransformationOverlay({
         </Text>
       </Animated.View>
 
-      <View style={{ position: 'absolute', right: size * 0.06, top: size * 0.06 }}>
-        <CelebrateIcon kind="popper" size={size * 0.2} reduceMotion={reduceMotion} animate="pop" />
+      <View
+        pointerEvents="none"
+        accessible={false}
+        style={{ position: 'absolute', right: size * 0.06, top: size * 0.06 }}
+      >
+        <Mascot pose="happy" size={size * 0.2} reduceMotion={reduceMotion} />
       </View>
 
       {!reduceMotion &&
