@@ -37,7 +37,9 @@ import BubbleView from '../components/bubbles/BubbleView';
 import WeatherLayer from '../components/bubbles/WeatherLayer';
 import EffectsLayer, {
   type Bolt,
+  type Flash,
   type FlyEmoji,
+  type GlowRing,
   type PopEffect,
   type Ring,
   type Shard,
@@ -46,6 +48,7 @@ import OverlayPanel from '../components/bubbles/OverlayPanel';
 import CollectionModal from '../components/bubbles/CollectionModal';
 import ReAnimated, {
   cancelAnimation,
+  useAnimatedStyle,
   useSharedValue,
   withDelay,
   withSequence,
@@ -165,6 +168,8 @@ export default function BubblesScreen() {
   const [popEffects, setPopEffects] = useState<PopEffect[]>([]);
   const [flyEmojis, setFlyEmojis] = useState<FlyEmoji[]>([]);
   const [rings, setRings] = useState<Ring[]>([]);
+  const [glowRings, setGlowRings] = useState<GlowRing[]>([]);
+  const [flashes, setFlashes] = useState<Flash[]>([]);
   const [bolts, setBolts] = useState<Bolt[]>([]);
   const [shards, setShards] = useState<Shard[]>([]);
   const [comboText, setComboText] = useState('');
@@ -262,6 +267,26 @@ export default function BubblesScreen() {
   useEffect(() => {
     sizesRef.current = { screenW, fieldH };
   }, [screenW, fieldH]);
+
+  /** Пульс счётчика ✅ N/3 при каждом попадании */
+  const counterPulse = useSharedValue(1);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      counterPulse.value = 1;
+      return;
+    }
+    cancelAnimation(counterPulse);
+    counterPulse.value = 1;
+    counterPulse.value = withSequence(
+      withTiming(1.25, { duration: 110 }),
+      withTiming(1, { duration: 110 }),
+    );
+  }, [targetHits, counterPulse, reduceMotion]);
+
+  const counterPulseStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: counterPulse.value }],
+  }));
 
   useEffect(() => {
     spawnConfigRef.current = {
@@ -445,18 +470,30 @@ export default function BubblesScreen() {
     schedule(() => setShards((prev) => prev.filter((s) => s.id !== id)), 500);
   }, [schedule, reduceMotion]);
 
+  const addFlash = useCallback((x: number, y: number, color: string, size = 24) => {
+    if (reduceMotion) return;
+    const id = nextUid();
+    setFlashes((prev) => [...prev, { id, x, y, color, size }]);
+    // Удаляем после завершения анимации (160ms в FlashItem)
+    schedule(() => setFlashes((prev) => prev.filter((f) => f.id !== id)), 210);
+  }, [schedule, reduceMotion]);
+
   /** Шарик лопает с осколками и убирается с поля (раунд не перезапускается) */
   const popAndRemoveBubble = useCallback(
     (bubble: Bubble) => {
-      bubble.isPopping = true;
+      // Иммутабельная копия, чтобы React.memo BubbleView увидел изменение
+      const popping = { ...bubble, isPopping: true };
+      bubblesRef.current = bubblesRef.current.map((b) => (b.id === bubble.id ? popping : b));
+      setBubbleList(bubblesRef.current);
       addShards(bubble.x + bubble.size / 2, bubble.y + bubble.size / 2, bubble.color);
+      addFlash(bubble.x + bubble.size / 2, bubble.y + bubble.size / 2, bubble.color, bubble.size * 0.55);
       // Анимация исчезновения выполняется внутри BubbleView через Reanimated
       schedule(() => {
         bubblesRef.current = bubblesRef.current.filter((b) => b.id !== bubble.id);
         setBubbleList((prev) => prev.filter((b) => b.id !== bubble.id));
       }, 240);
     },
-    [addShards, schedule],
+    [addShards, addFlash, schedule],
   );
 
   // ─── КОЛЛЕКЦИЯ ЭМОДЗИ ─────────────────────────────────
@@ -514,6 +551,14 @@ export default function BubblesScreen() {
     setRings((prev) => [...prev, { id, x, y, color }]);
     // Удаляем после завершения анимации (550ms в RingItem)
     schedule(() => setRings((prev) => prev.filter((rr) => rr.id !== id)), 600);
+  }, [schedule, reduceMotion]);
+
+  const addGlowRing = useCallback((x: number, y: number, color: string, size = 50) => {
+    if (reduceMotion) return;
+    const id = nextUid();
+    setGlowRings((prev) => [...prev, { id, x, y, color, size }]);
+    // Удаляем после завершения анимации (380ms в GlowRingItem)
+    schedule(() => setGlowRings((prev) => prev.filter((gr) => gr.id !== id)), 430);
   }, [schedule, reduceMotion]);
 
   // ─── ПОГОДА ───────────────────────────────────────────
@@ -693,12 +738,10 @@ export default function BubblesScreen() {
       addFlyEmoji(cx, cy, big.letter, entry.emoji);
       // isInflating остаётся true: popStyle сжимает большой шарик в ноль
       // (итоговый scale = winScale × popScale → 0), остальные — обычные
-      big.isPopping = true;
-      for (const b of bubblesRef.current) {
-        if (b.id === big.id || b.isPopping) continue;
-        b.isPopping = true;
-      }
-      setBubbleList([...bubblesRef.current]);
+      bubblesRef.current = bubblesRef.current.map((b) =>
+        b.id === big.id || !b.isPopping ? { ...b, isPopping: true } : b,
+      );
+      setBubbleList(bubblesRef.current);
       schedule(() => {
         bubblesRef.current = [];
         setBubbleList([]);
@@ -738,13 +781,17 @@ export default function BubblesScreen() {
       animateWeather(null);
       const sw = sizesRef.current.screenW;
       const fh = sizesRef.current.fieldH;
-      bubble.isInflating = true;
-      bubble.inflate = {
-        scale: (Math.min(sw, fh) * 0.9) / bubble.size,
-        dx: sw / 2 - (bubble.x + bubble.size / 2),
-        dy: fh / 2 - (bubble.y + bubble.size / 2),
+      const inflating = {
+        ...bubble,
+        isInflating: true,
+        inflate: {
+          scale: (Math.min(sw, fh) * 0.9) / bubble.size,
+          dx: sw / 2 - (bubble.x + bubble.size / 2),
+          dy: fh / 2 - (bubble.y + bubble.size / 2),
+        },
       };
-      setBubbleList([...bubblesRef.current]);
+      bubblesRef.current = bubblesRef.current.map((b) => (b.id === bubble.id ? inflating : b));
+      setBubbleList(bubblesRef.current);
       schedule(
         () => {
           // Склейка «Буква» + имя буквы; handle.totalMs — конец записи
@@ -760,6 +807,27 @@ export default function BubblesScreen() {
     [schedule, showComboText, animateWeather, popAllVictory, reduceMotion],
   );
 
+  /**
+   * Общий финиш целевого шарика из спец-шариков (бонус/молния): если это
+   * последний цель-шарик раунда — запускаем праздник, иначе обычный хит.
+   * Возвращает true, если запущен праздник (вызывающий должен остановиться).
+   */
+  const handleSpecialTargetHit = useCallback(
+    (bubble: Bubble, points: number) => {
+      if (transitioningRef.current) return false;
+      const next = targetHitsRef.current + 1;
+      if (next >= TARGET_HITS_PER_LETTER) {
+        scoreRef.current += points;
+        persistBest(scoreRef.current);
+        startVictory(bubble);
+        return true;
+      }
+      registerTargetHit();
+      return false;
+    },
+    [registerTargetHit, startVictory],
+  );
+
   const handleBubblePress = useCallback(
     (bubble: Bubble) => {
       if (bubble.isPopping || transitioningRef.current) return;
@@ -770,6 +838,7 @@ export default function BubblesScreen() {
         setScore((s) => Math.max(0, s - 1));
         setCombo(0);
         addPopEffect(bubble.x + bubble.size / 2, bubble.y + bubble.size / 2, APP_THEME.danger, '💥');
+        addGlowRing(bubble.x + bubble.size / 2, bubble.y + bubble.size / 2, APP_THEME.danger, 44);
         popAndRemoveBubble(bubble);
         return;
       }
@@ -786,6 +855,7 @@ export default function BubblesScreen() {
         addPopEffect(cx, cy, APP_THEME.accentGold, '💥');
         addPopEffect(cx - 30, cy - 20, APP_THEME.accentGold, '🌟');
         addPopEffect(cx + 28, cy + 16, APP_THEME.accentOrange, '✨');
+        addGlowRing(cx, cy, APP_THEME.accentGold, 70);
         const bs = spawnConfigRef.current.spawnSize;
         for (const b of [...bubblesRef.current]) {
           if (b.isPopping) continue;
@@ -794,15 +864,18 @@ export default function BubblesScreen() {
           const d = Math.hypot(dx, dy) || 1;
           if (d < bs * 0.5) {
             // Ближние шарики лопаются
-            popAndRemoveBubble(b);
-            addPopEffect(b.x + b.size / 2, b.y + b.size / 2, APP_THEME.accentGold, '💥');
             if (b.isTarget && b.letter === targetRef.current) {
               const fx = b.x + b.size / 2;
               const fy = b.y + b.size / 2;
               const fl = b.letter;
               const entry = pickWord(fl);
               schedule(() => addFlyEmoji(fx, fy, fl, entry.emoji), 250);
-              registerTargetHit();
+              if (handleSpecialTargetHit(b, 1)) return;
+              popAndRemoveBubble(b);
+              addPopEffect(b.x + b.size / 2, b.y + b.size / 2, APP_THEME.accentGold, '💥');
+            } else {
+              popAndRemoveBubble(b);
+              addPopEffect(b.x + b.size / 2, b.y + b.size / 2, APP_THEME.accentGold, '💥');
             }
           } else if (d < bs * 2.5) {
             // Дальние шарики отбрасываются волной
@@ -827,6 +900,7 @@ export default function BubblesScreen() {
         popAndRemoveBubble(bubble);
         addPopEffect(cx, startY, APP_THEME.accentAmber, '⚡');
         addRing(cx, startY, APP_THEME.accentAmber);
+        addGlowRing(cx, startY, APP_THEME.accentAmber, 60);
         const boltId = nextUid();
         setBolts((prev) => [...prev, { id: boltId, x: cx, startY }]);
         // Логика поражения шариков после падения молнии (260ms в BoltItem)
@@ -836,15 +910,18 @@ export default function BubblesScreen() {
             if (b.isPopping) continue;
             const bx = b.x + b.size / 2;
             if (Math.abs(bx - cx) < Math.max(44, b.size * 0.7) && b.y + b.size / 2 > startY) {
-              popAndRemoveBubble(b);
-              addPopEffect(b.x + b.size / 2, b.y + b.size / 2, APP_THEME.accentGold, '💥');
               if (b.isTarget && b.letter === targetRef.current) {
                 const fx = b.x + b.size / 2;
                 const fy = b.y + b.size / 2;
                 const fl = b.letter;
                 const entry = pickWord(fl);
                 schedule(() => addFlyEmoji(fx, fy, fl, entry.emoji), 250);
-                registerTargetHit();
+                if (handleSpecialTargetHit(b, 1)) return;
+                popAndRemoveBubble(b);
+                addPopEffect(b.x + b.size / 2, b.y + b.size / 2, APP_THEME.accentGold, '💥');
+              } else {
+                popAndRemoveBubble(b);
+                addPopEffect(b.x + b.size / 2, b.y + b.size / 2, APP_THEME.accentGold, '💥');
               }
             }
           }
@@ -886,6 +963,7 @@ export default function BubblesScreen() {
         popAndRemoveBubble(bubble);
         const cx = bubble.x + bubble.size / 2;
         const cy = bubble.y + bubble.size / 2;
+        addGlowRing(cx, cy, APP_THEME.accentPink, 72);
         const confetti = ['🎉', '🎊', '✨', '💖', '🌈', '⭐'];
         confetti.forEach((emoji) => {
           addPopEffect(
@@ -945,6 +1023,7 @@ export default function BubblesScreen() {
         else if (newCombo === 10) showComboText('Невероятно! 👑');
 
         addPopEffect(bubble.x + bubble.size / 2, bubble.y + bubble.size / 2, APP_THEME.accentGreen, '✨');
+        addGlowRing(bubble.x + bubble.size / 2, bubble.y + bubble.size / 2, bubble.color, 52);
         popAndRemoveBubble(bubble);
         const flyX = bubble.x + bubble.size / 2;
         const flyY = bubble.y + bubble.size / 2;
@@ -956,16 +1035,19 @@ export default function BubblesScreen() {
         playSfx('wrong');
         setCombo(0);
         addPopEffect(bubble.x + bubble.size / 2, bubble.y + bubble.size / 2, APP_THEME.danger, '💥');
+        addGlowRing(bubble.x + bubble.size / 2, bubble.y + bubble.size / 2, APP_THEME.danger, 44);
       }
     },
     [
       addPopEffect,
+      addGlowRing,
       showComboText,
       popAndRemoveBubble,
       addFlyEmoji,
       addRing,
       animateWeather,
       registerTargetHit,
+      handleSpecialTargetHit,
       startVictory,
       schedule,
       pickWord,
@@ -987,6 +1069,8 @@ export default function BubblesScreen() {
       setPopEffects([]);
       setFlyEmojis([]);
       setRings([]);
+      setGlowRings([]);
+      setFlashes([]);
       setBolts([]);
       setShards([]);
       setComboText('');
@@ -1219,7 +1303,9 @@ export default function BubblesScreen() {
       <SafeAreaView style={styles.safeArea}>
         {/* ВЕРХНЯЯ ПАНЕЛЬ */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
-          <BackButton />
+          <View style={styles.backWrap}>
+            <BackButton />
+          </View>
           <View style={styles.spacer} />
           <TouchableOpacity
             onPress={pauseGame}
@@ -1249,12 +1335,12 @@ export default function BubblesScreen() {
                 {target}
               </Text>
             </View>
-            <Text
-              style={[styles.headerCounter, { fontSize: r.s(r.isSmall ? 14 : 18) }]}
+            <ReAnimated.Text
+              style={[styles.headerCounter, { fontSize: r.s(r.isSmall ? 14 : 18) }, counterPulseStyle]}
               accessible={false}
             >
               ✅ {targetHits}/{TARGET_HITS_PER_LETTER}
-            </Text>
+            </ReAnimated.Text>
           </View>
         </View>
 
@@ -1280,6 +1366,8 @@ export default function BubblesScreen() {
             popEffects={popEffects}
             flyEmojis={flyEmojis}
             rings={rings}
+            glowRings={glowRings}
+            flashes={flashes}
             bolts={bolts}
             shards={shards}
             comboText={comboText}
@@ -1371,6 +1459,7 @@ export default function BubblesScreen() {
 const styles = StyleSheet.create({
   safeArea: { ...SCREEN_STYLES.safeArea },
   topBar: { ...SCREEN_STYLES.topBar, justifyContent: 'space-between' },
+  backWrap: { zIndex: 2 },
   spacer: { flex: 1 },
 
   hudBtn: {
@@ -1405,7 +1494,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 10,
     paddingVertical: 2,
-    ...SIZES.shadowSm,
   },
   headerLetter: { color: APP_THEME.surface, fontWeight: 'bold' },
   headerCounter: { color: APP_THEME.textPrimary, fontWeight: '600' },

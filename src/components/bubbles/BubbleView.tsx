@@ -117,6 +117,29 @@ function BubbleView({ bubble, fontSize, sleepy, onActivate, reduceMotion = false
     height: interpolate(blink.value, [0, 1], [eyeOpen, 2]),
   }));
 
+  // Пульс целевого шарика: помогает ребёнку найти нужную букву
+  const pulse = useSharedValue(1);
+
+  useEffect(() => {
+    if (!bubble.isTarget || bubble.isPopping || bubble.isInflating || reduceMotion) {
+      pulse.value = 1;
+      return;
+    }
+    pulse.value = withRepeat(
+      withSequence(
+        withTiming(1.08, { duration: 650, easing: Easing.inOut(Easing.ease) }),
+        withTiming(1, { duration: 650, easing: Easing.inOut(Easing.ease) }),
+      ),
+      -1,
+      true,
+    );
+    return () => cancelAnimation(pulse);
+  }, [bubble.isTarget, bubble.isPopping, bubble.isInflating, reduceMotion, pulse]);
+
+  const pulseStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: pulse.value }],
+  }));
+
   // Анимация исчезновения при лопании шарика.
   // «Уменьшить движение» — исчезновение мгновенное (эффекты лопания глушатся
   // и в EffectsLayer); надувающийся шарик праздника сжимается в ноль.
@@ -184,6 +207,7 @@ function BubbleView({ bubble, fontSize, sleepy, onActivate, reduceMotion = false
     >
       <ReAnimated.View style={winStyle}>
         <ReAnimated.View style={[enterStyle, popStyle]}>
+        <ReAnimated.View style={pulseStyle}>
         <View
           style={[
             styles.body,
@@ -223,6 +247,7 @@ function BubbleView({ bubble, fontSize, sleepy, onActivate, reduceMotion = false
           </Text>
         )}
         </View>
+        </ReAnimated.View>
         </ReAnimated.View>
       </ReAnimated.View>
     </Animated.View>

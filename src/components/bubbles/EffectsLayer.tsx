@@ -34,6 +34,22 @@ export type Ring = {
   color: string;
 };
 
+export type GlowRing = {
+  id: number;
+  x: number;
+  y: number;
+  color: string;
+  size?: number;
+};
+
+export type Flash = {
+  id: number;
+  x: number;
+  y: number;
+  color: string;
+  size?: number;
+};
+
 export type Bolt = {
   id: number;
   x: number;
@@ -53,6 +69,8 @@ type Props = {
   popEffects: PopEffect[];
   flyEmojis: FlyEmoji[];
   rings: Ring[];
+  glowRings: GlowRing[];
+  flashes: Flash[];
   bolts: Bolt[];
   shards: Shard[];
   comboText: string;
@@ -128,6 +146,72 @@ function RingItem({ ring, s }: { ring: Ring; s: (n: number) => number }) {
       style={[
         styles.shockRing,
         { left: ring.x - s(45), top: ring.y - s(45), borderColor: ring.color },
+        style,
+      ]}
+      pointerEvents="none"
+    />
+  );
+}
+
+function GlowRingItem({ ring, s }: { ring: GlowRing; s: (n: number) => number }) {
+  const progress = useSharedValue(0);
+
+  useEffect(() => {
+    progress.value = withTiming(1, { duration: 380, easing: Easing.out(Easing.cubic) });
+  }, [progress]);
+
+  const style = useAnimatedStyle(() => ({
+    transform: [{ scale: progress.value * 1 + 0.5 }],
+    opacity: (1 - progress.value) * 0.85,
+  }));
+
+  const size = s(ring.size ?? 50);
+
+  return (
+    <ReAnimated.View
+      style={[
+        styles.glowRing,
+        {
+          left: ring.x - size / 2,
+          top: ring.y - size / 2,
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          borderColor: ring.color,
+        },
+        style,
+      ]}
+      pointerEvents="none"
+    />
+  );
+}
+
+function FlashItem({ flash, s }: { flash: Flash; s: (n: number) => number }) {
+  const progress = useSharedValue(0);
+
+  useEffect(() => {
+    progress.value = withTiming(1, { duration: 160, easing: Easing.out(Easing.quad) });
+  }, [progress]);
+
+  const style = useAnimatedStyle(() => ({
+    opacity: (1 - progress.value) * 0.75,
+    transform: [{ scale: progress.value * 1.1 + 0.25 }],
+  }));
+
+  const size = s(flash.size ?? 24);
+
+  return (
+    <ReAnimated.View
+      style={[
+        styles.flash,
+        {
+          left: flash.x - size / 2,
+          top: flash.y - size / 2,
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: flash.color,
+        },
         style,
       ]}
       pointerEvents="none"
@@ -285,6 +369,8 @@ export default function EffectsLayer({
   popEffects,
   flyEmojis,
   rings,
+  glowRings,
+  flashes,
   bolts,
   shards,
   comboText,
@@ -317,6 +403,14 @@ export default function EffectsLayer({
 
       {rings.map((rr) => (
         <RingItem key={rr.id} ring={rr} s={s} />
+      ))}
+
+      {glowRings.map((gr) => (
+        <GlowRingItem key={gr.id} ring={gr} s={s} />
+      ))}
+
+      {flashes.map((f) => (
+        <FlashItem key={f.id} flash={f} s={s} />
       ))}
 
       {bolts.map((bo) => (
@@ -367,6 +461,13 @@ const styles = StyleSheet.create({
     height: 90,
     borderRadius: 45,
     borderWidth: 4,
+  },
+  glowRing: {
+    position: 'absolute',
+    borderWidth: 3,
+  },
+  flash: {
+    position: 'absolute',
   },
   boltBeam: {
     position: 'absolute',
