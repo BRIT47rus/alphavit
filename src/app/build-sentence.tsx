@@ -498,12 +498,13 @@ export default function BuildSentenceScreen() {
       else comboRef.current = 0;
       const combo = comboRef.current;
       let bonusStars = 0;
+      // Ребаланс звёзд (2026-11-13): комбо ×3 — без звезды (бейдж остаётся
+      // похвалой серии), ×5 — +1 ⭐ (было +2). Предложение (+1) и золотое
+      // (+2) — не тронуты: награда-момент победы.
       if (combo === 3) {
-        bonusStars = 1;
         setComboBadge({ text: '🔥 ×3' });
-        playSfx('star');
       } else if (combo === 5) {
-        bonusStars = 2;
+        bonusStars = 1;
         setComboBadge({ text: '🔥 ×5' });
         playSfx('star');
       } else {
