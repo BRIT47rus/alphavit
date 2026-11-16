@@ -4,7 +4,7 @@ import TestRenderer from 'react-test-renderer';
 
 // Reanimated 4 в jest не заводится — ручной мок (проверяем разметку, не анимации)
 jest.mock('react-native-reanimated', () => {
-  const React = require('react');
+  const React = jest.requireActual('react');
   const RN = jest.requireActual('react-native');
   const makeAnimated = (Comp: React.ComponentType<unknown>) =>
     React.forwardRef(function AnimatedPass(props: Record<string, unknown>, ref: React.Ref<unknown>) {
@@ -31,13 +31,15 @@ jest.mock('react-native-reanimated', () => {
 
 // expo-linear-gradient в jest — маркерный View, чтобы считать градиенты
 jest.mock('expo-linear-gradient', () => {
-  const React = require('react');
+  const React = jest.requireActual('react');
   const RN = jest.requireActual('react-native');
   const LinearGradient = (props: Record<string, unknown>) =>
     React.createElement(RN.View, { ...props, testID: 'disco-gradient' });
   return { __esModule: true, LinearGradient };
 });
 
+// jest.mock обязан стоять до импорта компонента (hoisting)
+// eslint-disable-next-line import/first
 import WordWinDisco from './WordWinDisco';
 
 const bounds = { width: 568, height: 320 };
@@ -82,3 +84,5 @@ describe('WordWinDisco (волна v2, блок C)', () => {
     expect(layers.length).toBeGreaterThan(0);
   });
 });
+
+

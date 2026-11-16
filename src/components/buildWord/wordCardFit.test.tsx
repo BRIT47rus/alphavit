@@ -5,7 +5,7 @@ import TestRenderer from 'react-test-renderer';
 // Reanimated 4 в jest не заводится (нативный worklets-модуль) — ручной мок,
 // тот же паттерн, что в wordWinBurst.test.tsx (проверяем разметку, не анимации).
 jest.mock('react-native-reanimated', () => {
-  const React = require('react');
+  const React = jest.requireActual('react');
   const RN = jest.requireActual('react-native');
   const makeAnimated = (Comp: React.ComponentType<unknown>) =>
     React.forwardRef(function AnimatedPass(props: Record<string, unknown>, ref: React.Ref<unknown>) {
@@ -39,7 +39,10 @@ jest.mock('expo-asset', () => ({ Asset: { fromModule: () => ({}) } }));
 // AnimatedWord гоняет RN Animated-таймеры после teardown — в этом тесте он не нужен
 jest.mock('../study/AnimatedWord', () => ({ __esModule: true, default: () => null }));
 
+// jest.mock обязан стоять до импорта компонента (hoisting); import/first ругается намеренно
+// eslint-disable-next-line import/first
 import WordCard, { reservedEmojiBox, WIN_STATIC_SCALE } from './WordCard';
+// eslint-disable-next-line import/first
 import type { BuildWord } from '../../data/buildWords';
 
 const word: BuildWord = {
@@ -95,3 +98,5 @@ describe('резервный контейнер картинки (волна v2,
     expect(reserveBox).toBeDefined();
   });
 });
+
+

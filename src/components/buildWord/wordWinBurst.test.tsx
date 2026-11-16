@@ -89,3 +89,4 @@ describe('WordWinBurst', () => {
     expect(tree.toJSON()).toBeNull();
   });
 });
+

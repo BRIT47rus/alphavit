@@ -56,8 +56,7 @@ function StaticGlow({ onDone }: { onDone?: () => void }) {
       cancelAnimation(fade);
       clearTimeout(t);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fade]);
+  }, [fade, onDone]);
   const style = useAnimatedStyle(() => ({ opacity: fade.value }));
   return (
     <Reanimated.View pointerEvents="none" style={[StyleSheet.absoluteFill, style]}>
@@ -84,6 +83,8 @@ export default function WordWinDisco({
   reduceMotion: boolean;
   onDone?: () => void;
 }) {
+  // Хуки — до условного возврата (rules-of-hooks); reduceMotion ниже меняет
+  // только разметку, не порядок хуков
   const layerOpacity = useSharedValue(0);
   const spin = useSharedValue(0);
 
@@ -94,24 +95,19 @@ export default function WordWinDisco({
       withTiming(0, { duration: FADE_OUT_MS }),
     );
     return () => cancelAnimation(layerOpacity);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layerOpacity]);
 
   useEffect(() => {
     if (reduceMotion) return;
     spin.value = withTiming(360, { duration: SPIN_MS, easing: Easing.linear });
     return () => cancelAnimation(spin);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reduceMotion, spin]);
 
   useEffect(() => {
     if (!onDone) return undefined;
     const t = setTimeout(onDone, TOTAL_MS + 50);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onDone]);
-
-  if (reduceMotion) return <StaticGlow onDone={onDone} />;
 
   const side = Math.min(bounds.width, bounds.height);
   const orbit = side * ORBIT_FACTOR;
@@ -119,6 +115,8 @@ export default function WordWinDisco({
 
   const spinStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value}deg` }] }));
   const layerStyle = useAnimatedStyle(() => ({ opacity: layerOpacity.value }));
+
+  if (reduceMotion) return <StaticGlow onDone={onDone} />;
 
   return (
     <Reanimated.View
