@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../../utils/sharedStyles';
 
@@ -36,13 +36,80 @@ export const SNAKE_STYLES = StyleSheet.create({
   statText: {
     fontWeight: 'bold',
   },
-  shuffleButton: {
-    backgroundColor: APP_THEME.surface,
-    justifyContent: 'center',
+
+  // Шапка: две строки — верхняя (3 зоны) и кнопочный ряд по центру
+  headerContainer: {
+    width: '100%',
+  },
+  headerTopBar: {
+    ...SCREEN_STYLES.topBar,
+    flexDirection: 'row',
     alignItems: 'center',
-    marginLeft: SIZES.paddingXs,
+    justifyContent: 'space-between',
+  },
+  headerZone: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headerZoneLeft: {
+    justifyContent: 'flex-start',
+  },
+  headerZoneCenter: {
+    justifyContent: 'center',
+  },
+  headerZoneRight: {
+    justifyContent: 'flex-end',
+  },
+  headerButtonRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SIZES.paddingMd,
+    paddingVertical: SIZES.paddingSm,
+  },
+  headerButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: APP_THEME.surface,
+    borderRadius: SIZES.radiusMd,
+    paddingHorizontal: SIZES.paddingMd,
+    paddingVertical: SIZES.paddingSm,
+    gap: SIZES.paddingSm,
     ...SIZES.shadowSm,
   },
+  headerButtonCompact: {
+    paddingHorizontal: SIZES.paddingSm,
+    paddingVertical: SIZES.paddingXs,
+    borderRadius: SIZES.radiusSm,
+    gap: SIZES.paddingXs,
+  },
+  headerButtonPressed: {
+    transform: [{ scale: 0.95 }],
+  },
+  headerButtonDisabled: {
+    opacity: 0.5,
+  },
+  headerButtonIcon: {
+    fontSize: 18,
+  },
+  headerButtonText: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: APP_THEME.textPrimary,
+  },
+  headerButtonTextCompact: {
+    fontSize: 12,
+  },
+  headerButtonFocus: Platform.select({
+    web: {
+      outlineWidth: 2,
+      outlineColor: APP_THEME.accentBlue,
+      outlineStyle: 'solid',
+      outlineOffset: 2,
+    },
+  }) as unknown as Record<string, unknown>,
 
   // Холст
   boardArea: {

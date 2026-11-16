@@ -18,7 +18,6 @@ import { hasUserGesture } from '../utils/firstGesture';
 import ScreenBackground from '../components/ScreenBackground';
 import Confetti from '../components/study/Confetti'; // 2.5: общий конфетти из «Алфавита»
 import { FLY_STAR_SIZE, SNAKE_STYLES as styles } from '../components/snake/snakeStyles';
-import GameButtons from '../components/snake/GameButtons';
 import LightningCube from '../components/snake/LightningCube';
 import SnakeWinCard from '../components/snake/SnakeWinCard';
 import SnakeBonusModal from '../components/snake/SnakeBonusModal';
@@ -2560,6 +2559,9 @@ export default function SnakeScreen() {
           stars={stars}
           starChipRef={starChipRef}
           statFontSize={statFontSize}
+          onShuffle={handleShuffle}
+          onSkip={handleSkip}
+          buttonsDisabled={!!bonusModal}
         />
 
         {/* ─── Холст ─────────────────────────────────────── */}
@@ -2975,9 +2977,8 @@ export default function SnakeScreen() {
           )}
 
           {/* Зелёный блок управления — панель справа от холста (широкие экраны):
-              джойстик + игровые кнопки. Зона событий (молния) теперь слева.
-              На узких экранах панель не помещается (hasSideRoom = false) и
-              управление остаётся в шапке и в плавающем джойстике */}
+              только джойстик. Кнопки «Заново»/«Пропустить» переехали в шапку.
+              Зона событий (молния) — слева. */}
           {hasSideRoom && (
             <View
               style={[
@@ -3001,44 +3002,29 @@ export default function SnakeScreen() {
                   themeColor={APP_THEME.accentBlue}
                 />
               </View>
-
-              {/* Нижняя группа панели — только кнопки (44px) */}
-              <View style={[styles.controlPanelBottom, { gap: r.s(10) }]}>
-                <GameButtons size={r.s(44)} onShuffle={handleShuffle} onSkip={handleSkip} />
-              </View>
             </View>
           )}
         </View>
 
-        {/* На узких экранах — floating-колонка справа; кнопки прижаты к НИЗУ
-            правого края. Молния здесь только если не хватило места слева
-            (hasEventRoom = false). Джойстик сдвинут левее, чтобы соседствовать
-            с колонкой. */}
-        {!hasSideRoom && (
+        {/* На узких экранах — fallback молнии справа, если не хватило места слева.
+            Кнопки переехали в шапку. */}
+        {!hasSideRoom && !hasEventRoom && lightningCubeVisible && (
           <View
             style={{
               position: 'absolute',
               top: topBarH + r.s(30),
-              bottom: r.s(20),
               right: r.s(6),
-              justifyContent: 'flex-end',
-              alignItems: 'center',
-              gap: r.s(8),
               zIndex: 50,
             }}
           >
-            <GameButtons size={r.s(44)} onShuffle={handleShuffle} onSkip={handleSkip} />
-            {/* fallback: молния ⚡ — синий РОМБ, под кнопками в колонке */}
-            {!hasEventRoom && lightningCubeVisible && (
-              <LightningCube
-                size={r.s(52)}
-                diamond={r.s(38)}
-                radius={r.s(9)}
-                emojiSize={r.s(24)}
-                reduceMotion={reduceMotion}
-                onPress={handleLightningTap}
-              />
-            )}
+            <LightningCube
+              size={r.s(52)}
+              diamond={r.s(38)}
+              radius={r.s(9)}
+              emojiSize={r.s(24)}
+              reduceMotion={reduceMotion}
+              onPress={handleLightningTap}
+            />
           </View>
         )}
 
