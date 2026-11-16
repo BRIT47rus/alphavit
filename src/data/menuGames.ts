@@ -202,11 +202,14 @@ export const CATEGORY_VOICE_KEY: Record<string, string> = {
   Трофеи: 'trofei',
 };
 
-export const GAME_VOICE_KEY: Record<string, string> = {
+export const GAME_VOICE_KEY: Partial<Record<string, string>> = {
   study: 'alphavit',
   bubbles: 'shariki',
   match3: 'trivryad', // записи нет — тишина (см. отчёт menu-ux-signals)
-  game: 'naidibukvu',
+  // Волна game v2 (2026-11-16, блок C): объявление с карточки убрано —
+  // оно дублировало стартовое задание экрана (ребёнок слышал «Найди букву»
+  // с карточки и сразу «Найди букву + буква» в игре; замер CDP-пробой).
+  // Тап карточки: click + переход, задание озвучивает сам экран.
   'build-word': 'soberislovo',
   'build-sentence': 'soberipredlozhenie',
   'missing-letter': 'bukvapoteralas',

@@ -779,11 +779,16 @@ export default function HomeScreen() {
 
     // Название игры голосом (запись, 2026-11-09). Заблокированные не доходят
     // сюда — их озвучивает сама PremiumLockModal.
-    const voiceKey = GAME_VOICE_KEY[game.id] ?? game.id;
-    const durationMs = getActionAudioDuration(voiceKey);
-    void playActionSound(voiceKey).then((played) => {
-      if (!played) reportMissingVoice('action', voiceKey);
-    });
+    // Волна game v2 (2026-11-16): у игры без записи в GAME_VOICE_KEY голоса
+    // НЕТ вообще — раньше fallback на game.id давал тишину + DEV-репорт
+    // с бессмысленным ключом; теперь переход сразу.
+    const voiceKey = GAME_VOICE_KEY[game.id];
+    const durationMs = voiceKey ? getActionAudioDuration(voiceKey) : null;
+    if (voiceKey) {
+      void playActionSound(voiceKey).then((played) => {
+        if (!played) reportMissingVoice('action', voiceKey);
+      });
+    }
 
     // fade-out списка (вперёд = влево); reduceMotion — мгновенно
     if (!reduceMotion) {
