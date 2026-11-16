@@ -221,7 +221,7 @@ function WordCard({ word, runKey, emojiSize, font, celebrating, golden, winEmoji
             reduceMotion={reduceMotion}
           />
         )}
-        {/* Медаль и бейдж «🏆 +2 ⭐» убраны (волны 2026-11-16 D и v2 B):
+        {/* Медаль и бейдж золотого слова убраны (волны 2026-11-16 D и v2 B):
             особенность золотого слова показывает только пульсирующая рамка
             (goldBorderOverlay) */}
         {golden && !reduceMotion && (

@@ -130,8 +130,7 @@ export default function BuildWordScreen() {
   /** Слог в полёте — кнопка приглушена, слот ждёт приземления */
   const [flying, setFlying] = useState<{ id: number; text: string; color: string } | null>(null);
   const [slotPulseToken, setSlotPulseToken] = useState(0);
-  /** Бейджи праздника: золото (каждое 5-е слово) и серия 🔥 */
-  const [goldenBadge, setGoldenBadge] = useState(false);
+  /** Бейдж праздника: серия 🔥 (золотое слово — только рамка, волна v2 блок B) */
   const [comboBadge, setComboBadge] = useState<{ text: string } | null>(null);
   /** Праздник победы: эмодзи слова разлетаются из центра карточки (блок E) */
   const [winBurst, setWinBurst] = useState<{ origin: { x: number; y: number }; emojis: string[] } | null>(null);
@@ -198,25 +197,8 @@ export default function BuildWordScreen() {
   const flashOpacity = useSharedValue(0);
   const flashStyle = useAnimatedStyle(() => ({ opacity: flashOpacity.value }));
 
-  // Бейджи «🏆 +2 ⭐» и «🔥 ×N» — пружинное появление
-  const goldEnter = useSharedValue(0);
-  useEffect(() => {
-    if (!goldenBadge) {
-      goldEnter.value = 0;
-      return;
-    }
-    if (reduceMotion) {
-      goldEnter.value = 1;
-      return;
-    }
-    goldEnter.value = 0;
-    goldEnter.value = withSpring(1, { damping: 9, stiffness: 170 });
-  }, [goldenBadge, reduceMotion, goldEnter]);
-  const goldStyle = useAnimatedStyle(() => ({
-    opacity: goldEnter.value,
-    transform: [{ scale: goldEnter.value }],
-  }));
-
+  // Бейдж золотого слова над карточкой удалён (волна v2, блок B — решение
+  // владельца по §8.2 отчёта v1); бейдж серии «🔥 ×N» — пружинное появление
   const comboEnter = useSharedValue(0);
   useEffect(() => {
     if (!comboBadge) {
@@ -420,7 +402,6 @@ export default function BuildWordScreen() {
       flyingRef.current = false;
       setFlying(null);
       setWinBurst(null);
-      setGoldenBadge(false);
       setComboBadge(null);
       hadErrorRef.current = false;
       setMascotSad(false);
@@ -588,9 +569,9 @@ export default function BuildWordScreen() {
         }
         schedule(() => setComboBadge(null), 1500);
 
-        // Каждое 5-е слово — золотое: +2 ⭐ и бейдж «🏆 +2 ⭐»
+        // Каждое 5-е слово — золотое: двойная награда в storage (UI-бейджа
+        // больше нет — волна v2 блок B) и свой перезвон поверх win
         const isGolden = (wordIndexRef.current + 1) % 5 === 0;
-        setGoldenBadge(isGolden);
         if (isGolden) {
           // Золотое слово — свой перезвон поверх win (600 мс позже, чтобы
           // не сливаться с фанфарой; файл появился 2026-10-30).
@@ -983,7 +964,7 @@ export default function BuildWordScreen() {
         : hintSyllableId !== null
           ? 'hint'
           : 'idle';
-  // Каждое 5-е слово — золотое (+2 ⭐ и бейдж)
+  // Каждое 5-е слово — золотое (двойная награда; бейдж убран — v2 блок B)
   const isGolden = (wordIndex + 1) % 5 === 0;
   // Обводка следующего слота — цветом правильного слога (2.7)
   const nextCorrect = nextEmpty === -1 ? null : round.shuffled.find((s) => !s.used && s.originalIndex === nextEmpty) ?? null;
@@ -1100,14 +1081,6 @@ export default function BuildWordScreen() {
                   cardRef.current = el;
                 }}
               />
-              {/* Бейдж «золотого» слова — над карточкой (движется вместе с ней) */}
-              {goldenBadge && (
-                <View pointerEvents="none" style={styles.goldBadgeRow}>
-                  <Reanimated.View style={[styles.goldBadge, goldStyle]}>
-                    <Text style={styles.goldBadgeText}>🏆 +2 ⭐</Text>
-                  </Reanimated.View>
-                </View>
-              )}
             </View>
 
             {/* «🎵 Стих» сверху, «Далее ➡» снизу (в узком варианте — в ряд) — только на празднике */}
@@ -1371,28 +1344,9 @@ const styles = StyleSheet.create({
     // Тёмный текст на accentGreen: 6.28:1 (белый давал 2.01:1 — ниже AA)
     color: APP_THEME.textDark,
   },
-  // wordCard / wordCardGolden / emojiScaleAnchor / goldBorderOverlay —
-  // src/components/buildWord/WordCard.tsx (медаль goldTrophy удалена, блок D)
-  goldBadgeRow: {
-    position: 'absolute',
-    top: -30, // над карточкой: бейдж привязан к карточке, а не к области экрана
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-  },
-  goldBadge: {
-    backgroundColor: APP_THEME.goldBright,
-    borderRadius: SIZES.radiusRound,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    boxShadow: [{ offsetX: 0, offsetY: 3, blurRadius: 8, color: APP_THEME.shadowGoldColor }],
-  },
-  goldBadgeText: {
-    fontWeight: 'bold',
-    fontSize: 14,
-    // Белый на золоте — 1.63:1; тёмный — 7.75:1
-    color: APP_THEME.textDark,
-  },
+  // wordCard / wordCardGolden / emojiBox / emojiScaleAnchor / goldBorderOverlay —
+  // src/components/buildWord/WordCard.tsx (медаль и бейдж золотого слова
+  // удалены — волна 2026-11-16 блок D и волна v2 блок B)
 
   slotsRow: {
     flexDirection: 'row',
