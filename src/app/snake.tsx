@@ -15,9 +15,10 @@
  */
 import { Speech } from '../utils/speech';
 import { hasUserGesture } from '../utils/firstGesture';
-import { LinearGradient } from 'expo-linear-gradient';
 import ScreenBackground from '../components/ScreenBackground';
 import Confetti from '../components/study/Confetti'; // 2.5: общий конфетти из «Алфавита»
+import { MENU_DECOR } from '../utils/menuDecor';
+import { pickVariant } from '../utils/pickVariant';
 import { SNAKE_STYLES as styles } from '../components/snake/snakeStyles';
 import LightningCube from '../components/snake/LightningCube';
 import EventPanelPlaceholder from '../components/snake/EventPanelPlaceholder';
@@ -409,6 +410,9 @@ export default function SnakeScreen() {
   const [hearts, setHearts] = useState<{ id: number; pos: PixelPoint }[]>([]); // 5.1: сердечки
   const [eventCubes, setEventCubes] = useState<EventCube[]>([]); // Этап 3: кубики
   const [gulpEpoch, setGulpEpoch] = useState(0); // 2026-11-12: «глоток» головы при еде
+  // Волна v2 (C): декор белого холста — облачко из MENU_DECOR, выбирается
+  // раз при монтировании (паттерн BackgroundDecor), слой статичный
+  const [boardDecor] = useState<number>(() => pickVariant(MENU_DECOR.cloud));
 
   // Этап 3 (зеркала для логики — правило AGENTS): кубики, буст скорости
   // и счётчик букв под «двойные звёзды»
@@ -2542,23 +2546,20 @@ export default function SnakeScreen() {
             accessibilityRole="none"
             accessibilityLabel={`Холст игры. Змейка собирает слово ${targetWord.word}. Нужная буква — ${currentTargetChar}. Уже в змейке: ${lettersInSnake}. Категория слов: ${category}`}
           >
-            {/* Лёгкий градиент + виньетка для глубины поля */}
-            <LinearGradient
-              colors={[APP_THEME.surface, APP_THEME.surfaceMuted]}
-              locations={[0, 1]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 0, y: 1 }}
-              style={styles.boardGradient}
-            />
-            <View style={styles.boardVignette} />
-
-            {/* D: контрастные границы клеток */}
-            {Array.from({ length: GRID + 1 }).map((_, i) => (
-              <View key={`gh-${i}`} style={[styles.gridLineH, { top: i * cellSize }]} />
-            ))}
-            {Array.from({ length: GRID + 1 }).map((_, i) => (
-              <View key={`gv-${i}`} style={[styles.gridLineV, { left: i * cellSize }]} />
-            ))}
+            {/* Волна v2 (C): белый холст + полупрозрачный декор вместо сетки/градиента.
+                Статичный слой (без анимации — совместимо с «Уменьшить движение»). */}
+            <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+              <Image
+                source={boardDecor}
+                contentFit="contain"
+                transition={0}
+                priority="low"
+                style={[
+                  StyleSheet.absoluteFill,
+                  { opacity: 0.1, transform: [{ scale: 0.7 }] },
+                ]}
+              />
+            </View>
 
             {/* 2.6: силуэт картинки слова на фоне — лёгкая фон-подсказка */}
             <View pointerEvents="none" style={StyleSheet.absoluteFill}>
