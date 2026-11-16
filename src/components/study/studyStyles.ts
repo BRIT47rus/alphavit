@@ -49,7 +49,8 @@ export const styles = StyleSheet.create({
   lettersColumn: {
     justifyContent: 'center',
     alignItems: 'center',
-    overflow: 'hidden',
+    // overflow — условный в study.tsx: hidden только на телефоне (подложка),
+    // на планшете/десктопе visible (волна 3: клип резал активные буквы).
     flexShrink: 1,
   },
   grid: {

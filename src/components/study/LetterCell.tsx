@@ -326,8 +326,12 @@ function LetterCell({
                 width: badgeSize,
                 height: badgeSize,
                 borderRadius: badgeSize / 2,
-                top: -badgeSize * 0.3,
-                right: -badgeSize * 0.3,
+                // Волна 3: бейдж ВНУТРИ клетки (был -0.3·size за угол — у
+                // последней колонки/верхнего ряда его срезал overflow
+                // контейнера сетки; вылет 0.108·клетки). Внутри — не режется
+                // ни на одном размере, layout не меняет.
+                top: badgeSize * 0.15,
+                right: badgeSize * 0.15,
                 transform: [{ scale: badge }],
               },
             ]}

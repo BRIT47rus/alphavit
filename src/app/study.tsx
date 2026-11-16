@@ -589,14 +589,21 @@ export default function StudyScreen() {
                   // Подложка-панель под сеткой (телефон): стеклянная пластина
                   // с мягкой тенью SIZES.shadowLg. Планшет/десктоп — без
                   // панели, чтобы не уменьшать клетки (требование волны).
+                  //
+                  // Волна 3: overflow hidden — только на телефоне (подложка);
+                  // на планшете/десктопе он срезал левые/правые буквы при
+                  // активной пружинке scale 1.12 (вылет ~7 px против зазора
+                  // 5 px) и ореоле 1.2 (~12 px). Зазор между сеткой и
+                  // карточкой (≥14 px) вмещает вылеты — клип больше не нужен.
                   gridPanelPad
                     ? {
                         padding: gridPanelPad,
                         borderRadius: SIZES.radiusLg,
                         backgroundColor: APP_THEME.glassLight,
                         ...SIZES.shadowLg,
+                        overflow: 'hidden',
                       }
-                    : null,
+                    : { overflow: 'visible' },
                   paginateGrid
                     ? { flex: gridRatio }
                     : { width: lettersPerRow * (cellWidth + gap) + gridPanelPad * 2 },
