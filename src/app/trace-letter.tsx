@@ -54,7 +54,7 @@ import {
 } from 'react-native';
 // expo-image: картинка отгадки без «дыры»; RN-Image из react-native-svg (штампы) не тронут
 import { Image } from 'expo-image';
-import { addStars, getStars, getBestScores, incrementBestScore } from '../utils/storage';
+import { addStars, incrementBestScore } from '../utils/storage';
 import { useVideoPlayer } from 'expo-video';
 // постер вместо чёрного прямоугольника у wink-видео
 import VideoWithPoster from '../components/video/VideoWithPoster';
@@ -116,9 +116,6 @@ export default function TraceLetterScreen() {
   const [currentTask, setCurrentTask] = useState<Task>(() => pickRandomTask());
   // Первая буква слова — для показа на обороте карточки и озвучки («С, Слон!»)
   const firstLetter = currentTask.word[0].toUpperCase();
-  const [stars, setStars] = useState(0);
-  const [sessionCount, setSessionCount] = useState(0);
-  const [totalTraced, setTotalTraced] = useState(0);
 
   // Рисовалка
   const [strokes, setStrokes] = useState<Stroke[]>([]);
@@ -299,8 +296,6 @@ export default function TraceLetterScreen() {
     useCallback(() => {
       preloadForRoute('trace-letter');
       refreshSoundSettings();
-      getStars().then(setStars);
-      getBestScores().then((b) => setTotalTraced(b.traceLetters ?? 0));
 
       return () => {
         winkPlayer?.pause();
@@ -812,13 +807,11 @@ export default function TraceLetterScreen() {
       ]);
     }, 400);
 
-    (async () => {
-      const total = await addStars(1);
-      setStars(total);
-      const next = await incrementBestScore('traceLetters', 1);
-      setTotalTraced(next);
-      setSessionCount((s) => s + 1);
-    })();
+    // Прогресс и звёзды продолжают писаться в AsyncStorage как раньше
+    // (счётчики из шапки убраны 2026-11-16 — UI их больше не показывает,
+    // но трофеи/рекорды в storage.ts не тронуты).
+    void addStars(1);
+    void incrementBestScore('traceLetters', 1);
   }, [currentTask.word, firstLetter, flipped, freeDraw, flipCard, schedule]);
 
   // «Далее» — перевернуть обратно и новое задание
@@ -1062,71 +1055,15 @@ export default function TraceLetterScreen() {
   return (
     <ScreenBackground preset="traceLetter">
       <SafeAreaView style={[styles.safeArea, NO_SELECT]}>
-        {/* Шапка */}
+        {/* Шапка: «Назад» слева · пустой центр (счётчики ✅/🏅/⭐ убраны
+            2026-11-16, данные продолжают писаться в AsyncStorage) · справа
+            «Другое задание» + музыка. Элементы не растягиваются на всю ширину. */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
           <BackButton />
 
-          <View
-            style={[
-              styles.scoreBox,
-              {
-                minWidth: r.s(r.isSmall ? 55 : 72),
-                paddingHorizontal: r.s(8),
-                paddingVertical: r.s(3),
-                borderRadius: r.s(12),
-                marginHorizontal: r.s(2),
-              },
-            ]}
-          >
-            <Text style={[styles.scoreValue, { fontSize: r.s(r.isSmall ? 14.4 : 18) }]}>
-              ✅ {sessionCount}
-            </Text>
-          </View>
+          <View style={{ flex: 1 }} />
 
-          <View
-            style={[
-              styles.scoreBox,
-              {
-                minWidth: r.s(r.isSmall ? 55 : 72),
-                paddingHorizontal: r.s(8),
-                paddingVertical: r.s(3),
-                borderRadius: r.s(12),
-                marginHorizontal: r.s(2),
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.scoreValue,
-                { fontSize: r.s(r.isSmall ? 14.4 : 18), color: APP_THEME.starDark },
-              ]}
-            >
-              🏅 {totalTraced}
-            </Text>
-          </View>
-
-          <View
-            style={[
-              styles.scoreBox,
-              {
-                minWidth: r.s(r.isSmall ? 55 : 72),
-                paddingHorizontal: r.s(8),
-                paddingVertical: r.s(3),
-                borderRadius: r.s(12),
-                marginHorizontal: r.s(2),
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.scoreValue,
-                { fontSize: r.s(r.isSmall ? 14.4 : 18), color: APP_THEME.starDark },
-              ]}
-            >
-              ⭐ {stars}
-            </Text>
-          </View>
-
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: r.s(8) }}>
           {/*
             Выход из тупика. «Далее» появляется только при `canSubmit`
             (заполнено ≥10 % буквы): если у ребёнка не выходит обвести,
@@ -1154,6 +1091,7 @@ export default function TraceLetterScreen() {
           </TouchableOpacity>
 
           <MusicButton />
+          </View>
         </View>
 
         {/* Основная строка: задание и кнопки слева | холст | палитра справа.
@@ -1739,13 +1677,6 @@ const styles = StyleSheet.create({
     ...SCREEN_STYLES.topBar,
     justifyContent: 'space-between',
   },
-
-  scoreBox: {
-    alignItems: 'center',
-    backgroundColor: APP_THEME.surface,
-    ...SIZES.shadowSm,
-  },
-  scoreValue: { fontWeight: 'bold', color: APP_THEME.accentBlue },
 
   // Карточка задания — полупрозрачная белая карточка: эмодзи + слово
   taskCard: {
