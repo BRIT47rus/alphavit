@@ -165,9 +165,11 @@ export type MenuEntry = {
 };
 
 export const GAME_CATEGORIES: CategoryDef[] = [
-  { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'spot-it', 'draw-letter', 'letter-piano'] },
+  { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'spot-it', 'draw-letter'] },
   { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'mosaic', 'memory', 'snake', 'trace-letter'] },
-  { emoji: '📖', label: 'Читаем', gameIds: ['build-word', 'build-sentence', 'zaitsev-cubes'] },
+  // «Пианино» перенесено в «Читаем» (решение владельца, 2026-11-13 — слоги
+  // читаем, не играем); ранее была в «Учимся», в «Играем» никогда не была
+  { emoji: '📖', label: 'Читаем', gameIds: ['build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano'] },
 ];
 
 // Цвет рамки карточки категории (GAME_CATEGORIES данные не трогаем — карта рядом)
@@ -253,5 +255,5 @@ export const GAME_HINTS: Record<string, string> = {
   'zaitsev-cubes': 'Собери слово из кубиков-слогов',
   'spot-it': 'Найди все предметы на букву',
   'draw-letter': 'Обведи букву и увидишь сюрприз',
-  'letter-piano': 'Играй на пианино: слоги и ноты',
+  'letter-piano': 'Читай слоги на пианино',
 };
