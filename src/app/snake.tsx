@@ -63,6 +63,7 @@ import type { GestureResponderEvent, ViewStyle } from 'react-native';import Anim
 } from 'react-native-reanimated';
 import type { FrameInfo } from 'react-native-reanimated';
 import { useResponsive } from '../utils/responsive';
+import { computeSnakeLayout } from '../utils/snakeLayout';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
@@ -325,22 +326,9 @@ export default function SnakeScreen() {
   // 4.3: темп = базовый по устройству × множитель скорости из родительской зоны
   const speedMs = Math.round((r.isSmall ? 450 : 380) * SNAKE_SPEED_FACTOR[parentCfg.speed]);
   const topBarH = r.s(r.isSmall ? 44 : 52);
-  const availW = r.width - r.padding * 2;
-  // D-pad больше нет — управление только касанием холста, вся высота
-  // под шапкой отдаётся холсту (сетка станет крупнее)
-  const availH = r.height - topBarH - r.s(6);
-  // Холст — квадрат, кратный GRID, из «доступная ширина/высота × 0.9»
-  const boardSize = Math.max(
-    GRID * 6,
-    Math.floor((Math.min(availW, availH) * 0.9) / GRID) * GRID,
-  );
-  const cellSize = boardSize / GRID;
+  const headerButtonRowH = r.s(r.isSmall ? 36 : 44);
 
-  // ─── Зелёный блок управления (панель справа от холста) ─
-  // На широких экранах (веб/планшет) по бокам холста остаётся пустое место —
-  // туда встаёт панель: джойстик + игровые кнопки (+ зона событий — этап 2).
-  // На узких телефонах панель не помещается — управление остаётся как было:
-  // кнопки в шапке, джойстик плавает в правом нижнем углу.
+  // Панели управления
   const panelPad = r.s(12);
   const panelJoystick = r.s(r.isSmall ? 110 : 128);
   const panelW = panelJoystick + panelPad * 2;
@@ -356,9 +344,33 @@ export default function SnakeScreen() {
     ? Math.round(EVENTS_PANEL_BASE_H * 0.5)
     : EVENTS_PANEL_BASE_H;
 
-  const sideGap = (r.width - boardSize) / 2; // зазор по бокам от холста
-  const hasSideRoom = sideGap >= panelW + r.s(8);
-  const hasEventRoom = sideGap >= EVENTS_PANEL_W + r.s(8);
+  // Раскладка поля: прямоугольный контейнер, внутри — квадратная игровая
+  // сетка (движок не меняется). Поле заполняет доступную площадь,
+  // стороны ограничены 1.6:1.
+  const layout = computeSnakeLayout({
+    windowWidth: r.width,
+    windowHeight: r.height,
+    padding: r.padding,
+    topBarH,
+    headerButtonRowH,
+    bottomGap: r.s(6),
+    eventPanelW: EVENTS_PANEL_W,
+    rightPanelW: panelW,
+    panelGap: r.s(8),
+    minBoardWidth: GRID * 6,
+    maxAspectRatio: 1.6,
+    grid: GRID,
+    minCellSize: r.isSmall ? 28 : 32,
+  });
+  const boardW = layout.boardW;
+  const boardH = layout.boardH;
+  const boardSize = layout.gridSize; // виртуальный квадрат движка
+  const cellSize = layout.cellSize;
+  const hasSideRoom = layout.hasSideRoom;
+  const hasEventRoom = layout.hasEventRoom;
+  // Смещение квадратной сетки внутри прямоугольного поля
+  const gridOffsetX = (boardW - boardSize) / 2;
+  const gridOffsetY = (boardH - boardSize) / 2;
 
   // ─── Состояние игры ────────────────────────────────────
   // Правка B: змейка в ПИКСЕЛЬНЫХ координатах (0..boardSize), движение под
@@ -1611,9 +1623,12 @@ export default function SnakeScreen() {
       const lx = Number.isFinite(ne.locationX) ? ne.locationX! : ne.offsetX;
       const ly = Number.isFinite(ne.locationY) ? ne.locationY! : ne.offsetY;
       if (!Number.isFinite(lx) || !Number.isFinite(ly)) return;
+      // Координаты касания внутри квадратной игровой сетки (вне её — мёртвая зона)
+      const gridX = lx! - gridOffsetX;
+      const gridY = ly! - gridOffsetY;
       const head = snakeRef.current[0];
-      const dx = lx! - head.x;
-      const dy = ly! - head.y;
+      const dx = gridX - head.x;
+      const dy = gridY - head.y;
       // Слишком близко к голове — направление неясно, пропускаем
       // (иначе змейка дёргается, когда палец стоит рядом с ней)
       const angle = vectorToAngle(dx, dy, cellSize * 0.5);
@@ -1637,7 +1652,7 @@ export default function SnakeScreen() {
         // счётчик точек), но НЕ ведём змейку (grant/move пропустят) и не
         // считаем его гладьбой (флаг сбросится в Release)
         if (ne.button !== 2 && Number.isFinite(lx) && Number.isFinite(ly)) {
-          const cube = hitCubeRef.current(lx!, ly!);
+          const cube = hitCubeRef.current(lx! - gridOffsetX, ly! - gridOffsetY);
           if (cube) {
             cubeTapFlagRef.current = true;
             handleCubeTapRef.current(cube.id);
@@ -1677,14 +1692,16 @@ export default function SnakeScreen() {
         const lx = Number.isFinite(ne.locationX) ? ne.locationX! : ne.offsetX;
         const ly = Number.isFinite(ne.locationY) ? ne.locationY! : ne.offsetY;
         if (!Number.isFinite(lx) || !Number.isFinite(ly)) return;
+        const gridX = lx! - gridOffsetX;
+        const gridY = ly! - gridOffsetY;
         const head = snakeRef.current[0];
-        const dx = lx! - (head.x + 0.5) * cellSize;
-        const dy = ly! - (head.y + 0.5) * cellSize;
+        const dx = gridX - head.x;
+        const dy = gridY - head.y;
         // Палец на голове (радиус 0.55·cell) — гладим
         if (Math.hypot(dx, dy) < cellSize * 0.55) handlePetRef.current();
       },
     });
-  }, [cellSize]);
+  }, [cellSize, gridOffsetX, gridOffsetY]);
 
   // ─── Управление мышью (web): зажатая ПКМ → курсор ведёт змейку ──
   // Слушаем DOM напрямую (только на web): mousedown ПКМ на холсте —
@@ -1703,8 +1720,8 @@ export default function SnakeScreen() {
     const toAngle = (clientX: number, clientY: number): number | null => {
       const rect = board.getBoundingClientRect();
       const head = snakeRef.current[0];
-      const dx = clientX - (rect.left + head.x);
-      const dy = clientY - (rect.top + head.y);
+      const dx = clientX - (rect.left + gridOffsetX + head.x);
+      const dy = clientY - (rect.top + gridOffsetY + head.y);
       // Мышь точнее пальца — порог чуть меньше, чем у тапа (0.4 против 0.5)
       return vectorToAngle(dx, dy, cellSize * 0.4);
     };
@@ -1750,7 +1767,7 @@ export default function SnakeScreen() {
       window.removeEventListener('blur', stop);
       stop();
     };
-  }, [cellSize]);
+  }, [cellSize, gridOffsetX, gridOffsetY]);
 
   // ─── Логика шага змейки + frameCallback-движок тика ────
   // setTimeout-цикл УБРАН (анти-джиттер): таймер гулял на ±10–30 мс,
@@ -2516,7 +2533,12 @@ export default function SnakeScreen() {
   };
 
   // ─── Раскладка холста ──────────────────────────────────
-  const segBase = cellSize * 0.85; // диаметр головы
+  // Змейка крупнее клетки: голова ~+25–30%, сегменты с буквой крупнее,
+  // пустой хвост чуть меньше (но всё ещё заметнее старого).
+  const segBase = cellSize * 1.05;
+  const headDiameter = Math.max(6, segBase * 1.1);
+  const letterDiameter = Math.max(6, segBase * 1.0);
+  const tailDiameter = Math.max(6, segBase * 0.9);
   // Уже собранные буквы — они же отображены в кругах змейки
   const lettersInSnake = targetWord.word.slice(0, collectedCount);
   // Ночью (погода) целевая буква — светящаяся жёлтая, как в старом ночном режиме
@@ -2580,7 +2602,7 @@ export default function SnakeScreen() {
           <View
             style={[
               styles.board,
-              { width: boardSize, height: boardSize },
+              { width: boardW, height: boardH },
               boardBg && { backgroundColor: boardBg }, // фон погоды
             ]}
             // 1.4: стабильный DOM-id на вебе — ПКМ-управление ищет холст
@@ -2590,6 +2612,17 @@ export default function SnakeScreen() {
             accessibilityRole="none"
             accessibilityLabel={`Холст игры. Змейка собирает слово ${targetWord.word}. Нужная буква — ${currentTargetChar}. Уже в змейке: ${lettersInSnake}. Категория слов: ${category}`}
           >
+            {/* Внутренняя квадратная сетка: движок змейки остался без изменений,
+                а прямоугольный контейнер заполняет доступную площадь. */}
+            <View
+              style={{
+                position: 'absolute',
+                left: gridOffsetX,
+                top: gridOffsetY,
+                width: boardSize,
+                height: boardSize,
+              }}
+            >
             {/* 2.6: силуэт картинки слова на фоне — лёгкая фон-подсказка */}
             <View pointerEvents="none" style={StyleSheet.absoluteFill}>
               <Image
@@ -2701,10 +2734,9 @@ export default function SnakeScreen() {
                     cell={cellSize}
                     initX={seg.x}
                     initY={seg.y}
-                    diameter={Math.max(
-                      6,
-                      i === 0 ? segBase : hasLetter ? segBase * 0.92 : segBase * 0.8,
-                    )}
+                    diameter={
+                      i === 0 ? headDiameter : hasLetter ? letterDiameter : tailDiameter
+                    }
                     color={colorForSegment(i, hasLetter, ch)} // 3.2 скин
                     letter={ch}
                     isHead={i === 0}
@@ -2956,6 +2988,7 @@ export default function SnakeScreen() {
                 ]}
               />
             )}
+            </View>
           </View>
 
           {/* Левая панель событий — кубик-молния ⚡ (широкие/средние экраны):
@@ -2966,6 +2999,7 @@ export default function SnakeScreen() {
               style={[
                 styles.eventPanel,
                 {
+                  left: r.s(8),
                   width: EVENTS_PANEL_W,
                   height: EVENTS_PANEL_H,
                   borderRadius: r.s(r.isSmall ? 12 : 20),

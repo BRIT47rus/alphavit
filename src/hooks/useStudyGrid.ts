@@ -19,6 +19,16 @@ const GRID_PAGE_SIZE = 12;
  * приходят из onLayout (refs), поэтому сетка вычитает фактические размеры.
  */
 export function useStudyGrid(r: Responsive) {
+  // ─── КОМПАКТНАЯ ШАПКА ТЕЛЕФОНА (волна 2026-11-16) ───
+  // На мобильном телефоне в landscape фильтр и кнопки «Повторить/Стих»
+  // собираются в ОДИН ряд в топбаре (фильтр слева, действия справа), а
+  // отдельный блок кнопок под топбаром не рендерится — вся освободившаяся
+  // высота уходит сетке букв. Портрет телефона и планшет/десктоп — прежняя
+  // раскладка (фильтр в топбаре, кнопки отдельным блоком).
+  // isMobilePhone — тот же класс, по которому работает пагинация сетки
+  // (isSmall на вебе всегда false, поэтому телефон определяется геометрией).
+  const compactHeaderRow = r.isMobilePhone && r.isLandscape;
+
   // ─── ФИЛЬТР ───────────────────────────────────────────
   // Объявлен до расчёта сетки: число рядов и размер ячейки зависят от того,
   // сколько букв реально показываем (иначе под фильтром «Гласные» сетка
@@ -65,7 +75,10 @@ export function useStudyGrid(r: Responsive) {
 
   // ─── РАЗМЕРЫ ──────────────────────────────────────────
   const baseTopBarH = r.s(r.isSmall ? 44 : 52);
-  const paddingH = r.padding;
+  // Компактная шапка телефона: горизонтальные отступы контента меньше —
+  // ряд «фильтр + действия» должен уместиться в 568 px (не ниже 8 px,
+  // здесь 12 = SIZES.paddingMd).
+  const paddingH = compactHeaderRow ? SIZES.paddingMd : r.padding;
   // Низкий экран (телефон в landscape, маленькое окно браузера или iframe):
   // на 360 px высоты шапка, отступы и баннер съедают почти всё, и на сетку
   // остаётся ~90 px — ячейки превращаются в точки (замер 568×320: 6 px при
@@ -82,8 +95,10 @@ export function useStudyGrid(r: Responsive) {
   // кадр), иначе gridH считался бы «без шапки» и сетка наезжала на кнопки.
   const filterBarRef = useRef<View>(null);
   const controlsRef = useRef<View>(null);
+  const topBarRef = useRef<View>(null);
   const filterBarHRef = useRef(0);
   const controlsHRef = useRef(0);
+  const topBarHRef = useRef(0);
   const [, bumpHeaderLayout] = useState(0);
   // Реальный размер колонки букв (onLayout): сетка считается по нему, а не по
   // формуле от высоты окна — формула не знала точную высоту шапки и футера.
@@ -105,8 +120,15 @@ export function useStudyGrid(r: Responsive) {
   // топбара подстраивается под замер фильтра, сетка вычитает фактическую.
   const filterBarH = filterBarHRef.current || r.s(r.isSmall ? 40 : 48);
   const controlsH = controlsHRef.current || r.s(r.isSmall ? 48 : 56);
-  const topBarH = Math.max(baseTopBarH, filterBarH + r.s(6));
-  const headerBlockH = controlsH + headerPadBottom;
+  // Компактная шапка: ряд «фильтр + действия» живёт в топбаре, поэтому его
+  // высота (кнопки 44 px + воздух) тоже резервируется. Замер самого топбара
+  // (onLayout) — страховка от любых вариантов переноса внутри ряда: топбар
+  // никогда не может стать ВЫШЕ расчётного значения (max), иначе сетка
+  // наехала бы на пагинацию.
+  const topBarActionsH = compactHeaderRow ? MIN_TAP + r.s(6) : 0;
+  const topBarH = Math.max(baseTopBarH, filterBarH + r.s(6), topBarActionsH, topBarHRef.current);
+  // Отдельный блок кнопок под топбаром — только когда действия НЕ в топбаре.
+  const headerBlockH = compactHeaderRow ? 0 : controlsH + headerPadBottom;
 
   const gap = r.isWeb ? 10 : r.isSmall ? 2 : r.s(3);
 
@@ -220,8 +242,9 @@ export function useStudyGrid(r: Responsive) {
   // Замеры header'а: высоты держим в ref, одним setState-«толчком» просим
   // пересчитать gridH (без этого сетка жила бы по дефолтам до следующего
   // постороннего ререндера).
-  const setHeaderHeight = useCallback((target: 'filter' | 'controls', height: number) => {
-    const ref = target === 'filter' ? filterBarHRef : controlsHRef;
+  const setHeaderHeight = useCallback((target: 'filter' | 'controls' | 'topbar', height: number) => {
+    const ref =
+      target === 'filter' ? filterBarHRef : target === 'controls' ? controlsHRef : topBarHRef;
     if (Math.abs(ref.current - height) < 0.5) return;
     ref.current = height;
     bumpHeaderLayout((v) => v + 1);
@@ -237,6 +260,11 @@ export function useStudyGrid(r: Responsive) {
     [setHeaderHeight],
   );
 
+  const handleTopBarLayout = useCallback(
+    (e: LayoutChangeEvent) => setHeaderHeight('topbar', e.nativeEvent.layout.height),
+    [setHeaderHeight],
+  );
+
   return {
     filterType,
     changeFilter,
@@ -247,8 +275,11 @@ export function useStudyGrid(r: Responsive) {
     pagedAlphabet,
     filterBarRef,
     controlsRef,
+    topBarRef,
     handleFilterBarLayout,
     handleControlsLayout,
+    handleTopBarLayout,
+    compactHeaderRow,
     handleGridBoxLayout,
     topBarH,
     headerPadBottom,

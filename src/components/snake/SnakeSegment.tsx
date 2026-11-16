@@ -184,7 +184,7 @@ export const SnakeSegment = React.memo(
         {letter !== undefined && (
           <Text
             style={{
-              fontSize: Math.round(diameter * 0.55),
+              fontSize: Math.max(Math.round(diameter * 0.62), Math.round(cell * 0.6)),
               fontWeight: 'bold',
               color: readableTextOn(color, APP_THEME.surface, APP_THEME.textDark),
             }}

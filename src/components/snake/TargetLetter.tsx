@@ -159,7 +159,7 @@ export function TargetLetter({
           ringStyle,
         ]}
       />
-      <Text style={{ fontSize: Math.round(cell * 0.6), fontWeight: 'bold', color: textColor }}>
+      <Text style={{ fontSize: Math.round(cell * 0.65), fontWeight: 'bold', color: textColor }}>
         {letter}
       </Text>
     </Animated.View>
