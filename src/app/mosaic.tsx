@@ -98,6 +98,7 @@ import {
   MOSAIC_IMAGES,
   makePieces,
   computeMosaicLayout,
+  pieceScatter,
   SIDE_EDGE_PAD,
   type MosaicImage,
   type MosaicLevel,
@@ -138,6 +139,9 @@ type TrayPieceProps = {
   enabled: boolean;
   /** Карточка победы открыта — кусочек прочитается как заблокированный (a11y) */
   winVisible: boolean;
+  /** «Разброс» в боковой колонке: детерминированный сдвиг/поворот
+   *  (при reduceMotion экран передаёт rotate = 0). В лотке не используется */
+  scatter?: { x: number; y: number; rotate: number };
   dragLock: SharedValue<number>;
   dragTX: SharedValue<number>;
   dragTY: SharedValue<number>;
@@ -159,6 +163,7 @@ const TrayPieceView = React.memo(function TrayPieceView({
   reduceMotion,
   enabled,
   winVisible,
+  scatter,
   dragLock,
   dragTX,
   dragTY,
@@ -203,6 +208,19 @@ const TrayPieceView = React.memo(function TrayPieceView({
     [id, registerView],
   );
 
+  // «Разброс» — статичный transform хоста: measureInWindow меряет
+  // раскладку, сдвиг ≤ 6 px не заметен на захвате летящего кусочка
+  const scatterStyle =
+    scatter && (scatter.x !== 0 || scatter.y !== 0 || scatter.rotate !== 0)
+      ? {
+          transform: [
+            { translateX: scatter.x },
+            { translateY: scatter.y },
+            { rotate: `${scatter.rotate}deg` },
+          ],
+        }
+      : null;
+
   const gesture = useMemo(
     () =>
       Gesture.Pan()
@@ -245,7 +263,7 @@ const TrayPieceView = React.memo(function TrayPieceView({
       <View
         ref={setRef}
         pointerEvents={hidden ? 'none' : 'auto'}
-        style={[styles.trayPiece, { width: size, height: size, opacity: hidden ? 0 : 1 }]}
+        style={[styles.trayPiece, { width: size, height: size, opacity: hidden ? 0 : 1 }, scatterStyle]}
         accessibilityRole="image"
         accessibilityLabel="Кусочек картинки — перетащи на холст"
         accessibilityState={{ disabled: winVisible }}
@@ -949,28 +967,33 @@ export default function MosaicScreen() {
       >
         {stacks.map((stack, i) => (
           <View key={i} pointerEvents="box-none" style={styles.sideColStack}>
-            {stack.map((p) => (
-              <TrayPieceView
-                key={`${word.text}-${p.id}`}
-                piece={p}
-                source={word.image}
-                n={level}
-                size={side.piece}
-                hidden={drag?.id === p.id}
-                hinted={hintId === p.id}
-                reduceMotion={reduceMotion}
-                enabled={!winVisible}
-                winVisible={winVisible}
-                dragLock={dragLock}
-                dragTX={dragTX}
-                dragTY={dragTY}
-                dragScale={dragScale}
-                registerView={registerView}
-                onBegin={onDragBegin}
-                onDrop={onDragDrop}
-                onFinalize={onDragFinalize}
-              />
-            ))}
+            {stack.map((p) => {
+              const sc = pieceScatter(p.id);
+              return (
+                <TrayPieceView
+                  key={`${word.text}-${p.id}`}
+                  piece={p}
+                  source={word.image}
+                  n={level}
+                  size={side.piece}
+                  hidden={drag?.id === p.id}
+                  hinted={hintId === p.id}
+                  reduceMotion={reduceMotion}
+                  enabled={!winVisible}
+                  winVisible={winVisible}
+                  // reduceMotion — поворот выключен, сдвиг остаётся
+                  scatter={reduceMotion ? { x: sc.x, y: sc.y, rotate: 0 } : sc}
+                  dragLock={dragLock}
+                  dragTX={dragTX}
+                  dragTY={dragTY}
+                  dragScale={dragScale}
+                  registerView={registerView}
+                  onBegin={onDragBegin}
+                  onDrop={onDragDrop}
+                  onFinalize={onDragFinalize}
+                />
+              );
+            })}
           </View>
         ))}
       </View>
