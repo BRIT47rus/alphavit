@@ -170,6 +170,9 @@ export const styles = StyleSheet.create({
   controlButtonTextCompact: {
     fontSize: 13,
   },
+  controlButtonTextNoWrap: {
+    flexShrink: 1,
+  },
   // Телефонная компактная шапка: только иконка, 44×44 — тап-зона сохранена,
   // подпись доступна скринридеру (accessibilityLabel).
   controlButtonIcon: {

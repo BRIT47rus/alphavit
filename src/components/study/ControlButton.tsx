@@ -78,7 +78,16 @@ export default function ControlButton({
           {emoji}
         </Text>
         {!iconOnly && label ? (
-          <Text style={[styles.controlButtonText, compact && styles.controlButtonTextCompact]}>
+          <Text
+            numberOfLines={1}
+            style={[
+              styles.controlButtonText,
+              compact && styles.controlButtonTextCompact,
+              // Подпись не переносится в 2 строки в сжатой шапке: она ужмётся,
+              // но не сломает один ряд (минимум кнопки — 44 px соблюдён).
+              styles.controlButtonTextNoWrap,
+            ]}
+          >
             {label}
           </Text>
         ) : null}

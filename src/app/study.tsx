@@ -380,9 +380,11 @@ export default function StudyScreen() {
 
             {compactHeaderRow ? (
               // Компактный ряд: фильтр не сжимается (flexShrink 0), действия
-              // прижаты вправо (space-between). Если ширины всё же не хватит —
-              // ряд переносится (flexWrap); его ВЫСТА замеряется onLayout и
-              // поднимает topBarH, поэтому сетка не наедет на пагинацию.
+              // прижаты вправо (space-between). Порядок (волна 2, решение
+              // владельца): «Стих» (иконка + подпись) слева от «Повторить»
+              // (icon-only). Если ширины всё же не хватит — ряд переносится
+              // (flexWrap); его ВЫСОТА замеряется onLayout и поднимает
+              // topBarH, поэтому сетка не наедет на пагинацию.
               <View
                 ref={topBarRowRef}
                 onLayout={handleTopBarRowLayout}
@@ -397,21 +399,22 @@ export default function StudyScreen() {
                   />
                 </View>
                 <ControlButton
+                  emoji="🎵"
+                  label={isRhymePlaying ? 'Играет...' : 'Стих'}
+                  compact={compactControls}
+                  accent="rhyme"
+                  disabled={!activeLetter || isRhymePlaying}
+                  onPress={handleRhymePress}
+                  accessibilityLabel="Стих"
+                  accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
+                />
+                <ControlButton
                   emoji="🔄"
                   iconOnly
                   accent="repeat"
                   disabled={!activeLetter}
                   onPress={handleRepeatWord}
                   accessibilityLabel="Повторить слово"
-                  accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
-                />
-                <ControlButton
-                  emoji="🎵"
-                  iconOnly
-                  accent="rhyme"
-                  disabled={!activeLetter || isRhymePlaying}
-                  onPress={handleRhymePress}
-                  accessibilityLabel="Стих или песенка на букву"
                   accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
                 />
               </View>
@@ -478,17 +481,8 @@ export default function StudyScreen() {
               ]}
             >
               <View ref={controlsRef} onLayout={handleControlsLayout} style={styles.controlButtons}>
-                <ControlButton
-                  emoji="🔄"
-                  label="Повторить"
-                  compact={compactControls}
-                  accent="repeat"
-                  disabled={!activeLetter}
-                  onPress={handleRepeatWord}
-                  accessibilityLabel="Повторить слово"
-                  accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
-                />
-
+                {/* Волна 2: единый со мобильной версией стиль — «Стих» с
+                    подписью, «Повторить» icon-only; порядок тот же. */}
                 <ControlButton
                   emoji="🎵"
                   label={isRhymePlaying ? 'Играет...' : 'Стих'}
@@ -496,7 +490,18 @@ export default function StudyScreen() {
                   accent="rhyme"
                   disabled={!activeLetter || isRhymePlaying}
                   onPress={handleRhymePress}
-                  accessibilityLabel="Стих или песенка на букву"
+                  accessibilityLabel="Стих"
+                  accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
+                />
+
+                <ControlButton
+                  emoji="🔄"
+                  iconOnly
+                  compact={compactControls}
+                  accent="repeat"
+                  disabled={!activeLetter}
+                  onPress={handleRepeatWord}
+                  accessibilityLabel="Повторить слово"
                   accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
                 />
               </View>
