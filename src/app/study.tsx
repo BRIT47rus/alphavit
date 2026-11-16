@@ -67,10 +67,10 @@ export default function StudyScreen() {
     pagedAlphabet,
     filterBarRef,
     controlsRef,
-    topBarRef,
+    topBarRowRef,
     handleFilterBarLayout,
     handleControlsLayout,
-    handleTopBarLayout,
+    handleTopBarRowLayout,
     compactHeaderRow,
     handleGridBoxLayout,
     topBarH,
@@ -363,8 +363,6 @@ export default function StudyScreen() {
               Планшет/веб: фильтр в топбаре по центру, кнопки — отдельным
               блоком ниже (как было). */}
           <View
-            ref={topBarRef}
-            onLayout={handleTopBarLayout}
             style={[
               styles.topBar,
               {
@@ -383,9 +381,13 @@ export default function StudyScreen() {
             {compactHeaderRow ? (
               // Компактный ряд: фильтр не сжимается (flexShrink 0), действия
               // прижаты вправо (space-between). Если ширины всё же не хватит —
-              // ряд переносится (flexWrap), а замер топбара вернёт фактическую
-              // высоту, и сетка не наедет на пагинацию.
-              <View style={styles.compactHeaderMid}>
+              // ряд переносится (flexWrap); его ВЫСТА замеряется onLayout и
+              // поднимает topBarH, поэтому сетка не наедет на пагинацию.
+              <View
+                ref={topBarRowRef}
+                onLayout={handleTopBarRowLayout}
+                style={styles.compactHeaderMid}
+              >
                 <View ref={filterBarRef} onLayout={handleFilterBarLayout} style={styles.compactHeaderFilter}>
                   <FilterBar
                     value={filterType}

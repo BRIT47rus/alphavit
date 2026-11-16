@@ -98,10 +98,10 @@ export function useStudyGrid(r: Responsive) {
   // кадр), иначе gridH считался бы «без шапки» и сетка наезжала на кнопки.
   const filterBarRef = useRef<View>(null);
   const controlsRef = useRef<View>(null);
-  const topBarRef = useRef<View>(null);
+  const topBarRowRef = useRef<View>(null);
   const filterBarHRef = useRef(0);
   const controlsHRef = useRef(0);
-  const topBarHRef = useRef(0);
+  const topBarRowHRef = useRef(0);
   const [, bumpHeaderLayout] = useState(0);
   // Реальный размер колонки букв (onLayout): сетка считается по нему, а не по
   // формуле от высоты окна — формула не знала точную высоту шапки и футера.
@@ -123,13 +123,23 @@ export function useStudyGrid(r: Responsive) {
   // топбара подстраивается под замер фильтра, сетка вычитает фактическую.
   const filterBarH = filterBarHRef.current || r.s(r.isSmall ? 40 : 48);
   const controlsH = controlsHRef.current || r.s(r.isSmall ? 48 : 56);
-  // Компактная шапка: ряд «фильтр + действия» живёт в топбаре, поэтому его
-  // высота (кнопки 44 px + воздух) тоже резервируется. Замер самого топбара
-  // (onLayout) — страховка от любых вариантов переноса внутри ряда: топбар
-  // никогда не может стать ВЫШЕ расчётного значения (max), иначе сетка
-  // наехала бы на пагинацию.
+  // Компактная шапка: ряд «фильтр + действия» живёт в топбаре, поэтому высота
+  // ЕГО СОДЕРЖИМОГО (onLayout ряда, не самого топбара!) участвует в max:
+  // ряд может перенестись на 2 строки при нехватке ширины — тогда топбар
+  // вырастет. Мерять сам топбар нельзя: его высота = minHeight от этого же
+  // расчёта, замер заливает транзиент переноса в max навсегда (храповик).
+  // Высота ряда определяется контентом (alignItems: center), поэтому она
+  // честно возвращается к 60 px, когда перенос уходит.
+  // Смена режима шапки (флип ориентации) — сброс: ряд размонтируется, его
+  // прошлая высота невалидна (паттерн «adjust state during render»).
+  const topBarRowH = compactHeaderRow ? topBarRowHRef.current : 0;
+  const prevCompactRef = useRef(compactHeaderRow);
+  if (prevCompactRef.current !== compactHeaderRow) {
+    prevCompactRef.current = compactHeaderRow;
+    topBarRowHRef.current = 0;
+  }
   const topBarActionsH = compactHeaderRow ? MIN_TAP + r.s(6) : 0;
-  const topBarH = Math.max(baseTopBarH, filterBarH + r.s(6), topBarActionsH, topBarHRef.current);
+  const topBarH = Math.max(baseTopBarH, filterBarH + r.s(6), topBarActionsH, topBarRowH + r.s(6));
   // Отдельный блок кнопок под топбаром — только когда действия НЕ в топбаре.
   const headerBlockH = compactHeaderRow ? 0 : controlsH + headerPadBottom;
 
@@ -266,9 +276,9 @@ export function useStudyGrid(r: Responsive) {
   // Замеры header'а: высоты держим в ref, одним setState-«толчком» просим
   // пересчитать gridH (без этого сетка жила бы по дефолтам до следующего
   // постороннего ререндера).
-  const setHeaderHeight = useCallback((target: 'filter' | 'controls' | 'topbar', height: number) => {
+  const setHeaderHeight = useCallback((target: 'filter' | 'controls' | 'row', height: number) => {
     const ref =
-      target === 'filter' ? filterBarHRef : target === 'controls' ? controlsHRef : topBarHRef;
+      target === 'filter' ? filterBarHRef : target === 'controls' ? controlsHRef : topBarRowHRef;
     if (Math.abs(ref.current - height) < 0.5) return;
     ref.current = height;
     bumpHeaderLayout((v) => v + 1);
@@ -284,8 +294,8 @@ export function useStudyGrid(r: Responsive) {
     [setHeaderHeight],
   );
 
-  const handleTopBarLayout = useCallback(
-    (e: LayoutChangeEvent) => setHeaderHeight('topbar', e.nativeEvent.layout.height),
+  const handleTopBarRowLayout = useCallback(
+    (e: LayoutChangeEvent) => setHeaderHeight('row', e.nativeEvent.layout.height),
     [setHeaderHeight],
   );
 
@@ -299,10 +309,10 @@ export function useStudyGrid(r: Responsive) {
     pagedAlphabet,
     filterBarRef,
     controlsRef,
-    topBarRef,
+    topBarRowRef,
     handleFilterBarLayout,
     handleControlsLayout,
-    handleTopBarLayout,
+    handleTopBarRowLayout,
     compactHeaderRow,
     handleGridBoxLayout,
     topBarH,
