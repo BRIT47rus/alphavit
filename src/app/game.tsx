@@ -56,7 +56,6 @@ import {
   getSettings,
   isLetterInRange,
   LetterRange,
-  getBestScores,
   updateBestScore,
 } from '../utils/storage';
 import { FULL_ALPHABET } from '../data/gameLetters';
@@ -112,13 +111,13 @@ export default function GameScreen() {
     target: FULL_ALPHABET[Math.floor(Math.random() * FULL_ALPHABET.length)],
     options: [],
   }));
-  const [score, setScore] = useState(0);
+  // Серия подряд — ЛОГИКА бонуса «звезда за 10-ю подряд» (ребаланс 2026-11-13):
+  // UI-бейджи шапки удалены (волна A 2026-11-16), state остался для наград.
   const [streak, setStreak] = useState(0);
   const [pressedWrong, setPressedWrong] = useState<string | null>(null);
   const [pressedRight, setPressedRight] = useState<string | null>(null);
   const [celebration, setCelebration] = useState<{ emoji: string; text: string } | null>(null);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
-  const [bestStreak, setBestStreak] = useState(0);
   // Ошибки подряд: с 3-й подсвечиваем правильную кнопку (задача 9)
   const [wrongStreak, setWrongStreak] = useState(0);
   const [hintOn, setHintOn] = useState(false);
@@ -179,10 +178,6 @@ export default function GameScreen() {
   const taskSeqRef = useRef(0);
   // Обёртки вариантов: measureInWindow даёт центр угаданной кнопки для burst.
   const optionRefs = useRef<Record<string, React.ComponentRef<typeof View> | null>>({});
-  // P3-9: рекорд на старте текущей серии — 🏅 только при побитии (streak > base).
-  // Простое «streak > bestStreak» не работает: рекорд обновляется в том же
-  // handleChoice (streak === bestStreak сразу после побития).
-  const seriesBestBaseRef = useRef(0);
   // P3-1: таймеры баннера празднования — schedule гасит их при unmount,
   // cleanup фокуса — при уходе с экрана (баннер не должен «доигрывать»).
   const celebrationTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -294,10 +289,6 @@ export default function GameScreen() {
         activeAlphabetRef.current = alphabet;
 
         startRound();
-
-        const best = await getBestScores();
-        setBestStreak(best.gameStreak ?? 0);
-        seriesBestBaseRef.current = best.gameStreak ?? 0; // P3-9: база новой серии
 
         setSettingsLoaded(true);
       })();
@@ -474,10 +465,6 @@ export default function GameScreen() {
       setHintOn(false);
       const newStreak = streak + 1;
       setStreak(newStreak);
-      setScore((s) => s + 1);
-      // P3-9: база рекорда фиксируется на первом ответе серии (bestStreak state
-      // здесь ещё не обновлён этим ответом — await updateBestScore ниже).
-      if (newStreak === 1) seriesBestBaseRef.current = bestStreak;
       // P2-4: анонс результата скринридеру (веб — скрытый aria-live регион)
       // Ребаланс звёзд (2026-11-13): награды на 5-й серии нет — анонс без звезды.
       announce(
@@ -557,8 +544,9 @@ export default function GameScreen() {
         reveal({ x: r.width / 2, y: r.height / 2 });
       }, 80);
 
-      const result = await updateBestScore('gameStreak', newStreak, 'max');
-      if (result.updated) setBestStreak(result.current);
+      // Рекорд серии пишется в AsyncStorage (волна A 2026-11-16: UI-бейдж
+      // рекорда удалён, запись осталась — трофеи/родконтроль читают ключ).
+      await updateBestScore('gameStreak', newStreak, 'max');
 
       // Ребаланс звёзд (2026-11-13, решение владельца): награда на 5-й серии
       // убрана — звезда только за веху 10-й серии (сброс + +1 ⭐).
@@ -673,11 +661,9 @@ export default function GameScreen() {
     speakTask(round.target);
   };
 
-  // P3-9: 🏅 только когда серия ПРЕВЫСИЛА рекорд на её старте. Было `>=` —
-  // значок светился и при равенстве (первая же серия в жизни), обесценивая
-  // рекорд; при `streak > bestStreak` не работал бы вовсе (рекорд обновляется
-  // в том же handleChoice — streak === bestStreak сразу после побития).
-  const isOnRecord = streak > 0 && streak > seriesBestBaseRef.current;
+  // P3-9 (история): значок рекорда удалён волной A 2026-11-16 вместе с
+  // чипами шапки — isOnRecord/seriesBestBaseRef больше не нужны; запись
+  // рекорда в AsyncStorage осталась (см. updateBestScore в handleChoice).
 
   const paddingH = r.padding;
   const topBarH = r.s(r.isSmall ? 44 : 52);
@@ -694,9 +680,6 @@ export default function GameScreen() {
   const buttonSize = Math.max(60, Math.min(buttonByW, buttonByH, 240));
   const buttonFont = Math.floor(buttonSize * 0.55);
 
-  const scoreBoxMinW = r.s(r.isSmall ? 60 : 75);
-  const scoreValueSize = r.s(r.isSmall ? 17 : 21); // ×1.3 — подписей нет, числа стали крупнее (задача 7)
-
   const repeatBtnPaddingH = r.s(r.isSmall ? 10 : 14);
   const repeatBtnPaddingV = r.s(r.isSmall ? 5 : 7);
   const repeatIconSize = r.s(r.isSmall ? 15 : 18);
@@ -706,79 +689,25 @@ export default function GameScreen() {
   // (узкие роли/телефоны) и 14 px на широких. Системный isSmall на вебе —
   // отдельная волна (responsive.ts не трогаем в этой).
   const repeatTextSize = r.s(14);
-  const hintSize = r.s(r.isSmall ? 12 : 14);
 
   return (
     <ScreenBackground preset="game">
       <SafeAreaView style={styles.safeArea}>
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
-          <BackButton />
-
-          {/* Эмодзи + крупное число без подписей — дети 2–7 не читают (задача 7) */}
-          <View
-            style={[
-              styles.scoreBox,
-              {
-                minWidth: scoreBoxMinW,
-                paddingHorizontal: r.s(10),
-                paddingVertical: r.s(4),
-                borderRadius: r.s(12),
-                marginHorizontal: r.s(3),
-                backgroundColor: APP_THEME.accentBlue,
-              },
-            ]}
-          >
-            {/* P2-1: на синем #4D96FF textOnAccent даёт 5.6:1; белый был 2.95:1,
-                а textDark — лишь 4.3:1 (6.5:1 — это на оранжевом чипе 🔥) */}
-            <Text
-              style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.textOnAccent }]}
-            >
-              ✅ {score}
+          <View style={styles.topZone}>
+            <BackButton />
+          </View>
+          {/* Название по центру мелким шрифтом (ТЗ волны A, Q1): шапка без
+              счётчиков не должна выглядеть «голой». r.s(14) — минимум ≥12 px
+              после масштаба узких ролей (паттерн repeatTextSize). */}
+          <View pointerEvents="none" style={styles.titleZone}>
+            <Text style={[styles.title, { fontSize: r.s(14) }]} numberOfLines={1}>
+              Найди букву
             </Text>
           </View>
-
-          <View
-            style={[
-              styles.scoreBox,
-              {
-                minWidth: scoreBoxMinW,
-                paddingHorizontal: r.s(10),
-                paddingVertical: r.s(4),
-                borderRadius: r.s(12),
-                marginHorizontal: r.s(3),
-                backgroundColor: APP_THEME.accentOrange,
-              },
-            ]}
-          >
-            <Text
-              style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.textDark }]}
-            >
-              🔥 {streak}
-              {isOnRecord ? ' 🏅' : ''}
-            </Text>
+          <View style={styles.topZoneRight}>
+            <MusicButton />
           </View>
-
-          <View
-            style={[
-              styles.scoreBox,
-              {
-                minWidth: scoreBoxMinW,
-                paddingHorizontal: r.s(10),
-                paddingVertical: r.s(4),
-                borderRadius: r.s(12),
-                marginHorizontal: r.s(3),
-                backgroundColor: APP_THEME.accentGold,
-              },
-            ]}
-          >
-            <Text
-              style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.textDark }]}
-            >
-              🏅 {bestStreak}
-            </Text>
-          </View>
-
-          <MusicButton />
         </View>
 
         <View
@@ -820,7 +749,18 @@ export default function GameScreen() {
             </Text>
           </TouchableOpacity>
 
-          <Text style={[styles.hint, { fontSize: hintSize }]}>Нажми на правильную букву</Text>
+          {/* Подсказка-текст удалена (ТЗ волны A, Q2): дети 2–7 не читают —
+              вместо неё ненавязчивая иконка-вопрос с a11y-подписью (предложено,
+              проверено с владельцем). Механику озвучки это не трогает: задание
+              и так озвучивается голосом («Найди букву …» + имя буквы),
+              иконка — дублирующий визуальный сигнал. */}
+          <Text
+            style={{ fontSize: r.s(18), color: APP_THEME.textSecondary, marginLeft: r.s(10) }}
+            accessibilityRole="text"
+            accessibilityLabel="Нажми на букву, которая подходит"
+          >
+            ❓
+          </Text>
         </View>
 
         <View
@@ -980,12 +920,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
 
-  scoreBox: {
-    alignItems: 'center',
-    backgroundColor: APP_THEME.surface,
-    ...SIZES.shadowSm,
+  // Шапка: три зоны (BackButton / название по центру / MusicButton) — паттерн
+  // snake-layout-волны 2026-11-16. Высота фиксированная (topBarH), состояния
+  // idle/серия/победа её не меняют — шапка не «прыгает».
+  topZone: { flex: 1, alignItems: 'flex-start' },
+  titleZone: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  topZoneRight: { flex: 1, alignItems: 'flex-end' },
+  title: {
+    color: APP_THEME.textSecondary,
+    fontWeight: '600',
   },
-  scoreValue: { fontWeight: 'bold', color: APP_THEME.accentBlue },
 
   taskRow: {
     flexDirection: 'row',
@@ -998,7 +942,6 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.surface,
     ...SIZES.shadowSm,
   },
-  hint: { color: APP_THEME.textSecondary },
 
   // P2-4: скринридер-регион — визуально скрыт, в accessibility-дереве живёт
   srLive: {
