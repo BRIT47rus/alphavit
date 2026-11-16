@@ -334,16 +334,10 @@ export default function Match3Screen() {
   const collectLetterSize = r.s(r.isSmall ? 13 : r.isTablet ? 26 : 20);
 
   const panelTitleSize = r.s(r.isSmall ? 9 : 12);
-  // Кнопки правой панели: волна D2/D3 — на веб-масштабе 0.85 (телефон) высота
-  // падала ниже 44 px (аудит P2-5) — зажимаем тап-зону снизу.
-  const shuffleBtnH = Math.max(44, r.s(r.isSmall ? 42 : r.isTablet ? 70 : 56));
-  const shuffleIconSize = r.s(r.isSmall ? 18 : 26);
-  const shuffleLabelSize = r.s(r.isSmall ? 9 : 11);
 
-  // Кнопки переключения режима (задача 1): иконка над подписью, крупная зона тапа
-  const modeBtnH = Math.max(44, r.s(r.isSmall ? 48 : r.isTablet ? 56 : 44));
-  const modeIconSize = r.s(r.isSmall ? 20 : r.isTablet ? 26 : 22);
-  const modeLabelSize = r.s(r.isSmall ? 12 : r.isTablet ? 14 : 12);
+  // Кнопки в шапке: иконки, зона тапа ≥ 44 px
+  const headerBtnSize = Math.max(44, r.s(r.isSmall ? 44 : r.isTablet ? 56 : 48));
+  const headerIconSize = r.s(r.isSmall ? 20 : r.isTablet ? 28 : 24);
 
   // Попап-расшифровка эмодзи «А — Арбуз» (задача 3)
   const popupLetterSize = r.s(r.isSmall ? 24 : r.isTablet ? 34 : 32);
@@ -1527,6 +1521,74 @@ export default function Match3Screen() {
         {/* Шапка */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
           <BackButton />
+
+          <View style={{ flex: 1 }} />
+
+          <View style={[styles.headerCenter, { gap: r.s(8) }]}>
+            <TouchableOpacity
+              style={[
+                styles.headerBtn,
+                {
+                  width: headerBtnSize,
+                  height: headerBtnSize,
+                  backgroundColor: APP_THEME.accentBlue,
+                },
+              ]}
+              onPress={handleShuffle}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Перемешать поле"
+            >
+              <Text style={{ fontSize: headerIconSize }}>🔀</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.headerBtn,
+                {
+                  width: headerBtnSize,
+                  height: headerBtnSize,
+                  backgroundColor:
+                    tileMode === 'emoji' ? APP_THEME.accentGreen : APP_THEME.surfaceMuted,
+                },
+              ]}
+              onPress={() => handleModeChange('emoji')}
+              disabled={tileMode === 'emoji'}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Показывать картинки"
+            >
+              <Text style={{ fontSize: headerIconSize }}>🖼️</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.headerBtn,
+                {
+                  width: headerBtnSize,
+                  height: headerBtnSize,
+                  backgroundColor:
+                    tileMode === 'letter' ? APP_THEME.accentPurple : APP_THEME.surfaceMuted,
+                },
+              ]}
+              onPress={() => handleModeChange('letter')}
+              disabled={tileMode === 'letter'}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Показывать буквы"
+            >
+              <Text
+                style={{
+                  fontSize: headerIconSize,
+                  fontWeight: 'bold',
+                  color: tileMode === 'letter' ? APP_THEME.surface : APP_THEME.textSecondary,
+                }}
+              >
+                АБВ
+              </Text>
+            </TouchableOpacity>
+          </View>
+
           <View style={{ flex: 1 }} />
 
           <View ref={starChipRef} style={[styles.scoreBox, { minWidth: r.s(72) }]}>
@@ -1871,103 +1933,6 @@ export default function Match3Screen() {
             </View>
           </View>
 
-          {/* ПРАВАЯ ПАНЕЛЬ */}
-          <View style={[styles.sidePanel, { width: panelW }]}>
-            <TouchableOpacity
-              style={[
-                styles.shuffleButton,
-                {
-                  width: panelW - r.s(12),
-                  height: shuffleBtnH,
-                  borderRadius: SIZES.radiusMd,
-                },
-              ]}
-              onPress={handleShuffle}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel="Перемешать поле"
-            >
-              <Text style={{ fontSize: shuffleIconSize }}>🔀</Text>
-              <Text
-                style={[styles.shuffleLabel, { fontSize: shuffleLabelSize, marginTop: r.s(1) }]}
-              >
-                Перемешать
-              </Text>
-            </TouchableOpacity>
-
-            {/* Переключатель режима: эмодзи ↔ буквы — крупные кнопки (задача 1) */}
-            <View style={{ marginTop: r.s(8), gap: r.s(10), width: panelW - r.s(12) }}>
-              <TouchableOpacity
-                style={[
-                  styles.modeButton,
-                  {
-                    minHeight: modeBtnH,
-                    backgroundColor:
-                      tileMode === 'emoji' ? APP_THEME.accentGreen : APP_THEME.surfaceMuted,
-                    borderRadius: SIZES.radiusMd,
-                  },
-                ]}
-                onPress={() => handleModeChange('emoji')}
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityLabel="Показывать эмодзи на кубиках"
-                disabled={tileMode === 'emoji'}
-                hitSlop={{ top: 4, bottom: 4, left: 6, right: 6 }}
-              >
-                <Text style={{ fontSize: modeIconSize }}>🍉</Text>
-                <Text
-                  style={[
-                    styles.modeLabel,
-                    {
-                      fontSize: modeLabelSize,
-                      color: tileMode === 'emoji' ? APP_THEME.surface : APP_THEME.textSecondary,
-                    },
-                  ]}
-                >
-                  Картинки
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.modeButton,
-                  {
-                    minHeight: modeBtnH,
-                    backgroundColor:
-                      tileMode === 'letter' ? APP_THEME.accentPurple : APP_THEME.surfaceMuted,
-                    borderRadius: SIZES.radiusMd,
-                  },
-                ]}
-                onPress={() => handleModeChange('letter')}
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityLabel="Показывать буквы на кубиках"
-                disabled={tileMode === 'letter'}
-                hitSlop={{ top: 4, bottom: 4, left: 6, right: 6 }}
-              >
-                {/* Эмодзи 🔤 не у всех шрифтов есть — текстовый «АБВ» надёжнее */}
-                <Text
-                  style={{
-                    fontSize: modeLabelSize + 2,
-                    fontWeight: 'bold',
-                    color: tileMode === 'letter' ? APP_THEME.surface : APP_THEME.textSecondary,
-                  }}
-                >
-                  АБВ
-                </Text>
-                <Text
-                  style={[
-                    styles.modeLabel,
-                    {
-                      fontSize: modeLabelSize,
-                      color: tileMode === 'letter' ? APP_THEME.surface : APP_THEME.textSecondary,
-                    },
-                  ]}
-                >
-                  Буквы
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
         </View>
 
           {/* Летящая к прогрессу звезда (как в study) */}
@@ -1998,6 +1963,17 @@ const styles = StyleSheet.create({
   topBar: {
     ...SCREEN_STYLES.topBar,
     justifyContent: 'space-between',
+  },
+
+  headerCenter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headerBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: SIZES.radiusMd,
+    ...SIZES.shadowSm,
   },
 
   scoreBox: {
@@ -2130,29 +2106,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 
-  shuffleButton: {
-    backgroundColor: APP_THEME.accentBlue,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...SIZES.shadowMd,
-  },
-  shuffleLabel: {
-    color: APP_THEME.surface,
-    fontWeight: '600',
-  },
-  // Кнопки переключения режима: иконка над подписью (как у «Перемешать») —
-  // крупная зона тапа; minHeight и размеры текста задаются в JSX (modeBtnH и др.)
-  modeButton: {
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 2,
-    gap: 3,
-    ...SIZES.shadowSm,
-  },
-  modeLabel: {
-    fontWeight: '600',
-  },
   // Попап-расшифровка эмодзи «А — Арбуз» (левый верхний угол, задача 3)
   emojiPopup: {
     position: 'absolute',
