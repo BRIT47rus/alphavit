@@ -1,4 +1,5 @@
 import { APP_THEME } from '../utils/theme';
+import type { WeatherKey } from './bubbles';
 
 /**
  * Погоды змейки (этап погод): копия подхода bubbles — волшебный 🌈
@@ -94,3 +95,19 @@ export function pickSnakeWeather(
   );
   return pool[Math.floor(Math.random() * pool.length)]!;
 }
+
+/**
+ * Волна v3 (блок C): визуал погод змейки — общий со «Шариками» через
+ * bubbles/WeatherLayer. Маппинг ключей: у snake «солнце» зовётся `sunny`,
+ * у bubbles — `sun`; остальные (rain/snow/fog/autumn/night) совпадают 1:1.
+ * Погод bubbles, которых у змейки нет (storm/winter/rainbow), маппинг не
+ * трогает — они просто не выпадают на уровнях змейки (WEATHERS_BY_LEVEL).
+ */
+export const SNAKE_TO_BUBBLES_WEATHER: Record<SnakeWeatherKey, WeatherKey> = {
+  sunny: 'sun',
+  rain: 'rain',
+  snow: 'snow',
+  fog: 'fog',
+  autumn: 'autumn',
+  night: 'night',
+};

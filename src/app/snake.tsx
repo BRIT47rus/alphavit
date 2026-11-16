@@ -3033,13 +3033,14 @@ export default function SnakeScreen() {
               />
             </View>
 
-            {/* Погода: частицы + интро-эмодзи. Под кубиками (их zIndex 60),
-                поверх игровых элементов словоборота. pointerEvents="none"
-                внутри слоя — касания работают как раньше. */}
+            {/* Погода: частицы + интро-эмодзи — общий слой bubbles (волна v3, C).
+                Под кубиками (их zIndex 60), поверх игровых элементов.
+                pointerEvents="none" внутри слоя — касания работают как раньше. */}
             {weather && (
               <SnakeWeatherLayer
                 weather={weather}
-                boardSize={boardSize}
+                boardW={boardW}
+                boardH={boardH}
                 fade={weatherFade}
                 introAnim={weatherIntro}
                 introEmoji={introEmoji}
