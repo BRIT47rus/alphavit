@@ -30,7 +30,7 @@ import SnakeTopBar from '../components/snake/SnakeTopBar';
 import { SnakeSegment, TrailDot } from '../components/snake/SnakeSegment';
 import BackgroundFx from '../components/snake/BackgroundFx';
 import { CatSprite, EventCubeSprite, ObstacleSprite } from '../components/snake/BoardSprites';
-import { MagicOrb, StarBonus } from '../components/snake/BonusSprites';
+import { BombSprite, MagicOrb, StarBonus } from '../components/snake/BonusSprites';
 import { PortalSprite } from '../components/snake/PortalSprite';
 import { HeartFly, TargetLetter } from '../components/snake/TargetLetter';
 import { EatSpark, SplashEffect } from '../components/snake/SparkFx';
@@ -175,6 +175,7 @@ import {
   STREAK_STARS_LEGEND,
   STREAK_TOAST_AT,
   STREAK_TOAST_MS,
+  spawnBomb,
   TRAIL_MAX,
   TRAIL_MS,
   WALL_CHANCE,
@@ -388,6 +389,9 @@ export default function SnakeScreen() {
     null,
   ); // 2.3: «пуф» на месте спрятавшейся буквы
   const [bonusPos, setBonusPos] = useState<Point | null>(null); // 2.5: бонусная ⭐
+  // Волна v2 (E): бомба 💣 — максимум одна на поле (ref — для тика без стейта)
+  const [bombPos, setBombPos] = useState<Point | null>(null);
+  const bombRef = useRef<Point | null>(null);
   const [wordLevel, setWordLevel] = useState<WordLevel>(1); // 3.1: уровень слов
   const [skin, setSkin] = useState<Skin>('classic'); // 3.2: скин змейки
   // Погода (этап погод): замена ночей/сезонов — один стейт + зеркала/фейды
@@ -738,6 +742,25 @@ export default function SnakeScreen() {
       setLetterPos(pos);
       letterSpawnAtRef.current = Date.now(); // 2.3: отсчёт «пряток» буквы
       startHintTimer(); // на новую букву — новый отсчёт подсказки
+
+      // Волна v2 (E): с шансом BOMB_SPAWN_CHANCE рядом ложится бомба 💣 —
+      // не на змейку/букву/лужи/стены/порталы/бонусы/кубики; максимум одна.
+      if (bombRef.current === null) {
+        const bombTaken = [
+          ...taken,
+          pos,
+          ...(portalsRef.current ?? []),
+          ...(bonusRef.current ? [bonusRef.current] : []),
+          ...(magicRef.current ? [magicRef.current] : []),
+          ...(catRef.current ? [catRef.current] : []),
+          ...eventCubesRef.current.map((c) => ({ x: c.x, y: c.y })),
+        ];
+        const bombCell = spawnBomb(bombTaken, GRID);
+        if (bombCell) {
+          bombRef.current = bombCell;
+          setBombPos(bombCell);
+        }
+      }
     },
     [GRID, startHintTimer],
   );
@@ -1005,6 +1028,34 @@ export default function SnakeScreen() {
     [reduceMotion, schedule, handleWordComplete, spawnLetter, cellSize, reportMissingVoice],
   );
 
+  // ─── Волна v2 (E): съели бомбу 💣 ──────────────────────
+  // Правило выпадения: выпадает ПОСЛЕДНЯЯ СОБРАННАЯ буква — collectedCount
+  // уменьшается на 1, тик сам укоротит змейку (targetLen пересчитывается),
+  // а буква снова ложится на поле в свободной клетке как текущая цель.
+  // Глади: змейка не «умирает» — при collectedCount ≤ 1 (первая буква в
+  // животе) выпадения нет, только взрыв и звук.
+  const handleBombEat = useCallback(() => {
+    const w = wordRef.current;
+    if (collectedRef.current <= 1) return;
+
+    const prev = collectedRef.current - 1;
+    collectedRef.current = prev;
+    setCollectedCount(prev);
+
+    // Выпавшая буква — новая цель: озвучим её, чтобы ребёнок знал, что искать
+    Speech.stop();
+    void playLetterSound(w.word[prev]).then((played) => {
+      if (!played) reportMissingVoice('letter', w.word[prev]);
+    });
+
+    // Пусть взрыв проиграет — буква появляется чуть позже
+    const token = roundTokenRef.current;
+    schedule(() => {
+      if (roundTokenRef.current !== token) return;
+      spawnLetter(prev, snakeCells());
+    }, EAT_SPAWN_DELAY_MS);
+  }, [schedule, spawnLetter, reportMissingVoice]);
+
   // ─── Применение нового раунда (после fade-out старой змейки, 2.7) ──
   const applyRound = useCallback(
     (w: GameWord) => {
@@ -1031,6 +1082,9 @@ export default function SnakeScreen() {
       headAngleShared.value = 0;
       letterPosRef.current = null;
       setLetterPos(null);
+      // Волна v2 (E): бомба не переживает смену раунда
+      bombRef.current = null;
+      setBombPos(null);
       setGameState('playing');
       setShowCard(false);
       setBonusModal(null); // модалки наград не переживают смену раунда (1.5/3.1)
@@ -2010,6 +2064,23 @@ export default function SnakeScreen() {
         }
       }
 
+      // Волна v2 (E): голова наехала на бомбу 💣 — взрыв, серия рвётся,
+      // последняя собранная буква выпадает и снова ложится на поле
+      const bomb = bombRef.current;
+      if (bomb && near(newHead, cellCenter(bomb, cellSize), cellSize * 0.7)) {
+        bombRef.current = null;
+        setBombPos(null);
+        breakStreak(); // бомба — как препятствие: серия 🔥 не выживает
+        playSfx('explosion');
+        if (!reduceMotion) {
+          sparkIdRef.current += 1;
+          const sId = sparkIdRef.current;
+          setSpark({ id: sId, pos: cellCenter(bomb, cellSize) });
+          schedule(() => setSpark((s) => (s && s.id === sId ? null : s)), SPARK_MS);
+        }
+        handleBombEat();
+      }
+
       if (ate && lp) {
         letterPosRef.current = null;
         setLetterPos(null);
@@ -2019,7 +2090,7 @@ export default function SnakeScreen() {
       // Следующий шаг наберётся аккумулятором кадров в useFrameCallback —
       // длительность шага уже записана выше (tickDurationSV)
     },
-    [currentSpeed, GRID, handleEat, reduceMotion, schedule, freezeFromCat,
+    [currentSpeed, GRID, handleEat, handleBombEat, reduceMotion, schedule, freezeFromCat,
      segmentTargets, tweenDuration, tickDurationSV, tickAccum, animateWeather,
      breakStreak, freezeSticky, spawnLetter, boardSize, cellSize, headAngleShared,
      tickEnabled, reportMissingVoice],
@@ -2752,6 +2823,11 @@ export default function SnakeScreen() {
                 и эмодзи-награда в карточке победы) */}
             {bonusPos && (
               <StarBonus pos={bonusPos} cell={cellSize} reduceMotion={reduceMotion} />
+            )}
+
+            {/* Волна v2 (E): бомба 💣 — съел: взрыв и буква выпадает из змейки */}
+            {bombPos && (
+              <BombSprite pos={bombPos} cell={cellSize} reduceMotion={reduceMotion} />
             )}
 
             {/* 3.3 Магический кружок 🌈 */}

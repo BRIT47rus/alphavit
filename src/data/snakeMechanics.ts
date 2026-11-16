@@ -1,5 +1,6 @@
 import { APP_THEME } from '../utils/theme';
 import type { SoundName } from '../utils/sounds';
+import { randomFreeCell, type Point } from '../utils/snakeEngine';
 import type { EventCubeKind, ObstacleType, WordLevel } from '../utils/snakeEngine';
 import type { SnakeWeatherKey } from './snakeWeather';
 
@@ -7,8 +8,33 @@ import type { SnakeWeatherKey } from './snakeWeather';
  * Константы-механики змейки «Собери слово» — вынесены из экрана
  * `src/app/snake.tsx` (этап 5): таблицы уровней, шансы спавна предметов,
  * карта вида кубиков, аудио-карты погод. Тайминги жизни одного раунда
- * (карточка, полёт звезды, подсказка, музыкальный старт…) остаются на экране.
+ * (карточка, полет звезды, подсказка, музыкальный старт…) остаются на экране.
  */
+
+// ─────────────────────────────────────────────────────────
+// БОМБЫ (волна v2, блок E)
+// ─────────────────────────────────────────────────────────
+
+/**
+ * Вероятность, что очередной спавн целевой буквы добавит на поле бомбу 💣.
+ * Максимум одна бомба на поле: пока бомба не съедена, ролл не делается
+ * (проверка bombRef на экране). Значение зафиксировано волной v2 (2026-11-16).
+ */
+export const BOMB_SPAWN_CHANCE = 0.15;
+
+/**
+ * Чистый спавн бомбы: роллится `BOMB_SPAWN_CHANCE`; при успехе возвращает
+ * случайную свободную клетку, иначе null. Занятые клетки (змейка, буква,
+ * лужи, стены, порталы, бонусы, кубики) вызывающая сторона передаёт в `taken`.
+ */
+export function spawnBomb(
+  taken: Point[],
+  gridMax: number,
+  rand: () => number = Math.random,
+): Point | null {
+  if (rand() >= BOMB_SPAWN_CHANCE) return null;
+  return randomFreeCell(taken, gridMax);
+}
 
 // ─────────────────────────────────────────────────────────
 // УРОВНИ СЛОВ И МЕХАНИКИ (3.1, 3.2)
