@@ -6,6 +6,7 @@ import ScreenBackground from '../components/ScreenBackground';
 import Confetti from '../components/study/Confetti';
 import CelebrateIcon from '../components/CelebrateIcon';
 import CardView from '../components/memory/CardView';
+import Mascot, { type MascotPose } from '../components/Mascot';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
@@ -60,6 +61,9 @@ export default function MemoryScreen() {
   const [confettiTrigger, setConfettiTrigger] = useState(0);
   // Индекс слога, который играет СЕЙЧАС (подсветка в баннере — цвет токена)
   const [activeSyllable, setActiveSyllable] = useState<number | null>(null);
+  // Маскот (R4, 2026-11-16): idle в покое, happy на найденной паре,
+  // win на полной победе (модалка); sad/hint в «Мемори» не используются
+  const [mascotPose, setMascotPose] = useState<MascotPose>('idle');
 
   const bannerOpacity = useRef(new Animated.Value(0)).current;
   const bannerScale = useRef(new Animated.Value(0.6)).current;
@@ -121,6 +125,8 @@ export default function MemoryScreen() {
   const cardRadius = Math.round(cardSize * 0.2);
 
   const bannerValueSize = r.s(isPhone ? 34 : r.isTablet ? 80 : 60);
+  // Маскот снизу-справа (R4): размер по образцу zaitsev-cubes
+  const mascotSize = r.s(isPhone ? 40 : 56);
   const bannerWordSize = r.s(isPhone ? 16 : r.isTablet ? 32 : 24);
   const bannerSyllSize = r.s(isPhone ? 20 : r.isTablet ? 38 : 28);
   const bannerPadding = r.s(r.isSmall ? 20 : r.isTablet ? 36 : 28);
@@ -304,6 +310,7 @@ export default function MemoryScreen() {
       movesRef.current = 0;
       matchedCountRef.current = 0;
       setAllDone(false);
+      setMascotPose('idle');
       setBannerItem(null);
       setWrongIds([]);
       checkingRef.current = false;
@@ -418,6 +425,8 @@ export default function MemoryScreen() {
 
           schedule(() => {
             playSfx('correct');
+            // Маскот радуется найденной паре (R4), до конца баннера
+            setMascotPose('happy');
             // Звезда следом, с задержкой 200 мс (задача 4.2)
             schedule(() => playSfx('star'), 200);
 
@@ -432,6 +441,7 @@ export default function MemoryScreen() {
 
             showMatchBanner(item, () => {
               checkingRef.current = false;
+              setMascotPose('idle');
 
               if (nextCount === UNIQUE_PAIRS) {
                 // ПОЛНАЯ ПОБЕДА (задача 3): +1 ⭐ (ребаланс 2026-11-13, было +2),
@@ -736,6 +746,16 @@ export default function MemoryScreen() {
         {/* Конфетти при полной победе (4.5) — переиспользуем study-компонент */}
         {allDone && <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />}
 
+        {/* Маскот снизу-справа (R4, 2026-11-16): idle в покое, happy на паре,
+            win на полной победе. pointerEvents="none" — тапы проходят мимо */}
+        <View pointerEvents="none" style={[styles.mascot, { right: paddingH, bottom: r.s(8) }]}>
+          <Mascot
+            pose={allDone ? 'win' : mascotPose}
+            size={mascotSize}
+            reduceMotion={reduceMotion}
+          />
+        </View>
+
         {/* Победный экран: пружинная модалка с ходами и наградой (5.9) */}
         {allDone && !bannerItem && (
           <Animated.View
@@ -866,6 +886,11 @@ const styles = StyleSheet.create({
   // На узком окне (P1-1) сетка влезает по расчёту — обрезка не нужна
   gridAreaOpen: {
     overflow: 'visible',
+  },
+
+  // Маскот в углу (R4)
+  mascot: {
+    position: 'absolute',
   },
   grid: {
     justifyContent: 'center',

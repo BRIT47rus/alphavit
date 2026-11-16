@@ -1,9 +1,13 @@
 // Карточка «Мемори». Разнесено из src/app/memory.tsx (2026-11-09),
 // поведение не изменено: 3D-переворот, каскадное появление, пульс
 // совпадения, тряска ошибки. Зависит только от пропсов и пулов данных.
+// 2026-11-16 (улучшения по запросу владельца): блик на рубашке (R1,
+// LinearGradient) и зелёная вспышка при совпадении (R2) — reduceMotion
+// статичен, механика не затронута.
 
 import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { CARD_BACK_COLORS, type Card } from '../../data/memoryPools';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES, textShadowStyle } from '../../utils/sharedStyles';
@@ -49,6 +53,8 @@ function CardView({
   const pulseAnim = useRef(new Animated.Value(1)).current;
   // Тряска при ошибке (задача 4.7)
   const shakeAnim = useRef(new Animated.Value(0)).current;
+  // Вспышка совпадения (2026-11-16, R2): короткая зелёная поверх лица
+  const flashAnim = useRef(new Animated.Value(0)).current;
 
   // 3D-переворот (rotateY + perspective) — при reduceMotion мгновенный
   useEffect(() => {
@@ -78,21 +84,26 @@ function CardView({
   }, [roundId, entryIndex, reduceMotion, appearScale]);
 
   // Совпадение: пружинка 1 → 1.15 → 0.95 (успокоившаяся пара — 5.10)
+  // + зелёная вспышка 0.45 → 0 за 220 мс (R2, 2026-11-16); reduceMotion — статично
   useEffect(() => {
     if (isMatched) {
       if (reduceMotion) {
         pulseAnim.setValue(0.95);
+        flashAnim.setValue(0);
         return;
       }
       Animated.sequence([
         Animated.timing(pulseAnim, { toValue: 1.15, duration: 140, useNativeDriver: true }),
         Animated.timing(pulseAnim, { toValue: 0.95, duration: 220, useNativeDriver: true }),
       ]).start();
+      flashAnim.setValue(0.45);
+      Animated.timing(flashAnim, { toValue: 0, duration: 220, useNativeDriver: true }).start();
     } else {
       // Сброс при новом раунде (карточки переиспользуются по id)
       pulseAnim.setValue(1);
+      flashAnim.setValue(0);
     }
-  }, [isMatched, reduceMotion, pulseAnim]);
+  }, [isMatched, reduceMotion, pulseAnim, flashAnim]);
 
   // Ошибка: тряска translateX ±5px перед закрытием
   useEffect(() => {
@@ -160,6 +171,20 @@ function CardView({
               ]}
             >
               <Text style={[styles.cardQuestion, { fontSize: questionSize }]}>?</Text>
+              {/* Блик на рубашке (R1, 2026-11-16): мягкий белый градиент
+                  сверху — «объём» и «стеклянность» */}
+              <LinearGradient
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  borderRadius,
+                }}
+                colors={[APP_THEME.glossTop, 'transparent']}
+              />
             </Animated.View>
 
             {/* Лицо — цвет пары (5.2); у совпавших — зелёная рамка и приглушение (5.10) */}
@@ -184,6 +209,21 @@ function CardView({
                 <Text style={[styles.cardEmoji, { fontSize: emojiSize }]}>{card.value}</Text>
               )}
             </Animated.View>
+
+            {/* Вспышка совпадения (R2, 2026-11-16): зелёная, гаснет за 220 мс */}
+            <Animated.View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: size,
+                height: size,
+                borderRadius,
+                backgroundColor: APP_THEME.accentGreen,
+                opacity: flashAnim,
+              }}
+            />
           </View>
         </Animated.View>
       </Animated.View>
