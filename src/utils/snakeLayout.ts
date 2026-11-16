@@ -2,6 +2,12 @@
  * Чистые функции раскладки экрана «Змейка».
  * Вынесены из `snake.tsx`, чтобы можно было покрыть тестами
  * и менять размеры поля/панелей без риска сломать игровую логику.
+ *
+ * Волна v2 (2026-11-16): поле — ТОЧНО игровая матрица. Раньше контейнер был
+ * прямоугольным (ограничение 1.6:1), а квадратная сетка центрировалась внутри
+ * — по краям оставались «мёртвые зоны», куда змейка попасть не могла.
+ * Теперь сторона поля = cellSize × grid без остатка: размер клетки считается
+ * `Math.floor` вниз, а остаток стороны просто не отрисовывается.
  */
 
 export type SnakeLayoutOptions = {
@@ -9,41 +15,36 @@ export type SnakeLayoutOptions = {
   windowHeight: number;
   padding: number;
   topBarH: number;
-  /** Опционален с волны v2: ряд кнопок переехал в шапку, резерва больше нет */
-  headerButtonRowH?: number;
   bottomGap: number;
+  /** Панель событий резервируется всегда (волна v2: панель постоянно видима) */
   eventPanelW: number;
   rightPanelW: number;
   panelGap: number;
   minBoardWidth: number;
-  maxAspectRatio: number;
   grid: number;
+  /** Мягкий целевой минимум клетки: на достаточных экранах floor сам ≥ min */
   minCellSize: number;
 };
 
 export type SnakeLayoutResult = {
-  /** Ширина прямоугольного контейнера поля */
-  boardW: number;
-  /** Высота прямоугольного контейнера поля */
-  boardH: number;
-  /** Сторона внутренней квадратной игровой сетки (координаты движка) */
-  gridSize: number;
-  /** Размер клетки в пикселях */
+  /** Сторона игрового поля в пикселях — ровно cellSize × grid, без остатка */
+  boardSize: number;
+  /** Размер клетки в пикселях (целый, ≥ 1) */
   cellSize: number;
-  /** Хватает ли места для левой панели событий */
-  hasEventRoom: boolean;
   /** Хватает ли места для правой панели с джойстиком */
   hasSideRoom: boolean;
+  /** Панель событий учитывается в раскладке всегда (волна v2) */
+  hasEventRoom: true;
 };
 
 /**
- * Рассчитывает размеры поля и панелей.
+ * Рассчитывает сторону квадратного поля и панели.
  *
- * - Поле заполняет всё доступное пространство между шапкой и нижним краем.
- * - Стороны поля ограничены `maxAspectRatio` (по умолчанию 1.6),
- *   внутри остаётся квадратная игровая сетка — движок змейки остаётся без изменений.
- * - Боковые панели учитываются в ширине: если места мало, правая прячется,
- *   затем левая.
+ * - Сначала вычитаем шапку/нижний зазор по вертикали и паддинги по горизонтали.
+ * - Панель событий резервируется всегда; правая панель (джойстик) — только
+ *   если после неё остаётся не меньше минимального поля.
+ * - Сторона поля = min(свободная ширина, свободная высота); клетка — floor
+ *   вниз до целого, поле — ровно cellSize × grid (видимая площадь = матрица).
  */
 export function computeSnakeLayout(options: SnakeLayoutOptions): SnakeLayoutResult {
   const {
@@ -51,57 +52,36 @@ export function computeSnakeLayout(options: SnakeLayoutOptions): SnakeLayoutResu
     windowHeight,
     padding,
     topBarH,
-    headerButtonRowH = 0,
     bottomGap,
     eventPanelW,
     rightPanelW,
     panelGap,
     minBoardWidth,
-    maxAspectRatio,
     grid,
     minCellSize,
   } = options;
 
   const usableW = Math.max(0, windowWidth - padding * 2);
-  const usableH = Math.max(0, windowHeight - topBarH - headerButtonRowH - bottomGap);
+  const usableH = Math.max(0, windowHeight - topBarH - bottomGap);
 
   const effectiveMinBoardW = Math.max(minBoardWidth, minCellSize * grid);
 
-  const totalPanelW = eventPanelW + rightPanelW + panelGap * 2;
-  const hasSideRoom = usableW >= totalPanelW + effectiveMinBoardW;
-  const hasEventRoom = !hasSideRoom && usableW >= eventPanelW + panelGap + effectiveMinBoardW;
+  const eventReserved = eventPanelW + panelGap;
+  const hasSideRoom = usableW - eventReserved >= effectiveMinBoardW + rightPanelW + panelGap;
 
-  let boardAreaW =
-    usableW -
-    (hasEventRoom ? eventPanelW + panelGap : 0) -
-    (hasSideRoom ? rightPanelW + panelGap : 0);
-  boardAreaW = Math.max(effectiveMinBoardW, boardAreaW);
-  const boardAreaH = usableH;
+  const availW = Math.max(
+    0,
+    usableW - eventReserved - (hasSideRoom ? rightPanelW + panelGap : 0),
+  );
+  const side = Math.min(availW, usableH);
 
-  let boardW = boardAreaW;
-  let boardH = boardAreaH;
-
-  if (boardH > 0) {
-    const aspect = boardW / boardH;
-    if (aspect > maxAspectRatio) {
-      boardW = Math.floor(boardH * maxAspectRatio);
-    } else if (aspect < 1 / maxAspectRatio) {
-      boardH = Math.floor(boardW * maxAspectRatio);
-    }
-  }
-
-  const gridSize = Math.min(boardW, boardH);
-  // Размер клетки не может превышать gridSize/grid — иначе сетка вылезет
-  // за контейнер. minCellSize используется как мягкий целевой минимум:
-  // на достаточных экранах floor(gridSize/grid) само не меньше minCellSize.
-  const cellSize = Math.floor(gridSize / grid);
+  const cellSize = Math.max(1, Math.floor(side / grid));
+  const boardSize = cellSize * grid;
 
   return {
-    boardW,
-    boardH,
-    gridSize,
+    boardSize,
     cellSize,
-    hasEventRoom,
     hasSideRoom,
+    hasEventRoom: true,
   };
 }

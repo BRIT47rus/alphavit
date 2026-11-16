@@ -334,9 +334,8 @@ export default function SnakeScreen() {
     ? Math.round(EVENTS_PANEL_BASE_H * 0.5)
     : EVENTS_PANEL_BASE_H;
 
-  // Раскладка поля: прямоугольный контейнер, внутри — квадратная игровая
-  // сетка (движок не меняется). Поле заполняет доступную площадь,
-  // стороны ограничены 1.6:1.
+  // Раскладка поля: видная площадь ТОЧНО равна игровой матрице
+  // (cellSize × GRID, без «мёртвых зон» — волна v2, блок B).
   const layout = computeSnakeLayout({
     windowWidth: r.width,
     windowHeight: r.height,
@@ -347,19 +346,13 @@ export default function SnakeScreen() {
     rightPanelW: panelW,
     panelGap: r.s(8),
     minBoardWidth: GRID * 6,
-    maxAspectRatio: 1.6,
     grid: GRID,
     minCellSize: r.isSmall ? 28 : 32,
   });
-  const boardW = layout.boardW;
-  const boardH = layout.boardH;
-  const boardSize = layout.gridSize; // виртуальный квадрат движка
+  const boardSize = layout.boardSize; // сторона поля = cellSize × GRID
   const cellSize = layout.cellSize;
   const hasSideRoom = layout.hasSideRoom;
   const hasEventRoom = layout.hasEventRoom;
-  // Смещение квадратной сетки внутри прямоугольного поля
-  const gridOffsetX = (boardW - boardSize) / 2;
-  const gridOffsetY = (boardH - boardSize) / 2;
 
   // ─── Состояние игры ────────────────────────────────────
   // Правка B: змейка в ПИКСЕЛЬНЫХ координатах (0..boardSize), движение под
@@ -1569,9 +1562,9 @@ export default function SnakeScreen() {
       const lx = Number.isFinite(ne.locationX) ? ne.locationX! : ne.offsetX;
       const ly = Number.isFinite(ne.locationY) ? ne.locationY! : ne.offsetY;
       if (!Number.isFinite(lx) || !Number.isFinite(ly)) return;
-      // Координаты касания внутри квадратной игровой сетки (вне её — мёртвая зона)
-      const gridX = lx! - gridOffsetX;
-      const gridY = ly! - gridOffsetY;
+      // Координаты касания — сразу в системе поля (контейнер = матрица)
+      const gridX = lx!;
+      const gridY = ly!;
       const head = snakeRef.current[0];
       const dx = gridX - head.x;
       const dy = gridY - head.y;
@@ -1598,7 +1591,7 @@ export default function SnakeScreen() {
         // счётчик точек), но НЕ ведём змейку (grant/move пропустят) и не
         // считаем его гладьбой (флаг сбросится в Release)
         if (ne.button !== 2 && Number.isFinite(lx) && Number.isFinite(ly)) {
-          const cube = hitCubeRef.current(lx! - gridOffsetX, ly! - gridOffsetY);
+          const cube = hitCubeRef.current(lx!, ly!);
           if (cube) {
             cubeTapFlagRef.current = true;
             handleCubeTapRef.current(cube.id);
@@ -1638,8 +1631,8 @@ export default function SnakeScreen() {
         const lx = Number.isFinite(ne.locationX) ? ne.locationX! : ne.offsetX;
         const ly = Number.isFinite(ne.locationY) ? ne.locationY! : ne.offsetY;
         if (!Number.isFinite(lx) || !Number.isFinite(ly)) return;
-        const gridX = lx! - gridOffsetX;
-        const gridY = ly! - gridOffsetY;
+        const gridX = lx!;
+        const gridY = ly!;
         const head = snakeRef.current[0];
         const dx = gridX - head.x;
         const dy = gridY - head.y;
@@ -1647,7 +1640,7 @@ export default function SnakeScreen() {
         if (Math.hypot(dx, dy) < cellSize * 0.55) handlePetRef.current();
       },
     });
-  }, [cellSize, gridOffsetX, gridOffsetY]);
+  }, [cellSize]);
 
   // ─── Управление мышью (web): зажатая ПКМ → курсор ведёт змейку ──
   // Слушаем DOM напрямую (только на web): mousedown ПКМ на холсте —
@@ -1666,8 +1659,8 @@ export default function SnakeScreen() {
     const toAngle = (clientX: number, clientY: number): number | null => {
       const rect = board.getBoundingClientRect();
       const head = snakeRef.current[0];
-      const dx = clientX - (rect.left + gridOffsetX + head.x);
-      const dy = clientY - (rect.top + gridOffsetY + head.y);
+      const dx = clientX - (rect.left + head.x);
+      const dy = clientY - (rect.top + head.y);
       // Мышь точнее пальца — порог чуть меньше, чем у тапа (0.4 против 0.5)
       return vectorToAngle(dx, dy, cellSize * 0.4);
     };
@@ -1713,7 +1706,7 @@ export default function SnakeScreen() {
       window.removeEventListener('blur', stop);
       stop();
     };
-  }, [cellSize, gridOffsetX, gridOffsetY]);
+  }, [cellSize]);
 
   // ─── Логика шага змейки + frameCallback-движок тика ────
   // setTimeout-цикл УБРАН (анти-джиттер): таймер гулял на ±10–30 мс,
@@ -2534,12 +2527,12 @@ export default function SnakeScreen() {
           buttonsDisabled={!!bonusModal}
         />
 
-        {/* ─── Холст ─────────────────────────────────────── */}
+        {/* ─── Холст: видимая площадь = игровая матрица (волна v2, B) ── */}
         <View style={styles.boardArea}>
           <View
             style={[
               styles.board,
-              { width: boardW, height: boardH },
+              { width: boardSize, height: boardSize },
               boardBg && { backgroundColor: boardBg }, // фон погоды
             ]}
             // 1.4: стабильный DOM-id на вебе — ПКМ-управление ищет холст
@@ -2559,17 +2552,6 @@ export default function SnakeScreen() {
             />
             <View style={styles.boardVignette} />
 
-            {/* Внутренняя квадратная сетка: движок змейки остался без изменений,
-                а прямоугольный контейнер заполняет доступную площадь. */}
-            <View
-              style={{
-                position: 'absolute',
-                left: gridOffsetX,
-                top: gridOffsetY,
-                width: boardSize,
-                height: boardSize,
-              }}
-            >
             {/* D: контрастные границы клеток */}
             {Array.from({ length: GRID + 1 }).map((_, i) => (
               <View key={`gh-${i}`} style={[styles.gridLineH, { top: i * cellSize }]} />
@@ -2943,7 +2925,6 @@ export default function SnakeScreen() {
                 ]}
               />
             )}
-            </View>
           </View>
 
           {/* Левая панель событий — кубик-молния ⚡ (широкие/средние экраны):

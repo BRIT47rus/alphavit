@@ -3,13 +3,11 @@ import { computeSnakeLayout } from './snakeLayout';
 const baseOptions = {
   padding: 12,
   topBarH: 52,
-  headerButtonRowH: 44,
   bottomGap: 6,
   eventPanelW: 160,
   rightPanelW: 152,
   panelGap: 8,
   minBoardWidth: 160,
-  maxAspectRatio: 1.6,
   grid: 12,
   minCellSize: 28,
 };
@@ -28,86 +26,99 @@ const noPanelsOptions = {
 };
 
 describe('computeSnakeLayout', () => {
-  it('returns square board when area is square', () => {
-    // 524x602 -> usable 500x500, no panels -> square board
+  it('board is exactly cellSize × grid with no remainder', () => {
     const res = computeSnakeLayout({
       ...noPanelsOptions,
-      windowWidth: 524,
-      windowHeight: 602,
-    });
-    expect(res.boardW).toBe(res.boardH);
-    expect(res.gridSize).toBe(res.boardW);
-    expect(res.cellSize).toBeGreaterThanOrEqual(28);
-  });
-
-  it('caps wide landscape aspect ratio and centers square grid', () => {
-    const res = computeSnakeLayout({
-      ...mobileOptions,
       windowWidth: 800,
-      windowHeight: 400,
+      windowHeight: 600,
     });
-    expect(res.boardW / res.boardH).toBeLessThanOrEqual(1.6);
-    expect(res.boardW).toBeGreaterThan(res.boardH);
-    expect(res.gridSize).toBe(res.boardH);
-    expect(res.cellSize).toBeGreaterThanOrEqual(28);
+    expect(res.boardSize).toBe(res.cellSize * noPanelsOptions.grid);
   });
 
-  it('does not cap aspect ratio within 1.6:1', () => {
+  it('board fits inside the available area on both axes', () => {
     const res = computeSnakeLayout({
       ...baseOptions,
       windowWidth: 1000,
       windowHeight: 700,
     });
-    expect(res.boardW / res.boardH).toBeLessThanOrEqual(1.6);
-    expect(res.boardW).toBeGreaterThan(res.boardH);
+    const usableW = 1000 - baseOptions.padding * 2;
+    const usableH = 700 - baseOptions.topBarH - baseOptions.bottomGap;
+    expect(res.boardSize).toBeLessThanOrEqual(Math.min(usableW, usableH));
   });
 
-  it('hides side panel on narrow screens', () => {
+  it('limited by height in landscape and by width in portrait', () => {
+    const wide = computeSnakeLayout({
+      ...noPanelsOptions,
+      windowWidth: 900,
+      windowHeight: 500,
+    });
+    const tall = computeSnakeLayout({
+      ...noPanelsOptions,
+      windowWidth: 500,
+      windowHeight: 900,
+    });
+    expect(wide.boardSize).toBeLessThanOrEqual(500 - noPanelsOptions.topBarH - noPanelsOptions.bottomGap);
+    expect(tall.boardSize).toBeLessThanOrEqual(500 - noPanelsOptions.padding * 2);
+  });
+
+  it('reserves the event panel width always (wave v2)', () => {
+    // Узкий экран: правая панель не влезает, но панель событий всё равно
+    // учитывается в раскладке — она постоянно видима.
     const res = computeSnakeLayout({
       ...mobileOptions,
       windowWidth: 500,
       windowHeight: 400,
     });
-    expect(res.hasSideRoom).toBe(false);
     expect(res.hasEventRoom).toBe(true);
+    expect(res.hasSideRoom).toBe(false);
+    const usableW = 500 - mobileOptions.padding * 2;
+    const reserved = mobileOptions.eventPanelW + mobileOptions.panelGap;
+    expect(res.boardSize).toBeLessThanOrEqual(usableW - reserved);
   });
 
-  it('hides both panels when screen is too narrow', () => {
-    const res = computeSnakeLayout({
+  it('hides side panel only when it does not fit', () => {
+    const narrow = computeSnakeLayout({
       ...mobileOptions,
-      windowWidth: 400,
+      windowWidth: 500,
       windowHeight: 400,
     });
-    expect(res.hasSideRoom).toBe(false);
-    expect(res.hasEventRoom).toBe(false);
-    expect(res.boardW).toBeGreaterThanOrEqual(baseOptions.minBoardWidth);
+    expect(narrow.hasSideRoom).toBe(false);
+
+    const wide = computeSnakeLayout({
+      ...mobileOptions,
+      windowWidth: 900,
+      windowHeight: 400,
+    });
+    expect(wide.hasSideRoom).toBe(true);
+  });
+
+  it('cellSize is a positive integer on any screen', () => {
+    for (const w of [320, 400, 568, 800, 1280, 1920]) {
+      for (const h of [240, 320, 568, 700, 1024]) {
+        const res = computeSnakeLayout({ ...baseOptions, windowWidth: w, windowHeight: h });
+        expect(Number.isInteger(res.cellSize)).toBe(true);
+        expect(res.cellSize).toBeGreaterThan(0);
+        expect(res.boardSize).toBe(res.cellSize * baseOptions.grid);
+      }
+    }
   });
 
   it('reaches minimum cell size on sufficiently large screens', () => {
     const res = computeSnakeLayout({
       ...baseOptions,
-      windowWidth: 900,
-      windowHeight: 700,
+      windowWidth: 1000,
+      windowHeight: 800,
     });
-    expect(res.cellSize).toBeGreaterThanOrEqual(28);
+    expect(res.cellSize).toBeGreaterThanOrEqual(baseOptions.minCellSize);
   });
 
-  it('does not overflow container when screen is too small', () => {
+  it('cell never exceeds the available side on tiny screens', () => {
     const res = computeSnakeLayout({
       ...mobileOptions,
       windowWidth: 320,
       windowHeight: 240,
     });
-    expect(res.cellSize * mobileOptions.grid).toBeLessThanOrEqual(res.gridSize);
-    expect(res.cellSize).toBeGreaterThan(0);
-  });
-
-  it('cellSize is an integer', () => {
-    const res = computeSnakeLayout({
-      ...baseOptions,
-      windowWidth: 1000,
-      windowHeight: 700,
-    });
-    expect(Number.isInteger(res.cellSize)).toBe(true);
+    const usableH = 240 - mobileOptions.topBarH - mobileOptions.bottomGap;
+    expect(res.boardSize).toBeLessThanOrEqual(usableH);
   });
 });
