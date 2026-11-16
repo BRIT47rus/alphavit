@@ -1,7 +1,7 @@
 // Кнопка слога — субкомпонент экрана «Собери слово». Разнесено из
 // src/app/build-word.tsx, поведение (Reanimated-значения, эффекты) не изменено.
-import React, { useEffect, useRef } from 'react';
-import { Pressable, Text, StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Platform, Pressable, Text, StyleSheet, View, type ViewStyle } from 'react-native';
 import Reanimated, {
   useSharedValue,
   useAnimatedStyle,
@@ -16,6 +16,17 @@ import { hexToRgba } from '../../utils/studyColors';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
 import type { ShuffledSyllable } from './types';
+
+// Фокус клавиатурой — обводка accentBlue (web, паттерн PressButton/SnakeHeaderButtons).
+// Вне StyleSheet.create: Platform.select с undefined не типизируется внутри create.
+const FOCUS_RING = Platform.select({
+  web: {
+    outlineWidth: 2,
+    outlineColor: APP_THEME.accentBlue,
+    outlineStyle: 'solid',
+    outlineOffset: 2,
+  },
+}) as unknown as ViewStyle | undefined;
 
 const styles = StyleSheet.create({
   syllableButton: {
@@ -84,6 +95,8 @@ function SyllableButton({
   const hintPulse = useSharedValue(1);
   // Long press (медленное произношение) — отменяет обычный тап
   const longPressedRef = useRef(false);
+  // Фокус клавиатурой — обводка (web)
+  const [focused, setFocused] = useState(false);
 
   // Каскадное появление при новой раздаче (key = syl.id → remount)
   useEffect(() => {
@@ -155,11 +168,14 @@ function SyllableButton({
         delayLongPress={500}
         onPressIn={() => {
           longPressedRef.current = false;
-          press.value = withTiming(0.92, { duration: 70 });
+          // Пружинка нажатия (блок E): damping 14 / stiffness 320 — как GameButton
+          if (!reduceMotion) press.value = withSpring(0.96, { damping: 14, stiffness: 320 });
         }}
         onPressOut={() => {
-          press.value = withSpring(1, { damping: 8, stiffness: 160 });
+          if (!reduceMotion) press.value = withSpring(1, { damping: 14, stiffness: 320 });
         }}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         accessibilityRole="button"
         accessibilityLabel={`Слог ${syl.text}`}
         style={[
@@ -175,6 +191,7 @@ function SyllableButton({
             backgroundColor: syl.used ? hexToRgba(color, 0.35) : color,
           },
           isHint && styles.syllableHint,
+          focused && !syl.used && !celebrating ? FOCUS_RING : null,
         ]}
       >
         <Reanimated.Text style={[styles.syllableText, { fontSize: font }, textFadeStyle]}>

@@ -1,7 +1,7 @@
 // Слот для слога — субкомпонент экрана «Собери слово». Разнесено из
 // src/app/build-word.tsx, поведение (Reanimated-значения, эффекты) не изменено.
-import React, { useEffect, useRef } from 'react';
-import { Text, StyleSheet, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Platform, Text, StyleSheet, TouchableOpacity, View, type ViewStyle } from 'react-native';
 import Reanimated, {
   useSharedValue,
   useAnimatedStyle,
@@ -18,6 +18,17 @@ import { SIZES } from '../../utils/sharedStyles';
 import { syllableColor } from '../../utils/buildWordColors';
 import type { ShuffledSyllable, TouchableOpacityRef } from './types';
 
+// Фокус клавиатурой — обводка accentBlue (web, паттерн PressButton).
+// Вне StyleSheet.create: Platform.select с undefined не типизируется внутри create.
+const FOCUS_RING = Platform.select({
+  web: {
+    outlineWidth: 2,
+    outlineColor: APP_THEME.accentBlue,
+    outlineStyle: 'solid',
+    outlineOffset: 2,
+  },
+}) as unknown as ViewStyle | undefined;
+
 const styles = StyleSheet.create({
   slot: {
     justifyContent: 'center',
@@ -28,6 +39,8 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: APP_THEME.borderWarm,
     borderStyle: 'dashed',
+    // Мягкая подложка пустых слотов (блок E, по аналогии со study)
+    ...SIZES.shadowSm,
   },
   slotFilled: {
     ...SIZES.shadowMd,
@@ -108,8 +121,12 @@ function WordSlot({
   // Заполнение: entrance scale 0.6 → 1 (fill 0 → 1); в победном пульсе fill уходит выше 1
   const fill = useSharedValue(1);
   const flash = useSharedValue(0);
+  // Нажатие: пружинка сжатия (блок E, как GameButton/SyllableButton)
+  const press = useSharedValue(1);
   // Пульс «следующего» слота — подсказка «сюда кладём» (не пульсирует, когда слово собрано)
   const pulse = useSharedValue(1);
+  // Фокус клавиатурой — обводка (web)
+  const [focused, setFocused] = useState(false);
   const prevIdRef = useRef<number | null>(syllable ? syllable.id : null);
 
   // Слог встал: пружинка + вспышка
@@ -177,7 +194,11 @@ function WordSlot({
   }, [pulseToken]);
 
   const fillStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: 0.6 + 0.4 * fill.value }, { scale: pulse.value }],
+    transform: [
+      { scale: 0.6 + 0.4 * fill.value },
+      { scale: pulse.value },
+      { scale: press.value },
+    ],
   }));
   const flashStyle = useAnimatedStyle(() => ({ opacity: flash.value }));
 
@@ -187,6 +208,14 @@ function WordSlot({
         ref={slotRef}
         activeOpacity={0.8}
         onPress={onPress}
+        onPressIn={() => {
+          if (!reduceMotion) press.value = withSpring(0.96, { damping: 14, stiffness: 320 });
+        }}
+        onPressOut={() => {
+          if (!reduceMotion) press.value = withSpring(1, { damping: 14, stiffness: 320 });
+        }}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         accessibilityRole="button"
         accessibilityLabel={
           syllable
@@ -209,6 +238,7 @@ function WordSlot({
                 // Обводка следующего слота — цветом правильного слога (2.7)
                 isNext && !celebrating && { borderColor: correctColor ?? APP_THEME.accentBlue },
               ],
+          focused ? FOCUS_RING : null,
         ]}
       >
         {syllable ? (

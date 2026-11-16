@@ -10,9 +10,10 @@ import Animated, {
   Easing,
 } from 'react-native-reanimated';
 
-/** Длительность полёта (волна v2: 1800 мс — эмодзи летят, пока звучит озвучка;
- *  было 1000 мс при паузе 1800). */
-const FLIGHT_MS = 1800;
+/** Длительность полёта по умолчанию (волна v2: 1800 мс — эмодзи летят, пока
+ *  звучит озвучка; было 1000 мс при паузе 1800). Переопределяется пропом
+ *  flightMs (build-word: 1200 — слово уже собрано, праздник короче). */
+export const DEFAULT_FLIGHT_MS = 1800;
 /** Стаггер: каждый следующий эмодзи стартует позже (не «залп»). */
 const STAGGER_MS = 40;
 /** Клампинг: эмодзи не вылетают за экран (568×320 — важно) */
@@ -32,6 +33,7 @@ function BurstEmoji({
   left,
   top,
   delay,
+  flightMs,
 }: {
   char: string;
   dx: number;
@@ -41,22 +43,25 @@ function BurstEmoji({
   top: number;
   /** Стаггер запуска (мс) — не все одновременно. */
   delay: number;
+  /** Длительность полёта (мс) — проп flightMs родителя. */
+  flightMs: number;
 }) {
-  // Полёт: 0 → dx/dy (out-cubic). Прозрачность: 0→1 (150) → 1 (1200) → 0 (1800).
-  // Масштаб: 0.5→1 (150) → 1 (1200) → 0.6 (1800).
+  // Полёт: 0 → dx/dy (out-cubic). Прозрачность: 0→1 (150) → hold → 0 (450).
+  // Масштаб: 0.5→1 (150) → hold → 0.6 (конец).
+  const fadeHoldMs = Math.max(0, flightMs - 600);
   const flyX = useSharedValue(0);
   const flyY = useSharedValue(0);
   const fade = useSharedValue(0);
   const scale = useSharedValue(0.5);
 
   useEffect(() => {
-    flyX.value = withDelay(delay, withTiming(dx, { duration: FLIGHT_MS, easing: Easing.out(Easing.cubic) }));
-    flyY.value = withDelay(delay, withTiming(dy, { duration: FLIGHT_MS, easing: Easing.out(Easing.cubic) }));
+    flyX.value = withDelay(delay, withTiming(dx, { duration: flightMs, easing: Easing.out(Easing.cubic) }));
+    flyY.value = withDelay(delay, withTiming(dy, { duration: flightMs, easing: Easing.out(Easing.cubic) }));
     fade.value = withDelay(
       delay,
       withSequence(
         withTiming(1, { duration: 150, easing: Easing.out(Easing.quad) }),
-        withTiming(1, { duration: FLIGHT_MS - 600 }),
+        withTiming(1, { duration: fadeHoldMs }),
         withTiming(0, { duration: 450 }),
       ),
     );
@@ -64,7 +69,7 @@ function BurstEmoji({
       delay,
       withSequence(
         withTiming(1, { duration: 150, easing: Easing.out(Easing.quad) }),
-        withTiming(1, { duration: FLIGHT_MS - 600 }),
+        withTiming(1, { duration: fadeHoldMs }),
         withTiming(0.6, { duration: 450 }),
       ),
     );
@@ -74,7 +79,7 @@ function BurstEmoji({
       cancelAnimation(fade);
       cancelAnimation(scale);
     };
-  }, [flyX, flyY, fade, scale, dx, dy, delay]);
+  }, [flyX, flyY, fade, scale, dx, dy, delay, flightMs, fadeHoldMs]);
 
   const style = useAnimatedStyle(() => ({
     opacity: fade.value,
@@ -106,6 +111,8 @@ export default function FlyingEmojiBurst({
   origin,
   bounds,
   size,
+  flightMs = DEFAULT_FLIGHT_MS,
+  radiusFactor = 0.55,
   onDone,
 }: {
   emojis: string[];
@@ -115,6 +122,10 @@ export default function FlyingEmojiBurst({
   bounds: { width: number; height: number };
   /** Размер эмодзи 24–32 px (на 568×320 карточки маленькие — не 40) */
   size: number;
+  /** Длительность полёта (мс); по умолчанию 1800 (game/missing-letter) */
+  flightMs?: number;
+  /** Радиус разлёта в долях меньшей стороны экрана; по умолчанию 0.55 */
+  radiusFactor?: number;
   /** Конец полёта — для очистки, если родителю нужно раньше таймера раунда */
   onDone?: () => void;
 }) {
@@ -122,7 +133,7 @@ export default function FlyingEmojiBurst({
     if (!onDone) return undefined;
     // Конец полёта последнего эмодзи (стаггер) — для очистки, если родителю
     // нужно раньше таймера раунда
-    const t = setTimeout(onDone, FLIGHT_MS + STAGGER_MS * emojis.length + 50);
+    const t = setTimeout(onDone, flightMs + STAGGER_MS * emojis.length + 50);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onDone]);
@@ -134,9 +145,10 @@ export default function FlyingEmojiBurst({
   const targets = useMemo(
     () =>
       emojis.map((char, i) => {
-        // Радиальный burst до краёв экрана (волна v2 — было 80–120 px):
-        // 55% меньшей стороны, у каждого — 70–100% от неё (разлёт «облаком»).
-        const maxDist = Math.min(bounds.width, bounds.height) * 0.55;
+        // Радиальный burst (по умолчанию до краёв экрана — волна v2; было
+        // 80–120 px): доля меньшей стороны, у каждого — 70–100% от неё
+        // (разлёт «облаком»).
+        const maxDist = Math.min(bounds.width, bounds.height) * radiusFactor;
         const distance = maxDist * (0.7 + Math.random() * 0.3);
         const count = emojis.length;
         const angle = (i / count) * Math.PI * 2 - Math.PI / 2;
@@ -161,7 +173,7 @@ export default function FlyingEmojiBurst({
         return { char, dx: fx - origin.x, dy: fy - origin.y, delay: i * STAGGER_MS };
       }),
     // примитивные deps: bounds приходит объектом на каждый рендер родителя
-    [emojis, origin.x, origin.y, bounds.width, bounds.height, size],
+    [emojis, origin.x, origin.y, bounds.width, bounds.height, size, radiusFactor],
   );
 
   if (targets.length === 0) return null;
@@ -184,6 +196,7 @@ export default function FlyingEmojiBurst({
             left={origin.x - size / 2}
             top={origin.y - size / 2}
             delay={delay}
+            flightMs={flightMs}
           />
         );
       })}

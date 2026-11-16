@@ -3,6 +3,7 @@ import { hasUserGesture } from '../utils/firstGesture';
 import * as Haptics from 'expo-haptics';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
+import PressButton from '../components/trace/PressButton';
 import ScreenBackground from '../components/ScreenBackground';
 import AdBanner from '../components/AdBanner';
 import Confetti from '../components/study/Confetti';
@@ -10,6 +11,7 @@ import Mascot, { type MascotPose } from '../components/Mascot';
 import WordSlot from '../components/buildWord/WordSlot';
 import SyllableButton from '../components/buildWord/SyllableButton';
 import WordCard from '../components/buildWord/WordCard';
+import WordWinBurst from '../components/buildWord/WordWinBurst';
 import type { ShuffledSyllable, TouchableOpacityRef } from '../components/buildWord/types';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
@@ -25,7 +27,7 @@ import { playVoiceSequence } from '../utils/voiceSequence';
 import { ACTION_DURATIONS_MS } from '../utils/actionAudio';
 import { SYLLABLE_DURATIONS_MS } from '../utils/syllableAudio';
 
-import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, PanResponder } from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, PanResponder } from 'react-native';
 import Reanimated, {
   useSharedValue,
   useAnimatedStyle,
@@ -75,6 +77,8 @@ const IDLE_HINT_MS = 8000; // бездействие → авто-подсказ
 const FLIGHT_MS = 420; // полёт слога от кнопки к слоту
 const FLY_BADGE_W = 60; // размер «летящего» бейджа
 const FLY_BADGE_H = 44;
+/** Праздник победы: сколько эмодзи разлетается (ТЗ Q5 — 10, источник word.emoji) */
+const WIN_BURST_COUNT = 10;
 
 /** Состояние раунда одним объектом — placed и shuffled всегда согласованы */
 type RoundState = {
@@ -129,6 +133,8 @@ export default function BuildWordScreen() {
   /** Бейджи праздника: золото (каждое 5-е слово) и серия 🔥 */
   const [goldenBadge, setGoldenBadge] = useState(false);
   const [comboBadge, setComboBadge] = useState<{ text: string } | null>(null);
+  /** Праздник победы: эмодзи слова разлетаются из центра карточки (блок E) */
+  const [winBurst, setWinBurst] = useState<{ origin: { x: number; y: number }; emojis: string[] } | null>(null);
   /** Маскот: кратко грустит после 2 ошибок подряд / задумывается при простое (2.6) */
   const [mascotSad, setMascotSad] = useState(false);
   const [mascotThinking, setMascotThinking] = useState(false);
@@ -413,6 +419,7 @@ export default function BuildWordScreen() {
       // Полёт и таймер бездействия не переживают раздачу
       flyingRef.current = false;
       setFlying(null);
+      setWinBurst(null);
       setGoldenBadge(false);
       setComboBadge(null);
       hadErrorRef.current = false;
@@ -502,6 +509,30 @@ export default function BuildWordScreen() {
     schedule(() => setHintGone(true), 5500);
   }, [wordIndex, schedule, reduceMotion, hintOpacity]);
 
+  /**
+   * Праздник победы (блок E): 10 эмодзи слова разлетаются из центра карточки
+   * (WordWinBurst → FlyingEmojiBurst, полёт 1200 мс). measureInWindow с
+   * фолбэком в центр экрана — как в missing-letter: если измерение не пришло
+   * (размонтирование/веб-глюк), burst всё равно стартует.
+   */
+  const launchWinBurst = useCallback(() => {
+    const emojis = Array<string>(WIN_BURST_COUNT).fill(word.emoji);
+    const fallback = { x: r.width / 2, y: r.height / 2 };
+    const set = (origin: { x: number; y: number }) => setWinBurst({ origin, emojis });
+    const card = cardRef.current;
+    if (!card) {
+      set(fallback);
+      return;
+    }
+    const flightWord = wordIndexRef.current;
+    card.measureInWindow((bx, by, bw, bh) => {
+      if (wordIndexRef.current !== flightWord) return;
+      set(bw > 0 || bh > 0 ? { x: bx + bw / 2, y: by + bh / 2 } : fallback);
+    });
+    // Страховка: измерение не пришло — центр экрана
+    schedule(() => setWinBurst((cur) => cur ?? { origin: fallback, emojis }), 120);
+  }, [word.emoji, r.width, r.height, schedule]);
+
   /** Поставить слог в слот (общее для верного тапа и авто-подсказки) */
   const placeSyllable = useCallback(
     (syl: ShuffledSyllable, slotIndex: number) => {
@@ -527,6 +558,8 @@ export default function BuildWordScreen() {
 
         playSfx('win');
         setConfettiTrigger((c) => c + 1);
+        // Эмодзи слова разлетаются из центра карточки (reduceMotion — статично)
+        launchWinBurst();
 
         // Зелёная вспышка экрана (reduceMotion — без вспышек)
         if (!reduceMotion) {
@@ -622,7 +655,7 @@ export default function BuildWordScreen() {
         })();
       }
     },
-    [dealWord, pickNextWord, schedule, scheduleVictorySpeech, totalSlots, word, setRoundSync, reduceMotion, flashOpacity, reportMissingVoice],
+    [dealWord, pickNextWord, schedule, scheduleVictorySpeech, totalSlots, word, setRoundSync, reduceMotion, flashOpacity, launchWinBurst, reportMissingVoice],
   );
 
   /** Коммит слога в слот после приземления (или сразу, если полёт не нужен) */
@@ -977,26 +1010,44 @@ export default function BuildWordScreen() {
           </View>
 
           <View style={styles.headerButtons}>
-            <TouchableOpacity
+            <PressButton
+              onPress={handleHintButton}
+              disabled={celebrating || flying !== null}
+              reduceMotion={reduceMotion}
               style={[
                 styles.skipButton,
-                { width: hintBtnSize, height: hintBtnSize, borderRadius: SIZES.radiusRound, marginRight: 6 },
+                {
+                  width: hintBtnSize,
+                  height: hintBtnSize,
+                  borderRadius: SIZES.radiusRound,
+                  marginRight: 6,
+                  // disabled — приглушена (ТЗ блока E): на празднике/в полёте 💡 недоступна
+                  opacity: celebrating || flying !== null ? 0.5 : 1,
+                },
               ]}
-              onPress={handleHintButton}
-              accessibilityRole="button"
               accessibilityLabel="Подсказка"
             >
               <Text style={{ fontSize: r.s(r.isSmall ? 18 : 22) }}>💡</Text>
-            </TouchableOpacity>
+            </PressButton>
 
-            <TouchableOpacity
-              style={[styles.skipButton, { width: skipSize, height: skipSize, borderRadius: SIZES.radiusRound }]}
+            <PressButton
               onPress={handleSkip}
-              accessibilityRole="button"
+              disabled={celebrating}
+              reduceMotion={reduceMotion}
+              style={[
+                styles.skipButton,
+                {
+                  width: skipSize,
+                  height: skipSize,
+                  borderRadius: SIZES.radiusRound,
+                  // disabled — приглушена: во время праздника переход идёт сам
+                  opacity: celebrating ? 0.5 : 1,
+                },
+              ]}
               accessibilityLabel="Другое слово"
             >
               <Text style={{ fontSize: r.s(r.isSmall ? 20 : 24) }}>🔄</Text>
-            </TouchableOpacity>
+            </PressButton>
           </View>
 
           <MusicButton />
@@ -1072,27 +1123,20 @@ export default function BuildWordScreen() {
               >
                 {word.verse && (
                   <Reanimated.View style={versePulseStyle}>
-                    <TouchableOpacity
-                      style={[
-                        styles.sideButton,
-                        { minHeight: sideBtnMinHeight, paddingHorizontal: sideBtnPadH },
-                      ]}
+                    <PressButton
                       onPress={handleVersePress}
-                      accessibilityRole="button"
+                      reduceMotion={reduceMotion}
+                      style={[styles.sideButton, { minHeight: sideBtnMinHeight, paddingHorizontal: sideBtnPadH }]}
                       accessibilityLabel="Послушать стих про слово"
                     >
                       <Text style={[styles.sideButtonText, { fontSize: sideBtnFont }]}>🎵 Стих</Text>
-                    </TouchableOpacity>
+                    </PressButton>
                   </Reanimated.View>
                 )}
-                <TouchableOpacity
-                  style={[
-                    styles.sideButton,
-                    styles.sideButtonPrimary,
-                    { minHeight: sideBtnMinHeight, paddingHorizontal: sideBtnPadH },
-                  ]}
+                <PressButton
                   onPress={handleNextWord}
-                  accessibilityRole="button"
+                  reduceMotion={reduceMotion}
+                  style={[styles.sideButton, styles.sideButtonPrimary, { minHeight: sideBtnMinHeight, paddingHorizontal: sideBtnPadH }]}
                   accessibilityLabel="Следующее слово"
                 >
                   <Text
@@ -1104,7 +1148,7 @@ export default function BuildWordScreen() {
                   >
                     Далее ➡
                   </Text>
-                </TouchableOpacity>
+                </PressButton>
               </Reanimated.View>
             )}
           </View>
@@ -1212,6 +1256,19 @@ export default function BuildWordScreen() {
 
         {/* Конфетти при победе (общий компонент из study) */}
         <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
+
+        {/* Праздник победы: эмодзи слова разлетаются из центра карточки.
+            Поверх всего, pointerEvents="none" — не блокирует кнопки победы. */}
+        {winBurst && (
+          <WordWinBurst
+            emojis={winBurst.emojis}
+            origin={winBurst.origin}
+            bounds={{ width: r.width, height: r.height }}
+            size={r.s(r.isSmall ? 24 : 30)}
+            reduceMotion={reduceMotion}
+            onDone={() => setWinBurst(null)}
+          />
+        )}
       </SafeAreaView>
     </ScreenBackground>
   );
