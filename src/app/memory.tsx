@@ -14,9 +14,9 @@ import { preloadForRoute } from '../utils/mediaPreloader';
 import { playVoiceSequence, cancelVoiceSequence } from '../utils/voiceSequence';
 import { SYLLABLE_DURATIONS_MS } from '../utils/syllableAudio';
 import { WORD_DURATIONS_MS } from '../utils/letterAudio';
-import { addStars, getBestScores, getStars, updateBestScore } from '../utils/storage';
+import { addStars, updateBestScore } from '../utils/storage';
 import { useReduceMotion } from '../utils/motion';
-import { createDeck, pairColor, UNIQUE_PAIRS, type Card, type GameMode, type PoolEntry } from '../data/memoryPools';
+import { createDeck, UNIQUE_PAIRS, type Card, type GameMode, type PoolEntry } from '../data/memoryPools';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 
@@ -41,7 +41,7 @@ export default function MemoryScreen() {
   const r = useResponsive();
   const reduceMotion = useReduceMotion();
 
-  // Колода и набор пар текущего раунда (для панелей и баннера)
+  // Колода и набор пар текущего раунда (для баннера)
   const [board, setBoard] = useState(() => createDeck('emoji'));
   const deck = board.deck;
   const roundSet = board.roundSet;
@@ -50,9 +50,11 @@ export default function MemoryScreen() {
   const [flipped, setFlipped] = useState<number[]>([]);
   const [matchedPairs, setMatchedPairs] = useState<Set<number>>(new Set());
   const [wrongIds, setWrongIds] = useState<number[]>([]); // пара с ошибкой — тряска
-  const [stars, setStars] = useState(0);
+  // Счётчики ходов/звёзд/рекорда на экране убраны (2026-11-16, запрос
+  // владельца «убрать прогресс, цель, количество звёзд»): moves остаётся
+  // state'ом для модалки победы «за N ходов», звёзды и рекорд memoryMoves
+  // пишутся в стор напрямую (addStars/updateBestScore) и видны в трофеях.
   const [moves, setMoves] = useState(0);
-  const [bestMoves, setBestMoves] = useState<number | null>(null);
   const [allDone, setAllDone] = useState(false);
   const [bannerItem, setBannerItem] = useState<PoolEntry | null>(null);
   const [confettiTrigger, setConfettiTrigger] = useState(0);
@@ -87,19 +89,16 @@ export default function MemoryScreen() {
   // заново» под складкой вплоть до 932×430). Теперь телефон по геометрии.
   const isPhone = r.isSmall || r.isMobilePhone;
   const topBarH = r.s(isPhone ? 44 : 52);
-  // Строка-подсказка «Найди пары!» (5.6). Ребёнок не читает — текст дублирует
-  // голос задания; на телефоне и при «Уменьшить движение» не рендерим,
-  // освободившиеся пиксели достаются сетке (аудит P3-8)
-  const hintRowShown = !isPhone && !reduceMotion;
-  const hintH = hintRowShown ? r.s(20) : 0;
 
   // На планшете панели ужимаются, чтобы отдать место сетке
   // (в портрете карточки вырастают с ~62 до ~100 px — аудит P1-1, минимальная версия)
   const panelW = isPhone ? r.s(78) : r.s(110);
   const colGap = r.s(8);
 
-  const availW = r.width - panelW * 2 - paddingH * 2 - colGap * 2;
-  const availH = r.height - topBarH - hintH - r.s(8);
+  // Левая панель «Найдено» убрана (2026-11-16, «цель» — что искать — озвучивается
+  // голосом при старте: «Найди пары…»); место достаётся сетке
+  const availW = r.width - panelW - paddingH * 2 - colGap;
+  const availH = r.height - topBarH - r.s(8);
 
   // Gap между карточками увеличен, чтобы сетка «дышала» (задача 5.5);
   // на телефонах — компактнее, чтобы карточки не съёжились
@@ -116,19 +115,6 @@ export default function MemoryScreen() {
   // Мягкое «детское» скругление ~20% размера карточки (задача 5.3)
   const cardRadius = Math.round(cardSize * 0.2);
 
-  const panelTitleSize = r.s(isPhone ? 9 : 12);
-
-  const collectSize = isPhone ? (panelW - r.s(10)) / 2 : (panelW - r.s(14)) / 2;
-  const collectEmojiSize = r.s(isPhone ? 14 : r.isTablet ? 32 : 24);
-  const collectQuestionSize = r.s(isPhone ? 12 : r.isTablet ? 20 : 16);
-
-  const pairsCircleSize = r.s(isPhone ? 50 : r.isTablet ? 110 : 82);
-  const pairsValueSize = r.s(isPhone ? 16 : r.isTablet ? 38 : 28);
-  const pairsTotalSize = r.s(isPhone ? 8 : 11);
-  const statH = r.s(isPhone ? 18 : r.isTablet ? 30 : 24);
-  // Счётчики крупнее: подписи убраны (B3), эмодзи и цифры выросли
-  // Мелкие подписи 8–10 px не читались — смысл перенесён в accessibilityLabel
-  const statValueSize = r.s(isPhone ? 12 : r.isTablet ? 20 : 16) + 4;
   // Переключатель режима (задача 1) — по образцу match3
   const modeBtnH = r.s(isPhone ? 28 : r.isTablet ? 46 : 36);
   const modeIconSize = r.s(isPhone ? 12 : r.isTablet ? 20 : 16);
@@ -169,9 +155,6 @@ export default function MemoryScreen() {
     useCallback(() => {
       preloadForRoute('memory');
       refreshSoundSettings();
-      getStars().then(setStars);
-      // Рекорд «Мемори» — минимум ходов (пишется в таблицу трофеев)
-      getBestScores().then((best) => setBestMoves(best.memoryMoves ?? null));
       return () => {
         pendingTimeoutsRef.current.forEach(clearTimeout);
         pendingTimeoutsRef.current = [];
@@ -462,10 +445,10 @@ export default function MemoryScreen() {
                 setAllDone(true);
                 setConfettiTrigger((n) => n + 1);
                 (async () => {
-                  const total = await addStars(1);
-                  setStars(total);
-                  const record = await updateBestScore('memoryMoves', movesRef.current, 'min');
-                  setBestMoves(record.current);
+                  // Награда и рекорд пишутся в стор без визуальных счётчиков
+                  // (2026-11-16): звёзды и рекорд memoryMoves — в трофеях
+                  await addStars(1);
+                  await updateBestScore('memoryMoves', movesRef.current, 'min');
                 })();
                 schedule(() => {
                   Speech.stop();
@@ -504,7 +487,7 @@ export default function MemoryScreen() {
         position: 'absolute',
         left: paddingH,
         right: paddingH,
-        top: topBarH + hintH + 8,
+        top: topBarH + 8,
         alignItems: 'center',
         justifyContent: 'flex-start',
       }
@@ -522,14 +505,9 @@ export default function MemoryScreen() {
           <MusicButton />
         </View>
 
-        {/* Подсказка под шапкой (5.6). Ребёнок не читает — при старте
-            та же фраза дублируется голосом (см. startNewGame).
-            На маленьком экране и при «Уменьшить движение» не рендерим (P3-8) */}
-        {hintRowShown && (
-          <View style={[styles.hintRow, { height: hintH }]}>
-            <Text style={[styles.hintText, { fontSize: r.s(14) }]}>Найди пары!</Text>
-          </View>
-        )}
+        {/* Подсказка «Найди пары!» убрана (2026-11-16, «цель»): ребёнок
+            её не читает — та же фраза дублируется голосом при старте
+            (playActionSound в startNewGame). */}
 
         {/* Основная зона */}
         <View
@@ -541,54 +519,8 @@ export default function MemoryScreen() {
             },
           ]}
         >
-          {/* ЛЕВАЯ ПАНЕЛЬ — коллекция пар текущего раунда */}
-          <View style={[styles.sidePanel, { width: panelW }]}>
-            <Text style={[styles.panelTitle, { fontSize: panelTitleSize }]}>Найдено</Text>
-            <View style={[styles.collectGrid, { width: panelW }]}>
-              {roundSet.map((item, i) => {
-                const found = matchedPairs.has(i);
-                return (
-                  <View
-                    key={`${item.value}-${i}`}
-                    style={[
-                      styles.collectCard,
-                      {
-                        width: collectSize,
-                        height: collectSize,
-                        borderRadius: r.s(8),
-                        margin: r.s(2),
-                        backgroundColor: found
-                          ? pairColor(mode, item, i)
-                          : APP_THEME.surfaceMuted,
-                      },
-                    ]}
-                  >
-                    {found ? (
-                      <Text
-                        style={{
-                          fontSize: collectEmojiSize,
-                          color: APP_THEME.surface,
-                          fontWeight: 'bold',
-                        }}
-                      >
-                        {item.value}
-                      </Text>
-                    ) : (
-                      <Text
-                        style={{
-                          fontSize: collectQuestionSize,
-                          fontWeight: 'bold',
-                          color: APP_THEME.textMuted,
-                        }}
-                      >
-                        ?
-                      </Text>
-                    )}
-                  </View>
-                );
-              })}
-            </View>
-          </View>
+          {/* ЛЕВАЯ ПАНЕЛЬ «Найдено» убрана (2026-11-16, «цель») —
+              место достаётся сетке */}
 
           {/* ЦЕНТР — сетка 4×3 (на узком окне без обрезки — P1-1) */}
           <View style={[styles.gridArea, gridUnfit ? styles.gridAreaOpen : null]}>
@@ -629,113 +561,9 @@ export default function MemoryScreen() {
             </View>
           </View>
 
-          {/* ПРАВАЯ ПАНЕЛЬ — прогресс, счётчики, режим */}
+          {/* ПРАВАЯ ПАНЕЛЬ — режим и «Заново» (счётчики и круг прогресса
+              убраны 2026-11-16: «прогресс, цель, количество звёзд») */}
           <View style={[styles.sidePanel, { width: panelW }]}>
-            <Text style={[styles.panelTitle, { fontSize: panelTitleSize }]}>Прогресс</Text>
-
-            <View
-              style={[
-                styles.pairsCircle,
-                {
-                  width: pairsCircleSize,
-                  height: pairsCircleSize,
-                  borderRadius: pairsCircleSize / 2,
-                  borderWidth: isPhone ? 3 : 4,
-                  marginBottom: r.s(6),
-                },
-              ]}
-            >
-              <Text
-                style={{
-                  fontSize: pairsValueSize,
-                  fontWeight: 'bold',
-                  color: APP_THEME.accentGreen,
-                  lineHeight: pairsValueSize + 2,
-                }}
-              >
-                {matchedPairs.size}
-              </Text>
-              <Text style={{ fontSize: pairsTotalSize, color: APP_THEME.textSecondary }}>
-                из {UNIQUE_PAIRS}
-              </Text>
-            </View>
-
-            {/* Крупные счётчики: эмодзи + число, подписи в accessibilityLabel (B3) */}
-            <View
-              style={[
-                styles.statRow,
-                {
-                  width: panelW - r.s(12),
-                  paddingHorizontal: r.s(5),
-                  height: statH + 6,
-                  borderRadius: r.s(8),
-                  marginVertical: r.s(2),
-                },
-              ]}
-              accessibilityRole="text"
-              accessibilityLabel={`Ходы: ${moves}`}
-            >
-              <Text
-                style={{
-                  fontSize: statValueSize,
-                  fontWeight: 'bold',
-                  color: APP_THEME.accentBlue,
-                }}
-              >
-                🎯 {moves}
-              </Text>
-            </View>
-
-            <View
-              style={[
-                styles.statRow,
-                {
-                  width: panelW - r.s(12),
-                  paddingHorizontal: r.s(5),
-                  height: statH + 6,
-                  borderRadius: r.s(8),
-                  marginVertical: r.s(2),
-                },
-              ]}
-              accessibilityRole="text"
-              accessibilityLabel={`Рекорд: ${bestMoves ?? '—'}`}
-            >
-              <Text
-                style={{
-                  fontSize: statValueSize,
-                  fontWeight: 'bold',
-                  color: APP_THEME.accentGold,
-                }}
-              >
-                🏅 {bestMoves ?? '—'}
-              </Text>
-            </View>
-
-            <View
-              style={[
-                styles.statRow,
-                {
-                  width: panelW - r.s(12),
-                  paddingHorizontal: r.s(5),
-                  height: statH + 6,
-                  borderRadius: r.s(8),
-                  marginVertical: r.s(2),
-                },
-              ]}
-              accessibilityRole="text"
-              accessibilityLabel={`Звёзды: ${stars}`}
-            >
-              <Text
-                style={{
-                  fontSize: statValueSize,
-                  fontWeight: 'bold',
-                  color: APP_THEME.starDark,
-                }}
-              >
-                ⭐ {stars}
-              </Text>
-            </View>
-
             {/* Переключатель режима: эмодзи ↔ буквы (задача 1) — по образцу match3.
                 На телефоне — ряд иконок без подписей (B4) */}
             <View
@@ -1008,7 +836,7 @@ export default function MemoryScreen() {
                   marginBottom: r.s(10),
                 }}
               >
-                +2 ⭐
+                +1 ⭐
               </Text>
               <TouchableOpacity
                 style={[
@@ -1065,24 +893,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  panelTitle: {
-    fontWeight: '600',
-    color: APP_THEME.textSecondary,
-    marginBottom: 6,
-    textAlign: 'center',
-  },
-
-  collectGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  collectCard: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    ...SIZES.shadowSm,
-  },
 
   gridArea: {
     flex: 1,
@@ -1104,20 +914,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 
-  pairsCircle: {
-    backgroundColor: APP_THEME.surface,
-    borderColor: APP_THEME.accentGreen,
-    justifyContent: 'center',
-    alignItems: 'center',
-    ...SIZES.shadowMd,
-  },
-  statRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: APP_THEME.surface,
-    ...SIZES.shadowSm,
-  },
+  // pairsCircle/statRow убраны (2026-11-16): круг прогресса и счётчики
+  // 🎯/🏅/⭐ удалены по запросу владельца
   restartButton: {
     backgroundColor: APP_THEME.accentRed,
     alignItems: 'center',
@@ -1139,15 +937,8 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 
-  // Строка-подсказка под шапкой (задача 5.6)
-  hintRow: {
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  hintText: {
-    color: APP_THEME.textSecondary,
-    fontWeight: '600',
-  },
+  // hintRow/hintText убраны (2026-11-16): подсказка «Найди пары!» удалена,
+  // фраза остаётся только голосом при старте
 
   bannerOverlay: {
     position: 'absolute',
