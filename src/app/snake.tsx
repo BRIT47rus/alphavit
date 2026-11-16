@@ -15,6 +15,7 @@
  */
 import { Speech } from '../utils/speech';
 import { hasUserGesture } from '../utils/firstGesture';
+import { LinearGradient } from 'expo-linear-gradient';
 import ScreenBackground from '../components/ScreenBackground';
 import Confetti from '../components/study/Confetti'; // 2.5: общий конфетти из «Алфавита»
 import { FLY_STAR_SIZE, SNAKE_STYLES as styles } from '../components/snake/snakeStyles';
@@ -696,6 +697,8 @@ export default function SnakeScreen() {
   const rootRef = useRef<View | null>(null);
   const cardViewRef = useRef<View | null>(null);
   const starChipRef = useRef<View | null>(null);
+  // D: «поп» счётчика звёзд при начислении
+  const starPop = useSharedValue(1);
   const flyProgress = useSharedValue(0);
   const flyFrom = useSharedValue({ x: 0, y: 0 });
   const flyTo = useSharedValue({ x: 0, y: 0 });
@@ -737,6 +740,33 @@ export default function SnakeScreen() {
       });
     });
   }, [reduceMotion, flyFrom, flyTo, flyProgress]);
+
+  // D: «поп» счётчика звёзд при каждом начислении
+  useEffect(() => {
+    if (reduceMotion) return;
+    starPop.value = withSequence(
+      withTiming(1.25, { duration: 120, easing: Easing.out(Easing.quad) }),
+      withSpring(1, { damping: 8, stiffness: 200 }),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stars, reduceMotion]);
+
+  // D: плавное появление/скрытие левой панели событий
+  const eventPanelOpacity = useSharedValue(hasEventRoom ? 1 : 0);
+  const eventPanelTranslateY = useSharedValue(hasEventRoom ? 0 : -20);
+  useEffect(() => {
+    if (reduceMotion) {
+      eventPanelOpacity.value = hasEventRoom ? 1 : 0;
+      eventPanelTranslateY.value = hasEventRoom ? 0 : -20;
+      return;
+    }
+    eventPanelOpacity.value = withTiming(hasEventRoom ? 1 : 0, { duration: 240 });
+    eventPanelTranslateY.value = withTiming(hasEventRoom ? 0 : -20, { duration: 240 });
+  }, [hasEventRoom, reduceMotion, eventPanelOpacity, eventPanelTranslateY]);
+  const eventPanelAnimStyle = useAnimatedStyle(() => ({
+    opacity: eventPanelOpacity.value,
+    transform: [{ translateY: eventPanelTranslateY.value }],
+  }));
 
   /** 4.4/4.5: показать тост наград с авто-скрытием (новый id — перезапуск) */
   const showGameToast = useCallback(
@@ -2591,6 +2621,7 @@ export default function SnakeScreen() {
           bestScore={bestScore}
           stars={stars}
           starChipRef={starChipRef}
+          starPop={starPop}
           statFontSize={statFontSize}
           onShuffle={handleShuffle}
           onSkip={handleSkip}
@@ -2612,6 +2643,16 @@ export default function SnakeScreen() {
             accessibilityRole="none"
             accessibilityLabel={`Холст игры. Змейка собирает слово ${targetWord.word}. Нужная буква — ${currentTargetChar}. Уже в змейке: ${lettersInSnake}. Категория слов: ${category}`}
           >
+            {/* Лёгкий градиент + виньетка для глубины поля */}
+            <LinearGradient
+              colors={[APP_THEME.surface, APP_THEME.surfaceMuted]}
+              locations={[0, 1]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 0, y: 1 }}
+              style={styles.boardGradient}
+            />
+            <View style={styles.boardVignette} />
+
             {/* Внутренняя квадратная сетка: движок змейки остался без изменений,
                 а прямоугольный контейнер заполняет доступную площадь. */}
             <View
@@ -2623,6 +2664,14 @@ export default function SnakeScreen() {
                 height: boardSize,
               }}
             >
+            {/* D: контрастные границы клеток */}
+            {Array.from({ length: GRID + 1 }).map((_, i) => (
+              <View key={`gh-${i}`} style={[styles.gridLineH, { top: i * cellSize }]} />
+            ))}
+            {Array.from({ length: GRID + 1 }).map((_, i) => (
+              <View key={`gv-${i}`} style={[styles.gridLineV, { left: i * cellSize }]} />
+            ))}
+
             {/* 2.6: силуэт картинки слова на фоне — лёгкая фон-подсказка */}
             <View pointerEvents="none" style={StyleSheet.absoluteFill}>
               <Image
@@ -2994,33 +3043,33 @@ export default function SnakeScreen() {
           {/* Левая панель событий — кубик-молния ⚡ (широкие/средние экраны):
               зона событий ушла влево, чтобы не перегружать правый блок управления.
               На узких экранах (нет места слева) — fallback в правой колонке. */}
-          {hasEventRoom && (
-            <View
-              style={[
-                styles.eventPanel,
-                {
-                  left: r.s(8),
-                  width: EVENTS_PANEL_W,
-                  height: EVENTS_PANEL_H,
-                  borderRadius: r.s(r.isSmall ? 12 : 20),
-                  padding: r.isSmall ? r.s(6) : r.s(12),
-                },
-              ]}
-            >
-              {lightningCubeVisible ? (
-                <LightningCube
-                  size={EVENTS_PANEL_W * (r.isSmall ? 0.85 : 0.75)}
-                  diamond={EVENTS_PANEL_W * (r.isSmall ? 0.55 : 0.55)}
-                  radius={EVENTS_PANEL_W * (r.isSmall ? 0.12 : 0.14)}
-                  emojiSize={r.s(r.isSmall ? 20 : 34)}
-                  reduceMotion={reduceMotion}
-                  onPress={handleLightningTap}
-                />
-              ) : (
-                <EventPanelPlaceholder />
-              )}
-            </View>
-          )}
+          <Animated.View
+            pointerEvents={hasEventRoom ? 'box-none' : 'none'}
+            style={[
+              styles.eventPanel,
+              eventPanelAnimStyle,
+              {
+                left: r.s(8),
+                width: EVENTS_PANEL_W,
+                height: EVENTS_PANEL_H,
+                borderRadius: r.s(r.isSmall ? 12 : 20),
+                padding: r.isSmall ? r.s(6) : r.s(12),
+              },
+            ]}
+          >
+            {lightningCubeVisible ? (
+              <LightningCube
+                size={EVENTS_PANEL_W * (r.isSmall ? 0.85 : 0.75)}
+                diamond={EVENTS_PANEL_W * (r.isSmall ? 0.55 : 0.55)}
+                radius={EVENTS_PANEL_W * (r.isSmall ? 0.12 : 0.14)}
+                emojiSize={r.s(r.isSmall ? 20 : 34)}
+                reduceMotion={reduceMotion}
+                onPress={handleLightningTap}
+              />
+            ) : (
+              <EventPanelPlaceholder />
+            )}
+          </Animated.View>
 
           {/* Зелёный блок управления — панель справа от холста (широкие экраны):
               только джойстик. Кнопки «Заново»/«Пропустить» переехали в шапку.

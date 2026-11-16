@@ -1,5 +1,6 @@
 import { type RefObject } from 'react';
 import { Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import BackButton from '../BackButton';
 import MusicButton from '../MusicButton';
 import SnakeHeaderButtons from './SnakeHeaderButtons';
@@ -24,6 +25,7 @@ export default function SnakeTopBar({
   bestScore,
   stars,
   starChipRef,
+  starPop,
   statFontSize,
   onShuffle,
   onSkip,
@@ -35,6 +37,7 @@ export default function SnakeTopBar({
   bestScore: number;
   stars: number;
   starChipRef: RefObject<View | null>;
+  starPop: SharedValue<number>;
   /** Размер мелкого текста счётчика (нужен и строке прогресса в экране) */
   statFontSize: number;
   onShuffle: () => void;
@@ -47,7 +50,7 @@ export default function SnakeTopBar({
 
   return (
     <View style={styles.headerContainer}>
-      <View style={[styles.headerTopBar, { height: topBarH, paddingHorizontal: r.padding }]}>
+      <View style={[styles.headerTopBar, { height: topBarH, paddingHorizontal: r.isSmall ? 8 : r.padding }]}>
         {/* Левая зона */}
         <View style={[styles.headerZone, styles.headerZoneLeft]}>
           <BackButton />
@@ -102,14 +105,20 @@ export default function SnakeTopBar({
                 🏅 {bestScore}
               </Text>
             </View>
-            <View
+            <Animated.View
               ref={starChipRef}
-              style={[styles.statBadge, { backgroundColor: APP_THEME.surfaceLight }]}
+              style={[
+                styles.statBadge,
+                { backgroundColor: APP_THEME.surfaceLight },
+                useAnimatedStyle(() => ({
+                  transform: [{ scale: starPop.value }],
+                })),
+              ]}
             >
               <Text style={[styles.statText, { fontSize: statFontSize, color: APP_THEME.starDark }]}>
                 ⭐ {stars}
               </Text>
-            </View>
+            </Animated.View>
           </View>
           <MusicButton />
         </View>
