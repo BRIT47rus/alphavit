@@ -32,6 +32,11 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderWidth: 3,
     borderColor: APP_THEME.accentGold,
+    // Волна 2026-11-16 (блок C): победный рост эмодзи (winEmojiScale 1.3–1.5)
+    // не должен вылезать за карточку — клип по скруглённому прямоугольнику.
+    // Пружинки карточки (enter 0→1, победный пульс 1.18) остаются: это
+    // «поп» самой карточки, а не содержимого.
+    overflow: 'hidden',
     ...SIZES.shadowMd,
   },
   wordCardGolden: {
