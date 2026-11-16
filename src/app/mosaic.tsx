@@ -848,8 +848,10 @@ export default function MosaicScreen() {
       // id кусочка === индекс его правильной ячейки
       if (bestIdx === id && bestDist < cell * SNAP_THRESHOLD) {
         dropTokenRef.current = id;
-        playSfx('slide'); // «шшш» ставящегося кусочка + Light (правка 2026-10-30)
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        // Эффект постановки: «правильно!» — звук + Success-вибра внутри playSfx
+        // (2026-11-16; раньше — 'slide' + ручная Haptics. Вспышку/искры/рамку
+        // поёт BoardCell — см. эффекты внутри ячейки)
+        playSfx('correct');
         const cellRow = Math.floor(id / lv);
         const cellCol = id % lv;
         const targetTx = board.x + (cellCol + 0.5) * cell - (start.x + ps / 2);

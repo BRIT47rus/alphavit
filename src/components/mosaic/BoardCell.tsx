@@ -15,6 +15,7 @@ import { APP_THEME } from '../../utils/theme';
 import { type Piece } from '../../data/mosaicData';
 import CellShape from './CellShape';
 import PieceFace from './PieceFace';
+import SnapBurst from './SnapBurst';
 
 // ─── Ячейка холста ─────────────────────────────────────────
 type BoardCellProps = {
@@ -44,6 +45,8 @@ const BoardCell = React.memo(function BoardCell({
   const fill = useSharedValue(1); // появление вставленного кусочка 0.6 → 1
   const flash = useSharedValue(0); // белая вспышка при snap
   const pulse = useSharedValue(1); // золотой пульс подсказки
+  const ring = useSharedValue(0); // золотая рамка-«защёлка» (эффект 2026-11-16)
+  const ringScale = useSharedValue(1);
 
   // Кусочек встал: пружинка + вспышка (паттерн WordSlot из build-word)
   useEffect(() => {
@@ -60,6 +63,30 @@ const BoardCell = React.memo(function BoardCell({
     fill.value = withSpring(1, { damping: 9, stiffness: 220 });
     flash.value = withSequence(withTiming(0.7, { duration: 90 }), withTiming(0, { duration: 260 }));
   }, [placed, reduceMotion, fill, flash]);
+
+  // Эффект постановки — золотая рамка вокруг кусочка (доп. слой поверх):
+  // появляется и гаснет; с движением — ещё и слегка «дышит» наружу.
+  // reduceMotion — рамка без spring/scale, статичное затухание 200 мс
+  useEffect(() => {
+    if (!placed) {
+      ring.value = 0;
+      ringScale.value = 1;
+      return;
+    }
+    if (reduceMotion) {
+      ringScale.value = 1;
+      ring.value = 0.85;
+      ring.value = withTiming(0, { duration: 200 });
+      return;
+    }
+    ring.value = 0.85;
+    ringScale.value = 1;
+    ringScale.value = withSequence(
+      withTiming(1.16, { duration: 150, easing: Easing.out(Easing.quad) }),
+      withTiming(1, { duration: 140, easing: Easing.in(Easing.quad) }),
+    );
+    ring.value = withTiming(0, { duration: 320 });
+  }, [placed, reduceMotion, ring, ringScale]);
 
   // Пульс правильной ячейки, пока её кусочек тащат (reduceMotion — без пульса,
   // золотой контур остаётся статичным: CellShape со stroke = accentGold)
@@ -87,6 +114,10 @@ const BoardCell = React.memo(function BoardCell({
   }));
   const flashStyle = useAnimatedStyle(() => ({ opacity: flash.value }));
   const pulseStyle = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
+  const ringStyle = useAnimatedStyle(() => ({
+    opacity: ring.value,
+    transform: [{ scale: ringScale.value }],
+  }));
 
   // Контейнер ячейки больше самой ячейки на пазловые выступы с двух сторон
   const tab = tabDepthFor(size);
@@ -135,6 +166,21 @@ const BoardCell = React.memo(function BoardCell({
           />
         </Reanimated.View>
       )}
+      {/* Эффект постановки: золотая рамка-«защёлка» + мини-взрыв искр.
+          Доп. слои поверх; reduceMotion — рамка статично, искр нет */}
+      {placed && (
+        <Reanimated.View pointerEvents="none" style={[StyleSheet.absoluteFill, ringStyle]}>
+          <CellShape
+            n={n}
+            row={piece.row}
+            col={piece.col}
+            size={size}
+            stroke={APP_THEME.accentGold}
+            strokeWidth={3}
+          />
+        </Reanimated.View>
+      )}
+      {placed && !reduceMotion && <SnapBurst size={size} />}
     </Reanimated.View>
   );
 });
