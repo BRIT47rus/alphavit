@@ -1,5 +1,5 @@
-import React from 'react';
-import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Animated, Easing, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 // expo-image: иконка музыки без «дыры»
 import { Image } from 'expo-image';
 import { APP_THEME } from '../utils/theme';
@@ -8,6 +8,7 @@ import { useResponsive } from '../utils/responsive';
 import { playSfx } from '../utils/sounds';
 import { useMusic } from '../contexts/MusicContext';
 import { UI_ICONS, UI_ICONS_AVAILABLE } from '../utils/uiIcons';
+import { useReduceMotion } from '../utils/motion';
 
 type Props = {
   /** Переопределить размер (в меню кнопки шапки 36–52 px). */
@@ -30,9 +31,38 @@ const MIN_TAP = 44;
 export default function MusicButton({ size: sizeProp }: Props) {
   const { enabled, setEnabled } = useMusic();
   const r = useResponsive();
+  const reduceMotion = useReduceMotion();
   const size = sizeProp ?? r.s(r.isSmall ? 44 : 48);
   // Визуал меньше 44 — тап-зону добираем hitSlop, чтобы не уменьшать касание
   const slop = Math.max(0, Math.ceil((MIN_TAP - size) / 2));
+
+  // Волна 2 (study): «дыхание» кнопки, пока музыка играет (enabled) —
+  // scale 1 ↔ 1.05, 1.2 с. «Уменьшить движение» — статичная ветка.
+  const breathe = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (!enabled || reduceMotion) {
+      breathe.setValue(1);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(breathe, {
+          toValue: 1.05,
+          duration: 600,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(breathe, {
+          toValue: 1,
+          duration: 600,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [enabled, reduceMotion, breathe]);
 
   const toggle = () => {
     playSfx('click');
@@ -40,47 +70,49 @@ export default function MusicButton({ size: sizeProp }: Props) {
   };
 
   return (
-    <TouchableOpacity
-      onPress={toggle}
-      hitSlop={{ top: slop, bottom: slop, left: slop, right: slop }}
-      activeOpacity={0.7}
-      accessibilityRole="button"
-      accessibilityLabel={enabled ? 'Выключить музыку' : 'Включить музыку'}
-      style={[
-        styles.button,
-        {
-          width: size,
-          height: size,
-          borderRadius: SIZES.radiusRound,
-          opacity: enabled ? 1 : 0.5,
-        },
-      ]}
-    >
-      {/* Иконка — картинка из uiIcons (волна 3A): своя на вкл/выкл; файла
-          нет — эмодзи-фолбэк. С 2026-11-06 файлы — прозрачные webp
-          (перегенерация владельца), поэтому без круглой маски: contain
-          и 0.7 кнопки. */}
-      {enabled && UI_ICONS_AVAILABLE.musicOn ? (
-        <Image
-          source={UI_ICONS.musicOn}
-          style={{ width: size * 0.7, height: size * 0.7 }}
-          contentFit="contain"
-          // Тумблер — мгновенный swap иконки (по решению волны 3: без анимаций)
-          transition={0}
-          priority="high"
-        />
-      ) : !enabled && UI_ICONS_AVAILABLE.musicOff ? (
-        <Image
-          source={UI_ICONS.musicOff}
-          style={{ width: size * 0.7, height: size * 0.7 }}
-          contentFit="contain"
-          transition={0}
-          priority="high"
-        />
-      ) : (
-        <Text style={{ fontSize: size * 0.45 }}>{enabled ? '🎵' : '🔇'}</Text>
-      )}
-    </TouchableOpacity>
+    <Animated.View style={{ transform: [{ scale: breathe }] }}>
+      <TouchableOpacity
+        onPress={toggle}
+        hitSlop={{ top: slop, bottom: slop, left: slop, right: slop }}
+        activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel={enabled ? 'Выключить музыку' : 'Включить музыку'}
+        style={[
+          styles.button,
+          {
+            width: size,
+            height: size,
+            borderRadius: SIZES.radiusRound,
+            opacity: enabled ? 1 : 0.5,
+          },
+        ]}
+      >
+        {/* Иконка — картинка из uiIcons (волна 3A): своя на вкл/выкл; файла
+            нет — эмодзи-фолбэк. С 2026-11-06 файлы — прозрачные webp
+            (перегенерация владельца), поэтому без круглой маски: contain
+            и 0.7 кнопки. */}
+        {enabled && UI_ICONS_AVAILABLE.musicOn ? (
+          <Image
+            source={UI_ICONS.musicOn}
+            style={{ width: size * 0.7, height: size * 0.7 }}
+            contentFit="contain"
+            // Тумблер — мгновенный swap иконки (по решению волны 3: без анимаций)
+            transition={0}
+            priority="high"
+          />
+        ) : !enabled && UI_ICONS_AVAILABLE.musicOff ? (
+          <Image
+            source={UI_ICONS.musicOff}
+            style={{ width: size * 0.7, height: size * 0.7 }}
+            contentFit="contain"
+            transition={0}
+            priority="high"
+          />
+        ) : (
+          <Text style={{ fontSize: size * 0.45 }}>{enabled ? '🎵' : '🔇'}</Text>
+        )}
+      </TouchableOpacity>
+    </Animated.View>
   );
 }
 

@@ -40,6 +40,7 @@ import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
+  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import {
@@ -51,6 +52,44 @@ import {
 } from 'react-native';
 
 const HINT_LETTER_DELAY = 600;
+
+type PagerArrowProps = {
+  text: string;
+  label: string;
+  disabled: boolean;
+  onPress: () => void;
+};
+
+/** Стрелка пагинации «Азбуки»: pressed-пружинка как у ControlButton
+ *  (damping 14 / stiffness 320), disabled — opacity 0.4, тап-зона 44 px. */
+function PagerArrow({ text, label, disabled, onPress }: PagerArrowProps) {
+  const scale = useSharedValue(1);
+  const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  const pressIn = useCallback(() => {
+    scale.value = withSpring(0.94, { damping: 14, stiffness: 320 });
+  }, [scale]);
+  const pressOut = useCallback(() => {
+    scale.value = withSpring(1, { damping: 14, stiffness: 320 });
+  }, [scale]);
+  return (
+    <Animated.View style={pressStyle}>
+      <TouchableOpacity
+        onPress={onPress}
+        onPressIn={pressIn}
+        onPressOut={pressOut}
+        disabled={disabled}
+        style={[styles.gridPagerArrow, disabled && styles.gridPagerDisabled]}
+        activeOpacity={0.7}
+        hitSlop={MIN_TAP / 2}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled }}
+      >
+        <Text style={styles.gridPagerArrowText}>{text}</Text>
+      </TouchableOpacity>
+    </Animated.View>
+  );
+}
 
 export default function StudyScreen() {
   const r = useResponsive();
@@ -373,6 +412,10 @@ export default function StudyScreen() {
                 justifyContent: 'space-between',
                 paddingHorizontal: SIZES.paddingSm,
                 gap: r.s(r.isSmall ? 8 : 12),
+                // Волна 2: мягкое отделение шапки от контента — тень, не линия
+                // (на web boxShadow рисуется и у прозрачного блока; на native
+                // elevation требует фон — там тень просто не видна).
+                ...SIZES.shadowSm,
               },
             ]}
           >
@@ -619,17 +662,12 @@ export default function StudyScreen() {
                 тап-зоны (≥ 44), текста нет — ребёнок 2–7 лет. */}
             {paginateGrid && (
               <View style={styles.gridPager}>
-                <TouchableOpacity
-                  onPress={() => setGridPage((p) => Math.max(0, p - 1))}
+                <PagerArrow
+                  text="‹"
+                  label="Предыдущая страница букв"
                   disabled={safeGridPage === 0}
-                  style={[styles.gridPagerArrow, safeGridPage === 0 && styles.gridPagerDisabled]}
-                  activeOpacity={0.7}
-                  hitSlop={MIN_TAP / 2}
-                  accessibilityRole="button"
-                  accessibilityLabel="Предыдущая страница букв"
-                >
-                  <Text style={styles.gridPagerArrowText}>‹</Text>
-                </TouchableOpacity>
+                  onPress={() => setGridPage((p) => Math.max(0, p - 1))}
+                />
 
                 <View style={styles.gridPagerDots}>
                   {Array.from({ length: gridPageCount }, (_, i) => (
@@ -643,21 +681,12 @@ export default function StudyScreen() {
                   ))}
                 </View>
 
-                <TouchableOpacity
-                  onPress={() =>
-                    setGridPage((p) => Math.min(gridPageCount - 1, p + 1))
-                  }
+                <PagerArrow
+                  text="›"
+                  label="Следующая страница букв"
                   disabled={safeGridPage >= gridPageCount - 1}
-                  style={[
-                    styles.gridPagerArrow,
-                    safeGridPage >= gridPageCount - 1 && styles.gridPagerDisabled,
-                  ]}
-                  activeOpacity={0.7}
-                  accessibilityRole="button"
-                  accessibilityLabel="Следующая страница букв"
-                >
-                  <Text style={styles.gridPagerArrowText}>›</Text>
-                </TouchableOpacity>
+                  onPress={() => setGridPage((p) => Math.min(gridPageCount - 1, p + 1))}
+                />
               </View>
             )}
           </View>

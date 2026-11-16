@@ -183,10 +183,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 3,
     bottom: 3,
-    borderRadius: SIZES.radiusSm,
-    backgroundColor: APP_THEME.accentYellow,
-    borderWidth: 2,
-    borderColor: APP_THEME.accentGold,
+    borderRadius: SIZES.radiusMd,
+    backgroundColor: APP_THEME.accentBlue,
+    ...SIZES.shadowMd,
   },
   button: {
     flexDirection: 'row',
@@ -209,9 +208,12 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 12,
     fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
+    color: APP_THEME.textSecondary,
   },
   labelActive: {
-    color: APP_THEME.textDark,
+    // Активный сегмент лежит на accentBlue: тёмный textOnAccent даёт
+    // 4.5–8.2:1 (белый на синем — всего ~2.6:1). Размер не меняем — сдвиг
+    // layout переклинил бы замеры подложки.
+    color: APP_THEME.textOnAccent,
   },
 });

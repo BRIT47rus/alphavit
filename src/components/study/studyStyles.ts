@@ -85,7 +85,7 @@ export const styles = StyleSheet.create({
     marginTop: -2,
   },
   gridPagerDisabled: {
-    opacity: 0.35,
+    opacity: 0.4,
   },
   gridPagerDots: {
     flexDirection: 'row',

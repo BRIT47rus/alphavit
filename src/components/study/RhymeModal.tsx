@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Easing } from 'react-native-reanimated';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
 import { useResponsive } from '../../utils/responsive';
@@ -41,10 +42,17 @@ export default function RhymeModal({
       return;
     }
     fade.setValue(0);
-    pop.setValue(0.85);
+    pop.setValue(0.96);
+    // Волна 2: деликатное появление — fade + scale 0.96 → 1.0 за 220 мс
+    // (пружинка 0.85→1 прыгала заметнее, чем нужно).
     Animated.parallel([
-      Animated.timing(fade, { toValue: 1, duration: 200, useNativeDriver: true }),
-      Animated.spring(pop, { toValue: 1, friction: 5, tension: 90, useNativeDriver: true }),
+      Animated.timing(fade, { toValue: 1, duration: 220, useNativeDriver: true }),
+      Animated.timing(pop, {
+        toValue: 1,
+        duration: 220,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
     ]).start();
   }, [visible, fade, pop, reduceMotion]);
 
