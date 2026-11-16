@@ -90,14 +90,12 @@ export default function MemoryScreen() {
   const isPhone = r.isSmall || r.isMobilePhone;
   const topBarH = r.s(isPhone ? 44 : 52);
 
-  // На планшете панели ужимаются, чтобы отдать место сетке
-  // (в портрете карточки вырастают с ~62 до ~100 px — аудит P1-1, минимальная версия)
-  const panelW = isPhone ? r.s(78) : r.s(110);
-  const colGap = r.s(8);
+  // Кнопки шапки по центру (2026-11-16): режим 🍉/АБВ + «Заново» — по образцу
+  // match3 (иконки, тап-зона ≥ 44 px); правая панель удалена, место — сетке
+  const headerBtnSize = Math.max(44, r.s(isPhone ? 44 : 48));
+  const headerIconSize = r.s(isPhone ? 20 : 24);
 
-  // Левая панель «Найдено» убрана (2026-11-16, «цель» — что искать — озвучивается
-  // голосом при старте: «Найди пары…»); место достаётся сетке
-  const availW = r.width - panelW - paddingH * 2 - colGap;
+  const availW = r.width - paddingH * 2;
   const availH = r.height - topBarH - r.s(8);
 
   // Gap между карточками увеличен, чтобы сетка «дышала» (задача 5.5);
@@ -114,16 +112,6 @@ export default function MemoryScreen() {
   const cardQuestionSize = Math.floor(cardSize * 0.5);
   // Мягкое «детское» скругление ~20% размера карточки (задача 5.3)
   const cardRadius = Math.round(cardSize * 0.2);
-
-  // Переключатель режима (задача 1) — по образцу match3
-  const modeBtnH = r.s(isPhone ? 28 : r.isTablet ? 46 : 36);
-  const modeIconSize = r.s(isPhone ? 12 : r.isTablet ? 20 : 16);
-  const modeLabelSize = r.s(isPhone ? 10 : r.isTablet ? 14 : 12);
-  const restartIconSize = r.s(isPhone ? 14 : 20);
-  const restartLabelSize = r.s(isPhone ? 8 : 11);
-  const restartBtnH = r.s(isPhone ? 30 : r.isTablet ? 50 : 40);
-
-  const topTitleSize = r.s(isPhone ? 15 : 20);
 
   const bannerValueSize = r.s(isPhone ? 34 : r.isTablet ? 80 : 60);
   const bannerWordSize = r.s(isPhone ? 16 : r.isTablet ? 32 : 24);
@@ -496,11 +484,80 @@ export default function MemoryScreen() {
   return (
     <ScreenBackground preset="memory">
       <View style={styles.safeArea}>
-        {/* Шапка */}
+        {/* Шапка: назад · режим + «Заново» (центр) · музыка (2026-11-16).
+            Заголовок «Мемори» убран по запросу владельца */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
           <BackButton />
 
-          <Text style={[styles.topTitle, { fontSize: topTitleSize }]}>Мемори</Text>
+          <View style={{ flex: 1 }} />
+
+          <View style={[styles.headerCenter, { gap: r.s(8) }]}>
+            <TouchableOpacity
+              style={[
+                styles.headerBtn,
+                {
+                  width: headerBtnSize,
+                  height: headerBtnSize,
+                  backgroundColor:
+                    mode === 'emoji' ? APP_THEME.accentGreen : APP_THEME.surfaceMuted,
+                },
+              ]}
+              onPress={() => handleModeChange('emoji')}
+              disabled={mode === 'emoji'}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Играть с картинками"
+            >
+              <Text style={{ fontSize: headerIconSize }}>🍉</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.headerBtn,
+                {
+                  width: headerBtnSize,
+                  height: headerBtnSize,
+                  backgroundColor:
+                    mode === 'letter' ? APP_THEME.accentPurple : APP_THEME.surfaceMuted,
+                },
+              ]}
+              onPress={() => handleModeChange('letter')}
+              disabled={mode === 'letter'}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Играть с буквами"
+            >
+              {/* Эмодзи 🔤 не у всех шрифтов есть — текстовый «АБВ» надёжнее */}
+              <Text
+                style={{
+                  fontSize: headerIconSize,
+                  fontWeight: 'bold',
+                  color: mode === 'letter' ? APP_THEME.surface : APP_THEME.textSecondary,
+                }}
+              >
+                АБВ
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.headerBtn,
+                {
+                  width: headerBtnSize,
+                  height: headerBtnSize,
+                  backgroundColor: APP_THEME.accentRed,
+                },
+              ]}
+              onPress={() => startNewGame()}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Начать заново"
+            >
+              <Text style={{ fontSize: headerIconSize }}>🔄</Text>
+            </TouchableOpacity>
+          </View>
+
+          <View style={{ flex: 1 }} />
 
           <MusicButton />
         </View>
@@ -561,124 +618,8 @@ export default function MemoryScreen() {
             </View>
           </View>
 
-          {/* ПРАВАЯ ПАНЕЛЬ — режим и «Заново» (счётчики и круг прогресса
-              убраны 2026-11-16: «прогресс, цель, количество звёзд») */}
-          <View style={[styles.sidePanel, { width: panelW }]}>
-            {/* Переключатель режима: эмодзи ↔ буквы (задача 1) — по образцу match3.
-                На телефоне — ряд иконок без подписей (B4) */}
-            <View
-              style={{
-                flexDirection: isPhone ? 'row' : 'column',
-                gap: isPhone ? 8 : r.s(6),
-                width: panelW - r.s(12),
-                marginTop: r.s(6),
-              }}
-            >
-              <TouchableOpacity
-                style={[
-                  styles.modeButton,
-                  {
-                    minHeight: isPhone ? 40 : modeBtnH,
-                    borderRadius: r.s(12),
-                    flex: isPhone ? 1 : undefined,
-                    backgroundColor:
-                      mode === 'emoji' ? APP_THEME.accentGreen : APP_THEME.surfaceMuted,
-                  },
-                ]}
-                onPress={() => handleModeChange('emoji')}
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityLabel="Играть с картинками"
-                disabled={mode === 'emoji'}
-                hitSlop={{ top: 4, bottom: 4, left: 6, right: 6 }}
-              >
-                <Text style={{ fontSize: isPhone ? 18 : modeIconSize }}>🍉</Text>
-                {!isPhone && (
-                  <Text
-                    style={[
-                      styles.modeLabel,
-                      {
-                        fontSize: modeLabelSize,
-                        color: mode === 'emoji' ? APP_THEME.surface : APP_THEME.textSecondary,
-                      },
-                    ]}
-                  >
-                    Эмодзи
-                  </Text>
-                )}
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.modeButton,
-                  {
-                    minHeight: isPhone ? 40 : modeBtnH,
-                    borderRadius: r.s(12),
-                    flex: isPhone ? 1 : undefined,
-                    backgroundColor:
-                      mode === 'letter' ? APP_THEME.accentPurple : APP_THEME.surfaceMuted,
-                  },
-                ]}
-                onPress={() => handleModeChange('letter')}
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityLabel="Играть с буквами"
-                disabled={mode === 'letter'}
-                hitSlop={{ top: 4, bottom: 4, left: 6, right: 6 }}
-              >
-                {/* Эмодзи 🔤 не у всех шрифтов есть — текстовый «АБВ» надёжнее */}
-                <Text
-                  style={{
-                    fontSize: isPhone ? 16 : modeLabelSize + 2,
-                    fontWeight: 'bold',
-                    color: mode === 'letter' ? APP_THEME.surface : APP_THEME.textSecondary,
-                  }}
-                >
-                  АБВ
-                </Text>
-                {!isPhone && (
-                  <Text
-                    style={[
-                      styles.modeLabel,
-                      {
-                        fontSize: modeLabelSize,
-                        color: mode === 'letter' ? APP_THEME.surface : APP_THEME.textSecondary,
-                      },
-                    ]}
-                  >
-                    Буквы
-                  </Text>
-                )}
-              </TouchableOpacity>
-            </View>
-
-            <TouchableOpacity
-              style={[
-                styles.restartButton,
-                {
-                  width: panelW - r.s(12),
-                  height: restartBtnH,
-                  borderRadius: r.s(12),
-                  marginTop: r.s(6),
-                },
-              ]}
-              onPress={() => startNewGame()}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel="Начать заново"
-            >
-              <Text style={{ fontSize: restartIconSize }}>🔄</Text>
-              <Text
-                style={{
-                  fontSize: restartLabelSize,
-                  fontWeight: 'bold',
-                  color: APP_THEME.surface,
-                  marginTop: r.s(1),
-                }}
-              >
-                Заново
-              </Text>
-            </TouchableOpacity>
-          </View>
+          {/* ПРАВАЯ ПАНЕЛЬ удалена (2026-11-16): режим 🍉/АБВ и «Заново»
+              переехали в шапку по центру, сетка заняла всё место */}
         </View>
 
         {/* Баннер совпадения: значение → слово → слоги (режим эмодзи)
@@ -877,22 +818,27 @@ const styles = StyleSheet.create({
     ...SCREEN_STYLES.topBar,
     justifyContent: 'space-between',
   },
-  topTitle: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
+  // Кнопки режима + «Заново» — по центру шапки (2026-11-16, образец match3)
+  headerCenter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headerBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: SIZES.radiusMd,
+    ...SIZES.shadowSm,
   },
 
   mainArea: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-
-  sidePanel: {
-    alignItems: 'center',
     justifyContent: 'center',
   },
+
+  // sidePanel/pairsCircle/statRow/restartButton/modeButton/modeLabel убраны
+  // (2026-11-16): панели удалены, режим и «Заново» — кнопки headerBtn в шапке
 
   gridArea: {
     flex: 1,
@@ -914,28 +860,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 
-  // pairsCircle/statRow убраны (2026-11-16): круг прогресса и счётчики
-  // 🎯/🏅/⭐ удалены по запросу владельца
-  restartButton: {
-    backgroundColor: APP_THEME.accentRed,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...SIZES.shadowMd,
-  },
-
   // Рубашка/лицо карточки — стили в ../components/memory/CardView.tsx
-
-  // Переключатель режима (задача 1)
-  modeButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    ...SIZES.shadowSm,
-  },
-  modeLabel: {
-    fontWeight: 'bold',
-  },
 
   // hintRow/hintText убраны (2026-11-16): подсказка «Найди пары!» удалена,
   // фраза остаётся только голосом при старте
