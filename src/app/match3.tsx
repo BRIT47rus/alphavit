@@ -1657,8 +1657,12 @@ export default function Match3Screen() {
                     accessibilityRole="button"
                     accessibilityLabel={
                       isCollected
-                        ? `Буква ${t.letter}, нажми чтобы повторить`
-                        : `${t.letter}, ещё не собрано`
+                        ? tileMode === 'emoji'
+                          ? `Собрано: ${t.word}`
+                          : `Буква ${t.letter}, нажми чтобы повторить`
+                        : tileMode === 'emoji'
+                          ? `${t.word}, ещё не собрано`
+                          : `${t.letter}, ещё не собрано`
                     }
                     style={[
                       styles.collectCard,
@@ -1671,33 +1675,29 @@ export default function Match3Screen() {
                       },
                     ]}
                   >
-                    <Text
-                      style={{
-                        fontSize: collectEmojiSize,
-                        marginRight: r.s(5),
-                        opacity: isCollected ? 1 : 0.25,
-                      }}
-                    >
-                      {t.emoji}
-                    </Text>
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        styles.collectLetter,
-                        {
-                          // Режим картинок: слово (Персик) вместо буквы — у разных
-                          // картинок бывают одинаковые буквы (Лев/Лиса/Луна → «Л Л Л»)
-                          fontSize:
-                            tileMode === 'emoji'
-                              ? Math.round(collectLetterSize * (r.isTablet ? 0.6 : 0.72))
-                              : collectLetterSize,
-                          color: isCollected ? APP_THEME.surface : APP_THEME.textMuted,
-                          flexShrink: 1,
-                        },
-                      ]}
-                    >
-                      {tileMode === 'emoji' ? t.word : t.letter}
-                    </Text>
+                    {tileMode === 'emoji' ? (
+                      <Text
+                        style={{
+                          fontSize: collectEmojiSize,
+                          opacity: isCollected ? 1 : 0.25,
+                        }}
+                      >
+                        {t.emoji}
+                      </Text>
+                    ) : (
+                      <Text
+                        numberOfLines={1}
+                        style={[
+                          styles.collectLetter,
+                          {
+                            fontSize: collectLetterSize,
+                            color: isCollected ? APP_THEME.surface : APP_THEME.textMuted,
+                          },
+                        ]}
+                      >
+                        {t.letter}
+                      </Text>
+                    )}
                   </TouchableOpacity>
                 </Animated.View>
               );
