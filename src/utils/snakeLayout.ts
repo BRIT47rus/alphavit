@@ -33,8 +33,6 @@ export type SnakeLayoutResult = {
   cellSize: number;
   /** Хватает ли места для правой панели с джойстиком */
   hasSideRoom: boolean;
-  /** Панель событий учитывается в раскладке всегда (волна v2) */
-  hasEventRoom: true;
 };
 
 /**
@@ -82,6 +80,5 @@ export function computeSnakeLayout(options: SnakeLayoutOptions): SnakeLayoutResu
     boardSize,
     cellSize,
     hasSideRoom,
-    hasEventRoom: true,
   };
 }

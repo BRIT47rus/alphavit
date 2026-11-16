@@ -66,20 +66,16 @@ export const SNAKE_STYLES = StyleSheet.create({
     fontSize: 20,
   },
 
-  // Холст
+  // Волна v2 (D): ряд [панель событий | холст | панель управления] — панели
+  // стали flex-зонами (раньше были absolute поверх/вокруг поля)
   boardArea: {
     flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // Зелёный блок управления — панель справа от холста (широкие экраны);
-  // волна D (решение владельца): панель по высоте контента (не на весь
-  // экран) и центрирована вертикально — убрана top+bottom-растяжка
-  // («большой пробел» вокруг джойстика на 1920+)
+  // Панель управления справа: по высоте контента, центрирована рядом с полем
   controlPanel: {
-    position: 'absolute',
-    top: '50%',
-    transform: [{ translateY: '-50%' }],
     justifyContent: 'flex-start',
     alignItems: 'center',
     backgroundColor: APP_THEME.accentGreen,
@@ -95,9 +91,6 @@ export const SNAKE_STYLES = StyleSheet.create({
 
   // Левая панель событий — фиксированные размеры, placeholder при пустоте
   eventPanel: {
-    position: 'absolute',
-    left: 0,
-    top: '50%',
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: APP_THEME.accentGreen,

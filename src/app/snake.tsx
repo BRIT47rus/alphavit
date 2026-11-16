@@ -353,7 +353,6 @@ export default function SnakeScreen() {
   const boardSize = layout.boardSize; // сторона поля = cellSize × GRID
   const cellSize = layout.cellSize;
   const hasSideRoom = layout.hasSideRoom;
-  const hasEventRoom = layout.hasEventRoom;
 
   // ─── Состояние игры ────────────────────────────────────
   // Правка B: змейка в ПИКСЕЛЬНЫХ координатах (0..boardSize), движение под
@@ -676,22 +675,8 @@ export default function SnakeScreen() {
   // Волна v2 (2026-11-16): полёт звезды в чип ⭐ убран вместе с чипом —
   // звёзды/рекорд/счётчик слов из шапки удалены, storage-записи остались.
 
-  // D: плавное появление/скрытие левой панели событий
-  const eventPanelOpacity = useSharedValue(hasEventRoom ? 1 : 0);
-  const eventPanelTranslateY = useSharedValue(hasEventRoom ? 0 : -20);
-  useEffect(() => {
-    if (reduceMotion) {
-      eventPanelOpacity.value = hasEventRoom ? 1 : 0;
-      eventPanelTranslateY.value = hasEventRoom ? 0 : -20;
-      return;
-    }
-    eventPanelOpacity.value = withTiming(hasEventRoom ? 1 : 0, { duration: 240 });
-    eventPanelTranslateY.value = withTiming(hasEventRoom ? 0 : -20, { duration: 240 });
-  }, [hasEventRoom, reduceMotion, eventPanelOpacity, eventPanelTranslateY]);
-  const eventPanelAnimStyle = useAnimatedStyle(() => ({
-    opacity: eventPanelOpacity.value,
-    transform: [{ translateY: eventPanelTranslateY.value }],
-  }));
+  // Волна v2 (D): панель событий теперь постоянно видима (flex-зона в ряду
+  // поля) — fade-анимация появления/скрытия удалена вместе с hasEventRoom.
 
   /** 4.4/4.5: показать тост наград с авто-скрытием (новый id — перезапуск) */
   const showGameToast = useCallback(
@@ -2531,8 +2516,37 @@ export default function SnakeScreen() {
           buttonsDisabled={!!bonusModal}
         />
 
-        {/* ─── Холст: видимая площадь = игровая матрица (волна v2, B) ── */}
-        <View style={styles.boardArea}>
+        {/* ─── Ряд: панель событий | холст | панель управления (волна v2, D) ── */}
+        <View style={[styles.boardArea, { gap: r.s(8) }]}>
+          {/* Левая панель событий — постоянно видима: кубик-молния ⚡ либо
+              компактный плейсхолдер «Пока тихо» (дыры в раскладке нет). */}
+          <View
+            pointerEvents="box-none"
+            style={[
+              styles.eventPanel,
+              {
+                width: EVENTS_PANEL_W,
+                height: EVENTS_PANEL_H,
+                borderRadius: r.s(r.isSmall ? 12 : 20),
+                padding: r.isSmall ? r.s(6) : r.s(12),
+              },
+            ]}
+          >
+            {lightningCubeVisible ? (
+              <LightningCube
+                size={EVENTS_PANEL_W * (r.isSmall ? 0.85 : 0.75)}
+                diamond={EVENTS_PANEL_W * (r.isSmall ? 0.55 : 0.55)}
+                radius={EVENTS_PANEL_W * (r.isSmall ? 0.12 : 0.14)}
+                emojiSize={r.s(r.isSmall ? 20 : 34)}
+                reduceMotion={reduceMotion}
+                onPress={handleLightningTap}
+              />
+            ) : (
+              <EventPanelPlaceholder />
+            )}
+          </View>
+
+          {/* ─── Холст: видимая площадь = игровая матрица (волна v2, B) ── */}
           <View
             style={[
               styles.board,
@@ -2928,46 +2942,13 @@ export default function SnakeScreen() {
             )}
           </View>
 
-          {/* Левая панель событий — кубик-молния ⚡ (широкие/средние экраны):
-              зона событий ушла влево, чтобы не перегружать правый блок управления.
-              На узких экранах (нет места слева) — fallback в правой колонке. */}
-          <Animated.View
-            pointerEvents={hasEventRoom ? 'box-none' : 'none'}
-            style={[
-              styles.eventPanel,
-              eventPanelAnimStyle,
-              {
-                left: r.s(8),
-                width: EVENTS_PANEL_W,
-                height: EVENTS_PANEL_H,
-                borderRadius: r.s(r.isSmall ? 12 : 20),
-                padding: r.isSmall ? r.s(6) : r.s(12),
-              },
-            ]}
-          >
-            {lightningCubeVisible ? (
-              <LightningCube
-                size={EVENTS_PANEL_W * (r.isSmall ? 0.85 : 0.75)}
-                diamond={EVENTS_PANEL_W * (r.isSmall ? 0.55 : 0.55)}
-                radius={EVENTS_PANEL_W * (r.isSmall ? 0.12 : 0.14)}
-                emojiSize={r.s(r.isSmall ? 20 : 34)}
-                reduceMotion={reduceMotion}
-                onPress={handleLightningTap}
-              />
-            ) : (
-              <EventPanelPlaceholder />
-            )}
-          </Animated.View>
-
           {/* Зелёный блок управления — панель справа от холста (широкие экраны):
-              только джойстик. Кнопки «Заново»/«Пропустить» переехали в шапку.
-              Зона событий (молния) — слева. */}
+              только джойстик. Кнопки «Заново»/«Пропустить» — в шапке. */}
           {hasSideRoom && (
             <View
               style={[
                 styles.controlPanel,
                 {
-                  right: r.s(8),
                   width: panelW,
                   padding: panelPad,
                   borderRadius: r.s(20),
@@ -2988,28 +2969,6 @@ export default function SnakeScreen() {
             </View>
           )}
         </View>
-
-        {/* На узких экранах — fallback молнии справа, если не хватило места слева.
-            Кнопки переехали в шапку. */}
-        {!hasSideRoom && !hasEventRoom && lightningCubeVisible && (
-          <View
-            style={{
-              position: 'absolute',
-              top: topBarH + r.s(30),
-              right: r.s(6),
-              zIndex: 50,
-            }}
-          >
-            <LightningCube
-              size={r.s(52)}
-              diamond={r.s(38)}
-              radius={r.s(9)}
-              emojiSize={r.s(24)}
-              reduceMotion={reduceMotion}
-              onPress={handleLightningTap}
-            />
-          </View>
-        )}
 
         {/* Джойстик в углу — только на узких экранах (на широких он в панели);
             right сдвинут на ширину кнопочной колонки, чтобы соседствовать */}

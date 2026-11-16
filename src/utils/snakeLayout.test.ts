@@ -69,7 +69,6 @@ describe('computeSnakeLayout', () => {
       windowWidth: 500,
       windowHeight: 400,
     });
-    expect(res.hasEventRoom).toBe(true);
     expect(res.hasSideRoom).toBe(false);
     const usableW = 500 - mobileOptions.padding * 2;
     const reserved = mobileOptions.eventPanelW + mobileOptions.panelGap;
