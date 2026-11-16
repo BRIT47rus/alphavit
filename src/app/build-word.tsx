@@ -44,6 +44,7 @@ import {
   getCachedSettings,
 } from '../utils/storage';
 import { BUILD_WORDS, indicesForSyllableCounts, type BuildWord } from '../data/buildWords';
+import { getBuildWordImage } from '../data/buildWordImages';
 
 // ─── Тайминги победной реплики ─────────────────────────────
 // «Молодец! Ты собрал слово!» → слоги по очереди → СЛОВО ЦЕЛИКОМ.
@@ -144,6 +145,9 @@ export default function BuildWordScreen() {
   const word = BUILD_WORDS[wordIndex];
   const totalSlots = word.syllables.length;
   const nextEmpty = round.placed.findIndex((p) => p === null);
+  // Картинка слова: выделенный webp (buildWordImages) или вариант алфавита
+  // (LETTER_VARIANTS через findWordImage); нет — эмодзи-фолбэк на карточке.
+  const wordImage = useMemo(() => getBuildWordImage(word.text), [word.text]);
 
   const wordIndexRef = useRef(wordIndex);
   const celebratingRef = useRef(false);
@@ -1038,6 +1042,7 @@ export default function BuildWordScreen() {
                 celebrating={celebrating}
                 golden={isGolden}
                 winEmojiScale={winEmojiScale}
+                image={wordImage}
                 reduceMotion={reduceMotion}
                 onPress={handleWordPress}
                 innerRef={(el) => {

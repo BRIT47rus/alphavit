@@ -3,11 +3,13 @@
 // (Reanimated-значения, эффекты) не изменено.
 import React, { useEffect } from 'react';
 import { Text, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Image } from 'expo-image';
 import AnimatedWord from '../study/AnimatedWord';
 import CelebrateIcon from '../CelebrateIcon';
 import { useResponsive } from '../../utils/responsive';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
+import type { WordImage } from '../../utils/wordImages';
 import Reanimated, {
   useSharedValue,
   useAnimatedStyle,
@@ -67,13 +69,15 @@ type WordCardProps = {
   golden: boolean;
   /** Во сколько раз растёт эмодзи на победе (2.3; на маленьких экранах меньше) */
   winEmojiScale: number;
+  /** Картинка слова (native asset id / web URI) или null — рисуем эмодзи */
+  image?: WordImage | null;
   reduceMotion: boolean;
   onPress: () => void;
   /** Для measureInWindow — стартовая точка полёта звезды */
   innerRef?: (el: TouchableOpacityRef | null) => void;
 };
 
-function WordCard({ word, runKey, emojiSize, font, celebrating, golden, winEmojiScale, reduceMotion, onPress, innerRef }: WordCardProps) {
+function WordCard({ word, runKey, emojiSize, font, celebrating, golden, winEmojiScale, image, reduceMotion, onPress, innerRef }: WordCardProps) {
   const r = useResponsive();
   const enter = useSharedValue(reduceMotion ? 1 : 0);
   const pulse = useSharedValue(1);
@@ -150,9 +154,24 @@ function WordCard({ word, runKey, emojiSize, font, celebrating, golden, winEmoji
         accessibilityLabel={`Слово ${word.text}. Нажми, чтобы услышать ещё раз`}
         style={[styles.wordCard, golden && styles.wordCardGolden]}
       >
-        {/* Точка роста — низ эмодзи: на победе он тянется вверх, не заезжая на слово */}
+        {/* Точка роста — низ эмодзи: на победе он тянется вверх, не заезжая на слово.
+            Картинка слова (webp, блок B волны 2026-11-16) — по тем же координатам,
+            что и эмодзи-фолбэк; transition=0 внутри Reanimated-контейнера (scale
+            дрейфует opacity — двойной fade мигает, паттерн SpotObject). */}
         <Reanimated.View style={[emojiStyle, styles.emojiScaleAnchor]}>
-          <Text style={{ fontSize: emojiSize, lineHeight: emojiSize * 1.15 }}>{word.emoji}</Text>
+          {image != null ? (
+            <Image
+              source={image}
+              style={{ width: emojiSize, height: emojiSize }}
+              contentFit="contain"
+              placeholder={APP_THEME.surfaceMuted}
+              transition={0}
+              priority="high"
+              accessibilityIgnoresInvertColors
+            />
+          ) : (
+            <Text style={{ fontSize: emojiSize, lineHeight: emojiSize * 1.15 }}>{word.emoji}</Text>
+          )}
         </Reanimated.View>
         {celebrating && (
           <AnimatedWord
