@@ -411,6 +411,21 @@ export const WEATHER_CHANCE_BY_LEVEL: Record<WordLevel, number> = {
   2: 0.55,
   3: 0.7,
 };
+/**
+ * Волна v4 (E): первый уровень слов — темп шага ×1.15 (≈ −13 % скорости):
+ * база 380 мс → 437 мс. Уровни 2–3 не тронуты. Касается только шага змейки;
+ * кот/собака/подруга живут на своих таймерах.
+ */
+export const LEVEL_1_STEP_FACTOR = 1.15;
+
+/**
+ * Волна v4 (C): дискотека при съедании буквы — не чаще раза в 500 мс
+ * (быстрые серии букв не копят слои; новый праздник сбрасывает старый).
+ */
+export const DISCO_COOLDOWN_MS = 500;
+export function discoAllowed(lastAt: number, now: number): boolean {
+  return now - lastAt >= DISCO_COOLDOWN_MS;
+}
 /** Этап 6: доступные погоды по уровню слов — простые → все шесть */
 export const WEATHERS_BY_LEVEL: Record<WordLevel, SnakeWeatherKey[]> = {
   1: ['sunny', 'rain'],

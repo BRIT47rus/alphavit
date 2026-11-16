@@ -40,6 +40,7 @@ import {
   StarBonus,
 } from '../components/snake/BonusSprites';
 import LetterEatBurst from '../components/snake/LetterEatBurst';
+import DiscoBackdrop from '../components/common/DiscoBackdrop';
 import { burstLifetimeMs } from '../utils/snakeBurstEmoji';
 import { PortalSprite } from '../components/snake/PortalSprite';
 import { HeartFly, TargetLetter } from '../components/snake/TargetLetter';
@@ -143,6 +144,8 @@ import {
   CAT_FREEZE_MS,
   CAT_SPAWN_DELAY_MS,
   CAT_STEP_MS,
+  LEVEL_1_STEP_FACTOR,
+  discoAllowed,
   CAT_WARN_DIST,
   CUBE_CHANCE,
   CUBE_GROW_LEN,
@@ -322,6 +325,15 @@ const NEXT_ROUND_MS = 3000;
  *  (на нативе не применяется — Platform вернёт undefined) */
 const NO_SELECT = Platform.select({ web: { userSelect: 'none' } }) as unknown as ViewStyle;
 
+/** Волна v4 (C): цвета дискотеки — токены theme.ts (правило палитры) */
+const DISCO_COLORS = [
+  APP_THEME.accentBlue,
+  APP_THEME.accentPurple,
+  APP_THEME.accentGold,
+  APP_THEME.accentGreen,
+  APP_THEME.accentYellow,
+];
+
 export default function SnakeScreen() {
   const r = useResponsive();
   const reduceMotion = useReduceMotion();
@@ -456,6 +468,9 @@ export default function SnakeScreen() {
   // Волна v2 (F): эмодзи-взрывы — максимум 2 одновременно (slice оставляет
   // новейший + текущий), каждый снимается по burstLifetimeMs
   const [bursts, setBursts] = useState<{ id: number; origin: PixelPoint; letter: string }[]>([]);
+  // Волна v4 (C): дискотека-фон под полем при съедании буквы (один слой за раз)
+  const [disco, setDisco] = useState<{ id: number } | null>(null);
+  const discoLastRef = useRef(0);
   const burstIdRef = useRef(0);
   // Волна v3 (B): взрывы рендерятся на root — нужны координаты холста в окне
   const rootRef = useRef<View | null>(null);
@@ -1060,6 +1075,12 @@ export default function SnakeScreen() {
     (boardOrigin: PixelPoint, letter: string) => {
       burstIdRef.current += 1;
       const id = burstIdRef.current;
+      // Волна v4 (C): дискотека-фон на каждую съеденную букву (не на бомбу)
+      const now = Date.now();
+      if (letter !== '💣' && discoAllowed(discoLastRef.current, now)) {
+        discoLastRef.current = now;
+        setDisco({ id });
+      }
       const board = boardRef.current;
       const root = rootRef.current;
       if (!board || !root) return;
@@ -1220,7 +1241,11 @@ export default function SnakeScreen() {
       // в стартовые позиции (проверка «прыжка» решит), аккумулятор с нуля
       segmentTargets.value = freshSnake;
       // 3.1: онбординг — медленный темп 600 мс; дальше — штатная скорость
-      const roundSpeed = isOnboardingRef.current ? 600 : speedMs;
+      const roundSpeed = isOnboardingRef.current
+        ? 600
+        : wordLevelRef.current === 1
+          ? Math.round(speedMs * LEVEL_1_STEP_FACTOR)
+          : speedMs;
       tweenDuration.value = roundSpeed;
       tickDurationSV.value = roundSpeed;
       tickAccum.value = 0;
@@ -2151,6 +2176,9 @@ export default function SnakeScreen() {
         if (idleFor > IDLE_SLOW_MS) base = Math.round(base * 2);
       }
 
+      // Волна v4 (E): первый уровень слов — шаг чуть длиннее (LEVEL_1_STEP_FACTOR)
+      if (wordLevelRef.current === 1) base = Math.round(base * LEVEL_1_STEP_FACTOR);
+
       const weatherFactor = weatherRef.current
         ? 1 / weatherRef.current.speedMultiplier
         : 1; // 0.8 → шаг на 25 % дольше
@@ -2983,6 +3011,18 @@ export default function SnakeScreen() {
             accessibilityRole="none"
             accessibilityLabel={`Холст игры. Змейка собирает слово ${targetWord.word}. Нужная буква — ${currentTargetChar}. Уже в змейке: ${lettersInSnake}. Категория слов: ${category}`}
           >
+            {/* Волна v4 (C): дискотека — ПЕРВЫМ ребёнком холста (под полем,
+                буквами и змейкой); pointerEvents none — ввод не блокирует */}
+            {disco && (
+              <DiscoBackdrop
+                key={disco.id}
+                colors={DISCO_COLORS}
+                bounds={{ width: boardW, height: boardH }}
+                reduceMotion={reduceMotion}
+                onDone={() => setDisco((d) => (d && d.id === disco.id ? null : d))}
+              />
+            )}
+
             {/* Волна v2 (C): белый холст + полупрозрачный декор вместо сетки/градиента.
                 Статичный слой (без анимации — совместимо с «Уменьшить движение»). */}
             <View pointerEvents="none" style={StyleSheet.absoluteFill}>
