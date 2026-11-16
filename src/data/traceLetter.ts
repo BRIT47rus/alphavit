@@ -18,10 +18,12 @@ export type Task = {
   image: number; // require(...)
 };
 
-// 18 заданий: животные и простые предметы.
+// 22 задания: животные и простые предметы.
 // Сложные для рисования слова убраны.
+// Волна 2026-11-13 (P2 аудита): +4 существующих webp из LETTER_VARIANTS
+// (Арбуз, Банан, Волк, Корова) — новых картинок не рисовали.
 export const TASKS: Task[] = [
-  // Животные (14)
+  // Животные (16)
   { word: 'Слон', say: 'слона', emoji: '🐘', image: require('../../assets/images/words/c1.webp') },
   { word: 'Кот', say: 'кота', emoji: '🐱', image: require('../../assets/images/words/k2.webp') },
   { word: 'Собака', say: 'собаку', emoji: '🐶', image: require('../../assets/images/words/c3.webp') },
@@ -36,12 +38,16 @@ export const TASKS: Task[] = [
   { word: 'Зебра', say: 'зебру', emoji: '🦓', image: require('../../assets/images/words/z1.webp') },
   { word: 'Сова', say: 'сову', emoji: '🦉', image: require('../../assets/images/words/c2.webp') },
   { word: 'Пингвин', say: 'пингвина', emoji: '🐧', image: require('../../assets/images/words/p1.webp') },
+  { word: 'Волк', say: 'волка', emoji: '🐺', image: require('../../assets/images/words/v2.webp') },
+  { word: 'Корова', say: 'корову', emoji: '🐮', image: require('../../assets/images/words/k1.webp') },
 
-  // Простые предметы (4) — неодушевлённые: вин. падеж = им.
+  // Простые предметы (6) — неодушевлённые: вин. падеж = им.
   { word: 'Дом', say: 'дом', emoji: '🏠', image: require('../../assets/images/words/d1.webp') },
   { word: 'Цветок', say: 'цветок', emoji: '🌸', image: require('../../assets/images/words/ce1.webp') },
   { word: 'Гриб', say: 'гриб', emoji: '🍄', image: require('../../assets/images/words/g1.webp') },
   { word: 'Яблоко', say: 'яблоко', emoji: '🍎', image: require('../../assets/images/words/ya1.webp') },
+  { word: 'Арбуз', say: 'арбуз', emoji: '🍉', image: require('../../assets/images/words/a1.webp') },
+  { word: 'Банан', say: 'банан', emoji: '🍌', image: require('../../assets/images/words/b1.webp') },
 ];
 
 // Случайное задание (не повторяет предыдущее)

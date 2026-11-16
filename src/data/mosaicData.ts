@@ -44,6 +44,12 @@ export const MOSAIC_IMAGES: MosaicImage[] = [
   { text: 'РАКЕТА', emoji: '🚀', image: require('../../assets/images/words/r3.webp') },
   { text: 'ЧЕРЕПАХА', emoji: '🐢', image: require('../../assets/images/words/ch2.webp') },
   { text: 'УЛИТКА', emoji: '🐌', image: require('../../assets/images/words/u2.webp') },
+  // Волна 2026-11-13 (P2 аудита): добрали пул до 22 существующими webp
+  // из LETTER_VARIANTS, новых картинок не рисовали.
+  { text: 'БАБОЧКА', emoji: '🦋', image: require('../../assets/images/words/b2.webp') },
+  { text: 'ПИНГВИН', emoji: '🐧', image: require('../../assets/images/words/p1.webp') },
+  { text: 'СОВА', emoji: '🦉', image: require('../../assets/images/words/c2.webp') },
+  { text: 'ТИГР', emoji: '🐯', image: require('../../assets/images/words/t1.webp') },
 ];
 
 /** Перемешать (Фишер–Йетс) — возвращает новый массив */
