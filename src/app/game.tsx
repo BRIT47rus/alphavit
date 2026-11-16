@@ -693,7 +693,15 @@ export default function GameScreen() {
   // осталась (см. updateBestScore в handleChoice).
 
   const paddingH = r.padding;
-  const topBarH = r.s(r.isSmall ? 44 : 52);
+  // Отступы шапки (v2, блок B, паттерн memory-волны): полоса высотой 44/52
+  // начиналась с y=0 без внутреннего паддинга, а кнопки «Назад»/«Повторить»/
+  // «Музыка» заполняли её целиком — «прилепали» к верхнему краю экрана.
+  // Теперь воздух сверху и снизу, кнопки центрированы по вертикали.
+  const isPhone = r.isSmall || r.isMobilePhone;
+  const topBarPadTop = r.s(isPhone ? 6 : 10);
+  // Высота круглых кнопок шапки — совпадает с дефолтом BackButton/MusicButton
+  const topBarBtnH = r.s(r.isSmall ? 44 : 52);
+  const topBarH = topBarPadTop + topBarBtnH + r.s(6);
 
   const optionsGap = r.s(r.isSmall ? 6 : 10);
   const optionsPadding = paddingH * 2;
@@ -734,7 +742,17 @@ export default function GameScreen() {
             владельца): механику ребёнок слышит голосом задания.
             Высота фиксированная (topBarH), состояния idle/серия/победа/ошибка
             её не меняют — шапка не «прыгает». */}
-        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+        <View
+          style={[
+            styles.topBar,
+            {
+              height: topBarH,
+              paddingTop: topBarPadTop,
+              paddingBottom: r.s(6),
+              paddingHorizontal: paddingH,
+            },
+          ]}
+        >
           <View style={styles.topZone}>
             <BackButton />
           </View>

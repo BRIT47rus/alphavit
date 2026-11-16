@@ -109,7 +109,7 @@ export default function MusicButton({ size: sizeProp }: Props) {
             priority="high"
           />
         ) : (
-          <Text style={{ fontSize: size * 0.45 }}>{enabled ? '🎵' : '🔇'}</Text>
+          <Text style={{ fontSize: size * 0.45, lineHeight: size * 0.5 }}>{enabled ? '🎵' : '🔇'}</Text>
         )}
       </TouchableOpacity>
     </Animated.View>
