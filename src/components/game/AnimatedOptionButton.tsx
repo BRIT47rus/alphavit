@@ -133,7 +133,9 @@ function AnimatedOptionButton({
   const colorProgress = useSharedValue(0); // 0 = normal, 1 = wrong, 2 = right
   const shake = useSharedValue(0); // тряска при ошибке (задача 2)
   const hintScale = useSharedValue(1); // пульс подсказки (задача 9)
+  const ringOpacity = useSharedValue(0); // пульс рамки-подсказки (волна B, B4)
   const badgeScale = useSharedValue(0); // появление бейджа слова (задача 3)
+  const badgeOpacity = useSharedValue(0); // fade-in бейджа слова (волна B, B6)
   // Праздник: фейд неправильных и увеличение угаданной (2026-11-12)
   const celebFade = useSharedValue(1);
   const celebScale = useSharedValue(1);
@@ -157,32 +159,44 @@ function AnimatedOptionButton({
     if (isWrong) {
       colorProgress.value = withTiming(1, { duration: 200 });
       pressScale.value = withTiming(0.94, { duration: 150 });
-      // тряска влево-вправо; при reduceMotion остаётся только смена цвета
+      // тряска влево-вправо; при reduceMotion остаётся только смена цвета.
+      // Сегменты 55 мс — унифицированы с SyllableButton/SentenceWordButton/Cube.
       if (!reduceMotion) {
         shake.value = withSequence(
-          withTiming(-8, { duration: 50 }),
-          withTiming(8, { duration: 50 }),
-          withTiming(-6, { duration: 50 }),
-          withTiming(0, { duration: 50 }),
+          withTiming(-8, { duration: 55 }),
+          withTiming(8, { duration: 55 }),
+          withTiming(-6, { duration: 55 }),
+          withTiming(0, { duration: 55 }),
         );
       }
     } else if (isRight) {
       colorProgress.value = withTiming(2, { duration: 200 });
-      pressScale.value = withTiming(1.08, { duration: 150 });
+      // pop: 1 → 1.08 → 1 за 260 мс (волна B, B2); reduceMotion — сразу 1
+      // (увеличение праздника даёт celebScale 1.1 ниже). Прежнее «удержание»
+      // 1.08 заменено pop-ом — onPressOut больше не надувает обратно.
+      pressScale.value = reduceMotion
+        ? 1
+        : withSequence(
+            withTiming(1.08, { duration: 130, easing: Easing.out(Easing.quad) }),
+            withTiming(1, { duration: 130 }),
+          );
     } else {
       colorProgress.value = withTiming(0, { duration: 200 });
       pressScale.value = withTiming(1, { duration: 150 });
     }
   }, [isWrong, isRight, colorProgress, pressScale, shake, reduceMotion]);
 
-  // Бейдж слова: пружинка 0 → 1 при верном ответе
+  // Бейдж слова: пружинка 0 → 1 при верном ответе + fade-in 200 мс (волна B,
+  // B6). reduceMotion — мгновенно, без пружинки.
   useEffect(() => {
     if (isRight && word) {
       badgeScale.value = reduceMotion ? 1 : withSpring(1, { damping: 6, stiffness: 220 });
+      badgeOpacity.value = reduceMotion ? 1 : withTiming(1, { duration: 200 });
     } else {
       badgeScale.value = 0;
+      badgeOpacity.value = 0;
     }
-  }, [isRight, word, badgeScale, reduceMotion]);
+  }, [isRight, word, badgeScale, badgeOpacity, reduceMotion]);
 
   // Пульс подсказки: scale 1 → 1.15 → 1, три цикла. P2-8: hintEpoch в deps —
   // каждая новая ошибка ≥ 3 перезапускает пульс заново.
@@ -201,6 +215,27 @@ function AnimatedOptionButton({
       hintScale.value = withTiming(1, { duration: 120 });
     }
   }, [hint, hintEpoch, reduceMotion, hintScale]);
+
+  // Мягкий пульс РАМКИ-подсказки (волна B, B4): opacity 1 ↔ 0.6, 800 мс,
+  // 2 цикла — ТОЛЬКО при переходе в состояние «подсвечена» (deps без
+  // hintEpoch: не «мигаем» на 4-й/5-й ошибке подряд, ТЗ B4). reduceMotion —
+  // статичная рамка (opacity 1).
+  useEffect(() => {
+    if (hint) {
+      ringOpacity.value = reduceMotion
+        ? 1
+        : withRepeat(
+            withSequence(
+              withTiming(0.6, { duration: 200, easing: Easing.inOut(Easing.quad) }),
+              withTiming(1, { duration: 200, easing: Easing.inOut(Easing.quad) }),
+            ),
+            2,
+            false,
+          );
+    } else {
+      ringOpacity.value = 0;
+    }
+  }, [hint, reduceMotion, ringOpacity]);
 
   // Праздник угаданной буквы: неправильные гаснут (250 мс, out cubic) — тап
   // по ним заблокирован answerLockRef; угаданная остаётся, пружинка 1 → 1.1.
@@ -237,6 +272,12 @@ function AnimatedOptionButton({
       borderRadius: size * 0.28,
       marginHorizontal: gap / 2,
       backgroundColor: bg,
+      // Подсветка верного ответа: белое кольцо 3 px поверх зелёной вспышки
+      // (волна B, B2 — «рамка тем же токеном»; фон уже accentGreen, кольцо
+      // делает pop читаемым на любой пастельной плитке). Ширина рамки
+      // ступенчатая (внутри размера — layout не прыгает).
+      borderWidth: isRight ? 3 : 0,
+      borderColor: APP_THEME.surface,
       transform: [
         { translateX: shake.value },
         { scale: enterScale.value * pressScale.value * hintScale.value * celebScale.value },
@@ -245,8 +286,13 @@ function AnimatedOptionButton({
     };
   });
 
+  const ringStyle = useAnimatedStyle(() => ({
+    opacity: ringOpacity.value,
+  }));
+
   const badgeStyle = useAnimatedStyle(() => ({
     transform: [{ scale: badgeScale.value }],
+    opacity: badgeOpacity.value,
   }));
 
   return (
@@ -256,18 +302,20 @@ function AnimatedOptionButton({
         // отклик на касание: щелчок + пружинка (задача 8). P2-7: отдельный
         // safeHaptic убран — playSfx('click') сам вибрирует (Light).
         // P3-2: при reduceMotion пружинки нет — прямая запись.
+        // Волна B (Q7): 0.96, damping 14/stiffness 320 — консистентно
+        // с пружинками study/build-word/snake.
         playSfx('click');
         pressScale.value = reduceMotion
-          ? 0.94
-          : withSpring(0.94, { damping: 10, stiffness: 300 });
+          ? 0.96
+          : withSpring(0.96, { damping: 14, stiffness: 320 });
       }}
       onPressOut={() => {
         // отпускаем — но не в 1, а в масштаб текущего состояния,
-        // чтобы не «съедать» ужимание ошибки / увеличение успеха
-        const target = isWrong ? 0.94 : isRight ? 1.08 : 1;
+        // чтобы не «съедать» ужимание ошибки / pop успеха
+        const target = isWrong ? 0.94 : 1;
         pressScale.value = reduceMotion
           ? target
-          : withSpring(target, { damping: 10, stiffness: 300 });
+          : withSpring(target, { damping: 14, stiffness: 320 });
       }}
       activeOpacity={0.7}
       accessibilityRole="button"
@@ -290,6 +338,26 @@ function AnimatedOptionButton({
         ]}
       >
         <Text style={[styles.optionText, { fontSize: font }]}>{letter}</Text>
+
+        {/* мягкий пульс рамки подсказки после 3 ошибок (волна B, B4):
+            кольцо 3 px accentGreen поверх кнопки, opacity 1↔0.6; reduceMotion —
+            статичная рамка (opacity 1, без пульса) */}
+        {hint ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.hintRing,
+              {
+                top: -2,
+                left: -2,
+                width: size + 4,
+                height: size + 4,
+                borderRadius: size * 0.28 + 2,
+              },
+              ringStyle,
+            ]}
+          />
+        ) : null}
 
         {/* эмодзи слова у правильной кнопки (задача 3) */}
         {isRight && word ? (
@@ -339,6 +407,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     ...SIZES.shadowSm,
+  },
+
+  // Кольцо подсказки после 3 ошибок подряд (волна B, B4): 3 px accentGreen,
+  // выносится на 2 px за кнопку, opacity анимируется (1 ↔ 0.6)
+  hintRing: {
+    position: 'absolute',
+    borderWidth: 3,
+    borderColor: APP_THEME.accentGreen,
   },
 
   // Искра «взрыва» — летит от центра кнопки transform-ами (задача 5)

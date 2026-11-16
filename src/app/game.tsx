@@ -9,6 +9,7 @@ import ScreenBackground from '../components/ScreenBackground';
 import AnimatedOptionButton from '../components/game/AnimatedOptionButton';
 import FlyingEmojiBurst from '../components/game/FlyingEmojiBurst';
 import AmbientEmoji from '../components/game/AmbientEmoji';
+import DiscoBackdrop from '../components/common/DiscoBackdrop';
 import { pickEmojisForLetter } from '../utils/gameCelebration';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
@@ -101,6 +102,16 @@ const SUCCESS_VIDEO = require('../../assets/images/events/success.mp4');
 const SAD_VIDEO = require('../../assets/images/events/sad.mp4');
 const REACTION_SHOW_MS = 1500;
 
+// Праздничный «диско»-фон (волна B, B3): 5 кругов, оборот 360° за 1200 мс.
+// Цвета — токены (accentBlue/accentPurple/accentGold/accentGreen, 5-й повтор).
+const DISCO_COLORS = [
+  APP_THEME.accentBlue,
+  APP_THEME.accentPurple,
+  APP_THEME.accentGold,
+  APP_THEME.accentGreen,
+  APP_THEME.accentBlue,
+] as const;
+
 export default function GameScreen() {
   const r = useResponsive();
   const reduceMotion = useReduceMotion();
@@ -147,6 +158,9 @@ export default function GameScreen() {
     letter: string;
     emoji: string;
   } | null>(null);
+  // Праздничный диско-фон (волна B, B3): монтируется на верный ответ, снимает
+  // себя сама по onDone (1200 мс; reduceMotion — статичный слой 400 мс).
+  const [discoOn, setDiscoOn] = useState(false);
 
   // ─── ВИДЕО-РЕАКЦИИ (кружок над кнопкой при ответе) ─────
   const [reactionVideo, setReactionVideo] = useState<{
@@ -317,6 +331,8 @@ export default function GameScreen() {
         setCelebration(null);
         // Праздник буквы тоже не доигрывает (эмодзи/фейд) после ухода с экрана
         setLetterCelebration(null);
+        // Диско-фон победы тоже не «доигрывает» за экраном
+        setDiscoOn(false);
         // Ambient-эмодзи не уплывает на чужой экран
         setAmbientEmoji(null);
         celebrationTimersRef.current.forEach(clearTimeout);
@@ -453,6 +469,8 @@ export default function GameScreen() {
 
     if (letter === round.target) {
       setPressedRight(letter);
+      // Праздничный диско-фон (волна B, B3): за контентом, снимает себя по onDone
+      setDiscoOn(true);
       // Ambient-эмодзи задания останавливаем (план 3.2): не мешать burst'у.
       setAmbientEmoji(null);
       // видео-реакция: успех над правильной кнопкой
@@ -628,6 +646,9 @@ export default function GameScreen() {
         // P2-8: перезапуск пульса на каждой ошибке ≥ 3 — без инкремента эпохи
         // 4-й и далее неверные тапы не перезапускали затухший пульс.
         setHintEpoch((e) => e + 1);
+        // Волна B (B4/Q9): звуковой акцент подсветки — ОДИН раз при переходе
+        // в состояние «подсвечена» (ns === 3), не на каждом тапе при серии.
+        if (ns === 3) playSfx('bonus');
         // P2-9: играем сразу ПОЛНУЮ фразу — раньше сначала шла «Попробуй ещё»
         // (1.2 с), а через 600 мс подсказка звала stopActionSound и полную
         // фразу: ребёнок слышал обрывок «Попробуй е—».
@@ -661,9 +682,9 @@ export default function GameScreen() {
     speakTask(round.target);
   };
 
-  // P3-9 (история): значок рекорда удалён волной A 2026-11-16 вместе с
-  // чипами шапки — isOnRecord/seriesBestBaseRef больше не нужны; запись
-  // рекорда в AsyncStorage осталась (см. updateBestScore в handleChoice).
+  // История: бейдж рекорда удалён волной A 2026-11-16 вместе с чипами шапки;
+  // служебные переменные бейджа тоже удалены. Запись рекорда в AsyncStorage
+  // осталась (см. updateBestScore в handleChoice).
 
   const paddingH = r.padding;
   const topBarH = r.s(r.isSmall ? 44 : 52);
@@ -692,6 +713,18 @@ export default function GameScreen() {
 
   return (
     <ScreenBackground preset="game">
+      {/* Диско-фон победы (волна B, B3): первым ребёнком — за контентом,
+          pointerEvents none, тапы проходят насквозь. Снимает себя по onDone
+          (1200 мс; reduceMotion — статичный слой 400 мс), cleanup фокуса
+          тоже гасит. */}
+      {discoOn && (
+        <DiscoBackdrop
+          colors={DISCO_COLORS}
+          bounds={{ width: r.width, height: r.height }}
+          reduceMotion={reduceMotion}
+          onDone={() => setDiscoOn(false)}
+        />
+      )}
       <SafeAreaView style={styles.safeArea}>
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
           <View style={styles.topZone}>
