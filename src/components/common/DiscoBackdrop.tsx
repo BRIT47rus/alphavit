@@ -13,7 +13,7 @@
  * - accessible=false + no-hide-descendants — скринридеры слой не видят.
  */
 import React, { useEffect, useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -160,7 +160,6 @@ export default function DiscoBackdrop({
     if (!onDone) return undefined;
     const t = setTimeout(onDone, totalMs + 50);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onDone, totalMs]);
 
   const layerStyle = useAnimatedStyle(() => ({
