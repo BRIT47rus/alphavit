@@ -9,9 +9,12 @@ import { MIN_TAP } from '../utils/studyHelpers';
 
 export const VOWEL_SET = new Set(VOWELS);
 
-/** Волна D: клеток на странице пагинации «Азбуки» — 12+12+9 при «Все»
- * (решение владельца 2026-11-10; см. docs/responsive-wave-D-2026-11-10.md). */
-const GRID_PAGE_SIZE = 12;
+/** Волна D: клеток на странице пагинации «Азбуки». Решение владельца
+ * 2026-11-10 было 12 (12+12+9 при «Все»); волна 2026-11-16 — 10 (10+10+10+3):
+ * при консолидированной шапке телефона 5 колонок дают клетку на ~30 % крупнее
+ * (приоритет размера ячейки над «впихнуть всё на одну высоту»),
+ * см. docs/study-layout-wave-2026-11-16.md. */
+const GRID_PAGE_SIZE = 10;
 
 /**
  * Фильтр «Все / Гласные / Согласные», пагинация сетки и вся геометрия экрана
@@ -130,11 +133,16 @@ export function useStudyGrid(r: Responsive) {
   // Отдельный блок кнопок под топбаром — только когда действия НЕ в топбаре.
   const headerBlockH = compactHeaderRow ? 0 : controlsH + headerPadBottom;
 
-  const gap = r.isWeb ? 10 : r.isSmall ? 2 : r.s(3);
+  // Телефонная компактная шапка: зазор сетки 6 px (веб обычно 10) — ширина
+  // решает размер клетки; тап-зона добирается hitSlop'ом, а воздух вокруг
+  // сетки даёт подложка-панель (см. study.tsx).
+  const gap = compactHeaderRow ? 6 : r.isWeb ? 10 : r.isSmall ? 2 : r.s(3);
 
-  const cardRatio = paginateGrid ? 0.2 : r.isWeb ? 0.3 : 0.25;
+  // Телефон: карточка шире (0.2 → 0.24 ширины контента) — волна 2026-11-16:
+  // буква/эмодзи/слово в карточке крупнее, сетке остаётся приоритет по высоте.
+  const cardRatio = paginateGrid ? 0.24 : r.isWeb ? 0.3 : 0.25;
   const gridRatio = 1 - cardRatio;
-  const gapBetweenCols = r.s(14);
+  const gapBetweenCols = compactHeaderRow ? 8 : r.s(14);
   const rightColW = (contentW - paddingH * 2) * gridRatio - gapBetweenCols;
 
   const bannerHeight = r.isWeb && !r.isMobilePhone ? 56 : 0;
@@ -222,10 +230,20 @@ export function useStudyGrid(r: Responsive) {
 
   // Телефон: карточка — по высоте всей области. Буква, слово и картинка
   // ограничены высотой, иначе точки-счётчик внизу обрезаются (баг 2026-11-12).
+  // Волна 2026-11-16: содержимое карточки крупнее — база ×1.1–1.12 и более
+  // щедрые потолки (эмодзи 0.42→0.45 высоты, буква 0.22→0.26, слово
+  // 0.06→0.075); потолок эмодзи подобран под зону картинки (0.55 высоты
+  // карточки), чтобы глиф не обрезался. Планшет/десктоп — без изменений.
   const cardBoxH = gridH + pagerH;
-  const fitEmoji = paginateGrid ? Math.min(emojiSize, Math.floor(cardBoxH * 0.42)) : emojiSize;
-  const fitLetter = paginateGrid ? Math.min(bigLetterSize, Math.floor(cardBoxH * 0.22)) : bigLetterSize;
-  const fitWord = paginateGrid ? Math.min(bigWordSize, Math.floor(cardBoxH * 0.06)) : bigWordSize;
+  const fitEmoji = paginateGrid
+    ? Math.min(Math.round(emojiSize * 1.1), Math.floor(cardBoxH * 0.45))
+    : emojiSize;
+  const fitLetter = paginateGrid
+    ? Math.min(Math.round(bigLetterSize * 1.12), Math.floor(cardBoxH * 0.26))
+    : bigLetterSize;
+  const fitWord = paginateGrid
+    ? Math.min(Math.round(bigWordSize * 1.1), Math.floor(cardBoxH * 0.075))
+    : bigWordSize;
   const cardFixedH = paginateGrid ? 0 : Math.min(areaH, Math.round(cardColW * 2.4));
 
   const cardSizes: DisplayCardSizes = {
