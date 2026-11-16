@@ -4,15 +4,20 @@ import { Animated, StyleSheet, Text } from 'react-native';
 // ─────────────────────────────────────────────────────────
 // Большой полупрозрачный слог/нота при удержании клавиши.
 //
-// При нажатии: появляется над клавишей, масштаб 1 → 1.5,
+// Появляется ВВЕРХУ ПО ЦЕНТРУ (origin — под шапкой и переключателем
+// режимов; решение владельца 2026-11-13: раньше глиф привязывался к клавише
+// и наполовину «уезжал» ниже клавиатуры), падает сверху, масштаб 1 → 1.5,
 // «танцует» (rotate ±5°), opacity 0.45.
-// При отпускании: уменьшается до 0.3, уходит к низу клавиши, fade-out.
-// reduceMotion — статично (масштаб 1), без танца/увеличения.
+// При отпускании улетает к СВОЕЙ клавише (anchor — центр низа клавиши):
+// уменьшается до 0.3, fade-out 500 мс.
+// reduceMotion — статично на месте (масштаб 1, без танца/полёта), fade 200 мс.
 // ─────────────────────────────────────────────────────────
 
 export type FloatingSyllableProps = {
   label: string;
   color: string;
+  /** Точка появления — верх-центр экрана (координаты окна). */
+  origin: { x: number; y: number };
   /** Центр низа клавиши — точка, к которой уходит глиф при отпускании. */
   anchor: { x: number; y: number };
   size: number;
@@ -21,6 +26,7 @@ export type FloatingSyllableProps = {
   onDone?: () => void;
 };
 
+const DROP_MS = 250;
 const WIGGLE_MS = 500;
 const HOLD_MS = 1200;
 const RELEASE_MS = 500;
@@ -28,6 +34,7 @@ const RELEASE_MS = 500;
 export default function FloatingSyllable({
   label,
   color,
+  origin,
   anchor,
   size,
   reduceMotion,
@@ -38,33 +45,37 @@ export default function FloatingSyllable({
   const opacity = useRef(new Animated.Value(0.45)).current;
   const rotate = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(-100)).current;
+  const translateX = useRef(new Animated.Value(0)).current;
   const initialized = useRef(false);
   const released = useRef(false);
 
   useEffect(() => {
     if (!initialized.current) {
       initialized.current = true;
-      // Стартовая позиция — над клавишей
+      // Стартовая позиция — верх-центр (origin задаёт left/top снаружи);
+      // появление — падение сверху на место.
       scale.setValue(1);
       opacity.setValue(0.45);
-      translateY.setValue(-100);
       rotate.setValue(0);
 
-      if (!reduceMotion) {
-        Animated.timing(scale, {
-          toValue: 1.5,
-          duration: HOLD_MS,
-          useNativeDriver: true,
-        }).start();
-
-        Animated.loop(
-          Animated.sequence([
-            Animated.timing(rotate, { toValue: -5, duration: WIGGLE_MS / 2, useNativeDriver: true }),
-            Animated.timing(rotate, { toValue: 5, duration: WIGGLE_MS, useNativeDriver: true }),
-            Animated.timing(rotate, { toValue: 0, duration: WIGGLE_MS / 2, useNativeDriver: true }),
-          ]),
-        ).start();
+      if (reduceMotion) {
+        translateY.setValue(0);
+        return;
       }
+      Animated.timing(translateY, { toValue: 0, duration: DROP_MS, useNativeDriver: true }).start();
+      Animated.timing(scale, {
+        toValue: 1.5,
+        duration: HOLD_MS,
+        useNativeDriver: true,
+      }).start();
+
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(rotate, { toValue: -5, duration: WIGGLE_MS / 2, useNativeDriver: true }),
+          Animated.timing(rotate, { toValue: 5, duration: WIGGLE_MS, useNativeDriver: true }),
+          Animated.timing(rotate, { toValue: 0, duration: WIGGLE_MS / 2, useNativeDriver: true }),
+        ]),
+      ).start();
       return;
     }
 
@@ -73,6 +84,8 @@ export default function FloatingSyllable({
       // Останавливаем «удержание»
       scale.stopAnimation();
       rotate.stopAnimation();
+      translateY.stopAnimation();
+      translateX.stopAnimation();
 
       if (reduceMotion) {
         Animated.timing(opacity, {
@@ -83,13 +96,17 @@ export default function FloatingSyllable({
         return;
       }
 
+      // Улетает к своей клавише: центр глифа → anchor.
+      const toX = anchor.x - origin.x;
+      const toY = anchor.y - origin.y - size / 2;
       Animated.parallel([
         Animated.timing(scale, { toValue: 0.3, duration: RELEASE_MS, useNativeDriver: true }),
         Animated.timing(opacity, { toValue: 0, duration: RELEASE_MS, useNativeDriver: true }),
-        Animated.timing(translateY, { toValue: size / 2, duration: RELEASE_MS, useNativeDriver: true }),
+        Animated.timing(translateX, { toValue: toX, duration: RELEASE_MS, useNativeDriver: true }),
+        Animated.timing(translateY, { toValue: toY, duration: RELEASE_MS, useNativeDriver: true }),
       ]).start(onDone);
     }
-  }, [visible, reduceMotion, size, scale, opacity, rotate, translateY, onDone]);
+  }, [visible, reduceMotion, size, anchor, origin, scale, opacity, rotate, translateY, translateX, onDone]);
 
   const rotation = rotate.interpolate({
     inputRange: [-5, 5],
@@ -102,9 +119,9 @@ export default function FloatingSyllable({
       style={[
         styles.glyph,
         {
-          left: anchor.x - size / 2,
-          top: anchor.y - size / 2,
-          transform: [{ translateY }, { scale }, { rotate: rotation }],
+          left: origin.x - size / 2,
+          top: origin.y,
+          transform: [{ translateX }, { translateY }, { scale }, { rotate: rotation }],
           opacity,
         },
       ]}
@@ -119,6 +136,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     alignItems: 'center',
     justifyContent: 'center',
+    zIndex: 100,
+    elevation: 100,
   },
   text: {
     fontWeight: 'bold',

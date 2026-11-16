@@ -351,6 +351,13 @@ export default function LetterPianoScreen() {
   }, [activeKeys, perRow]);
 
   const modeLabel = mode === 'syllables' ? 'Слоги' : 'Ноты';
+  // Старт глифа удержания — вверху по центру: под шапкой и переключателем
+  // режимов (решение владельца 2026-11-13: раньше появлялся у клавиши,
+  // наполовину ниже клавиатуры). При отпускании улетает к своей клавише.
+  const glyphOrigin = useMemo(
+    () => ({ x: r.width / 2, y: topBarH + modeRowH + SIZES.paddingSm }),
+    [r.width, topBarH, modeRowH],
+  );
 
   return (
     <ScreenBackground preset="letterPiano">
@@ -454,12 +461,13 @@ export default function LetterPianoScreen() {
           ))}
         </View>
 
-        {/* Большой полупрозрачный глиф удержания (Слоги/Ноты) */}
+        {/* Большой полупрозрачный глиф удержания — верх-центр (Слоги/Ноты) */}
         {heldKey && (
           <FloatingSyllable
             key={heldKey.id}
             label={heldKey.label}
             color={heldKey.color}
+            origin={glyphOrigin}
             anchor={heldKey.anchor}
             size={glyphSize}
             reduceMotion={reduceMotion}
