@@ -104,6 +104,25 @@ export const styles = StyleSheet.create({
     height: 14,
   },
 
+  // ─── Компактная шапка телефона (волна 2026-11-16) ───
+  // Средний сегмент топбара: фильтр слева, действия справа. space-between
+  // прижимает действия к правому краю, flexWrap — крайний случай переноса
+  // (действия уходят под фильтр), замер топбара компенсирует рост высоты.
+  compactHeaderMid: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    rowGap: 2,
+    gap: SIZES.paddingXs,
+  },
+  // Фильтр не должен сжиматься: подписи 12 px — минимум читаемости.
+  compactHeaderFilter: {
+    flexShrink: 0,
+  },
+
   controlButtons: {
     flexDirection: 'row',
     justifyContent: 'center',
@@ -150,5 +169,17 @@ export const styles = StyleSheet.create({
   },
   controlButtonTextCompact: {
     fontSize: 13,
+  },
+  // Телефонная компактная шапка: только иконка, 44×44 — тап-зона сохранена,
+  // подпись доступна скринридеру (accessibilityLabel).
+  controlButtonIcon: {
+    width: 44,
+    height: 44,
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+  },
+  controlButtonEmojiIcon: {
+    fontSize: 20,
+    marginRight: 0,
   },
 });

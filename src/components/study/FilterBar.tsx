@@ -23,6 +23,9 @@ type Props = {
 export default function FilterBar({ value, onChange, paddingH, reduceMotion }: Props) {
   const r = useResponsive();
   const compact = r.width < 1024;
+  // Лестница переполнения компактной шапки (волна 2026-11-16): на узком
+  // телефоне в landscape сначала уходят эмодзи (декор), подписи 12 px остаются.
+  const hideEmoji = r.isMobilePhone && r.isLandscape && r.width < 500;
   const [layouts, setLayouts] = useState<Partial<Record<FilterKey, { x: number; width: number }>>>(
     {},
   );
@@ -72,7 +75,7 @@ export default function FilterBar({ value, onChange, paddingH, reduceMotion }: P
               accessibilityLabel={f.label}
               accessibilityState={{ selected: active }}
             >
-              <Text style={[styles.emoji, compact && styles.emojiCompact]}>{f.emoji}</Text>
+              {!hideEmoji && <Text style={[styles.emoji, compact && styles.emojiCompact]}>{f.emoji}</Text>}
               <Text style={[styles.label, active && styles.labelActive]}>{f.label}</Text>
             </TouchableOpacity>
           );

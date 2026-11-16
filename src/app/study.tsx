@@ -26,7 +26,8 @@ import { MIN_TAP, reportMissingVoice } from '../utils/studyHelpers';
 import { ALPHABET, LETTER_VARIANTS, VIDEO_MAP } from '../data/alphabet';
 import LetterCell from '../components/study/LetterCell';
 import DisplayCard, { type DisplayCardHandle } from '../components/study/DisplayCard';
-import FilterBar from '../components/study/FilterBar';
+import FilterBar, { type FilterKey } from '../components/study/FilterBar';
+import ControlButton from '../components/study/ControlButton';
 import RhymeModal from '../components/study/RhymeModal';
 import ExpandedVideo from '../components/study/ExpandedVideo';
 import FirstUseHint from '../components/study/FirstUseHint';
@@ -66,8 +67,11 @@ export default function StudyScreen() {
     pagedAlphabet,
     filterBarRef,
     controlsRef,
+    topBarRef,
     handleFilterBarLayout,
     handleControlsLayout,
+    handleTopBarLayout,
+    compactHeaderRow,
     handleGridBoxLayout,
     topBarH,
     headerPadBottom,
@@ -302,6 +306,34 @@ export default function StudyScreen() {
   // Проп onLayout у DisplayCard обязательный; замеры карточки не нужны.
   const handleCardLayout = useCallback(() => {}, []);
 
+  const handleRhymePress = useCallback(() => {
+    if (activeLetterRef.current) playRhyme(activeLetterRef.current);
+  }, [playRhyme]);
+
+  // Смена фильтра (общая для обычной и компактной шапки): если выбранной
+  // буквы нет в новом наборе — сбрасываем выбор, иначе карточка показывает
+  // букву, которой нет в сетке. Голос прошлой буквы гасим (seq + TTS/слово +
+  // запись буквы), чтобы он не «договаривал» после сброса (P2-1, 2026-11-12).
+  const handleFilterChange = useCallback(
+    (key: FilterKey) => {
+      hideWelcome();
+      changeFilter(key);
+      const letter = activeLetterRef.current;
+      if (
+        letter &&
+        (key === 'vowels'
+          ? !VOWEL_SET.has(letter)
+          : key === 'consonants' && VOWEL_SET.has(letter))
+      ) {
+        cancelPendingWordSpeak();
+        stopLetterSound();
+        activeLetterRef.current = null;
+        setActiveLetter(null);
+      }
+    },
+    [changeFilter, hideWelcome, cancelPendingWordSpeak],
+  );
+
   const activeVariants = activeLetter ? LETTER_VARIANTS[activeLetter] ?? [] : [];
   const activeVariantIdx = activeLetter ? variantIndices[activeLetter] ?? 0 : 0;
   const activeLetterColor = activeLetter ? LETTER_COLORS[activeLetter] : APP_THEME.accentBlue;
@@ -322,8 +354,16 @@ export default function StudyScreen() {
       <SafeAreaView style={styles.safeArea}>
         <View ref={rootRef} style={styles.root}>
           {/* Единая строка-топбар: BackButton слева, MusicButton справа.
-              Бар «Изучено N/33» убран 2026-11-11 (решение владельца: экономия места). */}
+              Бар «Изучено N/33» убран 2026-11-11 (решение владельца: экономия места).
+              Компактная шапка телефона (волна 2026-11-16): в среднем сегменте
+              ОДИН ряд — фильтр слева, действия «Повторить/Стих» справа
+              (icon-only, тап-зона 44 px, a11y-подписи сохранены); высота
+              топбара замеряется onLayout и вычитается из gridH.
+              Планшет/веб: фильтр в топбаре по центру, кнопки — отдельным
+              блоком ниже (как было). */}
           <View
+            ref={topBarRef}
+            onLayout={handleTopBarLayout}
             style={[
               styles.topBar,
               {
@@ -339,38 +379,53 @@ export default function StudyScreen() {
           >
             <BackButton onPress={hideWelcome} />
 
-            {/* Фильтр «Все / Гласные / Согласные» — в строке топбара, по центру
-                (решение владельца 2026-11-11: выше по стрелкам на макете). */}
-            <View style={styles.topBarCenter}>
-              <View ref={filterBarRef} onLayout={handleFilterBarLayout}>
-                <FilterBar
-                  value={filterType}
-                  onChange={(key) => {
-                    hideWelcome();
-                    changeFilter(key);
-                    // P2-1 (2026-11-12): если выбранной буквы нет в новом
-                    // наборе — сбрасываем выбор, иначе карточка показывает
-                    // букву, которой нет в сетке. Голос прошлой буквы гасим
-                    // (seq + TTS/слово + запись буквы), чтобы он не
-                    // «договаривал» после сброса.
-                    const letter = activeLetterRef.current;
-                    if (
-                      letter &&
-                      (key === 'vowels'
-                        ? !VOWEL_SET.has(letter)
-                        : key === 'consonants' && VOWEL_SET.has(letter))
-                    ) {
-                      cancelPendingWordSpeak();
-                      stopLetterSound();
-                      activeLetterRef.current = null;
-                      setActiveLetter(null);
-                    }
-                  }}
-                  paddingH={0}
-                  reduceMotion={reduceMotion}
+            {compactHeaderRow ? (
+              // Компактный ряд: фильтр не сжимается (flexShrink 0), действия
+              // прижаты вправо (space-between). Если ширины всё же не хватит —
+              // ряд переносится (flexWrap), а замер топбара вернёт фактическую
+              // высоту, и сетка не наедет на пагинацию.
+              <View style={styles.compactHeaderMid}>
+                <View ref={filterBarRef} onLayout={handleFilterBarLayout} style={styles.compactHeaderFilter}>
+                  <FilterBar
+                    value={filterType}
+                    onChange={handleFilterChange}
+                    paddingH={0}
+                    reduceMotion={reduceMotion}
+                  />
+                </View>
+                <ControlButton
+                  emoji="🔄"
+                  iconOnly
+                  accent="repeat"
+                  disabled={!activeLetter}
+                  onPress={handleRepeatWord}
+                  accessibilityLabel="Повторить слово"
+                  accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
+                />
+                <ControlButton
+                  emoji="🎵"
+                  iconOnly
+                  accent="rhyme"
+                  disabled={!activeLetter || isRhymePlaying}
+                  onPress={handleRhymePress}
+                  accessibilityLabel="Стих или песенка на букву"
+                  accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
                 />
               </View>
-            </View>
+            ) : (
+              // Фильтр «Все / Гласные / Согласные» — в строке топбара, по центру
+              // (решение владельца 2026-11-11: выше по стрелкам на макете).
+              <View style={styles.topBarCenter}>
+                <View ref={filterBarRef} onLayout={handleFilterBarLayout}>
+                  <FilterBar
+                    value={filterType}
+                    onChange={handleFilterChange}
+                    paddingH={0}
+                    reduceMotion={reduceMotion}
+                  />
+                </View>
+              </View>
+            )}
 
             <MusicButton size={compactControls ? 36 : undefined} />
           </View>
@@ -405,59 +460,45 @@ export default function StudyScreen() {
 
           {/* Единый header: только кнопки управления, прижаты к topBar.
               Высота замеряется onLayout и вычитается из gridH — поэтому сетка
-              больше не может «уехать» под кнопки. */}
-          <View
-            style={[
-              styles.headerBlock,
-              {
-                maxWidth: contentMaxW,
-                paddingHorizontal: paddingH,
-                paddingBottom: headerPadBottom,
-              },
-            ]}
-          >
-            <View ref={controlsRef} onLayout={handleControlsLayout} style={styles.controlButtons}>
-              <TouchableOpacity
-                onPress={handleRepeatWord}
-                disabled={!activeLetter}
-                style={[
-                  styles.controlButton,
-                  compactControls && styles.controlButtonCompact,
-                  styles.repeatButton,
-                  !activeLetter && styles.controlButtonDisabled,
-                ]}
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityLabel="Повторить слово"
-                // P2-4 (2026-11-12): VoiceOver поясняет, почему кнопка неактивна
-                accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
-                accessibilityState={{ disabled: !activeLetter }}
-              >
-                <Text style={[styles.controlButtonEmoji, compactControls && styles.controlButtonEmojiCompact]}>🔄</Text>
-                <Text style={[styles.controlButtonText, compactControls && styles.controlButtonTextCompact]}>Повторить</Text>
-              </TouchableOpacity>
+              больше не может «уехать» под кнопки.
+              Компактная шапка телефона: блок не рендерится — действия уже
+              в топбаре (выше), вся высота отдаётся сетке. */}
+          {!compactHeaderRow && (
+            <View
+              style={[
+                styles.headerBlock,
+                {
+                  maxWidth: contentMaxW,
+                  paddingHorizontal: paddingH,
+                  paddingBottom: headerPadBottom,
+                },
+              ]}
+            >
+              <View ref={controlsRef} onLayout={handleControlsLayout} style={styles.controlButtons}>
+                <ControlButton
+                  emoji="🔄"
+                  label="Повторить"
+                  compact={compactControls}
+                  accent="repeat"
+                  disabled={!activeLetter}
+                  onPress={handleRepeatWord}
+                  accessibilityLabel="Повторить слово"
+                  accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
+                />
 
-              <TouchableOpacity
-                onPress={() => activeLetter && playRhyme(activeLetter)}
-                disabled={!activeLetter || isRhymePlaying}
-                style={[
-                  styles.controlButton,
-                  compactControls && styles.controlButtonCompact,
-                  styles.rhymeButton,
-                  (!activeLetter || isRhymePlaying) && styles.controlButtonDisabled,
-                ]}
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityLabel="Стих или песенка на букву"
-                // P2-4 (2026-11-12): VoiceOver поясняет, почему кнопка неактивна
-                accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
-                accessibilityState={{ disabled: !activeLetter || isRhymePlaying }}
-              >
-                <Text style={[styles.controlButtonEmoji, compactControls && styles.controlButtonEmojiCompact]}>🎵</Text>
-                <Text style={[styles.controlButtonText, compactControls && styles.controlButtonTextCompact]}>{isRhymePlaying ? 'Играет...' : 'Стих'}</Text>
-              </TouchableOpacity>
+                <ControlButton
+                  emoji="🎵"
+                  label={isRhymePlaying ? 'Играет...' : 'Стих'}
+                  compact={compactControls}
+                  accent="rhyme"
+                  disabled={!activeLetter || isRhymePlaying}
+                  onPress={handleRhymePress}
+                  accessibilityLabel="Стих или песенка на букву"
+                  accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
+                />
+              </View>
             </View>
-          </View>
+          )}
 
           <View style={styles.contentWrapper}>
             <View
