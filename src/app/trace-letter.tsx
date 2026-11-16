@@ -71,6 +71,9 @@ import SwatchButton from '../components/trace/SwatchButton';
 import StampView from '../components/trace/StampView';
 import StampSource from '../components/trace/StampSource';
 import StampEditPanel from '../components/trace/StampEditPanel';
+import PressButton from '../components/trace/PressButton';
+import CelebrateIcon from '../components/CelebrateIcon';
+import Confetti from '../components/study/Confetti';
 import { pickRandomTask, WINK_VIDEO, type Task } from '../data/traceLetter';
 import {
   BRUSH_MAX,
@@ -101,6 +104,13 @@ function chunkArray<T>(arr: T[], size: number): T[][] {
   const rows: T[][] = [];
   for (let i = 0; i < arr.length; i += size) rows.push(arr.slice(i, i + size));
   return rows;
+}
+
+// Тап-зона ≥ 44 px для мелких кнопок (детская доступность): недостающее
+// до 44 px добирается hitSlop (минимум 4 — как было у крупных кнопок)
+function hit44(size: number) {
+  const slop = Math.max(4, Math.ceil((44 - size) / 2));
+  return { top: slop, bottom: slop, left: slop, right: slop };
 }
 
 // Веб: запрет выделения текста/фигур при перетаскивании
@@ -161,6 +171,8 @@ export default function TraceLetterScreen() {
   // иначе веб-браузер растеризует слой и холст виден «в мыло» (blur)
   const [flipActive, setFlipActive] = useState(false);
   const [fillPercent, setFillPercent] = useState(0);
+  // Праздник сдачи: триггер конфетти (инкремент = новый залп)
+  const [celebrateTick, setCelebrateTick] = useState(0);
 
   // Таймеры экрана (очищаются при размонтировании — внутри хука)
   const { schedule } = useTimers();
@@ -316,7 +328,7 @@ export default function TraceLetterScreen() {
         Speech.stop(); // ушли с экрана — прибор замолкает
         stopActionSound();
       };
-    }, [winkPlayer]),
+    }, [winkPlayer, flipValue]),
   );
 
   // Подсчёт заполнения при изменении штрихов и штампов
@@ -836,6 +848,9 @@ export default function TraceLetterScreen() {
     playSfx('click');
     playSfx('win');
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    // Праздник сдачи: конфетти + звезда-«поп» на обороте (reduceMotion гасит
+    // анимацию внутри компонентов — иконка статична, конфетти не залпает)
+    setCelebrateTick((t) => t + 1);
 
     if (reduceMotion) {
       // Без анимации — сразу статичный оборот, отгадка озвучивается немедленно
@@ -905,7 +920,7 @@ export default function TraceLetterScreen() {
         if (finished) runOnJS(flipToFrontSecondHalf)();
       },
     );
-  }, [reduceMotion, flipValue, haptic, flipToFrontSecondHalf]);
+  }, [reduceMotion, flipValue, haptic, swapTaskContent, flipToFrontSecondHalf]);
 
   // ─── SVG: штрихи + живой штрих ─────────────────────────
   const strokesNodes = useMemo(() => {
@@ -973,6 +988,15 @@ export default function TraceLetterScreen() {
   // Оборот: картинка-отгадка + первая буква, тире и слово + звёздочки-декор
   const backContent = (
     <>
+      {/* Праздничная звезда — «поп» при каждом показе оборота
+          («Уменьшить движение»: иконка статична, без анимации) */}
+      <View
+        pointerEvents="none"
+        style={{ position: 'absolute', top: r.s(2), left: 0, right: 0, alignItems: 'center' }}
+      >
+        <CelebrateIcon kind="star" size={r.s(34)} reduceMotion={reduceMotion} animate="pop" />
+      </View>
+
       {/* Декоративные звёздочки по углам */}
       {/* Вращающиеся звёздочки по углам */}
       <Animated.View style={[styles.revealStar, { top: r.s(10), left: r.s(14) }, starStyle]}>
@@ -1102,10 +1126,11 @@ export default function TraceLetterScreen() {
           }}
         />
       ))}
-      <TouchableOpacity
+      <PressButton
         onPress={onNext}
         disabled={flipped}
-        accessibilityRole="button"
+        reduceMotion={reduceMotion}
+        hitSlop={hit44(r.s(r.isSmall ? 24 : 28))}
         accessibilityLabel={label}
         style={[
           styles.toolBtn,
@@ -1119,14 +1144,14 @@ export default function TraceLetterScreen() {
       >
         <Text
           style={{
-            fontSize: r.s(r.isSmall ? 12 : 14),
+            fontSize: Math.max(12, r.s(r.isSmall ? 12 : 14)),
             fontWeight: 'bold',
             color: APP_THEME.textPrimary,
           }}
         >
           Ещё ▶️
         </Text>
-      </TouchableOpacity>
+      </PressButton>
     </View>
   );
 
@@ -1142,33 +1167,32 @@ export default function TraceLetterScreen() {
           <View style={{ flex: 1 }} />
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: r.s(8) }}>
-          {/*
-            Выход из тупика. «Далее» появляется только при `canSubmit`
-            (заполнено ≥10 % буквы): если у ребёнка не выходит обвести,
-            раньше единственным выходом был «Назад» в меню — раунд бросался.
-            Кнопка есть всегда, звёзд не даёт (награда — только за обводку).
-          */}
-          <TouchableOpacity
-            onPress={() => {
-              playSfx('click');
-              void Speech.stop();
-              handleSkip();
-            }}
-            style={{
-              width: r.s(44),
-              height: r.s(44),
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-            activeOpacity={0.7}
-            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-            accessibilityRole="button"
-            accessibilityLabel="Другое задание — пропустить это"
-          >
-            <Text style={{ fontSize: r.s(22) }}>🔄</Text>
-          </TouchableOpacity>
+            {/*
+              Выход из тупика. «Далее» появляется только при `canSubmit`
+              (заполнено ≥10 % буквы): если у ребёнка не выходит обвести,
+              раньше единственным выходом был «Назад» в меню — раунд бросался.
+              Кнопка есть всегда, звёзд не даёт (награда — только за обводку).
+            */}
+            <PressButton
+              onPress={() => {
+                playSfx('click');
+                void Speech.stop();
+                handleSkip();
+              }}
+              reduceMotion={reduceMotion}
+              hitSlop={4}
+              accessibilityLabel="Другое задание — пропустить это"
+              style={{
+                width: r.s(44),
+                height: r.s(44),
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Text style={{ fontSize: r.s(22) }}>🔄</Text>
+            </PressButton>
 
-          <MusicButton />
+            <MusicButton />
           </View>
         </View>
 
@@ -1190,11 +1214,10 @@ export default function TraceLetterScreen() {
             ]}
           >
             {/* Кнопка «Далее» — сдача рисунка / следующее задание */}
-            <TouchableOpacity
+            <PressButton
               onPress={flipped ? handleSkip : handleSubmit}
               disabled={!canSubmit && !flipped}
-              activeOpacity={0.85}
-              accessibilityRole="button"
+              reduceMotion={reduceMotion}
               accessibilityLabel="Далее"
               accessibilityState={{ disabled: !canSubmit && !flipped }}
               style={[
@@ -1205,7 +1228,7 @@ export default function TraceLetterScreen() {
                   paddingVertical: r.s(r.isSmall ? 8 : 10),
                   paddingHorizontal: r.s(r.isSmall ? 10 : 12),
                   borderRadius: r.s(r.isSmall ? 16 : 20),
-                  opacity: !canSubmit && !flipped ? 0.4 : 1,
+                  opacity: !canSubmit && !flipped ? 0.5 : 1,
                 },
               ]}
             >
@@ -1225,21 +1248,21 @@ export default function TraceLetterScreen() {
                   Далее
                 </Text>
               )}
-            </TouchableOpacity>
+            </PressButton>
 
             {/* Ластик + видео wink в одном ряду */}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: r.s(8) }}>
               {/* Ластик — стирает штрихи и штампы касанием */}
-              <TouchableOpacity
+              <PressButton
                 onPress={() => {
                   playSfx('click');
                   setEraserOn((v) => !v);
                 }}
                 disabled={flipped || isEmpty}
-                accessibilityRole="button"
+                reduceMotion={reduceMotion}
+                hitSlop={4}
                 accessibilityLabel="Ластик — стирать штрихи и наклейки"
                 accessibilityState={{ selected: eraserOn, disabled: flipped || isEmpty }}
-                hitSlop={4}
                 style={[
                   styles.toolBtn,
                   {
@@ -1247,12 +1270,12 @@ export default function TraceLetterScreen() {
                     height: r.s(44),
                     borderRadius: r.s(22),
                     backgroundColor: eraserOn ? APP_THEME.accentOrange : APP_THEME.surface,
-                    opacity: flipped || isEmpty ? 0.4 : 1,
+                    opacity: flipped || isEmpty ? 0.5 : 1,
                   },
                 ]}
               >
                 <Text style={{ fontSize: r.s(r.isSmall ? 16 : 20) }}>🧽</Text>
-              </TouchableOpacity>
+              </PressButton>
 
               {/* Видео wink — играет, пока доступна сдача (круглое, r.s(44)) */}
               {canSubmit && !reduceMotion && (
@@ -1279,45 +1302,45 @@ export default function TraceLetterScreen() {
 
             {/* Отменить / Очистить / Свободное рисование ✏️ */}
             <View style={{ flexDirection: 'row', gap: r.s(4) }}>
-              <TouchableOpacity
+              <PressButton
                 onPress={handleUndo}
                 disabled={flipped || isEmpty}
-                accessibilityRole="button"
+                reduceMotion={reduceMotion}
+                hitSlop={hit44(toolBtnSize)}
                 accessibilityLabel="Отменить последний штрих"
                 accessibilityState={{ disabled: flipped || isEmpty }}
-                hitSlop={4}
                 style={[
                   styles.toolBtn,
                   {
                     width: toolBtnSize,
                     height: toolBtnSize,
                     borderRadius: toolBtnSize / 2,
-                    opacity: flipped || isEmpty ? 0.4 : 1,
+                    opacity: flipped || isEmpty ? 0.5 : 1,
                   },
                 ]}
               >
                 <Text style={{ fontSize: r.s(r.isSmall ? 14 : 18) }}>↩️</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
+              </PressButton>
+              <PressButton
                 onPress={handleClear}
                 disabled={flipped || isEmpty}
-                accessibilityRole="button"
+                reduceMotion={reduceMotion}
+                hitSlop={hit44(toolBtnSize)}
                 accessibilityLabel="Очистить холст"
                 accessibilityState={{ disabled: flipped || isEmpty }}
-                hitSlop={4}
                 style={[
                   styles.toolBtn,
                   {
                     width: toolBtnSize,
                     height: toolBtnSize,
                     borderRadius: toolBtnSize / 2,
-                    opacity: flipped || isEmpty ? 0.4 : 1,
+                    opacity: flipped || isEmpty ? 0.5 : 1,
                   },
                 ]}
               >
                 <Text style={{ fontSize: r.s(r.isSmall ? 14 : 18) }}>🗑️</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
+              </PressButton>
+              <PressButton
                 onPress={() => {
                   playSfx('click');
                   setFreeDraw((v) => !v);
@@ -1329,10 +1352,10 @@ export default function TraceLetterScreen() {
                   historyRef.current = [];
                 }}
                 disabled={flipped}
-                accessibilityRole="button"
+                reduceMotion={reduceMotion}
+                hitSlop={hit44(toolBtnSize)}
                 accessibilityLabel="Свободное рисование"
                 accessibilityState={{ selected: freeDraw, disabled: flipped }}
-                hitSlop={4}
                 style={[
                   styles.toolBtn,
                   {
@@ -1340,12 +1363,12 @@ export default function TraceLetterScreen() {
                     height: toolBtnSize,
                     borderRadius: toolBtnSize / 2,
                     backgroundColor: freeDraw ? APP_THEME.accentGold : APP_THEME.surface,
-                    opacity: flipped ? 0.4 : 1,
+                    opacity: flipped ? 0.5 : 1,
                   },
                 ]}
               >
                 <Text style={{ fontSize: r.s(r.isSmall ? 14 : 18) }}>✏️</Text>
-              </TouchableOpacity>
+              </PressButton>
             </View>
           </View>
 
@@ -1483,7 +1506,7 @@ export default function TraceLetterScreen() {
                         width: '100%',
                       }}
                     >
-                      <Text style={{ fontSize: r.s(10), color: APP_THEME.textSecondary }}>
+                      <Text style={{ fontSize: Math.max(12, r.s(12)), color: APP_THEME.textSecondary }}>
                         Недавние:
                       </Text>
                       {recentColors.map((c) => (
@@ -1550,7 +1573,7 @@ export default function TraceLetterScreen() {
                   <View style={{ width: '100%' }}>
                     <Text
                       style={{
-                        fontSize: r.s(r.isSmall ? 10 : 12),
+                        fontSize: Math.max(12, r.s(r.isSmall ? 12 : 12)),
                         color: APP_THEME.textSecondary,
                         marginBottom: r.s(4),
                         textAlign: 'center',
@@ -1582,20 +1605,21 @@ export default function TraceLetterScreen() {
                       const isActive = brushMode === mode;
                       const icons = { solid: '●', pastel: '○' } as const;
                       const names = { solid: 'Обычная', pastel: 'Пастель' } as const;
+                      const modeBtnH = r.s(r.isSmall ? 42 : 48);
                       return (
-                        <TouchableOpacity
+                        <PressButton
                           key={mode}
                           onPress={() => {
                             playSfx('click');
                             setBrushMode(mode);
                           }}
-                          accessibilityRole="button"
+                          reduceMotion={reduceMotion}
+                          hitSlop={hit44(modeBtnH)}
                           accessibilityLabel={`Кисть: ${names[mode]}`}
                           accessibilityState={{ selected: isActive, disabled: flipped }}
-                          hitSlop={4}
                           style={{
                             flex: 1,
-                            height: r.s(r.isSmall ? 42 : 48),
+                            height: modeBtnH,
                             borderRadius: r.s(14),
                             backgroundColor: isActive ? APP_THEME.accentBlue : APP_THEME.surface,
                             borderWidth: 2,
@@ -1612,7 +1636,7 @@ export default function TraceLetterScreen() {
                           >
                             {icons[mode]}
                           </Text>
-                        </TouchableOpacity>
+                        </PressButton>
                       );
                     })}
                   </View>
@@ -1743,6 +1767,10 @@ export default function TraceLetterScreen() {
             </View>
           </View>
         )}
+
+        {/* Конфетти при сдаче задания (pointerEvents none — тапы не мешает;
+            reduceMotion внутри компонента — не залпает) */}
+        <Confetti trigger={celebrateTick} reduceMotion={reduceMotion} />
       </SafeAreaView>
     </ScreenBackground>
   );
@@ -1785,7 +1813,8 @@ const styles = StyleSheet.create({
 
   board: {
     backgroundColor: APP_THEME.surface,
-    ...SIZES.shadowMd,
+    // Волна 2026-11-16: мягкая тень под полотном (подложка «листа бумаги»)
+    ...SIZES.shadowLg,
     position: 'relative',
     overflow: 'hidden',
     borderWidth: 3,
