@@ -310,38 +310,42 @@ export default function Match3Screen() {
   const paddingH = r.padding;
   const topBarH = r.s(r.isSmall ? 44 : 52);
 
-  const panelW = r.isSmall ? r.s(72) : r.isTablet ? r.s(140) : r.s(110);
+  // Левая колонка «Собрано» — только эмодзи, минимальная ширина.
+  // Правая колонка с кнопками убрана: кнопки переехали в шапку.
+  const leftColW = r.isMobilePhone || r.isSmall ? r.s(64) : r.isTablet ? r.s(96) : r.s(110);
+  const rightColW = 0;
 
-  const availW = r.width - panelW * 2 - paddingH * 2 - r.s(16);
+  // Доска занимает всё доступное пространство по центру.
+  const availW = r.width - leftColW - rightColW - paddingH * 2 - r.s(16);
   const availH = r.height - topBarH - r.s(16);
 
   const cellByW = availW / GRID_SIZE;
   const cellByH = availH / GRID_SIZE;
-  // Минимум 42 + hitSlop на клетке — правило «крупные тапы 44px» из AGENTS.md
-  const cellSize = Math.max(42, Math.floor(Math.min(cellByW, cellByH)));
-  const cellGap = r.isSmall ? 2 : 4;
+  // Минимум 44 px — правило «крупные тапы» из AGENTS.md
+  const cellSize = Math.max(44, Math.floor(Math.min(cellByW, cellByH)));
+  const cellGap = r.isMobilePhone || r.isSmall ? 2 : 4;
 
   const cellEmojiSize = Math.floor((cellSize - cellGap * 2) * 0.62);
-  // Шесть карточек «Собрано» (было 5): на телефоне/планшете пониже, чтобы ряд не вылез за экран.
-  // Волна D3: на широких экранах (≥1000) тап-зону карточки держим ≥ 44 px.
-  const collectCardH =
-    r.width >= 1000
-      ? Math.max(r.s(r.isTablet ? 50 : 36), 44)
-      : r.isSmall
-        ? r.s(30)
-        : r.s(r.isTablet ? 50 : 36);
-  const collectEmojiSize = r.s(r.isSmall ? 16 : r.isTablet ? 32 : 24);
-  const collectLetterSize = r.s(r.isSmall ? 13 : r.isTablet ? 26 : 20);
 
-  const panelTitleSize = r.s(r.isSmall ? 9 : 12);
+  // Карточки «Собрано» — компактные, только эмодзи (без слов-расшифровок).
+  const collectCardH = r.isMobilePhone || r.isSmall
+    ? r.s(36)
+    : r.isTablet
+      ? r.s(50)
+      : r.s(40);
+  const collectEmojiSize = r.s(r.isMobilePhone || r.isSmall ? 20 : r.isTablet ? 32 : 24);
+  const collectLetterSize = r.s(r.isMobilePhone || r.isSmall ? 18 : r.isTablet ? 26 : 20);
+
+  const panelTitleSize = r.s(r.isMobilePhone || r.isSmall ? 8 : 12);
 
   // Кнопки в шапке: иконки, зона тапа ≥ 44 px
-  const headerBtnSize = Math.max(44, r.s(r.isSmall ? 44 : r.isTablet ? 56 : 48));
-  const headerIconSize = r.s(r.isSmall ? 20 : r.isTablet ? 28 : 24);
+  const headerBtnSize = Math.max(44, r.s(r.isMobilePhone || r.isSmall ? 44 : r.isTablet ? 56 : 48));
+  const headerIconSize = r.s(r.isMobilePhone || r.isSmall ? 20 : r.isTablet ? 28 : 24);
+  const starValueSize = r.s(r.isMobilePhone || r.isSmall ? 12 : 14);
 
   // Попап-расшифровка эмодзи «А — Арбуз» (задача 3)
-  const popupLetterSize = r.s(r.isSmall ? 24 : r.isTablet ? 34 : 32);
-  const popupWordSize = r.s(r.isSmall ? 14 : r.isTablet ? 20 : 18);
+  const popupLetterSize = r.s(r.isMobilePhone || r.isSmall ? 24 : r.isTablet ? 34 : 32);
+  const popupWordSize = r.s(r.isMobilePhone || r.isSmall ? 14 : r.isTablet ? 20 : 18);
 
   // МЕГА-БОМБА при deadlock: диаметр круга в центре поля
   const megaBombSize = r.s(r.isSmall ? 100 : 130);
@@ -349,9 +353,11 @@ export default function Match3Screen() {
   // Текущий набор кубиков: каждая новая игра — случайная выборка из пула (задача 2)
   const [tiles, setTiles] = useState<TileType[]>(() => buildEmojiTiles());
   const [grid, setGrid] = useState<Grid>(() => createInitialGrid(SET_SIZE));
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [score, setScore] = useState(0);
   const [stars, setStars] = useState(0);
   const [collected, setCollected] = useState<Set<number>>(new Set());
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [bestScore, setBestScore] = useState(0);
   // Режим отображения кубиков: эмодзи или буквы
   const [tileMode, setTileMode] = useState<TileMode>('emoji');
@@ -1591,11 +1597,21 @@ export default function Match3Screen() {
 
           <View style={{ flex: 1 }} />
 
-          <View ref={starChipRef} style={[styles.scoreBox, { minWidth: r.s(72) }]}>
-            <Text style={[styles.scoreLabel, { fontSize: r.s(10) }]}>Звёзды</Text>
-            <Text
-              style={[styles.scoreValue, { fontSize: r.s(15), color: APP_THEME.starDark }]}
-            >
+          <View
+            ref={starChipRef}
+            style={[
+              styles.starChip,
+              {
+                minWidth: r.s(72),
+                height: headerBtnSize,
+                paddingHorizontal: r.s(10),
+                borderRadius: SIZES.radiusMd,
+              },
+            ]}
+            accessibilityRole="text"
+            accessibilityLabel={`Звёзды: ${stars}`}
+          >
+            <Text style={[styles.starChipText, { fontSize: starValueSize, color: APP_THEME.starDark }]}>
               ⭐ {stars}
             </Text>
           </View>
@@ -1610,9 +1626,9 @@ export default function Match3Screen() {
             style={[
               styles.welcomeVideoWrap,
               {
-                width: r.s(r.isSmall ? 56 : r.isTablet ? 88 : 72),
-                height: r.s(r.isSmall ? 56 : r.isTablet ? 88 : 72),
-                borderRadius: r.s(r.isSmall ? 56 : r.isTablet ? 88 : 72) / 2,
+                width: r.s(r.isMobilePhone || r.isSmall ? 56 : r.isTablet ? 88 : 72),
+                height: r.s(r.isMobilePhone || r.isSmall ? 56 : r.isTablet ? 88 : 72),
+                borderRadius: r.s(r.isMobilePhone || r.isSmall ? 56 : r.isTablet ? 88 : 72) / 2,
                 top: topBarH + r.s(8),
                 left: paddingH,
               },
@@ -1623,8 +1639,8 @@ export default function Match3Screen() {
               player={welcomePlayer}
               poster={EVENT_POSTERS.magik}
               style={{
-                width: r.s(r.isSmall ? 56 : r.isTablet ? 88 : 72),
-                height: r.s(r.isSmall ? 56 : r.isTablet ? 88 : 72),
+                width: r.s(r.isMobilePhone || r.isSmall ? 56 : r.isTablet ? 88 : 72),
+                height: r.s(r.isMobilePhone || r.isSmall ? 56 : r.isTablet ? 88 : 72),
               }}
               contentFit="cover"
             />
@@ -1661,7 +1677,7 @@ export default function Match3Screen() {
         {/* Основная зона */}
         <View style={[styles.mainArea, { paddingHorizontal: paddingH }]}>
           {/* ЛЕВАЯ ПАНЕЛЬ */}
-          <View style={[styles.sidePanel, { width: panelW }]}>
+          <View style={[styles.sidePanel, { width: leftColW }]}>
             <Text style={[styles.panelTitle, { fontSize: panelTitleSize }]}>Собрано</Text>
             {tiles.map((t, i) => {
               const isCollected = collected.has(i);
@@ -1729,10 +1745,10 @@ export default function Match3Screen() {
                     style={[
                       styles.collectCard,
                       {
-                        width: panelW - r.s(12),
+                        width: leftColW - r.s(12),
                         height: collectCardH,
                         borderRadius: SIZES.radiusSm,
-                        marginVertical: r.s(r.isSmall ? 2 : 3),
+                        marginVertical: r.s(r.isMobilePhone || r.isSmall ? 2 : 3),
                         backgroundColor: isCollected ? t.color : APP_THEME.surfaceMuted,
                       },
                     ]}
@@ -1976,16 +1992,14 @@ const styles = StyleSheet.create({
     ...SIZES.shadowSm,
   },
 
-  scoreBox: {
+  starChip: {
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: APP_THEME.surface,
     ...SIZES.shadowSm,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: SIZES.radiusMd,
   },
-  scoreLabel: { color: APP_THEME.textSecondary },
-  scoreValue: { fontWeight: 'bold', color: APP_THEME.textPrimary },
+  starChipText: { fontWeight: 'bold' },
 
   mainArea: {
     flex: 1,
