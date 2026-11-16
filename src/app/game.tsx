@@ -203,6 +203,12 @@ export default function GameScreen() {
   const celebrationScale = useSharedValue(0);
   const celebrationOpacity = useSharedValue(0);
 
+  // Волна B (B1): пружинка нажатия кнопки «Повторить»
+  const repeatPress = useSharedValue(1);
+  const repeatPressStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: repeatPress.value }],
+  }));
+
   const celebrationAnimStyle = useAnimatedStyle(() => ({
     transform: [{ scale: celebrationScale.value }],
     opacity: celebrationOpacity.value,
@@ -752,35 +758,50 @@ export default function GameScreen() {
             },
           ]}
         >
-          <TouchableOpacity
-            style={[
-              styles.repeatButton,
-              {
-                paddingHorizontal: repeatBtnPaddingH,
-                paddingVertical: repeatBtnPaddingV,
-                borderRadius: r.s(22),
-                marginRight: r.s(12),
-              },
-            ]}
-            onPress={repeatTask}
-            // P2-6: у кнопки не было role/label — скринридер молчал.
-            accessibilityRole="button"
-            accessibilityLabel="Повторить задание"
-            // P2-6: визуально кнопка ~38 px высотой — тап-зону добираем до ≥44
-            // по вертикали (паттерн MusicButton), визуал не растём.
-            hitSlop={{ top: 8, bottom: 8 }}
-          >
-            <Text style={{ fontSize: repeatIconSize, marginRight: r.s(5) }}>🔊</Text>
-            <Text
-              style={{
-                fontSize: repeatTextSize,
-                color: APP_THEME.textPrimary,
-                fontWeight: '600',
+          <Animated.View style={repeatPressStyle}>
+            <TouchableOpacity
+              style={[
+                styles.repeatButton,
+                {
+                  paddingHorizontal: repeatBtnPaddingH,
+                  paddingVertical: repeatBtnPaddingV,
+                  borderRadius: r.s(22),
+                  marginRight: r.s(12),
+                },
+              ]}
+              onPress={repeatTask}
+              // Волна B (B1): пружинка нажатия 0.96, damping 14/stiffness 320 —
+              // консистентно с кнопками-вариантами и study/build-word.
+              // reduceMotion — прямая запись без пружинки.
+              onPressIn={() => {
+                repeatPress.value = reduceMotion
+                  ? 0.96
+                  : withSpring(0.96, { damping: 14, stiffness: 320 });
               }}
+              onPressOut={() => {
+                repeatPress.value = reduceMotion
+                  ? 1
+                  : withSpring(1, { damping: 14, stiffness: 320 });
+              }}
+              // P2-6: у кнопки не было role/label — скринридер молчал.
+              accessibilityRole="button"
+              accessibilityLabel="Повторить задание"
+              // P2-6: визуально кнопка ~38 px высотой — тап-зону добираем до ≥44
+              // по вертикали (паттерн MusicButton), визуал не растём.
+              hitSlop={{ top: 8, bottom: 8 }}
             >
-              Повторить
-            </Text>
-          </TouchableOpacity>
+              <Text style={{ fontSize: repeatIconSize, marginRight: r.s(5) }}>🔊</Text>
+              <Text
+                style={{
+                  fontSize: repeatTextSize,
+                  color: APP_THEME.textPrimary,
+                  fontWeight: '600',
+                }}
+              >
+                Повторить
+              </Text>
+            </TouchableOpacity>
+          </Animated.View>
 
           {/* Подсказка-текст удалена (ТЗ волны A, Q2): дети 2–7 не читают —
               вместо неё ненавязчивая иконка-вопрос с a11y-подписью (предложено,
