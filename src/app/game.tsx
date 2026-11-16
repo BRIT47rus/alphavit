@@ -698,7 +698,9 @@ export default function GameScreen() {
   const optionsGap = r.s(r.isSmall ? 6 : 10);
   const optionsPadding = paddingH * 2;
   const availW = r.width - optionsPadding;
-  const availH = r.height - topBarH - r.s(60);
+  // Волна v2 (блок A): ряд «Повторить» удалён из потока — кнопка переехала в
+  // шапку; резерв высоты под него сокращён 60 → 20 (воздух под рядом)
+  const availH = r.height - topBarH - r.s(20);
   const buttonByW = (availW - optionsGap * 3) / 4;
   // Волна D3: варианты — главный контент, занимают больше доступной высоты
   // (было 0.75; на планшетном портрете варианты были 105×105 в пустоте —
@@ -707,15 +709,10 @@ export default function GameScreen() {
   const buttonSize = Math.max(60, Math.min(buttonByW, buttonByH, 240));
   const buttonFont = Math.floor(buttonSize * 0.55);
 
-  const repeatBtnPaddingH = r.s(r.isSmall ? 10 : 14);
-  const repeatBtnPaddingV = r.s(r.isSmall ? 5 : 7);
-  const repeatIconSize = r.s(r.isSmall ? 15 : 18);
-  // P2-5 (временный фикс в game.tsx): «Повторить» была 11 px на веб-узких ролях
-  // и 9 px на нативном small-phone — r.isSmall на вебе всегда false (deviceType
-  // 'web', responsive.ts:83-92). r.s(14) даёт ≥12 px после масштаба 0.85
-  // (узкие роли/телефоны) и 14 px на широких. Системный isSmall на вебе —
-  // отдельная волна (responsive.ts не трогаем в этой).
-  const repeatTextSize = r.s(14);
+  // «Повторить» icon-only в центре шапки (v2, блок A): размер кнопки ≥ 44
+  // (тап-зона), иконка — доля кнопки с lineHeight ≥ fontSize (без «прилипания»)
+  const headerRepeatSize = Math.max(44, r.s(r.isSmall ? 44 : 48));
+  const headerRepeatIcon = Math.round(headerRepeatSize * 0.45);
 
   return (
     <ScreenBackground preset="game">
@@ -732,89 +729,53 @@ export default function GameScreen() {
         />
       )}
       <SafeAreaView style={styles.safeArea}>
+        {/* Шапка: назад · «Повторить» по центру (v2, блок A) · музыка.
+            Заголовок игры и иконка-вопрос удалены (v2, блок A — решение
+            владельца): механику ребёнок слышит голосом задания.
+            Высота фиксированная (topBarH), состояния idle/серия/победа/ошибка
+            её не меняют — шапка не «прыгает». */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
           <View style={styles.topZone}>
             <BackButton />
           </View>
-          {/* Название по центру мелким шрифтом (ТЗ волны A, Q1): шапка без
-              счётчиков не должна выглядеть «голой». r.s(14) — минимум ≥12 px
-              после масштаба узких ролей (паттерн repeatTextSize). */}
-          <View pointerEvents="none" style={styles.titleZone}>
-            <Text style={[styles.title, { fontSize: r.s(14) }]} numberOfLines={1}>
-              Найди букву
-            </Text>
+          {/* «Повторить» — icon-only по центру шапки: тап — послушать задание
+              (фраза + имя буквы) ещё раз. Пружинка нажатия — волна B1
+              (damping 14/stiffness 320), reduceMotion — прямая запись. */}
+          <View style={styles.topZoneCenter}>
+            <Animated.View style={repeatPressStyle}>
+              <TouchableOpacity
+                style={[
+                  styles.headerRepeat,
+                  { width: headerRepeatSize, height: headerRepeatSize },
+                ]}
+                onPress={repeatTask}
+                onPressIn={() => {
+                  repeatPress.value = reduceMotion
+                    ? 0.96
+                    : withSpring(0.96, { damping: 14, stiffness: 320 });
+                }}
+                onPressOut={() => {
+                  repeatPress.value = reduceMotion
+                    ? 1
+                    : withSpring(1, { damping: 14, stiffness: 320 });
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Повторить задание"
+              >
+                <Text
+                  style={{
+                    fontSize: headerRepeatIcon,
+                    lineHeight: headerRepeatIcon * 1.1,
+                  }}
+                >
+                  🔊
+                </Text>
+              </TouchableOpacity>
+            </Animated.View>
           </View>
           <View style={styles.topZoneRight}>
             <MusicButton />
           </View>
-        </View>
-
-        <View
-          style={[
-            styles.taskRow,
-            {
-              marginTop: r.s(4),
-              paddingHorizontal: paddingH,
-            },
-          ]}
-        >
-          <Animated.View style={repeatPressStyle}>
-            <TouchableOpacity
-              style={[
-                styles.repeatButton,
-                {
-                  paddingHorizontal: repeatBtnPaddingH,
-                  paddingVertical: repeatBtnPaddingV,
-                  borderRadius: r.s(22),
-                  marginRight: r.s(12),
-                },
-              ]}
-              onPress={repeatTask}
-              // Волна B (B1): пружинка нажатия 0.96, damping 14/stiffness 320 —
-              // консистентно с кнопками-вариантами и study/build-word.
-              // reduceMotion — прямая запись без пружинки.
-              onPressIn={() => {
-                repeatPress.value = reduceMotion
-                  ? 0.96
-                  : withSpring(0.96, { damping: 14, stiffness: 320 });
-              }}
-              onPressOut={() => {
-                repeatPress.value = reduceMotion
-                  ? 1
-                  : withSpring(1, { damping: 14, stiffness: 320 });
-              }}
-              // P2-6: у кнопки не было role/label — скринридер молчал.
-              accessibilityRole="button"
-              accessibilityLabel="Повторить задание"
-              // P2-6: визуально кнопка ~38 px высотой — тап-зону добираем до ≥44
-              // по вертикали (паттерн MusicButton), визуал не растём.
-              hitSlop={{ top: 8, bottom: 8 }}
-            >
-              <Text style={{ fontSize: repeatIconSize, marginRight: r.s(5) }}>🔊</Text>
-              <Text
-                style={{
-                  fontSize: repeatTextSize,
-                  color: APP_THEME.textPrimary,
-                  fontWeight: '600',
-                }}
-              >
-                Повторить
-              </Text>
-            </TouchableOpacity>
-          </Animated.View>
-
-          {/* Подсказка-текст удалена (ТЗ волны A, Q2): дети 2–7 не читают —
-              вместо неё ненавязчивая иконка-вопрос с a11y-подписью (предложено,
-              проверено с владельцем). Механику озвучки это не трогает: задание
-              и так озвучивается голосом («Найди букву …» + имя буквы),
-              иконка — дублирующий визуальный сигнал. */}
-          <Text
-            style={{ fontSize: r.s(18), color: APP_THEME.textSecondary, marginLeft: r.s(10) }}
-            accessibilityRole="text"
-            accessibilityLabel="Нажми на букву, которая подходит"
-          >
-            ❓
-          </Text>
         </View>
 
         <View
@@ -974,25 +935,18 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
 
-  // Шапка: три зоны (BackButton / название по центру / MusicButton) — паттерн
+  // Шапка: три зоны (BackButton / «Повторить» по центру / MusicButton) — паттерн
   // snake-layout-волны 2026-11-16. Высота фиксированная (topBarH), состояния
   // idle/серия/победа её не меняют — шапка не «прыгает».
   topZone: { flex: 1, alignItems: 'flex-start' },
-  titleZone: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  topZoneCenter: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   topZoneRight: { flex: 1, alignItems: 'flex-end' },
-  title: {
-    color: APP_THEME.textSecondary,
-    fontWeight: '600',
-  },
 
-  taskRow: {
-    flexDirection: 'row',
+  // «Повторить» icon-only (v2, блок A): круглая кнопка в центре шапки,
+  // контент центрирован, визуал как у MusicButton
+  headerRepeat: {
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  repeatButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
     backgroundColor: APP_THEME.surface,
     ...SIZES.shadowSm,
   },

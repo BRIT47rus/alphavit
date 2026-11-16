@@ -24,14 +24,27 @@ describe('game: шапка без счётчиков и текстовой по�
     expect(src).not.toMatch(/Нажми на правильную букву/);
   });
 
-  it('иконка-вопрос с a11y-подписью на месте (замена подсказки, Q2)', () => {
-    expect(src).toMatch(/accessibilityLabel="Нажми на букву, которая подходит"/);
-    expect(src).toMatch(/accessibilityRole="text"/);
+  it('иконка-вопрос ❓ удалена (v2, блок A — решение владельца)', () => {
+    expect(src).not.toMatch(/❓/);
+    expect(src).not.toMatch(/Нажми на букву, которая подходит/);
+    expect(src).not.toMatch(/accessibilityRole="text"/);
   });
 
-  it('название игры по центру шапки осталось (Q1)', () => {
-    expect(src).toMatch(/titleZone/);
-    expect(src).toMatch(/Найди букву/);
+  it('заголовок игры удалён из шапки (v2, блок A): нет titleZone/Text-заголовка', () => {
+    expect(src).not.toMatch(/titleZone/);
+    expect(src).not.toMatch(/styles\.title\b/);
+    // шапка: назад · центр-кнопка · музыка — без Text-заголовка
+    expect(src).not.toMatch(/fontSize: r\.s\(14\)/);
+  });
+
+  it('«Повторить» — icon-only в центре шапки (v2, блок A)', () => {
+    expect(src).toMatch(/topZoneCenter/);
+    expect(src).toMatch(/headerRepeat/);
+    expect(src).toMatch(/accessibilityLabel="Повторить задание"/);
+    expect(src).toMatch(/accessibilityRole="button"/);
+    // ряд taskRow из потока удалён
+    expect(src).not.toMatch(/styles\.taskRow/);
+    expect(src).not.toMatch(/styles\.repeatButton/);
   });
 
   it('мёртвый код счётчиков удалён (state/chips/чтения)', () => {

@@ -605,6 +605,14 @@ function startSource(
       }
     };
 
+    // TEMP-DEBUG (live-прогон двойной озвучки, удалить перед коммитом):
+    // лог фактических запусков буферов в окно для CDP-пробы
+    if (typeof globalThis !== 'undefined') {
+      const g = globalThis as unknown as Record<string, unknown>;
+      g.__voiceLog = (g.__voiceLog as unknown[]) ?? [];
+      (g.__voiceLog as unknown[]).push({ t: Date.now(), key });
+    }
+
     source.start(audioContext.currentTime);
   } catch (e) {
     console.warn(`[audio] failed to play "${key}"`, e);
@@ -974,6 +982,13 @@ async function playAssetOn(channel: AssetChannel, source: number): Promise<boole
         // узел уже отключён
       }
     };
+    // TEMP-DEBUG (live-прогон двойной озвучки, удалить перед коммитом):
+    // лог фактических запусков голосовых буферов в окно для CDP-пробы
+    if (typeof globalThis !== 'undefined') {
+      const g = globalThis as unknown as Record<string, unknown>;
+      g.__voiceLog = (g.__voiceLog as unknown[]) ?? [];
+      (g.__voiceLog as unknown[]).push({ t: Date.now(), ch: channel.label, src: String(source).slice(0, 60) });
+    }
     node.start(context.currentTime);
     return true;
   } catch (e) {
