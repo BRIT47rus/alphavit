@@ -412,10 +412,6 @@ export default function StudyScreen() {
                 justifyContent: 'space-between',
                 paddingHorizontal: SIZES.paddingSm,
                 gap: r.s(r.isSmall ? 8 : 12),
-                // Волна 2: мягкое отделение шапки от контента — тень, не линия
-                // (на web boxShadow рисуется и у прозрачного блока; на native
-                // elevation требует фон — там тень просто не видна).
-                ...SIZES.shadowSm,
               },
             ]}
           >
