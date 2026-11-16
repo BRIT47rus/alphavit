@@ -14,6 +14,13 @@ import type { GameWord } from '../data/snakeWords';
 /** Координата в сетке холста: 0..GRID-1 (для объектов: буква, лужи, стены…) */
 export type Point = { x: number; y: number };
 
+/**
+ * Волна v3 (блок 0): матрица стала прямоугольной (cols × rows) — поле
+ * заполняет контейнер целиком, клетки остаются квадратными.
+ * `gridMax: number` в функциях ниже заменён на `GridSize`.
+ */
+export type GridSize = { cols: number; rows: number };
+
 /** Координата в ПИКСЕЛЯХ холста: 0..boardSize (внутренние точки змейки) */
 export type PixelPoint = { x: number; y: number };
 
@@ -55,8 +62,8 @@ export function wrapDelta(d: number, size: number): number {
 }
 
 /** Стартовая змейка в пикселях: голова в центре, два сегмента позади (справа→влево, угол 0) */
-export function createInitialSnake(boardSize: number, cell: number): PixelPoint[] {
-  const head = { x: boardSize / 2, y: boardSize / 2 };
+export function createInitialSnake(board: { w: number; h: number }, cell: number): PixelPoint[] {
+  const head = { x: board.w / 2, y: board.h / 2 };
   return [
     head,
     { x: head.x - cell, y: head.y },
@@ -136,14 +143,14 @@ export function pickRandomWord(
 /**
  * Случайная свободная клетка (не входящая в `taken`), 100 попыток — с запасом.
  * Используется для целевой буквы, лужиц (1.1) и кота (1.5).
- * gridMax — верхняя граница координат (исключительно).
+ * `grid` — границы координат: x ∈ [0, cols), y ∈ [0, rows).
  */
-export function randomFreeCell(taken: Point[], gridMax: number): Point {
+export function randomFreeCell(taken: Point[], grid: GridSize): Point {
   let pos: Point = { x: 0, y: 0 };
   for (let attempt = 0; attempt < 100; attempt++) {
     const candidate = {
-      x: Math.floor(Math.random() * gridMax),
-      y: Math.floor(Math.random() * gridMax),
+      x: Math.floor(Math.random() * grid.cols),
+      y: Math.floor(Math.random() * grid.rows),
     };
     if (!taken.some((t) => t.x === candidate.x && t.y === candidate.y)) {
       pos = candidate;
@@ -155,27 +162,27 @@ export function randomFreeCell(taken: Point[], gridMax: number): Point {
 
 /**
  * Этап 3: свободная клетка В РАДИУСЕ `radius` (чебышев) от `head` — магнитный
- * след. Смещения заворачиваются через край (wrap), как и ход змейки;
- * 100 попыток, иначе — обычная случайная клетка.
+ * след. Смещения заворачиваются через край (wrap), как и ход змейки —
+ * по каждой оси со своей границей; 100 попыток, иначе — обычная случайная клетка.
  */
 export function randomFreeCellNear(
   head: Point,
   radius: number,
   taken: Point[],
-  gridMax: number,
+  grid: GridSize,
 ): Point {
   for (let attempt = 0; attempt < 100; attempt++) {
     const dx = Math.floor(Math.random() * (radius * 2 + 1)) - radius;
     const dy = Math.floor(Math.random() * (radius * 2 + 1)) - radius;
     const candidate = {
-      x: (head.x + dx + gridMax) % gridMax,
-      y: (head.y + dy + gridMax) % gridMax,
+      x: (head.x + dx + grid.cols) % grid.cols,
+      y: (head.y + dy + grid.rows) % grid.rows,
     };
     if (!taken.some((t) => t.x === candidate.x && t.y === candidate.y)) {
       return candidate;
     }
   }
-  return randomFreeCell(taken, gridMax);
+  return randomFreeCell(taken, grid);
 }
 
 /**
@@ -183,11 +190,11 @@ export function randomFreeCellNear(
  * zigzag), чьи клетки свободны (нет в `taken`). Клетки заворачиваются через
  * край холста, как ход змейки. Стена валидна, если набралось ≥ 2 клеток.
  */
-export function createWall(gridMax: number, taken: Point[]): Wall | null {
+export function createWall(grid: GridSize, taken: Point[]): Wall | null {
   const shapes: WallShape[] = ['line', 'l-shape', 'square', 'zigzag'];
   const shape = shapes[Math.floor(Math.random() * shapes.length)]!;
 
-  const start = randomFreeCell(taken, gridMax);
+  const start = randomFreeCell(taken, grid);
   const cells: Point[] = [start];
   /** Клетка свободна и ещё не в стене */
   const free = (c: Point): boolean =>
@@ -200,23 +207,23 @@ export function createWall(gridMax: number, taken: Point[]): Wall | null {
     const len = 2 + Math.floor(Math.random() * 2); // 2..3
     for (let i = 1; i < len; i++) {
       const c = horizontal
-        ? { x: (start.x + i) % gridMax, y: start.y }
-        : { x: start.x, y: (start.y + i) % gridMax };
+        ? { x: (start.x + i) % grid.cols, y: start.y }
+        : { x: start.x, y: (start.y + i) % grid.rows };
       if (free(c)) cells.push(c);
     }
   } else if (shape === 'l-shape') {
     // L-образная: сторона + примыкающая клетка
     const dx = Math.random() < 0.5 ? 1 : -1;
     const dy = Math.random() < 0.5 ? 1 : -1;
-    const c1 = { x: (start.x + dx + gridMax) % gridMax, y: start.y };
-    const c2 = { x: start.x, y: (start.y + dy + gridMax) % gridMax };
+    const c1 = { x: (start.x + dx + grid.cols) % grid.cols, y: start.y };
+    const c2 = { x: start.x, y: (start.y + dy + grid.rows) % grid.rows };
     [c1, c2].forEach((c) => {
       if (free(c)) cells.push(c);
     });
   } else if (shape === 'square') {
     // Квадрат 2×2 (три новых клетки)
-    const right = (start.x + 1) % gridMax;
-    const down = (start.y + 1) % gridMax;
+    const right = (start.x + 1) % grid.cols;
+    const down = (start.y + 1) % grid.rows;
     [
       { x: right, y: start.y },
       { x: start.x, y: down },
@@ -227,8 +234,8 @@ export function createWall(gridMax: number, taken: Point[]): Wall | null {
   } else {
     // zigzag: излом из 3 клеток
     const dx = Math.random() < 0.5 ? 1 : -1;
-    const c1 = { x: (start.x + dx + gridMax) % gridMax, y: start.y };
-    const c2 = { x: (start.x + dx + gridMax) % gridMax, y: (start.y + 1) % gridMax };
+    const c1 = { x: (start.x + dx + grid.cols) % grid.cols, y: start.y };
+    const c2 = { x: (start.x + dx + grid.cols) % grid.cols, y: (start.y + 1) % grid.rows };
     [c1, c2].forEach((c) => {
       if (free(c)) cells.push(c);
     });

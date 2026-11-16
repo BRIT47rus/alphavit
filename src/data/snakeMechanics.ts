@@ -3,6 +3,7 @@ import type { SoundName } from '../utils/sounds';
 import {
   randomFreeCell,
   type EventCubeKind,
+  type GridSize,
   type ObstacleType,
   type Point,
   type WordLevel,
@@ -34,11 +35,11 @@ export const BOMB_SPAWN_CHANCE = 0.15;
  */
 export function spawnBomb(
   taken: Point[],
-  gridMax: number,
+  grid: GridSize,
   rand: () => number = Math.random,
 ): Point | null {
   if (rand() >= BOMB_SPAWN_CHANCE) return null;
-  return randomFreeCell(taken, gridMax);
+  return randomFreeCell(taken, grid);
 }
 
 // ─────────────────────────────────────────────────────────

@@ -353,18 +353,28 @@ export default function SnakeScreen() {
     grid: GRID,
     minCellSize: r.isSmall ? 28 : 32,
   });
-  const boardSize = layout.boardSize; // сторона поля = cellSize × GRID
+  // Волна v3 (блок 0): матрица ПРЯМОУГОЛЬНАЯ (cols × rows) и заполняет
+  // контейнер целиком; клетка квадратная, не мельче формулы v1/v2.
   const cellSize = layout.cellSize;
+  const COLS = layout.cols;
+  const ROWS = layout.rows;
+  const boardW = layout.boardW;
+  const boardH = layout.boardH;
+  // Стабильный объект границ сетки (useCallback-зависимости не «прыгают»)
+  const grid = useMemo(() => ({ cols: COLS, rows: ROWS }), [COLS, ROWS]);
   const hasSideRoom = layout.hasSideRoom;
+  // Квадратный «размер поля» для слоёв, которым нужна одна величина
+  // (погода/фон/подсказка): максимум стороны.
+  const boardSize = Math.max(boardW, boardH);
 
   // ─── Состояние игры ────────────────────────────────────
-  // Правка B: змейка в ПИКСЕЛЬНЫХ координатах (0..boardSize), движение под
+  // Правка B: змейка в ПИКСЕЛЬНЫХ координатах (0..boardW/boardH), движение под
   // любым углом 360°. Сетка остаётся только для объектов (буква, лужи, стены…)
   // 1.2: initialSnake больше НЕ стейт (устаревал при повороте/resize —
   // cellSize менялся). Змейка пересоздаётся в applyRound на каждый раунд;
   // в первом рендере достаточно «свежей» змейки для текущего холста.
   const [snake, setSnake] = useState<PixelPoint[]>(() =>
-    createInitialSnake(boardSize, cellSize),
+    createInitialSnake({ w: boardW, h: boardH }, cellSize),
   );
   const [targetWord, setTargetWord] = useState<GameWord>(() =>
     pickRandomWord(undefined, 99, 'all'),
@@ -541,7 +551,7 @@ export default function SnakeScreen() {
   // Правка B: змейка в пикселях — цели для useAnimatedReaction приходят
   // напрямую (без умножения на cellSize)
   const segmentTargets = useSharedValue<PixelPoint[]>(
-    createInitialSnake(boardSize, cellSize),
+    createInitialSnake({ w: boardW, h: boardH }, cellSize),
   );
 
   // Правка B: снапшот змейки в КЛЕТКАХ — для спавнов предметов
@@ -740,9 +750,9 @@ export default function SnakeScreen() {
       let pos: Point;
       if (magnetStickyRef.current > 0) {
         magnetStickyRef.current -= 1;
-        pos = randomFreeCellNear(snakeSnapshot[0], MAGNET_RADIUS, taken, GRID);
+        pos = randomFreeCellNear(snakeSnapshot[0], MAGNET_RADIUS, taken, grid);
       } else {
-        pos = randomFreeCell(taken, GRID);
+        pos = randomFreeCell(taken, grid);
       }
       letterPosRef.current = pos;
       setLetterPos(pos);
@@ -761,14 +771,14 @@ export default function SnakeScreen() {
           ...(catRef.current ? [catRef.current] : []),
           ...eventCubesRef.current.map((c) => ({ x: c.x, y: c.y })),
         ];
-        const bombCell = spawnBomb(bombTaken, GRID);
+        const bombCell = spawnBomb(bombTaken, grid);
         if (bombCell) {
           bombRef.current = bombCell;
           setBombPos(bombCell);
         }
       }
     },
-    [GRID, startHintTimer],
+    [grid, startHintTimer],
   );
 
   // ─── Этап 3: серия 🔥 — препятствия/застревания/кот её рвут ─
@@ -1091,7 +1101,7 @@ export default function SnakeScreen() {
       // Правка B: новая змейка в ПИКСЕЛЯХ (центр холста), угол → 0 (вправо).
       // 1.2: змейка пересоздаётся НА КАЖДЫЙ раунд под актуальные boardSize/
       // cellSize — поворот/resize больше не оставляет устаревшие координаты.
-      const freshSnake = createInitialSnake(boardSize, cellSize);
+      const freshSnake = createInitialSnake({ w: boardW, h: boardH }, cellSize);
       snakeRef.current = freshSnake;
       setSnake(freshSnake);
       // Анти-джиттер: сброс UI-движка — сегменты поедут/телепортируются
@@ -1140,7 +1150,7 @@ export default function SnakeScreen() {
       for (let i = 0; i < mech.obstacles; i++) {
         const cell = randomFreeCell(
           [...freshSnake, ...list.map((o) => ({ x: o.x, y: o.y }))],
-          GRID,
+          grid,
         );
         const sticky = Math.random() < mech.stickyChance;
         list.push({
@@ -1186,7 +1196,7 @@ export default function SnakeScreen() {
           if (roundTokenRef.current !== token) return;
           const c = randomFreeCell(
             [...freshSnake, ...obRef.current.map((o) => ({ x: o.x, y: o.y }))],
-            GRID,
+            grid,
           );
           catRef.current = c;
           setCat(c);
@@ -1222,7 +1232,7 @@ export default function SnakeScreen() {
                 ? eventCubesRef.current.map((c2) => ({ x: c2.x, y: c2.y }))
                 : []),
             ],
-            GRID,
+            grid,
           );
           magnetRef.current = c;
           setMagnetPos(c);
@@ -1257,12 +1267,12 @@ export default function SnakeScreen() {
           for (let dx = -2; dx <= 2; dx++) {
             for (let dy = -2; dy <= 2; dy++) {
               taken.push({
-                x: (head.x + dx + GRID) % GRID,
-                y: (head.y + dy + GRID) % GRID,
+                x: (head.x + dx + COLS) % COLS,
+                y: (head.y + dy + ROWS) % ROWS,
               });
             }
           }
-          const wall = createWall(GRID, taken);
+          const wall = createWall(grid, taken);
           if (wall) {
             wallsRef.current = [...wallsRef.current, wall];
             setWalls(wallsRef.current);
@@ -1318,8 +1328,8 @@ export default function SnakeScreen() {
             ...(catRef.current ? [catRef.current] : []),
             ...(magnetRef.current ? [magnetRef.current] : []),
           ];
-          const a = randomFreeCell(taken, GRID);
-          const b = randomFreeCell([...taken, a], GRID);
+          const a = randomFreeCell(taken, grid);
+          const b = randomFreeCell([...taken, a], grid);
           const pr: [Point, Point] = [a, b];
           portalsRef.current = pr;
           setPortals(pr);
@@ -1338,7 +1348,7 @@ export default function SnakeScreen() {
             ...(magnetRef.current ? [magnetRef.current] : []),
             ...(letterPosRef.current ? [letterPosRef.current] : []),
           ];
-          const c = randomFreeCell(taken, GRID);
+          const c = randomFreeCell(taken, grid);
           bonusRef.current = c;
           setBonusPos(c);
         }, BONUS_SPAWN_DELAY_MS);
@@ -1364,7 +1374,7 @@ export default function SnakeScreen() {
             ...(magnetRef.current ? [magnetRef.current] : []),
             ...(letterPosRef.current ? [letterPosRef.current] : []),
           ];
-          const c = randomFreeCell(taken, GRID);
+          const c = randomFreeCell(taken, grid);
           magicRef.current = c;
           setMagicOrb(c);
         }, MAGIC_SPAWN_DELAY_MS);
@@ -1385,10 +1395,10 @@ export default function SnakeScreen() {
             ...(magicRef.current ? [magicRef.current] : []),
             ...(catRef.current ? [catRef.current] : []),
           ];
-          const pos = randomFreeCell(taken, GRID);
+          const pos = randomFreeCell(taken, grid);
           // Точки прогресса свисают из-под клетки — не рождаем кубик
           // в самом нижнем ряду, чтобы они не обрезались рамкой холста
-          if (pos.y > GRID - 2) pos.y = GRID - 2;
+          if (pos.y > ROWS - 2) pos.y = ROWS - 2;
           const kinds = Object.keys(CUBE_VIEW) as EventCubeKind[];
           const kind = kinds[Math.floor(Math.random() * kinds.length)]!;
           const cube: EventCube = {
@@ -1431,7 +1441,7 @@ export default function SnakeScreen() {
         })),
       );
     },
-    [reduceMotion, snakeEnter, spawnLetter, schedule, speakRoundTask, GRID, boardSize,
+    [reduceMotion, snakeEnter, spawnLetter, schedule, speakRoundTask, grid, boardW, boardH,
      segmentTargets, tweenDuration, tickDurationSV, tickAccum, speedMs, animateWeather, cellSize,
      reportMissingVoice],
   );
@@ -1821,8 +1831,8 @@ export default function SnakeScreen() {
         x: head.x + Math.cos(angleRef.current) * step,
         y: head.y + Math.sin(angleRef.current) * step,
       };
-      newHead.x = ((newHead.x % boardSize) + boardSize) % boardSize;
-      newHead.y = ((newHead.y % boardSize) + boardSize) % boardSize;
+      newHead.x = ((newHead.x % boardW) + boardW) % boardW;
+      newHead.y = ((newHead.y % boardH) + boardH) % boardH;
 
       // Этап 3: стена — головой в клетку стены не заезжаем; отскок по нормали
       // (3.4, см. ниже): сегменты не растут, tween не трогаем — следующий тик
@@ -1944,16 +1954,16 @@ export default function SnakeScreen() {
       for (let i = 1; i < newSnake.length; i++) {
         const prev = newSnake[i - 1];
         const cur = newSnake[i];
-        const dx = wrapDelta(prev.x - cur.x, boardSize);
-        const dy = wrapDelta(prev.y - cur.y, boardSize);
+        const dx = wrapDelta(prev.x - cur.x, boardW);
+        const dy = wrapDelta(prev.y - cur.y, boardH);
         const dist = Math.hypot(dx, dy);
         if (dist > cellSize) {
           const move = dist - cellSize;
           const nx = cur.x + (dx / dist) * move;
           const ny = cur.y + (dy / dist) * move;
           newSnake[i] = {
-            x: ((nx % boardSize) + boardSize) % boardSize,
-            y: ((ny % boardSize) + boardSize) % boardSize,
+            x: ((nx % boardW) + boardW) % boardW,
+            y: ((ny % boardH) + boardH) % boardH,
           };
         }
       }
@@ -2117,9 +2127,9 @@ export default function SnakeScreen() {
       // Следующий шаг наберётся аккумулятором кадров в useFrameCallback —
       // длительность шага уже записана выше (tickDurationSV)
     },
-    [currentSpeed, GRID, handleEat, handleBombEat, triggerBurst, reduceMotion, schedule,
+    [currentSpeed, grid, handleEat, handleBombEat, triggerBurst, reduceMotion, schedule,
      freezeFromCat, segmentTargets, tweenDuration, tickDurationSV, tickAccum, animateWeather,
-     breakStreak, freezeSticky, spawnLetter, boardSize, cellSize, headAngleShared,
+     breakStreak, freezeSticky, spawnLetter, boardW, boardH, cellSize, headAngleShared,
      tickEnabled, reportMissingVoice],
   );
 
@@ -2179,7 +2189,7 @@ export default function SnakeScreen() {
           const nx = o.x + d[0];
           const ny = o.y + d[1];
           // Край холста или занято — лужица стоит на месте
-          if (nx < 0 || ny < 0 || nx >= GRID || ny >= GRID) return o;
+          if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) return o;
           if (occupied.has(`${nx},${ny}`)) return o;
           occupied.delete(`${o.x},${o.y}`);
           occupied.add(`${nx},${ny}`);
@@ -2644,11 +2654,11 @@ export default function SnakeScreen() {
             )}
           </View>
 
-          {/* ─── Холст: видимая площадь = игровая матрица (волна v2, B) ── */}
+          {/* ─── Холст: видимая площадь = матрица cols × rows (волна v3, блок 0) ── */}
           <View
             style={[
               styles.board,
-              { width: boardSize, height: boardSize },
+              { width: boardW, height: boardH },
               boardBg && { backgroundColor: boardBg }, // фон погоды
             ]}
             // 1.4: стабильный DOM-id на вебе — ПКМ-управление ищет холст
@@ -2819,7 +2829,7 @@ export default function SnakeScreen() {
 
             {/* Этап 3: стрелки у края — буква в крайнем столбце: wrap змейка
                 выйдет с противоположного края, стрелка держит ориентир */}
-            {letterPos && (letterPos.x === 0 || letterPos.x === GRID - 1) && (
+            {letterPos && (letterPos.x === 0 || letterPos.x === COLS - 1) && (
               <EdgeLetterArrow
                 side={letterPos.x === 0 ? 'left' : 'right'}
                 top={letterPos.y * cellSize + cellSize * 0.28}

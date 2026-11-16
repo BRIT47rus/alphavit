@@ -3,12 +3,12 @@ import type { Point } from '../utils/snakeEngine';
 
 describe('spawnBomb (волна v2, блок E)', () => {
   it('returns null when the roll misses the chance', () => {
-    expect(spawnBomb([], 12, () => BOMB_SPAWN_CHANCE)).toBeNull();
-    expect(spawnBomb([], 12, () => 0.99)).toBeNull();
+    expect(spawnBomb([], { cols: 12, rows: 12 }, () => BOMB_SPAWN_CHANCE)).toBeNull();
+    expect(spawnBomb([], { cols: 12, rows: 12 }, () => 0.99)).toBeNull();
   });
 
   it('returns a cell when the roll hits the chance', () => {
-    const pos = spawnBomb([], 12, () => 0);
+    const pos = spawnBomb([], { cols: 12, rows: 12 }, () => 0);
     expect(pos).not.toBeNull();
   });
 
@@ -20,7 +20,7 @@ describe('spawnBomb (волна v2, блок E)', () => {
         if (!(x === 4 && y === 4)) taken.push({ x, y });
       }
     }
-    const pos = spawnBomb(taken, 5, () => 0);
+    const pos = spawnBomb(taken, { cols: 5, rows: 5 }, () => 0);
     expect(pos).toEqual({ x: 4, y: 4 });
   });
 
@@ -34,9 +34,9 @@ describe('spawnBomb (волна v2, блок E)', () => {
       seed = (seed * 9301 + 49297) % 233280;
       return seed / 233280;
     };
-    const a = spawnBomb([], 12, rand);
+    const a = spawnBomb([], { cols: 12, rows: 12 }, rand);
     seed = 0;
-    const b = spawnBomb([], 12, rand);
+    const b = spawnBomb([], { cols: 12, rows: 12 }, rand);
     expect(a).toEqual(b);
   });
 });
