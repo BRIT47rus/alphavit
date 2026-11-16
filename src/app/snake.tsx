@@ -787,15 +787,29 @@ export default function SnakeScreen() {
     startHintTimer();
   }, [startHintTimer]);
 
+  // ─── Волна v3 (D/E): клетки событий — общий хвост для всех taken-списков
+  // (буква/бонус/стена/магнит/портал не должны лечь на собаку/подругу/кота)
+  const v3EventCells = useCallback((): Point[] => [
+    ...(catRef.current ? [catRef.current] : []),
+    ...(dogItemRef.current ? [dogItemRef.current] : []),
+    ...(dogRef.current ? [dogRef.current] : []),
+    ...(friendItemRef.current ? [friendItemRef.current] : []),
+    ...(friendRef.current
+      ? [friendRef.current.head, ...friendRef.current.trail]
+      : []),
+  ], []);
+
   // ─── Спавн целевой буквы ───────────────────────────────
   const spawnLetter = useCallback(
     (letterIndex: number, snakeSnapshot: Point[]) => {
-      // Случайная клетка, свободная от змейки, лужиц и магнита (100 попыток)
+      // Случайная клетка, свободная от змейки, лужиц, магнита и событий v3
+      // (собака/подруга/кот — буква не должна лечь на событие)
       const taken = [
         ...snakeSnapshot,
         ...obRef.current,
         ...(magnetRef.current ? [magnetRef.current] : []),
         ...wallsRef.current.flatMap((w) => w.cells), // Этап 3: не в стене
+        ...v3EventCells(),
       ];
       // Этап 3: магнитный след — пока есть заряды, буква появляется
       // в 2 клетках от головы (не надо искать по всему холсту)
@@ -820,7 +834,7 @@ export default function SnakeScreen() {
           ...(portalsRef.current ?? []),
           ...(bonusRef.current ? [bonusRef.current] : []),
           ...(magicRef.current ? [magicRef.current] : []),
-          ...(catRef.current ? [catRef.current] : []),
+          ...v3EventCells(),
           ...eventCubesRef.current.map((c) => ({ x: c.x, y: c.y })),
         ];
         const bombCell = spawnBomb(bombTaken, grid);
@@ -839,7 +853,7 @@ export default function SnakeScreen() {
           ...(portalsRef.current ?? []),
           ...(bonusRef.current ? [bonusRef.current] : []),
           ...(magicRef.current ? [magicRef.current] : []),
-          ...(catRef.current ? [catRef.current] : []),
+          ...v3EventCells(),
           ...(dogItemRef.current ? [dogItemRef.current] : []),
           ...(bombRef.current ? [bombRef.current] : []),
           ...eventCubesRef.current.map((c) => ({ x: c.x, y: c.y })),
@@ -1354,7 +1368,7 @@ export default function SnakeScreen() {
               ...(portalsRef.current ?? []),
               ...(bonusRef.current ? [bonusRef.current] : []),
               ...(magicRef.current ? [magicRef.current] : []),
-              ...(catRef.current ? [catRef.current] : []),
+              ...v3EventCells(),
               ...(eventCubesRef.current.length
                 ? eventCubesRef.current.map((c2) => ({ x: c2.x, y: c2.y }))
                 : []),
@@ -1387,7 +1401,7 @@ export default function SnakeScreen() {
             ...(portalsRef.current ?? []),
             ...(bonusRef.current ? [bonusRef.current] : []),
             ...(magicRef.current ? [magicRef.current] : []),
-            ...(catRef.current ? [catRef.current] : []),
+            ...v3EventCells(),
             ...(magnetRef.current ? [magnetRef.current] : []),
             ...eventCubesRef.current.map((c) => ({ x: c.x, y: c.y })),
           ];
@@ -1452,7 +1466,7 @@ export default function SnakeScreen() {
           const taken = [
             ...freshSnake,
             ...obRef.current.map((o) => ({ x: o.x, y: o.y })),
-            ...(catRef.current ? [catRef.current] : []),
+            ...v3EventCells(),
             ...(magnetRef.current ? [magnetRef.current] : []),
           ];
           const a = randomFreeCell(taken, grid);
@@ -1520,7 +1534,7 @@ export default function SnakeScreen() {
             ...(magnetRef.current ? [magnetRef.current] : []),
             ...(bonusRef.current ? [bonusRef.current] : []),
             ...(magicRef.current ? [magicRef.current] : []),
-            ...(catRef.current ? [catRef.current] : []),
+            ...v3EventCells(),
           ];
           const pos = randomFreeCell(taken, grid);
           // Точки прогресса свисают из-под клетки — не рождаем кубик
@@ -2335,6 +2349,17 @@ export default function SnakeScreen() {
           ...(bonusRef.current ? [`${bonusRef.current.x},${bonusRef.current.y}`] : []),
           ...(magnetRef.current
             ? [`${magnetRef.current.x},${magnetRef.current.y}`]
+            : []),
+          // Волна v3 (D/E): события тоже не занимаются бродячими лужами
+          ...(dogItemRef.current
+            ? [`${dogItemRef.current.x},${dogItemRef.current.y}`]
+            : []),
+          ...(dogRef.current ? [`${dogRef.current.x},${dogRef.current.y}`] : []),
+          ...(friendItemRef.current
+            ? [`${friendItemRef.current.x},${friendItemRef.current.y}`]
+            : []),
+          ...(friendRef.current
+            ? [`${friendRef.current.head.x},${friendRef.current.head.y}`]
             : []),
           // Этап 3: клетки стен не занимаются бродячими лужами
           ...wallsRef.current.flatMap((w) =>
