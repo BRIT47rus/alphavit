@@ -44,23 +44,25 @@ import { APP_THEME } from '../utils/theme';
  * «Мозаика» — мини-игра: собери картинку из кусочков.
  *
  * Холст N×N с едва заметной подложкой картинки и пунктирными ячейками;
- * внизу лоток с перемешанными кусочками. Ребёнок перетаскивает кусочек
- * пальцем (Gesture.Pan + Reanimated shared values): правильная ячейка на
- * захвате НЕ подсвечивается — золотой пульс «кусочек + ячейка» только по
- * явному нажатию 💡; после дропа кусочек «примагничивается» (snap).
- * Никакого проигрыша и таймера: все куски на месте → победа, конфетти, +2 ⭐.
+ * кусочки разложены в колонках СЛЕВА и СПРАВА от холста (адаптив
+ * 2026-11-16; на портретных/тесных окнах — прежний лоток снизу).
+ * Ребёнок перетаскивает кусочек пальцем (Gesture.Pan + Reanimated shared
+ * values): правильная ячейка на захвате НЕ подсвечивается — золотой пульс
+ * «кусочек + ячейка» только по явному нажатию 💡; после дропа кусочек
+ * «примагничивается» (snap). Никакого проигрыша и таймера: все куски на
+ * месте → победа, конфетти, +2 ⭐.
  *
  * Как устроен drag (этап 2):
- * — у кусочка в лотке Gesture.Pan; общий на экран набор shared values
- *   (dragTX/dragTY/dragScale + dragLock) — одновременен только один drag,
- *   блокировка — worklet-guard по dragLock;
- * — на захвате кусочек в лотке гаснет (opacity 0), а в корне экрана
- *   появляется «летящий» кусочек в оверлее: left/top = позиция куска
- *   (measureInWindow при захвате) минус позиция корня, далее translate —
- *   за пальцем;
+ * — у кусочка (колонка или лоток) Gesture.Pan; общий на экран набор shared
+ *   values (dragTX/dragTY/dragScale + dragLock) — одновременен только один
+ *   drag, блокировка — worklet-guard по dragLock;
+ * — на захвате кусочек гаснет (opacity 0), а в корне экрана появляется
+ *   «летящий» кусочек в оверлее: left/top = позиция куска (measureInWindow
+ *   при захвате) минус позиция корня, далее translate — за пальцем;
  * — координаты ячеек считаем геометрически от прямоугольника холста
  *   (measureInWindow холста при захвате), центр летящего куска сравнивается
- *   с центром ближайшей ячейки, порог cellSize * 0.8 (широкий — для детей).
+ *   с центром ближайшей ячейки, порог cellSize * 0.8 (широкий — для детей);
+ *   промах — возврат туда, где кусочек лежал (translate → 0).
  */
 import {
   View,
@@ -96,6 +98,7 @@ import {
   MOSAIC_IMAGES,
   makePieces,
   computeMosaicLayout,
+  SIDE_EDGE_PAD,
   type MosaicImage,
   type MosaicLevel,
   type Piece,
@@ -374,16 +377,16 @@ export default function MosaicScreen() {
     () =>
       computeMosaicLayout(
         level * level,
+        level,
         availW,
         availH,
-        /* minCell */ 44,
         /* idealPiece */ r.isSmall ? 64 : r.isTablet || r.isWeb ? 88 : 80,
       ),
     // именно примитивы: `useResponsive()` отдаёт НОВЫЙ объект `r` (и новую `s`)
     // на каждый рендер, из-за чего раскладка пересчитывалась при любом setState
     [level, availW, availH, r.isSmall, r.isTablet, r.isWeb],
   );
-  const { boardSize, pieceSize, gap } = plan;
+  const { boardSize, pieceSize, gap, mode, side } = plan;
   const cellSize = boardSize / level;
 
   // актуальные размеры — в ref, чтобы onDrop не зависел от замыкания рендера
@@ -917,6 +920,106 @@ export default function MosaicScreen() {
   /** Бледная подложка картинки (родитель может выключить в настройках) */
   const showGhost = settings?.mosaicShowGhost !== false;
 
+  // ─── Режим 'side': кусочки слева и справа от холста ────────────────────
+  const half = Math.ceil(shuffled.length / 2);
+  const leftPieces = useMemo(() => shuffled.slice(0, half), [shuffled, half]);
+  const rightPieces = useMemo(() => shuffled.slice(half), [shuffled, half]);
+
+  const sideTab = side ? tabDepthFor(side.piece) : 0;
+
+  /** Боковая колонка: подколонки (1–3), кусочки распределены по кругу.
+   *  Контейнеры pointerEvents='box-none' — пустые места пропускают тапы */
+  const renderSideColumn = (which: 'left' | 'right', pieces: Piece[]) => {
+    if (!side || pieces.length === 0) return null;
+    const stacks: Piece[][] = Array.from({ length: side.cols }, () => []);
+    pieces.forEach((p, i) => stacks[i % side.cols].push(p));
+    return (
+      <View
+        pointerEvents="box-none"
+        style={[
+          styles.sideCol,
+          which === 'left' ? { left: 0 } : { right: 0 },
+          {
+            width: side.sideW + (SIDE_EDGE_PAD + sideTab) * 2,
+            paddingHorizontal: SIDE_EDGE_PAD,
+            paddingVertical: sideTab,
+            gap: side.gap,
+          },
+        ]}
+      >
+        {stacks.map((stack, i) => (
+          <View key={i} pointerEvents="box-none" style={styles.sideColStack}>
+            {stack.map((p) => (
+              <TrayPieceView
+                key={`${word.text}-${p.id}`}
+                piece={p}
+                source={word.image}
+                n={level}
+                size={side.piece}
+                hidden={drag?.id === p.id}
+                hinted={hintId === p.id}
+                reduceMotion={reduceMotion}
+                enabled={!winVisible}
+                winVisible={winVisible}
+                dragLock={dragLock}
+                dragTX={dragTX}
+                dragTY={dragTY}
+                dragScale={dragScale}
+                registerView={registerView}
+                onBegin={onDragBegin}
+                onDrop={onDragDrop}
+                onFinalize={onDragFinalize}
+              />
+            ))}
+          </View>
+        ))}
+      </View>
+    );
+  };
+
+  /** Холст — квадрат с подложкой и пунктирной сеткой (общий для обоих режимов) */
+  const boardNode = (
+    <View
+      ref={boardRef}
+      style={[
+        styles.board,
+        { width: boardSize, height: boardSize, borderRadius: SIZES.radiusSm },
+      ]}
+      accessibilityLabel={`Игровое поле ${level} на ${level}`}
+    >
+      {showGhost && (
+        <Image
+          source={word.image}
+          style={{
+            width: boardSize,
+            height: boardSize,
+            opacity: 0.08,
+            borderRadius: SIZES.radiusSm,
+          }}
+          contentFit="fill"
+          placeholder={APP_THEME.mosaicCellFill}
+          priority="high"
+          // Подложка-призрак не должна всплывать fade'ом после раскладки
+          transition={0}
+        />
+      )}
+      {cells.map((c) => (
+        <BoardCell
+          key={`${level}-${word.text}-${c.id}`}
+          piece={c}
+          source={word.image}
+          n={level}
+          x={c.col * cellSize}
+          y={c.row * cellSize}
+          size={cellSize}
+          placed={placed[c.id]}
+          hinted={hintId === c.id}
+          reduceMotion={reduceMotion}
+        />
+      ))}
+    </View>
+  );
+
   return (
     <GestureHandlerRootView style={styles.root}>
       <ScreenBackground preset="mosaic">
@@ -1011,87 +1114,71 @@ export default function MosaicScreen() {
                 <MusicButton />
               </View>
 
-              {/* Контент: холст сверху, лоток снизу */}
-              <View style={[styles.content, { paddingHorizontal: paddingH }]}>
-                {/* Холст и лоток — только после чтения прогресса: иначе первый
+              {/* Контент: холст по центру, кусочки — колонки слева/справа
+                  (режим 'side') или лоток снизу (fallback 'tray') */}
+              <View
+                style={[
+                  styles.content,
+                  {
+                    paddingHorizontal: paddingH,
+                    justifyContent: mode === 'side' ? 'center' : 'space-between',
+                  },
+                ]}
+              >
+                {/* Холст и кусочки — только после чтения прогресса: иначе первый
                   кадр рисуется 2×2 и тут же перестраивается в сохранённый уровень */}
-                {progressLoaded && (
-                  <>
-                    {/* Холст — квадрат с подложкой и пунктирной сеткой */}
-                    <View
-                      ref={boardRef}
-                      style={[
-                        styles.board,
-                        { width: boardSize, height: boardSize, borderRadius: SIZES.radiusSm },
-                      ]}
-                    >
-                      {showGhost && (
-                        <Image
-                          source={word.image}
-                          style={{
-                            width: boardSize,
-                            height: boardSize,
-                            opacity: 0.08,
-                            borderRadius: SIZES.radiusSm,
-                          }}
-                          contentFit="fill"
-                          placeholder={APP_THEME.mosaicCellFill}
-                          priority="high"
-                          // Подложка-призрак не должна всплывать fade'ом после раскладки
-                          transition={0}
-                        />
-                      )}
-                      {cells.map((c) => (
-                        <BoardCell
-                          key={`${level}-${word.text}-${c.id}`}
-                          piece={c}
-                          source={word.image}
-                          n={level}
-                          x={c.col * cellSize}
-                          y={c.row * cellSize}
-                          size={cellSize}
-                          placed={placed[c.id]}
-                          hinted={hintId === c.id}
-                          reduceMotion={reduceMotion}
-                        />
-                      ))}
-                    </View>
+                {progressLoaded &&
+                  (mode === 'side' && side ? (
+                    <>
+                      {boardNode}
+                      {renderSideColumn('left', leftPieces)}
+                      {renderSideColumn('right', rightPieces)}
+                    </>
+                  ) : (
+                    <>
+                      {boardNode}
 
-                    {/* Лоток с перемешанными кусочками. paddingVertical = глубина
-                      пазлового выступа: бокс лотка вмещает выступы верхнего и
-                      нижнего ряда, поэтому они не наезжают на холст */}
-                    <View style={[styles.tray, { gap, paddingVertical: tabDepthFor(pieceSize) }]}>
-                      {shuffled.map((p) => (
-                        <TrayPieceView
-                          key={`${word.text}-${p.id}`}
-                          piece={p}
-                          source={word.image}
-                          n={level}
-                          size={pieceSize}
-                          hidden={drag?.id === p.id}
-                          hinted={hintId === p.id}
-                          reduceMotion={reduceMotion}
-                          enabled={!winVisible}
-                          winVisible={winVisible}
-                          dragLock={dragLock}
-                          dragTX={dragTX}
-                          dragTY={dragTY}
-                          dragScale={dragScale}
-                          registerView={registerView}
-                          onBegin={onDragBegin}
-                          onDrop={onDragDrop}
-                          onFinalize={onDragFinalize}
-                        />
-                      ))}
-                    </View>
-                  </>
-                )}
+                      {/* Лоток с перемешанными кусочками. paddingVertical = глубина
+                        пазлового выступа: бокс лотка вмещает выступы верхнего и
+                        нижнего ряда, поэтому они не наезжают на холст */}
+                      <View style={[styles.tray, { gap, paddingVertical: tabDepthFor(pieceSize) }]}>
+                        {shuffled.map((p) => (
+                          <TrayPieceView
+                            key={`${word.text}-${p.id}`}
+                            piece={p}
+                            source={word.image}
+                            n={level}
+                            size={pieceSize}
+                            hidden={drag?.id === p.id}
+                            hinted={hintId === p.id}
+                            reduceMotion={reduceMotion}
+                            enabled={!winVisible}
+                            winVisible={winVisible}
+                            dragLock={dragLock}
+                            dragTX={dragTX}
+                            dragTY={dragTY}
+                            dragScale={dragScale}
+                            registerView={registerView}
+                            onBegin={onDragBegin}
+                            onDrop={onDragDrop}
+                            onFinalize={onDragFinalize}
+                          />
+                        ))}
+                      </View>
+                    </>
+                  ))}
 
-                {/* Подсказка-текст на первой игре: «Перетащи кусочек на место» */}
+                {/* Подсказка-текст на первой игре: «Перетащи кусочек на место».
+                    На 'side' холст по центру — подсказка на всю высоту контента;
+                    на 'tray' — как раньше, от верха и высотой холста */}
                 {onboarding && (
                   <Reanimated.View
                     pointerEvents="none"
-                    style={[styles.onboardHint, { height: boardSize }, onboardStyle]}
+                    style={[
+                      styles.onboardHint,
+                      mode === 'side' ? { top: 0, bottom: 0 } : { height: boardSize },
+                      onboardStyle,
+                    ]}
                   >
                     <View style={styles.onboardBubble}>
                       <Text style={[styles.onboardText, { fontSize: r.s(r.isSmall ? 15 : 21) }]}>
@@ -1283,6 +1370,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     alignSelf: 'stretch',
+  },
+
+  // ─── Режим 'side': боковые колонки кусочков ─────────────────
+  // Контейнер на всю высоту контента; pointerEvents='box-none' — пустые
+  // места пропускают касания (не перекрывают холст и фон)
+  sideCol: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    justifyContent: 'center',
+  },
+  // Подколонка: кусочки распределены по высоте («разбросаны», не стопкой)
+  sideColStack: {
+    height: '100%',
+    justifyContent: 'space-around',
+    alignItems: 'center',
   },
   // Хост кусочка — ровно size×size (по нему меряется старт drag).
   // Фон/рамку/тень не рисуем: форма пазла уже непрозрачная, а квадратная
