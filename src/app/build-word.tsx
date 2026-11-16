@@ -12,6 +12,7 @@ import WordSlot from '../components/buildWord/WordSlot';
 import SyllableButton from '../components/buildWord/SyllableButton';
 import WordCard from '../components/buildWord/WordCard';
 import WordWinBurst from '../components/buildWord/WordWinBurst';
+import WordWinDisco from '../components/buildWord/WordWinDisco';
 import type { ShuffledSyllable, TouchableOpacityRef } from '../components/buildWord/types';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
@@ -1195,6 +1196,16 @@ export default function BuildWordScreen() {
 
         {/* Зелёная вспышка при победе — под маскотом и конфетти */}
         <Reanimated.View pointerEvents="none" style={[styles.winFlash, flashStyle]} />
+
+        {/* Фон-«дискотека» победы (v2, блок C) — ПОД карточкой: рендерится
+            до emojiArea, pointerEvents="none". Живёт столько же, сколько burst
+            (единый winBurst-стейт), fade-out встроен в компонент. */}
+        {winBurst && (
+          <WordWinDisco
+            bounds={{ width: r.width, height: r.height }}
+            reduceMotion={reduceMotion}
+          />
+        )}
 
         {/* «Летящий» слог — поверх всего, приземляется в слот (этап 3) */}
         {flying && (
