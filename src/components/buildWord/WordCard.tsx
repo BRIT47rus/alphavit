@@ -2,11 +2,9 @@
 // «Собери слово». Разнесено из src/app/build-word.tsx, поведение
 // (Reanimated-значения, эффекты) не изменено.
 import React, { useEffect } from 'react';
-import { Text, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Image } from 'expo-image';
 import AnimatedWord from '../study/AnimatedWord';
-import CelebrateIcon from '../CelebrateIcon';
-import { useResponsive } from '../../utils/responsive';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
 import type { WordImage } from '../../utils/wordImages';
@@ -47,12 +45,6 @@ const styles = StyleSheet.create({
   emojiScaleAnchor: {
     transformOrigin: 'center bottom',
   },
-  // Бейдж-слот золотого слова: картинка медали (CelebrateIcon, часть G)
-  goldTrophy: {
-    position: 'absolute',
-    top: 6,
-    right: 6,
-  },
   // Пульсирующая золотая обводка поверх статичной (2.4)
   goldBorderOverlay: {
     position: 'absolute',
@@ -83,7 +75,6 @@ type WordCardProps = {
 };
 
 function WordCard({ word, runKey, emojiSize, font, celebrating, golden, winEmojiScale, image, reduceMotion, onPress, innerRef }: WordCardProps) {
-  const r = useResponsive();
   const enter = useSharedValue(reduceMotion ? 1 : 0);
   const pulse = useSharedValue(1);
   // Эмодзи на победе плавно растёт (2.3)
@@ -186,19 +177,9 @@ function WordCard({ word, runKey, emojiSize, font, celebrating, golden, winEmoji
             reduceMotion={reduceMotion}
           />
         )}
-        {/* Золотой бейдж — картинка медали вместо эмодзи (часть G); виден
-            ЗАРАНЕЕ — ребёнок понимает, что слово особенное (2.4) */}
-        {golden && (
-          <View style={styles.goldTrophy} pointerEvents="none">
-            <CelebrateIcon
-              kind="medal"
-              size={r.s(r.isSmall ? 28 : 36)}
-              reduceMotion={reduceMotion}
-              animate="bounce"
-            />
-          </View>
-        )}
-        {/* Пульс золотой рамки — поверх статичной золотой обводки */}
+        {/* Медаль убрана с карточки (волна 2026-11-16, блок D): особенность
+            золотого слова показывают пульсирующая рамка (goldBorderOverlay)
+            и бейдж «🏆 +2 ⭐» над карточкой */}
         {golden && !reduceMotion && (
           <Reanimated.View
             pointerEvents="none"

@@ -1314,8 +1314,8 @@ const styles = StyleSheet.create({
     // Тёмный текст на accentGreen: 6.28:1 (белый давал 2.01:1 — ниже AA)
     color: APP_THEME.textDark,
   },
-  // wordCard / wordCardGolden / emojiScaleAnchor / goldTrophy / goldBorderOverlay —
-  // src/components/buildWord/WordCard.tsx
+  // wordCard / wordCardGolden / emojiScaleAnchor / goldBorderOverlay —
+  // src/components/buildWord/WordCard.tsx (медаль goldTrophy удалена, блок D)
   goldBadgeRow: {
     position: 'absolute',
     top: -30, // над карточкой: бейдж привязан к карточке, а не к области экрана
