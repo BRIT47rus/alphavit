@@ -309,14 +309,11 @@ export default function Match3Screen() {
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
   const topBarH = r.s(r.isSmall ? 44 : 52);
-  // На телефонах подложка ниже — освобождаем высоту для шести карточек «Собрано»
-  // и крупных кнопок переключения режима
-  const hintBarH = r.s(r.isTablet ? 32 : 26);
 
   const panelW = r.isSmall ? r.s(72) : r.isTablet ? r.s(140) : r.s(110);
 
   const availW = r.width - panelW * 2 - paddingH * 2 - r.s(16);
-  const availH = r.height - topBarH - hintBarH - r.s(16);
+  const availH = r.height - topBarH - r.s(16);
 
   const cellByW = availW / GRID_SIZE;
   const cellByH = availH / GRID_SIZE;
@@ -342,11 +339,6 @@ export default function Match3Screen() {
   const shuffleBtnH = Math.max(44, r.s(r.isSmall ? 42 : r.isTablet ? 70 : 56));
   const shuffleIconSize = r.s(r.isSmall ? 18 : 26);
   const shuffleLabelSize = r.s(r.isSmall ? 9 : 11);
-
-  const scoreBoxMinW = r.s(r.isSmall ? 55 : 72);
-  const scoreLabelSize = r.s(r.isSmall ? 8 : 10);
-  const scoreValueSize = r.s(r.isSmall ? 12 : 15);
-  const hintTextSize = r.s(r.isSmall ? 11 : 14);
 
   // Кнопки переключения режима (задача 1): иконка над подписью, крупная зона тапа
   const modeBtnH = Math.max(44, r.s(r.isSmall ? 48 : r.isTablet ? 56 : 44));
@@ -619,8 +611,7 @@ export default function Match3Screen() {
   const starOpacity = useRef(new Animated.Value(0)).current;
   const starScale = useRef(new Animated.Value(0.5)).current;
 
-  // Пульс счёта/прогресса и поп-ин карточек «Собрано»
-  const scoreBump = useRef(new Animated.Value(1)).current;
+  // Поп-ин карточек «Собрано»
   const collectScalesRef = useRef<Animated.Value[] | null>(null);
   if (collectScalesRef.current === null) {
     // Пружинка на каждый кубик текущего набора (SET_SIZE)
@@ -662,15 +653,6 @@ export default function Match3Screen() {
     }
     return stagger * 6;
   }, [schedule, scales]);
-
-  // Счёт «подпрыгивает» при изменении
-  useEffect(() => {
-    if (score === 0 || reduceMotion) return;
-    Animated.sequence([
-      Animated.spring(scoreBump, { toValue: 1.3, friction: 4, tension: 160, useNativeDriver: true }),
-      Animated.spring(scoreBump, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }),
-    ]).start();
-  }, [score, scoreBump, reduceMotion]);
 
   // Новые карточки «Собрано» всплывают пружиной
   useEffect(() => {
@@ -1538,8 +1520,6 @@ export default function Match3Screen() {
     });
   }, [startNewGame]);
 
-  const isOnRecord = score > 0 && score >= bestScore;
-
   return (
     <ScreenBackground preset="match3">
       <SafeAreaView style={styles.safeArea}>
@@ -1549,51 +1529,16 @@ export default function Match3Screen() {
           <BackButton />
           <View style={{ flex: 1 }} />
 
-          <View style={[styles.scoreGroup, { gap: r.s(6) }]}>
-            <View style={[styles.scoreBox, { minWidth: scoreBoxMinW }]}>
-              <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Очки</Text>
-              <Animated.Text
-                style={[
-                  styles.scoreValue,
-                  {
-                    fontSize: scoreValueSize,
-                    // Рекорд побит — очки подсвечиваются золотом с 🔥,
-                    // чтобы не дублировать плашку «Рекорд» рядом
-                    color: isOnRecord ? APP_THEME.accentGold : APP_THEME.accentBlue,
-                    transform: [{ scale: scoreBump }],
-                  },
-                ]}
-              >
-                {isOnRecord ? `🔥 ${score}` : score}
-              </Animated.Text>
-            </View>
-
-            <View style={[styles.scoreBox, { minWidth: scoreBoxMinW }]}>
-              <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Рекорд</Text>
-              <Text
-                style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.starDark }]}
-              >
-                🏅 {bestScore}
-              </Text>
-            </View>
-
-            <View ref={starChipRef} style={[styles.scoreBox, { minWidth: scoreBoxMinW }]}>
-              <Text style={[styles.scoreLabel, { fontSize: scoreLabelSize }]}>Звёзды</Text>
-              <Text
-                style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.starDark }]}
-              >
-                ⭐ {stars}
-              </Text>
-            </View>
+          <View ref={starChipRef} style={[styles.scoreBox, { minWidth: r.s(72) }]}>
+            <Text style={[styles.scoreLabel, { fontSize: r.s(10) }]}>Звёзды</Text>
+            <Text
+              style={[styles.scoreValue, { fontSize: r.s(15), color: APP_THEME.starDark }]}
+            >
+              ⭐ {stars}
+            </Text>
           </View>
 
           <MusicButton />
-        </View>
-
-        <View style={[styles.hintBar, { height: hintBarH }]}>
-          <Text style={[styles.hintText, { fontSize: hintTextSize }]}>
-            {tileMode === 'letter' ? 'Перетащи букву на соседнюю' : 'Перетащи картинку на соседнюю'}
-          </Text>
         </View>
 
         {/* Приветственное видео-иконка (появляется при входе, гаснет сама или при тапе) */}
@@ -2055,10 +2000,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
 
-  scoreGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
   scoreBox: {
     alignItems: 'center',
     backgroundColor: APP_THEME.surface,
@@ -2069,19 +2010,6 @@ const styles = StyleSheet.create({
   },
   scoreLabel: { color: APP_THEME.textSecondary },
   scoreValue: { fontWeight: 'bold', color: APP_THEME.textPrimary },
-
-  hintBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'center',
-    gap: 10,
-    paddingHorizontal: 14,
-    backgroundColor: APP_THEME.glassLight,
-    borderRadius: SIZES.radiusRound,
-    ...SIZES.shadowSm,
-  },
-  hintText: { color: APP_THEME.textPrimary, fontWeight: '600' },
 
   mainArea: {
     flex: 1,
