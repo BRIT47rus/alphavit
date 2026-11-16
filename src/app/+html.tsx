@@ -236,6 +236,13 @@ export default function Root({ children }: PropsWithChildren) {
                 -webkit-user-select: text;
                 user-select: text;
               }
+              /* Волна 2026-11-16: видимый фокус с клавиатуры (a11y) — обводка
+                 accentBlue вокруг любой кнопки. Именно :focus-visible, поэтому
+                 клик мышью и тап обводку не показывают. */
+              [role="button"]:focus-visible {
+                outline: 3px solid ${APP_THEME.accentBlue};
+                outline-offset: 1px;
+              }
             `,
           }}
         />

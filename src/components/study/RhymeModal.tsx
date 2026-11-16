@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
+import { useResponsive } from '../../utils/responsive';
 
 type Props = {
   visible: boolean;
@@ -20,8 +21,17 @@ export default function RhymeModal({
   reduceMotion,
   onClose,
 }: Props) {
+  const r = useResponsive();
   const fade = useRef(new Animated.Value(0)).current;
   const pop = useRef(new Animated.Value(0.85)).current;
+
+  // Телефон: строка стиха пропорциональна экрану (не мельче 14 px), карточка
+  // компактнее; строки выше вмещаемой высоты ПРОКРУЧИВАЮТСЯ, а не обрезаются
+  // (волна 2026-11-16).
+  const phone = r.isMobilePhone;
+  const titleSize = phone ? (r.height < 400 ? 16 : 18) : 22;
+  const lineSize = phone ? (r.height < 400 ? 14 : 16) : 19;
+  const cardPad = phone ? 16 : 28;
 
   useEffect(() => {
     if (!visible) return;
@@ -52,29 +62,44 @@ export default function RhymeModal({
 
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={close}>
-      <Animated.View style={[styles.overlay, { opacity: fade }]}>
+      <Animated.View style={[styles.overlay, { opacity: fade }, phone && styles.overlayPhone]}>
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={close}
           accessibilityRole="button"
           accessibilityLabel="Закрыть стих"
         />
-        <Animated.View style={[styles.card, { transform: [{ scale: pop }] }]}>
-          <Text style={styles.title}>🎵 Стих на букву {letter}</Text>
-          <View style={styles.lines}>
+        <Animated.View
+          style={[
+            styles.card,
+            { transform: [{ scale: pop }], padding: cardPad, maxHeight: '92%' },
+          ]}
+        >
+          <Text style={[styles.title, { fontSize: titleSize, marginBottom: phone ? 10 : 16 }]}>
+            🎵 Стих на букву {letter}
+          </Text>
+          {/* Прокрутка строк: длинный стих не обрезается на низком экране;
+              кнопка «Закрыть» остаётся видимой всегда. */}
+          <ScrollView
+            style={styles.linesScroll}
+            contentContainerStyle={styles.lines}
+            showsVerticalScrollIndicator={false}
+          >
             {lines.map((line, i) => (
               <View key={i} style={[styles.lineBox, i === activeLine && styles.lineActive]}>
-                <Text style={styles.line}>{line}</Text>
+                <Text style={[styles.line, { fontSize: lineSize, lineHeight: Math.round(lineSize * 1.55) }]}>
+                  {line}
+                </Text>
               </View>
             ))}
-          </View>
+          </ScrollView>
           <Pressable
             onPress={close}
             accessibilityRole="button"
             accessibilityLabel="Закрыть"
             style={({ pressed }) => [styles.closeBtn, pressed && styles.closeBtnPressed]}
           >
-            <Text style={styles.closeText}>Закрыть</Text>
+            <Text style={[styles.closeText, phone && { fontSize: 14 }]}>Закрыть</Text>
           </Pressable>
         </Animated.View>
       </Animated.View>
@@ -88,29 +113,36 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.overlayLight,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 24,
+    padding: SIZES.paddingXl,
+  },
+  overlayPhone: {
+    padding: SIZES.paddingSm,
   },
   card: {
     width: '100%',
     maxWidth: 480,
     backgroundColor: APP_THEME.surface,
     borderRadius: SIZES.radiusXl,
-    padding: 28,
+    padding: SIZES.paddingXl,
     alignItems: 'center',
     borderWidth: 3,
     borderColor: APP_THEME.accentPurple,
     ...SIZES.shadowXl,
   },
   title: {
-    fontSize: 22,
     fontWeight: 'bold',
     color: APP_THEME.accentPurple,
     marginBottom: 16,
     textAlign: 'center',
   },
+  linesScroll: {
+    flexGrow: 0,
+    flexShrink: 1,
+    alignSelf: 'stretch',
+  },
   lines: {
     alignItems: 'center',
-    marginBottom: 24,
+    paddingBottom: 8,
   },
   lineBox: {
     paddingHorizontal: 10,
@@ -122,11 +154,9 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.surfaceLight,
   },
   line: {
-    fontSize: 19,
     fontWeight: '500',
     color: APP_THEME.textPrimary,
     textAlign: 'center',
-    lineHeight: 30,
   },
   closeBtn: {
     backgroundColor: APP_THEME.accentPurple,
@@ -135,6 +165,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: SIZES.radiusLg,
     justifyContent: 'center',
+    marginTop: 12,
     ...SIZES.shadowSm,
   },
   closeBtnPressed: {

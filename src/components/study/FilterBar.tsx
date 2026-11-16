@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import Reanimated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { playSfx } from '../../utils/sounds';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
@@ -13,12 +14,63 @@ const OPTIONS: { key: FilterKey; label: string; emoji: string }[] = [
   { key: 'consonants', label: 'Согласные', emoji: '🔡' },
 ];
 
+/** Параметры пружинки нажатия — как у GameButton/ControlButton (волна 2026-11-16). */
+const PRESS_SPRING = { damping: 14, stiffness: 320 };
+
 type Props = {
   value: FilterKey;
   onChange: (key: FilterKey) => void;
   paddingH: number;
   reduceMotion: boolean;
 };
+
+type OptionProps = {
+  emoji: string;
+  label: string;
+  active: boolean;
+  hideEmoji: boolean;
+  compact: boolean;
+  onPress: () => void;
+  onOptionLayout: (x: number, width: number) => void;
+};
+
+/**
+ * Один пункт фильтра: пружинка нажатия (Reanimated, damping 14 / stiffness 320).
+ * Фокус с клавиатуры на web подсвечивает глобальное правило `:focus-visible`
+ * из `+html.tsx` (обводка accentBlue).
+ */
+function FilterOption({ emoji, label, active, hideEmoji, compact, onPress, onOptionLayout }: OptionProps) {
+  const scale = useSharedValue(1);
+  const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  const pressIn = useCallback(() => {
+    scale.value = withSpring(0.94, PRESS_SPRING);
+  }, [scale]);
+  const pressOut = useCallback(() => {
+    scale.value = withSpring(1, PRESS_SPRING);
+  }, [scale]);
+
+  return (
+    <Reanimated.View style={pressStyle}>
+      <TouchableOpacity
+        onLayout={(e) => {
+          const { x, width } = e.nativeEvent.layout;
+          onOptionLayout(x, width);
+        }}
+        onPress={onPress}
+        onPressIn={pressIn}
+        onPressOut={pressOut}
+        style={[styles.button, compact && styles.buttonCompact]}
+        activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ selected: active }}
+      >
+        {!hideEmoji && <Text style={[styles.emoji, compact && styles.emojiCompact]}>{emoji}</Text>}
+        <Text style={[styles.label, active && styles.labelActive]}>{label}</Text>
+      </TouchableOpacity>
+    </Reanimated.View>
+  );
+}
 
 export default function FilterBar({ value, onChange, paddingH, reduceMotion }: Props) {
   const r = useResponsive();
@@ -59,25 +111,21 @@ export default function FilterBar({ value, onChange, paddingH, reduceMotion }: P
         {OPTIONS.map((f) => {
           const active = value === f.key;
           return (
-            <TouchableOpacity
+            <FilterOption
               key={f.key}
-              onLayout={(e) => {
-                const { x, width } = e.nativeEvent.layout;
-                setLayouts((prev) => ({ ...prev, [f.key]: { x, width } }));
-              }}
+              emoji={f.emoji}
+              label={f.label}
+              active={active}
+              hideEmoji={hideEmoji}
+              compact={compact}
               onPress={() => {
                 playSfx('click');
                 onChange(f.key);
               }}
-              style={[styles.button, compact && styles.buttonCompact]}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel={f.label}
-              accessibilityState={{ selected: active }}
-            >
-              {!hideEmoji && <Text style={[styles.emoji, compact && styles.emojiCompact]}>{f.emoji}</Text>}
-              <Text style={[styles.label, active && styles.labelActive]}>{f.label}</Text>
-            </TouchableOpacity>
+              onOptionLayout={(x, width) =>
+                setLayouts((prev) => ({ ...prev, [f.key]: { x, width } }))
+              }
+            />
           );
         })}
       </View>

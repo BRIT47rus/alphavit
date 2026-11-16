@@ -95,6 +95,7 @@ export default function StudyScreen() {
     hitSlop,
     sparkSize,
     sparkTravel,
+    gridPanelPad,
   } = useStudyGrid(r);
 
   const expandedSize = Math.min(r.width, r.height) * 0.72;
@@ -539,9 +540,20 @@ export default function StudyScreen() {
                 onLayout={handleGridBoxLayout}
                 style={[
                   styles.lettersColumn,
+                  // Подложка-панель под сеткой (телефон): стеклянная пластина
+                  // с мягкой тенью SIZES.shadowLg. Планшет/десктоп — без
+                  // панели, чтобы не уменьшать клетки (требование волны).
+                  gridPanelPad
+                    ? {
+                        padding: gridPanelPad,
+                        borderRadius: SIZES.radiusLg,
+                        backgroundColor: APP_THEME.glassLight,
+                        ...SIZES.shadowLg,
+                      }
+                    : null,
                   paginateGrid
                     ? { flex: gridRatio }
-                    : { width: lettersPerRow * (cellWidth + gap) },
+                    : { width: lettersPerRow * (cellWidth + gap) + gridPanelPad * 2 },
                 ]}
               >
                 {/* Явный размер сетки: она центрируется по колонке (горизонталь и

@@ -294,7 +294,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: SIZES.radiusLg,
     overflow: 'hidden',
-    ...SIZES.shadowMd,
+    // Волна 2026-11-16: мягче и заметнее — карточка и сетка на shadowLg
+    ...SIZES.shadowLg,
     position: 'relative',
   },
   tapArea: {

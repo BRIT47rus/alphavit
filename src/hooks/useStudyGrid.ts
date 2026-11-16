@@ -174,10 +174,16 @@ export function useStudyGrid(r: Responsive) {
   // картинки (≈ 1 : 2.4 по ширине колонки). Блок «карточка + буквы» центрируется
   // по экрану (решение владельца 2026-11-12), поэтому ширина сетки — по содержимому.
   const cardColW = Math.max(1, (contentW - paddingH * 2) * cardRatio - gapBetweenCols);
+  // Подложка-панель под сеткой (волна 2026-11-16): на телефоне сетка живёт на
+  // стеклянной панели с отступом; внутренняя площадь под клетки — минус
+  // панельный отступ с обеих сторон. На планшете/десктопе панели нет —
+  // размеры клеток не уменьшаются (требование волны).
+  const gridPanelPad = compactHeaderRow ? r.s(8) : 0;
+  const gridPanelInset = gridPanelPad * 2;
   const areaW = paginateGrid
-    ? gridBox?.w ?? rightColW
-    : Math.max(1, contentW - paddingH * 2 - cardColW - gapBetweenCols);
-  const areaH = gridBox?.h ?? gridH;
+    ? (gridBox?.w ?? rightColW) - gridPanelInset
+    : Math.max(1, contentW - paddingH * 2 - cardColW - gapBetweenCols - gridPanelInset);
+  const areaH = (gridBox?.h ?? gridH) - gridPanelInset;
   const fitGrid = (perRow: number) => {
     const rowCount = Math.ceil(pagedAlphabet.length / perRow);
     const cellW = (areaW - perRow * gap) / perRow;
@@ -321,5 +327,6 @@ export function useStudyGrid(r: Responsive) {
     hitSlop,
     sparkSize,
     sparkTravel,
+    gridPanelPad,
   };
 }
