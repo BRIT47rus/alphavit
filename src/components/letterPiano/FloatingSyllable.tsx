@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, Text } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 
 // ─────────────────────────────────────────────────────────
 // Большой полупрозрачный слог/нота при удержании клавиши.
@@ -113,31 +113,38 @@ export default function FloatingSyllable({
     outputRange: ['-5deg', '5deg'],
   });
 
+  // Полноширинный слой центрует внутренний вид по горизонтали (ширина глифа —
+  // авто, равна тексту, поэтому left: origin.x - size/2 давал бы сдвиг вправо
+  // на (textWidth − size)/2). Внутренний вид анимируется: drop/танец/полёт.
   return (
-    <Animated.View
-      pointerEvents="none"
-      style={[
-        styles.glyph,
-        {
-          left: origin.x - size / 2,
-          top: origin.y,
-          transform: [{ translateX }, { translateY }, { scale }, { rotate: rotation }],
-          opacity,
-        },
-      ]}
-    >
-      <Text style={[styles.text, { fontSize: size, color, lineHeight: size + 4 }]}>{label}</Text>
-    </Animated.View>
+    <View pointerEvents="none" style={[styles.layer, { top: origin.y }]}>
+      <Animated.View
+        style={[
+          styles.glyph,
+          {
+            transform: [{ translateX }, { translateY }, { scale }, { rotate: rotation }],
+            opacity,
+          },
+        ]}
+      >
+        <Text style={[styles.text, { fontSize: size, color, lineHeight: size + 4 }]}>{label}</Text>
+      </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  glyph: {
+  layer: {
     position: 'absolute',
+    left: 0,
+    right: 0,
     alignItems: 'center',
-    justifyContent: 'center',
     zIndex: 100,
     elevation: 100,
+  },
+  glyph: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   text: {
     fontWeight: 'bold',
