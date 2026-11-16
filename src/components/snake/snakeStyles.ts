@@ -138,6 +138,28 @@ export const SNAKE_STYLES = StyleSheet.create({
     alignItems: 'center',
   },
 
+  // Левая панель событий — фиксированные размеры, placeholder при пустоте
+  eventPanel: {
+    position: 'absolute',
+    left: 0,
+    top: '50%',
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: APP_THEME.accentGreen,
+    ...SIZES.shadowMd,
+  },
+  eventPanelPlaceholder: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: SIZES.paddingSm,
+  },
+  eventPanelPlaceholderText: {
+    fontWeight: 'bold',
+    color: APP_THEME.textDark,
+    textAlign: 'center',
+  },
+
   // Правка C + 2.5: кубик-молния (размер из рендера; фон — у внутреннего
   // ромба, обёртка прозрачна)
   lightningCube: {

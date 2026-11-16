@@ -19,6 +19,7 @@ import ScreenBackground from '../components/ScreenBackground';
 import Confetti from '../components/study/Confetti'; // 2.5: общий конфетти из «Алфавита»
 import { FLY_STAR_SIZE, SNAKE_STYLES as styles } from '../components/snake/snakeStyles';
 import LightningCube from '../components/snake/LightningCube';
+import EventPanelPlaceholder from '../components/snake/EventPanelPlaceholder';
 import SnakeWinCard from '../components/snake/SnakeWinCard';
 import SnakeBonusModal from '../components/snake/SnakeBonusModal';
 import SnakeTopBar from '../components/snake/SnakeTopBar';
@@ -343,11 +344,21 @@ export default function SnakeScreen() {
   const panelPad = r.s(12);
   const panelJoystick = r.s(r.isSmall ? 110 : 128);
   const panelW = panelJoystick + panelPad * 2;
-  const eventZoneSize = r.s(r.isSmall ? 60 : 72); // зона событий в панели
+  // 2.6: левая панель событий — фиксированные размеры.
+  // На мобильных уменьшаем ровно в 2 раза; шрифт/иконки placeholder
+  // не опускаются ниже читаемого минимума (см. EventPanelPlaceholder).
+  const EVENTS_PANEL_BASE_W = r.s(160);
+  const EVENTS_PANEL_BASE_H = r.s(240);
+  const EVENTS_PANEL_W = r.isSmall
+    ? Math.round(EVENTS_PANEL_BASE_W * 0.5)
+    : EVENTS_PANEL_BASE_W;
+  const EVENTS_PANEL_H = r.isSmall
+    ? Math.round(EVENTS_PANEL_BASE_H * 0.5)
+    : EVENTS_PANEL_BASE_H;
+
   const sideGap = (r.width - boardSize) / 2; // зазор по бокам от холста
   const hasSideRoom = sideGap >= panelW + r.s(8);
-  const eventPanelW = eventZoneSize + panelPad * 2;
-  const hasEventRoom = sideGap >= eventPanelW + r.s(8);
+  const hasEventRoom = sideGap >= EVENTS_PANEL_W + r.s(8);
 
   // ─── Состояние игры ────────────────────────────────────
   // Правка B: змейка в ПИКСЕЛЬНЫХ координатах (0..boardSize), движение под
@@ -2953,25 +2964,26 @@ export default function SnakeScreen() {
           {hasEventRoom && (
             <View
               style={[
-                styles.controlPanel,
+                styles.eventPanel,
                 {
-                  left: r.s(8),
-                  width: eventPanelW,
-                  padding: panelPad,
-                  borderRadius: r.s(20),
-                  backgroundColor: APP_THEME.accentGreen,
+                  width: EVENTS_PANEL_W,
+                  height: EVENTS_PANEL_H,
+                  borderRadius: r.s(r.isSmall ? 12 : 20),
+                  padding: r.isSmall ? r.s(6) : r.s(12),
                 },
               ]}
             >
-              {lightningCubeVisible && (
+              {lightningCubeVisible ? (
                 <LightningCube
-                  size={eventZoneSize}
-                  diamond={eventZoneSize * 0.72}
-                  radius={eventZoneSize * 0.17}
-                  emojiSize={r.s(r.isSmall ? 28 : 34)}
+                  size={EVENTS_PANEL_W * (r.isSmall ? 0.85 : 0.75)}
+                  diamond={EVENTS_PANEL_W * (r.isSmall ? 0.55 : 0.55)}
+                  radius={EVENTS_PANEL_W * (r.isSmall ? 0.12 : 0.14)}
+                  emojiSize={r.s(r.isSmall ? 20 : 34)}
                   reduceMotion={reduceMotion}
                   onPress={handleLightningTap}
                 />
+              ) : (
+                <EventPanelPlaceholder />
               )}
             </View>
           )}
