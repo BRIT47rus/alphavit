@@ -88,7 +88,14 @@ export default function MemoryScreen() {
   // панели были «взрослыми» и не влезали по высоте (аудит P2-4: «Начать
   // заново» под складкой вплоть до 932×430). Теперь телефон по геометрии.
   const isPhone = r.isSmall || r.isMobilePhone;
-  const topBarH = r.s(isPhone ? 44 : 52);
+  // Отступы шапки (2026-11-16): раньше полоса высотой 44/52 начиналась с y=0
+  // без внутреннего паддинга, а кнопки «Назад»/«Музыка» (44–52 px) заполняли
+  // её целиком — «прилепали» к верхнему краю. Теперь паддинг сверху (воздух
+  // до чёлки/края) и воздух снизу, кнопки центрированы по вертикали.
+  const topBarPadTop = r.s(isPhone ? 6 : 10);
+  // Высота круглых кнопок шапки — совпадает с дефолтом BackButton/MusicButton
+  const topBarBtnH = r.s(r.isSmall ? 44 : 52);
+  const topBarH = topBarPadTop + topBarBtnH + r.s(6);
 
   // Кнопки шапки по центру (2026-11-16): режим 🍉/АБВ + «Заново» — по образцу
   // match3 (иконки, тап-зона ≥ 44 px); правая панель удалена, место — сетке
@@ -486,7 +493,17 @@ export default function MemoryScreen() {
       <View style={styles.safeArea}>
         {/* Шапка: назад · режим + «Заново» (центр) · музыка (2026-11-16).
             Заголовок «Мемори» убран по запросу владельца */}
-        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+        <View
+          style={[
+            styles.topBar,
+            {
+              height: topBarH,
+              paddingTop: topBarPadTop,
+              paddingBottom: r.s(6),
+              paddingHorizontal: paddingH,
+            },
+          ]}
+        >
           <BackButton />
 
           <View style={{ flex: 1 }} />
