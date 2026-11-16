@@ -39,6 +39,8 @@ import Animated, {
   withSequence,
   withRepeat,
   interpolate,
+  cancelAnimation,
+  runOnJS,
   Easing,
 } from 'react-native-reanimated';
 
@@ -104,6 +106,10 @@ function chunkArray<T>(arr: T[], size: number): T[][] {
 // Веб: запрет выделения текста/фигур при перетаскивании
 // (иначе эмодзи «выделяются» синей рамкой, как текст)
 const NO_SELECT = Platform.select({ web: { userSelect: 'none' } }) as unknown as ViewStyle;
+
+// Половина переворота карточки (0° → 90° → 180°): смена задания происходит
+// на 90° — по умолчанию волны 2026-11-16 (2 × 220 мс).
+const FLIP_HALF_MS = 220;
 
 
 // ─── Экран ───────────────────────────────────────────────
@@ -304,6 +310,9 @@ export default function TraceLetterScreen() {
         taskVoiceRef.current = null;
         revealVoiceRef.current?.cancel();
         revealVoiceRef.current = null;
+        // Незавершённый флип: анимация останавливается, колбэк не переключит
+        // state размонтированного экрана
+        cancelAnimation(flipValue);
         Speech.stop(); // ушли с экрана — прибор замолкает
         stopActionSound();
       };
@@ -438,7 +447,7 @@ export default function TraceLetterScreen() {
   // перетаскивание — в точку броска (координаты холста)
   const addStamp = useCallback(
     (kind: StampKind, value: string, atX?: number, atY?: number) => {
-      if (flippedRef.current) return;
+      if (flippedRef.current || flipBusyRef.current) return;
       playSfx('click');
       haptic(Haptics.ImpactFeedbackStyle.Light);
       const size = Math.round(Math.min(boardWRef.current, boardHRef.current) * 0.2);
@@ -550,7 +559,7 @@ export default function TraceLetterScreen() {
   const handleStampDrop = useCallback(
     (kind: StampKind, value: string, pageX: number, pageY: number, moved: boolean) => {
       setGhost(null);
-      if (flippedRef.current) return;
+      if (flippedRef.current || flipBusyRef.current) return;
       if (!moved) {
         addStamp(kind, value);
         return;
@@ -595,22 +604,24 @@ export default function TraceLetterScreen() {
       PanResponder.create({
         // Capture-фазы: первый тап обязан начать штрих — ничего не отдаём наверх.
         // Исключение — тач на штампе: он перехватывает жест сам (перетаскивание)
+        // Блокировка и на перевороте (flipBusy): flipped снимается на 90°,
+        // а флип ещё идёт до 180°.
         onStartShouldSetPanResponderCapture: (evt) => {
-          if (flippedRef.current) return false;
+          if (flippedRef.current || flipBusyRef.current) return false;
           const { locationX, locationY } = evt.nativeEvent;
           return !hitStamp(locationX, locationY);
         },
         onMoveShouldSetPanResponderCapture: (evt) => {
-          if (flippedRef.current) return false;
+          if (flippedRef.current || flipBusyRef.current) return false;
           const { locationX, locationY } = evt.nativeEvent;
           return !hitStamp(locationX, locationY);
         },
-        onStartShouldSetPanResponder: () => !flippedRef.current,
-        onMoveShouldSetPanResponder: () => !flippedRef.current,
+        onStartShouldSetPanResponder: () => !flippedRef.current && !flipBusyRef.current,
+        onMoveShouldSetPanResponder: () => !flippedRef.current && !flipBusyRef.current,
         // Жест не отбирается: штрих не рвётся и не «проглатывается» первым тапом
         onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: (evt) => {
-          if (flippedRef.current) return;
+          if (flippedRef.current || flipBusyRef.current) return;
           const { locationX, locationY } = evt.nativeEvent;
           const w = boardWRef.current || 1;
           const h = boardHRef.current || 1;
@@ -638,7 +649,7 @@ export default function TraceLetterScreen() {
         },
         onPanResponderMove: (evt) => {
           const stroke = pendingStrokeRef.current;
-          if (!stroke || flippedRef.current) return;
+          if (!stroke || flippedRef.current || flipBusyRef.current) return;
           const { locationX, locationY } = evt.nativeEvent;
           const w = boardWRef.current || 1;
           const h = boardHRef.current || 1;
@@ -657,28 +668,53 @@ export default function TraceLetterScreen() {
   );
 
   // ─── Переворот карточки ────────────────────────────────
+  // Двухфазный переворот (0° → 90° → 180°, 2 × FLIP_HALF_MS): слово, эмодзи
+  // и картинка меняются ТОЛЬКО на 90° — карточка к ребёнку рёбрами, обе
+  // стороны скрыты opacity-гейтом. Раньше state задания обновлялся ДО
+  // анимации, и в середине переворота мелькала картинка НОВОГО задания
+  // (баг 2026-11-16).
   // 3D-трансформ (perspective + rotateY) держится ТОЛЬКО на время анимации:
   // постоянный 3D-слой на вебе заставляет браузер растеризовать SVG-холст и
   // линии становятся размытыми. В покое — статичные плоские стороны.
-  const flipCard = useCallback(
-    (toBack: boolean) => {
-      setFlipped(toBack);
-      if (reduceMotion) {
-        flipValue.value = toBack ? 1 : 0;
-        setFlipActive(false); // без анимации — сразу статичная сторона
-      } else {
-        setFlipActive(true); // на время анимации включаем 3D-слой
-        flipValue.value = withTiming(toBack ? 1 : 0, {
-          duration: 600,
-          easing: Easing.inOut(Easing.ease),
-        });
-        schedule(() => setFlipActive(false), 650);
-      }
-      playSfx('click');
-      haptic(Haptics.ImpactFeedbackStyle.Light);
-    },
-    [reduceMotion, flipValue, haptic, schedule],
-  );
+  // Гонки: тапы во время анимации игнорируются (busy-ref проверяют кнопки).
+  const flipBusyRef = useRef(false);
+  // Свежее слово для смены задания из колбэка анимации (worklet-замыкание
+  // читает ref, а не устаревшее замыкание)
+  const currentWordRef = useRef(currentTask.word);
+  currentWordRef.current = currentTask.word;
+
+  // Конец переворота: снять 3D-слой (SVG снова резкий) и разрешить следующий тап
+  const flipDone = useCallback(() => {
+    flipBusyRef.current = false;
+    setFlipActive(false);
+  }, []);
+
+  // Сброс холста + новое задание. Вызывается на 90° при перевороте на лицевую
+  // сторону (обе стороны в этот момент скрыты) и сразу при reduceMotion.
+  const swapTaskContent = useCallback(() => {
+    setFlipped(false);
+    setStrokes([]);
+    setStamps([]);
+    setLiveStroke(null);
+    setFillPercent(0);
+    historyRef.current = [];
+    pendingStrokeRef.current = null;
+    setFreeDraw(false); // новое задание начинается в обычном режиме
+    setCurrentTask(pickRandomTask(currentWordRef.current));
+  }, []);
+
+  // Вторая половина переворота на лицевую сторону: 90° → 0°, уже с новым
+  // заданием (лицевая сторона проявляется из-под opacity-гейта)
+  const flipToFrontSecondHalf = useCallback(() => {
+    swapTaskContent();
+    flipValue.value = withTiming(
+      0,
+      { duration: FLIP_HALF_MS, easing: Easing.out(Easing.ease) },
+      (finished) => {
+        if (finished) runOnJS(flipDone)();
+      },
+    );
+  }, [flipValue, flipDone, swapTaskContent]);
 
   const frontStyle = useAnimatedStyle(() => ({
     transform: [
@@ -686,6 +722,7 @@ export default function TraceLetterScreen() {
       { rotateY: `${interpolate(flipValue.value, [0, 1], [0, 180])}deg` },
     ],
     backfaceVisibility: 'hidden' as const,
+    // На 90° (value = 0.5) ОБЕ стороны скрыты: в этот момент меняется слово
     opacity: flipValue.value < 0.5 ? 1 : 0,
   }));
 
@@ -695,7 +732,8 @@ export default function TraceLetterScreen() {
       { rotateY: `${interpolate(flipValue.value, [0, 1], [180, 360])}deg` },
     ],
     backfaceVisibility: 'hidden' as const,
-    opacity: flipValue.value >= 0.5 ? 1 : 0,
+    // Строго > 0.5: на 90° обе стороны скрыты — swap не виден ни в одном кадре
+    opacity: flipValue.value > 0.5 ? 1 : 0,
   }));
 
 
@@ -787,47 +825,87 @@ export default function TraceLetterScreen() {
     historyRef.current = [];
   }, [flipped, haptic]);
 
-  // «Сдать» — перевернуть на картинку-отгадку
+  // «Сдать» — перевернуть на картинку-отгадку. Контент оборота = текущее
+  // задание, поэтому смены слова на 90° не нужно: одна фаза 0° → 180°.
   const handleSubmit = useCallback(() => {
-    if (flipped || freeDraw) return;
-    flipCard(true);
+    if (!canSubmit || flipBusyRef.current) return;
+    flipBusyRef.current = true;
     // Все штампы фиксируются — на обороте ничего не редактируется
     setStamps((prev) => prev.map((s) => ({ ...s, editing: false })));
     setEraserOn(false); // ластик при сдаче выключается
+    playSfx('click');
     playSfx('win');
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
 
-    // Ребёнок может не уметь читать — голос называет букву и отгадку: «С, Слон!»
-    // (400ms — чтобы основная часть flip-анимации успела пройти).
-    // Склейка двух записей: буква из bukvi/, слово из words/ (иначе TTS).
-    schedule(() => {
+    if (reduceMotion) {
+      // Без анимации — сразу статичный оборот, отгадка озвучивается немедленно
+      flipValue.value = 1;
+      setFlipped(true);
+      setFlipActive(false);
+      flipBusyRef.current = false;
       revealVoiceRef.current = playVoiceSequence([
         { kind: 'letter', letter: firstLetter },
         { kind: 'word', word: currentTask.word },
       ]);
-    }, 400);
+    } else {
+      // Контент оборота — текущее задание: setFlipped сразу (reveal-анимации
+      // буквы/картинки стартуют с задержкой 300 мс — во второй половине флипа)
+      setFlipped(true);
+      setFlipActive(true); // на время анимации включаем 3D-слой
+      flipValue.value = withTiming(
+        1,
+        { duration: FLIP_HALF_MS * 2, easing: Easing.inOut(Easing.ease) },
+        (finished) => {
+          if (finished) runOnJS(flipDone)();
+        },
+      );
+      // Ребёнок может не уметь читать — голос называет букву и отгадку:
+      // «С, Слон!». Стартует ПОСЛЕ переворота (было 400 мс — голос начинался
+      // раньше конца флипа). Склейка: буква из bukvi/, слово из words/.
+      schedule(() => {
+        revealVoiceRef.current = playVoiceSequence([
+          { kind: 'letter', letter: firstLetter },
+          { kind: 'word', word: currentTask.word },
+        ]);
+      }, FLIP_HALF_MS * 2 + 40);
+    }
 
     // Прогресс и звёзды продолжают писаться в AsyncStorage как раньше
     // (счётчики из шапки убраны 2026-11-16 — UI их больше не показывает,
     // но трофеи/рекорды в storage.ts не тронуты).
     void addStars(1);
     void incrementBestScore('traceLetters', 1);
-  }, [currentTask.word, firstLetter, flipped, freeDraw, flipCard, schedule]);
+  }, [canSubmit, currentTask.word, firstLetter, reduceMotion, flipValue, flipDone, schedule]);
 
-  // «Далее» — перевернуть обратно и новое задание
+  // «Далее»/«Другое задание» — перевернуть обратно и дать новое задание.
+  // Слово меняется на 90° (см. flipToFrontSecondHalf): во время первой
+  // половины переворота оборот ещё показывает СТАРУЮ картинку-отгадку.
   const handleSkip = useCallback(() => {
+    if (flipBusyRef.current) return;
     // Отгадка прошлого задания не должна дозвучивать поверх нового
     revealVoiceRef.current?.cancel();
     revealVoiceRef.current = null;
-    flipCard(false);
-    setStrokes([]);
-    setStamps([]);
-    setLiveStroke(null);
-    setFillPercent(0);
-    historyRef.current = [];
-    setFreeDraw(false); // новое задание начинается в обычном режиме
-    setCurrentTask(pickRandomTask(currentTask.word));
-  }, [currentTask.word, flipCard]);
+    playSfx('click');
+    haptic(Haptics.ImpactFeedbackStyle.Light);
+    if (reduceMotion) {
+      // Без анимации — мгновенная замена задания (звук задания стартует
+      // по эффекту смены currentTask)
+      flipValue.value = 0;
+      setFlipActive(false);
+      swapTaskContent();
+      return;
+    }
+    flipBusyRef.current = true;
+    setFlipActive(true); // на время анимации включаем 3D-слой
+    // Первая половина: 180° → 90° — оборот ещё показывает старое задание
+    flipValue.value = withTiming(
+      0.5,
+      { duration: FLIP_HALF_MS, easing: Easing.in(Easing.ease) },
+      (finished) => {
+        if (finished) runOnJS(flipToFrontSecondHalf)();
+      },
+    );
+  }, [reduceMotion, flipValue, haptic, flipToFrontSecondHalf]);
 
   // ─── SVG: штрихи + живой штрих ─────────────────────────
   const strokesNodes = useMemo(() => {
