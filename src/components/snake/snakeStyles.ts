@@ -1,9 +1,6 @@
-import { Platform, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../../utils/sharedStyles';
-
-/** Размер летящей звезды (и стиль, и расчёт полёта в экране). */
-export const FLY_STAR_SIZE = 44;
 
 /**
  * Стили экрана «Змейка». Вынесены из `snake.tsx`, чтобы компоненты змейки
@@ -22,25 +19,8 @@ export const SNAKE_STYLES = StyleSheet.create({
     marginHorizontal: SIZES.paddingMd,
   },
 
-  // Счётчики справа
-  statsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  statBadge: {
-    paddingHorizontal: SIZES.paddingSm,
-    paddingVertical: SIZES.paddingXs,
-    borderRadius: SIZES.radiusSm,
-    marginHorizontal: SIZES.paddingXs,
-  },
-  statText: {
-    fontWeight: 'bold',
-  },
-
-  // Шапка: две строки — верхняя (3 зоны) и кнопочный ряд по центру
-  headerContainer: {
-    width: '100%',
-  },
+  // Шапка: одна строка — назад | «живот» | кнопки раунда + музыка
+  // (волна v2: счётчики убраны, кнопки переехали из нижнего ряда вправо)
   headerTopBar: {
     ...SCREEN_STYLES.topBar,
     flexDirection: 'row',
@@ -61,55 +41,30 @@ export const SNAKE_STYLES = StyleSheet.create({
   headerZoneRight: {
     justifyContent: 'flex-end',
   },
-  headerButtonRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SIZES.paddingMd,
-    paddingVertical: SIZES.paddingSm,
-  },
+  // Иконка-кнопка раунда: минимум 44×44 (детская доступность)
   headerButton: {
-    flexDirection: 'row',
+    minWidth: 44,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: APP_THEME.surface,
     borderRadius: SIZES.radiusMd,
-    paddingHorizontal: SIZES.paddingMd,
-    paddingVertical: SIZES.paddingSm,
-    gap: SIZES.paddingSm,
+    paddingHorizontal: SIZES.paddingSm,
+    marginLeft: SIZES.paddingXs,
     ...SIZES.shadowSm,
   },
   headerButtonCompact: {
-    paddingHorizontal: SIZES.paddingSm,
-    paddingVertical: SIZES.paddingXs,
     borderRadius: SIZES.radiusSm,
-    gap: SIZES.paddingXs,
   },
   headerButtonPressed: {
-    transform: [{ scale: 0.95 }],
+    opacity: 0.85,
   },
   headerButtonDisabled: {
     opacity: 0.5,
   },
   headerButtonIcon: {
-    fontSize: 18,
+    fontSize: 20,
   },
-  headerButtonText: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-  },
-  headerButtonTextCompact: {
-    fontSize: 12,
-  },
-  headerButtonFocus: Platform.select({
-    web: {
-      outlineWidth: 2,
-      outlineColor: APP_THEME.accentBlue,
-      outlineStyle: 'solid',
-      outlineOffset: 2,
-    },
-  }) as unknown as Record<string, unknown>,
 
   // Холст
   boardArea: {
@@ -213,18 +168,6 @@ export const SNAKE_STYLES = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     ...SIZES.shadowMd,
-  },
-
-  // 3.7: летящая звезда (позиционируется transform-ом из window-координат)
-  flyStar: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    width: FLY_STAR_SIZE,
-    height: FLY_STAR_SIZE,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 200,
   },
 
   // Карточка победы

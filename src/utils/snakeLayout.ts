@@ -9,7 +9,8 @@ export type SnakeLayoutOptions = {
   windowHeight: number;
   padding: number;
   topBarH: number;
-  headerButtonRowH: number;
+  /** Опционален с волны v2: ряд кнопок переехал в шапку, резерва больше нет */
+  headerButtonRowH?: number;
   bottomGap: number;
   eventPanelW: number;
   rightPanelW: number;
@@ -50,7 +51,7 @@ export function computeSnakeLayout(options: SnakeLayoutOptions): SnakeLayoutResu
     windowHeight,
     padding,
     topBarH,
-    headerButtonRowH,
+    headerButtonRowH = 0,
     bottomGap,
     eventPanelW,
     rightPanelW,

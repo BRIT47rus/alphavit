@@ -18,7 +18,7 @@ import { hasUserGesture } from '../utils/firstGesture';
 import { LinearGradient } from 'expo-linear-gradient';
 import ScreenBackground from '../components/ScreenBackground';
 import Confetti from '../components/study/Confetti'; // 2.5: общий конфетти из «Алфавита»
-import { FLY_STAR_SIZE, SNAKE_STYLES as styles } from '../components/snake/snakeStyles';
+import { SNAKE_STYLES as styles } from '../components/snake/snakeStyles';
 import LightningCube from '../components/snake/LightningCube';
 import EventPanelPlaceholder from '../components/snake/EventPanelPlaceholder';
 import SnakeWinCard from '../components/snake/SnakeWinCard';
@@ -36,8 +36,6 @@ import { EatSpark, SplashEffect } from '../components/snake/SparkFx';
 import { EdgeLetterArrow, GuidelineDots, HintArrow } from '../components/snake/Hints';
 import Joystick from '../components/snake/Joystick';
 import { BoardToast, StreakToast } from '../components/snake/Toasts';
-import { WEATHER_ICONS } from '../utils/weatherIcons';
-import { pickPrimary } from '../utils/pickVariant';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 // expo-image: облака/силуэт/подсказка/летящая звезда без «дыр»
@@ -78,12 +76,7 @@ import { playLoop, type LoopHandle } from '../utils/audioEngine';
 import { onPlatformPause } from '../utils/yandex';
 import { APP_THEME } from '../utils/theme';
 import { SIZES } from '../utils/sharedStyles';
-import {
-  addStars,
-  getBestScores,
-  getStars,
-  incrementBestScore,
-} from '../utils/storage';
+import { addStars, incrementBestScore } from '../utils/storage';
 import { pickSnakeWeather, type SnakeWeather, type SnakeWeatherKey } from '../data/snakeWeather';
 import SnakeWeatherLayer from '../components/snake/WeatherLayer';
 // Этап 4: слова, категории, альбом/бейджи/ежедневная награда и настройки
@@ -254,9 +247,6 @@ const HINT_DELAY_ONBOARDING_MS = 4000;
 const EAT_SPAWN_DELAY_MS = 400;
 /** Когда показать карточку победы */
 const CARD_DELAY_MS = 500;
-/** 3.7: звезда из карточки в чип ⭐ — размер (в snakeStyles), задержка старта и полёт */
-const FLY_STAR_DELAY_MS = 400;
-const FLY_STAR_MS = 600;
 /** 2.5: фанфары (второй звук) после победного звука */
 const STAR_FANFARE_MS = 200;
 /**
@@ -327,7 +317,6 @@ export default function SnakeScreen() {
   // 4.3: темп = базовый по устройству × множитель скорости из родительской зоны
   const speedMs = Math.round((r.isSmall ? 450 : 380) * SNAKE_SPEED_FACTOR[parentCfg.speed]);
   const topBarH = r.s(r.isSmall ? 44 : 52);
-  const headerButtonRowH = r.s(r.isSmall ? 36 : 44);
 
   // Панели управления
   const panelPad = r.s(12);
@@ -353,7 +342,6 @@ export default function SnakeScreen() {
     windowHeight: r.height,
     padding: r.padding,
     topBarH,
-    headerButtonRowH,
     bottomGap: r.s(6),
     eventPanelW: EVENTS_PANEL_W,
     rightPanelW: panelW,
@@ -389,9 +377,6 @@ export default function SnakeScreen() {
   const [letterPos, setLetterPos] = useState<Point | null>(null);
   const [gameState, setGameState] = useState<GameState>('playing');
   const [showCard, setShowCard] = useState(false);
-  const [sessionCount, setSessionCount] = useState(0);
-  const [stars, setStars] = useState(0);
-  const [bestScore, setBestScore] = useState(0);
   const [hintVisible, setHintVisible] = useState(false);
   const [spark, setSpark] = useState<{ id: number; pos: PixelPoint } | null>(null);
   const [focused, setFocused] = useState(false);
@@ -691,65 +676,8 @@ export default function SnakeScreen() {
   // tickEnabled=false и тик замирает на последней позиции. Конфетти и
   // карточка остались как были.)
 
-  // ─── 3.7: звезда летит из карточки победы в чип ⭐ шапки ───
-  // Координаты считаются в окне и переводятся в локальные через rootRef.
-  const [flyVisible, setFlyVisible] = useState(false);
-  const rootRef = useRef<View | null>(null);
-  const cardViewRef = useRef<View | null>(null);
-  const starChipRef = useRef<View | null>(null);
-  // D: «поп» счётчика звёзд при начислении
-  const starPop = useSharedValue(1);
-  const flyProgress = useSharedValue(0);
-  const flyFrom = useSharedValue({ x: 0, y: 0 });
-  const flyTo = useSharedValue({ x: 0, y: 0 });
-  const flyStyle = useAnimatedStyle(() => {
-    const p = flyProgress.value;
-    const from = flyFrom.value;
-    const to = flyTo.value;
-    const x = from.x + (to.x - from.x) * p;
-    // дуга: середина пути поднимается на 60 px
-    const y = from.y + (to.y - from.y) * p - Math.sin(p * Math.PI) * 60;
-    return {
-      opacity: p < 0.8 ? 1 : Math.max(0, 1 - (p - 0.8) / 0.2),
-      transform: [{ translateX: x }, { translateY: y }, { scale: 1 - 0.4 * p }],
-    };
-  });
-
-  const flyStarToChip = useCallback(() => {
-    if (reduceMotion) return; // «Уменьшить движение» — без полётов
-    const root = rootRef.current;
-    const card = cardViewRef.current;
-    const chip = starChipRef.current;
-    if (!root || !card || !chip) return;
-    root.measureInWindow((rx, ry) => {
-      card.measureInWindow((cx, cy, cw, ch) => {
-        chip.measureInWindow((sx, sy, sw, sh) => {
-          const half = FLY_STAR_SIZE / 2;
-          flyFrom.value = { x: cx + cw / 2 - rx - half, y: cy + ch / 2 - ry - half };
-          flyTo.value = { x: sx + sw / 2 - rx - half, y: sy + sh / 2 - ry - half };
-          setFlyVisible(true);
-          flyProgress.value = 0;
-          flyProgress.value = withTiming(
-            1,
-            { duration: FLY_STAR_MS, easing: Easing.inOut(Easing.quad) },
-            (finished) => {
-              if (finished) runOnJS(setFlyVisible)(false);
-            },
-          );
-        });
-      });
-    });
-  }, [reduceMotion, flyFrom, flyTo, flyProgress]);
-
-  // D: «поп» счётчика звёзд при каждом начислении
-  useEffect(() => {
-    if (reduceMotion) return;
-    starPop.value = withSequence(
-      withTiming(1.25, { duration: 120, easing: Easing.out(Easing.quad) }),
-      withSpring(1, { damping: 8, stiffness: 200 }),
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stars, reduceMotion]);
+  // Волна v2 (2026-11-16): полёт звезды в чип ⭐ убран вместе с чипом —
+  // звёзды/рекорд/счётчик слов из шапки удалены, storage-записи остались.
 
   // D: плавное появление/скрытие левой панели событий
   const eventPanelOpacity = useSharedValue(hasEventRoom ? 1 : 0);
@@ -953,12 +881,11 @@ export default function SnakeScreen() {
             });
           }, praiseDurationMs !== null ? praiseDurationMs + 200 : SNAKE_PRAISE_TO_WORD_MS);
 
-          // Награда: +1 ⭐ (ребаланс 2026-11-13, было +2) и счётчик слов (он же рекорд)
+          // Награда: +1 ⭐ (ребаланс 2026-11-13, было +2) и счётчик слов (он же рекорд).
+          // Волна v2: UI-счётчиков в шапке больше нет — только storage.
           (async () => {
             const total = await addStars(1);
-            setStars(total);
             const nextBest = await incrementBestScore('snakeWords', 1);
-            setBestScore(nextBest);
             // 4.1/4.5: слово → в альбом; новые бейджи — тостом
             const album = await markWordCollected(w.word);
             const freshBadges = await awardSnakeBadges({
@@ -972,7 +899,6 @@ export default function SnakeScreen() {
             // 1.5: через ref-зеркало — замыкание по стейту теряло быстрые
             // победы подряд (гонка двух завершений слов)
             const newSessionCount = sessionCountRef.current + 1;
-            setSessionCount(newSessionCount);
             sessionCountRef.current = newSessionCount; // Этап 6: зеркало для гейта погоды
             // 1.5 + 3.1: каждые 10 слов — либо повышение уровня (пока не максимум),
             // либо бонусная модалка «Собрал 10 слов!»
@@ -982,8 +908,7 @@ export default function SnakeScreen() {
                 wordLevelRef.current = nextLevel;
                 setWordLevel(nextLevel);
                 void saveSnakeLevel(nextLevel);
-                const totalLvl = await addStars(3);
-                setStars(totalLvl);
+                await addStars(3);
                 setBonusModal('level');
                 // 2026-11-10: записи владельца uroven2/uroven3 («Уровень два/три!»)
                 // подключены; нет записи — тишина + DEV-репорт (политика змейки)
@@ -991,8 +916,7 @@ export default function SnakeScreen() {
                   if (!played) reportMissingVoice('action', `uroven${nextLevel}`);
                 });
               } else {
-                const totalBonus = await addStars(WORDS_BONUS_STARS);
-                setStars(totalBonus);
+                await addStars(WORDS_BONUS_STARS);
                 setBonusModal('words');
                 void playActionSound('tysobral10slov').then((played) => {
                   if (!played) reportMissingVoice('action', 'tysobral10slov');
@@ -1000,12 +924,6 @@ export default function SnakeScreen() {
               }
             }
           })();
-
-          // 3.7: карточка уже на экране — через 400 мс звезда летит в чип ⭐
-          schedule(() => {
-            if (roundTokenRef.current !== token) return;
-            flyStarToChip();
-          }, FLY_STAR_DELAY_MS);
         },
         CARD_DELAY_MS,
       );
@@ -1019,7 +937,7 @@ export default function SnakeScreen() {
         NEXT_ROUND_MS,
       );
     },
-    [schedule, clearHintTimer, flyStarToChip, showGameToast, reportMissingVoice], // 1.5: sessionCount больше не зависимость (читаем ref)
+    [schedule, clearHintTimer, showGameToast, reportMissingVoice],
   );
   // startRound объявлен ниже — держим ссылку в ref, чтобы не получить
   // циклическое замыкание useCallback
@@ -1061,8 +979,7 @@ export default function SnakeScreen() {
           if (!played) reportMissingVoice('action', 'neveroyatno');
         });
         (async () => {
-          const total = await addStars(STREAK_STARS_LEGEND);
-          setStars(total);
+          await addStars(STREAK_STARS_LEGEND);
         })();
         setConfettiTrigger((c) => c + 1); // конфетти + «танец» змейки
         streakRef.current = 0; // серия начата заново — следующая на новом витке
@@ -1578,8 +1495,7 @@ export default function SnakeScreen() {
 
     if (cube.kind === 'stars') {
       (async () => {
-        const total = await addStars(3);
-        setStars(total);
+        await addStars(3);
       })();
       Speech.stop();
       void playActionSound('trizvezdy').then((played) => {
@@ -1923,8 +1839,7 @@ export default function SnakeScreen() {
         setBonusPos(null);
         playSfx('star');
         (async () => {
-          const total = await addStars(1);
-          setStars(total);
+          await addStars(1);
         })();
         if (!reduceMotion) {
           sparkIdRef.current += 1;
@@ -2468,14 +2383,10 @@ export default function SnakeScreen() {
         setParentCfg(p);
       });
       (async () => {
-        const [scores, total] = await Promise.all([getBestScores(), getStars()]);
-        setBestScore(scores.snakeWords ?? 0);
-        setStars(total);
         // 4.4: ежедневная награда — один раз в день, +5 ⭐ с тостом
         const claimed = await claimSnakeDailyReward();
         if (claimed) {
-          const afterDaily = await addStars(SNAKE_DAILY_STARS);
-          setStars(afterDaily);
+          await addStars(SNAKE_DAILY_STARS);
           showGameToast(`🎁 +${SNAKE_DAILY_STARS} ⭐`);
           schedule(() => {
             Speech.stop();
@@ -2612,16 +2523,11 @@ export default function SnakeScreen() {
   return (
     <ScreenBackground preset="snake">
       {/* Web: userSelect none — при зажатой ЛКМ элементы не выделяются */}
-      <SafeAreaView ref={rootRef} style={[styles.safeArea, NO_SELECT]}>
-        {/* ─── Шапка: назад + «живот» + счётчики ─── */}
+      <SafeAreaView style={[styles.safeArea, NO_SELECT]}>
+        {/* ─── Шапка: назад + «живот» + кнопки раунда/музыка ─── */}
         <SnakeTopBar
           targetWord={targetWord}
           collectedCount={collectedCount}
-          sessionCount={sessionCount}
-          bestScore={bestScore}
-          stars={stars}
-          starChipRef={starChipRef}
-          starPop={starPop}
           statFontSize={statFontSize}
           onShuffle={handleShuffle}
           onSkip={handleSkip}
@@ -3155,19 +3061,8 @@ export default function SnakeScreen() {
           <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
         )}
 
-        {/* 3.7: звезда, летящая из карточки победы в чип ⭐ шапки — картинка
-            вместо эмодзи (праздничный элемент, pickPrimary — стабильный вариант) */}
-        {flyVisible && (
-          <Animated.View pointerEvents="none" style={[styles.flyStar, flyStyle]}>
-            <Image
-              source={pickPrimary(WEATHER_ICONS.star)}
-              style={{ width: r.s(34), height: r.s(34) }}
-              contentFit="contain"
-              // Полёт ведёт opacity — fade картинки дал бы мерцание
-              transition={0}
-            />
-          </Animated.View>
-        )}
+        {/* 3.7: звезда, летящая из карточки победы в чип ⭐ — удалена (волна v2:
+            чип ⭐ убран из шапки; звёзды продолжают писаться в AsyncStorage) */}
 
         {/* 4.4/4.5: тост ежедневной награды / нового бейджа — выше карточки */}
         {gameToast && (
@@ -3197,7 +3092,6 @@ export default function SnakeScreen() {
             weather={weather}
             reduceMotion={reduceMotion}
             cardStyle={cardStyle}
-            cardViewRef={cardViewRef}
             onPress={skipCard}
           />
         )}

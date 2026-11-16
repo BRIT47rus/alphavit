@@ -1,4 +1,3 @@
-import { type RefObject } from 'react';
 import { Text, TouchableOpacity, View, type ViewStyle } from 'react-native';
 // expo-image: картинка на карточке победы без «дыры»
 import { Image } from 'expo-image';
@@ -14,22 +13,19 @@ import type { SnakeWeather } from '../../data/snakeWeather';
 
 /**
  * Карточка победы: картинка слова, крупные буквы (пружинный вылет) и +2 ⭐.
- * `cardStyle` (scale/translate) и `cardViewRef` живут в экране — из карточки
- * считается старт полёта звезды в чип шапки.
+ * `cardStyle` (scale/translate) живёт в экране.
  */
 export default function SnakeWinCard({
   targetWord,
   weather,
   reduceMotion,
   cardStyle,
-  cardViewRef,
   onPress,
 }: {
   targetWord: GameWord;
   weather: SnakeWeather | null;
   reduceMotion: boolean;
   cardStyle: AnimatedStyle<ViewStyle>;
-  cardViewRef: RefObject<View | null>;
   onPress: () => void;
 }) {
   const r = useResponsive();
@@ -43,7 +39,7 @@ export default function SnakeWinCard({
       accessibilityRole="button"
       accessibilityLabel="Следующее слово"
     >
-      <Animated.View ref={cardViewRef} style={[styles.card, cardStyle]}>
+      <Animated.View style={[styles.card, cardStyle]}>
         {/* Этап 5: след погоды на карточке победы — маленький уголок;
             картинный погодный глиф с эмодзи-фолбэком (часть H) */}
         {weather && (
