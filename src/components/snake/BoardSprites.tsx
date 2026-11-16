@@ -117,6 +117,95 @@ export function CatSprite({
   );
 }
 
+/**
+ * Волна v3 (E): змейка-подруга 🐍 — полупрозрачная (0.7, чтобы не путать
+ * с игроком), хвост из 2 кружков, при переноске — буква над головой.
+ * reduceMotion — статичные позиции (шаги и так мгновенные).
+ */
+export function FriendSnakeSprite({
+  head,
+  trail,
+  carrying,
+  cell,
+  reduceMotion,
+}: {
+  head: Point;
+  /** Клетки хвоста (от головы назад), ≤ FRIEND_TRAIL_LEN */
+  trail: Point[];
+  /** Буква, которую подруга несёт игроку (null — не несёт) */
+  carrying: string | null;
+  cell: number;
+  reduceMotion: boolean;
+}) {
+  void reduceMotion; // шаги подруги мгновенные — интерполяции нет и в анимации
+  return (
+    <View
+      pointerEvents="none"
+      accessibilityLabel={
+        carrying ? `Помощник несёт букву ${carrying}` : 'Помощник ползёт за буквой'
+      }
+      style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}
+    >
+      {/* Хвост — зелёные кружки-сегменты (не эмодзи, чтобы не путать с игроком) */}
+      {trail.map((t, i) => (
+        <View
+          key={`trail-${i}`}
+          style={{
+            position: 'absolute',
+            left: t.x * cell + cell * 0.18,
+            top: t.y * cell + cell * 0.18,
+            width: cell * 0.64 - i * cell * 0.08,
+            height: cell * 0.64 - i * cell * 0.08,
+            borderRadius: (cell * 0.64) / 2,
+            backgroundColor: APP_THEME.accentEmerald,
+            opacity: 0.7 - i * 0.2,
+          }}
+        />
+      ))}
+      {/* Голова */}
+      <View
+        style={{
+          position: 'absolute',
+          left: head.x * cell,
+          top: head.y * cell,
+          width: cell,
+          height: cell,
+          alignItems: 'center',
+          justifyContent: 'center',
+          opacity: 0.7,
+        }}
+      >
+        <Text style={{ fontSize: cell * 0.62 }}>🐍</Text>
+      </View>
+      {/* Буква «прилипла» к голове — рисуется над ней */}
+      {carrying && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            left: head.x * cell,
+            top: head.y * cell - cell * 0.55,
+            width: cell,
+            height: cell * 0.55,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text
+            style={{
+              fontSize: cell * 0.52,
+              fontWeight: 'bold',
+              color: APP_THEME.textPrimary,
+            }}
+          >
+            {carrying}
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
 /** 2.2: одна лужица; «живая» — потрескивается-покачивается на месте */
 export function ObstacleSprite({ o, cell, reduceMotion }: { o: Obstacle; cell: number; reduceMotion: boolean }) {
   const bob = useSharedValue(0);

@@ -29,8 +29,16 @@ import SnakeTopBar from '../components/snake/SnakeTopBar';
 // (содержимое 1:1, имена/пропсы не менялись)
 import { SnakeSegment, TrailDot } from '../components/snake/SnakeSegment';
 import BackgroundFx from '../components/snake/BackgroundFx';
-import { CatSprite, EventCubeSprite, ObstacleSprite } from '../components/snake/BoardSprites';
-import { BombSprite, MagicOrb, StarBonus } from '../components/snake/BonusSprites';
+import { CatSprite, EventCubeSprite, FriendSnakeSprite, ObstacleSprite } from '../components/snake/BoardSprites';
+import {
+  BombSprite,
+  DogItemSprite,
+  DogSprite,
+  FriendItemSprite,
+  MagicOrb,
+  SpriteOutro,
+  StarBonus,
+} from '../components/snake/BonusSprites';
 import LetterEatBurst from '../components/snake/LetterEatBurst';
 import { burstLifetimeMs } from '../utils/snakeBurstEmoji';
 import { PortalSprite } from '../components/snake/PortalSprite';
@@ -177,7 +185,19 @@ import {
   STREAK_STARS_LEGEND,
   STREAK_TOAST_AT,
   STREAK_TOAST_MS,
+  caughtDog,
+  friendDelivered,
+  friendStep,
   spawnBomb,
+  spawnDogItem,
+  spawnFriendItem,
+  updateDog,
+  updateFleeingCat,
+  DOG_ESCAPE_TICKS,
+  FRIEND_SPAWN_CHANCE,
+  FRIEND_STEP_MS,
+  FRIEND_TIMEOUT_TICKS,
+  FRIEND_TRAIL_LEN,
   TRAIL_MAX,
   TRAIL_MS,
   WALL_CHANCE,
@@ -242,6 +262,16 @@ async function loadSnakeSkin(): Promise<Skin> {
  */
 const snakeLength = (collected: number, wordLen: number): number =>
   1 + collected + (collected < wordLen ? 1 : 0);
+
+/** Волна v3 (E): состояние подруги-змейки (голова, хвост, несомая буква) */
+type FriendState = {
+  head: Point;
+  trail: Point[];
+  carrying: string | null;
+};
+
+/** Fade-out спрайтов при поимке/доставке/таймауте (v3, блоки D/E) */
+const SPRITE_OUTRO_MS = 300;
 
 /** Через сколько показать стрелку-подсказку, если ребёнок не двигается */
 const HINT_DELAY_MS = 10000;
@@ -404,6 +434,25 @@ export default function SnakeScreen() {
   // Волна v2 (E): бомба 💣 — максимум одна на поле (ref — для тика без стейта)
   const [bombPos, setBombPos] = useState<Point | null>(null);
   const bombRef = useRef<Point | null>(null);
+  // Волна v3 (D): собака 🐕 — предмет на поле (только при коте) и погоня
+  const [dogItem, setDogItem] = useState<Point | null>(null);
+  const dogItemRef = useRef<Point | null>(null);
+  const [dog, setDog] = useState<Point | null>(null);
+  const dogRef = useRef<Point | null>(null);
+  const dogTicksRef = useRef(0);
+  // Волна v3 (E): подруга 🐍 — предмет и помощник, несущий букву игроку
+  const [friendItem, setFriendItem] = useState<Point | null>(null);
+  const friendItemRef = useRef<Point | null>(null);
+  const [friend, setFriend] = useState<FriendState | null>(null);
+  const friendRef = useRef<FriendState | null>(null);
+  const friendTicksRef = useRef(0);
+  // Общий fade-out (поимка кота / доставка буквы / таймаут) — 300 мс
+  const [spriteOutro, setSpriteOutro] = useState<{
+    id: number;
+    pos: Point;
+    emojis: string[];
+  } | null>(null);
+  const outroIdRef = useRef(0);
   // Волна v2 (F): эмодзи-взрывы — максимум 2 одновременно (slice оставляет
   // новейший + текущий), каждый снимается по burstLifetimeMs
   const [bursts, setBursts] = useState<{ id: number; origin: PixelPoint; letter: string }[]>([]);
@@ -780,6 +829,27 @@ export default function SnakeScreen() {
           setBombPos(bombCell);
         }
       }
+
+      // Волна v3 (E): с шансом FRIEND_SPAWN_CHANCE ложится предмет-подруга 🐍;
+      // не более одного предмета и не при активной подруге.
+      if (friendItemRef.current === null && friendRef.current === null) {
+        const friendTaken = [
+          ...taken,
+          pos,
+          ...(portalsRef.current ?? []),
+          ...(bonusRef.current ? [bonusRef.current] : []),
+          ...(magicRef.current ? [magicRef.current] : []),
+          ...(catRef.current ? [catRef.current] : []),
+          ...(dogItemRef.current ? [dogItemRef.current] : []),
+          ...(bombRef.current ? [bombRef.current] : []),
+          ...eventCubesRef.current.map((c) => ({ x: c.x, y: c.y })),
+        ];
+        const friendCell = spawnFriendItem(friendTaken, grid);
+        if (friendCell) {
+          friendItemRef.current = friendCell;
+          setFriendItem(friendCell);
+        }
+      }
     },
     [grid, startHintTimer],
   );
@@ -993,6 +1063,20 @@ export default function SnakeScreen() {
     [reduceMotion, schedule],
   );
 
+  // ─── Волна v3 (D/E): fade-out спрайтов (поимка/доставка/таймаут) ──
+  const showOutro = useCallback(
+    (pos: Point, emojis: string[]) => {
+      outroIdRef.current += 1;
+      const id = outroIdRef.current;
+      setSpriteOutro({ id, pos, emojis });
+      schedule(
+        () => setSpriteOutro((s) => (s && s.id === id ? null : s)),
+        SPRITE_OUTRO_MS,
+      );
+    },
+    [schedule],
+  );
+
   // ─── Съедание буквы ────────────────────────────────────
   const handleEat = useCallback(
     (pos: Point) => {
@@ -1204,6 +1288,18 @@ export default function SnakeScreen() {
       setCat(null);
       catRef.current = null;
       setCatDist(null);
+      // Волна v3 (D/E): собака/подруга не переживают смену раунда
+      dogItemRef.current = null;
+      setDogItem(null);
+      dogRef.current = null;
+      setDog(null);
+      dogTicksRef.current = 0;
+      friendItemRef.current = null;
+      setFriendItem(null);
+      friendRef.current = null;
+      setFriend(null);
+      friendTicksRef.current = 0;
+      setSpriteOutro(null);
       const token = roundTokenRef.current;
       if (mech.cat && (w.word.length >= 4 || Math.random() < 0.5)) {
         schedule(() => {
@@ -1214,6 +1310,23 @@ export default function SnakeScreen() {
           );
           catRef.current = c;
           setCat(c);
+          // Волна v3 (D): предмет-собака 🐕 — только когда кот на поле;
+          // съел змейка → выбегает собака и гонится за котом
+          const dogCell = spawnDogItem(
+            [
+              ...freshSnake,
+              ...obRef.current.map((o) => ({ x: o.x, y: o.y })),
+              ...(letterPosRef.current ? [letterPosRef.current] : []),
+              ...(portalsRef.current ?? []),
+              ...(bombRef.current ? [bombRef.current] : []),
+            ],
+            grid,
+            c,
+          );
+          if (dogCell) {
+            dogItemRef.current = dogCell;
+            setDogItem(dogCell);
+          }
           // 3.3: стартовая дистанция до головы — обводка «опасно» с первого кадра
           const hp = freshSnake[0];
           const hx = Math.floor(hp.x / cellSize);
@@ -2132,6 +2245,45 @@ export default function SnakeScreen() {
         handleBombEat();
       }
 
+      // Волна v3 (D): съели предмет-собаку 🐕 — она выбегает на этом месте
+      // и гонится за котом; на буквы/змейку не влияет
+      const dogItemCell = dogItemRef.current;
+      if (dogItemCell && near(newHead, cellCenter(dogItemCell, cellSize), cellSize * 0.7)) {
+        dogItemRef.current = null;
+        setDogItem(null);
+        dogRef.current = dogItemCell; // старт с точки поедания (Q5)
+        setDog(dogItemCell);
+        dogTicksRef.current = 0;
+        playSfx('star');
+        if (!reduceMotion) {
+          sparkIdRef.current += 1;
+          const sId = sparkIdRef.current;
+          setSpark({ id: sId, pos: cellCenter(dogItemCell, cellSize) });
+          schedule(() => setSpark((s) => (s && s.id === sId ? null : s)), SPARK_MS);
+        }
+      }
+
+      // Волна v3 (E): съели предмет-подругу 🐍 — выбегает помощник
+      const friendItemCell = friendItemRef.current;
+      if (friendItemCell && near(newHead, cellCenter(friendItemCell, cellSize), cellSize * 0.7)) {
+        friendItemRef.current = null;
+        setFriendItem(null);
+        friendRef.current = {
+          head: friendItemCell,
+          trail: [friendItemCell, friendItemCell],
+          carrying: null,
+        };
+        setFriend(friendRef.current);
+        friendTicksRef.current = 0;
+        playSfx('star');
+        if (!reduceMotion) {
+          sparkIdRef.current += 1;
+          const sId = sparkIdRef.current;
+          setSpark({ id: sId, pos: cellCenter(friendItemCell, cellSize) });
+          schedule(() => setSpark((s) => (s && s.id === sId ? null : s)), SPARK_MS);
+        }
+      }
+
       if (ate && lp) {
         letterPosRef.current = null;
         setLetterPos(null);
@@ -2329,7 +2481,9 @@ export default function SnakeScreen() {
 
   // ─── Кот-погоня (1.5): медленно идёт к голове ──────────
   useEffect(() => {
-    if (!focused || gameState !== 'playing' || showCard || !cat || reduceMotion) return;
+    // Волна v3 (D): пока собака гонится за котом — кот УБЕГАЕТ (свой
+    // эффект ниже), обычная погоня за головой ставится на паузу
+    if (!focused || gameState !== 'playing' || showCard || !cat || dog || reduceMotion) return;
 
     let timer: ReturnType<typeof setTimeout> | null = null;
     const stepCat = () => {
@@ -2392,8 +2546,129 @@ export default function SnakeScreen() {
     return () => {
       if (timer) clearTimeout(timer);
     };
-  }, [focused, gameState, showCard, cat, reduceMotion, freezeFromCat, spawnLetter, cellSize,
+  }, [focused, gameState, showCard, cat, dog, reduceMotion, freezeFromCat, spawnLetter, cellSize,
       reportMissingVoice]);
+
+  // ─── Волна v3 (D): погоня «собака → кот» ───────────────
+  // Кот убегает (шаг от собаки), собака догоняет (шаг к коту) — обе по 1
+  // клетке за CAT_STEP_MS. Поимка (клетки совпали) — оба исчезают с fade
+  // 300 мс + 'chomp'; 15 тиков без поимки — расходятся тихо. Шаги мгновенные
+  // (клеточные позиции без интерполяции) — reduceMotion-совместимо по
+  // построению; кот перестаёт охотиться на голову (гейт выше).
+  useEffect(() => {
+    if (!dog || !focused || gameState !== 'playing' || showCard) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const step = () => {
+      const d = dogRef.current;
+      const c = catRef.current;
+      if (!d || !c) return;
+      const nextCat = updateFleeingCat(c, d, grid);
+      const nextDog = updateDog(d, nextCat);
+      dogTicksRef.current += 1;
+      catRef.current = nextCat;
+      setCat(nextCat);
+      dogRef.current = nextDog;
+      setDog(nextDog);
+
+      if (caughtDog(nextDog, nextCat)) {
+        dogRef.current = null;
+        setDog(null);
+        catRef.current = null;
+        setCat(null);
+        setCatDist(null);
+        playSfx('chomp');
+        showOutro(nextCat, ['🐕', '🐈']);
+        return;
+      }
+      if (dogTicksRef.current >= DOG_ESCAPE_TICKS) {
+        // Не догнала — оба исчезают (тихо, «разбежались»)
+        dogRef.current = null;
+        setDog(null);
+        catRef.current = null;
+        setCat(null);
+        setCatDist(null);
+        return;
+      }
+      timer = setTimeout(step, CAT_STEP_MS);
+    };
+    timer = setTimeout(step, CAT_STEP_MS);
+
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+  }, [dog, focused, gameState, showCard, grid, showOutro]);
+
+  // ─── Волна v3 (E): подруга 🐍 — собирает букву и несёт игроку ──
+  // Шаг 0.5 клетки/тик (FRIEND_STEP_MS = 2 × CAT_STEP_MS). Дошла до буквы —
+  // буква «прилипает» к голове (рисуется над ней); доставила (≤ 1 клетки от
+  // головы игрока) — эквивалент поедания (handleEat) и fade 300 мс. 20 тиков
+  // без результата — исчезает (без звука, чтобы не наказывать помощника).
+  useEffect(() => {
+    if (!friend || !focused || gameState !== 'playing' || showCard) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const step = () => {
+      const f = friendRef.current;
+      if (!f) return;
+      friendTicksRef.current += 1;
+      const blockers = [
+        ...snakeCells(),
+        ...obRef.current.map((o) => ({ x: o.x, y: o.y })),
+        ...wallsRef.current.flatMap((w) => w.cells),
+      ];
+      const advance = (target: Point | null) => {
+        const next = friendStep(f.head, target, blockers, grid);
+        friendRef.current = {
+          head: next,
+          trail: [f.head, ...f.trail].slice(0, FRIEND_TRAIL_LEN),
+          carrying: f.carrying,
+        };
+        setFriend(friendRef.current);
+      };
+
+      if (f.carrying === null) {
+        const lp = letterPosRef.current;
+        if (lp && f.head.x === lp.x && f.head.y === lp.y) {
+          // Буква «прилипла» к подруге — теперь везёт её игроку
+          const char = wordRef.current.word[collectedRef.current] ?? '';
+          letterPosRef.current = null;
+          setLetterPos(null);
+          friendRef.current = { head: f.head, trail: f.trail, carrying: char };
+          setFriend(friendRef.current);
+        } else if (lp) {
+          advance(lp);
+        }
+        // Буквы нет (прячется/спавнится) — подруга ждёт, тик идёт в таймаут
+      } else {
+        const headPx = snakeRef.current[0];
+        const headCell = {
+          x: Math.floor(headPx.x / cellSize),
+          y: Math.floor(headPx.y / cellSize),
+        };
+        if (friendDelivered(f.head, headCell)) {
+          // Доставка = поедание: звук/вспышка/буст/спавн следующей буквы
+          handleEat(f.head);
+          friendRef.current = null;
+          setFriend(null);
+          showOutro(f.head, ['🐍']);
+          return;
+        }
+        advance(headCell);
+      }
+
+      if (friendRef.current && friendTicksRef.current >= FRIEND_TIMEOUT_TICKS) {
+        friendRef.current = null;
+        setFriend(null);
+        showOutro(f.head, ['🐍']);
+        return;
+      }
+      timer = setTimeout(step, FRIEND_STEP_MS);
+    };
+    timer = setTimeout(step, FRIEND_STEP_MS);
+
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+  }, [friend, focused, gameState, showCard, grid, cellSize, handleEat, showOutro]);
 
   // ─── Монтирование: первая буква + плавное появление ────
   useEffect(() => {
@@ -2933,6 +3208,37 @@ export default function SnakeScreen() {
                 cell={cellSize}
                 reduceMotion={reduceMotion}
                 alarm={catDist !== null && catDist <= CAT_ALARM_DIST}
+              />
+            )}
+
+            {/* Волна v3 (D): предмет-собака 🐕 / собака в погоне */}
+            {dogItem && (
+              <DogItemSprite pos={dogItem} cell={cellSize} reduceMotion={reduceMotion} />
+            )}
+            {dog && <DogSprite pos={dog} cell={cellSize} reduceMotion={reduceMotion} />}
+
+            {/* Волна v3 (E): предмет-подруга 🐍 / подруга с хвостом */}
+            {friendItem && (
+              <FriendItemSprite pos={friendItem} cell={cellSize} reduceMotion={reduceMotion} />
+            )}
+            {friend && (
+              <FriendSnakeSprite
+                head={friend.head}
+                trail={friend.trail}
+                carrying={friend.carrying}
+                cell={cellSize}
+                reduceMotion={reduceMotion}
+              />
+            )}
+
+            {/* Общий fade-out (поимка/доставка/таймаут) — поверх спрайтов */}
+            {spriteOutro && (
+              <SpriteOutro
+                key={spriteOutro.id}
+                pos={spriteOutro.pos}
+                cell={cellSize}
+                emojis={spriteOutro.emojis}
+                reduceMotion={reduceMotion}
               />
             )}
 

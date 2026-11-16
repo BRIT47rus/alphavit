@@ -43,6 +43,152 @@ export function spawnBomb(
 }
 
 // ─────────────────────────────────────────────────────────
+// СОБАКА 🐕 — предмет на поле и погоня за котом (волна v3, блок D)
+// ─────────────────────────────────────────────────────────
+
+/** Тиков погони без поимки — после этого оба исчезают (Q5) */
+export const DOG_ESCAPE_TICKS = 15;
+
+/**
+ * Предмет-собака на поле: ТОЛЬКО когда на поле есть кот (иначе null).
+ * Клетка — свободная; кот добавляется в занятые здесь.
+ */
+export function spawnDogItem(
+  taken: Point[],
+  grid: GridSize,
+  catPos: Point | null,
+): Point | null {
+  if (!catPos) return null;
+  return randomFreeCell([...taken, catPos], grid);
+}
+
+/** Шаг собаки к коту: 1 клетка по доминирующей оси (Q5) */
+export function updateDog(dog: Point, catPos: Point | null): Point {
+  if (!catPos) return dog;
+  const dx = catPos.x - dog.x;
+  const dy = catPos.y - dog.y;
+  if (dx === 0 && dy === 0) return dog; // уже догнала
+  const next = { ...dog };
+  if (Math.abs(dx) >= Math.abs(dy) && dx !== 0) next.x += Math.sign(dx);
+  else next.y += Math.sign(dy);
+  return next;
+}
+
+/** Поимка: клетки совпали — оба исчезают */
+export function caughtDog(dog: Point, catPos: Point | null): boolean {
+  return catPos != null && dog.x === catPos.x && dog.y === catPos.y;
+}
+
+/**
+ * Кот убегает от собаки: шаг по доминирующей оси ОТ собаки; упёрся в край —
+ * шаг по другой оси; зажат в углу — стоит на месте (собака догонит).
+ */
+export function updateFleeingCat(cat: Point, dog: Point, grid: GridSize): Point {
+  const dx = cat.x - dog.x;
+  const dy = cat.y - dog.y;
+  const first: 'x' | 'y' = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+  const second: 'x' | 'y' = first === 'x' ? 'y' : 'x';
+  for (const axis of [first, second]) {
+    const step = axis === 'x' ? Math.sign(dx) : Math.sign(dy);
+    if (step === 0) continue;
+    if (axis === 'x') {
+      const nx = cat.x + step;
+      if (nx < 0 || nx >= grid.cols) continue;
+      return { x: nx, y: cat.y };
+    }
+    const ny = cat.y + step;
+    if (ny < 0 || ny >= grid.rows) continue;
+    return { x: cat.x, y: ny };
+  }
+  return cat;
+}
+
+// ─────────────────────────────────────────────────────────
+// ЗМЕЙКА-ПОДРУГА 🐍 — помогает собирать буквы (волна v3, блок E)
+// ─────────────────────────────────────────────────────────
+
+/** Шанс, что очередной спавн буквы добавит предмет-подругу 🐍 */
+export const FRIEND_SPAWN_CHANCE = 0.1;
+/** Тиков на доставку — потом подруга исчезает (Q6) */
+export const FRIEND_TIMEOUT_TICKS = 20;
+/** Сколько клеток хвоста у подруги-спрайта */
+export const FRIEND_TRAIL_LEN = 2;
+/**
+ * Темп подруги: 0.5 клетки/тик змейки (Q6 — иначе бесполезна). Шаг подруги —
+ * каждые 2 тика кота/змейки; значение вычисляется под CAT_STEP_MS ниже
+ * (см. FRIEND_STEP_MS export рядом с CAT_STEP_MS).
+ */
+
+/**
+ * Предмет-подруга на поле: шанс FRIEND_SPAWN_CHANCE; «не более одной»
+ * гарантирует вызывающий (не зовёт, пока предмет/подруга на поле).
+ */
+export function spawnFriendItem(
+  taken: Point[],
+  grid: GridSize,
+  rand: () => number = Math.random,
+): Point | null {
+  if (rand() >= FRIEND_SPAWN_CHANCE) return null;
+  return randomFreeCell(taken, grid);
+}
+
+/**
+ * Шаг подруги к цели: первый шаг кратчайшего пути (BFS), обходя `blockers`
+ * (стены, лужи, змейка). Путь не найден или стоим на цели — возвращает from.
+ */
+export function friendStep(
+  from: Point,
+  to: Point | null,
+  blockers: Point[],
+  grid: GridSize,
+): Point {
+  if (!to || (from.x === to.x && from.y === to.y)) return from;
+  const key = (p: Point) => `${p.x},${p.y}`;
+  const blocked = new Set(blockers.map(key));
+  if (blocked.has(key(to))) return from; // цель непроходима — ждём
+  const visited = new Set<string>([key(from)]);
+  const parents = new Map<string, string>();
+  const queue: Point[] = [from];
+  let bestKey: string | null = null;
+  while (queue.length > 0) {
+    const p = queue.shift()!;
+    if (p.x === to.x && p.y === to.y) {
+      bestKey = key(p);
+      break;
+    }
+    const neighbors: Point[] = [
+      { x: p.x + 1, y: p.y },
+      { x: p.x - 1, y: p.y },
+      { x: p.x, y: p.y + 1 },
+      { x: p.x, y: p.y - 1 },
+    ];
+    for (const n of neighbors) {
+      if (n.x < 0 || n.y < 0 || n.x >= grid.cols || n.y >= grid.rows) continue;
+      const k = key(n);
+      if (visited.has(k) || blocked.has(k)) continue;
+      visited.add(k);
+      parents.set(k, key(p));
+      queue.push(n);
+    }
+  }
+  if (bestKey === null) return from; // пути нет — стоим (таймаут снимет)
+  // Первый шаг пути: идём от цели назад, пока родитель не станет from
+  let stepKey = bestKey;
+  while (parents.get(stepKey) !== key(from)) {
+    const up = parents.get(stepKey);
+    if (!up) return from;
+    stepKey = up;
+  }
+  const [x, y] = stepKey.split(',').map(Number);
+  return { x: x!, y: y! };
+}
+
+/** Доставка: подруга в ≤ 1 клетке (манхэттен) от головы игрока */
+export function friendDelivered(friendHead: Point, playerHead: Point): boolean {
+  return Math.abs(friendHead.x - playerHead.x) + Math.abs(friendHead.y - playerHead.y) <= 1;
+}
+
+// ─────────────────────────────────────────────────────────
 // УРОВНИ СЛОВ И МЕХАНИКИ (3.1, 3.2)
 // ─────────────────────────────────────────────────────────
 
@@ -113,6 +259,8 @@ export const CAT_WARN_DIST = 3;
  *  шагает быстро — раз в 1,2 с; поймал — замерли на 1 с */
 export const CAT_SPAWN_DELAY_MS = 3000;
 export const CAT_STEP_MS = 1200;
+/** Подруга: 0.5 клетки/тик змейки — шаг каждые 2 тика кота (Q6) */
+export const FRIEND_STEP_MS = CAT_STEP_MS * 2;
 export const CAT_FREEZE_MS = 1000;
 /** 7.4 (соревнование с котом): включать только после настройки «сложность»
  *  в родительском контроле — для 2–4 лет слишком стрессово */
