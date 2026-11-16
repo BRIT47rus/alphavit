@@ -30,6 +30,7 @@ export default function ForLiveVideo({
   contentFit = 'contain',
   fallback,
   accessibilityLabel,
+  reduceMotion = false,
 }: {
   word: string;
   width: number;
@@ -38,9 +39,12 @@ export default function ForLiveVideo({
   contentFit?: VideoContentFit;
   fallback: ReactNode;
   accessibilityLabel?: string;
+  /** «Уменьшить движение» — видео не запускаем, показываем только постер-фолбэк
+   * (волна build-word v2, 2026-11-16; дефолт false — существующие экраны без изменений). */
+  reduceMotion?: boolean;
 }) {
   const source = getForLiveVideo(word);
-  if (!source) return <>{fallback}</>;
+  if (!source || reduceMotion) return <>{fallback}</>;
   return (
     <ForLiveVideoPlayer
       source={source}

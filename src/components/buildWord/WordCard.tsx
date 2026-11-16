@@ -2,9 +2,10 @@
 // «Собери слово». Разнесено из src/app/build-word.tsx, поведение
 // (Reanimated-значения, эффекты) не изменено.
 import React, { useEffect } from 'react';
-import { Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { Text, StyleSheet, View, TouchableOpacity } from 'react-native';
 import { Image } from 'expo-image';
 import AnimatedWord from '../study/AnimatedWord';
+import ForLiveVideo from '../ForLiveVideo';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
 import type { WordImage } from '../../utils/wordImages';
@@ -21,6 +22,27 @@ import Reanimated, {
 import type { BuildWord } from '../../data/buildWords';
 import type { TouchableOpacityRef } from './types';
 
+/** Статичный масштаб эмодзи при reduceMotion (2.3; синхронно с эффектом ниже) */
+export const WIN_STATIC_SCALE = 1.15;
+/** Страховочный запас резервного контейнера (px) — пружинка может перескочить масштаб */
+const EMOJI_BOX_PAD = 8;
+
+/**
+ * Резервный контейнер картинки (волна v2, блок A): вместо клипа карточка
+ * резервирует место под эмодзи/картинку в её максимальном победном размере,
+ * поэтому картинка целиком внутри карточки — ни обрезки, ни выхода за границы.
+ * Вне праздника контейнер равен базовому размеру (карточка не раздувается).
+ */
+export function reservedEmojiBox(
+  emojiSize: number,
+  maxScale: number,
+  celebrating: boolean,
+): { width: number; height: number } {
+  if (!celebrating) return { width: emojiSize, height: emojiSize };
+  const reserved = Math.ceil(emojiSize * maxScale) + EMOJI_BOX_PAD;
+  return { width: reserved, height: reserved };
+}
+
 const styles = StyleSheet.create({
   wordCard: {
     alignItems: 'center',
@@ -30,16 +52,19 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderWidth: 3,
     borderColor: APP_THEME.accentGold,
-    // Волна 2026-11-16 (блок C): победный рост эмодзи/картинки (winEmojiScale
-    // 1.3–1.5) не вылезает за карточку — клип по скруглённому прямоугольнику;
-    // пружинки карточки (появление 0→1, победный пульс 1.18) остаются — это
-    // «поп» самой карточки. Блок E: мягкая тень — по аналогии со study.
-    overflow: 'hidden',
+    // Волна v2 (блок A): клип убран — картинка вмещается резервным контейнером
+    // (reservedEmojiBox), за границы карточки не выходит и не обрезается.
     ...SIZES.shadowLg,
   },
   wordCardGolden: {
     borderColor: APP_THEME.goldBright,
     boxShadow: [{ offsetX: 0, offsetY: 4, blurRadius: 10, color: APP_THEME.shadowGoldColor }],
+  },
+  // Резервный контейнер: эмодзи прижат к низу — на победе растёт вверх,
+  // не наезжая на слово (точка роста «низ» сохранена из 2.3)
+  emojiBox: {
+    justifyContent: 'flex-end',
+    alignItems: 'center',
   },
   // Точка роста эмодзи — низ: раздувается вверх (2.3)
   emojiScaleAnchor: {
@@ -139,6 +164,26 @@ function WordCard({ word, runKey, emojiSize, font, celebrating, golden, winEmoji
     borderColor: interpolateColor(goldPulse.value, [0, 1], [APP_THEME.accentGold, APP_THEME.goldBright]),
   }));
 
+  // Резерв под победный масштаб (волна v2, блок A): вне праздника — базовый
+  // размер, на победе контейнер вмещает картинку целиком (maxScale с запасом).
+  const maxWinScale = celebrating ? (reduceMotion ? WIN_STATIC_SCALE : winEmojiScale) : 1;
+  const emojiBox = reservedEmojiBox(emojiSize, maxWinScale, celebrating);
+  // Постер-фолбэк видео: картинка слова, иначе эмодзи (Q2 по умолчанию)
+  const fallbackNode =
+    image != null ? (
+      <Image
+        source={image}
+        style={{ width: emojiSize, height: emojiSize }}
+        contentFit="contain"
+        placeholder={APP_THEME.surfaceMuted}
+        transition={0}
+        priority="high"
+        accessibilityIgnoresInvertColors
+      />
+    ) : (
+      <Text style={{ fontSize: emojiSize, lineHeight: emojiSize * 1.15 }}>{word.emoji}</Text>
+    );
+
   return (
     <Reanimated.View style={animStyle}>
       <TouchableOpacity
@@ -150,25 +195,24 @@ function WordCard({ word, runKey, emojiSize, font, celebrating, golden, winEmoji
         accessibilityLabel={`Слово ${word.text}. Нажми, чтобы услышать ещё раз`}
         style={[styles.wordCard, golden && styles.wordCardGolden]}
       >
-        {/* Точка роста — низ эмодзи: на победе он тянется вверх, не заезжая на слово.
-            Картинка слова (webp, блок B волны 2026-11-16) — по тем же координатам,
-            что и эмодзи-фолбэк; transition=0 внутри Reanimated-контейнера (scale
-            дрейфует opacity — двойной fade мигает, паттерн SpotObject). */}
-        <Reanimated.View style={[emojiStyle, styles.emojiScaleAnchor]}>
-          {image != null ? (
-            <Image
-              source={image}
-              style={{ width: emojiSize, height: emojiSize }}
+        {/* Резервный контейнер картинки: на победе растёт до полного размера
+            картинки — клип не нужен (блок A волны v2). Картинка слова (webp,
+            блок B волны v1) или forLive-видео (v2, автоплей/loop/muted);
+            reduceMotion — только постер-фолбэк. transition=0 внутри
+            Reanimated-контейнера (scale дрейфует opacity — двойной fade
+            мигает, паттерн SpotObject). */}
+        <View style={[styles.emojiBox, { width: emojiBox.width, height: emojiBox.height }]}>
+          <Reanimated.View style={[emojiStyle, styles.emojiScaleAnchor]}>
+            <ForLiveVideo
+              word={word.text}
+              width={emojiSize}
+              height={emojiSize}
               contentFit="contain"
-              placeholder={APP_THEME.surfaceMuted}
-              transition={0}
-              priority="high"
-              accessibilityIgnoresInvertColors
+              fallback={fallbackNode}
+              reduceMotion={reduceMotion}
             />
-          ) : (
-            <Text style={{ fontSize: emojiSize, lineHeight: emojiSize * 1.15 }}>{word.emoji}</Text>
-          )}
-        </Reanimated.View>
+          </Reanimated.View>
+        </View>
         {celebrating && (
           <AnimatedWord
             text={word.text}
@@ -177,9 +221,9 @@ function WordCard({ word, runKey, emojiSize, font, celebrating, golden, winEmoji
             reduceMotion={reduceMotion}
           />
         )}
-        {/* Медаль убрана с карточки (волна 2026-11-16, блок D): особенность
-            золотого слова показывают пульсирующая рамка (goldBorderOverlay)
-            и бейдж «🏆 +2 ⭐» над карточкой */}
+        {/* Медаль и бейдж «🏆 +2 ⭐» убраны (волны 2026-11-16 D и v2 B):
+            особенность золотого слова показывает только пульсирующая рамка
+            (goldBorderOverlay) */}
         {golden && !reduceMotion && (
           <Reanimated.View
             pointerEvents="none"
