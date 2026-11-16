@@ -408,6 +408,9 @@ export default function SnakeScreen() {
   // новейший + текущий), каждый снимается по burstLifetimeMs
   const [bursts, setBursts] = useState<{ id: number; origin: PixelPoint; letter: string }[]>([]);
   const burstIdRef = useRef(0);
+  // Волна v3 (B): взрывы рендерятся на root — нужны координаты холста в окне
+  const rootRef = useRef<View | null>(null);
+  const boardRef = useRef<View | null>(null);
   const [wordLevel, setWordLevel] = useState<WordLevel>(1); // 3.1: уровень слов
   const [skin, setSkin] = useState<Skin>('classic'); // 3.2: скин змейки
   // Погода (этап погод): замена ночей/сезонов — один стейт + зеркала/фейды
@@ -964,17 +967,28 @@ export default function SnakeScreen() {
   // циклическое замыкание useCallback
   const startRoundRef = useRef<() => void>(() => {});
 
-  // ─── Волна v2 (F): эмодзи-взрыв в точке поедания ──────
-  // Максимум 2 одновременно: slice(-1) оставляет новейший из старых.
+  // ─── Волна v3 (B): эмодзи-взрыв в точке поедания ──────
+  // Рендер на УРОВНЕ ЭКРАНА (root, поверх холста — фикс обрезки из v2 §4):
+  // origin приходит в координатах холста, переводится в координаты корня
+  // через measureInWindow. Максимум 2 одновременно: slice(-1) оставляет
+  // новейший из старых.
   const triggerBurst = useCallback(
-    (origin: PixelPoint, letter: string) => {
+    (boardOrigin: PixelPoint, letter: string) => {
       burstIdRef.current += 1;
       const id = burstIdRef.current;
-      setBursts((arr) => [...arr.slice(-1), { id, origin, letter }]);
-      schedule(
-        () => setBursts((arr) => arr.filter((b) => b.id !== id)),
-        burstLifetimeMs(letter, reduceMotion),
-      );
+      const board = boardRef.current;
+      const root = rootRef.current;
+      if (!board || !root) return;
+      board.measureInWindow((bx, by) => {
+        root.measureInWindow((rx, ry) => {
+          const origin: PixelPoint = { x: boardOrigin.x + bx - rx, y: boardOrigin.y + by - ry };
+          setBursts((arr) => [...arr.slice(-1), { id, origin, letter }]);
+          schedule(
+            () => setBursts((arr) => arr.filter((b) => b.id !== id)),
+            burstLifetimeMs(letter, reduceMotion),
+          );
+        });
+      });
     },
     [reduceMotion, schedule],
   );
@@ -2613,7 +2627,7 @@ export default function SnakeScreen() {
   return (
     <ScreenBackground preset="snake">
       {/* Web: userSelect none — при зажатой ЛКМ элементы не выделяются */}
-      <SafeAreaView style={[styles.safeArea, NO_SELECT]}>
+      <SafeAreaView ref={rootRef} style={[styles.safeArea, NO_SELECT]}>
         {/* ─── Шапка: назад + «живот» + кнопки раунда/музыка ─── */}
         <SnakeTopBar
           targetWord={targetWord}
@@ -2656,6 +2670,7 @@ export default function SnakeScreen() {
 
           {/* ─── Холст: видимая площадь = матрица cols × rows (волна v3, блок 0) ── */}
           <View
+            ref={boardRef}
             style={[
               styles.board,
               { width: boardW, height: boardH },
@@ -2983,19 +2998,6 @@ export default function SnakeScreen() {
               </View>
             )}
 
-            {/* Волна v2 (F): эмодзи-взрывы поедания — максимум 2 одновременно;
-                рендер внутри холста, вылет за край обрезает overflow hidden */}
-            {bursts.map((b) => (
-              <LetterEatBurst
-                key={b.id}
-                origin={b.origin}
-                letter={b.letter}
-                boardSize={boardSize}
-                cell={cellSize}
-                reduceMotion={reduceMotion}
-              />
-            ))}
-
             {/* Подсказка-стрелка (через 10 с бездействия) — правка B:
                 from = голова в пикселях, to = центр клетки буквы */}
             {hintVisible && letterPos && (
@@ -3162,6 +3164,20 @@ export default function SnakeScreen() {
             onPress={skipCard}
           />
         )}
+
+        {/* Волна v3 (B): эмодзи-взрывы поедания — на УРОВНЕ ЭКРАНА, поверх
+            всего (фикс обрезки overflow:hidden из v2 §4); максимум 2
+            одновременно; pointerEvents none — тапы не блокируются */}
+        {bursts.map((b) => (
+          <LetterEatBurst
+            key={b.id}
+            origin={b.origin}
+            letter={b.letter}
+            boardSize={boardSize}
+            cell={cellSize}
+            reduceMotion={reduceMotion}
+          />
+        ))}
 
         {/* 1.5/3.1 Модалка наград — поверх карточки, тап = закрыть:
             «Уровень N!» (повышение) или «10 слов!» (максимум) */}

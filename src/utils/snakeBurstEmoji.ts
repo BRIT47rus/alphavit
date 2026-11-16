@@ -1,22 +1,16 @@
 /**
- * Волна v2 (F): глифы и геометрия эмодзи-взрыва при поедании буквы.
+ * Волна v3 (блок B): глиф эмодзи-взрыва по букве — ТОЛЬКО эмодзи, без webp.
  *
- * Глиф берём из ПЕРВОГО варианта слова на эту букву в LETTER_VARIANTS
- * (data/alphabet.ts): у варианта webp-картинка → частица-картинка,
- * эмодзи-строка (Ъ/Ы/Ь) → частица-Text. Нет данных или пусто — fallback:
- * сама буква как глиф (решение Q8 — визуально связано с буквой).
- * Бомба 💣 подходит тем же механизмом: вариантов на «💣» нет → fallback
- * отдаёт сам символ.
- *
- * ВАЖНО про платформы (как в utils/wordImages.ts): на нативе require
- * ассета — число (asset id), на вебе — объект { uri }. Признак картинки —
- * number, либо строка с путём ассета (эмодзи-глиф путь содержать не может).
+ * Источник эмодзи — `LETTER_WORDS` (data/bubbles.ts): реальные эмодзи-строки
+ * на все 33 буквы (тот же пул, что у праздника в bubbles/game). Поле `emoji`
+ * в LETTER_VARIANTS у 31 буквы из 33 — это require() webp-картинки, а не
+ * эмодзи (Ъ/Ы/Ь — исключения), поэтому webp игнорируется целиком.
+ * Нет записи — fallback: сама буква как глиф (Q8 из v2).
+ * Бомба 💣 не в алфавите — тем же фолбэком отдаётся сам символ.
  */
-import { LETTER_VARIANTS, type LetterVariant } from '../data/alphabet';
+import { LETTER_WORDS } from '../data/bubbles';
 
-export type BurstGlyph =
-  | { kind: 'text'; glyph: string }
-  | { kind: 'image'; source: string | number };
+export type BurstGlyph = { kind: 'text'; glyph: string };
 
 /** Одна частица взрыва: угол/дальность разлёта, масштаб, поворот, задержка */
 export type BurstParticle = {
@@ -32,35 +26,18 @@ export type BurstParticle = {
   delay: number;
 };
 
-/** Картинка или null (эмодзи-глиф и прочие примитивы) — идиома wordImages */
-function asImage(emoji: unknown): string | number | null {
-  if (typeof emoji === 'number') return emoji; // нативный require → asset id
-  if (typeof emoji === 'object' && emoji !== null && 'uri' in emoji) {
-    const uri = (emoji as { uri?: unknown }).uri;
-    if (typeof uri === 'string') return uri; // веб: экспо-модуль картинки
-  }
-  if (typeof emoji === 'object' && emoji !== null && 'testUri' in emoji) {
-    const uri = (emoji as { testUri?: unknown }).testUri;
-    if (typeof uri === 'string') return uri; // jest: стаб ассета (только тесты)
-  }
-  if (typeof emoji === 'string' && emoji.includes('/assets/')) return emoji;
-  return null;
-}
-
-export function getBurstGlyph(letter: string): BurstGlyph {
-  const first: LetterVariant | undefined = LETTER_VARIANTS[letter]?.[0];
-  if (first) {
-    const img = asImage(first.emoji);
-    if (img !== null) return { kind: 'image', source: img };
-    if (typeof first.emoji === 'string' && first.emoji.trim() !== '') {
-      return { kind: 'text', glyph: first.emoji };
-    }
-  }
-  return { kind: 'text', glyph: letter };
+/**
+ * Эмодзи-глиф по букве: первая запись LETTER_WORDS с непустым эмодзи.
+ * Ничего нет — сама буква (глиф-текст).
+ */
+export function getBurstGlyph(letter: string): string {
+  const entries = LETTER_WORDS[letter];
+  const emoji = entries?.find((e) => e.emoji.trim() !== '')?.emoji;
+  return emoji ?? letter;
 }
 
 // ─────────────────────────────────────────────────────────
-// Константы взрыва (волна v2, решения Q7)
+// Константы взрыва (v2/Q7; v3 блок B — крупный праздничный размер)
 // ─────────────────────────────────────────────────────────
 
 /** Частиц в одном взрыве */
@@ -72,6 +49,8 @@ export const BURST_MS = 1200;
 /** Статичный показ при reduceMotion: буква 400 мс, бомба 300 мс */
 export const BURST_STATIC_MS = 400;
 export const BURST_BOMB_STATIC_MS = 300;
+/** Минимальный размер эмодзи на экране (праздничный эффект, не мелкая рябь) */
+export const BURST_MIN_GLYPH_PX = 32;
 
 /** Сколько держать взрыв на экране (родитель снимает по этому таймеру) */
 export function burstLifetimeMs(letter: string, reduceMotion: boolean): number {

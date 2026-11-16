@@ -6,35 +6,29 @@ import {
   getBurstGlyph,
 } from './snakeBurstEmoji';
 
-describe('getBurstGlyph (волна v2, блок F)', () => {
-  it('«К» берёт первый вариант слова из LETTER_VARIANTS — картинка', () => {
-    const glyph = getBurstGlyph('К');
-    expect(glyph.kind).toBe('image'); // Корова — webp в LETTER_VARIANTS
-  });
-
-  it('«Ы» — строковый эмодзи из данных (🧀), не картинка', () => {
-    const glyph = getBurstGlyph('Ы');
-    expect(glyph).toEqual({ kind: 'text', glyph: '🧀' });
-  });
-
-  it('бомба 💣 не из алфавита — фолбэк: сам символ', () => {
-    expect(getBurstGlyph('💣')).toEqual({ kind: 'text', glyph: '💣' });
-  });
-
-  it('буква без вариантов в данных — фолбэк: сама буква (Q8)', () => {
-    expect(getBurstGlyph('Z')).toEqual({ kind: 'text', glyph: 'Z' });
-  });
-
-  it('все 33 буквы алфавита дают валидный глиф (строка или число/uri)', () => {
+describe('getBurstGlyph v3 (блок B: только эмодзи, без webp)', () => {
+  it('для всех 33 букв алфавита есть эмодзи-глиф из LETTER_WORDS', () => {
     const letters = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'.split('');
     for (const l of letters) {
       const glyph = getBurstGlyph(l);
-      if (glyph.kind === 'text') {
-        expect(glyph.glyph.length).toBeGreaterThan(0);
-      } else {
-        expect(typeof glyph.source === 'number' || typeof glyph.source === 'string').toBe(true);
-      }
+      expect(glyph.length).toBeGreaterThan(0);
+      // Это НЕ сама буква (эмодзи есть у всех) и не webp
+      expect(glyph).not.toBe(l);
     }
+  });
+
+  it('«К» даёт эмодзи (не «К», не картинку)', () => {
+    expect(getBurstGlyph('К')).not.toBe('К');
+    // В эмодзи-глифе нет путей ассетов
+    expect(getBurstGlyph('К')).not.toMatch(/assets|\.webp/);
+  });
+
+  it('бомба 💣 не в алфавите — фолбэк: сам символ', () => {
+    expect(getBurstGlyph('💣')).toBe('💣');
+  });
+
+  it('буква вне данных — фолбэк: сама буква (Q8)', () => {
+    expect(getBurstGlyph('Z')).toBe('Z');
   });
 });
 
@@ -63,7 +57,7 @@ describe('buildBurstParticles (Q7)', () => {
     expect(buildBurstParticles(10, 100, seeded())).toEqual(buildBurstParticles(10, 100, seeded()));
   });
 
-  it('константы разлёта и времени зафиксированы (Q7)', () => {
+  it('константы разлёта и времени зафиксированы (Q7 + v3: глиф ≥ 32 px)', () => {
     expect(BURST_SPREAD_FACTOR).toBe(0.35);
     expect(burstLifetimeMs('К', false)).toBe(1200);
     expect(burstLifetimeMs('К', true)).toBe(400);

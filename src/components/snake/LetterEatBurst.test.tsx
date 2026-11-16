@@ -3,9 +3,9 @@ import { create, type ReactTestRenderer } from 'react-test-renderer';
 import LetterEatBurst from './LetterEatBurst';
 
 /**
- * Волна v2 (F): смоук-тесты взрыва. Полёт частиц покрыт чистыми функциями
- * в snakeBurstEmoji.test.ts; здесь — статичная ветка reduceMotion
- * (без Reanimated-хуков) и поведение «глиф бомбы — символ 💣».
+ * Волна v3 (блок B): смоук-тесты взрыва. Полёт частиц покрыт чистыми
+ * функциями в snakeBurstEmoji.test.ts; здесь — статичная ветка reduceMotion,
+ * «только Text (эмодзи), никаких Image» и минимальный размер глифа.
  *
  * Reanimated в jest мокается минимально: в репо нет его jest-setup,
  * нативный модуль worklets в node-окружении не поднимается. Статичная
@@ -33,7 +33,7 @@ jest.mock('react-native-reanimated', () => {
 
 const ORIGIN = { x: 120, y: 90 };
 
-describe('LetterEatBurst — статичная ветка (reduceMotion)', () => {
+describe('LetterEatBurst v3 — только эмодзи, без webp', () => {
   let renderer: ReactTestRenderer | null = null;
 
   afterEach(() => {
@@ -43,34 +43,49 @@ describe('LetterEatBurst — статичная ветка (reduceMotion)', () =
     }
   });
 
-  it('буква «К» — статичный глиф-картинка, НЕ фолбэк на букву', () => {
+  it('«К» — эмодзи-Text (НЕ <Image>, НЕ фолбэк-буква)', () => {
     act(() => {
       renderer = create(
         <LetterEatBurst origin={ORIGIN} letter="К" boardSize={480} cell={40} reduceMotion />,
       );
     });
-    // Картинка-глиф присутствует (в jest ассет — {testUri})
+    // Ни одного Image в дереве (webp больше не рисуется)
     const images = renderer!.root.findAll(
       (node) => node.props.source !== undefined && node.props.source !== null,
     );
-    expect(images.length).toBeGreaterThan(0);
-    // Фолбэк-текст «К» НЕ отрисован (вариант-картинка выиграл)
-    const letterTexts = renderer!.root.findAll(
-      (node) => typeof node.props.children === 'string' && node.props.children === 'К',
+    expect(images.length).toBe(0);
+    // Глиф — эмодзи-строка из LETTER_WORDS (не буква «К»)
+    const texts = renderer!.root.findAll(
+      (node) => typeof node.props.children === 'string' && node.props.children !== '',
     );
-    expect(letterTexts.length).toBe(0);
+    const glyphs = texts.map((n) => n.props.children);
+    expect(glyphs).not.toContain('К');
+    expect(glyphs.length).toBeGreaterThan(0);
   });
 
-  it('бомба «💣» — статичный глиф 💣 на 300 мс (ветка reduceMotion)', () => {
+  it('глиф крупный: fontSize ≥ 32 px', () => {
+    act(() => {
+      renderer = create(
+        <LetterEatBurst origin={ORIGIN} letter="К" boardSize={480} cell={28} reduceMotion />,
+      );
+    });
+    const texts = renderer!.root.findAll(
+      (node) => typeof node.props.style?.fontSize === 'number',
+    );
+    expect(texts.length).toBeGreaterThan(0);
+    for (const t of texts) {
+      expect(t.props.style.fontSize).toBeGreaterThanOrEqual(32);
+    }
+  });
+
+  it('бомба «💣» — статичный глиф 💣 (фолбэк) на 300 мс', () => {
     act(() => {
       renderer = create(
         <LetterEatBurst origin={ORIGIN} letter="💣" boardSize={480} cell={40} reduceMotion />,
       );
     });
-    // Фолбэк-механизм отдал сам символ 💣 (не картинку)
     const bombText = renderer!.root.findByProps({ children: '💣' });
     expect(bombText).toBeTruthy();
-    expect(typeof bombText.props.style.fontSize).toBe('number');
   });
 
   it('слой не блокирует ввод (pointerEvents="none")', () => {

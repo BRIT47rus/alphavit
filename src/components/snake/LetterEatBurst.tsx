@@ -1,6 +1,5 @@
 import { useEffect, useMemo } from 'react';
 import { Text, View } from 'react-native';
-import { Image } from 'expo-image';
 import Animated, {
   Easing,
   interpolate,
@@ -11,38 +10,29 @@ import Animated, {
 } from 'react-native-reanimated';
 import {
   buildBurstParticles,
+  BURST_MIN_GLYPH_PX,
   BURST_MS,
   BURST_PARTICLE_COUNT,
   BURST_SPREAD_FACTOR,
   getBurstGlyph,
-  type BurstGlyph,
   type BurstParticle,
 } from '../../utils/snakeBurstEmoji';
 import type { PixelPoint } from '../../utils/snakeEngine';
 
 /**
- * Волна v2 (F): эмодзи-взрыв при поедании буквы (и при взрыве бомбы 💣 —
- * тем же компонентом, глиф приходит фолбэком). Частицы разлетаются веером
- * из точки поедания, гаснут к концу полёта; слой pointerEvents="none" —
- * тап/свайп сквозь частицы не блокируется. Рендерится ВНУТРИ холста —
- * overflow hidden обрезает вылет за край (принято решением волны).
- * При reduceMotion — статичный глиф без полёта (снимает родитель).
+ * Волна v3 (блок B): эмодзи-взрыв при поедании буквы (и при взрыве бомбы 💣 —
+ * тем же компонентом, глиф приходит фолбэком). ТОЛЬКО эмодзи-Text — webp из
+ * LETTER_VARIANTS больше не рисуется (Q3). Частицы разлетаются веером из
+ * точки поедания, гаснут к концу полёта; слой pointerEvents="none" — тап/свайп
+ * сквозь частицы не блокируется.
+ *
+ * Рендерится на УРОВНЕ ЭКРАНА (root, поверх холста) — взрыв больше не
+ * обрезается overflow:hidden поля (фикс из отчёта v2 §4); координаты origin
+ * переводятся в координаты корня родителем (triggerBurst в snake.tsx).
+ *
+ * Размер глифа ≥ 32 px и растёт с клеткой — праздничный эффект, не мелкая
+ * рябь. При reduceMotion — статичный эмодзи без полёта (снимает родитель).
  */
-
-/** Глиф частицы: картинка из LETTER_VARIANTS или эмодзи/буква через Text */
-function BurstGlyphView({ glyph, size }: { glyph: BurstGlyph; size: number }) {
-  if (glyph.kind === 'image') {
-    return (
-      <Image
-        source={glyph.source}
-        contentFit="contain"
-        transition={0}
-        style={{ width: size, height: size }}
-      />
-    );
-  }
-  return <Text style={{ fontSize: size * 0.85, lineHeight: size }}>{glyph.glyph}</Text>;
-}
 
 /** Одна частица: tween от центра наружу с затуханием */
 function BurstParticleView({
@@ -51,7 +41,7 @@ function BurstParticleView({
   size,
 }: {
   particle: BurstParticle;
-  glyph: BurstGlyph;
+  glyph: string;
   size: number;
 }) {
   const progress = useSharedValue(0);
@@ -78,7 +68,7 @@ function BurstParticleView({
 
   return (
     <Animated.View pointerEvents="none" style={style}>
-      <BurstGlyphView glyph={glyph} size={size} />
+      <Text style={{ fontSize: size, lineHeight: size }}>{glyph}</Text>
     </Animated.View>
   );
 }
@@ -90,11 +80,11 @@ export default function LetterEatBurst({
   cell,
   reduceMotion,
 }: {
-  /** Центр поедания в координатах холста (пиксели) */
+  /** Центр поедания в координатах КОРНЯ экрана (пиксели) */
   origin: PixelPoint;
   /** Съеденная буква (или «💣» для взрыва бомбы) */
   letter: string;
-  /** Сторона холста — от неё считается радиус разлёта */
+  /** Сторона поля — от неё считается радиус разлёта */
   boardSize: number;
   /** Размер клетки — от него размер глифа частицы */
   cell: number;
@@ -105,26 +95,27 @@ export default function LetterEatBurst({
     () => buildBurstParticles(BURST_PARTICLE_COUNT, boardSize * BURST_SPREAD_FACTOR),
     [boardSize],
   );
-  const glyphSize = cell * 0.9;
+  // Крупный праздничный глиф: ≥ 32 px, растёт с клеткой поля
+  const glyphSize = Math.max(BURST_MIN_GLYPH_PX, Math.round(cell * 1.05));
 
-  // «Уменьшить движение»: статичный глиф на месте поедания, без полёта.
+  const box: { position: 'absolute'; left: number; top: number; width: number; height: number } = {
+    position: 'absolute',
+    left: origin.x - glyphSize / 2,
+    top: origin.y - glyphSize / 2,
+    width: glyphSize,
+    height: glyphSize,
+  };
+
+  // «Уменьшить движение»: статичный эмодзи на месте поедания, без полёта.
   // Снимает родитель (burstLifetimeMs: 400 мс буква / 300 мс бомба).
   if (reduceMotion) {
     return (
       <View
         pointerEvents="none"
         accessibilityLabel={`Взрыв ${letter}`}
-        style={{
-          position: 'absolute',
-          left: origin.x - glyphSize / 2,
-          top: origin.y - glyphSize / 2,
-          width: glyphSize,
-          height: glyphSize,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
+        style={[box, { alignItems: 'center', justifyContent: 'center' }]}
       >
-        <BurstGlyphView glyph={glyph} size={glyphSize} />
+        <Text style={{ fontSize: glyphSize, lineHeight: glyphSize }}>{glyph}</Text>
       </View>
     );
   }
@@ -133,15 +124,7 @@ export default function LetterEatBurst({
     <View
       pointerEvents="none"
       accessibilityLabel={`Взрыв ${letter}`}
-      style={{
-        position: 'absolute',
-        left: origin.x - glyphSize / 2,
-        top: origin.y - glyphSize / 2,
-        width: glyphSize,
-        height: glyphSize,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
+      style={[box, { alignItems: 'center', justifyContent: 'center' }]}
     >
       {particles.map((p, i) => (
         <BurstParticleView key={i} particle={p} glyph={glyph} size={glyphSize} />
