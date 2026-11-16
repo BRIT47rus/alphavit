@@ -124,12 +124,51 @@ const RAW_SPOT_OBJECTS: Omit<SpotObject, 'id' | 'letter' | 'image'>[] = [
   { emoji: '⚽', word: 'МЯЧ', scene: 'sea' },
 ];
 
+/**
+ * Собственные картинки spot-it из assets/images/words (волна 2026-11-13).
+ * Новые webp, которых нет в LETTER_VARIANTS: часть пришла из missing-letter,
+ * часть нарисована только для spot-it. Карта приоритетнее findWordImage —
+ * так LETTER_VARIANTS не расширяется (study/snake/zaitsev и др. не меняются).
+ * Ключ — слово из SPOT_OBJECTS в UPPER CASE; нет файла (КИТ, ПАРУСНИК, ФЛАГ,
+ * МОЛОКО) — эмодзи-фолбэк через image === null.
+ */
+const SPOT_WORD_IMAGES: Partial<Record<string, WordImage>> = {
+  // Ферма / город / космос / лес / море
+  КУРИЦА: require('../../assets/images/words/kurica.webp'),
+  УТКА: require('../../assets/images/words/utka.webp'),
+  КОЗА: require('../../assets/images/words/koza.webp'),
+  КРОЛИК: require('../../assets/images/words/krolik.webp'),
+  СВИНКА: require('../../assets/images/words/svinka.webp'),
+  СЫР: require('../../assets/images/words/syr.webp'),
+  МАШИНА: require('../../assets/images/words/mashina.webp'),
+  АВТОБУС: require('../../assets/images/words/avtobus.webp'),
+  ПОЕЗД: require('../../assets/images/words/poezd.webp'),
+  ТЕЛЕФОН: require('../../assets/images/words/telefon.webp'),
+  РОБОТ: require('../../assets/images/words/robot.webp'),
+  ОКНО: require('../../assets/images/words/okno.webp'),
+  ДВЕРЬ: require('../../assets/images/words/dver.webp'),
+  СТУЛ: require('../../assets/images/words/stul.webp'),
+  КРОВАТЬ: require('../../assets/images/words/krovat.webp'),
+  ЗВЕЗДА: require('../../assets/images/words/zvezda.webp'),
+  ЛУНА: require('../../assets/images/words/luna.webp'),
+  СОЛНЦЕ: require('../../assets/images/words/solnce.webp'),
+  РАДУГА: require('../../assets/images/words/raduga.webp'),
+  МЯЧ: require('../../assets/images/words/myach.webp'),
+  ЛИСА: require('../../assets/images/words/lisa.webp'),
+  БЕЛКА: require('../../assets/images/words/belka.webp'),
+  ЯГОДА: require('../../assets/images/words/yagoda.webp'),
+  ПТИЦА: require('../../assets/images/words/ptica.webp'),
+  МОРЕ: require('../../assets/images/words/more.webp'),
+  ВОДА: require('../../assets/images/words/voda.webp'),
+};
+
 export const SPOT_OBJECTS: SpotObject[] = RAW_SPOT_OBJECTS.map((o) => ({
   ...o,
   id: `${o.scene}-${o.word.toLowerCase()}`,
   letter: o.word[0].toUpperCase(),
-  // Картинка ищется один раз на модуль, не на каждый рендер.
-  image: findWordImage(o.word),
+  // Картинка ищется один раз на модуль, не на каждый рендер:
+  // сначала собственная карта новых webp, затем LETTER_VARIANTS.
+  image: SPOT_WORD_IMAGES[o.word] ?? findWordImage(o.word),
 }));
 
 /** Все уникальные слова игры — для прогрева маршрута. */
