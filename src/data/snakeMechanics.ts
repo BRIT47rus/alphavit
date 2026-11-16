@@ -1,7 +1,12 @@
 import { APP_THEME } from '../utils/theme';
 import type { SoundName } from '../utils/sounds';
-import { randomFreeCell, type Point } from '../utils/snakeEngine';
-import type { EventCubeKind, ObstacleType, WordLevel } from '../utils/snakeEngine';
+import {
+  randomFreeCell,
+  type EventCubeKind,
+  type ObstacleType,
+  type Point,
+  type WordLevel,
+} from '../utils/snakeEngine';
 import type { SnakeWeatherKey } from './snakeWeather';
 
 /**

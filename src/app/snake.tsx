@@ -31,6 +31,8 @@ import { SnakeSegment, TrailDot } from '../components/snake/SnakeSegment';
 import BackgroundFx from '../components/snake/BackgroundFx';
 import { CatSprite, EventCubeSprite, ObstacleSprite } from '../components/snake/BoardSprites';
 import { BombSprite, MagicOrb, StarBonus } from '../components/snake/BonusSprites';
+import LetterEatBurst from '../components/snake/LetterEatBurst';
+import { burstLifetimeMs } from '../utils/snakeBurstEmoji';
 import { PortalSprite } from '../components/snake/PortalSprite';
 import { HeartFly, TargetLetter } from '../components/snake/TargetLetter';
 import { EatSpark, SplashEffect } from '../components/snake/SparkFx';
@@ -392,6 +394,10 @@ export default function SnakeScreen() {
   // Волна v2 (E): бомба 💣 — максимум одна на поле (ref — для тика без стейта)
   const [bombPos, setBombPos] = useState<Point | null>(null);
   const bombRef = useRef<Point | null>(null);
+  // Волна v2 (F): эмодзи-взрывы — максимум 2 одновременно (slice оставляет
+  // новейший + текущий), каждый снимается по burstLifetimeMs
+  const [bursts, setBursts] = useState<{ id: number; origin: PixelPoint; letter: string }[]>([]);
+  const burstIdRef = useRef(0);
   const [wordLevel, setWordLevel] = useState<WordLevel>(1); // 3.1: уровень слов
   const [skin, setSkin] = useState<Skin>('classic'); // 3.2: скин змейки
   // Погода (этап погод): замена ночей/сезонов — один стейт + зеркала/фейды
@@ -948,6 +954,21 @@ export default function SnakeScreen() {
   // циклическое замыкание useCallback
   const startRoundRef = useRef<() => void>(() => {});
 
+  // ─── Волна v2 (F): эмодзи-взрыв в точке поедания ──────
+  // Максимум 2 одновременно: slice(-1) оставляет новейший из старых.
+  const triggerBurst = useCallback(
+    (origin: PixelPoint, letter: string) => {
+      burstIdRef.current += 1;
+      const id = burstIdRef.current;
+      setBursts((arr) => [...arr.slice(-1), { id, origin, letter }]);
+      schedule(
+        () => setBursts((arr) => arr.filter((b) => b.id !== id)),
+        burstLifetimeMs(letter, reduceMotion),
+      );
+    },
+    [reduceMotion, schedule],
+  );
+
   // ─── Съедание буквы ────────────────────────────────────
   const handleEat = useCallback(
     (pos: Point) => {
@@ -1000,6 +1021,9 @@ export default function SnakeScreen() {
         schedule(() => setSpark((s) => (s && s.id === id ? null : s)), SPARK_MS);
       }
 
+      // Волна v2 (F): эмодзи-взрыв по съеденной букве
+      triggerBurst(cellCenter(pos, cellSize), w.word[next - 1]);
+
       const token = roundTokenRef.current;
 
       if (next >= w.word.length) {
@@ -1025,7 +1049,7 @@ export default function SnakeScreen() {
         );
       }
     },
-    [reduceMotion, schedule, handleWordComplete, spawnLetter, cellSize, reportMissingVoice],
+    [reduceMotion, schedule, handleWordComplete, spawnLetter, cellSize, reportMissingVoice, triggerBurst],
   );
 
   // ─── Волна v2 (E): съели бомбу 💣 ──────────────────────
@@ -1089,6 +1113,7 @@ export default function SnakeScreen() {
       setShowCard(false);
       setBonusModal(null); // модалки наград не переживают смену раунда (1.5/3.1)
       setSpark(null);
+      setBursts([]); // Волна v2 (F): взрывы не переживают смену раунда
       setTrails([]); // 2.1: старый след не переживает смену раунда
       setHearts([]); // 5.1: старые сердечки — тоже
       catWarnedRef.current = false; // 3.3: «Кот близко!» — раз за раунд
@@ -2072,6 +2097,8 @@ export default function SnakeScreen() {
         setBombPos(null);
         breakStreak(); // бомба — как препятствие: серия 🔥 не выживает
         playSfx('explosion');
+        // Волна v2 (F): взрыв 💣 (глиф придёт фолбэком — «💣» не в алфавите)
+        triggerBurst(cellCenter(bomb, cellSize), '💣');
         if (!reduceMotion) {
           sparkIdRef.current += 1;
           const sId = sparkIdRef.current;
@@ -2090,8 +2117,8 @@ export default function SnakeScreen() {
       // Следующий шаг наберётся аккумулятором кадров в useFrameCallback —
       // длительность шага уже записана выше (tickDurationSV)
     },
-    [currentSpeed, GRID, handleEat, handleBombEat, reduceMotion, schedule, freezeFromCat,
-     segmentTargets, tweenDuration, tickDurationSV, tickAccum, animateWeather,
+    [currentSpeed, GRID, handleEat, handleBombEat, triggerBurst, reduceMotion, schedule,
+     freezeFromCat, segmentTargets, tweenDuration, tickDurationSV, tickAccum, animateWeather,
      breakStreak, freezeSticky, spawnLetter, boardSize, cellSize, headAngleShared,
      tickEnabled, reportMissingVoice],
   );
@@ -2945,6 +2972,19 @@ export default function SnakeScreen() {
                 <SplashEffect cell={cellSize} chars={SPLASH_CHARS[splash.type]} />
               </View>
             )}
+
+            {/* Волна v2 (F): эмодзи-взрывы поедания — максимум 2 одновременно;
+                рендер внутри холста, вылет за край обрезает overflow hidden */}
+            {bursts.map((b) => (
+              <LetterEatBurst
+                key={b.id}
+                origin={b.origin}
+                letter={b.letter}
+                boardSize={boardSize}
+                cell={cellSize}
+                reduceMotion={reduceMotion}
+              />
+            ))}
 
             {/* Подсказка-стрелка (через 10 с бездействия) — правка B:
                 from = голова в пикселях, to = центр клетки буквы */}
