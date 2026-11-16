@@ -38,6 +38,13 @@ type OptionProps = {
  * Один пункт фильтра: пружинка нажатия (Reanimated, damping 14 / stiffness 320).
  * Фокус с клавиатуры на web подсвечивает глобальное правило `:focus-visible`
  * из `+html.tsx` (обводка accentBlue).
+ *
+ * ВАЖНО (фикс волны 2, 2026-11-16): onLayout висит на Reanimated.View-обёртке —
+ * ПРЯМОМ ребёнке track. Раньше (волна 1) замер стоял на TouchableOpacity ВНУТРИ
+ * обёртки, и layout.x был относителен обёртке (≈0 у каждого сегмента) —
+ * подложка всегда уезжала на «Все». Обёртка и кнопка заполняют друг друга,
+ * поэтому её замер = геометрии кнопки в track (как до рефакторинга).
+ * Свой transform (scale при нажатии) на layout не влияет.
  */
 function FilterOption({ emoji, label, active, hideEmoji, compact, onPress, onOptionLayout }: OptionProps) {
   const scale = useSharedValue(1);
@@ -50,12 +57,14 @@ function FilterOption({ emoji, label, active, hideEmoji, compact, onPress, onOpt
   }, [scale]);
 
   return (
-    <Reanimated.View style={pressStyle}>
+    <Reanimated.View
+      style={pressStyle}
+      onLayout={(e) => {
+        const { x, width } = e.nativeEvent.layout;
+        onOptionLayout(x, width);
+      }}
+    >
       <TouchableOpacity
-        onLayout={(e) => {
-          const { x, width } = e.nativeEvent.layout;
-          onOptionLayout(x, width);
-        }}
         onPress={onPress}
         onPressIn={pressIn}
         onPressOut={pressOut}
@@ -83,12 +92,20 @@ export default function FilterBar({ value, onChange, paddingH, reduceMotion }: P
   );
   const pillX = useRef(new Animated.Value(0)).current;
   const pillW = useRef(new Animated.Value(0)).current;
+  const pillScale = useRef(new Animated.Value(1)).current;
+  // Первый замер выбранного сегмента — ставим подложку мгновенно (без слайда
+  // из x=0 при монтировании); «поп» тоже только со второго переключения.
+  const placedRef = useRef<FilterKey | null>(null);
 
   useEffect(() => {
     const target = layouts[value];
-    if (!target) return;
-    const duration = reduceMotion ? 0 : 260;
-    Animated.parallel([
+    // Не анимируем, пока измерения сегмента не готовы (ширина 0 — сегмент ещё
+    // не отlayoutился, например сразу после смены hideEmoji/ориентации).
+    if (!target || target.width <= 0) return;
+    const first = placedRef.current === null;
+    placedRef.current = value;
+    const duration = reduceMotion || first ? 0 : 240;
+    const animations = [
       Animated.timing(pillX, {
         toValue: target.x,
         duration,
@@ -101,13 +118,28 @@ export default function FilterBar({ value, onChange, paddingH, reduceMotion }: P
         easing: Easing.out(Easing.cubic),
         useNativeDriver: false,
       }),
-    ]).start();
-  }, [value, layouts, pillX, pillW, reduceMotion]);
+    ];
+    // «Поп» подложки при переключении (волна 2): 1 → 1.04 → 1 за 220 мс,
+    // не на первой установке (иначе дёргается при монтировании) и не при
+    // «Уменьшить движение».
+    if (!first && !reduceMotion) {
+      animations.push(
+        Animated.sequence([
+          Animated.timing(pillScale, { toValue: 1.04, duration: 110, useNativeDriver: true }),
+          Animated.timing(pillScale, { toValue: 1, duration: 110, useNativeDriver: true }),
+        ]),
+      );
+    }
+    Animated.parallel(animations).start();
+  }, [value, layouts, pillX, pillW, pillScale, reduceMotion]);
 
   return (
     <View style={[styles.container, { paddingHorizontal: paddingH }]}>
       <View style={styles.track}>
-        <Animated.View pointerEvents="none" style={[styles.pill, { left: pillX, width: pillW }]} />
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.pill, { left: pillX, width: pillW, transform: [{ scale: pillScale }] }]}
+        />
         {OPTIONS.map((f) => {
           const active = value === f.key;
           return (
