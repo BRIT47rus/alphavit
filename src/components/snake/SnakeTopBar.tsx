@@ -36,17 +36,22 @@ export default function SnakeTopBar({
   const topBarPadTop = r.s(r.isSmall || r.isMobilePhone ? 6 : 10);
   const topBarBtnH = r.s(r.isSmall ? 44 : 52);
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
-  const bellyFontSize = r.s(r.isSmall ? 16 : 22);
+    // Портрет телефона: левая и правая зоны — по содержимому, центр («живот») — остаток.
+  // Иначе правая зона (кнопки + музыка ~140 px) заезжает на центр и счётчик лезет на «Начать заново».
+  const portraitPhone = r.isMobilePhone && r.height > r.width;
+  const portraitZone = portraitPhone ? { flex: 0 } : undefined;
+  const portraitCenter = portraitPhone ? { flex: 1, minWidth: 0, overflow: 'hidden' as const } : undefined;
+  const bellyFontSize = r.s(r.isSmall || portraitPhone ? 16 : 22);
 
   return (
     <View style={[styles.headerTopBar, { height: topBarH, paddingTop: topBarPadTop, paddingBottom: r.s(6), paddingHorizontal: r.isSmall ? 8 : r.padding }]}>
       {/* Левая зона */}
-      <View style={[styles.headerZone, styles.headerZoneLeft]}>
+      <View style={[styles.headerZone, styles.headerZoneLeft, portraitZone]}>
         <BackButton />
       </View>
 
       {/* Центр — прогресс слова БЕЗ текста: [🐱] [К][О][_ 2/3 */}
-      <View style={[styles.headerZone, styles.headerZoneCenter]}>
+      <View style={[styles.headerZone, styles.headerZoneCenter, portraitCenter]}>
         <View style={styles.belly}>
           <Text
             numberOfLines={1}
@@ -88,7 +93,7 @@ export default function SnakeTopBar({
       </View>
 
       {/* Правая зона — кнопки раунда + музыка */}
-      <View style={[styles.headerZone, styles.headerZoneRight]}>
+      <View style={[styles.headerZone, styles.headerZoneRight, portraitZone]}>
         <SnakeHeaderButtons onShuffle={onShuffle} onSkip={onSkip} disabled={buttonsDisabled} />
         <MusicButton />
       </View>
