@@ -71,4 +71,13 @@ describe('build-sentence: шапка без счётчиков (страж)', ()
     expect(src).toMatch(/accessibilityLabel="Подсказка"/);
     expect(src).toMatch(/accessibilityLabel="Другое предложение"/);
   });
+
+  it('воздух шапки: paddingTop/Bottom в полосе, высота = паддинги + кнопка (блок B)', () => {
+    // паттерн memory/game v2: полоса больше не начинается с y=0
+    expect(src).toMatch(/const topBarPadTop = r\.s\(isPhone \? 6 : 10\)/);
+    expect(src).toMatch(/paddingTop: topBarPadTop/);
+    expect(src).toMatch(/paddingBottom: r\.s\(6\)/);
+    // самая высокая кнопка шапки (🔄 48/52 raw) вмещается в полосу
+    expect(src).toMatch(/topBarBtnH = Math\.max\(r\.s\(r\.isSmall \? 44 : 52\), hintBtnSize, skipSize\)/);
+  });
 });

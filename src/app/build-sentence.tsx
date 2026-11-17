@@ -732,9 +732,20 @@ export default function BuildSentenceScreen() {
 
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
-  const topBarH = r.s(r.isSmall ? 44 : 52);
   const bannerHeight = r.isWeb && !r.isMobilePhone ? 56 : 0;
+  // Кнопки шапки: «💡» 44, «🔄» 48/52 — сырые (не масштабируются r.s),
+  // поэтому на телефоне (r.s(44)=37) они были ВЫШЕ полосы шапки.
   const hintBtnSize = 44;
+  const skipSize = r.isSmall ? 48 : 52;
+
+  // Воздух шапки (волна 2026-11-16, паттерн memory/game v2): полоса высотой
+  // 44/52 начиналась с y=0 без паддингов, а кнопки заполняли её целиком —
+  // «прилепали» к верхнему краю экрана (на телефоне 💡/🔄 ещё и вылезали
+  // за полосу 37 px). Теперь воздух сверху и снизу, кнопки центрированы.
+  const isPhone = r.isSmall || r.isMobilePhone;
+  const topBarPadTop = r.s(isPhone ? 6 : 10);
+  const topBarBtnH = Math.max(r.s(r.isSmall ? 44 : 52), hintBtnSize, skipSize);
+  const topBarH = topBarPadTop + topBarBtnH + r.s(6);
 
   const availW = r.width - paddingH * 2;
   const slotMargin = 5;
@@ -773,7 +784,6 @@ export default function BuildSentenceScreen() {
     Math.min(r.s(r.isSmall ? 52 : r.isTablet ? 96 : 72), Math.floor(emojiAvailH / 1.15)),
   );
   const cardFont = r.s(r.isSmall ? 15 : r.isTablet ? 24 : 20);
-  const skipSize = r.isSmall ? 48 : 52;
   const mascotSize = r.s(r.isSmall ? 40 : 56);
   const mascotBottom = (r.isSmall ? 16 : 24) + buttonH + bannerHeight;
   const sideBtnMinWidth = r.s(r.isTablet || r.isWeb ? 150 : 112);
@@ -806,7 +816,17 @@ export default function BuildSentenceScreen() {
             Счётчики (сессия/рекорд/звёзды) и бейдж серии удалены
             (волна 2026-11-16): данные продолжают писаться в AsyncStorage,
             UI их больше не показывает. Название по центру — место счётчиков. */}
-        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+        <View
+          style={[
+            styles.topBar,
+            {
+              height: topBarH,
+              paddingTop: topBarPadTop,
+              paddingBottom: r.s(6),
+              paddingHorizontal: paddingH,
+            },
+          ]}
+        >
           <BackButton />
 
           <View style={styles.titleBox} pointerEvents="none">
