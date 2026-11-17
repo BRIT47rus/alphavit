@@ -74,6 +74,12 @@ export const SNAKE_STYLES = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Портрет: нижняя полоса под полем — панель событий слева, джойстик справа
+  controlStrip: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+  },
   // Панель управления справа: по высоте контента, центрирована рядом с полем
   controlPanel: {
     justifyContent: 'flex-start',
