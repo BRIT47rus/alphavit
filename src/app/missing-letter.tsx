@@ -439,7 +439,17 @@ export default function MissingLetterScreen() {
 
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
-  const topBarH = r.s(r.isSmall ? 44 : 52);
+  // Воздух сверху/снизу в шапке (волна 2026-11-16, блок C — паттерн memory и
+  // game v2): полоса шапки начиналась с y=0 без внутреннего паддинга, а
+  // BackButton/MusicButton заполняли её целиком — «прилепали» к верхнему
+  // краю экрана. Диагностика: центрирование и паддинги внутри самих кнопок
+  // в порядке (BackButton/MusicButton общие, justifyContent/alignItems
+  // 'center') — прижим был СНАРУЖИ, контейнерный. Теперь шапка выше:
+  // паддинг сверху/снизу + кнопка, иконки не касаются края.
+  const isPhone = r.isSmall || r.isMobilePhone;
+  const topBarPadTop = r.s(isPhone ? 6 : 10);
+  const topBarBtnH = r.s(r.isSmall ? 44 : 52);
+  const topBarH = topBarPadTop + topBarBtnH + r.s(6);
 
   // Размер картинки (emojiSize) и рамка — считаются ниже, после wordCharSize
   // и optionSize: для них нужны высоты всех рядов раскладки, чтобы карточка
@@ -1128,7 +1138,17 @@ export default function MissingLetterScreen() {
             пуст. Счётчики ✅/🏅/⭐ и бейдж 🔥 серии удалены — дети 2–7 лет
             их не читают; записи в AsyncStorage и логика серии (награды
             3/5/10) не тронуты */}
-        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+        <View
+          style={[
+            styles.topBar,
+            {
+              height: topBarH,
+              paddingTop: topBarPadTop,
+              paddingBottom: r.s(6),
+              paddingHorizontal: paddingH,
+            },
+          ]}
+        >
           <BackButton />
 
           <MusicButton />
