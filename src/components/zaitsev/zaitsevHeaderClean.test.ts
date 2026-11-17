@@ -60,12 +60,15 @@ describe('zaitsev-cubes: шапка без счётчиков (страж)', () 
     expect(src).toMatch(/wrongStreakRef/);
   });
 
-  it('шапка: «Назад» · название по центру (titleBox) · 💡/🔄 (headerButtons) · музыка', () => {
+  it('шапка: «Назад» · 💡/🔄/музыка справа (headerButtons), центр пуст', () => {
     expect(src).toMatch(/<BackButton \/>/);
-    expect(src).toMatch(/styles\.titleBox/);
-    expect(src).toMatch(/accessibilityRole="header"/);
     expect(src).toMatch(/styles\.headerButtons/);
     expect(src).toMatch(/<MusicButton \/>/);
+    // название из шапки удалено (решение владельца, как в build-word v3/B):
+    // ни текста, ни заголовочной роли, ни titleBox/стилей названия
+    expect(src).not.toMatch(/Кубики Зайцева/);
+    expect(src).not.toMatch(/accessibilityRole="header"/);
+    expect(src).not.toMatch(/titleBox|styles\.title\b/);
     // 💡/🔄 на месте, a11y-метки сохранены
     expect(src).toMatch(/accessibilityLabel="Подсказка — какой кубик куда"/);
     expect(src).toMatch(/accessibilityLabel="Другое слово"/);

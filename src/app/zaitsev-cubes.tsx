@@ -963,11 +963,11 @@ export default function ZaitsevCubesScreen() {
       <ScreenBackground preset="zaitsevCubes">
         <SafeAreaView style={styles.safeArea}>
           <View ref={rootRef} style={styles.rootView}>
-            {/* Шапка: назад · название по центру · 💡/🔄 · музыка.
-                Счётчики (звёзды / слов за игру / всего прочитано) удалены
-                (волна 2026-11-16, как в build-word/missing-letter): данные
-                продолжают писаться в AsyncStorage (addStars/incrementBestScore),
-                UI их больше не показывает. Название по центру — место счётчиков. */}
+            {/* Шапка: назад · 💡/🔄/музыка справа, центр пуст. Счётчики (звёзды /
+                слов за игру / всего прочитано) удалены (волна 2026-11-16),
+                название игры убрано (по решению владельца, как в build-word v3):
+                данные продолжают писаться в AsyncStorage, UI их больше не
+                показывает. */}
             <View
               style={[
                 styles.topBar,
@@ -980,16 +980,6 @@ export default function ZaitsevCubesScreen() {
               ]}
             >
               <BackButton />
-
-              <View style={styles.titleBox} pointerEvents="none">
-                <Text
-                  style={[styles.title, { fontSize: r.s(r.isSmall ? 15 : 19), maxWidth: r.s(r.isSmall ? 110 : 160) }]}
-                  numberOfLines={1}
-                  accessibilityRole="header"
-                >
-                  {r.isSmall ? 'Кубики' : 'Кубики Зайцева'}
-                </Text>
-              </View>
 
               <View style={styles.headerButtons}>
                 {/* На онбординге подсказка и смена слова спрятаны (как в mosaic) */}
@@ -1013,9 +1003,9 @@ export default function ZaitsevCubesScreen() {
                     </TouchableOpacity>
                   </>
                 )}
-              </View>
 
-              <MusicButton />
+                <MusicButton />
+              </View>
             </View>
 
             {/* Контент — только после чтения прогресса (без прыжка раскладки) */}
@@ -1341,20 +1331,8 @@ const styles = StyleSheet.create({
     ...SCREEN_STYLES.topBar,
     justifyContent: 'space-between',
   },
-  // Название игры по центру шапки: flex-блок между «Назад» и кнопками
-  // (паттерн build-word-волны 2026-11-16). «Назад» и правая группа разной
-  // ширины — центр не по центру экрана, но стабильный (высота шапки не
-  // меняется между состояниями).
-  titleBox: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-    textAlign: 'center',
-  },
+  // Название «Кубики Зайцева» удалено из шапки (по решению владельца, как в
+  // build-word v3/B): центр пуст, музыка — в правой группе с 💡/🔄.
   // Счётчики шапки удалены вместе со своими стилями и компонентом-чипом
   // (волна 2026-11-16, блок A)
   headerButtons: {
