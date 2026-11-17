@@ -229,8 +229,9 @@ export default function MissingLetterScreen() {
   // PanResponder для свайпа по эмодзи-области (задача 6) и тапа по карточке
   // (2026-11-13): касание захватываем сразу (onStartShouldSet), чтобы короткий
   // тап дошёл до onPanResponderRelease, — иначе при onStartShouldSet=false
-  // release для тапа не приходит вовсе. Кнопки 💡/⏭ внутри emojiArea —
-  // дочерние TouchableOpacity, они забирают свой тап раньше родителя.
+  // release для тапа не приходит вовсе. Кнопки 💡/⏭ раньше сидели внутри
+  // emojiArea (дочерние TouchableOpacity забирали свой тап раньше родителя) —
+  // с волны 2026-11-17 они в шапке, конфликтов с жестом больше нет.
   const swipePanResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
@@ -498,9 +499,12 @@ export default function MissingLetterScreen() {
   // На планшете/вебе остаётся один ряд из четырёх.
   const optionFlexBasis = r.isSmall ? '48%' : undefined;
 
-  // Крупные круглые кнопки подсказки/пропуска по правому краю (см. sideActions)
-  const iconBtnSize = Math.max(56, r.s(r.isSmall ? 52 : 64));
-  const iconEmojiSize = r.s(r.isSmall ? 24 : 30);
+  // Кнопки 💡/⏭ — в центре шапки (волна 2026-11-17, запрос владельца):
+  // размер как у «Назад» (BackButton 44/52) и «Музыки» — это уже topBarBtnH.
+  // Иконка — доля кнопки с lineHeight ≥ fontSize (паттерн headerRepeat
+  // game v2, без «прилипания» эмодзи к краю).
+  const headerIconSize = topBarBtnH;
+  const headerIconEmoji = Math.round(headerIconSize * 0.45);
 
   // Баннер Яндекс-рекламы — только на вебе (см. AdBanner / study.tsx)
   const bannerHeight = r.isWeb && !r.isMobilePhone ? 56 : 0;
@@ -1161,10 +1165,10 @@ export default function MissingLetterScreen() {
         />
       )}
       <SafeAreaView style={styles.safeArea}>
-        {/* Шапка (волна 2026-11-16): «Назад» слева · «Музыка» справа, центр
-            пуст. Счётчики-чипы и бейдж серии удалены — дети 2–7 лет
-            их не читают; записи в AsyncStorage и логика серии (награды
-            3/5/10) не тронуты */}
+        {/* Шапка (волна 2026-11-17): три зоны — «Назад» слева · 💡/⏭ по
+            центру (паттерн game v2 topZoneCenter) · «Музыка» справа.
+            Счётчики-чипы удалены ранее (волна 2026-11-16); записи в
+            AsyncStorage и логика серии (награды 3/5/10) не тронуты */}
         <View
           style={[
             styles.topBar,
@@ -1176,9 +1180,46 @@ export default function MissingLetterScreen() {
             },
           ]}
         >
-          <BackButton />
+          <View style={styles.topZone}>
+            <BackButton />
+          </View>
+          {/* 💡 подсказка и ⏭ пропустить — центр шапки (перенос из правого
+              края emojiArea по запросу владельца): ребёнку виднее, тап-зона
+              = размеру «Назад»/«Музыки» (≥44). Пульс бездействия 💡 (задача 7)
+              и guard'ы handleHint/handleSkip не тронуты */}
+          <View style={styles.topZoneCenter}>
+            <View style={styles.topActionsRow}>
+              <Animated.View style={{ transform: [{ scale: hintPulseAnim }] }}>
+                <TouchableOpacity
+                  style={[
+                    styles.iconButton,
+                    { width: headerIconSize, height: headerIconSize, borderRadius: SIZES.radiusRound },
+                  ]}
+                  onPress={handleHint}
+                  disabled={solved}
+                  accessibilityRole="button"
+                  accessibilityLabel="Подсказка"
+                >
+                  <Text style={{ fontSize: headerIconEmoji, lineHeight: headerIconEmoji * 1.1 }}>💡</Text>
+                </TouchableOpacity>
+              </Animated.View>
 
-          <MusicButton />
+              <TouchableOpacity
+                style={[
+                  styles.iconButton,
+                  { width: headerIconSize, height: headerIconSize, borderRadius: SIZES.radiusRound },
+                ]}
+                onPress={handleSkip}
+                accessibilityRole="button"
+                accessibilityLabel="Пропустить слово"
+              >
+                <Text style={{ fontSize: headerIconEmoji, lineHeight: headerIconEmoji * 1.1 }}>⏭️</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+          <View style={styles.topZoneRight}>
+            <MusicButton />
+          </View>
         </View>
 
         {/* Карточка с картинкой слова (свайп — пропуск; праздник — burst
@@ -1235,33 +1276,6 @@ export default function MissingLetterScreen() {
               )}
             </Animated.View>
           </Reanimated.View>
-
-          {/* Две крупные круглые кнопки у правого края по центру экрана:
-              💡 подсказка и ⏭ пропустить. Внутри emojiArea, а не на весь экран —
-              чтобы на низких телефонах не перекрывать ряд вариантов снизу.
-              pointerEvents box-none: пустая зона колонки не перехватывает тапы */}
-          <View style={[styles.sideActions, { right: r.s(10) }]} pointerEvents="box-none">
-            <Animated.View style={{ transform: [{ scale: hintPulseAnim }] }}>
-              <TouchableOpacity
-                style={[styles.iconButton, { width: iconBtnSize, height: iconBtnSize, borderRadius: SIZES.radiusRound, marginVertical: r.s(6) }]}
-                onPress={handleHint}
-                disabled={solved}
-                accessibilityRole="button"
-                accessibilityLabel="Подсказка"
-              >
-                <Text style={{ fontSize: iconEmojiSize }}>💡</Text>
-              </TouchableOpacity>
-            </Animated.View>
-
-            <TouchableOpacity
-              style={[styles.iconButton, { width: iconBtnSize, height: iconBtnSize, borderRadius: SIZES.radiusRound, marginVertical: r.s(6) }]}
-              onPress={handleSkip}
-              accessibilityRole="button"
-              accessibilityLabel="Пропустить слово"
-            >
-              <Text style={{ fontSize: iconEmojiSize }}>⏭️</Text>
-            </TouchableOpacity>
-          </View>
         </View>
 
         {/* Слово с пропуском; слева — видео-реакция кота (успех / ошибка).
@@ -1550,13 +1564,18 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
 
-  sideActions: {
-    position: 'absolute',
-    flexDirection: 'column',
-    justifyContent: 'center', // вертикальный центр правого края — «по центру справа»
-    top: 0,
-    bottom: 0,
-    zIndex: 5,
+  // Шапка: три зоны (BackButton / 💡·⏭ по центру / MusicButton) — паттерн
+  // game v2 / snake-layout-волны 2026-11-16. Высота фиксированная (topBarH).
+  topZone: { flex: 1, alignItems: 'flex-start' },
+  topZoneCenter: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  topZoneRight: { flex: 1, alignItems: 'flex-end' },
+
+  // Пара кнопок 💡/⏭ в центре шапки: ряд с зазором (тап-зона каждой ≥44 —
+  // размер кнопки = topBarBtnH 44/52)
+  topActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
 
   iconButton: {

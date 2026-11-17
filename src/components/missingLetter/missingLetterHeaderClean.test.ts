@@ -87,4 +87,17 @@ describe('missing-letter: шапка без заголовка и счётчик
     expect(src).not.toMatch(/frameGlow/);
     expect(src).not.toMatch(/hexToRgba/);
   });
+
+  it('кнопки 💡/⏭ перенесены в центр шапки (волна 2026-11-17)', () => {
+    // прежний absolute-контейнер правого края удалён вместе со стилем
+    expect(src).not.toMatch(/sideActions/);
+    expect(src).not.toMatch(/iconBtnSize|iconEmojiSize/);
+    // паттерн game v2: три зоны шапки, кнопки по центру
+    expect(src).toMatch(/topZoneCenter/);
+    expect(src).toMatch(/topActionsRow/);
+    expect(src).toMatch(/accessibilityLabel="Подсказка"/);
+    expect(src).toMatch(/accessibilityLabel="Пропустить слово"/);
+    // размер = размеру «Назад»/«Музыки» (topBarBtnH 44/52), прежние 56/64 убраны
+    expect(src).toMatch(/const headerIconSize = topBarBtnH/);
+  });
 });
