@@ -218,7 +218,14 @@ export default function ZaitsevCubesScreen() {
 
   // ─── Раскладка ─────────────────────────────────────────
   const paddingH = r.padding;
-  const topBarH = r.s(r.isSmall ? 44 : 52);
+  // Воздух в шапке (волна 2026-11-16, паттерн memory/game/missing-letter):
+  // полоса шапки начиналась с y=0 без внутреннего паддинга и равнялась
+  // высоте кнопки — «Назад»/«Музыка» заполняли её целиком и прилепали к
+  // верхнему краю. Теперь воздух сверху и снизу, кнопки центрированы.
+  const isPhone = r.isSmall || r.isMobilePhone;
+  const topBarPadTop = r.s(isPhone ? 6 : 10);
+  const topBarBtnH = r.s(r.isSmall ? 44 : 52);
+  const topBarH = topBarPadTop + topBarBtnH + r.s(6);
   const bannerHeight = r.isWeb && !r.isMobilePhone ? 56 : 0;
   const availW = Math.min(r.width - paddingH * 2, 720); // веб: контент центрирован
   const availH = r.height - topBarH - bannerHeight - SIZES.paddingSm * 2;
@@ -927,7 +934,9 @@ export default function ZaitsevCubesScreen() {
   }));
 
   // ─── Адаптивные значения шапки ─────────────────────────
-  const btnSize = r.s(r.isSmall ? 44 : 52);
+  const btnSize = topBarBtnH;
+  /** Иконки 💡/🔄: доля кнопки, lineHeight ≥ fontSize (эмодзи не «прилипает») */
+  const headerIconSize = r.s(r.isSmall ? 20 : 24);
   const canFitSide = r.width >= 360;
   const winImageSize = Math.max(96, Math.min(availW * 0.5, availH * 0.55, availH - r.s(180)));
   const mascotPose: MascotPose = celebrating
@@ -955,11 +964,21 @@ export default function ZaitsevCubesScreen() {
         <SafeAreaView style={styles.safeArea}>
           <View ref={rootRef} style={styles.rootView}>
             {/* Шапка: назад · название по центру · 💡/🔄 · музыка.
-                Счётчики ⭐/✅/🏅 удалены (волна 2026-11-16, как в build-word/
-                missing-letter): данные продолжают писаться в AsyncStorage
-                (addStars/incrementBestScore('zaitsevWords')), UI их больше не
-                показывает. Название по центру — место счётчиков. */}
-            <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+                Счётчики (звёзды / слов за игру / всего прочитано) удалены
+                (волна 2026-11-16, как в build-word/missing-letter): данные
+                продолжают писаться в AsyncStorage (addStars/incrementBestScore),
+                UI их больше не показывает. Название по центру — место счётчиков. */}
+            <View
+              style={[
+                styles.topBar,
+                {
+                  height: topBarH,
+                  paddingTop: topBarPadTop,
+                  paddingBottom: r.s(6),
+                  paddingHorizontal: paddingH,
+                },
+              ]}
+            >
               <BackButton />
 
               <View style={styles.titleBox} pointerEvents="none">
@@ -982,7 +1001,7 @@ export default function ZaitsevCubesScreen() {
                       accessibilityRole="button"
                       accessibilityLabel="Подсказка — какой кубик куда"
                     >
-                      <Text style={{ fontSize: r.s(r.isSmall ? 20 : 24) }}>💡</Text>
+                      <Text style={{ fontSize: headerIconSize, lineHeight: headerIconSize * 1.1 }}>💡</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={[styles.roundButton, { width: btnSize, height: btnSize, borderRadius: SIZES.radiusRound }]}
@@ -990,7 +1009,7 @@ export default function ZaitsevCubesScreen() {
                       accessibilityRole="button"
                       accessibilityLabel="Другое слово"
                     >
-                      <Text style={{ fontSize: r.s(r.isSmall ? 20 : 24) }}>🔄</Text>
+                      <Text style={{ fontSize: headerIconSize, lineHeight: headerIconSize * 1.1 }}>🔄</Text>
                     </TouchableOpacity>
                   </>
                 )}
@@ -1336,8 +1355,8 @@ const styles = StyleSheet.create({
     color: APP_THEME.textPrimary,
     textAlign: 'center',
   },
-  // chip / chipEmoji / chipValue / chipsRow — счётчики шапки удалены вместе
-  // с ScoreChip (волна 2026-11-16, блок A)
+  // Счётчики шапки удалены вместе со своими стилями и компонентом-чипом
+  // (волна 2026-11-16, блок A)
   headerButtons: {
     flexDirection: 'row',
     alignItems: 'center',
