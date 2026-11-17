@@ -516,7 +516,7 @@ export default function TrophiesScreen() {
                   {
                     fontSize: statBigSize,
                     marginTop: r.s(2),
-                    color: APP_THEME.accentRed,
+                    color: APP_THEME.redTextDark,
                   },
                 ]}
               >
@@ -545,7 +545,7 @@ export default function TrophiesScreen() {
                   {
                     fontSize: statBigSize,
                     marginTop: r.s(2),
-                    color: APP_THEME.accentGreen,
+                    color: APP_THEME.greenTextDark,
                   },
                 ]}
               >
@@ -718,7 +718,10 @@ export default function TrophiesScreen() {
                       styles.achievementTitle,
                       {
                         fontSize: achTitleSize,
-                        color: isUnlocked ? APP_THEME.textPrimary : APP_THEME.textSecondary,
+                        // textPrimary в обеих ветках: на surfaceMuted закрытых
+                        // карточек textSecondary давал 4.15:1 < 4.5
+                        // (ревью 2026-11-17 P2-3)
+                        color: APP_THEME.textPrimary,
                       },
                     ]}
                     numberOfLines={2}
@@ -726,7 +729,18 @@ export default function TrophiesScreen() {
                     {a.title}
                   </Text>
                   <Text
-                    style={[styles.achievementDesc, { fontSize: achDescSize, marginTop: r.s(2) }]}
+                    style={[
+                      styles.achievementDesc,
+                      {
+                        fontSize: achDescSize,
+                        marginTop: r.s(2),
+                        // Контраст (ревью 2026-11-17 P2-3): textSoft давал
+                        // 2.13:1 на surfaceMuted / 2.61:1 на белом. Открытые —
+                        // textSecondary на белом (5.13:1), закрытые —
+                        // textPrimary на surfaceMuted (7.20:1)
+                        color: isUnlocked ? APP_THEME.textSecondary : APP_THEME.textPrimary,
+                      },
+                    ]}
                     numberOfLines={2}
                   >
                     {a.description}
@@ -800,7 +814,9 @@ const styles = StyleSheet.create({
   },
   giftButtonText: {
     fontWeight: 'bold',
-    color: APP_THEME.surface,
+    // textOnAccent вместо белого: на accentPurple белый давал 3.65:1,
+    // на accentBlue (кнопка альбома) — 2.95:1 (ревью 2026-11-17 P2-2)
+    color: APP_THEME.textOnAccent,
   },
   giftButtonDone: {
     backgroundColor: APP_THEME.accentGreen,
@@ -827,7 +843,9 @@ const styles = StyleSheet.create({
   },
   statBig: {
     fontWeight: 'bold',
-    color: APP_THEME.accentGold,
+    // Тёмный золотой вместо accentGold: белый фон карточки давал 1.73:1
+    // (ревью 2026-11-17 P2-1/P2-7); теперь 5.30:1
+    color: APP_THEME.goldTextDark,
   },
   statLabel: {
     color: APP_THEME.textSecondary,
@@ -860,7 +878,8 @@ const styles = StyleSheet.create({
   },
   recordValue: {
     fontWeight: 'bold',
-    color: APP_THEME.accentGold,
+    // Тёмный золотой на белой карточке рекорда (был accentGold — 1.73:1)
+    color: APP_THEME.goldTextDark,
   },
   recordLabel: {
     color: APP_THEME.textSecondary,
@@ -898,7 +917,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   achievementDesc: {
-    color: APP_THEME.textSoft,
+    // Цвет задаётся на месте использования (открытые/закрытые карточки —
+    // разные подложки); токены — textSecondary/textPrimary
     textAlign: 'center',
   },
 

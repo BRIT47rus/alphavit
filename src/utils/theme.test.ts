@@ -28,6 +28,29 @@ describe('контраст текстовых токенов', () => {
     expect(contrastRatio(APP_THEME.textOnAccent, APP_THEME[bg])).toBeGreaterThanOrEqual(4.5);
   });
 
+  // trophies (ревью 2026-11-17, P2-1/P2-7): цифры звёзд/серии/достижений и
+  // значения рекордов играли accentGold/accentRed/accentGreen на белом —
+  // 1.73/2.78/2.01:1. Тёмные пары обязаны давать ≥4.5:1 на белой карточке.
+  it.each(['goldTextDark', 'redTextDark', 'greenTextDark'] as const)(
+    '%s читается на белом (карточки trophies)',
+    (key) => {
+      expect(contrastRatio(APP_THEME[key], APP_THEME.surface)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  // trophies (P2-2): текст кнопок «Получить»/«Открыть» — textOnAccent
+  // на accentPurple и accentBlue (белый давал 3.65/2.95:1).
+  it.each(['accentPurple', 'accentBlue'] as const)('textOnAccent читается на %s (кнопки trophies)', (bg) => {
+    expect(contrastRatio(APP_THEME.textOnAccent, APP_THEME[bg])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // trophies (P2-3): описания открытых достижений — textSecondary на белой
+  // карточке; заголовки/описания закрытых — textPrimary на surfaceMuted.
+  it('trophies: textSecondary на surface, textPrimary на surfaceMuted (достижения)', () => {
+    expect(contrastRatio(APP_THEME.textSecondary, APP_THEME.surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(APP_THEME.textPrimary, APP_THEME.surfaceMuted)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('textDark читается на золоте и оранжевом (бейджи build-word)', () => {
     expect(contrastRatio(APP_THEME.textDark, APP_THEME.goldBright)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(APP_THEME.textDark, APP_THEME.accentOrange)).toBeGreaterThanOrEqual(4.5);
