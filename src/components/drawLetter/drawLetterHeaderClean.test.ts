@@ -1,0 +1,33 @@
+/// <reference types="jest" />
+const fs = jest.requireActual<{ readFileSync: (p: string, enc: string) => string }>('fs');
+const path = jest.requireActual<{ join: (...parts: string[]) => string }>('path');
+declare const __dirname: string;
+
+/**
+ * Волна «Нарисуй букву» (draw-letter) A, 2026-11-16 — страж чистки шапки:
+ * в draw-letter.tsx нет 🏅 рекорда и ⭐ звёзд, нет state/чтений под них.
+ * Данные в AsyncStorage продолжают писаться: incrementBestScore('drawLetters')
+ * и addStars(1) за каждую вторую букву — UI больше не показывает.
+ */
+describe('draw-letter: шапка без рекорда и звёзд (страж)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'app', 'draw-letter.tsx'), 'utf8');
+
+  it('нет эмодзи 🏅 и ⭐ в разметке', () => {
+    expect(src).not.toMatch(/🏅/);
+    expect(src).not.toMatch(/⭐/);
+  });
+
+  it('мёртвый код рекорда/звёзд удалён (state, чтения, импорты)', () => {
+    expect(src).not.toMatch(/bestCount/);
+    expect(src).not.toMatch(/setBestCount/);
+    expect(src).not.toMatch(/\bstars\b/);
+    expect(src).not.toMatch(/setStars/);
+    expect(src).not.toMatch(/getStars/);
+    expect(src).not.toMatch(/getBestScores/);
+  });
+
+  it('запись в AsyncStorage сохранена (UI больше не показывает)', () => {
+    expect(src).toMatch(/incrementBestScore\('drawLetters', 1\)/);
+    expect(src).toMatch(/addStars\(1\)/);
+  });
+});

@@ -36,7 +36,7 @@ import {
   stopWordSound,
 } from '../utils/sounds';
 import { playVoiceSequence, cancelVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
-import { addStars, getStars, getBestScores, incrementBestScore } from '../utils/storage';
+import { addStars, incrementBestScore } from '../utils/storage';
 import { LETTER_VARIANTS, type LetterVariant } from '../data/alphabet';
 import { pickDrawLetter, type DrawLetter } from '../data/drawLetterData';
 import ScreenBackground from '../components/ScreenBackground';
@@ -78,8 +78,6 @@ export default function DrawLetterScreen() {
   const [completed, setCompleted] = useState(false);
   const [doneMs, setDoneMs] = useState(0);
   const [showNext, setShowNext] = useState(false);
-  const [stars, setStars] = useState(0);
-  const [bestCount, setBestCount] = useState(0);
   const [liveMsg, setLiveMsg] = useState({ n: 0, text: '' });
   // Цвет текущего штриха — для ореола за холстом (мерцает, пока ведут пальцем)
   const [ink, setInk] = useState<{ color: string; active: boolean }>({
@@ -111,8 +109,6 @@ export default function DrawLetterScreen() {
   useFocusEffect(
     useCallback(() => {
       refreshSoundSettings();
-      getStars().then(setStars);
-      getBestScores().then((b) => setBestCount(b.drawLetters ?? 0));
       schedule(() => {
         voiceRef.current = playVoiceSequence([
           { kind: 'action', key: 'narisuibukvu' },
@@ -175,13 +171,11 @@ export default function DrawLetterScreen() {
     announce(`Молодец! ${round.drawLetter.letter} — ${round.variant.word}`);
 
     (async () => {
-      // Ребаланс звёзд (2026-11-13): +1 ⭐ за каждую вторую букву (было за
+      // Ребаланс звёзд (2026-11-13): +1 звезда за каждую вторую букву (было за
       // каждую) — по накопленному рекорду, без нового состояния.
       const next = await incrementBestScore('drawLetters', 1);
-      setBestCount(next);
       if (next % 2 === 0) {
-        const total = await addStars(1);
-        setStars(total);
+        await addStars(1);
       }
     })();
   }, [haptic, round, reduceMotion, schedule, r.width, r.height]);
@@ -312,40 +306,6 @@ export default function DrawLetterScreen() {
           >
             <Text style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.textOnAccent }]}>
               ✅ {percent}%
-            </Text>
-          </View>
-
-          <View
-            style={[
-              styles.scoreBox,
-              {
-                minWidth: scoreBoxMinW,
-                paddingHorizontal: r.s(10),
-                paddingVertical: r.s(4),
-                borderRadius: r.s(12),
-                backgroundColor: APP_THEME.accentGold,
-              },
-            ]}
-          >
-            <Text style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.textDark }]}>
-              🏅 {bestCount}
-            </Text>
-          </View>
-
-          <View
-            style={[
-              styles.scoreBox,
-              {
-                minWidth: scoreBoxMinW,
-                paddingHorizontal: r.s(10),
-                paddingVertical: r.s(4),
-                borderRadius: r.s(12),
-                backgroundColor: APP_THEME.accentGreen,
-              },
-            ]}
-          >
-            <Text style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.textDark }]}>
-              ⭐ {stars}
             </Text>
           </View>
 
