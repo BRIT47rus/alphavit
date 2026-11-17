@@ -46,4 +46,12 @@ describe('trace-letter wave2: нет маскота, нет корзины (ст
     expect(skip).toBeGreaterThan(back);
     expect(music).toBeGreaterThan(skip);
   });
+
+  it('E: воздух в шапке — topBarH = padTop + кнопка + padBottom (не прилепают к краю)', () => {
+    expect(src).toMatch(/const topBarPadTop = r\.s\(/);
+    expect(src).toMatch(/const topBarBtnH = r\.s\(r\.isSmall \? 44 : 52\)/);
+    expect(src).toMatch(/const topBarH = topBarPadTop \+ topBarBtnH \+ r\.s\(6\)/);
+    expect(src).toMatch(/paddingTop: topBarPadTop/);
+    expect(src).toMatch(/paddingBottom: r\.s\(6\)/);
+  });
 });

@@ -179,7 +179,14 @@ export default function TraceLetterScreen() {
 
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
-  const topBarH = r.s(r.isSmall ? 44 : 52);
+  // Воздух в шапке (блок E волны wave2, паттерн memory / bubbles / game v2):
+  // раньше полоса была ровно высотой с кнопку (topBarH = 44/52) и «Назад»/
+  // «Музыка» прилепали к верхнему краю (y = 0, тень обрезалась). Центрирование
+  // внутри общих BackButton/MusicButton уже есть — прижим был снаружи.
+  // Теперь topBarH = padTop + кнопка + padBottom.
+  const topBarPadTop = r.s(r.isSmall || r.isMobilePhone ? 6 : 10);
+  const topBarBtnH = r.s(r.isSmall ? 44 : 52);
+  const topBarH = topBarPadTop + topBarBtnH + r.s(6);
 
   // Плотная посадка холста: зазор до соседних элементов всего 2–4px
   const TIGHT_GAP = r.s(r.isSmall ? 2 : 4);
@@ -1151,7 +1158,17 @@ export default function TraceLetterScreen() {
         {/* Шапка: «Назад» слева · пустой центр (счётчики ✅/🏅/⭐ убраны
             2026-11-16, данные продолжают писаться в AsyncStorage) · справа
             «Другое задание» + музыка. Элементы не растягиваются на всю ширину. */}
-        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+        <View
+          style={[
+            styles.topBar,
+            {
+              height: topBarH,
+              paddingTop: topBarPadTop,
+              paddingBottom: r.s(6),
+              paddingHorizontal: paddingH,
+            },
+          ]}
+        >
           <BackButton />
 
           <View style={{ flex: 1 }} />
