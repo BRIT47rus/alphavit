@@ -138,12 +138,11 @@ export default function BuildSentenceScreen() {
   /** Слово в полёте — кнопка приглушена, слот ждёт приземления */
   const [flying, setFlying] = useState<{ id: number; text: string; color: string } | null>(null);
   const [slotPulseToken, setSlotPulseToken] = useState(0);
-  const [goldenBadge, setGoldenBadge] = useState(false);
   const [mascotSad, setMascotSad] = useState(false);
   const [mascotThinking, setMascotThinking] = useState(false);
   /** Золотое ли ТЕКУЩЕЕ предложение — единое значение для placeWord и рендера:
    *  раньше считалось в двух местах по-разному, и на празднике 5-го
-   *  обводка с 🏆 пропадали, а бейдж «+2 ⭐» оставался */
+   *  «дышащая» обводка пропадала */
   const [currentIsGolden, setCurrentIsGolden] = useState(false);
 
   // Синхронное зеркало раунда: обработчики читают его, а не стейт из замыкания
@@ -194,25 +193,6 @@ export default function BuildSentenceScreen() {
   // Праздник: зелёная вспышка на весь экран
   const flashOpacity = useSharedValue(0);
   const flashStyle = useAnimatedStyle(() => ({ opacity: flashOpacity.value }));
-
-  // Бейдж «+2» золотого предложения — пружинное появление
-  const goldEnter = useSharedValue(0);
-  useEffect(() => {
-    if (!goldenBadge) {
-      goldEnter.value = 0;
-      return;
-    }
-    if (reduceMotion) {
-      goldEnter.value = 1;
-      return;
-    }
-    goldEnter.value = 0;
-    goldEnter.value = withSpring(1, { damping: 9, stiffness: 170 });
-  }, [goldenBadge, reduceMotion, goldEnter]);
-  const goldStyle = useAnimatedStyle(() => ({
-    opacity: goldEnter.value,
-    transform: [{ scale: goldEnter.value }],
-  }));
 
   // Кнопка «Далее ➡»: справа от карточки, на узком экране (< 360) — строкой ниже
   const canFitSide = r.width >= 360;
@@ -310,7 +290,6 @@ export default function BuildSentenceScreen() {
       setSlotPulseToken(0); // токен 💡 монотонный — новый слот не должен пульсировать «сам»
       setWrong({ id: 0, token: 0 });
       setFlying(null);
-      setGoldenBadge(false);
       // Золотость РАЗДАВАЕМОГО предложения: (solved + 1) — его номер
       // (после 4-й победы раздаётся 5-е, золотое)
       setCurrentIsGolden((solvedRef.current + 1) % GOLD_EVERY === 0);
@@ -431,12 +410,12 @@ export default function BuildSentenceScreen() {
         playSfx('star');
       }
 
-      // Каждое 5-е предложение — золотое: +2 ⭐ и бейдж.
-      // Значение — из state (решается в dealSentence): локальная формула
-      // расходилась с рендером на празднике 5-го предложения.
+      // Каждое 5-е предложение — золотое: «дышащая» рамка + бонус +2 в
+      // storage (placeWord ниже). Значение — из state (решается в
+      // dealSentence): локальная формула расходилась с рендером на
+      // празднике 5-го предложения.
       const isGolden = currentIsGolden;
       solvedRef.current += 1;
-      setGoldenBadge(isGolden);
 
       // «Молодец!» → пауза → предложение целиком — mp3 на отдельных каналах
       // (action/sentence), старт похвалы — по реальной длительности последнего
@@ -802,7 +781,7 @@ export default function BuildSentenceScreen() {
           : 'idle';
 
   // Золотое предложение — то же значение из state, что и в placeWord:
-  // локальная формула на празднике 5-го расходилась и прятала обводку/🏆
+  // локальная формула на празднике 5-го расходилась и прятала обводку
   const isGolden = currentIsGolden;
   // Обводка следующего слота — цветом нужного слова
   const nextCorrect =
@@ -899,13 +878,6 @@ export default function BuildSentenceScreen() {
                   cardRef.current = el;
                 }}
               />
-              {goldenBadge && (
-                <View pointerEvents="none" style={styles.goldBadgeRow}>
-                  <Reanimated.View style={[styles.goldBadge, goldStyle]}>
-                    <Text style={styles.goldBadgeText}>🏆 +2 ⭐</Text>
-                  </Reanimated.View>
-                </View>
-              )}
             </View>
 
             {celebrating && (
@@ -1101,26 +1073,6 @@ const styles = StyleSheet.create({
   sideButtonText: {
     fontWeight: 'bold',
     // Тёмный текст на accentGreen: 6.28:1 (белый давал 2.01:1)
-    color: APP_THEME.textDark,
-  },
-
-  goldBadgeRow: {
-    position: 'absolute',
-    top: -30,
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-  },
-  goldBadge: {
-    backgroundColor: APP_THEME.goldBright,
-    borderRadius: SIZES.radiusRound,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    boxShadow: [{ offsetX: 0, offsetY: 3, blurRadius: 8, color: APP_THEME.shadowGoldColor }],
-  },
-  goldBadgeText: {
-    fontWeight: 'bold',
-    fontSize: 14,
     color: APP_THEME.textDark,
   },
 

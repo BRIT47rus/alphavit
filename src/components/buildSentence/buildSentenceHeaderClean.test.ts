@@ -26,12 +26,27 @@ describe('build-sentence: шапка без счётчиков (страж)', ()
     expect(src).not.toMatch(/🔥/);
   });
 
-  it('счётчик звёзд удалён из шапки (победный бейдж «🏆 +2 ⭐» на карточке не тронут)', () => {
+  it('счётчик звёзд удалён из шапки (⭐⭐⭐ модалки не тронуты)', () => {
     // был чип `⭐ {stars}` — шаблон-интерполяция после ⭐ не встречается
     expect(src).not.toMatch(/⭐ \{/);
     expect(src).not.toMatch(/\{stars\}/);
-    // праздник золотого предложения сохранён
-    expect(src).toMatch(/🏆 \+2 ⭐/);
+  });
+
+  it('медаль и бейдж золотого предложения удалены (волна v2, блок A)', () => {
+    // в build-sentence.tsx: бейдж «🏆 +2 ⭐» над карточкой
+    expect(src).not.toMatch(/goldenBadge|goldBadge|goldEnter|goldStyle/);
+    expect(src).not.toMatch(/🏆/);
+    // в SentenceCard: CelebrateIcon kind="medal" + стиль goldTrophy + useResponsive
+    const cardSrc = fs.readFileSync(path.join(__dirname, 'SentenceCard.tsx'), 'utf8');
+    expect(cardSrc).not.toMatch(/CelebrateIcon/);
+    expect(cardSrc).not.toMatch(/kind="medal"/);
+    expect(cardSrc).not.toMatch(/goldTrophy/);
+    expect(cardSrc).not.toMatch(/useResponsive/);
+    // золотость живёт: «дышащая» рамка + бонус +2 в storage сохранены
+    expect(cardSrc).toMatch(/goldBorderOverlay/);
+    expect(cardSrc).toMatch(/golden &&/);
+    expect(src).toMatch(/currentIsGolden/);
+    expect(src).toMatch(/isGolden \? 2 : 1/);
   });
 
   it('мёртвый код счётчиков удалён (state/чтения/стили/константы/ref)', () => {

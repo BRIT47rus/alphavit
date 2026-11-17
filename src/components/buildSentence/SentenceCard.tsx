@@ -1,10 +1,11 @@
 // Карточка с эмодзи-сценой в «Собери предложение». Разнесено из
 // src/app/build-sentence.tsx (2026-11-09), поведение не изменено:
 // пружинное появление при смене предложения, победный пульс,
-// «дышащая» золотая рамка у золотого предложения, бейдж-медаль.
+// «дышащая» золотая рамка у золотого предложения.
+// (Бейдж-медаль удалён 2026-11-16 v2 по запросу владельца — как в build-word.)
 // Зависит только от пропсов.
 import React, { useEffect } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity } from 'react-native';
 import Reanimated, {
   cancelAnimation,
   interpolateColor,
@@ -17,10 +18,8 @@ import Reanimated, {
 } from 'react-native-reanimated';
 
 import AnimatedWord from '../study/AnimatedWord';
-import CelebrateIcon from '../CelebrateIcon';
 import { SIZES } from '../../utils/sharedStyles';
 import { APP_THEME } from '../../utils/theme';
-import { useResponsive } from '../../utils/responsive';
 import type { Sentence } from '../../data/buildSentences';
 import type { TouchableOpacityRef } from './types';
 
@@ -47,7 +46,6 @@ function SentenceCard({
   onPress,
   innerRef,
 }: SentenceCardProps) {
-  const r = useResponsive();
   const enter = useSharedValue(reduceMotion ? 1 : 0);
   const pulse = useSharedValue(1);
   const goldPulse = useSharedValue(0);
@@ -118,17 +116,8 @@ function SentenceCard({
         {celebrating && (
           <AnimatedWord text={sentence.text} runKey={runKey} fontSize={font} reduceMotion={reduceMotion} />
         )}
-        {/* Золотой бейдж — картинка медали вместо эмодзи (часть G) */}
-        {golden && (
-          <View style={styles.goldTrophy} pointerEvents="none">
-            <CelebrateIcon
-              kind="medal"
-              size={r.s(r.isSmall ? 28 : 36)}
-              reduceMotion={reduceMotion}
-              animate="bounce"
-            />
-          </View>
-        )}
+        {/* Бейдж-медаль удалён (волна 2026-11-16 v2, как в build-word):
+            признак золотого предложения — «дышащая» рамка ниже. */}
         {golden && !reduceMotion && (
           <Reanimated.View
             pointerEvents="none"
@@ -154,11 +143,6 @@ const styles = StyleSheet.create({
   cardGolden: {
     borderColor: APP_THEME.goldBright,
     boxShadow: [{ offsetX: 0, offsetY: 4, blurRadius: 10, color: APP_THEME.shadowGoldColor }],
-  },
-  goldTrophy: {
-    position: 'absolute',
-    top: 6,
-    right: 6,
   },
   goldBorderOverlay: {
     position: 'absolute',
