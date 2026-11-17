@@ -3,7 +3,7 @@ import { APP_THEME } from './theme';
 import { ALPHABET, VOWELS } from '../data/alphabet';
 import { BUBBLE_COLORS, type Weather } from '../data/bubbles';
 
-export type BubbleMode = 'all' | 'vowels' | 'order';
+export type BubbleMode = 'all' | 'vowels';
 export type BubbleType = 'normal' | 'bonus' | 'enemy' | 'magic' | 'lightning' | 'magnet';
 
 export type Bubble = {

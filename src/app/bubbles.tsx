@@ -16,7 +16,6 @@ import { useTimers } from '../hooks/useTimers';
 import { addStars, updateBestScore } from '../utils/storage';
 import { onPlatformPause } from '../utils/yandex';
 import {
-  ALPHABET_ORDER,
   LETTER_WORDS,
   type WordEntry,
   TARGET_HITS_PER_LETTER,
@@ -198,7 +197,6 @@ export default function BubblesScreen() {
   const hitsRef = useRef(0);
   const targetHitsRef = useRef(0);
   targetHitsRef.current = targetHits;
-  const alphabetIndexRef = useRef(0);
   const usedWordsRef = useRef<Set<string>>(new Set());
   const collectionRef = useRef<string[]>([]);
   const pausedRef = useRef(false);
@@ -360,14 +358,7 @@ export default function BubblesScreen() {
 
   const pickNewTarget = useCallback(
     (speechDelay = 700) => {
-      let newTarget: string;
-      if (modeRef.current === 'order') {
-        const nextIdx = (alphabetIndexRef.current + 1) % ALPHABET_ORDER.length;
-        alphabetIndexRef.current = nextIdx;
-        newTarget = ALPHABET_ORDER[nextIdx];
-      } else {
-        newTarget = randomTargetLetter(modeRef.current);
-      }
+      const newTarget = randomTargetLetter(modeRef.current);
       setTarget(newTarget);
       speakTask(newTarget, speechDelay);
       return newTarget;
@@ -1107,7 +1098,6 @@ export default function BubblesScreen() {
       resetWeather();
       // Новый раунд — новые шарики полного размера: осеннее сжатие придёт заново
       autumnAppliedRef.current = false;
-      alphabetIndexRef.current = 0;
       const t = randomTargetLetter(m);
       targetRef.current = t;
       setTarget(t);
@@ -1419,7 +1409,6 @@ export default function BubblesScreen() {
           {([
             { key: 'all', label: 'Все', emoji: '🔤' },
             { key: 'vowels', label: 'Гласные', emoji: '🅰️' },
-            { key: 'order', label: 'А→Я', emoji: '🔡' },
           ] as const).map((m) => (
             <TouchableOpacity
               key={m.key}
