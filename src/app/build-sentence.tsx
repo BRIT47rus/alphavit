@@ -760,7 +760,10 @@ export default function BuildSentenceScreen() {
   const emojiAvailH = cardSpaceH - 34; // 34 — отступы самой карточки
   const emojiSize = Math.max(
     44,
-    Math.min(r.s(r.isSmall ? 52 : r.isTablet ? 96 : 72), Math.floor(emojiAvailH / 1.15)),
+    Math.min(
+      r.s(r.isMobilePhone && r.height > r.width ? 88 : r.isSmall ? 52 : r.isTablet ? 96 : 72),
+      Math.floor(emojiAvailH / 1.15),
+    ),
   );
   const cardFont = r.s(r.isSmall ? 15 : r.isTablet ? 24 : 20);
   const mascotSize = r.s(r.isSmall ? 40 : 56);
