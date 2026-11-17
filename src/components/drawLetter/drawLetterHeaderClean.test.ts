@@ -46,4 +46,14 @@ describe('draw-letter: шапка без рекорда и звёзд (стра�
     expect(src).toMatch(/headerOverlap && \{ marginTop: -topBarH \}/);
     expect(src).toMatch(/pointerEvents="box-none"/);
   });
+
+  it('дискотека на победе — общий DiscoBackdrop первым ребёнком, без накопления (волна D)', () => {
+    expect(src).toMatch(/import DiscoBackdrop from '\.\.\/components\/common\/DiscoBackdrop'/);
+    expect(src).toMatch(/setDiscoOn\(true\)/);
+    expect(src).toMatch(/\{discoOn && \(/);
+    const disco = src.indexOf('<DiscoBackdrop');
+    const safe = src.indexOf('<SafeAreaView');
+    expect(disco).toBeGreaterThan(-1);
+    expect(disco).toBeLessThan(safe);
+  });
 });

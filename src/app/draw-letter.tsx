@@ -46,6 +46,7 @@ import LetterTrace from '../components/drawLetter/LetterTrace';
 import InkGlow from '../components/drawLetter/InkGlow';
 import TransformationOverlay from '../components/drawLetter/TransformationOverlay';
 import ProgressPill from '../components/drawLetter/ProgressPill';
+import DiscoBackdrop from '../components/common/DiscoBackdrop';
 import FlyingEmojiBurst from '../components/game/FlyingEmojiBurst';
 import AmbientEmoji from '../components/game/AmbientEmoji';
 import { pickEmojisForLetter } from '../utils/gameCelebration';
@@ -56,6 +57,16 @@ const MAX_WORD_LENGTH = 8;
 const NEXT_BUFFER_MS = 200;
 
 type Round = { drawLetter: DrawLetter; variant: LetterVariant };
+
+// Праздничный «диско»-фон при оживлении буквы (волна D): токены APP_THEME,
+// 5 кругов — 5-й повтор первого цвета (как в game/missing-letter)
+const DISCO_COLORS = [
+  APP_THEME.accentBlue,
+  APP_THEME.accentPurple,
+  APP_THEME.accentGold,
+  APP_THEME.accentGreen,
+  APP_THEME.accentBlue,
+];
 
 /** Новый раунд: буква из подборки + случайный вариант с картинкой и коротким словом. */
 function makeRound(prevLetter?: string): Round {
@@ -79,6 +90,8 @@ export default function DrawLetterScreen() {
   const [completed, setCompleted] = useState(false);
   const [doneMs, setDoneMs] = useState(0);
   const [showNext, setShowNext] = useState(false);
+  // Диско-фон победы: один слой за раз, снимает себя по onDone (1200 мс / 400 мс static)
+  const [discoOn, setDiscoOn] = useState(false);
   const [liveMsg, setLiveMsg] = useState({ n: 0, text: '' });
   // Цвет текущего штриха — для ореола за холстом (мерцает, пока ведут пальцем)
   const [ink, setInk] = useState<{ color: string; active: boolean }>({
@@ -144,6 +157,7 @@ export default function DrawLetterScreen() {
 
   const handleComplete = useCallback(() => {
     setCompleted(true);
+    setDiscoOn(true);
     playSfx('win');
     haptic(Haptics.ImpactFeedbackStyle.Medium);
     if (!reduceMotion) {
@@ -183,6 +197,7 @@ export default function DrawLetterScreen() {
 
   const handleOverlayDone = useCallback(() => setShowNext(true), []);
   const handleBurstDone = useCallback(() => setBurst(null), []);
+  const handleDiscoDone = useCallback(() => setDiscoOn(false), []);
 
   const handleNext = useCallback(() => {
     playSfx('click');
@@ -196,6 +211,7 @@ export default function DrawLetterScreen() {
     setDoneMs(0);
     setShowNext(false);
     setBurst(null);
+    setDiscoOn(false);
   }, []);
 
   // ─── Адаптивная раскладка ───────────────────────────────
@@ -293,6 +309,15 @@ export default function DrawLetterScreen() {
 
   return (
     <ScreenBackground preset="drawLetter">
+      {/* Диско-фон: первым ребёнком — за контентом, pointerEvents none */}
+      {discoOn && (
+        <DiscoBackdrop
+          colors={DISCO_COLORS}
+          bounds={{ width: r.width, height: r.height }}
+          reduceMotion={reduceMotion}
+          onDone={handleDiscoDone}
+        />
+      )}
       <SafeAreaView style={styles.safeArea}>
         <View
           pointerEvents="box-none"
