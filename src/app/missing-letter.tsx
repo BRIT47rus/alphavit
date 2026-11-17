@@ -1180,7 +1180,9 @@ export default function MissingLetterScreen() {
                 {
                   width: frameSize,
                   height: frameSize,
-                  borderRadius: r.s(r.isSmall ? 24 : 32),
+                  // Волна 2026-11-16 (блок D): скругление рамки/картинки убрано
+                  // по запросу владельца — картинка прямоугольная (border-radius
+                  // 0). Обводка и тень остались.
                   borderWidth: frameBorder,
                   borderColor: frameColor,
                   transform: [{ scale: emojiPulse }],
@@ -1573,14 +1575,15 @@ const styles = StyleSheet.create({
   },
 
   // ─── Карточка-рамка вокруг картинки («Буква потерялась») ───
-  // Карточка: светлый фон, мягкая тень, скругление; обводка цветом буквы,
-  // ширина/высота/радиус — инлайном, от раскладки экрана (см. frameSize)
+  // Карточка: светлый фон, мягкая тень, обводка цветом буквы; ширина/высота —
+  // инлайном, от раскладки экрана (см. frameSize). Волна 2026-11-16 (блок D):
+  // borderRadius и overflow: 'hidden' убраны — картинка прямоугольная
+  // (overflow был нужен только для скругления jpg по радиусу карточки)
   puzzleFrame: {
     backgroundColor: APP_THEME.surface,
     justifyContent: 'center',
     alignItems: 'center',
     ...SIZES.shadowLg,
-    overflow: 'hidden', // скругляет jpg-картинку по радиусу карточки
   },
   // Мягкое свечение за картинкой — тон буквы (цвет — инлайном)
   frameGlow: {
