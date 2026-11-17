@@ -544,17 +544,6 @@ export default function MissingLetterScreen() {
   );
   const frameSize = emojiSize + frameChrome;
 
-  // L-уголки по углам рамки (как на карточках «Алфавита»): позиция + бортики
-  const cornerInset = r.s(10);
-  const cornerLen = r.s(18);
-  const cornerW = r.s(3);
-  const frameCorners = [
-    { top: cornerInset, left: cornerInset, borderTopWidth: cornerW, borderLeftWidth: cornerW },
-    { top: cornerInset, right: cornerInset, borderTopWidth: cornerW, borderRightWidth: cornerW },
-    { bottom: cornerInset, left: cornerInset, borderBottomWidth: cornerW, borderLeftWidth: cornerW },
-    { bottom: cornerInset, right: cornerInset, borderBottomWidth: cornerW, borderRightWidth: cornerW },
-  ];
-
   // ─── Инициализация раунда ─────────────────────────────
   useEffect(() => {
     // Убираем повторы: среди дизтракторов может встретиться сама потерянная
@@ -1254,18 +1243,6 @@ export default function MissingLetterScreen() {
                   accessible={false}
                 />
               )}
-              {/* декоративные L-уголки по углам рамки */}
-              {frameCorners.map((pos, i) => (
-                <View
-                  key={i}
-                  pointerEvents="none"
-                  style={[
-                    styles.frameCorner,
-                    { width: cornerLen, height: cornerLen, borderColor: frameColor },
-                    pos,
-                  ]}
-                />
-              ))}
             </Animated.View>
           </Reanimated.View>
 
@@ -1624,10 +1601,6 @@ const styles = StyleSheet.create({
   // Мягкое свечение за картинкой — тон буквы (цвет — инлайном)
   frameGlow: {
     position: 'absolute', // центрируется flex-родителем (приём как у искр)
-  },
-  // L-уголок рамки: позиция и бортики — инлайном (frameCorners)
-  frameCorner: {
-    position: 'absolute',
   },
 
   // Ряд: [слот видео] [слово по центру] [пустой слот] — видео на уровне слова

@@ -72,4 +72,10 @@ describe('missing-letter: шапка без заголовка и счётчик
     expect(src).toMatch(/borderColor: frameColor/);
     expect(src).toMatch(/SIZES\.shadowLg/);
   });
+
+  it('декоративные L-уголки удалены (волна 2026-11-17, запрос владельца)', () => {
+    expect(src).not.toMatch(/frameCorners/);
+    expect(src).not.toMatch(/frameCorner/);
+    expect(src).not.toMatch(/cornerInset|cornerLen|cornerW/);
+  });
 });
