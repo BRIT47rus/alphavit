@@ -26,8 +26,6 @@ import * as Haptics from 'expo-haptics';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-// expo-image: летящая звезда — картинка без мерцания при полёте
-import { Image } from 'expo-image';
 import Reanimated, {
   cancelAnimation,
   Easing,
@@ -47,7 +45,6 @@ import ScreenBackground from '../components/ScreenBackground';
 import SentenceCard from '../components/buildSentence/SentenceCard';
 import SentenceSlot from '../components/buildSentence/SentenceSlot';
 import SentenceWordButton from '../components/buildSentence/SentenceWordButton';
-import ScoreChip from '../components/buildSentence/ScoreChip';
 import type { ShuffledWord, TouchableOpacityRef } from '../components/buildSentence/types';
 import Confetti from '../components/study/Confetti';
 import { useTimers } from '../hooks/useTimers';
@@ -58,13 +55,11 @@ import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetter
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { Speech } from '../utils/speech';
 import { hasUserGesture } from '../utils/firstGesture';
-import { addStars, getCachedBestScores, getBestScores, getStars, incrementBestScore } from '../utils/storage';
+import { addStars, getCachedBestScores, getBestScores, incrementBestScore } from '../utils/storage';
 import { ACTION_DURATIONS_MS } from '../utils/actionAudio';
 import { WORD_DURATIONS_MS } from '../utils/letterAudio';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { APP_THEME } from '../utils/theme';
-import { WEATHER_ICONS } from '../utils/weatherIcons';
-import { pickPrimary } from '../utils/pickVariant';
 import { sentencesForLevel, type Sentence } from '../data/buildSentences';
 import { shuffle } from '../utils/randomize';
 import { wordColor } from '../utils/buildSentenceColors';
@@ -84,9 +79,8 @@ const IDLE_HINT_MS = 6000; // бездействие → авто-подсказ
 const FLIGHT_MS = 420; // полёт слова от кнопки к слоту
 const FLY_W = 110; // размер «летящего» бейджа
 const FLY_H = 56;
-const GOLD_EVERY = 5; // каждое 5-е предложение — золотое (+2 ⭐)
+const GOLD_EVERY = 5; // каждое 5-е предложение — золотое (+2 зв.)
 const LEVEL_UP_WINS = 5; // первые 5 побед — по 2 слова, дальше — по 3
-const COMBO_BADGE_MS = 1500;
 
 /**
  * DEV-предупреждение: записи для {kind}/{key} нет (a11y-паттерн memory/snake/
@@ -139,17 +133,12 @@ export default function BuildSentenceScreen() {
   const [hintWordId, setHintWordId] = useState<number | null>(null);
   const [wrong, setWrong] = useState({ id: 0, token: 0 });
   const [confettiTrigger, setConfettiTrigger] = useState(0);
-  const [stars, setStars] = useState(0);
-  const [sessionSolved, setSessionSolved] = useState(0);
   /** Числовой ключ раздачи — `AnimatedWord` ждёт number в runKey */
   const [dealToken, setDealToken] = useState(0);
-  const [totalSolved, setTotalSolved] = useState(0);
   /** Слово в полёте — кнопка приглушена, слот ждёт приземления */
   const [flying, setFlying] = useState<{ id: number; text: string; color: string } | null>(null);
   const [slotPulseToken, setSlotPulseToken] = useState(0);
-  const [starFlying, setStarFlying] = useState(false);
   const [goldenBadge, setGoldenBadge] = useState(false);
-  const [comboBadge, setComboBadge] = useState<{ text: string } | null>(null);
   const [mascotSad, setMascotSad] = useState(false);
   const [mascotThinking, setMascotThinking] = useState(false);
   /** Золотое ли ТЕКУЩЕЕ предложение — единое значение для placeWord и рендера:
@@ -184,7 +173,6 @@ export default function BuildSentenceScreen() {
   const buttonRefs = useRef<Record<number, View | null>>({});
   const slotRefs = useRef<Record<number, TouchableOpacityRef | null>>({});
   const cardRef = useRef<TouchableOpacityRef | null>(null);
-  const starChipRef = useRef<View | null>(null);
 
   // Полёт слова: позиция через transform (не left/top)
   const flyX = useSharedValue(0);
@@ -203,26 +191,11 @@ export default function BuildSentenceScreen() {
     ],
   }));
 
-  // Праздник: вспышка и полёт звезды к чипу ⭐
+  // Праздник: зелёная вспышка на весь экран
   const flashOpacity = useSharedValue(0);
   const flashStyle = useAnimatedStyle(() => ({ opacity: flashOpacity.value }));
-  const starX = useSharedValue(0);
-  const starY = useSharedValue(0);
-  const starScale = useSharedValue(1);
-  const starOpacity = useSharedValue(0);
-  const starStyle = useAnimatedStyle(() => ({
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    opacity: starOpacity.value,
-    transform: [
-      { translateX: starX.value - 16 },
-      { translateY: starY.value - 16 },
-      { scale: starScale.value },
-    ],
-  }));
 
-  // Бейджи «🏆 +2 ⭐» и «🔥 ×N» — пружинное появление
+  // Бейдж «+2» золотого предложения — пружинное появление
   const goldEnter = useSharedValue(0);
   useEffect(() => {
     if (!goldenBadge) {
@@ -239,24 +212,6 @@ export default function BuildSentenceScreen() {
   const goldStyle = useAnimatedStyle(() => ({
     opacity: goldEnter.value,
     transform: [{ scale: goldEnter.value }],
-  }));
-
-  const comboEnter = useSharedValue(0);
-  useEffect(() => {
-    if (!comboBadge) {
-      comboEnter.value = 0;
-      return;
-    }
-    if (reduceMotion) {
-      comboEnter.value = 1;
-      return;
-    }
-    comboEnter.value = 0;
-    comboEnter.value = withSpring(1, { damping: 9, stiffness: 170 });
-  }, [comboBadge, reduceMotion, comboEnter]);
-  const comboStyle = useAnimatedStyle(() => ({
-    opacity: comboEnter.value,
-    transform: [{ scale: comboEnter.value }],
   }));
 
   // Кнопка «Далее ➡»: справа от карточки, на узком экране (< 360) — строкой ниже
@@ -328,30 +283,6 @@ export default function BuildSentenceScreen() {
     }, IDLE_HINT_MS);
   }, [schedule, triggerHint]);
 
-  /** Звезда ⭐ летит от карточки к счётчику звёзд (400 мс, transform) */
-  const launchStarFlight = useCallback(() => {
-    if (reduceMotion) return;
-    const card = cardRef.current;
-    const chip = starChipRef.current;
-    if (!card || !chip) return;
-    const flightSentence = sentenceIdRef.current;
-    card.measureInWindow((bx, by, bw, bh) => {
-      chip.measureInWindow((cx, cy, cw, ch) => {
-        if (sentenceIdRef.current !== flightSentence) return;
-        starX.value = bx + bw / 2;
-        starY.value = by + bh / 2;
-        starScale.value = 1;
-        starOpacity.value = 1;
-        setStarFlying(true);
-        starX.value = withTiming(cx + cw / 2, { duration: 400, easing: Easing.out(Easing.cubic) });
-        starY.value = withTiming(cy + ch / 2, { duration: 400, easing: Easing.out(Easing.cubic) });
-        starScale.value = withTiming(0.4, { duration: 400, easing: Easing.out(Easing.cubic) });
-        starOpacity.value = withDelay(320, withTiming(0, { duration: 80 }));
-        schedule(() => setStarFlying(false), 430);
-      });
-    });
-  }, [reduceMotion, schedule, starX, starY, starScale, starOpacity]);
-
   /** Раздать новое предложение: снять все таймеры и сбросить раунд */
   const dealSentence = useCallback(
     (next: Sentence) => {
@@ -379,9 +310,7 @@ export default function BuildSentenceScreen() {
       setSlotPulseToken(0); // токен 💡 монотонный — новый слот не должен пульсировать «сам»
       setWrong({ id: 0, token: 0 });
       setFlying(null);
-      setStarFlying(false);
       setGoldenBadge(false);
-      setComboBadge(null);
       // Золотость РАЗДАВАЕМОГО предложения: (solved + 1) — его номер
       // (после 4-й победы раздаётся 5-е, золотое)
       setCurrentIsGolden((solvedRef.current + 1) % GOLD_EVERY === 0);
@@ -396,11 +325,7 @@ export default function BuildSentenceScreen() {
     useCallback(() => {
       preloadForRoute('build-sentence');
       refreshSoundSettings();
-      getStars().then(setStars);
       getBestScores().then((b) => {
-        setTotalSolved(b.buildSentences ?? 0);
-        // Страховка прогрессии: если кэш при mount ещё не был прогрет (данные
-        // привезло облако позже первого кадра) — уровень догоняем на фокусе.
         if (
           (b.buildSentences ?? 0) >= LEVEL_UP_WINS &&
           solvedRef.current < LEVEL_UP_WINS
@@ -493,37 +418,25 @@ export default function BuildSentenceScreen() {
         );
       }
 
-      // Серия: собрали без единой ошибки — растёт, иначе сбрасывается
+      // Серия: собрали без единой ошибки — растёт, иначе сбрасывается.
+      // UI-бейдж серии удалён (волна 2026-11-16), логика работает: комбо ×3 —
+      // похвала без звезды, ×5 — +1 звезда (ребаланс 2026-11-13).
+      // Предложение (+1) и золотое (+2) — не тронуты: награда-момент победы.
       if (!hadErrorRef.current) comboRef.current += 1;
       else comboRef.current = 0;
       const combo = comboRef.current;
       let bonusStars = 0;
-      // Ребаланс звёзд (2026-11-13): комбо ×3 — без звезды (бейдж остаётся
-      // похвалой серии), ×5 — +1 ⭐ (было +2). Предложение (+1) и золотое
-      // (+2) — не тронуты: награда-момент победы.
-      if (combo === 3) {
-        setComboBadge({ text: '🔥 ×3' });
-      } else if (combo === 5) {
+      if (combo === 5) {
         bonusStars = 1;
-        setComboBadge({ text: '🔥 ×5' });
         playSfx('star');
-      } else {
-        setComboBadge(null);
       }
-      schedule(() => setComboBadge(null), COMBO_BADGE_MS);
 
       // Каждое 5-е предложение — золотое: +2 ⭐ и бейдж.
       // Значение — из state (решается в dealSentence): локальная формула
       // расходилась с рендером на празднике 5-го предложения.
       const isGolden = currentIsGolden;
       solvedRef.current += 1;
-      // sessionSolved — только победы ЭТОЙ сессии (чип «за игру»), solvedRef —
-      // накопленный со старым рекордом (уровень): они расходятся, когда сессия
-      // началась с прогресса прошлых сессий.
-      setSessionSolved((s) => s + 1);
       setGoldenBadge(isGolden);
-
-      launchStarFlight();
 
       // «Молодец!» → пауза → предложение целиком — mp3 на отдельных каналах
       // (action/sentence), старт похвалы — по реальной длительности последнего
@@ -573,12 +486,12 @@ export default function BuildSentenceScreen() {
 
       // Награды асинхронные: сбой AsyncStorage не должен уронить экран —
       // ошибка уходит в reportError, раунд продолжается без звёзд.
+      // UI-счётчики шапки удалены (волна 2026-11-16) — результат не читается,
+      // но ЗАПИСЬ в AsyncStorage сохранена (ключи не тронуты).
       (async () => {
         try {
-          const total = await addStars((isGolden ? 2 : 1) + bonusStars);
-          setStars(total);
-          const next = await incrementBestScore('buildSentences', 1);
-          setTotalSolved(next);
+          await addStars((isGolden ? 2 : 1) + bonusStars);
+          await incrementBestScore('buildSentences', 1);
         } catch (e) {
           reportError({
             message: e instanceof Error ? e.message : String(e),
@@ -592,7 +505,6 @@ export default function BuildSentenceScreen() {
       currentIsGolden,
       dealSentence,
       flashOpacity,
-      launchStarFlight,
       pickNext,
       reduceMotion,
       schedule,
@@ -861,8 +773,6 @@ export default function BuildSentenceScreen() {
     Math.min(r.s(r.isSmall ? 52 : r.isTablet ? 96 : 72), Math.floor(emojiAvailH / 1.15)),
   );
   const cardFont = r.s(r.isSmall ? 15 : r.isTablet ? 24 : 20);
-  const chipMinW = r.s(r.isSmall ? 52 : 68);
-  const chipValueSize = r.isSmall ? 16 : 18;
   const skipSize = r.isSmall ? 48 : 52;
   const mascotSize = r.s(r.isSmall ? 40 : 56);
   const mascotBottom = (r.isSmall ? 16 : 24) + buttonH + bannerHeight;
@@ -882,7 +792,7 @@ export default function BuildSentenceScreen() {
           : 'idle';
 
   // Золотое предложение — то же значение из state, что и в placeWord:
-  // формула по sessionSolved на празднике 5-го давала false и прятала обводку/🏆
+  // локальная формула на празднике 5-го расходилась и прятала обводку/🏆
   const isGolden = currentIsGolden;
   // Обводка следующего слота — цветом нужного слова
   const nextCorrect =
@@ -892,46 +802,20 @@ export default function BuildSentenceScreen() {
   return (
     <ScreenBackground preset="buildSentence">
       <SafeAreaView style={styles.safeArea}>
-        {/* Шапка: назад · счётчики · подсказка · другое · музыка */}
+        {/* Шапка: назад · название · подсказка · другое · музыка.
+            Счётчики (сессия/рекорд/звёзды) и бейдж серии удалены
+            (волна 2026-11-16): данные продолжают писаться в AsyncStorage,
+            UI их больше не показывает. Название по центру — место счётчиков. */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
           <BackButton />
 
-          <View style={styles.chipsRow}>
-            <ScoreChip
-              emoji="✅"
-              value={sessionSolved}
-              minWidth={chipMinW}
-              valueSize={chipValueSize}
-              label="Собрано предложений за игру"
-            />
-            {/* Прогресс до 3-словных: «0/5» на старте не показываем (не демотивирует) —
-                бейдж появляется после первой победы. Когда уровень уже 3 (solvedRef
-                достиг LEVEL_UP_WINS, в т.ч. со стартовым рекордом) — скрыт навсегда. */}
-            {sessionSolved > 0 && sessionSolved < LEVEL_UP_WINS && solvedRef.current < LEVEL_UP_WINS && (
-              <Text
-                style={[styles.levelUpBadge, { fontSize: r.s(r.isSmall ? 11 : 13) }]}
-                allowFontScaling={false}
-              >
-                {`${sessionSolved % LEVEL_UP_WINS}/${LEVEL_UP_WINS}`}
-              </Text>
-            )}
-            <ScoreChip
-              emoji="🏅"
-              value={totalSolved}
-              minWidth={chipMinW}
-              valueSize={chipValueSize}
-              label="Всего собрано предложений"
-            />
-            <ScoreChip
-              emoji="⭐"
-              value={stars}
-              minWidth={chipMinW}
-              valueSize={chipValueSize}
-              label="Звёзды"
-              innerRef={(el) => {
-                starChipRef.current = el;
-              }}
-            />
+          <View style={styles.titleBox} pointerEvents="none">
+            <Text
+              style={[styles.titleText, { fontSize: r.s(r.isSmall ? 14 : 16) }]}
+              accessibilityRole="header"
+            >
+              Собери предложение
+            </Text>
           </View>
 
           <View style={styles.headerButtons}>
@@ -1100,35 +984,6 @@ export default function BuildSentenceScreen() {
           </Reanimated.View>
         )}
 
-        {/* Звезда летит от карточки к счётчику ⭐ — картинка вместо эмодзи
-            (праздничный элемент, pickPrimary: стабильно один вариант) */}
-        {starFlying && (
-          <Reanimated.View pointerEvents="none" style={[styles.flyStar, starStyle]}>
-            <Image
-              source={pickPrimary(WEATHER_ICONS.star)}
-              style={{ width: 24, height: 24 }}
-              contentFit="contain"
-              // Полёт ведёт opacity — fade картинки дал бы мерцание
-              transition={0}
-            />
-          </Reanimated.View>
-        )}
-
-        {/* Бейдж серии 🔥 — рядом со счётчиком ⭐ */}
-        {comboBadge && (
-          <Reanimated.View
-            pointerEvents="none"
-            style={[
-              styles.comboBadge,
-              comboStyle,
-              { right: paddingH + hintBtnSize + skipSize + 12, top: topBarH + 6 },
-            ]}
-          >
-            <Text style={styles.comboBadgeText}>{comboBadge.text}</Text>
-            <Text style={styles.comboBadgeArrow}>⬇</Text>
-          </Reanimated.View>
-        )}
-
         {/* Котёнок-маскот: радуется победе, подсказывает при затруднении */}
         <View pointerEvents="none" style={{ position: 'absolute', left: r.s(8), bottom: mascotBottom }}>
           <Mascot pose={mascotPose} size={mascotSize} reduceMotion={reduceMotion} />
@@ -1151,18 +1006,21 @@ const styles = StyleSheet.create({
     ...SCREEN_STYLES.topBar,
     justifyContent: 'space-between',
   },
-  chipsRow: {
-    flexDirection: 'row',
+  titleBox: {
+    // Название игры по центру шапки (место счётчиков, волна 2026-11-16):
+    // flex-блок между «Назад» и кнопками. «Назад» и правая группа разной
+    // ширины — центр не по центру экрана, но стабильный (высота не меняется).
+    flex: 1,
     alignItems: 'center',
+    justifyContent: 'center',
+  },
+  titleText: {
+    fontWeight: 'bold',
+    color: APP_THEME.textPrimary,
   },
   headerButtons: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  // «N/5» у чипа ✅ — подпись, не чип: шапка и так плотная. Без анимации (reduceMotion не нужен)
-  levelUpBadge: {
-    marginLeft: 4,
-    color: APP_THEME.textSecondary,
   },
   roundButton: {
     alignItems: 'center',
@@ -1279,29 +1137,5 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     fontSize: 20,
     color: APP_THEME.textOnAccent,
-  },
-  flyStar: {
-    width: 32,
-    height: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  comboBadge: {
-    position: 'absolute',
-    backgroundColor: APP_THEME.surface,
-    borderRadius: SIZES.radiusRound,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    alignItems: 'center',
-    ...SIZES.shadowMd,
-  },
-  comboBadgeText: {
-    fontWeight: 'bold',
-    fontSize: 13,
-    color: APP_THEME.accentRed,
-  },
-  comboBadgeArrow: {
-    fontSize: 9,
-    color: APP_THEME.textMuted,
   },
 });
