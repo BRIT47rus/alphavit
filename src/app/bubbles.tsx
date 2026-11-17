@@ -1331,7 +1331,10 @@ export default function BubblesScreen() {
           {/* Задание — по центру шапки: целевая буква + счётчик раунда, а
               справа от них — кнопка «Малыши» (переключатель облегчённого
               режима). pointerEvents="none" — у ряда задания; кнопка кликается. */}
-          <View style={styles.headerTask} pointerEvents="box-none">
+          <View
+            style={[styles.headerTask, { top: topBarPadTop, bottom: r.s(6) }]}
+            pointerEvents="box-none"
+          >
             <View
               style={styles.headerLetterBox}
               accessible
@@ -1489,13 +1492,13 @@ const styles = StyleSheet.create({
   },
   hudText: { fontSize: 16, fontWeight: 'bold', color: APP_THEME.textPrimary },
 
-  // Задание в шапке: целевая буква + счётчик раунда, по центру (pointerEvents none)
+  // Задание в шапке: целевая буква + счётчик раунда + кнопка «Малыши», по
+  // центру (pointerEvents box-none — пустые зоны пропускают, кнопка кликается;
+  // top/bottom инлайном — по вертикали выровнено с «Назад»/«Паузой»)
   headerTask: {
     position: 'absolute',
     left: 0,
     right: 0,
-    top: 0,
-    bottom: 0,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
