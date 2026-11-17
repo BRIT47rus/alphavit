@@ -1,7 +1,7 @@
 import ScreenBackground from '../components/ScreenBackground';
+import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import React, { useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
@@ -64,7 +64,6 @@ const SYLLABLE_A11Y: Record<SyllableCount, string> = {
 };
 
 export default function ParentsScreen() {
-  const router = useRouter();
   const r = useResponsive();
   const [gate, setGate] = useState<Gate>('question');
   const [answer, setAnswer] = useState('');
@@ -78,9 +77,15 @@ export default function ParentsScreen() {
 
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
-  const topBarH = r.s(r.isSmall ? 44 : 52);
+  // Телефон по геометрии окна (эталон memory v2): на web isSmall всегда false,
+  // поэтому к нему добавляем isMobilePhone.
+  const isPhone = r.isSmall || r.isMobilePhone;
+  // Шапка — контейнерный прижим по паттерну 9 экранов:
+  // topBarH = padTop + высота кнопки + padBottom (кнопки не «прилепают» к краю).
+  const topBarPadTop = r.s(isPhone ? 6 : 10);
+  const topBarBtnH = r.s(r.isSmall ? 44 : 52);
+  const topBarH = topBarPadTop + topBarBtnH + r.s(6);
 
-  const backBtnSize = r.s(r.isSmall ? 26 : 32);
   const topTitleSize = r.s(r.isSmall ? 16 : 20);
 
   // Gate
@@ -235,27 +240,8 @@ export default function ParentsScreen() {
     return (
       <ScreenBackground preset="parents">
         <SafeAreaView style={styles.safeArea}>
-          <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
-            <TouchableOpacity
-              style={{
-                width: r.s(44),
-                height: topBarH,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-              onPress={() => router.back()}
-            >
-              <Text
-                style={{
-                  fontSize: backBtnSize,
-                  color: APP_THEME.accentBlue,
-                  fontWeight: 'bold',
-                  lineHeight: backBtnSize + 2,
-                }}
-              >
-                ←
-              </Text>
-            </TouchableOpacity>
+          <View style={[styles.topBar, { height: topBarH, paddingTop: topBarPadTop, paddingBottom: r.s(6), paddingHorizontal: paddingH }]}>
+            <BackButton />
             <Text style={[styles.topTitle, { fontSize: topTitleSize }]}>Для родителей</Text>
             <MusicButton />
           </View>
@@ -339,27 +325,8 @@ export default function ParentsScreen() {
   return (
     <ScreenBackground preset="parents">
       <SafeAreaView style={styles.safeArea}>
-        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
-          <TouchableOpacity
-            style={{
-              width: r.s(44),
-              height: topBarH,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-            onPress={() => router.back()}
-          >
-            <Text
-              style={{
-                fontSize: backBtnSize,
-                color: APP_THEME.accentBlue,
-                fontWeight: 'bold',
-                lineHeight: backBtnSize + 2,
-              }}
-            >
-              ←
-            </Text>
-          </TouchableOpacity>
+        <View style={[styles.topBar, { height: topBarH, paddingTop: topBarPadTop, paddingBottom: r.s(6), paddingHorizontal: paddingH }]}>
+          <BackButton />
           <Text style={[styles.topTitle, { fontSize: topTitleSize }]}>Настройки</Text>
           <MusicButton />
         </View>
