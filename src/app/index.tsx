@@ -33,6 +33,7 @@ import { getActionAudioDuration } from '../utils/actionAudio';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { hasUserGesture } from '../utils/firstGesture';
 import { useResponsive, isPhoneRole } from '../utils/responsive';
+import { pickColumns } from '../utils/gameGrid';
 import { addStars, getStars, updateStreak, getBestScores, BestScores } from '../utils/storage';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
@@ -1012,41 +1013,15 @@ export default function HomeScreen() {
   const gamesSizing = useMemo(() => {
     const count = activeCategoryGames.length;
     const { w, h } = gamesArea;
-    if (!count || w <= 0 || h <= 0) return null;
-
-    const m2 = buttonMargin * 2; // у каждой кнопки margin со всех сторон
-    const target = 1.25; // привычная пропорция кнопки (близко к прежней 180×150)
-    // Запас на округления flexbox (RNW): расчёт «впритык» (row = availW ровно)
-    // на 790×392 дал перенос последней плитки — второй ряд выезжал за низ
-    // сетки и обрезался. На каждую плитку отводим +1 px slack по каждому
-    // измерению: размеры чуть меньше, зато раскладка всегда сходится.
-    const slack = 4;
-
-    type Sizing = { bw: number; bh: number; score: number; ok: boolean };
-    const candidates: Sizing[] = [];
-    for (let cols = 1; cols <= count; cols++) {
-      const rows = Math.ceil(count / cols);
-      const bw = (w - cols * m2 - slack) / cols;
-      const bh = (h - rows * m2 - slack) / rows;
-      // Детские минимумы: тап-зона с запасом; не проходят — кандидат отбрасываем
-      const ok = bw >= 64 && bh >= 56;
-      const aspect = bw / bh;
-      // Максимизируем ограничивающее измерение при целевой пропорции:
-      // лёгкий штраф за уход от неё, чтобы веб/планшет не выбирали уродливое
-      candidates.push({
-        bw,
-        bh,
-        ok,
-        score: Math.min(bw / target, bh) - Math.abs(Math.log2(aspect / target)) * 8,
-      });
-    }
-
-    const passing = candidates.filter((c) => c.ok);
-    const best = (passing.length ? passing : candidates).reduce((a, b) =>
-      b.score > a.score ? b : a,
-    );
-    return { buttonW: Math.round(best.bw), buttonH: Math.round(best.bh), fits: passing.length > 0 };
-  }, [activeCategoryGames, gamesArea, buttonMargin]);
+    // Подбор колонок — pickColumns (utils/gameGrid.ts): штраф за сироту/неровные
+    // ряды и потолок 3 колонки на телефоне. Слэк, минимумы 64×56 — там же.
+    const pick = pickColumns(count, w, h, {
+      margin: buttonMargin,
+      isMobile: isPhoneRole(r.width, r.height, r.isTablet),
+    });
+    if (!pick) return null;
+    return { buttonW: pick.buttonW, buttonH: pick.buttonH, fits: pick.fits };
+  }, [activeCategoryGames, gamesArea, buttonMargin, r.width, r.height, r.isTablet]);
 
   // Горизонтальный скролл — запасной расклад игр на мобильных (просьба
   // владельца 2026-11-11): если ни один кандидат не проходит по детским
