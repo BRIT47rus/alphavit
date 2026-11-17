@@ -228,7 +228,9 @@ export default function TraceLetterScreen() {
   // Левая колонка — «Далее» + ластик/wink + инструменты; лишнее место — холсту
   // На телефоне колонки уже: холст — главное (десктоп — как было)
   const leftColW = r.isMobilePhone ? r.s(112) : r.s(r.isSmall ? 132 : 162);
-  // Кнопки инструментов ↩️ 🗑️ ✏️ — компактные круглые (на 1920+ тоже крупнее)
+  // Кнопки инструментов ↩️ ✏️ — компактные круглые (на 1920+ тоже крупнее)
+  // (кнопка очистки холста удалена 2026-11-16: остаются ластик 🧽 — стирает
+  // касанием, ↩️ отмена и ✏️ — сброс штрихов; застрять без неё невозможно)
   const toolBtnSize = r.isMobilePhone ? r.s(32) : r.s(r.isSmall ? 30 : bigScreen ? 44 : 36);
   // Правая колонка: ряд из N кружков + поля карточки инструментов + запас
   const rightColW = r.isMobilePhone
@@ -825,18 +827,6 @@ export default function TraceLetterScreen() {
     }
   }, [flipped, stamps, haptic]);
 
-  const handleClear = useCallback(() => {
-    if (flipped) return;
-    playSfx('click');
-    if (historyRef.current.length === 0) return;
-    haptic(Haptics.ImpactFeedbackStyle.Light);
-    setStrokes([]);
-    setStamps([]);
-    setLiveStroke(null);
-    pendingStrokeRef.current = null;
-    historyRef.current = [];
-  }, [flipped, haptic]);
-
   // «Сдать» — перевернуть на картинку-отгадку. Контент оборота = текущее
   // задание, поэтому смены слова на 90° не нужно: одна фаза 0° → 180°.
   const handleSubmit = useCallback(() => {
@@ -1300,7 +1290,7 @@ export default function TraceLetterScreen() {
               )}
             </View>
 
-            {/* Отменить / Очистить / Свободное рисование ✏️ */}
+            {/* Отменить / Свободное рисование ✏️ (кнопка «Очистить» удалена 2026-11-16) */}
             <View style={{ flexDirection: 'row', gap: r.s(4) }}>
               <PressButton
                 onPress={handleUndo}
@@ -1320,25 +1310,6 @@ export default function TraceLetterScreen() {
                 ]}
               >
                 <Text style={{ fontSize: r.s(r.isSmall ? 14 : 18) }}>↩️</Text>
-              </PressButton>
-              <PressButton
-                onPress={handleClear}
-                disabled={flipped || isEmpty}
-                reduceMotion={reduceMotion}
-                hitSlop={hit44(toolBtnSize)}
-                accessibilityLabel="Очистить холст"
-                accessibilityState={{ disabled: flipped || isEmpty }}
-                style={[
-                  styles.toolBtn,
-                  {
-                    width: toolBtnSize,
-                    height: toolBtnSize,
-                    borderRadius: toolBtnSize / 2,
-                    opacity: flipped || isEmpty ? 0.5 : 1,
-                  },
-                ]}
-              >
-                <Text style={{ fontSize: r.s(r.isSmall ? 14 : 18) }}>🗑️</Text>
               </PressButton>
               <PressButton
                 onPress={() => {
