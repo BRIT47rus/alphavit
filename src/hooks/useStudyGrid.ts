@@ -139,7 +139,11 @@ export function useStudyGrid(r: Responsive) {
     topBarRowHRef.current = 0;
   }
   const topBarActionsH = compactHeaderRow ? MIN_TAP + r.s(6) : 0;
-  const topBarH = Math.max(baseTopBarH, filterBarH + r.s(6), topBarActionsH, topBarRowH + r.s(6));
+  // Портрет телефона: 2 строки — «Назад»/«Стих»/«Повторить»/«Музыка», ниже фильтр
+  const portraitPhone = r.isMobilePhone && r.height > r.width;
+  const topBarH = portraitPhone
+    ? r.s(6) + MIN_TAP + r.s(4) + filterBarH + r.s(6)
+    : Math.max(baseTopBarH, filterBarH + r.s(6), topBarActionsH, topBarRowH + r.s(6));
   // Отдельный блок кнопок под топбаром — только когда действия НЕ в топбаре.
   const headerBlockH = compactHeaderRow ? 0 : controlsH + headerPadBottom;
 
@@ -316,6 +320,7 @@ export function useStudyGrid(r: Responsive) {
     compactHeaderRow,
     handleGridBoxLayout,
     topBarH,
+    portraitPhone,
     headerPadBottom,
     compactControls,
     paddingH,

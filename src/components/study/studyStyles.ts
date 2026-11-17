@@ -22,6 +22,17 @@ export const styles = StyleSheet.create({
     flex: 1,
     position: 'relative',
   },
+  // Портрет телефона: строка «Назад / Стих / Повторить / Музыка»
+  portraitRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  portraitActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   // Фильтр в строке топбара: занимает середину между Back и Music
   topBarCenter: {
     flex: 1,

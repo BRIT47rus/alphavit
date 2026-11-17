@@ -113,6 +113,7 @@ export default function StudyScreen() {
     compactHeaderRow,
     handleGridBoxLayout,
     topBarH,
+    portraitPhone,
     headerPadBottom,
     compactControls,
     paddingH,
@@ -401,6 +402,60 @@ export default function StudyScreen() {
               топбара замеряется onLayout и вычитается из gridH.
               Планшет/веб: фильтр в топбаре по центру, кнопки — отдельным
               блоком ниже (как было). */}
+          {portraitPhone ? (
+            <View
+              style={[
+                styles.topBar,
+                {
+                  minHeight: topBarH,
+                  width: '100%',
+                  maxWidth: contentMaxW,
+                  alignSelf: 'center',
+                  flexDirection: 'column',
+                  justifyContent: 'flex-start',
+                  alignItems: 'stretch',
+                  paddingHorizontal: SIZES.paddingSm,
+                  paddingVertical: r.s(6),
+                  gap: r.s(4),
+                },
+              ]}
+            >
+              <View style={styles.portraitRow}>
+                <BackButton onPress={hideWelcome} />
+                <View style={styles.portraitActions}>
+                  <ControlButton
+                    emoji="🎵"
+                    iconOnly
+                    accent="rhyme"
+                    disabled={!activeLetter || isRhymePlaying}
+                    onPress={handleRhymePress}
+                    accessibilityLabel="Стих"
+                    accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
+                  />
+                  <ControlButton
+                    emoji="🔄"
+                    iconOnly
+                    accent="repeat"
+                    disabled={!activeLetter}
+                    onPress={handleRepeatWord}
+                    accessibilityLabel="Повторить слово"
+                    accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
+                  />
+                </View>
+                <MusicButton size={44} />
+              </View>
+              <View style={styles.topBarCenter}>
+                <View ref={filterBarRef} onLayout={handleFilterBarLayout}>
+                  <FilterBar
+                    value={filterType}
+                    onChange={handleFilterChange}
+                    paddingH={0}
+                    reduceMotion={reduceMotion}
+                  />
+                </View>
+              </View>
+            </View>
+          ) : (
           <View
             style={[
               styles.topBar,
@@ -474,6 +529,7 @@ export default function StudyScreen() {
 
             <MusicButton size={compactControls ? 36 : undefined} />
           </View>
+          )}
 
           {/* Приветственное видео-иконка (появляется при входе и исчезает) */}
           {showWelcomeVideo && (
