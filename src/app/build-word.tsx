@@ -470,27 +470,6 @@ export default function BuildWordScreen() {
     }, 300);
   }, [wordIndex, schedule, speakRoundTask]);
 
-  // Подсказка «Слушай слово…» — появляется заново с каждым словом и через 5 сек тает (5.1)
-  const [hintGone, setHintGone] = useState(false);
-  const hintOpacity = useSharedValue(1);
-  const hintStyle = useAnimatedStyle(() => ({ opacity: hintOpacity.value }));
-  useEffect(() => {
-    setHintGone(false);
-    hintOpacity.value = 1;
-    if (reduceMotion) {
-      // без анимации: просто исчезает через 5 сек
-      schedule(() => {
-        hintOpacity.value = 0;
-        setHintGone(true);
-      }, 5000);
-      return;
-    }
-    schedule(() => {
-      hintOpacity.value = withTiming(0, { duration: 400 });
-    }, 5000);
-    schedule(() => setHintGone(true), 5500);
-  }, [wordIndex, schedule, reduceMotion, hintOpacity]);
-
   /**
    * Праздник победы (блок E): 10 эмодзи слова разлетаются из центра карточки
    * (WordWinBurst → FlyingEmojiBurst, полёт 1200 мс). measureInWindow с
@@ -904,7 +883,6 @@ export default function BuildWordScreen() {
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
   const topBarH = r.s(r.isSmall ? 44 : 52);
-  const hintH = r.s(r.isSmall ? 26 : 32);
 
   const availW = r.width - paddingH * 2;
   const maxSlots = Math.max(totalSlots, 3);
@@ -923,24 +901,23 @@ export default function BuildWordScreen() {
   const buttonRadius = slotRadius;
 
   const skipSize = r.isSmall ? 48 : 52;
-  const hintTextSize = r.s(r.isSmall ? 12 : 14);
   const mascotSize = r.s(r.isSmall ? 40 : 56);
   const bannerHeight = r.isWeb && !r.isMobilePhone ? 56 : 0;
   const hintBtnSize = 44; // кнопка 💡 по ТЗ — 44px
 
-  // ─── Волна D3: приоритет «контент — первый» ──────────────
-  // Слоты + лоток слогов — главный контент; строка «Слушай слово…» —
-  // второстепенное (ребёнок 2–7 не читает, задание озвучено голосом).
-  // На тесной высоте строка скрывается, эмодзи карточки поджимается под
-  // доступное место — карточка больше не наезжает на шапку и лоток
+  // ─── Приоритет «контент — первый» ────────────────────────
+  // Слоты + лоток слогов — главный контент; карточка получает остаток
+  // высоты между шапкой и лотком. Строка-инструкция под шапкой удалена
+  // (волна v3, блок A): ребёнок 2–7 не читает — задание озвучено голосом,
+  // целевое слово видно картинкой на карточке. Раньше на тесной высоте
+  // строка скрывалась (волна D3), теперь место отдано карточке всегда
   // (аудит адаптивности P1-7, замер 568×320: в emojiArea было 51 px против
   // карточки 172 px). Владелец 2026-11-10: «инструкция сжимается/скрывается,
   // но контент крупный».
   const slotsMinH = slotH + r.s(10);
   const trayMinH = buttonH + r.s(16);
-  const hintSpaceH = r.height - topBarH - slotsMinH - trayMinH;
-  const showHintRow = hintSpaceH > r.s(150);
-  const emojiAvailH = hintSpaceH - (showHintRow ? hintH : 0) - 26; // 26 — вертикальные отступы карточки
+  const cardSpaceH = r.height - topBarH - slotsMinH - trayMinH;
+  const emojiAvailH = cardSpaceH - 26; // 26 — вертикальные отступы карточки
   const emojiSize = Math.max(
     52,
     Math.min(r.s(r.isSmall ? 72 : r.isTablet ? 150 : 110), Math.floor(emojiAvailH / 1.15)),
@@ -1034,26 +1011,6 @@ export default function BuildWordScreen() {
 
           <MusicButton />
         </View>
-
-        {/* Подсказка (для родителей — дети не читают, задание озвучено); через 5 сек
-            тает; скрыта на празднике. Волна D3: на тесной высоте не рендерится
-            вовсе (showHintRow) — место отдано слотам и лотку слогов. */}
-        {!hintGone && !celebrating && showHintRow && (
-          <Reanimated.View style={hintStyle} pointerEvents="none">
-            <Text
-              style={[
-                styles.hint,
-                {
-                  fontSize: hintTextSize,
-                  height: hintH,
-                  lineHeight: hintH,
-                },
-              ]}
-            >
-              Слушай слово и тапай слоги по порядку
-            </Text>
-          </Reanimated.View>
-        )}
 
         {/* Эмодзи-карточка: тап — услышать слово ещё раз; свайп влево — другое слово */}
         <View style={styles.emojiArea} {...swipeResponder.panHandlers}>
@@ -1291,11 +1248,6 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.surface,
     marginLeft: 4,
     ...SIZES.shadowMd,
-  },
-
-  hint: {
-    textAlign: 'center',
-    color: APP_THEME.textSecondary,
   },
 
   emojiArea: {
