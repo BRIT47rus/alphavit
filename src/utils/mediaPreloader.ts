@@ -22,7 +22,7 @@ import { LETTER_VARIANTS } from '../data/alphabet';
  * Наборы «что качать» живут в `data/mediaWarm.ts`; здесь — только исполнение:
  *
  * • **Стартовый минимум (`preloadStartup`) — блокирует splash:** логотипы
- *   меню (12 игр + 4 категории + шапка), 33 mp3 букв, 4 первые фразы-actions,
+ *   меню (14 игр + 4 категории + шапка), 33 mp3 букв, 4 первые фразы-actions,
  *   ПЕРВЫЙ трек музыки. Потолок ожидания — 8 с (boot не блокируется навсегда).
  * • **Tier 1 — фон сразу после Game Ready:** слова ПЕРВОГО варианта каждой
  *   буквы, постеры всех видео, картинки дефолтных вариантов. Буквы уже
@@ -53,7 +53,7 @@ export type PreloadProgress = (done: number, total: number) => void;
 let startupJob: Promise<PreloadResult> | null = null;
 
 /**
- * Стартовый минимум: логотипы (17) + 33 буквы + 4 actions + первый трек
+ * Стартовый минимум: логотипы (19) + 33 буквы + 4 actions + первый трек
  * музыки. Все группы параллельно; ошибки не бросаются — файл, который
  * не скачался, попадает в `failed` (logo → плейсхолдер, звук → тишина).
  * Идемпотентно: повторный вызов возвращает тот же промис (прогресс-колбэк
@@ -62,7 +62,7 @@ let startupJob: Promise<PreloadResult> | null = null;
 export function preloadStartup(onProgress?: PreloadProgress): Promise<PreloadResult> {
   if (startupJob) return startupJob;
 
-  const units = [...letterSources(), ...startupActionSources()].length + 18 + 1;
+  const units = [...letterSources(), ...startupActionSources()].length + 19 + 1;
   const started = Date.now();
   let done = 0;
   let loaded = 0;
@@ -79,7 +79,7 @@ export function preloadStartup(onProgress?: PreloadProgress): Promise<PreloadRes
   };
 
   const jobs = [
-    // Логотипы: 18 webp (~0.9 МБ) — картинки меню к первому кадру.
+    // Логотипы: 19 webp (~0.95 МБ) — картинки меню к первому кадру.
     preloadMenuImages(step)
       .catch(() => {})
       .then(() => {}),
@@ -231,7 +231,7 @@ function withCap(job: Promise<PreloadResult>, limitMs: number): Promise<PreloadR
 
 // ─── Tier 0 (совместимость) / Tier 1 / Tier 3 ──────────────────────────
 
-/** Логотипы 12 игр + 4 категории + шапка — теперь внутри preloadStartup.
+/** Логотипы 14 игр + 4 категории + шапка — теперь внутри preloadStartup.
  * Оставлен для совместимости вызовов вне boot (прогрев без аудио). */
 export function preloadTier0(): Promise<void> {
   return preloadMenuImages();

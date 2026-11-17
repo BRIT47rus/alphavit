@@ -14,7 +14,7 @@ jest.mock('./audioEngine', () => ({
 
 jest.mock('./imagePrefetch', () => ({
   preloadMenuImages: jest.fn(async (onOne?: (ok: boolean) => void) => {
-    for (let i = 0; i < 17; i++) onOne?.(true);
+    for (let i = 0; i < 19; i++) onOne?.(true);
   }),
   preloadVideoPosters: jest.fn(async () => {}),
   preloadImageAssets: jest.fn(async () => {}),
@@ -126,8 +126,8 @@ describe('mediaPreloader — стартовый минимум (splash)', () => 
 
     expect(second).toEqual(first);
     expect(first.failed).toBe(0);
-    // буквы + actions + логотипы (17) + первый трек музыки
-    expect(first.loaded).toBeGreaterThanOrEqual(17 + 1 + 1);
+    // буквы + actions + логотипы (19) + первый трек музыки
+    expect(first.loaded).toBeGreaterThanOrEqual(19 + 1 + 1);
     expect(progress.length).toBeGreaterThan(0);
     expect(progress[progress.length - 1]).toEqual([first.total, first.total]);
     // Все единицы посчитаны — финальный done равен total (без «зависших»).

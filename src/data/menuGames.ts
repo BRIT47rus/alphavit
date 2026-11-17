@@ -135,11 +135,13 @@ export const GAMES: GameEntry[] = [
     route: '/draw-letter',
   },
   {
-    // «Пианино» (2026-11-13): 8 слогов/8 нот, ноты — синтез startTone/stopTone;
-    // логотипа нет — emoji-фолбэк (решение владельца не блокер)
+    // «Пианино» (2026-11-13): 8 слогов/8 нот, ноты — синтез startTone/stopTone.
+    // Логотип добавлен 2026-11-17 (привезён владельцем как piano.webp — имя
+    // не по конвенции <id>.webp, оставлено как есть); emoji — fallback
     id: 'letter-piano',
     title: 'Слоги',
     emoji: '🎼',
+    logo: require('../../assets/images/logos/piano.webp'),
     color: APP_THEME.accentViolet,
     route: '/letter-piano',
   },
