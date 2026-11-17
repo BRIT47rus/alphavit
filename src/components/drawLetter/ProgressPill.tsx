@@ -6,7 +6,13 @@
  */
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
 import { useResponsive } from '../../utils/responsive';
@@ -29,8 +35,23 @@ export default function ProgressPill({ percent, reduceMotion }: Props) {
 
   const fillStyle = useAnimatedStyle(() => ({ width: `${fill.value}%` }));
 
+  // Поп при 100% (scale 1 → 1.1 → 1, 260 мс); «Уменьшить движение» — статично
+  const pop = useSharedValue(1);
+  useEffect(() => {
+    if (percent < 100 || reduceMotion) {
+      pop.value = 1;
+      return;
+    }
+    pop.value = withSequence(
+      withTiming(1.1, { duration: 130, easing: Easing.out(Easing.cubic) }),
+      withTiming(1, { duration: 130, easing: Easing.in(Easing.cubic) }),
+    );
+  }, [percent, reduceMotion, pop]);
+
+  const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
+
   return (
-    <View
+    <Animated.View
       pointerEvents="none"
       accessible
       accessibilityRole="progressbar"
@@ -43,6 +64,7 @@ export default function ProgressPill({ percent, reduceMotion }: Props) {
           paddingVertical: r.s(4),
           borderRadius: r.s(14),
         },
+        popStyle,
       ]}
     >
       <View
@@ -70,7 +92,7 @@ export default function ProgressPill({ percent, reduceMotion }: Props) {
       >
         {percent}%
       </Text>
-    </View>
+    </Animated.View>
   );
 }
 

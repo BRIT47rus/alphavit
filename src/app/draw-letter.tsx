@@ -216,7 +216,9 @@ export default function DrawLetterScreen() {
 
   // ─── Адаптивная раскладка ───────────────────────────────
   const paddingH = r.padding;
-  const topBarH = r.s(r.isSmall ? 44 : 52);
+  // Кнопки шапки не прижаты к верхнему краю: паддинг 6 сверху и снизу (как memory/game)
+  const topBarPad = r.s(6);
+  const topBarH = r.s(r.isSmall ? 44 : 52) + topBarPad * 2;
   const vPad = r.s(8);
   const wide = r.width >= r.height;
   const nextH = r.s(r.isSmall ? 44 : 52);
@@ -321,12 +323,15 @@ export default function DrawLetterScreen() {
       <SafeAreaView style={styles.safeArea}>
         <View
           pointerEvents="box-none"
-          style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}
+          style={[
+            styles.topBar,
+            { height: topBarH, paddingVertical: topBarPad, paddingHorizontal: paddingH },
+          ]}
         >
           <BackButton />
 
           <View pointerEvents="none" style={{ marginLeft: r.s(10) }}>
-            <ProgressPill percent={percent} reduceMotion={reduceMotion} />
+            <ProgressPill percent={completed ? 100 : percent} reduceMotion={reduceMotion} />
           </View>
 
           <View pointerEvents="none" style={styles.topSpacer} />
@@ -400,7 +405,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     backgroundColor: APP_THEME.surface,
     overflow: 'hidden',
-    ...SIZES.shadowMd,
+    ...SIZES.shadowLg,
   },
   nextSlot: {
     position: 'absolute',

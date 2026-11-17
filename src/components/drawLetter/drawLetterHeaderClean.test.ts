@@ -56,4 +56,11 @@ describe('draw-letter: шапка без рекорда и звёзд (стра�
     expect(disco).toBeGreaterThan(-1);
     expect(disco).toBeLessThan(safe);
   });
+
+  it('дизайн: тень холста shadowLg, отступ кнопок шапки, пульс шаблона и поп процента (волна E)', () => {
+    expect(src).toMatch(/\.\.\.SIZES\.shadowLg/);
+    expect(src).toMatch(/topBarPad = r\.s\(6\)/);
+    expect(src).toMatch(/paddingVertical: topBarPad/);
+    expect(src).toMatch(/percent=\{completed \? 100 : percent\}/);
+  });
 });

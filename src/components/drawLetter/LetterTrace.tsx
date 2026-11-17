@@ -7,10 +7,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PanResponder, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import Animated, {
+  cancelAnimation,
   Easing,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
+  withRepeat,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
@@ -104,6 +106,25 @@ export default function LetterTrace({
   revealedRef.current = revealed;
   const cbRef = useRef({ onProgress, onComplete });
   cbRef.current = { onProgress, onComplete };
+
+  // Подсказка до первого касания: шаблон мягко «дышит» (opacity 1 ↔ 0.75, 800 мс).
+  // Касание, уход буквы или «Уменьшить движение» — статично, без пульса
+  const hint = useSharedValue(1);
+  const touched = strokes.length > 0 || liveStroke !== null;
+  useEffect(() => {
+    cancelAnimation(hint);
+    if (touched || revealed || reduceMotion) {
+      hint.value = 1;
+      return undefined;
+    }
+    hint.value = withRepeat(
+      withTiming(0.75, { duration: 800, easing: Easing.inOut(Easing.ease) }),
+      -1,
+      true,
+    );
+    return () => cancelAnimation(hint);
+  }, [touched, revealed, reduceMotion, hint]);
+  const hintStyle = useAnimatedStyle(() => ({ opacity: hint.value }));
 
   const reveal = useSharedValue(0);
   useEffect(() => {
@@ -236,17 +257,19 @@ export default function LetterTrace({
       style={{ width: size, height: size }}
     >
       <Animated.View style={[StyleSheet.absoluteFill, letterStyle]} pointerEvents="none">
-        <Svg width={size} height={size}>
-          <Path
-            d={templateD}
-            stroke={APP_THEME.surfaceMuted}
-            strokeWidth={TRACK_WIDTH * size}
-            fill="none"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          {strokeNodes}
-        </Svg>
+        <Animated.View style={[StyleSheet.absoluteFill, hintStyle]} pointerEvents="none">
+          <Svg width={size} height={size}>
+            <Path
+              d={templateD}
+              stroke={APP_THEME.surfaceMuted}
+              strokeWidth={TRACK_WIDTH * size}
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            {strokeNodes}
+          </Svg>
+        </Animated.View>
         {emojis.map((e) => (
           <TraceEmoji
             key={e.id}
