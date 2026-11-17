@@ -1130,6 +1130,9 @@ export default function MissingLetterScreen() {
                 fontSize: wordCharSize,
                 lineHeight: wordCharSize + 8,
                 marginHorizontal: letterGap / 2,
+                minWidth: r.isMobilePhone && r.height > r.width ? 46 : undefined,
+                minHeight: r.isMobilePhone && r.height > r.width ? 46 : undefined,
+                textAlign: 'center',
               },
               styles.wordCharMissing,
             ]}
