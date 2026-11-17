@@ -33,7 +33,7 @@
         {
           "asyncRoutes": {
             "default": false,
-            "web": "production"
+            "web": false
           }
         }
       ],
