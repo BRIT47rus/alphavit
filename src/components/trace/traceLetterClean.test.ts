@@ -54,4 +54,13 @@ describe('trace-letter wave2: нет маскота, нет корзины (ст
     expect(src).toMatch(/paddingTop: topBarPadTop/);
     expect(src).toMatch(/paddingBottom: r\.s\(6\)/);
   });
+
+  it('D: холст заезжает под шапку только на телефоне в landscape; шапка пропускает касания', () => {
+    expect(src).toMatch(/const headerOverlap = r\.isMobilePhone && r\.isLandscape;/);
+    expect(src).toMatch(/marginTop: headerOverlap \? -topBarH : 0/);
+    expect(src).toMatch(/pointerEvents=\{headerOverlap \? 'box-none' : 'auto'\}/);
+    expect(src).toMatch(/zIndex: headerOverlap \? 10 : undefined/);
+    expect(src).toMatch(/pointerEvents="none"/); // пустой центр шапки
+    expect(src).toMatch(/paddingTop: overlapTop/); // колонки ниже кнопок шапки
+  });
 });

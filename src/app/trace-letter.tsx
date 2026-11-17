@@ -190,8 +190,19 @@ export default function TraceLetterScreen() {
 
   // Плотная посадка холста: зазор до соседних элементов всего 2–4px
   const TIGHT_GAP = r.s(r.isSmall ? 2 : 4);
-  // Доступная высота под шапкой (SafeAreaView без своих отступов)
-  const availH = r.height - topBarH - TIGHT_GAP * 2;
+  // Блок D волны wave2: на телефоне в landscape холст заезжает ПОД шапку
+  // («полный overlap»): верх холста уходит под шапку, кнопки шапки остаются
+  // видимыми и кликабельными поверх (zIndex 10 + pointerEvents box-none).
+  // Пороги обводки пропорциональные — пересчёт не нужен: штрихи хранятся
+  // нормализованно (nx = locationX / w), countFilledCells делит на boardW/H,
+  // watermark/кисть/штампы считаются от boardBase.
+  // Портрет телефона — глобальный оверлей «Поверни телефон» (OrientationGate);
+  // планшет и web — раскладка прежняя (overlap не включается).
+  const headerOverlap = r.isMobilePhone && r.isLandscape;
+  const overlapTop = headerOverlap ? topBarH : 0;
+  // Доступная высота под холст: при overlap шапка не вычитается (холст
+  // начинается от верхнего края экрана, под шапкой)
+  const availH = r.height - TIGHT_GAP * 2 - (headerOverlap ? 0 : topBarH);
 
   // ── Панель инструментов (справа) ──
   const cardPadX = r.s(r.isSmall ? 6 : 8);
@@ -989,17 +1000,28 @@ export default function TraceLetterScreen() {
           («Уменьшить движение»: иконка статична, без анимации) */}
       <View
         pointerEvents="none"
-        style={{ position: 'absolute', top: r.s(2), left: 0, right: 0, alignItems: 'center' }}
+        style={{
+          position: 'absolute',
+          // overlap: звезда — ниже кнопок шапки (верх холста уходит под шапку)
+          top: r.s(2) + overlapTop,
+          left: 0,
+          right: 0,
+          alignItems: 'center',
+        }}
       >
         <CelebrateIcon kind="star" size={r.s(34)} reduceMotion={reduceMotion} animate="pop" />
       </View>
 
       {/* Декоративные звёздочки по углам */}
       {/* Вращающиеся звёздочки по углам */}
-      <Animated.View style={[styles.revealStar, { top: r.s(10), left: r.s(14) }, starStyle]}>
+      <Animated.View
+        style={[styles.revealStar, { top: r.s(10) + overlapTop, left: r.s(14) }, starStyle]}
+      >
         <Text style={{ fontSize: r.s(22) }}>✨</Text>
       </Animated.View>
-      <Animated.View style={[styles.revealStar, { top: r.s(10), right: r.s(14) }, starStyle]}>
+      <Animated.View
+        style={[styles.revealStar, { top: r.s(10) + overlapTop, right: r.s(14) }, starStyle]}
+      >
         <Text style={{ fontSize: r.s(22) }}>✨</Text>
       </Animated.View>
 
@@ -1166,14 +1188,22 @@ export default function TraceLetterScreen() {
               paddingTop: topBarPadTop,
               paddingBottom: r.s(6),
               paddingHorizontal: paddingH,
+              // Блок D: шапка ПОВЕРХ холста (overlap) — кнопки кликабельны,
+              // пустые места пропускают касания в холст
+              zIndex: headerOverlap ? 10 : undefined,
             },
           ]}
+          pointerEvents={headerOverlap ? 'box-none' : 'auto'}
         >
           <BackButton />
 
-          <View style={{ flex: 1 }} />
+          {/* Пустой центр: пропускает касания в холст под шапкой (overlap) */}
+          <View style={{ flex: 1 }} pointerEvents="none" />
 
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: r.s(8) }}>
+          <View
+            style={{ flexDirection: 'row', alignItems: 'center', gap: r.s(8) }}
+            pointerEvents="box-none"
+          >
             {/*
               Выход из тупика. «Далее» появляется только при `canSubmit`
               (заполнено ≥10 % буквы): если у ребёнка не выходит обвести,
@@ -1204,20 +1234,30 @@ export default function TraceLetterScreen() {
         </View>
 
         {/* Основная строка: задание и кнопки слева | холст | палитра справа.
-            Плотная посадка: внешние поля и зазоры — TIGHT_GAP (2–4px) */}
+            Плотная посадка: внешние поля и зазоры — TIGHT_GAP (2–4px).
+            Блок D (overlap): на телефоне в landscape строка тянется на
+            высоту шапки вверх (marginTop: -topBarH) — холст начинается от
+            верхнего края ПОД шапкой; боковые колонки компенсируются
+            paddingTop, их контент остаётся ниже кнопок шапки. */}
         <View
           style={{
             flex: 1,
             flexDirection: 'row',
             paddingHorizontal: TIGHT_GAP,
             gap: TIGHT_GAP,
+            marginTop: headerOverlap ? -topBarH : 0,
           }}
         >
           {/* Левая колонка: «Далее», ластик+wink, инструменты */}
           <View
             style={[
               styles.sideColumn,
-              { width: leftColW, gap: r.s(r.isSmall ? 10 : 14) },
+              {
+                width: leftColW,
+                gap: r.s(r.isSmall ? 10 : 14),
+                // overlap: контент колонки — ниже кнопок шапки
+                paddingTop: overlapTop,
+              },
             ]}
           >
             {/* Кнопка «Далее» — сдача рисунка / следующее задание */}
@@ -1412,7 +1452,7 @@ export default function TraceLetterScreen() {
           </View>
 
           {/* Правая колонка: вкладки — цвета/формочки/эмодзи; при сдаче недоступна, но видна */}
-          <View style={[styles.sideColumn, { width: rightColW }]}>
+          <View style={[styles.sideColumn, { width: rightColW, paddingTop: overlapTop }]}>
             <View
               style={[
                 styles.toolsCard,
