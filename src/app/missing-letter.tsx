@@ -441,7 +441,6 @@ export default function MissingLetterScreen() {
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
   const topBarH = r.s(r.isSmall ? 44 : 52);
-  const hintH = r.s(r.isSmall ? 26 : 32);
 
   // Размер картинки (emojiSize) и рамка — считаются ниже, после wordCharSize
   // и optionSize: для них нужны высоты всех рядов раскладки, чтобы карточка
@@ -475,8 +474,6 @@ export default function MissingLetterScreen() {
   const iconBtnSize = Math.max(56, r.s(r.isSmall ? 52 : 64));
   const iconEmojiSize = r.s(r.isSmall ? 24 : 30);
 
-  const hintTextSize = r.s(r.isSmall ? 12 : 14);
-
   // Баннер Яндекс-рекламы — только на вебе (см. AdBanner / study.tsx)
   const bannerHeight = r.isWeb && !r.isMobilePhone ? 56 : 0;
 
@@ -492,14 +489,16 @@ export default function MissingLetterScreen() {
   const frameColor = LETTER_COLORS[correctLetter] ?? APP_THEME.accentBlue;
 
   // Свободная высота emojiArea (flex:1): экран минус ряды раскладки.
-  // Считаем по тем же числам, из которых строится экран; 22 — прогресс-бар
-  // (8+8 отступы + 6 бар); на isSmall варианты переносятся сеткой 2×2 — ряд выше.
+  // Считаем по тем же числам, из которых строится экран; 22 — след убранного
+  // прогресс-бара (8+8 отступы + 6 бар) — зазор между шапкой и карточкой.
+  // Волна 2026-11-16: строка-заголовок «Какая буква потерялась?» удалена —
+  // её резерв (hintH) тоже убран из формулы.
   const optionsRowH = r.isSmall
     ? optionSize * 2 + optionsGap * 2 + r.s(16)
     : optionSize + r.s(10) + r.s(16);
   const emojiAreaH =
     r.height -
-    (topBarH + 22 + hintH + (wordCharSize + r.s(10) + r.s(12)) + optionsRowH + bannerHeight) -
+    (topBarH + 22 + (wordCharSize + r.s(10) + r.s(12)) + optionsRowH + bannerHeight) -
     r.s(8); // 8 — страховочный зазор
 
   // След старой картинки без рамки: на плотных экранах (телефон в landscape —
@@ -1213,22 +1212,10 @@ export default function MissingLetterScreen() {
           <MusicButton />
         </View>
 
-        {/* Подсказка */}
-        <Text
-          style={[
-            styles.hint,
-            {
-              fontSize: hintTextSize,
-              height: hintH,
-              lineHeight: hintH,
-            },
-          ]}
-        >
-          Какая буква потерялась?
-        </Text>
-
         {/* Карточка с картинкой слова (свайп — пропуск; праздник — burst
-            над рядом вариантов, см. ниже) */}
+            над рядом вариантов, см. ниже). Строка-заголовок «Какая буква
+            потерялась?» удалена (волна 2026-11-16): задание озвучивается
+            голосом при первом входе и по 💡 */}
         <View style={styles.emojiArea} {...swipePanResponder.panHandlers}>
           <Reanimated.View style={[styles.emojiWrapper, swipeAnimatedStyle]}>
             {/* Карточка-рамка: обводка цветом потерянной буквы, мягкая тень,
@@ -1637,11 +1624,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     ...SIZES.shadowSm,
-  },
-
-  hint: {
-    textAlign: 'center',
-    color: APP_THEME.textSecondary,
   },
 
   emojiArea: {
