@@ -10,8 +10,9 @@ declare const __dirname: string;
  *     alphabetIndexRef, экспорт ALPHABET_ORDER);
  * B — фильтры «Все»/«Гласные» удалены (state mode, switchMode, BubbleMode,
  *     ветка VOWELS в bubblePhysics);
- * C — режим «Малыши» — единственный, включён всегда; в шапке показан
- *     бейджем-индикатором (не кнопкой) справа от целевой буквы;
+ * C — кнопка «Малыши» в шапке справа от целевой буквы: переключатель
+ *     облегчённого режима (правка владельца 2026-11-17 — индикатор снова
+ *     стал кликабельным тогглом);
  * D — воздух в шапке: padTop/padBottom, кнопки «Назад»/«Музыка» не прилепают;
  * E — резерв высоты панели режимов убран из формулы поля.
  *
@@ -29,8 +30,7 @@ describe('bubbles: режимы и фильтры удалены (страж A +
     expect(src).not.toMatch(/label: 'Все'/);
     expect(src).not.toMatch(/label: 'Гласные'/);
     expect(src).not.toMatch(/label: 'А→Я'/);
-    // кнопка-переключатель режима (низ экрана) тоже удалена
-    expect(src).not.toMatch(/toggleToddler/);
+    // панель режимов (ряд кнопок внизу экрана) удалена — осталась кнопка в шапке
     expect(src).not.toMatch(/styles\.modeBar/);
     expect(src).not.toMatch(/styles\.modeButton/);
   });
@@ -56,18 +56,20 @@ describe('bubbles: режимы и фильтры удалены (страж A +
   });
 });
 
-describe('bubbles: бейдж «Малыши» в шапке (страж C)', () => {
+describe('bubbles: кнопка «Малыши» в шапке (страж C, правка владельца 2026-11-17)', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', '..', 'app', 'bubbles.tsx'), 'utf8');
 
-  it('бейдж — индикатор: accessibilityRole text, метка «Режим Малыши», не кнопка', () => {
+  it('кнопка-переключатель: accessibilityRole button, onPress toggleToddler, selected-состояние', () => {
     expect(src).toMatch(/styles\.modeBadge/);
-    expect(src).toMatch(/accessibilityRole="text"/);
-    expect(src).toMatch(/accessibilityLabel="Режим Малыши"/);
-    // у бейджа нет onPress / Touchable — не кликается
-    expect(src.match(/modeBadge[\s\S]{0,700}/)?.[0] ?? '').not.toMatch(/onPress/);
+    expect(src).toMatch(/onPress=\{toggleToddler\}/);
+    expect(src).toMatch(/accessibilityRole="button"/);
+    expect(src).toMatch(/accessibilityLabel=\{toddler \? 'Режим малышей включён' : 'Режим малышей выключен'\}/);
+    expect(src).toMatch(/accessibilityState=\{\{ selected: toddler \}\}/);
+    // тап-зона ≥ 44 даже на маленьких ролях
+    expect(src).toMatch(/height: Math\.max\(44, topBarBtnH\)/);
   });
 
-  it('бейдж в одном ряду с целевой буквой (внутри headerTask), справа от неё', () => {
+  it('кнопка в одном ряду с целевой буквой (внутри headerTask), справа от неё', () => {
     const row = src.match(/headerTask[\s\S]{0,2400}/)?.[0] ?? '';
     const letter = row.indexOf('headerLetterBox');
     const badge = row.indexOf('styles.modeBadge');
@@ -75,21 +77,25 @@ describe('bubbles: бейдж «Малыши» в шапке (страж C)', ()
     expect(badge).toBeGreaterThan(letter);
   });
 
-  it('режим «Малыши» включён всегда (отдельной настройки больше нет)', () => {
-    expect(src).not.toMatch(/TODDLER_KEY/);
+  it('облегчённый режим только при клике (по умолчанию — полный объём игры)', () => {
+    expect(src).toMatch(/const \[toddler, setToddler\] = useState\(false\)/);
+    expect(src).toMatch(/const TODDLER_KEY = '@alphabet_bubbles_toddler'/);
+    expect(src).toMatch(/saveJson\(TODDLER_KEY, next\)/);
     expect(src).toMatch(/const TODDLER_COUNT = 4/);
     expect(src).toMatch(/const TODDLER_SIZE_SCALE = 1\.15/);
-    expect(src).toMatch(/const baseCount = TODDLER_COUNT/);
-    // враги и молния в «Малыши» выключены, как раньше
-    expect(src).toMatch(/allowEnemy: false/);
-    expect(src).toMatch(/allowLightning: false/);
+    // исходные ветки оригинала возвращены
+    expect(src).toMatch(/const baseCount = toddler \? TODDLER_COUNT : r\.isSmall \? 7 : r\.isTablet \? 14 : 10/);
+    expect(src).toMatch(/allowEnemy: !toddler/);
+    expect(src).toMatch(/allowLightning: !toddler/);
+    expect(src).toMatch(/const count = cfg\.toddler \? cfg\.baseCount : cfg\.baseCount \+ \(levelRef\.current - 1\) \* 2/);
   });
 
-  it('стиль бейджа — тёплые токены и SIZES', () => {
-    expect(src).toMatch(/modeBadge: \{[\s\S]*?backgroundColor: APP_THEME\.accentYellow/);
-    expect(src).toMatch(/modeBadge: \{[\s\S]*?borderColor: APP_THEME\.accentGold/);
+  it('стиль состояний — тёплые токены и SIZES (вкл) / стеклянная (выкл)', () => {
+    expect(src).toMatch(/modeBadgeActive: \{[\s\S]*?backgroundColor: APP_THEME\.accentYellow/);
+    expect(src).toMatch(/modeBadgeActive: \{[\s\S]*?borderColor: APP_THEME\.accentGold/);
+    expect(src).toMatch(/modeBadgeIdle: \{[\s\S]*?backgroundColor: APP_THEME\.glassLight/);
     expect(src).toMatch(/modeBadge: \{[\s\S]*?borderRadius: SIZES\.radiusMd/);
-    expect(src).toMatch(/modeBadge: \{[\s\S]*?paddingHorizontal: SIZES\.paddingSm/);
+    expect(src).toMatch(/modeBadge: \{[\s\S]*?paddingHorizontal: SIZES\.paddingMd/);
   });
 });
 

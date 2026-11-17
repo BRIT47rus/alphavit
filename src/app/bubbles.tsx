@@ -61,12 +61,15 @@ const SESSION_LIMIT_MS = 15 * 60 * 1000;
 const TRANSITION_MS = 700;
 const NEXT_ROUND_MS = 1700;
 /**
- * Режим «Малыши» — единственный с волны 2026-11-16 (переключатели режимов и
- * фильтры «Все»/«Гласные» удалены). Отдельной настройки больше нет: параметры
- * упрощённого режима включены всегда, а в шапке режим показан бейджем-
- * индикатором (не кнопкой). Ассортимент букв — полный алфавит (33 буквы),
- * см. `randomTargetLetter()` в utils/bubblePhysics.
+ * Кнопка «Малыши» в шапке — переключатель облегчённого режима (правка
+ * владельца 2026-11-17: индикатор-бейдж снова стал кликабельным тогглом).
+ * По умолчанию игра идёт в полном объёме (7/10/14 шариков, рост с уровнем,
+ * враги/молния/магнит); при включении «Малыши» — 4 шарика, крупнее, без
+ * «опасных» и спецшариков. Состояние переживает перезапуск
+ * (@alphabet_bubbles_toddler). Набор букв — полный алфавит (33 буквы),
+ * см. randomTargetLetter() в utils/bubblePhysics.
  */
+const TODDLER_KEY = '@alphabet_bubbles_toddler';
 const TODDLER_COUNT = 4;
 /** Крупнее обычных шариков — для самых маленьких */
 const TODDLER_SIZE_SCALE = 1.15;
@@ -167,6 +170,7 @@ export default function BubblesScreen() {
   const screenW = r.width;
 
   // ─── СОСТОЯНИЕ ────────────────────────────────────────
+  const [toddler, setToddler] = useState(false);
   const [target, setTarget] = useState<string>(() => randomTargetLetter());
   const [score, setScore] = useState(0);
   const [level, setLevel] = useState(1);
@@ -235,26 +239,27 @@ export default function BubblesScreen() {
       : Math.floor(Math.min(r.width, r.height) * 0.22);
   const bubbleSizeClamped = Math.max(
     40,
-    Math.min(Math.round(bubbleSize * TODDLER_SIZE_SCALE), 110),
+    Math.min(Math.round(bubbleSize * (toddler ? TODDLER_SIZE_SCALE : 1)), 110),
   );
   const bubbleFontSize = Math.floor(bubbleSizeClamped * 0.55);
-  const baseCount = TODDLER_COUNT;
+  const baseCount = toddler ? TODDLER_COUNT : r.isSmall ? 7 : r.isTablet ? 14 : 10;
   const speedBase = (r.isSmall ? 0.9 : r.isTablet ? 2.0 : 1.4) * 0.9;
 
   const spawnConfigRef = useRef({
-    baseCount: TODDLER_COUNT,
+    toddler: false,
+    baseCount: 10,
     speed: 1,
     spawnSize: 60,
-    allowEnemy: false,
-    allowLightning: false,
+    allowEnemy: true,
+    allowLightning: true,
   });
   spawnConfigRef.current = {
+    toddler,
     baseCount,
     speed: speedBase,
     spawnSize: r.isSmall ? bubbleSizeClamped * 0.8 : bubbleSizeClamped,
-    // «Малыши» — единственный режим: враги и спец-шарики выключены
-    allowEnemy: false,
-    allowLightning: false,
+    allowEnemy: !toddler,
+    allowLightning: !toddler,
   };
 
   // Обновляем ref через useEffect с правильными зависимостями
@@ -323,6 +328,10 @@ export default function BubblesScreen() {
   useEffect(() => {
     (async () => {
       try {
+        const raw = await AsyncStorage.getItem(TODDLER_KEY);
+        if (raw) setToddler(JSON.parse(raw) === true);
+      } catch {}
+      try {
         const raw = await AsyncStorage.getItem(COLLECTION_KEY);
         if (raw) {
           const list = JSON.parse(raw) as string[];
@@ -363,7 +372,7 @@ export default function BubblesScreen() {
       usedWordsRef.current.clear();
       const cfg = spawnConfigRef.current;
       const { screenW: sw, fieldH: fh } = sizesRef.current;
-      const count = cfg.baseCount;
+      const count = cfg.toddler ? cfg.baseCount : cfg.baseCount + (levelRef.current - 1) * 2;
       const positions: { x: number; y: number }[] = [];
       const newBubbles: Bubble[] = [];
       for (let i = 0; i < count; i++) {
@@ -1098,6 +1107,14 @@ export default function BubblesScreen() {
     [clearAll, resetWeather, speakTask, schedule, spawnBubbles],
   );
 
+  const toggleToddler = useCallback(() => {
+    playSfx('click');
+    const next = !toddler;
+    setToddler(next);
+    saveJson(TODDLER_KEY, next);
+    beginRound(false);
+  }, [toddler, beginRound]);
+
   // Автостарт: игра начинается сразу при входе на экран
   useEffect(() => {
     beginRound(true);
@@ -1312,9 +1329,9 @@ export default function BubblesScreen() {
           <MusicButton />
 
           {/* Задание — по центру шапки: целевая буква + счётчик раунда, а
-              справа от них — бейдж режима «Малыши» (индикатор, не кнопка).
-              pointerEvents="none" — тапы проходят мимо к кнопкам шапки. */}
-          <View style={styles.headerTask} pointerEvents="none">
+              справа от них — кнопка «Малыши» (переключатель облегчённого
+              режима). pointerEvents="none" — у ряда задания; кнопка кликается. */}
+          <View style={styles.headerTask} pointerEvents="box-none">
             <View
               style={styles.headerLetterBox}
               accessible
@@ -1334,13 +1351,20 @@ export default function BubblesScreen() {
             >
               ✅ {targetHits}/{TARGET_HITS_PER_LETTER}
             </ReAnimated.Text>
-            {/* Режим игры один — «Малыши». Бейдж сообщает его ребёнку/родителю
-                и не кликается: это индикатор (accessibilityRole="text"). */}
-            <View
-              style={styles.modeBadge}
-              accessible
-              accessibilityRole="text"
-              accessibilityLabel="Режим Малыши"
+            {/* Режим «Малыши» — кнопка-переключатель облегчённого режима
+                (справа от целевой буквы, того же ряда). Состояние видно
+                без чтения: тёплый фон = включён. */}
+            <TouchableOpacity
+              onPress={toggleToddler}
+              style={[
+                styles.modeBadge,
+                toddler ? styles.modeBadgeActive : styles.modeBadgeIdle,
+                { height: Math.max(44, topBarBtnH) },
+              ]}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={toddler ? 'Режим малышей включён' : 'Режим малышей выключен'}
+              accessibilityState={{ selected: toddler }}
             >
               <Text
                 style={[
@@ -1357,7 +1381,7 @@ export default function BubblesScreen() {
               >
                 Малыши
               </Text>
-            </View>
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -1491,18 +1515,25 @@ const styles = StyleSheet.create({
   field: { flex: 1, overflow: 'hidden' },
   victoryFlash: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
 
-  // Бейдж режима «Малыши» в шапке: индикатор, не кнопка (тёплый фон)
+  // Кнопка режима «Малыши» в шапке: тот же ряд, что целевая буква
   modeBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: SIZES.paddingXs,
-    paddingHorizontal: SIZES.paddingSm,
-    paddingVertical: SIZES.paddingXs,
+    paddingHorizontal: SIZES.paddingMd,
     borderRadius: SIZES.radiusMd,
+  },
+  // Включён — тёплый фон; выключен — стеклянная подложка (как были сегменты)
+  modeBadgeActive: {
     backgroundColor: APP_THEME.accentYellow,
     borderWidth: 2,
     borderColor: APP_THEME.accentGold,
+  },
+  modeBadgeIdle: {
+    backgroundColor: APP_THEME.glassLight,
+    borderWidth: 2,
+    borderColor: 'transparent',
   },
   // lineHeight задаётся инлайном (≥ fontSize) — эмодзи не обрезается сверху
   modeBadgeEmoji: { textAlignVertical: 'center' },
