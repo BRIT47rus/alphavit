@@ -953,20 +953,12 @@ export default function BuildWordScreen() {
   return (
     <ScreenBackground preset="buildWord">
       <SafeAreaView style={styles.safeArea}>
-        {/* Шапка: назад · название · 💡/🔄/музыка. Счётчики (рекорд/✅/⭐)
-            убраны (волна 2026-11-16): данные продолжают писаться в AsyncStorage,
-            UI их больше не показывает. Название по центру — место счётчиков. */}
+        {/* Шапка: назад · 💡/🔄/музыка справа, центр пуст. Счётчики (рекорд/✅/⭐)
+            убраны (волна 2026-11-16), название «Собери слово» убрано (волна v3,
+            блок B — прежнее решение §8.4 отменено владельцем): данные продолжают
+            писаться в AsyncStorage, UI их больше не показывает. */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
           <BackButton />
-
-          <View style={styles.titleBox} pointerEvents="none">
-            <Text
-              style={[styles.titleText, { fontSize: r.s(r.isSmall ? 14 : 16) }]}
-              accessibilityRole="header"
-            >
-              Собери слово
-            </Text>
-          </View>
 
           <View style={styles.headerButtons}>
             <PressButton
@@ -1007,9 +999,9 @@ export default function BuildWordScreen() {
             >
               <Text style={{ fontSize: r.s(r.isSmall ? 20 : 24) }}>🔄</Text>
             </PressButton>
-          </View>
 
-          <MusicButton />
+            <MusicButton />
+          </View>
         </View>
 
         {/* Эмодзи-карточка: тап — услышать слово ещё раз; свайп влево — другое слово */}
@@ -1223,24 +1215,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
 
-  titleBox: {
-    // Название игры по центру шапки: flex-блок между «Назад» и кнопками.
-    // «Назад» и правая группа разной ширины — центр не по центру экрана,
-    // но стабильный (высота шапки не меняется между состояниями).
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  titleText: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-  },
   headerButtons: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   // chip / chipEmoji / chipValue — компонент ScoreChip.tsx удалён вместе со
-  // счётчиками шапки (волна 2026-11-16, блок A)
+  // счётчиками шапки (волна 2026-11-16, блок A); titleBox / titleText —
+  // название из шапки удалено (волна v3, блок B)
 
   skipButton: {
     alignItems: 'center',
