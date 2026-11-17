@@ -20,8 +20,9 @@ type Props = {
 
 /**
  * Кнопка "Назад" — круглая синяя кнопка с белой стрелкой.
- * По умолчанию возвращает на предыдущий экран через router.back();
- * с prop noBack нажатие отдаётся в onPress без навигации.
+ * По умолчанию возвращает на предыдущий экран через router.back(); если истории
+ * нет (прямой заход по ссылке) — в главное меню через router.replace('/').
+ * С prop noBack нажатие отдаётся в onPress без навигации.
  */
 export default function BackButton({ size, onPress, noBack, label }: Props) {
   const router = useRouter();
@@ -34,7 +35,10 @@ export default function BackButton({ size, onPress, noBack, label }: Props) {
     <TouchableOpacity
       onPress={() => {
         onPress?.();
-        if (!noBack) router.back();
+        if (noBack) return;
+        // Прямой заход по ссылке/перезагрузка: истории нет — back() ничего не делает.
+        if (router.canGoBack()) router.back();
+        else router.replace('/');
       }}
       activeOpacity={0.7}
       hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
