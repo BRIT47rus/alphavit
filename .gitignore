@@ -44,3 +44,6 @@ example
 /ios
 /android
 
+
+# временные сборки для CDP-замеров (portrait-layout)
+dist-*/

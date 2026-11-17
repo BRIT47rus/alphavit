@@ -1,7 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /parents
-Disallow: /parent-zone
-Disallow: /trophies
-
-Sitemap: https://<домен>/sitemap.xml
