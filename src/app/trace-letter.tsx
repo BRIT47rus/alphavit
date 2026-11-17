@@ -49,6 +49,7 @@ import {
   Text,
   StyleSheet,
   SafeAreaView,
+  ScrollView,
   TouchableOpacity,
   PanResponder,
   Platform,
@@ -200,14 +201,22 @@ export default function TraceLetterScreen() {
   // планшет и web — раскладка прежняя (overlap не включается).
   const headerOverlap = r.isMobilePhone && r.isLandscape;
   const overlapTop = headerOverlap ? topBarH : 0;
+  // Портрет телефона (3C.2b): кнопки действий — ряд под шапкой, холст — по центру,
+  // инструменты — нижняя панель на всю ширину. Ландшафт/десктоп — прежняя схема.
+  const portraitPhone = r.isMobilePhone && r.height > r.width;
+  const actionRowH = portraitPhone ? 60 : 0;
+  // Портрет: 48 вкладки + палитра 2×44 (+ ряд «Недавние») + ряд кисти 60 + отступы
+  const toolsPanelH = portraitPhone ? 262 : 0;
   // Доступная высота под холст: при overlap шапка не вычитается (холст
   // начинается от верхнего края экрана, под шапкой)
-  const availH = r.height - TIGHT_GAP * 2 - (headerOverlap ? 0 : topBarH);
+  const availH =
+    r.height - TIGHT_GAP * 2 - (headerOverlap ? 0 : topBarH) - actionRowH - toolsPanelH;
 
   // ── Панель инструментов (справа) ──
   const cardPadX = r.s(r.isSmall ? 6 : 8);
   const cardPadV = r.s(r.isSmall ? 8 : 10);
-  const tabsH = r.s(r.isSmall ? 28 : 32);
+  // Портрет: 48 = зона касания 44 + рамка вкладки 2 px сверху и снизу
+  const tabsH = portraitPhone ? 48 : r.s(r.isSmall ? 28 : 32);
   const dividerH = r.s(r.isSmall ? 5 : 7) * 2 + 1;
   const sectionGap = r.s(r.isSmall ? 6 : 8);
   const gridGap = r.s(r.isSmall ? 4 : 6);
@@ -229,7 +238,7 @@ export default function TraceLetterScreen() {
   const bigScreen = r.isWeb && r.width >= 1200;
   // На телефоне правая колонка фиксирована (phoneRightW) — кружки ограничены и по ширине
   const phoneRightW = r.s(124);
-  const paletteLayout = [3, 4, 5].reduce<{ cols: number; size: number }>(
+  const paletteLayoutAuto = [3, 4, 5].reduce<{ cols: number; size: number }>(
     (best, cols) => {
       const rows = Math.ceil(DRAW_PALETTE.length / cols);
       const byH = Math.floor((colorsAreaH - gridGap * (rows - 1)) / rows);
@@ -241,24 +250,31 @@ export default function TraceLetterScreen() {
     },
     { cols: 3, size: 0 },
   );
+  // Портрет: кружки 44×44, два ряда по 7 — в горизонтальном скролле (3C.2b, Q1)
+  const paletteLayout = portraitPhone
+    ? { cols: Math.ceil(DRAW_PALETTE.length / 2), size: 44 }
+    : paletteLayoutAuto;
   const swatchSize = paletteLayout.size;
 
   // Левая колонка — «Далее» + ластик/wink + инструменты; лишнее место — холсту
   // На телефоне колонки уже: холст — главное (десктоп — как было)
-  const leftColW = r.isMobilePhone ? r.s(112) : r.s(r.isSmall ? 132 : 162);
+  const leftColW = portraitPhone ? 0 : r.isMobilePhone ? r.s(112) : r.s(r.isSmall ? 132 : 162);
   // Кнопки инструментов ↩️ ✏️ — компактные круглые (на 1920+ тоже крупнее)
   // (кнопка очистки холста удалена 2026-11-16: остаются ластик 🧽 — стирает
   // касанием, ↩️ отмена и ✏️ — сброс штрихов; застрять без неё невозможно)
-  const toolBtnSize = r.isMobilePhone ? r.s(32) : r.s(r.isSmall ? 30 : bigScreen ? 44 : 36);
-  // Правая колонка: ряд из N кружков + поля карточки инструментов + запас
-  const rightColW = r.isMobilePhone
-    ? phoneRightW
-    : swatchSize * paletteLayout.cols + gridGap * (paletteLayout.cols - 1) + cardPadX * 2 + r.s(8);
+  const toolBtnSize = portraitPhone ? 44 : r.isMobilePhone ? r.s(32) : r.s(r.isSmall ? 30 : bigScreen ? 44 : 36);
+  // Правая колонка: ряд из N кружков + поля карточки инструментов + запас.
+  // Портрет — нижняя панель на всю ширину.
+  const rightColW = portraitPhone
+    ? r.width - TIGHT_GAP * 2
+    : r.isMobilePhone
+      ? phoneRightW
+      : swatchSize * paletteLayout.cols + gridGap * (paletteLayout.cols - 1) + cardPadX * 2 + r.s(8);
 
   // Холст — ПРЯМОУГОЛЬНИК на всё доступное место между колонками:
   // по ширине — минус внешние поля и зазоры (TIGHT_GAP ×4) и обе колонки;
   // по высоте — всё между шапкой и нижним краем (availH выше).
-  const availW = r.width - TIGHT_GAP * 4 - leftColW - rightColW;
+  const availW = r.width - TIGHT_GAP * 4 - leftColW - (portraitPhone ? 0 : rightColW);
 
   // Редактирование штампа — в правой колонке вместо инструментов (отдельной полосы нет)
   const editingStamp = stamps.find((st) => st.editing) ?? null;
@@ -368,7 +384,9 @@ export default function TraceLetterScreen() {
   // Кнопки фиксированной высоты; сколько рядов влезает — столько и на странице
   const stampBtnH = r.s(r.isSmall ? 52 : 60);
   const rowH = stampBtnH + gridGap;
-  const pagerH = r.s(r.isSmall ? 24 : 28) + sectionGap;
+  // Кнопка «Ещё…» — зона касания 44 на портрете
+  const pagerBtnH = portraitPhone ? 44 : r.s(r.isSmall ? 24 : 28);
+  const pagerH = pagerBtnH + sectionGap;
   // Ряды без pager: если всё влезает — «Ещё» не показываем вовсе
   const maxRowsAll = availableH > 0 ? Math.floor(availableH / rowH) : 99;
   const maxItemsAll = maxRowsAll * 2;
@@ -1149,12 +1167,12 @@ export default function TraceLetterScreen() {
         onPress={onNext}
         disabled={flipped}
         reduceMotion={reduceMotion}
-        hitSlop={hit44(r.s(r.isSmall ? 24 : 28))}
+        hitSlop={hit44(pagerBtnH)}
         accessibilityLabel={label}
         style={[
           styles.toolBtn,
           {
-            height: r.s(r.isSmall ? 24 : 28),
+            height: pagerBtnH,
             borderRadius: r.s(14),
             paddingHorizontal: r.s(10),
             opacity: flipped ? 0.5 : 1,
@@ -1173,6 +1191,39 @@ export default function TraceLetterScreen() {
       </PressButton>
     </View>
   );
+
+  // Ряды палитры (кружки SwatchButton): на портрете — в горизонтальном скролле
+  const paletteRowsNode = chunkArray(DRAW_PALETTE, paletteLayout.cols).map((row, ri) => (
+    <View
+      key={ri}
+      style={{
+        flexDirection: 'row',
+        justifyContent: portraitPhone ? 'flex-start' : 'center',
+        gap: gridGap,
+      }}
+    >
+      {row.map((c) => {
+        const isActive = selectedColor === c.color;
+        return (
+          <SwatchButton
+            key={c.label}
+            color={c.color}
+            label={c.label}
+            size={swatchSize}
+            active={isActive}
+            disabled={flipped}
+            onPress={() => {
+              playSfx('click');
+              colorRef.current = c.color; // синхронно — до перерисовки
+              setSelectedColor(c.color);
+              pushRecentColor(c.color);
+              setEraserOn(false);
+            }}
+          />
+        );
+      })}
+    </View>
+  ));
 
   return (
     <ScreenBackground preset="traceLetter">
@@ -1220,8 +1271,8 @@ export default function TraceLetterScreen() {
               hitSlop={4}
               accessibilityLabel="Другое задание — пропустить это"
               style={{
-                width: r.s(44),
-                height: r.s(44),
+                width: portraitPhone ? 44 : r.s(44),
+                height: portraitPhone ? 44 : r.s(44),
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
@@ -1242,7 +1293,7 @@ export default function TraceLetterScreen() {
         <View
           style={{
             flex: 1,
-            flexDirection: 'row',
+            flexDirection: portraitPhone ? 'column' : 'row',
             paddingHorizontal: TIGHT_GAP,
             gap: TIGHT_GAP,
             marginTop: headerOverlap ? -topBarH : 0,
@@ -1252,12 +1303,14 @@ export default function TraceLetterScreen() {
           <View
             style={[
               styles.sideColumn,
-              {
-                width: leftColW,
-                gap: r.s(r.isSmall ? 10 : 14),
-                // overlap: контент колонки — ниже кнопок шапки
-                paddingTop: overlapTop,
-              },
+              portraitPhone
+                ? styles.actionRowPortrait
+                : {
+                    width: leftColW,
+                    gap: r.s(r.isSmall ? 10 : 14),
+                    // overlap: контент колонки — ниже кнопок шапки
+                    paddingTop: overlapTop,
+                  },
             ]}
           >
             {/* Кнопка «Далее» — сдача рисунка / следующее задание */}
@@ -1270,8 +1323,8 @@ export default function TraceLetterScreen() {
               style={[
                 styles.overlayBtn,
                 {
-                  width: '100%',
-                  minHeight: r.s(r.isSmall ? 44 : 52),
+                  width: portraitPhone ? 52 : '100%',
+                  minHeight: portraitPhone ? 52 : r.s(r.isSmall ? 44 : 52),
                   paddingVertical: r.s(r.isSmall ? 8 : 10),
                   paddingHorizontal: r.s(r.isSmall ? 10 : 12),
                   borderRadius: r.s(r.isSmall ? 16 : 20),
@@ -1313,9 +1366,9 @@ export default function TraceLetterScreen() {
                 style={[
                   styles.toolBtn,
                   {
-                    width: r.s(44),
-                    height: r.s(44),
-                    borderRadius: r.s(22),
+                    width: portraitPhone ? 44 : r.s(44),
+                    height: portraitPhone ? 44 : r.s(44),
+                    borderRadius: portraitPhone ? 22 : r.s(22),
                     backgroundColor: eraserOn ? APP_THEME.accentOrange : APP_THEME.surface,
                     opacity: flipped || isEmpty ? 0.5 : 1,
                   },
@@ -1452,7 +1505,14 @@ export default function TraceLetterScreen() {
           </View>
 
           {/* Правая колонка: вкладки — цвета/формочки/эмодзи; при сдаче недоступна, но видна */}
-          <View style={[styles.sideColumn, { width: rightColW, paddingTop: overlapTop }]}>
+          <View
+            style={[
+              styles.sideColumn,
+              portraitPhone
+                ? { width: rightColW, height: toolsPanelH, paddingTop: 0 }
+                : { width: rightColW, paddingTop: overlapTop },
+            ]}
+          >
             <View
               style={[
                 styles.toolsCard,
@@ -1515,7 +1575,11 @@ export default function TraceLetterScreen() {
               {/* Контент вкладки — распределён по всей оставшейся высоте карточки.
                   onLayout меряет высоту — для адаптивной пагинации (сколько рядов влезает) */}
               <View
-                style={{ flex: 1, justifyContent: 'space-evenly', gap: gridGap, width: '100%' }}
+                style={
+                  portraitPhone
+                    ? styles.toolsContentPortrait
+                    : { flex: 1, justifyContent: 'space-evenly', gap: gridGap, width: '100%' }
+                }
                 onLayout={(e) => setAvailableH(e.nativeEvent.layout.height)}
               >
 
@@ -1562,43 +1626,31 @@ export default function TraceLetterScreen() {
                     </View>
                   )}
 
-                  {/* Кружки — размер подогнан под доступную высоту без обрезов */}
-                  <View style={{ gap: gridGap, width: '100%' }}>
-                    {chunkArray(DRAW_PALETTE, paletteLayout.cols).map((row, ri) => (
-                      <View
-                        key={ri}
-                        style={{ flexDirection: 'row', justifyContent: 'center', gap: gridGap }}
-                      >
-                        {row.map((c) => {
-                          const isActive = selectedColor === c.color;
-                          return (
-                            <SwatchButton
-                              key={c.label}
-                              color={c.color}
-                              label={c.label}
-                              size={swatchSize}
-                              active={isActive}
-                              disabled={flipped}
-                              onPress={() => {
-                                playSfx('click');
-                                colorRef.current = c.color; // синхронно — до перерисовки
-                                setSelectedColor(c.color);
-                                pushRecentColor(c.color);
-                                setEraserOn(false);
-                              }}
-                            />
-                          );
-                        })}
-                      </View>
-                    ))}
-                  </View>
+                  {/* Кружки — на портрете горизонтальный скролл (кружки 44), иначе — по ширине */}
+                  {portraitPhone ? (
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      style={{ width: '100%' }}
+                    >
+                      <View style={{ gap: gridGap }}>{paletteRowsNode}</View>
+                    </ScrollView>
+                  ) : (
+                    <View style={{ gap: gridGap, width: '100%' }}>{paletteRowsNode}</View>
+                  )}
                 </View>
 
-                  {/* Разделитель */}
-                  <View style={[styles.toolsDivider, { marginVertical: r.s(r.isSmall ? 5 : 7) }]} />
+                  {/* Разделитель (на портрете не нужен: кисть стоит справа от палитры) */}
+                  <View
+                    style={[
+                      styles.toolsDivider,
+                      { marginVertical: r.s(r.isSmall ? 5 : 7) },
+                      portraitPhone && { display: 'none' },
+                    ]}
+                  />
 
                   {/* Толщина кисти — ползунок с превью-точкой текущего цвета */}
-                  <View style={{ width: '100%' }}>
+                  <View style={portraitPhone ? { width: 170 } : { width: '100%' }}>
                     <Text
                       style={{
                         fontSize: Math.max(12, r.s(r.isSmall ? 12 : 12)),
@@ -1614,6 +1666,7 @@ export default function TraceLetterScreen() {
                       onChange={setBrushScale}
                       disabled={flipped}
                       label="Толщина кисти"
+                      trackHeight={portraitPhone ? 44 : 32}
                       preview={
                         <View
                           style={{
@@ -1628,12 +1681,18 @@ export default function TraceLetterScreen() {
                   </View>
 
                   {/* Режимы кисти: обычная / пастель — крупные тапы для детских пальцев */}
-                  <View style={{ flexDirection: 'row', gap: r.s(6), width: '100%' }}>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      gap: r.s(6),
+                      width: portraitPhone ? 120 : '100%',
+                    }}
+                  >
                     {(['solid', 'pastel'] as const).map((mode) => {
                       const isActive = brushMode === mode;
                       const icons = { solid: '●', pastel: '○' } as const;
                       const names = { solid: 'Обычная', pastel: 'Пастель' } as const;
-                      const modeBtnH = r.s(r.isSmall ? 42 : 48);
+                      const modeBtnH = portraitPhone ? 48 : r.s(r.isSmall ? 42 : 48);
                       return (
                         <PressButton
                           key={mode}
@@ -1825,6 +1884,25 @@ const styles = StyleSheet.create({
   sideColumn: {
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  // Портрет: кнопки действий одним рядом под шапкой
+  actionRowPortrait: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    width: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 4,
+  },
+  // Портрет: содержимое вкладок — строка с переносом (палитра, кисть справа)
+  toolsContentPortrait: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignContent: 'flex-start',
+    gap: 6,
+    width: '100%',
   },
 
   boardArea: {

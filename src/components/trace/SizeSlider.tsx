@@ -10,12 +10,14 @@ import { PanResponder, View } from 'react-native';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
 
-export default function SizeSlider({ value, onChange, disabled, preview, label }: {
+export default function SizeSlider({ value, onChange, disabled, preview, label, trackHeight = 32 }: {
   value: number; // 0..1
   onChange: (v: number) => void;
   disabled: boolean;
   preview: ReactNode;
   label: string;
+  /** Высота зоны касания трека (по умолчанию 32; на портрете trace-letter — 44) */
+  trackHeight?: number;
 }) {
   const KNOB = 18; // диаметр ручки, px
   const trackRef = useRef<View | null>(null);
@@ -60,7 +62,7 @@ export default function SizeSlider({ value, onChange, disabled, preview, label }
         accessibilityRole="adjustable"
         accessibilityLabel={label}
         onLayout={(e) => setTrackW(e.nativeEvent.layout.width)}
-        style={{ flex: 1, height: 32, justifyContent: 'center', opacity: disabled ? 0.4 : 1 }}
+        style={{ flex: 1, height: trackHeight, justifyContent: 'center', opacity: disabled ? 0.4 : 1 }}
       >
         <View style={{ height: 8, borderRadius: 4, backgroundColor: APP_THEME.hairline }} />
         <View

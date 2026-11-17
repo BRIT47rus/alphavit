@@ -64,7 +64,7 @@ export default function TabButton({ icon, label, height, iconSize, active, disab
         accessibilityLabel={label}
         accessibilityState={{ selected: active, disabled }}
         hitSlop={4}
-        style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
+        style={{ flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center' }}
       >
         <Animated.Text style={[{ fontSize: iconSize }, iconStyle]}>{icon}</Animated.Text>
       </TouchableOpacity>
