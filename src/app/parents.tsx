@@ -359,7 +359,11 @@ export default function ParentsScreen() {
           >
             Какие буквы показывать в играх
           </Text>
-          <View style={[styles.card, { padding: cardPadding, borderRadius: cardRadius }]}>
+          <View
+            style={[styles.card, { padding: cardPadding, borderRadius: cardRadius }]}
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Диапазон букв"
+          >
             {RANGE_OPTIONS.map((opt) => {
               const isSelected = settings.letterRange === opt.value;
               return (
@@ -377,6 +381,10 @@ export default function ParentsScreen() {
                   ]}
                   onPress={() => updateSetting({ letterRange: opt.value })}
                   activeOpacity={0.8}
+                  accessibilityRole="radio"
+                  accessibilityLabel={`${opt.label}. ${opt.hint}`}
+                  accessibilityState={{ checked: isSelected }}
+                  aria-checked={isSelected}
                 >
                   <View
                     style={[
@@ -540,6 +548,8 @@ export default function ParentsScreen() {
                   activeOpacity={0.8}
                   accessibilityRole="checkbox"
                   accessibilityLabel={SYLLABLE_A11Y[opt.value]}
+                  accessibilityState={{ checked: isSelected }}
+                  aria-checked={isSelected}
                 >
                   <View
                     style={[
@@ -626,6 +636,9 @@ export default function ParentsScreen() {
                 onValueChange={(v) => updateSetting({ mosaicAlways2x2: v })}
                 trackColor={{ false: APP_THEME.borderWarm, true: APP_THEME.accentGreen }}
                 thumbColor={APP_THEME.surface}
+                accessibilityLabel="Всегда 2×2"
+                accessibilityState={{ checked: settings.mosaicAlways2x2 }}
+                aria-checked={settings.mosaicAlways2x2}
               />
             </View>
             <View
@@ -650,6 +663,9 @@ export default function ParentsScreen() {
                 onValueChange={(v) => updateSetting({ mosaicShowGhost: v })}
                 trackColor={{ false: APP_THEME.borderWarm, true: APP_THEME.accentGreen }}
                 thumbColor={APP_THEME.surface}
+                accessibilityLabel="Показывать подложку"
+                accessibilityState={{ checked: settings.mosaicShowGhost }}
+                aria-checked={settings.mosaicShowGhost}
               />
             </View>
             <TouchableOpacity
