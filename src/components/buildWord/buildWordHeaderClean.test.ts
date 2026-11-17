@@ -1,0 +1,94 @@
+/// <reference types="jest" />
+const fs = jest.requireActual<{ readFileSync: (p: string, enc: string) => string }>('fs');
+const path = jest.requireActual<{ join: (...parts: string[]) => string }>('path');
+declare const __dirname: string;
+
+/**
+ * Волна v3 (2026-11-16/17): шапка «Собери слово» без текстов.
+ *
+ * A. Строка-инструкция «Слушай слово и тапай слоги по порядку» удалена из
+ *    визуала целиком (JSX + стили + константы + анимация появления/таяния).
+ *    Она НЕ содержала целевого слова (общая фраза), поэтому компактный бейдж
+ *    не понадобился: целевое слово видно картинкой на карточке, а задание
+ *    озвучено mp3-склейкой «soberislovo + слово» — озвучка не тронута.
+ * B. Название «Собери слово» убрано из шапки (решение §8.4 волны v1 отменено
+ *    владельцем). Центр шапки пуст; название в mp3-задании раунда — осталось.
+ * C. Воздух в шапке: контейнерный фикс (паддинги полосы + высота по самой
+ *    высокой кнопке), общие BackButton/MusicButton не тронуты — паттерн
+ *    memory → game v2 → missing-letter → bubbles → build-sentence.
+ *
+ * Примечание: слово «Собери слово» встречается в комментариях экрана — это
+ * ссылки на mp3-задание раунда (аудио), а не разметка; тест проверяет именно
+ * отсутствие разметки/стилей/констант, а не подстроку в файле целиком.
+ */
+describe('шапка build-word чистая (волна v3)', () => {
+  const screenSrc = fs.readFileSync(
+    path.join(__dirname, '..', '..', 'app', 'build-word.tsx'),
+    'utf8',
+  );
+  const backButtonSrc = fs.readFileSync(
+    path.join(__dirname, '..', 'BackButton.tsx'),
+    'utf8',
+  );
+  const musicButtonSrc = fs.readFileSync(
+    path.join(__dirname, '..', 'MusicButton.tsx'),
+    'utf8',
+  );
+
+  it('A: текста-инструкции «Слушай слово …» нет нигде в файле экрана', () => {
+    expect(screenSrc).not.toMatch(/Слушай слово/i);
+    expect(screenSrc).not.toMatch(/Послушай слово/i);
+  });
+
+  it('A: мёртвый код подсказки удалён (state/анимация/стили/константы/условие)', () => {
+    expect(screenSrc).not.toMatch(/hintGone|hintOpacity|hintStyle\b/);
+    expect(screenSrc).not.toMatch(/styles\.hint\b/);
+    expect(screenSrc).not.toMatch(/hintH\b|hintTextSize|showHintRow/);
+  });
+
+  it('A: озвучка задания раунда осталась (mp3 «soberislovo» + слово, не TTS)', () => {
+    expect(screenSrc).toMatch(/kind: 'action', key: 'soberislovo'/);
+    expect(screenSrc).toMatch(/kind: 'word', word: word\.text/);
+    expect(screenSrc).toMatch(/playVoiceSequence\(/);
+    expect(screenSrc).toMatch(/hasUserGesture\(\)/);
+  });
+
+  it('B: разметки/стилей названия в шапке нет (titleBox/titleText удалены)', () => {
+    expect(screenSrc).not.toMatch(/titleBox/);
+    expect(screenSrc).not.toMatch(/titleText/);
+    expect(screenSrc).not.toMatch(/accessibilityRole="header"/);
+  });
+
+  it('B: шапка — «Назад» слева, правая группа 💡/🔄/музыка, без центрального текста', () => {
+    expect(screenSrc).toMatch(/import BackButton from/);
+    expect(screenSrc).toMatch(/<BackButton \/>/);
+    expect(screenSrc).toMatch(/<MusicButton \/>/);
+    expect(screenSrc).toMatch(/accessibilityLabel="Подсказка"/);
+    expect(screenSrc).toMatch(/accessibilityLabel="Другое слово"/);
+  });
+
+  it('C: воздух в шапке — паддинги полосы + высота по самой высокой кнопке', () => {
+    expect(screenSrc).toMatch(/topBarPadTop = r\.s\(isPhone \? 6 : 10\)/);
+    expect(screenSrc).toMatch(
+      /topBarBtnH = Math\.max\(r\.s\(r\.isSmall \? 44 : 52\), hintBtnSize, skipSize\)/,
+    );
+    expect(screenSrc).toMatch(/topBarH = topBarPadTop \+ topBarBtnH \+ r\.s\(6\)/);
+    expect(screenSrc).toMatch(/paddingTop: topBarPadTop, paddingBottom: r\.s\(6\)/);
+  });
+
+  it('C: общие BackButton/MusicButton не тронуты (внутри центрированы, иконки ⊆ кнопкам)', () => {
+    expect(backButtonSrc).toMatch(/justifyContent: 'center'/);
+    expect(backButtonSrc).toMatch(/alignItems: 'center'/);
+    expect(musicButtonSrc).toMatch(/justifyContent: 'center'/);
+    expect(musicButtonSrc).toMatch(/alignItems: 'center'/);
+    // Иконка музыки — 0.7 кнопки, эмодзи-фолбэк с lineHeight ≥ fontSize
+    expect(musicButtonSrc).toMatch(/size \* 0\.7/);
+    expect(musicButtonSrc).toMatch(/lineHeight: size \* 0\.5/);
+    expect(musicButtonSrc).not.toMatch(/paddingVertical/);
+  });
+
+  it('запись наград в storage сохранена (UI их больше не показывает)', () => {
+    expect(screenSrc).toMatch(/addStars\(/);
+    expect(screenSrc).toMatch(/incrementBestScore\('buildWords'/);
+  });
+});

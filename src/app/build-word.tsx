@@ -882,7 +882,6 @@ export default function BuildWordScreen() {
 
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
-  const topBarH = r.s(r.isSmall ? 44 : 52);
 
   const availW = r.width - paddingH * 2;
   const maxSlots = Math.max(totalSlots, 3);
@@ -904,6 +903,19 @@ export default function BuildWordScreen() {
   const mascotSize = r.s(r.isSmall ? 40 : 56);
   const bannerHeight = r.isWeb && !r.isMobilePhone ? 56 : 0;
   const hintBtnSize = 44; // кнопка 💡 по ТЗ — 44px
+
+  // ─── Воздух в шапке (волна v3, блок C) ───────────────────
+  // Полоса с внутренними паддингами: кнопки «Назад»/«Музыка» больше не
+  // прилепают к верхнему краю (5-й прецедент симптома: memory → game v2 →
+  // missing-letter → bubbles → build-sentence; причина контейнерная —
+  // полоса начиналась с y=0, а кнопки заполняли её целиком). Внутри общих
+  // BackButton/MusicButton всё в порядке — их не трогаем (нулевой риск для
+  // 19 экранов). Полоса вмещает самую высокую кнопку: 💡 44 и 🔄 48/52 —
+  // сырые размеры (без r.s), на телефоне они выше r.s(44/52).
+  const isPhone = r.isSmall || r.isMobilePhone;
+  const topBarPadTop = r.s(isPhone ? 6 : 10);
+  const topBarBtnH = Math.max(r.s(r.isSmall ? 44 : 52), hintBtnSize, skipSize);
+  const topBarH = topBarPadTop + topBarBtnH + r.s(6);
 
   // ─── Приоритет «контент — первый» ────────────────────────
   // Слоты + лоток слогов — главный контент; карточка получает остаток
@@ -957,7 +969,12 @@ export default function BuildWordScreen() {
             убраны (волна 2026-11-16), название «Собери слово» убрано (волна v3,
             блок B — прежнее решение §8.4 отменено владельцем): данные продолжают
             писаться в AsyncStorage, UI их больше не показывает. */}
-        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+        <View
+          style={[
+            styles.topBar,
+            { height: topBarH, paddingTop: topBarPadTop, paddingBottom: r.s(6), paddingHorizontal: paddingH },
+          ]}
+        >
           <BackButton />
 
           <View style={styles.headerButtons}>
@@ -1220,8 +1237,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   // chip / chipEmoji / chipValue — компонент ScoreChip.tsx удалён вместе со
-  // счётчиками шапки (волна 2026-11-16, блок A); titleBox / titleText —
-  // название из шапки удалено (волна v3, блок B)
+  // счётчиками шапки (волна 2026-11-16, блок A); flex-блок с названием из
+  // центра шапки удалён (волна v3, блок B)
 
   skipButton: {
     alignItems: 'center',
