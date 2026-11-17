@@ -81,7 +81,7 @@ import { ACTION_DURATIONS_MS } from '../utils/actionAudio';
 import { APP_THEME, CUBE_COLORS, type SyllableKind } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { DEEP_LETTER_COLORS } from '../utils/studyColors';
-import { addStars, getBestScores, getStars, incrementBestScore } from '../utils/storage';
+import { addStars, incrementBestScore } from '../utils/storage';
 import { useTimers } from '../hooks/useTimers';
 import {
   makeZaitsevRound,
@@ -113,28 +113,6 @@ const STAR_SFX_DELAY = 200; // playSfx('star') после win
 const INTRO_SPEECH_DELAY = 300; // «Собери слово …» после раздачи
 const WIN_STARS = 1; // награда за слово (ребаланс 2026-11-13, было 2)
 
-// ─── Чип счётчика «эмодзи + число» (как в build-word/mosaic) ──
-function ScoreChip({
-  emoji,
-  value,
-  minWidth,
-  valueSize,
-  label,
-}: {
-  emoji: string;
-  value: number;
-  minWidth: number;
-  valueSize: number;
-  label: string;
-}) {
-  return (
-    <View style={[styles.chip, { minWidth }]} accessibilityLabel={`${label}: ${value}`}>
-      <Text style={styles.chipEmoji}>{emoji}</Text>
-      <Text style={[styles.chipValue, { fontSize: valueSize }]}>{value}</Text>
-    </View>
-  );
-}
-
 // ─── Слот ─────────────────────────────────────────────────
 // Компонент вынесен в components/zaitsev/Slot.tsx: цветной tint-фон,
 // круг-индикатор склада, номер, нижняя полоса, пульс «сюда кладём».
@@ -155,9 +133,6 @@ export default function ZaitsevCubesScreen() {
   const [wrong, setWrong] = useState({ id: 0, token: 0 });
   const [hintCubId, setHintCubId] = useState<number | null>(null);
   const [hintSlotIndex, setHintSlotIndex] = useState<number | null>(null);
-  const [stars, setStars] = useState(0);
-  const [sessionCount, setSessionCount] = useState(0);
-  const [totalRead, setTotalRead] = useState(0);
   /** Номер слова в сессии (1-based) — каждое 5-е золотое */
   const [sessionWordNum, setSessionWordNum] = useState(0);
   const [confettiTrigger, setConfettiTrigger] = useState(0);
@@ -381,11 +356,10 @@ export default function ZaitsevCubesScreen() {
     setOnboarding(false);
 
     (async () => {
-      const total = await addStars(WIN_STARS);
-      setStars(total);
-      const best = await incrementBestScore('zaitsevWords', 1);
-      setTotalRead(best);
-      setSessionCount((s) => s + 1);
+      // Награды пишутся в AsyncStorage, UI-счётчики шапки удалены
+      // (волна 2026-11-16): звёзды/рекорд читают трофеи и меню, не шапка.
+      await addStars(WIN_STARS);
+      await incrementBestScore('zaitsevWords', 1);
       const res = await recordZaitsevWin(winWord.text);
       if (res.leveledUp && res.nextLevel !== levelRef.current) {
         setLevelUpTo(res.nextLevel);
@@ -747,14 +721,8 @@ export default function ZaitsevCubesScreen() {
       refreshSoundSettings();
       let alive = true;
       (async () => {
-        const [starCount, progress, best] = await Promise.all([
-          getStars(),
-          loadZaitsevProgress(),
-          getBestScores(),
-        ]);
+        const progress = await loadZaitsevProgress();
         if (!alive) return;
-        setStars(starCount);
-        setTotalRead(best.zaitsevWords ?? 0);
         levelRef.current = progress.level;
         // Онбординг: играем впервые (или прогресс стёрт родителем)
         const firstGame = !progress.seen && progress.collected.length === 0;
@@ -959,8 +927,6 @@ export default function ZaitsevCubesScreen() {
   }));
 
   // ─── Адаптивные значения шапки ─────────────────────────
-  const chipMinW = r.s(r.isSmall ? 52 : 68);
-  const chipValueSize = r.isSmall ? 16 : 18;
   const btnSize = r.s(r.isSmall ? 44 : 52);
   const canFitSide = r.width >= 360;
   const winImageSize = Math.max(96, Math.min(availW * 0.5, availH * 0.55, availH - r.s(180)));
@@ -988,19 +954,25 @@ export default function ZaitsevCubesScreen() {
       <ScreenBackground preset="zaitsevCubes">
         <SafeAreaView style={styles.safeArea}>
           <View ref={rootRef} style={styles.rootView}>
-            {/* Шапка: назад · название · счётчики · 💡 · 🔄 */}
+            {/* Шапка: назад · название по центру · 💡/🔄 · музыка.
+                Счётчики ⭐/✅/🏅 удалены (волна 2026-11-16, как в build-word/
+                missing-letter): данные продолжают писаться в AsyncStorage
+                (addStars/incrementBestScore('zaitsevWords')), UI их больше не
+                показывает. Название по центру — место счётчиков. */}
             <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
               <BackButton />
-              <Text
-                style={[styles.title, { fontSize: r.s(r.isSmall ? 15 : 19), maxWidth: r.s(r.isSmall ? 110 : 160) }]}
-                numberOfLines={1}
-              >
-                {r.isSmall ? 'Кубики' : 'Кубики Зайцева'}
-              </Text>
-              <View style={styles.chipsRow}>
-                <ScoreChip emoji="⭐" value={stars} minWidth={chipMinW} valueSize={chipValueSize} label="Звёзды" />
-                <ScoreChip emoji="✅" value={sessionCount} minWidth={chipMinW} valueSize={chipValueSize} label="Слов за игру" />
-                <ScoreChip emoji="🏅" value={totalRead} minWidth={chipMinW} valueSize={chipValueSize} label="Всего прочитано" />
+
+              <View style={styles.titleBox} pointerEvents="none">
+                <Text
+                  style={[styles.title, { fontSize: r.s(r.isSmall ? 15 : 19), maxWidth: r.s(r.isSmall ? 110 : 160) }]}
+                  numberOfLines={1}
+                  accessibilityRole="header"
+                >
+                  {r.isSmall ? 'Кубики' : 'Кубики Зайцева'}
+                </Text>
+              </View>
+
+              <View style={styles.headerButtons}>
                 {/* На онбординге подсказка и смена слова спрятаны (как в mosaic) */}
                 {progressLoaded && !onboarding && (
                   <>
@@ -1350,32 +1322,25 @@ const styles = StyleSheet.create({
     ...SCREEN_STYLES.topBar,
     justifyContent: 'space-between',
   },
+  // Название игры по центру шапки: flex-блок между «Назад» и кнопками
+  // (паттерн build-word-волны 2026-11-16). «Назад» и правая группа разной
+  // ширины — центр не по центру экрана, но стабильный (высота шапки не
+  // меняется между состояниями).
+  titleBox: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   title: {
     fontWeight: 'bold',
     color: APP_THEME.textPrimary,
     textAlign: 'center',
   },
-  chipsRow: {
+  // chip / chipEmoji / chipValue / chipsRow — счётчики шапки удалены вместе
+  // с ScoreChip (волна 2026-11-16, блок A)
+  headerButtons: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: SIZES.radiusSm,
-    marginHorizontal: 2,
-    backgroundColor: APP_THEME.surface,
-    ...SIZES.shadowSm,
-  },
-  chipEmoji: { fontSize: 14 },
-  chipValue: {
-    fontWeight: 'bold',
-    fontSize: 16,
-    color: APP_THEME.textPrimary,
   },
   roundButton: {
     alignItems: 'center',
