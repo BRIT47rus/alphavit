@@ -312,8 +312,6 @@ export default function HomeScreen() {
 
   const parentControlSize = r.isWeb ? Math.round(40 * webScale) : r.s(40);
 
-  const musicControlSize = r.isWeb ? Math.round(44 * webScale) : r.s(44);
-
   const menuMaxWidth = r.isWeb
     ? Math.min(r.width - 60, 1300)
     : r.isTabletPortrait
@@ -1297,10 +1295,11 @@ export default function HomeScreen() {
               )}
             </TouchableOpacity>
 
-            {/* Музыка всего приложения — та же кнопка, что в шапках игр
-                (44 px — тап-минимум, opacity 0.85) */}
+            {/* Музыка всего приложения — та же кнопка с тем же дефолтным размером,
+                что в шапках игр (волна «Меню» B: раньше в меню был свой размер
+                44 → 40 px на 844/1024 против 48 в играх); opacity 0.85 — меню */}
             <View style={{ opacity: 0.85 }}>
-              <MusicButton size={musicControlSize} />
+              <MusicButton />
             </View>
 
             {/* Уровень «игры» на телефоне/планшете: «Назад» — слева от логотипа
