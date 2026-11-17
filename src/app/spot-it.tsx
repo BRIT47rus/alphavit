@@ -9,6 +9,11 @@ import {
   View,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
+import Reanimated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+} from 'react-native-reanimated';
 import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
@@ -74,6 +79,13 @@ export default function SpotItScreen() {
 
   const celebrateScale = useRef(new Animated.Value(0)).current;
   const celebrateOpacity = useRef(new Animated.Value(0)).current;
+
+  // «Повторить» в центре шапки (блок C): пружинка нажатия 0.96
+  // (damping 14/stiffness 320 — волна B1 game), reduceMotion — прямая запись.
+  const repeatPress = useSharedValue(1);
+  const repeatPressStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: repeatPress.value }],
+  }));
 
   const announce = (text: string) => {
     setLiveMsg((m) => ({ n: m.n + 1, text }));
@@ -305,8 +317,20 @@ export default function SpotItScreen() {
 
   const paddingH = r.padding;
   const isPhoneLike = r.isSmall || r.isMobilePhone || r.width < 768;
-  const topBarH = r.s(isPhoneLike ? 44 : 52);
-  const taskBarH = r.s(isPhoneLike ? 72 : 84);
+  // Шапка — 3 зоны (паттерн game v2 / snake-layout): назад · «Повторить»
+  // по центру · музыка. Воздух сверху/снизу (паттерн memory-волны): кнопки
+  // не прилепают к верхнему краю — иконки не обрезаются, тап-зоны целы.
+  const isPhone = r.isSmall || r.isMobilePhone;
+  const topBarPadTop = r.s(isPhone ? 6 : 10);
+  const topBarBtnH = r.s(isPhone ? 44 : 52);
+  const topBarH = topBarPadTop + topBarBtnH + r.s(6);
+  const headerRepeatSize = Math.max(44, r.s(isPhone ? 44 : 48));
+  const headerRepeatIcon = Math.round(headerRepeatSize * 0.45);
+  // taskBar — только бейдж-буква (блок B): высота по содержимому бейджа
+  // (та же формула, что в SpotTaskBar), освобождённое место достаётся
+  // сетке карточек (блок D).
+  const badgeFont = r.s(isPhoneLike ? 32 : 44);
+  const taskBarH = Math.ceil(badgeFont * 1.15) + r.s(12) + r.s(6);
   const bottomPadding = r.s(8);
 
   const availW = r.width - paddingH * 2;
@@ -330,59 +354,81 @@ export default function SpotItScreen() {
   return (
     <ScreenBackground preset="spotIt">
       <SafeAreaView style={styles.safeArea}>
-        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
-          <BackButton />
-
-          <View
-            style={[
-              styles.scoreBox,
-              {
-                minWidth: scoreBoxMinW,
-                paddingHorizontal: r.s(10),
-                paddingVertical: r.s(4),
-                borderRadius: r.s(12),
-                backgroundColor: APP_THEME.accentBlue,
-              },
-            ]}
-          >
-            <Text
-              style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.textOnAccent }]}
+        <View
+          style={[
+            styles.topBar,
+            {
+              height: topBarH,
+              paddingTop: topBarPadTop,
+              paddingBottom: r.s(6),
+              paddingHorizontal: paddingH,
+            },
+          ]}
+        >
+          <View style={styles.topZone}>
+            <BackButton />
+            <View
+              style={[
+                styles.scoreBox,
+                {
+                  minWidth: scoreBoxMinW,
+                  marginLeft: r.s(8),
+                  paddingHorizontal: r.s(10),
+                  paddingVertical: r.s(4),
+                  borderRadius: r.s(12),
+                  backgroundColor: APP_THEME.accentBlue,
+                },
+              ]}
             >
-              ✅ {foundIds.size}/{round.targetCount}
-            </Text>
+              <Text
+                style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.textOnAccent }]}
+              >
+                ✅ {foundIds.size}/{round.targetCount}
+              </Text>
+            </View>
           </View>
 
-          <MusicButton />
+          {/* «Повторить» — icon-only в центре шапки (блок C): тап — послушать
+              задание ещё раз. Пружинка 0.96, disabled-состояния нет (кнопка
+              всегда активна); focus-visible — глобальный CSS из +html.tsx. */}
+          <View style={styles.topZoneCenter}>
+            <Reanimated.View style={repeatPressStyle}>
+              <TouchableOpacity
+                style={[styles.headerRepeat, { width: headerRepeatSize, height: headerRepeatSize }]}
+                onPress={repeatTask}
+                onPressIn={() => {
+                  repeatPress.value = reduceMotion
+                    ? 0.96
+                    : withSpring(0.96, { damping: 14, stiffness: 320 });
+                }}
+                onPressOut={() => {
+                  repeatPress.value = reduceMotion
+                    ? 1
+                    : withSpring(1, { damping: 14, stiffness: 320 });
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Повторить"
+                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+              >
+                <Text
+                  style={{
+                    fontSize: headerRepeatIcon,
+                    lineHeight: headerRepeatIcon * 1.1,
+                  }}
+                >
+                  🔊
+                </Text>
+              </TouchableOpacity>
+            </Reanimated.View>
+          </View>
+
+          <View style={styles.topZoneRight}>
+            <MusicButton />
+          </View>
         </View>
 
         <View style={[styles.taskBar, { height: taskBarH }]}>
           <SpotTaskBar letter={round.targetLetter} />
-          <TouchableOpacity
-            style={[
-              styles.repeatButton,
-              {
-                paddingHorizontal: r.s(r.isSmall ? 10 : 14),
-                paddingVertical: r.s(r.isSmall ? 4 : 6),
-                borderRadius: r.s(22),
-                marginTop: r.s(4),
-              },
-            ]}
-            onPress={repeatTask}
-            accessibilityRole="button"
-            accessibilityLabel="Повторить задание"
-            hitSlop={{ top: 6, bottom: 6 }}
-          >
-            <Text style={{ fontSize: r.s(r.isSmall ? 14 : 16), marginRight: r.s(5) }}>🔊</Text>
-            <Text
-              style={{
-                fontSize: r.s(r.isSmall ? 12 : 14),
-                color: APP_THEME.textPrimary,
-                fontWeight: '600',
-              }}
-            >
-              Повторить
-            </Text>
-          </TouchableOpacity>
         </View>
 
         <View
@@ -450,8 +496,10 @@ const styles = StyleSheet.create({
   safeArea: { ...SCREEN_STYLES.safeArea },
   topBar: {
     ...SCREEN_STYLES.topBar,
-    justifyContent: 'space-between',
   },
+  topZone: { flex: 1, flexDirection: 'row', alignItems: 'center' },
+  topZoneCenter: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  topZoneRight: { flex: 1, alignItems: 'flex-end' },
   scoreBox: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -460,16 +508,15 @@ const styles = StyleSheet.create({
   scoreValue: {
     fontWeight: 'bold',
   },
-  taskBar: {
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  repeatButton: {
-    flexDirection: 'row',
+  headerRepeat: {
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: APP_THEME.surface,
     ...SIZES.shadowSm,
+  },
+  taskBar: {
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   grid: {
     flex: 1,
