@@ -7,6 +7,7 @@ import Reanimated, {
   withSequence,
   withTiming,
   withRepeat,
+  withSpring,
   Easing,
 } from 'react-native-reanimated';
 import { APP_THEME } from '../../utils/theme';
@@ -39,6 +40,10 @@ export default function SpotObject({
 }: Props) {
   const shakeX = useSharedValue(0);
   const pulse = useSharedValue(1);
+  // Пружинка нажатия (блок D, волна 2026-11-17): pressed scale 0.96
+  // (damping 14/stiffness 320 — общий стандарт проекта). Отдельное
+  // shared-значение — не дублирует shake/wrong и pulse/hint.
+  const pressScale = useSharedValue(1);
 
   useEffect(() => {
     if (reduceMotion) return;
@@ -70,12 +75,20 @@ export default function SpotObject({
   }, [hint, reduceMotion, pulse]);
 
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: shakeX.value }, { scale: pulse.value }],
+    transform: [{ translateX: shakeX.value }, { scale: pulse.value * pressScale.value }],
   }));
 
   return (
     <AnimatedPressable
       onPress={onPress}
+      onPressIn={() => {
+        pressScale.value = reduceMotion
+          ? 0.96
+          : withSpring(0.96, { damping: 14, stiffness: 320 });
+      }}
+      onPressOut={() => {
+        pressScale.value = reduceMotion ? 1 : withSpring(1, { damping: 14, stiffness: 320 });
+      }}
       disabled={found}
       style={[
         styles.cell,

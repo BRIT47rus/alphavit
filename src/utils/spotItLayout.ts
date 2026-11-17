@@ -8,15 +8,19 @@ export type SpotGridLayout = {
 
 /** Не меньше 44 px тап-зоны + поля (AGENTS: крупные тапы для 2–7 лет). */
 export const SPOT_MIN_CELL = 56;
-/** Потолок: крупнее прежних 110, но не «арбуз» на планшете. */
-export const SPOT_MAX_CELL = 140;
 
 /**
  * Подбор сетки для квадратных карточек: перебираем число колонок, для каждой
  * считаем сторону квадрата, который влезает в доступную область.
- * Предпочтение: крупнее (с учётом потолка), затем меньше пустых мест в
- * последнем ряду, затем крупнее без потолка. Если ни один вариант не влезает
- * в минимум, берём самый крупный — экран не должен скроллиться по горизонтали.
+ * Предпочтение: крупнее, затем меньше пустых мест в последнем ряду,
+ * затем крупнее «как есть» (если минимум не влезает — экран не должен
+ * скроллиться по горизонтали).
+ *
+ * Волна 2026-11-17 (блок D): прежний потолок SPOT_MAX_CELL = 140 снят —
+ * карточки занимают всю доступную площадь игрового поля (между шапкой и
+ * нижним краем), без «пустых полос»; на планшете/вебе клетки стали крупнее
+ * и ни на одной роли не мельче прежнего потолка (перебор всегда даёт
+ * максимум cellSize).
  */
 export function computeGridLayout(
   count: number,
@@ -36,8 +40,7 @@ export function computeGridLayout(
     if (raw <= 0) continue;
 
     const fits = raw >= SPOT_MIN_CELL;
-    const cellSize = fits ? Math.min(raw, SPOT_MAX_CELL) : raw;
-    const candidate = { cols, rows, cellSize, gap, fits, raw, empty: rows * cols - count };
+    const candidate = { cols, rows, cellSize: raw, gap, fits, raw, empty: rows * cols - count };
 
     if (!best || isBetter(candidate, best)) best = candidate;
   }

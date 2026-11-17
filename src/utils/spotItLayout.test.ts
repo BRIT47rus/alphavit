@@ -1,9 +1,10 @@
-import { computeGridLayout, SPOT_MAX_CELL, SPOT_MIN_CELL } from './spotItLayout';
+import { computeGridLayout, SPOT_MIN_CELL } from './spotItLayout';
 
 /**
  * Сетка «Найди картинку» (`utils/spotItLayout.ts`): ячейки квадратные, влезают
- * в область без горизонтального скролла, крупнее прежнего потолка 110 px,
- * но не больше SPOT_MAX_CELL.
+ * в область без горизонтального скролла. Волна 2026-11-17 (блок D): потолок
+ * 140 снят — карточки занимают всю доступную площадь, на планшете/вебе крупнее
+ * прежнего потолка, ни на одной роли не мельче 140.
  */
 describe('computeGridLayout — сетка spot-it', () => {
   it('нет объектов — пустая сетка без NaN', () => {
@@ -12,9 +13,10 @@ describe('computeGridLayout — сетка spot-it', () => {
     expect(l.cellSize).toBe(SPOT_MIN_CELL);
   });
 
-  it('планшет/десктоп: 10 объектов в 5×2 и потолок ячейки 140', () => {
+  it('планшет/десктоп: 10 объектов в 5×2, ячейка 240 (потолок 140 снят)', () => {
     const l = computeGridLayout(10, 1240, 576, 10);
-    expect(l).toMatchObject({ cols: 5, rows: 2, cellSize: SPOT_MAX_CELL });
+    expect(l).toMatchObject({ cols: 5, rows: 2, cellSize: 240 });
+    expect(l.cellSize).toBeGreaterThan(140);
   });
 
   it('телефон 568×320: 6 объектов в 3×2, ячейка 92 (высота — лимит)', () => {
@@ -35,6 +37,22 @@ describe('computeGridLayout — сетка spot-it', () => {
       expect(l.cols * l.cellSize + (l.cols - 1) * gap).toBeLessThanOrEqual(W);
       expect(l.rows * l.cellSize + l.rows * gap).toBeLessThanOrEqual(H);
       expect(l.cols * l.rows).toBeGreaterThanOrEqual(count);
+    }
+  });
+
+  it('блок D: на планшете/вебе ячейки не мельче прежнего потолка 140', () => {
+    // 1440×900 (web) и 1024×768 (планшет): высоты хватает — потолок снят.
+    // 844×390 ограничен высотой (там и раньше потолок 140 не работал) —
+    // только проверка влезания.
+    const cases: [number, number, number][] = [
+      [6, 1368, 700],
+      [10, 1368, 700],
+      [6, 976, 600],
+      [10, 976, 600],
+    ];
+    for (const [count, W, H] of cases) {
+      const l = computeGridLayout(count, W, H, 8);
+      expect(l.cellSize).toBeGreaterThanOrEqual(140);
     }
   });
 
