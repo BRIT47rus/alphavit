@@ -1604,7 +1604,7 @@ export default function Match3Screen() {
             style={[
               styles.starChip,
               {
-                minWidth: r.s(72),
+                minWidth: r.isMobilePhone && r.height > r.width ? r.s(60) : r.s(72),
                 height: headerBtnSize,
                 paddingHorizontal: r.s(10),
                 borderRadius: SIZES.radiusMd,
