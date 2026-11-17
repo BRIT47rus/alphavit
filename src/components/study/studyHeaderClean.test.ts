@@ -61,6 +61,12 @@ describe('study: раскладка портрета (3B.1)', () => {
     expect(study).toMatch(/shownAlphabet\.map\(/);
   });
 
+  it('страница на портрете — по клеткам 44 (cols × rows), не константа 10', () => {
+    expect(hook).toMatch(/const portraitPageSize =/);
+    expect(hook).toMatch(/const pageSize = portraitPhone \? portraitPageSize : GRID_PAGE_SIZE/);
+    expect(hook).toMatch(/const cellW = \(areaW - \(portraitPhone \? perRow - 1 : perRow\) \* gap\) \/ perRow/);
+  });
+
   it('ячейка на портрете — не меньше 44 (потолок 56)', () => {
     expect(hook).toMatch(/const maxCellSize = portraitPhone \? 56 :/);
   });

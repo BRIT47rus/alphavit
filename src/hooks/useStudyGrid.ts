@@ -54,20 +54,6 @@ export function useStudyGrid(r: Responsive) {
   // стрелками ‹ › и точками; планшеты/десктоп показывают все 33 как раньше.
   const paginateGrid = r.isMobilePhone;
   const [gridPage, setGridPage] = useState(0);
-  const gridPageCount = paginateGrid
-    ? Math.ceil(filteredAlphabet.length / GRID_PAGE_SIZE)
-    : 1;
-  const safeGridPage = Math.min(gridPage, gridPageCount - 1);
-  const pagedAlphabet = useMemo(
-    () =>
-      paginateGrid
-        ? filteredAlphabet.slice(
-            safeGridPage * GRID_PAGE_SIZE,
-            (safeGridPage + 1) * GRID_PAGE_SIZE,
-          )
-        : filteredAlphabet,
-    [paginateGrid, filteredAlphabet, safeGridPage],
-  );
 
   // Смена фильтра — всегда первая страница (старая «страница 2» при «Гласные»
   // могла остаться несуществующей).
@@ -227,11 +213,27 @@ export function useStudyGrid(r: Responsive) {
       ? areaHFull
       : areaHPaged
     : (gridBox?.h ?? gridH) - gridPanelInset;
-  const fitCount = portraitPhone ? filteredAlphabet.length : pagedAlphabet.length;
+  // Страница на портрете — сколько клеток 44 влезает в область сетки (с местом под
+  // пагинатор). Ландшафт/десктоп — прежний GRID_PAGE_SIZE.
+  const portraitPageSize =
+    Math.max(1, Math.floor((areaW + gap) / (MIN_TAP + gap))) *
+    Math.max(1, Math.floor((areaHPaged + gap) / (MIN_TAP + gap)));
+  const pageSize = portraitPhone ? portraitPageSize : GRID_PAGE_SIZE;
+  const gridPageCount = paginateGrid ? Math.ceil(filteredAlphabet.length / pageSize) : 1;
+  const safeGridPage = Math.min(gridPage, gridPageCount - 1);
+  const pagedAlphabet = useMemo(
+    () =>
+      paginateGrid
+        ? filteredAlphabet.slice(safeGridPage * pageSize, (safeGridPage + 1) * pageSize)
+        : filteredAlphabet,
+    [paginateGrid, filteredAlphabet, safeGridPage, pageSize],
+  );
+  const fitCount = portraitPhone && pageAll ? filteredAlphabet.length : pagedAlphabet.length;
   const fitGrid = (perRow: number) => {
     const rowCount = Math.ceil(fitCount / perRow);
-    const cellW = (areaW - perRow * gap) / perRow;
-    const cellH = (areaH - rowCount * gap) / rowCount;
+    // Портрет: между клетками (n − 1) зазоров, а не n — иначе 4 ряда по 44 не влезают
+    const cellW = (areaW - (portraitPhone ? perRow - 1 : perRow) * gap) / perRow;
+    const cellH = (areaH - (portraitPhone ? rowCount - 1 : rowCount) * gap) / rowCount;
     return { perRow, rows: rowCount, size: Math.min(cellW, cellH) };
   };
   // Берём максимально много колонок, пока клетка не меньше 95% от лучшей:
