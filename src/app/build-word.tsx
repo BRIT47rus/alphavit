@@ -895,7 +895,10 @@ export default function BuildWordScreen() {
   const slotFont = Math.floor(slotH * 0.52);
 
   const buttonH = Math.max(56, Math.floor(Math.min(r.height * 0.22, 120)));
-  const buttonFont = Math.floor(buttonH * 0.52);
+  // Портрет телефона: высота слога (тап-зона) не меняется, шрифт ограничен —
+  // при 62 px «ВЕДЬ» шире ряда, два слога вылезали за края (320 px)
+  const portraitPhone = r.isMobilePhone && r.height > r.width;
+  const buttonFont = Math.floor(portraitPhone ? Math.min(buttonH * 0.52, 44) : buttonH * 0.52);
   const slotRadius = r.isSmall ? SIZES.radiusSm : SIZES.radiusLg;
   const buttonRadius = slotRadius;
 
@@ -1128,6 +1131,7 @@ export default function BuildWordScreen() {
             <View
               style={[
                 styles.syllablesRow,
+                portraitPhone && { flexWrap: 'wrap' },
                 {
                   paddingBottom: r.s(16),
                   minHeight: buttonH + r.s(10),
