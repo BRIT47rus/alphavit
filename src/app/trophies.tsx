@@ -216,7 +216,16 @@ export default function TrophiesScreen() {
 
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
-  const topBarH = r.s(r.isSmall ? 44 : 52);
+  // Отступы шапки (паттерн game v2 / memory-волны, ревью 2026-11-17 P1-1):
+  // полоса была ровно высотой с кнопку (topBarH = 44/52) и «Назад»/«Музыка»
+  // заполняли её целиком — прилепали к верхнему краю экрана (y = 0/1 px).
+  // Теперь воздух сверху и снизу, кнопки центрированы по вертикали.
+  // ⚠ paddingVertical в общие BackButton/MusicButton не добавлять — прижим снаружи.
+  const isPhone = r.isSmall || r.isMobilePhone;
+  const topBarPadTop = r.s(isPhone ? 6 : 10);
+  // Высота круглых кнопок шапки — совпадает с дефолтом BackButton
+  const topBarBtnH = r.s(r.isSmall ? 44 : 52);
+  const topBarH = topBarPadTop + topBarBtnH + r.s(6);
 
   const topTitleSize = r.s(r.isSmall ? 16 : 20);
 
@@ -265,7 +274,17 @@ export default function TrophiesScreen() {
     <ScreenBackground preset="trophies">
       <SafeAreaView style={styles.safeArea}>
         {/* Шапка */}
-        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+        <View
+          style={[
+            styles.topBar,
+            {
+              height: topBarH,
+              paddingTop: topBarPadTop,
+              paddingBottom: r.s(6),
+              paddingHorizontal: paddingH,
+            },
+          ]}
+        >
           <BackButton />
 
           <Text style={[styles.topTitle, { fontSize: topTitleSize }]}>🏆 Трофеи</Text>
