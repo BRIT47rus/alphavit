@@ -24,6 +24,10 @@ export const APP_THEME = {
 
   // ─── Акцентные цвета ──────────────────────────────────
   accentBlue: '#4D96FF',
+  // Тёмная пара accentBlue для ТЕКСТА на белых карточках (parents, ревью
+  // 2026-11-17): accentBlue #4D96FF на белом даёт 2.95:1. #1F6FD6 — 4.88:1
+  // на белом (≥4.5 даже для мелкого текста), оттенок в семье accentBlue.
+  accentBlueDark: '#1F6FD6',
   accentGreen: '#6BCB77',
   accentRed: '#FF6B6B',
   accentYellow: '#FFD93D',

@@ -408,7 +408,7 @@ export default function ParentsScreen() {
                         styles.radioLabel,
                         {
                           fontSize: radioLabelSize,
-                          color: isSelected ? APP_THEME.success : APP_THEME.textPrimary,
+                          color: isSelected ? APP_THEME.greenTextDark : APP_THEME.textPrimary,
                         },
                       ]}
                     >
@@ -571,7 +571,7 @@ export default function ParentsScreen() {
                       styles.radioLabel,
                       {
                         fontSize: radioLabelSize,
-                        color: isSelected ? APP_THEME.success : APP_THEME.textPrimary,
+                        color: isSelected ? APP_THEME.greenTextDark : APP_THEME.textPrimary,
                       },
                     ]}
                   >
@@ -753,7 +753,7 @@ const styles = StyleSheet.create({
   },
   questionText: {
     fontWeight: 'bold',
-    color: APP_THEME.accentBlue,
+    color: APP_THEME.accentBlueDark,
   },
   answerInput: {
     fontWeight: 'bold',
@@ -769,7 +769,7 @@ const styles = StyleSheet.create({
   },
   submitText: {
     fontWeight: 'bold',
-    color: APP_THEME.surface,
+    color: APP_THEME.textOnAccent,
   },
 
   // Настройки
@@ -842,7 +842,7 @@ const styles = StyleSheet.create({
   },
   progressValue: {
     fontWeight: 'bold',
-    color: APP_THEME.starDark,
+    color: APP_THEME.goldTextDark,
   },
 
   dangerButton: {
@@ -850,7 +850,7 @@ const styles = StyleSheet.create({
   },
   dangerButtonText: {
     fontWeight: 'bold',
-    color: APP_THEME.danger,
+    color: APP_THEME.redTextDark,
   },
 
   aboutText: {
