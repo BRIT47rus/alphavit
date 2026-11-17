@@ -278,6 +278,13 @@ export default function HomeScreen() {
   // Для веба — своя шкала, зависящая от ширины окна (ограничена до 1.4)
   const webScale = r.isWeb ? Math.min(WEB_SCALE_MAX, Math.max(WEB_SCALE_MIN, r.width / WEB_SCALE_BASE)) : 1;
 
+  // Роль «телефон» — общий предикат isPhoneRole (responsive.ts): короткая
+  // сторона ≤ 600 и ширина < 1024 (ландшафтные телефоны 568×320…932×430).
+  // Управляет: нижним отступом шапки (блок A волны menu2 2026-11-16),
+  // компактием правой группы кнопок шапки (блок B) и раскладками уровней
+  // (categorySizing/gamesSizing ниже используют тот же предикат).
+  const phoneRole = isPhoneRole(r.width, r.height, r.isTablet);
+
   // На вебе — крупные элементы, на мобильных — как было.
   // Размеры кнопок уровня «игры» считаются не константами, а по измеренной
   // площади сетки (см. gamesSizing ниже), поэтому кнопки растягиваются.
@@ -320,7 +327,18 @@ export default function HomeScreen() {
         ? 900
         : 640;
 
-  const headerMarginBottom = r.isWeb ? Math.round(24 * webScale) : r.s(r.isSmall ? 4 : 8);
+  // Нижний отступ шапки (блок A, волна menu2 2026-11-16): на телефонной роли
+  // убран по запросу владельца. Причина: на веб-телефонах ветка webScale
+  // (минимум 0.9) давала 24×0.9 ≈ 22 px даже на 568×320 — сетка уровней
+  // «поджималась» вниз. Воздух между шапкой и первым рядом остаётся за счёт
+  // внутреннего paddingVertical = SIZES.paddingSm у categoriesFill/gamesWrap,
+  // поэтому 0 не «слипает» шапку с сеткой (замер до/после — в отчёте волны).
+  // Планшет/десктоп — без изменений (там отступ нужен для «воздуха»).
+  const headerMarginBottom = phoneRole
+    ? 0
+    : r.isWeb
+      ? Math.round(24 * webScale)
+      : r.s(r.isSmall ? 4 : 8);
   // Зазор шапки между блоками — SIZES.paddingSm (8): кнопки управления
   // не «кучкуются» и не разъезжаются даже на 320-х ширинах.
   const headerGapSmall = r.isWeb ? Math.round(SIZES.paddingSm * webScale) : SIZES.paddingSm;
@@ -1025,7 +1043,8 @@ export default function HomeScreen() {
   // владельца 2026-11-11): если ни один кандидат не проходит по детским
   // минимумам (bw ≥ 64 / bh ≥ 56), плитки фиксированного размера едут
   // горизонтальной лентой вместо обрезки. Планшет/десктоп — как раньше.
-  const phoneRole = isPhoneRole(r.width, r.height, r.isTablet);
+  // phoneRole — общий предикат, объявлен рядом с webScale (используется
+  // и в headerMarginBottom, и в размерах правой группы кнопок шапки).
   const gamesScrollMode =
     phoneRole && gamesArea.w > 0 && gamesSizing != null && gamesSizing.fits === false;
   // Плитка ленты: высота — по доступной высоте сетки (clamp 56..160),
