@@ -1,0 +1,20 @@
+{
+  "name": "Буквоша — от буквы к слову, играя",
+  "short_name": "Буквоша",
+  "description": "Детская игра для обучения чтению: 12 мини-игр, буквы, слоги, слова и предложения",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#A8D8FF",
+  "theme_color": "#A8D8FF",
+  "icons": [
+    {
+      "src": "./main-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
