@@ -357,7 +357,7 @@ export default function ParentsScreen() {
               { fontSize: sectionHintSize, marginBottom: sectionMarginBottom },
             ]}
           >
-            Какие буквы показывать в играх
+            Какие буквы показывать в игре «Найди букву»
           </Text>
           <View
             style={[styles.card, { padding: cardPadding, borderRadius: SIZES.radiusMd }]}
