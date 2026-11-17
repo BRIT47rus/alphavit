@@ -749,15 +749,15 @@ export default function BuildSentenceScreen() {
     Math.min(Math.floor(buttonH * 0.42), widthFont(slotW, buttonPadH * 2 + 4)),
   );
 
-  // ─── Волна D3: приоритет «контент — первый» ──────────────
-  // Caption «Собери предложение…» — для родителя (ребёнок не читает, задание
-  // озвучено). На тесной высоте скрывается, эмодзи карточки поджимается —
-  // карточка не наезжает на шапку и ряды слотов/слов (аналог P1-7 build-word).
+  // ─── Волна D3 → v2: приоритет «контент — первый» ─────────
+  // Инструкция «Собери предложение…» под шапкой удалена (волна v2 —
+  // визуальный текст по запросу владельца; задание по-прежнему озвучено
+  // записью actions/soberipredlozhenie при старте раунда). Освободившееся
+  // место уходит карточке (emojiAvailH), слоты/слова остаются на местах.
   const slotsMinH = slotH + r.s(10);
   const wordsMinH = buttonH + r.s(16);
-  const captionSpaceH = r.height - topBarH - slotsMinH - wordsMinH - r.s(26);
-  const showCaption = captionSpaceH > r.s(160);
-  const emojiAvailH = captionSpaceH - (showCaption ? r.s(24) : 0) - 34; // 34 — отступы карточки
+  const cardSpaceH = r.height - topBarH - slotsMinH - wordsMinH - r.s(26); // 26 — зазор шапка↔карточка
+  const emojiAvailH = cardSpaceH - 34; // 34 — отступы самой карточки
   const emojiSize = Math.max(
     44,
     Math.min(r.s(r.isSmall ? 52 : r.isTablet ? 96 : 72), Math.floor(emojiAvailH / 1.15)),
@@ -838,17 +838,6 @@ export default function BuildSentenceScreen() {
 
           <MusicButton />
         </View>
-
-        {/* Caption — для родителя (задание озвучено). Волна D3: на тесной высоте
-            не рендерится (showCaption) — место отдано слотам и словам. */}
-        {showCaption && (
-          <Text
-            style={[styles.caption, { fontSize: r.s(r.isSmall ? 11 : 13) }]}
-            numberOfLines={1}
-          >
-            Собери предложение: тапай слова по порядку
-          </Text>
-        )}
 
         {/* Карточка: слева, кнопка «Далее ➡» справа; на узком экране — ниже */}
         <View style={styles.cardArea}>
@@ -1009,12 +998,6 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.surface,
     marginLeft: 4,
     ...SIZES.shadowMd,
-  },
-  caption: {
-    textAlign: 'center',
-    color: APP_THEME.textSecondary,
-    paddingHorizontal: 12,
-    marginTop: 2,
   },
 
   cardArea: {
