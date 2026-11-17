@@ -12,6 +12,9 @@ import Confetti from '../components/study/Confetti';
 // компоненты из components/game (не дублируем), эмодзи — из LETTER_WORDS.
 import FlyingEmojiBurst from '../components/game/FlyingEmojiBurst';
 import AmbientEmoji from '../components/game/AmbientEmoji';
+// Диско-фон победы (общий, волна game 2026-11-16): 5 градиентных кругов
+// вращаются за контентом при верном ответе.
+import DiscoBackdrop from '../components/common/DiscoBackdrop';
 import { pickEmojisForLetter } from '../utils/gameCelebration';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -72,6 +75,16 @@ const NEXT_PUZZLE_MAX_MS = 5000;
 /** Буфер на «хвост» звука после конца озвучки (VOICE_TAIL_BUFFER_MS в game). */
 const VOICE_TAIL_BUFFER_MS = 200;
 
+// Праздничный «диско»-фон (блок E, волна 2026-11-16 — как в game): 5 кругов,
+// оборот 360° за 1200 мс. Цвета — токены (accentBlue/Purple/Gold/Green/Yellow).
+const DISCO_COLORS = [
+  APP_THEME.accentBlue,
+  APP_THEME.accentPurple,
+  APP_THEME.accentGold,
+  APP_THEME.accentGreen,
+  APP_THEME.accentYellow,
+] as const;
+
 /** DEV-предупреждение: записи нет — тишина, TTS-подмены нет (политика snake/memory/build-word). */
 function reportMissingVoice(kind: 'word' | 'action', key: string): void {
   if (__DEV__) console.warn(`[missing-letter] нет mp3: ${kind}/${key}`);
@@ -111,6 +124,12 @@ export default function MissingLetterScreen() {
     letter: string;
     emoji: string;
   } | null>(null);
+  // Праздничный диско-фон (блок E, волна 2026-11-16): монтируется на верный
+  // ответ, снимает себя по onDone (1200 мс; reduceMotion — статичный слой
+  // 400 мс). Максимум один: верный ответ блокирует варианты до нового пузла
+  // (solved + navigatingRef), повторный запуск внутри праздника невозможен —
+  // кулдаун 500 мс покрыт паузой ≥ 2000 мс до следующего пузла.
+  const [discoOn, setDiscoOn] = useState(false);
   // Анонс результата скринридерам (P2-4 из game): счётчик в key региона —
   // одинаковый анонс подряд («Попробуй ещё» дважды) обязан перечитаться.
   const [liveMsg, setLiveMsg] = useState({ n: 0, text: '' });
@@ -389,9 +408,9 @@ export default function MissingLetterScreen() {
     useCallback(() => {
       preloadForRoute('missing-letter');
       refreshSoundSettings();
-      // Счётчики ✅/🏅/⭐ из шапки удалены (волна 2026-11-16) — UI больше не
-      // показывает; записи в AsyncStorage не тронуты (addStars/incrementBestScore
-      // в handleOptionTap). Чтения getStars/getBestScores удалены вместе с UI.
+      // Счётчики шапки удалены (волна 2026-11-16) — UI больше не показывает;
+      // записи в AsyncStorage не тронуты (addStars/incrementBestScore
+      // в handleOptionTap). Чтения звёзд/рекорда удалены вместе с UI.
 
       return () => {
         pendingTimeoutsRef.current.forEach(clearTimeout);
@@ -400,6 +419,8 @@ export default function MissingLetterScreen() {
         // Праздник и ambient-эмодзи не «доигрывают» после ухода с экрана
         setLetterCelebration(null);
         setAmbientEmoji(null);
+        // Диско-фон тоже не «доигрывает» за экраном
+        setDiscoOn(false);
         // Последовательности живут на своих таймерах — их мало заглушить.
         startVoiceRef.current?.cancel();
         startVoiceRef.current = null;
@@ -498,8 +519,8 @@ export default function MissingLetterScreen() {
   // Свободная высота emojiArea (flex:1): экран минус ряды раскладки.
   // Считаем по тем же числам, из которых строится экран; 22 — след убранного
   // прогресс-бара (8+8 отступы + 6 бар) — зазор между шапкой и карточкой.
-  // Волна 2026-11-16: строка-заголовок «Какая буква потерялась?» удалена —
-  // её резерв (hintH) тоже убран из формулы.
+  // Волна 2026-11-16: строка-заголовок задания удалена — её резерв
+  // тоже убран из этой формулы.
   const optionsRowH = r.isSmall
     ? optionSize * 2 + optionsGap * 2 + r.s(16)
     : optionSize + r.s(10) + r.s(16);
@@ -754,6 +775,9 @@ export default function MissingLetterScreen() {
         navigatingRef.current = true;
         setSolved(true);
         setWrongStreak(0);
+        // Диско-фон победы (блок E): за контентом на 1200 мс, снимает себя
+        // по onDone. При неправильном выборе — нет (только shake/«Не так»).
+        setDiscoOn(true);
 
         // ─── Праздник верного ответа (порт game v2) ───
         // Анонс скринридеру: RNW 0.86 — announceForAccessibility noop на вебе,
@@ -908,8 +932,8 @@ export default function MissingLetterScreen() {
         // INFO-1 (ревью 2026-11-02): .toLowerCase() избыточен — playWordSound →
         // normalizeWordKey приводит к нижнему регистру сам. Оставлено для явности.
         const spokenWord = puzzle.word.toLowerCase();
-        // Слово-награду запоминаем для паузы перед «Какая буква потерялась?»
-        // в следующем пузле (R6-01) — сам этот эффект её стирает
+        // Слово-награду запоминаем для паузы перед фразой нового пузла
+        // (R6-01) — сам этот эффект её стирает
         rewardWordRef.current = spokenWord;
 
         // затем целиком: «кот!» — записью из words/ (47/47 слов); если записи
@@ -1133,9 +1157,21 @@ export default function MissingLetterScreen() {
 
   return (
     <ScreenBackground preset="missingLetter">
+      {/* Диско-фон победы (блок E, волна 2026-11-16 — как в game): первым
+          ребёнком — за контентом, pointerEvents none внутри компонента, тапы
+          проходят насквозь. Снимает себя по onDone (1200 мс; reduceMotion —
+          статичный слой 400 мс), cleanup фокуса тоже гасит. */}
+      {discoOn && (
+        <DiscoBackdrop
+          colors={DISCO_COLORS}
+          bounds={{ width: r.width, height: r.height }}
+          reduceMotion={reduceMotion}
+          onDone={() => setDiscoOn(false)}
+        />
+      )}
       <SafeAreaView style={styles.safeArea}>
         {/* Шапка (волна 2026-11-16): «Назад» слева · «Музыка» справа, центр
-            пуст. Счётчики ✅/🏅/⭐ и бейдж 🔥 серии удалены — дети 2–7 лет
+            пуст. Счётчики-чипы и бейдж серии удалены — дети 2–7 лет
             их не читают; записи в AsyncStorage и логика серии (награды
             3/5/10) не тронуты */}
         <View
@@ -1155,9 +1191,9 @@ export default function MissingLetterScreen() {
         </View>
 
         {/* Карточка с картинкой слова (свайп — пропуск; праздник — burst
-            над рядом вариантов, см. ниже). Строка-заголовок «Какая буква
-            потерялась?» удалена (волна 2026-11-16): задание озвучивается
-            голосом при первом входе и по 💡 */}
+            над рядом вариантов, см. ниже). Строка-заголовок задания удалена
+            (волна 2026-11-16): механику ребёнок слышит голосом при первом
+            входе и по лампочке */}
         <View style={styles.emojiArea} {...swipePanResponder.panHandlers}>
           <Reanimated.View style={[styles.emojiWrapper, swipeAnimatedStyle]}>
             {/* Карточка-рамка: обводка цветом потерянной буквы, мягкая тень,
