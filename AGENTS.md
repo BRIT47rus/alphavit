@@ -90,7 +90,7 @@ assets/             # картинки (слова), звуки (WAV в sounds/)
 ```
 
 - **Хранение:** AsyncStorage, все ключи с префиксом `@alphabet_*` (см. таблицу ключей в PROJECT_HISTORY.md). Настройки — `getSettings()`/`saveSettings()` в `utils/storage.ts`; для синхронного чтения в первом кадре есть `getCachedSettings()` (кэш греется в `getSettings()`, при старте — через `loadSoundSettings`). Настройка `syllableCounts` (2/3/4 слога) читается «Собери слово»: пул строит `indicesForSyllableCounts()` из `data/buildWords.ts`, пустой фильтр → весь пул.
-- **Ориентация:** телефоны всегда landscape, планшеты обе (`orientation.ts`).
+- **Ориентация:** жёсткого гейта больше нет. Нативно — `useOrientationLock` (`utils/orientation.ts`): телефоны landscape, планшеты обе. Веб — мягкая рекомендация `OrientationHint` (`components/orientation/OrientationHint.tsx`): мобильный телефон в портрете → модалка «Лучше горизонтально» → «Продолжить» (флаг `@alphabet_orientation_hint_dismissed` = `'1'`, навсегда); подсказка ждёт закрытия ежедневной награды на главном меню (`utils/streakGate.ts`).
 - **Озвучка:** `expo-speech` (TTS, `language: 'ru-RU'`) — только через `utils/speech.ts` (подчиняется тумблеру «Включить озвучку»); звук — `react-native-audio-api` (`utils/audioEngine.ts`), вибрация — `expo-haptics`, настройки/имена — `sounds.ts`.
 
 ---
@@ -154,6 +154,7 @@ assets/             # картинки (слова), звуки (WAV в sounds/)
 - **Версии зависимостей не поднимать и `package.json`/`app.json` не менять без задачи:** совместимые версии — только `npx.cmd expo install <package>` (в т.ч. `--fix`).
 - `Audio2.md` (техзадание и карта записей озвучки) и `Pictures.md` (инвентаризация картинок) — **источники правды по ассетам**, сверены с диском 2026-10-30. При добавлении записей (`audio/`) или картинок (`images/videos`) обновлять их **вместе с README (теперь PROJECT_HISTORY.md) и PROJECT_STATE.md**; не переоткрывать сверку без причины.
 - TODO-разделы PROJECT_HISTORY.md и незакоммиченные файлы владельца (`.env`, `opencode.json`, `skills/`, картинки в `assets/`) — **не трогать и не удалять**.
+- **Новые экраны проверять в портрете mobile phone (320×568, iPhone UA), а не полагаться на жёсткий гейт.** Жёсткого гейта больше нет — только `OrientationHint`. Если экран в портрете ломается — фиксировать в отчёте волны; отдельная волна `portrait-layout-fixes` — по необходимости.
 - Перед «фиксы мёртвого кода» крупного характера (например, система жизней/GameOver) — спросить владельца.
 - Style-кодемод для массовой замены цветов/радиусов/теней уже применялся; его логика — карта «hex → токен, литерал → SIZES» (при новых файлах — сразу писать на токенах).
 - При изменении study (`study.tsx`, `components/study/`, `data/alphabet.ts`, `utils/studyColors.ts`, `utils/sparkSound.ts`) — обновить раздел «study.tsx — архитектура» в `AGENTS_HISTORY.md` и строки экрана в `PROJECT_STATE.md`.
