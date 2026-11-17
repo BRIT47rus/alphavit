@@ -39,6 +39,7 @@ import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
 import { getDailyGiftStatus } from '../utils/dailyGift';
 import { useReduceMotion } from '../utils/motion';
+import { setStreakPhase } from '../utils/streakGate';
 import { useTimers } from '../hooks/useTimers';
 import { useIdlePulse, useIdleBreathScale } from '../hooks/useIdlePulse';
 import Reanimated, {
@@ -579,6 +580,7 @@ export default function HomeScreen() {
     setAdRewardAvailable(adStatus.available);
     setAdRewardRemainingMs(adStatus.remainingMs);
 
+    setStreakPhase(result.isNewDay && result.reward > 0 ? 'open' : 'idle');
     if (result.isNewDay && result.reward > 0) {
       setStreakModal({
         visible: true,
@@ -861,6 +863,7 @@ export default function HomeScreen() {
   };
 
   const closeStreakModal = () => {
+    setStreakPhase('idle');
     setStreakModal({
       visible: false,
       streak: 0,

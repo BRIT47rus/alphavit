@@ -1,13 +1,23 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { usePathname } from 'expo-router';
 import { useResponsive } from '../../utils/responsive';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
+import {
+  getStreakPhase,
+  subscribeStreakPhase,
+  type StreakPhase,
+} from '../../utils/streakGate';
 
 export const ORIENTATION_HINT_KEY = '@alphabet_orientation_hint_dismissed';
 
+/** Сколько ждём решения о ежедневной награде на главном меню, прежде чем показать подсказку. */
+const STREAK_WAIT_MS = 4000;
+
 const subscribeNoop = () => () => {};
+const streakServerSnapshot = (): StreakPhase => 'unknown';
 
 /**
  * Мягкая рекомендация «играть горизонтально» (волна orientation-soft).
@@ -44,7 +54,27 @@ export default function OrientationHint() {
     };
   }, []);
 
-  const visible = isClient && loaded && r.isMobilePhone && !r.isLandscape && !dismissed;
+  // Ежедневная награда (index.tsx) — RN-модалка поверх всего: подсказка ждёт её закрытия.
+  // На главном меню ждём решения (unknown), но не дольше STREAK_WAIT_MS.
+  const streakPhase = useSyncExternalStore(subscribeStreakPhase, getStreakPhase, streakServerSnapshot);
+  const onMenu = (usePathname().split('/')[1] ?? '') === '';
+  const [waitExpired, setWaitExpired] = useState(false);
+  const waitingStreak = onMenu && streakPhase === 'unknown' && !waitExpired;
+
+  useEffect(() => {
+    if (!onMenu || streakPhase !== 'unknown') return;
+    const timer = setTimeout(() => setWaitExpired(true), STREAK_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [onMenu, streakPhase]);
+
+  const visible =
+    isClient &&
+    loaded &&
+    r.isMobilePhone &&
+    !r.isLandscape &&
+    !dismissed &&
+    streakPhase !== 'open' &&
+    !waitingStreak;
 
   useEffect(() => {
     if (!visible || Platform.OS !== 'web') return;

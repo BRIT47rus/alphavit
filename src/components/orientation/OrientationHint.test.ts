@@ -2,7 +2,9 @@
 import { createElement } from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { usePathname } from 'expo-router';
 import { useResponsive } from '../../utils/responsive';
+import { setStreakPhase } from '../../utils/streakGate';
 import OrientationHint, { ORIENTATION_HINT_KEY } from './OrientationHint';
 
 const fs = jest.requireActual<{ readFileSync: (p: string, enc: string) => string }>('fs');
@@ -11,12 +13,15 @@ declare const __dirname: string;
 
 jest.mock('../../utils/responsive', () => ({ useResponsive: jest.fn() }));
 
+jest.mock('expo-router', () => ({ usePathname: jest.fn(() => '/') }));
+
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock-фабрика не может использовать import
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
 const mockResponsive = useResponsive as unknown as jest.Mock;
+const mockPathname = usePathname as unknown as jest.Mock;
 const getItemMock = AsyncStorage.getItem as unknown as jest.Mock;
 const setItemMock = AsyncStorage.setItem as unknown as jest.Mock;
 
@@ -49,6 +54,59 @@ describe('OrientationHint: мягкая рекомендация ориента�
     setItemMock.mockClear();
     getItemMock.mockResolvedValue(null);
     setItemMock.mockResolvedValue(undefined);
+    mockPathname.mockReturnValue('/');
+    act(() => {
+      setStreakPhase('idle');
+    });
+  });
+
+  it('ежедневная награда открыта (open) → null, даже при портрете и без флага', async () => {
+    setViewport({ isMobilePhone: true, isLandscape: false });
+    setStreakPhase('open');
+    const renderer = await render(null);
+    expect(renderer.toJSON()).toBeNull();
+  });
+
+  it('награда закрыта (open → idle) → подсказка появляется', async () => {
+    setViewport({ isMobilePhone: true, isLandscape: false });
+    setStreakPhase('open');
+    const renderer = await render(null);
+    expect(renderer.toJSON()).toBeNull();
+    await act(async () => {
+      setStreakPhase('idle');
+    });
+    expect(findContinueButton(renderer).length).toBeGreaterThan(0);
+  });
+
+  it('главное меню, решение о награде ещё не принято (unknown) → ждём, null', async () => {
+    setViewport({ isMobilePhone: true, isLandscape: false });
+    setStreakPhase('unknown');
+    const renderer = await render(null);
+    expect(renderer.toJSON()).toBeNull();
+  });
+
+  it('unknown на главном меню дольше 4 с → показываем (потолок ожидания)', async () => {
+    jest.useFakeTimers();
+    try {
+      setViewport({ isMobilePhone: true, isLandscape: false });
+      setStreakPhase('unknown');
+      const renderer = await render(null);
+      expect(renderer.toJSON()).toBeNull();
+      await act(async () => {
+        jest.advanceTimersByTime(4000);
+      });
+      expect(findContinueButton(renderer).length).toBeGreaterThan(0);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('unknown вне главного меню не блокирует (прямой заход на /study)', async () => {
+    setViewport({ isMobilePhone: true, isLandscape: false });
+    setStreakPhase('unknown');
+    mockPathname.mockReturnValue('/study');
+    const renderer = await render(null);
+    expect(findContinueButton(renderer).length).toBeGreaterThan(0);
   });
 
   it('планшет/десктоп (не мобильный телефон) → null', async () => {
