@@ -437,6 +437,10 @@ export default function TrophiesScreen() {
                 onPress={handleDailyGift}
                 disabled={giftBusy}
                 activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel={giftBusy ? 'Получаю подарок' : 'Получить подарок, посмотри видео'}
+                accessibilityState={{ disabled: giftBusy }}
+                aria-disabled={giftBusy || undefined}
               >
                 {giftBusy ? (
                   <ActivityIndicator color={APP_THEME.surface} />
@@ -760,6 +764,11 @@ export default function TrophiesScreen() {
             <TouchableOpacity
               style={[styles.resetButton, { marginTop: r.s(20), padding: r.s(12) }]}
               onPress={handleReset}
+              accessibilityRole="button"
+              accessibilityLabel="Сбросить звёзды"
+              // Тап-зона: на 568×320 кнопка была 106×35 (< 44 по высоте,
+              // ревью 2026-11-17 P2-6); hitSlop добирает без роста визуала
+              hitSlop={{ top: 8, bottom: 8 }}
             >
               <Text style={[styles.resetText, { fontSize: resetTextSize }]}>Сбросить звёзды</Text>
             </TouchableOpacity>
