@@ -78,4 +78,13 @@ describe('missing-letter: шапка без заголовка и счётчик
     expect(src).not.toMatch(/frameCorner/);
     expect(src).not.toMatch(/cornerInset|cornerLen|cornerW/);
   });
+
+  it('картинка занимает всю внутреннюю область рамки (волна 2026-11-17)', () => {
+    // внутренний паддинг рамки убран: рамка = обводка вокруг картинки
+    expect(src).not.toMatch(/framePad/);
+    expect(src).toMatch(/const emojiSize = frameSize - frameChrome/);
+    // свечение за картинкой убрано вместе с паддингом (ему негде быть)
+    expect(src).not.toMatch(/frameGlow/);
+    expect(src).not.toMatch(/hexToRgba/);
+  });
 });

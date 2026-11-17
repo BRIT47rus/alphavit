@@ -22,7 +22,7 @@ import { useResponsive } from '../utils/responsive';
 // expo-image: плейсхолдер вместо «дыры» в карточке-рамке при загрузке картинки
 import { Image } from 'expo-image';
 import { useReduceMotion } from '../utils/motion';
-import { LETTER_COLORS, hexToRgba } from '../utils/studyColors';
+import { LETTER_COLORS } from '../utils/studyColors';
 import { ALPHABET } from '../data/alphabet';
 import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetterSound, playActionSound, stopActionSound } from '../utils/sounds';
 import { preloadForRoute } from '../utils/mediaPreloader';
@@ -509,10 +509,11 @@ export default function MissingLetterScreen() {
   // Картинку увеличили примерно в 1.5–2 раза (было 60/100/130):
   // ребёнок 2–7 лет сначала узнаёт картинку — потом буквы.
   const emojiBase = r.s(r.isSmall ? 110 : r.isTablet ? 200 : 160);
-  // Рамка-карточка: обводка цветом буквы + «воздух» по бокам
+  // Рамка-карточка: только обводка цветом буквы (запрос владельца
+  // 2026-11-17: картинка занимает ВСЮ внутреннюю область рамки — прежний
+  // внутренний паддинг r.s(20) убран, картинка выросла на 2·20 px).
   const frameBorder = r.s(4);
-  const framePad = r.s(20);
-  const frameChrome = framePad * 2 + frameBorder * 2; // наценка рамки по высоте
+  const frameChrome = frameBorder * 2; // наценка рамки по высоте
   // Цвет обводки — цвет потерянной буквы (как кнопки вариантов и «Алфавит»)
   const frameColor = LETTER_COLORS[correctLetter] ?? APP_THEME.accentBlue;
 
@@ -533,16 +534,17 @@ export default function MissingLetterScreen() {
   // см. orientation.ts, там жёсткий лок) места мало, и эмодзи уже наезжал на ряды.
   // Белая карточка не должна занимать БОЛЬШЕ места, чем занимал эмодзи, — не усугубляем.
   const oldFootprint = r.s(r.isSmall ? 60 : r.isTablet ? 130 : 100);
-  // Итог: картинка крупная, но не больше свободного места и 28% высоты экрана
-  const emojiSize = Math.max(
+  // Итог: карточка крупная, но не больше свободного места и 28% высоты
+  // экрана; картинка = внутренняя область рамки (frameSize минус обводка).
+  const frameSize = Math.max(
     r.s(40),
     Math.min(
       emojiBase,
       r.height * 0.28,
-      Math.max(oldFootprint, Math.min(emojiAreaH, r.height * 0.34)) - frameChrome,
+      Math.max(oldFootprint, Math.min(emojiAreaH, r.height * 0.34)),
     ),
   );
-  const frameSize = emojiSize + frameChrome;
+  const emojiSize = frameSize - frameChrome;
 
   // ─── Инициализация раунда ─────────────────────────────
   useEffect(() => {
@@ -1214,18 +1216,6 @@ export default function MissingLetterScreen() {
                 },
               ]}
             >
-              {/* мягкое свечение за картинкой — в тон буквы (приём DisplayCard) */}
-              <View
-                style={[
-                  styles.frameGlow,
-                  {
-                    width: emojiSize + r.s(12),
-                    height: emojiSize + r.s(12),
-                    borderRadius: r.s(20),
-                    backgroundColor: hexToRgba(frameColor, 0.12),
-                  },
-                ]}
-              />
               {typeof puzzle.emoji === 'string' ? (
                 // Fallback: подходящей картинки нет — показываем эмодзи
                 <Text style={{ fontSize: emojiSize }}>{puzzle.emoji}</Text>
@@ -1598,10 +1588,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     ...SIZES.shadowLg,
   },
-  // Мягкое свечение за картинкой — тон буквы (цвет — инлайном)
-  frameGlow: {
-    position: 'absolute', // центрируется flex-родителем (приём как у искр)
-  },
+  // Мягкое свечение за картинкой удалено (волна 2026-11-17): картинка теперь
+  // занимает всю внутреннюю область рамки — свечению негде быть, оно либо
+  // полностью пряталось под картинкой, либо торчало за обводку.
 
   // Ряд: [слот видео] [слово по центру] [пустой слот] — видео на уровне слова
   wordLine: {
