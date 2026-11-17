@@ -30,7 +30,6 @@ import {
   randomTargetLetter,
   stepBubbles,
   type Bubble,
-  type BubbleMode,
 } from '../utils/bubblePhysics';
 import BubbleView from '../components/bubbles/BubbleView';
 import WeatherLayer from '../components/bubbles/WeatherLayer';
@@ -155,9 +154,8 @@ export default function BubblesScreen() {
   const screenW = r.width;
 
   // ─── СОСТОЯНИЕ ────────────────────────────────────────
-  const [mode, setMode] = useState<BubbleMode>('all');
   const [toddler, setToddler] = useState(false);
-  const [target, setTarget] = useState<string>(() => randomTargetLetter('all'));
+  const [target, setTarget] = useState<string>(() => randomTargetLetter());
   const [score, setScore] = useState(0);
   const [level, setLevel] = useState(1);
   const [combo, setCombo] = useState(0);
@@ -185,8 +183,6 @@ export default function BubblesScreen() {
   const bubblesRef = useRef<Bubble[]>([]);
   const targetRef = useRef(target);
   targetRef.current = target;
-  const modeRef = useRef(mode);
-  modeRef.current = mode;
   const transitioningRef = useRef(false);
   const scoreRef = useRef(0);
   scoreRef.current = score;
@@ -358,7 +354,7 @@ export default function BubblesScreen() {
 
   const pickNewTarget = useCallback(
     (speechDelay = 700) => {
-      const newTarget = randomTargetLetter(modeRef.current);
+      const newTarget = randomTargetLetter();
       setTarget(newTarget);
       speakTask(newTarget, speechDelay);
       return newTarget;
@@ -384,7 +380,6 @@ export default function BubblesScreen() {
           fieldH: fh,
           bubbleSize: cfg.spawnSize,
           speed: cfg.speed + levelRef.current * 0.3,
-          mode: modeRef.current,
           allowEnemy: cfg.allowEnemy && levelRef.current >= 3,
         });
         b.index = i; // Порядковый номер для каскадной анимации появления
@@ -1069,7 +1064,7 @@ export default function BubblesScreen() {
 
   /** Начало раунда: сбрасываем поле, при необходимости — очки и уровень */
   const beginRound = useCallback(
-    (m: BubbleMode, resetScore: boolean) => {
+    (resetScore: boolean) => {
       clearAll();
       transitioningRef.current = false;
       setIsTransitioning(false);
@@ -1098,7 +1093,7 @@ export default function BubblesScreen() {
       resetWeather();
       // Новый раунд — новые шарики полного размера: осеннее сжатие придёт заново
       autumnAppliedRef.current = false;
-      const t = randomTargetLetter(m);
+      const t = randomTargetLetter();
       targetRef.current = t;
       setTarget(t);
       speakTask(t, 700);
@@ -1107,27 +1102,17 @@ export default function BubblesScreen() {
     [clearAll, resetWeather, speakTask, schedule, spawnBubbles],
   );
 
-  const switchMode = useCallback(
-    (m: BubbleMode) => {
-      playSfx('click');
-      setMode(m);
-      modeRef.current = m;
-      beginRound(m, false);
-    },
-    [beginRound],
-  );
-
   const toggleToddler = useCallback(() => {
     playSfx('click');
     const next = !toddler;
     setToddler(next);
     saveJson(TODDLER_KEY, next);
-    beginRound(modeRef.current, false);
+    beginRound(false);
   }, [toddler, beginRound]);
 
   // Автостарт: игра начинается сразу при входе на экран
   useEffect(() => {
-    beginRound(modeRef.current, true);
+    beginRound(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -1404,25 +1389,10 @@ export default function BubblesScreen() {
           )}
         </View>
 
-        {/* ПАНЕЛЬ РЕЖИМОВ */}
+        {/* ПАНЕЛЬ РЕЖИМОВ: фильтров «Все»/«Гласные» больше нет — набор букв
+            один («Малыши», все 33 буквы). Остаётся только переключатель
+            упрощённого режима; в блоке C он переедет в шапку. */}
         <View style={styles.modeBar}>
-          {([
-            { key: 'all', label: 'Все', emoji: '🔤' },
-            { key: 'vowels', label: 'Гласные', emoji: '🅰️' },
-          ] as const).map((m) => (
-            <TouchableOpacity
-              key={m.key}
-              onPress={() => switchMode(m.key)}
-              style={[styles.modeButton, mode === m.key && styles.modeButtonActive]}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel={m.label}
-              accessibilityState={{ selected: mode === m.key }}
-            >
-              <Text style={styles.modeEmoji}>{m.emoji}</Text>
-              <Text style={styles.modeLabel}>{m.label}</Text>
-            </TouchableOpacity>
-          ))}
           <TouchableOpacity
             onPress={toggleToddler}
             style={[styles.modeButton, toddler && styles.modeButtonActive]}

@@ -1,9 +1,8 @@
 import { Animated } from 'react-native';
 import { APP_THEME } from './theme';
-import { ALPHABET, VOWELS } from '../data/alphabet';
+import { ALPHABET } from '../data/alphabet';
 import { BUBBLE_COLORS, type Weather } from '../data/bubbles';
 
-export type BubbleMode = 'all' | 'vowels';
 export type BubbleType = 'normal' | 'bonus' | 'enemy' | 'magic' | 'lightning' | 'magnet';
 
 export type Bubble = {
@@ -53,20 +52,18 @@ export function nextBubbleId(): number {
   return nextId++;
 }
 
-function randomLetter(target: string, forceTarget: boolean, mode: BubbleMode): string {
-  const pool = mode === 'vowels' ? VOWELS : ALPHABET;
+function randomLetter(target: string, forceTarget: boolean): string {
   if (forceTarget) return target;
   let l = target;
   while (l === target) {
-    l = pool[Math.floor(Math.random() * pool.length)];
+    l = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
   }
   return l;
 }
 
-/** Случайная буква задания: в режиме «Гласные» — только из гласных */
-export function randomTargetLetter(mode: BubbleMode): string {
-  const pool = mode === 'vowels' ? VOWELS : ALPHABET;
-  return pool[Math.floor(Math.random() * pool.length)];
+/** Случайная буква задания — из полного набора «Малыши» (все 33 буквы) */
+export function randomTargetLetter(): string {
+  return ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
 }
 
 export type SpawnOptions = {
@@ -78,12 +75,11 @@ export type SpawnOptions = {
   bubbleSize: number;
   /** Базовая скорость (уже с учётом уровня) */
   speed: number;
-  mode: BubbleMode;
   allowEnemy: boolean;
 };
 
 export function createBubble(o: SpawnOptions): Bubble {
-  const letter = randomLetter(o.target, o.forceTarget, o.mode);
+  const letter = randomLetter(o.target, o.forceTarget);
   const maxX = Math.max(1, o.screenW - o.bubbleSize);
   const maxY = Math.max(1, o.fieldH - o.bubbleSize);
 
