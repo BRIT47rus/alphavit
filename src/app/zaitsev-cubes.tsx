@@ -39,6 +39,7 @@ import ForLiveVideo from '../components/ForLiveVideo';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import AdBanner from '../components/AdBanner';
+import DiscoBackdrop from '../components/common/DiscoBackdrop';
 import Confetti from '../components/study/Confetti';
 import Mascot, { type MascotPose } from '../components/Mascot';
 import Cube from '../components/zaitsev/Cube';
@@ -113,6 +114,17 @@ const STAR_SFX_DELAY = 200; // playSfx('star') после win
 const INTRO_SPEECH_DELAY = 300; // «Собери слово …» после раздачи
 const WIN_STARS = 1; // награда за слово (ребаланс 2026-11-13, было 2)
 
+// Праздничный «диско»-фон собранного слова (как в game/missing-letter): 5 кругов,
+// оборот 360° за 1200 мс. Цвета — токены (accentBlue/accentPurple/accentGold/
+// accentGreen, 5-й повтор — как в game).
+const DISCO_COLORS = [
+  APP_THEME.accentBlue,
+  APP_THEME.accentPurple,
+  APP_THEME.accentGold,
+  APP_THEME.accentGreen,
+  APP_THEME.accentBlue,
+] as const;
+
 // ─── Слот ─────────────────────────────────────────────────
 // Компонент вынесен в components/zaitsev/Slot.tsx: цветной tint-фон,
 // круг-индикатор склада, номер, нижняя полоса, пульс «сюда кладём».
@@ -136,6 +148,8 @@ export default function ZaitsevCubesScreen() {
   /** Номер слова в сессии (1-based) — каждое 5-е золотое */
   const [sessionWordNum, setSessionWordNum] = useState(0);
   const [confettiTrigger, setConfettiTrigger] = useState(0);
+  /** Диско-фон собранного слова: общий DiscoBackdrop, снимает себя по onDone */
+  const [discoOn, setDiscoOn] = useState(false);
   /** Летящий/тащимый кубик: позиция в координатах корневого View */
   const [drag, setDrag] = useState<{ id: number; left: number; top: number; size: number } | null>(null);
   /** Первая игра в жизни: easy-слово, 1 контрастный дистрактор, без 💡/🔄 */
@@ -314,6 +328,10 @@ export default function ZaitsevCubesScreen() {
     playSfx('win');
     schedule(() => playSfx('star'), STAR_SFX_DELAY);
     setConfettiTrigger((c) => c + 1);
+    // Диско-фон победы (как в game): общий слой за контентом, снимает себя
+    // по onDone (1200 мс; reduceMotion — статичный слой 400 мс). Поверх
+    // существующей золотой рамки золотого слова — разные слои, не конфликтуют.
+    setDiscoOn(true);
 
     // Методика Зайцева: победное слово — по слогам, затем целиком, затем
     // похвала. Цепочка стартует после короткого хвоста последнего склада
@@ -752,6 +770,8 @@ export default function ZaitsevCubesScreen() {
         stopWordSound();
         stopVerseZaitsevSound();
         clearAll();
+        // Диско-фон победы не «доигрывает» за экраном (паттерн game)
+        setDiscoOn(false);
         // Ушли в середине drag/полёта — снять блокировки, иначе кубики «залипнут»
         dragLock.value = -1;
         dragLockJsRef.current = -1;
@@ -961,6 +981,18 @@ export default function ZaitsevCubesScreen() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <ScreenBackground preset="zaitsevCubes">
+        {/* Диско-фон собранного слова (как в game/missing-letter): первым
+            ребёнком — за контентом, pointerEvents none (внутри компонента),
+            тапы проходят насквозь. Снимает себя по onDone (1200 мс; reduceMotion
+            — статичный слой 400 мс), cleanup фокуса тоже гасит. */}
+        {discoOn && (
+          <DiscoBackdrop
+            colors={DISCO_COLORS}
+            bounds={{ width: r.width, height: r.height }}
+            reduceMotion={reduceMotion}
+            onDone={() => setDiscoOn(false)}
+          />
+        )}
         <SafeAreaView style={styles.safeArea}>
           <View ref={rootRef} style={styles.rootView}>
             {/* Шапка: назад · 💡/🔄/музыка справа, центр пуст. Счётчики (звёзды /
@@ -1331,7 +1363,7 @@ const styles = StyleSheet.create({
     ...SCREEN_STYLES.topBar,
     justifyContent: 'space-between',
   },
-  // Название «Кубики Зайцева» удалено из шапки (по решению владельца, как в
+  // Название игры удалено из шапки (по решению владельца, как в
   // build-word v3/B): центр пуст, музыка — в правой группе с 💡/🔄.
   // Счётчики шапки удалены вместе со своими стилями и компонентом-чипом
   // (волна 2026-11-16, блок A)
