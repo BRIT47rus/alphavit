@@ -204,11 +204,16 @@ export default function DrawLetterScreen() {
   const vPad = r.s(8);
   const wide = r.width >= r.height;
   const nextH = r.s(r.isSmall ? 44 : 52);
-  // Колонок по бокам нет: «Далее» — в левом верхнем углу холста, холст центрирован
-  // Запас под ореол за холстом (с каждой стороны), чтобы он не уходил за экран
+  // Телефон в landscape (волна C): высота — узкое место, холст заезжает под шапку.
+  // Шапка прозрачна для касаний (box-none), её кнопки и процент поверх холста.
+  // Пороги обводки нормализованы (0…1 от стороны холста) — пересчёт не нужен.
+  const headerOverlap = r.isMobilePhone && wide;
+  // Колонок по бокам нет: «Далее» — в левом верхнем углу холста (в углу под шапкой —
+  // снизу слева), холст центрирован. Запас под ореол — с каждой стороны
   const glowMargin = r.s(12);
   const availW = r.width - paddingH * 2 - glowMargin * 2;
-  const availH = r.height - topBarH - vPad * 2 - glowMargin * 2;
+  const availH =
+    r.height - (headerOverlap ? 0 : topBarH + vPad * 2) - glowMargin * 2;
   const boardSize = Math.floor(Math.max(160, Math.min(availW, availH, 1000)));
 
   const nextButton = (
@@ -275,7 +280,10 @@ export default function DrawLetterScreen() {
         {/* Пока скрыта — не перехватывает рисование в углу холста */}
         <View
           pointerEvents={showNext ? 'auto' : 'none'}
-          style={[styles.nextSlot, { top: r.s(8), left: r.s(8) }]}
+          style={[
+            styles.nextSlot,
+            headerOverlap ? { bottom: r.s(8), left: r.s(8) } : { top: r.s(8), left: r.s(8) },
+          ]}
         >
           {nextButton}
         </View>
@@ -286,20 +294,29 @@ export default function DrawLetterScreen() {
   return (
     <ScreenBackground preset="drawLetter">
       <SafeAreaView style={styles.safeArea}>
-        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+        <View
+          pointerEvents="box-none"
+          style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}
+        >
           <BackButton />
 
-          <View style={{ marginLeft: r.s(10) }}>
+          <View pointerEvents="none" style={{ marginLeft: r.s(10) }}>
             <ProgressPill percent={percent} reduceMotion={reduceMotion} />
           </View>
 
-          <View style={styles.topSpacer} />
+          <View pointerEvents="none" style={styles.topSpacer} />
 
           <MusicButton />
         </View>
 
         {wide ? (
-          <View style={[styles.body, { paddingHorizontal: paddingH, paddingBottom: vPad }]}>
+          <View
+            style={[
+              styles.body,
+              headerOverlap && { marginTop: -topBarH },
+              { paddingHorizontal: paddingH, paddingBottom: headerOverlap ? 0 : vPad },
+            ]}
+          >
             {board}
           </View>
         ) : (
@@ -338,6 +355,7 @@ const styles = StyleSheet.create({
   safeArea: { ...SCREEN_STYLES.safeArea },
   topBar: {
     ...SCREEN_STYLES.topBar,
+    zIndex: 10,
   },
   topSpacer: {
     flex: 1,

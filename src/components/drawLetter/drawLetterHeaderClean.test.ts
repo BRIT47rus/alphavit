@@ -40,4 +40,10 @@ describe('draw-letter: шапка без рекорда и звёзд (стра�
     expect(music).toBeGreaterThan(pill);
     expect(src).not.toMatch(/scoreBox/);
   });
+
+  it('холст заезжает под шапку только на телефоне в landscape; шапка пропускает касания (волна C)', () => {
+    expect(src).toMatch(/const headerOverlap = r\.isMobilePhone && wide;/);
+    expect(src).toMatch(/headerOverlap && \{ marginTop: -topBarH \}/);
+    expect(src).toMatch(/pointerEvents="box-none"/);
+  });
 });
