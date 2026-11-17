@@ -143,15 +143,25 @@ untracked-файл владельца, включён в коммит, т.к. `r
 live (недостижим из UI), сценарий 9 live-отдельно (wiring идентичен
 подтверждённому), reduceMotion вживую.
 
-## 8. Статус репозитория
+## 8. Статус репозитория и коммит
 
 До старта: src чист (правки параллельной сессии закоммичены — `8019d5f`,
 `eecfdb0`); untracked владельца: `otdat30zvezd.mp3` (включён в коммит —
 файл этой волны), иконки веб-манифеста, `assets/videos/forLive/sentenses/`,
 `dist-parents/`, отчёты `docs/zaitsev-disco-2026-11-17.md` и
 `docs/voice-audit-modals-video-2026-11-17.md` — не тронуты.
-Коммит волны: `actionAudio.ts`, `index.tsx`, `trophies.tsx`,
-`PremiumLockModal.tsx`, `src/components/audio/voiceKeysCoverage.test.ts`,
-`assets/audio/actions/otdat30zvezd.mp3`, этот отчёт.
-Временные артефакты прогона (серверы, headless-профили, `dist/harness.html`)
-удалены; `dist/` — в gitignore.
+
+⚠ **Исход коммита (зафиксировано для владельца):** я застейджил файлы волны
+(`actionAudio.ts`, `index.tsx`, `trophies.tsx`, `PremiumLockModal.tsx`,
+страж-тест, `otdat30zvezd.mp3`, отчёт), но параллельная сессия в этот момент
+сделала свой коммит `bc40f77` («docs: zaitsev-disco…») — **он забрал мои
+стейджнутые файлы в себя**. Итог: весь код волны находится в репозитории
+(коммит `bc40f77`, 10 файлов, включая чужой отчёт zaitsev-disco), но
+**сообщение коммита не отражает волну** — атомарность нарушена из-за гонки
+двух сессий на одном рабочем дереве. Переписывать чужой коммит
+(amend/rebase) не стал. Записи волны в `docs/INDEX.md` и `PROJECT_STATE.md`
+добавлены отдельным коммитом `f24d0c7`. Рекомендация владельцу: две сессии не
+должны делать `git add`/`commit` одновременно (или использовать worktree).
+
+Временные артефакты прогона (серверы 8099–8106, headless-профили Chrome,
+`dist/harness.html`) удалены; `dist/` — в gitignore.
