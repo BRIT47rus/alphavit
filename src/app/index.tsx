@@ -50,6 +50,7 @@ import Reanimated, {
 } from 'react-native-reanimated';
 import { pickPrimary } from '../utils/pickVariant';
 import { UI_ICONS, UI_ICONS_AVAILABLE } from '../utils/uiIcons';
+import PressButton from '../components/trace/PressButton';
 
 import {
   View,
@@ -304,11 +305,32 @@ export default function HomeScreen() {
 
   const subtitleSize = r.isWeb ? Math.round(15 * webScale) : r.s(r.isSmall ? 9 : 11);
 
-  const starsBadgeTextSize = r.isWeb ? Math.round(24 * webScale) : r.s(r.isSmall ? 14 : 17);
+  const starsBadgeTextSize = phoneRole
+    ? 17
+    : r.isWeb
+      ? Math.round(24 * webScale)
+      : r.s(r.isSmall ? 14 : 17);
 
-  const starsBadgePaddingH = r.isWeb ? Math.round(26 * webScale) : r.s(r.isSmall ? 14 : 16);
+  // Правая группа action-кнопок (блок B, волна menu2 2026-11-16): ⭐ · 🎬 · ⚙️ · 🎵
+  // собираются в один контейнер (styles.headerActions), прижатый к правому краю
+  // шапки через marginLeft: 'auto'. На телефонной роли группа компактнее —
+  // иначе 4 элемента не влезали в строку шапки рядом с логотипом и названием
+  // и «Музыка» переносилась на вторую строку (замер 568×320: высота шапки
+  // 121 px против 80 на 844×390; таблица до/после — в отчёте волны).
+  // Отступ группы от края экрана даёт сам scrollContent (paddingHorizontal
+  // r.padding = 24 web / 12 native) — как у MusicButton в шапках игр,
+  // дополнительный отступ не нужен.
+  const starsBadgePaddingH = phoneRole
+    ? SIZES.paddingSm
+    : r.isWeb
+      ? Math.round(26 * webScale)
+      : r.s(r.isSmall ? 14 : 16);
 
-  const starsBadgePaddingV = r.isWeb ? Math.round(13 * webScale) : r.s(r.isSmall ? 8 : 10);
+  const starsBadgePaddingV = phoneRole
+    ? SIZES.paddingXs
+    : r.isWeb
+      ? Math.round(13 * webScale)
+      : r.s(r.isSmall ? 8 : 10);
 
   // Кнопки управления шапки (2026-11-10 — дифференцированы по аудитории; до
   // этого все были 36 px, приглушённые): 🎬 — детская («+5 ⭐ за видео», 52 px,
@@ -342,6 +364,10 @@ export default function HomeScreen() {
   // Зазор шапки между блоками — SIZES.paddingSm (8): кнопки управления
   // не «кучкуются» и не разъезжаются даже на 320-х ширинах.
   const headerGapSmall = r.isWeb ? Math.round(SIZES.paddingSm * webScale) : SIZES.paddingSm;
+
+  // gap правой группы (блок B): на телефонной роли компактный SIZES.paddingXs,
+  // на планшете/десктопе — прежний зазор (см. комментарий у правой группы выше).
+  const actionsGap = phoneRole ? SIZES.paddingXs : headerGapSmall;
 
   // Амплитуда «дыхания» по роли (Задача «пульсация на десктопе»): на больших
   // карточках проценты растут в px (см. комментарий у BREATH_MAX_DESKTOP).
@@ -1148,177 +1174,198 @@ export default function HomeScreen() {
               r.width < 1024 && { paddingLeft: backBtnReserve },
             ]}
           >
-            {/* Логотип приложения (PNG-исходник — рисуется на градиенте) */}
-            <Image
-              source={require('../../assets/images/logos/main-logo.png')}
-              style={{
-                width: headerEmojiSize * 1.6,
-                height: headerEmojiSize * 1.6,
-                marginRight: headerGapSmall,
-              }}
-              contentFit="contain"
-              placeholder={APP_THEME.surfaceMuted}
-              transition={200}
-              priority="high"
-              accessibilityIgnoresInvertColors
-            />
-            <View style={{ marginRight: headerGapSmall }}>
-              {/* «Буквоша» — по букве своим цветом; контейнер читается
-                  VoiceOver'ом целиком (accessibilityLabel «Буквоша»), а не по буквам */}
-              <View
-                accessible
-                accessibilityRole="text"
-                accessibilityLabel="Буквоша"
-                style={{ flexDirection: 'row' }}
-              >
-                {TITLE_LETTERS.map(({ letter, color }) => (
-                  <Text
-                    key={letter}
-                    style={[
-                      styles.title,
-                      { fontSize: titleSize, color },
-                      textShadowStyle(0, 1, 3, APP_THEME.overlayDeep),
-                    ]}
-                  >
-                    {letter}
-                  </Text>
-                ))}
+            {/* Левая часть шапки: логотип + название. flexShrink 0 — блок не
+                сжимается правой группой; при нехватке ширины переносится
+                flexWrap'ом целиком (не обрезается). */}
+            <View style={styles.headerLeft}>
+              {/* Логотип приложения (PNG-исходник — рисуется на градиенте) */}
+              <Image
+                source={require('../../assets/images/logos/main-logo.png')}
+                style={{
+                  width: headerEmojiSize * 1.6,
+                  height: headerEmojiSize * 1.6,
+                  marginRight: headerGapSmall,
+                }}
+                contentFit="contain"
+                placeholder={APP_THEME.surfaceMuted}
+                transition={200}
+                priority="high"
+                accessibilityIgnoresInvertColors
+              />
+              <View style={{ marginRight: headerGapSmall, flexShrink: 1 }}>
+                {/* «Буквоша» — по букве своим цветом; контейнер читается
+                    VoiceOver'ом целиком (accessibilityLabel «Буквоша»), а не по буквам */}
+                <View
+                  accessible
+                  accessibilityRole="text"
+                  accessibilityLabel="Буквоша"
+                  style={{ flexDirection: 'row' }}
+                >
+                  {TITLE_LETTERS.map(({ letter, color }) => (
+                    <Text
+                      key={letter}
+                      style={[
+                        styles.title,
+                        { fontSize: titleSize, color },
+                        textShadowStyle(0, 1, 3, APP_THEME.overlayDeep),
+                      ]}
+                    >
+                      {letter}
+                    </Text>
+                  ))}
+                </View>
+                {/* Слоган — тёплый токен sloganWarm (см. styles.subtitle).
+                    numberOfLines 1 + tail: на очень узком экране (320-портрет,
+                    под гейтом поворота) слоган не выталкивает шапку за край,
+                    а обрезается многоточием; на 568+ места достаточно —
+                    не сокращается */}
+                <Text
+                  style={[styles.subtitle, { fontSize: subtitleSize }]}
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                >
+                  От буквы к слову — играя!
+                </Text>
               </View>
-              {/* Слоган — тёплый токен sloganWarm (см. styles.subtitle) */}
-              <Text style={[styles.subtitle, { fontSize: subtitleSize }]}>
-                От буквы к слову — играя!
-              </Text>
             </View>
 
-            {/* Бейдж звёзд — с bounce-анимацией при изменении.
-                Прозрачный фон: это информация, а не кнопка (1.4) */}
-            <Animated.View
-              style={[
-                styles.starsBadge,
-                {
-                  paddingHorizontal: starsBadgePaddingH,
-                  paddingVertical: starsBadgePaddingV,
-                  marginLeft: headerGapSmall,
-                  transform: [{ scale: starsBounce }],
-                },
-              ]}
-            >
-              <Text style={[styles.starsText, { fontSize: starsBadgeTextSize }]}>⭐ {stars}</Text>
-            </Animated.View>
-
-            {/* Кнопка +5 ⭐ за видео — детская, заметная: 52 px, opacity 1
-                (в кулдауне — приглушение 0.6, размер тот же) */}
-            <Animated.View
-              style={{
-                marginLeft: headerGapSmall,
-                opacity: adRewardAvailable ? 1 : 0.6,
-                transform: [{ scale: adBreathScale }],
-              }}
-            >
-              <TouchableOpacity
+            {/* Правая группа action-кнопок (блок B, menu2): прижата к правому
+                краю шапки, единый gap (actionsGap). Порядок прежний:
+                [⭐ счётчик] [🎬 видео] [⚙️ родители] [🎵 музыка] — «Музыка»
+                крайней справа, как во всех шапках игр. */}
+            <View style={[styles.headerActions, { gap: actionsGap }]}>
+              {/* Бейдж звёзд — с bounce-анимацией при изменении.
+                  Прозрачный фон: это информация, а не кнопка (1.4);
+                  minHeight 44 — строка группы по детской высоте тапа */}
+              <Animated.View
                 style={[
-                  styles.adButton,
+                  styles.starsBadge,
                   {
-                    width: adRewardAvailable
-                      ? videoControlSize
-                      : Math.round(videoControlSize * 1.6),
-                    height: videoControlSize,
-                    borderRadius: videoControlSize / 2,
-                    backgroundColor: adRewardAvailable
-                      ? APP_THEME.accentPurple
-                      : APP_THEME.surfaceMuted,
+                    paddingHorizontal: starsBadgePaddingH,
+                    paddingVertical: starsBadgePaddingV,
+                    minHeight: 44,
+                    transform: [{ scale: starsBounce }],
                   },
                 ]}
-                onPress={handleAdReward}
-                // В кулдауне кнопка просто не нажимается (2026-11-11):
-                // никаких модалок «подожди» — тап по disabled глушится RNW/RN.
-                disabled={adBusy || !adRewardAvailable}
-                accessibilityState={{ disabled: adBusy || !adRewardAvailable }}
-                activeOpacity={0.7}
-                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  adRewardAvailable
-                    ? 'Посмотреть видео, получить 5 звёзд'
-                    : `Кнопка видео недоступна, следующая награда через ${formatShortTimer(adRewardRemainingMs)}`
-                }
               >
-                {adBusy ? (
-                  <ActivityIndicator color={APP_THEME.surface} size="small" />
-                ) : adRewardAvailable ? (
-                  UI_ICONS_AVAILABLE.ad ? (
-                    <Image
-                      source={pickPrimary(UI_ICONS.ad)}
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        borderRadius: videoControlSize / 2,
-                      }}
-                      contentFit="cover"
-                      placeholder={APP_THEME.surfaceMuted}
-                      transition={200}
-                      priority="high"
-                      accessibilityIgnoresInvertColors
-                    />
+                <Text style={[styles.starsText, { fontSize: starsBadgeTextSize }]}>⭐ {stars}</Text>
+              </Animated.View>
+
+              {/* Кнопка +5 ⭐ за видео — детская, заметная: 52 px, opacity 1
+                  (в кулдауне — приглушение 0.6, размер тот же). Пружинка
+                  нажатия — PressButton (damping 14 / stiffness 320, как в
+                  играх); reduceMotion — мгновенно */}
+              <Animated.View
+                style={{
+                  opacity: adRewardAvailable ? 1 : 0.6,
+                  transform: [{ scale: adBreathScale }],
+                }}
+              >
+                <PressButton
+                  style={[
+                    styles.adButton,
+                    {
+                      width: adRewardAvailable
+                        ? videoControlSize
+                        : Math.round(videoControlSize * 1.6),
+                      height: videoControlSize,
+                      borderRadius: videoControlSize / 2,
+                      backgroundColor: adRewardAvailable
+                        ? APP_THEME.accentPurple
+                        : APP_THEME.surfaceMuted,
+                    },
+                  ]}
+                  onPress={handleAdReward}
+                  // В кулдауне кнопка просто не нажимается (2026-11-11):
+                  // никаких модалок «подожди» — тап по disabled глушится RNW/RN.
+                  disabled={adBusy || !adRewardAvailable}
+                  reduceMotion={reduceMotion}
+                  accessibilityState={{ disabled: adBusy || !adRewardAvailable }}
+                  hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                  accessibilityLabel={
+                    adRewardAvailable
+                      ? 'Посмотреть видео, получить 5 звёзд'
+                      : `Кнопка видео недоступна, следующая награда через ${formatShortTimer(adRewardRemainingMs)}`
+                  }
+                >
+                  {adBusy ? (
+                    <ActivityIndicator color={APP_THEME.surface} size="small" />
+                  ) : adRewardAvailable ? (
+                    UI_ICONS_AVAILABLE.ad ? (
+                      <Image
+                        source={pickPrimary(UI_ICONS.ad)}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          borderRadius: videoControlSize / 2,
+                        }}
+                        contentFit="cover"
+                        placeholder={APP_THEME.surfaceMuted}
+                        transition={200}
+                        priority="high"
+                        accessibilityIgnoresInvertColors
+                      />
+                    ) : (
+                      <Text style={{ fontSize: Math.round(videoControlSize * 0.5) }}>🎬</Text>
+                    )
                   ) : (
-                    <Text style={{ fontSize: Math.round(videoControlSize * 0.5) }}>🎬</Text>
-                  )
-                ) : (
-                  <Text
-                    style={{
-                      fontSize: Math.round(videoControlSize * 0.4),
-                      fontWeight: 'bold',
-                      color: APP_THEME.textMuted,
-                    }}
-                  >
-                    ⏳ {formatShortTimer(adRewardRemainingMs)}
-                  </Text>
-                )}
-              </TouchableOpacity>
-            </Animated.View>
+                    <Text
+                      style={{
+                        fontSize: Math.round(videoControlSize * 0.4),
+                        fontWeight: 'bold',
+                        color: APP_THEME.textMuted,
+                      }}
+                    >
+                      ⏳ {formatShortTimer(adRewardRemainingMs)}
+                    </Text>
+                  )}
+                </PressButton>
+              </Animated.View>
 
-            {/* Кнопка настроек — родительская («взрослая»): 40 px, приглушённая */}
-            <TouchableOpacity
-              style={[
-                styles.parentsButton,
-                {
-                  marginLeft: headerGapSmall,
-                  width: parentControlSize,
-                  height: parentControlSize,
-                  borderRadius: parentControlSize / 2,
-                  opacity: 0.7,
-                },
-              ]}
-              onPress={() => router.push('/parents')}
-              activeOpacity={0.7}
-              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-              accessibilityRole="button"
-              accessibilityLabel="Настройки для родителей"
-            >
-              {UI_ICONS_AVAILABLE.settings ? (
-                <Image
-                  source={pickPrimary(UI_ICONS.settings)}
-                  style={{
-                    width: '100%',
-                    height: '100%',
+              {/* Кнопка настроек — родительская («взрослая»): 40 px, приглушённая;
+                  пружинка нажатия — PressButton (общая с 🎬) */}
+              <PressButton
+                style={[
+                  styles.parentsButton,
+                  {
+                    width: parentControlSize,
+                    height: parentControlSize,
                     borderRadius: parentControlSize / 2,
-                  }}
-                  contentFit="cover"
-                  placeholder={APP_THEME.surfaceMuted}
-                  transition={200}
-                  priority="high"
-                  accessibilityIgnoresInvertColors
-                />
-              ) : (
-                <Text style={{ fontSize: Math.round(parentControlSize * 0.5) }}>⚙️</Text>
-              )}
-            </TouchableOpacity>
+                    opacity: 0.7,
+                  },
+                ]}
+                onPress={() => router.push('/parents')}
+                reduceMotion={reduceMotion}
+                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                accessibilityLabel="Настройки для родителей"
+              >
+                {UI_ICONS_AVAILABLE.settings ? (
+                  <Image
+                    source={pickPrimary(UI_ICONS.settings)}
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      borderRadius: parentControlSize / 2,
+                    }}
+                    contentFit="cover"
+                    placeholder={APP_THEME.surfaceMuted}
+                    transition={200}
+                    priority="high"
+                    accessibilityIgnoresInvertColors
+                  />
+                ) : (
+                  <Text style={{ fontSize: Math.round(parentControlSize * 0.5) }}>⚙️</Text>
+                )}
+              </PressButton>
 
-            {/* Музыка всего приложения — та же кнопка с тем же дефолтным размером,
-                что в шапках игр (волна «Меню» B: раньше в меню был свой размер
-                44 → 40 px на 844/1024 против 48 в играх); opacity 0.85 — меню */}
-            <View style={{ opacity: 0.85 }}>
-              <MusicButton />
+              {/* Музыка всего приложения — та же кнопка с тем же дефолтным размером,
+                  что в шапках игр (волна «Меню» B: раньше в меню был свой размер
+                  44 → 40 px на 844/1024 против 48 в играх); opacity 0.85 — меню.
+                  Пружинку нажатия не добавляем: MusicButton — общий компонент
+                  всех экранов, в играх он тоже без неё (паттерн прошлых волн). */}
+              <View style={{ opacity: 0.85 }}>
+                <MusicButton />
+              </View>
             </View>
 
             {/* Уровень «игры» на телефоне/планшете: «Назад» — слева от логотипа
@@ -1597,11 +1644,27 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    // Левая часть (логотип + название) + правая группа (marginLeft: 'auto').
+    // Было justifyContent: 'center' — action-кнопки «плыли» по центру
+    // (замер 844×390: правый край «Музыки» в 109 px от края шапки,
+    // на 1024×768 — в 229 px; блок B волны menu2 2026-11-16).
+    justifyContent: 'flex-start',
     // Страховка z-order (2026-11-10): любое содержимое уровней меню всегда
     // ПОД шапкой (RNW View — position: relative по умолчанию, zIndex работает).
     // Модалки (RN Modal) живут вне этой плоскости и не затрагиваются.
     zIndex: 100,
+  },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    // Прижим группы к правому краю шапки (блок B): авто-отступ съедает
+    // весь свободный остаток строки. gap задаётся инлайн (actionsGap —
+    // телефонный компакт против планшетного).
+    marginLeft: 'auto',
   },
   title: {
     fontWeight: 'bold',
@@ -1618,7 +1681,10 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   starsBadge: {
-    // Прозрачный: счётчик — информация, а не кнопка (1.4)
+    // Прозрачный: счётчик — информация, а не кнопка (1.4).
+    // minHeight 44 задаётся инлайн (строка группы по детской высоте тапа).
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   starsText: {
     fontWeight: 'bold',
