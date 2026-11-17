@@ -308,7 +308,9 @@ export default function Match3Screen() {
 
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
-  const topBarH = r.s(r.isSmall ? 44 : 52);
+  const topBarPadTop = r.s(r.isSmall || r.isMobilePhone ? 6 : 10);
+  const topBarBtnH = r.s(r.isSmall ? 44 : 52);
+  const topBarH = topBarPadTop + topBarBtnH + r.s(6);
 
   // Левая колонка «Собрано» — только эмодзи, минимальная ширина.
   // Правая колонка с кнопками убрана: кнопки переехали в шапку.
@@ -1525,7 +1527,7 @@ export default function Match3Screen() {
       <SafeAreaView style={styles.safeArea}>
         <View ref={rootRef} style={styles.root}>
         {/* Шапка */}
-        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+        <View style={[styles.topBar, { height: topBarH, paddingTop: topBarPadTop, paddingBottom: r.s(6), paddingHorizontal: paddingH }]}>
           <BackButton />
 
           <View style={{ flex: 1 }} />

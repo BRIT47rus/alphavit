@@ -376,7 +376,7 @@ export default function SpotItScreen() {
   // не прилепают к верхнему краю — иконки не обрезаются, тап-зоны целы.
   const isPhone = r.isSmall || r.isMobilePhone;
   const topBarPadTop = r.s(isPhone ? 6 : 10);
-  const topBarBtnH = r.s(isPhone ? 44 : 52);
+  const topBarBtnH = r.s(r.isSmall ? 44 : 52);
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
   const headerRepeatSize = Math.max(44, r.s(isPhone ? 44 : 48));
   const headerRepeatIcon = Math.round(headerRepeatSize * 0.45);

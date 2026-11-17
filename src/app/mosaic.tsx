@@ -384,7 +384,9 @@ export default function MosaicScreen() {
 
   // ─── Раскладка: холст + лоток ──────────────────────────
   const paddingH = r.padding;
-  const topBarH = r.s(r.isSmall ? 44 : 52);
+  const topBarPadTop = r.s(r.isSmall || r.isMobilePhone ? 6 : 10);
+  const topBarBtnH = r.s(r.isSmall ? 44 : 52);
+  const topBarH = topBarPadTop + topBarBtnH + r.s(6);
   const bannerHeight = r.isWeb && !r.isMobilePhone ? 56 : 0;
   const availW = r.width - paddingH * 2;
   // из высоты вычитаем ещё и вертикальные отступы content (SIZES.paddingSm ×2),
@@ -1054,7 +1056,7 @@ export default function MosaicScreen() {
           <GestureDetector gesture={idleTouchGesture}>
             <View ref={rootRef} style={styles.rootView}>
               {/* Шапка: назад · название · счётчики · другое слово */}
-              <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+              <View style={[styles.topBar, { height: topBarH, paddingTop: topBarPadTop, paddingBottom: r.s(6), paddingHorizontal: paddingH }]}>
                 <BackButton />
 
                 <Text

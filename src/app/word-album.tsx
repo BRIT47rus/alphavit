@@ -111,7 +111,9 @@ export default function WordAlbumScreen() {
   const collectedSet = new Set(collected);
   const collectedInCategory = words.filter((w) => collectedSet.has(w.word)).length;
 
-  const topBarH = r.s(r.isSmall ? 44 : 52);
+  const topBarPadTop = r.s(r.isSmall || r.isMobilePhone ? 6 : 10);
+  const topBarBtnH = r.s(r.isSmall ? 44 : 52);
+  const topBarH = topBarPadTop + topBarBtnH + r.s(6);
   // Сетка 3–6 колонок: целевая ширина карточки подобрана так, чтобы в
   // ландшафте телефона влезало 4–5 карточек в ряд (высота ограничена)
   const gap = SIZES.paddingSm;
@@ -148,7 +150,7 @@ export default function WordAlbumScreen() {
     <ScreenBackground preset="wordAlbum">
       <SafeAreaView style={styles.safeArea}>
         {/* Шапка: назад + заголовок + счётчик */}
-        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: r.padding }]}>
+        <View style={[styles.topBar, { height: topBarH, paddingTop: topBarPadTop, paddingBottom: r.s(6), paddingHorizontal: r.padding }]}>
           <BackButton />
           {/* На узком экране — короткий заголовок (не сжать «📖 Альбом слов»
               счётчиком и кнопкой музыки), полный текст — в a11y-лейбле (C7) */}

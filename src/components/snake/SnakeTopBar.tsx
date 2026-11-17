@@ -33,11 +33,13 @@ export default function SnakeTopBar({
   buttonsDisabled: boolean;
 }) {
   const r = useResponsive();
-  const topBarH = r.s(r.isSmall ? 44 : 52);
+  const topBarPadTop = r.s(r.isSmall || r.isMobilePhone ? 6 : 10);
+  const topBarBtnH = r.s(r.isSmall ? 44 : 52);
+  const topBarH = topBarPadTop + topBarBtnH + r.s(6);
   const bellyFontSize = r.s(r.isSmall ? 16 : 22);
 
   return (
-    <View style={[styles.headerTopBar, { height: topBarH, paddingHorizontal: r.isSmall ? 8 : r.padding }]}>
+    <View style={[styles.headerTopBar, { height: topBarH, paddingTop: topBarPadTop, paddingBottom: r.s(6), paddingHorizontal: r.isSmall ? 8 : r.padding }]}>
       {/* Левая зона */}
       <View style={[styles.headerZone, styles.headerZoneLeft]}>
         <BackButton />

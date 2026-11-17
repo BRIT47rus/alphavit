@@ -365,7 +365,9 @@ export default function SnakeScreen() {
   const parentCfgRef = useRef<SnakeParentSettings>(DEFAULT_SNAKE_PARENT);
   // 4.3: темп = базовый по устройству × множитель скорости из родительской зоны
   const speedMs = Math.round((r.isSmall ? 450 : 380) * SNAKE_SPEED_FACTOR[parentCfg.speed]);
-  const topBarH = r.s(r.isSmall ? 44 : 52);
+  const topBarPadTop = r.s(r.isSmall || r.isMobilePhone ? 6 : 10);
+  const topBarBtnH = r.s(r.isSmall ? 44 : 52);
+  const topBarH = topBarPadTop + topBarBtnH + r.s(6);
 
   // Панели управления
   const panelPad = r.s(12);

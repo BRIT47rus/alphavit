@@ -209,7 +209,9 @@ export default function ParentZoneScreen() {
     });
   };
 
-  const topBarH = r.s(r.isSmall ? 44 : 52);
+  const topBarPadTop = r.s(r.isSmall || r.isMobilePhone ? 6 : 10);
+  const topBarBtnH = r.s(r.isSmall ? 44 : 52);
+  const topBarH = topBarPadTop + topBarBtnH + r.s(6);
   const rowGap = SIZES.paddingSm;
   const titleSize = r.s(r.isSmall ? 16 : 20);
   const bodySize = r.s(r.isSmall ? 13 : 15);
@@ -259,7 +261,7 @@ export default function ParentZoneScreen() {
   return (
     <ScreenBackground preset="parentZone">
       <SafeAreaView style={styles.safeArea}>
-        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: r.padding }]}>
+        <View style={[styles.topBar, { height: topBarH, paddingTop: topBarPadTop, paddingBottom: r.s(6), paddingHorizontal: r.padding }]}>
           <BackButton />
           <Text style={[styles.title, { fontSize: titleSize }]}>🛡️ Родителям</Text>
 

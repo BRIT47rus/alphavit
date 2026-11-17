@@ -317,7 +317,9 @@ export default function LetterPianoScreen() {
 
   // ─── Адаптив ─────────────────────────────────────────────
   const paddingH = r.padding;
-  const topBarH = r.s(r.isSmall ? 44 : 52);
+  const topBarPadTop = r.s(r.isSmall || r.isMobilePhone ? 6 : 10);
+  const topBarBtnH = r.s(r.isSmall ? 44 : 52);
+  const topBarH = topBarPadTop + topBarBtnH + r.s(6);
   const modeRowH = r.s(46);
   const isWide = r.width >= r.height;
   const keyGap = r.s(6);
@@ -369,7 +371,7 @@ export default function LetterPianoScreen() {
         />
 
         {/* Шапка */}
-        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+        <View style={[styles.topBar, { height: topBarH, paddingTop: topBarPadTop, paddingBottom: r.s(6), paddingHorizontal: paddingH }]}>
           <BackButton />
           <Text style={[styles.topTitle, { fontSize: r.s(r.isSmall ? 15 : 20) }]}>
             Пианино · {modeLabel}
