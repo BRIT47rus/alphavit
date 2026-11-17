@@ -44,7 +44,7 @@ import Reanimated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { addStars, getStars, getBestScores, incrementBestScore, updateBestScore } from '../utils/storage';
+import { addStars, incrementBestScore, updateBestScore } from '../utils/storage';
 import { getWordDuration } from '../utils/letterAudio';
 import { ACTION_DURATIONS_MS } from '../utils/actionAudio';
 import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
@@ -94,8 +94,6 @@ export default function MissingLetterScreen() {
   const [options, setOptions] = useState<Option[]>([]);
   const [solved, setSolved] = useState(false);
   const [sessionCount, setSessionCount] = useState(0);
-  const [totalSolved, setTotalSolved] = useState(0);
-  const [stars, setStars] = useState(0);
   // Подряд идущие ошибки: с 2-й включаем подсветку правильного варианта + голосовую подсказку
   const [wrongStreak, setWrongStreak] = useState(0);
   // Серия правильных ответов подряд (задача 2)
@@ -391,8 +389,9 @@ export default function MissingLetterScreen() {
     useCallback(() => {
       preloadForRoute('missing-letter');
       refreshSoundSettings();
-      getStars().then(setStars);
-      getBestScores().then((b) => setTotalSolved(b.missingLetters ?? 0));
+      // Счётчики ✅/🏅/⭐ из шапки удалены (волна 2026-11-16) — UI больше не
+      // показывает; записи в AsyncStorage не тронуты (addStars/incrementBestScore
+      // в handleOptionTap). Чтения getStars/getBestScores удалены вместе с UI.
 
       return () => {
         pendingTimeoutsRef.current.forEach(clearTimeout);
@@ -468,8 +467,6 @@ export default function MissingLetterScreen() {
   // На планшете/вебе остаётся один ряд из четырёх.
   const optionFlexBasis = r.isSmall ? '48%' : undefined;
 
-  const scoreBoxMinW = r.s(r.isSmall ? 55 : 72);
-  const scoreValueSize = r.s(r.isSmall ? 14 : 17); // подпись убрана — значение стало крупнее
   // Крупные круглые кнопки подсказки/пропуска по правому краю (см. sideActions)
   const iconBtnSize = Math.max(56, r.s(r.isSmall ? 52 : 64));
   const iconEmojiSize = r.s(r.isSmall ? 24 : 30);
@@ -923,8 +920,9 @@ export default function MissingLetterScreen() {
         (async () => {
           // Ребаланс звёзд (2026-11-13): +1 за КАЖДЫЙ верный ответ убран —
           // звёзды только за вехи серии (5 → +1, 10 → +1) и за модалку 10 слов.
-          const next = await incrementBestScore('missingLetters', 1);
-          setTotalSolved(next);
+          // Счётчики шапки удалены (волна 2026-11-16): запись incrementBestScore
+          // сохранена (результат-счётчик больше не читается — UI не показывает).
+          await incrementBestScore('missingLetters', 1);
           const newSessionCount = sessionCount + 1;
           setSessionCount(newSessionCount);
 
@@ -932,7 +930,7 @@ export default function MissingLetterScreen() {
           if (newSessionCount === 10) {
             // Ребаланс звёзд (2026-11-13): +1 ⭐ за каждые 10 верных ответов —
             // на моменте «Ура!» вместо прежнего +1 за каждый ответ.
-            addStars(1).then(setStars).catch(() => {});
+            void addStars(1).catch(() => {});
             // P2-3: синхронно ставим ref ДО schedule(goNextPuzzle, 2400) — иначе
             // init-эффект нового пузла (2400) увидит showSummaryRef = false и
             // запустит фразу нового пузла поверх «Ура!» (обрыв через 200 мс).
@@ -1126,88 +1124,12 @@ export default function MissingLetterScreen() {
   return (
     <ScreenBackground preset="missingLetter">
       <SafeAreaView style={styles.safeArea}>
-        {/* Шапка: только эмодзи + крупное число — дети 2–7 лет не читают подписи */}
+        {/* Шапка (волна 2026-11-16): «Назад» слева · «Музыка» справа, центр
+            пуст. Счётчики ✅/🏅/⭐ и бейдж 🔥 серии удалены — дети 2–7 лет
+            их не читают; записи в AsyncStorage и логика серии (награды
+            3/5/10) не тронуты */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
           <BackButton />
-
-          <View
-            style={[
-              styles.scoreBox,
-              {
-                minWidth: scoreBoxMinW,
-                paddingHorizontal: r.s(8),
-                paddingVertical: r.s(3),
-                borderRadius: r.s(12),
-                marginHorizontal: r.s(2),
-              },
-            ]}
-            accessibilityLabel={`Собрано за сессию: ${sessionCount}`}
-          >
-            <Text style={[styles.scoreValue, { fontSize: scoreValueSize }]}>✅ {sessionCount}</Text>
-          </View>
-
-          <View
-            style={[
-              styles.scoreBox,
-              {
-                minWidth: scoreBoxMinW,
-                paddingHorizontal: r.s(8),
-                paddingVertical: r.s(3),
-                borderRadius: r.s(12),
-                marginHorizontal: r.s(2),
-              },
-            ]}
-            accessibilityLabel={`Всего собрано: ${totalSolved}`}
-          >
-            <Text
-              style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.starDark }]}
-            >
-              🏅 {totalSolved}
-            </Text>
-          </View>
-
-          <View
-            style={[
-              styles.scoreBox,
-              {
-                minWidth: scoreBoxMinW,
-                paddingHorizontal: r.s(8),
-                paddingVertical: r.s(3),
-                borderRadius: r.s(12),
-                marginHorizontal: r.s(2),
-              },
-            ]}
-            accessibilityLabel={`Звёзды: ${stars}`}
-          >
-            <Text
-              style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.starDark }]}
-            >
-              ⭐ {stars}
-            </Text>
-          </View>
-
-          {/* Серия правильных ответов (задача 2) */}
-          {streak > 0 && (
-            <View
-              style={[
-                styles.scoreBox,
-                {
-                  minWidth: scoreBoxMinW,
-                  paddingHorizontal: r.s(8),
-                  paddingVertical: r.s(3),
-                  borderRadius: r.s(12),
-                  marginHorizontal: r.s(2),
-                },
-              ]}
-              accessibilityLabel={`Серия: ${streak}`}
-            >
-              <Text
-                style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.accentOrange }]}
-              >
-                🔥 {streak}
-              </Text>
-            </View>
-          )}
 
           <MusicButton />
         </View>
@@ -1602,13 +1524,6 @@ const styles = StyleSheet.create({
     ...SCREEN_STYLES.topBar,
     justifyContent: 'space-between',
   },
-
-  scoreBox: {
-    alignItems: 'center',
-    backgroundColor: APP_THEME.surface,
-    ...SIZES.shadowSm,
-  },
-  scoreValue: { fontWeight: 'bold', color: APP_THEME.accentBlue },
 
   sideActions: {
     position: 'absolute',
