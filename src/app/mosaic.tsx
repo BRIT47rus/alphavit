@@ -386,7 +386,9 @@ export default function MosaicScreen() {
   const paddingH = r.padding;
   const topBarPadTop = r.s(r.isSmall || r.isMobilePhone ? 6 : 10);
   const topBarBtnH = r.s(r.isSmall ? 44 : 52);
-  const topBarH = topBarPadTop + topBarBtnH + r.s(6);
+  // Портрет телефона: счётчики — второй строкой шапки (в один ряд не влезают: Музыка за краем)
+  const isPortraitPhone = r.isMobilePhone && r.height > r.width;
+  const topBarH = topBarPadTop + topBarBtnH + (isPortraitPhone ? r.s(30) + 4 : 0) + r.s(6);
   const bannerHeight = r.isWeb && !r.isMobilePhone ? 56 : 0;
   const availW = r.width - paddingH * 2;
   // из высоты вычитаем ещё и вертикальные отступы content (SIZES.paddingSm ×2),
@@ -1047,6 +1049,74 @@ export default function MosaicScreen() {
     </View>
   );
 
+  // Шапка: счётчики и круглые кнопки — общие элементы для двух раскладок (портрет/ландшафт)
+  const headerChips = (
+    <>
+      <ScoreChip
+        emoji="⭐"
+        value={stars}
+        minWidth={chipMinW}
+        valueSize={chipValueSize}
+        label="Звёзды"
+      />
+      <ScoreChip
+        emoji="🧩"
+        value={sessionCount}
+        minWidth={chipMinW}
+        valueSize={chipValueSize}
+        label="Собрано мозаик"
+      />
+      <ScoreChip
+        emoji="🧩"
+        value={placed.filter(Boolean).length}
+        suffix={placed.length}
+        minWidth={chipMinWr}
+        valueSize={chipValueSize}
+        label="Кусочков на месте"
+      />
+      <View
+        style={[styles.chip, { minWidth: chipMinWr }]}
+        accessibilityLabel={`Уровень: ${level} на ${level}`}
+      >
+        <Text style={[styles.chipValue, { fontSize: chipValueSize }]}>
+          {`${level}×${level}`}
+        </Text>
+      </View>
+    </>
+  );
+  const headerRoundButtons = progressLoaded && !onboarding ? (
+    <>
+      <TouchableOpacity
+        style={[
+          styles.roundButton,
+          { width: btnSize, height: btnSize, borderRadius: SIZES.radiusRound },
+          idleHint && reduceMotion && styles.roundButtonIdleOutline,
+          hintCooldown && styles.roundButtonCooldown,
+        ]}
+        onPress={handleHint}
+        disabled={hintCooldown}
+        accessibilityRole="button"
+        accessibilityLabel="Подсказка — какой кусочек куда"
+        accessibilityState={{ disabled: hintCooldown }}
+      >
+        <Reanimated.View style={hintPulseStyle}>
+          <Text style={{ fontSize: r.s(r.isSmall ? 20 : 24) }}>💡</Text>
+        </Reanimated.View>
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={[
+          styles.roundButton,
+          { width: btnSize, height: btnSize, borderRadius: SIZES.radiusRound },
+        ]}
+        onPress={handleNewWord}
+        accessibilityRole="button"
+        accessibilityLabel="Другая картинка"
+      >
+        <Text style={{ fontSize: r.s(r.isSmall ? 20 : 24) }}>🔄</Text>
+      </TouchableOpacity>
+    </>
+  ) : null;
+
   return (
     <GestureHandlerRootView style={styles.root}>
       <ScreenBackground preset="mosaic">
@@ -1056,7 +1126,7 @@ export default function MosaicScreen() {
           <GestureDetector gesture={idleTouchGesture}>
             <View ref={rootRef} style={styles.rootView}>
               {/* Шапка: назад · название · счётчики · другое слово */}
-              <View style={[styles.topBar, { height: topBarH, paddingTop: topBarPadTop, paddingBottom: r.s(6), paddingHorizontal: paddingH }]}>
+              <View style={[styles.topBar, { height: topBarH, paddingTop: topBarPadTop, paddingBottom: r.s(6), paddingHorizontal: paddingH }, isPortraitPhone && styles.topBarPortrait]}>
                 <BackButton />
 
                 <Text
@@ -1069,76 +1139,23 @@ export default function MosaicScreen() {
                   Мозайка
                 </Text>
 
-                <View style={styles.chipsRow}>
-                  <ScoreChip
-                    emoji="⭐"
-                    value={stars}
-                    minWidth={chipMinW}
-                    valueSize={chipValueSize}
-                    label="Звёзды"
-                  />
-                  <ScoreChip
-                    emoji="🧩"
-                    value={sessionCount}
-                    minWidth={chipMinW}
-                    valueSize={chipValueSize}
-                    label="Собрано мозаик"
-                  />
-                  {/* Прогресс раунда: кусочков на холсте из всего количества
-                    (placed.filter(Boolean) — без нового state) и размер мозаики */}
-                  <ScoreChip
-                    emoji="🧩"
-                    value={placed.filter(Boolean).length}
-                    suffix={placed.length}
-                    minWidth={chipMinWr}
-                    valueSize={chipValueSize}
-                    label="Кусочков на месте"
-                  />
-                  <View
-                    style={[styles.chip, { minWidth: chipMinWr }]}
-                    accessibilityLabel={`Уровень: ${level} на ${level}`}
-                  >
-                    <Text style={[styles.chipValue, { fontSize: chipValueSize }]}>
-                      {`${level}×${level}`}
-                    </Text>
-                  </View>
-                  {/* На первой игре подсказка и смена картинки спрятаны (этап 4),
-                    а до чтения прогресса не показываем их вовсе — без мигания */}
-                  {progressLoaded && !onboarding && (
-                    <>
-                      <TouchableOpacity
-                        style={[
-                          styles.roundButton,
-                          { width: btnSize, height: btnSize, borderRadius: SIZES.radiusRound },
-                          idleHint && reduceMotion && styles.roundButtonIdleOutline,
-                          hintCooldown && styles.roundButtonCooldown,
-                        ]}
-                        onPress={handleHint}
-                        disabled={hintCooldown}
-                        accessibilityRole="button"
-                        accessibilityLabel="Подсказка — какой кусочек куда"
-                        accessibilityState={{ disabled: hintCooldown }}
-                      >
-                        <Reanimated.View style={hintPulseStyle}>
-                          <Text style={{ fontSize: r.s(r.isSmall ? 20 : 24) }}>💡</Text>
-                        </Reanimated.View>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={[
-                          styles.roundButton,
-                          { width: btnSize, height: btnSize, borderRadius: SIZES.radiusRound },
-                        ]}
-                        onPress={handleNewWord}
-                        accessibilityRole="button"
-                        accessibilityLabel="Другая картинка"
-                      >
-                        <Text style={{ fontSize: r.s(r.isSmall ? 20 : 24) }}>🔄</Text>
-                      </TouchableOpacity>
-                    </>
-                  )}
-                </View>
-
-                <MusicButton />
+                {/* На первой игре подсказка и смена картинки спрятаны (этап 4),
+                  а до чтения прогресса не показываем их вовсе — без мигания */}
+                {isPortraitPhone ? (
+                  <>
+                    {headerRoundButtons}
+                    <MusicButton />
+                    <View style={styles.chipsRowPortrait}>{headerChips}</View>
+                  </>
+                ) : (
+                  <>
+                    <View style={styles.chipsRow}>
+                      {headerChips}
+                      {headerRoundButtons}
+                    </View>
+                    <MusicButton />
+                  </>
+                )}
               </View>
 
               {/* Контент: холст по центру, кусочки — колонки слева/справа
@@ -1338,6 +1355,9 @@ const styles = StyleSheet.create({
     ...SCREEN_STYLES.topBar,
     justifyContent: 'space-between',
   },
+  topBarPortrait: {
+    flexWrap: 'wrap',
+  },
   title: {
     fontWeight: 'bold',
     color: APP_THEME.textPrimary,
@@ -1346,6 +1366,13 @@ const styles = StyleSheet.create({
   chipsRow: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  chipsRowPortrait: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    marginTop: 4,
   },
   chip: {
     flexDirection: 'row',
