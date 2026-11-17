@@ -151,12 +151,19 @@ export default function BubblesScreen() {
 
   // ─── РАЗМЕРЫ ──────────────────────────────────────────
   const paddingH = r.padding;
-  const topBarH = r.s(r.isSmall ? 44 : 52);
+  // Воздух в шапке (паттерн memory / game v2 / missing-letter / spot-it):
+  // раньше кнопки «Назад»/«Музыка» стояли в полосе высотой ровно с кнопку
+  // (topBarH = 44/52) и прилепали к верхнему краю (y = 0). Центрирование
+  // внутри общих BackButton/MusicButton уже есть — прижим был снаружи.
+  const isPhone = r.isSmall || r.isMobilePhone;
+  const topBarPadTop = r.s(isPhone ? 6 : 10);
+  const topBarBtnH = r.s(r.isSmall ? 44 : 52);
+  const topBarH = topBarPadTop + topBarBtnH + r.s(6);
   const modeBarH = r.s(58);
   const bannerHeight = r.isWeb && !r.isMobilePhone ? r.s(56) : 0;
 
   const [measuredFieldH, setMeasuredFieldH] = useState(0);
-  // Плашки задания больше нет — поле идёт сразу от шапки до панели режимов
+  // Панели режимов больше нет — поле идёт сразу от шапки до края/баннера
   const fieldH =
     measuredFieldH || Math.max(160, r.height - topBarH - modeBarH - bannerHeight);
   const screenW = r.width;
@@ -1278,8 +1285,18 @@ export default function BubblesScreen() {
       decor={!weather}
     >
       <SafeAreaView style={styles.safeArea}>
-        {/* ВЕРХНЯЯ ПАНЕЛЬ */}
-        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
+        {/* ВЕРХНЯЯ ПАНЕЛЬ: воздух сверху/снизу — кнопки не прилепают к краю */}
+        <View
+          style={[
+            styles.topBar,
+            {
+              height: topBarH,
+              paddingTop: topBarPadTop,
+              paddingBottom: r.s(6),
+              paddingHorizontal: paddingH,
+            },
+          ]}
+        >
           <View style={styles.backWrap}>
             <BackButton />
           </View>
