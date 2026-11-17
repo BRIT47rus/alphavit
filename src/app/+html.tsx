@@ -208,7 +208,7 @@ export default function Root({ children }: PropsWithChildren) {
           (Fullscreen API там не работает). Android дублирует fullscreen API.
         */}
         <link rel="manifest" href="/manifest.webmanifest" />
-        <link rel="apple-touch-icon" href="/main-logo.png" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
         {/*
           Мобильный веб, продолжение (проверять пальцем на телефоне):
