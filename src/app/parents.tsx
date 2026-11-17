@@ -104,29 +104,29 @@ export default function ParentsScreen() {
 
   // Секции
   const sectionTitleSize = r.s(r.isSmall ? 14 : r.isTablet ? 22 : 18);
-  const sectionHintSize = r.s(r.isSmall ? 10 : r.isTablet ? 15 : 12);
+  // Минимум 10 px на телефонах (base small 9-10 px был ниже проектной линии
+  // useSharedStyles.subtitle = 10 @small; ревью P2-6)
+  const sectionHintSize = Math.max(10, r.s(r.isSmall ? 10 : r.isTablet ? 15 : 12));
   const sectionMarginTop = r.s(r.isSmall ? 10 : 16);
   const sectionMarginBottom = r.s(r.isSmall ? 4 : 8);
 
   // Карточки
   const cardPadding = r.s(r.isSmall ? 4 : 8);
-  const cardRadius = r.s(r.isSmall ? 12 : 16);
 
   // Строки
   const rowPaddingV = r.s(r.isSmall ? 8 : 12);
   const rowPaddingH = r.s(r.isSmall ? 8 : 12);
-  const rowRadius = r.s(r.isSmall ? 8 : 12);
   const radioSize = r.s(r.isSmall ? 18 : r.isTablet ? 30 : 24);
   const radioBorder = r.isSmall ? 1.5 : 2;
   const radioInnerSize = r.s(r.isSmall ? 8 : r.isTablet ? 16 : 12);
   const rowGap = r.s(r.isSmall ? 8 : 12);
 
   const radioLabelSize = r.s(r.isSmall ? 13 : r.isTablet ? 20 : 16);
-  const radioHintSize = r.s(r.isSmall ? 9 : r.isTablet ? 13 : 11);
+  const radioHintSize = Math.max(10, r.s(r.isSmall ? 9 : r.isTablet ? 13 : 11));
   const checkboxMarkSize = r.s(r.isSmall ? 12 : r.isTablet ? 20 : 16);
 
   const switchLabelSize = r.s(r.isSmall ? 13 : r.isTablet ? 20 : 16);
-  const switchHintSize = r.s(r.isSmall ? 9 : r.isTablet ? 13 : 11);
+  const switchHintSize = Math.max(10, r.s(r.isSmall ? 9 : r.isTablet ? 13 : 11));
 
   const progressLabelSize = r.s(r.isSmall ? 12 : r.isTablet ? 20 : 15);
   const progressValueSize = r.s(r.isSmall ? 14 : r.isTablet ? 26 : 18);
@@ -134,7 +134,7 @@ export default function ParentsScreen() {
   const dangerTextSize = r.s(r.isSmall ? 12 : r.isTablet ? 20 : 15);
   const dangerPaddingV = r.s(r.isSmall ? 10 : 14);
 
-  const aboutTextSize = r.s(r.isSmall ? 9 : r.isTablet ? 14 : 11);
+  const aboutTextSize = Math.max(10, r.s(r.isSmall ? 9 : r.isTablet ? 14 : 11));
 
   useEffect(() => {
     generateQuestion();
@@ -266,7 +266,7 @@ export default function ParentsScreen() {
                 {
                   paddingHorizontal: questionBoxPaddingH,
                   paddingVertical: questionBoxPaddingV,
-                  borderRadius: r.s(20),
+                  borderRadius: SIZES.radiusLg,
                   marginBottom: r.s(16),
                 },
               ]}
@@ -283,7 +283,7 @@ export default function ParentsScreen() {
                   width: answerInputW,
                   height: answerInputH,
                   fontSize: answerInputFont,
-                  borderRadius: r.s(16),
+                  borderRadius: SIZES.radiusMd,
                   marginBottom: r.s(16),
                 },
               ]}
@@ -303,7 +303,7 @@ export default function ParentsScreen() {
                 {
                   paddingHorizontal: submitBtnPaddingH,
                   paddingVertical: submitBtnPaddingV,
-                  borderRadius: r.s(24),
+                  borderRadius: SIZES.radiusXl,
                 },
               ]}
               onPress={checkAnswer}
@@ -360,7 +360,7 @@ export default function ParentsScreen() {
             Какие буквы показывать в играх
           </Text>
           <View
-            style={[styles.card, { padding: cardPadding, borderRadius: cardRadius }]}
+            style={[styles.card, { padding: cardPadding, borderRadius: SIZES.radiusMd }]}
             accessibilityRole="radiogroup"
             accessibilityLabel="Диапазон букв"
           >
@@ -374,7 +374,7 @@ export default function ParentsScreen() {
                     {
                       paddingVertical: rowPaddingV,
                       paddingHorizontal: rowPaddingH,
-                      borderRadius: rowRadius,
+                      borderRadius: SIZES.radiusSm,
                       marginBottom: r.s(2),
                     },
                     isSelected && styles.radioRowSelected,
@@ -446,7 +446,7 @@ export default function ParentsScreen() {
           >
             🔊 Звук
           </Text>
-          <View style={[styles.card, { padding: cardPadding, borderRadius: cardRadius }]}>
+          <View style={[styles.card, { padding: cardPadding, borderRadius: SIZES.radiusMd }]}>
             <View
               style={[
                 styles.switchRow,
@@ -528,7 +528,7 @@ export default function ParentsScreen() {
           >
             Какие слова раздавать в игре «Собери слово»
           </Text>
-          <View style={[styles.card, { padding: cardPadding, borderRadius: cardRadius }]}>
+          <View style={[styles.card, { padding: cardPadding, borderRadius: SIZES.radiusMd }]}>
             {SYLLABLE_OPTIONS.map((opt) => {
               const isSelected = settings.syllableCounts.includes(opt.value);
               return (
@@ -539,7 +539,7 @@ export default function ParentsScreen() {
                     {
                       paddingVertical: rowPaddingV,
                       paddingHorizontal: rowPaddingH,
-                      borderRadius: rowRadius,
+                      borderRadius: SIZES.radiusSm,
                       marginBottom: r.s(2),
                     },
                     isSelected && styles.radioRowSelected,
@@ -613,7 +613,7 @@ export default function ParentsScreen() {
           >
             Собери картинку из кусочков · сетка {mosaic.level}×{mosaic.level}
           </Text>
-          <View style={[styles.card, { padding: cardPadding, borderRadius: cardRadius }]}>
+          <View style={[styles.card, { padding: cardPadding, borderRadius: SIZES.radiusMd }]}>
             <View
               style={[
                 styles.switchRow,
@@ -672,6 +672,7 @@ export default function ParentsScreen() {
               style={[styles.dangerButton, { paddingVertical: dangerPaddingV }]}
               onPress={handleResetMosaic}
               activeOpacity={0.8}
+              hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
               accessibilityRole="button"
               accessibilityLabel="Сбросить прогресс мозаики"
             >
@@ -694,7 +695,7 @@ export default function ParentsScreen() {
           >
             🎯 Прогресс
           </Text>
-          <View style={[styles.card, { padding: cardPadding, borderRadius: cardRadius }]}>
+          <View style={[styles.card, { padding: cardPadding, borderRadius: SIZES.radiusMd }]}>
             <View
               style={[
                 styles.progressInfo,
@@ -715,6 +716,7 @@ export default function ParentsScreen() {
               style={[styles.dangerButton, { paddingVertical: dangerPaddingV }]}
               onPress={handleResetProgress}
               activeOpacity={0.8}
+              hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
               accessibilityRole="button"
               accessibilityLabel="Сбросить весь прогресс"
             >
