@@ -469,6 +469,7 @@ export default function MissingLetterScreen() {
   // 'center') — прижим был СНАРУЖИ, контейнерный. Теперь шапка выше:
   // паддинг сверху/снизу + кнопка, иконки не касаются края.
   const isPhone = r.isSmall || r.isMobilePhone;
+  const portraitPhone = r.isMobilePhone && r.height > r.width;
   const topBarPadTop = r.s(isPhone ? 6 : 10);
   const topBarBtnH = r.s(r.isSmall ? 44 : 52);
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
@@ -517,7 +518,15 @@ export default function MissingLetterScreen() {
   // 28/34→34/40 %), а карточка смещается вниз своей зоны (распорки 3:1,
   // см. emojiSpacer* в JSX) — слово и варианты подтягиваются ближе.
   // Телефоны — без изменений (isPhone-ветки).
-  const emojiBase = r.isSmall ? r.s(110) : r.isTablet ? r.s(230) : isPhone ? r.s(160) : r.s(200);
+  const emojiBase = portraitPhone
+    ? r.s(260)
+    : r.isSmall
+      ? r.s(110)
+      : r.isTablet
+        ? r.s(230)
+        : isPhone
+          ? r.s(160)
+          : r.s(200);
   // Рамка-карточка: только обводка цветом буквы (запрос владельца
   // 2026-11-17: картинка занимает ВСЮ внутреннюю область рамки — прежний
   // внутренний паддинг r.s(20) убран, картинка выросла на 2·20 px).
@@ -551,8 +560,8 @@ export default function MissingLetterScreen() {
     r.s(40),
     Math.min(
       emojiBase,
-      r.height * (isPhone ? 0.28 : 0.34),
-      Math.max(oldFootprint, Math.min(emojiAreaH, r.height * (isPhone ? 0.34 : 0.4))),
+      r.height * (portraitPhone ? 0.45 : isPhone ? 0.28 : 0.34),
+      Math.max(oldFootprint, Math.min(emojiAreaH, r.height * (portraitPhone ? 0.45 : isPhone ? 0.34 : 0.4))),
     ),
   );
   const emojiSize = frameSize - frameChrome;
@@ -1130,8 +1139,8 @@ export default function MissingLetterScreen() {
                 fontSize: wordCharSize,
                 lineHeight: wordCharSize + 8,
                 marginHorizontal: letterGap / 2,
-                minWidth: r.isMobilePhone && r.height > r.width ? 46 : undefined,
-                minHeight: r.isMobilePhone && r.height > r.width ? 46 : undefined,
+                minWidth: portraitPhone ? 48 : undefined,
+                minHeight: portraitPhone ? 48 : undefined,
                 textAlign: 'center',
               },
               styles.wordCharMissing,
