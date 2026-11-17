@@ -35,16 +35,29 @@ import { addStars, incrementBestScore } from '../utils/storage';
 import ScreenBackground from '../components/ScreenBackground';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
+import DiscoBackdrop from '../components/common/DiscoBackdrop';
+import WordWinBurst from '../components/buildWord/WordWinBurst';
 import Confetti from '../components/study/Confetti';
 import SpotObject from '../components/spotIt/SpotObject';
 import SpotTaskBar from '../components/spotIt/SpotTaskBar';
 import { buildRound, type SpotRound, type SpotObject as SpotObjectType } from '../data/spotItData';
 import { computeGridLayout } from '../utils/spotItLayout';
+import { buildBurstEmojis } from '../utils/spotItCelebration';
 
 /** Обычная пауза после верного тапа (без удлинения праздника). */
 const ANSWER_LOCK_MS = 1200;
 /** Подсказка после 3 ошибок подряд. */
 const HINT_AFTER_ERRORS = 3;
+
+// Праздничный «диско»-фон (блок E — как в game/build-word): 5 кругов,
+// оборот 360° за 1200 мс; цвета — токены (accentBlue/Purple/Gold/Green).
+const DISCO_COLORS = [
+  APP_THEME.accentBlue,
+  APP_THEME.accentPurple,
+  APP_THEME.accentGold,
+  APP_THEME.accentGreen,
+  APP_THEME.accentBlue,
+] as const;
 
 /** DEV-предупреждение: записи нет — тишина, без TTS-подмены. */
 function reportMissingVoice(kind: 'letter' | 'word' | 'action', key: string): void {
@@ -64,6 +77,11 @@ export default function SpotItScreen() {
   const [celebration, setCelebration] = useState<{ text: string } | null>(null);
   const [confettiTrigger, setConfettiTrigger] = useState(0);
   const [liveMsg, setLiveMsg] = useState({ n: 0, text: '' });
+  // Праздник верного тапа (блок E): диско-фон + эмодзи-взрыв из карточки.
+  const [discoOn, setDiscoOn] = useState(false);
+  const [burst, setBurst] = useState<{ emojis: string[]; origin: { x: number; y: number } } | null>(
+    null,
+  );
 
   const answerLockRef = useRef(false);
   const wrongStreakRef = useRef(0);
@@ -79,6 +97,8 @@ export default function SpotItScreen() {
 
   const celebrateScale = useRef(new Animated.Value(0)).current;
   const celebrateOpacity = useRef(new Animated.Value(0)).current;
+  /** Обёртки карточек: measureInWindow даёт центр найденной для burst. */
+  const cardRefs = useRef<Map<string, InstanceType<typeof View>>>(new Map());
 
   // «Повторить» в центре шапки (блок C): пружинка нажатия 0.96
   // (damping 14/stiffness 320 — волна B1 game), reduceMotion — прямая запись.
@@ -151,6 +171,8 @@ export default function SpotItScreen() {
         stopLetterSound();
         stopWordSound();
         stopActionSound();
+        setDiscoOn(false);
+        setBurst(null);
         if (roundTimerRef.current) {
           clearTimeout(roundTimerRef.current);
           roundTimerRef.current = null;
@@ -183,6 +205,32 @@ export default function SpotItScreen() {
       ]).start();
     },
     [reduceMotion, celebrateScale, celebrateOpacity],
+  );
+
+  /** Эмодзи-взрыв из центра найденной карточки (блок E). Один burst
+   *  одновременно: если предыдущий ещё летит — не перезаписываем origin,
+   *  иначе анимации перезапустятся посреди праздника (паттерн game). */
+  const showBurst = useCallback(
+    (object: SpotObjectType) => {
+      const emojis = buildBurstEmojis(object.emoji);
+      const reveal = (origin: { x: number; y: number }) =>
+        setBurst((prev) => (prev ? prev : { emojis, origin }));
+      let measured = false;
+      const cardView = cardRefs.current.get(object.id);
+      if (cardView) {
+        cardView.measureInWindow((x, y, w, h) => {
+          measured = true;
+          reveal({ x: x + w / 2, y: y + h / 2 });
+        });
+      }
+      schedule(() => {
+        // measureInWindow не ответил (редко на вебе) — фолбэк: центр экрана;
+        // burst с клампингом всё равно остаётся в границах.
+        if (measured) return;
+        reveal({ x: r.width / 2, y: r.height / 2 });
+      }, 80);
+    },
+    [schedule, r.width, r.height],
   );
 
   const handleWin = useCallback(
@@ -261,6 +309,12 @@ export default function SpotItScreen() {
         setWrongId(null);
         setHintId(null);
 
+        // Праздник каждого верного тапа (блок E, решение Q6): диско-фон +
+        // эмодзи-взрыв. Частить не даёт ANSWER_LOCK_MS (1200 мс) — интервал
+        // между тапами больше кулдауна 500 мс, максимум 1 слой одновременно.
+        setDiscoOn(true);
+        showBurst(object);
+
         playSfx('correct');
         // Только название предмета (решение владельца 2026-11-12): буква
         // на верном тапе не произносится. Записи есть у всех слов пула;
@@ -307,7 +361,7 @@ export default function SpotItScreen() {
         }, 700);
       }
     },
-    [foundIds, round, handleWin],
+    [foundIds, round, handleWin, showBurst],
   );
 
   const repeatTask = useCallback(() => {
@@ -353,6 +407,18 @@ export default function SpotItScreen() {
 
   return (
     <ScreenBackground preset="spotIt">
+      {/* Диско-фон верного тапа (блок E): первым ребёнком — за контентом,
+          pointerEvents none (внутри компонента), тапы проходят насквозь.
+          Снимает себя по onDone (1200 мс; reduceMotion — статичный слой
+          400 мс), cleanup фокуса тоже гасит. */}
+      {discoOn && (
+        <DiscoBackdrop
+          colors={DISCO_COLORS}
+          bounds={{ width: r.width, height: r.height }}
+          reduceMotion={reduceMotion}
+          onDone={() => setDiscoOn(false)}
+        />
+      )}
       <SafeAreaView style={styles.safeArea}>
         <View
           style={[
@@ -443,21 +509,44 @@ export default function SpotItScreen() {
           {rowsArray.map((row, ri) => (
             <View key={ri} style={[styles.row, { gap, marginBottom: gap }]}>
               {row.map((obj) => (
-                <SpotObject
+                <View
                   key={obj.id}
-                  object={obj}
-                  found={foundIds.has(obj.id)}
-                  wrong={wrongId === obj.id}
-                  hint={hintId === obj.id}
-                  reduceMotion={reduceMotion}
-                  onPress={() => handlePress(obj)}
-                  containerStyle={{ width: cellSize, height: cellSize }}
-                  emojiSize={emojiSize}
-                />
+                  ref={(el) => {
+                    if (el) cardRefs.current.set(obj.id, el);
+                    else cardRefs.current.delete(obj.id);
+                  }}
+                >
+                  <SpotObject
+                    object={obj}
+                    found={foundIds.has(obj.id)}
+                    wrong={wrongId === obj.id}
+                    hint={hintId === obj.id}
+                    reduceMotion={reduceMotion}
+                    onPress={() => handlePress(obj)}
+                    containerStyle={{ width: cellSize, height: cellSize }}
+                    emojiSize={emojiSize}
+                  />
+                </View>
               ))}
             </View>
           ))}
         </View>
+
+        {/* Эмодзи-взрыв верного тапа (блок E): 10 глифов объекта из центра
+            карточки (координаты оконные — measureInWindow), полёт 1200 мс,
+            радиус 0.4 меньшей стороны, стаггер 40 мс, клампинг в экран;
+            pointerEvents="none" внутри — следующий тап не заблокирован.
+            reduceMotion — один статичный эмодзи 400 мс (внутри WordWinBurst). */}
+        {burst && (
+          <WordWinBurst
+            emojis={burst.emojis}
+            origin={burst.origin}
+            bounds={{ width: r.width, height: r.height }}
+            size={r.s(r.isSmall ? 24 : 30)}
+            reduceMotion={reduceMotion}
+            onDone={() => setBurst(null)}
+          />
+        )}
 
         {celebration && (
           <View style={styles.celebrationOverlay} pointerEvents="none">

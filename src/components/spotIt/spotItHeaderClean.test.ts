@@ -64,3 +64,29 @@ describe('spot-it: бейдж-буква вместо текста задани�
     expect(src).not.toMatch(/sloganWarm/);
   });
 });
+
+describe('spot-it: праздник верного тапа — дискотека + эмодзи-взрыв (страж, блок E)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'app', 'spot-it.tsx'), 'utf8');
+
+  it('DiscoBackdrop (общий, components/common) + WordWinBurst подключены', () => {
+    expect(src).toMatch(/import DiscoBackdrop from '\.\.\/components\/common\/DiscoBackdrop'/);
+    expect(src).toMatch(/import WordWinBurst from '\.\.\/components\/buildWord\/WordWinBurst'/);
+    expect(src).toMatch(/DISCO_COLORS/);
+  });
+
+  it('праздник на каждый верный тап (Q6): setDiscoOn(true) в ветке isTarget', () => {
+    expect(src).toMatch(/setDiscoOn\(true\)/);
+    expect(src).toMatch(/showBurst\(object\)/);
+  });
+
+  it('неправильный тап — без дискотеки (shake/звук как были)', () => {
+    // Диско включается только на верный тап: setDiscoOn(true) встречается в
+    // файле ровно один раз (в isTarget-ветке); выключение — onDone/cleanup.
+    expect(src.match(/setDiscoOn\(true\)/g)).toHaveLength(1);
+  });
+
+  it('cleanup фокуса гасит диско и burst', () => {
+    expect(src).toMatch(/setDiscoOn\(false\)/);
+    expect(src).toMatch(/setBurst\(null\)/);
+  });
+});
