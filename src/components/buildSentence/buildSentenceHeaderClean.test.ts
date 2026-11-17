@@ -76,10 +76,11 @@ describe('build-sentence: шапка без счётчиков (страж)', ()
     expect(src).toMatch(/bonusStars = 1/);
   });
 
-  it('название игры по центру шапки (Q1): место счётчиков не пустует', () => {
-    expect(src).toMatch(/styles\.titleBox/);
-    expect(src).toMatch(/Собери предложение\s*\n\s*<\/Text>/);
-    expect(src).toMatch(/accessibilityRole="header"/);
+  it('название по центру шапки удалено (волна v2, блок B): центр пуст, кнопки справа', () => {
+    expect(src).not.toMatch(/titleBox|titleText|GAME_TITLE|BUILD_SENTENCE_TITLE/);
+    expect(src).not.toMatch(/Собери предложение\s*\n\s*<\/Text>/);
+    // распорка держит 💡/🔄+Музыку справа (паттерн trace-letter)
+    expect(src).toMatch(/styles\.headerSpacer/);
   });
 
   it('кнопки шапки 💡/🔄 на месте с a11y-метками', () => {

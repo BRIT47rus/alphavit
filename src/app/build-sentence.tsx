@@ -791,10 +791,10 @@ export default function BuildSentenceScreen() {
   return (
     <ScreenBackground preset="buildSentence">
       <SafeAreaView style={styles.safeArea}>
-        {/* Шапка: назад · название · подсказка · другое · музыка.
-            Счётчики (сессия/рекорд/звёзды) и бейдж серии удалены
-            (волна 2026-11-16): данные продолжают писаться в AsyncStorage,
-            UI их больше не показывает. Название по центру — место счётчиков. */}
+        {/* Шапка: назад · центр пуст · подсказка · другое · музыка (паттерн
+            trace-letter). Счётчики удалены волной 2026-11-16, название —
+            волной v2 (по запросу владельца): данные продолжают писаться
+            в AsyncStorage, UI их больше не показывает. */}
         <View
           style={[
             styles.topBar,
@@ -808,14 +808,9 @@ export default function BuildSentenceScreen() {
         >
           <BackButton />
 
-          <View style={styles.titleBox} pointerEvents="none">
-            <Text
-              style={[styles.titleText, { fontSize: r.s(r.isSmall ? 14 : 16) }]}
-              accessibilityRole="header"
-            >
-              Собери предложение
-            </Text>
-          </View>
+          {/* Центр пуст: название удалено (волна v2). Распорка держит 💡/🔄
+              и «Музыку» прижатыми к правому краю, как в trace-letter. */}
+          <View style={styles.headerSpacer} pointerEvents="none" />
 
           <View style={styles.headerButtons}>
             <TouchableOpacity
@@ -998,17 +993,10 @@ const styles = StyleSheet.create({
     ...SCREEN_STYLES.topBar,
     justifyContent: 'space-between',
   },
-  titleBox: {
-    // Название игры по центру шапки (место счётчиков, волна 2026-11-16):
-    // flex-блок между «Назад» и кнопками. «Назад» и правая группа разной
-    // ширины — центр не по центру экрана, но стабильный (высота не меняется).
+  headerSpacer: {
+    // Пустой центр шапки (название удалено, волна v2): flex-распорка между
+    // «Назад» и правой группой — кнопки прижаты к правому краю, как в trace-letter.
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  titleText: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
   },
   headerButtons: {
     flexDirection: 'row',
