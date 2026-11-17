@@ -103,7 +103,6 @@ export default function StudyScreen() {
     paginateGrid,
     gridPageCount,
     safeGridPage,
-    pagedAlphabet,
     filterBarRef,
     controlsRef,
     topBarRowRef,
@@ -114,6 +113,9 @@ export default function StudyScreen() {
     handleGridBoxLayout,
     topBarH,
     portraitPhone,
+    shownAlphabet,
+    pageAll,
+    portraitCardH,
     headerPadBottom,
     compactControls,
     paddingH,
@@ -607,6 +609,7 @@ export default function StudyScreen() {
             <View
               style={[
                 styles.content,
+                portraitPhone && { flexDirection: 'column' },
                 {
                   maxWidth: contentMaxW,
                   paddingHorizontal: paddingH,
@@ -618,9 +621,11 @@ export default function StudyScreen() {
               <View
                 ref={cardWrapRef}
                 style={
-                  cardFixedH > 0
-                    ? { width: cardColW, height: cardFixedH, alignSelf: 'center', marginRight: gapBetweenCols }
-                    : { flex: cardRatio, marginRight: gapBetweenCols }
+                  portraitPhone
+                    ? { width: '100%', height: portraitCardH, alignSelf: 'center' }
+                    : cardFixedH > 0
+                      ? { width: cardColW, height: cardFixedH, alignSelf: 'center', marginRight: gapBetweenCols }
+                      : { flex: cardRatio, marginRight: gapBetweenCols }
                 }
               >
                 <DisplayCard
@@ -660,9 +665,11 @@ export default function StudyScreen() {
                         overflow: 'hidden',
                       }
                     : { overflow: 'visible' },
-                  paginateGrid
-                    ? { flex: gridRatio }
-                    : { width: lettersPerRow * (cellWidth + gap) + gridPanelPad * 2 },
+                  portraitPhone
+                    ? { flex: 1, width: '100%' }
+                    : paginateGrid
+                      ? { flex: gridRatio }
+                      : { width: lettersPerRow * (cellWidth + gap) + gridPanelPad * 2 },
                 ]}
               >
                 {/* Явный размер сетки: она центрируется по колонке (горизонталь и
@@ -673,11 +680,11 @@ export default function StudyScreen() {
                     styles.grid,
                     {
                       width: lettersPerRow * (cellWidth + gap),
-                      height: Math.ceil(pagedAlphabet.length / lettersPerRow) * (cellHeight + gap),
+                      height: Math.ceil(shownAlphabet.length / lettersPerRow) * (cellHeight + gap),
                     },
                   ]}
                 >
-                  {pagedAlphabet.map((letter, index) => {
+                  {shownAlphabet.map((letter, index) => {
                     const hasVideo = !!VIDEO_MAP[letter];
                     const isActive = activeLetter === letter;
                     const showVideo = hasVideo && playingLetter === letter;
@@ -719,7 +726,7 @@ export default function StudyScreen() {
             {/* Пагинация «Азбуки» (волна D): ‹ › по страницам + точки. По центру
                 нижнего края экрана (решение владельца 2026-11-12). Крупные
                 тап-зоны (≥ 44), текста нет — ребёнок 2–7 лет. */}
-            {paginateGrid && (
+            {paginateGrid && !pageAll && (
               <View style={styles.gridPager}>
                 <PagerArrow
                   text="‹"

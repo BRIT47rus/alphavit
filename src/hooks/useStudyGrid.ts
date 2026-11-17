@@ -194,12 +194,42 @@ export function useStudyGrid(r: Responsive) {
   // размеры клеток не уменьшаются (требование волны).
   const gridPanelPad = compactHeaderRow ? r.s(8) : 0;
   const gridPanelInset = gridPanelPad * 2;
-  const areaW = paginateGrid
-    ? (gridBox?.w ?? rightColW) - gridPanelInset
-    : Math.max(1, contentW - paddingH * 2 - cardColW - gapBetweenCols - gridPanelInset);
-  const areaH = (gridBox?.h ?? gridH) - gridPanelInset;
+  // Портрет телефона: карточка сверху (30% контента, 140–200 px), сетка — по всей
+  // ширине и оставшейся высоте. Колонки/ряды подбираются под все буквы фильтра.
+  const portraitCardH = portraitPhone
+    ? Math.min(
+        r.s(200),
+        Math.max(r.s(140), Math.round((r.height - topBarH - paddingV * 2 - r.s(8)) * 0.3)),
+      )
+    : 0;
+  const portraitGridHFull = r.height - topBarH - paddingV * 2 - portraitCardH - r.s(8) * 2;
+  const areaW = portraitPhone
+    ? Math.max(1, contentW - paddingH * 2 - gridPanelInset)
+    : paginateGrid
+      ? (gridBox?.w ?? rightColW) - gridPanelInset
+      : Math.max(1, contentW - paddingH * 2 - cardColW - gapBetweenCols - gridPanelInset);
+  const areaHFull = portraitGridHFull - gridPanelInset;
+  const areaHPaged = portraitGridHFull - pagerH - webSlack - gridPanelInset;
+  // Все буквы без пагинатора — только если клетка не меньше тап-зоны (44)
+  const fitAllSize = (() => {
+    let best = 0;
+    for (let perRow = 1; perRow <= Math.min(filteredAlphabet.length, 13); perRow++) {
+      const rows = Math.ceil(filteredAlphabet.length / perRow);
+      const cellW = (areaW - perRow * gap) / perRow;
+      const cellH = (areaHFull - rows * gap) / rows;
+      best = Math.max(best, Math.min(cellW, cellH));
+    }
+    return best;
+  })();
+  const pageAll = portraitPhone && fitAllSize >= MIN_TAP;
+  const areaH = portraitPhone
+    ? pageAll
+      ? areaHFull
+      : areaHPaged
+    : (gridBox?.h ?? gridH) - gridPanelInset;
+  const fitCount = portraitPhone ? filteredAlphabet.length : pagedAlphabet.length;
   const fitGrid = (perRow: number) => {
-    const rowCount = Math.ceil(pagedAlphabet.length / perRow);
+    const rowCount = Math.ceil(fitCount / perRow);
     const cellW = (areaW - perRow * gap) / perRow;
     const cellH = (areaH - rowCount * gap) / rowCount;
     return { perRow, rows: rowCount, size: Math.min(cellW, cellH) };
@@ -209,21 +239,25 @@ export function useStudyGrid(r: Responsive) {
   // уменьшаются. Иначе решает самая крупная клетка.
   // Телефон: не больше 2 рядов на страницу (решение владельца 2026-11-12) —
   // иначе на узком экране (SE) ряды не влезают по высоте и буквы обрезаются.
-  const minPerRow = paginateGrid ? Math.max(1, Math.ceil(pagedAlphabet.length / 2)) : 1;
+  const minPerRow = paginateGrid && !portraitPhone ? Math.max(1, Math.ceil(pagedAlphabet.length / 2)) : 1;
   const candidates = Array.from(
-    { length: Math.max(1, Math.min(pagedAlphabet.length, 13) - minPerRow + 1) },
+    { length: Math.max(1, Math.min(fitCount, 13) - minPerRow + 1) },
     (_, i) => fitGrid(minPerRow + i),
   );
   const bestSize = Math.max(...candidates.map((c) => c.size));
-  const gridFit = candidates.reduce(
-    (pick, c) => (c.size >= bestSize * 0.95 ? c : pick),
-    candidates[0],
-  );
+  // Портрет: все буквы без пагинатора — если клетка не меньше тап-зоны (44)
+  const portraitFit = candidates
+    .filter((c) => c.size >= MIN_TAP)
+    .sort((a, b) => b.size - a.size)[0];
+  const gridFit = pageAll
+    ? portraitFit
+    : candidates.reduce((pick, c) => (c.size >= bestSize * 0.95 ? c : pick), candidates[0]);
+  const shownAlphabet = pageAll ? filteredAlphabet : pagedAlphabet;
   const lettersPerRow = gridFit.perRow;
 
   // P2-6 (2026-11-12): потолок клетки на десктопе 150 → 200 — на 1920×1080
   // и выше сетка 33 букв использовала место не полностью.
-  const maxCellSize = r.isWeb ? 200 : r.isTablet ? 100 : 999;
+  const maxCellSize = portraitPhone ? 56 : r.isWeb ? 200 : r.isTablet ? 100 : 999;
   // Если места меньше, клетку уменьшаем (иначе буквы обрежутся), а тап-зону
   // добирает hitSlop до MIN_TAP.
   const cellSize = Math.max(1, Math.min(Math.floor(gridFit.size), maxCellSize));
@@ -311,6 +345,9 @@ export function useStudyGrid(r: Responsive) {
     gridPageCount,
     safeGridPage,
     pagedAlphabet,
+    shownAlphabet,
+    pageAll,
+    portraitCardH,
     filterBarRef,
     controlsRef,
     topBarRowRef,
