@@ -53,6 +53,20 @@ describe('trophies: шапка на общих компонентах + счёт
     expect(src).toMatch(/🥇 Личные рекорды/);
     expect(src).toMatch(/RECORD_CARDS\.map/);
     expect(src).toMatch(/ACHIEVEMENTS\.map/);
+    // Набор карточек рекордов не съёжился (аудит 2026-11-05: 14 полей,
+    // включая змейку/мозаику/кубики/серию «Буквы потерялась»)
+    expect((src.match(/field: '/g) || []).length).toBe(14);
+  });
+
+  it('кнопка «Получить» — роль/лейбл/state (ревью 2026-11-17 P2-4)', () => {
+    expect(src).toMatch(/accessibilityRole="button"\s*\n\s*accessibilityLabel=\{giftBusy \? 'Получаю подарок' : 'Получить подарок, посмотри видео'\}/);
+    expect(src).toMatch(/accessibilityState=\{\{ disabled: giftBusy \}\}/);
+    expect(src).toMatch(/aria-disabled=\{giftBusy/);
+  });
+
+  it('кнопка «Сбросить звёзды» — роль/лейбл + hitSlop тап-зоны (P2-5/P2-6)', () => {
+    expect(src).toMatch(/accessibilityRole="button"\s*\n\s*accessibilityLabel="Сбросить звёзды"/);
+    expect(src).toMatch(/hitSlop=\{\{ top: 8, bottom: 8 \}\}/);
   });
 
   it('mp3 достижений играет через playActionSound, TTS на экране нет', () => {
