@@ -86,6 +86,19 @@ export const SNAKE_WEATHERS: SnakeWeather[] = [
  * `allowedKeys` — фильтр по уровню слов (этап 6: WEATHERS_BY_LEVEL); без него —
  * все погоды.
  */
+/**
+ * Волна v4 (A): иконка погодной карточки на панели событий — вместо 🌈
+ * показываем значок выбранной погоды (осень — листик, снег — снежинка…).
+ */
+export const SNAKE_WEATHER_ICON: Record<SnakeWeatherKey, string> = {
+  sunny: '☀️',
+  rain: '🌧️',
+  snow: '❄️',
+  fog: '🌫️',
+  autumn: '🍂',
+  night: '🌙',
+};
+
 export function pickSnakeWeather(
   exclude: SnakeWeatherKey | null,
   allowedKeys?: readonly SnakeWeatherKey[],

@@ -7,8 +7,10 @@ import Animated, {
   withRepeat,
   withSequence,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 import type { Point } from '../../utils/snakeEngine';
+import { useCenteredStyle } from './chaserStyle';
 
 /** 2.5: бонусная звезда ⭐ на поле — пульсирует, как целевая буква */
 export function StarBonus({ pos, cell, reduceMotion }: { pos: Point; cell: number; reduceMotion: boolean }) {
@@ -100,68 +102,21 @@ export function BombSprite({
   );
 }
 
-/**
- * Волна v3 (D): предмет-собака 🐕 на поле — пульсирует, как бонусная звезда.
- * Съел — выбегает собака (DogSprite) и гонится за котом.
- */
-export function DogItemSprite({
-  pos,
-  cell,
-  reduceMotion,
-}: {
-  pos: Point;
-  cell: number;
-  reduceMotion: boolean;
-}) {
-  const pulse = useSharedValue(1);
-
-  useEffect(() => {
-    if (reduceMotion) {
-      pulse.value = 1;
-      return;
-    }
-    pulse.value = withRepeat(
-      withSequence(
-        withTiming(1.12, { duration: 480, easing: Easing.inOut(Easing.quad) }),
-        withTiming(1, { duration: 480, easing: Easing.inOut(Easing.quad) }),
-      ),
-      -1,
-      false,
-    );
-  }, [pulse, reduceMotion]);
-
-  const style = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
-
-  return (
-    <Animated.View
-      pointerEvents="none"
-      accessibilityLabel="Собака"
-      style={{
-        position: 'absolute',
-        left: pos.x * cell,
-        top: pos.y * cell,
-        width: cell,
-        height: cell,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Animated.Text style={[{ fontSize: cell * 0.62 }, style]}>🐕</Animated.Text>
-    </Animated.View>
-  );
-}
-
 /** Волна v3 (D): собака в погоне за котом — лёгкий боб; reduceMotion — статично */
 export function DogSprite({
-  pos,
+  x,
+  y,
   cell,
   reduceMotion,
 }: {
-  pos: Point;
+  /** Центр собаки в пикселях холста (плавно, см. chaserStyle) */
+  x: SharedValue<number>;
+  y: SharedValue<number>;
   cell: number;
   reduceMotion: boolean;
 }) {
   const bob = useSharedValue(0);
+  const placed = useCenteredStyle(x, y, cell);
 
   useEffect(() => {
     if (reduceMotion) {
@@ -184,107 +139,20 @@ export function DogSprite({
     <Animated.View
       pointerEvents="none"
       accessibilityLabel="Собака гонится за котом"
-      style={{
-        position: 'absolute',
-        left: pos.x * cell,
-        top: pos.y * cell,
-        width: cell,
-        height: cell,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
+      style={[
+        {
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width: cell,
+          height: cell,
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        placed,
+      ]}
     >
       <Animated.Text style={[{ fontSize: cell * 0.62 }, style]}>🐕</Animated.Text>
-    </Animated.View>
-  );
-}
-
-/** 3.3: магический кружок 🌈 — съел → сезонная тема на раунд; пульсирует */
-export function MagicOrb({ pos, cell, reduceMotion }: { pos: Point; cell: number; reduceMotion: boolean }) {
-  const pulse = useSharedValue(1);
-
-  useEffect(() => {
-    if (reduceMotion) {
-      pulse.value = 1;
-      return;
-    }
-    pulse.value = withRepeat(
-      withSequence(
-        withTiming(1.18, { duration: 450, easing: Easing.inOut(Easing.quad) }),
-        withTiming(1, { duration: 450, easing: Easing.inOut(Easing.quad) }),
-      ),
-      -1,
-      false,
-    );
-  }, [pulse, reduceMotion]);
-
-  const style = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
-
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={{
-        position: 'absolute',
-        left: pos.x * cell,
-        top: pos.y * cell,
-        width: cell,
-        height: cell,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Animated.Text style={[{ fontSize: cell * 0.65 }, style]}>🌈</Animated.Text>
-    </Animated.View>
-  );
-}
-
-/**
- * Волна v3 (E): предмет-подруга 🐍 на поле — пульсирует; съел — выбегает
- * змейка-помощник (FriendSnakeSprite).
- */
-export function FriendItemSprite({
-  pos,
-  cell,
-  reduceMotion,
-}: {
-  pos: Point;
-  cell: number;
-  reduceMotion: boolean;
-}) {
-  const pulse = useSharedValue(1);
-
-  useEffect(() => {
-    if (reduceMotion) {
-      pulse.value = 1;
-      return;
-    }
-    pulse.value = withRepeat(
-      withSequence(
-        withTiming(1.12, { duration: 480, easing: Easing.inOut(Easing.quad) }),
-        withTiming(1, { duration: 480, easing: Easing.inOut(Easing.quad) }),
-      ),
-      -1,
-      false,
-    );
-  }, [pulse, reduceMotion]);
-
-  const style = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
-
-  return (
-    <Animated.View
-      pointerEvents="none"
-      accessibilityLabel="Змейка-помощник"
-      style={{
-        position: 'absolute',
-        left: pos.x * cell,
-        top: pos.y * cell,
-        width: cell,
-        height: cell,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Animated.Text style={[{ fontSize: cell * 0.62 }, style]}>🐍</Animated.Text>
     </Animated.View>
   );
 }

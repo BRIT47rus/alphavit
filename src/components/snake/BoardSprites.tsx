@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Text, View } from 'react-native';
 import Animated, {
   Easing,
+  type SharedValue,
   useAnimatedProps,
   useAnimatedStyle,
   useSharedValue,
@@ -12,8 +13,9 @@ import Animated, {
 import Svg, { Circle } from 'react-native-svg';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
-import type { EventCube, Obstacle, Point } from '../../utils/snakeEngine';
+import type { EventCube, Obstacle, PixelPoint } from '../../utils/snakeEngine';
 import { CUBE_VIEW, OBSTACLE_EMOJI } from '../../data/snakeMechanics';
+import { useCenteredStyle } from './chaserStyle';
 import EventCubePulse from './EventCubePulse';
 
 /**
@@ -22,18 +24,22 @@ import EventCubePulse from './EventCubePulse';
  * reduceMotion — статичная, без пульса).
  */
 export function CatSprite({
-  cat,
+  x,
+  y,
   cell,
   reduceMotion,
   alarm,
 }: {
-  cat: Point;
+  /** Центр кота в пикселях холста (плавно, см. chaserStyle) */
+  x: SharedValue<number>;
+  y: SharedValue<number>;
   cell: number;
   reduceMotion: boolean;
   alarm: boolean;
 }) {
   const bob = useSharedValue(0);
   const ringPulse = useSharedValue(0.8);
+  const placed = useCenteredStyle(x, y, cell);
 
   useEffect(() => {
     if (reduceMotion) {
@@ -79,18 +85,21 @@ export function CatSprite({
   }));
 
   return (
-    <View
+    <Animated.View
       pointerEvents="none"
       accessibilityLabel={alarm ? 'Кот совсем рядом' : 'Кот'}
-      style={{
-        position: 'absolute',
-        left: cat.x * cell,
-        top: cat.y * cell,
-        width: cell,
-        height: cell,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
+      style={[
+        {
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width: cell,
+          height: cell,
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        placed,
+      ]}
     >
       {/* 3.3: красная обводка-«опасность» */}
       {alarm && (
@@ -113,7 +122,7 @@ export function CatSprite({
       <Animated.View style={catStyle}>
         <Text style={{ fontSize: cell * 0.9 }}>🐱</Text>
       </Animated.View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -123,21 +132,24 @@ export function CatSprite({
  * reduceMotion — статичные позиции (шаги и так мгновенные).
  */
 export function FriendSnakeSprite({
-  head,
+  x,
+  y,
   trail,
   carrying,
   cell,
-  reduceMotion,
 }: {
-  head: Point;
-  /** Клетки хвоста (от головы назад), ≤ FRIEND_TRAIL_LEN */
-  trail: Point[];
+  /** Центр головы подруги в пикселях (плавно) */
+  x: SharedValue<number>;
+  y: SharedValue<number>;
+  /** Хвост — последние центры головы, от головы назад (≤ FRIEND_TRAIL_LEN) */
+  trail: PixelPoint[];
   /** Буква, которую подруга несёт игроку (null — не несёт) */
   carrying: string | null;
   cell: number;
+  /** Движение уже учитывает reduceMotion на стороне движка (шаг без tween) */
   reduceMotion: boolean;
 }) {
-  void reduceMotion; // шаги подруги мгновенные — интерполяции нет и в анимации
+  const placed = useCenteredStyle(x, y, cell);
   return (
     <View
       pointerEvents="none"
@@ -146,53 +158,46 @@ export function FriendSnakeSprite({
       }
       style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}
     >
-      {/* Хвост — зелёные кружки-сегменты (не эмодзи, чтобы не путать с игроком) */}
-      {trail.map((t, i) => (
-        <View
-          key={`trail-${i}`}
-          style={{
+      {/* Хвост — зелёные кружки (не эмодзи, чтобы не путать с игроком) */}
+      {trail.map((t, i) => {
+        const d = cell * (0.64 - i * 0.08);
+        return (
+          <View
+            key={`trail-${i}`}
+            style={{
+              position: 'absolute',
+              left: t.x - d / 2,
+              top: t.y - d / 2,
+              width: d,
+              height: d,
+              borderRadius: d / 2,
+              backgroundColor: APP_THEME.accentEmerald,
+              opacity: 0.7 - i * 0.2,
+            }}
+          />
+        );
+      })}
+      <Animated.View
+        style={[
+          {
             position: 'absolute',
-            left: t.x * cell + cell * 0.18,
-            top: t.y * cell + cell * 0.18,
-            width: cell * 0.64 - i * cell * 0.08,
-            height: cell * 0.64 - i * cell * 0.08,
-            borderRadius: (cell * 0.64) / 2,
-            backgroundColor: APP_THEME.accentEmerald,
-            opacity: 0.7 - i * 0.2,
-          }}
-        />
-      ))}
-      {/* Голова */}
-      <View
-        style={{
-          position: 'absolute',
-          left: head.x * cell,
-          top: head.y * cell,
-          width: cell,
-          height: cell,
-          alignItems: 'center',
-          justifyContent: 'center',
-          opacity: 0.7,
-        }}
-      >
-        <Text style={{ fontSize: cell * 0.62 }}>🐍</Text>
-      </View>
-      {/* Буква «прилипла» к голове — рисуется над ней */}
-      {carrying && (
-        <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            left: head.x * cell,
-            top: head.y * cell - cell * 0.55,
+            left: 0,
+            top: 0,
             width: cell,
-            height: cell * 0.55,
+            height: cell,
             alignItems: 'center',
             justifyContent: 'center',
-          }}
-        >
+            opacity: 0.7,
+          },
+          placed,
+        ]}
+      >
+        <Text style={{ fontSize: cell * 0.62 }}>🐍</Text>
+        {carrying && (
           <Text
             style={{
+              position: 'absolute',
+              top: -cell * 0.55,
               fontSize: cell * 0.52,
               fontWeight: 'bold',
               color: APP_THEME.textPrimary,
@@ -200,8 +205,8 @@ export function FriendSnakeSprite({
           >
             {carrying}
           </Text>
-        </View>
-      )}
+        )}
+      </Animated.View>
     </View>
   );
 }

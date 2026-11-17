@@ -43,93 +43,39 @@ export function spawnBomb(
 }
 
 // ─────────────────────────────────────────────────────────
-// СОБАКА 🐕 — предмет на поле и погоня за котом (волна v3, блок D)
+// ПОМОЩНИКИ 🐱🐕🐍 — движение в пикселях под 360° (волна v4, B)
 // ─────────────────────────────────────────────────────────
-
-/** Тиков погони без поимки — после этого оба исчезают (Q5) */
-export const DOG_ESCAPE_TICKS = 15;
 
 /**
- * Предмет-собака на поле: ТОЛЬКО когда на поле есть кот (иначе null).
- * Клетка — свободная; кот добавляется в занятые здесь.
+ * Шаг движения помощников: мозг решает направление раз в CHASER_TICK_MS,
+ * позиция плавно доезжает до цели линейным tween (без рывков).
  */
-export function spawnDogItem(
-  taken: Point[],
-  grid: GridSize,
-  catPos: Point | null,
-): Point | null {
-  if (!catPos) return null;
-  return randomFreeCell([...taken, catPos], grid);
-}
-
-/** Шаг собаки к коту: 1 клетка по доминирующей оси (Q5) */
-export function updateDog(dog: Point, catPos: Point | null): Point {
-  if (!catPos) return dog;
-  const dx = catPos.x - dog.x;
-  const dy = catPos.y - dog.y;
-  if (dx === 0 && dy === 0) return dog; // уже догнала
-  const next = { ...dog };
-  if (Math.abs(dx) >= Math.abs(dy) && dx !== 0) next.x += Math.sign(dx);
-  else next.y += Math.sign(dy);
-  return next;
-}
-
-/** Поимка: клетки совпали — оба исчезают */
-export function caughtDog(dog: Point, catPos: Point | null): boolean {
-  return catPos != null && dog.x === catPos.x && dog.y === catPos.y;
-}
-
+export const CHASER_TICK_MS = 100;
 /**
- * Кот убегает от собаки: шаг по доминирующей оси ОТ собаки; упёрся в край —
- * шаг по другой оси; зажат в углу — стоит на месте (собака догонит).
+ * Скорости в клетках/с. Было: кот 0.83, собака 0.83, подруга 0.42.
+ * Стало «немного быстрее», с иерархией собака > кот > подруга; змейка
+ * (≈2.4 клетки/с) быстрее всех — кот по-прежнему не догонит голову на ходу.
  */
-export function updateFleeingCat(cat: Point, dog: Point, grid: GridSize): Point {
-  const dx = cat.x - dog.x;
-  const dy = cat.y - dog.y;
-  const first: 'x' | 'y' = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
-  const second: 'x' | 'y' = first === 'x' ? 'y' : 'x';
-  for (const axis of [first, second]) {
-    const step = axis === 'x' ? Math.sign(dx) : Math.sign(dy);
-    if (step === 0) continue;
-    if (axis === 'x') {
-      const nx = cat.x + step;
-      if (nx < 0 || nx >= grid.cols) continue;
-      return { x: nx, y: cat.y };
-    }
-    const ny = cat.y + step;
-    if (ny < 0 || ny >= grid.rows) continue;
-    return { x: cat.x, y: ny };
-  }
-  return cat;
-}
+export const CAT_SPEED_CPS = 1.1;
+export const DOG_SPEED_CPS = 1.4;
+export const FRIEND_SPEED_CPS = 0.65;
+/** Тиков погони собаки без поимки (15 с) — потом оба расходятся тихо */
+export const DOG_ESCAPE_TICKS = 150;
+/** Тиков подруги на доставку (20 с) — потом исчезает тихо */
+export const FRIEND_TIMEOUT_TICKS = 200;
+/** Радиусы (в клетках): поимка кота собакой, подбор и доставка буквы подругой */
+export const CATCH_CELLS = 0.6;
+export const FRIEND_PICK_CELLS = 0.5;
+export const FRIEND_DELIVER_CELLS = 1;
 
-// ─────────────────────────────────────────────────────────
-// ЗМЕЙКА-ПОДРУГА 🐍 — помогает собирать буквы (волна v3, блок E)
-// ─────────────────────────────────────────────────────────
-
-/** Шанс, что очередной спавн буквы добавит предмет-подругу 🐍 */
+/** Шанс, что очередной спавн буквы даст карточку-подругу 🐍 в панели */
 export const FRIEND_SPAWN_CHANCE = 0.1;
-/** Тиков на доставку — потом подруга исчезает (Q6) */
-export const FRIEND_TIMEOUT_TICKS = 20;
 /** Сколько клеток хвоста у подруги-спрайта */
 export const FRIEND_TRAIL_LEN = 2;
-/**
- * Темп подруги: 0.5 клетки/тик змейки (Q6 — иначе бесполезна). Шаг подруги —
- * каждые 2 тика кота/змейки; значение вычисляется под CAT_STEP_MS ниже
- * (см. FRIEND_STEP_MS export рядом с CAT_STEP_MS).
- */
 
-/**
- * Предмет-подруга на поле: шанс FRIEND_SPAWN_CHANCE; «не более одной»
- * гарантирует вызывающий (не зовёт, пока предмет/подруга на поле).
- */
-export function spawnFriendItem(
-  taken: Point[],
-  grid: GridSize,
-  rand: () => number = Math.random,
-): Point | null {
-  if (rand() >= FRIEND_SPAWN_CHANCE) return null;
-  return randomFreeCell(taken, grid);
+/** Карточка-подруга в панели появилась? (шанс FRIEND_SPAWN_CHANCE) */
+export function rollFriendCard(rand: () => number = Math.random): boolean {
+  return rand() < FRIEND_SPAWN_CHANCE;
 }
 
 /**
@@ -181,11 +127,6 @@ export function friendStep(
   }
   const [x, y] = stepKey.split(',').map(Number);
   return { x: x!, y: y! };
-}
-
-/** Доставка: подруга в ≤ 1 клетке (манхэттен) от головы игрока */
-export function friendDelivered(friendHead: Point, playerHead: Point): boolean {
-  return Math.abs(friendHead.x - playerHead.x) + Math.abs(friendHead.y - playerHead.y) <= 1;
 }
 
 // ─────────────────────────────────────────────────────────
@@ -258,9 +199,6 @@ export const CAT_WARN_DIST = 3;
 /** 1.5: кот выходит на 4-буквенных словах (или в 50% коротких) через 3 с,
  *  шагает быстро — раз в 1,2 с; поймал — замерли на 1 с */
 export const CAT_SPAWN_DELAY_MS = 3000;
-export const CAT_STEP_MS = 1200;
-/** Подруга: 0.5 клетки/тик змейки — шаг каждые 2 тика кота (Q6) */
-export const FRIEND_STEP_MS = CAT_STEP_MS * 2;
 export const CAT_FREEZE_MS = 1000;
 /** 7.4 (соревнование с котом): включать только после настройки «сложность»
  *  в родительском контроле — для 2–4 лет слишком стрессово */
