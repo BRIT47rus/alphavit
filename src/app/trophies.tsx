@@ -172,7 +172,7 @@ export default function TrophiesScreen() {
     try {
       const status = await getDailyGiftStatus();
       if (!status.available) {
-        showKidAlert('🎁 Уже получено', 'Возвращайся завтра за новым подарком!');
+        showKidAlert('🎁 Уже получено', 'Возвращайся завтра за новым подарком!', undefined, ['podarokuzePoluchenovozvrashchaisya']);
         setGiftAvailable(false);
         return;
       }
@@ -182,9 +182,9 @@ export default function TrophiesScreen() {
 
       if (!adResult.success) {
         if (adResult.error === 'closed') {
-          showKidAlert('Видео не досмотрено', 'Посмотри видео до конца, чтобы получить подарок.');
+          showKidAlert('Видео не досмотрено', 'Посмотри видео до конца, чтобы получить подарок.', undefined, ['vidioneudosmotrenopoluchitpodarok']);
         } else {
-          showKidAlert('Реклама недоступна', 'Попробуй позже.');
+          showKidAlert('Реклама недоступна', 'Попробуй позже.', undefined, ['reklamanedostupnapoprobuypozzhe']);
         }
         return;
       }
@@ -200,7 +200,7 @@ export default function TrophiesScreen() {
       setStars(newTotal);
       setGiftAvailable(false);
 
-      showKidAlert(`+${DAILY_GIFT_VALUE} ⭐`, `Подарок получен! Теперь у тебя ${newTotal} звёзд.`);
+      showKidAlert(`+${DAILY_GIFT_VALUE} ⭐`, `Подарок получен! Теперь у тебя ${newTotal} звёзд.`, undefined, ['podarokpoluchen']);
     } finally {
       giftBusyRef.current = false;
       setGiftBusy(false);

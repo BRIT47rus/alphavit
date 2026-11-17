@@ -881,9 +881,9 @@ export default function HomeScreen() {
 
       if (!adResult.success) {
         if (adResult.error === 'closed') {
-          showKidAlert('Видео не досмотрено', 'Посмотри видео до конца, чтобы удвоить награду.');
+          showKidAlert('Видео не досмотрено', 'Посмотри видео до конца, чтобы удвоить награду.', undefined, ['vidioneudosmotrenoudvoitnagradu']);
         } else {
-          showKidAlert('Реклама недоступна', 'Попробуй позже.');
+          showKidAlert('Реклама недоступна', 'Попробуй позже.', undefined, ['reklamanedostupnapoprobuypozzhe']);
         }
         return;
       }
@@ -917,9 +917,9 @@ export default function HomeScreen() {
 
       if (!adResult.success) {
         if (adResult.error === 'closed') {
-          showKidAlert('Видео не досмотрено', 'Посмотри видео до конца, чтобы получить награду.');
+          showKidAlert('Видео не досмотрено', 'Посмотри видео до конца, чтобы получить награду.', undefined, ['vidioneudosmotrenopoluchitnagradu']);
         } else {
-          showKidAlert('Реклама недоступна', 'Попробуй позже.');
+          showKidAlert('Реклама недоступна', 'Попробуй позже.', undefined, ['reklamanedostupnapoprobuypozzhe']);
         }
         return;
       }

@@ -107,6 +107,10 @@ export default function PremiumLockModal({
         { text: 'Отмена', cancel: true },
         { text: 'Открыть', onPress: () => void unlockWithStars() },
       ],
+      // «Отдать тридцать звёзд?» — запись владельца (Q2 аудита
+      // voice-audit-modals-video-2026-11-17); хвост с названием игры
+      // и сроком остаётся визуальным (otkroetsyanatridnya НЕ подключается)
+      ['otdat30zvezd'],
     );
   };
 

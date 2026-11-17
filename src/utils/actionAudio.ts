@@ -25,6 +25,14 @@
 // +slot1/slot2/slot3/uroven2/uroven3 (записи владельца, build-word/snake),
 // −slot/uroven (сироты без номеров, файлы удалены),
 // −nazad (ключ без использования, файл на диске) — итого 116.
+// +6 ключей 2026-11-17 (волна voice-keys Q1+Q2, записи владельца):
+// otdat30zvezd («Отдать тридцать звёзд?» — подтверждение PremiumLockModal),
+// podarokpoluchen / podarokuzePoluchenovozvrashchaisya (подарок trophies),
+// vidioneudosmotrenopoluchitnagradu / vidioneudosmotrenopoluchitpodarok /
+// vidioneudosmotrenoudvoitnagradu («Видео не досмотрено…» — index/trophies;
+// транслит файлов с «у» — «vidioneu») — итого 122.
+// Раньше эти фразы озвучивались TTS в экранах (аудит
+// docs/voice-audit-modals-video-2026-11-17.md, §4.1).
 // Раньше эти фразы озвучивались TTS в экранах.
 //
 // Ключ — имя файла без .mp3. Исключение: 'propuskaem slovo' —
@@ -102,12 +110,20 @@ export const ACTION_AUDIO: Record<string, number> = {
   'noch': require('../../assets/audio/actions/noch.mp3'),
   'osen': require('../../assets/audio/actions/osen.mp3'),
   'oshibakaneudalosotkritigru': require('../../assets/audio/actions/oshibakaneudalosotkritigru.mp3'),
+  // «Отдать тридцать звёзд?» — подтверждение списания 30 ⭐ (PremiumLockModal,
+  // Q2 аудита voice-audit-modals-video-2026-11-17; хвост «X откроется на 3
+  // дня» остаётся визуальным — запись otkroetsyanatridnya НЕ подключается).
+  'otdat30zvezd': require('../../assets/audio/actions/otdat30zvezd.mp3'),
   'otlichno': require('../../assets/audio/actions/otlichno.mp3'),
   'otlichnoseria': require('../../assets/audio/actions/otlichnoseria.mp3'),
   'otlichnotypoluchaeshzvezdu': require('../../assets/audio/actions/otlichnotypoluchaeshzvezdu.mp3'),
   'oyzastryal': require('../../assets/audio/actions/oyzastryal.mp3'),
   'peretashikartinkiisoberitrivryad': require('../../assets/audio/actions/peretashikartinkiisoberitrivryad.mp3'),
   'pobeda': require('../../assets/audio/actions/pobeda.mp3'),
+  // Подарок trophies (Q1 аудита voice-audit-modals-video-2026-11-17): получен
+  // / уже получен, возвращайся (регистр P в файле — транслит владельца).
+  'podarokpoluchen': require('../../assets/audio/actions/podarokpoluchen.mp3'),
+  'podarokuzePoluchenovozvrashchaisya': require('../../assets/audio/actions/podarokuzePoluchenovozvrashchaisya.mp3'),
   'podarokzasegodnya5zvezd': require('../../assets/audio/actions/podarokzasegodnya5zvezd.mp3'),
   'poprobuiesherazpoteryalasbikva': require('../../assets/audio/actions/poprobuiesherazpoteryalasbikva.mp3'),
   'poprobuietoslovo': require('../../assets/audio/actions/poprobuietoslovo.mp3'),
@@ -158,6 +174,13 @@ export const ACTION_AUDIO: Record<string, number> = {
   'uroven2': require('../../assets/audio/actions/uroven2.mp3'), // «Уровень два!» (snake)
   'uroven3': require('../../assets/audio/actions/uroven3.mp3'), // «Уровень три!» (snake)
   'vidionedosmotreno': require('../../assets/audio/actions/vidionedosmotreno.mp3'),
+  // «Видео не досмотрено…» по местам вызова (Q1 аудита
+  // voice-audit-modals-video-2026-11-17): меню (+5 ⭐ / удвоение серии) и
+  // подарок trophies. Транслит файлов с «у» — «vidioneu», копировать
+  // имена символ-в-символ. wired-файл выше — без «у» (не путать).
+  'vidioneudosmotrenopoluchitnagradu': require('../../assets/audio/actions/vidioneudosmotrenopoluchitnagradu.mp3'),
+  'vidioneudosmotrenopoluchitpodarok': require('../../assets/audio/actions/vidioneudosmotrenopoluchitpodarok.mp3'),
+  'vidioneudosmotrenoudvoitnagradu': require('../../assets/audio/actions/vidioneudosmotrenoudvoitnagradu.mp3'),
   'votetoda': require('../../assets/audio/actions/votetoda.mp3'),
   'votetodaesheodnazvezda': require('../../assets/audio/actions/votetodaesheodnazvezda.mp3'),
   'vse': require('../../assets/audio/actions/vse.mp3'),
@@ -240,12 +263,15 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'noch': 800, // 0.800
   'osen': 1000, // 0.960
   'oshibakaneudalosotkritigru': 2650, // 2.640
+  'otdat30zvezd': 1450, // 1.440 (ffprobe 2026-11-17, «Отдать тридцать звёзд?»)
   'otlichno': 1150, // 1.120
   'otlichnoseria': 1850, // 1.840
   'otlichnotypoluchaeshzvezdu': 2650, // 2.640
   'oyzastryal': 1850, // 1.840
   'peretashikartinkiisoberitrivryad': 2900, // 2.880
   'pobeda': 900, // 0.880
+  'podarokpoluchen': 1550, // 1.520 (ffprobe 2026-11-17, «Подарок получен»)
+  'podarokuzePoluchenovozvrashchaisya': 3600, // 3.600 (ffprobe 2026-11-17)
   'podarokzasegodnya5zvezd': 2500, // 2.480
   'poprobuiesherazpoteryalasbikva': 2750, // 2.720
   'poprobuietoslovo': 1600, // 1.600
@@ -292,6 +318,9 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'uroven2': 2650, // 2.640 (ffprobe 2026-11-10)
   'uroven3': 2800, // 2.800
   'vidionedosmotreno': 4600, // 4.560
+  'vidioneudosmotrenopoluchitnagradu': 4650, // 4.640 (ffprobe 2026-11-17)
+  'vidioneudosmotrenopoluchitpodarok': 4750, // 4.720 (ffprobe 2026-11-17)
+  'vidioneudosmotrenoudvoitnagradu': 5000, // 4.960 (ffprobe 2026-11-17)
   'votetoda': 1550, // 1.520
   'votetodaesheodnazvezda': 2900, // 2.880
   'vse': 650, // 0.640
