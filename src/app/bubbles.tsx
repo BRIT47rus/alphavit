@@ -159,13 +159,11 @@ export default function BubblesScreen() {
   const topBarPadTop = r.s(isPhone ? 6 : 10);
   const topBarBtnH = r.s(r.isSmall ? 44 : 52);
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
-  const modeBarH = r.s(58);
+  // Панель режимов удалена (A/B/C) — её высота больше не резервируется:
+  // всё место между шапкой и краем/баннером отдаётся полю шариков.
   const bannerHeight = r.isWeb && !r.isMobilePhone ? r.s(56) : 0;
-
   const [measuredFieldH, setMeasuredFieldH] = useState(0);
-  // Панели режимов больше нет — поле идёт сразу от шапки до края/баннера
-  const fieldH =
-    measuredFieldH || Math.max(160, r.height - topBarH - modeBarH - bannerHeight);
+  const fieldH = measuredFieldH || Math.max(160, r.height - topBarH - bannerHeight);
   const screenW = r.width;
 
   // ─── СОСТОЯНИЕ ────────────────────────────────────────
