@@ -42,28 +42,3 @@ export function useOrientationLock() {
   }, [r.isTablet]);
 }
 
-/**
- * Хук, который принудительно держит конкретный экран в landscape.
- * Используется на сложных экранах (3 в ряд, Мемори, Рисовалка),
- * где важна горизонтальная раскладка с 3 колонками.
- *
- * На планшетах в портрете такие экраны могут выглядеть сжато, но
- * они не сломаются — просто клетки будут меньше.
- */
-export function useForceLandscape() {
-  useEffect(() => {
-    if (Platform.OS === 'web') return;
-
-    (async () => {
-      try {
-        await ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE);
-      } catch {
-        // Игнорируем — на некоторых устройствах не поддерживается
-      }
-    })();
-
-    // Не возвращаем устройство в исходное состояние — это делает
-    // useOrientationLock при следующем монтировании.
-    return () => {};
-  }, []);
-}
