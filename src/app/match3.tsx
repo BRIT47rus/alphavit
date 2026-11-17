@@ -312,14 +312,31 @@ export default function Match3Screen() {
   const topBarBtnH = r.s(r.isSmall ? 44 : 52);
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
 
-  // Левая колонка «Собрано» — только эмодзи, минимальная ширина.
+  // Портрет телефона: «Собрано» — ряд карточек над полем, поле по центру и максимум.
+  const portraitPhone = r.isMobilePhone && r.height > r.width;
+
+  // Левая колонка «Собрано» — только эмодзи, минимальная ширина (ландшафт/десктоп).
   // Правая колонка с кнопками убрана: кнопки переехали в шапку.
   const leftColW = r.isMobilePhone || r.isSmall ? r.s(64) : r.isTablet ? r.s(96) : r.s(110);
   const rightColW = 0;
 
+  // Портрет: карточки в ряд по 6, если каждая ≥ 44 px, иначе 2 ряда по 3.
+  const collectGap = 4;
+  const collectRowW = r.width - paddingH * 2;
+  const collectPerRow =
+    portraitPhone && (collectRowW - collectGap * (SET_SIZE - 1)) / SET_SIZE >= 44 ? SET_SIZE : 3;
+  const collectRows = portraitPhone ? Math.ceil(SET_SIZE / collectPerRow) : 1;
+  const collectPortraitCardW = Math.floor(
+    (collectRowW - collectGap * (collectPerRow - 1)) / collectPerRow,
+  );
+  const collectPortraitTitleH = r.s(11) + r.s(6);
+  const collectPortraitH = collectPortraitTitleH + collectRows * (44 + collectGap);
+
   // Доска занимает всё доступное пространство по центру.
-  const availW = r.width - leftColW - rightColW - paddingH * 2 - r.s(16);
-  const availH = r.height - topBarH - r.s(16);
+  const availW = r.width - (portraitPhone ? 0 : leftColW) - rightColW - paddingH * 2 - r.s(16);
+  const availH = portraitPhone
+    ? r.height - topBarH - collectPortraitH - r.s(24)
+    : r.height - topBarH - r.s(16);
 
   const cellByW = availW / GRID_SIZE;
   const cellByH = availH / GRID_SIZE;
@@ -330,15 +347,17 @@ export default function Match3Screen() {
   const cellEmojiSize = Math.floor((cellSize - cellGap * 2) * 0.62);
 
   // Карточки «Собрано» — компактные, только эмодзи (без слов-расшифровок).
-  const collectCardH = r.isMobilePhone || r.isSmall
-    ? r.s(36)
-    : r.isTablet
-      ? r.s(50)
-      : r.s(40);
-  const collectEmojiSize = r.s(r.isMobilePhone || r.isSmall ? 20 : r.isTablet ? 32 : 24);
-  const collectLetterSize = r.s(r.isMobilePhone || r.isSmall ? 18 : r.isTablet ? 26 : 20);
+  const collectCardH = portraitPhone
+    ? 44
+    : r.isMobilePhone || r.isSmall
+      ? r.s(36)
+      : r.isTablet
+        ? r.s(50)
+        : r.s(40);
+  const collectEmojiSize = r.s(portraitPhone ? 22 : r.isMobilePhone || r.isSmall ? 20 : r.isTablet ? 32 : 24);
+  const collectLetterSize = r.s(portraitPhone ? 20 : r.isMobilePhone || r.isSmall ? 18 : r.isTablet ? 26 : 20);
 
-  const panelTitleSize = r.s(r.isMobilePhone || r.isSmall ? 8 : 12);
+  const panelTitleSize = r.s(portraitPhone ? 11 : r.isMobilePhone || r.isSmall ? 8 : 12);
 
   // Кнопки в шапке: иконки, зона тапа ≥ 44 px
   const headerBtnSize = Math.max(44, r.s(r.isMobilePhone || r.isSmall ? 44 : r.isTablet ? 56 : 48));
@@ -1677,10 +1696,31 @@ export default function Match3Screen() {
         )}
 
         {/* Основная зона */}
-        <View style={[styles.mainArea, { paddingHorizontal: paddingH }]}>
-          {/* ЛЕВАЯ ПАНЕЛЬ */}
-          <View style={[styles.sidePanel, { width: leftColW }]}>
-            <Text style={[styles.panelTitle, { fontSize: panelTitleSize }]}>Собрано</Text>
+        <View
+          style={[
+            styles.mainArea,
+            { paddingHorizontal: paddingH },
+            portraitPhone && styles.mainAreaPortrait,
+          ]}
+        >
+          {/* ЛЕВАЯ ПАНЕЛЬ (на портрете — ряд карточек над полем) */}
+          <View
+            style={[
+              styles.sidePanel,
+              portraitPhone
+                ? [styles.sidePanelPortrait, { rowGap: collectGap, columnGap: collectGap }]
+                : { width: leftColW },
+            ]}
+          >
+            <Text
+              style={[
+                styles.panelTitle,
+                { fontSize: panelTitleSize },
+                portraitPhone && styles.panelTitlePortrait,
+              ]}
+            >
+              Собрано
+            </Text>
             {tiles.map((t, i) => {
               const isCollected = collected.has(i);
               return (
@@ -1747,10 +1787,10 @@ export default function Match3Screen() {
                     style={[
                       styles.collectCard,
                       {
-                        width: leftColW - r.s(12),
+                        width: portraitPhone ? collectPortraitCardW : leftColW - r.s(12),
                         height: collectCardH,
                         borderRadius: SIZES.radiusSm,
-                        marginVertical: r.s(r.isMobilePhone || r.isSmall ? 2 : 3),
+                        marginVertical: portraitPhone ? 0 : r.s(r.isMobilePhone || r.isSmall ? 2 : 3),
                         backgroundColor: isCollected ? t.color : APP_THEME.surfaceMuted,
                       },
                     ]}
@@ -2010,15 +2050,29 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
 
+  mainAreaPortrait: {
+    flexDirection: 'column',
+  },
   sidePanel: {
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  sidePanelPortrait: {
+    width: '100%',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   panelTitle: {
     color: APP_THEME.textSecondary,
     fontWeight: '600',
     marginBottom: 6,
     textAlign: 'center',
+  },
+  panelTitlePortrait: {
+    width: '100%',
+    marginBottom: 4,
   },
 
   collectCard: {
