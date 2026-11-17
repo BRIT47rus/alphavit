@@ -30,4 +30,14 @@ describe('draw-letter: шапка без рекорда и звёзд (стра�
     expect(src).toMatch(/incrementBestScore\('drawLetters', 1\)/);
     expect(src).toMatch(/addStars\(1\)/);
   });
+
+  it('процент — компактный ProgressPill сразу после «Назад» (волна B)', () => {
+    const back = src.indexOf('<BackButton />');
+    const pill = src.indexOf('<ProgressPill');
+    const music = src.indexOf('<MusicButton />');
+    expect(back).toBeGreaterThan(-1);
+    expect(pill).toBeGreaterThan(back);
+    expect(music).toBeGreaterThan(pill);
+    expect(src).not.toMatch(/scoreBox/);
+  });
 });

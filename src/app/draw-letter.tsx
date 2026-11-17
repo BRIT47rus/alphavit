@@ -45,6 +45,7 @@ import MusicButton from '../components/MusicButton';
 import LetterTrace from '../components/drawLetter/LetterTrace';
 import InkGlow from '../components/drawLetter/InkGlow';
 import TransformationOverlay from '../components/drawLetter/TransformationOverlay';
+import ProgressPill from '../components/drawLetter/ProgressPill';
 import FlyingEmojiBurst from '../components/game/FlyingEmojiBurst';
 import AmbientEmoji from '../components/game/AmbientEmoji';
 import { pickEmojisForLetter } from '../utils/gameCelebration';
@@ -210,9 +211,6 @@ export default function DrawLetterScreen() {
   const availH = r.height - topBarH - vPad * 2 - glowMargin * 2;
   const boardSize = Math.floor(Math.max(160, Math.min(availW, availH, 1000)));
 
-  const scoreBoxMinW = r.s(r.isSmall ? 60 : 75);
-  const scoreValueSize = r.s(r.isSmall ? 17 : 21);
-
   const nextButton = (
     <TouchableOpacity
       onPress={handleNext}
@@ -291,23 +289,11 @@ export default function DrawLetterScreen() {
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: paddingH }]}>
           <BackButton />
 
-          <View
-            style={[
-              styles.scoreBox,
-              {
-                minWidth: scoreBoxMinW,
-                paddingHorizontal: r.s(10),
-                paddingVertical: r.s(4),
-                borderRadius: r.s(12),
-                backgroundColor: APP_THEME.accentBlue,
-              },
-            ]}
-            accessibilityLabel={`Пройдено ${percent} процентов`}
-          >
-            <Text style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.textOnAccent }]}>
-              ✅ {percent}%
-            </Text>
+          <View style={{ marginLeft: r.s(10) }}>
+            <ProgressPill percent={percent} reduceMotion={reduceMotion} />
           </View>
+
+          <View style={styles.topSpacer} />
 
           <MusicButton />
         </View>
@@ -352,15 +338,9 @@ const styles = StyleSheet.create({
   safeArea: { ...SCREEN_STYLES.safeArea },
   topBar: {
     ...SCREEN_STYLES.topBar,
-    justifyContent: 'space-between',
   },
-  scoreBox: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...SIZES.shadowSm,
-  },
-  scoreValue: {
-    fontWeight: 'bold',
+  topSpacer: {
+    flex: 1,
   },
   body: {
     flex: 1,
