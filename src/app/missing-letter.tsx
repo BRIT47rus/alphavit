@@ -512,7 +512,12 @@ export default function MissingLetterScreen() {
   // ─── Карточка с картинкой: размер + рамка ────────────
   // Картинку увеличили примерно в 1.5–2 раза (было 60/100/130):
   // ребёнок 2–7 лет сначала узнаёт картинку — потом буквы.
-  const emojiBase = r.s(r.isSmall ? 110 : r.isTablet ? 200 : 160);
+  // Волна 2026-11-17 (запрос владельца): на планшете/десктопе картинка
+  // ещё чуть крупнее (баз 160→200 веб / 200→230 натив-планшет, капы высоты
+  // 28/34→34/40 %), а карточка смещается вниз своей зоны (распорки 3:1,
+  // см. emojiSpacer* в JSX) — слово и варианты подтягиваются ближе.
+  // Телефоны — без изменений (isPhone-ветки).
+  const emojiBase = r.isSmall ? r.s(110) : r.isTablet ? r.s(230) : isPhone ? r.s(160) : r.s(200);
   // Рамка-карточка: только обводка цветом буквы (запрос владельца
   // 2026-11-17: картинка занимает ВСЮ внутреннюю область рамки — прежний
   // внутренний паддинг r.s(20) убран, картинка выросла на 2·20 px).
@@ -538,14 +543,16 @@ export default function MissingLetterScreen() {
   // см. orientation.ts, там жёсткий лок) места мало, и эмодзи уже наезжал на ряды.
   // Белая карточка не должна занимать БОЛЬШЕ места, чем занимал эмодзи, — не усугубляем.
   const oldFootprint = r.s(r.isSmall ? 60 : r.isTablet ? 130 : 100);
-  // Итог: карточка крупная, но не больше свободного места и 28% высоты
+  // Итог: карточка крупная, но не больше свободного места и капа высоты
   // экрана; картинка = внутренняя область рамки (frameSize минус обводка).
+  // Капы высоты на планшете/десктопе подняты (34/40 %) — часть правки
+  // «картинка крупнее + ряды ближе» (запрос владельца 2026-11-17).
   const frameSize = Math.max(
     r.s(40),
     Math.min(
       emojiBase,
-      r.height * 0.28,
-      Math.max(oldFootprint, Math.min(emojiAreaH, r.height * 0.34)),
+      r.height * (isPhone ? 0.28 : 0.34),
+      Math.max(oldFootprint, Math.min(emojiAreaH, r.height * (isPhone ? 0.34 : 0.4))),
     ),
   );
   const emojiSize = frameSize - frameChrome;
@@ -1227,6 +1234,12 @@ export default function MissingLetterScreen() {
             (волна 2026-11-16): механику ребёнок слышит голосом при первом
             входе и по лампочке */}
         <View style={styles.emojiArea} {...swipePanResponder.panHandlers}>
+          {/* Планшет/десктоп: распорки 3:1 смещают карточку к низу зоны —
+              слово и варианты визуально ближе к картинке (запрос владельца
+              2026-11-17; на телефоне центрирование прежнее). Распорки пустые,
+              тапы по ним ловит PanResponder зоны — как раньше по пустому
+              месту вокруг карточки. */}
+          {!isPhone && <View pointerEvents="none" style={styles.emojiSpacerTop} />}
           <Reanimated.View style={[styles.emojiWrapper, swipeAnimatedStyle]}>
             {/* Карточка-рамка: обводка цветом потерянной буквы, мягкая тень,
                 светлый фон. Пульс emojiPulse перенесён на карточку — при верном
@@ -1276,6 +1289,7 @@ export default function MissingLetterScreen() {
               )}
             </Animated.View>
           </Reanimated.View>
+          {!isPhone && <View pointerEvents="none" style={styles.emojiSpacerBottom} />}
         </View>
 
         {/* Слово с пропуском; слева — видео-реакция кота (успех / ошибка).
@@ -1590,6 +1604,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+
+  // Распорки смещения карточки (планшет/десктоп): 3 части воздуха над
+  // карточкой, 1 под ней — зазор карточка↔слово = ¼ свободного места зоны
+  // (было ½ при центрировании). Телефон: распорки не рендерятся.
+  emojiSpacerTop: { flex: 3 },
+  emojiSpacerBottom: { flex: 1 },
 
   emojiWrapper: {
     justifyContent: 'center',
