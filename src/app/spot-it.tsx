@@ -26,7 +26,7 @@ import {
 } from '../utils/sounds';
 import { playVoiceSequence, cancelVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { preloadForRoute } from '../utils/mediaPreloader';
-import { addStars, getStars, getBestScores, incrementBestScore } from '../utils/storage';
+import { addStars, incrementBestScore } from '../utils/storage';
 import ScreenBackground from '../components/ScreenBackground';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
@@ -55,8 +55,6 @@ export default function SpotItScreen() {
   const [foundIds, setFoundIds] = useState<Set<string>>(new Set());
   const [wrongId, setWrongId] = useState<string | null>(null);
   const [hintId, setHintId] = useState<string | null>(null);
-  const [stars, setStars] = useState(0);
-  const [bestRounds, setBestRounds] = useState(0);
   const [sessionRound, setSessionRound] = useState(0);
   const [celebration, setCelebration] = useState<{ text: string } | null>(null);
   const [confettiTrigger, setConfettiTrigger] = useState(0);
@@ -123,8 +121,6 @@ export default function SpotItScreen() {
     useCallback(() => {
       preloadForRoute('spot-it');
       refreshSoundSettings();
-      getStars().then(setStars);
-      getBestScores().then((b) => setBestRounds(b.spotItRounds ?? 0));
 
       // Озвучка задания при входе / возврате на экран. Первый раунд сессии
       // считается здесь; возврат на экран повторяет форму текущего раунда.
@@ -218,10 +214,10 @@ export default function SpotItScreen() {
       );
 
       (async () => {
-        const total = await addStars(totalStars);
-        setStars(total);
-        const next = await incrementBestScore('spotItRounds', 1);
-        setBestRounds(next);
+        // Запись в AsyncStorage сохранена (UI-счётчики рекорда и звёзд
+        // удалены из шапки, ключи и трофеи не тронуты — волна 2026-11-16).
+        await addStars(totalStars);
+        await incrementBestScore('spotItRounds', 1);
       })();
 
       // Новый раунд — после конца цепочки «Молодец!→слово» + 200 мс буфер.
@@ -353,44 +349,6 @@ export default function SpotItScreen() {
               style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.textOnAccent }]}
             >
               ✅ {foundIds.size}/{round.targetCount}
-            </Text>
-          </View>
-
-          <View
-            style={[
-              styles.scoreBox,
-              {
-                minWidth: scoreBoxMinW,
-                paddingHorizontal: r.s(10),
-                paddingVertical: r.s(4),
-                borderRadius: r.s(12),
-                backgroundColor: APP_THEME.accentGold,
-              },
-            ]}
-          >
-            <Text
-              style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.textDark }]}
-            >
-              🏅 {bestRounds}
-            </Text>
-          </View>
-
-          <View
-            style={[
-              styles.scoreBox,
-              {
-                minWidth: scoreBoxMinW,
-                paddingHorizontal: r.s(10),
-                paddingVertical: r.s(4),
-                borderRadius: r.s(12),
-                backgroundColor: APP_THEME.accentGreen,
-              },
-            ]}
-          >
-            <Text
-              style={[styles.scoreValue, { fontSize: scoreValueSize, color: APP_THEME.textDark }]}
-            >
-              ⭐ {stars}
             </Text>
           </View>
 
