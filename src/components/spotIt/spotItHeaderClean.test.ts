@@ -40,3 +40,27 @@ describe('spot-it: шапка без рекорда и звёзд (страж)',
     expect(src).toMatch(/Молодец! \+\$\{totalStars\} ⭐/);
   });
 });
+
+describe('spot-it: бейдж-буква вместо текста задания (страж, блок B)', () => {
+  const src = fs.readFileSync(path.join(__dirname, 'SpotTaskBar.tsx'), 'utf8');
+
+  it('текст «Найди картинку на» удалён из визуала (остался только в a11y-метке)', () => {
+    // Визуальный Text с фразой удалён — фраза живёт только в
+    // accessibilityLabel бейджа.
+    expect(src).toMatch(/accessibilityLabel=\{`Найди картинку на букву \$\{letter\}`\}/);
+    expect(src).not.toMatch(/Найди картинку на букву\{'\s*'\}/);
+    expect(src).not.toMatch(/styles\.task\b/);
+  });
+
+  it('бейдж: тёплый токен фона, закругление SIZES, крупная жирная буква', () => {
+    expect(src).toMatch(/backgroundColor: APP_THEME\.accentYellow/);
+    expect(src).toMatch(/borderRadius: SIZES\.radiusMd/);
+    expect(src).toMatch(/fontWeight: 'bold'/);
+    expect(src).toMatch(/isPhoneLike \? 32 : 44/);
+  });
+
+  it('токены letterHighlightWarm/sloganWarm больше не используются в бейдже', () => {
+    expect(src).not.toMatch(/letterHighlightWarm/);
+    expect(src).not.toMatch(/sloganWarm/);
+  });
+});
