@@ -166,7 +166,11 @@ export default function BubblesScreen() {
   // всё место между шапкой и краем/баннером отдаётся полю шариков.
   const bannerHeight = r.isWeb && !r.isMobilePhone ? r.s(56) : 0;
   const [measuredFieldH, setMeasuredFieldH] = useState(0);
-  const fieldH = measuredFieldH || Math.max(160, r.height - topBarH - bannerHeight);
+  // Портрет телефона: ряд задания (буква, счётчик, «Малыши») — отдельная строка
+  // под шапкой, а не поверх неё: на 320 px он налезал на «Назад», «Паузу» и «Музыку».
+  const portraitPhone = r.isMobilePhone && r.height > r.width;
+  const taskRowH = portraitPhone ? 48 : 0;
+  const fieldH = measuredFieldH || Math.max(160, r.height - topBarH - taskRowH - bannerHeight);
   const screenW = r.width;
 
   // ─── СОСТОЯНИЕ ────────────────────────────────────────
@@ -1290,6 +1294,70 @@ export default function BubblesScreen() {
 
   const handleActivate = useCallback((b: Bubble) => handlePressRef.current(b), []);
 
+  // Задание: целевая буква + счётчик раунда + кнопка «Малыши» (переключатель
+  // облегчённого режима). На портрете — строка под шапкой, на ландшафте — в шапке
+  // по центру (абсолютный слой). pointerEvents="box-none" — пустые зоны пропускают.
+  const taskRowNode = (
+    <View
+      style={
+        portraitPhone
+          ? [styles.headerTaskFlow, { height: taskRowH }]
+          : [styles.headerTask, { top: topBarPadTop, bottom: r.s(6) }]
+      }
+      pointerEvents="box-none"
+    >
+      <View
+        style={styles.headerLetterBox}
+        accessible
+        accessibilityLabel={`Целевая буква ${target}`}
+      >
+        <Text
+          style={[styles.headerLetter, { fontSize: r.s(r.isSmall ? 26 : 32) }]}
+          accessible={false}
+        >
+          {target}
+        </Text>
+      </View>
+      <ReAnimated.Text
+        style={[styles.headerCounter, { fontSize: r.s(r.isSmall ? 14 : 18) }, counterPulseStyle]}
+        accessible
+        accessibilityLabel={`Поймано ${targetHits} из ${TARGET_HITS_PER_LETTER}`}
+      >
+        ✅ {targetHits}/{TARGET_HITS_PER_LETTER}
+      </ReAnimated.Text>
+      {/* Режим «Малыши» — кнопка-переключатель. Состояние видно без чтения:
+          тёплый фон = включён. */}
+      <TouchableOpacity
+        onPress={toggleToddler}
+        style={[
+          styles.modeBadge,
+          toddler ? styles.modeBadgeActive : styles.modeBadgeIdle,
+          { height: Math.max(44, topBarBtnH) },
+        ]}
+        activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel={toddler ? 'Режим малышей включён' : 'Режим малышей выключен'}
+        accessibilityState={{ selected: toddler }}
+      >
+        <Text
+          style={[
+            styles.modeBadgeEmoji,
+            { fontSize: r.s(r.isSmall ? 13 : 15), lineHeight: r.s(r.isSmall ? 15 : 17) },
+          ]}
+          accessible={false}
+        >
+          👶
+        </Text>
+        <Text
+          style={[styles.modeBadgeLabel, { fontSize: r.s(r.isSmall ? 11 : 13) }]}
+          accessible={false}
+        >
+          Малыши
+        </Text>
+      </TouchableOpacity>
+    </View>
+  );
+
   // ─── ВЫЧИСЛЕНИЯ ДЛЯ РАЗМЕТКИ ─────────────────────────
   return (
     <ScreenBackground
@@ -1328,65 +1396,9 @@ export default function BubblesScreen() {
 
           <MusicButton />
 
-          {/* Задание — по центру шапки: целевая буква + счётчик раунда, а
-              справа от них — кнопка «Малыши» (переключатель облегчённого
-              режима). pointerEvents="none" — у ряда задания; кнопка кликается. */}
-          <View
-            style={[styles.headerTask, { top: topBarPadTop, bottom: r.s(6) }]}
-            pointerEvents="box-none"
-          >
-            <View
-              style={styles.headerLetterBox}
-              accessible
-              accessibilityLabel={`Целевая буква ${target}`}
-            >
-              <Text
-                style={[styles.headerLetter, { fontSize: r.s(r.isSmall ? 26 : 32) }]}
-                accessible={false}
-              >
-                {target}
-              </Text>
-            </View>
-            <ReAnimated.Text
-              style={[styles.headerCounter, { fontSize: r.s(r.isSmall ? 14 : 18) }, counterPulseStyle]}
-              accessible
-              accessibilityLabel={`Поймано ${targetHits} из ${TARGET_HITS_PER_LETTER}`}
-            >
-              ✅ {targetHits}/{TARGET_HITS_PER_LETTER}
-            </ReAnimated.Text>
-            {/* Режим «Малыши» — кнопка-переключатель облегчённого режима
-                (справа от целевой буквы, того же ряда). Состояние видно
-                без чтения: тёплый фон = включён. */}
-            <TouchableOpacity
-              onPress={toggleToddler}
-              style={[
-                styles.modeBadge,
-                toddler ? styles.modeBadgeActive : styles.modeBadgeIdle,
-                { height: Math.max(44, topBarBtnH) },
-              ]}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel={toddler ? 'Режим малышей включён' : 'Режим малышей выключен'}
-              accessibilityState={{ selected: toddler }}
-            >
-              <Text
-                style={[
-                  styles.modeBadgeEmoji,
-                  { fontSize: r.s(r.isSmall ? 13 : 15), lineHeight: r.s(r.isSmall ? 15 : 17) },
-                ]}
-                accessible={false}
-              >
-                👶
-              </Text>
-              <Text
-                style={[styles.modeBadgeLabel, { fontSize: r.s(r.isSmall ? 11 : 13) }]}
-                accessible={false}
-              >
-                Малыши
-              </Text>
-            </TouchableOpacity>
-          </View>
+          {!portraitPhone && taskRowNode}
         </View>
+        {portraitPhone && taskRowNode}
 
         {/* ИГРОВОЕ ПОЛЕ: тап и свайп обрабатываются одним PanResponder */}
         <View
@@ -1499,6 +1511,14 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 10,
+  },
+  // Портрет: то же задание отдельной строкой под шапкой (в потоке, не абсолютно)
+  headerTaskFlow: {
+    position: 'relative',
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',

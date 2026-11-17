@@ -77,6 +77,13 @@ describe('bubbles: кнопка «Малыши» в шапке (страж C, п
     expect(badge).toBeGreaterThan(letter);
   });
 
+  it('портрет: ряд задания — отдельная строка под шапкой (в потоке, не абсолютно), на ландшафте — в шапке', () => {
+    expect(src).toMatch(/const portraitPhone = r\.isMobilePhone && r\.height > r\.width/);
+    expect(src).toMatch(/\{!portraitPhone && taskRowNode\}/);
+    expect(src).toMatch(/\{portraitPhone && taskRowNode\}/);
+    expect(src).toMatch(/headerTaskFlow: \{\s*position: 'relative'/);
+  });
+
   it('облегчённый режим только при клике (по умолчанию — полный объём игры)', () => {
     expect(src).toMatch(/const \[toddler, setToddler\] = useState\(false\)/);
     expect(src).toMatch(/const TODDLER_KEY = '@alphabet_bubbles_toddler'/);
@@ -127,7 +134,7 @@ describe('bubbles: воздух в шапке и высота поля (стра
 
   it('резерв панели режимов убран из формулы высоты поля', () => {
     expect(src).not.toMatch(/modeBarH/);
-    expect(src).toMatch(/const fieldH = measuredFieldH \|\| Math\.max\(160, r\.height - topBarH - bannerHeight\)/);
+    expect(src).toMatch(/const fieldH = measuredFieldH \|\| Math\.max\(160, r\.height - topBarH - taskRowH - bannerHeight\)/);
     // поле — flex:1 и без потолка высоты
     expect(src).toMatch(/field: \{ flex: 1, overflow: 'hidden' \}/);
     expect(src).not.toMatch(/field[\s\S]{0,60}maxHeight/);
