@@ -973,8 +973,9 @@ export default function ZaitsevCubesScreen() {
   const word = round?.word ?? null;
   const nextEmptyIndex = round ? round.slots.findIndex((x) => x === null) : -1;
   const dragCube = drag ? round?.cubes.find((c) => c.id === drag.id) ?? null : null;
-  // Прогресс сборки: «N из M» между слотами и лотком (ребёнок не читает —
-  // число мелкое, дублируется голосом через a11y-лейбл ряда слотов)
+  // Прогресс сборки — только для a11y-лейбла ряда слотов (визуальный счётчик
+  // «N из M» удалён 2026-11-18: ребёнок 2–7 не читает мелкие числа, ход сборки
+  // и так виден по заполнению слотов; логика победы — по slots.every, не тут)
   const filledCount = round ? round.slots.filter((s) => s !== null).length : 0;
   const totalSlots = round?.slots.length ?? 0;
 
@@ -1121,24 +1122,6 @@ export default function ZaitsevCubesScreen() {
                     />
                   ))}
                 </View>
-
-                {/* Прогресс «N из M»: сколько складов ещё поставить (без вертикальных
-                    отступов — на SE 568×320 раскладка занимает контейнер целиком) */}
-                {round && totalSlots > 0 && (
-                  <Text
-                    style={[
-                      styles.progress,
-                      {
-                        fontSize: r.s(r.isSmall ? 12 : 14),
-                        // Фиксированная высота строки: SE — card 100 + slots 44 +
-                        // строка 16 + tray 123 = 267 из 267 доступных (ровно)
-                        lineHeight: r.s(r.isSmall ? 16 : 19),
-                      },
-                    ]}
-                  >
-                    {filledCount} из {totalSlots}
-                  </Text>
-                )}
 
                 {/* Лоток: 1–3 ряда, кубики «накиданы» со стабильным сдвигом;
                     при победе (лоток пуст) плавно растворяется */}
@@ -1416,16 +1399,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     minHeight: 44,
-  },
-
-  progress: {
-    color: APP_THEME.textSecondary,
-    fontWeight: '600',
-    textAlign: 'center',
-    marginVertical: 0,
-    // Высота строки задаётся инлайн рядом с fontSize (масштабируется r.s):
-    // на SE 568×320 и телефонах раскладка занимает контейнер целиком,
-    // «плавающая» высота Text дала бы клип нижнего паддинга лотка
   },
 
   trayWrap: {
