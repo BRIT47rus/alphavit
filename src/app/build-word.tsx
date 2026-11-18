@@ -995,7 +995,7 @@ export default function BuildWordScreen() {
 
   // ─── Приоритет «контент — первый» (образец build-sentence layout-v2) ──
   // Группа «карточка → слоты → слоги» — один контейнер (блок C layout-v2):
-  // зазоры фиксированные (groupGap), вертикальная позиция по роли
+  // зазоры фиксированные (gapCardSlots/gapSlotsTray), вертикальная позиция по роли
   // (getScreenRole/getGroupLayout — общий хелпер utils/groupLayout):
   // портреты — flex-start (прижата к шапке), десктоп/ландшафты — center.
   // justifyContent НЕ зависит от состояния (idle/победа) — группа не «прыгает».
@@ -1156,7 +1156,7 @@ export default function BuildWordScreen() {
         </View>
 
         {/* Группа «карточка → слоты → слоги» (образец build-sentence layout-v2,
-            блоки C+D): один flex-контейнер; зазоры фиксированные (groupGap ≤
+            блоки C+D): один flex-контейнер; зазоры фиксированные (gapCardSlots/
             SIZES.paddingSm) — компактный кластер; вертикальная позиция по роли
             (getGroupLayout): портреты телефона/планшета — flex-start (прижата
             к шапке), десктоп и ландшафты — center. justifyContent НЕ зависит
@@ -1251,7 +1251,7 @@ export default function BuildWordScreen() {
 
           {/* Слоты и лоток слогов — только в игре: на победе карточка уже показывает
               собранное слово, а пустой лоток (все слоги использованы) вместе со слотами
-              съедал ~160 px высоты. Зазор над каждым рядом — groupGap (компактный
+              съедал ~160 px высоты. Зазоры рядов — gapCardSlots/gapSlotsTray
               кластер «карточка → слоты → слоги», образец build-sentence). */}
           {!celebrating && (
             <>
@@ -1420,7 +1420,7 @@ const styles = StyleSheet.create({
   },
 
   // Группа «карточка → слоты → слоги» (образец build-sentence layout-v2):
-  // один flex-контейнер; зазоры — marginTop groupGap у рядов; позиция по роли.
+  // один flex-контейнер; зазоры — marginTop gapCardSlots/gapSlotsTray у рядов; позиция по роли.
   gameGroup: {
     flex: 1,
     alignItems: 'center',

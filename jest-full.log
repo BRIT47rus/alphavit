@@ -1,0 +1,418 @@
+PASS src/components/buildWord/wordWinBurst.test.tsx (7.37 s)
+PASS src/data/buildWordImages.test.ts (8.325 s)
+PASS src/utils/syllableAudio.test.ts (9.143 s)
+PASS src/data/snakeEvents.test.ts (5.977 s)
+PASS src/utils/drawLetterProgress.sim.test.ts (15.487 s)
+PASS src/components/buildWord/wordCardFit.test.tsx (16.492 s)
+PASS src/components/buildSentence/layout.test.ts (5.535 s)
+PASS src/components/buildWord/wordWinDisco.test.tsx (7.371 s)
+PASS src/components/snake/LetterEatBurst.test.tsx (5.72 s)
+PASS src/components/orientation/OrientationHint.test.ts
+  тЧП Console
+
+    console.error
+      An update to OrientationHint inside a test was not wrapped in act(...).
+      
+      When testing, code that causes React state updates should be wrapped into act(...):
+      
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+      12 |   if (next === phase) return;
+      13 |   phase = next;
+    > 14 |   listeners.forEach((listener) => listener());
+         |                                   ^
+      15 | }
+      16 |
+      17 | export function getStreakPhase(): StreakPhase {
+
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at forceStoreRerender (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:5432:24)
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:5417:11
+      at listener (src/utils/streakGate.ts:14:35)
+          at Set.forEach (<anonymous>)
+      at forEach (src/utils/streakGate.ts:14:13)
+      at Object.<anonymous> (src/components/orientation/OrientationHint.test.ts:72:19)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+
+    console.error
+      An update to OrientationHint inside a test was not wrapped in act(...).
+      
+      When testing, code that causes React state updates should be wrapped into act(...):
+      
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+      12 |   if (next === phase) return;
+      13 |   phase = next;
+    > 14 |   listeners.forEach((listener) => listener());
+         |                                   ^
+      15 | }
+      16 |
+      17 | export function getStreakPhase(): StreakPhase {
+
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at forceStoreRerender (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:5432:24)
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:5417:11
+      at listener (src/utils/streakGate.ts:14:35)
+          at Set.forEach (<anonymous>)
+      at forEach (src/utils/streakGate.ts:14:13)
+      at Object.<anonymous> (src/components/orientation/OrientationHint.test.ts:83:19)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+
+    console.error
+      An update to OrientationHint inside a test was not wrapped in act(...).
+      
+      When testing, code that causes React state updates should be wrapped into act(...):
+      
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+      12 |   if (next === phase) return;
+      13 |   phase = next;
+    > 14 |   listeners.forEach((listener) => listener());
+         |                                   ^
+      15 | }
+      16 |
+      17 | export function getStreakPhase(): StreakPhase {
+
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at forceStoreRerender (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:5432:24)
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:5417:11
+      at listener (src/utils/streakGate.ts:14:35)
+          at Set.forEach (<anonymous>)
+      at forEach (src/utils/streakGate.ts:14:13)
+      at Object.<anonymous> (src/components/orientation/OrientationHint.test.ts:83:19)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+
+    console.error
+      An update to OrientationHint inside a test was not wrapped in act(...).
+      
+      When testing, code that causes React state updates should be wrapped into act(...):
+      
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+      12 |   if (next === phase) return;
+      13 |   phase = next;
+    > 14 |   listeners.forEach((listener) => listener());
+         |                                   ^
+      15 | }
+      16 |
+      17 | export function getStreakPhase(): StreakPhase {
+
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at forceStoreRerender (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:5432:24)
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:5417:11
+      at listener (src/utils/streakGate.ts:14:35)
+          at Set.forEach (<anonymous>)
+      at forEach (src/utils/streakGate.ts:14:13)
+      at Object.<anonymous> (src/components/orientation/OrientationHint.test.ts:92:21)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+
+    console.error
+      An update to OrientationHint inside a test was not wrapped in act(...).
+      
+      When testing, code that causes React state updates should be wrapped into act(...):
+      
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+      12 |   if (next === phase) return;
+      13 |   phase = next;
+    > 14 |   listeners.forEach((listener) => listener());
+         |                                   ^
+      15 | }
+      16 |
+      17 | export function getStreakPhase(): StreakPhase {
+
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at forceStoreRerender (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:5432:24)
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:5417:11
+      at listener (src/utils/streakGate.ts:14:35)
+          at Set.forEach (<anonymous>)
+      at forEach (src/utils/streakGate.ts:14:13)
+      at Object.<anonymous> (src/components/orientation/OrientationHint.test.ts:92:21)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+
+    console.error
+      An update to OrientationHint inside a test was not wrapped in act(...).
+      
+      When testing, code that causes React state updates should be wrapped into act(...):
+      
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+      12 |   if (next === phase) return;
+      13 |   phase = next;
+    > 14 |   listeners.forEach((listener) => listener());
+         |                                   ^
+      15 | }
+      16 |
+      17 | export function getStreakPhase(): StreakPhase {
+
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at forceStoreRerender (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:5432:24)
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:5417:11
+      at listener (src/utils/streakGate.ts:14:35)
+          at Set.forEach (<anonymous>)
+      at forEach (src/utils/streakGate.ts:14:13)
+      at Object.<anonymous> (src/components/orientation/OrientationHint.test.ts:92:21)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+
+    console.error
+      An update to OrientationHint inside a test was not wrapped in act(...).
+      
+      When testing, code that causes React state updates should be wrapped into act(...):
+      
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+      12 |   if (next === phase) return;
+      13 |   phase = next;
+    > 14 |   listeners.forEach((listener) => listener());
+         |                                   ^
+      15 | }
+      16 |
+      17 | export function getStreakPhase(): StreakPhase {
+
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at forceStoreRerender (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:5432:24)
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:5417:11
+      at listener (src/utils/streakGate.ts:14:35)
+          at Set.forEach (<anonymous>)
+      at forEach (src/utils/streakGate.ts:14:13)
+      at Object.<anonymous> (src/components/orientation/OrientationHint.test.ts:106:19)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+
+    console.error
+      An update to OrientationHint inside a test was not wrapped in act(...).
+      
+      When testing, code that causes React state updates should be wrapped into act(...):
+      
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+      12 |   if (next === phase) return;
+      13 |   phase = next;
+    > 14 |   listeners.forEach((listener) => listener());
+         |                                   ^
+      15 | }
+      16 |
+      17 | export function getStreakPhase(): StreakPhase {
+
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at forceStoreRerender (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:5432:24)
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:5417:11
+      at listener (src/utils/streakGate.ts:14:35)
+          at Set.forEach (<anonymous>)
+      at forEach (src/utils/streakGate.ts:14:13)
+      at Object.<anonymous> (src/components/orientation/OrientationHint.test.ts:106:19)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+
+    console.error
+      An update to OrientationHint inside a test was not wrapped in act(...).
+      
+      When testing, code that causes React state updates should be wrapped into act(...):
+      
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+      12 |   if (next === phase) return;
+      13 |   phase = next;
+    > 14 |   listeners.forEach((listener) => listener());
+         |                                   ^
+      15 | }
+      16 |
+      17 | export function getStreakPhase(): StreakPhase {
+
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at forceStoreRerender (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:5432:24)
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:5417:11
+      at listener (src/utils/streakGate.ts:14:35)
+          at Set.forEach (<anonymous>)
+      at forEach (src/utils/streakGate.ts:14:13)
+      at Object.<anonymous> (src/components/orientation/OrientationHint.test.ts:106:19)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+
+    console.error
+      An update to OrientationHint inside a test was not wrapped in act(...).
+      
+      When testing, code that causes React state updates should be wrapped into act(...):
+      
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+      12 |   if (next === phase) return;
+      13 |   phase = next;
+    > 14 |   listeners.forEach((listener) => listener());
+         |                                   ^
+      15 | }
+      16 |
+      17 | export function getStreakPhase(): StreakPhase {
+
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at forceStoreRerender (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:5432:24)
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:5417:11
+      at listener (src/utils/streakGate.ts:14:35)
+          at Set.forEach (<anonymous>)
+      at forEach (src/utils/streakGate.ts:14:13)
+      at Object.<anonymous> (src/components/orientation/OrientationHint.test.ts:106:19)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+
+PASS src/utils/verseAudio.test.ts (6.033 s)
+PASS src/utils/studyColors.test.ts (7.784 s)
+PASS src/utils/mediaPreloader.test.ts (25.357 s)
+PASS src/utils/letterAudio.test.ts (8.644 s)
+PASS src/components/audio/voiceKeysCoverage.test.ts (5.17 s)
+PASS src/data/snakeMechanics.test.ts
+PASS src/data/buildSentences.test.ts
+PASS src/data/snakeV4.test.ts
+PASS src/utils/snakeHeader.test.ts
+PASS src/utils/drawLetterGeometry.test.ts
+PASS src/utils/voiceSequence.test.ts (31.811 s)
+PASS src/components/trace/traceLetterClean.test.ts
+PASS src/components/drawLetter/drawLetterHeaderClean.test.ts
+PASS src/utils/videoPosters.test.ts
+PASS src/utils/snakeChase.test.ts
+PASS src/data/buildWordVideos.test.ts
+PASS src/data/snakeWeather.test.ts
+PASS src/components/common/discoBackdrop.test.tsx
+PASS src/components/snake/snakeHeaderClean.test.ts
+PASS src/utils/spotItLayout.test.ts
+PASS src/data/buildWords.test.ts
+PASS src/components/study/studyHeaderClean.test.ts
+PASS src/components/missingLetter/missingLetterHeaderClean.test.ts
+PASS src/utils/snakeLayout.test.ts
+PASS src/components/buildSentence/buildSentenceHeaderClean.test.ts
+PASS src/components/spotIt/spotItHeaderClean.test.ts
+PASS src/utils/storage.test.ts
+PASS src/utils/kidAlert.test.ts
+PASS src/components/game/gameHeaderClean.test.ts
+PASS src/components/trophies/trophiesHeaderClean.test.ts
+PASS src/utils/snakeBurstEmoji.test.ts
+PASS src/utils/gameGrid.test.ts
+PASS src/components/zaitsev/zaitsevDisco.test.ts
+PASS src/utils/responsive.test.ts
+PASS src/components/bubbles/bubblesHeaderClean.test.ts
+PASS src/components/buildWord/buildWordHeaderClean.test.ts
+PASS src/components/buildWord/wordCardMedal.test.ts
+PASS src/data/letterPianoData.test.ts
+PASS src/utils/cloudSave.test.ts
+  тЧП Console
+
+    console.log
+      [Cloud] ╨Ы╨╛╨║╨░╨╗╤М╨╜╤Л╨╣ ╤Б╨▒╤А╨╛╤Б ╨╜╨╛╨▓╨╡╨╡ ╨╛╨▒╨╗╨░╨║╨░ тАФ ╤Б╨╜╨╕╨╝╨╛╨║ ╨╜╨╡ ╨┐╤А╨╕╨╝╨╡╨╜╤П╨╡╨╝
+
+      at Object.log (src/utils/cloudSave.ts:136:15)
+
+PASS src/components/zaitsev/zaitsevHeaderClean.test.ts
+PASS src/utils/spotItCelebration.test.ts
+PASS src/components/parents/parentsHeaderClean.test.ts
+PASS src/utils/theme.test.ts
+
+Test Suites: 53 passed, 53 total
+Tests:       484 passed, 484 total
+Snapshots:   0 total
+Time:        49.454 s
+Ran all test suites.

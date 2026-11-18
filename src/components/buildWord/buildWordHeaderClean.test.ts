@@ -115,10 +115,17 @@ describe('шапка build-word чистая (волна v3)', () => {
     expect(screenSrc).toMatch(/import \{ getScreenRole, getGroupLayout \} from '\.\.\/utils\/groupLayout'/);
     expect(screenSrc).toMatch(/styles\.gameGroup/);
     expect(screenSrc).toMatch(/\{ justifyContent: groupLayout\.justifyContent, paddingTop: groupLayout\.paddingTop \}/);
-    // зазоры группы фиксированные (портрет телефона — s(2), остальные — paddingSm)
-    expect(screenSrc).toMatch(/const groupGap = portraitPhone \? r\.s\(2\) : SIZES\.paddingSm/);
-    expect(screenSrc).toMatch(/\{ marginTop: groupGap, minHeight: slotH \}/);
-    expect(screenSrc).toMatch(/marginTop: groupGap/);
+    // зазоры группы (волна spacing 2026-11-18): две щели — карточка↔слоты и
+    // слоты↔слоги; ландшафт телефона аккуратный +2, портрет телефона с «вплотную»
+    // s(2) вырос до s(12)/s(8) — просил владелец («отступы побольше»)
+    expect(screenSrc).toMatch(
+      /const gapCardSlots = portraitPhone \? r\.s\(12\) : tabletPortrait \? r\.s\(16\) : landscapePhone \? r\.s\(10\) : r\.s\(14\)/,
+    );
+    expect(screenSrc).toMatch(
+      /const gapSlotsTray = portraitPhone \? r\.s\(8\) : tabletPortrait \? r\.s\(12\) : landscapePhone \? r\.s\(10\) : r\.s\(12\)/,
+    );
+    expect(screenSrc).toMatch(/\{ marginTop: gapCardSlots, minHeight: slotH \}/);
+    expect(screenSrc).toMatch(/marginTop: gapSlotsTray/);
     // карточка от РЕАЛЬНЫХ ширин — вылет невозможен по построению (урок 650f833)
     expect(screenSrc).toMatch(/const cardMaxW = Math\.min\(r\.width, r\.contentMaxWidth\) - winRowPadH \* 2/);
     expect(screenSrc).toMatch(/Math\.floor\(\(cardMaxW - wordCardChromeW - 8\) \/ winEmojiScale\)/);
@@ -137,9 +144,9 @@ describe('шапка build-word чистая (волна v3)', () => {
     // Картинка — герой портрета: кап ×2 прежнего r.s(110), высота без /1.15
     expect(screenSrc).toMatch(/portraitScope \? r\.s\(220\) : r\.s\(r\.isSmall \? 72 : r\.isTablet \? 150 : 110\)/);
     expect(screenSrc).toMatch(/portraitScope \? emojiAvailH : Math\.floor\(emojiAvailH \/ 1\.15\)/);
-    // Бюджет точен: minHeight ряда слогов учтён (trayMinH)
+    // Бюджет точен: minHeight ряда слогов учтён (trayMinH); обе щели группы
     expect(screenSrc).toMatch(/const trayMinH = buttonH \* trayRows \+ r\.s\(10\)/);
-    expect(screenSrc).toMatch(/const slotsWordsH = slotH \+ trayMinH \+ groupGap \* 2 \+ trayBottomPad/);
+    expect(screenSrc).toMatch(/const slotsWordsH = slotH \+ trayMinH \+ gapCardSlots \+ gapSlotsTray \+ trayBottomPad/);
     // Слоты/кнопки лотка на портрете телефона не крупнее карточки, тап-зоны ≥ 44
     expect(screenSrc).toMatch(/portraitPhone \? 96 : 130\)/);
     expect(screenSrc).toMatch(/portraitPhone \? 96 : 120\)/);

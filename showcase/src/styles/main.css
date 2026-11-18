@@ -671,7 +671,7 @@ a:hover { color: var(--text-primary); }
 .modal__overlay {
   position: absolute;
   inset: 0;
-  background: rgba(40, 24, 12, 0.55);
+  background: rgba(40, 24, 12, 0.7);
 }
 .modal__dialog {
   position: relative;
@@ -997,6 +997,9 @@ a:hover { color: var(--text-primary); }
     aspect-ratio: 320 / 100;
     min-height: 100px;
   }
+}
+@media (min-width: 768px) {
+  .ad-slot { margin: 64px auto; }
 }
 .ad-disclaimer {
   display: block;
