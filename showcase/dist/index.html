@@ -7,7 +7,7 @@
   <meta name="description" content="Буквоша — детские развивающие игры для детей 2–7 лет: азбука, слоги, слова и предложения. Базовые игры бесплатно в браузере, без скачивания и регистрации.">
   <meta name="keywords" content="детские развивающие игры, игра учим буквы, азбука для детей играть онлайн, игры для дошкольников, обучение чтению, азбука для малышей">
   <link rel="canonical" href="https://bukvosha.example/">
-  <meta name="theme-color" content="#fff8f0">
+  <meta name="theme-color" content="#a8d8ff">
 
   <!-- Open Graph -->
   <meta property="og:title" content="Буквоша — детские развивающие игры для обучения чтению">
@@ -61,7 +61,20 @@
   <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Перейти к содержимому</a>
+  <div class="decor" aria-hidden="true">
+  <span class="decor__item decor--cloud-1"></span>
+  <span class="decor__item decor--cloud-2"></span>
+  <span class="decor__item decor--sun"></span>
+  <span class="decor__item decor--stars-1"></span>
+  <span class="decor__item decor--stars-2"></span>
+  <span class="decor__item decor--rainbow"></span>
+  <span class="decor__bubble decor--bubble-1"></span>
+  <span class="decor__bubble decor--bubble-2"></span>
+  <span class="decor__bubble decor--bubble-3"></span>
+</div>
+
+
+<a class="skip-link" href="#main">Перейти к содержимому</a>
 <header class="site-header">
   <div class="site-header__inner">
     <a class="site-header__brand" href="/" aria-label="Буквоша — на главную">
@@ -101,6 +114,7 @@
 
   <main id="main">
     <div class="page">
+      <div class="page-panel hero-panel">
       <h1 class="hero-title">
         <span class="logo-word logo-word--hero"><span class="logo-letter" style="color: var(--letter-б)">Б</span><span class="logo-letter" style="color: var(--letter-у)">у</span><span class="logo-letter" style="color: var(--letter-к)">к</span><span class="logo-letter" style="color: var(--letter-в)">в</span><span class="logo-letter" style="color: var(--letter-о)">о</span><span class="logo-letter" style="color: var(--letter-ш)">ш</span><span class="logo-letter" style="color: var(--letter-а)">а</span></span>
         — детские развивающие игры для обучения чтению и счёту
@@ -125,6 +139,7 @@
           </p>
         </div>
       </details>
+      </div>
 
       <!-- ─── Карточки игр ─── -->
       <section id="games" aria-labelledby="games-title">
@@ -132,38 +147,49 @@
         <div class="game-grid">
           <article class="game-card game-card--bukvosha">
             <span class="badge badge--play game-card__badge">Играть</span>
-            <img class="game-card__logo" src="/img/logo-360.webp" width="96" height="96"
-              alt="Логотип игры «Буквоша» — улыбающийся персонаж-буквоед">
-            <h3 class="game-card__title">Буквоша</h3>
-            <p class="game-card__text">
-              Игра-азбука для детей 2–7 лет: 15 мини-игр про буквы, слоги, слова
-              и предложения. Учим алфавит, читаем первые слова — от «А» до «Я».
-            </p>
+            <a class="game-card__link" href="/bukvosha/" aria-labelledby="card-title-bukvosha card-label-bukvosha"><span class="visually-hidden" id="card-label-bukvosha">— подробнее и играть</span></a>
+
+            <div class="game-card__head">
+              <img class="game-card__logo" src="/img/logo-360.webp" width="96" height="96"
+                alt="Логотип игры «Буквоша» — улыбающийся персонаж-буквоед">
+              <div>
+                <h3 class="game-card__title" id="card-title-bukvosha">Буквоша</h3>
+                <p class="game-card__text">
+                  Игра-азбука для детей 2–7 лет: 15 мини-игр про буквы, слоги, слова
+                  и предложения. Учим алфавит, читаем первые слова — от «А» до «Я».
+                </p>
+                <span class="game-card__cta">Подробнее и играть →</span>
+              </div>
+            </div>
 
             <section class="slider" aria-label="Скриншоты игры Буквоша">
               <div class="slider__track">
-                <img src="/img/screens/bukvosha/01.webp" alt="Экран игры Буквоша: главное меню с крупными карточками игр" width="1200" height="750" fetchpriority="high">
-                <img src="/img/screens/bukvosha/02.webp" alt="Экран игры Буквоша: мини-игра «Найди букву»" width="1200" height="750" loading="lazy">
-                <img src="/img/screens/bukvosha/03.webp" alt="Экран игры Буквоша: мини-игра «Собери слово» из слогов под картинкой" width="1200" height="750" loading="lazy">
+                <img src="/img/screens/bukvosha/01-missing-letter.webp" alt="Экран игры Буквоша: «Буква потерялась» с заданием про ракету" width="1200" height="750" fetchpriority="high">
+                <img src="/img/screens/bukvosha/02-mosaic.webp" alt="Экран игры Буквоша: мозаика — перетащи кусочек на место" width="1200" height="750" loading="lazy">
+                <img src="/img/screens/bukvosha/03-match3.webp" alt="Экран игры Буквоша: «3 в ряд» — поле с карточками игрушек" width="1200" height="750" loading="lazy">
+                <img src="/img/screens/bukvosha/04-zaitsev.webp" alt="Экран игры Буквоша: «Кубики Зайцева» — собери слово из складов" width="1200" height="750" loading="lazy">
               </div>
               <button class="slider__btn slider__btn--prev" type="button" aria-label="Предыдущий скриншот">‹</button>
               <button class="slider__btn slider__btn--next" type="button" aria-label="Следующий скриншот">›</button>
-              <div class="slider__dots" aria-hidden="true"><span class="is-active"></span><span></span><span></span></div>
+              <div class="slider__dots" aria-hidden="true"><span class="is-active"></span><span></span><span></span><span></span></div>
             </section>
-
-            <a class="game-card__cta" href="/bukvosha/">Подробнее и играть →</a>
           </article>
 
           <article class="game-card game-card--cifry">
             <span class="badge badge--soon game-card__badge">Скоро</span>
-            <span class="game-card__emoji" aria-hidden="true">🐱</span>
-            <h3 class="game-card__title">Цифры</h3>
-            <p class="game-card__text">
-              Игра для обучения счёту: цифры и количество, счёт до 10 и 20,
-              сравнение чисел. Готовится к выходу — узнайте о запуске первым.
-            </p>
-            <!-- Без JS — обычная ссылка на /cifry/; с JS клик открывает модалку (main.js). -->
-            <a class="game-card__cta" href="/cifry/" data-modal-open aria-haspopup="dialog">Узнать о запуске →</a>
+            <a class="game-card__link" href="/cifry/" data-modal-open aria-haspopup="dialog" aria-labelledby="card-title-cifry card-label-cifry"><span class="visually-hidden" id="card-label-cifry">— узнать о запуске</span></a>
+            <div class="game-card__head">
+              <img class="game-card__logo" src="/img/logos/cifry-cloud.webp" width="96" height="96" alt="">
+              <div>
+                <h3 class="game-card__title" id="card-title-cifry">Цифры</h3>
+                <p class="game-card__text">
+                  Игра для обучения счёту: цифры и количество, счёт до 10 и 20,
+                  сравнение чисел. Готовится к выходу — узнайте о запуске первым.
+                </p>
+                <span class="game-card__cta">Узнать о запуске →</span>
+              </div>
+            </div>
+            <img class="game-card__poster" src="/img/cifry/magik.webp" width="512" height="512" loading="lazy" alt="Игра «Цифры» — скоро">
           </article>
         </div>
       </section>

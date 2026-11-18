@@ -7,7 +7,7 @@
   <meta name="description" content="Подписка «Буквоша+»: без рекламы и все игры с уровнями. Базовые игры остаются бесплатными. Оплата на сайте; в приложении RuStore подписки нет.">
   <meta name="keywords" content="подписка буквоша, игры для детей без рекламы, подписка детские игры, азбука для детей подписка">
   <link rel="canonical" href="https://bukvosha.example/subscription/">
-  <meta name="theme-color" content="#fff8f0">
+  <meta name="theme-color" content="#a8d8ff">
 
   <!-- Open Graph -->
   <meta property="og:title" content="Подписка Буквоша+ — без рекламы и все игры">
@@ -81,7 +81,20 @@
   <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Перейти к содержимому</a>
+  <div class="decor" aria-hidden="true">
+  <span class="decor__item decor--cloud-1"></span>
+  <span class="decor__item decor--cloud-2"></span>
+  <span class="decor__item decor--sun"></span>
+  <span class="decor__item decor--stars-1"></span>
+  <span class="decor__item decor--stars-2"></span>
+  <span class="decor__item decor--rainbow"></span>
+  <span class="decor__bubble decor--bubble-1"></span>
+  <span class="decor__bubble decor--bubble-2"></span>
+  <span class="decor__bubble decor--bubble-3"></span>
+</div>
+
+
+<a class="skip-link" href="#main">Перейти к содержимому</a>
 <header class="site-header">
   <div class="site-header__inner">
     <a class="site-header__brand" href="/" aria-label="Буквоша — на главную">
@@ -121,6 +134,7 @@
 
   <main id="main">
     <div class="page page--narrow">
+      <div class="page-panel hero-panel">
       <h1>Подписка Буквоша+ — без рекламы и все игры</h1>
 
       <p class="lead">
@@ -129,6 +143,7 @@
         через ЮKassa, чек приходит на почту. Подписка не обязательна: все базовые
         игры доступны бесплатно.
       </p>
+      </div>
 
       <section class="price-box" aria-labelledby="price-title">
         <h2 id="price-title" class="visually-hidden">Цена</h2>
@@ -204,10 +219,12 @@
         </div>
       </section>
 
+      <div class="page-panel">
       <p>
         Смотрите также: <a href="/bukvosha/">игра «Буквоша»</a>,
         <a href="/about/">о проекте</a>, <a href="/#games">все игры</a>.
       </p>
+      </div>
     </div>
   </main>
 

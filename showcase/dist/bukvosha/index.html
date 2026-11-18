@@ -7,7 +7,7 @@
   <meta name="description" content="Игра-азбука «Буквоша»: 15 мини-игр про буквы, слоги и слова для детей 2–7 лет. Базовые игры бесплатны, запускаются в браузере без скачивания и регистрации.">
   <meta name="keywords" content="игра азбука, учим буквы игра, азбука для детей 2-7 лет, игра алфавит онлайн, обучение чтению игра, кубики зайцева">
   <link rel="canonical" href="https://bukvosha.example/bukvosha/">
-  <meta name="theme-color" content="#fff8f0">
+  <meta name="theme-color" content="#a8d8ff">
 
   <!-- Open Graph -->
   <meta property="og:title" content="Буквоша — игра-азбука для детей 2–7 лет">
@@ -45,7 +45,7 @@
     "inLanguage": "ru",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "RUB" },
     "url": "https://bukvosha.example/bukvosha/",
-    "screenshot": "https://bukvosha.example/img/screens/bukvosha/01.webp",
+    "screenshot": "https://bukvosha.example/img/screens/bukvosha/01-missing-letter.webp",
     "image": "https://bukvosha.example/img/og-cover.jpg",
     "gamePlatform": "Web browser",
     "playMode": "SinglePlayer",
@@ -56,7 +56,20 @@
   <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Перейти к содержимому</a>
+  <div class="decor" aria-hidden="true">
+  <span class="decor__item decor--cloud-1"></span>
+  <span class="decor__item decor--cloud-2"></span>
+  <span class="decor__item decor--sun"></span>
+  <span class="decor__item decor--stars-1"></span>
+  <span class="decor__item decor--stars-2"></span>
+  <span class="decor__item decor--rainbow"></span>
+  <span class="decor__bubble decor--bubble-1"></span>
+  <span class="decor__bubble decor--bubble-2"></span>
+  <span class="decor__bubble decor--bubble-3"></span>
+</div>
+
+
+<a class="skip-link" href="#main">Перейти к содержимому</a>
 <header class="site-header">
   <div class="site-header__inner">
     <a class="site-header__brand" href="/" aria-label="Буквоша — на главную">
@@ -96,6 +109,7 @@
 
   <main id="main">
     <div class="page page--narrow">
+      <div class="page-panel hero-panel">
       <h1>Буквоша — игра-азбука для детей 2–7 лет</h1>
 
       <p class="lead">
@@ -116,21 +130,21 @@
           <a class="btn btn--outline" href="/subscription/">Подписка — без рекламы и все игры</a>
         </p>
       </div>
+      </div>
 
       <!-- ─── Скриншоты (слайдер) ─── -->
       <section aria-labelledby="screens">
         <h2 id="screens">Скриншоты из игры</h2>
         <section class="slider" aria-label="Скриншоты из игры Буквоша">
           <div class="slider__track">
-            <img src="/img/screens/bukvosha/01.webp" alt="Главное меню игры Буквоша: крупные карточки с мини-играми" width="1200" height="750">
-            <img src="/img/screens/bukvosha/02.webp" alt="Мини-игра «Найди букву»: ребёнок выбирает букву среди соседей" width="1200" height="750" loading="lazy">
-            <img src="/img/screens/bukvosha/03.webp" alt="Мини-игра «Собери слово»: слоги выкладываются под картинкой" width="1200" height="750" loading="lazy">
-            <img src="/img/screens/bukvosha/04.webp" alt="Экран «Алфавит»: карточка буквы с картинкой и подписью" width="1200" height="750" loading="lazy">
-            <img src="/img/screens/bukvosha/05.webp" alt="Мини-игра «Буква потерялась»: нужно угадать пропущенную букву" width="1200" height="750" loading="lazy">
+            <img src="/img/screens/bukvosha/01-missing-letter.webp" alt="Мини-игра «Буква потерялась»: угадай пропущенную букву в слове РАКЕТА" width="1200" height="750">
+            <img src="/img/screens/bukvosha/02-mosaic.webp" alt="Мини-игра «Мозаика»: ребёнок перетаскивает кусочки на место" width="1200" height="750" loading="lazy">
+            <img src="/img/screens/bukvosha/03-match3.webp" alt="Мини-игра «3 в ряд»: собираем три одинаковые игрушки" width="1200" height="750" loading="lazy">
+            <img src="/img/screens/bukvosha/04-zaitsev.webp" alt="Мини-игра «Кубики Зайцева»: собираем слово из складов под картинкой" width="1200" height="750" loading="lazy">
           </div>
           <button class="slider__btn slider__btn--prev" type="button" aria-label="Предыдущий скриншот">‹</button>
           <button class="slider__btn slider__btn--next" type="button" aria-label="Следующий скриншот">›</button>
-          <div class="slider__dots" aria-hidden="true"><span class="is-active"></span><span></span><span></span><span></span><span></span></div>
+          <div class="slider__dots" aria-hidden="true"><span class="is-active"></span><span></span><span></span><span></span></div>
         </section>
       </section>
 
@@ -276,13 +290,21 @@
         <div class="game-grid">
           <article class="game-card game-card--cifry">
             <span class="badge badge--soon game-card__badge">Скоро</span>
-            <span class="game-card__emoji" aria-hidden="true">🐱</span>
-            <h3 class="game-card__title">Цифры</h3>
-            <p class="game-card__text">Счёт до 10 и 20, сравнение чисел. Игра в разработке.</p>
-            <a class="game-card__cta" href="/cifry/">Узнать о запуске →</a>
+            <a class="game-card__link" href="/cifry/" aria-labelledby="card-title-cifry card-label-cifry"><span class="visually-hidden" id="card-label-cifry">— перейти на страницу игры</span></a>
+            <div class="game-card__head">
+              <img class="game-card__logo" src="/img/logos/cifry-cloud.webp" width="120" height="120" alt="">
+              <div>
+                <h3 class="game-card__title" id="card-title-cifry">Цифры</h3>
+                <p class="game-card__text">Счёт до 10 и 20, сравнение чисел. Игра в разработке.</p>
+                <span class="game-card__cta">Узнать о запуске →</span>
+              </div>
+            </div>
+            <img class="game-card__poster" src="/img/cifry/magik.webp" width="512" height="512" loading="lazy" alt="Игра «Цифры» — скоро">
           </article>
         </div>
+        <div class="page-panel">
         <p>О команде и проекте — на странице <a href="/about/">«О разработчике»</a>.</p>
+        </div>
       </section>
     </div>
   </main>
