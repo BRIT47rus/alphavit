@@ -7,6 +7,7 @@ import Confetti from '../components/study/Confetti';
 import CelebrateIcon from '../components/CelebrateIcon';
 import CardView from '../components/memory/CardView';
 import Mascot, { type MascotPose } from '../components/Mascot';
+import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
@@ -101,13 +102,35 @@ export default function MemoryScreen() {
   const topBarBtnH = r.s(r.isSmall ? 44 : 52);
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
 
+  // ─── Заглушка РСЯ внизу (волна memory-rsy, 2026-11-18) ───
+  // Портрет телефона + планшеты в портрете. Ландшафт (телефона и планшета)
+  // и десктоп исключены: там высота на пределе, а маскот и сетка заняли
+  // место в волнах R4/2026-11-16. Полоса — sibling снизу, не overlay; место
+  // занято всегда: при подключении реального SDK контент не прыгнет.
+  //
+  // «Планшет» на вебе нельзя брать из `r.isTablet` (там deviceType всегда
+  // 'web'), поэтому — по геометрии окна, как в missing-letter/match3.
+  const portraitPhone = r.isMobilePhone && r.height > r.width;
+  const tabletViewport =
+    r.isTablet || (r.isWeb && Math.min(r.width, r.height) > 600 && r.width < 1400);
+  const tabletPortrait = tabletViewport && r.height > r.width;
+  const rsyShown = portraitPhone || tabletPortrait;
+  // Размеры блока: телефон — 320×50, планшет — 728×90 (а если окно уже
+  // 728 — 468×60).
+  const rsySize = tabletPortrait
+    ? r.width >= 728
+      ? { width: 728, height: 90 }
+      : { width: 468, height: 60 }
+    : { width: Math.min(320, r.width), height: 50 };
+  const rsyAreaH = rsyShown ? rsySize.height + r.s(8) : 0;
+
   // Кнопки шапки по центру (2026-11-16): режим 🍉/АБВ + «Заново» — по образцу
   // match3 (иконки, тап-зона ≥ 44 px); правая панель удалена, место — сетке
   const headerBtnSize = Math.max(44, r.s(isPhone ? 44 : 48));
   const headerIconSize = r.s(isPhone ? 20 : 24);
 
   const availW = r.width - paddingH * 2;
-  const availH = r.height - topBarH - r.s(8);
+  const availH = r.height - topBarH - r.s(8) - rsyAreaH;
 
   // Gap между карточками увеличен, чтобы сетка «дышала» (задача 5.5);
   // на телефонах — компактнее, чтобы карточки не съёжились
@@ -743,12 +766,30 @@ export default function MemoryScreen() {
           </Animated.View>
         )}
 
+        {/* Заглушка РСЯ (волна memory-rsy, 2026-11-18): портрет телефона +
+            планшеты в портрете. Полоса — sibling снизу, не overlay: mainArea
+            выше занимает screenH − topBarH − rsyAreaH и на баннер не наезжает
+            (availH сетки уже вычёл rsyAreaH). Место занято всегда — при
+            подключении реального SDK контент не прыгнет. AdBanner на этом
+            экране нет вовсе (компонент в memory не импортируется), дублей
+            не бывает. */}
+        {rsyShown && (
+          <View style={[styles.rsyArea, { height: rsyAreaH, paddingBottom: r.s(8) }]}>
+            <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+          </View>
+        )}
+
         {/* Конфетти при полной победе (4.5) — переиспользуем study-компонент */}
         {allDone && <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />}
 
         {/* Маскот снизу-справа (R4, 2026-11-16): idle в покое, happy на паре,
-            win на полной победе. pointerEvents="none" — тапы проходят мимо */}
-        <View pointerEvents="none" style={[styles.mascot, { right: paddingH, bottom: r.s(8) }]}>
+            win на полной победе. pointerEvents="none" — тапы проходят мимо.
+            На портрете с полосой РСЯ маскот поднят выше bannerArea, чтобы
+            не перекрывать заглушку */}
+        <View
+          pointerEvents="none"
+          style={[styles.mascot, { right: paddingH, bottom: rsyShown ? rsyAreaH + r.s(8) : r.s(8) }]}
+        >
           <Mascot
             pose={allDone ? 'win' : mascotPose}
             size={mascotSize}
@@ -876,6 +917,13 @@ const styles = StyleSheet.create({
 
   // sidePanel/pairsCircle/statRow/restartButton/modeButton/modeLabel убраны
   // (2026-11-16): панели удалены, режим и «Заново» — кнопки headerBtn в шапке
+
+  // Полоса заглушки РСЯ (волна memory-rsy, 2026-11-18): портрет телефона +
+  // планшеты в портрете. Высота — из rsyAreaH (высота блока + s(8)).
+  rsyArea: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
   gridArea: {
     flex: 1,
