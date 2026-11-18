@@ -1,8 +1,20 @@
 // ─── Кнопка игры с пружинной анимацией и визуальным состоянием ──
 // Перенос из src/app/index.tsx: чисто пропсовый компонент + свои стили
 // (styles.button/buttonEmoji/buttonText/lockBadge/recordBadge ушли вместе с ним).
-import React, { useCallback } from 'react';
-import Reanimated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
+// Locked-карточка (2026-11-18): вместо «замка» (🔒-бейдж + серое затенение
+// + приглушение 0.65/0.5) — иконка видео по центру на белой круглой подложке
+// с лёгким пульсом и тёплое затенение APP_THEME.lockedCardWarm: ощущение
+// «посмотри видео — откроется», а не «закрыто». onPress/модалка не менялись.
+import React, { useCallback, useEffect } from 'react';
+import Reanimated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withRepeat,
+  withTiming,
+  cancelAnimation,
+  Easing,
+} from 'react-native-reanimated';
 import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
@@ -10,8 +22,9 @@ import { APP_THEME } from '../../utils/theme';
 import { SIZES, textShadowStyle } from '../../utils/sharedStyles';
 import { playSfx } from '../../utils/sounds';
 import { useIdleBreathScale } from '../../hooks/useIdlePulse';
-import { STAR_UNLOCK_COST } from '../../utils/premium';
 import { GAME_HINTS, type GameEntry } from '../../data/menuGames';
+import { UI_ICONS, UI_ICONS_AVAILABLE } from '../../utils/uiIcons';
+import { pickPrimary } from '../../utils/pickVariant';
 
 export function GameButton({
   game,
@@ -54,6 +67,36 @@ export function GameButton({
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
+
+  // ─── Пульс иконки видео на locked-карточке (2026-11-18) ──
+  // Намёк «нажми»: scale 1↔1.04, цикл 1200 мс, с возвратом (boomerang).
+  // reduceMotion — статичная иконка (без пульса); isLocked=false — тоже.
+  const videoPulse = useSharedValue(1);
+  useEffect(() => {
+    if (!isLocked || reduceMotion) {
+      cancelAnimation(videoPulse);
+      videoPulse.value = 1;
+      return;
+    }
+    videoPulse.value = withRepeat(
+      withTiming(1.04, { duration: 1200, easing: Easing.inOut(Easing.ease) }),
+      -1,
+      true,
+    );
+    return () => {
+      cancelAnimation(videoPulse);
+    };
+  }, [isLocked, reduceMotion, videoPulse]);
+  const videoPulseStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: videoPulse.value }],
+  }));
+
+  // Размеры иконки видео: 0.30 от меньшей стороны карточки (диапазон 0.28–0.34
+  // задачи); на мелких карточках (плитки горизонтальной ленты 112×56, малые
+  // экраны — аналог isSmall) — 0.24. Подложка — 1.6 × иконки.
+  const videoMinSide = Math.min(width, height);
+  const videoIconSize = Math.round(videoMinSide * (videoMinSide < 100 ? 0.24 : 0.3));
+  const videoBadgeSize = Math.round(videoIconSize * 1.6);
 
   // ─── Idle-«дыхание» (сигнал нажимаемости) ────────────
   // Отдельный RN-Animated-слой СНАРУЖИ пружинного нажатия (Reanimated);
@@ -118,7 +161,6 @@ export function GameButton({
               width,
               height,
               borderRadius,
-              opacity: isLocked ? 0.65 : 1,
             },
           ]}
           onPress={handlePress}
@@ -126,12 +168,21 @@ export function GameButton({
           onPressOut={handlePressOut}
           activeOpacity={0.8}
           accessibilityRole="button"
+          // Locked-карточка не «закрыта» — она открывает PremiumLockModal
+          // (звёзды или видео): формулировка согласована с кнопкой видео
+          // модалки («Посмотреть видео и открыть игру „X“…»).
           accessibilityLabel={
             isLocked
-              ? `${game.title}, закрыта, нужно ${STAR_UNLOCK_COST} звёзд`
+              ? `Посмотреть видео, чтобы открыть игру «${game.title}»`
               : game.title
           }
-          accessibilityHint={GAME_HINTS[game.id] ?? ''}
+          accessibilityHint={
+            isLocked
+              ? 'Откроется окно с выбором: звёзды или видео'
+              : (GAME_HINTS[game.id] ?? '')
+          }
+          // Явно не disabled: тап по карточке открывает модалку разблокировки.
+          accessibilityState={{ disabled: false }}
         >
           {game.logo ? (
             <>
@@ -145,7 +196,6 @@ export function GameButton({
                   width,
                   height,
                   borderRadius,
-                  opacity: isLocked ? 0.5 : 1,
                 }}
                 contentFit="cover"
                 placeholder={APP_THEME.surfaceMuted}
@@ -153,18 +203,56 @@ export function GameButton({
                 transition={reduceMotion ? 0 : 200}
                 priority="high"
               />
-              {/* Затемняющий оверлей для заблокированных игр */}
+              {/* Locked-карточка (2026-11-18): не «закрыто», а «посмотри видео —
+                  откроется». Лёгкое тёплое затенение (APP_THEME.lockedCardWarm,
+                  не серый) + иконка видео по центру на белой круглой подложке
+                  с лёгким пульсом. Декоративный слой — вне a11y-дерева:
+                  фокус одна карточка с её accessibilityLabel. */}
               {isLocked && (
                 <View
                   pointerEvents="none"
+                  accessible={false}
+                  aria-hidden
                   style={[
                     StyleSheet.absoluteFill,
                     {
-                      backgroundColor: 'rgba(0,0,0,0.3)',
                       borderRadius,
+                      overflow: 'hidden',
+                      alignItems: 'center',
+                      justifyContent: 'center',
                     },
                   ]}
-                />
+                >
+                  <View
+                    style={[
+                      StyleSheet.absoluteFill,
+                      { backgroundColor: APP_THEME.lockedCardWarm },
+                    ]}
+                  />
+                  <Reanimated.View
+                    style={[
+                      styles.videoBadge,
+                      videoPulseStyle,
+                      { width: videoBadgeSize, height: videoBadgeSize },
+                    ]}
+                  >
+                    {UI_ICONS_AVAILABLE.ad ? (
+                      <Image
+                        source={pickPrimary(UI_ICONS.ad)}
+                        style={{ width: videoIconSize, height: videoIconSize }}
+                        contentFit="contain"
+                        placeholder={APP_THEME.surfaceMuted}
+                        transition={200}
+                        priority="high"
+                        accessibilityIgnoresInvertColors
+                      />
+                    ) : (
+                      /* Фолбэк: иконки нет — эмодзи 🎬 (UI_ICONS.ad всегда доступен,
+                         ветка страховочная) */
+                      <Text style={{ fontSize: videoIconSize }}>🎬</Text>
+                    )}
+                  </Reanimated.View>
+                </View>
               )}
               {/* Скрим под подписью: затемнение к низу — текст читается на любой картинке */}
               <LinearGradient
@@ -187,14 +275,13 @@ export function GameButton({
                   styles.buttonText,
                   textShadowStyle(0, 1, 3, APP_THEME.overlayDeep),
                   {
+                    // Подпись слева внизу, отступы не трогаем (крупный шрифт ребёнку)
                     position: 'absolute',
                     left: SIZES.paddingSm,
                     right: SIZES.paddingSm,
                     bottom: Math.round(height * 0.06),
                     fontSize: textSize,
-                    // Подпись слева внизу, отступы не трогаем (крупный шрифт ребёнку)
                     textAlign: 'left',
-                    opacity: isLocked ? 0.5 : 1,
                   },
                 ]}
               >
@@ -203,18 +290,56 @@ export function GameButton({
             </>
           ) : (
             <>
-              {/* Затемняющий оверлей для заблокированных игр */}
+              {/* Locked-карточка (2026-11-18): не «закрыто», а «посмотри видео —
+                  откроется». Лёгкое тёплое затенение (APP_THEME.lockedCardWarm,
+                  не серый) + иконка видео по центру на белой круглой подложке
+                  с лёгким пульсом. Декоративный слой — вне a11y-дерева:
+                  фокус одна карточка с её accessibilityLabel. */}
               {isLocked && (
                 <View
                   pointerEvents="none"
+                  accessible={false}
+                  aria-hidden
                   style={[
                     StyleSheet.absoluteFill,
                     {
-                      backgroundColor: 'rgba(0,0,0,0.3)',
                       borderRadius,
+                      overflow: 'hidden',
+                      alignItems: 'center',
+                      justifyContent: 'center',
                     },
                   ]}
-                />
+                >
+                  <View
+                    style={[
+                      StyleSheet.absoluteFill,
+                      { backgroundColor: APP_THEME.lockedCardWarm },
+                    ]}
+                  />
+                  <Reanimated.View
+                    style={[
+                      styles.videoBadge,
+                      videoPulseStyle,
+                      { width: videoBadgeSize, height: videoBadgeSize },
+                    ]}
+                  >
+                    {UI_ICONS_AVAILABLE.ad ? (
+                      <Image
+                        source={pickPrimary(UI_ICONS.ad)}
+                        style={{ width: videoIconSize, height: videoIconSize }}
+                        contentFit="contain"
+                        placeholder={APP_THEME.surfaceMuted}
+                        transition={200}
+                        priority="high"
+                        accessibilityIgnoresInvertColors
+                      />
+                    ) : (
+                      /* Фолбэк: иконки нет — эмодзи 🎬 (UI_ICONS.ad всегда доступен,
+                         ветка страховочная) */
+                      <Text style={{ fontSize: videoIconSize }}>🎬</Text>
+                    )}
+                  </Reanimated.View>
+                </View>
               )}
 
               {/* Иконка: эмодзи-фолбэк (логотипа нет) */}
@@ -223,7 +348,6 @@ export function GameButton({
                   styles.buttonEmoji,
                   {
                     fontSize: emojiSize,
-                    opacity: isLocked ? 0.5 : 1,
                   },
                 ]}
               >
@@ -239,7 +363,6 @@ export function GameButton({
                     marginTop: 'auto',
                     paddingHorizontal: SIZES.paddingSm,
                     textAlign: 'left',
-                    opacity: isLocked ? 0.5 : 1,
                   },
                 ]}
               >
@@ -248,12 +371,9 @@ export function GameButton({
             </>
           )}
 
-          {/* Бейдж: замок + цена для заблокированных, рекорд для открытых */}
-          {isLocked ? (
-            <View style={styles.lockBadge}>
-              <Text style={styles.lockBadgeText}>🔒 {STAR_UNLOCK_COST}⭐</Text>
-            </View>
-          ) : bestScore > 0 ? (
+          {/* Бейдж рекорда — только для открытых игр (замка больше нет:
+              locked-карточку размечает иконка видео по центру, 2026-11-18) */}
+          {!isLocked && bestScore > 0 ? (
             <View style={styles.recordBadge}>
               <Text style={styles.recordBadgeText}>🏅 {bestScore}</Text>
             </View>
@@ -279,20 +399,16 @@ const styles = StyleSheet.create({
     color: APP_THEME.surface,
     textAlign: 'left',
   },
-  lockBadge: {
-    position: 'absolute',
-    top: 6,
-    right: 6,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: SIZES.radiusSm,
-  },
-  lockBadgeText: {
-    // Замок ×1.3 от прежних 10 px (1.5): ребёнок видит замок сразу
-    fontSize: 13,
-    fontWeight: 'bold',
-    color: APP_THEME.surface,
+  // Круглая подложка иконки видео (locked-карточки, 2026-11-18): белая
+  // (surface, opacity 0.85), radiusRound (круг), shadowMd — иконка читается
+  // на любом логотипе. Размеры (width/height) и пульс — инлайн/Reanimated.
+  videoBadge: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: APP_THEME.surface,
+    opacity: 0.85,
+    borderRadius: SIZES.radiusRound,
+    ...SIZES.shadowMd,
   },
   recordBadge: {
     position: 'absolute',
