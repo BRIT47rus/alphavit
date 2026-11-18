@@ -82,6 +82,7 @@ const FLY_W = 110; // размер «летящего» бейджа
 const FLY_H = 56;
 const GOLD_EVERY = 5; // каждое 5-е предложение — золотое (+2 зв.)
 const LEVEL_UP_WINS = 5; // первые 5 побед — по 2 слова, дальше — по 3
+const TASK_EVERY = 4; // «Собери предложение» — на 1-м раунде и каждом 4-м (владелец 2026-11-18)
 
 /**
  * DEV-предупреждение: записи для {kind}/{key} нет (a11y-паттерн memory/snake/
@@ -169,6 +170,11 @@ export default function BuildSentenceScreen() {
   const levelUpAnnouncedRef = useRef(false);
   const recentIdsRef = useRef<string[]>([]);
   const flyingRef = useRef(false);
+  /** Номер раунда сессии: вход = 1-й; «Собери предложение» — 1-й и каждый 4-й. */
+  const dealNumberRef = useRef(1);
+  /** Интро какого sentenceId уже сыграно — гасит повторные запуски фокус-эффекта
+   *  (StrictMode/вернувшийся фокус/пере-рендер). */
+  const introPlayedRef = useRef<string | null>(null);
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const buttonRefs = useRef<Record<number, View | null>>({});
   const slotRefs = useRef<Record<number, TouchableOpacityRef | null>>({});
@@ -280,6 +286,8 @@ export default function BuildSentenceScreen() {
       wrongStreakRef.current = 0;
       hadErrorRef.current = false;
       flyingRef.current = false;
+      dealNumberRef.current += 1;
+      introPlayedRef.current = null;
 
       const fresh = makeRound(next);
       roundRef.current = fresh;
@@ -344,36 +352,53 @@ export default function BuildSentenceScreen() {
     }, [dealSentence, pickNext, resetIdleTimer, clearAll]),
   );
 
-  // Задание в начале раунда — записью (actions/soberipredlozhenie): текст фразы
-  // не подсказываем — его можно услышать по карточке.
-  // ТЗ владельца 2026-11-18: «озвучка предложения проигрывается при входе» —
-  // сразу после задания играет sentences/<id>.mp3 (та же запись, что на победе;
-  // дважды за раунд — это осознанное решение, убрать с победы можно отдельной
-  // правкой по запросу). Если ребёнок уже начал собирать (тап быстрее голоса)
-  // — при входе НЕ договариваем: слово в слоте уже озвучено, фраза догонит
-  // на победе.
-  useEffect(() => {
-    schedule(() => {
-      // prefetch-монтирование (web, догрев из меню) — старт молча; настоящий
-      // вход монтирует экран заново, задание звучит как раньше.
+  // Задание и фраза раунда — на ФОКУСЕ экрана (useFocusEffect, а не mount-эффект):
+  // prefetch-монтаж (web, правило 16) НЕ фокусится и молчит; дубль
+  // «Собери предложение» при входе (задание игралось из prefetch-инстанса и
+  // ещё раз с реального экрана) воспроизводился live 2026-11-18 и лечится
+  // именно этим переносом. Гейт hasUserGesture остаётся страховкой (правило 16).
+  //
+  // Политика озвучки (владелец 2026-11-18):
+  //  - «Собери предложение» — на 1-м раунде сессии и каждом 4-м (4-м, 8-м…);
+  //    в остальные раунды — только сама фраза (запись sentences/<id>.mp3);
+  //  - интро играет ровно ОДИН раз на раунд (introPlayedRef гасит повторный
+  //    запуск эффекта — StrictMode/вернувшийся фокус/смену deps);
+  //  - если ребёнок уже начал собирать (тап быстрее голоса) — не договариваем:
+  //    слово в слоте уже озвучено, фраза догонит на победе.
+  useFocusEffect(
+    useCallback(() => {
+      if (introPlayedRef.current === sentenceId) return;
+      introPlayedRef.current = sentenceId;
       if (!hasUserGesture()) return;
+      const taskRound = dealNumberRef.current === 1 || dealNumberRef.current % TASK_EVERY === 0;
+      const playPhrase = () => {
+        Speech.stop();
+        stopActionSound();
+        void playSentenceSound(sentenceId).then((ok) => {
+          if (!ok) reportMissingVoice('sentence', sentenceId);
+        });
+      };
       Speech.stop();
       stopActionSound();
-      void playActionSound('soberipredlozhenie').then((played) => {
-        if (!played) reportMissingVoice('action', 'soberipredlozhenie');
-        const taskDur = ACTION_DURATIONS_MS['soberipredlozhenie'] ?? 1200;
+      if (taskRound) {
+        void playActionSound('soberipredlozhenie').then((played) => {
+          if (!played) reportMissingVoice('action', 'soberipredlozhenie');
+          const taskDur = ACTION_DURATIONS_MS['soberipredlozhenie'] ?? 1200;
+          schedule(() => {
+            if (celebratingRef.current) return;
+            if (roundRef.current.placed.some((p) => p !== null)) return;
+            playPhrase();
+          }, taskDur + 250);
+        });
+      } else {
         schedule(() => {
           if (celebratingRef.current) return;
           if (roundRef.current.placed.some((p) => p !== null)) return;
-          Speech.stop();
-          stopActionSound();
-          void playSentenceSound(sentenceId).then((ok) => {
-            if (!ok) reportMissingVoice('sentence', sentenceId);
-          });
-        }, taskDur + 250);
-      });
-    }, 300);
-  }, [sentenceId, schedule]);
+          playPhrase();
+        }, 300);
+      }
+    }, [sentenceId, schedule]),
+  );
 
   /** Поставить слово в слот (общее для верного тапа и авто-подсказки) */
   const placeWord = useCallback(
@@ -783,17 +808,24 @@ export default function BuildSentenceScreen() {
     ),
   );
 
-  // Видео-петля (волна 2026-11-18): на месте эмодзи, высота — как у эмодзи,
-  // ширина — под горизонтальный кадр (клипы ~16:9), но не шире карточки.
-  // contentFit="contain" — кадр вписывается без обрезки при любом аспекте.
+  // Видео-петля (волна 2026-11-18): на месте эмодзи, владелец просил блок
+  // в 2–2.5× больше эмодзи-версии — высота 2.2× emojiSize, ограничена местом
+  // карточки (с резервом под фразу на победе — AnimatedWord под видео).
+  // Ширина — под горизонтальный кадр (~16:9), но не шире экрана: на портрете
+  // упирается в ширину карточки, в ландшафте — в высоту. contentFit="contain"
+  // — кадр вписывается без обрезки при любом аспекте.
   const hasVideo = hasSentenceVideo(sentenceId);
   const sentenceVideo = hasVideo ? SENTENCE_VIDEOS[sentenceId] : undefined;
-  const videoH = emojiSize;
+  const cardFont = r.s(r.isSmall ? 15 : r.isTablet ? 24 : 20);
+  const winWordReserveH = Math.round(cardFont * 1.4); // AnimatedWord фразы на победе
+  const videoH = Math.max(
+    44,
+    Math.min(Math.round(emojiSize * 2.2), emojiAvailH - winWordReserveH),
+  );
   const videoW = Math.min(
     Math.max(Math.round(videoH * 1.6), 140),
     Math.max(140, availW - 44), // 44 — паддинги и рамка карточки
   );
-  const cardFont = r.s(r.isSmall ? 15 : r.isTablet ? 24 : 20);
   const mascotSize = r.s(r.isSmall ? 40 : 56);
   const mascotBottom = (r.isSmall ? 16 : 24) + buttonH + bannerHeight;
   const sideBtnMinWidth = r.s(r.isTablet || r.isWeb ? 150 : 112);
