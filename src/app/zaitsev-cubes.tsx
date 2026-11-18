@@ -1102,7 +1102,7 @@ export default function ZaitsevCubesScreen() {
                   onPress={handleWordPress}
                   accessibilityRole="button"
                   accessibilityLabel={`Слово ${word.text}. Нажми, чтобы услышать ещё раз`}
-                  style={[styles.card, golden && { borderWidth: 3 }]}
+                  style={[styles.card, { marginBottom: r.s(12) }, golden && { borderWidth: 3 }]}
                 >
                   <Image
                     source={word.image}
@@ -1150,10 +1150,19 @@ export default function ZaitsevCubesScreen() {
                   )}
                 </TouchableOpacity>
 
+                {/* Разделители: группа «слоты + кубики» центрируется в остатке
+                    высоты под карточкой. Раньше space-between у content
+                    растягивал оба зазора поровну: на планшетном портрете
+                    768×1024 слоты висели в 278 px от карточки и в 283 px от
+                    лотка («раскладка дышит»). Теперь слоты вплотную к лотку
+                    (s(8)) и по центру остатка — на мобильном портрете позиции
+                    слотов/кубиков почти не изменились (293→291/430→351). */}
+                <View style={styles.spacer} />
+
                 {/* Слоты: ряд пустых ячеек по числу слогов; цвет = тип склада */}
                 <View
                   ref={slotsRowRef}
-                  style={[styles.slotsRow, { gap: layout.gap }]}
+                  style={[styles.slotsRow, { gap: layout.gap, marginBottom: layout.gap }]}
                   accessibilityLabel={`Собрано ${filledCount} из ${totalSlots} слогов`}
                 >
                   {round.slots.map((p, i) => (
@@ -1258,6 +1267,10 @@ export default function ZaitsevCubesScreen() {
                     ))}
                   </View>
                 </Reanimated.View>
+
+                {/* Нижний разделитель: пара (слоты + лоток) центрируется
+                    в остатке высоты между карточкой и низом контента */}
+                <View style={styles.spacer} />
               </View>
             )}
 
@@ -1442,8 +1455,16 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     width: '100%',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    // Группа «слоты + лоток» центрируется в остатке высоты под карточкой
+    // (разделители styles.spacer). space-between растягивал зазоры поровну:
+    // слоты висели далеко и от карточки, и от лотка (768×1024: 278/283 px).
+    // Здесь карточка прижата к шапке (позиция на мобильном портрете не менялась).
   },
+
+  // Разделитель центрирования группы «слоты + лоток» (см. content). Кап 160:
+  // на очень высоких вьюпортах группа тянется к карточке, а не уплывает
+  // в центр экрана целиком — «дышащий» воздух остаётся внизу, под лотком.
+  spacer: { flex: 1, maxHeight: 160 },
 
   card: {
     alignItems: 'center',
