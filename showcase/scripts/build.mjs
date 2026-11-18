@@ -50,6 +50,9 @@ const PAGES = [
 
 const HEADER = read(path.join(SRC, 'partials', 'header.html'));
 const FOOTER = read(path.join(SRC, 'partials', 'footer.html'));
+/* Фоновый декор (градиент игры + облачка/солнце/звёзды/радуга/пузырьки,
+   aria-hidden, pointer-events: none) — на все страницы перед шапкой. */
+const DECOR = read(path.join(SRC, 'partials', 'decor.html'));
 
 /* Пункт меню текущей страницы получает aria-current (только внутри шапки). */
 const markCurrent = (block, url) =>
@@ -66,8 +69,8 @@ for (const page of PAGES) {
   // Класс .js ставим до первого кадра: иначе шапка перестраивается после загрузки (CLS)
   html = html.replace('</head>', `  <script>document.documentElement.classList.add('js')</script>\n</head>`);
 
-  // Общие блоки: шапка (с текущим пунктом) и подвал
-  html = html.replace('<!--HEADER-->', markCurrent(HEADER, page.url));
+  // Общие блоки: фоновый декор, шапка (с текущим пунктом) и подвал
+  html = html.replace('<!--HEADER-->', markCurrent(DECOR + '\n\n' + HEADER, page.url));
   html = html.replace('<!--FOOTER-->', FOOTER);
 
   // Плейсхолдер домена → реальный SITE_URL
