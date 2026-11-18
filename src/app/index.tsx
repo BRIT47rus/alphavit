@@ -28,6 +28,7 @@ import { Image } from 'expo-image';
 import { showRewardedAd } from '../utils/ads';
 import { showKidAlert } from '../utils/kidAlert';
 import { isGameUnlocked } from '../utils/premium';
+import { checkSubscription } from '../utils/subscription';
 import { playActionSound, stopActionSound } from '../utils/sounds';
 import { getActionAudioDuration } from '../utils/actionAudio';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -664,6 +665,8 @@ export default function HomeScreen() {
         gameExit.value = 0; // возврат не из игры — без анимации
       }
       refreshAll();
+      // Возврат с сайта/из фона: статус подписки обновится; троттлинг 5 мин внутри
+      void checkSubscription();
       setScreenFocused(true);
       // Уход с экрана (в т.ч. push по плану) во время голоса — гасим план и голос
       return () => {
