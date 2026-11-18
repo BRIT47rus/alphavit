@@ -64,6 +64,10 @@ type SyllableButtonProps = {
   celebrating: boolean;
   /** Слог летит в слот — кнопка приглушена и заблокирована */
   dimmed: boolean;
+  /** Горизонтальный паддинг кнопки (дефолт 22 — «пухлые» кнопки; портрет
+   *  телефона передаёт компактный r.s(12), чтобы ряд слогов влезал в ширину
+   *  экрана и не переносился под РСЯ-полосу, волна 2026-11-18). */
+  padH?: number;
   reduceMotion: boolean;
   onPress: () => void;
   onLongPress: () => void;
@@ -83,6 +87,7 @@ function SyllableButton({
   hintId,
   celebrating,
   dimmed,
+  padH = 22,
   reduceMotion,
   onPress,
   onLongPress,
@@ -185,7 +190,7 @@ function SyllableButton({
             marginHorizontal: margin,
             // Кнопка по содержимому: «МА» уже, чем «МАШ» (крупнее — 1.5)
             minWidth: 72,
-            paddingHorizontal: 22,
+            paddingHorizontal: padH,
             borderRadius: radius,
             // Использованная — бледная подложка (2.1), текст гасится анимацией
             backgroundColor: syl.used ? hexToRgba(color, 0.35) : color,

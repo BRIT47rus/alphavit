@@ -929,7 +929,36 @@ export default function BuildWordScreen() {
     : { width: Math.min(320, r.width), height: 50 };
   const rsyAreaH = rsyShown ? rsySize.height + r.s(8) : 0;
 
-  const buttonFont = Math.floor(portraitPhone ? Math.min(buttonH * 0.52, 44) : buttonH * 0.52);
+      // ─── Лоток слогов: ширина ряда по построению ─────────────
+      // Хром кнопки слога: trayPadH×2 + рамка 3×2 (SyllableButton); на портрете
+      // паддинг компактный r.s(12) (дефолт 22) — вместе с шрифтом-капом даёт
+      // однорядный лоток на 320 px даже для 4-сложных (Е|ДИ|НО|РОГ).
+      const trayPadH = portraitPhone ? r.s(12) : 22;
+      const trayChromeW = trayPadH * 2 + 6;
+      const trayRowW = r.width;
+      // Шрифт слогов: кап из условия «ряд гарантированно влезает» (0.95em/буква —
+      // запас над live-метриками жирного кириллического текста, максимум 0.894
+      // у Roboto/Android; canvas-замер всех 89 слов пула, 2026-11-18). Высота
+      // тап-зоны (buttonH) не меняется — ужимается только шрифт.
+      const trayFontFit = Math.max(
+        18,
+        Math.floor(
+          (trayRowW - slotGap * 2 * totalSlots - trayChromeW * totalSlots) /
+            (0.95 * word.syllables.reduce((n, s) => n + s.text.length, 0)),
+        ),
+      );
+      const buttonFont = Math.floor(
+        Math.min(buttonH * 0.52, 44, trayFontFit),
+      );
+      // Оценка ширины ряда и числа рядов (страховка на сверхузких окнах, где
+      // шрифт упёрся в минимум 18): недо-резерв накрыл бы лоток РСЯ-полосой,
+      // пере-резерв лишь ужимает карточку — наезд невозможен по построению.
+      const trayNeedW =
+        word.syllables.reduce(
+          (sum, s) => sum + trayChromeW + buttonFont * 0.95 * s.text.length,
+          0,
+        ) + slotGap * 2 * totalSlots;
+      const trayRows = Math.max(1, Math.ceil(trayNeedW / trayRowW));
   const slotRadius = r.isSmall ? SIZES.radiusSm : SIZES.radiusLg;
   const buttonRadius = slotRadius;
 
@@ -966,9 +995,10 @@ export default function BuildWordScreen() {
   // Нижний воздух лотка слогов: на портрете ужат до s(2) — лоток сидит у
   // РСЯ-полосы, тап-зоны слогов (buttonH ≥ 56) не уменьшены.
   const trayBottomPad = portraitPhone ? r.s(2) : r.s(16);
-  // Слоты + слоги + зазоры группы — игровой штат (худший случай бюджета
-  // карточки; на победе слоты/слоги исчезают, места только больше).
-  const slotsWordsH = slotH + buttonH + groupGap * 2 + trayBottomPad;
+  // Слоты + слоги (с резервом на перенос ряда на сверхузких окнах) + зазоры
+  // группы — игровой штат (худший случай бюджета карточки; на победе слоты/
+  // слоги исчезают, места только больше).
+  const slotsWordsH = slotH + buttonH * trayRows + groupGap * 2 + trayBottomPad;
   // Резерв РСЯ-полосы (портрет телефона) вычтен из бюджета карточки —
   // по образцу build-sentence (этап C, 2026-11-18): контент не прыгнет при SDK.
   const cardSpaceH = r.height - topBarH - slotsWordsH - rsyAreaH;
@@ -1198,15 +1228,17 @@ export default function BuildWordScreen() {
                 ))}
               </View>
 
-              {/* Доступные слоги */}
+              {/* Доступные слоги. flexWrap — страховка на сверхузких окнах
+                  (шрифт-кап trayFontFit гарантирует один ряд на ≥ 320 px);
+                  minHeight по оценке рядов — бюджет карточки совпадает с фактом. */}
               <View
                 style={[
                   styles.syllablesRow,
-                  portraitPhone && { flexWrap: 'wrap' },
+                  { flexWrap: 'wrap' },
                   {
                     marginTop: groupGap,
                     paddingBottom: trayBottomPad,
-                    minHeight: buttonH + r.s(10),
+                    minHeight: buttonH * trayRows + r.s(10),
                   },
                 ]}
               >
@@ -1220,6 +1252,7 @@ export default function BuildWordScreen() {
                     radius={buttonRadius}
                     margin={slotGap}
                     font={buttonFont}
+                    padH={trayPadH}
                     wrong={wrong}
                     hintId={hintSyllableId}
                     celebrating={celebrating}
