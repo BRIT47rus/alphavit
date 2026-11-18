@@ -39,6 +39,13 @@ const STARTUP_MEDIA_LIMIT_MS = 8000;
 
 /** Пакет маршрута (mp3 слов/слогов игры) — потолок ожидания оверлея. */
 const ROUTE_MEDIA_LIMIT_MS = 6000;
+/** Потолок гейта по маршрутам, где обычных 6 с мало. «Собери предложение»
+ * греет 23 mp4-петли (~4.3 МБ суммарно) — на медленной сети 6 с не хватает;
+ * если и 15 с не хватило, гейт снимается, недогруженное видео доигрывает
+ * в фоне (fallback-эмодзи на карточке — только пока файл не приехал). */
+const ROUTE_MEDIA_LIMITS_MS: Record<string, number> = {
+  'build-sentence': 15000,
+};
 
 /** Прогресс стартового минимума — в статичный splash веб-сборки (DOM до
  * монтирования React). На native статичного splash нет — там прогресс не
@@ -217,7 +224,7 @@ export default function RootLayout() {
     let alive = true;
     setGateRoute(route);
     setGateProgress(null);
-    void preloadRouteCapped(route, ROUTE_MEDIA_LIMIT_MS, (done, total) => {
+    void preloadRouteCapped(route, ROUTE_MEDIA_LIMITS_MS[route] ?? ROUTE_MEDIA_LIMIT_MS, (done, total) => {
       if (alive) setGateProgress({ done, total });
     }).then(
       () => {

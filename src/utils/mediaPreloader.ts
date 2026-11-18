@@ -1,10 +1,11 @@
-import { warmVoiceAssets } from './audioEngine';
-import { preloadMenuImages, preloadImageAssets, preloadVideoPosters } from './imagePrefetch';
+import { warmVoiceAssets, type WarmAssetSource } from './audioEngine';
+import { preloadMenuImages, preloadImageAssets, preloadVideoPosters, preloadVideoAssets } from './imagePrefetch';
 import { prewarmFirstTrack } from './musicPlayer';
 import { reportError } from './errors';
 
 import {
   ROUTE_WARM_SETS,
+  ROUTE_VIDEO_WARM,
   defaultStudyImageModules,
   defaultWordSources,
   letterSources,
@@ -126,23 +127,31 @@ const routeJobs = new Map<string, Promise<PreloadResult>>();
 /** Маршруты, чей пакет УЖЕ догружен (failed = 0) — оверлей на них не показываем. */
 const routeSettled = new Set<string>();
 
-async function runWarmSets(sets: WarmSet[], onProgress?: PreloadProgress): Promise<PreloadResult> {
+/** Голосовые наборы маршрута + видео-петли (ROUTE_VIDEO_WARM) — одним счётчиком
+ * прогресса: mp3 качаются через warmVoiceAssets, mp4 — через preloadVideoAssets
+ * (Asset.fromModule + downloadAsync, см. imagePrefetch). */
+async function runRouteWarm(
+  sets: WarmSet[],
+  videoSources: WarmAssetSource[],
+  onProgress?: PreloadProgress,
+): Promise<PreloadResult> {
   const started = Date.now();
-  const total = sets.reduce((n, set) => n + set.sources.length, 0);
+  const total = sets.reduce((n, set) => n + set.sources.length, 0) + videoSources.length;
   let done = 0;
   let loaded = 0;
   let failed = 0;
 
-  await Promise.all(
-    sets.map((set) =>
-      warmVoiceAssets(set.channel, set.sources, (ok) => {
-        if (ok) loaded++;
-        else failed++;
-        done++;
-        onProgress?.(done, total);
-      }),
-    ),
-  );
+  const step = (ok: boolean) => {
+    if (ok) loaded++;
+    else failed++;
+    done++;
+    onProgress?.(done, total);
+  };
+
+  await Promise.all([
+    ...sets.map((set) => warmVoiceAssets(set.channel, set.sources, step)),
+    preloadVideoAssets(videoSources, step),
+  ]);
   return { loaded, failed, total, ms: Date.now() - started };
 }
 
@@ -155,12 +164,13 @@ export function preloadRouteBlocking(route: string, onProgress?: PreloadProgress
   const cached = routeJobs.get(route);
   if (cached) return cached;
 
-  const sets = ROUTE_WARM_SETS[route];
-  if (!sets || sets.length === 0) {
+  const sets = ROUTE_WARM_SETS[route] ?? [];
+  const videoSources = ROUTE_VIDEO_WARM[route] ?? [];
+  if (sets.length === 0 && videoSources.length === 0) {
     return Promise.resolve({ loaded: 0, failed: 0, total: 0, ms: 0 });
   }
 
-  const job = runWarmSets(sets, onProgress).then((res) => {
+  const job = runRouteWarm(sets, videoSources, onProgress).then((res) => {
     if (res.failed > 0) {
       // Недогружено: кэш промиса сбрасывается, следующий вход перезагрузит
       // (и снова под гейтом, пока не доедет).

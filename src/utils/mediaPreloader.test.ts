@@ -1,6 +1,6 @@
 import { preloadRouteBlocking, preloadRouteCapped, isRoutePreloaded, hasRouteWarmSet, preloadStartup } from './mediaPreloader';
 import { warmVoiceAssets } from './audioEngine';
-import { preloadMenuImages } from './imagePrefetch';
+import { preloadMenuImages, preloadVideoAssets } from './imagePrefetch';
 import { prewarmFirstTrack } from './musicPlayer';
 import { reportError } from './errors';
 
@@ -18,6 +18,11 @@ jest.mock('./imagePrefetch', () => ({
   }),
   preloadVideoPosters: jest.fn(async () => {}),
   preloadImageAssets: jest.fn(async () => {}),
+  preloadVideoAssets: jest.fn(
+    async (_modules: readonly unknown[], onOne?: (ok: boolean) => void) => {
+      for (let i = 0; i < _modules.length; i++) onOne?.(true);
+    },
+  ),
 }));
 
 jest.mock('./musicPlayer', () => ({
@@ -34,6 +39,7 @@ const warmedCalls = () => (warmVoiceAssets as jest.Mock).mock.calls.length;
 describe('mediaPreloader — блокирующие гейты маршрутов', () => {
   beforeEach(() => {
     (warmVoiceAssets as jest.Mock).mockClear();
+    (preloadVideoAssets as jest.Mock).mockClear();
     (reportError as jest.Mock).mockClear();
   });
 
@@ -109,6 +115,21 @@ describe('mediaPreloader — блокирующие гейты маршруто�
     release();
     await new Promise((resolve) => setTimeout(resolve, 10)); // даём цепочке промисов дожить
     expect(isRoutePreloaded('memory')).toBe(true);
+  });
+
+  it('build-sentence: видео-петли (23 mp4) греются вместе с голосовым пакетом', async () => {
+    const res = await preloadRouteBlocking('build-sentence');
+    // 23 mp4 из SENTENCE_VIDEOS попали в preloadVideoAssets ( ROUTE_VIDEO_WARM).
+    const videoCalls = (preloadVideoAssets as jest.Mock).mock.calls.filter(
+      ([mods]) => Array.isArray(mods) && mods.length > 0,
+    );
+    expect(videoCalls.length).toBeGreaterThan(0);
+    const lastCall = videoCalls[videoCalls.length - 1];
+    expect(lastCall[0]).toHaveLength(23);
+    // Видео посчитаны в общий total и отметились загруженными.
+    expect(res.total).toBeGreaterThan(23);
+    expect(res.failed).toBe(0);
+    expect(isRoutePreloaded('build-sentence')).toBe(true);
   });
 });
 

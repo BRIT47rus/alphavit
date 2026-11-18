@@ -12,6 +12,7 @@ import { MOSAIC_IMAGES } from './mosaicData';
 import { SNAKE_WORDS } from './snakeWords';
 import { BUILD_WORDS, BUILD_WORDS_EASY } from './buildWords';
 import { BASE_SENTENCE_WORDS, SENTENCES } from './buildSentences';
+import { SENTENCE_VIDEOS } from './sentenceVideos';
 import { DISTRACTOR_SYLLABLES, ZAITSEV_WORDS, ZAITSEV_WORDS_EASY } from './zaitsevData';
 
 /**
@@ -194,6 +195,16 @@ export const ROUTE_WARM_SETS: Record<string, WarmSet[]> = {
   'spot-it': [{ channel: 'word', sources: wordSources(SPOT_WORDS) }],
   // «Пианино»: 8 слогов (МА, ПА, БА, ДА, КА, ТА, НА, ЛА) — ноты синтез, не греем.
   'letter-piano': [{ channel: 'syllable', sources: syllableSources(['МА', 'ПА', 'БА', 'ДА', 'КА', 'ТА', 'НА', 'ЛА']) }],
+};
+
+/**
+ * Видео-петли по маршрутам (волна 2026-11-18: build-sentence). В ROUTE_WARM_SETS
+ * их включить нельзя — тот обслуживает только голосовые каналы (mp3). Исполнение
+ * — `preloadVideoAssets` в `utils/imagePrefetch.ts`, вызывается из
+ * `preloadRouteBlocking` параллельно с голосовыми наборами под тем же гейтом.
+ */
+export const ROUTE_VIDEO_WARM: Record<string, WarmAssetSource[]> = {
+  'build-sentence': Object.values(SENTENCE_VIDEOS),
 };
 
 /** Буквы — Tier 1 (уровень app, одинаковый для всех экранов). */

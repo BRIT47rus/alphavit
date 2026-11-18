@@ -1,5 +1,6 @@
 import { Asset } from 'expo-asset';
 import { Image } from 'expo-image';
+import { Platform } from 'react-native';
 import { CATEGORY_ICONS } from './categoryIcons';
 import { VIDEO_POSTERS } from './videoPosters';
 
@@ -106,4 +107,46 @@ export async function preloadImageAssets(
   const urls = uris.filter((u): u is string => u !== null);
   if (urls.length === 0) return;
   await Image.prefetch(urls, 'disk').catch(() => false);
+}
+
+/**
+ * Пачка видео (mp4-петли) в кэш. На native — Asset.fromModule + downloadAsync
+ * (файл ложится в кэш устройства). На web — САМОСТОЯТЕЛЬНЫЙ fetch: в
+ * expo-asset на web `downloadAsync` — no-op (возвращает URL, ничего не качая),
+ * поэтому без явного fetch mp4 при входе не запрашиваются вовсе, и <video>
+ * (этап B) стартовал бы с сетевого ожидания. fetch + blob докачивает тело
+ * целиком — браузер кладёт его в HTTP-кэш, откуда его берёт <video>.
+ * `onOne(ok)` — по каждому модулю (прогресс-колбэк гейта маршрута).
+ */
+export async function preloadVideoAssets(
+  modules: readonly (number | string | { uri: string })[],
+  onOne?: (ok: boolean) => void,
+): Promise<void> {
+  await Promise.all(
+    modules.map(async (m) => {
+      try {
+        // дескриптор-«видео» в бандле шире референсного типа fromModule —
+        // расширяем до {uri} без width/height (как в preloadImageAssets).
+        const asset = Asset.fromModule(m as number | string | { uri: string; width: number; height: number });
+        if (!asset.downloaded) {
+          if (Platform.OS === 'web') {
+            // web: downloadAsync no-op — качаем сами (см. docstring выше).
+            const uri = resolveUri(asset);
+            if (uri) {
+              const resp = await fetch(uri).catch(() => null);
+              if (resp?.ok) await resp.blob().catch(() => null);
+              onOne?.(resp?.ok === true);
+            } else {
+              onOne?.(false);
+            }
+            return;
+          }
+          await asset.downloadAsync().catch(() => null);
+        }
+        onOne?.(resolveUri(asset) !== null);
+      } catch {
+        onOne?.(false);
+      }
+    }),
+  );
 }
