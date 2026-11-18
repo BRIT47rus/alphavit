@@ -1,0 +1,11 @@
+{
+  "name": "bukvosha-showcase",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SEO-витрина детских игр «Буквоша»: статический сайт (HTML+CSS, zero-dependency сборка).",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs"
+  }
+}
