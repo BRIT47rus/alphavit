@@ -57,6 +57,19 @@ export async function showRewardedAd(): Promise<AdResult> {
 export async function showInterstitialAd(): Promise<AdResult> {
   if (isSubscriptionActive()) return { success: false, error: 'subscription' };
 
+  if (Platform.OS !== 'web') {
+    // Mobile Ads SDK ещё не подключён: без показа рекламы «успеха» не возвращаем
+    // (зеркально showRewardedAd, docs/rewarded-native-fix-2026-11-18.md).
+    // До проверки __DEV__ — dev-заглушка на native больше не срабатывает.
+    reportError({
+      message: 'interstitial-not-implemented-on-native',
+      severity: 'warning',
+      code: 'ads-interstitial-native',
+      context: { os: Platform.OS },
+    });
+    return { success: false };
+  }
+
   if (Platform.OS === 'web' && isYandexPlatform()) {
     const shown = await yandexInterstitial();
     return { success: shown, error: shown ? undefined : 'closed' };

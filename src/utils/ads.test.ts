@@ -6,9 +6,9 @@
  * Паттерн чтения исходников — voiceKeysCoverage.test.ts (jest.requireActual('fs')).
  */
 import { Platform } from 'react-native';
-import { showRewardedAd, isRewardedAdAvailable } from './ads';
+import { showRewardedAd, showInterstitialAd, isRewardedAdAvailable } from './ads';
 import { reportError } from './errors';
-import { isYandexPlatform, showRewardedVideo } from './yandex';
+import { isYandexPlatform, showRewardedVideo, showInterstitialVideo as yandexInterstitial } from './yandex';
 
 jest.mock('./errors', () => ({ reportError: jest.fn() }));
 jest.mock('./subscription', () => ({ isSubscriptionActive: jest.fn(() => false) }));
@@ -83,6 +83,45 @@ describe('showRewardedAd — веб без изменений (Yandex Games SDK)
     (isYandexPlatform as jest.Mock).mockReturnValue(true);
     (showRewardedVideo as jest.Mock).mockResolvedValueOnce('unavailable');
     expect(await showRewardedAd()).toEqual({ success: false, error: 'unavailable' });
+  });
+});
+
+describe('showInterstitialAd — native не возвращает успех без показа', () => {
+  it.each(['android', 'ios'])('%s: success:false, reportError вызван (dev-заглушка не срабатывает)', async (os) => {
+    setOS(os);
+    const result = await showInterstitialAd();
+    expect(result.success).toBe(false);
+    // Если бы вернулась dev-заглушка, success был бы true — проверка ловит класс бага rewarded.
+    expect(result).toEqual({ success: false });
+    expect(reportError).toHaveBeenCalledTimes(1);
+    expect(reportError).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'interstitial-not-implemented-on-native', severity: 'warning' }),
+    );
+  });
+
+  it('native не вызывает Yandex SDK и не падает даже при isYandexPlatform=true', async () => {
+    setOS('android');
+    (isYandexPlatform as jest.Mock).mockReturnValue(true);
+    const result = await showInterstitialAd();
+    expect(result.success).toBe(false);
+    expect(yandexInterstitial).not.toHaveBeenCalled();
+  });
+});
+
+describe('showInterstitialAd — веб без изменений', () => {
+  it('Yandex показ состоялся → success:true, reportError не вызван', async () => {
+    setOS('web');
+    (isYandexPlatform as jest.Mock).mockReturnValue(true);
+    (yandexInterstitial as jest.Mock).mockResolvedValueOnce(true);
+    expect(await showInterstitialAd()).toEqual({ success: true });
+    expect(reportError).not.toHaveBeenCalled();
+  });
+
+  it('Yandex показ не состоялся → success:false, error=closed', async () => {
+    setOS('web');
+    (isYandexPlatform as jest.Mock).mockReturnValue(true);
+    (yandexInterstitial as jest.Mock).mockResolvedValueOnce(false);
+    expect(await showInterstitialAd()).toEqual({ success: false, error: 'closed' });
   });
 });
 
