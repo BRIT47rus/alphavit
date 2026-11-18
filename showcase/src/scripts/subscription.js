@@ -1,0 +1,109 @@
+/* Подписка «Буквоша+»: форма оплаты (create.php) и активация по коду (check.php). Без зависимостей. */
+(function () {
+  'use strict';
+  var doc = document, KEY = 'bukvosha_subscription';
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  var PAY_ERRORS = {
+    invalid_email: 'Проверьте адрес почты и попробуйте ещё раз.',
+    already_paid: 'На этот e-mail подписка уже оформлена. Код — в письме: введите его ниже, в разделе «Уже есть подписка?».',
+    unavailable: 'Оплата временно недоступна. Попробуйте позже.'
+  };
+  var PAY_DEFAULT = 'Не удалось создать оплату. Попробуйте ещё раз через минуту.';
+  var NET_ERROR = 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.';
+  var ACTIVE = 'Подписка активна на этом устройстве.';
+
+  var $ = function (sel) { return doc.querySelector(sel); };
+  var kv = function (k, v) {
+    try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch (e) { return null; }
+  };
+  var setStatus = function (el, text, isError) {
+    if (!el) return;
+    el.textContent = text;
+    el.classList.toggle('form-status--error', !!isError);
+  };
+  var post = function (url, data) {
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(data)
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var body = {};
+        try { body = JSON.parse(t); } catch (e) {}
+        return { status: r.status, body: body };
+      });
+    });
+  };
+
+  /* Оплата */
+  var payStatus = $('[data-pay-status]');
+  var params = new URLSearchParams(location.search);
+  if (payStatus) {
+    if (params.get('paid') === '1') {
+      setStatus(payStatus, 'Оплата получена. Код придёт на e-mail в течение нескольких минут: введите его ниже.');
+    } else if (params.get('pay')) {
+      setStatus(payStatus, PAY_ERRORS[params.get('pay')] || PAY_DEFAULT, true);
+    }
+  }
+  var payForm = $('[data-pay-form]');
+  if (payForm) {
+    var emailInput = payForm.querySelector('input[type="email"]');
+    var payBtn = payForm.querySelector('button[type="submit"]');
+    payForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var email = emailInput.value.trim();
+      if (!EMAIL_RE.test(email)) {
+        setStatus(payStatus, PAY_ERRORS.invalid_email, true);
+        return;
+      }
+      payBtn.disabled = true;
+      setStatus(payStatus, 'Создаём оплату…');
+      post(payForm.action, { email: email }).then(function (res) {
+        if (res.body.confirmation_url) {
+          location.href = res.body.confirmation_url;
+          return;
+        }
+        setStatus(payStatus, PAY_ERRORS[res.body.error] || PAY_DEFAULT, true);
+        payBtn.disabled = false;
+      }, function () {
+        setStatus(payStatus, NET_ERROR, true);
+        payBtn.disabled = false;
+      });
+    });
+    /* Кнопка выключалась на уходе в ЮKassa; при возврате назад (bfcache) — снова доступна */
+    window.addEventListener('pageshow', function () { payBtn.disabled = false; });
+  }
+
+  /* Активация по коду */
+  var actForm = $('[data-activate-form]');
+  if (actForm) {
+    var actStatus = $('[data-activate-status]');
+    var codeInput = actForm.querySelector('input[name="code"]');
+    var actBtn = actForm.querySelector('button[type="submit"]');
+    if (kv(KEY) === 'active') setStatus(actStatus, ACTIVE);
+    actForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var code = codeInput.value.trim();
+      if (!code) {
+        setStatus(actStatus, 'Введите код из письма.', true);
+        return;
+      }
+      actBtn.disabled = true;
+      setStatus(actStatus, 'Проверяем код…');
+      post(actForm.action, { code: code }).then(function (res) {
+        if (res.body.access === true) {
+          kv(KEY, 'active');
+          setStatus(actStatus, ACTIVE);
+        } else if (res.status === 200) {
+          setStatus(actStatus, 'Код не найден. Проверьте, что переписали его из письма полностью.', true);
+        } else {
+          setStatus(actStatus, 'Не удалось проверить код. Попробуйте позже.', true);
+        }
+      }, function () {
+        setStatus(actStatus, NET_ERROR, true);
+      }).then(function () {
+        actBtn.disabled = false;
+      });
+    });
+  }
+})();

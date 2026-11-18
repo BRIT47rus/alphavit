@@ -30,10 +30,12 @@ showcase/
 │   ├── styles/theme.css      # тёплые токены (производные от src/utils/theme.ts, дата в шапке)
 │   ├── styles/main.css       # раскладка, бургер, аккордеоны, слайдер, CTA
 │   ├── scripts/main.js       # бургер, слайдер, модалка «Цифры», форма подписки (mailto)
+│   ├── scripts/subscription.js # форма оплаты и активация по коду (только /subscription/)
 │   └── assets/               # logo-360.webp, og-cover.jpg, favicon.png, screenshot-1..3.webp,
 │                             # screens/bukvosha/01–05.webp (скриншоты игры 1200×750)
 ├── scripts/build.mjs         # сборка + robots/sitemap + SEO-чек + краулер ссылок + проверки
 ├── scripts/serve.mjs         # локальный предпросмотр (http://localhost:4321/)
+├── backend/payment/          # PHP-бэкенд оплаты ЮKassa (НЕ в dist: заливается на хостинг в /payment/)
 ├── lighthouse/               # слим-отчёты Lighthouse (hub.json, bukvosha.json, subscription.json)
 ├── dist/                     # собранный сайт (результат npm run build)
 ├── VERIFICATION.md           # отчёт по проверкам ТЗ
@@ -62,7 +64,7 @@ Node ≥ 18.
 | Домен витрины | `src/config.mjs` → `SITE_URL` (сейчас плейсхолдер `https://bukvosha.example`) |
 | Ссылка на игру в Яндекс Играх | `src/config.mjs` → `GAME_URL` (пусто → «Играть» ведёт на noindex-заглушку `/play/bukvosha/`) |
 | Цена подписки | `src/config.mjs` → `SUBSCRIPTION_PRICE` (пусто → «Цена скоро») |
-| Ссылка на оплату ЮKassa | `src/config.mjs` → `YOOKASSA_URL` (пусто → кнопка неактивна, «Оплата скоро будет доступна») |
+| Оплата подписки | `src/config.mjs` → `PAYMENT_CREATE_URL`, `PAYMENT_CHECK_URL` (относительные пути на том же домене). Бэкенд и настройка — `backend/payment/`, см. `docs/yookassa-backend-2026-11-18.md` |
 | Контакты, Telegram | `src/config.mjs` → `CONTACT_EMAIL`, `CONTACT_TELEGRAM` (пустые) |
 | Ссылки RuStore / VK Play | `src/partials/footer.html` — заменить `<button disabled>` на `<a href target="_blank" rel="noopener">` |
 | Скриншоты игры | `src/assets/screens/bukvosha/01–05.webp` (1200×750) + `alt` в `pages/index.html`, `pages/bukvosha.html` |
@@ -74,8 +76,17 @@ Node ≥ 18.
 ссылкой (`target="_blank" rel="noopener"`), а `/play/bukvosha/` превращается
 в мгновенный редирект (meta refresh).
 
-`SUBSCRIPTION_PRICE` и `YOOKASSA_URL` подставляются в `/subscription/` сборкой:
-пока `null`, кнопка оплаты неактивна и честно написано «скоро».
+`SUBSCRIPTION_PRICE` подставляется в `/subscription/` сборкой. Форма оплаты выводится,
+только если заданы `SUBSCRIPTION_PRICE` и `PAYMENT_CREATE_URL`; пока цена `null`, кнопка
+неактивна и написано «скоро». Цена в `src/config.mjs` и `price` в `backend/payment/config.php`
+должны совпадать.
+
+### Бэкенд оплаты (`backend/payment/`)
+
+Не часть сборки: `schema.sql` (таблица `paid_users`), `config.example.php` (шаблон; реальный
+`config.php` с ключами — только на сервере, не в git), `lib.php`, `create.php`, `webhook.php`,
+`check.php`, `.htaccess`. Деплой на хостинг: содержимое папки → `/payment/` рядом с `dist/`.
+Вебхук не доверяет телу: статус и сумму перепроверяет через `GET /v3/payments/{id}`.
 
 ## Деплой
 
@@ -103,7 +114,9 @@ Node ≥ 18.
   «Подписка действует на сайте. В мобильном приложении RuStore — бесплатная версия с рекламой».
 - Тексты про оплату, чек, восстановление по коду и СБП — **черновик из ТЗ**, требуют
   подтверждения владельцем до публикации.
-- Блок активации по коду (`#activate`) — заглушка до backend (`TODO: backend`).
+- Блок активации по коду (`#activate`) работает через `check.php`: успешный код сохраняет
+  `localStorage.bukvosha_subscription = 'active'` на этом устройстве. Код приходит на e-mail
+  после оплаты (вебхук ЮKassa).
 
 ## Отличия от ТЗ (осознанные)
 

@@ -26,10 +26,13 @@ export const SLOGAN = 'От буквы к слову — играя!';
 export const SUBSCRIPTION_PRICE = null;
 
 /**
- * TODO(владелец): ссылка на оплату ЮKassa (страница платежа/форма).
- * null → кнопка «Оформить подписку» неактивна, с подписью «Оплата скоро будет доступна».
+ * Оплата подписки через ЮKassa: PHP-бэкенд в showcase/backend/payment/ (на хостинге — /payment/).
+ * Относительные пути: бэкенд на том же домене, CORS не нужен.
+ * Форма оплаты выводится, только если заданы SUBSCRIPTION_PRICE и PAYMENT_CREATE_URL;
+ * иначе кнопка неактивна, с подписью «Оплата скоро будет доступна».
  */
-export const YOOKASSA_URL = null;
+export const PAYMENT_CREATE_URL = '/payment/create.php';
+export const PAYMENT_CHECK_URL = '/payment/check.php';
 
 /** TODO: реальные контакты разработчика (появятся — заполнить). */
 export const CONTACT_EMAIL = '';

@@ -1,5 +1,5 @@
 {
-  "built": "2026-11-18T17:14:38.527Z",
+  "built": "2026-11-18T17:58:02.686Z",
   "siteUrl": "https://bukvosha.example",
   "gameUrl": null,
   "pages": {
@@ -71,13 +71,13 @@
     }
   },
   "jsGzipKB": 2.64,
+  "subscriptionJsGzipKB": 1.82,
   "swGzipKB": 1.41,
   "pwa": {
-    "build": "24c70881"
+    "build": "ef5df99e"
   },
   "errors": [],
   "warnings": [
-    "/subscription/: 1 незакрытых TODO — заполнить до публикации",
     "/privacy/: 7 незакрытых TODO — заполнить до публикации",
     "SITE_URL — плейсхолдер (.example): заменить реальным доменом перед публикацией",
     "GAME_URL пуст: кнопка «Играть» ведёт на /play/bukvosha/ (заглушка)"

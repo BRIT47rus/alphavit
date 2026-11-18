@@ -27,7 +27,7 @@ const DIST = path.join(SHOWCASE, 'dist');
 
 const cfgModule = await import(pathToFileURL(path.join(SRC, 'config.mjs')).href);
 const cfg = cfgModule;
-const { SITE_URL, GAME_URL, URL_PLACEHOLDER, SUBSCRIPTION_PRICE, YOOKASSA_URL } = cfg;
+const { SITE_URL, GAME_URL, URL_PLACEHOLDER, SUBSCRIPTION_PRICE, PAYMENT_CREATE_URL, PAYMENT_CHECK_URL } = cfg;
 
 /* ── Хелперы ── */
 const rm = (p) => fs.rmSync(p, { recursive: true, force: true });
@@ -64,8 +64,15 @@ const PWA = read(path.join(SRC, 'partials', 'pwa.html'));
 const markCurrent = (block, url) =>
   block.split(`href="${url}">`).join(`href="${url}" aria-current="page">`);
 
-const buyBlock = YOOKASSA_URL
-  ? `<a class="btn btn-cta" href="${YOOKASSA_URL}" target="_blank" rel="noopener">Оформить подписку</a>`
+/* Форма оплаты: без JS уходит в create.php (303 на ЮKassa), с JS — fetch и тот же ответ JSON. */
+const PAY_ENABLED = Boolean(SUBSCRIPTION_PRICE && PAYMENT_CREATE_URL);
+const payBlock = PAY_ENABLED
+  ? `<form class="pay-form" action="${PAYMENT_CREATE_URL}" method="post" data-pay-form>
+            <label for="pay-email">E-mail для кода и чека</label>
+            <input id="pay-email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com">
+            <button class="btn btn-cta" type="submit">Оформить подписку</button>
+            <p class="form-status" role="status" aria-live="polite" data-pay-status></p>
+          </form>`
   : `<button class="btn btn-cta" type="button" disabled aria-disabled="true">Оформить подписку</button>
         <p class="cta-note">Оплата скоро будет доступна.</p>`;
 
@@ -98,7 +105,8 @@ for (const page of PAGES) {
     '<!--PRICE-->',
     SUBSCRIPTION_PRICE ? `${SUBSCRIPTION_PRICE} ₽ / месяц` : 'Цена скоро'
   );
-  html = html.replace('<!--BUY_BUTTON-->', buyBlock);
+  html = html.replace('<!--PAY_FORM-->', payBlock);
+  html = html.replace('<!--CHECK_URL-->', PAYMENT_CHECK_URL);
 
   // Плеер: если игра опубликована — мгновенный редирект на неё
   if (page.file === 'play-bukvosha.html' && GAME_URL) {
@@ -234,7 +242,7 @@ for (const page of INDEXED) {
 // 5.2b. Токены не остались; у каждой картинки есть alt
 for (const page of PAGES) {
   const html = read(path.join(DIST, page.dist));
-  if (/<!--(HEADER|FOOTER|PRICE|BUY_BUTTON)-->/.test(html)) {
+  if (/<!--(HEADER|FOOTER|PRICE|PAY_FORM|CHECK_URL)-->/.test(html)) {
     errors.push(`${page.url}: не подставлен служебный токен`);
   }
   for (const img of html.match(/<img\b[^>]*>/g) || []) {
@@ -325,12 +333,11 @@ if (!/Disallow: \/play\//.test(robotsOut)) errors.push('robots.txt: нет Disal
   }
 }
 
-// 5.7. JS на страницу (gzip)
-{
-  const jsPath = path.join(DIST, 'js/main.js');
-  const gz = zlib.gzipSync(fs.readFileSync(jsPath));
-  report.jsGzipKB = +(gz.length / 1024).toFixed(2);
-  if (report.jsGzipKB > 3) errors.push(`js/main.js: ${report.jsGzipKB} КБ gzip > 3 КБ (бюджет)`);
+// 5.7. JS на страницу (gzip): main.js — на всех страницах, subscription.js — только на /subscription/
+for (const [file, key] of [['js/main.js', 'jsGzipKB'], ['js/subscription.js', 'subscriptionJsGzipKB']]) {
+  const gz = zlib.gzipSync(fs.readFileSync(path.join(DIST, file)));
+  report[key] = +(gz.length / 1024).toFixed(2);
+  if (report[key] > 3) errors.push(`${file}: ${report[key]} КБ gzip > 3 КБ (бюджет)`);
 }
 
 // 5.8. PWA: service worker, манифест, офлайн-страница, баннер, /play/ без PWA-кода

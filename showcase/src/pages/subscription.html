@@ -97,12 +97,12 @@
       </p>
       </div>
 
-      <section class="price-box" aria-labelledby="price-title">
+      <section class="price-box" id="pay" aria-labelledby="price-title">
         <h2 id="price-title" class="visually-hidden">Цена</h2>
         <span class="price-box__value"><!--PRICE--></span>
         <p class="price-box__note">Оплата картой, через СБП или SberPay.</p>
         <div class="cta-wrap">
-          <!--BUY_BUTTON-->
+          <!--PAY_FORM-->
         </div>
       </section>
 
@@ -137,12 +137,13 @@
       <section class="section-card" id="activate" aria-labelledby="activate-title">
         <h2 id="activate-title">Уже есть подписка?</h2>
         <p>Введите код из письма, чтобы активировать подписку на этом устройстве.</p>
-        <form class="activate" action="#">
+        <form class="activate" action="<!--CHECK_URL-->" method="post" data-activate-form>
           <label for="activate-code" class="visually-hidden">Код из письма</label>
-          <input id="activate-code" name="code" type="text" autocomplete="off" placeholder="Код из письма" disabled>
-          <button class="btn btn--disabled" type="submit" disabled aria-disabled="true">Активировать</button>
+          <input id="activate-code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32" placeholder="XXXX-XXXX-XXXX-XXXX" required>
+          <button class="btn" type="submit">Активировать</button>
         </form>
-        <p class="subscribe__note">Активация пока недоступна — подключим в ближайшее время. TODO: backend.</p>
+        <p class="form-status" role="status" aria-live="polite" data-activate-status></p>
+        <noscript><p class="subscribe__note">Активация по коду работает при включённом JavaScript.</p></noscript>
       </section>
 
       <section class="section-card" aria-labelledby="how-it-works">
@@ -193,5 +194,6 @@
   <!--FOOTER-->
 
   <script src="/js/main.js" defer></script>
+  <script src="/js/subscription.js" defer></script>
 </body>
 </html>

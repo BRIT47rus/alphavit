@@ -656,6 +656,13 @@ a:hover { color: var(--text-primary); }
   color: var(--accent-green-dark);
 }
 .subscribe__status--error { color: var(--accent-red-dark); }
+.form-status {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin: 8px 0 0;
+  color: var(--accent-green-dark);
+}
+.form-status--error { color: var(--accent-red-dark); }
 
 /* ─── Модалка («Цифры» в разработке) ─── */
 .modal {
@@ -746,13 +753,16 @@ a:hover { color: var(--text-primary); }
 }
 .price-box__note { font-size: 0.92rem; color: var(--text-secondary); margin: 6px 0 0; }
 
-.activate {
+.activate,
+.pay-form {
   display: flex;
   flex-direction: column;
   gap: 10px;
   margin-top: var(--space-sm);
 }
-.activate input {
+.pay-form label { font-weight: 600; font-size: 0.95rem; }
+.activate input,
+.pay-form input {
   font-family: inherit;
   font-size: 1rem;
   padding: 12px 14px;
@@ -1028,8 +1038,13 @@ a:hover { color: var(--text-primary); }
   .logo-word--hero { font-size: 3rem; }
   .subscribe__row { flex-direction: row; }
   .subscribe input[type='email'] { flex: 1; }
-  .activate { flex-direction: row; }
-  .activate input { flex: 1; }
+  .activate,
+  .pay-form { flex-direction: row; }
+  .pay-form { flex-wrap: wrap; }
+  .pay-form label,
+  .pay-form .form-status { flex: 0 0 100%; }
+  .activate input,
+  .pay-form input { flex: 1; }
 }
 
 @media (min-width: 768px) {
