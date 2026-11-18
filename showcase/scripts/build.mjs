@@ -54,6 +54,8 @@ const FOOTER = read(path.join(SRC, 'partials', 'footer.html'));
 /* Фоновый декор (градиент игры + облачка/солнце/звёзды/радуга/пузырьки,
    aria-hidden, pointer-events: none) — на все страницы перед шапкой. */
 const DECOR = read(path.join(SRC, 'partials', 'decor.html'));
+/* Рекламная зона-заглушка (только место, без скриптов РСЯ). Токен <!--AD_SLOT--> в страницах. */
+const AD_SLOT = read(path.join(SRC, 'partials', 'ad-slot.html'));
 
 /* Пункт меню текущей страницы получает aria-current (только внутри шапки). */
 const markCurrent = (block, url) =>
@@ -69,6 +71,9 @@ for (const page of PAGES) {
 
   // Класс .js ставим до первого кадра: иначе шапка перестраивается после загрузки (CLS)
   html = html.replace('</head>', `  <script>document.documentElement.classList.add('js')</script>\n</head>`);
+
+  // Рекламная зона-заглушка — только там, где она задана токеном страницы
+  html = html.replace('<!--AD_SLOT-->', AD_SLOT);
 
   // Общие блоки: фоновый декор, шапка (с текущим пунктом) и подвал
   html = html.replace('<!--HEADER-->', markCurrent(DECOR + '\n\n' + HEADER, page.url));
@@ -219,8 +224,20 @@ const sitemapOut = read(path.join(DIST, 'sitemap.xml'));
 if (sitemapOut.includes('/play/')) errors.push('sitemap.xml: содержит /play/');
 if (/app-ads\.txt|manifest\.webmanifest/.test(sitemapOut)) errors.push('sitemap.xml: содержит служебный файл');
 
-// 5.4b. app-ads.txt существует в корне (может быть пустым до подключения РСЯ)
-if (!fs.existsSync(path.join(DIST, 'app-ads.txt'))) errors.push('dist/app-ads.txt отсутствует');
+// 5.4b. ads.txt и app-ads.txt существуют в корне (могут быть пустыми до подключения РСЯ)
+for (const f of ['ads.txt', 'app-ads.txt']) {
+  if (!fs.existsSync(path.join(DIST, f))) errors.push(`dist/${f} отсутствует`);
+}
+if (/ads\.txt/.test(sitemapOut)) errors.push('sitemap.xml: содержит ads.txt');
+if (!/Disallow: \/play\//.test(read(path.join(DIST, 'robots.txt')))) errors.push('robots.txt: нет Disallow: /play/');
+
+// 5.4d. Рекламная зона: ровно одна на страницах из AD_PAGES, нигде больше
+const AD_PAGES = ['/', '/bukvosha/', '/cifry/', '/subscription/'];
+for (const page of PAGES) {
+  const n = (read(path.join(DIST, page.dist)).match(/class="ad-slot"/g) || []).length;
+  const want = AD_PAGES.includes(page.url) ? 1 : 0;
+  if (n !== want) errors.push(`${page.url}: зон рекламы ${n}, ожидалось ${want}`);
+}
 
 // 5.4c. Незаполненные TODO на публичных страницах — предупреждение, не ошибка
 for (const page of INDEXED) {
