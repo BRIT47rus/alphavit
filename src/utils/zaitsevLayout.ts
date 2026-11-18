@@ -37,6 +37,15 @@ export type ZaitsevLayout = {
  * Ширина ограничивает кубики (perRowFit, хост кубика на depth шире грани)
  * и слоты отдельно.
  *
+ * `opts.bigCard` (волна 2026-11-18): карточку/видео увеличиваем ~×2 на всех
+ * вьюпортах, КРОМЕ мобильного портрета (решение экрана). imageBase ×2 с
+ * потолком по ширине (карточка = картинка + паддинг 16×2 + рамка до 6 →
+ * img ≤ availW − 38, прецедент build-sentence: потолок, не фикс). Если при
+ * базовом кубике картинка до потолка не добирается (лоток съедает высоту) —
+ * досканиваем кубики вниз до cubeFloor (75 % базы), но только пока карточка
+ * не доберёт потолок: кубики — игровое поле, их не сушим без нужды. Не
+ * добрали — берём первую влезшую конфигурацию (как раньше).
+ *
  * Проверено симуляцией на SE landscape (568×320), 667×375, 844×390,
  * 915×412, планшете (1024×768 и 768×1024) и вебе — худший раунд
  * (3 склада + 8 дистракторов = 11 кубиков) влезает без скролла.
@@ -47,7 +56,9 @@ export function computeLayout(
   nSlots: number,
   nCubes: number,
   r: Responsive,
+  opts?: { bigCard?: boolean },
 ): ZaitsevLayout {
+  const bigCard = !!opts?.bigCard;
   const gap = r.s(8);
   const trayPad = r.s(8); // paddingVertical лотка — с запасом на тень под кубиком
   // 12+ кубиков (запас на слова из 4 слогов) — мельче база, иначе ряды не влезают
@@ -57,6 +68,9 @@ export function computeLayout(
       : r.isSmall ? 56 : r.isTablet ? 84 : 72,
   );
   const imageBase = r.s(r.isSmall ? 90 : r.isTablet ? 160 : 120);
+  // Потолок картинки (и всей карточки): база ×2, но не шире вьюпорта минус
+  // хром карточки (паддинг 16×2 + рамка 2×2, золотая 3×2 → 38 с запасом)
+  const imgCap = bigCard ? Math.min(imageBase * 2, availW - 38) : imageBase;
   const textH = r.s(r.isSmall ? 28 : 40); // строка слова + эмодзи на карточке
   const imageMin = 44;
   // Разумный минимум картинки: на планшете жадный подбор крупного кубика
@@ -69,6 +83,11 @@ export function computeLayout(
   let slotSize = 44;
   let imageSize = imageMin;
   let trayRows = 1;
+  // Первая влезшая конфигурация (самые крупные кубики) — fallback для bigCard,
+  // если до потолка картинки досканить не удалось
+  let firstFit: { size: number; slot: number; rows: number; img: number } | null = null;
+  // Граница досканивания кубиков: ниже — лоток слишком мелкий для тапов
+  const cubeFloor = Math.max(44, Math.round(cubeBase * 0.75));
   // Шаг 1: перебор сверху вниз; значения каждой итерации запоминаем — если
   // ни один размер не влез, fallback = последняя попытка (size 44), а не
   // «1 ряд», который может быть шире экрана.
@@ -80,13 +99,28 @@ export function computeLayout(
     const rows = Math.min(3, Math.max(1, Math.ceil(nCubes / perRowFit)));
     const band = rows * (size + d) + (rows - 1) * gap;
     const trayH = band + 2 * trayPad;
-    const img = Math.max(imgFloor, Math.min(imageBase, availH - slot - trayH - textH - cardExtra));
+    const img = Math.max(imgFloor, Math.min(imgCap, availH - slot - trayH - textH - cardExtra));
     const cardH = img + textH + cardExtra;
     cubeSize = size;
     slotSize = slot;
     trayRows = rows;
     imageSize = img;
-    if (cardH + slot + trayH <= availH) break;
+    if (cardH + slot + trayH <= availH) {
+      if (!firstFit) firstFit = { size, slot, rows, img };
+      if (!bigCard) break; // прежнее поведение: первый влезший размер
+      // bigCard: если карточка добрала потолок — хватит; иначе продолжаем
+      // сушить кубики (лоток худеет, leftover растёт) до cubeFloor
+      if (img >= imgCap - 0.5 || size <= cubeFloor) {
+        firstFit = { size, slot, rows, img };
+        break;
+      }
+    }
+  }
+  if (firstFit) {
+    cubeSize = firstFit.size;
+    slotSize = firstFit.slot;
+    trayRows = firstFit.rows;
+    imageSize = firstFit.img;
   }
   // Шаг 2: ширина — слоты в строку (кубики клампятся в шаге 3 под свой perRow).
   // Слот не ниже 44 — тап-минимум для ребёнка (и slotsRow minHeight: 44).
@@ -105,7 +139,7 @@ export function computeLayout(
       const d2 = Math.round(s2 * 0.16);
       const slot2 = Math.max(44, Math.min(slotSize, Math.round(s2 * 0.9)));
       const band = rows * (s2 + d2) + (rows - 1) * gap;
-      const img = Math.max(imageMin, Math.min(imageBase, availH - slot2 - (band + 2 * trayPad) - textH - cardExtra));
+      const img = Math.max(imageMin, Math.min(imgCap, availH - slot2 - (band + 2 * trayPad) - textH - cardExtra));
       const cardH = img + textH + cardExtra;
       if (cardH + slot2 + band + 2 * trayPad <= availH) {
         cubeSize = s2;
@@ -117,10 +151,15 @@ export function computeLayout(
     }
   }
   if (!fitted) {
-    // Отступать больше некуда: минимальные кубики в 1 ряд, картинка — 44
+    // Отступать больше некуда: минимальные кубики, картинка — 44. Рядов —
+    // сколько влезает по ширине при минимальном кубике: безусловный «1 ряд»
+    // на узком экране был шире вьюпорта (568×320, 11 кубиков: 631 px при
+    // availW 520 — лоток вылезал за экран на ~111 px).
     const d2 = Math.round(cubeSize * 0.16);
-    trayRows = 1;
-    imageSize = Math.max(imageMin, Math.min(imageBase, availH - slotSize - (cubeSize + d2 + 2 * trayPad) - textH - cardExtra));
+    const perRowMin = Math.max(1, Math.floor((availW + gap) / (cubeSize + d2 + gap)));
+    trayRows = Math.min(3, Math.max(1, Math.ceil(nCubes / perRowMin)));
+    const band = trayRows * (cubeSize + d2) + (trayRows - 1) * gap;
+    imageSize = Math.max(imageMin, Math.min(imageBase, availH - slotSize - (band + 2 * trayPad) - textH - cardExtra));
   }
   const depth = Math.round(cubeSize * 0.16);
   return { cubeSize, depth, slotSize, slotStride: slotSize + gap, imageSize, textH, gap, trayRows, trayPad };

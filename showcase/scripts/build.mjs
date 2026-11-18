@@ -45,6 +45,7 @@ const PAGES = [
   { file: 'cifry.html', dist: 'cifry/index.html', url: '/cifry/' },
   { file: 'about.html', dist: 'about/index.html', url: '/about/' },
   { file: 'subscription.html', dist: 'subscription/index.html', url: '/subscription/' },
+  { file: 'privacy.html', dist: 'privacy/index.html', url: '/privacy/' },
   { file: 'play-bukvosha.html', dist: 'play/bukvosha/index.html', url: '/play/bukvosha/' },
 ];
 
@@ -117,6 +118,10 @@ for (const f of fs.readdirSync(path.join(DIST, 'css'))) {
 copy(path.join(SRC, 'scripts'), path.join(DIST, 'js'));
 if (fs.existsSync(path.join(SRC, 'assets'))) {
   copy(path.join(SRC, 'assets'), path.join(DIST, 'img'));
+}
+// Файлы, которые должны лежать в корне сайта (app-ads.txt, манифест)
+if (fs.existsSync(path.join(SRC, 'root'))) {
+  copy(path.join(SRC, 'root'), DIST);
 }
 
 /* ── 4. robots.txt и sitemap.xml ── */
@@ -209,9 +214,19 @@ if (!/name="robots" content="noindex, nofollow"/.test(playHtml)) {
   errors.push('/play/bukvosha/: нет <meta name="robots" content="noindex, nofollow">');
 }
 
-// 5.4. Sitemap: только 4 URL, без /play/
+// 5.4. Sitemap: только индексируемые URL, без /play/, без служебных файлов
 const sitemapOut = read(path.join(DIST, 'sitemap.xml'));
 if (sitemapOut.includes('/play/')) errors.push('sitemap.xml: содержит /play/');
+if (/app-ads\.txt|manifest\.webmanifest/.test(sitemapOut)) errors.push('sitemap.xml: содержит служебный файл');
+
+// 5.4b. app-ads.txt существует в корне (может быть пустым до подключения РСЯ)
+if (!fs.existsSync(path.join(DIST, 'app-ads.txt'))) errors.push('dist/app-ads.txt отсутствует');
+
+// 5.4c. Незаполненные TODO на публичных страницах — предупреждение, не ошибка
+for (const page of INDEXED) {
+  const n = (read(path.join(DIST, page.dist)).match(/TODO:/g) || []).length;
+  if (n) warnings.push(`${page.url}: ${n} незакрытых TODO — заполнить до публикации`);
+}
 if ((sitemapOut.match(/<url>/g) || []).length !== INDEXED.length) {
   errors.push(`sitemap.xml: ожидалось ${INDEXED.length} URL`);
 }

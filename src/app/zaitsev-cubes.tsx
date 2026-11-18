@@ -120,6 +120,11 @@ const WIN_STARS = 1; // награда за слово (ребаланс 2026-11
 // — как в build-word/build-sentence. true = планшеты тоже получают полосу.
 const INCLUDE_TABLET_PORTRAIT = false;
 
+// Карточка ×2 и в портрете планшета (768×1024). По умолчанию false — планшет
+// в портрете входит в ×2 (карточку увеличиваем, как на десктопе/ландшафте);
+// true — оставить планшетный портрет с базовой карточкой. (Волна 2026-11-18.)
+const KEEP_TABLET_PORTRAIT_TOO = false;
+
 // Праздничный «диско»-фон собранного слова (как в game/missing-letter): 5 кругов,
 // оборот 360° за 1200 мс. Цвета — токены (accentBlue/accentPurple/accentGold/
 // accentGreen, 5-й повтор — как в game).
@@ -273,6 +278,17 @@ export default function ZaitsevCubesScreen() {
   const availW = Math.min(r.width - paddingH * 2, 720); // веб: контент центрирован
   const availH = r.height - topBarH - bannerHeight - rsyAreaH - SIZES.paddingSm * 2;
 
+  // ─── Карточка ×2 (волна 2026-11-18) ───
+  // НЕ трогаем размер карточки только в мобильном портрете (по условию).
+  // Планшет в портрете входит в ×2 — переключатель KEEP_TABLET_PORTRAIT_TOO
+  // (по умолчанию false) возвращает старое поведение одной правкой.
+  // «Планшет» на вебе — по геометрии окна (deviceType всегда 'web').
+  const mobilePortrait = r.isMobilePhone && r.height > r.width;
+  const keepSize = KEEP_TABLET_PORTRAIT_TOO
+    ? mobilePortrait || (tabletViewport && r.height > r.width)
+    : mobilePortrait;
+  const bigCard = !keepSize;
+
   const nSlots = round ? round.slots.length : 2;
   const layout = useMemo(
     () =>
@@ -283,6 +299,7 @@ export default function ZaitsevCubesScreen() {
         // кубиков считаем по раздаче: постановки внутри раунда не меняют раскладку
         cubeCountRef.current,
         r,
+        { bigCard },
       ),
     // примитивы — как в mosaic: `r` новый объект на каждый рендер
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -993,7 +1010,7 @@ export default function ZaitsevCubesScreen() {
   // modalW/modalMaxH — потолок, не фикс: карточка победы не может быть шире
   // вьюпорта минус паддинги (прецедент build-sentence: на web r.padding = 24,
   // фиксы шире контейнера вылетали). modalMaxH — не выше вьюпорта.
-  const mobilePortrait = r.isMobilePhone && r.height > r.width;
+  // mobilePortrait объявлен в блоке раскладки (используется и там, и здесь).
   const modalW = Math.min(r.width - 2 * r.padding, r.isMobilePhone ? 560 : 720);
   const modalMaxH = r.height - 2 * SIZES.paddingLg;
   // Потолок области прокрутки: минус вертикальный хром карточки (паддинги
@@ -1354,13 +1371,16 @@ export default function ZaitsevCubesScreen() {
                     >
                       {word && (
                         /* «Живая награда»: видео-петля вместо картинки (если слово покрыто),
-                            размер и радиус — как у старой Image; слово справа остаётся Text-ом */
+                            размер и радиус — как у старой Image; слово справа остаётся Text-ом.
+                            contain: сцена целиком (кадр 1.6:1 в квадратном боксе — видимое
+                            видео в пропорции кадра, прецедент build-sentence), фолбэк-фото
+                            остаётся cover (квадратный кроп по дизайну карточки) */
                         <ForLiveVideo
                           word={word.text}
                           width={winImageSize}
                           height={winImageSize}
                           style={{ borderRadius: SIZES.radiusMd }}
-                          contentFit="cover"
+                          contentFit="contain"
                           fallback={
                             <Image
                               source={word.image}

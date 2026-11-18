@@ -1002,9 +1002,16 @@ export default function BuildWordScreen() {
   const groupLayout = getGroupLayout(
     getScreenRole({ isMobilePhone: r.isMobilePhone, isLandscape: r.isLandscape, tabletViewport }),
   );
-  // Зазоры группы: портрет телефона — s(2) («слоги вплотную», как в
-  // build-sentence по просьбе владельца), остальные роли — SIZES.paddingSm (8).
-  const groupGap = portraitPhone ? r.s(2) : SIZES.paddingSm;
+  // Зазоры группы (волна spacing 2026-11-18): просьба владельца — больше
+  // воздуха между карточкой, слотами и слогами. Раньше была одна щель
+  // groupGap (портрет телефона s(2) — «слоги вплотную» по образцу
+  // build-sentence, остальные роли SIZES.paddingSm). Теперь две независимые
+  // щели: карточка↔слоты (главный воздух) и слоты↔слоги. Ландшафт телефона
+  // аккуратно +2 px на щель — запас под группой там ~16 px; десктоп/планшет —
+  // место есть. Бюджет slotsWordsH учитывает обе щели (карточка пересчитана).
+  const landscapePhone = r.isMobilePhone && r.isLandscape;
+  const gapCardSlots = portraitPhone ? r.s(12) : tabletPortrait ? r.s(16) : landscapePhone ? r.s(10) : r.s(14);
+  const gapSlotsTray = portraitPhone ? r.s(8) : tabletPortrait ? r.s(12) : landscapePhone ? r.s(10) : r.s(12);
   // Нижний воздух лотка слогов: на портрете ужат до s(2) — лоток сидит у
   // РСЯ-полосы, тап-зоны слогов (buttonH ≥ 56) не уменьшены.
   const trayBottomPad = portraitPhone ? r.s(2) : r.s(16);
@@ -1013,7 +1020,7 @@ export default function BuildWordScreen() {
   // слоги исчезают, места только больше). trayMinH — фактическая minHeight
   // ряда слогов (buttonH×рядов + s(10) воздуха) — бюджет совпадает с фактом.
   const trayMinH = buttonH * trayRows + r.s(10);
-  const slotsWordsH = slotH + trayMinH + groupGap * 2 + trayBottomPad;
+  const slotsWordsH = slotH + trayMinH + gapCardSlots + gapSlotsTray + trayBottomPad;
   // Резерв РСЯ-полосы (портрет телефона) и нижних sibling-полос вычтен из
   // бюджета карточки — по образцу build-sentence (этап C, 2026-11-18):
   // rsyAreaH — полоса РСЯ, bannerHeight — AdBanner (планшет/десктоп web),
@@ -1248,7 +1255,7 @@ export default function BuildWordScreen() {
               кластер «карточка → слоты → слоги», образец build-sentence). */}
           {!celebrating && (
             <>
-              <View style={[styles.slotsRow, { marginTop: groupGap, minHeight: slotH }]}>
+              <View style={[styles.slotsRow, { marginTop: gapCardSlots, minHeight: slotH }]}>
                 {round.placed.map((p, i) => (
                   <WordSlot
                     key={i}
@@ -1280,7 +1287,7 @@ export default function BuildWordScreen() {
                   styles.syllablesRow,
                   { flexWrap: 'wrap' },
                   {
-                    marginTop: groupGap,
+                    marginTop: gapSlotsTray,
                     paddingBottom: trayBottomPad,
                     minHeight: trayMinH,
                   },
