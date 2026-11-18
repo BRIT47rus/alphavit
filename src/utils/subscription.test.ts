@@ -117,6 +117,7 @@ describe('checkSubscription — проверка при входе', () => {
   it('HTTP 500 → верим кэшу, флаг не трогаем', async () => {
     await seed({
       '@alphabet_subscription_active': '1',
+      '@alphabet_subscription_expires_at': String(Date.now() + DAY),
       '@alphabet_subscription_code': 'ABC123',
     });
     await sub.loadSubscriptionCache();
@@ -132,7 +133,7 @@ describe('checkSubscription — проверка при входе', () => {
 
   it('по e-mail, если кода нет: тело запроса содержит email', async () => {
     await seed({ '@alphabet_subscription_email': 'parent@example.ru' });
-    fetchMock.mockResolvedValueOnce(answer({ access: true }));
+    fetchMock.mockResolvedValueOnce(answer({ access: true, expires_at: Date.now() + DAY }));
     expect(await sub.checkSubscription()).toBe(true);
     expect(fetchMock).toHaveBeenCalledWith(
       URL,
@@ -150,9 +151,44 @@ describe('checkSubscription — проверка при входе', () => {
   });
 });
 
+describe('срок подписки: без expires_at доступа нет', () => {
+  it('access: true без expires_at → false, флаг «0», reportError subscription-no-expires', async () => {
+    const { reportError } = require('./errors');
+    await seed({ '@alphabet_subscription_code': 'ABC123' });
+    fetchMock.mockResolvedValueOnce(answer({ access: true }));
+    expect(await sub.checkSubscription()).toBe(false);
+    expect(sub.isSubscriptionActive()).toBe(false);
+    expect(await stored('@alphabet_subscription_active')).toBe('0');
+    expect(reportError).toHaveBeenCalledWith(expect.objectContaining({ code: 'subscription-no-expires' }));
+  });
+
+  it('access: true с expires_at = 0 → тоже false (не «навсегда»)', async () => {
+    await seed({ '@alphabet_subscription_code': 'ABC123' });
+    fetchMock.mockResolvedValueOnce(answer({ access: true, expires_at: 0 }));
+    expect(await sub.checkSubscription()).toBe(false);
+  });
+
+  it('кэш с флагом «1» и сроком 0 (старая бессрочная запись) → false без сети', async () => {
+    await seed({
+      '@alphabet_subscription_active': '1',
+      '@alphabet_subscription_expires_at': '0',
+      '@alphabet_subscription_code': 'ABC123',
+    });
+    await sub.loadSubscriptionCache();
+    expect(sub.isSubscriptionActive()).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('восстановление по коду без expires_at → inactive, код не сохраняется', async () => {
+    fetchMock.mockResolvedValueOnce(answer({ access: true }));
+    expect(await sub.restoreSubscriptionByCode('XYZ789')).toBe('inactive');
+    expect(await stored('@alphabet_subscription_code')).toBeNull();
+  });
+});
+
 describe('restoreSubscriptionByCode — ввод кода', () => {
   it('код верный → активна, код сохранён', async () => {
-    fetchMock.mockResolvedValueOnce(answer({ access: true }));
+    fetchMock.mockResolvedValueOnce(answer({ access: true, expires_at: Date.now() + DAY }));
     expect(await sub.restoreSubscriptionByCode('  XYZ789 ')).toBe('active');
     expect(sub.isSubscriptionActive()).toBe(true);
     expect(await stored('@alphabet_subscription_code')).toBe('XYZ789');

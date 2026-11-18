@@ -9,7 +9,7 @@ import { reportError } from './errors';
  * Активна — реклама отключена, premium-игры открыты (см. index.tsx, AdBanner, ads.ts).
  *
  * Кэш в AsyncStorage: `@alphabet_subscription_active` ('1'|'0'),
- * `@alphabet_subscription_expires_at` (ms, 0 — без срока),
+ * `@alphabet_subscription_expires_at` (ms; 0 — срок не получен, доступа нет),
  * `@alphabet_subscription_code`, `@alphabet_subscription_email`.
  */
 
@@ -65,8 +65,9 @@ function hasCredentials(cache: Cache): boolean {
   return Boolean(cache.code || cache.email);
 }
 
+/** Подписка действует только до срока из check.php. Без срока (0) доступа нет — не «навсегда». */
 function isStillValid(flag: boolean, expiresAt: number): boolean {
-  return flag && (expiresAt === 0 || Date.now() < expiresAt);
+  return flag && expiresAt > 0 && Date.now() < expiresAt;
 }
 
 async function readCache(): Promise<Cache> {
@@ -121,11 +122,17 @@ async function askServer(body: { code: string } | { email: string }): Promise<Se
     }
     const data = (await res.json()) as { access?: unknown; expires_at?: unknown };
     if (typeof data.access !== 'boolean') return { kind: 'error' };
-    return {
-      kind: 'ok',
-      access: data.access,
-      expiresAt: typeof data.expires_at === 'number' ? data.expires_at : 0,
-    };
+    const expiresAt = typeof data.expires_at === 'number' ? data.expires_at : 0;
+    if (data.access && expiresAt <= 0) {
+      // Сервер подтвердил доступ, но без срока: бессрочной подписки не существует
+      reportError({
+        message: 'subscription check: access without expires_at',
+        severity: 'warning',
+        code: 'subscription-no-expires',
+      });
+      return { kind: 'ok', access: false, expiresAt: 0 };
+    }
+    return { kind: 'ok', access: data.access, expiresAt };
   } catch (e) {
     reportError({
       message: 'subscription check: network error',
