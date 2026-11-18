@@ -470,6 +470,17 @@ export default function MissingLetterScreen() {
   // паддинг сверху/снизу + кнопка, иконки не касаются края.
   const isPhone = r.isSmall || r.isMobilePhone;
   const portraitPhone = r.isMobilePhone && r.height > r.width;
+  // «Планшет» по геометрии окна (волна missing-letter-rsy, 2026-11-17): на
+  // нативе это deviceType === 'tablet', но на вебе deviceType всегда 'web',
+  // поэтому планшет считаем по окну: короткая сторона > 600 (телефоны
+  // 320–932 не проходят) и ширина < 1400 (десктоп не в скоупе волны).
+  const tabletViewport =
+    r.isTablet || (r.isWeb && Math.min(r.width, r.height) > 600 && r.width < 1400);
+  // Плотная группа «картинка → слово → варианты» (запрос владельца
+  // 2026-11-17): портрет телефона + планшеты в любой ориентации. Ландшафт
+  // телефона (isMobilePhone && isLandscape) и десктоп остаются как были —
+  // их раскладка под пружинку не попадает.
+  const tightGroup = portraitPhone || tabletViewport;
   const topBarPadTop = r.s(isPhone ? 6 : 10);
   const topBarBtnH = r.s(r.isSmall ? 44 : 52);
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
@@ -1241,17 +1252,27 @@ export default function MissingLetterScreen() {
           </View>
         </View>
 
+        {/* Группа «карточка → слово → варианты» (волна missing-letter-rsy,
+            2026-11-17, A-3): на портрете телефона и на планшетах блок
+            центрируется ЦЕЛИКОМ — свободная высота делится поровну вверх и
+            вниз, а карточка стоит вплотную к слову (раньше карточка
+            центрировалась в своей зоне и между ней и словом оставалось
+            полэкрана воздуха, а низ группы был прижат к краю). Ландшафт
+            телефона и десктоп — прежняя раскладка (стили без изменений). */}
+        <View style={tightGroup ? styles.contentGroupTight : styles.contentGroup}>
         {/* Карточка с картинкой слова (свайп — пропуск; праздник — burst
             над рядом вариантов, см. ниже). Строка-заголовок задания удалена
             (волна 2026-11-16): механику ребёнок слышит голосом при первом
             входе и по лампочке */}
-        <View style={styles.emojiArea} {...swipePanResponder.panHandlers}>
+        <View style={[styles.emojiArea, tightGroup && styles.emojiAreaTight]} {...swipePanResponder.panHandlers}>
           {/* Планшет/десктоп: распорки 3:1 смещают карточку к низу зоны —
               слово и варианты визуально ближе к картинке (запрос владельца
               2026-11-17; на телефоне центрирование прежнее). Распорки пустые,
               тапы по ним ловит PanResponder зоны — как раньше по пустому
-              месту вокруг карточки. */}
-          {!isPhone && <View pointerEvents="none" style={styles.emojiSpacerTop} />}
+              месту вокруг карточки. В плотной группе (портрет телефона +
+              планшеты) зона карточки сжимается до её размера, распорки не
+              нужны и не рендерятся. */}
+          {!isPhone && !tightGroup && <View pointerEvents="none" style={styles.emojiSpacerTop} />}
           <Reanimated.View style={[styles.emojiWrapper, swipeAnimatedStyle]}>
             {/* Карточка-рамка: обводка цветом потерянной буквы, мягкая тень,
                 светлый фон. Пульс emojiPulse перенесён на карточку — при верном
@@ -1301,13 +1322,13 @@ export default function MissingLetterScreen() {
               )}
             </Animated.View>
           </Reanimated.View>
-          {!isPhone && <View pointerEvents="none" style={styles.emojiSpacerBottom} />}
+          {!isPhone && !tightGroup && <View pointerEvents="none" style={styles.emojiSpacerBottom} />}
         </View>
 
         {/* Слово с пропуском; слева — видео-реакция кота (успех / ошибка).
             Слот занят всегда: при показе видео ничего не сдвигается,
             длинное слово не наползает на кота (учтено в availW) */}
-        <View style={styles.wordLine}>
+        <View style={[styles.wordLine, tightGroup && { marginTop: r.s(8) }]}>
           <View style={[styles.reactionSlot, { width: reactionSlotW, height: reactionSize }]}>
             {reactionVideo && reactionPlayer && (
               <Reanimated.View
@@ -1336,7 +1357,7 @@ export default function MissingLetterScreen() {
             style={[
               styles.wordRow,
               {
-                marginBottom: r.s(12),
+                marginBottom: r.s(tightGroup ? 8 : 12),
                 minHeight: wordCharSize + r.s(10),
               },
             ]}
@@ -1353,7 +1374,7 @@ export default function MissingLetterScreen() {
           style={[
             styles.optionsRow,
             {
-              paddingBottom: r.s(16),
+              paddingBottom: r.s(tightGroup ? 8 : 16),
               minHeight: optionSize + r.s(10),
             },
           ]}
@@ -1488,6 +1509,7 @@ export default function MissingLetterScreen() {
             );
           })}
         </View>
+        </View>
 
         {/* Рекламный баннер Яндекс Игр — только на вебе */}
         {r.isWeb && !r.isMobilePhone && <AdBanner height={bannerHeight} />}
@@ -1616,6 +1638,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+
+  // Группа «карточка → слово → варианты». Обычная раскладка — как была:
+  // карточка в своей flex-зоне (emojiArea), слово и варианты прижаты к низу.
+  // Плотная (портрет телефона + планшеты, волна missing-letter-rsy
+  // 2026-11-17): зона карточки сжимается до её размера, а вся группа
+  // центрируется по вертикали — свободное место уходит поровну вверх/вниз,
+  // карточка стоит вплотную к слову (зазор — marginTop wordLine).
+  contentGroup: { flex: 1 },
+  contentGroupTight: { flex: 1, justifyContent: 'center' },
+
+  // Плотная зона карточки: высота по содержимому (карточке), не растягивается
+  emojiAreaTight: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
 
   // Распорки смещения карточки (планшет/десктоп): 3 части воздуха над
   // карточкой, 1 под ней — зазор карточка↔слово = ¼ свободного места зоны
