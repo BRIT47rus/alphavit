@@ -78,6 +78,7 @@ const payBlock = PAY_ENABLED
             <noscript><p class="subscribe__note">Для оплаты включите JavaScript.</p></noscript>
           </div>
           <form class="pay-form" action="${PAYMENT_CREATE_URL}" method="post" data-pay-form hidden>
+            <input type="hidden" name="idempotence_nonce" value="" data-nonce>
             <label for="pay-email">E-mail для кода и чека</label>
             <input id="pay-email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com">
             <button class="btn btn-cta" type="submit">Оформить подписку</button>

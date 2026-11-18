@@ -14,6 +14,22 @@
   var ACTIVE = 'Подписка активна на этом устройстве.';
 
   var $ = function (sel) { return doc.querySelector(sel); };
+  /* Нонс оплаты (Idempotence-Key): один на показ формы, повторный клик — тот же платёж в ЮKassa */
+  var NONCE_KEY = 'bukvosha_payment_nonce';
+  var ss = function (k, v) {
+    try { return v === undefined ? sessionStorage.getItem(k) : sessionStorage.setItem(k, v); } catch (e) { return null; }
+  };
+  var newNonce = function () {
+    var c = window.crypto, out = '', i;
+    if (c && c.randomUUID) return c.randomUUID();
+    for (i = 0; i < 32; i++) out += (c && c.getRandomValues ? c.getRandomValues(new Uint8Array(1))[0] % 16 : Math.floor(Math.random() * 16)).toString(16);
+    return out;
+  };
+  var paymentNonce = function () {
+    var n = ss(NONCE_KEY);
+    if (!n) { n = newNonce(); ss(NONCE_KEY, n); }
+    return n;
+  };
   var kv = function (k, v) {
     try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch (e) { return null; }
   };
@@ -39,6 +55,8 @@
   /* Оплата */
   var payStatus = $('[data-pay-status]');
   var params = new URLSearchParams(location.search);
+  /* Вернулись с ЮKassa: следующая оплата (продление) — новый платёж, нонс сбрасываем */
+  if (params.get('paid') === '1') { try { sessionStorage.removeItem(NONCE_KEY); } catch (e) {} }
   if (payStatus) {
     if (params.get('paid') === '1') {
       setStatus(payStatus, 'Оплата получена. Код придёт на e-mail в течение нескольких минут: введите его ниже.');
@@ -57,6 +75,7 @@
       if (parseInt(gateInput.value, 10) === GATE_ANSWER) {
         gate.hidden = true;
         payForm.hidden = false;
+        payForm.querySelector('[data-nonce]').value = paymentNonce();
         payForm.querySelector('input[type="email"]').focus();
       } else {
         gateError.hidden = false;
@@ -78,7 +97,7 @@
       }
       payBtn.disabled = true;
       setStatus(payStatus, 'Создаём оплату…');
-      post(payForm.action, { email: email }).then(function (res) {
+      post(payForm.action, { email: email, idempotence_nonce: payForm.querySelector('[data-nonce]').value }).then(function (res) {
         if (res.body.confirmation_url) {
           location.href = res.body.confirmation_url;
           return;
