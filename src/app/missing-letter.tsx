@@ -7,6 +7,10 @@ import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import AdBanner from '../components/AdBanner';
+// Заглушка под РСЯ-баннер (волна missing-letter-rsy, 2026-11-17): портрет
+// телефона + планшеты. Существующий AdBanner (Яндекс, волна D) на этих
+// вьюпортах НЕ рендерится — иначе два баннера и лишний setBannerVisible.
+import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import Confetti from '../components/study/Confetti';
 // Праздник верного ответа (порт game v2): burst и ambient — переиспользуем
 // компоненты из components/game (не дублируем), эмодзи — из LETTER_WORDS.
@@ -518,8 +522,11 @@ export default function MissingLetterScreen() {
   const headerIconSize = topBarBtnH;
   const headerIconEmoji = Math.round(headerIconSize * 0.45);
 
-  // Баннер Яндекс-рекламы — только на вебе (см. AdBanner / study.tsx)
-  const bannerHeight = r.isWeb && !r.isMobilePhone ? 56 : 0;
+  // Баннер Яндекс-рекламы — только на вебе (см. AdBanner / study.tsx).
+  // Планшеты исключены (волна missing-letter-rsy 2026-11-17): там снизу
+  // стоит заглушка РСЯ (rsyAreaH) — два баннера одному экрану не нужны,
+  // а setBannerVisible(true) от AdBanner включил бы ещё и стики-баннер.
+  const bannerHeight = r.isWeb && !r.isMobilePhone && !tabletViewport ? 56 : 0;
 
   // ─── Карточка с картинкой: размер + рамка ────────────
   // Картинку увеличили примерно в 1.5–2 раза (было 60/100/130):
@@ -554,9 +561,23 @@ export default function MissingLetterScreen() {
   const optionsRowH = r.isSmall
     ? optionSize * 2 + optionsGap * 2 + r.s(16)
     : optionSize + r.s(10) + r.s(16);
+  // ─── Заглушка РСЯ внизу (волна missing-letter-rsy, 2026-11-17) ──
+  // Те же вьюпорты, что и плотная группа (портрет телефона + планшеты).
+  // Место резервируется ВСЕГДА (даже «выключенной» рекламы): когда подключим
+  // реальный SDK, контент не прыгнет вниз на высоту баннера.
+  const rsyShown = tightGroup;
+  // Размер блока по вьюпорту: телефон — 320×50 (стандарт РСЯ; на экране уже
+  // 320 ширина ужимается по вьюпорту), планшет — 728×90, а если ширина окна
+  // меньше 728 — 468×60.
+  const rsySize = tabletViewport
+    ? r.width >= 728
+      ? { width: 728, height: 90 }
+      : { width: 468, height: 60 }
+    : { width: Math.min(320, r.width), height: 50 };
+  const rsyAreaH = rsyShown ? rsySize.height + r.s(8) : 0;
   const emojiAreaH =
     r.height -
-    (topBarH + 22 + (wordCharSize + r.s(10) + r.s(12)) + optionsRowH + bannerHeight) -
+    (topBarH + 22 + (wordCharSize + r.s(10) + r.s(12)) + optionsRowH + bannerHeight + rsyAreaH) -
     r.s(8); // 8 — страховочный зазор
 
   // След старой картинки без рамки: на плотных экранах (телефон в landscape —
@@ -1511,8 +1532,20 @@ export default function MissingLetterScreen() {
         </View>
         </View>
 
-        {/* Рекламный баннер Яндекс Игр — только на вебе */}
-        {r.isWeb && !r.isMobilePhone && <AdBanner height={bannerHeight} />}
+        {/* Заглушка РСЯ (волна missing-letter-rsy, 2026-11-17): портрет
+            телефона + планшеты. Полоса — sibling снизу, не overlay: контент
+            выше (contentGroup) занимает screenH − topBarH − rsyAreaH и на
+            баннер не наезжает. Место занято всегда — при подключении
+            реального SDK контент не прыгнет. */}
+        {rsyShown && (
+          <View style={[styles.rsyArea, { paddingBottom: r.s(8) }]}>
+            <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+          </View>
+        )}
+
+        {/* Рекламный баннер Яндекс Игр — только на вебе. На планшетах его
+            место заняла заглушка РСЯ (выше), чтобы не было двух баннеров. */}
+        {r.isWeb && !r.isMobilePhone && !tabletViewport && <AdBanner height={bannerHeight} />}
 
         {/* Конфетти для серии и финальной модалки (задача 2, 9) */}
         <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
@@ -1650,6 +1683,9 @@ const styles = StyleSheet.create({
 
   // Плотная зона карточки: высота по содержимому (карточке), не растягивается
   emojiAreaTight: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
+
+  // Полоса заглушки РСЯ внизу (sibling контента, не overlay)
+  rsyArea: { alignItems: 'center', justifyContent: 'center' },
 
   // Распорки смещения карточки (планшет/десктоп): 3 части воздуха над
   // карточкой, 1 под ней — зазор карточка↔слово = ¼ свободного места зоны
