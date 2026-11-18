@@ -111,8 +111,10 @@ export const ACTION_AUDIO: Record<string, number> = {
   'osen': require('../../assets/audio/actions/osen.mp3'),
   'oshibakaneudalosotkritigru': require('../../assets/audio/actions/oshibakaneudalosotkritigru.mp3'),
   // «Отдать тридцать звёзд?» — подтверждение списания 30 ⭐ (PremiumLockModal,
-  // Q2 аудита voice-audit-modals-video-2026-11-17; хвост «X откроется на 3
-  // дня» остаётся визуальным — запись otkroetsyanatridnya НЕ подключается).
+  // Q2 аудита voice-audit-modals-video-2026-11-17; хвост «X откроется на N
+  // дней» остаётся визуальным — запись otkroetsyanatridnya НЕ подключается;
+  // с 2026-11-18 срок 1 день, у записи в тексте «3 дня» — расхождение ещё одна
+  // причина не подключать её без перезаписи владельцем).
   'otdat30zvezd': require('../../assets/audio/actions/otdat30zvezd.mp3'),
   'otlichno': require('../../assets/audio/actions/otlichno.mp3'),
   'otlichnoseria': require('../../assets/audio/actions/otlichnoseria.mp3'),

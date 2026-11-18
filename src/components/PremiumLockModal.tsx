@@ -10,6 +10,7 @@ import {
 import { SIZES } from '../utils/sharedStyles';
 import { APP_THEME } from '../utils/theme';
 import { useResponsive, isPhoneRole } from '../utils/responsive';
+import { declOfDays } from '../utils/menuTime';
 
 import {
   Modal,
@@ -102,7 +103,7 @@ export default function PremiumLockModal({
     cancelVoiceSequence();
     showKidAlert(
       `Отдать ${STAR_UNLOCK_COST} ⭐?`,
-      `«${gameTitle}» откроется на ${STAR_UNLOCK_DAYS} дня.`,
+      `«${gameTitle}» откроется на ${STAR_UNLOCK_DAYS} ${declOfDays(STAR_UNLOCK_DAYS)}.`,
       [
         { text: 'Отмена', cancel: true },
         { text: 'Открыть', onPress: () => void unlockWithStars() },
@@ -126,7 +127,7 @@ export default function PremiumLockModal({
         onStarsChanged(currentStars - STAR_UNLOCK_COST);
         showKidAlert(
           '🎉 Игра открыта!',
-          `«${gameTitle}» доступна на ${STAR_UNLOCK_DAYS} дня. Играй с удовольствием!`,
+          `«${gameTitle}» доступна на ${STAR_UNLOCK_DAYS} ${declOfDays(STAR_UNLOCK_DAYS)}. Играй с удовольствием!`,
           [{ text: 'Отлично!', onPress: onUnlocked }],
           // Голос — запись «Игра открыта!»; хвост с названием/сроком
           // остаётся визуальным (динамика без записи, аудит §7-B)
@@ -237,7 +238,7 @@ export default function PremiumLockModal({
           </Text>
           <Text style={[styles.optionSubtitle, styles.optionSubtitleOnYellow]}>
             {canAfford
-              ? `На ${STAR_UNLOCK_DAYS} дня · у тебя ${currentStars} ⭐`
+              ? `На ${STAR_UNLOCK_DAYS} ${declOfDays(STAR_UNLOCK_DAYS)} · у тебя ${currentStars} ⭐`
               : `Нужно ${STAR_UNLOCK_COST} ⭐ · у тебя ${currentStars}`}
           </Text>
         </View>
