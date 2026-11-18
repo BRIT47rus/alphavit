@@ -918,10 +918,10 @@ export default function BuildWordScreen() {
   // Защита от переполнения: если ряд не влезает — зазор между слотами 3px, ширину слота не трогаем
   const rowOverflow = slotW * maxSlots + slotMargin * 2 * maxSlots > availW;
   const slotGap = rowOverflow ? 3 : slotMargin;
-  const slotH = Math.max(60, Math.floor(Math.min(r.height * 0.24, 130)));
+  const slotH = Math.max(60, Math.floor(Math.min(r.height * 0.24, portraitPhone ? 96 : 130)));
   const slotFont = Math.floor(slotH * 0.52);
 
-  const buttonH = Math.max(56, Math.floor(Math.min(r.height * 0.22, 120)));
+  const buttonH = Math.max(56, Math.floor(Math.min(r.height * 0.22, portraitPhone ? 96 : 120)));
   // Портрет телефона: высота слога (тап-зона) не меняется, шрифт ограничен —
   // при 62 px «ВЕДЬ» шире ряда, два слога вылезали за края (320 px)
 
@@ -1010,12 +1010,19 @@ export default function BuildWordScreen() {
   const trayBottomPad = portraitPhone ? r.s(2) : r.s(16);
   // Слоты + слоги (с резервом на перенос ряда на сверхузких окнах) + зазоры
   // группы — игровой штат (худший случай бюджета карточки; на победе слоты/
-  // слоги исчезают, места только больше).
-  const slotsWordsH = slotH + buttonH * trayRows + groupGap * 2 + trayBottomPad;
-  // Резерв РСЯ-полосы (портрет телефона) вычтен из бюджета карточки —
-  // по образцу build-sentence (этап C, 2026-11-18): контент не прыгнет при SDK.
-  const cardSpaceH = r.height - topBarH - slotsWordsH - rsyAreaH;
-  const emojiAvailH = cardSpaceH - 26; // 26 — вертикальные отступы карточки
+  // слоги исчезают, места только больше). trayMinH — фактическая minHeight
+  // ряда слогов (buttonH×рядов + s(10) воздуха) — бюджет совпадает с фактом.
+  const trayMinH = buttonH * trayRows + r.s(10);
+  const slotsWordsH = slotH + trayMinH + groupGap * 2 + trayBottomPad;
+  // Резерв РСЯ-полосы (портрет телефона) и нижних sibling-полос вычтен из
+  // бюджета карточки — по образцу build-sentence (этап C, 2026-11-18):
+  // rsyAreaH — полоса РСЯ, bannerHeight — AdBanner (планшет/десктоп web),
+  // paddingTop группы — воздух над карточкой (портретные роли: s(8)).
+  // Для ландшафта/десктопа вычитаемые не меняют итог: там кап r.s(110/150)
+  // связывает раньше высоты (проверено замерами «до/после» до px).
+  const cardSpaceH =
+    r.height - topBarH - slotsWordsH - rsyAreaH - bannerHeight - groupLayout.paddingTop;
+  const emojiAvailH = cardSpaceH - 26; // 26 — вертикальный хром карточки (padV 20 + рамка 6)
 
   // Ширина карточки — от РЕАЛЬНЫХ ширин (урок 650f833 в build-sentence: web
   // r.padding = 24, карточка 270 была шире контейнера 252 → вылет на победе).
@@ -1026,13 +1033,20 @@ export default function BuildWordScreen() {
   const cardPadH = portraitPhone ? r.s(10) : 18;
   // Хром карточки по ширине: cardPadH×2 + рамка 3×2 (WordCard.styles.wordCard)
   const wordCardChromeW = cardPadH * 2 + 6;
-  // Эмодзи на победе: на маленьких экранах рост умереннее, чтобы не переполнить высоту (2.3)
+  // Эмодзи на победе: на маленьких экранах рост умереннее, чтобы не переполнить высоту (2.3).
+  // Волна build-word-portrait (2026-11-18): на портрете телефона И планшета
+  // картинка/видео — герой экрана; прежний кап r.s(110) связывал раньше
+  // высоты/ширины (320×568: 94 px, 768×1024: 110 px при сотнях px воздуха).
+  // Новый фикс-кап портрета = ×2 прежнего (r.s(220)); высотный кап — весь
+  // emojiAvailH без страховочного /1.15 (победный рост учтён reservedEmojiBox,
+  // а не запасом высоты карточки в игре). Ландшафт/десктоп — прежние капы и
+  // /1.15 (замеры до px не меняются: кап 110/150 связывает там раньше).
   const winEmojiScale = r.isSmall ? 1.3 : 1.5;
   const emojiSize = Math.max(
     52, // минимум (детская тап-зона) — на сверхузких окнах может перевесить ширинный кап
     Math.min(
-      r.s(r.isSmall ? 72 : r.isTablet ? 150 : 110),
-      Math.floor(emojiAvailH / 1.15),
+      portraitScope ? r.s(220) : r.s(r.isSmall ? 72 : r.isTablet ? 150 : 110),
+      portraitScope ? emojiAvailH : Math.floor(emojiAvailH / 1.15),
       // Вылет невозможен по построению: победный резерв-контейнер картинки
       // (emojiSize × winEmojiScale + 8 — EMOJI_BOX_PAD в WordCard) вместе с
       // хромом карточки обязан влезать в cardMaxW.
@@ -1268,7 +1282,7 @@ export default function BuildWordScreen() {
                   {
                     marginTop: groupGap,
                     paddingBottom: trayBottomPad,
-                    minHeight: buttonH * trayRows + r.s(10),
+                    minHeight: trayMinH,
                   },
                 ]}
               >

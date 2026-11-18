@@ -98,8 +98,11 @@ describe('шапка build-word чистая (волна v3)', () => {
     expect(screenSrc).toMatch(/const rsyShown = /);
     expect(screenSrc).toMatch(/const rsyAreaH = rsyShown \? rsySize\.height \+ r\.s\(8\) : 0/);
     // Резерв вычтен из бюджета карточки (как в build-sentence, этап C 2026-11-18;
-    // layout 2026-11-18 — бюджет группы slotsWordsH по образцу build-sentence)
-    expect(screenSrc).toMatch(/cardSpaceH = r\.height - topBarH - slotsWordsH - rsyAreaH/);
+    // layout 2026-11-18 — бюджет группы slotsWordsH; волна portrait 2026-11-18 —
+    // ещё и bannerHeight + paddingTop группы: нижние sibling-полосы не съедают карточку)
+    expect(screenSrc).toMatch(
+      /cardSpaceH =\s*r\.height - topBarH - slotsWordsH - rsyAreaH - bannerHeight - groupLayout\.paddingTop/,
+    );
     // Полоса рисуется только при rsyShown
     expect(screenSrc).toMatch(/\{rsyShown && \(/);
     expect(screenSrc).toMatch(/<RsyPlaceholder width=\{rsySize\.width\} height=\{rsySize\.height\} \/>/);
@@ -121,5 +124,31 @@ describe('шапка build-word чистая (волна v3)', () => {
     expect(screenSrc).toMatch(/Math\.floor\(\(cardMaxW - wordCardChromeW - 8\) \/ winEmojiScale\)/);
     // компактный карточный паддинг прокидывается в WordCard (как SentenceCard.padH)
     expect(screenSrc).toMatch(/padH=\{cardPadH\}/);
+  });
+
+  it('портрет (телефон+планшет): картинка ×2, бюджет точен, праздник под карточкой (волна portrait 2026-11-18)', () => {
+    // Роли по геометрии окна, не по deviceType/r.isTablet (на вебе isTablet всегда false)
+    expect(screenSrc).toMatch(/const portraitPhone = r\.isMobilePhone && r\.height > r\.width/);
+    expect(screenSrc).toMatch(
+      /const tabletViewport =\s*r\.isTablet \|\| \(r\.isWeb && Math\.min\(r\.width, r\.height\) > 600 && r\.width < 1400\)/,
+    );
+    expect(screenSrc).toMatch(/const tabletPortrait = tabletViewport && r\.height > r\.width/);
+    expect(screenSrc).toMatch(/const portraitScope = portraitPhone \|\| tabletPortrait/);
+    // Картинка — герой портрета: кап ×2 прежнего r.s(110), высота без /1.15
+    expect(screenSrc).toMatch(/portraitScope \? r\.s\(220\) : r\.s\(r\.isSmall \? 72 : r\.isTablet \? 150 : 110\)/);
+    expect(screenSrc).toMatch(/portraitScope \? emojiAvailH : Math\.floor\(emojiAvailH \/ 1\.15\)/);
+    // Бюджет точен: minHeight ряда слогов учтён (trayMinH)
+    expect(screenSrc).toMatch(/const trayMinH = buttonH \* trayRows \+ r\.s\(10\)/);
+    expect(screenSrc).toMatch(/const slotsWordsH = slotH \+ trayMinH \+ groupGap \* 2 \+ trayBottomPad/);
+    // Слоты/кнопки лотка на портрете телефона не крупнее карточки, тап-зоны ≥ 44
+    expect(screenSrc).toMatch(/portraitPhone \? 96 : 130\)/);
+    expect(screenSrc).toMatch(/portraitPhone \? 96 : 120\)/);
+    // Праздник: кнопки всегда под карточкой на портрете — карточка по центру экрана
+    expect(screenSrc).toMatch(/const canFitSide = r\.width >= 360 && !portraitScope/);
+    // Тап-зона кнопок победы ≥ 48 на портрете; подписи однострочные
+    expect(screenSrc).toMatch(/portraitScope\s*\? Math\.max\(48, portraitPhone \? 48 : 52\)/);
+    expect(screenSrc).toMatch(/ellipsizeMode="tail"/);
+    // Слово на победе крупнее на портрете
+    expect(screenSrc).toMatch(/cardFont = portraitScope \? r\.s\(portraitPhone \? 32 : 48\)/);
   });
 });
