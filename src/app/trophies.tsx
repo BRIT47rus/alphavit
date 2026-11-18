@@ -7,6 +7,7 @@ import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { wordsForCategory } from '../data/snakeCategories';
 import { showRewardedAd } from '../utils/ads';
+import { useSubscriptionActive } from '../utils/subscription';
 import { showKidAlert } from '../utils/kidAlert';
 import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
@@ -90,6 +91,7 @@ export default function TrophiesScreen() {
   const [streak, setStreak] = useState(0);
   const [unlocked, setUnlocked] = useState<Set<string>>(new Set());
   const [best, setBest] = useState<BestScores>({});
+  const subscriptionActive = useSubscriptionActive();
   const [giftAvailable, setGiftAvailable] = useState(true);
   const [giftBusy, setGiftBusy] = useState(false);
   /** Сколько слов собрано в альбоме «Змейки» — подзаголовок блока альбома */
@@ -178,15 +180,19 @@ export default function TrophiesScreen() {
       }
 
       setGiftBusy(true);
-      const adResult = await showRewardedAd();
+      // Подписка «Буквоша+»: реклама выключена — подарок без видео (решение
+      // владельца, см. docs/subscription-check-2026-11-18.md)
+      if (!subscriptionActive) {
+        const adResult = await showRewardedAd();
 
-      if (!adResult.success) {
-        if (adResult.error === 'closed') {
-          showKidAlert('Видео не досмотрено', 'Посмотри видео до конца, чтобы получить подарок.', undefined, ['vidioneudosmotrenopoluchitpodarok']);
-        } else {
-          showKidAlert('Реклама недоступна', 'Попробуй позже.', undefined, ['reklamanedostupnapoprobuypozzhe']);
+        if (!adResult.success) {
+          if (adResult.error === 'closed') {
+            showKidAlert('Видео не досмотрено', 'Посмотри видео до конца, чтобы получить подарок.', undefined, ['vidioneudosmotrenopoluchitpodarok']);
+          } else {
+            showKidAlert('Реклама недоступна', 'Попробуй позже.', undefined, ['reklamanedostupnapoprobuypozzhe']);
+          }
+          return;
         }
-        return;
       }
 
       const newTotal = await addStars(DAILY_GIFT_VALUE);
@@ -418,7 +424,9 @@ export default function TrophiesScreen() {
                   style={[styles.giftSubtitle, { fontSize: giftSubtitleSize, marginTop: r.s(2) }]}
                 >
                   {giftAvailable
-                    ? `Посмотри видео и получи +${DAILY_GIFT_VALUE} ⭐`
+                    ? subscriptionActive
+                      ? `Подписка «Буквоша+»: +${DAILY_GIFT_VALUE} ⭐ без видео`
+                      : `Посмотри видео и получи +${DAILY_GIFT_VALUE} ⭐`
                     : 'Возвращайся завтра'}
                 </Text>
               </View>
@@ -438,13 +446,19 @@ export default function TrophiesScreen() {
                 disabled={giftBusy}
                 activeOpacity={0.85}
                 accessibilityRole="button"
-                accessibilityLabel={giftBusy ? 'Получаю подарок' : 'Получить подарок, посмотри видео'}
+                accessibilityLabel={
+                  giftBusy
+                    ? 'Получаю подарок'
+                    : subscriptionActive
+                      ? 'Получить подарок'
+                      : 'Получить подарок, посмотри видео'
+                }
                 accessibilityState={{ disabled: giftBusy }}
                 aria-disabled={giftBusy || undefined}
               >
                 {giftBusy ? (
                   <ActivityIndicator color={APP_THEME.surface} />
-                ) : UI_ICONS_AVAILABLE.ad ? (
+                ) : UI_ICONS_AVAILABLE.ad && !subscriptionActive ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <Image
                       source={UI_ICONS.ad}
@@ -461,7 +475,7 @@ export default function TrophiesScreen() {
                   </View>
                 ) : (
                   <Text style={[styles.giftButtonText, { fontSize: giftButtonTextSize }]}>
-                    🎬 Получить
+                    {subscriptionActive ? 'Получить' : '🎬 Получить'}
                   </Text>
                 )}
               </TouchableOpacity>

@@ -28,7 +28,7 @@ import { Image } from 'expo-image';
 import { showRewardedAd } from '../utils/ads';
 import { showKidAlert } from '../utils/kidAlert';
 import { isGameUnlocked } from '../utils/premium';
-import { checkSubscription } from '../utils/subscription';
+import { checkSubscription, useSubscriptionActive } from '../utils/subscription';
 import { playActionSound, stopActionSound } from '../utils/sounds';
 import { getActionAudioDuration } from '../utils/actionAudio';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -456,7 +456,9 @@ export default function HomeScreen() {
   }, [showMenuHint]);
 
   // Баннер внизу — только на вебе
-  const bannerHeight = r.isWeb && !r.isMobilePhone ? Math.round(100 * webScale) : 0;
+  // Подписка «Буквоша+»: premium открыты, реклама выключена (баннер не резервирует место)
+  const subscriptionActive = useSubscriptionActive();
+  const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive ? Math.round(100 * webScale) : 0;
 
   // ─── Размеры уровня «категории» ───────────────────────
   // Очень узкий экран — категории в одну колонку.
@@ -807,7 +809,7 @@ export default function HomeScreen() {
     // BackButton в игре вернёт нас сюда через router.back() — запоминаем,
     // с какого уровня открыли, чтобы восстановить сетку категории.
     lastGameCategoryRef.current = view === 'games' ? activeCategory : null;
-    if (unlocked[game.id] === false) {
+    if (!subscriptionActive && unlocked[game.id] === false) {
       setLockModal({
         visible: true,
         gameId: game.id,
@@ -1093,7 +1095,7 @@ export default function HomeScreen() {
     const game = GAMES.find((g) => g.id === gameId);
     if (!game) return null;
 
-    const isLocked = unlocked[gameId] === false;
+    const isLocked = !subscriptionActive && unlocked[gameId] === false;
     const scoreKey = BEST_SCORE_KEY[gameId];
     const bestScore = scoreKey ? (bestScores[scoreKey] ?? 0) : 0;
 
@@ -1261,6 +1263,7 @@ export default function HomeScreen() {
                   (в кулдауне — приглушение 0.6, размер тот же). Пружинка
                   нажатия — PressButton (damping 14 / stiffness 320, как в
                   играх); reduceMotion — мгновенно */}
+              {!subscriptionActive && (
               <Animated.View
                 style={{
                   opacity: adRewardAvailable ? 1 : 0.6,
@@ -1327,6 +1330,7 @@ export default function HomeScreen() {
                   )}
                 </PressButton>
               </Animated.View>
+              )}
 
               {/* Кнопка настроек — родительская («взрослая»): 40 px, приглушённая;
                   пружинка нажатия — PressButton (общая с 🎬) */}
@@ -1586,7 +1590,7 @@ export default function HomeScreen() {
                 {streakModal.doubled && <Text style={styles.modalDoubledBadge}>×2</Text>}
               </View>
 
-              {!streakModal.doubled && (
+              {!streakModal.doubled && !subscriptionActive && (
                 <TouchableOpacity
                   style={[styles.modalDoubleButton, streakModal.doubling && { opacity: 0.7 }]}
                   onPress={handleDoubleStreakReward}

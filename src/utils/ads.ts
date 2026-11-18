@@ -1,12 +1,15 @@
 import { Platform } from 'react-native';
 import { reportError } from './errors';
 import { showRewardedVideo as yandexRewarded, showInterstitialVideo as yandexInterstitial, isYandexPlatform } from './yandex';
+import { isSubscriptionActive } from './subscription';
 
 /**
  * Обёртка для показа рекламы.
  *
  * На Яндекс Играх — использует Yandex SDK.
  * На других платформах — заглушка для разработки.
+ * При активной подписке «Буквоша+» реклама не показывается вовсе (страховка:
+ * экраны уже не предлагают видео).
  */
 
 export type AdResult = {
@@ -18,6 +21,8 @@ export type AdResult = {
  * Показывает вознаграждаемую рекламу.
  */
 export async function showRewardedAd(): Promise<AdResult> {
+  if (isSubscriptionActive()) return { success: false, error: 'subscription' };
+
   if (Platform.OS !== 'web') {
     // Mobile Ads SDK ещё не подключён: без показа рекламы награду не выдаём.
     reportError({
@@ -50,6 +55,8 @@ export async function showRewardedAd(): Promise<AdResult> {
  * Показывает межстраничную (full-screen) рекламу.
  */
 export async function showInterstitialAd(): Promise<AdResult> {
+  if (isSubscriptionActive()) return { success: false, error: 'subscription' };
+
   if (Platform.OS === 'web' && isYandexPlatform()) {
     const shown = await yandexInterstitial();
     return { success: shown, error: shown ? undefined : 'closed' };
@@ -68,6 +75,7 @@ export async function showInterstitialAd(): Promise<AdResult> {
  * Проверяет, доступна ли реклама.
  */
 export async function isRewardedAdAvailable(): Promise<boolean> {
+  if (isSubscriptionActive()) return false;
   if (Platform.OS === 'web') {
     return isYandexPlatform();
   }

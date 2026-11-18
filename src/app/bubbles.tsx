@@ -1,6 +1,7 @@
 import { Speech } from '../utils/speech';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import AdBanner from '../components/AdBanner';
+import { useSubscriptionActive } from '../utils/subscription';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
@@ -164,7 +165,8 @@ export default function BubblesScreen() {
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
   // Панель режимов удалена (A/B/C) — её высота больше не резервируется:
   // всё место между шапкой и краем/баннером отдаётся полю шариков.
-  const bannerHeight = r.isWeb && !r.isMobilePhone ? r.s(56) : 0;
+  const subscriptionActive = useSubscriptionActive();
+  const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive ? r.s(56) : 0;
   const [measuredFieldH, setMeasuredFieldH] = useState(0);
   // Портрет телефона: ряд задания (буква, счётчик, «Малыши») — отдельная строка
   // под шапкой, а не поверх неё: на 320 px он налезал на «Назад», «Паузу» и «Музыку».

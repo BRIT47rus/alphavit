@@ -11,6 +11,7 @@ import { reportError } from './errors';
 import { isYandexPlatform, showRewardedVideo } from './yandex';
 
 jest.mock('./errors', () => ({ reportError: jest.fn() }));
+jest.mock('./subscription', () => ({ isSubscriptionActive: jest.fn(() => false) }));
 jest.mock('./yandex', () => ({
   isYandexPlatform: jest.fn(() => false),
   showRewardedVideo: jest.fn(async () => 'rewarded'),

@@ -6,6 +6,7 @@ import MusicButton from '../components/MusicButton';
 import PressButton from '../components/trace/PressButton';
 import ScreenBackground from '../components/ScreenBackground';
 import AdBanner from '../components/AdBanner';
+import { useSubscriptionActive } from '../utils/subscription';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import Confetti from '../components/study/Confetti';
 import Mascot, { type MascotPose } from '../components/Mascot';
@@ -977,7 +978,8 @@ export default function BuildWordScreen() {
 
   const skipSize = r.isSmall ? 48 : 52;
   const mascotSize = r.s(r.isSmall ? 40 : 56);
-  const bannerHeight = r.isWeb && !r.isMobilePhone && !rsyShown ? 56 : 0;
+  const subscriptionActive = useSubscriptionActive();
+  const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive && !rsyShown ? 56 : 0;
   const hintBtnSize = 44; // кнопка 💡 по ТЗ — 44px
 
   // ─── Воздух в шапке (волна v3, блок C) ───────────────────

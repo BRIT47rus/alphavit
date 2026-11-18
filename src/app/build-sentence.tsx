@@ -38,6 +38,7 @@ import Reanimated, {
 } from 'react-native-reanimated';
 
 import AdBanner from '../components/AdBanner';
+import { useSubscriptionActive } from '../utils/subscription';
 import BackButton from '../components/BackButton';
 import Mascot, { type MascotPose } from '../components/Mascot';
 import MusicButton from '../components/MusicButton';
@@ -731,7 +732,8 @@ export default function BuildSentenceScreen() {
 
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
-  const bannerHeight = r.isWeb && !r.isMobilePhone ? 56 : 0;
+  const subscriptionActive = useSubscriptionActive();
+  const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive ? 56 : 0;
 
   // РСЯ-заглушка (этап C, волна 2026-11-18): ТОЛЬКО портрет телефона
   // (решение владельца: планшет — вне скоупа, как договорились до волны;
