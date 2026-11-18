@@ -26,7 +26,7 @@ const DIST = path.join(SHOWCASE, 'dist');
 
 const cfgModule = await import(pathToFileURL(path.join(SRC, 'config.mjs')).href);
 const cfg = cfgModule;
-const { SITE_URL, GAME_URL, URL_PLACEHOLDER } = cfg;
+const { SITE_URL, GAME_URL, URL_PLACEHOLDER, SUBSCRIPTION_PRICE, YOOKASSA_URL } = cfg;
 
 /* ── Хелперы ── */
 const rm = (p) => fs.rmSync(p, { recursive: true, force: true });
@@ -44,11 +44,31 @@ const PAGES = [
   { file: 'bukvosha.html', dist: 'bukvosha/index.html', url: '/bukvosha/' },
   { file: 'cifry.html', dist: 'cifry/index.html', url: '/cifry/' },
   { file: 'about.html', dist: 'about/index.html', url: '/about/' },
+  { file: 'subscription.html', dist: 'subscription/index.html', url: '/subscription/' },
   { file: 'play-bukvosha.html', dist: 'play/bukvosha/index.html', url: '/play/bukvosha/' },
 ];
 
+const HEADER = read(path.join(SRC, 'partials', 'header.html'));
+const FOOTER = read(path.join(SRC, 'partials', 'footer.html'));
+
+/* Пункт меню текущей страницы получает aria-current (только внутри шапки). */
+const markCurrent = (block, url) =>
+  block.split(`href="${url}">`).join(`href="${url}" aria-current="page">`);
+
+const buyBlock = YOOKASSA_URL
+  ? `<a class="btn btn-cta" href="${YOOKASSA_URL}" target="_blank" rel="noopener">Оформить подписку</a>`
+  : `<button class="btn btn-cta" type="button" disabled aria-disabled="true">Оформить подписку</button>
+        <p class="cta-note">Оплата скоро будет доступна.</p>`;
+
 for (const page of PAGES) {
   let html = read(path.join(SRC, 'pages', page.file));
+
+  // Класс .js ставим до первого кадра: иначе шапка перестраивается после загрузки (CLS)
+  html = html.replace('</head>', `  <script>document.documentElement.classList.add('js')</script>\n</head>`);
+
+  // Общие блоки: шапка (с текущим пунктом) и подвал
+  html = html.replace('<!--HEADER-->', markCurrent(HEADER, page.url));
+  html = html.replace('<!--FOOTER-->', FOOTER);
 
   // Плейсхолдер домена → реальный SITE_URL
   html = html.split(URL_PLACEHOLDER).join(SITE_URL.replace(/\/$/, ''));
@@ -56,10 +76,17 @@ for (const page of PAGES) {
   // Кнопка «Играть» на /bukvosha/: GAME_URL или внутренний плеер
   if (GAME_URL) {
     html = html.replace(
-      /<a class="btn btn--play" href="\/play\/bukvosha\/" data-game-link>/,
-      `<a class="btn btn--play" href="${GAME_URL}" target="_blank" rel="noopener">`
+      /<a class="btn btn-cta" href="\/play\/bukvosha\/" data-game-link>/,
+      `<a class="btn btn-cta" href="${GAME_URL}" target="_blank" rel="noopener" data-game-link>`
     );
   }
+
+  // Подписка: цена и кнопка оплаты из конфига
+  html = html.replace(
+    '<!--PRICE-->',
+    SUBSCRIPTION_PRICE ? `${SUBSCRIPTION_PRICE} ₽ / месяц` : 'Цена скоро'
+  );
+  html = html.replace('<!--BUY_BUTTON-->', buyBlock);
 
   // Плеер: если игра опубликована — мгновенный редирект на неё
   if (page.file === 'play-bukvosha.html' && GAME_URL) {
@@ -74,6 +101,16 @@ for (const page of PAGES) {
 
 /* ── 3. Стили, скрипты, ассеты ── */
 copy(path.join(SRC, 'styles'), path.join(DIST, 'css'));
+// CSS: убираем комментарии и пробелы (без внешних минификаторов)
+for (const f of fs.readdirSync(path.join(DIST, 'css'))) {
+  const p = path.join(DIST, 'css', f);
+  write(p, read(p)
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\s*\n\s*/g, '\n')
+    .replace(/\s*([{};:,>])\s*/g, '$1')
+    .replace(/\n/g, '')
+    .trim());
+}
 copy(path.join(SRC, 'scripts'), path.join(DIST, 'js'));
 if (fs.existsSync(path.join(SRC, 'assets'))) {
   copy(path.join(SRC, 'assets'), path.join(DIST, 'img'));
@@ -147,6 +184,20 @@ for (const page of INDEXED) {
   if (desc.length < 120 || desc.length > 165) {
     warnings.push(`${page.url}: description ${desc.length} симв. (ожидание 140–160)`);
   }
+}
+
+// 5.2b. Токены не остались; у каждой картинки есть alt
+for (const page of PAGES) {
+  const html = read(path.join(DIST, page.dist));
+  if (/<!--(HEADER|FOOTER|PRICE|BUY_BUTTON)-->/.test(html)) {
+    errors.push(`${page.url}: не подставлен служебный токен`);
+  }
+  for (const img of html.match(/<img\b[^>]*>/g) || []) {
+    if (!/\salt="/.test(img)) errors.push(`${page.url}: <img> без alt: ${img.slice(0, 80)}`);
+  }
+}
+if (!/"@type": "FAQPage"/.test(read(path.join(DIST, 'subscription/index.html')))) {
+  errors.push('/subscription/: нет JSON-LD FAQPage');
 }
 
 // 5.3. noindex у /play/

@@ -1,65 +1,67 @@
 /* ============================================================================
-   Токены темы витрины.
-   СИНХРОНИЗИРОВАНО с src/utils/theme.ts, 2026-11-18.
-   Правило: не дублировать значения «на глаз» — при правке темы приложения
-   обновить соответствующие переменные здесь (и дату в этом комментарии).
+   Токены витрины «Буквоша» — тёплая палитра (2026-11-18).
+
+   ПРОИЗВОДНЫЕ от src/utils/theme.ts и src/utils/studyColors.ts: значения
+   сдвинуты в тёплый спектр ради тёплого вида витрины. Не копировать «на
+   глаз»: при смене палитры игры — синхронизировать здесь и обновить дату.
+   Сама игра не меняется: витрина только ссылается на её цвета.
+
+   Контраст проверен (WCAG): текст на фоне ≥ 4.5:1; крупный текст/UI ≥ 3:1.
    ============================================================================ */
 
 :root {
-  /* ─── Градиент фона (APP_THEME.backgroundGradient) ─── */
-  --bg-grad-top: #a8d8ff;    /* backgroundGradient.colors[0] */
-  --bg-grad-mid: #e8f4ff;    /* backgroundGradient.colors[1] */
-  --bg-grad-bottom: #fff3c4; /* backgroundGradient.colors[2] */
+  /* ─── Фон ─── */
+  --bg-page: #fff8f0;          /* тёплый кремовый */
+  --bg-section-alt: #fff1e0;   /* чередование секций */
+  --bg-card: #ffffff;
 
-  /* ─── Поверхности и текст ─── */
-  --surface: #ffffff;         /* APP_THEME.surface */
-  --surface-light: #fff3c4;   /* APP_THEME.surfaceLight */
-  --surface-muted: #efe7d6;   /* APP_THEME.surfaceMuted */
-  --text-primary: #4a4a4a;    /* APP_THEME.textPrimary */
-  --text-secondary: #6e6e6e;  /* APP_THEME.textSecondary (5.1:1 на белом) */
-  --text-dark: #333333;       /* APP_THEME.textDark */
-  --text-on-accent: #1f1f1f;  /* APP_THEME.textOnAccent (4.5–8.2:1 на акцентах) */
+  /* ─── Текст ─── */
+  --text-primary: #3d2b1f;     /* тёмно-коричневый, не чёрный: 12.8:1 на --bg-page */
+  --text-secondary: #7a5c4a;   /* 5.8:1 на --bg-page */
+  --text-muted: #7d6352;       /* 5.3:1 (исходный #A08876 — 3.2:1, не проходит) */
 
-  /* ─── Акценты категорий (menuGames / CATEGORY_BORDER) ─── */
-  --accent-blue: #4d96ff;     /* APP_THEME.accentBlue — «Учимся» */
-  --accent-blue-dark: #1f6fd6; /* APP_THEME.accentBlueDark — текст/фокус на белом (4.88:1) */
-  --accent-purple: #a66dd4;   /* APP_THEME.accentPurple — «Играем» */
-  /* Тёмная пара accentPurple для ТЕКСТА на белых карточках (по образцу
-     accentBlueDark из theme.ts): #A66DD4 на белом 3.65:1, #7A3FA8 — 6.7:1. */
-  --accent-purple-dark: #7a3fa8;
-  --accent-green: #6bcb77;    /* APP_THEME.accentGreen — «Читаем» */
-  --accent-gold: #ffb800;     /* APP_THEME.accentGold — «Трофеи» */
-  --accent-red: #ff6b6b;      /* APP_THEME.accentRed */
-  --accent-yellow: #ffd93d;   /* APP_THEME.accentYellow */
+  /* ─── Акценты ─── */
+  --accent-blue: #3b82c4;      /* UI, фокус, фон (белый текст 4.1:1 — только крупный) */
+  --accent-blue-dark: #2a66a0; /* текст-ссылка на светлом: 6.0:1 */
+  --accent-purple: #8b5cb8;    /* белый текст 4.9:1 */
+  --accent-purple-dark: #6e4494; /* текст на белом: 7.2:1 */
+  --accent-green: #5ba85b;     /* декор, бейдж с тёмным текстом */
+  --accent-green-dark: #2e6e2e; /* текст на белом: 6.2:1 */
+  --accent-gold: #f2b705;      /* декор */
+  --accent-yellow: #ffd54f;    /* тёмный текст 9.5:1 */
+  --accent-orange: #f28c28;    /* декор и подложка с тёмным текстом 5.5:1 */
+  --accent-orange-dark: #b85c00; /* CTA: белый текст 4.6:1 */
+  --accent-coral: #f26b5e;     /* декор */
+  --accent-red-dark: #b8443a;  /* текст-ошибка на белом: 5.4:1 */
 
-  /* Тёмные пары для ТЕКСТА на белом (APP_THEME.goldTextDark и др.,
-     ревью контраста 2026-11-17: ≥4.5:1 на #FFFFFF) */
-  --gold-text-dark: #8b6508;
-  --red-text-dark: #c0392b;
-  --green-text-dark: #2e7d32;
+  /* ─── Тени — тёплые, не серые ─── */
+  --shadow-sm: 0 1px 2px rgba(93, 64, 28, 0.08);
+  --shadow-md: 0 4px 12px rgba(93, 64, 28, 0.12);
+  --shadow-lg: 0 12px 32px rgba(93, 64, 28, 0.16);
 
-  /* Тёплый цвет слогана (APP_THEME.sloganWarm, решение владельца 2026-11-09) */
-  --slogan-warm: #8b4513;
-
-  /* ─── Границы ─── */
-  --border-warm: #d9cdb4;     /* APP_THEME.borderWarm */
-
-  /* ─── Тени (APP_THEME.shadowSmColor/Md/Lg) ─── */
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.1);
-  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.15);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.2);
-
-  /* ─── Радиусы (SIZES.radiusSm/Md/Lg/Xl/Round) ─── */
+  /* ─── Радиусы ─── */
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 18px;
-  --radius-xl: 26px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
   --radius-round: 999px;
 
-  /* ─── Отступы (SIZES.paddingSm/Md/Lg) ─── */
-  --pad-sm: 8px;
-  --pad-md: 16px;
-  --pad-lg: 24px;
+  /* ─── Отступы ─── */
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 32px;
+  --space-xl: 64px;
+
+  /* ─── Буква → цвет (studyColors: DEEP_LETTER_COLORS, затемнение 50 %) ───
+     Для текста логотипа: пастельные LETTER_COLORS на кремовом фоне ниже 3:1.
+     Значения DEEP: 5.8–10:1 на --bg-page. */
+  --letter-б: #1d646d;   /* CYAN */
+  --letter-у: #7f3535;   /* RED */
+  --letter-к: #2e3e7d;   /* PERIWINKLE */
+  --letter-в: #35653b;   /* GREEN */
+  --letter-о: #7f3535;   /* RED */
+  --letter-ш: #2e3e7d;   /* PERIWINKLE */
+  --letter-а: #7f3535;   /* RED */
 
   /* ─── Шрифт: системный (Nunito откачён 2026-11-06 — не возвращать) ─── */
   --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
