@@ -42,6 +42,9 @@ type SentenceCardProps = {
   videoSource?: number | { uri: string };
   videoWidth: number;
   videoHeight: number;
+  /** Горизонтальный паддинг карточки: на портрете телефона экран передаёт
+   *  компактный r.s(10) (дефолт 18) — видео упирается в максимум ширины. */
+  padH?: number;
 };
 
 function SentenceCard({
@@ -57,6 +60,7 @@ function SentenceCard({
   videoSource,
   videoWidth,
   videoHeight,
+  padH = 18,
 }: SentenceCardProps) {
   const enter = useSharedValue(reduceMotion ? 1 : 0);
   const pulse = useSharedValue(1);
@@ -117,7 +121,7 @@ function SentenceCard({
             : `Картинка: ${sentence.text}. Нажми, чтобы услышать предложение`
         }
         accessibilityHint={celebrating ? undefined : 'Нажми, чтобы услышать предложение ещё раз'}
-        style={[styles.card, golden && styles.cardGolden]}
+        style={[styles.card, { paddingHorizontal: padH }, golden && styles.cardGolden]}
       >
         {videoSource !== undefined ? (
           /* Видео-петля — КОНТЕНТ, не декор: играет всегда, включая

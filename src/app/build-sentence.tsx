@@ -809,10 +809,10 @@ export default function BuildSentenceScreen() {
   // место уходит карточке (emojiAvailH), слоты/слова остаются на местах.
   const slotsMinH = slotH + r.s(10);
   const wordsMinH = buttonH + r.s(16);
-  // Этап C (портрет): зазор шапка↔карточка компактнее (10 vs 26) и вычтена
+  // Этап C (портрет): зазор шапка↔карточка компактнее (4 vs 26) и вычтена
   // высота РСЯ-полосы — карточка знает своё место, sibling снизу не наезжает.
   const cardSpaceH =
-    r.height - topBarH - slotsMinH - wordsMinH - (portraitPhone ? r.s(10) : r.s(26)) - rsyAreaH;
+    r.height - topBarH - slotsMinH - wordsMinH - (portraitPhone ? r.s(4) : r.s(26)) - rsyAreaH;
   const emojiAvailH = cardSpaceH - 34; // 34 — отступы самой карточки
   const emojiSize = Math.max(
     44,
@@ -822,24 +822,35 @@ export default function BuildSentenceScreen() {
     ),
   );
 
-  // Видео-петля (волна 2026-11-18): на месте эмодзи, владелец просил блок
-  // в 2–2.5× больше эмодзи-версии — высота 2.2× emojiSize, ограничена местом
-  // карточки (с резервом под фразу на победе — AnimatedWord под видео).
-  // Ширина — под горизонтальный кадр (~16:9), но не шире экрана: на портрете
-  // упирается в ширину карточки, в ландшафте — в высоту. contentFit="contain"
-  // — кадр вписывается без обрезки при любом аспекте.
+  // ─── Видео-петля (этап B; этап C+правки 2026-11-18) ──────────────
+  // Владелец: блок с картинкой/видео — больше, слова/слоты — ближе, всё по
+  // центру, и НЕ вылетает за вьюпорт (на победе карточка уезжала влево:
+  // на web-портрете r.padding=24, карточка 270 px была шире контейнера 252).
+  //
+  // Теперь ширина считается от РЕАЛЬНЫХ ширин: карточка = видео + cardPadH×2 +
+  // рамка 6 ≤ winRow-контейнера (cardMaxW) — вылет невозможен по построению.
+  // Высота бокса = ширина/1.6 — бокс в пропорции кадра (~16:9–16:10), без
+  // пустоты сверху/снизу (раньше высота 2.2×emojiSize оставляла пустоту:
+  // contain упирался в ширину, видимая картинка была меньше бокса).
   const hasVideo = hasSentenceVideo(sentenceId);
   const sentenceVideo = hasVideo ? SENTENCE_VIDEOS[sentenceId] : undefined;
   const cardFont = r.s(r.isSmall ? 15 : r.isTablet ? 24 : 20);
   const winWordReserveH = Math.round(cardFont * 1.4); // AnimatedWord фразы на победе
+  const cardPadH = portraitPhone ? r.s(10) : 18; // карточный паддинг по бокам (прокидывается в SentenceCard)
+  const winRowPadH = portraitPhone ? r.s(4) : r.s(12);
+  // База карточки — ШИРИНА ЭКРАНА (минус паддинги winRow), а не availW:
+  // availW вычитает r.padding (24×2 на web), который карточка не использует —
+  // из-за этого видео-бокс был уже на ~48 px, а на победе карточка выезжала.
+  const cardMaxW = Math.min(r.width, r.contentMaxWidth) - winRowPadH * 2;
+  const videoBoxWMax = cardMaxW - cardPadH * 2 - 6; // минус рамка 3×2
   const videoH = Math.max(
     44,
-    Math.min(Math.round(emojiSize * 2.2), emojiAvailH - winWordReserveH),
+    Math.min(
+      emojiAvailH - winWordReserveH,
+      portraitPhone ? Math.round(videoBoxWMax / 1.6) : Math.round(emojiSize * 2.2),
+    ),
   );
-  const videoW = Math.min(
-    Math.max(Math.round(videoH * 1.6), 140),
-    Math.max(140, availW - 44), // 44 — паддинги и рамка карточки
-  );
+  const videoW = Math.min(Math.round(videoH * 1.6), videoBoxWMax);
   const mascotSize = r.s(r.isSmall ? 40 : 56);
   // Этап C (портрет): маскот сидит над РСЯ-полосой, а не над ней самой.
   const mascotBottom = (r.isSmall ? 16 : 24) + buttonH + bannerHeight + rsyAreaH;
@@ -918,18 +929,19 @@ export default function BuildSentenceScreen() {
         </View>
 
         {/* Карточка: слева, кнопка «Далее ➡» справа; на узком экране — ниже.
-            Этап C (портрет): карточка прижата ВНИЗ блока — к слотам и словам,
-            «слова и слоты ближе к картинке/видео» (воздух уходит в шапку). */}
+            Портрет: карточка прижата ВНИЗ блока — к слотам и словам («ближе к
+            видео»), горизонтально всё по центру (cardArea alignItems center);
+            переполнения нет — карточка вписана в cardMaxW по построению. */}
         <View
           style={[
             styles.cardArea,
-            portraitPhone && { justifyContent: 'flex-end', paddingBottom: r.s(6) },
+            portraitPhone && { justifyContent: 'flex-end', paddingBottom: r.s(2) },
           ]}
         >
           <View
             style={[
               styles.winRow,
-              { maxWidth: r.contentMaxWidth, paddingHorizontal: r.s(12) },
+              { maxWidth: r.contentMaxWidth, paddingHorizontal: winRowPadH },
               canFitSide ? { gap: r.s(10) } : [styles.winRowStacked, { gap: r.s(8) }],
             ]}
           >
@@ -946,6 +958,7 @@ export default function BuildSentenceScreen() {
                 videoSource={sentenceVideo}
                 videoWidth={videoW}
                 videoHeight={videoH}
+                padH={cardPadH}
                 innerRef={(el) => {
                   cardRef.current = el;
                 }}
@@ -984,7 +997,7 @@ export default function BuildSentenceScreen() {
             <View
               style={[
                 styles.slotsRow,
-                { marginBottom: portraitPhone ? r.s(4) : r.s(10), minHeight: slotH },
+                { marginBottom: portraitPhone ? r.s(2) : r.s(10), minHeight: slotH },
               ]}
             >
               {round.placed.map((p, i) => (
@@ -1013,7 +1026,7 @@ export default function BuildSentenceScreen() {
             <View
               style={[
                 styles.wordsRow,
-                { paddingBottom: portraitPhone ? r.s(6) : r.s(16), minHeight: buttonH + r.s(10) },
+                { paddingBottom: portraitPhone ? r.s(2) : r.s(16), minHeight: buttonH + r.s(10) },
               ]}
             >
               {round.shuffled.map((w, i) => (
