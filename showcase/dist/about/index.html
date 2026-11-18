@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>О проекте Буквоша — детские обучающие игры</title>
-  <meta name="description" content="Кто делает «Буквошу» и зачем: бесплатные обучающие игры для детей 2–7 лет в браузере. Миссия «От буквы к слову — играя!», контакты и политика конфиденциальности.">
+  <meta name="description" content="Кто делает «Буквошу» и зачем: детские обучающие игры для детей 2–7 лет в браузере. Миссия «От буквы к слову — играя!», контакты и политика конфиденциальности.">
   <meta name="keywords" content="разработчик детских игр, обучающие игры для дошкольников, проект Буквоша, бесплатные игры для детей">
   <link rel="canonical" href="https://bukvosha.example/about/">
-  <meta name="theme-color" content="#a8d8ff">
+  <meta name="theme-color" content="#fff8f0">
 
   <!-- Open Graph -->
   <meta property="og:title" content="О проекте Буквоша — детские обучающие игры">
-  <meta property="og:description" content="Кто делает «Буквошу» и зачем: бесплатные обучающие игры для детей 2–7 лет в браузере.">
+  <meta property="og:description" content="Кто делает «Буквошу» и зачем: детские обучающие игры для детей 2–7 лет в браузере.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://bukvosha.example/about/">
   <meta property="og:image" content="https://bukvosha.example/img/og-cover.jpg">
@@ -24,7 +24,7 @@
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="О проекте Буквоша">
-  <meta name="twitter:description" content="Кто делает «Буквошу» и зачем: бесплатные обучающие игры для детей 2–7 лет в браузере.">
+  <meta name="twitter:description" content="Кто делает «Буквошу» и зачем: детские обучающие игры для детей 2–7 лет в браузере.">
   <meta name="twitter:image" content="https://bukvosha.example/img/og-cover.jpg">
 
   <link rel="icon" href="/img/favicon.png" type="image/png">
@@ -41,7 +41,7 @@
     "url": "https://bukvosha.example/",
     "logo": "https://bukvosha.example/img/logo-360.webp",
     "slogan": "От буквы к слову — играя!",
-    "description": "Небольшая команда родителей и разработчиков, делающая бесплатные обучающие игры для детей 2–7 лет: чтение, счёт, внимание и память.",
+    "description": "Небольшая команда родителей и разработчиков, делающая детские обучающие игры для детей 2–7 лет: чтение, счёт, внимание и память. Базовые игры бесплатны.",
     "contactPoint": {
       "@type": "ContactPoint",
       "contactType": "customer support",
@@ -50,25 +50,46 @@
     }
   }
   </script>
+  <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
   <a class="skip-link" href="#main">Перейти к содержимому</a>
-  <header class="site-header">
-    <div class="site-header__inner">
-      <a class="site-header__brand" href="/">
-        <img class="site-header__logo" src="/img/logo-360.webp" width="52" height="52" alt="Логотип Буквоши">
-        <span class="site-header__name">Буквоша
-          <span class="site-header__slogan">От буквы к слову — играя!</span>
-        </span>
-      </a>
-      <nav class="site-nav" aria-label="Основная навигация">
-        <a href="/">Главная</a>
-        <a href="/bukvosha/">Буквоша</a>
-        <a href="/cifry/">Цифры</a>
-        <a href="/about/" aria-current="page">О проекте</a>
-      </nav>
-    </div>
-  </header>
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="site-header__brand" href="/" aria-label="Буквоша — на главную">
+      <img class="site-header__logo" src="/img/logo-360.webp" width="52" height="52" alt="">
+      <span class="site-header__name"><span class="logo-word"><span class="logo-letter" style="color: var(--letter-б)">Б</span><span class="logo-letter" style="color: var(--letter-у)">у</span><span class="logo-letter" style="color: var(--letter-к)">к</span><span class="logo-letter" style="color: var(--letter-в)">в</span><span class="logo-letter" style="color: var(--letter-о)">о</span><span class="logo-letter" style="color: var(--letter-ш)">ш</span><span class="logo-letter" style="color: var(--letter-а)">а</span></span>
+        <span class="site-header__slogan">От буквы к слову — играя!</span>
+      </span>
+    </a>
+    <nav class="site-nav" aria-label="Основная навигация">
+      <a href="/#games">Наши игры</a>
+      <a href="/bukvosha/">Буквоша</a>
+      <a href="/cifry/">Цифры</a>
+      <a href="/subscription/">Подписка</a>
+      <a href="/#faq">Частые вопросы</a>
+      <a href="/about/" aria-current="page">О разработчике</a>
+    </nav>
+    <button class="burger" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Меню">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<div id="mobile-menu" class="mobile-menu" role="dialog" aria-modal="true" aria-label="Меню сайта">
+  <div class="mobile-menu__top">
+    <button class="mobile-menu__close" type="button" aria-label="Закрыть меню">✕</button>
+  </div>
+  <nav aria-label="Мобильная навигация">
+    <a href="/#games">Наши игры</a>
+    <a href="/bukvosha/">Буквоша</a>
+    <a href="/cifry/">Цифры</a>
+    <a href="/subscription/">Подписка</a>
+    <a href="/#faq">Частые вопросы</a>
+    <a href="/about/" aria-current="page">О разработчике</a>
+  </nav>
+</div>
+
 
   <main id="main">
     <div class="page page--narrow">
@@ -86,10 +107,11 @@
         <h2 id="mission">Зачем мы это делаем</h2>
         <p>
           Наша миссия звучит как слоган: <strong>«От буквы к слову — играя!»</strong>
-          Мы хотим, чтобы обучение чтению было бесплатным и доступным каждому
-          ребёнку — в браузере, без скачивания, без регистрации и без подписок.
-          Ребёнку для занятий нужен не аккаунт и не карта родителя, а интерес
-          и добрый голос, который называет буквы.
+          Мы хотим, чтобы обучение чтению было доступным каждому ребёнку: базовые
+          игры бесплатны, в браузере, без скачивания и без регистрации. Ребёнку
+          для занятий нужен не аккаунт и не карта родителя, а интерес и добрый
+          голос, который называет буквы. Подписка «Буквоша+» — по желанию: она
+          убирает рекламу и открывает все игры.
         </p>
         <p>
           Мы сознательно отказались от механик, которые давят на ребёнка:
@@ -108,7 +130,7 @@
         <h2 id="games">Наши игры</h2>
         <p>
           <a href="/bukvosha/"><strong>«Буквоша»</strong></a> — игра-азбука
-          для детей 2–7 лет. Уже готова и доступна бесплатно: 15 мини-игр
+          для детей 2–7 лет. Уже готова, базовые игры бесплатны: 15 мини-игр
           от знакомства с алфавитом до чтения предложений, озвучка каждого
           задания русским голосом.
         </p>
@@ -168,31 +190,49 @@
       </section>
 
       <p>
-        Смотрите также: <a href="/">все игры</a>,
+        Смотрите также: <a href="/#games">все игры</a>,
         <a href="/bukvosha/">игра «Буквоша»</a>,
-        <a href="/cifry/">игра «Цифры» (в разработке)</a>.
+        <a href="/cifry/">игра «Цифры» (в разработке)</a>,
+        <a href="/subscription/">подписка «Буквоша+»</a>.
       </p>
     </div>
   </main>
 
   <footer class="site-footer">
-    <div class="site-footer__inner">
-      <div class="site-footer__brand">
-        <img class="site-footer__logo" src="/img/logo-360.webp" width="44" height="44" alt="Логотип Буквоши">
-        <div>
-          <strong>Буквоша</strong>
-          <div class="site-footer__slogan">От буквы к слову — играя!</div>
-        </div>
+  <div class="site-footer__inner">
+    <div class="site-footer__brand">
+      <img class="site-footer__logo" src="/img/logo-360.webp" width="44" height="44" alt="">
+      <div>
+        <strong>Буквоша</strong>
+        <div class="site-footer__slogan">От буквы к слову — играя!</div>
       </div>
-      <nav class="site-footer__nav" aria-label="Навигация в подвале">
-        <a href="/">Главная</a>
-        <a href="/bukvosha/">Игра «Буквоша»</a>
-        <a href="/cifry/">Игра «Цифры»</a>
-        <a href="/about/#privacy">Конфиденциальность</a>
-      </nav>
-      <p class="site-footer__copy">© 2024–2026 Буквоша (AlphabetKids). Детские обучающие игры.</p>
     </div>
-  </footer>
+    <div class="store-block">
+      <h3>Скачать приложение</h3>
+      <div class="store-buttons">
+        <button class="store-btn" type="button" disabled aria-disabled="true" title="Скоро в RuStore">
+          <span class="store-btn-icon" aria-hidden="true">📱</span>
+          <span>RuStore<small>скоро</small></span>
+        </button>
+        <button class="store-btn" type="button" disabled aria-disabled="true" title="Скоро во VK Play">
+          <span class="store-btn-icon" aria-hidden="true">🎮</span>
+          <span>VK Play<small>скоро</small></span>
+        </button>
+      </div>
+      <p class="store-note">Подписка и приложение — в разработке. Следите за обновлениями.</p>
+    </div>
+    <nav class="site-footer__nav" aria-label="Навигация в подвале">
+      <a href="/bukvosha/">Игра «Буквоша»</a>
+      <a href="/cifry/">Игра «Цифры»</a>
+      <a href="/subscription/">Подписка</a>
+      <a href="/#faq">Частые вопросы</a>
+      <a href="/about/">О проекте</a>
+      <a href="/about/#privacy">Конфиденциальность</a>
+    </nav>
+    <p class="site-footer__copy">© 2024–2026 Буквоша (AlphabetKids). Детские обучающие игры.</p>
+  </div>
+</footer>
+
 
   <script src="/js/main.js" defer></script>
 </body>

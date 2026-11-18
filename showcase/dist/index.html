@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Буквоша — детские развивающие игры для обучения чтению</title>
-  <meta name="description" content="Буквоша — бесплатные развивающие игры для детей 2–7 лет: азбука, слоги, слова и предложения прямо в браузере. Без скачивания и регистрации — играйте онлайн!">
+  <meta name="description" content="Буквоша — детские развивающие игры для детей 2–7 лет: азбука, слоги, слова и предложения. Базовые игры бесплатно в браузере, без скачивания и регистрации.">
   <meta name="keywords" content="детские развивающие игры, игра учим буквы, азбука для детей играть онлайн, игры для дошкольников, обучение чтению, азбука для малышей">
   <link rel="canonical" href="https://bukvosha.example/">
-  <meta name="theme-color" content="#a8d8ff">
+  <meta name="theme-color" content="#fff8f0">
 
   <!-- Open Graph -->
   <meta property="og:title" content="Буквоша — детские развивающие игры для обучения чтению">
-  <meta property="og:description" content="Бесплатные развивающие игры для детей 2–7 лет: азбука, слоги, слова и предложения. Играют прямо в браузере — без скачивания и регистрации.">
+  <meta property="og:description" content="Развивающие игры для детей 2–7 лет: азбука, слоги, слова и предложения. Базовые игры — в браузере, без скачивания и регистрации.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://bukvosha.example/">
   <meta property="og:image" content="https://bukvosha.example/img/og-cover.jpg">
@@ -24,7 +24,7 @@
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Буквоша — детские развивающие игры для обучения чтению">
-  <meta name="twitter:description" content="Бесплатные развивающие игры для детей 2–7 лет: азбука, слоги, слова и предложения. Играют прямо в браузере.">
+  <meta name="twitter:description" content="Развивающие игры для детей 2–7 лет: азбука, слоги, слова и предложения. Играют в браузере.">
   <meta name="twitter:image" content="https://bukvosha.example/img/og-cover.jpg">
 
   <link rel="icon" href="/img/favicon.png" type="image/png">
@@ -53,290 +53,377 @@
         "url": "https://bukvosha.example/",
         "logo": "https://bukvosha.example/img/logo-360.webp",
         "slogan": "От буквы к слову — играя!",
-        "description": "Небольшая команда разработчиков детских обучающих игр: бесплатное обучение чтению и счёту в браузере, без регистрации и внутренних покупок."
+        "description": "Небольшая команда разработчиков детских обучающих игр: базовые игры бесплатно в браузере, без регистрации. Подписка «Буквоша+» — по желанию."
       }
     ]
   }
   </script>
+  <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
   <a class="skip-link" href="#main">Перейти к содержимому</a>
-  <header class="site-header">
-    <div class="site-header__inner">
-      <a class="site-header__brand" href="/">
-        <img class="site-header__logo" src="/img/logo-360.webp" width="52" height="52" alt="Логотип Буквоши">
-        <span class="site-header__name">Буквоша
-          <span class="site-header__slogan">От буквы к слову — играя!</span>
-        </span>
-      </a>
-      <nav class="site-nav" aria-label="Основная навигация">
-        <a href="/" aria-current="page">Главная</a>
-        <a href="/bukvosha/">Буквоша</a>
-        <a href="/cifry/">Цифры</a>
-        <a href="/about/">О проекте</a>
-      </nav>
-    </div>
-  </header>
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="site-header__brand" href="/" aria-label="Буквоша — на главную">
+      <img class="site-header__logo" src="/img/logo-360.webp" width="52" height="52" alt="">
+      <span class="site-header__name"><span class="logo-word"><span class="logo-letter" style="color: var(--letter-б)">Б</span><span class="logo-letter" style="color: var(--letter-у)">у</span><span class="logo-letter" style="color: var(--letter-к)">к</span><span class="logo-letter" style="color: var(--letter-в)">в</span><span class="logo-letter" style="color: var(--letter-о)">о</span><span class="logo-letter" style="color: var(--letter-ш)">ш</span><span class="logo-letter" style="color: var(--letter-а)">а</span></span>
+        <span class="site-header__slogan">От буквы к слову — играя!</span>
+      </span>
+    </a>
+    <nav class="site-nav" aria-label="Основная навигация">
+      <a href="/#games">Наши игры</a>
+      <a href="/bukvosha/">Буквоша</a>
+      <a href="/cifry/">Цифры</a>
+      <a href="/subscription/">Подписка</a>
+      <a href="/#faq">Частые вопросы</a>
+      <a href="/about/">О разработчике</a>
+    </nav>
+    <button class="burger" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Меню">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<div id="mobile-menu" class="mobile-menu" role="dialog" aria-modal="true" aria-label="Меню сайта">
+  <div class="mobile-menu__top">
+    <button class="mobile-menu__close" type="button" aria-label="Закрыть меню">✕</button>
+  </div>
+  <nav aria-label="Мобильная навигация">
+    <a href="/#games">Наши игры</a>
+    <a href="/bukvosha/">Буквоша</a>
+    <a href="/cifry/">Цифры</a>
+    <a href="/subscription/">Подписка</a>
+    <a href="/#faq">Частые вопросы</a>
+    <a href="/about/">О разработчике</a>
+  </nav>
+</div>
+
 
   <main id="main">
     <div class="page">
-      <h1>Буквоша — детские развивающие игры для обучения чтению и счёту</h1>
+      <h1 class="hero-title">
+        <span class="logo-word logo-word--hero"><span class="logo-letter" style="color: var(--letter-б)">Б</span><span class="logo-letter" style="color: var(--letter-у)">у</span><span class="logo-letter" style="color: var(--letter-к)">к</span><span class="logo-letter" style="color: var(--letter-в)">в</span><span class="logo-letter" style="color: var(--letter-о)">о</span><span class="logo-letter" style="color: var(--letter-ш)">ш</span><span class="logo-letter" style="color: var(--letter-а)">а</span></span>
+        — детские развивающие игры для обучения чтению и счёту
+      </h1>
 
-      <p class="lead">
-        «Буквоша» — это коллекция детских развивающих игр для малышей и дошкольников
-        от 2 до 7 лет. Ребёнок знакомится с буквами, складывает слоги, собирает
-        первые слова и целые предложения — и всё это в форме весёлой игры, которая
-        запускается прямо в браузере: на телефоне, планшете или компьютере. Ничего
-        скачивать не нужно, регистрация не требуется, играть можно бесплатно.
-        Каждое задание озвучено добрым голосом по-русски, поэтому даже ребёнок,
-        который ещё не умеет читать, справится сам.
-      </p>
+      <details class="disclosure hero-disclosure" open>
+        <summary>
+          <span class="disclosure__line"></span>
+          <span class="disclosure__chevron" aria-hidden="true">▾</span>
+          <span class="disclosure__line"></span>
+          <span class="visually-hidden">О проекте «Буквоша»</span>
+        </summary>
+        <div class="disclosure__body">
+          <p class="lead">
+            «Буквоша» — коллекция детских развивающих игр для малышей и дошкольников
+            от 2 до 7 лет. Ребёнок знакомится с буквами, складывает слоги, собирает
+            первые слова и целые предложения — в форме весёлой игры, которая
+            запускается прямо в браузере: на телефоне, планшете или компьютере.
+            Ничего скачивать не нужно, регистрация не требуется. Базовые игры
+            бесплатны. Каждое задание озвучено по-русски, поэтому даже ребёнок,
+            который ещё не умеет читать, справится сам.
+          </p>
+        </div>
+      </details>
 
       <!-- ─── Карточки игр ─── -->
-      <section aria-label="Игры Буквоши">
-        <h2>Наши игры</h2>
+      <section id="games" aria-labelledby="games-title">
+        <h2 id="games-title">Наши игры</h2>
         <div class="game-grid">
-          <a class="game-card game-card--bukvosha" href="/bukvosha/">
+          <article class="game-card game-card--bukvosha">
             <span class="badge badge--play game-card__badge">Играть</span>
             <img class="game-card__logo" src="/img/logo-360.webp" width="96" height="96"
               alt="Логотип игры «Буквоша» — улыбающийся персонаж-буквоед">
-            <span class="game-card__title">Буквоша</span>
+            <h3 class="game-card__title">Буквоша</h3>
             <p class="game-card__text">
               Игра-азбука для детей 2–7 лет: 15 мини-игр про буквы, слоги, слова
-              и предложения. Учим алфавит, читаем первые слова и играем —
-              от «А» до «Я».
+              и предложения. Учим алфавит, читаем первые слова — от «А» до «Я».
             </p>
-            <span class="game-card__cta">Играть в «Буквошу» →</span>
-          </a>
 
-          <!--
-            Замок: карточка «Цифры» не ведёт на отдельный URL о «скорости» —
-            без JS это обычная ссылка на честную страницу будущей игры /cifry/,
-            с JS клик перехватывается и открывает модалку (main.js).
-          -->
-          <a class="game-card game-card--cifry" href="/cifry/" data-modal-open
-            aria-haspopup="dialog">
+            <section class="slider" aria-label="Скриншоты игры Буквоша">
+              <div class="slider__track">
+                <img src="/img/screens/bukvosha/01.webp" alt="Экран игры Буквоша: главное меню с крупными карточками игр" width="1200" height="750" fetchpriority="high">
+                <img src="/img/screens/bukvosha/02.webp" alt="Экран игры Буквоша: мини-игра «Найди букву»" width="1200" height="750" loading="lazy">
+                <img src="/img/screens/bukvosha/03.webp" alt="Экран игры Буквоша: мини-игра «Собери слово» из слогов под картинкой" width="1200" height="750" loading="lazy">
+              </div>
+              <button class="slider__btn slider__btn--prev" type="button" aria-label="Предыдущий скриншот">‹</button>
+              <button class="slider__btn slider__btn--next" type="button" aria-label="Следующий скриншот">›</button>
+              <div class="slider__dots" aria-hidden="true"><span class="is-active"></span><span></span><span></span></div>
+            </section>
+
+            <a class="game-card__cta" href="/bukvosha/">Подробнее и играть →</a>
+          </article>
+
+          <article class="game-card game-card--cifry">
             <span class="badge badge--soon game-card__badge">Скоро</span>
-            <span class="game-card__emoji" aria-hidden="true">🔢</span>
-            <span class="game-card__title">Цифры</span>
+            <span class="game-card__emoji" aria-hidden="true">🐱</span>
+            <h3 class="game-card__title">Цифры</h3>
             <p class="game-card__text">
               Игра для обучения счёту: цифры и количество, счёт до 10 и 20,
               сравнение чисел. Готовится к выходу — узнайте о запуске первым.
             </p>
-            <span class="game-card__cta">Узнать о запуске →</span>
-          </a>
+            <!-- Без JS — обычная ссылка на /cifry/; с JS клик открывает модалку (main.js). -->
+            <a class="game-card__cta" href="/cifry/" data-modal-open aria-haspopup="dialog">Узнать о запуске →</a>
+          </article>
         </div>
       </section>
 
-      <!-- ─── Преимущества ─── -->
+      <!-- ─── Преимущества (аккордеон) ─── -->
       <section class="section-card accent-edge--blue" aria-labelledby="why-parents">
-        <h2 id="why-parents">Почему родители выбирают Буквошу</h2>
-        <ul class="benefits">
-          <li><span class="benefits__icon" aria-hidden="true">🆓</span>
-            <span><strong>Бесплатно.</strong> Все игры открыты без подписки и оплаты:
-            заходим на страницу игры и играем.</span></li>
-          <li><span class="benefits__icon" aria-hidden="true">🚫</span>
-            <span><strong>Без регистрации.</strong> Не нужны ни почта, ни аккаунт,
-            ни пароль — ребёнок начинает играть сразу.</span></li>
-          <li><span class="benefits__icon" aria-hidden="true">💬</span>
-            <span><strong>Без чатов и покупок внутри.</strong> В играх нет общения
-            с чужими людьми и нет предложений «купить монетки».</span></li>
-          <li><span class="benefits__icon" aria-hidden="true">🔒</span>
-            <span><strong>Прогресс хранится на устройстве.</strong> Выученные буквы
-            и рекорды остаются в памяти браузера — без передачи чужим сервисам.</span></li>
-          <li><span class="benefits__icon" aria-hidden="true">👶</span>
-            <span><strong>Для детей 2–7 лет.</strong> Крупные кнопки, медленный
-            темп, озвучка заданий — малыш играет сам, без помощи взрослого.</span></li>
-        </ul>
+        <details class="disclosure">
+          <summary>
+            <span class="disclosure__line"></span>
+            <span class="disclosure__title" id="why-parents">Почему родители выбирают Буквошу</span>
+            <span class="disclosure__chevron" aria-hidden="true">▾</span>
+            <span class="disclosure__line"></span>
+          </summary>
+          <div class="disclosure__body">
+            <ul class="benefits">
+              <li><span class="benefits__icon" aria-hidden="true">🆓</span>
+                <span><strong>Базовые игры бесплатны.</strong> Открываете страницу игры и играете. Подписка — по желанию: она убирает рекламу и открывает все игры.</span></li>
+              <li><span class="benefits__icon" aria-hidden="true">🚫</span>
+                <span><strong>Без регистрации.</strong> Не нужны ни почта, ни аккаунт, ни пароль — ребёнок начинает играть сразу.</span></li>
+              <li><span class="benefits__icon" aria-hidden="true">💬</span>
+                <span><strong>Без чатов с незнакомцами.</strong> В играх нет общения с чужими людьми.</span></li>
+              <li><span class="benefits__icon" aria-hidden="true">🔒</span>
+                <span><strong>Прогресс хранится на устройстве.</strong> Выученные буквы и рекорды остаются в памяти браузера — без передачи чужим сервисам.</span></li>
+              <li><span class="benefits__icon" aria-hidden="true">👶</span>
+                <span><strong>Для детей 2–7 лет.</strong> Крупные кнопки, медленный темп, озвучка заданий — малыш играет сам, без помощи взрослого.</span></li>
+            </ul>
 
-        <h3>Как устроены занятия в «Буквоше»</h3>
-        <p>
-          Обучение построено по шагам — так же, как ребёнок осваивает чтение в
-          жизни. Сначала малыш <strong>знакомится с буквами</strong>: слушает, как
-          звучит каждая буква, смотрит короткие видео и стихи, обводит букву
-          пальчиком. Затем <strong>складывает слоги</strong> на кубиках Зайцева и
-          пианино со слогами — золотые, синие и зелёные кубики помогают понять,
-          как буквы звучат вместе.
-        </p>
-        <p>
-          Дальше начинается самое интересное: <strong>собираем слова</strong> из
-          букв и слогов, ищем потерявшуюся букву, ловим змейкой буквы слова.
-          И наконец — <strong>читаем предложения</strong>: расставляем слова по
-          порядку и получаем настоящую фразу. Каждая победа отмечается звёздочкой,
-          а из выученных слов вырастает «Альбом слов» — коллекция ребёнка.
-        </p>
-        <p>
-          Игровой раздел — «Шарики», «3 в ряд», «Мемори», «Мозаика» — тренирует
-          внимание и память и служит спокойной передышкой между заданиями.
-          Так обучение не утомляет: даже 10–15 минут в день дают заметный
-          результат.
-        </p>
-        <p>
-          Прогресс виден и родителю, и ребёнку: за выученные буквы и победы
-          начисляются звёздочки, слова складываются в «Альбом слов» змейки,
-          а рекорды каждой игры записываются в «Трофеи». Ребёнок видит, чего
-          он уже достиг, — и возвращается в игру с удовольствием.
-        </p>
+            <h3>Как устроены занятия в «Буквоше»</h3>
+            <p>
+              Обучение построено по шагам — так же, как ребёнок осваивает чтение в
+              жизни. Сначала малыш <strong>знакомится с буквами</strong>: слушает, как
+              звучит каждая буква, смотрит короткие видео и стихи, обводит букву
+              пальцем. Затем <strong>складывает слоги</strong> на кубиках Зайцева и
+              пианино со слогами — золотые, синие и зелёные кубики помогают понять,
+              как буквы звучат вместе.
+            </p>
+            <p>
+              Дальше начинается самое интересное: <strong>собираем слова</strong> из
+              букв и слогов, ищем потерявшуюся букву, ловим змейкой буквы слова.
+              И наконец — <strong>читаем предложения</strong>: расставляем слова по
+              порядку и получаем настоящую фразу. Каждая победа отмечается звёздочкой,
+              а из выученных слов вырастает «Альбом слов» — коллекция ребёнка.
+            </p>
+            <p>
+              Игровой раздел — «Шарики», «3 в ряд», «Мемори», «Мозаика» — тренирует
+              внимание и память и служит спокойной передышкой между заданиями.
+              Так обучение не утомляет: даже 10–15 минут в день дают заметный
+              результат.
+            </p>
+          </div>
+        </details>
       </section>
 
-      <!-- ─── Что внутри «Буквоши» ─── -->
+      <!-- ─── Что внутри (аккордеон) ─── -->
       <section class="section-card accent-edge--purple" aria-labelledby="inside">
-        <h2 id="inside">Что внутри «Буквоши»</h2>
-        <p>
-          Пятнадцать мини-игр собраны в три группы — по тому, чему ребёнок
-          учится на этом шаге. Названия и задания озвучены, поэтому даже
-          нечитающий ребёнок находит нужную игру сам.
-        </p>
-        <h3>Учимся</h3>
-        <p>
-          <strong>«Алфавит»</strong> — главная карточка игры: каждая буква
-          открывается с картинкой, коротким видео и стихотворением.
-          <strong>«Найди букву»</strong> — слушаем задание и находим нужную букву
-          среди соседей. <strong>«Буква потерялась»</strong> — угадываем, какая
-          буква пропущена в слове. <strong>«Найди и покажи»</strong> — ищем
-          предметы на нужную букву. <strong>«Нарисуй букву»</strong> — обводим
-          букву пальцем и получаем сюрприз.
-        </p>
-        <h3>Играем</h3>
-        <p>
-          <strong>«Шарики»</strong> — лопаем шарики с буквами; в игре есть
-          волшебные погоды и особые шарики-сюрпризы. <strong>«3 в ряд»</strong>
-          и <strong>«Мемори»</strong> тренируют внимание и память.
-          <strong>«Мозаика»</strong> — собираем картинку из кусочков.
-          <strong>«Змейка»</strong> — ведём змейку и собираем буквы слова,
-          попутно открывая альбом слов и бейджи. <strong>«Рисовалка»</strong>
-          — свободное рисование для отдыха между заданиями.
-        </p>
-        <h3>Читаем</h3>
-        <p>
-          <strong>«Собери слово»</strong> — расставляем слоги по номерам
-          под картинкой. <strong>«Собери предложение»</strong> — складываем
-          слова по порядку в целую фразу. <strong>«Кубики Зайцева»</strong> —
-          собираем слово из складов: золотые, синие и зелёные кубики по
-          известной методике. <strong>«Слоги»</strong> — пианино, на котором
-          каждая клавиша читает слог вслух.
-        </p>
+        <details class="disclosure">
+          <summary>
+            <span class="disclosure__line"></span>
+            <span class="disclosure__title" id="inside">Что внутри «Буквоши»</span>
+            <span class="disclosure__chevron" aria-hidden="true">▾</span>
+            <span class="disclosure__line"></span>
+          </summary>
+          <div class="disclosure__body">
+            <p>
+              Пятнадцать мини-игр собраны в три группы — по тому, чему ребёнок
+              учится на этом шаге. Названия и задания озвучены, поэтому даже
+              нечитающий ребёнок находит нужную игру сам.
+            </p>
+            <h3>Учимся</h3>
+            <p>
+              <strong>«Алфавит»</strong> — главная карточка игры: каждая буква
+              открывается с картинкой, коротким видео и стихотворением.
+              <strong>«Найди букву»</strong> — слушаем задание и находим нужную букву
+              среди соседей. <strong>«Буква потерялась»</strong> — угадываем, какая
+              буква пропущена в слове. <strong>«Найди и покажи»</strong> — ищем
+              предметы на нужную букву. <strong>«Нарисуй букву»</strong> — обводим
+              букву пальцем и получаем сюрприз.
+            </p>
+            <h3>Играем</h3>
+            <p>
+              <strong>«Шарики»</strong> — лопаем шарики с буквами; в игре есть
+              волшебные погоды и особые шарики-сюрпризы. <strong>«3 в ряд»</strong>
+              и <strong>«Мемори»</strong> тренируют внимание и память.
+              <strong>«Мозаика»</strong> — собираем картинку из кусочков.
+              <strong>«Змейка»</strong> — ведём змейку и собираем буквы слова,
+              попутно открывая альбом слов и бейджи. <strong>«Рисовалка»</strong>
+              — свободное рисование для отдыха между заданиями.
+            </p>
+            <h3>Читаем</h3>
+            <p>
+              <strong>«Собери слово»</strong> — расставляем слоги по номерам
+              под картинкой. <strong>«Собери предложение»</strong> — складываем
+              слова по порядку в целую фразу. <strong>«Кубики Зайцева»</strong> —
+              собираем слово из складов: золотые, синие и зелёные кубики по
+              известной методике. <strong>«Слоги»</strong> — пианино, на котором
+              каждая клавиша читает слог вслух.
+            </p>
+          </div>
+        </details>
       </section>
 
-      <!-- ─── Безопасность ─── -->
+      <!-- ─── Безопасность (аккордеон) ─── -->
       <section class="section-card accent-edge--green" aria-labelledby="safety">
-        <h2 id="safety">Безопасно для детей</h2>
-        <ul class="benefits">
-          <li><span class="benefits__icon" aria-hidden="true">🛡️</span>
-            <span><strong>Минимум данных.</strong> Мы не просим персональные данные
-            ребёнка и не собираем их без согласия родителей.</span></li>
-          <li><span class="benefits__icon" aria-hidden="true">🎬</span>
-            <span><strong>Реклама только вознаграждаемая.</strong> Короткий ролик
-            показывается лишь по желанию — за бонус в игре, без баннеров
-            посреди задания.</span></li>
-          <li><span class="benefits__icon" aria-hidden="true">🔗</span>
-            <span><strong>Нет внешних ссылок из игры.</strong> Ребёнок не уйдёт
-            с игрового экрана «в интернет» случайно.</span></li>
-          <li><span class="benefits__icon" aria-hidden="true">🔇</span>
-            <span><strong>Родительский контроль.</strong> Отдельная зона для
-            взрослых: настройки звука, скорости и сброс прогресса под защитой.</span></li>
-        </ul>
+        <details class="disclosure">
+          <summary>
+            <span class="disclosure__line"></span>
+            <span class="disclosure__title" id="safety">Безопасно для детей</span>
+            <span class="disclosure__chevron" aria-hidden="true">▾</span>
+            <span class="disclosure__line"></span>
+          </summary>
+          <div class="disclosure__body">
+            <ul class="benefits">
+              <li><span class="benefits__icon" aria-hidden="true">🛡️</span>
+                <span><strong>Минимум данных.</strong> Мы не просим персональные данные ребёнка и не собираем их без согласия родителей.</span></li>
+              <li><span class="benefits__icon" aria-hidden="true">🎬</span>
+                <span><strong>Реклама только вознаграждаемая.</strong> Короткий ролик показывается лишь по желанию — за бонус в игре, без баннеров посреди задания.</span></li>
+              <li><span class="benefits__icon" aria-hidden="true">🔗</span>
+                <span><strong>Нет внешних ссылок из игры.</strong> Ребёнок не уйдёт с игрового экрана «в интернет» случайно.</span></li>
+              <li><span class="benefits__icon" aria-hidden="true">🔇</span>
+                <span><strong>Родительский контроль.</strong> Отдельная зона для взрослых: настройки звука, скорости и сброс прогресса под защитой.</span></li>
+              <li><span class="benefits__icon" aria-hidden="true">💳</span>
+                <span><strong>Покупки — только на сайте.</strong> В приложении покупок нет. Кнопка оплаты защищена родительским контролем.</span></li>
+            </ul>
+          </div>
+        </details>
       </section>
 
-      <!-- ─── О разработчике ─── -->
+      <!-- ─── О разработчике (аккордеон) ─── -->
       <section class="section-card accent-edge--gold" aria-labelledby="about-dev">
-        <h2 id="about-dev">О разработчике</h2>
-        <p>
-          «Буквошу» делает небольшая независимая команда родителей и разработчиков.
-          Мы верим, что обучение чтению должно быть бесплатным и доступным каждому
-          ребёнку — без подписок, регистраций и внутренних покупок. Наши игры
-          рождаются из наблюдений за собственными детьми: сначала — простые
-          и добрые, потом — полезные, и только потом — красивые.
-        </p>
-        <p>
-          Игра рассчитана на русскоязычных детей по всему миру: озвучка заданий,
-          буквы и стихи — на русском языке. «Буквоша» работает в браузере
-          на Яндекс Играх, а в планах — версия для Android (RuStore). Витрина,
-          на которой вы находитесь, расскажет о будущем игры «Цифры» и соберёт
-          первых её игроков.
-        </p>
-        <p><a href="/about/">Подробнее о проекте и миссии →</a></p>
+        <details class="disclosure">
+          <summary>
+            <span class="disclosure__line"></span>
+            <span class="disclosure__title" id="about-dev">О разработчике</span>
+            <span class="disclosure__chevron" aria-hidden="true">▾</span>
+            <span class="disclosure__line"></span>
+          </summary>
+          <div class="disclosure__body">
+            <p>
+              «Буквошу» делает небольшая независимая команда родителей и разработчиков.
+              Мы верим, что обучение чтению должно быть доступным каждому ребёнку:
+              базовые игры бесплатны, без регистрации. Наши игры рождаются из
+              наблюдений за собственными детьми: сначала — простые и добрые, потом —
+              полезные, и только потом — красивые.
+            </p>
+            <p>
+              Игра рассчитана на русскоязычных детей по всему миру: озвучка заданий,
+              буквы и стихи — на русском языке. «Буквоша» работает в браузере
+              на Яндекс Играх, а в планах — версия для Android (RuStore).
+            </p>
+            <p><a href="/about/">Подробнее о проекте и миссии →</a></p>
+          </div>
+        </details>
       </section>
 
-      <!-- ─── FAQ ─── -->
-      <section class="faq" aria-labelledby="faq">
-        <h2 id="faq">Частые вопросы</h2>
-        <details>
-          <summary>Это бесплатно?</summary>
-          <p>Да, игры «Буквоши» полностью бесплатны: ни подписки, ни скрытых
-          платежей, ни покупок внутри игры. Единственная реклама — короткий
-          вознаграждаемый ролик, который показывается по желанию за бонус.</p>
-        </details>
-        <details>
-          <summary>Нужна ли регистрация?</summary>
-          <p>Нет. Чтобы играть, не нужны ни почта, ни аккаунт, ни пароль.
-          Ребёнок открывает страницу игры и сразу начинает играть. Прогресс
-          сохраняется в памяти устройства автоматически.</p>
-        </details>
-        <details>
-          <summary>Работает ли на телефоне?</summary>
-          <p>Да. Игры работают в браузере телефона и планшета (Android, iOS),
-          а также на компьютере — мышью или с клавиатурой. Управление построено
-          под маленьких детей: крупные кнопки и тапы по большим объектам.</p>
-        </details>
-        <details>
-          <summary>С какого возраста играть?</summary>
-          <p>Игры рассчитаны на детей от 2 до 7 лет. Самым маленьким (2–3 года)
-          подойдут «Алфавит» и «Шарики» — знакомство с буквами и простые тапы.
-          С 4–5 лет интересны «Собери слово», «Кубики Зайцева» и «Мозаика».
-          А «Собери предложение» и «Змейка» — для тех, кто уже складывает
-          из букв слова (5–7 лет).</p>
-        </details>
-        <details>
-          <summary>Сохраняется ли прогресс?</summary>
-          <p>Да. Выученные буквы, звёздочки и рекорды сохраняются автоматически
-          в памяти устройства. В версии для Яндекс Игр прогресс дополнительно
-          синхронизируется с вашим аккаунтом платформы — можно продолжить
-          на другом устройстве.</p>
-        </details>
-        <details>
-          <summary>Какая реклама показывается в игре?</summary>
-          <p>Только вознаграждаемая: короткий рекламный ролик смотрится
-          добровольно — в обмен на бонус в игре (звёздочки, подарок).
-          Во время ролика звук игры выключается, а после — включается сам.
-          Баннеров посреди задания нет, принудительных показов нет.</p>
-        </details>
-        <details>
-          <summary>Нужен ли интернет?</summary>
-          <p>Да, игры работают онлайн: первый запуск подгружает картинки
-          и озвучку, дальше страницы открываются быстро. Оффлайн-режима
-          нет — но играть можно на любом устройстве с браузером, ничего
-          устанавливать не нужно.</p>
-        </details>
-        <details>
-          <summary>Игра даёт ребёнку отдохнуть или только учит?</summary>
-          <p>И то и другое. Задания про буквы и слова чередуются с игровыми
-          занятиями — «Шариками», «Мозаикой», «Мемори». Ребёнок сам выбирает,
-          когда учиться, а когда поиграть; взрослый может подсказать
-          расписание, но игра не заставляет.</p>
+      <!-- ─── FAQ (аккордеон, якорь #faq) ─── -->
+      <section class="section-card" id="faq" aria-labelledby="faq-title">
+        <details class="disclosure">
+          <summary>
+            <span class="disclosure__line"></span>
+            <span class="disclosure__title" id="faq-title">Частые вопросы</span>
+            <span class="disclosure__chevron" aria-hidden="true">▾</span>
+            <span class="disclosure__line"></span>
+          </summary>
+          <div class="disclosure__body faq">
+            <details>
+              <summary>Что бесплатно, а что по подписке?</summary>
+              <p>Базовые игры «Буквоши» бесплатны: открываются в браузере без регистрации.
+              Реклама — короткий вознаграждаемый ролик по желанию за бонус. Подписка
+              «Буквоша+» убирает рекламу и открывает все игры и уровни — подробности
+              на <a href="/subscription/">странице подписки</a>.</p>
+            </details>
+            <details>
+              <summary>Нужна ли регистрация?</summary>
+              <p>Нет. Чтобы играть, не нужны ни почта, ни аккаунт, ни пароль.
+              Ребёнок открывает страницу игры и сразу начинает играть. Прогресс
+              сохраняется в памяти устройства автоматически.</p>
+            </details>
+            <details>
+              <summary>Работает ли на телефоне?</summary>
+              <p>Да. Игры работают в браузере телефона и планшета (Android, iOS),
+              а также на компьютере — мышью или с клавиатурой. Управление построено
+              под маленьких детей: крупные кнопки и тапы по большим объектам.</p>
+            </details>
+            <details>
+              <summary>С какого возраста играть?</summary>
+              <p>Игры рассчитаны на детей от 2 до 7 лет. Самым маленьким (2–3 года)
+              подойдут «Алфавит» и «Шарики» — знакомство с буквами и простые тапы.
+              С 4–5 лет интересны «Собери слово», «Кубики Зайцева» и «Мозаика».
+              А «Собери предложение» и «Змейка» — для тех, кто уже складывает
+              из букв слова (5–7 лет).</p>
+            </details>
+            <details>
+              <summary>Сохраняется ли прогресс?</summary>
+              <p>Да. Выученные буквы, звёздочки и рекорды сохраняются автоматически
+              в памяти устройства. В версии для Яндекс Игр прогресс дополнительно
+              синхронизируется с вашим аккаунтом платформы — можно продолжить
+              на другом устройстве.</p>
+            </details>
+            <details>
+              <summary>Какая реклама показывается в игре?</summary>
+              <p>Только вознаграждаемая: короткий рекламный ролик смотрится
+              добровольно — в обмен на бонус в игре (звёздочки, подарок).
+              Во время ролика звук игры выключается, а после — включается сам.
+              Баннеров посреди задания нет, принудительных показов нет.</p>
+            </details>
+            <details>
+              <summary>Нужен ли интернет?</summary>
+              <p>Да, игры работают онлайн: первый запуск подгружает картинки
+              и озвучку, дальше страницы открываются быстро. Оффлайн-режима
+              нет — но играть можно на любом устройстве с браузером, ничего
+              устанавливать не нужно.</p>
+            </details>
+            <details>
+              <summary>Игра даёт ребёнку отдохнуть или только учит?</summary>
+              <p>И то и другое. Задания про буквы и слова чередуются с игровыми
+              занятиями — «Шариками», «Мозаикой», «Мемори». Ребёнок сам выбирает,
+              когда учиться, а когда поиграть; взрослый может подсказать
+              расписание, но игра не заставляет.</p>
+            </details>
+          </div>
         </details>
       </section>
     </div>
   </main>
 
   <footer class="site-footer">
-    <div class="site-footer__inner">
-      <div class="site-footer__brand">
-        <img class="site-footer__logo" src="/img/logo-360.webp" width="44" height="44" alt="Логотип Буквоши">
-        <div>
-          <strong>Буквоша</strong>
-          <div class="site-footer__slogan">От буквы к слову — играя!</div>
-        </div>
+  <div class="site-footer__inner">
+    <div class="site-footer__brand">
+      <img class="site-footer__logo" src="/img/logo-360.webp" width="44" height="44" alt="">
+      <div>
+        <strong>Буквоша</strong>
+        <div class="site-footer__slogan">От буквы к слову — играя!</div>
       </div>
-      <nav class="site-footer__nav" aria-label="Навигация в подвале">
-        <a href="/bukvosha/">Игра «Буквоша»</a>
-        <a href="/cifry/">Игра «Цифры»</a>
-        <a href="/about/">О проекте</a>
-        <a href="/about/#privacy">Конфиденциальность</a>
-      </nav>
-      <p class="site-footer__copy">© 2024–2026 Буквоша (AlphabetKids). Детские обучающие игры.</p>
     </div>
-  </footer>
+    <div class="store-block">
+      <h3>Скачать приложение</h3>
+      <div class="store-buttons">
+        <button class="store-btn" type="button" disabled aria-disabled="true" title="Скоро в RuStore">
+          <span class="store-btn-icon" aria-hidden="true">📱</span>
+          <span>RuStore<small>скоро</small></span>
+        </button>
+        <button class="store-btn" type="button" disabled aria-disabled="true" title="Скоро во VK Play">
+          <span class="store-btn-icon" aria-hidden="true">🎮</span>
+          <span>VK Play<small>скоро</small></span>
+        </button>
+      </div>
+      <p class="store-note">Подписка и приложение — в разработке. Следите за обновлениями.</p>
+    </div>
+    <nav class="site-footer__nav" aria-label="Навигация в подвале">
+      <a href="/bukvosha/">Игра «Буквоша»</a>
+      <a href="/cifry/">Игра «Цифры»</a>
+      <a href="/subscription/">Подписка</a>
+      <a href="/#faq">Частые вопросы</a>
+      <a href="/about/">О проекте</a>
+      <a href="/about/#privacy">Конфиденциальность</a>
+    </nav>
+    <p class="site-footer__copy">© 2024–2026 Буквоша (AlphabetKids). Детские обучающие игры.</p>
+  </div>
+</footer>
+
 
   <!-- Модалка «Цифры» — открывается кликом по карточке (data-modal-open) -->
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-desc">
@@ -346,10 +433,10 @@
       <span class="modal__emoji" aria-hidden="true">🔢</span>
       <h2 class="modal__title" id="modal-title">Игра «Цифры» уже в разработке!</h2>
       <p class="modal__desc" id="modal-desc">
-        Хочешь узнать, когда она выйдет? Мы напишем о запуске первыми.
+        Хотите узнать, когда она выйдет? Мы напишем о запуске первыми.
       </p>
       <div class="modal__actions">
-        <a class="btn btn--primary" href="/cifry/">Узнать о запуске</a>
+        <a class="btn" href="/cifry/" data-autofocus>Узнать о запуске</a>
         <button class="btn btn--disabled" type="button" disabled>Скоро</button>
       </div>
     </div>
