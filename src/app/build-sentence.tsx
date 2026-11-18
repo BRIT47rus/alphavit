@@ -41,6 +41,7 @@ import AdBanner from '../components/AdBanner';
 import BackButton from '../components/BackButton';
 import Mascot, { type MascotPose } from '../components/Mascot';
 import MusicButton from '../components/MusicButton';
+import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import ScreenBackground from '../components/ScreenBackground';
 import SentenceCard from '../components/buildSentence/SentenceCard';
 import SentenceSlot from '../components/buildSentence/SentenceSlot';
@@ -754,6 +755,16 @@ export default function BuildSentenceScreen() {
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
   const bannerHeight = r.isWeb && !r.isMobilePhone ? 56 : 0;
+
+  // РСЯ-заглушка (этап C, волна 2026-11-18): ТОЛЬКО портрет телефона
+  // (решение владельца: планшет — вне скоупа, как договорились до волны;
+  // в match3 планшет показывает, здесь — нет). Полоса — sibling снизу,
+  // место занято всегда: при подключении реального SDK контент не прыгнет.
+  // На портрете AdBanner не показывается (isMobilePhone) — дублей не бывает.
+  const portraitPhone = r.isMobilePhone && r.height > r.width;
+  const rsyShown = portraitPhone;
+  const rsySize = { width: Math.min(320, r.width), height: 50 };
+  const rsyAreaH = rsyShown ? rsySize.height + r.s(8) : 0;
   // Кнопки шапки: «💡» 44, «🔄» 48/52 — сырые (не масштабируются r.s),
   // поэтому на телефоне (r.s(44)=37) они были ВЫШЕ полосы шапки.
   const hintBtnSize = 44;
@@ -798,7 +809,10 @@ export default function BuildSentenceScreen() {
   // место уходит карточке (emojiAvailH), слоты/слова остаются на местах.
   const slotsMinH = slotH + r.s(10);
   const wordsMinH = buttonH + r.s(16);
-  const cardSpaceH = r.height - topBarH - slotsMinH - wordsMinH - r.s(26); // 26 — зазор шапка↔карточка
+  // Этап C (портрет): зазор шапка↔карточка компактнее (10 vs 26) и вычтена
+  // высота РСЯ-полосы — карточка знает своё место, sibling снизу не наезжает.
+  const cardSpaceH =
+    r.height - topBarH - slotsMinH - wordsMinH - (portraitPhone ? r.s(10) : r.s(26)) - rsyAreaH;
   const emojiAvailH = cardSpaceH - 34; // 34 — отступы самой карточки
   const emojiSize = Math.max(
     44,
@@ -827,7 +841,8 @@ export default function BuildSentenceScreen() {
     Math.max(140, availW - 44), // 44 — паддинги и рамка карточки
   );
   const mascotSize = r.s(r.isSmall ? 40 : 56);
-  const mascotBottom = (r.isSmall ? 16 : 24) + buttonH + bannerHeight;
+  // Этап C (портрет): маскот сидит над РСЯ-полосой, а не над ней самой.
+  const mascotBottom = (r.isSmall ? 16 : 24) + buttonH + bannerHeight + rsyAreaH;
   const sideBtnMinWidth = r.s(r.isTablet || r.isWeb ? 150 : 112);
   const sideBtnMinHeight = Math.max(44, r.s(r.isTablet ? 52 : 48));
   const sideBtnFont = r.s(r.isSmall ? 17 : r.isTablet ? 20 : 16);
@@ -902,8 +917,15 @@ export default function BuildSentenceScreen() {
           <MusicButton />
         </View>
 
-        {/* Карточка: слева, кнопка «Далее ➡» справа; на узком экране — ниже */}
-        <View style={styles.cardArea}>
+        {/* Карточка: слева, кнопка «Далее ➡» справа; на узком экране — ниже.
+            Этап C (портрет): карточка прижата ВНИЗ блока — к слотам и словам,
+            «слова и слоты ближе к картинке/видео» (воздух уходит в шапку). */}
+        <View
+          style={[
+            styles.cardArea,
+            portraitPhone && { justifyContent: 'flex-end', paddingBottom: r.s(6) },
+          ]}
+        >
           <View
             style={[
               styles.winRow,
@@ -959,7 +981,12 @@ export default function BuildSentenceScreen() {
         {/* Слоты и слова — только в игре: на победе карточка показывает фразу */}
         {!celebrating && (
           <>
-            <View style={[styles.slotsRow, { marginBottom: r.s(10), minHeight: slotH }]}>
+            <View
+              style={[
+                styles.slotsRow,
+                { marginBottom: portraitPhone ? r.s(4) : r.s(10), minHeight: slotH },
+              ]}
+            >
               {round.placed.map((p, i) => (
                 <SentenceSlot
                   key={`slot-${i}`}
@@ -983,7 +1010,12 @@ export default function BuildSentenceScreen() {
               ))}
             </View>
 
-            <View style={[styles.wordsRow, { paddingBottom: r.s(16), minHeight: buttonH + r.s(10) }]}>
+            <View
+              style={[
+                styles.wordsRow,
+                { paddingBottom: portraitPhone ? r.s(6) : r.s(16), minHeight: buttonH + r.s(10) },
+              ]}
+            >
               {round.shuffled.map((w, i) => (
                 <SentenceWordButton
                   key={w.id}
@@ -1033,6 +1065,15 @@ export default function BuildSentenceScreen() {
 
         {/* Баннер Яндекс-рекламы — только на вебе */}
         {r.isWeb && !r.isMobilePhone && <AdBanner height={bannerHeight} />}
+
+        {/* РСЯ-заглушка (этап C): ТОЛЬКО портрет телефона. Полоса — sibling
+            снизу (не overlay): карточка/слова занимают высоту без неё
+            (cardSpaceH вычел rsyAreaH), контент не прыгнет при SDK. */}
+        {rsyShown && (
+          <View style={[styles.rsyArea, { height: rsyAreaH, paddingBottom: r.s(8) }]}>
+            <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+          </View>
+        )}
 
         {/* Конфетти при победе (общий компонент из study) */}
         <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
@@ -1124,6 +1165,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     flexWrap: 'wrap',
+  },
+
+  // Полоса РСЯ-заглушки (этап C, портрет телефона): высота из rsyAreaH
+  // (блок 50 + s(8)); как в match3/missing-letter.
+  rsyArea: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 
   winFlash: {
