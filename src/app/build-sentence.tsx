@@ -929,13 +929,14 @@ export default function BuildSentenceScreen() {
           <MusicButton />
         </View>
 
-        {/* Карточка: слева, кнопка «Далее ➡» справа; на узком экране — ниже.
-            Портрет: карточка прижата ВНИЗ блока — к слотам и словам («ближе к
-            видео»), горизонтально всё по центру (cardArea alignItems center);
-            переполнения нет — карточка вписана в cardMaxW по построению. */}
+        {/* Группа «карточка → слоты → слова» (блок C layout-v2): один
+            контейнер, зазоры фиксированные (groupGap ≤ SIZES.paddingSm) —
+            компактный кластер, а не «карточка в центре + ряды у края».
+            Вертикальная позиция группы — блок D (пока прежняя: портрет
+            телефона — flex-end, остальные — center). */}
         <View
           style={[
-            styles.cardArea,
+            styles.gameGroup,
             portraitPhone && { justifyContent: 'flex-end', paddingBottom: r.s(2) },
           ]}
         >
@@ -990,72 +991,64 @@ export default function BuildSentenceScreen() {
               </Reanimated.View>
             )}
           </View>
+
+          {/* Слоты и слова — только в игре: на победе карточка показывает фразу.
+              Зазоры (блок C): marginTop groupGap — компактный кластер
+              «видео → слоты → слова» с одинаковым зазором ≤ SIZES.paddingSm. */}
+          {!celebrating && (
+            <>
+              <View style={[styles.slotsRow, { marginTop: groupGap, minHeight: slotH }]}>
+                {round.placed.map((p, i) => (
+                  <SentenceSlot
+                    key={`slot-${i}`}
+                    index={i}
+                    word={p}
+                    isNext={i === nextEmpty}
+                    celebrating={celebrating}
+                    width={slotW}
+                    height={slotH}
+                    radius={slotRadius}
+                    margin={slotMargin}
+                    font={slotFont}
+                    pulseToken={slotPulseToken}
+                    correctColor={nextCorrectColor}
+                    reduceMotion={reduceMotion}
+                    onPress={() => handleSlotPress(i)}
+                    slotRef={(el) => {
+                      slotRefs.current[i] = el;
+                    }}
+                  />
+                ))}
+              </View>
+
+              <View style={[styles.wordsRow, { marginTop: groupGap, minHeight: buttonH }]}>
+                {round.shuffled.map((w, i) => (
+                  <SentenceWordButton
+                    key={w.id}
+                    word={w}
+                    color={wordColor(w)}
+                    index={i}
+                    height={buttonH}
+                    radius={slotRadius}
+                    margin={slotMargin}
+                    font={buttonFont}
+                    paddingH={buttonPadH}
+                    wrong={wrong}
+                    hintId={hintWordId}
+                    celebrating={celebrating}
+                    dimmed={flying?.id === w.id}
+                    reduceMotion={reduceMotion}
+                    onPress={() => handleWordTap(w)}
+                    onLongPress={() => handleWordLongPress(w)}
+                    buttonRef={(el) => {
+                      buttonRefs.current[w.id] = el;
+                    }}
+                  />
+                ))}
+              </View>
+            </>
+          )}
         </View>
-
-        {/* Слоты и слова — только в игре: на победе карточка показывает фразу */}
-        {!celebrating && (
-          <>
-            <View
-              style={[
-                styles.slotsRow,
-                { marginBottom: portraitPhone ? r.s(2) : r.s(10), minHeight: slotH },
-              ]}
-            >
-              {round.placed.map((p, i) => (
-                <SentenceSlot
-                  key={`slot-${i}`}
-                  index={i}
-                  word={p}
-                  isNext={i === nextEmpty}
-                  celebrating={celebrating}
-                  width={slotW}
-                  height={slotH}
-                  radius={slotRadius}
-                  margin={slotMargin}
-                  font={slotFont}
-                  pulseToken={slotPulseToken}
-                  correctColor={nextCorrectColor}
-                  reduceMotion={reduceMotion}
-                  onPress={() => handleSlotPress(i)}
-                  slotRef={(el) => {
-                    slotRefs.current[i] = el;
-                  }}
-                />
-              ))}
-            </View>
-
-            <View
-              style={[
-                styles.wordsRow,
-                { paddingBottom: portraitPhone ? r.s(2) : r.s(16), minHeight: buttonH + r.s(10) },
-              ]}
-            >
-              {round.shuffled.map((w, i) => (
-                <SentenceWordButton
-                  key={w.id}
-                  word={w}
-                  color={wordColor(w)}
-                  index={i}
-                  height={buttonH}
-                  radius={slotRadius}
-                  margin={slotMargin}
-                  font={buttonFont}
-                  paddingH={buttonPadH}
-                  wrong={wrong}
-                  hintId={hintWordId}
-                  celebrating={celebrating}
-                  dimmed={flying?.id === w.id}
-                  reduceMotion={reduceMotion}
-                  onPress={() => handleWordTap(w)}
-                  onLongPress={() => handleWordLongPress(w)}
-                  buttonRef={(el) => {
-                    buttonRefs.current[w.id] = el;
-                  }}
-                />
-              ))}
-            </View>
-          </>
-        )}
 
         {/* Зелёная вспышка при победе — под маскотом и конфетти */}
         <Reanimated.View pointerEvents="none" style={[styles.winFlash, flashStyle]} />
@@ -1121,9 +1114,11 @@ const styles = StyleSheet.create({
     ...SIZES.shadowMd,
   },
 
-  cardArea: {
+  // Группа «карточка → слоты → слова» (блок C layout-v2): один flex-контейнер,
+  // зазоры — marginTop groupGap у рядов. justifyContent приходит по роли
+  // (блок D): портреты — flex-start, десктоп/ландшафты — center.
+  gameGroup: {
     flex: 1,
-    justifyContent: 'center',
     alignItems: 'center',
   },
   winRow: {
