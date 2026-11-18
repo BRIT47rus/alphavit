@@ -48,7 +48,7 @@ import Slot from '../components/zaitsev/Slot';
 import CelebrateIcon from '../components/CelebrateIcon';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { Modal, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 // expo-image: карточка слова и карточка победы без «дыр»
 import { Image } from 'expo-image';
 import Reanimated, {
@@ -988,6 +988,29 @@ export default function ZaitsevCubesScreen() {
   const headerIconSize = r.s(r.isSmall ? 20 : 24);
   const canFitSide = r.width >= 360;
   const winImageSize = Math.max(96, Math.min(availW * 0.5, availH * 0.55, availH - r.s(180)));
+
+  // ─── Модалка победы: потолки от вьюпорта (волна 2026-11-18) ───
+  // modalW/modalMaxH — потолок, не фикс: карточка победы не может быть шире
+  // вьюпорта минус паддинги (прецедент build-sentence: на web r.padding = 24,
+  // фиксы шире контейнера вылетали). modalMaxH — не выше вьюпорта.
+  const mobilePortrait = r.isMobilePhone && r.height > r.width;
+  const modalW = Math.min(r.width - 2 * r.padding, r.isMobilePhone ? 560 : 720);
+  const modalMaxH = r.height - 2 * SIZES.paddingLg;
+  // Потолок области прокрутки: минус вертикальный хром карточки (паддинги
+  // paddingMd сверху и снизу + золотая рамка 3×2). Контент, который не влезает
+  // (низкие ландшафты, длинные подписи уровня), скроллится внутри карточки.
+  const winScrollMaxH = Math.max(120, modalMaxH - SIZES.paddingMd * 2 - 6);
+  // Строковая раскладка «картинка | инфо» — только там, где колонка инфо
+  // гарантированно влезает: ландшафт и десктоп/планшет. В портрете телефона
+  // шириной ≥ 360 (375/390) строка не помещалась: колонка «инфо» вылетала за
+  // вьюпорт вместе с кнопкой «Далее (уровень N) ➡» (воспроизведено на
+  // 375×667: right кнопки 410.7 > 375) — там колонка, как на 320-м портрете.
+  const winRow = canFitSide && !mobilePortrait;
+  // Слово: кегль от ширины модалки (adjustsFontSizeToFit на web не работает,
+  // прецедент build-sentence). На рабочих вьюпортах кап не срабатывает
+  // (320×568 → 31, 1440×900 → 43 — как и было), включается на длинных словах
+  // в узких модалках; перенос — numberOfLines 2.
+  const winWordFont = Math.min(r.s(r.isSmall ? 26 : 36), Math.round(modalW * 0.115));
   const mascotPose: MascotPose = celebrating
     ? 'happy'
     : mascotSad
@@ -1301,76 +1324,85 @@ export default function ZaitsevCubesScreen() {
           {/* Карточка победы: картинка + слово + «+2 ⭐» + «🎵 Стих» / «Далее» */}
           <Modal visible={winVisible} transparent animationType="fade" onRequestClose={handleNext}>
             <View style={styles.winOverlay}>
-              <View style={[styles.winCard, { maxWidth: availW }]}>
-                <View style={[styles.winBody, canFitSide && { flexDirection: 'row' }]}>
-                  <TouchableOpacity
-                    onPress={handleWinWordRepeat}
-                    activeOpacity={0.85}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Картинка ${word?.text ?? ''}. Нажми, чтобы услышать ещё раз`}
-                  >
-                    {word && (
-                      /* «Живая награда»: видео-петля вместо картинки (если слово покрыто),
-                          размер и радиус — как у старой Image; слово справа остаётся Text-ом */
-                      <ForLiveVideo
-                        word={word.text}
-                        width={winImageSize}
-                        height={winImageSize}
-                        style={{ borderRadius: SIZES.radiusMd }}
-                        contentFit="cover"
-                        fallback={
-                          <Image
-                            source={word.image}
-                            style={{ width: winImageSize, height: winImageSize, borderRadius: SIZES.radiusMd }}
-                            contentFit="cover"
-                            placeholder={APP_THEME.surfaceMuted}
-                            transition={200}
-                          />
-                        }
-                      />
-                    )}
-                  </TouchableOpacity>
-                  <View style={styles.winInfo}>
-                    <View style={styles.winWordRow}>
-                      <Text style={{ fontSize: r.s(r.isSmall ? 24 : 32) }}>{word?.emoji}</Text>
-                      <Text
-                        style={[
-                          styles.winWord,
-                          {
-                            fontSize: r.s(r.isSmall ? 26 : 36),
-                            color: word ? DEEP_LETTER_COLORS[word.text[0]] ?? APP_THEME.textPrimary : APP_THEME.textPrimary,
-                          },
-                        ]}
-                      >
-                        {word?.text}
-                      </Text>
-                    </View>
-                    <View style={styles.winReward}>
-                      <Text style={{ fontSize: r.s(r.isSmall ? 15 : 18) }}>🧊 Прочитано!</Text>
-                      <Text style={[styles.winRewardText, { fontSize: r.s(r.isSmall ? 18 : 22) }]}>+{WIN_STARS} ⭐</Text>
-                    </View>
-                    {word?.verse && (
-                      <TouchableOpacity
-                        style={[styles.winButton, { borderRadius: SIZES.radiusLg }]}
-                        onPress={handleVersePress}
-                        accessibilityRole="button"
-                        accessibilityLabel="Послушать стих про слово"
-                      >
-                        <Text style={[styles.winButtonText, { fontSize: r.s(r.isSmall ? 16 : 19) }]}>🎵 Стих</Text>
-                      </TouchableOpacity>
-                    )}
+              {/* modalW/modalMaxH — потолок от вьюпорта (не фикс); контент, который
+                  не влезает в потолок высоты, скроллится внутри карточки */}
+              <View style={[styles.winCard, { maxWidth: modalW, maxHeight: modalMaxH }]}>
+                <ScrollView
+                  style={{ maxHeight: winScrollMaxH }}
+                  bounces={false}
+                  showsVerticalScrollIndicator={false}
+                >
+                  <View style={[styles.winBody, winRow && { flexDirection: 'row' }]}>
                     <TouchableOpacity
-                      style={[styles.winButton, styles.winButtonPrimary, { borderRadius: SIZES.radiusLg }]}
-                      onPress={handleNext}
+                      onPress={handleWinWordRepeat}
+                      activeOpacity={0.85}
                       accessibilityRole="button"
-                      accessibilityLabel="Следующее слово"
+                      accessibilityLabel={`Картинка ${word?.text ?? ''}. Нажми, чтобы услышать ещё раз`}
                     >
-                      <Text style={[styles.winButtonText, styles.winButtonPrimaryText, { fontSize: r.s(r.isSmall ? 17 : 20) }]}>
-                        {levelUpTo ? `Далее (уровень ${levelUpTo}) ➡` : 'Далее ➡'}
-                      </Text>
+                      {word && (
+                        /* «Живая награда»: видео-петля вместо картинки (если слово покрыто),
+                            размер и радиус — как у старой Image; слово справа остаётся Text-ом */
+                        <ForLiveVideo
+                          word={word.text}
+                          width={winImageSize}
+                          height={winImageSize}
+                          style={{ borderRadius: SIZES.radiusMd }}
+                          contentFit="cover"
+                          fallback={
+                            <Image
+                              source={word.image}
+                              style={{ width: winImageSize, height: winImageSize, borderRadius: SIZES.radiusMd }}
+                              contentFit="cover"
+                              placeholder={APP_THEME.surfaceMuted}
+                              transition={200}
+                            />
+                          }
+                        />
+                      )}
                     </TouchableOpacity>
+                    <View style={styles.winInfo}>
+                      <View style={styles.winWordRow}>
+                        <Text style={{ fontSize: r.s(r.isSmall ? 24 : 32) }}>{word?.emoji}</Text>
+                        <Text
+                          numberOfLines={2}
+                          style={[
+                            styles.winWord,
+                            {
+                              fontSize: winWordFont,
+                              color: word ? DEEP_LETTER_COLORS[word.text[0]] ?? APP_THEME.textPrimary : APP_THEME.textPrimary,
+                            },
+                          ]}
+                        >
+                          {word?.text}
+                        </Text>
+                      </View>
+                      <View style={styles.winReward}>
+                        <Text style={{ fontSize: r.s(r.isSmall ? 15 : 18) }}>🧊 Прочитано!</Text>
+                        <Text style={[styles.winRewardText, { fontSize: r.s(r.isSmall ? 18 : 22) }]}>+{WIN_STARS} ⭐</Text>
+                      </View>
+                      {word?.verse && (
+                        <TouchableOpacity
+                          style={[styles.winButton, winRow && styles.winButtonStretch, { borderRadius: SIZES.radiusLg }]}
+                          onPress={handleVersePress}
+                          accessibilityRole="button"
+                          accessibilityLabel="Послушать стих про слово"
+                        >
+                          <Text style={[styles.winButtonText, { fontSize: r.s(r.isSmall ? 16 : 19) }]}>🎵 Стих</Text>
+                        </TouchableOpacity>
+                      )}
+                      <TouchableOpacity
+                        style={[styles.winButton, styles.winButtonPrimary, winRow && styles.winButtonStretch, { borderRadius: SIZES.radiusLg }]}
+                        onPress={handleNext}
+                        accessibilityRole="button"
+                        accessibilityLabel="Следующее слово"
+                      >
+                        <Text style={[styles.winButtonText, styles.winButtonPrimaryText, { fontSize: r.s(r.isSmall ? 17 : 20) }]}>
+                          {levelUpTo ? `Далее (уровень ${levelUpTo}) ➡` : 'Далее ➡'}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
                   </View>
-                </View>
+                </ScrollView>
               </View>
             </View>
           </Modal>
@@ -1527,6 +1559,11 @@ const styles = StyleSheet.create({
   winInfo: {
     alignItems: 'center',
     gap: SIZES.paddingSm,
+    // Строковая раскладка: колонка инфо сжимается, а не выталкивает контент за
+    // вьюпорт (воспроизведено на 375×667 — кнопка «Далее (уровень N) ➡»
+    // уезжала на right 410 при ширине 375). В колонке не влияет.
+    flexShrink: 1,
+    minWidth: 0,
   },
   winWordRow: {
     flexDirection: 'row',
@@ -1551,13 +1588,18 @@ const styles = StyleSheet.create({
     color: APP_THEME.starDark,
   },
   winButton: {
-    minHeight: 44,
+    minHeight: 48, // тап-минимум для ребёнка (было 44)
     paddingHorizontal: SIZES.paddingLg,
     paddingVertical: SIZES.paddingSm,
     backgroundColor: APP_THEME.surfaceLight,
     alignItems: 'center',
     justifyContent: 'center',
     ...SIZES.shadowSm,
+  },
+  // В строковой раскладке кнопки занимают всю ширину колонки инфо: длинная
+  // подпись «Далее (уровень N) ➡» переносится на 2 строки, а не уезжает за край
+  winButtonStretch: {
+    alignSelf: 'stretch',
   },
   winButtonText: {
     fontWeight: 'bold',
