@@ -10,13 +10,14 @@ export const SNAKE_STYLES = StyleSheet.create({
   safeArea: { ...SCREEN_STYLES.safeArea },
   topBar: { ...SCREEN_STYLES.topBar },
 
-  // 2.2: «Живот» — иконка слова + собранные буквы + счётчик N/M
+  // 2.2: «Живот» — иконка слова + собранные буквы + счётчик N/M.
+  // Волна 2026-11-18: сам сжимается (flexShrink 1 + minWidth 0), слово внутри
+  // подхватывает сжатие и обрезается ellipsis — без наезда на соседние зоны.
   belly: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'nowrap',
-    marginHorizontal: SIZES.paddingMd,
+    flexShrink: 1,
+    minWidth: 0,
   },
 
   // Шапка: одна строка — назад | «живот» | кнопки раунда + музыка
@@ -25,20 +26,28 @@ export const SNAKE_STYLES = StyleSheet.create({
     ...SCREEN_STYLES.topBar,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: SIZES.paddingSm,
   },
+  // Волна 2026-11-18: боковые зоны — по контенту (flexShrink 0), центр —
+  // остаток (flex 1 + minWidth 0). `flex: 0` запрещён: на вебе это CSS
+  // `flex: 0 1 0%` — зона схлопывается в нулевую ширину (наезд шапки).
   headerZone: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
   },
   headerZoneLeft: {
+    flexShrink: 0,
     justifyContent: 'flex-start',
   },
   headerZoneCenter: {
+    flex: 1,
+    minWidth: 0,
+    overflow: 'hidden',
     justifyContent: 'center',
+    alignItems: 'center',
   },
   headerZoneRight: {
+    flexShrink: 0,
     justifyContent: 'flex-end',
   },
   // Иконка-кнопка раунда: минимум 44×44 (детская доступность)
