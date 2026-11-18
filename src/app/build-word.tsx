@@ -125,6 +125,18 @@ export default function BuildWordScreen() {
   const r = useResponsive();
   const reduceMotion = useReduceMotion();
 
+  // ─── Портретные роли (волна build-word-portrait, 2026-11-18) ───
+  // «Планшет» на вебе нельзя брать из `r.isTablet` (там deviceType всегда
+  // 'web') — по геометрии окна, как в match3/memory/missing-letter.
+  // Скоуп волны: портрет телефона + портрет планшета (portraitScope).
+  // Ландшафт телефона и десктоп — формулы без изменений.
+  const portraitPhone = r.isMobilePhone && r.height > r.width;
+  const tabletViewport =
+    r.isTablet || (r.isWeb && Math.min(r.width, r.height) > 600 && r.width < 1400);
+  const tabletPortrait = tabletViewport && r.height > r.width;
+  const portraitScope = portraitPhone || tabletPortrait;
+
+
   // «Сложность слов» (родзона): из какого пула раздавать слова. Кэш настроек
   // греется на старте (`loadSoundSettings` → `getSettings`), поэтому первое слово
   // выбирается уже из разрешённого пула — слово не подменяется в первом кадре.
@@ -249,7 +261,12 @@ export default function BuildWordScreen() {
 
   // Появление блока кнопок победы: справа (выезд по X), на узком экране — снизу (по Y).
   // Breakpoint: с 360 px карточка + колонка кнопок влезают в строку (iPhone SE 320 — нет).
-  const canFitSide = r.width >= 360;
+  // Волна build-word-portrait (2026-11-18): на портрете телефона И планшета
+  // кнопки всегда под карточкой (stacked) — иначе пара «карточка + колонка
+  // кнопок» центрируется как группа и карточка уезжает от центра экрана
+  // (замер «до» 768×1024: карточка cx=304 вместо 384). Теперь карточка всегда
+  // по центру X = r.width/2, кнопки — по центру под ней.
+  const canFitSide = r.width >= 360 && !portraitScope;
   const sideButtonsEnter = useSharedValue(reduceMotion ? 1 : 0);
   useEffect(() => {
     if (!celebrating) {
@@ -907,18 +924,14 @@ export default function BuildWordScreen() {
   const buttonH = Math.max(56, Math.floor(Math.min(r.height * 0.22, 120)));
   // Портрет телефона: высота слога (тап-зона) не меняется, шрифт ограничен —
   // при 62 px «ВЕДЬ» шире ряда, два слога вылезали за края (320 px)
-  const portraitPhone = r.isMobilePhone && r.height > r.width;
 
   // ─── Заглушка РСЯ внизу (волна build-word-rsy, 2026-11-18) ───
   // ТОЛЬКО портрет телефона (INCLUDE_TABLET_PORTRAIT — выключатель планшетов,
   // по умолчанию false как в build-sentence). Ландшафт (и телефона, и
   // планшета) и десктоп исключены. Полоса — sibling снизу, место занято
   // всегда: при подключении реального SDK контент не прыгнет.
-  // «Планшет» на вебе нельзя брать из `r.isTablet` (там deviceType всегда
-  // 'web') — по геометрии окна, как в match3/memory/missing-letter.
-  const tabletViewport =
-    r.isTablet || (r.isWeb && Math.min(r.width, r.height) > 600 && r.width < 1400);
-  const tabletPortrait = tabletViewport && r.height > r.width;
+  // portraitPhone/tabletPortrait определены в начале компонента (портретные
+  // роли волны build-word-portrait 2026-11-18).
   const rsyShown = INCLUDE_TABLET_PORTRAIT ? portraitPhone || tabletPortrait : portraitPhone;
   // Размеры блока: телефон — 320×50 (ужим по вьюпорту), планшет — 728×90,
   // окно уже 728 → 468×60.
@@ -1026,12 +1039,21 @@ export default function BuildWordScreen() {
       Math.floor((cardMaxW - wordCardChromeW - 8) / winEmojiScale),
     ),
   );
-  const cardFont = r.s(r.isSmall ? 18 : 26);
+  // Слово на победе (AnimatedWord): портрет — крупнее (ТЗ: s(32) телефон,
+  // s(48) планшет — «подобрать по факту»; проверено live: «ЕДИНОРОГ» влезает
+  // в карточку победы с запасом). Ландшафт/десктоп — без изменений.
+  const cardFont = portraitScope ? r.s(portraitPhone ? 32 : 48) : r.s(r.isSmall ? 18 : 26);
 
-  // Кнопки победы справа от карточки: на планшете/вебе — крупнее (3.5)
+  // Кнопки победы справа от карточки: на планшете/вебе — крупнее (3.5).
+  // Волна build-word-portrait (2026-11-18): на портрете кнопки НЕ мельче 48 px
+  // по высоте (тап-зона) и крупнее шрифтом; на планшете — 52/22 как было.
   const sideBtnMinWidth = r.s(r.isTablet || r.isWeb ? 150 : 112);
-  const sideBtnMinHeight = Math.max(44, r.s(r.isTablet ? 52 : 48)); // тап-зона не меньше 44
-  const sideBtnFont = r.s(r.isSmall ? 17 : r.isTablet ? 20 : 16);
+  const sideBtnMinHeight = portraitScope
+    ? Math.max(48, portraitPhone ? 48 : 52)
+    : Math.max(44, r.s(r.isTablet ? 52 : 48)); // тап-зона не меньше 44
+  const sideBtnFont = portraitScope
+    ? r.s(portraitPhone ? 20 : 22)
+    : r.s(r.isSmall ? 17 : r.isTablet ? 20 : 16);
   const sideBtnPadH = r.s(14);
   // Маскот живёт ВЫШЕ ряда кнопок слогов (не перекрывает их даже на маленьких
   // экранах); на портрете телефона — ещё и над РСЯ-полосой (как в build-sentence)
@@ -1173,7 +1195,13 @@ export default function BuildWordScreen() {
                         style={[styles.sideButton, { minHeight: sideBtnMinHeight, paddingHorizontal: sideBtnPadH }]}
                         accessibilityLabel="Послушать стих про слово"
                       >
-                        <Text style={[styles.sideButtonText, { fontSize: sideBtnFont }]}>🎵 Стих</Text>
+                        <Text
+                          style={[styles.sideButtonText, { fontSize: sideBtnFont }]}
+                          numberOfLines={1}
+                          ellipsizeMode="tail"
+                        >
+                          🎵 Стих
+                        </Text>
                       </PressButton>
                     </Reanimated.View>
                   )}
@@ -1189,6 +1217,8 @@ export default function BuildWordScreen() {
                         styles.sideButtonPrimaryText,
                         { fontSize: sideBtnFont },
                       ]}
+                      numberOfLines={1}
+                      ellipsizeMode="tail"
                     >
                       Далее ➡
                     </Text>
