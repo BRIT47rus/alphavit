@@ -91,4 +91,18 @@ describe('шапка build-word чистая (волна v3)', () => {
     expect(screenSrc).toMatch(/addStars\(/);
     expect(screenSrc).toMatch(/incrementBestScore\('buildWords'/);
   });
+
+  it('РСЯ-полоса: портрет телефона, резерв в cardSpaceH, AdBanner не дублирует (волна build-word-rsy)', () => {
+    // Заглушка — общий компонент, sibling снизу (не overlay)
+    expect(screenSrc).toMatch(/import RsyPlaceholder from '\.\.\/components\/ads\/RsyPlaceholder'/);
+    expect(screenSrc).toMatch(/const rsyShown = /);
+    expect(screenSrc).toMatch(/const rsyAreaH = rsyShown \? rsySize\.height \+ r\.s\(8\) : 0/);
+    // Резерв вычтен из бюджета карточки (как в build-sentence, этап C 2026-11-18)
+    expect(screenSrc).toMatch(/cardSpaceH = r\.height - topBarH - slotsMinH - trayMinH - rsyAreaH/);
+    // Полоса рисуется только при rsyShown
+    expect(screenSrc).toMatch(/\{rsyShown && \(/);
+    expect(screenSrc).toMatch(/<RsyPlaceholder width=\{rsySize\.width\} height=\{rsySize\.height\} \/>/);
+    // AdBanner на портрете с полосой не рисуется — дублей нет
+    expect(screenSrc).toMatch(/r\.isWeb && !r\.isMobilePhone && !rsyShown && <AdBanner/);
+  });
 });

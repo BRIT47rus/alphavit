@@ -6,6 +6,7 @@ import MusicButton from '../components/MusicButton';
 import PressButton from '../components/trace/PressButton';
 import ScreenBackground from '../components/ScreenBackground';
 import AdBanner from '../components/AdBanner';
+import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import Confetti from '../components/study/Confetti';
 import Mascot, { type MascotPose } from '../components/Mascot';
 import WordSlot from '../components/buildWord/WordSlot';
@@ -80,6 +81,14 @@ const FLY_BADGE_W = 60; // размер «летящего» бейджа
 const FLY_BADGE_H = 44;
 /** Праздник победы: сколько эмодзи разлетается (ТЗ Q5 — 10, источник word.emoji) */
 const WIN_BURST_COUNT = 10;
+
+/**
+ * Заглушка РСЯ (волна build-word-rsy, 2026-11-18): показывать ли полосу
+ * ещё и на планшетах в портрете (728×90 / 468×60). По умолчанию false —
+ * как в build-sentence (планшет там вне скоупа по решению владельца);
+ * включается одной правкой, если решат добавить планшеты.
+ */
+const INCLUDE_TABLET_PORTRAIT = false;
 
 /** Состояние раунда одним объектом — placed и shuffled всегда согласованы */
 type RoundState = {
@@ -898,13 +907,34 @@ export default function BuildWordScreen() {
   // Портрет телефона: высота слога (тап-зона) не меняется, шрифт ограничен —
   // при 62 px «ВЕДЬ» шире ряда, два слога вылезали за края (320 px)
   const portraitPhone = r.isMobilePhone && r.height > r.width;
+
+  // ─── Заглушка РСЯ внизу (волна build-word-rsy, 2026-11-18) ───
+  // ТОЛЬКО портрет телефона (INCLUDE_TABLET_PORTRAIT — выключатель планшетов,
+  // по умолчанию false как в build-sentence). Ландшафт (и телефона, и
+  // планшета) и десктоп исключены. Полоса — sibling снизу, место занято
+  // всегда: при подключении реального SDK контент не прыгнет.
+  // «Планшет» на вебе нельзя брать из `r.isTablet` (там deviceType всегда
+  // 'web') — по геометрии окна, как в match3/memory/missing-letter.
+  const tabletViewport =
+    r.isTablet || (r.isWeb && Math.min(r.width, r.height) > 600 && r.width < 1400);
+  const tabletPortrait = tabletViewport && r.height > r.width;
+  const rsyShown = INCLUDE_TABLET_PORTRAIT ? portraitPhone || tabletPortrait : portraitPhone;
+  // Размеры блока: телефон — 320×50 (ужим по вьюпорту), планшет — 728×90,
+  // окно уже 728 → 468×60.
+  const rsySize = tabletPortrait
+    ? r.width >= 728
+      ? { width: 728, height: 90 }
+      : { width: 468, height: 60 }
+    : { width: Math.min(320, r.width), height: 50 };
+  const rsyAreaH = rsyShown ? rsySize.height + r.s(8) : 0;
+
   const buttonFont = Math.floor(portraitPhone ? Math.min(buttonH * 0.52, 44) : buttonH * 0.52);
   const slotRadius = r.isSmall ? SIZES.radiusSm : SIZES.radiusLg;
   const buttonRadius = slotRadius;
 
   const skipSize = r.isSmall ? 48 : 52;
   const mascotSize = r.s(r.isSmall ? 40 : 56);
-  const bannerHeight = r.isWeb && !r.isMobilePhone ? 56 : 0;
+  const bannerHeight = r.isWeb && !r.isMobilePhone && !rsyShown ? 56 : 0;
   const hintBtnSize = 44; // кнопка 💡 по ТЗ — 44px
 
   // ─── Воздух в шапке (волна v3, блок C) ───────────────────
@@ -931,7 +961,9 @@ export default function BuildWordScreen() {
   // но контент крупный».
   const slotsMinH = slotH + r.s(10);
   const trayMinH = buttonH + r.s(16);
-  const cardSpaceH = r.height - topBarH - slotsMinH - trayMinH;
+  // Резерв РСЯ-полосы (портрет телефона) вычтен из бюджета карточки —
+  // по образцу build-sentence (этап C, 2026-11-18): контент не прыгнет при SDK.
+  const cardSpaceH = r.height - topBarH - slotsMinH - trayMinH - rsyAreaH;
   const emojiAvailH = cardSpaceH - 26; // 26 — вертикальные отступы карточки
   const emojiSize = Math.max(
     52,
@@ -944,8 +976,9 @@ export default function BuildWordScreen() {
   const sideBtnMinHeight = Math.max(44, r.s(r.isTablet ? 52 : 48)); // тап-зона не меньше 44
   const sideBtnFont = r.s(r.isSmall ? 17 : r.isTablet ? 20 : 16);
   const sideBtnPadH = r.s(14);
-  // Маскот живёт ВЫШЕ ряда кнопок слогов (не перекрывает их даже на маленьких экранах)
-  const mascotBottom = (r.isSmall ? 16 : 24) + buttonH + bannerHeight;
+  // Маскот живёт ВЫШЕ ряда кнопок слогов (не перекрывает их даже на маленьких
+  // экранах); на портрете телефона — ещё и над РСЯ-полосой (как в build-sentence)
+  const mascotBottom = (r.isSmall ? 16 : 24) + buttonH + bannerHeight + rsyAreaH;
 
   // Маскот: happy → sad → thinking → hint → idle (2.6)
   const mascotPose: MascotPose = celebrating
@@ -1205,8 +1238,18 @@ export default function BuildWordScreen() {
           <Mascot pose={mascotPose} size={mascotSize} reduceMotion={reduceMotion} />
         </View>
 
-        {/* Баннер Яндекс-рекламы — только на вебе (как в других играх) */}
-        {r.isWeb && !r.isMobilePhone && <AdBanner height={bannerHeight} />}
+        {/* Баннер Яндекс-рекламы — только на вебе (как в других играх);
+            на портрете с РСЯ-полосой не рисуется — дублей нет */}
+        {r.isWeb && !r.isMobilePhone && !rsyShown && <AdBanner height={bannerHeight} />}
+
+        {/* РСЯ-заглушка (портрет телефона): полоса — sibling снизу (не overlay),
+            высота rsyAreaH вычтена из cardSpaceH — при подключении реального
+            SDK контент не прыгнет. Как в build-sentence/match3/memory. */}
+        {rsyShown && (
+          <View style={[styles.rsyArea, { height: rsyAreaH, paddingBottom: r.s(8) }]}>
+            <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+          </View>
+        )}
 
         {/* Конфетти при победе (общий компонент из study) */}
         <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
@@ -1336,6 +1379,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     ...SIZES.shadowMd,
+  },
+  // Полоса РСЯ-заглушки (портрет телефона): высота из rsyAreaH
+  // (блок 320×50 + s(8)); как в build-sentence/match3/memory.
+  rsyArea: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   flyText: {
     fontWeight: 'bold',
