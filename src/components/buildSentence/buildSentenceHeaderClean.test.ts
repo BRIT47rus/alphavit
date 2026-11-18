@@ -87,9 +87,10 @@ describe('build-sentence: шапка без счётчиков (страж)', ()
     // визуальный текст и его D3-механика скрытия удалены целиком
     expect(src).not.toMatch(/Собери предложение: тапай/);
     expect(src).not.toMatch(/showCaption|captionSpaceH|styles\.caption/);
-    // формула свободной высоты живёт (34 — отступы карточки; зазор шапка↔карточка
-    // 26/10 и высота РСЯ-полосы rsyAreaH вычтены — этап C, волна 2026-11-18)
-    expect(src).toMatch(/cardSpaceH =\s*\n?\s*r\.height - topBarH - slotsMinH - wordsMinH/);
+    // высота видео-бокса считает computeVideoBoxH (layout-v2, блок B):
+    // РСЯ-полоса (rsyAreaH) и баннер вычтены из бюджета (bottomBarsH) —
+    // этап C волны 2026-11-18, формула cardSpaceH заменена модулем раскладки
+    expect(src).toMatch(/computeVideoBoxH\(/);
     expect(src).toMatch(/rsyAreaH/);
     // озвучка задания при старте раунда сохранена (actions/soberipredlozhenie)
     expect(src).toMatch(/playActionSound\('soberipredlozhenie'\)/);

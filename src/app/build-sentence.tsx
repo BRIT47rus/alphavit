@@ -56,6 +56,7 @@ import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetter
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { Speech } from '../utils/speech';
 import { hasUserGesture } from '../utils/firstGesture';
+import { computeVideoBoxH } from '../components/buildSentence/layout';
 import { addStars, getCachedBestScores, getBestScores, incrementBestScore } from '../utils/storage';
 import { ACTION_DURATIONS_MS } from '../utils/actionAudio';
 import { WORD_DURATIONS_MS } from '../utils/letterAudio';
@@ -806,23 +807,18 @@ export default function BuildSentenceScreen() {
   // Инструкция «Собери предложение…» под шапкой удалена (волна v2 —
   // визуальный текст по запросу владельца; задание по-прежнему озвучено
   // записью actions/soberipredlozhenie при старте раунда). Освободившееся
-  // место уходит карточке (emojiAvailH), слоты/слова остаются на местах.
-  const slotsMinH = slotH + r.s(10);
-  const wordsMinH = buttonH + r.s(16);
-  // Этап C (портрет): зазор шапка↔карточка компактнее (4 vs 26) и вычтена
-  // высота РСЯ-полосы — карточка знает своё место, sibling снизу не наезжает.
-  const cardSpaceH =
-    r.height - topBarH - slotsMinH - wordsMinH - (portraitPhone ? r.s(4) : r.s(26)) - rsyAreaH;
-  const emojiAvailH = cardSpaceH - 34; // 34 — отступы самой карточки
-  const emojiSize = Math.max(
-    44,
-    Math.min(
-      r.s(r.isMobilePhone && r.height > r.width ? 88 : r.isSmall ? 52 : r.isTablet ? 96 : 72),
-      Math.floor(emojiAvailH / 1.15),
-    ),
-  );
+  // место уходит видео-боксу (блок B layout-v2), слоты/слова остаются на местах.
+  // ─── Бюджет вертикали (блок B layout-v2) ─────────────────
+  // Зазоры группы «видео → слоты → слова» (блок C применит их в JSX):
+  // портрет телефона — s(2) (просьба владельца «ещё ближе», 650f833),
+  // остальные роли — SIZES.paddingSm (8), не больше 16.
+  const groupGap = portraitPhone ? r.s(2) : SIZES.paddingSm;
+  // Слоты + слова + два зазора группы — игровой штат (худший случай для
+  // бюджета карточки; на победе слоты/слова исчезают, места только больше).
+  const slotsWordsH = slotH + buttonH + groupGap * 2;
+  const emojiSize = r.s(r.isMobilePhone && r.height > r.width ? 88 : r.isSmall ? 52 : r.isTablet ? 96 : 72);
 
-  // ─── Видео-петля (этап B; этап C+правки 2026-11-18; блок A layout-v2) ───
+  // ─── Видео-петля (этап B; этап C+правки 2026-11-18; блок A+B layout-v2) ──
   // Владелец: блок с картинкой/видео — больше, слова/слоты — ближе, всё по
   // центру, и НЕ вылетает за вьюпорт (на web-портрете r.padding=24, карточка
   // 270 px была шире контейнера 252 — урок 650f833: ширина от РЕАЛЬНЫХ ширин).
@@ -831,6 +827,11 @@ export default function BuildSentenceScreen() {
   // поэтому бокс квадратный (SENTENCE_VIDEO_ASPECT = 1). Раньше бокс был
   // 1.6:1 и `contain` оставлял по бокам поля цвета карточки — те самые
   // «белые полосы». Квадратный бокс + cover = кадр ровно в бокс, полос нет.
+  //
+  // Блок B (layout-v2): телефоны — прежний строгий бюджет (не уменьшать);
+  // планшет/десктоп — приоритет «видео крупнее» (computeVideoBoxH: 60%
+  // свободной высоты, потолок 48% вьюпорта — ≈420 px на 1440×900,
+  // ≈520 на 1920×1080).
   const hasVideo = hasSentenceVideo(sentenceId);
   const sentenceVideo = hasVideo ? SENTENCE_VIDEOS[sentenceId] : undefined;
   const cardFont = r.s(r.isSmall ? 15 : r.isTablet ? 24 : 20);
@@ -841,14 +842,15 @@ export default function BuildSentenceScreen() {
   // availW вычитает r.padding (24×2 на web), который карточка не использует.
   const cardMaxW = Math.min(r.width, r.contentMaxWidth) - winRowPadH * 2;
   const videoBoxWMax = cardMaxW - cardPadH * 2 - 6; // минус рамка 3×2
-  const videoH = Math.max(
-    44,
-    Math.min(
-      emojiAvailH - winWordReserveH,
-      videoBoxWMax,
-      Math.round(emojiSize * 2.2),
-    ),
-  );
+  const videoH = computeVideoBoxH({
+    viewportH: r.height,
+    contentTopH: topBarH,
+    bottomBarsH: rsyAreaH + bannerHeight,
+    slotsWordsH,
+    boxWMax: videoBoxWMax,
+    winReserveH: winWordReserveH,
+    isPhone: r.isMobilePhone,
+  });
   const videoW = Math.min(videoH, videoBoxWMax); // квадрат кадра (aspect = 1)
   const mascotSize = r.s(r.isSmall ? 40 : 56);
   // Этап C (портрет): маскот сидит над РСЯ-полосой, а не над ней самой.
@@ -1079,8 +1081,8 @@ export default function BuildSentenceScreen() {
         {r.isWeb && !r.isMobilePhone && <AdBanner height={bannerHeight} />}
 
         {/* РСЯ-заглушка (этап C): ТОЛЬКО портрет телефона. Полоса — sibling
-            снизу (не overlay): карточка/слова занимают высоту без неё
-            (cardSpaceH вычел rsyAreaH), контент не прыгнет при SDK. */}
+            снизу (не overlay): её высота вычтена из бюджета группы
+            (computeVideoBoxH → bottomBarsH), контент не прыгнет при SDK. */}
         {rsyShown && (
           <View style={[styles.rsyArea, { height: rsyAreaH, paddingBottom: r.s(8) }]}>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
