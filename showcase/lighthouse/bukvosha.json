@@ -1,6 +1,6 @@
 {
   "finalDisplayedUrl": "http://localhost:4176/bukvosha/",
-  "fetchTime": "2026-11-18T12:34:48.020Z",
+  "fetchTime": "2026-11-18T13:21:53.933Z",
   "lighthouseVersion": "13.6.0",
   "categories": {
     "performance": {
@@ -33,8 +33,8 @@
     },
     "total-blocking-time": {
       "id": "total-blocking-time",
-      "score": 1,
-      "displayValue": "0 ms"
+      "score": 0.99,
+      "displayValue": "70 ms"
     },
     "first-contentful-paint": {
       "id": "first-contentful-paint",

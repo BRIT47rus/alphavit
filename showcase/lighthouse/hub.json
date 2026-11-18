@@ -1,11 +1,11 @@
 {
   "finalDisplayedUrl": "http://localhost:4176/",
-  "fetchTime": "2026-11-18T12:34:35.249Z",
+  "fetchTime": "2026-11-18T13:21:38.956Z",
   "lighthouseVersion": "13.6.0",
   "categories": {
     "performance": {
       "id": "performance",
-      "score": 1
+      "score": 0.89
     },
     "accessibility": {
       "id": "accessibility",
@@ -24,7 +24,7 @@
     "largest-contentful-paint": {
       "id": "largest-contentful-paint",
       "score": 1,
-      "displayValue": "1.4 s"
+      "displayValue": "1.2 s"
     },
     "cumulative-layout-shift": {
       "id": "cumulative-layout-shift",
@@ -33,18 +33,18 @@
     },
     "total-blocking-time": {
       "id": "total-blocking-time",
-      "score": 1,
-      "displayValue": "10 ms"
+      "score": 0.63,
+      "displayValue": "450 ms"
     },
     "first-contentful-paint": {
       "id": "first-contentful-paint",
-      "score": 0.97,
-      "displayValue": "1.4 s"
+      "score": 0.99,
+      "displayValue": "1.2 s"
     },
     "speed-index": {
       "id": "speed-index",
       "score": 1,
-      "displayValue": "1.4 s"
+      "displayValue": "1.7 s"
     }
   }
 }
