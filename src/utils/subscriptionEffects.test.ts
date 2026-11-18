@@ -94,6 +94,19 @@ describe('страж: премиум-гейт меню учитывает под
   });
 });
 
+describe('страж: восстановление по коду в родительской зоне', () => {
+  const parents = read('../app/parents.tsx');
+
+  it('ввод кода и статус подписки подключены', () => {
+    expect(parents).toMatch(/restoreSubscriptionByCode\(subCode\)/);
+    expect(parents).toMatch(/useSubscriptionActive\(\)/);
+  });
+
+  it('в игре нет ссылки на оплату (вариант A: steering запрещён в детских играх)', () => {
+    expect(parents).not.toMatch(/Linking\.openURL|https?:\/\/[^'"`\s]*pay/i);
+  });
+});
+
 describe('страж: баннер и холодный старт', () => {
   const adBanner = read('../components/AdBanner.tsx');
   const layout = read('../app/_layout.tsx');

@@ -40,6 +40,7 @@ import {
 } from '../utils/mosaicProgress';
 import { Speech } from '../utils/speech';
 import { showKidAlert } from '../utils/kidAlert';
+import { restoreSubscriptionByCode, useSubscriptionActive } from '../utils/subscription';
 
 type Gate = 'question' | 'unlocked';
 
@@ -74,6 +75,10 @@ export default function ParentsScreen() {
   const music = useMusic();
   const [stars, setStars] = useState(0);
   const [mosaic, setMosaic] = useState<MosaicProgress>(DEFAULT_MOSAIC_PROGRESS);
+  // Подписка «Буквоша+»: оформляется на сайте, здесь — только ввод кода из письма
+  const subscriptionActive = useSubscriptionActive();
+  const [subCode, setSubCode] = useState('');
+  const [subBusy, setSubBusy] = useState(false);
 
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
@@ -215,6 +220,24 @@ export default function ParentsScreen() {
         },
       ],
     );
+  };
+
+  const handleRestoreSubscription = async () => {
+    if (subBusy || !subCode.trim()) return;
+    setSubBusy(true);
+    try {
+      const result = await restoreSubscriptionByCode(subCode);
+      if (result === 'active') {
+        setSubCode('');
+        showKidAlert('Подписка активна', 'Реклама выключена, все игры открыты.');
+      } else if (result === 'inactive') {
+        showKidAlert('Код не подошёл', 'Проверь код из письма и попробуй ещё раз.');
+      } else {
+        showKidAlert('Нет связи', 'Не получилось проверить код. Попробуй позже.');
+      }
+    } finally {
+      setSubBusy(false);
+    }
   };
 
   const handleResetMosaic = () => {
@@ -682,6 +705,75 @@ export default function ParentsScreen() {
             </TouchableOpacity>
           </View>
 
+          {/* Подписка «Буквоша+» — статус и ввод кода из письма (без ссылки на оплату) */}
+          <Text
+            style={[
+              styles.sectionTitle,
+              {
+                fontSize: sectionTitleSize,
+                marginTop: sectionMarginTop,
+                marginBottom: r.s(2),
+              },
+            ]}
+          >
+            💳 Подписка «Буквоша+»
+          </Text>
+          <View style={[styles.card, { padding: cardPadding, borderRadius: SIZES.radiusMd }]}>
+            <View
+              style={[
+                styles.progressInfo,
+                {
+                  paddingVertical: rowPaddingV,
+                  paddingHorizontal: rowPaddingH,
+                },
+              ]}
+            >
+              <Text style={[styles.progressLabel, { fontSize: progressLabelSize }]}>Статус:</Text>
+              <Text style={[styles.progressValue, { fontSize: progressValueSize }]}>
+                {subscriptionActive ? '✅ Активна' : 'Не активна'}
+              </Text>
+            </View>
+            <View style={{ paddingVertical: rowPaddingV, paddingHorizontal: rowPaddingH }}>
+              <TextInput
+                style={[
+                  styles.subCodeInput,
+                  {
+                    fontSize: radioLabelSize,
+                    borderRadius: SIZES.radiusMd,
+                    marginBottom: rowGap,
+                  },
+                ]}
+                value={subCode}
+                onChangeText={setSubCode}
+                placeholder="Код из письма"
+                placeholderTextColor={APP_THEME.textMuted}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                accessibilityLabel="Код подписки из письма"
+              />
+              <TouchableOpacity
+                style={[
+                  styles.submitButton,
+                  {
+                    borderRadius: SIZES.radiusMd,
+                    paddingVertical: submitBtnPaddingV,
+                    opacity: subBusy || !subCode.trim() ? 0.5 : 1,
+                  },
+                ]}
+                onPress={handleRestoreSubscription}
+                disabled={subBusy || !subCode.trim()}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel="Активировать подписку по коду"
+                accessibilityState={{ disabled: subBusy || !subCode.trim() }}
+              >
+                <Text style={[styles.submitText, { fontSize: submitTextSize, textAlign: 'center' }]}>
+                  {subBusy ? 'Проверяю…' : 'Активировать'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
           {/* Прогресс */}
           <Text
             style={[
@@ -861,6 +953,16 @@ const styles = StyleSheet.create({
   progressValue: {
     fontWeight: 'bold',
     color: APP_THEME.goldTextDark,
+  },
+
+  subCodeInput: {
+    fontWeight: '600',
+    color: APP_THEME.textPrimary,
+    backgroundColor: APP_THEME.surface,
+    borderWidth: 2,
+    borderColor: APP_THEME.borderWarm,
+    paddingHorizontal: 12,
+    minHeight: 48,
   },
 
   dangerButton: {
