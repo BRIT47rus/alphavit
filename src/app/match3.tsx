@@ -317,13 +317,24 @@ export default function Match3Screen() {
   const portraitPhone = r.isMobilePhone && r.height > r.width;
 
   // ─── Заглушка РСЯ внизу (волна match3-rsy, 2026-11-18) ───
-  // Только портрет телефона (`isMobilePhone && !isLandscape` — это и есть
-  // portraitPhone). Планшеты и ландшафт/десктоп исключены: там поле и так
-  // большое, а «Собрано» + баннер съели бы высоту. Полоса — sibling снизу,
-  // место занято всегда: при подключении реального SDK контент не прыгнет.
-  const rsyShown = portraitPhone;
-  // 320×50 — мобильный стандарт РСЯ; на экране уже 320 ширина ужимается.
-  const rsySize = { width: Math.min(320, r.width), height: 50 };
+  // Портрет телефона + планшеты в портрете (волна 2, 2026-11-18). Ландшафт
+  // (и телефона, и планшета) и десктоп исключены: там высота и без баннера
+  // на пределе. Полоса — sibling снизу, место занято всегда: при подключении
+  // реального SDK контент не прыгнет.
+  //
+  // «Планшет» на вебе нельзя брать из `r.isTablet` (там deviceType всегда
+  // 'web'), поэтому — по геометрии окна, как в missing-letter.
+  const tabletViewport =
+    r.isTablet || (r.isWeb && Math.min(r.width, r.height) > 600 && r.width < 1400);
+  const tabletPortrait = tabletViewport && r.height > r.width;
+  const rsyShown = portraitPhone || tabletPortrait;
+  // Размеры блока: телефон — 320×50, планшет — 728×90 (а если окно уже 728 —
+  // 468×60). На экране уже ширины блока — ужимаем по вьюпорту.
+  const rsySize = tabletPortrait
+    ? r.width >= 728
+      ? { width: 728, height: 90 }
+      : { width: 468, height: 60 }
+    : { width: Math.min(320, r.width), height: 50 };
   const rsyAreaH = rsyShown ? rsySize.height + r.s(8) : 0;
 
   // Левая колонка «Собрано» — только эмодзи, минимальная ширина (ландшафт/десктоп).
@@ -347,7 +358,7 @@ export default function Match3Screen() {
   const availW = r.width - (portraitPhone ? 0 : leftColW) - rightColW - paddingH * 2 - r.s(16);
   const availH = portraitPhone
     ? r.height - topBarH - collectPortraitH - r.s(24) - rsyAreaH
-    : r.height - topBarH - r.s(16);
+    : r.height - topBarH - r.s(16) - rsyAreaH;
 
   const cellByW = availW / GRID_SIZE;
   const cellByH = availH / GRID_SIZE;
@@ -2004,11 +2015,11 @@ export default function Match3Screen() {
 
         </View>
 
-        {/* Заглушка РСЯ (волна match3-rsy, 2026-11-18): только портрет
-            телефона. Полоса — sibling снизу, не overlay: mainArea выше
-            занимает screenH − topBarH − rsyAreaH и на баннер не наезжает
-            (availH поля уже вычёл rsyAreaH). Место занято всегда — при
-            подключении реального SDK контент не прыгнет. На AdBanner
+        {/* Заглушка РСЯ (волна match3-rsy, 2026-11-18): портрет телефона +
+            планшеты в портрете (волна 2). Полоса — sibling снизу, не overlay:
+            mainArea выше занимает screenH − topBarH − rsyAreaH и на баннер не
+            наезжает (availH поля уже вычёл rsyAreaH). Место занято всегда —
+            при подключении реального SDK контент не прыгнет. На AdBanner
             этого экрана нет вовсе (компонент в match3 не импортируется),
             поэтому дублей не бывает. */}
         {rsyShown && (
@@ -2112,8 +2123,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  // Полоса заглушки РСЯ (волна match3-rsy, 2026-11-18): только портрет
-  // телефона. Высота — из rsyAreaH (50 + s(8)), снизу paddingBottom.
+  // Полоса заглушки РСЯ (волна match3-rsy, 2026-11-18): портрет телефона +
+  // планшеты в портрете. Высота — из rsyAreaH (высота блока + s(8)).
   rsyArea: {
     alignItems: 'center',
     justifyContent: 'center',
