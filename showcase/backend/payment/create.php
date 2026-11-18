@@ -48,12 +48,18 @@ try {
          ON DUPLICATE KEY UPDATE email = email"
     )->execute([$email]);
 
+    // Ключ ЮKassa = SHA-256(нонс|e-mail), 64 символа. Повтор клика — тот же ключ и то же тело → тот же платёж.
+    // Другой e-mail — другой ключ (иначе ЮKassa отвергает тот же ключ с другим телом).
+    // Без нонса (старый клиент, без JS) — случайный ключ, как раньше.
+    $idemKey = $nonce !== '' ? hash('sha256', $nonce . '|' . $email) : bin2hex(random_bytes(16));
+
+    // return_url один и для оплаты, и для отмены. По ref (= ключ) статус спрашиваем у API.
     $payload = [
         'amount' => ['value' => price_value(), 'currency' => 'RUB'],
         'capture' => true,
         'confirmation' => [
             'type' => 'redirect',
-            'return_url' => $cfg['site_url'] . '/subscription/?paid=1',
+            'return_url' => $cfg['site_url'] . '/subscription/?ref=' . $idemKey,
         ],
         'description' => 'Подписка Буквоша+',
         'metadata' => ['email' => $email],
@@ -72,9 +78,6 @@ try {
         ];
     }
 
-    // Ключ ЮKassa = SHA-256(нонс|e-mail), 64 символа. Повтор клика — тот же ключ и то же тело → тот же платёж.
-    // Другой e-mail — другой ключ (иначе ЮKassa отвергает тот же ключ с другим телом).
-    $idemKey = $nonce !== '' ? hash('sha256', $nonce . '|' . $email) : bin2hex(random_bytes(16));
     $payment = yookassa_request('POST', '/payments', $payload, $idemKey);
     $confirmationUrl = $payment['confirmation']['confirmation_url'] ?? null;
     if (!is_string($confirmationUrl) || !is_string($payment['id'] ?? null)) {
@@ -85,6 +88,12 @@ try {
         "UPDATE paid_users SET yookassa_payment_id = ?, status = 'pending'
          WHERE email = ? AND status <> 'paid'"
     )->execute([$payment['id'], $email]);
+
+    // Повтор клика вернёт тот же платёж: строка с тем же ref обновится тем же id
+    $pdo->prepare(
+        'INSERT INTO payment_attempts (checkout_ref, payment_id) VALUES (?, ?)
+         ON DUPLICATE KEY UPDATE payment_id = VALUES(payment_id)'
+    )->execute([$idemKey, $payment['id']]);
 
     if ($wantsHtml) {
         header('Location: ' . $confirmationUrl, true, 303);
