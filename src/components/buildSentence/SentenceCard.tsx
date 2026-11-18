@@ -5,7 +5,7 @@
 // (Бейдж-медаль удалён 2026-11-16 v2 по запросу владельца — как в build-word.)
 // Зависит только от пропсов.
 import React, { useEffect } from 'react';
-import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Reanimated, {
   cancelAnimation,
   interpolateColor,
@@ -107,6 +107,10 @@ function SentenceCard({
     borderColor: interpolateColor(goldPulse.value, [0, 1], [APP_THEME.accentGold, APP_THEME.goldBright]),
   }));
 
+  // Эмодзи фолбэка: базовый размер экрана, но не больше 60% медиа-бокса
+  // (блок B4: эмодзи адаптивный, по центру контейнера).
+  const emojiFont = Math.min(emojiSize, Math.round(Math.min(videoWidth, videoHeight) * 0.6));
+
   return (
     <Reanimated.View style={animStyle}>
       <TouchableOpacity
@@ -128,16 +132,20 @@ function SentenceCard({
              reduceMotion (решение 2026-11-12 для forLive-карточек).
              key = sentence.id — «Далее» пересоздаёт плеер, ролик играет
              с начала. pointerEvents="none" внутри — тап по карточке
-             («услышать ещё раз») работает как раньше. */
+             («услышать ещё раз») работает как раньше.
+             Блок A (layout-v2, 2026-11-18): все 23 mp4 — квадрат 608×608,
+             бокс в пропорции кадра (SENTENCE_VIDEO_ASPECT = 1), contentFit
+             "cover" — при совпадении пропорций cover = contain, «белых
+             полос» по краям нет и смысл не обрезается. */
           <ForLiveVideo
             key={sentence.id}
             source={videoSource}
             width={videoWidth}
             height={videoHeight}
-            contentFit="contain"
+            contentFit="cover"
             fallback={
               <Text
-                style={{ fontSize: emojiSize, lineHeight: emojiSize * 1.15 }}
+                style={{ fontSize: emojiFont, lineHeight: emojiFont * 1.15 }}
                 allowFontScaling={false}
               >
                 {sentence.emoji}
@@ -145,12 +153,17 @@ function SentenceCard({
             }
           />
         ) : (
-          <Text
-            style={{ fontSize: emojiSize, lineHeight: emojiSize * 1.15 }}
-            allowFontScaling={false}
-          >
-            {sentence.emoji}
-          </Text>
+          /* Эмодзи-фолбэк (olya-est-yabloko, malchik-lovit-rybu) — в ТОМ ЖЕ
+             боксе, что видео (высота карточки не прыгает между раундами);
+             эмодзи по центру, ≤60% бокса (блок B4). */
+          <View style={[styles.mediaBox, { width: videoWidth, height: videoHeight }]}>
+            <Text
+              style={{ fontSize: emojiFont, lineHeight: emojiFont * 1.15 }}
+              allowFontScaling={false}
+            >
+              {sentence.emoji}
+            </Text>
+          </View>
         )}
         {celebrating && (
           <AnimatedWord text={sentence.text} runKey={runKey} fontSize={font} reduceMotion={reduceMotion} />
@@ -182,6 +195,12 @@ const styles = StyleSheet.create({
   cardGolden: {
     borderColor: APP_THEME.goldBright,
     boxShadow: [{ offsetX: 0, offsetY: 4, blurRadius: 10, color: APP_THEME.shadowGoldColor }],
+  },
+  // Бокс медиа (видео/эмодзи) — общий: эмодзи по центру пустого бокса
+  // (высота карточки не прыгает между раундами с видео и без).
+  mediaBox: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   goldBorderOverlay: {
     position: 'absolute',

@@ -822,16 +822,15 @@ export default function BuildSentenceScreen() {
     ),
   );
 
-  // ─── Видео-петля (этап B; этап C+правки 2026-11-18) ──────────────
+  // ─── Видео-петля (этап B; этап C+правки 2026-11-18; блок A layout-v2) ───
   // Владелец: блок с картинкой/видео — больше, слова/слоты — ближе, всё по
-  // центру, и НЕ вылетает за вьюпорт (на победе карточка уезжала влево:
-  // на web-портрете r.padding=24, карточка 270 px была шире контейнера 252).
+  // центру, и НЕ вылетает за вьюпорт (на web-портрете r.padding=24, карточка
+  // 270 px была шире контейнера 252 — урок 650f833: ширина от РЕАЛЬНЫХ ширин).
   //
-  // Теперь ширина считается от РЕАЛЬНЫХ ширин: карточка = видео + cardPadH×2 +
-  // рамка 6 ≤ winRow-контейнера (cardMaxW) — вылет невозможен по построению.
-  // Высота бокса = ширина/1.6 — бокс в пропорции кадра (~16:9–16:10), без
-  // пустоты сверху/снизу (раньше высота 2.2×emojiSize оставляла пустоту:
-  // contain упирался в ширину, видимая картинка была меньше бокса).
+  // Блок A (layout-v2): замер ffprobe — все 23 mp4 квадратные (608×608),
+  // поэтому бокс квадратный (SENTENCE_VIDEO_ASPECT = 1). Раньше бокс был
+  // 1.6:1 и `contain` оставлял по бокам поля цвета карточки — те самые
+  // «белые полосы». Квадратный бокс + cover = кадр ровно в бокс, полос нет.
   const hasVideo = hasSentenceVideo(sentenceId);
   const sentenceVideo = hasVideo ? SENTENCE_VIDEOS[sentenceId] : undefined;
   const cardFont = r.s(r.isSmall ? 15 : r.isTablet ? 24 : 20);
@@ -839,18 +838,18 @@ export default function BuildSentenceScreen() {
   const cardPadH = portraitPhone ? r.s(10) : 18; // карточный паддинг по бокам (прокидывается в SentenceCard)
   const winRowPadH = portraitPhone ? r.s(4) : r.s(12);
   // База карточки — ШИРИНА ЭКРАНА (минус паддинги winRow), а не availW:
-  // availW вычитает r.padding (24×2 на web), который карточка не использует —
-  // из-за этого видео-бокс был уже на ~48 px, а на победе карточка выезжала.
+  // availW вычитает r.padding (24×2 на web), который карточка не использует.
   const cardMaxW = Math.min(r.width, r.contentMaxWidth) - winRowPadH * 2;
   const videoBoxWMax = cardMaxW - cardPadH * 2 - 6; // минус рамка 3×2
   const videoH = Math.max(
     44,
     Math.min(
       emojiAvailH - winWordReserveH,
-      portraitPhone ? Math.round(videoBoxWMax / 1.6) : Math.round(emojiSize * 2.2),
+      videoBoxWMax,
+      Math.round(emojiSize * 2.2),
     ),
   );
-  const videoW = Math.min(Math.round(videoH * 1.6), videoBoxWMax);
+  const videoW = Math.min(videoH, videoBoxWMax); // квадрат кадра (aspect = 1)
   const mascotSize = r.s(r.isSmall ? 40 : 56);
   // Этап C (портрет): маскот сидит над РСЯ-полосой, а не над ней самой.
   const mascotBottom = (r.isSmall ? 16 : 24) + buttonH + bannerHeight + rsyAreaH;
