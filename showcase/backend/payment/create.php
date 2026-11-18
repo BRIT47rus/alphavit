@@ -28,6 +28,12 @@ try {
         $fail(400, 'invalid_email');
     }
 
+    // Нонс формы (UUID или 32 hex). Пусто — старый клиент без JS: ключ случайный, как раньше
+    $nonce = strtolower(request_field('idempotence_nonce'));
+    if ($nonce !== '' && !preg_match('/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{32})$/', $nonce)) {
+        $fail(400, 'invalid_nonce');
+    }
+
     $pdo = db();
     $st = $pdo->prepare('SELECT status, (expires_at IS NOT NULL AND expires_at > NOW()) AS active FROM paid_users WHERE email = ?');
     $st->execute([$email]);
@@ -66,7 +72,10 @@ try {
         ];
     }
 
-    $payment = yookassa_request('POST', '/payments', $payload, bin2hex(random_bytes(16)));
+    // Ключ ЮKassa = SHA-256(нонс|e-mail), 64 символа. Повтор клика — тот же ключ и то же тело → тот же платёж.
+    // Другой e-mail — другой ключ (иначе ЮKassa отвергает тот же ключ с другим телом).
+    $idemKey = $nonce !== '' ? hash('sha256', $nonce . '|' . $email) : bin2hex(random_bytes(16));
+    $payment = yookassa_request('POST', '/payments', $payload, $idemKey);
     $confirmationUrl = $payment['confirmation']['confirmation_url'] ?? null;
     if (!is_string($confirmationUrl) || !is_string($payment['id'] ?? null)) {
         throw new RuntimeException('ЮKassa: в ответе нет confirmation_url');
