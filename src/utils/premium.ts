@@ -5,13 +5,18 @@ const UNLOCKS_KEY = '@alphabet_game_unlocks';
 const DAILY_AD_UNLOCK_KEY = '@alphabet_daily_ad_unlock';
 
 // ─── Список премиум-игр ─────────────────────────────────
-// Эти игры недоступны без открытия за звёзды или за рекламу
+// Эти игры недоступны без открытия за звёзды или за рекламу.
+// 2026-11-18: добавлены «Кубики Зайцева» и «Найди и покажи» (решение
+// владельца — сделать их премиум-играми; меню/модалка подхватывают
+// автоматически: карточка закрыта по списку PREMIUM_GAMES в isGameUnlocked).
 export const PREMIUM_GAMES: string[] = [
   'match3',
   'memory',
   'build-word',
   'missing-letter',
   'trace-letter',
+  'zaitsev-cubes',
+  'spot-it',
 ];
 
 // ─── Настройки цен ──────────────────────────────────────
