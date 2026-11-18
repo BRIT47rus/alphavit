@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { reportError } from './errors';
 import { showRewardedVideo as yandexRewarded, showInterstitialVideo as yandexInterstitial, isYandexPlatform } from './yandex';
 
 /**
@@ -17,7 +18,18 @@ export type AdResult = {
  * Показывает вознаграждаемую рекламу.
  */
 export async function showRewardedAd(): Promise<AdResult> {
-  if (Platform.OS === 'web' && isYandexPlatform()) {
+  if (Platform.OS !== 'web') {
+    // Mobile Ads SDK ещё не подключён: без показа рекламы награду не выдаём.
+    reportError({
+      message: 'rewarded-not-implemented-on-native',
+      severity: 'warning',
+      code: 'ads-rewarded-native',
+      context: { os: Platform.OS },
+    });
+    return { success: false };
+  }
+
+  if (isYandexPlatform()) {
     const outcome = await yandexRewarded();
     if (outcome === 'rewarded') return { success: true };
     // 'closed' — не досмотрел, 'unavailable' — показа не было: тексты разные.
@@ -59,5 +71,5 @@ export async function isRewardedAdAvailable(): Promise<boolean> {
   if (Platform.OS === 'web') {
     return isYandexPlatform();
   }
-  return true;
+  return false;
 }
