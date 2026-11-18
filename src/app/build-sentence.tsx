@@ -56,7 +56,7 @@ import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetter
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { Speech } from '../utils/speech';
 import { hasUserGesture } from '../utils/firstGesture';
-import { computeVideoBoxH } from '../components/buildSentence/layout';
+import { computeVideoBoxH, getGroupLayout, getScreenRole } from '../components/buildSentence/layout';
 import { addStars, getCachedBestScores, getBestScores, incrementBestScore } from '../utils/storage';
 import { ACTION_DURATIONS_MS } from '../utils/actionAudio';
 import { WORD_DURATIONS_MS } from '../utils/letterAudio';
@@ -809,6 +809,19 @@ export default function BuildSentenceScreen() {
   // записью actions/soberipredlozhenie при старте раунда). Освободившееся
   // место уходит видео-боксу (блок B layout-v2), слоты/слова остаются на местах.
   // ─── Бюджет вертикали (блок B layout-v2) ─────────────────
+  // Блок D (layout-v2): роль вьюпорта по геометрии окна и вертикальная
+  // позиция группы. На вебе r.isTablet всегда false (deviceType 'web') —
+  // «планшетность» по геометрии, паттерн match3/missing-letter.
+  // Портреты (телефон/планшет) — группа прижата к шапке (flex-start +
+  // paddingTop ≤ 16); десктоп и оба ландшафта — по центру вертикали.
+  const tabletViewport =
+    r.isTablet || (r.isWeb && Math.min(r.width, r.height) > 600 && r.width < 1400);
+  const screenRole = getScreenRole({
+    isMobilePhone: r.isMobilePhone,
+    isLandscape: r.isLandscape,
+    tabletViewport,
+  });
+  const groupLayout = getGroupLayout(screenRole);
   // Зазоры группы «видео → слоты → слова» (блок C применит их в JSX):
   // портрет телефона — s(2) (просьба владельца «ещё ближе», 650f833),
   // остальные роли — SIZES.paddingSm (8), не больше 16.
@@ -844,7 +857,7 @@ export default function BuildSentenceScreen() {
   const videoBoxWMax = cardMaxW - cardPadH * 2 - 6; // минус рамка 3×2
   const videoH = computeVideoBoxH({
     viewportH: r.height,
-    contentTopH: topBarH,
+    contentTopH: topBarH + groupLayout.paddingTop,
     bottomBarsH: rsyAreaH + bannerHeight,
     slotsWordsH,
     boxWMax: videoBoxWMax,
@@ -929,15 +942,19 @@ export default function BuildSentenceScreen() {
           <MusicButton />
         </View>
 
-        {/* Группа «карточка → слоты → слова» (блок C layout-v2): один
-            контейнер, зазоры фиксированные (groupGap ≤ SIZES.paddingSm) —
-            компактный кластер, а не «карточка в центре + ряды у края».
-            Вертикальная позиция группы — блок D (пока прежняя: портрет
-            телефона — flex-end, остальные — center). */}
+        {/* Группа «карточка → слоты → слова» (блоки C+D layout-v2): один
+            контейнер; зазоры фиксированные (groupGap ≤ SIZES.paddingSm) —
+            компактный кластер; вертикальная позиция по роли (блок D):
+            портреты телефона/планшета — flex-start (прижата к шапке),
+            десктоп и ландшафты — center. justifyContent НЕ зависит от
+            состояния (idle/победа) — группа не «прыгает» правилом. */}
         <View
           style={[
             styles.gameGroup,
-            portraitPhone && { justifyContent: 'flex-end', paddingBottom: r.s(2) },
+            {
+              justifyContent: groupLayout.justifyContent,
+              paddingTop: groupLayout.paddingTop,
+            },
           ]}
         >
           <View
@@ -1114,9 +1131,9 @@ const styles = StyleSheet.create({
     ...SIZES.shadowMd,
   },
 
-  // Группа «карточка → слоты → слова» (блок C layout-v2): один flex-контейнер,
-  // зазоры — marginTop groupGap у рядов. justifyContent приходит по роли
-  // (блок D): портреты — flex-start, десктоп/ландшафты — center.
+  // Группа «карточка → слоты → слова» (блоки C+D layout-v2): один flex-контейнер,
+  // зазоры — marginTop groupGap у рядов; justifyContent/paddingTop по роли
+  // (getGroupLayout): портреты — flex-start, десктоп/ландшафты — center.
   gameGroup: {
     flex: 1,
     alignItems: 'center',

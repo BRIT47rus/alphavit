@@ -1,5 +1,11 @@
 /// <reference types="jest" />
-import { computeVideoBoxH, SENTENCE_VIDEO_ASPECT, SENTENCE_CARD_CHROME_H } from './layout';
+import {
+  computeVideoBoxH,
+  SENTENCE_VIDEO_ASPECT,
+  SENTENCE_CARD_CHROME_H,
+  getScreenRole,
+  getGroupLayout,
+} from './layout';
 
 /**
  * Волна layout-v2 (2026-11-18), блок B: высота видео-бокса «Собери
@@ -132,5 +138,32 @@ describe('computeVideoBoxH (блок B layout-v2)', () => {
         isPhone: true,
       }),
     ).toBe(44);
+  });
+});
+
+/**
+ * Волна layout-v2 (2026-11-18), блок D — страж вертикальной позиции группы:
+ * портреты телефона/планшета прижаты к шапке (flex-start + paddingTop ≤ 16),
+ * десктоп и оба ландшафта — по центру.
+ */
+describe('getScreenRole / getGroupLayout (блок D layout-v2)', () => {
+  it('роли определяются по геометрии (на вебе isTablet всегда false)', () => {
+    expect(getScreenRole({ isMobilePhone: true, isLandscape: false, tabletViewport: false })).toBe('portrait-phone');
+    expect(getScreenRole({ isMobilePhone: true, isLandscape: true, tabletViewport: false })).toBe('landscape-phone');
+    expect(getScreenRole({ isMobilePhone: false, isLandscape: false, tabletViewport: true })).toBe('portrait-tablet');
+    expect(getScreenRole({ isMobilePhone: false, isLandscape: true, tabletViewport: true })).toBe('landscape-tablet');
+    expect(getScreenRole({ isMobilePhone: false, isLandscape: false, tabletViewport: false })).toBe('desktop');
+    expect(getScreenRole({ isMobilePhone: false, isLandscape: true, tabletViewport: false })).toBe('desktop');
+  });
+
+  it('портреты — flex-start + paddingTop 8 (не больше 16)', () => {
+    expect(getGroupLayout('portrait-phone')).toEqual({ justifyContent: 'flex-start', paddingTop: 8 });
+    expect(getGroupLayout('portrait-tablet')).toEqual({ justifyContent: 'flex-start', paddingTop: 8 });
+  });
+
+  it('десктоп и ландшафты — center без paddingTop', () => {
+    expect(getGroupLayout('desktop')).toEqual({ justifyContent: 'center', paddingTop: 0 });
+    expect(getGroupLayout('landscape-phone')).toEqual({ justifyContent: 'center', paddingTop: 0 });
+    expect(getGroupLayout('landscape-tablet')).toEqual({ justifyContent: 'center', paddingTop: 0 });
   });
 });
