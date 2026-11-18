@@ -2,6 +2,7 @@ import { Speech } from '../utils/speech';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
+import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useVideoPlayer } from 'expo-video';
@@ -315,6 +316,16 @@ export default function Match3Screen() {
   // Портрет телефона: «Собрано» — ряд карточек над полем, поле по центру и максимум.
   const portraitPhone = r.isMobilePhone && r.height > r.width;
 
+  // ─── Заглушка РСЯ внизу (волна match3-rsy, 2026-11-18) ───
+  // Только портрет телефона (`isMobilePhone && !isLandscape` — это и есть
+  // portraitPhone). Планшеты и ландшафт/десктоп исключены: там поле и так
+  // большое, а «Собрано» + баннер съели бы высоту. Полоса — sibling снизу,
+  // место занято всегда: при подключении реального SDK контент не прыгнет.
+  const rsyShown = portraitPhone;
+  // 320×50 — мобильный стандарт РСЯ; на экране уже 320 ширина ужимается.
+  const rsySize = { width: Math.min(320, r.width), height: 50 };
+  const rsyAreaH = rsyShown ? rsySize.height + r.s(8) : 0;
+
   // Левая колонка «Собрано» — только эмодзи, минимальная ширина (ландшафт/десктоп).
   // Правая колонка с кнопками убрана: кнопки переехали в шапку.
   const leftColW = r.isMobilePhone || r.isSmall ? r.s(64) : r.isTablet ? r.s(96) : r.s(110);
@@ -335,7 +346,7 @@ export default function Match3Screen() {
   // Доска занимает всё доступное пространство по центру.
   const availW = r.width - (portraitPhone ? 0 : leftColW) - rightColW - paddingH * 2 - r.s(16);
   const availH = portraitPhone
-    ? r.height - topBarH - collectPortraitH - r.s(24)
+    ? r.height - topBarH - collectPortraitH - r.s(24) - rsyAreaH
     : r.height - topBarH - r.s(16);
 
   const cellByW = availW / GRID_SIZE;
@@ -1993,6 +2004,19 @@ export default function Match3Screen() {
 
         </View>
 
+        {/* Заглушка РСЯ (волна match3-rsy, 2026-11-18): только портрет
+            телефона. Полоса — sibling снизу, не overlay: mainArea выше
+            занимает screenH − topBarH − rsyAreaH и на баннер не наезжает
+            (availH поля уже вычёл rsyAreaH). Место занято всегда — при
+            подключении реального SDK контент не прыгнет. На AdBanner
+            этого экрана нет вовсе (компонент в match3 не импортируется),
+            поэтому дублей не бывает. */}
+        {rsyShown && (
+          <View style={[styles.rsyArea, { height: rsyAreaH, paddingBottom: r.s(8) }]}>
+            <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+          </View>
+        )}
+
           {/* Летящая к прогрессу звезда (как в study) */}
           {starVisible && (
             <Animated.Text
@@ -2087,6 +2111,12 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  // Полоса заглушки РСЯ (волна match3-rsy, 2026-11-18): только портрет
+  // телефона. Высота — из rsyAreaH (50 + s(8)), снизу paddingBottom.
+  rsyArea: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   gridWrapper: {
     backgroundColor: APP_THEME.surfaceLight,
