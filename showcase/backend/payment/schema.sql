@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS paid_users (
     yookassa_payment_id VARCHAR(64) DEFAULT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     paid_at DATETIME DEFAULT NULL,
+    expires_at DATETIME DEFAULT NULL,
     UNIQUE KEY unique_email (email),
     UNIQUE KEY unique_payment (yookassa_payment_id),
     UNIQUE KEY unique_code (access_code)

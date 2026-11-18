@@ -8,8 +8,9 @@ return [
     'shop_id' => 'ВАШ_SHOP_ID',
     'secret_key' => 'ВАШ_СЕКРЕТНЫЙ_КЛЮЧ',
 
-    // Должна совпадать с SUBSCRIPTION_PRICE в showcase/src/config.mjs (рубли, целое)
-    'price' => 199,
+    // Должна совпадать с SUBSCRIPTION_PRICE в showcase/src/config.mjs (рубли, целое).
+    // Подписка на 30 дней с момента оплаты (SUBSCRIPTION_DAYS в lib.php).
+    'price' => 150,
 
     // Чек 54-ФЗ: включать только если магазин в ЮKassa подключён к фискализации
     'fiscal' => false,

@@ -29,16 +29,17 @@ try {
     }
 
     $pdo = db();
-    $st = $pdo->prepare('SELECT status FROM paid_users WHERE email = ?');
+    $st = $pdo->prepare('SELECT status, (expires_at IS NOT NULL AND expires_at > NOW()) AS active FROM paid_users WHERE email = ?');
     $st->execute([$email]);
     $row = $st->fetch();
-    if ($row && $row['status'] === 'paid') {
+    if ($row && $row['status'] === 'paid' && (int) $row['active'] === 1) {
         $fail(409, 'already_paid');
     }
 
+    // Истёкшая подписка (status paid) остаётся paid: её продлит webhook с тем же кодом
     $pdo->prepare(
         "INSERT INTO paid_users (email, status) VALUES (?, 'pending')
-         ON DUPLICATE KEY UPDATE status = 'pending'"
+         ON DUPLICATE KEY UPDATE email = email"
     )->execute([$email]);
 
     $payload = [

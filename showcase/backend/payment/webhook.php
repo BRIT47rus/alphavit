@@ -47,7 +47,11 @@ try {
     $pdo = db();
     $pdo->beginTransaction();
 
-    $st = $pdo->prepare('SELECT id, status, yookassa_payment_id FROM paid_users WHERE email = ? FOR UPDATE');
+    $st = $pdo->prepare(
+        'SELECT id, status, access_code, yookassa_payment_id,
+                (expires_at IS NOT NULL AND expires_at > NOW()) AS active
+         FROM paid_users WHERE email = ? FOR UPDATE'
+    );
     $st->execute([$email]);
     $row = $st->fetch();
 
@@ -57,21 +61,29 @@ try {
         json_out(400, ['error' => 'unknown_email']);
     }
 
-    if ($row['status'] === 'paid') {
+    // Повтор уведомления о том же платеже: ничего не меняем
+    if ($row['status'] === 'paid' && $row['yookassa_payment_id'] === $paymentId) {
         $pdo->commit();
-        if ($row['yookassa_payment_id'] !== $paymentId) {
-            log_payment('webhook: повторная оплата ' . $paymentId . ' при уже активной подписке — проверить возврат');
-        }
+        json_out(200, ['ok' => true]);
+    }
+    // Другой платеж, пока подписка действует: срок и код не трогаем
+    if ($row['status'] === 'paid' && (int) $row['active'] === 1) {
+        $pdo->commit();
+        log_payment('webhook: повторная оплата ' . $paymentId . ' при действующей подписке — проверить возврат');
         json_out(200, ['ok' => true]);
     }
 
-    $code = make_access_code();
+    // Продление истёкшей подписки: код прежний, срок заново от оплаты.
+    // Новая подписка: новый код.
+    $renewal = $row['status'] === 'paid';
+    $code = $renewal ? $row['access_code'] : make_access_code();
     $pdo->prepare(
-        "UPDATE paid_users SET status = 'paid', access_code = ?, yookassa_payment_id = ?, paid_at = NOW()
+        "UPDATE paid_users SET status = 'paid', access_code = ?, yookassa_payment_id = ?, paid_at = NOW(),
+                expires_at = DATE_ADD(NOW(), INTERVAL " . SUBSCRIPTION_DAYS . " DAY)
          WHERE id = ?"
     )->execute([$code, $paymentId, $row['id']]);
 
-    if (!send_code_mail($email, $code)) {
+    if (!send_code_mail($email, $code, $renewal)) {
         $pdo->rollBack();
         log_payment('webhook: mail() не принял письмо для ' . $paymentId . ' — повтор от ЮKassa');
         json_out(500, ['error' => 'mail']);
