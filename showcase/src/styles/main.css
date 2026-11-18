@@ -1059,3 +1059,37 @@ a:hover { color: var(--text-primary); }
   .btn-cta:hover,
   .btn-cta:active { transform: none; transition: none; }
 }
+
+/* ─── PWA-баннер: установка и «новая версия». Статичный, без анимации; внизу, над CTA не заходит
+       на всю ширину (макс. 560 px), закрывается. z-index ниже модалки (50) и меню (100). ─── */
+.pwa-banner {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--space-sm) + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  width: min(560px, calc(100% - 16px));
+  margin: 0 auto;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+.pwa-banner[hidden],
+.pwa-banner [hidden] { display: none; }
+.pwa-banner__text { margin: 0 0 var(--space-sm); }
+.pwa-banner__share {
+  display: inline-flex;
+  vertical-align: -4px;
+  color: var(--accent-blue-dark);
+}
+.pwa-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+.pwa-banner .btn { min-height: 44px; padding: 8px 18px; font-size: 0.95rem; box-shadow: none; }
+.pwa-banner__actions .btn--outline { border-width: 2px; }

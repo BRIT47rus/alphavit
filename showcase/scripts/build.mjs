@@ -16,6 +16,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const require = createRequire(import.meta.url);
@@ -56,6 +57,8 @@ const FOOTER = read(path.join(SRC, 'partials', 'footer.html'));
 const DECOR = read(path.join(SRC, 'partials', 'decor.html'));
 /* Рекламная зона-заглушка (только место, без скриптов РСЯ). Токен <!--AD_SLOT--> в страницах. */
 const AD_SLOT = read(path.join(SRC, 'partials', 'ad-slot.html'));
+/* Баннер PWA (установка / новая версия): на всех страницах с подвалом, кроме /play/ (noindex-плеер без SW). */
+const PWA = read(path.join(SRC, 'partials', 'pwa.html'));
 
 /* Пункт меню текущей страницы получает aria-current (только внутри шапки). */
 const markCurrent = (block, url) =>
@@ -77,7 +80,7 @@ for (const page of PAGES) {
 
   // Общие блоки: фоновый декор, шапка (с текущим пунктом) и подвал
   html = html.replace('<!--HEADER-->', markCurrent(DECOR + '\n\n' + HEADER, page.url));
-  html = html.replace('<!--FOOTER-->', FOOTER);
+  html = html.replace('<!--FOOTER-->', (page.url.startsWith('/play/') ? '' : PWA + '\n') + FOOTER);
 
   // Плейсхолдер домена → реальный SITE_URL
   html = html.split(URL_PLACEHOLDER).join(SITE_URL.replace(/\/$/, ''));
@@ -127,6 +130,35 @@ if (fs.existsSync(path.join(SRC, 'assets'))) {
 // Файлы, которые должны лежать в корне сайта (app-ads.txt, манифест)
 if (fs.existsSync(path.join(SRC, 'root'))) {
   copy(path.join(SRC, 'root'), DIST);
+}
+
+/* Метка сборки для service worker: хэш содержимого dist (без файлов, которые меняются каждый день).
+   Новый деплой → другие байты sw.js (браузер обновит SW) и другие имена кэшей (старые удалятся). */
+const SW_IGNORE = new Set(['sw.js', 'sitemap.xml', 'robots.txt', 'build-report.json']);
+const BUILD_ID = (() => {
+  const files = [];
+  const walk = (dir) => {
+    for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, f.name);
+      if (f.isDirectory()) walk(p);
+      else files.push(path.relative(DIST, p).split(path.sep).join('/'));
+    }
+  };
+  walk(DIST);
+  const h = crypto.createHash('sha1');
+  for (const f of files.sort()) {
+    if (SW_IGNORE.has(f)) continue;
+    h.update(f);
+    h.update(fs.readFileSync(path.join(DIST, f)));
+  }
+  return h.digest('hex').slice(0, 8);
+})();
+{
+  const swPath = path.join(DIST, 'sw.js');
+  if (!fs.existsSync(swPath) || !read(swPath).includes("'__BUILD__'")) {
+    throw new Error('src/root/sw.js: нет токена __BUILD__');
+  }
+  write(swPath, read(swPath).replace("'__BUILD__'", `'${BUILD_ID}'`));
 }
 
 /* ── 4. robots.txt и sitemap.xml ── */
@@ -298,7 +330,55 @@ if (!/Disallow: \/play\//.test(robotsOut)) errors.push('robots.txt: нет Disal
   const jsPath = path.join(DIST, 'js/main.js');
   const gz = zlib.gzipSync(fs.readFileSync(jsPath));
   report.jsGzipKB = +(gz.length / 1024).toFixed(2);
-  if (report.jsGzipKB > 100) errors.push(`js/main.js: ${report.jsGzipKB} КБ gzip > 100 КБ`);
+  if (report.jsGzipKB > 3) errors.push(`js/main.js: ${report.jsGzipKB} КБ gzip > 3 КБ (бюджет)`);
+}
+
+// 5.8. PWA: service worker, манифест, офлайн-страница, баннер, /play/ без PWA-кода
+{
+  const sw = read(path.join(DIST, 'sw.js'));
+  const swGz = zlib.gzipSync(Buffer.from(sw)).length;
+  report.swGzipKB = +(swGz / 1024).toFixed(2);
+  if (swGz > 3 * 1024) errors.push(`sw.js: ${report.swGzipKB} КБ gzip > 3 КБ`);
+  const pre = (sw.match(/const PRECACHE = \[([\s\S]*?)\];/) || [])[1];
+  if (!pre) errors.push('sw.js: не найден PRECACHE');
+  else {
+    for (const m of pre.matchAll(/'([^']+)'/g)) {
+      const u = m[1];
+      const rel = u === '/' ? 'index.html' : u.replace(/^\//, '') + (u.endsWith('/') ? 'index.html' : '');
+      if (!fs.existsSync(path.join(DIST, rel))) errors.push(`sw.js: PRECACHE «${u}» отсутствует в dist`);
+    }
+  }
+  report.pwa = { build: BUILD_ID };
+
+  const mfPath = path.join(DIST, 'manifest.webmanifest');
+  if (!fs.existsSync(mfPath)) {
+    errors.push('manifest.webmanifest отсутствует в dist');
+  } else {
+    const mf = JSON.parse(read(mfPath));
+    if (mf.display !== 'standalone' || mf.start_url !== '/' || mf.scope !== '/') errors.push('manifest: display/start_url/scope');
+    const sizes = (mf.icons || []).map((i) => i.sizes);
+    for (const s of ['192x192', '512x512']) if (!sizes.includes(s)) errors.push(`manifest: нет иконки ${s}`);
+    for (const ic of mf.icons || []) {
+      if (!fs.existsSync(path.join(DIST, ic.src.replace(/^\//, '')))) errors.push(`manifest: иконка ${ic.src} отсутствует`);
+    }
+  }
+  if (!fs.existsSync(path.join(DIST, 'img/icons/apple-touch-icon-180.png'))) errors.push('dist/img/icons/apple-touch-icon-180.png отсутствует');
+
+  const off = read(path.join(DIST, 'offline.html'));
+  if (!/<meta name="robots" content="noindex">/.test(off)) errors.push('offline.html: нет <meta name="robots" content="noindex">');
+  if (/<script/i.test(off)) errors.push('offline.html: скрипты запрещены');
+  if (sitemapOut.includes('offline')) errors.push('sitemap.xml: содержит offline.html');
+
+  for (const page of INDEXED) {
+    const h = read(path.join(DIST, page.dist));
+    if (!h.includes('<link rel="manifest" href="/manifest.webmanifest">')) errors.push(`${page.url}: нет <link rel="manifest">`);
+    if (!h.includes('id="pwa"')) errors.push(`${page.url}: нет баннера PWA`);
+    if (!h.includes('<script src="/js/main.js" defer>')) errors.push(`${page.url}: нет js/main.js`);
+  }
+  const playPwa = read(path.join(DIST, 'play/bukvosha/index.html'));
+  if (/sw\.js|main\.js|id="pwa"|manifest\.webmanifest/.test(playPwa)) {
+    errors.push('/play/bukvosha/: PWA-код на странице плеера (должен быть без SW, баннера и манифеста)');
+  }
 }
 
 if (SITE_URL.includes('.example')) {
