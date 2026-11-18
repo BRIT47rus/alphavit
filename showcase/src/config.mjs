@@ -34,6 +34,8 @@ export const SUBSCRIPTION_PRICE = 150;
  */
 export const PAYMENT_CREATE_URL = '/payment/create.php';
 export const PAYMENT_CHECK_URL = '/payment/check.php';
+/** Статус платежа после возврата с ЮKassa (оплата и отмена — один return_url). */
+export const PAYMENT_STATUS_URL = '/payment/check_payment.php';
 
 /** TODO: реальные контакты разработчика (появятся — заполнить). */
 export const CONTACT_EMAIL = '';

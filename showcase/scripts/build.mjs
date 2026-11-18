@@ -27,7 +27,7 @@ const DIST = path.join(SHOWCASE, 'dist');
 
 const cfgModule = await import(pathToFileURL(path.join(SRC, 'config.mjs')).href);
 const cfg = cfgModule;
-const { SITE_URL, GAME_URL, URL_PLACEHOLDER, SUBSCRIPTION_PRICE, PAYMENT_CREATE_URL, PAYMENT_CHECK_URL } = cfg;
+const { SITE_URL, GAME_URL, URL_PLACEHOLDER, SUBSCRIPTION_PRICE, PAYMENT_CREATE_URL, PAYMENT_CHECK_URL, PAYMENT_STATUS_URL } = cfg;
 
 /* ── Хелперы ── */
 const rm = (p) => fs.rmSync(p, { recursive: true, force: true });
@@ -68,7 +68,8 @@ const markCurrent = (block, url) =>
 const PAY_ENABLED = Boolean(SUBSCRIPTION_PRICE && PAYMENT_CREATE_URL);
 /* Родительский шлюз: пример 7 + 5 перед формой оплаты. Форма скрыта, пока ответ не верный (JS). */
 const payBlock = PAY_ENABLED
-  ? `<div class="pay-gate" data-pay-gate>
+  ? `<p class="form-status" role="status" aria-live="polite" data-return-status data-status-url="${PAYMENT_STATUS_URL}"></p>
+          <div class="pay-gate" data-pay-gate>
             <form class="pay-gate__form" data-pay-gate-form>
               <label for="gate-answer">Родителям: сколько будет 7 + 5?</label>
               <input id="gate-answer" name="answer" type="number" inputmode="numeric" autocomplete="off" required aria-describedby="gate-error">
