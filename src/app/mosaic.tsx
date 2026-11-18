@@ -4,7 +4,7 @@ import { useSubscriptionActive } from '../utils/subscription';
 import BackButton from '../components/BackButton';
 import BoardCell from '../components/mosaic/BoardCell';
 import ForLiveVideo from '../components/ForLiveVideo';
-import ScoreChip from '../components/mosaic/ScoreChip';
+import ScoreChip from '../components/common/ScoreChip';
 import Confetti from '../components/study/Confetti';
 import ScreenBackground from '../components/ScreenBackground';
 import MusicButton from '../components/MusicButton';
