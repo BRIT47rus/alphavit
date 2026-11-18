@@ -1,8 +1,9 @@
 /* Подписка «Буквоша+»: форма оплаты (create.php) и активация по коду (check.php). Без зависимостей. */
 (function () {
   'use strict';
-  var doc = document, KEY = 'bukvosha_subscription';
+  var doc = document, KEY = 'bukvosha_subscription', UNTIL_KEY = 'bukvosha_subscription_until';
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  var GATE_ANSWER = 12; // 7 + 5: пример для взрослых перед формой оплаты
   var PAY_ERRORS = {
     invalid_email: 'Проверьте адрес почты и попробуйте ещё раз.',
     already_paid: 'На этот e-mail подписка уже оформлена. Код — в письме: введите его ниже, в разделе «Уже есть подписка?».',
@@ -46,6 +47,25 @@
     }
   }
   var payForm = $('[data-pay-form]');
+  var gate = $('[data-pay-gate]');
+  if (gate && payForm) {
+    var gateForm = gate.querySelector('[data-pay-gate-form]');
+    var gateInput = gateForm.querySelector('input');
+    var gateError = gateForm.querySelector('[data-gate-error]');
+    gateForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (parseInt(gateInput.value, 10) === GATE_ANSWER) {
+        gate.hidden = true;
+        payForm.hidden = false;
+        payForm.querySelector('input[type="email"]').focus();
+      } else {
+        gateError.hidden = false;
+        gateInput.setAttribute('aria-invalid', 'true');
+        gateInput.value = '';
+        gateInput.focus();
+      }
+    });
+  }
   if (payForm) {
     var emailInput = payForm.querySelector('input[type="email"]');
     var payBtn = payForm.querySelector('button[type="submit"]');
@@ -80,7 +100,11 @@
     var actStatus = $('[data-activate-status]');
     var codeInput = actForm.querySelector('input[name="code"]');
     var actBtn = actForm.querySelector('button[type="submit"]');
-    if (kv(KEY) === 'active') setStatus(actStatus, ACTIVE);
+    var activeText = function (until) {
+      return until ? 'Подписка активна до ' + new Date(until).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : ACTIVE;
+    };
+    var until = +kv(UNTIL_KEY) || 0;
+    if (kv(KEY) === 'active' && until > Date.now()) setStatus(actStatus, activeText(until));
     actForm.addEventListener('submit', function (e) {
       e.preventDefault();
       var code = codeInput.value.trim();
@@ -93,7 +117,8 @@
       post(actForm.action, { code: code }).then(function (res) {
         if (res.body.access === true) {
           kv(KEY, 'active');
-          setStatus(actStatus, ACTIVE);
+          kv(UNTIL_KEY, String(res.body.expires_at || 0));
+          setStatus(actStatus, activeText(res.body.expires_at));
         } else if (res.status === 200) {
           setStatus(actStatus, 'Код не найден. Проверьте, что переписали его из письма полностью.', true);
         } else {

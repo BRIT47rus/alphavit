@@ -20,10 +20,11 @@ export const SITE_NAME = 'Буквоша';
 export const SLOGAN = 'От буквы к слову — играя!';
 
 /**
- * TODO(владелец): цена подписки «Буквоша+» в рублях в месяц, например 199.
- * null → на /subscription/ вместо цены написано «Цена скоро», кнопка оплаты неактивна.
+ * Цена подписки «Буквоша+» в рублях за 30 дней доступа (решение владельца).
+ * Синхронизировать с price в backend/payment/config.php.
+ * null → на /subscription/ «Цена скоро», форма оплаты скрыта.
  */
-export const SUBSCRIPTION_PRICE = null;
+export const SUBSCRIPTION_PRICE = 150;
 
 /**
  * Оплата подписки через ЮKassa: PHP-бэкенд в showcase/backend/payment/ (на хостинге — /payment/).

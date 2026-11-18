@@ -761,6 +761,31 @@ a:hover { color: var(--text-primary); }
   margin-top: var(--space-sm);
 }
 .pay-form label { font-weight: 600; font-size: 0.95rem; }
+.pay-form[hidden],
+.pay-gate[hidden],
+.form-status[hidden] { display: none; }
+.pay-gate__form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: var(--space-sm);
+}
+.pay-gate__form label { font-weight: 600; font-size: 0.95rem; }
+.pay-gate__form input {
+  font-family: inherit;
+  font-size: 1.25rem;
+  padding: 10px 14px;
+  min-height: 48px;
+  max-width: 140px;
+  border: 2px solid var(--text-muted);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+.pay-gate__form input:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  border-color: var(--accent-blue);
+}
 .activate input,
 .pay-form input {
   font-family: inherit;

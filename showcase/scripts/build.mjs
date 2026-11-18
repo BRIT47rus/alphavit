@@ -66,8 +66,18 @@ const markCurrent = (block, url) =>
 
 /* Форма оплаты: без JS уходит в create.php (303 на ЮKassa), с JS — fetch и тот же ответ JSON. */
 const PAY_ENABLED = Boolean(SUBSCRIPTION_PRICE && PAYMENT_CREATE_URL);
+/* Родительский шлюз: пример 7 + 5 перед формой оплаты. Форма скрыта, пока ответ не верный (JS). */
 const payBlock = PAY_ENABLED
-  ? `<form class="pay-form" action="${PAYMENT_CREATE_URL}" method="post" data-pay-form>
+  ? `<div class="pay-gate" data-pay-gate>
+            <form class="pay-gate__form" data-pay-gate-form>
+              <label for="gate-answer">Родителям: сколько будет 7 + 5?</label>
+              <input id="gate-answer" name="answer" type="number" inputmode="numeric" autocomplete="off" required aria-describedby="gate-error">
+              <button class="btn" type="submit">Продолжить</button>
+              <p class="form-status form-status--error" id="gate-error" role="alert" data-gate-error hidden>Неверно. Попробуйте ещё раз.</p>
+            </form>
+            <noscript><p class="subscribe__note">Для оплаты включите JavaScript.</p></noscript>
+          </div>
+          <form class="pay-form" action="${PAYMENT_CREATE_URL}" method="post" data-pay-form hidden>
             <label for="pay-email">E-mail для кода и чека</label>
             <input id="pay-email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com">
             <button class="btn btn-cta" type="submit">Оформить подписку</button>
@@ -103,7 +113,7 @@ for (const page of PAGES) {
   // Подписка: цена и кнопка оплаты из конфига
   html = html.replace(
     '<!--PRICE-->',
-    SUBSCRIPTION_PRICE ? `${SUBSCRIPTION_PRICE} ₽ / месяц` : 'Цена скоро'
+    SUBSCRIPTION_PRICE ? `${SUBSCRIPTION_PRICE} ₽ / 30 дней` : 'Цена скоро'
   );
   html = html.replace('<!--PAY_FORM-->', payBlock);
   html = html.replace('<!--CHECK_URL-->', PAYMENT_CHECK_URL);
@@ -393,6 +403,9 @@ if (SITE_URL.includes('.example')) {
 }
 if (!GAME_URL) {
   warnings.push('GAME_URL пуст: кнопка «Играть» ведёт на /play/bukvosha/ (заглушка)');
+}
+if (!SUBSCRIPTION_PRICE) {
+  warnings.push('SUBSCRIPTION_PRICE пуст: форма оплаты скрыта, кнопка неактивна');
 }
 
 /* ── 6. Отчёт ── */
