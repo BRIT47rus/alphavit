@@ -3,7 +3,7 @@ import { hasUserGesture } from '../utils/firstGesture';
 import * as Haptics from 'expo-haptics';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
-import PressButton from '../components/trace/PressButton';
+import PressButton from '../components/common/PressButton';
 import ScreenBackground from '../components/ScreenBackground';
 import AdBanner from '../components/AdBanner';
 import { useSubscriptionActive } from '../utils/subscription';

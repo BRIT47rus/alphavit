@@ -52,7 +52,7 @@ import Reanimated, {
 } from 'react-native-reanimated';
 import { pickPrimary } from '../utils/pickVariant';
 import { UI_ICONS, UI_ICONS_AVAILABLE } from '../utils/uiIcons';
-import PressButton from '../components/trace/PressButton';
+import PressButton from '../components/common/PressButton';
 
 import {
   View,
