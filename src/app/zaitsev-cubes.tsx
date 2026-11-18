@@ -39,6 +39,7 @@ import ForLiveVideo from '../components/ForLiveVideo';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import AdBanner from '../components/AdBanner';
+import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import DiscoBackdrop from '../components/common/DiscoBackdrop';
 import Confetti from '../components/study/Confetti';
 import Mascot, { type MascotPose } from '../components/Mascot';
@@ -113,6 +114,11 @@ const PRAISE_WORD_GAP_MS = 150; // пауза между похвалой и п�
 const STAR_SFX_DELAY = 200; // playSfx('star') после win
 const INTRO_SPEECH_DELAY = 300; // «Собери слово …» после раздачи
 const WIN_STARS = 1; // награда за слово (ребаланс 2026-11-13, было 2)
+
+// Заглушка РСЯ — только портрет телефона (волна zaitsev-rsy, 2026-11-18).
+// Выключатель планшетов в портрете (728×90 / 468×60), по умолчанию false
+// — как в build-word/build-sentence. true = планшеты тоже получают полосу.
+const INCLUDE_TABLET_PORTRAIT = false;
 
 // Праздничный «диско»-фон собранного слова (как в game/missing-letter): 5 кругов,
 // оборот 360° за 1200 мс. Цвета — токены (accentBlue/accentPurple/accentGold/
@@ -240,9 +246,32 @@ export default function ZaitsevCubesScreen() {
   const topBarPadTop = r.s(isPhone ? 6 : 10);
   const topBarBtnH = r.s(r.isSmall ? 44 : 52);
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
-  const bannerHeight = r.isWeb && !r.isMobilePhone ? 56 : 0;
+
+  // ─── Заглушка РСЯ внизу (волна zaitsev-rsy, 2026-11-18) ───
+  // ТОЛЬКО портрет телефона (INCLUDE_TABLET_PORTRAIT — выключатель планшетов,
+  // по умолчанию false как в build-word/build-sentence). Ландшафт (и телефона,
+  // и планшета) и десктоп исключены. Полоса — sibling снизу, место занято
+  // всегда: при подключении реального SDK контент не прыгнет.
+  // «Планшет» на вебе нельзя брать из `r.isTablet` (там deviceType всегда
+  // 'web') — по геометрии окна, как в match3/memory/missing-letter.
+  const portraitPhone = r.isMobilePhone && r.height > r.width;
+  const tabletViewport =
+    r.isTablet || (r.isWeb && Math.min(r.width, r.height) > 600 && r.width < 1400);
+  const tabletPortrait = tabletViewport && r.height > r.width;
+  const rsyShown = INCLUDE_TABLET_PORTRAIT ? portraitPhone || tabletPortrait : portraitPhone;
+  // Размеры блока: телефон — 320×50 (ужим по вьюпорту), планшет — 728×90,
+  // окно уже 728 → 468×60.
+  const rsySize = tabletPortrait
+    ? r.width >= 728
+      ? { width: 728, height: 90 }
+      : { width: 468, height: 60 }
+    : { width: Math.min(320, r.width), height: 50 };
+  const rsyAreaH = rsyShown ? rsySize.height + r.s(8) : 0;
+  // Баннер платформы — только веб без телефона; при показанной РСЯ-полосе
+  // не рисуется вовсе (дублей нет, setBannerVisible лишний раз не дёргается).
+  const bannerHeight = r.isWeb && !r.isMobilePhone && !rsyShown ? 56 : 0;
   const availW = Math.min(r.width - paddingH * 2, 720); // веб: контент центрирован
-  const availH = r.height - topBarH - bannerHeight - SIZES.paddingSm * 2;
+  const availH = r.height - topBarH - bannerHeight - rsyAreaH - SIZES.paddingSm * 2;
 
   const nSlots = round ? round.slots.length : 2;
   const layout = useMemo(
@@ -1220,7 +1249,11 @@ export default function ZaitsevCubesScreen() {
               </Reanimated.View>
             )}
 
-            {/* Маскот снизу-слева */}
+            {/* Маскот снизу-слева. Он абсолютом ВНУТРИ rootView (flex:1),
+                а полоса РСЯ — sibling под rootView: дно rootView и так
+                поднимается на rsyAreaH, доп.формула из memory не нужна
+                (там маскот абсолютом на уровне всего экрана). На десктопе
+                позиция не изменилась ни на px. */}
             <View pointerEvents="none" style={[styles.mascot, { left: r.s(8), bottom: bannerHeight + r.s(4) }]}>
               <Mascot pose={mascotPose} size={mascotSize} reduceMotion={reduceMotion} />
             </View>
@@ -1252,8 +1285,18 @@ export default function ZaitsevCubesScreen() {
           {/* Конфетти при победе (общий компонент из study) */}
           <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
 
-          {/* Баннер Яндекс-рекламы — только на вебе (как в других играх) */}
-          {r.isWeb && !r.isMobilePhone && <AdBanner height={bannerHeight} />}
+          {/* Баннер Яндекс-рекламы — только на вебе (как в других играх);
+              на портрете с РСЯ-полосой не рисуется — дублей нет */}
+          {r.isWeb && !r.isMobilePhone && !rsyShown && <AdBanner height={bannerHeight} />}
+
+          {/* РСЯ-заглушка (портрет телефона): полоса — sibling снизу (не overlay),
+              высота rsyAreaH вычтена из availH — при подключении реального SDK
+              контент не прыгнет. Как в build-word/build-sentence/match3/memory. */}
+          {rsyShown && (
+            <View style={[styles.rsyArea, { height: rsyAreaH, paddingBottom: r.s(8) }]}>
+              <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+            </View>
+          )}
 
           {/* Карточка победы: картинка + слово + «+2 ⭐» + «🎵 Стих» / «Далее» */}
           <Modal visible={winVisible} transparent animationType="fade" onRequestClose={handleNext}>
@@ -1434,6 +1477,13 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: APP_THEME.textPrimary,
     textAlign: 'center',
+  },
+
+  // Полоса РСЯ-заглушки (портрет телефона): высота из rsyAreaH
+  // (блок 320×50 + s(8)); как в build-word/build-sentence/match3/memory.
+  rsyArea: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 
   mascot: {
