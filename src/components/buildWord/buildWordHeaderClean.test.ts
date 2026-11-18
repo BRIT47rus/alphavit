@@ -97,12 +97,29 @@ describe('шапка build-word чистая (волна v3)', () => {
     expect(screenSrc).toMatch(/import RsyPlaceholder from '\.\.\/components\/ads\/RsyPlaceholder'/);
     expect(screenSrc).toMatch(/const rsyShown = /);
     expect(screenSrc).toMatch(/const rsyAreaH = rsyShown \? rsySize\.height \+ r\.s\(8\) : 0/);
-    // Резерв вычтен из бюджета карточки (как в build-sentence, этап C 2026-11-18)
-    expect(screenSrc).toMatch(/cardSpaceH = r\.height - topBarH - slotsMinH - trayMinH - rsyAreaH/);
+    // Резерв вычтен из бюджета карточки (как в build-sentence, этап C 2026-11-18;
+    // layout 2026-11-18 — бюджет группы slotsWordsH по образцу build-sentence)
+    expect(screenSrc).toMatch(/cardSpaceH = r\.height - topBarH - slotsWordsH - rsyAreaH/);
     // Полоса рисуется только при rsyShown
     expect(screenSrc).toMatch(/\{rsyShown && \(/);
     expect(screenSrc).toMatch(/<RsyPlaceholder width=\{rsySize\.width\} height=\{rsySize\.height\} \/>/);
     // AdBanner на портрете с полосой не рисуется — дублей нет
     expect(screenSrc).toMatch(/r\.isWeb && !r\.isMobilePhone && !rsyShown && <AdBanner/);
+  });
+
+  it('группа «карточка → слоты → слоги» — единый контейнер по ролям (волна layout 2026-11-18)', () => {
+    // общий хелпер build-sentence (utils/groupLayout) — формулы не разъехались
+    expect(screenSrc).toMatch(/import \{ getScreenRole, getGroupLayout \} from '\.\.\/utils\/groupLayout'/);
+    expect(screenSrc).toMatch(/styles\.gameGroup/);
+    expect(screenSrc).toMatch(/\{ justifyContent: groupLayout\.justifyContent, paddingTop: groupLayout\.paddingTop \}/);
+    // зазоры группы фиксированные (портрет телефона — s(2), остальные — paddingSm)
+    expect(screenSrc).toMatch(/const groupGap = portraitPhone \? r\.s\(2\) : SIZES\.paddingSm/);
+    expect(screenSrc).toMatch(/\{ marginTop: groupGap, minHeight: slotH \}/);
+    expect(screenSrc).toMatch(/marginTop: groupGap/);
+    // карточка от РЕАЛЬНЫХ ширин — вылет невозможен по построению (урок 650f833)
+    expect(screenSrc).toMatch(/const cardMaxW = Math\.min\(r\.width, r\.contentMaxWidth\) - winRowPadH \* 2/);
+    expect(screenSrc).toMatch(/Math\.floor\(\(cardMaxW - wordCardChromeW - 8\) \/ winEmojiScale\)/);
+    // компактный карточный паддинг прокидывается в WordCard (как SentenceCard.padH)
+    expect(screenSrc).toMatch(/padH=\{cardPadH\}/);
   });
 });

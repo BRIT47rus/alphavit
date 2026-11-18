@@ -1,7 +1,7 @@
 // Раскладка «Собери предложение» — чистые функции без React (волна
 // layout-v2, 2026-11-18). Живёт в components/buildSentence (не в app/):
 // expo-router собирал бы тесты из src/app как веб-чанк (грабли game-волны).
-import { SIZES } from '../../utils/sharedStyles';
+// getScreenRole/getGroupLayout с волны 2026-11-18 живут в utils/groupLayout.
 
 /**
  * Пропорция кадра всех mp4 «Собери предложение» (ширина / высота).
@@ -62,48 +62,15 @@ export function computeVideoBoxH(opts: {
   return Math.max(MIN_BOX_H, Math.min(Math.floor(availableH * 0.6), maxH, widthCap, strictMax));
 }
 
-/** Роль вьюпорта для вертикальной позиции группы (блок D) */
-export type BuildSentenceRole =
-  | 'portrait-phone'
-  | 'portrait-tablet'
-  | 'landscape-phone'
-  | 'landscape-tablet'
-  | 'desktop';
+/** Роль вьюпорта для вертикальной позиции группы (блок D) — переехала в
+ *  utils/groupLayout (общий хелпер build-sentence/build-word, 2026-11-18). */
+export type {
+  ScreenGroupRole as BuildSentenceRole,
+} from '../../utils/groupLayout';
 
 /**
- * Роль по геометрии окна: на вебе `r.isTablet` всегда false (deviceType
- * 'web'), «планшетность» определяет `tabletViewport` — паттерн match3/
- * missing-letter (`r.isTablet || (r.isWeb && min(w,h) > 600 && w < 1400)`).
+ * getScreenRole / getGroupLayout переехали в utils/groupLayout (общий хелпер
+ * «Собери слово»/«Собери предложение»); реэкспорт сохраняет прежнюю
+ * импорт-поверхность экрана и стража layout.test.
  */
-export function getScreenRole(opts: {
-  isMobilePhone: boolean;
-  isLandscape: boolean;
-  tabletViewport: boolean;
-}): BuildSentenceRole {
-  if (opts.isMobilePhone) {
-    return opts.isLandscape ? 'landscape-phone' : 'portrait-phone';
-  }
-  if (opts.tabletViewport) {
-    return opts.isLandscape ? 'landscape-tablet' : 'portrait-tablet';
-  }
-  return 'desktop';
-}
-
-/**
- * Вертикальная позиция группы «видео + слоты + слова» (блок D):
- *  - портрет телефона и планшета — прижата к шапке (flex-start + paddingTop);
- *  - десктоп и оба ландшафта — по центру вертикали (высота мала или воздуха
- *    много; прижимать к шапке ландшафт — открытый вопрос владельцу).
- */
-export function getGroupLayout(role: BuildSentenceRole): {
-  justifyContent: 'flex-start' | 'center';
-  paddingTop: number;
-} {
-  switch (role) {
-    case 'portrait-phone':
-    case 'portrait-tablet':
-      return { justifyContent: 'flex-start', paddingTop: SIZES.paddingSm };
-    default:
-      return { justifyContent: 'center', paddingTop: 0 };
-  }
-}
+export { getScreenRole, getGroupLayout } from '../../utils/groupLayout';

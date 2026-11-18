@@ -22,6 +22,7 @@ import { useReduceMotion } from '../utils/motion';
 import { playSfx, refreshSoundSettings, playActionSound, stopActionSound, playSyllableSound, stopSyllableSound, playWordSound, stopWordSound, playVerseSound, stopVerseSound } from '../utils/sounds';
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { APP_THEME } from '../utils/theme';
+import { getScreenRole, getGroupLayout } from '../utils/groupLayout';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { shuffle } from '../utils/randomize';
 import { syllableColor } from '../utils/buildWordColors';
@@ -950,24 +951,50 @@ export default function BuildWordScreen() {
   const topBarBtnH = Math.max(r.s(r.isSmall ? 44 : 52), hintBtnSize, skipSize);
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
 
-  // ─── Приоритет «контент — первый» ────────────────────────
-  // Слоты + лоток слогов — главный контент; карточка получает остаток
-  // высоты между шапкой и лотком. Строка-инструкция под шапкой удалена
-  // (волна v3, блок A): ребёнок 2–7 не читает — задание озвучено голосом,
-  // целевое слово видно картинкой на карточке. Раньше на тесной высоте
-  // строка скрывалась (волна D3), теперь место отдано карточке всегда
-  // (аудит адаптивности P1-7, замер 568×320: в emojiArea было 51 px против
-  // карточки 172 px). Владелец 2026-11-10: «инструкция сжимается/скрывается,
-  // но контент крупный».
-  const slotsMinH = slotH + r.s(10);
-  const trayMinH = buttonH + r.s(16);
+  // ─── Приоритет «контент — первый» (образец build-sentence layout-v2) ──
+  // Группа «карточка → слоты → слоги» — один контейнер (блок C layout-v2):
+  // зазоры фиксированные (groupGap), вертикальная позиция по роли
+  // (getScreenRole/getGroupLayout — общий хелпер utils/groupLayout):
+  // портреты — flex-start (прижата к шапке), десктоп/ландшафты — center.
+  // justifyContent НЕ зависит от состояния (idle/победа) — группа не «прыгает».
+  const groupLayout = getGroupLayout(
+    getScreenRole({ isMobilePhone: r.isMobilePhone, isLandscape: r.isLandscape, tabletViewport }),
+  );
+  // Зазоры группы: портрет телефона — s(2) («слоги вплотную», как в
+  // build-sentence по просьбе владельца), остальные роли — SIZES.paddingSm (8).
+  const groupGap = portraitPhone ? r.s(2) : SIZES.paddingSm;
+  // Нижний воздух лотка слогов: на портрете ужат до s(2) — лоток сидит у
+  // РСЯ-полосы, тап-зоны слогов (buttonH ≥ 56) не уменьшены.
+  const trayBottomPad = portraitPhone ? r.s(2) : r.s(16);
+  // Слоты + слоги + зазоры группы — игровой штат (худший случай бюджета
+  // карточки; на победе слоты/слоги исчезают, места только больше).
+  const slotsWordsH = slotH + buttonH + groupGap * 2 + trayBottomPad;
   // Резерв РСЯ-полосы (портрет телефона) вычтен из бюджета карточки —
   // по образцу build-sentence (этап C, 2026-11-18): контент не прыгнет при SDK.
-  const cardSpaceH = r.height - topBarH - slotsMinH - trayMinH - rsyAreaH;
+  const cardSpaceH = r.height - topBarH - slotsWordsH - rsyAreaH;
   const emojiAvailH = cardSpaceH - 26; // 26 — вертикальные отступы карточки
+
+  // Ширина карточки — от РЕАЛЬНЫХ ширин (урок 650f833 в build-sentence: web
+  // r.padding = 24, карточка 270 была шире контейнера 252 → вылет на победе).
+  // winRowPadH — паддинг строки «карточка + кнопки», cardPadH прокидывается
+  // в WordCard (портрет s(10) vs 18 — как SentenceCard.padH).
+  const winRowPadH = portraitPhone ? r.s(4) : r.s(12);
+  const cardMaxW = Math.min(r.width, r.contentMaxWidth) - winRowPadH * 2;
+  const cardPadH = portraitPhone ? r.s(10) : 18;
+  // Хром карточки по ширине: cardPadH×2 + рамка 3×2 (WordCard.styles.wordCard)
+  const wordCardChromeW = cardPadH * 2 + 6;
+  // Эмодзи на победе: на маленьких экранах рост умереннее, чтобы не переполнить высоту (2.3)
+  const winEmojiScale = r.isSmall ? 1.3 : 1.5;
   const emojiSize = Math.max(
-    52,
-    Math.min(r.s(r.isSmall ? 72 : r.isTablet ? 150 : 110), Math.floor(emojiAvailH / 1.15)),
+    52, // минимум (детская тап-зона) — на сверхузких окнах может перевесить ширинный кап
+    Math.min(
+      r.s(r.isSmall ? 72 : r.isTablet ? 150 : 110),
+      Math.floor(emojiAvailH / 1.15),
+      // Вылет невозможен по построению: победный резерв-контейнер картинки
+      // (emojiSize × winEmojiScale + 8 — EMOJI_BOX_PAD в WordCard) вместе с
+      // хромом карточки обязан влезать в cardMaxW.
+      Math.floor((cardMaxW - wordCardChromeW - 8) / winEmojiScale),
+    ),
   );
   const cardFont = r.s(r.isSmall ? 18 : 26);
 
@@ -995,8 +1022,6 @@ export default function BuildWordScreen() {
   // Обводка следующего слота — цветом правильного слога (2.7)
   const nextCorrect = nextEmpty === -1 ? null : round.shuffled.find((s) => !s.used && s.originalIndex === nextEmpty) ?? null;
   const nextCorrectColor = nextCorrect ? syllableColor(nextCorrect.sound) : null;
-  // Эмодзи на победе: на маленьких экранах рост умереннее, чтобы не переполнить высоту (2.3)
-  const winEmojiScale = r.isSmall ? 1.3 : 1.5;
 
   return (
     <ScreenBackground preset="buildWord">
@@ -1057,145 +1082,160 @@ export default function BuildWordScreen() {
           </View>
         </View>
 
-        {/* Эмодзи-карточка: тап — услышать слово ещё раз; свайп влево — другое слово */}
-        <View style={styles.emojiArea} {...swipeResponder.panHandlers}>
-          {/* Победа: карточка слева, кнопки справа колонкой.
-              Узкий экран (< 360) — кнопки под карточкой в одну строку (canFitSide) */}
-          <View
-            style={[
-              styles.winRow,
-              { maxWidth: r.contentMaxWidth, paddingHorizontal: r.s(12) },
-              canFitSide ? { gap: r.s(10) } : [styles.winRowStacked, { gap: r.s(8) }],
-            ]}
-          >
-            <View style={styles.winCardColumn}>
-              <WordCard
-                word={word}
-                runKey={wordIndex}
-                emojiSize={emojiSize}
-                font={cardFont}
-                celebrating={celebrating}
-                golden={isGolden}
-                winEmojiScale={winEmojiScale}
-                image={wordImage}
-                reduceMotion={reduceMotion}
-                onPress={handleWordPress}
-                innerRef={(el) => {
-                  cardRef.current = el;
-                }}
-              />
-            </View>
-
-            {/* «🎵 Стих» сверху, «Далее ➡» снизу (в узком варианте — в ряд) — только на празднике */}
-            {celebrating && (
-              <Reanimated.View
-                style={[
-                  styles.winButtonsColumn,
-                  canFitSide
-                    ? { minWidth: sideBtnMinWidth, gap: r.s(8) }
-                    : [styles.winButtonsRowCompact, { gap: r.s(8) }],
-                  sideButtonsStyle,
-                ]}
-              >
-                {word.verse && (
-                  <Reanimated.View style={versePulseStyle}>
-                    <PressButton
-                      onPress={handleVersePress}
-                      reduceMotion={reduceMotion}
-                      style={[styles.sideButton, { minHeight: sideBtnMinHeight, paddingHorizontal: sideBtnPadH }]}
-                      accessibilityLabel="Послушать стих про слово"
-                    >
-                      <Text style={[styles.sideButtonText, { fontSize: sideBtnFont }]}>🎵 Стих</Text>
-                    </PressButton>
-                  </Reanimated.View>
-                )}
-                <PressButton
-                  onPress={handleNextWord}
-                  reduceMotion={reduceMotion}
-                  style={[styles.sideButton, styles.sideButtonPrimary, { minHeight: sideBtnMinHeight, paddingHorizontal: sideBtnPadH }]}
-                  accessibilityLabel="Следующее слово"
-                >
-                  <Text
-                    style={[
-                      styles.sideButtonText,
-                      styles.sideButtonPrimaryText,
-                      { fontSize: sideBtnFont },
-                    ]}
-                  >
-                    Далее ➡
-                  </Text>
-                </PressButton>
-              </Reanimated.View>
-            )}
-          </View>
-        </View>
-
-        {/* Слоты и лоток слогов — только в игре: на победе карточка уже показывает
-            собранное слово, а пустой лоток (все слоги использованы) вместе со слотами
-            съедал ~160 px высоты. Замер в веб-сборке 568×320: в emojiArea оставалось
-            51 px против карточки 172 px — она наезжала на шапку и повисала над лотком */}
-        {!celebrating && (
-          <>
-            <View style={[styles.slotsRow, { marginBottom: r.s(10), minHeight: slotH }]}>
-              {round.placed.map((p, i) => (
-                <WordSlot
-                  key={i}
-                  index={i}
-                  syllable={p}
-                  isNext={i === nextEmpty}
-                  celebrating={celebrating}
-                  width={slotW}
-                  height={slotH}
-                  radius={slotRadius}
-                  margin={slotGap}
-                  font={slotFont}
-                  pulseToken={slotPulseToken}
-                  correctColor={nextCorrectColor}
-                  reduceMotion={reduceMotion}
-                  onPress={() => handleSlotPress(i)}
-                  slotRef={(el) => {
-                    slotRefs.current[i] = el;
-                  }}
-                />
-              ))}
-            </View>
-
-            {/* Доступные слоги */}
+        {/* Группа «карточка → слоты → слоги» (образец build-sentence layout-v2,
+            блоки C+D): один flex-контейнер; зазоры фиксированные (groupGap ≤
+            SIZES.paddingSm) — компактный кластер; вертикальная позиция по роли
+            (getGroupLayout): портреты телефона/планшета — flex-start (прижата
+            к шапке), десктоп и ландшафты — center. justifyContent НЕ зависит
+            от состояния (idle/победа) — группа не «прыгает» правилом. */}
+        <View
+          style={[
+            styles.gameGroup,
+            { justifyContent: groupLayout.justifyContent, paddingTop: groupLayout.paddingTop },
+          ]}
+        >
+          {/* Эмодзи-карточка: тап — услышать слово ещё раз; свайп влево — другое слово */}
+          <View style={styles.emojiArea} {...swipeResponder.panHandlers}>
+            {/* Победа: карточка слева, кнопки справа колонкой.
+                Узкий экран (< 360) — кнопки под карточкой в одну строку (canFitSide) */}
             <View
               style={[
-                styles.syllablesRow,
-                portraitPhone && { flexWrap: 'wrap' },
-                {
-                  paddingBottom: r.s(16),
-                  minHeight: buttonH + r.s(10),
-                },
+                styles.winRow,
+                { maxWidth: r.contentMaxWidth, paddingHorizontal: winRowPadH },
+                canFitSide ? { gap: r.s(10) } : [styles.winRowStacked, { gap: r.s(8) }],
               ]}
             >
-              {round.shuffled.map((s, i) => (
-                <SyllableButton
-                  key={s.id}
-                  syl={s}
-                  index={i}
-                  color={syllableColor(s.sound)}
-                  height={buttonH}
-                  radius={buttonRadius}
-                  margin={slotGap}
-                  font={buttonFont}
-                  wrong={wrong}
-                  hintId={hintSyllableId}
+              <View style={styles.winCardColumn}>
+                <WordCard
+                  word={word}
+                  runKey={wordIndex}
+                  emojiSize={emojiSize}
+                  font={cardFont}
                   celebrating={celebrating}
-                  dimmed={flying?.id === s.id}
+                  golden={isGolden}
+                  winEmojiScale={winEmojiScale}
+                  image={wordImage}
+                  padH={cardPadH}
                   reduceMotion={reduceMotion}
-                  onPress={() => handleSyllableTap(s)}
-                  onLongPress={() => handleSyllableLongPress(s)}
-                  buttonRef={(el) => {
-                    buttonRefs.current[s.id] = el;
+                  onPress={handleWordPress}
+                  innerRef={(el) => {
+                    cardRef.current = el;
                   }}
                 />
-              ))}
+              </View>
+
+              {/* «🎵 Стих» сверху, «Далее ➡» снизу (в узком варианте — в ряд) — только на празднике */}
+              {celebrating && (
+                <Reanimated.View
+                  style={[
+                    styles.winButtonsColumn,
+                    canFitSide
+                      ? { minWidth: sideBtnMinWidth, gap: r.s(8) }
+                      : [styles.winButtonsRowCompact, { gap: r.s(8) }],
+                    sideButtonsStyle,
+                  ]}
+                >
+                  {word.verse && (
+                    <Reanimated.View style={versePulseStyle}>
+                      <PressButton
+                        onPress={handleVersePress}
+                        reduceMotion={reduceMotion}
+                        style={[styles.sideButton, { minHeight: sideBtnMinHeight, paddingHorizontal: sideBtnPadH }]}
+                        accessibilityLabel="Послушать стих про слово"
+                      >
+                        <Text style={[styles.sideButtonText, { fontSize: sideBtnFont }]}>🎵 Стих</Text>
+                      </PressButton>
+                    </Reanimated.View>
+                  )}
+                  <PressButton
+                    onPress={handleNextWord}
+                    reduceMotion={reduceMotion}
+                    style={[styles.sideButton, styles.sideButtonPrimary, { minHeight: sideBtnMinHeight, paddingHorizontal: sideBtnPadH }]}
+                    accessibilityLabel="Следующее слово"
+                  >
+                    <Text
+                      style={[
+                        styles.sideButtonText,
+                        styles.sideButtonPrimaryText,
+                        { fontSize: sideBtnFont },
+                      ]}
+                    >
+                      Далее ➡
+                    </Text>
+                  </PressButton>
+                </Reanimated.View>
+              )}
             </View>
-          </>
-        )}
+          </View>
+
+          {/* Слоты и лоток слогов — только в игре: на победе карточка уже показывает
+              собранное слово, а пустой лоток (все слоги использованы) вместе со слотами
+              съедал ~160 px высоты. Зазор над каждым рядом — groupGap (компактный
+              кластер «карточка → слоты → слоги», образец build-sentence). */}
+          {!celebrating && (
+            <>
+              <View style={[styles.slotsRow, { marginTop: groupGap, minHeight: slotH }]}>
+                {round.placed.map((p, i) => (
+                  <WordSlot
+                    key={i}
+                    index={i}
+                    syllable={p}
+                    isNext={i === nextEmpty}
+                    celebrating={celebrating}
+                    width={slotW}
+                    height={slotH}
+                    radius={slotRadius}
+                    margin={slotGap}
+                    font={slotFont}
+                    pulseToken={slotPulseToken}
+                    correctColor={nextCorrectColor}
+                    reduceMotion={reduceMotion}
+                    onPress={() => handleSlotPress(i)}
+                    slotRef={(el) => {
+                      slotRefs.current[i] = el;
+                    }}
+                  />
+                ))}
+              </View>
+
+              {/* Доступные слоги */}
+              <View
+                style={[
+                  styles.syllablesRow,
+                  portraitPhone && { flexWrap: 'wrap' },
+                  {
+                    marginTop: groupGap,
+                    paddingBottom: trayBottomPad,
+                    minHeight: buttonH + r.s(10),
+                  },
+                ]}
+              >
+                {round.shuffled.map((s, i) => (
+                  <SyllableButton
+                    key={s.id}
+                    syl={s}
+                    index={i}
+                    color={syllableColor(s.sound)}
+                    height={buttonH}
+                    radius={buttonRadius}
+                    margin={slotGap}
+                    font={buttonFont}
+                    wrong={wrong}
+                    hintId={hintSyllableId}
+                    celebrating={celebrating}
+                    dimmed={flying?.id === s.id}
+                    reduceMotion={reduceMotion}
+                    onPress={() => handleSyllableTap(s)}
+                    onLongPress={() => handleSyllableLongPress(s)}
+                    buttonRef={(el) => {
+                      buttonRefs.current[s.id] = el;
+                    }}
+                  />
+                ))}
+              </View>
+            </>
+          )}
+        </View>
 
         {/* Зелёная вспышка при победе — под маскотом и конфетти */}
         <Reanimated.View pointerEvents="none" style={[styles.winFlash, flashStyle]} />
@@ -1295,9 +1335,13 @@ const styles = StyleSheet.create({
     ...SIZES.shadowMd,
   },
 
-  emojiArea: {
+  // Группа «карточка → слоты → слоги» (образец build-sentence layout-v2):
+  // один flex-контейнер; зазоры — marginTop groupGap у рядов; позиция по роли.
+  gameGroup: {
     flex: 1,
-    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  emojiArea: {
     alignItems: 'center',
   },
   // Победа: карточка + кнопки. В сторону (row) по умолчанию, на узком экране — column.

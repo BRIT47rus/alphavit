@@ -93,13 +93,17 @@ type WordCardProps = {
   winEmojiScale: number;
   /** Картинка слова (native asset id / web URI) или null — рисуем эмодзи */
   image?: WordImage | null;
+  /** Горизонтальный паддинг карточки: на портрете телефона экран передаёт
+   *  компактный r.s(10) (дефолт 18) — картинка упирается в максимум ширины
+   *  (образец SentenceCard.padH, волна 2026-11-18). */
+  padH?: number;
   reduceMotion: boolean;
   onPress: () => void;
   /** Для measureInWindow — стартовая точка полёта звезды */
   innerRef?: (el: TouchableOpacityRef | null) => void;
 };
 
-function WordCard({ word, runKey, emojiSize, font, celebrating, golden, winEmojiScale, image, reduceMotion, onPress, innerRef }: WordCardProps) {
+function WordCard({ word, runKey, emojiSize, font, celebrating, golden, winEmojiScale, image, padH = 18, reduceMotion, onPress, innerRef }: WordCardProps) {
   const enter = useSharedValue(reduceMotion ? 1 : 0);
   const pulse = useSharedValue(1);
   // Эмодзи на победе плавно растёт (2.3)
@@ -193,7 +197,7 @@ function WordCard({ word, runKey, emojiSize, font, celebrating, golden, winEmoji
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={`Слово ${word.text}. Нажми, чтобы услышать ещё раз`}
-        style={[styles.wordCard, golden && styles.wordCardGolden]}
+        style={[styles.wordCard, { paddingHorizontal: padH }, golden && styles.wordCardGolden]}
       >
         {/* Резервный контейнер картинки: на победе растёт до полного размера
             картинки — клип не нужен (блок A волны v2). Картинка слова (webp,
