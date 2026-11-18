@@ -1,39 +1,48 @@
 # Витрина «Буквоша» (showcase)
 
 SEO-оптимизированный статический сайт-витрина детских игр: **«Буквоша»** (игра-азбука,
-готова) и **«Цифры»** (в разработке). Живёт отдельно от Expo-игры и **не** входит
-в её бандл — ноль влияния на `npx expo export`.
+готова) и **«Цифры»** (в разработке), плюс страница платной подписки «Буквоша+».
+Живёт отдельно от Expo-игры и **не** входит в её бандл — ноль влияния на `npx expo export`.
 
 ## Стек и обоснование
 
-**Чистый HTML + CSS + ~3 КБ vanilla JS, zero-dependency Node-сборка** (допустимая
-альтернатива Astro из ТЗ). Почему не Astro: сайт — 4 статические страницы +
-1 noindex-плеер; Astro дал бы те же 0 КБ JS, но добавил бы вторую тулчейн-сборку
-в репо, где окружение ограничено (нет `bun`, PowerShell-политика, только `npx.cmd`,
-внешние `npx`-пакеты подтягиваются неустойчиво). Плюс полный ручной контроль
-над мета-тегами в статике (известная проблема SSG-мета у Expo Router —
-`docs/seo-2026-11-13.md`, п. 8). Итог: **JS на страницу 1.59 КБ gzip**,
-LCP 1.1–1.3 с, все категории Lighthouse = 100.
+**Чистый HTML + CSS + ~2 КБ vanilla JS, zero-dependency Node-сборка** (допустимая
+альтернатива Astro из ТЗ). Почему не Astro: сайт — 6 статических страниц и один
+noindex-плеер; Astro дал бы тот же результат, но добавил бы вторую тулчейн-сборку
+в репо, где окружение ограничено (нет `bun`, PowerShell-политика, только `npx.cmd`).
+Плюс полный контроль мета-тегов в статике (известная проблема SSG-мета у Expo Router —
+`docs/seo-2026-11-13.md`, п. 8).
+
+Итог: **JS на страницу 1.85 КБ gzip** (лимит 2 КБ), CSS минифицируется сборкой,
+все категории Lighthouse (mobile) = 100, CLS 0, LCP 1.2–1.4 с.
 
 ## Структура
 
 ```
 showcase/
-├── package.json            # npm run build / npm run serve
+├── package.json              # npm run build / npm run serve
 ├── src/
-│   ├── config.mjs          # ← GAME_URL, SITE_URL, SLOGAN, контакты (ЕДИНСТВЕННОЕ место настроек)
-│   ├── pages/              # 5 HTML-страниц (index, bukvosha, cifry, about, play-bukvosha)
-│   ├── styles/theme.css    # токены темы — синхронизированы с src/utils/theme.ts (дата в шапке)
-│   ├── styles/main.css     # раскладка/компоненты
-│   ├── scripts/main.js     # модалка «Цифры» + форма подписки (mailto)
-│   └── assets/             # logo-360.webp, og-cover.jpg, favicon.png, screenshot-1..3.webp
-├── scripts/build.mjs       # сборка + генерация robots/sitemap + SEO-чек + краулер ссылок
-├── scripts/serve.mjs       # локальный предпросмотр (http://localhost:4321/)
-├── lighthouse/             # слим-отчёты Lighthouse (hub.json, bukvosha.json)
-├── dist/                   # собранный сайт (результат npm run build)
-├── VERIFICATION.md         # отчёт по проверкам 1–10 из ТЗ
+│   ├── config.mjs            # ← GAME_URL, SITE_URL, цена и ЮKassa, контакты (ЕДИНСТВЕННОЕ место настроек)
+│   ├── partials/
+│   │   ├── header.html       # общая шапка и мобильное меню (вставляет сборка)
+│   │   └── footer.html       # общий подвал + кнопки RuStore / VK Play (неактивны)
+│   ├── pages/                # index (хаб), bukvosha, cifry, subscription, about, play-bukvosha
+│   ├── styles/theme.css      # тёплые токены (производные от src/utils/theme.ts, дата в шапке)
+│   ├── styles/main.css       # раскладка, бургер, аккордеоны, слайдер, CTA
+│   ├── scripts/main.js       # бургер, слайдер, модалка «Цифры», форма подписки (mailto)
+│   └── assets/               # logo-360.webp, og-cover.jpg, favicon.png, screenshot-1..3.webp,
+│                             # screens/bukvosha/01–05.webp (скриншоты игры 1200×750)
+├── scripts/build.mjs         # сборка + robots/sitemap + SEO-чек + краулер ссылок + проверки
+├── scripts/serve.mjs         # локальный предпросмотр (http://localhost:4321/)
+├── lighthouse/               # слим-отчёты Lighthouse (hub.json, bukvosha.json, subscription.json)
+├── dist/                     # собранный сайт (результат npm run build)
+├── VERIFICATION.md           # отчёт по проверкам ТЗ
 └── README.md
 ```
+
+Общие шапка и подвал живут в `src/partials/` и вставляются сборкой в место
+токенов `<!--HEADER-->` / `<!--FOOTER-->`. Пункт меню текущей страницы получает
+`aria-current` автоматически.
 
 ## Сборка и предпросмотр
 
@@ -44,22 +53,29 @@ npm run serve      # http://localhost:4321/
 ```
 
 Сборка не требует установки зависимостей (`package.json` без dependencies).
-Для `npm run serve` тоже. Node ≥ 18.
+Node ≥ 18.
 
 ## Где что менять
 
 | Что | Где |
 |---|---|
 | Домен витрины | `src/config.mjs` → `SITE_URL` (сейчас плейсхолдер `https://bukvosha.example`) |
-| Ссылка на игру в Яндекс Играх | `src/config.mjs` → `GAME_URL` (пусто → кнопка «Играть» ведёт на noindex-заглушку `/play/bukvosha/`) |
+| Ссылка на игру в Яндекс Играх | `src/config.mjs` → `GAME_URL` (пусто → «Играть» ведёт на noindex-заглушку `/play/bukvosha/`) |
+| Цена подписки | `src/config.mjs` → `SUBSCRIPTION_PRICE` (пусто → «Цена скоро») |
+| Ссылка на оплату ЮKassa | `src/config.mjs` → `YOOKASSA_URL` (пусто → кнопка неактивна, «Оплата скоро будет доступна») |
 | Контакты, Telegram | `src/config.mjs` → `CONTACT_EMAIL`, `CONTACT_TELEGRAM` (пустые) |
-| Токены темы | `src/styles/theme.css` (комментарий синхронизации с `src/utils/theme.ts`) |
+| Ссылки RuStore / VK Play | `src/partials/footer.html` — заменить `<button disabled>` на `<a href target="_blank" rel="noopener">` |
+| Скриншоты игры | `src/assets/screens/bukvosha/01–05.webp` (1200×750) + `alt` в `pages/index.html`, `pages/bukvosha.html` |
+| Токены темы | `src/styles/theme.css` (синхронизация с `src/utils/theme.ts`; при смене палитры игры — обновить дату) |
 | Контент страниц | `src/pages/*.html` (обычный HTML, без шаблонизатора) |
-| Слоган | `src/config.mjs` → `SLOGAN` **и** шапки/футеры страниц (продублирован в HTML) |
+| Слоган | `src/config.mjs` → `SLOGAN` **и** `src/partials/*.html`, `pages/*.html` (продублирован в HTML) |
 
 `GAME_URL` после заполнения: кнопка «Играть» на `/bukvosha/` становится внешней
 ссылкой (`target="_blank" rel="noopener"`), а `/play/bukvosha/` превращается
 в мгновенный редирект (meta refresh).
+
+`SUBSCRIPTION_PRICE` и `YOOKASSA_URL` подставляются в `/subscription/` сборкой:
+пока `null`, кнопка оплаты неактивна и честно написано «скоро».
 
 ## Деплой
 
@@ -80,25 +96,41 @@ npm run serve      # http://localhost:4321/
 Плеер `/play/bukvosha/` — noindex (мета `robots: noindex, nofollow` +
 `Disallow: /play/` в robots.txt) и существует, пока `GAME_URL` пуст.
 
+## Подписка и RuStore (вариант A)
+
+- `/subscription/` — страница платной подписки «Буквоша+». В **приложении**
+  RuStore ссылок на неё, на ЮKassa и на оплату нет; текст страницы прямо говорит:
+  «Подписка действует на сайте. В мобильном приложении RuStore — бесплатная версия с рекламой».
+- Тексты про оплату, чек, восстановление по коду и СБП — **черновик из ТЗ**, требуют
+  подтверждения владельцем до публикации.
+- Блок активации по коду (`#activate`) — заглушка до backend (`TODO: backend`).
+
 ## Отличия от ТЗ (осознанные)
 
 1. **`config.mjs` вместо `config.ts`** — у витрины нет TS-тулчейна; контракт тот же.
-2. **Скриншотов 3, а не 2–4 макс.** — сняты с реальной веб-сборки игры
-   (меню, «Алфавит», «Собери слово»); «Шарики» не рендерится в headless-хроме.
-3. **Форма подписки** — без бэкенда: submit открывает почтовый клиент
-   (mailto), адрес нигде не хранится; в `about` есть блок-заглушка политики.
-4. **Карточка «Цифры» на хабе** — `<a href="/cifry/" data-modal-open>`: с JS клик
-   перехватывается и открывает модалку (по ТЗ), без JS — обычная ссылка на честную
-   страницу `/cifry/` (лучше, чем мёртвая кнопка; внутренняя перелинковка сохранена).
-5. **`--accent-purple-dark: #7a3fa8`** — добавленный токен (тёмная пара к
-   `accentPurple` по образцу `accentBlueDark` из темы): `#A66DD4` на белом
-   даёт 3.65:1, что валит Lighthouse a11y. Значения из `theme.ts` не тронуты.
-6. **Логотип**: файлы `main-logo-splash.webp`/`main-logo.jpg` из ТЗ не существуют
-   на диске (удалены волной 2026-11-09) — используется фактический
-   `assets/images/logos/main-logo.png` (сжат в webp 360px = 31 КБ; OG-обложка
-   1200×630 собрана на фирменном градиенте).
+2. **Скриншоты лежат в `src/assets/screens/bukvosha/`** (а не в `public/`): сборщик
+   копирует `src/assets` в `dist/img/`, как и остальные ассеты. Снимки сделаны с
+   реальной веб-сборки игры (1280×800, сжаты в webp 1200×750): главное меню,
+   «Найди букву», «Собери слово», «Алфавит», «Буква потерялась».
+3. **Картинка спящего кота не найдена** в проекте (есть только Rive-маскот и
+   референс с бодрым котом). Для карточки «Цифры» использован fallback — эмодзи 🐱
+   в круглой подложке. Нужна реальная иллюстрация.
+4. **Логотип в hero и шапке** — буквы цветом `DEEP_LETTER_COLORS` из игры
+   (затемнение 50 %), а не пастельные `LETTER_COLORS`: пастельные на кремовом фоне
+   дают контраст ниже 3:1 и не проходят даже для крупного текста.
+5. **Бургер и стрелки слайдера** включаются классом `.js`, который ставит inline-скрипт
+   в `<head>` (до первого кадра, без сдвига шапки — CLS 0). Без JS навигация видна
+   целиком, слайдер листается свайпом.
+6. **Карточка «Цифры» на хабе** — CTA-ссылка `<a href="/cifry/" data-modal-open>`:
+   с JS клик открывает модалку, без JS — обычная ссылка на `/cifry/`.
+7. **Форма подписки** — без бэкенда: submit открывает почтовый клиент (mailto).
+8. **`--accent-purple-dark: #7a3fa8`** в `theme.css` — добавленный токен (тёмная пара
+   к `accentPurple`), иначе `#A66DD4` на белом даёт 3.65:1.
+9. **Логотип**: `main-logo-splash.webp`/`main-logo.jpg` из ТЗ не существуют на диске
+   (удалены волной 2026-11-09) — используется `assets/images/logos/main-logo.png`
+   (сжат в webp 360 px; OG-обложка 1200×630 собрана на фирменном градиенте).
 
 ## Проверки
 
-Сводка по пунктам 1–10 ТЗ — в `VERIFICATION.md`; машинные отчёты —
+Сводка по пунктам ТЗ — в `VERIFICATION.md`; машинные отчёты —
 `dist/build-report.json`, `lighthouse/*.json`.

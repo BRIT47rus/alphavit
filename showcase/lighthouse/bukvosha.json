@@ -1,53 +1,50 @@
 {
-  "note": "Слим-версия полного Lighthouse-отчёта (mobile-эмуляция, Lighthouse 13.6). Полный отчёт можно получить: lighthouse <url> --only-categories=performance,seo,best-practices,accessibility",
-  "url": "http://localhost:4321/bukvosha/",
-  "fetchTime": "2026-11-18T11:16:33.284Z",
-  "formFactor": "mobile",
-  "emulatedUserAgent": 2968,
+  "finalDisplayedUrl": "http://localhost:4176/bukvosha/",
+  "fetchTime": "2026-11-18T12:34:48.020Z",
+  "lighthouseVersion": "13.6.0",
   "categories": {
     "performance": {
+      "id": "performance",
       "score": 1
     },
     "accessibility": {
+      "id": "accessibility",
       "score": 1
     },
     "best-practices": {
+      "id": "best-practices",
       "score": 1
     },
     "seo": {
+      "id": "seo",
       "score": 1
     }
   },
   "audits": {
-    "first-contentful-paint": {
-      "title": "First Contentful Paint",
-      "displayValue": "1.1 s",
-      "score": 1
-    },
     "largest-contentful-paint": {
-      "title": "Largest Contentful Paint",
-      "displayValue": "1.1 s",
-      "score": 1
-    },
-    "total-blocking-time": {
-      "title": "Total Blocking Time",
-      "displayValue": "0 ms",
-      "score": 1
+      "id": "largest-contentful-paint",
+      "score": 1,
+      "displayValue": "1.2 s"
     },
     "cumulative-layout-shift": {
-      "title": "Cumulative Layout Shift",
-      "displayValue": "0",
-      "score": 1
+      "id": "cumulative-layout-shift",
+      "score": 1,
+      "displayValue": "0"
+    },
+    "total-blocking-time": {
+      "id": "total-blocking-time",
+      "score": 1,
+      "displayValue": "0 ms"
+    },
+    "first-contentful-paint": {
+      "id": "first-contentful-paint",
+      "score": 0.99,
+      "displayValue": "1.2 s"
     },
     "speed-index": {
-      "title": "Speed Index",
-      "displayValue": "1.1 s",
-      "score": 1
-    },
-    "interactive": {
-      "title": "Time to Interactive",
-      "displayValue": "1.1 s",
-      "score": 1
+      "id": "speed-index",
+      "score": 1,
+      "displayValue": "1.2 s"
     }
   }
 }
