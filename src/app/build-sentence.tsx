@@ -61,6 +61,7 @@ import { WORD_DURATIONS_MS } from '../utils/letterAudio';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { APP_THEME } from '../utils/theme';
 import { sentencesForLevel, type Sentence } from '../data/buildSentences';
+import { SENTENCE_VIDEOS, hasSentenceVideo } from '../data/sentenceVideos';
 import { shuffle } from '../utils/randomize';
 import { wordColor } from '../utils/buildSentenceColors';
 
@@ -344,7 +345,13 @@ export default function BuildSentenceScreen() {
   );
 
   // Задание в начале раунда — записью (actions/soberipredlozhenie): текст фразы
-  // не подсказываем — его можно услышать по карточке
+  // не подсказываем — его можно услышать по карточке.
+  // ТЗ владельца 2026-11-18: «озвучка предложения проигрывается при входе» —
+  // сразу после задания играет sentences/<id>.mp3 (та же запись, что на победе;
+  // дважды за раунд — это осознанное решение, убрать с победы можно отдельной
+  // правкой по запросу). Если ребёнок уже начал собирать (тап быстрее голоса)
+  // — при входе НЕ договариваем: слово в слоте уже озвучено, фраза догонит
+  // на победе.
   useEffect(() => {
     schedule(() => {
       // prefetch-монтирование (web, догрев из меню) — старт молча; настоящий
@@ -354,6 +361,16 @@ export default function BuildSentenceScreen() {
       stopActionSound();
       void playActionSound('soberipredlozhenie').then((played) => {
         if (!played) reportMissingVoice('action', 'soberipredlozhenie');
+        const taskDur = ACTION_DURATIONS_MS['soberipredlozhenie'] ?? 1200;
+        schedule(() => {
+          if (celebratingRef.current) return;
+          if (roundRef.current.placed.some((p) => p !== null)) return;
+          Speech.stop();
+          stopActionSound();
+          void playSentenceSound(sentenceId).then((ok) => {
+            if (!ok) reportMissingVoice('sentence', sentenceId);
+          });
+        }, taskDur + 250);
       });
     }, 300);
   }, [sentenceId, schedule]);
@@ -765,6 +782,17 @@ export default function BuildSentenceScreen() {
       Math.floor(emojiAvailH / 1.15),
     ),
   );
+
+  // Видео-петля (волна 2026-11-18): на месте эмодзи, высота — как у эмодзи,
+  // ширина — под горизонтальный кадр (клипы ~16:9), но не шире карточки.
+  // contentFit="contain" — кадр вписывается без обрезки при любом аспекте.
+  const hasVideo = hasSentenceVideo(sentenceId);
+  const sentenceVideo = hasVideo ? SENTENCE_VIDEOS[sentenceId] : undefined;
+  const videoH = emojiSize;
+  const videoW = Math.min(
+    Math.max(Math.round(videoH * 1.6), 140),
+    Math.max(140, availW - 44), // 44 — паддинги и рамка карточки
+  );
   const cardFont = r.s(r.isSmall ? 15 : r.isTablet ? 24 : 20);
   const mascotSize = r.s(r.isSmall ? 40 : 56);
   const mascotBottom = (r.isSmall ? 16 : 24) + buttonH + bannerHeight;
@@ -861,6 +889,9 @@ export default function BuildSentenceScreen() {
                 golden={isGolden}
                 reduceMotion={reduceMotion}
                 onPress={handleCardPress}
+                videoSource={sentenceVideo}
+                videoWidth={videoW}
+                videoHeight={videoH}
                 innerRef={(el) => {
                   cardRef.current = el;
                 }}

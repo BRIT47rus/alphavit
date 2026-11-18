@@ -18,6 +18,7 @@ import Reanimated, {
 } from 'react-native-reanimated';
 
 import AnimatedWord from '../study/AnimatedWord';
+import ForLiveVideo from '../ForLiveVideo';
 import { SIZES } from '../../utils/sharedStyles';
 import { APP_THEME } from '../../utils/theme';
 import type { Sentence } from '../../data/buildSentences';
@@ -33,6 +34,14 @@ type SentenceCardProps = {
   reduceMotion: boolean;
   onPress: () => void;
   innerRef: (el: TouchableOpacityRef | null) => void;
+  /**
+   * mp4-петля предложения (SENTENCE_VIDEOS). Есть — рендерится вместо эмодзи
+   * (бесконечная петля, muted; волна 2026-11-18). Нет (olya-est-yabloko,
+   * malchik-lovit-rybu) — эмодзи как раньше.
+   */
+  videoSource?: number | { uri: string };
+  videoWidth: number;
+  videoHeight: number;
 };
 
 function SentenceCard({
@@ -45,6 +54,9 @@ function SentenceCard({
   reduceMotion,
   onPress,
   innerRef,
+  videoSource,
+  videoWidth,
+  videoHeight,
 }: SentenceCardProps) {
   const enter = useSharedValue(reduceMotion ? 1 : 0);
   const pulse = useSharedValue(1);
@@ -107,12 +119,35 @@ function SentenceCard({
         accessibilityHint={celebrating ? undefined : 'Нажми, чтобы услышать предложение ещё раз'}
         style={[styles.card, golden && styles.cardGolden]}
       >
-        <Text
-          style={{ fontSize: emojiSize, lineHeight: emojiSize * 1.15 }}
-          allowFontScaling={false}
-        >
-          {sentence.emoji}
-        </Text>
+        {videoSource !== undefined ? (
+          /* Видео-петля — КОНТЕНТ, не декор: играет всегда, включая
+             reduceMotion (решение 2026-11-12 для forLive-карточек).
+             key = sentence.id — «Далее» пересоздаёт плеер, ролик играет
+             с начала. pointerEvents="none" внутри — тап по карточке
+             («услышать ещё раз») работает как раньше. */
+          <ForLiveVideo
+            key={sentence.id}
+            source={videoSource}
+            width={videoWidth}
+            height={videoHeight}
+            contentFit="contain"
+            fallback={
+              <Text
+                style={{ fontSize: emojiSize, lineHeight: emojiSize * 1.15 }}
+                allowFontScaling={false}
+              >
+                {sentence.emoji}
+              </Text>
+            }
+          />
+        ) : (
+          <Text
+            style={{ fontSize: emojiSize, lineHeight: emojiSize * 1.15 }}
+            allowFontScaling={false}
+          >
+            {sentence.emoji}
+          </Text>
+        )}
         {celebrating && (
           <AnimatedWord text={sentence.text} runKey={runKey} fontSize={font} reduceMotion={reduceMotion} />
         )}

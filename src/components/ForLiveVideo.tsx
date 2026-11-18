@@ -24,6 +24,7 @@ import { getForLiveVideo } from '../utils/forLiveVideos';
  */
 export default function ForLiveVideo({
   word,
+  source,
   width,
   height,
   style,
@@ -32,7 +33,14 @@ export default function ForLiveVideo({
   accessibilityLabel,
   reduceMotion = false,
 }: {
-  word: string;
+  /** Слово для поиска в FOR_LIVE_VIDEOS; при прямом `source` не нужен. */
+  word?: string;
+  /**
+   * Прямой источник mp4, минуя карту FOR_LIVE_VIDEOS: mp4-петли
+   * «Собери предложение» (SENTENCE_VIDEOS, волна 2026-11-18). Аддитивный проп —
+   * существующие вызовы по `word` не тронуты.
+   */
+  source?: number | { uri: string };
   width: number;
   height: number;
   style?: StyleProp<ViewStyle>;
@@ -43,11 +51,11 @@ export default function ForLiveVideo({
    * (волна build-word v2, 2026-11-16; дефолт false — существующие экраны без изменений). */
   reduceMotion?: boolean;
 }) {
-  const source = getForLiveVideo(word);
-  if (!source || reduceMotion) return <>{fallback}</>;
+  const resolved = source ?? (word !== undefined ? getForLiveVideo(word) : null);
+  if (!resolved || reduceMotion) return <>{fallback}</>;
   return (
     <ForLiveVideoPlayer
-      source={source}
+      source={resolved}
       style={[style, { width, height }]}
       contentFit={contentFit}
       accessibilityLabel={accessibilityLabel}
@@ -61,7 +69,7 @@ function ForLiveVideoPlayer({
   contentFit,
   accessibilityLabel,
 }: {
-  source: number;
+  source: number | { uri: string };
   style: StyleProp<ViewStyle>;
   contentFit: VideoContentFit;
   accessibilityLabel?: string;
