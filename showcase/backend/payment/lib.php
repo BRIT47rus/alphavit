@@ -9,6 +9,7 @@ const YOOKASSA_API = 'https://api.yookassa.ru/v3';
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 // Срок одной оплаты: доступ считается от момента оплаты (paid_at), продление — повторной оплатой
 const SUBSCRIPTION_DAYS = 30;
+const GAME_URL = 'https://game.bukwosha.ru/';
 
 function payment_config(): array
 {
@@ -160,14 +161,15 @@ function send_code_mail(string $to, string $code, bool $renewal = false): bool
         $body = "Здравствуйте!\n\n"
             . "Подписка «Буквоша+» продлена на {$days} дней.\n\n"
             . "Код прежний: {$code}\n\n"
-            . $c['site_url'] . "/subscription/#activate\n";
+            . "Код можно ввести в игре, в родительской зоне, раздел «Подписка «Буквоша+»»:\n"
+            . GAME_URL . "\n";
     } else {
         $subject = '=?UTF-8?B?' . base64_encode('Код активации подписки «Буквоша+»') . '?=';
         $body = "Здравствуйте!\n\n"
             . "Спасибо за оплату подписки «Буквоша+» на {$days} дней.\n\n"
             . "Код активации: {$code}\n\n"
-            . "Введите его в разделе «Уже есть подписка?» на сайте:\n"
-            . $c['site_url'] . "/subscription/#activate\n";
+            . "Введите его в игре: родительская зона → «Подписка «Буквоша+»» → ввод кода.\n"
+            . "Игра: " . GAME_URL . "\n";
     }
     $headers = "From: {$c['mail_from']}\r\n"
         . "Content-Type: text/plain; charset=UTF-8\r\n"
