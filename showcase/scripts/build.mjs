@@ -50,6 +50,7 @@ const PAGES = [
   { file: 'poleznoe/index.html', dist: 'poleznoe/index.html', url: '/poleznoe/' },
   { file: 'poleznoe/kak-nauchit-rebenka-chitat.html', dist: 'poleznoe/kak-nauchit-rebenka-chitat/index.html', url: '/poleznoe/kak-nauchit-rebenka-chitat/' },
   { file: 'poleznoe/kak-my-uchili-dochku-chitat.html', dist: 'poleznoe/kak-my-uchili-dochku-chitat/index.html', url: '/poleznoe/kak-my-uchili-dochku-chitat/' },
+  { file: 'poleznoe/stihi-dlya-bukv.html', dist: 'poleznoe/stihi-dlya-bukv/index.html', url: '/poleznoe/stihi-dlya-bukv/' },
   { file: 'oferta.html', dist: 'oferta/index.html', url: '/oferta/' },
   { file: 'vozvrat.html', dist: 'vozvrat/index.html', url: '/vozvrat/' },
   { file: 'play-bukvosha.html', dist: 'play/bukvosha/index.html', url: '/play/bukvosha/' },
@@ -314,6 +315,7 @@ const AD_PAGES = [
   '/cifry/',
   '/subscription/',
   '/poleznoe/',
+  '/poleznoe/stihi-dlya-bukv/',
   '/poleznoe/kak-nauchit-rebenka-chitat/',
   '/poleznoe/kak-my-uchili-dochku-chitat/',
 ];

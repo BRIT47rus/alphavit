@@ -703,6 +703,14 @@ a:hover { color: var(--text-primary); }
 }
 .modal__emoji { font-size: 3rem; display: block; margin-bottom: 8px; }
 .modal__title { margin: 0 0 8px; font-size: 1.25rem; color: var(--text-primary); }
+.modal__poem { margin: 0; font-size: 1.05rem; line-height: 1.6; color: var(--text-primary); white-space: pre-line; text-align: left; }
+.letter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 10px; }
+.letter-btn { min-height: 64px; border: 2px solid var(--accent-blue-dark); border-radius: var(--radius-md); background: var(--bg-card); color: var(--accent-blue-dark); font-family: inherit; font-size: 1.6rem; font-weight: 700; line-height: 1; cursor: pointer; box-shadow: var(--shadow-sm); }
+.letter-btn:hover { background: var(--bg-section-alt); }
+.letter-btn:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 3px; }
+.poem-item + .poem-item { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--bg-section-alt); }
+.poem-item h3 { margin: 0 0 6px; font-size: 1.1rem; color: var(--accent-blue-dark); }
+.poem { margin: 0; white-space: pre-line; line-height: 1.6; color: var(--text-primary); }
 .modal__actions {
   display: flex;
   flex-direction: column;
