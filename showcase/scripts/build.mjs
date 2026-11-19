@@ -306,7 +306,15 @@ if (/ads\.txt/.test(sitemapOut)) errors.push('sitemap.xml: содержит ads.
 if (!/Disallow: \/play\//.test(read(path.join(DIST, 'robots.txt')))) errors.push('robots.txt: нет Disallow: /play/');
 
 // 5.4d. Рекламная зона: ровно одна на страницах из AD_PAGES, нигде больше
-const AD_PAGES = ['/', '/bukvosha/', '/cifry/', '/subscription/'];
+const AD_PAGES = [
+  '/',
+  '/bukvosha/',
+  '/cifry/',
+  '/subscription/',
+  '/poleznoe/',
+  '/poleznoe/kak-nauchit-rebenka-chitat/',
+  '/poleznoe/kak-my-uchili-dochku-chitat/',
+];
 for (const page of PAGES) {
   const n = (read(path.join(DIST, page.dist)).match(/class="ad-slot"/g) || []).length;
   const want = AD_PAGES.includes(page.url) ? 1 : 0;
