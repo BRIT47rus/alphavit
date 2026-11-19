@@ -1,0 +1,50 @@
+name: Deploy showcase to bukwosha.ru
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'showcase/**'
+      - '.github/workflows/deploy-showcase.yml'
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Скачиваем свежий код
+        uses: actions/checkout@v4
+
+      - name: Устанавливаем Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Собираем витрину
+        working-directory: showcase
+        run: npm run build
+
+      - name: Загружаем витрину на bukwosha.ru
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./showcase/dist/
+          server-dir: /www/bukwosha.ru/
+          exclude: |
+            **/.git*
+            **/.git*/**
+
+      - name: Загружаем бэкенд оплаты в /payment/
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./showcase/backend/payment/
+          server-dir: /www/bukwosha.ru/payment/
+          exclude: |
+            **/config.example.php
+            **/*.sql
+            **/config.php
