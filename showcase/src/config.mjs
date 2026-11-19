@@ -4,7 +4,7 @@
  */
 
 /** TODO: реальный домен витрины (RFC-2606-плейсхолдер .example). */
-export const SITE_URL = 'https://bukvosha.example';
+export const SITE_URL = 'https://bukvosha.ru';
 
 /**
  * TODO: ссылка на игру «Буквоша» в Яндекс Играх (после публикации,
@@ -24,7 +24,7 @@ export const SLOGAN = 'От буквы к слову — играя!';
  * Синхронизировать с price в backend/payment/config.php.
  * null → на /subscription/ «Цена скоро», форма оплаты скрыта.
  */
-export const SUBSCRIPTION_PRICE = 150;
+export const SUBSCRIPTION_PRICE = 1; // ТЕСТ: 1 ₽, вернуть 150 перед запуском
 
 /**
  * Оплата подписки через ЮKassa: PHP-бэкенд в showcase/backend/payment/ (на хостинге — /payment/).
