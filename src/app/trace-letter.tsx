@@ -334,6 +334,8 @@ export default function TraceLetterScreen() {
   // (буква + слово). cleanup экрана их отменяет — фраза не дочитывается в меню.
   const taskVoiceRef = useRef<VoiceSequenceHandle | null>(null);
   const revealVoiceRef = useRef<VoiceSequenceHandle | null>(null);
+  /** Отложенный старт задания (650 мс после монтирования): blur не должен дать ему сыграть в меню. */
+  const taskIntroTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Видео wink
   const winkPlayer = useVideoPlayer(WINK_VIDEO, (p) => {
@@ -354,6 +356,10 @@ export default function TraceLetterScreen() {
       return () => {
         winkPlayer?.pause();
         // Последовательности (задание/отгадка) живут на своих таймерах — гасим их
+        if (taskIntroTimerRef.current) {
+          clearTimeout(taskIntroTimerRef.current);
+          taskIntroTimerRef.current = null;
+        }
         taskVoiceRef.current?.cancel();
         taskVoiceRef.current = null;
         revealVoiceRef.current?.cancel();
@@ -408,13 +414,19 @@ export default function TraceLetterScreen() {
   // words/ в ИМЕНИТЕЛЬНОМ падеже — `say` («слона») в карте слов нет, ключи
   // там именительные («слон»). Нет записи (лиса, панда) — TTS-фолбэк хелпера.
   useEffect(() => {
-    schedule(() => {
+    const t = setTimeout(() => {
+      taskIntroTimerRef.current = null;
       taskVoiceRef.current = playVoiceSequence([
         { kind: 'action', key: 'narisui', fallback: 'Нарисуй' },
         { kind: 'word', word: currentTask.word },
       ]);
     }, 650);
-  }, [currentTask.word, currentTask.say, schedule]);
+    taskIntroTimerRef.current = t;
+    return () => {
+      clearTimeout(t);
+      taskIntroTimerRef.current = null;
+    };
+  }, [currentTask.word, currentTask.say]);
 
   // Видео wink: запускаем/ставим на паузу в зависимости от canSubmit и flipped
   useEffect(() => {

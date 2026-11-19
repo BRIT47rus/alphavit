@@ -2,6 +2,7 @@ import { AppState } from 'react-native';
 import * as ExpoSpeech from 'expo-speech';
 import { isSoundEnabled } from './sounds';
 import { duckMusic, unduckMusic } from './musicPlayer';
+import { checkVoiceGesture } from './phantomAudioGuard';
 
 // ─────────────────────────────────────────────────────────
 // Единая точка озвучки (TTS).
@@ -60,6 +61,7 @@ export const Speech = {
     // Кэш настроек прогревается в _layout до первого экрана,
     // поэтому синхронной проверки достаточно (см. AGENTS: звук).
     if (!isSoundEnabled()) return;
+    checkVoiceGesture('tts', text);
 
     duckForSpeech();
     ExpoSpeech.speak(text, {

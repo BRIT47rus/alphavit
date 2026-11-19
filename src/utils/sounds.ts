@@ -9,6 +9,7 @@ import { getVerseAudio } from './verseAudio';
 import { getSentenceAudio } from './sentenceAudio';
 import { getVerseZaitsevAudio } from './verseZaitsevAudio';
 import { VOWELS } from '../data/alphabet';
+import { checkVoiceGesture } from './phantomAudioGuard';
 
 // ─────────────────────────────────────────────────────────
 // Звуковые эффекты приложения.
@@ -186,6 +187,7 @@ export function stopAllSfx() {
 export async function playLetterSound(letter: string): Promise<boolean> {
   if (!soundLoaded) await loadSoundSettings();
   if (!soundEnabledCache) return false;
+  checkVoiceGesture('letter', letter);
   const source = getLetterAudio(letter);
   if (source === null) return false;
   return playLetterAsset(source);
@@ -211,6 +213,7 @@ export function stopLetterSound(): void {
 export async function playWordSound(word: string): Promise<boolean> {
   if (!soundLoaded) await loadSoundSettings();
   if (!soundEnabledCache) return false;
+  checkVoiceGesture('word', word);
   const source = getWordAudio(word);
   if (source === null) return false;
   return playWordAsset(source);
@@ -236,6 +239,7 @@ export function stopWordSound(): void {
 export async function playActionSound(key: string): Promise<boolean> {
   if (!soundLoaded) await loadSoundSettings();
   if (!soundEnabledCache) return false;
+  checkVoiceGesture('action', key);
   const source = getActionAudio(key);
   if (source === null) return false;
   return playActionAsset(source);
@@ -258,6 +262,7 @@ export function stopActionSound(): void {
 export async function playRhymeSound(letter: string): Promise<boolean> {
   if (!soundLoaded) await loadSoundSettings();
   if (!soundEnabledCache) return false;
+  checkVoiceGesture('rhyme', letter);
   const source = getRhymeAudio(letter);
   if (source === null) return false;
   return playRhymeAsset(source);
@@ -287,6 +292,7 @@ export function stopRhymeSound(): void {
 export async function playSyllableSound(syllable: string): Promise<boolean> {
   if (!soundLoaded) await loadSoundSettings();
   if (!soundEnabledCache) return false;
+  checkVoiceGesture('syllable', syllable);
   const source = getSyllableAudio(syllable);
   if (source !== undefined) return playSyllableAsset(source);
   const syl = syllable.toLowerCase();
@@ -316,6 +322,7 @@ export function stopSyllableSound(): void {
 export async function playVerseSound(word: string): Promise<boolean> {
   if (!soundLoaded) await loadSoundSettings();
   if (!soundEnabledCache) return false;
+  checkVoiceGesture('verse', word);
   const source = getVerseAudio(word);
   if (source === undefined) return false;
   return playVerseAsset(source);
@@ -346,6 +353,7 @@ export function stopVerseSound(): void {
 export async function playSentenceSound(sentenceId: string): Promise<boolean> {
   if (!soundLoaded) await loadSoundSettings();
   if (!soundEnabledCache) return false;
+  checkVoiceGesture('sentence', sentenceId);
   const source = getSentenceAudio(sentenceId);
   if (source === null) return false;
   return playSentenceAsset(source);

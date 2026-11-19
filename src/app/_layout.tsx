@@ -8,6 +8,7 @@ import OrientationHint from '../components/orientation/OrientationHint';
 import { useOrientationLock } from '../utils/orientation';
 import { initAudio } from '../utils/audioEngine';
 import { initSpeechLifecycle } from '../utils/speech';
+import { markRouteChanged } from '../utils/firstGesture';
 import { loadSoundSettings } from '../utils/sounds';
 import { loadMusicSettings, startMusic, stopMusic } from '../utils/musicPlayer';
 import { MusicProvider } from '../contexts/MusicContext';
@@ -215,6 +216,8 @@ export default function RootLayout() {
   useEffect(() => {
     const route = pathname.split('/')[1] ?? '';
     setGameplayScreen(GAMEPLAY_ROUTES.has(route));
+    // Гейт звука — по маршруту (utils/firstGesture.ts): смена пути = новый экран
+    markRouteChanged();
   }, [pathname]);
 
   // Гейт маршрута (блокирующая загрузка игры, 2026-11-09): вошли в игру —

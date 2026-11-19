@@ -32,7 +32,7 @@ import { checkSubscription, useSubscriptionActive } from '../utils/subscription'
 import { playActionSound, stopActionSound } from '../utils/sounds';
 import { getActionAudioDuration } from '../utils/actionAudio';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { hasUserGesture } from '../utils/firstGesture';
+import { hasAnyGesture, hasUserGesture } from '../utils/firstGesture';
 import { useResponsive, isPhoneRole } from '../utils/responsive';
 import { pickColumns } from '../utils/gameGrid';
 import { addStars, getStars, updateStreak, getBestScores, BestScores } from '../utils/storage';
@@ -633,9 +633,13 @@ export default function HomeScreen() {
   // fallback async routes не поддерживает — без предзагрузки первый тап в игру
   // показывал бы пустой экран на время скачивания чанка. Поэтому после старта
   // (лесенкой, чтобы не спорить с первым кадром) греем маршруты из меню.
+  // Лесенка перестаёт греть маршруты, как только ребёнок что-то тронул: на web
+  // prefetch монтирует экраны, а их отложенные звуки не должны звучать в меню.
   useEffect(() => {
     const timers = GAMES.map((game, i) =>
-      setTimeout(() => router.prefetch(game.route as Href), 600 + i * 220),
+      setTimeout(() => {
+        if (!hasAnyGesture()) router.prefetch(game.route as Href);
+      }, 600 + i * 220),
     );
     return () => timers.forEach(clearTimeout);
   }, []);
