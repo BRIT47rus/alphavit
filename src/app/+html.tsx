@@ -1,6 +1,7 @@
 import { ScrollViewStyleReset } from 'expo-router/html';
 import { type PropsWithChildren } from 'react';
 import { APP_THEME } from '../utils/theme';
+import { YM_COUNTER_ID } from '../utils/metrikaConfig';
 
 // ─────────────────────────────────────────────────────────
 // Корневой HTML для веб-версии (генерируется при expo export --platform web).
@@ -271,6 +272,26 @@ export default function Root({ children }: PropsWithChildren) {
                 if (window.parent === window && !onYandex) return;
                 document.write('<script src="${YANDEX_SDK_URL}"><\\/script>');
               })();
+            `,
+          }}
+        />
+
+        {/*
+          Яндекс Метрика игры. Минимум данных о ребёнке: только просмотры страниц
+          и цели (ошибки). Карта кликов, отслеживание ссылок и вебвизор выключены.
+          На localhost не грузится, чтобы разработка не портила статистику.
+        */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function (m, e, t, r, i, k, a) {
+                if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') return;
+                m[i] = m[i] || function () { (m[i].a = m[i].a || []).push(arguments); };
+                m[i].l = 1 * new Date();
+                k = e.createElement(t); a = e.getElementsByTagName(t)[0];
+                k.async = 1; k.src = r; a.parentNode.insertBefore(k, a);
+              })(window, document, 'script', 'https://mc.yandex.ru/metrika/tag.js', 'ym');
+              ym(${YM_COUNTER_ID}, 'init', { clickmap: false, trackLinks: false, accurateTrackBounce: false, webvisor: false });
             `,
           }}
         />

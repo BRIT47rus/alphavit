@@ -1,13 +1,13 @@
 import { Platform } from 'react-native';
 
+import { YM_COUNTER_ID } from './metrikaConfig';
+
 /**
  * Яндекс.Метрика: отправка ошибок рендера как цели `client_error`.
  *
- * ID счётчика задаётся здесь. Пока он `null`, отправка выключена (счётчика в
- * проекте ещё нет) — остаётся только `console.error`, чтобы ошибку было видно
- * в консоли и в отчётах площадки.
+ * Номер счётчика — в `metrikaConfig.ts`. Счётчик на странице ставит `+html.tsx`
+ * (без карты кликов и вебвизора); здесь только цели. Без `window.ym` — тихий no-op.
  */
-const YM_COUNTER_ID: number | null = null;
 
 type YandexMetrika = (id: number, method: string, goal: string, params?: Record<string, unknown>) => void;
 
