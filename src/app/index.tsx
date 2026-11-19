@@ -64,7 +64,6 @@ import {
   Modal,
   Animated,
   ActivityIndicator,
-  Linking,
   type LayoutChangeEvent,
 } from 'react-native';
 import {
@@ -976,13 +975,6 @@ export default function HomeScreen() {
         logo: CATEGORY_LOGOS['Трофеи'],
         showGiftBadge: dailyGiftAvailable,
       },
-      {
-        emoji: '🌐',
-        label: 'Буквоша',
-        gameIds: [],
-        borderColor: CATEGORY_FALLBACK_BORDER,
-        externalUrl: 'https://bukwosha.ru/',
-      },
     ],
     [dailyGiftAvailable],
   );
@@ -1454,9 +1446,7 @@ export default function HomeScreen() {
                           onPress={
                             entry.label === 'Трофеи'
                               ? handleTrophiesPress
-                              : entry.externalUrl
-                                ? () => Linking.openURL(entry.externalUrl as string)
-                                : () => handleCategoryPress(entry)
+                              : () => handleCategoryPress(entry)
                           }
                           // Телефонная роль: карточки фиксированного размера из
                           // categorySizing (горизонтальная раскладка «как игры»);

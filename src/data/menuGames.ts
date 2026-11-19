@@ -164,8 +164,6 @@ export type MenuEntry = {
   logo?: number;
   /** Ежедневный подарок доступен — показать 🎁 (только «Трофеи»). */
   showGiftBadge?: boolean;
-  /** Внешняя ссылка: тап открывает сайт, а не второй уровень меню. */
-  externalUrl?: string;
 };
 
 export const GAME_CATEGORIES: CategoryDef[] = [
