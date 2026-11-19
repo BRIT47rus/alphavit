@@ -53,13 +53,13 @@ try {
     // Без нонса (старый клиент, без JS) — случайный ключ, как раньше.
     $idemKey = $nonce !== '' ? hash('sha256', $nonce . '|' . $email) : bin2hex(random_bytes(16));
 
-    // return_url один и для оплаты, и для отмены. По ref (= ключ) статус спрашиваем у API.
+    // return_url один и для оплаты, и для отмены. Возвращаем в игру: она по ref заберёт код (claim.php).
     $payload = [
         'amount' => ['value' => price_value(), 'currency' => 'RUB'],
         'capture' => true,
         'confirmation' => [
             'type' => 'redirect',
-            'return_url' => $cfg['site_url'] . '/subscription/?ref=' . $idemKey,
+            'return_url' => ($cfg['game_url'] ?? 'https://game.bukwosha.ru') . '/?ref=' . $idemKey,
         ],
         'description' => 'Подписка Буквоша+',
         'metadata' => ['email' => $email],

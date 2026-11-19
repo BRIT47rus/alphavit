@@ -15,6 +15,8 @@ import { MusicProvider } from '../contexts/MusicContext';
 import { initYandexSDK, markGameReady, setGameplayScreen } from '../utils/yandex';
 import { bootstrapCloudProgress } from '../utils/cloudSave';
 import { checkSubscription, loadSubscriptionCache } from '../utils/subscription';
+import { activateFromPaymentReturn } from '../utils/paymentReturn';
+import { showKidAlert } from '../utils/kidAlert';
 import { preloadBestScores } from '../utils/storage';
 import GameLoadingOverlay, { type GameLoadingProgress } from '../components/GameLoadingOverlay';
 import {
@@ -201,6 +203,12 @@ export default function RootLayout() {
     // Холодный старт: проверка подписки по коду/e-mail. Не блокирует игру:
     // статус из кэша уже применён, ответ сервера догоняет в фоне.
     void checkSubscription();
+    // Возврат с оплаты (?ref=…): код забирается у сервера и подписка включается сама.
+    void activateFromPaymentReturn().then((result) => {
+      if (result === 'active') {
+        showKidAlert('Подписка активна', 'Реклама выключена, все игры открыты.');
+      }
+    });
     // Музыка — после Game Ready: её плеер стартует, но первый трек УЖЕ декодирован
     // в стартовом минимуме (prewarmFirstTrack) — заиграет с первого тапа мгновенно.
     void startMusic();
