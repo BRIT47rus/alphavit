@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://bukvosha.example/</loc><lastmod>2026-11-19</lastmod></url>
-  <url><loc>https://bukvosha.example/bukvosha/</loc><lastmod>2026-11-19</lastmod></url>
-  <url><loc>https://bukvosha.example/cifry/</loc><lastmod>2026-11-19</lastmod></url>
-  <url><loc>https://bukvosha.example/about/</loc><lastmod>2026-11-19</lastmod></url>
-  <url><loc>https://bukvosha.example/subscription/</loc><lastmod>2026-11-19</lastmod></url>
-  <url><loc>https://bukvosha.example/privacy/</loc><lastmod>2026-11-19</lastmod></url>
+  <url><loc>https://bukwosha.ru/</loc><lastmod>2026-11-19</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukvosha/</loc><lastmod>2026-11-19</lastmod></url>
+  <url><loc>https://bukwosha.ru/cifry/</loc><lastmod>2026-11-19</lastmod></url>
+  <url><loc>https://bukwosha.ru/about/</loc><lastmod>2026-11-19</lastmod></url>
+  <url><loc>https://bukwosha.ru/subscription/</loc><lastmod>2026-11-19</lastmod></url>
+  <url><loc>https://bukwosha.ru/privacy/</loc><lastmod>2026-11-19</lastmod></url>
+  <url><loc>https://bukwosha.ru/poleznoe/</loc><lastmod>2026-11-19</lastmod></url>
+  <url><loc>https://bukwosha.ru/poleznoe/kak-nauchit-rebenka-chitat/</loc><lastmod>2026-11-19</lastmod></url>
+  <url><loc>https://bukwosha.ru/poleznoe/kak-my-uchili-dochku-chitat/</loc><lastmod>2026-11-19</lastmod></url>
+  <url><loc>https://bukwosha.ru/oferta/</loc><lastmod>2026-11-19</lastmod></url>
+  <url><loc>https://bukwosha.ru/vozvrat/</loc><lastmod>2026-11-19</lastmod></url>
 </urlset>

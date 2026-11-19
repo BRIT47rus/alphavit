@@ -1,7 +1,7 @@
 {
-  "built": "2026-11-19T05:46:46.583Z",
-  "siteUrl": "https://bukvosha.example",
-  "gameUrl": null,
+  "built": "2026-11-19T11:34:15.274Z",
+  "siteUrl": "https://bukwosha.ru",
+  "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
     "/": {
       "title": true,
@@ -68,18 +68,71 @@
       "langRu": true,
       "h1Count": 1,
       "noPlaceholder": true
+    },
+    "/poleznoe/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/kak-nauchit-rebenka-chitat/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/kak-my-uchili-dochku-chitat/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/oferta/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/vozvrat/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
     }
   },
-  "jsGzipKB": 2.64,
+  "jsGzipKB": 2.92,
   "subscriptionJsGzipKB": 2.86,
   "swGzipKB": 1.41,
   "pwa": {
-    "build": "177e8f3f"
+    "build": "e661a4f1"
   },
   "errors": [],
   "warnings": [
-    "/privacy/: 7 незакрытых TODO — заполнить до публикации",
-    "SITE_URL — плейсхолдер (.example): заменить реальным доменом перед публикацией",
-    "GAME_URL пуст: кнопка «Играть» ведёт на /play/bukvosha/ (заглушка)"
+    "/oferta/: description 185 симв. (ожидание 140–160)"
   ]
 }
