@@ -163,6 +163,8 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="twitter:image" content="https://<домен>/main-logo.png" />
 
         <link rel="canonical" href="https://<домен>/" />
+        {/* Игра не для поиска: текста мало, в выдаче её должна заменять витрина bukwosha.ru */}
+        <meta name="robots" content="noindex, follow" />
 
         {/* JSON-LD: SoftwareApplication + PeopleAudience (2–7 лет).
             Заменить <домен> на реальный домен перед публикацией. */}
