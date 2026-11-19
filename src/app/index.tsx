@@ -64,6 +64,7 @@ import {
   Modal,
   Animated,
   ActivityIndicator,
+  Linking,
   type LayoutChangeEvent,
 } from 'react-native';
 import {
@@ -73,6 +74,7 @@ import {
 } from '../utils/adRewards';
 
 // ─── Константы масштаба для веба ────────────────────────
+const BUKVOSHA_SITE_URL = 'https://bukwosha.ru/';
 const WEB_SCALE_BASE = 1200;
 const WEB_SCALE_MIN = 0.9;
 const WEB_SCALE_MAX = 1.4;
@@ -1190,20 +1192,28 @@ export default function HomeScreen() {
                 сжимается правой группой; при нехватке ширины переносится
                 flexWrap'ом целиком (не обрезается). */}
             <View style={styles.headerLeft}>
-              {/* Логотип приложения (PNG-исходник — рисуется на градиенте) */}
-              <Image
-                source={require('../../assets/images/logos/main-logo.png')}
-                style={{
-                  width: headerEmojiSize * 1.6,
-                  height: headerEmojiSize * 1.6,
-                  marginRight: headerGapSmall,
-                }}
-                contentFit="contain"
-                placeholder={APP_THEME.surfaceMuted}
-                transition={200}
-                priority="high"
-                accessibilityIgnoresInvertColors
-              />
+              {/* Логотип приложения (PNG-исходник — рисуется на градиенте).
+                  Тап — на сайт Буквоша */}
+              <TouchableOpacity
+                onPress={() => Linking.openURL(BUKVOSHA_SITE_URL)}
+                activeOpacity={0.7}
+                accessibilityRole="link"
+                accessibilityLabel="Сайт Буквоша"
+                style={{ marginRight: headerGapSmall }}
+              >
+                <Image
+                  source={require('../../assets/images/logos/main-logo.png')}
+                  style={{
+                    width: headerEmojiSize * 1.6,
+                    height: headerEmojiSize * 1.6,
+                  }}
+                  contentFit="contain"
+                  placeholder={APP_THEME.surfaceMuted}
+                  transition={200}
+                  priority="high"
+                  accessibilityIgnoresInvertColors
+                />
+              </TouchableOpacity>
               <View style={{ marginRight: headerGapSmall, flexShrink: 1 }}>
                 {/* «Буквоша» — по букве своим цветом; контейнер читается
                     VoiceOver'ом целиком (accessibilityLabel «Буквоша»), а не по буквам */}
@@ -1262,6 +1272,18 @@ export default function HomeScreen() {
               >
                 <Text style={[styles.starsText, { fontSize: starsBadgeTextSize }]}>⭐ {stars}</Text>
               </Animated.View>
+
+              {/* Глобус — переход на сайт Буквоша (только главный экран) */}
+              <TouchableOpacity
+                onPress={() => Linking.openURL(BUKVOSHA_SITE_URL)}
+                activeOpacity={0.7}
+                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' }}
+                accessibilityRole="link"
+                accessibilityLabel="Сайт Буквоша"
+              >
+                <Text style={{ fontSize: starsBadgeTextSize }}>🌐</Text>
+              </TouchableOpacity>
 
               {/* Кнопка +5 ⭐ за видео — детская, заметная: 52 px, opacity 1
                   (в кулдауне — приглушение 0.6, размер тот же). Пружинка
