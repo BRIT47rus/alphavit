@@ -47,6 +47,7 @@ const PAGES = [
   { file: 'about.html', dist: 'about/index.html', url: '/about/' },
   { file: 'subscription.html', dist: 'subscription/index.html', url: '/subscription/' },
   { file: 'privacy.html', dist: 'privacy/index.html', url: '/privacy/' },
+  { file: 'kak-nauchit-rebenka-bukvam.html', dist: 'kak-nauchit-rebenka-bukvam/index.html', url: '/kak-nauchit-rebenka-bukvam/' },
   { file: 'play-bukvosha.html', dist: 'play/bukvosha/index.html', url: '/play/bukvosha/' },
 ];
 
