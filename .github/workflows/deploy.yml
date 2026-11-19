@@ -1,0 +1,36 @@
+name: Deploy Game to game.bukwosha.ru
+
+on:
+  push:
+    branches:
+      - main # Если ваша главная ветка называется master, поменяйте main на master
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Скачиваем свежий код
+        uses: actions/checkout@v4
+
+      - name: Устанавливаем Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Устанавливаем пакеты и собираем веб-версию
+        run: |
+          npm install
+          npx expo export -p web
+
+      - name: Загружаем игру на Рег.ру
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./dist/
+          server-dir: /www/game.bukwosha.ru/
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/*.php
