@@ -50,6 +50,8 @@ const PAGES = [
   { file: 'poleznoe/index.html', dist: 'poleznoe/index.html', url: '/poleznoe/' },
   { file: 'poleznoe/kak-nauchit-rebenka-chitat.html', dist: 'poleznoe/kak-nauchit-rebenka-chitat/index.html', url: '/poleznoe/kak-nauchit-rebenka-chitat/' },
   { file: 'poleznoe/kak-my-uchili-dochku-chitat.html', dist: 'poleznoe/kak-my-uchili-dochku-chitat/index.html', url: '/poleznoe/kak-my-uchili-dochku-chitat/' },
+  { file: 'oferta.html', dist: 'oferta/index.html', url: '/oferta/' },
+  { file: 'vozvrat.html', dist: 'vozvrat/index.html', url: '/vozvrat/' },
   { file: 'play-bukvosha.html', dist: 'play/bukvosha/index.html', url: '/play/bukvosha/' },
 ];
 
@@ -360,7 +362,7 @@ if (!/Disallow: \/play\//.test(robotsOut)) errors.push('robots.txt: нет Disal
     const html = read(path.join(DIST, target));
     for (const m of html.matchAll(/(?:href|src)="([^"#]+?)(?:#[^"]*)?"/g)) {
       let link = m[1];
-      if (/^(https?:)?\/\//.test(link) || link.startsWith('mailto:')) continue;
+      if (/^(https?:)?\/\//.test(link) || link.startsWith('mailto:') || link.startsWith('tel:')) continue;
       const clean = link.split('?')[0];
       if (!clean.startsWith('/')) { warnings.push(`${target}: относительная ссылка "${link}"`); continue; }
       let resolved = clean === '/' ? 'index.html' : clean.replace(/^\//, '') + (clean.endsWith('/') ? 'index.html' : '');
