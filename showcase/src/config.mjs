@@ -14,7 +14,7 @@ export const SITE_URL = 'https://bukvosha.ru';
  * /play/bukvosha/ (noindex-заглушка «Игра скоро появится здесь»),
  * а страница /play/bukvosha/ НЕ делает редирект.
  */
-export const GAME_URL = '';
+export const GAME_URL = 'https://game.bukwosha.ru/';
 
 export const SITE_NAME = 'Буквоша';
 export const SLOGAN = 'От буквы к слову — играя!';

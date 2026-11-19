@@ -387,7 +387,18 @@ a:hover { color: var(--text-primary); }
   color: var(--accent-blue-dark);
   box-shadow: none;
   border: 2px solid var(--accent-blue-dark);
+  transition: transform 0.15s ease, background-color 0.15s ease;
 }
+/* Наведение/нажатие: заливка синим и белый текст. Без этого .btn:hover
+   (белый текст) давал белое на белом — текст пропадал. */
+.btn--outline:hover,
+.btn--outline:focus-visible,
+.btn--outline:active {
+  background: var(--accent-blue-dark);
+  color: #ffffff;
+  transform: scale(1.04);
+}
+.btn--outline:active { transform: scale(1.02); }
 .btn--disabled,
 .btn[disabled],
 .btn[aria-disabled='true'] {
