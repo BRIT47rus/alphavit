@@ -16,6 +16,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const require = createRequire(import.meta.url);
@@ -26,7 +27,7 @@ const DIST = path.join(SHOWCASE, 'dist');
 
 const cfgModule = await import(pathToFileURL(path.join(SRC, 'config.mjs')).href);
 const cfg = cfgModule;
-const { SITE_URL, GAME_URL, URL_PLACEHOLDER, SUBSCRIPTION_PRICE, YOOKASSA_URL } = cfg;
+const { SITE_URL, GAME_URL, URL_PLACEHOLDER, SUBSCRIPTION_PRICE, PAYMENT_CREATE_URL, PAYMENT_CHECK_URL, PAYMENT_STATUS_URL } = cfg;
 
 /* ── Хелперы ── */
 const rm = (p) => fs.rmSync(p, { recursive: true, force: true });
@@ -56,13 +57,34 @@ const FOOTER = read(path.join(SRC, 'partials', 'footer.html'));
 const DECOR = read(path.join(SRC, 'partials', 'decor.html'));
 /* Рекламная зона-заглушка (только место, без скриптов РСЯ). Токен <!--AD_SLOT--> в страницах. */
 const AD_SLOT = read(path.join(SRC, 'partials', 'ad-slot.html'));
+/* Баннер PWA (установка / новая версия): на всех страницах с подвалом, кроме /play/ (noindex-плеер без SW). */
+const PWA = read(path.join(SRC, 'partials', 'pwa.html'));
 
 /* Пункт меню текущей страницы получает aria-current (только внутри шапки). */
 const markCurrent = (block, url) =>
   block.split(`href="${url}">`).join(`href="${url}" aria-current="page">`);
 
-const buyBlock = YOOKASSA_URL
-  ? `<a class="btn btn-cta" href="${YOOKASSA_URL}" target="_blank" rel="noopener">Оформить подписку</a>`
+/* Форма оплаты: без JS уходит в create.php (303 на ЮKassa), с JS — fetch и тот же ответ JSON. */
+const PAY_ENABLED = Boolean(SUBSCRIPTION_PRICE && PAYMENT_CREATE_URL);
+/* Родительский шлюз: пример 7 + 5 перед формой оплаты. Форма скрыта, пока ответ не верный (JS). */
+const payBlock = PAY_ENABLED
+  ? `<p class="form-status" role="status" aria-live="polite" data-return-status data-status-url="${PAYMENT_STATUS_URL}"></p>
+          <div class="pay-gate" data-pay-gate>
+            <form class="pay-gate__form" data-pay-gate-form>
+              <label for="gate-answer">Родителям: сколько будет 7 + 5?</label>
+              <input id="gate-answer" name="answer" type="number" inputmode="numeric" autocomplete="off" required aria-describedby="gate-error">
+              <button class="btn" type="submit">Продолжить</button>
+              <p class="form-status form-status--error" id="gate-error" role="alert" data-gate-error hidden>Неверно. Попробуйте ещё раз.</p>
+            </form>
+            <noscript><p class="subscribe__note">Для оплаты включите JavaScript.</p></noscript>
+          </div>
+          <form class="pay-form" action="${PAYMENT_CREATE_URL}" method="post" data-pay-form hidden>
+            <input type="hidden" name="idempotence_nonce" value="" data-nonce>
+            <label for="pay-email">E-mail для кода и чека</label>
+            <input id="pay-email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com">
+            <button class="btn btn-cta" type="submit">Оформить подписку</button>
+            <p class="form-status" role="status" aria-live="polite" data-pay-status></p>
+          </form>`
   : `<button class="btn btn-cta" type="button" disabled aria-disabled="true">Оформить подписку</button>
         <p class="cta-note">Оплата скоро будет доступна.</p>`;
 
@@ -77,7 +99,7 @@ for (const page of PAGES) {
 
   // Общие блоки: фоновый декор, шапка (с текущим пунктом) и подвал
   html = html.replace('<!--HEADER-->', markCurrent(DECOR + '\n\n' + HEADER, page.url));
-  html = html.replace('<!--FOOTER-->', FOOTER);
+  html = html.replace('<!--FOOTER-->', (page.url.startsWith('/play/') ? '' : PWA + '\n') + FOOTER);
 
   // Плейсхолдер домена → реальный SITE_URL
   html = html.split(URL_PLACEHOLDER).join(SITE_URL.replace(/\/$/, ''));
@@ -93,9 +115,10 @@ for (const page of PAGES) {
   // Подписка: цена и кнопка оплаты из конфига
   html = html.replace(
     '<!--PRICE-->',
-    SUBSCRIPTION_PRICE ? `${SUBSCRIPTION_PRICE} ₽ / месяц` : 'Цена скоро'
+    SUBSCRIPTION_PRICE ? `${SUBSCRIPTION_PRICE} ₽ / 30 дней` : 'Цена скоро'
   );
-  html = html.replace('<!--BUY_BUTTON-->', buyBlock);
+  html = html.replace('<!--PAY_FORM-->', payBlock);
+  html = html.replace('<!--CHECK_URL-->', PAYMENT_CHECK_URL);
 
   // Плеер: если игра опубликована — мгновенный редирект на неё
   if (page.file === 'play-bukvosha.html' && GAME_URL) {
@@ -127,6 +150,35 @@ if (fs.existsSync(path.join(SRC, 'assets'))) {
 // Файлы, которые должны лежать в корне сайта (app-ads.txt, манифест)
 if (fs.existsSync(path.join(SRC, 'root'))) {
   copy(path.join(SRC, 'root'), DIST);
+}
+
+/* Метка сборки для service worker: хэш содержимого dist (без файлов, которые меняются каждый день).
+   Новый деплой → другие байты sw.js (браузер обновит SW) и другие имена кэшей (старые удалятся). */
+const SW_IGNORE = new Set(['sw.js', 'sitemap.xml', 'robots.txt', 'build-report.json']);
+const BUILD_ID = (() => {
+  const files = [];
+  const walk = (dir) => {
+    for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, f.name);
+      if (f.isDirectory()) walk(p);
+      else files.push(path.relative(DIST, p).split(path.sep).join('/'));
+    }
+  };
+  walk(DIST);
+  const h = crypto.createHash('sha1');
+  for (const f of files.sort()) {
+    if (SW_IGNORE.has(f)) continue;
+    h.update(f);
+    h.update(fs.readFileSync(path.join(DIST, f)));
+  }
+  return h.digest('hex').slice(0, 8);
+})();
+{
+  const swPath = path.join(DIST, 'sw.js');
+  if (!fs.existsSync(swPath) || !read(swPath).includes("'__BUILD__'")) {
+    throw new Error('src/root/sw.js: нет токена __BUILD__');
+  }
+  write(swPath, read(swPath).replace("'__BUILD__'", `'${BUILD_ID}'`));
 }
 
 /* ── 4. robots.txt и sitemap.xml ── */
@@ -202,7 +254,7 @@ for (const page of INDEXED) {
 // 5.2b. Токены не остались; у каждой картинки есть alt
 for (const page of PAGES) {
   const html = read(path.join(DIST, page.dist));
-  if (/<!--(HEADER|FOOTER|PRICE|BUY_BUTTON)-->/.test(html)) {
+  if (/<!--(HEADER|FOOTER|PRICE|PAY_FORM|CHECK_URL)-->/.test(html)) {
     errors.push(`${page.url}: не подставлен служебный токен`);
   }
   for (const img of html.match(/<img\b[^>]*>/g) || []) {
@@ -293,12 +345,59 @@ if (!/Disallow: \/play\//.test(robotsOut)) errors.push('robots.txt: нет Disal
   }
 }
 
-// 5.7. JS на страницу (gzip)
+// 5.7. JS на страницу (gzip): main.js — на всех страницах, subscription.js — только на /subscription/
+for (const [file, key] of [['js/main.js', 'jsGzipKB'], ['js/subscription.js', 'subscriptionJsGzipKB']]) {
+  const gz = zlib.gzipSync(fs.readFileSync(path.join(DIST, file)));
+  report[key] = +(gz.length / 1024).toFixed(2);
+  if (report[key] > 3) errors.push(`${file}: ${report[key]} КБ gzip > 3 КБ (бюджет)`);
+}
+
+// 5.8. PWA: service worker, манифест, офлайн-страница, баннер, /play/ без PWA-кода
 {
-  const jsPath = path.join(DIST, 'js/main.js');
-  const gz = zlib.gzipSync(fs.readFileSync(jsPath));
-  report.jsGzipKB = +(gz.length / 1024).toFixed(2);
-  if (report.jsGzipKB > 100) errors.push(`js/main.js: ${report.jsGzipKB} КБ gzip > 100 КБ`);
+  const sw = read(path.join(DIST, 'sw.js'));
+  const swGz = zlib.gzipSync(Buffer.from(sw)).length;
+  report.swGzipKB = +(swGz / 1024).toFixed(2);
+  if (swGz > 3 * 1024) errors.push(`sw.js: ${report.swGzipKB} КБ gzip > 3 КБ`);
+  const pre = (sw.match(/const PRECACHE = \[([\s\S]*?)\];/) || [])[1];
+  if (!pre) errors.push('sw.js: не найден PRECACHE');
+  else {
+    for (const m of pre.matchAll(/'([^']+)'/g)) {
+      const u = m[1];
+      const rel = u === '/' ? 'index.html' : u.replace(/^\//, '') + (u.endsWith('/') ? 'index.html' : '');
+      if (!fs.existsSync(path.join(DIST, rel))) errors.push(`sw.js: PRECACHE «${u}» отсутствует в dist`);
+    }
+  }
+  report.pwa = { build: BUILD_ID };
+
+  const mfPath = path.join(DIST, 'manifest.webmanifest');
+  if (!fs.existsSync(mfPath)) {
+    errors.push('manifest.webmanifest отсутствует в dist');
+  } else {
+    const mf = JSON.parse(read(mfPath));
+    if (mf.display !== 'standalone' || mf.start_url !== '/' || mf.scope !== '/') errors.push('manifest: display/start_url/scope');
+    const sizes = (mf.icons || []).map((i) => i.sizes);
+    for (const s of ['192x192', '512x512']) if (!sizes.includes(s)) errors.push(`manifest: нет иконки ${s}`);
+    for (const ic of mf.icons || []) {
+      if (!fs.existsSync(path.join(DIST, ic.src.replace(/^\//, '')))) errors.push(`manifest: иконка ${ic.src} отсутствует`);
+    }
+  }
+  if (!fs.existsSync(path.join(DIST, 'img/icons/apple-touch-icon-180.png'))) errors.push('dist/img/icons/apple-touch-icon-180.png отсутствует');
+
+  const off = read(path.join(DIST, 'offline.html'));
+  if (!/<meta name="robots" content="noindex">/.test(off)) errors.push('offline.html: нет <meta name="robots" content="noindex">');
+  if (/<script/i.test(off)) errors.push('offline.html: скрипты запрещены');
+  if (sitemapOut.includes('offline')) errors.push('sitemap.xml: содержит offline.html');
+
+  for (const page of INDEXED) {
+    const h = read(path.join(DIST, page.dist));
+    if (!h.includes('<link rel="manifest" href="/manifest.webmanifest">')) errors.push(`${page.url}: нет <link rel="manifest">`);
+    if (!h.includes('id="pwa"')) errors.push(`${page.url}: нет баннера PWA`);
+    if (!h.includes('<script src="/js/main.js" defer>')) errors.push(`${page.url}: нет js/main.js`);
+  }
+  const playPwa = read(path.join(DIST, 'play/bukvosha/index.html'));
+  if (/sw\.js|main\.js|id="pwa"|manifest\.webmanifest/.test(playPwa)) {
+    errors.push('/play/bukvosha/: PWA-код на странице плеера (должен быть без SW, баннера и манифеста)');
+  }
 }
 
 if (SITE_URL.includes('.example')) {
@@ -306,6 +405,9 @@ if (SITE_URL.includes('.example')) {
 }
 if (!GAME_URL) {
   warnings.push('GAME_URL пуст: кнопка «Играть» ведёт на /play/bukvosha/ (заглушка)');
+}
+if (!SUBSCRIPTION_PRICE) {
+  warnings.push('SUBSCRIPTION_PRICE пуст: форма оплаты скрыта, кнопка неактивна');
 }
 
 /* ── 6. Отчёт ── */

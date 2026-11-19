@@ -106,3 +106,58 @@
     });
   }
 })();
+
+/* PWA: service worker, баннер установки (после 2 визитов), «новая версия». На /play/ скрипта нет. */
+(function () {
+  'use strict';
+  var nav = navigator, box = document.getElementById('pwa'), DAY = 864e5;
+  var standalone = matchMedia('(display-mode: standalone)').matches || nav.standalone;
+  var ios = /iPad|iPhone|iPod/.test(nav.userAgent);
+  var hadSW = !!nav.serviceWorker && !!nav.serviceWorker.controller;
+  var deferred = null;
+  var kv = function (k, v) {
+    try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch (e) { return null; }
+  };
+  var view = function (name) {
+    box.hidden = !name;
+    Array.prototype.forEach.call(box.querySelectorAll('[data-pwa]'), function (el) {
+      el.hidden = el.getAttribute('data-pwa') !== name;
+    });
+  };
+  var offer = function () {
+    if (standalone || !box.hidden || (+kv('bukvosha_visits') || 0) < 2 || +kv('bukvosha_install_later') > Date.now()) return;
+    if (ios) view('ios'); else if (deferred) view('android');
+  };
+
+  try {
+    if (!sessionStorage.getItem('bukvosha_session')) {
+      sessionStorage.setItem('bukvosha_session', '1');
+      kv('bukvosha_visits', (+kv('bukvosha_visits') || 0) + 1);
+    }
+  } catch (e) {}
+
+  if (nav.serviceWorker) {
+    window.addEventListener('load', function () { nav.serviceWorker.register('/sw.js').catch(function () {}); });
+    nav.serviceWorker.addEventListener('controllerchange', function () { if (hadSW) view('update'); });
+  }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; offer(); });
+  window.addEventListener('appinstalled', function () { view(''); });
+  box.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-pwa-act]');
+    var act = b && b.getAttribute('data-pwa-act');
+    if (act === 'install' && deferred) {
+      deferred.prompt();
+      deferred.userChoice.then(function (c) { if (c.outcome !== 'accepted') kv('bukvosha_install_later', Date.now() + 30 * DAY); });
+      deferred = null;
+      view('');
+    } else if (act === 'later') {
+      kv('bukvosha_install_later', Date.now() + 30 * DAY);
+      view('');
+    } else if (act === 'reload') {
+      location.reload();
+    } else if (act === 'close') {
+      view('');
+    }
+  });
+  offer();
+})();

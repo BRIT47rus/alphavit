@@ -13,6 +13,7 @@ import { loadMusicSettings, startMusic, stopMusic } from '../utils/musicPlayer';
 import { MusicProvider } from '../contexts/MusicContext';
 import { initYandexSDK, markGameReady, setGameplayScreen } from '../utils/yandex';
 import { bootstrapCloudProgress } from '../utils/cloudSave';
+import { checkSubscription, loadSubscriptionCache } from '../utils/subscription';
 import { preloadBestScores } from '../utils/storage';
 import GameLoadingOverlay, { type GameLoadingProgress } from '../components/GameLoadingOverlay';
 import {
@@ -141,6 +142,9 @@ export default function RootLayout() {
           // и первый трек музыки не декодированы (потолок 8 с — на холодной
           // сети не блокируемся дольше; недогруженное догреется в фоне).
           preloadStartupCapped(STARTUP_MEDIA_LIMIT_MS),
+          // Подписка — только кэш (без сети): меню до первого кадра знает,
+          // открыты ли premium-игры и идёт ли реклама. Сеть — после booted.
+          loadSubscriptionCache(),
         ]);
         // Рекорды — в синхронный кэш: стартовый уровень «Собери предложение»
         // (по 2 или по 3 слова) выбирается в первом кадре экрана. Греем после
@@ -193,6 +197,9 @@ export default function RootLayout() {
     if (!booted) return;
     void initYandexSDK();
     markGameReady();
+    // Холодный старт: проверка подписки по коду/e-mail. Не блокирует игру:
+    // статус из кэша уже применён, ответ сервера догоняет в фоне.
+    void checkSubscription();
     // Музыка — после Game Ready: её плеер стартует, но первый трек УЖЕ декодирован
     // в стартовом минимуме (prewarmFirstTrack) — заиграет с первого тапа мгновенно.
     void startMusic();

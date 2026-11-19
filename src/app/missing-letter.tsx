@@ -7,6 +7,7 @@ import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import AdBanner from '../components/AdBanner';
+import { useSubscriptionActive } from '../utils/subscription';
 // Заглушка под РСЯ-баннер (волна missing-letter-rsy, 2026-11-17): портрет
 // телефона + планшеты. Существующий AdBanner (Яндекс, волна D) на этих
 // вьюпортах НЕ рендерится — иначе два баннера и лишний setBannerVisible.
@@ -526,7 +527,8 @@ export default function MissingLetterScreen() {
   // Планшеты исключены (волна missing-letter-rsy 2026-11-17): там снизу
   // стоит заглушка РСЯ (rsyAreaH) — два баннера одному экрану не нужны,
   // а setBannerVisible(true) от AdBanner включил бы ещё и стики-баннер.
-  const bannerHeight = r.isWeb && !r.isMobilePhone && !tabletViewport ? 56 : 0;
+  const subscriptionActive = useSubscriptionActive();
+  const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive && !tabletViewport ? 56 : 0;
 
   // ─── Карточка с картинкой: размер + рамка ────────────
   // Картинку увеличили примерно в 1.5–2 раза (было 60/100/130):

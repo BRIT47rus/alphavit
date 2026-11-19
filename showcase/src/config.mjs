@@ -20,16 +20,22 @@ export const SITE_NAME = 'Буквоша';
 export const SLOGAN = 'От буквы к слову — играя!';
 
 /**
- * TODO(владелец): цена подписки «Буквоша+» в рублях в месяц, например 199.
- * null → на /subscription/ вместо цены написано «Цена скоро», кнопка оплаты неактивна.
+ * Цена подписки «Буквоша+» в рублях за 30 дней доступа (решение владельца).
+ * Синхронизировать с price в backend/payment/config.php.
+ * null → на /subscription/ «Цена скоро», форма оплаты скрыта.
  */
-export const SUBSCRIPTION_PRICE = null;
+export const SUBSCRIPTION_PRICE = 150;
 
 /**
- * TODO(владелец): ссылка на оплату ЮKassa (страница платежа/форма).
- * null → кнопка «Оформить подписку» неактивна, с подписью «Оплата скоро будет доступна».
+ * Оплата подписки через ЮKassa: PHP-бэкенд в showcase/backend/payment/ (на хостинге — /payment/).
+ * Относительные пути: бэкенд на том же домене, CORS не нужен.
+ * Форма оплаты выводится, только если заданы SUBSCRIPTION_PRICE и PAYMENT_CREATE_URL;
+ * иначе кнопка неактивна, с подписью «Оплата скоро будет доступна».
  */
-export const YOOKASSA_URL = null;
+export const PAYMENT_CREATE_URL = '/payment/create.php';
+export const PAYMENT_CHECK_URL = '/payment/check.php';
+/** Статус платежа после возврата с ЮKassa (оплата и отмена — один return_url). */
+export const PAYMENT_STATUS_URL = '/payment/check_payment.php';
 
 /** TODO: реальные контакты разработчика (появятся — заполнить). */
 export const CONTACT_EMAIL = '';

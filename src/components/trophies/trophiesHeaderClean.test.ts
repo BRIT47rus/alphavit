@@ -59,7 +59,7 @@ describe('trophies: шапка на общих компонентах + счёт
   });
 
   it('кнопка «Получить» — роль/лейбл/state (ревью 2026-11-17 P2-4)', () => {
-    expect(src).toMatch(/accessibilityRole="button"\s*\n\s*accessibilityLabel=\{giftBusy \? 'Получаю подарок' : 'Получить подарок, посмотри видео'\}/);
+    expect(src).toMatch(/accessibilityRole="button"\s*\n\s*accessibilityLabel=\{\s*giftBusy\s*\? 'Получаю подарок'\s*: subscriptionActive\s*\? 'Получить подарок'\s*: 'Получить подарок, посмотри видео'\s*\}/);
     expect(src).toMatch(/accessibilityState=\{\{ disabled: giftBusy \}\}/);
     expect(src).toMatch(/aria-disabled=\{giftBusy/);
   });

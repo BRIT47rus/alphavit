@@ -656,6 +656,13 @@ a:hover { color: var(--text-primary); }
   color: var(--accent-green-dark);
 }
 .subscribe__status--error { color: var(--accent-red-dark); }
+.form-status {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin: 8px 0 0;
+  color: var(--accent-green-dark);
+}
+.form-status--error { color: var(--accent-red-dark); }
 
 /* ─── Модалка («Цифры» в разработке) ─── */
 .modal {
@@ -746,13 +753,41 @@ a:hover { color: var(--text-primary); }
 }
 .price-box__note { font-size: 0.92rem; color: var(--text-secondary); margin: 6px 0 0; }
 
-.activate {
+.activate,
+.pay-form {
   display: flex;
   flex-direction: column;
   gap: 10px;
   margin-top: var(--space-sm);
 }
-.activate input {
+.pay-form label { font-weight: 600; font-size: 0.95rem; }
+.pay-form[hidden],
+.pay-gate[hidden],
+.form-status[hidden] { display: none; }
+.pay-gate__form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: var(--space-sm);
+}
+.pay-gate__form label { font-weight: 600; font-size: 0.95rem; }
+.pay-gate__form input {
+  font-family: inherit;
+  font-size: 1.25rem;
+  padding: 10px 14px;
+  min-height: 48px;
+  max-width: 140px;
+  border: 2px solid var(--text-muted);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+.pay-gate__form input:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  border-color: var(--accent-blue);
+}
+.activate input,
+.pay-form input {
   font-family: inherit;
   font-size: 1rem;
   padding: 12px 14px;
@@ -1028,8 +1063,13 @@ a:hover { color: var(--text-primary); }
   .logo-word--hero { font-size: 3rem; }
   .subscribe__row { flex-direction: row; }
   .subscribe input[type='email'] { flex: 1; }
-  .activate { flex-direction: row; }
-  .activate input { flex: 1; }
+  .activate,
+  .pay-form { flex-direction: row; }
+  .pay-form { flex-wrap: wrap; }
+  .pay-form label,
+  .pay-form .form-status { flex: 0 0 100%; }
+  .activate input,
+  .pay-form input { flex: 1; }
 }
 
 @media (min-width: 768px) {
@@ -1059,3 +1099,37 @@ a:hover { color: var(--text-primary); }
   .btn-cta:hover,
   .btn-cta:active { transform: none; transition: none; }
 }
+
+/* ─── PWA-баннер: установка и «новая версия». Статичный, без анимации; внизу, над CTA не заходит
+       на всю ширину (макс. 560 px), закрывается. z-index ниже модалки (50) и меню (100). ─── */
+.pwa-banner {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--space-sm) + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  width: min(560px, calc(100% - 16px));
+  margin: 0 auto;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+.pwa-banner[hidden],
+.pwa-banner [hidden] { display: none; }
+.pwa-banner__text { margin: 0 0 var(--space-sm); }
+.pwa-banner__share {
+  display: inline-flex;
+  vertical-align: -4px;
+  color: var(--accent-blue-dark);
+}
+.pwa-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+.pwa-banner .btn { min-height: 44px; padding: 8px 18px; font-size: 0.95rem; box-shadow: none; }
+.pwa-banner__actions .btn--outline { border-width: 2px; }

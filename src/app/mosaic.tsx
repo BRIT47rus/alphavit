@@ -1,9 +1,10 @@
 import * as Haptics from 'expo-haptics';
 import AdBanner from '../components/AdBanner';
+import { useSubscriptionActive } from '../utils/subscription';
 import BackButton from '../components/BackButton';
 import BoardCell from '../components/mosaic/BoardCell';
 import ForLiveVideo from '../components/ForLiveVideo';
-import ScoreChip from '../components/mosaic/ScoreChip';
+import ScoreChip from '../components/common/ScoreChip';
 import Confetti from '../components/study/Confetti';
 import ScreenBackground from '../components/ScreenBackground';
 import MusicButton from '../components/MusicButton';
@@ -389,7 +390,8 @@ export default function MosaicScreen() {
   // Портрет телефона: счётчики — второй строкой шапки (в один ряд не влезают: Музыка за краем)
   const isPortraitPhone = r.isMobilePhone && r.height > r.width;
   const topBarH = topBarPadTop + topBarBtnH + (isPortraitPhone ? r.s(30) + 4 : 0) + r.s(6);
-  const bannerHeight = r.isWeb && !r.isMobilePhone ? 56 : 0;
+  const subscriptionActive = useSubscriptionActive();
+  const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive ? 56 : 0;
   const availW = r.width - paddingH * 2;
   // из высоты вычитаем ещё и вертикальные отступы content (SIZES.paddingSm ×2),
   // иначе на iPhone SE холст + лоток вылезают за экран

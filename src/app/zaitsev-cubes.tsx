@@ -39,6 +39,7 @@ import ForLiveVideo from '../components/ForLiveVideo';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import AdBanner from '../components/AdBanner';
+import { useSubscriptionActive } from '../utils/subscription';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import DiscoBackdrop from '../components/common/DiscoBackdrop';
 import Confetti from '../components/study/Confetti';
@@ -274,7 +275,8 @@ export default function ZaitsevCubesScreen() {
   const rsyAreaH = rsyShown ? rsySize.height + r.s(8) : 0;
   // Баннер платформы — только веб без телефона; при показанной РСЯ-полосе
   // не рисуется вовсе (дублей нет, setBannerVisible лишний раз не дёргается).
-  const bannerHeight = r.isWeb && !r.isMobilePhone && !rsyShown ? 56 : 0;
+  const subscriptionActive = useSubscriptionActive();
+  const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive && !rsyShown ? 56 : 0;
   const availW = Math.min(r.width - paddingH * 2, 720); // веб: контент центрирован
   const availH = r.height - topBarH - bannerHeight - rsyAreaH - SIZES.paddingSm * 2;
 

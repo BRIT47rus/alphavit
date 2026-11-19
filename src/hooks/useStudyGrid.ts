@@ -6,6 +6,7 @@ import { ALPHABET, VOWELS } from '../data/alphabet';
 import type { FilterKey } from '../components/study/FilterBar';
 import type { DisplayCardSizes } from '../components/study/DisplayCard';
 import { MIN_TAP } from '../utils/studyHelpers';
+import { useSubscriptionActive } from '../utils/subscription';
 
 export const VOWEL_SET = new Set(VOWELS);
 
@@ -145,7 +146,8 @@ export function useStudyGrid(r: Responsive) {
   const gapBetweenCols = compactHeaderRow ? 8 : r.s(14);
   const rightColW = (contentW - paddingH * 2) * gridRatio - gapBetweenCols;
 
-  const bannerHeight = r.isWeb && !r.isMobilePhone ? 56 : 0;
+  const subscriptionActive = useSubscriptionActive();
+  const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive ? 56 : 0;
   // Веб-запас 24 px — страховка от скролла на обычных экранах; на низком
   // экране он сам становится причиной сжатой сетки, поэтому снимается.
   const webSlack = r.isWeb && !tightH ? 24 : 0;

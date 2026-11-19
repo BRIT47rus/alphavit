@@ -5,6 +5,31 @@
 История (до этой волны, включая Wave 1): `VERIFICATION-2026-11-18-wave1.md` — **не актуальна**.
 Подготовка к РСЯ (предыдущая волна): `docs/showcase-rsy-prep-2026-11-18.md`. Этот отчёт — её продолжение: `docs/showcase-rsy-followup-2026-11-18.md`.
 
+## PWA: manifest, service worker, офлайн, установка (2026-11-18)
+
+Отчёт: `docs/showcase-pwa-2026-11-18.md`. Ветка `showcase-pwa-2026-11-18`, сборка BUILD `6064cc21`.
+
+| # | Пункт ТЗ | Результат |
+|---|---|---|
+| 1 | `build.mjs` exit 0, `html-validate` 0 ошибок (вкл. `offline.html`) | ✅ exit 0 «Проверки: OK»; `npx html-validate@8 "dist/**/*.html"` — exit 0 |
+| 2 | SEO без регресса; `offline.html` — `noindex`, не в sitemap | ✅ build-проверка 5.8; sitemap по-прежнему 6 URL |
+| 3 | Lighthouse mobile `/`, `/bukvosha/`, `/subscription/`, `/privacy/`: Perf ≥ 90, SEO 100, BP ≥ 95, A11y 100 | ✅ Perf 100 / 100 / 100 / 99; SEO, BP, A11y = 100 везде. Категории PWA в Lighthouse 13.6 нет (см. пункт 4) |
+| 4 | Installable | ✅ `Page.getInstallabilityErrors` → `[]`; `Page.getAppManifest` без ошибок. Аудиты `installable-manifest`/`service-worker`/`maskable-icon` в Lighthouse 13.6 удалены из дефолтного конфига |
+| 5 | SW регистрируется на HTTPS/localhost, `activated` | ✅ localhost, `controlled: true`, `activated`, scope `/` |
+| 6 | HTML — network-first | ✅ маркер в `dist/cifry/index.html` подтянулся при следующем открытии (без очистки кэша) |
+| 7 | Статика: `css`/`js` — stale-while-revalidate, `img` — cache-first | ✅ реализовано; в офлайн-прогоне CSS взят из кэша (207 правил). Отдельно «второй визит из кэша быстрее» не замерялся |
+| 8 | Офлайн: `/`, `/bukvosha/`, `/subscription/` из кэша; неизвестный URL → `offline.html`; `/play/` — не из кэша | ✅ сервер остановлен, все три открылись с CSS; `/vse-ne-kak-nado/` → «Нет подключения»; `/play/bukvosha/` в кэше отсутствует, без сети не открывается |
+| 9 | Реклама РСЯ не перехватывается SW | ✅ по коду: `fetch`-обработчик пропускает всё не same-origin. Против реального РСЯ не проверялось (блоки не подключены) |
+| 10 | `beforeinstallprompt`, баннер после 2+ визитов, «Не сейчас» — 30 дней, iOS — инструкция | ✅ синтетическое событие: 2 визита → баннер; 1 визит → скрыт; «Не сейчас» → скрыт и после перезагрузки; iOS UA → инструкция «Поделиться». **Реальный Chrome/Android `beforeinstallprompt` не проверялся** |
+| 11 | JS ≤ 3 КБ gzip (основной), `sw.js` ≤ 3 КБ gzip | ✅ `js/main.js` **2.64 КБ** gzip (было 1.86, +0.78); `sw.js` **1.40 КБ** gzip (3.0 КБ raw) |
+| 12 | Консоль 0 ошибок, 0 4xx/5xx | ✅ на 40 загрузках (8 страниц × 5 ширин) и на главной/витрине при SW — 0. В офлайн-прогоне ожидаемо `ERR_CONNECTION_REFUSED` (сервер выключен, `/play/`) |
+| 13 | Адаптив 320/568/768/1024/1440, `scrollWidth − clientWidth = 0` на 7 страницах + `offline.html` | ✅ 40/40 = 0 |
+| 14 | Обновление SW: баннер «новая версия», без авто-перезагрузки, без цикла | ✅ пересборка → BUILD `61fdfbb9`, `controllerchange` → баннер; старые кэши удалены; страница не перезагружалась |
+| 15 | `VERIFICATION.md` обновлён | ✅ этот раздел |
+| — | Реальные устройства (Android Chrome, iOS Safari) | ⏳ не проверялось: только эмуляция и headless Chrome. Нужен тач-проверка |
+| — | Google Search Console / Яндекс.Вебмастер после деплоя | ⏳ после деплоя: «Проверка URL» → HTML не устаревший |
+| — | Прод: MIME `manifest.webmanifest` = `application/manifest+json`, `sw.js` = JS, HTTPS (Let's Encrypt) | ⏳ на REG.RU не проверялось: домен `.example`, локально MIME выставлен в `serve.mjs` |
+
 ## Сводная таблица
 
 | # | Пункт | Результат |

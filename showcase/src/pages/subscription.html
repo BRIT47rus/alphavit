@@ -28,6 +28,8 @@
   <meta name="twitter:image" content="https://bukvosha.example/img/og-cover.jpg">
 
   <link rel="icon" href="/img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/img/icons/apple-touch-icon-180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preload" as="image" href="/img/logo-360.webp" fetchpriority="high">
   <link rel="stylesheet" href="/css/theme.css">
   <link rel="stylesheet" href="/css/main.css">
@@ -50,18 +52,23 @@
         "mainEntity": [
           {
             "@type": "Question",
+            "name": "На какой срок подписка?",
+            "acceptedAnswer": { "@type": "Answer", "text": "150 ₽ — доступ на 30 дней с момента оплаты. Продление — повторной оплатой." }
+          },
+          {
+            "@type": "Question",
             "name": "Чем подписка отличается от бесплатной версии?",
             "acceptedAnswer": { "@type": "Answer", "text": "Базовые игры остаются бесплатными с рекламой. Подписка «Буквоша+» убирает рекламу и открывает все игры и уровни." }
           },
           {
             "@type": "Question",
             "name": "Как отменить подписку?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Подписку можно отменить в любой момент. Базовые игры при этом остаются доступны бесплатно." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Автоматического списания нет: доступ закончится через 30 дней. Базовые игры при этом остаются доступны бесплатно." }
           },
           {
             "@type": "Question",
-            "name": "Что делать, если ребёнок нажал кнопку оплаты?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Кнопка оплаты защищена родительским контролем: чтобы оплатить, нужно решить пример для взрослых, например 7 + 5." }
+            "name": "Как защищена оплата от случайных нажатий?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Перед оплатой нужно решить простой пример для взрослых: 7 + 5. Без правильного ответа форма оплаты не открывается." }
           },
           {
             "@type": "Question",
@@ -95,12 +102,12 @@
       </p>
       </div>
 
-      <section class="price-box" aria-labelledby="price-title">
+      <section class="price-box" id="pay" aria-labelledby="price-title">
         <h2 id="price-title" class="visually-hidden">Цена</h2>
         <span class="price-box__value"><!--PRICE--></span>
         <p class="price-box__note">Оплата картой, через СБП или SberPay.</p>
         <div class="cta-wrap">
-          <!--BUY_BUTTON-->
+          <!--PAY_FORM-->
         </div>
       </section>
 
@@ -122,10 +129,11 @@
         <section class="section-card accent-edge--green" aria-labelledby="important">
         <h2 id="important">Что важно знать</h2>
         <ul>
+          <li><strong>Доступ на 30 дней.</strong> Продление — повторной оплатой, автосписания нет.</li>
           <li><strong>Подписка не обязательна.</strong> Базовые игры бесплатны с рекламой.</li>
-          <li><strong>Отменить можно в любой момент.</strong> Базовые игры останутся доступны.</li>
+          <li><strong>Отменить можно в любой момент.</strong> Автосписания нет: доступ закончится через 30 дней. Базовые игры останутся доступны.</li>
           <li><strong>Уже платили?</strong> Восстановите подписку по коду из письма — ниже, в разделе «Активация».</li>
-          <li><strong>Оплата защищена.</strong> Кнопка оплаты закрыта родительским контролем: нужно решить пример для взрослых, например 7 + 5.</li>
+          <li><strong>Оплата защищена.</strong> Перед оплатой нужно решить пример для взрослых: 7 + 5. Без ответа форма оплаты не открывается.</li>
         </ul>
         <p>
           <strong>Подписка действует на сайте.</strong> В мобильном приложении RuStore — бесплатная версия с рекламой.
@@ -135,12 +143,13 @@
       <section class="section-card" id="activate" aria-labelledby="activate-title">
         <h2 id="activate-title">Уже есть подписка?</h2>
         <p>Введите код из письма, чтобы активировать подписку на этом устройстве.</p>
-        <form class="activate" action="#">
+        <form class="activate" action="<!--CHECK_URL-->" method="post" data-activate-form>
           <label for="activate-code" class="visually-hidden">Код из письма</label>
-          <input id="activate-code" name="code" type="text" autocomplete="off" placeholder="Код из письма" disabled>
-          <button class="btn btn--disabled" type="submit" disabled aria-disabled="true">Активировать</button>
+          <input id="activate-code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32" placeholder="XXXX-XXXX-XXXX-XXXX" required>
+          <button class="btn" type="submit">Активировать</button>
         </form>
-        <p class="subscribe__note">Активация пока недоступна — подключим в ближайшее время. TODO: backend.</p>
+        <p class="form-status" role="status" aria-live="polite" data-activate-status></p>
+        <noscript><p class="subscribe__note">Активация по коду работает при включённом JavaScript.</p></noscript>
       </section>
 
       <section class="section-card" aria-labelledby="how-it-works">
@@ -148,8 +157,8 @@
         <p>
           Подписка оформляется на этой странице: оплата проходит через платёжный сервис, после неё вы
           получаете код доступа и чек на e-mail. Подписку можно отменить в любой момент — базовые игры
-          при этом остаются бесплатными. Оплата и подписка доступны родителям: кнопка оплаты защищена
-          родительским контролем.
+          при этом остаются бесплатными. Перед оплатой родителю нужно решить простой пример (7 + 5) — это защита от случайных нажатий.
+          Подписка действует 30 дней с момента оплаты.
         </p>
       </section>
 
@@ -161,12 +170,16 @@
             <p>Базовые игры остаются бесплатными с рекламой. Подписка «Буквоша+» убирает рекламу и открывает все игры и уровни.</p>
           </details>
           <details>
-            <summary>Как отменить подписку?</summary>
-            <p>Подписку можно отменить в любой момент. Базовые игры при этом остаются доступны бесплатно.</p>
+            <summary>На какой срок подписка?</summary>
+            <p>150 ₽ — доступ на 30 дней с момента оплаты. Продление — повторной оплатой.</p>
           </details>
           <details>
-            <summary>Что делать, если ребёнок нажал кнопку оплаты?</summary>
-            <p>Кнопка оплаты защищена родительским контролем: чтобы оплатить, нужно решить пример для взрослых, например 7 + 5. Без этого оплата не начинается.</p>
+            <summary>Как отменить подписку?</summary>
+            <p>Автоматического списания нет: доступ закончится через 30 дней. Базовые игры при этом остаются доступны бесплатно.</p>
+          </details>
+          <details>
+            <summary>Как защищена оплата от случайных нажатий?</summary>
+            <p>Перед оплатой нужно решить простой пример для взрослых: 7 + 5. Без правильного ответа форма оплаты не открывается.</p>
           </details>
           <details>
             <summary>Где чек?</summary>
@@ -191,5 +204,6 @@
   <!--FOOTER-->
 
   <script src="/js/main.js" defer></script>
+  <script src="/js/subscription.js" defer></script>
 </body>
 </html>

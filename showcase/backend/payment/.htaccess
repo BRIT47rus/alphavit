@@ -1,0 +1,4 @@
+# Служебные файлы оплаты не отдаём по HTTP (ISPmanager / Apache 2.4).
+<FilesMatch "^(config\.php|config\.example\.php|lib\.php|schema\.sql)$">
+    Require all denied
+</FilesMatch>

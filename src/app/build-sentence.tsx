@@ -38,6 +38,7 @@ import Reanimated, {
 } from 'react-native-reanimated';
 
 import AdBanner from '../components/AdBanner';
+import { useSubscriptionActive } from '../utils/subscription';
 import BackButton from '../components/BackButton';
 import Mascot, { type MascotPose } from '../components/Mascot';
 import MusicButton from '../components/MusicButton';
@@ -202,30 +203,6 @@ export default function BuildSentenceScreen() {
   // Праздник: зелёная вспышка на весь экран
   const flashOpacity = useSharedValue(0);
   const flashStyle = useAnimatedStyle(() => ({ opacity: flashOpacity.value }));
-
-  // Кнопка «Далее ➡»: справа от карточки, на узком экране (< 360) — строкой ниже
-  const canFitSide = r.width >= 360;
-  const sideButtonsEnter = useSharedValue(reduceMotion ? 1 : 0);
-  useEffect(() => {
-    if (!celebrating) {
-      cancelAnimation(sideButtonsEnter);
-      sideButtonsEnter.value = reduceMotion ? 1 : 0;
-      return;
-    }
-    if (reduceMotion) {
-      cancelAnimation(sideButtonsEnter);
-      sideButtonsEnter.value = 1;
-      return;
-    }
-    sideButtonsEnter.value = 0;
-    sideButtonsEnter.value = withSpring(1, { damping: 10, stiffness: 160 });
-  }, [celebrating, reduceMotion, sideButtonsEnter]);
-  const sideButtonsStyle = useAnimatedStyle(() => ({
-    opacity: sideButtonsEnter.value,
-    transform: canFitSide
-      ? [{ translateX: (1 - sideButtonsEnter.value) * 20 }]
-      : [{ translateY: (1 - sideButtonsEnter.value) * 12 }],
-  }));
 
   /** Следующее предложение: уровень по числу побед (5 → переходим на 3 слова) */
   const pickNext = useCallback((currentId: string): Sentence => {
@@ -755,7 +732,8 @@ export default function BuildSentenceScreen() {
 
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
-  const bannerHeight = r.isWeb && !r.isMobilePhone ? 56 : 0;
+  const subscriptionActive = useSubscriptionActive();
+  const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive ? 56 : 0;
 
   // РСЯ-заглушка (этап C, волна 2026-11-18): ТОЛЬКО портрет телефона
   // (решение владельца: планшет — вне скоупа, как договорились до волны;
@@ -871,6 +849,43 @@ export default function BuildSentenceScreen() {
   const sideBtnMinWidth = r.s(r.isTablet || r.isWeb ? 150 : 112);
   const sideBtnMinHeight = Math.max(44, r.s(r.isTablet ? 52 : 48));
   const sideBtnFont = r.s(r.isSmall ? 17 : r.isTablet ? 20 : 16);
+
+  // Кнопка «Далее ➡»: справа от карточки, если ряд «карточка + кнопка»
+  // влезает во вьюпорт целиком; иначе — строкой ниже (вертикальная стопка).
+  // Урок 650f833 (ширина от РЕАЛЬНЫХ величин) и замеры 2026-11-18: прежний
+  // магический порог `r.width >= 360` не учитывал, что на победе рядом с
+  // карточкой появляется кнопка. Карточка фиксированной ширины (videoW +
+  // паддинги + рамка, до 452 px на 414×896) не сжимается — ряд переполнялся:
+  // карточка уезжала за ЛЕВЫЙ край (x −87.7 px), «Далее» прижималась к
+  // правому (408 из 414). Теперь side-by-side включается только когда
+  // cardW + зазор + кнопка + паддинги ряда ≤ вьюпорту — вылет невозможен по
+  // построению; узкие портреты (320/360/390/414) автоматически переходят в
+  // стопку «карточка сверху, кнопка снизу», как 320×568.
+  const cardW = videoW + cardPadH * 2 + 6; // + рамка 3×2
+  const winRowW = Math.min(r.width, r.contentMaxWidth);
+  const canFitSide =
+    cardW + r.s(10) + sideBtnMinWidth + winRowPadH * 2 <= winRowW;
+  const sideButtonsEnter = useSharedValue(reduceMotion ? 1 : 0);
+  useEffect(() => {
+    if (!celebrating) {
+      cancelAnimation(sideButtonsEnter);
+      sideButtonsEnter.value = reduceMotion ? 1 : 0;
+      return;
+    }
+    if (reduceMotion) {
+      cancelAnimation(sideButtonsEnter);
+      sideButtonsEnter.value = 1;
+      return;
+    }
+    sideButtonsEnter.value = 0;
+    sideButtonsEnter.value = withSpring(1, { damping: 10, stiffness: 160 });
+  }, [celebrating, reduceMotion, sideButtonsEnter]);
+  const sideButtonsStyle = useAnimatedStyle(() => ({
+    opacity: sideButtonsEnter.value,
+    transform: canFitSide
+      ? [{ translateX: (1 - sideButtonsEnter.value) * 20 }]
+      : [{ translateY: (1 - sideButtonsEnter.value) * 12 }],
+  }));
 
   // Маскот: happy → sad → thinking → hint → idle
   const mascotPose: MascotPose = celebrating

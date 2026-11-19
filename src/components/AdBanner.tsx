@@ -3,6 +3,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { APP_THEME } from '../utils/theme';
 import { setBannerVisible } from '../utils/yandex';
+import { useSubscriptionActive } from '../utils/subscription';
 
 type Props = {
   height?: number;
@@ -17,19 +18,22 @@ type Props = {
  * не должна залезать под системную панель.
  *
  * Вне веба компонент не рендерится (на native рекламы пока нет).
+ * При активной подписке «Буквоша+» — тоже (баннер выключается, место не резервируется).
  */
 export default function AdBanner({ height = 56 }: Props) {
   const insets = useSafeAreaInsets();
+  const subscriptionActive = useSubscriptionActive();
+  const show = Platform.OS === 'web' && !subscriptionActive;
 
   useEffect(() => {
-    if (Platform.OS !== 'web') return;
+    if (!show) return;
     void setBannerVisible(true);
     return () => {
       void setBannerVisible(false);
     };
-  }, []);
+  }, [show]);
 
-  if (Platform.OS !== 'web') return null;
+  if (!show) return null;
   return <View style={[styles.container, { height: height + insets.bottom }]} />;
 }
 

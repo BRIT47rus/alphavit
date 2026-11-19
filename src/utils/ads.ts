@@ -1,11 +1,15 @@
 import { Platform } from 'react-native';
+import { reportError } from './errors';
 import { showRewardedVideo as yandexRewarded, showInterstitialVideo as yandexInterstitial, isYandexPlatform } from './yandex';
+import { isSubscriptionActive } from './subscription';
 
 /**
  * Обёртка для показа рекламы.
  *
  * На Яндекс Играх — использует Yandex SDK.
  * На других платформах — заглушка для разработки.
+ * При активной подписке «Буквоша+» реклама не показывается вовсе (страховка:
+ * экраны уже не предлагают видео).
  */
 
 export type AdResult = {
@@ -17,7 +21,20 @@ export type AdResult = {
  * Показывает вознаграждаемую рекламу.
  */
 export async function showRewardedAd(): Promise<AdResult> {
-  if (Platform.OS === 'web' && isYandexPlatform()) {
+  if (isSubscriptionActive()) return { success: false, error: 'subscription' };
+
+  if (Platform.OS !== 'web') {
+    // Mobile Ads SDK ещё не подключён: без показа рекламы награду не выдаём.
+    reportError({
+      message: 'rewarded-not-implemented-on-native',
+      severity: 'warning',
+      code: 'ads-rewarded-native',
+      context: { os: Platform.OS },
+    });
+    return { success: false };
+  }
+
+  if (isYandexPlatform()) {
     const outcome = await yandexRewarded();
     if (outcome === 'rewarded') return { success: true };
     // 'closed' — не досмотрел, 'unavailable' — показа не было: тексты разные.
@@ -38,6 +55,21 @@ export async function showRewardedAd(): Promise<AdResult> {
  * Показывает межстраничную (full-screen) рекламу.
  */
 export async function showInterstitialAd(): Promise<AdResult> {
+  if (isSubscriptionActive()) return { success: false, error: 'subscription' };
+
+  if (Platform.OS !== 'web') {
+    // Mobile Ads SDK ещё не подключён: без показа рекламы «успеха» не возвращаем
+    // (зеркально showRewardedAd, docs/rewarded-native-fix-2026-11-18.md).
+    // До проверки __DEV__ — dev-заглушка на native больше не срабатывает.
+    reportError({
+      message: 'interstitial-not-implemented-on-native',
+      severity: 'warning',
+      code: 'ads-interstitial-native',
+      context: { os: Platform.OS },
+    });
+    return { success: false };
+  }
+
   if (Platform.OS === 'web' && isYandexPlatform()) {
     const shown = await yandexInterstitial();
     return { success: shown, error: shown ? undefined : 'closed' };
@@ -56,8 +88,9 @@ export async function showInterstitialAd(): Promise<AdResult> {
  * Проверяет, доступна ли реклама.
  */
 export async function isRewardedAdAvailable(): Promise<boolean> {
+  if (isSubscriptionActive()) return false;
   if (Platform.OS === 'web') {
     return isYandexPlatform();
   }
-  return true;
+  return false;
 }
