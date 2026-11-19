@@ -37,6 +37,12 @@ export const PAYMENT_CHECK_URL = '/payment/check.php';
 /** Статус платежа после возврата с ЮKassa (оплата и отмена — один return_url). */
 export const PAYMENT_STATUS_URL = '/payment/check_payment.php';
 
+/**
+ * Яндекс Метрика: номер счётчика (восьмизначное число). Пусто (null) → код не
+ * вставляется. Вебвизор не включаем: аудитория — дети 2–7 лет и родители.
+ */
+export const YM_COUNTER_ID = 114364041;
+
 /** TODO: реальные контакты разработчика (появятся — заполнить). */
 export const CONTACT_EMAIL = '';
 export const CONTACT_TELEGRAM = '';

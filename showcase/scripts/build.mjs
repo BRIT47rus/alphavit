@@ -88,11 +88,30 @@ const payBlock = PAY_ENABLED
   : `<button class="btn btn-cta" type="button" disabled aria-disabled="true">Оформить подписку</button>
         <p class="cta-note">Оплата скоро будет доступна.</p>`;
 
+/* Код Яндекс Метрики (асинхронный тег + noscript-пиксель). Вебвизор и карта
+   скроллинга выключены сознательно — см. config.mjs. */
+const metrikaSnippet = (id) => `  <script>
+    (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+    m[i].l=1*new Date();
+    for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+    k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
+    (window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
+    ym(${id}, "init", {clickmap:true, trackLinks:true, accurateTrackBounce:true, webvisor:false});
+  </script>`;
+const metrikaPixel = (id) =>
+  `<noscript><div><img src="https://mc.yandex.ru/watch/${id}" style="position:absolute; left:-9999px;" alt=""></div></noscript>`;
+
 for (const page of PAGES) {
   let html = read(path.join(SRC, 'pages', page.file));
 
   // Класс .js ставим до первого кадра: иначе шапка перестраивается после загрузки (CLS)
   html = html.replace('</head>', `  <script>document.documentElement.classList.add('js')</script>\n</head>`);
+
+  // Яндекс Метрика: код счётчика на каждой странице (без вебвизора)
+  if (cfg.YM_COUNTER_ID) {
+    html = html.replace('</head>', `${metrikaSnippet(cfg.YM_COUNTER_ID)}\n</head>`);
+    html = html.replace('</body>', `  ${metrikaPixel(cfg.YM_COUNTER_ID)}\n</body>`);
+  }
 
   // Рекламная зона-заглушка — только там, где она задана токеном страницы
   html = html.replace('<!--AD_SLOT-->', AD_SLOT);
