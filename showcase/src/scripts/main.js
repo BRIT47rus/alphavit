@@ -161,3 +161,14 @@
   });
   offer();
 })();
+
+/* Цель «Играть» в Метрике: клик по кнопке перехода в игру.
+   Номер счётчика витрины — тот же, что в config.mjs (YM_COUNTER_ID).
+   В Метрике цель с идентификатором play_click нужно создать вручную. */
+(function () {
+  var YM_ID = 114364041;
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('[data-game-link]') : null;
+    if (a && typeof window.ym === 'function') window.ym(YM_ID, 'reachGoal', 'play_click');
+  });
+})();
