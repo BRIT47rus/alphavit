@@ -47,8 +47,9 @@ const PAGES = [
   { file: 'about.html', dist: 'about/index.html', url: '/about/' },
   { file: 'subscription.html', dist: 'subscription/index.html', url: '/subscription/' },
   { file: 'privacy.html', dist: 'privacy/index.html', url: '/privacy/' },
-  { file: 'kak-nauchit-rebenka-bukvam.html', dist: 'kak-nauchit-rebenka-bukvam/index.html', url: '/kak-nauchit-rebenka-bukvam/' },
-  { file: 'nash-opyt.html', dist: 'nash-opyt/index.html', url: '/nash-opyt/' },
+  { file: 'poleznoe/index.html', dist: 'poleznoe/index.html', url: '/poleznoe/' },
+  { file: 'poleznoe/kak-nauchit-rebenka-chitat.html', dist: 'poleznoe/kak-nauchit-rebenka-chitat/index.html', url: '/poleznoe/kak-nauchit-rebenka-chitat/' },
+  { file: 'poleznoe/kak-my-uchili-dochku-chitat.html', dist: 'poleznoe/kak-my-uchili-dochku-chitat/index.html', url: '/poleznoe/kak-my-uchili-dochku-chitat/' },
   { file: 'play-bukvosha.html', dist: 'play/bukvosha/index.html', url: '/play/bukvosha/' },
 ];
 

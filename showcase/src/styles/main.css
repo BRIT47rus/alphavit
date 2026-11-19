@@ -1144,3 +1144,16 @@ a:hover { color: var(--text-primary); }
 }
 .pwa-banner .btn { min-height: 44px; padding: 8px 18px; font-size: 0.95rem; box-shadow: none; }
 .pwa-banner__actions .btn--outline { border-width: 2px; }
+
+/* Хлебные крошки раздела «Полезное» */
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+  margin: 8px 0 12px;
+}
+.crumbs a { color: var(--accent-blue-dark); text-decoration: none; }
+.crumbs a:hover { text-decoration: underline; }
