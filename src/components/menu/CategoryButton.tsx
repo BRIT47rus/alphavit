@@ -111,7 +111,9 @@ export function CategoryButton({
           accessibilityRole="button"
           accessibilityLabel={category.label}
           accessibilityHint={
-            category.gameIds.length > 0
+            category.externalUrl
+              ? 'Откроет сайт «Буквоша»'
+              : category.gameIds.length > 0
               ? `Список игр категории «${category.label}»`
               : 'Посмотри свои достижения и рекорды'
           }
