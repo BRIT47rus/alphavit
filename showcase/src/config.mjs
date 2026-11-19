@@ -4,7 +4,7 @@
  */
 
 /** TODO: реальный домен витрины (RFC-2606-плейсхолдер .example). */
-export const SITE_URL = 'https://bukvosha.ru';
+export const SITE_URL = 'https://bukwosha.ru';
 
 /**
  * TODO: ссылка на игру «Буквоша» в Яндекс Играх (после публикации,
