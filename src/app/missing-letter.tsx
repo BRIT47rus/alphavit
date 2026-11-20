@@ -205,6 +205,9 @@ export default function MissingLetterScreen() {
   // раз за сессию экрана» — поворот по умолчанию, повтор при возврате
   // с других экранов — отдельное решение владельца.
   const firstEntryDoneRef = useRef(false);
+  // Экран открыт (useFocusEffect). Монтирование prefetch-ом фокуса не даёт:
+  // фраза первого входа не должна звучать из скрытого экрана.
+  const screenFocusedRef = useRef(false);
 
   // ─── Тап по карточке-картинке → слово (запрос владельца 2026-11-13) ───
   // PanResponder создаётся один раз, поэтому обработчик тапа и состояние
@@ -412,6 +415,7 @@ export default function MissingLetterScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      screenFocusedRef.current = true;
       preloadForRoute('missing-letter');
       refreshSoundSettings();
       // Счётчики шапки удалены (волна 2026-11-16) — UI больше не показывает;
@@ -419,6 +423,7 @@ export default function MissingLetterScreen() {
       // в handleOptionTap). Чтения звёзд/рекорда удалены вместе с UI.
 
       return () => {
+        screenFocusedRef.current = false;
         pendingTimeoutsRef.current.forEach(clearTimeout);
         pendingTimeoutsRef.current = [];
         clearReactionTimers();
@@ -665,7 +670,7 @@ export default function MissingLetterScreen() {
     // первом входе в игру и по 💡. При смене пузла — тишина. Флаг ставится
     // синхронно в теле эффекта (до schedule): повторный проход эффекта
     // (StrictMode/быстрая смена пузла) не увидит false по второму разу.
-    const isFirstEntry = !firstEntryDoneRef.current;
+    const isFirstEntry = !firstEntryDoneRef.current && screenFocusedRef.current;
     if (isFirstEntry) firstEntryDoneRef.current = true;
     // ТTS-слово-награда (слово без mp3 — сейчас САМОЛЁТ) при rate 0.8
     // доигрывает за переход 2400: глушим сразу при смене пузла, чтобы она

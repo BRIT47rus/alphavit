@@ -41,6 +41,11 @@ const ALLOW: Record<string, { count: number; reason: string }> = {
     reason:
       'эффект chaseTick (~2508) только записывает ref-callback; вызывается из setInterval (~2501), который гейтится focused. Остальные эффекты с playActionSound (~2348, ~2381) имеют if (!focused) return.',
   },
+  '_layout.tsx::showKidAlert': {
+    count: 1,
+    reason:
+      'Вызов в ветке эффекта boot только после возврата с оплаты (?ref=…) — это реальный переход пользователя, а не prefetch-монтирование. Алерт без голосовых записей.',
+  },
 };
 
 /** Тело вызова useEffect(...) — от открывающей скобки до парной закрывающей. */
@@ -109,6 +114,12 @@ describe('экраны: запуск молча на монтировании (u
   it.each(files)('%s: прямой голос в useEffect имеет гейт hasUserGesture()', (file) => {
     const src = fs.readFileSync(path.join(APP_DIR, file), 'utf8');
     expect(findViolations(file, src)).toEqual([]);
+  });
+
+  it('missing-letter: фраза первого входа требует открытого экрана (фантомный голос после prefetch)', () => {
+    const src = fs.readFileSync(path.join(APP_DIR, 'missing-letter.tsx'), 'utf8');
+    expect(src).toMatch(/const isFirstEntry = !firstEntryDoneRef\.current && screenFocusedRef\.current;/);
+    expect(src).toMatch(/useFocusEffect\(\s*useCallback\(\(\) => \{\s*screenFocusedRef\.current = true;/);
   });
 
   it('сам сканер находит голос в эффекте без гейта (проверка проверки)', () => {
