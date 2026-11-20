@@ -4,4 +4,4 @@ Disallow: /parents
 Disallow: /parent-zone
 Disallow: /trophies
 
-Sitemap: https://<домен>/sitemap.xml
+Sitemap: https://game.bukwosha.ru/sitemap.xml

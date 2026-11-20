@@ -143,15 +143,15 @@ export default function Root({ children }: PropsWithChildren) {
           content="азбука, алфавит, буквы, чтение, дети, обучение чтению, игры для детей, детская игра"
         />
 
-        {/* Open Graph / Twitter Card: заменить <домен> на реальный домен перед публикацией */}
+        {/* Open Graph / Twitter Card: заменить game.bukwosha.ru на реальный домен перед публикацией */}
         <meta property="og:title" content="Буквоша — от буквы к слову, играя" />
         <meta
           property="og:description"
           content="Буквоша — детская игра для обучения чтению: 12 мини-игр, буквы, слоги, слова и предложения. Для детей 2–7 лет."
         />
         <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://<домен>/" />
-        <meta property="og:image" content="https://<домен>/main-logo.png" />
+        <meta property="og:url" content="https://game.bukwosha.ru/" />
+        <meta property="og:image" content="https://game.bukwosha.ru/main-logo.png" />
         <meta property="og:locale" content="ru_RU" />
 
         <meta name="twitter:card" content="summary_large_image" />
@@ -160,14 +160,14 @@ export default function Root({ children }: PropsWithChildren) {
           name="twitter:description"
           content="Буквоша — детская игра для обучения чтению: 12 мини-игр, буквы, слоги, слова и предложения. Для детей 2–7 лет."
         />
-        <meta name="twitter:image" content="https://<домен>/main-logo.png" />
+        <meta name="twitter:image" content="https://game.bukwosha.ru/main-logo.png" />
 
-        <link rel="canonical" href="https://<домен>/" />
+        <link rel="canonical" href="https://game.bukwosha.ru/" />
         {/* Игра не для поиска: текста мало, в выдаче её должна заменять витрина bukwosha.ru */}
         <meta name="robots" content="noindex, follow" />
 
         {/* JSON-LD: SoftwareApplication + PeopleAudience (2–7 лет).
-            Заменить <домен> на реальный домен перед публикацией. */}
+            Заменить game.bukwosha.ru на реальный домен перед публикацией. */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -193,8 +193,8 @@ export default function Root({ children }: PropsWithChildren) {
                 suggestedMinAge: 2,
                 suggestedMaxAge: 7,
               },
-              image: 'https://<домен>/main-logo.png',
-              url: 'https://<домен>/',
+              image: 'https://game.bukwosha.ru/main-logo.png',
+              url: 'https://game.bukwosha.ru/',
             }),
           }}
         />
