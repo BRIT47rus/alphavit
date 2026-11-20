@@ -1,5 +1,5 @@
 {
-  "built": "2026-11-20T07:41:30.926Z",
+  "built": "2026-11-20T16:57:25.170Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -147,6 +147,39 @@
       "noPlaceholder": true
     },
     "/poleznoe/chtenie-po-slogam-ne-poluchaetsya/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/multiki-i-rech-rebenka/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/chek-list-k-shkole/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/rebenok-ne-hochet-uchit-bukvy/": {
       "title": true,
       "description": true,
       "canonical": true,
@@ -360,7 +393,7 @@
   "subscriptionJsGzipKB": 2.86,
   "swGzipKB": 1.41,
   "pwa": {
-    "build": "19b20d7b"
+    "build": "b7ce3e1b"
   },
   "errors": [],
   "warnings": []

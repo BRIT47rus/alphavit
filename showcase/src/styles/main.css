@@ -602,6 +602,25 @@ a:hover { color: var(--text-primary); }
   margin: 10px 0 0;
 }
 
+/* ─── Статьи «Полезного»: иллюстрация и врезка ─── */
+.article-figure { margin: var(--space-md) 0; }
+.article-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+.article-figure figcaption { margin-top: var(--space-sm); font-size: 0.95rem; opacity: 0.85; }
+.article-figure--portrait img { max-width: 360px; margin: 0 auto; }
+.tip-box {
+  margin: var(--space-md) 0;
+  padding: var(--space-md);
+  border-left: 5px solid var(--accent-yellow);
+  border-radius: var(--radius-md);
+  background: rgba(255, 213, 79, 0.18);
+}
+
 /* ─── Шаги «Как играть» ─── */
 .steps { counter-reset: step; padding-left: 0; list-style: none; margin: 0.5em 0; }
 .steps li {

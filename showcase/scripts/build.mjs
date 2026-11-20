@@ -55,6 +55,9 @@ const PAGES = [
   { file: 'poleznoe/zvuki-ili-nazvaniya-bukv.html', dist: 'poleznoe/zvuki-ili-nazvaniya-bukv/index.html', url: '/poleznoe/zvuki-ili-nazvaniya-bukv/' },
   { file: 'poleznoe/s-kakih-bukv-nachinat.html', dist: 'poleznoe/s-kakih-bukv-nachinat/index.html', url: '/poleznoe/s-kakih-bukv-nachinat/' },
   { file: 'poleznoe/chtenie-po-slogam-ne-poluchaetsya.html', dist: 'poleznoe/chtenie-po-slogam-ne-poluchaetsya/index.html', url: '/poleznoe/chtenie-po-slogam-ne-poluchaetsya/' },
+  { file: 'poleznoe/multiki-i-rech-rebenka.html', dist: 'poleznoe/multiki-i-rech-rebenka/index.html', url: '/poleznoe/multiki-i-rech-rebenka/' },
+  { file: 'poleznoe/chek-list-k-shkole.html', dist: 'poleznoe/chek-list-k-shkole/index.html', url: '/poleznoe/chek-list-k-shkole/' },
+  { file: 'poleznoe/rebenok-ne-hochet-uchit-bukvy.html', dist: 'poleznoe/rebenok-ne-hochet-uchit-bukvy/index.html', url: '/poleznoe/rebenok-ne-hochet-uchit-bukvy/' },
   { file: 'oferta.html', dist: 'oferta/index.html', url: '/oferta/' },
   { file: 'vozvrat.html', dist: 'vozvrat/index.html', url: '/vozvrat/' },
   { file: 'alfavit-online.html', dist: 'alfavit-online/index.html', url: '/alfavit-online/' },
@@ -342,6 +345,9 @@ const AD_PAGES = [
   '/poleznoe/zvuki-ili-nazvaniya-bukv/',
   '/poleznoe/s-kakih-bukv-nachinat/',
   '/poleznoe/chtenie-po-slogam-ne-poluchaetsya/',
+  '/poleznoe/multiki-i-rech-rebenka/',
+  '/poleznoe/chek-list-k-shkole/',
+  '/poleznoe/rebenok-ne-hochet-uchit-bukvy/',
 ];
 for (const page of PAGES) {
   const n = (read(path.join(DIST, page.dist)).match(/class="ad-slot"/g) || []).length;
