@@ -1,5 +1,5 @@
 {
-  "built": "2026-11-19T18:25:18.782Z",
+  "built": "2026-11-20T07:41:30.926Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -113,6 +113,50 @@
       "h1Count": 1,
       "noPlaceholder": true
     },
+    "/poleznoe/kubiki-zayceva-doma/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/zvuki-ili-nazvaniya-bukv/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/s-kakih-bukv-nachinat/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/chtenie-po-slogam-ne-poluchaetsya/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
     "/oferta/": {
       "title": true,
       "description": true,
@@ -134,16 +178,190 @@
       "langRu": true,
       "h1Count": 1,
       "noPlaceholder": true
+    },
+    "/alfavit-online/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/kubiki-zayceva/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/uchimsya-chitat-po-slogam/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/igry/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/igry/shariki/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/igry/tri-v-ryad/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/igry/najdi-bukvu/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/igry/sobiraem-slova/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/igry/sobiraem-predlozheniya/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/igry/bukva-poteryalas/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/igry/memory/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/igry/risovalka/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/igry/zmeyka/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/igry/mozaika/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/igry/najdi-i-pokazhi/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/igry/narisuy-bukvu/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
     }
   },
   "jsGzipKB": 2.92,
-  "subscriptionJsGzipKB": 2.85,
+  "subscriptionJsGzipKB": 2.86,
   "swGzipKB": 1.41,
   "pwa": {
-    "build": "e5121cd2"
+    "build": "19b20d7b"
   },
   "errors": [],
-  "warnings": [
-    "/oferta/: description 185 симв. (ожидание 140–160)"
-  ]
+  "warnings": []
 }
