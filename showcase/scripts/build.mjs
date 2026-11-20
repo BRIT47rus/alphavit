@@ -51,6 +51,10 @@ const PAGES = [
   { file: 'poleznoe/kak-nauchit-rebenka-chitat.html', dist: 'poleznoe/kak-nauchit-rebenka-chitat/index.html', url: '/poleznoe/kak-nauchit-rebenka-chitat/' },
   { file: 'poleznoe/kak-my-uchili-dochku-chitat.html', dist: 'poleznoe/kak-my-uchili-dochku-chitat/index.html', url: '/poleznoe/kak-my-uchili-dochku-chitat/' },
   { file: 'poleznoe/stihi-dlya-bukv.html', dist: 'poleznoe/stihi-dlya-bukv/index.html', url: '/poleznoe/stihi-dlya-bukv/' },
+  { file: 'poleznoe/kubiki-zayceva-doma.html', dist: 'poleznoe/kubiki-zayceva-doma/index.html', url: '/poleznoe/kubiki-zayceva-doma/' },
+  { file: 'poleznoe/zvuki-ili-nazvaniya-bukv.html', dist: 'poleznoe/zvuki-ili-nazvaniya-bukv/index.html', url: '/poleznoe/zvuki-ili-nazvaniya-bukv/' },
+  { file: 'poleznoe/s-kakih-bukv-nachinat.html', dist: 'poleznoe/s-kakih-bukv-nachinat/index.html', url: '/poleznoe/s-kakih-bukv-nachinat/' },
+  { file: 'poleznoe/chtenie-po-slogam-ne-poluchaetsya.html', dist: 'poleznoe/chtenie-po-slogam-ne-poluchaetsya/index.html', url: '/poleznoe/chtenie-po-slogam-ne-poluchaetsya/' },
   { file: 'oferta.html', dist: 'oferta/index.html', url: '/oferta/' },
   { file: 'vozvrat.html', dist: 'vozvrat/index.html', url: '/vozvrat/' },
   { file: 'alfavit-online.html', dist: 'alfavit-online/index.html', url: '/alfavit-online/' },
@@ -334,6 +338,10 @@ const AD_PAGES = [
   '/poleznoe/stihi-dlya-bukv/',
   '/poleznoe/kak-nauchit-rebenka-chitat/',
   '/poleznoe/kak-my-uchili-dochku-chitat/',
+  '/poleznoe/kubiki-zayceva-doma/',
+  '/poleznoe/zvuki-ili-nazvaniya-bukv/',
+  '/poleznoe/s-kakih-bukv-nachinat/',
+  '/poleznoe/chtenie-po-slogam-ne-poluchaetsya/',
 ];
 for (const page of PAGES) {
   const n = (read(path.join(DIST, page.dist)).match(/class="ad-slot"/g) || []).length;
