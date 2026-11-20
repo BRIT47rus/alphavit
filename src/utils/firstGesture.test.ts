@@ -69,6 +69,31 @@ describe('firstGesture: гейт по маршруту', () => {
     expect(mod.hasAnyGesture()).toBe(true);
   });
 
+  it('меню (/): тап по категории не открывает звук игровых экранов, греемых prefetch-ом', () => {
+    const { mod, tap } = loadWithWindow();
+    mod.markRouteChanged('/');
+    tap(); // ребёнок тапнул по категории в меню
+    expect(mod.hasAnyGesture()).toBe(true);
+    expect(mod.hasUserGesture()).toBe(false);
+  });
+
+  it('меню (/): голос «Нажми сюда» идёт после первого тапа, но не от prefetch-монтажа', () => {
+    const { mod, tap } = loadWithWindow();
+    mod.markRouteChanged('/');
+    expect(mod.hasMenuGesture()).toBe(false);
+    tap();
+    expect(mod.hasMenuGesture()).toBe(true);
+  });
+
+  it('вход в игру по тапу из меню открывает её звук сразу', () => {
+    const { mod, tap } = loadWithWindow();
+    mod.markRouteChanged('/');
+    tap();
+    now += 1500;
+    mod.markRouteChanged('/game');
+    expect(mod.hasUserGesture()).toBe(true);
+  });
+
   it('жест на экране открывает звук только на нём самом (после смены маршрута)', () => {
     const { mod, tap } = loadWithWindow();
     mod.markRouteChanged();

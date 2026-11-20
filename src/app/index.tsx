@@ -32,7 +32,7 @@ import { checkSubscription, useSubscriptionActive } from '../utils/subscription'
 import { playActionSound, stopActionSound } from '../utils/sounds';
 import { getActionAudioDuration } from '../utils/actionAudio';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { hasAnyGesture, hasUserGesture } from '../utils/firstGesture';
+import { hasAnyGesture, hasMenuGesture } from '../utils/firstGesture';
 import { useResponsive, isPhoneRole } from '../utils/responsive';
 import { pickColumns } from '../utils/gameGrid';
 import { addStars, getStars, updateStreak, getBestScores, BestScores } from '../utils/storage';
@@ -437,7 +437,7 @@ export default function HomeScreen() {
     schedule(() => setMenuHint(null), 5200); // скрыть через 5 с
     // Голос «Нажми сюда» — только если ребёнок уже с приложением играл:
     // первый запуск остаётся молчаливым (правило «запуск — молча»)
-    if (hasUserGesture()) {
+    if (hasMenuGesture()) {
       void playActionSound('nazhmisyuda').then((played) => {
         if (!played) reportMissingVoice('action', 'nazhmisyuda');
       });

@@ -24,6 +24,13 @@ let lastGestureAt = 0;
 let routeGesture = false;
 /** Маршрут открыт тапом: переход по кнопке/карточке, жест был незадолго до смены. */
 let routeArmed = false;
+/** Путь текущего маршрута: меню («/») греет игровые экраны prefetch-ом — их звук закрыт. */
+let currentPath: string | null = null;
+const MENU_PATH = '/';
+
+function hasDomGestures(): boolean {
+  return typeof window !== 'undefined' && typeof window.addEventListener === 'function';
+}
 
 /** Окно между тапом и сменой маршрута: переход из меню ждёт голос до 1.5 с + фейд. */
 const NAV_TAP_WINDOW_MS = 4000;
@@ -42,7 +49,8 @@ function markGesture(): void {
  * - переход, открытый тапом (жест ≤ 4 с назад), — экран может говорить сразу;
  * - иначе экран молчит, пока ребёнок не тапнул на самом этом маршруте.
  */
-export function markRouteChanged(): void {
+export function markRouteChanged(pathname?: string): void {
+  currentPath = pathname ?? null;
   routeArmed = lastGestureAt > 0 && Date.now() - lastGestureAt <= NAV_TAP_WINDOW_MS;
   routeGesture = false;
 }
@@ -52,10 +60,19 @@ export function hasAnyGesture(): boolean {
   return firstGestureAt > 0;
 }
 
+/**
+ * Звук самого меню («Нажми сюда»): разрешён после первого тапа в приложении.
+ * Не путать с hasUserGesture: тот на меню всегда закрыт (см. ниже).
+ */
+export function hasMenuGesture(): boolean {
+  if (!hasDomGestures()) return true;
+  return firstGestureAt > 0;
+}
+
 // Слушатели ставятся при первом import модуля (раньше любых эффектов экранов).
 // window есть не всегда: на native его нет, а в jest-окружении он подменён
 // без DOM-методов — потому дополнительная проверка на addEventListener.
-if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+if (hasDomGestures()) {
   window.addEventListener('pointerdown', markGesture, { passive: true });
   window.addEventListener('touchstart', markGesture, { passive: true });
   window.addEventListener('keydown', markGesture);
@@ -70,7 +87,10 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
  * только через навигацию (по тапу) — гейт всегда открыт.
  */
 export function hasUserGesture(): boolean {
+  // Меню: здесь греются игровые экраны (prefetch монтирует их без жеста на
+  // своём маршруте). Тап в меню или вход в категорию не должен открывать их звук.
+  if (currentPath === MENU_PATH) return false;
   // window без DOM-методов (jest) — как native: гейт открыт.
-  if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return true;
+  if (!hasDomGestures()) return true;
   return routeArmed || routeGesture;
 }

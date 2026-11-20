@@ -225,7 +225,7 @@ export default function RootLayout() {
     const route = pathname.split('/')[1] ?? '';
     setGameplayScreen(GAMEPLAY_ROUTES.has(route));
     // Гейт звука — по маршруту (utils/firstGesture.ts): смена пути = новый экран
-    markRouteChanged();
+    markRouteChanged(pathname);
   }, [pathname]);
 
   // Гейт маршрута (блокирующая загрузка игры, 2026-11-09): вошли в игру —
