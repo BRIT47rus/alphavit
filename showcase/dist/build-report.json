@@ -1,5 +1,5 @@
 {
-  "built": "2026-11-21T08:52:01.644Z",
+  "built": "2026-11-21T08:54:49.442Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -585,13 +585,35 @@
       "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
+    },
+    "/en/about/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/en/bukvosha/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
     }
   },
   "jsGzipKB": 2.96,
   "subscriptionJsGzipKB": 2.86,
   "swGzipKB": 1.41,
   "pwa": {
-    "build": "8558a9e8"
+    "build": "3742f88d"
   },
   "errors": [],
   "warnings": []

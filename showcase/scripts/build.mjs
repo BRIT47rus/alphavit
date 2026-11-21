@@ -86,7 +86,11 @@ PAGES.push(...SKAZKI_PAGES.map((p) => ({ url: p.url, dist: p.dist, html: p.html 
 
 /* Английская версия: /en/ зеркалит RU-страницы. Переключатель ведёт на английский вариант страницы
    (если есть) или на /en/. Пока переведена только главная — остальные страницы остаются на русском. */
-const EN_PAGES = [{ file: 'en/index.html', dist: 'en/index.html', url: '/en/', lang: 'en', ru: '/' }];
+const EN_PAGES = [
+  { file: 'en/index.html', dist: 'en/index.html', url: '/en/', lang: 'en', ru: '/' },
+  { file: 'en/about.html', dist: 'en/about/index.html', url: '/en/about/', lang: 'en', ru: '/about/' },
+  { file: 'en/bukvosha.html', dist: 'en/bukvosha/index.html', url: '/en/bukvosha/', lang: 'en', ru: '/bukvosha/' },
+];
 PAGES.push(...EN_PAGES);
 
 const HEADER = read(path.join(SRC, 'partials', 'header.html'));
@@ -386,6 +390,7 @@ const AD_PAGES = [
   '/poleznoe/rebenok-ne-hochet-uchit-bukvy/',
   ...SKAZKI_PAGES.map((p) => p.url),
   '/en/',
+  '/en/bukvosha/',
 ];
 for (const page of PAGES) {
   const n = (read(path.join(DIST, page.dist)).match(/class="ad-slot"/g) || []).length;
