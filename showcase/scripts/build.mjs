@@ -82,7 +82,7 @@ const PAGES = [
 
 /* Раздел «Сказки»: страницы генерируются из src/data/skazki.mjs; с главной и из шапки не ссылаются. */
 const SKAZKI_PAGES = skazkiPages(URL_PLACEHOLDER);
-PAGES.push(...SKAZKI_PAGES.map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+PAGES.push(...SKAZKI_PAGES.filter((p) => p.lang !== 'en').map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 
 /* Английская версия: /en/ зеркалит RU-страницы. Переключатель ведёт на английский вариант страницы
    (если есть) или на /en/. Пока переведена только главная — остальные страницы остаются на русском. */
@@ -91,6 +91,7 @@ const EN_PAGES = [
   { file: 'en/about.html', dist: 'en/about/index.html', url: '/en/about/', lang: 'en', ru: '/about/' },
   { file: 'en/bukvosha.html', dist: 'en/bukvosha/index.html', url: '/en/bukvosha/', lang: 'en', ru: '/bukvosha/' },
   { file: 'en/cifry.html', dist: 'en/cifry/index.html', url: '/en/cifry/', lang: 'en', ru: '/cifry/' },
+  ...SKAZKI_PAGES.filter((p) => p.lang === 'en').map((p) => ({ url: p.url, dist: p.dist, html: p.html, lang: 'en', ru: p.ru })),
 ];
 PAGES.push(...EN_PAGES);
 

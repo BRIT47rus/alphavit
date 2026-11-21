@@ -1,14 +1,58 @@
-/* Генератор раздела «Сказки»: страницы собираются из src/data/skazki.mjs при сборке.
+/* Генератор раздела «Сказки» (RU и EN): страницы собираются из src/data/skazki.mjs и skazki.en.mjs при сборке.
    Раздел не ссылается с главной и из шапки — только через поиск (sitemap). */
 import { SKAZKI_SECTIONS } from '../src/data/skazki.mjs';
+import { SKAZKI_EN } from '../src/data/skazki.en.mjs';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /* Ночная тема: с 21:00 до 08:00 по местному времени читателя. Класс на <html> ставится до первого кадра. */
 const NIGHT_SCRIPT = `<script>(function(){var h=new Date().getHours();if(h>=21||h<8){document.documentElement.classList.add('theme-night');}})();</script>`;
 
-const head = ({ site, url, title, description, keywords, ogType, jsonld }) => `<!DOCTYPE html>
-<html lang="ru">
+const LABELS = {
+  ru: {
+    lang: 'ru', locale: 'ru_RU', home: '/', base: '/skazki/', siteName: 'Буквоша',
+    crumbsNav: 'Навигация по разделу', homeName: 'Главная', sectionName: 'Сказки',
+    indexTitle: 'Сказки для детей: народные и классика русских писателей',
+    indexDescription: 'Сказки для детей 2–7 лет: русские и мировые народные сказки, сказки Пушкина и Толстого. Полные тексты для чтения вслух онлайн.',
+    indexKeywords: 'сказки для детей, народные сказки, русские сказки, сказки Пушкина, сказки Толстого, читать сказки детям, сказки онлайн',
+    indexH1: 'Сказки для детей',
+    indexLead: 'Сказки, которые можно читать вслух: короткие народные, большие классические и первые тексты для самостоятельного чтения. Выберите раздел.',
+    indexOpen: 'Открыть раздел', rightsH: 'Откуда тексты',
+    rightsBody: 'Народные сказки — авторские пересказы сайта «Буквоша». Классические тексты — произведения, перешедшие в общественное достояние (авторы умерли более 70 лет назад). Тексты из Викитеки публикуются с сохранением условий лицензии CC BY-SA и ссылкой на источник.',
+    sectionTitleSuffix: ': сказки для детей — Буквоша',
+    readTale: 'Читать сказку', originBy: '',
+    taleTextH: 'Текст сказки', otherTales: 'Другие сказки раздела', allTales: 'Все сказки раздела',
+    playH: 'Поиграть после чтения', playBody: 'Сказка закрепляется в игре: собирайте слова и слоги, находите буквы, проговаривайте их вслух.',
+    playCta: 'Попробовать в «Буквоше» бесплатно →', playLink: '/bukvosha/',
+    seeAlso: 'Смотрите также', taleTitleSuffix: 'Буквоша',
+    folkOrigin: 'народная сказка', classicSuffix: 'Буквоша',
+    ogTypeArticle: 'article',
+    crumbOriginSuffix: '',
+  },
+  en: {
+    lang: 'en', locale: 'en_US', home: '/en/', base: '/en/skazki/', siteName: 'Bukwosha',
+    crumbsNav: 'Section navigation', homeName: 'Home', sectionName: 'Tales',
+    indexTitle: 'Tales for kids: folk tales and classics by Russian writers',
+    indexDescription: 'Tales for kids aged 2–7: Russian and world folk tales, plus tales by Pushkin and Tolstoy. Full texts to read aloud online, free to use.',
+    indexKeywords: 'tales for kids, folk tales, Russian folk tales, Pushkin tales, Tolstoy tales, read tales to kids, online tales',
+    indexH1: 'Tales for kids',
+    indexLead: 'Tales to read aloud: short folk tales, classic stories and first texts for independent reading. Choose a section.',
+    indexOpen: 'Open the section', rightsH: 'Where the texts come from',
+    rightsBody: 'The folk tales are Bukwosha retellings. The classic texts are works in the public domain (their authors died more than 70 years ago). The English translations of the classics are published under CC BY-SA, with a link to the source.',
+    sectionTitleSuffix: ': tales for kids — Bukwosha',
+    readTale: 'Read the tale', originBy: '',
+    taleTextH: 'The text of the tale', otherTales: 'Other tales in this section', allTales: 'All tales in this section',
+    playH: 'Play after reading', playBody: 'Make the tale stick with a game: build words and syllables, find letters, and say them aloud.',
+    playCta: 'Try Bukwosha for free →', playLink: '/en/bukvosha/',
+    seeAlso: 'See also', taleTitleSuffix: 'Bukwosha',
+    folkOrigin: 'Russian folk tale', classicSuffix: 'Bukwosha',
+    ogTypeArticle: 'article',
+    crumbOriginSuffix: '',
+  },
+};
+
+const head = ({ L, site, url, title, description, keywords, ogType, jsonld }) => `<!DOCTYPE html>
+<html lang="${L.lang}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,6 +62,7 @@ const head = ({ site, url, title, description, keywords, ogType, jsonld }) => `<
   <meta name="keywords" content="${esc(keywords)}">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <link rel="canonical" href="${site}${url}">
+  <!--HREFLANG-->
   <meta name="theme-color" content="#a8d8ff">
 
   <meta property="og:title" content="${esc(title)}">
@@ -27,8 +72,8 @@ const head = ({ site, url, title, description, keywords, ogType, jsonld }) => `<
   <meta property="og:image" content="${site}/img/og-cover.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:locale" content="ru_RU">
-  <meta property="og:site_name" content="Буквоша">
+  <meta property="og:locale" content="${L.locale}">
+  <meta property="og:site_name" content="${L.siteName}">
 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${esc(title)}">
@@ -43,8 +88,8 @@ const head = ({ site, url, title, description, keywords, ogType, jsonld }) => `<
 ${jsonld.map((o) => `  <script type="application/ld+json">\n  ${JSON.stringify(o, null, 2).split('\n').join('\n  ')}\n  </script>`).join('\n')}
 </head>`;
 
-const crumbsHtml = (items) =>
-  `<nav class="crumbs" aria-label="Навигация по разделу">` +
+const crumbsHtml = (L, items) =>
+  `<nav class="crumbs" aria-label="${L.crumbsNav}">` +
   items.map((it, i) => (i === items.length - 1 ? `<span>${esc(it.name)}</span>` : `<a href="${it.url}">${esc(it.name)}</a><span aria-hidden="true">›</span>`)).join('') +
   `</nav>`;
 
@@ -54,11 +99,7 @@ const breadcrumbLd = (site, items) => ({
   itemListElement: items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.name, item: site + it.url })),
 });
 
-const trail = (sec) => ({ name: sec.title, url: `/skazki/${sec.slug}/` });
-const HOME = { name: 'Главная', url: '/' };
-const SKAZKI = { name: 'Сказки', url: '/skazki/' };
-
-const body = (inner) => `<body>
+const bodyHtml = (inner) => `<body>
   <!--HEADER-->
 
   <main id="main">
@@ -81,136 +122,171 @@ const tellText = (tale) =>
     .map((p) => (typeof p === 'string' ? `<p>${esc(p)}</p>` : `<p class="verse">${p.text.split('\n').map(esc).join('<br>')}</p>`))
     .join('\n          ');
 
+/* Раздел: RU-оригинал и EN-вариант, объединённые по slug главы/сказки RU. */
+const sectionsFor = (lang) => {
+  if (lang === 'ru') {
+    return SKAZKI_SECTIONS.map((sec) => ({ ...sec, ruSlug: sec.slug, tales: sec.tales.map((t) => ({ ...t, ruSlug: t.slug })) }));
+  }
+  return SKAZKI_SECTIONS.map((sec) => {
+    const en = SKAZKI_EN[sec.slug];
+    return {
+      ...sec,
+      ...en,
+      slug: en.slug,
+      ruSlug: sec.slug,
+      tales: sec.tales.map((t) => ({ ...t, ...en.tales[t.slug], ruSlug: t.slug })),
+    };
+  });
+};
+
 export function skazkiPages(site) {
   const pages = [];
-  const allTales = SKAZKI_SECTIONS.flatMap((sec) => sec.tales.map((t) => ({ sec, t })));
 
-  /* Главная раздела /skazki/ */
-  {
-    const url = '/skazki/';
-    const title = 'Сказки для детей: народные и классика русских писателей';
-    const description = 'Сказки для детей 2–7 лет: русские и мировые народные сказки, сказки Пушкина и Толстого. Полные тексты для чтения вслух онлайн.';
-    const keywords = 'сказки для детей, народные сказки, русские сказки, сказки Пушкина, сказки Толстого, читать сказки детям, сказки онлайн';
-    const items = [HOME, SKAZKI];
-    const cards = SKAZKI_SECTIONS.map((sec) => `      <section class="section-card accent-edge--blue" aria-labelledby="s-${sec.slug}">
-        <h2 id="s-${sec.slug}"><a href="/skazki/${sec.slug}/">${esc(sec.h1)}</a></h2>
+  for (const lang of ['ru', 'en']) {
+    const L = LABELS[lang];
+    const isEn = lang === 'en';
+    const sections = sectionsFor(lang);
+    const ruSections = SKAZKI_SECTIONS;
+    const base = L.base;
+    const homeItem = { name: L.homeName, url: L.home };
+    const sectionItem = { name: L.sectionName, url: base };
+
+    /* Главная раздела */
+    {
+      const url = base;
+      const items = [homeItem, sectionItem];
+      const cards = sections.map((sec) => `      <section class="section-card accent-edge--blue" aria-labelledby="s-${sec.slug}">
+        <h2 id="s-${sec.slug}"><a href="${base}${sec.slug}/">${esc(sec.h1)}</a></h2>
         <p>${esc(sec.lead)}</p>
-        <p><a class="btn btn--outline" href="/skazki/${sec.slug}/">Открыть раздел</a></p>
+        <p><a class="btn btn--outline" href="${base}${sec.slug}/">${L.indexOpen}</a></p>
       </section>`).join('\n');
-    const inner = `      ${crumbsHtml(items)}
+      const inner = `      ${crumbsHtml(L, items)}
       <div class="page-panel hero-panel">
-        <h1>Сказки для детей</h1>
-        <p class="lead">Сказки, которые можно читать вслух: короткие народные, большие классические и первые тексты для самостоятельного чтения. Выберите раздел.</p>
+        <h1>${L.indexH1}</h1>
+        <p class="lead">${esc(L.indexLead)}</p>
       </div>
 
 ${cards}
 
       <section class="section-card" aria-labelledby="rights">
-        <h2 id="rights">Откуда тексты</h2>
-        <p>Народные сказки — авторские пересказы сайта «Буквоша». Классические тексты — произведения, перешедшие в общественное достояние (авторы умерли более 70 лет назад). Тексты из Викитеки публикуются с сохранением условий лицензии CC BY-SA и ссылкой на источник.</p>
+        <h2 id="rights">${L.rightsH}</h2>
+        <p>${esc(L.rightsBody)}</p>
       </section>`;
-    pages.push({
-      url, dist: 'skazki/index.html',
-      html: head({
-        site, url, title, description, keywords, ogType: 'website',
-        jsonld: [
-          { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, description, url: site + url, inLanguage: 'ru' },
-          breadcrumbLd(site, items),
-        ],
-      }) + '\n<body>' + body(inner).slice('<body>'.length),
-    });
-  }
+      pages.push({
+        url, dist: `${url.slice(1)}index.html`, lang, ru: isEn ? '/skazki/' : undefined,
+        html: head({
+          L, site, url, title: L.indexTitle, description: L.indexDescription, keywords: L.indexKeywords, ogType: 'website',
+          jsonld: [
+            { '@context': 'https://schema.org', '@type': 'CollectionPage', name: L.indexTitle, description: L.indexDescription, url: site + url, inLanguage: L.lang },
+            breadcrumbLd(site, items),
+          ],
+        }) + '\n' + bodyHtml(inner),
+      });
+    }
 
-  for (const sec of SKAZKI_SECTIONS) {
-    const url = `/skazki/${sec.slug}/`;
-    const items = [HOME, SKAZKI, trail(sec)];
-    const list = sec.tales.map((t) => `      <article class="section-card accent-edge--purple">
-        <h2><a href="${url}${t.slug}/">${esc(t.title)}</a></h2>
+    /* Подразделы */
+    for (const sec of sections) {
+      const url = `${base}${sec.slug}/`;
+      const ruSec = ruSections.find((s) => s.slug === sec.ruSlug);
+      const items = [homeItem, sectionItem, { name: sec.title, url }];
+      const list = sec.tales.map((t) => `      <article class="section-card accent-edge--purple">
+        <h2><a href="${url}${t.ruSlug}/">${esc(t.title)}</a></h2>
         <p>${esc(t.description)}</p>
         <p class="subscribe__note">${esc(t.origin)}</p>
-        <p><a class="btn btn--outline" href="${url}${t.slug}/">Читать сказку</a></p>
+        <p><a class="btn btn--outline" href="${url}${t.ruSlug}/">${L.readTale}</a></p>
       </article>`).join('\n');
-    const inner = `      ${crumbsHtml(items)}
+      const inner = `      ${crumbsHtml(L, items)}
       <div class="page-panel hero-panel">
         <h1>${esc(sec.h1)}</h1>
         <p class="lead">${esc(sec.lead)}</p>
       </div>
 
 ${list}`;
-    pages.push({
-      url, dist: `skazki/${sec.slug}/index.html`,
-      html: head({
-        site, url, title: `${sec.title}: сказки для детей — Буквоша`, description: sec.description, keywords: sec.keywords, ogType: 'website',
-        jsonld: [
-          {
-            '@context': 'https://schema.org', '@type': 'CollectionPage', name: sec.h1, description: sec.description, url: site + url, inLanguage: 'ru',
-            mainEntity: { '@type': 'ItemList', itemListElement: sec.tales.map((t, i) => ({ '@type': 'ListItem', position: i + 1, url: site + url + t.slug + '/', name: t.title })) },
-          },
-          breadcrumbLd(site, items),
-        ],
-      }) + '\n<body>' + body(inner).slice('<body>'.length),
-    });
-  }
+      const title = isEn ? `${sec.title}${L.sectionTitleSuffix}` : `${sec.title}${L.sectionTitleSuffix}`;
+      pages.push({
+        url, dist: `${url.slice(1)}index.html`, lang, ru: isEn ? `/skazki/${ruSec.slug}/` : undefined,
+        html: head({
+          L, site, url, title, description: sec.description, keywords: sec.keywords, ogType: 'website',
+          jsonld: [
+            {
+              '@context': 'https://schema.org', '@type': 'CollectionPage', name: sec.h1, description: sec.description, url: site + url, inLanguage: L.lang,
+              mainEntity: { '@type': 'ItemList', itemListElement: sec.tales.map((t, i) => ({ '@type': 'ListItem', position: i + 1, url: site + url + t.ruSlug + '/', name: t.title })) },
+            },
+            breadcrumbLd(site, items),
+          ],
+        }) + '\n' + bodyHtml(inner),
+      });
+    }
 
-  for (const { sec, t } of allTales) {
-    const url = `/skazki/${sec.slug}/${t.slug}/`;
-    const items = [HOME, SKAZKI, trail(sec), { name: t.title, url }];
-    const idx = sec.tales.indexOf(t);
-    const prev = sec.tales[idx - 1];
-    const next = sec.tales[idx + 1];
-    const navLinks = [
-      prev ? `<a class="btn btn--outline" href="/skazki/${sec.slug}/${prev.slug}/">← ${esc(prev.title)}</a>` : '<span></span>',
-      `<a class="btn btn--outline" href="/skazki/${sec.slug}/">Все сказки раздела</a>`,
-      next ? `<a class="btn btn--outline" href="/skazki/${sec.slug}/${next.slug}/">${esc(next.title)} →</a>` : '<span></span>',
-    ].join('\n        ');
-    const author = t.author ? { '@type': 'Person', name: t.author.name } : undefined;
-    const keywords = t.keywords;
-    const title = `${t.title} — ${t.author ? t.author.name.split(' ').slice(-1)[0] : 'народная сказка'} | Буквоша`;
-    const description = t.description;
-    const sourceNote = t.source ? `\n        <p class="subscribe__note">${esc(t.source)}</p>` : '';
-    const inner = `      ${crumbsHtml(items)}
+    /* Сказки */
+    for (const sec of sections) {
+      const ruSec = ruSections.find((s) => s.slug === sec.ruSlug);
+      for (const t of sec.tales) {
+        const ruTale = ruSec.tales.find((x) => x.slug === t.ruSlug);
+        const url = `${base}${sec.slug}/${t.ruSlug}/`;
+        const items = [homeItem, sectionItem, { name: sec.title, url: `${base}${sec.slug}/` }, { name: t.title, url }];
+        const idx = sec.tales.indexOf(t);
+        const prev = sec.tales[idx - 1];
+        const next = sec.tales[idx + 1];
+        const navLinks = [
+          prev ? `<a class="btn btn--outline" href="${base}${sec.slug}/${prev.ruSlug}/">← ${esc(prev.title)}</a>` : '<span></span>',
+          `<a class="btn btn--outline" href="${base}${sec.slug}/">${L.allTales}</a>`,
+          next ? `<a class="btn btn--outline" href="${base}${sec.slug}/${next.ruSlug}/">${esc(next.title)} →</a>` : '<span></span>',
+        ].join('\n        ');
+        const authorName = t.author ? t.author.name : null;
+        const surname = authorName ? authorName.split(' ').slice(-1)[0] : null;
+        const title = isEn
+          ? `${t.title} — ${surname || 'folk tale'} | Bukwosha`
+          : `${t.title} — ${surname || 'народная сказка'} | Буквоша`;
+        const description = t.description;
+        const keywords = t.keywords;
+        const sourceNote = t.source ? `\n        <p class="subscribe__note">${esc(t.source)}</p>` : '';
+        const yearsPart = t.author ? `, ${esc(t.author.years)}` : '';
+        const inner = `      ${crumbsHtml(L, items)}
       <div class="page-panel hero-panel">
         <h1>${esc(t.title)}</h1>
-        <p class="lead">${esc(t.origin)}${t.author ? `, ${esc(t.author.years)}` : ''}. ${esc(t.description)}</p>
+        <p class="lead">${esc(t.origin)}${yearsPart}. ${esc(t.description)}</p>
       </div>
 
       <section class="section-card tale-text" aria-labelledby="text">
-        <h2 id="text" class="visually-hidden">Текст сказки</h2>
+        <h2 id="text" class="visually-hidden">${L.taleTextH}</h2>
           ${tellText(t)}${sourceNote}
       </section>
 
-      <nav class="tale-nav" aria-label="Другие сказки раздела">
+      <nav class="tale-nav" aria-label="${L.otherTales}">
         ${navLinks}
       </nav>
 
       <section class="section-card" aria-labelledby="play">
-        <h2 id="play">Поиграть после чтения</h2>
-        <p>Сказка закрепляется в игре: собирайте слова и слоги, находите буквы, проговаривайте их вслух.</p>
+        <h2 id="play">${L.playH}</h2>
+        <p>${esc(L.playBody)}</p>
         <div class="btn-row">
-          <a class="btn btn-cta" href="/bukvosha/">Попробовать в «Буквоше» бесплатно →</a>
+          <a class="btn btn-cta" href="${L.playLink}">${esc(L.playCta)}</a>
         </div>
       </section>`;
-    const tale = {
-      '@context': 'https://schema.org',
-      '@type': 'Book',
-      name: t.title,
-      description,
-      url: site + url,
-      inLanguage: 'ru',
-      genre: 'сказка',
-      keywords,
-      isAccessibleForFree: true,
-      audience: { '@type': 'PeopleAudience', suggestedMinAge: 2, suggestedMaxAge: 7 },
-      author,
-      publisher: { '@type': 'Organization', name: 'Destiny' },
-    };
-    pages.push({
-      url, dist: `skazki/${sec.slug}/${t.slug}/index.html`,
-      html: head({
-        site, url, title, description, keywords, ogType: 'article',
-        jsonld: [tale, breadcrumbLd(site, items)],
-      }) + '\n<body>' + body(inner).slice('<body>'.length),
-    });
+        const book = {
+          '@context': 'https://schema.org',
+          '@type': 'Book',
+          name: t.title,
+          description,
+          url: site + url,
+          inLanguage: L.lang,
+          genre: isEn ? 'fairy tale' : 'сказка',
+          keywords,
+          isAccessibleForFree: true,
+          audience: { '@type': 'PeopleAudience', suggestedMinAge: 2, suggestedMaxAge: 7 },
+          author: t.author ? { '@type': 'Person', name: t.author.name } : undefined,
+          publisher: { '@type': 'Organization', name: 'Destiny' },
+        };
+        pages.push({
+          url, dist: `${url.slice(1)}index.html`, lang, ru: isEn ? `/skazki/${ruSec.slug}/${ruTale.slug}/` : undefined,
+          html: head({
+            L, site, url, title, description, keywords, ogType: 'article',
+            jsonld: [book, breadcrumbLd(site, items)],
+          }) + '\n' + bodyHtml(inner),
+        });
+      }
+    }
   }
 
   return pages;
