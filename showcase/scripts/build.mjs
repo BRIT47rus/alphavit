@@ -19,6 +19,7 @@ import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { skazkiPages } from './skazki-pages.mjs';
+import { igryPages } from './igry-pages.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.dirname(fileURLToPath(import.meta.url)); // showcase/scripts
@@ -91,6 +92,7 @@ const EN_PAGES = [
   { file: 'en/about.html', dist: 'en/about/index.html', url: '/en/about/', lang: 'en', ru: '/about/' },
   { file: 'en/bukvosha.html', dist: 'en/bukvosha/index.html', url: '/en/bukvosha/', lang: 'en', ru: '/bukvosha/' },
   { file: 'en/cifry.html', dist: 'en/cifry/index.html', url: '/en/cifry/', lang: 'en', ru: '/cifry/' },
+  ...igryPages(URL_PLACEHOLDER),
   ...SKAZKI_PAGES.filter((p) => p.lang === 'en').map((p) => ({ url: p.url, dist: p.dist, html: p.html, lang: 'en', ru: p.ru })),
 ];
 PAGES.push(...EN_PAGES);
