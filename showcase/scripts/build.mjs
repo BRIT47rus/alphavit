@@ -84,8 +84,35 @@ const PAGES = [
 const SKAZKI_PAGES = skazkiPages(URL_PLACEHOLDER);
 PAGES.push(...SKAZKI_PAGES.map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 
+/* Английская версия: /en/ зеркалит RU-страницы. Переключатель ведёт на английский вариант страницы
+   (если есть) или на /en/. Пока переведена только главная — остальные страницы остаются на русском. */
+const EN_PAGES = [{ file: 'en/index.html', dist: 'en/index.html', url: '/en/', lang: 'en', ru: '/' }];
+PAGES.push(...EN_PAGES);
+
 const HEADER = read(path.join(SRC, 'partials', 'header.html'));
 const FOOTER = read(path.join(SRC, 'partials', 'footer.html'));
+const HEADER_EN = read(path.join(SRC, 'partials', 'header.en.html'));
+const FOOTER_EN = read(path.join(SRC, 'partials', 'footer.en.html'));
+const EN_BY_RU = Object.fromEntries(EN_PAGES.map((p) => [p.ru, p.url]));
+const RU_BY_EN = Object.fromEntries(EN_PAGES.map((p) => [p.url, p.ru]));
+/* Переключатель RU/EN в шапке. Выбор сохраняется в localStorage (см. main.js), чтобы авто-переход не сработал снова. */
+const langSwitch = (page) => {
+  if (page.lang === 'en') {
+    const ru = RU_BY_EN[page.url] ?? '/';
+    return `<a class="lang-switch" href="${ru}" hreflang="ru" lang="ru" data-lang-choice="ru" aria-label="Перейти на русский язык">RU</a>`;
+  }
+  const en = EN_BY_RU[page.url] ?? '/en/';
+  return `<a class="lang-switch" href="${en}" hreflang="en" lang="en" data-lang-choice="en" aria-label="Switch to English">EN</a>`;
+};
+/* hreflang для пары RU/EN; у страниц без английской версии не ставится. */
+const hreflangFor = (page) => {
+  const ru = page.lang === 'en' ? RU_BY_EN[page.url] : page.url;
+  const en = EN_BY_RU[ru];
+  if (!en) return '';
+  return `<link rel="alternate" hreflang="ru" href="${URL_PLACEHOLDER}${ru}">
+  <link rel="alternate" hreflang="en" href="${URL_PLACEHOLDER}${en}">
+  <link rel="alternate" hreflang="x-default" href="${URL_PLACEHOLDER}${ru}">`;
+};
 /* Фоновый декор (градиент игры + облачка/солнце/звёзды/радуга/пузырьки,
    aria-hidden, pointer-events: none) — на все страницы перед шапкой. */
 const DECOR = read(path.join(SRC, 'partials', 'decor.html'));
@@ -93,6 +120,7 @@ const DECOR = read(path.join(SRC, 'partials', 'decor.html'));
 const AD_SLOT = read(path.join(SRC, 'partials', 'ad-slot.html'));
 /* Баннер PWA (установка / новая версия): на всех страницах с подвалом, кроме /play/ (noindex-плеер без SW). */
 const PWA = read(path.join(SRC, 'partials', 'pwa.html'));
+const PWA_EN = read(path.join(SRC, 'partials', 'pwa.en.html'));
 
 /* Пункт меню текущей страницы получает aria-current (только внутри шапки). */
 const markCurrent = (block, url) =>
@@ -151,8 +179,11 @@ for (const page of PAGES) {
   html = html.replace('<!--AD_SLOT-->', AD_SLOT);
 
   // Общие блоки: фоновый декор, шапка (с текущим пунктом) и подвал
-  html = html.replace('<!--HEADER-->', markCurrent(DECOR + '\n\n' + HEADER, page.url));
-  html = html.replace('<!--FOOTER-->', (page.url.startsWith('/play/') ? '' : PWA + '\n') + FOOTER);
+  const isEn = page.lang === 'en';
+  html = html.replace('<!--HEADER-->', markCurrent(DECOR + '\n\n' + (isEn ? HEADER_EN : HEADER), page.url));
+  html = html.split('<!--LANG_SWITCH-->').join(langSwitch(page));
+  html = html.replace('<!--HREFLANG-->', hreflangFor(page));
+  html = html.replace('<!--FOOTER-->', (page.url.startsWith('/play/') ? '' : (isEn ? PWA_EN : PWA) + '\n') + (isEn ? FOOTER_EN : FOOTER));
 
   // Плейсхолдер домена → реальный SITE_URL
   html = html.split(URL_PLACEHOLDER).join(SITE_URL.replace(/\/$/, ''));
@@ -279,7 +310,7 @@ for (const page of INDEXED) {
     og: /property="og:title"/.test(html) && /property="og:image"/.test(html),
     twitter: /name="twitter:card" content="summary_large_image"/.test(html),
     jsonld: /type="application\/ld\+json"/.test(html),
-    langRu: /<html lang="ru">/.test(html),
+    lang: page.lang === 'en' ? /<html lang="en">/.test(html) : /<html lang="ru">/.test(html),
     h1Count: h1s.length,
     noPlaceholder: !html.includes('<домен>'),
   };
@@ -354,6 +385,7 @@ const AD_PAGES = [
   '/poleznoe/chek-list-k-shkole/',
   '/poleznoe/rebenok-ne-hochet-uchit-bukvy/',
   ...SKAZKI_PAGES.map((p) => p.url),
+  '/en/',
 ];
 for (const page of PAGES) {
   const n = (read(path.join(DIST, page.dist)).match(/class="ad-slot"/g) || []).length;

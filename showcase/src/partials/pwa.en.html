@@ -1,0 +1,23 @@
+<!-- Install banner (after 2 visits) and new-version banner. No JS here; the variant is switched by main.js. Not included on /play/. -->
+<aside class="pwa-banner" id="pwa" aria-label="Bukwosha app" hidden>
+  <div class="pwa-banner__part" data-pwa="android" hidden>
+    <p class="pwa-banner__text"><strong>Install Bukwosha on your phone?</strong> It opens faster, like an app.</p>
+    <div class="pwa-banner__actions">
+      <button class="btn" type="button" data-pwa-act="install">Install</button>
+      <button class="btn btn--outline" type="button" data-pwa-act="later">Not now</button>
+    </div>
+  </div>
+  <div class="pwa-banner__part" data-pwa="ios" hidden>
+    <p class="pwa-banner__text"><strong>Add to Home Screen:</strong> tap <span class="pwa-banner__share" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" focusable="false"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11H5v10h14V11h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span> <em>Share</em>, then <em>Add to Home Screen</em>.</p>
+    <div class="pwa-banner__actions">
+      <button class="btn btn--outline" type="button" data-pwa-act="later">Got it</button>
+    </div>
+  </div>
+  <div class="pwa-banner__part" data-pwa="update" hidden>
+    <p class="pwa-banner__text"><strong>A new version is available.</strong> Reload now?</p>
+    <div class="pwa-banner__actions">
+      <button class="btn" type="button" data-pwa-act="reload">Reload</button>
+      <button class="btn btn--outline" type="button" data-pwa-act="close">Close</button>
+    </div>
+  </div>
+</aside>

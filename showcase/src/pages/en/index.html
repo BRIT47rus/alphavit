@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bukwosha — educational games for learning to read</title>
+  <meta name="description" content="Bukwosha — educational games for kids aged 2–7: letters, syllables, words and sentences. Basic games are free in the browser, no download and no sign-up.">
+  <meta name="keywords" content="educational games for kids, learn letters game, alphabet game for kids, games for preschoolers, learn to read, alphabet for toddlers, Russian alphabet game">
+  <link rel="canonical" href="https://bukvosha.example/en/">
+  <!--HREFLANG-->
+  <meta name="theme-color" content="#a8d8ff">
+  <script>
+  (function(){try{
+    if (localStorage.getItem('bukwosha_lang') || /bot|crawl|spider|yandex|google|bing/i.test(navigator.userAgent)) return;
+    var tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    var cis = /^(Europe\/(Moscow|Kaliningrad|Samara|Volgograd|Ulyanovsk|Astrakhan|Saratov|Kiev|Kyiv|Minsk|Chisinau|Simferopol)|Asia\/(Yekaterinburg|Omsk|Novosibirsk|Barnaul|Tomsk|Novokuznetsk|Krasnoyarsk|Irkutsk|Chita|Yakutsk|Vladivostok|Khandyga|Sakhalin|Ust-Nera|Magadan|Srednekolymsk|Kamchatka|Anadyr|Almaty|Qostanay|Qyzylorda|Aqtobe|Aqtau|Atyrau|Oral|Bishkek|Tashkent|Samarkand|Dushanbe|Ashgabat|Yerevan|Baku))$/;
+    var isCis = tz ? cis.test(tz) : /^(ru|uk|be|kk|ky|uz|tg|hy|az)/i.test(navigator.language || '');
+    if (location.pathname === '/en/' && isCis) location.replace('/');
+  }catch(e){}})();
+  </script>
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="Bukwosha — educational games for learning to read">
+  <meta property="og:description" content="Educational games for kids aged 2–7: letters, syllables, words and sentences. Basic games run in the browser, no sign-up.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://bukvosha.example/en/">
+  <meta property="og:image" content="https://bukvosha.example/img/og-cover.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Bukwosha game logo on the brand gradient">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:site_name" content="Bukwosha">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Bukwosha — educational games for learning to read">
+  <meta name="twitter:description" content="Educational games for kids aged 2–7: letters, syllables, words and sentences. Play in the browser.">
+  <meta name="twitter:image" content="https://bukvosha.example/img/og-cover.jpg">
+
+  <link rel="icon" href="/img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/img/icons/apple-touch-icon-180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preload" as="image" href="/img/logo-360.webp" fetchpriority="high">
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/main.css">
+
+  <!-- JSON-LD: WebSite + Organization -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "name": "Bukwosha",
+        "alternateName": "AlphabetKids",
+        "url": "https://bukvosha.example/en/",
+        "inLanguage": "en",
+        "description": "Bukwosha: educational games for children aged 2–7 — letters, counting and reading.",
+        "publisher": { "@id": "https://bukvosha.example/#organization" }
+      },
+      {
+        "@type": "Organization",
+        "@id": "https://bukvosha.example/#organization",
+        "name": "Bukwosha (AlphabetKids)",
+        "url": "https://bukvosha.example/en/",
+        "logo": "https://bukvosha.example/img/logo-360.webp",
+        "slogan": "From letters to words — through play!",
+        "description": "A small team of developers of educational games for children: basic games are free in the browser, no sign-up. The Bukwosha+ subscription is optional."
+      }
+    ]
+  }
+  </script>
+  <!-- JSON-LD: FAQPage — texts match the visible FAQ block -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      { "@type": "Question", "name": "What is free and what is paid?",
+        "acceptedAnswer": { "@type": "Answer", "text": "The basic Bukwosha games are free: they open in the browser without sign-up. Ads are optional short rewarded videos for a bonus. The Bukwosha+ subscription removes ads and unlocks all games and levels." } },
+      { "@type": "Question", "name": "Do I need to sign up?",
+        "acceptedAnswer": { "@type": "Answer", "text": "No. You do not need an e-mail, an account or a password. The child opens the game page and starts playing at once. Progress is saved on the device automatically." } },
+      { "@type": "Question", "name": "Does it work on a phone?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. The games work in the browser on phones and tablets (Android, iOS) and on computers — with a mouse or a keyboard." } },
+      { "@type": "Question", "name": "What age is it for?",
+        "acceptedAnswer": { "@type": "Answer", "text": "The games are for children aged 2 to 7. The youngest (2–3) can start with “Alphabet” and “Bubbles”. From 4–5, “Build a word”, “Zaitsev cubes” and “Mosaic” are a good fit. “Build a sentence” and “Snake” are for 5–7." } },
+      { "@type": "Question", "name": "Is progress saved?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Learned letters, stars and records are saved automatically on the device." } },
+      { "@type": "Question", "name": "What kind of ads are shown?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Only rewarded ads: a short video the player watches voluntarily in exchange for a bonus in the game. There are no banners in the middle of a task and no forced ads." } },
+      { "@type": "Question", "name": "Do I need the internet?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes, the games run online: the first launch loads pictures and voice. The games themselves do not start offline." } },
+      { "@type": "Question", "name": "Does the game help a child rest, or only teach?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Both. Letter and word tasks alternate with playful activities — “Bubbles”, “Mosaic”, “Memory”. The child chooses when to learn and when to play." } }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <!--HEADER-->
+
+  <main id="main">
+    <div class="page">
+      <div class="page-panel hero-panel">
+      <h1 class="hero-title">
+        <span class="logo-word logo-word--hero"><span class="logo-letter" style="color: var(--letter-б)">Б</span><span class="logo-letter" style="color: var(--letter-у)">у</span><span class="logo-letter" style="color: var(--letter-к)">к</span><span class="logo-letter" style="color: var(--letter-в)">в</span><span class="logo-letter" style="color: var(--letter-о)">о</span><span class="logo-letter" style="color: var(--letter-ш)">ш</span><span class="logo-letter" style="color: var(--letter-а)">а</span></span>
+        — educational games for learning to read and count
+      </h1>
+
+      <details class="disclosure hero-disclosure" open>
+        <summary>
+          <span class="disclosure__line"></span>
+          <span class="disclosure__chevron" aria-hidden="true">▾</span>
+          <span class="disclosure__line"></span>
+          <span class="visually-hidden">About Bukwosha</span>
+        </summary>
+        <div class="disclosure__body">
+          <p class="lead">
+            Bukwosha is a collection of educational games for toddlers and preschoolers
+            aged 2 to 7. The child meets letters, builds syllables, puts together first
+            words and whole sentences — in a fun game that runs right in the browser on a
+            phone, a tablet or a computer. Nothing to download, no sign-up. Basic games
+            are free. Every task is voiced, so even a child who cannot read yet can play
+            on their own. The game voice and the letters are in Russian.
+          </p>
+        </div>
+      </details>
+      </div>
+
+      <!-- ─── Game cards ─── -->
+      <section id="games" aria-labelledby="games-title">
+        <h2 id="games-title">Our games</h2>
+        <div class="game-grid">
+          <article class="game-card game-card--bukvosha">
+            <span class="badge badge--play game-card__badge">Play</span>
+            <a class="game-card__link" href="/bukvosha/" aria-labelledby="card-title-bukvosha card-label-bukvosha"><span class="visually-hidden" id="card-label-bukvosha">— details and play</span></a>
+
+            <div class="game-card__head">
+              <img class="game-card__logo" src="/img/logo-360.webp" width="96" height="96"
+                alt="Bukwosha game logo — a smiling letter-eater character">
+              <div>
+                <h3 class="game-card__title" id="card-title-bukvosha">Bukwosha</h3>
+                <p class="game-card__text">
+                  An alphabet game for kids aged 2–7: 15 mini-games about letters, syllables,
+                  words and sentences. Learn the alphabet and read first words — from “А” to “Я”.
+                </p>
+                <span class="game-card__cta">Details and play →</span>
+              </div>
+            </div>
+
+            <section class="slider" aria-label="Bukwosha game screenshots">
+              <div class="slider__track">
+                <img src="/img/screens/bukvosha/01-missing-letter.webp" alt="Bukwosha screen: “Missing letter” task with a rocket" width="1200" height="750" fetchpriority="high">
+                <img src="/img/screens/bukvosha/02-mosaic.webp" alt="Bukwosha screen: mosaic — drag a piece into its place" width="1200" height="750" loading="lazy">
+                <img src="/img/screens/bukvosha/03-match3.webp" alt="Bukwosha screen: “Match 3” — a board of toy cards" width="1200" height="750" loading="lazy">
+                <img src="/img/screens/bukvosha/04-zaitsev.webp" alt="Bukwosha screen: “Zaitsev cubes” — build a word from syllables" width="1200" height="750" loading="lazy">
+              </div>
+              <button class="slider__btn slider__btn--prev" type="button" aria-label="Previous screenshot">‹</button>
+              <button class="slider__btn slider__btn--next" type="button" aria-label="Next screenshot">›</button>
+              <div class="slider__dots" aria-hidden="true"><span class="is-active"></span><span></span><span></span><span></span></div>
+            </section>
+          </article>
+
+          <article class="game-card game-card--cifry">
+            <span class="badge badge--soon game-card__badge">Coming soon</span>
+            <a class="game-card__link" href="/cifry/" data-modal-open aria-haspopup="dialog" aria-labelledby="card-title-cifry card-label-cifry"><span class="visually-hidden" id="card-label-cifry">— find out about the launch</span></a>
+            <div class="game-card__head">
+              <img class="game-card__logo" src="/img/logos/cifry-cloud.webp" width="96" height="96" alt="">
+              <div>
+                <h3 class="game-card__title" id="card-title-cifry">Numbers</h3>
+                <p class="game-card__text">
+                  A counting game: numbers and quantities, counting to 10 and 20,
+                  comparing numbers. Almost ready — be the first to hear about the launch.
+                </p>
+                <span class="game-card__cta">Find out about the launch →</span>
+              </div>
+            </div>
+            <img class="game-card__poster" src="/img/cifry/magik.webp" width="512" height="512" loading="lazy" alt="Numbers game">
+          </article>
+        </div>
+      </section>
+
+      <!-- ─── Advantages (accordion) ─── -->
+      <!--AD_SLOT-->
+      <p class="ad-disclaimer">The site may show ads. The Bukwosha+ subscription removes ads (when they are introduced) and unlocks all games.</p>
+
+      <section class="section-card accent-edge--blue" aria-labelledby="why-parents">
+        <details class="disclosure">
+          <summary>
+            <span class="disclosure__line"></span>
+            <span class="disclosure__title" id="why-parents">Why parents choose Bukwosha</span>
+            <span class="disclosure__chevron" aria-hidden="true">▾</span>
+            <span class="disclosure__line"></span>
+          </summary>
+          <div class="disclosure__body">
+            <ul class="benefits">
+              <li><span class="benefits__icon" aria-hidden="true">🆓</span>
+                <span><strong>Basic games are free.</strong> Open a game page and play. The subscription is optional: it removes ads and unlocks all games.</span></li>
+              <li><span class="benefits__icon" aria-hidden="true">🚫</span>
+                <span><strong>No sign-up.</strong> No e-mail, no account, no password — the child starts playing right away.</span></li>
+              <li><span class="benefits__icon" aria-hidden="true">💬</span>
+                <span><strong>No chats with strangers.</strong> The games have no communication with other people.</span></li>
+              <li><span class="benefits__icon" aria-hidden="true">🔒</span>
+                <span><strong>Progress stays on the device.</strong> Learned letters and records remain in the browser's memory — with no transfer to outside services.</span></li>
+              <li><span class="benefits__icon" aria-hidden="true">👶</span>
+                <span><strong>For children aged 2–7.</strong> Big buttons, a gentle pace, voiced tasks — the child plays without help from an adult.</span></li>
+            </ul>
+
+            <h3>How the lessons work in Bukwosha</h3>
+            <p>
+              Learning follows the steps a child takes to learn reading in real life. First
+              the child <strong>meets the letters</strong>: they hear how each letter sounds, watch short
+              videos and poems, and trace a letter with a finger. Then they <strong>build syllables</strong>
+              with Zaitsev cubes and a syllable piano — golden, blue and green cubes help
+              to see how letters sound together.
+            </p>
+            <p>
+              Next comes the most fun part: <strong>building words</strong> from letters and syllables,
+              finding a lost letter, catching letters of a word with the snake. And finally —
+              <strong>reading sentences</strong>: placing words in order to make a real phrase. Every
+              win earns a star, and the words learned grow into a “Word album” — the child's collection.
+            </p>
+            <p>
+              The play section — “Bubbles”, “Match 3”, “Memory”, “Mosaic” — trains attention and
+              memory and gives a calm break between tasks. Learning does not tire the child: even
+              10–15 minutes a day give a visible result.
+            </p>
+          </div>
+        </details>
+      </section>
+
+      <!-- ─── What's inside (accordion) ─── -->
+      <section class="section-card accent-edge--purple" aria-labelledby="inside">
+        <details class="disclosure">
+          <summary>
+            <span class="disclosure__line"></span>
+            <span class="disclosure__title" id="inside">What is inside Bukwosha</span>
+            <span class="disclosure__chevron" aria-hidden="true">▾</span>
+            <span class="disclosure__line"></span>
+          </summary>
+          <div class="disclosure__body">
+            <p>
+              Fifteen mini-games are grouped into three sections, by what the child learns at
+              that step. The names and tasks are voiced, so even a non-reader finds the right
+              game on their own.
+            </p>
+            <h3>Learning</h3>
+            <p>
+              <strong>“Alphabet”</strong> — the main card of the game: each letter opens with a picture, a short
+              video and a poem. <strong>“Find the letter”</strong> — listen to the task and find the right letter
+              among its neighbours. <strong>“Missing letter”</strong> — guess which letter is missing from a word.
+              <strong>“Find and show”</strong> — look for objects that start with the right letter.
+              <strong>“Draw a letter”</strong> — trace a letter with a finger and get a surprise.
+            </p>
+            <h3>Playing</h3>
+            <p>
+              <strong>“Bubbles”</strong> — pop bubbles with letters; the game has magic weather and special
+              surprise bubbles. <strong>“Match 3”</strong> and <strong>“Memory”</strong> train attention and memory.
+              <strong>“Mosaic”</strong> — assemble a picture from pieces. <strong>“Snake”</strong> — steer the
+              snake and collect the letters of a word, unlocking the word album and badges along the way.
+              <strong>“Drawing”</strong> — free drawing for a break between tasks.
+            </p>
+            <h3>Reading</h3>
+            <p>
+              <strong>“Build a word”</strong> — arrange syllables by number under a picture.
+              <strong>“Build a sentence”</strong> — put words in order to make a whole phrase.
+              <strong>“Zaitsev cubes”</strong> — build a word from syllables: golden, blue and green cubes following
+              a well-known method. <strong>“Syllables”</strong> — a piano where each key reads a syllable aloud.
+            </p>
+          </div>
+        </details>
+      </section>
+
+      <!-- ─── Safety (accordion) ─── -->
+      <section class="section-card accent-edge--green" aria-labelledby="safety">
+        <details class="disclosure">
+          <summary>
+            <span class="disclosure__line"></span>
+            <span class="disclosure__title" id="safety">Safe for children</span>
+            <span class="disclosure__chevron" aria-hidden="true">▾</span>
+            <span class="disclosure__line"></span>
+          </summary>
+          <div class="disclosure__body">
+            <ul class="benefits">
+              <li><span class="benefits__icon" aria-hidden="true">🛡️</span>
+                <span><strong>Minimal data.</strong> We do not ask for a child's personal data and do not collect it without a parent's consent.</span></li>
+              <li><span class="benefits__icon" aria-hidden="true">🎬</span>
+                <span><strong>Rewarded ads only.</strong> A short video is shown only on request — for a bonus in the game — with no banners in the middle of a task.</span></li>
+              <li><span class="benefits__icon" aria-hidden="true">🔗</span>
+                <span><strong>No external links from the game.</strong> A child will not leave the game screen “to the internet” by accident.</span></li>
+              <li><span class="benefits__icon" aria-hidden="true">🔇</span>
+                <span><strong>Parental zone.</strong> A separate area for adults: sound and speed settings and progress reset, behind a lock.</span></li>
+              <li><span class="benefits__icon" aria-hidden="true">💳</span>
+                <span><strong>Purchases only on the website.</strong> The app has no purchases. The payment button is protected by the parental gate.</span></li>
+            </ul>
+          </div>
+        </details>
+      </section>
+
+      <!-- ─── About the developer (accordion) ─── -->
+      <section class="section-card accent-edge--gold" aria-labelledby="about-dev">
+        <details class="disclosure">
+          <summary>
+            <span class="disclosure__line"></span>
+            <span class="disclosure__title" id="about-dev">About the developer</span>
+            <span class="disclosure__chevron" aria-hidden="true">▾</span>
+            <span class="disclosure__line"></span>
+          </summary>
+          <div class="disclosure__body">
+            <p>
+              Bukwosha is made by a small independent team of parents and developers. We believe
+              learning to read should be open to every child: the basic games are free, with no
+              sign-up. Our games come from watching our own children: first simple and kind, then
+              useful, and only then beautiful.
+            </p>
+            <p>
+              The game is made for Russian-speaking children around the world: the task voices, the
+              letters and the poems are in Russian. Bukwosha runs in the browser on Yandex Games, and an
+              Android version (RuStore) is planned.
+            </p>
+            <p><a href="/about/">More about the project and our mission →</a></p>
+          </div>
+        </details>
+      </section>
+
+      <!-- ─── FAQ (accordion, anchor #faq) ─── -->
+      <section class="section-card" id="faq" aria-labelledby="faq-title">
+        <details class="disclosure">
+          <summary>
+            <span class="disclosure__line"></span>
+            <span class="disclosure__title" id="faq-title">Frequently asked questions</span>
+            <span class="disclosure__chevron" aria-hidden="true">▾</span>
+            <span class="disclosure__line"></span>
+          </summary>
+          <div class="disclosure__body faq">
+            <details>
+              <summary>What is free and what is paid?</summary>
+              <p>The basic Bukwosha games are free: they open in the browser without sign-up.
+              Ads are optional short rewarded videos for a bonus. The Bukwosha+ subscription removes
+              ads and unlocks all games and levels — details on the <a href="/subscription/">subscription page</a>
+              (in Russian).</p>
+            </details>
+            <details>
+              <summary>Do I need to sign up?</summary>
+              <p>No. You do not need an e-mail, an account or a password. The child opens the game
+              page and starts playing at once. Progress is saved on the device automatically.</p>
+            </details>
+            <details>
+              <summary>Does it work on a phone?</summary>
+              <p>Yes. The games work in the browser on phones and tablets (Android, iOS), and on
+              computers — with a mouse or a keyboard. The controls are built for small children:
+              big buttons and large tap targets.</p>
+            </details>
+            <details>
+              <summary>What age is it for?</summary>
+              <p>The games are for children aged 2 to 7. The youngest (2–3) can start with “Alphabet”
+              and “Bubbles” — meeting letters and simple taps. From 4–5, “Build a word”, “Zaitsev cubes”
+              and “Mosaic” are a good fit. “Build a sentence” and “Snake” are for children who already
+              build words from letters (5–7).</p>
+            </details>
+            <details>
+              <summary>Is progress saved?</summary>
+              <p>Yes. Learned letters, stars and records are saved automatically on the device.
+              In the Yandex Games version, progress is also synced with the platform account, so you can
+              continue on another device.</p>
+            </details>
+            <details>
+              <summary>What kind of ads are shown?</summary>
+              <p>Only rewarded ads: a short video the player watches voluntarily in exchange for a
+              bonus in the game (stars, a gift). The game sound is turned off during the video and turns
+              back on afterwards. There are no banners in the middle of a task and no forced ads.</p>
+            </details>
+            <details>
+              <summary>Do I need the internet?</summary>
+              <p>Yes, the games run online: the first launch loads pictures and voice, and after that
+              pages open quickly. The site pages open offline too, if you have already visited the site
+              online. The games themselves do not start without the internet. The site can be added to
+              the home screen of a phone — nothing needs to be downloaded.</p>
+            </details>
+            <details>
+              <summary>Does the game help a child rest, or only teach?</summary>
+              <p>Both. Letter and word tasks alternate with playful activities — “Bubbles”, “Mosaic”,
+              “Memory”. The child chooses when to learn and when to play; an adult can suggest a schedule,
+              but the game does not force anything.</p>
+            </details>
+          </div>
+        </details>
+      </section>
+    </div>
+  </main>
+
+  <!--FOOTER-->
+
+  <!-- “Numbers” modal — opens by clicking the card (data-modal-open) -->
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-desc">
+    <div class="modal__overlay"></div>
+    <div class="modal__dialog">
+      <button class="modal__close" type="button" data-modal-close aria-label="Close window">✕</button>
+      <span class="modal__emoji" aria-hidden="true">🔢</span>
+      <h2 class="modal__title" id="modal-title">The “Numbers” game is in development!</h2>
+      <p class="modal__desc" id="modal-desc">
+        Want to know when it comes out? We will tell you about the launch first.
+      </p>
+      <div class="modal__actions">
+        <a class="btn" href="/cifry/" data-autofocus>Find out about the launch</a>
+        <button class="btn btn--disabled" type="button" disabled>Coming soon</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/main.js" defer></script>
+</body>
+</html>

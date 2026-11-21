@@ -121,6 +121,16 @@ img { max-width: 100%; height: auto; }
   background: var(--accent-blue-dark);
   color: #ffffff;
 }
+.site-nav a.lang-switch {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--accent-blue-dark);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
 
 /* Бургер: только на телефоне и только с JS */
 .burger {

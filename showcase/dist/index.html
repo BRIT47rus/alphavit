@@ -7,7 +7,19 @@
   <meta name="description" content="Буквоша — детские развивающие игры для детей 2–7 лет: азбука, слоги, слова и предложения. Базовые игры бесплатно в браузере, без скачивания и регистрации.">
   <meta name="keywords" content="детские развивающие игры, игра учим буквы, азбука для детей играть онлайн, игры для дошкольников, обучение чтению, азбука для малышей">
   <link rel="canonical" href="https://bukwosha.ru/">
+  <link rel="alternate" hreflang="ru" href="https://bukwosha.ru/">
+  <link rel="alternate" hreflang="en" href="https://bukwosha.ru/en/">
+  <link rel="alternate" hreflang="x-default" href="https://bukwosha.ru/">
   <meta name="theme-color" content="#a8d8ff">
+  <script>
+  (function(){try{
+    if (localStorage.getItem('bukwosha_lang') || /bot|crawl|spider|yandex|google|bing/i.test(navigator.userAgent)) return;
+    var tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    var cis = /^(Europe\/(Moscow|Kaliningrad|Samara|Volgograd|Ulyanovsk|Astrakhan|Saratov|Kiev|Kyiv|Minsk|Chisinau|Simferopol)|Asia\/(Yekaterinburg|Omsk|Novosibirsk|Barnaul|Tomsk|Novokuznetsk|Krasnoyarsk|Irkutsk|Chita|Yakutsk|Vladivostok|Khandyga|Sakhalin|Ust-Nera|Magadan|Srednekolymsk|Kamchatka|Anadyr|Almaty|Qostanay|Qyzylorda|Aqtobe|Aqtau|Atyrau|Oral|Bishkek|Tashkent|Samarkand|Dushanbe|Ashgabat|Yerevan|Baku))$/;
+    var isCis = tz ? cis.test(tz) : /^(ru|uk|be|kk|ky|uz|tg|hy|az)/i.test(navigator.language || '');
+    if (location.pathname === '/' && !isCis) location.replace('/en/');
+  }catch(e){}})();
+  </script>
 
   <!-- Open Graph -->
   <meta property="og:title" content="Буквоша — детские развивающие игры для обучения чтению">
@@ -126,6 +138,7 @@
       <a href="/#faq">Частые вопросы</a>
       <a href="/poleznoe/">Полезное</a>
       <a href="/about/">О разработчике</a>
+      <a class="lang-switch" href="/en/" hreflang="en" lang="en" data-lang-choice="en" aria-label="Switch to English">EN</a>
     </nav>
     <button class="burger" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Меню">
       <span></span><span></span><span></span>
@@ -145,6 +158,7 @@
     <a href="/#faq">Частые вопросы</a>
     <a href="/poleznoe/">Полезное</a>
     <a href="/about/">О разработчике</a>
+    <a class="lang-switch" href="/en/" hreflang="en" lang="en" data-lang-choice="en" aria-label="Switch to English">EN</a>
   </nav>
 </div>
 

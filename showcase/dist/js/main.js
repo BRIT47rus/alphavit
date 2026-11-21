@@ -170,5 +170,7 @@
   document.addEventListener('click', function (e) {
     var a = e.target && e.target.closest ? e.target.closest('[data-game-link]') : null;
     if (a && typeof window.ym === 'function') window.ym(YM_ID, 'reachGoal', 'play_click');
+    var l = e.target && e.target.closest ? e.target.closest('[data-lang-choice]') : null;
+    if (l) try { localStorage.setItem('bukwosha_lang', l.getAttribute('data-lang-choice')); } catch (x) {}
   });
 })();

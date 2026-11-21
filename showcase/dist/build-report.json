@@ -1,5 +1,5 @@
 {
-  "built": "2026-11-21T08:16:37.007Z",
+  "built": "2026-11-21T08:52:01.644Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -10,7 +10,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -21,7 +21,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -32,7 +32,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -43,7 +43,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -54,7 +54,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -65,7 +65,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -76,7 +76,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -87,7 +87,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -98,7 +98,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -109,7 +109,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -120,7 +120,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -131,7 +131,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -142,7 +142,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -153,7 +153,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -164,7 +164,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -175,7 +175,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -186,7 +186,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -197,7 +197,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -208,7 +208,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -219,7 +219,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -230,7 +230,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -241,7 +241,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -252,7 +252,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -263,7 +263,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -274,7 +274,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -285,7 +285,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -296,7 +296,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -307,7 +307,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -318,7 +318,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -329,7 +329,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -340,7 +340,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -351,7 +351,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -362,7 +362,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -373,7 +373,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -384,7 +384,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -395,7 +395,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -406,7 +406,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -417,7 +417,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -428,7 +428,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -439,7 +439,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -450,7 +450,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -461,7 +461,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -472,7 +472,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -483,7 +483,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -494,7 +494,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -505,7 +505,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -516,7 +516,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -527,7 +527,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -538,7 +538,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -549,7 +549,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -560,7 +560,7 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     },
@@ -571,16 +571,27 @@
       "og": true,
       "twitter": true,
       "jsonld": true,
-      "langRu": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/en/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
     }
   },
-  "jsGzipKB": 2.92,
+  "jsGzipKB": 2.96,
   "subscriptionJsGzipKB": 2.86,
   "swGzipKB": 1.41,
   "pwa": {
-    "build": "e58fa089"
+    "build": "8558a9e8"
   },
   "errors": [],
   "warnings": []
