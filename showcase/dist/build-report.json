@@ -1,5 +1,5 @@
 {
-  "built": "2026-11-20T16:57:25.170Z",
+  "built": "2026-11-21T08:09:55.178Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -387,13 +387,200 @@
       "langRu": true,
       "h1Count": 1,
       "noPlaceholder": true
+    },
+    "/skazki/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/skazki/narodnye/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/skazki/avtorskie/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/skazki/narodnye/kolobok/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/skazki/narodnye/repka/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/skazki/narodnye/teremok/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/skazki/narodnye/kurochka-ryaba/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/skazki/narodnye/gusi-lebedi/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/skazki/narodnye/masha-i-medved/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/skazki/narodnye/sestrica-alyonushka-i-bratec-ivanushka/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/skazki/narodnye/morozko/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/skazki/narodnye/sivka-burka/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/skazki/narodnye/po-schuchemu-velenyu/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/skazki/narodnye/bremenskie-muzykanty/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/skazki/narodnye/tri-porosenka/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/skazki/avtorskie/skazka-o-rybake-i-rybke/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/skazki/avtorskie/tri-medvedya/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "langRu": true,
+      "h1Count": 1,
+      "noPlaceholder": true
     }
   },
   "jsGzipKB": 2.92,
   "subscriptionJsGzipKB": 2.86,
   "swGzipKB": 1.41,
   "pwa": {
-    "build": "b7ce3e1b"
+    "build": "d9ba9376"
   },
   "errors": [],
   "warnings": []

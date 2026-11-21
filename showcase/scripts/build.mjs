@@ -18,6 +18,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { skazkiPages } from './skazki-pages.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.dirname(fileURLToPath(import.meta.url)); // showcase/scripts
@@ -79,6 +80,10 @@ const PAGES = [
   { file: 'play-bukvosha.html', dist: 'play/bukvosha/index.html', url: '/play/bukvosha/' },
 ];
 
+/* Раздел «Сказки»: страницы генерируются из src/data/skazki.mjs; с главной и из шапки не ссылаются. */
+const SKAZKI_PAGES = skazkiPages(URL_PLACEHOLDER);
+PAGES.push(...SKAZKI_PAGES.map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+
 const HEADER = read(path.join(SRC, 'partials', 'header.html'));
 const FOOTER = read(path.join(SRC, 'partials', 'footer.html'));
 /* Фоновый декор (градиент игры + облачка/солнце/звёзды/радуга/пузырьки,
@@ -131,7 +136,7 @@ const metrikaPixel = (id) =>
   `<noscript><div><img src="https://mc.yandex.ru/watch/${id}" style="position:absolute; left:-9999px;" alt=""></div></noscript>`;
 
 for (const page of PAGES) {
-  let html = read(path.join(SRC, 'pages', page.file));
+  let html = page.html ?? read(path.join(SRC, 'pages', page.file));
 
   // Класс .js ставим до первого кадра: иначе шапка перестраивается после загрузки (CLS)
   html = html.replace('</head>', `  <script>document.documentElement.classList.add('js')</script>\n</head>`);
@@ -348,6 +353,7 @@ const AD_PAGES = [
   '/poleznoe/multiki-i-rech-rebenka/',
   '/poleznoe/chek-list-k-shkole/',
   '/poleznoe/rebenok-ne-hochet-uchit-bukvy/',
+  ...SKAZKI_PAGES.map((p) => p.url),
 ];
 for (const page of PAGES) {
   const n = (read(path.join(DIST, page.dist)).match(/class="ad-slot"/g) || []).length;

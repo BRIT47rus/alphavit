@@ -621,6 +621,40 @@ a:hover { color: var(--text-primary); }
   background: rgba(255, 213, 79, 0.18);
 }
 
+/* ─── Раздел «Сказки»: текст, навигация по сказкам, ночная тема (21:00–08:00) ─── */
+.tale-text { font-size: 1.12rem; line-height: 1.8; }
+.tale-text p { margin: 0 0 1em; }
+.tale-text .verse { line-height: 1.9; }
+.tale-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin: var(--space-md) 0;
+}
+.tale-nav > * { flex: 1 1 auto; text-align: center; }
+.theme-night {
+  color-scheme: dark;
+  --bg-grad-top: #1b1a33;
+  --bg-grad-mid: #23214a;
+  --bg-grad-bottom: #2d2a52;
+  --bg-page: #1b1a33;
+  --bg-section-alt: #23214a;
+  --bg-card: #2a2855;
+  --panel-glass: rgba(42, 40, 85, 0.75);
+  --text-primary: #f1ecff;
+  --text-secondary: #cfc6ea;
+  --text-muted: #b9afd8;
+  --accent-blue-dark: #9fd0ff;
+  --accent-purple-dark: #d4b8f5;
+  --accent-green-dark: #a8e6a8;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+.theme-night .decor--sun,
+.theme-night .decor--rainbow { opacity: 0.12; }
+
 /* ─── Шаги «Как играть» ─── */
 .steps { counter-reset: step; padding-left: 0; list-style: none; margin: 0.5em 0; }
 .steps li {
