@@ -92,6 +92,12 @@ const EN_PAGES = [
   { file: 'en/about.html', dist: 'en/about/index.html', url: '/en/about/', lang: 'en', ru: '/about/' },
   { file: 'en/bukvosha.html', dist: 'en/bukvosha/index.html', url: '/en/bukvosha/', lang: 'en', ru: '/bukvosha/' },
   { file: 'en/cifry.html', dist: 'en/cifry/index.html', url: '/en/cifry/', lang: 'en', ru: '/cifry/' },
+  { file: 'en/poleznoe/index.html', dist: 'en/poleznoe/index.html', url: '/en/poleznoe/', lang: 'en', ru: '/poleznoe/' },
+  { file: 'en/poleznoe/kak-nauchit-rebenka-chitat.html', dist: 'en/poleznoe/kak-nauchit-rebenka-chitat/index.html', url: '/en/poleznoe/kak-nauchit-rebenka-chitat/', lang: 'en', ru: '/poleznoe/kak-nauchit-rebenka-chitat/' },
+  { file: 'en/poleznoe/chtenie-po-slogam-ne-poluchaetsya.html', dist: 'en/poleznoe/chtenie-po-slogam-ne-poluchaetsya/index.html', url: '/en/poleznoe/chtenie-po-slogam-ne-poluchaetsya/', lang: 'en', ru: '/poleznoe/chtenie-po-slogam-ne-poluchaetsya/' },
+  { file: 'en/poleznoe/rebenok-ne-hochet-uchit-bukvy.html', dist: 'en/poleznoe/rebenok-ne-hochet-uchit-bukvy/index.html', url: '/en/poleznoe/rebenok-ne-hochet-uchit-bukvy/', lang: 'en', ru: '/poleznoe/rebenok-ne-hochet-uchit-bukvy/' },
+  { file: 'en/poleznoe/multiki-i-rech-rebenka.html', dist: 'en/poleznoe/multiki-i-rech-rebenka/index.html', url: '/en/poleznoe/multiki-i-rech-rebenka/', lang: 'en', ru: '/poleznoe/multiki-i-rech-rebenka/' },
+  { file: 'en/poleznoe/chek-list-k-shkole.html', dist: 'en/poleznoe/chek-list-k-shkole/index.html', url: '/en/poleznoe/chek-list-k-shkole/', lang: 'en', ru: '/poleznoe/chek-list-k-shkole/' },
   ...igryPages(URL_PLACEHOLDER),
   ...SKAZKI_PAGES.filter((p) => p.lang === 'en').map((p) => ({ url: p.url, dist: p.dist, html: p.html, lang: 'en', ru: p.ru })),
 ];
@@ -396,6 +402,12 @@ const AD_PAGES = [
   '/en/',
   '/en/bukvosha/',
   '/en/cifry/',
+  '/en/poleznoe/',
+  '/en/poleznoe/kak-nauchit-rebenka-chitat/',
+  '/en/poleznoe/chtenie-po-slogam-ne-poluchaetsya/',
+  '/en/poleznoe/rebenok-ne-hochet-uchit-bukvy/',
+  '/en/poleznoe/multiki-i-rech-rebenka/',
+  '/en/poleznoe/chek-list-k-shkole/',
 ];
 for (const page of PAGES) {
   const n = (read(path.join(DIST, page.dist)).match(/class="ad-slot"/g) || []).length;
