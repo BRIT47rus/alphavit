@@ -269,7 +269,7 @@ const INDEX_GROUPS = [
     id: 'learn',
     h: 'Learn',
     items: [
-      { name: 'Alphabet: Russian letters for kids aged 3–5', href: `${PLAY}/study`, external: true },
+      { name: 'Alphabet: Russian letters for kids aged 3–5', href: '/en/alfavit-online/' },
       { name: 'Find the letter: listen and spot it', href: '/en/igry/najdi-bukvu/' },
       { name: 'The missing letter: guess the vanished letter', href: '/en/igry/bukva-poteryalas/' },
       { name: 'Find and show: spot the objects in a picture', href: '/en/igry/najdi-i-pokazhi/' },
@@ -292,8 +292,8 @@ const INDEX_GROUPS = [
     id: 'read',
     h: 'Read',
     items: [
-      { name: 'Zaitsev cubes: syllables and reading by blocks', href: `${PLAY}/zaitsev-cubes`, external: true },
-      { name: 'Syllables: the letter piano', href: `${PLAY}/letter-piano`, external: true },
+      { name: 'Zaitsev cubes: syllables and reading by blocks', href: '/en/kubiki-zayceva/' },
+      { name: 'Syllables: the letter piano', href: '/en/uchimsya-chitat-po-slogam/' },
       { name: 'Build a word: make words from syllables', href: '/en/igry/sobiraem-slova/' },
       { name: 'Build a sentence: put the words in order', href: '/en/igry/sobiraem-predlozheniya/' },
     ],

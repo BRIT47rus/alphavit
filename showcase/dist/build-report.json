@@ -1,5 +1,5 @@
 {
-  "built": "2026-11-21T09:09:24.251Z",
+  "built": "2026-11-21T09:12:03.996Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -619,6 +619,39 @@
       "h1Count": 1,
       "noPlaceholder": true
     },
+    "/en/alfavit-online/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/en/kubiki-zayceva/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/en/uchimsya-chitat-po-slogam/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
     "/en/poleznoe/": {
       "title": true,
       "description": true,
@@ -1020,7 +1053,7 @@
   "subscriptionJsGzipKB": 2.86,
   "swGzipKB": 1.41,
   "pwa": {
-    "build": "a1478095"
+    "build": "1c1d9659"
   },
   "errors": [],
   "warnings": []
