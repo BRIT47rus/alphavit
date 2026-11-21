@@ -30,6 +30,7 @@ import {
 } from '../utils/mediaPreloader';
 import { trackClientError } from '../utils/analytics';
 import { setMetrikaRoute, ymGameStart } from '../utils/metrikaGame';
+import { setGameSeo } from '../utils/gameSeo';
 import { installBrowserFullscreen } from '../utils/browserFullscreen';
 import { APP_THEME } from '../utils/theme';
 import { SIZES } from '../utils/sharedStyles';
@@ -229,6 +230,7 @@ export default function RootLayout() {
     markRouteChanged(pathname);
     // Статистика SPA: каждый маршрут — отдельный просмотр; вход в игру — цель
     setMetrikaRoute(pathname);
+    setGameSeo(pathname);
     if (GAMEPLAY_ROUTES.has(route)) ymGameStart();
   }, [pathname]);
 
