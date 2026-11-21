@@ -90,6 +90,7 @@ const EN_PAGES = [
   { file: 'en/index.html', dist: 'en/index.html', url: '/en/', lang: 'en', ru: '/' },
   { file: 'en/about.html', dist: 'en/about/index.html', url: '/en/about/', lang: 'en', ru: '/about/' },
   { file: 'en/bukvosha.html', dist: 'en/bukvosha/index.html', url: '/en/bukvosha/', lang: 'en', ru: '/bukvosha/' },
+  { file: 'en/cifry.html', dist: 'en/cifry/index.html', url: '/en/cifry/', lang: 'en', ru: '/cifry/' },
 ];
 PAGES.push(...EN_PAGES);
 
@@ -391,6 +392,7 @@ const AD_PAGES = [
   ...SKAZKI_PAGES.map((p) => p.url),
   '/en/',
   '/en/bukvosha/',
+  '/en/cifry/',
 ];
 for (const page of PAGES) {
   const n = (read(path.join(DIST, page.dist)).match(/class="ad-slot"/g) || []).length;

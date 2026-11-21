@@ -1,5 +1,5 @@
 {
-  "built": "2026-11-21T08:54:49.442Z",
+  "built": "2026-11-21T08:57:10.473Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -607,13 +607,24 @@
       "lang": true,
       "h1Count": 1,
       "noPlaceholder": true
+    },
+    "/en/cifry/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
     }
   },
   "jsGzipKB": 2.96,
   "subscriptionJsGzipKB": 2.86,
   "swGzipKB": 1.41,
   "pwa": {
-    "build": "3742f88d"
+    "build": "ee5a3d70"
   },
   "errors": [],
   "warnings": []
