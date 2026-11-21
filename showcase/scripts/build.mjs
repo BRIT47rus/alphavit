@@ -180,6 +180,21 @@ const metrikaSnippet = (id) => `  <script>
 const metrikaPixel = (id) =>
   `<noscript><div><img src="https://mc.yandex.ru/watch/${id}" style="position:absolute; left:-9999px;" alt=""></div></noscript>`;
 
+/* Пиксель Top.Mail.Ru (асинхронный код + noscript-пиксель), ID 3818629. */
+const mailruScript = `  <script type="text/javascript">
+    var _tmr = window._tmr || (window._tmr = []);
+    _tmr.push({id: "3818629", type: "pageView", start: (new Date()).getTime()});
+    (function (d, w, id) {
+      if (d.getElementById(id)) return;
+      var ts = d.createElement("script"); ts.type = "text/javascript"; ts.async = true; ts.id = id;
+      ts.src = "https://top-fwz1.mail.ru/js/code.js";
+      var f = function () {var s = d.getElementsByTagName("script")[0]; s.parentNode.insertBefore(ts, s);};
+      (w.opera == "[object Opera]") ? d.addEventListener("DOMContentLoaded", f, false) : f();
+    })(document, window, "tmr-code");
+  </script>`;
+const mailruPixel =
+  `<noscript><div><img src="https://top-fwz1.mail.ru/counter?id=3818629;js=na" style="position:absolute;left:-9999px;" alt="Top.Mail.Ru" /></div></noscript>`;
+
 for (const page of PAGES) {
   let html = page.html ?? read(path.join(SRC, 'pages', page.file));
 
@@ -191,6 +206,10 @@ for (const page of PAGES) {
     html = html.replace('</head>', `${metrikaSnippet(cfg.YM_COUNTER_ID)}\n</head>`);
     html = html.replace('</body>', `  ${metrikaPixel(cfg.YM_COUNTER_ID)}\n</body>`);
   }
+
+  // Top.Mail.Ru: пиксель аналитики на каждой странице
+  html = html.replace('</head>', `${mailruScript}\n</head>`);
+  html = html.replace('</body>', `  ${mailruPixel}\n</body>`);
 
   // Рекламная зона-заглушка — только там, где она задана токеном страницы
   html = html.replace('<!--AD_SLOT-->', AD_SLOT);
