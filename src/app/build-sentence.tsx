@@ -53,6 +53,7 @@ import { useTimers } from '../hooks/useTimers';
 import { reportError } from '../utils/errors';
 import { useReduceMotion } from '../utils/motion';
 import { useResponsive } from '../utils/responsive';
+import { ymGameWin } from '../utils/metrikaGame';
 import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetterSound, playActionSound, stopActionSound, playSentenceSound, stopSentenceSound, stopSyllableSound } from '../utils/sounds';
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { Speech } from '../utils/speech';
@@ -404,6 +405,7 @@ export default function BuildSentenceScreen() {
 
       if (slotIndex !== totalSlots - 1) return;
 
+      ymGameWin();
       // Победа — празднуем здесь, а не в useEffect по форме placed (иначе дважды)
       celebratingRef.current = true;
       setCelebrating(true);

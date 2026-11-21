@@ -21,6 +21,7 @@ import { useFocusEffect } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
 import { playSfx, refreshSoundSettings, playActionSound, stopActionSound, playSyllableSound, stopSyllableSound, playWordSound, stopWordSound, playVerseSound, stopVerseSound } from '../utils/sounds';
+import { ymGameWin } from '../utils/metrikaGame';
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { APP_THEME } from '../utils/theme';
 import { getScreenRole, getGroupLayout } from '../utils/groupLayout';
@@ -541,6 +542,7 @@ export default function BuildWordScreen() {
         shuffled: roundRef.current.shuffled.map((x) => (x.id === syl.id ? { ...x, used: true } : x)),
       });
       if (slotIndex === totalSlots - 1) {
+        ymGameWin();
         // Победа — празднуем сразу здесь, а не в useEffect по форме placed
         celebratingRef.current = true;
         setCelebrating(true);

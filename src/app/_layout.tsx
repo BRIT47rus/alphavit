@@ -29,6 +29,7 @@ import {
   scheduleIdlePreload,
 } from '../utils/mediaPreloader';
 import { trackClientError } from '../utils/analytics';
+import { setMetrikaRoute, ymGameStart } from '../utils/metrikaGame';
 import { installBrowserFullscreen } from '../utils/browserFullscreen';
 import { APP_THEME } from '../utils/theme';
 import { SIZES } from '../utils/sharedStyles';
@@ -226,6 +227,9 @@ export default function RootLayout() {
     setGameplayScreen(GAMEPLAY_ROUTES.has(route));
     // Гейт звука — по маршруту (utils/firstGesture.ts): смена пути = новый экран
     markRouteChanged(pathname);
+    // Статистика SPA: каждый маршрут — отдельный просмотр; вход в игру — цель
+    setMetrikaRoute(pathname);
+    if (GAMEPLAY_ROUTES.has(route)) ymGameStart();
   }, [pathname]);
 
   // Гейт маршрута (блокирующая загрузка игры, 2026-11-09): вошли в игру —

@@ -32,6 +32,7 @@
  *   — оставшиеся кубики не двигаются и не перемонтируются вообще.
  */
 import { Speech } from '../utils/speech';
+import { ymGameWin } from '../utils/metrikaGame';
 import { hasUserGesture } from '../utils/firstGesture';
 import * as Haptics from 'expo-haptics';
 import BackButton from '../components/BackButton';
@@ -368,6 +369,7 @@ export default function ZaitsevCubesScreen() {
 
   // ─── Победа ────────────────────────────────────────────
   const handleWin = useCallback(() => {
+    ymGameWin();
     celebratingRef.current = true;
     setCelebrating(true);
     const winWord = roundRef.current?.word;

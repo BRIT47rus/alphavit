@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import AdBanner from '../components/AdBanner';
 import { useSubscriptionActive } from '../utils/subscription';
+import { ymGameWin } from '../utils/metrikaGame';
 import BackButton from '../components/BackButton';
 import BoardCell from '../components/mosaic/BoardCell';
 import ForLiveVideo from '../components/ForLiveVideo';
@@ -698,6 +699,7 @@ export default function MosaicScreen() {
 
   /** Все куски на месте → победа: фанфары, конфетти, голос, награда, карточка */
   const handleWin = useCallback(() => {
+    ymGameWin();
     celebratingRef.current = true;
     const winWord = wordRef.current;
     const lv = levelRef.current;

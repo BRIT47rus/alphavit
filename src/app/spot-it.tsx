@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
+import { ymGameWin } from '../utils/metrikaGame';
 import Reanimated, {
   useSharedValue,
   useAnimatedStyle,
@@ -235,6 +236,7 @@ export default function SpotItScreen() {
 
   const handleWin = useCallback(
     (lastObject: SpotObjectType) => {
+      ymGameWin();
       answerLockRef.current = true;
       playSfx('win');
       // Голос победы: «Молодец!» → слово картинки (решение владельца

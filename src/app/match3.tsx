@@ -20,6 +20,7 @@ import Reanimated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useResponsive } from '../utils/responsive';
+import { ymGameWin } from '../utils/metrikaGame';
 import { playSfx, refreshSoundSettings, playActionSound, stopActionSound, playSyllableSound, stopSyllableSound, stopLetterSound } from '../utils/sounds';
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { getSyllableDuration } from '../utils/syllableAudio';
@@ -1102,6 +1103,7 @@ export default function Match3Screen() {
 
             // Весь набор собран — мини-праздник (как win-экран в memory)
             if (next.size === tilesRef.current.length) {
+              ymGameWin();
               schedule(() => {
                 playSfx('win');
                 Speech.stop();
