@@ -649,6 +649,29 @@ a:hover { color: var(--text-primary); }
 }
 .article-figure figcaption { margin-top: var(--space-sm); font-size: 0.95rem; opacity: 0.85; }
 .article-figure--portrait img { max-width: 360px; margin: 0 auto; }
+
+/* ─── Статьи-подборки: идеи (игры, поделки) ───
+   Разделитель между идеями вместо новой карточки: страница не рассыпается
+   на десять теней, но пункты читаются как отдельные блоки. */
+.idea + .idea {
+  margin-top: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: 2px dashed var(--bg-section-alt);
+}
+.idea__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.idea__head h3 { margin: 0; }
+.idea > .steps { margin: 8px 0; }
+.badge--age {
+  background: var(--bg-section-alt);
+  color: var(--accent-blue-dark);
+  white-space: nowrap;
+}
 .tip-box {
   margin: var(--space-md) 0;
   padding: var(--space-md);
