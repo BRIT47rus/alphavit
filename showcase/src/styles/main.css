@@ -7,6 +7,32 @@
 
 * { box-sizing: border-box; }
 
+/* ─── Интерактив: без «синего выделения» и меню выделения при тапе ───
+   Стрелки <details>, кнопки, ссылки-кнопки: тап не подсвечивает элемент
+   системным цветом и не выделяет текст при случайном протягивании пальцем.
+   touch-action: manipulation убирает задержку двойного тапа (зум по нему
+   всё равно остаётся, т.к. user-scalable не отключён). */
+a,
+button,
+summary,
+label,
+.btn,
+.slider__btn,
+.burger,
+.letter-btn {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+button,
+summary,
+.btn,
+.slider__btn,
+.burger,
+.letter-btn {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;

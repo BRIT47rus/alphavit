@@ -99,8 +99,8 @@
         return;
       }
       status.classList.remove('subscribe__status--error');
-      status.textContent = 'Открываем ваш почтовый клиент… Если этого не произошло, напишите нам на bukvosha@example.com.';
-      location.href = 'mailto:bukvosha@example.com?subject=' +
+      status.textContent = 'Открываем ваш почтовый клиент… Если этого не произошло, напишите нам на bukwosha@mail.ru.';
+      location.href = 'mailto:bukwosha@mail.ru?subject=' +
         encodeURIComponent('Подписка на запуск игры «Цифры»') +
         '&body=' + encodeURIComponent('Здравствуйте! Сообщите о запуске игры «Цифры».\nПочта: ' + email);
     });
