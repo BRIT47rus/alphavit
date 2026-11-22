@@ -225,8 +225,11 @@ for (const page of PAGES) {
   html = html.replace('<!--HREFLANG-->', hreflangFor(page));
   html = html.replace('<!--FOOTER-->', (page.url.startsWith('/play/') ? '' : (isEn ? PWA_EN : PWA) + '\n') + (isEn ? FOOTER_EN : FOOTER));
 
-  // Плейсхолдер домена → реальный SITE_URL
-  html = html.split(URL_PLACEHOLDER).join(SITE_URL.replace(/\/$/, ''));
+  // Плейсхолдер домена → реальный SITE_URL.
+  // Вторая запись — частая опечатка «bukwosha.example» (w вместо v): без неё
+  // canonical/OG оставались на несуществующем домене (найдено 2026-11-22).
+  const siteUrl = SITE_URL.replace(/\/$/, '');
+  html = html.split(URL_PLACEHOLDER).join(siteUrl).split('https://bukwosha.example').join(siteUrl);
 
   // Кнопка «Играть» на /bukvosha/: GAME_URL или внутренний плеер
   if (GAME_URL) {
@@ -380,6 +383,10 @@ for (const page of PAGES) {
   const html = read(path.join(DIST, page.dist));
   if (/<!--(HEADER|FOOTER|PRICE|PAY_FORM|CHECK_URL)-->/.test(html)) {
     errors.push(`${page.url}: не подставлен служебный токен`);
+  }
+  // Домен-плейсхолдер не должен дожить до dist (canonical/OG на несуществующий адрес)
+  if (!SITE_URL.includes('.example') && /(bukwosha|bukvosha)\.example/.test(html)) {
+    errors.push(`${page.url}: в разметке остался плейсхолдер домена .example`);
   }
   for (const img of html.match(/<img\b[^>]*>/g) || []) {
     if (!/\salt="/.test(img)) errors.push(`${page.url}: <img> без alt: ${img.slice(0, 80)}`);
