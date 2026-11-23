@@ -20,6 +20,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { skazkiPages } from './skazki-pages.mjs';
 import { igryPages } from './igry-pages.mjs';
+import { ekranyPages } from './ekrany-pages.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.dirname(fileURLToPath(import.meta.url)); // showcase/scripts
@@ -88,6 +89,12 @@ const PAGES = [
 /* Раздел «Сказки»: страницы генерируются из src/data/skazki.mjs; с главной и из шапки не ссылаются. */
 const SKAZKI_PAGES = skazkiPages(URL_PLACEHOLDER);
 PAGES.push(...SKAZKI_PAGES.filter((p) => p.lang !== 'en').map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+
+/* Экраны игры (решение владельца 2026-11-23): только для поиска, в sitemap есть,
+   ссылок с сайта нет — на витрине пользователь переходит только на game.bukwosha.ru.
+   Адреса = маршруты игры: /study/, /game/, /bubbles/ … Не добавлять их в шапку,
+   /igry/ или подвал. Ссылки с них ведут на корень игры (см. ekrany-pages.mjs). */
+PAGES.push(...ekranyPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 
 /* Английская версия: /en/ зеркалит RU-страницы. Переключатель ведёт на английский вариант страницы
    (если есть) или на /en/. Пока переведена только главная — остальные страницы остаются на русском. */

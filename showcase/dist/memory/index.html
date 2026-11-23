@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Игра «Мемори» — парные карточки онлайн | Буквоша</title>
+  <meta name="description" content="«Мемори» онлайн: открываем карточки и находим пары — картинки слов и слоги. Классическая игра на память для детей 2–7 лет, в браузере.">
+  <meta name="keywords" content="мемори для детей, игра на память онлайн, найди пару карточки, игры на внимание 3-7 лет, парные картинки игра">
+  <link rel="canonical" href="https://bukwosha.ru/memory/">
+  
+  <meta name="theme-color" content="#a8d8ff">
+
+  <meta property="og:title" content="Игра «Мемори» — парные карточки онлайн | Буквоша">
+  <meta property="og:description" content="«Мемори» онлайн: открываем карточки и находим пары — картинки слов и слоги. Классическая игра на память для детей 2–7 лет, в браузере.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://bukwosha.ru/memory/">
+  <meta property="og:image" content="https://bukwosha.ru/img/og-cover.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Логотип игры Буквоша на фирменном градиенте">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:site_name" content="Буквоша">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Игра «Мемори» — парные карточки онлайн | Буквоша">
+  <meta name="twitter:description" content="«Мемори» онлайн: открываем карточки и находим пары — картинки слов и слоги. Классическая игра на память для детей 2–7 лет, в браузере.">
+  <meta name="twitter:image" content="https://bukwosha.ru/img/og-cover.jpg">
+
+  <link rel="icon" href="/img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/img/icons/apple-touch-icon-180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/main.css">
+  <style>/* Плашка «Оптимизированная версия — на game.bukwosha.ru»: снизу, 10 секунд */
+.game-toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:12px;background:#fff;border-radius:16px;box-shadow:0 8px 30px rgba(51,51,51,.28);padding:12px 14px;max-width:640px;margin:0 auto}
+.game-toast__text{margin:0;font-size:.92rem;line-height:1.4;color:#333}
+.game-toast__text b{white-space:nowrap}
+.game-toast__btn{flex-shrink:0;display:inline-block;background:#1f6fd6;color:#fff;font-size:.92rem;font-weight:700;text-decoration:none;border-radius:999px;padding:10px 18px}
+.game-toast__close{flex-shrink:0;border:0;background:none;color:#767676;font-size:1.1rem;line-height:1;padding:8px;margin:-4px -6px -4px 0;cursor:pointer}
+@media (max-width:480px){.game-toast{flex-wrap:wrap}.game-toast__btn{order:3;width:100%;text-align:center}}</style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "name": "Игра «Мемори» — парные карточки онлайн | Буквоша",
+    "url": "https://bukwosha.ru/memory/",
+    "inLanguage": "ru",
+    "isPartOf": {
+      "@type": "WebSite",
+      "name": "Буквоша",
+      "url": "https://bukwosha.ru/"
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Главная",
+        "item": "https://bukwosha.ru/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Игры",
+        "item": "https://bukwosha.ru/igry/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": "Мемори",
+        "item": "https://bukwosha.ru/memory/"
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Какие бывают карточки?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Картинки слов и слоги: нужно собрать пару «картинка + её слог»."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Можно играть вместе?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Да, ходы можно передавать по очереди: один тап — один ход. Так играют всей семьёй."
+        }
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    "name": "Игра «Мемори»",
+    "url": "https://bukwosha.ru/memory/",
+    "description": "«Мемори» онлайн: открываем карточки и находим пары — картинки слов и слоги. Классическая игра на память для детей 2–7 лет, в браузере.",
+    "inLanguage": "ru",
+    "applicationCategory": "Game",
+    "gamePlatform": "Web browser",
+    "playMode": "SinglePlayer",
+    "genre": "Обучающие игры для детей",
+    "audience": {
+      "@type": "PeopleAudience",
+      "suggestedMinAge": 2,
+      "suggestedMaxAge": 7
+    },
+    "offers": {
+      "@type": "Offer",
+      "price": 0,
+      "priceCurrency": "RUB",
+      "availability": "https://schema.org/InStock"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "Буквоша",
+      "url": "https://bukwosha.ru/"
+    }
+  }
+  </script>
+  <script>document.documentElement.classList.add('js')</script>
+  <script>
+    (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+    m[i].l=1*new Date();
+    for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+    k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
+    (window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
+    ym(114364041, "init", {clickmap:true, trackLinks:true, accurateTrackBounce:true, webvisor:false});
+  </script>
+  <script type="text/javascript">
+    var _tmr = window._tmr || (window._tmr = []);
+    _tmr.push({id: "3818629", type: "pageView", start: (new Date()).getTime()});
+    (function (d, w, id) {
+      if (d.getElementById(id)) return;
+      var ts = d.createElement("script"); ts.type = "text/javascript"; ts.async = true; ts.id = id;
+      ts.src = "https://top-fwz1.mail.ru/js/code.js";
+      var f = function () {var s = d.getElementsByTagName("script")[0]; s.parentNode.insertBefore(ts, s);};
+      (w.opera == "[object Opera]") ? d.addEventListener("DOMContentLoaded", f, false) : f();
+    })(document, window, "tmr-code");
+  </script>
+</head>
+<body>
+  <div class="decor" aria-hidden="true">
+  <span class="decor__item decor--cloud-1"></span>
+  <span class="decor__item decor--cloud-2"></span>
+  <span class="decor__item decor--sun"></span>
+  <span class="decor__item decor--stars-1"></span>
+  <span class="decor__item decor--stars-2"></span>
+  <span class="decor__item decor--rainbow"></span>
+  <span class="decor__bubble decor--bubble-1"></span>
+  <span class="decor__bubble decor--bubble-2"></span>
+  <span class="decor__bubble decor--bubble-3"></span>
+</div>
+
+
+<a class="skip-link" href="#main">Перейти к содержимому</a>
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="site-header__brand" href="/" aria-label="Буквоша — на главную">
+      <img class="site-header__logo" src="/img/logo-360.webp" width="52" height="52" alt="">
+      <span class="site-header__name"><span class="logo-word"><span class="logo-letter" style="color: var(--letter-б)">Б</span><span class="logo-letter" style="color: var(--letter-у)">у</span><span class="logo-letter" style="color: var(--letter-к)">к</span><span class="logo-letter" style="color: var(--letter-в)">в</span><span class="logo-letter" style="color: var(--letter-о)">о</span><span class="logo-letter" style="color: var(--letter-ш)">ш</span><span class="logo-letter" style="color: var(--letter-а)">а</span></span>
+        <span class="site-header__slogan">От буквы к слову — играя!</span>
+      </span>
+    </a>
+    <nav class="site-nav" aria-label="Основная навигация">
+      <a href="/#games">Наши игры</a>
+      <a href="/bukvosha/">Буквоша</a>
+      <a href="/cifry/">Цифры</a>
+      <a href="/subscription/">Подписка</a>
+      <a href="/#faq">Частые вопросы</a>
+      <a href="/poleznoe/">Полезное</a>
+      <a href="/about/">О разработчике</a>
+      <a class="lang-switch" href="/en/" hreflang="en" lang="en" data-lang-choice="en" aria-label="Switch to English">EN</a>
+    </nav>
+    <button class="burger" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Меню">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<div id="mobile-menu" class="mobile-menu" role="dialog" aria-modal="true" aria-label="Меню сайта">
+  <div class="mobile-menu__top">
+    <button class="mobile-menu__close" type="button" aria-label="Закрыть меню">✕</button>
+  </div>
+  <nav aria-label="Мобильная навигация">
+    <a href="/#games">Наши игры</a>
+    <a href="/bukvosha/">Буквоша</a>
+    <a href="/cifry/">Цифры</a>
+    <a href="/subscription/">Подписка</a>
+    <a href="/#faq">Частые вопросы</a>
+    <a href="/poleznoe/">Полезное</a>
+    <a href="/about/">О разработчике</a>
+    <a class="lang-switch" href="/en/" hreflang="en" lang="en" data-lang-choice="en" aria-label="Switch to English">EN</a>
+  </nav>
+</div>
+
+
+  <main id="main">
+    <div class="page page--narrow">
+      <nav class="crumbs" aria-label="Навигация по разделу">
+        <a href="/">Главная</a><span aria-hidden="true">›</span><a href="/igry/">Игры</a><span aria-hidden="true">›</span><span>Мемори</span>
+      </nav>
+      <div class="page-panel hero-panel">
+        <h1>«Мемори»: ищем пары карточек</h1>
+        <p class="lead">Классическое «Мемори»: открываем карточки и находим пары — картинки слов и слоги.</p>
+        <img class="game-hero game-hero--logo" src="/img/games/memory.webp" alt="Логотип игры «Мемори»" width="512" height="512">
+        <div class="cta-wrap">
+          <a class="btn btn-cta" href="https://game.bukwosha.ru/" target="_blank" rel="noopener" data-game-link>▶ Играть</a>
+          <p class="cta-note">Бесплатно в браузере. Без регистрации.</p>
+        </div>
+      </div>
+
+      <section class="section-card" aria-labelledby="how">
+        <h2 id="how">Как играть</h2>
+        <ol>
+          <li>Откройте любые две карточки.</li>
+          <li>Одинаковые — остаются открытыми, разные — закрываются обратно.</li>
+          <li>Запоминайте, где какая карточка.</li>
+          <li>Найдите все пары — раунд пройден.</li>
+        </ol>
+      </section>
+
+      <section class="section-card" aria-labelledby="trains">
+        <h2 id="trains">Что тренирует</h2>
+        <p>Память, внимание к деталям, терпение: не всё открывается с первого раза.</p>
+        <p>Проговаривайте вслух, что открылось: «вот рыбка, а вот её слог» — так пары запоминаются быстрее.</p>
+      </section>
+
+      <section class="section-card" aria-labelledby="faq">
+        <h2 id="faq">Вопросы и ответы</h2>
+          <details>
+            <summary>Какие бывают карточки?</summary>
+            <p>Картинки слов и слоги: нужно собрать пару «картинка + её слог».</p>
+          </details>
+          <details>
+            <summary>Можно играть вместе?</summary>
+            <p>Да, ходы можно передавать по очереди: один тап — один ход. Так играют всей семьёй.</p>
+          </details>
+      </section>
+
+      <section class="section-card" aria-labelledby="related">
+        <h2 id="related">Другие игры «Буквоши»</h2>
+        <ul>
+          <li><a href="/snake/">Змейка</a></li>
+          <li><a href="/trace-letter/">Рисовалка</a></li>
+          <li><a href="/build-word/">Собери слово</a></li>
+          <li><a href="/build-sentence/">Собери предложение</a></li>
+          <li><a href="/igry/">Все игры</a></li>
+          <li><a href="/bukvosha/">Об игре Буквоша</a></li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <!-- Баннер PWA: установка (после 2 визитов) и «новая версия». Скрыт до JS; варианты переключает main.js. Не вставляется на /play/. -->
+<aside class="pwa-banner" id="pwa" aria-label="Приложение «Буквоша»" hidden>
+  <div class="pwa-banner__part" data-pwa="android" hidden>
+    <p class="pwa-banner__text"><strong>Установить «Буквошу» на телефон?</strong> Откроется сразу, как приложение.</p>
+    <div class="pwa-banner__actions">
+      <button class="btn" type="button" data-pwa-act="install">Установить</button>
+      <button class="btn btn--outline" type="button" data-pwa-act="later">Не сейчас</button>
+    </div>
+  </div>
+  <div class="pwa-banner__part" data-pwa="ios" hidden>
+    <p class="pwa-banner__text"><strong>Добавить на экран «Домой»:</strong> нажмите <span class="pwa-banner__share" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" focusable="false"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11H5v10h14V11h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span> «Поделиться», затем «На экран «Домой»».</p>
+    <div class="pwa-banner__actions">
+      <button class="btn btn--outline" type="button" data-pwa-act="later">Понятно</button>
+    </div>
+  </div>
+  <div class="pwa-banner__part" data-pwa="update" hidden>
+    <p class="pwa-banner__text"><strong>Доступна новая версия.</strong> Обновить сейчас?</p>
+    <div class="pwa-banner__actions">
+      <button class="btn" type="button" data-pwa-act="reload">Обновить</button>
+      <button class="btn btn--outline" type="button" data-pwa-act="close">Позже</button>
+    </div>
+  </div>
+</aside>
+
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <div class="site-footer__brand">
+      <img class="site-footer__logo" src="/img/logo-360.webp" width="44" height="44" alt="">
+      <div>
+        <strong>Буквоша</strong>
+        <div class="site-footer__slogan">От буквы к слову — играя!</div>
+      </div>
+    </div>
+    <div class="store-block">
+      <h3>Контакты</h3>
+      <p class="store-note">
+        Телефон: <a href="tel:+79616117712">+7 961 611-77-12</a><br>
+        E-mail: <a href="mailto:bukwosha@mail.ru">bukwosha@mail.ru</a><br>
+        Telegram: <a href="https://t.me/brit47" rel="noopener">@brit47</a>
+      </p>
+    </div>
+    <nav class="site-footer__nav" aria-label="Навигация в подвале">
+      <a href="/bukvosha/">Игра «Буквоша»</a>
+      <a href="/cifry/">Игра «Цифры»</a>
+      <a href="/igry/">Все мини-игры</a>
+      <a href="/subscription/">Подписка</a>
+      <a href="/#faq">Частые вопросы</a>
+      <a href="/poleznoe/">Полезное</a>
+      <a href="/about/">О проекте</a>
+      <a href="/oferta/">Публичная оферта</a>
+      <a href="/vozvrat/">Условия возврата</a>
+      <a href="/privacy/">Политика конфиденциальности</a>
+    </nav>
+    <p class="site-footer__copy">© 2024–2026 Буквоша (AlphabetKids). Детские обучающие игры.</p>
+  </div>
+</footer>
+
+
+  <aside class="game-toast" id="game-toast" aria-label="Переход к оптимизированной версии игры">
+      <p class="game-toast__text">Оптимизированная версия игры — на <b>game.bukwosha.ru</b></p>
+      <a class="game-toast__btn" href="https://game.bukwosha.ru/" target="_blank" rel="noopener" data-game-link>Перейти ▶</a>
+      <button class="game-toast__close" type="button" aria-label="Скрыть подсказку">✕</button>
+    </aside>
+    <script>
+      (function () {
+        var toast = document.getElementById('game-toast');
+        if (!toast) return;
+        var hide = function () { if (toast.parentNode) toast.parentNode.removeChild(toast); };
+        toast.querySelector('.game-toast__close').addEventListener('click', hide);
+        setTimeout(hide, 10000);
+      })();
+    </script>
+
+  <script src="/js/main.js" defer></script>
+  <noscript><div><img src="https://mc.yandex.ru/watch/114364041" style="position:absolute; left:-9999px;" alt=""></div></noscript>
+  <noscript><div><img src="https://top-fwz1.mail.ru/counter?id=3818629;js=na" style="position:absolute;left:-9999px;" alt="Top.Mail.Ru" /></div></noscript>
+</body>
+</html>
