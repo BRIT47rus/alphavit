@@ -22,7 +22,7 @@ declare const __dirname: string;
 const APP_DIR = path.join(__dirname, '..', 'app');
 
 const VOICE_CALL =
-  /\b(playLetterSound|playWordSound|playActionSound|playSyllableSound|playSentenceSound|playRhymeSound|playVerseSound|Speech\.speak|showKidAlert)\s*\(/g;
+  /\b(playLetterSound|playWordSound|playActionSound|playSyllableSound|playSentenceSound|playVerseSound|Speech\.speak|showKidAlert)\s*\(/g;
 
 /**
  * Гейт тела эффекта: либо жест (hasUserGesture), либо ранний выход без фокуса

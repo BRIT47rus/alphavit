@@ -22,7 +22,7 @@ export const styles = StyleSheet.create({
     flex: 1,
     position: 'relative',
   },
-  // Портрет телефона: строка «Назад / Стих / Повторить / Музыка»
+  // Портрет телефона: строка «Назад / Повторить / Музыка»
   portraitRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -152,9 +152,6 @@ export const styles = StyleSheet.create({
   },
   repeatButton: {
     backgroundColor: APP_THEME.accentBlue,
-  },
-  rhymeButton: {
-    backgroundColor: APP_THEME.accentGreen,
   },
   controlButtonDisabled: {
     opacity: 0.5,

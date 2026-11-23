@@ -24,7 +24,7 @@ const GRID_PAGE_SIZE = 10;
  */
 export function useStudyGrid(r: Responsive) {
   // ─── КОМПАКТНАЯ ШАПКА ТЕЛЕФОНА (волна 2026-11-16) ───
-  // На мобильном телефоне в landscape фильтр и кнопки «Повторить/Стих»
+  // На мобильном телефоне в landscape фильтр и кнопки «Повторить»
   // собираются в ОДИН ряд в топбаре (фильтр слева, действия справа), а
   // отдельный блок кнопок под топбаром не рендерится — вся освободившаяся
   // высота уходит сетке букв. Портрет телефона и планшет/десктоп — прежняя
@@ -126,7 +126,7 @@ export function useStudyGrid(r: Responsive) {
     topBarRowHRef.current = 0;
   }
   const topBarActionsH = compactHeaderRow ? MIN_TAP + r.s(6) : 0;
-  // Портрет телефона: 2 строки — «Назад»/«Стих»/«Повторить»/«Музыка», ниже фильтр
+  // Портрет телефона: 2 строки — «Назад»/«Повторить»/«Музыка», ниже фильтр
   const portraitPhone = r.isMobilePhone && r.height > r.width;
   const topBarH = portraitPhone
     ? r.s(6) + MIN_TAP + r.s(4) + filterBarH + r.s(6)

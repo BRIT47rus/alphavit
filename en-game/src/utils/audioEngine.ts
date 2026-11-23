@@ -789,13 +789,14 @@ export function playTone(frequency: number, durationMs: number, opts?: ToneOpts)
 /**
  * Озвучка БУКВ и СЛОВ записанными файлами (карта — letterAudio.ts),
  * фраз-действий (assets/audio/actions/, карта — actionAudio.ts),
- * стихов (карта — rhymeAudio.ts), слогов (карта — syllableAudio.ts).
+ * слогов (карта — syllableAudio.ts).
  *
  * EN-версия (2026-11-23): каналы sentence/verse/verseZaitsev удалены вместе
- * со слоговыми играми; записи букв/слов EN пока нет — TTS (см. sounds.ts),
- * каналы letter/word остались для будущих записей.
+ * со слоговыми играми; канал rhyme удалён вместе со стихами (решение
+ * владельца — функционал стихов в EN не нужен). Записи букв/слов EN есть
+ * (26 букв + 130 слов, ffprobe в letterAudio.ts).
  *
- * Пять ОТДЕЛЬНЫХ каналов поверх общего контекста: записи играют с
+ * Четыре ОТДЕЛЬНЫХ канала поверх общего контекста: записи играют с
  * громкостью 1
  * и rate 1 (файлы уже записаны в естественном темпе), поэтому они НЕ вносятся
  * в SOUND_PARAMS — та таблица про UI-эффекты.
@@ -823,7 +824,6 @@ function makeChannel(label: string): AssetChannel {
 const letterChannel = makeChannel('letter');
 const wordChannel = makeChannel('word');
 const actionChannel = makeChannel('action');
-const rhymeChannel = makeChannel('rhyme');
 const syllableChannel = makeChannel('syllable');
 
 // ─── LRU-бюджет декодированного PCM (слоистая предзагрузка 2026-11-09) ───
@@ -890,11 +890,6 @@ export function stopWordSources(): void {
 /** Остановить играющую фразу-действие (уход с экрана, новый тап). */
 export function stopActionSources(): void {
   stopChannel(actionChannel);
-}
-
-/** Остановить играющий стих (уход с экрана, закрытие модалки). */
-export function stopRhymeSources(): void {
-  stopChannel(rhymeChannel);
 }
 
 /** Остановить играющий слог (уход с экрана, новый тап). */
@@ -983,22 +978,20 @@ export async function playLetterAsset(source: number): Promise<boolean> {
  * в буфер канала, чтобы тап/play играл мгновенно, без network-раундтрипа и
  * decodeAudioData. Не играют ничего — только кэш; повторный вызов идемпотентен,
  * ошибки глотаются (нет сети — play декодирует по требованию, как раньше).
- * Каналы: 'letter' en/letters/, 'word' en/words/, 'action' actions/, 'rhyme'
- * en/rhymes/, 'syllable' en/syllables/.
+ * Каналы: 'letter' en/letters/, 'word' en/words/, 'action' actions/,
+ * 'syllable' en/syllables/.
  * Вызывается из mediaPreloader (Tier 1 — буквы; Tier 2 — наборы экрана).
  */
 export type VoiceChannelName =
   | 'letter'
   | 'word'
   | 'action'
-  | 'rhyme'
   | 'syllable';
 
 const VOICE_CHANNELS: Record<VoiceChannelName, AssetChannel> = {
   letter: letterChannel,
   word: wordChannel,
   action: actionChannel,
-  rhyme: rhymeChannel,
   syllable: syllableChannel,
 };
 
@@ -1053,11 +1046,6 @@ export async function playWordAsset(source: number): Promise<boolean> {
 /** Сыграть asset-модуль фразы-действия («Молодец!», задания; отдельный канал). */
 export async function playActionAsset(source: number): Promise<boolean> {
   return playAssetOn(actionChannel, source);
-}
-
-/** Сыграть asset-модуль стиха (styhi/, отдельный канал — не обрывается заданиями). */
-export async function playRhymeAsset(source: number): Promise<boolean> {
-  return playAssetOn(rhymeChannel, source);
 }
 
 /** Сыграть asset-модуль слога (отдельный канал — не обрывает букву/слово). */
@@ -1131,8 +1119,7 @@ export async function playLoop(source: number, volume = 0.4): Promise<LoopHandle
  * `keepLoops` — аддитивно для pauseAudio: loop-узлы (playLoop) НЕ
  * останавливаются и остаются в activeSources — они продолжают жить в
  * приостановленном контексте, а handle у владельца остаётся валидным.
- * Каналы записей (буквы/слова/фразы/стихи букв/слоги/стихи слов/предложения)
- * глушатся всегда.
+ * Каналы записей (буквы/слова/фразы/слоги) глушатся всегда.
  * Без аргументов поведение прежнее: останавливает вообще всё.
  */
 export function stopAllSounds(keepLoops = false): void {
@@ -1159,6 +1146,5 @@ export function stopAllSounds(keepLoops = false): void {
   stopLetterSources();
   stopWordSources();
   stopActionSources();
-  stopRhymeSources();
   stopSyllableSources();
 }

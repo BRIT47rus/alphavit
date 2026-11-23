@@ -200,7 +200,7 @@ export const BEST_SCORE_KEY: Record<string, keyof BestScores> = {
 
 // ─── Подсказки доступности ──────────────────────────────
 export const GAME_HINTS: Record<string, string> = {
-  study: 'Изучай буквы, слушай слова и читай стихи',
+  study: 'Изучай буквы, слушай английские слова',
   bubbles: 'Лопай шарики с буквами',
   match3: 'Собирай три в ряд',
   game: 'Найди нужную букву',

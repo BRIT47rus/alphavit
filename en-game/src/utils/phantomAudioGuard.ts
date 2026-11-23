@@ -22,7 +22,6 @@ export type PhantomKind =
   | 'letter'
   | 'word'
   | 'action'
-  | 'rhyme'
   | 'syllable'
   | 'verse'
   | 'sentence'

@@ -9,7 +9,7 @@ import VideoWithPoster from '../components/video/VideoWithPoster';
 import { posterForLetter, EVENT_POSTERS } from '../utils/videoPosters';
 import { useResponsive } from '../utils/responsive';
 import { SIZES } from '../utils/sharedStyles';
-import { playSfx, refreshSoundSettings, stopLetterSound, stopWordSound, playActionSound, stopActionSound, stopRhymeSound } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, stopLetterSound, stopWordSound, playActionSound, stopActionSound } from '../utils/sounds';
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { APP_THEME } from '../utils/theme';
 import { useReduceMotion } from '../utils/motion';
@@ -18,7 +18,6 @@ import { useTimers } from '../hooks/useTimers';
 import { useStudyProgress } from '../hooks/useStudyProgress';
 import { useLetterSpeech } from '../hooks/useLetterSpeech';
 import { useVideoFlip } from '../hooks/useVideoFlip';
-import { useRhymeModal } from '../hooks/useRhymeModal';
 import { useStudyGrid, VOWEL_SET } from '../hooks/useStudyGrid';
 import { useCardTapQueue } from '../hooks/useCardTapQueue';
 import { useSparkNotes } from '../hooks/useSparkNotes';
@@ -28,7 +27,6 @@ import LetterCell from '../components/study/LetterCell';
 import DisplayCard, { type DisplayCardHandle } from '../components/study/DisplayCard';
 import FilterBar, { type FilterKey } from '../components/study/FilterBar';
 import ControlButton from '../components/study/ControlButton';
-import RhymeModal from '../components/study/RhymeModal';
 import ExpandedVideo from '../components/study/ExpandedVideo';
 import FirstUseHint from '../components/study/FirstUseHint';
 import Confetti from '../components/study/Confetti';
@@ -174,17 +172,6 @@ export default function StudyScreen() {
     pauseVideos,
   } = useVideoFlip(reduceMotion);
 
-  const {
-    showRhymeModal,
-    rhymeLetter,
-    currentRhyme,
-    activeLine,
-    isRhymePlaying,
-    playRhyme,
-    closeRhyme,
-    clearRhymeTimers,
-  } = useRhymeModal();
-
   const [bgGlowColor, setBgGlowColor] = useState<string>(APP_THEME.accentBlue);
   const bgGlow = useSharedValue(0); // 0..1
 
@@ -225,7 +212,7 @@ export default function StudyScreen() {
   // ─── ФОКУС И УХОД С ЭКРАНА ────────────────────────────
   useFocusEffect(
     useCallback(() => {
-      // Tier 2: прогрев mp3 слов/стихов этого экрана (не блокирует рендер).
+      // Tier 2: прогрев mp3 слов этого экрана (не блокирует рендер).
       preloadForRoute('study');
       refreshSoundSettings();
       // видео-буква оставалась замершим кадром.
@@ -239,14 +226,12 @@ export default function StudyScreen() {
         stopLetterSound();
         stopWordSound();
         stopActionSound();
-        stopRhymeSound();
-        clearRhymeTimers();
         pauseVideos();
         bgGlow.value = withTiming(0, { duration: 300 });
         // Сбрасываем приветственное видео, чтобы при возврате оно показалось заново
         stopWelcome();
       };
-    }, [bgGlow, cancelPendingWordSpeak, clearRhymeTimers, pauseVideos, resumePendingVideo, resetWelcome, stopWelcome]),
+    }, [bgGlow, cancelPendingWordSpeak, pauseVideos, resumePendingVideo, resetWelcome, stopWelcome]),
   );
 
   const updateBgGlow = useCallback(
@@ -349,10 +334,6 @@ export default function StudyScreen() {
   // Проп onLayout у DisplayCard обязательный; замеры карточки не нужны.
   const handleCardLayout = useCallback(() => {}, []);
 
-  const handleRhymePress = useCallback(() => {
-    if (activeLetterRef.current) playRhyme(activeLetterRef.current);
-  }, [playRhyme]);
-
   // Смена фильтра (общая для обычной и компактной шапки): если выбранной
   // буквы нет в новом наборе — сбрасываем выбор, иначе карточка показывает
   // букву, которой нет в сетке. Голос прошлой буквы гасим (seq + TTS/слово +
@@ -399,7 +380,7 @@ export default function StudyScreen() {
           {/* Единая строка-топбар: BackButton слева, MusicButton справа.
               Бар «Изучено N/33» убран 2026-11-11 (решение владельца: экономия места).
               Компактная шапка телефона (волна 2026-11-16): в среднем сегменте
-              ОДИН ряд — фильтр слева, действия «Повторить/Стих» справа
+              ОДИН ряд — фильтр слева, действия «Повторить» справа
               (icon-only, тап-зона 44 px, a11y-подписи сохранены); высота
               топбара замеряется onLayout и вычитается из gridH.
               Планшет/веб: фильтр в топбаре по центру, кнопки — отдельным
@@ -425,15 +406,6 @@ export default function StudyScreen() {
               <View style={styles.portraitRow}>
                 <BackButton onPress={hideWelcome} />
                 <View style={styles.portraitActions}>
-                  <ControlButton
-                    emoji="🎵"
-                    iconOnly
-                    accent="rhyme"
-                    disabled={!activeLetter || isRhymePlaying}
-                    onPress={handleRhymePress}
-                    accessibilityLabel="Стих"
-                    accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
-                  />
                   <ControlButton
                     emoji="🔄"
                     iconOnly
@@ -477,10 +449,10 @@ export default function StudyScreen() {
             {compactHeaderRow ? (
               // Компактный ряд: фильтр не сжимается (flexShrink 0), действия
               // прижаты вправо (space-between). Порядок (волна 2, решение
-              // владельца): «Стих» (иконка + подпись) слева от «Повторить»
-              // (icon-only). Если ширины всё же не хватит — ряд переносится
-              // (flexWrap); его ВЫСОТА замеряется onLayout и поднимает
-              // topBarH, поэтому сетка не наедет на пагинацию.
+              // владельца): «Повторить» (icon-only) крайним справа. Если ширины
+              // всё же не хватит — ряд переносится (flexWrap); его ВЫСОТА
+              // замеряется onLayout и поднимает topBarH, поэтому сетка не
+              // наедет на пагинацию.
               <View
                 ref={topBarRowRef}
                 onLayout={handleTopBarRowLayout}
@@ -494,16 +466,6 @@ export default function StudyScreen() {
                     reduceMotion={reduceMotion}
                   />
                 </View>
-                <ControlButton
-                  emoji="🎵"
-                  label={isRhymePlaying ? 'Играет...' : 'Стих'}
-                  compact={compactControls}
-                  accent="rhyme"
-                  disabled={!activeLetter || isRhymePlaying}
-                  onPress={handleRhymePress}
-                  accessibilityLabel="Стих"
-                  accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
-                />
                 <ControlButton
                   emoji="🔄"
                   iconOnly
@@ -578,19 +540,6 @@ export default function StudyScreen() {
               ]}
             >
               <View ref={controlsRef} onLayout={handleControlsLayout} style={styles.controlButtons}>
-                {/* Волна 2: единый со мобильной версией стиль — «Стих» с
-                    подписью, «Повторить» icon-only; порядок тот же. */}
-                <ControlButton
-                  emoji="🎵"
-                  label={isRhymePlaying ? 'Играет...' : 'Стих'}
-                  compact={compactControls}
-                  accent="rhyme"
-                  disabled={!activeLetter || isRhymePlaying}
-                  onPress={handleRhymePress}
-                  accessibilityLabel="Стих"
-                  accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
-                />
-
                 <ControlButton
                   emoji="🔄"
                   iconOnly
@@ -771,15 +720,6 @@ export default function StudyScreen() {
           {r.isWeb && !r.isMobilePhone && <AdBanner height={bannerHeight} />}
 
           <Confetti trigger={confettiKey} reduceMotion={reduceMotion} />
-
-          <RhymeModal
-            visible={showRhymeModal}
-            letter={rhymeLetter}
-            rhyme={currentRhyme}
-            activeLine={activeLine}
-            reduceMotion={reduceMotion}
-            onClose={closeRhyme}
-          />
 
           {expandedLetter && expandedSource && expandedPlayer && (
             <ExpandedVideo

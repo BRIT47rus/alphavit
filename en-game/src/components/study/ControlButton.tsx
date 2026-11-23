@@ -14,7 +14,7 @@ type Props = {
   compact?: boolean;
   /** Телефонная компактная шапка: только иконка 44×44 (a11y-подпись остаётся). */
   iconOnly?: boolean;
-  accent: 'repeat' | 'rhyme';
+  accent: 'repeat';
   disabled?: boolean;
   onPress: () => void;
   accessibilityLabel: string;
@@ -22,7 +22,7 @@ type Props = {
 };
 
 /**
- * Кнопка «Повторить»/«Стих» экрана «Азбука»: пружинка нажатия (Reanimated,
+ * Кнопка «Повторить» экрана «Азбука»: пружинка нажатия (Reanimated,
  * damping 14 / stiffness 320), disabled — opacity 0.5. Фокус с клавиатуры на
  * web подсвечивает глобальное правило `:focus-visible` из `+html.tsx`
  * (обводка accentBlue) — отдельная логика тут не нужна.
@@ -59,7 +59,7 @@ export default function ControlButton({
           styles.controlButton,
           compact && styles.controlButtonCompact,
           iconOnly && styles.controlButtonIcon,
-          accent === 'repeat' ? styles.repeatButton : styles.rhymeButton,
+          accent === 'repeat' && styles.repeatButton,
           disabled && styles.controlButtonDisabled,
         ]}
         accessibilityRole="button"

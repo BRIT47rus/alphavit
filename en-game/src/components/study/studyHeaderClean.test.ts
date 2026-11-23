@@ -5,7 +5,7 @@ declare const __dirname: string;
 
 /**
  * Волна portrait-layout 3B.1 (2026-11-17): study на портрете телефона.
- * A. Шапка в 2 строки: «Назад / Стих / Повторить / Музыка 44» + фильтр.
+ * A. Шапка в 2 строки: «Назад / Повторить / Музыка 44» + фильтр.
  * B. Карточка сверху, сетка букв по всей ширине; пагинатор — условный рендер.
  * Ландшафт/десктоп — прежняя разметка (гейт portraitPhone).
  */
@@ -25,10 +25,10 @@ describe('study: шапка портрета (3B.1)', () => {
     expect(study).toMatch(/<MusicButton size=\{44\} \/>/);
   });
 
-  it('«Стих» и «Повторить» на портрете — icon-only (iconOnly, a11y-подписи сохранены)', () => {
+  it('«Повторить» на портрете — icon-only (стихи удалены из EN, волна voicing-en)', () => {
     const block = study.slice(study.indexOf('portraitPhone ? ('), study.indexOf(') : ('));
-    expect((block.match(/iconOnly/g) || []).length).toBeGreaterThanOrEqual(2);
-    expect(block).toMatch(/accessibilityLabel="Стих"/);
+    expect((block.match(/iconOnly/g) || []).length).toBeGreaterThanOrEqual(1);
+    expect(block).not.toMatch(/Стих/);
     expect(block).toMatch(/accessibilityLabel="Повторить слово"/);
   });
 
@@ -73,9 +73,9 @@ describe('study: раскладка портрета (3B.1)', () => {
 });
 
 describe('study: не откатили (3B.1)', () => {
-  it('подсказка 👇, модалка стиха и ⭐-бейдж — на месте', () => {
+  it('подсказка 👇 и ⭐-бейдж — на месте (модалка стиха удалена из EN)', () => {
     expect(study).toMatch(/FirstUseHint|useLetterHint/);
-    expect(study).toMatch(/Стих/);
+    expect(study).not.toMatch(/RhymeModal|useRhymeModal/);
     expect(study).toMatch(/studied\.has\(letter\)/);
   });
 

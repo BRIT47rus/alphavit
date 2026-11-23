@@ -1,9 +1,8 @@
 import * as Haptics from 'expo-haptics';
 import { getSettings } from './storage';
-import { playSound, stopAllSounds, setLoopsMuted, setTonesMuted, playLetterAsset, stopLetterSources, playWordAsset, stopWordSources, playActionAsset, stopActionSources, playRhymeAsset, stopRhymeSources, playSyllableAsset, stopSyllableSources, type AudioKey, type PlayOpts } from './audioEngine';
+import { playSound, stopAllSounds, setLoopsMuted, setTonesMuted, playLetterAsset, stopLetterSources, playWordAsset, stopWordSources, playActionAsset, stopActionSources, playSyllableAsset, stopSyllableSources, type AudioKey, type PlayOpts } from './audioEngine';
 import { getLetterAudio, getWordAudio } from './letterAudio';
 import { getActionAudio } from './actionAudio';
-import { getRhymeAudio } from './rhymeAudio';
 import { getSyllableAudio } from './syllableAudio';
 import { VOWELS } from '../data/alphabet';
 import { checkVoiceGesture } from './phantomAudioGuard';
@@ -251,34 +250,13 @@ export function stopActionSound(): void {
 }
 
 /**
- * Озвучить СТИХ буквы файлом (assets/audio/styhi/, карта RHYME_AUDIO в
- * rhymeAudio.ts) — вместо TTS-прочтения в RhymeModal.
- *
- * Возвращает true, если файл реально играет, false — если записи для буквы
- * нет / движок недоступен / звук в паузе: тогда вызывающий код читает стих
- * TTS, как раньше. Канал отдельный от фраз и слов.
- * Тумблер «Включить озвучку» действует и здесь — стих это «голос».
- */
-export async function playRhymeSound(letter: string): Promise<boolean> {
-  if (!soundLoaded) await loadSoundSettings();
-  if (!soundEnabledCache) return false;
-  checkVoiceGesture('rhyme', letter);
-  const source = getRhymeAudio(letter);
-  if (source === null) return false;
-  return playRhymeAsset(source);
-}
-
-/** Остановить играющий стих (уход с экрана, закрытие модалки стиха). */
-export function stopRhymeSound(): void {
-  stopRhymeSources();
-}
-
-/**
  * Озвучить СЛОГ (кусок английского слова: «BUT», «TER», «FLY»).
  *
- * EN-версия (2026-11-23): записей слогов нет (карта SYLLABLE_AUDIO пустая) —
- * слог произносится TTS en-US; одинарная гласная играется как БУКВА
- * (playLetterSound — там тоже TTS, для гласных имя = звук).
+ * EN-версия (2026-11-23): записей слогов пока нет (карта SYLLABLE_AUDIO
+ * пустая, docs/VOICING.md § 4) — слог произносится TTS en-US; одинарная
+ * гласная играется как БУКВА (playLetterSound). Односложный «слог»,
+ * совпадающий с целым словом (CAT, FISH…), играет ЗАПИСЬ СЛОВА из
+ * WORD_AUDIO — файлы не дублируются.
  *
  * Возвращает true, если что-то реально играет. Канал отдельный от
  * букв/слов/фраз, поэтому слог не обрывает запись, которая доигрывает.
@@ -295,6 +273,10 @@ export async function playSyllableSound(syllable: string): Promise<boolean> {
   if (syl.length === 1 && VOWELS.includes(syl.toUpperCase())) {
     return playLetterSound(syl.toUpperCase());
   }
+  // Односложный «слог» = целое слово (CAT, FISH, HOUSE…): играет ЗАПИСЬ
+  // СЛОВА — отдельный файл слога не нужен и не дублируется.
+  const wordSource = getWordAudio(syllable);
+  if (wordSource !== null) return playWordAsset(wordSource);
   Speech.speak(syllable, { language: 'en-US', pitch: 1.1, rate: 0.85 });
   return true;
 }
