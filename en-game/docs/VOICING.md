@@ -1,18 +1,15 @@
-# VOICING.md — что озвучить для «Буквоши EN» и куда положить
+# VOICING.md — озвучка «Буквоши EN»
 
-EN-версия «Буквоши» на старте говорит через **TTS**: задания — русский голос
-(`ru-RU`, как в русской версии), английские буквы/слова/слоги — `en-US`
-(см. `src/utils/sounds.ts`, `src/utils/voiceSequence.ts`). Когда появятся
-записи владельца, они подключаются по этой инструкции — код менять почти
-не придётся: заполняются карты в `src/utils/letterAudio.ts`, `rhymeAudio.ts`,
-`syllableAudio.ts`.
+Задания игры — русский голос (`ru-RU`, записи в `assets/audio/actions/`),
+английские буквы/слова — **записи владельца** (волна 2026-11-23: 26 букв +
+130 слов подключены, карты в `src/utils/letterAudio.ts`). Пока записи для
+чего-то нет — TTS fallback (`en-US` для букв/слов/слогов, `ru-RU` для заданий,
+см. `src/utils/sounds.ts` / `voiceSequence.ts`).
 
 ## Формат записей (как в русской версии)
 
 - **mp3, 44.1 кГц, моно, 190–230 кбит/с**
-- имя файла — **латиницей, строчными**, без пробелов: `apple.mp3`
-- буквы — имя буквы целиком («эй», «би»…) или звук? — как решит владелец;
-  файл называется `a.mp3`, `b.mp3`, … `z.mp3`
+- имя файла — **латиницей, строчными**, дефис вместо пробела: `ice-cream.mp3`
 - при добавлении записи — заполнить карту **и** таблицу длительностей
   (ffprobe, округление вверх до 50 мс), иначе склейки «буква → слово»
   наложатся друг на друга.
@@ -23,129 +20,192 @@ EN-версия «Буквоши» на старте говорит через *
 |---|---|---|
 | §1 Буквы A–Z | `assets/audio/en/letters/` | `LETTER_AUDIO` + `LETTER_DURATIONS_MS` (`src/utils/letterAudio.ts`) |
 | §2 Слова | `assets/audio/en/words/` | `WORD_AUDIO` + `WORD_DURATIONS_MS` (`src/utils/letterAudio.ts`) |
-| §3 Стихи букв | `assets/audio/en/rhymes/` | `RHYME_AUDIO` + `RHYME_DURATIONS_MS` (`src/utils/rhymeAudio.ts`) |
 | §4 Слоги | `assets/audio/en/syllables/` | `SYLLABLE_AUDIO` + `SYLLABLE_DURATIONS_MS` (`src/utils/syllableAudio.ts`) |
-| §5 Русские фразы (есть/нужны) | `assets/audio/actions/` | `ACTION_AUDIO` (`src/utils/actionAudio.ts`) |
+| §5 Русские фразы | `assets/audio/actions/` | `ACTION_AUDIO` (`src/utils/actionAudio.ts`) |
+
+Стихи (бывший §3) — **удалены из EN-версии** (решение владельца 2026-11-23):
+модалка «Стих», канал `rhyme` и данные `RHYMES` выпилены, записывать ничего
+не нужно.
 
 ---
 
-## §1. Буквы — 26 записей (приоритет 1)
+## §1. Буквы A–Z — ✅ ЗАПИСАНО (26, 2026-11-23)
 
-Файлы: `assets/audio/en/letters/a.mp3` … `z.mp3`. Содержимое: имя английской
-буквы («эй», «би», «си»…) — так, как её учат дети. Подключение:
+Файлы `assets/audio/en/letters/a.mp3` … `z.mp3`, карта `LETTER_AUDIO`
+заполнена, длительности замерены ffprobe. Больше ничего не нужно.
 
-```ts
-// src/utils/letterAudio.ts
-export const LETTER_AUDIO: Record<string, number> = {
-  A: require('../../assets/audio/en/letters/a.mp3'),
-  // …все 26
-};
-```
+## §2. Слова — ✅ ЗАПИСАНО (130, 2026-11-23)
 
-После заполнения — tsc/jest (тест `voiceSequence.test.ts` снова потребует
-покрытия), и study/game/snake/bubbles/play сразу переходят с TTS на записи.
+Файлы `assets/audio/en/words/<слово>.mp3`, карта `WORD_AUDIO` заполнена
+(ключ — слово строчными, пробелы → дефис), длительности замерены.
 
-## §2. Слова — карточки всех игр
+**Дозаписать 4 слова** (не вошли в первую партию — они есть в пулах «Мемори»,
+«Найди букву», match3, но файла нет; пока их читает TTS):
 
-Файлы: `assets/audio/en/words/<слово>.mp3` (слово строчными, пробелы → `-`:
-`ice-cream.mp3`). Ключ карты — слово в нижнем регистре из `LETTER_VARIANTS`
-и пулов. Полный список (по источникам):
+| Слово | Где играет | Файл |
+|---|---|---|
+| Moon | Мемори, match3, «Найди букву» | `assets/audio/en/words/moon.mp3` |
+| Tree | Мемори, match3 | `assets/audio/en/words/tree.mp3` |
+| Flower | Мемори, match3, Рисовалка | `assets/audio/en/words/flower.mp3` |
+| Carrot | «Буква потерялась» | `assets/audio/en/words/carrot.mp3` |
 
-**Азбука (`data/alphabet.ts`, LETTER_VARIANTS) — 52:**
-apple, airplane, banana, butterfly, cat, cow, dog, dolphin, elephant, egg,
-fox, fish, giraffe, grapes, house, hen, ice-cream, igloo, juice, jacket,
-koala, kite, lion, lemon, mouse, monkey, nest, nose, octopus, orange,
-penguin, panda, queen, quilt, rabbit, rocket, sun, snake, tiger, train,
-unicorn, umbrella, violin, volcano, wolf, watermelon, xylophone, x-ray,
-yo-yo, yogurt, zebra, zucchini.
+После записи: добавить в `WORD_AUDIO` + `WORD_DURATIONS_MS` и убрать слово
+из `PENDING_WORDS` в `src/utils/letterAudio.test.ts` — тест вернёт полное
+покрытие.
 
-**Шарики (`data/bubbles.ts`) — сверх азбуки:**
-ant, apron, ball, bear, cake, car, duck, door, earth, frog, gift, hat,
-heart, island, jellyfish, key, leaf, milk, nut, owl, pig, pizza, question,
-rain, robot, snowman, up, van, water, window, box, yak, zoo.
+---
 
-**Змейка + Альбом слов (`data/snakeWords.ts`):**
-bus, bed, pig, hat, goat, bird, snow, star, clock, bread, robot, phone,
-snail, water, river, chair, train, chick, cloud, daisy, brush, forest,
-turkey, mushroom, hedgehog, turtle, bear*(есть)*.
+## §4. Слоги — как учат по-английски и что записать
 
-**Мозаика (`data/mosaicData.ts`):** всё пересекается с азбукой; новые:
-mushroom*, hedgehog*, turtle*, snail* (пересечения со змейкой).
+### Схема (принята для EN)
 
-**Найди и покажи (`data/spotItData.ts`) — сверх пулов:**
-tractor, cheese, squirrel, berry, camera, flag, lantern, whale, sea, milk,
-mushroom*, bird*(есть).
+В английском ребёнка учат делить слово по **гласным с последующим
+согласным** и читать «кусочки-ри́мы», а не буквы по одной:
 
-**Мемори (`data/memoryPools.ts`) — сверх азбуки:**
-strawberry, cherry, peach, kiwi, tulip, rainbow, cloud*(есть), car, taxi,
-airplane, rocket, train, boat, helicopter, motorbike, teddy?
+- **VC/CV** (закрытый слог): `RAB·BIT`, `BUT·TER·FLY`, `EL·E·PHANT` —
+  гласная в закрытом слоге звучит кратко;
+- **V/CV** (открытый слог): `TI·GER`, `BA·NA·NA`, `MO·TOR·BIKE` — гласная
+  «в своём имени» (ti = «тай»);
+- односложные слова не делятся: `CAT`, `FISH`, `HOUSE` — это целый слог;
+- слог озвучивается **так, как он звучит внутри слова** (reduced), а не как
+  отдельное слово: `ter` в `watermelon` — «тэ(р)», не «тёр» сам по себе;
+- односложные «слоги», совпадающие с целым словом (`cat`, `fish`…),
+  **отдельными файлами не пишутся** — их играет запись слова из §2
+  (`playSyllableSound` сам подхватывает `WORD_AUDIO`);
+- одинарные гласные (`a`, `e`, `i`, `o`, `u`) играются **записью буквы** из §1
+  (для гласной имя буквы = звук открытого слога).
 
-**«3 в ряд» (`data/match3.ts`) — сверх азбуки:**
-strawberry, cherry, kiwi, peach, police, basketball, balloon, gift, paints,
-taxi, teddy, key*(есть)*.
+### Что записать — 76 файлов
+
+Односложные `moon` и `tree` в списке нет: это целые слова — после
+дозаписи §2 их играет запись слова (файл не дублируется).
+
+Папка: **`en-game/assets/audio/en/syllables/`**, имена — слог строчными:
+
+| # | Файл | Слоги из слов |
+|---|---|---|
+| 1 | `air.mp3` | AIR·PLANE |
+| 2 | `ap.mp3` | AP·PLE |
+| 3 | `ba.mp3` | BA·NA·NA |
+| 4 | `bal.mp3` | BAL·LOON |
+| 5 | `bas.mp3` | BAS·KET·BALL |
+| 6 | `ber.mp3` | STRAW·BER·RY |
+| 7 | `bike.mp3` | MO·TOR·BIKE |
+| 8 | `bit.mp3` | RAB·BIT |
+| 9 | `bow.mp3` | RAIN·BOW |
+| 10 | `bra.mp3` | ZE·BRA |
+| 11 | `but.mp3` | BUT·TER·FLY |
+| 12 | `cher.mp3` | CHER·RY |
+| 13 | `cop.mp3` | HEL·I·COP·TER |
+| 14 | `corn.mp3` | U·NI·CORN |
+| 15 | `cream.mp3` | ICE·CREAM |
+| 16 | `da.mp3` | PAN·DA |
+| 17 | `dow.mp3` | WIN·DOW |
+| 18 | `dy.mp3` | TED·DY |
+| 19 | `el.mp3` | EL·E·PHANT |
+| 20 | `er.mp3` | FLOW·ER |
+| 21 | `et.mp3` | ROCK·ET |
+| 22 | `flow.mp3` | FLOW·ER |
+| 23 | `fly.mp3` | BUT·TER·FLY |
+| 24 | `ger.mp3` | TI·GER |
+| 25 | `gi.mp3` | GI·RAFFE |
+| 26 | `guin.mp3` | PEN·GUIN |
+| 27 | `hel.mp3` | HEL·I·COP·TER |
+| 28 | `ice.mp3` | ICE·CREAM |
+| 29 | `ket.mp3` | BAS·KET·BALL |
+| 30 | `ki.mp3` | KI·WI |
+| 31 | `ko.mp3` | KO·A·LA |
+| 32 | `la.mp3` | KO·A·LA |
+| 33 | `le.mp3` | LE·MON |
+| 34 | `li.mp3` | LI·ON |
+| 35 | `lice.mp3` | PO·LICE |
+| 36 | `lin.mp3` | VI·O·LIN |
+| 37 | `lip.mp3` | TU·LIP |
+| 38 | `lo.mp3` | XY·LO·PHONE |
+| 39 | `loon.mp3` | BAL·LOON |
+| 40 | `mel.mp3` | WA·TER·MEL·ON |
+| 41 | `mo.mp3` | MO·TOR·BIKE |
+| 42 | `mon.mp3` | LE·MON, MON·KEY |
+| 43 | `mush.mp3` | MUSH·ROOM |
+| 44 | `na.mp3` | BA·NA·NA |
+| 45 | `ni.mp3` | U·NI·CORN |
+| 46 | `oc.mp3` | OC·TO·PUS |
+| 47 | `on.mp3` | WA·TER·MEL·ON, LI·ON |
+| 48 | `pan.mp3` | PAN·DA |
+| 49 | `pen.mp3` | PEN·GUIN |
+| 50 | `phant.mp3` | EL·E·PHANT |
+| 51 | `plane.mp3` | AIR·PLANE |
+| 52 | `ple.mp3` | AP·PLE |
+| 53 | `po.mp3` | PO·LICE |
+| 54 | `pus.mp3` | OC·TO·PUS |
+| 55 | `rab.mp3` | RAB·BIT |
+| 56 | `raffe.mp3` | GI·RAFFE |
+| 57 | `range.mp3` | O·RANGE |
+| 58 | `rock.mp3` | ROCK·ET |
+| 59 | `room.mp3` | MUSH·ROOM |
+| 60 | `ry.mp3` | STRAW·BER·RY, CHER·RY |
+| 61 | `straw.mp3` | STRAW·BER·RY |
+| 62 | `ted.mp3` | TED·DY |
+| 63 | `ter.mp3` | WA·TER·MEL·ON, BUT·TER·FLY, HEL·I·COP·TER |
+| 64 | `ti.mp3` | TI·GER |
+| 65 | `tle.mp3` | TUR·TLE |
+| 66 | `to.mp3` | OC·TO·PUS |
+| 67 | `tor.mp3` | MO·TOR·BIKE |
+| 68 | `tu.mp3` | TU·LIP |
+| 69 | `tur.mp3` | TUR·TLE |
+| 70 | `vi.mp3` | VI·O·LIN |
+| 71 | `wa.mp3` | WA·TER·MEL·ON |
+| 72 | `wi.mp3` | KI·WI |
+| 73 | `win.mp3` | WIN·DOW |
+| 74 | `xy.mp3` | XY·LO·PHONE |
+| 75 | `yo.mp3` | YO·YO |
+| 76 | `ze.mp3` | ZE·BRA |
+
+Приоритет: `moon`/`tree`/`flower`/`carrot` из §2 выше слогов (они читаются
+целыми словами чаще). Слоги — приоритет после §5.
 
 Подключение:
 
 ```ts
-// src/utils/letterAudio.ts
-export const WORD_AUDIO: Record<string, number> = {
-  'apple': require('../../assets/audio/en/words/apple.mp3'),
-  'ice-cream': require('../../assets/audio/en/words/ice-cream.mp3'),
-  // …
+// src/utils/syllableAudio.ts
+export const SYLLABLE_AUDIO: Record<string, number> = {
+  air: require('../../assets/audio/en/syllables/air.mp3'),
+  ap: require('../../assets/audio/en/syllables/ap.mp3'),
+  // …все 76
 };
-export const WORD_DURATIONS_MS: Record<string, number> = {
-  apple: 600, // ffprobe: apple.mp3 0.582 с
+export const SYLLABLE_DURATIONS_MS: Record<string, number> = {
+  air: 500, // ffprobe, округление вверх до 50 мс — читает match3 (пауза между слогами)
   // …
 };
 ```
 
-Примечание: forLive-видео-награды (`utils/forLiveVideos.ts`) уже перемаплены
-на английские слова — они озвучиваются тем же `WORD_AUDIO` (у bear/cow/cat/…).
+Читатели слогов: `match3.tsx` (тап по плитке — слоги через
+`playSyllableSound`, пауза — `getSyllableDuration`), `memory.tsx` (баннер
+слогов). Односложные (`cat`…) и одиночные гласные карты не требуют —
+их играют записи слов/букв (см. `sounds.ts` → `playSyllableSound`).
 
-## §3. Стихи букв — 26 записей (приоритет 3)
-
-Сейчас в `data/alphabet.ts` (`RHYMES`) лежат **двустишия-заготовки** на
-русском («„Эй" — это A, с неё начнём: Apple — «яблоко»…»), их читает TTS
-ru-RU. Владелец записывает настоящие стихи:
-
-- файлы `assets/audio/en/rhymes/a.mp3` … `z.mp3`
-- текст стиха при желании заменить в `RHYMES` (он же — подпись в модалке);
-  озвучка записи идёт через `RHYME_AUDIO`
-- 7–10 с на букву, как в русской версии (styhi/).
-
-## §4. Слоги (опционально, приоритет 4)
-
-Слоги озвучивает TTS en-US. Если захочется записями — собрать пул слогов из
-`data/match3.ts` (TILE_POOL/LETTER_TILES) и `data/memoryPools.ts`
-(syllables), файлы `assets/audio/en/syllables/<слог>.mp3`
-(`water.mp3`, `melon.mp3`…), карта `SYLLABLE_AUDIO` (ключ — слог строчными).
+---
 
 ## §5. Русские фразы-задания
 
-Задания остаются на русском — записи уже есть в `assets/audio/actions/`
-(naidybukvu, bukva, poteryalasbukva, narisui, molodec, otlichno, …).
-**Не хватает (проверено аудитом ACTION_AUDIO):**
+Записи уже есть в `assets/audio/actions/` (96 фраз — таскаются из русской
+версии). **Не хватает** (в русской версии те же слоты молчат — решение
+владельца; для EN можно записать вместе с русскими):
 
 | Ключ | Где звучит | Текст |
 |---|---|---|
 | `naydiipokazhi` | меню — карточка «Найди и покажи» | «Найди и покажи» |
 | `memori` | меню — карточка «Мемори» | «Мемори» |
 | `trivryad` | меню — карточка «3 в ряд» | «3 в ряд» |
-| `premiumzakrytanaydiipokazhi` | PremiumLockModal (EN-премиум: match3, memory, missing-letter, trace-letter, spot-it) | «„Найди и покажи" закрыта. Открой за звёзды или посмотри видео.» |
-
-(В русской версии эти же слоты молчат — решение владельца; для EN можно
-записать вместе с русскими.)
+| `premiumzakrytanaydiipokazhi` | PremiumLockModal | «„Найди и покажи" закрыта. Открой за звёзды или посмотри видео.» |
 
 ---
 
-## Чек-лист подключения волн
+## Чек-лист подключения
 
-1. Записать §1 → положить файлы → заполнить `LETTER_AUDIO`/`LETTER_DURATIONS_MS` →
-   `node node_modules/typescript/bin/tsc --noEmit --pretty false -p tsconfig.json` →
-   `node node_modules/jest/bin/jest.js` (тест `voiceSequence.test.ts` вернёт
-   требование «буквы и слова для склеек записаны» — вернуть его из EN-заглушки).
-2. Записать §2 → заполнить `WORD_AUDIO`/`WORD_DURATIONS_MS` →
-   прогрев (`data/mediaWarm.ts`) заработает автоматически (пул слово→карта).
-3. Записать §3 → заполнить `RHYME_AUDIO` → при желании заменить тексты
-   заготовок в `RHYMES` на финальные стихи.
-4. §4 — по необходимости.
+1. Дозаписать 4 слова §2 → `WORD_AUDIO` + `WORD_DURATIONS_MS` → убрать из
+   `PENDING_WORDS` в `letterAudio.test.ts`.
+2. Записать слоги §4 → заполнить `SYLLABLE_AUDIO` + `SYLLABLE_DURATIONS_MS`.
+3. Проверки: `node node_modules/typescript/bin/tsc --noEmit --pretty false -p tsconfig.json`,
+   `node node_modules/jest/bin/jest.js` (тесты `letterAudio.test.ts`,
+   `voiceSequence.test.ts` следят за полнотой карт и дублями файлов).

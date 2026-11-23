@@ -17,9 +17,8 @@ import { SNAKE_WORDS } from './snakeWords';
  * в `utils/mediaPreloader.ts`. Механика не знает, что качать; данные не знают
  * ни про сеть, ни про LRU.
  *
- * НЕ прогреваем осознанно (см. mediaPreloader): стихи styhi/styhi_words
- * (60+ МБ PCM, открываются явным тапом), actions (96 фраз, on-demand decode
- * ~20 мс), музыка (lazy-стрим).
+ * НЕ прогреваем осознанно (см. mediaPreloader): actions (96 фраз, on-demand
+ * decode ~20 мс), музыка (lazy-стрим).
  */
 
 // ─── Хелперы: слово/слог → asset-модули из голосовых карт ───────────
@@ -98,9 +97,9 @@ export function studyWordSources(): WarmAssetSource[] {
 // TODO (по согласию владельца): вынести пулы в src/data/, тогда заменить
 // ручные списки на импорты.
 
-/** memory.tsx — карточки режима «Слово». EN-версия: английские слова
- * (записей пока нет — прогрев пустой, TTS on-demand). Список держим
- * синхронно с data/memoryPools.ts (EMOJI_POOL). */
+/** memory.tsx — карточки режима «Слово». Записи слов есть (2026-11-23,
+ * WORD_AUDIO) — Tier 2 прогревает их. Список держим синхронно с
+ * data/memoryPools.ts (EMOJI_POOL). */
 const MEMORY_WORDS = [
   'CAT', 'DOG', 'MOUSE', 'BEAR', 'PANDA', 'FOX', 'TIGER', 'LION',
   'FROG', 'PIG', 'COW', 'MONKEY', 'HEN', 'OWL', 'PENGUIN',
@@ -126,8 +125,8 @@ const MISSING_LETTER_WORDS = [
   'HOUSE', 'CHAIR', 'BED', 'WINDOW', 'DOOR',
 ];
 
-/** trace-letter.tsx — TASKS (слово на обороте карточки, en-US TTS).
- * EN-версия: синхронно с data/traceLetter.ts (поля word). */
+/** trace-letter.tsx — TASKS (слово на обороте карточки, запись en-US).
+ * Синхронно с data/traceLetter.ts (поля word). */
 const TRACE_LETTER_WORDS = [
   'Elephant', 'Cat', 'Dog', 'Rabbit', 'Bear', 'Fox', 'Hedgehog', 'Tiger',
   'Lion', 'Panda', 'Giraffe', 'Zebra', 'Owl', 'Penguin',
@@ -153,7 +152,7 @@ const match3Syllables = (): string[] =>
 export const ROUTE_WARM_SETS: Record<string, WarmSet[]> = {
   study: [
     // Дефолтные слова и буквы уже в Tier 1 — на входе догреваем остальные
-    // варианты. Стихи styhi/ не греем (см. шапку).
+    // варианты слов.
     { channel: 'word', sources: studyWordSources() },
   ],
   bubbles: [{ channel: 'word', sources: wordSources(poolWords()) }],

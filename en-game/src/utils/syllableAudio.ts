@@ -1,10 +1,10 @@
 // ─────────────────────────────────────────────────────────
-// EN-версия (2026-11-23): записи слогов пустые.
-// Слоги английских слов (match3, memory) озвучивает TTS en-US — фолбэк
-// в utils/sounds.ts (playSyllableSound).
-// Когда появятся записи (en-game/docs/VOICING.md): положить mp3 в
-// en-game/assets/audio/en/syllables/ и заполнить карту:
-//   SYLLABLE_AUDIO['but'] = require('../../assets/audio/en/syllables/but.mp3')
+// Записи слогов (assets/audio/en/syllables/) — схема и полный список
+// файлов (76 шт): en-game/docs/VOICING.md § 4.
+// Ключ — слог строчными ('ap', 'ple'…). Карта пуста, пока владелец
+// не запишет файлы; до тех пор playSyllableSound (utils/sounds.ts)
+// играет слог TTS en-US, односложные «слоги» (= целое слово) — записью
+// слова из WORD_AUDIO, одинарные гласные — записью буквы.
 // ─────────────────────────────────────────────────────────
 
 export const SYLLABLE_AUDIO: Record<string, number> = {};
