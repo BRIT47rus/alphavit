@@ -62,9 +62,7 @@ describe('mediaPreloader — блокирующие гейты маршруто�
     const second = await secondPromise;
     expect(second).toEqual(first);
     expect(second.failed).toBe(0);
-    // EN-версия: голосовой пакет маршрута пуст (записей нет — TTS), все
-    // загруженные счётчики нули; важен сам факт «пакет обработан, без дублей».
-    expect(second.loaded).toBe(0);
+    expect(second.loaded).toBeGreaterThan(0); // слова трассировки в WORD_AUDIO
     expect(warmedCalls()).toBe(callsAfterFirst); // второй вызов — из кэша
     expect(callsAfterFirst).toBeGreaterThan(callsBefore);
     expect(isRoutePreloaded('trace-letter')).toBe(true);
@@ -75,13 +73,13 @@ describe('mediaPreloader — блокирующие гейты маршруто�
     expect(isRoutePreloaded('study')).toBe(false);
   });
 
-  it('EN: пустой голосовой пакет маршрута не падает и кэшируется', async () => {
-    // EN-версия (2026-11-23): записей слов нет — все наборы маршрутов пустые,
-    // маршрут сразу «готов» (TTS не греется). Ветка «упавшие файлы сбрасывают
-    // кэш» в EN-копии недостижима, пока не появятся записи (docs/VOICING.md).
+  it('EN: голосовой пакет маршрута греется из WORD_AUDIO без дублей', async () => {
+    // EN-версия (2026-11-23): записи слов есть (130 шт) — пакет маршрута
+    // непустой; ветка «упавшие файлы сбрасывают кэш» в среднем тесте
+    // остаётся покрыта моком ниже (см. mediaPreloader.test).
     const res = await preloadRouteBlocking('mosaic');
     expect(res.failed).toBe(0);
-    expect(res.loaded).toBe(0);
+    expect(res.loaded).toBeGreaterThan(0);
     expect(isRoutePreloaded('mosaic')).toBe(true);
   });
 

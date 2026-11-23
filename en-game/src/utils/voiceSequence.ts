@@ -76,9 +76,10 @@ let activeTimers: ReturnType<typeof setTimeout>[] = [];
 /** No-op handle для гейта «первый тап ещё не был» (prefetch-монтирование). */
 const SILENT_HANDLE: VoiceSequenceHandle = { cancel: () => {}, totalMs: 0 };
 
-/** Ключ слова для карт: как в letterAudio (`normalizeWordKey`). */
+/** Ключ слова для карт: как в letterAudio (`normalizeWordKey`) —
+ * нижний регистр, пробелы → дефис («Ice cream» → 'ice-cream'). */
 function wordKey(word: string): string {
-  return word.trim().toLowerCase();
+  return word.trim().toLowerCase().replace(/\s+/g, '-');
 }
 
 /** Длительность шага в мс — из карт ассетов, с запасом для шагов без записи. */

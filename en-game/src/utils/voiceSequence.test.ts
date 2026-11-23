@@ -28,14 +28,15 @@ describe('voiceSequence — длительности шагов', () => {
     expect(stepDuration({ kind: 'action', key: 'net-takogo-klyucha' })).toBe(1000);
   });
 
-  it('letter: записи EN нет — TTS-оценка по длине (макс. 700 мс)', () => {
-    expect(stepDuration({ kind: 'letter', letter: 'I' })).toBe(700);
-    expect(stepDuration({ kind: 'letter', letter: 'W' })).toBe(700);
+  it('letter: длительность из LETTER_DURATIONS_MS (ffprobe 2026-11-23)', () => {
+    expect(stepDuration({ kind: 'letter', letter: 'I' })).toBe(800);
+    expect(stepDuration({ kind: 'letter', letter: 'W' })).toBe(1000);
   });
 
-  it('word: записи EN нет — TTS-оценка ~90 мс/символ (макс. 1000 мс)', () => {
-    expect(stepDuration({ kind: 'word', word: 'Sun' })).toBe(1000); // max(1000, 3*90)
-    expect(stepDuration({ kind: 'word', word: ' BUTTERFLY ' })).toBe(1000);
+  it('word: длительность из WORD_DURATIONS_MS (регистр и пробелы нормализуются)', () => {
+    expect(stepDuration({ kind: 'word', word: 'Sun' })).toBe(1000);
+    expect(stepDuration({ kind: 'word', word: ' BUTTERFLY ' })).toBe(1050);
+    expect(stepDuration({ kind: 'word', word: 'Ice cream' })).toBe(1050);
   });
 
   it('tts: не короче 800 мс и растёт с длиной фразы', () => {
@@ -65,12 +66,8 @@ describe('voiceSequence — ключи, которые передают экра
     }
   });
 
-  it('EN: буквы и слова склеек говорят TTS — карты записей пустые', () => {
-    // EN-версия (2026-11-23): записей букв/слов нет, playLetterSound /
-    // playWordSound уходят в TTS (sounds.ts). Карты пусты осознанно;
-    // когда владелец запишет mp3 (docs/VOICING.md) — карты заполнятся,
-    // и этот тест снова потребует покрытия склеек.
-    expect(Object.keys(LETTER_AUDIO)).toHaveLength(0);
-    expect(Object.keys(WORD_AUDIO)).toHaveLength(0);
+  it('записи букв и слов склеек есть (26 букв + 130 слов, волна voicing-en)', () => {
+    expect(Object.keys(LETTER_AUDIO)).toHaveLength(26);
+    expect(Object.keys(WORD_AUDIO)).toHaveLength(130);
   });
 });
