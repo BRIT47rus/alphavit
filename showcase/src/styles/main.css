@@ -104,7 +104,7 @@ img { max-width: 100%; height: auto; }
   gap: 10px;
   text-decoration: none;
   color: var(--text-primary);
-  padding: 4px;
+  padding: 4px 0;
   min-width: 0;
 }
 .site-header__logo {
@@ -156,6 +156,14 @@ img { max-width: 100%; height: auto; }
   border: 2px solid var(--accent-blue-dark);
   font-weight: 800;
   letter-spacing: 0.04em;
+}
+/* Переключатель языка в шапке: абсолютно, у правого верхнего угла шапки;
+   навигация оставляет под него место справа, чтобы не наезжать. */
+.site-header .site-nav { padding-right: 60px; }
+.site-header .site-nav a.lang-switch {
+  position: absolute;
+  top: var(--space-sm);
+  right: var(--space-md);
 }
 
 /* Бургер: только на телефоне и только с JS */
@@ -248,6 +256,15 @@ img { max-width: 100%; height: auto; }
   .mobile-menu { display: none; }
   .burger { display: none !important; }
   .js .site-nav { display: flex; }
+}
+/* Навигация шапки в одну строку с 1024 px: компактнее, без переноса.
+   Слоган под логотипом уходит до 1200 px, иначе ссылки не помещаются. */
+@media (min-width: 1024px) {
+  .site-header .site-nav { flex-wrap: nowrap; white-space: nowrap; }
+  .site-header .site-nav a { padding: 9px 10px; font-size: 0.9rem; }
+}
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .site-header__slogan { display: none; }
 }
 
 /* ─── Контент ─── */
@@ -363,7 +380,22 @@ a:hover { color: var(--text-primary); }
 /* Аккордеон внутри карточки: компактный, без цветной полоски-заголовка */
 .section-card > .disclosure > summary .disclosure__title { font-size: 1.2rem; }
 
+/* Плавное раскрытие <details> без JS: анимируется высота содержимого
+   (interpolate-size + ::details-content). Где не поддержано — мгновенно, как раньше. */
+:root { interpolate-size: allow-keywords; }
+details::details-content {
+  block-size: 0;
+  overflow: hidden;
+  content-visibility: hidden;
+  transition: block-size 0.26s ease, content-visibility 0.26s allow-discrete;
+}
+details[open]::details-content {
+  block-size: auto;
+  content-visibility: visible;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  details::details-content { transition: none; }
   .disclosure__chevron, .logo-letter, .burger span,
   .mobile-menu { transition: none; }
   .logo-letter:hover { transform: none; }
@@ -633,6 +665,8 @@ a:hover { color: var(--text-primary); }
   list-style-position: inside;
 }
 .faq details[open] summary { background: var(--bg-section-alt); }
+/* Обводка внутри summary: details с overflow: hidden иначе режет её по краям */
+.faq summary:focus-visible { outline-offset: -4px; border-radius: 0; }
 .faq details p {
   padding: 0 16px 14px;
   margin: 10px 0 0;
@@ -792,12 +826,19 @@ a:hover { color: var(--text-primary); }
   position: fixed;
   inset: 0;
   z-index: 50;
-  display: none;
+  display: flex;
   align-items: center;
   justify-content: center;
   padding: var(--space-md);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.25s ease, visibility 0s linear 0.25s;
 }
-.modal.is-open { display: flex; }
+.modal.is-open {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.25s ease, visibility 0s;
+}
 .modal__overlay {
   position: absolute;
   inset: 0;
@@ -812,7 +853,10 @@ a:hover { color: var(--text-primary); }
   max-width: 420px;
   width: 100%;
   text-align: center;
+  transform: translateY(12px) scale(0.97);
+  transition: transform 0.25s ease;
 }
+.modal.is-open .modal__dialog { transform: none; }
 .modal__emoji { font-size: 3rem; display: block; margin-bottom: 8px; }
 .modal__title { margin: 0 0 8px; font-size: 1.25rem; color: var(--text-primary); }
 .modal__poem { margin: 0; font-size: 1.05rem; line-height: 1.6; color: var(--text-primary); white-space: pre-line; text-align: left; }
@@ -1148,7 +1192,10 @@ a:hover { color: var(--text-primary); }
 @media (max-width: 767px) {
   .game-card__head { flex-direction: column; align-items: flex-start; }
   .game-card__head .game-card__logo { width: 88px; height: 88px; }
+  /* Постер 512 px не растягиваем: на 767 он раздувался до ~680 px и мылился */
+  .game-card__poster { width: min(100%, 300px); margin-inline: auto; }
 }
+.game-card__poster { max-width: 512px; }
 
 /* ─── Рекламная зона-заглушка: место зарезервировано (без CLS при подключении РСЯ).
    Статична, не анимируется, не fixed/sticky, z-index не нужен. ─── */
