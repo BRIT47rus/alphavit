@@ -1,0 +1,337 @@
+import React, { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+// expo-image: плейсхолдер вместо «дыры» при загрузке картинок слов
+import { Image } from 'expo-image';
+import AnimatedWord from './AnimatedWord';
+import type { BoxLayout } from './types';
+import type { LetterVariant } from '../../data/alphabet';
+import { APP_THEME } from '../../utils/theme';
+import { SIZES, textShadowStyle } from '../../utils/sharedStyles';
+import { hexToRgba } from '../../utils/studyColors';
+
+export type DisplayCardHandle = {
+  flash: () => void;
+  cycle: (onSwitch: () => void, onDone: () => void) => void;
+};
+
+export type DisplayCardSizes = {
+  flex: number;
+  marginRight: number;
+  borderWidth: number;
+  emoji: number;
+  bigLetter: number;
+  bigWord: number;
+  dot: number;
+  dotGap: number;
+};
+
+type Props = {
+  activeLetter: string | null;
+  activeColor: string;
+  variants: LetterVariant[];
+  variantIdx: number;
+  wordText: string;
+  wordKey: number;
+  reduceMotion: boolean;
+  sizes: DisplayCardSizes;
+  onLayout: (layout: BoxLayout) => void;
+  onPress: () => void;
+};
+
+const DisplayCard = forwardRef<DisplayCardHandle, Props>(function DisplayCard(
+  {
+    activeLetter,
+    activeColor,
+    variants,
+    variantIdx,
+    wordText,
+    wordKey,
+    reduceMotion,
+    sizes,
+    onLayout,
+    onPress,
+  },
+  ref,
+) {
+  const data = variants[variantIdx] ?? null;
+  const hasMultiple = variants.length > 1;
+
+  const flashAnim = useRef(new Animated.Value(0)).current;
+  const pulse = useRef(new Animated.Value(1)).current;
+  const carouselX = useRef(new Animated.Value(0)).current;
+  const carouselOpacity = useRef(new Animated.Value(1)).current;
+  const imageScale = useRef(new Animated.Value(1)).current;
+  const imageOpacity = useRef(new Animated.Value(1)).current;
+  const float = useRef(new Animated.Value(0)).current;
+  const breath = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (reduceMotion) {
+      float.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(float, {
+          toValue: 1,
+          duration: 1600,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(float, {
+          toValue: 0,
+          duration: 1600,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [float, reduceMotion]);
+
+  useEffect(() => {
+    if (!activeLetter || reduceMotion) {
+      breath.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(breath, {
+          toValue: 1,
+          duration: 1400,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(breath, {
+          toValue: 0,
+          duration: 1400,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [activeLetter, breath, reduceMotion]);
+
+  useEffect(() => {
+    if (!activeLetter) return;
+    if (reduceMotion) {
+      imageScale.setValue(1);
+      imageOpacity.setValue(1);
+      return;
+    }
+    imageScale.setValue(0.7);
+    imageOpacity.setValue(0);
+    Animated.parallel([
+      Animated.spring(imageScale, { toValue: 1, friction: 4, tension: 100, useNativeDriver: true }),
+      Animated.timing(imageOpacity, { toValue: 1, duration: 250, useNativeDriver: true }),
+    ]).start();
+  }, [activeLetter, variantIdx, reduceMotion, imageScale, imageOpacity]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      flash: () => {
+        flashAnim.setValue(0);
+        if (reduceMotion) return;
+        Animated.sequence([
+          Animated.timing(flashAnim, { toValue: 1, duration: 150, useNativeDriver: false }),
+          Animated.timing(flashAnim, { toValue: 0, duration: 400, useNativeDriver: false }),
+        ]).start();
+      },
+      cycle: (onSwitch, onDone) => {
+        if (reduceMotion) {
+          onSwitch();
+          onDone();
+          return;
+        }
+        Animated.parallel([
+          Animated.timing(carouselX, {
+            toValue: -100,
+            duration: 220,
+            easing: Easing.in(Easing.ease),
+            useNativeDriver: true,
+          }),
+          Animated.timing(carouselOpacity, { toValue: 0, duration: 220, useNativeDriver: true }),
+        ]).start(() => {
+          onSwitch();
+          carouselX.setValue(100);
+          Animated.parallel([
+            Animated.timing(carouselX, {
+              toValue: 0,
+              duration: 280,
+              easing: Easing.out(Easing.ease),
+              useNativeDriver: true,
+            }),
+            Animated.timing(carouselOpacity, { toValue: 1, duration: 280, useNativeDriver: true }),
+          ]).start();
+          pulse.setValue(1);
+          Animated.sequence([
+            Animated.timing(pulse, { toValue: 1.03, duration: 120, useNativeDriver: true }),
+            Animated.spring(pulse, { toValue: 1, friction: 4, tension: 100, useNativeDriver: true }),
+          ]).start();
+          onDone();
+        });
+      },
+    }),
+    [flashAnim, pulse, carouselX, carouselOpacity, reduceMotion],
+  );
+
+  const flashBg = flashAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [APP_THEME.surface, APP_THEME.surfaceLight],
+  });
+  const breathScale = breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] });
+  const floatY = float.interpolate({ inputRange: [0, 1], outputRange: [0, -6] });
+
+  return (
+    <Animated.View
+      onLayout={(e) => onLayout(e.nativeEvent.layout)}
+      style={[
+        styles.displayColumn,
+        {
+          flex: sizes.flex,
+          marginRight: sizes.marginRight,
+          backgroundColor: flashBg,
+          borderColor: hexToRgba(activeColor, 0.5),
+          borderWidth: sizes.borderWidth,
+          transform: [{ scale: pulse }],
+          // Рамка приглушена, пока ребёнок не выбрал ни одной буквы
+          opacity: activeLetter ? 1 : 0.35,
+        },
+      ]}
+    >
+      <Pressable
+        onPress={onPress}
+        disabled={!hasMultiple}
+        accessibilityRole="button"
+        accessibilityLabel={hasMultiple ? 'Другая картинка на эту букву' : 'Картинка'}
+        style={styles.tapArea}
+      >
+        {data && activeLetter ? (
+          <>
+            <Animated.View
+              style={[
+                styles.imageZone,
+                {
+                  opacity: imageOpacity,
+                  transform: [{ scale: imageScale }, { translateY: floatY }],
+                },
+              ]}
+            >
+              {typeof data.emoji === 'string' ? (
+                <Text style={{ fontSize: sizes.emoji, textAlign: 'center' }}>{data.emoji}</Text>
+              ) : (
+                <Image
+                  source={data.emoji}
+                  style={styles.image}
+                  contentFit="contain"
+                  placeholder={APP_THEME.surfaceMuted}
+                  // Родительский Animated.View уже ведёт opacity — двойной fade даст мигание
+                  transition={0}
+                />
+              )}
+            </Animated.View>
+
+            <Animated.View
+              style={[
+                styles.textZone,
+                { opacity: carouselOpacity, transform: [{ translateX: carouselX }] },
+              ]}
+            >
+              <Animated.Text
+                style={[
+                  styles.bigLetter,
+                  {
+                    fontSize: sizes.bigLetter,
+                    color: activeColor,
+                    lineHeight: sizes.bigLetter * 1.05,
+                    transform: [{ scale: breathScale }],
+                  },
+                ]}
+              >
+                {activeLetter}
+              </Animated.Text>
+
+              <AnimatedWord
+                text={wordText}
+                runKey={wordKey}
+                fontSize={sizes.bigWord}
+                reduceMotion={reduceMotion}
+              />
+
+              {hasMultiple && (
+                <View style={styles.dots}>
+                  {variants.map((_, i) => (
+                    <View
+                      key={i}
+                      style={{
+                        width: sizes.dot,
+                        height: sizes.dot,
+                        borderRadius: sizes.dot / 2,
+                        marginHorizontal: sizes.dotGap / 2,
+                        backgroundColor: i === variantIdx ? activeColor : APP_THEME.borderWarm,
+                      }}
+                    />
+                  ))}
+                </View>
+              )}
+            </Animated.View>
+          </>
+        ) : null}
+      </Pressable>
+    </Animated.View>
+  );
+});
+
+export default DisplayCard;
+
+const styles = StyleSheet.create({
+  displayColumn: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: SIZES.radiusLg,
+    overflow: 'hidden',
+    // Волна 2026-11-16: мягче и заметнее — карточка и сетка на shadowLg
+    ...SIZES.shadowLg,
+    position: 'relative',
+  },
+  tapArea: {
+    flex: 1,
+    width: '100%',
+    zIndex: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  imageZone: {
+    flex: 0.55,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 2,
+  },
+  image: {
+    width: '100%',
+    height: '100%',
+  },
+  textZone: {
+    flex: 0.45,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 2,
+  },
+  bigLetter: {
+    fontWeight: 'bold',
+    textAlign: 'center',
+    ...textShadowStyle(0, 2, 4, APP_THEME.letterGlow),
+  },
+  dots: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 8,
+  },
+});

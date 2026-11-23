@@ -1,0 +1,323 @@
+import { ScrollViewStyleReset } from 'expo-router/html';
+import { type PropsWithChildren } from 'react';
+import { APP_THEME } from '../utils/theme';
+import { YM_COUNTER_ID } from '../utils/metrikaConfig';
+
+// ─────────────────────────────────────────────────────────
+// Корневой HTML для веб-версии (генерируется при expo export --platform web).
+//
+// Файл исполняется только в Node.js на этапе сборки: здесь НЕЛЬЗЯ
+// использовать DOM, хуки и импортировать глобальный CSS.
+// Всё, что нужно в браузере, подключается тегами ниже.
+//
+// Зачем он нужен:
+// • Yandex Games SDK — без него window.YaGames отсутствует и реклама/
+//   лидерборды уходят в fallback-заглушки (см. src/utils/yandex.ts).
+// • Мета-теги для мобильного веба и фиксированная раскладка под iframe
+//   Яндекс Игр (body overflow: hidden делает ScrollViewStyleReset).
+// ─────────────────────────────────────────────────────────
+
+/**
+ * Относительный путь — рекомендуемый способ для игр, загруженных на серверы
+ * Яндекса (п. 1.19.1: «используется актуальный лоадер»). Абсолютный
+ * `https://yandex.ru/games/sdk/v2` остаётся запасным вариантом для своего
+ * домена — его подключает `ensureSdkScript()` в utils/yandex.ts.
+ */
+const YANDEX_SDK_URL = '/sdk.js';
+
+/**
+ * Статичный веб-лоадер (сплэш). Пока грузится бандл, облачный бутстрап и
+ * «стартовый минимум» медиа (логотипы, 33 буквы, первый трек музыки — до 8 с,
+ * прогресс пишет `_layout` в `#boot-splash-bar`), ребёнок видит фон приложения
+ * и логотип «Буквоша» на белой карточке — вместо белого экрана. Разметка
+ * CSS-only: она есть в HTML до бандла, а `_layout` добавляет ей `.hide`,
+ * когда первый экран готов. Цвета — только из `APP_THEME`, фон — как у
+ * `BG_GRADIENT`.
+ */
+const SPLASH_CSS = `
+  #boot-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    background: linear-gradient(
+      180deg,
+      ${APP_THEME.backgroundGradient.colors[0]} 0%,
+      ${APP_THEME.backgroundGradient.colors[1]} 50%,
+      ${APP_THEME.backgroundGradient.colors[2]} 100%
+    );
+    transition: opacity .35s ease;
+  }
+  #boot-splash.hide {
+    opacity: 0;
+    pointer-events: none;
+  }
+  #boot-splash .boot-splash__badge {
+    width: clamp(180px, 24vh, 260px);
+    height: clamp(180px, 24vh, 260px);
+    border-radius: clamp(28px, 5vh, 48px);
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: ${APP_THEME.surface};
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .18);
+  }
+  /* Логотип (прозрачный webp) растягивается на всю карточку: width/height
+     100% + object-fit contain держит пропорции, display block снимает
+     baseline-gap. Раньше карточка была фиксированной 108px, а логотип
+     занимал 70% её внутренностей — выглядел «маленьким» в центре. */
+  #boot-splash .boot-splash__badge img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+  #boot-splash .boot-splash__dots {
+    display: flex;
+    gap: 10px;
+  }
+  /* Прогресс стартового минимума (логотипы + буквы + первый трек музыки).
+     Ширину fill пишет _layout по колбэку preloadStartup; до JS — 6%. */
+  #boot-splash .boot-splash__bar {
+    width: clamp(160px, 30vh, 260px);
+    height: 12px;
+    border-radius: 999px;
+    background: ${APP_THEME.glassLight};
+    overflow: hidden;
+  }
+  #boot-splash .boot-splash__bar-fill {
+    width: 6%;
+    height: 100%;
+    border-radius: 999px;
+    background: ${APP_THEME.accentViolet};
+    transition: width .25s ease;
+  }
+  #boot-splash .boot-splash__dots span {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: ${APP_THEME.accentPeriwinkle};
+    animation: boot-splash-dot 1.1s ease-in-out infinite;
+  }
+  #boot-splash .boot-splash__dots span:nth-child(2) { animation-delay: .15s; }
+  #boot-splash .boot-splash__dots span:nth-child(3) { animation-delay: .3s; }
+  @keyframes boot-splash-dot {
+    0%, 100% { transform: translateY(0); opacity: .45; }
+    50% { transform: translateY(-8px); opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #boot-splash .boot-splash__dots span { animation: none; opacity: .8; }
+    #boot-splash .boot-splash__bar-fill { transition: none; }
+  }
+`;
+
+export default function Root({ children }: PropsWithChildren) {
+  return (
+    <html lang="ru">
+      <head>
+        <meta charSet="utf-8" />
+        <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+        {/*
+          Игра — фиксированный landscape-экран, поэтому зум запрещён:
+          ребёнок 2–7 лет жмёт постоянно, двойной тап масштабировал страницу,
+          а вернуть масштаб пальцами он не умеет (iOS игнорирует
+          user-scalable=no, для него работает touch-action в style ниже).
+        */}
+        <meta
+          name="viewport"
+          content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, shrink-to-fit=no, viewport-fit=cover"
+        />
+
+        <meta
+          name="description"
+          content="Буквоша EN — детская игра для изучения английского алфавита: буквы A–Z, английские слова, задания на русском. Для детей 2–7 лет."
+        />
+
+        <meta
+          name="keywords"
+          content="английский алфавит, английские буквы для детей, english alphabet, изучение английского, игры для детей, детская игра"
+        />
+
+        {/* Open Graph / Twitter Card: поддомен en.game.bukwosha.ru — задел на будущее */}
+        <meta property="og:title" content="Буквоша EN — английский алфавит, играя" />
+        <meta
+          property="og:description"
+          content="Буквоша EN — детская игра для изучения английского алфавита: буквы A–Z, английские слова, задания на русском. Для детей 2–7 лет."
+        />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="https://en.game.bukwosha.ru/" />
+        <meta property="og:image" content="https://en.game.bukwosha.ru/main-logo.png" />
+        <meta property="og:locale" content="ru_RU" />
+
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="Буквоша EN — английский алфавит, играя" />
+        <meta
+          name="twitter:description"
+          content="Буквоша EN — детская игра для изучения английского алфавита: буквы A–Z, английские слова, задания на русском. Для детей 2–7 лет."
+        />
+        <meta name="twitter:image" content="https://en.game.bukwosha.ru/main-logo.png" />
+
+        <link rel="canonical" href="https://en.game.bukwosha.ru/" />
+        {/* Игра не для поиска: текста мало, в выдаче её должна заменять витрина bukwosha.ru */}
+        <meta name="robots" content="noindex, follow" />
+
+        {/* JSON-LD: SoftwareApplication + PeopleAudience (2–7 лет) */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'SoftwareApplication',
+              name: 'Буквоша EN',
+              operatingSystem: 'Web',
+              applicationCategory: 'GameApplication',
+              genre: 'Educational',
+              description:
+                'Буквоша EN — детская игра для изучения английского алфавита: буквы A–Z, английские слова, задания на русском. Для детей 2–7 лет.',
+              inLanguage: 'ru',
+              offers: {
+                '@type': 'Offer',
+                price: '0',
+                priceCurrency: 'RUB',
+              },
+              audience: {
+                '@type': 'PeopleAudience',
+                requiredMinAge: 2,
+                requiredMaxAge: 7,
+                suggestedMinAge: 2,
+                suggestedMaxAge: 7,
+              },
+              image: 'https://game.bukwosha.ru/main-logo.png',
+              url: 'https://game.bukwosha.ru/',
+            }),
+          }}
+        />
+
+        {/* Мобильный веб: полноэкранный режим без адресной строки */}
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        {/* Цвет адресной строки Chrome (пока строка видна — до fullscreen) */}
+        <meta name="theme-color" content={APP_THEME.backgroundGradient.colors[0]} />
+        {/*
+          PWA-манифест: «Добавить на экран “Домой”» открывает standalone-окно
+          без адресной строки — единственный полноценный путь на iOS Safari
+          (Fullscreen API там не работает). Android дублирует fullscreen API.
+        */}
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
+        {/*
+          Мобильный веб, продолжение (проверять пальцем на телефоне):
+          • touch-action: manipulation — двойной тап не зумит (iOS/Android);
+          • overscroll-behavior — свайп вниз у кромки не вызывает
+            pull-to-refresh Chrome (это перезагрузка посреди раунда);
+          • user-select / touch-callout — долгий тап не открывает системное
+            меню выделения текста поверх игры;
+          • tap-highlight — без серой вспышки на каждом нажатии (Android).
+          Поля ввода (ответ в родительской зоне) остаются выделяемыми,
+          иначе на iOS в них нельзя поставить курсор.
+        */}
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `
+              html, body {
+                overscroll-behavior: none;
+                touch-action: manipulation;
+                -webkit-user-select: none;
+                user-select: none;
+                -webkit-touch-callout: none;
+                -webkit-tap-highlight-color: transparent;
+              }
+              input, textarea {
+                -webkit-user-select: text;
+                user-select: text;
+              }
+              /* Волна 2026-11-16: видимый фокус с клавиатуры (a11y) — обводка
+                 accentBlue вокруг любой кнопки. Именно :focus-visible, поэтому
+                 клик мышью и тап обводку не показывают. */
+              [role="button"]:focus-visible {
+                outline: 3px solid ${APP_THEME.accentBlue};
+                outline-offset: 1px;
+              }
+            `,
+          }}
+        />
+
+        {/* Отключает прокрутку body — ScrollView ведёт себя как на native */}
+        <ScrollViewStyleReset />
+
+        {/* Статичный веб-лоадер: фон + буква «А», снимается из `_layout` */}
+        <style dangerouslySetInnerHTML={{ __html: SPLASH_CSS }} />
+
+        {/*
+          Yandex Games SDK. Подключается синхронно (до бандла приложения,
+          который идёт в конце body), поэтому window.YaGames уже существует
+          к моменту initYandexSDK() — без гонки и повторных попыток.
+
+          Только внутри iframe Яндекса / на домене Яндекса: вне платформы
+          SDK не находит parent-окно и сыпет ошибками в консоль при каждом
+          локальном запуске. document.write здесь — единственный способ
+          подгрузить внешний скрипт синхронно по условию.
+        */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function () {
+                var onYandex = /(^|\\.)yandex\\.(ru|net|com)$/i.test(location.hostname);
+                if (window.parent === window && !onYandex) return;
+                document.write('<script src="${YANDEX_SDK_URL}"><\\/script>');
+              })();
+            `,
+          }}
+        />
+
+        {/*
+          Яндекс Метрика игры. Минимум данных о ребёнке: только просмотры страниц
+          и цели (ошибки). Карта кликов, отслеживание ссылок и вебвизор выключены.
+          На localhost не грузится, чтобы разработка не портила статистику.
+        */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function (m, e, t, r, i, k, a) {
+                if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') return;
+                m[i] = m[i] || function () { (m[i].a = m[i].a || []).push(arguments); };
+                m[i].l = 1 * new Date();
+                k = e.createElement(t); a = e.getElementsByTagName(t)[0];
+                k.async = 1; k.src = r; a.parentNode.insertBefore(k, a);
+              })(window, document, 'script', 'https://mc.yandex.ru/metrika/tag.js', 'ym');
+              ym(${YM_COUNTER_ID}, 'init', { clickmap: false, trackLinks: false, accurateTrackBounce: false, webvisor: false });
+            `,
+          }}
+        />
+      </head>
+      <body>
+        {children}
+        {/*
+          Сплэш веб-сборки. `aria-hidden` — декоративная картинка: озвучивать
+          «загрузка» ребёнку 2–7 лет незачем. Снимает его `_layout`, когда
+          прочитаны сохранения и первый экран готов.
+        */}
+        <div id="boot-splash" aria-hidden="true">
+          <div className="boot-splash__badge">
+            <img src="/main-logo.png" alt="" />
+          </div>
+          <div className="boot-splash__bar">
+            <div className="boot-splash__bar-fill" id="boot-splash-bar" />
+          </div>
+          <div className="boot-splash__dots">
+            <span />
+            <span />
+            <span />
+          </div>
+        </div>
+      </body>
+    </html>
+  );
+}
