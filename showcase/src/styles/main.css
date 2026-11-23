@@ -1009,6 +1009,22 @@ a:hover { color: var(--text-primary); }
   color: var(--text-secondary);
   margin: 0;
 }
+/* VK-группа в контактах: иконка + подпись, одна строка с текстом контактов */
+.contact-vk {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+.contact-vk__icon {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  transition: opacity 0.15s ease;
+}
+.contact-vk:hover .contact-vk__icon { opacity: 0.8; }
 
 /* ─── Декор фона: картинки и позиции из BACKGROUND_PRESETS.menu (игра) ───
    Слой fixed за контентом, 9 элементов на страницу (лимит 12). Размеры —
