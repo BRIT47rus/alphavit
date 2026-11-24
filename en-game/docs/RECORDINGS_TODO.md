@@ -17,6 +17,7 @@
 | Английское слово | `en-game/assets/audio/en/words/` | слово строчными, пробел → дефис: `ice-cream.mp3` | `WORD_AUDIO` + `WORD_DURATIONS_MS` (`src/utils/letterAudio.ts`) |
 | Русский перевод слова | `en-game/assets/audio/ru/words/` | транслит русского слова, как в русской азбуке: `chasy.mp3` | `RU_TRANSLATION_AUDIO` + `RU_TRANSLATION_DURATIONS_MS` (`src/utils/ruWordAudio.ts`) |
 | Русская фраза-диалог | `en-game/assets/audio/actions/` | ключ = текст без пробелов и знаков, строчными: `progreszmeikisbroshen.mp3` | `ACTION_AUDIO` + `ACTION_DURATIONS_MS` (`src/utils/actionAudio.ts`) |
+| Английское название события / погоды (раздел 3) | `en-game/assets/audio/en/events/` | ключ события строчными: `rainbow.mp3` | новая карта `EVENT_AUDIO` + `EVENT_DURATIONS_MS` (предлагаю в `src/utils/letterAudio.ts` рядом с WORD_AUDIO) |
 
 Формат: mp3, 44.1 кГц, моно, 190–230 кбит/с. Длительности — ffprobe,
 округление вверх до 50 мс. После записи строка из этого файла удаляется.
@@ -74,7 +75,42 @@
 
 ---
 
-## 3. Проверено — без пропусков
+## 3. События и погода — английские озвучки вместо русских
+
+Сейчас названия погоды и событий (ночь, радуга, зима и т.д.) звучат
+**русскими** записями из `assets/audio/actions/` (bubbles — `WEATHER_VOICE`
+в `app/bubbles.tsx`, змейка — `WEATHER_VOICE_KEY` в `data/snakeMechanics.ts`).
+Нужно записать английские версии — короткие фразы с восклицанием
+(«Rain!», «Night!»), голос как у записей английских слов. Русские файлы остаются на диске, после
+подключения английских перестают использоваться (не удалять до проверки).
+
+| Ключ события | Где звучит | Сейчас (русская запись) | Что записать (EN) | Файл |
+|---|---|---|---|---|
+| `sunny` | змейка — погода «Солнечно!»; bubbles — «Солнце!» (ключ `sun`) | `solnechno` / `solnce` | «Sunny!» | `en/events/sunny.mp3` — один файл на обе погоды |
+| `rain` | bubbles, змейка — «Дождь!» | `dojd` | «Rain!» | `en/events/rain.mp3` |
+| `snow` | bubbles, змейка — «Снег!» | `sneg` | «Snow!» | `en/events/snow.mp3` |
+| `lightning` | bubbles — «Молнии!» (ключ `storm`) | `molnii` | «Lightning!» | `en/events/lightning.mp3` |
+| `winter` | bubbles — «Зима!» | `zima` | «Winter!» | `en/events/winter.mp3` |
+| `autumn` | bubbles, змейка — «Осень!» | `osen` | «Autumn!» | `en/events/autumn.mp3` |
+| `night` | bubbles, змейка — «Ночь!» | `noch` | «Night!» | `en/events/night.mp3` — один файл на обе погоды |
+| `fog` | bubbles, змейка — «Туман!» | `tuman` | «Fog!» | `en/events/fog.mp3` |
+| `rainbow` | bubbles — «Радуга!» | `raduga` | «Rainbow!» | `en/events/rainbow.mp3` |
+
+Условно (если появятся в игре как озвученные): весна `spring` («Spring!»,
+ключ в `theme.ts`: «Весна!») и лето `summer` («Summer!», «Лето!»). Сейчас в
+озвучке не используются — не записывать, пока не подключены.
+
+Ключ `storm` в bubbles — погода с ярлыком «Молнии!», в файле — `lightning`
+(название по смыслу). При подключении: `WEATHER_VOICE` (bubbles) и
+`WEATHER_VOICE_KEY` (змейка) указывают на `EVENT_AUDIO`. Пока ключа нет,
+bubbles читает TTS-ярлык («fallback: label») — его тоже нужно убрать.
+
+Погодные **фоновые лупы** (`assets/sounds/weather_*.mp3`) — не озвучка
+событий, в этом разделе не трогаются.
+
+---
+
+## 4. Проверено — без пропусков
 
 - Английские буквы A–Z — записаны (`assets/audio/en/letters/`).
 - Английские слова — записаны все, кроме moon/tree/flower/carrot (см. VOICING §2).
