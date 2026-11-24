@@ -16,6 +16,44 @@ import type { SpotObject as SpotObjectType } from '../../data/spotItData';
 
 const AnimatedPressable = Reanimated.createAnimatedComponent(Pressable);
 
+/**
+ * Строка подписи с тёмной обводкой (задача владельца 2026-11-24): нижний
+ * слой — тёмный текст + собственная тень (утолщает «обводку»), верхний —
+ * мягкий цвет подписи. Оба слоя с одинаковой шириной и adjustsFontSizeToFit —
+ * ужимаются синхронно, обводка не «отстаёт». Работает одинаково на web и
+ * native (у нативного Text одна тень — поэтому двухслойность, а не массив
+ * textShadow).
+ */
+function CaptionLine({
+  text,
+  fontSize,
+  fontWeight,
+}: {
+  text: string;
+  fontSize: number;
+  fontWeight: 'bold' | '600';
+}) {
+  const common = { fontSize, lineHeight: Math.round(fontSize * 1.05), fontWeight };
+  return (
+    <View style={styles.captionLine}>
+      <Text
+        adjustsFontSizeToFit
+        numberOfLines={1}
+        style={[styles.captionOutline, common]}
+      >
+        {text}
+      </Text>
+      <Text
+        adjustsFontSizeToFit
+        numberOfLines={1}
+        style={[styles.captionFill, common]}
+      >
+        {text}
+      </Text>
+    </View>
+  );
+}
+
 type Props = {
   object: SpotObjectType;
   found: boolean;
@@ -50,8 +88,8 @@ export default function SpotObject({
   showCaption = false,
   captionOpacity = 1,
 }: Props) {
-  const captionEnSize = Math.max(11, Math.round(emojiSize * 0.15));
-  const captionRuSize = Math.max(10, Math.round(captionEnSize * 0.9));
+  const captionEnSize = Math.max(10, Math.round(emojiSize * 0.12));
+  const captionRuSize = Math.max(9, Math.round(captionEnSize * 0.9));
   const shakeX = useSharedValue(0);
   const pulse = useSharedValue(1);
   // Пружинка нажатия (блок D, волна 2026-11-17): pressed scale 0.96
@@ -144,29 +182,13 @@ export default function SpotObject({
       )}
       {/* Подпись (лёгкий режим): EN слово, ниже RU перевод. Абсолютно слева
           снизу с отступами от краёв карточки; без подложки, может лежать
-          поверх картинки. pointerEvents none — тап проходит к карточке. */}
+          поверх картинки. Каждая строка — два слоя: тёмная «обводка» снизу
+          (через тень + тёмный текст) и мягкий цвет сверху. pointerEvents
+          none — тап проходит к карточке. */}
       {showCaption && caption ? (
         <View style={[styles.captionBox, { opacity: captionOpacity }]} pointerEvents="none">
-          <Text
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            style={[
-              styles.captionEn,
-              { fontSize: captionEnSize, lineHeight: Math.round(captionEnSize * 1.2) },
-            ]}
-          >
-            {caption.en}
-          </Text>
-          <Text
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            style={[
-              styles.captionRu,
-              { fontSize: captionRuSize, lineHeight: Math.round(captionRuSize * 1.2) },
-            ]}
-          >
-            {caption.ru}
-          </Text>
+          <CaptionLine text={caption.en} fontSize={captionEnSize} fontWeight="bold" />
+          <CaptionLine text={caption.ru} fontSize={captionRuSize} fontWeight="600" />
         </View>
       ) : null}
     </AnimatedPressable>
@@ -198,24 +220,30 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   // Подпись (лёгкий режим, 2026-11-24): слева снизу, отступ 6 от краёв
-  // карточки; без подложки. Тень — для читаемости поверх картинки.
+  // карточки; без подложки. children растягиваются на ширину — так
+  // adjustsFontSizeToFit знает границы и ужимает обе строки синхронно.
   captionBox: {
     position: 'absolute',
     left: 6,
     right: 6,
     bottom: 6,
-    alignItems: 'flex-start',
   },
-  captionEn: {
-    fontWeight: 'bold',
+  // Строка подписи: нижний слой в потоке задаёт высоту, верхний (fill)
+  // лежит поверх абсолютно.
+  captionLine: {
+    alignSelf: 'stretch',
+  },
+  captionOutline: {
+    color: APP_THEME.spotCaptionOutline,
+    textAlign: 'left',
+    ...textShadowStyle(0, 0, 2, APP_THEME.spotCaptionShadow),
+  },
+  captionFill: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
     color: APP_THEME.spotCaptionText,
     textAlign: 'left',
-    ...textShadowStyle(0, 1, 3, APP_THEME.spotCaptionShadow),
-  },
-  captionRu: {
-    fontWeight: '600',
-    color: APP_THEME.spotCaptionText,
-    textAlign: 'left',
-    ...textShadowStyle(0, 1, 3, APP_THEME.spotCaptionShadow),
   },
 });

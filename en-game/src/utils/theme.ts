@@ -130,8 +130,10 @@ export const APP_THEME = {
   overlayLight: 'rgba(0, 0, 0, 0.55)',
   overlayDeep: 'rgba(0, 0, 0, 0.75)',
   // Подпись карточки spot-it (лёгкий режим, 2026-11-24): без подложки, мягкий
-  // персиково-розовый текст; читаемость поверх картинки даёт тень spotCaptionShadow.
+  // персиково-розовый текст; читаемость поверх картинки даёт тёмная обводка
+  // (двухслойный текст: тёмный слой spotCaptionOutline снизу) + тень.
   spotCaptionText: '#FFB3A7',
+  spotCaptionOutline: '#3A2225',
   spotCaptionShadow: 'rgba(40, 20, 20, 0.7)',
   glassLight: 'rgba(255, 255, 255, 0.6)',
   glassSolid: 'rgba(255, 255, 255, 0.95)',
