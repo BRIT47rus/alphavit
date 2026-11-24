@@ -2,6 +2,7 @@ import AdBanner from '../components/AdBanner';
 import BackButton from '../components/BackButton';
 import ScreenBackground from '../components/ScreenBackground';
 import MusicButton from '../components/MusicButton';
+import LanguageSwitch from '../components/LanguageSwitch';
 import PremiumLockModal from '../components/PremiumLockModal';
 import { GameButton } from '../components/menu/GameButton';
 import { CategoryButton } from '../components/menu/CategoryButton';
@@ -1263,6 +1264,9 @@ export default function HomeScreen() {
                 [⭐ счётчик] [🎬 видео] [⚙️ родители] [🎵 музыка] — «Музыка»
                 крайней справа, как во всех шапках игр. */}
             <View style={[styles.headerActions, { gap: actionsGap }]}>
+              {/* Переключатель языка РУ ↔ EN (главный экран и категории) */}
+              <LanguageSwitch current="en" />
+
               {/* Бейдж звёзд — с bounce-анимацией при изменении.
                   Прозрачный фон: это информация, а не кнопка (1.4);
                   minHeight 44 — строка группы по детской высоте тапа */}
