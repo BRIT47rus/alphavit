@@ -11,48 +11,11 @@ import Reanimated, {
   Easing,
 } from 'react-native-reanimated';
 import { APP_THEME } from '../../utils/theme';
-import { SIZES, textShadowStyle } from '../../utils/sharedStyles';
+import { SIZES } from '../../utils/sharedStyles';
+import { CaptionLine } from '../common/TwoLineCaption';
 import type { SpotObject as SpotObjectType } from '../../data/spotItData';
 
 const AnimatedPressable = Reanimated.createAnimatedComponent(Pressable);
-
-/**
- * Строка подписи с тёмной обводкой (задача владельца 2026-11-24): нижний
- * слой — тёмный текст + собственная тень (утолщает «обводку»), верхний —
- * мягкий цвет подписи. Оба слоя с одинаковой шириной и adjustsFontSizeToFit —
- * ужимаются синхронно, обводка не «отстаёт». Работает одинаково на web и
- * native (у нативного Text одна тень — поэтому двухслойность, а не массив
- * textShadow).
- */
-function CaptionLine({
-  text,
-  fontSize,
-  fontWeight,
-}: {
-  text: string;
-  fontSize: number;
-  fontWeight: 'bold' | '600';
-}) {
-  const common = { fontSize, lineHeight: Math.round(fontSize * 1.15), fontWeight };
-  return (
-    <View style={styles.captionLine}>
-      <Text
-        adjustsFontSizeToFit
-        numberOfLines={1}
-        style={[styles.captionOutline, common]}
-      >
-        {text}
-      </Text>
-      <Text
-        adjustsFontSizeToFit
-        numberOfLines={1}
-        style={[styles.captionFill, common]}
-      >
-        {text}
-      </Text>
-    </View>
-  );
-}
 
 type Props = {
   object: SpotObjectType;
@@ -266,25 +229,5 @@ const styles = StyleSheet.create({
     left: 9,
     right: 9,
     bottom: 9,
-  },
-  // Строка подписи: нижний слой в потоке задаёт высоту, верхний (fill)
-  // лежит поверх абсолютно.
-  captionLine: {
-    alignSelf: 'stretch',
-  },
-  captionOutline: {
-    color: APP_THEME.spotCaptionOutline,
-    textAlign: 'left',
-    // Обводка через тень: радиус 4 — заметный тёмный кант вокруг букв
-    // (владелец: «слой обводки увеличим чуть — почти не видно»)
-    ...textShadowStyle(0, 0, 4, APP_THEME.spotCaptionShadow),
-  },
-  captionFill: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    color: APP_THEME.spotCaptionText,
-    textAlign: 'left',
   },
 });

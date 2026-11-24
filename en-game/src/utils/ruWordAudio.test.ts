@@ -8,6 +8,8 @@ import {
 import { PUZZLES } from '../data/missingLetterPuzzles';
 import { LETTER_WORDS } from '../data/bubbles';
 import { SPOT_WORDS } from '../data/spotItData';
+import { DRAW_LETTERS } from '../data/drawLetterData';
+import { LETTER_VARIANTS } from '../data/alphabet';
 
 /**
  * Русские переводы EN-слов (задача владельца 2026-11-24, missing-letter
@@ -75,6 +77,14 @@ describe('ruWordAudio — переводы EN слов', () => {
     const missing = SPOT_WORDS.map(norm).filter(
       (w) => RU_TRANSLATION_AUDIO[w] === undefined || RU_TRANSLATION_AUDIO[w].asset === null,
     );
+    expect(missing).toEqual([]);
+  });
+
+  it('draw-letter: у каждого варианта подборки есть перевод в карте (подпись ожившей карточки)', () => {
+    // Все варианты букв подборки (и картинки, и эмодзи-фолбэк — экран может
+    // взять любой, если картинок не набралось).
+    const words = DRAW_LETTERS.flatMap((d) => (LETTER_VARIANTS[d.letter] ?? []).map((v) => v.word));
+    const missing = words.map(norm).filter((w) => !(w in RU_TRANSLATION_AUDIO));
     expect(missing).toEqual([]);
   });
 });

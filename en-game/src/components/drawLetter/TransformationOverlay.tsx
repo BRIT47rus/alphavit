@@ -3,9 +3,14 @@
  * холста (fade-in + пружинный scale 0.5 → 1.2 → 1), в правом верхнем углу — маскот
  * (поза happy), и 10 частиц из центра (600 мс). Букву уводит LetterTrace (revealed=true).
  * onDone — через doneInMs (конец озвучки «Молодец! Б — Бабочка!» + буфер).
+ *
+ * Карточка тапабельна (задача владельца 2026-11-24): повторный тап — слово
+ * на английском (звучит экран, onReplayWord). Под картинкой — подпись как в
+ * spot-it: EN слово, ниже русский перевод (TwoLineCaption, мягкий цвет +
+ * тёмная обводка), по центру.
  */
 import React, { useEffect, useRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Animated, {
   Easing,
   interpolate,
@@ -16,7 +21,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Image } from 'expo-image';
 import Mascot from '../Mascot';
-import { APP_THEME } from '../../utils/theme';
+import TwoLineCaption from '../common/TwoLineCaption';
+import { getRuTranslation } from '../../utils/ruWordAudio';
 
 const SPARK_EMOJI = ['✨', '⭐', '🌟', '💫', '🎉'];
 const SPARK_COUNT = 10;
@@ -29,6 +35,8 @@ type Props = {
   reduceMotion: boolean;
   doneInMs: number;
   onDone: () => void;
+  /** Повторный тап по карточке — английское слово (озвучка на экране). */
+  onReplayWord: () => void;
 };
 
 export default function TransformationOverlay({
@@ -39,10 +47,13 @@ export default function TransformationOverlay({
   reduceMotion,
   doneInMs,
   onDone,
+  onReplayWord,
 }: Props) {
   const pop = useSharedValue(reduceMotion ? 1 : 0);
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
+  const replayRef = useRef(onReplayWord);
+  replayRef.current = onReplayWord;
 
   useEffect(() => {
     if (!visible) {
@@ -70,27 +81,46 @@ export default function TransformationOverlay({
   if (!visible) return null;
 
   const objectSize = size * 0.5;
+  // Подпись под картинкой (по аналогии с spot-it): EN слово крупнее,
+  // русский перевод мельче. Размер — доля холста (холст 300–1000 px).
+  const captionEnSize = Math.max(14, Math.round(size * 0.055));
+  const captionRuSize = Math.max(12, Math.round(captionEnSize * 0.9));
+  const caption = getRuTranslation(variant.word)?.ru ?? '';
 
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Animated.View style={[styles.center, objectStyle]}>
-        {/* require(картинки) — число в нативе, объект {uri} на вебе: эмодзи — только строка */}
-        {typeof variant.emoji === 'string' ? (
-          <Text style={{ fontSize: objectSize * 0.8 }}>{variant.emoji}</Text>
-        ) : (
-          <Image
-            source={variant.emoji}
-            style={{ width: objectSize, height: objectSize }}
-            contentFit="contain"
-            transition={0}
-          />
-        )}
-        <Text
-          style={[styles.word, { fontSize: size * 0.085, marginTop: size * 0.02 }]}
-          accessibilityLabel={`${variant.word}, на букву ${letter}`}
+    // box-none: контейнер сам не ловит тапы (не мешает маскоту/искрам),
+    // но карточка-кнопка внутри — ловит.
+    <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+      <Animated.View style={[styles.card, objectStyle]}>
+        <TouchableOpacity
+          onPress={() => replayRef.current()}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel={`${variant.word}, на букву ${letter}. Нажми, чтобы услышать слово`}
+          accessibilityHint="Нажми, чтобы услышать слово"
         >
-          {variant.word}
-        </Text>
+          {/* require(картинки) — число в нативе, объект {uri} на вебе: эмодзи — только строка */}
+          {typeof variant.emoji === 'string' ? (
+            <Text style={{ fontSize: objectSize * 0.8 }}>{variant.emoji}</Text>
+          ) : (
+            <Image
+              source={variant.emoji}
+              style={{ width: objectSize, height: objectSize }}
+              contentFit="contain"
+              transition={0}
+              accessible={false}
+            />
+          )}
+          {/* Подпись ПОД картинкой: EN слово + перевод (TwoLineCaption —
+              мягкий цвет с тёмной обводкой, как в spot-it), по центру. */}
+          <TwoLineCaption
+            en={variant.word}
+            ru={caption}
+            enSize={captionEnSize}
+            ruSize={captionRuSize}
+            align="center"
+          />
+        </TouchableOpacity>
       </Animated.View>
 
       <View
@@ -148,8 +178,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  word: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
+  // Карточка (предмет + подпись): обычный ребёнок в центре absoluteFill-контейнера
+  card: {
+    alignItems: 'center',
   },
 });

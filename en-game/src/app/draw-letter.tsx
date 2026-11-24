@@ -31,6 +31,7 @@ import { Speech } from '../utils/speech';
 import {
   playSfx,
   refreshSoundSettings,
+  playWordSound,
   stopActionSound,
   stopLetterSound,
   stopWordSound,
@@ -55,6 +56,11 @@ import { pickEmojisForLetter } from '../utils/gameCelebration';
 const MAX_WORD_LENGTH = 8;
 /** Запас после окончания озвучки до появления «Далее». */
 const NEXT_BUFFER_MS = 200;
+
+/** DEV-предупреждение: записи нет — тишина, без TTS-подмены (политика экрана). */
+function reportMissingVoice(kind: 'word', key: string): void {
+  if (__DEV__) console.warn(`[draw-letter] нет mp3: ${kind}/${key}`);
+}
 
 type Round = { drawLetter: DrawLetter; variant: LetterVariant };
 
@@ -175,11 +181,14 @@ export default function DrawLetterScreen() {
         }, 80);
       }
     }
-    // «Молодец! Б — Бабочка!»: похвала, буква, слово — одним потоком
+    // «Молодец! Б — Бабочка! — Бабочка по-русски»: похвала, буква, слово,
+    // перевод (задача владельца 2026-11-24, как в game/missing-letter) —
+    // одним потоком без наложений
     const voice = playVoiceSequence([
       { kind: 'action', key: 'molodec' },
       { kind: 'letter', letter: round.drawLetter.letter },
       { kind: 'word', word: round.variant.word },
+      { kind: 'ru', word: round.variant.word },
     ]);
     voiceRef.current = voice;
     setDoneMs(voice.totalMs + NEXT_BUFFER_MS);
@@ -198,6 +207,19 @@ export default function DrawLetterScreen() {
   const handleOverlayDone = useCallback(() => setShowNext(true), []);
   const handleBurstDone = useCallback(() => setBurst(null), []);
   const handleDiscoDone = useCallback(() => setDiscoOn(false), []);
+
+  // Повторный тап по ожившей карточке — слово на английском (задача
+  // владельца 2026-11-24, как в spot-it после раунда). Новый вызов глушит
+  // предыдущее слово (канал словесный). Если праздничная цепочка ещё
+  // договаривает — отменяем её: иначе отложенный шаг «перевод» заиграет
+  // поверх повторенного слова.
+  const handleReplayWord = useCallback(() => {
+    voiceRef.current?.cancel();
+    voiceRef.current = null;
+    void playWordSound(round.variant.word).then((played) => {
+      if (!played) reportMissingVoice('word', round.variant.word);
+    });
+  }, [round.variant.word]);
 
   const handleNext = useCallback(() => {
     playSfx('click');
@@ -294,6 +316,7 @@ export default function DrawLetterScreen() {
           reduceMotion={reduceMotion}
           doneInMs={doneMs}
           onDone={handleOverlayDone}
+          onReplayWord={handleReplayWord}
         />
         {/* Пока скрыта — не перехватывает рисование в углу холста */}
         <View
