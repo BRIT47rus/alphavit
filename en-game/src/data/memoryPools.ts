@@ -8,69 +8,69 @@ import { pickRandomSet, shuffle } from '../utils/randomize';
 // ─── Режимы игры: эмодзи ↔ буквы ─────────────────────────
 export type GameMode = 'emoji' | 'letter';
 
-// Элемент пула: эмодзи со словом и слогами — или просто буква
+// Элемент пула: эмодзи со словом — или просто буква
 export type PoolEntry = {
   value: string; // что нарисовано на карточке (эмодзи или буква)
   word?: string; // слово целиком (режим эмодзи — для баннера)
-  syllables?: string[]; // слоги слова (режим эмодзи — для баннера)
 };
 
 // ─── Пулы значений (задача 2: разнообразие) ──────────────
-// EN-версия (2026-11-23): эмодзи знает английское слово и его слоги —
-// баннер слогов работает для любой пары; слоги озвучивает TTS en-US.
+// EN-версия (2026-11-23): эмодзи знает английское слово — оно звучит
+// записью в баннере при найденной паре. Слоги выпилены 2026-11-24
+// (решение владельца — в EN «Мемори» без слогов).
 export const EMOJI_POOL: PoolEntry[] = [
   // Животные
-  { value: '🐱', word: 'CAT', syllables: ['CAT'] },
-  { value: '🐶', word: 'DOG', syllables: ['DOG'] },
-  { value: '🐭', word: 'MOUSE', syllables: ['MOUSE'] },
-  { value: '🐻', word: 'BEAR', syllables: ['BEAR'] },
-  { value: '🐼', word: 'PANDA', syllables: ['PAN', 'DA'] },
-  { value: '🦊', word: 'FOX', syllables: ['FOX'] },
-  { value: '🐯', word: 'TIGER', syllables: ['TI', 'GER'] },
-  { value: '🦁', word: 'LION', syllables: ['LI', 'ON'] },
-  { value: '🐸', word: 'FROG', syllables: ['FROG'] },
-  { value: '🐷', word: 'PIG', syllables: ['PIG'] },
-  { value: '🐮', word: 'COW', syllables: ['COW'] },
-  { value: '🐵', word: 'MONKEY', syllables: ['MON', 'KEY'] },
-  { value: '🐔', word: 'HEN', syllables: ['HEN'] },
-  { value: '🦉', word: 'OWL', syllables: ['OWL'] },
-  { value: '🐧', word: 'PENGUIN', syllables: ['PEN', 'GUIN'] },
-  { value: '🐟', word: 'FISH', syllables: ['FISH'] },
-  { value: '🐢', word: 'TURTLE', syllables: ['TUR', 'TLE'] },
-  { value: '🦋', word: 'BUTTERFLY', syllables: ['BUT', 'TER', 'FLY'] },
-  { value: '🐘', word: 'ELEPHANT', syllables: ['EL', 'E', 'PHANT'] },
-  { value: '🦄', word: 'UNICORN', syllables: ['U', 'NI', 'CORN'] },
+  { value: '🐱', word: 'CAT' },
+  { value: '🐶', word: 'DOG' },
+  { value: '🐭', word: 'MOUSE' },
+  { value: '🐻', word: 'BEAR' },
+  { value: '🐼', word: 'PANDA' },
+  { value: '🦊', word: 'FOX' },
+  { value: '🐯', word: 'TIGER' },
+  { value: '🦁', word: 'LION' },
+  { value: '🐸', word: 'FROG' },
+  { value: '🐷', word: 'PIG' },
+  { value: '🐮', word: 'COW' },
+  { value: '🐵', word: 'MONKEY' },
+  { value: '🐔', word: 'HEN' },
+  { value: '🦉', word: 'OWL' },
+  { value: '🐧', word: 'PENGUIN' },
+  { value: '🐟', word: 'FISH' },
+  { value: '🐢', word: 'TURTLE' },
+  { value: '🦋', word: 'BUTTERFLY' },
+  { value: '🐘', word: 'ELEPHANT' },
+  { value: '🦄', word: 'UNICORN' },
   // Фрукты
-  { value: '🍉', word: 'WATERMELON', syllables: ['WA', 'TER', 'MEL', 'ON'] },
-  { value: '🍌', word: 'BANANA', syllables: ['BA', 'NA', 'NA'] },
-  { value: '🍎', word: 'APPLE', syllables: ['AP', 'PLE'] },
-  { value: '🍇', word: 'GRAPES', syllables: ['GRAPES'] },
-  { value: '🍓', word: 'STRAWBERRY', syllables: ['STRAW', 'BER', 'RY'] },
-  { value: '🍊', word: 'ORANGE', syllables: ['O', 'RANGE'] },
-  { value: '🍋', word: 'LEMON', syllables: ['LE', 'MON'] },
-  { value: '🍒', word: 'CHERRY', syllables: ['CHER', 'RY'] },
-  { value: '🍑', word: 'PEACH', syllables: ['PEACH'] },
-  { value: '🥝', word: 'KIWI', syllables: ['KI', 'WI'] },
+  { value: '🍉', word: 'WATERMELON' },
+  { value: '🍌', word: 'BANANA' },
+  { value: '🍎', word: 'APPLE' },
+  { value: '🍇', word: 'GRAPES' },
+  { value: '🍓', word: 'STRAWBERRY' },
+  { value: '🍊', word: 'ORANGE' },
+  { value: '🍋', word: 'LEMON' },
+  { value: '🍒', word: 'CHERRY' },
+  { value: '🍑', word: 'PEACH' },
+  { value: '🥝', word: 'KIWI' },
   // Природа
-  { value: '🌙', word: 'MOON', syllables: ['MOON'] },
-  { value: '☀️', word: 'SUN', syllables: ['SUN'] },
-  { value: '🌲', word: 'TREE', syllables: ['TREE'] },
-  { value: '🌺', word: 'FLOWER', syllables: ['FLOW', 'ER'] },
-  { value: '🌷', word: 'TULIP', syllables: ['TU', 'LIP'] },
-  { value: '🍄', word: 'MUSHROOM', syllables: ['MUSH', 'ROOM'] },
-  { value: '🌈', word: 'RAINBOW', syllables: ['RAIN', 'BOW'] },
-  { value: '⭐', word: 'STAR', syllables: ['STAR'] },
-  { value: '☁️', word: 'CLOUD', syllables: ['CLOUD'] },
+  { value: '🌙', word: 'MOON' },
+  { value: '☀️', word: 'SUN' },
+  { value: '🌲', word: 'TREE' },
+  { value: '🌺', word: 'FLOWER' },
+  { value: '🌷', word: 'TULIP' },
+  { value: '🍄', word: 'MUSHROOM' },
+  { value: '🌈', word: 'RAINBOW' },
+  { value: '⭐', word: 'STAR' },
+  { value: '☁️', word: 'CLOUD' },
   // Транспорт
-  { value: '🚗', word: 'CAR', syllables: ['CAR'] },
-  { value: '🚌', word: 'BUS', syllables: ['BUS'] },
-  { value: '🚕', word: 'TAXI', syllables: ['TAXI'] },
-  { value: '✈️', word: 'AIRPLANE', syllables: ['AIR', 'PLANE'] },
-  { value: '🚀', word: 'ROCKET', syllables: ['ROCK', 'ET'] },
-  { value: '🚂', word: 'TRAIN', syllables: ['TRAIN'] },
-  { value: '⛵', word: 'BOAT', syllables: ['BOAT'] },
-  { value: '🚁', word: 'HELICOPTER', syllables: ['HEL', 'I', 'COP', 'TER'] },
-  { value: '🏍️', word: 'MOTORBIKE', syllables: ['MO', 'TOR', 'BIKE'] },
+  { value: '🚗', word: 'CAR' },
+  { value: '🚌', word: 'BUS' },
+  { value: '🚕', word: 'TAXI' },
+  { value: '✈️', word: 'AIRPLANE' },
+  { value: '🚀', word: 'ROCKET' },
+  { value: '🚂', word: 'TRAIN' },
+  { value: '⛵', word: 'BOAT' },
+  { value: '🚁', word: 'HELICOPTER' },
+  { value: '🏍️', word: 'MOTORBIKE' },
 ];
 
 // Режим букв — латиница A–Z (EN-версия)

@@ -11,10 +11,9 @@ import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
-import { playSfx, refreshSoundSettings, playLetterSound, stopLetterSound, stopWordSound, playWordSound, playActionSound, stopActionSound, playSyllableSound, stopSyllableSound } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playLetterSound, stopLetterSound, stopWordSound, playWordSound, playActionSound, stopActionSound } from '../utils/sounds';
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { playVoiceSequence, cancelVoiceSequence } from '../utils/voiceSequence';
-import { SYLLABLE_DURATIONS_MS } from '../utils/syllableAudio';
 import { WORD_DURATIONS_MS } from '../utils/letterAudio';
 import { addStars, updateBestScore } from '../utils/storage';
 import { useReduceMotion } from '../utils/motion';
@@ -60,8 +59,6 @@ export default function MemoryScreen() {
   const [allDone, setAllDone] = useState(false);
   const [bannerItem, setBannerItem] = useState<PoolEntry | null>(null);
   const [confettiTrigger, setConfettiTrigger] = useState(0);
-  // Индекс слога, который играет СЕЙЧАС (подсветка в баннере — цвет токена)
-  const [activeSyllable, setActiveSyllable] = useState<number | null>(null);
   // Маскот (R4, 2026-11-16): idle в покое, happy на найденной паре,
   // win на полной победе (модалка); sad/hint в «Мемори» не используются
   const [mascotPose, setMascotPose] = useState<MascotPose>('idle');
@@ -151,25 +148,23 @@ export default function MemoryScreen() {
   // Маскот снизу-справа (R4): размер по образцу zaitsev-cubes
   const mascotSize = r.s(isPhone ? 40 : 56);
   const bannerWordSize = r.s(isPhone ? 16 : r.isTablet ? 32 : 24);
-  const bannerSyllSize = r.s(isPhone ? 20 : r.isTablet ? 38 : 28);
   const bannerPadding = r.s(r.isSmall ? 20 : r.isTablet ? 36 : 28);
   const bannerRadius = r.s(r.isSmall ? 18 : 24);
   // На маленьком экране баннер — полоса под шапкой (B7): minWidth и большой
   // вертикальный паддинг не нужны, сетка остаётся видимой
   const bannerMinW = r.isSmall ? 0 : r.s(r.isTablet ? 300 : 240);
 
-  /** Остановить все пять голосовых каналов (аудит §4: каналы независимы). */
+  /** Остановить четыре голосовых канала (аудит §4: каналы независимы). */
   const stopAllVoice = useCallback(() => {
     Speech.stop();
     stopLetterSound();
     stopWordSound();
     stopActionSound();
-    stopSyllableSound();
   }, []);
 
   /** Сообщить об отсутствующей mp3 (без TTS-подмены — решение владельца). */
   const reportMissingVoice = useCallback(
-    (kind: 'letter' | 'word' | 'syllable' | 'action', key: string) => {
+    (kind: 'letter' | 'word' | 'action', key: string) => {
       if (__DEV__) console.warn(`[memory] нет mp3: ${kind}/${key}`);
     },
     [],
@@ -198,9 +193,10 @@ export default function MemoryScreen() {
     return id;
   }, []);
 
-  // Баннер при совпадении: слово по слогам (эмодзи) или «Буква + имя буквы»
-  // (буквы). По окончании речи баннер прячется и разблокирует поле.
-  // Голос — только mp3 (bukva + bukvi/ + slogi/ + words/); если записи нет —
+  // Баннер при совпадении: эмодзи + слово (эмодзи-режим) или «Буква + имя
+  // буквы» (буквы). По окончании речи баннер прячется и разблокирует поле.
+  // Слоги выпилены 2026-11-24 (решение владельца — и озвучка, и текст).
+  // Голос — только mp3 (bukva + bukvi/ + words/); если записи нет —
   // reportMissingVoice, БЕЗ TTS-подмены (решение владельца, волна 2).
   const showMatchBanner = useCallback(
     (item: PoolEntry, onComplete: () => void) => {
@@ -213,7 +209,6 @@ export default function MemoryScreen() {
       setBannerItem(item);
       bannerOpacity.setValue(0);
       bannerScale.setValue(0.6);
-      setActiveSyllable(null);
 
       Animated.parallel([
         Animated.timing(bannerOpacity, {
@@ -235,51 +230,21 @@ export default function MemoryScreen() {
       stopAllVoice();
 
       let hideAt: number;
-      if (item.syllables && item.syllables.length > 0) {
-        // В эмодзи-режиме имя первой буквы не звучит (решение владельца):
-        // сразу слоги + слово целиком — так короче и методически чище.
-        bannerVoiceRef.current = null;
+      if (item.word) {
+        // Эмодзи-режим: слово карточки записью из words/ (слоги выпилены
+        // 2026-11-24 — решение владельца, как и их текст в баннере).
+        // Имя первой буквы не звучит (прежнее решение — так короче).
         const leadInMs = 300; // даём SFX 'correct' (playSfx) прозвучать
-        let delay = leadInMs;
-
-        // Односложное слово: слог и слово — одно и то же («КОТ»),
-        // слог-шаг пропускаем, чтобы не слышать слово дважды
-        const skipSyllables =
-          item.syllables.length === 1 &&
-          item.syllables[0].toLowerCase() === item.word!.toLowerCase();
-        if (skipSyllables && __DEV__) {
-          console.info('[memory] односложное слово, слог пропущен:', item.word);
-        }
-        const spokenSyllables = skipSyllables ? [] : item.syllables;
-
-        spokenSyllables.forEach((syl, idx) => {
-          schedule(() => {
-            if (bannerChainRef.current !== chain) return;
-            // Подсветка: цвет слога меняется в момент старта его записи
-            setActiveSyllable(idx);
-            void playSyllableSound(syl).then((played) => {
-              if (!played && bannerChainRef.current === chain) {
-                reportMissingVoice('syllable', syl);
-              }
-            });
-          }, delay);
-          // пауза = длительность записи слога + зазор; нет записи — 750 как раньше
-          delay += (SYLLABLE_DURATIONS_MS[syl.toLowerCase()] ?? 750) + 250;
-        });
-
         schedule(() => {
           if (bannerChainRef.current !== chain) return;
-          // слово звучит без «текущего слога» — подсветка гаснет
-          setActiveSyllable(null);
           void playWordSound(item.word!).then((played) => {
             if (!played && bannerChainRef.current === chain) {
               reportMissingVoice('word', item.word!);
             }
           });
-        }, delay);
-        // сдвинуть hideAt на длительность записи слова + 300 мс (нет записи — 1000)
-        delay += (WORD_DURATIONS_MS[item.word!.toLowerCase()] ?? 1000) + 300;
-        hideAt = delay + 400;
+        }, leadInMs);
+        // Прячем после конца записи слова + 400 мс (нет записи — 1000 мс)
+        hideAt = leadInMs + (WORD_DURATIONS_MS[item.word!.toLowerCase()] ?? 1000) + 400;
       } else {
         // Режим букв: «Буква М» — склейка bukva.mp3 + bukvi/<буква>.mp3.
         // Без fallback: шаг без записи voiceSequence молча пропускает
@@ -307,7 +272,6 @@ export default function MemoryScreen() {
           }),
         ]).start(() => {
           setBannerItem(null);
-          setActiveSyllable(null);
           onComplete();
         });
       }, hideAt);
@@ -672,7 +636,7 @@ export default function MemoryScreen() {
               переехали в шапку по центру, сетка заняла всё место */}
         </View>
 
-        {/* Баннер совпадения: значение → слово → слоги (режим эмодзи)
+        {/* Баннер совпадения: значение + слово (режим эмодзи)
             или просто крупная буква (режим букв).
             На маленьком экране — полоса под шапкой, сетка видна (B7) */}
         {bannerItem && (
@@ -715,52 +679,6 @@ export default function MemoryScreen() {
                 >
                   {bannerItem.word}
                 </Text>
-              )}
-              {!!bannerItem.syllables?.length && (
-                <View
-                  style={[
-                    styles.bannerSyllablesRow,
-                    bannerItem.syllables.length > 3
-                      ? { flexWrap: 'wrap', rowGap: 2, justifyContent: 'center' }
-                      : null,
-                  ]}
-                >
-                  {bannerItem.syllables.map((syl, i) => {
-                    // 4+ слога: шрифт мельче, строка переносится (B7)
-                    const sylFontSize =
-                      bannerItem.syllables!.length > 3 ? bannerSyllSize * 0.85 : bannerSyllSize;
-                    return (
-                      <React.Fragment key={i}>
-                        <Text
-                          style={{
-                            fontSize: sylFontSize,
-                            fontWeight: 'bold',
-                            // «сейчас звучит» — тёмное золото; остальные — обычный текст
-                            color:
-                              i === activeSyllable
-                                ? APP_THEME.starDark
-                                : APP_THEME.textPrimary,
-                            letterSpacing: 1,
-                          }}
-                        >
-                          {syl}
-                        </Text>
-                        {i < bannerItem.syllables!.length - 1 && (
-                          <Text
-                            style={{
-                              fontSize: sylFontSize,
-                              fontWeight: 'bold',
-                              color: APP_THEME.textMuted,
-                              marginHorizontal: r.s(4),
-                            }}
-                          >
-                            ·
-                          </Text>
-                        )}
-                      </React.Fragment>
-                    );
-                  })}
-                </View>
               )}
             </View>
           </Animated.View>
@@ -970,11 +888,6 @@ const styles = StyleSheet.create({
     borderWidth: 4,
     borderColor: APP_THEME.accentGold,
     ...SIZES.shadowXl,
-  },
-  bannerSyllablesRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 2,
   },
 
   winOverlay: {
