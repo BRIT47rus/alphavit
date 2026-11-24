@@ -632,15 +632,9 @@ export default function MissingLetterScreen() {
       emojiBase,
       r.height * (portraitPhone ? 0.45 : isPhone ? 0.28 : 0.34),
       Math.max(oldFootprint, Math.min(emojiAreaH, r.height * (portraitPhone ? 0.45 : isPhone ? 0.34 : 0.4))),
-      // Английский текст слова справа от карточки (задача владельца
-      // 2026-11-24): карточка не занимает всю ширину — колонке слова
-      // остаётся ≥ 84 px. На широких вьюпортах кап не срабатывает.
-      r.width - paddingH * 2 - r.s(84) - r.s(12),
     ),
   );
   const emojiSize = frameSize - frameChrome;
-  // Шрифт английского слова у карточки: доля карточки с капами 16–30.
-  const emojiWordFont = Math.max(16, Math.min(30, Math.round(frameSize * 0.16)));
 
   // ─── Инициализация раунда ─────────────────────────────
   useEffect(() => {
@@ -1395,11 +1389,6 @@ export default function MissingLetterScreen() {
               нужны и не рендерятся. */}
           {!isPhone && !tightGroup && <View pointerEvents="none" style={styles.emojiSpacerTop} />}
           <Reanimated.View style={[styles.emojiWrapper, swipeAnimatedStyle]}>
-            {/* Английский текст слова справа от карточки (задача владельца
-                2026-11-24): ребёнок видит написанное слово рядом с картинкой.
-                Текст внутри emojiWrapper — двигается со свайпом вместе
-                с карточкой; тап по нему ловит PanResponder зоны (слово). */}
-            <View style={styles.emojiRow}>
             {/* Карточка-рамка: обводка цветом потерянной буквы, мягкая тень,
                 светлый фон. Пульс emojiPulse перенесён на карточку — при верном
                 ответе «дышит» вся карточка, картинка не вылезает за рамку. */}
@@ -1447,17 +1436,6 @@ export default function MissingLetterScreen() {
                 />
               )}
             </Animated.View>
-            {/* Английский текст слова (то, что озвучивает карточка) */}
-            <Text
-              style={[
-                styles.emojiWordText,
-                { fontSize: emojiWordFont, lineHeight: Math.round(emojiWordFont * 1.2) },
-              ]}
-              accessibilityLabel={`Слово ${puzzle.word}`}
-            >
-              {puzzle.word}
-            </Text>
-            </View>
           </Reanimated.View>
           {!isPhone && !tightGroup && <View pointerEvents="none" style={styles.emojiSpacerBottom} />}
         </View>
@@ -1842,19 +1820,6 @@ const styles = StyleSheet.create({
   emojiWrapper: {
     justifyContent: 'center',
     alignItems: 'center',
-  },
-
-  // Карточка + английский текст слова справа (задача владельца 2026-11-24)
-  emojiRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  emojiWordText: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-    textAlign: 'center',
-    flexShrink: 1,
   },
 
   // ─── Ряд «🔁 Повтор» + «Далее» (задача владельца 2026-11-24) ───
