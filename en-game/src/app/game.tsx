@@ -817,7 +817,11 @@ export default function GameScreen() {
               <TouchableOpacity
                 style={[
                   styles.headerRepeat,
-                  { width: headerRepeatSize, height: headerRepeatSize },
+                  {
+                    width: headerRepeatSize,
+                    height: headerRepeatSize,
+                    borderRadius: headerRepeatSize / 2,
+                  },
                 ]}
                 onPress={repeatTask}
                 onPressIn={() => {
