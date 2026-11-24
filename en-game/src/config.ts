@@ -12,4 +12,4 @@ export const PAYMENT_CLAIM_URL = 'https://bukwosha.ru/payment/claim.php';
 
 /** Соседние проекты для переключателя РУ ↔ EN в шапке (отдельные сборки). */
 export const RU_GAME_URL = 'https://game.bukwosha.ru/';
-export const EN_GAME_URL = 'https://en.game.bukwosha.ru/';
+export const EN_GAME_URL = 'https://game.bukwosha.ru/en/';

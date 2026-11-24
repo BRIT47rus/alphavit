@@ -5,7 +5,7 @@
  * (showcase/src/pages/igry/*.html), чтобы тексты в поиске и ИИ совпадали.
  */
 
-const BASE = 'https://en.game.bukwosha.ru';
+const BASE = 'https://game.bukwosha.ru/en';
 const LOGO = `${BASE}/main-logo.png`;
 
 const GAME_SEO: Record<string, { title: string; description: string }> = {

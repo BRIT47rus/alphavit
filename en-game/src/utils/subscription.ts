@@ -8,15 +8,15 @@ import { reportError } from './errors';
  * проверяется: по коду/e-mail через check.php или по локальному кэшу.
  * Активна — реклама отключена, premium-игры открыты (см. index.tsx, AdBanner, ads.ts).
  *
- * Кэш в AsyncStorage: `@alphabet_en_subscription_active` ('1'|'0'),
- * `@alphabet_en_subscription_expires_at` (ms; 0 — срок не получен, доступа нет),
- * `@alphabet_en_subscription_code`, `@alphabet_en_subscription_email`.
+ * Кэш в AsyncStorage: `@alphabet_subscription_active` ('1'|'0'),
+ * `@alphabet_subscription_expires_at` (ms; 0 — срок не получен, доступа нет),
+ * `@alphabet_subscription_code`, `@alphabet_subscription_email`.
  */
 
-const ACTIVE_KEY = '@alphabet_en_subscription_active';
-const EXPIRES_KEY = '@alphabet_en_subscription_expires_at';
-const CODE_KEY = '@alphabet_en_subscription_code';
-const EMAIL_KEY = '@alphabet_en_subscription_email';
+const ACTIVE_KEY = '@alphabet_subscription_active';
+const EXPIRES_KEY = '@alphabet_subscription_expires_at';
+const CODE_KEY = '@alphabet_subscription_code';
+const EMAIL_KEY = '@alphabet_subscription_email';
 
 /** Игра не ждёт сеть дольше — иначе меню стоит на старте. */
 export const CHECK_TIMEOUT_MS = 5_000;

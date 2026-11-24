@@ -143,15 +143,15 @@ export default function Root({ children }: PropsWithChildren) {
           content="английский алфавит, английские буквы для детей, english alphabet, изучение английского, игры для детей, детская игра"
         />
 
-        {/* Open Graph / Twitter Card: поддомен en.game.bukwosha.ru — задел на будущее */}
+        {/* Open Graph / Twitter Card: путь game.bukwosha.ru/en/ */}
         <meta property="og:title" content="Буквоша EN — английский алфавит, играя" />
         <meta
           property="og:description"
           content="Буквоша EN — детская игра для изучения английского алфавита: буквы A–Z, английские слова, задания на русском. Для детей 2–7 лет."
         />
         <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://en.game.bukwosha.ru/" />
-        <meta property="og:image" content="https://en.game.bukwosha.ru/main-logo.png" />
+        <meta property="og:url" content="https://game.bukwosha.ru/en/" />
+        <meta property="og:image" content="https://game.bukwosha.ru/en/main-logo.png" />
         <meta property="og:locale" content="ru_RU" />
 
         <meta name="twitter:card" content="summary_large_image" />
@@ -160,9 +160,9 @@ export default function Root({ children }: PropsWithChildren) {
           name="twitter:description"
           content="Буквоша EN — детская игра для изучения английского алфавита: буквы A–Z, английские слова, задания на русском. Для детей 2–7 лет."
         />
-        <meta name="twitter:image" content="https://en.game.bukwosha.ru/main-logo.png" />
+        <meta name="twitter:image" content="https://game.bukwosha.ru/en/main-logo.png" />
 
-        <link rel="canonical" href="https://en.game.bukwosha.ru/" />
+        <link rel="canonical" href="https://game.bukwosha.ru/en/" />
         {/* Игра не для поиска: текста мало, в выдаче её должна заменять витрина bukwosha.ru */}
         <meta name="robots" content="noindex, follow" />
 
