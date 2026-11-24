@@ -205,8 +205,18 @@ export default function SpotObject({
           тёмный текст) и мягкий цвет сверху. pointerEvents none — тап
           проходит к карточке. */}
       {showCaption && caption ? (
-        <View style={{ opacity: captionOpacity }} pointerEvents="none">
-          <Reanimated.View style={[styles.captionBox, captionAnimStyle]}>
+        <View
+          style={[
+            styles.captionBox,
+            // Статичная прозрачность (нашла / неверно / ещё не тапнули).
+            // ВАЖНО: позиционирование (absolute + отступы) живёт на ЭТОМ
+            // View — родитель имеет реальный размер карточки. Обёртка без
+            // absolute дала бы нулевой размер, и подпись схлопнулась.
+            { opacity: captionOpacity },
+          ]}
+          pointerEvents="none"
+        >
+          <Reanimated.View style={captionAnimStyle}>
             <CaptionLine text={caption.en} fontSize={captionEnSize} fontWeight="bold" />
             <CaptionLine text={caption.ru} fontSize={captionRuSize} fontWeight="600" />
           </Reanimated.View>
@@ -241,9 +251,9 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   // Подпись (лёгкий режим, 2026-11-24): слева снизу, отступ 9 от краёв
-  // карточки (было 6 — текст обрезался снизу); без подложки. children
-  // растягиваются на ширину — так adjustsFontSizeToFit знает границы
-  // и ужимает обе строки синхронно.
+  // карточки (было 6 — текст обрезался снизу); без подложки. ВАЖНО: это
+  // стили ВНЕШНЕЙ обёртки (position absolute — относительно карточки,
+  // у неё реальный размер). Внутри — Reanimated-слой fade + строки.
   captionBox: {
     position: 'absolute',
     left: 9,
