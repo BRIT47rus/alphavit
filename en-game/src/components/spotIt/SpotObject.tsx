@@ -11,7 +11,7 @@ import Reanimated, {
   Easing,
 } from 'react-native-reanimated';
 import { APP_THEME } from '../../utils/theme';
-import { SIZES } from '../../utils/sharedStyles';
+import { SIZES, textShadowStyle } from '../../utils/sharedStyles';
 import type { SpotObject as SpotObjectType } from '../../data/spotItData';
 
 const AnimatedPressable = Reanimated.createAnimatedComponent(Pressable);
@@ -27,12 +27,14 @@ type Props = {
   /** Размер эмодзи/картинки — считается в spot-it.tsx (без подписи ячейка крупнее). */
   emojiSize?: number;
   /**
-   * Подпись карточки «EN слово · перевод» (задача владельца 2026-11-24):
-   * показывается, когда showCaption и подпись есть. Полупрозрачная полоса
-   * внизу карточки (токен spotCaptionBg), текст белый жирный.
+   * Подпись карточки (лёгкий режим, 2026-11-24): две строки — английское
+   * слово, ниже русский перевод. Слева снизу с отступами от краёв карточки,
+   * без подложки; может лежать поверх картинки.
    */
-  caption?: string | null;
+  caption?: { en: string; ru: string } | null;
   showCaption?: boolean;
+  /** Прозрачность подписи: найденная — 1, неверно нажатая — полупрозрачная. */
+  captionOpacity?: number;
 };
 
 export default function SpotObject({
@@ -46,7 +48,10 @@ export default function SpotObject({
   emojiSize = 56,
   caption = null,
   showCaption = false,
+  captionOpacity = 1,
 }: Props) {
+  const captionEnSize = Math.max(11, Math.round(emojiSize * 0.15));
+  const captionRuSize = Math.max(10, Math.round(captionEnSize * 0.9));
   const shakeX = useSharedValue(0);
   const pulse = useSharedValue(1);
   // Пружинка нажатия (блок D, волна 2026-11-17): pressed scale 0.96
@@ -102,7 +107,6 @@ export default function SpotObject({
       style={[
         styles.cell,
         containerStyle,
-        found && styles.foundCell,
         animatedStyle,
       ]}
       accessibilityRole="button"
@@ -117,38 +121,51 @@ export default function SpotObject({
       {/* Картинка слова из assets/images/words (если есть в LETTER_VARIANTS),
           иначе эмодзи. transition={0} — внутри Reanimated-контейнера (shake/
           pulse дрейфуют opacity), двойной fade не мигает (паттерн BackgroundDecor). */}
-      {object.image !== null ? (
-        <Image
-          source={object.image}
-          style={{ width: emojiSize, height: emojiSize }}
-          contentFit="contain"
-          placeholder={APP_THEME.surfaceMuted}
-          transition={0}
-          accessibilityIgnoresInvertColors
-        />
-      ) : (
-        <Text style={[styles.emoji, { fontSize: emojiSize }]}>{object.emoji}</Text>
-      )}
+      {/* Найденная карточка затеняется только картинкой — подпись остаётся
+          полностью непрозрачной (задача владельца 2026-11-24). */}
+      <View style={found ? styles.foundImage : null}>
+        {object.image !== null ? (
+          <Image
+            source={object.image}
+            style={{ width: emojiSize, height: emojiSize }}
+            contentFit="contain"
+            placeholder={APP_THEME.surfaceMuted}
+            transition={0}
+            accessibilityIgnoresInvertColors
+          />
+        ) : (
+          <Text style={[styles.emoji, { fontSize: emojiSize }]}>{object.emoji}</Text>
+        )}
+      </View>
       {found && (
         <View style={styles.check}>
           <Text style={[styles.checkText, { fontSize: Math.max(16, emojiSize * 0.45) }]}>✅</Text>
         </View>
       )}
-      {/* Подпись «EN слово · перевод» (задача владельца 2026-11-24): полоса
-          внизу карточки, полупрозрачная (токен spotCaptionBg). pointerEvents
-          none — тап проходит к карточке. adjustsFontSizeToFit — длинные слова
-          («WATERMELON · арбуз») ужимаются, не обрезаются. */}
+      {/* Подпись (лёгкий режим): EN слово, ниже RU перевод. Абсолютно слева
+          снизу с отступами от краёв карточки; без подложки, может лежать
+          поверх картинки. pointerEvents none — тап проходит к карточке. */}
       {showCaption && caption ? (
-        <View style={styles.captionStrip} pointerEvents="none">
+        <View style={[styles.captionBox, { opacity: captionOpacity }]} pointerEvents="none">
           <Text
-            adjustsFontSizeToFit
             numberOfLines={1}
+            adjustsFontSizeToFit
             style={[
-              styles.captionText,
-              { fontSize: Math.max(11, Math.round(emojiSize * 0.18)) },
+              styles.captionEn,
+              { fontSize: captionEnSize, lineHeight: Math.round(captionEnSize * 1.2) },
             ]}
           >
-            {caption}
+            {caption.en}
+          </Text>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={[
+              styles.captionRu,
+              { fontSize: captionRuSize, lineHeight: Math.round(captionRuSize * 1.2) },
+            ]}
+          >
+            {caption.ru}
           </Text>
         </View>
       ) : null}
@@ -166,7 +183,7 @@ const styles = StyleSheet.create({
     padding: SIZES.paddingSm,
     ...SIZES.shadowSm,
   },
-  foundCell: {
+  foundImage: {
     opacity: 0.55,
   },
   emoji: {
@@ -180,20 +197,25 @@ const styles = StyleSheet.create({
   checkText: {
     fontWeight: 'bold',
   },
-  // Полупрозрачная полоса подписи внизу карточки (лёгкий режим, 2026-11-24)
-  captionStrip: {
+  // Подпись (лёгкий режим, 2026-11-24): слева снизу, отступ 6 от краёв
+  // карточки; без подложки. Тень — для читаемости поверх картинки.
+  captionBox: {
     position: 'absolute',
-    left: 3,
-    right: 3,
-    bottom: 3,
-    backgroundColor: APP_THEME.spotCaptionBg,
-    borderRadius: SIZES.radiusSm,
-    paddingHorizontal: 4,
-    paddingVertical: 2,
+    left: 6,
+    right: 6,
+    bottom: 6,
+    alignItems: 'flex-start',
   },
-  captionText: {
-    color: APP_THEME.surface,
+  captionEn: {
     fontWeight: 'bold',
-    textAlign: 'center',
+    color: APP_THEME.spotCaptionText,
+    textAlign: 'left',
+    ...textShadowStyle(0, 1, 3, APP_THEME.spotCaptionShadow),
+  },
+  captionRu: {
+    fontWeight: '600',
+    color: APP_THEME.spotCaptionText,
+    textAlign: 'left',
+    ...textShadowStyle(0, 1, 3, APP_THEME.spotCaptionShadow),
   },
 });

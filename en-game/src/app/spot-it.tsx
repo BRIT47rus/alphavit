@@ -80,6 +80,8 @@ export default function SpotItScreen() {
   // В обычном режиме подпись появляется у карточки, по которой тапнули
   // (верно или неверно — неважно), и на ВСЕХ карточках после раунда.
   const [revealedIds, setRevealedIds] = useState<Set<string>>(new Set());
+  // Карточки, по которым тапнули неверно (в раунде): их подпись полупрозрачная.
+  const [wrongTappedIds, setWrongTappedIds] = useState<Set<string>>(new Set());
   const [wrongId, setWrongId] = useState<string | null>(null);
   const [hintId, setHintId] = useState<string | null>(null);
   const [sessionRound, setSessionRound] = useState(0);
@@ -145,6 +147,7 @@ export default function SpotItScreen() {
       setRound(next);
       setFoundIds(new Set());
       setRevealedIds(new Set());
+      setWrongTappedIds(new Set());
       setWrongId(null);
       setHintId(null);
       setCelebration(null);
@@ -370,6 +373,7 @@ export default function SpotItScreen() {
         setWrongId(object.id);
         // Подпись карточки в обычном режиме: тапнули (неверно) — показали.
         setRevealedIds((prev) => new Set([...prev, object.id]));
+        setWrongTappedIds((prev) => new Set([...prev, object.id]));
         wrongStreakRef.current += 1;
         hadErrorInRoundRef.current = true;
         noErrorStreakRef.current = 0;
@@ -437,17 +441,26 @@ export default function SpotItScreen() {
   // Раунд завершён (все цели найдены): подписи на ВСЕХ карточках + кнопка
   // «Дальше» у целевой буквы (автоперехода нет — задача владельца 2026-11-24).
   const roundComplete = foundIds.size >= round.targetCount;
-  // Кнопка-тумблер лёгкого режима в шапке: иконная 🧸 (тап-зона ≥ 40).
-  const easyPillH = Math.max(40, r.s(isPhoneLike ? 40 : 46));
+  // Ширина кнопки «Далее» справа от буквы (место резервируется всегда).
+  const nextBtnW = r.s(isPhoneLike ? 120 : 150);
   const rowsArray: SpotObjectType[][] = [];
   for (let i = 0; i < rows; i++) {
     rowsArray.push(round.allObjects.slice(i * cols, (i + 1) * cols));
   }
 
-  /** Подпись карточки: «EN слово · перевод» (нет перевода — только EN). */
-  const captionFor = (obj: SpotObjectType): string => {
-    const ru = getRuTranslation(obj.word)?.ru ?? '';
-    return ru ? `${obj.word} · ${ru}` : obj.word;
+  /** Подпись карточки: EN слово (строка 1), русский перевод (строка 2). */
+  const captionFor = (obj: SpotObjectType): { en: string; ru: string } => ({
+    en: obj.word,
+    ru: getRuTranslation(obj.word)?.ru ?? '',
+  });
+
+  /** Прозрачность подписи: найденная и раунд завершён — полная; неверно
+   *  нажатая — полупрозрачная; остальные (лёгкий режим, ещё не тапнули) —
+   *  чуть прозрачнее полной. */
+  const captionOpacityFor = (obj: SpotObjectType): number => {
+    if (foundIds.has(obj.id) || roundComplete) return 1;
+    if (wrongTappedIds.has(obj.id)) return 0.45;
+    return 0.8;
   };
 
   return (
@@ -499,13 +512,16 @@ export default function SpotItScreen() {
             </View>
           </View>
 
-          {/* «Повторить» — icon-only в центре шапки (блок C): тап — послушать
-              задание ещё раз. Пружинка 0.96, disabled-состояния нет (кнопка
-              всегда активна); focus-visible — глобальный CSS из +html.tsx. */}
-          <View style={styles.topZoneCenter}>
+          {/* Центр шапки: «Повторить» (круглая, блок C) и рядом справа — тумблер
+              лёгкого режима (задача владельца 2026-11-24). Тап «Повторить» —
+              послушать задание ещё раз. Пружинка 0.96, disabled-состояния нет. */}
+          <View style={[styles.topZoneCenter, styles.topActionsRow]}>
             <Reanimated.View style={repeatPressStyle}>
               <TouchableOpacity
-                style={[styles.headerRepeat, { width: headerRepeatSize, height: headerRepeatSize }]}
+                style={[
+                  styles.headerRepeat,
+                  { width: headerRepeatSize, height: headerRepeatSize, borderRadius: headerRepeatSize / 2 },
+                ]}
                 onPress={repeatTask}
                 onPressIn={() => {
                   repeatPress.value = reduceMotion
@@ -531,22 +547,17 @@ export default function SpotItScreen() {
                 </Text>
               </TouchableOpacity>
             </Reanimated.View>
-          </View>
-
-          <View style={styles.topZoneRight}>
-            {/* Лёгкий режим (задача владельца 2026-11-24): по умолчанию
-                ВКЛЮЧЁН и выделен жёлтым (accentYellow); выключен — белая
-                с жёлтой рамкой. Иконная — влезает в шапку телефона рядом
-                с «Музыкой»; смысл подписан скринридеру. Вкл — подписи
-                «EN · RU» на всех карточках; выкл — подпись после тапа. */}
+            {/* Лёгкий режим: по умолчанию ВКЛЮЧЁН и выделен жёлтым (accentYellow);
+                выключен — белая с жёлтой рамкой. Размер и круг — как у «Повторить».
+                Вкл — подписи «EN / RU» на всех карточках; выкл — после тапа. */}
             <TouchableOpacity
               style={[
                 styles.easyPill,
                 {
-                  width: easyPillH,
-                  height: easyPillH,
-                  marginRight: r.s(6),
-                  borderRadius: easyPillH / 2,
+                  width: headerRepeatSize,
+                  height: headerRepeatSize,
+                  marginLeft: r.s(8),
+                  borderRadius: headerRepeatSize / 2,
                   backgroundColor: easyMode ? APP_THEME.accentYellow : APP_THEME.surface,
                   borderWidth: easyMode ? 0 : 2,
                   borderColor: APP_THEME.accentYellow,
@@ -563,10 +574,11 @@ export default function SpotItScreen() {
               accessibilityState={{ selected: easyMode }}
               aria-selected={easyMode}
             >
-              <Text style={[styles.easyPillText, { fontSize: Math.round(easyPillH * 0.45) }]}>
-                🧸
-              </Text>
+              <Text style={{ fontSize: headerRepeatIcon, lineHeight: headerRepeatIcon * 1.1 }}>🧸</Text>
             </TouchableOpacity>
+          </View>
+
+          <View style={styles.topZoneRight}>
             <MusicButton />
           </View>
         </View>
@@ -577,9 +589,12 @@ export default function SpotItScreen() {
             крупная — рядом с бейджем буквы. */}
         <View style={[styles.taskBar, { height: taskBarH, gap: r.s(12) }]}>
           <SpotTaskBar letter={round.targetLetter} />
-          {roundComplete && (
+          {roundComplete ? (
             <TouchableOpacity
-              style={[styles.nextButton, { paddingVertical: r.s(8), paddingHorizontal: r.s(18) }]}
+              style={[
+                styles.nextButton,
+                { width: nextBtnW, height: Math.round(badgeFont * 1.15), borderRadius: SIZES.radiusMd },
+              ]}
               onPress={goNextRound}
               activeOpacity={0.8}
               accessibilityRole="button"
@@ -589,6 +604,9 @@ export default function SpotItScreen() {
                 Далее →
               </Text>
             </TouchableOpacity>
+          ) : (
+            // Место под кнопку занято всегда — буква не сдвигается при победе.
+            <View style={{ width: nextBtnW, height: Math.round(badgeFont * 1.15) }} />
           )}
         </View>
 
@@ -624,6 +642,7 @@ export default function SpotItScreen() {
                     // после тапа по карточке; раунд завершён — на всех.
                     caption={captionFor(obj)}
                     showCaption={easyMode || roundComplete || revealedIds.has(obj.id)}
+                    captionOpacity={captionOpacityFor(obj)}
                   />
                 </View>
               ))}
@@ -702,19 +721,20 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.surface,
     ...SIZES.shadowSm,
   },
-  // Пилюля лёгкого режима (2026-11-24): жёлтая, когда включён (по умолчанию),
-  // белая с жёлтой рамкой — когда выключен. Текст тёмный на жёлтом (P2-2).
+  // Тумблер лёгкого режима (2026-11-24): круг рядом с «Повторить»; жёлтый —
+  // включён (по умолчанию), белый с жёлтой рамкой — выключен.
   easyPill: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     ...SIZES.shadowSm,
   },
-  easyPillText: {
-    fontWeight: 'bold',
+  // Ряд кнопок центра шапки: «Повторить» и тумблер рядом
+  topActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
-  // Кнопка «Дальше» рядом с целевой буквой (задача владельца 2026-11-24):
-  // зелёная, крупный тап (высота = пилюле бейджа буквы).
+  // Кнопка «Дальше» справа от целевой буквы (задача владельца 2026-11-24):
+  // зелёная, ширина и высота заданы инлайном по размеру бейджа.
   nextButton: {
     backgroundColor: APP_THEME.accentGreen,
     justifyContent: 'center',
@@ -726,6 +746,7 @@ const styles = StyleSheet.create({
     color: APP_THEME.textDark,
   },
   taskBar: {
+    flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
   },
