@@ -37,15 +37,20 @@ export const RU_TRANSLATION_AUDIO: Record<string, RuTranslation> = {
   ant: { ru: 'муравей', asset: null },
   apple: { ru: 'яблоко', asset: require('../../assets/audio/ru/words/yabloko.mp3') },
   apron: { ru: 'фартук', asset: null },
+  balloon: { ru: 'шарик', asset: require('../../assets/audio/ru/words/sharik.mp3') },
   ball: { ru: 'мяч', asset: require('../../assets/audio/ru/words/myach.mp3') },
   banana: { ru: 'банан', asset: require('../../assets/audio/ru/words/banan.mp3') },
   bear: { ru: 'медведь', asset: require('../../assets/audio/ru/words/medved.mp3') },
   bed: { ru: 'кровать', asset: require('../../assets/audio/ru/words/krovat.mp3') },
+  berry: { ru: 'ягода', asset: require('../../assets/audio/ru/words/yagoda.mp3') },
   bird: { ru: 'птица', asset: require('../../assets/audio/ru/words/ptica.mp3') },
+  boat: { ru: 'парусник', asset: require('../../assets/audio/ru/words/parusnik.mp3') },
   box: { ru: 'коробка', asset: null },
   bread: { ru: 'хлеб', asset: require('../../assets/audio/ru/words/hleb.mp3') },
+  bus: { ru: 'автобус', asset: require('../../assets/audio/ru/words/avtobus.mp3') },
   butterfly: { ru: 'бабочка', asset: require('../../assets/audio/ru/words/babochka.mp3') },
   cake: { ru: 'торт', asset: require('../../assets/audio/ru/words/tort.mp3') },
+  camera: { ru: 'фотоаппарат', asset: require('../../assets/audio/ru/words/fotoapparat.mp3') },
   car: { ru: 'машина', asset: require('../../assets/audio/ru/words/mashina.mp3') },
   carrot: { ru: 'морковь', asset: require('../../assets/audio/ru/words/morkov.mp3') },
   cat: { ru: 'кот', asset: require('../../assets/audio/ru/words/kot.mp3') },
@@ -61,6 +66,7 @@ export const RU_TRANSLATION_AUDIO: Record<string, RuTranslation> = {
   egg: { ru: 'яйцо', asset: null },
   elephant: { ru: 'слон', asset: require('../../assets/audio/ru/words/slon.mp3') },
   fish: { ru: 'рыба', asset: require('../../assets/audio/ru/words/ryba.mp3') },
+  flag: { ru: 'флаг', asset: require('../../assets/audio/ru/words/flag.mp3') },
   flower: { ru: 'цветок', asset: require('../../assets/audio/ru/words/cvetok.mp3') },
   forest: { ru: 'лес', asset: require('../../assets/audio/ru/words/les.mp3') },
   fox: { ru: 'лиса', asset: require('../../assets/audio/ru/words/lisa.mp3') },
@@ -71,6 +77,7 @@ export const RU_TRANSLATION_AUDIO: Record<string, RuTranslation> = {
   grapes: { ru: 'виноград', asset: require('../../assets/audio/ru/words/vinograd.mp3') },
   hat: { ru: 'шапка', asset: require('../../assets/audio/ru/words/shapka.mp3') },
   heart: { ru: 'сердце', asset: null },
+  hedgehog: { ru: 'ёжик', asset: require('../../assets/audio/ru/words/ejik.mp3') },
   hen: { ru: 'курица', asset: require('../../assets/audio/ru/words/kurica.mp3') },
   house: { ru: 'дом', asset: require('../../assets/audio/ru/words/dom.mp3') },
   'ice-cream': { ru: 'мороженое', asset: require('../../assets/audio/ru/words/morojenoe.mp3') },
@@ -82,6 +89,7 @@ export const RU_TRANSLATION_AUDIO: Record<string, RuTranslation> = {
   key: { ru: 'ключ', asset: null },
   kite: { ru: 'воздушный змей', asset: null },
   koala: { ru: 'коала', asset: require('../../assets/audio/ru/words/koala.mp3') },
+  lantern: { ru: 'фонарь', asset: require('../../assets/audio/ru/words/fonar.mp3') },
   leaf: { ru: 'лист', asset: null },
   lemon: { ru: 'лимон', asset: require('../../assets/audio/ru/words/limon.mp3') },
   lion: { ru: 'лев', asset: require('../../assets/audio/ru/words/lev.mp3') },
@@ -89,6 +97,7 @@ export const RU_TRANSLATION_AUDIO: Record<string, RuTranslation> = {
   monkey: { ru: 'обезьяна', asset: require('../../assets/audio/ru/words/obezyana.mp3') },
   moon: { ru: 'луна', asset: require('../../assets/audio/ru/words/luna.mp3') },
   mouse: { ru: 'мышь', asset: require('../../assets/audio/ru/words/mysh.mp3') },
+  mushroom: { ru: 'гриб', asset: require('../../assets/audio/ru/words/grib.mp3') },
   nest: { ru: 'гнездо', asset: null },
   nose: { ru: 'нос', asset: require('../../assets/audio/ru/words/nos.mp3') },
   nut: { ru: 'орех', asset: require('../../assets/audio/ru/words/oreh.mp3') },
@@ -110,6 +119,8 @@ export const RU_TRANSLATION_AUDIO: Record<string, RuTranslation> = {
   robot: { ru: 'робот', asset: require('../../assets/audio/ru/words/robot.mp3') },
   rocket: { ru: 'ракета', asset: require('../../assets/audio/ru/words/raketa.mp3') },
   'x-ray': { ru: 'рентген', asset: null },
+  sea: { ru: 'море', asset: require('../../assets/audio/ru/words/more.mp3') },
+  squirrel: { ru: 'белка', asset: require('../../assets/audio/ru/words/belka.mp3') },
   snake: { ru: 'змея', asset: require('../../assets/audio/ru/words/zmeya.mp3') },
   snow: { ru: 'снег', asset: require('../../assets/audio/ru/words/sneg.mp3') },
   snowman: { ru: 'снеговик', asset: null },
@@ -117,6 +128,7 @@ export const RU_TRANSLATION_AUDIO: Record<string, RuTranslation> = {
   sun: { ru: 'солнце', asset: require('../../assets/audio/ru/words/solnce.mp3') },
   tiger: { ru: 'тигр', asset: require('../../assets/audio/ru/words/tiger.mp3') },
   train: { ru: 'поезд', asset: require('../../assets/audio/ru/words/poezd.mp3') },
+  tractor: { ru: 'трактор', asset: require('../../assets/audio/ru/words/traktor.mp3') },
   tree: { ru: 'дерево', asset: require('../../assets/audio/ru/words/derevo.mp3') },
   turtle: { ru: 'черепаха', asset: require('../../assets/audio/ru/words/cherepaha.mp3') },
   unicorn: { ru: 'единорог', asset: require('../../assets/audio/ru/words/edinorog.mp3') },
@@ -125,6 +137,7 @@ export const RU_TRANSLATION_AUDIO: Record<string, RuTranslation> = {
   van: { ru: 'фургон', asset: null },
   violin: { ru: 'скрипка', asset: null },
   volcano: { ru: 'вулкан', asset: null },
+  whale: { ru: 'кит', asset: require('../../assets/audio/ru/words/kit.mp3') },
   water: { ru: 'вода', asset: require('../../assets/audio/ru/words/voda.mp3') },
   watermelon: { ru: 'арбуз', asset: require('../../assets/audio/ru/words/arbuz.mp3') },
   window: { ru: 'окно', asset: require('../../assets/audio/ru/words/okno.mp3') },
@@ -146,13 +159,18 @@ export const RU_TRANSLATION_DURATIONS_MS: Record<string, number> = {
   airplane: 900, // samolet.mp3 0.880
   apple: 900, // yabloko.mp3 0.880
   ball: 650, // myach.mp3 0.640
+  balloon: 1000, // sharik.mp3 0.960
   banana: 650, // banan.mp3 0.640
   bear: 600, // medved.mp3 0.560
   bed: 1150, // krovat.mp3 1.120
+  berry: 650, // yagoda.mp3 0.640
   bird: 650, // ptica.mp3 0.640
+  boat: 1000, // parusnik.mp3 0.960
   bread: 750, // hleb.mp3 0.720
+  bus: 1050, // avtobus.mp3 1.040
   butterfly: 1000, // babochka.mp3 0.960
   cake: 800, // tort.mp3 0.800
+  camera: 1050, // fotoapparat.mp3 1.040
   car: 1050, // mashina.mp3 1.040
   carrot: 1000, // morkov.mp3 0.960
   cat: 600, // kot.mp3 0.560
@@ -166,6 +184,7 @@ export const RU_TRANSLATION_DURATIONS_MS: Record<string, number> = {
   duck: 750, // utka.mp3 0.720
   elephant: 800, // slon.mp3 0.800
   fish: 650, // ryba.mp3 0.640
+  flag: 1000, // flag.mp3 0.960
   flower: 1000, // cvetok.mp3 0.960
   forest: 650, // les.mp3 0.640
   fox: 750, // lisa.mp3 0.720
@@ -175,16 +194,19 @@ export const RU_TRANSLATION_DURATIONS_MS: Record<string, number> = {
   goat: 900, // koza.mp3 0.880
   grapes: 750, // vinograd.mp3 0.720
   hat: 800, // shapka.mp3 0.800
+  hedgehog: 750, // ejik.mp3 0.720
   hen: 900, // kurica.mp3 0.880
   house: 750, // dom.mp3 0.720
   'ice-cream': 1150, // morojenoe.mp3 1.120
   koala: 650, // koala.mp3 0.640
+  lantern: 900, // fonar.mp3 0.880
   lemon: 650, // limon.mp3 0.640
   lion: 1700, // lev.mp3 1.680
   milk: 1000, // moloko.mp3 0.960
   monkey: 1050, // obezyana.mp3 1.040
   moon: 750, // luna.mp3 0.720
   mouse: 750, // mysh.mp3 0.720
+  mushroom: 650, // grib.mp3 0.640
   nose: 650, // nos.mp3 0.640
   nut: 650, // oreh.mp3 0.640
   octopus: 900, // osminog.mp3 0.880
@@ -201,18 +223,22 @@ export const RU_TRANSLATION_DURATIONS_MS: Record<string, number> = {
   river: 1400, // reka.mp3 1.360
   robot: 600, // robot.mp3 0.560
   rocket: 650, // raketa.mp3 — значение карты русской азбуки (650)
+  sea: 900, // more.mp3 0.880
+  squirrel: 650, // belka.mp3 0.640
   snake: 900, // zmeya.mp3 0.880
   snow: 1200, // sneg.mp3 1.200
   star: 1050, // zvezda.mp3 1.040
   sun: 900, // solnce.mp3 0.880
   tiger: 650, // tiger.mp3 0.640
   train: 1000, // poezd.mp3 0.960
+  tractor: 900, // traktor.mp3 0.880
   tree: 750, // derevo.mp3 0.720
   turtle: 1000, // cherepaha.mp3 0.960
   unicorn: 1050, // edinorog.mp3 1.040
   umbrella: 600, // zontik.mp3 0.560
   water: 1000, // voda.mp3 0.960
   watermelon: 1050, // arbuz.mp3 1.040
+  whale: 600, // kit.mp3 0.560
   window: 650, // okno.mp3 0.640
   wolf: 1000, // volk.mp3 0.960
   'yo-yo': 750, // yoyo.mp3 0.720

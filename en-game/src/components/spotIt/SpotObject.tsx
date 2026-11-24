@@ -26,6 +26,13 @@ type Props = {
   containerStyle?: ViewStyle;
   /** Размер эмодзи/картинки — считается в spot-it.tsx (без подписи ячейка крупнее). */
   emojiSize?: number;
+  /**
+   * Подпись карточки «EN слово · перевод» (задача владельца 2026-11-24):
+   * показывается, когда showCaption и подпись есть. Полупрозрачная полоса
+   * внизу карточки (токен spotCaptionBg), текст белый жирный.
+   */
+  caption?: string | null;
+  showCaption?: boolean;
 };
 
 export default function SpotObject({
@@ -37,6 +44,8 @@ export default function SpotObject({
   onPress,
   containerStyle,
   emojiSize = 56,
+  caption = null,
+  showCaption = false,
 }: Props) {
   const shakeX = useSharedValue(0);
   const pulse = useSharedValue(1);
@@ -125,6 +134,24 @@ export default function SpotObject({
           <Text style={[styles.checkText, { fontSize: Math.max(16, emojiSize * 0.45) }]}>✅</Text>
         </View>
       )}
+      {/* Подпись «EN слово · перевод» (задача владельца 2026-11-24): полоса
+          внизу карточки, полупрозрачная (токен spotCaptionBg). pointerEvents
+          none — тап проходит к карточке. adjustsFontSizeToFit — длинные слова
+          («WATERMELON · арбуз») ужимаются, не обрезаются. */}
+      {showCaption && caption ? (
+        <View style={styles.captionStrip} pointerEvents="none">
+          <Text
+            adjustsFontSizeToFit
+            numberOfLines={1}
+            style={[
+              styles.captionText,
+              { fontSize: Math.max(11, Math.round(emojiSize * 0.18)) },
+            ]}
+          >
+            {caption}
+          </Text>
+        </View>
+      ) : null}
     </AnimatedPressable>
   );
 }
@@ -152,5 +179,21 @@ const styles = StyleSheet.create({
   },
   checkText: {
     fontWeight: 'bold',
+  },
+  // Полупрозрачная полоса подписи внизу карточки (лёгкий режим, 2026-11-24)
+  captionStrip: {
+    position: 'absolute',
+    left: 3,
+    right: 3,
+    bottom: 3,
+    backgroundColor: APP_THEME.spotCaptionBg,
+    borderRadius: SIZES.radiusSm,
+    paddingHorizontal: 4,
+    paddingVertical: 2,
+  },
+  captionText: {
+    color: APP_THEME.surface,
+    fontWeight: 'bold',
+    textAlign: 'center',
   },
 });

@@ -44,6 +44,7 @@ import SpotTaskBar from '../components/spotIt/SpotTaskBar';
 import { buildRound, type SpotRound, type SpotObject as SpotObjectType } from '../data/spotItData';
 import { computeGridLayout } from '../utils/spotItLayout';
 import { buildBurstEmojis } from '../utils/spotItCelebration';
+import { getRuTranslation } from '../utils/ruWordAudio';
 
 /** Обычная пауза после верного тапа (без удлинения праздника). */
 const ANSWER_LOCK_MS = 1200;
@@ -72,6 +73,13 @@ export default function SpotItScreen() {
 
   const [round, setRound] = useState<SpotRound>(() => buildRound(0));
   const [foundIds, setFoundIds] = useState<Set<string>>(new Set());
+  // Лёгкий режим (задача владельца 2026-11-24): по умолчанию ВКЛЮЧЁН —
+  // на каждой карточке внизу подпись «EN слово · перевод». Кнопка-тумблер
+  // в шапке выделена жёлтым. Настройка сессионная: каждый вход — включён.
+  const [easyMode, setEasyMode] = useState(true);
+  // В обычном режиме подпись появляется у карточки, по которой тапнули
+  // (верно или неверно — неважно), и на ВСЕХ карточках после раунда.
+  const [revealedIds, setRevealedIds] = useState<Set<string>>(new Set());
   const [wrongId, setWrongId] = useState<string | null>(null);
   const [hintId, setHintId] = useState<string | null>(null);
   const [sessionRound, setSessionRound] = useState(0);
@@ -136,6 +144,7 @@ export default function SpotItScreen() {
       const next = buildRound(nextIndex);
       setRound(next);
       setFoundIds(new Set());
+      setRevealedIds(new Set());
       setWrongId(null);
       setHintId(null);
       setCelebration(null);
@@ -174,6 +183,9 @@ export default function SpotItScreen() {
         stopActionSound();
         setDiscoOn(false);
         setBurst(null);
+        // Баннер победы не «доживает» за экраном (автоперехода больше нет —
+        // без этого вернулся бы висящим, пока не нажали «Дальше»)
+        setCelebration(null);
         if (roundTimerRef.current) {
           clearTimeout(roundTimerRef.current);
           roundTimerRef.current = null;
@@ -193,19 +205,29 @@ export default function SpotItScreen() {
       if (reduceMotion) {
         celebrateScale.setValue(1);
         celebrateOpacity.setValue(1);
-        return;
+      } else {
+        celebrateScale.setValue(0);
+        celebrateOpacity.setValue(0);
+        Animated.parallel([
+          Animated.timing(celebrateOpacity, { toValue: 1, duration: 200, useNativeDriver: true }),
+          Animated.sequence([
+            Animated.timing(celebrateScale, { toValue: 1.1, duration: 220, useNativeDriver: true }),
+            Animated.timing(celebrateScale, { toValue: 1, duration: 160, useNativeDriver: true }),
+          ]),
+        ]).start();
       }
-      celebrateScale.setValue(0);
-      celebrateOpacity.setValue(0);
-      Animated.parallel([
-        Animated.timing(celebrateOpacity, { toValue: 1, duration: 200, useNativeDriver: true }),
-        Animated.sequence([
-          Animated.timing(celebrateScale, { toValue: 1.1, duration: 220, useNativeDriver: true }),
-          Animated.timing(celebrateScale, { toValue: 1, duration: 160, useNativeDriver: true }),
-        ]),
-      ]).start();
+      // Баннер не «висит» до нажатия «Дальше» (автоперехода больше нет):
+      // гаснет через 1500 мс — не перекрывает сетку, пока ребёнок ищет кнопку.
+      schedule(() => {
+        Animated.timing(celebrateOpacity, {
+          toValue: 0,
+          duration: 300,
+          useNativeDriver: true,
+        }).start();
+        schedule(() => setCelebration(null), 300);
+      }, 1500);
     },
-    [reduceMotion, celebrateScale, celebrateOpacity],
+    [reduceMotion, celebrateScale, celebrateOpacity, schedule],
   );
 
   /** Эмодзи-взрыв из центра найденной карточки (блок E). Один burst
@@ -282,31 +304,39 @@ export default function SpotItScreen() {
         await incrementBestScore('spotItRounds', 1);
       })();
 
-      // Новый раунд — после конца цепочки «Молодец!→слово» + 200 мс буфер.
-      // Cap 5000 мс (минимум 1200): если totalMs неточен или буферы не
-      // декодировались — праздник не «зависает». reduceMotion на озвучку
-      // не влияет (звук — контент, не анимация).
-      const nextRoundMs = Math.min(5000, Math.max(1200, winVoice.totalMs + 200));
-      if (roundTimerRef.current) clearTimeout(roundTimerRef.current);
-      roundTimerRef.current = schedule(() => {
-        const nextIndex = sessionRound + 1;
-        setSessionRound(nextIndex);
-        startRound(nextIndex);
-      }, nextRoundMs);
+      // Новый раунд — ТОЛЬКО по кнопке «Дальше» у целевой буквы (задача
+      // владельца 2026-11-24): автоперехода после победы больше нет,
+      // answerLockRef держится до нажатия. Раунд завершён — подписи видны
+      // на всех карточках (roundComplete в рендере).
     },
-    [schedule, sessionRound, startRound, showCelebration],
+    [sessionRound, showCelebration],
   );
+
+  // Кнопка «Дальше» (задача владельца 2026-11-24): единственный путь
+  // к следующему заданию после завершённого раунда.
+  const goNextRound = useCallback(() => {
+    playSfx('click');
+    const nextIndex = sessionRound + 1;
+    setSessionRound(nextIndex);
+    startRound(nextIndex);
+  }, [sessionRound, startRound]);
 
   const handlePress = useCallback(
     (object: SpotObjectType) => {
       if (answerLockRef.current) return;
       if (foundIds.has(object.id)) return;
+      // Раунд завершён (автоперехода больше нет) — тапы по карточкам закрыты
+      // до «Дальше»: blur-клинап снимает answerLockRef, поэтому guard по стейту.
+      if (foundIds.size >= round.targetCount) return;
 
       const isTarget = round.targetObjects.some((o) => o.id === object.id);
 
       if (isTarget) {
         answerLockRef.current = true;
         setFoundIds((prev) => new Set([...prev, object.id]));
+        // Подпись карточки в обычном режиме: появилась после тапа (задача
+        // владельца 2026-11-24) — и не исчезает до конца раунда.
+        setRevealedIds((prev) => new Set([...prev, object.id]));
         wrongStreakRef.current = 0;
         setWrongId(null);
         setHintId(null);
@@ -338,6 +368,8 @@ export default function SpotItScreen() {
       } else {
         playSfx('wrong');
         setWrongId(object.id);
+        // Подпись карточки в обычном режиме: тапнули (неверно) — показали.
+        setRevealedIds((prev) => new Set([...prev, object.id]));
         wrongStreakRef.current += 1;
         hadErrorInRoundRef.current = true;
         noErrorStreakRef.current = 0;
@@ -402,10 +434,21 @@ export default function SpotItScreen() {
 
   const scoreBoxMinW = r.s(isPhoneLike ? 60 : 75);
   const scoreValueSize = r.s(isPhoneLike ? 17 : 21);
+  // Раунд завершён (все цели найдены): подписи на ВСЕХ карточках + кнопка
+  // «Дальше» у целевой буквы (автоперехода нет — задача владельца 2026-11-24).
+  const roundComplete = foundIds.size >= round.targetCount;
+  // Кнопка-тумблер лёгкого режима в шапке: иконная 🧸 (тап-зона ≥ 40).
+  const easyPillH = Math.max(40, r.s(isPhoneLike ? 40 : 46));
   const rowsArray: SpotObjectType[][] = [];
   for (let i = 0; i < rows; i++) {
     rowsArray.push(round.allObjects.slice(i * cols, (i + 1) * cols));
   }
+
+  /** Подпись карточки: «EN слово · перевод» (нет перевода — только EN). */
+  const captionFor = (obj: SpotObjectType): string => {
+    const ru = getRuTranslation(obj.word)?.ru ?? '';
+    return ru ? `${obj.word} · ${ru}` : obj.word;
+  };
 
   return (
     <ScreenBackground preset="spotIt">
@@ -491,12 +534,62 @@ export default function SpotItScreen() {
           </View>
 
           <View style={styles.topZoneRight}>
+            {/* Лёгкий режим (задача владельца 2026-11-24): по умолчанию
+                ВКЛЮЧЁН и выделен жёлтым (accentYellow); выключен — белая
+                с жёлтой рамкой. Иконная — влезает в шапку телефона рядом
+                с «Музыкой»; смысл подписан скринридеру. Вкл — подписи
+                «EN · RU» на всех карточках; выкл — подпись после тапа. */}
+            <TouchableOpacity
+              style={[
+                styles.easyPill,
+                {
+                  width: easyPillH,
+                  height: easyPillH,
+                  marginRight: r.s(6),
+                  borderRadius: easyPillH / 2,
+                  backgroundColor: easyMode ? APP_THEME.accentYellow : APP_THEME.surface,
+                  borderWidth: easyMode ? 0 : 2,
+                  borderColor: APP_THEME.accentYellow,
+                },
+              ]}
+              onPress={() => {
+                playSfx('toggle');
+                setEasyMode((v) => !v);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={
+                easyMode ? 'Лёгкий режим: включён, подписи слов на карточках' : 'Лёгкий режим: выключен'
+              }
+              accessibilityState={{ selected: easyMode }}
+              aria-selected={easyMode}
+            >
+              <Text style={[styles.easyPillText, { fontSize: Math.round(easyPillH * 0.45) }]}>
+                🧸
+              </Text>
+            </TouchableOpacity>
             <MusicButton />
           </View>
         </View>
 
-        <View style={[styles.taskBar, { height: taskBarH }]}>
+        {/* taskBar: целевая буква + кнопка «Дальше» (задача владельца
+            2026-11-24) — появляется ТОЛЬКО когда раунд завершён; автоперехода
+            нет, к новому заданию ведёт нажатие. Кнопка зелёная (accentGreen),
+            крупная — рядом с бейджем буквы. */}
+        <View style={[styles.taskBar, { height: taskBarH, gap: r.s(12) }]}>
           <SpotTaskBar letter={round.targetLetter} />
+          {roundComplete && (
+            <TouchableOpacity
+              style={[styles.nextButton, { paddingVertical: r.s(8), paddingHorizontal: r.s(18) }]}
+              onPress={goNextRound}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Дальше, следующее задание"
+            >
+              <Text style={[styles.nextButtonText, { fontSize: r.s(isPhoneLike ? 18 : 22) }]}>
+                Далее →
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         <View
@@ -527,6 +620,10 @@ export default function SpotItScreen() {
                     onPress={() => handlePress(obj)}
                     containerStyle={{ width: cellSize, height: cellSize }}
                     emojiSize={emojiSize}
+                    // Подпись «EN · перевод»: лёгкий режим — всегда; обычный —
+                    // после тапа по карточке; раунд завершён — на всех.
+                    caption={captionFor(obj)}
+                    showCaption={easyMode || roundComplete || revealedIds.has(obj.id)}
                   />
                 </View>
               ))}
@@ -604,6 +701,29 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: APP_THEME.surface,
     ...SIZES.shadowSm,
+  },
+  // Пилюля лёгкого режима (2026-11-24): жёлтая, когда включён (по умолчанию),
+  // белая с жёлтой рамкой — когда выключен. Текст тёмный на жёлтом (P2-2).
+  easyPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...SIZES.shadowSm,
+  },
+  easyPillText: {
+    fontWeight: 'bold',
+  },
+  // Кнопка «Дальше» рядом с целевой буквой (задача владельца 2026-11-24):
+  // зелёная, крупный тап (высота = пилюле бейджа буквы).
+  nextButton: {
+    backgroundColor: APP_THEME.accentGreen,
+    justifyContent: 'center',
+    alignItems: 'center',
+    ...SIZES.shadowMd,
+  },
+  nextButtonText: {
+    fontWeight: 'bold',
+    color: APP_THEME.textDark,
   },
   taskBar: {
     justifyContent: 'center',

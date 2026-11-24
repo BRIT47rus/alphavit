@@ -7,6 +7,7 @@ import {
 } from './ruWordAudio';
 import { PUZZLES } from '../data/missingLetterPuzzles';
 import { LETTER_WORDS } from '../data/bubbles';
+import { SPOT_WORDS } from '../data/spotItData';
 
 /**
  * Русские переводы EN-слов (задача владельца 2026-11-24, missing-letter
@@ -68,5 +69,12 @@ describe('ruWordAudio — переводы EN слов', () => {
     expect(getRuTranslationDuration('cat')).toBe(RU_TRANSLATION_DURATIONS_MS.cat);
     // Слово в карте без записи — TTS-оценка (>0), не 0
     expect(getRuTranslationDuration('ant')).toBeGreaterThan(0);
+  });
+
+  it('spot-it: у каждого слова сцены есть ЗАПИСЬ перевода (лёгкий режим показывает «EN · RU»)', () => {
+    const missing = SPOT_WORDS.map(norm).filter(
+      (w) => RU_TRANSLATION_AUDIO[w] === undefined || RU_TRANSLATION_AUDIO[w].asset === null,
+    );
+    expect(missing).toEqual([]);
   });
 });
