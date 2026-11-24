@@ -1,0 +1,389 @@
+import { useEffect, useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import Head from 'expo-router/head';
+import KidAlertHost from '../components/KidAlertHost';
+import OrientationHint from '../components/orientation/OrientationHint';
+import { useOrientationLock } from '../utils/orientation';
+import { initAudio, stopAllSounds } from '../utils/audioEngine';
+import { initSpeechLifecycle } from '../utils/speech';
+import { markRouteChanged } from '../utils/firstGesture';
+import { loadSoundSettings } from '../utils/sounds';
+import { cancelVoiceSequence } from '../utils/voiceSequence';
+import { loadMusicSettings, startMusic, stopMusic } from '../utils/musicPlayer';
+import { MusicProvider } from '../contexts/MusicContext';
+import { initYandexSDK, markGameReady, setGameplayScreen } from '../utils/yandex';
+import { bootstrapCloudProgress } from '../utils/cloudSave';
+import { checkSubscription, loadSubscriptionCache } from '../utils/subscription';
+import { activateFromPaymentReturn } from '../utils/paymentReturn';
+import { showKidAlert } from '../utils/kidAlert';
+import { preloadBestScores } from '../utils/storage';
+import GameLoadingOverlay, { type GameLoadingProgress } from '../components/GameLoadingOverlay';
+import {
+  hasRouteWarmSet,
+  isRoutePreloaded,
+  preloadRouteCapped,
+  preloadStartup,
+  preloadStartupCapped,
+  preloadTier1Background,
+  scheduleIdlePreload,
+} from '../utils/mediaPreloader';
+import { trackClientError } from '../utils/analytics';
+import { setMetrikaRoute, ymGameStart } from '../utils/metrikaGame';
+import { setGameSeo } from '../utils/gameSeo';
+import { installBrowserFullscreen } from '../utils/browserFullscreen';
+import { APP_THEME } from '../utils/theme';
+import { SIZES } from '../utils/sharedStyles';
+
+/**
+ * Стартовый минимум (логотипы + 33 буквы + первые actions + первый трек
+ * музыки) — потолок ожидания в boot. Больше НЕ блокируем никогда: по истечении
+ * splash снимается принудительно (недогруженное дообслуживается по требованию:
+ * плейсхолдеры/тишина/decode на тапе), ошибка уходит в reportError.
+ */
+const STARTUP_MEDIA_LIMIT_MS = 8000;
+
+/** Пакет маршрута (mp3 слов/слогов игры) — потолок ожидания оверлея. */
+const ROUTE_MEDIA_LIMIT_MS = 6000;
+/** EN-версия (2026-11-23): «Собери предложение» удалена вместе с её 23 mp4 —
+ * повышенный потолок 15 с больше не нужен; все маршруты в стандартных 6 с. */
+const ROUTE_MEDIA_LIMITS_MS: Record<string, number> = {};
+
+/** Прогресс стартового минимума — в статичный splash веб-сборки (DOM до
+ * монтирования React). На native статичного splash нет — там прогресс не
+ * виден (нативная заставка статична), это осознанно. */
+function setBootSplashProgress(done: number, total: number): void {
+  if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+  const fill = document.getElementById('boot-splash-bar');
+  if (!fill) return;
+  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  fill.style.width = `${Math.max(6, Math.min(100, pct))}%`;
+}
+
+/**
+ * Экраны с игровым процессом — для разметки геймплея Яндекс Игр (п. 1.19.3).
+ * Меню, альбомы, трофеи и родительские зоны геймплеем не считаются:
+ * на них платформа должна видеть `GameplayAPI.stop()`.
+ */
+const GAMEPLAY_ROUTES = new Set([
+  'study',
+  'bubbles',
+  'match3',
+  'game',
+  'missing-letter',
+  'memory',
+  'trace-letter',
+  'snake',
+  'mosaic',
+  'spot-it',
+  'draw-letter',
+]);
+
+/**
+ * Заставку держим до `booted`: пока читаются сохранения и облако (до 2.5 с),
+ * ребёнок видит иконку приложения, а не белый экран. На вебе вызов — no-op:
+ * там снимается статичный `#boot-splash` из `src/app/+html.tsx`.
+ */
+void SplashScreen.preventAutoHideAsync().catch(() => {});
+
+export default function RootLayout() {
+  const pathname = usePathname();
+  const [booted, setBooted] = useState(false);
+  const [storageFailed, setStorageFailed] = useState(false);
+  const [bootAttempt, setBootAttempt] = useState(0);
+  // Гейт игрового маршрута: какой экран грузится (null — оверлей скрыт).
+  const [gateRoute, setGateRoute] = useState<string | null>(null);
+  const [gateProgress, setGateProgress] = useState<GameLoadingProgress>(null);
+
+  // Управляет ориентацией: на телефонах — только landscape, на планшетах — обе
+  useOrientationLock();
+
+  useEffect(() => {
+    let alive = true;
+
+    // Полноэкранный режим мобильного браузера (просьба владельца 2026-11-11):
+    // первый жест пользователя уходит в requestFullscreen (Android) — адресная
+    // строка и панель навигации прячутся. Внутри iframe и на десктопе — no-op
+    // (см. utils/browserFullscreen.ts). iOS Safari строку не прячет — там
+    // standalone через манифест (public/manifest.webmanifest + мета в +html).
+    installBrowserFullscreen();
+
+    // Голос молчит, когда вкладка/приложение уходит в фон (эффекты глушит
+    // audioEngine). Ставим синхронно — до любых await, чтобы подписка была
+    // на месте, даже если старт упадёт на чтении сохранений.
+    initSpeechLifecycle();
+
+    // Стартовый минимум: логотипы меню + 33 mp3 букв + первые actions + первый
+    // трек музыки — качаем сразу, НЕ дожидаясь boot. Промис идемпотентен:
+    // preloadStartupCapped в Promise.all ниже вернёт тот же job, прогресс
+    // продолжает течь в splash. Пока идут initAudio/облако, браузер успевает
+    // скачать заметную часть минимума.
+    void preloadStartup(setBootSplashProgress);
+
+    void (async () => {
+      // Звук: один AudioContext + предзагрузка WAV в фоне (рендер не ждём).
+      // Настройку «звук вкл/выкл» тоже прогреваем, чтобы первый клик не ждал AsyncStorage.
+      //
+      // Облако читаем до первого экрана: иначе меню покажет нули, а прогресс
+      // приедет позже и само не перерисуется. Внутри — таймауты, поэтому без
+      // сети/вне Яндекса игра стартует на локальных данных без задержки.
+      try {
+        const [, , cloudOk] = await Promise.all([
+          initAudio(),
+          loadSoundSettings(),
+          bootstrapCloudProgress(),
+          // «Музыка вкл/выкл» — отдельная настройка (не «Включить озвучку»),
+          // читается до первого экрана, чтобы кнопка в шапке не мигала.
+          loadMusicSettings(),
+          // Стартовый минимум: splash держится, пока логотипы не в кэше, буквы
+          // и первый трек музыки не декодированы (потолок 8 с — на холодной
+          // сети не блокируемся дольше; недогруженное догреется в фоне).
+          preloadStartupCapped(STARTUP_MEDIA_LIMIT_MS),
+          // Подписка — только кэш (без сети): меню до первого кадра знает,
+          // открыты ли premium-игры и идёт ли реклама. Сеть — после booted.
+          loadSubscriptionCache(),
+        ]);
+        // Рекорды — в синхронный кэш: стартовый уровень «Собери предложение»
+        // (по 2 или по 3 слова) выбирается в первом кадре экрана. Греем после
+        // облачного бутстрапа: если облако привезло прогресс, кэш получит
+        // уже актуальное значение. Не ждём — экран меню и так грузится дольше.
+        void preloadBestScores();
+        if (alive) setStorageFailed(!cloudOk);
+        // Музыку переносим за Game Ready — см. эффект [booted]: её первый
+        // трек не должен забирать полосу у Tier 0 в окне бутстрапа.
+      } catch (e) {
+        // Ошибка старта не должна оставить ребёнка на пустом экране.
+        trackClientError(e);
+      } finally {
+        if (alive) setBooted(true);
+      }
+    })();
+
+    return () => {
+      alive = false;
+      // Полный размонтирование корня (закрытие приложения): музыка не должна
+      // оставаться играть. Ретрай бутстрапа — тоже честный рестарт плеера.
+      stopMusic();
+    };
+  }, [bootAttempt]);
+
+  // Первый экран готов — снимаем заставку: нативную (expo-splash-screen) и
+  // статичный веб-лоадер из `+html.tsx` (fade + remove, чтобы не мешал тапам).
+  // Прогресс-бар splash перед уходом добивается до 100% (эстетика финала).
+  useEffect(() => {
+    if (!booted) return;
+    setBootSplashProgress(1, 1);
+    void SplashScreen.hideAsync().catch(() => {});
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const splash = document.getElementById('boot-splash');
+    if (!splash) return;
+    splash.classList.add('hide');
+    const timer = setTimeout(() => splash.remove(), 400);
+    return () => clearTimeout(timer);
+  }, [booted]);
+
+  // Yandex Games SDK: инициализация + Game Ready.
+  // boot теперь дождался стартового минимума (логотипы в кэше, буквы и первый
+  // трек музыки декодированы — потолок 8 с), поэтому ready() уходит при снятии
+  // splash: платформа получает Game Ready тогда, когда ребёнок реально видит
+  // готовый интерфейс и первый тап озвучен из памяти. На холодной сети потолок
+  // ограничивает ожидание; решение по таймингу — docs/blocking-loading-screens-2026-11-09.md.
+  // Без requestAnimationFrame: в фоновой вкладке rAF не вызывается вообще,
+  // и Game Ready не ушёл бы никогда.
+  useEffect(() => {
+    if (!booted) return;
+    void initYandexSDK();
+    markGameReady();
+    // Холодный старт: проверка подписки по коду/e-mail. Не блокирует игру:
+    // статус из кэша уже применён, ответ сервера догоняет в фоне.
+    void checkSubscription();
+    // Возврат с оплаты (?ref=…): код забирается у сервера и подписка включается сама.
+    void activateFromPaymentReturn().then((result) => {
+      if (result === 'active') {
+        showKidAlert('Подписка активна', 'Реклама выключена, все игры открыты.');
+      }
+    });
+    // Музыка — после Game Ready: её плеер стартует, но первый трек УЖЕ декодирован
+    // в стартовом минимуме (prewarmFirstTrack) — заиграет с первого тапа мгновенно.
+    void startMusic();
+    // Tier 1 (фон, ничего не ждёт): слова первого варианта каждой буквы + постеры
+    // видео + картинки дефолтных вариантов. Буквы уже в стартовом минимуме —
+    // этот прогрев их просто пропустит (идемпотентно).
+    preloadTier1Background();
+    // Tier 3: картинки всех вариантов слов (~15 МБ в HTTP-кэш) — по idle/таймеру.
+    scheduleIdlePreload();
+  }, [booted]);
+
+  // Разметка геймплея: вошёл в игру — start(), вернулся в меню — stop().
+  useEffect(() => {
+    const route = pathname.split('/')[1] ?? '';
+    setGameplayScreen(GAMEPLAY_ROUTES.has(route));
+    // Гейт звука — по маршруту (utils/firstGesture.ts): смена пути = новый экран
+    markRouteChanged(pathname);
+    // Статистика SPA: каждый маршрут — отдельный просмотр; вход в игру — цель
+    setMetrikaRoute(pathname);
+    setGameSeo(pathname);
+    if (GAMEPLAY_ROUTES.has(route)) ymGameStart();
+    // Уход с маршрута: голос и SFX экрана гасим здесь, а не в каждом экране.
+    // Иначе фраза игры доигрывала бы в меню или в следующей игре (фантом).
+    // Cleanup отрабатывает ДО эффектов нового экрана — его первую фразу не режет.
+    // Фоновые лупы (музыка-подложка) не трогаем — stopAllSounds(true).
+    return () => {
+      cancelVoiceSequence();
+      stopAllSounds(true);
+    };
+  }, [pathname]);
+
+  // Гейт маршрута (блокирующая загрузка игры, 2026-11-09): вошли в игру —
+  // оверлей над Stack'ом, пока пакет медиа этой игры не готов (mp3 слов/слогов).
+  // Экран под оверлеем монтируется и греет свои анимации; касания перехватывает
+  // оверлей. У маршрута без пакета (меню/трофеи/родзоны) и уже прогретого
+  // оверлея нет вовсе; потолок 6 с снимает его принудительно.
+  useEffect(() => {
+    const route = pathname.split('/')[1] ?? '';
+    if (!hasRouteWarmSet(route) || isRoutePreloaded(route)) {
+      setGateRoute((prev) => (prev === null ? prev : null));
+      return;
+    }
+    let alive = true;
+    setGateRoute(route);
+    setGateProgress(null);
+    void preloadRouteCapped(route, ROUTE_MEDIA_LIMITS_MS[route] ?? ROUTE_MEDIA_LIMIT_MS, (done, total) => {
+      if (alive) setGateProgress({ done, total });
+    }).then(
+      () => {
+        if (alive) setGateRoute((prev) => (prev === route ? null : prev));
+      },
+      () => {
+        if (alive) setGateRoute((prev) => (prev === route ? null : prev));
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [pathname]);
+
+  return (
+    <>
+      {/* Заголовок вкладки для веба. Без него шаблон страницы отдаёт пустой <title>. */}
+      <Head>
+        <title>Буквоша EN — английский алфавит, играя</title>
+      </Head>
+      <MusicProvider>
+        {booted ? (
+          storageFailed ? (
+            <View style={styles.errorRoot}>
+              <Text style={styles.errorEmoji}>💾</Text>
+              <Text style={styles.errorTitle}>Не удалось прочитать сохранения</Text>
+              <Text style={styles.errorText}>
+                Попробуй перезапустить приложение. Прогресс не потеряется.
+              </Text>
+              <Pressable
+                onPress={() => setBootAttempt((n) => n + 1)}
+                style={styles.errorButton}
+                accessibilityRole="button"
+                accessibilityLabel="Попробовать прочитать сохранения ещё раз"
+              >
+                <Text style={styles.errorButtonText}>Попробовать снова</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="index" />
+              <Stack.Screen name="study" />
+              <Stack.Screen name="bubbles" />
+              <Stack.Screen name="match3" />
+              <Stack.Screen name="game" />
+              <Stack.Screen name="missing-letter" />
+              <Stack.Screen name="memory" />
+              <Stack.Screen name="trace-letter" />
+              <Stack.Screen name="snake" />
+              <Stack.Screen name="mosaic" />
+              <Stack.Screen name="word-album" />
+              <Stack.Screen name="parent-zone" />
+              <Stack.Screen name="trophies" />
+              <Stack.Screen name="parents" />
+              <Stack.Screen name="spot-it" />
+              <Stack.Screen name="draw-letter" />
+            </Stack>
+          )
+        ) : null}
+        {/* Блокирующая загрузка игры: поверх Stack'а, пока пакет медиа
+            маршрута не готов (гейт — эффект [pathname] выше). После
+            KidAlertHost нет — детские диалоги важнее загрузки. */}
+        <GameLoadingOverlay visible={gateRoute !== null} progress={gateProgress} />
+        {/* Рекомендация «Лучше горизонтально» (soft): мобильный телефон в портрете,
+            «Продолжить» — один раз (AsyncStorage). Поверх GameLoadingOverlay. */}
+        <OrientationHint />
+        {/* Детские диалоги вместо системного Alert: крупный текст + озвучка */}
+        <KidAlertHost />
+      </MusicProvider>
+    </>
+  );
+}
+
+/**
+ * Ловит ошибки рендера всего дерева маршрутов: вместо белого экрана ребёнок
+ * видит кнопку «Попробовать снова» (в iframe Яндекса нет даже кнопки браузера).
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    trackClientError(error);
+  }, [error]);
+
+  return (
+    <View style={styles.errorRoot}>
+      <Text style={styles.errorEmoji}>😿</Text>
+      <Text style={styles.errorTitle}>Что-то сломалось</Text>
+      <Text style={styles.errorText}>Нажми кнопку — попробуем ещё раз. Прогресс не потеряется.</Text>
+      <Pressable
+        onPress={() => {
+          void retry();
+        }}
+        style={styles.errorButton}
+        accessibilityRole="button"
+        accessibilityLabel="Попробовать снова"
+      >
+        <Text style={styles.errorButtonText}>Попробовать снова</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  errorRoot: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+    backgroundColor: APP_THEME.surfaceLight,
+  },
+  errorEmoji: { fontSize: 56 },
+  errorTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: APP_THEME.textPrimary,
+    marginTop: 12,
+  },
+  errorText: {
+    fontSize: 15,
+    color: APP_THEME.textPrimary,
+    textAlign: 'center',
+    marginTop: 8,
+    maxWidth: 420,
+  },
+  errorButton: {
+    marginTop: 20,
+    paddingVertical: 14,
+    paddingHorizontal: 28,
+    borderRadius: SIZES.radiusLg,
+    backgroundColor: APP_THEME.accentViolet,
+    ...SIZES.shadowMd,
+  },
+  errorButtonText: {
+    fontSize: 17,
+    fontWeight: 'bold',
+    color: APP_THEME.surface,
+  },
+});

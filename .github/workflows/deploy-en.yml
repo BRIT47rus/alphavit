@@ -1,0 +1,52 @@
+name: Deploy EN game to game.bukwosha.ru/en
+
+on:
+  push:
+    branches:
+      - english-alphabet
+    paths:
+      - 'en-game/**'
+      - '.github/workflows/deploy-en.yml'
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Скачиваем свежий код
+        uses: actions/checkout@v4
+
+      - name: Устанавливаем Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Устанавливаем пакеты и собираем EN-версию (baseUrl /en)
+        working-directory: en-game
+        run: |
+          npm install
+          npx expo export -p web
+
+      - name: Кладём .htaccess для адресов без .html (/en/study → study.html)
+        working-directory: en-game
+        run: |
+          cat > dist/.htaccess << 'EOF'
+          RewriteEngine On
+          RewriteBase /en/
+          RewriteCond %{REQUEST_FILENAME} !-f
+          RewriteCond %{REQUEST_FILENAME} !-d
+          RewriteRule ^(.*)$ $1.html [L,QSA]
+          EOF
+
+      - name: Загружаем EN-игру на Рег.ру в /en/
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./en-game/dist/
+          server-dir: /www/game.bukwosha.ru/en/
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/*.php

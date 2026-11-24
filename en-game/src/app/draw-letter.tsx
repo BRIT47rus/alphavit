@@ -1,0 +1,455 @@
+/**
+ * «Нарисуй букву» — обведи букву пальцем по трафарету, и она оживёт:
+ * превращается в предмет на ту же букву («Б — Бабочка!»).
+ *
+ * Механика:
+ * 1. Задание голосом (буква). Визуальной подписи и буквы на экране нет (2026-11-13):
+ *    предмет и слово до оживления не показываем и не называем.
+ * 2. Палец ведёт по дорожке: пройденное — радугой, вдоль пути — эмодзи (каждые 10%).
+ * 3. ≥ 80% → буква уходит, появляется предмет, «Молодец! Б — Бабочка!»,
+ *    после озвучки — кнопка «Далее».
+ * 4. «Далее» → новая буква (не повторяет предыдущую).
+ */
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AccessibilityInfo,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { useFocusEffect } from 'expo-router';
+import { useResponsive } from '../utils/responsive';
+import { useReduceMotion } from '../utils/motion';
+import { useSafeHaptic } from '../hooks/useSafeHaptic';
+import { useTimers } from '../hooks/useTimers';
+import { APP_THEME } from '../utils/theme';
+import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
+import { Speech } from '../utils/speech';
+import {
+  playSfx,
+  refreshSoundSettings,
+  playWordSound,
+  stopActionSound,
+  stopLetterSound,
+  stopWordSound,
+} from '../utils/sounds';
+import { playVoiceSequence, cancelVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
+import { addStars, incrementBestScore } from '../utils/storage';
+import { LETTER_VARIANTS, type LetterVariant } from '../data/alphabet';
+import { pickDrawLetter, type DrawLetter } from '../data/drawLetterData';
+import ScreenBackground from '../components/ScreenBackground';
+import BackButton from '../components/BackButton';
+import MusicButton from '../components/MusicButton';
+import LetterTrace from '../components/drawLetter/LetterTrace';
+import InkGlow from '../components/drawLetter/InkGlow';
+import TransformationOverlay from '../components/drawLetter/TransformationOverlay';
+import ProgressPill from '../components/drawLetter/ProgressPill';
+import DiscoBackdrop from '../components/common/DiscoBackdrop';
+import FlyingEmojiBurst from '../components/game/FlyingEmojiBurst';
+import AmbientEmoji from '../components/game/AmbientEmoji';
+import { pickEmojisForLetter } from '../utils/gameCelebration';
+
+/** Слово-предмет: короче 8 букв (подпись помещается в одну строку). */
+const MAX_WORD_LENGTH = 8;
+/** Запас после окончания озвучки до появления «Далее». */
+const NEXT_BUFFER_MS = 200;
+
+/** DEV-предупреждение: записи нет — тишина, без TTS-подмены (политика экрана). */
+function reportMissingVoice(kind: 'word', key: string): void {
+  if (__DEV__) console.warn(`[draw-letter] нет mp3: ${kind}/${key}`);
+}
+
+type Round = { drawLetter: DrawLetter; variant: LetterVariant };
+
+// Праздничный «диско»-фон при оживлении буквы (волна D): токены APP_THEME,
+// 5 кругов — 5-й повтор первого цвета (как в game/missing-letter)
+const DISCO_COLORS = [
+  APP_THEME.accentBlue,
+  APP_THEME.accentPurple,
+  APP_THEME.accentGold,
+  APP_THEME.accentGreen,
+  APP_THEME.accentBlue,
+];
+
+/** Новый раунд: буква из подборки + случайный вариант с картинкой и коротким словом. */
+function makeRound(prevLetter?: string): Round {
+  const drawLetter = pickDrawLetter(prevLetter);
+  const all = LETTER_VARIANTS[drawLetter.letter] ?? [];
+  // Картинка — не строка (нативе число, на вебе объект require); эмодзи — строка
+  const pool = all.filter((v) => typeof v.emoji !== 'string' && v.word.length <= MAX_WORD_LENGTH);
+  const variants = pool.length > 0 ? pool : all;
+  return { drawLetter, variant: variants[Math.floor(Math.random() * variants.length)] };
+}
+
+export default function DrawLetterScreen() {
+  const r = useResponsive();
+  const reduceMotion = useReduceMotion();
+  const haptic = useSafeHaptic();
+  const { schedule, clearAll } = useTimers();
+
+  const [round, setRound] = useState<Round>(() => makeRound());
+  const [roundKey, setRoundKey] = useState(0);
+  const [percent, setPercent] = useState(0);
+  const [completed, setCompleted] = useState(false);
+  const [doneMs, setDoneMs] = useState(0);
+  const [showNext, setShowNext] = useState(false);
+  // Диско-фон победы: один слой за раз, снимает себя по onDone (1200 мс / 400 мс static)
+  const [discoOn, setDiscoOn] = useState(false);
+  const [liveMsg, setLiveMsg] = useState({ n: 0, text: '' });
+  // Цвет текущего штриха — для ореола за холстом (мерцает, пока ведут пальцем)
+  const [ink, setInk] = useState<{ color: string; active: boolean }>({
+    color: APP_THEME.rainbowStops[0],
+    active: false,
+  });
+  // Праздник как в «Найди букву»: burst 8 эмодзи буквы от центра холста
+  const [burst, setBurst] = useState<{ emojis: string[]; origin: { x: number; y: number } } | null>(
+    null,
+  );
+
+  const voiceRef = useRef<VoiceSequenceHandle | null>(null);
+  const boardRef = useRef<View>(null);
+  const { drawLetter, variant } = round;
+  const letter = drawLetter.letter;
+  // Ambient-эмодзи буквы: одно плывёт по экрану, пока ребёнок обводит (игра v2)
+  const ambientEmoji = useMemo(() => pickEmojisForLetter(letter, 1)[0], [letter]);
+
+  const announce = (text: string) => {
+    setLiveMsg((m) => ({ n: m.n + 1, text }));
+    AccessibilityInfo.announceForAccessibility(text);
+  };
+
+  // Буква первого раунда — для озвучки при входе (фокус экрана)
+  const letterRef = useRef(letter);
+  letterRef.current = letter;
+
+  // Вход в игру: «Нарисуй букву» + буква первого раунда
+  useFocusEffect(
+    useCallback(() => {
+      refreshSoundSettings();
+      schedule(() => {
+        voiceRef.current = playVoiceSequence([
+          { kind: 'action', key: 'narisuibukvu' },
+          { kind: 'letter', letter: letterRef.current },
+        ]);
+      }, 500);
+
+      return () => {
+        clearAll();
+        voiceRef.current?.cancel();
+        voiceRef.current = null;
+        cancelVoiceSequence();
+        Speech.stop();
+        stopLetterSound();
+        stopWordSound();
+        stopActionSound();
+      };
+    }, [clearAll, schedule]),
+  );
+
+  // Новый раунд («Далее»): только буква. Первый раунд озвучен при входе (фокус выше)
+  useEffect(() => {
+    if (roundKey === 0) return;
+    schedule(() => {
+      voiceRef.current = playVoiceSequence([{ kind: 'letter', letter }]);
+    }, 500);
+  }, [roundKey, letter, schedule]);
+
+  const handleProgress = useCallback((p: number) => {
+    setPercent(Math.round(p * 100));
+  }, []);
+
+  const handleComplete = useCallback(() => {
+    setCompleted(true);
+    setDiscoOn(true);
+    playSfx('win');
+    haptic(Haptics.ImpactFeedbackStyle.Medium);
+    if (!reduceMotion) {
+      const emojis = pickEmojisForLetter(round.drawLetter.letter, 8);
+      if (emojis.length > 0) {
+        const reveal = (origin: { x: number; y: number }) =>
+          setBurst((prev) => prev ?? { emojis, origin });
+        let measured = false;
+        boardRef.current?.measureInWindow((x, y, w, h) => {
+          measured = true;
+          reveal({ x: x + w / 2, y: y + h / 2 });
+        });
+        schedule(() => {
+          if (!measured) reveal({ x: r.width / 2, y: r.height / 2 });
+        }, 80);
+      }
+    }
+    // «Молодец! Б — Бабочка! — Бабочка по-русски»: похвала, буква, слово,
+    // перевод (задача владельца 2026-11-24, как в game/missing-letter) —
+    // одним потоком без наложений
+    const voice = playVoiceSequence([
+      { kind: 'action', key: 'molodec' },
+      { kind: 'letter', letter: round.drawLetter.letter },
+      { kind: 'word', word: round.variant.word },
+      { kind: 'ru', word: round.variant.word },
+    ]);
+    voiceRef.current = voice;
+    setDoneMs(voice.totalMs + NEXT_BUFFER_MS);
+    announce(`Молодец! ${round.drawLetter.letter} — ${round.variant.word}`);
+
+    (async () => {
+      // Ребаланс звёзд (2026-11-13): +1 звезда за каждую вторую букву (было за
+      // каждую) — по накопленному рекорду, без нового состояния.
+      const next = await incrementBestScore('drawLetters', 1);
+      if (next % 2 === 0) {
+        await addStars(1);
+      }
+    })();
+  }, [haptic, round, reduceMotion, schedule, r.width, r.height]);
+
+  const handleOverlayDone = useCallback(() => setShowNext(true), []);
+  const handleBurstDone = useCallback(() => setBurst(null), []);
+  const handleDiscoDone = useCallback(() => setDiscoOn(false), []);
+
+  // Повторный тап по ожившей карточке — слово на английском (задача
+  // владельца 2026-11-24, как в spot-it после раунда). Новый вызов глушит
+  // предыдущее слово (канал словесный). Если праздничная цепочка ещё
+  // договаривает — отменяем её: иначе отложенный шаг «перевод» заиграет
+  // поверх повторенного слова.
+  const handleReplayWord = useCallback(() => {
+    voiceRef.current?.cancel();
+    voiceRef.current = null;
+    void playWordSound(round.variant.word).then((played) => {
+      if (!played) reportMissingVoice('word', round.variant.word);
+    });
+  }, [round.variant.word]);
+
+  const handleNext = useCallback(() => {
+    playSfx('click');
+    voiceRef.current?.cancel();
+    voiceRef.current = null;
+    cancelVoiceSequence();
+    setRound((prev) => makeRound(prev.drawLetter.letter));
+    setRoundKey((k) => k + 1);
+    setPercent(0);
+    setCompleted(false);
+    setDoneMs(0);
+    setShowNext(false);
+    setBurst(null);
+    setDiscoOn(false);
+  }, []);
+
+  // ─── Адаптивная раскладка ───────────────────────────────
+  const paddingH = r.padding;
+  // Кнопки шапки не прижаты к верхнему краю: паддинг 6 сверху и снизу (как memory/game)
+  const topBarPad = r.s(6);
+  const topBarH = r.s(r.isSmall ? 44 : 52) + topBarPad * 2;
+  const vPad = r.s(8);
+  const wide = r.width >= r.height;
+  const nextH = r.s(r.isSmall ? 44 : 52);
+  // Телефон в landscape (волна C): высота — узкое место, холст заезжает под шапку.
+  // Шапка прозрачна для касаний (box-none), её кнопки и процент поверх холста.
+  // Пороги обводки нормализованы (0…1 от стороны холста) — пересчёт не нужен.
+  const headerOverlap = r.isMobilePhone && wide;
+  // Колонок по бокам нет: «Далее» — в левом верхнем углу холста (в углу под шапкой —
+  // снизу слева), холст центрирован. Запас под ореол — с каждой стороны
+  const glowMargin = r.s(12);
+  const availW = r.width - paddingH * 2 - glowMargin * 2;
+  const availH =
+    r.height - (headerOverlap ? 0 : topBarH + vPad * 2) - glowMargin * 2;
+  const boardSize = Math.floor(Math.max(160, Math.min(availW, availH, 1000)));
+
+  const nextButton = (
+    <TouchableOpacity
+      onPress={handleNext}
+      disabled={!showNext}
+      style={[
+        styles.nextButton,
+        {
+          minHeight: nextH,
+          paddingHorizontal: r.s(22),
+          borderRadius: r.s(20),
+          opacity: showNext ? 1 : 0,
+        },
+      ]}
+      accessibilityRole="button"
+      accessibilityLabel="Далее, новая буква"
+      accessibilityState={{ disabled: !showNext }}
+      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+    >
+      <Text numberOfLines={1} style={[styles.nextText, { fontSize: r.s(wide ? 18 : 17) }]}>
+        Далее ➡
+      </Text>
+    </TouchableOpacity>
+  );
+
+  const board = (
+    <View style={{ width: boardSize, height: boardSize }}>
+      <InkGlow
+        color={ink.color}
+        active={ink.active}
+        reduceMotion={reduceMotion}
+        size={boardSize}
+        margin={glowMargin}
+        radius={r.s(24)}
+      />
+      <View
+        ref={boardRef}
+        style={[
+          styles.board,
+          { width: boardSize, height: boardSize, borderRadius: r.s(24) },
+        ]}
+      >
+        <LetterTrace
+          key={roundKey}
+          drawLetter={drawLetter}
+          size={boardSize}
+          reduceMotion={reduceMotion}
+          revealed={completed}
+          onProgress={handleProgress}
+          onComplete={handleComplete}
+          onInk={setInk}
+          accessibilityLabel={`Обведи букву ${letter}`}
+        />
+        <TransformationOverlay
+          letter={letter}
+          variant={variant}
+          size={boardSize}
+          visible={completed}
+          reduceMotion={reduceMotion}
+          doneInMs={doneMs}
+          onDone={handleOverlayDone}
+          onReplayWord={handleReplayWord}
+        />
+        {/* Пока скрыта — не перехватывает рисование в углу холста */}
+        <View
+          pointerEvents={showNext ? 'auto' : 'none'}
+          style={[
+            styles.nextSlot,
+            headerOverlap ? { bottom: r.s(8), left: r.s(8) } : { top: r.s(8), left: r.s(8) },
+          ]}
+        >
+          {nextButton}
+        </View>
+      </View>
+    </View>
+  );
+
+  return (
+    <ScreenBackground preset="drawLetter">
+      {/* Диско-фон: первым ребёнком — за контентом, pointerEvents none */}
+      {discoOn && (
+        <DiscoBackdrop
+          colors={DISCO_COLORS}
+          bounds={{ width: r.width, height: r.height }}
+          reduceMotion={reduceMotion}
+          onDone={handleDiscoDone}
+        />
+      )}
+      <SafeAreaView style={styles.safeArea}>
+        <View
+          pointerEvents="box-none"
+          style={[
+            styles.topBar,
+            { height: topBarH, paddingVertical: topBarPad, paddingHorizontal: paddingH },
+          ]}
+        >
+          <BackButton />
+
+          <View pointerEvents="none" style={{ marginLeft: r.s(10) }}>
+            <ProgressPill percent={completed ? 100 : percent} reduceMotion={reduceMotion} />
+          </View>
+
+          <View pointerEvents="none" style={styles.topSpacer} />
+
+          <MusicButton />
+        </View>
+
+        {wide ? (
+          <View
+            style={[
+              styles.body,
+              headerOverlap && { marginTop: -topBarH },
+              { paddingHorizontal: paddingH, paddingBottom: headerOverlap ? 0 : vPad },
+            ]}
+          >
+            {board}
+          </View>
+        ) : (
+          <View style={[styles.bodyColumn, { paddingHorizontal: paddingH, paddingBottom: vPad }]}>
+            {board}
+          </View>
+        )}
+
+        {ambientEmoji && !completed && !reduceMotion && (
+          <AmbientEmoji
+            key={roundKey}
+            emoji={ambientEmoji}
+            bounds={{ width: r.width, height: r.height }}
+          />
+        )}
+
+        {burst && !reduceMotion && (
+          <FlyingEmojiBurst
+            emojis={burst.emojis}
+            origin={burst.origin}
+            bounds={{ width: r.width, height: r.height }}
+            size={Math.min(32, Math.max(24, Math.round(r.width / 14)))}
+            onDone={handleBurstDone}
+          />
+        )}
+
+        <View style={styles.srLive} aria-live="polite">
+          <Text key={liveMsg.n}>{liveMsg.text}</Text>
+        </View>
+      </SafeAreaView>
+    </ScreenBackground>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: { ...SCREEN_STYLES.safeArea },
+  topBar: {
+    ...SCREEN_STYLES.topBar,
+    zIndex: 10,
+  },
+  topSpacer: {
+    flex: 1,
+  },
+  body: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bodyColumn: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  board: {
+    flexShrink: 0,
+    backgroundColor: APP_THEME.surface,
+    overflow: 'hidden',
+    ...SIZES.shadowLg,
+  },
+  nextSlot: {
+    position: 'absolute',
+    zIndex: 100,
+  },
+  nextButton: {
+    flexShrink: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: APP_THEME.accentGreen,
+    ...SIZES.shadowSm,
+  },
+  nextText: {
+    fontWeight: 'bold',
+    color: APP_THEME.textOnAccent,
+  },
+  srLive: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    opacity: 0,
+    overflow: 'hidden',
+  },
+});

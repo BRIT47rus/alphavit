@@ -1,0 +1,56 @@
+/**
+ * Заглушка под РСЯ-баннер (волна missing-letter-rsy, 2026-11-17).
+ *
+ * Реальный SDK рекламы не подключён — волна только резервирует место и
+ * показывает серый прямоугольник с подписью «РСЯ W×H». Когда придёт задача
+ * на подключение РСЯ, этот компонент меняется на <AdBanner /> или на вызов
+ * платформы одной строкой, а контент не сдвинется: полоса уже занимает
+ * своё место в раскладке (sibling снизу, не overlay).
+ *
+ * Размеры (по вьюпорту, решает экран):
+ * - 320×50 — портрет телефона (стандартный мобильный РСЯ);
+ * - 728×90 — планшет шириной ≥ 728;
+ * - 468×60 — планшет уже 728.
+ *
+ * Заглушка декоративна: не интерактивна (pointerEvents="none") и скрыта от
+ * скринридеров (accessible={false}). Цвета — только токены APP_THEME,
+ * радиус — SIZES (hex в экранах/компонентах запрещён).
+ */
+import { StyleSheet, Text, View } from 'react-native';
+import { APP_THEME } from '../../utils/theme';
+import { SIZES } from '../../utils/sharedStyles';
+
+type Props = {
+  /** Ширина блока РСЯ, px (по умолчанию 320 — мобильный стандарт). */
+  width?: number;
+  /** Высота блока РСЯ, px (по умолчанию 50 — мобильный стандарт). */
+  height?: number;
+};
+
+export default function RsyPlaceholder({ width = 320, height = 50 }: Props) {
+  return (
+    <View pointerEvents="none" accessible={false} style={[styles.box, { width, height }]}>
+      <Text style={styles.label} numberOfLines={1}>
+        РСЯ {width}×{height}
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: {
+    backgroundColor: APP_THEME.surfaceMuted,
+    borderWidth: 1,
+    borderColor: APP_THEME.borderWarm,
+    borderRadius: SIZES.radiusSm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+    overflow: 'hidden',
+  },
+  label: {
+    color: APP_THEME.textMuted,
+    fontSize: 12,
+    paddingHorizontal: 6,
+  },
+});
