@@ -134,7 +134,7 @@ export const APP_THEME = {
   // (двухслойный текст: тёмный слой spotCaptionOutline снизу) + тень.
   spotCaptionText: '#FFB3A7',
   spotCaptionOutline: '#3A2225',
-  spotCaptionShadow: 'rgba(40, 20, 20, 0.7)',
+  spotCaptionShadow: 'rgba(40, 20, 20, 0.9)',
   glassLight: 'rgba(255, 255, 255, 0.6)',
   glassSolid: 'rgba(255, 255, 255, 0.95)',
   glassFaint: 'rgba(255, 255, 255, 0.2)', // пустой слот зоны событий (змея)

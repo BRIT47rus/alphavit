@@ -33,7 +33,7 @@ function CaptionLine({
   fontSize: number;
   fontWeight: 'bold' | '600';
 }) {
-  const common = { fontSize, lineHeight: Math.round(fontSize * 1.05), fontWeight };
+  const common = { fontSize, lineHeight: Math.round(fontSize * 1.15), fontWeight };
   return (
     <View style={styles.captionLine}>
       <Text
@@ -90,6 +90,23 @@ export default function SpotObject({
 }: Props) {
   const captionEnSize = Math.max(10, Math.round(emojiSize * 0.12));
   const captionRuSize = Math.max(9, Math.round(captionEnSize * 0.9));
+  // Появление подписи — лёгкий fade (задача владельца 2026-11-24);
+  // статичная прозрачность (нашла/неверно) — отдельным View снаружи.
+  const captionFade = useSharedValue(0);
+
+  useEffect(() => {
+    if (showCaption) {
+      captionFade.value = reduceMotion
+        ? 1
+        : withTiming(1, { duration: 250, easing: Easing.out(Easing.quad) });
+    } else {
+      captionFade.value = reduceMotion ? 0 : withTiming(0, { duration: 120 });
+    }
+  }, [showCaption, reduceMotion, captionFade]);
+
+  const captionAnimStyle = useAnimatedStyle(() => ({
+    opacity: captionFade.value,
+  }));
   const shakeX = useSharedValue(0);
   const pulse = useSharedValue(1);
   // Пружинка нажатия (блок D, волна 2026-11-17): pressed scale 0.96
@@ -182,13 +199,17 @@ export default function SpotObject({
       )}
       {/* Подпись (лёгкий режим): EN слово, ниже RU перевод. Абсолютно слева
           снизу с отступами от краёв карточки; без подложки, может лежать
-          поверх картинки. Каждая строка — два слоя: тёмная «обводка» снизу
-          (через тень + тёмный текст) и мягкий цвет сверху. pointerEvents
-          none — тап проходит к карточке. */}
+          поверх картинки. Появляется лёгким fade (250 мс). Внешний View —
+          статичная прозрачность (нашла/неверно), внутренний — анимация.
+          Каждая строка — два слоя: тёмная «обводка» снизу (через тень +
+          тёмный текст) и мягкий цвет сверху. pointerEvents none — тап
+          проходит к карточке. */}
       {showCaption && caption ? (
-        <View style={[styles.captionBox, { opacity: captionOpacity }]} pointerEvents="none">
-          <CaptionLine text={caption.en} fontSize={captionEnSize} fontWeight="bold" />
-          <CaptionLine text={caption.ru} fontSize={captionRuSize} fontWeight="600" />
+        <View style={{ opacity: captionOpacity }} pointerEvents="none">
+          <Reanimated.View style={[styles.captionBox, captionAnimStyle]}>
+            <CaptionLine text={caption.en} fontSize={captionEnSize} fontWeight="bold" />
+            <CaptionLine text={caption.ru} fontSize={captionRuSize} fontWeight="600" />
+          </Reanimated.View>
         </View>
       ) : null}
     </AnimatedPressable>
@@ -219,14 +240,15 @@ const styles = StyleSheet.create({
   checkText: {
     fontWeight: 'bold',
   },
-  // Подпись (лёгкий режим, 2026-11-24): слева снизу, отступ 6 от краёв
-  // карточки; без подложки. children растягиваются на ширину — так
-  // adjustsFontSizeToFit знает границы и ужимает обе строки синхронно.
+  // Подпись (лёгкий режим, 2026-11-24): слева снизу, отступ 9 от краёв
+  // карточки (было 6 — текст обрезался снизу); без подложки. children
+  // растягиваются на ширину — так adjustsFontSizeToFit знает границы
+  // и ужимает обе строки синхронно.
   captionBox: {
     position: 'absolute',
-    left: 6,
-    right: 6,
-    bottom: 6,
+    left: 9,
+    right: 9,
+    bottom: 9,
   },
   // Строка подписи: нижний слой в потоке задаёт высоту, верхний (fill)
   // лежит поверх абсолютно.
@@ -236,7 +258,9 @@ const styles = StyleSheet.create({
   captionOutline: {
     color: APP_THEME.spotCaptionOutline,
     textAlign: 'left',
-    ...textShadowStyle(0, 0, 2, APP_THEME.spotCaptionShadow),
+    // Обводка через тень: радиус 4 — заметный тёмный кант вокруг букв
+    // (владелец: «слой обводки увеличим чуть — почти не видно»)
+    ...textShadowStyle(0, 0, 4, APP_THEME.spotCaptionShadow),
   },
   captionFill: {
     position: 'absolute',
