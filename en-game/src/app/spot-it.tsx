@@ -327,11 +327,19 @@ export default function SpotItScreen() {
 
   const handlePress = useCallback(
     (object: SpotObjectType) => {
+      // Раунд завершён (все карточки найдены): тап по ЛЮБОЙ карточке
+      // озвучивает её слово — только английский (задача владельца
+      // 2026-11-24). До lock-гвардов: answerLockRef стоит с победы.
+      // Повторный тап глушит предыдущее слово (канал словесный).
+      if (foundIds.size >= round.targetCount) {
+        void playWordSound(object.word).then((played) => {
+          if (!played) reportMissingVoice('word', object.word);
+        });
+        announce(object.word);
+        return;
+      }
       if (answerLockRef.current) return;
       if (foundIds.has(object.id)) return;
-      // Раунд завершён (автоперехода больше нет) — тапы по карточкам закрыты
-      // до «Дальше»: blur-клинап снимает answerLockRef, поэтому guard по стейту.
-      if (foundIds.size >= round.targetCount) return;
 
       const isTarget = round.targetObjects.some((o) => o.id === object.id);
 
@@ -644,6 +652,9 @@ export default function SpotItScreen() {
                     caption={captionFor(obj)}
                     showCaption={easyMode || roundComplete || revealedIds.has(obj.id)}
                     captionOpacity={captionOpacityFor(obj)}
+                    // Раунд завершён: найденные карточки снова нажимаются —
+                    // тап озвучивает слово (см. handlePress).
+                    tapFound={roundComplete}
                   />
                 </View>
               ))}

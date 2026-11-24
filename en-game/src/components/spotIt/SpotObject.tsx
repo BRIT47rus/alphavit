@@ -73,6 +73,12 @@ type Props = {
   showCaption?: boolean;
   /** Прозрачность подписи: найденная — 1, неверно нажатая — полупрозрачная. */
   captionOpacity?: number;
+  /**
+   * Разрешить тап по НАЙДЕННОЙ карточке (задача владельца 2026-11-24:
+   * когда раунд завершён, тап по карточке озвучивает её слово). По умолчанию
+   * найденная карточка не нажимается (обычная механика поиска).
+   */
+  tapFound?: boolean;
 };
 
 export default function SpotObject({
@@ -87,6 +93,7 @@ export default function SpotObject({
   caption = null,
   showCaption = false,
   captionOpacity = 1,
+  tapFound = false,
 }: Props) {
   const captionEnSize = Math.max(10, Math.round(emojiSize * 0.12));
   const captionRuSize = Math.max(9, Math.round(captionEnSize * 0.9));
@@ -158,7 +165,7 @@ export default function SpotObject({
       onPressOut={() => {
         pressScale.value = reduceMotion ? 1 : withSpring(1, { damping: 14, stiffness: 320 });
       }}
-      disabled={found}
+      disabled={found && !tapFound}
       style={[
         styles.cell,
         containerStyle,
