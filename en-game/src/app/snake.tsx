@@ -79,10 +79,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
 import { LETTER_COLORS } from '../utils/studyColors';
-import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, playLetterSound, stopLetterSound, playActionSound, stopActionSound } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, playLetterSound, stopLetterSound, playActionSound, stopActionSound, playRuWordSound } from '../utils/sounds';
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { playVoiceSequence } from '../utils/voiceSequence';
 import { getActionAudioDuration } from '../utils/actionAudio';
+import { getWordDuration } from '../utils/letterAudio';
 import * as Haptics from 'expo-haptics';
 import { playLoop, type LoopHandle } from '../utils/audioEngine';
 import { onPlatformPause } from '../utils/yandex';
@@ -295,6 +296,11 @@ const STAR_FANFARE_MS = 200;
  * хватает, чтобы она договорила (было одной фразой «Молодец! кот!»).
  */
 const SNAKE_PRAISE_TO_WORD_MS = 800;
+/** Запас длительности TTS-слова, если записи слова нет в WORD_DURATIONS_MS. */
+const SNAKE_WORD_TAIL_MS = 1000;
+/** Пауза между EN-словом и его русским переводом (2026-11-24, как в
+ * game/missing-letter: слово → перевод, 150 мс на «вдох»). */
+const TRANSLATION_GAP_MS = 150;
 /** Этап 3: мягкий старт — первый раунд разгоняется 600 мс → штатный за 2 с */
 const SOFT_START_MS = 2000;
 const SOFT_START_DELAY_MS = 600;
@@ -315,8 +321,8 @@ const TURN_HAPTIC_MS = 200;
  *  🎁 остаётся только в карточке победы как награда) */
 /** 5.1: гладим змейку (ёжик-помощник убран 2026-11-03 — он дублировал HintArrow) */
 const PET_BLINK_MS = 300; // глаза закрыты при гладьбе
-/** Когда уйти на новое слово (500 + 2500 = 3000 от момента победы) */
-const NEXT_ROUND_MS = 3000;
+/** Авто-переход к новому слову удалён 2026-11-24 (решение владельца):
+ * к следующему слову ведёт кнопка «Далее» на карточке победы. */
 
 // 2.1: бейдж погоды в шапке удалён (погода теперь интро-эмодзи на холсте).
 
@@ -350,7 +356,7 @@ export default function SnakeScreen() {
    * false) — это DEV-диагностика, не пользовательский лог.
    */
   const reportMissingVoice = useCallback(
-    (kind: 'letter' | 'word' | 'syllable' | 'action' | 'weather', key: string) => {
+    (kind: 'letter' | 'word' | 'syllable' | 'action' | 'weather' | 'ru', key: string) => {
       if (__DEV__) console.warn(`[snake] нет mp3: ${kind}/${key}`);
     },
     [],
@@ -998,13 +1004,27 @@ export default function SnakeScreen() {
           void playActionSound(praise.praise.key).then((played) => {
             if (!played) reportMissingVoice('action', praise.praise.key);
           });
+          const wordStartMs =
+            praiseDurationMs !== null ? praiseDurationMs + 200 : SNAKE_PRAISE_TO_WORD_MS;
           schedule(() => {
             if (roundTokenRef.current !== token) return;
             void playWordSound(w.word).then((played) => {
               if (roundTokenRef.current !== token) return;
               if (!played) reportMissingVoice('word', w.word);
             });
-          }, praiseDurationMs !== null ? praiseDurationMs + 200 : SNAKE_PRAISE_TO_WORD_MS);
+          }, wordStartMs);
+
+          // Русский перевод после EN-слова (задача владельца 2026-11-24):
+          // запись азбуки (RU_TRANSLATION_AUDIO) или TTS ru-RU. Старт — после
+          // конца слова + 150 мс; канал словесный — наложения нет.
+          const wordDurMs = getWordDuration(w.word) ?? SNAKE_WORD_TAIL_MS;
+          schedule(() => {
+            if (roundTokenRef.current !== token) return;
+            void playRuWordSound(w.word).then((played) => {
+              if (roundTokenRef.current !== token) return;
+              if (!played) reportMissingVoice('ru', w.word);
+            });
+          }, wordStartMs + wordDurMs + TRANSLATION_GAP_MS);
 
           // Награда: +1 ⭐ (ребаланс 2026-11-13, было +2) и счётчик слов (он же рекорд).
           // Волна v2: UI-счётчиков в шапке больше нет — только storage.
@@ -1053,14 +1073,8 @@ export default function SnakeScreen() {
         CARD_DELAY_MS,
       );
 
-      // Авто-переход к новому слову
-      schedule(
-        () => {
-          if (roundTokenRef.current !== token) return;
-          startRoundRef.current();
-        },
-        NEXT_ROUND_MS,
-      );
+      // Авто-переход к новому слову УБРАН (задача владельца 2026-11-24):
+      // карточка ждёт нажатия «Далее» (SnakeWinCard, onNext → startRound).
     },
     [schedule, clearHintTimer, showGameToast, reportMissingVoice],
   );
@@ -2792,9 +2806,10 @@ export default function SnakeScreen() {
     startRound();
   }, [startRound, bonusModal, reportMissingVoice]);
 
-  // Тап по карточке — сразу к следующему слову
-  // 1.6: тап «мимо» по модалке награды не закрывает её досрочно
-  const skipCard = useCallback(() => {
+  // Кнопка «Далее» на карточке победы — единственный путь к следующему
+  // слову (авто-переход убран, задача владельца 2026-11-24). Модалка наград
+  // важнее: тап «мимо» её не закрывает (1.6).
+  const handleNextWord = useCallback(() => {
     if (bonusModal) return;
     playSfx('click');
     startRound();
@@ -3540,7 +3555,7 @@ export default function SnakeScreen() {
             weather={weather}
             reduceMotion={reduceMotion}
             cardStyle={cardStyle}
-            onPress={skipCard}
+            onNext={handleNextWord}
           />
         )}
 

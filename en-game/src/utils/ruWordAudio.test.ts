@@ -9,6 +9,7 @@ import { PUZZLES } from '../data/missingLetterPuzzles';
 import { LETTER_WORDS } from '../data/bubbles';
 import { SPOT_WORDS } from '../data/spotItData';
 import { DRAW_LETTERS } from '../data/drawLetterData';
+import { SNAKE_WORDS } from '../data/snakeWords';
 import { LETTER_VARIANTS } from '../data/alphabet';
 
 /**
@@ -85,6 +86,13 @@ describe('ruWordAudio — переводы EN слов', () => {
     // взять любой, если картинок не набралось).
     const words = DRAW_LETTERS.flatMap((d) => (LETTER_VARIANTS[d.letter] ?? []).map((v) => v.word));
     const missing = words.map(norm).filter((w) => !(w in RU_TRANSLATION_AUDIO));
+    expect(missing).toEqual([]);
+  });
+
+  it('snake: у каждого слова змейки есть перевод в карте (озвучка на карточке победы)', () => {
+    const missing = SNAKE_WORDS.map((w) => norm(w.word)).filter(
+      (w) => !(w in RU_TRANSLATION_AUDIO),
+    );
     expect(missing).toEqual([]);
   });
 });

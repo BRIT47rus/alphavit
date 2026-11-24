@@ -1,9 +1,10 @@
-import { Text, TouchableOpacity, View, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View, type ViewStyle } from 'react-native';
 // expo-image: картинка на карточке победы без «дыры»
 import { Image } from 'expo-image';
 import Animated, { type AnimatedStyle } from 'react-native-reanimated';
 import { useResponsive } from '../../utils/responsive';
 import { APP_THEME } from '../../utils/theme';
+import { SIZES } from '../../utils/sharedStyles';
 import { SNAKE_STYLES as styles } from './snakeStyles';
 import ForLiveVideo from '../ForLiveVideo';
 import WordLetter from './WordLetter';
@@ -14,31 +15,29 @@ import type { SnakeWeather } from '../../data/snakeWeather';
 /**
  * Карточка победы: картинка слова, крупные буквы (пружинный вылет) и +2 ⭐.
  * `cardStyle` (scale/translate) живёт в экране.
+ *
+ * 2026-11-24 (решение владельца): авто-переход к новому слову убран —
+ * тап по карточке больше НЕ ведёт дальше; к следующему слову ведёт
+ * зелёная кнопка «Далее» на карточке.
  */
 export default function SnakeWinCard({
   targetWord,
   weather,
   reduceMotion,
   cardStyle,
-  onPress,
+  onNext,
 }: {
   targetWord: GameWord;
   weather: SnakeWeather | null;
   reduceMotion: boolean;
   cardStyle: AnimatedStyle<ViewStyle>;
-  onPress: () => void;
+  onNext: () => void;
 }) {
   const r = useResponsive();
   const imageSize = Math.min(r.s(r.isSmall ? 170 : 220), Math.floor(r.height * 0.42));
 
   return (
-    <TouchableOpacity
-      style={styles.cardOverlay}
-      activeOpacity={1}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel="Следующее слово"
-    >
+    <View style={styles.cardOverlay}>
       <Animated.View style={[styles.card, cardStyle]}>
         {/* Этап 5: след погоды на карточке победы — маленький уголок;
             картинный погодный глиф с эмодзи-фолбэком (часть H) */}
@@ -91,7 +90,37 @@ export default function SnakeWinCard({
         >
           +2 ⭐
         </Text>
+        {/* «Далее» — единственный путь к новому слову (авто-переход убран,
+            2026-11-24). Зелёная, крупный тап ≥ 46. */}
+        <TouchableOpacity
+          style={localStyles.nextButton}
+          onPress={onNext}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="Дальше, следующее слово"
+        >
+          <Text style={localStyles.nextButtonText}>Далее →</Text>
+        </TouchableOpacity>
       </Animated.View>
-    </TouchableOpacity>
+    </View>
   );
 }
+
+const localStyles = StyleSheet.create({
+  nextButton: {
+    backgroundColor: APP_THEME.accentGreen,
+    paddingVertical: 12,
+    paddingHorizontal: 26,
+    borderRadius: 18,
+    minHeight: 46,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 12,
+    ...SIZES.shadowMd,
+  },
+  nextButtonText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: APP_THEME.textDark,
+  },
+});
