@@ -2,6 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { getSettings } from './storage';
 import { playSound, stopAllSounds, setLoopsMuted, setTonesMuted, playLetterAsset, stopLetterSources, playWordAsset, stopWordSources, playActionAsset, stopActionSources, playSyllableAsset, stopSyllableSources, type AudioKey, type PlayOpts } from './audioEngine';
 import { getLetterAudio, getWordAudio } from './letterAudio';
+import { getRuTranslation } from './ruWordAudio';
 import { getActionAudio } from './actionAudio';
 import { getSyllableAudio } from './syllableAudio';
 import { VOWELS } from '../data/alphabet';
@@ -221,6 +222,27 @@ export async function playWordSound(word: string): Promise<boolean> {
 /** Остановить играющее слово (уход с экрана, прерывание цепочки). */
 export function stopWordSound(): void {
   stopWordSources();
+}
+
+/**
+ * Озвучить РУССКИЙ ПЕРЕВОД английского слова (EN-версия, задача владельца
+ * 2026-11-24, missing-letter): запись из русской азбуки — карта
+ * RU_TRANSLATION_AUDIO (ruWordAudio.ts), файлы assets/audio/ru/words/.
+ * Канал — словесный: новый вызов останавливает предыдущее слово канала,
+ * поэтому EN-слово и перевод, сыгранные подряд, друг друга не глушат
+ * (последовательность строит вызывающий по длительностям карт).
+ *
+ * Возвращает false, если перевода нет в карте — вызывающий пишет
+ * слово в docs/TRANSLATIONS.md и молчит (выдумывать перевод нельзя).
+ * Тумблер «Включить озвучку» действует и здесь.
+ */
+export async function playRuWordSound(enWord: string): Promise<boolean> {
+  if (!soundLoaded) await loadSoundSettings();
+  if (!soundEnabledCache) return false;
+  const translation = getRuTranslation(enWord);
+  if (!translation || translation.asset === null) return false;
+  checkVoiceGesture('word', translation.ru);
+  return playWordAsset(translation.asset);
 }
 
 /**

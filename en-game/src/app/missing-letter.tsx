@@ -29,7 +29,7 @@ import { Image } from 'expo-image';
 import { useReduceMotion } from '../utils/motion';
 import { LETTER_COLORS } from '../utils/studyColors';
 import { ALPHABET } from '../data/alphabet';
-import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetterSound, playActionSound, stopActionSound } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetterSound, playActionSound, stopActionSound, playRuWordSound } from '../utils/sounds';
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
@@ -54,6 +54,7 @@ import Reanimated, {
 } from 'react-native-reanimated';
 import { addStars, incrementBestScore, updateBestScore } from '../utils/storage';
 import { getWordDuration } from '../utils/letterAudio';
+import { getRuTranslation, getRuTranslationDuration } from '../utils/ruWordAudio';
 import { ACTION_DURATIONS_MS } from '../utils/actionAudio';
 import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 
@@ -74,9 +75,11 @@ let nextId = 1;
 const WORD_START_MS = 1100;
 /** Запас длительности TTS-слова (нет в WORD_DURATIONS_MS — сейчас САМОЛЁТ). */
 const TTS_WORD_TAIL_MS = 1000;
-/** Клампы паузы до нового пузла (образец game v2: минимум/максимум). */
-const NEXT_PUZZLE_MIN_MS = 2000;
-const NEXT_PUZZLE_MAX_MS = 5000;
+/** Пауза между EN-словом и его русским переводом (задача владельца
+ * 2026-11-24: слово → перевод; записи идут вплотную, 150 мс на «вдох»). */
+const TRANSLATION_GAP_MS = 150;
+/** Клампы паузы до нового пузла удалены 2026-11-24 вместе с автопереходом:
+ * к следующему пузлу ведёт кнопка «Далее» (задача владельца). */
 /** Буфер на «хвост» звука после конца озвучки (VOICE_TAIL_BUFFER_MS в game). */
 const VOICE_TAIL_BUFFER_MS = 200;
 
@@ -91,7 +94,7 @@ const DISCO_COLORS = [
 ] as const;
 
 /** DEV-предупреждение: записи нет — тишина, TTS-подмены нет (политика snake/memory/build-word). */
-function reportMissingVoice(kind: 'word' | 'action', key: string): void {
+function reportMissingVoice(kind: 'word' | 'action' | 'ru', key: string): void {
   if (__DEV__) console.warn(`[missing-letter] нет mp3: ${kind}/${key}`);
 }
 
@@ -135,6 +138,11 @@ export default function MissingLetterScreen() {
   // (solved + navigatingRef), повторный запуск внутри праздника невозможен —
   // кулдаун 500 мс покрыт паузой ≥ 2000 мс до следующего пузла.
   const [discoOn, setDiscoOn] = useState(false);
+  // Праздничная цепочка озвучки ещё играет («Молодец!» → EN слово → перевод;
+  // награды серии). Кнопки «Далее»/«Повтор» появляются, когда она договорит:
+  // раньше здесь был автопереход к новому пузлу (задача владельца 2026-11-24
+  // — переход только по зелёной «Далее»).
+  const [celebrating, setCelebrating] = useState(false);
   // Анонс результата скринридерам (P2-4 из game): счётчик в key региона —
   // одинаковый анонс подряд («Попробуй ещё» дважды) обязан перечитаться.
   const [liveMsg, setLiveMsg] = useState({ n: 0, text: '' });
@@ -193,6 +201,9 @@ export default function MissingLetterScreen() {
   // буква): cleanup экрана их отменяет, чтобы фраза не дочитывалась в меню.
   const startVoiceRef = useRef<VoiceSequenceHandle | null>(null);
   const hintVoiceRef = useRef<VoiceSequenceHandle | null>(null);
+  // Повтор (кнопка 🔁 у «Далее»): последовательность «EN слово → перевод».
+  // cancel() в blur-клинапе и перед переходом — иначе доигрывает за экраном.
+  const repeatVoiceRef = useRef<VoiceSequenceHandle | null>(null);
   // Живые ссылки для PanResponder (P1-1 ревью 2026-11-02): PanResponder создаётся
   // один раз и замыкает значения первого рендера, поэтому goNextPuzzle / reduceMotion /
   // showSummary читаем из refs — актуальные на момент свайпа.
@@ -438,12 +449,28 @@ export default function MissingLetterScreen() {
         startVoiceBusyUntilRef.current = 0;
         hintVoiceRef.current?.cancel();
         hintVoiceRef.current = null;
+        // Повтор «EN слово → перевод» — тоже своя последовательность.
+        repeatVoiceRef.current?.cancel();
+        repeatVoiceRef.current = null;
         Speech.stop();
         stopLetterSound();
         stopWordSound();
         stopActionSound();
       };
     }, [clearReactionTimers]),
+  );
+
+  // Возврат на экран посреди праздничной цепочки (свайп на другой таб,
+  // фон): blur-клинап снял таймеры цепочки — озвучка доигрывать не будет,
+  // разблокируем кнопки «Далее»/«Повтор», иначе экран зависнет в solved
+  // без управления до перезапуска.
+  useFocusEffect(
+    useCallback(() => {
+      if (navigatingRef.current) {
+        navigatingRef.current = false;
+        setCelebrating(false);
+      }
+    }, []),
   );
 
   // Отдельный useFocusEffect для видео-плеера реакции:
@@ -582,9 +609,13 @@ export default function MissingLetterScreen() {
       : { width: 468, height: 60 }
     : { width: Math.min(320, r.width), height: 50 };
   const rsyAreaH = rsyShown ? rsySize.height + r.s(8) : 0;
+  // Ряд «🔁 Повтор» + «Далее» (задача владельца 2026-11-24): место
+  // резервируется всегда — раскладка не прыгает, когда кнопки появляются
+  // после верного ответа. Высота кнопки ≈ 46 (шрифт 20 + паддинг 12×2) + зазор.
+  const nextRowH = r.s(56);
   const emojiAreaH =
     r.height -
-    (topBarH + 22 + (wordCharSize + r.s(10) + r.s(12)) + optionsRowH + bannerHeight + rsyAreaH) -
+    (topBarH + 22 + (wordCharSize + r.s(10) + r.s(12)) + optionsRowH + nextRowH + bannerHeight + rsyAreaH) -
     r.s(8); // 8 — страховочный зазор
 
   // След старой картинки без рамки: на плотных экранах (телефон в landscape —
@@ -601,9 +632,15 @@ export default function MissingLetterScreen() {
       emojiBase,
       r.height * (portraitPhone ? 0.45 : isPhone ? 0.28 : 0.34),
       Math.max(oldFootprint, Math.min(emojiAreaH, r.height * (portraitPhone ? 0.45 : isPhone ? 0.34 : 0.4))),
+      // Английский текст слова справа от карточки (задача владельца
+      // 2026-11-24): карточка не занимает всю ширину — колонке слова
+      // остаётся ≥ 84 px. На широких вьюпортах кап не срабатывает.
+      r.width - paddingH * 2 - r.s(84) - r.s(12),
     ),
   );
   const emojiSize = frameSize - frameChrome;
+  // Шрифт английского слова у карточки: доля карточки с капами 16–30.
+  const emojiWordFont = Math.max(16, Math.min(30, Math.round(frameSize * 0.16)));
 
   // ─── Инициализация раунда ─────────────────────────────
   useEffect(() => {
@@ -711,6 +748,9 @@ export default function MissingLetterScreen() {
     // P3-9: модалка финала открыта — свайп/⏭ не перескакивают через неё.
     // Читаем ref, showSummary в deps не добавляем (P2-3).
     if (showSummaryRef.current) return;
+    // Праздничная цепочка ещё играет (navigatingRef) — переходы закрыты
+    // до её конца; кнопки «Далее»/«Повтор» появляются тем же моментом.
+    if (navigatingRef.current) return;
     const next = (puzzleIndex + 1) % shuffledPuzzles.length;
     setCurrentMissing(Math.floor(Math.random() * shuffledPuzzles[next].word.length));
     setPuzzleIndex(next);
@@ -824,6 +864,9 @@ export default function MissingLetterScreen() {
         playSfx('correct');
         navigatingRef.current = true;
         setSolved(true);
+        // Кнопки «Далее»/«Повтор» появятся, когда договорит праздничная
+        // цепочка (конец — schedule chainEnd ниже).
+        setCelebrating(true);
         setWrongStreak(0);
         // Диско-фон победы (блок E): за контентом на 1200 мс, снимает себя
         // по onDone. При неправильном выборе — нет (только shake/«Не так»).
@@ -985,6 +1028,10 @@ export default function MissingLetterScreen() {
         // Слово-награду запоминаем для паузы перед фразой нового пузла
         // (R6-01) — сам этот эффект её стирает
         rewardWordRef.current = spokenWord;
+        // Длительность слова-награды: запись (WORD_DURATIONS_MS) или запас
+        // для TTS. Нужна и для старта перевода (см. выше), и для конца
+        // праздничной цепочки (см. ниже).
+        const wordDurMs = getWordDuration(spokenWord) ?? TTS_WORD_TAIL_MS;
 
         // затем целиком: «кот!» — записью из words/ (47/47 слов); если записи
         // нет — TTS (фолбэк). Побуквенное проговаривание («к, о, т») убрано
@@ -1000,6 +1047,22 @@ export default function MissingLetterScreen() {
             Speech.stop();
           });
         }, 1100);
+
+        // ─── Русский перевод после EN-слова (задача владельца 2026-11-24) ───
+        // Запись из русской азбуки (assets/audio/ru/words/, карта
+        // RU_TRANSLATION_AUDIO). Старт — после конца слова + 150 мс; канал
+        // словесный, новый вызов глушит предыдущее слово — наложения нет.
+        // Нет перевода в карте — слово попадает в docs/TRANSLATIONS.md
+        // (раздел «Нужно записать»), экран молчит (перевод не выдумываем).
+        const ruDurMs = getRuTranslationDuration(spokenWord);
+        const translationStartMs = WORD_START_MS + wordDurMs + TRANSLATION_GAP_MS;
+        if (getRuTranslation(spokenWord) !== null && ruDurMs > 0) {
+          schedule(() => {
+            void playRuWordSound(spokenWord).then((played) => {
+              if (!played) reportMissingVoice('ru', spokenWord);
+            });
+          }, translationStartMs);
+        }
 
         (async () => {
           // Ребаланс звёзд (2026-11-13): +1 за КАЖДЫЙ верный ответ убран —
@@ -1031,16 +1094,15 @@ export default function MissingLetterScreen() {
           }
         })();
 
-        // ─── Таймер нового пузла = КОНЕЦ озвучки (запрос владельца 2026-11-13,
-        // как в game v2; раньше фикс 2400 мс) ───
-        // Цепочка верного ответа (побуквенный шаг убран 2026-11-02):
-        // «Молодец!» стартует на 100 (molodec 1000 по карте ffprobe), слово —
-        // на 1100 (запись WORD_DURATIONS_MS, для TTS — запас). Награды серии
-        // 3/5/10 играют после «Молодца» тем же каналом action — берём более
-        // поздний из двух концов. reduceMotion — та же пауза: озвучка —
-        // контент, а не анимация. Клампы 2000–5000 — защита от «вечной паузы».
+        // ─── Конец праздничной цепочки = разблокировка кнопок (задача
+        // владельца 2026-11-24) ───
+        // Цепочка верного ответа: «Молодец!» (старт 100, molodec 960 по карте
+        // ffprobe) → EN слово (старт 1100, запись WORD_DURATIONS_MS / TTS) →
+        // русский перевод (старт = конец слова + 150 мс, запись азбуки).
+        // Награды серии 3/5/10 играют после «Молодца» каналом action — берём
+        // самый поздний из трёх концов. Автоперехода больше НЕТ: к следующему
+        // пузлу ведёт зелёная «Далее» (а после разблокировки — свайп/⏭).
         const molodecMs = ACTION_DURATIONS_MS['molodec'] ?? 960;
-        const wordDurMs = getWordDuration(spokenWord) ?? TTS_WORD_TAIL_MS;
         const wordChainEndMs = WORD_START_MS + wordDurMs;
         const streakKey =
           newStreak === 3
@@ -1053,10 +1115,12 @@ export default function MissingLetterScreen() {
         const streakChainEndMs = streakKey
           ? 100 + molodecMs + 150 + (ACTION_DURATIONS_MS[streakKey] ?? 0)
           : 0;
-        const totalMs = Math.max(wordChainEndMs, streakChainEndMs);
+        const translationEndMs = translationStartMs + ruDurMs;
+        const chainEndMs = Math.max(wordChainEndMs, streakChainEndMs, translationEndMs);
         schedule(() => {
-          goNextPuzzle();
-        }, Math.min(NEXT_PUZZLE_MAX_MS, Math.max(NEXT_PUZZLE_MIN_MS, totalMs + VOICE_TAIL_BUFFER_MS)));
+          navigatingRef.current = false;
+          setCelebrating(false);
+        }, chainEndMs + VOICE_TAIL_BUFFER_MS);
       } else {
         playSfx('wrong');
         // Анонс скринридеру (как в game P2-4; веб — скрытый aria-live регион)
@@ -1130,12 +1194,15 @@ export default function MissingLetterScreen() {
   const handleSkip = useCallback(() => {
     if (navigatingRef.current) return;
     playSfx('click');
-    // Пропуск отменяет и фразу пузла, и подсказку: на новом пузле они не нужны.
+    // Пропуск отменяет и фразу пузла, и подсказку, и повтор: на новом
+    // пузле они не нужны.
     startVoiceRef.current?.cancel();
     startVoiceRef.current = null;
     startVoiceBusyUntilRef.current = 0;
     hintVoiceRef.current?.cancel();
     hintVoiceRef.current = null;
+    repeatVoiceRef.current?.cancel();
+    repeatVoiceRef.current = null;
     Speech.stop();
     stopLetterSound();
     stopWordSound();
@@ -1144,6 +1211,32 @@ export default function MissingLetterScreen() {
     rewardWordRef.current = '';
     goNextPuzzle();
   }, [goNextPuzzle]);
+
+  // ─── Кнопки «Далее» / «Повтор» (задача владельца 2026-11-24) ───
+  // Появляются после верного ответа, когда договорит праздничная цепочка
+  // (solved && !celebrating). «Далее» — единственный путь к новому пузлу
+  // (автопереход убран); «Повтор» заново играет EN слово → перевод.
+  const handleNext = useCallback(() => {
+    if (navigatingRef.current) return;
+    playSfx('click');
+    // Повторная озвучка не должна перелезть на новый пузел.
+    repeatVoiceRef.current?.cancel();
+    repeatVoiceRef.current = null;
+    Speech.stop();
+    goNextPuzzle();
+  }, [goNextPuzzle]);
+
+  const handleRepeat = useCallback(() => {
+    if (navigatingRef.current) return;
+    playSfx('click');
+    // Один голосовой поток: playVoiceSequence сам глушит каналы и TTS
+    // от праздничной цепочки — наложения нет. Нет EN-записи (moon/carrot
+    // до записи владельца) — TTS en-US; нет перевода в карте — молчание.
+    repeatVoiceRef.current = playVoiceSequence([
+      { kind: 'word', word: puzzle.word },
+      { kind: 'ru', word: puzzle.word },
+    ]);
+  }, [puzzle.word]);
 
   const renderWord = () => {
     return puzzle.word.split('').map((ch, i) => {
@@ -1302,6 +1395,11 @@ export default function MissingLetterScreen() {
               нужны и не рендерятся. */}
           {!isPhone && !tightGroup && <View pointerEvents="none" style={styles.emojiSpacerTop} />}
           <Reanimated.View style={[styles.emojiWrapper, swipeAnimatedStyle]}>
+            {/* Английский текст слова справа от карточки (задача владельца
+                2026-11-24): ребёнок видит написанное слово рядом с картинкой.
+                Текст внутри emojiWrapper — двигается со свайпом вместе
+                с карточкой; тап по нему ловит PanResponder зоны (слово). */}
+            <View style={styles.emojiRow}>
             {/* Карточка-рамка: обводка цветом потерянной буквы, мягкая тень,
                 светлый фон. Пульс emojiPulse перенесён на карточку — при верном
                 ответе «дышит» вся карточка, картинка не вылезает за рамку. */}
@@ -1349,6 +1447,17 @@ export default function MissingLetterScreen() {
                 />
               )}
             </Animated.View>
+            {/* Английский текст слова (то, что озвучивает карточка) */}
+            <Text
+              style={[
+                styles.emojiWordText,
+                { fontSize: emojiWordFont, lineHeight: Math.round(emojiWordFont * 1.2) },
+              ]}
+              accessibilityLabel={`Слово ${puzzle.word}`}
+            >
+              {puzzle.word}
+            </Text>
+            </View>
           </Reanimated.View>
           {!isPhone && !tightGroup && <View pointerEvents="none" style={styles.emojiSpacerBottom} />}
         </View>
@@ -1537,6 +1646,36 @@ export default function MissingLetterScreen() {
             );
           })}
         </View>
+
+        {/* «Далее» (зелёная) + «Повтор» — появляются после верного ответа,
+            когда договорит праздничная цепочка (задача владельца 2026-11-24).
+            Автоперехода больше нет: к новому пузлу ведёт только «Далее»
+            (после разблокировки — ещё свайп и ⏭). Место ряда занято всегда —
+            раскладка не прыгает. Пока celebrating — ряд пуст. */}
+        <View style={[styles.nextRow, { height: nextRowH }]}>
+          {solved && !celebrating && (
+            <>
+              <TouchableOpacity
+                style={styles.repeatButton}
+                onPress={handleRepeat}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Повторить: английское слово и перевод"
+              >
+                <Text style={styles.nextButtonText}>🔁 Повтор</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.nextButton}
+                onPress={handleNext}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Дальше, следующее задание"
+              >
+                <Text style={styles.nextButtonText}>Далее →</Text>
+              </TouchableOpacity>
+            </>
+          )}
+        </View>
         </View>
 
         {/* Заглушка РСЯ (волна missing-letter-rsy, 2026-11-17): портрет
@@ -1703,6 +1842,55 @@ const styles = StyleSheet.create({
   emojiWrapper: {
     justifyContent: 'center',
     alignItems: 'center',
+  },
+
+  // Карточка + английский текст слова справа (задача владельца 2026-11-24)
+  emojiRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  emojiWordText: {
+    fontWeight: 'bold',
+    color: APP_THEME.textPrimary,
+    textAlign: 'center',
+    flexShrink: 1,
+  },
+
+  // ─── Ряд «🔁 Повтор» + «Далее» (задача владельца 2026-11-24) ───
+  nextRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 14,
+  },
+  nextButton: {
+    backgroundColor: APP_THEME.accentGreen,
+    paddingVertical: 12,
+    paddingHorizontal: 22,
+    borderRadius: SIZES.radiusMd,
+    justifyContent: 'center',
+    alignItems: 'center',
+    minWidth: 150,
+    minHeight: 46,
+    ...SIZES.shadowMd,
+  },
+  repeatButton: {
+    backgroundColor: APP_THEME.surface,
+    borderWidth: 2,
+    borderColor: APP_THEME.accentGreen,
+    paddingVertical: 12,
+    paddingHorizontal: 18,
+    borderRadius: SIZES.radiusMd,
+    justifyContent: 'center',
+    alignItems: 'center',
+    minHeight: 46,
+    ...SIZES.shadowSm,
+  },
+  nextButtonText: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: APP_THEME.textDark,
   },
 
   // ─── Карточка-рамка вокруг картинки («Буква потерялась») ───

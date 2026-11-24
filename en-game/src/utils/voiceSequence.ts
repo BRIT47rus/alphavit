@@ -1,9 +1,11 @@
 import { ACTION_DURATIONS_MS } from './actionAudio';
 import { LETTER_DURATIONS_MS, WORD_DURATIONS_MS } from './letterAudio';
+import { getRuTranslation, getRuTranslationDuration } from './ruWordAudio';
 import {
   playActionSound,
   playLetterSound,
   playWordSound,
+  playRuWordSound,
   stopActionSound,
   stopLetterSound,
   stopWordSound,
@@ -41,6 +43,9 @@ export type VoiceStep =
   | { kind: 'letter'; letter: string }
   /** Слово в любом регистре — ключ `WORD_AUDIO` нормализуется сам. */
   | { kind: 'word'; word: string }
+  /** Русский перевод английского слова (запись из RU_TRANSLATION_AUDIO;
+   *  нет записи — TTS ru-RU по тексту перевода; нет в карте — молчание). */
+  | { kind: 'ru'; word: string }
   | { kind: 'tts'; text: string; pitch?: number; rate?: number };
 
 export type VoiceSequenceHandle = {
@@ -91,6 +96,10 @@ export function stepDuration(step: VoiceStep): number {
       return LETTER_DURATIONS_MS[step.letter] ?? Math.max(FALLBACK_LETTER_MS, step.letter.length * TTS_EN_MS_PER_CHAR);
     case 'word':
       return WORD_DURATIONS_MS[wordKey(step.word)] ?? Math.max(FALLBACK_WORD_MS, step.word.length * TTS_EN_MS_PER_CHAR);
+    case 'ru':
+      // Нет слова в карте — 0: шаг всё равно промолчит, но нулевая пауза
+      // не сдвигает соседние шаги (перевод «не занимает слот»).
+      return getRuTranslationDuration(step.word);
     case 'tts':
       return Math.max(TTS_MIN_MS, step.text.length * TTS_MS_PER_CHAR);
   }
@@ -132,6 +141,7 @@ async function runStep(step: VoiceStep, token: number): Promise<void> {
   try {
     if (step.kind === 'action') played = await playActionSound(step.key);
     else if (step.kind === 'letter') played = await playLetterSound(step.letter);
+    else if (step.kind === 'ru') played = await playRuWordSound(step.word);
     else played = await playWordSound(step.word);
   } catch {
     played = false;
@@ -143,6 +153,12 @@ async function runStep(step: VoiceStep, token: number): Promise<void> {
 
   if (step.kind === 'letter') Speech.speak(step.letter, SPEECH_OPTS_EN);
   else if (step.kind === 'word') Speech.speak(step.word, SPEECH_OPTS_EN);
+  // Перевод: TTS ru-RU по тексту карты; нет слова в карте — молчим
+  // (выдумывать перевод нельзя, слово должно попасть в TRANSLATIONS.md).
+  else if (step.kind === 'ru') {
+    const ru = getRuTranslation(step.word)?.ru;
+    if (ru) Speech.speak(ru, SPEECH_OPTS);
+  }
   // action: текст знает только вызывающий — без `fallback` молчим
   // (фразу не выдумываем, см. шапку файла).
   else if (step.fallback) Speech.speak(step.fallback, SPEECH_OPTS);
