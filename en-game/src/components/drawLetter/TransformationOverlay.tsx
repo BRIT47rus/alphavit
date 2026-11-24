@@ -162,7 +162,7 @@ function Spark({ index, size, emoji }: { index: number; size: number; emoji: str
   }));
 
   return (
-    <Animated.View style={[styles.center, style]}>
+    <Animated.View pointerEvents="none" style={[styles.center, style]}>
       <Text style={{ fontSize: size * 0.07 }}>{emoji}</Text>
     </Animated.View>
   );
