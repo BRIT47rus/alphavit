@@ -27,6 +27,17 @@ jobs:
           npm install
           npx expo export -p web
 
+      - name: Кладём .htaccess для адресов без .html (/en/study → study.html)
+        working-directory: en-game
+        run: |
+          cat > dist/.htaccess << 'EOF'
+          RewriteEngine On
+          RewriteBase /en/
+          RewriteCond %{REQUEST_FILENAME} !-f
+          RewriteCond %{REQUEST_FILENAME} !-d
+          RewriteRule ^(.*)$ $1.html [L,QSA]
+          EOF
+
       - name: Загружаем EN-игру на Рег.ру в /en/
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
