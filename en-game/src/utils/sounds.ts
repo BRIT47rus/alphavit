@@ -226,23 +226,27 @@ export function stopWordSound(): void {
 
 /**
  * Озвучить РУССКИЙ ПЕРЕВОД английского слова (EN-версия, задача владельца
- * 2026-11-24, missing-letter): запись из русской азбуки — карта
+ * 2026-11-24, missing-letter и game): запись из русской азбуки — карта
  * RU_TRANSLATION_AUDIO (ruWordAudio.ts), файлы assets/audio/ru/words/.
  * Канал — словесный: новый вызов останавливает предыдущее слово канала,
  * поэтому EN-слово и перевод, сыгранные подряд, друг друга не глушат
  * (последовательность строит вызывающий по длительностям карт).
  *
- * Возвращает false, если перевода нет в карте — вызывающий пишет
- * слово в docs/TRANSLATIONS.md и молчит (выдумывать перевод нельзя).
+ * Записи нет (asset null), но слово в карте есть — говорит TTS ru-RU
+ * по русскому тексту (фолбэк до записи владельца; слово при этом значится
+ * в docs/TRANSLATIONS.md — «Нужно записать»). Нет слова в карте — false:
+ * вызывающий пишет его в TRANSLATIONS.md и молчит (перевод не выдумываем).
  * Тумблер «Включить озвучку» действует и здесь.
  */
 export async function playRuWordSound(enWord: string): Promise<boolean> {
   if (!soundLoaded) await loadSoundSettings();
   if (!soundEnabledCache) return false;
   const translation = getRuTranslation(enWord);
-  if (!translation || translation.asset === null) return false;
+  if (!translation) return false;
   checkVoiceGesture('word', translation.ru);
-  return playWordAsset(translation.asset);
+  if (translation.asset !== null) return playWordAsset(translation.asset);
+  Speech.speak(translation.ru, { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
+  return true;
 }
 
 /**

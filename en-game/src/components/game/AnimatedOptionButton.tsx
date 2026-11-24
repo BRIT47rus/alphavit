@@ -136,6 +136,10 @@ function AnimatedOptionButton({
   const ringOpacity = useSharedValue(0); // пульс рамки-подсказки (волна B, B4)
   const badgeScale = useSharedValue(0); // появление бейджа слова (задача 3)
   const badgeOpacity = useSharedValue(0); // fade-in бейджа слова (волна B, B6)
+  // Английский текст слова рядом с эмодзи (задача владельца 2026-11-24):
+  // плавное появление — opacity 0→1 за 450 мс + лёгкий сдвиг 10→0.
+  const wordTextOpacity = useSharedValue(0);
+  const wordTextTranslateX = useSharedValue(10);
   // Праздник: фейд неправильных и увеличение угаданной (2026-11-12)
   const celebFade = useSharedValue(1);
   const celebScale = useSharedValue(1);
@@ -197,6 +201,29 @@ function AnimatedOptionButton({
       badgeOpacity.value = 0;
     }
   }, [isRight, word, badgeScale, badgeOpacity, reduceMotion]);
+
+  // Английский текст слова (рядом с эмодзи, задача владельца 2026-11-24):
+  // плавное появление ПОСЛЕ бейджа — пауза 200 мс, затем opacity 0→1 за
+  // 450 мс + сдвиг 10→0; reduceMotion — мгновенно.
+  useEffect(() => {
+    if (isRight && word && !reduceMotion) {
+      wordTextOpacity.value = withDelay(
+        200,
+        withTiming(1, { duration: 450, easing: Easing.inOut(Easing.quad) }),
+      );
+      wordTextTranslateX.value = withDelay(
+        200,
+        withTiming(0, { duration: 450, easing: Easing.out(Easing.quad) }),
+      );
+    } else if (isRight && word) {
+      // reduceMotion: контент видим сразу (текст — часть награды)
+      wordTextOpacity.value = 1;
+      wordTextTranslateX.value = 0;
+    } else {
+      wordTextOpacity.value = 0;
+      wordTextTranslateX.value = 10;
+    }
+  }, [isRight, word, reduceMotion, wordTextOpacity, wordTextTranslateX]);
 
   // Пульс подсказки: scale 1 → 1.15 → 1, три цикла. P2-8: hintEpoch в deps —
   // каждая новая ошибка ≥ 3 перезапускает пульс заново.
@@ -295,6 +322,11 @@ function AnimatedOptionButton({
     opacity: badgeOpacity.value,
   }));
 
+  const wordTextStyle = useAnimatedStyle(() => ({
+    opacity: wordTextOpacity.value,
+    transform: [{ translateX: wordTextTranslateX.value }],
+  }));
+
   return (
     <TouchableOpacity
       onPress={onPress}
@@ -359,7 +391,11 @@ function AnimatedOptionButton({
           />
         ) : null}
 
-        {/* эмодзи слова у правильной кнопки (задача 3) */}
+        {/* эмодзи слова у правильной кнопки (задача 3); рядом — английский
+            текст этого слова (задача владельца 2026-11-24): появляется
+            плавно (пауза 200 мс → opacity+сдвиг 450 мс), мягкий цвет
+            textSecondary. Пилюля шириной по содержимому, якорь правого края
+            прежний — растёт влево над кнопкой, букву не закрывает. */}
         {isRight && word ? (
           <Animated.View
             pointerEvents="none"
@@ -368,14 +404,26 @@ function AnimatedOptionButton({
               {
                 top: -font * 0.5,
                 right: -font * 0.28,
-                width: font * 0.66,
-                height: font * 0.66,
                 borderRadius: font * 0.33,
               },
               badgeStyle,
             ]}
           >
             <Text style={{ fontSize: font * 0.4 }}>{word.emoji}</Text>
+            <Animated.View style={wordTextStyle}>
+              <Text
+                numberOfLines={2}
+                style={[
+                  styles.wordBadgeText,
+                  {
+                    fontSize: Math.max(13, Math.round(font * 0.22)),
+                    maxWidth: Math.max(90, size * 0.9),
+                  },
+                ]}
+              >
+                {word.word}
+              </Text>
+            </Animated.View>
           </Animated.View>
         ) : null}
 
@@ -400,13 +448,26 @@ const styles = StyleSheet.create({
   // На вспышках «верно/неверно» (accentGreen/accentRed) тёмный тоже читается (8.2/5.9:1).
   optionText: { fontWeight: 'bold', color: APP_THEME.textOnAccent },
 
-  // Бейдж эмодзи слова у правильной кнопки (задача 3)
+  // Бейдж эмодзи слова у правильной кнопки (задача 3): с 2026-11-24 —
+  // горизонтальная пилюля «эмодзи + английский текст» (автоширина,
+  // растёт влево от правого якоря, над кнопкой букву не закрывает)
   wordBadge: {
     position: 'absolute',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
     backgroundColor: APP_THEME.surface,
     justifyContent: 'center',
-    alignItems: 'center',
     ...SIZES.shadowSm,
+  },
+
+  // Английский текст слова в бейдже: мягкий вторичный цвет (запрос
+  // владельца — «более мягкий и приятный», не резкий тёмный)
+  wordBadgeText: {
+    fontWeight: '600',
+    color: APP_THEME.textSecondary,
   },
 
   // Кольцо подсказки после 3 ошибок подряд (волна B, B4): 3 px accentGreen,

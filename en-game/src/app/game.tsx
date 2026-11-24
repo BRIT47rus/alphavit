@@ -41,12 +41,14 @@ import {
   playLetterSound,
   playWordSound,
   playActionSound,
+  playRuWordSound,
   stopLetterSound,
   stopWordSound,
   stopActionSound,
 } from '../utils/sounds';
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { LETTER_DURATIONS_MS, getWordDuration } from '../utils/letterAudio';
+import { getRuTranslationDuration } from '../utils/ruWordAudio';
 import { getActionAudioDuration } from '../utils/actionAudio';
 import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { APP_THEME } from '../utils/theme';
@@ -66,14 +68,14 @@ type Round = { target: string; options: string[] };
 type Point = { x: number; y: number };
 
 /**
- * Пауза до нового раунда (волна v2, 2026-11-12): конец озвучки цепочки
- * «похвала → буква → слово» (voiceBusyUntilRef) + хвост. Минимум — праздник
- * виден, даже если озвучки нет (Ъ/Ы/Ь без слова); максимум — защита от
- * «вечной паузы», если запись аномально длинная. «Уменьшить движение» ждёт
- * столько же: озвучка — контент, а не анимация (burst/ambient не рендерятся).
+ * Минимальная пауза перед появлением кнопок «Далее»/«Повтор» (задача
+ * владельца 2026-11-24): праздник виден, даже если озвучки нет. Раньше
+ * здесь был кламп авто-перехода (MIN/MAX) — автопереход убран, к новому
+ * раунду ведёт зелёная «Далее» (свайп-замена отсутствует: кнопки явно).
+ * «Уменьшить движение» ждёт столько же: озвучка — контент, а не анимация
+ * (burst/ambient не рендерятся).
  */
 const ROUND_MIN_PAUSE_MS = 1200;
-const ROUND_MAX_PAUSE_MS = 4000;
 /** Буфер на «хвост» звука и fade после конца озвучки. */
 const VOICE_TAIL_BUFFER_MS = 200;
 
@@ -86,14 +88,15 @@ const WORD_AFTER_LETTER_GAP_MS = 150;
  * берётся из карты (ffprobe) + пауза ниже.
  */
 const WORD_TAIL_MS = 1000;
-/** Пауза после конца записи слова, прежде чем задание следующего раунда заговорит. */
-const WORD_TAIL_GAP_MS = 200;
+/** Пауза между EN-словом и его русским переводом (задача владельца
+ * 2026-11-24, как в missing-letter: слово → перевод, 150 мс на «вдох»). */
+const TRANSLATION_GAP_MS = 150;
 
 // Фолбэк-цвет кнопки по букве (LETTER_COLORS), сам цвет — токен темы
 const OPTION_COLOR_NORMAL = APP_THEME.accentYellow;
 
 /** DEV-предупреждение: записи нет — тишина, TTS-подмены нет (политика snake/memory/build-word). */
-function reportMissingVoice(kind: 'letter' | 'word' | 'action', key: string): void {
+function reportMissingVoice(kind: 'letter' | 'word' | 'action' | 'ru', key: string): void {
   if (__DEV__) console.warn(`[game] нет mp3: ${kind}/${key}`);
 }
 
@@ -140,6 +143,11 @@ export default function GameScreen() {
   const [locked, setLocked] = useState(false);
   // Слово на угаданную букву — эмодзи-бейдж + озвучка «ка — Кот!» (задача 3)
   const [correctWord, setCorrectWord] = useState<WordEntry | null>(null);
+  // Кнопки «Далее»/«Повтор» (задача владельца 2026-11-24): появляются, когда
+  // договорит цепочка «похвала → буква → слово → перевод». Автоперехода
+  // больше нет — к новому раунду ведёт зелёная «Далее». answerLockRef всё
+  // это время держит варианты закрытыми.
+  const [awaitingNext, setAwaitingNext] = useState(false);
   // P2-4: текст анонса для скринридеров + счётчик (key региона) — одинаковый
   // анонс подряд («Попробуй ещё» дважды) обязан перечитаться.
   const [liveMsg, setLiveMsg] = useState({ n: 0, text: '' });
@@ -198,6 +206,9 @@ export default function GameScreen() {
   // Текущая голосовая последовательность задания («Найди букву» + буква):
   // cleanup экрана её отменяет, чтобы фраза не дочитывалась в меню.
   const taskVoiceRef = useRef<VoiceSequenceHandle | null>(null);
+  // Повтор награды (кнопка 🔁 у «Далее»): последовательность
+  // «EN слово → перевод». cancel() в blur-клинапе и перед переходом.
+  const rewardRepeatRef = useRef<VoiceSequenceHandle | null>(null);
 
   // ─── Reanimated: celebrationScale ───
   const celebrationScale = useSharedValue(0);
@@ -333,6 +344,10 @@ export default function GameScreen() {
         setPressedRight(null);
         setPressedWrong(null);
         setCorrectWord(null);
+        // Кнопки «Далее»/«Повтор» тоже не «доживают» за экраном
+        setAwaitingNext(false);
+        rewardRepeatRef.current?.cancel();
+        rewardRepeatRef.current = null;
         // P3-1: баннер празднования не «доигрывает» после ухода с экрана
         setCelebration(null);
         // Праздник буквы тоже не доигрывает (эмодзи/фейд) после ухода с экрана
@@ -497,12 +512,11 @@ export default function GameScreen() {
           : `Правильно, буква ${letter}`,
       );
 
-      // ─── Голосовая цепочка «похвала → буква → слово»: хронометраж ───
-      // Пауза до нового раунда = КОНЕЦ озвучки (запрос владельца v2: «выбрали
-      // Н, идёт озвучка Н—Нос, пока не закончится — не показывать новое
-      // задание»), поэтому хронометраж считаем ДО планирования таймера.
-      // Сами звуки и voiceBusyUntilRef (теми же величинами) пишутся ниже,
-      // после веток звёзд; entry/seq — без изменений прежней волны.
+      // ─── Голосовая цепочка «похвала → буква → слово → перевод» ───
+      // (задача владельца 2026-11-24: после EN-слова звучит русский перевод
+      // записью азбуки / TTS ru-RU). Хронометраж считаем ДО планирования
+      // таймеров — по нему считается конец цепочки (появление кнопок
+      // «Далее»/«Повтор»; автоперехода к новому раунду больше нет).
       const entry = pickRandomWord(letter);
       setCorrectWord(entry);
       const letterMs = LETTER_DURATIONS_MS[letter] ?? 700;
@@ -512,33 +526,21 @@ export default function GameScreen() {
       } else {
         praiseMs = (getActionAudioDuration('molodec') ?? 800) + 200;
       }
-      const wordTailMs = entry
-        ? (getWordDuration(entry.word) ?? WORD_TAIL_MS) + WORD_TAIL_GAP_MS
+      const wordDurMs = entry ? (getWordDuration(entry.word) ?? WORD_TAIL_MS) : 0;
+      const ruDurMs = entry ? getRuTranslationDuration(entry.word) : 0;
+      const wordEndMs = entry
+        ? praiseMs + letterMs + WORD_AFTER_LETTER_GAP_MS + wordDurMs
         : 0;
-      const voiceChainMs = entry
-        ? praiseMs + letterMs + WORD_AFTER_LETTER_GAP_MS + wordTailMs
-        : 0;
+      const chainEndMs = entry ? wordEndMs + TRANSLATION_GAP_MS + ruDurMs : 0;
 
-      // Новый раунд ставим до await ниже: даже если сохранение звёзд/рекорда
-      // упадёт, раунд обязан смениться и снять блокировку ответа.
-      // Пауза = конец озвучки + буфер (VOICE_TAIL_BUFFER_MS); клампы — см.
-      // ROUND_MIN_PAUSE_MS/ROUND_MAX_PAUSE_MS выше.
-      // answerLockRef держится всё это время (lock до нового раунда).
-      const roundDelay = Math.min(
-        ROUND_MAX_PAUSE_MS,
-        Math.max(ROUND_MIN_PAUSE_MS, voiceChainMs + VOICE_TAIL_BUFFER_MS),
-      );
+      // Кнопки «Далее»/«Повтор» появляются по концу цепочки + буфер (floor —
+      // ROUND_MIN_PAUSE_MS: праздник виден, даже если озвучки нет). Варианты
+      // остаются заблокированы (answerLockRef/locked) до нажатия «Далее».
+      const buttonsDelay = Math.max(ROUND_MIN_PAUSE_MS, chainEndMs + VOICE_TAIL_BUFFER_MS);
       const roundTimer = setTimeout(() => {
         roundTimerRef.current = null;
-        answerLockRef.current = false;
-        setLocked(false); // P2-3: синхронно с ref-замком
-        setPressedRight(null);
-        setCorrectWord(null);
-        setLetterCelebration(null); // Фаза 3: новый раунд — праздник погашен
-        setWrongStreak(0); // новый раунд — счётчик ошибок чистим (задача 9)
-        setHintOn(false);
-        startRound(round.target);
-      }, roundDelay);
+        setAwaitingNext(true);
+      }, buttonsDelay);
       roundTimerRef.current = roundTimer;
 
       // ─── Праздник угаданной буквы (Фаза 1) ───
@@ -617,11 +619,20 @@ export default function GameScreen() {
           if (voiceSeqRef.current !== seq) return;
           playWordStep(entry.word);
         }, praiseMs + letterMs + WORD_AFTER_LETTER_GAP_MS);
-        // Окно busy для speakTask следующего раунда (Фаза 1.5): пауза раунда
-        // уже дотянула до конца цепочки, поэтому остаток при смене раунда ≈ 0
-        // и новое задание говорит сразу, а не ждёт «хвост».
-        voiceBusyUntilRef.current =
-          Date.now() + praiseMs + letterMs + WORD_AFTER_LETTER_GAP_MS + wordTailMs;
+        // Русский перевод после EN-слова (задача владельца 2026-11-24):
+        // запись азбуки (RU_TRANSLATION_AUDIO) или TTS ru-RU — у 28 слов пула
+        // записи перевода пока нет (перечень docs/TRANSLATIONS.md). Канал
+        // словесный — на EN-слово не налагается (старт после его конца).
+        schedule(() => {
+          if (voiceSeqRef.current !== seq) return;
+          void playRuWordSound(entry.word).then((played) => {
+            if (voiceSeqRef.current !== seq) return;
+            if (!played) reportMissingVoice('ru', entry.word);
+          });
+        }, wordEndMs + TRANSLATION_GAP_MS);
+        // Окно busy для speakTask (повтор задания в шапке): накрывает конец
+        // перевода, чтобы повторенное задание не наложилось на цепочку.
+        voiceBusyUntilRef.current = Date.now() + chainEndMs;
       }
     } else {
       // P1-1/P1-2: ошибка гасит отложенную цепочку «похвала→буква→слово» прошлой
@@ -688,6 +699,44 @@ export default function GameScreen() {
     speakTask(round.target);
   };
 
+  // ─── Кнопки «Далее» / «Повтор» (задача владельца 2026-11-24) ───
+  // Появляются после верного ответа, когда договорит цепочка «похвала →
+  // буква → слово → перевод». «Далее» — единственный путь к новому раунду
+  // (автопереход убран); «Повтор» заново играет EN слово → перевод.
+  const handleNext = useCallback(() => {
+    playSfx('click');
+    // Повторная озвучка не должна перелезть на новый раунд.
+    rewardRepeatRef.current?.cancel();
+    rewardRepeatRef.current = null;
+    voiceSeqRef.current += 1;
+    voiceBusyUntilRef.current = 0;
+    Speech.stop();
+    stopLetterSound();
+    stopWordSound();
+    stopActionSound();
+    answerLockRef.current = false;
+    setLocked(false); // P2-3: синхронно с ref-замком
+    setAwaitingNext(false);
+    setPressedRight(null);
+    setCorrectWord(null);
+    setLetterCelebration(null); // новый раунд — праздник погашен
+    setWrongStreak(0); // счётчик ошибок чистим (задача 9)
+    setHintOn(false);
+    startRound(round.target);
+  }, [round.target, startRound]);
+
+  const handleRepeatReward = useCallback(() => {
+    if (!correctWord) return;
+    playSfx('click');
+    // Один голосовой поток: playVoiceSequence сам глушит каналы и TTS
+    // от цепочки награды — наложения нет. Нет записи перевода (asset null)
+    // — TTS ru-RU внутри playRuWordSound; нет слова в карте — молчание.
+    rewardRepeatRef.current = playVoiceSequence([
+      { kind: 'word', word: correctWord.word },
+      { kind: 'ru', word: correctWord.word },
+    ]);
+  }, [correctWord]);
+
   // История: бейдж рекорда удалён волной A 2026-11-16 вместе с чипами шапки;
   // служебные переменные бейджа тоже удалены. Запись рекорда в AsyncStorage
   // осталась (см. updateBestScore в handleChoice).
@@ -706,9 +755,13 @@ export default function GameScreen() {
   const optionsGap = r.s(r.isSmall ? 6 : 10);
   const optionsPadding = paddingH * 2;
   const availW = r.width - optionsPadding;
+  // Ряд «🔁 Повтор» + «Далее» (задача владельца 2026-11-24): место
+  // резервируется всегда — раскладка не прыгает, когда кнопки появляются
+  // после верного ответа. Высота кнопки ≈ 46 + зазор.
+  const nextRowH = r.s(58);
   // Волна v2 (блок A): ряд «Повторить» удалён из потока — кнопка переехала в
   // шапку; резерв высоты под него сокращён 60 → 20 (воздух под рядом)
-  const availH = r.height - topBarH - r.s(20);
+  const availH = r.height - topBarH - nextRowH - r.s(20);
   const buttonByW = (availW - optionsGap * 3) / 4;
   // Волна D3: варианты — главный контент, занимают больше доступной высоты
   // (было 0.75; на планшетном портрете варианты были 105×105 в пустоте —
@@ -878,6 +931,37 @@ export default function GameScreen() {
           )}
         </View>
 
+        {/* Ряд «🔁 Повтор» + «Далее» (задача владельца 2026-11-24): появляются
+            после верного ответа, когда договорит цепочка озвучки. Автоперехода
+            больше нет — к новому раунду ведёт зелёная «Далее». Место занято
+            всегда — варианты не сдвигаются. Пока !awaitingNext — ряд пуст. */}
+        <View style={[styles.nextRow, { height: nextRowH }]}>
+          {awaitingNext && (
+            <>
+              {correctWord && (
+                <TouchableOpacity
+                  style={styles.rewardRepeatButton}
+                  onPress={handleRepeatReward}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Повторить: английское слово и перевод"
+                >
+                  <Text style={styles.nextButtonText}>🔁 Повтор</Text>
+                </TouchableOpacity>
+              )}
+              <TouchableOpacity
+                style={styles.nextButton}
+                onPress={handleNext}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Дальше, следующее задание"
+              >
+                <Text style={styles.nextButtonText}>Далее →</Text>
+              </TouchableOpacity>
+            </>
+          )}
+        </View>
+
         {/* Ambient-эмодзи задания (Фаза 3): одно эмодзи буквы раунда плывёт
             через экран, пока ребёнок ищет ответ. pointerEvents none — тап
             проходит сквозь него к кнопкам; рендерим ДО burst — праздник
@@ -983,6 +1067,45 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
+  },
+
+  // ─── Ряд «🔁 Повтор» + «Далее» (задача владельца 2026-11-24) ───
+  nextRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 14,
+  },
+  nextButton: {
+    backgroundColor: APP_THEME.accentGreen,
+    paddingVertical: 12,
+    paddingHorizontal: 22,
+    borderRadius: SIZES.radiusMd,
+    justifyContent: 'center',
+    alignItems: 'center',
+    minWidth: 150,
+    minHeight: 46,
+    ...SIZES.shadowMd,
+  },
+  // Имя rewardRepeatButton (не repeatButton): имя repeatButton носил
+  // удалённый ряд «Повторить» волны A 2026-11-16 — на нём стоит страж
+  // gameHeaderClean.test.ts (шапка icon-only).
+  rewardRepeatButton: {
+    backgroundColor: APP_THEME.surface,
+    borderWidth: 2,
+    borderColor: APP_THEME.accentGreen,
+    paddingVertical: 12,
+    paddingHorizontal: 18,
+    borderRadius: SIZES.radiusMd,
+    justifyContent: 'center',
+    alignItems: 'center',
+    minHeight: 46,
+    ...SIZES.shadowSm,
+  },
+  nextButtonText: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: APP_THEME.textDark,
   },
 
   celebrationOverlay: {

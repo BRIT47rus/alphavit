@@ -1,9 +1,12 @@
 // ─────────────────────────────────────────────────────────
 // Русские переводы английских слов (задача владельца 2026-11-24,
-// экран missing-letter EN): после английского слова звучит его
-// перевод на русском — ЗАПИСЬЮ из русской азбуки
+// экраны missing-letter и game EN): после английского слова звучит
+// его перевод на русском — ЗАПИСЬЮ из русской азбуки
 // (assets/audio/bukvi/words/, файлы скопированы 1:1 в
-// en-game/assets/audio/ru/words/, 48 штук — покрытие пазлов полное).
+// en-game/assets/audio/ru/words/, 75 штук). Карта покрывает весь
+// пул LETTER_WORDS (игра «Найди букву») + пазлы missing-letter:
+// у 28 слов записи перевода нет — asset null, играет TTS ru-RU,
+// слова перечислены в en-game/docs/TRANSLATIONS.md («Нужно записать»).
 //
 // Ключ карты — английское слово в нижнем регистре (нормализация
 // в getRuTranslation: trim + lowercase). Значение — asset-модуль
@@ -31,53 +34,108 @@ export type RuTranslation = {
 
 export const RU_TRANSLATION_AUDIO: Record<string, RuTranslation> = {
   airplane: { ru: 'самолёт', asset: require('../../assets/audio/ru/words/samolet.mp3') },
+  ant: { ru: 'муравей', asset: null },
   apple: { ru: 'яблоко', asset: require('../../assets/audio/ru/words/yabloko.mp3') },
+  apron: { ru: 'фартук', asset: null },
+  ball: { ru: 'мяч', asset: require('../../assets/audio/ru/words/myach.mp3') },
   banana: { ru: 'банан', asset: require('../../assets/audio/ru/words/banan.mp3') },
   bear: { ru: 'медведь', asset: require('../../assets/audio/ru/words/medved.mp3') },
   bed: { ru: 'кровать', asset: require('../../assets/audio/ru/words/krovat.mp3') },
   bird: { ru: 'птица', asset: require('../../assets/audio/ru/words/ptica.mp3') },
+  box: { ru: 'коробка', asset: null },
   bread: { ru: 'хлеб', asset: require('../../assets/audio/ru/words/hleb.mp3') },
+  butterfly: { ru: 'бабочка', asset: require('../../assets/audio/ru/words/babochka.mp3') },
   cake: { ru: 'торт', asset: require('../../assets/audio/ru/words/tort.mp3') },
-  carrot: { ru: 'морковь', asset: require('../../assets/audio/ru/words/morkov.mp3') },
   car: { ru: 'машина', asset: require('../../assets/audio/ru/words/mashina.mp3') },
+  carrot: { ru: 'морковь', asset: require('../../assets/audio/ru/words/morkov.mp3') },
   cat: { ru: 'кот', asset: require('../../assets/audio/ru/words/kot.mp3') },
   chair: { ru: 'стул', asset: require('../../assets/audio/ru/words/stul.mp3') },
   cheese: { ru: 'сыр', asset: require('../../assets/audio/ru/words/syr.mp3') },
   cloud: { ru: 'облако', asset: require('../../assets/audio/ru/words/oblako.mp3') },
+  cow: { ru: 'корова', asset: require('../../assets/audio/ru/words/korova.mp3') },
   dog: { ru: 'собака', asset: require('../../assets/audio/ru/words/sobaka.mp3') },
+  dolphin: { ru: 'дельфин', asset: require('../../assets/audio/ru/words/delfin.mp3') },
   door: { ru: 'дверь', asset: require('../../assets/audio/ru/words/dver.mp3') },
   duck: { ru: 'утка', asset: require('../../assets/audio/ru/words/utka.mp3') },
+  earth: { ru: 'земля', asset: null },
+  egg: { ru: 'яйцо', asset: null },
   elephant: { ru: 'слон', asset: require('../../assets/audio/ru/words/slon.mp3') },
+  fish: { ru: 'рыба', asset: require('../../assets/audio/ru/words/ryba.mp3') },
+  flower: { ru: 'цветок', asset: require('../../assets/audio/ru/words/cvetok.mp3') },
   forest: { ru: 'лес', asset: require('../../assets/audio/ru/words/les.mp3') },
   fox: { ru: 'лиса', asset: require('../../assets/audio/ru/words/lisa.mp3') },
   frog: { ru: 'лягушка', asset: require('../../assets/audio/ru/words/lyagushka.mp3') },
+  gift: { ru: 'подарок', asset: require('../../assets/audio/ru/words/podarok.mp3') },
   giraffe: { ru: 'жираф', asset: require('../../assets/audio/ru/words/jiraf.mp3') },
   goat: { ru: 'коза', asset: require('../../assets/audio/ru/words/koza.mp3') },
+  grapes: { ru: 'виноград', asset: require('../../assets/audio/ru/words/vinograd.mp3') },
+  hat: { ru: 'шапка', asset: require('../../assets/audio/ru/words/shapka.mp3') },
+  heart: { ru: 'сердце', asset: null },
   hen: { ru: 'курица', asset: require('../../assets/audio/ru/words/kurica.mp3') },
   house: { ru: 'дом', asset: require('../../assets/audio/ru/words/dom.mp3') },
+  'ice-cream': { ru: 'мороженое', asset: require('../../assets/audio/ru/words/morojenoe.mp3') },
+  igloo: { ru: 'иглу', asset: null },
+  island: { ru: 'остров', asset: null },
+  jacket: { ru: 'куртка', asset: null },
+  jellyfish: { ru: 'медуза', asset: null },
+  juice: { ru: 'сок', asset: null },
+  key: { ru: 'ключ', asset: null },
+  kite: { ru: 'воздушный змей', asset: null },
+  koala: { ru: 'коала', asset: require('../../assets/audio/ru/words/koala.mp3') },
+  leaf: { ru: 'лист', asset: null },
+  lemon: { ru: 'лимон', asset: require('../../assets/audio/ru/words/limon.mp3') },
+  lion: { ru: 'лев', asset: require('../../assets/audio/ru/words/lev.mp3') },
   milk: { ru: 'молоко', asset: require('../../assets/audio/ru/words/moloko.mp3') },
   monkey: { ru: 'обезьяна', asset: require('../../assets/audio/ru/words/obezyana.mp3') },
   moon: { ru: 'луна', asset: require('../../assets/audio/ru/words/luna.mp3') },
   mouse: { ru: 'мышь', asset: require('../../assets/audio/ru/words/mysh.mp3') },
+  nest: { ru: 'гнездо', asset: null },
+  nose: { ru: 'нос', asset: require('../../assets/audio/ru/words/nos.mp3') },
+  nut: { ru: 'орех', asset: require('../../assets/audio/ru/words/oreh.mp3') },
+  octopus: { ru: 'осьминог', asset: require('../../assets/audio/ru/words/osminog.mp3') },
+  orange: { ru: 'апельсин', asset: require('../../assets/audio/ru/words/apelsin.mp3') },
   owl: { ru: 'сова', asset: require('../../assets/audio/ru/words/sova.mp3') },
   panda: { ru: 'панда', asset: require('../../assets/audio/ru/words/panda.mp3') },
+  penguin: { ru: 'пингвин', asset: require('../../assets/audio/ru/words/pingvin.mp3') },
   phone: { ru: 'телефон', asset: require('../../assets/audio/ru/words/telefon.mp3') },
+  pig: { ru: 'свинка', asset: require('../../assets/audio/ru/words/svinka.mp3') },
   pizza: { ru: 'пицца', asset: require('../../assets/audio/ru/words/picca.mp3') },
+  question: { ru: 'вопрос', asset: null },
+  queen: { ru: 'королева', asset: null },
+  quilt: { ru: 'одеяло', asset: null },
   rainbow: { ru: 'радуга', asset: require('../../assets/audio/ru/words/raduga.mp3') },
+  rain: { ru: 'дождь', asset: require('../../assets/audio/ru/words/dojd.mp3') },
   rabbit: { ru: 'кролик', asset: require('../../assets/audio/ru/words/krolik.mp3') },
   river: { ru: 'река', asset: require('../../assets/audio/ru/words/reka.mp3') },
   robot: { ru: 'робот', asset: require('../../assets/audio/ru/words/robot.mp3') },
   rocket: { ru: 'ракета', asset: require('../../assets/audio/ru/words/raketa.mp3') },
+  'x-ray': { ru: 'рентген', asset: null },
   snake: { ru: 'змея', asset: require('../../assets/audio/ru/words/zmeya.mp3') },
   snow: { ru: 'снег', asset: require('../../assets/audio/ru/words/sneg.mp3') },
+  snowman: { ru: 'снеговик', asset: null },
   star: { ru: 'звезда', asset: require('../../assets/audio/ru/words/zvezda.mp3') },
   sun: { ru: 'солнце', asset: require('../../assets/audio/ru/words/solnce.mp3') },
   tiger: { ru: 'тигр', asset: require('../../assets/audio/ru/words/tiger.mp3') },
   train: { ru: 'поезд', asset: require('../../assets/audio/ru/words/poezd.mp3') },
+  tree: { ru: 'дерево', asset: require('../../assets/audio/ru/words/derevo.mp3') },
+  turtle: { ru: 'черепаха', asset: require('../../assets/audio/ru/words/cherepaha.mp3') },
+  unicorn: { ru: 'единорог', asset: require('../../assets/audio/ru/words/edinorog.mp3') },
+  up: { ru: 'вверх', asset: null },
+  umbrella: { ru: 'зонтик', asset: require('../../assets/audio/ru/words/zontik.mp3') },
+  van: { ru: 'фургон', asset: null },
+  violin: { ru: 'скрипка', asset: null },
+  volcano: { ru: 'вулкан', asset: null },
+  water: { ru: 'вода', asset: require('../../assets/audio/ru/words/voda.mp3') },
   watermelon: { ru: 'арбуз', asset: require('../../assets/audio/ru/words/arbuz.mp3') },
   window: { ru: 'окно', asset: require('../../assets/audio/ru/words/okno.mp3') },
   wolf: { ru: 'волк', asset: require('../../assets/audio/ru/words/volk.mp3') },
+  xylophone: { ru: 'ксилофон', asset: null },
+  yak: { ru: 'як', asset: null },
+  'yo-yo': { ru: 'йо-йо', asset: require('../../assets/audio/ru/words/yoyo.mp3') },
+  yogurt: { ru: 'йогурт', asset: require('../../assets/audio/ru/words/yogurt.mp3') },
   zebra: { ru: 'зебра', asset: require('../../assets/audio/ru/words/zebra.mp3') },
+  zoo: { ru: 'зоопарк', asset: null },
+  zucchini: { ru: 'кабачок', asset: null },
 };
 
 /**
@@ -87,38 +145,58 @@ export const RU_TRANSLATION_AUDIO: Record<string, RuTranslation> = {
 export const RU_TRANSLATION_DURATIONS_MS: Record<string, number> = {
   airplane: 900, // samolet.mp3 0.880
   apple: 900, // yabloko.mp3 0.880
+  ball: 650, // myach.mp3 0.640
   banana: 650, // banan.mp3 0.640
   bear: 600, // medved.mp3 0.560
   bed: 1150, // krovat.mp3 1.120
   bird: 650, // ptica.mp3 0.640
   bread: 750, // hleb.mp3 0.720
+  butterfly: 1000, // babochka.mp3 0.960
   cake: 800, // tort.mp3 0.800
-  carrot: 1000, // morkov.mp3 0.960
   car: 1050, // mashina.mp3 1.040
+  carrot: 1000, // morkov.mp3 0.960
   cat: 600, // kot.mp3 0.560
   chair: 1150, // stul.mp3 1.120
   cheese: 750, // syr.mp3 0.720
   cloud: 1000, // oblako.mp3 0.960
+  cow: 1000, // korova.mp3 0.960
   dog: 900, // sobaka.mp3 0.880
+  dolphin: 650, // delfin.mp3 0.640
   door: 500, // dver.mp3 0.480
   duck: 750, // utka.mp3 0.720
   elephant: 800, // slon.mp3 0.800
+  fish: 650, // ryba.mp3 0.640
+  flower: 1000, // cvetok.mp3 0.960
   forest: 650, // les.mp3 0.640
   fox: 750, // lisa.mp3 0.720
   frog: 1000, // lyagushka.mp3 0.960
+  gift: 900, // podarok.mp3 0.880
   giraffe: 800, // jiraf.mp3 0.789
   goat: 900, // koza.mp3 0.880
+  grapes: 750, // vinograd.mp3 0.720
+  hat: 800, // shapka.mp3 0.800
   hen: 900, // kurica.mp3 0.880
   house: 750, // dom.mp3 0.720
+  'ice-cream': 1150, // morojenoe.mp3 1.120
+  koala: 650, // koala.mp3 0.640
+  lemon: 650, // limon.mp3 0.640
+  lion: 1700, // lev.mp3 1.680
   milk: 1000, // moloko.mp3 0.960
   monkey: 1050, // obezyana.mp3 1.040
   moon: 750, // luna.mp3 0.720
   mouse: 750, // mysh.mp3 0.720
+  nose: 650, // nos.mp3 0.640
+  nut: 650, // oreh.mp3 0.640
+  octopus: 900, // osminog.mp3 0.880
+  orange: 1000, // apelsin.mp3 0.960
   owl: 1000, // sova.mp3 0.960
   panda: 650, // panda.mp3 0.640
+  penguin: 900, // pingvin.mp3 0.880
   phone: 750, // telefon.mp3 0.720
+  pig: 1000, // svinka.mp3 0.960
   pizza: 1000, // picca.mp3 0.960
   rainbow: 800, // raduga.mp3 0.800
+  rain: 500, // dojd.mp3 0.480
   rabbit: 750, // krolik.mp3 0.720
   river: 1400, // reka.mp3 1.360
   robot: 600, // robot.mp3 0.560
@@ -129,15 +207,23 @@ export const RU_TRANSLATION_DURATIONS_MS: Record<string, number> = {
   sun: 900, // solnce.mp3 0.880
   tiger: 650, // tiger.mp3 0.640
   train: 1000, // poezd.mp3 0.960
+  tree: 750, // derevo.mp3 0.720
+  turtle: 1000, // cherepaha.mp3 0.960
+  unicorn: 1050, // edinorog.mp3 1.040
+  umbrella: 600, // zontik.mp3 0.560
+  water: 1000, // voda.mp3 0.960
   watermelon: 1050, // arbuz.mp3 1.040
   window: 650, // okno.mp3 0.640
   wolf: 1000, // volk.mp3 0.960
+  'yo-yo': 750, // yoyo.mp3 0.720
+  yogurt: 650, // yogurt.mp3 0.640
   zebra: 750, // zebra.mp3 0.720
 };
 
-/** Ключ карты: английское слово — нижний регистр, без краевых пробелов. */
+/** Ключ карты: EN-слово — нижний регистр, пробелы → дефис
+ * (конвенция letterAudio: «Ice cream» → 'ice-cream', «X-ray» → 'x-ray'). */
 function normalizeEnKey(enWord: string): string {
-  return enWord.trim().toLowerCase();
+  return enWord.trim().toLowerCase().replace(/\s+/g, '-');
 }
 
 /** Перевод EN-слова (запись + текст) или null — слова нет в карте. */
@@ -146,8 +232,9 @@ export function getRuTranslation(enWord: string): RuTranslation | null {
 }
 
 /**
- * Длительность записи перевода в мс. Нет записи в карте — грубая TTS-оценка
- * (~130 мс/символ, минимум 700), нет слова в карте — 0 (перевода нет вовсе).
+ * Длительность записи перевода в мс. Нет записи (asset null) — грубая
+ * TTS-оценка (~130 мс/символ, минимум 700), нет слова в карте — 0
+ * (перевода нет вовсе).
  */
 export function getRuTranslationDuration(enWord: string): number {
   const key = normalizeEnKey(enWord);
