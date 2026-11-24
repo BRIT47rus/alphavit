@@ -61,6 +61,7 @@ const PAGES = [
   { file: 'poleznoe/multiki-i-rech-rebenka.html', dist: 'poleznoe/multiki-i-rech-rebenka/index.html', url: '/poleznoe/multiki-i-rech-rebenka/' },
   { file: 'poleznoe/chek-list-k-shkole.html', dist: 'poleznoe/chek-list-k-shkole/index.html', url: '/poleznoe/chek-list-k-shkole/' },
   { file: 'poleznoe/rebenok-ne-hochet-uchit-bukvy.html', dist: 'poleznoe/rebenok-ne-hochet-uchit-bukvy/index.html', url: '/poleznoe/rebenok-ne-hochet-uchit-bukvy/' },
+  { file: 'poleznoe/kak-nauchit-rebenka-chitat-po-anglijski.html', dist: 'poleznoe/kak-nauchit-rebenka-chitat-po-anglijski/index.html', url: '/poleznoe/kak-nauchit-rebenka-chitat-po-anglijski/' },
   /* Статьи «только для поиска»: в sitemap есть, ссылок с разделов/шапки/подвала нет.
      Не добавлять их в /poleznoe/ — иначе статья перестанет быть скрытой. */
   { file: 'poleznoe/slovesnye-igry-v-dorogu.html', dist: 'poleznoe/slovesnye-igry-v-dorogu/index.html', url: '/poleznoe/slovesnye-igry-v-dorogu/' },
@@ -438,6 +439,7 @@ const AD_PAGES = [
   '/poleznoe/multiki-i-rech-rebenka/',
   '/poleznoe/chek-list-k-shkole/',
   '/poleznoe/rebenok-ne-hochet-uchit-bukvy/',
+  '/poleznoe/kak-nauchit-rebenka-chitat-po-anglijski/',
   '/poleznoe/slovesnye-igry-v-dorogu/',
   '/poleznoe/podelki-iz-bumagi-dlya-detey-4-let/',
   ...SKAZKI_PAGES.map((p) => p.url),
