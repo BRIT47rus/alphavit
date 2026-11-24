@@ -28,6 +28,8 @@ export const APP_THEME = {
   // 2026-11-17): accentBlue #4D96FF на белом даёт 2.95:1. #1F6FD6 — 4.88:1
   // на белом (≥4.5 даже для мелкого текста), оттенок в семье accentBlue.
   accentBlueDark: '#1F6FD6',
+  // Голубоватая заливка активного языка в переключателе РУ/EN (шапка меню)
+  accentSky: '#9ED3F8',
   accentGreen: '#6BCB77',
   accentRed: '#FF6B6B',
   accentYellow: '#FFD93D',

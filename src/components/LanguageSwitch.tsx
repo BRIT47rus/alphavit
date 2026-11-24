@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   segmentActive: {
-    backgroundColor: APP_THEME.accentYellow,
+    backgroundColor: APP_THEME.accentSky,
   },
   text: {
     fontSize: 16,
