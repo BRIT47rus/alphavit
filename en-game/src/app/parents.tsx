@@ -251,7 +251,7 @@ export default function ParentsScreen() {
           onPress: async () => {
             await resetMosaicProgress();
             setMosaic(await loadMosaicProgress());
-            showKidAlert('Готово', 'Прогресс мозаики сброшен');
+            showKidAlert('Готово', 'Прогресс мозаики сброшен', undefined, ['progreszmeikisbroshen']);
           },
         },
       ],

@@ -252,9 +252,11 @@ export default function HomeScreen() {
   const reportMissingVoice = useCallback((kind: 'action', key: string) => {
     if (__DEV__) console.warn(`[menu] нет mp3: ${kind}/${key}`);
   }, []);
+  const menuVoiceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const speakMenuVoice = useCallback(
     (key: string) => {
-      schedule(() => {
+      menuVoiceTimerRef.current = schedule(() => {
+        menuVoiceTimerRef.current = null;
         void playActionSound(key).then((played) => {
           if (!played) reportMissingVoice('action', key);
         });
@@ -273,6 +275,11 @@ export default function HomeScreen() {
     if (pendingPushRef.current) {
       clearTimeout(pendingPushRef.current.timer);
       pendingPushRef.current = null;
+    }
+    // Голос названия категории, ещё не стартовавший (окно 80 мс), — тоже отменяем
+    if (menuVoiceTimerRef.current) {
+      clearTimeout(menuVoiceTimerRef.current);
+      menuVoiceTimerRef.current = null;
     }
     stopActionSound();
     gameExit.value = 0;

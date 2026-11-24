@@ -6,10 +6,11 @@ import Head from 'expo-router/head';
 import KidAlertHost from '../components/KidAlertHost';
 import OrientationHint from '../components/orientation/OrientationHint';
 import { useOrientationLock } from '../utils/orientation';
-import { initAudio } from '../utils/audioEngine';
+import { initAudio, stopAllSounds } from '../utils/audioEngine';
 import { initSpeechLifecycle } from '../utils/speech';
 import { markRouteChanged } from '../utils/firstGesture';
 import { loadSoundSettings } from '../utils/sounds';
+import { cancelVoiceSequence } from '../utils/voiceSequence';
 import { loadMusicSettings, startMusic, stopMusic } from '../utils/musicPlayer';
 import { MusicProvider } from '../contexts/MusicContext';
 import { initYandexSDK, markGameReady, setGameplayScreen } from '../utils/yandex';
@@ -224,6 +225,14 @@ export default function RootLayout() {
     setMetrikaRoute(pathname);
     setGameSeo(pathname);
     if (GAMEPLAY_ROUTES.has(route)) ymGameStart();
+    // Уход с маршрута: голос и SFX экрана гасим здесь, а не в каждом экране.
+    // Иначе фраза игры доигрывала бы в меню или в следующей игре (фантом).
+    // Cleanup отрабатывает ДО эффектов нового экрана — его первую фразу не режет.
+    // Фоновые лупы (музыка-подложка) не трогаем — stopAllSounds(true).
+    return () => {
+      cancelVoiceSequence();
+      stopAllSounds(true);
+    };
   }, [pathname]);
 
   // Гейт маршрута (блокирующая загрузка игры, 2026-11-09): вошли в игру —
