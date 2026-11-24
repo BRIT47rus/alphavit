@@ -50,6 +50,16 @@
 // ─────────────────────────────────────────────────────────
 
 export const ACTION_AUDIO: Record<string, number> = {
+  // Английские названия погоды и событий (en/events/, 2026-11-24) — ключ `event-…`
+  'event-sunny': require('../../assets/audio/en/events/sunny.mp3'),
+  'event-rain': require('../../assets/audio/en/events/rain.mp3'),
+  'event-snow': require('../../assets/audio/en/events/snow.mp3'),
+  'event-lightning': require('../../assets/audio/en/events/lightning.mp3'),
+  'event-winter': require('../../assets/audio/en/events/winter.mp3'),
+  'event-autumn': require('../../assets/audio/en/events/autumn.mp3'),
+  'event-night': require('../../assets/audio/en/events/night.mp3'),
+  'event-fog': require('../../assets/audio/en/events/fog.mp3'),
+  'event-rainbow': require('../../assets/audio/en/events/rainbow.mp3'),
   // ─── Названия меню (записи владельца по UX-волне 2026-11-09, ffprobe 2026-11-09):
   // 4 категории + названия игр для тапа по карточкам. Тап — playSfx('click')
   // и через 80 мс название. Нет записей: match3 («3 в ряд» → trivryad),
@@ -208,6 +218,15 @@ export function getActionAudio(key: string): number | null {
  * следующим звуком.
  */
 export const ACTION_DURATIONS_MS: Record<string, number> = {
+  'event-sunny': 750, // en/events/sunny.mp3 0.720
+  'event-rain': 900, // rain.mp3 0.880
+  'event-snow': 1000, // snow.mp3 0.960
+  'event-lightning': 1000, // lightning.mp3 0.960
+  'event-winter': 900, // winter.mp3 0.880
+  'event-autumn': 900, // autumn.mp3 0.880
+  'event-night': 750, // night.mp3 0.720
+  'event-fog': 900, // fog.mp3 0.880
+  'event-rainbow': 1050, // rainbow.mp3 1.040
   // Названия меню (волна UX 2026-11-09, ffprobe 2026-11-09)
   'alphavit': 1200, // 1.200
   'propuskaem slovo': 1300, // 1.280

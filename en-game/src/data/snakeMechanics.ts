@@ -293,21 +293,21 @@ export const WEATHER_LOOP_VOLUME: Record<SnakeWeatherKey, number> = {
 };
 
 /**
- * 2026-11-03 (D4): ГОЛОС погоды — не лупы, а записи из actions/ (тот же
- * движок, что фразы). Все шесть есть на диске, ключ = имя файла без .mp3:
- *   sunny → solnechno.mp3 («Солнечно!» — как introLabel, не «Солнце!»)
- *   rain  → dojd.mp3      snow → sneg.mp3     fog → tuman.mp3
- *   autumn→ osen.mp3      night→ noch.mp3
+ * 2026-11-03 (D4): ГОЛОС погоды — не лупы, а записи (тот же движок, что фразы
+ * через actionAudio). 2026-11-24: английские названия — ключи `event-…`
+ * (en/events/, карта ACTION_AUDIO):
+ *   sunny → event-sunny   rain → event-rain    snow → event-snow
+ *   fog → event-fog       autumn → event-autumn  night → event-night
  * ⚠️ Не путать с WEATHER_SOUND_FILES выше — там фоновые ЛУПЫ (weather_*.mp3),
  * это отдельный слой, он не трогается.
  */
 export const WEATHER_VOICE_KEY: Record<SnakeWeatherKey, string> = {
-  sunny: 'solnechno',
-  rain: 'dojd',
-  snow: 'sneg',
-  fog: 'tuman',
-  autumn: 'osen',
-  night: 'noch',
+  sunny: 'event-sunny',
+  rain: 'event-rain',
+  snow: 'event-snow',
+  fog: 'event-fog',
+  autumn: 'event-autumn',
+  night: 'event-night',
 };
 
 /** Этап 4: звук срабатывания кубика — свой у каждого вида */

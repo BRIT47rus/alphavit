@@ -84,15 +84,15 @@ const DOUBLE_MAGIC_CHANCE = 0.3;
  * см. docs/audio-new-assets.md). Ключа нет в карте — остаётся TTS-ярлык.
  */
 const WEATHER_VOICE: Record<string, string> = {
-  sun: 'solnce',
-  rain: 'dojd',
-  snow: 'sneg',
-  storm: 'molnii',
-  winter: 'zima',
-  autumn: 'osen',
-  night: 'noch',
-  fog: 'tuman',
-  rainbow: 'raduga',
+  sun: 'event-sunny',
+  rain: 'event-rain',
+  snow: 'event-snow',
+  storm: 'event-lightning',
+  winter: 'event-winter',
+  autumn: 'event-autumn',
+  night: 'event-night',
+  fog: 'event-fog',
+  rainbow: 'event-rainbow',
 };
 
 /**

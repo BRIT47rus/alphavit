@@ -33,6 +33,18 @@ export type RuTranslation = {
 };
 
 export const RU_TRANSLATION_AUDIO: Record<string, RuTranslation> = {
+  basketball: { ru: 'баскетбол', asset: require('../../assets/audio/ru/words/basketbol.mp3') },
+  cherry: { ru: 'вишня', asset: require('../../assets/audio/ru/words/vishnya.mp3') },
+  helicopter: { ru: 'вертолёт', asset: require('../../assets/audio/ru/words/vertolet.mp3') },
+  kiwi: { ru: 'киви', asset: require('../../assets/audio/ru/words/kivi.mp3') },
+  motorbike: { ru: 'мотоцикл', asset: require('../../assets/audio/ru/words/motocikl.mp3') },
+  paints: { ru: 'краски', asset: require('../../assets/audio/ru/words/kraski.mp3') },
+  peach: { ru: 'персик', asset: require('../../assets/audio/ru/words/persik.mp3') },
+  police: { ru: 'полиция', asset: require('../../assets/audio/ru/words/policiya.mp3') },
+  strawberry: { ru: 'клубника', asset: require('../../assets/audio/ru/words/klubnika.mp3') },
+  taxi: { ru: 'такси', asset: require('../../assets/audio/ru/words/taksi.mp3') },
+  teddy: { ru: 'мишка', asset: require('../../assets/audio/ru/words/mishka.mp3') },
+  tulip: { ru: 'тюльпан', asset: require('../../assets/audio/ru/words/tyulpan.mp3') },
   airplane: { ru: 'самолёт', asset: require('../../assets/audio/ru/words/samolet.mp3') },
   ant: { ru: 'муравей', asset: null },
   apple: { ru: 'яблоко', asset: require('../../assets/audio/ru/words/yabloko.mp3') },
@@ -162,6 +174,18 @@ export const RU_TRANSLATION_AUDIO: Record<string, RuTranslation> = {
  * азбуки; файлы те же). Нет слова — TTS-оценка на стороне вызывающего.
  */
 export const RU_TRANSLATION_DURATIONS_MS: Record<string, number> = {
+  basketball: 1000, // ru/words/basketbol.mp3 0.960
+  cherry: 800, // vishnya.mp3 0.800
+  helicopter: 1000, // vertolet.mp3 0.960
+  kiwi: 750, // kivi.mp3 0.720
+  motorbike: 1150, // motocikl.mp3 1.120
+  paints: 1000, // kraski.mp3 0.960
+  peach: 900, // persik.mp3 0.880
+  police: 900, // policiya.mp3 0.880
+  strawberry: 900, // klubnika.mp3 0.880
+  taxi: 750, // taksi.mp3 0.720
+  teddy: 800, // mishka.mp3 0.800
+  tulip: 900, // tyulpan.mp3 0.880
   airplane: 900, // samolet.mp3 0.880
   apple: 900, // yabloko.mp3 0.880
   ball: 650, // myach.mp3 0.640
