@@ -492,6 +492,11 @@ details[open]::details-content {
 }
 .btn-cta:hover { transform: translateY(-2px) scale(1.01); filter: none; background: var(--accent-orange-dark); }
 .btn-cta:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 3px; }
+/* Подпись под «Играть» (РУ / EN): в 1.5 раза меньше основного текста */
+.btn-cta { flex-wrap: wrap; justify-content: center; text-align: center; }
+.btn-cta__sub { flex-basis: 100%; font-size: 0.93rem; font-weight: 700; letter-spacing: 0; }
+.btn-cta--en { background: var(--accent-blue); }
+.btn-cta--en:hover { background: var(--accent-blue); }
 .cta-note {
   font-size: 0.92rem;
   color: var(--text-secondary);
