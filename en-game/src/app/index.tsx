@@ -1263,7 +1263,7 @@ export default function HomeScreen() {
                 краю шапки, единый gap (actionsGap). Порядок прежний:
                 [⭐ счётчик] [🎬 видео] [⚙️ родители] [🎵 музыка] — «Музыка»
                 крайней справа, как во всех шапках игр. */}
-            <View style={[styles.headerActions, { gap: actionsGap }]}>
+            <View style={[styles.headerActions, phoneRole && styles.headerActionsPhone, { gap: actionsGap }]}>
               {/* Переключатель языка РУ ↔ EN (главный экран и категории) */}
               <LanguageSwitch current="en" />
 
@@ -1719,6 +1719,13 @@ const styles = StyleSheet.create({
     // весь свободный остаток строки. gap задаётся инлайн (actionsGap —
     // телефонный компакт против планшетного).
     marginLeft: 'auto',
+  },
+  headerActionsPhone: {
+    // Телефон (Samsung S22 и т.п.): группа на всю ширину строки, чтобы
+    // переносы работали; при нехватке места кнопки уходят на вторую строку.
+    width: '100%',
+    justifyContent: 'space-between',
+    marginLeft: 0,
   },
   title: {
     fontWeight: 'bold',
