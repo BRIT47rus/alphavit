@@ -1032,10 +1032,21 @@ details[open]::details-content {
 @media (max-width: 479px) {
   .site-footer__slogan { display: none; }
 }
+.site-footer__body {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px 24px;
+}
+.site-footer__body .store-block { flex: 0 1 auto; }
+/* Ссылки справа от контактов; на узком экране переносятся внутри блока, а при нехватке
+   ширины весь блок уходит под контакты (flex-wrap у .site-footer__body). */
 .site-footer__nav {
   display: flex;
-  gap: 14px;
+  flex: 1 1 220px;
   flex-wrap: wrap;
+  gap: 8px 16px;
 }
 .site-footer__nav a { text-decoration: none; font-weight: 600; }
 .site-footer__copy {
