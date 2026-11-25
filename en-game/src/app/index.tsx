@@ -31,7 +31,9 @@ import { showRewardedAd } from '../utils/ads';
 import { showKidAlert } from '../utils/kidAlert';
 import { isGameUnlocked } from '../utils/premium';
 import { checkSubscription, useSubscriptionActive } from '../utils/subscription';
-import { playActionSound, stopActionSound } from '../utils/sounds';
+import { playActionSound, playSfx, stopActionSound } from '../utils/sounds';
+import { useMusic } from '../contexts/MusicContext';
+import { RU_GAME_URL } from '../config';
 import { getActionAudioDuration } from '../utils/actionAudio';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { hasAnyGesture, hasMenuGesture } from '../utils/firstGesture';
@@ -301,6 +303,7 @@ export default function HomeScreen() {
   // Телефон в портрете: кнопки шапки убраны в окно шестерни (HeaderSheet)
   const headerCompact = phoneRole && r.height > r.width;
   const [headerSheetOpen, setHeaderSheetOpen] = useState(false);
+  const { enabled: musicOn, setEnabled: setMusicOn } = useMusic();
 
   // На вебе — крупные элементы, на мобильных — как было.
   // Размеры кнопок уровня «игры» считаются не константами, а по измеренной
@@ -356,6 +359,8 @@ export default function HomeScreen() {
   const videoControlSize = r.isWeb ? Math.round(52 * webScale) : r.s(52);
 
   const parentControlSize = r.isWeb ? Math.round(40 * webScale) : r.s(40);
+  // Телефон в портрете: шестерня — абсолютно справа на уровне логотипа
+  const headerGearTop = Math.max(0, (headerEmojiSize * 1.6 - parentControlSize) / 2);
 
   const menuMaxWidth = r.isWeb
     ? Math.min(r.width - 60, 1300)
@@ -1203,7 +1208,7 @@ export default function HomeScreen() {
             {/* Левая часть шапки: логотип + название. flexShrink 0 — блок не
                 сжимается правой группой; при нехватке ширины переносится
                 flexWrap'ом целиком (не обрезается). */}
-            <View style={styles.headerLeft}>
+            <View style={[styles.headerLeft, headerCompact && { paddingRight: parentControlSize + SIZES.paddingSm }]}>
               {/* Логотип приложения (PNG-исходник — рисуется на градиенте).
                   Тап — на сайт Буквоша */}
               <TouchableOpacity
@@ -1267,7 +1272,13 @@ export default function HomeScreen() {
                 краю шапки, единый gap (actionsGap). Порядок прежний:
                 [⭐ счётчик] [🎬 видео] [⚙️ родители] [🎵 музыка] — «Музыка»
                 крайней справа, как во всех шапках игр. */}
-            <View style={[styles.headerActions, { gap: actionsGap }]}>
+            <View
+              style={[
+                styles.headerActions,
+                { gap: actionsGap },
+                headerCompact && { position: 'absolute', right: 0, top: headerGearTop, marginLeft: 0 },
+              ]}
+            >
               {/* Переключатель языка РУ ↔ EN (главный экран и категории) */}
               {!headerCompact && <LanguageSwitch current="en" />}
 
@@ -1607,13 +1618,42 @@ export default function HomeScreen() {
 
         {/* ─── Баннер внизу (только на вебе) ───────────── */}
         {headerCompact && (
-          <HeaderSheet visible={headerSheetOpen} title="Настройки" onClose={() => setHeaderSheetOpen(false)}>
-            <SheetRow icon={<MusicButton size={44} />} label="Музыка" />
+          <HeaderSheet
+            visible={headerSheetOpen}
+            title="Настройки"
+            onClose={() => setHeaderSheetOpen(false)}
+            footer={
+              <Text style={{ fontSize: 20, fontWeight: 'bold', color: APP_THEME.textPrimary }}>
+                ⭐ Звёзды: {stars}
+              </Text>
+            }
+          >
             <SheetRow
-              icon={<Text style={{ fontSize: 28 }}>⭐</Text>}
-              label={`Звёзды: ${stars}`}
+              icon={
+                musicOn ? (
+                  UI_ICONS_AVAILABLE.musicOn ? (
+                    <Image source={UI_ICONS.musicOn} style={{ width: 44, height: 44 }} contentFit="contain" accessibilityIgnoresInvertColors />
+                  ) : (
+                    <Text style={{ fontSize: 28 }}>🎵</Text>
+                  )
+                ) : UI_ICONS_AVAILABLE.musicOff ? (
+                  <Image source={UI_ICONS.musicOff} style={{ width: 44, height: 44 }} contentFit="contain" accessibilityIgnoresInvertColors />
+                ) : (
+                  <Text style={{ fontSize: 28 }}>🔇</Text>
+                )
+              }
+              label={musicOn ? 'Музыка: включена' : 'Музыка: выключена'}
+              onPress={() => {
+                playSfx('click');
+                setMusicOn(!musicOn);
+              }}
             />
-            <SheetRow icon={<Text style={{ fontSize: 28 }}>🌐</Text>} label="Язык" right={<LanguageSwitch current="en" />} />
+            <SheetRow
+              icon={<Text style={{ fontSize: 28 }}>🔤</Text>}
+              label="Версия алфавита"
+              right={<LanguageSwitch current="en" />}
+              onPress={() => Linking.openURL(RU_GAME_URL)}
+            />
             {!subscriptionActive && (
               <SheetRow
                 icon={
