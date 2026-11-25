@@ -1255,7 +1255,7 @@ export default function HomeScreen() {
                 краю шапки, единый gap (actionsGap). Порядок прежний:
                 [⭐ счётчик] [🎬 видео] [⚙️ родители] [🎵 музыка] — «Музыка»
                 крайней справа, как во всех шапках игр. */}
-            <View style={[styles.headerActions, { gap: actionsGap }]}>
+            <View style={[styles.headerActions, phoneRole && styles.headerActionsPhone, { gap: actionsGap }]}>
               {/* Бейдж звёзд — с bounce-анимацией при изменении.
                   Прозрачный фон: это информация, а не кнопка (1.4);
                   minHeight 44 — строка группы по детской высоте тапа */}
@@ -1708,6 +1708,13 @@ const styles = StyleSheet.create({
     // весь свободный остаток строки. gap задаётся инлайн (actionsGap —
     // телефонный компакт против планшетного).
     marginLeft: 'auto',
+  },
+  headerActionsPhone: {
+    // Телефон (Samsung S22 и т.п.): группа на всю ширину строки, чтобы
+    // переносы работали; при нехватке места кнопки уходят на вторую строку.
+    width: '100%',
+    justifyContent: 'space-between',
+    marginLeft: 0,
   },
   title: {
     fontWeight: 'bold',
