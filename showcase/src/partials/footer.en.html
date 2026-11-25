@@ -14,6 +14,7 @@
         Telegram: <a href="https://t.me/brit47" rel="noopener">@brit47</a><br>
         <a class="contact-vk" href="https://vk.ru/bukwosha" target="_blank" rel="noopener"><img class="contact-vk__icon" src="/img/icons/vk.png" width="22" height="22" alt="">VK group</a>
       </p>
+      <button class="footer-feedback" type="button" data-feedback-open>✉️ Feedback</button>
     </div>
     <nav class="site-footer__nav" aria-label="Footer navigation">
       <a href="/subscription/">Subscription</a>
@@ -24,3 +25,33 @@
     <p class="site-footer__copy">© 2024–2026 Bukwosha (AlphabetKids). Educational games for children.</p>
   </div>
 </footer>
+
+<!-- Feedback modal on every page with a footer, opened by the button above.
+     Submit is a fetch to /feedback/feedback.php (logic in js/feedback.js). -->
+<div class="feedback" data-feedback hidden>
+  <div class="feedback__overlay" data-feedback-close></div>
+  <div class="feedback__dialog" role="dialog" aria-modal="true" aria-labelledby="feedback-title-en">
+    <button class="modal__close" type="button" data-feedback-close aria-label="Close the feedback form">✕</button>
+    <h2 class="feedback__title" id="feedback-title-en">Feedback</h2>
+    <p class="feedback__intro">
+      Have a suggestion, found a bug or something else — describe what happened.
+      We will reply to the e-mail you provide.
+    </p>
+    <form class="feedback__form" data-feedback-form action="/feedback/feedback.php" method="post" enctype="multipart/form-data">
+      <label for="feedback-email-en">Your e-mail <span aria-hidden="true">*</span></label>
+      <input id="feedback-email-en" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com">
+      <label for="feedback-message-en">Message <span aria-hidden="true">*</span></label>
+      <textarea id="feedback-message-en" name="message" rows="5" maxlength="4000" required placeholder="Describe what happened or what could be improved"></textarea>
+      <label for="feedback-image-en">Image (optional)</label>
+      <input id="feedback-image-en" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+      <p class="feedback__hint">Screenshot or photo up to 5 MB: jpg, png, webp or gif.</p>
+      <p class="feedback__hp" aria-hidden="true">
+        <label for="feedback-website-en">Do not fill in this field</label>
+        <input id="feedback-website-en" name="website" type="text" tabindex="-1" autocomplete="off">
+      </p>
+      <button class="btn" type="submit" data-feedback-send>Send</button>
+      <p class="form-status" data-feedback-status role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</div>
+<script src="/js/feedback.js" defer></script>

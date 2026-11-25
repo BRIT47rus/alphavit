@@ -36,6 +36,7 @@ showcase/
 ├── scripts/build.mjs         # сборка + robots/sitemap + SEO-чек + краулер ссылок + проверки
 ├── scripts/serve.mjs         # локальный предпросмотр (http://localhost:4321/)
 ├── backend/payment/          # PHP-бэкенд оплаты ЮKassa (НЕ в dist: заливается на хостинг в /payment/)
+├── backend/feedback/         # PHP-бэкенд обратной связи (НЕ в dist: заливается на хостинг в /feedback/)
 ├── lighthouse/               # слим-отчёты Lighthouse (hub.json, bukvosha.json, subscription.json)
 ├── dist/                     # собранный сайт (результат npm run build)
 ├── VERIFICATION.md           # отчёт по проверкам ТЗ
@@ -65,6 +66,7 @@ Node ≥ 18.
 | Ссылка на игру в Яндекс Играх | `src/config.mjs` → `GAME_URL` (пусто → «Играть» ведёт на noindex-заглушку `/play/bukvosha/`) |
 | Цена подписки | `src/config.mjs` → `SUBSCRIPTION_PRICE` (пусто → «Цена скоро») |
 | Оплата подписки | `src/config.mjs` → `PAYMENT_CREATE_URL`, `PAYMENT_CHECK_URL` (относительные пути на том же домене). Бэкенд и настройка — `backend/payment/`, см. `docs/yookassa-backend-2026-11-18.md` |
+| Обратная связь | Кнопка и модалка — `src/partials/footer.html`/`footer.en.html`, логика — `src/scripts/feedback.js`; адреса получателя/отправителя — константы в `backend/feedback/feedback.php` |
 | Контакты, Telegram | `src/config.mjs` → `CONTACT_EMAIL`, `CONTACT_TELEGRAM` (пустые) |
 | Ссылки RuStore / VK Play | `src/partials/footer.html` — заменить `<button disabled>` на `<a href target="_blank" rel="noopener">` |
 | Скриншоты игры | `src/assets/screens/bukvosha/01–05.webp` (1200×750) + `alt` в `pages/index.html`, `pages/bukvosha.html` |
@@ -87,6 +89,17 @@ Node ≥ 18.
 `config.php` с ключами — только на сервере, не в git), `lib.php`, `create.php`, `webhook.php`,
 `check.php`, `.htaccess`. Деплой на хостинг: содержимое папки → `/payment/` рядом с `dist/`.
 Вебхук не доверяет телу: статус и сумму перепроверяет через `GET /v3/payments/{id}`.
+
+### Бэкенд обратной связи (`backend/feedback/`)
+
+Один самодостаточный `feedback.php` — без `config.php` (секретов нет: `mail()` шлёт MTA
+хостинга; при смене почты править константы `MAIL_FROM`/`MAIL_TO` в шапке файла).
+Форма в подвале отправляет fetch с `FormData` (e-mail*, сообщение* ≤ 4000 символов,
+картинка ≤ 5 МБ — jpg/png/webp/gif по реальному MIME, honeypot-поле для ботов).
+Ответ — JSON (`{ok:true}` / `{error:...}`); письмо уходит владельцу
+(`bukwosha@mail.ru`), Reply-To = автор формы, картинка — вложением.
+Спам-защита: honeypot (заполнен → тихий ok без письма) + лимит 5 писем/час с одного IP.
+Деплой: содержимое папки → `/feedback/` на хостинге (шаг в `deploy-showcase.yml`).
 
 ## Деплой
 

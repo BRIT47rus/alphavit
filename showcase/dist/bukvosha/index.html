@@ -96,7 +96,7 @@
 <a class="skip-link" href="#main">Перейти к содержимому</a>
 <header class="site-header">
   <div class="site-header__inner">
-    <a class="site-header__brand" href="/" aria-label="Буквоша — на главную">
+    <a class="site-header__brand" href="/" aria-label="Буквоша — От буквы к слову — играя! Перейти на главную">
       <img class="site-header__logo" src="/img/logo-360.webp" width="52" height="52" alt="">
       <span class="site-header__name"><span class="logo-word"><span class="logo-letter" style="color: var(--letter-б)">Б</span><span class="logo-letter" style="color: var(--letter-у)">у</span><span class="logo-letter" style="color: var(--letter-к)">к</span><span class="logo-letter" style="color: var(--letter-в)">в</span><span class="logo-letter" style="color: var(--letter-о)">о</span><span class="logo-letter" style="color: var(--letter-ш)">ш</span><span class="logo-letter" style="color: var(--letter-а)">а</span></span>
         <span class="site-header__slogan">От буквы к слову — играя!</span>
@@ -141,18 +141,25 @@
       <h1>Буквоша — игра-азбука для детей 2–7 лет</h1>
 
       <p class="lead">
-        «Буквоша» — игра-азбука, в которой ребёнок учит буквы, складывает слоги
-        и читает первые слова. Внутри 15 мини-игр: от знакомства с алфавитом
-        и весёлых шариков до сборки слов и целых предложений. Каждое задание
-        озвучено по-русски, поэтому играть может даже двухлетка, который ещё
-        не знает букв. Базовые игры бесплатны, запускаются прямо в браузере —
-        на телефоне, планшете и компьютере, без скачивания и регистрации.
+        Коллекция добрых развивающих игр для детей 2–7 лет: русский алфавит,
+        слоги и слова, а также первый английский. Без скачивания и регистрации,
+        с русской озвучкой заданий.
+      </p>
+      <p>
+        Русская «Буквоша» — 15 мини-игр: от знакомства с буквами и весёлых шариков
+        до сборки слов и целых предложений. Английская «Буквоша EN» знакомит
+        с буквами A–Z, звуками (Phonics) и первыми словами. Задания в обеих версиях
+        озвучены по-русски, поэтому играть может даже двухлетка, который ещё
+        не знает букв.
       </p>
 
       <div class="cta-wrap">
         <!-- href меняется сборкой: GAME_URL задан → внешняя ссылка игры,
              пусто → внутренний noindex-плеер /play/bukvosha/ -->
-        <a class="btn btn-cta" href="https://game.bukwosha.ru/" target="_blank" rel="noopener" data-game-link>▶ Играть</a>
+        <div class="cta-row">
+          <a class="btn btn-cta" href="https://game.bukwosha.ru/" target="_blank" rel="noopener" data-game-link>▶ Играть<span class="btn-cta__sub">в русский алфавит (РУ)</span></a>
+          <a class="btn btn-cta btn-cta--en" href="https://game.bukwosha.ru/en/" target="_blank" rel="noopener">▶ Играть<span class="btn-cta__sub">в английский алфавит (EN)</span></a>
+        </div>
         <p class="cta-note">Бесплатно в браузере. Без регистрации. Реклама — можно отключить подпиской.</p>
         <p class="cta-secondary">
           <a class="btn btn--outline" href="/subscription/">Подписка — без рекламы и все игры</a>
@@ -172,10 +179,14 @@
             <img src="/img/screens/bukvosha/02-mosaic.webp" alt="Мини-игра «Мозаика»: ребёнок перетаскивает кусочки на место" width="1200" height="750" loading="lazy">
             <img src="/img/screens/bukvosha/03-match3.webp" alt="Мини-игра «3 в ряд»: собираем три одинаковые игрушки" width="1200" height="750" loading="lazy">
             <img src="/img/screens/bukvosha/04-zaitsev.webp" alt="Мини-игра «Кубики Зайцева»: собираем слово из складов под картинкой" width="1200" height="750" loading="lazy">
+            <img src="/img/screens/bukvosha-en/01-alphabet.webp" alt="Буквоша EN, мини-игра «Алфавит»: карточки английских букв A–Z разных цветов" width="1200" height="750" loading="lazy">
+            <img src="/img/screens/bukvosha-en/02-find-letter.webp" alt="Буквоша EN, мини-игра «Найди букву»: ребёнку называют английскую букву, он выбирает её среди карточек" width="1200" height="750" loading="lazy">
+            <img src="/img/screens/bukvosha-en/03-bubbles.webp" alt="Буквоша EN, мини-игра «Шарики»: ловим шарики с английскими буквами" width="1200" height="750" loading="lazy">
+            <img src="/img/screens/bukvosha-en/04-mosaic.webp" alt="Буквоша EN, мини-игра «Мозаика»: собираем картинку из кусочков" width="1200" height="750" loading="lazy">
           </div>
           <button class="slider__btn slider__btn--prev" type="button" aria-label="Предыдущий скриншот">‹</button>
           <button class="slider__btn slider__btn--next" type="button" aria-label="Следующий скриншот">›</button>
-          <div class="slider__dots" aria-hidden="true"><span class="is-active"></span><span></span><span></span><span></span></div>
+          <div class="slider__dots" aria-hidden="true"><span class="is-active"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
         </section>
       </section>
 
@@ -191,7 +202,7 @@
           <div class="disclosure__body">
             <p>Управление самое простое — под маленького ребёнка:</p>
             <ol class="steps">
-              <li>Нажмите кнопку «Играть» — откроется игра в новом окне.</li>
+              <li>Нажмите «Играть на русском» или «Играть на английском» — откроется нужная версия игры.</li>
               <li>Выберите игру на главном экране: «Алфавит», «Собери слово», «Шарики»…</li>
               <li>Слушайте задание — оно произносится голосом на русском языке.</li>
               <li>Нажимайте на нужную букву или перетаскивайте карточки пальцем или мышью.</li>
@@ -388,6 +399,7 @@
         Telegram: <a href="https://t.me/brit47" rel="noopener">@brit47</a><br>
         <a class="contact-vk" href="https://vk.ru/bukwosha" target="_blank" rel="noopener"><img class="contact-vk__icon" src="/img/icons/vk.png" width="22" height="22" alt="">Группа ВКонтакте</a>
       </p>
+      <button class="footer-feedback" type="button" data-feedback-open>✉️ Обратная связь</button>
     </div>
     <nav class="site-footer__nav" aria-label="Навигация в подвале">
       <a href="/subscription/">Подписка</a>
@@ -398,6 +410,36 @@
     <p class="site-footer__copy">© 2024–2026 Буквоша (AlphabetKids). Детские обучающие игры.</p>
   </div>
 </footer>
+
+<!-- Обратная связь: модалка на всех страницах с подвалом, открывается кнопкой выше.
+     Отправка — fetch на /feedback/feedback.php (логика в js/feedback.js). -->
+<div class="feedback" data-feedback hidden>
+  <div class="feedback__overlay" data-feedback-close></div>
+  <div class="feedback__dialog" role="dialog" aria-modal="true" aria-labelledby="feedback-title">
+    <button class="modal__close" type="button" data-feedback-close aria-label="Закрыть форму обратной связи">✕</button>
+    <h2 class="feedback__title" id="feedback-title">Обратная связь</h2>
+    <p class="feedback__intro">
+      Есть предложение по улучшению, нашли ошибку или что-то ещё не так —
+      опишите ситуацию. Ответим на указанную почту.
+    </p>
+    <form class="feedback__form" data-feedback-form action="/feedback/feedback.php" method="post" enctype="multipart/form-data">
+      <label for="feedback-email">Ваш e-mail <span aria-hidden="true">*</span></label>
+      <input id="feedback-email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com">
+      <label for="feedback-message">Сообщение <span aria-hidden="true">*</span></label>
+      <textarea id="feedback-message" name="message" rows="5" maxlength="4000" required placeholder="Опишите, что случилось или что можно улучшить"></textarea>
+      <label for="feedback-image">Картинка (не обязательно)</label>
+      <input id="feedback-image" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+      <p class="feedback__hint">Скриншот или фото до 5 МБ: jpg, png, webp или gif.</p>
+      <p class="feedback__hp" aria-hidden="true">
+        <label for="feedback-website">Не заполняйте это поле</label>
+        <input id="feedback-website" name="website" type="text" tabindex="-1" autocomplete="off">
+      </p>
+      <button class="btn" type="submit" data-feedback-send>Отправить</button>
+      <p class="form-status" data-feedback-status role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</div>
+<script src="/js/feedback.js" defer></script>
 
 
   <script src="/js/main.js" defer></script>
