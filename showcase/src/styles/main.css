@@ -881,6 +881,33 @@ details[open]::details-content {
 .poem-item + .poem-item { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--bg-section-alt); }
 .poem-item h3 { margin: 0 0 6px; font-size: 1.1rem; color: var(--accent-blue-dark); }
 .poem { margin: 0; white-space: pre-line; line-height: 1.6; color: var(--text-primary); }
+
+/* ─── Стихи/загадки: аккордеон букв + вкладки «Стих» / «Загадка» ─── */
+/* Без JS вкладки скрыты (обе панели видны), кнопка ответа скрыта (ответ виден). */
+html:not(.js) .letter-tabs { display: none; }
+html:not(.js) .riddle-reveal { display: none; }
+.letter-item { border: 2px solid var(--accent-blue-dark); border-radius: var(--radius-md); background: var(--bg-card); box-shadow: var(--shadow-sm); }
+.letter-item + .letter-item { margin-top: 10px; }
+.letter-item[open] { box-shadow: var(--shadow-md); }
+.letter-item__head { display: flex; align-items: center; gap: 12px; padding: 10px 14px; cursor: pointer; min-height: 44px; list-style: none; }
+.letter-item__head::-webkit-details-marker { display: none; }
+.letter-item__letter { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-md); background: var(--bg-section-alt); color: var(--accent-blue-dark); font-size: 1.6rem; font-weight: 700; line-height: 1; }
+.letter-item__label { font-weight: 700; color: var(--text-primary); }
+.letter-item__hint { display: block; font-weight: 400; font-size: 0.9rem; color: var(--text-secondary); }
+.letter-item__chev { margin-left: auto; color: var(--accent-blue-dark); font-size: 1.2rem; line-height: 1; }
+.letter-item__body { padding: 12px 14px 14px; border-top: 1px solid var(--bg-section-alt); }
+.letter-tabs { display: inline-flex; gap: 8px; margin-bottom: 12px; }
+.letter-tab { min-height: 44px; padding: 0 20px; border: 2px solid var(--accent-blue-dark); border-radius: var(--radius-round); background: var(--bg-card); color: var(--accent-blue-dark); font-family: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; }
+.letter-tab.is-active { background: var(--accent-blue); border-color: var(--accent-blue); color: #ffffff; }
+.letter-tab:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 3px; }
+.letter-panel.is-hidden { display: none; }
+.letter-panel h3 { margin: 0 0 6px; font-size: 1.1rem; color: var(--accent-blue-dark); }
+.letter-panel h3 + .poem { margin-bottom: 14px; }
+.riddle-answer { margin: 10px 0 0; font-weight: 700; color: var(--text-primary); }
+.riddle-answer__text { color: var(--accent-green-dark); }
+.riddle-answer__text.is-hidden { display: none; }
+.riddle-reveal { min-height: 44px; padding: 0 16px; margin-left: 10px; border: 2px solid var(--accent-green-dark); border-radius: var(--radius-round); background: var(--bg-card); color: var(--accent-green-dark); font-family: inherit; font-weight: 700; cursor: pointer; }
+.riddle-reveal:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 3px; }
 .modal__actions {
   display: flex;
   flex-direction: column;
