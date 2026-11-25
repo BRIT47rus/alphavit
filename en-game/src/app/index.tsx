@@ -359,8 +359,6 @@ export default function HomeScreen() {
   const videoControlSize = r.isWeb ? Math.round(52 * webScale) : r.s(52);
 
   const parentControlSize = r.isWeb ? Math.round(40 * webScale) : r.s(40);
-  // Телефон в портрете: шестерня — абсолютно справа на уровне логотипа
-  const headerGearTop = Math.max(0, (headerEmojiSize * 1.6 - parentControlSize) / 2);
 
   const menuMaxWidth = r.isWeb
     ? Math.min(r.width - 60, 1300)
@@ -1194,7 +1192,8 @@ export default function HomeScreen() {
               styles.header,
               {
                 marginBottom: headerMarginBottom,
-                flexWrap: 'wrap',
+                // Портрет-телефон: логотип и шестерёнка — в одну строку, без переноса
+                flexWrap: headerCompact ? 'nowrap' : 'wrap',
               },
               // Резерв под BackButton: на телефонах/планшетах (< 1024) шапка
               // всегда несёт слева место под absolute-кнопку «Назад», которая
@@ -1208,7 +1207,7 @@ export default function HomeScreen() {
             {/* Левая часть шапки: логотип + название. flexShrink 0 — блок не
                 сжимается правой группой; при нехватке ширины переносится
                 flexWrap'ом целиком (не обрезается). */}
-            <View style={[styles.headerLeft, headerCompact && { paddingRight: parentControlSize + SIZES.paddingSm }]}>
+            <View style={[styles.headerLeft, headerCompact && { flex: 1, flexShrink: 1, minWidth: 0 }]}>
               {/* Логотип приложения (PNG-исходник — рисуется на градиенте).
                   Тап — на сайт Буквоша */}
               <TouchableOpacity
@@ -1273,11 +1272,7 @@ export default function HomeScreen() {
                 [⭐ счётчик] [🎬 видео] [⚙️ родители] [🎵 музыка] — «Музыка»
                 крайней справа, как во всех шапках игр. */}
             <View
-              style={[
-                styles.headerActions,
-                { gap: actionsGap },
-                headerCompact && { position: 'absolute', right: 0, top: headerGearTop, marginLeft: 0 },
-              ]}
+              style={[styles.headerActions, { gap: actionsGap }]}
             >
               {/* Переключатель языка РУ ↔ EN (главный экран и категории) */}
               {!headerCompact && <LanguageSwitch current="en" />}
