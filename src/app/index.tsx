@@ -1298,7 +1298,10 @@ export default function HomeScreen() {
                 onPress={() => Linking.openURL(BUKVOSHA_SITE_URL)}
                 activeOpacity={0.7}
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' }}
+                style={[
+                  { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' },
+                  headerCompact && { display: 'none' },
+                ]}
                 accessibilityRole="link"
                 accessibilityLabel="Сайт Буквоша"
               >
