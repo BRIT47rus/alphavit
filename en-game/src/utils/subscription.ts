@@ -6,10 +6,10 @@ import { reportError } from './errors';
 /**
  * Подписка «Буквоша+». Оформляется на сайте (оплата ЮKassa), в игре только
  * проверяется: по коду/e-mail через check.php или по локальному кэшу.
- * Активна — реклама отключена, premium-игры открыты (см. index.tsx, AdBanner, ads.ts).
+ * Активна - реклама отключена, premium-игры открыты (см. index.tsx, AdBanner, ads.ts).
  *
  * Кэш в AsyncStorage: `@alphabet_subscription_active` ('1'|'0'),
- * `@alphabet_subscription_expires_at` (ms; 0 — срок не получен, доступа нет),
+ * `@alphabet_subscription_expires_at` (ms; 0 - срок не получен, доступа нет),
  * `@alphabet_subscription_code`, `@alphabet_subscription_email`.
  */
 
@@ -18,7 +18,7 @@ const EXPIRES_KEY = '@alphabet_subscription_expires_at';
 const CODE_KEY = '@alphabet_subscription_code';
 const EMAIL_KEY = '@alphabet_subscription_email';
 
-/** Игра не ждёт сеть дольше — иначе меню стоит на старте. */
+/** Игра не ждёт сеть дольше - иначе меню стоит на старте. */
 export const CHECK_TIMEOUT_MS = 5_000;
 /** Сетевая проверка не чаще раза в 5 минут (фокус меню, возвраты из фона). */
 export const CHECK_THROTTLE_MS = 5 * 60_000;
@@ -56,7 +56,7 @@ export function subscribeSubscription(cb: () => void): () => void {
   };
 }
 
-/** Подписка активна — перерисовывает экран при смене статуса. */
+/** Подписка активна - перерисовывает экран при смене статуса. */
 export function useSubscriptionActive(): boolean {
   return useSyncExternalStore(subscribeSubscription, isSubscriptionActive, isSubscriptionActive);
 }
@@ -65,7 +65,7 @@ function hasCredentials(cache: Cache): boolean {
   return Boolean(cache.code || cache.email);
 }
 
-/** Подписка действует только до срока из check.php. Без срока (0) доступа нет — не «навсегда». */
+/** Подписка действует только до срока из check.php. Без срока (0) доступа нет - не «навсегда». */
 function isStillValid(flag: boolean, expiresAt: number): boolean {
   return flag && expiresAt > 0 && Date.now() < expiresAt;
 }
@@ -99,7 +99,7 @@ export async function loadSubscriptionCache(): Promise<void> {
 }
 
 async function askServer(body: { code: string } | { email: string }): Promise<ServerAnswer> {
-  // Адрес не задан (заглушка до развёртывания бэкенда) — сети нет, верим кэшу.
+  // Адрес не задан (заглушка до развёртывания бэкенда) - сети нет, верим кэшу.
   if (!SUBSCRIPTION_CHECK_URL) return { kind: 'error' };
 
   const controller = new AbortController();
@@ -164,7 +164,7 @@ async function runCheck(): Promise<boolean> {
   setActive(cachedActive);
 
   const answer = await askServer(body);
-  // Сеть упала или сервер ошибся — верим кэшу, флаг не сбрасываем
+  // Сеть упала или сервер ошибся - верим кэшу, флаг не сбрасываем
   if (answer.kind === 'error') return cachedActive;
 
   await saveAnswer(answer);

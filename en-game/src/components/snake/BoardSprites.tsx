@@ -19,9 +19,9 @@ import { useCenteredStyle } from './chaserStyle';
 import EventCubePulse from './EventCubePulse';
 
 /**
- * 1.4: покачивание кота — «дыхание» scale; при шаге — лёгкий боб.
- * 3.3: когда кот в 2 клетках — красная пульсирующая обводка (при
- * reduceMotion — статичная, без пульса).
+ * 1.4: покачивание кота - «дыхание» scale; при шаге - лёгкий боб.
+ * 3.3: когда кот в 2 клетках - красная пульсирующая обводка (при
+ * reduceMotion - статичная, без пульса).
  */
 export function CatSprite({
   x,
@@ -56,7 +56,7 @@ export function CatSprite({
     );
   }, [bob, cell, reduceMotion]);
 
-  // 3.3: пульс обводки — только если кот рядом и движение не уменьшено
+  // 3.3: пульс обводки - только если кот рядом и движение не уменьшено
   useEffect(() => {
     if (!alarm) {
       ringPulse.value = 0.8;
@@ -127,9 +127,9 @@ export function CatSprite({
 }
 
 /**
- * Волна v3 (E): змейка-подруга 🐍 — полупрозрачная (0.7, чтобы не путать
- * с игроком), хвост из 2 кружков, при переноске — буква над головой.
- * reduceMotion — статичные позиции (шаги и так мгновенные).
+ * Волна v3 (E): змейка-подруга 🐍 - полупрозрачная (0.7, чтобы не путать
+ * с игроком), хвост из 2 кружков, при переноске - буква над головой.
+ * reduceMotion - статичные позиции (шаги и так мгновенные).
  */
 export function FriendSnakeSprite({
   x,
@@ -141,9 +141,9 @@ export function FriendSnakeSprite({
   /** Центр головы подруги в пикселях (плавно) */
   x: SharedValue<number>;
   y: SharedValue<number>;
-  /** Хвост — последние центры головы, от головы назад (≤ FRIEND_TRAIL_LEN) */
+  /** Хвост - последние центры головы, от головы назад (≤ FRIEND_TRAIL_LEN) */
   trail: PixelPoint[];
-  /** Буква, которую подруга несёт игроку (null — не несёт) */
+  /** Буква, которую подруга несёт игроку (null - не несёт) */
   carrying: string | null;
   cell: number;
   /** Движение уже учитывает reduceMotion на стороне движка (шаг без tween) */
@@ -158,7 +158,7 @@ export function FriendSnakeSprite({
       }
       style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}
     >
-      {/* Хвост — зелёные кружки (не эмодзи, чтобы не путать с игроком) */}
+      {/* Хвост - зелёные кружки (не эмодзи, чтобы не путать с игроком) */}
       {trail.map((t, i) => {
         const d = cell * (0.64 - i * 0.08);
         return (
@@ -211,7 +211,7 @@ export function FriendSnakeSprite({
   );
 }
 
-/** 2.2: одна лужица; «живая» — потрескивается-покачивается на месте */
+/** 2.2: одна лужица; «живая» - потрескивается-покачивается на месте */
 export function ObstacleSprite({ o, cell, reduceMotion }: { o: Obstacle; cell: number; reduceMotion: boolean }) {
   const bob = useSharedValue(0);
 
@@ -254,9 +254,9 @@ export function ObstacleSprite({ o, cell, reduceMotion }: { o: Obstacle; cell: n
 }
 
 /**
- * Этап 2 (2.5): событийный кубик на холсте. Вид по типу: молния ⚡ — синий
- * РОМБ (rotate 45°, accentBlue), ⭐/🎈 — квадраты-«подарки» (gold/orange).
- * Прогресс тапов — КРУГОВОЕ кольцо: SVG-окружность с strokeDasharray,
+ * Этап 2 (2.5): событийный кубик на холсте. Вид по типу: молния ⚡ - синий
+ * РОМБ (rotate 45°, accentBlue), ⭐/🎈 - квадраты-«подарки» (gold/orange).
+ * Прогресс тапов - КРУГОВОЕ кольцо: SVG-окружность с strokeDasharray,
  * strokeDashoffset анимируется Reanimated (по числу тапов).
  */
 const CubeRing = Animated.createAnimatedComponent(Circle);
@@ -303,14 +303,14 @@ export function EventCubeSprite({
         zIndex: 60,
       }}
     >
-      {/* Круговое кольцо прогресса (2.5) — вокруг кубика, отсчёт с «12 часов» */}
+      {/* Круговое кольцо прогресса (2.5) - вокруг кубика, отсчёт с «12 часов» */}
       <Svg
         pointerEvents="none"
         width={cell}
         height={cell}
         style={{ position: 'absolute', left: 0, top: 0 }}
       >
-        {/* Серая подложка-дорожка (видна и ночью — textSoft) */}
+        {/* Серая подложка-дорожка (видна и ночью - textSoft) */}
         <Circle
           cx={half}
           cy={half}
@@ -322,7 +322,7 @@ export function EventCubeSprite({
           strokeLinecap="round"
           transform={`rotate(-90 ${half} ${half})`}
         />
-        {/* Заполненная часть — по числу тапов, пружинит с 30 % overshoot */}
+        {/* Заполненная часть - по числу тапов, пружинит с 30 % overshoot */}
         <CubeRing
           cx={half}
           cy={half}

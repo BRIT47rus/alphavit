@@ -8,14 +8,14 @@ import { trackStorageError } from './analytics';
  *
  * Зачем: весь прогресс ребёнка лежит в AsyncStorage, то есть в браузере. При
  * смене устройства или очистке кэша он терялся бы навсегда. Платформа даёт
- * облако на игрока (200 КБ, ≤100 запросов за 5 минут) — его и используем.
+ * облако на игрока (200 КБ, ≤100 запросов за 5 минут) - его и используем.
  *
  * Как устроено:
- *  • Снимок — один ключ `alphabet_progress` в данных игрока:
+ *  • Снимок - один ключ `alphabet_progress` в данных игрока:
  *    `{ v, savedAt, data: { '@alphabet_en_stars': '12', ... } }`.
  *  • При старте: локальной памяти нет → забираем облако (новое устройство);
  *    в облаке играли позже, чем мы синхронизировались → забираем облако;
- *    иначе — отправляем локальное состояние наверх.
+ *    иначе - отправляем локальное состояние наверх.
  *  • Дальше раз в минуту и при уходе со вкладки сравниваем снимок с последним
  *    отправленным и отправляем только изменения (`flush: true`).
  *  • Сброс прогресса отмечается меткой `@alphabet_en_reset_at`: она переживает
@@ -24,7 +24,7 @@ import { trackStorageError } from './analytics';
  *    частично прочитанного облака).
  *
  * Вне Яндекс Игр (нативный билд, локальная разработка) всё это молча
- * выключается — игра работает на одном AsyncStorage, как раньше.
+ * выключается - игра работает на одном AsyncStorage, как раньше.
  */
 
 const KEY_PREFIX = '@alphabet_en_';
@@ -32,16 +32,16 @@ const KEY_PREFIX = '@alphabet_en_';
 const SYNCED_AT_KEY = '@alphabet_en_cloud_synced_at';
 /**
  * Служебный ключ: когда прогресс сбрасывали в последний раз. Переживает
- * очистку ключей и уходит в облако вместе со снимком — по нему другое
+ * очистку ключей и уходит в облако вместе со снимком - по нему другое
  * устройство понимает, что сброс был уже после его последней синхронизации.
  */
 const RESET_AT_KEY = '@alphabet_en_reset_at';
 /** Ключ снимка внутри данных игрока. EN-версия: отдельный от русской
- * версии ключ — оба приложения на одном игроке Яндекса не должны
+ * версии ключ - оба приложения на одном игроке Яндекса не должны
  * перезаписывать прогресс друг друга. */
 const CLOUD_KEY = 'alphabet_en_progress';
 const SNAPSHOT_VERSION = 1;
-/** Лимит Яндекса — 200 КБ на игрока; держим запас и не рискуем отказом. */
+/** Лимит Яндекса - 200 КБ на игрока; держим запас и не рискуем отказом. */
 const MAX_SNAPSHOT_BYTES = 150_000;
 /** Период проверки изменений, пока игра открыта. */
 const SYNC_INTERVAL_MS = 60_000;
@@ -51,7 +51,7 @@ const BOOT_TIMEOUT_MS = 2500;
 type Snapshot = {
   v: number;
   savedAt: number;
-  /** Когда прогресс сбрасывали (мс). Поля нет — сбросов не было. */
+  /** Когда прогресс сбрасывали (мс). Поля нет - сбросов не было. */
   resetAt?: number;
   data: Record<string, string>;
 };
@@ -68,7 +68,7 @@ let lastPushed: string | null = null;
 
 /**
  * Все наши ключи из AsyncStorage (сырые строки, как их пишут экраны).
- * `null` — прочитать не удалось: это НЕ «пустой прогресс», отправлять такое в
+ * `null` - прочитать не удалось: это НЕ «пустой прогресс», отправлять такое в
  * облако нельзя (иначе пустой снимок затрёт прогресс на других устройствах).
  */
 async function readLocal(): Promise<Record<string, string> | null> {
@@ -117,7 +117,7 @@ export async function markResetAt(): Promise<void> {
  *
  * Удаляем локальные ключи только при явном признаке «в облаке был сброс»
  * (`resetAt` новее нашей последней синхронизации). Обрезанный или частичный
- * снимок без такого признака ничего не удаляет — прогресс не теряется.
+ * снимок без такого признака ничего не удаляет - прогресс не теряется.
  */
 async function applySnapshot(snapshot: Snapshot): Promise<boolean> {
   const entries = Object.entries(snapshot.data).filter(
@@ -135,7 +135,7 @@ async function applySnapshot(snapshot: Snapshot): Promise<boolean> {
       // Здесь сбросили прогресс позже, чем сохранили этот снимок: облако
       // устарело. Не применяем его, следующий syncCloudNow отправит наше
       // состояние (с resetAt) и перезапишет облако.
-      console.log('[Cloud] Локальный сброс новее облака — снимок не применяем');
+      console.log('[Cloud] Локальный сброс новее облака - снимок не применяем');
       return false;
     }
 
@@ -143,7 +143,7 @@ async function applySnapshot(snapshot: Snapshot): Promise<boolean> {
 
     const cloudResetAt = snapshot.resetAt ?? 0;
     if (cloudResetAt > prevSyncedAt) {
-      // В облаке прогресс сбрасывали уже после нашей синхронизации — значит
+      // В облаке прогресс сбрасывали уже после нашей синхронизации - значит
       // локальные ключи, которых нет в снимке, тоже надо удалить.
       const localKeys = (await AsyncStorage.getAllKeys()).filter(
         (key) => key.startsWith(KEY_PREFIX) && key !== SYNCED_AT_KEY && key !== RESET_AT_KEY,
@@ -197,7 +197,7 @@ async function readCloudSnapshot(): Promise<Snapshot | null> {
 async function pushSnapshot(data: Record<string, string>): Promise<boolean> {
   const json = JSON.stringify(data);
   if (json.length > MAX_SNAPSHOT_BYTES) {
-    console.warn(`[Cloud] Снимок ${json.length} Б больше лимита — не отправляем`);
+    console.warn(`[Cloud] Снимок ${json.length} Б больше лимита - не отправляем`);
     return false;
   }
 
@@ -212,7 +212,7 @@ async function pushSnapshot(data: Record<string, string>): Promise<boolean> {
     data,
   };
   try {
-    // flush: true — отправляем сразу, без очереди: ребёнок может закрыть вкладку.
+    // flush: true - отправляем сразу, без очереди: ребёнок может закрыть вкладку.
     await player.setData({ [CLOUD_KEY]: snapshot }, true);
   } catch (e) {
     console.warn('[Cloud] Не удалось сохранить прогресс:', e);
@@ -230,7 +230,7 @@ async function pushSnapshot(data: Record<string, string>): Promise<boolean> {
 
 /**
  * Сравнить локальное состояние с отправленным и при отличии сохранить.
- * Дешёвая операция: без изменений — ни одного сетевого запроса.
+ * Дешёвая операция: без изменений - ни одного сетевого запроса.
  */
 export async function syncCloudNow(): Promise<void> {
   if (syncing) return;
@@ -238,12 +238,12 @@ export async function syncCloudNow(): Promise<void> {
 
   try {
     const local = await readLocal();
-    // Хранилище недоступно — не знаем состояние, ничего не отправляем.
+    // Хранилище недоступно - не знаем состояние, ничего не отправляем.
     if (!local) return;
     const json = JSON.stringify(local);
 
     if (json === lastPushed) return;
-    // Совсем новый игрок без прогресса — сохранять нечего.
+    // Совсем новый игрок без прогресса - сохранять нечего.
     if (lastPushed === null && Object.keys(local).length === 0) return;
 
     await pushSnapshot(local);
@@ -285,7 +285,7 @@ function startCloudLoop(): void {
     void syncCloudNow();
   }, SYNC_INTERVAL_MS);
 
-  // Уход со вкладки / сворачивание приложения — последний шанс сохранить.
+  // Уход со вкладки / сворачивание приложения - последний шанс сохранить.
   AppState.addEventListener('change', (state) => {
     if (state === 'active') return;
     void syncCloudNow();
@@ -306,7 +306,7 @@ export async function bootstrapCloudProgress(): Promise<boolean> {
     readLocal(),
   ]);
 
-  // Хранилище недоступно: стартовать с «пустым» прогрессом нельзя — экраны
+  // Хранилище недоступно: стартовать с «пустым» прогрессом нельзя - экраны
   // покажут нули, а первые же записи перетрут настоящие данные.
   if (!local) return false;
 
@@ -323,7 +323,7 @@ export async function bootstrapCloudProgress(): Promise<boolean> {
   const localEmpty = Object.keys(local).length === 0;
 
   if (!cloud) {
-    // Первый запуск на платформе: облака ещё нет — заливаем локальное.
+    // Первый запуск на платформе: облака ещё нет - заливаем локальное.
     lastPushed = localEmpty ? null : JSON.stringify(local);
     if (!localEmpty) await pushSnapshot(local);
     startCloudLoop();

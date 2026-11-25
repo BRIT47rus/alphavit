@@ -10,11 +10,11 @@ import AdBanner from '../components/AdBanner';
 import { useSubscriptionActive } from '../utils/subscription';
 // Заглушка под РСЯ-баннер (волна missing-letter-rsy, 2026-11-17): портрет
 // телефона + планшеты. Существующий AdBanner (Яндекс, волна D) на этих
-// вьюпортах НЕ рендерится — иначе два баннера и лишний setBannerVisible.
+// вьюпортах НЕ рендерится - иначе два баннера и лишний setBannerVisible.
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import Confetti from '../components/study/Confetti';
-// Праздник верного ответа (порт game v2): burst и ambient — переиспользуем
-// компоненты из components/game (не дублируем), эмодзи — из LETTER_WORDS.
+// Праздник верного ответа (порт game v2): burst и ambient - переиспользуем
+// компоненты из components/game (не дублируем), эмодзи - из LETTER_WORDS.
 import FlyingEmojiBurst from '../components/game/FlyingEmojiBurst';
 import AmbientEmoji from '../components/game/AmbientEmoji';
 // Диско-фон победы (общий, волна game 2026-11-16): 5 градиентных кругов
@@ -58,12 +58,12 @@ import { ACTION_DURATIONS_MS } from '../utils/actionAudio';
 import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 
 // Данные пузлов разнесены 2026-11-09 в src/data/missingLetterPuzzles.ts
-// (тип Puzzle + PUZZLES); поведение не изменено. shuffle — общий
+// (тип Puzzle + PUZZLES); поведение не изменено. shuffle - общий
 // Fisher–Yates из utils/randomize (была локальная копия).
 import { PUZZLES } from '../data/missingLetterPuzzles';
 import { shuffle } from '../utils/randomize';
 
-// PUZZLES — импорт (см. выше)
+// PUZZLES - импорт (см. выше)
 type Option = { id: number; letter: string; isCorrect: boolean };
 
 let nextId = 1;
@@ -72,7 +72,7 @@ let nextId = 1;
 // хронометраж цепочки озвучки и клампы паузы до нового пузла.
 /** Старт слова-награды после «Молодца» (schedule в handleOptionTap). */
 const WORD_START_MS = 1100;
-/** Запас длительности TTS-слова (нет в WORD_DURATIONS_MS — сейчас САМОЛЁТ). */
+/** Запас длительности TTS-слова (нет в WORD_DURATIONS_MS - сейчас САМОЛЁТ). */
 const TTS_WORD_TAIL_MS = 1000;
 /** Клампы паузы до нового пузла (образец game v2: минимум/максимум). */
 const NEXT_PUZZLE_MIN_MS = 2000;
@@ -80,8 +80,8 @@ const NEXT_PUZZLE_MAX_MS = 5000;
 /** Буфер на «хвост» звука после конца озвучки (VOICE_TAIL_BUFFER_MS в game). */
 const VOICE_TAIL_BUFFER_MS = 200;
 
-// Праздничный «диско»-фон (блок E, волна 2026-11-16 — как в game): 5 кругов,
-// оборот 360° за 1200 мс. Цвета — токены (accentBlue/Purple/Gold/Green/Yellow).
+// Праздничный «диско»-фон (блок E, волна 2026-11-16 - как в game): 5 кругов,
+// оборот 360° за 1200 мс. Цвета - токены (accentBlue/Purple/Gold/Green/Yellow).
 const DISCO_COLORS = [
   APP_THEME.accentBlue,
   APP_THEME.accentPurple,
@@ -90,7 +90,7 @@ const DISCO_COLORS = [
   APP_THEME.accentYellow,
 ] as const;
 
-/** DEV-предупреждение: записи нет — тишина, TTS-подмены нет (политика snake/memory/build-word). */
+/** DEV-предупреждение: записи нет - тишина, TTS-подмены нет (политика snake/memory/build-word). */
 function reportMissingVoice(kind: 'word' | 'action', key: string): void {
   if (__DEV__) console.warn(`[missing-letter] нет mp3: ${kind}/${key}`);
 }
@@ -106,7 +106,7 @@ export default function MissingLetterScreen() {
   const reduceMotion = useReduceMotion();
 
   // Случайный порядок пузлов на каждую сессию: первая карточка не всегда КОТ.
-  // shuffle — общий из utils/randomize (используется ещё и для вариантов ответа).
+  // shuffle - общий из utils/randomize (используется ещё и для вариантов ответа).
   const [shuffledPuzzles] = useState(() => shuffle(PUZZLES));
   const [puzzleIndex, setPuzzleIndex] = useState(0);
   const [options, setOptions] = useState<Option[]>([]);
@@ -117,25 +117,25 @@ export default function MissingLetterScreen() {
   // Серия правильных ответов подряд (задача 2)
   const [streak, setStreak] = useState(0);
   // Праздник верного ответа (порт game v2, Фазы 1–2): эмодзи буквы летят от
-  // центра угаданного варианта (FlyingEmojiBurst). null — вне праздника.
+  // центра угаданного варианта (FlyingEmojiBurst). null - вне праздника.
   const [letterCelebration, setLetterCelebration] = useState<{
     letter: string;
     emojis: string[];
     origin: { x: number; y: number }; // центр угаданного варианта в координатах окна
   } | null>(null);
   // Ambient-эмодзи пузла (порт game v2, Фаза 3): одно эмодзи буквы плывёт
-  // через экран, пока ребёнок ищет ответ. null — нет эмодзи в словаре.
+  // через экран, пока ребёнок ищет ответ. null - нет эмодзи в словаре.
   const [ambientEmoji, setAmbientEmoji] = useState<{
     letter: string;
     emoji: string;
   } | null>(null);
   // Праздничный диско-фон (блок E, волна 2026-11-16): монтируется на верный
-  // ответ, снимает себя по onDone (1200 мс; reduceMotion — статичный слой
+  // ответ, снимает себя по onDone (1200 мс; reduceMotion - статичный слой
   // 400 мс). Максимум один: верный ответ блокирует варианты до нового пузла
-  // (solved + navigatingRef), повторный запуск внутри праздника невозможен —
+  // (solved + navigatingRef), повторный запуск внутри праздника невозможен -
   // кулдаун 500 мс покрыт паузой ≥ 2000 мс до следующего пузла.
   const [discoOn, setDiscoOn] = useState(false);
-  // Анонс результата скринридерам (P2-4 из game): счётчик в key региона —
+  // Анонс результата скринридерам (P2-4 из game): счётчик в key региона -
   // одинаковый анонс подряд («Попробуй ещё» дважды) обязан перечитаться.
   const [liveMsg, setLiveMsg] = useState({ n: 0, text: '' });
   // Триггер конфетти для серии 5+ и финальной модалки (задача 2, 9)
@@ -151,7 +151,7 @@ export default function MissingLetterScreen() {
   const reactionScale = useSharedValue(0.8);
   const pendingReactionTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
-  // Индекс пропущенной буквы выбирается случайно при каждом показе пузла —
+  // Индекс пропущенной буквы выбирается случайно при каждом показе пузла -
   // иначе ребёнок запоминает, что пропуск всегда в одном месте.
   const [currentMissing, setCurrentMissing] = useState(() =>
     Math.floor(Math.random() * shuffledPuzzles[0].word.length),
@@ -169,24 +169,24 @@ export default function MissingLetterScreen() {
   // Пружинка нажатия на кнопки вариантов (задача 8)
   const pressScales = useRef<Record<number, Animated.Value>>({});
   // Праздник: фейд неправильных вариантов и пружинка угаданного (порт Фазы 1
-  // из game). RN Animated — паттерн соседних shakeAnims/pressScales: значения
-  // создаются в рендере по opt.id (id уникальны — nextId++), хуки в map нельзя.
+  // из game). RN Animated - паттерн соседних shakeAnims/pressScales: значения
+  // создаются в рендере по opt.id (id уникальны - nextId++), хуки в map нельзя.
   const celebAnimsRef = useRef<Record<number, { fade: Animated.Value; scale: Animated.Value }>>({});
   // Обёртки вариантов: measureInWindow даёт центр угаданного для burst (Фаза 2).
   // Хранится узел как unknown: тайпинги ref Animated.View на web и native
-  // расходятся (ReactNativeElement / View | LegacyRef<View>), вызов —
+  // расходятся (ReactNativeElement / View | LegacyRef<View>), вызов -
   // по утиному признаку measureInWindow (см. handleOptionTap).
   const optionViewRefs = useRef<Record<number, unknown>>({});
 
   const navigatingRef = useRef(false);
   const pendingTimeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   // Слово-награда сыграла записью. Побуквенное TTS убрано 2026-11-02, так что
-  // флаг больше никем не читается — ref оставлен под Wave 2 (опциональное
+  // флаг больше никем не читается - ref оставлен под Wave 2 (опциональное
   // побуквенное в настройках родителя). Заготовка Wave 2: опция «побуквенно»
   // через Settings. Сейчас не читается (P3-2 ревью 2026-11-02).
   const wordFilePlayedRef = useRef(false);
   // Слово-награда последнего верного ответа (для паузы перед «Какая буква
-  // потерялась?» в новом пузле — R6-01). Стирается эффектом при смене пузла
+  // потерялась?» в новом пузле - R6-01). Стирается эффектом при смене пузла
   // и в handleSkip.
   const rewardWordRef = useRef('');
   // Голосовые последовательности (фраза пузла / подсказка «Потерялась буква» +
@@ -195,15 +195,15 @@ export default function MissingLetterScreen() {
   const hintVoiceRef = useRef<VoiceSequenceHandle | null>(null);
   // Живые ссылки для PanResponder (P1-1 ревью 2026-11-02): PanResponder создаётся
   // один раз и замыкает значения первого рендера, поэтому goNextPuzzle / reduceMotion /
-  // showSummary читаем из refs — актуальные на момент свайпа.
+  // showSummary читаем из refs - актуальные на момент свайпа.
   const goNextRef = useRef<() => void>(() => {});
   const reduceMotionRef = useRef(reduceMotion);
   const showSummaryRef = useRef(showSummary);
   // Фраза «Потерялась буква» играет только при первом входе в игру
-  // (первое открытие экрана в сессии) и по 💡. При смене пузла — нет
+  // (первое открытие экрана в сессии) и по 💡. При смене пузла - нет
   // (запрос владельца 2026-11-02). В blur-модуле не сбрасывается: «один
-  // раз за сессию экрана» — поворот по умолчанию, повтор при возврате
-  // с других экранов — отдельное решение владельца.
+  // раз за сессию экрана» - поворот по умолчанию, повтор при возврате
+  // с других экранов - отдельное решение владельца.
   const firstEntryDoneRef = useRef(false);
   // Экран открыт (useFocusEffect). Монтирование prefetch-ом фокуса не даёт:
   // фраза первого входа не должна звучать из скрытого экрана.
@@ -213,10 +213,10 @@ export default function MissingLetterScreen() {
   // PanResponder создаётся один раз, поэтому обработчик тапа и состояние
   // «сейчас говорит стартовая фраза» живут в refs (паттерн goNextRef).
   const cardTapRef = useRef<() => void>(() => {});
-  // Момент старта касания — тап отличается от свайпа по dx/dy/dt.
+  // Момент старта касания - тап отличается от свайпа по dx/dy/dt.
   const tapStartRef = useRef<{ t: number } | null>(null);
   // «Потерялась буква» ещё звучит (первый вход): тап по карточке молчит,
-  // чтобы слово не наложилось на стартовую фразу. 0 — не играет.
+  // чтобы слово не наложилось на стартовую фразу. 0 - не играет.
   const startVoiceBusyUntilRef = useRef(0);
   // solved в замыкании PanResponder был бы значением первого рендера.
   const solvedRef = useRef(solved);
@@ -224,7 +224,7 @@ export default function MissingLetterScreen() {
   // ─── Reanimated shared values для новых анимаций ─────
   // Свайп эмодзи (задача 6)
   const swipeTranslateX = useSharedValue(0);
-  // P3-2 (ревью 2026-11-02): мёртвый buttonScales удалён — нажатия кнопок
+  // P3-2 (ревью 2026-11-02): мёртвый buttonScales удалён - нажатия кнопок
   // вариантов живут в pressScales (Animated.Value), этот реестр не читался.
 
   // Анимация модалки (задача 9)
@@ -236,9 +236,9 @@ export default function MissingLetterScreen() {
 
   // PanResponder для свайпа по эмодзи-области (задача 6) и тапа по карточке
   // (2026-11-13): касание захватываем сразу (onStartShouldSet), чтобы короткий
-  // тап дошёл до onPanResponderRelease, — иначе при onStartShouldSet=false
+  // тап дошёл до onPanResponderRelease, - иначе при onStartShouldSet=false
   // release для тапа не приходит вовсе. Кнопки 💡/⏭ раньше сидели внутри
-  // emojiArea (дочерние TouchableOpacity забирали свой тап раньше родителя) —
+  // emojiArea (дочерние TouchableOpacity забирали свой тап раньше родителя) -
   // с волны 2026-11-17 они в шапке, конфликтов с жестом больше нет.
   const swipePanResponder = useRef(
     PanResponder.create({
@@ -250,8 +250,8 @@ export default function MissingLetterScreen() {
         tapStartRef.current = { t: Date.now() };
       },
       onPanResponderMove: (_, gestureState) => {
-        // P1-1: через ref — замыкание PanResponder держит reduceMotion первого рендера.
-        // Порог 30 px — прежнее поведение свайпа: до него карточка не «липнет»
+        // P1-1: через ref - замыкание PanResponder держит reduceMotion первого рендера.
+        // Порог 30 px - прежнее поведение свайпа: до него карточка не «липнет»
         // к пальцу (раньше responder выдавался только на move > 30).
         if (!reduceMotionRef.current && Math.abs(gestureState.dx) > 30) {
           swipeTranslateX.value = gestureState.dx;
@@ -263,10 +263,10 @@ export default function MissingLetterScreen() {
         const dt = tapStartRef.current ? Date.now() - tapStartRef.current.t : Infinity;
         tapStartRef.current = null;
         if (dx < 10 && dy < 10 && dt < 250) {
-          // Короткий тап без движения — слово карточки (свои guard'ы внутри)
+          // Короткий тап без движения - слово карточки (свои guard'ы внутри)
           cardTapRef.current();
         } else if (dx > 60) {
-          // Свайп достаточно длинный — переходим к следующему пузлу
+          // Свайп достаточно длинный - переходим к следующему пузлу
           if (!navigatingRef.current) {
             playSfx('click');
             // P1-1: goNextPuzzle из замыкания первого рендера всегда листал с индекса 0
@@ -301,7 +301,7 @@ export default function MissingLetterScreen() {
     p.loop = false;
     p.muted = true;
   });
-  // Компактный размер: видео стоит в одной строке со словом, крупное — вытеснит буквы
+  // Компактный размер: видео стоит в одной строке со словом, крупное - вытеснит буквы
   const reactionSize = r.s(r.isSmall ? 48 : 56);
 
   // Запуск видео при смене источника или реакции, пауза при отсутствии
@@ -310,7 +310,7 @@ export default function MissingLetterScreen() {
     const t = setTimeout(() => {
       try {
         if (reactionSource) {
-          // P3-7: тайпинг expo-video — play(): void, но web-имплементация может
+          // P3-7: тайпинг expo-video - play(): void, но web-имплементация может
           // вернуть промис, и AbortError летит в консоль как unhandled rejection.
           const played = reactionPlayer.play() as unknown as Promise<unknown> | undefined;
           played?.catch(() => {});
@@ -418,7 +418,7 @@ export default function MissingLetterScreen() {
       screenFocusedRef.current = true;
       preloadForRoute('missing-letter');
       refreshSoundSettings();
-      // Счётчики шапки удалены (волна 2026-11-16) — UI больше не показывает;
+      // Счётчики шапки удалены (волна 2026-11-16) - UI больше не показывает;
       // записи в AsyncStorage не тронуты (addStars/incrementBestScore
       // в handleOptionTap). Чтения звёзд/рекорда удалены вместе с UI.
 
@@ -432,7 +432,7 @@ export default function MissingLetterScreen() {
         setAmbientEmoji(null);
         // Диско-фон тоже не «доигрывает» за экраном
         setDiscoOn(false);
-        // Последовательности живут на своих таймерах — их мало заглушить.
+        // Последовательности живут на своих таймерах - их мало заглушить.
         startVoiceRef.current?.cancel();
         startVoiceRef.current = null;
         startVoiceBusyUntilRef.current = 0;
@@ -460,7 +460,7 @@ export default function MissingLetterScreen() {
   );
 
   const schedule = useCallback((fn: () => void, ms: number) => {
-    // P3-1: выполненные id удаляем из реестра — массив не растёт линейно за сессию
+    // P3-1: выполненные id удаляем из реестра - массив не растёт линейно за сессию
     const id = setTimeout(() => {
       pendingTimeoutsRef.current = pendingTimeoutsRef.current.filter((x) => x !== id);
       fn();
@@ -471,12 +471,12 @@ export default function MissingLetterScreen() {
 
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
-  // Воздух сверху/снизу в шапке (волна 2026-11-16, блок C — паттерн memory и
+  // Воздух сверху/снизу в шапке (волна 2026-11-16, блок C - паттерн memory и
   // game v2): полоса шапки начиналась с y=0 без внутреннего паддинга, а
-  // BackButton/MusicButton заполняли её целиком — «прилепали» к верхнему
+  // BackButton/MusicButton заполняли её целиком - «прилепали» к верхнему
   // краю экрана. Диагностика: центрирование и паддинги внутри самих кнопок
   // в порядке (BackButton/MusicButton общие, justifyContent/alignItems
-  // 'center') — прижим был СНАРУЖИ, контейнерный. Теперь шапка выше:
+  // 'center') - прижим был СНАРУЖИ, контейнерный. Теперь шапка выше:
   // паддинг сверху/снизу + кнопка, иконки не касаются края.
   const isPhone = r.isSmall || r.isMobilePhone;
   const portraitPhone = r.isMobilePhone && r.height > r.width;
@@ -488,21 +488,21 @@ export default function MissingLetterScreen() {
     r.isTablet || (r.isWeb && Math.min(r.width, r.height) > 600 && r.width < 1400);
   // Плотная группа «картинка → слово → варианты» (запрос владельца
   // 2026-11-17): портрет телефона + планшеты в любой ориентации. Ландшафт
-  // телефона (isMobilePhone && isLandscape) и десктоп остаются как были —
+  // телефона (isMobilePhone && isLandscape) и десктоп остаются как были -
   // их раскладка под пружинку не попадает.
   const tightGroup = portraitPhone || tabletViewport;
   const topBarPadTop = r.s(isPhone ? 6 : 10);
   const topBarBtnH = r.s(r.isSmall ? 44 : 52);
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
 
-  // Размер картинки (emojiSize) и рамка — считаются ниже, после wordCharSize
+  // Размер картинки (emojiSize) и рамка - считаются ниже, после wordCharSize
   // и optionSize: для них нужны высоты всех рядов раскладки, чтобы карточка
   // не наезжала на слово снизу и кнопки-варианты.
 
   const wordLength = puzzle.word.length;
   // Ширина слова: слово в ряд с видео-котом слева и симметричным пустым
   // слотом справа (чтобы слово стояло по центру и не прыгало при ответе).
-  // Оба слота вычитаем из доступной ширины — буквы не залезут под видео.
+  // Оба слота вычитаем из доступной ширины - буквы не залезут под видео.
   const reactionSlotW = reactionSize + r.s(12);
   const availW = r.width - paddingH * 2 - r.s(20) - reactionSlotW * 2;
   const letterGap = r.s(r.isSmall ? 2 : 4);
@@ -517,32 +517,32 @@ export default function MissingLetterScreen() {
   const optionSize = Math.max(56, Math.floor(Math.min(buttonByW, buttonByH, 130)));
   const optionFont = Math.floor(optionSize * 0.55);
   const optionRadius = optionSize * 0.25;
-  // На маленьком телефоне — сетка 2×2: две кнопки в ряд через flexBasis.
+  // На маленьком телефоне - сетка 2×2: две кнопки в ряд через flexBasis.
   // На планшете/вебе остаётся один ряд из четырёх.
   const optionFlexBasis = r.isSmall ? '48%' : undefined;
 
-  // Кнопки 💡/⏭ — в центре шапки (волна 2026-11-17, запрос владельца):
-  // размер как у «Назад» (BackButton 44/52) и «Музыки» — это уже topBarBtnH.
-  // Иконка — доля кнопки с lineHeight ≥ fontSize (паттерн headerRepeat
+  // Кнопки 💡/⏭ - в центре шапки (волна 2026-11-17, запрос владельца):
+  // размер как у «Назад» (BackButton 44/52) и «Музыки» - это уже topBarBtnH.
+  // Иконка - доля кнопки с lineHeight ≥ fontSize (паттерн headerRepeat
   // game v2, без «прилипания» эмодзи к краю).
   const headerIconSize = topBarBtnH;
   const headerIconEmoji = Math.round(headerIconSize * 0.45);
 
-  // Баннер Яндекс-рекламы — только на вебе (см. AdBanner / study.tsx).
+  // Баннер Яндекс-рекламы - только на вебе (см. AdBanner / study.tsx).
   // Планшеты исключены (волна missing-letter-rsy 2026-11-17): там снизу
-  // стоит заглушка РСЯ (rsyAreaH) — два баннера одному экрану не нужны,
+  // стоит заглушка РСЯ (rsyAreaH) - два баннера одному экрану не нужны,
   // а setBannerVisible(true) от AdBanner включил бы ещё и стики-баннер.
   const subscriptionActive = useSubscriptionActive();
   const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive && !tabletViewport ? 56 : 0;
 
   // ─── Карточка с картинкой: размер + рамка ────────────
   // Картинку увеличили примерно в 1.5–2 раза (было 60/100/130):
-  // ребёнок 2–7 лет сначала узнаёт картинку — потом буквы.
+  // ребёнок 2–7 лет сначала узнаёт картинку - потом буквы.
   // Волна 2026-11-17 (запрос владельца): на планшете/десктопе картинка
   // ещё чуть крупнее (баз 160→200 веб / 200→230 натив-планшет, капы высоты
   // 28/34→34/40 %), а карточка смещается вниз своей зоны (распорки 3:1,
-  // см. emojiSpacer* в JSX) — слово и варианты подтягиваются ближе.
-  // Телефоны — без изменений (isPhone-ветки).
+  // см. emojiSpacer* в JSX) - слово и варианты подтягиваются ближе.
+  // Телефоны - без изменений (isPhone-ветки).
   const emojiBase = portraitPhone
     ? r.s(260)
     : r.isSmall
@@ -553,17 +553,17 @@ export default function MissingLetterScreen() {
           ? r.s(160)
           : r.s(200);
   // Рамка-карточка: только обводка цветом буквы (запрос владельца
-  // 2026-11-17: картинка занимает ВСЮ внутреннюю область рамки — прежний
+  // 2026-11-17: картинка занимает ВСЮ внутреннюю область рамки - прежний
   // внутренний паддинг r.s(20) убран, картинка выросла на 2·20 px).
   const frameBorder = r.s(4);
   const frameChrome = frameBorder * 2; // наценка рамки по высоте
-  // Цвет обводки — цвет потерянной буквы (как кнопки вариантов и «Алфавит»)
+  // Цвет обводки - цвет потерянной буквы (как кнопки вариантов и «Алфавит»)
   const frameColor = LETTER_COLORS[correctLetter] ?? APP_THEME.accentBlue;
 
   // Свободная высота emojiArea (flex:1): экран минус ряды раскладки.
-  // Считаем по тем же числам, из которых строится экран; 22 — след убранного
-  // прогресс-бара (8+8 отступы + 6 бар) — зазор между шапкой и карточкой.
-  // Волна 2026-11-16: строка-заголовок задания удалена — её резерв
+  // Считаем по тем же числам, из которых строится экран; 22 - след убранного
+  // прогресс-бара (8+8 отступы + 6 бар) - зазор между шапкой и карточкой.
+  // Волна 2026-11-16: строка-заголовок задания удалена - её резерв
   // тоже убран из этой формулы.
   const optionsRowH = r.isSmall
     ? optionSize * 2 + optionsGap * 2 + r.s(16)
@@ -573,9 +573,9 @@ export default function MissingLetterScreen() {
   // Место резервируется ВСЕГДА (даже «выключенной» рекламы): когда подключим
   // реальный SDK, контент не прыгнет вниз на высоту баннера.
   const rsyShown = tightGroup;
-  // Размер блока по вьюпорту: телефон — 320×50 (стандарт РСЯ; на экране уже
-  // 320 ширина ужимается по вьюпорту), планшет — 728×90, а если ширина окна
-  // меньше 728 — 468×60.
+  // Размер блока по вьюпорту: телефон - 320×50 (стандарт РСЯ; на экране уже
+  // 320 ширина ужимается по вьюпорту), планшет - 728×90, а если ширина окна
+  // меньше 728 - 468×60.
   const rsySize = tabletViewport
     ? r.width >= 728
       ? { width: 728, height: 90 }
@@ -585,15 +585,15 @@ export default function MissingLetterScreen() {
   const emojiAreaH =
     r.height -
     (topBarH + 22 + (wordCharSize + r.s(10) + r.s(12)) + optionsRowH + bannerHeight + rsyAreaH) -
-    r.s(8); // 8 — страховочный зазор
+    r.s(8); // 8 - страховочный зазор
 
-  // След старой картинки без рамки: на плотных экранах (телефон в landscape —
+  // След старой картинки без рамки: на плотных экранах (телефон в landscape -
   // см. orientation.ts, там жёсткий лок) места мало, и эмодзи уже наезжал на ряды.
-  // Белая карточка не должна занимать БОЛЬШЕ места, чем занимал эмодзи, — не усугубляем.
+  // Белая карточка не должна занимать БОЛЬШЕ места, чем занимал эмодзи, - не усугубляем.
   const oldFootprint = r.s(r.isSmall ? 60 : r.isTablet ? 130 : 100);
   // Итог: карточка крупная, но не больше свободного места и капа высоты
   // экрана; картинка = внутренняя область рамки (frameSize минус обводка).
-  // Капы высоты на планшете/десктопе подняты (34/40 %) — часть правки
+  // Капы высоты на планшете/десктопе подняты (34/40 %) - часть правки
   // «картинка крупнее + ряды ближе» (запрос владельца 2026-11-17).
   const frameSize = Math.max(
     r.s(40),
@@ -608,7 +608,7 @@ export default function MissingLetterScreen() {
   // ─── Инициализация раунда ─────────────────────────────
   useEffect(() => {
     // Убираем повторы: среди дизтракторов может встретиться сама потерянная
-    // буква (например, в «ДОМ» потерялась «О», а «О» есть в вариантах) —
+    // буква (например, в «ДОМ» потерялась «О», а «О» есть в вариантах) -
     // тогда две одинаковые кнопки, одна из них «правильная». Оставляем одну,
     // недостающие до трёх варианта добираем случайными уникальными буквами.
     const used = new Set<string>([correctLetter]);
@@ -642,12 +642,12 @@ export default function MissingLetterScreen() {
 
     setOptions(allOpts);
     setSolved(false);
-    setWrongStreak(0); // новая буква — счётчик ошибок с нуля
+    setWrongStreak(0); // новая буква - счётчик ошибок с нуля
     hintScale.setValue(1); // и сброшенная подсказка-пульс
     letterScale.setValue(0);
     navigatingRef.current = false;
     wordFilePlayedRef.current = false;
-    // Праздник прошлого пузла погашен: burst размонтируется; ambient — новый
+    // Праздник прошлого пузла погашен: burst размонтируется; ambient - новый
     setLetterCelebration(null);
     const ambient = pickEmojisForLetter(correctLetter, 1)[0];
     setAmbientEmoji(ambient ? { letter: correctLetter, emoji: ambient } : null);
@@ -656,48 +656,48 @@ export default function MissingLetterScreen() {
     setReactionVideo(null);
 
     // Фраза нового пузла: если слово-награда прозвучало записью (карта
-    // WORD_DURATIONS_MS — R6-01), ждём её конца + 200 мс, иначе прежние «+300»
+    // WORD_DURATIONS_MS - R6-01), ждём её конца + 200 мс, иначе прежние «+300»
     // обрывали mp3 на ~500 мс (старт слова 2200 → переход 2400 → остановка 2700).
-    // Для TTS-слов (нет в WORD_DURATIONS_MS) — прежние 300 мс: TTS-очередь
-    // фразу не рвёт. Переход к следующему пузлу (картинка) не двигаем —
+    // Для TTS-слов (нет в WORD_DURATIONS_MS) - прежние 300 мс: TTS-очередь
+    // фразу не рвёт. Переход к следующему пузлу (картинка) не двигаем -
     // меняется только пауза до голосовой фразы, аудио-слово успевает договорить.
-    // Слово стартует на 1100, переход на 2400 — фраза после конца слова:
+    // Слово стартует на 1100, переход на 2400 - фраза после конца слова:
     // 1100 + dur + 200 - 2400 = max(300, dur - 1100) (P2-4, rev. 2026-11-02).
     // Для dur 500–1360 → 300; для dur 1500 → 400 (тишина 300–400 мс вместо 1500).
     const rewardMs = rewardWordRef.current ? getWordDuration(rewardWordRef.current) ?? 0 : 0;
     rewardWordRef.current = '';
-    // Запрос владельца 2026-11-02: фраза «Потерялась буква» — только при
-    // первом входе в игру и по 💡. При смене пузла — тишина. Флаг ставится
+    // Запрос владельца 2026-11-02: фраза «Потерялась буква» - только при
+    // первом входе в игру и по 💡. При смене пузла - тишина. Флаг ставится
     // синхронно в теле эффекта (до schedule): повторный проход эффекта
     // (StrictMode/быстрая смена пузла) не увидит false по второму разу.
     const isFirstEntry = !firstEntryDoneRef.current && screenFocusedRef.current;
     if (isFirstEntry) firstEntryDoneRef.current = true;
-    // ТTS-слово-награда (слово без mp3 — сейчас САМОЛЁТ) при rate 0.8
+    // ТTS-слово-награда (слово без mp3 - сейчас САМОЛЁТ) при rate 0.8
     // доигрывает за переход 2400: глушим сразу при смене пузла, чтобы она
     // не налезала на новую карточку. При первом входе здесь ничего не звучит.
     if (!isFirstEntry && rewardMs === 0) Speech.stop();
     schedule(() => {
-      // Запись слова к этому моменту доиграла (она длиннее паузы) — канал
+      // Запись слова к этому моменту доиграла (она длиннее паузы) - канал
       // слов глушим только после паузы: раньше глушили раньше времени.
       if (rewardMs === 0) stopWordSound();
-      // P2-3: финальная модалка открыта (showSummaryRef) — фразу нового пузла
+      // P2-3: финальная модалка открыта (showSummaryRef) - фразу нового пузла
       // не играем, иначе она обрывает «Ура! Ты угадал десять слов!»
       if (showSummaryRef.current) return;
       if (!isFirstEntry) return; // фраза только при первом входе (запрос владельца)
-      // Фраза нового пузла — записью из actions/ (playVoiceSequence глушит
+      // Фраза нового пузла - записью из actions/ (playVoiceSequence глушит
       // каналы и TTS сам). TTS-текст передан как fallback: если файла нет
       // или движок недоступен, звучит прежняя реплика. При первом входе
-      // rewardMs = 0 (слова-награды ещё нет) — пауза прежние 300 мс.
+      // rewardMs = 0 (слова-награды ещё нет) - пауза прежние 300 мс.
       // kakayabukvapoteralas НЕ используем: внутри записи слышны две фразы
       // («найди букву» + «какая потерялась», 1.68 с). Диагностика 2026-11-02:
-      // второго вызова на экране нет — двойная фраза в самом mp3. Короткая
+      // второго вызова на экране нет - двойная фраза в самом mp3. Короткая
       // poteryalasbukva («Потерялась буква», 1.6 с) звучит одной фразой.
       const startHandle = playVoiceSequence([
         { kind: 'action', key: 'poteryalasbukva', fallback: 'Потерялась буква' },
       ]);
       startVoiceRef.current = startHandle;
-      // Пока фраза звучит — тап по карточке молчит (слово не накладывается).
-      // SILENT_HANDLE (prefetch-монтирование) отдаёт totalMs 0 — не блокируем.
+      // Пока фраза звучит - тап по карточке молчит (слово не накладывается).
+      // SILENT_HANDLE (prefetch-монтирование) отдаёт totalMs 0 - не блокируем.
       startVoiceBusyUntilRef.current = startHandle.totalMs > 0 ? Date.now() + startHandle.totalMs : 0;
     }, rewardMs > 0 ? Math.max(300, rewardMs - 1100) : 300);
     // currentMissing в зависимостях: смена пузла задаёт новую случайную позицию,
@@ -706,9 +706,9 @@ export default function MissingLetterScreen() {
 
   // Переход к следующему пузлу: вместе со сменой пузла выбираем случайную
   // позицию пропуска, чтобы ребёнок не привыкал к «_» на одном и том же месте.
-  // Оба стейта обновляются синхронно — кадр «старая позиция на новом слове» не появится.
+  // Оба стейта обновляются синхронно - кадр «старая позиция на новом слове» не появится.
   const goNextPuzzle = useCallback(() => {
-    // P3-9: модалка финала открыта — свайп/⏭ не перескакивают через неё.
+    // P3-9: модалка финала открыта - свайп/⏭ не перескакивают через неё.
     // Читаем ref, showSummary в deps не добавляем (P2-3).
     if (showSummaryRef.current) return;
     const next = (puzzleIndex + 1) % shuffledPuzzles.length;
@@ -737,20 +737,20 @@ export default function MissingLetterScreen() {
   // ─── Тап по карточке-картинке → слово (2026-11-13) ────
   // Запрос владельца: «если кликать на картинку, то слово картинки
   // произносится». Тап отличается от свайпа в onPanResponderRelease
-  // (dx/dy < 10 px, dt < 250 мс) — отдельного Pressable нет: PanResponder
+  // (dx/dy < 10 px, dt < 250 мс) - отдельного Pressable нет: PanResponder
   // уже держит жест, второй обработчик конфликтовал бы (R1 плана).
   const handleCardTap = useCallback(() => {
     // Смена пузла / праздник верного ответа: navigatingRef стоит с верного
-    // ответа до init-эффекта нового пузла — всё окно праздника накрыто.
+    // ответа до init-эффекта нового пузла - всё окно праздника накрыто.
     if (navigatingRef.current) return;
-    // Праздник/решённое пузло и финальная модалка — слово не накладываем.
+    // Праздник/решённое пузло и финальная модалка - слово не накладываем.
     if (solvedRef.current || showSummaryRef.current) return;
-    // «Потерялась буква» (первый вход) ещё звучит — тап молчит.
+    // «Потерялась буква» (первый вход) ещё звучит - тап молчит.
     if (Date.now() < startVoiceBusyUntilRef.current) return;
 
     playSfx('click');
     // playWordSound сам останавливает предыдущее слово своего канала
-    // («слышна последняя») — stopWordSound() перед вызовом не нужен.
+    // («слышна последняя») - stopWordSound() перед вызовом не нужен.
     // false → записи нет: reportMissingVoice + тишина (политика экрана).
     const word = puzzle.word;
     void playWordSound(word).then((played) => {
@@ -758,7 +758,7 @@ export default function MissingLetterScreen() {
     });
 
     // Отклик «нажал»: лёгкий пульс карточки 200 мс (1 → 1.03 → 1).
-    // reduceMotion — без пульса, слово звучит (аудио — контент).
+    // reduceMotion - без пульса, слово звучит (аудио - контент).
     if (reduceMotionRef.current) return;
     emojiPulse.stopAnimation();
     emojiPulse.setValue(1);
@@ -807,7 +807,7 @@ export default function MissingLetterScreen() {
   }, [reduceMotion, hintScale]);
 
   // ─── Праздник верного ответа (порт game v2) ────────────
-  // Анимации вариантов (фейд/пружинка) — в handleOptionTap; burst и ambient
+  // Анимации вариантов (фейд/пружинка) - в handleOptionTap; burst и ambient
   // рендерятся компонентами из components/game (см. JSX ниже).
 
   const handleOptionTap = useCallback(
@@ -826,11 +826,11 @@ export default function MissingLetterScreen() {
         setSolved(true);
         setWrongStreak(0);
         // Диско-фон победы (блок E): за контентом на 1200 мс, снимает себя
-        // по onDone. При неправильном выборе — нет (только shake/«Не так»).
+        // по onDone. При неправильном выборе - нет (только shake/«Не так»).
         setDiscoOn(true);
 
         // ─── Праздник верного ответа (порт game v2) ───
-        // Анонс скринридеру: RNW 0.86 — announceForAccessibility noop на вебе,
+        // Анонс скринридеру: RNW 0.86 - announceForAccessibility noop на вебе,
         // рядом живёт скрытый aria-live регион (srLive, как в game P2-4).
         setLiveMsg((m) => ({ n: m.n + 1, text: `Правильно, буква ${correctLetter}` }));
         AccessibilityInfo.announceForAccessibility(`Правильно, буква ${correctLetter}`);
@@ -838,7 +838,7 @@ export default function MissingLetterScreen() {
         setAmbientEmoji(null);
 
         // Неправильные варианты мягко гаснут (250 мс, out cubic, scale 0.85),
-        // угаданная — пружинка 1 → 1.1 + статичный glow (boxShadow в JSX).
+        // угаданная - пружинка 1 → 1.1 + статичный glow (boxShadow в JSX).
         // reduceMotion: фейд мгновенный, угаданная без увеличения (план 4.2).
         options.forEach((o) => {
           const anims = celebAnimsRef.current[o.id];
@@ -874,8 +874,8 @@ export default function MissingLetterScreen() {
           }
         });
 
-        // Burst 8 эмодзи буквы (замена startSparks — не «поверх»): origin —
-        // центр угаданного варианта (measureInWindow), фолбэк — центр экрана
+        // Burst 8 эмодзи буквы (замена startSparks - не «поверх»): origin -
+        // центр угаданного варианта (measureInWindow), фолбэк - центр экрана
         // через 80 мс (паттерн game v2: reveal не перезаписывает уже
         // установленный origin, иначе burst перезапускается посреди полёта).
         if (!reduceMotion) {
@@ -967,7 +967,7 @@ export default function MissingLetterScreen() {
           }),
         ]).start();
 
-        // взрыв искр вокруг эмодзи (внутри — проверка reduceMotion) удалён:
+        // взрыв искр вокруг эмодзи (внутри - проверка reduceMotion) удалён:
         // заменён FlyingEmojiBurst от угаданного варианта (см. выше)
 
         schedule(() => {
@@ -977,17 +977,17 @@ export default function MissingLetterScreen() {
           });
         }, 100);
 
-        // Слово-награда — слово карточки: картинка показывает «КОТ» →
+        // Слово-награда - слово карточки: картинка показывает «КОТ» →
         // звучит «кот», а не случайное слово на букву «к» (было pickWord).
-        // INFO-1 (ревью 2026-11-02): .toLowerCase() избыточен — playWordSound →
+        // INFO-1 (ревью 2026-11-02): .toLowerCase() избыточен - playWordSound →
         // normalizeWordKey приводит к нижнему регистру сам. Оставлено для явности.
         const spokenWord = puzzle.word.toLowerCase();
         // Слово-награду запоминаем для паузы перед фразой нового пузла
-        // (R6-01) — сам этот эффект её стирает
+        // (R6-01) - сам этот эффект её стирает
         rewardWordRef.current = spokenWord;
 
-        // затем целиком: «кот!» — записью из words/ (47/47 слов); если записи
-        // нет — TTS (фолбэк). Побуквенное проговаривание («к, о, т») убрано
+        // затем целиком: «кот!» - записью из words/ (47/47 слов); если записи
+        // нет - TTS (фолбэк). Побуквенное проговаривание («к, о, т») убрано
         // 2026-11-02 по решению владельца: слово играет сразу после
         // «Молодец!» (запись 0.96 с стартует на 100 → доигрывает к ~1060).
         schedule(() => {
@@ -1002,20 +1002,20 @@ export default function MissingLetterScreen() {
         }, 1100);
 
         (async () => {
-          // Ребаланс звёзд (2026-11-13): +1 за КАЖДЫЙ верный ответ убран —
+          // Ребаланс звёзд (2026-11-13): +1 за КАЖДЫЙ верный ответ убран -
           // звёзды только за вехи серии (5 → +1, 10 → +1) и за модалку 10 слов.
           // Счётчики шапки удалены (волна 2026-11-16): запись incrementBestScore
-          // сохранена (результат-счётчик больше не читается — UI не показывает).
+          // сохранена (результат-счётчик больше не читается - UI не показывает).
           await incrementBestScore('missingLetters', 1);
           const newSessionCount = sessionCount + 1;
           setSessionCount(newSessionCount);
 
           // Финальная модалка после 10 правильных (задача 9)
           if (newSessionCount === 10) {
-            // Ребаланс звёзд (2026-11-13): +1 ⭐ за каждые 10 верных ответов —
+            // Ребаланс звёзд (2026-11-13): +1 ⭐ за каждые 10 верных ответов -
             // на моменте «Ура!» вместо прежнего +1 за каждый ответ.
             void addStars(1).catch(() => {});
-            // P2-3: синхронно ставим ref ДО schedule(goNextPuzzle, 2400) — иначе
+            // P2-3: синхронно ставим ref ДО schedule(goNextPuzzle, 2400) - иначе
             // init-эффект нового пузла (2400) увидит showSummaryRef = false и
             // запустит фразу нового пузла поверх «Ура!» (обрыв через 200 мс).
             showSummaryRef.current = true;
@@ -1025,7 +1025,7 @@ export default function MissingLetterScreen() {
                 if (!played) reportMissingVoice('action', 'uratiugadaldesyatslov');
               });
               setConfettiTrigger((c) => c + 1);
-              // P2-3: 2200 вместо 2500 — «Ура!» (2.8 с, старт 2500) доигрывает
+              // P2-3: 2200 вместо 2500 - «Ура!» (2.8 с, старт 2500) доигрывает
               // целиком, т.к. фразу нового пузла init-эффект не играет
             }, 2200);
           }
@@ -1034,11 +1034,11 @@ export default function MissingLetterScreen() {
         // ─── Таймер нового пузла = КОНЕЦ озвучки (запрос владельца 2026-11-13,
         // как в game v2; раньше фикс 2400 мс) ───
         // Цепочка верного ответа (побуквенный шаг убран 2026-11-02):
-        // «Молодец!» стартует на 100 (molodec 1000 по карте ffprobe), слово —
-        // на 1100 (запись WORD_DURATIONS_MS, для TTS — запас). Награды серии
-        // 3/5/10 играют после «Молодца» тем же каналом action — берём более
-        // поздний из двух концов. reduceMotion — та же пауза: озвучка —
-        // контент, а не анимация. Клампы 2000–5000 — защита от «вечной паузы».
+        // «Молодец!» стартует на 100 (molodec 1000 по карте ffprobe), слово -
+        // на 1100 (запись WORD_DURATIONS_MS, для TTS - запас). Награды серии
+        // 3/5/10 играют после «Молодца» тем же каналом action - берём более
+        // поздний из двух концов. reduceMotion - та же пауза: озвучка -
+        // контент, а не анимация. Клампы 2000–5000 - защита от «вечной паузы».
         const molodecMs = ACTION_DURATIONS_MS['molodec'] ?? 960;
         const wordDurMs = getWordDuration(spokenWord) ?? TTS_WORD_TAIL_MS;
         const wordChainEndMs = WORD_START_MS + wordDurMs;
@@ -1059,7 +1059,7 @@ export default function MissingLetterScreen() {
         }, Math.min(NEXT_PUZZLE_MAX_MS, Math.max(NEXT_PUZZLE_MIN_MS, totalMs + VOICE_TAIL_BUFFER_MS)));
       } else {
         playSfx('wrong');
-        // Анонс скринридеру (как в game P2-4; веб — скрытый aria-live регион)
+        // Анонс скринридеру (как в game P2-4; веб - скрытый aria-live регион)
         setLiveMsg((m) => ({ n: m.n + 1, text: 'Попробуй ещё' }));
         AccessibilityInfo.announceForAccessibility('Попробуй ещё');
         Speech.stop();
@@ -1088,10 +1088,10 @@ export default function MissingLetterScreen() {
         const wrongStreakCount = wrongStreak + 1;
         setWrongStreak(wrongStreakCount);
         if (wrongStreakCount >= 2) {
-          // подсветка правильного варианта (пульс внутри — с проверкой reduceMotion)
+          // подсветка правильного варианта (пульс внутри - с проверкой reduceMotion)
           pulseCorrectHint();
-          // голосовая подсказка — сразу после «Не так»: записанная фраза +
-          // имя потерявшейся буквы (склейка). TTS — только если файла нет.
+          // голосовая подсказка - сразу после «Не так»: записанная фраза +
+          // имя потерявшейся буквы (склейка). TTS - только если файла нет.
           schedule(() => {
             hintVoiceRef.current = playVoiceSequence([
               {
@@ -1101,7 +1101,7 @@ export default function MissingLetterScreen() {
               },
               { kind: 'letter', letter: correctLetter },
             ]);
-            // P2-2: подсказка после конца «Не так» (netak, 1.04 с) — раньше обрывалась на 0.58 с
+            // P2-2: подсказка после конца «Не так» (netak, 1.04 с) - раньше обрывалась на 0.58 с
           }, (ACTION_DURATIONS_MS['netak'] ?? 1040) + 150);
         }
       }
@@ -1109,8 +1109,8 @@ export default function MissingLetterScreen() {
     [solved, puzzle.word, correctLetter, options, reduceMotion, letterScale, emojiPulse, schedule, goNextPuzzle, wrongStreak, pulseCorrectHint, streak, sessionCount, showReaction, r],
   );
 
-  // Кнопка 💡 — ребёнок сам просит подсказку: подсветить правильную букву
-  // и назвать потерявшуюся букву. Озвучка — строчной буквой, чтобы TTS читал
+  // Кнопка 💡 - ребёнок сам просит подсказку: подсветить правильную букву
+  // и назвать потерявшуюся букву. Озвучка - строчной буквой, чтобы TTS читал
   // звук («к»), а не название («ка»); точность зависит от голоса платформы.
   const handleHint = useCallback(() => {
     if (solved || navigatingRef.current) return;
@@ -1118,7 +1118,7 @@ export default function MissingLetterScreen() {
     pulseCorrectHint();
     schedule(() => {
       // Склейка: «Потерялась буква» (actions/) + имя буквы (bukvi/).
-      // Раньше это была одна TTS-фраза со строчной буквой — запись буквы
+      // Раньше это была одна TTS-фраза со строчной буквой - запись буквы
       // в ней не участвовала.
       hintVoiceRef.current = playVoiceSequence([
         { kind: 'action', key: 'poteryalasbukva', fallback: 'Потерялась буква' },
@@ -1147,7 +1147,7 @@ export default function MissingLetterScreen() {
 
   const renderWord = () => {
     return puzzle.word.split('').map((ch, i) => {
-      // Пропуск — в случайной позиции (currentMissing), не в фиксированной из данных
+      // Пропуск - в случайной позиции (currentMissing), не в фиксированной из данных
       const isMissing = i === currentMissing;
       if (isMissing) {
         if (solved) {
@@ -1210,9 +1210,9 @@ export default function MissingLetterScreen() {
 
   return (
     <ScreenBackground preset="missingLetter">
-      {/* Диско-фон победы (блок E, волна 2026-11-16 — как в game): первым
-          ребёнком — за контентом, pointerEvents none внутри компонента, тапы
-          проходят насквозь. Снимает себя по onDone (1200 мс; reduceMotion —
+      {/* Диско-фон победы (блок E, волна 2026-11-16 - как в game): первым
+          ребёнком - за контентом, pointerEvents none внутри компонента, тапы
+          проходят насквозь. Снимает себя по onDone (1200 мс; reduceMotion -
           статичный слой 400 мс), cleanup фокуса тоже гасит. */}
       {discoOn && (
         <DiscoBackdrop
@@ -1223,7 +1223,7 @@ export default function MissingLetterScreen() {
         />
       )}
       <SafeAreaView style={styles.safeArea}>
-        {/* Шапка (волна 2026-11-17): три зоны — «Назад» слева · 💡/⏭ по
+        {/* Шапка (волна 2026-11-17): три зоны - «Назад» слева · 💡/⏭ по
             центру (паттерн game v2 topZoneCenter) · «Музыка» справа.
             Счётчики-чипы удалены ранее (волна 2026-11-16); записи в
             AsyncStorage и логика серии (награды 3/5/10) не тронуты */}
@@ -1241,7 +1241,7 @@ export default function MissingLetterScreen() {
           <View style={styles.topZone}>
             <BackButton />
           </View>
-          {/* 💡 подсказка и ⏭ пропустить — центр шапки (перенос из правого
+          {/* 💡 подсказка и ⏭ пропустить - центр шапки (перенос из правого
               края emojiArea по запросу владельца): ребёнку виднее, тап-зона
               = размеру «Назад»/«Музыки» (≥44). Пульс бездействия 💡 (задача 7)
               и guard'ы handleHint/handleSkip не тронуты */}
@@ -1282,32 +1282,32 @@ export default function MissingLetterScreen() {
 
         {/* Группа «карточка → слово → варианты» (волна missing-letter-rsy,
             2026-11-17, A-3): на портрете телефона и на планшетах блок
-            центрируется ЦЕЛИКОМ — свободная высота делится поровну вверх и
+            центрируется ЦЕЛИКОМ - свободная высота делится поровну вверх и
             вниз, а карточка стоит вплотную к слову (раньше карточка
             центрировалась в своей зоне и между ней и словом оставалось
             полэкрана воздуха, а низ группы был прижат к краю). Ландшафт
-            телефона и десктоп — прежняя раскладка (стили без изменений). */}
+            телефона и десктоп - прежняя раскладка (стили без изменений). */}
         <View style={tightGroup ? styles.contentGroupTight : styles.contentGroup}>
-        {/* Карточка с картинкой слова (свайп — пропуск; праздник — burst
+        {/* Карточка с картинкой слова (свайп - пропуск; праздник - burst
             над рядом вариантов, см. ниже). Строка-заголовок задания удалена
             (волна 2026-11-16): механику ребёнок слышит голосом при первом
             входе и по лампочке */}
         <View style={[styles.emojiArea, tightGroup && styles.emojiAreaTight]} {...swipePanResponder.panHandlers}>
-          {/* Планшет/десктоп: распорки 3:1 смещают карточку к низу зоны —
+          {/* Планшет/десктоп: распорки 3:1 смещают карточку к низу зоны -
               слово и варианты визуально ближе к картинке (запрос владельца
               2026-11-17; на телефоне центрирование прежнее). Распорки пустые,
-              тапы по ним ловит PanResponder зоны — как раньше по пустому
+              тапы по ним ловит PanResponder зоны - как раньше по пустому
               месту вокруг карточки. В плотной группе (портрет телефона +
               планшеты) зона карточки сжимается до её размера, распорки не
               нужны и не рендерятся. */}
           {!isPhone && !tightGroup && <View pointerEvents="none" style={styles.emojiSpacerTop} />}
           <Reanimated.View style={[styles.emojiWrapper, swipeAnimatedStyle]}>
             {/* Карточка-рамка: обводка цветом потерянной буквы, мягкая тень,
-                светлый фон. Пульс emojiPulse перенесён на карточку — при верном
+                светлый фон. Пульс emojiPulse перенесён на карточку - при верном
                 ответе «дышит» вся карточка, картинка не вылезает за рамку. */}
             <Animated.View
               // Карточка стала интерактивной (тап → слово), поэтому это кнопка:
-              // label/hint озвучивают действие, accessibilityActions — активация
+              // label/hint озвучивают действие, accessibilityActions - активация
               // скринридером (паттерн BubbleView).
               accessible
               accessibilityRole="button"
@@ -1323,7 +1323,7 @@ export default function MissingLetterScreen() {
                   width: frameSize,
                   height: frameSize,
                   // Волна 2026-11-16 (блок D): скругление рамки/картинки убрано
-                  // по запросу владельца — картинка прямоугольная (border-radius
+                  // по запросу владельца - картинка прямоугольная (border-radius
                   // 0). Обводка и тень остались.
                   borderWidth: frameBorder,
                   borderColor: frameColor,
@@ -1332,11 +1332,11 @@ export default function MissingLetterScreen() {
               ]}
             >
               {typeof puzzle.emoji === 'string' ? (
-                // Fallback: подходящей картинки нет — показываем эмодзи
+                // Fallback: подходящей картинки нет - показываем эмодзи
                 <Text style={{ fontSize: emojiSize }}>{puzzle.emoji}</Text>
               ) : (
                 // Картинка из assets/images/words (те же, что в «Алфавите»);
-                // пульсация — на самой карточке-рамке (см. выше)
+                // пульсация - на самой карточке-рамке (см. выше)
                 <Image
                   source={puzzle.emoji}
                   style={{ width: emojiSize, height: emojiSize }}
@@ -1344,7 +1344,7 @@ export default function MissingLetterScreen() {
                   placeholder={APP_THEME.surfaceMuted}
                   transition={200}
                   // Картинка декоративна: слово и действие озвучивает сама
-                  // карточка-кнопка (label/hint выше) — без двойного анонса.
+                  // карточка-кнопка (label/hint выше) - без двойного анонса.
                   accessible={false}
                 />
               )}
@@ -1353,7 +1353,7 @@ export default function MissingLetterScreen() {
           {!isPhone && !tightGroup && <View pointerEvents="none" style={styles.emojiSpacerBottom} />}
         </View>
 
-        {/* Слово с пропуском; слева — видео-реакция кота (успех / ошибка).
+        {/* Слово с пропуском; слева - видео-реакция кота (успех / ошибка).
             Слот занят всегда: при показе видео ничего не сдвигается,
             длинное слово не наползает на кота (учтено в availW) */}
         <View style={[styles.wordLine, tightGroup && { marginTop: r.s(8) }]}>
@@ -1393,7 +1393,7 @@ export default function MissingLetterScreen() {
             {renderWord()}
           </View>
 
-          {/* симметричный пустый слот справа — слово остаётся по центру */}
+          {/* симметричный пустый слот справа - слово остаётся по центру */}
           <View style={{ width: reactionSlotW }} />
         </View>
 
@@ -1418,13 +1418,13 @@ export default function MissingLetterScreen() {
             const isCorrect = opt.isCorrect && solved;
             // Праздник верного ответа (порт game v2): угаданная остаётся
             // (correct-revealed), остальные мягко гаснут (wrong-fading);
-            // вне праздника — idle.
+            // вне праздника - idle.
             const celebrationState: 'idle' | 'wrong-fading' | 'correct-revealed' = isCorrect
               ? 'correct-revealed'
               : solved
                 ? 'wrong-fading'
                 : 'idle';
-            // задача 2: цвет кнопки — из палитры буквы, как в «Алфавите»
+            // задача 2: цвет кнопки - из палитры буквы, как в «Алфавите»
             const optColor = LETTER_COLORS[opt.letter] || APP_THEME.accentBlue;
 
             // Анимация нажатия через ref (задача 8)
@@ -1433,8 +1433,8 @@ export default function MissingLetterScreen() {
               pressScales.current[opt.id] = new Animated.Value(1);
             }
             const pressScale = pressScales.current[opt.id];
-            // Праздник: фейд/пружинка — тоже через ref (паттерн pressScales).
-            // id уникальны (nextId++) — на новом пузле значения всегда новые,
+            // Праздник: фейд/пружинка - тоже через ref (паттерн pressScales).
+            // id уникальны (nextId++) - на новом пузле значения всегда новые,
             // «зачатки» прошлого праздника не переносятся.
             if (!celebAnimsRef.current[opt.id]) {
               celebAnimsRef.current[opt.id] = {
@@ -1470,14 +1470,14 @@ export default function MissingLetterScreen() {
                 }}
                 style={[
                   // задача 7: на маленьком телефоне 2 кнопки в ряд (сетка 2×2),
-                  // на планшете/вебе flexBasis undefined — остаётся один ряд
+                  // на планшете/вебе flexBasis undefined - остаётся один ряд
                   r.isSmall && { flexGrow: 1, alignItems: 'center', marginVertical: optionsGap / 2 },
                   { flexBasis: optionFlexBasis },
                   { transform: [{ translateX }, ...(opt.isCorrect ? [{ scale: hintScale }] : [])] },
                 ]}
               >
                 {/* Праздник: фейд неправильных (250 мс) и пружинка угаданной
-                    (1 → 1.1) — вешаются значениями выше в handleOptionTap */}
+                    (1 → 1.1) - вешаются значениями выше в handleOptionTap */}
                 <Animated.View
                   style={{
                     opacity: celeb.fade,
@@ -1511,7 +1511,7 @@ export default function MissingLetterScreen() {
                         isCorrect && styles.optionButtonCorrect,
                         // Праздник: статичное свечение угаданной (токен
                         // sparkGlow; анимация boxShadow в worklet на web даёт
-                        // deprecation-варнинг — как в game)
+                        // deprecation-варнинг - как в game)
                         celebrationState === 'correct-revealed'
                           ? {
                               boxShadow: [
@@ -1540,9 +1540,9 @@ export default function MissingLetterScreen() {
         </View>
 
         {/* Заглушка РСЯ (волна missing-letter-rsy, 2026-11-17): портрет
-            телефона + планшеты. Полоса — sibling снизу, не overlay: контент
+            телефона + планшеты. Полоса - sibling снизу, не overlay: контент
             выше (contentGroup) занимает screenH − topBarH − rsyAreaH и на
-            баннер не наезжает. Место занято всегда — при подключении
+            баннер не наезжает. Место занято всегда - при подключении
             реального SDK контент не прыгнет. */}
         {rsyShown && (
           <View style={[styles.rsyArea, { paddingBottom: r.s(8) }]}>
@@ -1550,7 +1550,7 @@ export default function MissingLetterScreen() {
           </View>
         )}
 
-        {/* Рекламный баннер Яндекс Игр — только на вебе. На планшетах его
+        {/* Рекламный баннер Яндекс Игр - только на вебе. На планшетах его
             место заняла заглушка РСЯ (выше), чтобы не было двух баннеров. */}
         {r.isWeb && !r.isMobilePhone && !tabletViewport && <AdBanner height={bannerHeight} />}
 
@@ -1558,9 +1558,9 @@ export default function MissingLetterScreen() {
         <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
 
         {/* Ambient-эмодзи пузла (порт game v2 Фазы 3): одно эмодзи буквы
-            плывёт через экран, пока ребёнок ищет ответ. pointerEvents none —
-            тап проходит сквозь него; рендерим ДО burst — праздник всегда
-            поверх. reduceMotion — не рендерим. */}
+            плывёт через экран, пока ребёнок ищет ответ. pointerEvents none -
+            тап проходит сквозь него; рендерим ДО burst - праздник всегда
+            поверх. reduceMotion - не рендерим. */}
         {ambientEmoji && !reduceMotion && (
           <AmbientEmoji emoji={ambientEmoji.emoji} bounds={{ width: r.width, height: r.height }} />
         )}
@@ -1568,9 +1568,9 @@ export default function MissingLetterScreen() {
         {/* Праздник верного ответа (порт game v2 Фазы 2): 8 эмодзи буквы
             (малые пулы Ъ/Ы/Ь повторяются до 8 внутри pickEmojisForLetter)
             летят радиально от угаданного варианта до краёв экрана, 1800 мс.
-            absoluteFill поверх контента — origin уже в оконных координатах
+            absoluteFill поверх контента - origin уже в оконных координатах
             (measureInWindow); SafeAreaView без паддингов. Заменённый
-            startSparks (6 искр у карточки) удалён. reduceMotion — не рендерим. */}
+            startSparks (6 искр у карточки) удалён. reduceMotion - не рендерим. */}
         {letterCelebration && letterCelebration.emojis.length > 0 && !reduceMotion && (
           <FlyingEmojiBurst
             emojis={letterCelebration.emojis}
@@ -1601,10 +1601,10 @@ export default function MissingLetterScreen() {
                   style={[styles.modalButton, styles.modalButtonPrimary]}
                   onPress={() => {
                     setShowSummary(false);
-                    // P2-3/C3: сбрасываем ref до эффекта — следующая фраза пузла должна играть
+                    // P2-3/C3: сбрасываем ref до эффекта - следующая фраза пузла должна играть
                     showSummaryRef.current = false;
                     // И navigatingRef: 10-й ответ не делал переход (goNextPuzzle
-                    // заблокирован guard'ом), init-эффект не сбросил его — после
+                    // заблокирован guard'ом), init-эффект не сбросил его - после
                     // «Продолжить» свайп/⏭ должны работать заново.
                     navigatingRef.current = false;
                     setSessionCount(0);
@@ -1633,7 +1633,7 @@ export default function MissingLetterScreen() {
           </View>
         </Modal>
 
-        {/* P2-4 (из game): скрытый живой регион для скринридеров. RNW 0.86 —
+        {/* P2-4 (из game): скрытый живой регион для скринридеров. RNW 0.86 -
             announceForAccessibility на вебе noop, анонс обязан быть в DOM
             (aria-live транслируется RNW в атрибут). */}
         <View style={styles.srLive} aria-live="polite">
@@ -1652,13 +1652,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
 
-  // Шапка: три зоны (BackButton / 💡·⏭ по центру / MusicButton) — паттерн
+  // Шапка: три зоны (BackButton / 💡·⏭ по центру / MusicButton) - паттерн
   // game v2 / snake-layout-волны 2026-11-16. Высота фиксированная (topBarH).
   topZone: { flex: 1, alignItems: 'flex-start' },
   topZoneCenter: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   topZoneRight: { flex: 1, alignItems: 'flex-end' },
 
-  // Пара кнопок 💡/⏭ в центре шапки: ряд с зазором (тап-зона каждой ≥44 —
+  // Пара кнопок 💡/⏭ в центре шапки: ряд с зазором (тап-зона каждой ≥44 -
   // размер кнопки = topBarBtnH 44/52)
   topActionsRow: {
     flexDirection: 'row',
@@ -1679,12 +1679,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 
-  // Группа «карточка → слово → варианты». Обычная раскладка — как была:
+  // Группа «карточка → слово → варианты». Обычная раскладка - как была:
   // карточка в своей flex-зоне (emojiArea), слово и варианты прижаты к низу.
   // Плотная (портрет телефона + планшеты, волна missing-letter-rsy
   // 2026-11-17): зона карточки сжимается до её размера, а вся группа
-  // центрируется по вертикали — свободное место уходит поровну вверх/вниз,
-  // карточка стоит вплотную к слову (зазор — marginTop wordLine).
+  // центрируется по вертикали - свободное место уходит поровну вверх/вниз,
+  // карточка стоит вплотную к слову (зазор - marginTop wordLine).
   contentGroup: { flex: 1 },
   contentGroupTight: { flex: 1, justifyContent: 'center' },
 
@@ -1695,7 +1695,7 @@ const styles = StyleSheet.create({
   rsyArea: { alignItems: 'center', justifyContent: 'center' },
 
   // Распорки смещения карточки (планшет/десктоп): 3 части воздуха над
-  // карточкой, 1 под ней — зазор карточка↔слово = ¼ свободного места зоны
+  // карточкой, 1 под ней - зазор карточка↔слово = ¼ свободного места зоны
   // (было ½ при центрировании). Телефон: распорки не рендерятся.
   emojiSpacerTop: { flex: 3 },
   emojiSpacerBottom: { flex: 1 },
@@ -1706,9 +1706,9 @@ const styles = StyleSheet.create({
   },
 
   // ─── Карточка-рамка вокруг картинки («Буква потерялась») ───
-  // Карточка: светлый фон, мягкая тень, обводка цветом буквы; ширина/высота —
+  // Карточка: светлый фон, мягкая тень, обводка цветом буквы; ширина/высота -
   // инлайном, от раскладки экрана (см. frameSize). Волна 2026-11-16 (блок D):
-  // borderRadius и overflow: 'hidden' убраны — картинка прямоугольная
+  // borderRadius и overflow: 'hidden' убраны - картинка прямоугольная
   // (overflow был нужен только для скругления jpg по радиусу карточки)
   puzzleFrame: {
     backgroundColor: APP_THEME.surface,
@@ -1717,17 +1717,17 @@ const styles = StyleSheet.create({
     ...SIZES.shadowLg,
   },
   // Мягкое свечение за картинкой удалено (волна 2026-11-17): картинка теперь
-  // занимает всю внутреннюю область рамки — свечению негде быть, оно либо
+  // занимает всю внутреннюю область рамки - свечению негде быть, оно либо
   // полностью пряталось под картинкой, либо торчало за обводку.
 
-  // Ряд: [слот видео] [слово по центру] [пустой слот] — видео на уровне слова
+  // Ряд: [слот видео] [слово по центру] [пустой слот] - видео на уровне слова
   wordLine: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
   },
 
-  // Постоянный слот под видео-кота: ширина зарезервирована, пока видео нет — пусто
+  // Постоянный слот под видео-кота: ширина зарезервирована, пока видео нет - пусто
   reactionSlot: {
     justifyContent: 'center',
     alignItems: 'center',
@@ -1834,7 +1834,7 @@ const styles = StyleSheet.create({
 
   optionsRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap', // на r.isSmall даёт сетку 2×2, иначе — один ряд из 4
+    flexWrap: 'wrap', // на r.isSmall даёт сетку 2×2, иначе - один ряд из 4
     justifyContent: 'center',
     alignContent: 'center',
     alignItems: 'center',
@@ -1858,7 +1858,7 @@ const styles = StyleSheet.create({
     ...textShadowStyle(0, 0, 10, APP_THEME.surface),
   },
 
-  // P2-4 (из game): скринридер-регион — визуально скрыт, в accessibility-дереве живёт
+  // P2-4 (из game): скринридер-регион - визуально скрыт, в accessibility-дереве живёт
   srLive: {
     position: 'absolute',
     width: 1,

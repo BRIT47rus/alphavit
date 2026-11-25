@@ -50,8 +50,8 @@ const ANSWER_LOCK_MS = 1200;
 /** Подсказка после 3 ошибок подряд. */
 const HINT_AFTER_ERRORS = 3;
 
-// Праздничный «диско»-фон (блок E — как в game/build-word): 5 кругов,
-// оборот 360° за 1200 мс; цвета — токены (accentBlue/Purple/Gold/Green).
+// Праздничный «диско»-фон (блок E - как в game/build-word): 5 кругов,
+// оборот 360° за 1200 мс; цвета - токены (accentBlue/Purple/Gold/Green).
 const DISCO_COLORS = [
   APP_THEME.accentBlue,
   APP_THEME.accentPurple,
@@ -60,7 +60,7 @@ const DISCO_COLORS = [
   APP_THEME.accentBlue,
 ] as const;
 
-/** DEV-предупреждение: записи нет — тишина, без TTS-подмены. */
+/** DEV-предупреждение: записи нет - тишина, без TTS-подмены. */
 function reportMissingVoice(kind: 'letter' | 'word' | 'action', key: string): void {
   if (__DEV__) console.warn(`[spot-it] нет mp3: ${kind}/${key}`);
 }
@@ -89,7 +89,7 @@ export default function SpotItScreen() {
   const noErrorStreakRef = useRef(0);
   const hadErrorInRoundRef = useRef(false);
   const taskVoiceRef = useRef<VoiceSequenceHandle | null>(null);
-  /** Счётчик раундов сессии для озвучки задания (не state — не перерисовывает). */
+  /** Счётчик раундов сессии для озвучки задания (не state - не перерисовывает). */
   const roundCountRef = useRef(0);
   /** Полная фраза «Найди картинку на букву» в текущем раунде (1-й и каждый 4-й). */
   const fullTaskRef = useRef(true);
@@ -102,7 +102,7 @@ export default function SpotItScreen() {
   const cardRefs = useRef<Map<string, InstanceType<typeof View>>>(new Map());
 
   // «Повторить» в центре шапки (блок C): пружинка нажатия 0.96
-  // (damping 14/stiffness 320 — волна B1 game), reduceMotion — прямая запись.
+  // (damping 14/stiffness 320 - волна B1 game), reduceMotion - прямая запись.
   const repeatPress = useSharedValue(1);
   const repeatPressStyle = useAnimatedStyle(() => ({
     transform: [{ scale: repeatPress.value }],
@@ -118,7 +118,7 @@ export default function SpotItScreen() {
     fullTaskRef.current = roundCountRef.current % 4 === 1;
   }, []);
 
-  /** Полная фраза — «Найди картинку на букву» + буква; иначе только буква. */
+  /** Полная фраза - «Найди картинку на букву» + буква; иначе только буква. */
   const speakTask = useCallback((letter: string, full: boolean) => {
     taskVoiceRef.current?.cancel();
     taskVoiceRef.current = playVoiceSequence(
@@ -209,7 +209,7 @@ export default function SpotItScreen() {
   );
 
   /** Эмодзи-взрыв из центра найденной карточки (блок E). Один burst
-   *  одновременно: если предыдущий ещё летит — не перезаписываем origin,
+   *  одновременно: если предыдущий ещё летит - не перезаписываем origin,
    *  иначе анимации перезапустятся посреди праздника (паттерн game). */
   const showBurst = useCallback(
     (object: SpotObjectType) => {
@@ -225,7 +225,7 @@ export default function SpotItScreen() {
         });
       }
       schedule(() => {
-        // measureInWindow не ответил (редко на вебе) — фолбэк: центр экрана;
+        // measureInWindow не ответил (редко на вебе) - фолбэк: центр экрана;
         // burst с клампингом всё равно остаётся в границах.
         if (measured) return;
         reveal({ x: r.width / 2, y: r.height / 2 });
@@ -250,8 +250,8 @@ export default function SpotItScreen() {
       taskVoiceRef.current = winVoice;
       setConfettiTrigger((c) => c + 1);
 
-      // Ребаланс звёзд (2026-11-13): звезда — за каждый второй раунд (+1 за 2
-      // раунда, было за каждый); серия без ошибок ×5 — +1 ⭐ (было ×3 → +1,
+      // Ребаланс звёзд (2026-11-13): звезда - за каждый второй раунд (+1 за 2
+      // раунда, было за каждый); серия без ошибок ×5 - +1 ⭐ (было ×3 → +1,
       // ×5 → +2). В раунде без награды праздник остаётся, но без «+N ⭐».
       let roundStars = (sessionRound + 1) % 2 === 0 ? 1 : 0;
       let bonusStars = 0;
@@ -277,15 +277,15 @@ export default function SpotItScreen() {
 
       (async () => {
         // Запись в AsyncStorage сохранена (UI-счётчики рекорда и звёзд
-        // удалены из шапки, ключи и трофеи не тронуты — волна 2026-11-16).
+        // удалены из шапки, ключи и трофеи не тронуты - волна 2026-11-16).
         await addStars(totalStars);
         await incrementBestScore('spotItRounds', 1);
       })();
 
-      // Новый раунд — после конца цепочки «Молодец!→слово» + 200 мс буфер.
+      // Новый раунд - после конца цепочки «Молодец!→слово» + 200 мс буфер.
       // Cap 5000 мс (минимум 1200): если totalMs неточен или буферы не
-      // декодировались — праздник не «зависает». reduceMotion на озвучку
-      // не влияет (звук — контент, не анимация).
+      // декодировались - праздник не «зависает». reduceMotion на озвучку
+      // не влияет (звук - контент, не анимация).
       const nextRoundMs = Math.min(5000, Math.max(1200, winVoice.totalMs + 200));
       if (roundTimerRef.current) clearTimeout(roundTimerRef.current);
       roundTimerRef.current = schedule(() => {
@@ -312,7 +312,7 @@ export default function SpotItScreen() {
         setHintId(null);
 
         // Праздник каждого верного тапа (блок E, решение Q6): диско-фон +
-        // эмодзи-взрыв. Частить не даёт ANSWER_LOCK_MS (1200 мс) — интервал
+        // эмодзи-взрыв. Частить не даёт ANSWER_LOCK_MS (1200 мс) - интервал
         // между тапами больше кулдауна 500 мс, максимум 1 слой одновременно.
         setDiscoOn(true);
         showBurst(object);
@@ -320,7 +320,7 @@ export default function SpotItScreen() {
         playSfx('correct');
         // Только название предмета (решение владельца 2026-11-12): буква
         // на верном тапе не произносится. Записи есть у всех слов пула;
-        // если записи нет — тишина + DEV-предупреждение (политика проекта).
+        // если записи нет - тишина + DEV-предупреждение (политика проекта).
         void playWordSound(object.word).then((played) => {
           if (!played) reportMissingVoice('word', object.word);
         });
@@ -373,16 +373,16 @@ export default function SpotItScreen() {
 
   const paddingH = r.padding;
   const isPhoneLike = r.isSmall || r.isMobilePhone || r.width < 768;
-  // Шапка — 3 зоны (паттерн game v2 / snake-layout): назад · «Повторить»
+  // Шапка - 3 зоны (паттерн game v2 / snake-layout): назад · «Повторить»
   // по центру · музыка. Воздух сверху/снизу (паттерн memory-волны): кнопки
-  // не прилепают к верхнему краю — иконки не обрезаются, тап-зоны целы.
+  // не прилепают к верхнему краю - иконки не обрезаются, тап-зоны целы.
   const isPhone = r.isSmall || r.isMobilePhone;
   const topBarPadTop = r.s(isPhone ? 6 : 10);
   const topBarBtnH = r.s(r.isSmall ? 44 : 52);
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
   const headerRepeatSize = Math.max(44, r.s(isPhone ? 44 : 48));
   const headerRepeatIcon = Math.round(headerRepeatSize * 0.45);
-  // taskBar — только бейдж-буква (блок B): высота по содержимому бейджа
+  // taskBar - только бейдж-буква (блок B): высота по содержимому бейджа
   // (та же формула, что в SpotTaskBar), освобождённое место достаётся
   // сетке карточек (блок D).
   const badgeFont = r.s(isPhoneLike ? 32 : 44);
@@ -396,8 +396,8 @@ export default function SpotItScreen() {
     () => computeGridLayout(round.totalCount, availW, availH, SIZES.paddingSm),
     [round.totalCount, availW, availH],
   );
-  // Подписи под объектом нет (решение владельца 2026-11-12) — эмодзи
-  // занимает ~3/4 ячейки; размер ячейки — из computeGridLayout.
+  // Подписи под объектом нет (решение владельца 2026-11-12) - эмодзи
+  // занимает ~3/4 ячейки; размер ячейки - из computeGridLayout.
   const emojiSize = Math.floor(cellSize * 0.75);
 
   const scoreBoxMinW = r.s(isPhoneLike ? 60 : 75);
@@ -409,9 +409,9 @@ export default function SpotItScreen() {
 
   return (
     <ScreenBackground preset="spotIt">
-      {/* Диско-фон верного тапа (блок E): первым ребёнком — за контентом,
+      {/* Диско-фон верного тапа (блок E): первым ребёнком - за контентом,
           pointerEvents none (внутри компонента), тапы проходят насквозь.
-          Снимает себя по onDone (1200 мс; reduceMotion — статичный слой
+          Снимает себя по onDone (1200 мс; reduceMotion - статичный слой
           400 мс), cleanup фокуса тоже гасит. */}
       {discoOn && (
         <DiscoBackdrop
@@ -456,9 +456,9 @@ export default function SpotItScreen() {
             </View>
           </View>
 
-          {/* «Повторить» — icon-only в центре шапки (блок C): тап — послушать
+          {/* «Повторить» - icon-only в центре шапки (блок C): тап - послушать
               задание ещё раз. Пружинка 0.96, disabled-состояния нет (кнопка
-              всегда активна); focus-visible — глобальный CSS из +html.tsx. */}
+              всегда активна); focus-visible - глобальный CSS из +html.tsx. */}
           <View style={styles.topZoneCenter}>
             <Reanimated.View style={repeatPressStyle}>
               <TouchableOpacity
@@ -535,10 +535,10 @@ export default function SpotItScreen() {
         </View>
 
         {/* Эмодзи-взрыв верного тапа (блок E): 10 глифов объекта из центра
-            карточки (координаты оконные — measureInWindow), полёт 1200 мс,
+            карточки (координаты оконные - measureInWindow), полёт 1200 мс,
             радиус 0.4 меньшей стороны, стаггер 40 мс, клампинг в экран;
-            pointerEvents="none" внутри — следующий тап не заблокирован.
-            reduceMotion — один статичный эмодзи 400 мс (внутри WordWinBurst). */}
+            pointerEvents="none" внутри - следующий тап не заблокирован.
+            reduceMotion - один статичный эмодзи 400 мс (внутри WordWinBurst). */}
         {burst && (
           <WordWinBurst
             emojis={burst.emojis}

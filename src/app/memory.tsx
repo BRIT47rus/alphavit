@@ -25,7 +25,7 @@ import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { View, Text, StyleSheet, TouchableOpacity, Animated, type ViewStyle } from 'react-native';
 
 // ─── Режимы игры: эмодзи ↔ буквы ─────────────────────────
-// Пулы значений, палитры пар/рубашек, типы и createDeck — в
+// Пулы значений, палитры пар/рубашек, типы и createDeck - в
 // ../data/memoryPools.ts (разнесено 2026-11-09, поведение не изменено).
 
 // Ключ AsyncStorage для сохранения выбранного режима (задача 1)
@@ -35,7 +35,7 @@ const COLS = 4;
 const ROWS = 3;
 
 // ─── Карточка ────────────────────────────────────────────
-// Карточка — компонент в ../components/memory/CardView.tsx
+// Карточка - компонент в ../components/memory/CardView.tsx
 // (разнесено 2026-11-09, поведение не изменено)
 
 // ─── Основной экран ──────────────────────────────────────
@@ -47,11 +47,11 @@ export default function MemoryScreen() {
   const [board, setBoard] = useState(() => createDeck('emoji'));
   const deck = board.deck;
   const roundSet = board.roundSet;
-  const [roundId, setRoundId] = useState(0); // номер раунда — триггер каскада
+  const [roundId, setRoundId] = useState(0); // номер раунда - триггер каскада
   const [mode, setMode] = useState<GameMode>('emoji');
   const [flipped, setFlipped] = useState<number[]>([]);
   const [matchedPairs, setMatchedPairs] = useState<Set<number>>(new Set());
-  const [wrongIds, setWrongIds] = useState<number[]>([]); // пара с ошибкой — тряска
+  const [wrongIds, setWrongIds] = useState<number[]>([]); // пара с ошибкой - тряска
   // Счётчики ходов/звёзд/рекорда на экране убраны (2026-11-16, запрос
   // владельца «убрать прогресс, цель, количество звёзд»): moves остаётся
   // state'ом для модалки победы «за N ходов», звёзды и рекорд memoryMoves
@@ -60,7 +60,7 @@ export default function MemoryScreen() {
   const [allDone, setAllDone] = useState(false);
   const [bannerItem, setBannerItem] = useState<PoolEntry | null>(null);
   const [confettiTrigger, setConfettiTrigger] = useState(0);
-  // Индекс слога, который играет СЕЙЧАС (подсветка в баннере — цвет токена)
+  // Индекс слога, который играет СЕЙЧАС (подсветка в баннере - цвет токена)
   const [activeSyllable, setActiveSyllable] = useState<number | null>(null);
   // Маскот (R4, 2026-11-16): idle в покое, happy на найденной паре,
   // win на полной победе (модалка); sad/hint в «Мемори» не используются
@@ -78,10 +78,10 @@ export default function MemoryScreen() {
   modeRef.current = mode;
   const checkingRef = useRef(false);
   const pendingTimeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
-  // Счётчики для обработчиков — через ref, чтобы не ловить stale-замыкания
+  // Счётчики для обработчиков - через ref, чтобы не ловить stale-замыкания
   const movesRef = useRef(0);
   const matchedCountRef = useRef(0);
-  // Активная голосовая склейка баннера («Буква К» / «Буква М») — отменяется в cleanup и startNewGame
+  // Активная голосовая склейка баннера («Буква К» / «Буква М») - отменяется в cleanup и startNewGame
   const bannerVoiceRef = useRef<ReturnType<typeof playVoiceSequence> | null>(null);
   // Токен цепочки баннера: гасит ещё не проигравшиеся schedule-шаги (слоги/слово/скрытие)
   const bannerChainRef = useRef(0);
@@ -95,28 +95,28 @@ export default function MemoryScreen() {
   const isPhone = r.isSmall || r.isMobilePhone;
   // Отступы шапки (2026-11-16): раньше полоса высотой 44/52 начиналась с y=0
   // без внутреннего паддинга, а кнопки «Назад»/«Музыка» (44–52 px) заполняли
-  // её целиком — «прилепали» к верхнему краю. Теперь паддинг сверху (воздух
+  // её целиком - «прилепали» к верхнему краю. Теперь паддинг сверху (воздух
   // до чёлки/края) и воздух снизу, кнопки центрированы по вертикали.
   const topBarPadTop = r.s(isPhone ? 6 : 10);
-  // Высота круглых кнопок шапки — совпадает с дефолтом BackButton/MusicButton
+  // Высота круглых кнопок шапки - совпадает с дефолтом BackButton/MusicButton
   const topBarBtnH = r.s(r.isSmall ? 44 : 52);
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
 
   // ─── Заглушка РСЯ внизу (волна memory-rsy, 2026-11-18) ───
   // Портрет телефона + планшеты в портрете. Ландшафт (телефона и планшета)
   // и десктоп исключены: там высота на пределе, а маскот и сетка заняли
-  // место в волнах R4/2026-11-16. Полоса — sibling снизу, не overlay; место
+  // место в волнах R4/2026-11-16. Полоса - sibling снизу, не overlay; место
   // занято всегда: при подключении реального SDK контент не прыгнет.
   //
   // «Планшет» на вебе нельзя брать из `r.isTablet` (там deviceType всегда
-  // 'web'), поэтому — по геометрии окна, как в missing-letter/match3.
+  // 'web'), поэтому - по геометрии окна, как в missing-letter/match3.
   const portraitPhone = r.isMobilePhone && r.height > r.width;
   const tabletViewport =
     r.isTablet || (r.isWeb && Math.min(r.width, r.height) > 600 && r.width < 1400);
   const tabletPortrait = tabletViewport && r.height > r.width;
   const rsyShown = portraitPhone || tabletPortrait;
-  // Размеры блока: телефон — 320×50, планшет — 728×90 (а если окно уже
-  // 728 — 468×60).
+  // Размеры блока: телефон - 320×50, планшет - 728×90 (а если окно уже
+  // 728 - 468×60).
   const rsySize = tabletPortrait
     ? r.width >= 728
       ? { width: 728, height: 90 }
@@ -124,8 +124,8 @@ export default function MemoryScreen() {
     : { width: Math.min(320, r.width), height: 50 };
   const rsyAreaH = rsyShown ? rsySize.height + r.s(8) : 0;
 
-  // Кнопки шапки по центру (2026-11-16): режим 🍉/АБВ + «Заново» — по образцу
-  // match3 (иконки, тап-зона ≥ 44 px); правая панель удалена, место — сетке
+  // Кнопки шапки по центру (2026-11-16): режим 🍉/АБВ + «Заново» - по образцу
+  // match3 (иконки, тап-зона ≥ 44 px); правая панель удалена, место - сетке
   const headerBtnSize = Math.max(44, r.s(isPhone ? 44 : 48));
   const headerIconSize = r.s(isPhone ? 20 : 24);
 
@@ -133,11 +133,11 @@ export default function MemoryScreen() {
   const availH = r.height - topBarH - r.s(8) - rsyAreaH;
 
   // Gap между карточками увеличен, чтобы сетка «дышала» (задача 5.5);
-  // на телефонах — компактнее, чтобы карточки не съёжились
+  // на телефонах - компактнее, чтобы карточки не съёжились
   const gap = isPhone ? 6 : 10;
   const cardByW = (availW - gap * (COLS - 1)) / COLS;
   const cardByH = (availH - gap * (ROWS - 1)) / ROWS;
-  // Узкое окно: сетка не влезает по ширине даже в 40 px — считаем честно
+  // Узкое окно: сетка не влезает по ширине даже в 40 px - считаем честно
   // по ширине и НЕ обрезаем `overflow: hidden` (аудит P1-1, узкий веб)
   const gridUnfit = Math.min(cardByW, cardByH) < 40;
   const cardSize = gridUnfit ? Math.floor(cardByW) : Math.max(40, Math.floor(Math.min(cardByW, cardByH)));
@@ -154,7 +154,7 @@ export default function MemoryScreen() {
   const bannerSyllSize = r.s(isPhone ? 20 : r.isTablet ? 38 : 28);
   const bannerPadding = r.s(r.isSmall ? 20 : r.isTablet ? 36 : 28);
   const bannerRadius = r.s(r.isSmall ? 18 : 24);
-  // На маленьком экране баннер — полоса под шапкой (B7): minWidth и большой
+  // На маленьком экране баннер - полоса под шапкой (B7): minWidth и большой
   // вертикальный паддинг не нужны, сетка остаётся видимой
   const bannerMinW = r.isSmall ? 0 : r.s(r.isTablet ? 300 : 240);
 
@@ -167,7 +167,7 @@ export default function MemoryScreen() {
     stopSyllableSound();
   }, []);
 
-  /** Сообщить об отсутствующей mp3 (без TTS-подмены — решение владельца). */
+  /** Сообщить об отсутствующей mp3 (без TTS-подмены - решение владельца). */
   const reportMissingVoice = useCallback(
     (kind: 'letter' | 'word' | 'syllable' | 'action', key: string) => {
       if (__DEV__) console.warn(`[memory] нет mp3: ${kind}/${key}`);
@@ -200,7 +200,7 @@ export default function MemoryScreen() {
 
   // Баннер при совпадении: слово по слогам (эмодзи) или «Буква + имя буквы»
   // (буквы). По окончании речи баннер прячется и разблокирует поле.
-  // Голос — только mp3 (bukva + bukvi/ + slogi/ + words/); если записи нет —
+  // Голос - только mp3 (bukva + bukvi/ + slogi/ + words/); если записи нет -
   // reportMissingVoice, БЕЗ TTS-подмены (решение владельца, волна 2).
   const showMatchBanner = useCallback(
     (item: PoolEntry, onComplete: () => void) => {
@@ -230,19 +230,19 @@ export default function MemoryScreen() {
       ]).start();
 
       // Новый баннер гасит отложенные слоги/слово/скрытие предыдущего,
-      // затем — все голосовые каналы (один источник правды)
+      // затем - все голосовые каналы (один источник правды)
       const chain = (bannerChainRef.current += 1);
       stopAllVoice();
 
       let hideAt: number;
       if (item.syllables && item.syllables.length > 0) {
         // В эмодзи-режиме имя первой буквы не звучит (решение владельца):
-        // сразу слоги + слово целиком — так короче и методически чище.
+        // сразу слоги + слово целиком - так короче и методически чище.
         bannerVoiceRef.current = null;
         const leadInMs = 300; // даём SFX 'correct' (playSfx) прозвучать
         let delay = leadInMs;
 
-        // Односложное слово: слог и слово — одно и то же («КОТ»),
+        // Односложное слово: слог и слово - одно и то же («КОТ»),
         // слог-шаг пропускаем, чтобы не слышать слово дважды
         const skipSyllables =
           item.syllables.length === 1 &&
@@ -263,13 +263,13 @@ export default function MemoryScreen() {
               }
             });
           }, delay);
-          // пауза = длительность записи слога + зазор; нет записи — 750 как раньше
+          // пауза = длительность записи слога + зазор; нет записи - 750 как раньше
           delay += (SYLLABLE_DURATIONS_MS[syl.toLowerCase()] ?? 750) + 250;
         });
 
         schedule(() => {
           if (bannerChainRef.current !== chain) return;
-          // слово звучит без «текущего слога» — подсветка гаснет
+          // слово звучит без «текущего слога» - подсветка гаснет
           setActiveSyllable(null);
           void playWordSound(item.word!).then((played) => {
             if (!played && bannerChainRef.current === chain) {
@@ -277,13 +277,13 @@ export default function MemoryScreen() {
             }
           });
         }, delay);
-        // сдвинуть hideAt на длительность записи слова + 300 мс (нет записи — 1000)
+        // сдвинуть hideAt на длительность записи слова + 300 мс (нет записи - 1000)
         delay += (WORD_DURATIONS_MS[item.word!.toLowerCase()] ?? 1000) + 300;
         hideAt = delay + 400;
       } else {
-        // Режим букв: «Буква М» — склейка bukva.mp3 + bukvi/<буква>.mp3.
+        // Режим букв: «Буква М» - склейка bukva.mp3 + bukvi/<буква>.mp3.
         // Без fallback: шаг без записи voiceSequence молча пропускает
-        // и продолжает цепочку (runStep: played=false → без Speech) —
+        // и продолжает цепочку (runStep: played=false → без Speech) -
         // TTS-подмены быть не должно (решение владельца)
         bannerVoiceRef.current = playVoiceSequence([
           { kind: 'action', key: 'bukva' },
@@ -364,7 +364,7 @@ export default function MemoryScreen() {
     [startNewGame],
   );
 
-  // Загрузка сохранённого режима при монтировании — РОВНО один раз
+  // Загрузка сохранённого режима при монтировании - РОВНО один раз
   // (паттерн match3: защита от повторного запуска в StrictMode на web)
   const boardInitRef = useRef(false);
   useEffect(() => {
@@ -412,9 +412,9 @@ export default function MemoryScreen() {
 
       playSfx('click');
 
-      // Режим букв: озвучиваем перевёрнутую букву — обучающий эффект (4.8).
+      // Режим букв: озвучиваем перевёрнутую букву - обучающий эффект (4.8).
       // Имя буквы («эм») играет записью из assets/audio/bukvi, если она есть,
-      // иначе только сообщаем (без TTS — решение владельца)
+      // иначе только сообщаем (без TTS - решение владельца)
       if (card.kind === 'letter') {
         Speech.stop();
         stopWordSound();
@@ -474,7 +474,7 @@ export default function MemoryScreen() {
                 setConfettiTrigger((n) => n + 1);
                 (async () => {
                   // Награда и рекорд пишутся в стор без визуальных счётчиков
-                  // (2026-11-16): звёзды и рекорд memoryMoves — в трофеях
+                  // (2026-11-16): звёзды и рекорд memoryMoves - в трофеях
                   await addStars(1);
                   await updateBestScore('memoryMoves', movesRef.current, 'min');
                 })();
@@ -508,8 +508,8 @@ export default function MemoryScreen() {
     rowsOfCards.push(deck.slice(i, i + COLS));
   }
 
-  // Баннер: обычный режим — полноэкранный с центрированной карточкой;
-  // маленький экран — полоса под шапкой без перекрытия сетки (B7)
+  // Баннер: обычный режим - полноэкранный с центрированной карточкой;
+  // маленький экран - полоса под шапкой без перекрытия сетки (B7)
   const bannerBaseStyle: ViewStyle = r.isSmall
     ? {
         position: 'absolute',
@@ -577,7 +577,7 @@ export default function MemoryScreen() {
               accessibilityRole="button"
               accessibilityLabel="Играть с буквами"
             >
-              {/* Эмодзи 🔤 не у всех шрифтов есть — текстовый «АБВ» надёжнее */}
+              {/* Эмодзи 🔤 не у всех шрифтов есть - текстовый «АБВ» надёжнее */}
               <Text
                 style={{
                   fontSize: headerIconSize,
@@ -613,7 +613,7 @@ export default function MemoryScreen() {
         </View>
 
         {/* Подсказка «Найди пары!» убрана (2026-11-16, «цель»): ребёнок
-            её не читает — та же фраза дублируется голосом при старте
+            её не читает - та же фраза дублируется голосом при старте
             (playActionSound в startNewGame). */}
 
         {/* Основная зона */}
@@ -626,10 +626,10 @@ export default function MemoryScreen() {
             },
           ]}
         >
-          {/* ЛЕВАЯ ПАНЕЛЬ «Найдено» убрана (2026-11-16, «цель») —
+          {/* ЛЕВАЯ ПАНЕЛЬ «Найдено» убрана (2026-11-16, «цель») -
               место достаётся сетке */}
 
-          {/* ЦЕНТР — сетка 4×3 (на узком окне без обрезки — P1-1) */}
+          {/* ЦЕНТР - сетка 4×3 (на узком окне без обрезки - P1-1) */}
           <View style={[styles.gridArea, gridUnfit ? styles.gridAreaOpen : null]}>
             <View style={styles.grid}>
               {rowsOfCards.map((row, ri) => (
@@ -674,7 +674,7 @@ export default function MemoryScreen() {
 
         {/* Баннер совпадения: значение → слово → слоги (режим эмодзи)
             или просто крупная буква (режим букв).
-            На маленьком экране — полоса под шапкой, сетка видна (B7) */}
+            На маленьком экране - полоса под шапкой, сетка видна (B7) */}
         {bannerItem && (
           <Animated.View
             pointerEvents="none"
@@ -735,7 +735,7 @@ export default function MemoryScreen() {
                           style={{
                             fontSize: sylFontSize,
                             fontWeight: 'bold',
-                            // «сейчас звучит» — тёмное золото; остальные — обычный текст
+                            // «сейчас звучит» - тёмное золото; остальные - обычный текст
                             color:
                               i === activeSyllable
                                 ? APP_THEME.starDark
@@ -767,9 +767,9 @@ export default function MemoryScreen() {
         )}
 
         {/* Заглушка РСЯ (волна memory-rsy, 2026-11-18): портрет телефона +
-            планшеты в портрете. Полоса — sibling снизу, не overlay: mainArea
+            планшеты в портрете. Полоса - sibling снизу, не overlay: mainArea
             выше занимает screenH − topBarH − rsyAreaH и на баннер не наезжает
-            (availH сетки уже вычёл rsyAreaH). Место занято всегда — при
+            (availH сетки уже вычёл rsyAreaH). Место занято всегда - при
             подключении реального SDK контент не прыгнет. AdBanner на этом
             экране нет вовсе (компонент в memory не импортируется), дублей
             не бывает. */}
@@ -779,11 +779,11 @@ export default function MemoryScreen() {
           </View>
         )}
 
-        {/* Конфетти при полной победе (4.5) — переиспользуем study-компонент */}
+        {/* Конфетти при полной победе (4.5) - переиспользуем study-компонент */}
         {allDone && <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />}
 
         {/* Маскот снизу-справа (R4, 2026-11-16): idle в покое, happy на паре,
-            win на полной победе. pointerEvents="none" — тапы проходят мимо.
+            win на полной победе. pointerEvents="none" - тапы проходят мимо.
             На портрете с полосой РСЯ маскот поднят выше bannerArea, чтобы
             не перекрывать заглушку */}
         <View
@@ -896,7 +896,7 @@ const styles = StyleSheet.create({
     ...SCREEN_STYLES.topBar,
     justifyContent: 'space-between',
   },
-  // Кнопки режима + «Заново» — по центру шапки (2026-11-16, образец match3)
+  // Кнопки режима + «Заново» - по центру шапки (2026-11-16, образец match3)
   headerCenter: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -916,10 +916,10 @@ const styles = StyleSheet.create({
   },
 
   // sidePanel/pairsCircle/statRow/restartButton/modeButton/modeLabel убраны
-  // (2026-11-16): панели удалены, режим и «Заново» — кнопки headerBtn в шапке
+  // (2026-11-16): панели удалены, режим и «Заново» - кнопки headerBtn в шапке
 
   // Полоса заглушки РСЯ (волна memory-rsy, 2026-11-18): портрет телефона +
-  // планшеты в портрете. Высота — из rsyAreaH (высота блока + s(8)).
+  // планшеты в портрете. Высота - из rsyAreaH (высота блока + s(8)).
   rsyArea: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -931,7 +931,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     overflow: 'hidden',
   },
-  // На узком окне (P1-1) сетка влезает по расчёту — обрезка не нужна
+  // На узком окне (P1-1) сетка влезает по расчёту - обрезка не нужна
   gridAreaOpen: {
     overflow: 'visible',
   },
@@ -950,7 +950,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 
-  // Рубашка/лицо карточки — стили в ../components/memory/CardView.tsx
+  // Рубашка/лицо карточки - стили в ../components/memory/CardView.tsx
 
   // hintRow/hintText убраны (2026-11-16): подсказка «Найди пары!» удалена,
   // фраза остаётся только голосом при старте

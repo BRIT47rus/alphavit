@@ -6,7 +6,7 @@ import { isMusicEnabled, onMusicEnabledChange, setMusicEnabled } from '../utils/
 // «Фоновая музыка» в родительской зоне читают одно и то же состояние
 // и всегда синхронны между собой.
 //
-// Единственный вход изменения — setEnabled (он же зовёт musicPlayer,
+// Единственный вход изменения - setEnabled (он же зовёт musicPlayer,
 // который сохраняет выбор в AsyncStorage).
 // ─────────────────────────────────────────────────────────
 
@@ -21,7 +21,7 @@ const MusicContext = createContext<MusicContextValue>({
 });
 
 export function MusicProvider({ children }: { children: React.ReactNode }) {
-  // Начальное значение — из модуля-плеера. Подписка догоняет загрузку
+  // Начальное значение - из модуля-плеера. Подписка догоняет загрузку
   // настройки из AsyncStorage (провайдер монтируется раньше её чтения)
   // и любые смены состояния самим модулем.
   const [enabled, setEnabledState] = useState(isMusicEnabled());

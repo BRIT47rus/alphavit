@@ -1,7 +1,7 @@
 // Кнопка слова в «Собери предложение». Разнесено из src/app/build-sentence.tsx
 // (2026-11-09), поведение не изменено: каскадное появление, таяние «использованного»,
 // тряска промаха, пульс подсказки, press-пружинка, long press.
-// Зависит только от пропсов; тайминги оркестрации — в экране.
+// Зависит только от пропсов; тайминги оркестрации - в экране.
 import React, { useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Reanimated, {
@@ -32,7 +32,7 @@ type SentenceWordButtonProps = {
   wrong: { id: number; token: number };
   hintId: number | null;
   celebrating: boolean;
-  /** Слово летит в слот — кнопка приглушена и заблокирована */
+  /** Слово летит в слот - кнопка приглушена и заблокирована */
   dimmed: boolean;
   reduceMotion: boolean;
   onPress: () => void;
@@ -81,7 +81,7 @@ function SentenceWordButton({
     used.value = withTiming(word.used ? 1 : 0, { duration: word.used ? 260 : 120 });
   }, [word.used, used]);
 
-  // Тряска при промахе (по токену — повторный промах по той же кнопке тоже трясётся)
+  // Тряска при промахе (по токену - повторный промах по той же кнопке тоже трясётся)
   useEffect(() => {
     if (wrong.token === 0 || wrong.id !== word.id || reduceMotion) return;
     shake.value = withSequence(
@@ -142,7 +142,7 @@ function SentenceWordButton({
         }}
         accessibilityRole="button"
         accessibilityLabel={`Слово ${word.text}`}
-        accessibilityHint="Нажми, чтобы поставить в предложение. Удерживай — услышишь медленно"
+        accessibilityHint="Нажми, чтобы поставить в предложение. Удерживай - услышишь медленно"
         accessibilityState={{ disabled }}
         style={[
           styles.wordButton,

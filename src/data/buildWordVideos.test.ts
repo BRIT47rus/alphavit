@@ -10,7 +10,7 @@ declare const __dirname: string;
 
 /**
  * forLive-видео для слов «Собери слово» (волна v2, блок A):
- * карта FOR_LIVE_VIDEOS (utils/forLiveVideos.ts — единый источник forLive-
+ * карта FOR_LIVE_VIDEOS (utils/forLiveVideos.ts - единый источник forLive-
  * слагов для всех игр) сверяется с диском и словами пула. Отдельную карту
  * BUILD_WORD_VIDEOS не заводим: requires те же, дублировать источник слагов
  * нечему (решение зафиксировано в отчёте волны).
@@ -35,15 +35,15 @@ describe('forLive-видео ↔ buildWords.ts', () => {
     for (const w of [...BUILD_WORDS, ...BUILD_WORDS_EASY]) {
       const video = getForLiveVideo(w.text);
       if (BUILD_WORD_KEYS.has(w.text.toLowerCase()) && video === null) {
-        // Слово пула без видео — допустимо (фолбэк картинка/эмодзи), но ключ
-        // карты не должен быть «битым»: если ключ есть — резолв обязателен.
+        // Слово пула без видео - допустимо (фолбэк картинка/эмодзи), но ключ
+        // карты не должен быть «битым»: если ключ есть - резолв обязателен.
         continue;
       }
       if (video !== null) expect(typeof video).not.toBe('undefined');
     }
   });
 
-  it('все ключи карты — строчные русские слова без пробелов (конвенция слагов)', () => {
+  it('все ключи карты - строчные русские слова без пробелов (конвенция слагов)', () => {
     for (const key of Object.keys(FOR_LIVE_VIDEOS)) {
       expect(key).toBe(key.toLowerCase());
       expect(key.trim().length).toBeGreaterThan(0);
@@ -53,7 +53,7 @@ describe('forLive-видео ↔ buildWords.ts', () => {
 
   it('у значительной части основного пула есть видео (≥ 20 слов)', () => {
     const withVideo = BUILD_WORDS.filter((w) => getForLiveVideo(w.text) !== null);
-    // 23 слова основного пула на волне v2 (28 файлов, часть — слова других игр)
+    // 23 слова основного пула на волне v2 (28 файлов, часть - слова других игр)
     expect(withVideo.length).toBeGreaterThanOrEqual(20);
   });
 });

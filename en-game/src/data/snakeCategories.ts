@@ -2,13 +2,13 @@
  * Категории слов «Змейки» (этап 4.2).
  *
  * Ребёнку легче, когда слова «про одно»: животные / еда / предметы.
- * Категория — фильтр для `pickRandomWord`, сохраняется в AsyncStorage.
+ * Категория - фильтр для `pickRandomWord`, сохраняется в AsyncStorage.
  */
 import { SNAKE_WORDS, type GameWord } from './snakeWords';
 
 export type SnakeCategory = 'all' | 'animals' | 'food' | 'things';
 
-/** Ключ AsyncStorage — выбранная ребёнком категория */
+/** Ключ AsyncStorage - выбранная ребёнком категория */
 export const SNAKE_CATEGORY_KEY = '@alphabet_en_snake_category';
 
 export const SNAKE_CATEGORIES: { key: SnakeCategory; label: string; emoji: string }[] = [
@@ -65,7 +65,7 @@ const CATEGORY_WORDS: Record<Exclude<SnakeCategory, 'all'>, string[]> = {
   ],
 };
 
-/** Все слова категории; для 'all' — весь список */
+/** Все слова категории; для 'all' - весь список */
 export function wordsForCategory(category: SnakeCategory): GameWord[] {
   if (category === 'all') return SNAKE_WORDS;
   const names = CATEGORY_WORDS[category];

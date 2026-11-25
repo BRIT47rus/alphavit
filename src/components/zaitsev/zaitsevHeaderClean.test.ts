@@ -4,13 +4,13 @@ const path = jest.requireActual<{ join: (...parts: string[]) => string }>('path'
 declare const __dirname: string;
 
 /**
- * Волна «Кубики Зайцева» (zaitsev-cubes), 2026-11-16 — страж чистки шапки:
+ * Волна «Кубики Зайцева» (zaitsev-cubes), 2026-11-16 - страж чистки шапки:
  * в шапке нет трёх счётчиков (⭐ звёзды / ✅ слов за игру / 🏅 всего прочитано)
  * и нет чипа-компонента ScoreChip. Данные в AsyncStorage продолжают писаться
  * (addStars/incrementBestScore('zaitsevWords')), золотой бейдж 🏆
- * (CelebrateIcon medal bounce — праздник, НЕ счётчик) не тронут,
- * кнопки «Назад»/«Музыка» — общие компоненты с воздухом в шапке.
- * Файл живёт в components/ (не в app/) — expo-router собирал бы тест
+ * (CelebrateIcon medal bounce - праздник, НЕ счётчик) не тронут,
+ * кнопки «Назад»/«Музыка» - общие компоненты с воздухом в шапке.
+ * Файл живёт в components/ (не в app/) - expo-router собирал бы тест
  * из src/app как веб-чанк (грабли game-волны 2026-11-16).
  */
 describe('zaitsev-cubes: шапка без счётчиков (страж)', () => {
@@ -22,7 +22,7 @@ describe('zaitsev-cubes: шапка без счётчиков (страж)', () 
   });
 
   it('⭐ остался только в награде модалки победы, не в шапке', () => {
-    // награда «+1 ⭐» на карточке победы — не счётчик шапки, не тронута
+    // награда «+1 ⭐» на карточке победы - не счётчик шапки, не тронута
     expect(src).toMatch(/\+\{WIN_STARS\} ⭐/);
     // чипа «⭐ {stars}» больше нет
     expect(src).not.toMatch(/⭐.*\{stars\}/);
@@ -48,7 +48,7 @@ describe('zaitsev-cubes: шапка без счётчиков (страж)', () 
     expect(src).toMatch(/await incrementBestScore\('zaitsevWords', 1\)/);
   });
 
-  it('золотой бейдж 🏆 НЕ удалён — это праздник (CelebrateIcon medal bounce), не счётчик', () => {
+  it('золотой бейдж 🏆 НЕ удалён - это праздник (CelebrateIcon medal bounce), не счётчик', () => {
     expect(src).toMatch(/golden && \(/);
     expect(src).toMatch(/styles\.goldTrophy/);
     expect(src).toMatch(/kind="medal"/);
@@ -66,14 +66,14 @@ describe('zaitsev-cubes: шапка без счётчиков (страж)', () 
     expect(src).toMatch(/<MusicButton \/>/);
     // название из шапки удалено (решение владельца, как в build-word v3/B):
     // ни JSX-литерала названия, ни заголовочной роли, ни titleBox/стилей
-    // (имя игры в докблоке/комментариях файла — валидно, охраняем только UI)
+    // (имя игры в докблоке/комментариях файла - валидно, охраняем только UI)
     expect(src).not.toMatch(/'Кубики/);
     expect(src).not.toMatch(/accessibilityRole="header"/);
     expect(src).not.toMatch(/titleBox|styles\.title\b/);
     // 💡/🔄 на месте, a11y-метки сохранены
-    expect(src).toMatch(/accessibilityLabel="Подсказка — какой кубик куда"/);
+    expect(src).toMatch(/accessibilityLabel="Подсказка - какой кубик куда"/);
     expect(src).toMatch(/accessibilityLabel="Другое слово"/);
-    // кнопки — общие компоненты, не inline-копии
+    // кнопки - общие компоненты, не inline-копии
     expect(src).toMatch(/import BackButton from '\.\.\/components\/BackButton'/);
     expect(src).toMatch(/import MusicButton from '\.\.\/components\/MusicButton'/);
   });

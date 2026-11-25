@@ -67,10 +67,10 @@ type Point = { x: number; y: number };
 
 /**
  * Пауза до нового раунда (волна v2, 2026-11-12): конец озвучки цепочки
- * «похвала → буква → слово» (voiceBusyUntilRef) + хвост. Минимум — праздник
- * виден, даже если озвучки нет (Ъ/Ы/Ь без слова); максимум — защита от
+ * «похвала → буква → слово» (voiceBusyUntilRef) + хвост. Минимум - праздник
+ * виден, даже если озвучки нет (Ъ/Ы/Ь без слова); максимум - защита от
  * «вечной паузы», если запись аномально длинная. «Уменьшить движение» ждёт
- * столько же: озвучка — контент, а не анимация (burst/ambient не рендерятся).
+ * столько же: озвучка - контент, а не анимация (burst/ambient не рендерятся).
  */
 const ROUND_MIN_PAUSE_MS = 1200;
 const ROUND_MAX_PAUSE_MS = 4000;
@@ -80,8 +80,8 @@ const VOICE_TAIL_BUFFER_MS = 200;
 /** Пауза между концом записи имени буквы и словом на неё. */
 const WORD_AFTER_LETTER_GAP_MS = 150;
 /**
- * Fallback-длительность слова (TTS — слова нет в `WORD_DURATIONS_MS`): пока
- * слово звучит, задание следующего раунда не начинает говорить — иначе
+ * Fallback-длительность слова (TTS - слова нет в `WORD_DURATIONS_MS`): пока
+ * слово звучит, задание следующего раунда не начинает говорить - иначе
  * Speech.stop() обрезало бы его на середине. Для записанных слов длительность
  * берётся из карты (ffprobe) + пауза ниже.
  */
@@ -89,10 +89,10 @@ const WORD_TAIL_MS = 1000;
 /** Пауза после конца записи слова, прежде чем задание следующего раунда заговорит. */
 const WORD_TAIL_GAP_MS = 200;
 
-// Фолбэк-цвет кнопки по букве (LETTER_COLORS), сам цвет — токен темы
+// Фолбэк-цвет кнопки по букве (LETTER_COLORS), сам цвет - токен темы
 const OPTION_COLOR_NORMAL = APP_THEME.accentYellow;
 
-/** DEV-предупреждение: записи нет — тишина, TTS-подмены нет (политика snake/memory/build-word). */
+/** DEV-предупреждение: записи нет - тишина, TTS-подмены нет (политика snake/memory/build-word). */
 function reportMissingVoice(kind: 'letter' | 'word' | 'action', key: string): void {
   if (__DEV__) console.warn(`[game] нет mp3: ${kind}/${key}`);
 }
@@ -103,7 +103,7 @@ const SAD_VIDEO = require('../../assets/images/events/sad.mp4');
 const REACTION_SHOW_MS = 1500;
 
 // Праздничный «диско»-фон (волна B, B3): 5 кругов, оборот 360° за 1200 мс.
-// Цвета — токены (accentBlue/accentPurple/accentGold/accentGreen, 5-й повтор).
+// Цвета - токены (accentBlue/accentPurple/accentGold/accentGreen, 5-й повтор).
 const DISCO_COLORS = [
   APP_THEME.accentBlue,
   APP_THEME.accentPurple,
@@ -122,7 +122,7 @@ export default function GameScreen() {
     target: FULL_ALPHABET[Math.floor(Math.random() * FULL_ALPHABET.length)],
     options: [],
   }));
-  // Серия подряд — ЛОГИКА бонуса «звезда за 10-ю подряд» (ребаланс 2026-11-13):
+  // Серия подряд - ЛОГИКА бонуса «звезда за 10-ю подряд» (ребаланс 2026-11-13):
   // UI-бейджи шапки удалены (волна A 2026-11-16), state остался для наград.
   const [streak, setStreak] = useState(0);
   const [pressedWrong, setPressedWrong] = useState<string | null>(null);
@@ -132,19 +132,19 @@ export default function GameScreen() {
   // Ошибки подряд: с 3-й подсвечиваем правильную кнопку (задача 9)
   const [wrongStreak, setWrongStreak] = useState(0);
   const [hintOn, setHintOn] = useState(false);
-  // P2-8: эпоха подсказки — инкремент на каждой ошибке ≥ 3, чтобы пульс
+  // P2-8: эпоха подсказки - инкремент на каждой ошибке ≥ 3, чтобы пульс
   // перезапускался (setHintOn(true) на уже-true стейт React бейлаутит).
   const [hintEpoch, setHintEpoch] = useState(0);
-  // P2-3: замок ответа как state — попадает в aria-disabled вариантов
+  // P2-3: замок ответа как state - попадает в aria-disabled вариантов
   // (answerLockRef сам по себе в DOM скринридеру не виден).
   const [locked, setLocked] = useState(false);
-  // Слово на угаданную букву — эмодзи-бейдж + озвучка «ка — Кот!» (задача 3)
+  // Слово на угаданную букву - эмодзи-бейдж + озвучка «ка - Кот!» (задача 3)
   const [correctWord, setCorrectWord] = useState<WordEntry | null>(null);
-  // P2-4: текст анонса для скринридеров + счётчик (key региона) — одинаковый
+  // P2-4: текст анонса для скринридеров + счётчик (key региона) - одинаковый
   // анонс подряд («Попробуй ещё» дважды) обязан перечитаться.
   const [liveMsg, setLiveMsg] = useState({ n: 0, text: '' });
   // Праздник угаданной буквы: неправильные гаснут, угаданная остаётся, вокруг
-  // летают эмодзи этой буквы (запрос владельца 2026-11-12). Имя letterCele­bration —
+  // летают эмодзи этой буквы (запрос владельца 2026-11-12). Имя letterCele­bration -
   // не конфликтует со старым `celebration` (баннер ⭐/🌟 на 5/10 серии).
   const [letterCelebration, setLetterCelebration] = useState<{
     letter: string;
@@ -152,14 +152,14 @@ export default function GameScreen() {
     origin: Point; // центр угаданной кнопки в координатах окна
   } | null>(null);
   // Ambient-эмодзи задания (волна v2, Фаза 3): одно эмодзи буквы раунда
-  // плывёт через экран, пока ребёнок ищет ответ. null — нет подходящего
+  // плывёт через экран, пока ребёнок ищет ответ. null - нет подходящего
   // эмодзи (пустой пул LETTER_WORDS) или праздник (не мешать burst'у).
   const [ambientEmoji, setAmbientEmoji] = useState<{
     letter: string;
     emoji: string;
   } | null>(null);
   // Праздничный диско-фон (волна B, B3): монтируется на верный ответ, снимает
-  // себя сама по onDone (1200 мс; reduceMotion — статичный слой 400 мс).
+  // себя сама по onDone (1200 мс; reduceMotion - статичный слой 400 мс).
   const [discoOn, setDiscoOn] = useState(false);
 
   // ─── ВИДЕО-РЕАКЦИИ (кружок над кнопкой при ответе) ─────
@@ -186,14 +186,14 @@ export default function GameScreen() {
   // новый ответ: без него таймер договаривал слово на чужом раунде.
   const voiceSeqRef = useRef(0);
   // Докуда занят голос (эпоха мс): пока слово звучит, задание следующего
-  // раунда ждёт — иначе Speech.stop() обрезал бы запись на середине.
+  // раунда ждёт - иначе Speech.stop() обрезал бы запись на середине.
   const voiceBusyUntilRef = useRef(0);
   // Токен отложенного задания: повторный вызов speakTask отменяет прошлый.
   const taskSeqRef = useRef(0);
   // Обёртки вариантов: measureInWindow даёт центр угаданной кнопки для burst.
   const optionRefs = useRef<Record<string, React.ComponentRef<typeof View> | null>>({});
-  // P3-1: таймеры баннера празднования — schedule гасит их при unmount,
-  // cleanup фокуса — при уходе с экрана (баннер не должен «доигрывать»).
+  // P3-1: таймеры баннера празднования - schedule гасит их при unmount,
+  // cleanup фокуса - при уходе с экрана (баннер не должен «доигрывать»).
   const celebrationTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   // Текущая голосовая последовательность задания («Найди букву» + буква):
   // cleanup экрана её отменяет, чтобы фраза не дочитывалась в меню.
@@ -271,7 +271,7 @@ export default function GameScreen() {
 
   // Старт раунда = смена задания + ambient-эмодзи его буквы (Фаза 3).
   // Без отдельного эффекта на [round]: setState в эффекте даёт каскадный
-  // рендер (react-hooks/set-state-in-effect) — ставим ambient там же, где
+  // рендер (react-hooks/set-state-in-effect) - ставим ambient там же, где
   // рождается раунд (фокус экрана и таймер верного ответа).
   const startRound = useCallback((previousTarget?: string) => {
     const next = generateRound(previousTarget);
@@ -359,7 +359,7 @@ export default function GameScreen() {
   );
 
   /** P2-4: анонс результата для VoiceOver/TalkBack. RNW 0.86: announceForAccessibility
-   * — noop на вебе (node_modules/react-native-web …/AccessibilityInfo:79), поэтому
+   * - noop на вебе (node_modules/react-native-web …/AccessibilityInfo:79), поэтому
    * рядом в DOM живёт скрытый aria-live регион (см. srLive в JSX). */
   const announce = (text: string) => {
     setLiveMsg((m) => ({ n: m.n + 1, text }));
@@ -368,7 +368,7 @@ export default function GameScreen() {
 
   const speakTask = useCallback(
     (letter: string) => {
-      // Задание — склейка двух записей: «Найди букву» (actions/) + имя буквы
+      // Задание - склейка двух записей: «Найди букву» (actions/) + имя буквы
       // (bukvi/). Раньше это был один TTS-вызов «Найди букву ка», и записанные
       // фразы в нём не участвовали. Если слово предыдущего раунда ещё звучит
       // файлом, начинаем после него (voiceBusyUntilRef).
@@ -376,7 +376,7 @@ export default function GameScreen() {
       const speakNow = () => {
         if (taskSeqRef.current !== seq) return;
         voiceBusyUntilRef.current = 0;
-        // playVoiceSequence сам глушит каналы и TTS — один голосовой поток.
+        // playVoiceSequence сам глушит каналы и TTS - один голосовой поток.
         taskVoiceRef.current = playVoiceSequence([
           { kind: 'action', key: 'naidybukvu' },
           { kind: 'letter', letter },
@@ -407,7 +407,7 @@ export default function GameScreen() {
     setCelebration({ emoji, text });
     celebrationOpacity.value = 0;
     if (reduceMotion) {
-      // без движения — баннер сразу в конечном состоянии
+      // без движения - баннер сразу в конечном состоянии
       celebrationScale.value = 1;
       celebrationOpacity.value = 1;
     } else {
@@ -419,7 +419,7 @@ export default function GameScreen() {
       );
       celebrationOpacity.value = withTiming(1, { duration: 200 });
     }
-    // P3-1: таймеры через schedule (useTimers) + ref — cleanup фокуса гасит их
+    // P3-1: таймеры через schedule (useTimers) + ref - cleanup фокуса гасит их
     // при уходе с экрана, а не только unmount.
     const fadeTimer = schedule(() => {
       celebrationOpacity.value = withTiming(0, { duration: 300 });
@@ -481,16 +481,16 @@ export default function GameScreen() {
       setAmbientEmoji(null);
       // видео-реакция: успех над правильной кнопкой
       showReaction(letter, 'success');
-      // вибрация приходит из playSfx('correct'/'star') — P2-7: отдельный
+      // вибрация приходит из playSfx('correct'/'star') - P2-7: отдельный
       // safeHaptic убран (было 3-4 вибрации на один тап, паспорт: «playSfx
-      // сам вибрирует — не дублировать»).
-      // верный ответ — ошибки и подсказка сброшены (задача 9)
+      // сам вибрирует - не дублировать»).
+      // верный ответ - ошибки и подсказка сброшены (задача 9)
       setWrongStreak(0);
       setHintOn(false);
       const newStreak = streak + 1;
       setStreak(newStreak);
-      // P2-4: анонс результата скринридеру (веб — скрытый aria-live регион)
-      // Ребаланс звёзд (2026-11-13): награды на 5-й серии нет — анонс без звезды.
+      // P2-4: анонс результата скринридеру (веб - скрытый aria-live регион)
+      // Ребаланс звёзд (2026-11-13): награды на 5-й серии нет - анонс без звезды.
       announce(
         newStreak === 10
           ? `Правильно, буква ${letter}, ещё звезда!`
@@ -499,10 +499,10 @@ export default function GameScreen() {
 
       // ─── Голосовая цепочка «похвала → буква → слово»: хронометраж ───
       // Пауза до нового раунда = КОНЕЦ озвучки (запрос владельца v2: «выбрали
-      // Н, идёт озвучка Н—Нос, пока не закончится — не показывать новое
+      // Н, идёт озвучка Н-Нос, пока не закончится - не показывать новое
       // задание»), поэтому хронометраж считаем ДО планирования таймера.
       // Сами звуки и voiceBusyUntilRef (теми же величинами) пишутся ниже,
-      // после веток звёзд; entry/seq — без изменений прежней волны.
+      // после веток звёзд; entry/seq - без изменений прежней волны.
       const entry = pickRandomWord(letter);
       setCorrectWord(entry);
       const letterMs = LETTER_DURATIONS_MS[letter] ?? 700;
@@ -521,7 +521,7 @@ export default function GameScreen() {
 
       // Новый раунд ставим до await ниже: даже если сохранение звёзд/рекорда
       // упадёт, раунд обязан смениться и снять блокировку ответа.
-      // Пауза = конец озвучки + буфер (VOICE_TAIL_BUFFER_MS); клампы — см.
+      // Пауза = конец озвучки + буфер (VOICE_TAIL_BUFFER_MS); клампы - см.
       // ROUND_MIN_PAUSE_MS/ROUND_MAX_PAUSE_MS выше.
       // answerLockRef держится всё это время (lock до нового раунда).
       const roundDelay = Math.min(
@@ -534,20 +534,20 @@ export default function GameScreen() {
         setLocked(false); // P2-3: синхронно с ref-замком
         setPressedRight(null);
         setCorrectWord(null);
-        setLetterCelebration(null); // Фаза 3: новый раунд — праздник погашен
-        setWrongStreak(0); // новый раунд — счётчик ошибок чистим (задача 9)
+        setLetterCelebration(null); // Фаза 3: новый раунд - праздник погашен
+        setWrongStreak(0); // новый раунд - счётчик ошибок чистим (задача 9)
         setHintOn(false);
         startRound(round.target);
       }, roundDelay);
       roundTimerRef.current = roundTimer;
 
       // ─── Праздник угаданной буквы (Фаза 1) ───
-      // Эмодзи этой буквы (8 — волна v2, малые пулы повторяются до 8; словарь
+      // Эмодзи этой буквы (8 - волна v2, малые пулы повторяются до 8; словарь
       // LETTER_WORDS не дублируем) и центр угаданной кнопки в координатах
-      // окна — для FlyingEmojiBurst (Фаза 2).
+      // окна - для FlyingEmojiBurst (Фаза 2).
       const emojis = pickEmojisForLetter(letter, 8);
       // Один burst на раунд: если состояние уже стоит (measureInWindow или
-      // фолбэк успели раньше) — не перезаписываем origin, иначе props dx/dy
+      // фолбэк успели раньше) - не перезаписываем origin, иначе props dx/dy
       // меняются и burst перезапускает анимации посреди праздника.
       const reveal = (origin: Point) =>
         setLetterCelebration((prev) =>
@@ -562,18 +562,18 @@ export default function GameScreen() {
         });
       }
       schedule(() => {
-        // measureInWindow не ответил (редко на вебе) — фолбэк: центр экрана
+        // measureInWindow не ответил (редко на вебе) - фолбэк: центр экрана
         // (план 1.2; burst с клампингом всё равно остаётся в границах).
         if (originMeasured) return;
         reveal({ x: r.width / 2, y: r.height / 2 });
       }, 80);
 
       // Рекорд серии пишется в AsyncStorage (волна A 2026-11-16: UI-бейдж
-      // рекорда удалён, запись осталась — трофеи/родконтроль читают ключ).
+      // рекорда удалён, запись осталась - трофеи/родконтроль читают ключ).
       await updateBestScore('gameStreak', newStreak, 'max');
 
       // Ребаланс звёзд (2026-11-13, решение владельца): награда на 5-й серии
-      // убрана — звезда только за веху 10-й серии (сброс + +1 ⭐).
+      // убрана - звезда только за веху 10-й серии (сброс + +1 ⭐).
       if (newStreak === 10) {
         playSfx('star');
         await addStars(1);
@@ -598,12 +598,12 @@ export default function GameScreen() {
       }
 
       // Слово на эту букву: эмодзи-бейдж у кнопки + озвучка (задача 3).
-      // Раньше это была одна TTS-фраза «ка — Кот!»; теперь имя буквы играет
-      // записью (assets/audio/bukvi), а слово — записью из words/, если она
-      // есть, иначе TTS. Задержка перед словом — из длительности файла буквы.
-      // Перед этим играется похвала файлом (actions/) — старт буквы откладываем
+      // Раньше это была одна TTS-фраза «ка - Кот!»; теперь имя буквы играет
+      // записью (assets/audio/bukvi), а слово - записью из words/, если она
+      // есть, иначе TTS. Задержка перед словом - из длительности файла буквы.
+      // Перед этим играется похвала файлом (actions/) - старт буквы откладываем
       // на конец ПОХВАЛЫ (длительность ffprobe + 200 мс). entry/praiseMs/
-      // letterMs/wordTailMs подняты выше — они нужны таймеру раунда (Фаза 1 v2).
+      // letterMs/wordTailMs подняты выше - они нужны таймеру раунда (Фаза 1 v2).
       if (entry) {
         const seq = ++voiceSeqRef.current;
         schedule(() => {
@@ -625,7 +625,7 @@ export default function GameScreen() {
       }
     } else {
       // P1-1/P1-2: ошибка гасит отложенную цепочку «похвала→буква→слово» прошлой
-      // награды — не сработавшие шаги молчат по проверке voiceSeqRef !== seq —
+      // награды - не сработавшие шаги молчат по проверке voiceSeqRef !== seq -
       // и сбрасывает busy-окно. Раньше слово прошлого раунда доигрывало поверх
       // нового (каналы word/action друг друга не глушат), а задание нового
       // раунда ждало остаток окна, звук в котором уже заглушен веткой ошибки
@@ -634,7 +634,7 @@ export default function GameScreen() {
       voiceBusyUntilRef.current = 0;
       playSfx('wrong');
       showReaction(letter, 'sad');
-      // вибрация приходит из playSfx('wrong') — P2-7: явный
+      // вибрация приходит из playSfx('wrong') - P2-7: явный
       // Haptics.notificationAsync дублировал её один-в-один.
       setPressedWrong(letter);
       setStreak(0);
@@ -642,22 +642,22 @@ export default function GameScreen() {
       stopLetterSound();
       stopWordSound();
       stopActionSound();
-      // P2-4: анонс результата скринридеру (веб — скрытый aria-live регион)
+      // P2-4: анонс результата скринридеру (веб - скрытый aria-live регион)
       announce('Попробуй ещё');
       // ─── Подсказка после 3 ошибок подряд (задача 9) ───
       const ns = wrongStreak + 1;
       setWrongStreak(ns);
       if (ns >= 3) {
         setHintOn(true);
-        // P2-8: перезапуск пульса на каждой ошибке ≥ 3 — без инкремента эпохи
+        // P2-8: перезапуск пульса на каждой ошибке ≥ 3 - без инкремента эпохи
         // 4-й и далее неверные тапы не перезапускали затухший пульс.
         setHintEpoch((e) => e + 1);
-        // Волна B (B4/Q9): звуковой акцент подсветки — ОДИН раз при переходе
+        // Волна B (B4/Q9): звуковой акцент подсветки - ОДИН раз при переходе
         // в состояние «подсвечена» (ns === 3), не на каждом тапе при серии.
         if (ns === 3) playSfx('bonus');
-        // P2-9: играем сразу ПОЛНУЮ фразу — раньше сначала шла «Попробуй ещё»
+        // P2-9: играем сразу ПОЛНУЮ фразу - раньше сначала шла «Попробуй ещё»
         // (1.2 с), а через 600 мс подсказка звала stopActionSound и полную
-        // фразу: ребёнок слышал обрывок «Попробуй е—».
+        // фразу: ребёнок слышал обрывок «Попробуй е-».
         void playActionSound('poprobuiwshevotetabukva').then((played) => {
           if (!played) reportMissingVoice('action', 'poprobuiwshevotetabukva');
         });
@@ -672,7 +672,7 @@ export default function GameScreen() {
         wrongTimerRef.current = null;
         setPressedWrong(null);
       }, 700);
-      // Ошибка раунд не меняет — следующую попытку разрешаем сразу
+      // Ошибка раунд не меняет - следующую попытку разрешаем сразу
       answerLockRef.current = false;
       setLocked(false); // P2-3: синхронно с ref-замком
     }
@@ -680,7 +680,7 @@ export default function GameScreen() {
 
   const repeatTask = () => {
     playSfx('click');
-    // P1 (ревью 2026-11-12): инкремент voiceSeqRef/сброс busy здесь НЕ ставим —
+    // P1 (ревью 2026-11-12): инкремент voiceSeqRef/сброс busy здесь НЕ ставим -
     // иначе тап «Повторить» в окне награды резал бы цепочку «Отлично!→буква→слово»
     // текущего верного ответа. Окно busy по построению накрывает конец цепочки,
     // поэтому повторенное задание стартует после слова (R6-03); stale-цепочка
@@ -695,38 +695,38 @@ export default function GameScreen() {
   const paddingH = r.padding;
   // Отступы шапки (v2, блок B, паттерн memory-волны): полоса высотой 44/52
   // начиналась с y=0 без внутреннего паддинга, а кнопки «Назад»/«Повторить»/
-  // «Музыка» заполняли её целиком — «прилепали» к верхнему краю экрана.
+  // «Музыка» заполняли её целиком - «прилепали» к верхнему краю экрана.
   // Теперь воздух сверху и снизу, кнопки центрированы по вертикали.
   const isPhone = r.isSmall || r.isMobilePhone;
   const topBarPadTop = r.s(isPhone ? 6 : 10);
-  // Высота круглых кнопок шапки — совпадает с дефолтом BackButton/MusicButton
+  // Высота круглых кнопок шапки - совпадает с дефолтом BackButton/MusicButton
   const topBarBtnH = r.s(r.isSmall ? 44 : 52);
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
 
   const optionsGap = r.s(r.isSmall ? 6 : 10);
   const optionsPadding = paddingH * 2;
   const availW = r.width - optionsPadding;
-  // Волна v2 (блок A): ряд «Повторить» удалён из потока — кнопка переехала в
+  // Волна v2 (блок A): ряд «Повторить» удалён из потока - кнопка переехала в
   // шапку; резерв высоты под него сокращён 60 → 20 (воздух под рядом)
   const availH = r.height - topBarH - r.s(20);
   const buttonByW = (availW - optionsGap * 3) / 4;
-  // Волна D3: варианты — главный контент, занимают больше доступной высоты
-  // (было 0.75; на планшетном портрете варианты были 105×105 в пустоте —
+  // Волна D3: варианты - главный контент, занимают больше доступной высоты
+  // (было 0.75; на планшетном портрете варианты были 105×105 в пустоте -
   // теперь растут по высоте, ограничение 240 сохранено: «не арбуз»)
   const buttonByH = availH * 0.85;
   const buttonSize = Math.max(60, Math.min(buttonByW, buttonByH, 240));
   const buttonFont = Math.floor(buttonSize * 0.55);
 
   // «Повторить» icon-only в центре шапки (v2, блок A): размер кнопки ≥ 44
-  // (тап-зона), иконка — доля кнопки с lineHeight ≥ fontSize (без «прилипания»)
+  // (тап-зона), иконка - доля кнопки с lineHeight ≥ fontSize (без «прилипания»)
   const headerRepeatSize = Math.max(44, r.s(r.isSmall ? 44 : 48));
   const headerRepeatIcon = Math.round(headerRepeatSize * 0.45);
 
   return (
     <ScreenBackground preset="game">
-      {/* Диско-фон победы (волна B, B3): первым ребёнком — за контентом,
+      {/* Диско-фон победы (волна B, B3): первым ребёнком - за контентом,
           pointerEvents none, тапы проходят насквозь. Снимает себя по onDone
-          (1200 мс; reduceMotion — статичный слой 400 мс), cleanup фокуса
+          (1200 мс; reduceMotion - статичный слой 400 мс), cleanup фокуса
           тоже гасит. */}
       {discoOn && (
         <DiscoBackdrop
@@ -738,10 +738,10 @@ export default function GameScreen() {
       )}
       <SafeAreaView style={styles.safeArea}>
         {/* Шапка: назад · «Повторить» по центру (v2, блок A) · музыка.
-            Заголовок игры и иконка-вопрос удалены (v2, блок A — решение
+            Заголовок игры и иконка-вопрос удалены (v2, блок A - решение
             владельца): механику ребёнок слышит голосом задания.
             Высота фиксированная (topBarH), состояния idle/серия/победа/ошибка
-            её не меняют — шапка не «прыгает». */}
+            её не меняют - шапка не «прыгает». */}
         <View
           style={[
             styles.topBar,
@@ -756,9 +756,9 @@ export default function GameScreen() {
           <View style={styles.topZone}>
             <BackButton />
           </View>
-          {/* «Повторить» — icon-only по центру шапки: тап — послушать задание
-              (фраза + имя буквы) ещё раз. Пружинка нажатия — волна B1
-              (damping 14/stiffness 320), reduceMotion — прямая запись. */}
+          {/* «Повторить» - icon-only по центру шапки: тап - послушать задание
+              (фраза + имя буквы) ещё раз. Пружинка нажатия - волна B1
+              (damping 14/stiffness 320), reduceMotion - прямая запись. */}
           <View style={styles.topZoneCenter}>
             <Animated.View style={repeatPressStyle}>
               <TouchableOpacity
@@ -808,7 +808,7 @@ export default function GameScreen() {
         >
           {round.options.map((letter, index) => {
             // Праздник буквы: угаданная остаётся (correct-revealed), остальные
-            // мягко гаснут (wrong-fading); вне праздника — idle.
+            // мягко гаснут (wrong-fading); вне праздника - idle.
             const celebrationState: 'idle' | 'wrong-fading' | 'correct-revealed' =
               letterCelebration === null
                 ? 'idle'
@@ -879,9 +879,9 @@ export default function GameScreen() {
         </View>
 
         {/* Ambient-эмодзи задания (Фаза 3): одно эмодзи буквы раунда плывёт
-            через экран, пока ребёнок ищет ответ. pointerEvents none — тап
-            проходит сквозь него к кнопкам; рендерим ДО burst — праздник
-            всегда поверх. reduceMotion — не рендерим (план 3.1). */}
+            через экран, пока ребёнок ищет ответ. pointerEvents none - тап
+            проходит сквозь него к кнопкам; рендерим ДО burst - праздник
+            всегда поверх. reduceMotion - не рендерим (план 3.1). */}
         {ambientEmoji && !reduceMotion && (
           <AmbientEmoji
             emoji={ambientEmoji.emoji}
@@ -890,9 +890,9 @@ export default function GameScreen() {
         )}
 
         {/* Праздник буквы: эмодзи летят от угаданной кнопки (Фаза 2).
-            8 штук (малые пулы повторяются), полёт до краёв экрана, 1800 мс —
-            волна v2. reduceMotion — не рендерим (план 4.2). absoluteFill
-            поверх ряда — координаты origin уже оконные (measureInWindow),
+            8 штук (малые пулы повторяются), полёт до краёв экрана, 1800 мс -
+            волна v2. reduceMotion - не рендерим (план 4.2). absoluteFill
+            поверх ряда - координаты origin уже оконные (measureInWindow),
             SafeAreaView без паддингов (SCREEN_STYLES.safeArea = flex:1). */}
         {letterCelebration && letterCelebration.emojis.length > 0 && !reduceMotion && (
           <FlyingEmojiBurst
@@ -934,9 +934,9 @@ export default function GameScreen() {
           </View>
         )}
 
-        {/* P2-4: скрытый живой регион для скринридеров. RNW 0.86 —
+        {/* P2-4: скрытый живой регион для скринридеров. RNW 0.86 -
             announceForAccessibility на вебе noop, анонс обязан быть в DOM
-            (aria-live транслируется RNW в атрибут — createDOMProps). */}
+            (aria-live транслируется RNW в атрибут - createDOMProps). */}
         <View style={styles.srLive} aria-live="polite">
           <Text key={liveMsg.n}>{liveMsg.text}</Text>
         </View>
@@ -953,9 +953,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
 
-  // Шапка: три зоны (BackButton / «Повторить» по центру / MusicButton) — паттерн
+  // Шапка: три зоны (BackButton / «Повторить» по центру / MusicButton) - паттерн
   // snake-layout-волны 2026-11-16. Высота фиксированная (topBarH), состояния
-  // idle/серия/победа её не меняют — шапка не «прыгает».
+  // idle/серия/победа её не меняют - шапка не «прыгает».
   topZone: { flex: 1, alignItems: 'flex-start' },
   topZoneCenter: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   topZoneRight: { flex: 1, alignItems: 'flex-end' },
@@ -969,7 +969,7 @@ const styles = StyleSheet.create({
     ...SIZES.shadowSm,
   },
 
-  // P2-4: скринридер-регион — визуально скрыт, в accessibility-дереве живёт
+  // P2-4: скринридер-регион - визуально скрыт, в accessibility-дереве живёт
   srLive: {
     position: 'absolute',
     width: 1,
@@ -999,7 +999,7 @@ const styles = StyleSheet.create({
     // «проявляется» общим opacity баннера (см. celebrationAnimStyle)
     boxShadow: [{ offsetX: 0, offsetY: 6, blurRadius: 16, color: APP_THEME.sparkGlow }],
   },
-  // P2-2: на золотом баннере белый текст давал 1.73:1 — тёмный textOnAccent
+  // P2-2: на золотом баннере белый текст давал 1.73:1 - тёмный textOnAccent
   // (как на пастелях букв) даёт 9.5:1.
   celebrationText: { fontWeight: 'bold', color: APP_THEME.textOnAccent },
 

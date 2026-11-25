@@ -9,11 +9,11 @@ import {
 
 /**
  * Волна layout-v2 (2026-11-18), блок B: высота видео-бокса «Собери
- * предложение» на 6 вьюпортах. Ожидания — арифметика формулы:
+ * предложение» на 6 вьюпортах. Ожидания - арифметика формулы:
  *  - телефоны: строгий бюджет (viewportH − top − bars − слоты/слова −
  *    хром карточки − резерв фразы), не уменьшать;
  *  - планшет/десктоп: min(60% свободной высоты, 48% вьюпорта, ширина, строгий).
- * Входы повторяют расчёты экрана build-sentence (см. отчёт волны — таблица).
+ * Входы повторяют расчёты экрана build-sentence (см. отчёт волны - таблица).
  */
 describe('computeVideoBoxH (блок B layout-v2)', () => {
   const cardChrome = SENTENCE_CARD_CHROME_H; // 26
@@ -111,7 +111,7 @@ describe('computeVideoBoxH (блок B layout-v2)', () => {
     ).toBe(Math.round(1080 * 0.48)); // 518
   });
 
-  it('не-телефон: строгий бюджет — страховка, бокс не наезжает на слоты/слова', () => {
+  it('не-телефон: строгий бюджет - страховка, бокс не наезжает на слоты/слова', () => {
     // тесный не-телефонный вьюпорт: строгий меньше всех долей
     expect(
       computeVideoBoxH({
@@ -142,9 +142,9 @@ describe('computeVideoBoxH (блок B layout-v2)', () => {
 });
 
 /**
- * Волна layout-v2 (2026-11-18), блок D — страж вертикальной позиции группы:
+ * Волна layout-v2 (2026-11-18), блок D - страж вертикальной позиции группы:
  * портреты телефона/планшета прижаты к шапке (flex-start + paddingTop ≤ 16),
- * десктоп и оба ландшафта — по центру.
+ * десктоп и оба ландшафта - по центру.
  */
 describe('getScreenRole / getGroupLayout (блок D layout-v2)', () => {
   it('роли определяются по геометрии (на вебе isTablet всегда false)', () => {
@@ -156,12 +156,12 @@ describe('getScreenRole / getGroupLayout (блок D layout-v2)', () => {
     expect(getScreenRole({ isMobilePhone: false, isLandscape: true, tabletViewport: false })).toBe('desktop');
   });
 
-  it('портреты — flex-start + paddingTop 8 (не больше 16)', () => {
+  it('портреты - flex-start + paddingTop 8 (не больше 16)', () => {
     expect(getGroupLayout('portrait-phone')).toEqual({ justifyContent: 'flex-start', paddingTop: 8 });
     expect(getGroupLayout('portrait-tablet')).toEqual({ justifyContent: 'flex-start', paddingTop: 8 });
   });
 
-  it('десктоп и ландшафты — center без paddingTop', () => {
+  it('десктоп и ландшафты - center без paddingTop', () => {
     expect(getGroupLayout('desktop')).toEqual({ justifyContent: 'center', paddingTop: 0 });
     expect(getGroupLayout('landscape-phone')).toEqual({ justifyContent: 'center', paddingTop: 0 });
     expect(getGroupLayout('landscape-tablet')).toEqual({ justifyContent: 'center', paddingTop: 0 });

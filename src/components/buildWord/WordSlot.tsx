@@ -1,4 +1,4 @@
-// Слот для слога — субкомпонент экрана «Собери слово». Разнесено из
+// Слот для слога - субкомпонент экрана «Собери слово». Разнесено из
 // src/app/build-word.tsx, поведение (Reanimated-значения, эффекты) не изменено.
 import React, { useEffect, useRef, useState } from 'react';
 import { Platform, Text, StyleSheet, TouchableOpacity, View, type ViewStyle } from 'react-native';
@@ -18,7 +18,7 @@ import { SIZES } from '../../utils/sharedStyles';
 import { syllableColor } from '../../utils/buildWordColors';
 import type { ShuffledSyllable, TouchableOpacityRef } from './types';
 
-// Фокус клавиатурой — обводка accentBlue (web, паттерн PressButton).
+// Фокус клавиатурой - обводка accentBlue (web, паттерн PressButton).
 // Вне StyleSheet.create: Platform.select с undefined не типизируется внутри create.
 const FOCUS_RING = Platform.select({
   web: {
@@ -92,13 +92,13 @@ type WordSlotProps = {
   radius: number;
   margin: number;
   font: number;
-  /** Токен кнопки 💡 — инкремент запускает тройной пульс следующего слота */
+  /** Токен кнопки 💡 - инкремент запускает тройной пульс следующего слота */
   pulseToken: number;
   /** Цвет обводки «следующего» слота = цвет правильного слога (2.7); null → accentBlue */
   correctColor: string | null;
   reduceMotion: boolean;
   onPress: () => void;
-  /** Для measureInWindow — цель полёта слога */
+  /** Для measureInWindow - цель полёта слога */
   slotRef: (el: TouchableOpacityRef | null) => void;
 };
 
@@ -123,9 +123,9 @@ function WordSlot({
   const flash = useSharedValue(0);
   // Нажатие: пружинка сжатия (блок E, как GameButton/SyllableButton)
   const press = useSharedValue(1);
-  // Пульс «следующего» слота — подсказка «сюда кладём» (не пульсирует, когда слово собрано)
+  // Пульс «следующего» слота - подсказка «сюда кладём» (не пульсирует, когда слово собрано)
   const pulse = useSharedValue(1);
-  // Фокус клавиатурой — обводка (web)
+  // Фокус клавиатурой - обводка (web)
   const [focused, setFocused] = useState(false);
   const prevIdRef = useRef<number | null>(syllable ? syllable.id : null);
 
@@ -145,7 +145,7 @@ function WordSlot({
     flash.value = withSequence(withTiming(0.65, { duration: 90 }), withTiming(0, { duration: 260 }));
   }, [syllable, fill, flash, reduceMotion]);
 
-  // Пульс следующего пустого слота — только пока есть куда класть
+  // Пульс следующего пустого слота - только пока есть куда класть
   useEffect(() => {
     if (!isNext || celebrating || syllable || reduceMotion) {
       cancelAnimation(pulse);
@@ -235,7 +235,7 @@ function WordSlot({
             ? styles.slotFilled
             : [
                 styles.slotEmpty,
-                // Обводка следующего слота — цветом правильного слога (2.7)
+                // Обводка следующего слота - цветом правильного слога (2.7)
                 isNext && !celebrating && { borderColor: correctColor ?? APP_THEME.accentBlue },
               ],
           focused ? FOCUS_RING : null,

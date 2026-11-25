@@ -58,7 +58,7 @@ describe('WordWinBurst', () => {
         <WordWinBurst emojis={emojis} origin={origin} bounds={bounds} size={28} reduceMotion={false} onDone={() => {}} />,
       );
     });
-    // Частицы — хост-узлы RN.Text с текстом-эмодзи (без дубликатов инстансов)
+    // Частицы - хост-узлы RN.Text с текстом-эмодзи (без дубликатов инстансов)
     const texts = tree.root.findAll(
       (node) => typeof node.type === 'string' && node.props.children === '🚗',
     );
@@ -79,7 +79,7 @@ describe('WordWinBurst', () => {
     expect(glyphs.length).toBe(1);
   });
 
-  it('пустой пул — не рендерится вовсе (обе ветки)', () => {
+  it('пустой пул - не рендерится вовсе (обе ветки)', () => {
     let tree!: TestRenderer.ReactTestRenderer;
     TestRenderer.act(() => {
       tree = TestRenderer.create(

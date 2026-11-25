@@ -13,7 +13,7 @@ describe('spawnBomb (волна v2, блок E)', () => {
   });
 
   it('never lands on a taken cell (snake, letter, portal, bonus…)', () => {
-    // Забираем почти всё поле 5×5 — свободной остаётся {4,4}
+    // Забираем почти всё поле 5×5 - свободной остаётся {4,4}
     const taken: Point[] = [];
     for (let x = 0; x < 5; x++) {
       for (let y = 0; y < 5; y++) {

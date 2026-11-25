@@ -20,7 +20,7 @@ const CLAMP_MARGIN = 8;
  * Ambient-эмодзи при старте задания «Найди букву» (запрос владельца v2):
  * одно крупное полупрозрачное эмодзи буквы медленно плывёт через весь экран
  * по синусоиде. Не мешает тапам (pointerEvents=none), VoiceOver/TalkBack
- * молчат (accessible=false). «Уменьшить движение» — родитель не рендерит.
+ * молчат (accessible=false). «Уменьшить движение» - родитель не рендерит.
  */
 export default function AmbientEmoji({
   emoji,
@@ -32,12 +32,12 @@ export default function AmbientEmoji({
 }) {
   // Крупнее burst (24–32 px): 36–48 px, видно сквозь контент.
   const size = Math.min(48, Math.max(36, Math.round(bounds.width / 20)));
-  // Случайность полёта — один раз на монтаж (перерендеры не меняют траекторию).
+  // Случайность полёта - один раз на монтаж (перерендеры не меняют траекторию).
   const [flight] = useState(() => ({
-    // Один цикл — 7–10 с: медленно, не отвлекает (план 3.1).
+    // Один цикл - 7–10 с: медленно, не отвлекает (план 3.1).
     cycleMs: 7000 + Math.random() * 3000,
-    // Направление и вертикальный «этаж» — чтобы не приедалось; этаж чуть
-    // выше центра (0.25–0.5 высоты) — на 568×320 реже наезжает на ряд кнопок.
+    // Направление и вертикальный «этаж» - чтобы не приедалось; этаж чуть
+    // выше центра (0.25–0.5 высоты) - на 568×320 реже наезжает на ряд кнопок.
     ltr: Math.random() > 0.5,
     phase: Math.random() * Math.PI * 2,
     baseYFrac: 0.25 + Math.random() * 0.25,
@@ -55,9 +55,9 @@ export default function AmbientEmoji({
   }, [p, flight]);
 
   const style = useAnimatedStyle(() => {
-    // Клампинг глифа — как в FlyingEmojiBurst (глиф ~1.36× fontSize):
+    // Клампинг глифа - как в FlyingEmojiBurst (глиф ~1.36× fontSize):
     // по вертикали не выходим за экран, по горизонтали плывём «сквозь»
-    // экран (заход/выход за края — так задумано, глиф успевает выйти).
+    // экран (заход/выход за края - так задумано, глиф успевает выйти).
     const halfY = size * 0.6 + CLAMP_MARGIN;
     const xStart = flight.ltr ? -size : bounds.width + size;
     const xEnd = flight.ltr ? bounds.width + size : -size;

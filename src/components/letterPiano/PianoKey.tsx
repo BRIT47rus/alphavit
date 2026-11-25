@@ -5,12 +5,12 @@ import { SIZES } from '../../utils/sharedStyles';
 import type { PianoKeyData } from '../../data/letterPianoData';
 
 // ─────────────────────────────────────────────────────────
-// Клавиша «Пианино»: прямоугольник с закруглённым низом, цвет — токен
+// Клавиша «Пианино»: прямоугольник с закруглённым низом, цвет - токен
 // клавиши, буква/слог крупно `textOnAccent` (контраст 3.9–9.5:1).
 //
-// Анимации (built-in Animated — работает и на web, и на Android):
-//  • нажатие — пружинка «уходит вниз» (translateY +4);
-// reduceMotion — всё мгновенно (звук остаётся — это контент).
+// Анимации (built-in Animated - работает и на web, и на Android):
+//  • нажатие - пружинка «уходит вниз» (translateY +4);
+// reduceMotion - всё мгновенно (звук остаётся - это контент).
 // ─────────────────────────────────────────────────────────
 
 export type PianoKeyProps = {
@@ -38,7 +38,7 @@ export default function PianoKey({
 }: PianoKeyProps) {
   const pressed = useRef(new Animated.Value(0)).current;
 
-  // Нажатие: пружинка вниз (reduceMotion — мгновенно)
+  // Нажатие: пружинка вниз (reduceMotion - мгновенно)
   const setPressed = (down: boolean) => {
     const to = down ? 1 : 0;
     if (reduceMotion) {
@@ -63,7 +63,7 @@ export default function PianoKey({
   const translateY = pressed.interpolate({ inputRange: [0, 1], outputRange: [0, PRESS_DEPTH] });
 
   const label = data.kind === 'syllable' ? data.syllable : data.note;
-  // Длинные слоги/ноты («Соль») — чуть меньше, чтобы не лезли на края.
+  // Длинные слоги/ноты («Соль») - чуть меньше, чтобы не лезли на края.
   const fittedSize = label.length >= 4 ? Math.floor(labelSize * 0.85) : labelSize;
 
   return (
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   },
   key: {
     flex: 1,
-    // Закруглённый низ — «пианинная» клавиша; верх почти прямой
+    // Закруглённый низ - «пианинная» клавиша; верх почти прямой
     borderTopLeftRadius: 6,
     borderTopRightRadius: 6,
     alignItems: 'center',

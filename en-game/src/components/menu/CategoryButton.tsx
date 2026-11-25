@@ -40,16 +40,16 @@ export function CategoryButton({
   reduceMotion: boolean;
   /** Idle-«дыхание» меню: карточка дышит волной, когда ребёнок не трогает экран. */
   idleActive: boolean;
-  /** Задержка перед своим «дыханием» — порядковый номер в волне (шаг 300 мс). */
+  /** Задержка перед своим «дыханием» - порядковый номер в волне (шаг 300 мс). */
   idleDelayMs: number;
   /** Параметры «дыхания» (унифицированный хук useIdleBreathScale). */
   idleCycleMs: number;
   idleMaxScale: number;
   /** Фиксированный размер карточки (раскладка по измеренной площади на телефоне).
-   *  Не задан — карточка растягивается flex'ом (планшет/десктоп 2×2). */
+   *  Не задан - карточка растягивается flex'ом (планшет/десктоп 2×2). */
   width?: number;
   height?: number;
-  /** Размер подписи (по ширине карточки, без переноса). По умолчанию — прежний
+  /** Размер подписи (по ширине карточки, без переноса). По умолчанию - прежний
    *  расчёт от роли экрана. */
   labelSize?: number;
 }) {
@@ -57,7 +57,7 @@ export function CategoryButton({
   const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
   // ─── Idle-«дыхание» (сигнал нажимаемости) ────────────
-  // Если ребёнок не трогает меню — карточка «дышит» волной (унифицированный
+  // Если ребёнок не трогает меню - карточка «дышит» волной (унифицированный
   // хук: цикл 2.4 с, амплитуда 1.04, своя задержка в волне).
   const idleScale = useIdleBreathScale({
     active: idleActive,
@@ -69,7 +69,7 @@ export function CategoryButton({
 
   const handlePressIn = useCallback(() => {
     if (!reduceMotion) scale.value = withSpring(0.96, { damping: 14, stiffness: 320 });
-    // Один click на нажатие — ровно как в GameButton: playSfx в handlePressIn,
+    // Один click на нажатие - ровно как в GameButton: playSfx в handlePressIn,
     // а не в onPress, чтобы звук не дублировался.
     playSfx('click');
   }, [reduceMotion, scale]);
@@ -118,7 +118,7 @@ export function CategoryButton({
         >
           {category.logo ? (
             <>
-              {/* Логотип: картинка на всю карточку — как у игровых кнопок */}
+              {/* Логотип: картинка на всю карточку - как у игровых кнопок */}
               <Image
                 source={category.logo}
                 style={{
@@ -135,7 +135,7 @@ export function CategoryButton({
                 transition={reduceMotion ? 0 : 200}
                 priority="high"
               />
-              {/* Скрим под подписью: затемнение к низу — текст читается на любой картинке */}
+              {/* Скрим под подписью: затемнение к низу - текст читается на любой картинке */}
               <LinearGradient
                 pointerEvents="none"
                 colors={[APP_THEME.scrimTransparent, APP_THEME.overlayLight]}
@@ -150,7 +150,7 @@ export function CategoryButton({
                   borderBottomRightRadius: SIZES.radiusXl,
                 }}
               />
-              {/* Подпись поверх картинки — слева внизу, крупный шрифт,
+              {/* Подпись поверх картинки - слева внизу, крупный шрифт,
                   одна строка (на тесных горизонтальных карточках не переносится) */}
               <Text
                 numberOfLines={1}
@@ -175,7 +175,7 @@ export function CategoryButton({
             <>
               {/* Иконка: эмодзи-фолбэк (логотипа нет) */}
               <Text style={{ fontSize: emojiSize }}>{category.emoji}</Text>
-              {/* Подпись + счётчик — внизу слева, как у карточек с логотипом */}
+              {/* Подпись + счётчик - внизу слева, как у карточек с логотипом */}
               <View style={styles.categoryFallbackLabel}>
                 <Text
                   numberOfLines={1}

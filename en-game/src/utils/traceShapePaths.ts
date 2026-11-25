@@ -56,7 +56,7 @@ export function semicirclePath(size: number): string {
   return `M ${(cx - r).toFixed(1)} ${cy.toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${(cx + r).toFixed(1)} ${cy.toFixed(1)} Z`;
 }
 
-// Тонкая обводка формочки — не зависит от толщины кисти, растёт с размером фигуры
+// Тонкая обводка формочки - не зависит от толщины кисти, растёт с размером фигуры
 export function shapeStrokeWidth(size: number): number {
   return Math.max(2, Math.min(8, Math.round(size * 0.035)));
 }

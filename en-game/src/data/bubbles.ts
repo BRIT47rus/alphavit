@@ -4,7 +4,7 @@ import { APP_THEME, WEATHER_PALETTES } from '../utils/theme';
 export type WordEntry = { word: string; emoji: string };
 
 /** Слова с тематическими эмодзи при правильном лопании (выбираются случайно, без повторов в раунде).
- * EN-версия (2026-11-23): английские слова на каждую букву A–Z; озвучка —
+ * EN-версия (2026-11-23): английские слова на каждую букву A–Z; озвучка -
  * TTS en-US (utils/sounds.ts). */
 export const LETTER_WORDS: { [key: string]: WordEntry[] } = {
   A: [
@@ -168,12 +168,12 @@ export type Weather = {
   emoji: string;
   label: string;
   colors: readonly string[];
-  /** Свои позиции цветов (для радуги — 7 цветов) */
+  /** Свои позиции цветов (для радуги - 7 цветов) */
   locations?: readonly number[];
 };
 
 export const WEATHERS: Weather[] = [
-  // Лето (солнце) — тёплые тона, зима — холодные
+  // Лето (солнце) - тёплые тона, зима - холодные
   { key: 'sun', emoji: '☀️', label: 'Солнце!', colors: WEATHER_PALETTES.sun },
   { key: 'rain', emoji: '🌧️', label: 'Дождь!', colors: WEATHER_PALETTES.rain },
   { key: 'snow', emoji: '🌨️', label: 'Снег!', colors: WEATHER_PALETTES.snow },

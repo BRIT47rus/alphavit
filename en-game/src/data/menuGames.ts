@@ -1,7 +1,7 @@
 // ─── Данные главного меню (перенос из src/app/index.tsx, поведение не менялось) ───
 // Другие файлы эти списки НЕ импортируют: src/utils/imagePrefetch.ts держит свою
 // локальную копию списков логотипов (комментарии ссылаются на GAMES только текстом),
-// src/utils/premium.ts — свой список PREMIUM_GAMES. Имена и состав данных сохранены.
+// src/utils/premium.ts - свой список PREMIUM_GAMES. Имена и состав данных сохранены.
 import { CATEGORY_ICONS } from '../utils/categoryIcons';
 import type { BestScores } from '../utils/storage';
 import { APP_THEME } from '../utils/theme';
@@ -68,7 +68,7 @@ export const GAMES: GameEntry[] = [
   },
   {
     id: 'trace-letter',
-    // «Рисовалка» — название по решению владельца (2026-11-09, было «Обведи букву»);
+    // «Рисовалка» - название по решению владельца (2026-11-09, было «Обведи букву»);
     // маршрут /trace-letter и ключи AsyncStorage не менялись
     title: 'Рисовалка',
     emoji: '✏️',
@@ -101,8 +101,8 @@ export const GAMES: GameEntry[] = [
     logo: require('../../assets/images/logos/spot.webp'),
   },
   {
-    // Логотип добавлен 2026-11-13 (привезён владельцем как drow-logo.webp —
-    // переименован в draw-letter.webp по конвенции <id>.webp); emoji — fallback
+    // Логотип добавлен 2026-11-13 (привезён владельцем как drow-logo.webp -
+    // переименован в draw-letter.webp по конвенции <id>.webp); emoji - fallback
     id: 'draw-letter',
     title: 'Нарисуй букву',
     emoji: '✏️',
@@ -119,15 +119,15 @@ export type CategoryDef = {
   gameIds: string[];
 };
 
-/** Запись уровня «категории» — реальная категория или статическая «Трофеи». */
+/** Запись уровня «категории» - реальная категория или статическая «Трофеи». */
 export type MenuEntry = {
   emoji: string;
   label: string;
   gameIds: string[];
   borderColor: string;
-  /** Логотип на всю карточку (как GameEntry.logo у игр); нет файла — эмодзи-фолбэк. */
+  /** Логотип на всю карточку (как GameEntry.logo у игр); нет файла - эмодзи-фолбэк. */
   logo?: number;
-  /** Ежедневный подарок доступен — показать 🎁 (только «Трофеи»). */
+  /** Ежедневный подарок доступен - показать 🎁 (только «Трофеи»). */
   showGiftBadge?: boolean;
 };
 
@@ -138,16 +138,16 @@ export const GAME_CATEGORIES: CategoryDef[] = [
   // играми (build-word, build-sentence, zaitsev-cubes, letter-piano).
 ];
 
-// Цвет рамки карточки категории (GAME_CATEGORIES данные не трогаем — карта рядом)
+// Цвет рамки карточки категории (GAME_CATEGORIES данные не трогаем - карта рядом)
 export const CATEGORY_BORDER: Record<string, string> = {
   Учимся: APP_THEME.accentBlue,
   Играем: APP_THEME.accentPurple,
 };
-// Категория без списка игр (у нас одна — «Трофеи») — золотая
+// Категория без списка игр (у нас одна - «Трофеи») - золотая
 export const CATEGORY_FALLBACK_BORDER = APP_THEME.accentGold;
 
 // Логотипы карточек категорий (categoryIcons.ts: тот же арт из print-исходников,
-// webp ~3× меньше; нет файла — эмодзи-фолбэк)
+// webp ~3× меньше; нет файла - эмодзи-фолбэк)
 export const CATEGORY_LOGOS: Record<string, number | undefined> = {
   Учимся: CATEGORY_ICONS.study,
   Играем: CATEGORY_ICONS.play,
@@ -156,8 +156,8 @@ export const CATEGORY_LOGOS: Record<string, number | undefined> = {
 
 // ─── Голосовые названия (решение владельца, 2026-11-09) ─
 // Тап по карточке озвучивает её название записью из assets/audio/actions/
-// через 80 мс после click. Записи большинства названий — новая волна
-// владельца (2026-11-09). Ключа в ACTION_AUDIO пока нет — тишина +
+// через 80 мс после click. Записи большинства названий - новая волна
+// владельца (2026-11-09). Ключа в ACTION_AUDIO пока нет - тишина +
 // reportMissingVoice (не TTS), по общему правилу меню.
 export const CATEGORY_VOICE_KEY: Record<string, string> = {
   Учимся: 'uchimsya',
@@ -168,22 +168,22 @@ export const CATEGORY_VOICE_KEY: Record<string, string> = {
 export const GAME_VOICE_KEY: Partial<Record<string, string>> = {
   study: 'alphavit',
   bubbles: 'shariki',
-  match3: 'trivryad', // записи нет — тишина (см. отчёт menu-ux-signals)
-  // Волна game v2 (2026-11-16, блок C): объявление с карточки убрано —
+  match3: 'trivryad', // записи нет - тишина (см. отчёт menu-ux-signals)
+  // Волна game v2 (2026-11-16, блок C): объявление с карточки убрано -
   // оно дублировало стартовое задание экрана (ребёнок слышал «Найди букву»
   // с карточки и сразу «Найди букву + буква» в игре; замер CDP-пробой).
   // Тап карточки: click + переход, задание озвучивает сам экран.
   'missing-letter': 'bukvapoteralas',
-  memory: 'memori', // записи нет — тишина (см. отчёт)
+  memory: 'memori', // записи нет - тишина (см. отчёт)
   'trace-letter': 'risovalka',
   snake: 'zmeyka',
   mosaic: 'mozayka',
-  'spot-it': 'naydiipokazhi', // записи нет — тишина + reportMissingVoice
-  'draw-letter': 'narisuybukvu', // записи нет — тишина + reportMissingVoice
+  'spot-it': 'naydiipokazhi', // записи нет - тишина + reportMissingVoice
+  'draw-letter': 'narisuybukvu', // записи нет - тишина + reportMissingVoice
 };
 
 // ─── Маппинг рекордов для игр ───────────────────────────
-// AsyncStorage-ключи хранит utils/storage.ts (BestScores) — здесь только карта
+// AsyncStorage-ключи хранит utils/storage.ts (BestScores) - здесь только карта
 // «игра → поле рекорда». Названия полей не менять.
 export const BEST_SCORE_KEY: Record<string, keyof BestScores> = {
   bubbles: 'bubblesScore',

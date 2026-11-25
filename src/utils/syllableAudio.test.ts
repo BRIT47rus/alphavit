@@ -2,14 +2,14 @@ import { SYLLABLE_AUDIO, SYLLABLE_DURATIONS_MS, getSyllableDuration, hasSyllable
 
 /**
  * Карты слогов: 155 ключей набора 2026-10-30 + 24 новых (волна 2 «Мемори»,
- * 2026-11-03 — пула EMOJI_POOL) + 19 слогов match3 (волна B, 2026-11-09 —
- * слоги тапа собранной плитки; «езд» уже был в карте — файл перезаписан
+ * 2026-11-03 - пула EMOJI_POOL) + 19 слогов match3 (волна B, 2026-11-09 -
+ * слоги тапа собранной плитки; «езд» уже был в карте - файл перезаписан
  * владельцем, длительность 650 → 800). Инварианты: длительности покрывают
  * ровно те же ключи; «тё»/«ша» удержали свои файлы (te/sha), дистракторы
- * «те»/«ща» — новые tye/shcha.
+ * «те»/«ща» - новые tye/shcha.
  */
-describe('syllableAudio — карты', () => {
-  it('SYLLABLE_DURATIONS_MS — те же ключи, что и SYLLABLE_AUDIO (155 + 24 + 19 = 198)', () => {
+describe('syllableAudio - карты', () => {
+  it('SYLLABLE_DURATIONS_MS - те же ключи, что и SYLLABLE_AUDIO (155 + 24 + 19 = 198)', () => {
     expect(Object.keys(SYLLABLE_DURATIONS_MS).sort()).toEqual(Object.keys(SYLLABLE_AUDIO).sort());
     expect(Object.keys(SYLLABLE_AUDIO)).toHaveLength(198);
   });
@@ -22,28 +22,28 @@ describe('syllableAudio — карты', () => {
     }
   });
 
-  it('группа 1 (односложные слова EASY) — записаны все 9', () => {
+  it('группа 1 (односложные слова EASY) - записаны все 9', () => {
     for (const s of ['дом', 'ель', 'мяч', 'кит', 'лев', 'слон', 'сыр', 'торт', 'кот']) {
       expect(hasSyllableAudio(s)).toBe(true);
     }
   });
 
-  it('группа 2 — слоги слов (ка/га/зе/бра/бла/ски)', () => {
+  it('группа 2 - слоги слов (ка/га/зе/бра/бла/ски)', () => {
     for (const s of ['ка', 'га', 'зе', 'бра', 'бла', 'ски']) {
       expect(hasSyllableAudio(s)).toBe(true);
     }
   });
 
-  it('группа 3 — дистракторы, включая ща/те на свободных именах', () => {
+  it('группа 3 - дистракторы, включая ща/те на свободных именах', () => {
     for (const s of ['ну', 'до', 'ту', 'фа', 'мя', 'тя', 'си', 'ща', 'чу', 'те', 'ве', 'бе']) {
       expect(hasSyllableAudio(s)).toBe(true);
     }
-    expect(getSyllableDuration('ща')).toBe(600);     // shcha.mp3 0.56 — не sha.mp3
-    expect(getSyllableDuration('те')).toBe(900);     // tye.mp3 0.88 — не te.mp3
+    expect(getSyllableDuration('ща')).toBe(600);     // shcha.mp3 0.56 - не sha.mp3
+    expect(getSyllableDuration('те')).toBe(900);     // tye.mp3 0.88 - не te.mp3
     expect(getSyllableDuration('тё')).toBe(600);     // tyo.mp3 0.56 (запись владельца 2026-11-03)
   });
 
-  it('набор 2026-11-03 (волна 2 Мемори) — все 24 слога на месте', () => {
+  it('набор 2026-11-03 (волна 2 Мемори) - все 24 слога на месте', () => {
     for (const s of [
       'пёс', 'миш', 'пан', 'тигр', 'свин', 'мар', 'тыш', 'клуб', 'пель', 'син',
       'пер', 'сик', 'солн', 'це', 'тюль', 'гриб', 'ду', 'звез', 'ав', 'бус',
@@ -52,19 +52,19 @@ describe('syllableAudio — карты', () => {
       expect(hasSyllableAudio(s)).toBe(true);
     }
     // конвенции транслита сохранились на новых файлах
-    expect(getSyllableDuration('це')).toBe(650);    // cye.mp3 0.64 — не ce.mp3
+    expect(getSyllableDuration('це')).toBe(650);    // cye.mp3 0.64 - не ce.mp3
     expect(getSyllableDuration('тыш')).toBe(650);   // tyish.mp3 0.64 (ы→yi)
     expect(getSyllableDuration('пёс')).toBe(1050);  // pes.mp3 1.04
   });
 
-  it('набор 2026-11-09 (волна B match3) — все 19 слогов на месте, регистра не важен', () => {
+  it('набор 2026-11-09 (волна B match3) - все 19 слогов на месте, регистра не важен', () => {
     for (const s of [
       'зем', 'реш', 'ция', 'рабль', 'вать', 'стул', 'дверь', 'ок', 'баскет',
       'бол', 'рик', 'крас', 'груш', 'ут', 'флаг', 'хлеб', 'цап', 'под', 'конь',
     ]) {
       expect(hasSyllableAudio(s)).toBe(true);
     }
-    // съезд — ключ был и раньше (слог «Поезда»); файл перезаписан владельцем
+    // съезд - ключ был и раньше (слог «Поезда»); файл перезаписан владельцем
     // под match3: замер 0.80 с (было 0.64).
     expect(getSyllableDuration('езд')).toBe(800);
     // как match3 вызывает: данные data/match3.ts в ВЕРХНЕМ регистре
@@ -72,7 +72,7 @@ describe('syllableAudio — карты', () => {
     expect(getSyllableDuration('БАСКЕТ')).toBe(900);
   });
 
-  it('регистр не важен, нет ключа — 700 мс fallback', () => {
+  it('регистр не важен, нет ключа - 700 мс fallback', () => {
     expect(hasSyllableAudio('КА')).toBe(true);
     expect(getSyllableDuration('сумол-нет')).toBe(700);
   });

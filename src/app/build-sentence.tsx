@@ -1,20 +1,20 @@
 /**
  * «Собери предложение» (build-sentence).
  *
- * Прямое продолжение «Собери слово» (build-word.tsx), но строительный блок —
+ * Прямое продолжение «Собери слово» (build-word.tsx), но строительный блок -
  * слово, а не слог: ребёнок тапает слова по порядку и собирает короткую фразу.
  * Паттерны взяты из build-word, файл отдельный (build-word не трогаем):
  * слоты, полёт через `measureInWindow`, `useTimers`, `playSfx`,
- * голос — записями mp3 (`bukvi/words/`, `actions/`, `sentences/`;
- * `Speech.stop()` — только защитный, TTS в этой игре нет),
+ * голос - записями mp3 (`bukvi/words/`, `actions/`, `sentences/`;
+ * `Speech.stop()` - только защитный, TTS в этой игре нет),
  * Mascot, Confetti, AnimatedWord.
  *
  * Что важно не сломать:
  *  1. Победа проверяется в обработчике тапа (момент установки последнего слова),
- *     а НЕ в useEffect по форме `placed` — иначе праздник срабатывает дважды.
- *  2. `celebrating` — стейт: ушли с экрана во время праздника → при возврате
+ *     а НЕ в useEffect по форме `placed` - иначе праздник срабатывает дважды.
+ *  2. `celebrating` - стейт: ушли с экрана во время праздника → при возврате
  *     раздаём новое предложение (`useFocusEffect`), а не застреваем в победе.
- *  3. Летящее слово: позиция только через `transform`, коммит — через `schedule`
+ *  3. Летящее слово: позиция только через `transform`, коммит - через `schedule`
  *     с защитой по id предложения + страховочный таймер `FLIGHT_MS + 500`.
  *  4. Победная цепочка (похвала → слова → фраза целиком) идёт по РЕАЛЬНЫМ
  *     длительностям mp3 (WORD_/ACTION_/SENTENCE_DURATIONS_MS) на ТРЁХ каналах
@@ -71,22 +71,22 @@ import { wordColor } from '../utils/buildSentenceColors';
 
 // ─── Тайминги ──────────────────────────────────────────────
 // Победная цепочка («Молодец!» → пауза 350 мс → предложение целиком, 2026-11-05).
-// Похвала стартует ПОСЛЕ конца последнего поставленного слова — по РЕАЛЬНОЙ
+// Похвала стартует ПОСЛЕ конца последнего поставленного слова - по РЕАЛЬНОЙ
 // длительности mp3 из карты WORD_DURATIONS_MS (ffprobe; находка F1/F2 аудита
-// 2026-11-03: прежняя фиксированная 600 мс обрезала длинные записи —
-// «бабушка» 1.20 с). `Speech.stop()` внутри шага — по образцу build-word:
+// 2026-11-03: прежняя фиксированная 600 мс обрезала длинные записи -
+// «бабушка» 1.20 с). `Speech.stop()` внутри шага - по образцу build-word:
 // гасит хвост чужого канала, сам TTS в этой игре больше не звучит.
 const WIN_DELAY_FLOOR_MS = 300; // похвала не раньше (страховка от нулевой длительности)
-const NEXT_FALLBACK_MS = 30000; // «залип» в празднике — тихий переход к следующему
+const NEXT_FALLBACK_MS = 30000; // «залип» в празднике - тихий переход к следующему
 const HINT_AFTER = 2; // промахов подряд → кольцо и пульс правильного слова
 const AUTO_PLACE_AFTER = 4; // промахов подряд → ставим правильное слово сами
 const IDLE_HINT_MS = 6000; // бездействие → авто-подсказка (6 с: 2–3 года, помощь раньше аудита P3-11)
 const FLIGHT_MS = 420; // полёт слова от кнопки к слоту
 const FLY_W = 110; // размер «летящего» бейджа
 const FLY_H = 56;
-const GOLD_EVERY = 5; // каждое 5-е предложение — золотое (+2 зв.)
-const LEVEL_UP_WINS = 5; // первые 5 побед — по 2 слова, дальше — по 3
-const TASK_EVERY = 4; // «Собери предложение» — на 1-м раунде и каждом 4-м (владелец 2026-11-18)
+const GOLD_EVERY = 5; // каждое 5-е предложение - золотое (+2 зв.)
+const LEVEL_UP_WINS = 5; // первые 5 побед - по 2 слова, дальше - по 3
+const TASK_EVERY = 4; // «Собери предложение» - на 1-м раунде и каждом 4-м (владелец 2026-11-18)
 
 /**
  * DEV-предупреждение: записи для {kind}/{key} нет (a11y-паттерн memory/snake/
@@ -99,7 +99,7 @@ function reportMissingVoice(
   if (__DEV__) console.warn(`[build-sentence] нет mp3: ${kind}/${key}`);
 }
 
-/** Состояние раунда одним объектом — placed и shuffled всегда согласованы */
+/** Состояние раунда одним объектом - placed и shuffled всегда согласованы */
 type RoundState = {
   shuffled: ShuffledWord[];
   placed: (ShuffledWord | null)[];
@@ -127,7 +127,7 @@ export default function BuildSentenceScreen() {
   const { schedule, clearAll } = useTimers();
 
   const [sentence, setSentence] = useState<Sentence>(() => {
-    // Стартовый уровень — по рекорду прошлых сессий (кэш прогрет в _layout):
+    // Стартовый уровень - по рекорду прошлых сессий (кэш прогрет в _layout):
     // ребёнок, освоивший 3-словные, не начинает каждую сессию с 2-словных.
     const startLevel: 2 | 3 = (getCachedBestScores().buildSentences ?? 0) >= LEVEL_UP_WINS ? 3 : 2;
     const pool = sentencesForLevel(startLevel);
@@ -139,14 +139,14 @@ export default function BuildSentenceScreen() {
   const [hintWordId, setHintWordId] = useState<number | null>(null);
   const [wrong, setWrong] = useState({ id: 0, token: 0 });
   const [confettiTrigger, setConfettiTrigger] = useState(0);
-  /** Числовой ключ раздачи — `AnimatedWord` ждёт number в runKey */
+  /** Числовой ключ раздачи - `AnimatedWord` ждёт number в runKey */
   const [dealToken, setDealToken] = useState(0);
-  /** Слово в полёте — кнопка приглушена, слот ждёт приземления */
+  /** Слово в полёте - кнопка приглушена, слот ждёт приземления */
   const [flying, setFlying] = useState<{ id: number; text: string; color: string } | null>(null);
   const [slotPulseToken, setSlotPulseToken] = useState(0);
   const [mascotSad, setMascotSad] = useState(false);
   const [mascotThinking, setMascotThinking] = useState(false);
-  /** Золотое ли ТЕКУЩЕЕ предложение — единое значение для placeWord и рендера:
+  /** Золотое ли ТЕКУЩЕЕ предложение - единое значение для placeWord и рендера:
    *  раньше считалось в двух местах по-разному, и на празднике 5-го
    *  «дышащая» обводка пропадала */
   const [currentIsGolden, setCurrentIsGolden] = useState(false);
@@ -167,16 +167,16 @@ export default function BuildSentenceScreen() {
   const hadErrorRef = useRef(false);
   const comboRef = useRef(0);
   /** Счётчик побед для уровня: стартует с рекорда прошлых сессий (но не выше
-   *  LEVEL_UP_WINS) — первая же победа новой сессии уже знает уровень
-   *  (pickNext читает его). Не useState — лишний рендер не нужен. */
+   *  LEVEL_UP_WINS) - первая же победа новой сессии уже знает уровень
+   *  (pickNext читает его). Не useState - лишний рендер не нужен. */
   const solvedRef = useRef(Math.min(getCachedBestScores().buildSentences ?? 0, LEVEL_UP_WINS));
-  /** «Теперь по три слова!» — один раз за сессию, при переходе после 5-й победы */
+  /** «Теперь по три слова!» - один раз за сессию, при переходе после 5-й победы */
   const levelUpAnnouncedRef = useRef(false);
   const recentIdsRef = useRef<string[]>([]);
   const flyingRef = useRef(false);
-  /** Номер раунда сессии: вход = 1-й; «Собери предложение» — 1-й и каждый 4-й. */
+  /** Номер раунда сессии: вход = 1-й; «Собери предложение» - 1-й и каждый 4-й. */
   const dealNumberRef = useRef(1);
-  /** Интро какого sentenceId уже сыграно — гасит повторные запуски фокус-эффекта
+  /** Интро какого sentenceId уже сыграно - гасит повторные запуски фокус-эффекта
    *  (StrictMode/вернувшийся фокус/пере-рендер). */
   const introPlayedRef = useRef<string | null>(null);
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -231,13 +231,13 @@ export default function BuildSentenceScreen() {
     setSlotPulseToken((t) => t + 1);
     Speech.stop();
     stopActionSound();
-    // «Попробуй это слово» — записью (actions/poprobuietoslovo), без TTS
+    // «Попробуй это слово» - записью (actions/poprobuietoslovo), без TTS
     void playActionSound('poprobuietoslovo').then((played) => {
       if (!played) reportMissingVoice('action', 'poprobuietoslovo');
     });
   }, []);
 
-  /** Таймер бездействия: 8 секунд без тапов — авто-подсказка */
+  /** Таймер бездействия: 8 секунд без тапов - авто-подсказка */
   const resetIdleTimer = useCallback(() => {
     if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
     idleTimerRef.current = null;
@@ -253,7 +253,7 @@ export default function BuildSentenceScreen() {
   /** Раздать новое предложение: снять все таймеры и сбросить раунд */
   const dealSentence = useCallback(
     (next: Sentence) => {
-      // Новый раунд — глушим всё голосовое: похвала / слово / фраза с победного
+      // Новый раунд - глушим всё голосовое: похвала / слово / фраза с победного
       // праздника не должны доигрывать поверх задания нового предложения.
       Speech.stop();
       stopActionSound();
@@ -276,10 +276,10 @@ export default function BuildSentenceScreen() {
       setDealToken((t) => t + 1);
       setCelebrating(false);
       setHintWordId(null);
-      setSlotPulseToken(0); // токен 💡 монотонный — новый слот не должен пульсировать «сам»
+      setSlotPulseToken(0); // токен 💡 монотонный - новый слот не должен пульсировать «сам»
       setWrong({ id: 0, token: 0 });
       setFlying(null);
-      // Золотость РАЗДАВАЕМОГО предложения: (solved + 1) — его номер
+      // Золотость РАЗДАВАЕМОГО предложения: (solved + 1) - его номер
       // (после 4-й победы раздаётся 5-е, золотое)
       setCurrentIsGolden((solvedRef.current + 1) % GOLD_EVERY === 0);
       setMascotSad(false);
@@ -300,14 +300,14 @@ export default function BuildSentenceScreen() {
         ) {
           solvedRef.current = LEVEL_UP_WINS;
           if (!celebratingRef.current) {
-            // Пока праздник не идёт — пере-раздать сразу (pickNext увидит
+            // Пока праздник не идёт - пере-раздать сразу (pickNext увидит
             // поднятый solvedRef и возьмёт 3-словный пул).
             dealSentence(pickNext(sentenceIdRef.current));
           }
         }
       });
 
-      // Ушли с экрана во время праздника — при возврате раздаём новое предложение
+      // Ушли с экрана во время праздника - при возврате раздаём новое предложение
       if (celebratingRef.current) {
         dealSentence(pickNext(sentenceIdRef.current));
       } else {
@@ -332,18 +332,18 @@ export default function BuildSentenceScreen() {
     }, [dealSentence, pickNext, resetIdleTimer, clearAll]),
   );
 
-  // Задание и фраза раунда — на ФОКУСЕ экрана (useFocusEffect, а не mount-эффект):
+  // Задание и фраза раунда - на ФОКУСЕ экрана (useFocusEffect, а не mount-эффект):
   // prefetch-монтаж (web, правило 16) НЕ фокусится и молчит; дубль
   // «Собери предложение» при входе (задание игралось из prefetch-инстанса и
   // ещё раз с реального экрана) воспроизводился live 2026-11-18 и лечится
   // именно этим переносом. Гейт hasUserGesture остаётся страховкой (правило 16).
   //
   // Политика озвучки (владелец 2026-11-18):
-  //  - «Собери предложение» — на 1-м раунде сессии и каждом 4-м (4-м, 8-м…);
-  //    в остальные раунды — только сама фраза (запись sentences/<id>.mp3);
+  //  - «Собери предложение» - на 1-м раунде сессии и каждом 4-м (4-м, 8-м…);
+  //    в остальные раунды - только сама фраза (запись sentences/<id>.mp3);
   //  - интро играет ровно ОДИН раз на раунд (introPlayedRef гасит повторный
-  //    запуск эффекта — StrictMode/вернувшийся фокус/смену deps);
-  //  - если ребёнок уже начал собирать (тап быстрее голоса) — не договариваем:
+  //    запуск эффекта - StrictMode/вернувшийся фокус/смену deps);
+  //  - если ребёнок уже начал собирать (тап быстрее голоса) - не договариваем:
   //    слово в слоте уже озвучено, фраза догонит на победе.
   useFocusEffect(
     useCallback(() => {
@@ -384,14 +384,14 @@ export default function BuildSentenceScreen() {
   const placeWord = useCallback(
     (w: ShuffledWord, slotIndex: number) => {
       wrongStreakRef.current = 0;
-      setMascotSad(false); // слово поставлено верно — грусть от промахов больше не нужна
+      setMascotSad(false); // слово поставлено верно - грусть от промахов больше не нужна
       setHintWordId(null);
       playSfx('correct');
       Speech.stop();
       stopLetterSound();
       stopWordSound();
       stopSentenceSound();
-      // Слово — записью из words/ (49/49 покрытие): нет записи → DEV-warn, без TTS
+      // Слово - записью из words/ (49/49 покрытие): нет записи → DEV-warn, без TTS
       void playWordSound(w.sound).then((played) => {
         if (!played) reportMissingVoice('word', w.sound);
       });
@@ -406,7 +406,7 @@ export default function BuildSentenceScreen() {
       if (slotIndex !== totalSlots - 1) return;
 
       ymGameWin();
-      // Победа — празднуем здесь, а не в useEffect по форме placed (иначе дважды)
+      // Победа - празднуем здесь, а не в useEffect по форме placed (иначе дважды)
       celebratingRef.current = true;
       setCelebrating(true);
 
@@ -420,10 +420,10 @@ export default function BuildSentenceScreen() {
         );
       }
 
-      // Серия: собрали без единой ошибки — растёт, иначе сбрасывается.
-      // UI-бейдж серии удалён (волна 2026-11-16), логика работает: комбо ×3 —
-      // похвала без звезды, ×5 — +1 звезда (ребаланс 2026-11-13).
-      // Предложение (+1) и золотое (+2) — не тронуты: награда-момент победы.
+      // Серия: собрали без единой ошибки - растёт, иначе сбрасывается.
+      // UI-бейдж серии удалён (волна 2026-11-16), логика работает: комбо ×3 -
+      // похвала без звезды, ×5 - +1 звезда (ребаланс 2026-11-13).
+      // Предложение (+1) и золотое (+2) - не тронуты: награда-момент победы.
       if (!hadErrorRef.current) comboRef.current += 1;
       else comboRef.current = 0;
       const combo = comboRef.current;
@@ -433,18 +433,18 @@ export default function BuildSentenceScreen() {
         playSfx('star');
       }
 
-      // Каждое 5-е предложение — золотое: «дышащая» рамка + бонус +2 в
-      // storage (placeWord ниже). Значение — из state (решается в
+      // Каждое 5-е предложение - золотое: «дышащая» рамка + бонус +2 в
+      // storage (placeWord ниже). Значение - из state (решается в
       // dealSentence): локальная формула расходилась с рендером на
       // празднике 5-го предложения.
       const isGolden = currentIsGolden;
       solvedRef.current += 1;
 
-      // «Молодец!» → пауза → предложение целиком — mp3 на отдельных каналах
-      // (action/sentence), старт похвалы — по реальной длительности последнего
+      // «Молодец!» → пауза → предложение целиком - mp3 на отдельных каналах
+      // (action/sentence), старт похвалы - по реальной длительности последнего
       // поставленного слова, а не фиксированные 600 мс: «бабушка» (1.20 с)
       // раньше обрывалась похвалой (F1/F2 аудита 2026-11-03).
-      // На 5-й победе (переход на 3 слова) — один раз «Теперь по три слова!»,
+      // На 5-й победе (переход на 3 слова) - один раз «Теперь по три слова!»,
       // в составе победной цепочки: отдельный таймер обрезался бы «Молодец!»
       // или отменялся dealSentence при быстром «Далее».
       // Диктовка по словам из цепочки убрана (2026-11-05): собрал → похвала →
@@ -471,7 +471,7 @@ export default function BuildSentenceScreen() {
         });
       }, winDelay);
 
-      // Предложение целиком — записью из sentences/ (одной фразой, не склейка):
+      // Предложение целиком - записью из sentences/ (одной фразой, не склейка):
       // конец похвалы + 350 мс «вдоха», чтобы не слипалось с последним слогом.
       schedule(() => {
         Speech.stop();
@@ -483,12 +483,12 @@ export default function BuildSentenceScreen() {
         });
       }, winDelay + praiseDur + 350);
 
-      // Страховка: «залип» в празднике — через 30 с тихо идём дальше
+      // Страховка: «залип» в празднике - через 30 с тихо идём дальше
       schedule(() => dealSentence(pickNext(sentenceIdRef.current)), NEXT_FALLBACK_MS);
 
-      // Награды асинхронные: сбой AsyncStorage не должен уронить экран —
+      // Награды асинхронные: сбой AsyncStorage не должен уронить экран -
       // ошибка уходит в reportError, раунд продолжается без звёзд.
-      // UI-счётчики шапки удалены (волна 2026-11-16) — результат не читается,
+      // UI-счётчики шапки удалены (волна 2026-11-16) - результат не читается,
       // но ЗАПИСЬ в AsyncStorage сохранена (ключи не тронуты).
       (async () => {
         try {
@@ -526,7 +526,7 @@ export default function BuildSentenceScreen() {
     [placeWord],
   );
 
-  /** Полёт слова от кнопки к слоту; без измерений/reduceMotion — кладём сразу */
+  /** Полёт слова от кнопки к слоту; без измерений/reduceMotion - кладём сразу */
   const startFlight = useCallback(
     (w: ShuffledWord, slotIndex: number) => {
       if (flyingRef.current) return;
@@ -540,7 +540,7 @@ export default function BuildSentenceScreen() {
       setFlying({ id: w.id, text: w.text, color: wordColor(w) });
       playSfx('whoosh'); // короткий «свист» полёта (три варианта, без вибрации)
       // Страховка: если measureInWindow не вызовется, flyingRef «залипнет» и тапы
-      // заблокируются — добиваем placement принудительно
+      // заблокируются - добиваем placement принудительно
       schedule(() => {
         if (flyingRef.current) commitPlacement(w, slotIndex);
       }, FLIGHT_MS + 500);
@@ -548,13 +548,13 @@ export default function BuildSentenceScreen() {
       const flightSentence = sentenceIdRef.current;
       btn.measureInWindow((bx, by, bw, bh) => {
         slot.measureInWindow((sx, sy, sw, sh) => {
-          // Предложение сменилось, пока шли измерения — полёт отменяется
+          // Предложение сменилось, пока шли измерения - полёт отменяется
           if (sentenceIdRef.current !== flightSentence) {
             flyingRef.current = false;
             setFlying(null);
             return;
           }
-          // Полёт уже добит страховкой (или отменён раздачей) — не ставим слово дважды
+          // Полёт уже добит страховкой (или отменён раздачей) - не ставим слово дважды
           if (!flyingRef.current) return;
           if (bw <= 0 && bh <= 0) {
             commitPlacement(w, slotIndex);
@@ -594,12 +594,12 @@ export default function BuildSentenceScreen() {
         return;
       }
 
-      // Промах: мягкая реакция без словесного «Не так» — только звук и тряска
+      // Промах: мягкая реакция без словесного «Не так» - только звук и тряска
       const misses = wrongStreakRef.current + 1;
       resetIdleTimer();
 
       if (misses >= AUTO_PLACE_AFTER) {
-        // Не наказываем — ставим правильное слово сами той же анимацией
+        // Не наказываем - ставим правильное слово сами той же анимацией
         const correct = state.shuffled.find((x) => !x.used && x.originalIndex === empty);
         if (correct) startFlight(correct, empty);
         return;
@@ -612,7 +612,7 @@ export default function BuildSentenceScreen() {
 
       if (misses >= HINT_AFTER) {
         // Грусть держится до верного слова (placeWord сбрасывает) или до новой
-        // раздачи — 800 мс ребёнок не успевал считать (P2-1 аудита 2026-11-03)
+        // раздачи - 800 мс ребёнок не успевал считать (P2-1 аудита 2026-11-03)
         setMascotSad(true);
         triggerHint();
       }
@@ -620,8 +620,8 @@ export default function BuildSentenceScreen() {
     [startFlight, triggerHint, resetIdleTimer],
   );
 
-  /** Long press на слове — произнести слово ещё раз записью
-   *  (медленных версий нет — см. отчёт 2026-11-05; без TTS) */
+  /** Long press на слове - произнести слово ещё раз записью
+   *  (медленных версий нет - см. отчёт 2026-11-05; без TTS) */
   const handleWordLongPress = useCallback(
     (tapped: ShuffledWord) => {
       if (celebratingRef.current || flyingRef.current) return;
@@ -638,14 +638,14 @@ export default function BuildSentenceScreen() {
     [resetIdleTimer],
   );
 
-  /** Тап по заполненному слоту — вернуть слово в ряд; по пустому — озвучить номер */
+  /** Тап по заполненному слоту - вернуть слово в ряд; по пустому - озвучить номер */
   const handleSlotPress = useCallback(
     (slotIndex: number) => {
       if (celebratingRef.current) return;
       const placedWord = roundRef.current.placed[slotIndex];
       resetIdleTimer();
       if (!placedWord) {
-        // Ребёнок не читает: номер слота ничего ему не говорит — озвучиваем
+        // Ребёнок не читает: номер слота ничего ему не говорит - озвучиваем
         // назначение (4-сложных предложений нет → ровно три записи,
         // «четвёртое» из прежних ordinals убрано как недостижимое)
         const key =
@@ -673,7 +673,7 @@ export default function BuildSentenceScreen() {
     [setRoundSync, resetIdleTimer],
   );
 
-  /** «Другое предложение» — во время празднования заблокировано */
+  /** «Другое предложение» - во время празднования заблокировано */
   const handleSkip = useCallback(() => {
     if (celebratingRef.current) return;
     playSfx('click');
@@ -686,7 +686,7 @@ export default function BuildSentenceScreen() {
     dealSentence(pickNext(sentenceIdRef.current));
   }, [dealSentence, pickNext]);
 
-  /** Тап по карточке — услышать предложение ещё раз (запись из sentences/) */
+  /** Тап по карточке - услышать предложение ещё раз (запись из sentences/) */
   const handleCardPress = useCallback(() => {
     if (celebratingRef.current) return;
     Speech.stop();
@@ -700,7 +700,7 @@ export default function BuildSentenceScreen() {
   }, [sentence, resetIdleTimer]);
 
   /** Кнопка 💡: озвучить нужное слово + тройной пульс его слота.
-   *  Медленных записей нет (см. отчёт 2026-11-05) — обычный темп вместо TTS rate 0.6 */
+   *  Медленных записей нет (см. отчёт 2026-11-05) - обычный темп вместо TTS rate 0.6 */
   const handleHintButton = useCallback(() => {
     if (celebratingRef.current || flyingRef.current) return;
     const state = roundRef.current;
@@ -720,7 +720,7 @@ export default function BuildSentenceScreen() {
     resetIdleTimer();
   }, [resetIdleTimer]);
 
-  /** Кнопка «Далее ➡» — раздать следующее предложение (доступна только на празднике) */
+  /** Кнопка «Далее ➡» - раздать следующее предложение (доступна только на празднике) */
   const handleNext = useCallback(() => {
     playSfx('click');
     Speech.stop();
@@ -738,21 +738,21 @@ export default function BuildSentenceScreen() {
   const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive ? 56 : 0;
 
   // РСЯ-заглушка (этап C, волна 2026-11-18): ТОЛЬКО портрет телефона
-  // (решение владельца: планшет — вне скоупа, как договорились до волны;
-  // в match3 планшет показывает, здесь — нет). Полоса — sibling снизу,
+  // (решение владельца: планшет - вне скоупа, как договорились до волны;
+  // в match3 планшет показывает, здесь - нет). Полоса - sibling снизу,
   // место занято всегда: при подключении реального SDK контент не прыгнет.
-  // На портрете AdBanner не показывается (isMobilePhone) — дублей не бывает.
+  // На портрете AdBanner не показывается (isMobilePhone) - дублей не бывает.
   const portraitPhone = r.isMobilePhone && r.height > r.width;
   const rsyShown = portraitPhone;
   const rsySize = { width: Math.min(320, r.width), height: 50 };
   const rsyAreaH = rsyShown ? rsySize.height + r.s(8) : 0;
-  // Кнопки шапки: «💡» 44, «🔄» 48/52 — сырые (не масштабируются r.s),
+  // Кнопки шапки: «💡» 44, «🔄» 48/52 - сырые (не масштабируются r.s),
   // поэтому на телефоне (r.s(44)=37) они были ВЫШЕ полосы шапки.
   const hintBtnSize = 44;
   const skipSize = r.isSmall ? 48 : 52;
 
   // Воздух шапки (волна 2026-11-16, паттерн memory/game v2): полоса высотой
-  // 44/52 начиналась с y=0 без паддингов, а кнопки заполняли её целиком —
+  // 44/52 начиналась с y=0 без паддингов, а кнопки заполняли её целиком -
   // «прилепали» к верхнему краю экрана (на телефоне 💡/🔄 ещё и вылезали
   // за полосу 37 px). Теперь воздух сверху и снизу, кнопки центрированы.
   const isPhone = r.isSmall || r.isMobilePhone;
@@ -783,17 +783,17 @@ export default function BuildSentenceScreen() {
     Math.min(Math.floor(buttonH * 0.42), widthFont(slotW, buttonPadH * 2 + 4)),
   );
 
-  // ─── Волна D3 → v2: приоритет «контент — первый» ─────────
-  // Инструкция «Собери предложение…» под шапкой удалена (волна v2 —
+  // ─── Волна D3 → v2: приоритет «контент - первый» ─────────
+  // Инструкция «Собери предложение…» под шапкой удалена (волна v2 -
   // визуальный текст по запросу владельца; задание по-прежнему озвучено
   // записью actions/soberipredlozhenie при старте раунда). Освободившееся
   // место уходит видео-боксу (блок B layout-v2), слоты/слова остаются на местах.
   // ─── Бюджет вертикали (блок B layout-v2) ─────────────────
   // Блок D (layout-v2): роль вьюпорта по геометрии окна и вертикальная
-  // позиция группы. На вебе r.isTablet всегда false (deviceType 'web') —
+  // позиция группы. На вебе r.isTablet всегда false (deviceType 'web') -
   // «планшетность» по геометрии, паттерн match3/missing-letter.
-  // Портреты (телефон/планшет) — группа прижата к шапке (flex-start +
-  // paddingTop ≤ 16); десктоп и оба ландшафта — по центру вертикали.
+  // Портреты (телефон/планшет) - группа прижата к шапке (flex-start +
+  // paddingTop ≤ 16); десктоп и оба ландшафта - по центру вертикали.
   const tabletViewport =
     r.isTablet || (r.isWeb && Math.min(r.width, r.height) > 600 && r.width < 1400);
   const screenRole = getScreenRole({
@@ -803,27 +803,27 @@ export default function BuildSentenceScreen() {
   });
   const groupLayout = getGroupLayout(screenRole);
   // Зазоры группы «видео → слоты → слова» (блок C применит их в JSX):
-  // портрет телефона — s(2) (просьба владельца «ещё ближе», 650f833),
-  // остальные роли — SIZES.paddingSm (8), не больше 16.
+  // портрет телефона - s(2) (просьба владельца «ещё ближе», 650f833),
+  // остальные роли - SIZES.paddingSm (8), не больше 16.
   const groupGap = portraitPhone ? r.s(2) : SIZES.paddingSm;
-  // Слоты + слова + два зазора группы — игровой штат (худший случай для
+  // Слоты + слова + два зазора группы - игровой штат (худший случай для
   // бюджета карточки; на победе слоты/слова исчезают, места только больше).
   const slotsWordsH = slotH + buttonH + groupGap * 2;
   const emojiSize = r.s(r.isMobilePhone && r.height > r.width ? 88 : r.isSmall ? 52 : r.isTablet ? 96 : 72);
 
   // ─── Видео-петля (этап B; этап C+правки 2026-11-18; блок A+B layout-v2) ──
-  // Владелец: блок с картинкой/видео — больше, слова/слоты — ближе, всё по
+  // Владелец: блок с картинкой/видео - больше, слова/слоты - ближе, всё по
   // центру, и НЕ вылетает за вьюпорт (на web-портрете r.padding=24, карточка
-  // 270 px была шире контейнера 252 — урок 650f833: ширина от РЕАЛЬНЫХ ширин).
+  // 270 px была шире контейнера 252 - урок 650f833: ширина от РЕАЛЬНЫХ ширин).
   //
-  // Блок A (layout-v2): замер ffprobe — все 23 mp4 квадратные (608×608),
+  // Блок A (layout-v2): замер ffprobe - все 23 mp4 квадратные (608×608),
   // поэтому бокс квадратный (SENTENCE_VIDEO_ASPECT = 1). Раньше бокс был
-  // 1.6:1 и `contain` оставлял по бокам поля цвета карточки — те самые
+  // 1.6:1 и `contain` оставлял по бокам поля цвета карточки - те самые
   // «белые полосы». Квадратный бокс + cover = кадр ровно в бокс, полос нет.
   //
-  // Блок B (layout-v2): телефоны — прежний строгий бюджет (не уменьшать);
-  // планшет/десктоп — приоритет «видео крупнее» (computeVideoBoxH: 60%
-  // свободной высоты, потолок 48% вьюпорта — ≈420 px на 1440×900,
+  // Блок B (layout-v2): телефоны - прежний строгий бюджет (не уменьшать);
+  // планшет/десктоп - приоритет «видео крупнее» (computeVideoBoxH: 60%
+  // свободной высоты, потолок 48% вьюпорта - ≈420 px на 1440×900,
   // ≈520 на 1920×1080).
   const hasVideo = hasSentenceVideo(sentenceId);
   const sentenceVideo = hasVideo ? SENTENCE_VIDEOS[sentenceId] : undefined;
@@ -831,7 +831,7 @@ export default function BuildSentenceScreen() {
   const winWordReserveH = Math.round(cardFont * 1.4); // AnimatedWord фразы на победе
   const cardPadH = portraitPhone ? r.s(10) : 18; // карточный паддинг по бокам (прокидывается в SentenceCard)
   const winRowPadH = portraitPhone ? r.s(4) : r.s(12);
-  // База карточки — ШИРИНА ЭКРАНА (минус паддинги winRow), а не availW:
+  // База карточки - ШИРИНА ЭКРАНА (минус паддинги winRow), а не availW:
   // availW вычитает r.padding (24×2 на web), который карточка не использует.
   const cardMaxW = Math.min(r.width, r.contentMaxWidth) - winRowPadH * 2;
   const videoBoxWMax = cardMaxW - cardPadH * 2 - 6; // минус рамка 3×2
@@ -853,14 +853,14 @@ export default function BuildSentenceScreen() {
   const sideBtnFont = r.s(r.isSmall ? 17 : r.isTablet ? 20 : 16);
 
   // Кнопка «Далее ➡»: справа от карточки, если ряд «карточка + кнопка»
-  // влезает во вьюпорт целиком; иначе — строкой ниже (вертикальная стопка).
+  // влезает во вьюпорт целиком; иначе - строкой ниже (вертикальная стопка).
   // Урок 650f833 (ширина от РЕАЛЬНЫХ величин) и замеры 2026-11-18: прежний
   // магический порог `r.width >= 360` не учитывал, что на победе рядом с
   // карточкой появляется кнопка. Карточка фиксированной ширины (videoW +
-  // паддинги + рамка, до 452 px на 414×896) не сжимается — ряд переполнялся:
+  // паддинги + рамка, до 452 px на 414×896) не сжимается - ряд переполнялся:
   // карточка уезжала за ЛЕВЫЙ край (x −87.7 px), «Далее» прижималась к
   // правому (408 из 414). Теперь side-by-side включается только когда
-  // cardW + зазор + кнопка + паддинги ряда ≤ вьюпорту — вылет невозможен по
+  // cardW + зазор + кнопка + паддинги ряда ≤ вьюпорту - вылет невозможен по
   // построению; узкие портреты (320/360/390/414) автоматически переходят в
   // стопку «карточка сверху, кнопка снизу», как 320×568.
   const cardW = videoW + cardPadH * 2 + 6; // + рамка 3×2
@@ -900,10 +900,10 @@ export default function BuildSentenceScreen() {
           ? 'hint'
           : 'idle';
 
-  // Золотое предложение — то же значение из state, что и в placeWord:
+  // Золотое предложение - то же значение из state, что и в placeWord:
   // локальная формула на празднике 5-го расходилась и прятала обводку
   const isGolden = currentIsGolden;
-  // Обводка следующего слота — цветом нужного слова
+  // Обводка следующего слота - цветом нужного слова
   const nextCorrect =
     nextEmpty === -1 ? null : round.shuffled.find((s) => !s.used && s.originalIndex === nextEmpty) ?? null;
   const nextCorrectColor = nextCorrect ? wordColor(nextCorrect) : null;
@@ -912,7 +912,7 @@ export default function BuildSentenceScreen() {
     <ScreenBackground preset="buildSentence">
       <SafeAreaView style={styles.safeArea}>
         {/* Шапка: назад · центр пуст · подсказка · другое · музыка (паттерн
-            trace-letter). Счётчики удалены волной 2026-11-16, название —
+            trace-letter). Счётчики удалены волной 2026-11-16, название -
             волной v2 (по запросу владельца): данные продолжают писаться
             в AsyncStorage, UI их больше не показывает. */}
         <View
@@ -960,11 +960,11 @@ export default function BuildSentenceScreen() {
         </View>
 
         {/* Группа «карточка → слоты → слова» (блоки C+D layout-v2): один
-            контейнер; зазоры фиксированные (groupGap ≤ SIZES.paddingSm) —
+            контейнер; зазоры фиксированные (groupGap ≤ SIZES.paddingSm) -
             компактный кластер; вертикальная позиция по роли (блок D):
-            портреты телефона/планшета — flex-start (прижата к шапке),
-            десктоп и ландшафты — center. justifyContent НЕ зависит от
-            состояния (idle/победа) — группа не «прыгает» правилом. */}
+            портреты телефона/планшета - flex-start (прижата к шапке),
+            десктоп и ландшафты - center. justifyContent НЕ зависит от
+            состояния (idle/победа) - группа не «прыгает» правилом. */}
         <View
           style={[
             styles.gameGroup,
@@ -1026,8 +1026,8 @@ export default function BuildSentenceScreen() {
             )}
           </View>
 
-          {/* Слоты и слова — только в игре: на победе карточка показывает фразу.
-              Зазоры (блок C): marginTop groupGap — компактный кластер
+          {/* Слоты и слова - только в игре: на победе карточка показывает фразу.
+              Зазоры (блок C): marginTop groupGap - компактный кластер
               «видео → слоты → слова» с одинаковым зазором ≤ SIZES.paddingSm. */}
           {!celebrating && (
             <>
@@ -1084,10 +1084,10 @@ export default function BuildSentenceScreen() {
           )}
         </View>
 
-        {/* Зелёная вспышка при победе — под маскотом и конфетти */}
+        {/* Зелёная вспышка при победе - под маскотом и конфетти */}
         <Reanimated.View pointerEvents="none" style={[styles.winFlash, flashStyle]} />
 
-        {/* «Летящее» слово — поверх всего, приземляется в слот */}
+        {/* «Летящее» слово - поверх всего, приземляется в слот */}
         {flying && (
           <Reanimated.View
             pointerEvents="none"
@@ -1104,10 +1104,10 @@ export default function BuildSentenceScreen() {
           <Mascot pose={mascotPose} size={mascotSize} reduceMotion={reduceMotion} />
         </View>
 
-        {/* Баннер Яндекс-рекламы — только на вебе */}
+        {/* Баннер Яндекс-рекламы - только на вебе */}
         {r.isWeb && !r.isMobilePhone && <AdBanner height={bannerHeight} />}
 
-        {/* РСЯ-заглушка (этап C): ТОЛЬКО портрет телефона. Полоса — sibling
+        {/* РСЯ-заглушка (этап C): ТОЛЬКО портрет телефона. Полоса - sibling
             снизу (не overlay): её высота вычтена из бюджета группы
             (computeVideoBoxH → bottomBarsH), контент не прыгнет при SDK. */}
         {rsyShown && (
@@ -1132,7 +1132,7 @@ const styles = StyleSheet.create({
   },
   headerSpacer: {
     // Пустой центр шапки (название удалено, волна v2): flex-распорка между
-    // «Назад» и правой группой — кнопки прижаты к правому краю, как в trace-letter.
+    // «Назад» и правой группой - кнопки прижаты к правому краю, как в trace-letter.
     flex: 1,
   },
   headerButtons: {
@@ -1149,8 +1149,8 @@ const styles = StyleSheet.create({
   },
 
   // Группа «карточка → слоты → слова» (блоки C+D layout-v2): один flex-контейнер,
-  // зазоры — marginTop groupGap у рядов; justifyContent/paddingTop по роли
-  // (getGroupLayout): портреты — flex-start, десктоп/ландшафты — center.
+  // зазоры - marginTop groupGap у рядов; justifyContent/paddingTop по роли
+  // (getGroupLayout): портреты - flex-start, десктоп/ландшафты - center.
   gameGroup: {
     flex: 1,
     alignItems: 'center',
@@ -1179,7 +1179,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // Главная кнопка «Далее ➡» — зелёная, как в «Собери слово» / «Мозаике»
+  // Главная кнопка «Далее ➡» - зелёная, как в «Собери слово» / «Мозаике»
   sideButton: {
     minHeight: 44,
     paddingVertical: 8,

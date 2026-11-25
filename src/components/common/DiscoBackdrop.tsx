@@ -1,16 +1,16 @@
 /**
  * Праздничный «диско»-фон: N мягких градиентных кругов медленно вращаются
- * за контентом экрана при победе (общий компонент — первым применил экран
+ * за контентом экрана при победе (общий компонент - первым применил экран
  * «Найди букву», game-волна 2026-11-16; ТЗ Q8: 5 кругов, 360° за 1200 мс,
  * opacity 0.25, fade-in 200 / fade-out 400).
  *
  * Правила:
  * - рендерить ПЕРВЫМ ребёнком экрана (за контентом): слой рисуется до
- *   SafeAreaView/topBar/кнопок, pointerEvents="none" — тапы проходят насквозь;
- * - все цвета — токены APP_THEME (правило дизайн-системы, hex запрещён);
- * - reduceMotion — статичная ветка: те же круги без вращения, fade 200+200
+ *   SafeAreaView/topBar/кнопок, pointerEvents="none" - тапы проходят насквозь;
+ * - все цвета - токены APP_THEME (правило дизайн-системы, hex запрещён);
+ * - reduceMotion - статичная ветка: те же круги без вращения, fade 200+200
  *   мс (400 мс суммарно), затем onDone;
- * - accessible=false + no-hide-descendants — скринридеры слой не видят.
+ * - accessible=false + no-hide-descendants - скринридеры слой не видят.
  */
 import React, { useEffect, useMemo } from 'react';
 import { StyleSheet } from 'react-native';
@@ -25,19 +25,19 @@ import Animated, {
 import { LinearGradient } from 'expo-linear-gradient';
 import { APP_THEME } from '../../utils/theme';
 
-/** Полный оборот группы кругов (мс) — синхронно с FlyingEmojiBurst. */
+/** Полный оборот группы кругов (мс) - синхронно с FlyingEmojiBurst. */
 export const DISCO_SPIN_MS = 1200;
 /** Появление слоя (мс). */
 export const DISCO_FADE_IN_MS = 200;
 /** Исчезновение слоя (мс). */
 export const DISCO_FADE_OUT_MS = 400;
-/** Постоянная прозрачность кругов (не перекрывать кнопки — ТЗ B3). */
+/** Постоянная прозрачность кругов (не перекрывать кнопки - ТЗ B3). */
 export const DISCO_CIRCLE_OPACITY = 0.25;
 
 /** Схема раскладки кругов: доли ширины/высоты экрана и доля меньшей стороны. */
 type Spot = { fx: number; fy: number; sizeFactor: number };
 
-/** Детерминированные позиции (без рандома — стабильный рендер и тесты). */
+/** Детерминированные позиции (без рандома - стабильный рендер и тесты). */
 const SPOTS: Spot[] = [
   { fx: 0.5, fy: 0.42, sizeFactor: 0.52 },
   { fx: 0.22, fy: 0.3, sizeFactor: 0.4 },
@@ -89,13 +89,13 @@ export default function DiscoBackdrop({
   colors: readonly string[];
   /** Границы экрана (useWindowDimensions/useResponsive) для раскладки кругов */
   bounds: { width: number; height: number };
-  /** Количество кругов (по умолчанию 5 — ТЗ Q8) */
+  /** Количество кругов (по умолчанию 5 - ТЗ Q8) */
   count?: number;
   /** Полный оборот группы (мс); fade-out накладывается на конец оборота */
   durationMs?: number;
-  /** «Уменьшить движение» — без вращения, статичный слой 400 мс */
+  /** «Уменьшить движение» - без вращения, статичный слой 400 мс */
   reduceMotion: boolean;
-  /** Конец праздника — родитель снимает слой */
+  /** Конец праздника - родитель снимает слой */
   onDone?: () => void;
 }) {
   const spin = useSharedValue(0);
@@ -114,13 +114,13 @@ export default function DiscoBackdrop({
         top: bounds.height * spot.fy - size / 2,
       };
     });
-    // примитивные deps: bounds — объект на каждый рендер родителя
+    // примитивные deps: bounds - объект на каждый рендер родителя
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bounds.width, bounds.height, count]);
 
   // Полный таймлайн слоя: fade-in 200 → hold → fade-out 400, суммарно
-  // durationMs (1200) — синхронно с FlyingEmojiBurst (ТЗ B3). Оборот идёт
-  // параллельно с fade-in и fade-out. reduceMotion — статичный слой 400 мс
+  // durationMs (1200) - синхронно с FlyingEmojiBurst (ТЗ B3). Оборот идёт
+  // параллельно с fade-in и fade-out. reduceMotion - статичный слой 400 мс
   // (fade 200 + 200), без вращения.
   const totalMs = reduceMotion
     ? DISCO_FADE_IN_MS + DISCO_FADE_IN_MS
@@ -135,7 +135,7 @@ export default function DiscoBackdrop({
         withTiming(0, { duration: DISCO_FADE_IN_MS, easing: Easing.in(Easing.quad) }),
       );
     } else {
-      // fade-in 200 → hold → fade-out 400 (оборот — отдельным spin ниже)
+      // fade-in 200 → hold → fade-out 400 (оборот - отдельным spin ниже)
       const holdMs = Math.max(
         0,
         durationMs - DISCO_FADE_IN_MS - DISCO_FADE_OUT_MS,
@@ -155,7 +155,7 @@ export default function DiscoBackdrop({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reduceMotion, durationMs]);
 
-  // Полный таймлайн: reduceMotion — 400 мс, иначе durationMs (см. выше)
+  // Полный таймлайн: reduceMotion - 400 мс, иначе durationMs (см. выше)
   useEffect(() => {
     if (!onDone) return undefined;
     const t = setTimeout(onDone, totalMs + 50);

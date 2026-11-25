@@ -10,18 +10,18 @@ declare const __dirname: string;
 
 /**
  * Инварианты карты картинок «Собери слово» (волна 2026-11-16, блок B):
- * каждый ключ — слово данных (основной пул + лёгкий), файл каждой записи
+ * каждый ключ - слово данных (основной пул + лёгкий), файл каждой записи
  * существует на диске, резолвер возвращает null для незнакомых слов.
  *
  * Покрытие «карта + LETTER_VARIANTS» (76/89 на волне) в jest не считается:
- * asset-мок jest-expo ({ testUri }) не проходит asImage() в wordImages —
+ * asset-мок jest-expo ({ testUri }) не проходит asImage() в wordImages -
  * проверка фолбэка возможна только живьём в веб-сборке (см. отчёт волны).
  */
 
 const WORD_TEXTS = new Set([...BUILD_WORDS, ...BUILD_WORDS_EASY].map((w) => w.text));
 
 describe('карта BUILD_WORD_IMAGES ↔ buildWords.ts', () => {
-  it('ключи карты — все существуют в данных пула (нет лишних ключей)', () => {
+  it('ключи карты - все существуют в данных пула (нет лишних ключей)', () => {
     for (const key of Object.keys(BUILD_WORD_IMAGES)) {
       expect(WORD_TEXTS.has(key)).toBe(true);
     }
@@ -45,7 +45,7 @@ describe('карта BUILD_WORD_IMAGES ↔ buildWords.ts', () => {
     }
   });
 
-  it('незнакомое слово — null (эмодзи-фолбэк), без исключений', () => {
+  it('незнакомое слово - null (эмодзи-фолбэк), без исключений', () => {
     expect(getBuildWordImage('НЕСУЩЕСТВУЮЩЕЕСЛОВО')).toBeNull();
   });
 });

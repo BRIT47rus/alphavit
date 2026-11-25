@@ -1,9 +1,9 @@
 /**
  * Фикс бага «награда без рекламы» (2026-11-18): на native showRewardedAd раньше
- * возвращал success:true без показа. Теперь — success:false + reportError, и
+ * возвращал success:true без показа. Теперь - success:false + reportError, и
  * все вызывающие места не выдают награду при success:false.
  *
- * Паттерн чтения исходников — voiceKeysCoverage.test.ts (jest.requireActual('fs')).
+ * Паттерн чтения исходников - voiceKeysCoverage.test.ts (jest.requireActual('fs')).
  */
 import { Platform } from 'react-native';
 import { showRewardedAd, showInterstitialAd, isRewardedAdAvailable } from './ads';
@@ -37,7 +37,7 @@ afterAll(() => {
   setOS(originalOS);
 });
 
-describe('showRewardedAd — native не выдаёт награду без рекламы', () => {
+describe('showRewardedAd - native не выдаёт награду без рекламы', () => {
   it.each(['android', 'ios'])('%s: success:false, reportError вызван', async (os) => {
     setOS(os);
     const result = await showRewardedAd();
@@ -56,13 +56,13 @@ describe('showRewardedAd — native не выдаёт награду без ре
     expect(showRewardedVideo).not.toHaveBeenCalled();
   });
 
-  it('isRewardedAdAvailable на native — false (SDK не подключён)', async () => {
+  it('isRewardedAdAvailable на native - false (SDK не подключён)', async () => {
     setOS('ios');
     expect(await isRewardedAdAvailable()).toBe(false);
   });
 });
 
-describe('showRewardedAd — веб без изменений (Yandex Games SDK)', () => {
+describe('showRewardedAd - веб без изменений (Yandex Games SDK)', () => {
   it('награда засчитана при outcome=rewarded', async () => {
     setOS('web');
     (isYandexPlatform as jest.Mock).mockReturnValue(true);
@@ -86,12 +86,12 @@ describe('showRewardedAd — веб без изменений (Yandex Games SDK)
   });
 });
 
-describe('showInterstitialAd — native не возвращает успех без показа', () => {
+describe('showInterstitialAd - native не возвращает успех без показа', () => {
   it.each(['android', 'ios'])('%s: success:false, reportError вызван (dev-заглушка не срабатывает)', async (os) => {
     setOS(os);
     const result = await showInterstitialAd();
     expect(result.success).toBe(false);
-    // Если бы вернулась dev-заглушка, success был бы true — проверка ловит класс бага rewarded.
+    // Если бы вернулась dev-заглушка, success был бы true - проверка ловит класс бага rewarded.
     expect(result).toEqual({ success: false });
     expect(reportError).toHaveBeenCalledTimes(1);
     expect(reportError).toHaveBeenCalledWith(
@@ -108,7 +108,7 @@ describe('showInterstitialAd — native не возвращает успех б�
   });
 });
 
-describe('showInterstitialAd — веб без изменений', () => {
+describe('showInterstitialAd - веб без изменений', () => {
   it('Yandex показ состоялся → success:true, reportError не вызван', async () => {
     setOS('web');
     (isYandexPlatform as jest.Mock).mockReturnValue(true);

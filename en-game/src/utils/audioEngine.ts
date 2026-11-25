@@ -14,7 +14,7 @@ import type {
 // • ОДИН AudioContext на всё приложение (создаётся в initAudio).
 // • Все WAV предзагружаются и декодируются в AudioBuffer один раз.
 // • На каждый playSound создаётся новый AudioBufferSourceNode
-//   (он одноразовый — повторный start() запрещён), буферы переиспользуются.
+//   (он одноразовый - повторный start() запрещён), буферы переиспользуются.
 // • Любая ошибка (нет файла / нет нативного модуля в Expo Go) тихо
 //   проглатывается: игра продолжает работать без звука.
 // ─────────────────────────────────────────────────────────
@@ -23,22 +23,22 @@ import type {
  * Реестр звуков: ключ → bundled asset ИЛИ массив вариантов.
  *
  * Варианты (2026-10-30, владелец перегенерировал весь набор): файлы с одной
- * базой и номером в конце (`pop.mp3` + `pop2.mp3`) — одна группа; при каждом
+ * базой и номером в конце (`pop.mp3` + `pop2.mp3`) - одна группа; при каждом
  * `playSound` выбирается случайный вариант, чтобы звук не приедался.
- * Сигнатура `playSfx('pop')` в экранах не меняется — варианты живут здесь.
+ * Сигнатура `playSfx('pop')` в экранах не меняется - варианты живут здесь.
  *
- * Формат — mp3 (как весь голосовой блок приложения, Audio2.md; Chrome
- * декодирует mp3 в `decodeAudioData`, m4a/AAC — нет). Расширение `.mp3`
+ * Формат - mp3 (как весь голосовой блок приложения, Audio2.md; Chrome
+ * декодирует mp3 в `decodeAudioData`, m4a/AAC - нет). Расширение `.mp3`
  * честное: файлы внешней генерации (Lavf-максер), `generate-sfx.js` их
  * не воспроизводит.
  *
  * ⚠ 2026-10-30, пр. 18: старые `win/bonk/correct/pop` (и перезаписанные
- * `click/star/wrong`) заменены перегенерацией владельца — это осознанное
+ * `click/star/wrong`) заменены перегенерацией владельца - это осознанное
  * исключение, история прежних файлов в git (`click_v4/star_v2/wrong_v3`).
  * Сироты (не попадают ни в какую группу, не играются):
- * `slide2/slide3` — почти беззвучные варианты группы slide (−34.5/−48.2 LUFS
+ * `slide2/slide3` - почти беззвучные варианты группы slide (−34.5/−48.2 LUFS
  * Momentary против −24.9/−20.1 у slide/slide4; усиление на +10…+26 dB
- * подняло бы шум mp3-декода) — кандидат на перезапись владельцем.
+ * подняло бы шум mp3-декода) - кандидат на перезапись владельцем.
  */
 type AudioSource = number | number[];
 
@@ -47,7 +47,7 @@ const SOUND_SOURCES = {
   correct: require('../../assets/sounds/correct.mp3'),
   wrong: require('../../assets/sounds/wrong.mp3'),
   star: require('../../assets/sounds/star.mp3'),
-  // «Фанфары» — два варианта; порядок массива = порядок в SOUND_PARAMS
+  // «Фанфары» - два варианта; порядок массива = порядок в SOUND_PARAMS
   win: [
     require('../../assets/sounds/win.mp3'),
     require('../../assets/sounds/win2.mp3'),
@@ -102,8 +102,8 @@ export type AudioKey = keyof typeof SOUND_SOURCES;
 /**
  * Параметры воспроизведения одного звука.
  *
- * `volume` — **абсолютный** итоговый gain (0..1), а не множитель.
- * `rate` — playbackRate источника: ниже 1 = питч и темп ниже, выше 1 = выше.
+ * `volume` - **абсолютный** итоговый gain (0..1), а не множитель.
+ * `rate` - playbackRate источника: ниже 1 = питч и темп ниже, выше 1 = выше.
  */
 export type PlayOpts = {
   volume?: number;
@@ -112,31 +112,31 @@ export type PlayOpts = {
 
 /**
  * Громкость и питч UI-звуков подобраны для детского слуха (2–7 лет):
- * слуховой канал ребёнка резонирует в 2–5 кГц, поэтому «писклявое» — это
+ * слуховой канал ребёнка резонирует в 2–5 кГц, поэтому «писклявое» - это
  * не вкусовщина, а измеримая доля энергии выше 2 кГц (см. SOUNDS_AUDIT.md,
- * замеры — `node scripts/analyze-sfx.js`).
+ * замеры - `node scripts/analyze-sfx.js`).
  *
- * `volume` здесь — АБСОЛЮТНЫЙ итоговый gain, а не множитель: таблица —
+ * `volume` здесь - АБСОЛЮТНЫЙ итоговый gain, а не множитель: таблица -
  * единственный источник правды, двойное приглушение исключено по построению.
  *
  * ⚠ 2026-10-30 (перегенерация владельцем): ВСЕ файлы заменены на mp3
  * внешней генерации (было: синтез генератором). Прежние абсолютные числа
- * (click 0.05, star 0.472…) к новым файлам неприменимы и стёрты —
+ * (click 0.05, star 0.472…) к новым файлам неприменимы и стёрты -
  * громкость выставлена заново по замерам ffprobe ebur128:
- * `gain_dB = цель − Mmax(файла)`, где Mmax — максимум Momentary (400 мс),
+ * `gain_dB = цель − Mmax(файла)`, где Mmax - максимум Momentary (400 мс),
  * громкость активной части файла (Integrated разбавляется 1-секундным
- * хвостом тишины). Цели — иерархия громкости: клики/UI −26 LUFS, события
+ * хвостом тишины). Цели - иерархия громкости: клики/UI −26 LUFS, события
  * −20…−22, награды −19, «большие» события (win) −17. Пики держатся ниже
  * −0.5 dBFS (slide.mp3 упёрся в пик: gain 0.962 вместо 1.10, остаточный
- * разброс внутри группы 0.24 dB — см. SFX-отчёт).
+ * разброс внутри группы 0.24 dB - см. SFX-отчёт).
  *
  * ⚠ Варианты: после gain все варианты группы играют на одном уровне.
  * Группам, где разброс исходных файлов >2 dB (chomp, rainbow, slide, step,
- * whoosh), назначены ИНДИВИДУАЛЬНЫЕ gain — массив в том же порядке, что
- * массив SOUND_SOURCES; меньше 2 dB разброса — один gain на группу.
+ * whoosh), назначены ИНДИВИДУАЛЬНЫЕ gain - массив в том же порядке, что
+ * массив SOUND_SOURCES; меньше 2 dB разброса - один gain на группу.
  *
  * `rate = 1` у всех: файлы перегенерированы нужной высоты, опускать питч
- * кодом поверх — двойная правка (AGENTS пр. 15).
+ * кодом поверх - двойная правка (AGENTS пр. 15).
  */
 const SOUND_PARAMS: Record<
   AudioKey,
@@ -151,19 +151,19 @@ const SOUND_PARAMS: Record<
   wrong: { volume: 0.156, rate: 1 },
   // Награда-звезда (серия, порталы, кубики): файл −14.99 → цель −19.
   star: { volume: 0.63, rate: 1 },
-  // ❗ фанфары победы — ДВА варианта: файл −6.54 / −8.22, разброс 1.68 dB
+  // ❗ фанфары победы - ДВА варианта: файл −6.54 / −8.22, разброс 1.68 dB
   //    (< 2) → один gain по win (после gain: −17 / −18.7).
   win: { volume: 0.3, rate: 1 },
-  // Шарик лопнул — ДВА варианта: −13.71 / −12.17, разброс 1.54 (< 2) →
+  // Шарик лопнул - ДВА варианта: −13.71 / −12.17, разброс 1.54 (< 2) →
   // один gain по pop (после gain: −20 / −18.5).
   pop: { volume: 0.484, rate: 1 },
   // Глухой удар о стену: файл −17.03 → цель −20.
   bonk: { volume: 0.71, rate: 1 },
-  // Старт раунда змейки «шшш» — ТРИ варианта: −7.78/−8.25/−8.55, разброс
+  // Старт раунда змейки «шшш» - ТРИ варианта: −7.78/−8.25/−8.55, разброс
   // 0.77 (< 2) → один gain по среднему (−20…−20.8 после gain).
   //   volume был 0.245 → −30 % (задача 2026-11-02, владелец): 0.172.
   hiss: { volume: 0.172, rate: 1 },
-  // Змейка съела букву — ДВА варианта с разбросом 4.82 dB → индивидуальные:
+  // Змейка съела букву - ДВА варианта с разбросом 4.82 dB → индивидуальные:
   // оба играют на −20.
   chomp: [
     { volume: 0.44, rate: 1 },
@@ -178,17 +178,17 @@ const SOUND_PARAMS: Record<
   bonus: { volume: 0.549, rate: 1 },
   // Волшебный квадрат bubbles: файл −11.54 → цель −19.
   magic: { volume: 0.424, rate: 1 },
-  // Молния bubbles — ДВА варианта: −3.50/−4.52, разброс 1.02 (< 2) → один
+  // Молния bubbles - ДВА варианта: −3.50/−4.52, разброс 1.02 (< 2) → один
   // gain по среднему (после gain: −20 / −21). В файлах пик декодирования
-  // +1.8 dBFS — сверху разрешающий gain неприменим, только приглушение.
+  // +1.8 dBFS - сверху разрешающий gain неприменим, только приглушение.
   lightning: { volume: 0.15, rate: 1 },
-  // Радуга (погода bubbles) — ДВА варианта, разброс 4.24 dB → индивидуальные:
+  // Радуга (погода bubbles) - ДВА варианта, разброс 4.24 dB → индивидуальные:
   // оба играют на −19.
   rainbow: [
     { volume: 0.672, rate: 1 },
     { volume: 0.412, rate: 1 },
   ],
-  // Кусочек мозаики встал на место — два РАБОЧИХ варианта (slide2/slide3 —
+  // Кусочек мозаики встал на место - два РАБОЧИХ варианта (slide2/slide3 -
   // сироты-тихони, в группу не входят): −24.90/−20.09, разброс 4.81 dB →
   // индивидуальные, цель −25. slide упёрся в пик файла (−0.16 dBFS):
   // gain 0.962 → −25.24; slide4 → −25. Остаток 0.24 dB.
@@ -196,7 +196,7 @@ const SOUND_PARAMS: Record<
     { volume: 0.962, rate: 1 },
     { volume: 0.568, rate: 1 },
   ],
-  // Каждый 3-й шаг змейки — ТРИ варианта, разброс 2.27 dB → индивидуальные:
+  // Каждый 3-й шаг змейки - ТРИ варианта, разброс 2.27 dB → индивидуальные:
   // все играют на −26 (фоновый «шорк», не главный голос).
   step: [
     { volume: 0.149, rate: 1 },
@@ -205,7 +205,7 @@ const SOUND_PARAMS: Record<
   ],
   // Тумблер родзоны: файл −23.80 → цель −26.
   toggle: { volume: 0.776, rate: 1 },
-  // Полёт слога/слова в слот — ТРИ варианта, разброс 2.86 dB → индивидуальные:
+  // Полёт слога/слова в слот - ТРИ варианта, разброс 2.86 dB → индивидуальные:
   // все на −22.
   whoosh: [
     { volume: 0.193, rate: 1 },
@@ -217,7 +217,7 @@ const SOUND_PARAMS: Record<
 };
 
 let audioContext: AudioContext | null = null;
-/** Буферы по ключу — массив в том же порядке, что SOUND_SOURCES[key]. */
+/** Буферы по ключу - массив в том же порядке, что SOUND_SOURCES[key]. */
 const buffers = new Map<AudioKey, AudioBuffer[]>();
 const activeSources = new Set<AudioBufferSourceNode>();
 let initialized = false;
@@ -240,16 +240,16 @@ const pauseReasons = new Set<AudioPauseReason>();
  *
  * ⚠ Жест, случившийся ДО создания контекста, терять нельзя: на холодной
  * загрузке (белый экран/сплэш, потолок 8 с) ребёнок тапает раньше, чем
- * `initAudio` успевает создать AudioContext, — раньше слушатели висели
+ * `initAudio` успевает создать AudioContext, - раньше слушатели висели
  * только после создания, первый тап пропадал, и музыка начиналась лишь со
- * следующего тапа (часто — по категории). Поэтому вотчер жестов ставится
+ * следующего тапа (часто - по категории). Поэтому вотчер жестов ставится
  * на уровне модуля (до любых эффектов), а `installWebUnlock` при создании
  * контекста сразу возобновляет его, если жест уже был.
  */
 let webGestureSeen = false;
 let webGestureWatchInstalled = false;
 
-/** События, которые «разблокируют» звук. click — на случай браузеров,
+/** События, которые «разблокируют» звук. click - на случай браузеров,
  *  требующих полный цикл тапа (исторически iOS Safari), а не только down. */
 const UNLOCK_EVENT_TYPES = ['pointerdown', 'touchstart', 'keydown', 'click'] as const;
 
@@ -266,7 +266,7 @@ function installEarlyGestureWatch() {
   window.addEventListener('click', mark);
 }
 
-// Ставится при первом import модуля (раньше любых эффектов экранов) —
+// Ставится при первом import модуля (раньше любых эффектов экранов) -
 // тот же приём, что в firstGesture.ts.
 installEarlyGestureWatch();
 
@@ -276,13 +276,13 @@ function installWebUnlock() {
   webUnlockInstalled = true;
 
   const unlock = () => {
-    // Реклама/свёрнутая вкладка — не наша блокировка: их снимает
+    // Реклама/свёрнутая вкладка - не наша блокировка: их снимает
     // resumeAudio('ad' | 'hidden'), а clear()-без-аргумента здесь опасен
     // (тап ребёнка во время ролика не должен оживлять звук).
     if (pauseReasons.size > 0) return;
     void resumeAudio().then(() => {
       // Слушатели снимаются только когда контекст реально ожил: браузер мог
-      // отказать в resume — тогда следующий жест попробует снова.
+      // отказать в resume - тогда следующий жест попробует снова.
       if (audioContext && audioContext.state === 'running') {
         for (const type of UNLOCK_EVENT_TYPES) window.removeEventListener(type, unlock);
       }
@@ -296,11 +296,11 @@ function installWebUnlock() {
       type === 'pointerdown' || type === 'touchstart' ? { passive: true } : undefined,
     );
   }
-  // Жест уже был (тап «раньше движка») — возобновляем немедленно, без
+  // Жест уже был (тап «раньше движка») - возобновляем немедленно, без
   // ожидания следующего тапа: музыка стартует сразу после снятия сплэша.
   // hasStickyActivation покрывает тапы ДО выполнения любого JS (белый экран
   // холодной загрузки): браузер помнит активацию фрейма на весь его lifetime.
-  // Свойства нет в TS-либах — читаем через каст (Chrome/Edge/Firefox дают его).
+  // Свойства нет в TS-либах - читаем через каст (Chrome/Edge/Firefox дают его).
   const activation = (typeof navigator !== 'undefined'
     ? (navigator as Navigator & { userActivation?: { hasStickyActivation?: boolean } | null }).userActivation
     : null);
@@ -308,7 +308,7 @@ function installWebUnlock() {
   if (webGestureSeen || sticky) unlock();
 }
 
-/** Источник для decodeAudioData: на native — модуль, на web — URI. */
+/** Источник для decodeAudioData: на native - модуль, на web - URI. */
 function resolveSource(source: number): number | string {
   if (Platform.OS !== 'web') return source;
   try {
@@ -319,8 +319,8 @@ function resolveSource(source: number): number | string {
 }
 
 /**
- * Свернуть вкладку / уйти в фон — звук должен замолчать,
- * вернуться — снова зазвучать. AppState работает и на native, и на web
+ * Свернуть вкладку / уйти в фон - звук должен замолчать,
+ * вернуться - снова зазвучать. AppState работает и на native, и на web
  * (react-native-web строит его на Page Visibility API).
  */
 function installAppStateHandling() {
@@ -349,7 +349,7 @@ function flushPendingSound() {
  * Нативный модуль звука подгружается лениво, а не статическим import.
  * Статический import выполнялся при загрузке бандла: если модуля нет
  * (Expo Go, сборка без prebuild, браузер без Web Audio), падал весь
- * бандл — вместо игры без звука получался белый экран. Здесь ошибка
+ * бандл - вместо игры без звука получался белый экран. Здесь ошибка
  * остаётся внутри try/catch, и игра продолжает работать молча.
  */
 function loadAudioContextCtor(): (new () => AudioContext) | null {
@@ -366,7 +366,7 @@ function loadAudioContextCtor(): (new () => AudioContext) | null {
 /**
  * Контекст готов и «минимальные» проверки пройдены. Полная предзагрузка всех
  * SFX больше НЕ входит в это понятие: 39 mp3 декодируются в фоне, а каждый
- * звук при первом вызове декодируется по требованию (getBuffersFor) —
+ * звук при первом вызове декодируется по требованию (getBuffersFor) -
  * иначе boot (см. _layout) и первый тап ждали бы все файлы.
  */
 export function initAudio(): Promise<void> {
@@ -379,21 +379,21 @@ export function initAudio(): Promise<void> {
         failed = true;
         initialized = true;
         flushPendingSound();
-        console.warn('[audio] react-native-audio-api недоступен — играем без звука');
+        console.warn('[audio] react-native-audio-api недоступен - играем без звука');
         return;
       }
       audioContext = new AudioContextCtor();
       installWebUnlock();
       installAppStateHandling();
 
-      // Контекст готов — можно играть. Фоновая предзагрузка SFX идёт параллельно
+      // Контекст готов - можно играть. Фоновая предзагрузка SFX идёт параллельно
       // и ничего не держит: ни boot (меню раньше), ни первый тап ребёнка.
       initialized = true;
       flushPendingSound();
       void Promise.all((Object.keys(SOUND_SOURCES) as AudioKey[]).map((k) => getBuffersFor(k)))
         .catch(() => {});
     } catch (e) {
-      // Нет нативного модуля (Expo Go) или Web Audio недоступен —
+      // Нет нативного модуля (Expo Go) или Web Audio недоступен -
       // приложение работает без звука, без крашей.
       failed = true;
       initialized = true;
@@ -404,13 +404,13 @@ export function initAudio(): Promise<void> {
   return initPromise;
 }
 
-/** Декоды по ключу: in-flight/on-done промисы (мимо buffers — для ретрая при сбоях). */
+/** Декоды по ключу: in-flight/on-done промисы (мимо buffers - для ретрая при сбоях). */
 const keyDecodes = new Map<AudioKey, Promise<AudioBuffer[]>>();
 
 /**
  * Буферы одного ключа SFX: из кэша или по требованию.
  * Файлы небольшие (~10–30 КБ mp3), decodeAudioData кмс-рого; ключ декодируется
- * один раз и живёт в `buffers`. Если все варианты ключа упали — промис
+ * один раз и живёт в `buffers`. Если все варианты ключа упали - промис
  * удаляется из `keyDecodes`, следующий вызов попробует снова.
  */
 function getBuffersFor(key: AudioKey): Promise<AudioBuffer[]> {
@@ -459,7 +459,7 @@ function getBuffersFor(key: AudioKey): Promise<AudioBuffer[]> {
  * ЛУПЫ (playLoop) НЕ гасятся: их узлы живут в приостановленном контексте
  * и возобновляются сами (musicPlayer устроен так же). Раньше
  * stopAllSounds() убивал loop-узел, а handle оставался у владельца
- * (bubbles/snake) — дедуп «уже играет» блокировал перезапуск, и после
+ * (bubbles/snake) - дедуп «уже играет» блокировал перезапуск, и после
  * возврата вкладки/рекламы фон замолкал до следующей смены погоды.
  */
 export function pauseAudio(reason: AudioPauseReason): void {
@@ -473,7 +473,7 @@ export function pauseAudio(reason: AudioPauseReason): void {
 }
 
 /**
- * Снять паузу. Без аргумента — снимает все причины (принудительный возврат
+ * Снять паузу. Без аргумента - снимает все причины (принудительный возврат
  * звука, например после жеста, снимающего автоплей-блокировку браузера).
  */
 export function resumeAudio(reason?: AudioPauseReason): Promise<void> {
@@ -493,45 +493,45 @@ export function isAudioReady(): boolean {
   return initialized && audioContext !== null;
 }
 
-/** Движок недоступен (нет нативного модуля / Web Audio) — звуковой канал молчит. */
+/** Движок недоступен (нет нативного модуля / Web Audio) - звуковой канал молчит. */
 export function isEngineFailed(): boolean {
   return failed;
 }
 
 /**
- * Общий AudioContext приложения — единственный (создаётся в `initAudio`).
+ * Общий AudioContext приложения - единственный (создаётся в `initAudio`).
  * Фоновая музыка играет на этом же контексте (`musicPlayer.ts`), поэтому
  * suspend при рекламе/фоне (`pauseAudio('ad' | 'hidden')`) автоматически
  * замораживает и её, а после возврата она продолжается с той же позиции.
- * null — движок ещё инициализируется или недоступен.
+ * null - движок ещё инициализируется или недоступен.
  */
 export function getAudioContext(): AudioContext | null {
   return audioContext;
 }
 
-/** Источник для decodeAudioData: на native — модуль, на web — URI. */
+/** Источник для decodeAudioData: на native - модуль, на web - URI. */
 export function resolveAssetSource(source: number): number | string {
   return resolveSource(source);
 }
 
-/** Нормализовать источник(ы) ключа в массив — варианты могут быть один файл. */
+/** Нормализовать источник(ы) ключа в массив - варианты могут быть один файл. */
 function normalizeSources(src: AudioSource): number[] {
   return Array.isArray(src) ? src : [src];
 }
 
 /**
- * Воспроизвести звук. Новый source-узел на каждый вызов —
+ * Воспроизвести звук. Новый source-узел на каждый вызов -
  * поэтому звуки свободно накладываются (correct + star + win).
  *
- * Если у ключа несколько вариантов (SOUND_SOURCES[key] — массив), случайно
+ * Если у ключа несколько вариантов (SOUND_SOURCES[key] - массив), случайно
  * выбирается один: звук одних и тех же событий не «приедается». `Math.random`
- * здесь достаточно: это игра, а не розыгрыш призов — криптостойкость не нужна.
- * `pendingSound` хранит ТОЛЬКО ключ и opts (не выбранный вариант) — при
+ * здесь достаточно: это игра, а не розыгрыш призов - криптостойкость не нужна.
+ * `pendingSound` хранит ТОЛЬКО ключ и opts (не выбранный вариант) - при
  * отложенном первом тапе выбор варианта случится заново, «залипания» нет.
  *
  * Без `opts` применяются SOUND_PARAMS (громкость и питч для детского слуха).
  * Явно переданные `opts.volume` / `opts.rate` имеют приоритет; у групповых
- * с индивидуальными gain вариант i берёт строку params[i] (падение длины —
+ * с индивидуальными gain вариант i берёт строку params[i] (падение длины -
  * на первую строку).
  */
 export function playSound(key: AudioKey, opts?: PlayOpts): void {
@@ -546,17 +546,17 @@ export function playSound(key: AudioKey, opts?: PlayOpts): void {
   }
 
   // Декод по требованию с кэшем: пока идёт фоновая предзагрузка, тап не ждёт
-  // все 39 SFX — только свой ключ (мс-рого, файлы по 10–30 КБ).
+  // все 39 SFX - только свой ключ (мс-рого, файлы по 10–30 КБ).
   void getBuffersFor(key)
     .then((list) => {
-      if (list.length === 0) return; // файлы не загрузились — тихо пропускаем
+      if (list.length === 0) return; // файлы не загрузились - тихо пропускаем
       const variantIdx = list.length === 1 ? 0 : Math.floor(Math.random() * list.length);
       startSource(key, list[variantIdx]!, variantIdx, opts);
     })
     .catch(() => {});
 }
 
-/** Равнизу 0.5..2 звучит уже как артефакт — зажимаем; у новых файлов всегда 1. */
+/** Равнизу 0.5..2 звучит уже как артефакт - зажимаем; у новых файлов всегда 1. */
 function clampRate(rate: number): number {
   if (!Number.isFinite(rate)) return 1;
   return Math.min(2, Math.max(0.5, rate));
@@ -584,7 +584,7 @@ function startSource(
 
     const source = audioContext.createBufferSource();
     source.buffer = buffer;
-    // Ниже 1 — питч и темп ниже. Для коротких кликов 8 % замедления
+    // Ниже 1 - питч и темп ниже. Для коротких кликов 8 % замедления
     // не слышно как «медленнее», зато уходит резкость.
     source.playbackRate.value = rate;
 
@@ -601,7 +601,7 @@ function startSource(
         source.disconnect();
         gain.disconnect();
       } catch {
-        // узел уже отключён — не страшно
+        // узел уже отключён - не страшно
       }
     };
 
@@ -625,7 +625,7 @@ export type LoopHandle = {
 
 /**
  * Тумблер «Включить озвучку» гасит и лупы (погодные фоны bubbles/snake).
- * Флаг ставит sounds.ts вместе с кэшем настроек (setLoopsMuted) — сам
+ * Флаг ставит sounds.ts вместе с кэшем настроек (setLoopsMuted) - сам
  * движок не импортирует sounds.ts (у того обратная зависимость), а семантика
  * та же, что у playSfx: гейтятся НОВЫЕ запуски, уже играющий луп не обрываем.
  */
@@ -637,19 +637,19 @@ export function setLoopsMuted(muted: boolean): void {
 }
 
 const loopBuffers = new Map<number, AudioBuffer>();
-/** Все живые loop-узлы — stopAllSounds(true) (pauseAudio) их обходит. */
+/** Все живые loop-узлы - stopAllSounds(true) (pauseAudio) их обходит. */
 const loopSources = new Set<AudioBufferSourceNode>();
 
 // ─── Синтезированные ноты (playTone, «Пианино» 2026-11-13) ───
 // Отдельный реестр живых осцилляторов: activeSources типизирован как буферные
 // источники; ноты в него не кладём, но stopAllSounds (реклама, свёрнутая
-// вкладка, уход с экрана) должен глушить и их — нота «повисает» максимум на
+// вкладка, уход с экрана) должен глушить и их - нота «повисает» максимум на
 // durationMs, однако в рекламной паузе это лишний звук поверх ролика.
 
 /**
- * Тумблер «Включить озвучку» глушит и ноты (пианино — это «звук», а не
+ * Тумблер «Включить озвучку» глушит и ноты (пианино - это «звук», а не
  * «музыка-фон»). Флаг ставит sounds.ts вместе с кэшем настроек
- * (setTonesMuted) — сам движок не импортирует sounds.ts (у того обратная
+ * (setTonesMuted) - сам движок не импортирует sounds.ts (у того обратная
  * зависимость), семантика та же, что у setLoopsMuted: гейтятся НОВЫЕ запуски,
  * уже играющая нота не обрывается.
  */
@@ -664,13 +664,13 @@ const activeOscillators = new Set<OscillatorNode>();
 
 /** Параметры ноты: тембр, абсолютная громкость и огибающая (attack/release). */
 export type ToneOpts = {
-  /** Тембр: 'triangle' — «мягче» sine, «теплее» — ксилофон (по умолчанию). */
+  /** Тембр: 'triangle' - «мягче» sine, «теплее» - ксилофон (по умолчанию). */
   type?: 'sine' | 'triangle' | 'square' | 'sawtooth';
-  /** Абсолютный итоговый gain (0..1) — как в PlayOpts.volume. */
+  /** Абсолютный итоговый gain (0..1) - как в PlayOpts.volume. */
   volume?: number;
-  /** Атака в мс (по умолчанию 10 — без «щелчка» в начале). */
+  /** Атака в мс (по умолчанию 10 - без «щелчка» в начале). */
   attackMs?: number;
-  /** Спад в мс (по умолчанию 100 — без «щелчка» в конце). */
+  /** Спад в мс (по умолчанию 100 - без «щелчка» в конце). */
   releaseMs?: number;
 };
 
@@ -682,7 +682,7 @@ export type ToneHandle = { stop: () => void };
 const activeTones = new Set<ToneHandle>();
 
 /**
- * Начать затяжную ноту (sustain). Возвращает handle с `stop()` — релиз
+ * Начать затяжную ноту (sustain). Возвращает handle с `stop()` - релиз
  * огибающей. Экран «Пианино» держит ноту, пока палец на клавише.
  *
  * Гейты: failed / пауза / tonesMuted / нет контекста.
@@ -769,7 +769,7 @@ export function stopAllTones(): void {
 
 /**
  * Сыграть ноту синтезом фиксированной длительности (oscillator + gain с
- * ADSR-огибающей), без файлов: «Пианино» — 8 нот C4–C5.
+ * ADSR-огибающей), без файлов: «Пианино» - 8 нот C4–C5.
  *
  * Гейты: failed / пауза (реклама, фон) / tonesMuted / нет контекста.
  * Реализован через startTone + setTimeout(stop), чтобы не дублировать код.
@@ -781,32 +781,32 @@ export function playTone(frequency: number, durationMs: number, opts?: ToneOpts)
   if (!handle) return;
   const dur = Math.max(50, durationMs);
   const timer = setTimeout(() => handle.stop(), dur);
-  // Если нота прервётся раньше (stopAllSounds), handle.stop() — идемпотентна,
+  // Если нота прервётся раньше (stopAllSounds), handle.stop() - идемпотентна,
   // а таймер отработает в пустоту. clearTimeout не критичен.
   void timer;
 }
 
 /**
- * Озвучка БУКВ и СЛОВ записанными файлами (карта — letterAudio.ts),
- * фраз-действий (assets/audio/actions/, карта — actionAudio.ts),
- * слогов (карта — syllableAudio.ts).
+ * Озвучка БУКВ и СЛОВ записанными файлами (карта - letterAudio.ts),
+ * фраз-действий (assets/audio/actions/, карта - actionAudio.ts),
+ * слогов (карта - syllableAudio.ts).
  *
  * EN-версия (2026-11-23): каналы sentence/verse/verseZaitsev удалены вместе
  * со слоговыми играми; канал rhyme удалён вместе со стихами (решение
- * владельца — функционал стихов в EN не нужен). Записи букв/слов EN есть
+ * владельца - функционал стихов в EN не нужен). Записи букв/слов EN есть
  * (26 букв + 130 слов, ffprobe в letterAudio.ts).
  *
  * Четыре ОТДЕЛЬНЫХ канала поверх общего контекста: записи играют с
  * громкостью 1
  * и rate 1 (файлы уже записаны в естественном темпе), поэтому они НЕ вносятся
- * в SOUND_PARAMS — та таблица про UI-эффекты.
+ * в SOUND_PARAMS - та таблица про UI-эффекты.
  *
  * Зачем раздельно, а не «одна дорожка»: слово стартует через 200 мс после
  * конца буквы, и если бы оба шли по одному каналу, остановка предыдущего
  * источника в `playLetterAsset` обрывала бы только что запущенное слово.
  *
  * «Играет только последняя запись своего канала»: новый тап останавливает
- * предыдущий источник того же канала (ребёнок быстро тапает по сетке —
+ * предыдущий источник того же канала (ребёнок быстро тапает по сетке -
  * наложения не скапливаются, как Speech.stop() перед каждой новой фразой).
  * Буферы декодируются один раз и кэшируются по asset-модулю.
  */
@@ -832,7 +832,7 @@ const syllableChannel = makeChannel('syllable');
 // при переходах между экранами, держим общий бюджет (~48 МБ) и выметаем самых
 // «старых»: запись, к которой дольше всех не обращались, удаляется из
 // channel.buffers и вернётся декодом при следующем play (tap).
-// Буфер, который прямо играет, спасает own-ссылку у source-узла — выгрузка из
+// Буфер, который прямо играет, спасает own-ссылку у source-узла - выгрузка из
 // Map не обрывает звук.
 const PCM_CAP_BYTES = 48 * 1024 * 1024;
 let voiceCacheBytes = 0;
@@ -844,7 +844,7 @@ function cacheVoiceBuffer(channel: AssetChannel, source: number, buffer: AudioBu
 
   const bytes = buffer.duration * buffer.sampleRate * buffer.numberOfChannels * 4;
   const idx = voiceCacheOrder.findIndex((e) => e.channel === channel && e.source === source);
-  if (idx >= 0) voiceCacheOrder.splice(idx, 1); // вернулся после выгрузки — наверх
+  if (idx >= 0) voiceCacheOrder.splice(idx, 1); // вернулся после выгрузки - наверх
   else voiceCacheBytes += bytes;
   voiceCacheOrder.push({ channel, source, bytes });
 
@@ -873,7 +873,7 @@ function stopChannel(channel: AssetChannel): void {
     source.disconnect();
     gain?.disconnect();
   } catch {
-    // узел уже отключён — onEnded почистит
+    // узел уже отключён - onEnded почистит
   }
 }
 
@@ -898,8 +898,8 @@ export function stopSyllableSources(): void {
 }
 
 /**
- * Сыграть asset-модуль на канале. true — файл сыграл (или уже играет),
- * false — файла не удалось декодировать / движок недоступен / пауза —
+ * Сыграть asset-модуль на канале. true - файл сыграл (или уже играет),
+ * false - файла не удалось декодировать / движок недоступен / пауза -
  * вызывающий код делает TTS fallback.
  */
 async function playAssetOn(channel: AssetChannel, source: number): Promise<boolean> {
@@ -937,7 +937,7 @@ async function playAssetOn(channel: AssetChannel, source: number): Promise<boole
 
     channel.current = node;
     channel.gain = gain;
-    // В activeSources — чтобы stopAllSounds (реклама, свёрнутая вкладка,
+    // В activeSources - чтобы stopAllSounds (реклама, свёрнутая вкладка,
     // уход с экрана) глушил запись вместе с эффектами.
     activeSources.add(node);
     node.onEnded = () => {
@@ -976,11 +976,11 @@ export async function playLetterAsset(source: number): Promise<boolean> {
 /**
  * Прогрев голосовых записей в фоновом режиме: список asset-модулей декодируется
  * в буфер канала, чтобы тап/play играл мгновенно, без network-раундтрипа и
- * decodeAudioData. Не играют ничего — только кэш; повторный вызов идемпотентен,
- * ошибки глотаются (нет сети — play декодирует по требованию, как раньше).
+ * decodeAudioData. Не играют ничего - только кэш; повторный вызов идемпотентен,
+ * ошибки глотаются (нет сети - play декодирует по требованию, как раньше).
  * Каналы: 'letter' en/letters/, 'word' en/words/, 'action' actions/,
  * 'syllable' en/syllables/.
- * Вызывается из mediaPreloader (Tier 1 — буквы; Tier 2 — наборы экрана).
+ * Вызывается из mediaPreloader (Tier 1 - буквы; Tier 2 - наборы экрана).
  */
 export type VoiceChannelName =
   | 'letter'
@@ -1001,7 +1001,7 @@ export type WarmAssetSource = number | string | { uri: string };
 export async function warmVoiceAssets(
   channelName: VoiceChannelName,
   sources: readonly WarmAssetSource[],
-  /** Прогресс по одному файлу: ok=true декодировался, false — упал (не блокирует остальных). */
+  /** Прогресс по одному файлу: ok=true декодировался, false - упал (не блокирует остальных). */
   onOne?: (ok: boolean) => void,
 ): Promise<void> {
   if (failed) {
@@ -1017,7 +1017,7 @@ export async function warmVoiceAssets(
   const channel = VOICE_CHANNELS[channelName];
   await Promise.all(
     sources.map(async (s) => {
-      const key = s as number; // ключ кэша — value бандл-модуля (number на native, string на web)
+      const key = s as number; // ключ кэша - value бандл-модуля (number на native, string на web)
       if (channel.buffers.has(key)) {
         onOne?.(true);
         return;
@@ -1038,7 +1038,7 @@ export async function warmLetterAssets(sources: number[]): Promise<void> {
   return warmVoiceAssets('letter', sources);
 }
 
-/** Сыграть asset-модуль слова (отдельный канал — не обрывает букву). */
+/** Сыграть asset-модуль слова (отдельный канал - не обрывает букву). */
 export async function playWordAsset(source: number): Promise<boolean> {
   return playAssetOn(wordChannel, source);
 }
@@ -1048,7 +1048,7 @@ export async function playActionAsset(source: number): Promise<boolean> {
   return playAssetOn(actionChannel, source);
 }
 
-/** Сыграть asset-модуль слога (отдельный канал — не обрывает букву/слово). */
+/** Сыграть asset-модуль слога (отдельный канал - не обрывает букву/слово). */
 export async function playSyllableAsset(source: number): Promise<boolean> {
   return playAssetOn(syllableChannel, source);
 }
@@ -1058,7 +1058,7 @@ export async function playSyllableAsset(source: number): Promise<boolean> {
  * (фоновая музыка / погодный фон). Буфер декодируется один раз и кэшируется.
  */
 export async function playLoop(source: number, volume = 0.4): Promise<LoopHandle | null> {
-  if (loopsMuted) return null; // тумблер «Включить озвучку» выключен — тишина
+  if (loopsMuted) return null; // тумблер «Включить озвучку» выключен - тишина
   if (!audioContext || failed) return null;
   if (pauseReasons.size > 0) return null; // реклама / вкладка в фоне
   const context = audioContext;
@@ -1068,7 +1068,7 @@ export async function playLoop(source: number, volume = 0.4): Promise<LoopHandle
     if (!buffer) {
       // PCM дорогой (15 с × 44.1 кГц × stereo × float32 ≈ 5.3 МБ на файл):
       // держим «текущий + один предыдущий», а не все 9 погод (~26 МБ за
-      // сессию). Следующий луп заранее не известен, поэтому второй слот —
+      // сессию). Следующий луп заранее не известен, поэтому второй слот -
       // удаляем самый старый перед set.
       if (loopBuffers.size >= 2) {
         const oldest = loopBuffers.keys().next().value;
@@ -1116,8 +1116,8 @@ export async function playLoop(source: number, volume = 0.4): Promise<LoopHandle
 
 /** Остановить все звучащие источники.
  *
- * `keepLoops` — аддитивно для pauseAudio: loop-узлы (playLoop) НЕ
- * останавливаются и остаются в activeSources — они продолжают жить в
+ * `keepLoops` - аддитивно для pauseAudio: loop-узлы (playLoop) НЕ
+ * останавливаются и остаются в activeSources - они продолжают жить в
  * приостановленном контексте, а handle у владельца остаётся валидным.
  * Каналы записей (буквы/слова/фразы/слоги) глушатся всегда.
  * Без аргументов поведение прежнее: останавливает вообще всё.

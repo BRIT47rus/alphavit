@@ -12,7 +12,7 @@ const WELCOME_VIDEO = require('../../assets/images/events/hello-video.mp4');
 
 /**
  * Приветственный кружок-видео в левом верхнем углу: появляется при входе,
- * через 6 с прячется (или по любому тапу — hideWelcome). reduceMotion —
+ * через 6 с прячется (или по любому тапу - hideWelcome). reduceMotion -
  * декоративное видео не монтируется.
  */
 export function useWelcomeVideo(reduceMotion: boolean) {
@@ -21,7 +21,7 @@ export function useWelcomeVideo(reduceMotion: boolean) {
   const welcomeScale = useSharedValue(0.8);
   const welcomeHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // reduceMotion: декоративное welcome-видео не монтируется (как wink в trace-letter) —
+  // reduceMotion: декоративное welcome-видео не монтируется (как wink в trace-letter) -
   // постер и«дыры» здесь не нужны: кружок просто не рисуется
   const showWelcomeVideo = welcomeVisible && !reduceMotion;
   const welcomePlayer = useVideoPlayer(showWelcomeVideo ? WELCOME_VIDEO : null, (p) => {
@@ -31,9 +31,9 @@ export function useWelcomeVideo(reduceMotion: boolean) {
 
   // useVideoPlayer пересоздаёт плеер при смене источника (новый объект на каждую
   // видео-букву и на скрытие welcome). Если держать плееры в deps useFocusEffect,
-  // его cleanup срабатывает на каждом таком пересоздании — а cleanup глушит речь
+  // его cleanup срабатывает на каждом таком пересоздании - а cleanup глушит речь
   // (Speech.stop()), и озвучка буквы обрывалась через кадр после тапа.
-  // Поэтому доступ к плееру из focus-эффекта — только через ref.
+  // Поэтому доступ к плееру из focus-эффекта - только через ref.
   const welcomePlayerRef = useRef(welcomePlayer);
   welcomePlayerRef.current = welcomePlayer;
 
@@ -57,7 +57,7 @@ export function useWelcomeVideo(reduceMotion: boolean) {
     if (!welcomeVisible) return;
 
     if (reduceMotion) {
-      // Без анимации — сразу показываем
+      // Без анимации - сразу показываем
       welcomeOpacity.value = 1;
       welcomeScale.value = 1;
     } else {
@@ -81,7 +81,7 @@ export function useWelcomeVideo(reduceMotion: boolean) {
     transform: [{ scale: welcomeScale.value }],
   }));
 
-  // useVideoPlayer только создаёт плеер — автоплея нет, и без play() в кружке
+  // useVideoPlayer только создаёт плеер - автоплея нет, и без play() в кружке
   // висел статичный первый кадр ролика.
   useEffect(() => {
     if (!welcomeVisible || !welcomePlayer) return;

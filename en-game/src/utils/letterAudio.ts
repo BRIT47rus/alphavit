@@ -1,13 +1,13 @@
 // ─────────────────────────────────────────────────────────
 // Записи букв (assets/audio/en/letters/) и слов (assets/audio/en/words/).
 // Записаны владельцем 2026-11-23 (26 букв + 130 слов, mp3 44.1 кГц моно).
-// Ключ слова — нижний регистр, пробелы → дефис («Ice cream» → 'ice-cream').
-// Если записи для буквы/слова нет — TTS en-US fallback (utils/sounds.ts).
+// Ключ слова - нижний регистр, пробелы → дефис («Ice cream» → 'ice-cream').
+// Если записи для буквы/слова нет - TTS en-US fallback (utils/sounds.ts).
 //
 // require() возвращает номер bundled-модуля; на web Metro отдаёт ассет
-// по URL, на native — по модулю expo-asset.
-// Длительности — ffprobe, округление вверх до 50 мс (tmp-скрипт волны
-// voicing-en 2026-11-23); при перезаписи файлов — обновить.
+// по URL, на native - по модулю expo-asset.
+// Длительности - ffprobe, округление вверх до 50 мс (tmp-скрипт волны
+// voicing-en 2026-11-23); при перезаписи файлов - обновить.
 // ─────────────────────────────────────────────────────────
 
 export const LETTER_AUDIO: Record<string, number> = {
@@ -172,17 +172,17 @@ export const WORD_AUDIO: Record<string, number> = {
   zucchini: require('../../assets/audio/en/words/zucchini.mp3'),
 };
 
-/** Длительность записи слова в мс (0 — записи нет; вызывающий берёт запас). */
+/** Длительность записи слова в мс (0 - записи нет; вызывающий берёт запас). */
 export function getWordDuration(word: string): number {
   return WORD_DURATIONS_MS[normalizeWordKey(word)] ?? 0;
 }
 
-/** Длительность записи буквы в мс (0 — записи нет). */
+/** Длительность записи буквы в мс (0 - записи нет). */
 export function getLetterDuration(letter: string): number {
   return LETTER_DURATIONS_MS[letter] ?? 0;
 }
 
-/** Есть ли для буквы записанный аудиофайл (иначе — TTS fallback). */
+/** Есть ли для буквы записанный аудиофайл (иначе - TTS fallback). */
 export function hasLetterAudio(letter: string): boolean {
   return letter in LETTER_AUDIO;
 }
@@ -207,7 +207,7 @@ function normalizeWordKey(word: string): string {
 
 /**
  * Длительности записей букв в мс (ffprobe 2026-11-23, округление вверх
- * до 50 мс). study.tsx ждёт конец записи и только потом говорит слово —
+ * до 50 мс). study.tsx ждёт конец записи и только потом говорит слово -
  * пустая карта давала бы дефолтную оценку вместо измеренной.
  */
 export const LETTER_DURATIONS_MS: Record<string, number> = {

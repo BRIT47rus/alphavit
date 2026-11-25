@@ -23,11 +23,11 @@ describe('getBurstGlyph v3 (блок B: только эмодзи, без webp)'
     expect(getBurstGlyph('К')).not.toMatch(/assets|\.webp/);
   });
 
-  it('бомба 💣 не в алфавите — фолбэк: сам символ', () => {
+  it('бомба 💣 не в алфавите - фолбэк: сам символ', () => {
     expect(getBurstGlyph('💣')).toBe('💣');
   });
 
-  it('буква вне данных — фолбэк: сама буква (Q8)', () => {
+  it('буква вне данных - фолбэк: сама буква (Q8)', () => {
     expect(getBurstGlyph('Z')).toBe('Z');
   });
 });

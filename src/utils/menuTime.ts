@@ -9,7 +9,7 @@ export function declOfDays(n: number): string {
   return 'дней';
 }
 
-/** Короткий таймер кулдауна награды за видео: «60с» / «45с» (кулдаун — 1 минута, 2026-11-11). */
+/** Короткий таймер кулдауна награды за видео: «60с» / «45с» (кулдаун - 1 минута, 2026-11-11). */
 export function formatShortTimer(ms: number): string {
   if (ms <= 0) return '0с';
   return `${Math.ceil(ms / 1000)}с`;

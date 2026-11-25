@@ -1,5 +1,5 @@
 /**
- * Сборка витрины «Буквоша» — zero-dependency (node >= 18).
+ * Сборка витрины «Буквоша» - zero-dependency (node >= 18).
  *
  * Что делает:
  *  1. чистит dist/;
@@ -63,10 +63,10 @@ const PAGES = [
   { file: 'poleznoe/rebenok-ne-hochet-uchit-bukvy.html', dist: 'poleznoe/rebenok-ne-hochet-uchit-bukvy/index.html', url: '/poleznoe/rebenok-ne-hochet-uchit-bukvy/' },
   { file: 'poleznoe/kak-nauchit-rebenka-chitat-po-anglijski.html', dist: 'poleznoe/kak-nauchit-rebenka-chitat-po-anglijski/index.html', url: '/poleznoe/kak-nauchit-rebenka-chitat-po-anglijski/' },
   /* Статьи «только для поиска»: в sitemap есть, ссылок с разделов/шапки/подвала нет.
-     Не добавлять их в /poleznoe/ — иначе статья перестанет быть скрытой. */
+     Не добавлять их в /poleznoe/ - иначе статья перестанет быть скрытой. */
   { file: 'poleznoe/slovesnye-igry-v-dorogu.html', dist: 'poleznoe/slovesnye-igry-v-dorogu/index.html', url: '/poleznoe/slovesnye-igry-v-dorogu/' },
   { file: 'poleznoe/podelki-iz-bumagi-dlya-detey-4-let.html', dist: 'poleznoe/podelki-iz-bumagi-dlya-detey-4-let/index.html', url: '/poleznoe/podelki-iz-bumagi-dlya-detey-4-let/' },
-  /* Контент-план SEO-статей (волна 2026-11-24): тоже «только для поиска» —
+  /* Контент-план SEO-статей (волна 2026-11-24): тоже «только для поиска» -
      в /poleznoe/ не добавлять. */
   { file: 'poleznoe/so-skolki-let-uchit-anglijskij.html', dist: 'poleznoe/so-skolki-let-uchit-anglijskij/index.html', url: '/poleznoe/so-skolki-let-uchit-anglijskij/' },
   { file: 'poleznoe/anglijskij-alfavit-v-stihah.html', dist: 'poleznoe/anglijskij-alfavit-v-stihah/index.html', url: '/poleznoe/anglijskij-alfavit-v-stihah/' },
@@ -115,13 +115,13 @@ const SKAZKI_PAGES = skazkiPages(URL_PLACEHOLDER);
 PAGES.push(...SKAZKI_PAGES.filter((p) => p.lang !== 'en').map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 
 /* Экраны игры (решение владельца 2026-11-23): только для поиска, в sitemap есть,
-   ссылок с сайта нет — на витрине пользователь переходит только на game.bukwosha.ru.
+   ссылок с сайта нет - на витрине пользователь переходит только на game.bukwosha.ru.
    Адреса = маршруты игры: /study/, /game/, /bubbles/ … Не добавлять их в шапку,
    /igry/ или подвал. Ссылки с них ведут на корень игры (см. ekrany-pages.mjs). */
 PAGES.push(...ekranyPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 
 /* Английская версия: /en/ зеркалит RU-страницы. Переключатель ведёт на английский вариант страницы
-   (если есть) или на /en/. Пока переведена только главная — остальные страницы остаются на русском. */
+   (если есть) или на /en/. Пока переведена только главная - остальные страницы остаются на русском. */
 const EN_PAGES = [
   { file: 'en/index.html', dist: 'en/index.html', url: '/en/', lang: 'en', ru: '/' },
   { file: 'en/about.html', dist: 'en/about/index.html', url: '/en/about/', lang: 'en', ru: '/about/' },
@@ -166,7 +166,7 @@ const hreflangFor = (page) => {
   <link rel="alternate" hreflang="x-default" href="${URL_PLACEHOLDER}${ru}">`;
 };
 /* Фоновый декор (градиент игры + облачка/солнце/звёзды/радуга/пузырьки,
-   aria-hidden, pointer-events: none) — на все страницы перед шапкой. */
+   aria-hidden, pointer-events: none) - на все страницы перед шапкой. */
 const DECOR = read(path.join(SRC, 'partials', 'decor.html'));
 /* Рекламная зона-заглушка (только место, без скриптов РСЯ). Токен <!--AD_SLOT--> в страницах. */
 const AD_SLOT = read(path.join(SRC, 'partials', 'ad-slot.html'));
@@ -178,7 +178,7 @@ const PWA_EN = read(path.join(SRC, 'partials', 'pwa.en.html'));
 const markCurrent = (block, url) =>
   block.split(`href="${url}">`).join(`href="${url}" aria-current="page">`);
 
-/* Форма оплаты: без JS уходит в create.php (303 на ЮKassa), с JS — fetch и тот же ответ JSON. */
+/* Форма оплаты: без JS уходит в create.php (303 на ЮKassa), с JS - fetch и тот же ответ JSON. */
 const PAY_ENABLED = Boolean(SUBSCRIPTION_PRICE && PAYMENT_CREATE_URL);
 /* Родительский шлюз: пример 7 + 5 перед формой оплаты. Форма скрыта, пока ответ не верный (JS). */
 const payBlock = PAY_ENABLED
@@ -203,7 +203,7 @@ const payBlock = PAY_ENABLED
         <p class="cta-note">Оплата скоро будет доступна.</p>`;
 
 /* Код Яндекс Метрики (асинхронный тег + noscript-пиксель). Вебвизор и карта
-   скроллинга выключены сознательно — см. config.mjs. */
+   скроллинга выключены сознательно - см. config.mjs. */
 const metrikaSnippet = (id) => `  <script>
     (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
     m[i].l=1*new Date();
@@ -246,7 +246,7 @@ for (const page of PAGES) {
   html = html.replace('</head>', `${mailruScript}\n</head>`);
   html = html.replace('</body>', `  ${mailruPixel}\n</body>`);
 
-  // Рекламная зона-заглушка — только там, где она задана токеном страницы
+  // Рекламная зона-заглушка - только там, где она задана токеном страницы
   html = html.replace('<!--AD_SLOT-->', AD_SLOT);
 
   // Общие блоки: фоновый декор, шапка (с текущим пунктом) и подвал
@@ -257,7 +257,7 @@ for (const page of PAGES) {
   html = html.replace('<!--FOOTER-->', (page.url.startsWith('/play/') ? '' : (isEn ? PWA_EN : PWA) + '\n') + (isEn ? FOOTER_EN : FOOTER));
 
   // Плейсхолдер домена → реальный SITE_URL.
-  // Вторая запись — частая опечатка «bukwosha.example» (w вместо v): без неё
+  // Вторая запись - частая опечатка «bukwosha.example» (w вместо v): без неё
   // canonical/OG оставались на несуществующем домене (найдено 2026-11-22).
   const siteUrl = SITE_URL.replace(/\/$/, '');
   html = html.split(URL_PLACEHOLDER).join(siteUrl).split('https://bukwosha.example').join(siteUrl);
@@ -278,7 +278,7 @@ for (const page of PAGES) {
   html = html.replace('<!--PAY_FORM-->', payBlock);
   html = html.replace('<!--CHECK_URL-->', PAYMENT_CHECK_URL);
 
-  // Плеер: если игра опубликована — мгновенный редирект на неё
+  // Плеер: если игра опубликована - мгновенный редирект на неё
   if (page.file === 'play-bukvosha.html' && GAME_URL) {
     html = html.replace(
       '<!--GAME_URL_META-->',
@@ -491,10 +491,10 @@ for (const page of PAGES) {
   if (n !== want) errors.push(`${page.url}: зон рекламы ${n}, ожидалось ${want}`);
 }
 
-// 5.4c. Незаполненные TODO на публичных страницах — предупреждение, не ошибка
+// 5.4c. Незаполненные TODO на публичных страницах - предупреждение, не ошибка
 for (const page of INDEXED) {
   const n = (read(path.join(DIST, page.dist)).match(/TODO:/g) || []).length;
-  if (n) warnings.push(`${page.url}: ${n} незакрытых TODO — заполнить до публикации`);
+  if (n) warnings.push(`${page.url}: ${n} незакрытых TODO - заполнить до публикации`);
 }
 if ((sitemapOut.match(/<url>/g) || []).length !== INDEXED.length) {
   errors.push(`sitemap.xml: ожидалось ${INDEXED.length} URL`);
@@ -545,7 +545,7 @@ if (!/Disallow: \/play\//.test(robotsOut)) errors.push('robots.txt: нет Disal
   }
 }
 
-// 5.7. JS на страницу (gzip): main.js — на всех страницах, subscription.js — только на /subscription/
+// 5.7. JS на страницу (gzip): main.js - на всех страницах, subscription.js - только на /subscription/
 for (const [file, key] of [['js/main.js', 'jsGzipKB'], ['js/subscription.js', 'subscriptionJsGzipKB']]) {
   const gz = zlib.gzipSync(fs.readFileSync(path.join(DIST, file)));
   report[key] = +(gz.length / 1024).toFixed(2);
@@ -601,7 +601,7 @@ for (const [file, key] of [['js/main.js', 'jsGzipKB'], ['js/subscription.js', 's
 }
 
 if (SITE_URL.includes('.example')) {
-  warnings.push('SITE_URL — плейсхолдер (.example): заменить реальным доменом перед публикацией');
+  warnings.push('SITE_URL - плейсхолдер (.example): заменить реальным доменом перед публикацией');
 }
 if (!GAME_URL) {
   warnings.push('GAME_URL пуст: кнопка «Играть» ведёт на /play/bukvosha/ (заглушка)');

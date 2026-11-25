@@ -4,12 +4,12 @@ const path = jest.requireActual<{ join: (...parts: string[]) => string }>('path'
 declare const __dirname: string;
 
 /**
- * Волна «Собери предложение» (build-sentence), 2026-11-16 — страж чистки шапки:
+ * Волна «Собери предложение» (build-sentence), 2026-11-16 - страж чистки шапки:
  * в build-sentence.tsx нет ни одного счётчика шапки (✅ сессия / 🏅 рекорд /
  * ⭐ звёзды / 🔥 серия) и нет полёта звезды к чипу. Данные в AsyncStorage
  * продолжают писаться (addStars/incrementBestScore), комбо-логика ×5 (+1
  * звезда) сохранена, название игры стоит по центру шапки.
- * Файл живёт в components/ (не в app/) — expo-router собирал бы тест
+ * Файл живёт в components/ (не в app/) - expo-router собирал бы тест
  * из src/app как веб-чанк (грабли game-волны 2026-11-16).
  */
 describe('build-sentence: шапка без счётчиков (страж)', () => {
@@ -27,7 +27,7 @@ describe('build-sentence: шапка без счётчиков (страж)', ()
   });
 
   it('счётчик звёзд удалён из шапки (⭐⭐⭐ модалки не тронуты)', () => {
-    // был чип `⭐ {stars}` — шаблон-интерполяция после ⭐ не встречается
+    // был чип `⭐ {stars}` - шаблон-интерполяция после ⭐ не встречается
     expect(src).not.toMatch(/⭐ \{/);
     expect(src).not.toMatch(/\{stars\}/);
   });
@@ -56,7 +56,7 @@ describe('build-sentence: шапка без счётчиков (страж)', ()
     expect(src).not.toMatch(/comboBadge|COMBO_BADGE_MS/);
     expect(src).not.toMatch(/chipMinW|chipValueSize/);
     expect(src).not.toMatch(/flyStar|starStyle/);
-    // полёт звезды тянул ассеты через utils — импорты удалены
+    // полёт звезды тянул ассеты через utils - импорты удалены
     expect(src).not.toMatch(/WEATHER_ICONS|pickPrimary/);
     expect(src).not.toMatch(/expo-image/);
   });
@@ -88,7 +88,7 @@ describe('build-sentence: шапка без счётчиков (страж)', ()
     expect(src).not.toMatch(/Собери предложение: тапай/);
     expect(src).not.toMatch(/showCaption|captionSpaceH|styles\.caption/);
     // высота видео-бокса считает computeVideoBoxH (layout-v2, блок B):
-    // РСЯ-полоса (rsyAreaH) и баннер вычтены из бюджета (bottomBarsH) —
+    // РСЯ-полоса (rsyAreaH) и баннер вычтены из бюджета (bottomBarsH) -
     // этап C волны 2026-11-18, формула cardSpaceH заменена модулем раскладки
     expect(src).toMatch(/computeVideoBoxH\(/);
     expect(src).toMatch(/rsyAreaH/);

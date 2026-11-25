@@ -4,16 +4,16 @@ const path = jest.requireActual<{ join: (...parts: string[]) => string }>('path'
 declare const __dirname: string;
 
 /**
- * Волна «Кубики Зайцева» — диско при собранном слове (2026-11-17) — страж:
+ * Волна «Кубики Зайцева» - диско при собранном слове (2026-11-17) - страж:
  * в zaitsev-cubes.tsx подключён общий DiscoBackdrop (как в game/missing-letter/
  * spot-it) точно на победе, build-Word-овский WordWinDisco НЕ подключён,
  * существующий праздник не пострадал (CelebrateIcon medal / Confetti /
  * addStars / incrementBestScore на месте).
- * Файл живёт в components/ (не в app/) — expo-router собирал бы тест
+ * Файл живёт в components/ (не в app/) - expo-router собирал бы тест
  * из src/app как веб-чанк (грабли game-волны 2026-11-16).
  *
- * Примечание: ТЗ волны описывало API «trigger={number}» — у общего компонента
- * такого пропа нет (и менять его запрещено). Подключение — паттерном game/
+ * Примечание: ТЗ волны описывало API «trigger={number}» - у общего компонента
+ * такого пропа нет (и менять его запрещено). Подключение - паттерном game/
  * spot-it: boolean-состояние discoOn, снимает себя по onDone.
  */
 describe('zaitsev-cubes: диско при собранном слове (страж)', () => {
@@ -35,7 +35,7 @@ describe('zaitsev-cubes: диско при собранном слове (стр
   it('состояние discoOn объявлено и включается ровно на победе (handleWin)', () => {
     expect(src).toMatch(/const \[discoOn, setDiscoOn\] = useState\(false\)/);
     expect(src).toMatch(/setDiscoOn\(true\)/);
-    // инкремент стоит рядом с Confetti-триггером — одно место победы, без дублей
+    // инкремент стоит рядом с Confetti-триггером - одно место победы, без дублей
     expect(src).toMatch(/setConfettiTrigger\(\(c\) => c \+ 1\);\s*\n\s*\/\/ Диско-фон победы[\s\S]*?\n\s*setDiscoOn\(true\);/);
   });
 
@@ -43,7 +43,7 @@ describe('zaitsev-cubes: диско при собранном слове (стр
     expect(src).toMatch(/setDiscoOn\(false\)/);
   });
 
-  it('цвета диско — токены APP_THEME, без hex-литералов', () => {
+  it('цвета диско - токены APP_THEME, без hex-литералов', () => {
     expect(src).toMatch(/const DISCO_COLORS = \[/);
     expect(src).toMatch(/APP_THEME\.accentBlue/);
     expect(src).toMatch(/APP_THEME\.accentPurple/);
@@ -62,7 +62,7 @@ describe('zaitsev-cubes: диско при собранном слове (стр
     expect(src).toMatch(/playVoiceSequence/);
   });
 
-  it('рендер слоя — до SafeAreaView (первый ребёнок ScreenBackground)', () => {
+  it('рендер слоя - до SafeAreaView (первый ребёнок ScreenBackground)', () => {
     expect(src).toMatch(
       /<ScreenBackground preset="zaitsevCubes">\s*\n\s*\{\/\* Диско-фон собранного слова[\s\S]*?\{discoOn && \(/,
     );

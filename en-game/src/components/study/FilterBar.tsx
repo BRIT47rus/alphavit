@@ -14,7 +14,7 @@ const OPTIONS: { key: FilterKey; label: string; emoji: string }[] = [
   { key: 'consonants', label: 'Согласные', emoji: '🔡' },
 ];
 
-/** Параметры пружинки нажатия — как у GameButton/ControlButton (волна 2026-11-16). */
+/** Параметры пружинки нажатия - как у GameButton/ControlButton (волна 2026-11-16). */
 const PRESS_SPRING = { damping: 14, stiffness: 320 };
 
 type Props = {
@@ -39,9 +39,9 @@ type OptionProps = {
  * Фокус с клавиатуры на web подсвечивает глобальное правило `:focus-visible`
  * из `+html.tsx` (обводка accentBlue).
  *
- * ВАЖНО (фикс волны 2, 2026-11-16): onLayout висит на Reanimated.View-обёртке —
+ * ВАЖНО (фикс волны 2, 2026-11-16): onLayout висит на Reanimated.View-обёртке -
  * ПРЯМОМ ребёнке track. Раньше (волна 1) замер стоял на TouchableOpacity ВНУТРИ
- * обёртки, и layout.x был относителен обёртке (≈0 у каждого сегмента) —
+ * обёртки, и layout.x был относителен обёртке (≈0 у каждого сегмента) -
  * подложка всегда уезжала на «Все». Обёртка и кнопка заполняют друг друга,
  * поэтому её замер = геометрии кнопки в track (как до рефакторинга).
  * Свой transform (scale при нажатии) на layout не влияет.
@@ -93,13 +93,13 @@ export default function FilterBar({ value, onChange, paddingH, reduceMotion }: P
   const pillX = useRef(new Animated.Value(0)).current;
   const pillW = useRef(new Animated.Value(0)).current;
   const pillScale = useRef(new Animated.Value(1)).current;
-  // Первый замер выбранного сегмента — ставим подложку мгновенно (без слайда
+  // Первый замер выбранного сегмента - ставим подложку мгновенно (без слайда
   // из x=0 при монтировании); «поп» тоже только со второго переключения.
   const placedRef = useRef<FilterKey | null>(null);
 
   useEffect(() => {
     const target = layouts[value];
-    // Не анимируем, пока измерения сегмента не готовы (ширина 0 — сегмент ещё
+    // Не анимируем, пока измерения сегмента не готовы (ширина 0 - сегмент ещё
     // не отlayoutился, например сразу после смены hideEmoji/ориентации).
     if (!target || target.width <= 0) return;
     const first = placedRef.current === null;
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
   },
   labelActive: {
     // Активный сегмент лежит на accentBlue: тёмный textOnAccent даёт
-    // 4.5–8.2:1 (белый на синем — всего ~2.6:1). Размер не меняем — сдвиг
+    // 4.5–8.2:1 (белый на синем - всего ~2.6:1). Размер не меняем - сдвиг
     // layout переклинил бы замеры подложки.
     color: APP_THEME.textOnAccent,
   },

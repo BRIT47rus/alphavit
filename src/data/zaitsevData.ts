@@ -2,28 +2,28 @@
  * Данные для игры «Кубики Зайцева» (zaitsev-cubes.tsx).
  *
  * Методика (упрощённая для мобильного):
- *  — 1 слог = 1 кубик («склад»); слово на карточке показывается ЦЕЛИКОМ.
- *  — Цвет кубика — по типу склада (см. CUBE_COLORS в utils/theme.ts):
- *    золотой — гласный склад (А, О, У, Я, ...);
- *    синий — твёрдый склад (МА, ПА, НО, ...);
- *    зелёный — мягкий склад (МЯ, ЧА, ЩУ, ...).
+ *  - 1 слог = 1 кубик («склад»); слово на карточке показывается ЦЕЛИКОМ.
+ *  - Цвет кубика - по типу склада (см. CUBE_COLORS в utils/theme.ts):
+ *    золотой - гласный склад (А, О, У, Я, ...);
+ *    синий - твёрдый склад (МА, ПА, НО, ...);
+ *    зелёный - мягкий склад (МЯ, ЧА, ЩУ, ...).
  *
- * syllableKind: Ж Ш Ц — всегда твёрдые (ЖИ/ШИ/ЦИ не смягчают согласную),
- * Й Ч Щ — всегда мягкие; ЯЁЮИЕ смягчают предыдущую согласную.
+ * syllableKind: Ж Ш Ц - всегда твёрдые (ЖИ/ШИ/ЦИ не смягчают согласную),
+ * Й Ч Щ - всегда мягкие; ЯЁЮИЕ смягчают предыдущую согласную.
  *
  * Пути к картинкам сверены вручную с src/data/alphabet.ts.
- * Слово без картинки в массив НЕ добавлять — fallback на emoji не используем
+ * Слово без картинки в массив НЕ добавлять - fallback на emoji не используем
  * (см. missing-letter.tsx).
  *
- * `sound` — что произносит TTS для отдельного склада (строчными, чтобы речь
- * звучала естественно — тот же приём, что в buildWords.ts).
+ * `sound` - что произносит TTS для отдельного склада (строчными, чтобы речь
+ * звучала естественно - тот же приём, что в buildWords.ts).
  */
 
 import type { SyllableKind } from '../utils/theme';
 
 export type ZaitsevSyllable = {
   text: string; // 'МА'
-  sound: string; // 'ма' — для Speech.speak (строчными, см. шапку)
+  sound: string; // 'ма' - для Speech.speak (строчными, см. шапку)
   kind: SyllableKind;
 };
 
@@ -40,7 +40,7 @@ export type ZaitsevWord = {
 
 const VOWELS = 'АОУЫЭЯЁЮИЕ';
 const SOFTENING = 'ЯЁЮИЕ'; // смягчают предыдущую согласную
-const ALWAYS_HARD = 'ЖШЦ'; // ЖИ/ШИ/ЦИ — согласная остаётся твёрдой
+const ALWAYS_HARD = 'ЖШЦ'; // ЖИ/ШИ/ЦИ - согласная остаётся твёрдой
 const ALWAYS_SOFT = 'ЙЧЩ'; // всегда мягкие
 
 /**
@@ -53,7 +53,7 @@ export function syllableKind(text: string): SyllableKind {
   if (VOWELS.includes(first)) return 'vowel';
   if (ALWAYS_HARD.includes(first)) return 'hard';
   if (ALWAYS_SOFT.includes(first)) return 'soft';
-  // Ищем гласную — если она смягчающая, согласная перед ней мягкая
+  // Ищем гласную - если она смягчающая, согласная перед ней мягкая
   for (let i = 1; i < text.length; i++) {
     const ch = text[i].toUpperCase();
     if (VOWELS.includes(ch) && SOFTENING.includes(ch)) return 'soft';
@@ -61,14 +61,14 @@ export function syllableKind(text: string): SyllableKind {
   return 'hard';
 }
 
-/** Слог с автоклассификацией (kind вычисляется — не рассинхронизируется вручную) */
+/** Слог с автоклассификацией (kind вычисляется - не рассинхронизируется вручную) */
 function syl(text: string): ZaitsevSyllable {
   return { text, sound: text.toLowerCase(), kind: syllableKind(text) };
 }
 
 // ─── Слова ────────────────────────────────────────────────
 
-/** Основной пул: слова из 2+ слогов (1-сложные — только в easy-пуле для онбординга) */
+/** Основной пул: слова из 2+ слогов (1-сложные - только в easy-пуле для онбординга) */
 export const ZAITSEV_WORDS: ZaitsevWord[] = [
   {
     text: 'МЫШКА',
@@ -146,7 +146,7 @@ export const ZAITSEV_WORDS: ZaitsevWord[] = [
     emoji: '🐓',
     image: require('../../assets/images/words/p2.webp'),
     syllables: [syl('ПЕ'), syl('ТУХ')],
-    verse: 'Петушок проснулся рано,\n«Ку-ка-ре-ку!» — спеть нам рано.',
+    verse: 'Петушок проснулся рано,\n«Ку-ка-ре-ку!» - спеть нам рано.',
   },
   {
     text: 'ПОМИДОР',
@@ -159,7 +159,7 @@ export const ZAITSEV_WORDS: ZaitsevWord[] = [
     emoji: '☁️',
     image: require('../../assets/images/words/o1.webp'),
     syllables: [syl('О'), syl('БЛА'), syl('КО')],
-    verse: 'Облачко плывёт по небу,\nКак пушинка — ветерку.',
+    verse: 'Облачко плывёт по небу,\nКак пушинка - ветерку.',
   },
   {
     text: 'УТЁНОК',
@@ -262,7 +262,7 @@ export const ZAITSEV_WORDS_EASY: ZaitsevWord[] = [
     emoji: '🍋',
     image: require('../../assets/images/words/l2.webp'),
     syllables: [syl('ЛИ'), syl('МОН')],
-    verse: 'Лимон кислый, как лёд —\nКто его в чай тот кладёт?',
+    verse: 'Лимон кислый, как лёд -\nКто его в чай тот кладёт?',
   },
   {
     text: 'ЧАСЫ',
@@ -281,7 +281,7 @@ export const ZAITSEV_WORDS_EASY: ZaitsevWord[] = [
 // ─── Дистракторы ──────────────────────────────────────────
 
 /**
- * Тексты кубиков-дистракторов: покрывают все три типа склада — 48 штук,
+ * Тексты кубиков-дистракторов: покрывают все три типа склада - 48 штук,
  * чтобы пул не выгорал при 4/6/8 дистракторах на раунд:
  *  10 гласных + 22 твёрдых + 16 мягких. kind вычисляет syllableKind().
  */
@@ -296,14 +296,14 @@ const DISTRACTOR_TEXTS = [
   'ТЕ', 'ДЕ', 'ЗЕ', 'ВЕ', 'БЕ', 'ПЕ',
 ];
 
-/** kind вычисляется syllableKind() — не пишется руками, рассинхрона нет */
+/** kind вычисляется syllableKind() - не пишется руками, рассинхрона нет */
 export const DISTRACTOR_SYLLABLES: ZaitsevSyllable[] = DISTRACTOR_TEXTS.map(syl);
 
 // ─── Раунд ────────────────────────────────────────────────
 
 export type ZaitsevRound = {
   word: ZaitsevWord;
-  /** По одному на слог; null — слот ещё пустой */
+  /** По одному на слог; null - слот ещё пустой */
   slots: (ZaitsevSyllable | null)[];
   /** Все кубики раунда (слоги слова + дистракторы), перемешаны */
   cubes: { id: number; syl: ZaitsevSyllable }[];
@@ -319,7 +319,7 @@ export function shuffleZaitsev<T>(arr: T[]): T[] {
 }
 
 /**
- * Дистракторов на уровень: 1 → 4, 2 → 6, 3 → 8 (плюс слоги слова —
+ * Дистракторов на уровень: 1 → 4, 2 → 6, 3 → 8 (плюс слоги слова -
  * итого в лотке 6–11 кубиков).
  */
 const DISTRACTORS_BY_LEVEL = { 1: 4, 2: 6, 3: 8 } as const;
@@ -328,9 +328,9 @@ const DISTRACTORS_BY_LEVEL = { 1: 4, 2: 6, 3: 8 } as const;
  * Выбрать n дистракторов так, чтобы среди них был цветовой контраст к слову:
  * сначала склады типов, которых НЕТ в слове (минимум 2, если пул позволяет),
  * потом добираем складами тех же типов, что у слова. Иначе ребёнок искал бы
- * «одинаковый цвет из шести синих» — контраст цвета подсказывает ответ.
+ * «одинаковый цвет из шести синих» - контраст цвета подсказывает ответ.
  * Если слово само покрывает все три типа (УТЁНОК: У + ТЁ + НОК) и контрастных
- * типов не существует — гарантируем минимум 2 разных типа среди дистракторов.
+ * типов не существует - гарантируем минимум 2 разных типа среди дистракторов.
  * Все picked уникальны и не совпадают со слогами слова.
  */
 function pickDistractors(word: ZaitsevWord, n: number): ZaitsevSyllable[] {
@@ -354,7 +354,7 @@ function pickDistractors(word: ZaitsevWord, n: number): ZaitsevSyllable[] {
       kindsInResult.add(s.kind);
       continue;
     }
-    // Контраст пуст — берём из same, но тип, которого ещё нет в результате
+    // Контраст пуст - берём из same, но тип, которого ещё нет в результате
     const idx = same.findIndex((s) => !kindsInResult.has(s.kind));
     if (idx < 0) break;
     const [s] = same.splice(idx, 1);
@@ -365,7 +365,7 @@ function pickDistractors(word: ZaitsevWord, n: number): ZaitsevSyllable[] {
   while (result.length < n && same.length > 0) {
     result.push(same.pop()!);
   }
-  // 3) пул мал — берём остатки контрастных
+  // 3) пул мал - берём остатки контрастных
   while (result.length < n && contrast.length > 0) {
     result.push(contrast.pop()!);
   }
@@ -374,9 +374,9 @@ function pickDistractors(word: ZaitsevWord, n: number): ZaitsevSyllable[] {
 
 /**
  * Собрать раунд: слоги слова + `distractorCount` дистракторов (по умолчанию =
- * уровень: 1 → 4, 2 → 6, 3 → 8 — итого в лотке 6–11 кубиков; на онбординге
+ * уровень: 1 → 4, 2 → 6, 3 → 8 - итого в лотке 6–11 кубиков; на онбординге
  * передают 1). `pickDistractors` гарантирует контраст по цвету склада.
- * Слоги в кубиках перемешаны — цвета идут вперемешку, ребёнок ищет по слогу
+ * Слоги в кубиках перемешаны - цвета идут вперемешку, ребёнок ищет по слогу
  * и по цвету, а не «все синие слева».
  */
 export function makeZaitsevRound(

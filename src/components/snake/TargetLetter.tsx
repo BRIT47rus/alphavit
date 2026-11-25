@@ -54,7 +54,7 @@ export function HeartFly({ pos, cell, offset }: { pos: PixelPoint; cell: number;
 
 /**
  * Целевая буква на холсте: крупный круг с буквой, пульсирующая жёлтая
- * обводка (при «Уменьшить движение» — статичная).
+ * обводка (при «Уменьшить движение» - статичная).
  */
 export function TargetLetter({
   pos,
@@ -69,7 +69,7 @@ export function TargetLetter({
   color: string;
   reduceMotion: boolean;
 }) {
-  const d = cell * 1.1; // чуть больше клетки — легче «поймать» змейкой
+  const d = cell * 1.1; // чуть больше клетки - легче «поймать» змейкой
   const pulse = useSharedValue(1);
   const glow = useSharedValue(0.55);
 
@@ -97,9 +97,9 @@ export function TargetLetter({
   const circleStyle = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
   const ringStyle = useAnimatedStyle(() => ({ opacity: glow.value }));
 
-  // 2.3 → 2.4: внешний жёлтый glow — синхронизирован с пульсом через ту же
-  // sharedValue (без отдельного таймера). При reduceMotion — статичный.
-  // 2.4: ореол КРУПНЕЕ (spread 1.7×) и ЯРЧЕ (пульс opacity 0.4 → 0.7) —
+  // 2.3 → 2.4: внешний жёлтый glow - синхронизирован с пульсом через ту же
+  // sharedValue (без отдельного таймера). При reduceMotion - статичный.
+  // 2.4: ореол КРУПНЕЕ (spread 1.7×) и ЯРЧЕ (пульс opacity 0.4 → 0.7) -
   // ребёнок 2–7 должен замечать цель мгновенно.
   const glowSpotStyle = useAnimatedStyle(() => {
     if (reduceMotion) {
@@ -130,7 +130,7 @@ export function TargetLetter({
         circleStyle,
       ]}
     >
-      {/* Жёлтый glow-ореол за кругом (2.3/2.4) — дыхание, крупнее и ярче */}
+      {/* Жёлтый glow-ореол за кругом (2.3/2.4) - дыхание, крупнее и ярче */}
       <Animated.View
         pointerEvents="none"
         style={[

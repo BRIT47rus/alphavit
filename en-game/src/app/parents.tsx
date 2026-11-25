@@ -45,7 +45,7 @@ import { restoreSubscriptionByCode, useSubscriptionActive } from '../utils/subsc
 type Gate = 'question' | 'unlocked';
 
 const RANGE_OPTIONS: { value: LetterRange; label: string; hint: string }[] = [
-  { value: 'all', label: 'Все буквы', hint: '33 буквы — полный алфавит' },
+  { value: 'all', label: 'Все буквы', hint: '33 буквы - полный алфавит' },
   { value: 'simple', label: 'Простые буквы', hint: 'Печатные без «хвостиков»: А–Ф' },
   { value: 'first_half', label: 'Первая половина', hint: 'А–Р' },
   { value: 'vowels', label: 'Только гласные', hint: 'А, Е, Ё, И, О, У, Ы, Э, Ю, Я' },
@@ -70,12 +70,12 @@ export default function ParentsScreen() {
   const [answer, setAnswer] = useState('');
   const [question, setQuestion] = useState({ a: 0, b: 0 });
   const [settings, setSettings] = useState<Settings | null>(null);
-  // Фоновая музыка — отдельная настройка (не «Включить озвучку»):
+  // Фоновая музыка - отдельная настройка (не «Включить озвучку»):
   // общее состояние с кнопкой 🎵 в шапках (MusicContext).
   const music = useMusic();
   const [stars, setStars] = useState(0);
   const [mosaic, setMosaic] = useState<MosaicProgress>(DEFAULT_MOSAIC_PROGRESS);
-  // Подписка «Буквоша+»: оформляется на сайте, здесь — только ввод кода из письма
+  // Подписка «Буквоша+»: оформляется на сайте, здесь - только ввод кода из письма
   const subscriptionActive = useSubscriptionActive();
   const [subCode, setSubCode] = useState('');
   const [subBusy, setSubBusy] = useState(false);
@@ -85,7 +85,7 @@ export default function ParentsScreen() {
   // Телефон по геометрии окна (эталон memory v2): на web isSmall всегда false,
   // поэтому к нему добавляем isMobilePhone.
   const isPhone = r.isSmall || r.isMobilePhone;
-  // Шапка — контейнерный прижим по паттерну 9 экранов:
+  // Шапка - контейнерный прижим по паттерну 9 экранов:
   // topBarH = padTop + высота кнопки + padBottom (кнопки не «прилепают» к краю).
   const topBarPadTop = r.s(isPhone ? 6 : 10);
   const topBarBtnH = r.s(r.isSmall ? 44 : 52);
@@ -179,9 +179,9 @@ export default function ParentsScreen() {
     async (patch: Partial<Settings>) => {
       if (!settings) return;
       // Тихий «тугл» на переключениях (тумблеры Включить озвучку/музыку,
-      // мозаичность, слоги); если выключили звук — playSfx молчит сам.
+      // мозаичность, слоги); если выключили звук - playSfx молчит сам.
       playSfx('toggle');
-      // Озвучку выключили — обрываем фразу, которая уже звучит
+      // Озвучку выключили - обрываем фразу, которая уже звучит
       if (patch.soundEnabled === false) void Speech.stop();
       const next = { ...settings, ...patch };
       setSettings(next);
@@ -497,7 +497,7 @@ export default function ParentsScreen() {
               />
             </View>
 
-            {/* Фоновая музыка — НЕ часть «озвучки»: глушится только сама,
+            {/* Фоновая музыка - НЕ часть «озвучки»: глушится только сама,
                 синхронно с кнопкой 🎵 в шапках экранов (MusicContext) */}
             <View
               style={[
@@ -705,7 +705,7 @@ export default function ParentsScreen() {
             </TouchableOpacity>
           </View>
 
-          {/* Подписка «Буквоша+» — статус и ввод кода из письма (без ссылки на оплату) */}
+          {/* Подписка «Буквоша+» - статус и ввод кода из письма (без ссылки на оплату) */}
           <Text
             style={[
               styles.sectionTitle,
@@ -821,7 +821,7 @@ export default function ParentsScreen() {
           {/* Подвал */}
           <Text style={[styles.aboutText, { fontSize: aboutTextSize, marginTop: r.s(24) }]}>
             Буквоша · v1.0{'\n'}
-            От буквы к слову — играя!
+            От буквы к слову - играя!
           </Text>
         </ScrollView>
       </SafeAreaView>

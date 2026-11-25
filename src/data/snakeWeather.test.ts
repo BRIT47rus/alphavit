@@ -5,15 +5,15 @@ import type { WeatherKey } from './bubbles';
 
 /**
  * Волна v3 (блок C): каждая погода змейки должна рендериться через ОБЩИЙ
- * слой bubbles. Компонент components/snake/WeatherLayer — тонкий адаптер,
+ * слой bubbles. Компонент components/snake/WeatherLayer - тонкий адаптер,
  * он передаёт mapped-ключ в bubbles/WeatherLayer, который строит поле
- * чистой функцией buildWeatherField (без Reanimated — тестируется напрямую).
+ * чистой функцией buildWeatherField (без Reanimated - тестируется напрямую).
  *
  * Примечание к ТЗ «список погод snake ⊇ bubbles»: прямое надмножество
- * невозможно (у bubbles есть storm/winter/rainbow, которых в змейке нет —
+ * невозможно (у bubbles есть storm/winter/rainbow, которых в змейке нет -
  * их и не должно быть: триггеры погод змейки не трогаются). Проверяем
  * сильное свойство: КАЖДАЯ погода snake маппится в валидную погоду bubbles
- * и строит непустое поле частиц — т.е. весь список snake покрывается
+ * и строит непустое поле частиц - т.е. весь список snake покрывается
  * общим рендером.
  */
 
@@ -54,7 +54,7 @@ describe('Погоды snake рендерятся общим слоем bubbles 
     }
   });
 
-  it('«sunny» маппится в «sun» (разные имена — один визуал)', () => {
+  it('«sunny» маппится в «sun» (разные имена - один визуал)', () => {
     expect(SNAKE_TO_BUBBLES_WEATHER.sunny).toBe('sun');
   });
 });

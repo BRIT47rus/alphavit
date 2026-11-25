@@ -14,7 +14,7 @@ export function useOrientationLock() {
   const r = useResponsive();
 
   useEffect(() => {
-    // На веб-платформе ScreenOrientation не работает — пропускаем
+    // На веб-платформе ScreenOrientation не работает - пропускаем
     if (Platform.OS === 'web') return;
 
     let cancelled = false;
@@ -22,14 +22,14 @@ export function useOrientationLock() {
     (async () => {
       try {
         if (r.isTablet) {
-          // Планшет — позволяем пользователю вращать
+          // Планшет - позволяем пользователю вращать
           await ScreenOrientation.unlockAsync();
         } else {
-          // Телефон — жёстко блокируем landscape
+          // Телефон - жёстко блокируем landscape
           await ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE);
         }
       } catch (e) {
-        // На некоторых устройствах вызов может не сработать — молча игнорируем
+        // На некоторых устройствах вызов может не сработать - молча игнорируем
         if (!cancelled) {
           console.warn('Orientation lock error:', e);
         }

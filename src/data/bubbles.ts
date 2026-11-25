@@ -187,12 +187,12 @@ export type Weather = {
   emoji: string;
   label: string;
   colors: readonly string[];
-  /** Свои позиции цветов (для радуги — 7 цветов) */
+  /** Свои позиции цветов (для радуги - 7 цветов) */
   locations?: readonly number[];
 };
 
 export const WEATHERS: Weather[] = [
-  // Лето (солнце) — тёплые тона, зима — холодные
+  // Лето (солнце) - тёплые тона, зима - холодные
   { key: 'sun', emoji: '☀️', label: 'Солнце!', colors: WEATHER_PALETTES.sun },
   { key: 'rain', emoji: '🌧️', label: 'Дождь!', colors: WEATHER_PALETTES.rain },
   { key: 'snow', emoji: '🌨️', label: 'Снег!', colors: WEATHER_PALETTES.snow },

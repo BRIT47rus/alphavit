@@ -1,14 +1,14 @@
 /**
  * Геометрия пазловых кусочков «Мозаики» (mosaic.tsx).
  *
- * Кусочек — не квадрат: на внутренних рёбрах сетки есть выступы (out) и
+ * Кусочек - не квадрат: на внутренних рёбрах сетки есть выступы (out) и
  * впадины (in). Выступ кусочка A всегда попадает во впадину соседа B, потому
  * что ребро описывается один раз на границу:
- *   — right(row, col)  = edgeV(row, col);
- *   — left(row, col)   = invert(edgeV(row, col - 1)) — та же граница с другой стороны;
- *   — bottom(row, col) = edgeH(row, col);
- *   — top(row, col)    = invert(edgeH(row - 1, col)).
- * Внешние рёбра картинки — flat.
+ *   - right(row, col)  = edgeV(row, col);
+ *   - left(row, col)   = invert(edgeV(row, col - 1)) - та же граница с другой стороны;
+ *   - bottom(row, col) = edgeH(row, col);
+ *   - top(row, col)    = invert(edgeH(row - 1, col)).
+ * Внешние рёбра картинки - flat.
  *
  * Форма детерминирована (только целочисленный хеш, без Math.random), поэтому
  * после resize/пересборки пути не «прыгают».
@@ -32,18 +32,18 @@ export function tabWidthFor(size: number): number {
 }
 
 function hash(row: number, col: number, axis: number): number {
-  // ^ приводит к int32 — детерминированно на всех платформах
+  // ^ приводит к int32 - детерминированно на всех платформах
   let h = (row * 73856093) ^ (col * 19349663) ^ (axis * 83492791);
   h = h >>> 0;
   return h % 2;
 }
 
-/** Ребро ПОД ячейкой (row, col): 'out' — выступ вниз, 'in' — впадина вверх */
+/** Ребро ПОД ячейкой (row, col): 'out' - выступ вниз, 'in' - впадина вверх */
 export function edgeH(row: number, col: number): 'out' | 'in' {
   return hash(row, col, 0) === 0 ? 'out' : 'in';
 }
 
-/** Ребро СПРАВА от ячейки (row, col): 'out' — выступ вправо, 'in' — впадина влево */
+/** Ребро СПРАВА от ячейки (row, col): 'out' - выступ вправо, 'in' - впадина влево */
 export function edgeV(row: number, col: number): 'out' | 'in' {
   return hash(row, col, 1) === 0 ? 'out' : 'in';
 }
@@ -57,7 +57,7 @@ const r2 = (v: number): number => Math.round(v * 100) / 100;
 /**
  * SVG path кусочка (row, col) сетки level×level.
  *
- * Координаты — в системе ячейки: тело занимает (0, 0)…(size, size), выступы
+ * Координаты - в системе ячейки: тело занимает (0, 0)…(size, size), выступы
  * выходят за эти пределы на ±tabDepth. Чтобы нарисовать кусочек целиком,
  * положите его в бокс size + 2·tabDepth со сдвигом (tabDepth, tabDepth)
  * (см. PieceFace в mosaic.tsx).
@@ -77,7 +77,7 @@ export function generatePiecePath(
   const lo = mid - w / 2;
   const hi = mid + w / 2;
   // у кубической Безье с управляющими точками на одном уровне «горб» получается
-  // 3/4 от их смещения — берём смещение с запасом 4/3, чтобы глубина была ровно d
+  // 3/4 от их смещения - берём смещение с запасом 4/3, чтобы глубина была ровно d
   const c = d * (4 / 3);
 
   const top: PuzzleEdge = row === 0 ? 'flat' : invert(edgeH(row - 1, col));
@@ -87,7 +87,7 @@ export function generatePiecePath(
 
   const parts: string[] = ['M 0 0'];
 
-  // Верх: слева → справа, выступ наружу — вверх (−y)
+  // Верх: слева → справа, выступ наружу - вверх (−y)
   if (top === 'flat') {
     parts.push(`L ${r2(s)} 0`);
   } else {
@@ -99,7 +99,7 @@ export function generatePiecePath(
     );
   }
 
-  // Право: сверху → вниз, выступ наружу — вправо (+x)
+  // Право: сверху → вниз, выступ наружу - вправо (+x)
   if (right === 'flat') {
     parts.push(`L ${r2(s)} ${r2(s)}`);
   } else {
@@ -111,7 +111,7 @@ export function generatePiecePath(
     );
   }
 
-  // Низ: справа → налево, выступ наружу — вниз (+y)
+  // Низ: справа → налево, выступ наружу - вниз (+y)
   if (bottom === 'flat') {
     parts.push(`L 0 ${r2(s)}`);
   } else {
@@ -123,7 +123,7 @@ export function generatePiecePath(
     );
   }
 
-  // Лево: снизу → вверх, выступ наружу — влево (−x)
+  // Лево: снизу → вверх, выступ наружу - влево (−x)
   if (left === 'flat') {
     parts.push('L 0 0');
   } else {

@@ -1,5 +1,5 @@
 // Праздник победы «Собери слово»: релевантные слову эмодзи разлетаются из
-// центра карточки (волна 2026-11-16, блок E). Движок полёта — общий
+// центра карточки (волна 2026-11-16, блок E). Движок полёта - общий
 // FlyingEmojiBurst из game.tsx (уже вынесен в отдельный компонент), здесь
 // только сборка: короткий полёт (1200 мс), радиус ~0.4 высоты экрана и
 // статичная ветка для «Уменьшить движение» (один эмодзи по центру, fade 400 мс).
@@ -16,13 +16,13 @@ import FlyingEmojiBurst from '../game/FlyingEmojiBurst';
 
 /** Полёт по слову короткий: слово уже собрано, дальше звучит победная цепочка */
 const WIN_FLIGHT_MS = 1200;
-/** Радиус разлёта — ~0.4 меньшей стороны экрана (ТЗ) */
+/** Радиус разлёта - ~0.4 меньшей стороны экрана (ТЗ) */
 const WIN_RADIUS_FACTOR = 0.4;
 /** Статичная ветка reduceMotion: fade за 400 мс */
 const STATIC_MS = 400;
 
-/** Сборка одного статичного эмодзи: без движения — только fade in/hold/out.
- *  Позиция — центр карточки (origin), как у летящего burst. */
+/** Сборка одного статичного эмодзи: без движения - только fade in/hold/out.
+ *  Позиция - центр карточки (origin), как у летящего burst. */
 function StaticEmoji({ char, size, origin, onDone }: { char: string; size: number; origin: { x: number; y: number }; onDone: () => void }) {
   const fade = useSharedValue(0);
   useEffect(() => {
@@ -57,7 +57,7 @@ function StaticEmoji({ char, size, origin, onDone }: { char: string; size: numbe
 }
 
 type Props = {
-  /** Пул эмодзи праздника (10 × word.emoji — релевантные слову) */
+  /** Пул эмодзи праздника (10 × word.emoji - релевантные слову) */
   emojis: string[];
   /** Центр карточки в координатах окна (measureInWindow) */
   origin: { x: number; y: number };
@@ -66,7 +66,7 @@ type Props = {
   /** Размер эмодзи 26–32 px */
   size: number;
   reduceMotion: boolean;
-  /** Конец праздника — родитель снимает состояние */
+  /** Конец праздника - родитель снимает состояние */
   onDone: () => void;
 };
 

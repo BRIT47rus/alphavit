@@ -1,13 +1,13 @@
 /**
- * «Нарисуй букву» — обведи букву пальцем по трафарету, и она оживёт:
- * превращается в предмет на ту же букву («Б — Бабочка!»).
+ * «Нарисуй букву» - обведи букву пальцем по трафарету, и она оживёт:
+ * превращается в предмет на ту же букву («Б - Бабочка!»).
  *
  * Механика:
  * 1. Задание голосом (буква). Визуальной подписи и буквы на экране нет (2026-11-13):
  *    предмет и слово до оживления не показываем и не называем.
- * 2. Палец ведёт по дорожке: пройденное — радугой, вдоль пути — эмодзи (каждые 10%).
- * 3. ≥ 80% → буква уходит, появляется предмет, «Молодец! Б — Бабочка!»,
- *    после озвучки — кнопка «Далее».
+ * 2. Палец ведёт по дорожке: пройденное - радугой, вдоль пути - эмодзи (каждые 10%).
+ * 3. ≥ 80% → буква уходит, появляется предмет, «Молодец! Б - Бабочка!»,
+ *    после озвучки - кнопка «Далее».
  * 4. «Далее» → новая буква (не повторяет предыдущую).
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -59,7 +59,7 @@ const NEXT_BUFFER_MS = 200;
 type Round = { drawLetter: DrawLetter; variant: LetterVariant };
 
 // Праздничный «диско»-фон при оживлении буквы (волна D): токены APP_THEME,
-// 5 кругов — 5-й повтор первого цвета (как в game/missing-letter)
+// 5 кругов - 5-й повтор первого цвета (как в game/missing-letter)
 const DISCO_COLORS = [
   APP_THEME.accentBlue,
   APP_THEME.accentPurple,
@@ -72,7 +72,7 @@ const DISCO_COLORS = [
 function makeRound(prevLetter?: string): Round {
   const drawLetter = pickDrawLetter(prevLetter);
   const all = LETTER_VARIANTS[drawLetter.letter] ?? [];
-  // Картинка — не строка (нативе число, на вебе объект require); эмодзи — строка
+  // Картинка - не строка (нативе число, на вебе объект require); эмодзи - строка
   const pool = all.filter((v) => typeof v.emoji !== 'string' && v.word.length <= MAX_WORD_LENGTH);
   const variants = pool.length > 0 ? pool : all;
   return { drawLetter, variant: variants[Math.floor(Math.random() * variants.length)] };
@@ -93,7 +93,7 @@ export default function DrawLetterScreen() {
   // Диско-фон победы: один слой за раз, снимает себя по onDone (1200 мс / 400 мс static)
   const [discoOn, setDiscoOn] = useState(false);
   const [liveMsg, setLiveMsg] = useState({ n: 0, text: '' });
-  // Цвет текущего штриха — для ореола за холстом (мерцает, пока ведут пальцем)
+  // Цвет текущего штриха - для ореола за холстом (мерцает, пока ведут пальцем)
   const [ink, setInk] = useState<{ color: string; active: boolean }>({
     color: APP_THEME.rainbowStops[0],
     active: false,
@@ -115,7 +115,7 @@ export default function DrawLetterScreen() {
     AccessibilityInfo.announceForAccessibility(text);
   };
 
-  // Буква первого раунда — для озвучки при входе (фокус экрана)
+  // Буква первого раунда - для озвучки при входе (фокус экрана)
   const letterRef = useRef(letter);
   letterRef.current = letter;
 
@@ -175,7 +175,7 @@ export default function DrawLetterScreen() {
         }, 80);
       }
     }
-    // «Молодец! Б — Бабочка!»: похвала, буква, слово — одним потоком
+    // «Молодец! Б - Бабочка!»: похвала, буква, слово - одним потоком
     const voice = playVoiceSequence([
       { kind: 'action', key: 'molodec' },
       { kind: 'letter', letter: round.drawLetter.letter },
@@ -183,11 +183,11 @@ export default function DrawLetterScreen() {
     ]);
     voiceRef.current = voice;
     setDoneMs(voice.totalMs + NEXT_BUFFER_MS);
-    announce(`Молодец! ${round.drawLetter.letter} — ${round.variant.word}`);
+    announce(`Молодец! ${round.drawLetter.letter} - ${round.variant.word}`);
 
     (async () => {
       // Ребаланс звёзд (2026-11-13): +1 звезда за каждую вторую букву (было за
-      // каждую) — по накопленному рекорду, без нового состояния.
+      // каждую) - по накопленному рекорду, без нового состояния.
       const next = await incrementBestScore('drawLetters', 1);
       if (next % 2 === 0) {
         await addStars(1);
@@ -222,12 +222,12 @@ export default function DrawLetterScreen() {
   const vPad = r.s(8);
   const wide = r.width >= r.height;
   const nextH = r.s(r.isSmall ? 44 : 52);
-  // Телефон в landscape (волна C): высота — узкое место, холст заезжает под шапку.
+  // Телефон в landscape (волна C): высота - узкое место, холст заезжает под шапку.
   // Шапка прозрачна для касаний (box-none), её кнопки и процент поверх холста.
-  // Пороги обводки нормализованы (0…1 от стороны холста) — пересчёт не нужен.
+  // Пороги обводки нормализованы (0…1 от стороны холста) - пересчёт не нужен.
   const headerOverlap = r.isMobilePhone && wide;
-  // Колонок по бокам нет: «Далее» — в левом верхнем углу холста (в углу под шапкой —
-  // снизу слева), холст центрирован. Запас под ореол — с каждой стороны
+  // Колонок по бокам нет: «Далее» - в левом верхнем углу холста (в углу под шапкой -
+  // снизу слева), холст центрирован. Запас под ореол - с каждой стороны
   const glowMargin = r.s(12);
   const availW = r.width - paddingH * 2 - glowMargin * 2;
   const availH =
@@ -295,7 +295,7 @@ export default function DrawLetterScreen() {
           doneInMs={doneMs}
           onDone={handleOverlayDone}
         />
-        {/* Пока скрыта — не перехватывает рисование в углу холста */}
+        {/* Пока скрыта - не перехватывает рисование в углу холста */}
         <View
           pointerEvents={showNext ? 'auto' : 'none'}
           style={[
@@ -311,7 +311,7 @@ export default function DrawLetterScreen() {
 
   return (
     <ScreenBackground preset="drawLetter">
-      {/* Диско-фон: первым ребёнком — за контентом, pointerEvents none */}
+      {/* Диско-фон: первым ребёнком - за контентом, pointerEvents none */}
       {discoOn && (
         <DiscoBackdrop
           colors={DISCO_COLORS}

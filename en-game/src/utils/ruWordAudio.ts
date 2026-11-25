@@ -1,26 +1,26 @@
 // ─────────────────────────────────────────────────────────
 // Русские переводы английских слов (задача владельца 2026-11-24,
 // экраны missing-letter и game EN): после английского слова звучит
-// его перевод на русском — ЗАПИСЬЮ из русской азбуки
+// его перевод на русском - ЗАПИСЬЮ из русской азбуки
 // (assets/audio/bukvi/words/, файлы скопированы 1:1 в
 // en-game/assets/audio/ru/words/, 75 штук). Карта покрывает весь
 // пул LETTER_WORDS (игра «Найди букву») + пазлы missing-letter:
-// у 28 слов записи перевода нет — asset null, играет TTS ru-RU,
+// у 28 слов записи перевода нет - asset null, играет TTS ru-RU,
 // слова перечислены в en-game/docs/TRANSLATIONS.md («Нужно записать»).
 //
-// Ключ карты — английское слово в нижнем регистре (нормализация
-// в getRuTranslation: trim + lowercase). Значение — asset-модуль
+// Ключ карты - английское слово в нижнем регистре (нормализация
+// в getRuTranslation: trim + lowercase). Значение - asset-модуль
 // mp3 и русский текст (для TTS-фолбэка ru-RU, если файл вдруг
 // пропадёт).
 //
-// Если у нового английского слова записи перевода нет — добавить
+// Если у нового английского слова записи перевода нет - добавить
 // слово в en-game/docs/TRANSLATIONS.md (раздел «Нужно записать»)
 // и завести mp3-файл владельца в assets/audio/ru/words/;
-// до записи играет TTS ru-RU по полю `ru` — но у слов без записи
+// до записи играет TTS ru-RU по полю `ru` - но у слов без записи
 // в карте поля нет, поэтому в карте НУЖНО завести строку с текстом
 // и asset: null, а файл подключить позже (см. TRANSLATIONS.md).
 //
-// Длительности — ffprobe русской азбуки (src/utils/letterAudio.ts,
+// Длительности - ffprobe русской азбуки (src/utils/letterAudio.ts,
 // замеры 2026-10-29…2026-11-03, округление вверх до 50 мс);
 // файлы скопированы без изменений, значения переносим как есть.
 // ─────────────────────────────────────────────────────────
@@ -28,7 +28,7 @@
 export type RuTranslation = {
   /** Русское слово (текст TTS-фолбэка и данных). */
   ru: string;
-  /** Asset-модуль mp3 (require) или null — записи ещё нет. */
+  /** Asset-модуль mp3 (require) или null - записи ещё нет. */
   asset: number | null;
 };
 
@@ -171,7 +171,7 @@ export const RU_TRANSLATION_AUDIO: Record<string, RuTranslation> = {
 
 /**
  * Длительности записей переводов в мс (перенос ffprobe-замеров русской
- * азбуки; файлы те же). Нет слова — TTS-оценка на стороне вызывающего.
+ * азбуки; файлы те же). Нет слова - TTS-оценка на стороне вызывающего.
  */
 export const RU_TRANSLATION_DURATIONS_MS: Record<string, number> = {
   basketball: 1000, // ru/words/basketbol.mp3 0.960
@@ -256,7 +256,7 @@ export const RU_TRANSLATION_DURATIONS_MS: Record<string, number> = {
   rabbit: 750, // krolik.mp3 0.720
   river: 1400, // reka.mp3 1.360
   robot: 600, // robot.mp3 0.560
-  rocket: 650, // raketa.mp3 — значение карты русской азбуки (650)
+  rocket: 650, // raketa.mp3 - значение карты русской азбуки (650)
   sea: 900, // more.mp3 0.880
   squirrel: 650, // belka.mp3 0.640
   snake: 900, // zmeya.mp3 0.880
@@ -282,20 +282,20 @@ export const RU_TRANSLATION_DURATIONS_MS: Record<string, number> = {
   zebra: 750, // zebra.mp3 0.720
 };
 
-/** Ключ карты: EN-слово — нижний регистр, пробелы → дефис
+/** Ключ карты: EN-слово - нижний регистр, пробелы → дефис
  * (конвенция letterAudio: «Ice cream» → 'ice-cream', «X-ray» → 'x-ray'). */
 function normalizeEnKey(enWord: string): string {
   return enWord.trim().toLowerCase().replace(/\s+/g, '-');
 }
 
-/** Перевод EN-слова (запись + текст) или null — слова нет в карте. */
+/** Перевод EN-слова (запись + текст) или null - слова нет в карте. */
 export function getRuTranslation(enWord: string): RuTranslation | null {
   return RU_TRANSLATION_AUDIO[normalizeEnKey(enWord)] ?? null;
 }
 
 /**
- * Длительность записи перевода в мс. Нет записи (asset null) — грубая
- * TTS-оценка (~130 мс/символ, минимум 700), нет слова в карте — 0
+ * Длительность записи перевода в мс. Нет записи (asset null) - грубая
+ * TTS-оценка (~130 мс/символ, минимум 700), нет слова в карте - 0
  * (перевода нет вовсе).
  */
 export function getRuTranslationDuration(enWord: string): number {

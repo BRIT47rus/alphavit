@@ -1,56 +1,56 @@
 // ─────────────────────────────────────────────────────────
 // Аудио фраз-действий (assets/audio/actions/, набор 2026-10-29,
-// коммит ab9395b) — задания, похвалы, погоды, кот змейки.
+// коммит ab9395b) - задания, похвалы, погоды, кот змейки.
 // +7 ключей 2026-11-05 (волна build-sentence): soberipredlozhenie,
 // molodecpredlozheniesobrano, molodecteppotrislova, poprobuietoslovo,
-// zdesbudetpervoeslovo / zdesbudetvtoroeslovo / zdesbudettretieslovo —
+// zdesbudetpervoeslovo / zdesbudetvtoroeslovo / zdesbudettretieslovo -
 // всего 94 файла (ffprobe 2026-11-05).
 // +2 ключа 2026-11-05 (трофеи, записи владельца): dostizhenieotkryto
 // («Достижение открыто!») / dostizheniezakryto («Пока закрыто, играй
-// дальше!») — тап по карточке достижения на trophies — всего 96 файлов
+// дальше!») - тап по карточке достижения на trophies - всего 96 файлов
 // (ffprobe 2026-11-05).
 // +7 ключей 2026-11-09 (волна UX-меню/премиум, записи владельца):
 // premiumzakryta3vryad / premiumzakrytabukvapoteryalas / premiumzakrytamemori /
 // premiumzakrytaobvedibukvu / premiumzakrytasoberislovo («X закрыта. Открой
-// за звёзды или посмотри видео.» — PremiumLockModal) и
-// reklamanedostupnapoprobuypozzhe — всего 103 файла (ffprobe 2026-11-09).
+// за звёзды или посмотри видео.» - PremiumLockModal) и
+// reklamanedostupnapoprobuypozzhe - всего 103 файла (ffprobe 2026-11-09).
 // +11 ключей 2026-11-09 (UX-волна меню, записи владельца): названия
 // 4 категорий (uchimsya/igraem/chitaem/trofei) и 8 игр (alphavit, shariki,
 // naidibukvu, bukvapoteralas, risovalka, zmeyka, mozayka + soberislovo /
-// soberipredlozhenie были в карте) — тап по карточке меню; у match3 /
-// memory / zaitsev-cubes записей нет — тишина (Total 114, ffprobe 2026-11-09).
+// soberipredlozhenie были в карте) - тап по карточке меню; у match3 /
+// memory / zaitsev-cubes записей нет - тишина (Total 114, ffprobe 2026-11-09).
 // 2026-11-10: +risovalkazakrita («Рисовалка закрыта…», ffprobe 3.360 → 3400),
 // −premiumzakrytaobvedibukvu (файл со старым названием остался на диске,
 // из карты убран), −risuipalcem (сирота «рисуй пальцем», файл удалён),
 // +slot1/slot2/slot3/uroven2/uroven3 (записи владельца, build-word/snake),
 // −slot/uroven (сироты без номеров, файлы удалены),
-// −nazad (ключ без использования, файл на диске) — итого 116.
+// −nazad (ключ без использования, файл на диске) - итого 116.
 // +6 ключей 2026-11-17 (волна voice-keys Q1+Q2, записи владельца):
-// otdat30zvezd («Отдать тридцать звёзд?» — подтверждение PremiumLockModal),
+// otdat30zvezd («Отдать тридцать звёзд?» - подтверждение PremiumLockModal),
 // podarokpoluchen / podarokuzePoluchenovozvrashchaisya (подарок trophies),
 // vidioneudosmotrenopoluchitnagradu / vidioneudosmotrenopoluchitpodarok /
-// vidioneudosmotrenoudvoitnagradu («Видео не досмотрено…» — index/trophies;
-// транслит файлов с «у» — «vidioneu») — итого 122.
+// vidioneudosmotrenoudvoitnagradu («Видео не досмотрено…» - index/trophies;
+// транслит файлов с «у» - «vidioneu») - итого 122.
 // Раньше эти фразы озвучивались TTS в экранах (аудит
 // docs/voice-audit-modals-video-2026-11-17.md, §4.1).
 // Раньше эти фразы озвучивались TTS в экранах.
 //
-// Ключ — имя файла без .mp3. Исключение: 'propuskaem slovo' —
+// Ключ - имя файла без .mp3. Исключение: 'propuskaem slovo' -
 // имя файла с пробелом (решение владельца 2026-10-29: не переименовывать).
 //
 // Играют поверх общего AudioContext через playActionAsset
 // (отдельный канал: слово/буква не обрывают фразу) на громкости 1
-// и rate 1 — записи уже в естественном темпе, в SOUND_PARAMS НЕ вносятся.
+// и rate 1 - записи уже в естественном темпе, в SOUND_PARAMS НЕ вносятся.
 // Нет ключа (динамическая фраза «Собери слово МАШИНА», «Потерялась буква X»,
-// трофеи и т.п.) — экран говорит её TTS, как раньше.
+// трофеи и т.п.) - экран говорит её TTS, как раньше.
 //
 // Транслит владельца иногда неочевиден по смыслу; «близкие» фразы
-// (molodeceto, poprobuiesherazpoteryalasbikva) на слух не проверены —
+// (molodeceto, poprobuiesherazpoteryalasbikva) на слух не проверены -
 // приёмка за владельцем (см. docs/audio-new-assets.md, раздел 0.4).
 // ─────────────────────────────────────────────────────────
 
 export const ACTION_AUDIO: Record<string, number> = {
-  // Английские названия погоды и событий (en/events/, 2026-11-24) — ключ `event-…`
+  // Английские названия погоды и событий (en/events/, 2026-11-24) - ключ `event-…`
   'event-sunny': require('../../assets/audio/en/events/sunny.mp3'),
   'event-rain': require('../../assets/audio/en/events/rain.mp3'),
   'event-snow': require('../../assets/audio/en/events/snow.mp3'),
@@ -61,9 +61,9 @@ export const ACTION_AUDIO: Record<string, number> = {
   'event-fog': require('../../assets/audio/en/events/fog.mp3'),
   'event-rainbow': require('../../assets/audio/en/events/rainbow.mp3'),
   // ─── Названия меню (записи владельца по UX-волне 2026-11-09, ffprobe 2026-11-09):
-  // 4 категории + названия игр для тапа по карточкам. Тап — playSfx('click')
+  // 4 категории + названия игр для тапа по карточкам. Тап - playSfx('click')
   // и через 80 мс название. Нет записей: match3 («3 в ряд» → trivryad),
-  // memory («Мемори», key memori), zaitsev-cubes («Кубики Зайцева») — тишина.
+  // memory («Мемори», key memori), zaitsev-cubes («Кубики Зайцева») - тишина.
   'alphavit': require('../../assets/audio/actions/alphavit.mp3'),
   'propuskaem slovo': require('../../assets/audio/actions/propuskaem slovo.mp3'),
   'bumvseplitkivzorvalis': require('../../assets/audio/actions/bumvseplitkivzorvalis.mp3'),
@@ -120,10 +120,10 @@ export const ACTION_AUDIO: Record<string, number> = {
   'noch': require('../../assets/audio/actions/noch.mp3'),
   'osen': require('../../assets/audio/actions/osen.mp3'),
   'oshibakaneudalosotkritigru': require('../../assets/audio/actions/oshibakaneudalosotkritigru.mp3'),
-  // «Отдать тридцать звёзд?» — подтверждение списания 30 ⭐ (PremiumLockModal,
+  // «Отдать тридцать звёзд?» - подтверждение списания 30 ⭐ (PremiumLockModal,
   // Q2 аудита voice-audit-modals-video-2026-11-17; хвост «X откроется на N
-  // дней» остаётся визуальным — запись otkroetsyanatridnya НЕ подключается;
-  // с 2026-11-18 срок 1 день, у записи в тексте «3 дня» — расхождение ещё одна
+  // дней» остаётся визуальным - запись otkroetsyanatridnya НЕ подключается;
+  // с 2026-11-18 срок 1 день, у записи в тексте «3 дня» - расхождение ещё одна
   // причина не подключать её без перезаписи владельцем).
   'otdat30zvezd': require('../../assets/audio/actions/otdat30zvezd.mp3'),
   'otlichno': require('../../assets/audio/actions/otlichno.mp3'),
@@ -133,7 +133,7 @@ export const ACTION_AUDIO: Record<string, number> = {
   'peretashikartinkiisoberitrivryad': require('../../assets/audio/actions/peretashikartinkiisoberitrivryad.mp3'),
   'pobeda': require('../../assets/audio/actions/pobeda.mp3'),
   // Подарок trophies (Q1 аудита voice-audit-modals-video-2026-11-17): получен
-  // / уже получен, возвращайся (регистр P в файле — транслит владельца).
+  // / уже получен, возвращайся (регистр P в файле - транслит владельца).
   'podarokpoluchen': require('../../assets/audio/actions/podarokpoluchen.mp3'),
   'podarokuzePoluchenovozvrashchaisya': require('../../assets/audio/actions/podarokuzePoluchenovozvrashchaisya.mp3'),
   'podarokzasegodnya5zvezd': require('../../assets/audio/actions/podarokzasegodnya5zvezd.mp3'),
@@ -144,10 +144,10 @@ export const ACTION_AUDIO: Record<string, number> = {
   'poprobuiwshevotetabukva': require('../../assets/audio/actions/poprobuiwshevotetabukva.mp3'),
   'poteryalasbukva': require('../../assets/audio/actions/poteryalasbukva.mp3'),
   'predmetu': require('../../assets/audio/actions/predmetu.mp3'),
-  // «X закрыта. Открой за звёзды или посмотри видео.» — полные фразы по
+  // «X закрыта. Открой за звёзды или посмотри видео.» - полные фразы по
   // названию игры (записи владельца по аудиту TTS P1-2, 2026-11-09;
-  // ffprobe 2026-11-09). trace-letter — файл со старым названием
-  // «Обведи букву», не переименовывался (аудио-карты — отдельная волна).
+  // ffprobe 2026-11-09). trace-letter - файл со старым названием
+  // «Обведи букву», не переименовывался (аудио-карты - отдельная волна).
   'premiumzakrytabukvapoteryalas': require('../../assets/audio/actions/premiumzakrytabukvapoteryalas.mp3'),
   'premiumzakryta3vryad': require('../../assets/audio/actions/premiumzakryta3vryad.mp3'),
   'premiumzakrytamemori': require('../../assets/audio/actions/premiumzakrytamemori.mp3'),
@@ -159,7 +159,7 @@ export const ACTION_AUDIO: Record<string, number> = {
   'rastu': require('../../assets/audio/actions/rastu.mp3'),
   'reklamanedostupnapoprobuypozzhe': require('../../assets/audio/actions/reklamanedostupnapoprobuypozzhe.mp3'),
   'risovalka': require('../../assets/audio/actions/risovalka.mp3'), // название игры «Рисовалка»
-  'risovalkazakrita': require('../../assets/audio/actions/risovalkazakrita.mp3'), // «Рисовалка закрыта…» (PremiumLockModal; заменил premiumzakrytaobvedibukvu — 2026-11-10)
+  'risovalkazakrita': require('../../assets/audio/actions/risovalkazakrita.mp3'), // «Рисовалка закрыта…» (PremiumLockModal; заменил premiumzakrytaobvedibukvu - 2026-11-10)
   'slot1': require('../../assets/audio/actions/slot1.mp3'), // «Слот один» (build-word, пустой слот)
   'slot2': require('../../assets/audio/actions/slot2.mp3'),
   'slot3': require('../../assets/audio/actions/slot3.mp3'),
@@ -188,8 +188,8 @@ export const ACTION_AUDIO: Record<string, number> = {
   'vidionedosmotreno': require('../../assets/audio/actions/vidionedosmotreno.mp3'),
   // «Видео не досмотрено…» по местам вызова (Q1 аудита
   // voice-audit-modals-video-2026-11-17): меню (+5 ⭐ / удвоение серии) и
-  // подарок trophies. Транслит файлов с «у» — «vidioneu», копировать
-  // имена символ-в-символ. wired-файл выше — без «у» (не путать).
+  // подарок trophies. Транслит файлов с «у» - «vidioneu», копировать
+  // имена символ-в-символ. wired-файл выше - без «у» (не путать).
   'vidioneudosmotrenopoluchitnagradu': require('../../assets/audio/actions/vidioneudosmotrenopoluchitnagradu.mp3'),
   'vidioneudosmotrenopoluchitpodarok': require('../../assets/audio/actions/vidioneudosmotrenopoluchitpodarok.mp3'),
   'vidioneudosmotrenoudvoitnagradu': require('../../assets/audio/actions/vidioneudosmotrenoudvoitnagradu.mp3'),
@@ -205,15 +205,15 @@ export const ACTION_AUDIO: Record<string, number> = {
   'zmeyka': require('../../assets/audio/actions/zmeyka.mp3'), // название игры «Змейка»
 };
 
-/** Asset-модуль фразы-действия или null — ключа нет, caller говорит TTS. */
+/** Asset-модуль фразы-действия или null - ключа нет, caller говорит TTS. */
 export function getActionAudio(key: string): number | null {
   return ACTION_AUDIO[key] ?? null;
 }
 
 /**
- * Длительности фраз в мс (источник — ffprobe 2026-10-29, округление вверх
- * до 50 мс; при перегенерации mp3 — обновить). Кто читает: цепочки
- * «похвала → следующий звук» (snake, mosaic, game) — раньше фиксированные
+ * Длительности фраз в мс (источник - ffprobe 2026-10-29, округление вверх
+ * до 50 мс; при перегенерации mp3 - обновить). Кто читает: цепочки
+ * «похвала → следующий звук» (snake, mosaic, game) - раньше фиксированные
  * 800 мс нарезали длинные файлы («Отлично! Ты получаешь звезду!» 2.64 с)
  * следующим звуком.
  */
@@ -277,7 +277,7 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'najminabolshuyubombu': 2200, // 2.160
   'najminakartinu': 1400, // 1.360
   'narisui': 900, // 0.880
-  'narisuibukvu': 1200, // 1.200 (ffprobe 2026-11-13, «Нарисуй букву» — вход в draw-letter)
+  'narisuibukvu': 1200, // 1.200 (ffprobe 2026-11-13, «Нарисуй букву» - вход в draw-letter)
   'nazhmisyuda': 1150, // 1.120 (первая подсказка меню, ffprobe 2026-11-09)
   'netak': 1050, // 1.040
   'neveroyatno': 1450, // 1.440
@@ -354,7 +354,7 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'zmeyka': 1000, // 0.960
 };
 
-/** Длительность записи фразы в мс или null — ключа нет (TTS-фраза). */
+/** Длительность записи фразы в мс или null - ключа нет (TTS-фраза). */
 export function getActionAudioDuration(key: string): number | null {
   const ms = ACTION_DURATIONS_MS[key];
   return typeof ms === 'number' ? ms : null;

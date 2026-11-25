@@ -9,8 +9,8 @@ import { DEEP_LETTER_COLORS } from '../../utils/studyColors';
 import { APP_THEME } from '../../utils/theme';
 
 /**
- * 2.9: буква победного слова — вылетает пружиной (withSpring, damping 8,
- * stiffness 160) со сдвигом 60 мс от предыдущей. При reduceMotion — сразу 1.
+ * 2.9: буква победного слова - вылетает пружиной (withSpring, damping 8,
+ * stiffness 160) со сдвигом 60 мс от предыдущей. При reduceMotion - сразу 1.
  */
 export default function WordLetter({
   ch,

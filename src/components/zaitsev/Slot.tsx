@@ -1,26 +1,26 @@
 /**
- * Slot — слот «Кубиков Зайцева» (zaitsev-cubes.tsx).
+ * Slot - слот «Кубиков Зайцева» (zaitsev-cubes.tsx).
  *
- * Пустой слот явно показывает, кубик какого склада сюда идёт (цвет — по
+ * Пустой слот явно показывает, кубик какого склада сюда идёт (цвет - по
  * методике: золотой/синий/зелёный, CUBE_COLORS):
- *  — фон = лёгкий тинт цвета склада (15 %);
- *  — пунктирная рамка цвета склада;
- *  — круг-индикатор цвета в левом верхнем углу;
- *  — крупный номер слота по центру;
- *  — полоса цвета по нижнему краю.
+ *  - фон = лёгкий тинт цвета склада (15 %);
+ *  - пунктирная рамка цвета склада;
+ *  - круг-индикатор цвета в левом верхнем углу;
+ *  - крупный номер слота по центру;
+ *  - полоса цвета по нижнему краю.
  * Следующий пустой слот пульсирует (масштаб 1↔1.06); при «Уменьшить
- * движение» пульса нет — цветная подсветка остаётся.
+ * движение» пульса нет - цветная подсветка остаётся.
  *
  * Победа: заполненные слоты делают «хоровод»-волну (scale 1↔1.15, слева
- * направо — index*100 мс); reduceMotion — без волны.
+ * направо - index*100 мс); reduceMotion - без волны.
  *
- * Заполненный слот: сплошная рамка, без тинта, внутри — кубик (приподнят на
- * depth, чтобы «крыша» смотрела вверх; выступает за бокс слота — поэтому у
+ * Заполненный слот: сплошная рамка, без тинта, внутри - кубик (приподнят на
+ * depth, чтобы «крыша» смотрела вверх; выступает за бокс слота - поэтому у
  * бокса нет overflow: hidden).
  *
  * 💡 Подсказка: золотая рамка вместо цветной (как раньше).
  *
- * Цвета — CUBE_COLORS/APP_THEME из utils/theme.ts (hex только там).
+ * Цвета - CUBE_COLORS/APP_THEME из utils/theme.ts (hex только там).
  */
 import React, { useEffect, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -44,19 +44,19 @@ import Cube from './Cube';
 export type SlotProps = {
   /** Тип склада, который сюда идёт (word.syllables[i].kind) */
   kind: SyllableKind;
-  /** Номер слота (1-based) — крупно по центру */
+  /** Номер слота (1-based) - крупно по центру */
   index: number;
   /** Заполнен ли слот (кубик уже стоит) */
   syllable: ZaitsevSyllable | null;
-  /** Следующий пустой — пульсирует */
+  /** Следующий пустой - пульсирует */
   isNext: boolean;
-  /** 💡 — золотая рамка у этого слота */
+  /** 💡 - золотая рамка у этого слота */
   hinted: boolean;
   /** Победа: пульс не нужен */
   celebrating: boolean;
   /** Сторона слота */
   size: number;
-  /** «Глубина» кубика — подъём заполненного, чтобы крыша смотрела вверх */
+  /** «Глубина» кубика - подъём заполненного, чтобы крыша смотрела вверх */
   depth: number;
   reduceMotion: boolean;
   /** Регистрация хоста для measureInWindow (полёт по тапу) */
@@ -80,7 +80,7 @@ export default function Slot({
   const dot = size < 56 ? 8 : 10; // на маленьком экране индикатор мельче
   const filled = syllable !== null;
 
-  // Пульс «сюда кладём» — только у следующего пустого и без reduceMotion
+  // Пульс «сюда кладём» - только у следующего пустого и без reduceMotion
   const pulse = useSharedValue(1);
   useEffect(() => {
     if (!isNext || filled || hinted || celebrating || reduceMotion) {
@@ -100,7 +100,7 @@ export default function Slot({
   }, [isNext, filled, hinted, celebrating, reduceMotion, pulse]);
 
   // Волна «хоровода» при победе: слева направо, два качка у каждого слота
-  // (как в build-word). reduceMotion — статично (celebrate остаётся 1)
+  // (как в build-word). reduceMotion - статично (celebrate остаётся 1)
   const celebrate = useSharedValue(1);
   useEffect(() => {
     if (!celebrating || !syllable) return;
@@ -125,7 +125,7 @@ export default function Slot({
     transform: [{ scale: pulse.value * celebrate.value }],
   }));
 
-  // «Всасывание»: слот принимает кубик — scale 0.85 → 1 (кубик «падает» на
+  // «Всасывание»: слот принимает кубик - scale 0.85 → 1 (кубик «падает» на
   // место) + короткая вспышка белым. Запускается по смене слога (null → текст);
   // у ZaitsevSyllable нет id, текст слога уникален в рамках раунда.
   const fill = useSharedValue(1);
@@ -155,7 +155,7 @@ export default function Slot({
   const borderColor = hinted ? APP_THEME.accentGold : colors.border;
 
   return (
-    // Внешний View — статичный: на нём ref для measureInWindow (полёт по тапу
+    // Внешний View - статичный: на нём ref для measureInWindow (полёт по тапу
     // меряет ровно геометрию слота, пульс на масштаб не влияет)
     <View
       ref={slotRef}
@@ -180,7 +180,7 @@ export default function Slot({
           {filled ? (
             // Кубик в слоте: приподнят на depth, чтобы передняя грань легла ровно
             // в контур слота, а «крыша» смотрела вверх (как у настоящего кубика).
-            // entrance={false}: появление ведёт «всасывание» (fillStyle) — без
+            // entrance={false}: появление ведёт «всасывание» (fillStyle) - без
             // повторного входа поверх него
             <Reanimated.View style={[{ marginTop: -depth }, fillStyle]}>
               <Cube
@@ -210,7 +210,7 @@ export default function Slot({
                   },
                 ]}
               />
-              {/* Номер слота по центру (border — самый тёмный оттенок склада) */}
+              {/* Номер слота по центру (border - самый тёмный оттенок склада) */}
               <Text style={[styles.number, { fontSize: size * 0.32, color: colors.border }]}>
                 {index}
               </Text>
@@ -226,7 +226,7 @@ export default function Slot({
                   },
                 ]}
               />
-              {/* 💡 — золотая рамка поверх цветной подсветки */}
+              {/* 💡 - золотая рамка поверх цветной подсветки */}
               {hinted && (
                 <View
                   pointerEvents="none"
@@ -235,7 +235,7 @@ export default function Slot({
               )}
             </>
           )}
-          {/* Вспышка «слот принял кубик» — поверх содержимого, гаснет за 350 мс */}
+          {/* Вспышка «слот принял кубик» - поверх содержимого, гаснет за 350 мс */}
           <Reanimated.View
             pointerEvents="none"
             style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: APP_THEME.surface }, flashStyle]}

@@ -16,7 +16,7 @@ import type { SnakeWeather } from '../../data/snakeWeather';
  * Карточка победы: картинка слова, крупные буквы (пружинный вылет) и +2 ⭐.
  * `cardStyle` (scale/translate) живёт в экране.
  *
- * 2026-11-24 (решение владельца): авто-переход к новому слову убран —
+ * 2026-11-24 (решение владельца): авто-переход к новому слову убран -
  * тап по карточке больше НЕ ведёт дальше; к следующему слову ведёт
  * зелёная кнопка «Далее» на карточке.
  */
@@ -39,7 +39,7 @@ export default function SnakeWinCard({
   return (
     <View style={styles.cardOverlay}>
       <Animated.View style={[styles.card, cardStyle]}>
-        {/* Этап 5: след погоды на карточке победы — маленький уголок;
+        {/* Этап 5: след погоды на карточке победы - маленький уголок;
             картинный погодный глиф с эмодзи-фолбэком (часть H) */}
         {weather && (
           <View
@@ -49,7 +49,7 @@ export default function SnakeWinCard({
           </View>
         )}
         {/* «Живая награда»: видео-петля вместо картинки (если слово покрыто),
-            размер — как у старой Image; слово ниже остаётся WordLetter-ом */}
+            размер - как у старой Image; слово ниже остаётся WordLetter-ом */}
         <ForLiveVideo
           word={targetWord.word}
           width={imageSize}
@@ -60,13 +60,13 @@ export default function SnakeWinCard({
               style={{ width: imageSize, height: imageSize }}
               contentFit="contain"
               placeholder={APP_THEME.surfaceMuted}
-              // Карточка въезжает Reanimated-транформом — fade картинки не нужен
+              // Карточка въезжает Reanimated-транформом - fade картинки не нужен
               transition={0}
             />
           }
         />
-        {/* 2.9: слово целиком — КРУПНЫЕ буквы, каждая вылетает пружиной
-            (stagger 60 мс); эмодзи — в конце той же строки */}
+        {/* 2.9: слово целиком - КРУПНЫЕ буквы, каждая вылетает пружиной
+            (stagger 60 мс); эмодзи - в конце той же строки */}
         <View style={styles.cardWordRow}>
           {targetWord.word.split('').map((ch, i) => (
             <WordLetter
@@ -90,7 +90,7 @@ export default function SnakeWinCard({
         >
           +2 ⭐
         </Text>
-        {/* «Далее» — единственный путь к новому слову (авто-переход убран,
+        {/* «Далее» - единственный путь к новому слову (авто-переход убран,
             2026-11-24). Зелёная, крупный тап ≥ 46. */}
         <TouchableOpacity
           style={localStyles.nextButton}

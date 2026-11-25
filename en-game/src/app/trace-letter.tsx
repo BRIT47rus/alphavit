@@ -1,16 +1,16 @@
 /**
- * «Нарисуй и угадай букву» — свободная рисовалка для детей 2–7 лет.
+ * «Нарисуй и угадай букву» - свободная рисовалка для детей 2–7 лет.
  *
  * Механика:
  * 1. Холст с эмодзи-шаблоном (в обычном режиме) или пустой (свободное рисование ✏️)
  * 2. Ребёнок рисует свободно (без ограничений)
- * 3. При 10%+ заполнении — активируется кнопка «Далее» в левой колонке + видео wink
+ * 3. При 10%+ заполнении - активируется кнопка «Далее» в левой колонке + видео wink
  * 4. Тап «Далее» → холст переворачивается → картинка-отгадка + первая буква и слово
  *    (голос называет букву и отгадку: «С, Слон!»)
  * 5. Та же зелёная «Далее» в левой колонке переворачивает холст обратно → новое задание
  *
  * Озвучка (TTS ru-RU, ребёнок не умеет читать): при каждом новом задании голос
- * «Нарисуй …», при сдаче — «Б, Бегемот!» (буква + слово).
+ * «Нарисуй …», при сдаче - «Б, Бегемот!» (буква + слово).
  */
 
 import { Speech } from '../utils/speech';
@@ -96,9 +96,9 @@ import {
 import { shapeStrokeWidth } from '../utils/traceShapePaths';
 
 // ─── Подсказка «Рисуй пальцем!» удалена 2026-10-30 ───────
-// (текст на пустом холсте — запрос владельца: ребёнок сам трогает холст,
+// (текст на пустом холсте - запрос владельца: ребёнок сам трогает холст,
 // надпись только перекрывала шаблон; её озвучка удалена 2026-11-10
-// вместе с mp3-файлом — ключ из ACTION_AUDIO убран)
+// вместе с mp3-файлом - ключ из ACTION_AUDIO убран)
 
 // Разбить массив на ряды по size (для сетки палитры)
 function chunkArray<T>(arr: T[], size: number): T[][] {
@@ -108,7 +108,7 @@ function chunkArray<T>(arr: T[], size: number): T[][] {
 }
 
 // Тап-зона ≥ 44 px для мелких кнопок (детская доступность): недостающее
-// до 44 px добирается hitSlop (минимум 4 — как было у крупных кнопок)
+// до 44 px добирается hitSlop (минимум 4 - как было у крупных кнопок)
 function hit44(size: number) {
   const slop = Math.max(4, Math.ceil((44 - size) / 2));
   return { top: slop, bottom: slop, left: slop, right: slop };
@@ -119,7 +119,7 @@ function hit44(size: number) {
 const NO_SELECT = Platform.select({ web: { userSelect: 'none' } }) as unknown as ViewStyle;
 
 // Половина переворота карточки (0° → 90° → 180°): смена задания происходит
-// на 90° — по умолчанию волны 2026-11-16 (2 × 220 мс).
+// на 90° - по умолчанию волны 2026-11-16 (2 × 220 мс).
 const FLIP_HALF_MS = 220;
 
 
@@ -131,51 +131,51 @@ export default function TraceLetterScreen() {
 
   // Текущее задание
   const [currentTask, setCurrentTask] = useState<Task>(() => pickRandomTask());
-  // Первая буква слова — для показа на обороте карточки и озвучки («С, Слон!»)
+  // Первая буква слова - для показа на обороте карточки и озвучки («С, Слон!»)
   const firstLetter = currentTask.word[0].toUpperCase();
 
   // Рисовалка
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [liveStroke, setLiveStroke] = useState<Stroke | null>(null);
-  // Цвет по умолчанию — первый непрозрачный НЕ белый (иначе штрих невидим на холсте)
+  // Цвет по умолчанию - первый непрозрачный НЕ белый (иначе штрих невидим на холсте)
   const [selectedColor, setSelectedColor] = useState(
     (DRAW_PALETTE.find((c) => c.color !== APP_THEME.surface) ?? DRAW_PALETTE[0]).color,
   );
-  // Толщина кисти — ползунок 0..1 между BRUSH_MIN и BRUSH_MAX.
-  // По умолчанию минимум (самая тонкая линия) — ребёнок может сделать толще сам.
+  // Толщина кисти - ползунок 0..1 между BRUSH_MIN и BRUSH_MAX.
+  // По умолчанию минимум (самая тонкая линия) - ребёнок может сделать толще сам.
   const [brushScale, setBrushScale] = useState(0);
   // Режим кисти: обычная / пастель
   const [brushMode, setBrushMode] = useState<BrushMode>('solid');
   // Режим «свободное рисование» (✏️): шаблон скрыт, «Далее» выключено,
-  // нет отгадки и звёзд — ребёнок просто рисует.
+  // нет отгадки и звёзд - ребёнок просто рисует.
   const [freeDraw, setFreeDraw] = useState(false);
   // Вкладка панели инструментов: цвета и кисти / формочки / эмодзи-наклейки
   const [toolTab, setToolTab] = useState<'colors' | 'shapes' | 'emoji'>('colors');
   // Измеренная высота контента вкладки (для адаптивной пагинации).
-  // До первого onLayout = 0 — считаем, что всё влезает (fallback)
+  // До первого onLayout = 0 - считаем, что всё влезает (fallback)
   const [availableH, setAvailableH] = useState(0);
   // Страницы палитр формочек и эмодзи (листаются кнопкой «Ещё»)
   const [shapePage, setShapePage] = useState(0);
   const [emojiPage, setEmojiPage] = useState(0);
   // Штампы (формочки и эмодзи), добавленные на холст
   const [stamps, setStamps] = useState<Stamp[]>([]);
-  // Ластик — режим стирания штрихов и штампов касанием
+  // Ластик - режим стирания штрихов и штампов касанием
   const [eraserOn, setEraserOn] = useState(false);
-  // Недавние цвета кисти — до 5 штук
+  // Недавние цвета кисти - до 5 штук
   const [recentColors, setRecentColors] = useState<string[]>([]);
   // «Призрак» при перетаскивании штампа из палитры (координаты окна)
   const [ghost, setGhost] = useState<Stamp | null>(null);
 
   // Переворот карточки и заполнение
   const [flipped, setFlipped] = useState(false);
-  // Идёт анимация переворота: в покое стороны рендерятся БЕЗ 3D-трансформа —
+  // Идёт анимация переворота: в покое стороны рендерятся БЕЗ 3D-трансформа -
   // иначе веб-браузер растеризует слой и холст виден «в мыло» (blur)
   const [flipActive, setFlipActive] = useState(false);
   const [fillPercent, setFillPercent] = useState(0);
   // Праздник сдачи: триггер конфетти (инкремент = новый залп)
   const [celebrateTick, setCelebrateTick] = useState(0);
 
-  // Таймеры экрана (очищаются при размонтировании — внутри хука)
+  // Таймеры экрана (очищаются при размонтировании - внутри хука)
   const { schedule } = useTimers();
 
   // ─── Адаптивные размеры ────────────────────────────────
@@ -183,7 +183,7 @@ export default function TraceLetterScreen() {
   // Воздух в шапке (блок E волны wave2, паттерн memory / bubbles / game v2):
   // раньше полоса была ровно высотой с кнопку (topBarH = 44/52) и «Назад»/
   // «Музыка» прилепали к верхнему краю (y = 0, тень обрезалась). Центрирование
-  // внутри общих BackButton/MusicButton уже есть — прижим был снаружи.
+  // внутри общих BackButton/MusicButton уже есть - прижим был снаружи.
   // Теперь topBarH = padTop + кнопка + padBottom.
   const topBarPadTop = r.s(r.isSmall || r.isMobilePhone ? 6 : 10);
   const topBarBtnH = r.s(r.isSmall ? 44 : 52);
@@ -194,15 +194,15 @@ export default function TraceLetterScreen() {
   // Блок D волны wave2: на телефоне в landscape холст заезжает ПОД шапку
   // («полный overlap»): верх холста уходит под шапку, кнопки шапки остаются
   // видимыми и кликабельными поверх (zIndex 10 + pointerEvents box-none).
-  // Пороги обводки пропорциональные — пересчёт не нужен: штрихи хранятся
+  // Пороги обводки пропорциональные - пересчёт не нужен: штрихи хранятся
   // нормализованно (nx = locationX / w), countFilledCells делит на boardW/H,
   // watermark/кисть/штампы считаются от boardBase.
-  // Портрет телефона — глобальный оверлей «Поверни телефон» (OrientationGate);
-  // планшет и web — раскладка прежняя (overlap не включается).
+  // Портрет телефона - глобальный оверлей «Поверни телефон» (OrientationGate);
+  // планшет и web - раскладка прежняя (overlap не включается).
   const headerOverlap = r.isMobilePhone && r.isLandscape;
   const overlapTop = headerOverlap ? topBarH : 0;
-  // Портрет телефона (3C.2b): кнопки действий — ряд под шапкой, холст — по центру,
-  // инструменты — нижняя панель на всю ширину. Ландшафт/десктоп — прежняя схема.
+  // Портрет телефона (3C.2b): кнопки действий - ряд под шапкой, холст - по центру,
+  // инструменты - нижняя панель на всю ширину. Ландшафт/десктоп - прежняя схема.
   const portraitPhone = r.isMobilePhone && r.height > r.width;
   const actionRowH = portraitPhone ? 60 : 0;
   // Портрет: 48 вкладки + палитра 2×44 (+ ряд «Недавние») + ряд кисти 60 + отступы
@@ -226,17 +226,17 @@ export default function TraceLetterScreen() {
   const divider2H = r.s(r.isSmall ? 5 : 7) * 2 + 1;
   // Резерв под ряд «Недавние» (появляется после первого выбранного цвета)
   const recentReserveH = recentColors.length > 0 ? r.s(30) : 0;
-  // Высота области контента: точная — из onLayout, до измерения — оценка из окна
+  // Высота области контента: точная - из onLayout, до измерения - оценка из окна
   const measuredContentH =
     availableH > 0 ? availableH : availH - cardPadV * 2 - tabsH - dividerH;
   const colorsAreaH = measuredContentH - brushBlockH - divider2H - recentReserveH;
   // Кружки палитры: перебираем число колонок (3/4/5) и берём то,
-  // где кружок крупнее — при 19 цветах на телефоне 5 колонок крупнее, чем 3.
-  // Волна D (решение владельца): на больших экранах (1920+) панель растёт —
+  // где кружок крупнее - при 19 цветах на телефоне 5 колонок крупнее, чем 3.
+  // Волна D (решение владельца): на больших экранах (1920+) панель растёт -
   // база кружка/кнопок 48 вместо 36, иначе панель висела полоской ~210 px
   // рядом с холстом ~1400 px.
   const bigScreen = r.isWeb && r.width >= 1200;
-  // На телефоне правая колонка фиксирована (phoneRightW) — кружки ограничены и по ширине
+  // На телефоне правая колонка фиксирована (phoneRightW) - кружки ограничены и по ширине
   const phoneRightW = r.s(124);
   const paletteLayoutAuto = [3, 4, 5].reduce<{ cols: number; size: number }>(
     (best, cols) => {
@@ -250,44 +250,44 @@ export default function TraceLetterScreen() {
     },
     { cols: 3, size: 0 },
   );
-  // Портрет: кружки 44×44, два ряда по 7 — в горизонтальном скролле (3C.2b, Q1)
+  // Портрет: кружки 44×44, два ряда по 7 - в горизонтальном скролле (3C.2b, Q1)
   const paletteLayout = portraitPhone
     ? { cols: Math.ceil(DRAW_PALETTE.length / 2), size: 44 }
     : paletteLayoutAuto;
   const swatchSize = paletteLayout.size;
 
-  // Левая колонка — «Далее» + ластик/wink + инструменты; лишнее место — холсту
-  // На телефоне колонки уже: холст — главное (десктоп — как было)
+  // Левая колонка - «Далее» + ластик/wink + инструменты; лишнее место - холсту
+  // На телефоне колонки уже: холст - главное (десктоп - как было)
   const leftColW = portraitPhone ? 0 : r.isMobilePhone ? r.s(112) : r.s(r.isSmall ? 132 : 162);
-  // Кнопки инструментов ↩️ ✏️ — компактные круглые (на 1920+ тоже крупнее)
-  // (кнопка очистки холста удалена 2026-11-16: остаются ластик 🧽 — стирает
-  // касанием, ↩️ отмена и ✏️ — сброс штрихов; застрять без неё невозможно)
+  // Кнопки инструментов ↩️ ✏️ - компактные круглые (на 1920+ тоже крупнее)
+  // (кнопка очистки холста удалена 2026-11-16: остаются ластик 🧽 - стирает
+  // касанием, ↩️ отмена и ✏️ - сброс штрихов; застрять без неё невозможно)
   const toolBtnSize = portraitPhone ? 44 : r.isMobilePhone ? r.s(32) : r.s(r.isSmall ? 30 : bigScreen ? 44 : 36);
   // Правая колонка: ряд из N кружков + поля карточки инструментов + запас.
-  // Портрет — нижняя панель на всю ширину.
+  // Портрет - нижняя панель на всю ширину.
   const rightColW = portraitPhone
     ? r.width - TIGHT_GAP * 2
     : r.isMobilePhone
       ? phoneRightW
       : swatchSize * paletteLayout.cols + gridGap * (paletteLayout.cols - 1) + cardPadX * 2 + r.s(8);
 
-  // Холст — ПРЯМОУГОЛЬНИК на всё доступное место между колонками:
-  // по ширине — минус внешние поля и зазоры (TIGHT_GAP ×4) и обе колонки;
-  // по высоте — всё между шапкой и нижним краем (availH выше).
+  // Холст - ПРЯМОУГОЛЬНИК на всё доступное место между колонками:
+  // по ширине - минус внешние поля и зазоры (TIGHT_GAP ×4) и обе колонки;
+  // по высоте - всё между шапкой и нижним краем (availH выше).
   const availW = r.width - TIGHT_GAP * 4 - leftColW - (portraitPhone ? 0 : rightColW);
 
-  // Редактирование штампа — в правой колонке вместо инструментов (отдельной полосы нет)
+  // Редактирование штампа - в правой колонке вместо инструментов (отдельной полосы нет)
   const editingStamp = stamps.find((st) => st.editing) ?? null;
   const boardAvailH = availH;
 
   let boardW = availW;
   let boardH = boardAvailH;
 
-  // Соотношение сторон ≤2:1 — холст не превращается в «полосу»
+  // Соотношение сторон ≤2:1 - холст не превращается в «полосу»
   boardW = Math.min(boardW, boardH * 2);
   boardH = Math.min(boardH, boardW * 2.2);
 
-  // Минимум для маленьких экранов — не больше реально доступного места
+  // Минимум для маленьких экранов - не больше реально доступного места
   boardW = Math.max(boardW, Math.min(180, availW));
   boardH = Math.max(boardH, Math.min(180, boardAvailH));
   boardW = Math.floor(boardW);
@@ -296,7 +296,7 @@ export default function TraceLetterScreen() {
   // База для относительных размеров (сторона, если бы холст был квадратом)
   const boardBase = Math.min(boardW, boardH);
 
-  // Толщина кисти — из ползунка
+  // Толщина кисти - из ползунка
   const brushFactor = BRUSH_MIN + brushScale * (BRUSH_MAX - BRUSH_MIN);
   const brushWidth = Math.max(3, Math.round(boardBase * brushFactor));
 
@@ -327,11 +327,11 @@ export default function TraceLetterScreen() {
   const historyRef = useRef<{ type: 'stroke' | 'stamp'; seq: number }[]>([]);
   const seqRef = useRef(0);
   const stampIdRef = useRef(1);
-  // Контейнер холста — для перевода координат окна в координаты холста
+  // Контейнер холста - для перевода координат окна в координаты холста
   const boardRef = useRef<View | null>(null);
 
   // Голосовые последовательности: задание («Нарисуй» + слово) и отгадка
-  // (буква + слово). cleanup экрана их отменяет — фраза не дочитывается в меню.
+  // (буква + слово). cleanup экрана их отменяет - фраза не дочитывается в меню.
   const taskVoiceRef = useRef<VoiceSequenceHandle | null>(null);
   const revealVoiceRef = useRef<VoiceSequenceHandle | null>(null);
   /** Отложенный старт задания (650 мс после монтирования): blur не должен дать ему сыграть в меню. */
@@ -355,7 +355,7 @@ export default function TraceLetterScreen() {
 
       return () => {
         winkPlayer?.pause();
-        // Последовательности (задание/отгадка) живут на своих таймерах — гасим их
+        // Последовательности (задание/отгадка) живут на своих таймерах - гасим их
         if (taskIntroTimerRef.current) {
           clearTimeout(taskIntroTimerRef.current);
           taskIntroTimerRef.current = null;
@@ -367,7 +367,7 @@ export default function TraceLetterScreen() {
         // Незавершённый флип: анимация останавливается, колбэк не переключит
         // state размонтированного экрана
         cancelAnimation(flipValue);
-        Speech.stop(); // ушли с экрана — прибор замолкает
+        Speech.stop(); // ушли с экрана - прибор замолкает
         stopActionSound();
       };
     }, [winkPlayer, flipValue]),
@@ -380,25 +380,25 @@ export default function TraceLetterScreen() {
     setFillPercent(percent);
   }, [strokes, stamps, boardW, boardH]);
 
-  // Размер нового штампа — 20% меньшей стороны холста
+  // Размер нового штампа - 20% меньшей стороны холста
   // (дальше ребёнок меняет его ползунком в панели под штампом)
   const defaultStampSize = Math.round(boardBase * 0.2);
 
-  // Редактирование активного штампа — в правой колонке (StampEditPanel вместо инструментов).
+  // Редактирование активного штампа - в правой колонке (StampEditPanel вместо инструментов).
 
   // ── Адаптивная пагинация палитр (формочки/эмодзи) ──
-  // Кнопки фиксированной высоты; сколько рядов влезает — столько и на странице
+  // Кнопки фиксированной высоты; сколько рядов влезает - столько и на странице
   const stampBtnH = r.s(r.isSmall ? 52 : 60);
   const rowH = stampBtnH + gridGap;
-  // Кнопка «Ещё…» — зона касания 44 на портрете
+  // Кнопка «Ещё…» - зона касания 44 на портрете
   const pagerBtnH = portraitPhone ? 44 : r.s(r.isSmall ? 24 : 28);
   const pagerH = pagerBtnH + sectionGap;
-  // Ряды без pager: если всё влезает — «Ещё» не показываем вовсе
+  // Ряды без pager: если всё влезает - «Ещё» не показываем вовсе
   const maxRowsAll = availableH > 0 ? Math.floor(availableH / rowH) : 99;
   const maxItemsAll = maxRowsAll * 2;
   const shapesFitAll = STAMP_SHAPES.length <= maxItemsAll;
   const emojisFitAll = STAMP_EMOJI.length <= maxItemsAll;
-  // Если не влезает — резервируем место под pager и считаем размер страницы
+  // Если не влезает - резервируем место под pager и считаем размер страницы
   const maxRowsPager = availableH > 0 ? Math.floor((availableH - pagerH - gridGap) / rowH) : 99;
   const maxItemsPerPage = Math.max(4, maxRowsPager * 2);
   const shapesPerPage = shapesFitAll ? STAMP_SHAPES.length : Math.max(4, maxItemsPerPage);
@@ -409,10 +409,10 @@ export default function TraceLetterScreen() {
 
 
 
-  // Голосовое задание — при старте экрана и при каждом новом задании
+  // Голосовое задание - при старте экрана и при каждом новом задании
   // (ребёнок не умеет читать). Склейка: «Нарисуй» (actions/) + слово из
-  // words/ в ИМЕНИТЕЛЬНОМ падеже — `say` («слона») в карте слов нет, ключи
-  // там именительные («слон»). Нет записи (лиса, панда) — TTS-фолбэк хелпера.
+  // words/ в ИМЕНИТЕЛЬНОМ падеже - `say` («слона») в карте слов нет, ключи
+  // там именительные («слон»). Нет записи (лиса, панда) - TTS-фолбэк хелпера.
   useEffect(() => {
     const t = setTimeout(() => {
       taskIntroTimerRef.current = null;
@@ -445,13 +445,13 @@ export default function TraceLetterScreen() {
   }, [winkPlayer, flipped, canSubmit]);
 
   // ─── Рисование (PanResponder без ограничений) ──────────
-  // Тач на штампе? — холст не должен перехватывать жест (штамп тащится сам).
-  // У активного штампа зона шире — вместе с панелью контролов
+  // Тач на штампе? - холст не должен перехватывать жест (штамп тащится сам).
+  // У активного штампа зона шире - вместе с панелью контролов
   const hitStamp = (x: number, y: number): boolean => {
     // Ластик главнее: холст всегда перехватывает жест, чтобы стереть объект
     if (eraserOnRef.current) return false;
     return stampsRef.current.some((st) => {
-      // Расстояние до центра штампа — универсально для эмодзи, формочек и любого наклона
+      // Расстояние до центра штампа - универсально для эмодзи, формочек и любого наклона
       const hitRadius = st.size * 0.6;
       return Math.hypot(x - st.x, y - st.y) <= hitRadius;
     });
@@ -476,7 +476,7 @@ export default function TraceLetterScreen() {
       const h = boardHRef.current || 1;
       const nx = locationX / w;
       const ny = locationY / h;
-      // 1. Штампы — приоритет верхним (идём с конца массива)
+      // 1. Штампы - приоритет верхним (идём с конца массива)
       for (let i = stampsRef.current.length - 1; i >= 0; i--) {
         const st = stampsRef.current[i];
         if (Math.hypot(locationX - st.x, locationY - st.y) <= st.size / 2) {
@@ -487,7 +487,7 @@ export default function TraceLetterScreen() {
           return;
         }
       }
-      // 2. Штрихи — по расстоянию до точек (минимальный радиус захвата — 2% холста)
+      // 2. Штрихи - по расстоянию до точек (минимальный радиус захвата - 2% холста)
       for (let i = strokesRef.current.length - 1; i >= 0; i--) {
         const st = strokesRef.current[i];
         const radius = Math.max(0.02, (st.width / w) * 0.8);
@@ -505,8 +505,8 @@ export default function TraceLetterScreen() {
     [haptic],
   );
 
-  // Поставить штамп: тап — в центр с лёгким случайным сдвигом,
-  // перетаскивание — в точку броска (координаты холста)
+  // Поставить штамп: тап - в центр с лёгким случайным сдвигом,
+  // перетаскивание - в точку броска (координаты холста)
   const addStamp = useCallback(
     (kind: StampKind, value: string, atX?: number, atY?: number) => {
       if (flippedRef.current || flipBusyRef.current) return;
@@ -523,7 +523,7 @@ export default function TraceLetterScreen() {
       seqRef.current += 1;
       historyRef.current.push({ type: 'stamp', seq: seqRef.current });
       const newId = stampIdRef.current++;
-      // Все прежние штампы автофиксируются, новый — активный (под ним панель)
+      // Все прежние штампы автофиксируются, новый - активный (под ним панель)
       setStamps((prev) => [
         ...prev.map((s) => ({ ...s, editing: false })),
         {
@@ -549,7 +549,7 @@ export default function TraceLetterScreen() {
     setStamps((prev) => prev.map((st) => (st.id === id ? { ...st, x, y } : st)));
   }, []);
 
-  // Размер активного штампа (ползунок в панели) — с удержанием в границах холста
+  // Размер активного штампа (ползунок в панели) - с удержанием в границах холста
   const updateStampSize = useCallback((id: number, newSize: number) => {
     setStamps((prev) =>
       prev.map((s) => {
@@ -568,7 +568,7 @@ export default function TraceLetterScreen() {
     setStamps((prev) => prev.map((s) => (s.id === id ? { ...s, rotation } : s)));
   }, []);
 
-  // Толщина обводки активной формочки (ползунок в панели) — мгновенно, как цвет
+  // Толщина обводки активной формочки (ползунок в панели) - мгновенно, как цвет
   const updateStampWidth = useCallback((id: number, width: number) => {
     setStamps((prev) => prev.map((s) => (s.id === id ? { ...s, width } : s)));
   }, []);
@@ -583,7 +583,7 @@ export default function TraceLetterScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
   }, []);
 
-  // Недавние цвета кисти — до 5 штук, наверх списка
+  // Недавние цвета кисти - до 5 штук, наверх списка
   const pushRecentColor = useCallback((color: string) => {
     setRecentColors((prev) => {
       const filtered = prev.filter((c) => c !== color);
@@ -591,7 +591,7 @@ export default function TraceLetterScreen() {
     });
   }, []);
 
-  // Цвет активной формочки (кружки в панели под ней) — меняется мгновенно
+  // Цвет активной формочки (кружки в панели под ней) - меняется мгновенно
   const updateStampColor = useCallback(
     (id: number, color: string) => {
       playSfx('click');
@@ -601,7 +601,7 @@ export default function TraceLetterScreen() {
     [haptic],
   );
 
-  // «✓ Готово» — зафиксировать штамп (панель скрыта, перетаскивание выключено)
+  // «✓ Готово» - зафиксировать штамп (панель скрыта, перетаскивание выключено)
   const applyStamp = useCallback(
     (id: number) => {
       playSfx('click');
@@ -616,8 +616,8 @@ export default function TraceLetterScreen() {
     setGhost((g) => (g ? { ...g, x: pageX, y: pageY } : g));
   }, []);
 
-  // Отпускание штампа из палитры: без движения — тап (в центр),
-  // бросок над холстом — в точку броска, мимо — отменяем
+  // Отпускание штампа из палитры: без движения - тап (в центр),
+  // бросок над холстом - в точку броска, мимо - отменяем
   const handleStampDrop = useCallback(
     (kind: StampKind, value: string, pageX: number, pageY: number, moved: boolean) => {
       setGhost(null);
@@ -664,8 +664,8 @@ export default function TraceLetterScreen() {
   const drawResponder = useMemo(
     () =>
       PanResponder.create({
-        // Capture-фазы: первый тап обязан начать штрих — ничего не отдаём наверх.
-        // Исключение — тач на штампе: он перехватывает жест сам (перетаскивание)
+        // Capture-фазы: первый тап обязан начать штрих - ничего не отдаём наверх.
+        // Исключение - тач на штампе: он перехватывает жест сам (перетаскивание)
         // Блокировка и на перевороте (flipBusy): flipped снимается на 90°,
         // а флип ещё идёт до 180°.
         onStartShouldSetPanResponderCapture: (evt) => {
@@ -690,7 +690,7 @@ export default function TraceLetterScreen() {
           const nx = locationX / w;
           const ny = locationY / h;
           if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
-          // Ластик активен — стираем объект под пальцем, штрих не создаём
+          // Ластик активен - стираем объект под пальцем, штрих не создаём
           if (eraserOnRef.current) {
             eraseAt(locationX, locationY);
             return;
@@ -731,13 +731,13 @@ export default function TraceLetterScreen() {
 
   // ─── Переворот карточки ────────────────────────────────
   // Двухфазный переворот (0° → 90° → 180°, 2 × FLIP_HALF_MS): слово, эмодзи
-  // и картинка меняются ТОЛЬКО на 90° — карточка к ребёнку рёбрами, обе
+  // и картинка меняются ТОЛЬКО на 90° - карточка к ребёнку рёбрами, обе
   // стороны скрыты opacity-гейтом. Раньше state задания обновлялся ДО
   // анимации, и в середине переворота мелькала картинка НОВОГО задания
   // (баг 2026-11-16).
   // 3D-трансформ (perspective + rotateY) держится ТОЛЬКО на время анимации:
   // постоянный 3D-слой на вебе заставляет браузер растеризовать SVG-холст и
-  // линии становятся размытыми. В покое — статичные плоские стороны.
+  // линии становятся размытыми. В покое - статичные плоские стороны.
   // Гонки: тапы во время анимации игнорируются (busy-ref проверяют кнопки).
   const flipBusyRef = useRef(false);
   // Свежее слово для смены задания из колбэка анимации (worklet-замыкание
@@ -794,7 +794,7 @@ export default function TraceLetterScreen() {
       { rotateY: `${interpolate(flipValue.value, [0, 1], [180, 360])}deg` },
     ],
     backfaceVisibility: 'hidden' as const,
-    // Строго > 0.5: на 90° обе стороны скрыты — swap не виден ни в одном кадре
+    // Строго > 0.5: на 90° обе стороны скрыты - swap не виден ни в одном кадре
     opacity: flipValue.value > 0.5 ? 1 : 0,
   }));
 
@@ -804,7 +804,7 @@ export default function TraceLetterScreen() {
   useEffect(() => {
     if (!flipped) return;
     if (reduceMotion) {
-      letterScale.value = 1; // без анимации — сразу в конечном состоянии
+      letterScale.value = 1; // без анимации - сразу в конечном состоянии
       return;
     }
     letterScale.value = 0;
@@ -848,8 +848,8 @@ export default function TraceLetterScreen() {
 
   // ─── Момент достижения 10%: звук + вибро ──
   // (белая вспышка на кнопке удалена: на вебе rAF мог замереть во время
-  // withSequence — flashOpacity застревал на 0.3–0.5 и «заливал» кнопку
-  // белым прямоугольником без текста. Сигнал о 10% — звук и пружинка).
+  // withSequence - flashOpacity застревал на 0.3–0.5 и «заливал» кнопку
+  // белым прямоугольником без текста. Сигнал о 10% - звук и пружинка).
   const wasCanSubmit = useRef(false);
   useEffect(() => {
     if (canSubmit && !wasCanSubmit.current) {
@@ -870,28 +870,28 @@ export default function TraceLetterScreen() {
     if (last.type === 'stroke') {
       setStrokes((prev) => prev.slice(0, -1));
     } else {
-      // Если удалили активный штамп — закрываем его панель редактирования
+      // Если удалили активный штамп - закрываем его панель редактирования
       setStamps((prev) => prev.filter((st) => st.seq !== last.seq));
     }
   }, [flipped, stamps, haptic]);
 
-  // «Сдать» — перевернуть на картинку-отгадку. Контент оборота = текущее
+  // «Сдать» - перевернуть на картинку-отгадку. Контент оборота = текущее
   // задание, поэтому смены слова на 90° не нужно: одна фаза 0° → 180°.
   const handleSubmit = useCallback(() => {
     if (!canSubmit || flipBusyRef.current) return;
     flipBusyRef.current = true;
-    // Все штампы фиксируются — на обороте ничего не редактируется
+    // Все штампы фиксируются - на обороте ничего не редактируется
     setStamps((prev) => prev.map((s) => ({ ...s, editing: false })));
     setEraserOn(false); // ластик при сдаче выключается
     playSfx('click');
     playSfx('win');
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     // Праздник сдачи: конфетти + звезда-«поп» на обороте (reduceMotion гасит
-    // анимацию внутри компонентов — иконка статична, конфетти не залпает)
+    // анимацию внутри компонентов - иконка статична, конфетти не залпает)
     setCelebrateTick((t) => t + 1);
 
     if (reduceMotion) {
-      // Без анимации — сразу статичный оборот, отгадка озвучивается немедленно
+      // Без анимации - сразу статичный оборот, отгадка озвучивается немедленно
       flipValue.value = 1;
       setFlipped(true);
       setFlipActive(false);
@@ -901,8 +901,8 @@ export default function TraceLetterScreen() {
         { kind: 'word', word: currentTask.word },
       ]);
     } else {
-      // Контент оборота — текущее задание: setFlipped сразу (reveal-анимации
-      // буквы/картинки стартуют с задержкой 300 мс — во второй половине флипа)
+      // Контент оборота - текущее задание: setFlipped сразу (reveal-анимации
+      // буквы/картинки стартуют с задержкой 300 мс - во второй половине флипа)
       setFlipped(true);
       setFlipActive(true); // на время анимации включаем 3D-слой
       flipValue.value = withTiming(
@@ -912,8 +912,8 @@ export default function TraceLetterScreen() {
           if (finished) runOnJS(flipDone)();
         },
       );
-      // Ребёнок может не уметь читать — голос называет букву и отгадку:
-      // «С, Слон!». Стартует ПОСЛЕ переворота (было 400 мс — голос начинался
+      // Ребёнок может не уметь читать - голос называет букву и отгадку:
+      // «С, Слон!». Стартует ПОСЛЕ переворота (было 400 мс - голос начинался
       // раньше конца флипа). Склейка: буква из bukvi/, слово из words/.
       schedule(() => {
         revealVoiceRef.current = playVoiceSequence([
@@ -924,13 +924,13 @@ export default function TraceLetterScreen() {
     }
 
     // Прогресс и звёзды продолжают писаться в AsyncStorage как раньше
-    // (счётчики из шапки убраны 2026-11-16 — UI их больше не показывает,
+    // (счётчики из шапки убраны 2026-11-16 - UI их больше не показывает,
     // но трофеи/рекорды в storage.ts не тронуты).
     void addStars(1);
     void incrementBestScore('traceLetters', 1);
   }, [canSubmit, currentTask.word, firstLetter, reduceMotion, flipValue, flipDone, schedule]);
 
-  // «Далее»/«Другое задание» — перевернуть обратно и дать новое задание.
+  // «Далее»/«Другое задание» - перевернуть обратно и дать новое задание.
   // Слово меняется на 90° (см. flipToFrontSecondHalf): во время первой
   // половины переворота оборот ещё показывает СТАРУЮ картинку-отгадку.
   const handleSkip = useCallback(() => {
@@ -941,7 +941,7 @@ export default function TraceLetterScreen() {
     playSfx('click');
     haptic(Haptics.ImpactFeedbackStyle.Light);
     if (reduceMotion) {
-      // Без анимации — мгновенная замена задания (звук задания стартует
+      // Без анимации - мгновенная замена задания (звук задания стартует
       // по эффекту смены currentTask)
       flipValue.value = 0;
       setFlipActive(false);
@@ -950,7 +950,7 @@ export default function TraceLetterScreen() {
     }
     flipBusyRef.current = true;
     setFlipActive(true); // на время анимации включаем 3D-слой
-    // Первая половина: 180° → 90° — оборот ещё показывает старое задание
+    // Первая половина: 180° → 90° - оборот ещё показывает старое задание
     flipValue.value = withTiming(
       0.5,
       { duration: FLIP_HALF_MS, easing: Easing.in(Easing.ease) },
@@ -999,7 +999,7 @@ export default function TraceLetterScreen() {
         {strokesNodes}
       </Svg>
 
-      {/* Эмодзи-шаблон «что рисуем» — виден в обычном режиме
+      {/* Эмодзи-шаблон «что рисуем» - виден в обычном режиме
           (ребёнок обводит его; бледность 0.35 не заглушает штрихи) */}
       {!freeDraw && (
         <WatermarkHint emoji={currentTask.emoji} size={boardBase * 0.68} reduceMotion={reduceMotion} />
@@ -1007,7 +1007,7 @@ export default function TraceLetterScreen() {
 
       {/* Подсказка «Рисуй пальцем!» удалена 2026-10-30 (запрос владельца) */}
 
-      {/* Штампы — поверх штрихов; активный перетаскивается, панель — внизу экрана */}
+      {/* Штампы - поверх штрихов; активный перетаскивается, панель - внизу экрана */}
       {stamps.map((st) => (
         <StampView
           key={st.id}
@@ -1026,13 +1026,13 @@ export default function TraceLetterScreen() {
   // Оборот: картинка-отгадка + первая буква, тире и слово + звёздочки-декор
   const backContent = (
     <>
-      {/* Праздничная звезда — «поп» при каждом показе оборота
+      {/* Праздничная звезда - «поп» при каждом показе оборота
           («Уменьшить движение»: иконка статична, без анимации) */}
       <View
         pointerEvents="none"
         style={{
           position: 'absolute',
-          // overlap: звезда — ниже кнопок шапки (верх холста уходит под шапку)
+          // overlap: звезда - ниже кнопок шапки (верх холста уходит под шапку)
           top: r.s(2) + overlapTop,
           left: 0,
           right: 0,
@@ -1068,8 +1068,8 @@ export default function TraceLetterScreen() {
         ]}
       >
         {/* «Живая награда»: видео-петля вместо картинки отгадки (если слово покрыто).
-            backContent монтируется только при flipActive/flipped — плеер
-            не стартует на скрытой стороне карточки. Слово ниже — Text-ом. */}
+            backContent монтируется только при flipActive/flipped - плеер
+            не стартует на скрытой стороне карточки. Слово ниже - Text-ом. */}
         <ForLiveVideo
           word={currentTask.word}
           width={boardBase * 0.55}
@@ -1091,7 +1091,7 @@ export default function TraceLetterScreen() {
         />
       </Animated.View>
 
-      {/* Первая буква — тире — слово (буква огромная, своего цвета из study) */}
+      {/* Первая буква - тире - слово (буква огромная, своего цвета из study) */}
       <View
         style={{
           flexDirection: 'row',
@@ -1101,7 +1101,7 @@ export default function TraceLetterScreen() {
         }}
         accessibilityLabel={`${firstLetter}. ${currentTask.word}`}
       >
-        {/* Буква — с пружинным появлением */}
+        {/* Буква - с пружинным появлением */}
         <Animated.Text
           style={[
             letterStyle,
@@ -1118,7 +1118,7 @@ export default function TraceLetterScreen() {
         </Animated.Text>
 
         {/* Разделитель */}
-        <Text style={{ fontSize: boardBase * 0.12, color: APP_THEME.textSecondary }}>—</Text>
+        <Text style={{ fontSize: boardBase * 0.12, color: APP_THEME.textSecondary }}>-</Text>
 
         {/* Слово-отгадка */}
         <Text
@@ -1143,17 +1143,17 @@ export default function TraceLetterScreen() {
     </>
   );
 
-  // Страницы палитр формочек и эмодзи (адаптивные — по числу вмещающихся рядов)
+  // Страницы палитр формочек и эмодзи (адаптивные - по числу вмещающихся рядов)
   const shapePages = chunkArray(STAMP_SHAPES, shapesPerPage);
   const emojiPages = chunkArray(STAMP_EMOJI, emojisPerPage);
 
-  // При resize/повороте страницы сбрасываются — нельзя остаться на несуществующей
+  // При resize/повороте страницы сбрасываются - нельзя остаться на несуществующей
   useEffect(() => {
     setShapePage(0);
     setEmojiPage(0);
   }, [maxItemsPerPage, shapesPerPage, emojisPerPage]);
 
-  // Листалка палитры: точки-страницы + кнопка «Ещё» (ребёнок не читает — точки)
+  // Листалка палитры: точки-страницы + кнопка «Ещё» (ребёнок не читает - точки)
   const renderPager = (count: number, index: number, onNext: () => void, label: string) => (
     <View
       style={{
@@ -1204,7 +1204,7 @@ export default function TraceLetterScreen() {
     </View>
   );
 
-  // Ряды палитры (кружки SwatchButton): на портрете — в горизонтальном скролле
+  // Ряды палитры (кружки SwatchButton): на портрете - в горизонтальном скролле
   const paletteRowsNode = chunkArray(DRAW_PALETTE, paletteLayout.cols).map((row, ri) => (
     <View
       key={ri}
@@ -1226,7 +1226,7 @@ export default function TraceLetterScreen() {
             disabled={flipped}
             onPress={() => {
               playSfx('click');
-              colorRef.current = c.color; // синхронно — до перерисовки
+              colorRef.current = c.color; // синхронно - до перерисовки
               setSelectedColor(c.color);
               pushRecentColor(c.color);
               setEraserOn(false);
@@ -1251,7 +1251,7 @@ export default function TraceLetterScreen() {
               paddingTop: topBarPadTop,
               paddingBottom: r.s(6),
               paddingHorizontal: paddingH,
-              // Блок D: шапка ПОВЕРХ холста (overlap) — кнопки кликабельны,
+              // Блок D: шапка ПОВЕРХ холста (overlap) - кнопки кликабельны,
               // пустые места пропускают касания в холст
               zIndex: headerOverlap ? 10 : undefined,
             },
@@ -1270,8 +1270,8 @@ export default function TraceLetterScreen() {
             {/*
               Выход из тупика. «Далее» появляется только при `canSubmit`
               (заполнено ≥10 % буквы): если у ребёнка не выходит обвести,
-              раньше единственным выходом был «Назад» в меню — раунд бросался.
-              Кнопка есть всегда, звёзд не даёт (награда — только за обводку).
+              раньше единственным выходом был «Назад» в меню - раунд бросался.
+              Кнопка есть всегда, звёзд не даёт (награда - только за обводку).
             */}
             <PressButton
               onPress={() => {
@@ -1281,7 +1281,7 @@ export default function TraceLetterScreen() {
               }}
               reduceMotion={reduceMotion}
               hitSlop={4}
-              accessibilityLabel="Другое задание — пропустить это"
+              accessibilityLabel="Другое задание - пропустить это"
               style={{
                 width: portraitPhone ? 44 : r.s(44),
                 height: portraitPhone ? 44 : r.s(44),
@@ -1297,9 +1297,9 @@ export default function TraceLetterScreen() {
         </View>
 
         {/* Основная строка: задание и кнопки слева | холст | палитра справа.
-            Плотная посадка: внешние поля и зазоры — TIGHT_GAP (2–4px).
+            Плотная посадка: внешние поля и зазоры - TIGHT_GAP (2–4px).
             Блок D (overlap): на телефоне в landscape строка тянется на
-            высоту шапки вверх (marginTop: -topBarH) — холст начинается от
+            высоту шапки вверх (marginTop: -topBarH) - холст начинается от
             верхнего края ПОД шапкой; боковые колонки компенсируются
             paddingTop, их контент остаётся ниже кнопок шапки. */}
         <View
@@ -1320,12 +1320,12 @@ export default function TraceLetterScreen() {
                 : {
                     width: leftColW,
                     gap: r.s(r.isSmall ? 10 : 14),
-                    // overlap: контент колонки — ниже кнопок шапки
+                    // overlap: контент колонки - ниже кнопок шапки
                     paddingTop: overlapTop,
                   },
             ]}
           >
-            {/* Кнопка «Далее» — сдача рисунка / следующее задание */}
+            {/* Кнопка «Далее» - сдача рисунка / следующее задание */}
             <PressButton
               onPress={flipped ? handleSkip : handleSubmit}
               disabled={!canSubmit && !flipped}
@@ -1364,7 +1364,7 @@ export default function TraceLetterScreen() {
 
             {/* Ластик + видео wink в одном ряду */}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: r.s(8) }}>
-              {/* Ластик — стирает штрихи и штампы касанием */}
+              {/* Ластик - стирает штрихи и штампы касанием */}
               <PressButton
                 onPress={() => {
                   playSfx('click');
@@ -1373,7 +1373,7 @@ export default function TraceLetterScreen() {
                 disabled={flipped || isEmpty}
                 reduceMotion={reduceMotion}
                 hitSlop={4}
-                accessibilityLabel="Ластик — стирать штрихи и наклейки"
+                accessibilityLabel="Ластик - стирать штрихи и наклейки"
                 accessibilityState={{ selected: eraserOn, disabled: flipped || isEmpty }}
                 style={[
                   styles.toolBtn,
@@ -1389,7 +1389,7 @@ export default function TraceLetterScreen() {
                 <Text style={{ fontSize: r.s(r.isSmall ? 16 : 20) }}>🧽</Text>
               </PressButton>
 
-              {/* Видео wink — играет, пока доступна сдача (круглое, r.s(44)) */}
+              {/* Видео wink - играет, пока доступна сдача (круглое, r.s(44)) */}
               {canSubmit && !reduceMotion && (
                 <View
                   style={{
@@ -1437,7 +1437,7 @@ export default function TraceLetterScreen() {
                 onPress={() => {
                   playSfx('click');
                   setFreeDraw((v) => !v);
-                  // Переключение режима — чистый лист (без сброса штампов)
+                  // Переключение режима - чистый лист (без сброса штампов)
                   setStrokes([]);
                   setLiveStroke(null);
                   setFillPercent(0);
@@ -1465,7 +1465,7 @@ export default function TraceLetterScreen() {
             </View>
           </View>
 
-          {/* Центр — холст с переворотом */}
+          {/* Центр - холст с переворотом */}
           <View style={styles.boardArea}>
             <View
               ref={boardRef}
@@ -1501,7 +1501,7 @@ export default function TraceLetterScreen() {
                 </Animated.View>
               </>
             ) : (
-              // В покое — плоские стороны без 3D-трансформа: браузер не создаёт
+              // В покое - плоские стороны без 3D-трансформа: браузер не создаёт
               // compositing-слой, SVG остаётся резким (нет blur при первом тапе)
               flipped ? (
                 <View style={[styles.cardFace, styles.revealCard, { borderRadius: r.s(20) }]}>
@@ -1516,7 +1516,7 @@ export default function TraceLetterScreen() {
           </View>
           </View>
 
-          {/* Правая колонка: вкладки — цвета/формочки/эмодзи; при сдаче недоступна, но видна */}
+          {/* Правая колонка: вкладки - цвета/формочки/эмодзи; при сдаче недоступна, но видна */}
           <View
             style={[
               styles.sideColumn,
@@ -1529,8 +1529,8 @@ export default function TraceLetterScreen() {
               style={[
                 styles.toolsCard,
                 {
-                  width: '100%', // карточка — ровно по колонке, контент её не разъезжает
-                  height: '100%', // карточка — на всю высоту колонки (не обрезается)
+                  width: '100%', // карточка - ровно по колонке, контент её не разъезжает
+                  height: '100%', // карточка - на всю высоту колонки (не обрезается)
                   paddingHorizontal: cardPadX,
                   paddingVertical: r.s(r.isSmall ? 8 : 10),
                   borderRadius: r.s(r.isSmall ? 14 : 18),
@@ -1552,7 +1552,7 @@ export default function TraceLetterScreen() {
                 />
               ) : (
               <>
-              {/* Переключатель набора инструментов — активная вкладка синееет плавно */}
+              {/* Переключатель набора инструментов - активная вкладка синееет плавно */}
               <View style={{ flexDirection: 'row', gap: r.s(4), width: '100%' }}>
                 {(
                   [
@@ -1581,11 +1581,11 @@ export default function TraceLetterScreen() {
               {/* Разделитель */}
               <View style={[styles.toolsDivider, { marginVertical: r.s(r.isSmall ? 5 : 7) }]} />
 
-              {/* Размер штампов — отдельный блок под вкладками (для формочек и эмодзи) */}
+              {/* Размер штампов - отдельный блок под вкладками (для формочек и эмодзи) */}
               {/* Убран: размер теперь меняется ползунками в панели под штампом на холсте */}
 
-              {/* Контент вкладки — распределён по всей оставшейся высоте карточки.
-                  onLayout меряет высоту — для адаптивной пагинации (сколько рядов влезает) */}
+              {/* Контент вкладки - распределён по всей оставшейся высоте карточки.
+                  onLayout меряет высоту - для адаптивной пагинации (сколько рядов влезает) */}
               <View
                 style={
                   portraitPhone
@@ -1595,11 +1595,11 @@ export default function TraceLetterScreen() {
                 onLayout={(e) => setAvailableH(e.nativeEvent.layout.height)}
               >
 
-              {/* Цвета и кисти — 13 кружков (белый первый) + 3 кисти */}
+              {/* Цвета и кисти - 13 кружков (белый первый) + 3 кисти */}
               {toolTab === 'colors' && (
                 <>
                 <View style={{ gap: gridGap, width: '100%' }}>
-                  {/* Недавние цвета — до 5 последних выбранных */}
+                  {/* Недавние цвета - до 5 последних выбранных */}
                   {recentColors.length > 0 && (
                     <View
                       style={{
@@ -1618,7 +1618,7 @@ export default function TraceLetterScreen() {
                           key={c}
                           onPress={() => {
                             playSfx('click');
-                            colorRef.current = c; // синхронно — до перерисовки
+                            colorRef.current = c; // синхронно - до перерисовки
                             setSelectedColor(c);
                             setEraserOn(false);
                           }}
@@ -1638,7 +1638,7 @@ export default function TraceLetterScreen() {
                     </View>
                   )}
 
-                  {/* Кружки — на портрете горизонтальный скролл (кружки 44), иначе — по ширине */}
+                  {/* Кружки - на портрете горизонтальный скролл (кружки 44), иначе - по ширине */}
                   {portraitPhone ? (
                     <ScrollView
                       horizontal
@@ -1661,7 +1661,7 @@ export default function TraceLetterScreen() {
                     ]}
                   />
 
-                  {/* Толщина кисти — ползунок с превью-точкой текущего цвета */}
+                  {/* Толщина кисти - ползунок с превью-точкой текущего цвета */}
                   <View style={portraitPhone ? { width: 170 } : { width: '100%' }}>
                     <Text
                       style={{
@@ -1692,7 +1692,7 @@ export default function TraceLetterScreen() {
                     />
                   </View>
 
-                  {/* Режимы кисти: обычная / пастель — крупные тапы для детских пальцев */}
+                  {/* Режимы кисти: обычная / пастель - крупные тапы для детских пальцев */}
                   <View
                     style={{
                       flexDirection: 'row',
@@ -1742,10 +1742,10 @@ export default function TraceLetterScreen() {
                 </>
               )}
 
-              {/* Формочки — только обводка; тап ставит в центр, drag — куда бросили */}
+              {/* Формочки - только обводка; тап ставит в центр, drag - куда бросили */}
               {toolTab === 'shapes' && (
                 <View style={{ gap: gridGap, width: '100%' }}>
-                  {/* Страница формочек — 2 колонки, кнопки фиксированной высоты */}
+                  {/* Страница формочек - 2 колонки, кнопки фиксированной высоты */}
                   <View style={{ gap: gridGap, width: '100%' }}>
                     {chunkArray(shapePages[shapePage] ?? shapePages[0], 2).map((row, ri) => (
                       <View key={ri} style={{ flexDirection: 'row', gap: gridGap }}>
@@ -1770,7 +1770,7 @@ export default function TraceLetterScreen() {
                     ))}
                   </View>
 
-                  {/* Листалка — только если формы НЕ влезают целиком */}
+                  {/* Листалка - только если формы НЕ влезают целиком */}
                   {!shapesFitAll &&
                     shapePages.length > 1 &&
                     renderPager(
@@ -1782,10 +1782,10 @@ export default function TraceLetterScreen() {
                 </View>
               )}
 
-              {/* Эмодзи-наклейки (предметы) — тап ставит в центр, drag — куда бросили */}
+              {/* Эмодзи-наклейки (предметы) - тап ставит в центр, drag - куда бросили */}
               {toolTab === 'emoji' && (
                 <View style={{ gap: gridGap, width: '100%' }}>
-                  {/* Страница палитры эмодзи — 2 колонки, кнопки фиксированной высоты */}
+                  {/* Страница палитры эмодзи - 2 колонки, кнопки фиксированной высоты */}
                   <View style={{ gap: gridGap, width: '100%' }}>
                     {chunkArray(emojiPages[emojiPage] ?? emojiPages[0], 2).map((row, ri) => (
                       <View key={ri} style={{ flexDirection: 'row', gap: gridGap }}>
@@ -1812,7 +1812,7 @@ export default function TraceLetterScreen() {
                     ))}
                   </View>
 
-                  {/* Листалка — только если эмодзи НЕ влезают целиком */}
+                  {/* Листалка - только если эмодзи НЕ влезают целиком */}
                   {!emojisFitAll &&
                     emojiPages.length > 1 &&
                     renderPager(
@@ -1867,8 +1867,8 @@ export default function TraceLetterScreen() {
           </View>
         )}
 
-        {/* Конфетти при сдаче задания (pointerEvents none — тапы не мешает;
-            reduceMotion внутри компонента — не залпает) */}
+        {/* Конфетти при сдаче задания (pointerEvents none - тапы не мешает;
+            reduceMotion внутри компонента - не залпает) */}
         <Confetti trigger={celebrateTick} reduceMotion={reduceMotion} />
       </SafeAreaView>
     </ScreenBackground>
@@ -1883,7 +1883,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
 
-  // Карточка задания — полупрозрачная белая карточка: эмодзи + слово
+  // Карточка задания - полупрозрачная белая карточка: эмодзи + слово
   taskCard: {
     alignItems: 'center',
     backgroundColor: APP_THEME.glassSolid,
@@ -1892,7 +1892,7 @@ const styles = StyleSheet.create({
     ...SIZES.shadowSm,
   },
 
-  // Колонки сбоку от холста — содержимое по центру вертикали
+  // Колонки сбоку от холста - содержимое по центру вертикали
   sideColumn: {
     justifyContent: 'center',
     alignItems: 'center',
@@ -1907,7 +1907,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 4,
   },
-  // Портрет: содержимое вкладок — строка с переносом (палитра, кисть справа)
+  // Портрет: содержимое вкладок - строка с переносом (палитра, кисть справа)
   toolsContentPortrait: {
     flex: 1,
     flexDirection: 'row',
@@ -1939,7 +1939,7 @@ const styles = StyleSheet.create({
     borderColor: APP_THEME.hairline,
   },
 
-  // Обратная сторона карточки — радостный «успех»
+  // Обратная сторона карточки - радостный «успех»
   revealCard: {
     backgroundColor: APP_THEME.surfaceLight,
     justifyContent: 'center',
@@ -1984,9 +1984,9 @@ const styles = StyleSheet.create({
     ...SIZES.shadowSm,
   },
 
-  // Кнопки «Далее» над холстом (обе — зелёные, текст белый).
+  // Кнопки «Далее» над холстом (обе - зелёные, текст белый).
   // База без адаптивных размеров: padding/radius/fontSize приходят
-  // через style={[styles.overlayBtn, {...}]} — r доступен только в компоненте
+  // через style={[styles.overlayBtn, {...}]} - r доступен только в компоненте
   overlayBtn: {
     alignItems: 'center',
     justifyContent: 'center',

@@ -21,13 +21,13 @@ const streakServerSnapshot = (): StreakPhase => 'unknown';
 
 /**
  * Мягкая рекомендация «играть горизонтально» (волна orientation-soft).
- * Мобильный телефон в портрете — модалка с кнопкой «Продолжить»; после нажатия
+ * Мобильный телефон в портрете - модалка с кнопкой «Продолжить»; после нажатия
  * показываем игру в портрете и больше не напоминаем (флаг в AsyncStorage).
  *
- * • Планшет/десктоп и landscape — null: поведение как раньше.
- * • До чтения флага — null: модалка не мелькает у тех, кто уже нажимал.
- * • Ошибка чтения — показываем (безопасный дефолт).
- * • SSG/гидрация: до клиентского snapshot — null (React #418).
+ * • Планшет/десктоп и landscape - null: поведение как раньше.
+ * • До чтения флага - null: модалка не мелькает у тех, кто уже нажимал.
+ * • Ошибка чтения - показываем (безопасный дефолт).
+ * • SSG/гидрация: до клиентского snapshot - null (React #418).
  */
 export default function OrientationHint() {
   const isClient = useSyncExternalStore(subscribeNoop, () => true, () => false);
@@ -54,7 +54,7 @@ export default function OrientationHint() {
     };
   }, []);
 
-  // Ежедневная награда (index.tsx) — RN-модалка поверх всего: подсказка ждёт её закрытия.
+  // Ежедневная награда (index.tsx) - RN-модалка поверх всего: подсказка ждёт её закрытия.
   // На главном меню ждём решения (unknown), но не дольше STREAK_WAIT_MS.
   const streakPhase = useSyncExternalStore(subscribeStreakPhase, getStreakPhase, streakServerSnapshot);
   const onMenu = (usePathname().split('/')[1] ?? '') === '';

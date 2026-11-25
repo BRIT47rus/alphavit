@@ -38,9 +38,9 @@ jest.mock('react-native-reanimated', () => {
   return { __esModule: true, ...Actual };
 });
 
-// expo-linear-gradient — нативный модуль: в jest подменяем на прозрачный View,
+// expo-linear-gradient - нативный модуль: в jest подменяем на прозрачный View,
 // пропы (включая testID/colors) проходят насквозь. jest.requireActual внутри
-// фабрики — out-of-scope переменные в фабрике запрещены.
+// фабрики - out-of-scope переменные в фабрике запрещены.
 jest.mock('expo-linear-gradient', () => {
   const React = jest.requireActual('react');
   return {
@@ -108,7 +108,7 @@ describe('DiscoBackdrop', () => {
     expect(circlesOf(tree).length).toBe(3);
   });
 
-  it('цвета кругов — только переданные токены (без литералов)', () => {
+  it('цвета кругов - только переданные токены (без литералов)', () => {
     let tree!: TestRenderer.ReactTestRenderer;
     TestRenderer.act(() => {
       tree = TestRenderer.create(
@@ -120,7 +120,7 @@ describe('DiscoBackdrop', () => {
     }
   });
 
-  it('count=0 — слой не рендерится вовсе', () => {
+  it('count=0 - слой не рендерится вовсе', () => {
     let tree!: TestRenderer.ReactTestRenderer;
     TestRenderer.act(() => {
       tree = TestRenderer.create(

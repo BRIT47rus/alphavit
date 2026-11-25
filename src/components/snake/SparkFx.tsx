@@ -81,7 +81,7 @@ export function EatSpark({ cell, chars }: { cell: number; chars: string[] }) {
 
 /**
  * 1.3 Брызги наезда на лужицу: 3 символа (водяные/каменные/грязевые)
- * разлетаются из центра клетки — по образцу EatSpark.
+ * разлетаются из центра клетки - по образцу EatSpark.
  */
 export function SplashEffect({
   cell,

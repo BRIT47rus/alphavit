@@ -2,17 +2,17 @@
  * Карта «слово → картинка» для игры «Собери слово» (build-word, волна
  * 2026-11-16): слова пула, у которых нет картинки в LETTER_VARIANTS, но есть
  * выделенный webp в assets/images/words (79 старых + 35 новых, волны
- * 2026-11-09/13). Полный резолвер — getBuildWordImage: сначала эта карта,
+ * 2026-11-09/13). Полный резолвер - getBuildWordImage: сначала эта карта,
  * затем общий findWordImage (LETTER_VARIANTS), иначе null → эмодзи-фолбэк.
  *
  * ТОЛЬКО статические require(): Metro не умеет динамических путей с шаблонной
- * строкой ни на web, ни на native. Имена файлов — нижний регистр, латиница
+ * строкой ни на web, ни на native. Имена файлов - нижний регистр, латиница
  * (транслит), сверены с диском 2026-11-16.
  */
 import type { WordImage } from '../utils/wordImages';
 import { findWordImage } from '../utils/wordImages';
 
-/** Ключи — ТОЧНЫЕ text из BUILD_WORDS (data/buildWords.ts), верхний регистр. */
+/** Ключи - ТОЧНЫЕ text из BUILD_WORDS (data/buildWords.ts), верхний регистр. */
 export const BUILD_WORD_IMAGES: Record<string, WordImage> = {
   МЯЧ: require('../../assets/images/words/myach.webp'),
   СЫР: require('../../assets/images/words/syr.webp'),
@@ -28,8 +28,8 @@ export const BUILD_WORD_IMAGES: Record<string, WordImage> = {
 
 /**
  * Картинка слова для карточки «Собери слово» (native asset id / web URI) или
- * null — рисуем эмодзи (поле `emoji` у слова). Дедуп-кэш findWordImage уже
- * внутри; отдельный кэш не нужен — вызовов на кадр единицы.
+ * null - рисуем эмодзи (поле `emoji` у слова). Дедуп-кэш findWordImage уже
+ * внутри; отдельный кэш не нужен - вызовов на кадр единицы.
  */
 export function getBuildWordImage(word: string): WordImage | null {
   const direct = BUILD_WORD_IMAGES[word];

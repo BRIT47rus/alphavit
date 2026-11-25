@@ -24,16 +24,16 @@ export type Bubble = {
   upwardSpeed?: number;
   /** Порядковый номер при спавне (используется для каскадной анимации появления) */
   index?: number;
-  /** Точка притяжения магнитом — если установлена, шарик летит к этой точке */
+  /** Точка притяжения магнитом - если установлена, шарик летит к этой точке */
   magnetPull?: { x: number; y: number };
-  /** Шарик прилип к магниту — стоит на месте, не двигается */
+  /** Шарик прилип к магниту - стоит на месте, не двигается */
   magnetStuck?: boolean;
   /** ID магнита, к которому прилип шарик */
   magnetId?: number;
   /**
    * Праздник раунда (3-й целевой шарик): шарик НЕ лопается сразу, а
    * надувается почти во весь экран (bubbles.tsx задаёт scale/сдвиг в центр,
-   * BubbleView анимирует). Физика его игнорирует — pos замирает.
+   * BubbleView анимирует). Физика его игнорирует - pos замирает.
    */
   isInflating?: boolean;
   /** Параметры надувания: итоговый scale и сдвиг центра в центр поля */
@@ -61,7 +61,7 @@ function randomLetter(target: string, forceTarget: boolean): string {
   return l;
 }
 
-/** Случайная буква задания — из полного набора «Малыши» (все 33 буквы) */
+/** Случайная буква задания - из полного набора «Малыши» (все 33 буквы) */
 export function randomTargetLetter(): string {
   return ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
 }
@@ -110,7 +110,7 @@ export function createBubble(o: SpawnOptions): Bubble {
   const rand = Math.random();
   if (rand < 0.1) type = 'bonus';
   else if (rand < 0.18 && o.allowEnemy) type = 'enemy';
-  // Цель задания ВСЕГДА обычный шарик — иначе её нельзя лопнуть как правильную
+  // Цель задания ВСЕГДА обычный шарик - иначе её нельзя лопнуть как правильную
   if (letter === o.target) type = 'normal';
 
   const size =
@@ -139,7 +139,7 @@ export function createBubble(o: SpawnOptions): Bubble {
   };
 }
 
-/** Упругие столкновения: радиус каждого шарика — свой (бонус и враг меньше) */
+/** Упругие столкновения: радиус каждого шарика - свой (бонус и враг меньше) */
 export function resolveCollisions(bubbles: Bubble[]) {
   for (let i = 0; i < bubbles.length; i++) {
     const a = bubbles[i];
@@ -185,7 +185,7 @@ export type StepOptions = {
   fieldH: number;
   /** Множитель скорости (режим, погода, «Уменьшить движение») */
   speed: number;
-  /** Гравитация (осень — шарики оседают вниз) */
+  /** Гравитация (осень - шарики оседают вниз) */
   gravity: number;
   /** Прошедшее время кадра, в долях 1/60 с */
   dt: number;
@@ -260,7 +260,7 @@ function findFreeSlot(
   };
 }
 
-/** Один шаг физики. Скорости не зависят от частоты кадров — умножаем на dt. */
+/** Один шаг физики. Скорости не зависят от частоты кадров - умножаем на dt. */
 export function stepBubbles(bubbles: Bubble[], o: StepOptions) {
   // Надувающийся шарик (праздник раунда) вне физики: он замирает на месте,
   // его translate анимирует BubbleView, а pos больше никто не переписывает.
@@ -268,7 +268,7 @@ export function stepBubbles(bubbles: Bubble[], o: StepOptions) {
   const f = o.speed * o.dt;
 
   for (const b of active) {
-    // Магнит стоит на месте — не подвержен физике
+    // Магнит стоит на месте - не подвержен физике
     if (b.type === 'magnet') {
       b.vx = 0;
       b.vy = 0;
@@ -295,7 +295,7 @@ export function stepBubbles(bubbles: Bubble[], o: StepOptions) {
       const dy = b.magnetPull.y - (b.y + b.size / 2);
       const d = Math.hypot(dx, dy) || 1;
       
-      // Достиг магнита — прилипает и останавливается
+      // Достиг магнита - прилипает и останавливается
       if (d < 30) {
         const pullTarget = b.magnetPull;
         b.magnetPull = undefined;
@@ -319,7 +319,7 @@ export function stepBubbles(bubbles: Bubble[], o: StepOptions) {
           b.x = pos.x;
           b.y = pos.y;
         } else {
-          // Магнит не найден — просто останавливаем
+          // Магнит не найден - просто останавливаем
           b.magnetStuck = true;
         }
         continue;
@@ -331,7 +331,7 @@ export function stepBubbles(bubbles: Bubble[], o: StepOptions) {
       b.vy = (dy / d) * speed;
       b.x += b.vx * f;
       b.y += b.vy * f;
-      // Пропускаем гравитацию и стены — летим прямо к цели
+      // Пропускаем гравитацию и стены - летим прямо к цели
       continue;
     }
 
@@ -365,7 +365,7 @@ export function stepBubbles(bubbles: Bubble[], o: StepOptions) {
     }
   }
 
-  // Молния и магнитные шарики не участвуют в столкновениях — они «вне» физики
+  // Молния и магнитные шарики не участвуют в столкновениях - они «вне» физики
   resolveCollisions(active.filter((b) => b.type !== 'lightning' && b.type !== 'magnet' && !b.magnetPull));
 
   for (const b of active) {

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
-// expo-image: картинка-молния без «дыры» (fade отключён — гаснет со вспышкой слоя)
+// expo-image: картинка-молния без «дыры» (fade отключён - гаснет со вспышкой слоя)
 import { Image } from 'expo-image';
 import {
   StyleSheet,
@@ -40,11 +40,11 @@ const IMAGE_SCALE = 1.5;
  * Слой погоды на Reanimated 4.
  *
  * В отличие от Animated-версии здесь нет ни одного JS-таймера и перезапускаемых
- * из замыкания последовательностей: каждая частица — одно бесконечное
+ * из замыкания последовательностей: каждая частица - одно бесконечное
  * `withRepeat(withTiming(1))` («пила» 0→1), позицию и прозрачность считает
  * worklet на UI-потоке. `phase` сдвигает каждую частицу на её путь, поэтому
  * поле выглядит живым с первого кадра. Родительский рендер экрана (очки,
- * шарики) не пересоздаёт анимации — слой и частицы мемоизированы.
+ * шарики) не пересоздаёт анимации - слой и частицы мемоизированы.
  *
  * «Уменьшить движение»: частицы статичны (берётся их phase), дуга радуги дышит
  * очень медленно либо замирает, вспышки/вращение/лучи отключены.
@@ -63,9 +63,9 @@ type Props = {
   reduceMotion: boolean;
 };
 
-const FALL_TOP = -70; // старт падения — над полем
+const FALL_TOP = -70; // старт падения - над полем
 
-/** Порывы ветра — один общий SV на слой: все частицы наклоняются согласно ему. */
+/** Порывы ветра - один общий SV на слой: все частицы наклоняются согласно ему. */
 function useWind(strength: number, reduceMotion: boolean): SharedValue<number> {
   const wind = useSharedValue(0);
   useEffect(() => {
@@ -99,7 +99,7 @@ function useLoop(dur: number, reduceMotion: boolean): SharedValue<number> {
   return p;
 }
 
-/** Точка на пути 0..1 с фазовым сдвигом; в статичном режиме — сама фаза. */
+/** Точка на пути 0..1 с фазовым сдвигом; в статичном режиме - сама фаза. */
 function progressAt(p: SharedValue<number>, phase: number, reduceMotion: boolean): number {
   'worklet';
   return reduceMotion ? phase : (p.value + phase) % 1;
@@ -152,10 +152,10 @@ const FallParticle = React.memo(function FallParticle({
   if (fx.kind === 'glyph') {
     const rawSize = fx.fontSize ?? 16;
     // Только для картинок (C): стикер в 1.5× крупнее эмодзи-кегля;
-    // эмодзи-фолбэк — в исходном кегле
+    // эмодзи-фолбэк - в исходном кегле
     const size = hasWeatherImage(fx.glyph ?? '') ? rawSize * IMAGE_SCALE : rawSize;
-    // Погодная картинка (частица H): снежинки/листья — webp с размешиванием;
-    // нет маппинга — эмодзи-фолбэк с тем же кеглем
+    // Погодная картинка (частица H): снежинки/листья - webp с размешиванием;
+    // нет маппинга - эмодзи-фолбэк с тем же кеглем
     return (
       <Animated.View
         style={[styles.fall, { left: fx.x, top: FALL_TOP, width: size, height: size }, style]}
@@ -183,9 +183,9 @@ const FallParticle = React.memo(function FallParticle({
       ]}
     />
   );
-  // Волна 3D/B: в bubbles дождь/гроза — ПОЛОСКИ-СТРУИ из weatherField.ts
+  // Волна 3D/B: в bubbles дождь/гроза - ПОЛОСКИ-СТРУИ из weatherField.ts
   // (rainDrop/stormDrop) + добавленные капли-стикеры 💧/💦 (glyph →
-  // weather-drop, крупнее эмодзи-кегля). В snake капли 💧 — тоже
+  // weather-drop, крупнее эмодзи-кегля). В snake капли 💧 - тоже
   // картинки из weather-drop.
 });
 
@@ -193,7 +193,7 @@ const Twinkle = React.memo(function Twinkle({ fx, reduceMotion }: { fx: TwinkleF
   const p = useLoop(fx.dur, reduceMotion);
 
   const style = useAnimatedStyle(() => {
-    // cos на полном цикле «пилы» непрерывен на стыке — мерцание без скачков
+    // cos на полном цикле «пилы» непрерывен на стыке - мерцание без скачков
     const k = 0.5 - 0.5 * Math.cos(progressAt(p, fx.phase, reduceMotion) * Math.PI * 2);
     return {
       opacity: fx.opacity * (0.25 + 0.75 * k),
@@ -247,7 +247,7 @@ const FogBlob = React.memo(function FogBlob({
   const style = useAnimatedStyle(() => {
     const t = progressAt(p, fx.phase, reduceMotion);
     return {
-      // на стыке цикла блоб невидим — «прыжок» назад незаметен
+      // на стыке цикла блоб невидим - «прыжок» назад незаметен
       opacity: fx.opacity * interpolate(t, [0, 0.1, 0.88, 1], [0, 1, 1, 0], Extrapolation.CLAMP),
       transform: [
         { translateX: t * screenW },
@@ -392,7 +392,7 @@ const MoonFx = React.memo(function MoonFx({ s, reduceMotion }: { s: (n: number) 
 });
 
 /** Картинка молнии (волна 3E): источник фиксируется на монтирование
- * (useState + pickVariant). Рендерится как ребёнок StormFlash — появляется и
+ * (useState + pickVariant). Рендерится как ребёнок StormFlash - появляется и
  * гаснет вместе со вспышкой, без собственного таймера. SVG StormFlash не
  * тронут, частота вспышек не менялась. */
 const LightningBolt = React.memo(function LightningBolt({
@@ -413,7 +413,7 @@ const LightningBolt = React.memo(function LightningBolt({
 
 /**
  * Вспышка грозы. Два слоя с несоизмеримыми периодами (3.3 с и 5.4 с) дают
- * «неслучайно-случайные» удары — без единого таймера. children (картинка
+ * «неслучайно-случайные» удары - без единого таймера. children (картинка
  * молнии) живут в том же слое и гаснут вместе со вспышкой.
  */
 const StormFlash = React.memo(function StormFlash({
@@ -460,7 +460,7 @@ const StormFlash = React.memo(function StormFlash({
   );
 });
 
-/** Крупный эмодзи погоды при её включении — пружинное появление. */
+/** Крупный эмодзи погоды при её включении - пружинное появление. */
 const WeatherIntro = React.memo(function WeatherIntro({
   emoji,
   anim,
@@ -545,7 +545,7 @@ export default React.memo(function WeatherLayer({
       {weather.key === 'storm' && !reduceMotion && (
         <>
           {/* Средняя молния с сильной вспышкой (волна 3E, доработка по
-              фидбеку: крупнее — 35 % ширины / 50 % высоты поля, прижата к
+              фидбеку: крупнее - 35 % ширины / 50 % высоты поля, прижата к
               верхнему правому углу, центр поля свободен; ребёнок StormFlash
               гаснет вместе со вспышкой; reduceMotion сюда не попадает) */}
           <StormFlash period={3300} delay={420} peak={0.6} color={APP_THEME.flashWhite}>

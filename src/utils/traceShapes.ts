@@ -11,7 +11,7 @@ export type Stroke = {
   color: string;
   width: number;
   mode?: BrushMode; // режим кисти: обычная или пастель
-  seq?: number; // порядок добавления — для ластика и общего «Отменить»
+  seq?: number; // порядок добавления - для ластика и общего «Отменить»
 };
 
 // Толщина кисти: ползунок масштабирует долю меньшей стороны холста в этих пределах
@@ -21,8 +21,8 @@ export const BRUSH_MAX = 0.1;
 // Режимы кисти
 export type BrushMode = 'solid' | 'pastel';
 
-// Точки → SVG path «M x0 y0 L x1 y1 …» (x — от ширины, y — от высоты холста).
-// Одиночная точка растягивается на 0.5px — strokeLinecap round гарантирует
+// Точки → SVG path «M x0 y0 L x1 y1 …» (x - от ширины, y - от высоты холста).
+// Одиночная точка растягивается на 0.5px - strokeLinecap round гарантирует
 // нарисует «каплю» во всех браузерах.
 export function strokePath(points: number[][], w: number, h: number): string {
   if (points.length === 0) return '';
@@ -68,7 +68,7 @@ export function countFilledCells(
       }
     }
   }
-  // Штамп (формочка/эмодзи) — считаем заполненной всю область его прямоугольника
+  // Штамп (формочка/эмодзи) - считаем заполненной всю область его прямоугольника
   for (const st of stamps) {
     if (boardW <= 0 || boardH <= 0) continue;
     const x0 = Math.max(0, Math.min(1, (st.x - st.size / 2) / boardW));

@@ -1,18 +1,18 @@
 /**
  * «Альбом слов» (этап 4.1–4.2).
  *
- * Ребёнок видит все слова «Змейки»: собранные — с картинкой и словом, ещё
- * не собранные — закрыты «?» с видимой первой буквой («К···»). Тап по
+ * Ребёнок видит все слова «Змейки»: собранные - с картинкой и словом, ещё
+ * не собранные - закрыты «?» с видимой первой буквой («К···»). Тап по
  * собранной карточке озвучивает слово записью (WORD_AUDIO, покрытие пула
- * 34/34), по несобранной — mp3 «Это слово ещё не собрано»; альбом работает
+ * 34/34), по несобранной - mp3 «Это слово ещё не собрано»; альбом работает
  * и как «карточки для повторения».
  *
  * TTS на экране нет (волна 2026-11-05, голосовое API не используется):
- * нет записи — тишина + reportMissingVoice (DEV-предупреждение).
+ * нет записи - тишина + reportMissingVoice (DEV-предупреждение).
  *
- * Категории (4.2) — те же, что фильтруют слова в игре: выбор сохраняется в
+ * Категории (4.2) - те же, что фильтруют слова в игре: выбор сохраняется в
  * `@alphabet_en_snake_category` и подхватывается экраном «Змейка» на фокусе.
- * Смена категории — mp3-название (готовые записи vse/jivotnye/eda/predmetu).
+ * Смена категории - mp3-название (готовые записи vse/jivotnye/eda/predmetu).
  */
 import React, { useCallback, useState } from 'react';
 import { Speech } from '../utils/speech';
@@ -52,8 +52,8 @@ import {
 /**
  * Категория → ключ mp3-названия в ACTION_AUDIO (assets/audio/actions/).
  * Целевых kategoriya* не записано; играем существующие записи владельца
- * (`vse`/`jivotnye`/`eda`/`predmetu` — в карте есть и нигде не использовались).
- * Слуховая приёмка за владельцем: если содержание не соответствует —
+ * (`vse`/`jivotnye`/`eda`/`predmetu` - в карте есть и нигде не использовались).
+ * Слуховая приёмка за владельцем: если содержание не соответствует -
  * записать kategoriya{All,Animals,Food,Objects}.mp3 и заменить ключи здесь.
  */
 const CATEGORY_VOICE_KEY: Record<SnakeCategory, string> = {
@@ -89,7 +89,7 @@ export default function WordAlbumScreen() {
     }, []),
   );
 
-  /** Нет записи/движка — TTS-подмены нет, тишина (паттерн memory/trophies). */
+  /** Нет записи/движка - TTS-подмены нет, тишина (паттерн memory/trophies). */
   const reportMissingVoice = useCallback((kind: 'word' | 'action', key: string) => {
     if (__DEV__) console.warn(`[word-album] нет mp3: ${kind}/${key}`);
   }, []);
@@ -98,7 +98,7 @@ export default function WordAlbumScreen() {
     playSfx('click');
     setCategory(c);
     void saveSnakeCategory(c);
-    // Категория меняет набор слов — проговариваем её название записью
+    // Категория меняет набор слов - проговариваем её название записью
     stopLetterSound();
     stopWordSound();
     stopActionSound();
@@ -123,7 +123,7 @@ export default function WordAlbumScreen() {
     Math.min(6, Math.floor((r.width - r.padding * 2 + gap) / (targetW + gap))),
   );
   const cardW = Math.floor((r.width - r.padding * 2 - gap * (cols - 1)) / cols);
-  // Подпись с эмодзи на 82 px картах обрезалась (numberOfLines 1) — теперь
+  // Подпись с эмодзи на 82 px картах обрезалась (numberOfLines 1) - теперь
   // допускаем 2 строки, высота карточки выше на ~15 % (аудит C6, 2026-11-05)
   const cardH = Math.round(cardW * 1.17);
 
@@ -134,12 +134,12 @@ export default function WordAlbumScreen() {
     stopWordSound();
     stopActionSound();
     if (isCollected) {
-      // Слово — записью из words/ (пул 34/34); нет записи — тишина
+      // Слово - записью из words/ (пул 34/34); нет записи - тишина
       void playWordSound(word).then((played) => {
         if (!played) reportMissingVoice('word', word);
       });
     } else {
-      // «Это слово ещё не собрано» записью; нет записи — тишина
+      // «Это слово ещё не собрано» записью; нет записи - тишина
       void playActionSound('etoslovoeshenesobrano').then((played) => {
         if (!played) reportMissingVoice('action', 'etoslovoeshenesobrano');
       });
@@ -152,8 +152,8 @@ export default function WordAlbumScreen() {
         {/* Шапка: назад + заголовок + счётчик */}
         <View style={[styles.topBar, { height: topBarH, paddingTop: topBarPadTop, paddingBottom: r.s(6), paddingHorizontal: r.padding }]}>
           <BackButton />
-          {/* На узком экране — короткий заголовок (не сжать «📖 Альбом слов»
-              счётчиком и кнопкой музыки), полный текст — в a11y-лейбле (C7) */}
+          {/* На узком экране - короткий заголовок (не сжать «📖 Альбом слов»
+              счётчиком и кнопкой музыки), полный текст - в a11y-лейбле (C7) */}
           <Text
             style={[styles.title, { fontSize: r.s(r.isSmall ? 18 : 22) }]}
             accessibilityLabel={r.isSmall ? 'Альбом слов' : undefined}
@@ -218,7 +218,7 @@ export default function WordAlbumScreen() {
           })}
         </View>
 
-        {/* Пустой стейт (F3): ни одного слова не собрано — картинка, подсказка
+        {/* Пустой стейт (F3): ни одного слова не собрано - картинка, подсказка
             и выход в «Змейку» (выход есть всегда, не надо «заслуживать»).
             Сетка карточек рендерится только когда собран хотя бы)<< один. */}
         {collected.length === 0 ? (
@@ -233,7 +233,7 @@ export default function WordAlbumScreen() {
               ]}
               accessible
               accessibilityRole="text"
-              accessibilityLabel="Альбом пока пуст. Собери первое слово в Змейке — оно появится здесь"
+              accessibilityLabel="Альбом пока пуст. Собери первое слово в Змейке - оно появится здесь"
             >
               {emptyAlbumSrc !== null && (
                 <Image
@@ -245,7 +245,7 @@ export default function WordAlbumScreen() {
                   contentFit="contain"
                   placeholder={APP_THEME.surfaceMuted}
                   priority="low"
-                  // Внутри FadeIn (opacity анимирует контейнер) — без вторoй фады
+                  // Внутри FadeIn (opacity анимирует контейнер) - без вторoй фады
                   transition={0}
                 />
               )}
@@ -253,7 +253,7 @@ export default function WordAlbumScreen() {
                 Альбом пока пуст
               </Text>
               <Text style={[styles.emptyAlbumHint, { fontSize: r.s(13) }]}>
-                Собери первое слово в «Змейке» — оно появится здесь
+                Собери первое слово в «Змейке» - оно появится здесь
               </Text>
               <TouchableOpacity
                 onPress={() => {
@@ -313,7 +313,7 @@ export default function WordAlbumScreen() {
                       contentFit="contain"
                       placeholder={APP_THEME.surfaceMuted}
                       style={{ width: cardW * 0.6, height: cardW * 0.6 }}
-                      // Сетка большая — картинки не в кадре грузятся последними
+                      // Сетка большая - картинки не в кадре грузятся последними
                       priority="low"
                       transition={200}
                     />
@@ -337,7 +337,7 @@ export default function WordAlbumScreen() {
                       marginTop: SIZES.paddingXs,
                     }}
                   >
-                    {/* C5: первая буква вместо «· · ·» — ребёнок видит, что
+                    {/* C5: первая буква вместо «· · ·» - ребёнок видит, что
                         за слово можно собрать («К···») */}
                     {isCollected ? `${w.emoji} ${w.word}` : `${w.word[0]}···`}
                   </Text>

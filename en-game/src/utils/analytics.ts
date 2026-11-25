@@ -5,13 +5,13 @@ import { YM_COUNTER_ID } from './metrikaConfig';
 /**
  * Яндекс.Метрика: отправка ошибок рендера как цели `client_error`.
  *
- * Номер счётчика — в `metrikaConfig.ts`. Счётчик на странице ставит `+html.tsx`
- * (без карты кликов и вебвизора); здесь только цели. Без `window.ym` — тихий no-op.
+ * Номер счётчика - в `metrikaConfig.ts`. Счётчик на странице ставит `+html.tsx`
+ * (без карты кликов и вебвизора); здесь только цели. Без `window.ym` - тихий no-op.
  */
 
 type YandexMetrika = (id: number, method: string, goal: string, params?: Record<string, unknown>) => void;
 
-/** Общая отправка цели: без счётчика — тихий no-op. */
+/** Общая отправка цели: без счётчика - тихий no-op. */
 function sendGoal(goal: string, params?: Record<string, unknown>): void {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return;
 

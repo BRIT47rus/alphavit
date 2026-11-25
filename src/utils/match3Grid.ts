@@ -1,4 +1,4 @@
-// Чистая логика сетки «Найди пару» (match3) — без React, без ref, без анимаций.
+// Чистая логика сетки «Найди пару» (match3) - без React, без ref, без анимаций.
 // Разнесено из src/app/match3.tsx (2026-11-09): поведение не изменено.
 
 // Размер игровой сетки и минимальная длина матча.
@@ -78,7 +78,7 @@ export function applyGravity(grid: Grid, tileCount: number): GravityResult {
         writeRow--;
       }
     }
-    // Сколько кубиков исчезло в колонке — столько новых упадёт сверху
+    // Сколько кубиков исчезло в колонке - столько новых упадёт сверху
     const removed = writeRow + 1;
     for (let r = writeRow; r >= 0; r--) {
       newGrid[r][c] = randomIndex(tileCount);
@@ -151,7 +151,7 @@ export function getDropTarget(rr: number, cc: number, dx: number, dy: number, si
   let tr = clamp(Math.round(dy / size), -1, 1);
   let tc = clamp(Math.round(dx / size), -1, 1);
 
-  // Диагональ — выбираем ось с большим смещением
+  // Диагональ - выбираем ось с большим смещением
   if (tr !== 0 && tc !== 0) {
     if (Math.abs(dy) >= Math.abs(dx)) tc = 0;
     else tr = 0;

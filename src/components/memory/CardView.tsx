@@ -2,7 +2,7 @@
 // поведение не изменено: 3D-переворот, каскадное появление, пульс
 // совпадения, тряска ошибки. Зависит только от пропсов и пулов данных.
 // 2026-11-16 (улучшения по запросу владельца): блик на рубашке (R1,
-// LinearGradient) и зелёная вспышка при совпадении (R2) — reduceMotion
+// LinearGradient) и зелёная вспышка при совпадении (R2) - reduceMotion
 // статичен, механика не затронута.
 
 import React, { useEffect, useRef } from 'react';
@@ -16,12 +16,12 @@ type CardViewProps = {
   card: Card;
   isFaceUp: boolean;
   isMatched: boolean;
-  isWrong: boolean; // карточка из неверной пары — трясём перед закрытием
+  isWrong: boolean; // карточка из неверной пары - трясём перед закрытием
   reduceMotion: boolean; // системная настройка «Уменьшить движение»
-  entryIndex: number; // позиция карточки — задержка каскадного появления
-  roundId: number; // номер раунда — перезапуск каскада на каждой раздаче
+  entryIndex: number; // позиция карточки - задержка каскадного появления
+  roundId: number; // номер раунда - перезапуск каскада на каждой раздаче
   onPress: () => void;
-  label: string; // метка для скринридера — считает родитель (по режиму)
+  label: string; // метка для скринридера - считает родитель (по режиму)
   size: number;
   gap: number;
   emojiSize: number;
@@ -46,7 +46,7 @@ function CardView({
   borderRadius,
 }: CardViewProps) {
   const flipAnim = useRef(new Animated.Value(isFaceUp ? 1 : 0)).current;
-  // Каскадное появление (задача 4.6): только scale-пружинка —
+  // Каскадное появление (задача 4.6): только scale-пружинка -
   // отдельный opacity-аниматор убран (аудит P3-8, −12 аниматоров на раздачу)
   const appearScale = useRef(new Animated.Value(1)).current;
   // Пульс совпадения и «поселение» пары (задача 4.4 / 5.10)
@@ -56,7 +56,7 @@ function CardView({
   // Вспышка совпадения (2026-11-16, R2): короткая зелёная поверх лица
   const flashAnim = useRef(new Animated.Value(0)).current;
 
-  // 3D-переворот (rotateY + perspective) — при reduceMotion мгновенный
+  // 3D-переворот (rotateY + perspective) - при reduceMotion мгновенный
   useEffect(() => {
     Animated.timing(flipAnim, {
       toValue: isFaceUp ? 1 : 0,
@@ -83,8 +83,8 @@ function CardView({
     ]).start();
   }, [roundId, entryIndex, reduceMotion, appearScale]);
 
-  // Совпадение: пружинка 1 → 1.15 → 0.95 (успокоившаяся пара — 5.10)
-  // + зелёная вспышка 0.45 → 0 за 220 мс (R2, 2026-11-16); reduceMotion — статично
+  // Совпадение: пружинка 1 → 1.15 → 0.95 (успокоившаяся пара - 5.10)
+  // + зелёная вспышка 0.45 → 0 за 220 мс (R2, 2026-11-16); reduceMotion - статично
   useEffect(() => {
     if (isMatched) {
       if (reduceMotion) {
@@ -140,7 +140,7 @@ function CardView({
       accessibilityLabel={label}
       accessibilityState={{ selected: isFaceUp, disabled: isMatched }}
     >
-      {/* Слой 1: каскадное появление — scale-пружинка */}
+      {/* Слой 1: каскадное появление - scale-пружинка */}
       <Animated.View
         style={{
           width: size,
@@ -157,7 +157,7 @@ function CardView({
           }}
         >
           <View style={{ width: size, height: size, position: 'relative' }}>
-            {/* Рубашка — 3 цвета по позиции, с большим белым «?» (задача 5.1) */}
+            {/* Рубашка - 3 цвета по позиции, с большим белым «?» (задача 5.1) */}
             <Animated.View
               style={[
                 styles.cardFace,
@@ -172,7 +172,7 @@ function CardView({
             >
               <Text style={[styles.cardQuestion, { fontSize: questionSize }]}>?</Text>
               {/* Блик на рубашке (R1, 2026-11-16): мягкий белый градиент
-                  сверху — «объём» и «стеклянность» */}
+                  сверху - «объём» и «стеклянность» */}
               <LinearGradient
                 pointerEvents="none"
                 style={{
@@ -187,7 +187,7 @@ function CardView({
               />
             </Animated.View>
 
-            {/* Лицо — цвет пары (5.2); у совпавших — зелёная рамка и приглушение (5.10) */}
+            {/* Лицо - цвет пары (5.2); у совпавших - зелёная рамка и приглушение (5.10) */}
             <Animated.View
               style={[
                 styles.cardFace,
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
   cardEmoji: {
     textAlign: 'center',
   },
-  // Буква на лице карточки — тёмная на пастельной подложке LETTER_COLORS (3.9–9.5:1)
+  // Буква на лице карточки - тёмная на пастельной подложке LETTER_COLORS (3.9–9.5:1)
   cardLetter: {
     color: APP_THEME.textOnAccent,
     fontWeight: 'bold',

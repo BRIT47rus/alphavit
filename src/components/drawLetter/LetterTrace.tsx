@@ -32,11 +32,11 @@ import {
   type StrokePoint,
 } from '../../utils/drawLetterGeometry';
 
-/** Эмодзи вдоль пути — каждые 10% пути (до порога → 8 штук). */
+/** Эмодзи вдоль пути - каждые 10% пути (до порога → 8 штук). */
 const EMOJI_STEP = 0.1;
 const EMOJI_POOL = ['⭐', '✨', '🌸', '🍀', '🎈', '🦋', '🌼'];
 const RAINBOW_STOPS = APP_THEME.rainbowStops;
-/** Эмодзи на холсте крупнее маленьких экранов — 28–36 px. */
+/** Эмодзи на холсте крупнее маленьких экранов - 28–36 px. */
 const EMOJI_MIN_PX = 28;
 const EMOJI_MAX_PX = 36;
 
@@ -55,11 +55,11 @@ type Props = {
   drawLetter: DrawLetter;
   size: number;
   reduceMotion: boolean;
-  /** true — буква уходит (fade + scale), касания отключены. */
+  /** true - буква уходит (fade + scale), касания отключены. */
   revealed: boolean;
   onProgress: (p: number) => void;
   onComplete: () => void;
-  /** Цвет текущего штриха и признак рисования — для ореола за холстом. */
+  /** Цвет текущего штриха и признак рисования - для ореола за холстом. */
   onInk?: (ink: { color: string; active: boolean }) => void;
   accessibilityLabel: string;
 };
@@ -86,7 +86,7 @@ export default function LetterTrace({
   const currentRef = useRef<TraceStroke>([]);
 
   // Цвет штриха совпадает с правилом рендера ниже (радуга по индексу штриха).
-  // Колбэк — только на начало и конец штриха, не на каждое движение пальца
+  // Колбэк - только на начало и конец штриха, не на каждое движение пальца
   const isDrawing = liveStroke !== null;
   const inkColor = RAINBOW_STOPS[strokes.length % RAINBOW_STOPS.length];
   const onInkRef = useRef(onInk);
@@ -108,7 +108,7 @@ export default function LetterTrace({
   cbRef.current = { onProgress, onComplete };
 
   // Подсказка до первого касания: шаблон мягко «дышит» (opacity 1 ↔ 0.75, 800 мс).
-  // Касание, уход буквы или «Уменьшить движение» — статично, без пульса
+  // Касание, уход буквы или «Уменьшить движение» - статично, без пульса
   const hint = useSharedValue(1);
   const touched = strokes.length > 0 || liveStroke !== null;
   useEffect(() => {

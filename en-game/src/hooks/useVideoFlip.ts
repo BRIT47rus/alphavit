@@ -7,7 +7,7 @@ import { VIDEO_MAP } from '../data/alphabet';
 /**
  * Видео-клетки: флип карточки буквы в видео, плеер клетки и fullscreen-оверлей.
  * Плееры создаёт useVideoPlayer (пересоздаётся при смене источника), поэтому
- * pauseVideos читает их через ref — его можно звать из cleanup фокуса, не
+ * pauseVideos читает их через ref - его можно звать из cleanup фокуса, не
  * добавляя плееры в deps (см. комментарий о focus-эффекте в study.tsx).
  */
 export function useVideoFlip(reduceMotion: boolean) {
@@ -79,7 +79,7 @@ export function useVideoFlip(reduceMotion: boolean) {
     [flipValues, reduceMotion],
   );
 
-  // Выбор буквы: если у неё есть видео — карточка переворачивается в видео.
+  // Выбор буквы: если у неё есть видео - карточка переворачивается в видео.
   // Прошлая видео-буква переворачивается назад (её клетка снова «буква»).
   const flipToLetter = useCallback(
     (letter: string, hasVideo: boolean) => {

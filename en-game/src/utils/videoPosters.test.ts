@@ -2,8 +2,8 @@ import { VIDEO_POSTERS, posterForLetter, EVENT_POSTERS } from './videoPosters';
 import { VIDEO_MAP } from '../data/alphabet';
 
 /**
- * Карта постеров — защита от опечаток slug'ов (Task «Долгая загрузка медиа»):
- * каждая буква VIDEO_MAP обязана иметь постер, событiterы — фиксированный набор.
+ * Карта постеров - защита от опечаток slug'ов (Task «Долгая загрузка медиа»):
+ * каждая буква VIDEO_MAP обязана иметь постер, событiterы - фиксированный набор.
  */
 
 describe('videoPosters', () => {

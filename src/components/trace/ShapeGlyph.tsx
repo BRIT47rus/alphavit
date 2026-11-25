@@ -1,5 +1,5 @@
 /**
- * Иконка формочки штампов рисовалки trace-letter — только обводка.
+ * Иконка формочки штампов рисовалки trace-letter - только обводка.
  * Используется и как превью в палитре, и как штамп на холсте.
  * Вынесено из src/app/trace-letter.tsx
  * (2026-11-09, разнос файла без изменения поведения).
@@ -15,7 +15,7 @@ import {
 } from '../../utils/traceShapePaths';
 import type { ShapeKind } from '../../data/traceStamps';
 
-// Иконка формочки (и превью в палитре, и штамп на холсте) — только обводка
+// Иконка формочки (и превью в палитре, и штамп на холсте) - только обводка
 export default function ShapeGlyph({ shape, size, color, strokeWidth }: {
   shape: ShapeKind;
   size: number;

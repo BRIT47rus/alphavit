@@ -13,8 +13,8 @@ import type { Point } from '../utils/snakeEngine';
 
 const GRID = { cols: 12, rows: 10 };
 
-describe('Помощники змейки — карточки и скорости (волна v4)', () => {
-  it('rollFriendCard: мимо шанса — нет карточки, по шансу — есть', () => {
+describe('Помощники змейки - карточки и скорости (волна v4)', () => {
+  it('rollFriendCard: мимо шанса - нет карточки, по шансу - есть', () => {
     expect(rollFriendCard(() => FRIEND_SPAWN_CHANCE)).toBe(false);
     expect(rollFriendCard(() => 0.99)).toBe(false);
     expect(rollFriendCard(() => 0)).toBe(true);
@@ -53,7 +53,7 @@ describe('Помощники змейки — карточки и скорост
       expect(friendStep({ x: 2, y: 2 }, { x: 4, y: 2 }, wall, GRID)).toEqual({ x: 2, y: 3 });
     });
 
-    it('пути нет — стоим', () => {
+    it('пути нет - стоим', () => {
       const wall: Point[] = [];
       for (let y = 0; y < GRID.rows; y++) wall.push({ x: 3, y });
       expect(friendStep({ x: 2, y: 2 }, { x: 5, y: 2 }, wall, GRID)).toEqual({ x: 2, y: 2 });

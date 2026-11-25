@@ -11,7 +11,7 @@ function channel(value: number): number {
   return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
 }
 
-/** Относительная яркость по WCAG (0 — чёрный, 1 — белый) */
+/** Относительная яркость по WCAG (0 - чёрный, 1 - белый) */
 export function luminance(hex: string): number {
   const [r, g, b] = hexToRgb(hex);
   return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);

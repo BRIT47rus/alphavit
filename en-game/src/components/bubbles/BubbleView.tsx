@@ -145,7 +145,7 @@ function BubbleView({ bubble, fontSize, sleepy, onActivate, reduceMotion = false
   }));
 
   // Анимация исчезновения при лопании шарика.
-  // «Уменьшить движение» — исчезновение мгновенное (эффекты лопания глушатся
+  // «Уменьшить движение» - исчезновение мгновенное (эффекты лопания глушатся
   // и в EffectsLayer); надувающийся шарик праздника сжимается в ноль.
   const popScale = useSharedValue(1);
   const popOpacity = useSharedValue(1);
@@ -178,7 +178,7 @@ function BubbleView({ bubble, fontSize, sleepy, onActivate, reduceMotion = false
     opacity: popOpacity.value,
   }));
 
-  // Праздник раунда: шарик «надувается» — растёт до почти весь экран и
+  // Праздник раунда: шарик «надувается» - растёт до почти весь экран и
   // переезжает в центр поля (scale и сдвиг считает bubbles.tsx). После
   // голоса «Буква X» он лопается через обычный popStyle (выше).
   const winScale = useSharedValue(1);
@@ -331,7 +331,7 @@ const styles = StyleSheet.create({
 /**
  * Шарик перерисовывается ТОЛЬКО при смене «визуальных» полей: позиция (x/y)
  * идёт через pos (shared value) и не участвует в сравнении, а сам объект
- * bubble мутируется в stepBubbles — поэтому shallow-сравнение ссылок
+ * bubble мутируется в stepBubbles - поэтому shallow-сравнение ссылок
  * недостаточно. isPopping включён обязатель: его мутация запускает
  * анимацию лопания через useEffect внутри компонента.
  */

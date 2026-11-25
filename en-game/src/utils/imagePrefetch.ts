@@ -8,15 +8,15 @@ import { VIDEO_POSTERS } from './videoPosters';
  * Предзагрузка критичных картинок главного меню (Task «Долгая загрузка медиа»).
  *
  * Проблема: до попадания в HTTP/DOM-кэш логотипы игр рисуются плейсхолдером
- * (было — «дырой»), особенно на медленной сети в iframe Яндекса. Решение:
+ * (было - «дырой»), особенно на медленной сети в iframe Яндекса. Решение:
  * сразу после boot, параллельно с Game Ready, скачиваем URL картинок в кэш
- * expo-image (`Image.prefetch`) — браузер кладёт их в HTTP-кэш, и первый
+ * expo-image (`Image.prefetch`) - браузер кладёт их в HTTP-кэш, и первый
  * рендер меню рисует картинки уже из кэша.
  *
  * Не отменяет `router.prefetch` (тот греет код-чанки экранов, правило 15);
  * это дополнение про сами растровые ассеты.
  *
- * Ошибки глотаем: предзагрузка — оптимизация, старт игры от неё не зависит.
+ * Ошибки глотаем: предзагрузка - оптимизация, старт игры от неё не зависит.
  */
 
 // 11 логотипов игровых кнопок EN-версии (тот же список, что GAMES в src/data/menuGames.ts)
@@ -41,7 +41,7 @@ const CATEGORY_LOGOS: number[] = [
   CATEGORY_ICONS.trophies,
 ].filter((m): m is number => typeof m === 'number');
 
-// Лого шапки меню — PNG-исходник (владелец 2026-11-09: единственный не-webp)
+// Лого шапки меню - PNG-исходник (владелец 2026-11-09: единственный не-webp)
 const MAIN_LOGO = require('../../assets/images/logos/main-logo.png');
 
 function resolveUri(asset: Asset): string | null {
@@ -50,7 +50,7 @@ function resolveUri(asset: Asset): string | null {
 }
 
 /** Скачивает критичные картинки меню в кэш expo-image. Вызывать один раз после boot.
- * `onOne(ok)` — прогресс по каждой картинке (блокирующий splash считает файлы). */
+ * `onOne(ok)` - прогресс по каждой картинке (блокирующий splash считает файлы). */
 export async function preloadMenuImages(onOne?: (ok: boolean) => void): Promise<void> {
   const modules = [...GAME_LOGOS, ...CATEGORY_LOGOS, MAIN_LOGO];
   await preloadImageAssets(modules, onOne);
@@ -59,7 +59,7 @@ export async function preloadMenuImages(onOne?: (ok: boolean) => void): Promise<
 /**
  * Постеры видео (38 webp, 591 КБ суммарно): 33 буквенных для /study и 5
  * событийных (welcome/реакции/wink). Раньше постер скачивался ТОЛЬКО в момент
- * тапа по букве — на холодном кэше он появлялся через сетевой раундтрип, и
+ * тапа по букве - на холодном кэше он появлялся через сетевой раундтрип, и
  * из-под него был виден тёмный VideoView. Качаем пачкой после boot, параллельно
  * с остальными фон-загрузками; ошибки глотаются.
  */
@@ -67,14 +67,14 @@ export async function preloadVideoPosters(): Promise<void> {
   try {
     await preloadImageAssets(Object.values(VIDEO_POSTERS));
   } catch {
-    // постеры лениво качнутся по тапу — как раньше
+    // постеры лениво качнутся по тапу - как раньше
   }
 }
 
 /** Обобщённая пачка картинок в кэш expo-image (Tier 1/3 медиа-пайплайна):
  * resolve URI через expo-asset и `Image.prefetch(urls, 'disk')`.
  * Модуль ассета в бандле: number (native), string-URI или дескриптор {uri} (web).
- * `onOne(ok)` — по каждому модулю: URI резолвнулся (скачали/уже был) — ok=true. */
+ * `onOne(ok)` - по каждому модулю: URI резолвнулся (скачали/уже был) - ok=true. */
 export async function preloadImageAssets(
   modules: readonly (number | string | { uri: string })[],
   onOne?: (ok: boolean) => void,
@@ -83,7 +83,7 @@ export async function preloadImageAssets(
     modules.map(async (m) => {
       try {
         // дескриптор-«картинки» в бандле шире референсного типа fromModule:
-        // расширяем до {uri} без width/height — Asset.fromModule на web
+        // расширяем до {uri} без width/height - Asset.fromModule на web
         // резолвит строкой-URI (реально передаётся строка/число).
         const mod = m as number | string | { uri: string; width: number; height: number };
         const asset = Asset.fromModule(mod);
@@ -105,13 +105,13 @@ export async function preloadImageAssets(
 }
 
 /**
- * Пачка видео (mp4-петли) в кэш. На native — Asset.fromModule + downloadAsync
- * (файл ложится в кэш устройства). На web — САМОСТОЯТЕЛЬНЫЙ fetch: в
- * expo-asset на web `downloadAsync` — no-op (возвращает URL, ничего не качая),
+ * Пачка видео (mp4-петли) в кэш. На native - Asset.fromModule + downloadAsync
+ * (файл ложится в кэш устройства). На web - САМОСТОЯТЕЛЬНЫЙ fetch: в
+ * expo-asset на web `downloadAsync` - no-op (возвращает URL, ничего не качая),
  * поэтому без явного fetch mp4 при входе не запрашиваются вовсе, и <video>
  * (этап B) стартовал бы с сетевого ожидания. fetch + blob докачивает тело
- * целиком — браузер кладёт его в HTTP-кэш, откуда его берёт <video>.
- * `onOne(ok)` — по каждому модулю (прогресс-колбэк гейта маршрута).
+ * целиком - браузер кладёт его в HTTP-кэш, откуда его берёт <video>.
+ * `onOne(ok)` - по каждому модулю (прогресс-колбэк гейта маршрута).
  */
 export async function preloadVideoAssets(
   modules: readonly (number | string | { uri: string })[],
@@ -120,12 +120,12 @@ export async function preloadVideoAssets(
   await Promise.all(
     modules.map(async (m) => {
       try {
-        // дескриптор-«видео» в бандле шире референсного типа fromModule —
+        // дескриптор-«видео» в бандле шире референсного типа fromModule -
         // расширяем до {uri} без width/height (как в preloadImageAssets).
         const asset = Asset.fromModule(m as number | string | { uri: string; width: number; height: number });
         if (!asset.downloaded) {
           if (Platform.OS === 'web') {
-            // web: downloadAsync no-op — качаем сами (см. docstring выше).
+            // web: downloadAsync no-op - качаем сами (см. docstring выше).
             const uri = resolveUri(asset);
             if (uri) {
               const resp = await fetch(uri).catch(() => null);

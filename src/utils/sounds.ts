@@ -16,17 +16,17 @@ import { checkVoiceGesture } from './phantomAudioGuard';
 //
 // Сам звук живёт в audioEngine (react-native-audio-api):
 // один AudioContext, предзагруженные WAV-буферы, новый source-узел
-// на каждое воспроизведение. Здесь — только имена, настройка
+// на каждое воспроизведение. Здесь - только имена, настройка
 // «звук вкл/выкл» и вибрация (она от аудио не зависит).
 //
 // Громкость и питч UI-звуков подобраны для детского слуха
-// (таблица SOUND_PARAMS в audioEngine.ts, замеры — SOUNDS_AUDIT.md):
-// — 2026-10-30 все файлы перегенерированы владельцем (mp3, внешняя генерация),
-//   части файлов — варианты (pop/pop2, win/win2…): случайный выбор живёт в
+// (таблица SOUND_PARAMS в audioEngine.ts, замеры - SOUNDS_AUDIT.md):
+// - 2026-10-30 все файлы перегенерированы владельцем (mp3, внешняя генерация),
+//   части файлов - варианты (pop/pop2, win/win2…): случайный выбор живёт в
 //   audioEngine, сигнатура playSfx(name) не меняется;
-// — громкость выставлена заново по замерам ffprobe ebur128 (Mmax), rate = 1;
+// - громкость выставлена заново по замерам ffprobe ebur128 (Mmax), rate = 1;
 // Если файл дополнительно обработан, громкость правится
-// в SOUND_PARAMS, а не тут — иначе будет двойное приглушение.
+// в SOUND_PARAMS, а не тут - иначе будет двойное приглушение.
 // ─────────────────────────────────────────────────────────
 
 export type SoundName =
@@ -52,7 +52,7 @@ export type SoundName =
   | 'lightning' // молния bubbles
   | 'rainbow'; // радуга-погода bubbles
 
-/** Имена → ключи аудио-движка (1:1; варианты — внутри движка) */
+/** Имена → ключи аудио-движка (1:1; варианты - внутри движка) */
 const AUDIO_KEYS: Record<SoundName, AudioKey> = {
   click: 'click',
   correct: 'correct',
@@ -84,7 +84,7 @@ export async function loadSoundSettings() {
   const s = await getSettings();
   soundEnabledCache = s.soundEnabled;
   setLoopsMuted(!s.soundEnabled); // лупы погоды (bubbles/snake) глушит тот же тумблер
-  setTonesMuted(!s.soundEnabled); // ноты пианино — тоже «звук» (не «музыка-фон»)
+  setTonesMuted(!s.soundEnabled); // ноты пианино - тоже «звук» (не «музыка-фон»)
   soundLoaded = true;
 }
 
@@ -97,20 +97,20 @@ export async function refreshSoundSettings() {
   const s = await getSettings();
   soundEnabledCache = s.soundEnabled;
   setLoopsMuted(!s.soundEnabled); // лупы погоды (bubbles/snake) глушит тот же тумблер
-  setTonesMuted(!s.soundEnabled); // ноты пианино — тоже «звук» (не «музыка-фон»)
+  setTonesMuted(!s.soundEnabled); // ноты пианино - тоже «звук» (не «музыка-фон»)
   soundLoaded = true;
 }
 
 /**
  * Воспроизвести звук + тактильный отклик.
  *
- * `opts.volume` / `opts.rate` — необязательное переопределение на один вызов
+ * `opts.volume` / `opts.rate` - необязательное переопределение на один вызов
  * (например, тише в момент победы). Без opts работает таблица SOUND_PARAMS.
  * Вибрация от opts не зависит: она привязана к имени звука, а не к громкости.
  */
 export async function playSfx(name: SoundName, opts?: PlayOpts) {
   if (!soundLoaded) await loadSoundSettings();
-  // Родитель выключил звук — молчим (и не вибрируем, как раньше).
+  // Родитель выключил звук - молчим (и не вибрируем, как раньше).
   if (!soundEnabledCache) return;
 
   playSound(AUDIO_KEYS[name], opts);
@@ -135,7 +135,7 @@ export async function playSfx(name: SoundName, opts?: PlayOpts) {
         await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
         break;
       case 'bonk':
-        // «Бонк» о стену — тяжёлый удар (отличается от предупреждения 'wrong')
+        // «Бонк» о стену - тяжёлый удар (отличается от предупреждения 'wrong')
         await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
         break;
       // ─── Новые звуки 2026-10-30 ─────────────────────────
@@ -148,7 +148,7 @@ export async function playSfx(name: SoundName, opts?: PlayOpts) {
         break;
       case 'step':
       case 'whoosh':
-        // Фоновые/переходные звуки (каждый 3-й шаг, каждый полёт слога) —
+        // Фоновые/переходные звуки (каждый 3-й шаг, каждый полёт слога) -
         // без вибрации, иначе «бзз» непрерывно.
         break;
       case 'explosion':
@@ -165,7 +165,7 @@ export async function playSfx(name: SoundName, opts?: PlayOpts) {
         break;
     }
   } catch {
-    // Haptics может не работать на эмуляторе — это нормально
+    // Haptics может не работать на эмуляторе - это нормально
   }
 }
 
@@ -176,12 +176,12 @@ export function stopAllSfx() {
 /**
  * Озвучить БУКВУ записанным файлом (assets/audio/bukvi/, карта letterAudio.ts).
  *
- * Возвращает true, если файл реально играет, false — если файла для буквы
- * нет / движок недоступен / звук в паузе — тогда вызывающий код делает
+ * Возвращает true, если файл реально играет, false - если файла для буквы
+ * нет / движок недоступен / звук в паузе - тогда вызывающий код делает
  * TTS fallback (старое поведение). Общий AudioContext, второй не создаётся;
  * новый вызов останавливает предыдущую букву («слышна только последняя»).
  *
- * Тумблер «Включить озвучку» (родзона) действует и здесь: файлы букв —
+ * Тумблер «Включить озвучку» (родзона) действует и здесь: файлы букв -
  * это «голос читает буквы», как TTS, а не SFX. Вибрации у букв нет.
  */
 export async function playLetterSound(letter: string): Promise<boolean> {
@@ -202,12 +202,12 @@ export function stopLetterSound(): void {
  * Озвучить СЛОВО записанным файлом (assets/audio/bukvi/words/, карта
  * WORD_AUDIO в letterAudio.ts).
  *
- * Возвращает true, если файл реально играет, false — если записи для слова
+ * Возвращает true, если файл реально играет, false - если записи для слова
  * нет / движок недоступен / звук в паузе: тогда вызывающий код говорит слово
  * через TTS (как раньше). Канал отдельный от букв, поэтому слово не обрывает
  * имя буквы, которое ещё доигрывает.
  *
- * Тумблер «Включить озвучку» действует и здесь — это «голос читает слова».
+ * Тумблер «Включить озвучку» действует и здесь - это «голос читает слова».
  * Вибрации у слов нет.
  */
 export async function playWordSound(word: string): Promise<boolean> {
@@ -226,14 +226,14 @@ export function stopWordSound(): void {
 
 /**
  * Озвучить фразу-действие файлом (assets/audio/actions/, карта
- * ACTION_AUDIO в actionAudio.ts) — «Молодец!», задания, кот змейки.
- * Ключ — имя файла без .mp3 (см. actionAudio.ts).
+ * ACTION_AUDIO в actionAudio.ts) - «Молодец!», задания, кот змейки.
+ * Ключ - имя файла без .mp3 (см. actionAudio.ts).
  *
- * Возвращает true, если файл реально играет, false — если ключа нет
+ * Возвращает true, если файл реально играет, false - если ключа нет
  * (динамическая фраза) / движок недоступен / звук в паузе: тогда вызывающий
  * код говорит фразу через TTS, как раньше. Канал отдельный от букв/слов.
  *
- * Тумблер «Включить озвучку» действует и здесь — фразы это «голос».
+ * Тумблер «Включить озвучку» действует и здесь - фразы это «голос».
  * Вибрации нет.
  */
 export async function playActionSound(key: string): Promise<boolean> {
@@ -252,12 +252,12 @@ export function stopActionSound(): void {
 
 /**
  * Озвучить СТИХ буквы файлом (assets/audio/styhi/, карта RHYME_AUDIO в
- * rhymeAudio.ts) — вместо TTS-прочтения в RhymeModal.
+ * rhymeAudio.ts) - вместо TTS-прочтения в RhymeModal.
  *
- * Возвращает true, если файл реально играет, false — если записи для буквы
+ * Возвращает true, если файл реально играет, false - если записи для буквы
  * нет / движок недоступен / звук в паузе: тогда вызывающий код читает стих
  * TTS, как раньше. Канал отдельный от фраз и слов.
- * Тумблер «Включить озвучку» действует и здесь — стих это «голос».
+ * Тумблер «Включить озвучку» действует и здесь - стих это «голос».
  */
 export async function playRhymeSound(letter: string): Promise<boolean> {
   if (!soundLoaded) await loadSoundSettings();
@@ -275,17 +275,17 @@ export function stopRhymeSound(): void {
 
 /**
  * Озвучить СЛОГ записью (assets/audio/slogi/, карта SYLLABLE_AUDIO в
- * syllableAudio.ts) — build-word и zaitsev-cubes.
+ * syllableAudio.ts) - build-word и zaitsev-cubes.
  *
  * Приоритет источников:
- *  1. slogi/<слог>.mp3 — обычные склады;
- *  2. одинарная гласная ('у','о','е',…) — записи слога нет, играет запись
+ *  1. slogi/<слог>.mp3 - обычные склады;
+ *  2. одинарная гласная ('у','о','е',…) - записи слога нет, играет запись
  *     БУКВЫ из bukvi/ через playLetterSound (для гласных имя = звук);
- *  3. false — записи нет совсем: вызывающий код говорит слог через TTS.
+ *  3. false - записи нет совсем: вызывающий код говорит слог через TTS.
  *
  * Возвращает true, если что-то реально играет. Канал отдельный от
  * букв/слов/фраз, поэтому слог не обрывает запись, которая доигрывает.
- * Тумблер «Включить озвучку» действует и здесь — слоги это «голос».
+ * Тумблер «Включить озвучку» действует и здесь - слоги это «голос».
  * Вибрации нет. rate 1: растяжка mp3 невозможна, «медленные» чтения
  * (долгий тап, 💡) остаются на TTS.
  */
@@ -309,15 +309,15 @@ export function stopSyllableSound(): void {
 
 /**
  * Озвучить СТИХ СЛОВА записью (assets/audio/styhi_words/, карта VERSE_AUDIO
- * в verseAudio.ts) — кнопка «🎵 Стих» на празднике «Собери слово».
+ * в verseAudio.ts) - кнопка «🎵 Стих» на празднике «Собери слово».
  *
  * Не путать с playRhymeSound: там стихи на БУКВЫ Алфавита (styhi/, study).
  *
- * Возвращает true, если файл реально играет, false — если записи для слова
+ * Возвращает true, если файл реально играет, false - если записи для слова
  * нет / движок недоступен / звук в паузе: тогда вызывающий код молчит
- * (TTS-подмены нет — решение владельца). Канал отдельный от букв/слов/фраз,
+ * (TTS-подмены нет - решение владельца). Канал отдельный от букв/слов/фраз,
  * поэтому стих не обрывает запись, которая доигрывает.
- * Тумблер «Включить озвучку» действует и здесь — стих это «голос».
+ * Тумблер «Включить озвучку» действует и здесь - стих это «голос».
  */
 export async function playVerseSound(word: string): Promise<boolean> {
   if (!soundLoaded) await loadSoundSettings();
@@ -335,19 +335,19 @@ export function stopVerseSound(): void {
 
 /**
  * Озвучить ПРЕДЛОЖЕНИЕ целиком записью (assets/audio/sentences/,
- * карта SENTENCE_AUDIO в sentenceAudio.ts) — один mp3 = одна фраза
+ * карта SENTENCE_AUDIO в sentenceAudio.ts) - один mp3 = одна фраза
  * («мальчик играет»), не склейка слов. build-sentence: победная цепочка
  * и тап по карточке.
  *
- * Ключ — sentence.id из buildSentences.ts ('kot-spit'; файл на диске —
+ * Ключ - sentence.id из buildSentences.ts ('kot-spit'; файл на диске -
  * 'kot_spit.mp3'). Возвращает true,
- * если файл реально играет, false — если записи для id нет / движок
+ * если файл реально играет, false - если записи для id нет / движок
  * недоступен / звук в паузе: тогда вызывающий код ставит reportMissingVoice
- * (TTS-подмены в build-sentence нет — решение владельца, голос = 0 робота).
+ * (TTS-подмены в build-sentence нет - решение владельца, голос = 0 робота).
  * Канал отдельный от букв/слов/фраз, поэтому фраза не обрывает слово,
  * которое доигрывает, и наоборот.
  *
- * Тумблер «Включить озвучку» действует и здесь — это «голос». Вибрации нет.
+ * Тумблер «Включить озвучку» действует и здесь - это «голос». Вибрации нет.
  * rate 1: записи в естественном темпе.
  */
 export async function playSentenceSound(sentenceId: string): Promise<boolean> {
@@ -366,18 +366,18 @@ export function stopSentenceSound(): void {
 
 /**
  * Озвучить СТИХ СЛОВА «Кубиков Зайцева» записью (assets/audio/styhi_zaitsev/,
- * карта VERSE_ZAITSEV_AUDIO в verseZaitsevAudio.ts) — кнопка «🎵 Стих» на
+ * карта VERSE_ZAITSEV_AUDIO в verseZaitsevAudio.ts) - кнопка «🎵 Стих» на
  * карточке победы zaitsev-cubes.
  *
- * НЕ путать с playVerseSound (styhi_words/, стихи build-word — другие
+ * НЕ путать с playVerseSound (styhi_words/, стихи build-word - другие
  * тексты: verses zaitsevData.ts отличаются от buildWords.ts).
  *
- * Возвращает true, если файл реально играет, false — если записи для слова
+ * Возвращает true, если файл реально играет, false - если записи для слова
  * нет / движок недоступен / звук в паузе: тогда вызывающий код ставит
- * reportMissingVoice (TTS-подмены на экране нет — решение владельца).
+ * reportMissingVoice (TTS-подмены на экране нет - решение владельца).
  * Канал отдельный от стихов build-word (verseZaitsevChannel), от слов, букв
- * и фраз — стих не обрывает запись, которая доигрывает.
- * Тумблер «Включить озвучку» действует и здесь — стих это «голос».
+ * и фраз - стих не обрывает запись, которая доигрывает.
+ * Тумблер «Включить озвучку» действует и здесь - стих это «голос».
  * Вибрации нет, rate 1 (записи в естественном темпе).
  */
 export async function playVerseZaitsevSound(word: string): Promise<boolean> {

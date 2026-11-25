@@ -8,7 +8,7 @@ import type { ViewStyle } from 'react-native';
 import CelebrateIcon from '../CelebrateIcon';
 
 /**
- * 1.5/3.1 Модалка наград — поверх карточки победы, тап = закрыть:
+ * 1.5/3.1 Модалка наград - поверх карточки победы, тап = закрыть:
  * «Уровень N!» (повышение сложности) или «10 слов!» (максимальная награда).
  */
 export default function SnakeBonusModal({
@@ -39,7 +39,7 @@ export default function SnakeBonusModal({
     >
       <Animated.View style={[styles.card, cardStyle]}>
         {/* Праздничная картинка вместо эмодзи (часть 1.6); для «Уровень N»
-            картинки-ракеты нет — эмодзи остаётся */}
+            картинки-ракеты нет - эмодзи остаётся */}
         {kind !== 'level' ? (
           <View style={{ marginBottom: SIZES.paddingXs }}>
             <CelebrateIcon
@@ -66,7 +66,7 @@ export default function SnakeBonusModal({
         <Text
           style={{
             fontSize: r.s(22),
-            // gold на белой карточке — 1.73:1, текст читался хуже иконки ⭐
+            // gold на белой карточке - 1.73:1, текст читался хуже иконки ⭐
             color: APP_THEME.textPrimary,
             fontWeight: 'bold',
             marginTop: r.s(8),

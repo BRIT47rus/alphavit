@@ -4,16 +4,16 @@ const path = jest.requireActual<{ join: (...parts: string[]) => string }>('path'
 declare const __dirname: string;
 
 /**
- * Волна trophies (ревью 2026-11-17) — страж шапки и контента:
+ * Волна trophies (ревью 2026-11-17) - страж шапки и контента:
  *
- * 1. Шапка — общий паттерн (BackButton + MusicButton, контейнерный прижим
+ * 1. Шапка - общий паттерн (BackButton + MusicButton, контейнерный прижим
  *    padTop 6/10 + padBottom 6 снаружи, БЕЗ paddingVertical в вызовах общих
- *    кнопок — 4+ прецедента: game v2, memory, missing-letter, bubbles…).
- * 2. trophies — экран статистики: счётчики ⭐/🔥/🎖️, достижения и рекорды —
+ *    кнопок - 4+ прецедента: game v2, memory, missing-letter, bubbles…).
+ * 2. trophies - экран статистики: счётчики ⭐/🔥/🎖️, достижения и рекорды -
  *    ОСНОВНОЙ КОНТЕНТ, волну «шапка без счётчиков» сюда применять нельзя.
  *    Страж фиксирует их наличие.
  *
- * Файл — ВНЕ src/app/ (expo-router собирает test-файлы как веб-чанки —
+ * Файл - ВНЕ src/app/ (expo-router собирает test-файлы как веб-чанки -
  * грабли, на которые наступали 6+ раз).
  */
 describe('trophies: шапка на общих компонентах + счётчики на месте (страж)', () => {
@@ -26,7 +26,7 @@ describe('trophies: шапка на общих компонентах + счёт
     expect(src).toMatch(/<MusicButton \/>/);
   });
 
-  it('в вызовах общих кнопок нет paddingVertical (прижим шапки — снаружи)', () => {
+  it('в вызовах общих кнопок нет paddingVertical (прижим шапки - снаружи)', () => {
     // Блок шапки: BackButton/MusicButton вызываются без обёрток с паддингами
     expect(src).not.toMatch(/<BackButton[^>]*paddingVertical/s);
     expect(src).not.toMatch(/<MusicButton[^>]*paddingVertical/s);
@@ -58,13 +58,13 @@ describe('trophies: шапка на общих компонентах + счёт
     expect((src.match(/field: '/g) || []).length).toBe(14);
   });
 
-  it('кнопка «Получить» — роль/лейбл/state (ревью 2026-11-17 P2-4)', () => {
+  it('кнопка «Получить» - роль/лейбл/state (ревью 2026-11-17 P2-4)', () => {
     expect(src).toMatch(/accessibilityRole="button"\s*\n\s*accessibilityLabel=\{\s*giftBusy\s*\? 'Получаю подарок'\s*: subscriptionActive\s*\? 'Получить подарок'\s*: 'Получить подарок, посмотри видео'\s*\}/);
     expect(src).toMatch(/accessibilityState=\{\{ disabled: giftBusy \}\}/);
     expect(src).toMatch(/aria-disabled=\{giftBusy/);
   });
 
-  it('кнопка «Сбросить звёзды» — роль/лейбл + hitSlop тап-зоны (P2-5/P2-6)', () => {
+  it('кнопка «Сбросить звёзды» - роль/лейбл + hitSlop тап-зоны (P2-5/P2-6)', () => {
     expect(src).toMatch(/accessibilityRole="button"\s*\n\s*accessibilityLabel="Сбросить звёзды"/);
     expect(src).toMatch(/hitSlop=\{\{ top: 8, bottom: 8 \}\}/);
   });
@@ -73,7 +73,7 @@ describe('trophies: шапка на общих компонентах + счёт
     expect(src).toMatch(/playActionSound\(isUnlocked \? 'dostizhenieotkryto' : 'dostizheniezakryto'\)/);
     expect(src).toMatch(/stopActionSound\(\)/);
     expect(src).toMatch(/Speech\.stop\(\)/);
-    // TTS-озвучки на экране нет — Speech только останавливается
+    // TTS-озвучки на экране нет - Speech только останавливается
     expect(src).not.toMatch(/Speech\.speak\(/);
   });
 });

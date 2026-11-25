@@ -4,17 +4,17 @@ const path = jest.requireActual<{ join: (...parts: string[]) => string }>('path'
 declare const __dirname: string;
 
 /**
- * Волна «Шарики» (bubbles) A–E, 2026-11-16 — стражи шапки и поля:
+ * Волна «Шарики» (bubbles) A–E, 2026-11-16 - стражи шапки и поля:
  *
- * A — режим «А→Я» (A-Z) удалён полностью (сегмент, порядок букв,
+ * A - режим «А→Я» (A-Z) удалён полностью (сегмент, порядок букв,
  *     alphabetIndexRef, экспорт ALPHABET_ORDER);
- * B — фильтры «Все»/«Гласные» удалены (state mode, switchMode, BubbleMode,
+ * B - фильтры «Все»/«Гласные» удалены (state mode, switchMode, BubbleMode,
  *     ветка VOWELS в bubblePhysics);
- * C — кнопка «Малыши» в шапке справа от целевой буквы: переключатель
- *     облегчённого режима (правка владельца 2026-11-17 — индикатор снова
+ * C - кнопка «Малыши» в шапке справа от целевой буквы: переключатель
+ *     облегчённого режима (правка владельца 2026-11-17 - индикатор снова
  *     стал кликабельным тогглом);
- * D — воздух в шапке: padTop/padBottom, кнопки «Назад»/«Музыка» не прилепают;
- * E — резерв высоты панели режимов убран из формулы поля.
+ * D - воздух в шапке: padTop/padBottom, кнопки «Назад»/«Музыка» не прилепают;
+ * E - резерв высоты панели режимов убран из формулы поля.
  *
  * Ключи прогресса (@alphabet_en_bubbles_collection) не тронуты.
  */
@@ -30,7 +30,7 @@ describe('bubbles: режимы и фильтры удалены (страж A +
     expect(src).not.toMatch(/label: 'Все'/);
     expect(src).not.toMatch(/label: 'Гласные'/);
     expect(src).not.toMatch(/label: 'А→Я'/);
-    // панель режимов (ряд кнопок внизу экрана) удалена — осталась кнопка в шапке
+    // панель режимов (ряд кнопок внизу экрана) удалена - осталась кнопка в шапке
     expect(src).not.toMatch(/styles\.modeBar/);
     expect(src).not.toMatch(/styles\.modeButton/);
   });
@@ -46,7 +46,7 @@ describe('bubbles: режимы и фильтры удалены (страж A +
     expect(physics).not.toMatch(/VOWELS/);
   });
 
-  it('набор букв — полный алфавит (33 буквы) для задания и обманщиков', () => {
+  it('набор букв - полный алфавит (33 буквы) для задания и обманщиков', () => {
     expect(physics).toMatch(/import \{ ALPHABET \} from '\.\.\/data\/alphabet'/);
     expect(physics).not.toMatch(/mode === 'vowels'/);
   });
@@ -77,14 +77,14 @@ describe('bubbles: кнопка «Малыши» в шапке (страж C, п
     expect(badge).toBeGreaterThan(letter);
   });
 
-  it('портрет: ряд задания — отдельная строка под шапкой (в потоке, не абсолютно), на ландшафте — в шапке', () => {
+  it('портрет: ряд задания - отдельная строка под шапкой (в потоке, не абсолютно), на ландшафте - в шапке', () => {
     expect(src).toMatch(/const portraitPhone = r\.isMobilePhone && r\.height > r\.width/);
     expect(src).toMatch(/\{!portraitPhone && taskRowNode\}/);
     expect(src).toMatch(/\{portraitPhone && taskRowNode\}/);
     expect(src).toMatch(/headerTaskFlow: \{\s*position: 'relative'/);
   });
 
-  it('облегчённый режим только при клике (по умолчанию — полный объём игры)', () => {
+  it('облегчённый режим только при клике (по умолчанию - полный объём игры)', () => {
     expect(src).toMatch(/const \[toddler, setToddler\] = useState\(false\)/);
     expect(src).toMatch(/const TODDLER_KEY = '@alphabet_en_bubbles_toddler'/);
     expect(src).toMatch(/saveJson\(TODDLER_KEY, next\)/);
@@ -97,7 +97,7 @@ describe('bubbles: кнопка «Малыши» в шапке (страж C, п
     expect(src).toMatch(/const count = cfg\.toddler \? cfg\.baseCount : cfg\.baseCount \+ \(levelRef\.current - 1\) \* 2/);
   });
 
-  it('стиль состояний — тёплые токены и SIZES (вкл) / стеклянная (выкл)', () => {
+  it('стиль состояний - тёплые токены и SIZES (вкл) / стеклянная (выкл)', () => {
     expect(src).toMatch(/modeBadgeActive: \{[\s\S]*?backgroundColor: APP_THEME\.accentYellow/);
     expect(src).toMatch(/modeBadgeActive: \{[\s\S]*?borderColor: APP_THEME\.accentGold/);
     expect(src).toMatch(/modeBadgeIdle: \{[\s\S]*?backgroundColor: APP_THEME\.glassLight/);
@@ -135,7 +135,7 @@ describe('bubbles: воздух в шапке и высота поля (стра
   it('резерв панели режимов убран из формулы высоты поля', () => {
     expect(src).not.toMatch(/modeBarH/);
     expect(src).toMatch(/const fieldH = measuredFieldH \|\| Math\.max\(160, r\.height - topBarH - taskRowH - bannerHeight\)/);
-    // поле — flex:1 и без потолка высоты
+    // поле - flex:1 и без потолка высоты
     expect(src).toMatch(/field: \{ flex: 1, overflow: 'hidden' \}/);
     expect(src).not.toMatch(/field[\s\S]{0,60}maxHeight/);
   });

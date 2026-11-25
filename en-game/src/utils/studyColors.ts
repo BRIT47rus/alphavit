@@ -38,11 +38,11 @@ export function hexToRgba(hex: string, alpha: number): string {
 
 /**
  * Палитра букв. Три карты под три роли цвета (замеры WCAG по всем 33 буквам):
- *  - `LETTER_COLORS` — подложка (пастель). Текст на ней — `APP_THEME.textOnAccent`
+ *  - `LETTER_COLORS` - подложка (пастель). Текст на ней - `APP_THEME.textOnAccent`
  *    (3.9–9.5:1); белый не проходит ни на одной букве (1.7–4.2:1).
- *  - `DARK_LETTER_COLORS` — затемнение 28 %: подложка «изученной» буквы, на ней
+ *  - `DARK_LETTER_COLORS` - затемнение 28 %: подложка «изученной» буквы, на ней
  *    белый текст (3.3–7.1:1).
- *  - `DEEP_LETTER_COLORS` — затемнение 50 %: сама буква как текст на белом или
+ *  - `DEEP_LETTER_COLORS` - затемнение 50 %: сама буква как текст на белом или
  *    светлом фоне (6.1–10.9:1 на белом, ≥4.0:1 на верхнем градиенте #A8D8FF).
  */
 export const LETTER_COLORS: Record<string, string> = {};

@@ -27,10 +27,10 @@ export default function KidAlertHost() {
   const r = useResponsive();
   const isPhone = isPhoneRole(r.width, r.height, r.isTablet);
 
-  // Ребёнок не читает — заголовок и текст озвучиваются при открытии.
-  // С voiceKeys — записи из assets/audio/actions/ (склейка playVoiceSequence):
+  // Ребёнок не читает - заголовок и текст озвучиваются при открытии.
+  // С voiceKeys - записи из assets/audio/actions/ (склейка playVoiceSequence):
   // шаги играют по очереди, числа/названия в тексте остаются визуальными.
-  // Нет записи у ключа — тишина + DEV-варн (политика snake/memory).
+  // Нет записи у ключа - тишина + DEV-варн (политика snake/memory).
   useEffect(() => {
     if (!request) return;
     Speech.stop();
@@ -62,7 +62,7 @@ export default function KidAlertHost() {
       animationType={reduceMotion ? 'none' : 'fade'}
       onRequestClose={dismissKidAlert}
     >
-      {/* Телефонная роль: диалог full-screen — карточка 440×~200+ на высоте
+      {/* Телефонная роль: диалог full-screen - карточка 440×~200+ на высоте
           окна 320 с центрированием не наезжала, но длинные тексты («Мало
           звёзд…»)+кнопки рисковали краем; та же логика, что PremiumLockModal */}
       <View style={[styles.backdrop, isPhone && styles.backdropPhone]}>
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
     padding: 24,
     backgroundColor: APP_THEME.overlayDeep,
   },
-  // Телефон: фон без паддингов (диалог на весь экран — R3/R10: непрозрачный
+  // Телефон: фон без паддингов (диалог на весь экран - R3/R10: непрозрачный
   // тёмный фон перекрывает музыку/шапку экрана под ним)
   backdropPhone: {
     padding: 0,
@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 12,
   },
-  // Телефон: узкие экраны — кнопки могут не делить ряд (132×2 + 12 на 240 px)
+  // Телефон: узкие экраны - кнопки могут не делить ряд (132×2 + 12 на 240 px)
   actionsPhone: {
     flexWrap: 'wrap',
   },

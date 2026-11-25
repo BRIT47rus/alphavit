@@ -2,9 +2,9 @@
 // Перенос из src/app/index.tsx: чисто пропсовый компонент + свои стили
 // (styles.button/buttonEmoji/buttonText/lockBadge/recordBadge ушли вместе с ним).
 // Locked-карточка (2026-11-18): вместо «замка» (🔒-бейдж + серое затенение
-// + приглушение 0.65/0.5) — иконка видео по центру на белой круглой подложке
+// + приглушение 0.65/0.5) - иконка видео по центру на белой круглой подложке
 // с лёгким пульсом и тёплое затенение APP_THEME.lockedCardWarm: ощущение
-// «посмотри видео — откроется», а не «закрыто». onPress/модалка не менялись.
+// «посмотри видео - откроется», а не «закрыто». onPress/модалка не менялись.
 import React, { useCallback, useEffect } from 'react';
 import Reanimated, {
   useSharedValue,
@@ -56,7 +56,7 @@ export function GameButton({
   reduceMotion: boolean;
   /** Idle-«дыхание» меню: кнопка дышит волной, когда ребёнок не трогает экран. */
   idleActive: boolean;
-  /** Задержка перед своим «дыханием» — порядковый номер в волне (шаг 200 мс). */
+  /** Задержка перед своим «дыханием» - порядковый номер в волне (шаг 200 мс). */
   idleDelayMs: number;
   /** Параметры «дыхания» (унифицированный хук useIdleBreathScale). */
   idleCycleMs: number;
@@ -70,7 +70,7 @@ export function GameButton({
 
   // ─── Пульс иконки видео на locked-карточке (2026-11-18) ──
   // Намёк «нажми»: scale 1↔1.04, цикл 1200 мс, с возвратом (boomerang).
-  // reduceMotion — статичная иконка (без пульса); isLocked=false — тоже.
+  // reduceMotion - статичная иконка (без пульса); isLocked=false - тоже.
   const videoPulse = useSharedValue(1);
   useEffect(() => {
     if (!isLocked || reduceMotion) {
@@ -93,14 +93,14 @@ export function GameButton({
 
   // Размеры иконки видео: 0.30 от меньшей стороны карточки (диапазон 0.28–0.34
   // задачи); на мелких карточках (плитки горизонтальной ленты 112×56, малые
-  // экраны — аналог isSmall) — 0.24. Подложка — 1.6 × иконки.
+  // экраны - аналог isSmall) - 0.24. Подложка - 1.6 × иконки.
   const videoMinSide = Math.min(width, height);
   const videoIconSize = Math.round(videoMinSide * (videoMinSide < 100 ? 0.24 : 0.3));
   const videoBadgeSize = Math.round(videoIconSize * 1.6);
 
   // ─── Idle-«дыхание» (сигнал нажимаемости) ────────────
   // Отдельный RN-Animated-слой СНАРУЖИ пружинного нажатия (Reanimated);
-  // выносы скорости/амплитуды — унифицированный хук useIdleBreathScale.
+  // выносы скорости/амплитуды - унифицированный хук useIdleBreathScale.
   const idleScale = useIdleBreathScale({
     active: idleActive,
     delayMs: idleDelayMs,
@@ -110,14 +110,14 @@ export function GameButton({
   });
   // Покачивание заблокированной кнопки при тапе (1.5): «замок не работает».
   // Отдельный scale в том же transform-массиве (применяются последовательно,
-  // множатся) — не спорит ни с пружиной нажатия, ни с idle-«дыханием».
+  // множатся) - не спорит ни с пружиной нажатия, ни с idle-«дыханием».
   const shakeScale = React.useRef(new Animated.Value(1)).current;
 
   const handlePressIn = useCallback(() => {
     if (!reduceMotion) {
       scale.value = withSpring(0.94, { damping: 14, stiffness: 350 });
     }
-    // Вибрацию (Light) поднимает сам playSfx — отдельный вызов не нужен
+    // Вибрацию (Light) поднимает сам playSfx - отдельный вызов не нужен
     playSfx('click');
   }, [reduceMotion, scale]);
 
@@ -127,11 +127,11 @@ export function GameButton({
     }
   }, [reduceMotion, scale]);
 
-  // Заблокированная игра: покачивание при тапе (scale 1↔1.1, два цикла) —
+  // Заблокированная игра: покачивание при тапе (scale 1↔1.1, два цикла) -
   // мгновенная видимая реакция «кнопка есть, но не откроется».
   // Голос «эта игра закрыта» не добавлен умышленно: модалка, которая
   // открывается сразу после тапа, говорит полную запись premiumzakryta*
-  // («X закрыта. Открой за звёзды…») — два голоса в один канал перебивали
+  // («X закрыта. Открой за звёзды…») - два голоса в один канал перебивали
   // бы друг друга (решение зафиксировано в отчёте menu-ux-signals).
   const handleLockedShake = useCallback(() => {
     if (isLocked && !reduceMotion) {
@@ -156,7 +156,7 @@ export function GameButton({
           style={[
             styles.button,
             {
-              // Логотип заливает кнопку целиком — цветную подложку не показываем
+              // Логотип заливает кнопку целиком - цветную подложку не показываем
               backgroundColor: game.logo ? undefined : game.color,
               width,
               height,
@@ -168,7 +168,7 @@ export function GameButton({
           onPressOut={handlePressOut}
           activeOpacity={0.8}
           accessibilityRole="button"
-          // Locked-карточка не «закрыта» — она открывает PremiumLockModal
+          // Locked-карточка не «закрыта» - она открывает PremiumLockModal
           // (звёзды или видео): формулировка согласована с кнопкой видео
           // модалки («Посмотреть видео и открыть игру „X“…»).
           accessibilityLabel={
@@ -203,10 +203,10 @@ export function GameButton({
                 transition={reduceMotion ? 0 : 200}
                 priority="high"
               />
-              {/* Locked-карточка (2026-11-18): не «закрыто», а «посмотри видео —
+              {/* Locked-карточка (2026-11-18): не «закрыто», а «посмотри видео -
                   откроется». Лёгкое тёплое затенение (APP_THEME.lockedCardWarm,
                   не серый) + иконка видео по центру на белой круглой подложке
-                  с лёгким пульсом. Декоративный слой — вне a11y-дерева:
+                  с лёгким пульсом. Декоративный слой - вне a11y-дерева:
                   фокус одна карточка с её accessibilityLabel. */}
               {isLocked && (
                 <View
@@ -247,14 +247,14 @@ export function GameButton({
                         accessibilityIgnoresInvertColors
                       />
                     ) : (
-                      /* Фолбэк: иконки нет — эмодзи 🎬 (UI_ICONS.ad всегда доступен,
+                      /* Фолбэк: иконки нет - эмодзи 🎬 (UI_ICONS.ad всегда доступен,
                          ветка страховочная) */
                       <Text style={{ fontSize: videoIconSize }}>🎬</Text>
                     )}
                   </Reanimated.View>
                 </View>
               )}
-              {/* Скрим под подписью: затемнение к низу — текст читается на любой картинке */}
+              {/* Скрим под подписью: затемнение к низу - текст читается на любой картинке */}
               <LinearGradient
                 pointerEvents="none"
                 colors={[APP_THEME.scrimTransparent, APP_THEME.overlayLight]}
@@ -290,10 +290,10 @@ export function GameButton({
             </>
           ) : (
             <>
-              {/* Locked-карточка (2026-11-18): не «закрыто», а «посмотри видео —
+              {/* Locked-карточка (2026-11-18): не «закрыто», а «посмотри видео -
                   откроется». Лёгкое тёплое затенение (APP_THEME.lockedCardWarm,
                   не серый) + иконка видео по центру на белой круглой подложке
-                  с лёгким пульсом. Декоративный слой — вне a11y-дерева:
+                  с лёгким пульсом. Декоративный слой - вне a11y-дерева:
                   фокус одна карточка с её accessibilityLabel. */}
               {isLocked && (
                 <View
@@ -334,7 +334,7 @@ export function GameButton({
                         accessibilityIgnoresInvertColors
                       />
                     ) : (
-                      /* Фолбэк: иконки нет — эмодзи 🎬 (UI_ICONS.ad всегда доступен,
+                      /* Фолбэк: иконки нет - эмодзи 🎬 (UI_ICONS.ad всегда доступен,
                          ветка страховочная) */
                       <Text style={{ fontSize: videoIconSize }}>🎬</Text>
                     )}
@@ -353,7 +353,7 @@ export function GameButton({
               >
                 {game.emoji}
               </Text>
-              {/* Подпись слева внизу — та же раскладка, что у кнопок с логотипом */}
+              {/* Подпись слева внизу - та же раскладка, что у кнопок с логотипом */}
               <Text
                 style={[
                   styles.buttonText,
@@ -371,7 +371,7 @@ export function GameButton({
             </>
           )}
 
-          {/* Бейдж рекорда — только для открытых игр (замка больше нет:
+          {/* Бейдж рекорда - только для открытых игр (замка больше нет:
               locked-карточку размечает иконка видео по центру, 2026-11-18) */}
           {!isLocked && bestScore > 0 ? (
             <View style={styles.recordBadge}>
@@ -400,8 +400,8 @@ const styles = StyleSheet.create({
     textAlign: 'left',
   },
   // Круглая подложка иконки видео (locked-карточки, 2026-11-18): белая
-  // (surface, opacity 0.85), radiusRound (круг), shadowMd — иконка читается
-  // на любом логотипе. Размеры (width/height) и пульс — инлайн/Reanimated.
+  // (surface, opacity 0.85), radiusRound (круг), shadowMd - иконка читается
+  // на любом логотипе. Размеры (width/height) и пульс - инлайн/Reanimated.
   videoBadge: {
     justifyContent: 'center',
     alignItems: 'center',

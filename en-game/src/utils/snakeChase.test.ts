@@ -9,7 +9,7 @@ import {
 
 const B = { w: 400, h: 300 };
 
-describe('snakeChase — движение помощников в пикселях (волна v4, B)', () => {
+describe('snakeChase - движение помощников в пикселях (волна v4, B)', () => {
   it('stepToward: шаг фиксированной длины под диагональю (не только по осям)', () => {
     const p = stepToward({ x: 100, y: 100 }, { x: 200, y: 200 }, 10, B);
     expect(Math.hypot(p.x - 100, p.y - 100)).toBeCloseTo(10, 6);
@@ -17,14 +17,14 @@ describe('snakeChase — движение помощников в пикселя
     expect(p.y).toBeGreaterThan(100);
   });
 
-  it('stepToward: любое направление — 360°, а не 4 стороны', () => {
+  it('stepToward: любое направление - 360°, а не 4 стороны', () => {
     const angles = [0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
       const rad = (deg * Math.PI) / 180;
       const target = { x: 200 + Math.cos(rad) * 50, y: 150 + Math.sin(rad) * 50 };
       const p = stepToward({ x: 200, y: 150 }, target, 5, B);
       return Math.atan2(p.y - 150, p.x - 200);
     });
-    // 8 разных направлений — не сводятся к осям
+    // 8 разных направлений - не сводятся к осям
     const off = angles.filter((a) => Math.abs(Math.sin(2 * a)) > 0.3);
     expect(off.length).toBeGreaterThan(0);
   });
@@ -56,7 +56,7 @@ describe('snakeChase — движение помощников в пикселя
     expect(distancePx({ x: 395, y: 0 }, { x: 5, y: 0 }, B)).toBeCloseTo(10, 6);
   });
 
-  it('segmentBlocked: отрезок через занятую клетку — блок, мимо — нет', () => {
+  it('segmentBlocked: отрезок через занятую клетку - блок, мимо - нет', () => {
     const blocked = new Set(['2,2']);
     expect(segmentBlocked({ x: 10, y: 70 }, { x: 110, y: 70 }, 30, blocked)).toBe(true);
     expect(segmentBlocked({ x: 10, y: 10 }, { x: 40, y: 10 }, 30, blocked)).toBe(false);

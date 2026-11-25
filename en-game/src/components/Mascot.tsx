@@ -1,19 +1,19 @@
 /**
- * Mascot — рыжий котёнок-маскот, который живёт в углу экрана и реагирует на действия.
- * На нативных платформах — Rive (RiveMascot, mascot.riv); на вебе и при ошибке загрузки — эмодзи.
+ * Mascot - рыжий котёнок-маскот, который живёт в углу экрана и реагирует на действия.
+ * На нативных платформах - Rive (RiveMascot, mascot.riv); на вебе и при ошибке загрузки - эмодзи.
  *
  * Позы:
- *   idle     — 🐱  просто смотрит
- *   happy    — 😸  радуется (правильный ответ)
- *   sad      — 😿  грустит (ошибка)
- *   hint     — 🙀  удивлён (подсказка)
- *   win      — 😻  в восторге (серия 5+)
- *   thinking — 🤔  задумался (ребёнок долго бездействует)
+ *   idle     - 🐱  просто смотрит
+ *   happy    - 😸  радуется (правильный ответ)
+ *   sad      - 😿  грустит (ошибка)
+ *   hint     - 🙀  удивлён (подсказка)
+ *   win      - 😻  в восторге (серия 5+)
+ *   thinking - 🤔  задумался (ребёнок долго бездействует)
  *
  * Анимации через Reanimated:
  *   - пружинка scale при смене позы (1 → 1.15 → 1)
  *   - покачивание вверх-вниз в idle (через withRepeat)
- * При reduceMotion — статичный, без анимации.
+ * При reduceMotion - статичный, без анимации.
  */
 import React, { useEffect, useState } from 'react';
 import { Platform, StyleSheet, Text } from 'react-native';
@@ -46,7 +46,7 @@ type Props = {
   style?: object;
 };
 
-// Rive — только вне веба: react-native-nitro-modules на вебе не работает.
+// Rive - только вне веба: react-native-nitro-modules на вебе не работает.
 const RiveMascot: typeof import('./RiveMascot').default | null =
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- на вебе модуль не грузится вовсе
   Platform.OS === 'web' ? null : require('./RiveMascot').default;
@@ -57,7 +57,7 @@ function MascotEmoji({ pose, size, reduceMotion, style }: Props) {
   // Покачивание вверх-вниз в idle (через withRepeat)
   const idleY = useSharedValue(0);
 
-  // При смене позы — пружинка
+  // При смене позы - пружинка
   useEffect(() => {
     if (reduceMotion) {
       poseScale.value = 1;
@@ -69,7 +69,7 @@ function MascotEmoji({ pose, size, reduceMotion, style }: Props) {
     );
   }, [pose, reduceMotion, poseScale]);
 
-  // Покачивание в idle — бесконечный цикл вверх-вниз
+  // Покачивание в idle - бесконечный цикл вверх-вниз
   useEffect(() => {
     if (reduceMotion || pose !== 'idle') {
       cancelAnimation(idleY);
@@ -79,7 +79,7 @@ function MascotEmoji({ pose, size, reduceMotion, style }: Props) {
     idleY.value = withRepeat(
       withTiming(-size * 0.08, { duration: 900 }),
       -1, // бесконечно
-      true, // yoyo — туда-обратно
+      true, // yoyo - туда-обратно
     );
   }, [pose, reduceMotion, idleY, size]);
 

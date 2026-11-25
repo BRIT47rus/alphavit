@@ -7,7 +7,7 @@ const DAILY_AD_UNLOCK_KEY = '@alphabet_en_daily_ad_unlock';
 // ─── Список премиум-игр ─────────────────────────────────
 // Эти игры недоступны без открытия за звёзды или за рекламу.
 // EN-версия (2026-11-23): слоговые build-word/zaitsev-cubes удалены вместе
-// с играми; список — match3, memory, missing-letter, trace-letter, spot-it.
+// с играми; список - match3, memory, missing-letter, trace-letter, spot-it.
 export const PREMIUM_GAMES: string[] = [
   'match3',
   'memory',
@@ -18,10 +18,10 @@ export const PREMIUM_GAMES: string[] = [
 
 // ─── Настройки цен ──────────────────────────────────────
 export const STAR_UNLOCK_COST = 30; // Звёзд за одну игру
-// 2026-11-18: срок за звёзды уравнен с видео — 1 день (было 3, решение
+// 2026-11-18: срок за звёзды уравнен с видео - 1 день (было 3, решение
 // владельца). Единственный источник срока: тексты PremiumLockModal и формула
 // expiresAt ниже читают эту константу. Старые разблокировки на 3 дня не
-// сбрасываются — доживают до истечения (unlockGameWithStars продлевает от
+// сбрасываются - доживают до истечения (unlockGameWithStars продлевает от
 // текущей даты окончания, поэтому смешанных TTL-конфликтов нет).
 export const STAR_UNLOCK_DAYS = 1; // На сколько дней за звёзды
 export const AD_UNLOCK_DAYS = 1; // На сколько дней за рекламу
@@ -32,7 +32,7 @@ type UnlocksMap = {
 };
 
 type DailyAdUnlock = {
-  lastDate: string; // YYYY-MM-DD — когда последний раз использовали
+  lastDate: string; // YYYY-MM-DD - когда последний раз использовали
   gameId: string; // какую игру открыли
 };
 
@@ -75,7 +75,7 @@ export async function isGameUnlocked(gameId: string): Promise<boolean> {
 // ─── Открытие за звёзды ─────────────────────────────────
 /**
  * Открывает игру за звёзды.
- * Если игра уже открыта — продлевает срок от текущей даты окончания.
+ * Если игра уже открыта - продлевает срок от текущей даты окончания.
  */
 export async function unlockGameWithStars(
   gameId: string,

@@ -2,7 +2,7 @@ import { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 /**
  * Волна v4 (B): центрирование спрайта-помощника по пиксельным SharedValue.
- * Спрайт — абсолютный блок size×size в углу холста; сдвиг по transform, без
+ * Спрайт - абсолютный блок size×size в углу холста; сдвиг по transform, без
  * перерасчёта left/top на каждом кадре (движение только через transform).
  */
 export function useCenteredStyle(

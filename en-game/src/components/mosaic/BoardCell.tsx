@@ -26,7 +26,7 @@ type BoardCellProps = {
   y: number;
   size: number;
   placed: boolean;
-  /** Тащат кусочек, которому сюда — золотой пульс */
+  /** Тащат кусочек, которому сюда - золотой пульс */
   hinted: boolean;
   reduceMotion: boolean;
 };
@@ -64,9 +64,9 @@ const BoardCell = React.memo(function BoardCell({
     flash.value = withSequence(withTiming(0.7, { duration: 90 }), withTiming(0, { duration: 260 }));
   }, [placed, reduceMotion, fill, flash]);
 
-  // Эффект постановки — золотая рамка вокруг кусочка (доп. слой поверх):
-  // появляется и гаснет; с движением — ещё и слегка «дышит» наружу.
-  // reduceMotion — рамка без spring/scale, статичное затухание 200 мс
+  // Эффект постановки - золотая рамка вокруг кусочка (доп. слой поверх):
+  // появляется и гаснет; с движением - ещё и слегка «дышит» наружу.
+  // reduceMotion - рамка без spring/scale, статичное затухание 200 мс
   useEffect(() => {
     if (!placed) {
       ring.value = 0;
@@ -88,7 +88,7 @@ const BoardCell = React.memo(function BoardCell({
     ring.value = withTiming(0, { duration: 320 });
   }, [placed, reduceMotion, ring, ringScale]);
 
-  // Пульс правильной ячейки, пока её кусочек тащат (reduceMotion — без пульса,
+  // Пульс правильной ячейки, пока её кусочек тащат (reduceMotion - без пульса,
   // золотой контур остаётся статичным: CellShape со stroke = accentGold)
   useEffect(() => {
     if (!hinted || reduceMotion) {
@@ -167,7 +167,7 @@ const BoardCell = React.memo(function BoardCell({
         </Reanimated.View>
       )}
       {/* Эффект постановки: золотая рамка-«защёлка» + мини-взрыв искр.
-          Доп. слои поверх; reduceMotion — рамка статично, искр нет */}
+          Доп. слои поверх; reduceMotion - рамка статично, искр нет */}
       {placed && (
         <Reanimated.View pointerEvents="none" style={[StyleSheet.absoluteFill, ringStyle]}>
           <CellShape
@@ -189,7 +189,7 @@ export default BoardCell;
 
 const styles = StyleSheet.create({
   // Контейнер ячейки: на cellSize + пазловые выступы с двух сторон.
-  // Без рамки/фона/overflow — форму рисует SVG (CellShape / PieceFace)
+  // Без рамки/фона/overflow - форму рисует SVG (CellShape / PieceFace)
   cellBox: {
     position: 'absolute',
   },

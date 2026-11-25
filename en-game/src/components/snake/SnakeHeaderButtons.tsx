@@ -5,15 +5,15 @@ import { useReduceMotion } from '../../utils/motion';
 import { useResponsive } from '../../utils/responsive';
 import { SNAKE_STYLES as styles } from './snakeStyles';
 
-/** Пружинка нажатия — как у кнопок «Азбуки» (волна 2026-11-16). */
+/** Пружинка нажатия - как у кнопок «Азбуки» (волна 2026-11-16). */
 const PRESS_SPRING = { damping: 14, stiffness: 320 };
 
 /**
  * Кнопки шапки змейки: «Заново» и «Пропустить».
- * Волна v2 (2026-11-16): только иконки 44×44 — подписи переехали в
- * accessibilityLabel. Пружинка нажатия (Reanimated), disabled — opacity 0.5.
+ * Волна v2 (2026-11-16): только иконки 44×44 - подписи переехали в
+ * accessibilityLabel. Пружинка нажатия (Reanimated), disabled - opacity 0.5.
  * Фокус с клавиатуры на web подсвечивает глобальное правило `:focus-visible`
- * из `+html.tsx` (обводка accentBlue) — отдельный стиль фокуса не нужен.
+ * из `+html.tsx` (обводка accentBlue) - отдельный стиль фокуса не нужен.
  */
 export default function SnakeHeaderButtons({
   onShuffle,

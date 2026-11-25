@@ -6,8 +6,8 @@ declare const __dirname: string;
 /**
  * Волна portrait-layout 3B.1 (2026-11-17): study на портрете телефона.
  * A. Шапка в 2 строки: «Назад / Стих / Повторить / Музыка 44» + фильтр.
- * B. Карточка сверху, сетка букв по всей ширине; пагинатор — условный рендер.
- * Ландшафт/десктоп — прежняя разметка (гейт portraitPhone).
+ * B. Карточка сверху, сетка букв по всей ширине; пагинатор - условный рендер.
+ * Ландшафт/десктоп - прежняя разметка (гейт portraitPhone).
  */
 const study = fs.readFileSync(path.join(__dirname, '../../app/study.tsx'), 'utf8');
 const hook = fs.readFileSync(path.join(__dirname, '../../hooks/useStudyGrid.ts'), 'utf8');
@@ -21,18 +21,18 @@ describe('study: шапка портрета (3B.1)', () => {
     expect(hook).toMatch(/portraitPhone\s*\n?\s*\? r\.s\(6\) \+ MIN_TAP \+ r\.s\(4\) \+ filterBarH \+ r\.s\(6\)/);
   });
 
-  it('MusicButton на портрете — size={44} (стража-литерала у study нет)', () => {
+  it('MusicButton на портрете - size={44} (стража-литерала у study нет)', () => {
     expect(study).toMatch(/<MusicButton size=\{44\} \/>/);
   });
 
-  it('«Стих» и «Повторить» на портрете — icon-only (iconOnly, a11y-подписи сохранены)', () => {
+  it('«Стих» и «Повторить» на портрете - icon-only (iconOnly, a11y-подписи сохранены)', () => {
     const block = study.slice(study.indexOf('portraitPhone ? ('), study.indexOf(') : ('));
     expect((block.match(/iconOnly/g) || []).length).toBeGreaterThanOrEqual(2);
     expect(block).toMatch(/accessibilityLabel="Стих"/);
     expect(block).toMatch(/accessibilityLabel="Повторить слово"/);
   });
 
-  it('старая одностроковая шапка — ветка !portrait (ландшафт/десктоп не тронуты)', () => {
+  it('старая одностроковая шапка - ветка !portrait (ландшафт/десктоп не тронуты)', () => {
     expect(study).toMatch(/\) : \(\s*\n\s*<View\s*\n\s*style=\{\[\s*\n?\s*styles\.topBar/);
   });
 });
@@ -42,17 +42,17 @@ describe('study: раскладка портрета (3B.1)', () => {
     expect(hook).toMatch(/Math\.min\(\s*r\.s\(200\),\s*Math\.max\(r\.s\(140\)/);
   });
 
-  it('карточка на портрете — полная ширина, колонка контента', () => {
+  it('карточка на портрете - полная ширина, колонка контента', () => {
     expect(study).toMatch(/portraitPhone\s*\n?\s*\? \{ width: '100%', height: portraitCardH/);
     expect(study).toMatch(/portraitPhone && \{ flexDirection: 'column' \}/);
   });
 
-  it('все буквы без пагинатора — только если клетка ≥ MIN_TAP (44)', () => {
+  it('все буквы без пагинатора - только если клетка ≥ MIN_TAP (44)', () => {
     expect(hook).toMatch(/import \{ MIN_TAP \} from '\.\.\/utils\/studyHelpers'/);
     expect(hook).toMatch(/const pageAll = portraitPhone && fitAllSize >= MIN_TAP/);
   });
 
-  it('пагинатор — условный рендер, не display:none', () => {
+  it('пагинатор - условный рендер, не display:none', () => {
     expect(study).toMatch(/\{paginateGrid && !pageAll && \(/);
     expect(study).not.toMatch(/display: ?['"]none['"]/);
   });
@@ -61,19 +61,19 @@ describe('study: раскладка портрета (3B.1)', () => {
     expect(study).toMatch(/shownAlphabet\.map\(/);
   });
 
-  it('страница на портрете — по клеткам 44 (cols × rows), не константа 10', () => {
+  it('страница на портрете - по клеткам 44 (cols × rows), не константа 10', () => {
     expect(hook).toMatch(/const portraitPageSize =/);
     expect(hook).toMatch(/const pageSize = portraitPhone \? portraitPageSize : GRID_PAGE_SIZE/);
     expect(hook).toMatch(/const cellW = \(areaW - \(portraitPhone \? perRow - 1 : perRow\) \* gap\) \/ perRow/);
   });
 
-  it('ячейка на портрете — не меньше 44 (потолок 56)', () => {
+  it('ячейка на портрете - не меньше 44 (потолок 56)', () => {
     expect(hook).toMatch(/const maxCellSize = portraitPhone \? 56 :/);
   });
 });
 
 describe('study: не откатили (3B.1)', () => {
-  it('подсказка 👇, модалка стиха и ⭐-бейдж — на месте', () => {
+  it('подсказка 👇, модалка стиха и ⭐-бейдж - на месте', () => {
     expect(study).toMatch(/FirstUseHint|useLetterHint/);
     expect(study).toMatch(/Стих/);
     expect(study).toMatch(/studied\.has\(letter\)/);

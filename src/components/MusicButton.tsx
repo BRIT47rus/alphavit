@@ -18,26 +18,26 @@ type Props = {
 const MIN_TAP = 44;
 
 /**
- * Кнопка «Музыка вкл/выкл» — правый край шапки каждого экрана.
+ * Кнопка «Музыка вкл/выкл» - правый край шапки каждого экрана.
  *
- * Это ОТДЕЛЬНАЯ настройка, не «Включить озвучку» (то — SFX и голос,
+ * Это ОТДЕЛЬНАЯ настройка, не «Включить озвучку» (то - SFX и голос,
  * тумблер в родительской зоне). Состояние синхронно с тумблером через
  * MusicContext и переживает перезапуск (AsyncStorage).
  *
  * Выключенное состояние читается ребёнком без текста: отдельная картинка
  * ui-music-off (или эмодзи 🔇 если файла нет) и полупрозрачность, без
- * анимаций (просто swap — «Уменьшить движение» учитывать не надо).
+ * анимаций (просто swap - «Уменьшить движение» учитывать не надо).
  */
 export default function MusicButton({ size: sizeProp }: Props) {
   const { enabled, setEnabled } = useMusic();
   const r = useResponsive();
   const reduceMotion = useReduceMotion();
   const size = sizeProp ?? r.s(r.isSmall ? 44 : 48);
-  // Визуал меньше 44 — тап-зону добираем hitSlop, чтобы не уменьшать касание
+  // Визуал меньше 44 - тап-зону добираем hitSlop, чтобы не уменьшать касание
   const slop = Math.max(0, Math.ceil((MIN_TAP - size) / 2));
 
-  // Волна 2 (study): «дыхание» кнопки, пока музыка играет (enabled) —
-  // scale 1 ↔ 1.05, 1.2 с. «Уменьшить движение» — статичная ветка.
+  // Волна 2 (study): «дыхание» кнопки, пока музыка играет (enabled) -
+  // scale 1 ↔ 1.05, 1.2 с. «Уменьшить движение» - статичная ветка.
   const breathe = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     if (!enabled || reduceMotion) {
@@ -87,8 +87,8 @@ export default function MusicButton({ size: sizeProp }: Props) {
           },
         ]}
       >
-        {/* Иконка — картинка из uiIcons (волна 3A): своя на вкл/выкл; файла
-            нет — эмодзи-фолбэк. С 2026-11-06 файлы — прозрачные webp
+        {/* Иконка - картинка из uiIcons (волна 3A): своя на вкл/выкл; файла
+            нет - эмодзи-фолбэк. С 2026-11-06 файлы - прозрачные webp
             (перегенерация владельца), поэтому без круглой маски: contain
             и 0.7 кнопки. */}
         {enabled && UI_ICONS_AVAILABLE.musicOn ? (
@@ -96,7 +96,7 @@ export default function MusicButton({ size: sizeProp }: Props) {
             source={UI_ICONS.musicOn}
             style={{ width: size * 0.7, height: size * 0.7 }}
             contentFit="contain"
-            // Тумблер — мгновенный swap иконки (по решению волны 3: без анимаций)
+            // Тумблер - мгновенный swap иконки (по решению волны 3: без анимаций)
             transition={0}
             priority="high"
           />

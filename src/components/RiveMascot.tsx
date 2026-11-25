@@ -1,9 +1,9 @@
 /**
- * RiveMascot — маскот из mascot.riv (Rive, data binding).
+ * RiveMascot - маскот из mascot.riv (Rive, data binding).
  * Нативный путь. Импортируется в Mascot.tsx только вне веба: react-native-nitro-modules
  * на вебе не работает, поэтому веб всегда получает эмодзи.
  *
- * Состояния: Idle (цикл) и Happy (прыжок, однократно). Переключение — bool isHappy
+ * Состояния: Idle (цикл) и Happy (прыжок, однократно). Переключение - bool isHappy
  * у view model: true → Happy, сброс в false через HAPPY_HOLD_MS (без сброса повторный happy не сработает).
  */
 import React, { useEffect, useRef } from 'react';

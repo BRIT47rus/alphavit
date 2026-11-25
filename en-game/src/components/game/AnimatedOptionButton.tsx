@@ -22,7 +22,7 @@ const OPTION_COLOR_WRONG = APP_THEME.accentRed;
 const OPTION_COLOR_RIGHT = APP_THEME.accentGreen;
 
 /* ─── Взрыв искр: 6 эмодзи разлетаются от центра кнопки (задача 5) ───
-   Монтируется только при верном ответе — старт анимации на mount. */
+   Монтируется только при верном ответе - старт анимации на mount. */
 const BURST_CHARS = ['✨', '⭐', '🎉'];
 
 function SparkFlake({
@@ -56,7 +56,7 @@ function SparkFlake({
 function SparkBurst({ travel, fontSize }: { travel: number; fontSize: number }) {
   const progress = useSharedValue(0);
   useEffect(() => {
-    // 700 мс, easing.out(quad) — как «полёт» искр в других играх
+    // 700 мс, easing.out(quad) - как «полёт» искр в других играх
     progress.value = withTiming(1, { duration: 700, easing: Easing.out(Easing.quad) });
   }, [progress]);
   return (
@@ -100,25 +100,25 @@ function AnimatedOptionButton({
   index: number;
   isWrong: boolean;
   isRight: boolean;
-  /** P2-3: замок ответа — попадает в aria-disabled (state, не ref). */
+  /** P2-3: замок ответа - попадает в aria-disabled (state, не ref). */
   locked: boolean;
   size: number;
   font: number;
   gap: number;
   onPress: () => void;
-  /** Цвет кнопки по букве (LETTER_COLORS), фолбэк — жёлтый (задача 4) */
+  /** Цвет кнопки по букве (LETTER_COLORS), фолбэк - жёлтый (задача 4) */
   baseColor: string;
-  /** «Уменьшить движение» — без тряски, искр и пульса */
+  /** «Уменьшить движение» - без тряски, искр и пульса */
   reduceMotion: boolean;
-  /** true после 3 ошибок подряд — пульсируем, показывая правильный вариант (задача 9) */
+  /** true после 3 ошибок подряд - пульсируем, показывая правильный вариант (задача 9) */
   hint: boolean;
   /**
-   * P2-8: эпоха подсказки — инкремент на каждой ошибке ≥ 3. В deps эффекта
+   * P2-8: эпоха подсказки - инкремент на каждой ошибке ≥ 3. В deps эффекта
    * пульса: без него повторный hint=true (уже true) давал React-бейлаут и
    * затухший пульс не возобновлялся.
    */
   hintEpoch: number;
-  /** Слово на букву — эмодзи-бейдж у правильной кнопки при верном ответе (задача 3) */
+  /** Слово на букву - эмодзи-бейдж у правильной кнопки при верном ответе (задача 3) */
   word: WordEntry | null;
   /**
    * Праздник угаданной буквы: правильная остаётся (correct-revealed, scale 1.1
@@ -137,7 +137,7 @@ function AnimatedOptionButton({
   const badgeScale = useSharedValue(0); // появление бейджа слова (задача 3)
   const badgeOpacity = useSharedValue(0); // fade-in бейджа слова (волна B, B6)
   // Английский текст слова рядом с эмодзи (задача владельца 2026-11-24):
-  // плавное появление — opacity 0→1 за 450 мс + лёгкий сдвиг 10→0.
+  // плавное появление - opacity 0→1 за 450 мс + лёгкий сдвиг 10→0.
   const wordTextOpacity = useSharedValue(0);
   const wordTextTranslateX = useSharedValue(10);
   // Праздник: фейд неправильных и увеличение угаданной (2026-11-12)
@@ -145,7 +145,7 @@ function AnimatedOptionButton({
   const celebScale = useSharedValue(1);
 
   // Каскадное появление при монтировании (key = letter → remount при новом раунде).
-  // P3-2: при «Уменьшить движение» каскада нет — кнопки сразу на месте.
+  // P3-2: при «Уменьшить движение» каскада нет - кнопки сразу на месте.
   useEffect(() => {
     if (reduceMotion) {
       enterScale.value = 1;
@@ -164,7 +164,7 @@ function AnimatedOptionButton({
       colorProgress.value = withTiming(1, { duration: 200 });
       pressScale.value = withTiming(0.94, { duration: 150 });
       // тряска влево-вправо; при reduceMotion остаётся только смена цвета.
-      // Сегменты 55 мс — унифицированы с SyllableButton/SentenceWordButton/Cube.
+      // Сегменты 55 мс - унифицированы с SyllableButton/SentenceWordButton/Cube.
       if (!reduceMotion) {
         shake.value = withSequence(
           withTiming(-8, { duration: 55 }),
@@ -175,9 +175,9 @@ function AnimatedOptionButton({
       }
     } else if (isRight) {
       colorProgress.value = withTiming(2, { duration: 200 });
-      // pop: 1 → 1.08 → 1 за 260 мс (волна B, B2); reduceMotion — сразу 1
+      // pop: 1 → 1.08 → 1 за 260 мс (волна B, B2); reduceMotion - сразу 1
       // (увеличение праздника даёт celebScale 1.1 ниже). Прежнее «удержание»
-      // 1.08 заменено pop-ом — onPressOut больше не надувает обратно.
+      // 1.08 заменено pop-ом - onPressOut больше не надувает обратно.
       pressScale.value = reduceMotion
         ? 1
         : withSequence(
@@ -191,7 +191,7 @@ function AnimatedOptionButton({
   }, [isWrong, isRight, colorProgress, pressScale, shake, reduceMotion]);
 
   // Бейдж слова: пружинка 0 → 1 при верном ответе + fade-in 200 мс (волна B,
-  // B6). reduceMotion — мгновенно, без пружинки.
+  // B6). reduceMotion - мгновенно, без пружинки.
   useEffect(() => {
     if (isRight && word) {
       badgeScale.value = reduceMotion ? 1 : withSpring(1, { damping: 6, stiffness: 220 });
@@ -203,8 +203,8 @@ function AnimatedOptionButton({
   }, [isRight, word, badgeScale, badgeOpacity, reduceMotion]);
 
   // Английский текст слова (рядом с эмодзи, задача владельца 2026-11-24):
-  // плавное появление ПОСЛЕ бейджа — пауза 200 мс, затем opacity 0→1 за
-  // 450 мс + сдвиг 10→0; reduceMotion — мгновенно.
+  // плавное появление ПОСЛЕ бейджа - пауза 200 мс, затем opacity 0→1 за
+  // 450 мс + сдвиг 10→0; reduceMotion - мгновенно.
   useEffect(() => {
     if (isRight && word && !reduceMotion) {
       wordTextOpacity.value = withDelay(
@@ -216,7 +216,7 @@ function AnimatedOptionButton({
         withTiming(0, { duration: 450, easing: Easing.out(Easing.quad) }),
       );
     } else if (isRight && word) {
-      // reduceMotion: контент видим сразу (текст — часть награды)
+      // reduceMotion: контент видим сразу (текст - часть награды)
       wordTextOpacity.value = 1;
       wordTextTranslateX.value = 0;
     } else {
@@ -225,7 +225,7 @@ function AnimatedOptionButton({
     }
   }, [isRight, word, reduceMotion, wordTextOpacity, wordTextTranslateX]);
 
-  // Пульс подсказки: scale 1 → 1.15 → 1, три цикла. P2-8: hintEpoch в deps —
+  // Пульс подсказки: scale 1 → 1.15 → 1, три цикла. P2-8: hintEpoch в deps -
   // каждая новая ошибка ≥ 3 перезапускает пульс заново.
   useEffect(() => {
     if (hint && !reduceMotion) {
@@ -244,8 +244,8 @@ function AnimatedOptionButton({
   }, [hint, hintEpoch, reduceMotion, hintScale]);
 
   // Мягкий пульс РАМКИ-подсказки (волна B, B4): opacity 1 ↔ 0.6, 800 мс,
-  // 2 цикла — ТОЛЬКО при переходе в состояние «подсвечена» (deps без
-  // hintEpoch: не «мигаем» на 4-й/5-й ошибке подряд, ТЗ B4). reduceMotion —
+  // 2 цикла - ТОЛЬКО при переходе в состояние «подсвечена» (deps без
+  // hintEpoch: не «мигаем» на 4-й/5-й ошибке подряд, ТЗ B4). reduceMotion -
   // статичная рамка (opacity 1).
   useEffect(() => {
     if (hint) {
@@ -264,11 +264,11 @@ function AnimatedOptionButton({
     }
   }, [hint, reduceMotion, ringOpacity]);
 
-  // Праздник угаданной буквы: неправильные гаснут (250 мс, out cubic) — тап
+  // Праздник угаданной буквы: неправильные гаснут (250 мс, out cubic) - тап
   // по ним заблокирован answerLockRef; угаданная остаётся, пружинка 1 → 1.1.
   // reduceMotion: фейд мгновенный, угаданная без увеличения (план 4.2).
   // idle (новый раунд): перманентные key-кнопки (буква повторилась в двух
-  // раундах подряд — remount нет) мягко возвращаются (fade-in 150 мс).
+  // раундах подряд - remount нет) мягко возвращаются (fade-in 150 мс).
   useEffect(() => {
     if (celebrationState === 'wrong-fading') {
       if (reduceMotion) {
@@ -300,9 +300,9 @@ function AnimatedOptionButton({
       marginHorizontal: gap / 2,
       backgroundColor: bg,
       // Подсветка верного ответа: белое кольцо 3 px поверх зелёной вспышки
-      // (волна B, B2 — «рамка тем же токеном»; фон уже accentGreen, кольцо
+      // (волна B, B2 - «рамка тем же токеном»; фон уже accentGreen, кольцо
       // делает pop читаемым на любой пастельной плитке). Ширина рамки
-      // ступенчатая (внутри размера — layout не прыгает).
+      // ступенчатая (внутри размера - layout не прыгает).
       borderWidth: isRight ? 3 : 0,
       borderColor: APP_THEME.surface,
       transform: [
@@ -332,9 +332,9 @@ function AnimatedOptionButton({
       onPress={onPress}
       onPressIn={() => {
         // отклик на касание: щелчок + пружинка (задача 8). P2-7: отдельный
-        // safeHaptic убран — playSfx('click') сам вибрирует (Light).
-        // P3-2: при reduceMotion пружинки нет — прямая запись.
-        // Волна B (Q7): 0.96, damping 14/stiffness 320 — консистентно
+        // safeHaptic убран - playSfx('click') сам вибрирует (Light).
+        // P3-2: при reduceMotion пружинки нет - прямая запись.
+        // Волна B (Q7): 0.96, damping 14/stiffness 320 - консистентно
         // с пружинками study/build-word/snake.
         playSfx('click');
         pressScale.value = reduceMotion
@@ -342,7 +342,7 @@ function AnimatedOptionButton({
           : withSpring(0.96, { damping: 14, stiffness: 320 });
       }}
       onPressOut={() => {
-        // отпускаем — но не в 1, а в масштаб текущего состояния,
+        // отпускаем - но не в 1, а в масштаб текущего состояния,
         // чтобы не «съедать» ужимание ошибки / pop успеха
         const target = isWrong ? 0.94 : 1;
         pressScale.value = reduceMotion
@@ -353,7 +353,7 @@ function AnimatedOptionButton({
       accessibilityRole="button"
       accessibilityLabel={`Буква ${letter}`}
       /* P2-3: RNW 0.86 не транслирует объект accessibilityState в DOM
-         (образец study 1677f07) — прямые aria-* для веба, объект для натива. */
+         (образец study 1677f07) - прямые aria-* для веба, объект для натива. */
       aria-disabled={locked}
       aria-selected={isRight}
       accessibilityState={{ disabled: locked, selected: isRight }}
@@ -363,7 +363,7 @@ function AnimatedOptionButton({
           styles.optionButtonBase,
           animStyle,
           // Праздник: мягкое свечение угаданной буквы (токен sparkGlow, не литерал;
-          // статично — анимация boxShadow в worklet на web даёт deprecation-варнинг)
+          // статично - анимация boxShadow в worklet на web даёт deprecation-варнинг)
           celebrationState === 'correct-revealed'
             ? { boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius: 18, color: APP_THEME.sparkGlow }] }
             : null,
@@ -372,7 +372,7 @@ function AnimatedOptionButton({
         <Text style={[styles.optionText, { fontSize: font }]}>{letter}</Text>
 
         {/* мягкий пульс рамки подсказки после 3 ошибок (волна B, B4):
-            кольцо 3 px accentGreen поверх кнопки, opacity 1↔0.6; reduceMotion —
+            кольцо 3 px accentGreen поверх кнопки, opacity 1↔0.6; reduceMotion -
             статичная рамка (opacity 1, без пульса) */}
         {hint ? (
           <Animated.View
@@ -391,11 +391,11 @@ function AnimatedOptionButton({
           />
         ) : null}
 
-        {/* эмодзи слова у правильной кнопки (задача 3); рядом — английский
+        {/* эмодзи слова у правильной кнопки (задача 3); рядом - английский
             текст этого слова (задача владельца 2026-11-24): появляется
             плавно (пауза 200 мс → opacity+сдвиг 450 мс), мягкий цвет
             textSecondary. Пилюля шириной по содержимому, якорь правого края
-            прежний — растёт влево над кнопкой, букву не закрывает. */}
+            прежний - растёт влево над кнопкой, букву не закрывает. */}
         {isRight && word ? (
           <Animated.View
             pointerEvents="none"
@@ -448,7 +448,7 @@ const styles = StyleSheet.create({
   // На вспышках «верно/неверно» (accentGreen/accentRed) тёмный тоже читается (8.2/5.9:1).
   optionText: { fontWeight: 'bold', color: APP_THEME.textOnAccent },
 
-  // Бейдж эмодзи слова у правильной кнопки (задача 3): с 2026-11-24 —
+  // Бейдж эмодзи слова у правильной кнопки (задача 3): с 2026-11-24 -
   // горизонтальная пилюля «эмодзи + английский текст» (автоширина,
   // растёт влево от правого якоря, над кнопкой букву не закрывает)
   wordBadge: {
@@ -464,7 +464,7 @@ const styles = StyleSheet.create({
   },
 
   // Английский текст слова в бейдже: мягкий вторичный цвет (запрос
-  // владельца — «более мягкий и приятный», не резкий тёмный)
+  // владельца - «более мягкий и приятный», не резкий тёмный)
   wordBadgeText: {
     fontWeight: '600',
     color: APP_THEME.textSecondary,
@@ -478,7 +478,7 @@ const styles = StyleSheet.create({
     borderColor: APP_THEME.accentGreen,
   },
 
-  // Искра «взрыва» — летит от центра кнопки transform-ами (задача 5)
+  // Искра «взрыва» - летит от центра кнопки transform-ами (задача 5)
   sparkFlake: {
     position: 'absolute',
   },

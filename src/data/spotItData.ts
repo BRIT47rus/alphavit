@@ -10,7 +10,7 @@ export type SpotObject = {
   word: string;
   letter: string;
   scene: SceneKey;
-  /** Ассет-картинка слова (native id / web URL) или null — рисуем эмодзи. */
+  /** Ассет-картинка слова (native id / web URL) или null - рисуем эмодзи. */
   image: WordImage | null;
 };
 
@@ -18,7 +18,7 @@ export type Scene = {
   key: SceneKey;
   title: string;
   emoji: string;
-  /** Токен цвета из APP_THEME — используется для акцентов сцены. */
+  /** Токен цвета из APP_THEME - используется для акцентов сцены. */
   colorToken: keyof typeof APP_THEME;
 };
 
@@ -42,9 +42,9 @@ export const SCENES: Record<SceneKey, Scene> = {
 
 /** Уникальные объекты сцен. Слова подобраны из пула WORD_AUDIO,
  *  чтобы озвучка «Кот!», «Ракета!» играла записью, а не TTS.
- *  Аудит 2026-11-12: убраны визуальные дубли и неясные эмодзи —
+ *  Аудит 2026-11-12: убраны визуальные дубли и неясные эмодзи -
  *  ДЯТЕЛ/ПТИЦА (🐦), ЁЛКА/ЛЕС (🌲, рядом с ДЕРЕВО 🌳), ВОЛК (≈ СОБАКА),
- *  ТАКСИ (≈ МАШИНА), АИСТ/ЦАПЛЯ (оба 🦢), УТЁНОК (🐤 — цыплёнок). */
+ *  ТАКСИ (≈ МАШИНА), АИСТ/ЦАПЛЯ (оба 🦢), УТЁНОК (🐤 - цыплёнок). */
 const RAW_SPOT_OBJECTS: Omit<SpotObject, 'id' | 'letter' | 'image'>[] = [
   // Ферма
   { emoji: '🐄', word: 'КОРОВА', scene: 'farm' },
@@ -127,10 +127,10 @@ const RAW_SPOT_OBJECTS: Omit<SpotObject, 'id' | 'letter' | 'image'>[] = [
 /**
  * Собственные картинки spot-it из assets/images/words (волна 2026-11-13).
  * Новые webp, которых нет в LETTER_VARIANTS: часть пришла из missing-letter,
- * часть нарисована только для spot-it. Карта приоритетнее findWordImage —
+ * часть нарисована только для spot-it. Карта приоритетнее findWordImage -
  * так LETTER_VARIANTS не расширяется (study/snake/zaitsev и др. не меняются).
- * Ключ — слово из SPOT_OBJECTS в UPPER CASE; нет файла (КИТ, ПАРУСНИК, ФЛАГ,
- * МОЛОКО) — эмодзи-фолбэк через image === null.
+ * Ключ - слово из SPOT_OBJECTS в UPPER CASE; нет файла (КИТ, ПАРУСНИК, ФЛАГ,
+ * МОЛОКО) - эмодзи-фолбэк через image === null.
  */
 const SPOT_WORD_IMAGES: Partial<Record<string, WordImage>> = {
   // Ферма / город / космос / лес / море
@@ -171,7 +171,7 @@ export const SPOT_OBJECTS: SpotObject[] = RAW_SPOT_OBJECTS.map((o) => ({
   image: SPOT_WORD_IMAGES[o.word] ?? findWordImage(o.word),
 }));
 
-/** Все уникальные слова игры — для прогрева маршрута. */
+/** Все уникальные слова игры - для прогрева маршрута. */
 export const SPOT_WORDS: string[] = [...new Set(SPOT_OBJECTS.map((o) => o.word))];
 
 function countByLetter(objects: SpotObject[]): Map<string, number> {
@@ -194,9 +194,9 @@ function objectsForScene(sceneKey: SceneKey): SpotObject[] {
 /**
  * Собрать раунд «Найди объекты на букву».
  *
- * @param roundIndex — номер раунда сессии (0-based); от него растёт targetCount.
- * @param forcedScene — зафиксировать сцену (иначе случайная).
- * @param forcedLetter — зафиксировать целевую букву (для отладки/родзоны).
+ * @param roundIndex - номер раунда сессии (0-based); от него растёт targetCount.
+ * @param forcedScene - зафиксировать сцену (иначе случайная).
+ * @param forcedLetter - зафиксировать целевую букву (для отладки/родзоны).
  */
 export function buildRound(
   roundIndex: number,
@@ -210,7 +210,7 @@ export function buildRound(
   let candidates = objectsForScene(scene.key);
   let counts = countByLetter(candidates);
 
-  // Если в сцене нет буквы с ≥2 объектами — fallback на весь пул.
+  // Если в сцене нет буквы с ≥2 объектами - fallback на весь пул.
   if (![...counts.values()].some((c) => c >= 2)) {
     candidates = [...SPOT_OBJECTS];
     counts = countByLetter(candidates);
@@ -232,7 +232,7 @@ export function buildRound(
     }
   }
 
-  // Если совсем нет — fallback на букву с максимальным count (может быть 1).
+  // Если совсем нет - fallback на букву с максимальным count (может быть 1).
   if (suitableLetters.length === 0) {
     const maxCount = Math.max(1, ...counts.values());
     targetCount = Math.min(targetCount, maxCount);
@@ -260,7 +260,7 @@ export function buildRound(
     (o) => o.word,
   );
 
-  // Если дистракторов не хватило — добираем из всех объектов.
+  // Если дистракторов не хватило - добираем из всех объектов.
   if (distractors.length < distractorCount) {
     const needed = distractorCount - distractors.length;
     const extra = pickRandomSet(

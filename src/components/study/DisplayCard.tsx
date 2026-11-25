@@ -229,7 +229,7 @@ const DisplayCard = forwardRef<DisplayCardHandle, Props>(function DisplayCard(
                   style={styles.image}
                   contentFit="contain"
                   placeholder={APP_THEME.surfaceMuted}
-                  // Родительский Animated.View уже ведёт opacity — двойной fade даст мигание
+                  // Родительский Animated.View уже ведёт opacity - двойной fade даст мигание
                   transition={0}
                 />
               )}
@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: SIZES.radiusLg,
     overflow: 'hidden',
-    // Волна 2026-11-16: мягче и заметнее — карточка и сетка на shadowLg
+    // Волна 2026-11-16: мягче и заметнее - карточка и сетка на shadowLg
     ...SIZES.shadowLg,
     position: 'relative',
   },

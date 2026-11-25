@@ -13,11 +13,11 @@ import { hasUserGesture } from './firstGesture';
 
 // ─────────────────────────────────────────────────────────
 // Склейка голосовых фраз: «фраза + буква», «фраза + слово»,
-// «буква + слово» — то, что одним TTS-вызовом звучало слитно,
+// «буква + слово» - то, что одним TTS-вызовом звучало слитно,
 // а записями (actions/ + bukvi/ + words/) требует шагов.
 //
 // Почему не «просто вызвать два play*Sound подряд»: каждый
-// вызов возвращает промис (первый — ещё и декодирует буфер),
+// вызов возвращает промис (первый - ещё и декодирует буфер),
 // поэтому второй шаг стартовал бы в тот же тик и наложился на
 // первый. Здесь шаги разнесены по длительностям из карт
 // ассетов (ffprobe в LETTER/WORD/ACTION_DURATIONS_MS).
@@ -27,26 +27,26 @@ import { hasUserGesture } from './firstGesture';
 //     (стоп всех каналов + TTS + своих таймеров): ребёнок тапает
 //     быстро, «Найди букву Х» не должно звучать поверх «Найди
 //     букву У».
-//  2. SFX (playSfx) не отменяются и не ждут — это отдельный слой.
+//  2. SFX (playSfx) не отменяются и не ждут - это отдельный слой.
 //  3. Тумблер «Включить озвучку» проверяют сами play*Sound и
-//     Speech (sounds.ts / speech.ts) — здесь дублировать не надо.
-//  4. TTS-фолбэк: буква и слово — по своему тексту; у фразы-действия
+//     Speech (sounds.ts / speech.ts) - здесь дублировать не надо.
+//  4. TTS-фолбэк: буква и слово - по своему тексту; у фразы-действия
 //     текст знает только вызывающий, поэтому он передаёт его в поле
-//     `fallback` (иначе шаг молчит — фразу не выдумываем).
+//     `fallback` (иначе шаг молчит - фразу не выдумываем).
 // ─────────────────────────────────────────────────────────
 
 export type VoiceStep =
-  /** `fallback` — текст на случай, если записи нет (TTS), как в прежнем коде. */
+  /** `fallback` - текст на случай, если записи нет (TTS), как в прежнем коде. */
   | { kind: 'action'; key: string; fallback?: string }
   | { kind: 'letter'; letter: string }
-  /** Слово в любом регистре — ключ `WORD_AUDIO` нормализуется сам. */
+  /** Слово в любом регистре - ключ `WORD_AUDIO` нормализуется сам. */
   | { kind: 'word'; word: string }
   | { kind: 'tts'; text: string; pitch?: number; rate?: number };
 
 export type VoiceSequenceHandle = {
   /** Отменить последовательность (стоп каналов + TTS + своих таймеров). */
   cancel: () => void;
-  /** Оценка конца последовательности в мс от старта — для busy-окон. */
+  /** Оценка конца последовательности в мс от старта - для busy-окон. */
   totalMs: number;
 };
 
@@ -61,11 +61,11 @@ const FALLBACK_WORD_MS = 1000;
 const TTS_MS_PER_CHAR = 80;
 const TTS_MIN_MS = 800;
 
-/** Параметры TTS-фолбэка — как у прежних экранных вызовов. */
+/** Параметры TTS-фолбэка - как у прежних экранных вызовов. */
 const SPEECH_OPTS = { language: 'ru-RU', pitch: 1.1, rate: 0.9 } as const;
 
 let sequenceToken = 0;
-/** Таймеры текущей последовательности — чтобы снять их и из cancel(), и извне. */
+/** Таймеры текущей последовательности - чтобы снять их и из cancel(), и извне. */
 let activeTimers: ReturnType<typeof setTimeout>[] = [];
 
 /** No-op handle для гейта «первый тап ещё не был» (prefetch-монтирование). */
@@ -76,7 +76,7 @@ function wordKey(word: string): string {
   return word.trim().toLowerCase();
 }
 
-/** Длительность шага в мс — из карт ассетов, с запасом для шагов без записи. */
+/** Длительность шага в мс - из карт ассетов, с запасом для шагов без записи. */
 export function stepDuration(step: VoiceStep): number {
   switch (step.kind) {
     case 'action':
@@ -109,7 +109,7 @@ export function cancelVoiceSequence(): void {
   Speech.stop();
 }
 
-/** Сыграть один шаг; TTS-фолбэк — только для буквы и слова. */
+/** Сыграть один шаг; TTS-фолбэк - только для буквы и слова. */
 async function runStep(step: VoiceStep, token: number): Promise<void> {
   if (token !== sequenceToken) return;
 
@@ -132,12 +132,12 @@ async function runStep(step: VoiceStep, token: number): Promise<void> {
   }
 
   // Пока декодировали буфер, последовательность могла быть отменена
-  // или перекрыта новой — тогда фолбэк молчит.
+  // или перекрыта новой - тогда фолбэк молчит.
   if (played || token !== sequenceToken) return;
 
   if (step.kind === 'letter') Speech.speak(step.letter, SPEECH_OPTS);
   else if (step.kind === 'word') Speech.speak(step.word, SPEECH_OPTS);
-  // action: текст знает только вызывающий — без `fallback` молчим
+  // action: текст знает только вызывающий - без `fallback` молчим
   // (фразу не выдумываем, см. шапку файла).
   else if (step.fallback) Speech.speak(step.fallback, SPEECH_OPTS);
 }
@@ -145,17 +145,17 @@ async function runStep(step: VoiceStep, token: number): Promise<void> {
 /**
  * Играет шаги последовательно: action → letter → word → tts.
  * Новый вызов отменяет предыдущий (один голосовой поток).
- * TTS-фолбэк: если mp3 для шага нет — Speech.speak.
- * Гейт «Включить озвучку» — внутри play*Sound/Speech.
+ * TTS-фолбэк: если mp3 для шага нет - Speech.speak.
+ * Гейт «Включить озвучку» - внутри play*Sound/Speech.
  *
- * @param gapMs — пауза между шагами (по умолчанию 150)
+ * @param gapMs - пауза между шагами (по умолчанию 150)
  */
 export function playVoiceSequence(
   steps: VoiceStep[],
   opts: { gapMs?: number } = {},
 ): VoiceSequenceHandle {
   // Правило «запуск молча»: prefetch-монтирование (web, догрев чанков в меню)
-  // не может говорить — экранный mount-эффект вызвал нас без единого жеста.
+  // не может говорить - экранный mount-эффект вызвал нас без единого жеста.
   // настоящая навигация монтирует экран заново, так что звук не теряется.
   if (steps.length === 0 || !hasUserGesture()) return SILENT_HANDLE;
 

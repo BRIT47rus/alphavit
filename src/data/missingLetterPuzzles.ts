@@ -1,9 +1,9 @@
 // ─── Слова: пропущена одна буква ────────────────────────
 // Разнесено из src/app/missing-letter.tsx (2026-11-09), поведение не изменено.
-// emoji — картинка require(...) из assets/images/words (те же, что в «Алфавите»),
+// emoji - картинка require(...) из assets/images/words (те же, что в «Алфавите»),
 // либо строка-эмодзи как fallback, пока подходящей картинки нет.
 // Волна 2026-11-13: 25 из 26 эмодзи-фолбэков заменены новыми webp
-// (МОЛОКО остаётся эмодзи — файла moloko.webp на диске нет).
+// (МОЛОКО остаётся эмодзи - файла moloko.webp на диске нет).
 export type Puzzle = {
   emoji: string | number;
   word: string;
@@ -12,7 +12,7 @@ export type Puzzle = {
 
 // Картинки те же, что в «Алфавите» (data/alphabet.ts → LETTER_VARIANTS),
 // плюс новые words/*.webp (волна 2026-11-13). Если подходящей картинки
-// в assets/images/words нет — остаётся строка-эмодзи как fallback
+// в assets/images/words нет - остаётся строка-эмодзи как fallback
 // (рендер выбран по typeof). Помечены TODO.
 export const PUZZLES: Puzzle[] = [
   // ─── Животные ────────────────────────────────────────
@@ -64,7 +64,7 @@ export const PUZZLES: Puzzle[] = [
   { emoji: require('../../assets/images/words/dver.webp'), word: 'ДВЕРЬ', distractors: ['О', 'У', 'Ы'] }, // Дверь
 
   // ─── Разное ──────────────────────────────────────────
-  { emoji: require('../../assets/images/words/ye2.webp'), word: 'ЕЛЬ', distractors: ['Э', 'И', 'Ю'] }, // Ёлка — та же хвойная ёлочка
+  { emoji: require('../../assets/images/words/ye2.webp'), word: 'ЕЛЬ', distractors: ['Э', 'И', 'Ю'] }, // Ёлка - та же хвойная ёлочка
   { emoji: require('../../assets/images/words/r1.webp'), word: 'РЫБА', distractors: ['Л', 'М', 'С'] }, // Рыба
   { emoji: require('../../assets/images/words/k1.webp'), word: 'КОРОВА', distractors: ['Л', 'М', 'Н'] }, // Корова
   { emoji: '🥛', word: 'МОЛОКО', distractors: ['А', 'У', 'Ы'] }, // TODO: нет картинки «Молоко» (moloko.webp на диске отсутствует)

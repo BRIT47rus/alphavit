@@ -8,7 +8,7 @@ type Props = {
   style?: ViewStyle;
   colors?: readonly string[];
   locations?: readonly number[];
-  /** Включить плавающие пузырьки (по умолчанию — да) */
+  /** Включить плавающие пузырьки (по умолчанию - да) */
   animated?: boolean;
 };
 
@@ -25,7 +25,7 @@ type Bubble = {
   fade: Animated.Value;
 };
 
-// Полупрозрачные цвета для пузырьков — сливаются с фоном (см. theme.ts)
+// Полупрозрачные цвета для пузырьков - сливаются с фоном (см. theme.ts)
 const BUBBLE_COLORS = DECOR_BUBBLE_COLORS;
 
 export default function GradientBackground({

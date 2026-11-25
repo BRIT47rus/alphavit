@@ -42,7 +42,7 @@ beforeEach(async () => {
   globalThis.fetch = fetchMock as unknown as typeof fetch;
 });
 
-describe('loadSubscriptionCache — кэш без сети', () => {
+describe('loadSubscriptionCache - кэш без сети', () => {
   it('активная и не истёкшая подписка с кодом → true, сети нет', async () => {
     await seed({
       '@alphabet_subscription_active': '1',
@@ -71,7 +71,7 @@ describe('loadSubscriptionCache — кэш без сети', () => {
   });
 });
 
-describe('checkSubscription — проверка при входе', () => {
+describe('checkSubscription - проверка при входе', () => {
   it('кэш активен, сеть упала → true (ребёнок не теряет подписку из-за Wi-Fi)', async () => {
     await seed({
       '@alphabet_subscription_active': '1',
@@ -186,7 +186,7 @@ describe('срок подписки: без expires_at доступа нет', (
   });
 });
 
-describe('restoreSubscriptionByCode — ввод кода', () => {
+describe('restoreSubscriptionByCode - ввод кода', () => {
   it('код верный → активна, код сохранён', async () => {
     fetchMock.mockResolvedValueOnce(answer({ access: true, expires_at: Date.now() + DAY }));
     expect(await sub.restoreSubscriptionByCode('  XYZ789 ')).toBe('active');

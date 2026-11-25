@@ -24,7 +24,7 @@ const paddingFor = (width: number): number => (width < 400 ? 8 : 24);
 
 const WIDTHS = [320, 568, 768, 844, 1024, 1440];
 
-describe('computeSnakeHeaderLayout — раскладка зон без наездов', () => {
+describe('computeSnakeHeaderLayout - раскладка зон без наездов', () => {
   it.each(WIDTHS)('width %d: зоны помещаются в строку, размеры положительные', (width) => {
     const padding = paddingFor(width);
     const backSize = backSizeFor(width);
@@ -66,7 +66,7 @@ describe('computeSnakeHeaderLayout — раскладка зон без наез
   });
 
   it('568×320 (телефон landscape): всё влезает с запасом, N/M виден', () => {
-    // 568: padding 8 (width < 400? нет — 568 → 24? нет: paddingFor(568) = 24)
+    // 568: padding 8 (width < 400? нет - 568 → 24? нет: paddingFor(568) = 24)
     const layout = computeSnakeHeaderLayout(568, 44, 143, 24);
     // 568 − 48 − 44 − 143 − 16 = 317
     expect(layout.centralWidth).toBe(317);

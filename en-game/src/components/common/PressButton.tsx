@@ -1,10 +1,10 @@
 /**
- * Кнопка с состояниями (общая: trace-letter, build-word, index — волна 2026-11-16,
+ * Кнопка с состояниями (общая: trace-letter, build-word, index - волна 2026-11-16,
  * перенесена в components/common в Волне 0 2026-11-18):
- * - pressed — пружинка сжатия 0.96 (damping 14 / stiffness 320, как у GameButton
- *   меню); «Уменьшить движение» — без анимации;
- * - disabled — opacity 0.5 (передаётся в style вызывающей стороной);
- * - фокус клавиатурой — обводка accentBlue (web, паттерн SnakeHeaderButtons).
+ * - pressed - пружинка сжатия 0.96 (damping 14 / stiffness 320, как у GameButton
+ *   меню); «Уменьшить движение» - без анимации;
+ * - disabled - opacity 0.5 (передаётся в style вызывающей стороной);
+ * - фокус клавиатурой - обводка accentBlue (web, паттерн SnakeHeaderButtons).
  * Обёртка над TouchableOpacity: layout-стили (width/flex) остаются в `style`,
  * transform-анимация добавляется поверх.
  */
@@ -25,7 +25,7 @@ import { APP_THEME } from '../../utils/theme';
 
 const SpringTouchable = Reanimated.createAnimatedComponent(TouchableOpacity);
 
-// Обводка фокуса — только web (нативные платформы дают фокус по-своему)
+// Обводка фокуса - только web (нативные платформы дают фокус по-своему)
 const FOCUS_RING = Platform.select({
   web: {
     outlineWidth: 2,

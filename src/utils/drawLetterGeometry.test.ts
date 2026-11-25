@@ -14,7 +14,7 @@ import {
   COMPLETE_AT,
 } from './drawLetterGeometry';
 
-describe('draw-letter — геометрия обведения', () => {
+describe('draw-letter - геометрия обведения', () => {
   it('distToSegment: точка на отрезке и вне его', () => {
     const s = { ax: 0, ay: 0, bx: 1, by: 0, len: 1 };
     expect(distToSegment(0.5, 0, s)).toBeCloseTo(0);
@@ -29,7 +29,7 @@ describe('draw-letter — геометрия обведения', () => {
     const far = addStrokePoint({ x: 0.5, y: 0.9 }, null, segments, state);
     expect(far).toEqual([]);
 
-    // Один тап в середине — точка в радиусе, но размах проекций 0
+    // Один тап в середине - точка в радиусе, но размах проекций 0
     const tap = addStrokePoint({ x: 0.5, y: 0.5 }, null, segments, state);
     expect(tap).toEqual([]);
   });
@@ -37,7 +37,7 @@ describe('draw-letter — геометрия обведения', () => {
   it('traceStroke: покрытие только при движении вдоль сегмента', () => {
     const { segments } = buildSegments([[[0.2, 0.5], [0.8, 0.5]]]);
     const state = makeCoverState(segments.length);
-    // Плотный штрих вдоль дорожки — интерполяция заполнит точки между ключевыми
+    // Плотный штрих вдоль дорожки - интерполяция заполнит точки между ключевыми
     const stroke = [
       { x: 0.2, y: 0.5 },
       { x: 0.3, y: 0.5 },
@@ -55,13 +55,13 @@ describe('draw-letter — геометрия обведения', () => {
   it('traceStroke: пересечение поперёк не засчитывает всю дорожку', () => {
     const { segments } = buildSegments([[[0.2, 0.5], [0.8, 0.5]]]);
     const state = makeCoverState(segments.length);
-    // Палец пересёк дорожку сверху вниз около центра — размах проекций мал
+    // Палец пересёк дорожку сверху вниз около центра - размах проекций мал
     traceStroke([{ x: 0.5, y: 0.44 }, { x: 0.5, y: 0.56 }], segments, state);
     const frac = coveredFraction(segments, segments.reduce((a, s) => a + s.len, 0), state.covered);
     expect(frac).toBeLessThan(0.3);
   });
 
-  it('traceStroke: штрих по середине дорожки не закрывает концы — прогресс < 80%', () => {
+  it('traceStroke: штрих по середине дорожки не закрывает концы - прогресс < 80%', () => {
     const { segments, total } = buildSegments([[[0.2, 0.5], [0.8, 0.5]]]);
     const state = makeCoverState(segments.length);
     const stroke: { x: number; y: number }[] = [];
@@ -71,13 +71,13 @@ describe('draw-letter — геометрия обведения', () => {
     expect(coveredFraction(segments, total, state.covered)).toBeLessThan(0.8);
   });
 
-  it('insideDrawZone: до CLAMP_RADIUS от дорожки — да, дальше — нет', () => {
+  it('insideDrawZone: до CLAMP_RADIUS от дорожки - да, дальше - нет', () => {
     const { segments } = buildSegments([[[0.2, 0.5], [0.8, 0.5]]]);
     expect(insideDrawZone({ x: 0.5, y: 0.5 + CLAMP_RADIUS * 0.9 }, segments)).toBe(true);
     expect(insideDrawZone({ x: 0.5, y: 0.5 + CLAMP_RADIUS * 1.5 }, segments)).toBe(false);
   });
 
-  it('addStrokePoint: покрытие локально — далёкий конец штриха не засчитан', () => {
+  it('addStrokePoint: покрытие локально - далёкий конец штриха не засчитан', () => {
     const { segments } = buildSegments([[[0.2, 0.5], [0.8, 0.5]]]);
     const state = makeCoverState(segments.length);
     traceStroke([{ x: 0.2, y: 0.5 }, { x: 0.25, y: 0.5 }], segments, state);
@@ -102,7 +102,7 @@ describe('draw-letter — геометрия обведения', () => {
     expect(filterStrokePoints(raw).length).toBe(2);
   });
 
-  it('порог завершения — 95% (почти вся буква, допуск 5%)', () => {
+  it('порог завершения - 95% (почти вся буква, допуск 5%)', () => {
     expect(COMPLETE_AT).toBe(0.95);
   });
 
@@ -122,16 +122,16 @@ describe('draw-letter — геометрия обведения', () => {
   });
 });
 
-describe('draw-letter — подборка букв', () => {
-  it('18 букв (19 минус Б — решение владельца 2026-11-13)', () => {
+describe('draw-letter - подборка букв', () => {
+  it('18 букв (19 минус Б - решение владельца 2026-11-13)', () => {
     expect(DRAW_LETTERS.map((d) => d.letter)).toEqual([
       'А', 'Г', 'Е', 'Ж', 'З', 'К', 'Л', 'М', 'Н', 'О', 'П', 'Р', 'С', 'Т', 'Х', 'Ч', 'Ш', 'Ю',
     ]);
   });
 
   it('у каждой буквы есть вариант с картинкой и словом ≤ 8 букв', () => {
-    // В приложении картинка — число (require); в jest-expo — путь/объект.
-    // Эмодзи — короткая строка, поэтому картинку отличаем «не эмодзи».
+    // В приложении картинка - число (require); в jest-expo - путь/объект.
+    // Эмодзи - короткая строка, поэтому картинку отличаем «не эмодзи».
     const isImage = (e: string | number) => typeof e !== 'string' || e.length > 8;
     for (const d of DRAW_LETTERS) {
       const ok = (LETTER_VARIANTS[d.letter] ?? []).some(

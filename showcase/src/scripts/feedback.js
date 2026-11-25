@@ -58,7 +58,7 @@
     }).then(function (res) {
       if (res.body.ok) {
         form.reset();
-        setStatus('Спасибо! Сообщение отправлено — ответим на указанную почту.');
+        setStatus('Спасибо! Сообщение отправлено - ответим на указанную почту.');
       } else {
         setStatus(ERRORS[res.body.error] || 'Не удалось отправить. Попробуйте ещё раз.', true);
       }

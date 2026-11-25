@@ -11,19 +11,19 @@ import { SNAKE_STYLES as styles } from './snakeStyles';
 import type { GameWord } from '../../data/snakeWords';
 
 /**
- * Шапка змейки: одна строка, 3 зоны — назад | «живот» (прогресс слова) |
+ * Шапка змейки: одна строка, 3 зоны - назад | «живот» (прогресс слова) |
  * кнопки «Заново»/«Пропустить» + музыка.
  * Волна v2 (2026-11-16): счётчики ✅/🏅/⭐ убраны из шапки (данные в
  * AsyncStorage продолжают писаться), кнопки переехали из нижнего ряда
- * в правую зону — освободившаяся высота отдана полю.
+ * в правую зону - освободившаяся высота отдана полю.
  * Волна «snake-header-overflow» (2026-11-18): центральная зона больше не
  * наезжает на «Назад»/правую группу. Прежний портретный приём `flex: 0`
- * на вебе превращался в CSS `flex: 0 1 0%` — зоны схлопывались в нулевую
+ * на вебе превращался в CSS `flex: 0 1 0%` - зоны схлопывались в нулевую
  * ширину, центр занимал всю строку (замеры: +32 px на «Назад», +127 px на
- * правую группу на 320×568). Теперь: боковые зоны — flexShrink 0,
- * центр — flex 1 + minWidth 0; размеры «живота» считает чистая
+ * правую группу на 320×568). Теперь: боковые зоны - flexShrink 0,
+ * центр - flex 1 + minWidth 0; размеры «живота» считает чистая
  * computeSnakeHeaderLayout (src/utils/snakeHeader.ts): адаптивные эмодзи/
- * шрифт, на узких — слово с ellipsis и без счётчика N/M (его a11y-метка
+ * шрифт, на узких - слово с ellipsis и без счётчика N/M (его a11y-метка
  * переезжает на слово).
  */
 export default function SnakeTopBar({
@@ -47,10 +47,10 @@ export default function SnakeTopBar({
   const topBarBtnH = r.s(r.isSmall ? 44 : 52);
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
   // Суженные вьюпорты: паддинг как у нативных маленьких телефонов (isSmall
-  // на вебе не срабатывает никогда — считаем по геометрии окна).
+  // на вебе не срабатывает никогда - считаем по геометрии окна).
   const headerPadH = r.width < 400 ? 8 : r.isSmall ? 8 : r.padding;
   const backSize = r.s(r.isSmall ? 44 : 52);
-  // Правая группа: 🔄(44) + 4 + ⏭️(44) + 6 + 🎵(r.s(44|48)) — см.
+  // Правая группа: 🔄(44) + 4 + ⏭️(44) + 6 + 🎵(r.s(44|48)) - см.
   // SnakeHeaderButtons/MusicButton; ширины фиксированы, flexShrink 0.
   const musicSize = r.s(r.isSmall ? 44 : 48);
   const rightGroupW = 4 + 44 + 4 + 44 + 6 + musicSize;
@@ -71,12 +71,12 @@ export default function SnakeTopBar({
         },
       ]}
     >
-      {/* Левая зона — «Назад», ширина по кнопке, не сжимается */}
+      {/* Левая зона - «Назад», ширина по кнопке, не сжимается */}
       <View style={[styles.headerZone, styles.headerZoneLeft]}>
         <BackButton />
       </View>
 
-      {/* Центр — прогресс слова БЕЗ текста: [🐱] [К][О][_ 2/3 */}
+      {/* Центр - прогресс слова БЕЗ текста: [🐱] [К][О][_ 2/3 */}
       <View style={[styles.headerZone, styles.headerZoneCenter]}>
         <View style={styles.belly}>
           <Text
@@ -131,7 +131,7 @@ export default function SnakeTopBar({
         </View>
       </View>
 
-      {/* Правая зона — кнопки раунда + музыка, ширина по контенту, не сжимается */}
+      {/* Правая зона - кнопки раунда + музыка, ширина по контенту, не сжимается */}
       <View style={[styles.headerZone, styles.headerZoneRight]}>
         <SnakeHeaderButtons onShuffle={onShuffle} onSkip={onSkip} disabled={buttonsDisabled} />
         <MusicButton />

@@ -43,7 +43,7 @@ export default function RhymeModal({
     }
     fade.setValue(0);
     pop.setValue(0.96);
-    // Волна 2: деликатное появление — fade + scale 0.96 → 1.0 за 220 мс
+    // Волна 2: деликатное появление - fade + scale 0.96 → 1.0 за 220 мс
     // (пружинка 0.85→1 прыгала заметнее, чем нужно).
     Animated.parallel([
       Animated.timing(fade, { toValue: 1, duration: 220, useNativeDriver: true }),
@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
   closeText: {
     fontSize: 15,
     fontWeight: 'bold',
-    // Белый на фиолетовом — 3.65:1, тёмный — 4.5:1
+    // Белый на фиолетовом - 3.65:1, тёмный - 4.5:1
     color: APP_THEME.textOnAccent,
   },
 });

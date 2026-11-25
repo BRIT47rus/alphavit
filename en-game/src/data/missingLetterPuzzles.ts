@@ -1,7 +1,7 @@
 // ─── Слова: пропущена одна буква (EN-версия, 2026-11-23) ─
 // Разнесено из src/app/missing-letter.tsx (2026-11-09), поведение не изменено.
-// Английские слова; картинки — переиспользованные webp русской азбуки
-// (маппинг по содержимому: k2.webp = кот → 'CAT'). Дистракторы — буквы,
+// Английские слова; картинки - переиспользованные webp русской азбуки
+// (маппинг по содержимому: k2.webp = кот → 'CAT'). Дистракторы - буквы,
 // которых нет в слове.
 export type Puzzle = {
   emoji: string | number;
@@ -41,7 +41,7 @@ export const PUZZLES: Puzzle[] = [
   { emoji: require('../../assets/images/words/b1.webp'), word: 'BANANA', distractors: ['C', 'N', 'S'] }, // Banana
   { emoji: require('../../assets/images/words/morkov.webp'), word: 'CARROT', distractors: ['D', 'N', 'S'] }, // Carrot
   { emoji: require('../../assets/images/words/a1.webp'), word: 'WATERMELON', distractors: ['D', 'N', 'S'] }, // Watermelon
-  { emoji: '🥛', word: 'MILK', distractors: ['D', 'N', 'S'] }, // Молоко — картинки на диске нет (как в RU)
+  { emoji: '🥛', word: 'MILK', distractors: ['D', 'N', 'S'] }, // Молоко - картинки на диске нет (как в RU)
 
   // ─── Природа ─────────────────────────────────────────
   { emoji: require('../../assets/images/words/les.webp'), word: 'FOREST', distractors: ['D', 'N', 'S'] }, // Forest

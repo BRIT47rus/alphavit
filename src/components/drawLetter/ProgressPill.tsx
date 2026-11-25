@@ -1,8 +1,8 @@
 /**
- * Прогресс обводки «Нарисуй букву» в шапке: компактная капсула — полоска
+ * Прогресс обводки «Нарисуй букву» в шапке: компактная капсула - полоска
  * заполнения и процент. Декор и индикатор, не кнопка: pointerEvents none,
- * a11y — progressbar с текущим значением. Заполнение плавное (250 мс);
- * «Уменьшить движение» — мгновенно.
+ * a11y - progressbar с текущим значением. Заполнение плавное (250 мс);
+ * «Уменьшить движение» - мгновенно.
  */
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -35,7 +35,7 @@ export default function ProgressPill({ percent, reduceMotion }: Props) {
 
   const fillStyle = useAnimatedStyle(() => ({ width: `${fill.value}%` }));
 
-  // Поп при 100% (scale 1 → 1.1 → 1, 260 мс); «Уменьшить движение» — статично
+  // Поп при 100% (scale 1 → 1.1 → 1, 260 мс); «Уменьшить движение» - статично
   const pop = useSharedValue(1);
   useEffect(() => {
     if (percent < 100 || reduceMotion) {

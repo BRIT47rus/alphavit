@@ -1,5 +1,5 @@
 /* ============================================================================
-   Стили витрины «Буквоша». Токены — только из theme.css.
+   Стили витрины «Буквоша». Токены - только из theme.css.
    Мобильный-first: 320 / 568 / 768 / 1024 / 1440.
    Бургер и слайдер-стрелки включаются классом .js (ставит main.js):
    без JS навигация остаётся обычной, слайдер листается свайпом.
@@ -36,7 +36,7 @@ summary,
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
-  /* Fallback, если слой .decor не подставлен сборкой; основной градиент —
+  /* Fallback, если слой .decor не подставлен сборкой; основной градиент -
      в .decor (fixed-слой, как фон экрана игры) */
   background: var(--bg-grad-mid);
 }
@@ -374,7 +374,7 @@ a:hover { color: var(--text-primary); }
   padding-top: var(--space-sm);
 }
 
-/* Hero — уголок и полоска без заголовка */
+/* Hero - уголок и полоска без заголовка */
 .hero-disclosure { margin: var(--space-sm) 0 var(--space-md); }
 .hero-disclosure > summary { min-height: 44px; }
 
@@ -382,7 +382,7 @@ a:hover { color: var(--text-primary); }
 .section-card > .disclosure > summary .disclosure__title { font-size: 1.2rem; }
 
 /* Плавное раскрытие <details> без JS: анимируется высота содержимого
-   (interpolate-size + ::details-content). Где не поддержано — мгновенно, как раньше. */
+   (interpolate-size + ::details-content). Где не поддержано - мгновенно, как раньше. */
 :root { interpolate-size: allow-keywords; }
 details::details-content {
   block-size: 0;
@@ -459,7 +459,7 @@ details[open]::details-content {
   transition: transform 0.15s ease, background-color 0.15s ease;
 }
 /* Наведение/нажатие: заливка синим и белый текст. Без этого .btn:hover
-   (белый текст) давал белое на белом — текст пропадал. */
+   (белый текст) давал белое на белом - текст пропадал. */
 .btn--outline:hover,
 .btn--outline:focus-visible,
 .btn--outline:active {
@@ -569,7 +569,7 @@ details[open]::details-content {
   margin-bottom: 10px;
 }
 
-/* ─── Слайдер скриншотов (CSS scroll-snap; стрелки и точки — с JS) ─── */
+/* ─── Слайдер скриншотов (CSS scroll-snap; стрелки и точки - с JS) ─── */
 .slider {
   position: relative;
   margin: var(--space-sm) 0 var(--space-md);
@@ -1112,7 +1112,7 @@ details[open]::details-content {
 .contact-vk:hover .contact-vk__icon { opacity: 0.8; }
 
 /* ─── Декор фона: картинки и позиции из BACKGROUND_PRESETS.menu (игра) ───
-   Слой fixed за контентом, 9 элементов на страницу (лимит 12). Размеры —
+   Слой fixed за контентом, 9 элементов на страницу (лимит 12). Размеры -
    доли экрана (vw/%), как в игре. Анимации CSS, отключаются reduced-motion. */
 .decor {
   position: fixed;
@@ -1461,7 +1461,7 @@ details[open]::details-content {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* Кнопка в подвале: компактная, в контуре — «взрослая» функция рядом с контактами */
+/* Кнопка в подвале: компактная, в контуре - «взрослая» функция рядом с контактами */
 .footer-feedback {
   flex: none;
   padding: 6px 16px;

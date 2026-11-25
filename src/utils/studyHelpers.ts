@@ -10,7 +10,7 @@ export async function saveJson(key: string, value: unknown) {
   } catch {}
 }
 
-/** DEV-предупреждение: записи нет — тишина, TTS-подмены нет (решение владельца). */
+/** DEV-предупреждение: записи нет - тишина, TTS-подмены нет (решение владельца). */
 export function reportMissingVoice(kind: 'letter' | 'word' | 'action' | 'rhyme', key: string): void {
   if (__DEV__) console.warn(`[study] нет mp3: ${kind}/${key}`);
 }

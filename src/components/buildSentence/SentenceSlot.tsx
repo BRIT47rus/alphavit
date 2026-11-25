@@ -1,7 +1,7 @@
 // Слот предложения «Собери предложения». Разнесено из src/app/build-sentence.tsx
 // (2026-11-09), поведение не изменено: пружинка/вспышка при установке,
 // пульс «следующего», победный хоровод, тройной пульс по токену 💡.
-// Зависит только от пропсов; тайминги оркестрации — в экране.
+// Зависит только от пропсов; тайминги оркестрации - в экране.
 import React, { useEffect, useRef } from 'react';
 import { StyleSheet, Text, TouchableOpacity } from 'react-native';
 import Reanimated, {
@@ -21,7 +21,7 @@ import { APP_THEME } from '../../utils/theme';
 import { wordColor } from '../../utils/buildSentenceColors';
 import type { ShuffledWord, TouchableOpacityRef } from './types';
 
-/** «первое/второе/третье» — порядок слота; 4-сложных предложений нет (данных нет). */
+/** «первое/второе/третье» - порядок слота; 4-сложных предложений нет (данных нет). */
 const SLOT_ORDINALS = ['первое', 'второе', 'третье'] as const;
 
 function slotOrdinal(index: number): string {
@@ -38,7 +38,7 @@ type SentenceSlotProps = {
   radius: number;
   margin: number;
   font: number;
-  /** Токен кнопки 💡 — инкремент запускает тройной пульс следующего слота */
+  /** Токен кнопки 💡 - инкремент запускает тройной пульс следующего слота */
   pulseToken: number;
   /** Цвет обводки «следующего» слота = цвет нужного слова; null → accentBlue */
   correctColor: string | null;
@@ -84,7 +84,7 @@ function SentenceSlot({
     flash.value = withSequence(withTiming(0.65, { duration: 90 }), withTiming(0, { duration: 260 }));
   }, [word, fill, flash, reduceMotion]);
 
-  // Пульс «следующего» пустого слота — куда класть
+  // Пульс «следующего» пустого слота - куда класть
   useEffect(() => {
     if (!isNext || celebrating || word || reduceMotion) {
       cancelAnimation(pulse);

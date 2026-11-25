@@ -2,12 +2,12 @@ import { APP_THEME } from '../utils/theme';
 import type { WeatherKey } from './bubbles';
 
 /**
- * Погоды змейки (этап погод): копия подхода bubbles — волшебный 🌈
+ * Погоды змейки (этап погод): копия подхода bubbles - волшебный 🌈
  * триггерит смену погоды, погода живёт до конца раунда и красит холст,
  * добавляя частицы (components/snake/WeatherLayer.tsx).
  *
- * speedMultiplier — множитель СКОРОСТИ хода: 1 = обычная, 0.8 = на 20 %
- * медленнее (метель и туман «вяжут» змейку). Все множители ≥ 0.8 —
+ * speedMultiplier - множитель СКОРОСТИ хода: 1 = обычная, 0.8 = на 20 %
+ * медленнее (метель и туман «вяжут» змейку). Все множители ≥ 0.8 -
  * быстрее базового хода погода никогда не делает (450/380 не меняются).
  */
 
@@ -21,13 +21,13 @@ export type SnakeWeather = {
   introLabel: string;
   /** Множитель скорости хода (1 = обычная, 0.8 = −20 %) */
   speedMultiplier: number;
-  /** Фон холста на погоду (null — обычный белый) */
+  /** Фон холста на погоду (null - обычный белый) */
   boardBg: string | null;
   /** Цвет линий сетки на погоду */
   gridColor: string;
 };
 
-/** Сетки «Солнце» и «Осень» — тёплый песок (токен theme.ts) */
+/** Сетки «Солнце» и «Осень» - тёплый песок (токен theme.ts) */
 const GRID_SAND = APP_THEME.snakeGridSand;
 
 export const SNAKE_WEATHERS: SnakeWeather[] = [
@@ -82,13 +82,13 @@ export const SNAKE_WEATHERS: SnakeWeather[] = [
 ];
 
 /**
- * Случайная погода — кроме текущей (два одинаковых подряд не бывает).
- * `allowedKeys` — фильтр по уровню слов (этап 6: WEATHERS_BY_LEVEL); без него —
+ * Случайная погода - кроме текущей (два одинаковых подряд не бывает).
+ * `allowedKeys` - фильтр по уровню слов (этап 6: WEATHERS_BY_LEVEL); без него -
  * все погоды.
  */
 /**
- * Волна v4 (A): иконка погодной карточки на панели событий — вместо 🌈
- * показываем значок выбранной погоды (осень — листик, снег — снежинка…).
+ * Волна v4 (A): иконка погодной карточки на панели событий - вместо 🌈
+ * показываем значок выбранной погоды (осень - листик, снег - снежинка…).
  */
 export const SNAKE_WEATHER_ICON: Record<SnakeWeatherKey, string> = {
   sunny: '☀️',
@@ -110,11 +110,11 @@ export function pickSnakeWeather(
 }
 
 /**
- * Волна v3 (блок C): визуал погод змейки — общий со «Шариками» через
+ * Волна v3 (блок C): визуал погод змейки - общий со «Шариками» через
  * bubbles/WeatherLayer. Маппинг ключей: у snake «солнце» зовётся `sunny`,
- * у bubbles — `sun`; остальные (rain/snow/fog/autumn/night) совпадают 1:1.
+ * у bubbles - `sun`; остальные (rain/snow/fog/autumn/night) совпадают 1:1.
  * Погод bubbles, которых у змейки нет (storm/winter/rainbow), маппинг не
- * трогает — они просто не выпадают на уровнях змейки (WEATHERS_BY_LEVEL).
+ * трогает - они просто не выпадают на уровнях змейки (WEATHERS_BY_LEVEL).
  */
 export const SNAKE_TO_BUBBLES_WEATHER: Record<SnakeWeatherKey, WeatherKey> = {
   sunny: 'sun',

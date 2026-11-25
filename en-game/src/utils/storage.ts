@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { markResetAt, scheduleCloudSync } from './cloudSave';
 
-// Звёзды общие с русской версией (один origin game.bukwosha.ru — один счёт).
+// Звёзды общие с русской версией (один origin game.bukwosha.ru - один счёт).
 const STARS_KEY = '@alphabet_stars';
 const LEGACY_STARS_KEY = '@alphabet_en_stars';
 const STREAK_KEY = '@alphabet_en_streak';
@@ -44,7 +44,7 @@ export async function addStars(count: number): Promise<number> {
 
 /**
  * Списывает звёзды (например, для покупки временного открытия игры).
- * Не уходит в минус — минимум 0.
+ * Не уходит в минус - минимум 0.
  */
 export async function spendStars(count: number): Promise<number> {
   const current = await getStars();
@@ -205,11 +205,11 @@ const DEFAULT_SETTINGS: Settings = {
 };
 
 /** Кэш настроек: экранам иногда нужен синхронный ответ (какое слово раздать
- *  в первом кадре), а AsyncStorage асинхронный. Греется в `getSettings()` —
+ *  в первом кадре), а AsyncStorage асинхронный. Греется в `getSettings()` -
  *  её зовут при старте (`loadSoundSettings`) и на фокусе экранов. */
 let settingsCache: Settings | null = null;
 
-/** Настройки из кэша (null — ещё ни разу не читали) */
+/** Настройки из кэша (null - ещё ни разу не читали) */
 export function getCachedSettings(): Settings | null {
   return settingsCache;
 }
@@ -240,7 +240,7 @@ export async function saveSettings(settings: Settings): Promise<void> {
 export function isLetterInRange(letter: string, range: LetterRange): boolean {
   const VOWELS = 'AEIOU';
   const FIRST_HALF = 'ABCDEFGHIJKLM';
-  const SIMPLE = 'AEFHIKLMNTVWXYZ'; // буквы из прямых линий — «простые» для ребёнка
+  const SIMPLE = 'AEFHIKLMNTVWXYZ'; // буквы из прямых линий - «простые» для ребёнка
 
   switch (range) {
     case 'vowels':
@@ -260,28 +260,28 @@ export function isLetterInRange(letter: string, range: LetterRange): boolean {
 // ─────────────────────────────────────────────────────────
 
 export type BestScores = {
-  memoryMoves?: number; // Мемори — минимум ходов
-  gameStreak?: number; // Найди букву — макс. серия
-  match3Score?: number; // 3 в ряд — макс. очков
-  bubblesScore?: number; // Шарики — макс. очков
+  memoryMoves?: number; // Мемори - минимум ходов
+  gameStreak?: number; // Найди букву - макс. серия
+  match3Score?: number; // 3 в ряд - макс. очков
+  bubblesScore?: number; // Шарики - макс. очков
   // EN-версия (2026-11-23): поля buildWords/buildSentences/zaitsevWords
   // удалены вместе со слоговыми играми.
-  missingLetters?: number; // Буква потерялась — всего угадано
-  missingStreak?: number; // Буква потерялась — макс. серия подряд
-  traceLetters?: number; // Рисовалка — всего обведено
-  snakeWords?: number; // Змейка — всего слов собрано
-  mosaicWords?: number; // Мозаика — всего картинок собрано
-  spotItRounds?: number; // Найди и покажи — раундов сыграно
-  drawLetters?: number; // Нарисуй букву — букв оживлено
+  missingLetters?: number; // Буква потерялась - всего угадано
+  missingStreak?: number; // Буква потерялась - макс. серия подряд
+  traceLetters?: number; // Рисовалка - всего обведено
+  snakeWords?: number; // Змейка - всего слов собрано
+  mosaicWords?: number; // Мозаика - всего картинок собрано
+  spotItRounds?: number; // Найди и покажи - раундов сыграно
+  drawLetters?: number; // Нарисуй букву - букв оживлено
 };
 
 /** Синхронный кэш рекордов: стартовый уровень «Собери предложение» выбирается
- *  в первом кадре (по 2 или по 3 слова — какой пул раздавать), а AsyncStorage
+ *  в первом кадре (по 2 или по 3 слова - какой пул раздавать), а AsyncStorage
  *  асинхронный. Обновляется в каждом чтении/записи ниже; греется в
  *  `preloadBestScores()` из `_layout` до первого экрана. */
 let cachedBestScores: BestScores | null = null;
 
-/** Рекорды из кэша (пустой объект — ещё ни разу не читали). */
+/** Рекорды из кэша (пустой объект - ещё ни разу не читали). */
 export function getCachedBestScores(): BestScores {
   return cachedBestScores ?? {};
 }
@@ -298,7 +298,7 @@ export async function getBestScores(): Promise<BestScores> {
     cachedBestScores = parsed;
     return parsed;
   } catch {
-    // Чтение сорвалось — отдаём старый кэш, если он есть (свежее пустого).
+    // Чтение сорвалось - отдаём старый кэш, если он есть (свежее пустого).
     return cachedBestScores ?? {};
   }
 }
@@ -350,7 +350,7 @@ export async function resetBestScores(): Promise<void> {
 
 /** Общий префикс всех ключей приложения. EN-версия (2026-11-23):
  * суффикс `_en`, чтобы EN- и RU-версии не читали ключи друг друга
- * (localStorage веб-доменов различен, а вот облако — нет, см. cloudSave.ts). */
+ * (localStorage веб-доменов различен, а вот облако - нет, см. cloudSave.ts). */
 const KEY_PREFIX = '@alphabet_en_';
 
 /**
@@ -373,7 +373,7 @@ const RESET_KEEP_KEYS = new Set<string>([
  * изученные буквы, подсказки, коллекцию эмодзи, уровень/альбом змейки,
  * прогресс мозаики, покупки за звёзды. Родительские настройки остаются.
  *
- * Ключи не перечисляются руками — берём все `@alphabet_en_*`: иначе новый
+ * Ключи не перечисляются руками - берём все `@alphabet_en_*`: иначе новый
  * экран тихо останется «не сброшенным» (так и было до 2026-10-24:
  * изученные буквы, змейка и мозаика переживали сброс, хотя диалог
  * обещал «весь прогресс будет стёрт»).
@@ -384,7 +384,7 @@ export async function resetAllProgress(): Promise<void> {
   cachedBestScores = null;
   try {
     const keys = await AsyncStorage.getAllKeys();
-    // Общий счёт звёзд (ключ без префикса EN) стираем явно — он один на обе версии.
+    // Общий счёт звёзд (ключ без префикса EN) стираем явно - он один на обе версии.
     const toRemove = keys.filter((key) => key.startsWith(KEY_PREFIX) && !RESET_KEEP_KEYS.has(key));
     if (keys.includes(STARS_KEY)) toRemove.push(STARS_KEY);
     if (toRemove.length > 0) await AsyncStorage.multiRemove(toRemove);

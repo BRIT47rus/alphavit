@@ -4,10 +4,10 @@ const path = jest.requireActual<{ join: (...parts: string[]) => string }>('path'
 declare const __dirname: string;
 
 /**
- * Волна «Нарисуй букву» (draw-letter) A, 2026-11-16 — страж чистки шапки:
+ * Волна «Нарисуй букву» (draw-letter) A, 2026-11-16 - страж чистки шапки:
  * в draw-letter.tsx нет 🏅 рекорда и ⭐ звёзд, нет state/чтений под них.
  * Данные в AsyncStorage продолжают писаться: incrementBestScore('drawLetters')
- * и addStars(1) за каждую вторую букву — UI больше не показывает.
+ * и addStars(1) за каждую вторую букву - UI больше не показывает.
  */
 describe('draw-letter: шапка без рекорда и звёзд (страж)', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', '..', 'app', 'draw-letter.tsx'), 'utf8');
@@ -31,7 +31,7 @@ describe('draw-letter: шапка без рекорда и звёзд (стра�
     expect(src).toMatch(/addStars\(1\)/);
   });
 
-  it('процент — компактный ProgressPill сразу после «Назад» (волна B)', () => {
+  it('процент - компактный ProgressPill сразу после «Назад» (волна B)', () => {
     const back = src.indexOf('<BackButton />');
     const pill = src.indexOf('<ProgressPill');
     const music = src.indexOf('<MusicButton />');
@@ -47,7 +47,7 @@ describe('draw-letter: шапка без рекорда и звёзд (стра�
     expect(src).toMatch(/pointerEvents="box-none"/);
   });
 
-  it('дискотека на победе — общий DiscoBackdrop первым ребёнком, без накопления (волна D)', () => {
+  it('дискотека на победе - общий DiscoBackdrop первым ребёнком, без накопления (волна D)', () => {
     expect(src).toMatch(/import DiscoBackdrop from '\.\.\/components\/common\/DiscoBackdrop'/);
     expect(src).toMatch(/setDiscoOn\(true\)/);
     expect(src).toMatch(/\{discoOn && \(/);

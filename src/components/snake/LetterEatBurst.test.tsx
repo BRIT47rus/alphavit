@@ -4,12 +4,12 @@ import LetterEatBurst from './LetterEatBurst';
 
 /**
  * Волна v3 (блок B): смоук-тесты взрыва. Полёт частиц покрыт чистыми
- * функциями в snakeBurstEmoji.test.ts; здесь — статичная ветка reduceMotion,
+ * функциями в snakeBurstEmoji.test.ts; здесь - статичная ветка reduceMotion,
  * «только Text (эмодзи), никаких Image» и минимальный размер глифа.
  *
  * Reanimated в jest мокается минимально: в репо нет его jest-setup,
  * нативный модуль worklets в node-окружении не поднимается. Статичная
- * ветка хуков не вызывает — стабы нужны только для загрузки модуля.
+ * ветка хуков не вызывает - стабы нужны только для загрузки модуля.
  */
 jest.mock('react-native-reanimated', () => {
   const { View, Text } = require('react-native');
@@ -33,7 +33,7 @@ jest.mock('react-native-reanimated', () => {
 
 const ORIGIN = { x: 120, y: 90 };
 
-describe('LetterEatBurst v3 — только эмодзи, без webp', () => {
+describe('LetterEatBurst v3 - только эмодзи, без webp', () => {
   let renderer: ReactTestRenderer | null = null;
 
   afterEach(() => {
@@ -43,7 +43,7 @@ describe('LetterEatBurst v3 — только эмодзи, без webp', () => {
     }
   });
 
-  it('«К» — эмодзи-Text (НЕ <Image>, НЕ фолбэк-буква)', () => {
+  it('«К» - эмодзи-Text (НЕ <Image>, НЕ фолбэк-буква)', () => {
     act(() => {
       renderer = create(
         <LetterEatBurst origin={ORIGIN} letter="К" boardSize={480} cell={40} reduceMotion />,
@@ -54,7 +54,7 @@ describe('LetterEatBurst v3 — только эмодзи, без webp', () => {
       (node) => node.props.source !== undefined && node.props.source !== null,
     );
     expect(images.length).toBe(0);
-    // Глиф — эмодзи-строка из LETTER_WORDS (не буква «К»)
+    // Глиф - эмодзи-строка из LETTER_WORDS (не буква «К»)
     const texts = renderer!.root.findAll(
       (node) => typeof node.props.children === 'string' && node.props.children !== '',
     );
@@ -78,7 +78,7 @@ describe('LetterEatBurst v3 — только эмодзи, без webp', () => {
     }
   });
 
-  it('бомба «💣» — статичный глиф 💣 (фолбэк) на 300 мс', () => {
+  it('бомба «💣» - статичный глиф 💣 (фолбэк) на 300 мс', () => {
     act(() => {
       renderer = create(
         <LetterEatBurst origin={ORIGIN} letter="💣" boardSize={480} cell={40} reduceMotion />,

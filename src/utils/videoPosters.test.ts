@@ -2,8 +2,8 @@ import { VIDEO_POSTERS, posterForLetter, EVENT_POSTERS } from './videoPosters';
 import { VIDEO_MAP } from '../data/alphabet';
 
 /**
- * Карта постеров — защита от опечаток slug'ов (Task «Долгая загрузка медиа»):
- * каждая буква VIDEO_MAP обязана иметь постер, событiterы — фиксированный набор.
+ * Карта постеров - защита от опечаток slug'ов (Task «Долгая загрузка медиа»):
+ * каждая буква VIDEO_MAP обязана иметь постер, событiterы - фиксированный набор.
  */
 
 describe('videoPosters', () => {
@@ -11,7 +11,7 @@ describe('videoPosters', () => {
     const letters = Object.keys(VIDEO_MAP);
     expect(letters.length).toBe(33);
     for (const letter of letters) {
-      // jest-expo мокает require(asset) объектом { testUri } — проверяем наличие
+      // jest-expo мокает require(asset) объектом { testUri } - проверяем наличие
       const poster = posterForLetter(letter);
       expect(poster).toBeDefined();
       expect(poster).not.toBeNull();

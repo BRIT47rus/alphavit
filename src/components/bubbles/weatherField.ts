@@ -3,11 +3,11 @@ import { APP_THEME } from '../../utils/theme';
 
 /**
  * Данные поля погодных эффектов (Reanimated-версия WeatherLayer).
- * Здесь только чистые спецификации частиц — анимации живут в WeatherLayer.tsx.
+ * Здесь только чистые спецификации частиц - анимации живут в WeatherLayer.tsx.
  *
  * Частицы генерируются детерминированным PRNG (seed = погодный ключ), поэтому
  * поле стабильно между рендерами и пересобирается только при смене погоды/размера.
- * Каждая частица получает `phase` (0..1) — стартовая точка пути: поле выглядит
+ * Каждая частица получает `phase` (0..1) - стартовая точка пути: поле выглядит
  * живым с первого кадра (без «заполнения сверху» как в Animated-версии).
  */
 
@@ -16,9 +16,9 @@ export type FallKind = 'drop' | 'dot' | 'glyph' | 'meteor';
 export type FallFx = {
   id: number;
   kind: FallKind;
-  /** px — статичный left (движение только через transform) */
+  /** px - статичный left (движение только через transform) */
   x: number;
-  /** px — размер фигурки (drop/dot) */
+  /** px - размер фигурки (drop/dot) */
   w: number;
   h: number;
   /** для kind === 'glyph' | 'meteor' */
@@ -45,7 +45,7 @@ export type FallFx = {
   drift: number;
   /** базовая непрозрачность (множитель) */
   opacity: number;
-  /** окно видимости в долях цикла [from, to] — для метеоров */
+  /** окно видимости в долях цикла [from, to] - для метеоров */
   visible?: [number, number];
 };
 
@@ -83,7 +83,7 @@ export type WeatherField = {
 
 export type FieldSize = { w: number; h: number };
 
-/** mulberry32 — дешёвый seed-PRNG, одно поле на (погоду, размер) */
+/** mulberry32 - дешёвый seed-PRNG, одно поле на (погоду, размер) */
 function makeRandom(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -108,7 +108,7 @@ const rnd = (r: () => number, min: number, max: number) => min + r() * (max - mi
 const pick = <T,>(r: () => number, list: readonly T[]): T => list[Math.floor(r() * list.length)];
 
 /**
- * Палитра частиц по погоде. `s` — scale-функция из useResponsive,
+ * Палитра частиц по погоде. `s` - scale-функция из useResponsive,
  * чтобы размеры росли на планшете вместе с интерфейсом.
  */
 export function buildWeatherField(
@@ -123,7 +123,7 @@ export function buildWeatherField(
   const twinkle: TwinkleFx[] = [];
   const fog: FogFx[] = [];
 
-  /** В статичном режиме («Уменьшить движение») частиц меньше — они не двигаются */
+  /** В статичном режиме («Уменьшить движение») частиц меньше - они не двигаются */
   const density = reduceMotion ? 0.55 : 1;
   const pathY = fieldH + s(90);
 
@@ -291,7 +291,7 @@ export function buildWeatherField(
           opacity: rnd(r, 0.35, 0.95),
         });
       }
-      // 3 метеора: видны только в начале своего цикла — «падает» не часто
+      // 3 метеора: видны только в начале своего цикла - «падает» не часто
       const meteors = reduceMotion ? 0 : 3;
       for (let i = 0; i < meteors; i++) {
         const fromX = rnd(r, fieldW * 0.25, fieldW);

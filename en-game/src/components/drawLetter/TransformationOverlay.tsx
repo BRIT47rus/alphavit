@@ -1,11 +1,11 @@
 /**
  * «Оживление» буквы (draw-letter): предмет на ту же букву появляется в центре
- * холста (fade-in + пружинный scale 0.5 → 1.2 → 1), в правом верхнем углу — маскот
+ * холста (fade-in + пружинный scale 0.5 → 1.2 → 1), в правом верхнем углу - маскот
  * (поза happy), и 10 частиц из центра (600 мс). Букву уводит LetterTrace (revealed=true).
- * onDone — через doneInMs (конец озвучки «Молодец! Б — Бабочка!» + буфер).
+ * onDone - через doneInMs (конец озвучки «Молодец! Б - Бабочка!» + буфер).
  *
- * Карточка тапабельна (задача владельца 2026-11-24): повторный тап — слово
- * на английском (звучит экран, onReplayWord). Под картинкой — подпись как в
+ * Карточка тапабельна (задача владельца 2026-11-24): повторный тап - слово
+ * на английском (звучит экран, onReplayWord). Под картинкой - подпись как в
  * spot-it: EN слово, ниже русский перевод (TwoLineCaption, мягкий цвет +
  * тёмная обводка), по центру.
  */
@@ -35,7 +35,7 @@ type Props = {
   reduceMotion: boolean;
   doneInMs: number;
   onDone: () => void;
-  /** Повторный тап по карточке — английское слово (озвучка на экране). */
+  /** Повторный тап по карточке - английское слово (озвучка на экране). */
   onReplayWord: () => void;
 };
 
@@ -82,14 +82,14 @@ export default function TransformationOverlay({
 
   const objectSize = size * 0.5;
   // Подпись под картинкой (по аналогии с spot-it): EN слово крупнее,
-  // русский перевод мельче. Размер — доля холста (холст 300–1000 px).
+  // русский перевод мельче. Размер - доля холста (холст 300–1000 px).
   const captionEnSize = Math.max(14, Math.round(size * 0.055));
   const captionRuSize = Math.max(12, Math.round(captionEnSize * 0.9));
   const caption = getRuTranslation(variant.word)?.ru ?? '';
 
   return (
     // box-none: контейнер сам не ловит тапы (не мешает маскоту/искрам),
-    // но карточка-кнопка внутри — ловит.
+    // но карточка-кнопка внутри - ловит.
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
       <Animated.View style={[styles.card, objectStyle]}>
         <TouchableOpacity
@@ -99,7 +99,7 @@ export default function TransformationOverlay({
           accessibilityLabel={`${variant.word}, на букву ${letter}. Нажми, чтобы услышать слово`}
           accessibilityHint="Нажми, чтобы услышать слово"
         >
-          {/* require(картинки) — число в нативе, объект {uri} на вебе: эмодзи — только строка */}
+          {/* require(картинки) - число в нативе, объект {uri} на вебе: эмодзи - только строка */}
           {typeof variant.emoji === 'string' ? (
             <Text style={{ fontSize: objectSize * 0.8 }}>{variant.emoji}</Text>
           ) : (
@@ -111,7 +111,7 @@ export default function TransformationOverlay({
               accessible={false}
             />
           )}
-          {/* Подпись ПОД картинкой: EN слово + перевод (TwoLineCaption —
+          {/* Подпись ПОД картинкой: EN слово + перевод (TwoLineCaption -
               мягкий цвет с тёмной обводкой, как в spot-it), по центру. */}
           <TwoLineCaption
             en={variant.word}

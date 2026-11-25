@@ -2,7 +2,7 @@
 import React from 'react';
 import TestRenderer from 'react-test-renderer';
 
-// Reanimated 4 в jest не заводится — ручной мок (проверяем разметку, не анимации)
+// Reanimated 4 в jest не заводится - ручной мок (проверяем разметку, не анимации)
 jest.mock('react-native-reanimated', () => {
   const React = jest.requireActual('react');
   const RN = jest.requireActual('react-native');
@@ -29,7 +29,7 @@ jest.mock('react-native-reanimated', () => {
   return { __esModule: true, ...Actual };
 });
 
-// expo-linear-gradient в jest — маркерный View, чтобы считать градиенты
+// expo-linear-gradient в jest - маркерный View, чтобы считать градиенты
 jest.mock('expo-linear-gradient', () => {
   const React = jest.requireActual('react');
   const RN = jest.requireActual('react-native');
@@ -61,7 +61,7 @@ describe('WordWinDisco (волна v2, блок C)', () => {
     expect(gradients(tree).length).toBe(5);
   });
 
-  it('reduceMotion — статичная ветка: один градиентный слой, без пятен-орбит', () => {
+  it('reduceMotion - статичная ветка: один градиентный слой, без пятен-орбит', () => {
     let tree!: TestRenderer.ReactTestRenderer;
     TestRenderer.act(() => {
       tree = TestRenderer.create(
@@ -71,7 +71,7 @@ describe('WordWinDisco (волна v2, блок C)', () => {
     expect(gradients(tree).length).toBe(1);
   });
 
-  it('слои не перехватывают тапы (pointerEvents none) — кнопки победы кликабельны', () => {
+  it('слои не перехватывают тапы (pointerEvents none) - кнопки победы кликабельны', () => {
     let tree!: TestRenderer.ReactTestRenderer;
     TestRenderer.act(() => {
       tree = TestRenderer.create(

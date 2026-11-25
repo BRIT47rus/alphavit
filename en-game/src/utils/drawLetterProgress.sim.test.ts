@@ -51,7 +51,7 @@ function runLetter(strokes: number[][][], fraction: number, noise: number, seed:
   return coveredFraction(segments, total, state.covered);
 }
 
-describe('draw-letter — симуляция ребёнка: прогресс до полной закраски', () => {
+describe('draw-letter - симуляция ребёнка: прогресс до полной закраски', () => {
   it('полный обход каждой буквы (с дрожанием 0.012) доходит до порога завершения', () => {
     for (const d of DRAW_LETTERS) {
       const p = runLetter(d.strokes, 1, 0.012, 7);
@@ -59,7 +59,7 @@ describe('draw-letter — симуляция ребёнка: прогресс д
     }
   });
 
-  it('обход только 85% каждого штриха — прогресс ниже порога завершения', () => {
+  it('обход только 85% каждого штриха - прогресс ниже порога завершения', () => {
     for (const d of DRAW_LETTERS) {
       const p = runLetter(d.strokes, 0.85, 0.012, 7);
       expect(p).toBeLessThan(COMPLETE_AT);

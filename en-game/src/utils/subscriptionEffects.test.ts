@@ -3,7 +3,7 @@
  * premium-игры открыты (PremiumLockModal не вызывается), 🎬 и двойной бонус
  * скрыты, баннер не резервирует место. Поведение без подписки не меняется.
  *
- * Часть проверок — стражи по исходникам (jest.requireActual('fs')), как в
+ * Часть проверок - стражи по исходникам (jest.requireActual('fs')), как в
  * voiceKeysCoverage.test.ts: рендера экранов в jest нет.
  */
 import { isRewardedAdAvailable, showInterstitialAd, showRewardedAd } from './ads';
@@ -39,7 +39,7 @@ afterAll(() => {
   setOS(originalOS);
 });
 
-describe('ads при подписке — реклама не показывается', () => {
+describe('ads при подписке - реклама не показывается', () => {
   beforeEach(() => {
     (isSubscriptionActive as jest.Mock).mockReturnValue(true);
   });
@@ -59,7 +59,7 @@ describe('ads при подписке — реклама не показывае
   });
 });
 
-describe('ads без подписки — поведение прежнее', () => {
+describe('ads без подписки - поведение прежнее', () => {
   beforeEach(() => {
     (isSubscriptionActive as jest.Mock).mockReturnValue(false);
   });
@@ -82,7 +82,7 @@ describe('страж: премиум-гейт меню учитывает под
   });
 
   it('🎬 +5 ⭐ в шапке скрыта при подписке', () => {
-    expect(index).toMatch(/\{!subscriptionActive && \(\s*\n\s*<Animated\.View/);
+    expect(index).toMatch(/\{!subscriptionActive && !headerCompact && \(\s*\n\s*<Animated\.View/);
   });
 
   it('двойной бонус streak-модалки скрыт при подписке', () => {
@@ -117,7 +117,7 @@ describe('страж: баннер и холодный старт', () => {
     expect(adBanner).toMatch(/if \(!show\) return;\s*\n\s*void setBannerVisible\(true\);/);
   });
 
-  it('кэш подписки грузится до первого экрана, сеть — после booted', () => {
+  it('кэш подписки грузится до первого экрана, сеть - после booted', () => {
     expect(layout).toMatch(/loadSubscriptionCache\(\),/);
     expect(layout).toMatch(/markGameReady\(\);\s*\n\s*\/\/[^\n]*\n[^\n]*\n\s*void checkSubscription\(\);/);
   });

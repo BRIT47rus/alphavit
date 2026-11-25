@@ -60,7 +60,7 @@ export const styles = StyleSheet.create({
   lettersColumn: {
     justifyContent: 'center',
     alignItems: 'center',
-    // overflow — условный в study.tsx: hidden только на телефоне (подложка),
+    // overflow - условный в study.tsx: hidden только на телефоне (подложка),
     // на планшете/десктопе visible (волна 3: клип резал активные буквы).
     flexShrink: 1,
   },
@@ -71,7 +71,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     position: 'relative',
   },
-  // Пагинация «Азбуки» (волна D): ‹ точки › — крупные тап-зоны, без текста
+  // Пагинация «Азбуки» (волна D): ‹ точки › - крупные тап-зоны, без текста
   gridPager: {
     width: '100%',
     flexDirection: 'row',
@@ -118,7 +118,7 @@ export const styles = StyleSheet.create({
 
   // ─── Компактная шапка телефона (волна 2026-11-16) ───
   // Средний сегмент топбара: фильтр слева, действия справа. space-between
-  // прижимает действия к правому краю, flexWrap — крайний случай переноса
+  // прижимает действия к правому краю, flexWrap - крайний случай переноса
   // (действия уходят под фильтр), замер топбара компенсирует рост высоты.
   compactHeaderMid: {
     flex: 1,
@@ -130,7 +130,7 @@ export const styles = StyleSheet.create({
     rowGap: 2,
     gap: SIZES.paddingXs,
   },
-  // Фильтр не должен сжиматься: подписи 12 px — минимум читаемости.
+  // Фильтр не должен сжиматься: подписи 12 px - минимум читаемости.
   compactHeaderFilter: {
     flexShrink: 0,
   },
@@ -163,11 +163,11 @@ export const styles = StyleSheet.create({
   controlButtonText: {
     fontSize: 14,
     fontWeight: 'bold',
-    // Фон кнопок — акценты (синий/фиолетовый/зелёный/красный): белый там
-    // давал 2.0–3.7:1, тёмный — 4.5–8.2:1
+    // Фон кнопок - акценты (синий/фиолетовый/зелёный/красный): белый там
+    // давал 2.0–3.7:1, тёмный - 4.5–8.2:1
     color: APP_THEME.textOnAccent,
   },
-  // Планшет/телефон (< 1024 px): minHeight 44 сохраняем — тап-зона не меньше
+  // Планшет/телефон (< 1024 px): minHeight 44 сохраняем - тап-зона не меньше
   controlButtonCompact: {
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -182,7 +182,7 @@ export const styles = StyleSheet.create({
   controlButtonTextNoWrap: {
     flexShrink: 1,
   },
-  // Телефонная компактная шапка: только иконка, 44×44 — тап-зона сохранена,
+  // Телефонная компактная шапка: только иконка, 44×44 - тап-зона сохранена,
   // подпись доступна скринридеру (accessibilityLabel).
   controlButtonIcon: {
     width: 44,

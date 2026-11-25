@@ -1,23 +1,23 @@
 // ─────────────────────────────────────────────────────────
 // Видео-петли карточек «Собери предложение»
-// (assets/videos/forLive/sentenses/ — папка с опечаткой «sentenses»,
+// (assets/videos/forLive/sentenses/ - папка с опечаткой «sentenses»,
 // так назвал владелец; НЕ переименовывать).
 //
-// Ключ карты — sentence.id из SENTENCES (buildSentences.ts, с дефисами).
-// Значение — require()-модуль mp4: в бандле число (native), на web Metro
-// отдаёт URI-строку/дескриптор — поэтому тип значения широкий, как в
-// mediaWarm (фильтровать по typeof запрещено — bug волны 2026-11-09).
+// Ключ карты - sentence.id из SENTENCES (buildSentences.ts, с дефисами).
+// Значение - require()-модуль mp4: в бандле число (native), на web Metro
+// отдаёт URI-строку/дескриптор - поэтому тип значения широкий, как в
+// mediaWarm (фильтровать по typeof запрещено - bug волны 2026-11-09).
 //
 // Записи ТОЛЬКО для реально существующих файлов: require отсутствующего
 // файла роняет бандл. Нет видео → карточка показывает эмодзи (fallback):
-//  - 'olya-est-yabloko' — файла olya_est_yabloko.mp4 нет;
-//  - 'malchik-lovit-rybu' — файла malchik_lovit_rybu.mp4 нет.
+//  - 'olya-est-yabloko' - файла olya_est_yabloko.mp4 нет;
+//  - 'malchik-lovit-rybu' - файла malchik_lovit_rybu.mp4 нет.
 //
 // Особенности имён (транслит совпадает с mp3-картой sentenceAudio.ts):
 //  - 'dozhd-idet' → dojd_idet.mp4 (владелец записал «дожд» как dojd);
 //  - 'deti-igrayut-vmeste' → eti_igrayut_vmeste.mp4 (опечатка в имени
 //    файла: «eti» вместо «deti»; mp3 той же фразы называется
-//    deti_igrayut_vmeste.mp3 — видео по содержанию то же).
+//    deti_igrayut_vmeste.mp3 - видео по содержанию то же).
 // ─────────────────────────────────────────────────────────
 
 export const SENTENCE_VIDEOS: Record<string, number | { uri: string }> = {
@@ -46,7 +46,7 @@ export const SENTENCE_VIDEOS: Record<string, number | { uri: string }> = {
   'myshka-est-syr': require('../../assets/videos/forLive/sentenses/myshka_est_syr.mp4'),
 };
 
-/** Есть ли у предложения видео-петля (нет — карточка с эмодзи). */
+/** Есть ли у предложения видео-петля (нет - карточка с эмодзи). */
 export function hasSentenceVideo(id: string): boolean {
   return id in SENTENCE_VIDEOS;
 }

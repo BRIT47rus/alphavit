@@ -9,27 +9,27 @@ import { reportError } from '../../utils/errors';
  * VideoView с постером (Task «Долгая загрузка медиа», 2026-11-06).
  *
  * expo-video ~57.0.5 постера не поддерживает (проверено по типам пакета:
- * usePoster/posterSource отсутствуют) — по ТЗ используется запасной вариант:
+ * usePoster/posterSource отсутствуют) - по ТЗ используется запасной вариант:
  * статичный expo-image ПОВЕРХ VideoView до status === 'readyToPlay'.
- * Постер сразу виден (первый кадр mp4, 9–30 КБ webp) — чёрного прямоугольника
+ * Постер сразу виден (первый кадр mp4, 9–30 КБ webp) - чёрного прямоугольника
  * и «дыры» нет ни на web, ни на native.
  *
  * Правка 2026-11-09 (владелец: «чёрный фон у буквы ~1 с»): statusChange
- * отдаёт readyToPlay РАНЬШЕ, чем <video> рисует первый кадр (на вебе —
+ * отдаёт readyToPlay РАНЬШЕ, чем <video> рисует первый кадр (на вебе -
  * «canplay» по метаданным), и мгновенное снятие постера на секунду
  * показывало чёрную подложку VideoView. Теперь постер держится до
  * ФАКТИЧЕСКОГО первого кадра: опрашивается player.currentTime
- * (> FIRST_FRAME_THRESHOLD_SEC — кадр отрисован, player воспроизводит),
- * с потолком POSTER_GRACE_MS — если кадр репортится позже, постер снимается,
+ * (> FIRST_FRAME_THRESHOLD_SEC - кадр отрисован, player воспроизводит),
+ * с потолком POSTER_GRACE_MS - если кадр репортится позже, постер снимается,
  * чтобы не висеть поверх уже играющего ролика.
  *
  * При status === 'error' постер остаётся (видео не появляется),
- * ошибка уходит в reportError. Подписка — player.addListener('statusChange'),
+ * ошибка уходит в reportError. Подписка - player.addListener('statusChange'),
  * снимается при размонтировании/смене плеера.
  *
  * Геометрия: style (размер/радиус/позиция) идёт на внешний контейнер И на
- * VideoView (радиус/размер — как у прежнего голого VideoView на месте);
- * постер — absoluteFill той же геометрии.
+ * VideoView (радиус/размер - как у прежнего голого VideoView на месте);
+ * постер - absoluteFill той же геометрии.
  */
 
 /** Потолок ожидания первого кадра после readyToPlay. */
@@ -45,7 +45,7 @@ type Props = {
   /** fit постера (по умолчанию совпадает с contentFit) */
   posterContentFit?: 'contain' | 'cover';
   style?: StyleProp<ViewStyle>;
-  /** a11y-текст постера — на web это alt/aria-label «пустого» места */
+  /** a11y-текст постера - на web это alt/aria-label «пустого» места */
   accessibilityLabel?: string;
 };
 
@@ -58,16 +58,16 @@ export default function VideoWithPoster({
   accessibilityLabel,
 }: Props) {
   const [status, setStatus] = useState<VideoPlayerStatus>(player?.status ?? 'idle');
-  /** true — постер ещё держится (дожидаемся первого кадра или грейса). */
+  /** true - постер ещё держится (дожидаемся первого кадра или грейса). */
   const [posterHold, setPosterHold] = useState(true);
   // Синк на смену плеера (useVideoPlayer пересоздаёт плеер при смене источника):
-  // документированный паттерн «adjust state during render» — без setState
+  // документированный паттерн «adjust state during render» - без setState
   // в теле эффекта. Статус текущего плеера мог измениться до подписки.
   const [prevPlayer, setPrevPlayer] = useState(player);
   if (prevPlayer !== player) {
     setPrevPlayer(player);
     setStatus(player?.status ?? 'idle');
-    // Новый источник — держим постер заново (первый кадр ещё не отрисован).
+    // Новый источник - держим постер заново (первый кадр ещё не отрисован).
     setPosterHold(true);
   }
 
@@ -87,9 +87,9 @@ export default function VideoWithPoster({
   }, [player]);
 
   // Грейс после readyToPlay: постер стоит, пока не отрисуется первый кадр
-  // (currentTime > порога) — либо до POSTER_GRACE_MS, чтобы не «плавать»
+  // (currentTime > порога) - либо до POSTER_GRACE_MS, чтобы не «плавать»
   // десятки секунд над роликом, который уже назвал себя готовым.
-  // Сброс hold-флага при смене плеера — выше, в рендер-подстройке (синхронно,
+  // Сброс hold-флага при смене плеера - выше, в рендер-подстройке (синхронно,
   // без setState из тела эффекта); здесь только асинхронное снятие.
   useEffect(() => {
     if (status !== 'readyToPlay') return undefined;

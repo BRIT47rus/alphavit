@@ -14,8 +14,8 @@ import { SIZES } from '../../utils/sharedStyles';
 import { GAME_TOAST_MS, STREAK_TOAST_MS } from '../../data/snakeMechanics';
 
 /**
- * 2.1: всплывающий тост серии 🔥 («×3») — появляется на порогах 3/5/10,
- * держится STREAK_TOAST_MS и растворяется. При reduceMotion — статично.
+ * 2.1: всплывающий тост серии 🔥 («×3») - появляется на порогах 3/5/10,
+ * держится STREAK_TOAST_MS и растворяется. При reduceMotion - статично.
  */
 export function StreakToast({ streak, reduceMotion }: { streak: number; reduceMotion: boolean }) {
   const opacity = useSharedValue(0);
@@ -65,8 +65,8 @@ export function StreakToast({ streak, reduceMotion }: { streak: number; reduceMo
 }
 
 /**
- * 4.4/4.5: тост наград (ежедневная ⭐ / новый бейдж) — по центру сверху,
- * держится GAME_TOAST_MS. При reduceMotion — статично.
+ * 4.4/4.5: тост наград (ежедневная ⭐ / новый бейдж) - по центру сверху,
+ * держится GAME_TOAST_MS. При reduceMotion - статично.
  */
 export function BoardToast({
   text,

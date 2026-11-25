@@ -3,14 +3,14 @@ import { Pressable, Text } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { styles } from './studyStyles';
 
-/** Параметры пружинки нажатия — как у GameButton в меню (волна 2026-11-16). */
+/** Параметры пружинки нажатия - как у GameButton в меню (волна 2026-11-16). */
 const PRESS_SPRING = { damping: 14, stiffness: 320 };
 
 type Props = {
   emoji: string;
   /** Подпись рядом с иконкой; в режиме icon-only не показывается. */
   label?: string;
-  /** Компактный режим планшета/телефона (< 1024 px) — паддинги меньше. */
+  /** Компактный режим планшета/телефона (< 1024 px) - паддинги меньше. */
   compact?: boolean;
   /** Телефонная компактная шапка: только иконка 44×44 (a11y-подпись остаётся). */
   iconOnly?: boolean;
@@ -23,9 +23,9 @@ type Props = {
 
 /**
  * Кнопка «Повторить»/«Стих» экрана «Азбука»: пружинка нажатия (Reanimated,
- * damping 14 / stiffness 320), disabled — opacity 0.5. Фокус с клавиатуры на
+ * damping 14 / stiffness 320), disabled - opacity 0.5. Фокус с клавиатуры на
  * web подсвечивает глобальное правило `:focus-visible` из `+html.tsx`
- * (обводка accentBlue) — отдельная логика тут не нужна.
+ * (обводка accentBlue) - отдельная логика тут не нужна.
  */
 export default function ControlButton({
   emoji,
@@ -84,7 +84,7 @@ export default function ControlButton({
               styles.controlButtonText,
               compact && styles.controlButtonTextCompact,
               // Подпись не переносится в 2 строки в сжатой шапке: она ужмётся,
-              // но не сломает один ряд (минимум кнопки — 44 px соблюдён).
+              // но не сломает один ряд (минимум кнопки - 44 px соблюдён).
               styles.controlButtonTextNoWrap,
             ]}
           >

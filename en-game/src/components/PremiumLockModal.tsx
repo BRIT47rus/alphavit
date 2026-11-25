@@ -43,7 +43,7 @@ type Props = {
 /**
  * Ключи записей ««X» закрыта. Открой за звёзды или посмотри видео.»
  * (assets/audio/actions/, записи владельца по аудиту TTS P1-2).
- * trace-letter — `risovalkazakrita` (2026-11-10, перезапись владельца под
+ * trace-letter - `risovalkazakrita` (2026-11-10, перезапись владельца под
  * новое название игры «Рисовалка»; прежний premiumzakrytaobvedibukvu
  * убран из карт, файл на диске оставлен на случай отката).
  */
@@ -72,11 +72,11 @@ export default function PremiumLockModal({
   const canAfford = currentStars >= STAR_UNLOCK_COST;
 
   // Ребёнок 2–7 лет не читает: объясняем голосом, что делать.
-  // Фраза — запись владельца по названию игры (PREMIUM_LOCK_VOICE),
+  // Фраза - запись владельца по названию игры (PREMIUM_LOCK_VOICE),
   // склейкой playVoiceSequence: один голосовой поток, быстрые тапы
-  // по разным играм не наезжают друг на друга. Нет ключа/записи —
+  // по разным играм не наезжают друг на друга. Нет ключа/записи -
   // тишина + DEV-варн, без TTS-робота (политика snake/memory).
-  // Ушли с модалки (или открыли поверх алерт) — фраза замолкает.
+  // Ушли с модалки (или открыли поверх алерт) - фраза замолкает.
   useEffect(() => {
     if (!visible) return;
     const voiceKey = PREMIUM_LOCK_VOICE[gameId] ?? null;
@@ -94,11 +94,11 @@ export default function PremiumLockModal({
 
   // ─── Открыть за звёзды ──────────────────────────────
   // Списывается 30 ⭐, поэтому сначала подтверждение: один случайный тап по
-  // кнопке не должен обнулять накопленное. Внутри — та же защита от двойного тапа.
+  // кнопке не должен обнулять накопленное. Внутри - та же защита от двойного тапа.
   const handleUnlockWithStars = () => {
     if (busyRef.current || !canAfford) return;
     // Гасим и mp3-фразу модалки, и TTS-хвост: у подтверждения свой голос
-    // (TTS — фраза динамическая), без этого он звучал бы поверх записи
+    // (TTS - фраза динамическая), без этого он звучал бы поверх записи
     cancelVoiceSequence();
     showKidAlert(
       `Отдать ${STAR_UNLOCK_COST} ⭐?`,
@@ -107,7 +107,7 @@ export default function PremiumLockModal({
         { text: 'Отмена', cancel: true },
         { text: 'Открыть', onPress: () => void unlockWithStars() },
       ],
-      // «Отдать тридцать звёзд?» — запись владельца (Q2 аудита
+      // «Отдать тридцать звёзд?» - запись владельца (Q2 аудита
       // voice-audit-modals-video-2026-11-17); хвост с названием игры
       // и сроком остаётся визуальным (otkroetsyanatridnya НЕ подключается)
       ['otdat30zvezd'],
@@ -128,7 +128,7 @@ export default function PremiumLockModal({
           '🎉 Игра открыта!',
           `«${gameTitle}» доступна на ${STAR_UNLOCK_DAYS} ${declOfDays(STAR_UNLOCK_DAYS)}. Играй с удовольствием!`,
           [{ text: 'Отлично!', onPress: onUnlocked }],
-          // Голос — запись «Игра открыта!»; хвост с названием/сроком
+          // Голос - запись «Игра открыта!»; хвост с названием/сроком
           // остаётся визуальным (динамика без записи, аудит §7-B)
           ['igraotkruta'],
         );
@@ -137,7 +137,7 @@ export default function PremiumLockModal({
           'Мало звёзд',
           `Нужно ${STAR_UNLOCK_COST} ⭐, у тебя ${currentStars}. Играй в другие игры или посмотри видео, чтобы получить больше!`,
           undefined,
-          // «Мало звёзд» + «Играй в другие игры или посмотри видео…» —
+          // «Мало звёзд» + «Играй в другие игры или посмотри видео…» -
           // сироты аудита, числа в тексте остаются визуальными
           ['malozvezd', 'igraivdrugieigriiliposmotrivideo'],
         );
@@ -156,7 +156,7 @@ export default function PremiumLockModal({
     busyRef.current = true;
     setBusy(true);
 
-    // Фраза модалки не должна «договориться» поверх ролика (тишина в рекламе —
+    // Фраза модалки не должна «договориться» поверх ролика (тишина в рекламе -
     // требование платформы) и не должна воскреснуть из suspend после него
     cancelVoiceSequence();
 
@@ -176,7 +176,7 @@ export default function PremiumLockModal({
             'Реклама недоступна',
             'Попробуй позже или открой игру за звёзды.',
             undefined,
-            // Запись говорит «Реклама недоступна, попробуй позже» —
+            // Запись говорит «Реклама недоступна, попробуй позже» -
             // хвост «или открой за звёзды» остаётся визуальным (звёздная
             // кнопка модалки перед глазами)
             ['reklamanedostupnapoprobuypozzhe'],
@@ -185,7 +185,7 @@ export default function PremiumLockModal({
         return;
       }
 
-      // Реклама просмотрена — открываем игру
+      // Реклама просмотрена - открываем игру
       const unlockResult = await unlockGameWithAd(gameId);
 
       if (unlockResult.success) {
@@ -205,16 +205,16 @@ export default function PremiumLockModal({
   };
 
   // Контент модалки: общий для телефона (full-screen, в скролле) и остальных
-  // (центрированная карточка). Развёрнут — без вложенной зависимости от роли.
+  // (центрированная карточка). Развёрнут - без вложенной зависимости от роли.
   const content = (
     <>
             <Text style={[styles.lockEmoji, isPhone && styles.lockEmojiPhone]}>🔒</Text>
             <Text style={[styles.title, isPhone && styles.titlePhone]}>Игра закрыта</Text>
       <Text style={[styles.subtitle, isPhone && styles.subtitlePhone]}>
-        «{gameTitle}» — премиум-игра.{'\n'}
-        Открой её на время — выбери способ:
+        «{gameTitle}» - премиум-игра.{'\n'}
+        Открой её на время - выбери способ:
       </Text>
-      {/* Кнопка 1: Открыть за звёзды — крупный выход (мин 48 px высоты) */}
+      {/* Кнопка 1: Открыть за звёзды - крупный выход (мин 48 px высоты) */}
       <TouchableOpacity
         style={isPhone
           ? [styles.optionButton, styles.optionButtonPhone, styles.starOption, !canAfford && styles.optionDisabled]
@@ -227,7 +227,7 @@ export default function PremiumLockModal({
         accessibilityLabel={
           canAfford
             ? `Открыть игру «${gameTitle}» за ${STAR_UNLOCK_COST} звёзд, у тебя ${currentStars}`
-            : `Нужно ${STAR_UNLOCK_COST} звёзд, у тебя ${currentStars} — пока не хватает`
+            : `Нужно ${STAR_UNLOCK_COST} звёзд, у тебя ${currentStars} - пока не хватает`
         }
       >
         <Text style={[styles.optionEmoji, isPhone && styles.optionEmojiPhone]}>⭐</Text>
@@ -264,7 +264,7 @@ export default function PremiumLockModal({
         </View>
       </TouchableOpacity>
 
-      {/* Кнопка "Позже" — крупный выход (мин 48 px высоты) */}
+      {/* Кнопка "Позже" - крупный выход (мин 48 px высоты) */}
       <TouchableOpacity
         style={styles.cancelButton}
         onPress={onClose}
@@ -281,9 +281,9 @@ export default function PremiumLockModal({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       {/* Телефонная роль: модалка full-screen (карточка 460×~440 при высоте окна
-          320 обрезала верх/низ на 61 px — кнопка «Позже» была недоступна);
+          320 обрезала верх/низ на 61 px - кнопка «Позже» была недоступна);
           фон непрозрачный surface, ✕ в правом верхнем углу + большая «Позже»
-          внизу. Планшет/десктоп — прежняя центрированная карточка (не тронута). */}
+          внизу. Планшет/десктоп - прежняя центрированная карточка (не тронута). */}
       <View style={[styles.overlay, isPhone && styles.overlayPhone]}>
         <View style={[styles.card, isPhone && styles.cardPhone]}>
           {isPhone && (
@@ -299,7 +299,7 @@ export default function PremiumLockModal({
               <Text style={styles.closeXText}>✕</Text>
             </TouchableOpacity>
           )}
-          {/* Телефон: контент в скролле — короткий по центру, длинный скроллится.
+          {/* Телефон: контент в скролле - короткий по центру, длинный скроллится.
               Планшет/десктоп: прежняя непрерывная карточка. */}
           {isPhone ? (
             <ScrollView
@@ -327,8 +327,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 24,
   },
-  // Телефон: full-screen — фон без паддингов, карточка на всю площадь
-  // (непрозрачный surface — MusicButton/меню под ней не видны, R3/R10)
+  // Телефон: full-screen - фон без паддингов, карточка на всю площадь
+  // (непрозрачный surface - MusicButton/меню под ней не видны, R3/R10)
   overlayPhone: {
     padding: 0,
     backgroundColor: APP_THEME.surface,
@@ -346,7 +346,7 @@ const styles = StyleSheet.create({
   },
   cardPhone: {
     // Full-screen: без скруглений/рамки/тени/пасдингов карточки (контент сам
-    // держит отступы) — иначе padding 24×2 съедал 48 px высоты и «Позже»
+    // держит отступы) - иначе padding 24×2 съедал 48 px высоты и «Позже»
     // вылезала за нижний край на 568×320
     height: '100%',
     maxWidth: undefined,
@@ -355,7 +355,7 @@ const styles = StyleSheet.create({
     borderWidth: 0,
     boxShadow: [],
   },
-  // ✕ на full-screen — 44×44, правый верхний угол (заголовок ниже, не под ней)
+  // ✕ на full-screen - 44×44, правый верхний угол (заголовок ниже, не под ней)
   closeX: {
     position: 'absolute',
     top: SIZES.paddingMd + 4,
@@ -377,8 +377,8 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  // Короткий контент по центру, длинный — со скроллом (R6): height 100% +
-  // центр; если контент выше — контейнер растянется по контенту и скроллится
+  // Короткий контент по центру, длинный - со скроллом (R6): height 100% +
+  // центр; если контент выше - контейнер растянется по контенту и скроллится
   contentPhone: {
     width: '100%',
     minHeight: '100%',
@@ -389,7 +389,7 @@ const styles = StyleSheet.create({
     overflow: 'visible',
   },
   lockEmoji: { fontSize: 56, marginBottom: 4 },
-  // Телефон: полный контент должен влезать в высоту 320 — компактные размеры
+  // Телефон: полный контент должен влезать в высоту 320 - компактные размеры
   // (скролл остаётся подстраховкой для самых тесных экранов/крупных шрифтов)
   lockEmojiPhone: { fontSize: 40, marginBottom: 0 },
   titlePhone: { fontSize: 20, marginBottom: 4 },
@@ -449,7 +449,7 @@ const styles = StyleSheet.create({
   optionTitle: {
     fontSize: 17,
     fontWeight: 'bold',
-    // Базовая кнопка — фиолетовая (adOption): белый даёт 3.65:1, тёмный 4.5:1
+    // Базовая кнопка - фиолетовая (adOption): белый даёт 3.65:1, тёмный 4.5:1
     color: APP_THEME.textOnAccent,
   },
   optionSubtitle: {
@@ -457,7 +457,7 @@ const styles = StyleSheet.create({
     color: APP_THEME.textOnAccent,
     marginTop: 2,
   },
-  /** Жёлтая кнопка: белый текст на #FFD93D даёт 1.38:1 — только тёмный. */
+  /** Жёлтая кнопка: белый текст на #FFD93D даёт 1.38:1 - только тёмный. */
   optionTitleOnYellow: {
     color: APP_THEME.textDark,
   },

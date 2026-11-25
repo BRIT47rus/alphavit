@@ -5,7 +5,7 @@ const listeners = new Set<() => void>();
 
 /**
  * Фаза ежедневной награды «С возвращением!» (index.tsx):
- * unknown — решение ещё не принято; open — модалка открыта; idle — награды нет или закрыта.
+ * unknown - решение ещё не принято; open - модалка открыта; idle - награды нет или закрыта.
  * Нужна OrientationHint (глобальный слой), чтобы не перекрывать награду подсказкой.
  */
 export function setStreakPhase(next: StreakPhase): void {

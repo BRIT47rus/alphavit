@@ -29,7 +29,7 @@ describe('applySnapshot', () => {
 
     expect(applied).toBe(true);
     expect(await AsyncStorage.getItem('@alphabet_en_stars')).toBe('5');
-    // Снимок без resetAt может быть обрезанным — удалять нельзя.
+    // Снимок без resetAt может быть обрезанным - удалять нельзя.
     expect(await AsyncStorage.getItem('@alphabet_en_hints_shown')).toBe('{"а":1}');
     expect(await AsyncStorage.getItem('@alphabet_en_cloud_synced_at')).toBe('2000');
   });

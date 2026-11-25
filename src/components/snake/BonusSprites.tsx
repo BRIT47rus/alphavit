@@ -12,7 +12,7 @@ import Animated, {
 import type { Point } from '../../utils/snakeEngine';
 import { useCenteredStyle } from './chaserStyle';
 
-/** 2.5: бонусная звезда ⭐ на поле — пульсирует, как целевая буква */
+/** 2.5: бонусная звезда ⭐ на поле - пульсирует, как целевая буква */
 export function StarBonus({ pos, cell, reduceMotion }: { pos: Point; cell: number; reduceMotion: boolean }) {
   const pulse = useSharedValue(1);
 
@@ -52,8 +52,8 @@ export function StarBonus({ pos, cell, reduceMotion }: { pos: Point; cell: numbe
 }
 
 /**
- * Волна v2 (E): бомба 💣 на поле — пульсирует чуть тревожнее звезды.
- * При reduceMotion — статичный глиф.
+ * Волна v2 (E): бомба 💣 на поле - пульсирует чуть тревожнее звезды.
+ * При reduceMotion - статичный глиф.
  */
 export function BombSprite({
   pos,
@@ -102,7 +102,7 @@ export function BombSprite({
   );
 }
 
-/** Волна v3 (D): собака в погоне за котом — лёгкий боб; reduceMotion — статично */
+/** Волна v3 (D): собака в погоне за котом - лёгкий боб; reduceMotion - статично */
 export function DogSprite({
   x,
   y,
@@ -159,7 +159,7 @@ export function DogSprite({
 
 /**
  * Волна v3 (D/E): fade-out 300 мс при поимке кота/доставке буквы/таймауте
- * подруги. reduceMotion — статичный глиф (родитель снимает через 300 мс).
+ * подруги. reduceMotion - статичный глиф (родитель снимает через 300 мс).
  */
 export function SpriteOutro({
   pos,

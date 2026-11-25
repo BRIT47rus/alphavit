@@ -8,16 +8,16 @@ import { pickRandomSet, shuffle } from '../utils/randomize';
 // ─── Режимы игры: эмодзи ↔ буквы ─────────────────────────
 export type GameMode = 'emoji' | 'letter';
 
-// Элемент пула: эмодзи со словом — или просто буква
+// Элемент пула: эмодзи со словом - или просто буква
 export type PoolEntry = {
   value: string; // что нарисовано на карточке (эмодзи или буква)
-  word?: string; // слово целиком (режим эмодзи — для баннера)
+  word?: string; // слово целиком (режим эмодзи - для баннера)
 };
 
 // ─── Пулы значений (задача 2: разнообразие) ──────────────
-// EN-версия (2026-11-23): эмодзи знает английское слово — оно звучит
+// EN-версия (2026-11-23): эмодзи знает английское слово - оно звучит
 // записью в баннере при найденной паре. Слоги выпилены 2026-11-24
-// (решение владельца — в EN «Мемори» без слогов).
+// (решение владельца - в EN «Мемори» без слогов).
 export const EMOJI_POOL: PoolEntry[] = [
   // Животные
   { value: '🐱', word: 'CAT' },
@@ -73,7 +73,7 @@ export const EMOJI_POOL: PoolEntry[] = [
   { value: '🏍️', word: 'MOTORBIKE' },
 ];
 
-// Режим букв — латиница A–Z (EN-версия)
+// Режим букв - латиница A–Z (EN-версия)
 export const LETTER_POOL: PoolEntry[] = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((l) => ({
   value: l,
 }));
@@ -81,7 +81,7 @@ export const LETTER_POOL: PoolEntry[] = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').m
 // Сколько уникальных пар в раунде (сетка 4×3 = 12 карточек, по 2 каждой)
 export const UNIQUE_PAIRS = 6;
 
-// Палитра цветов пар в режиме эмодзи — только токены темы
+// Палитра цветов пар в режиме эмодзи - только токены темы
 // (правило дизайн-системы: никаких hex в экранах)
 const PAIR_PALETTE = [
   APP_THEME.accentRed,
@@ -92,20 +92,20 @@ const PAIR_PALETTE = [
   APP_THEME.accentCyan,
 ];
 
-// Цвет пары: буквы — из LETTER_COLORS, эмодзи — из палитры по номеру пары
+// Цвет пары: буквы - из LETTER_COLORS, эмодзи - из палитры по номеру пары
 export function pairColor(mode: GameMode, item: PoolEntry, pairId: number): string {
   if (mode === 'letter') return LETTER_COLORS[item.value] ?? APP_THEME.accentYellow;
   return PAIR_PALETTE[pairId % PAIR_PALETTE.length];
 }
 
-// Рубашка карточки — цвет по ПОЗИЦИИ (card.id % 3), не по паре:
+// Рубашка карточки - цвет по ПОЗИЦИИ (card.id % 3), не по паре:
 // покраска по pairId выдавала бы пару до переворота (аудит P3-8)
 export const CARD_BACK_COLORS = [APP_THEME.accentBlue, APP_THEME.accentCyan, APP_THEME.accentPurple];
 
 export type Card = {
   id: number;
   pairId: number; // индекс пары в раунде (0..5)
-  kind: GameMode; // режим карточки — выбирает стиль текста на лице
+  kind: GameMode; // режим карточки - выбирает стиль текста на лице
   value: string; // эмодзи или буква
   color: string; // цвет открытой карточки (токен из APP_THEME)
 };

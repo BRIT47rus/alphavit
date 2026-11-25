@@ -40,7 +40,7 @@ export default function SnakeWinCard({
       accessibilityLabel="Следующее слово"
     >
       <Animated.View style={[styles.card, cardStyle]}>
-        {/* Этап 5: след погоды на карточке победы — маленький уголок;
+        {/* Этап 5: след погоды на карточке победы - маленький уголок;
             картинный погодный глиф с эмодзи-фолбэком (часть H) */}
         {weather && (
           <View
@@ -50,7 +50,7 @@ export default function SnakeWinCard({
           </View>
         )}
         {/* «Живая награда»: видео-петля вместо картинки (если слово покрыто),
-            размер — как у старой Image; слово ниже остаётся WordLetter-ом */}
+            размер - как у старой Image; слово ниже остаётся WordLetter-ом */}
         <ForLiveVideo
           word={targetWord.word}
           width={imageSize}
@@ -61,13 +61,13 @@ export default function SnakeWinCard({
               style={{ width: imageSize, height: imageSize }}
               contentFit="contain"
               placeholder={APP_THEME.surfaceMuted}
-              // Карточка въезжает Reanimated-транформом — fade картинки не нужен
+              // Карточка въезжает Reanimated-транформом - fade картинки не нужен
               transition={0}
             />
           }
         />
-        {/* 2.9: слово целиком — КРУПНЫЕ буквы, каждая вылетает пружиной
-            (stagger 60 мс); эмодзи — в конце той же строки */}
+        {/* 2.9: слово целиком - КРУПНЫЕ буквы, каждая вылетает пружиной
+            (stagger 60 мс); эмодзи - в конце той же строки */}
         <View style={styles.cardWordRow}>
           {targetWord.word.split('').map((ch, i) => (
             <WordLetter

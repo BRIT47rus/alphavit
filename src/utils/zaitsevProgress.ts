@@ -1,14 +1,14 @@
 /**
  * Прогресс игры «Кубики Зайцева» (zaitsev-cubes.tsx).
  *
- * Ключи — с префиксом проекта `@alphabet_` (НЕ `@zaitsev_`: «Сброс всего
+ * Ключи - с префиксом проекта `@alphabet_` (НЕ `@zaitsev_`: «Сброс всего
  * прогресса» в parents.tsx стирает все ключи с префиксом `@alphabet_*`,
- * ключи с чужим префиксом пережили бы сброс — см. resetAllProgress):
- *   '@alphabet_zaitsev_level' — уровень 1 | 2 | 3 (кол-во дистракторов в раунде)
- *   '@alphabet_zaitsev_words' — массив собранных слов (без дублей, в порядке сборки)
- *   '@alphabet_zaitsev_seen'  — '1': онбординг (первая игра) пройден
+ * ключи с чужим префиксом пережили бы сброс - см. resetAllProgress):
+ *   '@alphabet_zaitsev_level' - уровень 1 | 2 | 3 (кол-во дистракторов в раунде)
+ *   '@alphabet_zaitsev_words' - массив собранных слов (без дублей, в порядке сборки)
+ *   '@alphabet_zaitsev_seen'  - '1': онбординг (первая игра) пройден
  *
- * Прогрессия уровня — по числу собранных слов: 5 слов → уровень 2, ещё 5 (10) → 3.
+ * Прогрессия уровня - по числу собранных слов: 5 слов → уровень 2, ещё 5 (10) → 3.
  * Уровень влияет только на количество кубиков-дистракторов (4/6/8).
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -23,7 +23,7 @@ export type ZaitsevLevel = 1 | 2 | 3;
 export type ZaitsevProgress = {
   level: ZaitsevLevel;
   collected: string[];
-  /** Онбординг (первая игра) пройден — 💡/🔄 включены */
+  /** Онбординг (первая игра) пройден - 💡/🔄 включены */
   seen: boolean;
 };
 
@@ -65,7 +65,7 @@ async function saveProgress(progress: ZaitsevProgress): Promise<void> {
       [ZAITSEV_SEEN_KEY, progress.seen ? '1' : '0'],
     ]);
   } catch {
-    // прогресс — не критично: играем дальше с тем, что есть
+    // прогресс - не критично: играем дальше с тем, что есть
   }
 }
 
@@ -77,7 +77,7 @@ export function levelAfterCollected(count: number): ZaitsevLevel {
 }
 
 /**
- * Записать победу: слово — в собранные (без дублей), уровень пересчитывается
+ * Записать победу: слово - в собранные (без дублей), уровень пересчитывается
  * по числу собранных слов, онбординг считается пройденным.
  */
 export async function recordZaitsevWin(word: string): Promise<{

@@ -1,7 +1,7 @@
 /**
  * Ползунок размера штампов рисовалки trace-letter: дорожка + ручка.
  * Тап по дорожке и перетаскивание меняют значение, превью слева растёт
- * вместе со значением — ребёнок видит результат.
+ * вместе со значением - ребёнок видит результат.
  * Вынесено из src/app/trace-letter.tsx
  * (2026-11-09, разнос файла без изменения поведения).
  */
@@ -16,7 +16,7 @@ export default function SizeSlider({ value, onChange, disabled, preview, label, 
   disabled: boolean;
   preview: ReactNode;
   label: string;
-  /** Высота зоны касания трека (по умолчанию 32; на портрете trace-letter — 44) */
+  /** Высота зоны касания трека (по умолчанию 32; на портрете trace-letter - 44) */
   trackHeight?: number;
 }) {
   const KNOB = 18; // диаметр ручки, px
@@ -51,7 +51,7 @@ export default function SizeSlider({ value, onChange, disabled, preview, label, 
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, width: '100%' }}>
-      {/* Превью — растёт вместе со значением ползунка */}
+      {/* Превью - растёт вместе со значением ползунка */}
       <View style={{ width: 28, height: 28, alignItems: 'center', justifyContent: 'center' }}>
         {preview}
       </View>

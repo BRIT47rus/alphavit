@@ -2,8 +2,8 @@
  * Хранилище «Змейки» (этап 4): альбом слов, категория, бейджи, ежедневная
  * награда и настройки родительской зоны.
  *
- * Все ключи — с префиксом `@alphabet_`; ошибки AsyncStorage глушим (прогресс
- * не критичен для игры — экран не должен падать).
+ * Все ключи - с префиксом `@alphabet_`; ошибки AsyncStorage глушим (прогресс
+ * не критичен для игры - экран не должен падать).
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { markResetAt, scheduleCloudSync } from './cloudSave';
@@ -58,7 +58,7 @@ export async function saveSnakeLevelSetting(level: 1 | 2 | 3): Promise<void> {
 
 export type SnakeSpeed = 'slow' | 'normal' | 'fast';
 
-/** Множитель темпа: больше — змейка медленнее (мс на шаг) */
+/** Множитель темпа: больше - змейка медленнее (мс на шаг) */
 export const SNAKE_SPEED_FACTOR: Record<SnakeSpeed, number> = {
   slow: 1.25,
   normal: 1,
@@ -176,7 +176,7 @@ export const SNAKE_DAILY_STARS = 5;
 
 /**
  * Награда раз в день. Возвращает `true`, если награда именно сейчас выдана
- * (звёзды начисляет вызывающий — через общий `addStars`).
+ * (звёзды начисляет вызывающий - через общий `addStars`).
  */
 export async function claimSnakeDailyReward(): Promise<boolean> {
   const today = todayStr();
@@ -191,7 +191,7 @@ export async function claimSnakeDailyReward(): Promise<boolean> {
   }
 }
 
-/** Дата последнего получения (для родительской зоны), '' — ещё не получали */
+/** Дата последнего получения (для родительской зоны), '' - ещё не получали */
 export async function getSnakeDailyLastDate(): Promise<string> {
   try {
     const raw = await AsyncStorage.getItem(SNAKE_DAILY_KEY);
@@ -247,7 +247,7 @@ export async function resetSnakeProgress(): Promise<void> {
       SNAKE_CATEGORY_KEY,
       SNAKE_PARENT_KEY,
     ]);
-    // Рекорд слов живёт в общем @alphabet_best — убираем только snakeWords
+    // Рекорд слов живёт в общем @alphabet_best - убираем только snakeWords
     const raw = await AsyncStorage.getItem(SNAKE_BEST_KEY);
     if (raw) {
       const scores = JSON.parse(raw) as Record<string, unknown>;

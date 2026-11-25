@@ -1,4 +1,4 @@
-// Кнопка слога — субкомпонент экрана «Собери слово». Разнесено из
+// Кнопка слога - субкомпонент экрана «Собери слово». Разнесено из
 // src/app/build-word.tsx, поведение (Reanimated-значения, эффекты) не изменено.
 import React, { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, Text, StyleSheet, View, type ViewStyle } from 'react-native';
@@ -17,7 +17,7 @@ import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
 import type { ShuffledSyllable } from './types';
 
-// Фокус клавиатурой — обводка accentBlue (web, паттерн PressButton/SnakeHeaderButtons).
+// Фокус клавиатурой - обводка accentBlue (web, паттерн PressButton/SnakeHeaderButtons).
 // Вне StyleSheet.create: Platform.select с undefined не типизируется внутри create.
 const FOCUS_RING = Platform.select({
   web: {
@@ -62,16 +62,16 @@ type SyllableButtonProps = {
   wrong: { id: number; token: number };
   hintId: number | null;
   celebrating: boolean;
-  /** Слог летит в слот — кнопка приглушена и заблокирована */
+  /** Слог летит в слот - кнопка приглушена и заблокирована */
   dimmed: boolean;
-  /** Горизонтальный паддинг кнопки (дефолт 22 — «пухлые» кнопки; портрет
+  /** Горизонтальный паддинг кнопки (дефолт 22 - «пухлые» кнопки; портрет
    *  телефона передаёт компактный r.s(12), чтобы ряд слогов влезал в ширину
    *  экрана и не переносился под РСЯ-полосу, волна 2026-11-18). */
   padH?: number;
   reduceMotion: boolean;
   onPress: () => void;
   onLongPress: () => void;
-  /** Для measureInWindow — стартовая точка полёта слога */
+  /** Для measureInWindow - стартовая точка полёта слога */
   buttonRef: (el: View | null) => void;
 };
 
@@ -98,9 +98,9 @@ function SyllableButton({
   const used = useSharedValue(syl.used ? 1 : 0);
   const shake = useSharedValue(0);
   const hintPulse = useSharedValue(1);
-  // Long press (медленное произношение) — отменяет обычный тап
+  // Long press (медленное произношение) - отменяет обычный тап
   const longPressedRef = useRef(false);
-  // Фокус клавиатурой — обводка (web)
+  // Фокус клавиатурой - обводка (web)
   const [focused, setFocused] = useState(false);
 
   // Каскадное появление при новой раздаче (key = syl.id → remount)
@@ -119,7 +119,7 @@ function SyllableButton({
     used.value = withTiming(syl.used ? 1 : 0, { duration: syl.used ? 260 : 120 });
   }, [syl.used, used]);
 
-  // Тряска при промахе (по токену — повторные промахи по той же кнопке тоже трясутся)
+  // Тряска при промахе (по токену - повторные промахи по той же кнопке тоже трясутся)
   useEffect(() => {
     if (wrong.token === 0 || wrong.id !== syl.id || reduceMotion) return;
     shake.value = withSequence(
@@ -147,7 +147,7 @@ function SyllableButton({
   }, [isHint, reduceMotion, hintPulse]);
 
   const animStyle = useAnimatedStyle(() => ({
-    // Использованный слог остаётся на месте (без уменьшения) — «призрак» с галочкой ✅
+    // Использованный слог остаётся на месте (без уменьшения) - «призрак» с галочкой ✅
     opacity: enter.value * (dimmed ? 0.3 : 1),
     transform: [
       { scale: enter.value * press.value * hintPulse.value },
@@ -173,7 +173,7 @@ function SyllableButton({
         delayLongPress={500}
         onPressIn={() => {
           longPressedRef.current = false;
-          // Пружинка нажатия (блок E): damping 14 / stiffness 320 — как GameButton
+          // Пружинка нажатия (блок E): damping 14 / stiffness 320 - как GameButton
           if (!reduceMotion) press.value = withSpring(0.96, { damping: 14, stiffness: 320 });
         }}
         onPressOut={() => {
@@ -188,11 +188,11 @@ function SyllableButton({
           {
             height,
             marginHorizontal: margin,
-            // Кнопка по содержимому: «МА» уже, чем «МАШ» (крупнее — 1.5)
+            // Кнопка по содержимому: «МА» уже, чем «МАШ» (крупнее - 1.5)
             minWidth: 72,
             paddingHorizontal: padH,
             borderRadius: radius,
-            // Использованная — бледная подложка (2.1), текст гасится анимацией
+            // Использованная - бледная подложка (2.1), текст гасится анимацией
             backgroundColor: syl.used ? hexToRgba(color, 0.35) : color,
           },
           isHint && styles.syllableHint,
@@ -202,7 +202,7 @@ function SyllableButton({
         <Reanimated.Text style={[styles.syllableText, { fontSize: font }, textFadeStyle]}>
           {syl.text}
         </Reanimated.Text>
-        {/* Галочка у использованного слога — яркая, ребёнку понятно «уже взяли» (2.1) */}
+        {/* Галочка у использованного слога - яркая, ребёнку понятно «уже взяли» (2.1) */}
         {syl.used && <Text style={styles.syllableUsedCheck}>✅</Text>}
       </Pressable>
     </Reanimated.View>

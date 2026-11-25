@@ -1,5 +1,5 @@
 /* Генератор английского раздела «Игры»: /en/igry/ и 12 страниц мини-игр.
-   Русские страницы остаются рукописными в src/pages/igry/; здесь — их английские версии.
+   Русские страницы остаются рукописными в src/pages/igry/; здесь - их английские версии.
    Слаги сохраняем русские, чтобы пара RU/EN и hreflang собирались один-к-одному. */
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -11,7 +11,7 @@ const GAMES = [
   {
     slug: 'shariki',
     h1: 'Bubbles: pop letters and train attention',
-    title: 'Bubbles game — letters online | Bukwosha',
+    title: 'Bubbles game - letters online | Bukwosha',
     description: 'Bubbles: pop the bubble a voice names and train attention. A lively voiced game for kids aged 2–7, free in the browser on a phone or a computer.',
     keywords: 'bubbles game, letters game for kids, attention game, pop bubbles, educational game for toddlers',
     lead: '“Bubbles” is a cheerful attention game: bubbles float across the screen while a voice names a letter or a task.',
@@ -26,7 +26,7 @@ const GAMES = [
   {
     slug: 'tri-v-ryad',
     h1: 'Match 3: find three matching toys',
-    title: 'Match 3 game — three in a row | Bukwosha',
+    title: 'Match 3 game - three in a row | Bukwosha',
     description: 'Match 3: swap neighbouring toys to line up three of a kind. A bright attention game for kids aged 2–7, free in the browser, no sign-up or reading needed.',
     keywords: 'match 3 game for kids, three in a row, attention game, toys game, free browser game for toddlers',
     lead: '“Match 3” is an attention game with bright toys: swap two neighbouring pieces to line up three of a kind.',
@@ -41,7 +41,7 @@ const GAMES = [
   {
     slug: 'najdi-bukvu',
     h1: 'Find the letter: listen and spot it',
-    title: 'Find the letter game — listening | Bukwosha',
+    title: 'Find the letter game - listening | Bukwosha',
     description: 'Find the letter: a voice names a letter and the child taps it among the others. A short listening game for kids aged 3–7, free in the browser, no sign-up.',
     keywords: 'find the letter game, letters by ear, listening game for kids, learn letters online, educational game',
     lead: 'In “Find the letter” a voice names a letter, and the child finds it among the other options.',
@@ -56,7 +56,7 @@ const GAMES = [
   {
     slug: 'bukva-poteryalas',
     h1: 'The missing letter: guess the vanished letter',
-    title: 'The missing letter game — guess it | Bukwosha',
+    title: 'The missing letter game - guess it | Bukwosha',
     description: 'The missing letter: a picture and a word with one letter gone, and the child picks the right one. A voiced game for kids aged 3–7, free in the browser.',
     keywords: 'missing letter game, guess the letter, word game for kids, reading game, educational game for toddlers',
     lead: 'There is an empty space in the word, and the child has to work out which letter has gone. For example, in the Russian word for “rocket”.',
@@ -71,7 +71,7 @@ const GAMES = [
   {
     slug: 'sobiraem-slova',
     h1: 'Build a word: make words from syllables',
-    title: 'Build a word game — syllables | Bukwosha',
+    title: 'Build a word game - syllables | Bukwosha',
     description: 'Build a word: drag syllables into place and hear the finished word read aloud. Tasks with 2, 3 and 4 syllables for kids aged 3–7, free in the browser.',
     keywords: 'build a word game, syllables for kids, learn to read syllables, word game, reading game for toddlers',
     lead: 'In “Build a word” the child puts a word together from syllables. The picture hints at which word is needed.',
@@ -86,7 +86,7 @@ const GAMES = [
   {
     slug: 'sobiraem-predlozheniya',
     h1: 'Build a sentence: put the words in order',
-    title: 'Build a sentence game — word order | Bukwosha',
+    title: 'Build a sentence game - word order | Bukwosha',
     description: 'Build a sentence: put the mixed-up words in order to match the picture. A voiced reading game for kids aged 4–7, free in the browser, no sign-up.',
     keywords: 'build a sentence game, word order for kids, reading sentences, learn to read phrases, educational game',
     lead: 'In “Build a sentence” the child puts words in the right order to make a phrase that fits the picture.',
@@ -101,7 +101,7 @@ const GAMES = [
   {
     slug: 'memory',
     h1: 'Memory: find the matching pairs',
-    title: 'Memory game — matching pairs | Bukwosha',
+    title: 'Memory game - matching pairs | Bukwosha',
     description: 'Memory: the classic pair-matching game with letters and pictures for kids aged 2–7. Trains memory and attention, free in the browser, no sign-up needed.',
     keywords: 'memory game for kids, matching pairs, find a pair, memory and attention, educational game for toddlers',
     lead: '“Memory” is the classic memory game: the cards lie face down, and the child has to find the matching pairs.',
@@ -109,14 +109,14 @@ const GAMES = [
     play: `${PLAY}/memory`,
     sections: [
       { h: 'How to play', p: 'The child turns over two cards. If they match, the pair stays open. If not, the cards are turned back and the little one tries to remember where everything is.' },
-      { h: 'What it teaches', p: 'The game trains memory and attention. Together with letters and pictures it helps remember the link “letter — sound — picture”. Mistakes are not punished here: they are part of the game.' },
+      { h: 'What it teaches', p: 'The game trains memory and attention. Together with letters and pictures it helps remember the link “letter - sound - picture”. Mistakes are not punished here: they are part of the game.' },
       { h: 'Tips for parents', p: 'Start with a small number of pairs and add more later. Name the pictures aloud when the child turns a card over. Remembering together is easier and more fun than alone.' },
     ],
   },
   {
     slug: 'risovalka',
     h1: 'Drawing: trace letters with a finger',
-    title: 'Drawing game — trace the letters | Bukwosha',
+    title: 'Drawing game - trace the letters | Bukwosha',
     description: 'Drawing: trace letters along their outline with a finger or the mouse. First steps in writing, fine motor skills and colour choice, free for kids aged 3–7.',
     keywords: 'trace letters game, drawing game for kids, learn to write letters, fine motor skills, educational game',
     lead: 'In “Drawing” the child traces a letter along its outline. This is the first meeting with writing a letter.',
@@ -131,7 +131,7 @@ const GAMES = [
   {
     slug: 'zmeyka',
     h1: 'Snake: collect letters and words',
-    title: 'Snake game — letters and words | Bukwosha',
+    title: 'Snake game - letters and words | Bukwosha',
     description: 'Snake: steer the snake, eat the right letters and collect words in an album. A moving letter game for kids aged 4–7, free in the browser, no sign-up.',
     keywords: 'snake game for kids, letters game, word album, collect letters, educational game for kids',
     lead: '“Snake” is the familiar game with letters: the snake grows when it eats the right letter, and the words it finds go into an album.',
@@ -146,7 +146,7 @@ const GAMES = [
   {
     slug: 'mozaika',
     h1: 'Mosaic: build a picture from pieces',
-    title: 'Mosaic game — picture puzzle | Bukwosha',
+    title: 'Mosaic game - picture puzzle | Bukwosha',
     description: 'Mosaic: a calm picture puzzle for kids aged 2–7. Drag the pieces into place, hear a praise and move on to the next picture. Free, no timers, no sign-up.',
     keywords: 'mosaic game for kids, picture puzzle, drag and drop game, spatial thinking, educational game for toddlers',
     lead: 'In “Mosaic” a picture is put together from pieces. The child drags each piece to its place.',
@@ -161,7 +161,7 @@ const GAMES = [
   {
     slug: 'najdi-i-pokazhi',
     h1: 'Find and show: spot the objects in a picture',
-    title: 'Find and show game — spot it | Bukwosha',
+    title: 'Find and show game - spot it | Bukwosha',
     description: 'Find and show: an attention game where the child finds the object a voice names in a busy picture. Voiced tasks, no reading needed, free for kids aged 2–7.',
     keywords: 'find and show game, spot the object, attention game for kids, look and find, educational game for toddlers',
     lead: '“Find and show” is an attention game: the picture is full of objects, and the child has to find the one the voice names.',
@@ -176,7 +176,7 @@ const GAMES = [
   {
     slug: 'narisuy-bukvu',
     h1: 'Draw the letter: writing with a finger',
-    title: 'Draw the letter game — writing | Bukwosha',
+    title: 'Draw the letter game - writing | Bukwosha',
     description: 'Draw the letter: the child writes letters with a finger or the mouse, following a sample. Trains the hand and memory, free for kids aged 3–7, no sign-up.',
     keywords: 'draw the letter game, learn to write letters, finger writing, letter shapes, educational game for toddlers',
     lead: 'In “Draw the letter” the child tries to write a letter alone: with a finger or the mouse, following a sample.',
@@ -308,7 +308,7 @@ export function igryPages(site) {
   /* Индекс раздела */
   {
     const url = '/en/igry/';
-    const title = 'All Bukwosha mini-games — online and free';
+    const title = 'All Bukwosha mini-games - online and free';
     const description = 'All 15 Bukwosha mini-games for kids aged 2–7: letters, syllables, words and sentences. Free in the browser, no sign-up, on a phone or a computer.';
     const keywords = 'mini-games for kids, letters games, reading games, free browser games for kids, educational games for toddlers';
     const groups = INDEX_GROUPS.map((g) => `      <section class="section-card" aria-labelledby="g-${g.id}">

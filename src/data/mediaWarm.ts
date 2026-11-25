@@ -18,7 +18,7 @@ import { DISTRACTOR_SYLLABLES, ZAITSEV_WORDS, ZAITSEV_WORDS_EASY } from './zaits
 /**
  * Наборы прогрева медиа по экранам (слоистая предзагрузка Tier 1–3).
  *
- * ЧИСТЫЙ(data) модуль: только списки источников, никаких fetch'ей — исполнение
+ * ЧИСТЫЙ(data) модуль: только списки источников, никаких fetch'ей - исполнение
  * в `utils/mediaPreloader.ts`. Механика не знает, что качать; данные не знают
  * ни про сеть, ни про LRU.
  *
@@ -29,7 +29,7 @@ import { DISTRACTOR_SYLLABLES, ZAITSEV_WORDS, ZAITSEV_WORDS_EASY } from './zaits
 
 // ─── Хелперы: слово/слог → asset-модули из голосовых карт ───────────
 // ⚠ В бандле require() ассета НЕ всегда число: на web Metro отдаёт строку-URI
-// (а картинку — дескриптор-объект {uri}), на native — число-модуль. Поэтому
+// (а картинку - дескриптор-объект {uri}), на native - число-модуль. Поэтому
 // фильтр только «есть значение», никаких typeof === 'number' (bug волны
 // 2026-11-09: отфильтровывали ВСЁ на web → прогрев слов не качался вообще).
 
@@ -57,7 +57,7 @@ export function syllableSources(syllables: Iterable<string>): WarmAssetSource[] 
 
 // ─── Дефолтные множества (Tier 1) ────────────────────────────────────
 
-/** Слово ПЕРВОГО варианта каждой буквы — то, что звучит при первом тапе
+/** Слово ПЕРВОГО варианта каждой буквы - то, что звучит при первом тапе
  * по букве в «Азбуке» (и это же слово у большинства других игр-пулов).
  * Прогревается в Tier 1 вместе с буквами: к моменту тапа мгновенно. */
 export function defaultWordSources(): WarmAssetSource[] {
@@ -66,9 +66,9 @@ export function defaultWordSources(): WarmAssetSource[] {
 
 /**
  * Первые фразы-действия стартового минимума splash (блокирующая загрузка
- * 2026-11-09): самые частые в первые ~30 с сессии — задания двух самых
+ * 2026-11-09): самые частые в первые ~30 с сессии - задания двух самых
  * популярных игр и две универсальные похвалы. Файлы маленькие (~40 КБ mp3),
- * PCM после декода — единицы МБ. Остальные 92 фразы — on-demand decode
+ * PCM после декода - единицы МБ. Остальные 92 фразы - on-demand decode
  * (задержка скрыта расписанием «похвала → следующий звук»).
  */
 const STARTUP_ACTION_KEYS = ['soberislovo', 'naidybukvu', 'molodec', 'otlichno'] as const;
@@ -77,10 +77,10 @@ export function startupActionSources(): WarmAssetSource[] {
   return STARTUP_ACTION_KEYS.map((key) => ACTION_AUDIO[key]).filter((m): m is number => m !== undefined);
 }
 
-/** Картинки ПЕРВОГО варианта каждой буквы (require-модули) — карточка слева
+/** Картинки ПЕРВОГО варианта каждой буквы (require-модули) - карточка слева
  * в «Азбуке»/большинство пулов рисует именно их; греются в Tier 1.
  * emoji может быть числом-модулем (native), строкой-URI или дескриптором
- * {uri} (web) — берём всё, что не эмодзи-строка. */
+ * {uri} (web) - берём всё, что не эмодзи-строка. */
 export function defaultStudyImageModules(): WarmAssetSource[] {
   const set = new Set<WarmAssetSource>();
   for (const variants of Object.values(LETTER_VARIANTS)) {
@@ -90,7 +90,7 @@ export function defaultStudyImageModules(): WarmAssetSource[] {
   return [...set];
 }
 
-/** Все варианты слов study (85) — Tier 2 маршрута study. */
+/** Все варианты слов study (85) - Tier 2 маршрута study. */
 export function studyWordSources(): WarmAssetSource[] {
   return wordSources(Object.values(LETTER_VARIANTS).flatMap((variants) => variants.map((v) => v.word)));
 }
@@ -99,11 +99,11 @@ export function studyWordSources(): WarmAssetSource[] {
 // Экспортировать их из файла маршрута нельзя (Expo Router запрещает лишние
 // named exports у экранов), поэтому списки слов дублируются здесь ТОЛЬКО
 // строчными именами (не картинки/файлы). Стареют безопасно: слово, которого
-// нет в WORD_AUDIO, просто не греется — play декодирует по требованию.
+// нет в WORD_AUDIO, просто не греется - play декодирует по требованию.
 // TODO (по согласию владельца): вынести пулы в src/data/, тогда заменить
 // ручные списки на импорты.
 
-/** memory.tsx — 48 карточек, режим «Слог»/«Слово». Слоги НЕ дублируем: разбор
+/** memory.tsx - 48 карточек, режим «Слог»/«Слово». Слоги НЕ дублируем: разбор
  * слова не алгоритмический (МЫШ|КА), ошибка копии сделает кэш бесполезным;
  * их оставляем on-demand. */
 const MEMORY_WORDS = [
@@ -118,7 +118,7 @@ const MEMORY_WORDS = [
   'ПАРУСНИК', 'ВЕРТОЛЁТ', 'МОТОЦИКЛ',
 ];
 
-/** missing-letter.tsx — PUZZLES (слова пазлов; буквы уже прогреты Tier 1). */
+/** missing-letter.tsx - PUZZLES (слова пазлов; буквы уже прогреты Tier 1). */
 const MISSING_LETTER_WORDS = [
   'КОТ', 'ЛИСА', 'ВОЛК', 'ЗАЯЦ', 'МЕДВЕДЬ', 'ТИГР', 'СЛОН', 'ЖИРАФ',
   'ЗЕБРА', 'ПАНДА', 'ОБЕЗЬЯНА', 'СЫР', 'ХЛЕБ', 'ТОРТ', 'ПИЦЦА', 'ЯБЛОКО',
@@ -128,7 +128,7 @@ const MISSING_LETTER_WORDS = [
   'РЫБА', 'КОРОВА', 'МОЛОКО', 'КУРИЦА', 'СОБАКА', 'КАРТИНА', 'МОРЕ', 'КОЗА',
 ];
 
-/** trace-letter.tsx — TASKS (слово в именительном — им и играет). */
+/** trace-letter.tsx - TASKS (слово в именительном - им и играет). */
 const TRACE_LETTER_WORDS = [
   'Слон', 'Кот', 'Собака', 'Заяц', 'Медведь', 'Лиса', 'Ёжик', 'Тигр',
   'Лев', 'Панда', 'Жираф', 'Зебра', 'Сова', 'Пингвин',
@@ -159,7 +159,7 @@ const zaitsevSyllables = (): string[] => [
 ];
 
 /** match3 (волна B, 2026-11-09): тап по плитке играет её слоги через
- * playSyllableSound — греем слоги ВСЕХ плиток LETTER_TILES (34 слова,
+ * playSyllableSound - греем слоги ВСЕХ плиток LETTER_TILES (34 слова,
  * ~70 слогов) рядом со словами плиток. */
 const match3Syllables = (): string[] =>
   Object.values(LETTER_TILES).flatMap((t) => t.syllables);
@@ -167,7 +167,7 @@ const match3Syllables = (): string[] =>
 /** Route name → наборы прогрева. Экраны зовут `preloadForRoute(route)`. */
 export const ROUTE_WARM_SETS: Record<string, WarmSet[]> = {
   study: [
-    // Дефолтные слова и буквы уже в Tier 1 — на входе догреваем остальные
+    // Дефолтные слова и буквы уже в Tier 1 - на входе догреваем остальные
     // варианты. Стихи styhi/ не греем (см. шапку).
     { channel: 'word', sources: studyWordSources() },
   ],
@@ -188,26 +188,26 @@ export const ROUTE_WARM_SETS: Record<string, WarmSet[]> = {
     { channel: 'sentence', sources: Object.values(SENTENCE_AUDIO) },
   ],
   'zaitsev-cubes': [{ channel: 'syllable', sources: syllableSources(zaitsevSyllables()) }],
-  // «Альбом слов»: сетка собранных слов змейки — тот же пул, что у snake;
+  // «Альбом слов»: сетка собранных слов змейки - тот же пул, что у snake;
   // вход в альбом напрямую (без игры в змейку) тоже обслужен из памяти.
   'word-album': [{ channel: 'word', sources: wordSources(SNAKE_WORDS.map((w) => w.word)) }],
-  // «Найди и покажи»: озвучка найденных объектов — пул слов сцен.
+  // «Найди и покажи»: озвучка найденных объектов - пул слов сцен.
   'spot-it': [{ channel: 'word', sources: wordSources(SPOT_WORDS) }],
-  // «Пианино»: 8 слогов (МА, ПА, БА, ДА, КА, ТА, НА, ЛА) — ноты синтез, не греем.
+  // «Пианино»: 8 слогов (МА, ПА, БА, ДА, КА, ТА, НА, ЛА) - ноты синтез, не греем.
   'letter-piano': [{ channel: 'syllable', sources: syllableSources(['МА', 'ПА', 'БА', 'ДА', 'КА', 'ТА', 'НА', 'ЛА']) }],
 };
 
 /**
  * Видео-петли по маршрутам (волна 2026-11-18: build-sentence). В ROUTE_WARM_SETS
- * их включить нельзя — тот обслуживает только голосовые каналы (mp3). Исполнение
- * — `preloadVideoAssets` в `utils/imagePrefetch.ts`, вызывается из
+ * их включить нельзя - тот обслуживает только голосовые каналы (mp3). Исполнение
+ * - `preloadVideoAssets` в `utils/imagePrefetch.ts`, вызывается из
  * `preloadRouteBlocking` параллельно с голосовыми наборами под тем же гейтом.
  */
 export const ROUTE_VIDEO_WARM: Record<string, WarmAssetSource[]> = {
   'build-sentence': Object.values(SENTENCE_VIDEOS),
 };
 
-/** Буквы — Tier 1 (уровень app, одинаковый для всех экранов). */
+/** Буквы - Tier 1 (уровень app, одинаковый для всех экранов). */
 export function letterSources(): WarmAssetSource[] {
   return Object.values(LETTER_AUDIO);
 }

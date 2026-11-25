@@ -7,17 +7,17 @@ import { SIZES } from '../utils/sharedStyles';
 
 /**
  * Блокирующий экран загрузки игры (волна 2026-11-09): показывается над
- * игровым экраном, пока не готов «пакет этой игры» (mp3 слов/слогов —
- * `preloadRouteCapped` в `_layout`). Игра под ним уже монтируется —
+ * игровым экраном, пока не готов «пакет этой игры» (mp3 слов/слогов -
+ * `preloadRouteCapped` в `_layout`). Игра под ним уже монтируется -
  * оверлей только перехватывает касания (`pointerEvents="auto"`) и гаснет
  * fade-out'ом по готовности.
  *
- * • Текст «Загружаем игру…» — для родителя; ребёнку 2–7 лет он не озвучивается
- * (TTS нет осознанно: загрузка — не задание). Ребёнку — точки и полоса.
- * • Прогресс реальный (файлы пакета), пока пакет не доложил первый файл —
+ * • Текст «Загружаем игру…» - для родителя; ребёнку 2–7 лет он не озвучивается
+ * (TTS нет осознанно: загрузка - не задание). Ребёнку - точки и полоса.
+ * • Прогресс реальный (файлы пакета), пока пакет не доложил первый файл -
  * полоса скрыта, играют только точки.
- * • reduceMotion: без пульсации точек и fade'ов — мгновенные состояния.
- * • Потолок ожидания (6 с) — на стороне `_layout`: оверлей снимется
+ * • reduceMotion: без пульсации точек и fade'ов - мгновенные состояния.
+ * • Потолок ожидания (6 с) - на стороне `_layout`: оверлей снимется
  * принудительно, а недогруженное дообслужится по требованию.
  */
 
@@ -28,7 +28,7 @@ type Props = {
   progress: GameLoadingProgress;
 };
 
-/** Три пружинящие точки — как на статичном boot-splash, но на RN Animated. */
+/** Три пружинящие точки - как на статичном boot-splash, но на RN Animated. */
 function PulsingDots({ reduceMotion }: { reduceMotion: boolean }) {
   const values = useRef<Animated.Value[]>(
     Array.from({ length: 3 }, () => new Animated.Value(0)),
@@ -96,7 +96,7 @@ export default function GameLoadingOverlay({ visible, progress }: Props) {
   const reduceMotion = useReduceMotion();
   const opacity = useRef(new Animated.Value(0)).current;
   // «Когда-нибудь показывался»: до первого гейта слой вообще не рендерится.
-  // ref, а не setState — setState в эффекте даёт каскад рендеров (линт).
+  // ref, а не setState - setState в эффекте даёт каскад рендеров (линт).
   const everShown = useRef(false);
   everShown.current = everShown.current || visible;
 

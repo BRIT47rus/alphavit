@@ -2,14 +2,14 @@
 // Webp-иллюстрации assets/images/background/ (карта MENU_DECOR в
 // utils/menuDecor.ts): облачко ×2, солнце, звёзды ×2, радуга. Состав,
 // позиции и прозрачность экрана задаёт пресет в data/screenBackgrounds.ts
-// (BACKGROUND_PRESETS) — решению владельца 2026-11-09: BG-иконки на всех
+// (BACKGROUND_PRESETS) - решению владельца 2026-11-09: BG-иконки на всех
 // экранах, динамичные и разные.
 //
 // Анимации: облако дрейфует ±15 px/8 с, солнце пульсирует 6 %/4 с,
 // звёзды мерцают (базовая прозрачность ×1…×1.75 ≈ прежние 0.2–0.35),
-// радуга дышит. У вариантов (облако/звёзды) — медленная смена каждые
+// радуга дышит. У вариантов (облако/звёзды) - медленная смена каждые
 // variantSwitchMs (30–60 с) crossfade'ом 1 с. Весь слой появляется
-// за 200 мс при монтаже экрана — переходы между экранами не «прыгают».
+// за 200 мс при монтаже экрана - переходы между экранами не «прыгают».
 // «Уменьшить движение»: всё статично, значения сразу в конечном состоянии.
 //
 // До этой волны компонент был декором ТОЛЬКО главного экрана; вид главного
@@ -33,9 +33,9 @@ import {
   type ScreenPresetKey,
 } from '../../data/screenBackgrounds';
 
-/** Crossfade между вариантами — 1 с (решение владельца). */
+/** Crossfade между вариантами - 1 с (решение владельца). */
 const CROSSFADE_MS = 1000;
-/** Появление слоя при монтаже экрана — сглаживает «прыжок» между экранами. */
+/** Появление слоя при монтаже экрана - сглаживает «прыжок» между экранами. */
 const MOUNT_FADE_MS = 200;
 
 /** Варианты картинки одного вида или null (файла нет). */
@@ -59,7 +59,7 @@ const DecorItem = React.memo(function DecorItem({
   const variants = variantsFor(spec.kind);
 
   // Вариант фиксируется на монтирование (как в прежнем декоре меню); без
-  // reduceMotion и при включённой смене — чередуется с crossfade'ом
+  // reduceMotion и при включённой смене - чередуется с crossfade'ом
   const [variantIdx, setVariantIdx] = useState(() =>
     variants ? Math.floor(Math.random() * variants.length) : 0,
   );
@@ -112,7 +112,7 @@ const DecorItem = React.memo(function DecorItem({
         true,
       );
     } else {
-      // звёзды/радуга — «дыхание» прозрачности поверх базовой spec.opacity
+      // звёзды/радуга - «дыхание» прозрачности поверх базовой spec.opacity
       glow.value = withRepeat(
         withTiming(
           spec.kind === 'rainbow' ? 1.4 : 1.75,
@@ -157,7 +157,7 @@ const DecorItem = React.memo(function DecorItem({
           source={variants[currentIdx]}
           style={{ width: imgSize, height: imgSize }}
           contentFit="contain"
-          // Внутри Reanimated-контейнера (opacity дрейфует) — без fade, иначе мигание
+          // Внутри Reanimated-контейнера (opacity дрейфует) - без fade, иначе мигание
           transition={0}
           priority="low"
         />
@@ -193,7 +193,7 @@ export const BackgroundDecor = React.memo(function BackgroundDecor({
   preset: ScreenPresetKey;
   reduceMotion: boolean;
 }) {
-  // Слой появляется за 200 мс (reduceMotion — сразу) — экраны не «прыгают»
+  // Слой появляется за 200 мс (reduceMotion - сразу) - экраны не «прыгают»
   const layerOpacity = useSharedValue(reduceMotion ? 1 : 0);
   useEffect(() => {
     if (reduceMotion) {

@@ -1,6 +1,6 @@
 /**
- * Водяной знак на пустом холсте рисовалки trace-letter — лёгкая пульсация
- * эмодзи-шаблона («что рисуем»). С «Уменьшить движение» — статичная
+ * Водяной знак на пустом холсте рисовалки trace-letter - лёгкая пульсация
+ * эмодзи-шаблона («что рисуем»). С «Уменьшить движение» - статичная
  * полупрозрачность. Вынесено из src/app/trace-letter.tsx
  * (2026-11-09, разнос файла без изменения поведения).
  */
@@ -15,7 +15,7 @@ import Animated, {
   Easing,
 } from 'react-native-reanimated';
 
-// ─── Водяной знак на пустом холсте — лёгкая пульсация ────
+// ─── Водяной знак на пустом холсте - лёгкая пульсация ────
 export default function WatermarkHint({ emoji, size, reduceMotion }: {
   emoji: string;
   size: number;
@@ -24,7 +24,7 @@ export default function WatermarkHint({ emoji, size, reduceMotion }: {
   const pulse = useSharedValue(0.32);
   useEffect(() => {
     if (reduceMotion) {
-      pulse.value = 0.32; // без анимации — статичная полупрозрачность
+      pulse.value = 0.32; // без анимации - статичная полупрозрачность
       return;
     }
     pulse.value = withRepeat(

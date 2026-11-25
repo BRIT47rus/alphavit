@@ -6,7 +6,7 @@
   var NET_ERROR = 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.';
   var ERRORS = {
     invalid_email: 'Проверьте адрес почты и попробуйте ещё раз.',
-    already_paid: 'На этот e-mail подписка уже оформлена. Код — в письме: введите его ниже, в разделе «Уже есть подписка?».',
+    already_paid: 'На этот e-mail подписка уже оформлена. Код - в письме: введите его ниже, в разделе «Уже есть подписка?».',
     unavailable: 'Оплата временно недоступна. Попробуйте позже.'
   };
   var $ = function (sel) { return doc.querySelector(sel); };
@@ -32,7 +32,7 @@
       });
     });
   };
-  /* Нонс (Idempotence-Key): один на показ формы; повторный клик — тот же платёж в ЮKassa */
+  /* Нонс (Idempotence-Key): один на показ формы; повторный клик - тот же платёж в ЮKassa */
   var paymentNonce = function () {
     var n = ss(NONCE_KEY), c = window.crypto, i;
     if (!n) {
@@ -59,7 +59,7 @@
     post(returnStatus.getAttribute('data-status-url'), { ref: ref }).then(function (res) {
       var st = res.body.status;
       if (st === 'succeeded') setStatus(returnStatus, 'Оплата получена. Код придёт на e-mail в течение нескольких минут: введите его ниже.');
-      else if (st === 'canceled') setStatus(returnStatus, 'Оплата не завершена. Если вы отменили платёж — попробуйте снова.', true);
+      else if (st === 'canceled') setStatus(returnStatus, 'Оплата не завершена. Если вы отменили платёж - попробуйте снова.', true);
       else if (st === 'pending' || st === 'waiting_for_capture') setStatus(returnStatus, 'Оплата обрабатывается. Обновите страницу через минуту.');
       else setStatus(returnStatus, res.body.error === 'not_found' ? 'Платёж не найден. Попробуйте оформить подписку снова.' : 'Не удалось проверить оплату. Попробуйте позже.', true);
     }, function () { setStatus(returnStatus, NET_ERROR, true); });
@@ -107,7 +107,7 @@
         payBtn.disabled = false;
       });
     });
-    /* Кнопка выключалась на уходе в ЮKassa; при возврате назад (bfcache) — снова доступна */
+    /* Кнопка выключалась на уходе в ЮKassa; при возврате назад (bfcache) - снова доступна */
     window.addEventListener('pageshow', function () { payBtn.disabled = false; });
   }
 

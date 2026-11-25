@@ -14,8 +14,8 @@ import { pickVariant } from '../../utils/pickVariant';
 
 /**
  * 4.1 Фоновые элементы холста: 2 облака ☁️ (плывут по горизонтали; только
- * на коротких словах — не задирать хвост при долгих сборах) и 1 бабочка 🦋
- * (кружит у края). При reduceMotion — статичные декорации.
+ * на коротких словах - не задирать хвост при долгих сборах) и 1 бабочка 🦋
+ * (кружит у края). При reduceMotion - статичные декорации.
  */
 export default function BackgroundFx({
   boardSize,
@@ -38,7 +38,7 @@ export default function BackgroundFx({
       return;
     }
     if (smallWord) {
-      // Облака «пила»: плывут справа налево, при выезде — снова справа
+      // Облака «пила»: плывут справа налево, при выезде - снова справа
       cloud1.value = withRepeat(
         withTiming(-boardSize * 0.25, { duration: 9000, easing: Easing.inOut(Easing.quad) }),
         -1,
@@ -63,7 +63,7 @@ export default function BackgroundFx({
   }));
 
   const cloudFont = Math.max(16, boardSize * 0.07);
-  // Декоративные облака — картинки из weatherIcons (фоновый декор, P1):
+  // Декоративные облака - картинки из weatherIcons (фоновый декор, P1):
   // варианты размешиваются при монтировании поля (pickVariant)
   const cloud1Src = React.useState(() =>
     WEATHER_ICONS_AVAILABLE.cloud ? pickVariant(WEATHER_ICONS.cloud) : null,

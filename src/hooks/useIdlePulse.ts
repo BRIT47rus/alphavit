@@ -2,7 +2,7 @@
 // До этой волны «дыхание» карточек реализовывалось тремя независимыми
 // кусками кода: треггер-стейт в index.tsx (idleWave, 4.5 с) + дублированный
 // effect в CategoryButton/GameButton (600+600 мс, scale 1.03) + отдельный
-// adPulse у 🎬 (3 цикла). Здесь — один экранный триггер (useIdlePulse) и
+// adPulse у 🎬 (3 цикла). Здесь - один экранный триггер (useIdlePulse) и
 // один пер-элементный аниматор (useIdleBreathScale), который масштабирует
 // скорость/амплитуду и волну параметрами вместо хардкодов.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -15,7 +15,7 @@ import { useReduceMotion } from '../utils/motion';
  * «Уменьшить движение» гасит триггер целиком (reduceMotion внутри).
  * Пульсация стартует не раньше конца перехода уровня: любое касание
  * (в т.ч. тап по категории) зовёт reset, а триггер (6/8 с) существенно
- * длиннее перехода (0.4 с) — анимации не накладываются.
+ * длиннее перехода (0.4 с) - анимации не накладываются.
  */
 export function useIdlePulse({
   triggerMs,
@@ -27,7 +27,7 @@ export function useIdlePulse({
   enabled?: boolean;
 }): { active: boolean; reset: () => void } {
   const reduceMotion = useReduceMotion();
-  // Держим reset стабильно-идентичным при неизменном triggerMs — от него
+  // Держим reset стабильно-идентичным при неизменном triggerMs - от него
   // зависят колбэки-обработчики касаний в экранах.
   const [rawActive, setActive] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -37,7 +37,7 @@ export function useIdlePulse({
   const reset = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
     setActive(false);
-    // Выключенное состояние (внешнее условие/reduceMotion) — таймер не нужен:
+    // Выключенное состояние (внешнее условие/reduceMotion) - таймер не нужен:
     // активность выводится на выходе, setState в эффекте не обязательна.
     if (!run) return;
     timerRef.current = setTimeout(() => setActive(true), triggerMs);
@@ -45,7 +45,7 @@ export function useIdlePulse({
 
   useEffect(() => {
     if (!run) {
-      // Активность выводится (active = run && rawActive) — синхронный
+      // Активность выводится (active = run && rawActive) - синхронный
       // setState здесь не нужен; таймер от включённого состояния чистит
       // cleanup предыдущего прогона.
       return;
@@ -62,10 +62,10 @@ export function useIdlePulse({
 
 /**
  * «Дыхание» одного элемента: scale 1↔maxScale (полный цикл cycleMs), старт
- * через delayMs после включения — так строится волна (пауза = длина волны ×
+ * через delayMs после включения - так строится волна (пауза = длина волны ×
  * порядковый номер элемента). Отдельный RN-Animated-слой СНАРУЖИ пружинного
- * нажатия (Reanimated) — как раньше: обе анимации не пишут в один value.
- * «Уменьшить движение» — статичное значение 1 (без анимации).
+ * нажатия (Reanimated) - как раньше: обе анимации не пишут в один value.
+ * «Уменьшить движение» - статичное значение 1 (без анимации).
  */
 export function useIdleBreathScale({
   active,

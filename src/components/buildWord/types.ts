@@ -1,10 +1,10 @@
 // Общие типы экрана «Собери слово» (2026-11-09, разнесено из
-// build-word.tsx; поведение не изменено). RoundState остаётся в экране —
+// build-word.tsx; поведение не изменено). RoundState остаётся в экране -
 // это оркестрация раунда, здесь только то, что нужно компонентам.
 import * as React from 'react';
 import { TouchableOpacity } from 'react-native';
 
-/** Слог раунда после раздачи: id ведёт кнопки/слоты, originalIndex — его место */
+/** Слог раунда после раздачи: id ведёт кнопки/слоты, originalIndex - его место */
 export type ShuffledSyllable = {
   id: number;
   text: string;

@@ -1,19 +1,19 @@
 /**
- * «Пианино» (letter-piano, 2026-11-13) — 8 клавиш, два режима:
- *  • «Слоги» (default) — 8 случайных слогов из пула SYLLABLE_POOL (43 слога);
- *    каждое переключение в режим (и тап по активной вкладке) — новая восьмёрка.
+ * «Пианино» (letter-piano, 2026-11-13) - 8 клавиш, два режима:
+ *  • «Слоги» (default) - 8 случайных слогов из пула SYLLABLE_POOL (43 слога);
+ *    каждое переключение в режим (и тап по активной вкладке) - новая восьмёрка.
  *    Нажатие = нота + запись слога (mp3 из SYLLABLE_AUDIO).
- *  • «Ноты» — До, Ре, Ми, Фа, Соль, Ля, Си, До; нажатие = только нота.
+ *  • «Ноты» - До, Ре, Ми, Фа, Соль, Ля, Си, До; нажатие = только нота.
  *
- * Режим «Мелодия» удалён 2026-11-13 (решение владельца — свобода без заданий:
+ * Режим «Мелодия» удалён 2026-11-13 (решение владельца - свобода без заданий:
  * падающие ноты, pauseMusic/resumeMusic и «Молодец!»/⭐ больше не нужны).
  *
- * Во всех режимах — свободная нота: удержание = sustain (startTone/stopTone).
+ * Во всех режимах - свободная нота: удержание = sustain (startTone/stopTone).
  * В «Слоги»/«Ноты» при удержании вверху по центру «танцует» большой
  * полупрозрачный слог/нота (FloatingSyllable), при отпускании уходит к клавише.
  * При нажатии: диско-вспышка фона цветом клавиши + 🎼 + взрыв эмодзи.
  *
- * Звук — синтез (startTone) + записи слогов; экран молчит на монтировании
+ * Звук - синтез (startTone) + записи слогов; экран молчит на монтировании
  * (правило «запуск молчи», гейт hasUserGesture).
  */
 import React, { useCallback, useMemo, useRef, useState } from 'react';
@@ -59,9 +59,9 @@ import FloatingSyllable from '../components/letterPiano/FloatingSyllable';
 import FlyingEmojiBurst from '../components/game/FlyingEmojiBurst';
 
 // ─── Константы геймплея ──────────────────────────────────
-/** Минимальная длительность ноты при тапе (мс) — чтобы короткий тап не обрывался резко. */
+/** Минимальная длительность ноты при тапе (мс) - чтобы короткий тап не обрывался резко. */
 const MIN_TONE_MS = 100;
-/** Максимум взлетающих нот одновременно (пул — не «каша»). */
+/** Максимум взлетающих нот одновременно (пул - не «каша»). */
 const MAX_NOTES = 4;
 
 type Mode = 'syllables' | 'notes';
@@ -97,9 +97,9 @@ export default function LetterPianoScreen() {
   const burstIdRef = useRef(0);
   /** Активные sustain-ноты по id клавиши. */
   const toneHandlesRef = useRef(new Map<string, ToneHandle>());
-  /** Время нажатия клавиши — для минимальной длительности. */
+  /** Время нажатия клавиши - для минимальной длительности. */
   const pressStartRef = useRef(new Map<string, number>());
-  /** Обёртки клавиш — для measureInWindow (точка взлетающей ноты / burst / глифа). */
+  /** Обёртки клавиш - для measureInWindow (точка взлетающей ноты / burst / глифа). */
   const keyNodesRef = useRef(new Map<string, View>());
 
   const announce = useCallback((text: string) => {
@@ -193,7 +193,7 @@ export default function LetterPianoScreen() {
   /** Начать звук и эффекты при нажатии клавиши. */
   const handlePressIn = useCallback(
     (key: PianoKeyData, id: string) => {
-      // Старый тон на этой клавише (быстрый повторный тап) — остановить.
+      // Старый тон на этой клавише (быстрый повторный тап) - остановить.
       const old = toneHandlesRef.current.get(id);
       if (old) {
         old.stop();
@@ -207,7 +207,7 @@ export default function LetterPianoScreen() {
       }
       pressStartRef.current.set(id, Date.now());
 
-      // В режиме «Слоги» — ещё и mp3 слога (один раз на нажатие).
+      // В режиме «Слоги» - ещё и mp3 слога (один раз на нажатие).
       if (key.kind === 'syllable' && hasUserGesture()) {
         void playSyllableSound(key.syllable).then((played) => {
           if (!played) {
@@ -288,7 +288,7 @@ export default function LetterPianoScreen() {
       setHeldKey(null);
 
       if (next === mode) {
-        // Тап по активной вкладке «Слоги» — новая восьмёрка слогов.
+        // Тап по активной вкладке «Слоги» - новая восьмёрка слогов.
         if (next === 'syllables') {
           setSyllableKeys(pickRandomSyllableKeys(8));
           announce('Новые слоги');
@@ -327,7 +327,7 @@ export default function LetterPianoScreen() {
   const availW = r.width - paddingH * 2;
   const availH = r.height - topBarH - modeRowH - r.s(12);
 
-  // 8 клавиш: ландшафт — один ряд (66 px на 568×320), портрет — 2×4
+  // 8 клавиш: ландшафт - один ряд (66 px на 568×320), портрет - 2×4
   const perRow = isWide ? 8 : 4;
   const keyW = Math.floor((availW - keyGap * (perRow - 1)) / perRow);
   const rows = isWide ? 1 : 2;
@@ -353,7 +353,7 @@ export default function LetterPianoScreen() {
   }, [activeKeys, perRow]);
 
   const modeLabel = mode === 'syllables' ? 'Слоги' : 'Ноты';
-  // Старт глифа удержания — вверху по центру: под шапкой и переключателем
+  // Старт глифа удержания - вверху по центру: под шапкой и переключателем
   // режимов (решение владельца 2026-11-13: раньше появлялся у клавиши,
   // наполовину ниже клавиатуры). При отпускании улетает к своей клавише.
   const glyphOrigin = useMemo(
@@ -364,7 +364,7 @@ export default function LetterPianoScreen() {
   return (
     <ScreenBackground preset="letterPiano">
       <SafeAreaView style={styles.safeArea}>
-        {/* Диско-фон — за всем контентом */}
+        {/* Диско-фон - за всем контентом */}
         <Animated.View
           pointerEvents="none"
           style={[StyleSheet.absoluteFill, styles.discoLayer, discoStyle]}
@@ -463,7 +463,7 @@ export default function LetterPianoScreen() {
           ))}
         </View>
 
-        {/* Большой полупрозрачный глиф удержания — верх-центр (Слоги/Ноты) */}
+        {/* Большой полупрозрачный глиф удержания - верх-центр (Слоги/Ноты) */}
         {heldKey && (
           <FloatingSyllable
             key={heldKey.id}
@@ -478,7 +478,7 @@ export default function LetterPianoScreen() {
           />
         )}
 
-        {/* Взлетающие ноты (пул ≤ MAX_NOTES; reduceMotion — не рендерим) */}
+        {/* Взлетающие ноты (пул ≤ MAX_NOTES; reduceMotion - не рендерим) */}
         {!reduceMotion &&
           notes.map((n) => (
             <FloatingNote
@@ -491,7 +491,7 @@ export default function LetterPianoScreen() {
             />
           ))}
 
-        {/* Радиальные взрывы эмодзи (reduceMotion — не рендерим) */}
+        {/* Радиальные взрывы эмодзи (reduceMotion - не рендерим) */}
         {!reduceMotion &&
           bursts.map((b) => (
             <FlyingEmojiBurst

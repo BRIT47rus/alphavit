@@ -1,16 +1,16 @@
 /**
  * Сопоставление «слово → картинка» из LETTER_VARIANTS (data/alphabet.ts).
  *
- * В LETTER_VARIANTS поле `emoji` — эмодзи-строка ИЛИ require() картинки
+ * В LETTER_VARIANTS поле `emoji` - эмодзи-строка ИЛИ require() картинки
  * (assets/images/words/*.webp, webp-волна 2026-11-09). ВАЖНО про платформы:
- * на нативе require ассета возвращает ЧИСЛО (asset id), на вебе — СТРОКУ-URL
- * ('/assets/assets/images/words/a1.<hash>.webp') — поэтому проверка
+ * на нативе require ассета возвращает ЧИСЛО (asset id), на вебе - СТРОКУ-URL
+ * ('/assets/assets/images/words/a1.<hash>.webp') - поэтому проверка
  * «typeof === 'number'» на вебе отсекает все картинки. Кросс-платформенный
  * признак картинки: number, либо строка, содержащая путь ассета (эмодзи-
  * глиф путь содержать не может).
  *
- * Регистр слов не совпадает намеренно: в SPOT_OBJECTS — UPPERCASE
- * («КОРОВА»), в LETTER_VARIANTS — Capitalized («Корова»), поэтому
+ * Регистр слов не совпадает намеренно: в SPOT_OBJECTS - UPPERCASE
+ * («КОРОВА»), в LETTER_VARIANTS - Capitalized («Корова»), поэтому
  * сравнение в нижнем регистре.
  */
 import { LETTER_VARIANTS } from '../data/alphabet';
@@ -18,14 +18,14 @@ import { LETTER_VARIANTS } from '../data/alphabet';
 /** Ассет-картинка: число на нативе (asset id), URL-строка на вебе. */
 export type WordImage = number | string;
 
-/** 64 уникальных слова spot-it — кэш, чтобы не гонять 33 списка на каждый объект. */
+/** 64 уникальных слова spot-it - кэш, чтобы не гонять 33 списка на каждый объект. */
 const imageCache = new Map<string, WordImage | null>();
 
 /**
  * Проверка одного варианта: картинка или эмодзи-глиф.
  * Нативный require ассета → number (asset id). Веб-require → объект
  * { uri, width, height } (метро-модуль картинки), поэтому смотрим `.uri`.
- * Эмодзи-глиф — примитивная строка без пути ассета.
+ * Эмодзи-глиф - примитивная строка без пути ассета.
  */
 function asImage(emoji: unknown): WordImage | null {
   if (typeof emoji === 'number') return emoji; // нативный require → asset id
@@ -38,9 +38,9 @@ function asImage(emoji: unknown): WordImage | null {
 }
 
 /**
- * Ассет-картинка слова (native id / web URL) или null — рисуем эмодзи.
+ * Ассет-картинка слова (native id / web URL) или null - рисуем эмодзи.
  * Первый вариант слова с картинкой выигрывает (у «Медведь» в алфавите
- * два варианта — берём первый с webp).
+ * два варианта - берём первый с webp).
  */
 export function findWordImage(word: string): WordImage | null {
   const key = word.trim().toLowerCase();

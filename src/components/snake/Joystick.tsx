@@ -3,9 +3,9 @@ import { PanResponder, View } from 'react-native';
 import { APP_THEME } from '../../utils/theme';
 
 /**
- * Этап 2, правка B: экранный джойстик — полупрозрачный круг с движущейся
- * «ручкой». Ведёшь пальцем от точки касания — змейке уходит НЕПРЕРЫВНЫЙ
- * УГОЛ (atan2(dx, dy) радианы, полный 360°); отпускаешь — змейка продолжает
+ * Этап 2, правка B: экранный джойстик - полупрозрачный круг с движущейся
+ * «ручкой». Ведёшь пальцем от точки касания - змейке уходит НЕПРЕРЫВНЫЙ
+ * УГОЛ (atan2(dx, dy) радианы, полный 360°); отпускаешь - змейка продолжает
  * ехать (команда `null` игнорируется). Работает независимо от PanResponder
  * холста: тапы мимо круга проходят сквозь контейнер (pointerEvents="box-none").
  */
@@ -17,7 +17,7 @@ export default function Joystick({
   themeColor,
 }: {
   size: number;
-  /** Угол (радианы) по ходу ведения; null — мёртвая зона или палец отпущен */
+  /** Угол (радианы) по ходу ведения; null - мёртвая зона или палец отпущен */
   onChange: (angle: number | null) => void;
   disabled: boolean;
   /** «Уменьшить движение»: только внешний круг, без движущейся ручки */
@@ -31,14 +31,14 @@ export default function Joystick({
   const centerRef = useRef({ x: 0, y: 0 });
 
   // Свежий колбэк через ref (правило AGENTS): PanResponder мемоизирован
-  // по disabled/size — его замыкания не должны зависеть от identity onChange
+  // по disabled/size - его замыкания не должны зависеть от identity onChange
   const onChangeRef = useRef(onChange);
   useEffect(() => {
     onChangeRef.current = onChange;
   });
 
   // Шаг рулёжки: вектор «центр → палец» непрерывным углом (atan2).
-  // Мёртвая зона — 30 % радиуса: лёгкий тап в центре команды не даёт.
+  // Мёртвая зона - 30 % радиуса: лёгкий тап в центре команды не даёт.
   const handleMove = useCallback(
     (pageX: number, pageY: number) => {
       const dx = pageX - centerRef.current.x;

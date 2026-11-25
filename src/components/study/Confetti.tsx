@@ -9,7 +9,7 @@ const PIECES_COUNT = 28;
 /**
  * Пул конфетти: прозрачные звёзды weather-star (5 вариантов, стикеры).
  * Праздничные celebrate-*-bg сознательно не берём: они с непрозрачным
- * бежевым фоном — вращающиеся квадраты-«штампы» вместо конфетти.
+ * бежевым фоном - вращающиеся квадраты-«штампы» вместо конфетти.
  */
 const STAR_POOL = WEATHER_ICONS_AVAILABLE.star ? WEATHER_ICONS.star : null;
 
@@ -43,7 +43,7 @@ export default function Confetti({ trigger, reduceMotion }: Props) {
       id: `${trigger}-${i}`,
       x: Math.random() * width,
       emoji: EMOJIS[i % EMOJIS.length],
-      // Своя картинка на каждую частицу и каждый запуск — фиксируется
+      // Своя картинка на каждую частицу и каждый запуск - фиксируется
       // при создании piece (не в рендере, иначе мерцание)
       source: STAR_POOL ? pickVariant(STAR_POOL) : null,
       delay: Math.random() * 500,

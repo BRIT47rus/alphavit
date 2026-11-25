@@ -1,11 +1,11 @@
 import { wrapDelta, type PixelPoint } from './snakeEngine';
 
 /**
- * Волна v4 (B): движение помощников змейки — кота, собаки и подруги — в
+ * Волна v4 (B): движение помощников змейки - кота, собаки и подруги - в
  * ПИКСЕЛЯХ под любым углом (360°), как у основной змейки. Чистые функции:
  * без React и таймеров, тестируются напрямую.
  *
- * Край поля — тороидальный (как у змейки): кратчайший путь идёт через край.
+ * Край поля - тороидальный (как у змейки): кратчайший путь идёт через край.
  */
 
 export type Board = { w: number; h: number };
@@ -32,7 +32,7 @@ export function distancePx(a: PixelPoint, b: PixelPoint, board: Board): number {
   return Math.hypot(dx, dy);
 }
 
-/** Шаг длиной `step` px к цели под любым углом; у цели — встаёт на неё */
+/** Шаг длиной `step` px к цели под любым углом; у цели - встаёт на неё */
 export function stepToward(from: PixelPoint, to: PixelPoint, step: number, b: Board): PixelPoint {
   const { dx, dy } = vectorTo(from, to, b);
   const len = Math.hypot(dx, dy);
@@ -51,7 +51,7 @@ export function stepAway(from: PixelPoint, threat: PixelPoint, step: number, b: 
 
 /**
  * Пересекает ли прямой отрезок a→b клетки из `blocked` (ключи "x,y").
- * Сэмплы каждые 1/4 клетки. Край поля здесь не учитывается — препятствия
+ * Сэмплы каждые 1/4 клетки. Край поля здесь не учитывается - препятствия
  * внутри поля, а обход через край подруга делает BFS-шагом.
  */
 export function segmentBlocked(

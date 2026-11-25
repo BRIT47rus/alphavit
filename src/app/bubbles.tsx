@@ -57,22 +57,22 @@ import ReAnimated, {
 import { PanResponder, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 const COLLECTION_KEY = '@alphabet_bubbles_collection';
-/** Через сколько минут игры предлагаем отдохнуть (настройка для родителей — по желанию) */
+/** Через сколько минут игры предлагаем отдохнуть (настройка для родителей - по желанию) */
 const SESSION_LIMIT_MS = 15 * 60 * 1000;
 const TRANSITION_MS = 700;
 const NEXT_ROUND_MS = 1700;
 /**
- * Кнопка «Малыши» в шапке — переключатель облегчённого режима (правка
+ * Кнопка «Малыши» в шапке - переключатель облегчённого режима (правка
  * владельца 2026-11-17: индикатор-бейдж снова стал кликабельным тогглом).
  * По умолчанию игра идёт в полном объёме (7/10/14 шариков, рост с уровнем,
- * враги/молния/магнит); при включении «Малыши» — 4 шарика, крупнее, без
+ * враги/молния/магнит); при включении «Малыши» - 4 шарика, крупнее, без
  * «опасных» и спецшариков. Состояние переживает перезапуск
- * (@alphabet_bubbles_toddler). Набор букв — полный алфавит (33 буквы),
+ * (@alphabet_bubbles_toddler). Набор букв - полный алфавит (33 буквы),
  * см. randomTargetLetter() в utils/bubblePhysics.
  */
 const TODDLER_KEY = '@alphabet_bubbles_toddler';
 const TODDLER_COUNT = 4;
-/** Крупнее обычных шариков — для самых маленьких */
+/** Крупнее обычных шариков - для самых маленьких */
 const TODDLER_SIZE_SCALE = 1.15;
 /** Вероятность появления волшебного квадрата (почти каждый раунд) */
 const MAGIC_CHANCE = 0.9;
@@ -81,7 +81,7 @@ const DOUBLE_MAGIC_CHANCE = 0.3;
 
 /**
  * Погода → записанная фраза в actions/ (все девять ярлыков записаны,
- * см. docs/audio-new-assets.md). Ключа нет в карте — остаётся TTS-ярлык.
+ * см. docs/audio-new-assets.md). Ключа нет в карте - остаётся TTS-ярлык.
  */
 const WEATHER_VOICE: Record<string, string> = {
   sun: 'solnce',
@@ -98,7 +98,7 @@ const WEATHER_VOICE: Record<string, string> = {
 /**
  * Погода → фоновый луп assets/sounds/weather_*.mp3 (5 файлов по 15.000 с,
  * ffprobe 2026-11-02; те же файлы играют и в snake.tsx). Записаны только
- * sun/rain/snow/autumn/night — для storm/winter/fog/rainbow файла НЕТ:
+ * sun/rain/snow/autumn/night - для storm/winter/fog/rainbow файла НЕТ:
  * null = тишина (остаются фраза-ярлык из WEATHER_VOICE и SFX 'rainbow').
  */
 const WEATHER_LOOP_FILES: Record<string, number | null> = {
@@ -114,9 +114,9 @@ const WEATHER_LOOP_FILES: Record<string, number | null> = {
 };
 
 /**
- * Громкость лупов — ПО ЗАМЕРУ (Mmax, ffprobe ebur128), та же таблица, что
+ * Громкость лупов - ПО ЗАМЕРУ (Mmax, ffprobe ebur128), та же таблица, что
  * в snake.tsx: записи владельца сделаны на разных уровнях (rain на ~15 dB
- * громче night), плоский gain дал бы рваный фон. Цель −28 LUFS Mmax —
+ * громче night), плоский gain дал бы рваный фон. Цель −28 LUFS Mmax -
  * тихий фон поверх музыки (playLoop громкость из SOUND_PARAMS не читает).
  */
 const WEATHER_LOOP_VOLUME: Record<string, number> = {
@@ -144,9 +144,9 @@ function persistBest(value: number) {
 
 export default function BubblesScreen() {
   const r = useResponsive();
-  // r.s создаётся заново каждый рендер — стабилизируем, чтобы мемоизированные
+  // r.s создаётся заново каждый рендер - стабилизируем, чтобы мемоизированные
   // слои (WeatherLayer и его частицы) не перерисовывались при каждом очке
-  // Зависимость только r.scale достаточно: scale — число, и React сравнивает значения,
+  // Зависимость только r.scale достаточно: scale - число, и React сравнивает значения,
   // а не ссылки. Функция s использует только scale в замыкании.
   const s = useCallback(r.s, [r.scale]);
   const router = useRouter();
@@ -158,17 +158,17 @@ export default function BubblesScreen() {
   // Воздух в шапке (паттерн memory / game v2 / missing-letter / spot-it):
   // раньше кнопки «Назад»/«Музыка» стояли в полосе высотой ровно с кнопку
   // (topBarH = 44/52) и прилепали к верхнему краю (y = 0). Центрирование
-  // внутри общих BackButton/MusicButton уже есть — прижим был снаружи.
+  // внутри общих BackButton/MusicButton уже есть - прижим был снаружи.
   const isPhone = r.isSmall || r.isMobilePhone;
   const topBarPadTop = r.s(isPhone ? 6 : 10);
   const topBarBtnH = r.s(r.isSmall ? 44 : 52);
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
-  // Панель режимов удалена (A/B/C) — её высота больше не резервируется:
+  // Панель режимов удалена (A/B/C) - её высота больше не резервируется:
   // всё место между шапкой и краем/баннером отдаётся полю шариков.
   const subscriptionActive = useSubscriptionActive();
   const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive ? r.s(56) : 0;
   const [measuredFieldH, setMeasuredFieldH] = useState(0);
-  // Портрет телефона: ряд задания (буква, счётчик, «Малыши») — отдельная строка
+  // Портрет телефона: ряд задания (буква, счётчик, «Малыши») - отдельная строка
   // под шапкой, а не поверх неё: на 320 px он налезал на «Назад», «Паузу» и «Музыку».
   const portraitPhone = r.isMobilePhone && r.height > r.width;
   const taskRowH = portraitPhone ? 48 : 0;
@@ -199,7 +199,7 @@ export default function BubblesScreen() {
   const [restCycle, setRestCycle] = useState(0);
   const [collectionOpen, setCollectionOpen] = useState(false);
   const [collection, setCollection] = useState<string[]>([]);
-  /** Пауза платформы (Яндекс: game_api_pause) — отдельно от ручной паузы. */
+  /** Пауза платформы (Яндекс: game_api_pause) - отдельно от ручной паузы. */
   const [platformPaused, setPlatformPaused] = useState(false);
 
   const bubblesRef = useRef<Bubble[]>([]);
@@ -231,7 +231,7 @@ export default function BubblesScreen() {
   const gestureRef = useRef({ hit: new Set<number>(), ox: 0, oy: 0 });
   const fieldRef = useRef<View>(null);
   // Голосовые последовательности (задание, погода, хлопок, спец-шарики):
-  // cleanup экрана их отменяет — фраза не дочитывается на другом экране.
+  // cleanup экрана их отменяет - фраза не дочитывается на другом экране.
   const taskVoiceRef = useRef<VoiceSequenceHandle | null>(null);
   const weatherVoiceRef = useRef<VoiceSequenceHandle | null>(null);
   const popVoiceRef = useRef<VoiceSequenceHandle | null>(null);
@@ -308,14 +308,14 @@ export default function BubblesScreen() {
   const victoryFlash = useSharedValue(0);
   const victoryFlashStyle = useAnimatedStyle(() => ({ opacity: victoryFlash.value }));
 
-  // Переходы погоды — Reanimated: общие значения анимируются без JS-таймеров
+  // Переходы погоды - Reanimated: общие значения анимируются без JS-таймеров
   const bgFade = useSharedValue(0);
   const weatherFade = useSharedValue(0);
   const weatherIntro = useSharedValue(0);
-  /** счётчик цепочек смены погоды — отменяет «устаревшие» шаги */
+  /** счётчик цепочек смены погоды - отменяет «устаревшие» шаги */
   const weatherSeqRef = useRef(0);
 
-  // DEV-only: /bubbles?w=<ключ> — показать погоду принудительно (в проде вырезается).
+  // DEV-only: /bubbles?w=<ключ> - показать погоду принудительно (в проде вырезается).
   // С задержкой: авто-старт раунда сбрасывает погоду, должны успеть отработать оба.
   const weatherParam = useLocalSearchParams<{ w?: string }>().w;
   useEffect(() => {
@@ -397,7 +397,7 @@ export default function BubblesScreen() {
         positions.push({ x: b.x + b.size / 2, y: b.y + b.size / 2 });
         newBubbles.push(b);
       }
-      // Волшебный квадрат с погодой 🌈 — почти каждый раунд, иногда два
+      // Волшебный квадрат с погодой 🌈 - почти каждый раунд, иногда два
       let magicCount = 0;
       if (Math.random() < MAGIC_CHANCE) magicCount = 1;
       if (magicCount === 1 && Math.random() < DOUBLE_MAGIC_CHANCE) magicCount = 2;
@@ -411,7 +411,7 @@ export default function BubblesScreen() {
           pick.magicWeather = WEATHERS[Math.floor(Math.random() * WEATHERS.length)];
         }
       }
-      // Молния ⚡ — примерно в 30% раундов (не в режиме малышей)
+      // Молния ⚡ - примерно в 30% раундов (не в режиме малышей)
       if (cfg.allowLightning && Math.random() < 0.3) {
         const candidates = newBubbles.filter((b) => b.type === 'normal' && !b.isTarget);
         if (candidates.length > 0) {
@@ -425,7 +425,7 @@ export default function BubblesScreen() {
           m.upwardSpeed = 0.4 + Math.random() * 0.2;
         }
       }
-      // Магнит 🧲 — в 30% раундов, притягивает правильные буквы (не в режиме малышей)
+      // Магнит 🧲 - в 30% раундов, притягивает правильные буквы (не в режиме малышей)
       if (cfg.allowLightning && Math.random() < 0.3) {
         const candidates = newBubbles.filter((b) => b.type === 'normal' && !b.isTarget);
         if (candidates.length > 0) {
@@ -451,7 +451,7 @@ export default function BubblesScreen() {
   );
 
   const addPopEffect = useCallback((x: number, y: number, color: string, emoji = '✨') => {
-    // «Уменьшить движение» — эффекты лопания глушим (сбор эмодзи — addFlyEmoji — работает)
+    // «Уменьшить движение» - эффекты лопания глушим (сбор эмодзи - addFlyEmoji - работает)
     if (reduceMotion) return;
     const id = nextUid();
     setPopEffects((prev) => [...prev, { id, x, y, color, emoji }]);
@@ -508,14 +508,14 @@ export default function BubblesScreen() {
     if (!list || list.length === 0) return { word: letter, emoji: '🌟' };
     if (list.length === 1) return list[0];
     
-    // Ключи вида «буква+слово» — для отслеживания использованных в раунде
+    // Ключи вида «буква+слово» - для отслеживания использованных в раунде
     const allKeys = list.map((w) => `${letter}${w.word}`);
     const usedKeys = usedWordsRef.current;
     const available = list.filter((w) => !usedKeys.has(`${letter}${w.word}`));
     
     let pick: WordEntry;
     if (available.length === 0) {
-      // Все слова для этой буквы уже использованы — сбрасываем и выбираем любое
+      // Все слова для этой буквы уже использованы - сбрасываем и выбираем любое
       allKeys.forEach((k) => usedKeys.delete(k));
       pick = list[Math.floor(Math.random() * list.length)];
     } else {
@@ -567,13 +567,13 @@ export default function BubblesScreen() {
   /**
    * Фоновый луп погоды (assets/sounds/weather_*.mp3) через playLoop
    * audioEngine. Дедуп строго по ключу: пока погода не сменилась, повторный
-   * вызов (эффект пауз, возврат фокуса) ничего не делает — раньше
+   * вызов (эффект пауз, возврат фокуса) ничего не делает - раньше
    * animateWeather и эффект пауз могли стартовать второй playLoop, и фонов
    * играли два.
-   * Токен гонит «сменилась погода, пока буфер декодировался» — запоздавший
+   * Токен гонит «сменилась погода, пока буфер декодировался» - запоздавший
    * handle гасится и не остается играть на фоне (та же схема, что у
    * startWeatherSound в snake.tsx). Если playLoop вернул null (пауза,
-   * свёрнутая вкладка, тумблер звука) ключ освобождается — следующий вызов
+   * свёрнутая вкладка, тумблер звука) ключ освобождается - следующий вызов
    * сможет повторить попытку.
    */
   const weatherLoopRef = useRef<LoopHandle | null>(null);
@@ -594,16 +594,16 @@ export default function BubblesScreen() {
     weatherLoopKeyRef.current = key;
     weatherLoopRef.current?.stop();
     weatherLoopRef.current = null;
-    if (src == null) return; // файла нет — тишина (фраза-ярлык играет отдельно)
+    if (src == null) return; // файла нет - тишина (фраза-ярлык играет отдельно)
     void playLoop(src, WEATHER_LOOP_VOLUME[key] ?? 0.08).then((handle) => {
       if (!handle) {
-        // движок недоступен / реклама / фон / тумблер звука — вернём ключ,
+        // движок недоступен / реклама / фон / тумблер звука - вернём ключ,
         // чтобы следующий startWeatherLoop смог повторить попытку
         if (token === weatherLoopTokenRef.current) weatherLoopKeyRef.current = null;
         return;
       }
       if (token !== weatherLoopTokenRef.current) {
-        // пока декодировался — погода сменилась / бросили / ушли с экрана
+        // пока декодировался - погода сменилась / бросили / ушли с экрана
         handle.stop();
         return;
       }
@@ -613,8 +613,8 @@ export default function BubblesScreen() {
 
   /**
    * Плавная смена погоды: эффекты гаснут → фон перетекает → эффекты и интро
-   * проявляются. Шаги — через `schedule()` (отменяются при уходе с экрана и
-   * при новой смене погоды через weatherSeqRef), сами переходы — Reanimated.
+   * проявляются. Шаги - через `schedule()` (отменяются при уходе с экрана и
+   * при новой смене погоды через weatherSeqRef), сами переходы - Reanimated.
    */
   const animateWeather = useCallback(
     (w: Weather | null) => {
@@ -622,21 +622,21 @@ export default function BubblesScreen() {
       const nextColors = w ? w.colors : BG_GRADIENT.colors;
       const fadeOutMs = w ? 500 : 600;
       if (w) {
-        // Голосом называем погоду — дети не читают интро-эмодзи. Все девять
-        // ярлыков записаны в actions/ (WEATHER_VOICE), иначе — прежний TTS.
+        // Голосом называем погоду - дети не читают интро-эмодзи. Все девять
+        // ярлыков записаны в actions/ (WEATHER_VOICE), иначе - прежний TTS.
         const key = WEATHER_VOICE[w.key];
         const label = w.label.replace('!', '').trim();
         weatherVoiceRef.current = playVoiceSequence([
           key ? { kind: 'action', key, fallback: label } : { kind: 'tts', text: label },
         ]);
-        // Радуга — «вау»-погода: короткий звенящий аккорд вторит голосу
+        // Радуга - «вау»-погода: короткий звенящий аккорд вторит голосу
         // (файлы rainbows появились 2026-10-30).
         if (w.key === 'rainbow') playSfx('rainbow');
-        // Атмосферный фон погоды (для погод без файла — тихо). Файл есть
-        // только у sun/rain/snow/autumn/night — см. WEATHER_LOOP_FILES.
+        // Атмосферный фон погоды (для погод без файла - тихо). Файл есть
+        // только у sun/rain/snow/autumn/night - см. WEATHER_LOOP_FILES.
         startWeatherLoop(w.key);
       } else {
-        // Погода гаснет в конце раунда — фон тоже замолкает.
+        // Погода гаснет в конце раунда - фон тоже замолкает.
         stopWeatherLoop();
       }
       weatherFade.value = withTiming(0, { duration: fadeOutMs });
@@ -680,8 +680,8 @@ export default function BubblesScreen() {
   }, [bgFade, weatherFade, weatherIntro, stopWeatherLoop]);
 
   const currentWeatherKey = weather?.key;
-  // Луп погоды vs паузы: пауза/отдых/платформенная пауза/коллекция — стоп;
-  // вернулись к игре — луп той же погоды снова играет. Дедуп по ключу в
+  // Луп погоды vs паузы: пауза/отдых/платформенная пауза/коллекция - стоп;
+  // вернулись к игре - луп той же погоды снова играет. Дедуп по ключу в
   // startWeatherLoop не даёт перезапускать его зря между рендерами.
   useEffect(() => {
     const paused = overlay !== null || platformPaused || collectionOpen;
@@ -693,7 +693,7 @@ export default function BubblesScreen() {
   }, [overlay, platformPaused, collectionOpen, currentWeatherKey, startWeatherLoop, stopWeatherLoop]);
 
   // ─── ЛОГИКА РАУНДА ────────────────────────────────────
-  /** Засчитать один лопнутый цель-шарик; после последнего — новая буква и новый раунд */
+  /** Засчитать один лопнутый цель-шарик; после последнего - новая буква и новый раунд */
   const registerTargetHit = useCallback(() => {
     if (transitioningRef.current) return;
     const next = targetHitsRef.current + 1;
@@ -705,7 +705,7 @@ export default function BubblesScreen() {
         setTargetHits(0);
       }, 500);
       showComboText('Все лопнули! 🎉');
-      // Погода держалась до конца раунда — при смене буквы гаснет
+      // Погода держалась до конца раунда - при смене буквы гаснет
       animateWeather(null);
       transitioningRef.current = true;
       setIsTransitioning(true);
@@ -724,7 +724,7 @@ export default function BubblesScreen() {
   // ─── ПРАЗДНИК РАУНДА ──────────────────────────────────
   /**
    * Фаза C+D победы: все шарики разом лопаются, затем новый раунд.
-   * Один playSfx('pop') на всё поле — иначе 10 лопаний звучат «кашей».
+   * Один playSfx('pop') на всё поле - иначе 10 лопаний звучат «кашей».
    * Эмодзи коллекции собирается от центра (шарик уже переехал туда).
    */
   const popAllVictory = useCallback(
@@ -736,7 +736,7 @@ export default function BubblesScreen() {
       playSfx('pop');
       addShards(cx, cy, big.color);
       addPopEffect(cx, cy, big.color, '✨');
-      // Конфетти праздника: эмодзи разлетаются по полю (гейт — в addPopEffect)
+      // Конфетти праздника: эмодзи разлетаются по полю (гейт - в addPopEffect)
       for (const emoji of ['🎉', '🎊', '⭐', '🌟', '💖', '🎈', '✨']) {
         addPopEffect(
           cx + (Math.random() - 0.5) * sw * 0.6,
@@ -748,15 +748,15 @@ export default function BubblesScreen() {
       const entry = pickWord(big.letter);
       addFlyEmoji(cx, cy, big.letter, entry.emoji);
       // isInflating остаётся true: popStyle сжимает большой шарик в ноль
-      // (итоговый scale = winScale × popScale → 0), остальные — обычные
+      // (итоговый scale = winScale × popScale → 0), остальные - обычные
       bubblesRef.current = bubblesRef.current.map((b) => {
         if (b.id === big.id) return { ...b, isPopping: true };
         if (b.isPopping) return b;
         return { ...b, isPopping: true, popFade: true };
       });
       setBubbleList(bubblesRef.current);
-      // Фаза D — новый раунд сразу после угасания старых (320 мс, взрыв 300):
-      // новая буква и шарики появляются вместе и плавно проявляются — без пустого поля.
+      // Фаза D - новый раунд сразу после угасания старых (320 мс, взрыв 300):
+      // новая буква и шарики появляются вместе и плавно проявляются - без пустого поля.
       schedule(() => {
         victoryRef.current = false;
         transitioningRef.current = false;
@@ -773,10 +773,10 @@ export default function BubblesScreen() {
 
   /**
    * Праздник раунда (3-й целевой шарик, тапом): шарик НЕ лопается сразу.
-   * Фаза A — надувание до ~90 % меньшей стороны экрана с переездом в центр
+   * Фаза A - надувание до ~90 % меньшей стороны экрана с переездом в центр
    * поля (400 мс, анимирует BubbleView); физика стоит (victoryRef).
-   * Фаза B — голос «Буква X» записями (actions/bukva + bukvi/).
-   * Дальше popAllVictory ждёт конца записи (+200 мс) — не фикс-таймер.
+   * Фаза B - голос «Буква X» записями (actions/bukva + bukvi/).
+   * Дальше popAllVictory ждёт конца записи (+200 мс) - не фикс-таймер.
    * Награды и рекорд пишутся до анимации: уход ребёнка во время надувания
    * ничего не теряет.
    */
@@ -787,7 +787,7 @@ export default function BubblesScreen() {
       targetHitsRef.current = TARGET_HITS_PER_LETTER;
       setTargetHits(TARGET_HITS_PER_LETTER);
       showComboText('Все лопнули! 🎉');
-      // Погода держалась до конца раунда — при смене буквы гаснет
+      // Погода держалась до конца раунда - при смене буквы гаснет
       animateWeather(null);
       const sw = sizesRef.current.screenW;
       const fh = sizesRef.current.fieldH;
@@ -810,7 +810,7 @@ export default function BubblesScreen() {
       setBubbleList(bubblesRef.current);
       schedule(
         () => {
-          // Склейка «Буква» + имя буквы; handle.totalMs — конец записи
+          // Склейка «Буква» + имя буквы; handle.totalMs - конец записи
           victoryVoiceRef.current = playVoiceSequence([
             { kind: 'action', key: 'bukva', fallback: 'Буква' },
             { kind: 'letter', letter: bubble.letter },
@@ -825,7 +825,7 @@ export default function BubblesScreen() {
 
   /**
    * Общий финиш целевого шарика из спец-шариков (бонус/молния): если это
-   * последний цель-шарик раунда — запускаем праздник, иначе обычный хит.
+   * последний цель-шарик раунда - запускаем праздник, иначе обычный хит.
    * Возвращает true, если запущен праздник (вызывающий должен остановиться).
    */
   const handleSpecialTargetHit = useCallback(
@@ -849,7 +849,7 @@ export default function BubblesScreen() {
       if (bubble.isPopping || transitioningRef.current) return;
 
       if (bubble.type === 'enemy') {
-        // Лопнули врага — штраф, враг исчезает
+        // Лопнули врага - штраф, враг исчезает
         playSfx('wrong');
         setScore((s) => Math.max(0, s - 1));
         setCombo(0);
@@ -908,7 +908,7 @@ export default function BubblesScreen() {
       if (bubble.type === 'lightning') {
         // Молния ⚡: бьёт вниз, задетые шарики лопаются
         playSfx('lightning');
-        // Голос: «Молнии!» записью из actions/ (ключа `molniya` в карте нет —
+        // Голос: «Молнии!» записью из actions/ (ключа `molniya` в карте нет -
         // `molnii` это та же фраза, что у грозовой погоды)
         specialVoiceRef.current = playVoiceSequence([{ kind: 'action', key: 'molnii' }]);
         const cx = bubble.x + bubble.size / 2;
@@ -951,7 +951,7 @@ export default function BubblesScreen() {
       if (bubble.type === 'magnet') {
         // Магнит 🧲: притягивает все правильные буквы, но не лопается
         playSfx('star');
-        // «Магнит!» — запись из actions/ (тот же файл, что в змейке)
+        // «Магнит!» - запись из actions/ (тот же файл, что в змейке)
         specialVoiceRef.current = playVoiceSequence([{ kind: 'action', key: 'magnit' }]);
         const cx = bubble.x + bubble.size / 2;
         const cy = bubble.y + bubble.size / 2;
@@ -974,7 +974,7 @@ export default function BubblesScreen() {
       }
 
       if (bubble.type === 'magic') {
-        // Волшебный квадрат 🌈 — конфетти и новая погода на фоне
+        // Волшебный квадрат 🌈 - конфетти и новая погода на фоне
         playSfx('magic');
         popAndRemoveBubble(bubble);
         const cx = bubble.x + bubble.size / 2;
@@ -1004,7 +1004,7 @@ export default function BubblesScreen() {
         setScore((s) => s + points);
         hitsRef.current += 1;
 
-        // Уровень — каждые 10 верных шариков; за уровень — звезда в копилку
+        // Уровень - каждые 10 верных шариков; за уровень - звезда в копилку
         const newLevel = Math.floor(hitsRef.current / 10) + 1;
         if (newLevel !== levelRef.current) {
           levelRef.current = newLevel;
@@ -1014,7 +1014,7 @@ export default function BubblesScreen() {
           addStars(1).catch(() => {});
         }
 
-        // 3-й целевой шарик — праздник: не лопаем, надуваем (см. startVictory)
+        // 3-й целевой шарик - праздник: не лопаем, надуваем (см. startVictory)
         if (
           targetHitsRef.current + 1 >= TARGET_HITS_PER_LETTER &&
           !transitioningRef.current
@@ -1027,7 +1027,7 @@ export default function BubblesScreen() {
 
         const entry = pickWord(bubble.letter);
         // Склейка: имя буквы (bukvi/) + слово (words/). Половина слов
-        // LETTER_WORDS записи не имеет (аист, панда, машина…) — там TTS-фолбэк
+        // LETTER_WORDS записи не имеет (аист, панда, машина…) - там TTS-фолбэк
         // хелпера, но буква всё равно звучит записью.
         popVoiceRef.current = playVoiceSequence([
           { kind: 'letter', letter: bubble.letter },
@@ -1073,7 +1073,7 @@ export default function BubblesScreen() {
 
   handlePressRef.current = handleBubblePress;
 
-  /** Начало раунда: сбрасываем поле, при необходимости — очки и уровень */
+  /** Начало раунда: сбрасываем поле, при необходимости - очки и уровень */
   const beginRound = useCallback(
     (resetScore: boolean) => {
       clearAll();
@@ -1102,7 +1102,7 @@ export default function BubblesScreen() {
         hitsRef.current = 0;
       }
       resetWeather();
-      // Новый раунд — новые шарики полного размера: осеннее сжатие придёт заново
+      // Новый раунд - новые шарики полного размера: осеннее сжатие придёт заново
       autumnAppliedRef.current = false;
       const t = randomTargetLetter();
       targetRef.current = t;
@@ -1161,7 +1161,7 @@ export default function BubblesScreen() {
       return () => {
         alive = false;
         cancelAnimationFrame(raf);
-        // Последовательности живут на своих таймерах — гасим их, а не только звук
+        // Последовательности живут на своих таймерах - гасим их, а не только звук
         taskVoiceRef.current?.cancel();
         taskVoiceRef.current = null;
         weatherVoiceRef.current?.cancel();
@@ -1218,16 +1218,16 @@ export default function BubblesScreen() {
   }, [reduceMotion, addPopEffect]);
 
   // Осень: шарики уменьшаются на 20% и становятся тёплыми.
-  // Флаг — чтобы повторный вход в осень не умножал 0.8 на 0.8 (0.64×):
-  // эффект срабатывает на каждый рендер [weather], а объект Weather —
+  // Флаг - чтобы повторный вход в осень не умножал 0.8 на 0.8 (0.64×):
+  // эффект срабатывает на каждый рендер [weather], а объект Weather -
   // один и тот же из WEATHERS.
   const autumnAppliedRef = useRef(false);
   useEffect(() => {
     if (weather?.key !== 'autumn') {
-      autumnAppliedRef.current = false; // ушли из осени — следующий вход применит снова
+      autumnAppliedRef.current = false; // ушли из осени - следующий вход применит снова
       return;
     }
-    if (autumnAppliedRef.current) return; // уже применили — не накапливаем
+    if (autumnAppliedRef.current) return; // уже применили - не накапливаем
     autumnAppliedRef.current = true;
     const warmColors = [
       APP_THEME.accentTangerine,
@@ -1258,7 +1258,7 @@ export default function BubblesScreen() {
     return undefined;
   }, []);
 
-  /** Тап — по любому шарику (включая врага); свайп — лопает обычные и бонусные, врага не трогает */
+  /** Тап - по любому шарику (включая врага); свайп - лопает обычные и бонусные, врага не трогает */
   const popAt = useCallback(
     (pageX: number, pageY: number, isTap: boolean) => {
       if (pausedRef.current) return;
@@ -1297,8 +1297,8 @@ export default function BubblesScreen() {
   const handleActivate = useCallback((b: Bubble) => handlePressRef.current(b), []);
 
   // Задание: целевая буква + счётчик раунда + кнопка «Малыши» (переключатель
-  // облегчённого режима). На портрете — строка под шапкой, на ландшафте — в шапке
-  // по центру (абсолютный слой). pointerEvents="box-none" — пустые зоны пропускают.
+  // облегчённого режима). На портрете - строка под шапкой, на ландшафте - в шапке
+  // по центру (абсолютный слой). pointerEvents="box-none" - пустые зоны пропускают.
   const taskRowNode = (
     <View
       style={
@@ -1327,7 +1327,7 @@ export default function BubblesScreen() {
       >
         ✅ {targetHits}/{TARGET_HITS_PER_LETTER}
       </ReAnimated.Text>
-      {/* Режим «Малыши» — кнопка-переключатель. Состояние видно без чтения:
+      {/* Режим «Малыши» - кнопка-переключатель. Состояние видно без чтения:
           тёплый фон = включён. */}
       <TouchableOpacity
         onPress={toggleToddler}
@@ -1366,11 +1366,11 @@ export default function BubblesScreen() {
       preset="bubbles"
       colors={weather ? weather.colors : undefined}
       locations={weather?.locations}
-      // Погода занимает весь фон (Reanimated-слой) — декор только без неё
+      // Погода занимает весь фон (Reanimated-слой) - декор только без неё
       decor={!weather}
     >
       <SafeAreaView style={styles.safeArea}>
-        {/* ВЕРХНЯЯ ПАНЕЛЬ: воздух сверху/снизу — кнопки не прилепают к краю */}
+        {/* ВЕРХНЯЯ ПАНЕЛЬ: воздух сверху/снизу - кнопки не прилепают к краю */}
         <View
           style={[
             styles.topBar,
@@ -1453,7 +1453,7 @@ export default function BubblesScreen() {
           )}
         </View>
 
-        {/* ПАНЕЛЬ РЕЖИМОВ удалена: режим один («Малыши»), его индикатор — в шапке */}
+        {/* ПАНЕЛЬ РЕЖИМОВ удалена: режим один («Малыши»), его индикатор - в шапке */}
 
         {/* РЕКЛАМНЫЙ БАННЕР (только веб) */}
         {r.isWeb && !r.isMobilePhone && <AdBanner height={bannerHeight} />}
@@ -1507,8 +1507,8 @@ const styles = StyleSheet.create({
   hudText: { fontSize: 16, fontWeight: 'bold', color: APP_THEME.textPrimary },
 
   // Задание в шапке: целевая буква + счётчик раунда + кнопка «Малыши», по
-  // центру (pointerEvents box-none — пустые зоны пропускают, кнопка кликается;
-  // top/bottom инлайном — по вертикали выровнено с «Назад»/«Паузой»)
+  // центру (pointerEvents box-none - пустые зоны пропускают, кнопка кликается;
+  // top/bottom инлайном - по вертикали выровнено с «Назад»/«Паузой»)
   headerTask: {
     position: 'absolute',
     left: 0,
@@ -1549,7 +1549,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SIZES.paddingMd,
     borderRadius: SIZES.radiusMd,
   },
-  // Включён — тёплый фон; выключен — стеклянная подложка (как были сегменты)
+  // Включён - тёплый фон; выключен - стеклянная подложка (как были сегменты)
   modeBadgeActive: {
     backgroundColor: APP_THEME.accentYellow,
     borderWidth: 2,
@@ -1560,7 +1560,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: 'transparent',
   },
-  // lineHeight задаётся инлайном (≥ fontSize) — эмодзи не обрезается сверху
+  // lineHeight задаётся инлайном (≥ fontSize) - эмодзи не обрезается сверху
   modeBadgeEmoji: { textAlignVertical: 'center' },
   modeBadgeLabel: { fontWeight: 'bold', color: APP_THEME.textPrimary },
 

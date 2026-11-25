@@ -1,12 +1,12 @@
 /**
  * Родительская зона «Змейки» (этап 4.3).
  *
- * Защита от ребёнка — «нажми звезду 3 раза» (без клавиатуры и цифр).
+ * Защита от ребёнка - «нажми звезду 3 раза» (без клавиатуры и цифр).
  * Внутри: статистика (слова/альбом/звёзды/бейджи), скорость, скин, категория
  * слов, тумблеры механик (кот/кубики/погода) и сброс прогресса именно
  * «Змейки».
  *
- * Все настройки сохраняются сразу в `@alphabet_snake_*` — экран «Змейка»
+ * Все настройки сохраняются сразу в `@alphabet_snake_*` - экран «Змейка»
  * перечитывает их на фокусе (см. `useFocusEffect` в `app/snake.tsx`).
  */
 import React, { useCallback, useRef, useState } from 'react';
@@ -71,7 +71,7 @@ const SKINS: { key: SnakeSkin; label: string; emoji: string }[] = [
 
 const SPEEDS: SnakeSpeed[] = ['slow', 'normal', 'fast'];
 
-/** Локальная дата YYYY-MM-DD — так же её пишет snakeStorage */
+/** Локальная дата YYYY-MM-DD - так же её пишет snakeStorage */
 function localToday(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
@@ -80,7 +80,7 @@ function localToday(): string {
 }
 
 /** Сколько нажатий на звезду и за какое время открывается зона */
-/** DEV-предупреждение: записи нет — тишина, TTS-подмены нет (политика snake/memory/build-word). */
+/** DEV-предупреждение: записи нет - тишина, TTS-подмены нет (политика snake/memory/build-word). */
 function reportMissingVoice(kind: 'action', key: string): void {
   if (__DEV__) console.warn(`[parent-zone] нет mp3: ${kind}/${key}`);
 }
@@ -129,7 +129,7 @@ export default function ParentZoneScreen() {
   useFocusEffect(
     useCallback(() => {
       void loadAll();
-      // Скин хранится отдельным ключом — читаем напрямую
+      // Скин хранится отдельным ключом - читаем напрямую
       (async () => {
         try {
           const v = await AsyncStorage.getItem('@alphabet_snake_skin');
@@ -166,7 +166,7 @@ export default function ParentZoneScreen() {
       });
       return;
     }
-    // Окно сбрасывается, если медлить: токен — чтобы новый тап продлевал окно
+    // Окно сбрасывается, если медлить: токен - чтобы новый тап продлевал окно
     tapTokenRef.current += 1;
     const token = tapTokenRef.current;
     schedule(() => {
@@ -199,7 +199,7 @@ export default function ParentZoneScreen() {
   const doReset = async () => {
     playSfx('wrong');
     await resetSnakeProgress();
-    // Уровень — на первый; скин оставляем (это внешний вид, не прогресс)
+    // Уровень - на первый; скин оставляем (это внешний вид, не прогресс)
     await saveSnakeLevelSetting(1);
     setConfirmReset(false);
     await loadAll();
@@ -293,8 +293,8 @@ export default function ParentZoneScreen() {
               accessibilityLabel="Звёздочка"
               accessibilityHint={`Нажми ${UNLOCK_TAPS} раза, чтобы открыть настройки`}
             >
-              {/* Звезда входа — картинка из weatherIcons (pickPrimary, стабильный
-                  вариант); файла нет — эмодзи-фолбэк */}
+              {/* Звезда входа - картинка из weatherIcons (pickPrimary, стабильный
+                  вариант); файла нет - эмодзи-фолбэк */}
               {WEATHER_ICONS_AVAILABLE.star ? (
                 <Image
                   source={pickPrimary(WEATHER_ICONS.star)}

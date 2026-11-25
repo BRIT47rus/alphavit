@@ -76,11 +76,11 @@ type TileType = {
 };
 
 // Сколько разных кубиков в одной игре. Для сетки 4×4 и матча 3+
-// пяти мало (матчи собираются сами собой) — берём шесть.
+// пяти мало (матчи собираются сами собой) - берём шесть.
 const SET_SIZE = 6;
 
 // Случайный набор для режима картинок: шестёрка эмодзи, уникальная по словам.
-// Цвета — по индексу в наборе, из палитры TILE_COLORS.
+// Цвета - по индексу в наборе, из палитры TILE_COLORS.
 function buildEmojiTiles(): TileType[] {
   return pickRandomSet(TILE_POOL, SET_SIZE, (t) => t.word).map((t, i) => ({
     ...t,
@@ -102,7 +102,7 @@ function buildLetterTiles(): TileType[] {
   });
 }
 
-/** DEV-предупреждение: записи нет — тишина, TTS-подмены нет (решение владельца). */
+/** DEV-предупреждение: записи нет - тишина, TTS-подмены нет (решение владельца). */
 function reportMissingVoice(kind: 'letter' | 'word' | 'syllable' | 'action', key: string): void {
   if (__DEV__) console.warn(`[match3] нет mp3: ${kind}/${key}`);
 }
@@ -115,7 +115,7 @@ const EXPLOSION_PARTICLES = 8;
 // Ключ для сохранения режима отображения в AsyncStorage
 const TILE_MODE_KEY = '@alphabet_en_match3_tile_mode';
 
-// Приветственное видео-иконка (паттерн из study.tsx; реальный файл — magik.mp4)
+// Приветственное видео-иконка (паттерн из study.tsx; реальный файл - magik.mp4)
 const WELCOME_VIDEO = require('../../assets/images/events/magik.mp4');
 // Сколько живём на экране после появления: 300мс задержка + 6с показ
 const WELCOME_LIFETIME_MS = 6300;
@@ -127,11 +127,11 @@ const WELCOME_LIFETIME_MS = 6300;
 const BOMB_AFTER_MATCHES = 5;
 const BOMB_CHANCE = 0.3;
 const BOMB_EMOJI = '💣';
-// Сколько висит попап-расшифровка эмодзи «А — Арбуз» (задача 3)
+// Сколько висит попап-расшифровка эмодзи «А - Арбуз» (задача 3)
 const POPUP_LIFETIME_MS = 2000;
 
 // Позиция взрыва в координатах слоя взрывов (пиксели от угла сетки)
-// emoji — опциональная «наклейка» в центре (💥 для бомбы), обычные матчи без неё
+// emoji - опциональная «наклейка» в центре (💥 для бомбы), обычные матчи без неё
 type BurstDef = { id: number; x: number; y: number; color: string; emoji?: string };
 
 // ─── Измерение для полёта звезды (паттерн из study) ───────
@@ -146,7 +146,7 @@ function measure(node: View | null): Promise<BoxLayout | null> {
 
 // ─── Кубик-бомба 💣 (пульсирует, чтобы ребёнок видел особый кубик) ───
 // Reanimated: worklet-анимация идёт в rAF и на web, и на Android.
-// При «Уменьшить движение» — статичная, без цикла.
+// При «Уменьшить движение» - статичная, без цикла.
 function BombFace({ fontSize, reduced }: { fontSize: number; reduced: boolean }) {
   const pulse = useSharedValue(1);
 
@@ -181,7 +181,7 @@ function BombFace({ fontSize, reduced }: { fontSize: number; reduced: boolean })
 
 // ─── Взрыв кубика (частицы + ударная волна) ────────────────
 // Рендерится в слое поверх сетки, сам удаляется после анимации.
-// Один Animated.Value управляет всеми частицами через interpolate —
+// Один Animated.Value управляет всеми частицами через interpolate -
 // работает с useNativeDriver на web и Android.
 function Explosion({
   id,
@@ -283,7 +283,7 @@ function Explosion({
             ]}
           />
         ))}
-      {/* «Наклейка» в центре (💥 для бомбы) — видна и при reduced motion */}
+      {/* «Наклейка» в центре (💥 для бомбы) - видна и при reduced motion */}
       {emoji ? (
         <Animated.Text
           style={[
@@ -314,23 +314,23 @@ export default function Match3Screen() {
   const topBarBtnH = r.s(r.isSmall ? 44 : 52);
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
 
-  // Портрет телефона: «Собрано» — ряд карточек над полем, поле по центру и максимум.
+  // Портрет телефона: «Собрано» - ряд карточек над полем, поле по центру и максимум.
   const portraitPhone = r.isMobilePhone && r.height > r.width;
 
   // ─── Заглушка РСЯ внизу (волна match3-rsy, 2026-11-18) ───
   // Портрет телефона + планшеты в портрете (волна 2, 2026-11-18). Ландшафт
   // (и телефона, и планшета) и десктоп исключены: там высота и без баннера
-  // на пределе. Полоса — sibling снизу, место занято всегда: при подключении
+  // на пределе. Полоса - sibling снизу, место занято всегда: при подключении
   // реального SDK контент не прыгнет.
   //
   // «Планшет» на вебе нельзя брать из `r.isTablet` (там deviceType всегда
-  // 'web'), поэтому — по геометрии окна, как в missing-letter.
+  // 'web'), поэтому - по геометрии окна, как в missing-letter.
   const tabletViewport =
     r.isTablet || (r.isWeb && Math.min(r.width, r.height) > 600 && r.width < 1400);
   const tabletPortrait = tabletViewport && r.height > r.width;
   const rsyShown = portraitPhone || tabletPortrait;
-  // Размеры блока: телефон — 320×50, планшет — 728×90 (а если окно уже 728 —
-  // 468×60). На экране уже ширины блока — ужимаем по вьюпорту.
+  // Размеры блока: телефон - 320×50, планшет - 728×90 (а если окно уже 728 -
+  // 468×60). На экране уже ширины блока - ужимаем по вьюпорту.
   const rsySize = tabletPortrait
     ? r.width >= 728
       ? { width: 728, height: 90 }
@@ -338,7 +338,7 @@ export default function Match3Screen() {
     : { width: Math.min(320, r.width), height: 50 };
   const rsyAreaH = rsyShown ? rsySize.height + r.s(8) : 0;
 
-  // Левая колонка «Собрано» — только эмодзи, минимальная ширина (ландшафт/десктоп).
+  // Левая колонка «Собрано» - только эмодзи, минимальная ширина (ландшафт/десктоп).
   // Правая колонка с кнопками убрана: кнопки переехали в шапку.
   const leftColW = r.isMobilePhone || r.isSmall ? r.s(64) : r.isTablet ? r.s(96) : r.s(110);
   const rightColW = 0;
@@ -363,13 +363,13 @@ export default function Match3Screen() {
 
   const cellByW = availW / GRID_SIZE;
   const cellByH = availH / GRID_SIZE;
-  // Минимум 44 px — правило «крупные тапы» из AGENTS.md
+  // Минимум 44 px - правило «крупные тапы» из AGENTS.md
   const cellSize = Math.max(44, Math.floor(Math.min(cellByW, cellByH)));
   const cellGap = r.isMobilePhone || r.isSmall ? 2 : 4;
 
   const cellEmojiSize = Math.floor((cellSize - cellGap * 2) * 0.62);
 
-  // Карточки «Собрано» — компактные, только эмодзи (без слов-расшифровок).
+  // Карточки «Собрано» - компактные, только эмодзи (без слов-расшифровок).
   const collectCardH = portraitPhone
     ? 44
     : r.isMobilePhone || r.isSmall
@@ -387,14 +387,14 @@ export default function Match3Screen() {
   const headerIconSize = r.s(r.isMobilePhone || r.isSmall ? 20 : r.isTablet ? 28 : 24);
   const starValueSize = r.s(r.isMobilePhone || r.isSmall ? 12 : 14);
 
-  // Попап-расшифровка эмодзи «А — Арбуз» (задача 3)
+  // Попап-расшифровка эмодзи «А - Арбуз» (задача 3)
   const popupLetterSize = r.s(r.isMobilePhone || r.isSmall ? 24 : r.isTablet ? 34 : 32);
   const popupWordSize = r.s(r.isMobilePhone || r.isSmall ? 14 : r.isTablet ? 20 : 18);
 
   // МЕГА-БОМБА при deadlock: диаметр круга в центре поля
   const megaBombSize = r.s(r.isSmall ? 100 : 130);
 
-  // Текущий набор кубиков: каждая новая игра — случайная выборка из пула (задача 2)
+  // Текущий набор кубиков: каждая новая игра - случайная выборка из пула (задача 2)
   const [tiles, setTiles] = useState<TileType[]>(() => buildEmojiTiles());
   const [grid, setGrid] = useState<Grid>(() => createInitialGrid(SET_SIZE));
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -416,7 +416,7 @@ export default function Match3Screen() {
   const [bursts, setBursts] = useState<BurstDef[]>([]);
 
   // ─── Кубик-бомба 💣 ──────────────────────────────────────
-  // Позиции бомб — отдельное множество ключей «строка-столбец», сами ячейки
+  // Позиции бомб - отдельное множество ключей «строка-столбец», сами ячейки
   // сетки не меняем: findMatches/applyGravity/гарантия хода работают как раньше.
   const [bombs, setBombs] = useState<Set<string>>(new Set());
   const bombsRef = useRef(bombs);
@@ -436,10 +436,10 @@ export default function Match3Screen() {
   reduceMotionRef.current = reduceMotion;
 
   // ─── МЕГА-БОМБА (спасение при deadlock: возможных ходов нет) ─────
-  // Появляется в центре поля, пульсирует; тап — взрыв ВСЕХ плиток.
+  // Появляется в центре поля, пульсирует; тап - взрыв ВСЕХ плиток.
   const [megaBombVisible, setMegaBombVisible] = useState(false);
   const megaBombRef = useRef(false);
-  // Единая точка обновления (ref + state) — по образцу setBombsSynced:
+  // Единая точка обновления (ref + state) - по образцу setBombsSynced:
   // колбэки-каскады читают актуальное значение без перезамыканий
   const setMegaBombSynced = useCallback((visible: boolean) => {
     megaBombRef.current = visible;
@@ -447,7 +447,7 @@ export default function Match3Screen() {
   }, []);
 
   // Пульсация (Reanimated: worklet идёт в rAF и на web).
-  // «Уменьшить движение» — без цикла, статичный размер.
+  // «Уменьшить движение» - без цикла, статичный размер.
   const bombPulse = useSharedValue(1);
   useEffect(() => {
     if (!megaBombVisible) {
@@ -473,7 +473,7 @@ export default function Match3Screen() {
     transform: [{ scale: bombPulse.value }],
   }));
 
-  // Безопасная вибрация (web — тихий no-op внутри хука)
+  // Безопасная вибрация (web - тихий no-op внутри хука)
   const safeHaptic = useSafeHaptic();
 
   // ─── ПРИВЕТСТВЕННОЕ ВИДЕО (паттерн из study.tsx) ─────────
@@ -484,24 +484,24 @@ export default function Match3Screen() {
   const welcomeScale = useSharedValue(0.8);
   const welcomeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // null-источник после скрытия — плеер освобождает видеопамять (как в study).
+  // null-источник после скрытия - плеер освобождает видеопамять (как в study).
   // reduceMotion: декоративное welcome-видео не монтируется (как в study/trace-letter).
   const showWelcomeVideo = welcomeVisible && !reduceMotion;
   const welcomePlayer = useVideoPlayer(showWelcomeVideo ? WELCOME_VIDEO : null, (p) => {
     p.loop = true;
     p.muted = true;
-    // Без звука (задача 2); try/catch — на null-источнике вызов не обязан быть валидным
+    // Без звука (задача 2); try/catch - на null-источнике вызов не обязан быть валидным
     try {
       p.play();
     } catch {}
   });
-  // Ref на плеер — чтобы чистить/возобновлять видео в useFocusEffect,
+  // Ref на плеер - чтобы чистить/возобновлять видео в useFocusEffect,
   // не добавляя welcomePlayer в зависимости (иначе эффект перезапускался бы
   // при смене источника и заново проигрывал приветствие и волну появления)
   const welcomePlayerRef = useRef(welcomePlayer);
   welcomePlayerRef.current = welcomePlayer;
 
-  // fast = скрыть сразу (взаимодействие с кубиками), иначе — плавно за 400мс
+  // fast = скрыть сразу (взаимодействие с кубиками), иначе - плавно за 400мс
   const hideWelcome = useCallback(
     (fast = false) => {
       if (!welcomeVisibleRef.current) return;
@@ -552,7 +552,7 @@ export default function Match3Screen() {
   }));
 
   // ─── Попап-расшифровка «буква + слово» (только режим картинок) ───
-  // Появляется после успешного матча в левом верхнем углу — там же, где
+  // Появляется после успешного матча в левом верхнем углу - там же, где
   // приветственное видео: к этому моменту оно уже погасло (любое касание
   // гасит его раньше, а матч без касания не собрать).
   const [popupInfo, setPopupInfo] = useState<{ letter: string; word: string } | null>(null);
@@ -571,7 +571,7 @@ export default function Match3Screen() {
   }, []);
 
   // Появление пружиной, автоскрытие через 2 секунды.
-  // «Уменьшить движение» — без пружин, значения сразу конечные.
+  // «Уменьшить движение» - без пружин, значения сразу конечные.
   useEffect(() => {
     if (popupInfo) {
       if (reduceMotionRef.current) {
@@ -620,7 +620,7 @@ export default function Match3Screen() {
 
   const gridRef = useRef(grid);
   gridRef.current = grid;
-  // Текущий набор кубиков — для колбэков (каскады читают кубик по индексу сетки)
+  // Текущий набор кубиков - для колбэков (каскады читают кубик по индексу сетки)
   const tilesRef = useRef(tiles);
   tilesRef.current = tiles;
   const draggingRef = useRef<CellPos | null>(null);
@@ -634,12 +634,12 @@ export default function Match3Screen() {
   const burstIdRef = useRef(1);
   const grabOffsetRef = useRef({ dx: 0, dy: 0 });
 
-  // Общие таймеры с автоочисткой (хук из hooks/useTimers — как в study)
+  // Общие таймеры с автоочисткой (хук из hooks/useTimers - как в study)
   const { schedule, clearAll } = useTimers();
 
-  // ─── Повторная озвучка собранной плитки — только mp3 (волна B) ──
+  // ─── Повторная озвучка собранной плитки - только mp3 (волна B) ──
   // Цепочка «Буква X» → слоги: handle playVoiceSequence + свои отложенные
-  // шаги под токен. Новый тап бампит токен — отложенные слоги прежнего
+  // шаги под токен. Новый тап бампит токен - отложенные слоги прежнего
   // тапа дальше не играют (без наезда «Буква А» на слоги «Кота»).
   const replayVoiceRef = useRef<VoiceSequenceHandle | null>(null);
   const replayChainRef = useRef(0);
@@ -724,14 +724,14 @@ export default function Match3Screen() {
       getStars().then(setStars);
       getBestScores().then((b) => setBestScore(b.match3Score ?? 0));
 
-      // Вернулись — возобновляем приветственное видео, если оно ещё живёт
+      // Вернулись - возобновляем приветственное видео, если оно ещё живёт
       if (welcomeVisibleRef.current) {
         try {
           welcomePlayerRef.current?.play();
         } catch {}
       }
 
-      // Голосовое задание при входе — дети не читают подсказку
+      // Голосовое задание при входе - дети не читают подсказку
       schedule(() => {
         void playActionSound('peretashikartinkiisoberitrivryad').then((played) => {
           if (!played) reportMissingVoice('action', 'peretashikartinkiisoberitrivryad');
@@ -748,14 +748,14 @@ export default function Match3Screen() {
           clearTimeout(welcomeTimerRef.current);
           welcomeTimerRef.current = null;
         }
-        // Ушли с экрана — глушим фоновое декоративное видео (как в study)
+        // Ушли с экрана - глушим фоновое декоративное видео (как в study)
         try {
           welcomePlayerRef.current?.pause();
         } catch {}
         setBursts([]);
         updateDragging(null);
         clearHover();
-        // Если ушли с экрана посреди каскада — поле может «залипнуть» без этого сброса
+        // Если ушли с экрана посреди каскада - поле может «залипнуть» без этого сброса
         busyRef.current = false;
         for (let rr = 0; rr < GRID_SIZE; rr++) {
           for (let cc = 0; cc < GRID_SIZE; cc++) {
@@ -763,7 +763,7 @@ export default function Match3Screen() {
             scales[rr][cc].setValue(1);
           }
         }
-        // Ушли с экрана — гасим попап-расшифровку, таймер не должен «выстрелить»
+        // Ушли с экрана - гасим попап-расшифровку, таймер не должен «выстрелить»
         if (popupTimerRef.current) {
           clearTimeout(popupTimerRef.current);
           popupTimerRef.current = null;
@@ -836,7 +836,7 @@ export default function Match3Screen() {
     [starOpacity, starScale, starX, starY],
   );
 
-  // boardX/boardY — центр кубика в координатах сетки (как у взрывов)
+  // boardX/boardY - центр кубика в координатах сетки (как у взрывов)
   const flyStar = useCallback(
     async (boardX: number, boardY: number) => {
       if (reduceMotionRef.current) return;
@@ -860,7 +860,7 @@ export default function Match3Screen() {
     updateDragging(null);
     clearHover();
     setBursts([]);
-    // Новое поле — бомб нет (старые сгорели вместе со старым полем)
+    // Новое поле - бомб нет (старые сгорели вместе со старым полем)
     setBombsSynced(new Set());
     // Мега-бомба от старого поля больше не нужна
     setMegaBombSynced(false);
@@ -871,7 +871,7 @@ export default function Match3Screen() {
       }
     }
 
-    // Автоперезапуск «нет ходов»: расклад свежий, набор тот же —
+    // Автоперезапуск «нет ходов»: расклад свежий, набор тот же -
     // смена набора только у новой игры (кнопка 🔀 / смена режима)
     const waveMs = popInWave();
     setGrid(createInitialGrid(tilesRef.current.length));
@@ -883,15 +883,15 @@ export default function Match3Screen() {
   // ─── Новая игра: новый случайный набор + свежее поле ─────
   // Вызывается при смене режима, по кнопке «Перемешать» и при входе
   // с сохранённым режимом букв. Раньше набор кубиков (5 эмодзи) был
-  // фиксированным — теперь каждая игра играет своей шестёркой (задача 2).
+  // фиксированным - теперь каждая игра играет своей шестёркой (задача 2).
   const startNewGame = useCallback(
     (mode: TileMode) => {
-      // Набор под режим: картинки — случайные эмодзи, буквы — случайные буквы
+      // Набор под режим: картинки - случайные эмодзи, буквы - случайные буквы
       const nextTiles = mode === 'emoji' ? buildEmojiTiles() : buildLetterTiles();
       tilesRef.current = nextTiles;
       setTiles(nextTiles);
 
-      // Индексы «Собрано» относились к старому набору — обнуляем
+      // Индексы «Собрано» относились к старому набору - обнуляем
       const emptyCollected = new Set<number>();
       collectedRef.current = emptyCollected;
       setCollected(emptyCollected);
@@ -899,7 +899,7 @@ export default function Match3Screen() {
       updateDragging(null);
       clearHover();
       setBursts([]);
-      // Новое поле — бомб нет (старые сгорели вместе со старым набором)
+      // Новое поле - бомб нет (старые сгорели вместе со старым набором)
       setBombsSynced(new Set());
       // Мега-бомба от старого набора больше не нужна
       setMegaBombSynced(false);
@@ -908,7 +908,7 @@ export default function Match3Screen() {
           translations[rr][cc].setValue({ x: 0, y: 0 });
         }
       }
-      // Волна пересборки — на это время блокируем взаимодействия
+      // Волна пересборки - на это время блокируем взаимодействия
       busyRef.current = true;
       const waveMs = popInWave();
       setGrid(createInitialGrid(nextTiles.length));
@@ -921,8 +921,8 @@ export default function Match3Screen() {
 
   // ─── Очки и прогресс звёзд после очистки клеток ─────────
   // Используется и обычным матчем, и детонацией бомбы.
-  // points — начисляемые очки, clearedCount — сколько кубиков снято (для звёзд),
-  // src — взрыв, от которого лететь звезде.
+  // points - начисляемые очки, clearedCount - сколько кубиков снято (для звёзд),
+  // src - взрыв, от которого лететь звезде.
   const awardMatch = useCallback(
     (points: number, clearedCount: number, src?: BurstDef) => {
       setScore((prevScore) => {
@@ -952,7 +952,7 @@ export default function Match3Screen() {
 
   // ─── Схлопывание поля: сжечь клетки → гравитация → анимации ───
   // Общий шаг для каскада матчей и взрыва бомбы. Бомбы при этом
-  // «едут» вместе с кубиками: сгоревшая убирается, упавшая — меняет ключ.
+  // «едут» вместе с кубиками: сгоревшая убирается, упавшая - меняет ключ.
   const collapseGrid = useCallback(
     (startGrid: Grid, cleared: Set<string>, reduced: boolean): Grid => {
       const cleaned: Grid = startGrid.map((row, rr) =>
@@ -964,7 +964,7 @@ export default function Match3Screen() {
       bombsRef.current.forEach((k) => {
         if (!cleared.has(k)) nextBombs.add(k);
       });
-      // moves идут снизу вверх по каждой колонке — перенос корректен
+      // moves идут снизу вверх по каждой колонке - перенос корректен
       g.moves.forEach(({ from, to }) => {
         const fk = `${from.r}-${from.c}`;
         if (nextBombs.has(fk)) {
@@ -1036,7 +1036,7 @@ export default function Match3Screen() {
       setBombsSynced(next);
       bombChargeRef.current = 0;
 
-      // Звуковой сигнал появления — ребёнок не читает, заметит по звуку и пульсации
+      // Звуковой сигнал появления - ребёнок не читает, заметит по звуку и пульсации
       playSfx('star');
     },
     [setBombsSynced],
@@ -1050,8 +1050,8 @@ export default function Match3Screen() {
       if (matched.size === 0) {
         if (!hasPossibleMoves(startGrid)) {
           // Deadlock: ходов нет. Раньше поле тихо пересобиралось само
-          // (schedule(restartBoard, 420)) — ребёнок видел «игра сама
-          // перезапустилась». Теперь показываем мега-бомбу: спасение —
+          // (schedule(restartBoard, 420)) - ребёнок видел «игра сама
+          // перезапустилась». Теперь показываем мега-бомбу: спасение -
           // тап по ней (или 🔀 / смена режима). Поле остаётся заблокировано.
           schedule(() => {
             setMegaBombSynced(true);
@@ -1062,7 +1062,7 @@ export default function Match3Screen() {
             });
           }, 420);
         } else {
-          // Поле стабильно — проверка появления бомбы (одна за раз)
+          // Поле стабильно - проверка появления бомбы (одна за раз)
           maybeSpawnBomb(startGrid);
           busyRef.current = false;
         }
@@ -1075,22 +1075,22 @@ export default function Match3Screen() {
       }
 
       if (chainLevel === 0) {
-        // Успешный ход игрока — копим «заряд» для бомбы
+        // Успешный ход игрока - копим «заряд» для бомбы
         bombChargeRef.current += 1;
 
         const tileIdx = firstTileInMatches(startGrid, matched);
         const tile: TileType | undefined =
           tileIdx !== null ? tilesRef.current[tileIdx] : undefined;
         if (tileIdx !== null && tile) {
-          // Голосовое сопровождение матча — только короткая похвала.
+          // Голосовое сопровождение матча - только короткая похвала.
           // Буквы и слова больше не озвучиваются при лопании кубиков:
-          // расшифровка «А — Арбуз» осталась визуальной (попап).
+          // расшифровка «А - Арбуз» осталась визуальной (попап).
           Speech.stop();
           void playActionSound('molodec').then((played) => {
             if (!played) reportMissingVoice('action', 'molodec');
           });
 
-          // Режим картинок: попап-расшифровка «А — Арбуз» (только визуально)
+          // Режим картинок: попап-расшифровка «А - Арбуз» (только визуально)
           if (tileModeRef.current === 'emoji') {
             showEmojiPopup(tile);
           }
@@ -1101,7 +1101,7 @@ export default function Match3Screen() {
             collectedRef.current = next;
             setCollected(next);
 
-            // Весь набор собран — мини-праздник (как win-экран в memory)
+            // Весь набор собран - мини-праздник (как win-экран в memory)
             if (next.size === tilesRef.current.length) {
               ymGameWin();
               schedule(() => {
@@ -1116,7 +1116,7 @@ export default function Match3Screen() {
         }
       }
 
-      // Взрывы + «сжатие» кубиков (при «Уменьшить движение» — просто исчезают)
+      // Взрывы + «сжатие» кубиков (при «Уменьшить движение» - просто исчезают)
       const reduced = reduceMotionRef.current;
       const newBursts: BurstDef[] = [];
       matched.forEach((key) => {
@@ -1179,7 +1179,7 @@ export default function Match3Screen() {
     (pos: CellPos) => {
       const key = `${pos.r}-${pos.c}`;
       if (!bombsRef.current.has(key)) return;
-      if (busyRef.current) return; // занято каскадом/свопом — дождаться
+      if (busyRef.current) return; // занято каскадом/свопом - дождаться
       busyRef.current = true;
 
       hideWelcome(true);
@@ -1191,7 +1191,7 @@ export default function Match3Screen() {
       } else {
         for (let rr = 0; rr < GRID_SIZE; rr++) cleared.add(`${rr}-${pos.c}`);
       }
-      // Сама бомба уже «уходит» — её ключ убираем из множества сразу
+      // Сама бомба уже «уходит» - её ключ убираем из множества сразу
       const nextBombs = new Set(bombsRef.current);
       nextBombs.delete(key);
       setBombsSynced(nextBombs);
@@ -1242,7 +1242,7 @@ export default function Match3Screen() {
       // +1 очко за каждую клетку линии (как обычный матч без цепной надбавки)
       awardMatch(cleared.size, cleared.size, newBursts[0]);
 
-      // 300мс — даём вспышке разыграться, затем пересборка поля и каскад
+      // 300мс - даём вспышке разыграться, затем пересборка поля и каскад
       schedule(() => {
         const cur = gridRef.current;
         // Сжигаем только непустые клетки линии (иначе гравитация считает лишние)
@@ -1252,7 +1252,7 @@ export default function Match3Screen() {
           if (cur[rr][cc] !== null) realCleared.add(k);
         });
         const g = collapseGrid(cur, realCleared, reduced);
-        // chainLevel = 1: продолжение «цепочки» бомбы — без нового баннера буквы,
+        // chainLevel = 1: продолжение «цепочки» бомбы - без нового баннера буквы,
         // чтобы не перебивать «Молодец!» от взрыва
         schedule(() => processCascades(g, 1), 330);
       }, 300);
@@ -1282,7 +1282,7 @@ export default function Match3Screen() {
           color: APP_THEME.accentOrange,
           emoji: '💥',
         });
-        // Каждая плитка схлопывается (при «Уменьшить движение» — просто гаснет)
+        // Каждая плитка схлопывается (при «Уменьшить движение» - просто гаснет)
         if (reduced) {
           Animated.timing(scales[rr][cc], {
             toValue: 0,
@@ -1309,10 +1309,10 @@ export default function Match3Screen() {
     }
     if (!reduced) setBursts((prev) => [...prev, ...newBursts]);
 
-    // Очки за каждую плитку поля (без прогресса круга — звезда отдельной наградой)
+    // Очки за каждую плитку поля (без прогресса круга - звезда отдельной наградой)
     awardMatch(GRID_SIZE * GRID_SIZE, 0);
 
-    // 400мс — даём взрыву разыграться, затем свежее поле: restartBoard
+    // 400мс - даём взрыву разыграться, затем свежее поле: restartBoard
     // сам создаёт расклад с гарантированным ходом и снимает busyRef
     schedule(() => restartBoard(), 400);
   }, [awardMatch, cellSize, restartBoard, scales, schedule]);
@@ -1364,7 +1364,7 @@ export default function Match3Screen() {
     [clearHover, scales, translations, updateDragging],
   );
 
-  // Обмен двух соседей с анимацией; без матча — плавный возврат
+  // Обмен двух соседей с анимацией; без матча - плавный возврат
   const trySwap = useCallback(
     (a: CellPos, b: CellPos) => {
       if (busyRef.current) {
@@ -1378,7 +1378,7 @@ export default function Match3Screen() {
       const ta = translations[a.r][a.c];
       const tb = translations[b.r][b.c];
 
-      // Обмен местами (кубик A едет к B, B — к A)
+      // Обмен местами (кубик A едет к B, B - к A)
       Animated.parallel([
         Animated.timing(ta.x, { toValue: ox, duration: 140, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
         Animated.timing(ta.y, { toValue: oy, duration: 140, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
@@ -1418,7 +1418,7 @@ export default function Match3Screen() {
           }
           schedule(() => processCascades(swapped, 0), 80);
         } else {
-          // Не собралось — кубики плавно едут обратно
+          // Не собралось - кубики плавно едут обратно
           playSfx('wrong');
           ta.setValue({ x: ox, y: oy });
           tb.setValue({ x: -ox, y: -oy });
@@ -1461,8 +1461,8 @@ export default function Match3Screen() {
     [cellSize, clearHover, snapBack, trySwap],
   );
 
-  // PanResponder на каждую клетку. Обмен — перетаскиванием:
-  // тап по кубику (без движения) остаётся Pressable — без озвучки буквы,
+  // PanResponder на каждую клетку. Обмен - перетаскиванием:
+  // тап по кубику (без движения) остаётся Pressable - без озвучки буквы,
   // по тапу детонирует бомба, любое взаимодействие гасит приветственное видео.
   const pans = useMemo(() => {
     const make = (rr: number, cc: number) =>
@@ -1475,11 +1475,11 @@ export default function Match3Screen() {
           Math.abs(gs.dx) + Math.abs(gs.dy) > DRAG_START_SLOP,
         onPanResponderGrant: (_evt, gs) => {
           grabOffsetRef.current = { dx: gs.dx, dy: gs.dy };
-          // Начали таскать — скрываем приветствие СРАЗУ (задача 2)
+          // Начали таскать - скрываем приветствие СРАЗУ (задача 2)
           hideWelcome(true);
           updateDragging({ r: rr, c: cc });
           playSfx('click');
-          // Кубик «взялся» — приподнялся
+          // Кубик «взялся» - приподнялся
           Animated.spring(scales[rr][cc], {
             toValue: 1.15,
             friction: 5,
@@ -1532,7 +1532,7 @@ export default function Match3Screen() {
   }, [hideWelcome, startNewGame, tileMode]);
 
   // ─── Переключение режима: эмодзи ↔ буквы ─────────────────
-  // Смена режима — как новая игра: случайный набор под выбранный режим
+  // Смена режима - как новая игра: случайный набор под выбранный режим
   // и свежее поле. Выбор сохраняем в AsyncStorage.
   const handleModeChange = useCallback(
     (newMode: TileMode) => {
@@ -1549,10 +1549,10 @@ export default function Match3Screen() {
   );
 
   // Загрузка сохранённого режима при монтировании. Если сохранён режим
-  // букв — сразу пересобираем набор (стартовый собирали из эмодзи).
+  // букв - сразу пересобираем набор (стартовый собирали из эмодзи).
   // Флаг boardInitRef: эффект должен отработать РОВНО один раз. Без него
   // повторный запуск (StrictMode на web, повторный промис) пересобирал
-  // поле без действий пользователя — причина «самоперезапуска» №2.
+  // поле без действий пользователя - причина «самоперезапуска» №2.
   const boardInitRef = useRef(false);
   useEffect(() => {
     if (boardInitRef.current) return;
@@ -1692,8 +1692,8 @@ export default function Match3Screen() {
           </Reanimated.View>
         )}
 
-        {/* Попап-расшифровка эмодзи: «А — Арбуз» (задача 3, только режим картинок).
-            Левый верхний угол — где приветственное видео: к матчу оно уже погасло. */}
+        {/* Попап-расшифровка эмодзи: «А - Арбуз» (задача 3, только режим картинок).
+            Левый верхний угол - где приветственное видео: к матчу оно уже погасло. */}
         {popupInfo && tileMode === 'emoji' && (
           <Reanimated.View
             pointerEvents="none"
@@ -1727,7 +1727,7 @@ export default function Match3Screen() {
             portraitPhone && styles.mainAreaPortrait,
           ]}
         >
-          {/* ЛЕВАЯ ПАНЕЛЬ (на портрете — ряд карточек над полем) */}
+          {/* ЛЕВАЯ ПАНЕЛЬ (на портрете - ряд карточек над полем) */}
           <View
             style={[
               styles.sidePanel,
@@ -1756,31 +1756,31 @@ export default function Match3Screen() {
                     disabled={!isCollected}
                     activeOpacity={0.7}
                     onPress={() => {
-                      // Повторная озвучка буквы и слогов (закрепление) —
+                      // Повторная озвучка буквы и слогов (закрепление) -
                       // только mp3: actions/bukva.mp3 + bukvi/ + slogi/.
                       // TTS убран волной B 2026-11-09 (отчёт
-                      // docs/tts-audit-2026-11-09.md §P1-1); записи нет —
+                      // docs/tts-audit-2026-11-09.md §P1-1); записи нет -
                       // тишина + reportMissingVoice (решение владельца).
                       playSfx('click');
                       // Новый тап гасит цепочку предыдущего: cancel()
-                      // глушит action/letter + TTS, слог — руками, а
+                      // глушит action/letter + TTS, слог - руками, а
                       // отложенные шаги бампит токен.
                       replayVoiceRef.current?.cancel();
                       replayVoiceRef.current = null;
                       replayChainRef.current += 1;
                       const token = replayChainRef.current;
                       stopSyllableSound();
-                      // «Буква X» склейкой: слово «Буква» —
+                      // «Буква X» склейкой: слово «Буква» -
                       // actions/bukva.mp3 (запись уже есть, не писать
-                      // заново), имя буквы — bukvi/ (33/33).
+                      // заново), имя буквы - bukvi/ (33/33).
                       const seq = playVoiceSequence([
                         { kind: 'action', key: 'bukva', fallback: `Буква ${t.letter}` },
                         { kind: 'letter', letter: t.letter },
                       ]);
                       replayVoiceRef.current = seq;
                       // Слоги по одному; пауза = длительность записи
-                      // (SYLLABLE_DURATIONS_MS, для одинарных гласных —
-                      // LETTER_DURATIONS_MS) + 200 мс зазора — не фиксированные 700.
+                      // (SYLLABLE_DURATIONS_MS, для одинарных гласных -
+                      // LETTER_DURATIONS_MS) + 200 мс зазора - не фиксированные 700.
                       let delay = seq.totalMs + 200;
                       t.syllables.forEach((syl) => {
                         const sylMs =
@@ -1848,7 +1848,7 @@ export default function Match3Screen() {
             })}
           </View>
 
-          {/* ЦЕНТР — игровое поле */}
+          {/* ЦЕНТР - игровое поле */}
           <View style={styles.gridArea}>
             <View
               ref={boardRef}
@@ -1891,7 +1891,7 @@ export default function Match3Screen() {
                         <TouchableOpacity
                           activeOpacity={0.7}
                           onPress={() => {
-                            // Тап без перетаскивания — БЕЗ озвучки буквы (задача 1):
+                            // Тап без перетаскивания - БЕЗ озвучки буквы (задача 1):
                             // ребёнок часто трогает кубики, голос мешал игре.
                             if (busyRef.current || draggingRef.current || !tile) return;
                             // Любое взаимодействие гасит приветствие сразу (задача 2)
@@ -1957,7 +1957,7 @@ export default function Match3Screen() {
                 </View>
               ))}
 
-              {/* Слой взрывов — поверх сетки, не мешает касаниям */}
+              {/* Слой взрывов - поверх сетки, не мешает касаниям */}
               <View
                 pointerEvents="none"
                 style={[
@@ -1986,7 +1986,7 @@ export default function Match3Screen() {
               </View>
 
               {/* МЕГА-БОМБА: только при deadlock (ходов нет). Пульсирует,
-                  чтобы ребёнок заметил; тап — взрыв всех плиток. */}
+                  чтобы ребёнок заметил; тап - взрыв всех плиток. */}
               {megaBombVisible && (
                 <Reanimated.View
                   style={[
@@ -2018,9 +2018,9 @@ export default function Match3Screen() {
         </View>
 
         {/* Заглушка РСЯ (волна match3-rsy, 2026-11-18): портрет телефона +
-            планшеты в портрете (волна 2). Полоса — sibling снизу, не overlay:
+            планшеты в портрете (волна 2). Полоса - sibling снизу, не overlay:
             mainArea выше занимает screenH − topBarH − rsyAreaH и на баннер не
-            наезжает (availH поля уже вычёл rsyAreaH). Место занято всегда —
+            наезжает (availH поля уже вычёл rsyAreaH). Место занято всегда -
             при подключении реального SDK контент не прыгнет. На AdBanner
             этого экрана нет вовсе (компонент в match3 не импортируется),
             поэтому дублей не бывает. */}
@@ -2126,7 +2126,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   // Полоса заглушки РСЯ (волна match3-rsy, 2026-11-18): портрет телефона +
-  // планшеты в портрете. Высота — из rsyAreaH (высота блока + s(8)).
+  // планшеты в портрете. Высота - из rsyAreaH (высота блока + s(8)).
   rsyArea: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -2134,14 +2134,14 @@ const styles = StyleSheet.create({
   gridWrapper: {
     backgroundColor: APP_THEME.surfaceLight,
     ...SIZES.shadowSm,
-    // Кубики при падении/перетаскивании выезжают за рамку — не обрезаем
+    // Кубики при падении/перетаскивании выезжают за рамку - не обрезаем
     overflow: 'visible',
   },
   gridRow: { flexDirection: 'row', overflow: 'visible' },
-  // Строка с кубиком «в руке» — поверх остальных строк
+  // Строка с кубиком «в руке» - поверх остальных строк
   gridRowRaised: { zIndex: 10 },
   cellWrap: { justifyContent: 'center', alignItems: 'center', overflow: 'visible' },
-  // Кубик «в руке» — поверх соседей (обводка видна целиком)
+  // Кубик «в руке» - поверх соседей (обводка видна целиком)
   cellWrapRaised: { zIndex: 30 },
   cell: {
     justifyContent: 'center',
@@ -2200,7 +2200,7 @@ const styles = StyleSheet.create({
   burstEmoji: { position: 'absolute', textAlign: 'center' },
 
   // МЕГА-БОМБА (deadlock): полупрозрачный красный круг в центре поля,
-  // поверх кубиков. Цвет и прозрачность — токен + hexToRgba, без хардкода.
+  // поверх кубиков. Цвет и прозрачность - токен + hexToRgba, без хардкода.
   megaBombWrap: {
     position: 'absolute',
     top: '50%',
@@ -2219,7 +2219,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 
-  // Попап-расшифровка эмодзи «А — Арбуз» (левый верхний угол, задача 3)
+  // Попап-расшифровка эмодзи «А - Арбуз» (левый верхний угол, задача 3)
   emojiPopup: {
     position: 'absolute',
     zIndex: 100,

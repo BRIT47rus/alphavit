@@ -11,11 +11,11 @@ import {
 
 /**
  * Данные «Пианино»: 8 нотных клавиш на октаве C4–C5 + 8 СЛУЧАЙНЫХ слоговых
- * клавиш из пула SYLLABLE_POOL (43 слога). Контраст буквы на клавише — по
+ * клавиш из пула SYLLABLE_POOL (43 слога). Контраст буквы на клавише - по
  * контракту палитры букв (крупный жирный текст ≥18.66px bold → порог 3.0:1).
  */
 describe('letterPianoData', () => {
-  it('пул слогов — 43 слога, без повторов, все 2 буквы', () => {
+  it('пул слогов - 43 слога, без повторов, все 2 буквы', () => {
     expect(SYLLABLE_POOL).toHaveLength(43);
     expect(new Set(SYLLABLE_POOL).size).toBe(SYLLABLE_POOL.length);
     for (const s of SYLLABLE_POOL) {
@@ -30,7 +30,7 @@ describe('letterPianoData', () => {
     }
   });
 
-  it('SYLLABLE_KEYS — 8 случайных слогов из пула, без повторов', () => {
+  it('SYLLABLE_KEYS - 8 случайных слогов из пула, без повторов', () => {
     expect(SYLLABLE_KEYS).toHaveLength(8);
     const syllables = SYLLABLE_KEYS.map((k) => k.syllable);
     expect(new Set(syllables).size).toBe(8);
@@ -39,7 +39,7 @@ describe('letterPianoData', () => {
     }
   });
 
-  it('pickRandomSyllableKeys — 8 уникальных из пула, цвета и ноты по индексу', () => {
+  it('pickRandomSyllableKeys - 8 уникальных из пула, цвета и ноты по индексу', () => {
     const keys = pickRandomSyllableKeys(8);
     expect(keys).toHaveLength(8);
     const syllables = keys.map((k) => k.syllable);
@@ -54,21 +54,21 @@ describe('letterPianoData', () => {
     });
   });
 
-  it('pickRandomSyllableKeys — перемешивает: за 30 вызовов первая клавиша не всегда одна', () => {
+  it('pickRandomSyllableKeys - перемешивает: за 30 вызовов первая клавиша не всегда одна', () => {
     const firsts = new Set<string>();
     for (let i = 0; i < 30; i++) {
       firsts.add(pickRandomSyllableKeys(8)[0]!.syllable);
     }
-    // Вероятность осечки ~ (1/43)^29 — практически ноль
+    // Вероятность осечки ~ (1/43)^29 - практически ноль
     expect(firsts.size).toBeGreaterThan(1);
   });
 
-  it('ровно 8 нотных клавиш — До, Ре, Ми, Фа, Соль, Ля, Си, До', () => {
+  it('ровно 8 нотных клавиш - До, Ре, Ми, Фа, Соль, Ля, Си, До', () => {
     expect(NOTE_KEYS).toHaveLength(8);
     expect(NOTE_KEYS.map((k) => k.note)).toEqual(['До', 'Ре', 'Ми', 'Фа', 'Соль', 'Ля', 'Си', 'До']);
   });
 
-  it('PIANO_NOTES — октава C4–C5 по возрастанию', () => {
+  it('PIANO_NOTES - октава C4–C5 по возрастанию', () => {
     expect(PIANO_NOTES).toHaveLength(8);
     expect(PIANO_NOTES[0]!.frequency).toBeCloseTo(261.63, 2); // C4
     expect(PIANO_NOTES[7]!.frequency).toBeCloseTo(523.25, 2); // C5
@@ -77,7 +77,7 @@ describe('letterPianoData', () => {
     }
   });
 
-  it('частоты слоговых клавиш — октава C4–C5 по возрастанию (по позиции)', () => {
+  it('частоты слоговых клавиш - октава C4–C5 по возрастанию (по позиции)', () => {
     const freqs = SYLLABLE_KEYS.map((k) => k.frequency);
     expect(freqs[0]).toBeCloseTo(261.63, 2); // C4
     expect(freqs[7]).toBeCloseTo(523.25, 2); // C5
@@ -86,7 +86,7 @@ describe('letterPianoData', () => {
     }
   });
 
-  it('частоты нот — октава C4–C5 по возрастанию', () => {
+  it('частоты нот - октава C4–C5 по возрастанию', () => {
     const freqs = NOTE_KEYS.map((k) => k.frequency);
     expect(freqs[0]).toBeCloseTo(261.63, 2); // C4
     expect(freqs[7]).toBeCloseTo(523.25, 2); // C5

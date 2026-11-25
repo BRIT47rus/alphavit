@@ -1,8 +1,8 @@
 // ─────────────────────────────────────────────────────────
 // Аудиофайлы: имена букв (assets/audio/bukvi/) и слова
-// (assets/audio/bukvi/words/) — как их произносит TTS в
+// (assets/audio/bukvi/words/) - как их произносит TTS в
 // `LETTER_VARIANTS[letter].sound` / `[...].word` (data/alphabet.ts).
-// Если буквы/слова нет в картах — экраны используют TTS fallback.
+// Если буквы/слова нет в картах - экраны используют TTS fallback.
 //
 // Схема имён букв (транслит названия буквы): a=А, b=Б, v=В… ka=К, pe=П,
 // ze=З, je=Ж, sha=Ш, sh=Щ, tvznak=Ъ, iu=Ы, eu=Э, yu=Ю, ya=Я, yo=Ё,
@@ -11,15 +11,15 @@
 // Сироты h.mp3/c.mp3 удалены владельцем 2026-10-29 (коммит ab9395b).
 //
 // Покрытие: 33/33 имени буквы; 186 слов (`bukvi/words/`) = 84 уникальных
-// из `LETTER_VARIANTS` («Медведь» у М и Ь — один файл medved.mp3) + 102 из
+// из `LETTER_VARIANTS` («Медведь» у М и Ь - один файл medved.mp3) + 102 из
 // пулов bubbles / пазлов missing-letter / build-sentence / BASE_SENTENCE_WORDS
 // (набор 2026-10-30, ffprobe 2026-10-30; Audio2.md § «Нужно записать: слова»).
-// Слова вне этих пулов — TTS fallback.
+// Слова вне этих пулов - TTS fallback.
 // Чтобы добавить запись: положить mp3 в нужную папку и добавить строку
 // в LETTER_AUDIO / WORD_AUDIO ниже.
 //
 // require() возвращает номер bundled-модуля (как в audioEngine.SOUND_SOURCES);
-// на web Metro отдаёт ассет по URL, на native — по модулю expo-asset.
+// на web Metro отдаёт ассет по URL, на native - по модулю expo-asset.
 // ─────────────────────────────────────────────────────────
 
 export const LETTER_AUDIO: Record<string, number> = {
@@ -59,13 +59,13 @@ export const LETTER_AUDIO: Record<string, number> = {
 };
 
 /**
- * Записи СЛОВ (assets/audio/bukvi/words/), ключ — слово в нижнем регистре
+ * Записи СЛОВ (assets/audio/bukvi/words/), ключ - слово в нижнем регистре
  * ровно так, как оно записано в данных:
  *   • `LETTER_VARIANTS[letter][i].word` (84 чт. на 85 вариантов, «Медведь»
- *     у М и Ь — один медведь-файл на оба);
+ *     у М и Ь - один медведь-файл на оба);
  *   • пулы bubbles / пазлов missing-letter / build-sentence / словарь
  *     BASE_SENTENCE_WORDS (102 записи, набор 2026-10-30).
- * Нет слова в карте — TTS (как раньше).
+ * Нет слова в карте - TTS (как раньше).
  */
 export const WORD_AUDIO: Record<string, number> = {
   // А–Ё (17 записей из прежнего набора, пути и файлы не менялись)
@@ -155,11 +155,11 @@ export const WORD_AUDIO: Record<string, number> = {
   яблоко: require('../../assets/audio/bukvi/words/yabloko.mp3'),
   ящерица: require('../../assets/audio/bukvi/words/yasherica.mp3'),
 
-  // Набор 2026-10-30 (коммит «add audio», перечень — Audio2.md § «Нужно
+  // Набор 2026-10-30 (коммит «add audio», перечень - Audio2.md § «Нужно
   // записать: слова»): 102 записи пулов bubbles / пазлов missing-letter /
   // build-sentence / словаря BASE_SENTENCE_WORDS. Ключ = слово в нижнем
   // регистре ровно как в данных (словоформы: «книгу», «рыбу», «раму»…).
-  // aist.mp3 — файл, записанный владельцем под GUID-именем
+  // aist.mp3 - файл, записанный владельцем под GUID-именем
   // (d33bac5cba2a367adc085ad4a7c7a895_9a…fdf.mp3), переименован `git mv`
   // по подтверждению владельца 2026-10-30, что это «аист».
   аист: require('../../assets/audio/bukvi/words/aist.mp3'),
@@ -265,9 +265,9 @@ export const WORD_AUDIO: Record<string, number> = {
   зонтик: require('../../assets/audio/bukvi/words/zontik.mp3'),
   звезда: require('../../assets/audio/bukvi/words/zvezda.mp3'),
 
-  // Набор 2026-11-03 (волна 2 «Мемори», 15 слов пула EMOJI_POOL, перечень —
+  // Набор 2026-11-03 (волна 2 «Мемори», 15 слов пула EMOJI_POOL, перечень -
   // чат-отчёт «НУЖНО ЗАПИСАТЬ»): файлы владельца пришли в корень bukvi/,
-  // перемещены в words/; mishka2.mp3 — «мишка» (медвежонок 🐻), т.к.
+  // перемещены в words/; mishka2.mp3 - «мишка» (медвежонок 🐻), т.к.
   // mishka.mp3 уже занят словом «мышка» 🐭 (разовое решение владельца в чате).
   мишка: require('../../assets/audio/bukvi/words/mishka2.mp3'),
   свинка: require('../../assets/audio/bukvi/words/svinka.mp3'),
@@ -286,7 +286,7 @@ export const WORD_AUDIO: Record<string, number> = {
   мотоцикл: require('../../assets/audio/bukvi/words/motocikl.mp3'),
 
   // Набор 2026-11-03 (волна build-word): 6 слов пула «Собери слово», которых
-  // не было в карте (перечень — docs/build-word-audit-2026-11-03.md §2.2 —
+  // не было в карте (перечень - docs/build-word-audit-2026-11-03.md §2.2 -
   // теперь покрытие пулов build-word полное: 89/89). Файлы владельца пришли
   // в корень bukvi/, перемещены в words/ (как набор «Мемори» выше).
   ложка: require('../../assets/audio/bukvi/words/lozhka.mp3'),
@@ -297,7 +297,7 @@ export const WORD_AUDIO: Record<string, number> = {
   подарок: require('../../assets/audio/bukvi/words/podarok.mp3'),
 };
 
-/** Есть ли для буквы записанный аудиофайл (иначе — TTS fallback). */
+/** Есть ли для буквы записанный аудиофайл (иначе - TTS fallback). */
 export function hasLetterAudio(letter: string): boolean {
   return letter in LETTER_AUDIO;
 }
@@ -314,7 +314,7 @@ export function getWordAudio(word: string): number | null {
 
 /**
  * Ключ карты слов: нижний регистр, без случайных пробелов по краям.
- * `WORD_AUDIO` заполнен ключами из `LETTER_VARIANTS[...].word` — там слова
+ * `WORD_AUDIO` заполнен ключами из `LETTER_VARIANTS[...].word` - там слова
  * с заглавной буквы («Арбуз»), поэтому нормализация обязательна.
  */
 function normalizeWordKey(word: string): string {
@@ -322,11 +322,11 @@ function normalizeWordKey(word: string): string {
 }
 
 /**
- * Длительности записей букв в мс (источник — ffprobe 2026-10-29, округление
- * вверх до 50 мс; при перегенерации mp3 — обновить).
- * study.tsx ждёт конец записи и только потом говорит/играет слово — раньше
+ * Длительности записей букв в мс (источник - ffprobe 2026-10-29, округление
+ * вверх до 50 мс; при перегенерации mp3 - обновить).
+ * study.tsx ждёт конец записи и только потом говорит/играет слово - раньше
  * бралась константа 700 мс, и на длинных файлах слово накладывалось
- * на имя буквы (старый s.mp3 был 1.61 с, новый — 0.64 с).
+ * на имя буквы (старый s.mp3 был 1.61 с, новый - 0.64 с).
  */
 export const LETTER_DURATIONS_MS: Record<string, number> = {
   А: 650, // A.mp3 0.604 с
@@ -338,7 +338,7 @@ export const LETTER_DURATIONS_MS: Record<string, number> = {
   Ё: 650, // yo.mp3 0.640
   Ж: 750, // je.mp3 0.720
   З: 650, // ze.mp3 0.640
-  И: 400, // i.mp3 0.400 — самый короткий
+  И: 400, // i.mp3 0.400 - самый короткий
   Й: 900, // iii.mp3 0.880
   К: 600, // ka.mp3 0.560
   Л: 650, // l.mp3 0.640
@@ -356,7 +356,7 @@ export const LETTER_DURATIONS_MS: Record<string, number> = {
   Ч: 500, // ch.mp3 0.480
   Ш: 650, // sha.mp3 0.640
   Щ: 650, // sh.mp3 0.640
-  Ъ: 1300, // tvznak.mp3 1.280 — самый длинный
+  Ъ: 1300, // tvznak.mp3 1.280 - самый длинный
   Ы: 1150, // iu.mp3 1.120
   Ь: 900, // soft.mp3 0.880
   Э: 700, // eu.mp3 0.650
@@ -365,18 +365,18 @@ export const LETTER_DURATIONS_MS: Record<string, number> = {
 };
 
 /**
- * Длительности записей СЛОВ в мс (источник — ffprobe: набор 2026-10-29
+ * Длительности записей СЛОВ в мс (источник - ffprobe: набор 2026-10-29
  * по `bukvi/words/` для `LETTER_VARIANTS`, набор 2026-10-30 для 102 пулов;
- * округление вверх до 50 мс; при перегенерации mp3 — обновить).
- * Ключи — ровно как в `WORD_AUDIO` (слово в нижнем регистре), поэтому можно
+ * округление вверх до 50 мс; при перегенерации mp3 - обновить).
+ * Ключи - ровно как в `WORD_AUDIO` (слово в нижнем регистре), поэтому можно
  * проверить инвариант `Object.keys(WORD_DURATIONS_MS) === Object.keys(WORD_AUDIO)`.
  * Кто читает: `game.tsx` (запас, пока задание следующего раунда не заговорит)
  * и `missing-letter.tsx` (задержка фразы «Какая буква потерялась?» после слова-награды)
- * — раньше оба считали «на глаз» (1000 мс), и записи длиннее секунды («голубь» 1.36 с,
+ * - раньше оба считали «на глаз» (1000 мс), и записи длиннее секунды («голубь» 1.36 с,
  * «лев» 1.68 с) обрезало бы первой же фразой.
  */
 export const WORD_DURATIONS_MS: Record<string, number> = {
-  // 17 записей прежнего набора — значения не менялись (файлы не менялись)
+  // 17 записей прежнего набора - значения не менялись (файлы не менялись)
   арбуз: 1050, // arbuz.mp3 1.040
   ананас: 750, // ananas.mp3 0.720
   банан: 650, // banan.mp3 0.640
@@ -408,11 +408,11 @@ export const WORD_DURATIONS_MS: Record<string, number> = {
   корова: 1000, // korova.mp3 0.960
   кот: 600, // kot.mp3 0.560
   коала: 650, // koala.mp3 0.640
-  лев: 1700, // lev.mp3 1.680 — самая длинная
+  лев: 1700, // lev.mp3 1.680 - самая длинная
   лимон: 650, // limon.mp3 0.640
   леопард: 900, // leopard.mp3 0.880
   мышка: 750, // mishka.mp3 0.720
-  медведь: 600, // medved.mp3 0.560 — самая короткая
+  медведь: 600, // medved.mp3 0.560 - самая короткая
   мороженое: 1150, // morojenoe.mp3 1.120
   носорог: 1300, // nosorog.mp3 1.280
   носки: 650, // noski.mp3 0.640
@@ -567,7 +567,7 @@ export const WORD_DURATIONS_MS: Record<string, number> = {
   зонтик: 600, // zontik.mp3 0.560
   звезда: 1050, // zvezda.mp3 1.040
 
-  // Набор 2026-11-03 (волна 2 «Мемори») — ffprobe, округление вверх до 50
+  // Набор 2026-11-03 (волна 2 «Мемори») - ffprobe, округление вверх до 50
   мишка: 850, // mishka2.mp3 0.800
   свинка: 1000, // svinka.mp3 0.960
   мартышка: 1000, // martyshka.mp3 0.960
@@ -584,7 +584,7 @@ export const WORD_DURATIONS_MS: Record<string, number> = {
   парусник: 1000, // parusnik.mp3 0.960
   мотоцикл: 1150, // motocikl.mp3 1.120
 
-  // Набор 2026-11-03 (волна build-word) — ffprobe, округление вверх до 50
+  // Набор 2026-11-03 (волна build-word) - ffprobe, округление вверх до 50
   ложка: 1000, // lozhka.mp3 0.960
   чашка: 800, // chashka.mp3 0.800
   пчела: 800, // pchela.mp3 0.800
@@ -593,7 +593,7 @@ export const WORD_DURATIONS_MS: Record<string, number> = {
   подарок: 900, // podarok.mp3 0.880
 };
 
-/** Длительность записи слова в мс или null — записи нет, caller говорит TTS. */
+/** Длительность записи слова в мс или null - записи нет, caller говорит TTS. */
 export function getWordDuration(word: string): number | null {
   const ms = WORD_DURATIONS_MS[normalizeWordKey(word)];
   return typeof ms === 'number' ? ms : null;

@@ -1,5 +1,5 @@
 /**
- * Кружок цвета в палитре рисовалки trace-letter: активный — крупнее,
+ * Кружок цвета в палитре рисовалки trace-letter: активный - крупнее,
  * с белой обводкой. Вынесено из src/app/trace-letter.tsx
  * (2026-11-09, разнос файла без изменения поведения).
  */
@@ -17,7 +17,7 @@ const styles = StyleSheet.create({
   },
 });
 
-// ─── Кружок цвета в палитре: активный — крупнее, с белой обводкой ──
+// ─── Кружок цвета в палитре: активный - крупнее, с белой обводкой ──
 export default function SwatchButton({ color, label, size, active, disabled, onPress }: {
   color: string;
   label: string;
@@ -41,7 +41,7 @@ export default function SwatchButton({ color, label, size, active, disabled, onP
           width: size,
           height: size,
           borderRadius: size / 2,
-          // Активный — белая обводка + тень: видно на любой подложке
+          // Активный - белая обводка + тень: видно на любой подложке
           borderWidth: 3,
           borderColor: active ? APP_THEME.surface : 'transparent',
           ...(active ? SIZES.shadowMd : {}),
@@ -62,7 +62,7 @@ export default function SwatchButton({ color, label, size, active, disabled, onP
             height: size,
             borderRadius: size / 2,
             backgroundColor: color,
-            // Белому кружку нужна рамка — иначе сливается с карточкой
+            // Белому кружку нужна рамка - иначе сливается с карточкой
             borderColor: color === APP_THEME.surface ? APP_THEME.hairline : 'transparent',
           },
         ]}

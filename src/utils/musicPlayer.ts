@@ -8,25 +8,25 @@ import type {
 import { getAudioContext, initAudio, resolveAssetSource } from './audioEngine';
 
 // ─────────────────────────────────────────────────────────
-// Фоновая музыка — последовательный плейлист (assets/audio/music/).
+// Фоновая музыка - последовательный плейлист (assets/audio/music/).
 //
 // • ОДИН AudioContext на приложение: играем на общем контексте
 //   audioEngine (`getAudioContext`). suspend() движка при рекламе
 //   (`pauseAudio('ad')`) и свёрнутой вкладке (`pauseAudio('hidden')`)
-//   замораживает музыку автоматически и возобновляет её в той же позиции —
+//   замораживает музыку автоматически и возобновляет её в той же позиции -
 //   отдельная обработка AppState не нужна.
 // • Бесшовный стык: у каждого трека ЗАРАНЕЕ запланировано затухание
 //   на последней секунде (кроссфейд-окно), следующий трек стартует на
 //   стыке с fade-in 0.8 c. «Дзынь» обрывом невозможен даже если таймер
 //   стыка опоздал: страховка `onEnded` запускает следующий трек.
-// • Громкость канала — на отдельном master-gain: ducking речи
+// • Громкость канала - на отдельном master-gain: ducking речи
 //   (`duckMusic`/`unduckMusic`, зовёт `speech.ts`) крутит только его
 //   и не конфликтует с огибающими отдельных треков.
-// • Память: декодированный PCM трека — десятки МБ, поэтому в кэше живут
-//   только текущий и следующий буферы. Предзагрузка — «роликом»: следующий
+// • Память: декодированный PCM трека - десятки МБ, поэтому в кэше живут
+//   только текущий и следующий буферы. Предзагрузка - «роликом»: следующий
 //   трек декодируется в фоне на 500 мс после старта текущего (вся пачка
 //   из 10 буферов заняла бы 100+ МБ RAM).
-// • Настройка НЕ та же, что «Включить озвучку» (Settings.soundEnabled —
+// • Настройка НЕ та же, что «Включить озвучку» (Settings.soundEnabled -
 //   SFX и голос): у музыки свой ключ `@alphabet_music_enabled`, и она
 //   выживает при сбросе прогресса (см. RESET_KEEP_KEYS в storage.ts).
 // ─────────────────────────────────────────────────────────
@@ -46,10 +46,10 @@ export const MUSIC_TRACKS = [
 ] as const;
 
 /**
- * Иерархия громкости (громче нельзя — музыка станет не фоном):
- *   голос (Speech.speak) — системный ~1.0;
- *   SFX — 0.05–0.64 (таблица SOUND_PARAMS в audioEngine);
- *   музыка — 0.15 ≈ −16 dB: «слышно, но не мешает».
+ * Иерархия громкости (громче нельзя - музыка станет не фоном):
+ *   голос (Speech.speak) - системный ~1.0;
+ *   SFX - 0.05–0.64 (таблица SOUND_PARAMS в audioEngine);
+ *   музыка - 0.15 ≈ −16 dB: «слышно, но не мешает».
  */
 export const MUSIC_VOLUME = 0.15;
 /** Приглушение на время речи (ducking). */
@@ -74,7 +74,7 @@ const MUSIC_ENABLED_KEY = '@alphabet_music_enabled';
 type Voice = {
   index: number;
   source: AudioBufferSourceNode;
-  /** Огибающая трека (fade-in/out); громкость канала — на master. */
+  /** Огибающая трека (fade-in/out); громкость канала - на master. */
   gain: GainNode;
 };
 
@@ -92,7 +92,7 @@ const pendingLoads = new Map<number, Promise<AudioBuffer | null>>();
 let nextTimer: ReturnType<typeof setTimeout> | null = null;
 let preloadTimer: ReturnType<typeof setTimeout> | null = null;
 /**
- * Токен старта: stopMusic инвалидирует все отложенные переходы — без него
+ * Токен старта: stopMusic инвалидирует все отложенные переходы - без него
  * «запаздывающий» setTimeout стыка мог бы запустить трек после mute.
  */
 let startToken = 0;
@@ -107,7 +107,7 @@ let musicMaster: GainNode | null = null;
 
 /**
  * Общий gain-узел всего музыкального канала. Только здесь живёт громкость
- * (MUSIC_VOLUME / MUSIC_DUCKED) — огибающие голосов пишут 0..1 поверх него.
+ * (MUSIC_VOLUME / MUSIC_DUCKED) - огибающие голосов пишут 0..1 поверх него.
  */
 function getMusicMaster(ctx: AudioContext): GainNode {
   if (!musicMaster) {
@@ -120,11 +120,11 @@ function getMusicMaster(ctx: AudioContext): GainNode {
 
 // ─── Настройка (AsyncStorage) ────────────────────────────
 
-/** Прочитать «музыка вкл/выкл» — при старте, до первого экрана. */
+/** Прочитать «музыка вкл/выкл» - при старте, до первого экрана. */
 export async function loadMusicSettings(): Promise<void> {
   try {
     const raw = await AsyncStorage.getItem(MUSIC_ENABLED_KEY);
-    // Ключа нет (первый запуск) — музыка включена.
+    // Ключа нет (первый запуск) - музыка включена.
     enabled = raw !== '0';
   } catch {
     enabled = true;
@@ -180,7 +180,7 @@ function ensureLoaded(index: number): Promise<AudioBuffer | null> {
       buffers.set(index, buffer);
       return buffer;
     } catch (e) {
-      // Нет файла/не декодировался — плейлист пропустит трек через страховку.
+      // Нет файла/не декодировался - плейлист пропустит трек через страховку.
       console.warn('[Music] не удалось декодировать трек', index, e);
       return null;
     } finally {
@@ -203,7 +203,7 @@ function evictAround(index: number): void {
 
 /**
  * Запустить трек: fade-in 0.8 c, ровно, затем затухание на последнем
- * кроссфейд-окне (запланировано заранее — стык без «дзыни»), таймер стыка
+ * кроссфейд-окне (запланировано заранее - стык без «дзыни»), таймер стыка
  * и фоновая предзагрузка следующего.
  */
 function playVoice(index: number, buffer: AudioBuffer, token: number): void {
@@ -234,7 +234,7 @@ function playVoice(index: number, buffer: AudioBuffer, token: number): void {
       source.disconnect();
       gain.disconnect();
     } catch {
-      // узел уже отключён — не страшно
+      // узел уже отключён - не страшно
     }
     onVoiceEnded(voice, token);
   };
@@ -246,12 +246,12 @@ function playVoice(index: number, buffer: AudioBuffer, token: number): void {
   source.start(startAt);
   log('track', index, 'started');
 
-  // Стык: следующий трек — на начало кроссфейд-окна. Критерий старта —
+  // Стык: следующий трек - на начало кроссфейд-окна. Критерий старта -
   // КОНТЕКСТНОЕ время достигло crossAt, а не «таймер сработал»: пока контекст
   // заморожен (скрытая вкладка/реклама, `pauseAudio` → suspend), currentTime
-  // не идёт, и уходить в кроссфейд нельзя — на resume старый голос продолжил
+  // не идёт, и уходить в кроссфейд нельзя - на resume старый голос продолжил
   // бы играть поверх нового (задвоение). Кроме того, Chrome в скрытой вкладке
-  // троттлит таймеры (после 5 мин — до раза в минуту): сработавший раньше
+  // троттлит таймеры (после 5 мин - до раза в минуту): сработавший раньше
   // стыка таймер просто перестраивается на точный остаток. «Дзынь» обрыва
   // невозможен: у голоса заранее запланирована огибающая затухания, а страховка
   // onEnded остаётся запасным путём (2026-11-12, docs/music-double-fix-2026-11-12.md).
@@ -274,7 +274,7 @@ function playVoice(index: number, buffer: AudioBuffer, token: number): void {
   if (nextTimer) clearTimeout(nextTimer); // таймер предыдущего голоса (страховка onEnded его не оставит висеть)
   scheduleSeam();
 
-  // Фоновая предзагрузка следующего — «роликом», с задержкой между загрузками.
+  // Фоновая предзагрузка следующего - «роликом», с задержкой между загрузками.
   if (preloadTimer) clearTimeout(preloadTimer);
   preloadTimer = setTimeout(() => {
     preloadTimer = null;
@@ -285,10 +285,10 @@ function playVoice(index: number, buffer: AudioBuffer, token: number): void {
 
 /**
  * Перейти к следующему треку. Старый к этому моменту уже затухает по своей
- * огибающей, новый стартует с fade-in — кроссфейд получается параллельным.
+ * огибающей, новый стартует с fade-in - кроссфейд получается параллельным.
  *
- * `expectedHead` — чей таймер/страховка вызвал переход (играющий голос или
- * null после его конца). Если `head` уже другой — что-то стартовало/остановилось
+ * `expectedHead` - чей таймер/страховка вызвал переход (играющий голос или
+ * null после его конца). Если `head` уже другой - что-то стартовало/остановилось
  * во время загрузки, и переход отменяется.
  */
 async function advanceTo(index: number, token: number, expectedHead: Voice | null): Promise<void> {
@@ -300,14 +300,14 @@ async function advanceTo(index: number, token: number, expectedHead: Voice | nul
   if (head !== expectedHead) return; // во время загрузки стык потерял актуальность
 
   if (!buffer) {
-    // Файл не декодировался — повторим через секунду (страховка onEnded
+    // Файл не декодировался - повторим через секунду (страховка onEnded
     // остаётся запасным путём).
     setTimeout(() => {
       void advanceTo(index, token, expectedHead);
     }, 1000);
     return;
   }
-  // Контекст заморожен (скрытая вкладка/реклама) — планировать голос нельзя:
+  // Контекст заморожен (скрытая вкладка/реклама) - планировать голос нельзя:
   // на resume старый трек продолжил бы играть поверх нового (задвоение).
   // Стык не теряется: либо таймер стыка перестроится (scheduleSeam в playVoice),
   // либо страховка onEnded запустит следующий трек по факту конца текущего.
@@ -323,7 +323,7 @@ async function advanceTo(index: number, token: number, expectedHead: Voice | nul
 
 /** Страховка стыка: трек кончился, а следующий не запущен (опоздал таймер). */
 function onVoiceEnded(voice: Voice, token: number): void {
-  if (head !== voice) return; // следующий уже играет — обычный кроссфейд
+  if (head !== voice) return; // следующий уже играет - обычный кроссфейд
   head = null;
   if (token !== startToken || !enabled || paused) return;
   void advanceTo((voice.index + 1) % MUSIC_TRACKS.length, token, null);
@@ -333,7 +333,7 @@ function onVoiceEnded(voice: Voice, token: number): void {
 
 /**
  * Запустить музыку (идемпотентно). На вебе контекст до первого тапа
- * suspended — трек стартует сразу, как только audioEngine возобновит
+ * suspended - трек стартует сразу, как только audioEngine возобновит
  * контекст по первому указателю (installWebUnlock), поэтому вызов
  * из `_layout` «вслепую» безопасен.
  */
@@ -345,7 +345,7 @@ export async function startMusic(): Promise<void> {
   const token = startToken;
 
   // Контекст создаётся в audioEngine.initAudio (идемпотентно). Если движок
-  // недоступен (Expo Go, сборка без prebuild) — тихо выходим: игра без музыки.
+  // недоступен (Expo Go, сборка без prebuild) - тихо выходим: игра без музыки.
   await initAudio();
   const ctx = getAudioContext();
   if (!ctx || token !== startToken || !enabled || paused || head) return;
@@ -356,12 +356,12 @@ export async function startMusic(): Promise<void> {
 }
 
 /**
- * Прогреть ПЕРВЫЙ трек плейлиста в кэш (без игры) — часть «стартового минимума»
+ * Прогреть ПЕРВЫЙ трек плейлиста в кэш (без игры) - часть «стартового минимума»
  * блокирующего splash (2026-11-09): после снятия загрузки музыка заиграет
- * с первого тапа без network+decode задержки. Идемпотентно: буфер уже в кэше —
- * мгновенный resolve. Больше первого трека НЕ греем (каждый трек — десятки МБ
- * PCM, полный плейлист не влезает — см. шапку файла).
- * false — файл не декодировался (нет сети/движка): startMusic повторит попытку.
+ * с первого тапа без network+decode задержки. Идемпотентно: буфер уже в кэше -
+ * мгновенный resolve. Больше первого трека НЕ греем (каждый трек - десятки МБ
+ * PCM, полный плейлист не влезает - см. шапку файла).
+ * false - файл не декодировался (нет сети/движка): startMusic повторит попытку.
  */
 export async function prewarmFirstTrack(): Promise<boolean> {
   await initAudio();
@@ -386,7 +386,7 @@ export function stopMusic(): void {
   head = null;
   if (!ctx || !voice) return;
 
-  // Затухание «из текущего значения» — без щелчка; стоп по часам контекста.
+  // Затухание «из текущего значения» - без щелчка; стоп по часам контекста.
   voice.gain.gain.cancelScheduledValues(ctx.currentTime);
   voice.gain.gain.setTargetAtTime(0, ctx.currentTime, FADE_OUT_S / 3);
   try {
@@ -412,10 +412,10 @@ export function setMusicEnabled(on: boolean): void {
 }
 
 /**
- * Пауза (реклама `beginAd`, `game_api_pause`). Источник останавливается —
+ * Пауза (реклама `beginAd`, `game_api_pause`). Источник останавливается -
  * после паузы текущий трек начнётся заново.
  *
- * ⚠️ Свёрнутая вкладка/приложение — НЕ через это: там контекст замораживает
+ * ⚠️ Свёрнутая вкладка/приложение - НЕ через это: там контекст замораживает
  * audioEngine (`pauseAudio('hidden')`), и музыка продолжается с той же
  * позиции после возврата.
  */

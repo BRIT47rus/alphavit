@@ -30,7 +30,7 @@ export default function StampView({ stamp, boardW, boardH, reduceMotion, disable
   const posRef = useRef({ x: stamp.x, y: stamp.y });
   posRef.current = { x: stamp.x, y: stamp.y };
   const startRef = useRef({ x: stamp.x, y: stamp.y });
-  // Палец вышел за пределы холста — штамп помечен на удаление
+  // Палец вышел за пределы холста - штамп помечен на удаление
   const dragOutRef = useRef(false);
 
   const panResponder = useMemo(
@@ -39,7 +39,7 @@ export default function StampView({ stamp, boardW, boardH, reduceMotion, disable
         // Тащить можно только активный (editing) штамп
         onStartShouldSetPanResponder: () => !disabled && stamp.editing,
         onMoveShouldSetPanResponder: () => !disabled && stamp.editing,
-        // Жест не отдаём холсту — иначе штрих начнётся под наклейкой
+        // Жест не отдаём холсту - иначе штрих начнётся под наклейкой
         onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: () => {
           startRef.current = { ...posRef.current };
@@ -49,7 +49,7 @@ export default function StampView({ stamp, boardW, boardH, reduceMotion, disable
           if (disabled || !stamp.editing) return;
           const rawX = startRef.current.x + g.dx;
           const rawY = startRef.current.y + g.dy;
-          // Отпустил за краем холста — штамп будет удалён
+          // Отпустил за краем холста - штамп будет удалён
           dragOutRef.current = rawX < 0 || rawX > boardW || rawY < 0 || rawY > boardH;
           const half = stamp.size / 2;
           const x = Math.min(Math.max(rawX, half), Math.max(half, boardW - half));
@@ -64,7 +64,7 @@ export default function StampView({ stamp, boardW, boardH, reduceMotion, disable
     [stamp.id, stamp.size, stamp.editing, boardW, boardH, disabled, onChange, onDelete],
   );
 
-  // Появление штампа — одноразовая пружинка.
+  // Появление штампа - одноразовая пружинка.
   // ВАЖНО: запускается только в эффекте при монтировании, иначе каждый
   // re-render (например, во время drag) перезапускал анимацию и штамп
   // выглядел как непрерывная пульсация.
@@ -90,11 +90,11 @@ export default function StampView({ stamp, boardW, boardH, reduceMotion, disable
         top: stamp.y - stamp.size / 2,
         width: stamp.size,
         height: stamp.size,
-        // Активный штамп — поверх остальных
+        // Активный штамп - поверх остальных
         zIndex: stamp.editing ? 100 : 1,
       }}
     >
-      {/* Сам штамп — появляется с пружинкой, вращается, перетаскивается */}
+      {/* Сам штамп - появляется с пружинкой, вращается, перетаскивается */}
       <Animated.View style={[{ flex: 1 }, enterStyle]}>
         <View
           {...panResponder.panHandlers}

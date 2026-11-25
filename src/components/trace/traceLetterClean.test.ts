@@ -4,10 +4,10 @@ const path = jest.requireActual<{ join: (...parts: string[]) => string }>('path'
 declare const __dirname: string;
 
 /**
- * Волна «Рисовалка» wave2 (trace-letter) 2026-11-16 — стражи:
- * A — на экране нет маскота (его здесь никогда и не было: компонент Mascot
+ * Волна «Рисовалка» wave2 (trace-letter) 2026-11-16 - стражи:
+ * A - на экране нет маскота (его здесь никогда и не было: компонент Mascot
  *     живёт в build-word/build-sentence/memory/zaitsev-cubes/drawLetter);
- * B — кнопки 🗑️ «Очистить холст» нет, но механика остаётся проходимой:
+ * B - кнопки 🗑️ «Очистить холст» нет, но механика остаётся проходимой:
  *     ластик 🧽 стирает касанием, ↩️ отменяет штрих, ✏️ и смена задания
  *     сбрасывают холст.
  * Запись прогресса (addStars/incrementBestScore) не тронута.
@@ -27,10 +27,10 @@ describe('trace-letter wave2: нет маскота, нет корзины (ст
     expect(src).not.toMatch(/Очистить холст/);
   });
 
-  it('B: механика проходима без корзины — ластик, отмена, свободный режим', () => {
-    expect(src).toMatch(/setEraserOn/); // ластик 🧽 — стирает касанием
-    expect(src).toMatch(/handleUndo/); // ↩️ — отмена последнего действия
-    expect(src).toMatch(/setFreeDraw/); // ✏️ — сброс штрихов / свободное рисование
+  it('B: механика проходима без корзины - ластик, отмена, свободный режим', () => {
+    expect(src).toMatch(/setEraserOn/); // ластик 🧽 - стирает касанием
+    expect(src).toMatch(/handleUndo/); // ↩️ - отмена последнего действия
+    expect(src).toMatch(/setFreeDraw/); // ✏️ - сброс штрихов / свободное рисование
   });
 
   it('запись в AsyncStorage сохранена (звёзды и рекорд пишутся как раньше)', () => {
@@ -38,16 +38,16 @@ describe('trace-letter wave2: нет маскота, нет корзины (ст
     expect(src).toMatch(/void incrementBestScore\('traceLetters', 1\)/);
   });
 
-  it('C: шапка сгруппирована — «Назад» слева, 🔄 перед MusicButton справа', () => {
+  it('C: шапка сгруппирована - «Назад» слева, 🔄 перед MusicButton справа', () => {
     const back = src.indexOf('<BackButton />');
-    const skip = src.indexOf('Другое задание — пропустить это');
+    const skip = src.indexOf('Другое задание - пропустить это');
     const music = src.indexOf('<MusicButton />');
     expect(back).toBeGreaterThan(-1);
     expect(skip).toBeGreaterThan(back);
     expect(music).toBeGreaterThan(skip);
   });
 
-  it('E: воздух в шапке — topBarH = padTop + кнопка + padBottom (не прилепают к краю)', () => {
+  it('E: воздух в шапке - topBarH = padTop + кнопка + padBottom (не прилепают к краю)', () => {
     expect(src).toMatch(/const topBarPadTop = r\.s\(/);
     expect(src).toMatch(/const topBarBtnH = r\.s\(r\.isSmall \? 44 : 52\)/);
     expect(src).toMatch(/const topBarH = topBarPadTop \+ topBarBtnH \+ r\.s\(6\)/);

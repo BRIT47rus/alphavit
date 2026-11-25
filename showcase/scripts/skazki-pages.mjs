@@ -1,5 +1,5 @@
 /* Генератор раздела «Сказки» (RU и EN): страницы собираются из src/data/skazki.mjs и skazki.en.mjs при сборке.
-   Раздел не ссылается с главной и из шапки — только через поиск (sitemap). */
+   Раздел не ссылается с главной и из шапки - только через поиск (sitemap). */
 import { SKAZKI_SECTIONS } from '../src/data/skazki.mjs';
 import { SKAZKI_EN } from '../src/data/skazki.en.mjs';
 
@@ -18,8 +18,8 @@ const LABELS = {
     indexH1: 'Сказки для детей',
     indexLead: 'Сказки, которые можно читать вслух: короткие народные, большие классические и первые тексты для самостоятельного чтения. Выберите раздел.',
     indexOpen: 'Открыть раздел', rightsH: 'Откуда тексты',
-    rightsBody: 'Народные сказки — авторские пересказы сайта «Буквоша». Классические тексты — произведения, перешедшие в общественное достояние (авторы умерли более 70 лет назад). Тексты из Викитеки публикуются с сохранением условий лицензии CC BY-SA и ссылкой на источник.',
-    sectionTitleSuffix: ': сказки для детей — Буквоша',
+    rightsBody: 'Народные сказки - авторские пересказы сайта «Буквоша». Классические тексты - произведения, перешедшие в общественное достояние (авторы умерли более 70 лет назад). Тексты из Викитеки публикуются с сохранением условий лицензии CC BY-SA и ссылкой на источник.',
+    sectionTitleSuffix: ': сказки для детей - Буквоша',
     readTale: 'Читать сказку', originBy: '',
     taleTextH: 'Текст сказки', otherTales: 'Другие сказки раздела', allTales: 'Все сказки раздела',
     playH: 'Поиграть после чтения', playBody: 'Сказка закрепляется в игре: собирайте слова и слоги, находите буквы, проговаривайте их вслух.',
@@ -39,7 +39,7 @@ const LABELS = {
     indexLead: 'Tales to read aloud: short folk tales, classic stories and first texts for independent reading. Choose a section.',
     indexOpen: 'Open the section', rightsH: 'Where the texts come from',
     rightsBody: 'The folk tales are Bukwosha retellings. The classic texts are works in the public domain (their authors died more than 70 years ago). The English translations of the classics are published under CC BY-SA, with a link to the source.',
-    sectionTitleSuffix: ': tales for kids — Bukwosha',
+    sectionTitleSuffix: ': tales for kids - Bukwosha',
     readTale: 'Read the tale', originBy: '',
     taleTextH: 'The text of the tale', otherTales: 'Other tales in this section', allTales: 'All tales in this section',
     playH: 'Play after reading', playBody: 'Make the tale stick with a game: build words and syllables, find letters, and say them aloud.',
@@ -116,7 +116,7 @@ ${inner}
 </html>
 `;
 
-/* Текст сказки: абзацы и стихи (verse — строки через перенос). */
+/* Текст сказки: абзацы и стихи (verse - строки через перенос). */
 const tellText = (tale) =>
   tale.paragraphs
     .map((p) => (typeof p === 'string' ? `<p>${esc(p)}</p>` : `<p class="verse">${p.text.split('\n').map(esc).join('<br>')}</p>`))
@@ -236,8 +236,8 @@ ${list}`;
         const authorName = t.author ? t.author.name : null;
         const surname = authorName ? authorName.split(' ').slice(-1)[0] : null;
         const title = isEn
-          ? `${t.title} — ${surname || 'folk tale'} | Bukwosha`
-          : `${t.title} — ${surname || 'народная сказка'} | Буквоша`;
+          ? `${t.title} - ${surname || 'folk tale'} | Bukwosha`
+          : `${t.title} - ${surname || 'народная сказка'} | Буквоша`;
         const description = t.description;
         const keywords = t.keywords;
         const sourceNote = t.source ? `\n        <p class="subscribe__note">${esc(t.source)}</p>` : '';

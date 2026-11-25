@@ -4,7 +4,7 @@ import { stepDuration } from './voiceSequence';
 
 // voiceSequence тянет sounds.ts → storage.ts (AsyncStorage) и audioEngine.
 // Нативные модули в Jest не поднимаются: подменяем хранилище моком из пакета
-// (как в storage.test.ts), а облако не нужно — yandex.ts тоже трогает audioEngine.
+// (как в storage.test.ts), а облако не нужно - yandex.ts тоже трогает audioEngine.
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock-фабрика не может использовать import
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -15,16 +15,16 @@ jest.mock('./yandex', () => ({
 
 /**
  * Склейка фраз (`utils/voiceSequence.ts`): длительности шагов берутся из карт
- * ассетов, а ключи, которые передают экраны, обязаны в этих картах быть —
+ * ассетов, а ключи, которые передают экраны, обязаны в этих картах быть -
  * иначе шаг молча уйдёт в TTS-фолбэк (или промолчит для action).
  */
-describe('voiceSequence — длительности шагов', () => {
+describe('voiceSequence - длительности шагов', () => {
   it('action: длительность из ACTION_DURATIONS_MS', () => {
     expect(stepDuration({ kind: 'action', key: 'naidybukvu' })).toBe(1200);
     expect(stepDuration({ kind: 'action', key: 'molodec' })).toBe(1000);
   });
 
-  it('action: неизвестный ключ — запасной 1000 мс, а не NaN', () => {
+  it('action: неизвестный ключ - запасной 1000 мс, а не NaN', () => {
     expect(stepDuration({ kind: 'action', key: 'net-takogo-klyucha' })).toBe(1000);
   });
 
@@ -47,17 +47,17 @@ describe('voiceSequence — длительности шагов', () => {
   });
 });
 
-describe('voiceSequence — ключи, которые передают экраны', () => {
+describe('voiceSequence - ключи, которые передают экраны', () => {
   it('фразы-действия есть в ACTION_AUDIO вместе с длительностью', () => {
     const used = [
-      'naidybukvu', // game, bubbles — задание раунда
-      'kakayabukvapoteralas', // missing-letter — старт пузла
-      'poteryalasbukva', // missing-letter — подсказка 💡
-      'poprobuiesherazpoteryalasbikva', // missing-letter — подсказка после 2 ошибок
-      'narisui', // trace-letter — задание
-      'narisuibukvu', // draw-letter — вход в игру (задание + буква)
-      'molnii', // bubbles — молния и грозовая погода
-      'magnit', // bubbles — магнит
+      'naidybukvu', // game, bubbles - задание раунда
+      'kakayabukvapoteralas', // missing-letter - старт пузла
+      'poteryalasbukva', // missing-letter - подсказка 💡
+      'poprobuiesherazpoteryalasbikva', // missing-letter - подсказка после 2 ошибок
+      'narisui', // trace-letter - задание
+      'narisuibukvu', // draw-letter - вход в игру (задание + буква)
+      'molnii', // bubbles - молния и грозовая погода
+      'magnit', // bubbles - магнит
       'solnce', 'dojd', 'sneg', 'zima', 'osen', 'noch', 'tuman', 'raduga', // погода
     ];
     for (const key of used) {

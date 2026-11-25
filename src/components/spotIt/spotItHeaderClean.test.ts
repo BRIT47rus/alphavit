@@ -4,13 +4,13 @@ const path = jest.requireActual<{ join: (...parts: string[]) => string }>('path'
 declare const __dirname: string;
 
 /**
- * Волна «Найди и покажи» (spot-it) A, 2026-11-17 — страж чистки шапки:
+ * Волна «Найди и покажи» (spot-it) A, 2026-11-17 - страж чистки шапки:
  * в шапке spot-it.tsx нет рекорда (🏅/bestRounds) и звёзд (⭐-чипа/state
  * stars), чтения getStars/getBestScores удалены. Данные в AsyncStorage
  * продолжают писаться: addStars(totalStars) и
- * incrementBestScore('spotItRounds') — ключи не тронуты.
- * Счётчик прогресса раунда ✅ M/N — оставлен (решение владельца).
- * Баннер победы «Молодец! +N ⭐» — отдельный UI, не шапка (не трогать).
+ * incrementBestScore('spotItRounds') - ключи не тронуты.
+ * Счётчик прогресса раунда ✅ M/N - оставлен (решение владельца).
+ * Баннер победы «Молодец! +N ⭐» - отдельный UI, не шапка (не трогать).
  */
 describe('spot-it: шапка без рекорда и звёзд (страж)', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', '..', 'app', 'spot-it.tsx'), 'utf8');
@@ -45,7 +45,7 @@ describe('spot-it: бейдж-буква вместо текста задани�
   const src = fs.readFileSync(path.join(__dirname, 'SpotTaskBar.tsx'), 'utf8');
 
   it('текст «Найди картинку на» удалён из визуала (остался только в a11y-метке)', () => {
-    // Визуальный Text с фразой удалён — фраза живёт только в
+    // Визуальный Text с фразой удалён - фраза живёт только в
     // accessibilityLabel бейджа.
     expect(src).toMatch(/accessibilityLabel=\{`Найди картинку на букву \$\{letter\}`\}/);
     expect(src).not.toMatch(/Найди картинку на букву\{'\s*'\}/);
@@ -65,7 +65,7 @@ describe('spot-it: бейдж-буква вместо текста задани�
   });
 });
 
-describe('spot-it: праздник верного тапа — дискотека + эмодзи-взрыв (страж, блок E)', () => {
+describe('spot-it: праздник верного тапа - дискотека + эмодзи-взрыв (страж, блок E)', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', '..', 'app', 'spot-it.tsx'), 'utf8');
 
   it('DiscoBackdrop (общий, components/common) + WordWinBurst подключены', () => {
@@ -79,9 +79,9 @@ describe('spot-it: праздник верного тапа — дискотек
     expect(src).toMatch(/showBurst\(object\)/);
   });
 
-  it('неправильный тап — без дискотеки (shake/звук как были)', () => {
+  it('неправильный тап - без дискотеки (shake/звук как были)', () => {
     // Диско включается только на верный тап: setDiscoOn(true) встречается в
-    // файле ровно один раз (в isTarget-ветке); выключение — onDone/cleanup.
+    // файле ровно один раз (в isTarget-ветке); выключение - onDone/cleanup.
     expect(src.match(/setDiscoOn\(true\)/g)).toHaveLength(1);
   });
 

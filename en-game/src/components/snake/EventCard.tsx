@@ -4,9 +4,9 @@ import { SIZES } from '../../utils/sharedStyles';
 import EventCubePulse from './EventCubePulse';
 
 /**
- * Волна v4 (A): карточка события в левой панели — тап выводит событие на холст.
+ * Волна v4 (A): карточка события в левой панели - тап выводит событие на холст.
  * Тот же пульс, что у кубика-молнии (EventCubePulse); при «Уменьшить движение»
- * пульс статичный. Зона нажатия — не меньше 44 px (hitSlop добирает до минимума).
+ * пульс статичный. Зона нажатия - не меньше 44 px (hitSlop добирает до минимума).
  */
 export default function EventCard({
   emoji,
@@ -17,7 +17,7 @@ export default function EventCard({
   onPress,
 }: {
   emoji: string;
-  /** Токен APP_THEME — цвет подложки карточки */
+  /** Токен APP_THEME - цвет подложки карточки */
   bg: string;
   size: number;
   reduceMotion: boolean;

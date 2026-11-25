@@ -16,14 +16,14 @@ import { LETTER_VARIANTS } from '../data/alphabet';
  * Русские переводы EN-слов (задача владельца 2026-11-24, missing-letter
  * и game): после английского слова звучит перевод записью из русской
  * азбуки. Тест-гард: каждое слово пазлов и пул LETTER_WORDS обязано иметь
- * строку в карте (без записи — asset null + TTS ru-RU); ключи карты
- * длительностей — подмножество карты переводов (запись есть → длительность
+ * строку в карте (без записи - asset null + TTS ru-RU); ключи карты
+ * длительностей - подмножество карты переводов (запись есть → длительность
  * известна или оценена).
  */
 
 const norm = (word: string): string => word.trim().toLowerCase().replace(/\s+/g, '-');
 
-describe('ruWordAudio — переводы EN слов', () => {
+describe('ruWordAudio - переводы EN слов', () => {
   it('каждое слово пазлов missing-letter имеет перевод в карте', () => {
     const missing = PUZZLES.map((p) => p.word)
       .filter((w) => !(norm(w) in RU_TRANSLATION_AUDIO))
@@ -70,7 +70,7 @@ describe('ruWordAudio — переводы EN слов', () => {
   it('getRuTranslationDuration: 0 для слова без перевода, >0 для известного', () => {
     expect(getRuTranslationDuration('nonexistent')).toBe(0);
     expect(getRuTranslationDuration('cat')).toBe(RU_TRANSLATION_DURATIONS_MS.cat);
-    // Слово в карте без записи — TTS-оценка (>0), не 0
+    // Слово в карте без записи - TTS-оценка (>0), не 0
     expect(getRuTranslationDuration('ant')).toBeGreaterThan(0);
   });
 
@@ -82,7 +82,7 @@ describe('ruWordAudio — переводы EN слов', () => {
   });
 
   it('draw-letter: у каждого варианта подборки есть перевод в карте (подпись ожившей карточки)', () => {
-    // Все варианты букв подборки (и картинки, и эмодзи-фолбэк — экран может
+    // Все варианты букв подборки (и картинки, и эмодзи-фолбэк - экран может
     // взять любой, если картинок не набралось).
     const words = DRAW_LETTERS.flatMap((d) => (LETTER_VARIANTS[d.letter] ?? []).map((v) => v.word));
     const missing = words.map(norm).filter((w) => !(w in RU_TRANSLATION_AUDIO));

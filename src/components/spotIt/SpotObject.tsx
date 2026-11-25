@@ -24,7 +24,7 @@ type Props = {
   reduceMotion: boolean;
   onPress: () => void;
   containerStyle?: ViewStyle;
-  /** Размер эмодзи/картинки — считается в spot-it.tsx (без подписи ячейка крупнее). */
+  /** Размер эмодзи/картинки - считается в spot-it.tsx (без подписи ячейка крупнее). */
   emojiSize?: number;
 };
 
@@ -41,8 +41,8 @@ export default function SpotObject({
   const shakeX = useSharedValue(0);
   const pulse = useSharedValue(1);
   // Пружинка нажатия (блок D, волна 2026-11-17): pressed scale 0.96
-  // (damping 14/stiffness 320 — общий стандарт проекта). Отдельное
-  // shared-значение — не дублирует shake/wrong и pulse/hint.
+  // (damping 14/stiffness 320 - общий стандарт проекта). Отдельное
+  // shared-значение - не дублирует shake/wrong и pulse/hint.
   const pressScale = useSharedValue(1);
 
   useEffect(() => {
@@ -98,7 +98,7 @@ export default function SpotObject({
       ]}
       accessibilityRole="button"
       accessibilityLabel={`${object.word}, на букву ${object.letter}`}
-      // Подпись убрана из визуала (решение владельца 2026-11-12) — слово
+      // Подпись убрана из визуала (решение владельца 2026-11-12) - слово
       // остаётся только в a11y-метке, чтобы VoiceOver читал предмет.
       accessibilityHint={found ? 'Найдено' : 'Нажми, чтобы найти'}
       accessibilityState={{ selected: found }}
@@ -106,7 +106,7 @@ export default function SpotObject({
       hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
     >
       {/* Картинка слова из assets/images/words (если есть в LETTER_VARIANTS),
-          иначе эмодзи. transition={0} — внутри Reanimated-контейнера (shake/
+          иначе эмодзи. transition={0} - внутри Reanimated-контейнера (shake/
           pulse дрейфуют opacity), двойной fade не мигает (паттерн BackgroundDecor). */}
       {object.image !== null ? (
         <Image
@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: APP_THEME.surface,
     borderRadius: SIZES.radiusMd,
-    // Подписи нет — padding минимальный, эмодзи/картинка занимает ячейку.
+    // Подписи нет - padding минимальный, эмодзи/картинка занимает ячейку.
     padding: SIZES.paddingSm,
     ...SIZES.shadowSm,
   },

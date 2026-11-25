@@ -2,14 +2,14 @@
  * Прогресс игры «Мозаика» (mosaic.tsx).
  *
  * Ключи (префикс проекта `@alphabet_en_`):
- *   '@alphabet_en_mosaic_level'     — текущий размер сетки: 2 | 3 | 4
- *   '@alphabet_en_mosaic_completed' — массив слов собранных картинок (для будущего альбома)
- *   '@alphabet_en_mosaic_wins'      — счётчик побед по уровням: { 2: n, 3: n, 4: n }
+ *   '@alphabet_en_mosaic_level'     - текущий размер сетки: 2 | 3 | 4
+ *   '@alphabet_en_mosaic_completed' - массив слов собранных картинок (для будущего альбома)
+ *   '@alphabet_en_mosaic_wins'      - счётчик побед по уровням: { 2: n, 3: n, 4: n }
  *
  * Автопрогрессия (этап 5):
  *   3 победы на 2×2  → 3×3
  *   5 побед на 3×3  → 4×4
- * Родитель может зафиксировать 2×2 в настройках (`mosaicAlways2x2`) — тогда
+ * Родитель может зафиксировать 2×2 в настройках (`mosaicAlways2x2`) - тогда
  * экран игнорирует сохранённый уровень, но прогресс продолжает копиться.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -20,7 +20,7 @@ export const MOSAIC_LEVEL_KEY = '@alphabet_en_mosaic_level';
 export const MOSAIC_COMPLETED_KEY = '@alphabet_en_mosaic_completed';
 export const MOSAIC_WINS_KEY = '@alphabet_en_mosaic_wins';
 
-/** Победы на каждом уровне (ключи — размеры сетки) */
+/** Победы на каждом уровне (ключи - размеры сетки) */
 export type MosaicWins = { 2: number; 3: number; 4: number };
 
 export type MosaicProgress = {
@@ -94,13 +94,13 @@ export async function saveMosaicProgress(progress: MosaicProgress): Promise<void
       [MOSAIC_WINS_KEY, JSON.stringify(progress.wins)],
     ]);
   } catch {
-    // прогресс — не критично: играем дальше с тем, что есть
+    // прогресс - не критично: играем дальше с тем, что есть
   }
 }
 
 /**
- * Записать победу: +1 к счётчику уровня, слово — в собранные,
- * при достижении порога — повышение уровня для следующей мозаики.
+ * Записать победу: +1 к счётчику уровня, слово - в собранные,
+ * при достижении порога - повышение уровня для следующей мозаики.
  */
 export async function recordMosaicWin(
   word: string,

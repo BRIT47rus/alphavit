@@ -7,15 +7,15 @@ import BubblesWeatherLayer from '../bubbles/WeatherLayer';
 import type { SharedValue } from 'react-native-reanimated';
 
 /**
- * Погодный слой змейки — ТОНКИЙ АДАПТЕР над общим слоем bubbles
+ * Погодный слой змейки - ТОНКИЙ АДАПТЕР над общим слоем bubbles
  * (волна v3, блок C: «погода должна быть такой же, как в bubbles»).
  *
  * Раньше snake держал собственную копию слоя/поля частиц
- * (WeatherLayer.tsx + weatherField.ts) — физика и размеры отличались.
+ * (WeatherLayer.tsx + weatherField.ts) - физика и размеры отличались.
  * Теперь визуал единый: частицы, картинки-стикеры (weatherIcons), ветер,
- * интро-эмодзи — всё считается bubbles/WeatherLayer из bubbles/weatherField.
+ * интро-эмодзи - всё считается bubbles/WeatherLayer из bubbles/weatherField.
  * Своё у змейки остаются только ТРИГГЕРЫ (по уровню слов) и тонировка
- * фона холста (boardBg в snakeWeather.ts) — они не тронуты.
+ * фона холста (boardBg в snakeWeather.ts) - они не тронуты.
  *
  * Props совместимы с прежним слоем: snake.tsx меняет только
  * boardSize → boardW/boardH (поле стало прямоугольным, блок 0).
@@ -24,14 +24,14 @@ type Props = {
   weather: SnakeWeather;
   boardW: number;
   boardH: number;
-  /** проявление/исчезновение всего слоя — общий shared value из snake.tsx */
+  /** проявление/исчезновение всего слоя - общий shared value из snake.tsx */
   fade: SharedValue<number>;
   introEmoji: string | null;
   introAnim: SharedValue<number>;
   reduceMotion: boolean;
 };
 
-/** Погоды bubbles по ключу (объекты стабильны — WEATHERS статичен) */
+/** Погоды bubbles по ключу (объекты стабильны - WEATHERS статичен) */
 function bubblesWeatherByKey(key: WeatherKey): Weather {
   const found = WEATHERS.find((w) => w.key === key);
   // Все ключи маппинга существуют в WEATHERS (покрыто тестом weatherMapping)

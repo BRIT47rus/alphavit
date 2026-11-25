@@ -5,7 +5,7 @@ import { APP_THEME } from '../utils/theme';
  * английские слова/слоги, буквы A–Z; слоги озвучивает TTS en-US
  * (utils/sounds.ts → playSyllableSound).
  *
- * Разнообразие наборов: каждая новая игра берёт случайную шестёрку —
+ * Разнообразие наборов: каждая новая игра берёт случайную шестёрку -
  * картинок из TILE_POOL (режим эмодзи) или букв из LETTER_POOL (режим букв).
  */
 
@@ -46,7 +46,7 @@ export const TILE_POOL: TileDef[] = [
   { emoji: '☀️', letter: 'S', word: 'Sun', syllables: ['SUN'] },
   { emoji: '🌲', letter: 'T', word: 'Tree', syllables: ['TREE'] },
   { emoji: '🌳', letter: 'T', word: 'Tree', syllables: ['TREE'] },
-  // 🌺 и 🌸 — оба «Flower»: вместе в одну игру не берутся (дедупликация в pickRandomSet)
+  // 🌺 и 🌸 - оба «Flower»: вместе в одну игру не берутся (дедупликация в pickRandomSet)
   { emoji: '🌺', letter: 'F', word: 'Flower', syllables: ['FLOW', 'ER'] },
   { emoji: '🌸', letter: 'F', word: 'Flower', syllables: ['FLOW', 'ER'] },
   { emoji: '🍄', letter: 'M', word: 'Mushroom', syllables: ['MUSH', 'ROOM'] },
@@ -61,7 +61,7 @@ export const TILE_POOL: TileDef[] = [
   { emoji: '🚂', letter: 'T', word: 'Train', syllables: ['TRAIN'] },
   { emoji: '⛵', letter: 'B', word: 'Boat', syllables: ['BOAT'] },
   // Дом
-  // 🏠 и 🏡 — оба «House»: вместе в одну игру не берутся (дедупликация в pickRandomSet)
+  // 🏠 и 🏡 - оба «House»: вместе в одну игру не берутся (дедупликация в pickRandomSet)
   { emoji: '🏠', letter: 'H', word: 'House', syllables: ['HOUSE'] },
   { emoji: '🏡', letter: 'H', word: 'House', syllables: ['HOUSE'] },
   { emoji: '🛏️', letter: 'B', word: 'Bed', syllables: ['BED'] },
@@ -81,7 +81,7 @@ export const TILE_POOL: TileDef[] = [
 export const LETTER_POOL: string[] = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
 /**
- * Каноническая пара «слово + эмодзи» на каждую букву — карточки «Собрано»
+ * Каноническая пара «слово + эмодзи» на каждую букву - карточки «Собрано»
  * в режиме букв (тап по карточке озвучивает букву и слоги слова).
  * EN-версия: слова синхронны с первым вариантом LETTER_VARIANTS (data/alphabet.ts).
  */
@@ -114,7 +114,7 @@ export const LETTER_TILES: Record<string, { emoji: string; word: string; syllabl
   Z: { emoji: '🦓', word: 'Zebra', syllables: ['ZE', 'BRA'] },
 };
 
-/** Цвета кубиков — выдаются по индексу в наборе (палитра APP_THEME, без хардкод-hex) */
+/** Цвета кубиков - выдаются по индексу в наборе (палитра APP_THEME, без хардкод-hex) */
 export const TILE_COLORS: string[] = [
   APP_THEME.accentRed,
   APP_THEME.accentGold,

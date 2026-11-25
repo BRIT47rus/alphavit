@@ -6,10 +6,10 @@ declare const __dirname: string;
 /**
  * Волны 2026-11-16 (блок D) и v2 (блок B): на карточке слова «Собери слово»
  * нет ни медали (CelebrateIcon kind="medal"), ни бейджа «🏆 +2 ⭐».
- * WordCard — компонент только этого экрана (grep по src), удалены цельно.
- * Признак «золотого» слова — пульсирующая рамка goldBorderOverlay — остаётся.
+ * WordCard - компонент только этого экрана (grep по src), удалены цельно.
+ * Признак «золотого» слова - пульсирующая рамка goldBorderOverlay - остаётся.
  * CelebrateIcon в других играх (mosaic/zaitsev/memory/build-sentence/game)
- * не тронут — их файлы здесь не проверяются.
+ * не тронут - их файлы здесь не проверяются.
  */
 describe('WordCard/экран без медали и бейджа «🏆»', () => {
   const cardSrc = fs.readFileSync(path.join(__dirname, 'WordCard.tsx'), 'utf8');

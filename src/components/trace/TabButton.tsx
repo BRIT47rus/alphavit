@@ -1,6 +1,6 @@
 /**
  * Вкладка панели инструментов рисовалки trace-letter («Цвета и кисти» /
- * «Формочки» / «Эмодзи-наклейки») — плавная смена цвета фона и иконки.
+ * «Формочки» / «Эмодзи-наклейки») - плавная смена цвета фона и иконки.
  * Вынесено из src/app/trace-letter.tsx
  * (2026-11-09, разнос файла без изменения поведения).
  */
@@ -30,7 +30,7 @@ const styles = StyleSheet.create({
   },
 });
 
-// ─── Вкладка панели инструментов — плавная смена цвета ───
+// ─── Вкладка панели инструментов - плавная смена цвета ───
 export default function TabButton({ icon, label, height, iconSize, active, disabled, onPress }: {
   icon: string;
   label: string;
@@ -49,7 +49,7 @@ export default function TabButton({ icon, label, height, iconSize, active, disab
     backgroundColor: interpolateColor(progress.value, [0, 1], [APP_THEME.surface, APP_THEME.accentBlue]),
   }));
   const iconStyle = useAnimatedStyle(() => ({
-    // Активный таб — синий фон: белая иконка даёт 2.95:1, тёмная — 4.29:1.
+    // Активный таб - синий фон: белая иконка даёт 2.95:1, тёмная - 4.29:1.
     color: interpolateColor(progress.value, [0, 1], [APP_THEME.textSecondary, APP_THEME.textDark]),
   }));
 

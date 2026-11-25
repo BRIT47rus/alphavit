@@ -12,7 +12,7 @@ type Props = {
   onClose: () => void;
 };
 
-/** Коллекция эмодзи-подарков: собранные — цветные, остальные — приглушённые */
+/** Коллекция эмодзи-подарков: собранные - цветные, остальные - приглушённые */
 export default function CollectionModal({ visible, collected, onClose }: Props) {
   const have = useMemo(() => new Set(collected), [collected]);
   const total = useMemo(

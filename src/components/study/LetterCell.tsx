@@ -281,7 +281,7 @@ function LetterCell({
               onPressOut={pressOut}
               hitSlop={hitSlop}
               accessibilityRole="button"
-              // P2-5 (2026-11-12): состояние клетки для VoiceOver — выбрана
+              // P2-5 (2026-11-12): состояние клетки для VoiceOver - выбрана
               // (активная) и изучена (⭐-бейдж читается как часть label).
               accessibilityLabel={`Буква ${letter}${isStudied ? ', изучена' : ''}`}
               accessibilityState={{ selected: isActive }}
@@ -296,7 +296,7 @@ function LetterCell({
             onPressOut={pressOut}
             hitSlop={hitSlop}
             accessibilityRole="button"
-            // P2-5 (2026-11-12): состояние клетки для VoiceOver — выбрана
+            // P2-5 (2026-11-12): состояние клетки для VoiceOver - выбрана
             // (активная) и изучена (⭐-бейдж читается как часть label).
             accessibilityLabel={`Буква ${letter}${isStudied ? ', изучена' : ''}`}
             accessibilityState={{ selected: isActive }}
@@ -326,9 +326,9 @@ function LetterCell({
                 width: badgeSize,
                 height: badgeSize,
                 borderRadius: badgeSize / 2,
-                // Волна 3: бейдж ВНУТРИ клетки (был -0.3·size за угол — у
+                // Волна 3: бейдж ВНУТРИ клетки (был -0.3·size за угол - у
                 // последней колонки/верхнего ряда его срезал overflow
-                // контейнера сетки; вылет 0.108·клетки). Внутри — не режется
+                // контейнера сетки; вылет 0.108·клетки). Внутри - не режется
                 // ни на одном размере, layout не меняет.
                 top: badgeSize * 0.15,
                 right: badgeSize * 0.15,
@@ -372,7 +372,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: APP_THEME.textOnAccent,
   },
-  // Изученная буква — белая на затемнённой подложке DARK_LETTER_COLORS (3.3–7.1:1)
+  // Изученная буква - белая на затемнённой подложке DARK_LETTER_COLORS (3.3–7.1:1)
   letterTextStudied: {
     color: APP_THEME.surface,
   },

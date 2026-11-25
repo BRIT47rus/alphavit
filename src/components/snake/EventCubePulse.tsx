@@ -11,7 +11,7 @@ import Animated, {
 
 /**
  * Этап 2: пульс кубика события (масштаб 1.06 ↔ 0.97); «Уменьшить
- * движение» — кубик статичен. На тап не влияет (обёртка, не touchable).
+ * движение» - кубик статичен. На тап не влияет (обёртка, не touchable).
  */
 export default function EventCubePulse({
   reduceMotion,

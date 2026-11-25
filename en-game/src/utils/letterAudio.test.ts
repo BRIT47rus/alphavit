@@ -15,7 +15,7 @@ import { TASKS } from '../data/traceLetter';
 
 /**
  * Озвучка EN (волна voicing-en 2026-11-23): 26 букв + 130 слов записаны
- * владельцем. Тест — защита от «добавили слово в данные, а запись забыли»:
+ * владельцем. Тест - защита от «добавили слово в данные, а запись забыли»:
  * каждое слово любого пула обязано иметь запись (иначе молчание/TTS).
  */
 
@@ -38,13 +38,13 @@ function usedWords(): string[] {
 }
 
 /** Слова пулов, записей которых пока нет (не вошли в первую партию
- * 2026-11-23) — играть будет TTS en-US. Когда владелец дозапишет mp3:
+ * 2026-11-23) - играть будет TTS en-US. Когда владелец дозапишет mp3:
  * положить файл в assets/audio/en/words/<слово>.mp3, добавить запись
- * в WORD_AUDIO + WORD_DURATIONS_MS и убрать слово из этого списка —
+ * в WORD_AUDIO + WORD_DURATIONS_MS и убрать слово из этого списка -
  * тест снова потребует полного покрытия. */
 const PENDING_WORDS = new Set(['moon', 'tree', 'flower', 'carrot']);
 
-describe('letterAudio — покрытие записями EN', () => {
+describe('letterAudio - покрытие записями EN', () => {
   it('у каждой буквы A–Z есть запись и длительность', () => {
     expect(Object.keys(LETTER_AUDIO)).toHaveLength(26);
     for (const letter of ALPHABET) {
@@ -72,7 +72,7 @@ describe('letterAudio — покрытие записями EN', () => {
   });
 
   it('нет дублей файлов: каждая mp3 используется ровно в одной карте', () => {
-    // В jest require(asset) — число-модуль, пути не видны; сверяем исходник
+    // В jest require(asset) - число-модуль, пути не видны; сверяем исходник
     // карты: каждый путь require() обязан встречаться ровно один раз.
     const src = fs.readFileSync(path.join(__dirname, 'letterAudio.ts'), 'utf8');
     const paths = [...src.matchAll(/require\('([^']+)'\)/g)].map((m) => m[1]);

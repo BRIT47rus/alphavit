@@ -25,14 +25,14 @@ describe('Змейка v4 (волна 4)', () => {
     });
   });
 
-  describe('E: первый уровень — темп медленнее', () => {
+  describe('E: первый уровень - темп медленнее', () => {
     it('множитель шага первого уровня больше 1 (шаг длиннее = медленнее)', () => {
       expect(LEVEL_1_STEP_FACTOR).toBeGreaterThan(1);
       expect(LEVEL_1_STEP_FACTOR).toBeLessThanOrEqual(1.2);
     });
   });
 
-  describe('C: дискотека — кулдаун 500 мс', () => {
+  describe('C: дискотека - кулдаун 500 мс', () => {
     it('кулдаун зафиксирован и гейт пропускает только после него', () => {
       expect(DISCO_COOLDOWN_MS).toBe(500);
       expect(discoAllowed(1000, 1200)).toBe(false);

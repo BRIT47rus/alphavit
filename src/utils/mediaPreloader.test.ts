@@ -33,17 +33,17 @@ jest.mock('./errors', () => ({
   reportError: jest.fn(),
 }));
 
-/** Тесты живут на разных маршрутах: кэш промисов маршрутов — модульный. */
+/** Тесты живут на разных маршрутах: кэш промисов маршрутов - модульный. */
 const warmedCalls = () => (warmVoiceAssets as jest.Mock).mock.calls.length;
 
-describe('mediaPreloader — блокирующие гейты маршрутов', () => {
+describe('mediaPreloader - блокирующие гейты маршрутов', () => {
   beforeEach(() => {
     (warmVoiceAssets as jest.Mock).mockClear();
     (preloadVideoAssets as jest.Mock).mockClear();
     (reportError as jest.Mock).mockClear();
   });
 
-  it('hasRouteWarmSet: у игровых экранов пакет есть, у меню/трофеев — нет', () => {
+  it('hasRouteWarmSet: у игровых экранов пакет есть, у меню/трофеев - нет', () => {
     expect(hasRouteWarmSet('study')).toBe(true);
     expect(hasRouteWarmSet('snake')).toBe(true);
     expect(hasRouteWarmSet('word-album')).toBe(true);
@@ -63,13 +63,13 @@ describe('mediaPreloader — блокирующие гейты маршруто�
     expect(second).toEqual(first);
     expect(second.failed).toBe(0);
     expect(second.loaded).toBeGreaterThan(0);
-    expect(warmedCalls()).toBe(callsAfterFirst); // второй вызов — из кэша
+    expect(warmedCalls()).toBe(callsAfterFirst); // второй вызов - из кэша
     expect(callsAfterFirst).toBeGreaterThan(callsBefore);
     expect(isRoutePreloaded('trace-letter')).toBe(true);
   });
 
   it('isRoutePreloaded: in-flight прогрев НЕ считается готовым', () => {
-    // 'study' ещё не запускали в этом тест-файле — и не прогрет.
+    // 'study' ещё не запускали в этом тест-файле - и не прогрет.
     expect(isRoutePreloaded('study')).toBe(false);
   });
 
@@ -84,7 +84,7 @@ describe('mediaPreloader — блокирующие гейты маршруто�
     expect(bad.failed).toBe(1);
     expect(isRoutePreloaded('mosaic')).toBe(false);
 
-    await preloadRouteBlocking('mosaic'); // второй вход — снова качает (и успешно)
+    await preloadRouteBlocking('mosaic'); // второй вход - снова качает (и успешно)
     expect(isRoutePreloaded('mosaic')).toBe(true);
   });
 
@@ -110,7 +110,7 @@ describe('mediaPreloader — блокирующие гейты маршруто�
     expect(reportError).toHaveBeenCalledWith(
       expect.objectContaining({ code: 'media-preload-timeout' }),
     );
-    // Задача ещё висит — гейт снялся, но прогрев догорит и попадёт в кэш.
+    // Задача ещё висит - гейт снялся, но прогрев догорит и попадёт в кэш.
     expect(isRoutePreloaded('memory')).toBe(false);
     release();
     await new Promise((resolve) => setTimeout(resolve, 10)); // даём цепочке промисов дожить
@@ -133,7 +133,7 @@ describe('mediaPreloader — блокирующие гейты маршруто�
   });
 });
 
-describe('mediaPreloader — стартовый минимум (splash)', () => {
+describe('mediaPreloader - стартовый минимум (splash)', () => {
   beforeEach(() => {
     (warmVoiceAssets as jest.Mock).mockClear();
     (preloadMenuImages as jest.Mock).mockClear();
@@ -151,8 +151,8 @@ describe('mediaPreloader — стартовый минимум (splash)', () => 
     expect(first.loaded).toBeGreaterThanOrEqual(19 + 1 + 1);
     expect(progress.length).toBeGreaterThan(0);
     expect(progress[progress.length - 1]).toEqual([first.total, first.total]);
-    // Все единицы посчитаны — финальный done равен total (без «зависших»).
+    // Все единицы посчитаны - финальный done равен total (без «зависших»).
     expect(progress[progress.length - 1]?.[0]).toBe(first.total);
-    expect(prewarmFirstTrack).toHaveBeenCalledTimes(1); // повторный вызов — тот же промис
+    expect(prewarmFirstTrack).toHaveBeenCalledTimes(1); // повторный вызов - тот же промис
   });
 });

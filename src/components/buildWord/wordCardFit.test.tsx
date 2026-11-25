@@ -2,7 +2,7 @@
 import React from 'react';
 import TestRenderer from 'react-test-renderer';
 
-// Reanimated 4 в jest не заводится (нативный worklets-модуль) — ручной мок,
+// Reanimated 4 в jest не заводится (нативный worklets-модуль) - ручной мок,
 // тот же паттерн, что в wordWinBurst.test.tsx (проверяем разметку, не анимации).
 jest.mock('react-native-reanimated', () => {
   const React = jest.requireActual('react');
@@ -30,13 +30,13 @@ jest.mock('react-native-reanimated', () => {
   return { __esModule: true, ...Actual };
 });
 
-// expo-video в jest не заводится — ForLiveVideo рисует fallback (картинку/эмодзи)
+// expo-video в jest не заводится - ForLiveVideo рисует fallback (картинку/эмодзи)
 jest.mock('expo-video', () => ({
   useVideoPlayer: () => ({ play: () => {}, muted: true, loop: true }),
   VideoView: () => null,
 }));
 jest.mock('expo-asset', () => ({ Asset: { fromModule: () => ({}) } }));
-// AnimatedWord гоняет RN Animated-таймеры после teardown — в этом тесте он не нужен
+// AnimatedWord гоняет RN Animated-таймеры после teardown - в этом тесте он не нужен
 jest.mock('../study/AnimatedWord', () => ({ __esModule: true, default: () => null }));
 
 // jest.mock обязан стоять до импорта компонента (hoisting); import/first ругается намеренно

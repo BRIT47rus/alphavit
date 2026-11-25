@@ -3,7 +3,7 @@
 // components/buildSentence/layout.ts, где появились блоком D layout-v2:
 // экран «Собери слово» переиспользует их по образцу build-sentence, чтобы
 // вертикальная позиция группы не разъехалась между экранами. Чистые функции
-// без React. components/buildSentence/layout.ts реэкспортирует их — прежняя
+// без React. components/buildSentence/layout.ts реэкспортирует их - прежняя
 // импорт-поверхность build-sentence и его стража не менялась.
 import { SIZES } from './sharedStyles';
 
@@ -17,7 +17,7 @@ export type ScreenGroupRole =
 
 /**
  * Роль по геометрии окна: на вебе `r.isTablet` всегда false (deviceType
- * 'web'), «планшетность» определяет `tabletViewport` — паттерн match3/
+ * 'web'), «планшетность» определяет `tabletViewport` - паттерн match3/
  * missing-letter (`r.isTablet || (r.isWeb && min(w,h) > 600 && w < 1400)`).
  */
 export function getScreenRole(opts: {
@@ -36,9 +36,9 @@ export function getScreenRole(opts: {
 
 /**
  * Вертикальная позиция группы «карточка + слоты + кнопки»:
- *  - портрет телефона и планшета — прижата к шапке (flex-start + paddingTop);
- *  - десктоп и оба ландшафта — по центру вертикали (высота мала или воздуха
- *    много; прижимать к шапке ландшафт — открытый вопрос владельцу).
+ *  - портрет телефона и планшета - прижата к шапке (flex-start + paddingTop);
+ *  - десктоп и оба ландшафта - по центру вертикали (высота мала или воздуха
+ *    много; прижимать к шапке ландшафт - открытый вопрос владельцу).
  */
 export function getGroupLayout(role: ScreenGroupRole): {
   justifyContent: 'flex-start' | 'center';

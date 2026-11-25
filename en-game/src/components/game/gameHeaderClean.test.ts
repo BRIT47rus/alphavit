@@ -4,11 +4,11 @@ const path = jest.requireActual<{ join: (...parts: string[]) => string }>('path'
 declare const __dirname: string;
 
 /**
- * Волна «Найди букву» (game) A, 2026-11-16 — страж чистки шапки:
+ * Волна «Найди букву» (game) A, 2026-11-16 - страж чистки шапки:
  * в game.tsx нет ни одного счётчика (✅ сессия / огонёк серии / 🏅 рекорд)
  * и ни одного вхождения подсказки «Нажми на правильную букву».
  * Данные в AsyncStorage продолжают писаться: updateBestScore('gameStreak')
- * и addStars(1) за веху серии 10 — UI больше не показывает, ключи не тронуты.
+ * и addStars(1) за веху серии 10 - UI больше не показывает, ключи не тронуты.
  * Логика серии (streak, звезда за 10-ю подряд) сохранена.
  */
 describe('game: шапка без счётчиков и текстовой подсказки (страж)', () => {
@@ -24,7 +24,7 @@ describe('game: шапка без счётчиков и текстовой по�
     expect(src).not.toMatch(/Нажми на правильную букву/);
   });
 
-  it('иконка-вопрос ❓ удалена (v2, блок A — решение владельца)', () => {
+  it('иконка-вопрос ❓ удалена (v2, блок A - решение владельца)', () => {
     expect(src).not.toMatch(/❓/);
     expect(src).not.toMatch(/Нажми на букву, которая подходит/);
     expect(src).not.toMatch(/accessibilityRole="text"/);
@@ -33,11 +33,11 @@ describe('game: шапка без счётчиков и текстовой по�
   it('заголовок игры удалён из шапки (v2, блок A): нет titleZone/Text-заголовка', () => {
     expect(src).not.toMatch(/titleZone/);
     expect(src).not.toMatch(/styles\.title\b/);
-    // шапка: назад · центр-кнопка · музыка — без Text-заголовка
+    // шапка: назад · центр-кнопка · музыка - без Text-заголовка
     expect(src).not.toMatch(/fontSize: r\.s\(14\)/);
   });
 
-  it('«Повторить» — icon-only в центре шапки (v2, блок A)', () => {
+  it('«Повторить» - icon-only в центре шапки (v2, блок A)', () => {
     expect(src).toMatch(/topZoneCenter/);
     expect(src).toMatch(/headerRepeat/);
     expect(src).toMatch(/accessibilityLabel="Повторить задание"/);

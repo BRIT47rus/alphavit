@@ -16,7 +16,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock-фабрика не может использовать import
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
-// Аудиодвижок: любое имя — jest.fn, возвращающий true (звук «сыграл»).
+// Аудиодвижок: любое имя - jest.fn, возвращающий true (звук «сыграл»).
 jest.mock('./audioEngine', () =>
   new Proxy(
     {},
@@ -50,21 +50,21 @@ describe('phantomAudioGuard: checkVoiceGesture', () => {
     nowSpy.mockRestore();
   });
 
-  it('с жестом — тихо: ни console.error, ни reportError', () => {
+  it('с жестом - тихо: ни console.error, ни reportError', () => {
     mockedGesture.mockReturnValue(true);
     expect(checkVoiceGesture('letter', 'А')).toBe(true);
     expect(errSpy).not.toHaveBeenCalled();
     expect(mockedReport).not.toHaveBeenCalled();
   });
 
-  it('без жеста в DEV — console.error [PHANTOM_AUDIO] со стеком', () => {
+  it('без жеста в DEV - console.error [PHANTOM_AUDIO] со стеком', () => {
     mockedGesture.mockReturnValue(false);
     expect(checkVoiceGesture('word', 'слон')).toBe(false);
     expect(errSpy).toHaveBeenCalledWith('[PHANTOM_AUDIO]', 'word', 'слон', expect.any(String));
     expect(mockedReport).not.toHaveBeenCalled();
   });
 
-  it('без жеста в проде — reportError, без console.error', () => {
+  it('без жеста в проде - reportError, без console.error', () => {
     mockedGesture.mockReturnValue(false);
     g.__DEV__ = false;
     checkVoiceGesture('action', 'molodec');
@@ -105,7 +105,7 @@ describe('phantomAudioGuard: сигналы из прямых voice-функци
     errSpy.mockRestore();
   });
 
-  it('playLetterSound без жеста — страж срабатывает, звук всё равно вызывается', async () => {
+  it('playLetterSound без жеста - страж срабатывает, звук всё равно вызывается', async () => {
     mockedGesture.mockReturnValue(false);
     const { playLetterSound } = require('./sounds');
     const played = await playLetterSound('А');
@@ -113,14 +113,14 @@ describe('phantomAudioGuard: сигналы из прямых voice-функци
     expect(errSpy).toHaveBeenCalledWith('[PHANTOM_AUDIO]', 'letter', 'А', expect.any(String));
   });
 
-  it('playLetterSound с жестом — страж молчит', async () => {
+  it('playLetterSound с жестом - страж молчит', async () => {
     mockedGesture.mockReturnValue(true);
     const { playLetterSound } = require('./sounds');
     await playLetterSound('Б');
     expect(errSpy).not.toHaveBeenCalled();
   });
 
-  it('playWordSound / playActionSound без жеста — страж срабатывает', async () => {
+  it('playWordSound / playActionSound без жеста - страж срабатывает', async () => {
     mockedGesture.mockReturnValue(false);
     const sounds = require('./sounds');
     await sounds.playWordSound('кот');
@@ -130,7 +130,7 @@ describe('phantomAudioGuard: сигналы из прямых voice-функци
     expect(kinds).toEqual(expect.arrayContaining(['word', 'action']));
   });
 
-  it('Speech.speak без жеста — страж срабатывает (TTS)', () => {
+  it('Speech.speak без жеста - страж срабатывает (TTS)', () => {
     mockedGesture.mockReturnValue(false);
     jest.resetModules();
     jest.doMock('expo-speech', () => ({ speak: jest.fn(), stop: jest.fn() }));
@@ -141,7 +141,7 @@ describe('phantomAudioGuard: сигналы из прямых voice-функци
 });
 
 describe('phantomAudio: легитимные пути без проверки', () => {
-  it('музыка и лупы (playLoop) и прогрев (warm*) не импортируют страж — их нельзя «заглушить» ложным срабатыванием', () => {
+  it('музыка и лупы (playLoop) и прогрев (warm*) не импортируют страж - их нельзя «заглушить» ложным срабатыванием', () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- чтение исходника для структурной проверки
     const fs = require('fs') as { readFileSync(p: string, enc: 'utf8'): string };
     // eslint-disable-next-line @typescript-eslint/no-require-imports

@@ -13,7 +13,7 @@ export const WINK_VIDEO = require('../../assets/images/events/wink.mp4');
 // картинка-отгадка на обороте карточки (пути из data/alphabet.ts)
 export type Task = {
   word: string;
-  say: string; // «Нарисуй слона» — для голоса
+  say: string; // «Нарисуй слона» - для голоса
   emoji: string;
   image: number; // require(...)
 };
@@ -21,7 +21,7 @@ export type Task = {
 // 22 задания: животные и простые предметы.
 // Сложные для рисования слова убраны.
 // Волна 2026-11-13 (P2 аудита): +4 существующих webp из LETTER_VARIANTS
-// (Арбуз, Банан, Волк, Корова) — новых картинок не рисовали.
+// (Арбуз, Банан, Волк, Корова) - новых картинок не рисовали.
 export const TASKS: Task[] = [
   // Животные (16)
   { word: 'Слон', say: 'слона', emoji: '🐘', image: require('../../assets/images/words/c1.webp') },
@@ -41,7 +41,7 @@ export const TASKS: Task[] = [
   { word: 'Волк', say: 'волка', emoji: '🐺', image: require('../../assets/images/words/v2.webp') },
   { word: 'Корова', say: 'корову', emoji: '🐮', image: require('../../assets/images/words/k1.webp') },
 
-  // Простые предметы (6) — неодушевлённые: вин. падеж = им.
+  // Простые предметы (6) - неодушевлённые: вин. падеж = им.
   { word: 'Дом', say: 'дом', emoji: '🏠', image: require('../../assets/images/words/d1.webp') },
   { word: 'Цветок', say: 'цветок', emoji: '🌸', image: require('../../assets/images/words/ce1.webp') },
   { word: 'Гриб', say: 'гриб', emoji: '🍄', image: require('../../assets/images/words/g1.webp') },

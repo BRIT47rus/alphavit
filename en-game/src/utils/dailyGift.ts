@@ -6,7 +6,7 @@ const DAILY_GIFT_KEY = '@alphabet_en_daily_gift';
 export const DAILY_GIFT_VALUE = 3; // +3 ⭐ за подарок
 
 type GiftData = {
-  lastDate: string; // YYYY-MM-DD — когда последний раз получали
+  lastDate: string; // YYYY-MM-DD - когда последний раз получали
 };
 
 function todayStr(): string {
@@ -19,7 +19,7 @@ function todayStr(): string {
 
 /**
  * Проверяет, доступен ли ежедневный подарок.
- * Возвращает { available } — доступен ли сегодня.
+ * Возвращает { available } - доступен ли сегодня.
  */
 export async function getDailyGiftStatus(): Promise<{
   available: boolean;

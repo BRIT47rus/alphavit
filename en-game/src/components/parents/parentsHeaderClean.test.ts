@@ -4,22 +4,22 @@ const path = jest.requireActual<{ join: (...parts: string[]) => string }>('path'
 declare const __dirname: string;
 
 /**
- * Волна parents (ревью 2026-11-17 → фиксы 2026-11-17) — страж шапки и
+ * Волна parents (ревью 2026-11-17 → фиксы 2026-11-17) - страж шапки и
  * интерактивов родительского экрана настроек:
  *
- * 1. Шапка — общий паттерн 9 экранов: контейнерный прижим padTop 6/10 +
+ * 1. Шапка - общий паттерн 9 экранов: контейнерный прижим padTop 6/10 +
  *    padBottom 6 СНАРУЖИ общих кнопок (paddingVertical в вызовы
- *    BackButton/MusicButton не добавлять — прецедент game v2, memory,
+ *    BackButton/MusicButton не добавлять - прецедент game v2, memory,
  *    missing-letter, bubbles, zaitsev-cubes, build-sentence, spot-it,
- *    trace-letter, trophies), «Назад» — общий BackButton (не самодельная
+ *    trace-letter, trophies), «Назад» - общий BackButton (не самодельная
  *    текстовая стрелка).
  * 2. Контраст (ревью P2-4): подписи выбранного радио / значения ⭐ /
- *    «Сбросить…» / «Войти» / примера — тёмные пары токенов, не светлые
+ *    «Сбросить…» / «Войти» / примера - тёмные пары токенов, не светлые
  *    акценты на белом.
- * 3. A11y (ревью P2-2/P2-3/P2-5): радио-ряды, свитчи, чекбоксы — с ролями,
+ * 3. A11y (ревью P2-2/P2-3/P2-5): радио-ряды, свитчи, чекбоксы - с ролями,
  *    лейблами и состоянием checked.
  *
- * Файл — ВНЕ src/app/ (expo-router собирает test-файлы как веб-чанки —
+ * Файл - ВНЕ src/app/ (expo-router собирает test-файлы как веб-чанки -
  * грабли, на которые наступали 6+ раз).
  */
 describe('parents: шапка на общих компонентах + a11y/контраст (страж)', () => {
@@ -34,7 +34,7 @@ describe('parents: шапка на общих компонентах + a11y/ко
     expect(src).not.toMatch(/onPress=\{\(\) => router\.back\(\)\}/);
   });
 
-  it('в вызовах общих кнопок нет paddingVertical (прижим шапки — снаружи)', () => {
+  it('в вызовах общих кнопок нет paddingVertical (прижим шапки - снаружи)', () => {
     expect(src).not.toMatch(/<BackButton[^>]*paddingVertical/s);
     expect(src).not.toMatch(/<MusicButton[^>]*paddingVertical/s);
   });
@@ -51,7 +51,7 @@ describe('parents: шапка на общих компонентах + a11y/ко
     expect((src.match(/#[0-9a-fA-F]{3,8}\b/g) || []).length).toBe(0);
   });
 
-  it('радиусы карточек/кнопок — через SIZES, не литералы r.s(20)/r.s(16)/r.s(24)', () => {
+  it('радиусы карточек/кнопок - через SIZES, не литералы r.s(20)/r.s(16)/r.s(24)', () => {
     expect(src).not.toMatch(/borderRadius: r\.s\(2[04]\)/);
     expect(src).not.toMatch(/borderRadius: r\.s\(16\)/);
     expect(src).toMatch(/borderRadius: SIZES\.radiusLg/); // рамка примера
@@ -62,7 +62,7 @@ describe('parents: шапка на общих компонентах + a11y/ко
 
   it('контраст: тёмные пары токенов вместо светлых акцентов (ревью P2-4)', () => {
     // Подписи выбранных радио/чекбоксов: greenTextDark (не success 2.50:1)
-    // (APP_THEME.successBg — фон выбранной строки, не текст — остаётся)
+    // (APP_THEME.successBg - фон выбранной строки, не текст - остаётся)
     expect(src).not.toMatch(/APP_THEME\.success\b/);
     expect(src).toMatch(/APP_THEME\.greenTextDark/);
     // Значение ⭐: goldTextDark (не starDark 3.25:1 на белой карточке)

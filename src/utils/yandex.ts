@@ -3,7 +3,7 @@
  *
  * Требования платформы, которые закрывает этот файл (п. 1.19 «Методы SDK»):
  *   • SDK инициализируется по документации: скрипт `/sdk.js` подключается в
- *     `src/app/+html.tsx`, затем `YaGames.init()` — один раз на приложение.
+ *     `src/app/+html.tsx`, затем `YaGames.init()` - один раз на приложение.
  *   • `LoadingAPI.ready()` вызывается не «когда захотелось», а когда игра
  *     реально готова: см. `markGameReady()` (вызывает `_layout.tsx` после
  *     первого отрисованного экрана).
@@ -78,7 +78,7 @@ declare global {
   }
 }
 
-/** Абсолютный путь — для интеграции на своём домене (запасной вариант). */
+/** Абсолютный путь - для интеграции на своём домене (запасной вариант). */
 const SDK_FALLBACK_URL = 'https://yandex.ru/games/sdk/v2';
 /** После сбоя инициализации не пытаемся снова чаще, чем раз в 5 минут. */
 const SDK_RETRY_MS = 5 * 60_000;
@@ -89,7 +89,7 @@ let ysdk: YandexSDK | null = null;
 let initializing: Promise<YandexSDK | null> | null = null;
 /** Хочет ли UI видеть стики-баннер (решение запоминается до инициализации SDK). */
 let bannerWanted = false;
-/** Время последнего сбоя инициализации (0 — сбоев не было). */
+/** Время последнего сбоя инициализации (0 - сбоев не было). */
 let sdkFailedAt = 0;
 
 // ─── Готовность игры (Game Ready) ─────────────────────────
@@ -102,7 +102,7 @@ let gameReadySignaled = false;
  *
  * Вызывается из `_layout.tsx` после первого отрисованного экрана: по правилам
  * Яндекса `ready()` нельзя звать «по таймеру», только когда игра реально
- * готова и на экране нет загрузки. Если SDK ещё инициализируется — вызов
+ * готова и на экране нет загрузки. Если SDK ещё инициализируется - вызов
  * произойдёт сразу после `init()`, ровно один раз.
  */
 export function markGameReady(): void {
@@ -130,7 +130,7 @@ let gameplayActive = false;
 
 /**
  * Привести состояние GameplayAPI к текущей ситуации.
- * `start()` — только когда игрок реально в игре: экран геймплея, нет рекламы,
+ * `start()` - только когда игрок реально в игре: экран геймплея, нет рекламы,
  * вкладка в фокусе. Иначе `stop()`. Лишние вызовы не отправляем.
  */
 function syncGameplay(): void {
@@ -153,7 +153,7 @@ function syncGameplay(): void {
 
 /**
  * Игрок на экране с геймплеем (true) или в меню/альбоме/настройках (false).
- * Вызывать при каждой смене маршрута — из `_layout.tsx`.
+ * Вызывать при каждой смене маршрута - из `_layout.tsx`.
  */
 export function setGameplayScreen(active: boolean): void {
   if (onGameplayScreen === active) return;
@@ -166,7 +166,7 @@ function beginAd(): void {
   adShowing = true;
   pauseAudio('ad');
   // Требование площадки: под роликом тишина. Эффекты глушит pauseAudio, а TTS
-  // живёт в expo-speech отдельно — без явного stop голос дочитывает фразу
+  // живёт в expo-speech отдельно - без явного stop голос дочитывает фразу
   // поверх рекламы (событие game_api_pause приходит не всегда).
   void Speech.stop();
   // Фоновая музыка тоже молчит под роликом: suspend контекста её и так
@@ -233,7 +233,7 @@ function loadScript(src: string, timeoutMs = 8000): Promise<boolean> {
  *
  * Внутри платформы `/sdk.js` подключён синхронно в `+html.tsx`, поэтому
  * обычно ждать нечего. Если относительный путь не отдал SDK (локальный
- * сервер, свой домен, кэш), подтягиваем абсолютный адрес — по документации
+ * сервер, свой домен, кэш), подтягиваем абсолютный адрес - по документации
  * это второй равноправный способ подключения.
  */
 async function ensureSdkScript(): Promise<boolean> {
@@ -272,7 +272,7 @@ function subscribePlatformEvents(sdk: YandexSDK): void {
   try {
     sdk.on?.('game_api_pause', () => {
       platformPaused = true;
-      // Требование площадки: под оверлеем/рекламой — тишина. Голос TTS
+      // Требование площадки: под оверлеем/рекламой - тишина. Голос TTS
       // останавливаем отдельно, иначе ребёнок слышит его поверх ролика.
       pauseAudio('hidden');
       void Speech.stop();
@@ -295,12 +295,12 @@ function subscribePlatformEvents(sdk: YandexSDK): void {
 
 /**
  * Инициализация Yandex Games SDK. Один раз на приложение.
- * Безопасно вызывать несколько раз — вернёт тот же инстанс.
+ * Безопасно вызывать несколько раз - вернёт тот же инстанс.
  */
 export async function initYandexSDK(): Promise<YandexSDK | null> {
   if (typeof window === 'undefined') return null;
   if (ysdk) return ysdk;
-  // Недавно уже падало — не тратим секунды ребёнка на повторные попытки.
+  // Недавно уже падало - не тратим секунды ребёнка на повторные попытки.
   if (sdkFailedAt && Date.now() - sdkFailedAt < SDK_RETRY_MS) return null;
   if (initializing) return initializing;
 
@@ -313,7 +313,7 @@ export async function initYandexSDK(): Promise<YandexSDK | null> {
 
       if (!(await ensureSdkScript())) {
         sdkFailedAt = Date.now();
-        console.warn('[Yandex] SDK не загрузился — реклама и Game Ready недоступны');
+        console.warn('[Yandex] SDK не загрузился - реклама и Game Ready недоступны');
         return null;
       }
 
@@ -348,8 +348,8 @@ export type RewardedOutcome = 'rewarded' | 'closed' | 'unavailable';
 /**
  * Показать вознаграждаемую рекламу.
  *
- * `rewarded` — награда получена, `closed` — игрок закрыл ролик раньше,
- * `unavailable` — показа не было (нет SDK/филла, таймаут).
+ * `rewarded` - награда получена, `closed` - игрок закрыл ролик раньше,
+ * `unavailable` - показа не было (нет SDK/филла, таймаут).
  *
  * Раньше при недоступном SDK возвращалось `true` («бесплатная» награда), а
  * зависший колбэк оставлял ребёнка со спиннером навсегда. Таймаут закрывает
@@ -402,7 +402,7 @@ export async function showRewardedVideo(timeoutMs: number = AD_TIMEOUT_MS): Prom
 /**
  * Показать полноэкранную рекламу (interstitial).
  * Возвращает true, если реклама действительно была показана:
- * платформа может отказать (слишком частый вызов) — тогда `wasShown === false`.
+ * платформа может отказать (слишком частый вызов) - тогда `wasShown === false`.
  */
 export async function showInterstitialVideo(): Promise<boolean> {
   const sdk = ysdk || (await initYandexSDK());
@@ -461,7 +461,7 @@ export function hideBannerAdv(): void {
  *
  * Экран вызывает это при монтировании, часто раньше, чем `initYandexSDK()`
  * успевает создать `ysdk`. Раньше в такой ситуации вызов молча терялся и
- * баннер не появлялся никогда — теперь намерение хранится и применяется сразу
+ * баннер не появлялся никогда - теперь намерение хранится и применяется сразу
  * после инициализации (см. `initYandexSDK`).
  */
 export async function setBannerVisible(visible: boolean): Promise<void> {
@@ -471,7 +471,7 @@ export async function setBannerVisible(visible: boolean): Promise<void> {
   try {
     if (visible) {
       const result = await sdk.adv.showBannerAdv();
-      // Отказ платформы (нет филла, лимит) — не ошибка: просто пишем в лог.
+      // Отказ платформы (нет филла, лимит) - не ошибка: просто пишем в лог.
       if (!result?.stickyAdvIsShowing) {
         console.log('[Yandex] Баннер не показан:', result?.reason ?? 'без причины');
       }
@@ -509,7 +509,7 @@ export async function requestReview(): Promise<boolean> {
 }
 
 /**
- * Объект `Player` — один на приложение.
+ * Объект `Player` - один на приложение.
  *
  * `getPlayer()` платформа ограничивает 20 запросами за 5 минут, поэтому
  * инстанс кэшируем: без кэша каждая синхронизация прогресса тратила бы лимит.
@@ -533,7 +533,7 @@ export async function getYandexPlayer(): Promise<YandexPlayer | null> {
 
 /**
  * Сохранить данные игрока в облако Яндекса.
- * `flush: true` — отправить сразу, не ставя в очередь (лимит: 100 запросов / 5 мин).
+ * `flush: true` - отправить сразу, не ставя в очередь (лимит: 100 запросов / 5 мин).
  */
 export async function savePlayerData(
   data: Record<string, unknown>,
@@ -566,7 +566,7 @@ export async function loadPlayerData(keys?: string[]): Promise<Record<string, un
 /**
  * Запущено ли приложение на Яндекс Играх.
  *
- * Важно: SDK НЕ выставляет `window.ysdk` автоматически — проверять нужно наш
+ * Важно: SDK НЕ выставляет `window.ysdk` автоматически - проверять нужно наш
  * инстанс после `init()`, наличие `YaGames` или сам факт жизни в iframe.
  * Раньше здесь был только `window.ysdk`, из-за чего реклама на платформе
  * молча не показывалась, а SDK вообще не инициализировался.

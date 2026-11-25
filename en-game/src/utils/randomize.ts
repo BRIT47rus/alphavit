@@ -14,7 +14,7 @@ export function shuffle<T>(arr: readonly T[]): T[] {
 }
 
 // Равномерная случайная выборка count элементов из пула без повторов.
-// keyOf — дедупликация по ключу (например, 🏠 и 🏡 оба «Дом» — им вместе не место).
+// keyOf - дедупликация по ключу (например, 🏠 и 🏡 оба «Дом» - им вместе не место).
 export function pickRandomSet<T>(pool: readonly T[], count: number, keyOf?: (item: T) => string): T[] {
   const shuffled = shuffle(pool);
   if (!keyOf) return shuffled.slice(0, count);

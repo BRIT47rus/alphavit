@@ -9,13 +9,13 @@ type SheetProps = {
   title: string;
   onClose: () => void;
   children: React.ReactNode;
-  /** Информация под списком (например, звёзды) — без подложки и без нажатия */
+  /** Информация под списком (например, звёзды) - без подложки и без нажатия */
   footer?: React.ReactNode;
 };
 
 /**
  * Полноэкранное окно шапки меню (телефон в портрете): шестерня открывает список
- * кнопок шапки вместо их показа в строке. Отступы — от safe-area и от краёв вьюпорта.
+ * кнопок шапки вместо их показа в строке. Отступы - от safe-area и от краёв вьюпорта.
  */
 export default function HeaderSheet({ visible, title, onClose, children, footer }: SheetProps) {
   const insets = useSafeAreaInsets();
@@ -64,7 +64,7 @@ type RowProps = {
   disabled?: boolean;
 };
 
-/** Строка окна — вся белая полоса это кнопка: иконка, подпись, справа — подсказка/состояние. */
+/** Строка окна - вся белая полоса это кнопка: иконка, подпись, справа - подсказка/состояние. */
 export function SheetRow({ icon, label, right, onPress, disabled }: RowProps) {
   const content = (
     <>

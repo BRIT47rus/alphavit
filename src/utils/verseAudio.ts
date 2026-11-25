@@ -1,28 +1,28 @@
 // ─────────────────────────────────────────────────────────
 // Аудио СТИХОВ слов «Собери слово» (assets/audio/styhi_words/,
-// набор 2026-11-03, 89 записей — весь пул build-word).
+// набор 2026-11-03, 89 записей - весь пул build-word).
 //
-// Ключ — слово в нижнем регистре (как в WORD_AUDIO в letterAudio.ts),
-// файл — транслит slug'а слова (тот же, что в bukvi/words/):
+// Ключ - слово в нижнем регистре (как в WORD_AUDIO в letterAudio.ts),
+// файл - транслит slug'а слова (тот же, что в bukvi/words/):
 // один slug ведёт и к слову, и к его стиху. Транслит владельца
 // местами неочевиден (ejik, zayaz, ybka, nojnizi, gorrila, eskomo,
-// utenok, cyplenok, shetka, morkov) — сверять с bukvi/words/,
+// utenok, cyplenok, shetka, morkov) - сверять с bukvi/words/,
 // а не «по правилам».
 //
-// Не путать: assets/audio/styhi/ — стихи на БУКВЫ Алфавита
-// (rhymeAudio.ts, study); эта папка — на СЛОВА build-word
+// Не путать: assets/audio/styhi/ - стихи на БУКВЫ Алфавита
+// (rhymeAudio.ts, study); эта папка - на СЛОВА build-word
 // (кнопка «🎵 Стих» на карточке победы).
 //
 // Формат: mp3 44.1 кГц моно, двустишия 3.68–5.76 с (ffprobe
 // 2026-11-03, округление вверх до 50 мс). Играют через
 // playVerseAsset (свой канал: стих не обрывает букву/слово/фразу)
-// на громкости 1, rate 1 — в SOUND_PARAMS НЕ вносятся, это
+// на громкости 1, rate 1 - в SOUND_PARAMS НЕ вносятся, это
 // записи «голоса».
 //
-// Перечень и рекомендации — AUDIO_stihi_build-words.md (корень).
+// Перечень и рекомендации - AUDIO_stihi_build-words.md (корень).
 // ─────────────────────────────────────────────────────────
 
-/** Записи стихов: ключ = слово в нижнем регистре, файл — assets/audio/styhi_words/. */
+/** Записи стихов: ключ = слово в нижнем регистре, файл - assets/audio/styhi_words/. */
 export const VERSE_AUDIO: Record<string, number> = {
   'ананас': require('../../assets/audio/styhi_words/ananas.mp3'),
   'арбуз': require('../../assets/audio/styhi_words/arbuz.mp3'),
@@ -210,7 +210,7 @@ export const VERSE_DURATIONS_MS: Record<string, number> = {
   'ящерица': 4400, // yasherica.mp3 4.40
 };
 
-/** Есть ли запись стиха (регистр не важен: 'арбуз' и 'АРБУЗ' — одно и то же). */
+/** Есть ли запись стиха (регистр не важен: 'арбуз' и 'АРБУЗ' - одно и то же). */
 export function hasVerseAudio(word: string): boolean {
   return word.toLowerCase() in VERSE_AUDIO;
 }
@@ -221,7 +221,7 @@ export function getVerseAudio(word: string): number | undefined {
 }
 
 /**
- * Длительность записи стиха в мс — для цепочек «стих → следующий звук».
+ * Длительность записи стиха в мс - для цепочек «стих → следующий звук».
  * Нет записи (TTS или тишина) → 8000 мс, оценка двустишия.
  */
 export function getVerseDuration(word: string): number {

@@ -1,11 +1,11 @@
 // Фон-«дискотека» на победе «Собери слово» (волна v2, блок C): цветные
 // градиентные пятна всплывают на заднем плане, пока летит WordWinBurst.
-// Слой рендерится ДО карточки в дереве (paint ниже) и pointerEvents="none" —
+// Слой рендерится ДО карточки в дереве (paint ниже) и pointerEvents="none" -
 // карточка и слово остаются читаемыми и кликабельными.
 //
 // Тайминг согласован с WordWinBurst: полёт эмодзи 1200 мс + стаггер ≈ 1650 мс,
-// дискотека — fade-in 200 → вращение 1200 → fade-out 400 (итого 1600 < 1650,
-// unmount не режет затухание). ReduceMotion — статичный градиентный слой,
+// дискотека - fade-in 200 → вращение 1200 → fade-out 400 (итого 1600 < 1650,
+// unmount не режет затухание). ReduceMotion - статичный градиентный слой,
 // fade 400 мс, без вращения.
 import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -22,7 +22,7 @@ import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
 import { hexToRgba } from '../../utils/studyColors';
 
-/** Цвета пятен — только токены темы (§Q4): 5-й в теме есть, дублировать не надо. */
+/** Цвета пятен - только токены темы (§Q4): 5-й в теме есть, дублировать не надо. */
 const DISCO_COLORS = [
   APP_THEME.accentBlue,
   APP_THEME.accentPurple,
@@ -32,7 +32,7 @@ const DISCO_COLORS = [
 ];
 /** Пиковая плотность пятна (слой пульсирует 0→1→0 поверх этих альф) */
 const BLOB_ALPHA = 0.25;
-/** Радиус орбиты и размер пятна — доли меньшей стороны экрана */
+/** Радиус орбиты и размер пятна - доли меньшей стороны экрана */
 const ORBIT_FACTOR = 0.28;
 const BLOB_FACTOR = 0.55;
 const SPIN_MS = 1200;
@@ -83,7 +83,7 @@ export default function WordWinDisco({
   reduceMotion: boolean;
   onDone?: () => void;
 }) {
-  // Хуки — до условного возврата (rules-of-hooks); reduceMotion ниже меняет
+  // Хуки - до условного возврата (rules-of-hooks); reduceMotion ниже меняет
   // только разметку, не порядок хуков
   const layerOpacity = useSharedValue(0);
   const spin = useSharedValue(0);
@@ -158,7 +158,7 @@ export default function WordWinDisco({
 
 const styles = StyleSheet.create({
   center: {
-    // Вращающийся контейнер-точка в центре экрана; пятна — absolute вокруг неё
+    // Вращающийся контейнер-точка в центре экрана; пятна - absolute вокруг неё
     position: 'absolute',
     left: '50%',
     top: '50%',

@@ -6,14 +6,14 @@
  * `weather-drop-1.webp` … `weather-drop-2.webp`).
  *
  * Правила применения по каждой группе хранятся рядом с пулом:
- * — Погодные частицы: `pickVariant(pool)` — на каждую каплю/снежинку свой
+ * - Погодные частицы: `pickVariant(pool)` - на каждую каплю/снежинку свой
  *   вариант, поле выглядит живым.
- * — Праздничные картинки: `pickVariant(pool)` в useState-инициализаторе —
+ * - Праздничные картинки: `pickVariant(pool)` в useState-инициализаторе -
  *   каждый показ модалки победы берёт новый вариант.
- * — Пустые стейты: `pickVariant(pool)` в useState-инициализаторе — при каждом
+ * - Пустые стейты: `pickVariant(pool)` в useState-инициализаторе - при каждом
  *   заходе на экран новый вариант.
- * — UI-иконки шапки: `pickPrimary(pool)` (первый) — кнопка не «прыгает».
- * — Фоновый декор: `pickVariant(pool)` в useState-инициализаторе —
+ * - UI-иконки шапки: `pickPrimary(pool)` (первый) - кнопка не «прыгает».
+ * - Фоновый декор: `pickVariant(pool)` в useState-инициализаторе -
  *   при монтировании экрана.
  */
 export function pickVariant(pool: number | number[]): number {
@@ -23,7 +23,7 @@ export function pickVariant(pool: number | number[]): number {
   return pool;
 }
 
-/** Первый вариант — для стабильных UI-иконок (кнопка не должна «прыгать»). */
+/** Первый вариант - для стабильных UI-иконок (кнопка не должна «прыгать»). */
 export function pickPrimary(pool: number | number[]): number {
   return Array.isArray(pool) ? pool[0] : pool;
 }

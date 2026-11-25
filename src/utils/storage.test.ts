@@ -21,7 +21,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
-// `scheduleCloudSync` ставит таймеры — в тестах они не должны тикать.
+// `scheduleCloudSync` ставит таймеры - в тестах они не должны тикать.
 jest.useFakeTimers();
 
 beforeEach(async () => {
@@ -99,7 +99,7 @@ describe('сброс всего прогресса', () => {
     await AsyncStorage.setItem('@alphabet_snake_level', '4');
     await AsyncStorage.setItem('@alphabet_mosaic_level', '3');
     await AsyncStorage.setItem('@alphabet_game_unlocks', '{"memory":123}');
-    // Предпочтения — должны пережить сброс
+    // Предпочтения - должны пережить сброс
     await AsyncStorage.setItem('@alphabet_settings', '{"soundEnabled":false}');
     await AsyncStorage.setItem('@alphabet_snake_parent', '{"speed":"fast"}');
 

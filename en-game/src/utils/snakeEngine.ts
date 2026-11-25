@@ -2,7 +2,7 @@ import { wordsForCategory, type SnakeCategory } from '../data/snakeCategories';
 import type { GameWord } from '../data/snakeWords';
 
 /**
- * Чистые типы и функции змейки «Собери слово» — вынесены из экрана
+ * Чистые типы и функции змейки «Собери слово» - вынесены из экрана
  * `src/app/snake.tsx` (4.1/этап 5): координаты, углы, спавн клеток и стен,
  * пул слов раунда. Без состояния, таймингов раунда и звука.
  */
@@ -15,7 +15,7 @@ import type { GameWord } from '../data/snakeWords';
 export type Point = { x: number; y: number };
 
 /**
- * Волна v3 (блок 0): матрица стала прямоугольной (cols × rows) — поле
+ * Волна v3 (блок 0): матрица стала прямоугольной (cols × rows) - поле
  * заполняет контейнер целиком, клетки остаются квадратными.
  * `gridMax: number` в функциях ниже заменён на `GridSize`.
  */
@@ -34,14 +34,14 @@ export function normalizeAngle(a: number): number {
 
 /**
  * Правка B: вектор «голова → точка касания» в УГОЛ (радианы, 0 = вправо,
- * вниз = +PI/2). Без секторов — полный 360°. null — касание у самой головы.
+ * вниз = +PI/2). Без секторов - полный 360°. null - касание у самой головы.
  */
 export function vectorToAngle(dx: number, dy: number, minDist: number): number | null {
   if (Math.hypot(dx, dy) < minDist) return null;
   return Math.atan2(dy, dx);
 }
 
-/** Центр клетки в пикселях (объекты живут на сетке, змейка — в пикселях) */
+/** Центр клетки в пикселях (объекты живут на сетке, змейка - в пикселях) */
 export function cellCenter(c: Point, cell: number): PixelPoint {
   return { x: c.x * cell + cell / 2, y: c.y * cell + cell / 2 };
 }
@@ -78,10 +78,10 @@ export type Trail = { id: number; pos: PixelPoint; color: string };
 export type ObstacleType = 'water' | 'stone' | 'mud' | 'sticky';
 export type Obstacle = { id: number; x: number; y: number; type: ObstacleType; moving: boolean };
 
-/** Этап 2 (2.6): вид награды событийного кубика — ТРИ вида: ⭐ / ⚡ / 🎈 */
+/** Этап 2 (2.6): вид награды событийного кубика - ТРИ вида: ⭐ / ⚡ / 🎈 */
 export type EventCubeKind = 'stars' | 'speed' | 'grow';
 
-/** Этап 3: событийный кубик 🎁 — ребёнок тапает N раз за время жизни → награда */
+/** Этап 3: событийный кубик 🎁 - ребёнок тапает N раз за время жизни → награда */
 export type EventCube = {
   id: number;
   x: number; // клетка на холсте
@@ -91,7 +91,7 @@ export type EventCube = {
   kind: EventCubeKind;
 };
 
-/** Этап 3: стены — фигуры из 2–5 клеток; голова в клетку стены не проходит,
+/** Этап 3: стены - фигуры из 2–5 клеток; голова в клетку стены не проходит,
  *  а отражается по нормали стены (3.4; без смерти, как у всего поля) */
 export type WallShape = 'line' | 'l-shape' | 'square' | 'zigzag';
 
@@ -101,7 +101,7 @@ export type Wall = {
 };
 
 /**
- * Направление движения (правка B): УГЛАМИ —
+ * Направление движения (правка B): УГЛАМИ -
  * `angleRef`/`headAngleShared` (радианы, 0 = вправо). Никаких
  * дискретных направлений: полный 360°.
  */
@@ -111,17 +111,17 @@ export type GameState = 'playing' | 'won' | 'transitioning' | 'cat-caught';
 // ─────────────────────────────────────────────────────────
 // СЛОВА
 // ─────────────────────────────────────────────────────────
-// ⚠️ Список слов вынесен в data/snakeWords.ts (4.1) — его использует также
+// ⚠️ Список слов вынесен в data/snakeWords.ts (4.1) - его использует также
 // экран «Альбом слов». Пути картинок сверены с LETTER_VARIANTS в alphabet.ts.
 
 // ─────────────────────────────────────────────────────────
 // УРОВНИ СЛОВ И СКИНЫ (3.1, 3.2)
-// ⚠️ WORDS не расширяется — уровни только фильтруют по длине.
+// ⚠️ WORDS не расширяется - уровни только фильтруют по длине.
 // ─────────────────────────────────────────────────────────
 
 export type WordLevel = 1 | 2 | 3;
 
-// 4.3: ключи уровня/скина — в utils/snakeStorage.ts (их пишет и родительская зона)
+// 4.3: ключи уровня/скина - в utils/snakeStorage.ts (их пишет и родительская зона)
 export type Skin = 'classic' | 'rainbow' | 'fire' | 'ice';
 
 /** Слово будущего раунда: фильтр по уровню и категории, без повтора предыдущего (3.1/4.2) */
@@ -132,7 +132,7 @@ export function pickRandomWord(
 ): GameWord {
   const base = wordsForCategory(category);
   const byLen = base.filter((w) => w.word.length <= maxLen);
-  // В узкой категории слов нужной длины может не быть (еда — 4+ букв):
+  // В узкой категории слов нужной длины может не быть (еда - 4+ букв):
   // тогда уровень уступает категории, иначе ребёнок не увидит «свои» слова.
   const source = byLen.length > 0 ? byLen : base;
   let pool = source.filter((w) => w.word !== exclude?.word);
@@ -141,9 +141,9 @@ export function pickRandomWord(
 }
 
 /**
- * Случайная свободная клетка (не входящая в `taken`), 100 попыток — с запасом.
+ * Случайная свободная клетка (не входящая в `taken`), 100 попыток - с запасом.
  * Используется для целевой буквы, лужиц (1.1) и кота (1.5).
- * `grid` — границы координат: x ∈ [0, cols), y ∈ [0, rows).
+ * `grid` - границы координат: x ∈ [0, cols), y ∈ [0, rows).
  */
 export function randomFreeCell(taken: Point[], grid: GridSize): Point {
   let pos: Point = { x: 0, y: 0 };
@@ -161,9 +161,9 @@ export function randomFreeCell(taken: Point[], grid: GridSize): Point {
 }
 
 /**
- * Этап 3: свободная клетка В РАДИУСЕ `radius` (чебышев) от `head` — магнитный
- * след. Смещения заворачиваются через край (wrap), как и ход змейки —
- * по каждой оси со своей границей; 100 попыток, иначе — обычная случайная клетка.
+ * Этап 3: свободная клетка В РАДИУСЕ `radius` (чебышев) от `head` - магнитный
+ * след. Смещения заворачиваются через край (wrap), как и ход змейки -
+ * по каждой оси со своей границей; 100 попыток, иначе - обычная случайная клетка.
  */
 export function randomFreeCellNear(
   head: Point,
@@ -241,17 +241,17 @@ export function createWall(grid: GridSize, taken: Point[]): Wall | null {
     });
   }
 
-  if (cells.length < 2) return null; // не получилась фигура — стены нет
+  if (cells.length < 2) return null; // не получилась фигура - стены нет
   return { id: Date.now(), cells };
 }
 
 /** Похвала при победе (3.4): случайная фраза без повтора подряд */
 export type Praise = { key: string };
 /**
- * 3.6: 12 фраз похвалы — ребёнок слышит разную реакцию, а не одну и ту же
- * (случайно, без повтора подряд). 2026-11-03: голос только mp3 — фраза
+ * 3.6: 12 фраз похвалы - ребёнок слышит разную реакцию, а не одну и ту же
+ * (случайно, без повтора подряд). 2026-11-03: голос только mp3 - фраза
  * играется файлом из actions/ по ключу (playActionSound); поля text/pitch
- * (TTS-эпоха) удалены — см. P3-8 аудита docs/snake-audit-2026-11-03.md.
+ * (TTS-эпоха) удалены - см. P3-8 аудита docs/snake-audit-2026-11-03.md.
  */
 export const PRAISE_PHRASES: Praise[] = [
   { key: 'molodec' },
@@ -268,7 +268,7 @@ export const PRAISE_PHRASES: Praise[] = [
   { key: 'class' },
 ];
 
-/** Случайная похвала, не совпадающая с предыдущей (prev — её индекс) */
+/** Случайная похвала, не совпадающая с предыдущей (prev - её индекс) */
 export function nextPraise(prev: number): { praise: Praise; index: number } {
   let idx = Math.floor(Math.random() * PRAISE_PHRASES.length);
   if (idx === prev) idx = (idx + 1) % PRAISE_PHRASES.length;

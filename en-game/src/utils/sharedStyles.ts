@@ -3,9 +3,9 @@ import { APP_THEME } from './theme';
 import { useResponsive } from './responsive';
 
 // ─── ОБЩИЕ РАЗМЕРЫ И ОТСТУПЫ ─────────────────────────────
-// Тени — в новом формате boxShadow (RN New Architecture + RN-web 0.21):
+// Тени - в новом формате boxShadow (RN New Architecture + RN-web 0.21):
 // старые shadow*/elevation-пропсы устарели и дают предупреждения на web.
-// Цвета теней — токены из APP_THEME (правило дизайн-системы).
+// Цвета теней - токены из APP_THEME (правило дизайн-системы).
 export const SIZES = {
   // Скругления
   radiusSm: 12,
@@ -37,8 +37,8 @@ export const SIZES = {
 } as const;
 
 /**
- * Тень текста: на web — шорткат textShadow (react-native-web 0.21 принимает
- * CSS-строку напрямую), на нативе — раздельные textShadow*-пропсы (шортката
+ * Тень текста: на web - шорткат textShadow (react-native-web 0.21 принимает
+ * CSS-строку напрямую), на нативе - раздельные textShadow*-пропсы (шортката
  * в RN-типах нет, поэтому web-ветка с явным кастом).
  * Использование: ...textShadowStyle(0, 1, 2, APP_THEME.inkShadow)
  */

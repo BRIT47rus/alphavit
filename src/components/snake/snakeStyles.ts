@@ -10,9 +10,9 @@ export const SNAKE_STYLES = StyleSheet.create({
   safeArea: { ...SCREEN_STYLES.safeArea },
   topBar: { ...SCREEN_STYLES.topBar },
 
-  // 2.2: «Живот» — иконка слова + собранные буквы + счётчик N/M.
+  // 2.2: «Живот» - иконка слова + собранные буквы + счётчик N/M.
   // Волна 2026-11-18: сам сжимается (flexShrink 1 + minWidth 0), слово внутри
-  // подхватывает сжатие и обрезается ellipsis — без наезда на соседние зоны.
+  // подхватывает сжатие и обрезается ellipsis - без наезда на соседние зоны.
   belly: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -20,7 +20,7 @@ export const SNAKE_STYLES = StyleSheet.create({
     minWidth: 0,
   },
 
-  // Шапка: одна строка — назад | «живот» | кнопки раунда + музыка
+  // Шапка: одна строка - назад | «живот» | кнопки раунда + музыка
   // (волна v2: счётчики убраны, кнопки переехали из нижнего ряда вправо)
   headerTopBar: {
     ...SCREEN_STYLES.topBar,
@@ -28,9 +28,9 @@ export const SNAKE_STYLES = StyleSheet.create({
     alignItems: 'center',
     gap: SIZES.paddingSm,
   },
-  // Волна 2026-11-18: боковые зоны — по контенту (flexShrink 0), центр —
+  // Волна 2026-11-18: боковые зоны - по контенту (flexShrink 0), центр -
   // остаток (flex 1 + minWidth 0). `flex: 0` запрещён: на вебе это CSS
-  // `flex: 0 1 0%` — зона схлопывается в нулевую ширину (наезд шапки).
+  // `flex: 0 1 0%` - зона схлопывается в нулевую ширину (наезд шапки).
   headerZone: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -75,7 +75,7 @@ export const SNAKE_STYLES = StyleSheet.create({
     fontSize: 20,
   },
 
-  // Волна v2 (D): ряд [панель событий | холст | панель управления] — панели
+  // Волна v2 (D): ряд [панель событий | холст | панель управления] - панели
   // стали flex-зонами (раньше были absolute поверх/вокруг поля)
   boardArea: {
     flex: 1,
@@ -83,7 +83,7 @@ export const SNAKE_STYLES = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // Портрет: нижняя полоса под полем — панель событий слева, джойстик справа
+  // Портрет: нижняя полоса под полем - панель событий слева, джойстик справа
   controlStrip: {
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -104,7 +104,7 @@ export const SNAKE_STYLES = StyleSheet.create({
     alignItems: 'center',
   },
 
-  // Левая панель событий — фиксированные размеры, placeholder при пустоте
+  // Левая панель событий - фиксированные размеры, placeholder при пустоте
   eventPanel: {
     justifyContent: 'center',
     alignItems: 'center',
@@ -125,7 +125,7 @@ export const SNAKE_STYLES = StyleSheet.create({
     textAlign: 'center',
   },
 
-  // Правка C + 2.5: кубик-молния (размер из рендера; фон — у внутреннего
+  // Правка C + 2.5: кубик-молния (размер из рендера; фон - у внутреннего
   // ромба, обёртка прозрачна)
   lightningCube: {
     borderRadius: 16,

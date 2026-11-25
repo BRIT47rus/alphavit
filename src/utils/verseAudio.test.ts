@@ -2,17 +2,17 @@ import { VERSE_AUDIO, VERSE_DURATIONS_MS, getVerseDuration, hasVerseAudio } from
 
 /**
  * Карты стихов слов «Собери слово»: 89 ключей набора 2026-11-03
- * (все слова пулов BUILD_WORDS_MAIN + BUILD_WORDS_EASY; перечень —
+ * (все слова пулов BUILD_WORDS_MAIN + BUILD_WORDS_EASY; перечень -
  * AUDIO_stihi_build-words.md). Инварианты: длительности покрывают ровно
- * те же ключи; slug файлов совпадает с bukvi/words/ (слово и стих — один slug).
+ * те же ключи; slug файлов совпадает с bukvi/words/ (слово и стих - один slug).
  */
-describe('verseAudio — карты', () => {
-  it('VERSE_DURATIONS_MS — те же ключи, что и VERSE_AUDIO (89)', () => {
+describe('verseAudio - карты', () => {
+  it('VERSE_DURATIONS_MS - те же ключи, что и VERSE_AUDIO (89)', () => {
     expect(Object.keys(VERSE_DURATIONS_MS).sort()).toEqual(Object.keys(VERSE_AUDIO).sort());
     expect(Object.keys(VERSE_AUDIO)).toHaveLength(89);
   });
 
-  it('тексты стихового пула build-word — все 89 слов на месте', () => {
+  it('тексты стихового пула build-word - все 89 слов на месте', () => {
     for (const w of [
       'арбуз', 'рыба', 'луна', 'кошка', 'роза', 'вишня', 'ёжик', 'зебра', 'лиса',
       'ложка', 'чашка', 'зима', 'груша', 'банан', 'морковь', 'цветок', 'поезд',
@@ -39,7 +39,7 @@ describe('verseAudio — карты', () => {
     }
   });
 
-  it('регистр не важен, нет ключа — fallback 8000 мс', () => {
+  it('регистр не важен, нет ключа - fallback 8000 мс', () => {
     expect(hasVerseAudio('АРБУЗ')).toBe(true);
     expect(hasVerseAudio('УТЁНОК')).toBe(true);
     expect(getVerseDuration('такого-слова-нет')).toBe(8000);

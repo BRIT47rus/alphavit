@@ -7,8 +7,8 @@ import { APP_THEME } from '../../utils/theme';
 // Общий чип счётчика шапки «эмодзи + число» (Волна 0, 2026-11-18):
 // объединены копии components/mosaic/ScoreChip.tsx (с suffix «N/M») и
 // components/buildSentence/ScoreChip.tsx (innerRef; её потребитель был удалён
-// волной шапки 2026-11-16 — файл был сиротой). Поведение обоих сохранено:
-// prop suffix опционален, innerRef опционален; accessible+role="text" —
+// волной шапки 2026-11-16 - файл был сиротой). Поведение обоих сохранено:
+// prop suffix опционален, innerRef опционален; accessible+role="text" -
 // унификация a11y (buildSentence-версия так и работала).
 type ScoreChipProps = {
   emoji: string;

@@ -5,18 +5,18 @@
  *   - assets/videos/posters/<slug>.webp (33 буквенных)
  *   - assets/images/events/posters/<slug>.webp (5 событийных)
  *
- * Зачем: expo-video ~57.0.5 не поддерживает постер — VideoView до readyToPlay
+ * Зачем: expo-video ~57.0.5 не поддерживает постер - VideoView до readyToPlay
  * рисует чёрный прямоугольник. Компонент VideoWithPoster кладёт постер
  * поверх видео и снимает его по statusChange → readyToPlay; при ошибке
  * загрузки видео постер остаётся (без чёрного экрана).
  *
- * Slug'и и порядок — ровно как VIDEO_MAP (src/data/alphabet.ts) и require()
- * событийных видео в экранах. Регенерация карты — руками + скриптом.
+ * Slug'и и порядок - ровно как VIDEO_MAP (src/data/alphabet.ts) и require()
+ * событийных видео в экранах. Регенерация карты - руками + скриптом.
  */
 
 // ─── Буквенные видео (slug = имя mp4 в assets/videos/) ───────────────
 export const VIDEO_POSTERS: Record<string, number> = {
-  // буквы (33) — slug'и из VIDEO_MAP
+  // буквы (33) - slug'и из VIDEO_MAP
   a: require('../../assets/videos/posters/a.webp'),
   b: require('../../assets/videos/posters/b.webp'),
   v: require('../../assets/videos/posters/v.webp'),
@@ -51,8 +51,8 @@ export const VIDEO_POSTERS: Record<string, number> = {
   yooo: require('../../assets/videos/posters/yooo.webp'),
   ya: require('../../assets/videos/posters/ya.webp'),
 
-  // события — те же require(), что в экранах (hello-video — welcome study,
-  // magik — match3, success/sad — реакции game/missing-letter, wink — trace-letter)
+  // события - те же require(), что в экранах (hello-video - welcome study,
+  // magik - match3, success/sad - реакции game/missing-letter, wink - trace-letter)
   'hello-video': require('../../assets/images/events/posters/hello-video.webp'),
   magik: require('../../assets/images/events/posters/magik.webp'),
   success: require('../../assets/images/events/posters/success.webp'),
@@ -60,7 +60,7 @@ export const VIDEO_POSTERS: Record<string, number> = {
   wink: require('../../assets/images/events/posters/wink.webp'),
 };
 
-/** Буква (ключ VIDEO_MAP) → slug файла в assets/videos/ — зеркало VIDEO_MAP. */
+/** Буква (ключ VIDEO_MAP) → slug файла в assets/videos/ - зеркало VIDEO_MAP. */
 const LETTER_KEY_TO_VIDEO_SLUG: Record<string, string> = {
   А: 'a', Б: 'b', В: 'v', Г: 'g', Д: 'd', Е: 'e', Ё: 'yo', Ж: 'je',
   З: 'z', И: 'i', Й: 'yi', К: 'k', Л: 'l', М: 'm', Н: 'n', О: 'o',
@@ -69,15 +69,15 @@ const LETTER_KEY_TO_VIDEO_SLUG: Record<string, string> = {
   Э: 'yeu', Ю: 'yooo', Я: 'ya',
 };
 
-/** Постер буквенного видео по букве (или undefined — карты нет). */
+/** Постер буквенного видео по букве (или undefined - карты нет). */
 export function posterForLetter(letter: string): number | undefined {
   return VIDEO_POSTERS[LETTER_KEY_TO_VIDEO_SLUG[letter]];
 }
 
 // ─── Событийные: удобные алиасы для экранов ──────────────────────────
 export const EVENT_POSTERS = {
-  welcome: VIDEO_POSTERS['hello-video'], // study — приветственное
-  magik: VIDEO_POSTERS.magik, // match3 — приветственное
+  welcome: VIDEO_POSTERS['hello-video'], // study - приветственное
+  magik: VIDEO_POSTERS.magik, // match3 - приветственное
   success: VIDEO_POSTERS.success, // реакции в game и missing-letter
   sad: VIDEO_POSTERS.sad,
   wink: VIDEO_POSTERS.wink, // trace-letter

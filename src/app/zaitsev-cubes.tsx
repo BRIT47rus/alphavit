@@ -1,35 +1,35 @@
 /**
- * «Кубики Зайцева» — сборка слова из слоговых кубиков.
+ * «Кубики Зайцева» - сборка слова из слоговых кубиков.
  *
  * Методика (упрощённая для мобильного):
- * — Карточка сверху показывает ЦЕЛОЕ слово (не по слогам!) — ребёнок читает.
- * — Кубики: 1 слог = 1 кубик, цвет по типу склада (см. CUBE_COLORS в theme.ts):
- *   · золотой — гласный склад (А, О, У, Я, ...);
- *   · синий — твёрдый склад (МА, ПА, НО, ...);
- *   · зелёный — мягкий склад (МЯ, ЧА, ЩУ, ...).
- * — Кубиков больше, чем слотов (дистракторы по уровню: 4/6/8 — в лотке 6–11
- *   кубиков, среди них минимум 2 контрастных по цвету склада; на онбординге —
+ * - Карточка сверху показывает ЦЕЛОЕ слово (не по слогам!) - ребёнок читает.
+ * - Кубики: 1 слог = 1 кубик, цвет по типу склада (см. CUBE_COLORS в theme.ts):
+ *   · золотой - гласный склад (А, О, У, Я, ...);
+ *   · синий - твёрдый склад (МА, ПА, НО, ...);
+ *   · зелёный - мягкий склад (МЯ, ЧА, ЩУ, ...).
+ * - Кубиков больше, чем слотов (дистракторы по уровню: 4/6/8 - в лотке 6–11
+ *   кубиков, среди них минимум 2 контрастных по цвету склада; на онбординге -
  *   1 контрастный, чтобы выбор не был тривиальным «два одинаковых»).
- * — Drag (Gesture.Pan) — основной, tap — fallback для малышей.
- * — Без проигрыша: неверный слот — возврат домой, click (не wrong).
- * — Победа — Modal с «🎵 Стих» / «Далее», без авто-перехода.
+ * - Drag (Gesture.Pan) - основной, tap - fallback для малышей.
+ * - Без проигрыша: неверный слот - возврат домой, click (не wrong).
+ * - Победа - Modal с «🎵 Стих» / «Далее», без авто-перехода.
  *
  * Архитектура (по mosaic/build-word):
- * — Общий набор shared values экрана (dragTX/TY/Scale + dragLock): одновременно
- *   только один drag/полёт; JS-зеркало dragLockJsRef — кросс-тредовые чтения
+ * - Общий набор shared values экрана (dragTX/TY/Scale + dragLock): одновременно
+ *   только один drag/полёт; JS-зеркало dragLockJsRef - кросс-тредовые чтения
  *   shared values не надёжны.
- * — «Летящий» кубик — один, в оверлее корня: left/top от measureInWindow кубика
- *   минус позиция корня, движение — translateX/Y (не left/top!), scale — на
+ * - «Летящий» кубик - один, в оверлее корня: left/top от measureInWindow кубика
+ *   минус позиция корня, движение - translateX/Y (не left/top!), scale - на
  *   боксе кубика (иначе масштабировался бы вокруг центра экрана).
- * — Состояние для обработчиков — через ref (roundRef, celebratingRef,
+ * - Состояние для обработчиков - через ref (roundRef, celebratingRef,
  *   flyingRef, wrongStreakRef, recentRef, onboardingRef): колбэки стабильные.
- * — Таймеры — schedule/clearAll из useTimers (чистятся при уходе и раздаче).
- * — Порог попадания slotSize * 0.8; сравнение складов — по тексту слога,
+ * - Таймеры - schedule/clearAll из useTimers (чистятся при уходе и раздаче).
+ * - Порог попадания slotSize * 0.8; сравнение складов - по тексту слога,
  *   поэтому МА-МА встаёт в любой из двух слотов (порядок неважен).
- * — Раскладка считается раз на раунд (roundKey): после постановки кубика
+ * - Раскладка считается раз на раунд (roundKey): после постановки кубика
  *   размеры не прыгают. Ряды лотка фиксируются на раздаче (по исходному
  *   набору кубиков), поставленный кубик заменяется «призраком» (opacity 0.15)
- *   — оставшиеся кубики не двигаются и не перемонтируются вообще.
+ *   - оставшиеся кубики не двигаются и не перемонтируются вообще.
  */
 import { Speech } from '../utils/speech';
 import { ymGameWin } from '../utils/metrikaGame';
@@ -99,7 +99,7 @@ import { computeLayout, type Measurable } from '../utils/zaitsevLayout';
 
 // ─── Тайминги (как в mosaic/build-word) ───────────────────
 const SNAP_MS = 250; // snap кубика в слот после правильного drop
-const SNAP_MS_REDUCED = 150; // reduceMotion — без пружинок
+const SNAP_MS_REDUCED = 150; // reduceMotion - без пружинок
 const RETURN_SETTLE_MS = 500; // возврат кубика в лоток после промаха
 const FLIGHT_MS = 420; // полёт кубика после тапа
 const SNAP_THRESHOLD = 0.8; // порог попадания в слот (доля от slotSize)
@@ -109,7 +109,7 @@ const SYL_SFX_STEP_MS = 650; // шаг между складами в побед
 const SYL_WORD_GAP_MS = 300; // пауза после складов перед словом целиком
 const PRAISE_DELAY_MS = 1200; // пауза между словом и «Молодец!»
 /** Похвала файлом: «Молодец! Ты прочитал!» (actions/, ключ записан 2026-10-29).
- *  Имя слова — отдельной записью (WORD_AUDIO): динамическую фразу
+ *  Имя слова - отдельной записью (WORD_AUDIO): динамическую фразу
  *  «…прочитал УЛИТКА» одним файлом не записать. */
 const PRAISE_KEY = 'molodectiprochital';
 const PRAISE_WORD_GAP_MS = 150; // пауза между похвалой и повтором слова
@@ -117,19 +117,19 @@ const STAR_SFX_DELAY = 200; // playSfx('star') после win
 const INTRO_SPEECH_DELAY = 300; // «Собери слово …» после раздачи
 const WIN_STARS = 1; // награда за слово (ребаланс 2026-11-13, было 2)
 
-// Заглушка РСЯ — только портрет телефона (волна zaitsev-rsy, 2026-11-18).
+// Заглушка РСЯ - только портрет телефона (волна zaitsev-rsy, 2026-11-18).
 // Выключатель планшетов в портрете (728×90 / 468×60), по умолчанию false
-// — как в build-word/build-sentence. true = планшеты тоже получают полосу.
+// - как в build-word/build-sentence. true = планшеты тоже получают полосу.
 const INCLUDE_TABLET_PORTRAIT = false;
 
-// Карточка ×2 и в портрете планшета (768×1024). По умолчанию false — планшет
+// Карточка ×2 и в портрете планшета (768×1024). По умолчанию false - планшет
 // в портрете входит в ×2 (карточку увеличиваем, как на десктопе/ландшафте);
-// true — оставить планшетный портрет с базовой карточкой. (Волна 2026-11-18.)
+// true - оставить планшетный портрет с базовой карточкой. (Волна 2026-11-18.)
 const KEEP_TABLET_PORTRAIT_TOO = false;
 
 // Праздничный «диско»-фон собранного слова (как в game/missing-letter): 5 кругов,
-// оборот 360° за 1200 мс. Цвета — токены (accentBlue/accentPurple/accentGold/
-// accentGreen, 5-й повтор — как в game).
+// оборот 360° за 1200 мс. Цвета - токены (accentBlue/accentPurple/accentGold/
+// accentGreen, 5-й повтор - как в game).
 const DISCO_COLORS = [
   APP_THEME.accentBlue,
   APP_THEME.accentPurple,
@@ -158,7 +158,7 @@ export default function ZaitsevCubesScreen() {
   const [wrong, setWrong] = useState({ id: 0, token: 0 });
   const [hintCubId, setHintCubId] = useState<number | null>(null);
   const [hintSlotIndex, setHintSlotIndex] = useState<number | null>(null);
-  /** Номер слова в сессии (1-based) — каждое 5-е золотое */
+  /** Номер слова в сессии (1-based) - каждое 5-е золотое */
   const [sessionWordNum, setSessionWordNum] = useState(0);
   const [confettiTrigger, setConfettiTrigger] = useState(0);
   /** Диско-фон собранного слова: общий DiscoBackdrop, снимает себя по onDone */
@@ -167,9 +167,9 @@ export default function ZaitsevCubesScreen() {
   const [drag, setDrag] = useState<{ id: number; left: number; top: number; size: number } | null>(null);
   /** Первая игра в жизни: easy-слово, 1 контрастный дистрактор, без 💡/🔄 */
   const [onboarding, setOnboarding] = useState(false);
-  /** Прогресс прочитан — до этого не рисуем раунд (без прыжка раскладки) */
+  /** Прогресс прочитан - до этого не рисуем раунд (без прыжка раскладки) */
   const [progressLoaded, setProgressLoaded] = useState(false);
-  /** Ключ раздачи — раскладка считается раз на раунд */
+  /** Ключ раздачи - раскладка считается раз на раунд */
   const [roundKey, setRoundKey] = useState(0);
   const [mascotSad, setMascotSad] = useState(false);
   /** Уровень, открытый последней победой (показываем на карточке «Далее») */
@@ -182,22 +182,22 @@ export default function ZaitsevCubesScreen() {
   const onboardingRef = useRef(false);
   const levelRef = useRef<ZaitsevLevel>(1);
   const wrongStreakRef = useRef(0);
-  /** Последние 3 слова — чтобы не повторялись подряд */
+  /** Последние 3 слова - чтобы не повторялись подряд */
   const recentRef = useRef<string[]>([]);
   /** Кубиков в раунде на момент раздачи (для раскладки лотка) */
   const cubeCountRef = useRef(2);
-  /** Исходный набор кубиков раунда — ряды лотка строятся по нему (см. trayRowsArr) */
+  /** Исходный набор кубиков раунда - ряды лотка строятся по нему (см. trayRowsArr) */
   const initialCubesRef = useRef<ZaitsevRound['cubes']>([]);
   const mascotSadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // ─── Shared values drag/полёта (один жест за раз) ──────
-  const dragLock = useSharedValue(-1); // id тащимого кубика, -1 — свободно
+  const dragLock = useSharedValue(-1); // id тащимого кубика, -1 - свободно
   const dragTX = useSharedValue(0);
   const dragTY = useSharedValue(0);
   const dragScale = useSharedValue(1);
   /** JS-зеркало блокировки */
   const dragLockJsRef = useRef(-1);
-  /** Кубик, для которого drop уже принял решение — finalize не мешает */
+  /** Кубик, для которого drop уже принял решение - finalize не мешает */
   const dropTokenRef = useRef(-1);
   /** Стартовые координаты кубика (хост) в окне */
   const cubeStartRef = useRef<{ id: number; x: number; y: number; w: number } | null>(null);
@@ -209,7 +209,7 @@ export default function ZaitsevCubesScreen() {
   /**
    * Реальные центры слотов в координатах окна, измеряются на onDragBegin.
    * Формула «row.left + i * slotStride» предполагает прижатие слотов к левому
-   * краю, а slotsRow центрирует содержимое (justifyContent: 'center') — при
+   * краю, а slotsRow центрирует содержимое (justifyContent: 'center') - при
    * любых отступах/рамках ряда расчёт уезжает мимо. Измерение надёжнее.
    */
   const slotCentersRef = useRef<{ x: number; y: number }[]>([]);
@@ -221,9 +221,9 @@ export default function ZaitsevCubesScreen() {
   }, []);
 
   /**
-   * Сообщить об отсутствующей mp3 (TTS-подмены в экране нет — решение владельца:
+   * Сообщить об отсутствующей mp3 (TTS-подмены в экране нет - решение владельца:
    * голос = только записи). Предупреждение видно лишь в DEV и врёт при
-   * выключенном тумблере «Включить озвучку» — это осознанно (паттерн memory.tsx).
+   * выключенном тумблере «Включить озвучку» - это осознанно (паттерн memory.tsx).
    */
   const reportMissingVoice = useCallback(
     (kind: 'word' | 'syllable' | 'action' | 'verse', key: string) => {
@@ -232,7 +232,7 @@ export default function ZaitsevCubesScreen() {
     [],
   );
 
-  /** Голосовая склейка задания раунда — отменяется при уходе/смене слова */
+  /** Голосовая склейка задания раунда - отменяется при уходе/смене слова */
   const taskVoiceRef = useRef<VoiceSequenceHandle | null>(null);
 
   const resetMascotSad = useCallback(() => {
@@ -247,7 +247,7 @@ export default function ZaitsevCubesScreen() {
   const paddingH = r.padding;
   // Воздух в шапке (волна 2026-11-16, паттерн memory/game/missing-letter):
   // полоса шапки начиналась с y=0 без внутреннего паддинга и равнялась
-  // высоте кнопки — «Назад»/«Музыка» заполняли её целиком и прилепали к
+  // высоте кнопки - «Назад»/«Музыка» заполняли её целиком и прилепали к
   // верхнему краю. Теперь воздух сверху и снизу, кнопки центрированы.
   const isPhone = r.isSmall || r.isMobilePhone;
   const topBarPadTop = r.s(isPhone ? 6 : 10);
@@ -255,18 +255,18 @@ export default function ZaitsevCubesScreen() {
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
 
   // ─── Заглушка РСЯ внизу (волна zaitsev-rsy, 2026-11-18) ───
-  // ТОЛЬКО портрет телефона (INCLUDE_TABLET_PORTRAIT — выключатель планшетов,
+  // ТОЛЬКО портрет телефона (INCLUDE_TABLET_PORTRAIT - выключатель планшетов,
   // по умолчанию false как в build-word/build-sentence). Ландшафт (и телефона,
-  // и планшета) и десктоп исключены. Полоса — sibling снизу, место занято
+  // и планшета) и десктоп исключены. Полоса - sibling снизу, место занято
   // всегда: при подключении реального SDK контент не прыгнет.
   // «Планшет» на вебе нельзя брать из `r.isTablet` (там deviceType всегда
-  // 'web') — по геометрии окна, как в match3/memory/missing-letter.
+  // 'web') - по геометрии окна, как в match3/memory/missing-letter.
   const portraitPhone = r.isMobilePhone && r.height > r.width;
   const tabletViewport =
     r.isTablet || (r.isWeb && Math.min(r.width, r.height) > 600 && r.width < 1400);
   const tabletPortrait = tabletViewport && r.height > r.width;
   const rsyShown = INCLUDE_TABLET_PORTRAIT ? portraitPhone || tabletPortrait : portraitPhone;
-  // Размеры блока: телефон — 320×50 (ужим по вьюпорту), планшет — 728×90,
+  // Размеры блока: телефон - 320×50 (ужим по вьюпорту), планшет - 728×90,
   // окно уже 728 → 468×60.
   const rsySize = tabletPortrait
     ? r.width >= 728
@@ -274,7 +274,7 @@ export default function ZaitsevCubesScreen() {
       : { width: 468, height: 60 }
     : { width: Math.min(320, r.width), height: 50 };
   const rsyAreaH = rsyShown ? rsySize.height + r.s(8) : 0;
-  // Баннер платформы — только веб без телефона; при показанной РСЯ-полосе
+  // Баннер платформы - только веб без телефона; при показанной РСЯ-полосе
   // не рисуется вовсе (дублей нет, setBannerVisible лишний раз не дёргается).
   const subscriptionActive = useSubscriptionActive();
   const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive && !rsyShown ? 56 : 0;
@@ -283,9 +283,9 @@ export default function ZaitsevCubesScreen() {
 
   // ─── Карточка ×2 (волна 2026-11-18) ───
   // НЕ трогаем размер карточки только в мобильном портрете (по условию).
-  // Планшет в портрете входит в ×2 — переключатель KEEP_TABLET_PORTRAIT_TOO
+  // Планшет в портрете входит в ×2 - переключатель KEEP_TABLET_PORTRAIT_TOO
   // (по умолчанию false) возвращает старое поведение одной правкой.
-  // «Планшет» на вебе — по геометрии окна (deviceType всегда 'web').
+  // «Планшет» на вебе - по геометрии окна (deviceType всегда 'web').
   const mobilePortrait = r.isMobilePhone && r.height > r.width;
   const keepSize = KEEP_TABLET_PORTRAIT_TOO
     ? mobilePortrait || (tabletViewport && r.height > r.width)
@@ -304,7 +304,7 @@ export default function ZaitsevCubesScreen() {
         r,
         { bigCard },
       ),
-    // примитивы — как в mosaic: `r` новый объект на каждый рендер
+    // примитивы - как в mosaic: `r` новый объект на каждый рендер
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [availW, availH, nSlots, roundKey, r.isSmall, r.isTablet, r.isWeb],
   );
@@ -317,7 +317,7 @@ export default function ZaitsevCubesScreen() {
    * initialCubesRef): поставленный кубик не удаляется из ряда, а заменяется
    * «призраком» (см. aliveIds в рендере). Поэтому при постановках кубики
    * гарантированно не двигаются и не перемонтируются (key и позиция в массиве
-   * неизменны) — лоток не «перестраивается» после каждого успеха.
+   * неизменны) - лоток не «перестраивается» после каждого успеха.
    */
   const trayRowsArr = useMemo(() => {
     const initial = initialCubesRef.current;
@@ -338,7 +338,7 @@ export default function ZaitsevCubesScreen() {
 
   /**
    * Постоянный сдвиг/поворот каждого кубика (хеш по id, детерминированный):
-   * при перерисовках — например, когда другой кубик летит в слот — кубики не
+   * при перерисовках - например, когда другой кубик летит в слот - кубики не
    * дёргаются. «Накиданы, как настоящие кубики на столе», а не ровная полка.
    */
   const cubeOffsets = useMemo(() => {
@@ -379,15 +379,15 @@ export default function ZaitsevCubesScreen() {
     schedule(() => playSfx('star'), STAR_SFX_DELAY);
     setConfettiTrigger((c) => c + 1);
     // Диско-фон победы (как в game): общий слой за контентом, снимает себя
-    // по onDone (1200 мс; reduceMotion — статичный слой 400 мс). Поверх
-    // существующей золотой рамки золотого слова — разные слои, не конфликтуют.
+    // по onDone (1200 мс; reduceMotion - статичный слой 400 мс). Поверх
+    // существующей золотой рамки золотого слова - разные слои, не конфликтуют.
     setDiscoOn(true);
 
-    // Методика Зайцева: победное слово — по слогам, затем целиком, затем
+    // Методика Зайцева: победное слово - по слогам, затем целиком, затем
     // похвала. Цепочка стартует после короткого хвоста последнего склада
-    // (commitPlacement уже произнёс слово целиком) — WIN_SPEECH_DELAY.
-    // Все шаги — записями (slogi/ → bukvi/ для одинарных гласных, bukvi/words/,
-    // actions/); нет записи — тишина + DEV-репорт, TTS не подменяет.
+    // (commitPlacement уже произнёс слово целиком) - WIN_SPEECH_DELAY.
+    // Все шаги - записями (slogi/ → bukvi/ для одинарных гласных, bukvi/words/,
+    // actions/); нет записи - тишина + DEV-репорт, TTS не подменяет.
     const syls = winWord.syllables.map((s) => s.text);
     let delay = WIN_SPEECH_DELAY;
     syls.forEach((s) => {
@@ -407,7 +407,7 @@ export default function ZaitsevCubesScreen() {
       });
     }, delay + SYL_WORD_GAP_MS);
     // Похвала: «Молодец! Ты прочитал!» файлом, затем (после фактической
-    // длительности записи) слово ещё раз — так фраза звучит цельно и с именем
+    // длительности записи) слово ещё раз - так фраза звучит цельно и с именем
     // слова, хотя одной записью динамическое слово не сделать.
     const praiseAt = delay + SYL_WORD_GAP_MS + PRAISE_DELAY_MS;
     schedule(() => {
@@ -423,7 +423,7 @@ export default function ZaitsevCubesScreen() {
         if (!played) reportMissingVoice('word', winWord.text.toLowerCase());
       });
     }, praiseAt + (ACTION_DURATIONS_MS[PRAISE_KEY] ?? 1000) + PRAISE_WORD_GAP_MS);
-    // Карточка победы — после похвалы (не перекрывает её)
+    // Карточка победы - после похвалы (не перекрывает её)
     schedule(() => setWinVisible(true), praiseAt);
 
     // Первая победа открывает полные элементы управления (💡/🔄)
@@ -456,7 +456,7 @@ export default function ZaitsevCubesScreen() {
         return;
       }
       flyingRef.current = false;
-      // Успех — серия промахов завершена: маскот не должен грустить «по старым»
+      // Успех - серия промахов завершена: маскот не должен грустить «по старым»
       // ошибкам (сброс до расчёта следующей серии)
       wrongStreakRef.current = 0;
       resetMascotSad();
@@ -469,10 +469,10 @@ export default function ZaitsevCubesScreen() {
       Speech.stop();
       stopSyllableSound();
       // Озвучиваем ТОЛЬКО текущий слог. Раньше проигрывались все собранные
-      // подряд, ребёнок слышал «у-лит» вместо «лит». Методика Зайцева — слог
+      // подряд, ребёнок слышал «у-лит» вместо «лит». Методика Зайцева - слог
       // как единица, не накопление.
-      // Полное слово — отдельное событие (сборка завершена): слово целиком,
-      // похвала — в handleWin.
+      // Полное слово - отдельное событие (сборка завершена): слово целиком,
+      // похвала - в handleWin.
       const filledCount = slots.filter((s) => s !== null).length;
       if (filledCount === slots.length) {
         stopWordSound();
@@ -491,7 +491,7 @@ export default function ZaitsevCubesScreen() {
     [endDrag, handleWin, reportMissingVoice, resetMascotSad],
   );
 
-  /** Мягкий возврат кубика в лоток (промах — звук «клик», не «ошибка») */
+  /** Мягкий возврат кубика в лоток (промах - звук «клик», не «ошибка») */
   const returnHome = useCallback(
     (id: number, softSound: boolean) => {
       if (dragLockJsRef.current !== id) return;
@@ -516,7 +516,7 @@ export default function ZaitsevCubesScreen() {
     [dragTX, dragTY, dragScale, endDrag, schedule],
   );
 
-  /** Отмена жеста без onEnd (системный перехват) — вернуть домой без звука */
+  /** Отмена жеста без onEnd (системный перехват) - вернуть домой без звука */
   const onDragFinalize = useCallback(
     (id: number) => {
       if (dropTokenRef.current === id) return; // onDrop уже в деле
@@ -533,7 +533,7 @@ export default function ZaitsevCubesScreen() {
     dropTokenRef.current = -1;
     cubeStartRef.current = null;
 
-    // Центры слотов — измерением (justifyContent: 'center' у ряда, формулой
+    // Центры слотов - измерением (justifyContent: 'center' у ряда, формулой
     // от левого края не считается; см. slotCentersRef)
     const st = roundRef.current;
     if (st) {
@@ -551,7 +551,7 @@ export default function ZaitsevCubesScreen() {
     const host = cubeViewsRef.current[id];
     const root = rootRef.current;
     const row = slotsRowRef.current;
-    if (!host || !root || !row) return; // измерять нечем — drop вернёт домой мягко
+    if (!host || !root || !row) return; // измерять нечем - drop вернёт домой мягко
     row.measureInWindow((bx, by) => {
       rowWinRef.current = { x: bx, y: by };
     });
@@ -564,7 +564,7 @@ export default function ZaitsevCubesScreen() {
     });
   }, []);
 
-  /** Отпустил: ближайший ПУСТОЙ слот; склад совпал — snap, иначе — возврат */
+  /** Отпустил: ближайший ПУСТОЙ слот; склад совпал - snap, иначе - возврат */
   const onDragDrop = useCallback(
     (id: number, tx: number, ty: number) => {
       const start = cubeStartRef.current;
@@ -579,13 +579,13 @@ export default function ZaitsevCubesScreen() {
         returnHome(id, false);
         return;
       }
-      // центр летящего кубика в координатах окна (хост — квадрат: h = w)
+      // центр летящего кубика в координатах окна (хост - квадрат: h = w)
       const cx = start.x + start.w / 2 + tx;
       const cy = start.y + start.w / 2 + ty;
 
       const { slotSize, slotStride } = layoutRef.current;
       // центры пустых слотов: сначала измеренные на onDragBegin (ряд
-      // центрирует содержимое), при отсутствии измерений — формула от левого
+      // центрирует содержимое), при отсутствии измерений - формула от левого
       // края ряда (прежнее поведение)
       const centers = slotCentersRef.current;
       const centerFor = (i: number): { x: number; y: number } => {
@@ -638,7 +638,7 @@ export default function ZaitsevCubesScreen() {
     [commitPlacement, returnHome, schedule, dragTX, dragTY, dragScale],
   );
 
-  /** Полёт кубика после тапа (fallback для малышей) — тот же оверлей */
+  /** Полёт кубика после тапа (fallback для малышей) - тот же оверлей */
   const startFlight = useCallback(
     (cubeId: number, slotIndex: number) => {
       if (flyingRef.current) return;
@@ -654,7 +654,7 @@ export default function ZaitsevCubesScreen() {
       dragLockJsRef.current = cubeId;
       dropTokenRef.current = -1;
       // Страховка (как в build-word): если измерение не состоится, flyingRef
-      // «залипнет» и все тапы заблокируются — добиваем placement принудительно
+      // «залипнет» и все тапы заблокируются - добиваем placement принудительно
       schedule(() => {
         if (flyingRef.current) commitPlacement(cubeId, slotIndex);
       }, FLIGHT_MS + 500);
@@ -683,7 +683,7 @@ export default function ZaitsevCubesScreen() {
     [commitPlacement, schedule, dragLock, dragTX, dragTY, dragScale],
   );
 
-  /** Тап по кубику в лотке: правильный — летит в первый подходящий слот, иначе — тряска */
+  /** Тап по кубику в лотке: правильный - летит в первый подходящий слот, иначе - тряска */
   const handleCubeTap = useCallback(
     (cubeId: number) => {
       if (celebratingRef.current || flyingRef.current) return;
@@ -704,7 +704,7 @@ export default function ZaitsevCubesScreen() {
       playSfx('click');
       setWrong((prev) => ({ id: cubeId, token: prev.token + 1 }));
       if (wrongStreakRef.current >= 2) {
-        // Маскот коротко грустит (800 мс) — без «ошибок» в звуке и речи
+        // Маскот коротко грустит (800 мс) - без «ошибок» в звуке и речи
         if (mascotSadTimerRef.current) clearTimeout(mascotSadTimerRef.current);
         setMascotSad(true);
         mascotSadTimerRef.current = setTimeout(() => {
@@ -716,7 +716,7 @@ export default function ZaitsevCubesScreen() {
     [resetMascotSad, startFlight],
   );
 
-  /** Долгий тап по кубику — произнести склад (запись слота, обычный темп) */
+  /** Долгий тап по кубику - произнести склад (запись слота, обычный темп) */
   const handleCubeLongPress = useCallback(
     (cubeId: number) => {
       if (celebratingRef.current || flyingRef.current) return;
@@ -724,9 +724,9 @@ export default function ZaitsevCubesScreen() {
       if (!cube) return;
       Speech.stop();
       stopSyllableSound();
-      // Замедленных записей слогов нет (slogi/ — один темп), поэтому «медленно»
+      // Замедленных записей слогов нет (slogi/ - один темп), поэтому «медленно»
       // больше не растягивается: играет обычная запись склада. Если понадобится
-      // медленный темп — отдельная папка slogi_slow/ (P2 в аудите).
+      // медленный темп - отдельная папка slogi_slow/ (P2 в аудите).
       void playSyllableSound(cube.syl.text.toLowerCase()).then((played) => {
         if (!played) reportMissingVoice('syllable', cube.syl.text.toLowerCase());
       });
@@ -738,7 +738,7 @@ export default function ZaitsevCubesScreen() {
   const applyRound = useCallback(
     (nextWord: ZaitsevWord, distractorCount?: number) => {
       clearAll();
-      // Новая раздача — старый голос не должен дочитываться поверх неё:
+      // Новая раздача - старый голос не должен дочитываться поверх неё:
       // склейка задания, слоги, слово, фраза, TTS (каналы независимы).
       taskVoiceRef.current?.cancel();
       taskVoiceRef.current = null;
@@ -803,7 +803,7 @@ export default function ZaitsevCubesScreen() {
         const firstGame = !progress.seen && progress.collected.length === 0;
         onboardingRef.current = firstGame;
         setOnboarding(firstGame);
-        // Первый вход / возврат после празднования — всегда новое слово
+        // Первый вход / возврат после празднования - всегда новое слово
         const pool = firstGame ? ZAITSEV_WORDS_EASY : ZAITSEV_WORDS;
         const first = pool[Math.floor(Math.random() * pool.length)];
         recentRef.current = [first.text];
@@ -822,7 +822,7 @@ export default function ZaitsevCubesScreen() {
         clearAll();
         // Диско-фон победы не «доигрывает» за экраном (паттерн game)
         setDiscoOn(false);
-        // Ушли в середине drag/полёта — снять блокировки, иначе кубики «залипнут»
+        // Ушли в середине drag/полёта - снять блокировки, иначе кубики «залипнут»
         dragLock.value = -1;
         dragLockJsRef.current = -1;
         dropTokenRef.current = -1;
@@ -842,14 +842,14 @@ export default function ZaitsevCubesScreen() {
     }, [applyRound, clearAll, dragLock, dragTX, dragTY, dragScale, resetMascotSad]),
   );
 
-  // Озвучка задания в начале раунда: «Собери слово!» + слово — обе записи
+  // Озвучка задания в начале раунда: «Собери слово!» + слово - обе записи
   // (actions/ + bukvi/words/), склейка через playVoiceSequence: гейт «первый тап»
   // и отмена предыдущей склейки уже внутри. TTS в экране больше нет.
   const wordText = round?.word.text;
   useEffect(() => {
     if (!wordText) return;
     schedule(() => {
-      // prefetch-монтирование (web) — старт молча; настоящий вход монтирует
+      // prefetch-монтирование (web) - старт молча; настоящий вход монтирует
       // экран заново и сообщение прозвучит.
       if (!hasUserGesture()) return;
       taskVoiceRef.current?.cancel();
@@ -903,7 +903,7 @@ export default function ZaitsevCubesScreen() {
   }, [round?.cubes.length, reduceMotion, trayFade]);
   const trayFadeStyle = useAnimatedStyle(() => ({ opacity: trayFade.value }));
 
-  /** 💡 — подсветить кубик для ПЕРВОГО пустого слота и сам слот */
+  /** 💡 - подсветить кубик для ПЕРВОГО пустого слота и сам слот */
   const handleHint = useCallback(() => {
     if (celebratingRef.current || flyingRef.current || dragLockJsRef.current >= 0) return;
     const st = roundRef.current;
@@ -932,7 +932,7 @@ export default function ZaitsevCubesScreen() {
     }, HINT_MS);
   }, [reportMissingVoice, schedule]);
 
-  /** 🔄 — новое слово без наград (ребёнок застрял) */
+  /** 🔄 - новое слово без наград (ребёнок застрял) */
   const handleSkip = useCallback(() => {
     if (celebratingRef.current || dragLockJsRef.current >= 0) return;
     playSfx('click');
@@ -940,7 +940,7 @@ export default function ZaitsevCubesScreen() {
     dealNext();
   }, [dealNext]);
 
-  /** Тап по карточке — услышать слово ещё раз (запись из bukvi/words/) */
+  /** Тап по карточке - услышать слово ещё раз (запись из bukvi/words/) */
   const handleWordPress = useCallback(() => {
     if (celebratingRef.current || !wordText) return;
     Speech.stop();
@@ -955,18 +955,18 @@ export default function ZaitsevCubesScreen() {
     playSfx('click');
     Speech.stop();
     stopWordSound();
-    // Стих мог ещё дочитываться — новая раздача его не должна слышать
+    // Стих мог ещё дочитываться - новая раздача его не должна слышать
     stopVerseZaitsevSound();
     dealNext();
   }, [dealNext]);
 
   /**
-   * «🎵 Стих» — прочитать стих, не закрывая карточку победы.
+   * «🎵 Стих» - прочитать стих, не закрывая карточку победы.
    *
    * Играет запись из styhi_zaitsev/ (verseZaitsevAudio.ts): стихи zaitsevData.ts
-   * отличаются от buildWords.ts (12 из 13 — другие двустишия, «кот» в
+   * отличаются от buildWords.ts (12 из 13 - другие двустишия, «кот» в
    * build-word отсутствует), поэтому styhi_words/ (verseAudio.ts) на этом
-   * экране НЕ используется. Нет записи — тишина + DEV-репорт, TTS-подмены нет
+   * экране НЕ используется. Нет записи - тишина + DEV-репорт, TTS-подмены нет
    * (решение владельца «голос = записи»).
    */
   const handleVersePress = useCallback(() => {
@@ -983,7 +983,7 @@ export default function ZaitsevCubesScreen() {
     });
   }, [reportMissingVoice]);
 
-  /** Тап по картинке победы — услышать слово ещё раз (запись из bukvi/words/) */
+  /** Тап по картинке победы - услышать слово ещё раз (запись из bukvi/words/) */
   const handleWinWordRepeat = useCallback(() => {
     const w = roundRef.current?.word;
     if (!w) return;
@@ -995,7 +995,7 @@ export default function ZaitsevCubesScreen() {
   }, [reportMissingVoice]);
 
   // ─── Shared values → стили оверлея ─────────────────────
-  // translate — на слое во весь экран; scale — на боксе кубика (как в mosaic)
+  // translate - на слое во весь экран; scale - на боксе кубика (как в mosaic)
   const flyTranslateStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: dragTX.value }, { translateY: dragTY.value }],
   }));
@@ -1011,9 +1011,9 @@ export default function ZaitsevCubesScreen() {
   const winImageSize = Math.max(96, Math.min(availW * 0.5, availH * 0.55, availH - r.s(180)));
 
   // ─── Модалка победы: потолки от вьюпорта (волна 2026-11-18) ───
-  // modalW/modalMaxH — потолок, не фикс: карточка победы не может быть шире
+  // modalW/modalMaxH - потолок, не фикс: карточка победы не может быть шире
   // вьюпорта минус паддинги (прецедент build-sentence: на web r.padding = 24,
-  // фиксы шире контейнера вылетали). modalMaxH — не выше вьюпорта.
+  // фиксы шире контейнера вылетали). modalMaxH - не выше вьюпорта.
   // mobilePortrait объявлен в блоке раскладки (используется и там, и здесь).
   const modalW = Math.min(r.width - 2 * r.padding, r.isMobilePhone ? 560 : 720);
   const modalMaxH = r.height - 2 * SIZES.paddingLg;
@@ -1021,16 +1021,16 @@ export default function ZaitsevCubesScreen() {
   // paddingMd сверху и снизу + золотая рамка 3×2). Контент, который не влезает
   // (низкие ландшафты, длинные подписи уровня), скроллится внутри карточки.
   const winScrollMaxH = Math.max(120, modalMaxH - SIZES.paddingMd * 2 - 6);
-  // Строковая раскладка «картинка | инфо» — только там, где колонка инфо
+  // Строковая раскладка «картинка | инфо» - только там, где колонка инфо
   // гарантированно влезает: ландшафт и десктоп/планшет. В портрете телефона
   // шириной ≥ 360 (375/390) строка не помещалась: колонка «инфо» вылетала за
   // вьюпорт вместе с кнопкой «Далее (уровень N) ➡» (воспроизведено на
-  // 375×667: right кнопки 410.7 > 375) — там колонка, как на 320-м портрете.
+  // 375×667: right кнопки 410.7 > 375) - там колонка, как на 320-м портрете.
   const winRow = canFitSide && !mobilePortrait;
   // Слово: кегль от ширины модалки (adjustsFontSizeToFit на web не работает,
   // прецедент build-sentence). На рабочих вьюпортах кап не срабатывает
-  // (320×568 → 31, 1440×900 → 43 — как и было), включается на длинных словах
-  // в узких модалках; перенос — numberOfLines 2.
+  // (320×568 → 31, 1440×900 → 43 - как и было), включается на длинных словах
+  // в узких модалках; перенос - numberOfLines 2.
   const winWordFont = Math.min(r.s(r.isSmall ? 26 : 36), Math.round(modalW * 0.115));
   const mascotPose: MascotPose = celebrating
     ? 'happy'
@@ -1046,9 +1046,9 @@ export default function ZaitsevCubesScreen() {
   const word = round?.word ?? null;
   const nextEmptyIndex = round ? round.slots.findIndex((x) => x === null) : -1;
   const dragCube = drag ? round?.cubes.find((c) => c.id === drag.id) ?? null : null;
-  // Прогресс сборки — только для a11y-лейбла ряда слотов (визуальный счётчик
+  // Прогресс сборки - только для a11y-лейбла ряда слотов (визуальный счётчик
   // «N из M» удалён 2026-11-18: ребёнок 2–7 не читает мелкие числа, ход сборки
-  // и так виден по заполнению слотов; логика победы — по slots.every, не тут)
+  // и так виден по заполнению слотов; логика победы - по slots.every, не тут)
   const filledCount = round ? round.slots.filter((s) => s !== null).length : 0;
   const totalSlots = round?.slots.length ?? 0;
 
@@ -1056,9 +1056,9 @@ export default function ZaitsevCubesScreen() {
     <GestureHandlerRootView style={styles.root}>
       <ScreenBackground preset="zaitsevCubes">
         {/* Диско-фон собранного слова (как в game/missing-letter): первым
-            ребёнком — за контентом, pointerEvents none (внутри компонента),
+            ребёнком - за контентом, pointerEvents none (внутри компонента),
             тапы проходят насквозь. Снимает себя по onDone (1200 мс; reduceMotion
-            — статичный слой 400 мс), cleanup фокуса тоже гасит. */}
+            - статичный слой 400 мс), cleanup фокуса тоже гасит. */}
         {discoOn && (
           <DiscoBackdrop
             colors={DISCO_COLORS}
@@ -1095,7 +1095,7 @@ export default function ZaitsevCubesScreen() {
                       style={[styles.roundButton, { width: btnSize, height: btnSize, borderRadius: SIZES.radiusRound }]}
                       onPress={handleHint}
                       accessibilityRole="button"
-                      accessibilityLabel="Подсказка — какой кубик куда"
+                      accessibilityLabel="Подсказка - какой кубик куда"
                     >
                       <Text style={{ fontSize: headerIconSize, lineHeight: headerIconSize * 1.1 }}>💡</Text>
                     </TouchableOpacity>
@@ -1114,10 +1114,10 @@ export default function ZaitsevCubesScreen() {
               </View>
             </View>
 
-            {/* Контент — только после чтения прогресса (без прыжка раскладки) */}
+            {/* Контент - только после чтения прогресса (без прыжка раскладки) */}
             {round && word && progressLoaded && (
               <View style={[styles.content, { paddingHorizontal: paddingH, maxWidth: availW }]}>
-                {/* Карточка: ЦЕЛОЕ слово + картинка; тап — услышать ещё раз */}
+                {/* Карточка: ЦЕЛОЕ слово + картинка; тап - услышать ещё раз */}
                 <TouchableOpacity
                   activeOpacity={0.85}
                   onPress={handleWordPress}
@@ -1147,7 +1147,7 @@ export default function ZaitsevCubesScreen() {
                     </Text>
                     <Text style={{ fontSize: r.s(24) }}>{word.emoji}</Text>
                   </View>
-                  {/* Золотой бейдж — картинка медали вместо эмодзи (часть G) */}
+                  {/* Золотой бейдж - картинка медали вместо эмодзи (часть G) */}
                   {golden && (
                     <View style={styles.goldTrophy} pointerEvents="none">
                       <CelebrateIcon
@@ -1158,7 +1158,7 @@ export default function ZaitsevCubesScreen() {
                       />
                     </View>
                   )}
-                  {/* Пульс золотой рамки — поверх статичной обводки (как в build-word) */}
+                  {/* Пульс золотой рамки - поверх статичной обводки (как в build-word) */}
                   {golden && (
                     <Reanimated.View
                       pointerEvents="none"
@@ -1176,7 +1176,7 @@ export default function ZaitsevCubesScreen() {
                     растягивал оба зазора поровну: на планшетном портрете
                     768×1024 слоты висели в 278 px от карточки и в 283 px от
                     лотка («раскладка дышит»). Теперь слоты вплотную к лотку
-                    (s(8)) и по центру остатка — на мобильном портрете позиции
+                    (s(8)) и по центру остатка - на мобильном портрете позиции
                     слотов/кубиков почти не изменились (293→291/430→351). */}
                 <View style={styles.spacer} />
 
@@ -1253,7 +1253,7 @@ export default function ZaitsevCubesScreen() {
                                 transform: [
                                   { translateX: off.dx },
                                   { translateY: off.dy },
-                                  // «Уменьшить движение» — без поворота, сдвиг остаётся
+                                  // «Уменьшить движение» - без поворота, сдвиг остаётся
                                   { rotate: `${reduceMotion ? 0 : off.rot}deg` },
                                 ],
                               }}
@@ -1307,7 +1307,7 @@ export default function ZaitsevCubesScreen() {
             )}
 
             {/* Маскот снизу-слева. Он абсолютом ВНУТРИ rootView (flex:1),
-                а полоса РСЯ — sibling под rootView: дно rootView и так
+                а полоса РСЯ - sibling под rootView: дно rootView и так
                 поднимается на rsyAreaH, доп.формула из memory не нужна
                 (там маскот абсолютом на уровне всего экрана). На десктопе
                 позиция не изменилась ни на px. */}
@@ -1315,7 +1315,7 @@ export default function ZaitsevCubesScreen() {
               <Mascot pose={mascotPose} size={mascotSize} reduceMotion={reduceMotion} />
             </View>
 
-            {/* Летящий кубик — оверлей поверх всего, следует за пальцем */}
+            {/* Летящий кубик - оверлей поверх всего, следует за пальцем */}
             {drag && dragCube && (
               <Reanimated.View pointerEvents="none" style={[styles.flyLayer, flyTranslateStyle]}>
                 <Reanimated.View
@@ -1342,12 +1342,12 @@ export default function ZaitsevCubesScreen() {
           {/* Конфетти при победе (общий компонент из study) */}
           <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
 
-          {/* Баннер Яндекс-рекламы — только на вебе (как в других играх);
-              на портрете с РСЯ-полосой не рисуется — дублей нет */}
+          {/* Баннер Яндекс-рекламы - только на вебе (как в других играх);
+              на портрете с РСЯ-полосой не рисуется - дублей нет */}
           {r.isWeb && !r.isMobilePhone && !rsyShown && <AdBanner height={bannerHeight} />}
 
-          {/* РСЯ-заглушка (портрет телефона): полоса — sibling снизу (не overlay),
-              высота rsyAreaH вычтена из availH — при подключении реального SDK
+          {/* РСЯ-заглушка (портрет телефона): полоса - sibling снизу (не overlay),
+              высота rsyAreaH вычтена из availH - при подключении реального SDK
               контент не прыгнет. Как в build-word/build-sentence/match3/memory. */}
           {rsyShown && (
             <View style={[styles.rsyArea, { height: rsyAreaH, paddingBottom: r.s(8) }]}>
@@ -1358,7 +1358,7 @@ export default function ZaitsevCubesScreen() {
           {/* Карточка победы: картинка + слово + «+2 ⭐» + «🎵 Стих» / «Далее» */}
           <Modal visible={winVisible} transparent animationType="fade" onRequestClose={handleNext}>
             <View style={styles.winOverlay}>
-              {/* modalW/modalMaxH — потолок от вьюпорта (не фикс); контент, который
+              {/* modalW/modalMaxH - потолок от вьюпорта (не фикс); контент, который
                   не влезает в потолок высоты, скроллится внутри карточки */}
               <View style={[styles.winCard, { maxWidth: modalW, maxHeight: modalMaxH }]}>
                 <ScrollView
@@ -1375,8 +1375,8 @@ export default function ZaitsevCubesScreen() {
                     >
                       {word && (
                         /* «Живая награда»: видео-петля вместо картинки (если слово покрыто),
-                            размер и радиус — как у старой Image; слово справа остаётся Text-ом.
-                            contain: сцена целиком (кадр 1.6:1 в квадратном боксе — видимое
+                            размер и радиус - как у старой Image; слово справа остаётся Text-ом.
+                            contain: сцена целиком (кадр 1.6:1 в квадратном боксе - видимое
                             видео в пропорции кадра, прецедент build-sentence), фолбэк-фото
                             остаётся cover (квадратный кроп по дизайну карточки) */
                         <ForLiveVideo
@@ -1459,7 +1459,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   // Название игры удалено из шапки (по решению владельца, как в
-  // build-word v3/B): центр пуст, музыка — в правой группе с 💡/🔄.
+  // build-word v3/B): центр пуст, музыка - в правой группе с 💡/🔄.
   // Счётчики шапки удалены вместе со своими стилями и компонентом-чипом
   // (волна 2026-11-16, блок A)
   headerButtons: {
@@ -1487,7 +1487,7 @@ const styles = StyleSheet.create({
 
   // Разделитель центрирования группы «слоты + лоток» (см. content). Кап 160:
   // на очень высоких вьюпортах группа тянется к карточке, а не уплывает
-  // в центр экрана целиком — «дышащий» воздух остаётся внизу, под лотком.
+  // в центр экрана целиком - «дышащий» воздух остаётся внизу, под лотком.
   spacer: { flex: 1, maxHeight: 160 },
 
   card: {
@@ -1605,7 +1605,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: SIZES.paddingSm,
     // Строковая раскладка: колонка инфо сжимается, а не выталкивает контент за
-    // вьюпорт (воспроизведено на 375×667 — кнопка «Далее (уровень N) ➡»
+    // вьюпорт (воспроизведено на 375×667 - кнопка «Далее (уровень N) ➡»
     // уезжала на right 410 при ширине 375). В колонке не влияет.
     flexShrink: 1,
     minWidth: 0,

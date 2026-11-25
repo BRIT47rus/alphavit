@@ -3,7 +3,7 @@ import { APP_THEME } from '../utils/theme';
 /**
  * Данные игры «3 в ряд» (src/app/match3.tsx).
  *
- * Разнообразие наборов: каждая новая игра берёт случайную шестёрку —
+ * Разнообразие наборов: каждая новая игра берёт случайную шестёрку -
  * картинок из TILE_POOL (режим эмодзи) или букв из LETTER_POOL (режим букв).
  */
 
@@ -44,7 +44,7 @@ export const TILE_POOL: TileDef[] = [
   { emoji: '☀️', letter: 'С', word: 'Солнце', syllables: ['СОЛН', 'ЦЕ'] },
   { emoji: '🌲', letter: 'Е', word: 'Ель', syllables: ['ЕЛЬ'] },
   { emoji: '🌳', letter: 'Д', word: 'Дерево', syllables: ['ДЕ', 'РЕ', 'ВО'] },
-  // 🌺 и 🌸 — оба «Цветок»: вместе в одну игру не берутся (дедупликация в pickRandomSet)
+  // 🌺 и 🌸 - оба «Цветок»: вместе в одну игру не берутся (дедупликация в pickRandomSet)
   { emoji: '🌺', letter: 'Ц', word: 'Цветок', syllables: ['ЦВЕ', 'ТОК'] },
   { emoji: '🌸', letter: 'Ц', word: 'Цветок', syllables: ['ЦВЕ', 'ТОК'] },
   { emoji: '🍄', letter: 'Г', word: 'Гриб', syllables: ['ГРИБ'] },
@@ -59,7 +59,7 @@ export const TILE_POOL: TileDef[] = [
   { emoji: '🚂', letter: 'П', word: 'Поезд', syllables: ['ПО', 'ЕЗД'] },
   { emoji: '⛵', letter: 'К', word: 'Корабль', syllables: ['КО', 'РАБЛЬ'] },
   // Дом
-  // 🏠 и 🏡 — оба «Дом»: вместе в одну игру не берутся (дедупликация в pickRandomSet)
+  // 🏠 и 🏡 - оба «Дом»: вместе в одну игру не берутся (дедупликация в pickRandomSet)
   { emoji: '🏠', letter: 'Д', word: 'Дом', syllables: ['ДОМ'] },
   { emoji: '🏡', letter: 'Д', word: 'Дом', syllables: ['ДОМ'] },
   { emoji: '🛏️', letter: 'К', word: 'Кровать', syllables: ['КРО', 'ВАТЬ'] },
@@ -83,7 +83,7 @@ export const LETTER_POOL: string[] = [
 ];
 
 /**
- * Каноническая пара «слово + эмодзи» на каждую букву — карточки «Собрано»
+ * Каноническая пара «слово + эмодзи» на каждую букву - карточки «Собрано»
  * в режиме букв (тап по карточке озвучивает букву и слоги слова).
  */
 export const LETTER_TILES: Record<string, { emoji: string; word: string; syllables: string[] }> = {
@@ -122,7 +122,7 @@ export const LETTER_TILES: Record<string, { emoji: string; word: string; syllabl
   Я: { emoji: '🍎', word: 'Яблоко', syllables: ['ЯБ', 'ЛО', 'КО'] },
 };
 
-/** Цвета кубиков — выдаются по индексу в наборе (палитра APP_THEME, без хардкод-hex) */
+/** Цвета кубиков - выдаются по индексу в наборе (палитра APP_THEME, без хардкод-hex) */
 export const TILE_COLORS: string[] = [
   APP_THEME.accentRed,
   APP_THEME.accentGold,

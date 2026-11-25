@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { Text } from 'react-native';
-// expo-image: праздничная картинка без «дыры» (fade отключён — opacity ведёт Reanimated)
+// expo-image: праздничная картинка без «дыры» (fade отключён - opacity ведёт Reanimated)
 import { Image } from 'expo-image';
 import Reanimated, {
   useSharedValue,

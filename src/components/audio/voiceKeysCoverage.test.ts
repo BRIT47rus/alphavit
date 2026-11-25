@@ -2,10 +2,10 @@
  * Страж волны voice-keys Q1+Q2 (2026-11-17, по аудиту
  * docs/voice-audit-modals-video-2026-11-17.md, §4.1): каждый из 6 новых
  * ключей должен (a) быть в ACTION_AUDIO вместе с длительностью, (b) реально
- * использоваться в voiceKeys хотя бы одного showKidAlert в src/ — иначе это
+ * использоваться в voiceKeys хотя бы одного showKidAlert в src/ - иначе это
  * новая сирота («записано, но не подключено»).
  *
- * Паттерн чтения исходников — wordCardMedal.test.ts (jest.requireActual('fs') +
+ * Паттерн чтения исходников - wordCardMedal.test.ts (jest.requireActual('fs') +
  * declare __dirname: в Jest файлы читаются с диска,expo-env не поднимается).
  */
 import { ACTION_AUDIO, ACTION_DURATIONS_MS } from '../../utils/actionAudio';
@@ -33,7 +33,7 @@ jest.mock('../../utils/yandex', () => ({
   getYandexPlayer: jest.fn(async () => null),
 }));
 
-describe('voice-keys Q1+Q2 — ключи в картах и в voiceKeys экранов', () => {
+describe('voice-keys Q1+Q2 - ключи в картах и в voiceKeys экранов', () => {
   it('все 6 ключей есть в ACTION_AUDIO и ACTION_DURATIONS_MS', () => {
     for (const { key } of WAVE_KEYS) {
       expect(ACTION_AUDIO).toHaveProperty(key);
@@ -41,7 +41,7 @@ describe('voice-keys Q1+Q2 — ключи в картах и в voiceKeys экр
     }
   });
 
-  it('ключи в ACTION_AUDIO не задвоены (reklamanedostupnapoprobuypozzhe — один)', () => {
+  it('ключи в ACTION_AUDIO не задвоены (reklamanedostupnapoprobuypozzhe - один)', () => {
     const keys = Object.keys(ACTION_AUDIO);
     expect(new Set(keys).size).toBe(keys.length);
     expect(keys.filter((k) => k === 'reklamanedostupnapoprobuypozzhe')).toHaveLength(1);

@@ -25,7 +25,7 @@ import { declOfDays, formatShortTimer } from '../utils/menuTime';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 // Плейсхолдер + плавное появление картинок (Task «Долгая загрузка медиа»):
-// expo-image вместо RN Image — «дыр» на web при загрузке нет.
+// expo-image вместо RN Image - «дыр» на web при загрузке нет.
 import { Image } from 'expo-image';
 import { showRewardedAd } from '../utils/ads';
 import { showKidAlert } from '../utils/kidAlert';
@@ -88,7 +88,7 @@ const WEB_SCALE_MAX = 1.4;
 // (экранный триггер useIdlePulse + пер-элементный useIdleBreathScale).
 /** Триггер уровней меню (категории/игры): мс без касания до старта дыхания. */
 const MENU_IDLE_TRIGGER_MS = 6000;
-/** Триггер 🎬 в шапке — реже, чтобы не отвлекать ребёнка постоянно. */
+/** Триггер 🎬 в шапке - реже, чтобы не отвлекать ребёнка постоянно. */
 const AD_IDLE_TRIGGER_MS = 8000;
 /** Полный цикл дыхания карточек (категории и игры), 1→max→1. */
 const MENU_BREATH_CYCLE_MS = 2400;
@@ -104,24 +104,24 @@ const AD_BREATH_MAX_SCALE = 1.12;
 
 /**
  * Амплитуда «дыхания» по роли (2026-11-10): percent-scale от большой карточки
- * растёт в пиксели — на десктопе scale 1.04 на карточке ~632 px давал +12.6 px
+ * растёт в пиксели - на десктопе scale 1.04 на карточке ~632 px давал +12.6 px
  * в каждую сторону (соседи наезжали на зазор 12, пик overlap ≈ −13 px, верхний
- * ряд подбирался к шапке). Клампим по ширине окна: мобильные — как было
- * (карточки мелкие), планшет/десктоп — заметно тише. Разница прироста на пике:
+ * ряд подбирался к шапке). Клампим по ширине окна: мобильные - как было
+ * (карточки мелкие), планшет/десктоп - заметно тише. Разница прироста на пике:
  * телефон 112 px → ±2.3 px, телефонный 844 (181 px) → ±3.6, планнолёт
- * 768 (336 px) → ±4.2, десктоп (632 px) → ±3.8 — везде < половины зазора 12.
+ * 768 (336 px) → ±4.2, десктоп (632 px) → ±3.8 - везде < половины зазора 12.
  */
 const BREATH_MAX_DESKTOP = 1.012;
 const BREATH_MAX_TABLET_CATEGORY = 1.025;
 const BREATH_MAX_TABLET_GAME = 1.02;
 
-/** Задержка голоса названия карточки после click (playSfx — в самой кнопке). */
+/** Задержка голоса названия карточки после click (playSfx - в самой кнопке). */
 const MENU_VOICE_DELAY_MS = 80;
 
 // ─── Переход в игру (задача 4, 2026-11-10) ──────────────
 /** Фейд-аут списка при входе в игру и фейд-ин при возврате (мс). */
 const GAME_EXIT_FADE_MS = 320;
-/** Сдвиг списка при входе в игру — «вперёд = влево», как переход категорий (−80). */
+/** Сдвиг списка при входе в игру - «вперёд = влево», как переход категорий (−80). */
 const GAME_EXIT_SHIFT_X = 60;
 /** Голос названия не держит ребёнка дольше 1,5 с (рекомендация R1). */
 const NAVIGATE_VOICE_CAP_MS = 1500;
@@ -131,23 +131,23 @@ const NAVIGATE_VOICE_CAP_MS = 1500;
 const MENU_HINT_KEY = '@alphabet_menu_hint_shown';
 
 // ─── Категории игр ──────────────────────────────────────
-/** Зазор сетки категорий (styles.categoriesGrid.gap — держим в одной константе, чтобы ширина 2×2 сходилась). */
+/** Зазор сетки категорий (styles.categoriesGrid.gap - держим в одной константе, чтобы ширина 2×2 сходилась). */
 const CATEGORY_GAP = 12;
 
 // Подбор раскладки категорий на телефоне («категории горизонтально, как игры»):
-/** Целевая пропорция карточки (ширина/высота) — горизонтальная, не квадрат. */
+/** Целевая пропорция карточки (ширина/высота) - горизонтальная, не квадрат. */
 const CATEGORY_TARGET_ASPECT = 1.4;
-/** Детские минимумы карточки категории (ширина × высота) — как у сетки игр. */
+/** Детские минимумы карточки категории (ширина × высота) - как у сетки игр. */
 const CATEGORY_MIN_W = 64;
 const CATEGORY_MIN_H = 56;
 
 /**
- * Цвета букв названия «Буквоша» — по одному <Text> на букву (решение владельца
+ * Цвета букв названия «Буквоша» - по одному <Text> на букву (решение владельца
  * 2026-11-09; вложенный <Text> с разными цветами на web рисуется нестабильно).
- * Все цвета — существующие акцентные токены APP_THEME. Пастель на светлом
- * градиенте даёт 1.3–3.1:1 — читаемость держит тёмная тень текста
+ * Все цвета - существующие акцентные токены APP_THEME. Пастель на светлом
+ * градиенте даёт 1.3–3.1:1 - читаемость держит тёмная тень текста
  * (textShadowStyle, как у подписей кнопок); контраст-таблица в отчёте
- * docs/menu-ux-signals-2026-11-09.md, приёмка на градиенте — за владельцем.
+ * docs/menu-ux-signals-2026-11-09.md, приёмка на градиенте - за владельцем.
  */
 const TITLE_LETTERS: { letter: string; color: string }[] = [
   { letter: 'Б', color: APP_THEME.accentBlue },
@@ -179,7 +179,7 @@ export default function HomeScreen() {
    * этой категории, а не стартовый уровень.
    */
   const lastGameCategoryRef = useRef<string | null>(null);
-  /** Ref сетки игр — для веб-замера площади (ResizeObserver). */
+  /** Ref сетки игр - для веб-замера площади (ResizeObserver). */
   const gamesGridRef = useRef<View>(null);
 
   const [stars, setStars] = useState(0);
@@ -191,9 +191,9 @@ export default function HomeScreen() {
   const [adRewardAvailable, setAdRewardAvailable] = useState(true);
   const [adRewardRemainingMs, setAdRewardRemainingMs] = useState(0);
   const [adBusy, setAdBusy] = useState(false);
-  /** Экран в фокусе: кулдаун-тик 🎬 не тикает в фоне (ушли в игру — интервал снят). */
+  /** Экран в фокусе: кулдаун-тик 🎬 не тикает в фоне (ушли в игру - интервал снят). */
   const [screenFocused, setScreenFocused] = useState(true);
-  /** Синхронный двойник adRewardRemainingMs — читается интервалом кулдауна. */
+  /** Синхронный двойник adRewardRemainingMs - читается интервалом кулдауна. */
   const adRewardRemainingRef = useRef(0);
   /** Синхронный двойник adBusy: state обновляется не сразу, двойной тап проскакивал. */
   const adBusyRef = useRef(false);
@@ -220,7 +220,7 @@ export default function HomeScreen() {
   const prevStarsRef = useRef(0);
 
   // ─── Idle-«дыхание» меню (сигнал нажимаемости, hooks/useIdlePulse) ───
-  // Если ребёнок не трогает экран — карточки «дышат» волной (уровни меню:
+  // Если ребёнок не трогает экран - карточки «дышат» волной (уровни меню:
   // триггер 6 с), 🎬 в шапке дышит отдельно (триггер 8 с). Любое касание
   // содержимого (capture-фаза на SafeAreaView, ниже) гасит обе пульсации
   // и перезапускает отсчёт; reduceMotion хукам гасит всё самостоятельно.
@@ -235,14 +235,14 @@ export default function HomeScreen() {
     resetAdIdle();
   }, [resetMenuIdle, resetAdIdle]);
 
-  // ─── Подсказка «👇 нажми сюда»: состояние (эйфект и showMenuHint — ниже) ──
+  // ─── Подсказка «👇 нажми сюда»: состояние (эйфект и showMenuHint - ниже) ──
   const [menuHint, setMenuHint] = useState<{ x: number; y: number; size: number } | null>(null);
   const firstCardRef = useRef<View>(null);
   const hintPulse = React.useRef(new Animated.Value(1)).current;
-  /** Размер руки — зеркалим через ref: showMenuHint не зависит от r/webScale. */
+  /** Размер руки - зеркалим через ref: showMenuHint не зависит от r/webScale. */
   const handSizeRef = useRef(0);
 
-  /** Responder-обёртка: capture-фаза обязана вернуть boolean (false — не захватываем). */
+  /** Responder-обёртка: capture-фаза обязана вернуть boolean (false - не захватываем). */
   const handleInteractionCapture = useCallback(() => {
     markInteraction();
     setMenuHint((prev) => (prev ? null : prev)); // первый тап гасит подсказку 👇
@@ -250,8 +250,8 @@ export default function HomeScreen() {
   }, [markInteraction]);
 
   // ─── Голос названия карточки (1.2) ───────────────────
-  // Нет записи/движка — тишина + DEV-варн, TTS-подмены нет (политика
-  // snake/memory); быстрый тап гасит предыдущее название сам — все фразы
+  // Нет записи/движка - тишина + DEV-варн, TTS-подмены нет (политика
+  // snake/memory); быстрый тап гасит предыдущее название сам - все фразы
   // играют в ОДНОМ канале action.
   const reportMissingVoice = useCallback((kind: 'action', key: string) => {
     if (__DEV__) console.warn(`[menu] нет mp3: ${kind}/${key}`);
@@ -268,7 +268,7 @@ export default function HomeScreen() {
   );
 
   // ─── План перехода в игру (задача 4): токен + отложенный push ──
-  // См. handleGamePress ниже. Отмена — из «Назад к категориям», blur-cleanup
+  // См. handleGamePress ниже. Отмена - из «Назад к категориям», blur-cleanup
   // и повторного тапа (инвалидация по токену).
   const pendingPushRef = useRef<{ timer: ReturnType<typeof setTimeout>; token: number } | null>(null);
   const exitTokenRef = useRef(0);
@@ -284,10 +284,10 @@ export default function HomeScreen() {
 
 
   // ─── Адаптивные размеры ───────────────────────────────
-  // Для веба — своя шкала, зависящая от ширины окна (ограничена до 1.4)
+  // Для веба - своя шкала, зависящая от ширины окна (ограничена до 1.4)
   const webScale = r.isWeb ? Math.min(WEB_SCALE_MAX, Math.max(WEB_SCALE_MIN, r.width / WEB_SCALE_BASE)) : 1;
 
-  // Роль «телефон» — общий предикат isPhoneRole (responsive.ts): короткая
+  // Роль «телефон» - общий предикат isPhoneRole (responsive.ts): короткая
   // сторона ≤ 600 и ширина < 1024 (ландшафтные телефоны 568×320…932×430).
   // Управляет: нижним отступом шапки (блок A волны menu2 2026-11-16),
   // компактием правой группы кнопок шапки (блок B) и раскладками уровней
@@ -298,7 +298,7 @@ export default function HomeScreen() {
   const { enabled: musicOn, setEnabled: setMusicOn } = useMusic();
   const [headerSheetOpen, setHeaderSheetOpen] = useState(false);
 
-  // На вебе — крупные элементы, на мобильных — как было.
+  // На вебе - крупные элементы, на мобильных - как было.
   // Размеры кнопок уровня «игры» считаются не константами, а по измеренной
   // площади сетки (см. gamesSizing ниже), поэтому кнопки растягиваются.
 
@@ -325,12 +325,12 @@ export default function HomeScreen() {
 
   // Правая группа action-кнопок (блок B, волна menu2 2026-11-16): ⭐ · 🎬 · ⚙️ · 🎵
   // собираются в один контейнер (styles.headerActions), прижатый к правому краю
-  // шапки через marginLeft: 'auto'. На телефонной роли группа компактнее —
+  // шапки через marginLeft: 'auto'. На телефонной роли группа компактнее -
   // иначе 4 элемента не влезали в строку шапки рядом с логотипом и названием
   // и «Музыка» переносилась на вторую строку (замер 568×320: высота шапки
-  // 121 px против 80 на 844×390; таблица до/после — в отчёте волны).
+  // 121 px против 80 на 844×390; таблица до/после - в отчёте волны).
   // Отступ группы от края экрана даёт сам scrollContent (paddingHorizontal
-  // r.padding = 24 web / 12 native) — как у MusicButton в шапках игр,
+  // r.padding = 24 web / 12 native) - как у MusicButton в шапках игр,
   // дополнительный отступ не нужен.
   const starsBadgePaddingH = phoneRole
     ? SIZES.paddingSm
@@ -344,10 +344,10 @@ export default function HomeScreen() {
       ? Math.round(13 * webScale)
       : r.s(r.isSmall ? 8 : 10);
 
-  // Кнопки управления шапки (2026-11-10 — дифференцированы по аудитории; до
-  // этого все были 36 px, приглушённые): 🎬 — детская («+5 ⭐ за видео», 52 px,
-  // opacity 1; в кулдауне 0.6, чтобы не дразнить), ⚙️ — «взрослая» (родительский
-  // гейт, 40 px, 0.7), 🎵 — общая (44 px — тап-минимум, 0.85). Логика кнопок
+  // Кнопки управления шапки (2026-11-10 - дифференцированы по аудитории; до
+  // этого все были 36 px, приглушённые): 🎬 - детская («+5 ⭐ за видео», 52 px,
+  // opacity 1; в кулдауне 0.6, чтобы не дразнить), ⚙️ - «взрослая» (родительский
+  // гейт, 40 px, 0.7), 🎵 - общая (44 px - тап-минимум, 0.85). Логика кнопок
   // не менялась (handleAdReward, родительский гейт, MusicButton toggle).
   const videoControlSize = r.isWeb ? Math.round(52 * webScale) : r.s(52);
 
@@ -363,22 +363,22 @@ export default function HomeScreen() {
 
   // Нижний отступ шапки (блок A, волна menu2 2026-11-16): на телефонной роли
   // убран по запросу владельца. Причина: на веб-телефонах ветка webScale
-  // (минимум 0.9) давала 24×0.9 ≈ 22 px даже на 568×320 — сетка уровней
+  // (минимум 0.9) давала 24×0.9 ≈ 22 px даже на 568×320 - сетка уровней
   // «поджималась» вниз. Воздух между шапкой и первым рядом остаётся за счёт
   // внутреннего paddingVertical = SIZES.paddingSm у categoriesFill/gamesWrap,
-  // поэтому 0 не «слипает» шапку с сеткой (замер до/после — в отчёте волны).
-  // Планшет/десктоп — без изменений (там отступ нужен для «воздуха»).
+  // поэтому 0 не «слипает» шапку с сеткой (замер до/после - в отчёте волны).
+  // Планшет/десктоп - без изменений (там отступ нужен для «воздуха»).
   const headerMarginBottom = phoneRole
     ? 0
     : r.isWeb
       ? Math.round(24 * webScale)
       : r.s(r.isSmall ? 4 : 8);
-  // Зазор шапки между блоками — SIZES.paddingSm (8): кнопки управления
+  // Зазор шапки между блоками - SIZES.paddingSm (8): кнопки управления
   // не «кучкуются» и не разъезжаются даже на 320-х ширинах.
   const headerGapSmall = r.isWeb ? Math.round(SIZES.paddingSm * webScale) : SIZES.paddingSm;
 
   // gap правой группы (блок B): на телефонной роли компактный SIZES.paddingXs,
-  // на планшете/десктопе — прежний зазор (см. комментарий у правой группы выше).
+  // на планшете/десктопе - прежний зазор (см. комментарий у правой группы выше).
   const actionsGap = phoneRole ? SIZES.paddingXs : headerGapSmall;
 
   // Амплитуда «дыхания» по роли (Задача «пульсация на десктопе»): на больших
@@ -394,10 +394,10 @@ export default function HomeScreen() {
   // ─── Первая подсказка «👇 нажми сюда» (1.3) ──────────
   // Первый заход в меню: пульсирующий 👇 над карточкой «Учимся» и голос
   // «Нажми сюда» (запись). Тихий старт уважаем: без жеста (первый запуск
-  // приложения) подсказка только визуальная. Скрыть — через 5 с, первый
+  // приложения) подсказка только визуальная. Скрыть - через 5 с, первый
   // тап или уход с уровня категорий; при reduceMotion рука статичная.
   // Флаг читается ОДИН раз на монтирование (не на каждый фокус: deps
-  // не должны перестраиваться при рендерах бута — замер 2026-11-10:
+  // не должны перестраиваться при рендерах бута - замер 2026-11-10:
   // перезапуск эффекта на обновлениях снимал подсказку через cleanup).
   const hintCheckedRef = useRef(false);
   useEffect(() => {
@@ -443,8 +443,8 @@ export default function HomeScreen() {
     };
     schedule(tryPlace, 250); // даём сетке категорий устаканиться
     schedule(() => setMenuHint(null), 5200); // скрыть через 5 с
-    // Голос «Нажми сюда» — только если ребёнок уже с приложением играл:
-    // первый запуск остаётся молчаливым (правило «запуск — молча»)
+    // Голос «Нажми сюда» - только если ребёнок уже с приложением играл:
+    // первый запуск остаётся молчаливым (правило «запуск - молча»)
     if (hasMenuGesture()) {
       void playActionSound('nazhmisyuda').then((played) => {
         if (!played) reportMissingVoice('action', 'nazhmisyuda');
@@ -465,17 +465,17 @@ export default function HomeScreen() {
     })();
   }, [showMenuHint]);
 
-  // Баннер внизу — только на вебе
+  // Баннер внизу - только на вебе
   // Подписка «Буквоша+»: premium открыты, реклама выключена (баннер не резервирует место)
   const subscriptionActive = useSubscriptionActive();
   const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive ? Math.round(100 * webScale) : 0;
 
   // ─── Размеры уровня «категории» ───────────────────────
-  // Очень узкий экран — категории в одну колонку.
+  // Очень узкий экран - категории в одну колонку.
   const singleColumn = !r.isWeb && r.width < 320;
 
   // ─── Сетка игр уровня 2: кнопки растягиваются на всю площадь ────
-  // Площадь измеряется onLayout (высота уже без баннера: AdBanner — flex-сиблинг
+  // Площадь измеряется onLayout (высота уже без баннера: AdBanner - flex-сиблинг
   // вне ScrollView, ничего не накрывает), размеры кнопок подбираются так,
   // чтобы ряды заполняли её целиком, без пустот и обрезаний.
   const [gamesArea, setGamesArea] = useState({ w: 0, h: 0 });
@@ -491,7 +491,7 @@ export default function HomeScreen() {
   // ─── Площадь уровня «категории» (для раскладки на телефоне) ──────
   const [catArea, setCatArea] = useState({ w: 0, h: 0 });
   // Измеряется синхронно DOM/measure-замером (как сетка игр): onLayout у
-  // categoriesFill оказался ненадёжным на вебе (не всегда доставляется —
+  // categoriesFill оказался ненадёжным на вебе (не всегда доставляется -
   // 2026-11-11, разбор в отчёте), а размеры нужны к первому кадру. transform
   // перехода (scale 0.9→1) компенсируется по transition, как у gamesGrid.
   const categoriesFillRef = useRef<View>(null);
@@ -506,11 +506,11 @@ export default function HomeScreen() {
       if (typeof node.getBoundingClientRect !== 'function') return;
       const rect = node.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
-      // Слой категорий во время перехода анимируется 1→0.9 — DOM-rect
+      // Слой категорий во время перехода анимируется 1→0.9 - DOM-rect
       // учитывает масштаб, делим на него (та же компенсация, что у игр).
       const scale = 1 - 0.1 * transition.value; // слой категорий: 1→0.9 при переходе
       // Прямой set (без prev-guard): если вернут prev, React сделает bail-out
-      // и рендера не будет — memo не пересчитается (разбор 2026-11-11).
+      // и рендера не будет - memo не пересчитается (разбор 2026-11-11).
       setCatArea({ w: rect.width / scale, h: rect.height / scale });
     } else if (typeof node.measure === 'function') {
       node.measure((_x, _y, width, height) => {
@@ -524,7 +524,7 @@ export default function HomeScreen() {
     }
   }, [r.isWeb, transition]);
   // onLayout оставлен страховкой: если DOM-замер не успел, событие обновит
-  // площадь (Yoga-геометрия, без компенсации масштаба — она не нужна, т.к.
+  // площадь (Yoga-геометрия, без компенсации масштаба - она не нужна, т.к.
   // layout не зависит от transform).
   const onCatAreaLayout = useCallback((e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
@@ -539,9 +539,9 @@ export default function HomeScreen() {
   /**
    * Резерв места под BackButton в шапке логотипа (Вариант A, 2026-11-10):
    * кнопка рендерится absolute слева только на уровне «games», но место под неё
-   * занято на ОБОИХ уровнях — иначе при «категории → игры» логотип и правые
+   * занято на ОБОИХ уровнях - иначе при «категории → игры» логотип и правые
    * кнопки шапки перестраивались (прыжок). Absolute-кнопка лейаут не сдвигает,
-   * поэтому резерв — это paddingLeft шапки, одинаковый на обоих уровнях.
+   * поэтому резерв - это paddingLeft шапки, одинаковый на обоих уровнях.
    */
   const backBtnReserve = backBtnSize + SIZES.paddingSm;
   /**
@@ -549,8 +549,8 @@ export default function HomeScreen() {
    * смены уровня и после анимации: RO/resize-наблюдение может отстать от
    * лейаута, а размеры нужны уже на первом кадре анимации.
    * Компенсация scale: слой игр во время перехода анимируется 0.9→1,
-   * getBoundingClientRect учитывает этот масштаб — делим на него.
-   * На нативе onLayout работает штатно — замер не нужен.
+   * getBoundingClientRect учитывает этот масштаб - делим на него.
+   * На нативе onLayout работает штатно - замер не нужен.
    */
   const measureGamesArea = useCallback(() => {
     if (!r.isWeb) return;
@@ -614,9 +614,9 @@ export default function HomeScreen() {
 
   // ─── Живой отсчёт кулдауна 🎬 (2026-11-11: кулдаун 1 мин, формат «Nс») ──
   // Один setInterval на экран (других в index.tsx нет): тик раз в секунду
-  // локальным вычитанием (storage — истина при входе через refreshAll).
-  // Гейты: экран в фокусе (уход в игру — cleanup) и кулдаун активен.
-  // remaining <= 0 — бейдж исчезает (не «⏳ 0с»), adRewardAvailable=true
+  // локальным вычитанием (storage - истина при входе через refreshAll).
+  // Гейты: экран в фокусе (уход в игру - cleanup) и кулдаун активен.
+  // remaining <= 0 - бейдж исчезает (не «⏳ 0с»), adRewardAvailable=true
   // возобновляет и idle-пульсацию 🎬 (ад-хук уже гейчен на adRewardAvailable).
   useEffect(() => {
     adRewardRemainingRef.current = adRewardRemainingMs;
@@ -634,13 +634,13 @@ export default function HomeScreen() {
   }, [screenFocused, adRewardAvailable]);
 
   // Приветствие голосом убрано по запросу владельца (2026-10-27): при запуске
-  // приложение должно быть тихим, первый звук — только осознанное действие
+  // приложение должно быть тихим, первый звук - только осознанное действие
   // ребёнка. Задания на экранах по-прежнему озвучиваются (это не приветствие).
 
   // Догрузка чанков экранов в фоне. В веб-сборке включены async routes
-  // (`app.json` → expo-router.asyncRoutes): каждый маршрут — отдельный чанк,
+  // (`app.json` → expo-router.asyncRoutes): каждый маршрут - отдельный чанк,
   // поэтому меню готово к тапу на ~2.2 МБ вместо ~3.1 МБ. Свой Suspense-
-  // fallback async routes не поддерживает — без предзагрузки первый тап в игру
+  // fallback async routes не поддерживает - без предзагрузки первый тап в игру
   // показывал бы пустой экран на время скачивания чанка. Поэтому после старта
   // (лесенкой, чтобы не спорить с первым кадром) греем маршруты из меню.
   // Лесенка перестаёт греть маршруты, как только ребёнок что-то тронул: на web
@@ -656,8 +656,8 @@ export default function HomeScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      // Возврат из игры: если игра была открыта с уровня «игры» — показать
-      // сетку той же категории, иначе (трофеи/родители/старт) — категории.
+      // Возврат из игры: если игра была открыта с уровня «игры» - показать
+      // сетку той же категории, иначе (трофеи/родители/старт) - категории.
       const fromCategory = lastGameCategoryRef.current;
       lastGameCategoryRef.current = null;
       measureGamesArea(); // окно могло сместиться, пока игра была открыта
@@ -667,7 +667,7 @@ export default function HomeScreen() {
         setActiveCategory(fromCategory);
         setView('games');
         transition.value = 1; // без анимации: игрок уже был на этом уровне
-        // fade-in списка игр при возврате из игры (задача 4); reduceMotion — сразу
+        // fade-in списка игр при возврате из игры (задача 4); reduceMotion - сразу
         if (reduceMotion) {
           gameExit.value = 0;
         } else {
@@ -678,13 +678,13 @@ export default function HomeScreen() {
         setView('categories');
         setActiveCategory('');
         transition.value = 0;
-        gameExit.value = 0; // возврат не из игры — без анимации
+        gameExit.value = 0; // возврат не из игры - без анимации
       }
       refreshAll();
       // Возврат с сайта/из фона: статус подписки обновится; троттлинг 5 мин внутри
       void checkSubscription();
       setScreenFocused(true);
-      // Уход с экрана (в т.ч. push по плану) во время голоса — гасим план и голос
+      // Уход с экрана (в т.ч. push по плану) во время голоса - гасим план и голос
       return () => {
         cancelPendingNavigation();
         setScreenFocused(false); // секундный тик кулдауна 🎬 в фоне не нужен
@@ -702,7 +702,7 @@ export default function HomeScreen() {
   );
 
   // ─── Анимации перехода между уровнями меню ────────────
-  // gameExit (задача 4): множитель поверх — при входе в игру оба уровня
+  // gameExit (задача 4): множитель поверх - при входе в игру оба уровня
   // плавно гаснут и уезжают влево (переход категорий при view='games'
   // уже прозрачен, здесь это только страховка).
   const categoriesStyle = useAnimatedStyle(() => ({
@@ -729,9 +729,9 @@ export default function HomeScreen() {
 
   // Дожимающий замер после смены уровня: первый рендер сетки игр может пройти
   // по размерам, снятым до того как лейаут (шрифты/заголовок) устаканился.
-  // Мерим несколько кадров подряд — размеры кнопок сходятся точными.
+  // Мерим несколько кадров подряд - размеры кнопок сходятся точными.
   // Категории меряем здесь же (их раскладка тоже зависит от измеренной
-  // площади; при старте приложения первый кадр — нулевые размеры).
+  // площади; при старте приложения первый кадр - нулевые размеры).
   React.useEffect(() => {
     if (!r.isWeb) return;
     measureGamesArea();
@@ -748,7 +748,7 @@ export default function HomeScreen() {
   }, [r.isWeb, view, activeCategory, measureGamesArea, measureCategoriesArea]);
 
   // Дыхание 🎬 в шапке (унифицированная пульсация): после 8 с без касания,
-  // цикл 3 с, 1↔1.12 — и ТОЛЬКО пока реклама доступна: пульсация дразнит
+  // цикл 3 с, 1↔1.12 - и ТОЛЬКО пока реклама доступна: пульсация дразнит
   // ребёнка наградой, поэтому в кулдауне кнопка статична (и приглушена).
   const adBreathScale = useIdleBreathScale({
     active: adIdlePulse && adRewardAvailable && !adBusy,
@@ -773,9 +773,9 @@ export default function HomeScreen() {
 
   // ─── Обработчики ──────────────────────────────────────
   const handleCategoryPress = (pathCategory: CategoryDef) => {
-    // Название категории голосом (запись, 2026-11-09) — сразу после click
+    // Название категории голосом (запись, 2026-11-09) - сразу после click
     speakMenuVoice(CATEGORY_VOICE_KEY[pathCategory.label] ?? pathCategory.label);
-    measureGamesArea(); // размеры сетки — на первый же кадр анимации
+    measureGamesArea(); // размеры сетки - на первый же кадр анимации
     measureCategoriesArea(); // раскладка категорий после возврата тоже живая
     setActiveCategory(pathCategory.label);
     setView('games');
@@ -790,7 +790,7 @@ export default function HomeScreen() {
   };
 
   const handleBackToCategories = () => {
-    // «Назад к категориям» во время запланированного перехода — отменяем его
+    // «Назад к категориям» во время запланированного перехода - отменяем его
     cancelPendingNavigation();
     measureGamesArea();
     measureCategoriesArea();
@@ -799,7 +799,7 @@ export default function HomeScreen() {
       setView('categories');
     } else {
       transition.value = withTiming(0, { duration: 400, easing: Easing.inOut(Easing.cubic) });
-      // view переключаем после окончания анимации — pointerEvents уже
+      // view переключаем после окончания анимации - pointerEvents уже
       // определяется view (см. разметку), тапы не проскакивают.
       schedule(() => setView('categories'), 420);
       schedule(measureGamesArea, 450);
@@ -807,7 +807,7 @@ export default function HomeScreen() {
     }
   };
 
-  // «Трофеи» — без перехода на второй уровень
+  // «Трофеи» - без перехода на второй уровень
   const handleTrophiesPress = () => {
     speakMenuVoice(CATEGORY_VOICE_KEY['Трофеи'] ?? 'trofei');
     router.push('/trophies');
@@ -815,12 +815,12 @@ export default function HomeScreen() {
 
   // ─── Переход в игру: голос названия + fade-out списка (задача 4) ──
   // Тап → название игры + параллельно список уезжает (gameExit 0→1, 320 мс,
-  // влево −60) → после max(голос, фейд), но не дольше 1,5 с — router.push.
-  // Нет записи названия — push сразу (ждать нечего). Повторный тап во время
+  // влево −60) → после max(голос, фейд), но не дольше 1,5 с - router.push.
+  // Нет записи названия - push сразу (ждать нечего). Повторный тап во время
   // голоса начинает план заново (токен инвалидирует старый);
-  // refs/отмена — cancelPendingNavigation (объявлен выше, перед фокус-эффектом).
+  // refs/отмена - cancelPendingNavigation (объявлен выше, перед фокус-эффектом).
   const handleGamePress = (game: GameEntry) => {
-    // BackButton в игре вернёт нас сюда через router.back() — запоминаем,
+    // BackButton в игре вернёт нас сюда через router.back() - запоминаем,
     // с какого уровня открыли, чтобы восстановить сетку категории.
     lastGameCategoryRef.current = view === 'games' ? activeCategory : null;
     if (!subscriptionActive && unlocked[game.id] === false) {
@@ -834,7 +834,7 @@ export default function HomeScreen() {
     }
 
     // Повторный тап во время голоса (R2б): гасим предыдущий план и голос,
-    // начинаем цикл заново для новой игры — «живее», чем игнорировать.
+    // начинаем цикл заново для новой игры - «живее», чем игнорировать.
     const token = ++exitTokenRef.current;
     if (pendingPushRef.current) {
       clearTimeout(pendingPushRef.current.timer);
@@ -842,9 +842,9 @@ export default function HomeScreen() {
     }
 
     // Название игры голосом (запись, 2026-11-09). Заблокированные не доходят
-    // сюда — их озвучивает сама PremiumLockModal.
+    // сюда - их озвучивает сама PremiumLockModal.
     // Волна game v2 (2026-11-16): у игры без записи в GAME_VOICE_KEY голоса
-    // НЕТ вообще — раньше fallback на game.id давал тишину + DEV-репорт
+    // НЕТ вообще - раньше fallback на game.id давал тишину + DEV-репорт
     // с бессмысленным ключом; теперь переход сразу.
     const voiceKey = GAME_VOICE_KEY[game.id];
     const durationMs = voiceKey ? getActionAudioDuration(voiceKey) : null;
@@ -854,14 +854,14 @@ export default function HomeScreen() {
       });
     }
 
-    // fade-out списка (вперёд = влево); reduceMotion — мгновенно
+    // fade-out списка (вперёд = влево); reduceMotion - мгновенно
     if (!reduceMotion) {
       gameExit.value = withTiming(1, { duration: GAME_EXIT_FADE_MS, easing: Easing.out(Easing.cubic) });
     } else {
       gameExit.value = 1;
     }
 
-    // Ждём голос (но не дольше 1,5 с — R1) и фейд; записи нет — push сразу
+    // Ждём голос (но не дольше 1,5 с - R1) и фейд; записи нет - push сразу
     const voiceMs = durationMs === null ? 0 : Math.min(durationMs + 50, NAVIGATE_VOICE_CAP_MS);
     const waitMs = durationMs === null ? 0 : reduceMotion ? voiceMs : Math.max(voiceMs, GAME_EXIT_FADE_MS);
     const timer = schedule(() => {
@@ -874,7 +874,7 @@ export default function HomeScreen() {
 
   const handleUnlockSuccess = async () => {
     const route = lockModal.route;
-    // Модалка открыта с текущего уровня — тот же ref, что и в handleGamePress
+    // Модалка открыта с текущего уровня - тот же ref, что и в handleGamePress
     lastGameCategoryRef.current = view === 'games' ? activeCategory : null;
     setLockModal({ visible: false, gameId: '', gameTitle: '', route: '' });
     await refreshAll();
@@ -927,7 +927,7 @@ export default function HomeScreen() {
       const status = await getStarRewardStatus();
       if (!status.available) {
         // Кулдаун: кнопка задизейблена, тап сюда не доходит. Ветка оставлена
-        // как страховка ( гонка с интервалом) — молча синхронизируем state.
+        // как страховка ( гонка с интервалом) - молча синхронизируем state.
         // Модалка «⏳ Немного подожди» убрана по решению владельца (2026-11-11).
         setAdRewardAvailable(false);
         setAdRewardRemainingMs(status.remainingMs);
@@ -950,7 +950,7 @@ export default function HomeScreen() {
       try {
         await markStarRewardClaimed();
       } catch (e) {
-        // Звёзды уже начислены — не откатываем, но сбой фиксируем.
+        // Звёзды уже начислены - не откатываем, но сбой фиксируем.
         console.warn('[Ads] Не удалось отметить награду:', e);
       }
 
@@ -990,30 +990,30 @@ export default function HomeScreen() {
   );
 
   // ─── Раскладка категорий на телефоне («категории горизонтально») ─────
-  // Роль «телефон» — общий предикат isPhoneRole (responsive.ts): короткая
+  // Роль «телефон» - общий предикат isPhoneRole (responsive.ts): короткая
   // сторона ≤ 600 и ширина < 1024 (ландшафтные телефоны 568×320…932×430
   // на вебе имеют ширину 600–932, порог по r.width < 768 их НЕ покрывал).
   // Здесь та же логика подбора, что у сетки игр (gamesSizing): перебираем
   // число колонок и выбираем раскладку, где карточки заполняют измеренную
   // площадь при горизонтальной пропорции (шире, чем выше).
-  // Планшет (768–1023) и десктоп (≥ 1024) — прежняя гибкая 2×2 (flex-ряды).
+  // Планшет (768–1023) и десктоп (≥ 1024) - прежняя гибкая 2×2 (flex-ряды).
   // Ни один кандидат не проходит по минимумам → null → fallback на гибкую
   // раскладку (flex 2×2 = «максимально возможные» карточки, как было).
   const categorySizing = useMemo(() => {
-    // НЕ телефонная роль (планшет 768–1023 / десктоп ≥ 1024) — гибкая 2×2.
-    // Внимание: инверсия! isPhoneRole === true — именно телефон, где работает
+    // НЕ телефонная роль (планшет 768–1023 / десктоп ≥ 1024) - гибкая 2×2.
+    // Внимание: инверсия! isPhoneRole === true - именно телефон, где работает
     // подбор колонок (регресс 2026-11-10: случайно инвертировали при выносе
-    // предиката в responsive.ts — телефонные роли получали fallback 2×2).
+    // предиката в responsive.ts - телефонные роли получали fallback 2×2).
     if (!isPhoneRole(r.width, r.height, r.isTablet)) {
       return null;
     }
     const count = menuEntries.length;
     const { w, h } = catArea;
     if (!count || w <= 0 || h <= 0) {
-      return null; // до первого замера — fallback
+      return null; // до первого замера - fallback
     }
 
-    // categoriesFill несёт внешние паддинги уровня (горизонталь/вертикаль) —
+    // categoriesFill несёт внешние паддинги уровня (горизонталь/вертикаль) -
     // вычитаем их из измеренного размера, чтобы bw/bh были размерами карточек.
     const availW = w - SIZES.paddingMd * 2;
     const availH = h - SIZES.paddingSm * 2;
@@ -1024,7 +1024,7 @@ export default function HomeScreen() {
       const rows = Math.ceil(count / cols);
       const bw = (availW - (cols - 1) * CATEGORY_GAP) / cols;
       const bh = (availH - (rows - 1) * CATEGORY_GAP) / rows;
-      // Детские минимумы читаемости/тап-зоны — как у игр (bw ≥ 64, bh ≥ 56)
+      // Детские минимумы читаемости/тап-зоны - как у игр (bw ≥ 64, bh ≥ 56)
       const ok = bw >= CATEGORY_MIN_W && bh >= CATEGORY_MIN_H;
       const aspect = bw / bh;
       // Максимизируем ограничивающее измерение при целевой пропорции (горизонтальная
@@ -1052,9 +1052,9 @@ export default function HomeScreen() {
     };
   }, [menuEntries, catArea, r.width, r.height, r.isTablet]);
 
-  // Строки уровня «категории»: телефонная роль — число колонок из categorySizing;
-  // до первого замера и на планшете/десктопе — по две (2×2), на очень узком
-  // экране (r.width < 320) — одна колонка на всю ширину.
+  // Строки уровня «категории»: телефонная роль - число колонок из categorySizing;
+  // до первого замера и на планшете/десктопе - по две (2×2), на очень узком
+  // экране (r.width < 320) - одна колонка на всю ширину.
   const categoryPerRow = categorySizing ? categorySizing.cols : singleColumn ? 1 : 2;
   const categoryRows = useMemo(() => {
     const rows: MenuEntry[][] = [];
@@ -1073,12 +1073,12 @@ export default function HomeScreen() {
 
   // Раскладка сетки игр по измеренной площади: подбираем число колонок так,
   // чтобы кнопки заполняли всё место (ширина × высота) без пустот и без
-  // выхода за границы — тогда ничего не обрезается и баннер не накрывает.
+  // выхода за границы - тогда ничего не обрезается и баннер не накрывает.
   const gamesSizing = useMemo(() => {
     const count = activeCategoryGames.length;
     const { w, h } = gamesArea;
-    // Подбор колонок — pickColumns (utils/gameGrid.ts): штраф за сироту/неровные
-    // ряды и потолок 3 колонки на телефоне. Слэк, минимумы 64×56 — там же.
+    // Подбор колонок - pickColumns (utils/gameGrid.ts): штраф за сироту/неровные
+    // ряды и потолок 3 колонки на телефоне. Слэк, минимумы 64×56 - там же.
     const pick = pickColumns(count, w, h, {
       margin: buttonMargin,
       isMobile: isPhoneRole(r.width, r.height, r.isTablet),
@@ -1087,23 +1087,23 @@ export default function HomeScreen() {
     return { buttonW: pick.buttonW, buttonH: pick.buttonH, fits: pick.fits };
   }, [activeCategoryGames, gamesArea, buttonMargin, r.width, r.height, r.isTablet]);
 
-  // Горизонтальный скролл — запасной расклад игр на мобильных (просьба
+  // Горизонтальный скролл - запасной расклад игр на мобильных (просьба
   // владельца 2026-11-11): если ни один кандидат не проходит по детским
   // минимумам (bw ≥ 64 / bh ≥ 56), плитки фиксированного размера едут
-  // горизонтальной лентой вместо обрезки. Планшет/десктоп — как раньше.
-  // phoneRole — общий предикат, объявлен рядом с webScale (используется
+  // горизонтальной лентой вместо обрезки. Планшет/десктоп - как раньше.
+  // phoneRole - общий предикат, объявлен рядом с webScale (используется
   // и в headerMarginBottom, и в размерах правой группы кнопок шапки).
   const gamesScrollMode =
     phoneRole && gamesArea.w > 0 && gamesSizing != null && gamesSizing.fits === false;
-  // Плитка ленты: высота — по доступной высоте сетки (clamp 56..160),
-  // ширина — комфортная детская 112.
+  // Плитка ленты: высота - по доступной высоте сетки (clamp 56..160),
+  // ширина - комфортная детская 112.
   const gamesScrollTile = {
     w: 112,
     h: Math.round(Math.max(56, Math.min(160, gamesArea.h - buttonMargin * 2 - 4))),
   };
 
-  /** Тот же рендер кнопки игры, что был в плоском списке; размеры — из gamesSizing
-      (или из ленты горизонтального скролла). index — номер в волне дыхания. */
+  /** Тот же рендер кнопки игры, что был в плоском списке; размеры - из gamesSizing
+      (или из ленты горизонтального скролла). index - номер в волне дыхания. */
   const renderGameButton = (gameId: string, index: number) => {
     if (!gamesScrollMode && !gamesSizing) return null;
     const game = GAMES.find((g) => g.id === gameId);
@@ -1137,7 +1137,7 @@ export default function HomeScreen() {
 
   return (
     <ScreenBackground preset="menu">
-      {/* Подсказка «👇 нажми сюда» — над первой категорией (показывается один раз,
+      {/* Подсказка «👇 нажми сюда» - над первой категорией (показывается один раз,
           только на уровне категорий) */}
       {menuHint && view === 'categories' && (
         <View
@@ -1167,7 +1167,7 @@ export default function HomeScreen() {
       <SafeAreaView
         style={styles.safeArea}
         // Любое касание содержимого сбрасывает idle-«дыхание» и его отсчёт
-        // (capture — до того, как Responder'ы скролла и кнопок заберут жест)
+        // (capture - до того, как Responder'ы скролла и кнопок заберут жест)
         onStartShouldSetResponderCapture={handleInteractionCapture}
       >
         <ScrollView
@@ -1185,24 +1185,24 @@ export default function HomeScreen() {
               styles.header,
               {
                 marginBottom: headerMarginBottom,
-                // Портрет-телефон: логотип и шестерёнка — в одну строку, без переноса
+                // Портрет-телефон: логотип и шестерёнка - в одну строку, без переноса
                 flexWrap: headerCompact ? 'nowrap' : 'wrap',
               },
               // Резерв под BackButton: на телефонах/планшетах (< 1024) шапка
               // всегда несёт слева место под absolute-кнопку «Назад», которая
               // рендерится только на уровне «games» (ниже). Один и тот же
               // paddingLeft на обоих уровнях = шапка не прыгает при переходе
-              // «категории → игры» и обратно (замер прыжка — в отчёте волны).
-              // Десктопу (≥ 1024) место не нужно: там «Назад» — в gamesHeader.
+              // «категории → игры» и обратно (замер прыжка - в отчёте волны).
+              // Десктопу (≥ 1024) место не нужно: там «Назад» - в gamesHeader.
               r.width < 1024 && { paddingLeft: backBtnReserve },
             ]}
           >
-            {/* Левая часть шапки: логотип + название. flexShrink 0 — блок не
+            {/* Левая часть шапки: логотип + название. flexShrink 0 - блок не
                 сжимается правой группой; при нехватке ширины переносится
                 flexWrap'ом целиком (не обрезается). */}
             <View style={[styles.headerLeft, headerCompact && { flex: 1, flexShrink: 1, minWidth: 0 }]}>
-              {/* Логотип приложения (PNG-исходник — рисуется на градиенте).
-                  Тап — на сайт Буквоша */}
+              {/* Логотип приложения (PNG-исходник - рисуется на градиенте).
+                  Тап - на сайт Буквоша */}
               <TouchableOpacity
                 onPress={() => Linking.openURL(BUKVOSHA_SITE_URL)}
                 activeOpacity={0.7}
@@ -1224,7 +1224,7 @@ export default function HomeScreen() {
                 />
               </TouchableOpacity>
               <View style={{ marginRight: headerGapSmall, flexShrink: 1 }}>
-                {/* «Буквоша» — по букве своим цветом; контейнер читается
+                {/* «Буквоша» - по букве своим цветом; контейнер читается
                     VoiceOver'ом целиком (accessibilityLabel «Буквоша»), а не по буквам */}
                 <View
                   accessible
@@ -1245,24 +1245,24 @@ export default function HomeScreen() {
                     </Text>
                   ))}
                 </View>
-                {/* Слоган — тёплый токен sloganWarm (см. styles.subtitle).
+                {/* Слоган - тёплый токен sloganWarm (см. styles.subtitle).
                     numberOfLines 1 + tail: на очень узком экране (320-портрет,
                     под гейтом поворота) слоган не выталкивает шапку за край,
-                    а обрезается многоточием; на 568+ места достаточно —
+                    а обрезается многоточием; на 568+ места достаточно -
                     не сокращается */}
                 <Text
                   style={[styles.subtitle, { fontSize: subtitleSize }]}
                   numberOfLines={1}
                   ellipsizeMode="tail"
                 >
-                  От буквы к слову — играя!
+                  От буквы к слову - играя!
                 </Text>
               </View>
             </View>
 
             {/* Правая группа action-кнопок (блок B, menu2): прижата к правому
                 краю шапки, единый gap (actionsGap). Порядок прежний:
-                [⭐ счётчик] [🎬 видео] [⚙️ родители] [🎵 музыка] — «Музыка»
+                [⭐ счётчик] [🎬 видео] [⚙️ родители] [🎵 музыка] - «Музыка»
                 крайней справа, как во всех шапках игр. */}
             <View
               style={[styles.headerActions, { gap: actionsGap }]}
@@ -1270,9 +1270,9 @@ export default function HomeScreen() {
               {/* Переключатель языка РУ ↔ EN (главный экран и категории) */}
               {!headerCompact && <LanguageSwitch current="ru" />}
 
-              {/* Бейдж звёзд — с bounce-анимацией при изменении.
+              {/* Бейдж звёзд - с bounce-анимацией при изменении.
                   Прозрачный фон: это информация, а не кнопка (1.4);
-                  minHeight 44 — строка группы по детской высоте тапа */}
+                  minHeight 44 - строка группы по детской высоте тапа */}
               <Animated.View
                 style={[
                   styles.starsBadge,
@@ -1288,7 +1288,7 @@ export default function HomeScreen() {
                 <Text style={[styles.starsText, { fontSize: starsBadgeTextSize }]}>⭐ {stars}</Text>
               </Animated.View>
 
-              {/* Глобус — переход на сайт Буквоша (только главный экран) */}
+              {/* Глобус - переход на сайт Буквоша (только главный экран) */}
               <TouchableOpacity
                 onPress={() => Linking.openURL(BUKVOSHA_SITE_URL)}
                 activeOpacity={0.7}
@@ -1303,10 +1303,10 @@ export default function HomeScreen() {
                 <Text style={{ fontSize: starsBadgeTextSize }}>🌐</Text>
               </TouchableOpacity>
 
-              {/* Кнопка +5 ⭐ за видео — детская, заметная: 52 px, opacity 1
-                  (в кулдауне — приглушение 0.6, размер тот же). Пружинка
-                  нажатия — PressButton (damping 14 / stiffness 320, как в
-                  играх); reduceMotion — мгновенно */}
+              {/* Кнопка +5 ⭐ за видео - детская, заметная: 52 px, opacity 1
+                  (в кулдауне - приглушение 0.6, размер тот же). Пружинка
+                  нажатия - PressButton (damping 14 / stiffness 320, как в
+                  играх); reduceMotion - мгновенно */}
               {!subscriptionActive && !headerCompact && (
               <Animated.View
                 style={{
@@ -1330,7 +1330,7 @@ export default function HomeScreen() {
                   ]}
                   onPress={handleAdReward}
                   // В кулдауне кнопка просто не нажимается (2026-11-11):
-                  // никаких модалок «подожди» — тап по disabled глушится RNW/RN.
+                  // никаких модалок «подожди» - тап по disabled глушится RNW/RN.
                   disabled={adBusy || !adRewardAvailable}
                   reduceMotion={reduceMotion}
                   accessibilityState={{ disabled: adBusy || !adRewardAvailable }}
@@ -1376,8 +1376,8 @@ export default function HomeScreen() {
               </Animated.View>
               )}
 
-              {/* Кнопка настроек — родительская («взрослая»): 40 px, приглушённая;
-                  пружинка нажатия — PressButton (общая с 🎬) */}
+              {/* Кнопка настроек - родительская («взрослая»): 40 px, приглушённая;
+                  пружинка нажатия - PressButton (общая с 🎬) */}
               <PressButton
                 style={[
                   styles.parentsButton,
@@ -1412,10 +1412,10 @@ export default function HomeScreen() {
                 )}
               </PressButton>
 
-              {/* Музыка всего приложения — та же кнопка с тем же дефолтным размером,
+              {/* Музыка всего приложения - та же кнопка с тем же дефолтным размером,
                   что в шапках игр (волна «Меню» B: раньше в меню был свой размер
-                  44 → 40 px на 844/1024 против 48 в играх); opacity 0.85 — меню.
-                  Пружинку нажатия не добавляем: MusicButton — общий компонент
+                  44 → 40 px на 844/1024 против 48 в играх); opacity 0.85 - меню.
+                  Пружинку нажатия не добавляем: MusicButton - общий компонент
                   всех экранов, в играх он тоже без неё (паттерн прошлых волн). */}
               {!headerCompact && (
                 <View style={{ opacity: 0.85 }}>
@@ -1424,10 +1424,10 @@ export default function HomeScreen() {
               )}
             </View>
 
-            {/* Уровень «игры» на телефоне/планшете: «Назад» — слева от логотипа
+            {/* Уровень «игры» на телефоне/планшете: «Назад» - слева от логотипа
                 (решение владельца 2026-11-10). Absolute, layout шапки не сдвигает:
                 на том же уровне строки логотипа (первая строка flexWrap-шапки),
-                прижата к левому краю; left: 0 внутри scrollContent — это уже
+                прижата к левому краю; left: 0 внутри scrollContent - это уже
                 отступ r.padding (native 12 / web 24) от края вьюпорта, не 0.
                 Десктопу (≥ 1024) остаётся центрированная кнопка в gamesHeader.
                 Тап-зона 44+ у самого BackButton (hitSlop 12). */}
@@ -1447,7 +1447,7 @@ export default function HomeScreen() {
 
           {/* ─── Двухуровневое меню: категории → игры ──────── */}
           <View style={[styles.body, { maxWidth: menuMaxWidth, alignSelf: 'center', flex: 1 }]}>
-            {/* Уровень 1: категории — flex-ряды заполняют всё пространство */}
+            {/* Уровень 1: категории - flex-ряды заполняют всё пространство */}
             <Reanimated.View
               style={[
                 StyleSheet.absoluteFill,
@@ -1473,7 +1473,7 @@ export default function HomeScreen() {
                         height: categorySizing.buttonH,
                       },
                       // Неполный ряд (3+1 при cols=3): карточки фиксированной
-                      // ширины — без центрирования «хвост» прилипал к левому краю
+                      // ширины - без центрирования «хвост» прилипал к левому краю
                       categorySizing && row.length < categoryPerRow && {
                         justifyContent: 'center',
                       },
@@ -1492,7 +1492,7 @@ export default function HomeScreen() {
                           }
                           // Телефонная роль: карточки фиксированного размера из
                           // categorySizing (горизонтальная раскладка «как игры»);
-                          // планшет/десктоп (и до первого замера) — undefined:
+                          // планшет/десктоп (и до первого замера) - undefined:
                           // CategoryButton растягивается flex'ом, как раньше.
                           width={categorySizing?.buttonW}
                           height={categorySizing?.buttonH}
@@ -1512,11 +1512,11 @@ export default function HomeScreen() {
                           idleMaxScale={categoryBreathMax}
                         />
                       );
-                      // Обёртка первой карточки — для позиционирования подсказки 👇.
+                      // Обёртка первой карточки - для позиционирования подсказки 👇.
                       // flex: 1 обязателен в гибкой раскладке: в ряду categoryRow все
                       // карточки делят ширину поровну (CategoryButton растягивается
                       // своим flex: 1 внутри), а обёртка без flex сжималась по
-                      // контенту — «Учимся» была полоской ~30 px на всех экранах
+                      // контенту - «Учимся» была полоской ~30 px на всех экранах
                       // (регрессия 1.3, коммит 7c06e7f). В фикс-раскладке обёртка
                       // тоже держит размер карточки.
                       return isFirstCard ? (
@@ -1553,13 +1553,13 @@ export default function HomeScreen() {
               ]}
             >
               <View style={styles.gamesWrap} accessibilityLabel={`${activeCategory}, игры`}>
-                {/* Десктоп (≥ 1024): шапка с «Назад» и заголовком категории — как была.
-                    Телефон/планшет (< 1024): шапки нет (решение владельца 2026-11-10) —
+                {/* Десктоп (≥ 1024): шапка с «Назад» и заголовком категории - как была.
+                    Телефон/планшет (< 1024): шапки нет (решение владельца 2026-11-10) -
                     «Назад» уехало к строке логотипа (см. absolute BackButton в шапке),
                     заголовок категории убран; освободившаяся высота уходит сетке игр. */}
                 {r.width >= 1024 && (
                   <View style={styles.gamesHeader}>
-                    {/* Та же кнопка назад, что на игровых экранах (router.back() не зовётся — переход уровня меню) */}
+                    {/* Та же кнопка назад, что на игровых экранах (router.back() не зовётся - переход уровня меню) */}
                     <BackButton
                       noBack
                       label="Назад к категориям"
@@ -1577,12 +1577,12 @@ export default function HomeScreen() {
                     <View style={{ width: backBtnSize }} />
                   </View>
                 )}
-                {/* Площадь измеряется без баннера (AdBanner — сиблинг вне Scroll),
+                {/* Площадь измеряется без баннера (AdBanner - сиблинг вне Scroll),
                     кнопки растягиваются ровно на неё → ничего не обрезается */}
                 <View ref={gamesGridRef} style={styles.gamesGrid} onLayout={onGamesAreaLayout}>
                   {gamesScrollMode ? (
                     /* Мобильные, тесный экран: горизонтальная лента плиток
-                       (нельзя уменьшить до детских минимумов — не обрезаем) */
+                       (нельзя уменьшить до детских минимумов - не обрезаем) */
                     <ScrollView
                       horizontal
                       showsHorizontalScrollIndicator={false}
@@ -1757,7 +1757,7 @@ export default function HomeScreen() {
                         <Text style={styles.modalDoubleEmoji}>🎬</Text>
                       )}
                       <Text style={styles.modalDoubleText}>
-                        Посмотреть — получить +{streakModal.reward * 2} ⭐
+                        Посмотреть - получить +{streakModal.reward * 2} ⭐
                       </Text>
                     </>
                   )}
@@ -1793,12 +1793,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     // Левая часть (логотип + название) + правая группа (marginLeft: 'auto').
-    // Было justifyContent: 'center' — action-кнопки «плыли» по центру
+    // Было justifyContent: 'center' - action-кнопки «плыли» по центру
     // (замер 844×390: правый край «Музыки» в 109 px от края шапки,
-    // на 1024×768 — в 229 px; блок B волны menu2 2026-11-16).
+    // на 1024×768 - в 229 px; блок B волны menu2 2026-11-16).
     justifyContent: 'flex-start',
     // Страховка z-order (2026-11-10): любое содержимое уровней меню всегда
-    // ПОД шапкой (RNW View — position: relative по умолчанию, zIndex работает).
+    // ПОД шапкой (RNW View - position: relative по умолчанию, zIndex работает).
     // Модалки (RN Modal) живут вне этой плоскости и не затрагиваются.
     zIndex: 100,
   },
@@ -1809,7 +1809,7 @@ const styles = StyleSheet.create({
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    // 2026-11-25: на телефоне в портрете строка из 4–5 кнопок (в EN — ещё
+    // 2026-11-25: на телефоне в портрете строка из 4–5 кнопок (в EN - ещё
     // и RU/EN-переключатель) бывает шире контейнера: без переноса крайняя
     // справа «Музыка» уходила за отступ scrollContent и обрезалась экраном.
     // flexWrap переносит кнопку ЦЕЛИКОМ на вторую строку, flex-end держит
@@ -1817,7 +1817,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'flex-end',
     // Прижим группы к правому краю шапки (блок B): авто-отступ съедает
-    // весь свободный остаток строки. gap задаётся инлайн (actionsGap —
+    // весь свободный остаток строки. gap задаётся инлайн (actionsGap -
     // телефонный компакт против планшетного).
     marginLeft: 'auto',
   },
@@ -1830,13 +1830,13 @@ const styles = StyleSheet.create({
     letterSpacing: -2,
   },
   subtitle: {
-    // Слоган — тёплый шоколадный (решение владельца; 4.71:1 на верхней
+    // Слоган - тёплый шоколадный (решение владельца; 4.71:1 на верхней
     // точке градиента, было 3.38:1 у серого textSecondary)
     color: APP_THEME.sloganWarm,
     marginTop: 1,
   },
   starsBadge: {
-    // Прозрачный: счётчик — информация, а не кнопка (1.4).
+    // Прозрачный: счётчик - информация, а не кнопка (1.4).
     // minHeight 44 задаётся инлайн (строка группы по детской высоте тапа).
     justifyContent: 'center',
     alignItems: 'center',
@@ -1879,8 +1879,8 @@ const styles = StyleSheet.create({
   body: {
     flex: 1,
     width: '100%',
-    // Клиппинг слоёв уровней (2026-11-10): категории/игры — absoluteFill-слои,
-    // при переходе сдвигаются (±80) и без overflow вылетали за пределы тела —
+    // Клиппинг слоёв уровней (2026-11-10): категории/игры - absoluteFill-слои,
+    // при переходе сдвигаются (±80) и без overflow вылетали за пределы тела -
     // в т.ч. визуально «за шапку» (плитка появления поверх шапки уровня/заголовка).
     // «Дыхание» не обрезается: рост карточки на пике ±2–4 px против
     // вертикальных/горизонтальных отступов категории ≥ 12–16 px от краёв тела.

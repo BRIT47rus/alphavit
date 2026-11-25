@@ -8,7 +8,7 @@ import { SIZES } from '../../utils/sharedStyles';
 
 type Props = {
   player: VideoPlayer;
-  /** Постер (первый кадр mp4) — виден до readyToPlay и при ошибке. */
+  /** Постер (первый кадр mp4) - виден до readyToPlay и при ошибке. */
   poster?: number;
   size: number;
   radius: number;

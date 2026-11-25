@@ -6,8 +6,8 @@ import { isSubscriptionActive } from './subscription';
 /**
  * Обёртка для показа рекламы.
  *
- * На Яндекс Играх — использует Yandex SDK.
- * На других платформах — заглушка для разработки.
+ * На Яндекс Играх - использует Yandex SDK.
+ * На других платформах - заглушка для разработки.
  * При активной подписке «Буквоша+» реклама не показывается вовсе (страховка:
  * экраны уже не предлагают видео).
  */
@@ -37,13 +37,13 @@ export async function showRewardedAd(): Promise<AdResult> {
   if (isYandexPlatform()) {
     const outcome = await yandexRewarded();
     if (outcome === 'rewarded') return { success: true };
-    // 'closed' — не досмотрел, 'unavailable' — показа не было: тексты разные.
+    // 'closed' - не досмотрел, 'unavailable' - показа не было: тексты разные.
     return { success: false, error: outcome === 'closed' ? 'closed' : 'unavailable' };
   }
 
   if (__DEV__) {
     await new Promise((resolve) => setTimeout(resolve, 1500));
-    console.log('[ADS] Rewarded video (заглушка) — успешно');
+    console.log('[ADS] Rewarded video (заглушка) - успешно');
     return { success: true };
   }
 
@@ -60,7 +60,7 @@ export async function showInterstitialAd(): Promise<AdResult> {
   if (Platform.OS !== 'web') {
     // Mobile Ads SDK ещё не подключён: без показа рекламы «успеха» не возвращаем
     // (зеркально showRewardedAd, docs/rewarded-native-fix-2026-11-18.md).
-    // До проверки __DEV__ — dev-заглушка на native больше не срабатывает.
+    // До проверки __DEV__ - dev-заглушка на native больше не срабатывает.
     reportError({
       message: 'interstitial-not-implemented-on-native',
       severity: 'warning',
@@ -77,7 +77,7 @@ export async function showInterstitialAd(): Promise<AdResult> {
 
   if (__DEV__) {
     await new Promise((resolve) => setTimeout(resolve, 800));
-    console.log('[ADS] Interstitial (заглушка) — успешно');
+    console.log('[ADS] Interstitial (заглушка) - успешно');
     return { success: true };
   }
 

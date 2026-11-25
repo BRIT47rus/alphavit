@@ -2,7 +2,7 @@
 // src/app/build-sentence.tsx (2026-11-09), поведение не изменено:
 // пружинное появление при смене предложения, победный пульс,
 // «дышащая» золотая рамка у золотого предложения.
-// (Бейдж-медаль удалён 2026-11-16 v2 по запросу владельца — как в build-word.)
+// (Бейдж-медаль удалён 2026-11-16 v2 по запросу владельца - как в build-word.)
 // Зависит только от пропсов.
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -35,15 +35,15 @@ type SentenceCardProps = {
   onPress: () => void;
   innerRef: (el: TouchableOpacityRef | null) => void;
   /**
-   * mp4-петля предложения (SENTENCE_VIDEOS). Есть — рендерится вместо эмодзи
+   * mp4-петля предложения (SENTENCE_VIDEOS). Есть - рендерится вместо эмодзи
    * (бесконечная петля, muted; волна 2026-11-18). Нет (olya-est-yabloko,
-   * malchik-lovit-rybu) — эмодзи как раньше.
+   * malchik-lovit-rybu) - эмодзи как раньше.
    */
   videoSource?: number | { uri: string };
   videoWidth: number;
   videoHeight: number;
   /** Горизонтальный паддинг карточки: на портрете телефона экран передаёт
-   *  компактный r.s(10) (дефолт 18) — видео упирается в максимум ширины. */
+   *  компактный r.s(10) (дефолт 18) - видео упирается в максимум ширины. */
   padH?: number;
 };
 
@@ -128,14 +128,14 @@ function SentenceCard({
         style={[styles.card, { paddingHorizontal: padH }, golden && styles.cardGolden]}
       >
         {videoSource !== undefined ? (
-          /* Видео-петля — КОНТЕНТ, не декор: играет всегда, включая
+          /* Видео-петля - КОНТЕНТ, не декор: играет всегда, включая
              reduceMotion (решение 2026-11-12 для forLive-карточек).
-             key = sentence.id — «Далее» пересоздаёт плеер, ролик играет
-             с начала. pointerEvents="none" внутри — тап по карточке
+             key = sentence.id - «Далее» пересоздаёт плеер, ролик играет
+             с начала. pointerEvents="none" внутри - тап по карточке
              («услышать ещё раз») работает как раньше.
-             Блок A (layout-v2, 2026-11-18): все 23 mp4 — квадрат 608×608,
+             Блок A (layout-v2, 2026-11-18): все 23 mp4 - квадрат 608×608,
              бокс в пропорции кадра (SENTENCE_VIDEO_ASPECT = 1), contentFit
-             "cover" — при совпадении пропорций cover = contain, «белых
+             "cover" - при совпадении пропорций cover = contain, «белых
              полос» по краям нет и смысл не обрезается. */
           <ForLiveVideo
             key={sentence.id}
@@ -153,7 +153,7 @@ function SentenceCard({
             }
           />
         ) : (
-          /* Эмодзи-фолбэк (olya-est-yabloko, malchik-lovit-rybu) — в ТОМ ЖЕ
+          /* Эмодзи-фолбэк (olya-est-yabloko, malchik-lovit-rybu) - в ТОМ ЖЕ
              боксе, что видео (высота карточки не прыгает между раундами);
              эмодзи по центру, ≤60% бокса (блок B4). */
           <View style={[styles.mediaBox, { width: videoWidth, height: videoHeight }]}>
@@ -169,7 +169,7 @@ function SentenceCard({
           <AnimatedWord text={sentence.text} runKey={runKey} fontSize={font} reduceMotion={reduceMotion} />
         )}
         {/* Бейдж-медаль удалён (волна 2026-11-16 v2, как в build-word):
-            признак золотого предложения — «дышащая» рамка ниже. */}
+            признак золотого предложения - «дышащая» рамка ниже. */}
         {golden && !reduceMotion && (
           <Reanimated.View
             pointerEvents="none"
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
     borderColor: APP_THEME.goldBright,
     boxShadow: [{ offsetX: 0, offsetY: 4, blurRadius: 10, color: APP_THEME.shadowGoldColor }],
   },
-  // Бокс медиа (видео/эмодзи) — общий: эмодзи по центру пустого бокса
+  // Бокс медиа (видео/эмодзи) - общий: эмодзи по центру пустого бокса
   // (высота карточки не прыгает между раундами с видео и без).
   mediaBox: {
     alignItems: 'center',

@@ -1,8 +1,8 @@
 /**
  * «Оживление» буквы (draw-letter): предмет на ту же букву появляется в центре
- * холста (fade-in + пружинный scale 0.5 → 1.2 → 1), в правом верхнем углу — маскот
+ * холста (fade-in + пружинный scale 0.5 → 1.2 → 1), в правом верхнем углу - маскот
  * (поза happy), и 10 частиц из центра (600 мс). Букву уводит LetterTrace (revealed=true).
- * onDone — через doneInMs (конец озвучки «Молодец! Б — Бабочка!» + буфер).
+ * onDone - через doneInMs (конец озвучки «Молодец! Б - Бабочка!» + буфер).
  */
 import React, { useEffect, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -74,7 +74,7 @@ export default function TransformationOverlay({
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Animated.View style={[styles.center, objectStyle]}>
-        {/* require(картинки) — число в нативе, объект {uri} на вебе: эмодзи — только строка */}
+        {/* require(картинки) - число в нативе, объект {uri} на вебе: эмодзи - только строка */}
         {typeof variant.emoji === 'string' ? (
           <Text style={{ fontSize: objectSize * 0.8 }}>{variant.emoji}</Text>
         ) : (

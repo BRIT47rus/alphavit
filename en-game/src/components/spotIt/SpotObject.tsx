@@ -25,16 +25,16 @@ type Props = {
   reduceMotion: boolean;
   onPress: () => void;
   containerStyle?: ViewStyle;
-  /** Размер эмодзи/картинки — считается в spot-it.tsx (без подписи ячейка крупнее). */
+  /** Размер эмодзи/картинки - считается в spot-it.tsx (без подписи ячейка крупнее). */
   emojiSize?: number;
   /**
-   * Подпись карточки (лёгкий режим, 2026-11-24): две строки — английское
+   * Подпись карточки (лёгкий режим, 2026-11-24): две строки - английское
    * слово, ниже русский перевод. Слева снизу с отступами от краёв карточки,
    * без подложки; может лежать поверх картинки.
    */
   caption?: { en: string; ru: string } | null;
   showCaption?: boolean;
-  /** Прозрачность подписи: найденная — 1, неверно нажатая — полупрозрачная. */
+  /** Прозрачность подписи: найденная - 1, неверно нажатая - полупрозрачная. */
   captionOpacity?: number;
   /**
    * Разрешить тап по НАЙДЕННОЙ карточке (задача владельца 2026-11-24:
@@ -60,8 +60,8 @@ export default function SpotObject({
 }: Props) {
   const captionEnSize = Math.max(10, Math.round(emojiSize * 0.12));
   const captionRuSize = Math.max(9, Math.round(captionEnSize * 0.9));
-  // Появление подписи — лёгкий fade (задача владельца 2026-11-24);
-  // статичная прозрачность (нашла/неверно) — отдельным View снаружи.
+  // Появление подписи - лёгкий fade (задача владельца 2026-11-24);
+  // статичная прозрачность (нашла/неверно) - отдельным View снаружи.
   const captionFade = useSharedValue(0);
 
   useEffect(() => {
@@ -80,8 +80,8 @@ export default function SpotObject({
   const shakeX = useSharedValue(0);
   const pulse = useSharedValue(1);
   // Пружинка нажатия (блок D, волна 2026-11-17): pressed scale 0.96
-  // (damping 14/stiffness 320 — общий стандарт проекта). Отдельное
-  // shared-значение — не дублирует shake/wrong и pulse/hint.
+  // (damping 14/stiffness 320 - общий стандарт проекта). Отдельное
+  // shared-значение - не дублирует shake/wrong и pulse/hint.
   const pressScale = useSharedValue(1);
 
   useEffect(() => {
@@ -136,7 +136,7 @@ export default function SpotObject({
       ]}
       accessibilityRole="button"
       accessibilityLabel={`${object.word}, на букву ${object.letter}`}
-      // Подпись убрана из визуала (решение владельца 2026-11-12) — слово
+      // Подпись убрана из визуала (решение владельца 2026-11-12) - слово
       // остаётся только в a11y-метке, чтобы VoiceOver читал предмет.
       accessibilityHint={found ? 'Найдено' : 'Нажми, чтобы найти'}
       accessibilityState={{ selected: found }}
@@ -144,9 +144,9 @@ export default function SpotObject({
       hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
     >
       {/* Картинка слова из assets/images/words (если есть в LETTER_VARIANTS),
-          иначе эмодзи. transition={0} — внутри Reanimated-контейнера (shake/
+          иначе эмодзи. transition={0} - внутри Reanimated-контейнера (shake/
           pulse дрейфуют opacity), двойной fade не мигает (паттерн BackgroundDecor). */}
-      {/* Найденная карточка затеняется только картинкой — подпись остаётся
+      {/* Найденная карточка затеняется только картинкой - подпись остаётся
           полностью непрозрачной (задача владельца 2026-11-24). */}
       <View style={found ? styles.foundImage : null}>
         {object.image !== null ? (
@@ -169,10 +169,10 @@ export default function SpotObject({
       )}
       {/* Подпись (лёгкий режим): EN слово, ниже RU перевод. Абсолютно слева
           снизу с отступами от краёв карточки; без подложки, может лежать
-          поверх картинки. Появляется лёгким fade (250 мс). Внешний View —
-          статичная прозрачность (нашла/неверно), внутренний — анимация.
-          Каждая строка — два слоя: тёмная «обводка» снизу (через тень +
-          тёмный текст) и мягкий цвет сверху. pointerEvents none — тап
+          поверх картинки. Появляется лёгким fade (250 мс). Внешний View -
+          статичная прозрачность (нашла/неверно), внутренний - анимация.
+          Каждая строка - два слоя: тёмная «обводка» снизу (через тень +
+          тёмный текст) и мягкий цвет сверху. pointerEvents none - тап
           проходит к карточке. */}
       {showCaption && caption ? (
         <View
@@ -180,7 +180,7 @@ export default function SpotObject({
             styles.captionBox,
             // Статичная прозрачность (нашла / неверно / ещё не тапнули).
             // ВАЖНО: позиционирование (absolute + отступы) живёт на ЭТОМ
-            // View — родитель имеет реальный размер карточки. Обёртка без
+            // View - родитель имеет реальный размер карточки. Обёртка без
             // absolute дала бы нулевой размер, и подпись схлопнулась.
             { opacity: captionOpacity },
           ]}
@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: APP_THEME.surface,
     borderRadius: SIZES.radiusMd,
-    // Подписи нет — padding минимальный, эмодзи/картинка занимает ячейку.
+    // Подписи нет - padding минимальный, эмодзи/картинка занимает ячейку.
     padding: SIZES.paddingSm,
     ...SIZES.shadowSm,
   },
@@ -221,9 +221,9 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   // Подпись (лёгкий режим, 2026-11-24): слева снизу, отступ 9 от краёв
-  // карточки (было 6 — текст обрезался снизу); без подложки. ВАЖНО: это
-  // стили ВНЕШНЕЙ обёртки (position absolute — относительно карточки,
-  // у неё реальный размер). Внутри — Reanimated-слой fade + строки.
+  // карточки (было 6 - текст обрезался снизу); без подложки. ВАЖНО: это
+  // стили ВНЕШНЕЙ обёртки (position absolute - относительно карточки,
+  // у неё реальный размер). Внутри - Reanimated-слой fade + строки.
   captionBox: {
     position: 'absolute',
     left: 9,

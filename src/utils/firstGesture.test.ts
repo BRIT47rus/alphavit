@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- модуль грузится через isolateModules с подменённым window */
 /**
  * Страж гейта звука «по маршруту» (фантом в меню, 2026-11-19).
- * Окружение — с фейковым window: модуль ставит слушатели жестов при импорте.
+ * Окружение - с фейковым window: модуль ставит слушатели жестов при импорте.
  */
 type Listener = (e?: unknown) => void;
 
@@ -50,12 +50,12 @@ describe('firstGesture: гейт по маршруту', () => {
     expect(mod.hasAnyGesture()).toBe(true);
   });
 
-  it('переход по тапу: экран открыт тапом — звук разрешён сразу (вход в игру)', () => {
+  it('переход по тапу: экран открыт тапом - звук разрешён сразу (вход в игру)', () => {
     const { mod, tap } = loadWithWindow();
     mod.markRouteChanged();
     tap();
     now += 1500; // фейд + голос названия игры перед push
-    mod.markRouteChanged(); // новый маршрут — игра
+    mod.markRouteChanged(); // новый маршрут - игра
     expect(mod.hasUserGesture()).toBe(true);
   });
 
@@ -63,7 +63,7 @@ describe('firstGesture: гейт по маршруту', () => {
     const { mod, tap } = loadWithWindow();
     mod.markRouteChanged();
     tap();
-    now += 10_000; // тап был давно — переход не по тапу
+    now += 10_000; // тап был давно - переход не по тапу
     mod.markRouteChanged();
     expect(mod.hasUserGesture()).toBe(false);
     expect(mod.hasAnyGesture()).toBe(true);

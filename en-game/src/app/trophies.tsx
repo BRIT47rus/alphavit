@@ -44,32 +44,32 @@ import { getDailyGiftStatus, markDailyGiftClaimed, DAILY_GIFT_VALUE } from '../u
 import { getCollectedWords } from '../utils/snakeStorage';
 import { playActionSound, stopActionSound, playSfx } from '../utils/sounds';
 
-/** Слов в альбоме «Змейки» — весь пул (для подзаголовка блока альбома) */
+/** Слов в альбоме «Змейки» - весь пул (для подзаголовка блока альбома) */
 const TOTAL_ALBUM_WORDS = wordsForCategory('all').length;
 
 // ─── Карточки рекордов ─────────────────────────────────
 // Аудит 2026-11-05: раньше «Личные рекорды» показывали только 8 полей
-// (memoryMoves…traceLetters) — рекорды «Змейки», «Мозаики», «Кубиков
+// (memoryMoves…traceLetters) - рекорды «Змейки», «Мозаики», «Кубиков
 // Зайцева» и серия «Буквы потерялась» существовали, но блок оставался
 // пустым («hasAnyRecord = false»). Карточки и hasAnyRecord строятся
 // из одного списка, новые поля больше не забудутся.
-// Порядок: игры в порядке меню, счётные («собрано») — после очковых.
+// Порядок: игры в порядке меню, счётные («собрано») - после очковых.
 const RECORD_CARDS: {
   field: keyof BestScores;
   emoji: string;
   label: string;
   player: string;
 }[] = [
-  { field: 'memoryMoves', emoji: '🎴', label: 'Мемори — ходов', player: 'Мемори' },
-  { field: 'gameStreak', emoji: '🎮', label: 'Найди букву — серия', player: 'Найди букву' },
-  { field: 'match3Score', emoji: '🧩', label: '3 в ряд — очки', player: '3 в ряд' },
-  { field: 'bubblesScore', emoji: '🫧', label: 'Шарики — очки', player: 'Шарики' },
-  { field: 'snakeWords', emoji: '🐍', label: 'Змейка — слов', player: 'Змейка' },
-  { field: 'mosaicWords', emoji: '🎨', label: 'Мозаика — картин', player: 'Мозаика' },
+  { field: 'memoryMoves', emoji: '🎴', label: 'Мемори - ходов', player: 'Мемори' },
+  { field: 'gameStreak', emoji: '🎮', label: 'Найди букву - серия', player: 'Найди букву' },
+  { field: 'match3Score', emoji: '🧩', label: '3 в ряд - очки', player: '3 в ряд' },
+  { field: 'bubblesScore', emoji: '🫧', label: 'Шарики - очки', player: 'Шарики' },
+  { field: 'snakeWords', emoji: '🐍', label: 'Змейка - слов', player: 'Змейка' },
+  { field: 'mosaicWords', emoji: '🎨', label: 'Мозаика - картин', player: 'Мозаика' },
   { field: 'missingLetters', emoji: '❓', label: 'Букв угадано', player: 'Буква потерялась' },
-  { field: 'missingStreak', emoji: '🔥', label: 'Буква — серия', player: 'Буква потерялась' },
+  { field: 'missingStreak', emoji: '🔥', label: 'Буква - серия', player: 'Буква потерялась' },
   { field: 'traceLetters', emoji: '✏️', label: 'Букв обведено', player: 'Нарисуй и угадай' },
-  { field: 'spotItRounds', emoji: '🔍', label: 'Найди и покажи — раундов', player: 'Найди и покажи' },
+  { field: 'spotItRounds', emoji: '🔍', label: 'Найди и покажи - раундов', player: 'Найди и покажи' },
   { field: 'drawLetters', emoji: '✏️', label: 'Букв оживлено', player: 'Нарисуй букву' },
 ];
 
@@ -91,7 +91,7 @@ export default function TrophiesScreen() {
   const subscriptionActive = useSubscriptionActive();
   const [giftAvailable, setGiftAvailable] = useState(true);
   const [giftBusy, setGiftBusy] = useState(false);
-  /** Сколько слов собрано в альбоме «Змейки» — подзаголовок блока альбома */
+  /** Сколько слов собрано в альбоме «Змейки» - подзаголовок блока альбома */
   const [collectedCount, setCollectedCount] = useState(0);
   /** Синхронный двойник giftBusy: state обновляется не сразу, двойной тап проскакивал. */
   const giftBusyRef = useRef(false);
@@ -109,7 +109,7 @@ export default function TrophiesScreen() {
         setBest(b);
         const gift = await getDailyGiftStatus();
         setGiftAvailable(gift.available);
-        // Альбом перечитывается на фокусе: вернулись из «Змейки» — счётчик свежий
+        // Альбом перечитывается на фокусе: вернулись из «Змейки» - счётчик свежий
         const cw = await getCollectedWords();
         setCollectedCount(cw.length);
       })();
@@ -125,9 +125,9 @@ export default function TrophiesScreen() {
 
   // Тап по достижению: mp3-фраза (записи владельца 2026-11-05) + лёгкая
   // вибрация, не зависящая от тумблера «озвучка». Названия и условия так же
-  // целиком в accessibilityLabel — их читает screen reader без тапа.
+  // целиком в accessibilityLabel - их читает screen reader без тапа.
   // Запись играет в actionChannel; TTS-подмены нет (голос = 0 робота):
-  // нет файла/звук недоступен — тишина + reportMissingVoice (DEV).
+  // нет файла/звук недоступен - тишина + reportMissingVoice (DEV).
   const reportMissingVoice = useCallback((kind: string, key: string) => {
     if (__DEV__) console.warn(`[trophies] нет mp3: ${kind}/${key}`);
   }, []);
@@ -145,7 +145,7 @@ export default function TrophiesScreen() {
   }, [reportMissingVoice]);
 
   const handleReset = async () => {
-    // Звёзды — награда ребёнка, и сброс уходит в облако (resetStars →
+    // Звёзды - награда ребёнка, и сброс уходит в облако (resetStars →
     // markResetAt + scheduleCloudSync). Один случайный тап стирать их не должен.
     showKidAlert(
       'Сбросить звёзды?',
@@ -177,7 +177,7 @@ export default function TrophiesScreen() {
       }
 
       setGiftBusy(true);
-      // Подписка «Буквоша+»: реклама выключена — подарок без видео (решение
+      // Подписка «Буквоша+»: реклама выключена - подарок без видео (решение
       // владельца, см. docs/subscription-check-2026-11-18.md)
       if (!subscriptionActive) {
         const adResult = await showRewardedAd();
@@ -196,7 +196,7 @@ export default function TrophiesScreen() {
       try {
         await markDailyGiftClaimed();
       } catch (e) {
-        // Звёзды уже начислены — не откатываем, но сбой фиксируем.
+        // Звёзды уже начислены - не откатываем, но сбой фиксируем.
         console.warn('[Gift] Не удалось отметить подарок:', e);
       }
 
@@ -213,7 +213,7 @@ export default function TrophiesScreen() {
   const unlockedCount = unlocked.size;
   const totalAchievements = ACHIEVEMENTS.length;
 
-  // hasAnyRecord — из того же списка, что и карточки: рекорды «Змейки»,
+  // hasAnyRecord - из того же списка, что и карточки: рекорды «Змейки»,
   // «Мозаики», «Кубиков» и missingStreak тоже считаются (баг аудита 2026-11-05).
   const hasAnyRecord = RECORD_CARDS.some(({ field }) => (best[field] ?? 0) > 0);
 
@@ -221,12 +221,12 @@ export default function TrophiesScreen() {
   const paddingH = r.padding;
   // Отступы шапки (паттерн game v2 / memory-волны, ревью 2026-11-17 P1-1):
   // полоса была ровно высотой с кнопку (topBarH = 44/52) и «Назад»/«Музыка»
-  // заполняли её целиком — прилепали к верхнему краю экрана (y = 0/1 px).
+  // заполняли её целиком - прилепали к верхнему краю экрана (y = 0/1 px).
   // Теперь воздух сверху и снизу, кнопки центрированы по вертикали.
-  // ⚠ paddingVertical в общие BackButton/MusicButton не добавлять — прижим снаружи.
+  // ⚠ paddingVertical в общие BackButton/MusicButton не добавлять - прижим снаружи.
   const isPhone = r.isSmall || r.isMobilePhone;
   const topBarPadTop = r.s(isPhone ? 6 : 10);
-  // Высота круглых кнопок шапки — совпадает с дефолтом BackButton
+  // Высота круглых кнопок шапки - совпадает с дефолтом BackButton
   const topBarBtnH = r.s(r.isSmall ? 44 : 52);
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
 
@@ -243,7 +243,7 @@ export default function TrophiesScreen() {
   const statCardRadius = r.s(r.isSmall ? 12 : 18);
   const statMarginBottom = r.s(r.isSmall ? 10 : 16);
 
-  // Крупная цифра звёзд вместо мини-сетки (аудит 2026-11-05 — её дубль
+  // Крупная цифра звёзд вместо мини-сетки (аудит 2026-11-05 - её дубль
   // есть в карточке ⭐ статистики; отдельный блок удалён по решению
   // владельца 2026-11-05).
 
@@ -303,7 +303,7 @@ export default function TrophiesScreen() {
           showsVerticalScrollIndicator={false}
         >
           {/* ─── Блок «Альбом слов» (вход в коллекцию «Змейки») ──
-              Стили giftCard/giftLeft — те же, что у подарка; цвет —
+              Стили giftCard/giftLeft - те же, что у подарка; цвет -
               accentBlue, чтобы блок отличался от «Ежедневного подарка». */}
           <TouchableOpacity
             onPress={() => {
@@ -326,7 +326,7 @@ export default function TrophiesScreen() {
             ]}
           >
             <View style={styles.giftLeft}>
-              {/* Иконка альбома — картинка из uiIcons (P2, стабильный первый вариант) */}
+              {/* Иконка альбома - картинка из uiIcons (P2, стабильный первый вариант) */}
               {UI_ICONS_AVAILABLE.album ? (
                 <Image
                   source={UI_ICONS.album}
@@ -347,8 +347,8 @@ export default function TrophiesScreen() {
                   style={[styles.giftSubtitle, { fontSize: giftSubtitleSize, marginTop: r.s(2) }]}
                 >
                   {collectedCount === 0
-                    ? `0 из ${TOTAL_ALBUM_WORDS} · заходи в «Змейку» — собирай слова`
-                    : `${collectedCount} из ${TOTAL_ALBUM_WORDS} · тап — открыть`}
+                    ? `0 из ${TOTAL_ALBUM_WORDS} · заходи в «Змейку» - собирай слова`
+                    : `${collectedCount} из ${TOTAL_ALBUM_WORDS} · тап - открыть`}
                 </Text>
               </View>
             </View>
@@ -374,7 +374,7 @@ export default function TrophiesScreen() {
                     priority="high"
                   />
                   <Text style={[styles.giftButtonText, { fontSize: giftButtonTextSize }]}>
-                    {/* Иконка альбома картинкой — эмодзи из текста убран */}
+                    {/* Иконка альбома картинкой - эмодзи из текста убран */}
                     Открыть
                   </Text>
                 </View>
@@ -401,7 +401,7 @@ export default function TrophiesScreen() {
             ]}
           >
             <View style={styles.giftLeft}>
-              {/* Получено — праздничная картинка (popper); не получено — 🎁:
+              {/* Получено - праздничная картинка (popper); не получено - 🎁:
                   картинки-подарка нет, эмодзи остаётся */}
               {giftAvailable ? (
                 <Text style={{ fontSize: giftIconSize }}>🎁</Text>
@@ -644,12 +644,12 @@ export default function TrophiesScreen() {
                     contentFit="contain"
                     placeholder={APP_THEME.surfaceMuted}
                     priority="low"
-                    // Внутри FadeIn — без второй фады
+                    // Внутри FadeIn - без второй фады
                     transition={0}
                   />
                 )}
                 <Text style={[styles.emptyRecordsText, { fontSize: emptyTextSize }]}>
-                  Играй — здесь появятся твои рекорды!
+                  Играй - здесь появятся твои рекорды!
                 </Text>
               </View>
             </FadeIn>
@@ -668,7 +668,7 @@ export default function TrophiesScreen() {
           >
             🎖️ Достижения
           </Text>
-          {/* Все достижения закрыты — баннер с картинкой над сеткой (правило F2) */}
+          {/* Все достижения закрыты - баннер с картинкой над сеткой (правило F2) */}
           {unlockedCount === 0 && EMPTY_AVAILABLE.records && (
             <FadeIn reduceMotion={reduceMotion} style={{ alignItems: 'center', marginBottom: r.s(8) }}>
               <Image
@@ -685,7 +685,7 @@ export default function TrophiesScreen() {
                 transition={0}
               />
               <Text style={[styles.sectionSubtitle, { fontSize: r.s(12), marginTop: 4 }]}>
-                Собери все достижения — они появятся здесь!
+                Собери все достижения - они появятся здесь!
               </Text>
             </FadeIn>
           )}
@@ -705,7 +705,7 @@ export default function TrophiesScreen() {
                   }
                   style={[
                     styles.achievementCard,
-                    // На планшете/вебе — 3 колонки (аудит D-4, 2026-11-05)
+                    // На планшете/вебе - 3 колонки (аудит D-4, 2026-11-05)
                     r.isTablet && { width: '31%' },
                     {
                       paddingVertical: achCardPaddingV,
@@ -750,8 +750,8 @@ export default function TrophiesScreen() {
                         fontSize: achDescSize,
                         marginTop: r.s(2),
                         // Контраст (ревью 2026-11-17 P2-3): textSoft давал
-                        // 2.13:1 на surfaceMuted / 2.61:1 на белом. Открытые —
-                        // textSecondary на белом (5.13:1), закрытые —
+                        // 2.13:1 на surfaceMuted / 2.61:1 на белом. Открытые -
+                        // textSecondary на белом (5.13:1), закрытые -
                         // textPrimary на surfaceMuted (7.20:1)
                         color: isUnlocked ? APP_THEME.textSecondary : APP_THEME.textPrimary,
                       },
@@ -835,7 +835,7 @@ const styles = StyleSheet.create({
   giftButtonText: {
     fontWeight: 'bold',
     // textOnAccent вместо белого: на accentPurple белый давал 3.65:1,
-    // на accentBlue (кнопка альбома) — 2.95:1 (ревью 2026-11-17 P2-2)
+    // на accentBlue (кнопка альбома) - 2.95:1 (ревью 2026-11-17 P2-2)
     color: APP_THEME.textOnAccent,
   },
   giftButtonDone: {
@@ -898,7 +898,7 @@ const styles = StyleSheet.create({
   },
   recordValue: {
     fontWeight: 'bold',
-    // Тёмный золотой на белой карточке рекорда (был accentGold — 1.73:1)
+    // Тёмный золотой на белой карточке рекорда (был accentGold - 1.73:1)
     color: APP_THEME.goldTextDark,
   },
   recordLabel: {
@@ -937,8 +937,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   achievementDesc: {
-    // Цвет задаётся на месте использования (открытые/закрытые карточки —
-    // разные подложки); токены — textSecondary/textPrimary
+    // Цвет задаётся на месте использования (открытые/закрытые карточки -
+    // разные подложки); токены - textSecondary/textPrimary
     textAlign: 'center',
   },
 
