@@ -91,7 +91,7 @@ describe('синхронный кэш рекордов', () => {
 
 describe('сброс всего прогресса', () => {
   it('стирает прогресс всех игр, но не родительские настройки', async () => {
-    await AsyncStorage.setItem('@alphabet_en_stars', '7');
+    await AsyncStorage.setItem('@alphabet_stars', '7');
     await AsyncStorage.setItem('@alphabet_en_studied_letters', '["А","Б"]');
     await AsyncStorage.setItem('@alphabet_en_hints_shown', '{"letter":true}');
     await AsyncStorage.setItem('@alphabet_en_bubbles_collection', '["А🐣"]');
@@ -105,7 +105,7 @@ describe('сброс всего прогресса', () => {
 
     await resetAllProgress();
 
-    await expect(AsyncStorage.getItem('@alphabet_en_stars')).resolves.toBeNull();
+    await expect(AsyncStorage.getItem('@alphabet_stars')).resolves.toBeNull();
     await expect(AsyncStorage.getItem('@alphabet_en_studied_letters')).resolves.toBeNull();
     await expect(AsyncStorage.getItem('@alphabet_en_hints_shown')).resolves.toBeNull();
     await expect(AsyncStorage.getItem('@alphabet_en_bubbles_collection')).resolves.toBeNull();
@@ -119,11 +119,28 @@ describe('сброс всего прогресса', () => {
   });
 
   it('пишет метку сброса после очистки, чтобы облако не вернуло старое', async () => {
-    await AsyncStorage.setItem('@alphabet_en_stars', '7');
+    await AsyncStorage.setItem('@alphabet_stars', '7');
 
     await resetAllProgress();
 
     const resetAt = Number(await AsyncStorage.getItem('@alphabet_en_reset_at'));
     expect(resetAt).toBeGreaterThan(0);
+  });
+});
+
+describe('общие звёзды с русской версией', () => {
+  it('переносит старый EN-счёт и берёт бо́льшее из двух значений', async () => {
+    await AsyncStorage.setItem('@alphabet_stars', '73');
+    await AsyncStorage.setItem('@alphabet_en_stars', '20');
+
+    await expect(getStars()).resolves.toBe(73);
+    await expect(AsyncStorage.getItem('@alphabet_en_stars')).resolves.toBeNull();
+  });
+
+  it('если русского счёта нет — берёт EN-счёт', async () => {
+    await AsyncStorage.setItem('@alphabet_en_stars', '12');
+
+    await expect(getStars()).resolves.toBe(12);
+    await expect(AsyncStorage.getItem('@alphabet_stars')).resolves.toBe('12');
   });
 });
