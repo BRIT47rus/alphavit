@@ -9,13 +9,15 @@ type SheetProps = {
   title: string;
   onClose: () => void;
   children: React.ReactNode;
+  /** Информация под списком (например, звёзды) — без подложки и без нажатия */
+  footer?: React.ReactNode;
 };
 
 /**
  * Полноэкранное окно шапки меню (телефон в портрете): шестерня открывает список
  * кнопок шапки вместо их показа в строке. Отступы — от safe-area и от краёв вьюпорта.
  */
-export default function HeaderSheet({ visible, title, onClose, children }: SheetProps) {
+export default function HeaderSheet({ visible, title, onClose, children, footer }: SheetProps) {
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
@@ -47,6 +49,7 @@ export default function HeaderSheet({ visible, title, onClose, children }: Sheet
         </View>
         <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
           {children}
+          {footer ? <View style={styles.footer}>{footer}</View> : null}
         </ScrollView>
       </View>
     </Modal>
@@ -57,11 +60,11 @@ type RowProps = {
   icon: React.ReactNode;
   label: string;
   right?: React.ReactNode;
-  onPress?: () => void;
+  onPress: () => void;
   disabled?: boolean;
 };
 
-/** Строка окна: иконка слева, подпись, справа — управление (переключатель/кнопка). */
+/** Строка окна — вся белая полоса это кнопка: иконка, подпись, справа — подсказка/состояние. */
 export function SheetRow({ icon, label, right, onPress, disabled }: RowProps) {
   const content = (
     <>
@@ -72,7 +75,6 @@ export function SheetRow({ icon, label, right, onPress, disabled }: RowProps) {
       {right}
     </>
   );
-  if (!onPress) return <View style={styles.row}>{content}</View>;
   return (
     <TouchableOpacity
       onPress={onPress}
@@ -146,5 +148,9 @@ const styles = StyleSheet.create({
   },
   rowLabelDisabled: {
     color: APP_THEME.textMuted,
+  },
+  footer: {
+    alignItems: 'center',
+    paddingTop: SIZES.paddingLg,
   },
 });
