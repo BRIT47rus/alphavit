@@ -1,5 +1,5 @@
 {
-  "built": "2026-11-23T07:22:11.380Z",
+  "built": "2026-11-25T09:07:34.727Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -190,6 +190,17 @@
       "h1Count": 1,
       "noPlaceholder": true
     },
+    "/poleznoe/kak-nauchit-rebenka-chitat-po-anglijski/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
     "/poleznoe/slovesnye-igry-v-dorogu/": {
       "title": true,
       "description": true,
@@ -202,6 +213,105 @@
       "noPlaceholder": true
     },
     "/poleznoe/podelki-iz-bumagi-dlya-detey-4-let/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/so-skolki-let-uchit-anglijskij/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/anglijskij-alfavit-v-stihah/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/pervye-50-anglijskih-slov/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/tverdye-i-myagkie-soglasnye/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/rebenok-putaet-bukvy/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/zagadki-pro-bukvy/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/chistogovorki-i-skorogovorki/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/slova-iz-3-i-4-bukv/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/igry-bez-reklamy-dlya-detey/": {
       "title": true,
       "description": true,
       "canonical": true,
@@ -1251,7 +1361,7 @@
   "subscriptionJsGzipKB": 2.86,
   "swGzipKB": 1.41,
   "pwa": {
-    "build": "2b5392b7"
+    "build": "4d4ff4e7"
   },
   "errors": [],
   "warnings": []

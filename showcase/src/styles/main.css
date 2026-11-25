@@ -843,6 +843,136 @@ a:hover { color: var(--text-primary); }
   cursor: pointer;
 }
 
+/* ─── Обратная связь (футер): модалка на всех страницах ─── */
+.feedback {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-md);
+}
+.feedback[hidden] { display: none; }
+.feedback__overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(40, 24, 12, 0.7);
+}
+.feedback__dialog {
+  position: relative;
+  background: var(--bg-card);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  padding: var(--space-lg) var(--space-md) var(--space-md);
+  max-width: 480px;
+  width: 100%;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+.feedback__title { margin: 0 0 6px; font-size: 1.25rem; color: var(--text-primary); }
+.feedback__intro {
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.feedback__form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+.feedback__form label { font-weight: 600; font-size: 0.95rem; }
+.feedback__form input[type='email'],
+.feedback__form textarea {
+  font-family: inherit;
+  font-size: 1rem;
+  padding: 12px 14px;
+  min-height: 48px;
+  border: 2px solid var(--text-muted);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  width: 100%;
+}
+.feedback__form textarea { resize: vertical; min-height: 110px; }
+.feedback__form input[type='email']:focus-visible,
+.feedback__form textarea:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  border-color: var(--accent-blue);
+}
+.feedback__form input[type='file'] {
+  font-family: inherit;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  max-width: 100%;
+}
+.feedback__hint {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin: -4px 0 0;
+}
+/* Honeypot: в разметке есть, визуально и для скринридеров скрыт */
+.feedback__hp {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Кнопка в подвале: компактная, в контуре — «взрослая» функция рядом с контактами */
+.footer-feedback {
+  margin-top: 10px;
+  padding: 6px 16px;
+  min-height: 44px;
+  border: 2px solid var(--accent-blue-dark);
+  border-radius: var(--radius-round);
+  background: var(--bg-card);
+  color: var(--accent-blue-dark);
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.footer-feedback:hover {
+  background: var(--accent-blue-dark);
+  color: #ffffff;
+}
+.footer-feedback:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+/* ─── Бортовой журнал: кнопка «Ещё» (подгрузка по 5 записей) ─── */
+.devlog-more-row {
+  text-align: center;
+  margin: 14px 0 0;
+}
+.devlog-more {
+  display: inline-block;
+  padding: 4px 18px;
+  min-height: 36px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--accent-blue-dark);
+  background: var(--bg-card);
+  border: 2px solid var(--accent-blue-dark);
+  border-radius: var(--radius-round);
+  cursor: pointer;
+}
+.devlog-more:hover {
+  background: var(--accent-blue-dark);
+  color: #ffffff;
+}
+.devlog-more:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+.devlog-more[hidden] { display: none; }
+
 /* ─── Плеер /play/bukvosha (noindex) ─── */
 .player-page {
   min-height: 100vh;
