@@ -105,7 +105,7 @@ img { max-width: 100%; height: auto; }
   text-decoration: none;
   color: var(--text-primary);
   padding: 4px 0;
-  min-width: 0;
+  flex: none;
 }
 .site-header__logo {
   width: 52px;
@@ -263,7 +263,7 @@ img { max-width: 100%; height: auto; }
   .site-header .site-nav { flex-wrap: nowrap; white-space: nowrap; }
   .site-header .site-nav a { padding: 9px 10px; font-size: 0.9rem; }
 }
-@media (min-width: 1024px) and (max-width: 1199px) {
+@media (min-width: 768px) and (max-width: 1199px) {
   .site-header__slogan { display: none; }
 }
 
@@ -307,6 +307,7 @@ a:hover { color: var(--text-primary); }
 .logo-word {
   font-weight: 900;
   letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 .logo-letter {
   display: inline-block;
@@ -1000,20 +1001,36 @@ details[open]::details-content {
   flex-direction: column;
   gap: 14px;
 }
+.site-footer__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
 .site-footer__brand {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+  color: var(--text-primary);
+  text-decoration: none;
 }
+.site-footer__brand:hover { color: var(--text-primary); }
 .site-footer__logo {
   width: 44px;
   height: 44px;
   border-radius: var(--radius-sm);
+  flex: none;
 }
 .site-footer__slogan {
+  display: block;
   color: var(--text-secondary);
   font-weight: 700;
   font-size: 0.9rem;
+}
+@media (max-width: 479px) {
+  .site-footer__slogan { display: none; }
 }
 .site-footer__nav {
   display: flex;
@@ -1435,7 +1452,7 @@ details[open]::details-content {
 }
 /* Кнопка в подвале: компактная, в контуре — «взрослая» функция рядом с контактами */
 .footer-feedback {
-  margin-top: 10px;
+  flex: none;
   padding: 6px 16px;
   min-height: 44px;
   border: 2px solid var(--accent-blue-dark);
@@ -1454,6 +1471,9 @@ details[open]::details-content {
 .footer-feedback:focus-visible {
   outline: 3px solid var(--accent-blue);
   outline-offset: 2px;
+}
+@media (max-width: 479px) {
+  .footer-feedback { padding: 6px 12px; }
 }
 
 /* ─── Бортовой журнал: кнопка «Ещё» (подгрузка по 5 записей) ─── */
