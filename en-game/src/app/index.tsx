@@ -3,6 +3,7 @@ import BackButton from '../components/BackButton';
 import ScreenBackground from '../components/ScreenBackground';
 import MusicButton from '../components/MusicButton';
 import LanguageSwitch from '../components/LanguageSwitch';
+import HeaderSheet, { SheetRow } from '../components/HeaderSheet';
 import PremiumLockModal from '../components/PremiumLockModal';
 import { GameButton } from '../components/menu/GameButton';
 import { CategoryButton } from '../components/menu/CategoryButton';
@@ -297,6 +298,9 @@ export default function HomeScreen() {
   // компактием правой группы кнопок шапки (блок B) и раскладками уровней
   // (categorySizing/gamesSizing ниже используют тот же предикат).
   const phoneRole = isPhoneRole(r.width, r.height, r.isTablet);
+  // Телефон в портрете: кнопки шапки убраны в окно шестерни (HeaderSheet)
+  const headerCompact = phoneRole && r.height > r.width;
+  const [headerSheetOpen, setHeaderSheetOpen] = useState(false);
 
   // На вебе — крупные элементы, на мобильных — как было.
   // Размеры кнопок уровня «игры» считаются не константами, а по измеренной
@@ -1263,9 +1267,9 @@ export default function HomeScreen() {
                 краю шапки, единый gap (actionsGap). Порядок прежний:
                 [⭐ счётчик] [🎬 видео] [⚙️ родители] [🎵 музыка] — «Музыка»
                 крайней справа, как во всех шапках игр. */}
-            <View style={[styles.headerActions, phoneRole && styles.headerActionsPhone, { gap: actionsGap }]}>
+            <View style={[styles.headerActions, { gap: actionsGap }]}>
               {/* Переключатель языка РУ ↔ EN (главный экран и категории) */}
-              <LanguageSwitch current="en" />
+              {!headerCompact && <LanguageSwitch current="en" />}
 
               {/* Бейдж звёзд — с bounce-анимацией при изменении.
                   Прозрачный фон: это информация, а не кнопка (1.4);
@@ -1273,6 +1277,7 @@ export default function HomeScreen() {
               <Animated.View
                 style={[
                   styles.starsBadge,
+                  headerCompact && { display: 'none' },
                   {
                     paddingHorizontal: starsBadgePaddingH,
                     paddingVertical: starsBadgePaddingV,
@@ -1289,7 +1294,10 @@ export default function HomeScreen() {
                 onPress={() => Linking.openURL(BUKVOSHA_SITE_URL)}
                 activeOpacity={0.7}
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' }}
+                style={[
+                  { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' },
+                  headerCompact && { display: 'none' },
+                ]}
                 accessibilityRole="link"
                 accessibilityLabel="Сайт Буквоша"
               >
@@ -1300,7 +1308,7 @@ export default function HomeScreen() {
                   (в кулдауне — приглушение 0.6, размер тот же). Пружинка
                   нажатия — PressButton (damping 14 / stiffness 320, как в
                   играх); reduceMotion — мгновенно */}
-              {!subscriptionActive && (
+              {!subscriptionActive && !headerCompact && (
               <Animated.View
                 style={{
                   opacity: adRewardAvailable ? 1 : 0.6,
@@ -1381,7 +1389,7 @@ export default function HomeScreen() {
                     opacity: 0.7,
                   },
                 ]}
-                onPress={() => router.push('/parents')}
+                onPress={() => (headerCompact ? setHeaderSheetOpen(true) : router.push('/parents'))}
                 reduceMotion={reduceMotion}
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                 accessibilityLabel="Настройки для родителей"
@@ -1410,9 +1418,11 @@ export default function HomeScreen() {
                   44 → 40 px на 844/1024 против 48 в играх); opacity 0.85 — меню.
                   Пружинку нажатия не добавляем: MusicButton — общий компонент
                   всех экранов, в играх он тоже без неё (паттерн прошлых волн). */}
-              <View style={{ opacity: 0.85 }}>
-                <MusicButton />
-              </View>
+              {!headerCompact && (
+                <View style={{ opacity: 0.85 }}>
+                  <MusicButton />
+                </View>
+              )}
             </View>
 
             {/* Уровень «игры» на телефоне/планшете: «Назад» — слева от логотипа
@@ -1596,6 +1606,73 @@ export default function HomeScreen() {
         </ScrollView>
 
         {/* ─── Баннер внизу (только на вебе) ───────────── */}
+        {headerCompact && (
+          <HeaderSheet visible={headerSheetOpen} title="Настройки" onClose={() => setHeaderSheetOpen(false)}>
+            <SheetRow icon={<MusicButton size={44} />} label="Музыка" />
+            <SheetRow
+              icon={<Text style={{ fontSize: 28 }}>⭐</Text>}
+              label={`Звёзды: ${stars}`}
+            />
+            <SheetRow icon={<Text style={{ fontSize: 28 }}>🌐</Text>} label="Язык" right={<LanguageSwitch current="en" />} />
+            {!subscriptionActive && (
+              <SheetRow
+                icon={
+                  UI_ICONS_AVAILABLE.ad ? (
+                    <Image
+                      source={pickPrimary(UI_ICONS.ad)}
+                      style={{ width: 44, height: 44, borderRadius: 22 }}
+                      contentFit="cover"
+                      accessibilityIgnoresInvertColors
+                    />
+                  ) : (
+                    <Text style={{ fontSize: 28 }}>🎬</Text>
+                  )
+                }
+                label={
+                  adRewardAvailable
+                    ? 'Видео: +5 ⭐'
+                    : `Видео через ${formatShortTimer(adRewardRemainingMs)}`
+                }
+                disabled={adBusy || !adRewardAvailable}
+                onPress={() => {
+                  setHeaderSheetOpen(false);
+                  handleAdReward();
+                }}
+              />
+            )}
+            <SheetRow
+              icon={
+                <Image
+                  source={require('../../assets/images/logos/main-logo.png')}
+                  style={{ width: 44, height: 44 }}
+                  contentFit="contain"
+                  accessibilityIgnoresInvertColors
+                />
+              }
+              label="Сайт Буквоша"
+              onPress={() => Linking.openURL(BUKVOSHA_SITE_URL)}
+            />
+            <SheetRow
+              icon={
+                UI_ICONS_AVAILABLE.settings ? (
+                  <Image
+                    source={pickPrimary(UI_ICONS.settings)}
+                    style={{ width: 44, height: 44, borderRadius: 22 }}
+                    contentFit="cover"
+                    accessibilityIgnoresInvertColors
+                  />
+                ) : (
+                  <Text style={{ fontSize: 28 }}>⚙️</Text>
+                )
+              }
+              label="Для родителей"
+              onPress={() => {
+                setHeaderSheetOpen(false);
+                router.push('/parents');
+              }}
+            />
+          </HeaderSheet>
+        )}
         {r.isWeb && !r.isMobilePhone && <AdBanner height={bannerHeight} />}
 
         <PremiumLockModal
@@ -1719,13 +1796,6 @@ const styles = StyleSheet.create({
     // весь свободный остаток строки. gap задаётся инлайн (actionsGap —
     // телефонный компакт против планшетного).
     marginLeft: 'auto',
-  },
-  headerActionsPhone: {
-    // Телефон (Samsung S22 и т.п.): группа на всю ширину строки, чтобы
-    // переносы работали; при нехватке места кнопки уходят на вторую строку.
-    width: '100%',
-    justifyContent: 'space-between',
-    marginLeft: 0,
   },
   title: {
     fontWeight: 'bold',
