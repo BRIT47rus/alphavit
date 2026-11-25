@@ -2,7 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { markResetAt, scheduleCloudSync } from './cloudSave';
 
-const STARS_KEY = '@alphabet_en_stars';
+// Звёзды общие с русской версией (один origin game.bukwosha.ru — один счёт).
+const STARS_KEY = '@alphabet_stars';
+const LEGACY_STARS_KEY = '@alphabet_en_stars';
 const STREAK_KEY = '@alphabet_en_streak';
 const ACHIEVEMENTS_KEY = '@alphabet_en_achievements';
 const SETTINGS_KEY = '@alphabet_en_settings';
@@ -12,8 +14,19 @@ const BEST_KEY = '@alphabet_en_best';
 // ЗВЁЗДЫ
 // ─────────────────────────────────────────────────────────
 
+// Однократный перенос старого EN-счёта в общий ключ: берём бо́льшее из двух.
+async function migrateLegacyStars(): Promise<void> {
+  const legacy = await AsyncStorage.getItem(LEGACY_STARS_KEY);
+  if (legacy === null) return;
+  const shared = parseInt((await AsyncStorage.getItem(STARS_KEY)) ?? '0', 10) || 0;
+  const legacyCount = parseInt(legacy, 10) || 0;
+  await AsyncStorage.setItem(STARS_KEY, String(Math.max(shared, legacyCount)));
+  await AsyncStorage.removeItem(LEGACY_STARS_KEY);
+}
+
 export async function getStars(): Promise<number> {
   try {
+    await migrateLegacyStars();
     const value = await AsyncStorage.getItem(STARS_KEY);
     return value ? parseInt(value, 10) : 0;
   } catch {
@@ -42,6 +55,7 @@ export async function spendStars(count: number): Promise<number> {
 
 export async function resetStars(): Promise<void> {
   await AsyncStorage.removeItem(STARS_KEY);
+  await AsyncStorage.removeItem(LEGACY_STARS_KEY);
   await markResetAt(); // чтобы другое устройство не вернуло старые звёзды
   scheduleCloudSync();
 }
@@ -370,7 +384,9 @@ export async function resetAllProgress(): Promise<void> {
   cachedBestScores = null;
   try {
     const keys = await AsyncStorage.getAllKeys();
+    // Общий счёт звёзд (ключ без префикса EN) стираем явно — он один на обе версии.
     const toRemove = keys.filter((key) => key.startsWith(KEY_PREFIX) && !RESET_KEEP_KEYS.has(key));
+    if (keys.includes(STARS_KEY)) toRemove.push(STARS_KEY);
     if (toRemove.length > 0) await AsyncStorage.multiRemove(toRemove);
   } catch (e) {
     console.warn('[storage] не удалось стереть весь прогресс:', e);

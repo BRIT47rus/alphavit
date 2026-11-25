@@ -3,7 +3,7 @@ name: Deploy EN game to game.bukwosha.ru/en
 on:
   push:
     branches:
-      - english-alphabet
+      - main
     paths:
       - 'en-game/**'
       - '.github/workflows/deploy-en.yml'
