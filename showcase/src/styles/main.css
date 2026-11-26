@@ -1273,6 +1273,7 @@ html:not(.js) .riddle-reveal { display: none; }
   margin: 48px auto;
 }
 .ad-slot__placeholder {
+  position: relative;
   width: 100%;
   max-width: 100%;
   aspect-ratio: 728 / 90;
@@ -1283,6 +1284,11 @@ html:not(.js) .riddle-reveal { display: none; }
   background: var(--bg-section-alt);
   border: 2px dashed var(--text-muted);
   border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.ad-slot__rtb {
+  position: absolute;
+  inset: 0;
 }
 .ad-slot__label {
   font-size: 0.8rem;

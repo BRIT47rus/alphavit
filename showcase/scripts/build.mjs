@@ -168,7 +168,7 @@ const hreflangFor = (page) => {
 /* Фоновый декор (градиент игры + облачка/солнце/звёзды/радуга/пузырьки,
    aria-hidden, pointer-events: none) - на все страницы перед шапкой. */
 const DECOR = read(path.join(SRC, 'partials', 'decor.html'));
-/* Рекламная зона-заглушка (только место, без скриптов РСЯ). Токен <!--AD_SLOT--> в страницах. */
+/* Рекламная зона РСЯ (место резервируется CSS, блок R-A-20510314-1 встроен в партиал). Токен <!--AD_SLOT--> в страницах. */
 const AD_SLOT = read(path.join(SRC, 'partials', 'ad-slot.html'));
 /* Баннер PWA (установка / новая версия): на всех страницах с подвалом, кроме /play/ (noindex-плеер без SW). */
 const PWA = read(path.join(SRC, 'partials', 'pwa.html'));
