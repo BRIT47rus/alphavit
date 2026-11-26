@@ -868,6 +868,37 @@ export default function GameScreen() {
           </View>
         </View>
 
+        {/* Ряд «🔁 Повтор» + «Далее» (задача владельца 2026-11-24): появляются
+            после верного ответа, когда договорит цепочка озвучки. Автоперехода
+            больше нет - к новому раунду ведёт зелёная «Далее». Место занято
+            всегда - варианты не сдвигаются. Пока !awaitingNext - ряд пуст. */}
+        <View style={[styles.nextRow, { height: nextRowH }]}>
+          {awaitingNext && (
+            <>
+              {correctWord && (
+                <TouchableOpacity
+                  style={styles.rewardRepeatButton}
+                  onPress={handleRepeatReward}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Повторить: английское слово и перевод"
+                >
+                  <Text style={styles.nextButtonText}>🔁 Повтор</Text>
+                </TouchableOpacity>
+              )}
+              <TouchableOpacity
+                style={styles.nextButton}
+                onPress={handleNext}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Дальше, следующее задание"
+              >
+                <Text style={styles.nextButtonText}>Далее →</Text>
+              </TouchableOpacity>
+            </>
+          )}
+        </View>
+
         <View
           style={[
             styles.optionsRow,
@@ -947,37 +978,6 @@ export default function GameScreen() {
                 contentFit="cover"
               />
             </Animated.View>
-          )}
-        </View>
-
-        {/* Ряд «🔁 Повтор» + «Далее» (задача владельца 2026-11-24): появляются
-            после верного ответа, когда договорит цепочка озвучки. Автоперехода
-            больше нет - к новому раунду ведёт зелёная «Далее». Место занято
-            всегда - варианты не сдвигаются. Пока !awaitingNext - ряд пуст. */}
-        <View style={[styles.nextRow, { height: nextRowH }]}>
-          {awaitingNext && (
-            <>
-              {correctWord && (
-                <TouchableOpacity
-                  style={styles.rewardRepeatButton}
-                  onPress={handleRepeatReward}
-                  activeOpacity={0.8}
-                  accessibilityRole="button"
-                  accessibilityLabel="Повторить: английское слово и перевод"
-                >
-                  <Text style={styles.nextButtonText}>🔁 Повтор</Text>
-                </TouchableOpacity>
-              )}
-              <TouchableOpacity
-                style={styles.nextButton}
-                onPress={handleNext}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityLabel="Дальше, следующее задание"
-              >
-                <Text style={styles.nextButtonText}>Далее →</Text>
-              </TouchableOpacity>
-            </>
           )}
         </View>
 
