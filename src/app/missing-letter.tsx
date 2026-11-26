@@ -12,6 +12,7 @@ import { useSubscriptionActive } from '../utils/subscription';
 // телефона + планшеты. Существующий AdBanner (Яндекс, волна D) на этих
 // вьюпортах НЕ рендерится - иначе два баннера и лишний setBannerVisible.
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import { isYandexPlatform } from '../utils/yandex';
 import Confetti from '../components/study/Confetti';
 // Праздник верного ответа (порт game v2): burst и ambient - переиспользуем
 // компоненты из components/game (не дублируем), эмодзи - из LETTER_WORDS.
@@ -533,7 +534,10 @@ export default function MissingLetterScreen() {
   // стоит заглушка РСЯ (rsyAreaH) - два баннера одному экрану не нужны,
   // а setBannerVisible(true) от AdBanner включил бы ещё и стики-баннер.
   const subscriptionActive = useSubscriptionActive();
-  const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive && !tabletViewport ? 56 : 0;
+  // Десктоп ≥ 1400 вне Яндекс Игр (game.bukwosha.ru): РСЯ-полоса снизу вместо AdBanner.
+  const desktopRsy = r.isWeb && !r.isMobilePhone && !tabletViewport && r.width >= 1400 && !isYandexPlatform();
+  const bannerHeight =
+    r.isWeb && !r.isMobilePhone && !subscriptionActive && !tabletViewport && !desktopRsy ? 56 : 0;
 
   // ─── Карточка с картинкой: размер + рамка ────────────
   // Картинку увеличили примерно в 1.5–2 раза (было 60/100/130):
@@ -572,15 +576,16 @@ export default function MissingLetterScreen() {
   // Те же вьюпорты, что и плотная группа (портрет телефона + планшеты).
   // Место резервируется ВСЕГДА (даже «выключенной» рекламы): когда подключим
   // реальный SDK, контент не прыгнет вниз на высоту баннера.
-  const rsyShown = tightGroup;
+  const rsyShown = tightGroup || desktopRsy;
   // Размер блока по вьюпорту: телефон - 320×50 (стандарт РСЯ; на экране уже
   // 320 ширина ужимается по вьюпорту), планшет - 728×90, а если ширина окна
-  // меньше 728 - 468×60.
-  const rsySize = tabletViewport
-    ? r.width >= 728
-      ? { width: 728, height: 90 }
-      : { width: 468, height: 60 }
-    : { width: Math.min(320, r.width), height: 50 };
+  // меньше 728 - 468×60. Десктоп - 728×90.
+  const rsySize =
+    tabletViewport || desktopRsy
+      ? r.width >= 728
+        ? { width: 728, height: 90 }
+        : { width: 468, height: 60 }
+      : { width: Math.min(320, r.width), height: 50 };
   const rsyAreaH = rsyShown ? rsySize.height + r.s(8) : 0;
   const emojiAreaH =
     r.height -
@@ -1552,7 +1557,7 @@ export default function MissingLetterScreen() {
 
         {/* Рекламный баннер Яндекс Игр - только на вебе. На планшетах его
             место заняла заглушка РСЯ (выше), чтобы не было двух баннеров. */}
-        {r.isWeb && !r.isMobilePhone && !tabletViewport && <AdBanner height={bannerHeight} />}
+        {r.isWeb && !r.isMobilePhone && !tabletViewport && !desktopRsy && <AdBanner height={bannerHeight} />}
 
         {/* Конфетти для серии и финальной модалки (задача 2, 9) */}
         <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
