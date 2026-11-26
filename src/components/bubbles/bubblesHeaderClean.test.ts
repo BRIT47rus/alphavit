@@ -134,7 +134,7 @@ describe('bubbles: воздух в шапке и высота поля (стра
 
   it('резерв панели режимов убран из формулы высоты поля', () => {
     expect(src).not.toMatch(/modeBarH/);
-    expect(src).toMatch(/const fieldH = measuredFieldH \|\| Math\.max\(160, r\.height - topBarH - taskRowH - bannerHeight\)/);
+    expect(src).toMatch(/const fieldH = measuredFieldH \|\| Math\.max\(160, r\.height - topBarH - taskRowH - bannerHeight - rsyAreaH\)/);
     // поле - flex:1 и без потолка высоты
     expect(src).toMatch(/field: \{ flex: 1, overflow: 'hidden' \}/);
     expect(src).not.toMatch(/field[\s\S]{0,60}maxHeight/);
