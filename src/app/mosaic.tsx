@@ -1,5 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import AdBanner from '../components/AdBanner';
+import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import { isYandexPlatform } from '../utils/yandex';
 import { useSubscriptionActive } from '../utils/subscription';
 import { ymGameWin } from '../utils/metrikaGame';
 import BackButton from '../components/BackButton';
@@ -392,11 +394,20 @@ export default function MosaicScreen() {
   const isPortraitPhone = r.isMobilePhone && r.height > r.width;
   const topBarH = topBarPadTop + topBarBtnH + (isPortraitPhone ? r.s(30) + 4 : 0) + r.s(6);
   const subscriptionActive = useSubscriptionActive();
-  const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive ? 56 : 0;
+  // РСЯ-полоса снизу на планшетах и десктопе вне Яндекс Игр (телефоны - без неё).
+  const desktopRsy = r.isWeb && !r.isMobilePhone && !subscriptionActive && !isYandexPlatform();
+  const rsySize =
+    r.width >= 728
+      ? { width: 728, height: 90 }
+      : r.width >= 468
+        ? { width: 468, height: 60 }
+        : { width: Math.min(320, r.width), height: 50 };
+  const rsyAreaH = desktopRsy ? rsySize.height : 0;
+  const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive && !desktopRsy ? 56 : 0;
   const availW = r.width - paddingH * 2;
   // из высоты вычитаем ещё и вертикальные отступы content (SIZES.paddingSm ×2),
   // иначе на iPhone SE холст + лоток вылезают за экран
-  const availH = r.height - topBarH - paddingH - bannerHeight - SIZES.paddingSm * 2;
+  const availH = r.height - topBarH - paddingH - bannerHeight - rsyAreaH - SIZES.paddingSm * 2;
 
   const plan = useMemo(
     () =>
@@ -1276,7 +1287,12 @@ export default function MosaicScreen() {
           <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
 
           {/* Баннер Яндекс-рекламы - только на вебе (как в других играх) */}
-          {r.isWeb && !r.isMobilePhone && <AdBanner height={bannerHeight} />}
+          {desktopRsy && (
+            <View style={[styles.rsyArea, { height: rsyAreaH }]}>
+              <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+            </View>
+          )}
+          {r.isWeb && !r.isMobilePhone && !desktopRsy && <AdBanner height={bannerHeight} />}
 
           {/* Карточка победы: целая картинка + слово + «Далее» */}
           <Modal visible={winVisible} transparent animationType="fade" onRequestClose={handleNext}>
@@ -1353,6 +1369,9 @@ export default function MosaicScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   safeArea: { ...SCREEN_STYLES.safeArea },
+
+  // РСЯ-полоса снизу (высота из rsyAreaH)
+  rsyArea: { alignItems: 'center', justifyContent: 'center' },
   rootView: { flex: 1 },
 
   topBar: {

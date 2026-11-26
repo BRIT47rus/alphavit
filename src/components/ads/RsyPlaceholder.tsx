@@ -43,7 +43,7 @@ export default function RsyPlaceholder({ width = 320, height = 50 }: Props) {
   }, [live, slotId]);
 
   if (live) {
-    return <View nativeID={slotId} style={[styles.slot, { width, height }]} />;
+    return <View nativeID={slotId} style={[styles.slot, { height }]} />;
   }
 
   return (

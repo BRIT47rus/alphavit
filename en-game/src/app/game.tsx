@@ -775,7 +775,7 @@ export default function GameScreen() {
         : r.width >= 468
           ? { width: 468, height: 60 }
           : { width: Math.min(320, r.width), height: 50 };
-  const rsyAreaH = rsyOn ? rsySize.height + r.s(8) : 0;
+  const rsyAreaH = rsyOn ? rsySize.height : 0;
   const availH = r.height - topBarH - nextRowH - rsyAreaH - r.s(20);
   const buttonByW = (availW - optionsGap * 3) / 4;
   // Волна D3: варианты - главный контент, занимают больше доступной высоты
@@ -868,6 +868,37 @@ export default function GameScreen() {
           </View>
         </View>
 
+        {/* Ряд «🔁 Повтор» + «Далее» (задача владельца 2026-11-24): появляются
+            после верного ответа, когда договорит цепочка озвучки. Автоперехода
+            больше нет - к новому раунду ведёт зелёная «Далее». Место занято
+            всегда - варианты не сдвигаются. Пока !awaitingNext - ряд пуст. */}
+        <View style={[styles.nextRow, { height: nextRowH }]}>
+          {awaitingNext && (
+            <>
+              {correctWord && (
+                <TouchableOpacity
+                  style={styles.rewardRepeatButton}
+                  onPress={handleRepeatReward}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Повторить: английское слово и перевод"
+                >
+                  <Text style={styles.nextButtonText}>🔁 Повтор</Text>
+                </TouchableOpacity>
+              )}
+              <TouchableOpacity
+                style={styles.nextButton}
+                onPress={handleNext}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Дальше, следующее задание"
+              >
+                <Text style={styles.nextButtonText}>Далее →</Text>
+              </TouchableOpacity>
+            </>
+          )}
+        </View>
+
         <View
           style={[
             styles.optionsRow,
@@ -950,39 +981,8 @@ export default function GameScreen() {
           )}
         </View>
 
-        {/* Ряд «🔁 Повтор» + «Далее» (задача владельца 2026-11-24): появляются
-            после верного ответа, когда договорит цепочка озвучки. Автоперехода
-            больше нет - к новому раунду ведёт зелёная «Далее». Место занято
-            всегда - варианты не сдвигаются. Пока !awaitingNext - ряд пуст. */}
-        <View style={[styles.nextRow, { height: nextRowH }]}>
-          {awaitingNext && (
-            <>
-              {correctWord && (
-                <TouchableOpacity
-                  style={styles.rewardRepeatButton}
-                  onPress={handleRepeatReward}
-                  activeOpacity={0.8}
-                  accessibilityRole="button"
-                  accessibilityLabel="Повторить: английское слово и перевод"
-                >
-                  <Text style={styles.nextButtonText}>🔁 Повтор</Text>
-                </TouchableOpacity>
-              )}
-              <TouchableOpacity
-                style={styles.nextButton}
-                onPress={handleNext}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityLabel="Дальше, следующее задание"
-              >
-                <Text style={styles.nextButtonText}>Далее →</Text>
-              </TouchableOpacity>
-            </>
-          )}
-        </View>
-
         {rsyOn && (
-          <View style={[styles.rsyArea, { height: rsyAreaH, paddingBottom: r.s(8) }]}>
+          <View style={[styles.rsyArea, { height: rsyAreaH }]}>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
           </View>
         )}

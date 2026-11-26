@@ -720,7 +720,7 @@ export default function StudyScreen() {
           )}
 
           {rsy.desktopRsy ? (
-            <View style={[styles.rsyArea, { height: rsy.rsyAreaH, paddingBottom: r.s(8) }]}>
+            <View style={[styles.rsyArea, { height: rsy.rsyAreaH }]}>
               <RsyPlaceholder width={rsy.rsySize.width} height={rsy.rsySize.height} />
             </View>
           ) : (

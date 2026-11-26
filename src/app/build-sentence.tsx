@@ -754,7 +754,7 @@ export default function BuildSentenceScreen() {
     : { width: Math.min(320, r.width), height: 50 };
   // Воздух между словами и баннером (замер 2026-11-26: на 375×667 слово было в 6.5 px от РСЯ).
   const rsyGapTop = rsyShown ? r.s(12) : 0;
-  const rsyAreaH = rsyShown ? rsyGapTop + rsySize.height + r.s(8) : 0;
+  const rsyAreaH = rsyShown ? rsyGapTop + rsySize.height : 0;
   // Кнопки шапки: «💡» 44, «🔄» 48/52 - сырые (не масштабируются r.s),
   // поэтому на телефоне (r.s(44)=37) они были ВЫШЕ полосы шапки.
   const hintBtnSize = 44;
@@ -1120,7 +1120,7 @@ export default function BuildSentenceScreen() {
             снизу (не overlay): её высота вычтена из бюджета группы
             (computeVideoBoxH → bottomBarsH), контент не прыгнет при SDK. */}
         {rsyShown && (
-          <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: rsyGapTop, paddingBottom: r.s(8) }]}>
+          <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: rsyGapTop }]}>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
           </View>
         )}

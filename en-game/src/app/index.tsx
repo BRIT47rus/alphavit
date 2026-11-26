@@ -1,6 +1,8 @@
 import AdBanner from '../components/AdBanner';
 import BackButton from '../components/BackButton';
 import ScreenBackground from '../components/ScreenBackground';
+import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import { isYandexPlatform } from '../utils/yandex';
 import MusicButton from '../components/MusicButton';
 import LanguageSwitch from '../components/LanguageSwitch';
 import HeaderSheet, { SheetRow } from '../components/HeaderSheet';
@@ -475,7 +477,20 @@ export default function HomeScreen() {
   // Баннер внизу - только на вебе
   // Подписка «Буквоша+»: premium открыты, реклама выключена (баннер не резервирует место)
   const subscriptionActive = useSubscriptionActive();
-  const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive ? Math.round(100 * webScale) : 0;
+  // РСЯ-полоса снизу на планшетах и десктопе вне Яндекс Игр (вместо AdBanner).
+  const desktopRsy = r.isWeb && !r.isMobilePhone && !subscriptionActive && !isYandexPlatform();
+  const rsySize =
+    r.width >= 728
+      ? { width: 728, height: 90 }
+      : r.width >= 468
+        ? { width: 468, height: 60 }
+        : { width: Math.min(320, r.width), height: 50 };
+  const rsyAreaH = desktopRsy ? rsySize.height : 0;
+  const bannerHeight = desktopRsy
+    ? rsyAreaH
+    : r.isWeb && !r.isMobilePhone && !subscriptionActive
+      ? Math.round(100 * webScale)
+      : 0;
 
   // ─── Размеры уровня «категории» ───────────────────────
   // Очень узкий экран - категории в одну колонку.
@@ -1708,7 +1723,12 @@ export default function HomeScreen() {
             />
           </HeaderSheet>
         )}
-        {r.isWeb && !r.isMobilePhone && <AdBanner height={bannerHeight} />}
+        {desktopRsy && (
+          <View style={[styles.rsyArea, { height: rsyAreaH }]}>
+            <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+          </View>
+        )}
+        {r.isWeb && !r.isMobilePhone && !desktopRsy && <AdBanner height={bannerHeight} />}
 
         <PremiumLockModal
           visible={lockModal.visible}
@@ -1794,6 +1814,7 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  rsyArea: { alignItems: 'center', justifyContent: 'center' },
   safeArea: { ...SCREEN_STYLES.safeArea },
 
   scrollContent: {

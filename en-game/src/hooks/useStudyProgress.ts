@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { addStars } from '../utils/storage';
 import { reportError } from '../utils/errors';
 import { saveJson } from '../utils/studyHelpers';
+import { ALPHABET } from '../data/alphabet';
 
 const STUDIED_KEY = '@alphabet_en_studied_letters';
 
@@ -31,14 +32,13 @@ export function useStudyProgress() {
     studiedRef.current = next;
     setStudied(next);
     saveJson(STUDIED_KEY, [...next]);
-    // P2-8 (решение владельца 2026-11-12): +1 ⭐ в копилку при ПЕРВОМ
-    // изучении буквы - только здесь, в ветке «буква новая» (guard выше),
-    // поэтому повторный тап по изученной не начисляет ничего. Визуального
-    // полёта звезды нет (удалён 0ef4f0a) - индикатор «изучена» это ⭐-бейдж
-    // клетки. Не await: UI (setStudied) уже обновлён, тап не ждёт
-    // AsyncStorage; сбой хранилища не откатывает изучение - ошибка
+    // Звёзды за изучение (решение владельца 2026-11-26): +1 ⭐ за каждые
+    // 5 новых букв и +1 ⭐ за весь алфавит (33). Начисляется только в ветке
+    // «буква новая» (guard выше). Не await: UI уже обновлён, сбой хранилища
     // уходит в reportError, экран продолжается без звезды.
-    addStars(1).catch((e: unknown) => {
+    const reward = (next.size % 5 === 0 ? 1 : 0) + (next.size === ALPHABET.length ? 1 : 0);
+    if (reward === 0) return next;
+    addStars(reward).catch((e: unknown) => {
       reportError({
         message: e instanceof Error ? e.message : String(e),
         severity: 'warning',

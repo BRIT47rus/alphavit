@@ -1,6 +1,7 @@
 import { Speech } from '../utils/speech';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import AdBanner from '../components/AdBanner';
+import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { useSubscriptionActive } from '../utils/subscription';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
@@ -15,7 +16,7 @@ import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
 import { addStars, updateBestScore } from '../utils/storage';
-import { onPlatformPause } from '../utils/yandex';
+import { isYandexPlatform, onPlatformPause } from '../utils/yandex';
 import {
   LETTER_WORDS,
   type WordEntry,
@@ -166,13 +167,22 @@ export default function BubblesScreen() {
   // Панель режимов удалена (A/B/C) - её высота больше не резервируется:
   // всё место между шапкой и краем/баннером отдаётся полю шариков.
   const subscriptionActive = useSubscriptionActive();
-  const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive ? r.s(56) : 0;
+  // РСЯ-полоса снизу на планшетах и десктопе вне Яндекс Игр (телефоны - без неё).
+  const desktopRsy = r.isWeb && !r.isMobilePhone && !subscriptionActive && !isYandexPlatform();
+  const rsySize =
+    r.width >= 728
+      ? { width: 728, height: 90 }
+      : r.width >= 468
+        ? { width: 468, height: 60 }
+        : { width: Math.min(320, r.width), height: 50 };
+  const rsyAreaH = desktopRsy ? rsySize.height : 0;
+  const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive && !desktopRsy ? r.s(56) : 0;
   const [measuredFieldH, setMeasuredFieldH] = useState(0);
   // Портрет телефона: ряд задания (буква, счётчик, «Малыши») - отдельная строка
   // под шапкой, а не поверх неё: на 320 px он налезал на «Назад», «Паузу» и «Музыку».
   const portraitPhone = r.isMobilePhone && r.height > r.width;
   const taskRowH = portraitPhone ? 48 : 0;
-  const fieldH = measuredFieldH || Math.max(160, r.height - topBarH - taskRowH - bannerHeight);
+  const fieldH = measuredFieldH || Math.max(160, r.height - topBarH - taskRowH - bannerHeight - rsyAreaH);
   const screenW = r.width;
 
   // ─── СОСТОЯНИЕ ────────────────────────────────────────
@@ -1456,7 +1466,12 @@ export default function BubblesScreen() {
         {/* ПАНЕЛЬ РЕЖИМОВ удалена: режим один («Малыши»), его индикатор - в шапке */}
 
         {/* РЕКЛАМНЫЙ БАННЕР (только веб) */}
-        {r.isWeb && !r.isMobilePhone && <AdBanner height={bannerHeight} />}
+        {desktopRsy && (
+          <View style={[styles.rsyArea, { height: rsyAreaH }]}>
+            <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+          </View>
+        )}
+        {r.isWeb && !r.isMobilePhone && !desktopRsy && <AdBanner height={bannerHeight} />}
 
         <OverlayPanel
           visible={overlay !== null}
@@ -1489,6 +1504,9 @@ export default function BubblesScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { ...SCREEN_STYLES.safeArea },
+
+  // РСЯ-полоса снизу (высота из rsyAreaH)
+  rsyArea: { alignItems: 'center', justifyContent: 'center' },
   topBar: { ...SCREEN_STYLES.topBar, justifyContent: 'space-between' },
   backWrap: { zIndex: 2 },
   spacer: { flex: 1 },

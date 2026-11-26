@@ -586,7 +586,7 @@ export default function MissingLetterScreen() {
         ? { width: 728, height: 90 }
         : { width: 468, height: 60 }
       : { width: Math.min(320, r.width), height: 50 };
-  const rsyAreaH = rsyShown ? rsySize.height + r.s(8) : 0;
+  const rsyAreaH = rsyShown ? rsySize.height : 0;
   const emojiAreaH =
     r.height -
     (topBarH + 22 + (wordCharSize + r.s(10) + r.s(12)) + optionsRowH + bannerHeight + rsyAreaH) -
@@ -1550,7 +1550,7 @@ export default function MissingLetterScreen() {
             баннер не наезжает. Место занято всегда - при подключении
             реального SDK контент не прыгнет. */}
         {rsyShown && (
-          <View style={[styles.rsyArea, { paddingBottom: r.s(8) }]}>
+          <View style={styles.rsyArea}>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
           </View>
         )}

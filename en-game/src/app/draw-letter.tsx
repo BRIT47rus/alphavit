@@ -41,6 +41,7 @@ import { addStars, incrementBestScore } from '../utils/storage';
 import { LETTER_VARIANTS, type LetterVariant } from '../data/alphabet';
 import { pickDrawLetter, type DrawLetter } from '../data/drawLetterData';
 import ScreenBackground from '../components/ScreenBackground';
+import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import LetterTrace from '../components/drawLetter/LetterTrace';
@@ -252,8 +253,12 @@ export default function DrawLetterScreen() {
   // снизу слева), холст центрирован. Запас под ореол - с каждой стороны
   const glowMargin = r.s(12);
   const availW = r.width - paddingH * 2 - glowMargin * 2;
+  // РСЯ-полоса снизу: ширина окна < 768 и портрет (в landscape телефона и планшета - нет).
+  const rsyShown = r.width < 768 && r.height > r.width;
+  const rsySize = r.width >= 468 ? { width: 468, height: 60 } : { width: Math.min(320, r.width), height: 50 };
+  const rsyAreaH = rsyShown ? rsySize.height : 0;
   const availH =
-    r.height - (headerOverlap ? 0 : topBarH + vPad * 2) - glowMargin * 2;
+    r.height - (headerOverlap ? 0 : topBarH + vPad * 2) - glowMargin * 2 - rsyAreaH;
   const boardSize = Math.floor(Math.max(160, Math.min(availW, availH, 1000)));
 
   const nextButton = (
@@ -378,6 +383,12 @@ export default function DrawLetterScreen() {
           </View>
         )}
 
+        {rsyShown && (
+          <View style={[styles.rsyArea, { height: rsyAreaH }]}>
+            <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+          </View>
+        )}
+
         {ambientEmoji && !completed && !reduceMotion && (
           <AmbientEmoji
             key={roundKey}
@@ -406,6 +417,9 @@ export default function DrawLetterScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { ...SCREEN_STYLES.safeArea },
+
+  // РСЯ-полоса снизу (высота из rsyAreaH)
+  rsyArea: { alignItems: 'center', justifyContent: 'center' },
   topBar: {
     ...SCREEN_STYLES.topBar,
     zIndex: 10,

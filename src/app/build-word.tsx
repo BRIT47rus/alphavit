@@ -949,7 +949,7 @@ export default function BuildWordScreen() {
     : { width: Math.min(320, r.width), height: 50 };
   // Воздух между игровым рядом и баннером (замер 2026-11-26: слог был в 4 px от РСЯ на 320×568).
   const rsyGapTop = rsyShown ? r.s(20) : 0;
-  const rsyAreaH = rsyShown ? rsyGapTop + rsySize.height + r.s(8) : 0;
+  const rsyAreaH = rsyShown ? rsyGapTop + rsySize.height : 0;
 
       // ─── Лоток слогов: ширина ряда по построению ─────────────
       // Хром кнопки слога: trayPadH×2 + рамка 3×2 (SyllableButton); на портрете
@@ -1379,7 +1379,7 @@ export default function BuildWordScreen() {
             высота rsyAreaH вычтена из cardSpaceH - при подключении реального
             SDK контент не прыгнет. Как в build-sentence/match3/memory. */}
         {rsyShown && (
-          <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: rsyGapTop, paddingBottom: r.s(8) }]}>
+          <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: rsyGapTop }]}>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
           </View>
         )}
