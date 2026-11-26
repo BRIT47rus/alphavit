@@ -2,6 +2,7 @@ import { ScrollViewStyleReset } from 'expo-router/html';
 import { type PropsWithChildren } from 'react';
 import { APP_THEME } from '../utils/theme';
 import { YM_COUNTER_ID } from '../utils/metrikaConfig';
+import { RSY_HOST } from '../utils/rsyConfig';
 
 // ─────────────────────────────────────────────────────────
 // Корневой HTML для веб-версии (генерируется при expo export --platform web).
@@ -294,6 +295,25 @@ export default function Root({ children }: PropsWithChildren) {
                 k.async = 1; k.src = r; a.parentNode.insertBefore(k, a);
               })(window, document, 'script', 'https://mc.yandex.ru/metrika/tag.js', 'ym');
               ym(${YM_COUNTER_ID}, 'init', { clickmap: false, trackLinks: false, accurateTrackBounce: false, webvisor: false });
+            `,
+          }}
+        />
+
+        {/*
+          Загрузчик РСЯ - только на собственном домене игры (см. utils/rsyConfig.ts).
+          В Яндекс Играх (iframe на чужом домене) не грузится.
+        */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function () {
+                if (location.hostname !== '${RSY_HOST}') return;
+                window.yaContextCb = window.yaContextCb || [];
+                var s = document.createElement('script');
+                s.src = 'https://yandex.ru/ads/system/context.js';
+                s.async = true;
+                document.head.appendChild(s);
+              })();
             `,
           }}
         />
