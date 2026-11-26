@@ -39,6 +39,7 @@ import Reanimated, {
 
 import AdBanner from '../components/AdBanner';
 import { useSubscriptionActive } from '../utils/subscription';
+import { isYandexPlatform } from '../utils/yandex';
 import BackButton from '../components/BackButton';
 import Mascot, { type MascotPose } from '../components/Mascot';
 import MusicButton from '../components/MusicButton';
@@ -735,7 +736,6 @@ export default function BuildSentenceScreen() {
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
   const subscriptionActive = useSubscriptionActive();
-  const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive ? 56 : 0;
 
   // РСЯ-заглушка (этап C, волна 2026-11-18): ТОЛЬКО портрет телефона
   // (решение владельца: планшет - вне скоупа, как договорились до волны;
@@ -743,8 +743,15 @@ export default function BuildSentenceScreen() {
   // место занято всегда: при подключении реального SDK контент не прыгнет.
   // На портрете AdBanner не показывается (isMobilePhone) - дублей не бывает.
   const portraitPhone = r.isMobilePhone && r.height > r.width;
-  const rsyShown = portraitPhone;
-  const rsySize = { width: Math.min(320, r.width), height: 50 };
+  // Планшеты и десктоп вне Яндекс Игр: РСЯ-полоса снизу (телефоны - только портрет).
+  const desktopRsy = r.isWeb && !r.isMobilePhone && !subscriptionActive && !isYandexPlatform();
+  const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive && !desktopRsy ? 56 : 0;
+  const rsyShown = portraitPhone || desktopRsy;
+  const rsySize = desktopRsy
+    ? r.width >= 728
+      ? { width: 728, height: 90 }
+      : { width: 468, height: 60 }
+    : { width: Math.min(320, r.width), height: 50 };
   // Воздух между словами и баннером (замер 2026-11-26: на 375×667 слово было в 6.5 px от РСЯ).
   const rsyGapTop = rsyShown ? r.s(12) : 0;
   const rsyAreaH = rsyShown ? rsyGapTop + rsySize.height + r.s(8) : 0;
@@ -1107,7 +1114,7 @@ export default function BuildSentenceScreen() {
         </View>
 
         {/* Баннер Яндекс-рекламы - только на вебе */}
-        {r.isWeb && !r.isMobilePhone && <AdBanner height={bannerHeight} />}
+        {r.isWeb && !r.isMobilePhone && !desktopRsy && <AdBanner height={bannerHeight} />}
 
         {/* РСЯ-заглушка (этап C): ТОЛЬКО портрет телефона. Полоса - sibling
             снизу (не overlay): её высота вычтена из бюджета группы

@@ -7,6 +7,7 @@ import type { FilterKey } from '../components/study/FilterBar';
 import type { DisplayCardSizes } from '../components/study/DisplayCard';
 import { MIN_TAP } from '../utils/studyHelpers';
 import { useSubscriptionActive } from '../utils/subscription';
+import { bottomRsyLayout } from '../utils/rsyLayout';
 
 export const VOWEL_SET = new Set(VOWELS);
 
@@ -147,7 +148,9 @@ export function useStudyGrid(r: Responsive) {
   const rightColW = (contentW - paddingH * 2) * gridRatio - gapBetweenCols;
 
   const subscriptionActive = useSubscriptionActive();
-  const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive ? 56 : 0;
+  // Планшеты и десктоп вне Яндекс Игр - полоса РСЯ снизу (телефоны - без неё).
+  const rsy = bottomRsyLayout(r, subscriptionActive);
+  const bannerHeight = rsy.desktopRsy ? rsy.rsyAreaH : r.isWeb && !r.isMobilePhone && !subscriptionActive ? 56 : 0;
   // Веб-запас 24 px - страховка от скролла на обычных экранах; на низком
   // экране он сам становится причиной сжатой сетки, поэтому снимается.
   const webSlack = r.isWeb && !tightH ? 24 : 0;
@@ -372,6 +375,7 @@ export function useStudyGrid(r: Responsive) {
     gridRatio,
     gapBetweenCols,
     bannerHeight,
+    rsy,
     cardColW,
     cardFixedH,
     cardSizes,

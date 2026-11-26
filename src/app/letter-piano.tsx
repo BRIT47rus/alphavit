@@ -51,6 +51,9 @@ import {
   type PianoKeyData,
 } from '../data/letterPianoData';
 import ScreenBackground from '../components/ScreenBackground';
+import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import { isYandexPlatform } from '../utils/yandex';
+import { useSubscriptionActive } from '../utils/subscription';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import PianoKey from '../components/letterPiano/PianoKey';
@@ -325,7 +328,17 @@ export default function LetterPianoScreen() {
   const keyGap = r.s(6);
   const rowGap = r.s(10);
   const availW = r.width - paddingH * 2;
-  const availH = r.height - topBarH - modeRowH - r.s(12);
+  const subscriptionActive = useSubscriptionActive();
+  // РСЯ-полоса снизу на планшетах и десктопе вне Яндекс Игр (телефоны - без неё).
+  const desktopRsy = r.isWeb && !r.isMobilePhone && !subscriptionActive && !isYandexPlatform();
+  const rsySize =
+    r.width >= 728
+      ? { width: 728, height: 90 }
+      : r.width >= 468
+        ? { width: 468, height: 60 }
+        : { width: Math.min(320, r.width), height: 50 };
+  const rsyAreaH = desktopRsy ? rsySize.height + r.s(8) : 0;
+  const availH = r.height - topBarH - modeRowH - rsyAreaH - r.s(12);
 
   // 8 клавиш: ландшафт - один ряд (66 px на 568×320), портрет - 2×4
   const perRow = isWide ? 8 : 4;
@@ -504,6 +517,12 @@ export default function LetterPianoScreen() {
             />
           ))}
 
+        {desktopRsy && (
+          <View style={[styles.rsyArea, { height: rsyAreaH, paddingBottom: r.s(8) }]}>
+            <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+          </View>
+        )}
+
         <View style={styles.srLive} aria-live="polite">
           <Text key={liveMsg.n}>{liveMsg.text}</Text>
         </View>
@@ -513,6 +532,7 @@ export default function LetterPianoScreen() {
 }
 
 const styles = StyleSheet.create({
+  rsyArea: { alignItems: 'center', justifyContent: 'center' },
   safeArea: { ...SCREEN_STYLES.safeArea },
   discoLayer: {
     zIndex: -1,

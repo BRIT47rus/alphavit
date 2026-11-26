@@ -948,7 +948,7 @@ export default function BuildWordScreen() {
       : { width: 468, height: 60 }
     : { width: Math.min(320, r.width), height: 50 };
   // Воздух между игровым рядом и баннером (замер 2026-11-26: слог был в 4 px от РСЯ на 320×568).
-  const rsyGapTop = rsyShown ? r.s(12) : 0;
+  const rsyGapTop = rsyShown ? r.s(20) : 0;
   const rsyAreaH = rsyShown ? rsyGapTop + rsySize.height + r.s(8) : 0;
 
       // ─── Лоток слогов: ширина ряда по построению ─────────────
