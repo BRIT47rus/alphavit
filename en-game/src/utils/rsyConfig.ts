@@ -5,4 +5,4 @@
  * только на своём домене - в Яндекс Играх (iframe) РСЯ не загружается.
  */
 export const RSY_HOST = 'game.bukwosha.ru';
-export const RSY_BLOCK_ID = 'R-A-20510314-1';
+export const RSY_BLOCK_ID = 'R-A-20511707-1';
