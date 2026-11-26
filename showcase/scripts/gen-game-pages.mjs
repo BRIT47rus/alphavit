@@ -415,6 +415,7 @@ const gamePage = (g) => {
 
       ${relatedHtml(g)}
     </div>
+    <!--AD_SLOT-->
   </main>
 
   <!--FOOTER-->
@@ -459,6 +460,7 @@ const hubPage = () => {
         </div>
       </section>
     </div>
+    <!--AD_SLOT-->
   </main>
 
   <!--FOOTER-->

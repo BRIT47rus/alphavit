@@ -445,49 +445,11 @@ for (const f of ['ads.txt', 'app-ads.txt']) {
 if (/ads\.txt/.test(sitemapOut)) errors.push('sitemap.xml: содержит ads.txt');
 if (!/Disallow: \/play\//.test(read(path.join(DIST, 'robots.txt')))) errors.push('robots.txt: нет Disallow: /play/');
 
-// 5.4d. Рекламная зона: ровно одна на страницах из AD_PAGES, нигде больше
-const AD_PAGES = [
-  '/',
-  '/bukvosha/',
-  '/cifry/',
-  '/subscription/',
-  '/poleznoe/',
-  '/poleznoe/stihi-dlya-bukv/',
-  '/poleznoe/kak-nauchit-rebenka-chitat/',
-  '/poleznoe/kak-my-uchili-dochku-chitat/',
-  '/poleznoe/kubiki-zayceva-doma/',
-  '/poleznoe/zvuki-ili-nazvaniya-bukv/',
-  '/poleznoe/s-kakih-bukv-nachinat/',
-  '/poleznoe/chtenie-po-slogam-ne-poluchaetsya/',
-  '/poleznoe/multiki-i-rech-rebenka/',
-  '/poleznoe/chek-list-k-shkole/',
-  '/poleznoe/rebenok-ne-hochet-uchit-bukvy/',
-  '/poleznoe/kak-nauchit-rebenka-chitat-po-anglijski/',
-  '/poleznoe/slovesnye-igry-v-dorogu/',
-  '/poleznoe/podelki-iz-bumagi-dlya-detey-4-let/',
-  '/poleznoe/so-skolki-let-uchit-anglijskij/',
-  '/poleznoe/anglijskij-alfavit-v-stihah/',
-  '/poleznoe/pervye-50-anglijskih-slov/',
-  '/poleznoe/tverdye-i-myagkie-soglasnye/',
-  '/poleznoe/rebenok-putaet-bukvy/',
-  '/poleznoe/zagadki-pro-bukvy/',
-  '/poleznoe/chistogovorki-i-skorogovorki/',
-  '/poleznoe/slova-iz-3-i-4-bukv/',
-  '/poleznoe/igry-bez-reklamy-dlya-detey/',
-  ...SKAZKI_PAGES.map((p) => p.url),
-  '/en/',
-  '/en/bukvosha/',
-  '/en/cifry/',
-  '/en/poleznoe/',
-  '/en/poleznoe/kak-nauchit-rebenka-chitat/',
-  '/en/poleznoe/chtenie-po-slogam-ne-poluchaetsya/',
-  '/en/poleznoe/rebenok-ne-hochet-uchit-bukvy/',
-  '/en/poleznoe/multiki-i-rech-rebenka/',
-  '/en/poleznoe/chek-list-k-shkole/',
-];
+// 5.4d. Рекламная зона: ровно одна на каждой странице, кроме плеера /play/ (noindex)
+const AD_EXCLUDE = ['/play/bukvosha/'];
 for (const page of PAGES) {
   const n = (read(path.join(DIST, page.dist)).match(/class="ad-slot"/g) || []).length;
-  const want = AD_PAGES.includes(page.url) ? 1 : 0;
+  const want = AD_EXCLUDE.includes(page.url) ? 0 : 1;
   if (n !== want) errors.push(`${page.url}: зон рекламы ${n}, ожидалось ${want}`);
 }
 

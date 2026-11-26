@@ -469,6 +469,7 @@ const body = (inner) => `<body>
     <div class="page page--narrow">
 ${inner}
     </div>
+    <!--AD_SLOT-->
   </main>
 
   <!--FOOTER-->
