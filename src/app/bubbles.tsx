@@ -175,7 +175,9 @@ export default function BubblesScreen() {
       : r.width >= 468
         ? { width: 468, height: 60 }
         : { width: Math.min(320, r.width), height: 50 };
-  const rsyAreaH = desktopRsy ? rsySize.height : 0;
+  // Отступ над баннером (детям не нажать по баннеру) + декор по погоде/сезону.
+  const stripH = r.s(18);
+  const rsyAreaH = desktopRsy ? stripH + rsySize.height : 0;
   const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive && !desktopRsy ? r.s(56) : 0;
   const [measuredFieldH, setMeasuredFieldH] = useState(0);
   // Портрет телефона: ряд задания (буква, счётчик, «Малыши») - отдельная строка
@@ -1467,7 +1469,18 @@ export default function BubblesScreen() {
 
         {/* РЕКЛАМНЫЙ БАННЕР (только веб) */}
         {desktopRsy && (
-          <View style={[styles.rsyArea, { height: rsyAreaH }]}>
+          <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: stripH }]}>
+            <View pointerEvents="none" style={[styles.decoRow, { height: stripH }]}>
+              {Array.from({ length: 9 }, (_, i) => (
+                <Text key={i} style={{ fontSize: r.s(14) }}>
+                  {weather?.key === 'snow' || weather?.key === 'winter'
+                    ? '❄️'
+                    : weather?.key === 'autumn'
+                      ? '🍂'
+                      : '🌳'}
+                </Text>
+              ))}
+            </View>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
           </View>
         )}
@@ -1507,6 +1520,15 @@ const styles = StyleSheet.create({
 
   // РСЯ-полоса снизу (высота из rsyAreaH)
   rsyArea: { alignItems: 'center', justifyContent: 'center' },
+  decoRow: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'center',
+  },
   topBar: { ...SCREEN_STYLES.topBar, justifyContent: 'space-between' },
   backWrap: { zIndex: 2 },
   spacer: { flex: 1 },
