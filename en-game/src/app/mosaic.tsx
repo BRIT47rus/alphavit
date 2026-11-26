@@ -402,7 +402,7 @@ export default function MosaicScreen() {
       : r.width >= 468
         ? { width: 468, height: 60 }
         : { width: Math.min(320, r.width), height: 50 };
-  const rsyAreaH = desktopRsy ? rsySize.height + r.s(8) : 0;
+  const rsyAreaH = desktopRsy ? rsySize.height : 0;
   const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive && !desktopRsy ? 56 : 0;
   const availW = r.width - paddingH * 2;
   // из высоты вычитаем ещё и вертикальные отступы content (SIZES.paddingSm ×2),
@@ -1288,7 +1288,7 @@ export default function MosaicScreen() {
 
           {/* Баннер Яндекс-рекламы - только на вебе (как в других играх) */}
           {desktopRsy && (
-            <View style={[styles.rsyArea, { height: rsyAreaH, paddingBottom: r.s(8) }]}>
+            <View style={[styles.rsyArea, { height: rsyAreaH }]}>
               <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
             </View>
           )}

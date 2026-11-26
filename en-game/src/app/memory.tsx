@@ -119,7 +119,7 @@ export default function MemoryScreen() {
       ? { width: 728, height: 90 }
       : { width: 468, height: 60 }
     : { width: Math.min(320, r.width), height: 50 };
-  const rsyAreaH = rsyShown ? rsySize.height + r.s(8) : 0;
+  const rsyAreaH = rsyShown ? rsySize.height : 0;
 
   // Кнопки шапки по центру (2026-11-16): режим 🍉/АБВ + «Заново» - по образцу
   // match3 (иконки, тап-зона ≥ 44 px); правая панель удалена, место - сетке
@@ -692,7 +692,7 @@ export default function MemoryScreen() {
             экране нет вовсе (компонент в memory не импортируется), дублей
             не бывает. */}
         {rsyShown && (
-          <View style={[styles.rsyArea, { height: rsyAreaH, paddingBottom: r.s(8) }]}>
+          <View style={[styles.rsyArea, { height: rsyAreaH }]}>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
           </View>
         )}
@@ -706,7 +706,7 @@ export default function MemoryScreen() {
             не перекрывать заглушку */}
         <View
           pointerEvents="none"
-          style={[styles.mascot, { right: paddingH, bottom: rsyShown ? rsyAreaH + r.s(8) : r.s(8) }]}
+          style={[styles.mascot, { right: paddingH, bottom: rsyShown ? rsyAreaH + r.s(16) : r.s(8) }]}
         >
           <Mascot
             pose={allDone ? 'win' : mascotPose}

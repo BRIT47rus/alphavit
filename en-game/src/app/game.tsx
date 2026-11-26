@@ -775,7 +775,7 @@ export default function GameScreen() {
         : r.width >= 468
           ? { width: 468, height: 60 }
           : { width: Math.min(320, r.width), height: 50 };
-  const rsyAreaH = rsyOn ? rsySize.height + r.s(8) : 0;
+  const rsyAreaH = rsyOn ? rsySize.height : 0;
   const availH = r.height - topBarH - nextRowH - rsyAreaH - r.s(20);
   const buttonByW = (availW - optionsGap * 3) / 4;
   // Волна D3: варианты - главный контент, занимают больше доступной высоты
@@ -982,7 +982,7 @@ export default function GameScreen() {
         </View>
 
         {rsyOn && (
-          <View style={[styles.rsyArea, { height: rsyAreaH, paddingBottom: r.s(8) }]}>
+          <View style={[styles.rsyArea, { height: rsyAreaH }]}>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
           </View>
         )}

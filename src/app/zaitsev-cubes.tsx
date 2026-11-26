@@ -277,7 +277,7 @@ export default function ZaitsevCubesScreen() {
       ? { width: 728, height: 90 }
       : { width: 468, height: 60 }
     : { width: Math.min(320, r.width), height: 50 };
-  const rsyAreaH = rsyShown ? rsySize.height + r.s(8) : 0;
+  const rsyAreaH = rsyShown ? rsySize.height : 0;
   // Баннер платформы - только веб без телефона; при показанной РСЯ-полосе
   // не рисуется вовсе (дублей нет, setBannerVisible лишний раз не дёргается).
   const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive && !rsyShown ? 56 : 0;
@@ -1353,7 +1353,7 @@ export default function ZaitsevCubesScreen() {
               высота rsyAreaH вычтена из availH - при подключении реального SDK
               контент не прыгнет. Как в build-word/build-sentence/match3/memory. */}
           {rsyShown && (
-            <View style={[styles.rsyArea, { height: rsyAreaH, paddingBottom: r.s(8) }]}>
+            <View style={[styles.rsyArea, { height: rsyAreaH }]}>
               <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
             </View>
           )}

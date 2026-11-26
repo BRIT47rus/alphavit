@@ -175,7 +175,7 @@ export default function BubblesScreen() {
       : r.width >= 468
         ? { width: 468, height: 60 }
         : { width: Math.min(320, r.width), height: 50 };
-  const rsyAreaH = desktopRsy ? rsySize.height + r.s(8) : 0;
+  const rsyAreaH = desktopRsy ? rsySize.height : 0;
   const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive && !desktopRsy ? r.s(56) : 0;
   const [measuredFieldH, setMeasuredFieldH] = useState(0);
   // Портрет телефона: ряд задания (буква, счётчик, «Малыши») - отдельная строка
@@ -1467,7 +1467,7 @@ export default function BubblesScreen() {
 
         {/* РЕКЛАМНЫЙ БАННЕР (только веб) */}
         {desktopRsy && (
-          <View style={[styles.rsyArea, { height: rsyAreaH, paddingBottom: r.s(8) }]}>
+          <View style={[styles.rsyArea, { height: rsyAreaH }]}>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
           </View>
         )}

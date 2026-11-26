@@ -256,7 +256,7 @@ export default function DrawLetterScreen() {
   // РСЯ-полоса снизу: ширина окна < 768 и портрет (в landscape телефона и планшета - нет).
   const rsyShown = r.width < 768 && r.height > r.width;
   const rsySize = r.width >= 468 ? { width: 468, height: 60 } : { width: Math.min(320, r.width), height: 50 };
-  const rsyAreaH = rsyShown ? rsySize.height + r.s(8) : 0;
+  const rsyAreaH = rsyShown ? rsySize.height : 0;
   const availH =
     r.height - (headerOverlap ? 0 : topBarH + vPad * 2) - glowMargin * 2 - rsyAreaH;
   const boardSize = Math.floor(Math.max(160, Math.min(availW, availH, 1000)));
@@ -384,7 +384,7 @@ export default function DrawLetterScreen() {
         )}
 
         {rsyShown && (
-          <View style={[styles.rsyArea, { height: rsyAreaH, paddingBottom: r.s(8) }]}>
+          <View style={[styles.rsyArea, { height: rsyAreaH }]}>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
           </View>
         )}

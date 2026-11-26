@@ -336,7 +336,7 @@ export default function Match3Screen() {
       ? { width: 728, height: 90 }
       : { width: 468, height: 60 }
     : { width: Math.min(320, r.width), height: 50 };
-  const rsyAreaH = rsyShown ? rsySize.height + r.s(8) : 0;
+  const rsyAreaH = rsyShown ? rsySize.height : 0;
 
   // Левая колонка «Собрано» - только эмодзи, минимальная ширина (ландшафт/десктоп).
   // Правая колонка с кнопками убрана: кнопки переехали в шапку.
@@ -2025,7 +2025,7 @@ export default function Match3Screen() {
             этого экрана нет вовсе (компонент в match3 не импортируется),
             поэтому дублей не бывает. */}
         {rsyShown && (
-          <View style={[styles.rsyArea, { height: rsyAreaH, paddingBottom: r.s(8) }]}>
+          <View style={[styles.rsyArea, { height: rsyAreaH }]}>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
           </View>
         )}

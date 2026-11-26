@@ -613,7 +613,7 @@ export default function MissingLetterScreen() {
         ? { width: 728, height: 90 }
         : { width: 468, height: 60 }
       : { width: Math.min(320, r.width), height: 50 };
-  const rsyAreaH = rsyShown ? rsySize.height + r.s(8) : 0;
+  const rsyAreaH = rsyShown ? rsySize.height : 0;
   // Ряд «🔁 Повтор» + «Далее» (задача владельца 2026-11-24): место
   // резервируется всегда - раскладка не прыгает, когда кнопки появляются
   // после верного ответа. Высота кнопки ≈ 46 (шрифт 20 + паддинг 12×2) + зазор.
@@ -1667,7 +1667,7 @@ export default function MissingLetterScreen() {
             баннер не наезжает. Место занято всегда - при подключении
             реального SDK контент не прыгнет. */}
         {rsyShown && (
-          <View style={[styles.rsyArea, { paddingBottom: r.s(8) }]}>
+          <View style={styles.rsyArea}>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
           </View>
         )}

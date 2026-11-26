@@ -14,6 +14,6 @@ export function bottomRsyLayout(r: Responsive, subscriptionActive: boolean) {
       : r.width >= 468
         ? { width: 468, height: 60 }
         : { width: Math.min(320, r.width), height: 50 };
-  const rsyAreaH = desktopRsy ? rsySize.height + r.s(8) : 0;
+  const rsyAreaH = desktopRsy ? rsySize.height : 0;
   return { desktopRsy, rsySize, rsyAreaH };
 }
