@@ -69,9 +69,9 @@ export async function getGameUnlockExpiry(gameId: string): Promise<number | null
 }
 
 /** Проверяет, доступна ли игра (премиум или нет) */
-// 2026-11-26: замок premium-игр выключен, пока Rewarded не подключён (модерация РСЯ).
-// Вернуть true, когда блок Rewarded будет работать.
-export const PREMIUM_GATE_ENABLED = false;
+// Замок premium-игр: открыть за звёзды или после просмотра видео.
+// Был выключен 2026-11-26 на время подключения Rewarded РСЯ; включён обратно.
+export const PREMIUM_GATE_ENABLED = true;
 
 export async function isGameUnlocked(gameId: string): Promise<boolean> {
   if (!PREMIUM_GATE_ENABLED) return true;
