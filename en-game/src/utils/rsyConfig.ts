@@ -6,3 +6,5 @@
  */
 export const RSY_HOST = 'game.bukwosha.ru';
 export const RSY_BLOCK_ID = 'R-A-20511707-1';
+export const RSY_REWARDED_DESKTOP_ID = 'R-A-20511707-3';
+export const RSY_REWARDED_TOUCH_ID = 'R-A-20511707-2';
