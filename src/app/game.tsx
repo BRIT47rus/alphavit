@@ -60,6 +60,7 @@ import {
   updateBestScore,
 } from '../utils/storage';
 import { FULL_ALPHABET } from '../data/gameLetters';
+import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { shuffle } from '../utils/randomize';
 
 type Round = { target: string; options: string[] };
@@ -708,7 +709,19 @@ export default function GameScreen() {
   const availW = r.width - optionsPadding;
   // Волна v2 (блок A): ряд «Повторить» удалён из потока - кнопка переехала в
   // шапку; резерв высоты под него сокращён 60 → 20 (воздух под рядом)
-  const availH = r.height - topBarH - r.s(20);
+  // РСЯ-полоса снизу (все вьюпорты): на ландшафте телефона 320×50, иначе по ширине.
+  // Варианты (буквы) ужимаются по высоте полосы - не наезжают на баннер.
+  const rsySize =
+    r.height < 500
+      ? { width: Math.min(320, r.width), height: 50 }
+      : r.width >= 728
+        ? { width: 728, height: 90 }
+        : r.width >= 468
+          ? { width: 468, height: 60 }
+          : { width: Math.min(320, r.width), height: 50 };
+  const rsyGapTop = r.s(8);
+  const rsyAreaH = rsyGapTop + rsySize.height + r.s(8);
+  const availH = r.height - topBarH - r.s(20) - rsyAreaH;
   const buttonByW = (availW - optionsGap * 3) / 4;
   // Волна D3: варианты - главный контент, занимают больше доступной высоты
   // (было 0.75; на планшетном портрете варианты были 105×105 в пустоте -
@@ -878,6 +891,11 @@ export default function GameScreen() {
           )}
         </View>
 
+        {/* РСЯ-полоса снизу: sibling после ряда букв, место занято всегда. */}
+        <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: rsyGapTop, paddingBottom: r.s(8) }]}>
+          <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+        </View>
+
         {/* Ambient-эмодзи задания (Фаза 3): одно эмодзи буквы раунда плывёт
             через экран, пока ребёнок ищет ответ. pointerEvents none - тап
             проходит сквозь него к кнопкам; рендерим ДО burst - праздник
@@ -983,6 +1001,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
+  },
+
+  // РСЯ-полоса снизу (высота из rsyAreaH)
+  rsyArea: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 
   celebrationOverlay: {
