@@ -2,6 +2,8 @@ import { Platform } from 'react-native';
 import { reportError } from './errors';
 import { showRewardedVideo as yandexRewarded, showInterstitialVideo as yandexInterstitial, isYandexPlatform } from './yandex';
 import { isSubscriptionActive } from './subscription';
+import { isRsyEnabled } from './rsyBanner';
+import { showRsyRewarded } from './rsyRewarded';
 
 /**
  * Обёртка для показа рекламы.
@@ -38,6 +40,12 @@ export async function showRewardedAd(): Promise<AdResult> {
     const outcome = await yandexRewarded();
     if (outcome === 'rewarded') return { success: true };
     // 'closed' - не досмотрел, 'unavailable' - показа не было: тексты разные.
+    return { success: false, error: outcome === 'closed' ? 'closed' : 'unavailable' };
+  }
+
+  if (isRsyEnabled()) {
+    const outcome = await showRsyRewarded();
+    if (outcome === 'rewarded') return { success: true };
     return { success: false, error: outcome === 'closed' ? 'closed' : 'unavailable' };
   }
 
