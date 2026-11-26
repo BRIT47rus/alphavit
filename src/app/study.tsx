@@ -1,5 +1,6 @@
 import { Speech } from '../utils/speech';
 import AdBanner from '../components/AdBanner';
+import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
@@ -126,6 +127,7 @@ export default function StudyScreen() {
     gridRatio,
     gapBetweenCols,
     bannerHeight,
+    rsy,
     cardColW,
     cardFixedH,
     cardSizes,
@@ -768,7 +770,13 @@ export default function StudyScreen() {
             />
           )}
 
-          {r.isWeb && !r.isMobilePhone && <AdBanner height={bannerHeight} />}
+          {rsy.desktopRsy ? (
+            <View style={[styles.rsyArea, { height: rsy.rsyAreaH, paddingBottom: r.s(8) }]}>
+              <RsyPlaceholder width={rsy.rsySize.width} height={rsy.rsySize.height} />
+            </View>
+          ) : (
+            r.isWeb && !r.isMobilePhone && <AdBanner height={bannerHeight} />
+          )}
 
           <Confetti trigger={confettiKey} reduceMotion={reduceMotion} />
 

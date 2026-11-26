@@ -6,6 +6,9 @@ import { EVENT_POSTERS } from '../utils/videoPosters';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
+import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import { isYandexPlatform } from '../utils/yandex';
+import { useSubscriptionActive } from '../utils/subscription';
 import AnimatedOptionButton from '../components/game/AnimatedOptionButton';
 import FlyingEmojiBurst from '../components/game/FlyingEmojiBurst';
 import AmbientEmoji from '../components/game/AmbientEmoji';
@@ -761,7 +764,19 @@ export default function GameScreen() {
   const nextRowH = r.s(58);
   // Волна v2 (блок A): ряд «Повторить» удалён из потока - кнопка переехала в
   // шапку; резерв высоты под него сокращён 60 → 20 (воздух под рядом)
-  const availH = r.height - topBarH - nextRowH - r.s(20);
+  // РСЯ-полоса снизу на всех разрешениях веба вне Яндекс Игр (ландшафт телефона - 320×50).
+  const subscriptionActive = useSubscriptionActive();
+  const rsyOn = r.isWeb && !subscriptionActive && !isYandexPlatform();
+  const rsySize =
+    r.height < 500
+      ? { width: Math.min(320, r.width), height: 50 }
+      : r.width >= 728
+        ? { width: 728, height: 90 }
+        : r.width >= 468
+          ? { width: 468, height: 60 }
+          : { width: Math.min(320, r.width), height: 50 };
+  const rsyAreaH = rsyOn ? rsySize.height + r.s(8) : 0;
+  const availH = r.height - topBarH - nextRowH - rsyAreaH - r.s(20);
   const buttonByW = (availW - optionsGap * 3) / 4;
   // Волна D3: варианты - главный контент, занимают больше доступной высоты
   // (было 0.75; на планшетном портрете варианты были 105×105 в пустоте -
@@ -966,6 +981,12 @@ export default function GameScreen() {
           )}
         </View>
 
+        {rsyOn && (
+          <View style={[styles.rsyArea, { height: rsyAreaH, paddingBottom: r.s(8) }]}>
+            <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+          </View>
+        )}
+
         {/* Ambient-эмодзи задания (Фаза 3): одно эмодзи буквы раунда плывёт
             через экран, пока ребёнок ищет ответ. pointerEvents none - тап
             проходит сквозь него к кнопкам; рендерим ДО burst - праздник
@@ -1035,6 +1056,9 @@ export default function GameScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { ...SCREEN_STYLES.safeArea },
+
+  // РСЯ-полоса снизу (высота из rsyAreaH)
+  rsyArea: { alignItems: 'center', justifyContent: 'center' },
 
   topBar: {
     ...SCREEN_STYLES.topBar,

@@ -7,6 +7,7 @@ import PressButton from '../components/common/PressButton';
 import ScreenBackground from '../components/ScreenBackground';
 import AdBanner from '../components/AdBanner';
 import { useSubscriptionActive } from '../utils/subscription';
+import { isYandexPlatform } from '../utils/yandex';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import Confetti from '../components/study/Confetti';
 import Mascot, { type MascotPose } from '../components/Mascot';
@@ -935,15 +936,20 @@ export default function BuildWordScreen() {
   // всегда: при подключении реального SDK контент не прыгнет.
   // portraitPhone/tabletPortrait определены в начале компонента (портретные
   // роли волны build-word-portrait 2026-11-18).
-  const rsyShown = INCLUDE_TABLET_PORTRAIT ? portraitPhone || tabletPortrait : portraitPhone;
+  const subscriptionActive = useSubscriptionActive();
+  // Планшеты и десктоп вне Яндекс Игр: РСЯ-полоса снизу (телефоны - только портрет).
+  const desktopRsy = r.isWeb && !r.isMobilePhone && !subscriptionActive && !isYandexPlatform();
+  const rsyShown = (INCLUDE_TABLET_PORTRAIT ? portraitPhone || tabletPortrait : portraitPhone) || desktopRsy;
   // Размеры блока: телефон - 320×50 (ужим по вьюпорту), планшет - 728×90,
   // окно уже 728 → 468×60.
-  const rsySize = tabletPortrait
+  const rsySize = tabletPortrait || desktopRsy
     ? r.width >= 728
       ? { width: 728, height: 90 }
       : { width: 468, height: 60 }
     : { width: Math.min(320, r.width), height: 50 };
-  const rsyAreaH = rsyShown ? rsySize.height + r.s(8) : 0;
+  // Воздух между игровым рядом и баннером (замер 2026-11-26: слог был в 4 px от РСЯ на 320×568).
+  const rsyGapTop = rsyShown ? r.s(20) : 0;
+  const rsyAreaH = rsyShown ? rsyGapTop + rsySize.height + r.s(8) : 0;
 
       // ─── Лоток слогов: ширина ряда по построению ─────────────
       // Хром кнопки слога: trayPadH×2 + рамка 3×2 (SyllableButton); на портрете
@@ -980,7 +986,6 @@ export default function BuildWordScreen() {
 
   const skipSize = r.isSmall ? 48 : 52;
   const mascotSize = r.s(r.isSmall ? 40 : 56);
-  const subscriptionActive = useSubscriptionActive();
   const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive && !rsyShown ? 56 : 0;
   const hintBtnSize = 44; // кнопка 💡 по ТЗ - 44px
 
@@ -1374,7 +1379,7 @@ export default function BuildWordScreen() {
             высота rsyAreaH вычтена из cardSpaceH - при подключении реального
             SDK контент не прыгнет. Как в build-sentence/match3/memory. */}
         {rsyShown && (
-          <View style={[styles.rsyArea, { height: rsyAreaH, paddingBottom: r.s(8) }]}>
+          <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: rsyGapTop, paddingBottom: r.s(8) }]}>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
           </View>
         )}

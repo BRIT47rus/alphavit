@@ -90,7 +90,7 @@ describe('страж: премиум-гейт меню учитывает под
   });
 
   it('баннер меню не резервирует место при подписке', () => {
-    expect(index).toMatch(/const bannerHeight = r\.isWeb && !r\.isMobilePhone && !subscriptionActive/);
+    expect(index).toMatch(/const bannerHeight = (desktopRsy|r\.isWeb && !r\.isMobilePhone && !subscriptionActive)/);
   });
 });
 

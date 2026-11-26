@@ -5,6 +5,9 @@ import { MIN_TAP } from '../../utils/studyHelpers';
 
 export const styles = StyleSheet.create({
   safeArea: { ...SCREEN_STYLES.safeArea },
+
+  // Полоса РСЯ снизу (высота из bannerHeight)
+  rsyArea: { alignItems: 'center', justifyContent: 'center' },
   topBar: {
     ...SCREEN_STYLES.topBar,
   },

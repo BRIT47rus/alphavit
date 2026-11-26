@@ -96,7 +96,7 @@ describe('шапка build-word чистая (волна v3)', () => {
     // Заглушка - общий компонент, sibling снизу (не overlay)
     expect(screenSrc).toMatch(/import RsyPlaceholder from '\.\.\/components\/ads\/RsyPlaceholder'/);
     expect(screenSrc).toMatch(/const rsyShown = /);
-    expect(screenSrc).toMatch(/const rsyAreaH = rsyShown \? rsySize\.height \+ r\.s\(8\) : 0/);
+    expect(screenSrc).toMatch(/const rsyAreaH = rsyShown \? rsyGapTop \+ rsySize\.height \+ r\.s\(8\) : 0/);
     // Резерв вычтен из бюджета карточки (как в build-sentence, этап C 2026-11-18;
     // layout 2026-11-18 - бюджет группы slotsWordsH; волна portrait 2026-11-18 -
     // ещё и bannerHeight + paddingTop группы: нижние sibling-полосы не съедают карточку)

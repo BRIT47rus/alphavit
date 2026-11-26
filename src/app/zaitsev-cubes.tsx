@@ -42,6 +42,7 @@ import ScreenBackground from '../components/ScreenBackground';
 import AdBanner from '../components/AdBanner';
 import { useSubscriptionActive } from '../utils/subscription';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import { isYandexPlatform } from '../utils/yandex';
 import DiscoBackdrop from '../components/common/DiscoBackdrop';
 import Confetti from '../components/study/Confetti';
 import Mascot, { type MascotPose } from '../components/Mascot';
@@ -265,10 +266,13 @@ export default function ZaitsevCubesScreen() {
   const tabletViewport =
     r.isTablet || (r.isWeb && Math.min(r.width, r.height) > 600 && r.width < 1400);
   const tabletPortrait = tabletViewport && r.height > r.width;
-  const rsyShown = INCLUDE_TABLET_PORTRAIT ? portraitPhone || tabletPortrait : portraitPhone;
+  const subscriptionActive = useSubscriptionActive();
+  // Планшеты и десктоп вне Яндекс Игр: РСЯ-полоса снизу (телефоны - только портрет).
+  const desktopRsy = r.isWeb && !r.isMobilePhone && !subscriptionActive && !isYandexPlatform();
+  const rsyShown = (INCLUDE_TABLET_PORTRAIT ? portraitPhone || tabletPortrait : portraitPhone) || desktopRsy;
   // Размеры блока: телефон - 320×50 (ужим по вьюпорту), планшет - 728×90,
   // окно уже 728 → 468×60.
-  const rsySize = tabletPortrait
+  const rsySize = tabletPortrait || desktopRsy
     ? r.width >= 728
       ? { width: 728, height: 90 }
       : { width: 468, height: 60 }
@@ -276,7 +280,6 @@ export default function ZaitsevCubesScreen() {
   const rsyAreaH = rsyShown ? rsySize.height + r.s(8) : 0;
   // Баннер платформы - только веб без телефона; при показанной РСЯ-полосе
   // не рисуется вовсе (дублей нет, setBannerVisible лишний раз не дёргается).
-  const subscriptionActive = useSubscriptionActive();
   const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive && !rsyShown ? 56 : 0;
   const availW = Math.min(r.width - paddingH * 2, 720); // веб: контент центрирован
   const availH = r.height - topBarH - bannerHeight - rsyAreaH - SIZES.paddingSm * 2;
