@@ -16,9 +16,11 @@
  * скринридеров (accessible={false}). Цвета - только токены APP_THEME,
  * радиус - SIZES (hex в экранах/компонентах запрещён).
  */
+import { useEffect, useId } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
+import { isRsyEnabled, renderRsyBlock } from '../../utils/rsyBanner';
 
 type Props = {
   /** Ширина блока РСЯ, px (по умолчанию 320 - мобильный стандарт). */
@@ -27,7 +29,23 @@ type Props = {
   height?: number;
 };
 
+/**
+ * На game.bukwosha.ru (веб) вместо заглушки - живой блок РСЯ в том же месте и
+ * с тем же резервом высоты. В остальных средах (native, localhost, Яндекс Игры)
+ * остаётся заглушка.
+ */
 export default function RsyPlaceholder({ width = 320, height = 50 }: Props) {
+  const live = isRsyEnabled();
+  const slotId = `rsy${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+
+  useEffect(() => {
+    if (live) renderRsyBlock(slotId);
+  }, [live, slotId]);
+
+  if (live) {
+    return <View nativeID={slotId} style={[styles.slot, { width, height }]} />;
+  }
+
   return (
     <View pointerEvents="none" accessible={false} style={[styles.box, { width, height }]}>
       <Text style={styles.label} numberOfLines={1}>
@@ -38,6 +56,10 @@ export default function RsyPlaceholder({ width = 320, height = 50 }: Props) {
 }
 
 const styles = StyleSheet.create({
+  slot: {
+    alignSelf: 'center',
+    overflow: 'hidden',
+  },
   box: {
     backgroundColor: APP_THEME.surfaceMuted,
     borderWidth: 1,
