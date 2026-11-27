@@ -263,7 +263,7 @@ const AD_SIDE_2 = read(path.join(SRC, 'partials', 'ad-side-2.html'));
 const AD_SIDE_2_EN = read(path.join(SRC, 'partials', 'ad-side-2.en.html'));
 /* Раздел «Полезное» задаётся префиксом URL, статьи вне раздела - явным списком.
    Сказки /skazki/ - не статьи: боковой рекламы там нет. */
-const AD_SIDE_PREFIXES = ['/poleznoe/', '/en/poleznoe/'];
+const AD_SIDE_PREFIXES = ['/poleznoe/', '/en/poleznoe/', '/raskraski/'];
 const AD_SIDE_ARTICLES = [
   '/kubiki-zayceva/',
   '/kubiki-zaytseva-kak-zanimatsya-doma/',

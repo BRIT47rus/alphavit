@@ -171,7 +171,7 @@ const letterPage = (site, r, idx) => {
   const navLinks = [
     prev ? `<a class="btn btn--outline" href="${urlOf(prev)}">← ${prev.letter}, ${esc(prev.word)}</a>` : '<span></span>',
     `<a class="btn btn--outline" href="${BASE}">Все раскраски</a>`,
-    next ? `<a class="btn btn--outline" href="${urlOf(next)}">${next.letter}, ${esc(next.word)} →</a>` : '<span></span>',
+    next ? `<a class="btn btn--outline" href="${urlOf(next)}" data-next>${next.letter}, ${esc(next.word)} →</a>` : '<span></span>',
   ].join('\n        ');
   const poemBlocks = poems.poems.map((t) => `        <p class="raskraska-poem">${t}</p>`).join('\n');
 
