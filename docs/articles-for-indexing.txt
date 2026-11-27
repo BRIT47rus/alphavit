@@ -1,0 +1,80 @@
+## Открытые статьи /poleznoe/ (RU)
+
+https://bukwosha.ru/poleznoe/
+https://bukwosha.ru/poleznoe/kak-nauchit-rebenka-chitat/
+https://bukwosha.ru/poleznoe/kak-my-uchili-dochku-chitat/
+https://bukwosha.ru/poleznoe/stihi-dlya-bukv/
+https://bukwosha.ru/poleznoe/kubiki-zayceva-doma/
+https://bukwosha.ru/poleznoe/zvuki-ili-nazvaniya-bukv/
+https://bukwosha.ru/poleznoe/s-kakih-bukv-nachinat/
+https://bukwosha.ru/poleznoe/chtenie-po-slogam-ne-poluchaetsya/
+https://bukwosha.ru/poleznoe/multiki-i-rech-rebenka/
+https://bukwosha.ru/poleznoe/chek-list-k-shkole/
+https://bukwosha.ru/poleznoe/rebenok-ne-hochet-uchit-bukvy/
+https://bukwosha.ru/poleznoe/kak-nauchit-rebenka-chitat-po-anglijski/
+https://bukwosha.ru/poleznoe/so-skolki-let-uchit-anglijskij/
+https://bukwosha.ru/poleznoe/anglijskij-alfavit-v-stihah/
+https://bukwosha.ru/poleznoe/pervye-50-anglijskih-slov/
+https://bukwosha.ru/poleznoe/tverdye-i-myagkie-soglasnye/
+https://bukwosha.ru/poleznoe/rebenok-putaet-bukvy/
+https://bukwosha.ru/poleznoe/zagadki-pro-bukvy/
+https://bukwosha.ru/poleznoe/chistogovorki-i-skorogovorki/
+https://bukwosha.ru/poleznoe/slova-iz-3-i-4-bukv/
+https://bukwosha.ru/poleznoe/igry-bez-reklamy-dlya-detey/
+
+## Скрытые SEO-статьи (только для поиска, уникальные темы)
+
+Эти страницы в sitemap есть, но ссылок с хаба/шапки/подвала на них нет - только
+из поисковой выдачи. Индексировать можно, консолидация их не касается.
+
+https://bukwosha.ru/kubiki-zaytseva-kak-zanimatsya-doma/
+https://bukwosha.ru/chto-dolzhen-umet-rebenok-4-5-6-let/
+https://bukwosha.ru/razvivayushchie-igry-dlya-malyshey-2-7-let/
+https://bukwosha.ru/poleznoe/slovesnye-igry-v-dorogu/
+https://bukwosha.ru/poleznoe/podelki-iz-bumagi-dlya-detey-4-let/
+
+## Консолидированные дубли — noindex, canonical на открытую версию (НЕ отправлять)
+
+С 2026-11-27 дубли тем сведены к одному URL: у страниц ниже canonical
+указывает на открытую версию, стоит noindex, follow, и они исключены из sitemap.
+На переобход отправлять только открытые адреса из списка выше.
+
+- https://bukwosha.ru/tverdye-myagkie-soglasnye-glasnye-zvuki/ → /poleznoe/tverdye-i-myagkie-soglasnye/
+- https://bukwosha.ru/rebenok-putaet-bukvy-b-d-z-e-i-y/ → /poleznoe/rebenok-putaet-bukvy/
+- https://bukwosha.ru/zagadki-pro-bukvy-i-alfavit-4-7-let/ → /poleznoe/zagadki-pro-bukvy/
+- https://bukwosha.ru/slova-iz-3-i-4-bukv-dlya-chteniya-po-slogam/ → /poleznoe/slova-iz-3-i-4-bukv/
+- https://bukwosha.ru/pervye-50-angliyskih-slov-dlya-malyshey/ → /poleznoe/pervye-50-anglijskih-slov/
+- https://bukwosha.ru/angliyskiy-alfavit-dlya-detey-stihi-a-z/ → /poleznoe/anglijskij-alfavit-v-stihah/
+- https://bukwosha.ru/skolko-let-uchit-angliyskiy-s-rebenkom/ → /poleznoe/so-skolki-let-uchit-anglijskij/
+- https://bukwosha.ru/chistogovorki-i-skorogovorki-r-l-sh-s/ → /poleznoe/chistogovorki-i-skorogovorki/
+- https://bukwosha.ru/kak-nauchit-rebenka-chitat-po-angliyski-phonics-cvc/ → /poleznoe/kak-nauchit-rebenka-chitat-po-anglijski/
+
+Отдельно: /kubiki-zaytseva-kak-zanimatsya-doma/ (754 слова) пока НЕ консолидирован —
+открытая /poleznoe/kubiki-zayceva-doma/ короче (189 слов). Сначала слить текст.
+
+## Экраны игры — noindex, canonical на каталог /igry/ (НЕ отправлять)
+
+- https://bukwosha.ru/study/ → /alfavit-online/
+- https://bukwosha.ru/game/ → /igry/najdi-bukvu/
+- https://bukwosha.ru/missing-letter/ → /igry/bukva-poteryalas/
+- https://bukwosha.ru/spot-it/ → /igry/najdi-i-pokazhi/
+- https://bukwosha.ru/draw-letter/ → /igry/narisuy-bukvu/
+- https://bukwosha.ru/bubbles/ → /igry/shariki/
+- https://bukwosha.ru/match3/ → /igry/tri-v-ryad/
+- https://bukwosha.ru/mosaic/ → /igry/mozaika/
+- https://bukwosha.ru/memory/ → /igry/memory/
+- https://bukwosha.ru/snake/ → /igry/zmeyka/
+- https://bukwosha.ru/trace-letter/ → /igry/risovalka/
+- https://bukwosha.ru/build-word/ → /igry/sobiraem-slova/
+- https://bukwosha.ru/build-sentence/ → /igry/sobiraem-predlozheniya/
+- https://bukwosha.ru/zaitsev-cubes/ → /kubiki-zayceva/
+- https://bukwosha.ru/letter-piano/ → /uchimsya-chitat-po-slogam/
+
+## EN-зеркало /en/poleznoe/
+
+https://bukwosha.ru/en/poleznoe/
+https://bukwosha.ru/en/poleznoe/kak-nauchit-rebenka-chitat/
+https://bukwosha.ru/en/poleznoe/chtenie-po-slogam-ne-poluchaetsya/
+https://bukwosha.ru/en/poleznoe/rebenok-ne-hochet-uchit-bukvy/
+https://bukwosha.ru/en/poleznoe/multiki-i-rech-rebenka/
+https://bukwosha.ru/en/poleznoe/chek-list-k-shkole/
