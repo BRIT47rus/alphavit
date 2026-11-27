@@ -659,6 +659,22 @@ details[open]::details-content {
 }
 .benefits__icon { font-size: 1.4rem; flex: none; line-height: 1.4; }
 
+/* ─── Компактный список статей (хаб «Полезное») ─── */
+.article-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.article-list li {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-section-alt);
+}
+.article-list a { font-weight: 700; }
+.article-list span { display: block; margin-top: 2px; color: var(--text-secondary); }
+
 /* ─── FAQ (<details>) ─── */
 .faq details {
   background: var(--bg-card);
@@ -1279,6 +1295,24 @@ html:not(.js) .riddle-reveal { display: none; }
 }
 @media (min-width: 768px) {
   .ad-slot { margin: 64px auto; }
+}
+
+/* ─── Боковая реклама РСЯ (R-A-20510314-2): статьи и раздел «Полезное».
+   position: fixed - основной контент не двигается и не перестраивается.
+   Показ только при ширине ≥ 1360 px: колонка статей 800 px по центру, справа
+   остаётся (ширина − 800) / 2 ≥ 280 px = 240 блок + 24 зазор до контента +
+   16 край экрана. Телефоны, планшеты и узкие ноутбуки блок не получают совсем.
+   Порог обязан совпадать с matchMedia в partials/ad-side*.html. ─── */
+.ad-side { display: none; }
+@media (min-width: 1360px) {
+  .ad-side {
+    display: block;
+    position: fixed;
+    top: 92px;    /* шапка ≈ 76 px (логотип 52 + 2 × 4 паддинг бренда + 2 × 8 отступ) + зазор 16 */
+    right: 16px;
+    width: 240px;
+    z-index: 30;  /* под модалками (50) и мобильным меню (100) */
+  }
 }
 .ad-disclaimer {
   display: block;

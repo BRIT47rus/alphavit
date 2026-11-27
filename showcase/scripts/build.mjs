@@ -141,6 +141,45 @@ const EN_PAGES = [
 ];
 PAGES.push(...EN_PAGES);
 
+/* ── Консолидация дублей тем (решение владельца 2026-11-27) ──
+   «Скрытые» страницы экранов и статей дублировали открытые разделы /igry/ и
+   /poleznoe/: два self-canonical URL на один запрос делили сигналы, и ни один
+   не выигрывал. Теперь у дубля canonical указывает на открытую страницу, стоит
+   noindex, follow, и он не попадает в sitemap. Сама страница остаётся доступной
+   по прямой ссылке - старые внешние ссылки не ломаются.
+   Победитель не должен сам быть в этом списке (без цепочек: проверка 5.4e). */
+const CONSOLIDATED = {
+  /* Экраны игры → каталог /igry/ или профильный лендинг */
+  '/study/': '/alfavit-online/',
+  '/game/': '/igry/najdi-bukvu/',
+  '/missing-letter/': '/igry/bukva-poteryalas/',
+  '/spot-it/': '/igry/najdi-i-pokazhi/',
+  '/draw-letter/': '/igry/narisuy-bukvu/',
+  '/bubbles/': '/igry/shariki/',
+  '/match3/': '/igry/tri-v-ryad/',
+  '/mosaic/': '/igry/mozaika/',
+  '/memory/': '/igry/memory/',
+  '/snake/': '/igry/zmeyka/',
+  '/trace-letter/': '/igry/risovalka/',
+  '/build-word/': '/igry/sobiraem-slova/',
+  '/build-sentence/': '/igry/sobiraem-predlozheniya/',
+  '/zaitsev-cubes/': '/kubiki-zayceva/',
+  '/letter-piano/': '/uchimsya-chitat-po-slogam/',
+  /* Статьи «только для поиска» → статьи раздела «Полезное».
+     Исключение: /kubiki-zaytseva-kak-zanimatsya-doma/ (754 слова) пока не
+     консолидируется - открытая /poleznoe/kubiki-zayceva-doma/ короче (189 слов),
+     сначала нужно слить текст, иначе победитель потеряет глубину. */
+  '/tverdye-myagkie-soglasnye-glasnye-zvuki/': '/poleznoe/tverdye-i-myagkie-soglasnye/',
+  '/rebenok-putaet-bukvy-b-d-z-e-i-y/': '/poleznoe/rebenok-putaet-bukvy/',
+  '/zagadki-pro-bukvy-i-alfavit-4-7-let/': '/poleznoe/zagadki-pro-bukvy/',
+  '/slova-iz-3-i-4-bukv-dlya-chteniya-po-slogam/': '/poleznoe/slova-iz-3-i-4-bukv/',
+  '/pervye-50-angliyskih-slov-dlya-malyshey/': '/poleznoe/pervye-50-anglijskih-slov/',
+  '/angliyskiy-alfavit-dlya-detey-stihi-a-z/': '/poleznoe/anglijskij-alfavit-v-stihah/',
+  '/skolko-let-uchit-angliyskiy-s-rebenkom/': '/poleznoe/so-skolki-let-uchit-anglijskij/',
+  '/chistogovorki-i-skorogovorki-r-l-sh-s/': '/poleznoe/chistogovorki-i-skorogovorki/',
+  '/kak-nauchit-rebenka-chitat-po-angliyski-phonics-cvc/': '/poleznoe/kak-nauchit-rebenka-chitat-po-anglijski/',
+};
+
 const HEADER = read(path.join(SRC, 'partials', 'header.html'));
 const FOOTER = read(path.join(SRC, 'partials', 'footer.html'));
 const HEADER_EN = read(path.join(SRC, 'partials', 'header.en.html'));
@@ -170,6 +209,86 @@ const hreflangFor = (page) => {
 const DECOR = read(path.join(SRC, 'partials', 'decor.html'));
 /* Рекламная зона РСЯ (место резервируется CSS, блок R-A-20510314-1 встроен в партиал). Токен <!--AD_SLOT--> в страницах. */
 const AD_SLOT = read(path.join(SRC, 'partials', 'ad-slot.html'));
+/* Загрузчик РСЯ - один на страницу, в <head> (официальная схема РСЯ: код загрузчика
+   между <head> и </head>, все блоки рендерятся через window.yaContextCb).
+   На /play/ рекламы нет вовсе - загрузчик туда не ставим. */
+const AD_LOADER =
+  '<script>window.yaContextCb=window.yaContextCb||[]</script>\n  <script src="https://yandex.ru/ads/system/context.js" async></script>';
+/* Боковая реклама РСЯ (R-A-20510314-2): статьи и раздел «Полезное» (RU/EN).
+   position: fixed справа, виден только при ширине ≥ 1360 px - правее колонки
+   контента 800 px гарантированно есть 240 px блока + отступы. Контент не
+   двигается и не перекрывается (порог в .ad-side main.css и matchMedia в
+   партиале должны совпадать). Инжект перед </body>, токен в страницах не нужен. */
+const AD_SIDE = read(path.join(SRC, 'partials', 'ad-side.html'));
+const AD_SIDE_EN = read(path.join(SRC, 'partials', 'ad-side.en.html'));
+/* Раздел «Полезное» задаётся префиксом URL, статьи вне раздела - явным списком.
+   Сказки /skazki/ - не статьи: боковой рекламы там нет. */
+const AD_SIDE_PREFIXES = ['/poleznoe/', '/en/poleznoe/'];
+const AD_SIDE_ARTICLES = [
+  '/kubiki-zayceva/',
+  '/kubiki-zaytseva-kak-zanimatsya-doma/',
+  '/uchimsya-chitat-po-slogam/',
+  '/en/kubiki-zayceva/',
+  '/en/uchimsya-chitat-po-slogam/',
+  '/kak-nauchit-rebenka-chitat-po-angliyski-phonics-cvc/',
+  '/skolko-let-uchit-angliyskiy-s-rebenkom/',
+  '/angliyskiy-alfavit-dlya-detey-stihi-a-z/',
+  '/pervye-50-angliyskih-slov-dlya-malyshey/',
+  '/chto-dolzhen-umet-rebenok-4-5-6-let/',
+  '/tverdye-myagkie-soglasnye-glasnye-zvuki/',
+  '/rebenok-putaet-bukvy-b-d-z-e-i-y/',
+  '/zagadki-pro-bukvy-i-alfavit-4-7-let/',
+  '/chistogovorki-i-skorogovorki-r-l-sh-s/',
+  '/slova-iz-3-i-4-bukv-dlya-chteniya-po-slogam/',
+  '/razvivayushchie-igry-dlya-malyshey-2-7-let/',
+];
+const wantAdSide = (url) =>
+  AD_SIDE_PREFIXES.some((prefix) => url.startsWith(prefix)) || AD_SIDE_ARTICLES.includes(url);
+
+/* Горизонтальные баннеры РСЯ (R-A-20510314-1) на статьях и в «Полезном» - схема
+   2026-11-27: №1 под заголовком, №2 в конце, №3 по середине больших статей.
+   Токен <!--AD_SLOT--> в страницах даёт один баннер (у большинства статей он уже
+   стоит под заголовком после hero-панели; у части страниц - в конце перед </main>).
+   Недостающие места билд добавляет сам, без правок исходников:
+   - «под заголовком»: перед первым <section после hero-панели (если токен не там);
+   - «в конце»: перед закрывающим </div> контентной колонки у </main> (если токен не там);
+   - «по середине»: на стыке </section><section, ближайшем к середине контента,
+     только если чистого текста ≥ AD_MID_MIN_TEXT (большие статьи).
+   У добавляемых баннеров renderTo уникален (-top/-mid/-bottom): один blockId РСЯ
+   можно вызывать на странице несколько раз. */
+const AD_MID_MIN_TEXT = 6000;
+const adBanner = (renderTo) => `  <aside class="ad-slot" aria-label="Рекламный блок">
+    <div id="${renderTo}" class="ad-slot__rtb"></div>
+    <script>
+    window.yaContextCb = window.yaContextCb || [];
+    window.yaContextCb.push(() => {
+      Ya.Context.AdvManager.render({
+        "blockId": "R-A-20510314-1",
+        "renderTo": "${renderTo}"
+      })
+    })
+    </script>
+  </aside>`;
+
+/* Конец hero-панели с учётом вложенных div (у kubiki-zayceva/uchimsya внутри есть <div>):
+   балансировщик <div/</div> от открытия панели. Возвращает индекс после закрывающего </div>. */
+const heroPanelEnd = (html) => {
+  const open = html.indexOf('<div class="page-panel hero-panel">');
+  if (open === -1) return -1;
+  const re = /<\/?div\b/g;
+  re.lastIndex = open;
+  let depth = 0, m;
+  while ((m = re.exec(html)) !== null) {
+    /* m[0] - префикс тега: '<div' или '</div' (без '>'), сравниваем по слэшу */
+    depth += m[0][1] === '/' ? -1 : 1;
+    if (depth === 0) return m.index + m[0].length;
+  }
+  return -1;
+};
+
+/* Ожидаемое число горизонтальных баннеров class="ad-slot" по страницам: заполняется
+   при сборке, сверяется с dist в проверке 5.4d (единый источник правды). */
+const AD_BANNER_COUNT = new Map();
 /* Баннер PWA (установка / новая версия): на всех страницах с подвалом, кроме /play/ (noindex-плеер без SW). */
 const PWA = read(path.join(SRC, 'partials', 'pwa.html'));
 const PWA_EN = read(path.join(SRC, 'partials', 'pwa.en.html'));
@@ -230,6 +349,9 @@ const mailruScript = `  <script type="text/javascript">
 const mailruPixel =
   `<noscript><div><img src="https://top-fwz1.mail.ru/counter?id=3818629;js=na" style="position:absolute;left:-9999px;" alt="Top.Mail.Ru" /></div></noscript>`;
 
+/* Предупреждения раскладки баннеров РСЯ (заполняются в цикле страниц, попадают в warnings) */
+const adBannerWarnings = [];
+
 for (const page of PAGES) {
   let html = page.html ?? read(path.join(SRC, 'pages', page.file));
 
@@ -246,8 +368,70 @@ for (const page of PAGES) {
   html = html.replace('</head>', `${mailruScript}\n</head>`);
   html = html.replace('</body>', `  ${mailruPixel}\n</body>`);
 
-  // Рекламная зона-заглушка - только там, где она задана токеном страницы
-  html = html.replace('<!--AD_SLOT-->', AD_SLOT);
+  /* ── Реклама РСЯ: горизонтальные баннеры ── */
+  let adBanners = 0;
+  const tokenIdx = html.indexOf('<!--AD_SLOT-->');
+  const heroEnd = heroPanelEnd(html);
+  const mainIdx = html.indexOf('</main>');
+  const firstSection = heroEnd !== -1 ? html.slice(heroEnd).search(/<section[\s>]/) : -1;
+  const firstSectionIdx = firstSection === -1 ? -1 : heroEnd + firstSection;
+  const lastSectionClose = html.lastIndexOf('</section>', mainIdx);
+  /* Токен уже даёт баннер под заголовком (до первой секции) или в конце (после последней) */
+  const topToken = tokenIdx !== -1 && firstSectionIdx !== -1 && tokenIdx < firstSectionIdx;
+  const bottomToken = tokenIdx !== -1 && lastSectionClose !== -1 && tokenIdx > lastSectionClose;
+  /* Вставки { pos, label } применяются с конца строки, чтобы позиции не поехали */
+  const inserts = [];
+  if (wantAdSide(page.url)) {
+    if (!topToken && firstSectionIdx !== -1) {
+      inserts.push({ pos: firstSectionIdx, label: 'top' });
+    } else if (!topToken) {
+      adBannerWarnings.push(`${page.url}: нет <section после hero - баннер «под заголовком» не вставлен`);
+    }
+    if (!bottomToken && mainIdx !== -1) {
+      const closeDiv = html.lastIndexOf('</div>', mainIdx);
+      if (closeDiv !== -1) inserts.push({ pos: closeDiv, label: 'bottom' });
+      else adBannerWarnings.push(`${page.url}: нет </div> перед </main> - баннер «в конце» не вставлен`);
+    }
+    /* Средний баннер больших статей: стык </section><section, ближайший к середине контента */
+    const contentStart = heroEnd === -1 ? 0 : heroEnd;
+    const textLen = html
+      .slice(contentStart, mainIdx === -1 ? html.length : mainIdx)
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim().length;
+    if (textLen >= AD_MID_MIN_TEXT) {
+      const target = (contentStart + (mainIdx === -1 ? html.length : mainIdx)) / 2;
+      const seamRe = /<\/section>\s*<section\b/g;
+      let best = null, seam;
+      while ((seam = seamRe.exec(html)) !== null) {
+        const pos = seam.index + '</section>'.length;
+        if (pos <= contentStart || pos >= (mainIdx === -1 ? html.length : mainIdx)) continue;
+        const dist = Math.abs(pos - target);
+        if (!best || dist < best.dist) best = { pos, dist };
+      }
+      if (best) inserts.push({ pos: best.pos, label: 'mid' });
+    }
+  }
+  inserts.sort((a, b) => b.pos - a.pos);
+  for (const ins of inserts) {
+    html = html.slice(0, ins.pos) + '\n\n' + adBanner(`yandex_rtb_R-A-20510314-1-${ins.label}`) + '\n' + html.slice(ins.pos);
+    adBanners += 1;
+  }
+  if (tokenIdx !== -1) {
+    html = html.replace('<!--AD_SLOT-->', AD_SLOT);
+    adBanners += 1;
+  }
+  AD_BANNER_COUNT.set(page.url, adBanners);
+
+  // Загрузчик РСЯ - один раз в <head> (кроме /play/: там рекламы нет)
+  if (!page.url.startsWith('/play/')) {
+    html = html.replace('</head>', `  ${AD_LOADER}\n</head>`);
+  }
+
+  // Боковая реклама (R-A-20510314-2) - статьям и разделу «Полезное», перед </body>
+  if (wantAdSide(page.url)) {
+    html = html.replace('</body>', `  ${page.lang === 'en' ? AD_SIDE_EN : AD_SIDE}\n</body>`);
+  }
 
   // Общие блоки: фоновый декор, шапка (с текущим пунктом) и подвал
   const isEn = page.lang === 'en';
@@ -261,6 +445,16 @@ for (const page of PAGES) {
   // canonical/OG оставались на несуществующем домене (найдено 2026-11-22).
   const siteUrl = SITE_URL.replace(/\/$/, '');
   html = html.split(URL_PLACEHOLDER).join(siteUrl).split('https://bukwosha.example').join(siteUrl);
+
+  // Дубль темы: canonical на открытую страницу + noindex, follow (в sitemap не попадает)
+  const canonicalTo = CONSOLIDATED[page.url];
+  if (canonicalTo) {
+    html = html.replace(
+      /<link rel="canonical" href="[^"]*">/,
+      `<link rel="canonical" href="${siteUrl}${canonicalTo}">`
+    );
+    html = html.replace('</head>', '  <meta name="robots" content="noindex, follow">\n</head>');
+  }
 
   // Кнопка «Играть» на /bukvosha/: GAME_URL или внутренний плеер
   if (GAME_URL) {
@@ -341,7 +535,7 @@ const BUILD_ID = (() => {
 
 /* ── 4. robots.txt и sitemap.xml ── */
 const SITE_URL_TRAILING = SITE_URL.replace(/\/$/, '');
-const INDEXED = PAGES.filter((p) => !p.url.startsWith('/play/'));
+const INDEXED = PAGES.filter((p) => !p.url.startsWith('/play/') && !CONSOLIDATED[p.url]);
 
 write(
   path.join(DIST, 'robots.txt'),
@@ -371,6 +565,7 @@ write(path.join(DIST, 'sitemap.xml'), sitemap);
 const errors = [];
 const warnings = [];
 const report = { built: new Date().toISOString(), siteUrl: SITE_URL, gameUrl: GAME_URL || null, pages: {}, jsGzipKB: null };
+warnings.push(...adBannerWarnings);
 
 // 5.1. SEO-обязательства на индексируемых страницах
 for (const page of INDEXED) {
@@ -445,12 +640,27 @@ for (const f of ['ads.txt', 'app-ads.txt']) {
 if (/ads\.txt/.test(sitemapOut)) errors.push('sitemap.xml: содержит ads.txt');
 if (!/Disallow: \/play\//.test(read(path.join(DIST, 'robots.txt')))) errors.push('robots.txt: нет Disallow: /play/');
 
-// 5.4d. Рекламная зона: ровно одна на каждой странице, кроме плеера /play/ (noindex)
+// 5.4d. Горизонтальные баннеры РСЯ: токен + добавленные билдом. На статьях и в
+// «Полезном» - 2, в больших статьях - 3, на остальных страницах - 1, на плеере
+// /play/ - 0 (noindex). Ожидание считает тот же код, что вставлял (AD_BANNER_COUNT).
 const AD_EXCLUDE = ['/play/bukvosha/'];
 for (const page of PAGES) {
   const n = (read(path.join(DIST, page.dist)).match(/class="ad-slot"/g) || []).length;
-  const want = AD_EXCLUDE.includes(page.url) ? 0 : 1;
+  const want = AD_BANNER_COUNT.get(page.url) ?? (AD_EXCLUDE.includes(page.url) ? 0 : 1);
   if (n !== want) errors.push(`${page.url}: зон рекламы ${n}, ожидалось ${want}`);
+}
+
+// 5.4d-bis. Боковая реклама R-A-20510314-2: ровно одна на статьях и в «Полезном»
+// (RU/EN), нигде больше; загрузчик РСЯ в <head> на всех страницах, кроме /play/
+for (const page of PAGES) {
+  const html = read(path.join(DIST, page.dist));
+  const n = (html.match(/class="ad-side"/g) || []).length;
+  const want = wantAdSide(page.url) ? 1 : 0;
+  if (n !== want) errors.push(`${page.url}: боковых зон рекламы ${n}, ожидалось ${want}`);
+  const loader = html.includes('yandex.ru/ads/system/context.js');
+  if (loader === page.url.startsWith('/play/')) {
+    errors.push(`${page.url}: загрузчик РСЯ ${loader ? 'есть, а не нужен' : 'отсутствует'}`);
+  }
 }
 
 // 5.4c. Незаполненные TODO на публичных страницах - предупреждение, не ошибка
@@ -460,6 +670,28 @@ for (const page of INDEXED) {
 }
 if ((sitemapOut.match(/<url>/g) || []).length !== INDEXED.length) {
   errors.push(`sitemap.xml: ожидалось ${INDEXED.length} URL`);
+}
+
+// 5.4e. Консолидация дублей: canonical на существующего победителя, noindex,
+// дубль отсутствует в sitemap, цепочек нет.
+for (const [dup, winner] of Object.entries(CONSOLIDATED)) {
+  const dupPage = PAGES.find((p) => p.url === dup);
+  const winnerPage = PAGES.find((p) => p.url === winner);
+  if (!dupPage) { errors.push(`CONSOLIDATED: нет страницы ${dup}`); continue; }
+  if (!winnerPage) { errors.push(`CONSOLIDATED: победитель ${winner} не найден`); continue; }
+  if (CONSOLIDATED[winner]) {
+    errors.push(`CONSOLIDATED: цепочка ${dup} → ${winner} → ${CONSOLIDATED[winner]}`);
+  }
+  const dupHtml = read(path.join(DIST, dupPage.dist));
+  if (!dupHtml.includes(`<link rel="canonical" href="${SITE_URL_TRAILING}${winner}">`)) {
+    errors.push(`${dup}: canonical не ведёт на ${winner}`);
+  }
+  if (!/name="robots" content="noindex, follow"/.test(dupHtml)) {
+    errors.push(`${dup}: нет <meta name="robots" content="noindex, follow">`);
+  }
+  if (sitemapOut.includes(`<loc>${SITE_URL_TRAILING}${dup}</loc>`)) {
+    errors.push(`sitemap.xml: содержит дубль ${dup}`);
+  }
 }
 
 // 5.5. robots.txt: Disallow /play/

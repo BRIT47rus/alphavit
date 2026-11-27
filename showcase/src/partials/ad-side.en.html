@@ -1,0 +1,18 @@
+<!-- Yandex.RTB R-A-20510314-2: side block (articles and "Useful" section).
+     The RSY loader is placed once in <head> (see build.mjs); only the render lives here.
+     Visible at ≥ 1360 px viewport only: 240 px block + margins always fit to the
+     right of the 800 px content column. Threshold must match the matchMedia
+     below and .ad-side in main.css. -->
+<aside class="ad-side" aria-label="Advertisement">
+  <div id="yandex_rtb_R-A-20510314-2" class="ad-side__rtb"></div>
+  <script>
+  window.yaContextCb = window.yaContextCb || [];
+  window.yaContextCb.push(() => {
+    if (!window.matchMedia('(min-width: 1360px)').matches) return;
+    Ya.Context.AdvManager.render({
+      "blockId": "R-A-20510314-2",
+      "renderTo": "yandex_rtb_R-A-20510314-2"
+    })
+  })
+  </script>
+</aside>
