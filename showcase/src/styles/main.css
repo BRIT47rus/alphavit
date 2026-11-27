@@ -1596,11 +1596,19 @@ html:not(.js) .riddle-reveal { display: none; }
 .mascot-left { right: 100%; top: 30%; margin-right: var(--mascot-hide); }
 .mascot-left img { transform: scaleX(-1); }
 .mascot-corner { right: calc(var(--mascot-w) * -0.6); bottom: calc(var(--mascot-w) * -0.4); }
-.mascot-wrap:hover > .mascot-top, .mascot-wrap.is-out > .mascot-top { transform: translateY(calc(var(--mascot-w) * -0.6)) rotate(-6deg); }
-.mascot-wrap:hover > .mascot-bottom, .mascot-wrap.is-out > .mascot-bottom { transform: translateY(calc(var(--mascot-w) * 0.6)) rotate(6deg); }
-.mascot-wrap:hover > .mascot-right, .mascot-wrap.is-out > .mascot-right { transform: translateX(calc(var(--mascot-w) * 0.6)) rotate(6deg); }
-.mascot-wrap:hover > .mascot-left, .mascot-wrap.is-out > .mascot-left { transform: translateX(calc(var(--mascot-w) * -0.6)) rotate(-6deg); }
-.mascot-wrap:hover > .mascot-corner, .mascot-wrap.is-out > .mascot-corner { transform: translate(calc(var(--mascot-w) * 0.3), calc(var(--mascot-w) * 0.3)) rotate(8deg); }
+@media (hover: hover) and (pointer: fine) {
+  .mascot-sticker { pointer-events: auto; }
+  .mascot-wrap:hover > .mascot-top { transform: translateY(calc(var(--mascot-w) * -0.35)) rotate(-6deg); }
+  .mascot-wrap:hover > .mascot-bottom { transform: translateY(calc(var(--mascot-w) * 0.35)) rotate(6deg); }
+  .mascot-wrap:hover > .mascot-right { transform: translateX(calc(var(--mascot-w) * 0.35)) rotate(6deg); }
+  .mascot-wrap:hover > .mascot-left { transform: translateX(calc(var(--mascot-w) * -0.35)) rotate(-6deg); }
+  .mascot-wrap:hover > .mascot-corner { transform: translate(calc(var(--mascot-w) * 0.2), calc(var(--mascot-w) * 0.2)) rotate(8deg); }
+}
+.mascot-wrap.is-out > .mascot-top { transform: translateY(calc(var(--mascot-w) * -0.35)) rotate(-6deg); }
+.mascot-wrap.is-out > .mascot-bottom { transform: translateY(calc(var(--mascot-w) * 0.35)) rotate(6deg); }
+.mascot-wrap.is-out > .mascot-right { transform: translateX(calc(var(--mascot-w) * 0.35)) rotate(6deg); }
+.mascot-wrap.is-out > .mascot-left { transform: translateX(calc(var(--mascot-w) * -0.35)) rotate(-6deg); }
+.mascot-wrap.is-out > .mascot-corner { transform: translate(calc(var(--mascot-w) * 0.2), calc(var(--mascot-w) * 0.2)) rotate(8deg); }
 
 @media (max-width: 768px) {
   .mascot-sticker { --mascot-w: 36px; --mascot-hide: calc(var(--mascot-w) * -0.65); }
