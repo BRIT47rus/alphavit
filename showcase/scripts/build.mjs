@@ -162,6 +162,7 @@ const EN_PAGES = [
   { file: 'en/about.html', dist: 'en/about/index.html', url: '/en/about/', lang: 'en', ru: '/about/' },
   { file: 'en/bukvosha.html', dist: 'en/bukvosha/index.html', url: '/en/bukvosha/', lang: 'en', ru: '/bukvosha/' },
   { file: 'en/cifry.html', dist: 'en/cifry/index.html', url: '/en/cifry/', lang: 'en', ru: '/cifry/' },
+  { file: 'en/laberint.html', dist: 'en/laberint/index.html', url: '/en/laberint/', lang: 'en', ru: '/laberint/' },
   { file: 'en/alfavit-online.html', dist: 'en/alfavit-online/index.html', url: '/en/alfavit-online/', lang: 'en', ru: '/alfavit-online/' },
   { file: 'en/kubiki-zayceva.html', dist: 'en/kubiki-zayceva/index.html', url: '/en/kubiki-zayceva/', lang: 'en', ru: '/kubiki-zayceva/' },
   { file: 'en/uchimsya-chitat-po-slogam.html', dist: 'en/uchimsya-chitat-po-slogam/index.html', url: '/en/uchimsya-chitat-po-slogam/', lang: 'en', ru: '/uchimsya-chitat-po-slogam/' },
