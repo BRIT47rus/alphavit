@@ -39,6 +39,33 @@ const copy = (from, to) => fs.cpSync(from, to, { recursive: true });
 const read = (p) => fs.readFileSync(p, 'utf8');
 const write = (p, data) => { mkdir(path.dirname(p)); fs.writeFileSync(p, data); };
 
+/* ── Cache-busting статических ассетов (?v=<хэш исходника>).
+   Причина (2026-11-27): после деплоя первый заход получал свежий HTML со СТАРЫМ
+   CSS из кэша service worker (sw.js отдаёт css/js по stale-while-revalidate) -
+   боковой РСЯ-блок рендерился в потоке документа внизу страницы и скроллился
+   вместе с ней. С ?v= URL после каждого изменения файла новый → в кэше SW его ещё
+   нет → запрос гарантированно идёт в сеть. Хэш считается по ИСХОДНИКУ (dist css/js
+   минифицируются позже, чем пишутся страницы). ── */
+const ASSET_SOURCES = {
+  '/css/theme.css': 'styles/theme.css',
+  '/css/main.css': 'styles/main.css',
+  '/js/main.js': 'scripts/main.js',
+  '/js/feedback.js': 'scripts/feedback.js',
+  '/js/poems.js': 'scripts/poems.js',
+  '/js/subscription.js': 'scripts/subscription.js',
+};
+const ASSET_VER = {};
+for (const [url, srcRel] of Object.entries(ASSET_SOURCES)) {
+  const srcPath = path.join(SRC, srcRel);
+  if (!fs.existsSync(srcPath)) throw new Error(`cache-bust: нет исходника ${srcRel}`);
+  ASSET_VER[url] = '?v=' + crypto.createHash('sha1').update(fs.readFileSync(srcPath)).digest('hex').slice(0, 8);
+}
+/* Добавляет ?v= ко всем ссылкам на статические ассеты в HTML/sw.js */
+const bust = (html) => {
+  for (const [u, v] of Object.entries(ASSET_VER)) html = html.split(u).join(u + v);
+  return html;
+};
+
 /* ── 1. Очистка ── */
 rm(DIST);
 
@@ -491,7 +518,7 @@ for (const page of PAGES) {
     );
   }
 
-  write(path.join(DIST, page.dist), html);
+  write(path.join(DIST, page.dist), bust(html));
 }
 
 /* ── 3. Стили, скрипты, ассеты ── */
@@ -541,7 +568,9 @@ const BUILD_ID = (() => {
   if (!fs.existsSync(swPath) || !read(swPath).includes("'__BUILD__'")) {
     throw new Error('src/root/sw.js: нет токена __BUILD__');
   }
-  write(swPath, read(swPath).replace("'__BUILD__'", `'${BUILD_ID}'`));
+  /* Прекэш тоже с ?v= - совпадает с URL, по которым страницы запрашивают css/js,
+     иначе SW держал бы две копии и мог отдать непроversionную устаревшую. */
+  write(swPath, bust(read(swPath).replace("'__BUILD__'", `'${BUILD_ID}'`)));
 }
 
 /* ── 4. robots.txt и sitemap.xml ── */
@@ -772,7 +801,8 @@ for (const [file, key] of [['js/main.js', 'jsGzipKB'], ['js/subscription.js', 's
   else {
     for (const m of pre.matchAll(/'([^']+)'/g)) {
       const u = m[1];
-      const rel = u === '/' ? 'index.html' : u.replace(/^\//, '') + (u.endsWith('/') ? 'index.html' : '');
+      const clean = u.split('?')[0]; // cache-busted PRECACHE: '/css/main.css?v=...'
+      const rel = clean === '/' ? 'index.html' : clean.replace(/^\//, '') + (clean.endsWith('/') ? 'index.html' : '');
       if (!fs.existsSync(path.join(DIST, rel))) errors.push(`sw.js: PRECACHE «${u}» отсутствует в dist`);
     }
   }
@@ -801,7 +831,9 @@ for (const [file, key] of [['js/main.js', 'jsGzipKB'], ['js/subscription.js', 's
     const h = read(path.join(DIST, page.dist));
     if (!h.includes('<link rel="manifest" href="/manifest.webmanifest">')) errors.push(`${page.url}: нет <link rel="manifest">`);
     if (!h.includes('id="pwa"')) errors.push(`${page.url}: нет баннера PWA`);
-    if (!h.includes('<script src="/js/main.js" defer>')) errors.push(`${page.url}: нет js/main.js`);
+    if (!/<script src="\/js\/main\.js\?v=[0-9a-f]{8}" defer>/.test(h)) errors.push(`${page.url}: нет js/main.js (cache-busted)`);
+    if (!/<link rel="stylesheet" href="\/css\/theme\.css\?v=[0-9a-f]{8}">/.test(h)) errors.push(`${page.url}: нет css/theme.css (cache-busted)`);
+    if (!/<link rel="stylesheet" href="\/css\/main\.css\?v=[0-9a-f]{8}">/.test(h)) errors.push(`${page.url}: нет css/main.css (cache-busted)`);
   }
   const playPwa = read(path.join(DIST, 'play/bukvosha/index.html'));
   if (/sw\.js|main\.js|id="pwa"|manifest\.webmanifest/.test(playPwa)) {
