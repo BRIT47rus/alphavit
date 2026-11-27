@@ -76,6 +76,7 @@ const PAGES = [
   { file: 'index.html', dist: 'index.html', url: '/' },
   { file: 'bukvosha.html', dist: 'bukvosha/index.html', url: '/bukvosha/' },
   { file: 'cifry.html', dist: 'cifry/index.html', url: '/cifry/' },
+  { file: 'laberint.html', dist: 'laberint/index.html', url: '/laberint/' },
   { file: 'about.html', dist: 'about/index.html', url: '/about/' },
   { file: 'subscription.html', dist: 'subscription/index.html', url: '/subscription/' },
   { file: 'privacy.html', dist: 'privacy/index.html', url: '/privacy/' },

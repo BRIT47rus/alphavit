@@ -7,7 +7,7 @@
 const BUILD = '__BUILD__';
 const STATIC = 'bukvosha-static-v1-' + BUILD;
 const PAGES = 'bukvosha-pages-v1-' + BUILD;
-const PRECACHE = ['/', '/bukvosha/', '/cifry/', '/about/', '/subscription/', '/privacy/', '/offline.html',
+const PRECACHE = ['/', '/bukvosha/', '/cifry/', '/laberint/', '/about/', '/subscription/', '/privacy/', '/offline.html',
   '/manifest.webmanifest', '/css/theme.css', '/css/main.css', '/js/main.js', '/img/logo-360.webp',
   '/img/favicon.png', '/img/icons/icon-192.png', '/img/icons/icon-512.png'];
 const OFFLINE = '/offline.html';
