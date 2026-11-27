@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Буквоша - детские развивающие игры для обучения чтению на русском и английском (2–7 лет)</title>
+  <title>Буквоша - развивающие игры для обучения чтению, 2–7 лет</title>
   <meta name="description" content="Бесплатные браузерные игры для дошкольников: учим русский и английский алфавит (ABC), звуки, слоги и первые слова. Озвучка заданий, без регистрации и скачивания.">
   <meta name="keywords" content="детские развивающие игры, игра учим буквы, азбука для детей играть онлайн, игры для дошкольников, обучение чтению, азбука для малышей">
   <link rel="canonical" href="https://bukwosha.ru/">
@@ -119,6 +119,8 @@
       (w.opera == "[object Opera]") ? d.addEventListener("DOMContentLoaded", f, false) : f();
     })(document, window, "tmr-code");
   </script>
+  <script>window.yaContextCb=window.yaContextCb||[]</script>
+  <script src="https://yandex.ru/ads/system/context.js" async></script>
 </head>
 <body>
   <div class="decor" aria-hidden="true">
@@ -265,10 +267,19 @@
       </section>
 
       <!-- ─── Преимущества (аккордеон) ─── -->
-      <aside class="ad-slot" aria-label="Рекламный блок">
-  <div class="ad-slot__placeholder" aria-hidden="true">
-    <span class="ad-slot__label">Реклама</span>
-  </div>
+      <!-- Загрузчик РСЯ (yaContextCb + context.js) - общий для всех блоков, ставится
+     один раз в <head> (см. build.mjs). Здесь только контейнер и рендер. -->
+<aside class="ad-slot" aria-label="Рекламный блок">
+  <div id="yandex_rtb_R-A-20510314-1" class="ad-slot__rtb"></div>
+  <script>
+  window.yaContextCb = window.yaContextCb || [];
+  window.yaContextCb.push(() => {
+    Ya.Context.AdvManager.render({
+      "blockId": "R-A-20510314-1",
+      "renderTo": "yandex_rtb_R-A-20510314-1"
+    })
+  })
+  </script>
 </aside>
 
       <p class="ad-disclaimer">Сайт может содержать рекламу. Подписка «Буквоша+» убирает рекламу (когда она появится) и открывает все игры.</p>

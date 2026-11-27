@@ -225,6 +225,10 @@ const AD_LOADER =
    партиале должны совпадать). Инжект перед </body>, токен в страницах не нужен. */
 const AD_SIDE = read(path.join(SRC, 'partials', 'ad-side.html'));
 const AD_SIDE_EN = read(path.join(SRC, 'partials', 'ad-side.en.html'));
+/* Второй вертикальный боковой блок (R-A-20510314-3): ставится парой с первым на тех
+   же страницах. Рендер сразу, показ после прокрутки ≈400 px (см. партиал и main.css). */
+const AD_SIDE_2 = read(path.join(SRC, 'partials', 'ad-side-2.html'));
+const AD_SIDE_2_EN = read(path.join(SRC, 'partials', 'ad-side-2.en.html'));
 /* Раздел «Полезное» задаётся префиксом URL, статьи вне раздела - явным списком.
    Сказки /skazki/ - не статьи: боковой рекламы там нет. */
 const AD_SIDE_PREFIXES = ['/poleznoe/', '/en/poleznoe/'];
@@ -432,9 +436,12 @@ for (const page of PAGES) {
     html = html.replace('</head>', `  ${AD_LOADER}\n</head>`);
   }
 
-  // Боковая реклама (R-A-20510314-2) - статьям и разделу «Полезное», перед </body>
+  // Боковая реклама (R-A-20510314-2 + вертикальный R-A-20510314-3) - статьям и
+  // разделу «Полезное», перед </body>
   if (wantAdSide(page.url)) {
-    html = html.replace('</body>', `  ${page.lang === 'en' ? AD_SIDE_EN : AD_SIDE}\n</body>`);
+    const side = (page.lang === 'en' ? AD_SIDE_EN : AD_SIDE) +
+      '\n\n  ' + (page.lang === 'en' ? AD_SIDE_2_EN : AD_SIDE_2);
+    html = html.replace('</body>', `  ${side}\n</body>`);
   }
 
   // Общие блоки: фоновый декор, шапка (с текущим пунктом) и подвал
@@ -654,13 +661,17 @@ for (const page of PAGES) {
   if (n !== want) errors.push(`${page.url}: зон рекламы ${n}, ожидалось ${want}`);
 }
 
-// 5.4d-bis. Боковая реклама R-A-20510314-2: ровно одна на статьях и в «Полезном»
-// (RU/EN), нигде больше; загрузчик РСЯ в <head> на всех страницах, кроме /play/
+// 5.4d-bis. Боковая реклама R-A-20510314-2 (+ вертикальный R-A-20510314-3): ровно
+// пара на статьях и в «Полезном» (RU/EN), нигде больше; загрузчик РСЯ в <head>
+// на всех страницах, кроме /play/
 for (const page of PAGES) {
   const html = read(path.join(DIST, page.dist));
-  const n = (html.match(/class="ad-side"/g) || []).length;
-  const want = wantAdSide(page.url) ? 1 : 0;
+  const n = (html.match(/class="ad-side( ad-side--2)?"/g) || []).length;
+  const want = wantAdSide(page.url) ? 2 : 0;
   if (n !== want) errors.push(`${page.url}: боковых зон рекламы ${n}, ожидалось ${want}`);
+  if (wantAdSide(page.url) && !html.includes('R-A-20510314-3')) {
+    errors.push(`${page.url}: нет второго бокового блока R-A-20510314-3`);
+  }
   const loader = html.includes('yandex.ru/ads/system/context.js');
   if (loader === page.url.startsWith('/play/')) {
     errors.push(`${page.url}: загрузчик РСЯ ${loader ? 'есть, а не нужен' : 'отсутствует'}`);

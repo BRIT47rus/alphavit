@@ -1,0 +1,28 @@
+<!-- Yandex.RTB R-A-20510314-3: second vertical side block (articles and "Useful").
+     Rendered right away (the RSY call is not wasted on scroll), but SHOWN only after
+     scrolling ≈ AD_SIDE2_SHOW_AT (≈ the first side block's height, ~400 px) - below
+     the first one, on the same right side. Visible at ≥ 1360 px width and ≥ 940 px
+     viewport height only: otherwise the second 400 px block does not fit under the
+     first one. Thresholds must match the matchMedia below and .ad-side--2 in main.css. -->
+<aside class="ad-side ad-side--2" aria-label="Advertisement">
+  <div id="yandex_rtb_R-A-20510314-3" class="ad-side__rtb"></div>
+  <script>
+  window.yaContextCb = window.yaContextCb || [];
+  window.yaContextCb.push(() => {
+    if (!window.matchMedia('(min-width: 1360px) and (min-height: 940px)').matches) return;
+    Ya.Context.AdvManager.render({
+      "blockId": "R-A-20510314-3",
+      "renderTo": "yandex_rtb_R-A-20510314-3"
+    })
+  })
+  </script>
+  <script>
+  (function () {
+    var SHOW_AT = 400; /* ≈ the first side block's height: scroll it down - the second one appears */
+    var el = document.currentScript.closest('aside');
+    function update() { el.classList.toggle('ad-side--visible', window.scrollY >= SHOW_AT); }
+    window.addEventListener('scroll', update, { passive: true });
+    update();
+  })();
+  </script>
+</aside>

@@ -6,7 +6,7 @@
   <title>Игра «Змейка» - собираем слова онлайн | Буквоша</title>
   <meta name="description" content="«Змейка» онлайн: ведите змейку к нужным буквам и собирайте слова, а собранные слова попадают в альбом. Для детей 4–7 лет, в браузере.">
   <meta name="keywords" content="змейка для детей, игра змея буквы, собрать слово игра, словарный запас игра, обучающие игры 4-7 лет">
-  <link rel="canonical" href="https://bukwosha.ru/snake/">
+  <link rel="canonical" href="https://bukwosha.ru/igry/zmeyka/">
   
   <meta name="theme-color" content="#a8d8ff">
 
@@ -152,6 +152,9 @@
       (w.opera == "[object Opera]") ? d.addEventListener("DOMContentLoaded", f, false) : f();
     })(document, window, "tmr-code");
   </script>
+  <script>window.yaContextCb=window.yaContextCb||[]</script>
+  <script src="https://yandex.ru/ads/system/context.js" async></script>
+  <meta name="robots" content="noindex, follow">
 </head>
 <body>
   <div class="decor" aria-hidden="true">
@@ -264,6 +267,21 @@
         </ul>
       </section>
     </div>
+    <!-- Загрузчик РСЯ (yaContextCb + context.js) - общий для всех блоков, ставится
+     один раз в <head> (см. build.mjs). Здесь только контейнер и рендер. -->
+<aside class="ad-slot" aria-label="Рекламный блок">
+  <div id="yandex_rtb_R-A-20510314-1" class="ad-slot__rtb"></div>
+  <script>
+  window.yaContextCb = window.yaContextCb || [];
+  window.yaContextCb.push(() => {
+    Ya.Context.AdvManager.render({
+      "blockId": "R-A-20510314-1",
+      "renderTo": "yandex_rtb_R-A-20510314-1"
+    })
+  })
+  </script>
+</aside>
+
   </main>
 
   <!-- Баннер PWA: установка (после 2 визитов) и «новая версия». Скрыт до JS; варианты переключает main.js. Не вставляется на /play/. -->

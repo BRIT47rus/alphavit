@@ -1,0 +1,28 @@
+<!-- Yandex.RTB R-A-20510314-3: второй вертикальный боковой блок (статьи и «Полезное»).
+     Рендерится сразу (вызов РСЯ не тратится зря при скролле), а ПОКАЗЫВАЕТСЯ после
+     прокрутки ≈ AD_SIDE2_SHOW_AT (≈ высота первого бокового блока, ~400 px) - ниже
+     первого, там же справа. Виден только при ≥ 1360 px по ширине и ≥ 940 px по
+     высоте окна: иначе второй блок (400 px) не влезает целиком под первый.
+     Пороги обязаны совпадать с matchMedia ниже и с .ad-side--2 в main.css. -->
+<aside class="ad-side ad-side--2" aria-label="Рекламный блок">
+  <div id="yandex_rtb_R-A-20510314-3" class="ad-side__rtb"></div>
+  <script>
+  window.yaContextCb = window.yaContextCb || [];
+  window.yaContextCb.push(() => {
+    if (!window.matchMedia('(min-width: 1360px) and (min-height: 940px)').matches) return;
+    Ya.Context.AdvManager.render({
+      "blockId": "R-A-20510314-3",
+      "renderTo": "yandex_rtb_R-A-20510314-3"
+    })
+  })
+  </script>
+  <script>
+  (function () {
+    var SHOW_AT = 400; /* ≈ высота первого бокового блока: скроллим на неё вниз - появляется второй */
+    var el = document.currentScript.closest('aside');
+    function update() { el.classList.toggle('ad-side--visible', window.scrollY >= SHOW_AT); }
+    window.addEventListener('scroll', update, { passive: true });
+    update();
+  })();
+  </script>
+</aside>

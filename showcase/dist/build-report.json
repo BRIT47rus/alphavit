@@ -1,5 +1,5 @@
 {
-  "built": "2026-11-25T10:25:27.612Z",
+  "built": "2026-11-27T07:42:57.422Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -322,6 +322,17 @@
       "h1Count": 1,
       "noPlaceholder": true
     },
+    "/poleznoe/razvivashki-dlya-rebenka-1-5-goda/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
     "/oferta/": {
       "title": true,
       "description": true,
@@ -377,50 +388,6 @@
       "h1Count": 1,
       "noPlaceholder": true
     },
-    "/kak-nauchit-rebenka-chitat-po-angliyski-phonics-cvc/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
-    "/skolko-let-uchit-angliyskiy-s-rebenkom/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
-    "/angliyskiy-alfavit-dlya-detey-stihi-a-z/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
-    "/pervye-50-angliyskih-slov-dlya-malyshey/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
     "/kubiki-zaytseva-kak-zanimatsya-doma/": {
       "title": true,
       "description": true,
@@ -433,72 +400,6 @@
       "noPlaceholder": true
     },
     "/chto-dolzhen-umet-rebenok-4-5-6-let/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
-    "/tverdye-myagkie-soglasnye-glasnye-zvuki/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
-    "/rebenok-putaet-bukvy-b-d-z-e-i-y/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
-    "/zagadki-pro-bukvy-i-alfavit-4-7-let/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
-    "/chistogovorki-i-skorogovorki-r-l-sh-s/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
-    "/slova-iz-3-i-4-bukv-dlya-chteniya-po-slogam/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
-    "/razvivayushchie-igry-dlya-malyshey-2-7-let/": {
       "title": true,
       "description": true,
       "canonical": true,
@@ -829,171 +730,6 @@
       "noPlaceholder": true
     },
     "/skazki/avtorskie/tri-medvedya/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
-    "/study/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
-    "/game/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
-    "/missing-letter/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
-    "/spot-it/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
-    "/draw-letter/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
-    "/bubbles/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
-    "/match3/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
-    "/mosaic/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
-    "/memory/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
-    "/snake/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
-    "/trace-letter/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
-    "/build-word/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
-    "/build-sentence/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
-    "/zaitsev-cubes/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
-    "/letter-piano/": {
       "title": true,
       "description": true,
       "canonical": true,
@@ -1493,10 +1229,8 @@
   "subscriptionJsGzipKB": 2.86,
   "swGzipKB": 1.4,
   "pwa": {
-    "build": "d6012780"
+    "build": "7e88a43c"
   },
   "errors": [],
-  "warnings": [
-    "/: title 88 симв. (> 65)"
-  ]
+  "warnings": []
 }
