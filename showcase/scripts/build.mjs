@@ -77,6 +77,7 @@ const PAGES = [
   { file: 'poleznoe/chistogovorki-i-skorogovorki.html', dist: 'poleznoe/chistogovorki-i-skorogovorki/index.html', url: '/poleznoe/chistogovorki-i-skorogovorki/' },
   { file: 'poleznoe/slova-iz-3-i-4-bukv.html', dist: 'poleznoe/slova-iz-3-i-4-bukv/index.html', url: '/poleznoe/slova-iz-3-i-4-bukv/' },
   { file: 'poleznoe/igry-bez-reklamy-dlya-detey.html', dist: 'poleznoe/igry-bez-reklamy-dlya-detey/index.html', url: '/poleznoe/igry-bez-reklamy-dlya-detey/' },
+  { file: 'poleznoe/razvivashki-dlya-rebenka-1-5-goda.html', dist: 'poleznoe/razvivashki-dlya-rebenka-1-5-goda/index.html', url: '/poleznoe/razvivashki-dlya-rebenka-1-5-goda/' },
   { file: 'oferta.html', dist: 'oferta/index.html', url: '/oferta/' },
   { file: 'vozvrat.html', dist: 'vozvrat/index.html', url: '/vozvrat/' },
   { file: 'alfavit-online.html', dist: 'alfavit-online/index.html', url: '/alfavit-online/' },
@@ -178,6 +179,9 @@ const CONSOLIDATED = {
   '/skolko-let-uchit-angliyskiy-s-rebenkom/': '/poleznoe/so-skolki-let-uchit-anglijskij/',
   '/chistogovorki-i-skorogovorki-r-l-sh-s/': '/poleznoe/chistogovorki-i-skorogovorki/',
   '/kak-nauchit-rebenka-chitat-po-angliyski-phonics-cvc/': '/poleznoe/kak-nauchit-rebenka-chitat-po-anglijski/',
+  /* Пересечение тем (2026-11-27): «развивающие игры 2-7 лет» → новая статья про
+     развивашки в 1,5 года - она закрывает младший возраст и верх воронки. */
+  '/razvivayushchie-igry-dlya-malyshey-2-7-let/': '/poleznoe/razvivashki-dlya-rebenka-1-5-goda/',
 };
 
 const HEADER = read(path.join(SRC, 'partials', 'header.html'));
