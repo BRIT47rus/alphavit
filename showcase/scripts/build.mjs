@@ -21,6 +21,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { skazkiPages } from './skazki-pages.mjs';
 import { igryPages } from './igry-pages.mjs';
 import { ekranyPages } from './ekrany-pages.mjs';
+import { raskraskiPages } from './raskraski-pages.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.dirname(fileURLToPath(import.meta.url)); // showcase/scripts
@@ -141,6 +142,10 @@ const PAGES = [
 /* Раздел «Сказки»: страницы генерируются из src/data/skazki.mjs; с главной и из шапки не ссылаются. */
 const SKAZKI_PAGES = skazkiPages(URL_PLACEHOLDER);
 PAGES.push(...SKAZKI_PAGES.filter((p) => p.lang !== 'en').map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+
+/* Раздел «Раскраски» (решение владельца 2026-11-27): /raskraski/ и 30 страниц /raskraski/bukva-*\/.
+   Генерируется из src/data/raskraski.mjs; ссылка - с /poleznoe/, в sitemap попадает. */
+PAGES.push(...raskraskiPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 
 /* Экраны игры (решение владельца 2026-11-23): только для поиска, в sitemap есть,
    ссылок с сайта нет - на витрине пользователь переходит только на game.bukwosha.ru.
