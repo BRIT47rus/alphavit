@@ -240,6 +240,26 @@ export const DRAW_PALETTE: { color: string; label: string }[] = [
 ];
 
 /**
+ * Палитра раскраски (coloring) - 10 цветов для закрашивания контурных картинок.
+ * Подбор: крупные кружки палитры должны покрыть предметы раскрасок А...З
+ * (арбуз, бабочка, воробей, гриб, дом, енот, ёжик, жук, заяц). Белый не нужен -
+ * холст раскраски белый. Hex живут только здесь (правило дизайн-системы),
+ * экран импортирует список.
+ */
+export const COLORING_PALETTE: { color: string; label: string }[] = [
+  { color: '#FF3B30', label: 'Красный' },
+  { color: '#FF9500', label: 'Оранжевый' },
+  { color: '#FFCC00', label: 'Жёлтый' },
+  { color: '#34C759', label: 'Зелёный' },
+  { color: '#30B0C7', label: 'Голубой' },
+  { color: '#007AFF', label: 'Синий' },
+  { color: '#AF52DE', label: 'Фиолетовый' },
+  { color: '#FF2D55', label: 'Розовый' },
+  { color: '#A2845E', label: 'Коричневый' },
+  { color: '#1C1C1E', label: 'Чёрный' },
+];
+
+/**
  * Декоративные цвета плавающих пузырей (GradientBackground).
  */
 export const DECOR_BUBBLE_COLORS = [

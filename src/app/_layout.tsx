@@ -85,6 +85,9 @@ const GAMEPLAY_ROUTES = new Set([
   'spot-it',
   'draw-letter',
   'letter-piano',
+  // «Раскраски»: альбом выбора - как word-album/меню, НЕ геймплей;
+  // холст раскрашивания - геймплей
+  'coloring-canvas',
 ]);
 
 /**
@@ -309,6 +312,8 @@ export default function RootLayout() {
               <Stack.Screen name="spot-it" />
               <Stack.Screen name="draw-letter" />
               <Stack.Screen name="letter-piano" />
+              <Stack.Screen name="coloring" />
+              <Stack.Screen name="coloring-canvas" />
             </Stack>
           )
         ) : null}

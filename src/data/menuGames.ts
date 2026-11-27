@@ -145,6 +145,16 @@ export const GAMES: GameEntry[] = [
     color: APP_THEME.accentViolet,
     route: '/letter-piano',
   },
+  {
+    // «Раскраски» (2026-11-27). Логотип от владельца - paints-logo.webp (не по
+    // конвенции <id>.webp, оставлен как есть - как piano.webp); emoji - fallback
+    id: 'coloring',
+    title: 'Раскраски',
+    emoji: '🎨',
+    logo: require('../../assets/images/logos/paints-logo.webp'),
+    color: APP_THEME.accentRose,
+    route: '/coloring',
+  },
 ];
 
 // ─── Категории игр ──────────────────────────────────────
@@ -167,7 +177,8 @@ export type MenuEntry = {
 };
 
 export const GAME_CATEGORIES: CategoryDef[] = [
-  { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'spot-it', 'draw-letter'] },
+  // «Раскраски» перенесены в «Учимся» и закрыты премиумом (решение владельца, 2026-11-27)
+  { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'spot-it', 'draw-letter', 'coloring'] },
   { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'mosaic', 'memory', 'snake', 'trace-letter'] },
   // «Пианино» перенесено в «Читаем» (решение владельца, 2026-11-13 - слоги
   // читаем, не играем); ранее была в «Учимся», в «Играем» никогда не была
@@ -223,6 +234,7 @@ export const GAME_VOICE_KEY: Partial<Record<string, string>> = {
   'spot-it': 'naydiipokazhi', // записи нет - тишина + reportMissingVoice
   'draw-letter': 'narisuybukvu', // записи нет - тишина + reportMissingVoice
   'letter-piano': 'pianino', // записи нет - тишина + reportMissingVoice
+  coloring: 'raskraski', // записи нет - тишина + reportMissingVoice
 };
 
 // ─── Маппинг рекордов для игр ───────────────────────────
@@ -261,4 +273,5 @@ export const GAME_HINTS: Record<string, string> = {
   'spot-it': 'Найди все предметы на букву',
   'draw-letter': 'Обведи букву и увидишь сюрприз',
   'letter-piano': 'Читай слоги на пианино',
+  coloring: 'Выбирай картинку и раскрашивай',
 };

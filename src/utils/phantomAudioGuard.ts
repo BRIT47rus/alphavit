@@ -1,4 +1,4 @@
-import { hasUserGesture } from './firstGesture';
+import { hasMenuGesture, hasUserGesture } from './firstGesture';
 import { reportError } from './errors';
 
 // ─────────────────────────────────────────────────────────
@@ -44,6 +44,10 @@ function currentRoute(): string {
  */
 export function checkVoiceGesture(kind: PhantomKind, key: string): boolean {
   if (hasUserGesture()) return true;
+  // Тап по кнопке меню (звук категории/игры) - легитимен после первого жеста
+  // в приложении. До жеста меню греет игровые экраны (prefetch) - там страж молчит
+  // только если жеста не было вовсе.
+  if (currentRoute() === '/' && hasMenuGesture()) return true;
 
   if (__DEV__) {
     console.error('[PHANTOM_AUDIO]', kind, key, new Error().stack);

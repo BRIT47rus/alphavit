@@ -13,10 +13,10 @@ export function isRsyEnabled(): boolean {
 }
 
 /** Ставит вызов блока в очередь загрузчика РСЯ (загрузчик - в `+html.tsx`). */
-export function renderRsyBlock(renderTo: string): void {
+export function renderRsyBlock(renderTo: string, blockId: string = RSY_BLOCK_ID): void {
   const w = window as unknown as YaWindow;
   w.yaContextCb = w.yaContextCb || [];
   w.yaContextCb.push(() => {
-    w.Ya?.Context?.AdvManager?.render({ blockId: RSY_BLOCK_ID, renderTo });
+    w.Ya?.Context?.AdvManager?.render({ blockId, renderTo });
   });
 }

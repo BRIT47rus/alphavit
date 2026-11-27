@@ -274,11 +274,11 @@ export default function TraceLetterScreen() {
   // Холст - ПРЯМОУГОЛЬНИК на всё доступное место между колонками:
   // по ширине - минус внешние поля и зазоры (TIGHT_GAP ×4) и обе колонки;
   // по высоте - всё между шапкой и нижним краем (availH выше).
-  const availW = r.width - TIGHT_GAP * 4 - leftColW - (portraitPhone ? 0 : rightColW);
+  const availW = Math.max(0, r.width - TIGHT_GAP * 4 - leftColW - (portraitPhone ? 0 : rightColW));
 
   // Редактирование штампа - в правой колонке вместо инструментов (отдельной полосы нет)
   const editingStamp = stamps.find((st) => st.editing) ?? null;
-  const boardAvailH = availH;
+  const boardAvailH = Math.max(0, availH);
 
   let boardW = availW;
   let boardH = boardAvailH;

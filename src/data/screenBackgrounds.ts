@@ -59,7 +59,9 @@ export type ScreenPresetKey =
   | 'wordAlbum'
   | 'spotIt'
   | 'drawLetter'
-  | 'letterPiano';
+  | 'letterPiano'
+  | 'coloring'
+  | 'coloringCanvas';
 
 export type ScreenPreset = {
   items: DecorSpec[];
@@ -243,6 +245,24 @@ export const BACKGROUND_PRESETS: Record<ScreenPresetKey, ScreenPreset> = {
     items: [
       { kind: 'stars', right: 0.03, top: 0.08, size: 0.12, opacity: 0.09 },
       { kind: 'cloud', left: -0.04, bottom: 0.07, size: 0.19, opacity: 0.09 },
+    ],
+  },
+
+  // «Раскраски» (альбом выбора): облачко + звёзды - спокойный, как у альбомов
+  coloring: {
+    variantSwitchMs: 45000,
+    items: [
+      { kind: 'cloud', left: -0.04, top: 0.08, size: 0.2, opacity: 0.11 },
+      { kind: 'stars', right: 0.03, bottom: 0.06, size: 0.12, opacity: 0.09 },
+    ],
+  },
+
+  // «Раскраска» (холст): радуга + облачко - как у рисовалок
+  coloringCanvas: {
+    variantSwitchMs: 45000,
+    items: [
+      { kind: 'rainbow', right: 0.02, top: 0.07, size: 0.13, opacity: 0.1 },
+      { kind: 'cloud', left: -0.04, bottom: 0.08, size: 0.19, opacity: 0.09 },
     ],
   },
 };

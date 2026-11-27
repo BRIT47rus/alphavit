@@ -27,6 +27,8 @@ type Props = {
   width?: number;
   /** Высота блока РСЯ, px (по умолчанию 50 - мобильный стандарт). */
   height?: number;
+  /** Id блока РСЯ (по умолчанию RSY_BLOCK_ID - горизонтальный стики). */
+  blockId?: string;
 };
 
 /**
@@ -34,13 +36,13 @@ type Props = {
  * с тем же резервом высоты. В остальных средах (native, localhost, Яндекс Игры)
  * остаётся заглушка.
  */
-export default function RsyPlaceholder({ width = 320, height = 50 }: Props) {
+export default function RsyPlaceholder({ width = 320, height = 50, blockId }: Props) {
   const live = isRsyEnabled();
   const slotId = `rsy${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
 
   useEffect(() => {
-    if (live) renderRsyBlock(slotId);
-  }, [live, slotId]);
+    if (live) renderRsyBlock(slotId, blockId);
+  }, [live, slotId, blockId]);
 
   if (live) {
     return <View nativeID={slotId} style={[styles.slot, { height }]} />;
