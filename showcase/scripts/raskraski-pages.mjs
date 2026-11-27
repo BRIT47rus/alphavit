@@ -134,12 +134,14 @@ ${cards}
         </ul>
       </section>
 
-      <section class="section-card has-mascot has-mascot--top" aria-labelledby="how">
+      <div class="mascot-wrap">
+      <section class="section-card has-mascot" aria-labelledby="how">
         <h2 id="how">Как пользоваться</h2>
-        <span class="mascot-sticker mascot-top"><img src="/img/mascot/cat-peek-top-paint-22.webp" width="150" height="180" loading="lazy" decoding="async" alt="" aria-hidden="true"></span>
         <p>Выберите букву, закрасьте картинку пальцем или мышкой и нажмите «Распечатать А4» - лист уйдёт на принтер без кнопок сайта. Готовую картинку можно скачать файлом.</p>
         <p>Стихи и загадки для каждой буквы - в разделе <a href="/poleznoe/stihi-dlya-bukv/">Стихи и загадки для букв</a>.</p>
-      </section>`;
+      </section>
+        <span class="mascot-sticker mascot-top"><img src="/img/mascot/cat-peek-top-paint-22.webp" width="150" height="180" loading="lazy" decoding="async" alt="" aria-hidden="true"></span>
+      </div>`;
   return {
     url: BASE,
     dist: `${BASE.slice(1)}index.html`,

@@ -1575,14 +1575,14 @@ html:not(.js) .riddle-reveal { display: none; }
 }
 .devlog-more[hidden] { display: none; }
 
-/* ─── Коты-стикеры: выглядывают снаружи карточки (.section-card) ─── */
-.has-mascot { position: relative; }
+/* ─── Коты-стикеры: прячутся за карточкой (.section-card), видны только снаружи её края ─── */
+.mascot-wrap { position: relative; }
+.has-mascot { position: relative; z-index: 1; }
 .mascot-sticker {
-  --mascot-w: 110px;
-  --mascot-offset: -26px;
-  --mascot-overlap: -30px;
+  --mascot-w: 55px;
+  --mascot-hide: calc(var(--mascot-w) * -0.45);
   position: absolute;
-  z-index: 2;
+  z-index: 0;
   width: var(--mascot-w);
   height: auto;
   pointer-events: none;
@@ -1590,32 +1590,25 @@ html:not(.js) .riddle-reveal { display: none; }
   transition: transform 0.3s ease;
 }
 .mascot-sticker img { display: block; width: 100%; height: auto; }
-.mascot-top { bottom: 100%; right: 16px; margin-bottom: var(--mascot-overlap); }
-.mascot-bottom { top: 100%; right: 16px; margin-top: var(--mascot-overlap); }
-.mascot-right { left: 100%; top: 40%; margin-left: var(--mascot-offset); }
-.has-mascot:hover > .mascot-top { transform: translateY(-6px) rotate(-4deg); }
-.has-mascot:hover > .mascot-bottom { transform: translateY(6px) rotate(4deg); }
-.has-mascot:hover > .mascot-right { transform: translateX(6px) rotate(4deg); }
-.has-mascot > h2 { padding-right: 0; }
-.has-mascot--top > h2 { padding-right: 96px; }
+.mascot-top { bottom: 100%; right: 16px; margin-bottom: var(--mascot-hide); }
+.mascot-bottom { top: 100%; right: 16px; margin-top: var(--mascot-hide); }
+.mascot-right { left: 100%; top: 30%; margin-left: var(--mascot-hide); }
+.mascot-left { right: 100%; top: 30%; margin-right: var(--mascot-hide); }
+.mascot-left img { transform: scaleX(-1); }
+.mascot-wrap:hover > .mascot-top { transform: translateY(-4px) rotate(-4deg); }
+.mascot-wrap:hover > .mascot-bottom { transform: translateY(4px) rotate(4deg); }
+.mascot-wrap:hover > .mascot-right { transform: translateX(4px) rotate(4deg); }
+.mascot-wrap:hover > .mascot-left { transform: translateX(-4px) rotate(-4deg); }
 
 @media (max-width: 768px) {
-  .mascot-sticker { --mascot-w: 72px; }
+  .mascot-sticker { --mascot-w: 36px; --mascot-hide: calc(var(--mascot-w) * -0.6); }
   .mascot-top { right: 10px; }
   .mascot-bottom { right: 10px; }
-  .mascot-right {
-    left: auto;
-    right: -10px;
-    top: auto;
-    bottom: 22px;
-    margin-left: 0;
-  }
-  .has-mascot--top > h2 { padding-right: 84px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .mascot-sticker { transition: none; }
-  .has-mascot:hover > .mascot-sticker { transform: none; }
+  .mascot-wrap:hover > .mascot-sticker { transform: none; }
 }
 
 
