@@ -1575,4 +1575,44 @@ html:not(.js) .riddle-reveal { display: none; }
 }
 .devlog-more[hidden] { display: none; }
 
+/* ─── Коты-стикеры: выглядывают снаружи карточки (.section-card) ─── */
+.has-mascot { position: relative; }
+.mascot-sticker {
+  position: absolute;
+  z-index: 2;
+  width: 110px;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+  transition: transform 0.3s ease;
+}
+.mascot-sticker img { display: block; width: 100%; height: auto; }
+.mascot-top { bottom: 100%; right: 16px; margin-bottom: -30px; }
+.mascot-bottom { top: 100%; right: 16px; margin-top: -30px; }
+.mascot-right { left: 100%; top: 40%; margin-left: -26px; }
+.has-mascot:hover > .mascot-top { transform: translateY(-6px) rotate(-4deg); }
+.has-mascot:hover > .mascot-bottom { transform: translateY(6px) rotate(4deg); }
+.has-mascot:hover > .mascot-right { transform: translateX(6px) rotate(4deg); }
+.has-mascot > h2 { padding-right: 0; }
+.has-mascot--top > h2 { padding-right: 96px; }
+
+@media (max-width: 768px) {
+  .mascot-sticker { width: 72px; }
+  .mascot-top { right: 10px; }
+  .mascot-bottom { right: 10px; }
+  .mascot-right {
+    left: auto;
+    right: -10px;
+    top: auto;
+    bottom: 22px;
+    margin-left: 0;
+  }
+  .has-mascot--top > h2 { padding-right: 84px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot-sticker { transition: none; }
+  .has-mascot:hover > .mascot-sticker { transform: none; }
+}
+
 
