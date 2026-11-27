@@ -1,7 +1,7 @@
 import { ScrollViewStyleReset } from 'expo-router/html';
 import { type PropsWithChildren } from 'react';
 import { APP_THEME } from '../utils/theme';
-import { YM_COUNTER_ID } from '../utils/metrikaConfig';
+import { YM_ALL_COUNTER_IDS } from '../utils/metrikaConfig';
 import { RSY_HOST } from '../utils/rsyConfig';
 
 // ─────────────────────────────────────────────────────────
@@ -280,7 +280,8 @@ export default function Root({ children }: PropsWithChildren) {
         />
 
         {/*
-          Яндекс Метрика игры. Минимум данных о ребёнке: только просмотры страниц
+          Яндекс Метрика игры + счётчики РСЯ (аудитории для таргетинга, решение
+          владельца 2026-11-27). Минимум данных о ребёнке: только просмотры страниц
           и цели (ошибки). Карта кликов, отслеживание ссылок и вебвизор выключены.
           На localhost не грузится, чтобы разработка не портила статистику.
         */}
@@ -294,7 +295,9 @@ export default function Root({ children }: PropsWithChildren) {
                 k = e.createElement(t); a = e.getElementsByTagName(t)[0];
                 k.async = 1; k.src = r; a.parentNode.insertBefore(k, a);
               })(window, document, 'script', 'https://mc.yandex.ru/metrika/tag.js', 'ym');
-              ym(${YM_COUNTER_ID}, 'init', { clickmap: false, trackLinks: false, accurateTrackBounce: false, webvisor: false });
+              ${JSON.stringify(YM_ALL_COUNTER_IDS)}.forEach(function (id) {
+                if (typeof ym === 'function') ym(id, 'init', { clickmap: false, trackLinks: false, accurateTrackBounce: false, webvisor: false });
+              });
             `,
           }}
         />

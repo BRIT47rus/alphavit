@@ -1,24 +1,27 @@
 import { Platform } from 'react-native';
 
-import { YM_COUNTER_ID } from './metrikaConfig';
+import { YM_ALL_COUNTER_IDS } from './metrikaConfig';
 
 /**
  * Яндекс.Метрика: отправка ошибок рендера как цели `client_error`.
  *
- * Номер счётчика - в `metrikaConfig.ts`. Счётчик на странице ставит `+html.tsx`
- * (без карты кликов и вебвизора); здесь только цели. Без `window.ym` - тихий no-op.
+ * Номера счётчиков - в `metrikaConfig.ts` (основной + РСЯ-аудитории). Счётчики
+ * на странице ставит `+html.tsx` (без карты кликов и вебвизора); здесь только
+ * цели. Без `window.ym` - тихий no-op.
  */
 
 type YandexMetrika = (id: number, method: string, goal: string, params?: Record<string, unknown>) => void;
 
-/** Общая отправка цели: без счётчика - тихий no-op. */
+/** Общая отправка цели во все счётчики: без счётчика - тихий no-op. */
 function sendGoal(goal: string, params?: Record<string, unknown>): void {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return;
 
   try {
     const ym = (window as unknown as { ym?: YandexMetrika }).ym;
-    if (YM_COUNTER_ID === null || typeof ym !== 'function') return;
-    ym(YM_COUNTER_ID, 'reachGoal', goal, params);
+    if (typeof ym !== 'function') return;
+    for (const id of YM_ALL_COUNTER_IDS) {
+      ym(id, 'reachGoal', goal, params);
+    }
   } catch {
     // аналитика не должна ломать обработку ошибки
   }

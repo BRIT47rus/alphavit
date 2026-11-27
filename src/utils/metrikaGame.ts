@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-import { YM_COUNTER_ID } from './metrikaConfig';
+import { YM_ALL_COUNTER_IDS } from './metrikaConfig';
 
 /**
  * Яндекс.Метрика для game.bukwosha.ru (Expo web).
@@ -22,19 +22,26 @@ function ym(): YandexMetrika | null {
   return typeof fn === 'function' ? fn : null;
 }
 
+/** Вызов метода во ВСЕ счётчики (основной + РСЯ-аудитории, см. metrikaConfig). */
+function ymCall(method: string, ...args: unknown[]): void {
+  const fn = ym();
+  if (!fn) return;
+  for (const id of YM_ALL_COUNTER_IDS) {
+    try {
+      fn(id, method, ...args);
+    } catch {
+      // статистика не должна ломать приложение
+    }
+  }
+}
+
 /** Текущий маршрут (ширина без параметров, без ведущего '/'): устанавливается
  * в _layout по pathname. Используется для целей - имя игрового маршрута. */
 let currentRoute = '';
 
 /** Просмотр экрана SPA-приложения: вызывать по каждому маршруту. */
 export function ymHit(pathname: string): void {
-  const fn = ym();
-  if (!fn) return;
-  try {
-    fn(YM_COUNTER_ID, 'hit', pathname, {});
-  } catch {
-    // статистика не должна ломать приложение
-  }
+  ymCall('hit', pathname, {});
 }
 
 /** Тихий no-op без счётчика/окна; сохраняет актуальный маршрут для целей. */
@@ -45,22 +52,17 @@ export function setMetrikaRoute(pathname: string): void {
 
 /** Старт игрового маршрута (вход в игру). */
 export function ymGameStart(): void {
-  const fn = ym();
-  if (!fn) return;
-  try {
-    fn(YM_COUNTER_ID, 'reachGoal', 'game_start', { route: currentRoute });
-  } catch {
-    // no-op
-  }
+  ymCall('reachGoal', 'game_start', { route: currentRoute });
 }
 
 /** Победа в игровом маршруте (вызывать из handleWin экранов игр). */
 export function ymGameWin(): void {
-  const fn = ym();
-  if (!fn) return;
-  try {
-    fn(YM_COUNTER_ID, 'reachGoal', 'game_win', { route: currentRoute });
-  } catch {
-    // no-op
-  }
+  ymCall('reachGoal', 'game_win', { route: currentRoute });
+}
+
+/** Кастомная цель (reachGoal) с произвольным именем - например
+ *  open_coloring / finish_coloring экрана «Раскраски». Цели создаются
+ *  в интерфейсе Метрики; без счётчика (натив/локально) - тихий no-op. */
+export function ymReachGoal(goal: string, params?: Record<string, unknown>): void {
+  ymCall('reachGoal', goal, params ?? {});
 }
