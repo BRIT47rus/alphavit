@@ -536,6 +536,7 @@ details[open]::details-content {
 }
 .game-card--bukvosha { border-color: var(--accent-blue); }
 .game-card--cifry { border-color: var(--accent-purple); }
+.game-card--raskraski { border-color: var(--accent-green); }
 .game-card__badge {
   position: absolute;
   top: -12px;
