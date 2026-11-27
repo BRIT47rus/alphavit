@@ -145,6 +145,7 @@ export const ACTION_AUDIO: Record<string, number> = {
   'progreszmeikisbroshen': require('../../assets/audio/actions/progreszmeikisbroshen.mp3'),
   'pyatpodryad': require('../../assets/audio/actions/pyatpodryad.mp3'),
   'raduga': require('../../assets/audio/actions/raduga.mp3'),
+  'raskraski': require('../../assets/audio/actions/raskraski.mp3'), // название игры «Раскраски»
   'razdeldlyaroditeleynajminazvezdu3raza': require('../../assets/audio/actions/razdeldlyaroditeleynajminazvezdu3raza.mp3'),
   'rastu': require('../../assets/audio/actions/rastu.mp3'),
   'reklamanedostupnapoprobuypozzhe': require('../../assets/audio/actions/reklamanedostupnapoprobuypozzhe.mp3'),
@@ -289,6 +290,7 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'progreszmeikisbroshen': 1950, // 1.920
   'pyatpodryad': 1400, // 1.360
   'raduga': 800, // 0.800
+  'raskraski': 1050, // 1.040 (ffprobe 2026-11-27, «Раскраски»)
   'razdeldlyaroditeleynajminazvezdu3raza': 3850, // 3.840
   'rastu': 900, // 0.880
   'reklamanedostupnapoprobuypozzhe': 2650, // 2.640

@@ -76,6 +76,7 @@ export const WORD_AUDIO: Record<string, number> = {
   виноград: require('../../assets/audio/bukvi/words/vinograd.mp3'),
   волк: require('../../assets/audio/bukvi/words/volk.mp3'),
   вертолёт: require('../../assets/audio/bukvi/words/vertolet.mp3'),
+  воробей: require('../../assets/audio/bukvi/words/vorobey.mp3'),
   гриб: require('../../assets/audio/bukvi/words/grib.mp3'),
   горилла: require('../../assets/audio/bukvi/words/gorrila.mp3'),
   голубь: require('../../assets/audio/bukvi/words/golub.mp3'),
@@ -384,6 +385,7 @@ export const WORD_DURATIONS_MS: Record<string, number> = {
   виноград: 750, // vinograd.mp3 0.720
   волк: 1000, // volk.mp3 0.960
   вертолёт: 1150, // vertolet.mp3 1.120
+  воробей: 850, // vorobey.mp3 0.800 (ffprobe 2026-11-27, «Раскраски»)
   гриб: 650, // grib.mp3 0.640
   горилла: 750, // gorrila.mp3 0.720
   голубь: 1400, // golub.mp3 1.360
