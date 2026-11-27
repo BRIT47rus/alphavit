@@ -51,6 +51,7 @@ const ASSET_SOURCES = {
   '/css/theme.css': 'styles/theme.css',
   '/css/main.css': 'styles/main.css',
   '/js/main.js': 'scripts/main.js',
+  '/js/mascots.js': 'scripts/mascots.js',
   '/js/feedback.js': 'scripts/feedback.js',
   '/js/poems.js': 'scripts/poems.js',
   '/js/subscription.js': 'scripts/subscription.js',

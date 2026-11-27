@@ -153,7 +153,7 @@ ${cards}
         { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, description, url: site + BASE, inLanguage: 'ru' },
         breadcrumbLd(site, items),
       ],
-    }) + '\n' + bodyHtml(inner),
+    }) + '\n' + bodyHtml(inner, '  <script src="/js/mascots.js" defer></script>\n'),
   };
 };
 
