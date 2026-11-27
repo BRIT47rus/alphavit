@@ -1596,7 +1596,6 @@ html:not(.js) .riddle-reveal { display: none; }
 .mascot-bottom { top: 100%; right: 16px; margin-top: var(--mascot-hide); }
 .mascot-right { left: 100%; top: 30%; margin-left: var(--mascot-hide); }
 .mascot-left { right: 100%; top: 30%; margin-right: var(--mascot-hide); }
-.mascot-left img { transform: scaleX(-1); }
 .mascot-corner { right: calc(var(--mascot-w) * -0.6); bottom: calc(var(--mascot-w) * -0.4); }
 @media (hover: hover) and (pointer: fine) {
   .mascot-sticker { pointer-events: auto; }
