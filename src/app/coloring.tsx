@@ -188,12 +188,14 @@ export default function ColoringListScreen() {
       <MascotPeek
         source={require('../../assets/images/mascot-game/cat-peek-top-paint-e2.webp')}
         side="bottom"
+        ratio={127 / 180}
         place={{ bottom: 0, left: '20%' }}
         auto={{ delayMs: 9000, everyMs: 35000, showMs: 3000 }}
       />
       <MascotPeek
         source={require('../../assets/images/mascot-game/cat-peek-right-book-9.webp')}
         side="right"
+        ratio={152 / 180}
         place={{ right: 0, top: '45%' }}
         auto={{ delayMs: 20000, everyMs: 45000, showMs: 3000 }}
       />

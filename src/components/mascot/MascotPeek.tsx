@@ -24,6 +24,8 @@ export type MascotAuto = {
 type Props = {
   source: ImageSourcePropType;
   side: Side;
+  /** Высота / ширина картинки (известна заранее - react-native-web не умеет resolveAssetSource) */
+  ratio: number;
   place: ViewStyle;
   auto?: MascotAuto;
 };
@@ -37,13 +39,11 @@ const DURATION_MS = 420;
  * (auto) выползает на экран и прячется обратно. На телефоне 36 px, на планшете
  * и компьютере 55 px - как на сайте.
  */
-export default function MascotPeek({ source, side, place, auto }: Props) {
+export default function MascotPeek({ source, side, ratio, place, auto }: Props) {
   const { width, height } = useWindowDimensions();
   const reduceMotion = useReduceMotion();
 
   const w = Math.min(width, height) >= 600 ? 55 : 36;
-  const asset = Image.resolveAssetSource(source);
-  const ratio = asset && asset.width ? asset.height / asset.width : 1;
   const h = w * ratio;
 
   const progress = useRef(new Animated.Value(0)).current;

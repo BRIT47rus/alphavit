@@ -1802,18 +1802,21 @@ export default function HomeScreen() {
       <MascotPeek
         source={require('../../assets/images/mascot-game/cat-peek-left-hero-left.webp')}
         side="left"
+        ratio={180 / 157}
         place={{ left: 0, top: '42%' }}
         auto={{ delayMs: 7000, everyMs: 30000, showMs: 3000 }}
       />
       <MascotPeek
         source={require('../../assets/images/mascot-game/cat-peek-right-hero-s1.webp')}
         side="right"
+        ratio={156 / 180}
         place={{ right: 0, top: '28%' }}
         auto={{ delayMs: 15000, everyMs: 40000, showMs: 3000 }}
       />
       <MascotPeek
         source={require('../../assets/images/mascot-game/cat-peek-top-round-16.webp')}
         side="top"
+        ratio={151 / 180}
         place={{ top: 0, left: '35%' }}
         auto={{ delayMs: 25000, everyMs: 50000, showMs: 3000 }}
       />

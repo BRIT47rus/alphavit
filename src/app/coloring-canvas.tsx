@@ -678,6 +678,7 @@ export default function ColoringCanvasScreen() {
       <MascotPeek
         source={require('../../assets/images/mascot-game/cat-peek-top-brushes-e3.webp')}
         side="left"
+        ratio={130 / 180}
         place={{ left: 0, top: '45%' }}
         auto={{ delayMs: 12000, everyMs: 40000, showMs: 3000 }}
       />
