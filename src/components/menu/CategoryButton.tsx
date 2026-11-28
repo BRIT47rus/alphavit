@@ -28,6 +28,7 @@ export function CategoryButton({
   width: fixedWidth,
   height: fixedHeight,
   labelSize: fixedLabelSize,
+  isLocked = false,
 }: {
   category: MenuEntry;
   onPress: () => void;
@@ -52,6 +53,8 @@ export function CategoryButton({
   /** Размер подписи (по ширине карточки, без переноса). По умолчанию - прежний
    *  расчёт от роли экрана. */
   labelSize?: number;
+  /** Карточка-игра закрыта премиумом: тёплое затенение и значок видео (как в GameButton). */
+  isLocked?: boolean;
 }) {
   const scale = useSharedValue(1);
   const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
@@ -88,7 +91,6 @@ export function CategoryButton({
   const countSize = isWeb
     ? Math.round(16 * webScale)
     : Math.round((isSmall ? 13 : 15) * rsScale);
-  const badgeTextSize = isWeb ? Math.round(16 * webScale) : Math.round(11 * rsScale);
 
   return (
     <Animated.View
@@ -111,9 +113,11 @@ export function CategoryButton({
           accessibilityRole="button"
           accessibilityLabel={category.label}
           accessibilityHint={
-            category.gameIds.length > 0
-              ? `Список игр категории «${category.label}»`
-              : 'Посмотри свои достижения и рекорды'
+            isLocked
+              ? 'Откроется за видео или за звёзды'
+              : category.gameIds.length > 0
+                ? `Список игр категории «${category.label}»`
+                : 'Открыть игру'
           }
         >
           {category.logo ? (
@@ -207,9 +211,25 @@ export function CategoryButton({
               </View>
             </>
           )}
-          {category.showGiftBadge && (
-            <View style={[styles.giftBadge, { zIndex: 2 }]}>
-              <Text style={{ fontSize: badgeTextSize }}>🎁</Text>
+          {isLocked && (
+            <View
+              accessible={false}
+              aria-hidden
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  borderRadius: SIZES.radiusXl,
+                  overflow: 'hidden',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  pointerEvents: 'none',
+                },
+              ]}
+            >
+              <View style={[StyleSheet.absoluteFill, { backgroundColor: APP_THEME.lockedCardWarm }]} />
+              <View style={styles.lockBadge}>
+                <Text style={{ fontSize: Math.round(emojiSize * 0.5) }}>🎬</Text>
+              </View>
             </View>
           )}
         </TouchableOpacity>
@@ -239,16 +259,13 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     marginTop: 'auto',
   },
-  giftBadge: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: APP_THEME.accentRed,
-    justifyContent: 'center',
+  lockBadge: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: APP_THEME.surface,
     alignItems: 'center',
+    justifyContent: 'center',
     ...SIZES.shadowSm,
   },
 });

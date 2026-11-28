@@ -76,7 +76,18 @@ const RECORD_CARDS: {
   { field: 'drawLetters', emoji: '✏️', label: 'Букв оживлено', player: 'Нарисуй букву' },
 ];
 
-export default function TrophiesScreen() {
+/**
+ * Трофеи. Маршрут /trophies - обычный экран; на телефоне главное меню открывает
+ * тот же экран модалкой (embedded + onClose): «Назад» тогда закрывает модалку,
+ * а не уходит по стеку роутера.
+ */
+export default function TrophiesScreen({
+  embedded = false,
+  onClose,
+}: {
+  embedded?: boolean;
+  onClose?: () => void;
+} = {}) {
   const r = useResponsive();
   const router = useRouter();
   const reduceMotion = useReduceMotion();
@@ -291,7 +302,7 @@ export default function TrophiesScreen() {
             },
           ]}
         >
-          <BackButton />
+          <BackButton noBack={embedded} onPress={embedded ? onClose : undefined} />
 
           <Text style={[styles.topTitle, { fontSize: topTitleSize }]}>🏆 Трофеи</Text>
 

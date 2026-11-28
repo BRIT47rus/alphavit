@@ -22,7 +22,7 @@ describe('trophies: шапка на общих компонентах + счёт
   it('шапка собирается из общих BackButton и MusicButton', () => {
     expect(src).toMatch(/import BackButton from '\.\.\/components\/BackButton'/);
     expect(src).toMatch(/import MusicButton from '\.\.\/components\/MusicButton'/);
-    expect(src).toMatch(/<BackButton \/>/);
+    expect(src).toMatch(/<BackButton noBack=\{embedded\} onPress=\{embedded \? onClose : undefined\} \/>/);
     expect(src).toMatch(/<MusicButton \/>/);
   });
 

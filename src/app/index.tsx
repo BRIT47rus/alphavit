@@ -20,10 +20,14 @@ import {
   BEST_SCORE_KEY,
   CATEGORY_VOICE_KEY,
   GAME_VOICE_KEY,
+  TRAINER_GAME,
   type GameEntry,
   type CategoryDef,
   type MenuEntry,
 } from '../data/menuGames';
+// Трофеи на телефоне открываются модалкой - тот же экран, что и маршрут /trophies
+import TrophiesScreen from './trophies';
+import HeaderDropdown, { type DropdownAnchor } from '../components/HeaderDropdown';
 import { declOfDays, formatShortTimer } from '../utils/menuTime';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
@@ -209,6 +213,14 @@ export default function HomeScreen() {
     gameTitle: string;
     route: string;
   }>({ visible: false, gameId: '', gameTitle: '', route: '' });
+
+  const [trophiesOpen, setTrophiesOpen] = useState(false);
+  /** Выпадающий список кнопки ⚙️ (широкий экран): координаты якоря, null - закрыт. */
+  const [gearMenu, setGearMenu] = useState<DropdownAnchor | null>(null);
+  const gearRef = useRef<View>(null);
+  const openGearMenu = () => {
+    gearRef.current?.measureInWindow((x, y, w, h) => setGearMenu({ x, y, w, h }));
+  };
 
   const [streakModal, setStreakModal] = useState<{
     visible: boolean;
@@ -823,10 +835,24 @@ export default function HomeScreen() {
     }
   };
 
-  // «Трофеи» - без перехода на второй уровень
+  // «Трофеи» - без перехода на второй уровень; на телефоне - модалка, иначе экран
   const handleTrophiesPress = () => {
     speakMenuVoice(CATEGORY_VOICE_KEY['Трофеи'] ?? 'trofei');
+    if (phoneRole) {
+      setTrophiesOpen(true);
+      return;
+    }
     router.push('/trophies');
+  };
+
+  /** Карточка уровня «категории»: игра без подуровня идёт через handleGamePress (гейт премиума). */
+  const handleEntryPress = (entry: MenuEntry) => {
+    if (entry.gameId) {
+      const game = GAMES.find((g) => g.id === entry.gameId);
+      if (game) handleGamePress(game);
+      return;
+    }
+    handleCategoryPress(entry);
   };
 
   // ─── Переход в игру: голос названия + fade-out списка (задача 4) ──
@@ -986,6 +1012,8 @@ export default function HomeScreen() {
   const streakRewardTotal = streakModal.doubled ? streakModal.reward * 2 : streakModal.reward;
 
   // ─── Записи стартового уровня меню ────────────────────
+  // Трофеи вынесены над шапку (отдельная кнопка, см. разметку ниже); на их месте -
+  // «Тренажер»: карточка-игра без подуровня, открывается сразу (gameId)
   const menuEntries: MenuEntry[] = useMemo(
     () => [
       ...GAME_CATEGORIES.map((pathCategory) => ({
@@ -994,15 +1022,15 @@ export default function HomeScreen() {
         logo: CATEGORY_LOGOS[pathCategory.label],
       })),
       {
-        emoji: '🏆',
-        label: 'Трофеи',
+        emoji: TRAINER_GAME.emoji,
+        label: TRAINER_GAME.title,
         gameIds: [],
         borderColor: CATEGORY_FALLBACK_BORDER,
-        logo: CATEGORY_LOGOS['Трофеи'],
-        showGiftBadge: dailyGiftAvailable,
+        logo: TRAINER_GAME.logo,
+        gameId: TRAINER_GAME.id,
       },
     ],
-    [dailyGiftAvailable],
+    [],
   );
 
   // ─── Раскладка категорий на телефоне («категории горизонтально») ─────
@@ -1393,7 +1421,9 @@ export default function HomeScreen() {
               )}
 
               {/* Кнопка настроек - родительская («взрослая»): 40 px, приглушённая;
-                  пружинка нажатия - PressButton (общая с 🎬) */}
+                  пружинка нажатия - PressButton (общая с 🎬). Широкий экран - выпадающий
+                  список (трофеи, родители); телефон в портрете - шторка HeaderSheet */}
+              <View ref={gearRef} collapsable={false}>
               <PressButton
                 style={[
                   styles.parentsButton,
@@ -1404,10 +1434,11 @@ export default function HomeScreen() {
                     opacity: 0.7,
                   },
                 ]}
-                onPress={() => (headerCompact ? setHeaderSheetOpen(true) : router.push('/parents'))}
+                onPress={() => (headerCompact ? setHeaderSheetOpen(true) : openGearMenu())}
                 reduceMotion={reduceMotion}
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                accessibilityLabel="Настройки для родителей"
+                accessibilityLabel="Меню: трофеи и настройки для родителей"
+                accessibilityState={{ expanded: gearMenu !== null }}
               >
                 {UI_ICONS_AVAILABLE.settings ? (
                   <Image
@@ -1427,6 +1458,7 @@ export default function HomeScreen() {
                   <Text style={{ fontSize: Math.round(parentControlSize * 0.5) }}>⚙️</Text>
                 )}
               </PressButton>
+              </View>
 
               {/* Музыка всего приложения - та же кнопка с тем же дефолтным размером,
                   что в шапках игр (волна «Меню» B: раньше в меню был свой размер
@@ -1501,10 +1533,11 @@ export default function HomeScreen() {
                         <CategoryButton
                           key={entry.label}
                           category={entry}
-                          onPress={
-                            entry.label === 'Трофеи'
-                              ? handleTrophiesPress
-                              : () => handleCategoryPress(entry)
+                          onPress={() => handleEntryPress(entry)}
+                          isLocked={
+                            entry.gameId
+                              ? !unlockedLoading && !subscriptionActive && unlocked[entry.gameId] === false
+                              : false
                           }
                           // Телефонная роль: карточки фиксированного размера из
                           // categorySizing (горизонтальная раскладка «как игры»);
@@ -1693,6 +1726,14 @@ export default function HomeScreen() {
               onPress={() => Linking.openURL(BUKVOSHA_SITE_URL)}
             />
             <SheetRow
+              icon={<Text style={{ fontSize: 28 }}>🏆</Text>}
+              label="Трофеи"
+              onPress={() => {
+                setHeaderSheetOpen(false);
+                schedule(handleTrophiesPress, 350); // после закрытия шторки
+              }}
+            />
+            <SheetRow
               icon={
                 UI_ICONS_AVAILABLE.settings ? (
                   <Image
@@ -1713,12 +1754,56 @@ export default function HomeScreen() {
             />
           </HeaderSheet>
         )}
+        {/* Широкий экран: выпадающий список кнопки ⚙️ - те же строки, что в шторке */}
+        <HeaderDropdown
+          visible={gearMenu !== null}
+          anchor={gearMenu}
+          onClose={() => setGearMenu(null)}
+        >
+          <SheetRow
+            icon={<Text style={{ fontSize: 28 }}>🏆</Text>}
+            label={dailyGiftAvailable ? 'Трофеи 🎁' : 'Трофеи'}
+            onPress={() => {
+              setGearMenu(null);
+              schedule(handleTrophiesPress, 350); // после закрытия списка
+            }}
+          />
+          <SheetRow
+            icon={
+              UI_ICONS_AVAILABLE.settings ? (
+                <Image
+                  source={pickPrimary(UI_ICONS.settings)}
+                  style={{ width: 44, height: 44, borderRadius: 22 }}
+                  contentFit="cover"
+                  accessibilityIgnoresInvertColors
+                />
+              ) : (
+                <Text style={{ fontSize: 28 }}>⚙️</Text>
+              )
+            }
+            label="Для родителей"
+            onPress={() => {
+              setGearMenu(null);
+              router.push('/parents');
+            }}
+          />
+        </HeaderDropdown>
         {desktopRsy && (
           <View style={[styles.rsyArea, { height: rsyAreaH }]}>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
           </View>
         )}
         {r.isWeb && !r.isMobilePhone && !desktopRsy && <AdBanner height={bannerHeight} />}
+
+        {/* Трофеи на телефоне - модалкой (как шестерёнка в портрете - HeaderSheet) */}
+        <Modal
+          visible={trophiesOpen}
+          animationType="fade"
+          onRequestClose={() => setTrophiesOpen(false)}
+          statusBarTranslucent
+        >
+          <TrophiesScreen embedded onClose={() => setTrophiesOpen(false)} />
+        </Modal>
 
         <PremiumLockModal
           visible={lockModal.visible}
@@ -1826,6 +1911,7 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   rsyArea: { alignItems: 'center', justifyContent: 'center' },
+
   safeArea: { ...SCREEN_STYLES.safeArea },
 
   scrollContent: {
