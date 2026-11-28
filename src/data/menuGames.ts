@@ -17,6 +17,17 @@ export type GameEntry = {
   route: string;
 };
 
+// Тренажер (2026-11-28): не входит ни в одну категорию - карточка на уровне
+// категорий (на месте бывших «Трофеев»), открывается через handleGamePress.
+export const TRAINER_GAME: GameEntry = {
+  id: 'trainer',
+  title: 'Тренажер',
+  emoji: '🎯',
+  logo: require('../../assets/images/logos/trainer.webp'),
+  color: APP_THEME.accentGold,
+  route: '/trainer',
+};
+
 export const GAMES: GameEntry[] = [
   {
     id: 'study',
@@ -155,6 +166,7 @@ export const GAMES: GameEntry[] = [
     color: APP_THEME.accentRose,
     route: '/coloring',
   },
+  TRAINER_GAME,
 ];
 
 // ─── Категории игр ──────────────────────────────────────
@@ -164,7 +176,7 @@ export type CategoryDef = {
   gameIds: string[];
 };
 
-/** Запись уровня «категории» - реальная категория или статическая «Трофеи». */
+/** Запись уровня «категории»: реальная категория или карточка-игра (gameId, открывается сразу). */
 export type MenuEntry = {
   emoji: string;
   label: string;
@@ -172,8 +184,8 @@ export type MenuEntry = {
   borderColor: string;
   /** Логотип на всю карточку (как GameEntry.logo у игр); нет файла - эмодзи-фолбэк. */
   logo?: number;
-  /** Ежедневный подарок доступен - показать 🎁 (только «Трофеи»). */
-  showGiftBadge?: boolean;
+  /** Карточка-игра без подуровня: id из GAMES (сейчас - «Тренажер»). */
+  gameId?: string;
 };
 
 export const GAME_CATEGORIES: CategoryDef[] = [
@@ -274,4 +286,5 @@ export const GAME_HINTS: Record<string, string> = {
   'draw-letter': 'Обведи букву и увидишь сюрприз',
   'letter-piano': 'Читай слоги на пианино',
   coloring: 'Выбирай картинку и раскрашивай',
+  trainer: 'Учи буквы по одной: раунд из пяти заданий',
 };

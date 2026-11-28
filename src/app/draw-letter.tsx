@@ -20,7 +20,7 @@ import {
   View,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
 import { useSafeHaptic } from '../hooks/useSafeHaptic';
@@ -38,7 +38,8 @@ import {
 import { playVoiceSequence, cancelVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { addStars, incrementBestScore } from '../utils/storage';
 import { LETTER_VARIANTS, type LetterVariant } from '../data/alphabet';
-import { pickDrawLetter, type DrawLetter } from '../data/drawLetterData';
+import { DRAW_LETTERS, pickDrawLetter, type DrawLetter } from '../data/drawLetterData';
+import { trainerFinishStep, trainerLetterFromRoute } from '../utils/trainer';
 import ScreenBackground from '../components/ScreenBackground';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import BackButton from '../components/BackButton';
@@ -70,8 +71,9 @@ const DISCO_COLORS = [
 ];
 
 /** Новый раунд: буква из подборки + случайный вариант с картинкой и коротким словом. */
-function makeRound(prevLetter?: string): Round {
-  const drawLetter = pickDrawLetter(prevLetter);
+function makeRound(prevLetter?: string, forcedLetter?: string): Round {
+  const forced = forcedLetter ? DRAW_LETTERS.find((d) => d.letter === forcedLetter) : undefined;
+  const drawLetter = forced ?? pickDrawLetter(prevLetter);
   const all = LETTER_VARIANTS[drawLetter.letter] ?? [];
   // Картинка - не строка (нативе число, на вебе объект require); эмодзи - строка
   const pool = all.filter((v) => typeof v.emoji !== 'string' && v.word.length <= MAX_WORD_LENGTH);
@@ -84,8 +86,17 @@ export default function DrawLetterScreen() {
   const reduceMotion = useReduceMotion();
   const haptic = useSafeHaptic();
   const { schedule, clearAll } = useTimers();
-
-  const [round, setRound] = useState<Round>(() => makeRound());
+  // Режим тренажёра (utils/trainer.ts): буква задана, после «Далее» - возврат
+  const router = useRouter();
+  const trainerParams = useLocalSearchParams<{ trainer?: string; letter?: string }>();
+  const trainerLetter = trainerLetterFromRoute(trainerParams);
+  const [freeRound, setRound] = useState<Round>(() => makeRound());
+  // Раунд тренажёра - по букве из параметров (пересчитывается, если она сменилась)
+  const trainerRound = useMemo<Round | null>(
+    () => (trainerLetter ? makeRound(undefined, trainerLetter) : null),
+    [trainerLetter],
+  );
+  const round = trainerRound ?? freeRound;
   const [roundKey, setRoundKey] = useState(0);
   const [percent, setPercent] = useState(0);
   const [completed, setCompleted] = useState(false);
@@ -205,6 +216,11 @@ export default function DrawLetterScreen() {
     voiceRef.current?.cancel();
     voiceRef.current = null;
     cancelVoiceSequence();
+    if (trainerLetter) {
+      trainerFinishStep();
+      router.back();
+      return;
+    }
     setRound((prev) => makeRound(prev.drawLetter.letter));
     setRoundKey((k) => k + 1);
     setPercent(0);
@@ -213,7 +229,7 @@ export default function DrawLetterScreen() {
     setShowNext(false);
     setBurst(null);
     setDiscoOn(false);
-  }, []);
+  }, [trainerLetter, router]);
 
   // ─── Адаптивная раскладка ───────────────────────────────
   const paddingH = r.padding;

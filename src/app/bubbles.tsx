@@ -8,6 +8,8 @@ import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { trainerFinishStep, trainerLetterFromRoute, trainerReportError } from '../utils/trainer';
+import { whenRouteReady } from '../utils/routeGate';
 import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
 import { preloadForRoute } from '../utils/mediaPreloader';
@@ -153,6 +155,14 @@ export default function BubblesScreen() {
   const router = useRouter();
   const reduceMotion = useReduceMotion();
   const { schedule, clearAll } = useTimers();
+  // Режим тренажёра (utils/trainer.ts): цель зафиксирована, ошибки в раунд,
+  // после праздника раунда - возврат на экран тренажёра
+  const trainerParams = useLocalSearchParams<{ trainer?: string; letter?: string }>();
+  // Буква фиксируется при монтировании: автостарт раунда идёт на первом рендере
+  const trainerLetter = trainerLetterFromRoute(trainerParams);
+  /** Отмена голоса задания, ожидающего снятия оверлея загрузки (см. beginRound). */
+  const readyVoiceCancelRef = useRef<() => void>(() => {});
+  useEffect(() => () => readyVoiceCancelRef.current(), []);
 
   // ─── РАЗМЕРЫ ──────────────────────────────────────────
   const paddingH = r.padding;
@@ -189,7 +199,7 @@ export default function BubblesScreen() {
 
   // ─── СОСТОЯНИЕ ────────────────────────────────────────
   const [toddler, setToddler] = useState(false);
-  const [target, setTarget] = useState<string>(() => randomTargetLetter());
+  const [target, setTarget] = useState<string>(() => trainerLetter ?? randomTargetLetter());
   const [score, setScore] = useState(0);
   const [level, setLevel] = useState(1);
   const [combo, setCombo] = useState(0);
@@ -772,6 +782,11 @@ export default function BubblesScreen() {
       schedule(() => {
         victoryRef.current = false;
         transitioningRef.current = false;
+        if (trainerLetter) {
+          trainerFinishStep();
+          router.back();
+          return;
+        }
         setIsTransitioning(true);
         targetHitsRef.current = 0;
         setTargetHits(0);
@@ -780,7 +795,7 @@ export default function BubblesScreen() {
         schedule(() => setIsTransitioning(false), 700);
       }, 320);
     },
-    [schedule, addShards, addPopEffect, addFlyEmoji, pickWord, pickNewTarget, spawnBubbles],
+    [schedule, addShards, addPopEffect, addFlyEmoji, pickWord, pickNewTarget, spawnBubbles, trainerLetter, router],
   );
 
   /**
@@ -1060,6 +1075,7 @@ export default function BubblesScreen() {
 
         registerTargetHit();
       } else {
+        if (trainerLetter) trainerReportError();
         playSfx('wrong');
         setCombo(0);
         addPopEffect(bubble.x + bubble.size / 2, bubble.y + bubble.size / 2, APP_THEME.danger, '💥');
@@ -1074,6 +1090,7 @@ export default function BubblesScreen() {
       addFlyEmoji,
       addRing,
       animateWeather,
+      trainerLetter,
       registerTargetHit,
       handleSpecialTargetHit,
       startVictory,
@@ -1116,13 +1133,14 @@ export default function BubblesScreen() {
       resetWeather();
       // Новый раунд - новые шарики полного размера: осеннее сжатие придёт заново
       autumnAppliedRef.current = false;
-      const t = randomTargetLetter();
+      const t = trainerLetter ?? randomTargetLetter();
       targetRef.current = t;
       setTarget(t);
-      speakTask(t, 700);
+      readyVoiceCancelRef.current();
+      readyVoiceCancelRef.current = whenRouteReady('bubbles', () => speakTask(t, 700));
       schedule(() => spawnBubbles(t), 200);
     },
-    [clearAll, resetWeather, speakTask, schedule, spawnBubbles],
+    [clearAll, resetWeather, speakTask, schedule, spawnBubbles, trainerLetter],
   );
 
   const toggleToddler = useCallback(() => {
@@ -1133,11 +1151,14 @@ export default function BubblesScreen() {
     beginRound(false);
   }, [toddler, beginRound]);
 
-  // Автостарт: игра начинается сразу при входе на экран
+  // Автостарт: игра начинается сразу при входе на экран. Если буква тренажёра
+  // пришла позже первого рендера - раунд начинается заново с ней.
+  const startedLetterRef = useRef<string | null | undefined>(undefined);
   useEffect(() => {
+    if (startedLetterRef.current === trainerLetter) return;
+    startedLetterRef.current = trainerLetter;
     beginRound(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [trainerLetter, beginRound]);
 
   // ─── ЖИЗНЕННЫЙ ЦИКЛ ЭКРАНА ────────────────────────────
   useFocusEffect(

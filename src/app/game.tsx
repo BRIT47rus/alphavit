@@ -12,7 +12,9 @@ import AmbientEmoji from '../components/game/AmbientEmoji';
 import DiscoBackdrop from '../components/common/DiscoBackdrop';
 import { pickEmojisForLetter } from '../utils/gameCelebration';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { trainerFinishStep, trainerLetterFromRoute, trainerReportError } from '../utils/trainer';
+import { whenRouteReady } from '../utils/routeGate';
 import {
   AccessibilityInfo,
   SafeAreaView,
@@ -117,6 +119,12 @@ export default function GameScreen() {
   const r = useResponsive();
   const reduceMotion = useReduceMotion();
   const { schedule } = useTimers();
+  const router = useRouter();
+  // Режим тренажёра (utils/trainer.ts): одна целевая буква, ошибки в раунд,
+  // после верного ответа - возврат на экран тренажёра
+  const trainerParams = useLocalSearchParams<{ trainer?: string; letter?: string }>();
+  // Буква фиксируется при монтировании: иначе раунд, начатый до прихода параметров, брал бы случайную
+  const trainerLetter = trainerLetterFromRoute(trainerParams);
 
   const [activeAlphabet, setActiveAlphabet] = useState<string[]>(FULL_ALPHABET);
   const [round, setRound] = useState<Round>(() => ({
@@ -304,7 +312,8 @@ export default function GameScreen() {
         const s = await getSettings();
         const range: LetterRange = s.letterRange;
         const filtered = FULL_ALPHABET.filter((l) => isLetterInRange(l, range));
-        const alphabet = filtered.length >= 4 ? filtered : FULL_ALPHABET;
+        const rangeAlphabet = filtered.length >= 4 ? filtered : FULL_ALPHABET;
+        const alphabet = trainerLetter ? [trainerLetter] : rangeAlphabet;
 
         setActiveAlphabet(alphabet);
         activeAlphabetRef.current = alphabet;
@@ -356,7 +365,7 @@ export default function GameScreen() {
         stopActionSound();
         Speech.stop();
       };
-    }, [startRound]),
+    }, [startRound, trainerLetter]),
   );
 
   /** P2-4: анонс результата для VoiceOver/TalkBack. RNW 0.86: announceForAccessibility
@@ -400,8 +409,15 @@ export default function GameScreen() {
   useEffect(() => {
     if (!settingsLoaded) return;
     if (round.options.length === 0) return;
-    const t = setTimeout(() => speakTask(round.target), 300);
-    return () => clearTimeout(t);
+    // Задание звучит, когда поле с буквами уже видно (оверлей загрузки снят)
+    let cancelReady = () => {};
+    const t = setTimeout(() => {
+      cancelReady = whenRouteReady('game', () => speakTask(round.target));
+    }, 300);
+    return () => {
+      clearTimeout(t);
+      cancelReady();
+    };
   }, [round, speakTask, settingsLoaded]);
 
   const showCelebration = (emoji: string, text: string) => {
@@ -531,6 +547,11 @@ export default function GameScreen() {
       );
       const roundTimer = setTimeout(() => {
         roundTimerRef.current = null;
+        if (trainerLetter) {
+          trainerFinishStep();
+          router.back();
+          return;
+        }
         answerLockRef.current = false;
         setLocked(false); // P2-3: синхронно с ref-замком
         setPressedRight(null);
@@ -633,6 +654,7 @@ export default function GameScreen() {
       // (запаздывание на 1,5–2,5 с).
       voiceSeqRef.current += 1;
       voiceBusyUntilRef.current = 0;
+      if (trainerLetter) trainerReportError();
       playSfx('wrong');
       showReaction(letter, 'sad');
       // вибрация приходит из playSfx('wrong') - P2-7: явный

@@ -19,6 +19,7 @@ import { activateFromPaymentReturn } from '../utils/paymentReturn';
 import { showKidAlert } from '../utils/kidAlert';
 import { preloadBestScores } from '../utils/storage';
 import GameLoadingOverlay, { type GameLoadingProgress } from '../components/GameLoadingOverlay';
+import { releaseRouteGate } from '../utils/routeGate';
 import {
   hasRouteWarmSet,
   isRoutePreloaded,
@@ -255,10 +256,14 @@ export default function RootLayout() {
       if (alive) setGateProgress({ done, total });
     }).then(
       () => {
-        if (alive) setGateRoute((prev) => (prev === route ? null : prev));
+        if (!alive) return;
+        setGateRoute((prev) => (prev === route ? null : prev));
+        releaseRouteGate(route);
       },
       () => {
-        if (alive) setGateRoute((prev) => (prev === route ? null : prev));
+        if (!alive) return;
+        setGateRoute((prev) => (prev === route ? null : prev));
+        releaseRouteGate(route);
       },
     );
     return () => {
