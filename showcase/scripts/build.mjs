@@ -92,6 +92,7 @@ const PAGES = [
   { file: 'poleznoe/chek-list-k-shkole.html', dist: 'poleznoe/chek-list-k-shkole/index.html', url: '/poleznoe/chek-list-k-shkole/' },
   { file: 'poleznoe/rebenok-ne-hochet-uchit-bukvy.html', dist: 'poleznoe/rebenok-ne-hochet-uchit-bukvy/index.html', url: '/poleznoe/rebenok-ne-hochet-uchit-bukvy/' },
   { file: 'poleznoe/kak-nauchit-rebenka-chitat-po-anglijski.html', dist: 'poleznoe/kak-nauchit-rebenka-chitat-po-anglijski/index.html', url: '/poleznoe/kak-nauchit-rebenka-chitat-po-anglijski/' },
+  { file: 'poleznoe/trenazher-bukv.html', dist: 'poleznoe/trenazher-bukv/index.html', url: '/poleznoe/trenazher-bukv/' },
   /* Статьи «только для поиска»: в sitemap есть, ссылок с разделов/шапки/подвала нет.
      Не добавлять их в /poleznoe/ - иначе статья перестанет быть скрытой. */
   { file: 'poleznoe/slovesnye-igry-v-dorogu.html', dist: 'poleznoe/slovesnye-igry-v-dorogu/index.html', url: '/poleznoe/slovesnye-igry-v-dorogu/' },

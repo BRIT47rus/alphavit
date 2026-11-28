@@ -44,7 +44,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preload" as="image" href="/img/logo-360.webp" fetchpriority="high">
   <link rel="stylesheet" href="/css/theme.css?v=e1360976">
-  <link rel="stylesheet" href="/css/main.css?v=772b9246">
+  <link rel="stylesheet" href="/css/main.css?v=66b1f49d">
 
   <!-- JSON-LD: WebSite + Organization -->
   <script type="application/ld+json">
@@ -147,8 +147,6 @@
     </a>
     <nav class="site-nav" aria-label="Основная навигация">
       <a href="/#games">Наши игры</a>
-      <a href="/bukvosha/">Буквоша</a>
-      <a href="/cifry/">Цифры</a>
       <a href="/subscription/">Подписка</a>
       <a href="/#faq">Частые вопросы</a>
       <a href="/poleznoe/">Полезное</a>
@@ -167,8 +165,6 @@
   </div>
   <nav aria-label="Мобильная навигация">
     <a href="/#games">Наши игры</a>
-    <a href="/bukvosha/">Буквоша</a>
-    <a href="/cifry/">Цифры</a>
     <a href="/subscription/">Подписка</a>
     <a href="/#faq">Частые вопросы</a>
     <a href="/poleznoe/">Полезное</a>
@@ -246,11 +242,52 @@
             </section>
           </article>
 
+          <article class="game-card game-card--raskraski">
+            <span class="badge badge--play game-card__badge">Играть</span>
+            <a class="game-card__link" href="/raskraski/" aria-labelledby="card-title-raskraski card-label-raskraski"><span class="visually-hidden" id="card-label-raskraski">- подробнее и раскрасить</span></a>
+
+            <div class="game-card__head">
+              <img class="game-card__logo" src="/img/logos/raskraski-hero.webp" width="96" height="96"
+                alt="Супергерой-кот в маске: логотип раскрасок «Буквоши»">
+              <div>
+                <h3 class="game-card__title" id="card-title-raskraski">Раскраски по буквам</h3>
+                <p class="game-card__text">
+                  30 раскрасок от А до Я: закрась картинку пальцем или мышкой, скачай лист А4
+                  или распечатай. Тот же рисунок открывается в игре «Буквоша», где буква и слово звучат вслух.
+                </p>
+                <span class="game-card__cta">Раскрасить →</span>
+              </div>
+            </div>
+
+            <section class="slider" aria-label="Скриншоты раскрасок">
+              <div class="slider__track">
+                <img src="/img/screens/raskraski/01-catalog.webp" alt="Раскраски по буквам на сайте: каталог из 30 букв" width="1200" height="750" loading="lazy">
+                <img src="/img/screens/raskraski/02-letter.webp" alt="Онлайн-раскраска буквы А: цвета, ластик и кнопка «Распечатать А4»" width="1200" height="750" loading="lazy">
+                <img src="/img/screens/bukvosha/05-coloring.webp" alt="Раскраска в игре «Буквоша»: буква А и арбуз, часть закрашена" width="1200" height="750" loading="lazy">
+                <img src="/img/screens/bukvosha/06-coloring-album.webp" alt="Альбом раскрасок в игре «Буквоша»: буквы от А до Я" width="1200" height="750" loading="lazy">
+              </div>
+              <button class="slider__btn slider__btn--prev" type="button" aria-label="Предыдущий скриншот">‹</button>
+              <button class="slider__btn slider__btn--next" type="button" aria-label="Следующий скриншот">›</button>
+              <div class="slider__dots" aria-hidden="true"><span class="is-active"></span><span></span><span></span><span></span></div>
+            </section>
+          </article>
+
+        </div>
+
+        <details class="disclosure games-more">
+          <summary>
+            <span class="disclosure__line"></span>
+            <span class="disclosure__title">Ещё игры</span>
+            <span class="disclosure__chevron" aria-hidden="true">▾</span>
+            <span class="disclosure__line"></span>
+          </summary>
+          <div class="disclosure__body">
+        <div class="game-grid">
           <article class="game-card game-card--cifry">
             <span class="badge badge--soon game-card__badge">Скоро</span>
             <a class="game-card__link" href="/cifry/" data-modal-open aria-haspopup="dialog" aria-labelledby="card-title-cifry card-label-cifry"><span class="visually-hidden" id="card-label-cifry">- узнать о запуске</span></a>
             <div class="game-card__head">
-              <img class="game-card__logo" src="/img/logos/cifry-cloud.webp" width="96" height="96" alt="">
+              <img class="game-card__logo" src="/img/logos/cifry-mascot.webp" width="96" height="96" alt="">
               <div>
                 <h3 class="game-card__title" id="card-title-cifry">Цифры</h3>
                 <p class="game-card__text">
@@ -260,9 +297,29 @@
                 <span class="game-card__cta">Узнать о запуске →</span>
               </div>
             </div>
-            <img class="game-card__poster" src="/img/cifry/magik.webp" width="512" height="512" loading="lazy" alt="Игра «Цифры»">
+            <img class="game-card__poster" src="/img/cifry/cifry.webp" width="512" height="512" loading="lazy" alt="Игра «Цифры»">
+          </article>
+
+          <article class="game-card game-card--laberint">
+            <span class="badge badge--soon game-card__badge">Скоро</span>
+            <a class="game-card__link" href="/laberint/" aria-labelledby="card-title-laberint card-label-laberint"><span class="visually-hidden" id="card-label-laberint">- подробнее о игре</span></a>
+            <div class="game-card__head">
+              <img class="game-card__logo" src="/img/logos/laberint-logo.webp" width="96" height="96" alt="">
+              <div>
+                <h3 class="game-card__title" id="card-title-laberint">Лабиринт</h3>
+                <p class="game-card__text">
+                  Котёнок-Буквоша ищет дорожку к выходу и собирает по пути буквы и слоги.
+                  Игра развивает логику, пространственное мышление и умение планировать шаг вперёд.
+                  Готовится к выходу.
+                </p>
+                <span class="game-card__cta">Подробнее о игре →</span>
+              </div>
+            </div>
+            <img class="game-card__poster" src="/img/laberint/laberint.webp" width="512" height="341" loading="lazy" alt="Игра «Лабиринт»">
           </article>
         </div>
+          </div>
+        </details>
         <p class="cta-secondary"><a class="btn btn--outline" href="/igry/">Все 15 мини-игр «Буквоши» с описанием</a></p>
       </section>
 
@@ -284,7 +341,8 @@
 
       <p class="ad-disclaimer">Сайт может содержать рекламу. Подписка «Буквоша+» убирает рекламу (когда она появится) и открывает все игры.</p>
 
-      <section class="section-card accent-edge--blue" aria-labelledby="why-parents">
+      <div class="mascot-wrap">
+      <section class="section-card has-mascot accent-edge--blue" aria-labelledby="why-parents">
         <details class="disclosure">
           <summary>
             <span class="disclosure__line"></span>
@@ -331,9 +389,12 @@
           </div>
         </details>
       </section>
+        <span class="mascot-sticker mascot-top"><img src="/img/mascot/cat-peek-top-face-1.webp" width="180" height="171" loading="lazy" decoding="async" alt="" aria-hidden="true"></span>
+      </div>
 
       <!-- ─── Что внутри (аккордеон) ─── -->
-      <section class="section-card accent-edge--purple" aria-labelledby="inside">
+      <div class="mascot-wrap">
+      <section class="section-card has-mascot accent-edge--purple" aria-labelledby="inside">
         <details class="disclosure">
           <summary>
             <span class="disclosure__line"></span>
@@ -379,9 +440,12 @@
           </div>
         </details>
       </section>
+        <span class="mascot-sticker mascot-left"><img src="/img/mascot/cat-peek-left-hero-left.webp" width="157" height="180" loading="lazy" decoding="async" alt="" aria-hidden="true"></span>
+      </div>
 
       <!-- ─── Безопасность (аккордеон) ─── -->
-      <section class="section-card accent-edge--green" aria-labelledby="safety">
+      <div class="mascot-wrap">
+      <section class="section-card has-mascot accent-edge--green" aria-labelledby="safety">
         <details class="disclosure">
           <summary>
             <span class="disclosure__line"></span>
@@ -405,9 +469,12 @@
           </div>
         </details>
       </section>
+        <span class="mascot-sticker mascot-right"><img src="/img/mascot/cat-peek-right-peek-c3.webp" width="142" height="180" loading="lazy" decoding="async" alt="" aria-hidden="true"></span>
+      </div>
 
       <!-- ─── О разработчике (аккордеон) ─── -->
-      <section class="section-card accent-edge--gold" aria-labelledby="about-dev">
+      <div class="mascot-wrap">
+      <section class="section-card has-mascot accent-edge--gold" aria-labelledby="about-dev">
         <details class="disclosure">
           <summary>
             <span class="disclosure__line"></span>
@@ -432,6 +499,8 @@
           </div>
         </details>
       </section>
+        <span class="mascot-sticker mascot-top"><img src="/img/mascot/cat-peek-top-star-d1.webp" width="111" height="180" loading="lazy" decoding="async" alt="" aria-hidden="true"></span>
+      </div>
 
       <!-- ─── FAQ (аккордеон, якорь #faq) ─── -->
       <section class="section-card" id="faq" aria-labelledby="faq-title">
@@ -525,10 +594,30 @@
             <span class="disclosure__line"></span>
           </summary>
           <div class="disclosure__body faq">
-            <p>
-              Короткий дневник того, что происходит с проектом: что выпустили,
-              что сейчас делаем и что готовится. Новые записи - вверху списка.
-            </p>
+            <details>
+              <summary><time datetime="2026-11-28">28.11.2026</time> - Новая игра «Тренажер»</summary>
+              <p>Добавили «Тренажер»: учим одну букву за раунд. Раунд - пять заданий
+              из разных игр: три «Найди букву», «Шарики» и «Нарисуй букву» в случайном
+              порядке. Не больше одной ошибки - буква выучена и больше не повторяется,
+              если ошибок было больше - вернётся позже. Как устроен раунд и как
+              заниматься дома, рассказали в статье
+              <a href="/poleznoe/trenazher-bukv/">«Тренажер букв»</a>. Игра открыта
+              за видео или за звёзды.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-11-27">27.11.2026</time> - Разработка игры «Лабиринт»</summary>
+              <p>Начали новую игру: котёнок-Буквоша ищет дорожку к выходу и по пути
+              собирает буквы или слоги слова. Лабиринт развивает логику, пространственное
+              мышление, внимательность и умение планировать шаг вперёд. Игра готовится -
+              о запуске расскажем на <a href="/laberint/">странице «Лабиринта»</a>.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-11-27">27.11.2026</time> - Новая мини-игра «Раскраски»</summary>
+              <p>Добавили раскраски по буквам: контурные картинки «буква и предмет»,
+              раскрашивание пальцем или мышкой, палитра и ластик, три толщины
+              кисти. Готовый рисунок можно сохранить картинкой. Озвучка - буква
+              и название предмета. Игра открыта за видео или за звёзды.</p>
+            </details>
             <details>
               <summary><time datetime="2026-11-25">25.11.2026</time> - Кнопка «Обратная связь» на сайте</summary>
               <p>В подвале сайта появилась кнопка «✉️ Обратная связь»: можно написать
@@ -707,6 +796,7 @@
     </div>
   </div>
 
+  <script src="/js/mascots.js?v=6ca40828" defer></script>
   <script src="/js/main.js?v=f3a35076" defer></script>
   <noscript><div><img src="https://mc.yandex.ru/watch/114364041" style="position:absolute; left:-9999px;" alt=""></div></noscript>
   <noscript><div><img src="https://top-fwz1.mail.ru/counter?id=3818629;js=na" style="position:absolute;left:-9999px;" alt="Top.Mail.Ru" /></div></noscript>
