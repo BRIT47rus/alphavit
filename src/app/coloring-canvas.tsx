@@ -31,6 +31,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import ScreenBackground from '../components/ScreenBackground';
+import MascotPeek from '../components/mascot/MascotPeek';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import Confetti from '../components/study/Confetti';
@@ -674,6 +675,12 @@ export default function ColoringCanvasScreen() {
         {/* Конфетти/звёздочки на «Готово» - общий компонент (study/zaitsev-cubes) */}
         <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
       </SafeAreaView>
+      <MascotPeek
+        source={require('../../assets/images/mascot-game/cat-peek-top-brushes-e3.webp')}
+        side="left"
+        place={{ left: 0, top: '45%' }}
+        auto={{ delayMs: 12000, everyMs: 40000, showMs: 3000 }}
+      />
     </ScreenBackground>
   );
 }

@@ -22,6 +22,7 @@ import {
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import ScreenBackground from '../components/ScreenBackground';
+import MascotPeek from '../components/mascot/MascotPeek';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import SideAdBanners from '../components/ads/SideAdBanners';
@@ -184,6 +185,18 @@ export default function ColoringListScreen() {
         <SideAdBanners side="left" contentWidth={rowW} blockId={RSY_SIDE_ID} />
         <SideAdBanners side="right" contentWidth={rowW} blockId={RSY_SIDE_ID} />
       </SafeAreaView>
+      <MascotPeek
+        source={require('../../assets/images/mascot-game/cat-peek-top-paint-e2.webp')}
+        side="bottom"
+        place={{ bottom: 0, left: '20%' }}
+        auto={{ delayMs: 9000, everyMs: 35000, showMs: 3000 }}
+      />
+      <MascotPeek
+        source={require('../../assets/images/mascot-game/cat-peek-right-book-9.webp')}
+        side="right"
+        place={{ right: 0, top: '45%' }}
+        auto={{ delayMs: 20000, everyMs: 45000, showMs: 3000 }}
+      />
     </ScreenBackground>
   );
 }

@@ -1,6 +1,7 @@
 import AdBanner from '../components/AdBanner';
 import BackButton from '../components/BackButton';
 import ScreenBackground from '../components/ScreenBackground';
+import MascotPeek from '../components/mascot/MascotPeek';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { isYandexPlatform } from '../utils/yandex';
 import MusicButton from '../components/MusicButton';
@@ -1798,6 +1799,24 @@ export default function HomeScreen() {
           </View>
         </Modal>
       </SafeAreaView>
+      <MascotPeek
+        source={require('../../assets/images/mascot-game/cat-peek-left-hero-left.webp')}
+        side="left"
+        place={{ left: 0, top: '42%' }}
+        auto={{ delayMs: 7000, everyMs: 30000, showMs: 3000 }}
+      />
+      <MascotPeek
+        source={require('../../assets/images/mascot-game/cat-peek-right-hero-s1.webp')}
+        side="right"
+        place={{ right: 0, top: '28%' }}
+        auto={{ delayMs: 15000, everyMs: 40000, showMs: 3000 }}
+      />
+      <MascotPeek
+        source={require('../../assets/images/mascot-game/cat-peek-top-round-16.webp')}
+        side="top"
+        place={{ top: 0, left: '35%' }}
+        auto={{ delayMs: 25000, everyMs: 50000, showMs: 3000 }}
+      />
     </ScreenBackground>
   );
 }
