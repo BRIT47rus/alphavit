@@ -53,6 +53,7 @@ const ASSET_SOURCES = {
   '/js/main.js': 'scripts/main.js',
   '/js/mascots.js': 'scripts/mascots.js',
   '/js/feedback.js': 'scripts/feedback.js',
+  '/js/beta-signup.js': 'scripts/beta-signup.js',
   '/js/poems.js': 'scripts/poems.js',
   '/js/subscription.js': 'scripts/subscription.js',
 };
@@ -109,6 +110,7 @@ const PAGES = [
   { file: 'poleznoe/slova-iz-3-i-4-bukv.html', dist: 'poleznoe/slova-iz-3-i-4-bukv/index.html', url: '/poleznoe/slova-iz-3-i-4-bukv/' },
   { file: 'poleznoe/igry-bez-reklamy-dlya-detey.html', dist: 'poleznoe/igry-bez-reklamy-dlya-detey/index.html', url: '/poleznoe/igry-bez-reklamy-dlya-detey/' },
   { file: 'poleznoe/razvivashki-dlya-rebenka-1-5-goda.html', dist: 'poleznoe/razvivashki-dlya-rebenka-1-5-goda/index.html', url: '/poleznoe/razvivashki-dlya-rebenka-1-5-goda/' },
+  { file: 'poleznoe/slovarnye-slova-kak-uchit.html', dist: 'poleznoe/slovarnye-slova-kak-uchit/index.html', url: '/poleznoe/slovarnye-slova-kak-uchit/' },
   { file: 'oferta.html', dist: 'oferta/index.html', url: '/oferta/' },
   { file: 'vozvrat.html', dist: 'vozvrat/index.html', url: '/vozvrat/' },
   { file: 'alfavit-online.html', dist: 'alfavit-online/index.html', url: '/alfavit-online/' },
@@ -139,6 +141,8 @@ const PAGES = [
   { file: 'igry/mozaika.html', dist: 'igry/mozaika/index.html', url: '/igry/mozaika/' },
   { file: 'igry/najdi-i-pokazhi.html', dist: 'igry/najdi-i-pokazhi/index.html', url: '/igry/najdi-i-pokazhi/' },
   { file: 'igry/narisuy-bukvu.html', dist: 'igry/narisuy-bukvu/index.html', url: '/igry/narisuy-bukvu/' },
+  /* «Словарные слова» — бета (2026-11-29): открытая страница с записью на тестирование */
+  { file: 'igry/slovarnye-slova.html', dist: 'igry/slovarnye-slova/index.html', url: '/igry/slovarnye-slova/' },
   { file: 'play-bukvosha.html', dist: 'play/bukvosha/index.html', url: '/play/bukvosha/' },
 ];
 

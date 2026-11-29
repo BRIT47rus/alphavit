@@ -44,7 +44,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preload" as="image" href="/img/logo-360.webp" fetchpriority="high">
   <link rel="stylesheet" href="/css/theme.css?v=e1360976">
-  <link rel="stylesheet" href="/css/main.css?v=66b1f49d">
+  <link rel="stylesheet" href="/css/main.css?v=5be1639f">
 
   <!-- JSON-LD: WebSite + Organization -->
   <script type="application/ld+json">
@@ -460,7 +460,7 @@
               <li><span class="benefits__icon" aria-hidden="true">🎬</span>
                 <span><strong>Реклама только вознаграждаемая.</strong> Короткий ролик показывается лишь по желанию - за бонус в игре, без баннеров посреди задания.</span></li>
               <li><span class="benefits__icon" aria-hidden="true">🔗</span>
-                <span><strong>Нет внешних ссылок из игры.</strong> Ребёнок не уйдёт с игрового экрана «в интернет» случайно.</span></li>
+                <span><strong>Одна ссылка из игры - на оформление подписки.</strong> Её даёт только кнопка «Подписка Буквоша +» в окне закрытой игры. Она открывает страницу для родителей: оплата там защищена проверкой (пример 7 + 5). Других переходов «в интернет» из игры нет.</span></li>
               <li><span class="benefits__icon" aria-hidden="true">🔇</span>
                 <span><strong>Родительский контроль.</strong> Отдельная зона для взрослых: настройки звука, скорости и сброс прогресса под защитой.</span></li>
               <li><span class="benefits__icon" aria-hidden="true">💳</span>
@@ -800,5 +800,25 @@
   <script src="/js/main.js?v=f3a35076" defer></script>
   <noscript><div><img src="https://mc.yandex.ru/watch/114364041" style="position:absolute; left:-9999px;" alt=""></div></noscript>
   <noscript><div><img src="https://top-fwz1.mail.ru/counter?id=3818629;js=na" style="position:absolute;left:-9999px;" alt="Top.Mail.Ru" /></div></noscript>
+  <!-- Yandex.RTB R-A-20510314-2: боковой блок на главной (RU).
+     Загрузчик РСЯ ставится один раз в <head> (см. build.mjs), здесь только рендер.
+     Виден только при ширине ≥ 1640 px: колонка игр на главной 1080 px по центру,
+     справа остаётся ≥ 280 px = 240 блок + отступы. На планшетах и телефонах
+     места рядом с контентом нет - блока нет. Порог обязан совпадать с matchMedia
+     ниже и с .ad-side--home в main.css. -->
+<aside class="ad-side--home" aria-label="Рекламный блок">
+  <div id="yandex_rtb_R-A-20510314-2-home" class="ad-side__rtb"></div>
+  <script>
+  window.yaContextCb = window.yaContextCb || [];
+  window.yaContextCb.push(() => {
+    if (!window.matchMedia('(min-width: 1640px)').matches) return;
+    Ya.Context.AdvManager.render({
+      "blockId": "R-A-20510314-2",
+      "renderTo": "yandex_rtb_R-A-20510314-2-home"
+    })
+  })
+  </script>
+</aside>
+
 </body>
 </html>

@@ -4,11 +4,11 @@
    Правила: HTML - network-first (кэш только для офлайна); css/js - stale-while-revalidate;
    img - cache-first (имя кэша привязано к сборке); чужие домены (РСЯ, SDK, аналитика) и
    /play/ - мимо SW. Не расширять без проверки SEO (см. docs/showcase-pwa-2026-11-18.md). */
-const BUILD = '87ca12c9';
+const BUILD = '50f421c1';
 const STATIC = 'bukvosha-static-v1-' + BUILD;
 const PAGES = 'bukvosha-pages-v1-' + BUILD;
-const PRECACHE = ['/', '/bukvosha/', '/cifry/', '/about/', '/subscription/', '/privacy/', '/offline.html',
-  '/manifest.webmanifest', '/css/theme.css?v=e1360976', '/css/main.css?v=772b9246', '/js/main.js?v=f3a35076', '/img/logo-360.webp',
+const PRECACHE = ['/', '/bukvosha/', '/cifry/', '/laberint/', '/about/', '/subscription/', '/privacy/', '/offline.html',
+  '/manifest.webmanifest', '/css/theme.css?v=e1360976', '/css/main.css?v=5be1639f', '/js/main.js?v=f3a35076', '/img/logo-360.webp',
   '/img/favicon.png', '/img/icons/icon-192.png', '/img/icons/icon-512.png'];
 const OFFLINE = '/offline.html';
 const isHtml = (p) => p === '/' || p.endsWith('/') || p.endsWith('.html');

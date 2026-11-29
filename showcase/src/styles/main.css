@@ -428,6 +428,34 @@ details[open]::details-content {
 }
 .badge--play { background: var(--accent-green-dark); color: #ffffff; }
 .badge--soon { background: var(--accent-yellow); color: var(--text-primary); }
+.badge--beta { background: var(--accent-orange); color: #ffffff; }
+
+/* Согласие в форме записи на бета-тест (beta-signup.js) */
+.beta-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  text-align: left;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+.beta-consent input {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  flex: none;
+  accent-color: var(--accent-purple);
+}
+/* Кнопка-ссылка внутри текста (открывает модалку записи на бета-тест) */
+.text-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--accent-blue-dark);
+  text-decoration: underline;
+  cursor: pointer;
+}
 
 /* ─── Кнопки ─── */
 .btn {
