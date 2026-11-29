@@ -21,7 +21,9 @@ import {
   Animated,
   ActivityIndicator,
   ScrollView,
+  Linking,
 } from 'react-native';
+import { SUBSCRIPTION_PAGE_URL } from '../config';
 import {
   STAR_UNLOCK_COST,
   STAR_UNLOCK_DAYS,
@@ -265,6 +267,22 @@ export default function PremiumLockModal({
         </View>
       </TouchableOpacity>
 
+      {/* Кнопка 3: подписка «Буквоша+» - страница оформления на сайте */}
+      <TouchableOpacity
+        style={[styles.optionButton, isPhone && styles.optionButtonPhone, styles.subscribeOption]}
+        onPress={() => Linking.openURL(SUBSCRIPTION_PAGE_URL)}
+        disabled={busy}
+        activeOpacity={0.85}
+        accessibilityRole="link"
+        accessibilityLabel="Подписка Буквоша плюс: все игры открыты и без рекламы. Откроется сайт"
+      >
+        <Text style={[styles.optionEmoji, isPhone && styles.optionEmojiPhone]}>✨</Text>
+        <View style={styles.optionTextWrap}>
+          <Text style={styles.optionTitle}>Подписка «Буквоша +»</Text>
+          <Text style={styles.optionSubtitle}>Все игры открыты, без рекламы · на сайте</Text>
+        </View>
+      </TouchableOpacity>
+
       {/* Кнопка "Позже" - крупный выход (мин 48 px высоты) */}
       <TouchableOpacity
         style={styles.cancelButton}
@@ -436,6 +454,9 @@ const styles = StyleSheet.create({
   },
   adOption: {
     backgroundColor: APP_THEME.accentPurple,
+  },
+  subscribeOption: {
+    backgroundColor: APP_THEME.accentBlue,
   },
   optionDisabled: {
     opacity: 0.5,
