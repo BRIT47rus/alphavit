@@ -8,7 +8,7 @@ import LanguageSwitch from '../components/LanguageSwitch';
 import HeaderSheet, { SheetRow } from '../components/HeaderSheet';
 import PremiumLockModal from '../components/PremiumLockModal';
 import { GameButton } from '../components/menu/GameButton';
-import { CategoryButton } from '../components/menu/CategoryButton';
+import { CategoryButton, type MenuCat } from '../components/menu/CategoryButton';
 // Данные главного меню (перенос в src/data/menuGames.ts, поведение не менялось)
 import {
   GAMES,
@@ -86,6 +86,14 @@ import {
 // ─── Константы масштаба для веба ────────────────────────
 const BUKVOSHA_SITE_URL = 'https://bukwosha.ru/';
 
+/** Коты за карточками категорий (по порядку: Учимся, Играем, Читаем, Тренажер). */
+const MENU_CATS: MenuCat[] = [
+  { source: require('../../assets/images/mascot-game/cat-peek-top-face-1.webp'), ratio: 0.95, side: 'top', offset: 70 },
+  { source: require('../../assets/images/mascot-game/cat-peek-right-hero-s1.webp'), ratio: 0.867, side: 'right', offset: 40 },
+  { source: require('../../assets/images/mascot-game/cat-peek-left-hero-left.webp'), ratio: 1.146, side: 'left', offset: 50 },
+  { source: require('../../assets/images/mascot-game/cat-peek-right-peek-c3.webp'), ratio: 1.268, side: 'right', offset: 60 },
+];
+
 const WEB_SCALE_BASE = 1200;
 const WEB_SCALE_MIN = 0.9;
 const WEB_SCALE_MAX = 1.4;
@@ -140,6 +148,9 @@ const MENU_HINT_KEY = '@alphabet_menu_hint_shown';
 // ─── Категории игр ──────────────────────────────────────
 /** Зазор сетки категорий (styles.categoriesGrid.gap - держим в одной константе, чтобы ширина 2×2 сходилась). */
 const CATEGORY_GAP = 12;
+/** Запас внутри уровня категорий: коты выглядывают за края карточек на ~22–25 px,
+ *  а уровень режет всё, что вне его границ (overflow hidden для переходов). */
+const CATEGORY_CAT_ROOM = 26;
 
 // Подбор раскладки категорий на телефоне («категории горизонтально, как игры»):
 /** Целевая пропорция карточки (ширина/высота) - горизонтальная, не квадрат. */
@@ -1059,8 +1070,8 @@ export default function HomeScreen() {
 
     // categoriesFill несёт внешние паддинги уровня (горизонталь/вертикаль) -
     // вычитаем их из измеренного размера, чтобы bw/bh были размерами карточек.
-    const availW = w - SIZES.paddingMd * 2;
-    const availH = h - SIZES.paddingSm * 2;
+    const availW = w - CATEGORY_CAT_ROOM * 2;
+    const availH = h - CATEGORY_CAT_ROOM * 2;
 
     type Sizing = { cols: number; bw: number; bh: number; score: number; ok: boolean };
     const candidates: Sizing[] = [];
@@ -1559,6 +1570,7 @@ export default function HomeScreen() {
                           }
                           idleCycleMs={MENU_BREATH_CYCLE_MS}
                           idleMaxScale={categoryBreathMax}
+                          attachedCat={MENU_CATS[rowIndex * categoryPerRow + entryIndex]}
                         />
                       );
                       // Обёртка первой карточки - для позиционирования подсказки 👇.
@@ -1997,8 +2009,8 @@ const styles = StyleSheet.create({
   // Уровень 1: категории растягиваются по всему пространству (2×2 flex-рядов)
   categoriesFill: {
     flex: 1,
-    paddingHorizontal: SIZES.paddingMd,
-    paddingVertical: SIZES.paddingSm,
+    paddingHorizontal: CATEGORY_CAT_ROOM,
+    paddingVertical: CATEGORY_CAT_ROOM,
     gap: CATEGORY_GAP,
   },
   categoryRow: {

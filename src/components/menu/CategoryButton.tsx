@@ -1,7 +1,7 @@
 // ─── Крупная кнопка-категория для стартового уровня ─────
 // Перенос из src/app/index.tsx: чисто пропсовый компонент + свои стили
 // (styles.categoryButtonWrap/categoryButton/categoryFallbackLabel/giftBadge).
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import Reanimated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -11,9 +11,20 @@ import { SIZES, textShadowStyle } from '../../utils/sharedStyles';
 import { playSfx } from '../../utils/sounds';
 import { useIdleBreathScale } from '../../hooks/useIdlePulse';
 import type { MenuEntry } from '../../data/menuGames';
+import { AttachedCatLayer, type AttachSide } from '../mascot/AttachedCat';
+import type { ImageSourcePropType } from 'react-native';
+
+/** Кот, выглядывающий из-под карточки категории (одна карточка - один кот). */
+export type MenuCat = {
+  source: ImageSourcePropType;
+  ratio: number;
+  side: AttachSide;
+  offset: number;
+};
 
 export function CategoryButton({
   category,
+  attachedCat,
   onPress,
   isWeb,
   isSmall,
@@ -31,6 +42,7 @@ export function CategoryButton({
   isLocked = false,
 }: {
   category: MenuEntry;
+  attachedCat?: MenuCat;
   onPress: () => void;
   isWeb: boolean;
   isSmall: boolean;
@@ -92,8 +104,12 @@ export function CategoryButton({
     ? Math.round(16 * webScale)
     : Math.round((isSmall ? 13 : 15) * rsScale);
 
+  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
+  const [pulse, setPulse] = useState(0);
+
   return (
     <Animated.View
+      onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
       style={[
         // Фикс-раскладка (телефон): точный размер карточки; гибкая (планшет/
         // десктоп): растягивается в ряду flex'ом, как раньше.
@@ -103,10 +119,26 @@ export function CategoryButton({
         { transform: [{ scale: idleScale }] },
       ]}
     >
+      {attachedCat && box && (
+        <AttachedCatLayer
+          source={attachedCat.source}
+          ratio={attachedCat.ratio}
+          side={attachedCat.side}
+          offset={attachedCat.offset}
+          delayMs={idleDelayMs + 800}
+          everyMs={11000 + (idleDelayMs % 4000)}
+          showMs={2600}
+          pulseKey={pulse}
+          box={box}
+        />
+      )}
       <Reanimated.View style={[animatedStyle, styles.categoryButtonWrap]}>
         <TouchableOpacity
           style={[styles.categoryButton, { borderColor: category.borderColor }]}
-          onPress={onPress}
+          onPress={() => {
+            setPulse((p) => p + 1);
+            onPress();
+          }}
           onPressIn={handlePressIn}
           onPressOut={handlePressOut}
           activeOpacity={0.85}
