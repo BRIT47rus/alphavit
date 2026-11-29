@@ -11,20 +11,9 @@ import { SIZES, textShadowStyle } from '../../utils/sharedStyles';
 import { playSfx } from '../../utils/sounds';
 import { useIdleBreathScale } from '../../hooks/useIdlePulse';
 import type { MenuEntry } from '../../data/menuGames';
-import AttachedCat, { type AttachSide } from '../mascot/AttachedCat';
-import type { ImageSourcePropType } from 'react-native';
-
-/** Кот, выглядывающий из-под карточки категории (одна карточка - один кот). */
-export type MenuCat = {
-  source: ImageSourcePropType;
-  ratio: number;
-  side: AttachSide;
-  offset: number;
-};
 
 export function CategoryButton({
   category,
-  attachedCat,
   onPress,
   isWeb,
   isSmall,
@@ -42,7 +31,6 @@ export function CategoryButton({
   isLocked = false,
 }: {
   category: MenuEntry;
-  attachedCat?: MenuCat;
   onPress: () => void;
   isWeb: boolean;
   isSmall: boolean;
@@ -104,7 +92,7 @@ export function CategoryButton({
     ? Math.round(16 * webScale)
     : Math.round((isSmall ? 13 : 15) * rsScale);
 
-  const card = (
+  return (
     <Animated.View
       style={[
         // Фикс-раскладка (телефон): точный размер карточки; гибкая (планшет/
@@ -247,17 +235,6 @@ export function CategoryButton({
         </TouchableOpacity>
       </Reanimated.View>
     </Animated.View>
-  );
-  if (!attachedCat) return card;
-  return (
-    <AttachedCat
-      source={attachedCat.source}
-      ratio={attachedCat.ratio}
-      side={attachedCat.side}
-      offset={attachedCat.offset}
-    >
-      {card}
-    </AttachedCat>
   );
 }
 
