@@ -12,18 +12,13 @@
  *
  * prop `decor={false}` - когда фон занимает другой слой (bubbles: погода
  * подменяет градиент - декор выключаем, WeatherLayer не трогаем).
- *
- * Коты сайта на игровых экранах (data/gameMascots.ts) выводятся поверх
- * контента слоем MascotPeek (меню и раскраски свои маскоты не получают отсюда).
  */
 import type { ReactNode } from 'react';
 import type { ViewStyle } from 'react-native';
 import GradientBackground from './GradientBackground';
-import MascotPeek from './mascot/MascotPeek';
 import { BackgroundDecor } from './menu/BackgroundDecor';
 import { useReduceMotion } from '../utils/motion';
 import type { ScreenPresetKey } from '../data/screenBackgrounds';
-import GAME_MASCOTS from '../data/gameMascots';
 
 type Props = {
   /** Ключ пресета BACKGROUND_PRESETS (data/screenBackgrounds.ts). */
@@ -49,15 +44,11 @@ export default function ScreenBackground({
   decor = true,
 }: Props) {
   const reduceMotion = useReduceMotion();
-  const mascots = GAME_MASCOTS[preset];
 
   return (
     <GradientBackground style={style} colors={colors} locations={locations} animated={animated}>
       {decor && <BackgroundDecor preset={preset} reduceMotion={reduceMotion} />}
       {children}
-      {mascots?.map((mascot, i) => (
-        <MascotPeek key={i} {...mascot} />
-      ))}
     </GradientBackground>
   );
 }
