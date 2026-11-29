@@ -1293,6 +1293,7 @@ html:not(.js) .riddle-reveal { display: none; }
 .ad-slot__rtb {
   width: 100%;
   max-width: 100%;
+  min-height: 100px;
   overflow: hidden;
 }
 @media (min-width: 768px) {
@@ -1316,6 +1317,21 @@ html:not(.js) .riddle-reveal { display: none; }
     z-index: 30;  /* под модалками (50) и мобильным меню (100) */
   }
 }
+/* ─── Боковой блок РСЯ на главной (R-A-20510314-2, partials/ad-side-home*.html):
+   порог 1640 px - колонка игр 1080 px по центру оставляет справа ≥ 280 px.
+   На планшетах и телефонах блока нет. ─── */
+.ad-side--home { display: none; }
+@media (min-width: 1640px) {
+  .ad-side--home {
+    display: block;
+    position: fixed;
+    top: 92px;
+    right: 16px;
+    width: 240px;
+    z-index: 30;
+  }
+}
+
 /* ─── Второй боковой блок РСЯ (R-A-20510314-3): вертикальный, появляется после
    прокрутки ≈ 400 px (≈ высота первого блока - за показ отвечает скрипт в
    partials/ad-side-2*.html, класс ad-side--visible). Позиция под первым:

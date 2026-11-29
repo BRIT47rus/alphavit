@@ -1,0 +1,19 @@
+<!-- Yandex.RTB R-A-20510314-2: боковой блок на главной (RU).
+     Загрузчик РСЯ ставится один раз в <head> (см. build.mjs), здесь только рендер.
+     Виден только при ширине ≥ 1640 px: колонка игр на главной 1080 px по центру,
+     справа остаётся ≥ 280 px = 240 блок + отступы. На планшетах и телефонах
+     места рядом с контентом нет - блока нет. Порог обязан совпадать с matchMedia
+     ниже и с .ad-side--home в main.css. -->
+<aside class="ad-side--home" aria-label="Рекламный блок">
+  <div id="yandex_rtb_R-A-20510314-2-home" class="ad-side__rtb"></div>
+  <script>
+  window.yaContextCb = window.yaContextCb || [];
+  window.yaContextCb.push(() => {
+    if (!window.matchMedia('(min-width: 1640px)').matches) return;
+    Ya.Context.AdvManager.render({
+      "blockId": "R-A-20510314-2",
+      "renderTo": "yandex_rtb_R-A-20510314-2-home"
+    })
+  })
+  </script>
+</aside>

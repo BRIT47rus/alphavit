@@ -265,6 +265,10 @@ const AD_SIDE_EN = read(path.join(SRC, 'partials', 'ad-side.en.html'));
    же страницах. Рендер сразу, показ после прокрутки ≈400 px (см. партиал и main.css). */
 const AD_SIDE_2 = read(path.join(SRC, 'partials', 'ad-side-2.html'));
 const AD_SIDE_2_EN = read(path.join(SRC, 'partials', 'ad-side-2.en.html'));
+/* Боковой блок на главной (R-A-20510314-2, ширина ≥ 1640 px) - RU и EN. */
+const AD_SIDE_HOME = read(path.join(SRC, 'partials', 'ad-side-home.html'));
+const AD_SIDE_HOME_EN = read(path.join(SRC, 'partials', 'ad-side-home.en.html'));
+const AD_SIDE_HOME_PAGES = ['/', '/en/'];
 /* Раздел «Полезное» задаётся префиксом URL, статьи вне раздела - явным списком.
    Сказки /skazki/ - не статьи: боковой рекламы там нет. */
 const AD_SIDE_PREFIXES = ['/poleznoe/', '/en/poleznoe/', '/raskraski/'];
@@ -478,6 +482,8 @@ for (const page of PAGES) {
     const side = (page.lang === 'en' ? AD_SIDE_EN : AD_SIDE) +
       '\n\n  ' + (page.lang === 'en' ? AD_SIDE_2_EN : AD_SIDE_2);
     html = html.replace('</body>', `  ${side}\n</body>`);
+  } else if (AD_SIDE_HOME_PAGES.includes(page.url)) {
+    html = html.replace('</body>', `  ${page.lang === 'en' ? AD_SIDE_HOME_EN : AD_SIDE_HOME}\n</body>`);
   }
 
   // Общие блоки: фоновый декор, шапка (с текущим пунктом) и подвал
@@ -704,8 +710,8 @@ for (const page of PAGES) {
 // на всех страницах, кроме /play/
 for (const page of PAGES) {
   const html = read(path.join(DIST, page.dist));
-  const n = (html.match(/class="ad-side( ad-side--2)?"/g) || []).length;
-  const want = wantAdSide(page.url) ? 2 : 0;
+  const n = (html.match(/class="(ad-side( ad-side--2)?|ad-side--home)"/g) || []).length;
+  const want = wantAdSide(page.url) ? 2 : AD_SIDE_HOME_PAGES.includes(page.url) ? 1 : 0;
   if (n !== want) errors.push(`${page.url}: боковых зон рекламы ${n}, ожидалось ${want}`);
   if (wantAdSide(page.url) && !html.includes('R-A-20510314-3')) {
     errors.push(`${page.url}: нет второго бокового блока R-A-20510314-3`);

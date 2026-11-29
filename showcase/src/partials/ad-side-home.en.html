@@ -1,0 +1,19 @@
+<!-- Yandex.RTB R-A-20510314-2: side block on the home page (EN).
+     The RTB loader is set once in <head> (see build.mjs); only the render lives here.
+     Visible only at width ≥ 1640 px: the 1080 px game column is centred, leaving
+     ≥ 280 px on the right for the 240 px block plus margins. Tablets and phones
+     have no room beside the content, so no block there. Thresholds must match the
+     matchMedia below and .ad-side--home in main.css. -->
+<aside class="ad-side--home" aria-label="Advertisement">
+  <div id="yandex_rtb_R-A-20510314-2-home" class="ad-side__rtb"></div>
+  <script>
+  window.yaContextCb = window.yaContextCb || [];
+  window.yaContextCb.push(() => {
+    if (!window.matchMedia('(min-width: 1640px)').matches) return;
+    Ya.Context.AdvManager.render({
+      "blockId": "R-A-20510314-2",
+      "renderTo": "yandex_rtb_R-A-20510314-2-home"
+    })
+  })
+  </script>
+</aside>
