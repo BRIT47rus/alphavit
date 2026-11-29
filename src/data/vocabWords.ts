@@ -10,9 +10,14 @@
  * «съехать» при правке слова. Парсер ниже один раз при загрузке модуля
  * превращает разметку в `word` + `tricky` (индексы букв).
  *
- * Слова разложены по классам приблизительно по школьной программе
- * («Школа России» / «Перспектива»); точный учебник у каждой школы свой,
- * поэтому список - тренировочный, а не «единственно верный».
+ * Слова разложены по классам по школьной программе («Школа России» /
+ * Канакина): 1 класс - послебукварный словарь; 2 и 3 класс - сводные списки
+ * УМК; 4 класс - списки «автобус/путешествие/металл...» (a-school, slonum) +
+ * примеры из ТЗ владельца. Слово живёт в ОДНОМ классе (первое каноническое
+ * появление); несколько источников повторяют слова в соседних классах - это
+ * нормально для тренировки, но в базе дубли исключены. Сверено с открытими
+ * списками 2026-11-29; точный учебник у каждой школы свой, поэтому список
+ * тренировочный, а не «единственно верный».
  */
 
 export type VocabGrade = 1 | 2 | 3 | 4;
@@ -34,7 +39,7 @@ export type VocabWord = {
 type RawWord = { grade: VocabGrade; marked: string };
 
 const RAW_WORDS: RawWord[] = [
-  // ─── 1 класс ───────────────────────────────────────────
+  // ─── 1 класс (послебукварный словарь) ──────────────────
   { grade: 1, marked: 'в+ор+обей' },
   { grade: 1, marked: 'в+ор+она' },
   { grade: 1, marked: 'с+об+ака' },
@@ -43,31 +48,32 @@ const RAW_WORDS: RawWord[] = [
   { grade: 1, marked: 'п+енал' },
   { grade: 1, marked: 'к+ар+андаш' },
   { grade: 1, marked: '+ученик' },
+  { grade: 1, marked: 'учен+ица' },
   { grade: 1, marked: 'клас+с' },
   { grade: 1, marked: 'т+етрадь' },
   { grade: 1, marked: 'с+ор+ока' },
   { grade: 1, marked: 'за+яц' },
   { grade: 1, marked: 'м+едведь' },
-  { grade: 1, marked: 'л+исица' },
+  { grade: 1, marked: 'л+ис+ица' },
   { grade: 1, marked: 'п+етух' },
   { grade: 1, marked: 'р+ебята' },
   { grade: 1, marked: 'рус+ский' },
   { grade: 1, marked: '+язык' },
   { grade: 1, marked: 'здрав+ствуйте' },
   { grade: 1, marked: 'сп+асибо' },
+  { grade: 1, marked: 'п+ож+алуйста' },
   { grade: 1, marked: '+учитель' },
   { grade: 1, marked: 'д+еревня' },
-  { grade: 1, marked: 'к+артина' },
-  { grade: 1, marked: 'м+ашина' },
-  { grade: 1, marked: 'м+ороз' },
-  { grade: 1, marked: 'н+арод' },
-  { grade: 1, marked: 'п+огода' },
-  { grade: 1, marked: 'р+абота' },
-  { grade: 1, marked: 'с+егодня' },
+  { grade: 1, marked: 'п+альто' },
+  { grade: 1, marked: 'вес+ело' },
+  { grade: 1, marked: 'х+ор+ошо' },
 
   // ─── 2 класс ───────────────────────────────────────────
   { grade: 2, marked: '+алфавит' },
+  { grade: 2, marked: '+апрель' },
   { grade: 2, marked: 'б+ерёза' },
+  { grade: 2, marked: 'быстр+о' },
+  { grade: 2, marked: 'вдру+г' },
   { grade: 2, marked: 'вет+ер' },
   { grade: 2, marked: 'д+орога' },
   { grade: 2, marked: 'к+апуста' },
@@ -78,7 +84,6 @@ const RAW_WORDS: RawWord[] = [
   { grade: 2, marked: '+одежда' },
   { grade: 2, marked: 'п+осуда' },
   { grade: 2, marked: 'ябл+око' },
-  { grade: 2, marked: 'вес+ело' },
   { grade: 2, marked: 'в+округ' },
   { grade: 2, marked: 'в+оскресенье' },
   { grade: 2, marked: 'гор+од' },
@@ -90,8 +95,6 @@ const RAW_WORDS: RawWord[] = [
   { grade: 2, marked: '+извините' },
   { grade: 2, marked: 'кв+артира' },
   { grade: 2, marked: 'к+ино' },
-  { grade: 2, marked: 'к+осмонавт' },
-  { grade: 2, marked: 'кр+овать' },
   { grade: 2, marked: 'л+егко' },
   { grade: 2, marked: 'м+агазин' },
   { grade: 2, marked: 'м+алина' },
@@ -124,8 +127,32 @@ const RAW_WORDS: RawWord[] = [
   { grade: 2, marked: 'с+евер' },
   { grade: 2, marked: 'мес+яц' },
   { grade: 2, marked: 'уж+ин' },
-  { grade: 2, marked: 'п+альто' },
   { grade: 2, marked: 'д+о свидания' },
+  // Канонические 2 класс, добавлены при сверке (2026-11-29)
+  { grade: 2, marked: 'к+артина' },
+  { grade: 2, marked: 'м+ашина' },
+  { grade: 2, marked: 'м+ороз' },
+  { grade: 2, marked: 'н+арод' },
+  { grade: 2, marked: 'р+абота' },
+  { grade: 2, marked: 'с+егодня' },
+  { grade: 2, marked: '+отец' },
+  { grade: 2, marked: 'д+ежурный' },
+  { grade: 2, marked: '+иней' },
+  { grade: 2, marked: 'м+ебель' },
+  { grade: 2, marked: 'м+етель' },
+  { grade: 2, marked: 'м+осква' },
+  { grade: 2, marked: 'об+езьяна' },
+  { grade: 2, marked: 'пл+аток' },
+  { grade: 2, marked: 'р+одина' },
+  { grade: 2, marked: 'с+апоги' },
+  { grade: 2, marked: 'с+ахар' },
+  { grade: 2, marked: 'с+коро' },
+  { grade: 2, marked: 'с+негирь' },
+  { grade: 2, marked: 'учи+тельница' },
+  { grade: 2, marked: 'ф+амилия' },
+  { grade: 2, marked: 'ябл+оня' },
+  { grade: 2, marked: 'яг+ода' },
+  { grade: 2, marked: 'ж+ёлтый' },
 
   // ─── 3 класс ───────────────────────────────────────────
   { grade: 3, marked: '+автомобиль' },
@@ -162,7 +189,6 @@ const RAW_WORDS: RawWord[] = [
   { grade: 3, marked: '+однажды' },
   { grade: 3, marked: '+орех' },
   { grade: 3, marked: '+осина' },
-  { grade: 3, marked: '+отец' },
   { grade: 3, marked: 'п+обеда' },
   { grade: 3, marked: 'п+ортрет' },
   { grade: 3, marked: 'праз+дник' },
@@ -203,6 +229,42 @@ const RAW_WORDS: RawWord[] = [
   { grade: 3, marked: 'ж+елать' },
   { grade: 3, marked: 'б+огатство' },
   { grade: 3, marked: 'б+отинки' },
+  // Канонические 3 класс, добавлены при сверке (2026-11-29)
+  { grade: 3, marked: '+аптека' },
+  { grade: 3, marked: 'б+ерег' },
+  { grade: 3, marked: 'в+ин+егрет' },
+  { grade: 3, marked: 'вм+есте' },
+  { grade: 3, marked: 'в+осемь' },
+  { grade: 3, marked: 'вт+орник' },
+  { grade: 3, marked: 'гв+оздика' },
+  { grade: 3, marked: 'г+орячий' },
+  { grade: 3, marked: 'завтр+ак' },
+  { grade: 3, marked: 'з+апад' },
+  { grade: 3, marked: 'з+аря' },
+  { grade: 3, marked: 'к+омната' },
+  { grade: 3, marked: 'к+осмос' },
+  { grade: 3, marked: 'л+агерь' },
+  { grade: 3, marked: '+овощи' },
+  { grade: 3, marked: '+овёс' },
+  { grade: 3, marked: '+од+уванчик' },
+  { grade: 3, marked: 'п+етрушка' },
+  { grade: 3, marked: 'п+ирог' },
+  { grade: 3, marked: 'пл+атформа' },
+  { grade: 3, marked: 'п+отом' },
+  { grade: 3, marked: 'п+оэт' },
+  { grade: 3, marked: 'пш+еница' },
+  { grade: 3, marked: 'пятн+ица' },
+  { grade: 3, marked: 'р+астение' },
+  { grade: 3, marked: 'ря+бина' },
+  { grade: 3, marked: 'с+оловей' },
+  { grade: 3, marked: 'тр+актор' },
+  { grade: 3, marked: 'тр+оллейбус' },
+  { grade: 3, marked: 'ф+утбол' },
+  { grade: 3, marked: 'ч+етыре' },
+  { grade: 3, marked: 'к+осмонавт' },
+  { grade: 3, marked: 'кр+овать' },
+  { grade: 3, marked: 'ок+оло' },
+  { grade: 3, marked: 'п+огода' },
 
   // ─── 4 класс ───────────────────────────────────────────
   { grade: 4, marked: '+аккуратно' },
@@ -216,7 +278,6 @@ const RAW_WORDS: RawWord[] = [
   { grade: 4, marked: 'к+оллекция' },
   { grade: 4, marked: 'к+омандир' },
   { grade: 4, marked: 'м+еталл' },
-  { grade: 4, marked: 'ок+оло' },
   { grade: 4, marked: 'п+ассажир' },
   { grade: 4, marked: 'пут+ешествие' },
   { grade: 4, marked: '+электричество' },
@@ -229,7 +290,6 @@ const RAW_WORDS: RawWord[] = [
   { grade: 4, marked: 'вл+аделец' },
   { grade: 4, marked: 'вп+ервые' },
   { grade: 4, marked: 'г+осударство' },
-  { grade: 4, marked: 'д+ежурный' },
   { grade: 4, marked: 'д+окумент' },
   { grade: 4, marked: 'ж+елание' },
   { grade: 4, marked: 'з+абота' },
@@ -299,6 +359,23 @@ const RAW_WORDS: RawWord[] = [
   { grade: 4, marked: 'ч+удеса' },
   { grade: 4, marked: '+эксперимент' },
   { grade: 4, marked: '+энергия' },
+  // Канонические 4 класс, добавлены при сверке (2026-11-29)
+  { grade: 4, marked: 'к+остюм' },
+  { grade: 4, marked: 'сл+ева' },
+  { grade: 4, marked: 'спр+ава' },
+  { grade: 4, marked: 'нал+ево' },
+  { grade: 4, marked: 'напр+аво' },
+  { grade: 4, marked: 'ф+иолетовый' },
+  { grade: 4, marked: 'кап+итан' },
+  { grade: 4, marked: 'д+ельфин' },
+  { grade: 4, marked: 'к+онфеты' },
+  { grade: 4, marked: 'к+онцерт' },
+  { grade: 4, marked: 'кр+оссворд' },
+  { grade: 4, marked: 'св+итер' },
+  { grade: 4, marked: 'см+ородина' },
+  { grade: 4, marked: 'сер+ебро' },
+  { grade: 4, marked: 'к+оридор' },
+  { grade: 4, marked: 'ис+тина' },
 ];
 
 /** Разбирает `к+ор+ова` в `{ word: 'корова', tricky: [1, 3] }`. */
