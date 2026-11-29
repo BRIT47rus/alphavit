@@ -21,7 +21,7 @@ export type MascotAuto = {
   showMs: number;
 };
 
-type Props = {
+export type Props = {
   source: ImageSourcePropType;
   side: Side;
   /** Высота / ширина картинки (известна заранее - react-native-web не умеет resolveAssetSource) */
