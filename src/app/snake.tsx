@@ -22,7 +22,7 @@ import { MENU_DECOR } from '../utils/menuDecor';
 import { pickVariant } from '../utils/pickVariant';
 import { SNAKE_STYLES as styles } from '../components/snake/snakeStyles';
 import LightningCube from '../components/snake/LightningCube';
-import EventPanelPlaceholder from '../components/snake/EventPanelPlaceholder';
+import FieldDrop from '../components/snake/FieldDrop';
 import SnakeWinCard from '../components/snake/SnakeWinCard';
 import SnakeBonusModal from '../components/snake/SnakeBonusModal';
 import SnakeTopBar from '../components/snake/SnakeTopBar';
@@ -46,7 +46,6 @@ import { PortalSprite } from '../components/snake/PortalSprite';
 import { HeartFly, TargetLetter } from '../components/snake/TargetLetter';
 import { EatSpark, SplashEffect } from '../components/snake/SparkFx';
 import { EdgeLetterArrow, GuidelineDots, HintArrow } from '../components/snake/Hints';
-import Joystick from '../components/snake/Joystick';
 import { BoardToast, StreakToast } from '../components/snake/Toasts';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
@@ -370,39 +369,19 @@ export default function SnakeScreen() {
   const topBarBtnH = r.s(r.isSmall ? 44 : 52);
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
 
-  // Панели управления
-  const panelPad = r.s(12);
-  const panelJoystick = r.s(r.isSmall ? 110 : 128);
-  const panelW = panelJoystick + panelPad * 2;
-  // 2.6: левая панель событий - фиксированные размеры.
-  // На мобильных уменьшаем ровно в 2 раза; шрифт/иконки placeholder
-  // не опускаются ниже читаемого минимума (см. EventPanelPlaceholder).
-  const EVENTS_PANEL_BASE_W = r.s(160);
-  const EVENTS_PANEL_BASE_H = r.s(240);
-  const EVENTS_PANEL_W = r.isSmall
-    ? Math.round(EVENTS_PANEL_BASE_W * 0.5)
-    : EVENTS_PANEL_BASE_W;
-  const EVENTS_PANEL_H = r.isSmall
-    ? Math.round(EVENTS_PANEL_BASE_H * 0.5)
-    : EVENTS_PANEL_BASE_H;
-
-  // Портрет телефона (2026-11-17): панель событий слева и джойстик справа - нижняя
-  // полоса под полем; поле по центру над ней и до максимума доступного.
-  const portraitPhone = r.isMobilePhone && r.height > r.width;
-  const joystickSize = r.s(r.isSmall ? 110 : 140);
-  const controlStripH = portraitPhone ? Math.max(EVENTS_PANEL_H, joystickSize) + r.s(6) : 0;
-
   // Раскладка поля: видная площадь ТОЧНО равна игровой матрице
   // (cellSize × GRID, без «мёртвых зон» - волна v2, блок B).
+  // Панелей событий и джойстика нет: поле занимает всё доступное место,
+  // события падают прямо на холст (см. FieldDrop).
   const layout = computeSnakeLayout({
     windowWidth: r.width,
     windowHeight: r.height,
     padding: r.padding,
     topBarH,
-    bottomGap: r.s(6) + controlStripH,
-    eventPanelW: portraitPhone ? 0 : EVENTS_PANEL_W,
-    rightPanelW: portraitPhone ? 0 : panelW,
-    panelGap: portraitPhone ? 0 : r.s(8),
+    bottomGap: r.s(6),
+    eventPanelW: 0,
+    rightPanelW: 0,
+    panelGap: 0,
     minBoardWidth: GRID * 6,
     grid: GRID,
     minCellSize: r.isSmall ? 28 : 32,
@@ -416,7 +395,6 @@ export default function SnakeScreen() {
   const boardH = layout.boardH;
   // Стабильный объект границ сетки (useCallback-зависимости не «прыгают»)
   const grid = useMemo(() => ({ cols: COLS, rows: ROWS }), [COLS, ROWS]);
-  const hasSideRoom = portraitPhone ? false : layout.hasSideRoom;
   // Квадратный «размер поля» для слоёв, которым нужна одна величина
   // (погода/фон/подсказка): максимум стороны.
   const boardSize = Math.max(boardW, boardH);
@@ -2425,8 +2403,7 @@ export default function SnakeScreen() {
   }, [cellSize, segmentTargets]);
 
   // ─── Правка C: спавн кубика-молнии ⚡ (ускорение ×2) ────
-  // Раз в 12–18 с, живёт 6 с; независим от hasSideRoom
-  // (кубик рендерится и в зелёной панели, и во floating-колонке узких экранов)
+  // Раз в 12–18 с, живёт 6 с
   useEffect(() => {
     if (!focused || gameState !== 'playing' || showCard) return;
     if (lightningCubeVisible) return;
@@ -2886,109 +2863,44 @@ export default function SnakeScreen() {
   const showDogCard = dogCardOn && catOn && !dogOn;
   const showFriendCard = friendCardOn && !friend;
   const showWeatherCard = weatherCard !== null;
-  const panelCount =
-    (lightningCubeVisible ? 1 : 0) + (showDogCard ? 1 : 0) + (showFriendCard ? 1 : 0) + (showWeatherCard ? 1 : 0);
-  const eventPanelPad = r.isSmall ? r.s(6) : r.s(12);
-  const panelGap = r.s(6);
-  const panelCols = panelCount > 2 ? 2 : 1;
-  const panelRows = Math.max(1, Math.ceil(panelCount / panelCols));
-  const panelCardSize = Math.max(
-    1,
-    Math.floor(
-      Math.min(
-        (EVENTS_PANEL_W - eventPanelPad * 2 - panelGap * (panelCols - 1)) / panelCols,
-        (EVENTS_PANEL_H - eventPanelPad * 2 - panelGap * (panelRows - 1)) / panelRows,
-      ),
-    ),
-  );
 
-  // Левая панель событий - постоянно видима: кубик-молния ⚡ либо компактный
-  // плейсхолдер «Пока тихо» (дыры в раскладке нет). В ряду поля - вне портрета,
-  // на портрете - в нижней полосе слева.
-  const eventPanelNode = (
-    <View
-      pointerEvents="box-none"
-      style={[
-        styles.eventPanel,
-        {
-          width: EVENTS_PANEL_W,
-          height: EVENTS_PANEL_H,
-          borderRadius: r.s(r.isSmall ? 12 : 20),
-          padding: r.isSmall ? r.s(6) : r.s(12),
-        },
-      ]}
-    >
-      {panelCount > 0 ? (
-        <View
-          style={{
-            flex: 1,
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            alignContent: 'center',
-            justifyContent: 'center',
-            gap: panelGap,
-          }}
-        >
-          {lightningCubeVisible && (
-            <LightningCube
-              size={panelCardSize}
-              diamond={panelCardSize * 0.62}
-              radius={panelCardSize * 0.14}
-              emojiSize={panelCardSize * 0.42}
-              reduceMotion={reduceMotion}
-              onPress={handleLightningTap}
-            />
-          )}
-          {showDogCard && (
-            <EventCard
-              emoji="🐕"
-              bg={APP_THEME.accentOrange}
-              size={panelCardSize}
-              reduceMotion={reduceMotion}
-              label="Собака. Нажми, и она побежит за котом"
-              onPress={activateDog}
-            />
-          )}
-          {showFriendCard && (
-            <EventCard
-              emoji="🐍"
-              bg={APP_THEME.accentGreen}
-              size={panelCardSize}
-              reduceMotion={reduceMotion}
-              label="Змейка-помощница. Нажми, и она принесёт букву"
-              onPress={activateFriend}
-            />
-          )}
-          {weatherCard && showWeatherCard && (
-            <EventCard
-              emoji={SNAKE_WEATHER_ICON[weatherCard.key]}
-              bg={APP_THEME.accentPurple}
-              size={panelCardSize}
-              reduceMotion={reduceMotion}
-              label={`Погода: ${weatherCard.introLabel}. Нажми, и погода сменится`}
-              onPress={activateWeather}
-            />
-          )}
-        </View>
-      ) : (
-        <EventPanelPlaceholder />
-      )}
-    </View>
-  );
+  // Событие падает на холст в случайную свободную клетку и живёт, пока активно
+  // (как раньше - карточка в панели). Позиция фиксируется на момент появления.
+  type DropKey = 'lightning' | 'dog' | 'friend' | 'weather';
+  const dropFlags: Record<DropKey, boolean> = {
+    lightning: lightningCubeVisible,
+    dog: showDogCard,
+    friend: showFriendCard,
+    weather: showWeatherCard,
+  };
+  const [drops, setDrops] = useState<Partial<Record<DropKey, Point>>>({});
+  useEffect(() => {
+    const taken = [
+      ...snakeCells(),
+      ...obRef.current.map((o) => ({ x: o.x, y: o.y })),
+      ...v3EventCells(),
+    ];
+    setDrops((prev) => {
+      const next: Partial<Record<DropKey, Point>> = {};
+      (Object.keys(dropFlags) as DropKey[]).forEach((k) => {
+        if (!dropFlags[k]) return;
+        next[k] = prev[k] ?? cellCenter(randomFreeCell(taken, grid), cellSize);
+      });
+      return next;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lightningCubeVisible, showDogCard, showFriendCard, showWeatherCard]);
 
-  // Джойстик (управление змейкой): собственный PanResponder, центр - точка касания,
-  // поэтому его положение на экране на расчёт угла не влияет.
-  const joystickNode = (
-    <Joystick
-      size={joystickSize}
-      onChange={(dir) => {
-        if (dir !== null) handleAngleChange(dir);
-      }}
-      disabled={!focused || gameState !== 'playing' || showCard}
-      reduceMotion={reduceMotion}
-      themeColor={APP_THEME.accentBlue}
-    />
-  );
+  const dropSize = Math.max(44, Math.round(cellSize * 1.8));
+  const dropNode = (key: DropKey, node: React.ReactNode) => {
+    const p = drops[key];
+    if (!p) return null;
+    return (
+      <FieldDrop key={key} x={p.x} y={p.y} size={dropSize} reduceMotion={reduceMotion}>
+        {node}
+      </FieldDrop>
+    );
+  };
 
   return (
     <ScreenBackground preset="snake">
@@ -3014,9 +2926,7 @@ export default function SnakeScreen() {
         />
 
         {/* ─── Ряд: панель событий | холст | панель управления (волна v2, D) ── */}
-        <View style={[styles.boardArea, { gap: r.s(8) }]}>
-          {!portraitPhone && eventPanelNode}
-
+        <View style={styles.boardArea}>
           {/* ─── Холст: видимая площадь = матрица cols × rows (волна v3, блок 0) ── */}
           <View
             ref={boardRef}
@@ -3452,65 +3362,53 @@ export default function SnakeScreen() {
                 ]}
               />
             )}
-          </View>
-
-          {/* Зелёный блок управления - панель справа от холста (широкие экраны):
-              только джойстик. Кнопки «Заново»/«Пропустить» - в шапке. */}
-          {hasSideRoom && (
-            <View
-              style={[
-                styles.controlPanel,
-                {
-                  width: panelW,
-                  padding: panelPad,
-                  borderRadius: r.s(20),
-                },
-              ]}
-            >
-              <View style={[styles.controlPanelBody, { gap: r.s(12) }]}>
-                <Joystick
-                  size={panelJoystick}
-                  onChange={(dir) => {
-                    if (dir !== null) handleAngleChange(dir);
-                  }}
-                  disabled={!focused || gameState !== 'playing' || showCard}
+            {dropNode(
+              'lightning',
+              <LightningCube
+                size={dropSize}
+                diamond={dropSize * 0.62}
+                radius={dropSize * 0.14}
+                emojiSize={dropSize * 0.42}
+                reduceMotion={reduceMotion}
+                onPress={handleLightningTap}
+              />,
+            )}
+            {dropNode(
+              'dog',
+              <EventCard
+                emoji="🐕"
+                bg={APP_THEME.accentOrange}
+                size={dropSize}
+                reduceMotion={reduceMotion}
+                label="Собака. Нажми, и она побежит за котом"
+                onPress={activateDog}
+              />,
+            )}
+            {dropNode(
+              'friend',
+              <EventCard
+                emoji="🐍"
+                bg={APP_THEME.accentGreen}
+                size={dropSize}
+                reduceMotion={reduceMotion}
+                label="Змейка-помощница. Нажми, и она принесёт букву"
+                onPress={activateFriend}
+              />,
+            )}
+            {weatherCard &&
+              dropNode(
+                'weather',
+                <EventCard
+                  emoji={SNAKE_WEATHER_ICON[weatherCard.key]}
+                  bg={APP_THEME.accentPurple}
+                  size={dropSize}
                   reduceMotion={reduceMotion}
-                  themeColor={APP_THEME.accentBlue}
-                />
-              </View>
-            </View>
-          )}
+                  label={`Погода: ${weatherCard.introLabel}. Нажми, и погода сменится`}
+                  onPress={activateWeather}
+                />,
+              )}
+          </View>
         </View>
-
-        {/* Джойстик в углу - только на узких экранах (на широких он в панели);
-            right сдвинут на ширину кнопочной колонки, чтобы соседствовать */}
-        {!hasSideRoom && !portraitPhone && (
-          <View
-            pointerEvents="box-none"
-            style={{
-              position: 'absolute',
-              right: r.padding + r.s(56),
-              bottom: r.padding + r.s(20),
-              alignItems: 'flex-end',
-              zIndex: 50,
-            }}
-          >
-            {joystickNode}
-          </View>
-        )}
-
-        {/* Портрет телефона: нижняя полоса - панель событий слева, джойстик справа */}
-        {portraitPhone && (
-          <View
-            style={[
-              styles.controlStrip,
-              { height: controlStripH, paddingBottom: r.s(6), paddingHorizontal: r.padding },
-            ]}
-          >
-            {eventPanelNode}
-            {joystickNode}
-          </View>
-        )}
 
         {/* 5.2 Ёжик-помощник удалён 2026-11-03 (дублировал HintArrow) */}
 

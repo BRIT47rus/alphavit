@@ -75,54 +75,11 @@ export const SNAKE_STYLES = StyleSheet.create({
     fontSize: 20,
   },
 
-  // Волна v2 (D): ряд [панель событий | холст | панель управления] - панели
-  // стали flex-зонами (раньше были absolute поверх/вокруг поля)
+  // Холст занимает всю доступную область: панелей событий и джойстика нет
   boardArea: {
     flex: 1,
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  // Портрет: нижняя полоса под полем - панель событий слева, джойстик справа
-  controlStrip: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-  },
-  // Панель управления справа: по высоте контента, центрирована рядом с полем
-  controlPanel: {
-    justifyContent: 'flex-start',
-    alignItems: 'center',
-    backgroundColor: APP_THEME.accentGreen,
-    ...SIZES.shadowMd,
-  },
-  controlPanelBody: {
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  controlPanelBottom: {
-    alignItems: 'center',
-  },
-
-  // Левая панель событий - фиксированные размеры, placeholder при пустоте
-  eventPanel: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: APP_THEME.accentGreen,
-    borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
-    ...SIZES.shadowLg,
-  },
-  eventPanelPlaceholder: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: SIZES.paddingSm,
-  },
-  eventPanelPlaceholderText: {
-    fontWeight: 'bold',
-    color: APP_THEME.textDark,
-    textAlign: 'center',
   },
 
   // Правка C + 2.5: кубик-молния (размер из рендера; фон - у внутреннего
