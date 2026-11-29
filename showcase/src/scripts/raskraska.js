@@ -162,40 +162,4 @@
     }
   });
 
-  /* Переход к следующей букве - после показа оверлея РСЯ (блок R-A-20510314-4) и его закрытия.
-     Если рекламы нет или она не загрузилась - переходим по таймауту, ребёнок не застревает. */
-  var nextLink = document.querySelector('[data-next]');
-  if (nextLink) {
-    var NO_AD_MS = 6000;
-    var MAX_AD_MS = 45000;
-    nextLink.addEventListener('click', function (e) {
-      var href = nextLink.getAttribute('href');
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
-      e.preventDefault();
-      var done = false;
-      var timers = [];
-      var go = function () {
-        if (done) return;
-        done = true;
-        timers.forEach(clearTimeout);
-        window.location.href = href;
-      };
-      if (!window.Ya || !window.Ya.Context || !window.Ya.Context.AdvManager) {
-        go();
-        return;
-      }
-      timers.push(setTimeout(go, NO_AD_MS));
-      window.Ya.Context.AdvManager.render({
-        blockId: 'R-A-20510314-4',
-        type: 'overlay',
-        platform: 'touch',
-        onRender: function () {
-          timers.forEach(clearTimeout);
-          timers.push(setTimeout(go, MAX_AD_MS));
-        },
-        onClose: go,
-        onError: go,
-      });
-    });
-  }
 })();
