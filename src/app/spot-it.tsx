@@ -34,7 +34,6 @@ import { playVoiceSequence, cancelVoiceSequence, type VoiceSequenceHandle } from
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { addStars, incrementBestScore } from '../utils/storage';
 import ScreenBackground from '../components/ScreenBackground';
-import AttachedCat from '../components/mascot/AttachedCat';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import DiscoBackdrop from '../components/common/DiscoBackdrop';
@@ -500,16 +499,6 @@ export default function SpotItScreen() {
           <SpotTaskBar letter={round.targetLetter} />
         </View>
 
-        <AttachedCat
-          source={require('../../assets/images/mascot-game/cat-peek-top-sleep-q1.webp')}
-          ratio={167 / 180}
-          side="top"
-          offset={50}
-          delayMs={2400}
-          everyMs={12000}
-          showMs={2600}
-          style={{ flex: 1 }}
-        >
         <View
           style={[
             styles.grid,
@@ -544,7 +533,6 @@ export default function SpotItScreen() {
             </View>
           ))}
         </View>
-        </AttachedCat>
 
         {/* Эмодзи-взрыв верного тапа (блок E): 10 глифов объекта из центра
             карточки (координаты оконные - measureInWindow), полёт 1200 мс,

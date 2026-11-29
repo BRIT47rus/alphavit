@@ -51,7 +51,6 @@ import {
   type PianoKeyData,
 } from '../data/letterPianoData';
 import ScreenBackground from '../components/ScreenBackground';
-import AttachedCat from '../components/mascot/AttachedCat';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { isYandexPlatform } from '../utils/yandex';
 import { useSubscriptionActive } from '../utils/subscription';
@@ -437,16 +436,6 @@ export default function LetterPianoScreen() {
         </View>
 
         {/* Клавиатура */}
-        <AttachedCat
-          source={require('../../assets/images/mascot-game/cat-peek-right-pencil-5.webp')}
-          ratio={180 / 109}
-          side="right"
-          offset={50}
-          delayMs={2400}
-          everyMs={12000}
-          showMs={2600}
-          style={{ flex: 1 }}
-        >
         <View style={styles.keyboardArea}>
           {keyRows.map((row, ri) => (
             <View
@@ -486,7 +475,6 @@ export default function LetterPianoScreen() {
             </View>
           ))}
         </View>
-        </AttachedCat>
 
         {/* Большой полупрозрачный глиф удержания - верх-центр (Слоги/Ноты) */}
         {heldKey && (

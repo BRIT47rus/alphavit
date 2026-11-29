@@ -6,7 +6,6 @@ import { EVENT_POSTERS } from '../utils/videoPosters';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
-import AttachedCat from '../components/mascot/AttachedCat';
 import AnimatedOptionButton from '../components/game/AnimatedOptionButton';
 import FlyingEmojiBurst from '../components/game/FlyingEmojiBurst';
 import AmbientEmoji from '../components/game/AmbientEmoji';
@@ -832,16 +831,6 @@ export default function GameScreen() {
           </View>
         </View>
 
-        <AttachedCat
-          source={require('../../assets/images/mascot-game/cat-peek-top-paint-e2.webp')}
-          ratio={127 / 180}
-          side="top"
-          offset={50}
-          delayMs={2400}
-          everyMs={12000}
-          showMs={2600}
-          style={{ flex: 1 }}
-        >
         <View
           style={[
             styles.optionsRow,
@@ -923,7 +912,6 @@ export default function GameScreen() {
             </Animated.View>
           )}
         </View>
-        </AttachedCat>
 
         {/* РСЯ-полоса снизу: sibling после ряда букв, место занято всегда. */}
         <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: rsyGapTop }]}>

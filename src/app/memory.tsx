@@ -3,7 +3,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
-import AttachedCat from '../components/mascot/AttachedCat';
 import Confetti from '../components/study/Confetti';
 import CelebrateIcon from '../components/CelebrateIcon';
 import CardView from '../components/memory/CardView';
@@ -632,15 +631,6 @@ export default function MemoryScreen() {
 
           {/* ЦЕНТР - сетка 4×3 (на узком окне без обрезки - P1-1) */}
           <View style={[styles.gridArea, gridUnfit ? styles.gridAreaOpen : null]}>
-            <AttachedCat
-              source={require('../../assets/images/mascot-game/cat-peek-top-round-16.webp')}
-              ratio={151 / 180}
-              side="top"
-              offset={50}
-              delayMs={2000}
-              everyMs={12000}
-              showMs={2600}
-            >
             <View style={styles.grid}>
               {rowsOfCards.map((row, ri) => (
                 <View key={ri} style={styles.gridRow}>
@@ -676,7 +666,6 @@ export default function MemoryScreen() {
                 </View>
               ))}
             </View>
-            </AttachedCat>
           </View>
 
           {/* ПРАВАЯ ПАНЕЛЬ удалена (2026-11-16): режим 🍉/АБВ и «Заново»

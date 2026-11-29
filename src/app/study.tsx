@@ -4,7 +4,6 @@ import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
-import AttachedCat from '../components/mascot/AttachedCat';
 import React, { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import VideoWithPoster from '../components/video/VideoWithPoster';
@@ -631,30 +630,19 @@ export default function StudyScreen() {
                       : { flex: cardRatio, marginRight: gapBetweenCols }
                 }
               >
-                <AttachedCat
-                  source={require('../../assets/images/mascot-game/cat-peek-top-letter-a-12.webp')}
-                  ratio={180 / 179}
-                  side="top"
-                  offset={50}
-                  delayMs={2000}
-                  everyMs={12000}
-                  showMs={2600}
-                  style={{ flex: 1 }}
-                >
-                  <DisplayCard
-                    ref={cardRef}
-                    activeLetter={activeLetter}
-                    activeColor={activeLetterColor}
-                    variants={activeVariants}
-                    variantIdx={activeVariantIdx}
-                    wordText={wordText}
-                    wordKey={wordKey}
-                    reduceMotion={reduceMotion}
-                    sizes={{ ...cardSizes, flex: 1, marginRight: 0 }}
-                    onLayout={handleCardLayout}
-                    onPress={handleVariantPress}
-                  />
-                </AttachedCat>
+                <DisplayCard
+                  ref={cardRef}
+                  activeLetter={activeLetter}
+                  activeColor={activeLetterColor}
+                  variants={activeVariants}
+                  variantIdx={activeVariantIdx}
+                  wordText={wordText}
+                  wordKey={wordKey}
+                  reduceMotion={reduceMotion}
+                  sizes={{ ...cardSizes, flex: 1, marginRight: 0 }}
+                  onLayout={handleCardLayout}
+                  onPress={handleVariantPress}
+                />
               </View>
 
               <View
