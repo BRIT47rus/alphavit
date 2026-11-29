@@ -11,6 +11,8 @@ import { SIZES } from '../utils/sharedStyles';
 import { APP_THEME } from '../utils/theme';
 import { useResponsive, isPhoneRole } from '../utils/responsive';
 import { declOfDays } from '../utils/menuTime';
+import { useIdleBreathScale } from '../hooks/useIdlePulse';
+import { useReduceMotion } from '../utils/motion';
 
 import {
   Modal,
@@ -71,6 +73,14 @@ export default function PremiumLockModal({
   const busyRef = useRef(false);
   const r = useResponsive();
   const isPhone = isPhoneRole(r.width, r.height, r.isTablet);
+  // Мягкая пульсация кнопки подписки: только пока окно открыто и без «Уменьшить движение»
+  const reduceMotion = useReduceMotion();
+  const subscribePulse = useIdleBreathScale({
+    active: visible,
+    cycleMs: 2000,
+    maxScale: 1.03,
+    reduceMotion,
+  });
 
   const canAfford = currentStars >= STAR_UNLOCK_COST;
 
@@ -267,21 +277,23 @@ export default function PremiumLockModal({
         </View>
       </TouchableOpacity>
 
-      {/* Кнопка 3: подписка «Буквоша+» - страница оформления на сайте */}
-      <TouchableOpacity
-        style={[styles.optionButton, isPhone && styles.optionButtonPhone, styles.subscribeOption]}
-        onPress={() => Linking.openURL(SUBSCRIPTION_PAGE_URL)}
-        disabled={busy}
-        activeOpacity={0.85}
-        accessibilityRole="link"
-        accessibilityLabel="Подписка Буквоша плюс: все игры открыты и без рекламы. Откроется сайт"
-      >
-        <Text style={[styles.optionEmoji, isPhone && styles.optionEmojiPhone]}>✨</Text>
-        <View style={styles.optionTextWrap}>
-          <Text style={styles.optionTitle}>Подписка «Буквоша +»</Text>
-          <Text style={styles.optionSubtitle}>Все игры открыты, без рекламы · на сайте</Text>
-        </View>
-      </TouchableOpacity>
+      {/* Кнопка 3: подписка «Буквоша+» - страница оформления на сайте (мягко пульсирует) */}
+      <Animated.View style={{ width: '100%', transform: [{ scale: subscribePulse }] }}>
+        <TouchableOpacity
+          style={[styles.optionButton, isPhone && styles.optionButtonPhone, styles.subscribeOption]}
+          onPress={() => Linking.openURL(SUBSCRIPTION_PAGE_URL)}
+          disabled={busy}
+          activeOpacity={0.85}
+          accessibilityRole="link"
+          accessibilityLabel="Подписка Буквоша плюс: все игры открыты и без рекламы. Откроется сайт"
+        >
+          <Text style={[styles.optionEmoji, isPhone && styles.optionEmojiPhone]}>✨</Text>
+          <View style={styles.optionTextWrap}>
+            <Text style={styles.optionTitle}>Подписка «Буквоша +»</Text>
+            <Text style={styles.optionSubtitle}>Все игры открыты, без рекламы · на сайте</Text>
+          </View>
+        </TouchableOpacity>
+      </Animated.View>
 
       {/* Кнопка "Позже" - крупный выход (мин 48 px высоты) */}
       <TouchableOpacity
