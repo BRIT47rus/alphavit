@@ -40,8 +40,22 @@ function ymCall(method: string, ...args: unknown[]): void {
 let currentRoute = '';
 
 /** Просмотр экрана SPA-приложения: вызывать по каждому маршруту. */
+/** Последний URL, за который уже отвечает Метрика (init или предыдущий хит). */
+let lastHitUrl: string | null = null;
+
+/** Просмотр экрана SPA: полный URL, referer - предыдущий экран игры.
+ *  Первый вызов - текущая страница: init каждого счётчика её уже засчитал. */
 export function ymHit(pathname: string): void {
-  ymCall('hit', pathname, {});
+  if (!ym()) return;
+  const url = window.location.origin + pathname;
+  if (lastHitUrl === null) {
+    lastHitUrl = url;
+    return;
+  }
+  if (url === lastHitUrl) return;
+  const referer = lastHitUrl;
+  lastHitUrl = url;
+  ymCall('hit', url, { title: document.title, referer });
 }
 
 /** Тихий no-op без счётчика/окна; сохраняет актуальный маршрут для целей. */
