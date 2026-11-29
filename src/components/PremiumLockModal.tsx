@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
 import { showRewardedAd } from '../utils/ads';
 import { showKidAlert } from '../utils/kidAlert';
 import { getActionAudio } from '../utils/actionAudio';
@@ -24,6 +25,7 @@ import {
   ActivityIndicator,
   ScrollView,
   Linking,
+  Easing,
 } from 'react-native';
 import { SUBSCRIPTION_PAGE_URL } from '../config';
 import {
@@ -81,6 +83,22 @@ export default function PremiumLockModal({
     maxScale: 1.03,
     reduceMotion,
   });
+  // Золотая рамка кнопки подписки крутится, пока окно открыто (без «Уменьшить движение»)
+  const goldSpin = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!visible || reduceMotion) {
+      goldSpin.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.timing(goldSpin, { toValue: 1, duration: 2400, easing: Easing.linear, useNativeDriver: true }),
+    );
+    loop.start();
+    return () => {
+      loop.stop();
+    };
+  }, [visible, reduceMotion, goldSpin]);
+  const goldAngle = goldSpin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
 
   const canAfford = currentStars >= STAR_UNLOCK_COST;
 
@@ -279,20 +297,42 @@ export default function PremiumLockModal({
 
       {/* Кнопка 3: подписка «Буквоша+» - страница оформления на сайте (мягко пульсирует) */}
       <Animated.View style={{ width: '100%', transform: [{ scale: subscribePulse }] }}>
-        <TouchableOpacity
-          style={[styles.optionButton, isPhone && styles.optionButtonPhone, styles.subscribeOption]}
-          onPress={() => Linking.openURL(SUBSCRIPTION_PAGE_URL)}
-          disabled={busy}
-          activeOpacity={0.85}
-          accessibilityRole="link"
-          accessibilityLabel="Подписка Буквоша плюс: все игры открыты и без рекламы. Откроется сайт"
-        >
-          <Text style={[styles.optionEmoji, isPhone && styles.optionEmojiPhone]}>✨</Text>
-          <View style={styles.optionTextWrap}>
-            <Text style={styles.optionTitle}>Подписка «Буквоша +»</Text>
-            <Text style={styles.optionSubtitle}>Все игры открыты, без рекламы · на сайте</Text>
-          </View>
-        </TouchableOpacity>
+        <View style={[styles.goldRing, isPhone && styles.goldRingPhone]}>
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.goldSpin, { transform: [{ rotate: goldAngle }] }]}
+          >
+            <LinearGradient
+              colors={[
+                APP_THEME.accentGold,
+                APP_THEME.goldBright,
+                APP_THEME.accentGold,
+                APP_THEME.goldBright,
+                APP_THEME.accentGold,
+              ]}
+              style={StyleSheet.absoluteFill}
+            />
+          </Animated.View>
+          <TouchableOpacity
+            style={[
+              styles.optionButton,
+              isPhone && styles.optionButtonPhone,
+              styles.subscribeOption,
+              styles.subscribeInner,
+            ]}
+            onPress={() => Linking.openURL(SUBSCRIPTION_PAGE_URL)}
+            disabled={busy}
+            activeOpacity={0.85}
+            accessibilityRole="link"
+            accessibilityLabel="Подписка Буквоша плюс: все игры открыты и без рекламы. Откроется сайт"
+          >
+            <Text style={[styles.optionEmoji, isPhone && styles.optionEmojiPhone]}>✨</Text>
+            <View style={styles.optionTextWrap}>
+              <Text style={styles.optionTitle}>Подписка «Буквоша +»</Text>
+              <Text style={styles.optionSubtitle}>Все игры открыты, без рекламы · на сайте</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
       </Animated.View>
 
       {/* Кнопка "Позже" - крупный выход (мин 48 px высоты) */}
@@ -469,6 +509,30 @@ const styles = StyleSheet.create({
   },
   subscribeOption: {
     backgroundColor: APP_THEME.accentBlue,
+  },
+  // Рамка: вращающийся золотой градиент, кнопка поверх с отступом 3 px
+  goldRing: {
+    width: '100%',
+    borderRadius: 21,
+    overflow: 'hidden',
+    marginBottom: 10,
+  },
+  goldRingPhone: {
+    marginBottom: 8,
+  },
+  goldSpin: {
+    position: 'absolute',
+    left: '-100%',
+    top: '-100%',
+    width: '300%',
+    height: '300%',
+  },
+  subscribeInner: {
+    width: 'auto',
+    alignSelf: 'stretch',
+    margin: 3,
+    marginBottom: 3,
+    borderRadius: 15,
   },
   optionDisabled: {
     opacity: 0.5,
