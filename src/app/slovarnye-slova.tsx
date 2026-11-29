@@ -95,6 +95,14 @@ const MODE_ICONS: Record<VocabMode, string> = {
   dictation: '🎧',
 };
 
+/** Цвет карточки класса (токены темы: hex в экранах запрещены правилами). */
+const GRADE_ACCENTS: Record<VocabGrade, string> = {
+  1: APP_THEME.accentBlue,
+  2: APP_THEME.accentGreen,
+  3: APP_THEME.accentOrange,
+  4: APP_THEME.accentViolet,
+};
+
 type ViewName = 'home' | 'builder' | 'play' | 'result' | 'wins';
 type GradeFilter = 'all' | VocabGrade | 'custom';
 
@@ -224,7 +232,13 @@ export default function SlovarnyeSlovaScreen() {
       progressRef.current = savedProgress;
       setProgress(savedProgress);
       setCustomWords(savedCustom);
-      setSelection(savedSelection);
+      // В подборке могли остаться id удалённых своих слов - чистим при старте.
+      const knownIds = new Set([...VOCAB_WORDS, ...savedCustom].map((w) => w.id));
+      const cleanSelection = savedSelection.filter((id) => knownIds.has(id));
+      setSelection(cleanSelection);
+      if (cleanSelection.length !== savedSelection.length) {
+        void saveVocabSelection(cleanSelection);
+      }
       setLoaded(true);
     })();
     return () => {
@@ -305,6 +319,9 @@ export default function SlovarnyeSlovaScreen() {
       return;
     }
     if (view !== 'home') {
+      // Отложенные фразы (похвала раунда и т.п.) не должны звучать в меню.
+      clearAll();
+      Speech.stop();
       setView('home');
       return;
     }
@@ -562,6 +579,18 @@ export default function SlovarnyeSlovaScreen() {
     [allWords, progress],
   );
 
+  /** Уникальные слова текущего раунда (для итогового списка). */
+  const roundWords = useMemo(() => {
+    const seen = new Set<string>();
+    const unique: VocabWord[] = [];
+    for (const item of items) {
+      if (seen.has(item.word.id)) continue;
+      seen.add(item.word.id);
+      unique.push(item.word);
+    }
+    return unique;
+  }, [items]);
+
   // ─── Рендер шапки ─────────────────────────────────────
 
   const topTitle =
@@ -677,7 +706,14 @@ export default function SlovarnyeSlovaScreen() {
                 activeOpacity={0.85}
                 accessibilityRole="button"
                 accessibilityLabel={`${grade} класс: выучено ${done} из ${words.length}. Играть`}
-                style={[styles.gradeCard, { width: gradeCardW, borderRadius: SIZES.radiusLg }]}
+                style={[
+                  styles.gradeCard,
+                  {
+                    width: gradeCardW,
+                    borderRadius: SIZES.radiusLg,
+                    borderTopColor: GRADE_ACCENTS[grade],
+                  },
+                ]}
               >
                 <Text style={[styles.gradeTitle, { fontSize: r.s(isPhone ? 16 : 18) }]}>
                   {grade} класс
@@ -686,9 +722,18 @@ export default function SlovarnyeSlovaScreen() {
                   {done} / {words.length} слов
                 </Text>
                 <View style={styles.gradeTrack}>
-                  <View style={[styles.gradeFill, { width: `${pct}%` }]} />
+                  <View
+                    style={[styles.gradeFill, { width: `${pct}%`, backgroundColor: GRADE_ACCENTS[grade] }]}
+                  />
                 </View>
-                <Text style={[styles.gradePlay, { fontSize: r.s(14) }]}>Играть ▶</Text>
+                <Text
+                  style={[
+                    styles.gradePlay,
+                    { fontSize: r.s(14), color: GRADE_ACCENTS[grade] },
+                  ]}
+                >
+                  Играть ▶
+                </Text>
               </TouchableOpacity>
             );
           })}
@@ -1202,6 +1247,7 @@ export default function SlovarnyeSlovaScreen() {
         autoCapitalize="none"
         autoCorrect={false}
         spellCheck={false}
+        maxLength={30}
         returnKeyType="done"
         onSubmitEditing={() => {
           if (!answered && typed.trim().length > 0) {
@@ -1281,6 +1327,20 @@ export default function SlovarnyeSlovaScreen() {
             </View>
             <Text style={[styles.taskHint, { fontSize: r.s(isPhone ? 15 : 18) }]}>{hint}</Text>
 
+            {/* Ребёнок не читает: задание всегда можно послушать ещё раз. */}
+            <TouchableOpacity
+              onPress={() => speak(taskSpeech(currentItem))}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Послушать задание ещё раз"
+              style={[
+                styles.speakAgainButton,
+                { minHeight: r.s(44), borderRadius: SIZES.radiusRound, marginBottom: SIZES.paddingMd },
+              ]}
+            >
+              <Text style={[styles.speakAgainText, { fontSize: r.s(14) }]}>🔊 Повторить</Text>
+            </TouchableOpacity>
+
             {currentItem.mode === 'insert' && renderInsert(currentItem)}
             {currentItem.mode === 'corrector' && renderCorrector(currentItem)}
             {currentItem.mode === 'assemble' && renderAssemble(currentItem)}
@@ -1296,11 +1356,17 @@ export default function SlovarnyeSlovaScreen() {
                 <Text style={[styles.feedbackTitle, { fontSize: r.s(18) }]}>
                   {lastCorrect ? 'Верно! ✅' : 'Почти! 💛'}
                 </Text>
-                <Text style={[styles.feedbackWord, { fontSize: r.s(16) }]}>
-                  {lastCorrect
-                    ? `Так пишется: ${capitalizeWord(currentItem.word.word)}`
-                    : `Правильно: ${capitalizeWord(currentItem.word.word)}`}
-                </Text>
+                <View style={styles.feedbackWordRow}>
+                  <Text style={[styles.feedbackPrefix, { fontSize: r.s(15) }]}>
+                    {lastCorrect ? 'Так пишется:' : 'Правильно:'}
+                  </Text>
+                  {/* Опасные буквы подсвечены - закрепляем верное написание. */}
+                  <WordWithTricky
+                    word={capitalizeWord(currentItem.word.word)}
+                    tricky={currentItem.word.tricky}
+                    fontSize={r.s(18)}
+                  />
+                </View>
                 {!lastCorrect && !currentItem.retry && (
                   <Text style={[styles.feedbackHint, { fontSize: r.s(12) }]}>
                     Это слово вернётся в конце раунда
@@ -1363,6 +1429,28 @@ export default function SlovarnyeSlovaScreen() {
           <Text style={[styles.resultProgress, { fontSize: r.s(14) }]}>
             Выучено {masteredTotal} из {totalWords} слов
           </Text>
+
+          {roundWords.length > 0 && (
+            <View style={styles.roundSummary}>
+              <Text style={[styles.roundSummaryTitle, { fontSize: r.s(13) }]}>Слова раунда</Text>
+              {roundWords.map((word) => (
+                <View key={word.id} style={styles.roundWordRow}>
+                  <Text style={styles.roundWordMark}>
+                    {isWordMastered(progress, word.id) ? '✅' : '🌱'}
+                  </Text>
+                  <WordWithTricky
+                    word={capitalizeWord(word.word)}
+                    tricky={word.tricky}
+                    fontSize={r.s(15)}
+                  />
+                </View>
+              ))}
+              <Text style={[styles.roundSummaryHint, { fontSize: r.s(11) }]}>
+                ✅ выучено · 🌱 ещё учим
+              </Text>
+            </View>
+          )}
+
           <TouchableOpacity
             onPress={() => {
               void playSfx('click');
@@ -1381,6 +1469,8 @@ export default function SlovarnyeSlovaScreen() {
           <TouchableOpacity
             onPress={() => {
               void playSfx('click');
+              clearAll();
+              Speech.stop();
               setView('home');
             }}
             activeOpacity={0.85}
@@ -1773,6 +1863,8 @@ const styles = StyleSheet.create({
   gradeCard: {
     backgroundColor: APP_THEME.surface,
     padding: SIZES.paddingMd,
+    borderTopWidth: 4,
+    borderTopColor: APP_THEME.accentBlue,
     ...SIZES.shadowSm,
   },
   gradeTitle: {
@@ -2235,6 +2327,16 @@ const styles = StyleSheet.create({
     marginTop: SIZES.paddingMd,
     gap: SIZES.paddingXs,
   },
+  speakAgainButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: APP_THEME.surfaceLight,
+    paddingHorizontal: SIZES.paddingMd,
+  },
+  speakAgainText: {
+    fontWeight: 'bold',
+    color: APP_THEME.goldTextDark,
+  },
   feedbackOk: {
     backgroundColor: APP_THEME.successBg,
     borderWidth: 2,
@@ -2249,10 +2351,14 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: APP_THEME.textPrimary,
   },
-  feedbackWord: {
+  feedbackWordRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SIZES.paddingXs,
+  },
+  feedbackPrefix: {
     fontWeight: '600',
-    color: APP_THEME.textPrimary,
-    textAlign: 'center',
+    color: APP_THEME.textSecondary,
   },
   feedbackHint: {
     color: APP_THEME.textSecondary,
@@ -2302,6 +2408,29 @@ const styles = StyleSheet.create({
   resultProgress: {
     fontWeight: '600',
     color: APP_THEME.textPrimary,
+  },
+  roundSummary: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    backgroundColor: APP_THEME.surfaceLight,
+    borderRadius: SIZES.radiusMd,
+    padding: SIZES.paddingSm,
+    gap: SIZES.paddingXs,
+  },
+  roundSummaryTitle: {
+    fontWeight: 'bold',
+    color: APP_THEME.textPrimary,
+  },
+  roundWordRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SIZES.paddingXs,
+  },
+  roundWordMark: {
+    fontSize: 14,
+  },
+  roundSummaryHint: {
+    color: APP_THEME.textSecondary,
   },
   primaryButton: {
     alignSelf: 'stretch',
