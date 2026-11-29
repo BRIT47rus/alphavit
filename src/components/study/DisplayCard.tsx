@@ -8,6 +8,7 @@ import type { LetterVariant } from '../../data/alphabet';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES, textShadowStyle } from '../../utils/sharedStyles';
 import { hexToRgba } from '../../utils/studyColors';
+import AttachedCat from '../mascot/AttachedCat';
 
 export type DisplayCardHandle = {
   flash: () => void;
@@ -187,13 +188,19 @@ const DisplayCard = forwardRef<DisplayCardHandle, Props>(function DisplayCard(
   const floatY = float.interpolate({ inputRange: [0, 1], outputRange: [0, -6] });
 
   return (
+    <AttachedCat
+      source={require('../../../assets/images/mascot-game/cat-peek-right-peek-c3.webp')}
+      ratio={180 / 142}
+      side="right"
+      offset={30}
+      style={{ flex: sizes.flex, marginRight: sizes.marginRight }}
+    >
     <Animated.View
       onLayout={(e) => onLayout(e.nativeEvent.layout)}
       style={[
         styles.displayColumn,
         {
-          flex: sizes.flex,
-          marginRight: sizes.marginRight,
+          flex: 1,
           backgroundColor: flashBg,
           borderColor: hexToRgba(activeColor, 0.5),
           borderWidth: sizes.borderWidth,
@@ -283,6 +290,7 @@ const DisplayCard = forwardRef<DisplayCardHandle, Props>(function DisplayCard(
         ) : null}
       </Pressable>
     </Animated.View>
+    </AttachedCat>
   );
 });
 

@@ -5,6 +5,7 @@ import {
   Easing,
   Image,
   View,
+  useWindowDimensions,
   type ImageSourcePropType,
   type ViewStyle,
 } from 'react-native';
@@ -20,7 +21,7 @@ type Props = {
   side: AttachSide;
   /** Положение вдоль края, % (0 - начало, 50 - середина, 100 - конец). */
   offset?: number;
-  /** Ширина кота, px (как на сайте: 55 на планшете/компьютере, 36 на телефоне). */
+  /** Ширина кота, px. По умолчанию как на сайте: 55 на планшете/компьютере, 36 на телефоне. */
   width?: number;
   /** Задержка первого выползания, мс. */
   delayMs?: number;
@@ -43,12 +44,14 @@ export default function AttachedCat({
   ratio,
   side,
   offset = 50,
-  width = 55,
+  width: widthProp,
   delayMs = 400,
   children,
   style,
 }: Props) {
   const reduceMotion = useReduceMotion();
+  const { width: winW, height: winH } = useWindowDimensions();
+  const width = widthProp ?? (Math.min(winW, winH) >= 600 ? 55 : 36);
   const h = width * ratio;
   const horizontal = side === 'left' || side === 'right';
   const along = horizontal ? h : width;
@@ -108,7 +111,7 @@ export default function AttachedCat({
       >
         <Image source={source} style={{ width, height: h }} resizeMode="contain" />
       </Animated.View>
-      <View style={{ zIndex: 1 }}>{children}</View>
+      <View style={{ zIndex: 1, flex: 1 }}>{children}</View>
     </View>
   );
 }
