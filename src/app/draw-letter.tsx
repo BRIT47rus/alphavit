@@ -41,6 +41,7 @@ import { LETTER_VARIANTS, type LetterVariant } from '../data/alphabet';
 import { DRAW_LETTERS, pickDrawLetter, type DrawLetter } from '../data/drawLetterData';
 import { trainerFinishStep, trainerLetterFromRoute } from '../utils/trainer';
 import ScreenBackground from '../components/ScreenBackground';
+import AttachedCat from '../components/mascot/AttachedCat';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
@@ -280,6 +281,13 @@ export default function DrawLetterScreen() {
   );
 
   const board = (
+    <AttachedCat
+      source={require('../../assets/images/mascot-game/cat-peek-bottom-upside-7.webp')}
+      ratio={129 / 180}
+      side="bottom"
+      offset={80}
+      delayMs={1200}
+    >
     <View style={{ width: boardSize, height: boardSize }}>
       <InkGlow
         color={ink.color}
@@ -328,6 +336,7 @@ export default function DrawLetterScreen() {
         </View>
       </View>
     </View>
+    </AttachedCat>
   );
 
   return (
