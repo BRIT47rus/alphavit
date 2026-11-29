@@ -287,6 +287,7 @@ export default function DrawLetterScreen() {
       side="bottom"
       offset={80}
       delayMs={1200}
+      style={{ width: boardSize, height: boardSize }}
     >
     <View style={{ width: boardSize, height: boardSize }}>
       <InkGlow
