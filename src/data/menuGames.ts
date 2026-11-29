@@ -166,6 +166,15 @@ export const GAMES: GameEntry[] = [
     color: APP_THEME.accentRose,
     route: '/coloring',
   },
+  {
+    // «Словарные слова» (2026-11-29): тренажёр словарных слов 1–4 классов.
+    // Логотипа нет - эмодзи-фолбэк; игра бесплатная (не в PREMIUM_GAMES).
+    id: 'slovarnye-slova',
+    title: 'Словарные слова',
+    emoji: '📖',
+    color: APP_THEME.accentPeriwinkle,
+    route: '/slovarnye-slova',
+  },
   TRAINER_GAME,
 ];
 
@@ -194,7 +203,7 @@ export const GAME_CATEGORIES: CategoryDef[] = [
   { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'mosaic', 'memory', 'snake', 'trace-letter'] },
   // «Пианино» перенесено в «Читаем» (решение владельца, 2026-11-13 - слоги
   // читаем, не играем); ранее была в «Учимся», в «Играем» никогда не была
-  { emoji: '📖', label: 'Читаем', gameIds: ['build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano'] },
+  { emoji: '📖', label: 'Читаем', gameIds: ['build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano', 'slovarnye-slova'] },
 ];
 
 // Цвет рамки карточки категории (GAME_CATEGORIES данные не трогаем - карта рядом)
@@ -247,6 +256,7 @@ export const GAME_VOICE_KEY: Partial<Record<string, string>> = {
   'draw-letter': 'narisuybukvu', // записи нет - тишина + reportMissingVoice
   'letter-piano': 'pianino', // записи нет - тишина + reportMissingVoice
   coloring: 'raskraski', // записи нет - тишина + reportMissingVoice
+  'slovarnye-slova': 'slovarnyeslova', // записи нет - тишина + reportMissingVoice
 };
 
 // ─── Маппинг рекордов для игр ───────────────────────────
@@ -287,4 +297,5 @@ export const GAME_HINTS: Record<string, string> = {
   'letter-piano': 'Читай слоги на пианино',
   coloring: 'Выбирай картинку и раскрашивай',
   trainer: 'Учи буквы по одной: раунд из пяти заданий',
+  'slovarnye-slova': 'Учим словарные слова: вставляй буквы и пиши диктанты',
 };
