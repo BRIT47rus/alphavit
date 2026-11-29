@@ -341,9 +341,14 @@ const AD_BANNER_COUNT = new Map();
 const PWA = read(path.join(SRC, 'partials', 'pwa.html'));
 const PWA_EN = read(path.join(SRC, 'partials', 'pwa.en.html'));
 
-/* Пункт меню текущей страницы получает aria-current (только внутри шапки). */
-const markCurrent = (block, url) =>
-  block.split(`href="${url}">`).join(`href="${url}" aria-current="page">`);
+/* Пункт меню текущего раздела получает aria-current (шапка и мобильное меню).
+   Статьи «Полезного» подсвечивают «Полезное», страницы о проекте - «О разработчике». */
+const NAV_SECTIONS = ['/poleznoe/', '/en/poleznoe/', '/subscription/', '/about/', '/en/about/'];
+const navSection = (url) => NAV_SECTIONS.find((s) => url === s || url.startsWith(s)) ?? url;
+const markCurrent = (block, url) => {
+  const href = navSection(url);
+  return block.split(`href="${href}">`).join(`href="${href}" aria-current="page">`);
+};
 
 /* Форма оплаты: без JS уходит в create.php (303 на ЮKassa), с JS - fetch и тот же ответ JSON. */
 const PAY_ENABLED = Boolean(SUBSCRIPTION_PRICE && PAYMENT_CREATE_URL);
