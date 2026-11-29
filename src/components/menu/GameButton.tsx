@@ -25,7 +25,6 @@ import { useIdleBreathScale } from '../../hooks/useIdlePulse';
 import { GAME_HINTS, type GameEntry } from '../../data/menuGames';
 import { UI_ICONS, UI_ICONS_AVAILABLE } from '../../utils/uiIcons';
 import { pickPrimary } from '../../utils/pickVariant';
-import AttachedCat from '../mascot/AttachedCat';
 
 export function GameButton({
   game,
@@ -151,13 +150,6 @@ export function GameButton({
   }, [handleLockedShake, onPress]);
 
   return (
-    <AttachedCat
-      source={require('../../../assets/images/mascot-game/cat-peek-bottom-upside-7.webp')}
-      ratio={129 / 180}
-      side="bottom"
-      offset={78}
-      delayMs={idleDelayMs + 800}
-    >
     <Animated.View style={{ transform: [{ scale: idleScale }, { scale: shakeScale }] }}>
       <Reanimated.View style={[animatedStyle, { margin }]}>
         <TouchableOpacity
@@ -389,7 +381,6 @@ export function GameButton({
         </TouchableOpacity>
       </Reanimated.View>
     </Animated.View>
-    </AttachedCat>
   );
 }
 
