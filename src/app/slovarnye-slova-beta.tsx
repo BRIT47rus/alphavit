@@ -1,5 +1,11 @@
 /**
- * «Словарные слова» - тренажёр словарных слов 1–4 классов.
+ * «Словарные слова» - тренажёр словарных слов 1–4 классов. БЕТА.
+ *
+ * Бета-режим (решение владельца 2026-11-29): игры нет в главном меню,
+ * маршрут `/slovarnye-slova-beta` открывается только по прямой ссылке
+ * (game.bukwosha.ru/slovarnye-slova-beta) и закрыт PIN-экраном (пароль
+ * у владельца). Пароль - клиентский барьер «от случайных глаз», а не
+ * защита: бандл статический и публичный.
  *
  * Разделы:
  *  - главный экран: классы 1–4, «Моя подборка», прогресс;
@@ -80,6 +86,9 @@ import {
 const ROUND_SIZE = 6;
 /** Страховка: слово с ошибкой возвращается один раз, раунд не растёт бесконечно. */
 const MAX_ROUND_ITEMS = 12;
+/** Пароль бета-доступа (решение владельца 2026-11-29): ссылка передаётся
+ *  вручную, вход - по 4-значному коду. Клиентский барьер, не защита. */
+const BETA_PIN = '1113';
 /** Базовая награда за раунд и бонус за раунд без ошибок. */
 const STARS_BASE = 1;
 const STARS_CLEAN_BONUS = 2;
@@ -184,6 +193,11 @@ export default function SlovarnyeSlovaScreen() {
 
   const [view, setView] = useState<ViewName>('home');
   const [loaded, setLoaded] = useState(false);
+
+  // Бета-доступ: пока не введён пароль, игра не показывается.
+  const [unlocked, setUnlocked] = useState(false);
+  const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState(false);
 
   // Прогресс, свои слова и подборка.
   const [progress, setProgress] = useState<VocabProgress>({});
@@ -1569,6 +1583,81 @@ export default function SlovarnyeSlovaScreen() {
 
   const customLetters = Array.from(normalizeCustomInput(customInput));
 
+  // ─── Бета-гейт (пароль) ───────────────────────────────
+
+  const tryUnlock = useCallback(() => {
+    if (pinInput === BETA_PIN) {
+      void playSfx('correct');
+      setUnlocked(true);
+      setPinInput('');
+      setPinError(false);
+      return;
+    }
+    void playSfx('wrong');
+    setPinError(true);
+  }, [pinInput]);
+
+  const renderGate = () => (
+    <View style={styles.gateWrap}>
+      <View style={[styles.gateCard, { borderRadius: SIZES.radiusXl }]}>
+        <Text style={styles.gateEmoji}>🔒</Text>
+        <Text style={[styles.gateTitle, { fontSize: r.s(isPhone ? 20 : 24) }]}>
+          Словарные слова — бета
+        </Text>
+        <Text style={[styles.gateHint, { fontSize: r.s(14) }]}>
+          Введите пароль, чтобы играть
+        </Text>
+        <TextInput
+          value={pinInput}
+          onChangeText={(value) => {
+            setPinInput(value.replace(/\D/g, '').slice(0, 4));
+            setPinError(false);
+          }}
+          maxLength={4}
+          secureTextEntry
+          keyboardType="number-pad"
+          autoFocus
+          autoCapitalize="none"
+          autoCorrect={false}
+          spellCheck={false}
+          accessibilityLabel="Пароль доступа"
+          placeholder="Пароль"
+          placeholderTextColor={APP_THEME.textSoft}
+          onSubmitEditing={tryUnlock}
+          style={[
+            styles.gateInput,
+            {
+              minHeight: r.s(56),
+              borderRadius: SIZES.radiusMd,
+              fontSize: r.s(26),
+              borderColor: pinError ? APP_THEME.danger : APP_THEME.borderWarm,
+            },
+          ]}
+        />
+        {pinError && (
+          <Text style={[styles.gateError, { fontSize: r.s(13) }]}>Неверный пароль. Попробуйте ещё раз.</Text>
+        )}
+        <TouchableOpacity
+          onPress={tryUnlock}
+          disabled={pinInput.length < 4}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel="Играть"
+          style={[
+            styles.gateButton,
+            {
+              minHeight: r.s(54),
+              borderRadius: SIZES.radiusLg,
+              opacity: pinInput.length < 4 ? 0.5 : 1,
+            },
+          ]}
+        >
+          <Text style={[styles.gateButtonText, { fontSize: r.s(17) }]}>Играть ▶</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+
   const customModal = (
     <Modal
       visible={customOpen}
@@ -1694,23 +1783,29 @@ export default function SlovarnyeSlovaScreen() {
   return (
     <ScreenBackground preset="slovarnyeSlova">
       <SafeAreaView style={styles.safeArea}>
-        {topBar}
-        {!loaded ? (
-          <View style={styles.loadingWrap}>
-            <Text style={[styles.loadingText, { fontSize: r.s(15) }]}>Загружаем слова…</Text>
-          </View>
-        ) : view === 'home' ? (
-          renderHome()
-        ) : view === 'builder' ? (
-          renderBuilder()
-        ) : view === 'play' ? (
-          renderPlay()
-        ) : view === 'result' ? (
-          renderResult()
+        {!unlocked ? (
+          renderGate()
         ) : (
-          renderWins()
+          <>
+            {topBar}
+            {!loaded ? (
+              <View style={styles.loadingWrap}>
+                <Text style={[styles.loadingText, { fontSize: r.s(15) }]}>Загружаем слова…</Text>
+              </View>
+            ) : view === 'home' ? (
+              renderHome()
+            ) : view === 'builder' ? (
+              renderBuilder()
+            ) : view === 'play' ? (
+              renderPlay()
+            ) : view === 'result' ? (
+              renderResult()
+            ) : (
+              renderWins()
+            )}
+            {customModal}
+          </>
         )}
-        {customModal}
       </SafeAreaView>
     </ScreenBackground>
   );
@@ -1768,6 +1863,59 @@ const styles = StyleSheet.create({
   loadingText: {
     fontWeight: '600',
     color: APP_THEME.textSecondary,
+  },
+
+  // Бета-гейт
+  gateWrap: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: SIZES.paddingLg,
+  },
+  gateCard: {
+    width: '100%',
+    maxWidth: 380,
+    alignItems: 'center',
+    backgroundColor: APP_THEME.surface,
+    padding: SIZES.paddingXl,
+    gap: SIZES.paddingSm,
+    ...SIZES.shadowLg,
+  },
+  gateEmoji: {
+    fontSize: 48,
+  },
+  gateTitle: {
+    fontWeight: 'bold',
+    color: APP_THEME.textPrimary,
+    textAlign: 'center',
+  },
+  gateHint: {
+    color: APP_THEME.textSecondary,
+  },
+  gateInput: {
+    alignSelf: 'stretch',
+    backgroundColor: APP_THEME.surfaceLight,
+    borderWidth: 2,
+    color: APP_THEME.textPrimary,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    letterSpacing: 8,
+  },
+  gateError: {
+    color: APP_THEME.danger,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  gateButton: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: APP_THEME.accentGold,
+    marginTop: SIZES.paddingSm,
+  },
+  gateButtonText: {
+    fontWeight: 'bold',
+    color: APP_THEME.textOnAccent,
   },
 
   // Главный экран

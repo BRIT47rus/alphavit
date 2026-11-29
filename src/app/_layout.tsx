@@ -89,8 +89,9 @@ const GAMEPLAY_ROUTES = new Set([
   // «Раскраски»: альбом выбора - как word-album/меню, НЕ геймплей;
   // холст раскрашивания - геймплей
   'coloring-canvas',
-  // «Словарные слова» (2026-11-29): тренажёр с раундами - геймплей
-  'slovarnye-slova',
+  // «Словарные слова» — БЕТА (2026-11-29): скрытая от меню, вход по прямой
+  // ссылке /slovarnye-slova-beta с паролем (клиентский барьер). Геймплей.
+  'slovarnye-slova-beta',
 ]);
 
 /**
@@ -321,7 +322,8 @@ export default function RootLayout() {
               <Stack.Screen name="letter-piano" />
               <Stack.Screen name="coloring" />
               <Stack.Screen name="coloring-canvas" />
-              <Stack.Screen name="slovarnye-slova" />
+              {/* Бета: скрытая игра, вход по прямой ссылке с паролем */}
+              <Stack.Screen name="slovarnye-slova-beta" />
             </Stack>
           )
         ) : null}
