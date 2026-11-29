@@ -46,6 +46,7 @@ import MusicButton from '../components/MusicButton';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import ScreenBackground from '../components/ScreenBackground';
 import SentenceCard from '../components/buildSentence/SentenceCard';
+import AttachedCat from '../components/mascot/AttachedCat';
 import SentenceSlot from '../components/buildSentence/SentenceSlot';
 import SentenceWordButton from '../components/buildSentence/SentenceWordButton';
 import type { ShuffledWord, TouchableOpacityRef } from '../components/buildSentence/types';
@@ -991,6 +992,15 @@ export default function BuildSentenceScreen() {
             ]}
           >
             <View style={styles.winCardColumn}>
+              <AttachedCat
+                source={require('../../assets/images/mascot-game/cat-peek-top-open-book-10.webp')}
+                ratio={180 / 165}
+                side="top"
+                offset={50}
+                delayMs={2000}
+                everyMs={12000}
+                showMs={2600}
+              >
               <SentenceCard
                 sentence={sentence}
                 runKey={dealToken}
@@ -1008,6 +1018,7 @@ export default function BuildSentenceScreen() {
                   cardRef.current = el;
                 }}
               />
+              </AttachedCat>
             </View>
 
             {celebrating && (

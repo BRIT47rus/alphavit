@@ -12,6 +12,7 @@ import { useSubscriptionActive } from '../utils/subscription';
 // телефона + планшеты. Существующий AdBanner (Яндекс, волна D) на этих
 // вьюпортах НЕ рендерится - иначе два баннера и лишний setBannerVisible.
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import AttachedCat from '../components/mascot/AttachedCat';
 import { isYandexPlatform } from '../utils/yandex';
 import Confetti from '../components/study/Confetti';
 // Праздник верного ответа (порт game v2): burst и ambient - переиспользуем
@@ -1310,6 +1311,16 @@ export default function MissingLetterScreen() {
             {/* Карточка-рамка: обводка цветом потерянной буквы, мягкая тень,
                 светлый фон. Пульс emojiPulse перенесён на карточку - при верном
                 ответе «дышит» вся карточка, картинка не вылезает за рамку. */}
+            <AttachedCat
+              source={require('../../assets/images/mascot-game/cat-peek-right-book-9.webp')}
+              ratio={152 / 180}
+              side="right"
+              offset={40}
+              delayMs={1500}
+              everyMs={12000}
+              showMs={2600}
+              style={{ width: frameSize, height: frameSize }}
+            >
             <Animated.View
               // Карточка стала интерактивной (тап → слово), поэтому это кнопка:
               // label/hint озвучивают действие, accessibilityActions - активация
@@ -1354,6 +1365,7 @@ export default function MissingLetterScreen() {
                 />
               )}
             </Animated.View>
+            </AttachedCat>
           </Reanimated.View>
           {!isPhone && !tightGroup && <View pointerEvents="none" style={styles.emojiSpacerBottom} />}
         </View>

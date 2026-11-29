@@ -2,6 +2,7 @@ import { Speech } from '../utils/speech';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
+import AttachedCat from '../components/mascot/AttachedCat';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
@@ -1850,6 +1851,15 @@ export default function Match3Screen() {
 
           {/* ЦЕНТР - игровое поле */}
           <View style={styles.gridArea}>
+            <AttachedCat
+              source={require('../../assets/images/mascot-game/cat-peek-top-star-d1.webp')}
+              ratio={180 / 111}
+              side="top"
+              offset={50}
+              delayMs={2200}
+              everyMs={12000}
+              showMs={2600}
+            >
             <View
               ref={boardRef}
               style={[
@@ -2013,6 +2023,7 @@ export default function Match3Screen() {
                 </Reanimated.View>
               )}
             </View>
+            </AttachedCat>
           </View>
 
         </View>

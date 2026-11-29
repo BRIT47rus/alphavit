@@ -16,6 +16,7 @@
 import { Speech } from '../utils/speech';
 import { hasUserGesture } from '../utils/firstGesture';
 import ScreenBackground from '../components/ScreenBackground';
+import FlyingCat from '../components/mascot/FlyingCat';
 import Confetti from '../components/study/Confetti'; // 2.5: общий конфетти из «Алфавита»
 import { MENU_DECOR } from '../utils/menuDecor';
 import { pickVariant } from '../utils/pickVariant';
@@ -2991,6 +2992,15 @@ export default function SnakeScreen() {
 
   return (
     <ScreenBackground preset="snake">
+      <FlyingCat
+        source={require('../../assets/images/mascot-game/cat-peek-left-hero-left.webp')}
+        ratio={180 / 157}
+        facing="left"
+        from={{ x: -0.12, y: 0.74 }}
+        to={{ x: 1.12, y: 0.5 }}
+        delayMs={12000}
+        everyMs={30000}
+      />
       {/* Web: userSelect none - при зажатой ЛКМ элементы не выделяются */}
       <SafeAreaView ref={rootRef} style={[styles.safeArea, NO_SELECT]}>
         {/* ─── Шапка: назад + «живот» + кнопки раунда/музыка ─── */}

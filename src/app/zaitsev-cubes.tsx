@@ -39,6 +39,7 @@ import BackButton from '../components/BackButton';
 import ForLiveVideo from '../components/ForLiveVideo';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
+import AttachedCat from '../components/mascot/AttachedCat';
 import AdBanner from '../components/AdBanner';
 import { useSubscriptionActive } from '../utils/subscription';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
@@ -1121,6 +1122,15 @@ export default function ZaitsevCubesScreen() {
             {round && word && progressLoaded && (
               <View style={[styles.content, { paddingHorizontal: paddingH, maxWidth: availW }]}>
                 {/* Карточка: ЦЕЛОЕ слово + картинка; тап - услышать ещё раз */}
+                <AttachedCat
+                  source={require('../../assets/images/mascot-game/cat-peek-top-book-11.webp')}
+                  ratio={180 / 126}
+                  side="top"
+                  offset={50}
+                  delayMs={2400}
+                  everyMs={12000}
+                  showMs={2600}
+                >
                 <TouchableOpacity
                   activeOpacity={0.85}
                   onPress={handleWordPress}
@@ -1173,6 +1183,7 @@ export default function ZaitsevCubesScreen() {
                     />
                   )}
                 </TouchableOpacity>
+                </AttachedCat>
 
                 {/* Разделители: группа «слоты + кубики» центрируется в остатке
                     высоты под карточкой. Раньше space-between у content

@@ -6,6 +6,7 @@ import { useSubscriptionActive } from '../utils/subscription';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
+import FlyingCat from '../components/mascot/FlyingCat';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { trainerFinishStep, trainerLetterFromRoute, trainerReportError } from '../utils/trainer';
@@ -1402,6 +1403,15 @@ export default function BubblesScreen() {
       // Погода занимает весь фон (Reanimated-слой) - декор только без неё
       decor={!weather}
     >
+      <FlyingCat
+        source={require('../../assets/images/mascot-game/cat-peek-right-hero-s1.webp')}
+        ratio={180 / 156}
+        facing="right"
+        from={{ x: -0.12, y: 0.1 }}
+        to={{ x: 1.12, y: 0.36 }}
+        delayMs={9000}
+        everyMs={26000}
+      />
       <SafeAreaView style={styles.safeArea}>
         {/* ВЕРХНЯЯ ПАНЕЛЬ: воздух сверху/снизу - кнопки не прилепают к краю */}
         <View

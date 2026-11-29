@@ -14,6 +14,7 @@ import Mascot, { type MascotPose } from '../components/Mascot';
 import WordSlot from '../components/buildWord/WordSlot';
 import SyllableButton from '../components/buildWord/SyllableButton';
 import WordCard from '../components/buildWord/WordCard';
+import AttachedCat from '../components/mascot/AttachedCat';
 import WordWinBurst from '../components/buildWord/WordWinBurst';
 import WordWinDisco from '../components/buildWord/WordWinDisco';
 import type { ShuffledSyllable, TouchableOpacityRef } from '../components/buildWord/types';
@@ -1188,6 +1189,15 @@ export default function BuildWordScreen() {
               ]}
             >
               <View style={styles.winCardColumn}>
+                <AttachedCat
+                  source={require('../../assets/images/mascot-game/cat-peek-right-letter-b-20.webp')}
+                  ratio={180 / 146}
+                  side="right"
+                  offset={40}
+                  delayMs={2000}
+                  everyMs={12000}
+                  showMs={2600}
+                >
                 <WordCard
                   word={word}
                   runKey={wordIndex}
@@ -1204,6 +1214,7 @@ export default function BuildWordScreen() {
                     cardRef.current = el;
                   }}
                 />
+                </AttachedCat>
               </View>
 
               {/* «🎵 Стих» сверху, «Далее ➡» снизу (в узком варианте - в ряд) - только на празднике */}

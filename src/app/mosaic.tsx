@@ -10,6 +10,7 @@ import ForLiveVideo from '../components/ForLiveVideo';
 import ScoreChip from '../components/common/ScoreChip';
 import Confetti from '../components/study/Confetti';
 import ScreenBackground from '../components/ScreenBackground';
+import { AttachedCatLayer } from '../components/mascot/AttachedCat';
 import MusicButton from '../components/MusicButton';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image } from 'expo-image';
@@ -1031,6 +1032,16 @@ export default function MosaicScreen() {
       ]}
       accessibilityLabel={`Игровое поле ${level} на ${level}`}
     >
+      <AttachedCatLayer
+        source={require('../../assets/images/mascot-game/cat-peek-top-beret-23.webp')}
+        ratio={161 / 180}
+        side="top"
+        offset={50}
+        delayMs={2200}
+        everyMs={12000}
+        showMs={2600}
+        box={{ w: boardSize, h: boardSize }}
+      />
       {showGhost && (
         <Image
           source={word.image}

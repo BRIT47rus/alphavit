@@ -19,6 +19,7 @@ import BackButton from '../components/BackButton';
 import ForLiveVideo from '../components/ForLiveVideo';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
+import { AttachedCatLayer } from '../components/mascot/AttachedCat';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Svg, { Path } from 'react-native-svg';
 import { useFocusEffect } from 'expo-router';
@@ -1475,6 +1476,16 @@ export default function TraceLetterScreen() {
                 height: boardH,
               }}
             >
+              <AttachedCatLayer
+                source={require('../../assets/images/mascot-game/cat-peek-top-wink-c2.webp')}
+                ratio={180 / 113}
+                side="top"
+                offset={50}
+                delayMs={2200}
+                everyMs={12000}
+                showMs={2600}
+                box={{ w: boardW, h: boardH }}
+              />
             {flipActive ? (
               // В анимации: обе стороны с 3D-трансформом (perspective + rotateY)
               <>
