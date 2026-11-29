@@ -296,7 +296,7 @@ export default function Root({ children }: PropsWithChildren) {
                 k.async = 1; k.src = r; a.parentNode.insertBefore(k, a);
               })(window, document, 'script', 'https://mc.yandex.ru/metrika/tag.js', 'ym');
               ${JSON.stringify(YM_ALL_COUNTER_IDS)}.forEach(function (id) {
-                if (typeof ym === 'function') ym(id, 'init', { clickmap: false, trackLinks: false, accurateTrackBounce: false, webvisor: false });
+                if (typeof ym === 'function') ym(id, 'init', { clickmap: false, trackLinks: false, accurateTrackBounce: true, webvisor: false });
               });
             `,
           }}
