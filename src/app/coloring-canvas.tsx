@@ -29,6 +29,7 @@ import {
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useSkiaLoaded } from '../components/vocab/skiaLoad';
+import SkiaErrorBoundary from '../components/skia/SkiaErrorBoundary';
 import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import ScreenBackground from '../components/ScreenBackground';
@@ -639,7 +640,9 @@ export default function ColoringCanvasScreen() {
           >
             <View style={[StyleSheet.absoluteFill, styles.strokesLayer]}>
               {SkiaStrokes ? (
-                <SkiaStrokes nodes={pathNodes} />
+                <SkiaErrorBoundary>
+                  <SkiaStrokes nodes={pathNodes} />
+                </SkiaErrorBoundary>
               ) : (
                 <Svg width={boardSize} height={boardSize}>
                   {pathNodes.map((node) => (

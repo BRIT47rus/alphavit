@@ -21,6 +21,7 @@ import type { DrawLetter } from '../../data/drawLetterData';
 import { APP_THEME } from '../../utils/theme';
 import { strokePath } from '../../utils/traceShapes';
 import { useSkiaLoaded } from '../vocab/skiaLoad';
+import SkiaErrorBoundary from '../skia/SkiaErrorBoundary';
 import {
   buildSegments,
   COMPLETE_AT,
@@ -289,7 +290,9 @@ export default function LetterTrace({
       <Animated.View style={[StyleSheet.absoluteFill, letterStyle]} pointerEvents="none">
         <Animated.View style={[StyleSheet.absoluteFill, hintStyle]} pointerEvents="none">
           {SkiaLayer ? (
-            <SkiaLayer templateD={templateD} strokes={strokes} liveStroke={liveStrokeSV} size={size} />
+            <SkiaErrorBoundary>
+              <SkiaLayer templateD={templateD} strokes={strokes} liveStroke={liveStrokeSV} size={size} />
+            </SkiaErrorBoundary>
           ) : (
             <Svg width={size} height={size}>
               <Path

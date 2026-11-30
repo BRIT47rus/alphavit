@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
-// LoadSkiaWeb - только клей canvaskit-wasm (не рантайм Skia): модуль
-// вычисляется без загрузки wasm и безопасен в стартовом графе (тот же
-// статический импорт использует src/components/vocab/skiaLoad.ts).
-import { LoadSkiaWeb } from '@shopify/react-native-skia/lib/module/web/LoadSkiaWeb';
+// Единая загрузка CanvasKit - из vocab/skiaLoad.ts (локальный wasm ->
+// CDN-повтор, идемпотентный кэш promise). Раньше эта логика дублировалась
+// здесь; см. также useSkiaLoaded/preloadSkia/scheduleSkiaPreload там же.
+import { loadSkiaWebSafe } from '../vocab/skiaLoad';
+import SkiaErrorBoundary, { SkiaFallbackCard } from './SkiaErrorBoundary';
+import SkiaLoader from './SkiaLoader';
 import type { SkiaGateProps } from './SkiaGate';
 
 /**
@@ -12,50 +14,47 @@ import type { SkiaGateProps } from './SkiaGate';
  * 2.6.2 Skia.web инициализирует API из global.CanvasKit на вычислении
  * модуля, поэтому сцена не должна вычисляться до загрузки wasm.
  *
- * React Compiler не запрещённый приём «lazy в useMemo» тут не используется:
- * готовность - в стейт из эффекта (async после await), сцена - синхронный
- * require готового модуля. Повторные монтирования мгновенны - LoadSkiaWeb
- * кэшируется в global.CanvasKit внутри пакета.
+ * Состояния:
+ * - loading: fallback (по умолчанию SkiaLoader - карточка с буквой и
+ *   точками); обычно мгновенно, т.к. wasm уже в HTTP-кеше (фоновый
+ *   scheduleSkiaPreload качает его ещё из меню);
+ * - failed (старый браузер без WebAssembly, офлайн): fallback экрана, а без
+ *   него SkiaFallbackCard с кнопкой «Ещё раз» - никакого пустого экрана;
+ * - ready: сцена под SkiaErrorBoundary (падение WebGL не роняет приложение).
  *
- * Wasm лежит в public/canvaskit.wasm (в CI генерится setup-skia-web) и
- * раздаётся Expo с корня сайта (/canvaskit.wasm); при неудаче - CDN-повтор
- * с точной версией canvaskit-wasm (та же логика в vocab/skiaLoad.ts).
+ * Повторные монтирования мгновенны: loadSkiaWebSafe кэширует promise, а
+ * внутри LoadSkiaWeb - global.CanvasKit пакета.
  *
  * Нативная версия - SkiaGate.tsx (Metro резолвит по платформе).
  */
-export default function SkiaGate({
-  load,
-  fallback = null,
-  active = true,
-  wasmSource = '/canvaskit.wasm',
-}: SkiaGateProps) {
+export default function SkiaGate({ load, fallback, active = true }: SkiaGateProps) {
   const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     // Правило 16: неактивный гейт wasm не качает (prefetch монтирует экраны
     // без жеста - экраны включают active только по необходимости).
     if (!active) return;
     let mounted = true;
-    void (async () => {
-      try {
-        await LoadSkiaWeb({ locateFile: () => wasmSource });
-      } catch {
-        // Запасной путь: CDN с точной версией canvaskit-wasm
-        const { version } = require('canvaskit-wasm/package.json') as { version: string };
-        await LoadSkiaWeb({
-          locateFile: (file: string) =>
-            `https://cdn.jsdelivr.net/npm/canvaskit-wasm@${version}/bin/full/${file}`,
-        });
-      }
-      if (mounted) setReady(true);
-    })();
+    void loadSkiaWebSafe().then((ok) => {
+      if (!mounted) return;
+      if (ok) setReady(true);
+      else setFailed(true);
+    });
     return () => {
       mounted = false;
     };
-  }, [active, wasmSource]);
+  }, [active]);
 
   if (!active) return null;
-  if (!ready) return <>{fallback}</>;
-  const Stage = load().default;
-  return <Stage />;
+  if (ready) {
+    const Stage = load().default;
+    return (
+      <SkiaErrorBoundary>
+        <Stage />
+      </SkiaErrorBoundary>
+    );
+  }
+  // Готовится или не получилось: свой fallback экрана приоритетнее
+  return failed ? fallback ?? <SkiaFallbackCard /> : fallback ?? <SkiaLoader />;
 }

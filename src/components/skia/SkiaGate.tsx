@@ -1,4 +1,5 @@
 import React from 'react';
+import SkiaErrorBoundary from './SkiaErrorBoundary';
 
 /** Модуль, который грузится только ПОСЛЕ инициализации CanvasKit. */
 export type SkiaModule = { default: React.ComponentType };
@@ -19,10 +20,12 @@ export type SkiaGateProps = {
    * mount, иначе prefetch будет качать wasm у всех игроков.
    */
   active?: boolean;
-  /** На вебе показывается, пока грузится canvaskit.wasm; на нативе не нужен. */
+  /**
+   * Заглушка на время загрузки wasm (веб) и на случай сбоя. По умолчанию:
+   * SkiaLoader во время загрузки, SkiaFallbackCard при неудаче (веб).
+   * На нативе используется только при падении рендера сцены.
+   */
   fallback?: React.ReactNode;
-  /** Веб: путь к wasm с корня сайта. На нативе не используется (JSI). */
-  wasmSource?: string;
 };
 
 /**
@@ -31,8 +34,12 @@ export type SkiaGateProps = {
  * SkiaGate.web.tsx (Metro резолвит её на вебе раньше базовой; TS видит этот
  * файл для типов).
  */
-export default function SkiaGate({ load, active = true }: SkiaGateProps) {
+export default function SkiaGate({ load, active = true, fallback }: SkiaGateProps) {
   if (!active) return null;
   const Stage = load().default;
-  return <Stage />;
+  return (
+    <SkiaErrorBoundary fallback={fallback}>
+      <Stage />
+    </SkiaErrorBoundary>
+  );
 }

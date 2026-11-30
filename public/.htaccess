@@ -3,3 +3,26 @@ RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME}.html -f
 RewriteRule ^([^/.]+)/?$ $1.html [L]
+
+# ─── canvaskit.wasm (Skia на вебе, ~8 МБ) ──────────────────────────────
+# Правильный MIME: браузер компилирует wasm потоково (быстрее первого кадра).
+<IfModule mod_mime.c>
+  AddType application/wasm .wasm
+</IfModule>
+
+# Движок меняется только с версией Skia - кешируем на год без ревалидации.
+# Повторные визиты (второй-третий запуск игры) не качают wasm вообще.
+<IfModule mod_headers.c>
+  <FilesMatch "\.wasm$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>
+
+# Сжатие по сети: wasm жмётся ~в 3 раза (8 МБ -> ~2.5 МБ). Модули-guard'ы:
+# на хостинге без brotli/deflate строки молча игнорируются.
+<IfModule mod_brotli.c>
+  AddOutputFilterByType BROTLI_COMPRESS application/wasm
+</IfModule>
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE application/wasm
+</IfModule>

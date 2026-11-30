@@ -56,7 +56,8 @@
     "typecheck": "tsc --noEmit",
     "check:env": "node scripts/check-env.js",
     "check:android": "node scripts/check-env.js --android",
-    "check": "tsc --noEmit && node scripts/check-env.js"
+    "check": "tsc --noEmit && node scripts/check-env.js",
+    "postinstall": "node scripts/copy-canvaskit.mjs"
   },
   "private": true
 }
