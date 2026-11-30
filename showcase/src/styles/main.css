@@ -1574,14 +1574,14 @@ html:not(.js) .riddle-reveal { display: none; }
 /* Кнопка в подвале: компактная, в контуре - «взрослая» функция рядом с контактами */
 .footer-feedback {
   flex: none;
-  padding: 6px 16px;
-  min-height: 44px;
+  padding: 4px 12px;
+  min-height: 36px;
   border: 2px solid var(--accent-blue-dark);
   border-radius: var(--radius-round);
   background: var(--bg-card);
   color: var(--accent-blue-dark);
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -1594,7 +1594,7 @@ html:not(.js) .riddle-reveal { display: none; }
   outline-offset: 2px;
 }
 @media (max-width: 479px) {
-  .footer-feedback { padding: 6px 12px; }
+  .footer-feedback { padding: 3px 10px; }
 }
 /* Правая колонка шапки футера: кнопка обратной связи + под ней иконка магазина.
    align-items: flex-end - колонка не расширяет кнопку, всё прижато к правому краю. */
@@ -1602,18 +1602,18 @@ html:not(.js) .riddle-reveal { display: none; }
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 10px;
+  gap: 6px;
 }
 /* Иконка-ссылка на Huawei AppGallery: только картинка, без текста. */
 .footer-store {
   display: block;
   line-height: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
 }
 .footer-store__icon {
   display: block;
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: 32px;
 }
 .footer-store:focus-visible {
   outline: 3px solid var(--accent-blue);
