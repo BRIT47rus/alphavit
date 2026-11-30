@@ -97,44 +97,9 @@ export function useSkiaLoaded(): boolean | null {
   return state;
 }
 
-/** Прогрев: запустить загрузку заранее (например, при открытии экрана). */
+/** Прогрев: запускает загрузку CanvasKit (при старте приложения, _layout). */
 export function preloadSkia(): void {
   void loadSkiaWebSafe();
 }
 
-let preloadScheduled = false;
 
-/**
- * Фоновый прогрев wasm после старта главного меню: пока ребёнок и родитель
- * выбирают игру, canvaskit.wasm (~8 МБ) тихо докачивается в HTTP-кеш
- * (.htaccess отдаёт его с cache-control immutable - год). Первый вход в
- * мини-игру со Skia-эффектами получает готовый CanvasKit почти мгновенно.
- *
- * Вызывать один раз после Game Ready (_layout.tsx). Гейты:
- * - saveData («экономия трафика» в ОС) - не качаем: wasm подтянется гейтом
- *   экрана, когда игрок реально войдёт в Skia-игру;
- * - effectiveType 2g - то же (8 МБ на 2g качались бы минуты).
- *
- * Почему не <link rel="preload"> в +html: тот стартует немедленно и
- * соревнуется с JS-бандлом за полосу на медленных каналах - а меню должно
- * открываться мгновенно. idle-прогрев начинается после загрузки бандла.
- * Совпадение с будущим fetch LoadSkiaWeb по credentials (same-origin) -
- * второй сети не будет, ответ придёт из кеша.
- */
-export function scheduleSkiaPreload(): void {
-  if (Platform.OS !== 'web' || preloadScheduled) return;
-  preloadScheduled = true;
-  const start = (): void => {
-    if (typeof navigator === 'undefined') return;
-    const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } })
-      .connection;
-    if (conn?.saveData) return;
-    if (conn?.effectiveType && /^(slow-)?2g$/.test(conn.effectiveType)) return;
-    void loadSkiaWebSafe();
-  };
-  const ric = (
-    globalThis as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }
-  ).requestIdleCallback;
-  if (typeof ric === 'function') ric(start, { timeout: 3000 });
-  else setTimeout(start, 1200);
-}

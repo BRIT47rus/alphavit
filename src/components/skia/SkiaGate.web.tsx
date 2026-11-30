@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 // Единая загрузка CanvasKit - из vocab/skiaLoad.ts (локальный wasm ->
 // CDN-повтор, идемпотентный кэш promise). Раньше эта логика дублировалась
-// здесь; см. также useSkiaLoaded/preloadSkia/scheduleSkiaPreload там же.
+// здесь; см. также useSkiaLoaded/preloadSkia там же.
 import { loadSkiaWebSafe } from '../vocab/skiaLoad';
 import SkiaErrorBoundary, { SkiaFallbackCard } from './SkiaErrorBoundary';
 import SkiaLoader from './SkiaLoader';
@@ -17,7 +17,7 @@ import type { SkiaGateProps } from './SkiaGate';
  * Состояния:
  * - loading: fallback (по умолчанию SkiaLoader - карточка с буквой и
  *   точками); обычно мгновенно, т.к. wasm уже в HTTP-кеше (фоновый
- *   scheduleSkiaPreload качает его ещё из меню);
+ *   preloadSkia качает его уже при старте приложения);
  * - failed (старый браузер без WebAssembly, офлайн): fallback экрана, а без
  *   него SkiaFallbackCard с кнопкой «Ещё раз» - никакого пустого экрана;
  * - ready: сцена под SkiaErrorBoundary (падение WebGL не роняет приложение).

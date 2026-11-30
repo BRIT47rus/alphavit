@@ -13,7 +13,7 @@ import { loadSoundSettings } from '../utils/sounds';
 import { loadMusicSettings, startMusic, stopMusic } from '../utils/musicPlayer';
 import { MusicProvider } from '../contexts/MusicContext';
 import { initYandexSDK, markGameReady, setGameplayScreen } from '../utils/yandex';
-import { scheduleSkiaPreload } from '../components/vocab/skiaLoad';
+import { preloadSkia } from '../components/vocab/skiaLoad';
 import { bootstrapCloudProgress } from '../utils/cloudSave';
 import { checkSubscription, loadSubscriptionCache } from '../utils/subscription';
 import { activateFromPaymentReturn } from '../utils/paymentReturn';
@@ -113,6 +113,12 @@ export default function RootLayout() {
 
   // Управляет ориентацией: на телефонах - только landscape, на планшетах - обе
   useOrientationLock();
+
+  // canvaskit.wasm (~8 МБ) грузим сразу при старте, а не после меню: иначе первый
+  // вход в Skia-игру стартует с обычных букв и переключается на лету.
+  useEffect(() => {
+    preloadSkia();
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -228,10 +234,6 @@ export default function RootLayout() {
     preloadTier1Background();
     // Tier 3: картинки всех вариантов слов (~15 МБ в HTTP-кэш) - по idle/таймеру.
     scheduleIdlePreload();
-    // canvaskit.wasm (~8 МБ) - фоном в HTTP-кеш на год (.htaccess immutable):
-    // к моменту входа ребёнка в мини-игру со Skia-эффектами CanvasKit готов
-    // почти мгновенно. Гейты saveData/2g - внутри scheduleSkiaPreload.
-    scheduleSkiaPreload();
   }, [booted]);
 
   // Разметка геймплея: вошёл в игру - start(), вернулся в меню - stop().
