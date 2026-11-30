@@ -13,7 +13,7 @@ import { loadSoundSettings } from '../utils/sounds';
 import { loadMusicSettings, startMusic, stopMusic } from '../utils/musicPlayer';
 import { MusicProvider } from '../contexts/MusicContext';
 import { initYandexSDK, markGameReady, setGameplayScreen } from '../utils/yandex';
-import { preloadSkia } from '../components/vocab/skiaLoad';
+import { preloadSkia, waitSkiaBoot } from '../components/vocab/skiaLoad';
 import { bootstrapCloudProgress } from '../utils/cloudSave';
 import { checkSubscription, loadSubscriptionCache } from '../utils/subscription';
 import { activateFromPaymentReturn } from '../utils/paymentReturn';
@@ -44,6 +44,8 @@ import { SIZES } from '../utils/sharedStyles';
  * плейсхолдеры/тишина/decode на тапе), ошибка уходит в reportError.
  */
 const STARTUP_MEDIA_LIMIT_MS = 8000;
+/** Сколько экран загрузки ждёт CanvasKit (веб); дальше играем на обычных буквах. */
+const SKIA_BOOT_LIMIT_MS = 6000;
 
 /** Пакет маршрута (mp3 слов/слогов игры) - потолок ожидания оверлея. */
 const ROUTE_MEDIA_LIMIT_MS = 6000;
@@ -164,6 +166,8 @@ export default function RootLayout() {
           // Подписка - только кэш (без сети): меню до первого кадра знает,
           // открыты ли premium-игры и идёт ли реклама. Сеть - после booted.
           loadSubscriptionCache(),
+          // CanvasKit (веб, ~8 МБ): экран загрузки ждёт его не дольше лимита.
+          waitSkiaBoot(SKIA_BOOT_LIMIT_MS),
         ]);
         // Рекорды - в синхронный кэш: стартовый уровень «Собери предложение»
         // (по 2 или по 3 слова) выбирается в первом кадре экрана. Греем после

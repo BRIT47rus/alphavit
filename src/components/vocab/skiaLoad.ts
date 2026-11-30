@@ -102,4 +102,15 @@ export function preloadSkia(): void {
   void loadSkiaWebSafe();
 }
 
+/**
+ * Ожидание Skia на старте (экран загрузки): true/false - результат загрузки,
+ * по истечении лимита - false, чтобы медленная сеть не держала приложение.
+ */
+export function waitSkiaBoot(limitMs: number): Promise<boolean> {
+  return Promise.race([
+    loadSkiaWebSafe(),
+    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), limitMs)),
+  ]);
+}
+
 
