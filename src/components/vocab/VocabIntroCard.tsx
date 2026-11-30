@@ -279,6 +279,10 @@ export default function VocabIntroCard({
             </View>
           )}
 
+          {/* Пока CanvasKit грузится - дружелюбная подсказка (лёгкий RN-фолбэк
+              уже на месте; Skia-бейдж заменит его бесшовно). */}
+          {skiaReady === null && <MagicHint reduceMotion={reduceMotion} />}
+
           <TouchableOpacity
             onPress={onClose}
             activeOpacity={0.85}
@@ -294,7 +298,55 @@ export default function VocabIntroCard({
   );
 }
 
+// ─── Дружелюбная подсказка, пока CanvasKit не догрузился ──
+
+function MagicHint({ reduceMotion }: { reduceMotion: boolean }) {
+  const progress = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduceMotion) return;
+    const loop = Animated.loop(
+      Animated.timing(progress, {
+        toValue: 1,
+        duration: 900,
+        easing: Easing.inOut(Easing.ease),
+        useNativeDriver: true,
+      }),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [progress, reduceMotion]);
+  const dot = (phase: number) =>
+    progress.interpolate({
+      inputRange: [phase, phase + 0.33, phase + 0.66, 1],
+      outputRange: [0, -4, 0, 0],
+      extrapolate: 'clamp',
+    });
+  return (
+    <View style={styles.magicHint}>
+      <Text style={styles.magicHintText}>✨ Загружаем волшебную графику</Text>
+      <Animated.Text style={[styles.magicDot, { transform: [{ translateY: dot(0) }] }]}>.</Animated.Text>
+      <Animated.Text style={[styles.magicDot, { transform: [{ translateY: dot(0.34) }] }]}>.</Animated.Text>
+      <Animated.Text style={[styles.magicDot, { transform: [{ translateY: dot(0.67) }] }]}>.</Animated.Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  magicHint: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    gap: SIZES.paddingXs,
+  },
+  magicHintText: {
+    color: APP_THEME.textSecondary,
+    fontWeight: '600',
+  },
+  magicDot: {
+    fontSize: 14,
+    color: APP_THEME.accentGold,
+  },
   overlay: {
     position: 'absolute',
     top: 0,
