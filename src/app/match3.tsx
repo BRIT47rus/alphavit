@@ -3,6 +3,8 @@ import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import SkiaConfetti from '../components/skia/SkiaConfetti';
+import SkiaMagicTrail from '../components/skia/SkiaMagicTrail';
 import { adaptiveRsySize } from '../utils/rsyLayout';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
@@ -308,6 +310,8 @@ function Explosion({
 
 export default function Match3Screen() {
   const r = useResponsive();
+  // Skia-праздники (волна 3): конфетти на сбор всего набора.
+  const [skiaConfetti, setSkiaConfetti] = useState(0);
 
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
@@ -1101,6 +1105,7 @@ export default function Match3Screen() {
             // Весь набор собран - мини-праздник (как win-экран в memory)
             if (next.size === tilesRef.current.length) {
               ymGameWin();
+              setSkiaConfetti((c) => c + 1); // Skia-конфетти на победу (волна 3)
               schedule(() => {
                 playSfx('win');
                 Speech.stop();
@@ -2045,6 +2050,12 @@ export default function Match3Screen() {
           )}
         </View>
       </SafeAreaView>
+
+      {/* Skia-праздники (волна 3): шлейф «волшебной пыли» за пальцем при
+          перетаскивании кубиков (только веб - на нативе слушателей window
+          нет) и конфетти на сбор всего набора. pointerEvents none у обоих. */}
+      {r.isWeb && <SkiaMagicTrail enabled={r.isWeb} />}
+      <SkiaConfetti trigger={skiaConfetti} reduceMotion={reduceMotion} />
     </ScreenBackground>
   );
 }

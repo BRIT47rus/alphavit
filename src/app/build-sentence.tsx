@@ -51,7 +51,8 @@ import AttachedCat from '../components/mascot/AttachedCat';
 import SentenceSlot from '../components/buildSentence/SentenceSlot';
 import SentenceWordButton from '../components/buildSentence/SentenceWordButton';
 import type { ShuffledWord, TouchableOpacityRef } from '../components/buildSentence/types';
-import Confetti from '../components/study/Confetti';
+import Confetti from '../components/skia/SkiaConfetti';
+import SkiaMagicTrail from '../components/skia/SkiaMagicTrail';
 import { useTimers } from '../hooks/useTimers';
 import { reportError } from '../utils/errors';
 import { useReduceMotion } from '../utils/motion';
@@ -1135,6 +1136,9 @@ export default function BuildSentenceScreen() {
 
         {/* Конфетти при победе (общий компонент из study) */}
         <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
+        {/* Skia-шлейф «волшебной пыли» за пальцем при перетаскивании (волна 3):
+            только веб - на нативе слушателей window нет; pointerEvents none. */}
+        {r.isWeb && <SkiaMagicTrail enabled={r.isWeb} />}
       </SafeAreaView>
     </ScreenBackground>
   );

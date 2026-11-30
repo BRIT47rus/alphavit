@@ -38,6 +38,7 @@ import {
   type Bubble,
 } from '../utils/bubblePhysics';
 import BubbleView from '../components/bubbles/BubbleView';
+import SkiaStarBurst from '../components/skia/SkiaStarBurst';
 import WeatherLayer from '../components/bubbles/WeatherLayer';
 import EffectsLayer, {
   type Bolt,
@@ -249,6 +250,8 @@ export default function BubblesScreen() {
   const handlePressRef = useRef<(b: Bubble) => void>(() => {});
   const gestureRef = useRef({ hit: new Set<number>(), ox: 0, oy: 0 });
   const fieldRef = useRef<View>(null);
+  // Skia-брызги лопания (волна 5): точка последнего лопнувшего шарика (поле).
+  const [skiaPop, setSkiaPop] = useState({ tick: 0, x: 0, y: 0 });
   // Голосовые последовательности (задание, погода, хлопок, спец-шарики):
   // cleanup экрана их отменяет - фраза не дочитывается на другом экране.
   const taskVoiceRef = useRef<VoiceSequenceHandle | null>(null);
@@ -508,13 +511,21 @@ export default function BubblesScreen() {
       setBubbleList(bubblesRef.current);
       addShards(bubble.x + bubble.size / 2, bubble.y + bubble.size / 2, bubble.color);
       addFlash(bubble.x + bubble.size / 2, bubble.y + bubble.size / 2, bubble.color, bubble.size * 0.55);
+      // Skia-брызги (волна 5): светящиеся искры в центре лопнувшего шарика
+      if (!reduceMotion) {
+        setSkiaPop((prev) => ({
+          tick: prev.tick + 1,
+          x: bubble.x + bubble.size / 2,
+          y: bubble.y + bubble.size / 2,
+        }));
+      }
       // Анимация исчезновения выполняется внутри BubbleView через Reanimated
       schedule(() => {
         bubblesRef.current = bubblesRef.current.filter((b) => b.id !== bubble.id);
         setBubbleList((prev) => prev.filter((b) => b.id !== bubble.id));
       }, 300);
     },
-    [addShards, addFlash, schedule],
+    [addShards, addFlash, schedule, reduceMotion],
   );
 
   // ─── КОЛЛЕКЦИЯ ЭМОДЗИ ─────────────────────────────────
@@ -1477,6 +1488,12 @@ export default function BubblesScreen() {
             ghostLetter={isTransitioning ? target : null}
             reduceMotion={reduceMotion}
           />
+
+          {/* Skia-брызги лопания (волна 5): искры-звёздочки в центре лопнувшего
+              шарика, координаты - поле; канвас сам снимается через ~1.5 с. */}
+          {!reduceMotion && (
+            <SkiaStarBurst trigger={skiaPop.tick} x={skiaPop.x} y={skiaPop.y} count={16} reduceMotion={reduceMotion} />
+          )}
 
           {weather && (
             <WeatherLayer

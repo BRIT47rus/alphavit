@@ -74,7 +74,7 @@ import StampSource from '../components/trace/StampSource';
 import StampEditPanel from '../components/trace/StampEditPanel';
 import PressButton from '../components/common/PressButton';
 import CelebrateIcon from '../components/CelebrateIcon';
-import Confetti from '../components/study/Confetti';
+import Confetti from '../components/skia/SkiaConfetti';
 import { pickRandomTask, WINK_VIDEO, type Task } from '../data/traceLetter';
 import {
   BRUSH_MAX,

@@ -9,7 +9,8 @@ import BackButton from '../components/BackButton';
 import BoardCell from '../components/mosaic/BoardCell';
 import ForLiveVideo from '../components/ForLiveVideo';
 import ScoreChip from '../components/common/ScoreChip';
-import Confetti from '../components/study/Confetti';
+import Confetti from '../components/skia/SkiaConfetti';
+import SkiaMagicTrail from '../components/skia/SkiaMagicTrail';
 import ScreenBackground from '../components/ScreenBackground';
 import MusicButton from '../components/MusicButton';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -1281,6 +1282,9 @@ export default function MosaicScreen() {
 
           {/* Конфетти при победе (общий компонент из study) */}
           <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
+        {/* Skia-шлейф «волшебной пыли» за пальцем при перетаскивании (волна 3):
+            только веб - на нативе слушателей window нет; pointerEvents none. */}
+        {r.isWeb && <SkiaMagicTrail enabled={r.isWeb} />}
 
           {/* Баннер Яндекс-рекламы - только на вебе (как в других играх) */}
           {desktopRsy && (

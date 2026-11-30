@@ -15,10 +15,11 @@ import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { adaptiveRsySize } from '../utils/rsyLayout';
 import AttachedCat from '../components/mascot/AttachedCat';
 import { isYandexPlatform } from '../utils/yandex';
-import Confetti from '../components/study/Confetti';
+import Confetti from '../components/skia/SkiaConfetti';
 // Праздник верного ответа (порт game v2): burst и ambient - переиспользуем
 // компоненты из components/game (не дублируем), эмодзи - из LETTER_WORDS.
 import FlyingEmojiBurst from '../components/game/FlyingEmojiBurst';
+import SkiaStarBurst from '../components/skia/SkiaStarBurst';
 import AmbientEmoji from '../components/game/AmbientEmoji';
 // Диско-фон победы (общий, волна game 2026-11-16): 5 градиентных кругов
 // вращаются за контентом при верном ответе.
@@ -143,6 +144,8 @@ export default function MissingLetterScreen() {
   const [liveMsg, setLiveMsg] = useState({ n: 0, text: '' });
   // Триггер конфетти для серии 5+ и финальной модалки (задача 2, 9)
   const [confettiTrigger, setConfettiTrigger] = useState(0);
+  // Skia-салют звёзд из точки верного ответа (волна 3, паттерн game v2).
+  const [skiaBurst, setSkiaBurst] = useState({ tick: 0, x: 0, y: 0 });
   // Финальная модалка после 10 правильных (задача 9)
   const [showSummary, setShowSummary] = useState(false);
 
@@ -882,12 +885,16 @@ export default function MissingLetterScreen() {
         if (!reduceMotion) {
           const emojis = pickEmojisForLetter(correctLetter, 8);
           if (emojis.length > 0) {
-            const reveal = (origin: { x: number; y: number }) =>
+            const reveal = (origin: { x: number; y: number }) => {
               setLetterCelebration((prev) =>
                 prev && prev.letter === correctLetter
                   ? prev
                   : { letter: correctLetter, emojis, origin },
               );
+              // Skia-салют звёзд из той же точки (волна 3; каждый верный
+              // ответ - новый tick, reveal исполняется раз на раунд).
+              setSkiaBurst((prev) => ({ tick: prev.tick + 1, x: origin.x, y: origin.y }));
+            };
             let originMeasured = false;
             const optionNode = optionViewRefs.current[opt.id] as
               | { measureInWindow?: (cb: (x: number, y: number, w: number, h: number) => void) => void }
@@ -1566,8 +1573,10 @@ export default function MissingLetterScreen() {
             место заняла заглушка РСЯ (выше), чтобы не было двух баннеров. */}
         {r.isWeb && !r.isMobilePhone && !tabletViewport && !desktopRsy && <AdBanner height={bannerHeight} />}
 
-        {/* Конфетти для серии и финальной модалки (задача 2, 9) */}
+        {/* Конфетти для серии и финальной модалки (задача 2, 9) - Skia-версия */}
         <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
+        {/* Skia-салют звёзд из точки верного ответа (волна 3), сам снимается */}
+        <SkiaStarBurst trigger={skiaBurst.tick} x={skiaBurst.x} y={skiaBurst.y} reduceMotion={reduceMotion} />
 
         {/* Ambient-эмодзи пузла (порт game v2 Фазы 3): одно эмодзи буквы
             плывёт через экран, пока ребёнок ищет ответ. pointerEvents none -

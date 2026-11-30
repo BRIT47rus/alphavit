@@ -38,7 +38,7 @@ import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import DiscoBackdrop from '../components/common/DiscoBackdrop';
 import WordWinBurst from '../components/buildWord/WordWinBurst';
-import Confetti from '../components/study/Confetti';
+import Confetti from '../components/skia/SkiaConfetti';
 import SpotObject from '../components/spotIt/SpotObject';
 import SpotTaskBar from '../components/spotIt/SpotTaskBar';
 import { buildRound, type SpotRound, type SpotObject as SpotObjectType } from '../data/spotItData';

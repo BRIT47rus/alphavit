@@ -46,7 +46,8 @@ import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { adaptiveRsySize } from '../utils/rsyLayout';
 import { isYandexPlatform } from '../utils/yandex';
 import DiscoBackdrop from '../components/common/DiscoBackdrop';
-import Confetti from '../components/study/Confetti';
+import Confetti from '../components/skia/SkiaConfetti';
+import SkiaMagicTrail from '../components/skia/SkiaMagicTrail';
 import Mascot, { type MascotPose } from '../components/Mascot';
 import Cube from '../components/zaitsev/Cube';
 import Slot from '../components/zaitsev/Slot';
@@ -1352,6 +1353,9 @@ export default function ZaitsevCubesScreen() {
 
           {/* Конфетти при победе (общий компонент из study) */}
           <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
+        {/* Skia-шлейф «волшебной пыли» за пальцем при перетаскивании (волна 3):
+            только веб - на нативе слушателей window нет; pointerEvents none. */}
+        {r.isWeb && <SkiaMagicTrail enabled={r.isWeb} />}
 
           {/* Баннер Яндекс-рекламы - только на вебе (как в других играх);
               на портрете с РСЯ-полосой не рисуется - дублей нет */}

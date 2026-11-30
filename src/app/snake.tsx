@@ -17,7 +17,8 @@ import { Speech } from '../utils/speech';
 import { hasUserGesture } from '../utils/firstGesture';
 import ScreenBackground from '../components/ScreenBackground';
 import FlyingCat from '../components/mascot/FlyingCat';
-import Confetti from '../components/study/Confetti'; // 2.5: общий конфетти из «Алфавита»
+import Confetti from '../components/skia/SkiaConfetti'; // 2.5: общий конфетти из «Алфавита» → Skia-версия (волна 3)
+import SkiaStarBurst from '../components/skia/SkiaStarBurst'; // волна 5: вспышка при съедании
 import { MENU_DECOR } from '../utils/menuDecor';
 import { pickVariant } from '../utils/pickVariant';
 import { SNAKE_STYLES as styles } from '../components/snake/snakeStyles';
@@ -420,6 +421,8 @@ export default function SnakeScreen() {
   const [focused, setFocused] = useState(false);
   const [trails, setTrails] = useState<Trail[]>([]); // 2.1: след за змейкой
   const [confettiTrigger, setConfettiTrigger] = useState(0); // 2.5: конфетти при победе
+  // Skia-вспышка звёзд в точке съедания буквы (волна 5, координаты - поле).
+  const [skiaEat, setSkiaEat] = useState({ tick: 0, pos: { x: 0, y: 0 } });
   const [obstacles, setObstacles] = useState<Obstacle[]>([]); // 1.1: лужицы
   const [cat, setCat] = useState<Point | null>(null); // 1.5: кот-погоня
   // 3.3: расстояние кот→голова в клетках (манхэттен) - для красной обводки
@@ -1143,6 +1146,9 @@ export default function SnakeScreen() {
         const id = sparkIdRef.current;
         setSpark({ id, pos: cellCenter(pos, cellSize) });
         schedule(() => setSpark((s) => (s && s.id === id ? null : s)), SPARK_MS);
+        // Skia-вспышка звёзд при сборе буквы (волна 5): та же точка, канвас
+        // сам снимается; reduceMotion уже погашен условием выше.
+        setSkiaEat((prev) => ({ tick: prev.tick + 1, pos: cellCenter(pos, cellSize) }));
       }
 
       // Волна v2 (F): эмодзи-взрыв по съеденной букве
@@ -3263,6 +3269,11 @@ export default function SnakeScreen() {
                 <EatSpark cell={cellSize} chars={SPARK_CHARS} />
               </View>
             )}
+
+            {/* Skia-вспышка звёзд при сборе буквы (волна 5): координаты те же
+                пиксели поля, канвас снимается сам; reduceMotion гейтится в
+                handleEat (tick растёт только при движении). */}
+            <SkiaStarBurst trigger={skiaEat.tick} x={skiaEat.pos.x} y={skiaEat.pos.y} count={14} reduceMotion={reduceMotion} />
 
             {/* 5.1 Сердечки от гладьбы (позиция = голова, пиксели) */}
             {hearts.map((h, i) => (

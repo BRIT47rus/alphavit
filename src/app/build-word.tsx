@@ -10,7 +10,8 @@ import { useSubscriptionActive } from '../utils/subscription';
 import { isYandexPlatform } from '../utils/yandex';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { adaptiveRsySize } from '../utils/rsyLayout';
-import Confetti from '../components/study/Confetti';
+import Confetti from '../components/skia/SkiaConfetti';
+import SkiaMagicTrail from '../components/skia/SkiaMagicTrail';
 import Mascot, { type MascotPose } from '../components/Mascot';
 import WordSlot from '../components/buildWord/WordSlot';
 import SyllableButton from '../components/buildWord/SyllableButton';
@@ -1383,6 +1384,9 @@ export default function BuildWordScreen() {
 
         {/* Конфетти при победе (общий компонент из study) */}
         <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
+        {/* Skia-шлейф «волшебной пыли» за пальцем при перетаскивании (волна 3):
+            только веб - на нативе слушателей window нет; pointerEvents none. */}
+        {r.isWeb && <SkiaMagicTrail enabled={r.isWeb} />}
 
         {/* Праздник победы: эмодзи слова разлетаются из центра карточки.
             Поверх всего, pointerEvents="none" - не блокирует кнопки победы. */}

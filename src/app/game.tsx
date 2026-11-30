@@ -8,6 +8,8 @@ import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import AnimatedOptionButton from '../components/game/AnimatedOptionButton';
 import FlyingEmojiBurst from '../components/game/FlyingEmojiBurst';
+import SkiaConfetti from '../components/skia/SkiaConfetti';
+import SkiaStarBurst from '../components/skia/SkiaStarBurst';
 import AmbientEmoji from '../components/game/AmbientEmoji';
 import DiscoBackdrop from '../components/common/DiscoBackdrop';
 import { pickEmojisForLetter } from '../utils/gameCelebration';
@@ -171,6 +173,11 @@ export default function GameScreen() {
   // Праздничный диско-фон (волна B, B3): монтируется на верный ответ, снимает
   // себя сама по onDone (1200 мс; reduceMotion - статичный слой 400 мс).
   const [discoOn, setDiscoOn] = useState(false);
+  // Skia-праздник (волна 3): взрыв звёзд из точки угаданной кнопки
+  // (координаты те же, что у FlyingEmojiBurst) и конфетти-дождь на звёздной
+  // серии 10. Оба слоя - pointerEvents none, канвасы снимают себя сами.
+  const [skiaBurst, setSkiaBurst] = useState({ tick: 0, x: 0, y: 0 });
+  const [skiaConfetti, setSkiaConfetti] = useState(0);
 
   // ─── ВИДЕО-РЕАКЦИИ (кружок над кнопкой при ответе) ─────
   const [reactionVideo, setReactionVideo] = useState<{
@@ -572,10 +579,13 @@ export default function GameScreen() {
       // Один burst на раунд: если состояние уже стоит (measureInWindow или
       // фолбэк успели раньше) - не перезаписываем origin, иначе props dx/dy
       // меняются и burst перезапускает анимации посреди праздника.
-      const reveal = (origin: Point) =>
+      const reveal = (origin: Point) => {
         setLetterCelebration((prev) =>
           prev && prev.letter === letter ? prev : { letter, emojis, origin },
         );
+        // Skia-салют звёзд из той же точки (каждый верный ответ - новый tick).
+        setSkiaBurst((prev) => ({ tick: prev.tick + 1, x: origin.x, y: origin.y }));
+      };
       let originMeasured = false;
       const optionView = optionRefs.current[letter];
       if (optionView) {
@@ -599,6 +609,7 @@ export default function GameScreen() {
       // убрана - звезда только за веху 10-й серии (сброс + +1 ⭐).
       if (newStreak === 10) {
         playSfx('star');
+        setSkiaConfetti((c) => c + 1); // Skia-конфетти на звёздной серии
         await addStars(1);
         Speech.stop();
         stopLetterSound();
@@ -936,6 +947,14 @@ export default function GameScreen() {
             size={Math.min(32, Math.max(24, Math.round(r.width / 14)))}
           />
         )}
+
+        {/* Skia-салют из точки угаданной кнопки (волна 3): сам снимается
+            через ~1.5 с, pointerEvents none. При reduceMotion не монтируется. */}
+        {!reduceMotion && (
+          <SkiaStarBurst trigger={skiaBurst.tick} x={skiaBurst.x} y={skiaBurst.y} reduceMotion={reduceMotion} />
+        )}
+        {/* Skia-конфетти на вехе «+1 ⭐» за серию 10 (волна 3). */}
+        {!reduceMotion && <SkiaConfetti trigger={skiaConfetti} reduceMotion={reduceMotion} />}
 
         {celebration && (
           <View style={styles.celebrationOverlay} pointerEvents="none">
