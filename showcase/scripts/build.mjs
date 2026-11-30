@@ -111,6 +111,7 @@ const PAGES = [
   { file: 'poleznoe/igry-bez-reklamy-dlya-detey.html', dist: 'poleznoe/igry-bez-reklamy-dlya-detey/index.html', url: '/poleznoe/igry-bez-reklamy-dlya-detey/' },
   { file: 'poleznoe/razvivashki-dlya-rebenka-1-5-goda.html', dist: 'poleznoe/razvivashki-dlya-rebenka-1-5-goda/index.html', url: '/poleznoe/razvivashki-dlya-rebenka-1-5-goda/' },
   { file: 'poleznoe/slovarnye-slova-kak-uchit.html', dist: 'poleznoe/slovarnye-slova-kak-uchit/index.html', url: '/poleznoe/slovarnye-slova-kak-uchit/' },
+  { file: 'poleznoe/kak-zapomnit-slovarnye-slova.html', dist: 'poleznoe/kak-zapomnit-slovarnye-slova/index.html', url: '/poleznoe/kak-zapomnit-slovarnye-slova/' },
   { file: 'oferta.html', dist: 'oferta/index.html', url: '/oferta/' },
   { file: 'vozvrat.html', dist: 'vozvrat/index.html', url: '/vozvrat/' },
   { file: 'alfavit-online.html', dist: 'alfavit-online/index.html', url: '/alfavit-online/' },
