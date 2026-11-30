@@ -3,6 +3,7 @@ import { Animated, Easing, LayoutChangeEvent, Pressable, StyleSheet, Text, View 
 import { type VideoPlayer } from 'expo-video';
 // постер вместо чёрного прямоугольника, пока буквенное mp4 грузится
 import VideoWithPoster from '../video/VideoWithPoster';
+import SkiaErrorBoundary from '../skia/SkiaErrorBoundary';
 import { posterForLetter } from '../../utils/videoPosters';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
@@ -258,7 +259,9 @@ function LetterCell({
               ]}
             >
               {LivingLetter ? (
-                <LivingLetter letter={letter} width={size} height={h} font={font} reduceMotion={reduceMotion} />
+                <SkiaErrorBoundary fallback={<Text style={[styles.letterText, { fontSize: font }, isStudied && styles.letterTextStudied]}>{letter}</Text>}>
+                  <LivingLetter letter={letter} width={size} height={h} font={font} reduceMotion={reduceMotion} />
+                </SkiaErrorBoundary>
               ) : (
                 <Text style={[styles.letterText, { fontSize: font }, isStudied && styles.letterTextStudied]}>{letter}</Text>
               )}
@@ -326,7 +329,9 @@ function LetterCell({
             ]}
           >
             {LivingLetter ? (
-              <LivingLetter letter={letter} width={size} height={h} font={font} reduceMotion={reduceMotion} />
+              <SkiaErrorBoundary fallback={<Text style={[styles.letterText, { fontSize: font }, isStudied && styles.letterTextStudied]}>{letter}</Text>}>
+                <LivingLetter letter={letter} width={size} height={h} font={font} reduceMotion={reduceMotion} />
+              </SkiaErrorBoundary>
             ) : (
               <Text style={[styles.letterText, { fontSize: font }, isStudied && styles.letterTextStudied]}>{letter}</Text>
             )}

@@ -2,6 +2,7 @@ import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } fr
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 // expo-image: плейсхолдер вместо «дыры» при загрузке картинок слов
 import { Image } from 'expo-image';
+import SkiaErrorBoundary from '../skia/SkiaErrorBoundary';
 import AnimatedWord from './AnimatedWord';
 import type { BoxLayout } from './types';
 import type { LetterVariant } from '../../data/alphabet';
@@ -254,7 +255,15 @@ const DisplayCard = forwardRef<DisplayCardHandle, Props>(function DisplayCard(
                 // Живая буква занимает ту же зону, что и кегль текста;
                 // ремоунт по букве - пружинка и анимация с нуля
                 <View key={activeLetter} style={{ width: sizes.bigLetter * 1.06, height: sizes.bigLetter * 1.06 }}>
-                  <LivingLetter letter={activeLetter} width={sizes.bigLetter * 1.06} height={sizes.bigLetter * 1.06} font={sizes.bigLetter} reduceMotion={reduceMotion} />
+                  <SkiaErrorBoundary
+                    fallback={
+                      <Text style={[styles.bigLetter, { fontSize: sizes.bigLetter, color: activeColor, lineHeight: sizes.bigLetter * 1.05 }]}>
+                        {activeLetter}
+                      </Text>
+                    }
+                  >
+                    <LivingLetter letter={activeLetter} width={sizes.bigLetter * 1.06} height={sizes.bigLetter * 1.06} font={sizes.bigLetter} reduceMotion={reduceMotion} />
+                  </SkiaErrorBoundary>
                 </View>
               ) : (
                 <Animated.Text

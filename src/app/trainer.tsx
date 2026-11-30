@@ -18,6 +18,7 @@ import { useSubscriptionActive } from '../utils/subscription';
 import { APP_THEME } from '../utils/theme';
 import { getStars, spendStars } from '../utils/storage';
 import { useSkiaLoaded } from '../components/vocab/skiaLoad';
+import SkiaErrorBoundary from '../components/skia/SkiaErrorBoundary';
 import {
   TRAINER_ROUND_STARS,
   TRAINER_STEP_ROUTE,
@@ -259,7 +260,9 @@ export default function TrainerScreen() {
       {LivingLetter ? (
         // Живая буква карточки: анимация-ассоциация живёт, пока буква на экране
         <View key={letter} style={{ width: letterCardSize, height: letterCardSize }}>
-          <LivingLetter letter={letter} width={letterCardSize} height={letterCardSize} font={letterFontSize} reduceMotion={reduceMotion} />
+          <SkiaErrorBoundary fallback={<Text style={[styles.letterText, { fontSize: letterFontSize }]}>{letter}</Text>}>
+            <LivingLetter letter={letter} width={letterCardSize} height={letterCardSize} font={letterFontSize} reduceMotion={reduceMotion} />
+          </SkiaErrorBoundary>
         </View>
       ) : (
         <Text style={[styles.letterText, { fontSize: letterFontSize }]}>{letter}</Text>
