@@ -16,9 +16,11 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
+import type { SharedValue } from 'react-native-reanimated';
 import type { DrawLetter } from '../../data/drawLetterData';
 import { APP_THEME } from '../../utils/theme';
 import { strokePath } from '../../utils/traceShapes';
+import { useSkiaLoaded } from '../vocab/skiaLoad';
 import {
   buildSegments,
   COMPLETE_AT,
@@ -80,14 +82,22 @@ export default function LetterTrace({
     [drawLetter, size],
   );
 
-  // Реальные штрихи ребёнка + текущий неотпущенный штрих
+  // Реальные штрихи ребёнка + текущий неотпущенный штрих.
+  // На Skia-слое (после готовности CanvasKit) живой штрих идёт через
+  // SharedValue без setState на каждое движение - SVG-фолбэк продолжает
+  // через setLiveStroke (веб до загрузки wasm).
   const [strokes, setStrokes] = useState<TraceStroke[]>([]);
   const [liveStroke, setLiveStroke] = useState<TraceStroke | null>(null);
   const currentRef = useRef<TraceStroke>([]);
+  // Плоский нормализованный живой штрих для Skia ([x0,y0,x1,y1,...]).
+  const liveStrokeSV: SharedValue<number[]> = useSharedValue<number[]>([]);
 
   // Цвет штриха совпадает с правилом рендера ниже (радуга по индексу штриха).
-  // Колбэк - только на начало и конец штриха, не на каждое движение пальца
-  const isDrawing = liveStroke !== null;
+  // Колбэк - только на начало и конец штриха, не на каждое движение пальца.
+  // drawingActive - boolean-статус (setState только на старт/конец штриха:
+  // живой штрих на Skia-пути в стейт не пишется вовсе, см. addLivePoint).
+  const [drawingActive, setDrawingActive] = useState(false);
+  const isDrawing = drawingActive;
   const inkColor = RAINBOW_STOPS[strokes.length % RAINBOW_STOPS.length];
   const onInkRef = useRef(onInk);
   onInkRef.current = onInk;
@@ -97,6 +107,19 @@ export default function LetterTrace({
 
   // Покрытие шаблона
   const coverState = useMemo(() => makeCoverState(segments.length), [segments.length]);
+
+  // Готовность CanvasKit (веб): когда готов - штрихи рисует Skia-слой
+  // (сглаженные пути, свечение, искры на кончике), до готовности и при
+  // неудаче загрузки - SVG-фолбэк (паттерн vocab: useSkiaLoaded).
+  // Модуль со статическим импортом Skia вычисляется в момент require(),
+  // поэтому require()-ится только по готовности, внутри useMemo.
+  const skiaReady = useSkiaLoaded();
+  const skiaReadyRef = useRef<boolean | null>(skiaReady);
+  skiaReadyRef.current = skiaReady;
+  const SkiaLayer = useMemo(
+    () => (skiaReady === true ? require('./LetterTraceSkia').default : null),
+    [skiaReady],
+  );
 
   const [emojis, setEmojis] = useState<EmojiItem[]>([]);
   const nextEmojiRef = useRef(EMOJI_STEP);
@@ -110,7 +133,7 @@ export default function LetterTrace({
   // Подсказка до первого касания: шаблон мягко «дышит» (opacity 1 ↔ 0.75, 800 мс).
   // Касание, уход буквы или «Уменьшить движение» - статично, без пульса
   const hint = useSharedValue(1);
-  const touched = strokes.length > 0 || liveStroke !== null;
+  const touched = strokes.length > 0 || liveStroke !== null || drawingActive;
   useEffect(() => {
     cancelAnimation(hint);
     if (touched || revealed || reduceMotion) {
@@ -178,7 +201,9 @@ export default function LetterTrace({
     const raw = currentRef.current;
     if (raw.length === 0) return;
     currentRef.current = [];
+    liveStrokeSV.value = []; // Skia-слой: живой штрих погашен
     setLiveStroke(null);
+    setDrawingActive(false);
     const filtered = filterStrokePoints(raw);
     if (filtered.length > 0) setStrokes((prev) => [...prev, filtered]);
   }, []);
@@ -200,12 +225,17 @@ export default function LetterTrace({
         if (dx * dx + dy * dy < 1e-10) return false; // игнорируем дубли
       }
       currentRef.current.push(point);
-      setLiveStroke([...currentRef.current]);
+      setDrawingActive(true); // замолкает после первого true (re-render нет)
+      // Skia-слой: горячий путь без setState (перерисовка по derived от SV);
+      // SVG-фолбэк живёт на setState, как раньше.
+      const flat = currentRef.current.flatMap((p) => [p.x, p.y]);
+      liveStrokeSV.value = flat;
+      if (skiaReadyRef.current !== true) setLiveStroke([...currentRef.current]);
       const fresh = addStrokePoint(point, last ?? null, segments, coverState);
       afterCover(fresh);
       return true;
     },
-    [segments, coverState, afterCover, commitStroke],
+    [segments, coverState, afterCover, commitStroke, liveStrokeSV],
   );
 
   const panResponder = useMemo(
@@ -258,17 +288,21 @@ export default function LetterTrace({
     >
       <Animated.View style={[StyleSheet.absoluteFill, letterStyle]} pointerEvents="none">
         <Animated.View style={[StyleSheet.absoluteFill, hintStyle]} pointerEvents="none">
-          <Svg width={size} height={size}>
-            <Path
-              d={templateD}
-              stroke={APP_THEME.surfaceMuted}
-              strokeWidth={TRACK_WIDTH * size}
-              fill="none"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            {strokeNodes}
-          </Svg>
+          {SkiaLayer ? (
+            <SkiaLayer templateD={templateD} strokes={strokes} liveStroke={liveStrokeSV} size={size} />
+          ) : (
+            <Svg width={size} height={size}>
+              <Path
+                d={templateD}
+                stroke={APP_THEME.surfaceMuted}
+                strokeWidth={TRACK_WIDTH * size}
+                fill="none"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              {strokeNodes}
+            </Svg>
+          )}
         </Animated.View>
         {emojis.map((e) => (
           <TraceEmoji

@@ -28,13 +28,14 @@ import {
   View,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { useSkiaLoaded } from '../components/vocab/skiaLoad';
 import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import ScreenBackground from '../components/ScreenBackground';
 import MascotPeek from '../components/mascot/MascotPeek';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
-import Confetti from '../components/study/Confetti';
+import Confetti from '../components/skia/SkiaConfetti';
 import { COLORING_PAGES, type ColoringPage } from '../data/coloringData';
 import { APP_THEME, COLORING_PALETTE } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
@@ -418,9 +419,18 @@ export default function ColoringCanvasScreen() {
     [strokes, live, boardSize],
   );
 
+  // Skia-слой штрихов (волна 4): монтируется, когда CanvasKit готов; до
+  // готовности и при неудаче загрузки - SVG-фолбэк (паттерн vocab).
+  // Модуль со статическим импортом Skia вычисляется в момент require(),
+  // поэтому require()-ится только по готовности, внутри useMemo.
+  const skiaReady = useSkiaLoaded();
+  const SkiaStrokes = useMemo(
+    () => (skiaReady === true ? require('../components/coloring/ColoringStrokesSkia').default : null),
+    [skiaReady],
+  );
+
   // ─── Заглушка: неизвестный/недоступный id - честный экран с выходом ──
-  if (!ready || !item || item.image == null) {
-    return (
+  if (!ready || !item || item.image == null) {    return (
       <ScreenBackground preset="coloringCanvas">
         <SafeAreaView style={styles.safeArea}>
           <View style={[styles.topBar, { paddingHorizontal: paddingH, paddingVertical: topBarPad }]}>
@@ -628,19 +638,23 @@ export default function ColoringCanvasScreen() {
             ]}
           >
             <View style={[StyleSheet.absoluteFill, styles.strokesLayer]}>
-              <Svg width={boardSize} height={boardSize}>
-                {pathNodes.map((node) => (
-                  <Path
-                    key={node.key}
-                    d={node.d}
-                    stroke={node.color}
-                    strokeWidth={node.width}
-                    fill="none"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                ))}
-              </Svg>
+              {SkiaStrokes ? (
+                <SkiaStrokes nodes={pathNodes} />
+              ) : (
+                <Svg width={boardSize} height={boardSize}>
+                  {pathNodes.map((node) => (
+                    <Path
+                      key={node.key}
+                      d={node.d}
+                      stroke={node.color}
+                      strokeWidth={node.width}
+                      fill="none"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  ))}
+                </Svg>
+              )}
             </View>
             {/* Контур поверх штрихов; multiply - белый фон webp прозрачен для цвета */}
             <View
