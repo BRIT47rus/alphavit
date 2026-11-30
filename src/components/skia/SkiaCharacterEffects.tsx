@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { BlurMask, Canvas, Circle, Group, Path, RadialGradient, vec } from '@shopify/react-native-skia';
+import { BlurMask, Canvas, Circle, Group, Path, RadialGradient, RoundedRect, vec } from '@shopify/react-native-skia';
 import { useDerivedValue, useFrameCallback, useSharedValue } from 'react-native-reanimated';
 import { APP_THEME } from '../../utils/theme';
 import { mulberry32 } from './particles';
@@ -27,10 +27,8 @@ const ROCKET_COLORS = {
 
 type SV = ReturnType<typeof useSharedValue<number>>;
 
-function Rocket({ t, reduceMotion, width, height }: { t: SV; reduceMotion: boolean; width: number; height: number }) {
-  // Ленивая дуга по экрану: косинус/синус + лёгкое покачивание
-  const x = useDerivedValue(() => width * (0.18 + 0.64 * (0.5 + 0.5 * Math.sin(t.value * 0.5))));
-  const y = useDerivedValue(() => height * (0.72 - 0.5 * (0.5 + 0.5 * Math.sin(t.value * 0.35 + 1))));
+function Rocket({ t, reduceMotion, x, y }: { t: SV; reduceMotion: boolean; x: SV; y: SV }) {
+  // Ленивая дуга по экрану - траекторию задаёт родитель (общая со шлейфом)
   const tilt = useDerivedValue(() => (reduceMotion ? 0 : 0.35 + Math.sin(t.value * 0.5) * 0.12));
   const flicker = useDerivedValue(() => (reduceMotion ? 1 : 0.85 + 0.15 * Math.sin(t.value * 11)));
   const transform = useDerivedValue(() => [{ translateX: x.value }, { translateY: y.value }, { rotate: tilt.value }]);
@@ -97,8 +95,21 @@ function SparkParticle({
   );
 }
 
+function SmokePuff({ t, sx, sy, phase, reduceMotion }: { t: SV; sx: SV; sy: SV; phase: number; reduceMotion: boolean }) {
+  const lt = useDerivedValue(() => (reduceMotion ? phase * 0.5 : (t.value * 0.45 + phase) % 1));
+  const cx = useDerivedValue(() => sx.value + (phase - 0.5) * 30 * (0.5 + lt.value));
+  const cy = useDerivedValue(() => sy.value + 34 + lt.value * 55);
+  const r = useDerivedValue(() => 5 + lt.value * 13);
+  const opacity = useDerivedValue(() => Math.sin(Math.min(1, lt.value * 1.15) * Math.PI) * 0.35);
+  return (
+    <Circle cx={cx} cy={cy} r={r} color={APP_THEME.textSecondary} opacity={opacity}>
+      <BlurMask blur={8} style="normal" />
+    </Circle>
+  );
+}
+
 /** Искры шлейфа ракеты: фонтан из сопла, частицы перерабатываются по кругу. */
-function RocketSparks({ t, reduceMotion, width, height }: { t: SV; reduceMotion: boolean; width: number; height: number }) {
+function RocketSparks({ t, reduceMotion, x, y }: { t: SV; reduceMotion: boolean; x: SV; y: SV }) {
   const sparks = useMemo(() => {
     const rnd = mulberry32(777);
     return Array.from({ length: 14 }, (_, i) => ({
@@ -109,9 +120,6 @@ function RocketSparks({ t, reduceMotion, width, height }: { t: SV; reduceMotion:
       size: 2.5 + rnd() * 3.5,
     }));
   }, []);
-  // Точка сопла - повторяем траекторию ракеты
-  const x = useDerivedValue(() => width * (0.18 + 0.64 * (0.5 + 0.5 * Math.sin(t.value * 0.5))));
-  const y = useDerivedValue(() => height * (0.72 - 0.5 * (0.5 + 0.5 * Math.sin(t.value * 0.35 + 1))));
 
   return (
     <Group>
@@ -169,6 +177,28 @@ function TwinkleDot({ x, y, r, phase, t, reduceMotion }: { x: number; y: number;
   return <Circle cx={x} cy={y} r={r} color={APP_THEME.surface} opacity={opacity} />;
 }
 
+function ShootingStar({ t, reduceMotion, width, height }: { t: SV; reduceMotion: boolean; width: number; height: number }) {
+  // Пролетает раз в ~5 с: lt цикличен; видна только в первой трети цикла
+  const lt = useDerivedValue(() => (reduceMotion ? 0.15 : (t.value / 5 + 0.2) % 1));
+  const x = useDerivedValue(() => width * (0.15 + lt.value * 0.75));
+  const y = useDerivedValue(() => height * (0.12 + lt.value * 0.22));
+  const opacity = useDerivedValue(() => {
+    const vis = lt.value < 0.3 ? 1 : 0;
+    return vis * Math.sin((lt.value / 0.3) * Math.PI);
+  });
+  const transform = useDerivedValue(() => [{ translateX: x.value }, { translateY: y.value }, { rotate: 0.6 }]);
+  return (
+    <Group transform={transform} opacity={opacity}>
+      {/* Хвост: вытянутый луч, гаснущий к концу */}
+      <RoundedRect x={-46} y={-1.5} width={46} height={3} r={1.5} color={APP_THEME.surface} opacity={0.85}>
+        <BlurMask blur={3} style="normal" />
+      </RoundedRect>
+      {/* Голова */}
+      <Circle cx={2} cy={0} r={2.5} color={APP_THEME.surface} />
+    </Group>
+  );
+}
+
 function Twinkles({ t, reduceMotion, width, height }: { t: SV; reduceMotion: boolean; width: number; height: number }) {
   const stars = useMemo(() => {
     const rnd = mulberry32(2026);
@@ -207,6 +237,9 @@ export default function SkiaCharacterEffects({ kind, width, height, reduceMotion
   // момент onLayout, flex/absolute-канвас в первый кадр даёт дефолт 300x150.
   const w = width ?? dims.width;
   const h = height ?? dims.height;
+  // Траектория ракеты - одна на ракету, дым и искры (дуга по экрану)
+  const rocketX = useDerivedValue(() => w * (0.18 + 0.64 * (0.5 + 0.5 * Math.sin(t.value * 0.5))));
+  const rocketY = useDerivedValue(() => h * (0.72 - 0.5 * (0.5 + 0.5 * Math.sin(t.value * 0.35 + 1))));
 
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, style]}>
@@ -214,8 +247,12 @@ export default function SkiaCharacterEffects({ kind, width, height, reduceMotion
       <Canvas style={{ position: 'absolute', top: 0, left: 0, width: w, height: h }}>
         {kind === 'rocket' && (
           <Group>
-            <RocketSparks t={t} reduceMotion={reduceMotion} width={w} height={h} />
-            <Rocket t={t} reduceMotion={reduceMotion} width={w} height={h} />
+            {/* Дым-паффы и искры из сопла, поверх - ракета */}
+            {Array.from({ length: 3 }, (_, i) => (
+              <SmokePuff key={`smk-${i}`} t={t} sx={rocketX} sy={rocketY} phase={0.2 + i * 0.33} reduceMotion={reduceMotion} />
+            ))}
+            <RocketSparks t={t} reduceMotion={reduceMotion} x={rocketX} y={rocketY} />
+            <Rocket t={t} reduceMotion={reduceMotion} x={rocketX} y={rocketY} />
           </Group>
         )}
         {kind === 'clouds' && (
@@ -225,7 +262,12 @@ export default function SkiaCharacterEffects({ kind, width, height, reduceMotion
             <Cloud t={t} reduceMotion={reduceMotion} seed={3} width={w} height={h} baseY={0.12} scale={0.7} />
           </Group>
         )}
-        {kind === 'stars' && <Twinkles t={t} reduceMotion={reduceMotion} width={w} height={h} />}
+        {kind === 'stars' && (
+          <Group>
+            <Twinkles t={t} reduceMotion={reduceMotion} width={w} height={h} />
+            <ShootingStar t={t} reduceMotion={reduceMotion} width={w} height={h} />
+          </Group>
+        )}
       </Canvas>
     </View>
   );

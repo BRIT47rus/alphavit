@@ -34,7 +34,13 @@ function RainPiece({ p, t }: { p: ParticleSpec; t: ReturnType<typeof useSharedVa
   const color = PALETTE[p.colorIndex % PALETTE.length];
   const transform = useDerivedValue(() => {
     const at = particleAt(p, t.value);
-    return [{ translateX: at.x }, { translateY: at.y }, { rotate: at.rotation }];
+    return [
+      { translateX: at.x },
+      { translateY: at.y },
+      { rotate: at.rotation },
+      // Кувырок: кусочек переворачивается в воздухе (плоскость сжимается)
+      { scaleX: at.flipX },
+    ];
   });
   const opacity = useDerivedValue(() => {
     const life = particleLife(p, t.value);
@@ -75,7 +81,7 @@ function RainPiece({ p, t }: { p: ParticleSpec; t: ReturnType<typeof useSharedVa
  * частицы считают позиции аналитически в useDerivedValue - setState
  * только на монтирование/размонтирование канваса.
  */
-export default function SkiaConfetti({ trigger, reduceMotion, count = 70, visibleMs = 3600 }: SkiaConfettiProps) {
+export default function SkiaConfetti({ trigger, reduceMotion, count = 70, visibleMs = 4400 }: SkiaConfettiProps) {
   const { width, height } = useWindowDimensions();
   const [visible, setVisible] = useState(false);
   const t = useSharedValue(0);

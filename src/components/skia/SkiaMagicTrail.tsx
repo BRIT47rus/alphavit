@@ -3,7 +3,7 @@ import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { BlurMask, Canvas, Circle, Group, Path } from '@shopify/react-native-skia';
 import { useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { APP_THEME } from '../../utils/theme';
-import { smoothTrailD } from './particles';
+import { smoothTrailD, sparklePathD } from './particles';
 
 export type SkiaTrailPointer = {
   x: SharedValue<number>;
@@ -82,6 +82,7 @@ function TrailDot({
   color,
   accent,
   reduceMotion,
+  t,
 }: {
   history: SharedValue<number[]>;
   down: SharedValue<boolean>;
@@ -90,6 +91,7 @@ function TrailDot({
   color: string;
   accent: string;
   reduceMotion: boolean;
+  t: SharedValue<number>;
 }) {
   const k = 1 - index / total;
   const cx = useDerivedValue(() => history.value[index * 2] ?? -100);
@@ -102,15 +104,19 @@ function TrailDot({
       ? 0.3 + 0.7 * k
       : (0.3 + 0.7 * k) * (0.7 + 0.3 * Math.sin(x * 0.25 + y * 0.25 + index));
   });
+  // Каждая четвёртая точка - вращающаяся четырёхконечная искра
+  const rotation = useDerivedValue(() => (reduceMotion ? 0.6 : t.value * 2.4 + index));
+  const transform = useDerivedValue(() => [{ translateX: cx.value }, { translateY: cy.value }, { rotate: rotation.value }]);
 
+  if (index % 4 === 3) {
+    return (
+      <Group transform={transform} opacity={opacity}>
+        <Path path={sparklePathD(6 + k * 10)} color={accent} />
+      </Group>
+    );
+  }
   return (
-    <Circle
-      cx={cx}
-      cy={cy}
-      r={2 + k * 6}
-      color={index % 4 === 0 ? accent : color}
-      opacity={opacity}
-    >
+    <Circle cx={cx} cy={cy} r={2 + k * 6} color={index % 4 === 0 ? accent : color} opacity={opacity}>
       <BlurMask blur={4 + k * 6} style="normal" />
     </Circle>
   );
@@ -131,6 +137,8 @@ export default function SkiaMagicTrail({ pointer, enabled, color, reduceMotion =
 
   // История хвоста: плоский массив координат [x0,y0,x1,y1,...]
   const history = useSharedValue<number[]>(Array.from({ length: DOTS * 2 }, () => -100));
+  // Общее время - для вращения искр-звёздочек хвоста
+  const t = useSharedValue(0);
   // Мягкая подложка-росчерк по первым точкам хвоста
   const pathD = useDerivedValue(() => {
     const pts: Array<{ x: number; y: number }> = [];
@@ -142,21 +150,28 @@ export default function SkiaMagicTrail({ pointer, enabled, color, reduceMotion =
     return pts.length > 1 ? smoothTrailD(pts) : '';
   });
 
-  useFrameCallback(() => {
-    const active = src.down.value && src.x.value > -50;
-    const next: number[] = new Array(DOTS * 2);
-    for (let i = 0; i < DOTS; i++) {
-      const tx = i === 0 ? src.x.value : next[(i - 1) * 2];
-      const ty = i === 0 ? src.y.value : next[(i - 1) * 2 + 1];
-      // Инертность растёт к хвосту; при отпускании точки стекаются и гаснут
-      const k = active ? 0.55 - i * 0.014 : 0.12;
-      const px = history.value[i * 2] ?? tx;
-      const py = history.value[i * 2 + 1] ?? ty;
-      next[i * 2] = px + (tx - px) * Math.max(0.05, k);
-      next[i * 2 + 1] = py + (ty - py) * Math.max(0.05, k);
-    }
-    history.value = next;
-  }, enabled);
+  // Яркая сердцевина росчерка (белая нить внутри свечения)
+  const coreOpacity = useDerivedValue(() => (src.down.value ? 0.7 : 0));
+
+  useFrameCallback(
+    (frame) => {
+      t.value = frame.timeSinceFirstFrame / 1000;
+      const active = src.down.value && src.x.value > -50;
+      const next: number[] = new Array(DOTS * 2);
+      for (let i = 0; i < DOTS; i++) {
+        const tx = i === 0 ? src.x.value : next[(i - 1) * 2];
+        const ty = i === 0 ? src.y.value : next[(i - 1) * 2 + 1];
+        // Инертность растёт к хвосту; при отпускании точки стекаются и гаснут
+        const k = active ? 0.55 - i * 0.014 : 0.12;
+        const px = history.value[i * 2] ?? tx;
+        const py = history.value[i * 2 + 1] ?? ty;
+        next[i * 2] = px + (tx - px) * Math.max(0.05, k);
+        next[i * 2 + 1] = py + (ty - py) * Math.max(0.05, k);
+      }
+      history.value = next;
+    },
+    enabled,
+  );
 
   // Без включённого шлейфа канвас не нужен - экономим WebGL-контекст.
   if (!enabled) return null;
@@ -171,7 +186,10 @@ export default function SkiaMagicTrail({ pointer, enabled, color, reduceMotion =
             <Path path={pathD} color={trailColor} style="stroke" strokeWidth={14} opacity={0.25}>
               <BlurMask blur={16} style="normal" />
             </Path>
-            {/* Пыльца: цепочка убывающих светящихся точек */}
+            {/* Яркая белая нить внутри свечения */}
+            <Path path={pathD} color={APP_THEME.surface} style="stroke" strokeWidth={5} opacity={coreOpacity} />
+            {/* Пыльца: цепочка убывающих светящихся точек, каждая четвёртая -
+                вращающаяся искра-звёздочка */}
             {Array.from({ length: DOTS }, (_, i) => (
               <TrailDot
                 key={i}
@@ -182,6 +200,7 @@ export default function SkiaMagicTrail({ pointer, enabled, color, reduceMotion =
                 color={trailColor}
                 accent={APP_THEME.surface}
                 reduceMotion={reduceMotion}
+                t={t}
               />
             ))}
           </Group>

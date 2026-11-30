@@ -84,6 +84,43 @@ describe('skia/particles - spawnRain', () => {
   });
 });
 
+/** Сопротивление воздуха и кувырок (волна «второй проход» визуала). */
+describe('skia/particles - drag и flipX', () => {
+  it('с drag частица проходит меньше, чем без него (торможение в воздухе)', () => {
+    const base = { x0: 0, y0: 0, g: 520, size: 6, spin: 0, delay: 0, life: 2, colorIndex: 0 };
+    const withDrag = particleAt({ ...base, vx: 300, vy: -100, drag: 2 }, 1);
+    const noDrag = particleAt({ ...base, vx: 300, vy: -100 }, 1);
+    expect(Math.abs(withDrag.x)).toBeLessThan(Math.abs(noDrag.x));
+    expect(Math.abs(withDrag.y)).toBeLessThan(Math.abs(noDrag.y));
+  });
+
+  it('при drag вертикальная скорость стремится к терминальной g/drag', () => {
+    const p: Parameters<typeof particleAt>[0] = { x0: 0, y0: 0, vx: 0, vy: 0, g: 600, drag: 3, size: 6, spin: 0, delay: 0, life: 9, colorIndex: 0 };
+    const late1 = particleAt(p, 6);
+    const late2 = particleAt(p, 7);
+    const vAvg = late2.y - late1.y; // px за 1 с позднего участка
+    expect(vAvg).toBeGreaterThan(0); // падает вниз
+    expect(vAvg).toBeCloseTo(600 / 3, 0); // ~ терминальная скорость
+  });
+
+  it('кувырок: flipX колеблется в [-1, 1], без кувырка всегда 1', () => {
+    const flip = { x0: 0, y0: 0, vx: 0, vy: 0, g: 0, size: 6, spin: 0, delay: 0, life: 2, colorIndex: 0, flipSpeed: 4, phase: 0 };
+    for (const t of [0.1, 0.3, 0.6, 1.2]) {
+      const at = particleAt(flip, t);
+      expect(at.flipX).toBeGreaterThanOrEqual(-1);
+      expect(at.flipX).toBeLessThanOrEqual(1);
+    }
+    expect(particleAt(flip, 0.9).flipX).toBeLessThan(0); // реально меняет знак (sin(3.6) < 0)
+    const plain = { x0: 0, y0: 0, vx: 0, vy: 0, g: 0, size: 6, spin: 0, delay: 0, life: 2, colorIndex: 0 };
+    expect(particleAt(plain, 0.5).flipX).toBe(1);
+  });
+
+  it('покачивание (sway) смещает x по синусу', () => {
+    const p = { x0: 0, y0: 0, vx: 0, vy: 0, g: 0, size: 6, spin: 0, delay: 0, life: 2, colorIndex: 0, flipSpeed: Math.PI / 2, sway: 20, phase: 0 };
+    expect(particleAt(p, 1).x).toBeCloseTo(20, 5); // sin(π/2)=1
+  });
+});
+
 /** Звезда и росчерк - геометрия путей. */
 describe('skia/particles - пути', () => {
   it('starPathD: 5 вершин (10 точек) и замкнут', () => {
