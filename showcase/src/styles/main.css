@@ -1596,6 +1596,29 @@ html:not(.js) .riddle-reveal { display: none; }
 @media (max-width: 479px) {
   .footer-feedback { padding: 6px 12px; }
 }
+/* Правая колонка шапки футера: кнопка обратной связи + под ней иконка магазина.
+   align-items: flex-end - колонка не расширяет кнопку, всё прижато к правому краю. */
+.site-footer__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+/* Иконка-ссылка на Huawei AppGallery: только картинка, без текста. */
+.footer-store {
+  display: block;
+  line-height: 0;
+  border-radius: var(--radius-md);
+}
+.footer-store__icon {
+  display: block;
+  width: 44px;
+  height: 44px;
+}
+.footer-store:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+}
 
 /* ─── Бортовой журнал: кнопка «Ещё» (подгрузка по 5 записей) ─── */
 .devlog-more-row {
