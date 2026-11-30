@@ -22,7 +22,7 @@
  * экран монтируется prefetch-ом меню, поэтому озвучка живёт в эффекте раунда,
  * а не на монтировании.
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import {
   Modal,
@@ -39,6 +39,8 @@ import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import WordWithTricky from '../components/vocab/WordWithTricky';
 import VocabIntroCard from '../components/vocab/VocabIntroCard';
+import { preloadSkia } from '../components/vocab/skiaLoad';
+import { buildRoundStory, storyToSpeech, type VocabStory } from '../utils/vocabStory';
 import { useTimers } from '../hooks/useTimers';
 import {
   VOCAB_BY_GRADE,
@@ -92,6 +94,10 @@ import {
   type VocabSrsState,
 } from '../utils/vocabSrs';
 
+// Сказка - ленивый чанк: внутри Skia-декор, модуль которого оценивается
+// только после готовности CanvasKit на вебе (см. components/vocab/skiaLoad.ts).
+const VocabStoryView = lazy(() => import('../components/vocab/VocabStoryView'));
+
 // ─── Константы раунда ───────────────────────────────────
 
 const ROUND_SIZE = 6;
@@ -123,7 +129,7 @@ const GRADE_ACCENTS: Record<VocabGrade, string> = {
   4: APP_THEME.accentViolet,
 };
 
-type ViewName = 'home' | 'builder' | 'play' | 'result' | 'wins';
+type ViewName = 'home' | 'builder' | 'play' | 'result' | 'wins' | 'story';
 type GradeFilter = 'all' | VocabGrade | 'custom';
 
 type RoundItem = {
@@ -256,6 +262,9 @@ export default function SlovarnyeSlovaScreen() {
   const advanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const finishedRef = useRef(false);
   const poolRef = useRef<VocabWord[]>([]);
+  // Сказка раунда: слова -> персонажи с фразами-ассоциациями.
+  const [story, setStory] = useState<VocabStory | null>(null);
+  const [storyReturnTo, setStoryReturnTo] = useState<ViewName>('result');
 
   // ─── Загрузка ─────────────────────────────────────────
 
@@ -282,6 +291,8 @@ export default function SlovarnyeSlovaScreen() {
         void saveVocabSelection(cleanSelection);
       }
       setLoaded(true);
+      // Прогрев Skia (CanvasKit WASM): к первому раунду декор уже готов.
+      preloadSkia();
     })();
     return () => {
       cancelled = true;
@@ -367,6 +378,13 @@ export default function SlovarnyeSlovaScreen() {
       ]);
       return;
     }
+    if (view === 'story') {
+      // Из сказки - назад к итогам раунда (или на главную, если сказка оттуда).
+      clearAll();
+      Speech.stop();
+      setView(storyReturnTo);
+      return;
+    }
     if (view !== 'home') {
       // Отложенные фразы (похвала раунда и т.п.) не должны звучать в меню.
       clearAll();
@@ -376,7 +394,7 @@ export default function SlovarnyeSlovaScreen() {
     }
     if (router.canGoBack()) router.back();
     else router.replace('/');
-  }, [clearAll, router, view]);
+  }, [clearAll, router, storyReturnTo, view]);
 
   // ─── Раунд ────────────────────────────────────────────
 
@@ -662,6 +680,29 @@ export default function SlovarnyeSlovaScreen() {
     return unique;
   }, [items]);
 
+  // ─── Сказка раунда ────────────────────────────────────
+
+  /** Открыть сказку из слов раунда; озвучка - после жеста кнопки. */
+  const openStory = useCallback(() => {
+    if (roundWords.length < 2) {
+      showKidAlert('Мало слов', 'Сыграй раунд - и слова расскажут свою сказку.');
+      return;
+    }
+    const newStory = buildRoundStory(roundWords);
+    if (!newStory) return;
+    void playSfx('click');
+    setStoryReturnTo('result');
+    setStory(newStory);
+    setView('story');
+    // Открытие сказки - действие по кнопке (жест есть): озвучиваем после входа.
+    if (hasUserGesture()) {
+      schedule(() => {
+        Speech.stop();
+        Speech.speak(storyToSpeech(newStory), SPEECH_OPTS);
+      }, 420);
+    }
+  }, [roundWords, schedule]);
+
   // ─── Рендер шапки ─────────────────────────────────────
 
   const topTitle =
@@ -669,7 +710,9 @@ export default function SlovarnyeSlovaScreen() {
       ? 'Моя подборка'
       : view === 'wins'
         ? 'Мои успехи'
-        : 'Словарные слова';
+        : view === 'story'
+          ? '📖 Сказка раунда'
+          : 'Словарные слова';
 
   const topBar = (
     <View
@@ -1547,6 +1590,20 @@ export default function SlovarnyeSlovaScreen() {
           )}
 
           <TouchableOpacity
+            onPress={openStory}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel="Сказка раунда"
+            style={[
+              styles.primaryButton,
+              { minHeight: r.s(54), borderRadius: SIZES.radiusLg, backgroundColor: APP_THEME.accentSky },
+            ]}
+          >
+            <Text style={[styles.primaryButtonText, { fontSize: r.s(17), color: APP_THEME.textDark }]}>
+              📖 Сказка раунда ▶
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
             onPress={() => {
               void playSfx('click');
               startRound(poolRef.current);
@@ -1882,6 +1939,10 @@ export default function SlovarnyeSlovaScreen() {
                 renderPlay()
               ) : view === 'result' ? (
                 renderResult()
+              ) : view === 'story' && story ? (
+                <Suspense fallback={null}>
+                  <VocabStoryView story={story} onBack={handleBackPress} />
+                </Suspense>
               ) : (
                 renderWins()
               )}
