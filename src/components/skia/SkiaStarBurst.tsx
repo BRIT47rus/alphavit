@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { BlurMask, Canvas, Circle, Group, Path } from '@shopify/react-native-skia';
 import { useDerivedValue, useFrameCallback, useSharedValue } from 'react-native-reanimated';
 import { APP_THEME } from '../../utils/theme';
@@ -67,6 +67,7 @@ export default function SkiaStarBurst({
   count = 24,
   visibleMs = 1500,
 }: SkiaStarBurstProps) {
+  const { width, height } = useWindowDimensions();
   const [visible, setVisible] = useState(false);
   const t = useSharedValue(0);
   const { schedule } = useTimers();
@@ -112,7 +113,9 @@ export default function SkiaStarBurst({
   if (particles.length === 0) return null;
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Canvas style={StyleSheet.absoluteFill}>
+      {/* Канвас на весь экран: координаты x/y - экранные, искры летят до
+          ~360 px от точки. Явные размеры - см. комментарий в SkiaConfetti. */}
+      <Canvas style={{ position: 'absolute', top: 0, left: 0, width, height }}>
         {particles.map((p, i) => (
           <BurstParticle key={`${trigger}-${i}`} p={p} t={t} />
         ))}

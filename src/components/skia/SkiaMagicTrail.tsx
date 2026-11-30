@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { BlurMask, Canvas, Circle, Group, Path } from '@shopify/react-native-skia';
 import { useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { APP_THEME } from '../../utils/theme';
@@ -124,6 +124,7 @@ function TrailDot({
  */
 export default function SkiaMagicTrail({ pointer, enabled, color, reduceMotion = false }: SkiaMagicTrailProps) {
   const trailColor = color ?? APP_THEME.accentGold;
+  const { width, height } = useWindowDimensions();
   // Если источник не передан - свой слушатель окна (веб).
   const own = useSkiaTrailPointer(enabled);
   const src = pointer ?? own;
@@ -157,11 +158,15 @@ export default function SkiaMagicTrail({ pointer, enabled, color, reduceMotion =
     history.value = next;
   }, enabled);
 
+  // Без включённого шлейфа канвас не нужен - экономим WebGL-контекст.
+  if (!enabled) return null;
+
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Canvas style={StyleSheet.absoluteFill}>
-        {enabled && (
-          <Group>
+      {/* Явные размеры экрана: веб-рендерер снимает clientWidth в момент
+          onLayout (см. комментарий в SkiaConfetti). */}
+      <Canvas style={{ position: 'absolute', top: 0, left: 0, width: width + 1, height: height + 1 }}>
+        <Group>
             {/* Мягкое свечение всего хвоста */}
             <Path path={pathD} color={trailColor} style="stroke" strokeWidth={14} opacity={0.25}>
               <BlurMask blur={16} style="normal" />
@@ -180,7 +185,6 @@ export default function SkiaMagicTrail({ pointer, enabled, color, reduceMotion =
               />
             ))}
           </Group>
-        )}
       </Canvas>
     </View>
   );

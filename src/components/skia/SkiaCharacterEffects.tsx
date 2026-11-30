@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { BlurMask, Canvas, Circle, Group, Path, RadialGradient, vec } from '@shopify/react-native-skia';
 import { useDerivedValue, useFrameCallback, useSharedValue } from 'react-native-reanimated';
@@ -195,6 +195,7 @@ function Twinkles({ t, reduceMotion, width, height }: { t: SV; reduceMotion: boo
  */
 export default function SkiaCharacterEffects({ kind, width, height, reduceMotion = false, style }: SkiaCharacterEffectsProps) {
   const t = useSharedValue(0);
+  const dims = useWindowDimensions();
   useFrameCallback(
     (frame) => {
       t.value = frame.timeSinceFirstFrame / 1000;
@@ -202,12 +203,15 @@ export default function SkiaCharacterEffects({ kind, width, height, reduceMotion
     !reduceMotion,
   );
 
-  const w = width ?? 0;
-  const h = height ?? 0;
+  // Явные размеры канваса обязательны: веб-рендерер снимает clientWidth в
+  // момент onLayout, flex/absolute-канвас в первый кадр даёт дефолт 300x150.
+  const w = width ?? dims.width;
+  const h = height ?? dims.height;
 
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, style]}>
-      <Canvas style={StyleSheet.absoluteFill}>
+      {/* Явные размеры канваса - см. комментарий в SkiaConfetti. */}
+      <Canvas style={{ position: 'absolute', top: 0, left: 0, width: w, height: h }}>
         {kind === 'rocket' && (
           <Group>
             <RocketSparks t={t} reduceMotion={reduceMotion} width={w} height={h} />

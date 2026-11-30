@@ -157,7 +157,7 @@ export function starPathD(r: number): string {
  * Плавный путь из точек росчерка (шлейф): сглаживание средними точками
  * (quadratic midpoint) - углов нет даже при быстрой ручке.
  */
-export function smoothTrailD(points: ReadonlyArray<{ x: number; y: number }>): string {
+export function smoothTrailD(points: readonly { x: number; y: number }[]): string {
   if (points.length === 0) return '';
   if (points.length === 1) return `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
   let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;

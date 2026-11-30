@@ -1,23 +1,27 @@
-import React, { Suspense, lazy, useMemo } from 'react';
+import React, { useEffect, useState } from 'react';
+// LoadSkiaWeb - только клей canvaskit-wasm (не рантайм Skia): модуль
+// вычисляется без загрузки wasm и безопасен в стартовом графе (тот же
+// статический импорт использует src/components/vocab/skiaLoad.ts).
+import { LoadSkiaWeb } from '@shopify/react-native-skia/lib/module/web/LoadSkiaWeb';
 import type { SkiaGateProps } from './SkiaGate';
 
 /**
- * Веб-версия гейта: лениво грузит canvaskit.wasm и только потом require()-ит
- * модуль сцены (load()). Ключевой порядок — модули со статическим импортом
- * '@shopify/react-native-skia' вычисляются только здесь, ПОСЛЕ того как
- * LoadSkiaWeb выставит global.CanvasKit (Skia.web в 2.6.2 инициализирует API
- * на вычислении модуля). Повторные монтирования мгновенны — CanvasKit
+ * Веб-версия гейта: дожидается canvaskit.wasm и ТОЛЬКО ТОГДА require()-ит
+ * модуль сцены (load()). Ключевой порядок - модули со статическим импортом
+ * '@shopify/react-native-skia' вычисляются в момент require(), а в RN Skia
+ * 2.6.2 Skia.web инициализирует API из global.CanvasKit на вычислении
+ * модуля, поэтому сцена не должна вычисляться до загрузки wasm.
+ *
+ * React Compiler не запрещённый приём «lazy в useMemo» тут не используется:
+ * готовность - в стейт из эффекта (async после await), сцена - синхронный
+ * require готового модуля. Повторные монтирования мгновенны - LoadSkiaWeb
  * кэшируется в global.CanvasKit внутри пакета.
  *
- * LoadSkiaWeb (вместе с клей canvaskit-wasm) требуется ТОЛЬКО внутри ленивого
- * колбэка: статический импорт тянет ~0.4 МБ клей в стартовый entry-бандл
- * (замер 2026-11-30: 4.58 МБ против 4.15 у base). Через require() байты
- * остаются в общих/ленивых чанках и не грузятся теми, кто Skia не встретил.
+ * Wasm лежит в public/canvaskit.wasm (в CI генерится setup-skia-web) и
+ * раздаётся Expo с корня сайта (/canvaskit.wasm); при неудаче - CDN-повтор
+ * с точной версией canvaskit-wasm (та же логика в vocab/skiaLoad.ts).
  *
- * Wasm лежит в public/canvaskit.wasm и раздаётся Expo с корня сайта
- * (/canvaskit.wasm), locateFile ведёт туда; при неудаче — CDN-повтор.
- *
- * Нативная версия — SkiaGate.tsx (Metro резолвит по платформе).
+ * Нативная версия - SkiaGate.tsx (Metro резолвит по платформе).
  */
 export default function SkiaGate({
   load,
@@ -25,33 +29,33 @@ export default function SkiaGate({
   active = true,
   wasmSource = '/canvaskit.wasm',
 }: SkiaGateProps) {
-  const Stage = useMemo(
-    () =>
-      lazy(async () => {
-        const { LoadSkiaWeb } = require(
-          '@shopify/react-native-skia/lib/module/web/LoadSkiaWeb',
-        ) as typeof import('@shopify/react-native-skia/lib/module/web/LoadSkiaWeb');
-        try {
-          await LoadSkiaWeb({ locateFile: () => wasmSource });
-        } catch {
-          // Запасной путь: CDN с точной версией canvaskit-wasm (совпадает с
-          // подходом src/components/vocab/skiaLoad.ts).
-          const { version } = require('canvaskit-wasm/package.json') as {
-            version: string;
-          };
-          await LoadSkiaWeb({
-            locateFile: (file: string) =>
-              `https://cdn.jsdelivr.net/npm/canvaskit-wasm@${version}/bin/full/${file}`,
-          });
-        }
-        return load();
-      }),
-    [], // load — стабильная фабрика require(); правило exhaustive-deps не нарушает смысл
-  );
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    // Правило 16: неактивный гейт wasm не качает (prefetch монтирует экраны
+    // без жеста - экраны включают active только по необходимости).
+    if (!active) return;
+    let mounted = true;
+    void (async () => {
+      try {
+        await LoadSkiaWeb({ locateFile: () => wasmSource });
+      } catch {
+        // Запасной путь: CDN с точной версией canvaskit-wasm
+        const { version } = require('canvaskit-wasm/package.json') as { version: string };
+        await LoadSkiaWeb({
+          locateFile: (file: string) =>
+            `https://cdn.jsdelivr.net/npm/canvaskit-wasm@${version}/bin/full/${file}`,
+        });
+      }
+      if (mounted) setReady(true);
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, [active, wasmSource]);
+
   if (!active) return null;
-  return (
-    <Suspense fallback={fallback}>
-      <Stage />
-    </Suspense>
-  );
+  if (!ready) return <>{fallback}</>;
+  const Stage = load().default;
+  return <Stage />;
 }

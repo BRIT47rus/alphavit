@@ -79,7 +79,7 @@ export default function SkiaConfetti({ trigger, reduceMotion, count = 70, visibl
   const { width, height } = useWindowDimensions();
   const [visible, setVisible] = useState(false);
   const t = useSharedValue(0);
-  const { schedule, clearAll } = useTimers();
+  const { schedule } = useTimers();
 
   useEffect(() => {
     if (!trigger || reduceMotion) return;
@@ -106,7 +106,9 @@ export default function SkiaConfetti({ trigger, reduceMotion, count = 70, visibl
   if (pieces.length === 0) return null;
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Canvas style={StyleSheet.absoluteFill}>
+      {/* Явные пиксельные размеры: веб-рендерер снимает clientWidth в момент
+          onLayout - flex/absolute-канвас в первый кадр даёт дефолт 300x150. */}
+      <Canvas style={{ position: 'absolute', top: 0, left: 0, width, height }}>
         {pieces.map((p, i) => (
           <RainPiece key={`${trigger}-${i}`} p={p} t={t} />
         ))}
