@@ -1620,6 +1620,58 @@ html:not(.js) .riddle-reveal { display: none; }
   outline-offset: 2px;
 }
 
+/* ─── Блок «Скачать игру» на /igry/: карточки-ссылки на магазины и онлайн-версию ─── */
+.download-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: var(--space-sm);
+}
+.download-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 260px;
+  max-width: 360px;
+  min-height: 64px;
+  padding: 10px 16px;
+  border: 2px solid var(--accent-blue-dark);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  text-decoration: none;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+.download-card:hover {
+  background: var(--accent-blue-dark);
+  color: #ffffff;
+  transform: scale(1.02);
+}
+.download-card:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+.download-card__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  flex: none;
+}
+.download-card__emoji {
+  font-size: 1.7rem;
+  line-height: 1;
+  flex: none;
+}
+.download-card__text { display: flex; flex-direction: column; min-width: 0; }
+.download-card__text strong { font-size: 1rem; font-weight: 800; }
+.download-card__text small {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.download-card:hover .download-card__text small { color: rgba(255, 255, 255, 0.85); }
+
 /* ─── Бортовой журнал: кнопка «Ещё» (подгрузка по 5 записей) ─── */
 .devlog-more-row {
   text-align: center;
