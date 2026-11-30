@@ -54,13 +54,24 @@ function hasNativeSkia(): boolean {
   }
 }
 
+function hasWebGL(): boolean {
+  try {
+    const canvas = document.createElement('canvas');
+    return !!(canvas.getContext('webgl2') || canvas.getContext('webgl'));
+  } catch {
+    return false;
+  }
+}
+
 const nativeSkiaReady: boolean = Platform.OS === 'web' ? false : hasNativeSkia();
 
 /** Идемпотентная загрузка; true - Skia готова (или натив с модулем). */
 export function loadSkiaWebSafe(): Promise<boolean> {
   if (Platform.OS !== 'web') return Promise.resolve(nativeSkiaReady);
   if (!loadPromise) {
-    loadPromise = loadSkiaWeb().catch(() => false);
+    // Без WebGL Skia падает уже при создании канваса (MakeWebGLCanvasSurface)
+    // внутри колбэка, а не в рендере - границы ошибок её не ловят.
+    loadPromise = hasWebGL() ? loadSkiaWeb().catch(() => false) : Promise.resolve(false);
   }
   return loadPromise;
 }
