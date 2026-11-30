@@ -63,6 +63,17 @@ function hasWebGL(): boolean {
   }
 }
 
+/**
+ * Мобильный телефон (веб)? Решение владельца 2026-11-30: на телефонах Skia
+ * выключена - CanvasKit на них нестабилен (вылеты тапа по букве, белый холст
+ * «Нарисуй букву» на Samsung S22). Определяем по user agent: размер экрана
+ * на телефоне в ландшафте неотличим от планшета. Планшеты и ПК - работают.
+ */
+function isMobilePhoneWeb(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /Android.+Mobile|iPhone|iPod|Windows Phone/i.test(navigator.userAgent);
+}
+
 const nativeSkiaReady: boolean = Platform.OS === 'web' ? false : hasNativeSkia();
 
 /** Идемпотентная загрузка; true - Skia готова (или натив с модулем). */
@@ -71,7 +82,11 @@ export function loadSkiaWebSafe(): Promise<boolean> {
   if (!loadPromise) {
     // Без WebGL Skia падает уже при создании канваса (MakeWebGLCanvasSurface)
     // внутри колбэка, а не в рендере - границы ошибок её не ловят.
-    loadPromise = hasWebGL() ? loadSkiaWeb().catch(() => false) : Promise.resolve(false);
+    // На мобильных телефонах (веб) Skia выключена по решению владельца.
+    loadPromise =
+      isMobilePhoneWeb() || !hasWebGL()
+        ? Promise.resolve(false)
+        : loadSkiaWeb().catch(() => false);
   }
   return loadPromise;
 }
