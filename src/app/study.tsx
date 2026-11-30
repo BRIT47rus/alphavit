@@ -36,6 +36,11 @@ import Confetti from '../components/study/Confetti';
 import { styles } from '../components/study/studyStyles';
 import { useWelcomeVideo } from '../hooks/useWelcomeVideo';
 import { useLetterHint } from '../hooks/useLetterHint';
+import { useSkiaLoaded } from '../components/vocab/skiaLoad';
+
+/** Сколько миллисекунд буква «живёт» (анимация-ассоциация) перед привычным
+ *  переворотом с видео - решение владельца 2026-11-30. */
+const LIVING_MS = 2000;
 
 import Animated, {
   Easing,
@@ -292,6 +297,11 @@ export default function StudyScreen() {
   } = useLetterHint(schedule, r.width, r.height);
 
   // ─── ОБРАБОТЧИКИ ──────────────────────────────────────
+  // Живая буква: CanvasKit на вебе (натив - сразу true). Пока не готова -
+  // привычное поведение без задержек.
+  const skiaReady = useSkiaLoaded();
+  const [livingLetter, setLivingLetter] = useState<string | null>(null);
+
   const handleLetterPress = useCallback(
     (letter: string) => {
       hideWelcome();
@@ -317,11 +327,27 @@ export default function StudyScreen() {
         if (nextStudied.size === ALPHABET.length) schedule(celebrate, 900);
       }
 
-      flipToLetter(letter, hasVideo);
-      if (hasVideo) {
+      // Живой режим: буква ~2 с показывает анимацию-ассоциацию, затем -
+      // привычный переворот с видео (механика не отключена, решение
+      // владельца 2026-11-30). Озвучка и спарки - сразу, не ждут.
+      if (hasVideo && !reduceMotion && skiaReady === true) {
+        setLivingLetter(letter);
         schedule(() => {
-          if (isPendingVideo(letter)) showLetterHintOnce(letter);
-        }, HINT_LETTER_DELAY);
+          // Быстрый тап по другой букве отменяет «старый» переворот
+          if (activeLetterRef.current !== letter) return;
+          setLivingLetter(null);
+          flipToLetter(letter, hasVideo);
+          schedule(() => {
+            if (isPendingVideo(letter)) showLetterHintOnce(letter);
+          }, HINT_LETTER_DELAY);
+        }, LIVING_MS);
+      } else {
+        flipToLetter(letter, hasVideo);
+        if (hasVideo) {
+          schedule(() => {
+            if (isPendingVideo(letter)) showLetterHintOnce(letter);
+          }, HINT_LETTER_DELAY);
+        }
       }
     },
     [
@@ -337,6 +363,8 @@ export default function StudyScreen() {
       getVariantIdx,
       showLetterHintOnce,
       hideWelcome,
+      reduceMotion,
+      skiaReady,
     ],
   );
 
@@ -711,6 +739,7 @@ export default function StudyScreen() {
                         player={cellPlayer}
                         showVideo={showVideo}
                         showSparks={!reduceMotion && isActive && !showVideo}
+                        living={!reduceMotion && livingLetter === letter && skiaReady === true}
                         sparks={sparks}
                         sparkSize={sparkSize}
                         sparkTravel={sparkTravel}

@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useRef } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import { type VideoPlayer } from 'expo-video';
 // постер вместо чёрного прямоугольника, пока буквенное mp4 грузится
@@ -32,6 +32,8 @@ type Props = {
   sparkSize: number;
   sparkTravel: number;
   reduceMotion: boolean;
+  /** Живой режим: анимация-ассоциация внутри силуэта буквы (тап, ~2 с). */
+  living: boolean;
   onPress: (letter: string) => void;
   onCellLayout: (letter: string, layout: BoxLayout) => void;
   registerCell: (letter: string, node: View | null) => void;
@@ -60,6 +62,7 @@ function LetterCell({
   sparkSize,
   sparkTravel,
   reduceMotion,
+  living,
   onPress,
   onCellLayout,
   registerCell,
@@ -161,6 +164,12 @@ function LetterCell({
 
   const finalBg = isStudied ? darkColor : baseColor;
   const scale = Animated.multiply(Animated.multiply(entrance, press), activeScale);
+  // Живая буква (Skia): модуль вычисляется ТОЛЬКО в живом режиме (веб:
+  // CanvasKit уже загружен - см. LivingAlphabetLetter про порядок require).
+  const LivingLetter = useMemo(
+    () => (living ? require('../skia/LivingAlphabetLetter').default : null),
+    [living],
+  );
   const haloOpacity = halo.interpolate({ inputRange: [0, 1], outputRange: [0.2, 0.55] });
   const haloScale = halo.interpolate({ inputRange: [0, 1], outputRange: [1, 1.2] });
   const badgeSize = Math.max(16, Math.round(size * 0.36));
@@ -248,7 +257,11 @@ function LetterCell({
                 isActive && styles.letterButtonActive,
               ]}
             >
-              <Text style={[styles.letterText, { fontSize: font }, isStudied && styles.letterTextStudied]}>{letter}</Text>
+              {LivingLetter ? (
+                <LivingLetter letter={letter} width={size} height={h} reduceMotion={reduceMotion} />
+              ) : (
+                <Text style={[styles.letterText, { fontSize: font }, isStudied && styles.letterTextStudied]}>{letter}</Text>
+              )}
             </Animated.View>
 
             <Animated.View
@@ -312,7 +325,11 @@ function LetterCell({
               isActive && styles.letterButtonActive,
             ]}
           >
-            <Text style={[styles.letterText, { fontSize: font }, isStudied && styles.letterTextStudied]}>{letter}</Text>
+            {LivingLetter ? (
+              <LivingLetter letter={letter} width={size} height={h} reduceMotion={reduceMotion} />
+            ) : (
+              <Text style={[styles.letterText, { fontSize: font }, isStudied && styles.letterTextStudied]}>{letter}</Text>
+            )}
           </Pressable>
         )}
 
