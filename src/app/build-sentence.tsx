@@ -44,6 +44,7 @@ import BackButton from '../components/BackButton';
 import Mascot, { type MascotPose } from '../components/Mascot';
 import MusicButton from '../components/MusicButton';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import { adaptiveRsySize } from '../utils/rsyLayout';
 import ScreenBackground from '../components/ScreenBackground';
 import SentenceCard from '../components/buildSentence/SentenceCard';
 import AttachedCat from '../components/mascot/AttachedCat';
@@ -748,11 +749,7 @@ export default function BuildSentenceScreen() {
   const desktopRsy = r.isWeb && !r.isMobilePhone && !subscriptionActive && !isYandexPlatform();
   const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive && !desktopRsy ? 56 : 0;
   const rsyShown = portraitPhone || desktopRsy;
-  const rsySize = desktopRsy
-    ? r.width >= 728
-      ? { width: 728, height: 90 }
-      : { width: 468, height: 60 }
-    : { width: Math.min(320, r.width), height: 50 };
+  const rsySize = adaptiveRsySize(r, portraitPhone);
   // Воздух между словами и баннером (замер 2026-11-26: на 375×667 слово было в 6.5 px от РСЯ).
   const rsyGapTop = rsyShown ? r.s(12) : 0;
   const rsyAreaH = rsyShown ? rsyGapTop + rsySize.height : 0;

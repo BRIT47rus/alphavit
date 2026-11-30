@@ -2,6 +2,7 @@ import { Speech } from '../utils/speech';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import AdBanner from '../components/AdBanner';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import { adaptiveRsySize } from '../utils/rsyLayout';
 import { useSubscriptionActive } from '../utils/subscription';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
@@ -169,12 +170,7 @@ export default function BubblesScreen() {
   const subscriptionActive = useSubscriptionActive();
   // РСЯ-полоса снизу на планшетах и десктопе вне Яндекс Игр (телефоны - без неё).
   const desktopRsy = r.isWeb && !r.isMobilePhone && !subscriptionActive && !isYandexPlatform();
-  const rsySize =
-    r.width >= 728
-      ? { width: 728, height: 90 }
-      : r.width >= 468
-        ? { width: 468, height: 60 }
-        : { width: Math.min(320, r.width), height: 50 };
+  const rsySize = adaptiveRsySize(r);
   // Отступ над баннером (детям не нажать по баннеру) + декор по погоде/сезону.
   const stripH = r.s(18);
   const rsyAreaH = desktopRsy ? stripH + rsySize.height : 0;

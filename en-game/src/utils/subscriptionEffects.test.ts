@@ -90,7 +90,9 @@ describe('страж: премиум-гейт меню учитывает под
   });
 
   it('баннер меню не резервирует место при подписке', () => {
-    expect(index).toMatch(/const bannerHeight = r\.isWeb && !r\.isMobilePhone && !subscriptionActive/);
+    // 113adaf: bannerHeight - тернарник desktopRsy → rsyAreaH, иначе платформенный стики.
+    // Гейт подписки в обеих ветках: РСЯ (rsyAreaH ← desktopRsy ← !subscriptionActive) и платформенный.
+    expect(index).toMatch(/const bannerHeight = desktopRsy\s*\n\s*\? rsyAreaH\s*\n\s*: r\.isWeb && !r\.isMobilePhone && !subscriptionActive/);
   });
 });
 

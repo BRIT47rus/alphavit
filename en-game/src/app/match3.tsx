@@ -3,6 +3,7 @@ import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import { adaptiveRsySize } from '../utils/rsyLayout';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useVideoPlayer } from 'expo-video';
@@ -331,11 +332,7 @@ export default function Match3Screen() {
   const rsyShown = portraitPhone || tabletPortrait;
   // Размеры блока: телефон - 320×50, планшет - 728×90 (а если окно уже 728 -
   // 468×60). На экране уже ширины блока - ужимаем по вьюпорту.
-  const rsySize = tabletPortrait
-    ? r.width >= 728
-      ? { width: 728, height: 90 }
-      : { width: 468, height: 60 }
-    : { width: Math.min(320, r.width), height: 50 };
+  const rsySize = adaptiveRsySize(r, portraitPhone);
   const rsyAreaH = rsyShown ? rsySize.height : 0;
 
   // Левая колонка «Собрано» - только эмодзи, минимальная ширина (ландшафт/десктоп).

@@ -52,6 +52,7 @@ import {
 } from '../data/letterPianoData';
 import ScreenBackground from '../components/ScreenBackground';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import { adaptiveRsySize } from '../utils/rsyLayout';
 import { isYandexPlatform } from '../utils/yandex';
 import { useSubscriptionActive } from '../utils/subscription';
 import BackButton from '../components/BackButton';
@@ -331,12 +332,7 @@ export default function LetterPianoScreen() {
   const subscriptionActive = useSubscriptionActive();
   // РСЯ-полоса снизу на планшетах и десктопе вне Яндекс Игр (телефоны - без неё).
   const desktopRsy = r.isWeb && !r.isMobilePhone && !subscriptionActive && !isYandexPlatform();
-  const rsySize =
-    r.width >= 728
-      ? { width: 728, height: 90 }
-      : r.width >= 468
-        ? { width: 468, height: 60 }
-        : { width: Math.min(320, r.width), height: 50 };
+  const rsySize = adaptiveRsySize(r);
   const rsyAreaH = desktopRsy ? rsySize.height : 0;
   const availH = r.height - topBarH - modeRowH - rsyAreaH - r.s(12);
 

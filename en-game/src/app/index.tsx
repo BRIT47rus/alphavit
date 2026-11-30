@@ -2,6 +2,7 @@ import AdBanner from '../components/AdBanner';
 import BackButton from '../components/BackButton';
 import ScreenBackground from '../components/ScreenBackground';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import { adaptiveRsySize } from '../utils/rsyLayout';
 import { isYandexPlatform } from '../utils/yandex';
 import MusicButton from '../components/MusicButton';
 import LanguageSwitch from '../components/LanguageSwitch';
@@ -479,12 +480,7 @@ export default function HomeScreen() {
   const subscriptionActive = useSubscriptionActive();
   // РСЯ-полоса снизу на планшетах и десктопе вне Яндекс Игр (вместо AdBanner).
   const desktopRsy = r.isWeb && !r.isMobilePhone && !subscriptionActive && !isYandexPlatform();
-  const rsySize =
-    r.width >= 728
-      ? { width: 728, height: 90 }
-      : r.width >= 468
-        ? { width: 468, height: 60 }
-        : { width: Math.min(320, r.width), height: 50 };
+  const rsySize = adaptiveRsySize(r);
   const rsyAreaH = desktopRsy ? rsySize.height : 0;
   const bannerHeight = desktopRsy
     ? rsyAreaH

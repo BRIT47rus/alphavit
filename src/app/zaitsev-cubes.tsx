@@ -43,6 +43,7 @@ import AttachedCat from '../components/mascot/AttachedCat';
 import AdBanner from '../components/AdBanner';
 import { useSubscriptionActive } from '../utils/subscription';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import { adaptiveRsySize } from '../utils/rsyLayout';
 import { isYandexPlatform } from '../utils/yandex';
 import DiscoBackdrop from '../components/common/DiscoBackdrop';
 import Confetti from '../components/study/Confetti';
@@ -271,13 +272,9 @@ export default function ZaitsevCubesScreen() {
   // Планшеты и десктоп вне Яндекс Игр: РСЯ-полоса снизу (телефоны - только портрет).
   const desktopRsy = r.isWeb && !r.isMobilePhone && !subscriptionActive && !isYandexPlatform();
   const rsyShown = (INCLUDE_TABLET_PORTRAIT ? portraitPhone || tabletPortrait : portraitPhone) || desktopRsy;
-  // Размеры блока: телефон - 320×50 (ужим по вьюпорту), планшет - 728×90,
-  // окно уже 728 → 468×60.
-  const rsySize = tabletPortrait || desktopRsy
-    ? r.width >= 728
-      ? { width: 728, height: 90 }
-      : { width: 468, height: 60 }
-    : { width: Math.min(320, r.width), height: 50 };
+  // Размеры блока: адаптивный слот - телефон 320×50/320×100,
+  // планшет/десктоп 728×90 → 970×90 на широких окнах (468×60 в узком окне).
+  const rsySize = adaptiveRsySize(r, portraitPhone);
   const rsyAreaH = rsyShown ? rsySize.height : 0;
   // Баннер платформы - только веб без телефона; при показанной РСЯ-полосе
   // не рисуется вовсе (дублей нет, setBannerVisible лишний раз не дёргается).

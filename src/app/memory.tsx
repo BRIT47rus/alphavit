@@ -8,6 +8,7 @@ import CelebrateIcon from '../components/CelebrateIcon';
 import CardView from '../components/memory/CardView';
 import Mascot, { type MascotPose } from '../components/Mascot';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import { adaptiveRsySize } from '../utils/rsyLayout';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
@@ -115,13 +116,8 @@ export default function MemoryScreen() {
     r.isTablet || (r.isWeb && Math.min(r.width, r.height) > 600 && r.width < 1400);
   const tabletPortrait = tabletViewport && r.height > r.width;
   const rsyShown = portraitPhone || tabletPortrait;
-  // Размеры блока: телефон - 320×50, планшет - 728×90 (а если окно уже
-  // 728 - 468×60).
-  const rsySize = tabletPortrait
-    ? r.width >= 728
-      ? { width: 728, height: 90 }
-      : { width: 468, height: 60 }
-    : { width: Math.min(320, r.width), height: 50 };
+  // Размеры блока: адаптивный слот - телефон 320×50/320×100, планшет 728×90 (или 468×60 в узком окне).
+  const rsySize = adaptiveRsySize(r, portraitPhone);
   const rsyAreaH = rsyShown ? rsySize.height : 0;
 
   // Кнопки шапки по центру (2026-11-16): режим 🍉/АБВ + «Заново» - по образцу

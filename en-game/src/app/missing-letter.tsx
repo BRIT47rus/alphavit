@@ -12,6 +12,7 @@ import { useSubscriptionActive } from '../utils/subscription';
 // телефона + планшеты. Существующий AdBanner (Яндекс, волна D) на этих
 // вьюпортах НЕ рендерится - иначе два баннера и лишний setBannerVisible.
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import { adaptiveRsySize } from '../utils/rsyLayout';
 import { isYandexPlatform } from '../utils/yandex';
 import Confetti from '../components/study/Confetti';
 // Праздник верного ответа (порт game v2): burst и ambient - переиспользуем
@@ -607,12 +608,7 @@ export default function MissingLetterScreen() {
   // Размер блока по вьюпорту: телефон - 320×50 (стандарт РСЯ; на экране уже
   // 320 ширина ужимается по вьюпорту), планшет - 728×90, а если ширина окна
   // меньше 728 - 468×60. Десктоп - 728×90.
-  const rsySize =
-    tabletViewport || desktopRsy
-      ? r.width >= 728
-        ? { width: 728, height: 90 }
-        : { width: 468, height: 60 }
-      : { width: Math.min(320, r.width), height: 50 };
+  const rsySize = adaptiveRsySize(r, portraitPhone);
   const rsyAreaH = rsyShown ? rsySize.height : 0;
   // Ряд «🔁 Повтор» + «Далее» (задача владельца 2026-11-24): место
   // резервируется всегда - раскладка не прыгает, когда кнопки появляются

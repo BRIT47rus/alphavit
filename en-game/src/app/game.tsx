@@ -7,6 +7,7 @@ import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import { adaptiveRsySize } from '../utils/rsyLayout';
 import { isYandexPlatform } from '../utils/yandex';
 import { useSubscriptionActive } from '../utils/subscription';
 import AnimatedOptionButton from '../components/game/AnimatedOptionButton';
@@ -764,17 +765,11 @@ export default function GameScreen() {
   const nextRowH = r.s(58);
   // Волна v2 (блок A): ряд «Повторить» удалён из потока - кнопка переехала в
   // шапку; резерв высоты под него сокращён 60 → 20 (воздух под рядом)
-  // РСЯ-полоса снизу на всех разрешениях веба вне Яндекс Игр (ландшафт телефона - 320×50).
+  // РСЯ-полоса снизу на всех разрешениях веба вне Яндекс Игр (портрет телефона - 320×100,
+  // ландшафт - 320×50).
   const subscriptionActive = useSubscriptionActive();
   const rsyOn = r.isWeb && !subscriptionActive && !isYandexPlatform();
-  const rsySize =
-    r.height < 500
-      ? { width: Math.min(320, r.width), height: 50 }
-      : r.width >= 728
-        ? { width: 728, height: 90 }
-        : r.width >= 468
-          ? { width: 468, height: 60 }
-          : { width: Math.min(320, r.width), height: 50 };
+  const rsySize = adaptiveRsySize(r, r.isMobilePhone && r.height > r.width);
   const rsyGapTop = rsyOn ? r.s(8) : 0;
   const rsyAreaH = rsyOn ? rsyGapTop + rsySize.height : 0;
   const availH = r.height - topBarH - nextRowH - rsyAreaH - r.s(20);

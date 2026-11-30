@@ -12,6 +12,7 @@ import { useSubscriptionActive } from '../utils/subscription';
 // телефона + планшеты. Существующий AdBanner (Яндекс, волна D) на этих
 // вьюпортах НЕ рендерится - иначе два баннера и лишний setBannerVisible.
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import { adaptiveRsySize } from '../utils/rsyLayout';
 import AttachedCat from '../components/mascot/AttachedCat';
 import { isYandexPlatform } from '../utils/yandex';
 import Confetti from '../components/study/Confetti';
@@ -578,15 +579,9 @@ export default function MissingLetterScreen() {
   // Место резервируется ВСЕГДА (даже «выключенной» рекламы): когда подключим
   // реальный SDK, контент не прыгнет вниз на высоту баннера.
   const rsyShown = tightGroup || desktopRsy;
-  // Размер блока по вьюпорту: телефон - 320×50 (стандарт РСЯ; на экране уже
-  // 320 ширина ужимается по вьюпорту), планшет - 728×90, а если ширина окна
-  // меньше 728 - 468×60. Десктоп - 728×90.
-  const rsySize =
-    tabletViewport || desktopRsy
-      ? r.width >= 728
-        ? { width: 728, height: 90 }
-        : { width: 468, height: 60 }
-      : { width: Math.min(320, r.width), height: 50 };
+  // Размер блока по вьюпорту: адаптивный слот - телефон 320×50/320×100,
+  // планшет/десктоп 728×90 → 970×90 на широких окнах (468×60 в узком окне).
+  const rsySize = adaptiveRsySize(r, portraitPhone);
   const rsyAreaH = rsyShown ? rsySize.height : 0;
   const emojiAreaH =
     r.height -

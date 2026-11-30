@@ -44,6 +44,7 @@ import { getActionAudioDuration } from '../utils/actionAudio';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { hasAnyGesture, hasMenuGesture } from '../utils/firstGesture';
 import { useResponsive, isPhoneRole } from '../utils/responsive';
+import { adaptiveRsySize } from '../utils/rsyLayout';
 import { pickColumns } from '../utils/gameGrid';
 import { addStars, getStars, updateStreak, getBestScores, BestScores } from '../utils/storage';
 import { APP_THEME } from '../utils/theme';
@@ -496,12 +497,7 @@ export default function HomeScreen() {
   const subscriptionActive = useSubscriptionActive();
   // РСЯ-полоса снизу на планшетах и десктопе вне Яндекс Игр (вместо AdBanner).
   const desktopRsy = r.isWeb && !r.isMobilePhone && !subscriptionActive && !isYandexPlatform();
-  const rsySize =
-    r.width >= 728
-      ? { width: 728, height: 90 }
-      : r.width >= 468
-        ? { width: 468, height: 60 }
-        : { width: Math.min(320, r.width), height: 50 };
+  const rsySize = adaptiveRsySize(r);
   const rsyAreaH = desktopRsy ? rsySize.height : 0;
   const bannerHeight = desktopRsy
     ? rsyAreaH

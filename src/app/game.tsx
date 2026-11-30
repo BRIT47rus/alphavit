@@ -63,6 +63,7 @@ import {
 } from '../utils/storage';
 import { FULL_ALPHABET } from '../data/gameLetters';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import { adaptiveRsySize } from '../utils/rsyLayout';
 import { shuffle } from '../utils/randomize';
 
 type Round = { target: string; options: string[] };
@@ -731,16 +732,9 @@ export default function GameScreen() {
   const availW = r.width - optionsPadding;
   // Волна v2 (блок A): ряд «Повторить» удалён из потока - кнопка переехала в
   // шапку; резерв высоты под него сокращён 60 → 20 (воздух под рядом)
-  // РСЯ-полоса снизу (все вьюпорты): на ландшафте телефона 320×50, иначе по ширине.
-  // Варианты (буквы) ужимаются по высоте полосы - не наезжают на баннер.
-  const rsySize =
-    r.height < 500
-      ? { width: Math.min(320, r.width), height: 50 }
-      : r.width >= 728
-        ? { width: 728, height: 90 }
-        : r.width >= 468
-          ? { width: 468, height: 60 }
-          : { width: Math.min(320, r.width), height: 50 };
+  // РСЯ-полоса снизу (все вьюпорты): адаптивный слот (портрет телефона - 320×100,
+  // ландшафт - 320×50). Варианты (буквы) ужимаются по высоте полосы - не наезжают на баннер.
+  const rsySize = adaptiveRsySize(r, r.isMobilePhone && r.height > r.width);
   const rsyGapTop = r.s(8);
   const rsyAreaH = rsyGapTop + rsySize.height;
   const availH = r.height - topBarH - r.s(20) - rsyAreaH;

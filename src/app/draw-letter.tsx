@@ -42,6 +42,7 @@ import { DRAW_LETTERS, pickDrawLetter, type DrawLetter } from '../data/drawLette
 import { trainerFinishStep, trainerLetterFromRoute } from '../utils/trainer';
 import ScreenBackground from '../components/ScreenBackground';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import { adaptiveRsySize } from '../utils/rsyLayout';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import LetterTrace from '../components/drawLetter/LetterTrace';
@@ -249,7 +250,7 @@ export default function DrawLetterScreen() {
   const availW = r.width - paddingH * 2 - glowMargin * 2;
   // РСЯ-полоса снизу: ширина окна < 768 и портрет (в landscape телефона и планшета - нет).
   const rsyShown = r.width < 768 && r.height > r.width;
-  const rsySize = r.width >= 468 ? { width: 468, height: 60 } : { width: Math.min(320, r.width), height: 50 };
+  const rsySize = adaptiveRsySize(r, rsyShown && r.isMobilePhone);
   const rsyAreaH = rsyShown ? rsySize.height : 0;
   const availH =
     r.height - (headerOverlap ? 0 : topBarH + vPad * 2) - glowMargin * 2 - rsyAreaH;
