@@ -476,8 +476,17 @@ for (const page of PAGES) {
     adBanners += 1;
   }
   if (tokenIdx !== -1) {
-    html = html.replace('<!--AD_SLOT-->', AD_SLOT);
-    adBanners += 1;
+    /* Токенов может быть несколько (например, /igry/: баннер под заголовком + в конце).
+       Один токен - штатный партиал; несколько - каждому свой renderTo (id должен
+       быть уникальным на странице). Счётчик растёт на число токенов. */
+    const tokenCount = (html.match(/<!--AD_SLOT-->/g) || []).length;
+    if (tokenCount === 1) {
+      html = html.replace('<!--AD_SLOT-->', AD_SLOT);
+    } else {
+      let slotNum = 0;
+      html = html.replace(/<!--AD_SLOT-->/g, () => adBanner(`yandex_rtb_R-A-20510314-1-slot${++slotNum}`));
+    }
+    adBanners += tokenCount;
   }
   AD_BANNER_COUNT.set(page.url, adBanners);
 
