@@ -21,6 +21,9 @@ expo-env.d.ts
 # Metro
 .metro-health-check*
 
+# Skia web: генерируется `npx setup-skia-web` (CI запускает его перед export)
+public/canvaskit.wasm
+
 # debug
 npm-debug.*
 yarn-debug.*

@@ -20,6 +20,7 @@ jobs:
       - name: Устанавливаем пакеты и собираем веб-версию
         run: |
           npm install
+          npx setup-skia-web
           npx expo export -p web
 
       - name: Загружаем игру на Рег.ру

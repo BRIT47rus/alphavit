@@ -9,9 +9,10 @@
  * Звук: автоозвучка только после жеста (правило 16 Web/Яндекс) и по кнопке
  * 🔊. Компонент сам останавливает речь при размонтировании.
  */
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, lazy, useRef, Suspense } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import WordWithTricky from './WordWithTricky';
+import { useSkiaLoaded } from './skiaLoad';
 import { getVocabAssociation } from '../../data/vocabAssociations';
 import { hasUserGesture } from '../../utils/firstGesture';
 import { useReduceMotion } from '../../utils/motion';
@@ -23,6 +24,13 @@ import { capitalizeWord, type VocabWord } from '../../data/vocabWords';
 
 const SPEECH_OPTS = { language: 'ru-RU', pitch: 1.05, rate: 0.9 } as const;
 
+// Skia-компоненты грузятся лениво (документация Skia): модуль @shopify/react-native-skia
+// обязан оцениваться ПОСЛЕ загрузки CanvasKit на вебе, иначе глобальный `Skia`
+// инициализируется с undefined и рисование падает. useSkiaLoaded уже дожидается
+// CanvasKit - по его true рендерим Suspense с lazy-импортом.
+const SkiaTrickyBadge = lazy(() => import('./SkiaTrickyBadge'));
+const SkiaCardBubbles = lazy(() => import('./SkiaCardBubbles'));
+
 export default function VocabIntroCard({
   word,
   onClose,
@@ -32,6 +40,7 @@ export default function VocabIntroCard({
 }) {
   const r = useResponsive();
   const reduceMotion = useReduceMotion();
+  const skiaReady = useSkiaLoaded();
   const association = getVocabAssociation(word.word);
   const badgeLetter = (word.word[word.tricky[0] ?? 0] ?? '').toUpperCase();
 
@@ -124,6 +133,7 @@ export default function VocabIntroCard({
               borderRadius: SIZES.radiusXl,
               padding: SIZES.paddingMd,
               opacity: appear,
+              overflow: 'hidden',
               transform: [
                 {
                   translateY: appear.interpolate({
@@ -141,6 +151,14 @@ export default function VocabIntroCard({
             },
           ]}
         >
+          {/* Живой фон на Skia: мягкие пузыри (готовность CanvasKit - see skiaLoad). */}
+          {skiaReady === true && (
+            <View style={styles.skiaLayer} pointerEvents="none">
+              <Suspense fallback={null}>
+                <SkiaCardBubbles />
+              </Suspense>
+            </View>
+          )}
           <View style={styles.chipRow}>
             <View style={styles.chip}>
               <Text style={[styles.chipText, { fontSize: r.s(13) }]}>🖼 Знакомство</Text>
@@ -177,17 +195,27 @@ export default function VocabIntroCard({
                   >
                     {association.emoji}
                   </Animated.Text>
-                  <Animated.View
-                    style={[
-                      styles.letterBadge,
-                      { borderRadius: SIZES.radiusRound },
-                      {
-                        transform: [{ scale: badgeScale }],
-                      },
-                    ]}
-                  >
-                    <Text style={[styles.letterBadgeText, { fontSize: r.s(26) }]}>{badgeLetter}</Text>
-                  </Animated.View>
+                  {skiaReady === true ? (
+                    <Animated.View style={{ transform: [{ scale: badgeScale }] }}>
+                      <Suspense fallback={null}>
+                        <SkiaTrickyBadge size={r.s(48)} letter={badgeLetter} />
+                      </Suspense>
+                    </Animated.View>
+                  ) : (
+                    <Animated.View
+                      style={[
+                        styles.letterBadge,
+                        { borderRadius: SIZES.radiusRound },
+                        {
+                          transform: [{ scale: badgeScale }],
+                        },
+                      ]}
+                    >
+                      <Text style={[styles.letterBadgeText, { fontSize: r.s(26) }]}>
+                        {badgeLetter}
+                      </Text>
+                    </Animated.View>
+                  )}
                   <Text style={[styles.imageText, { fontSize: r.s(isPhone ? 13 : 15) }]}>
                     {association.image}
                   </Text>
@@ -306,6 +334,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: SIZES.paddingSm,
+  },
+  skiaLayer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   imageEmoji: {},
   letterBadge: {
