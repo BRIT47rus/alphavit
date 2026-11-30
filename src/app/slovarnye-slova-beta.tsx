@@ -1746,6 +1746,17 @@ export default function SlovarnyeSlovaScreen() {
       { label: 'Мои слова', words: masteredWords.filter((word) => word.grade === 0) },
     ].filter((group) => group.words.length > 0);
 
+    /** Подпись SRS у выученного слова: срок повторения. */
+    const srsBadgeFor = (
+      wordId: string,
+    ): { label: string; urgent: boolean } | null => {
+      const entry = srs[wordId];
+      if (!entry) return null;
+      const days = Math.max(0, entry.due - today);
+      if (days === 0) return { label: '🔄 повторить сегодня', urgent: true };
+      return { label: `через ${days} дн.`, urgent: false };
+    };
+
     return (
       <ScrollView
         contentContainerStyle={[
@@ -1791,18 +1802,28 @@ export default function SlovarnyeSlovaScreen() {
               <View key={group.label} style={styles.winsGroup}>
                 <Text style={[styles.sectionTitle, { fontSize: r.s(16) }]}>{group.label}</Text>
                 <View style={styles.masteredGrid}>
-                  {group.words.map((word) => (
-                    <View
-                      key={word.id}
-                      style={[styles.masteredChip, { borderRadius: SIZES.radiusMd }]}
-                    >
-                      <WordWithTricky
-                        word={capitalizeWord(word.word)}
-                        tricky={word.tricky}
-                        fontSize={r.s(15)}
-                      />
-                    </View>
-                  ))}
+                  {group.words.map((word, i) => {
+                    const badge = srsBadgeFor(word.id);
+                    return (
+                      <View
+                        key={word.id}
+                        style={[styles.masteredChip, { borderRadius: SIZES.radiusMd }]}
+                      >
+                        <WordWithTricky
+                          word={capitalizeWord(word.word)}
+                          tricky={word.tricky}
+                          fontSize={r.s(15)}
+                        />
+                        {badge && (
+                          <SrsBadge
+                            label={badge.label}
+                            urgent={badge.urgent}
+                            delay={Math.min(600, i * 60)}
+                          />
+                        )}
+                      </View>
+                    );
+                  })}
                 </View>
               </View>
             ))
@@ -2059,6 +2080,34 @@ export default function SlovarnyeSlovaScreen() {
 // ─── Стили ──────────────────────────────────────────────
 
 // ─── Мелкие анимированные элементы ──────────────────────
+
+/** Бейдж SRS у выученного слова: «повторить сегодня» / «через N дн.». */
+function SrsBadge({ label, urgent, delay }: { label: string; urgent: boolean; delay: number }) {
+  const reduceMotion = useReduceMotion();
+  const scale = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  useEffect(() => {
+    if (reduceMotion) return;
+    const spring = Animated.spring(scale, {
+      toValue: 1,
+      delay,
+      friction: 5,
+      tension: 170,
+      useNativeDriver: true,
+    });
+    spring.start();
+    return () => spring.stop();
+  }, [delay, reduceMotion, scale]);
+  return (
+    <Animated.Text
+      style={[
+        styles.srsBadge,
+        { color: urgent ? APP_THEME.redTextDark : APP_THEME.textMuted, transform: [{ scale }] },
+      ]}
+    >
+      {label}
+    </Animated.Text>
+  );
+}
 
 /** Звезда итогов: появляется пружинкой одна за другой. */
 function PopStar({ index, filled }: { index: number; filled: boolean }) {
@@ -3054,9 +3103,15 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.surface,
     borderWidth: 2,
     borderColor: APP_THEME.success,
+    alignItems: 'center',
     paddingHorizontal: SIZES.paddingMd,
     paddingVertical: SIZES.paddingSm,
     ...SIZES.shadowSm,
+  },
+  srsBadge: {
+    fontSize: 11,
+    fontWeight: 'bold',
+    marginTop: SIZES.paddingXs,
   },
 
   // Модалка

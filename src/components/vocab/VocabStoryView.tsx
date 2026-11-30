@@ -3,14 +3,24 @@
  * фразой-ассоциацией. Строки появляются поочерёдно (stagger), декор - те же
  * Skia-пузыри, что и на карточке-знакомстве.
  *
- * «Уменьшить движение»: строки видны сразу, без анимаций.
+ * Озвучка: сказка играется ПОСТРОЧНО - каждая строка отдельным Speech.speak,
+ * текущая строка подсвечивается и автоскроллится (по onDone переходим к
+ * следующей). «Уменьшить движение»: строки видны сразу, скролл мгновенный.
+ * Если озвучка выключена родителем - кнопка «Слушать» скрыта.
+ *
+ * Звук: последовательное воспроизведение стартует только после жеста
+ * (правило 16 Web/Яндекс); при остановке токен сбрасывается, чтобы
+ * onDone остановленной фразы не двигал подсветку.
  */
-import React, { Suspense, useEffect, lazy, useMemo } from 'react';
+import React, { useCallback, useEffect, lazy, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import WordWithTricky from './WordWithTricky';
+import SkiaSuspense from './SkiaSuspense';
 import { useSkiaLoaded } from './skiaLoad';
+import { hasUserGesture } from '../../utils/firstGesture';
+import { isSoundEnabled, playSfx } from '../../utils/sounds';
 import { capitalizeWord } from '../../data/vocabWords';
-import { storyLineText, storyToSpeech, type VocabStory } from '../../utils/vocabStory';
+import { storyLineText, type VocabStory } from '../../utils/vocabStory';
 import { useResponsive } from '../../utils/responsive';
 import { SIZES } from '../../utils/sharedStyles';
 import { Speech } from '../../utils/speech';
@@ -36,8 +46,98 @@ export default function VocabStoryView({
   const reduceMotion = useReduceMotion();
   const skiaReady = useSkiaLoaded();
   const isPhone = r.isSmall || r.isMobilePhone;
+  const soundOn = isSoundEnabled();
 
-  // Поочерёдное появление: опенинг, строки, концовка.
+  // Шаги озвучки: опенинг, строки, концовка.
+  const steps = useMemo(() => {
+    const list: { text: string; lineIndex: number | null }[] = [
+      { text: `${story.opener}.`, lineIndex: null },
+    ];
+    story.lines.forEach((line) => {
+      list.push({
+        text: `Слово ${capitalizeWord(line.word.word)} ${line.mood}: ${line.phrase}`,
+        lineIndex: story.lines.indexOf(line),
+      });
+    });
+    list.push({ text: `${story.ending}`, lineIndex: null });
+    return list;
+  }, [story]);
+
+  // Текущий шаг озвучки: null - не играет.
+  const [speakingStep, setSpeakingStep] = useState<number | null>(null);
+  const playToken = useRef(0);
+  const scrollRef = useRef<ScrollView | null>(null);
+  const rowY = useRef(new Map<number, number>());
+
+  const stopStory = useCallback(() => {
+    playToken.current += 1;
+    setSpeakingStep(null);
+    Speech.stop();
+  }, []);
+
+  const playStep = useCallback(
+    (token: number, step: number) => {
+      if (token !== playToken.current) return;
+      setSpeakingStep(step);
+      // Подсветили - проследили, чтобы строка была на виду.
+      const lineIndex = steps[step].lineIndex;
+      if (lineIndex !== null && lineIndex !== undefined) {
+        const y = rowY.current.get(lineIndex);
+        if (y !== undefined) {
+          scrollRef.current?.scrollTo({ y: Math.max(0, y - 90), animated: !reduceMotion });
+        }
+      }
+      Speech.speak(steps[step].text, {
+        ...SPEECH_OPTS,
+        onDone: () => {
+          if (token !== playToken.current) return;
+          if (step + 1 < steps.length) {
+            playStep(token, step + 1);
+          } else {
+            setSpeakingStep(null);
+          }
+        },
+      });
+    },
+    [reduceMotion, steps],
+  );
+
+  const playStory = useCallback(() => {
+    if (steps.length === 0) return;
+    Speech.stop();
+    playToken.current += 1;
+    const token = playToken.current;
+    // Небольшая пауза: подсветка успевает показать первую строку.
+    const id = setTimeout(() => playStep(token, 0), 260);
+    return () => clearTimeout(id);
+  }, [playStep, steps.length]);
+
+  const startOrStop = useCallback(() => {
+    void playSfxClick();
+    if (speakingStep !== null) {
+      stopStory();
+      return;
+    }
+    void playStory();
+  }, [playStory, speakingStep, stopStory]);
+
+  // Автоигра при открытии: открытие сказки - действие по кнопке (жест есть).
+  useEffect(() => {
+    if (!soundOn || !hasUserGestureNow()) return;
+    playStory();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Уход с экрана: голос не дочитывает.
+  useEffect(
+    () => () => {
+      playToken.current += 1;
+      Speech.stop();
+    },
+    [],
+  );
+
+  // Поочерёдное появление строк.
   const lineValues = useMemo(() => {
     const count = story.lines.length + 2; // + опенинг и концовка
     return Array.from({ length: count }, () => new Animated.Value(reduceMotion ? 1 : 0));
@@ -58,22 +158,26 @@ export default function VocabStoryView({
     return () => stagger.stop();
   }, [lineValues, reduceMotion]);
 
-  useEffect(
-    () => () => {
-      Speech.stop();
-    },
-    [],
-  );
-
-  const listen = () => {
-    Speech.stop();
-    Speech.speak(storyToSpeech(story), SPEECH_OPTS);
+  const isRowActive = (rowIndex: number) => {
+    if (speakingStep === null) return false;
+    const step = steps[speakingStep];
+    if (!step) return false;
+    if (step.lineIndex === null) return rowIndex === 0 || rowIndex === story.lines.length + 1;
+    return rowIndex === step.lineIndex + 1;
   };
 
-  const renderRow = (index: number, node: React.ReactNode) => {
+  const renderRow = (index: number, node: React.ReactNode, onLayout?: (y: number) => void) => {
     const value = lineValues[index] ?? lineValues[0];
+    const active = isRowActive(index);
     return (
       <Animated.View
+        onLayout={
+          onLayout
+            ? (e) => {
+                onLayout(e.nativeEvent.layout.y);
+              }
+            : undefined
+        }
         style={[
           { opacity: value },
           {
@@ -88,7 +192,7 @@ export default function VocabStoryView({
           },
         ]}
       >
-        {node}
+        {active ? <View style={styles.activeGlow}>{node}</View> : node}
       </Animated.View>
     );
   };
@@ -119,10 +223,12 @@ export default function VocabStoryView({
           </Text>
         </View>
       </View>,
+      (y) => rowY.current.set(index, y),
     );
 
   return (
     <ScrollView
+      ref={scrollRef}
       contentContainerStyle={[
         styles.page,
         { paddingHorizontal: r.padding, paddingBottom: r.s(24) },
@@ -134,9 +240,9 @@ export default function VocabStoryView({
           {/* Живой фон на Skia - как на карточке-знакомстве. */}
           {skiaReady === true && (
             <View style={styles.skiaLayer} pointerEvents="none">
-              <Suspense fallback={null}>
+              <SkiaSuspense>
                 <SkiaCardBubbles />
-              </Suspense>
+              </SkiaSuspense>
             </View>
           )}
 
@@ -147,15 +253,19 @@ export default function VocabStoryView({
             Слова расскажут свои секреты - слушай и запоминай
           </Text>
 
-          <TouchableOpacity
-            onPress={listen}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityLabel="Послушать сказку"
-            style={[styles.listenButton, { minHeight: r.s(48), borderRadius: SIZES.radiusRound }]}
-          >
-            <Text style={[styles.listenText, { fontSize: r.s(15) }]}>🔊 Слушать сказку</Text>
-          </TouchableOpacity>
+          {soundOn && (
+            <TouchableOpacity
+              onPress={startOrStop}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel={speakingStep === null ? 'Послушать сказку' : 'Остановить сказку'}
+              style={[styles.listenButton, { minHeight: r.s(48), borderRadius: SIZES.radiusRound }]}
+            >
+              <Text style={[styles.listenText, { fontSize: r.s(15) }]}>
+                {speakingStep === null ? '🔊 Слушать сказку' : '⏹ Остановить'}
+              </Text>
+            </TouchableOpacity>
+          )}
 
           {renderRow(
             0,
@@ -186,6 +296,14 @@ export default function VocabStoryView({
   );
 }
 
+function hasUserGestureNow(): boolean {
+  return hasUserGesture();
+}
+
+function playSfxClick(): void {
+  playSfx('click');
+}
+
 const styles = StyleSheet.create({
   page: {
     flexGrow: 1,
@@ -209,6 +327,8 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   title: {
     fontWeight: 'bold',
@@ -235,6 +355,13 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: APP_THEME.textPrimary,
     textAlign: 'center',
+  },
+  activeGlow: {
+    alignSelf: 'stretch',
+    borderRadius: SIZES.radiusLg,
+    borderWidth: 2,
+    borderColor: APP_THEME.accentGold,
+    backgroundColor: APP_THEME.surfaceLight,
   },
   lineCard: {
     alignSelf: 'stretch',
