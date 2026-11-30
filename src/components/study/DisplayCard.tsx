@@ -1,4 +1,4 @@
-import React, { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 // expo-image: плейсхолдер вместо «дыры» при загрузке картинок слов
 import { Image } from 'expo-image';
@@ -33,6 +33,8 @@ type Props = {
   wordText: string;
   wordKey: number;
   reduceMotion: boolean;
+  /** CanvasKit готов (веб) - большая буква карточки «живёт» постоянно. */
+  skiaReady: boolean;
   sizes: DisplayCardSizes;
   onLayout: (layout: BoxLayout) => void;
   onPress: () => void;
@@ -47,6 +49,7 @@ const DisplayCard = forwardRef<DisplayCardHandle, Props>(function DisplayCard(
     wordText,
     wordKey,
     reduceMotion,
+    skiaReady,
     sizes,
     onLayout,
     onPress,
@@ -183,6 +186,12 @@ const DisplayCard = forwardRef<DisplayCardHandle, Props>(function DisplayCard(
     inputRange: [0, 1],
     outputRange: [APP_THEME.surface, APP_THEME.surfaceLight],
   });
+  // Живая буква карточки (Skia): модуль вычисляется только по готовности
+  // CanvasKit - статическим импортом его в стартовый граф пускать нельзя.
+  const LivingLetter = useMemo(
+    () => (skiaReady && !reduceMotion ? require('../skia/LivingAlphabetLetter').default : null),
+    [skiaReady, reduceMotion],
+  );
   const breathScale = breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] });
   const floatY = float.interpolate({ inputRange: [0, 1], outputRange: [0, -6] });
 
@@ -241,19 +250,28 @@ const DisplayCard = forwardRef<DisplayCardHandle, Props>(function DisplayCard(
                 { opacity: carouselOpacity, transform: [{ translateX: carouselX }] },
               ]}
             >
-              <Animated.Text
-                style={[
-                  styles.bigLetter,
-                  {
-                    fontSize: sizes.bigLetter,
-                    color: activeColor,
-                    lineHeight: sizes.bigLetter * 1.05,
-                    transform: [{ scale: breathScale }],
-                  },
-                ]}
-              >
-                {activeLetter}
-              </Animated.Text>
+              {LivingLetter && activeLetter ? (
+                // Живая буква занимает ту же зону, что и кегль текста;
+                // ремоунт по букве - пружинка и анимация с нуля
+                <View key={activeLetter} style={{ width: sizes.bigLetter * 1.06, height: sizes.bigLetter * 1.06 }}>
+                  <LivingLetter letter={activeLetter} width={sizes.bigLetter * 1.06} height={sizes.bigLetter * 1.06} font={sizes.bigLetter} reduceMotion={reduceMotion} />
+                </View>
+              ) : (
+                <Animated.Text
+                  style={[
+                    styles.bigLetter,
+                    {
+                      fontSize: sizes.bigLetter,
+                      color: activeColor,
+                      lineHeight: sizes.bigLetter * 1.05,
+                      transform: [{ scale: breathScale }],
+                    },
+                  ]}
+                >
+                  {activeLetter}
+                </Animated.Text>
+              )}
+
 
               <AnimatedWord
                 text={wordText}

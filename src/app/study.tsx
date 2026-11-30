@@ -667,6 +667,7 @@ export default function StudyScreen() {
                   wordText={wordText}
                   wordKey={wordKey}
                   reduceMotion={reduceMotion}
+                  skiaReady={skiaReady === true}
                   sizes={{ ...cardSizes, flex: 1, marginRight: 0 }}
                   onLayout={handleCardLayout}
                   onPress={handleVariantPress}

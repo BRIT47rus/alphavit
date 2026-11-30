@@ -86,16 +86,19 @@ export default function LivingAlphabetLetter({ letter, width, height, font, redu
   }, [reduceMotion]);
 
   const t = useSharedValue(0);
+  // rAF - только для анимации; reduce-motion обходит его (постоянные канвасы
+  // на карточках не жгут кадры в статике).
   useFrameCallback(
     (frame) => {
-      if (reduceMotion) {
-        t.value = 0.35;
-        return;
-      }
       t.value = frame.timeSinceFirstFrame / 1000;
     },
-    true,
+    !reduceMotion,
   );
+  useEffect(() => {
+    if (reduceMotion) t.value = 0.35;
+    // t - стабильный SharedValue
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduceMotion]);
 
   const bounds: Bounds | null = useMemo(() => {
     if (!path) return null;

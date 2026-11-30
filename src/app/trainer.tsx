@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { ActivityIndicator, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import BackButton from '../components/BackButton';
@@ -12,10 +12,12 @@ import { useResponsive } from '../utils/responsive';
 import { cancelVoiceSequence, playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { stopActionSound, stopLetterSound } from '../utils/sounds';
 import { LETTER_COLORS } from '../utils/studyColors';
+import { useReduceMotion } from '../utils/motion';
 import { SCREEN_STYLES, SIZES } from '../utils/sharedStyles';
 import { useSubscriptionActive } from '../utils/subscription';
 import { APP_THEME } from '../utils/theme';
 import { getStars, spendStars } from '../utils/storage';
+import { useSkiaLoaded } from '../components/vocab/skiaLoad';
 import {
   TRAINER_ROUND_STARS,
   TRAINER_STEP_ROUTE,
@@ -42,6 +44,14 @@ export default function TrainerScreen() {
   const router = useRouter();
   const { schedule } = useTimers();
   const subscriptionActive = useSubscriptionActive();
+  const reduceMotion = useReduceMotion();
+  const skiaReady = useSkiaLoaded();
+  // Живая буква тренажёра: CanvasKit (веб) + анимации включены
+  const livingCard = skiaReady === true && !reduceMotion;
+  const LivingLetter = useMemo(
+    () => (livingCard ? require('../components/skia/LivingAlphabetLetter').default : null),
+    [livingCard],
+  );
 
   /** Раунд в процессе (копия сессии - мини-игры меняют её в памяти). null - ждём «Далее». */
   const [round, setRound] = useState<TrainerSession | null>(null);
@@ -246,7 +256,14 @@ export default function TrainerScreen() {
         },
       ]}
     >
-      <Text style={[styles.letterText, { fontSize: letterFontSize }]}>{letter}</Text>
+      {LivingLetter ? (
+        // Живая буква карточки: анимация-ассоциация живёт, пока буква на экране
+        <View key={letter} style={{ width: letterCardSize, height: letterCardSize }}>
+          <LivingLetter letter={letter} width={letterCardSize} height={letterCardSize} font={letterFontSize} reduceMotion={reduceMotion} />
+        </View>
+      ) : (
+        <Text style={[styles.letterText, { fontSize: letterFontSize }]}>{letter}</Text>
+      )}
     </View>
   );
 
