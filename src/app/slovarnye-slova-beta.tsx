@@ -37,6 +37,8 @@ import {
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
+import WordWithTricky from '../components/vocab/WordWithTricky';
+import VocabIntroCard from '../components/vocab/VocabIntroCard';
 import { useTimers } from '../hooks/useTimers';
 import {
   VOCAB_BY_GRADE,
@@ -60,10 +62,10 @@ import {
   buildAssemblePuzzle,
   buildCorrectorVariants,
   buildLetterOptions,
+  cleanModesFor,
   countMastered,
   isAnswerCorrect,
   isWordMastered,
-  pickRoundWords,
   pickTaskMode,
   VOCAB_MODE_HINTS,
   VOCAB_MODE_LABELS,
@@ -76,10 +78,19 @@ import {
   loadCustomVocabWords,
   loadVocabProgress,
   loadVocabSelection,
+  loadVocabSrs,
   saveCustomVocabWords,
   saveVocabProgress,
   saveVocabSelection,
+  saveVocabSrs,
 } from '../utils/vocabStorage';
+import {
+  pickRoundWordsSrs,
+  recordSrsReview,
+  srsDueWords,
+  srsToday,
+  type VocabSrsState,
+} from '../utils/vocabSrs';
 
 // ─── Константы раунда ───────────────────────────────────
 
@@ -142,9 +153,14 @@ function makeRoundItem(word: VocabWord, mode: VocabMode, retry: boolean): RoundI
   };
 }
 
-/** Раунд: слова из пула + разные режимы (предыдущий режим не повторяем). */
-function buildRound(pool: VocabWord[], progress: VocabProgress, size: number): RoundItem[] {
-  const words = pickRoundWords(pool, progress, size);
+/** Раунд: слова к повторению (SRS) + невыученные + выученные, разные режимы. */
+function buildRound(
+  pool: VocabWord[],
+  progress: VocabProgress,
+  srs: VocabSrsState,
+  size: number,
+): RoundItem[] {
+  const words = pickRoundWordsSrs(pool, progress, srs, size, srsToday());
   const items: RoundItem[] = [];
   let previous: VocabMode | undefined;
   for (const word of words) {
@@ -153,6 +169,11 @@ function buildRound(pool: VocabWord[], progress: VocabProgress, size: number): R
     previous = mode;
   }
   return items;
+}
+
+/** Карточка-знакомство нужна: слово новое (ни одной чистой игры) и не повтор ошибки. */
+function needsIntro(item: RoundItem | undefined, progress: VocabProgress): boolean {
+  return !!item && !item.retry && cleanModesFor(progress, item.word.id).length === 0;
 }
 
 function taskSpeech(item: RoundItem): string {
@@ -202,6 +223,8 @@ export default function SlovarnyeSlovaScreen() {
   // Прогресс, свои слова и подборка.
   const [progress, setProgress] = useState<VocabProgress>({});
   const progressRef = useRef<VocabProgress>({});
+  const [srs, setSrs] = useState<VocabSrsState>({});
+  const srsRef = useRef<VocabSrsState>({});
   const [customWords, setCustomWords] = useState<VocabWord[]>([]);
   const [selection, setSelection] = useState<string[]>([]);
 
@@ -217,6 +240,8 @@ export default function SlovarnyeSlovaScreen() {
   // Раунд.
   const [items, setItems] = useState<RoundItem[]>([]);
   const itemsRef = useRef<RoundItem[]>([]);
+  // Карточка-знакомство: слово, которое показываем перед первым заданием.
+  const [introWord, setIntroWord] = useState<VocabWord | null>(null);
   const [index, setIndex] = useState(0);
   const indexRef = useRef(0);
   const [mistakes, setMistakes] = useState(0);
@@ -237,14 +262,17 @@ export default function SlovarnyeSlovaScreen() {
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const [savedProgress, savedCustom, savedSelection] = await Promise.all([
+      const [savedProgress, savedSrs, savedCustom, savedSelection] = await Promise.all([
         loadVocabProgress(),
+        loadVocabSrs(),
         loadCustomVocabWords(),
         loadVocabSelection(),
       ]);
       if (cancelled) return;
       progressRef.current = savedProgress;
       setProgress(savedProgress);
+      srsRef.current = savedSrs;
+      setSrs(savedSrs);
       setCustomWords(savedCustom);
       // В подборке могли остаться id удалённых своих слов - чистим при старте.
       const knownIds = new Set([...VOCAB_WORDS, ...savedCustom].map((w) => w.id));
@@ -305,13 +333,19 @@ export default function SlovarnyeSlovaScreen() {
   // prefetch-ом меню, звук разрешён только после жеста на своём маршруте.
   const currentItem = items[index] ?? null;
   useEffect(() => {
-    if (view !== 'play' || !currentItem || answered) return;
+    if (view !== 'play' || !currentItem || answered || introWord) return;
     if (!hasUserGesture()) return;
     const id = schedule(() => {
       Speech.speak(taskSpeech(currentItem), SPEECH_OPTS);
     }, TASK_VOICE_DELAY_MS);
     return () => clearTimeout(id);
-  }, [view, currentItem, answered, schedule]);
+  }, [view, currentItem, answered, introWord, schedule]);
+
+  const closeIntro = useCallback(() => {
+    void playSfx('click');
+    Speech.stop();
+    setIntroWord(null);
+  }, []);
 
   // ─── Переходы между экранами ──────────────────────────
 
@@ -326,6 +360,7 @@ export default function SlovarnyeSlovaScreen() {
             clearAll();
             setItems([]);
             itemsRef.current = [];
+            setIntroWord(null);
             setView('home');
           },
         },
@@ -379,6 +414,7 @@ export default function SlovarnyeSlovaScreen() {
     Speech.stop();
     const next = indexRef.current + 1;
     if (next >= itemsRef.current.length) {
+      setIntroWord(null);
       finishRound();
       return;
     }
@@ -388,6 +424,9 @@ export default function SlovarnyeSlovaScreen() {
     setSelectedAnswer('');
     setTyped('');
     setBuilt([]);
+    // Карточка-знакомство для следующего нового слова (если нужно).
+    const nextItem = itemsRef.current[next];
+    setIntroWord(needsIntro(nextItem, progressRef.current) ? nextItem.word : null);
   }, [finishRound]);
 
   const handleAnswer = useCallback(
@@ -428,6 +467,16 @@ export default function SlovarnyeSlovaScreen() {
         }
       }
 
+      // Интервальное повторение: верно - коробка вверх, ошибка - сброс до 0.
+      if (item) {
+        const nextSrs = recordSrsReview(srsRef.current, item.word.id, correct, srsToday());
+        if (nextSrs !== srsRef.current) {
+          srsRef.current = nextSrs;
+          setSrs(nextSrs);
+          void saveVocabSrs(nextSrs);
+        }
+      }
+
       advanceTimerRef.current = schedule(advance, correct ? NEXT_CORRECT_MS : NEXT_WRONG_MS);
     },
     [advance, schedule],
@@ -435,7 +484,7 @@ export default function SlovarnyeSlovaScreen() {
 
   const startRound = useCallback(
     (pool: VocabWord[]) => {
-      const roundItems = buildRound(pool, progressRef.current, ROUND_SIZE);
+      const roundItems = buildRound(pool, progressRef.current, srsRef.current, ROUND_SIZE);
       if (roundItems.length === 0) return;
       Speech.stop();
       clearAll();
@@ -448,6 +497,9 @@ export default function SlovarnyeSlovaScreen() {
       setMistakes(0);
       finishedRef.current = false;
       resetAnswerState();
+      // Карточка-знакомство для первого слова раунда (если нужно).
+      const first = roundItems[0];
+      setIntroWord(needsIntro(first, progressRef.current) ? first.word : null);
       setView('play');
     },
     [clearAll, resetAnswerState],
@@ -593,6 +645,11 @@ export default function SlovarnyeSlovaScreen() {
     [allWords, progress],
   );
 
+  // Интервальное повторение: слова, срок которых подошёл сегодня.
+  const today = srsToday();
+  const dueWords = useMemo(() => srsDueWords(allWords, srs, today), [allWords, srs, today]);
+  const dueCount = dueWords.length;
+
   /** Уникальные слова текущего раунда (для итогового списка). */
   const roundWords = useMemo(() => {
     const seen = new Set<string>();
@@ -658,7 +715,7 @@ export default function SlovarnyeSlovaScreen() {
           <TouchableOpacity
             onPress={() =>
               speak(
-                'Словарные слова. Выбери класс или свою подборку. Слово считается выученным, когда пройдено две разные игры без ошибок.',
+                'Словарные слова. Выбери класс или свою подборку. Перед новым словом покажем карточку-подсказку. Слово считается выученным, когда пройдено две разные игры без ошибок.',
               )
             }
             activeOpacity={0.8}
@@ -703,6 +760,30 @@ export default function SlovarnyeSlovaScreen() {
             <Text style={[styles.winsLinkText, { fontSize: r.s(15) }]}>🏆 Мои успехи</Text>
           </TouchableOpacity>
         </View>
+
+        {dueCount > 0 && (
+          <TouchableOpacity
+            onPress={() => {
+              void playSfx('click');
+              startRound(dueWords);
+            }}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel={`Повторить сегодня: ${dueCount} слов`}
+            style={[styles.reviewCard, { borderRadius: SIZES.radiusLg }]}
+          >
+            <Text style={styles.reviewEmoji}>🔄</Text>
+            <View style={styles.reviewTextWrap}>
+              <Text style={[styles.reviewTitle, { fontSize: r.s(isPhone ? 16 : 18) }]}>
+                Повторить сегодня
+              </Text>
+              <Text style={[styles.reviewText, { fontSize: r.s(13) }]}>
+                Срок подошёл у {dueCount} {dueCount === 1 ? 'слова' : 'слов'}
+              </Text>
+            </View>
+            <Text style={styles.selectionArrow}>▶</Text>
+          </TouchableOpacity>
+        )}
 
         <Text style={[styles.sectionTitle, { fontSize: r.s(isPhone ? 16 : 18) }]}>Классы</Text>
         <View style={[styles.gradeGrid, { gap: gradeGap }]}>
@@ -1788,21 +1869,27 @@ export default function SlovarnyeSlovaScreen() {
         ) : (
           <>
             {topBar}
-            {!loaded ? (
-              <View style={styles.loadingWrap}>
-                <Text style={[styles.loadingText, { fontSize: r.s(15) }]}>Загружаем слова…</Text>
-              </View>
-            ) : view === 'home' ? (
-              renderHome()
-            ) : view === 'builder' ? (
-              renderBuilder()
-            ) : view === 'play' ? (
-              renderPlay()
-            ) : view === 'result' ? (
-              renderResult()
-            ) : (
-              renderWins()
-            )}
+            <View style={styles.contentArea}>
+              {!loaded ? (
+                <View style={styles.loadingWrap}>
+                  <Text style={[styles.loadingText, { fontSize: r.s(15) }]}>Загружаем слова…</Text>
+                </View>
+              ) : view === 'home' ? (
+                renderHome()
+              ) : view === 'builder' ? (
+                renderBuilder()
+              ) : view === 'play' ? (
+                renderPlay()
+              ) : view === 'result' ? (
+                renderResult()
+              ) : (
+                renderWins()
+              )}
+              {/* Карточка-знакомство поверх задания (только в раунде). */}
+              {view === 'play' && introWord && (
+                <VocabIntroCard word={introWord} onClose={closeIntro} />
+              )}
+            </View>
             {customModal}
           </>
         )}
@@ -1811,27 +1898,7 @@ export default function SlovarnyeSlovaScreen() {
   );
 }
 
-// ─── Слово с подсветкой опасных букв ─────────────────────
-
-function WordWithTricky({
-  word,
-  tricky,
-  fontSize,
-}: {
-  word: string;
-  tricky: number[];
-  fontSize: number;
-}) {
-  return (
-    <Text style={[styles.wordRowWord, { fontSize }]}>
-      {Array.from(word).map((ch, i) => (
-        <Text key={`${ch}-${i}`} style={tricky.includes(i) ? styles.trickyLetter : undefined}>
-          {ch}
-        </Text>
-      ))}
-    </Text>
-  );
-}
+// ─── Стили ──────────────────────────────────────────────
 
 // ─── Стили ──────────────────────────────────────────────
 
@@ -1859,6 +1926,9 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  contentArea: {
+    flex: 1,
   },
   loadingText: {
     fontWeight: '600',
@@ -1995,6 +2065,31 @@ const styles = StyleSheet.create({
   winsLinkText: {
     fontWeight: 'bold',
     color: APP_THEME.textPrimary,
+  },
+  reviewCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: APP_THEME.surface,
+    borderWidth: 2,
+    borderColor: APP_THEME.accentOrange,
+    padding: SIZES.paddingMd,
+    marginTop: SIZES.paddingSm,
+    ...SIZES.shadowSm,
+  },
+  reviewEmoji: {
+    fontSize: 30,
+    marginRight: SIZES.paddingSm,
+  },
+  reviewTextWrap: {
+    flex: 1,
+  },
+  reviewTitle: {
+    fontWeight: 'bold',
+    color: APP_THEME.textPrimary,
+  },
+  reviewText: {
+    color: APP_THEME.textSecondary,
+    marginTop: 2,
   },
   sectionTitle: {
     alignSelf: 'flex-start',
@@ -2192,18 +2287,9 @@ const styles = StyleSheet.create({
   wordRowText: {
     flex: 1,
   },
-  wordRowWord: {
-    fontWeight: '600',
-    color: APP_THEME.textPrimary,
-  },
   wordRowMeta: {
     color: APP_THEME.textMuted,
     marginTop: 1,
-  },
-  trickyLetter: {
-    color: APP_THEME.danger,
-    fontWeight: 'bold',
-    backgroundColor: APP_THEME.surfaceLight,
   },
   deleteButton: {
     width: 44,

@@ -1,0 +1,297 @@
+/**
+ * Карточка-знакомство «Словарных слов»: мнемотехника перед тренировкой.
+ *
+ * Методика (эйдетика + фонетическая ассоциация + матрёшка + этимология):
+ * перед первым заданием нового слова ребёнок видит крупное слово с
+ * подсвеченными «опасными» буквами, эмодзи-образ, образ «буква = картинка»,
+ * слушает фразу-ассоциацию и продолжает к игре кнопкой.
+ *
+ * Звук: автоозвучка только после жеста (правило 16 Web/Яндекс) и по кнопке
+ * 🔊. Компонент сам останавливает речь при размонтировании.
+ */
+import React, { useCallback, useEffect, useRef } from 'react';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import WordWithTricky from './WordWithTricky';
+import { getVocabAssociation } from '../../data/vocabAssociations';
+import { hasUserGesture } from '../../utils/firstGesture';
+import { useResponsive } from '../../utils/responsive';
+import { SIZES } from '../../utils/sharedStyles';
+import { Speech } from '../../utils/speech';
+import { APP_THEME } from '../../utils/theme';
+import { capitalizeWord, type VocabWord } from '../../data/vocabWords';
+
+const SPEECH_OPTS = { language: 'ru-RU', pitch: 1.05, rate: 0.9 } as const;
+
+export default function VocabIntroCard({
+  word,
+  onClose,
+}: {
+  word: VocabWord;
+  onClose: () => void;
+}) {
+  const r = useResponsive();
+  const association = getVocabAssociation(word.word);
+  const badgeLetter = (word.word[word.tricky[0] ?? 0] ?? '').toUpperCase();
+
+  const speakIntro = useCallback(() => {
+    Speech.stop();
+    const parts = [`Слово ${word.word}`];
+    if (association) parts.push(association.phrase);
+    Speech.speak(parts.join('. '), SPEECH_OPTS);
+  }, [association, word.word]);
+
+  // Автоозвучка при открытии карточки: только после жеста и с задержкой,
+  // чтобы не задвоиться со звуком тапа (правило 16 - гейт у источника).
+  const spokeRef = useRef(false);
+  useEffect(() => {
+    if (!hasUserGesture() || spokeRef.current) return;
+    spokeRef.current = true;
+    const id = setTimeout(speakIntro, 350);
+    return () => clearTimeout(id);
+  }, [speakIntro]);
+
+  // Уход с экрана/закрытие: голос не дочитывает карточку поверх задания.
+  useEffect(
+    () => () => {
+      Speech.stop();
+    },
+    [],
+  );
+
+  const isPhone = r.isSmall || r.isMobilePhone;
+  const wordFontSize = Math.max(
+    26,
+    Math.min(r.s(46), Math.floor((r.width - r.padding * 2 - SIZES.paddingMd * 2) / Math.max(4, word.word.length) / 0.62)),
+  );
+
+  return (
+    <View style={styles.overlay}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={[styles.card, { borderRadius: SIZES.radiusXl, padding: SIZES.paddingMd }]}>
+          <View style={styles.chipRow}>
+            <View style={styles.chip}>
+              <Text style={[styles.chipText, { fontSize: r.s(13) }]}>🖼 Знакомство</Text>
+            </View>
+          </View>
+
+          <View style={styles.wordBlock}>
+            <WordWithTricky
+              word={capitalizeWord(word.word)}
+              tricky={word.tricky}
+              fontSize={wordFontSize}
+            />
+          </View>
+
+          {association ? (
+            <>
+              {association.image && (
+                <View style={styles.imageRow}>
+                  <Text style={[styles.imageEmoji, { fontSize: r.s(isPhone ? 52 : 68) }]}>
+                    {association.emoji}
+                  </Text>
+                  <View style={[styles.letterBadge, { borderRadius: SIZES.radiusRound }]}>
+                    <Text style={[styles.letterBadgeText, { fontSize: r.s(26) }]}>{badgeLetter}</Text>
+                  </View>
+                  <Text style={[styles.imageText, { fontSize: r.s(isPhone ? 13 : 15) }]}>
+                    {association.image}
+                  </Text>
+                </View>
+              )}
+
+              <TouchableOpacity
+                onPress={speakIntro}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel="Послушать ассоциацию"
+                style={[styles.phraseCard, { borderRadius: SIZES.radiusLg, padding: SIZES.paddingSm }]}
+              >
+                <Text style={styles.phraseIcon}>🔊</Text>
+                <Text style={[styles.phraseText, { fontSize: r.s(isPhone ? 14 : 16) }]}>
+                  {association.phrase}
+                </Text>
+              </TouchableOpacity>
+
+              {association.nest && (
+                <View style={styles.extraRow}>
+                  <Text style={[styles.extraIcon, { fontSize: r.s(18) }]}>🎁</Text>
+                  <View style={styles.extraTextWrap}>
+                    <Text style={[styles.extraTitle, { fontSize: r.s(14) }]}>
+                      Внутри спряталось слово: «{association.nest}»
+                    </Text>
+                    {association.nestHint && (
+                      <Text style={[styles.extraHint, { fontSize: r.s(12) }]}>
+                        {association.nestHint}
+                      </Text>
+                    )}
+                  </View>
+                </View>
+              )}
+
+              {association.etym && (
+                <View style={styles.extraRow}>
+                  <Text style={[styles.extraIcon, { fontSize: r.s(18) }]}>📜</Text>
+                  <View style={styles.extraTextWrap}>
+                    <Text style={[styles.extraTitle, { fontSize: r.s(14) }]}>Откуда слово</Text>
+                    <Text style={[styles.extraHint, { fontSize: r.s(12) }]}>{association.etym}</Text>
+                  </View>
+                </View>
+              )}
+            </>
+          ) : (
+            <View style={styles.fallbackRow}>
+              <Text style={[styles.fallbackEmoji, { fontSize: r.s(44) }]}>✨</Text>
+              <Text style={[styles.fallbackText, { fontSize: r.s(15) }]}>
+                Запомни, как пишется это слово. «Опасные» буквы выделены.
+              </Text>
+            </View>
+          )}
+
+          <TouchableOpacity
+            onPress={onClose}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel="Играть со словом"
+            style={[styles.playButton, { minHeight: r.s(54), borderRadius: SIZES.radiusLg }]}
+          >
+            <Text style={[styles.playButtonText, { fontSize: r.s(18) }]}>Играть ▶</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  overlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: APP_THEME.overlayLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: SIZES.paddingMd,
+  },
+  scroll: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    width: '100%',
+    maxWidth: 560,
+  },
+  card: {
+    alignItems: 'center',
+    backgroundColor: APP_THEME.surface,
+    gap: SIZES.paddingSm,
+    ...SIZES.shadowXl,
+  },
+  chipRow: {
+    flexDirection: 'row',
+  },
+  chip: {
+    backgroundColor: APP_THEME.surfaceLight,
+    borderRadius: SIZES.radiusRound,
+    paddingHorizontal: SIZES.paddingMd,
+    paddingVertical: SIZES.paddingXs,
+  },
+  chipText: {
+    fontWeight: 'bold',
+    color: APP_THEME.textPrimary,
+  },
+  wordBlock: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    flexDirection: 'row',
+    justifyContent: 'center',
+  },
+  imageRow: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SIZES.paddingSm,
+  },
+  imageEmoji: {},
+  letterBadge: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: APP_THEME.surfaceLight,
+    borderWidth: 3,
+    borderColor: APP_THEME.danger,
+  },
+  letterBadgeText: {
+    fontWeight: 'bold',
+    color: APP_THEME.danger,
+  },
+  imageText: {
+    flex: 1,
+    color: APP_THEME.textSecondary,
+    lineHeight: 19,
+  },
+  phraseCard: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SIZES.paddingSm,
+    backgroundColor: APP_THEME.accentSky,
+  },
+  phraseIcon: {
+    fontSize: 22,
+  },
+  phraseText: {
+    flex: 1,
+    fontWeight: '600',
+    color: APP_THEME.textDark,
+    lineHeight: 20,
+  },
+  extraRow: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: SIZES.paddingSm,
+    backgroundColor: APP_THEME.surfaceLight,
+    borderRadius: SIZES.radiusMd,
+    padding: SIZES.paddingSm,
+  },
+  extraIcon: {},
+  extraTextWrap: {
+    flex: 1,
+  },
+  extraTitle: {
+    fontWeight: 'bold',
+    color: APP_THEME.textPrimary,
+  },
+  extraHint: {
+    color: APP_THEME.textSecondary,
+    lineHeight: 17,
+    marginTop: 1,
+  },
+  fallbackRow: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    gap: SIZES.paddingSm,
+    padding: SIZES.paddingSm,
+  },
+  fallbackEmoji: {},
+  fallbackText: {
+    color: APP_THEME.textSecondary,
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  playButton: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: APP_THEME.accentGold,
+    marginTop: SIZES.paddingXs,
+  },
+  playButtonText: {
+    fontWeight: 'bold',
+    color: APP_THEME.textOnAccent,
+  },
+});

@@ -10,10 +10,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { VocabWord } from '../data/vocabWords';
 import { scheduleCloudSync } from './cloudSave';
 import type { VocabMode, VocabProgress } from './vocabGame';
+import type { VocabSrsState } from './vocabSrs';
 
 export const VOCAB_PROGRESS_KEY = '@alphabet_vocab_progress';
 export const VOCAB_CUSTOM_KEY = '@alphabet_vocab_custom';
 export const VOCAB_SELECTION_KEY = '@alphabet_vocab_selection';
+export const VOCAB_SRS_KEY = '@alphabet_vocab_srs';
 
 function isMode(value: unknown): value is VocabMode {
   return (
@@ -64,6 +66,22 @@ function sanitizeSelection(raw: unknown): string[] {
   return [...new Set(raw.filter((id): id is string => typeof id === 'string'))];
 }
 
+function sanitizeSrs(raw: unknown): VocabSrsState {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const result: VocabSrsState = {};
+  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
+    const candidate = value as { box?: unknown; due?: unknown };
+    if (typeof candidate.box !== 'number' || typeof candidate.due !== 'number') continue;
+    if (!Number.isFinite(candidate.box) || !Number.isFinite(candidate.due)) continue;
+    result[id] = {
+      box: Math.max(0, Math.floor(candidate.box)),
+      due: Math.floor(candidate.due),
+    };
+  }
+  return result;
+}
+
 export async function loadVocabProgress(): Promise<VocabProgress> {
   try {
     const raw = await AsyncStorage.getItem(VOCAB_PROGRESS_KEY);
@@ -106,11 +124,26 @@ export async function saveVocabSelection(ids: string[]): Promise<void> {
   scheduleCloudSync();
 }
 
+export async function loadVocabSrs(): Promise<VocabSrsState> {
+  try {
+    const raw = await AsyncStorage.getItem(VOCAB_SRS_KEY);
+    return raw ? sanitizeSrs(JSON.parse(raw)) : {};
+  } catch {
+    return {};
+  }
+}
+
+export async function saveVocabSrs(state: VocabSrsState): Promise<void> {
+  await AsyncStorage.setItem(VOCAB_SRS_KEY, JSON.stringify(state));
+  scheduleCloudSync();
+}
+
 export async function resetVocabProgress(): Promise<void> {
   await AsyncStorage.multiRemove([
     VOCAB_PROGRESS_KEY,
     VOCAB_CUSTOM_KEY,
     VOCAB_SELECTION_KEY,
+    VOCAB_SRS_KEY,
   ]);
   scheduleCloudSync();
 }
