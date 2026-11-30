@@ -19,9 +19,24 @@
   <script>
   (function () {
     var SHOW_AT = 400; /* ≈ the first side block's height: scroll it down - the second one appears */
+    var MIN_TOP = 92 + 400 + 16; /* calculated position under the first block with a 400 px creative */
+    var APPROX_H = 400; /* estimated height of this second block (no creative rendered - no height yet) */
     var el = document.currentScript.closest('aside');
-    function update() { el.classList.toggle('ad-side--visible', window.scrollY >= SHOW_AT); }
+    var first = document.querySelector('.ad-side:not(.ad-side--2)');
+    var mq = window.matchMedia('(min-width: 1360px) and (min-height: 940px)');
+    /* top - by the first block's actual height: RSY may serve a 600 px creative,
+       then the second block moves down instead of overlapping the first one.
+       Does not fit the viewport - stays hidden. */
+    function place() {
+      var top = MIN_TOP;
+      if (first) top = Math.max(MIN_TOP, Math.ceil(first.getBoundingClientRect().bottom) + 16);
+      el.style.setProperty('--ad-side-2-top', top + 'px');
+      return top + APPROX_H <= window.innerHeight - 8;
+    }
+    function update() { el.classList.toggle('ad-side--visible', window.scrollY >= SHOW_AT && mq.matches && place()); }
     window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    if (first && window.ResizeObserver) new ResizeObserver(update).observe(first);
     update();
   })();
   </script>

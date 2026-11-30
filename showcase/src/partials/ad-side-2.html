@@ -19,9 +19,23 @@
   <script>
   (function () {
     var SHOW_AT = 400; /* ≈ высота первого бокового блока: скроллим на неё вниз - появляется второй */
+    var MIN_TOP = 92 + 400 + 16; /* расчётная позиция под первым блоком с креативом 400 px */
+    var APPROX_H = 400; /* расчётная высота самого второго блока (креатив не отрендерен - высоты нет) */
     var el = document.currentScript.closest('aside');
-    function update() { el.classList.toggle('ad-side--visible', window.scrollY >= SHOW_AT); }
+    var first = document.querySelector('.ad-side:not(.ad-side--2)');
+    var mq = window.matchMedia('(min-width: 1360px) and (min-height: 940px)');
+    /* top - по фактической высоте первого блока: РСЯ может отдать креатив и 600 px,
+       тогда второй уезжает вниз, а не наляжет на первый. Не влезает во вьюпорт - не показывается. */
+    function place() {
+      var top = MIN_TOP;
+      if (first) top = Math.max(MIN_TOP, Math.ceil(first.getBoundingClientRect().bottom) + 16);
+      el.style.setProperty('--ad-side-2-top', top + 'px');
+      return top + APPROX_H <= window.innerHeight - 8;
+    }
+    function update() { el.classList.toggle('ad-side--visible', window.scrollY >= SHOW_AT && mq.matches && place()); }
     window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    if (first && window.ResizeObserver) new ResizeObserver(update).observe(first);
     update();
   })();
   </script>
