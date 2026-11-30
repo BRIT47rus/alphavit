@@ -129,9 +129,9 @@ describe('сборка раунда с учётом SRS', () => {
 
 // ─── Страж данных ассоциаций ─────────────────────────────
 
-describe('страж: ассоциации покрывают слова 1–2 классов', () => {
-  it('у каждого слова 1–2 классов есть ассоциация с эмодзи и фразой', () => {
-    for (const grade of [1, 2] as const) {
+describe('страж: ассоциации покрывают всю базу слов', () => {
+  it('у каждого слова 1–4 классов есть ассоциация с эмодзи и фразой', () => {
+    for (const grade of [1, 2, 3, 4] as const) {
       for (const word of VOCAB_BY_GRADE[grade]) {
         const association = getVocabAssociation(word.word);
         expect(association).toBeDefined();
@@ -152,8 +152,9 @@ describe('страж: ассоциации покрывают слова 1–2 �
   it('нет записей ассоциаций для несуществующих слов базы', () => {
     const known = new Set(VOCAB_WORDS.map((w) => w.word));
     // Все ключи данных обязаны быть словами базы (иначе запись мертвая).
-    for (const word of VOCAB_BY_GRADE[1]) expect(known.has(word.word)).toBe(true);
-    for (const word of VOCAB_BY_GRADE[2]) expect(known.has(word.word)).toBe(true);
+    for (const grade of [1, 2, 3, 4] as const) {
+      for (const word of VOCAB_BY_GRADE[grade]) expect(known.has(word.word)).toBe(true);
+    }
   });
 
   it('слова-фразы тоже покрыты (пробелы сохраняются)', () => {

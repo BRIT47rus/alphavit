@@ -10,10 +10,11 @@
  * 🔊. Компонент сам останавливает речь при размонтировании.
  */
 import React, { useCallback, useEffect, useRef } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, Easing, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import WordWithTricky from './WordWithTricky';
 import { getVocabAssociation } from '../../data/vocabAssociations';
 import { hasUserGesture } from '../../utils/firstGesture';
+import { useReduceMotion } from '../../utils/motion';
 import { useResponsive } from '../../utils/responsive';
 import { SIZES } from '../../utils/sharedStyles';
 import { Speech } from '../../utils/speech';
@@ -30,8 +31,54 @@ export default function VocabIntroCard({
   onClose: () => void;
 }) {
   const r = useResponsive();
+  const reduceMotion = useReduceMotion();
   const association = getVocabAssociation(word.word);
   const badgeLetter = (word.word[word.tricky[0] ?? 0] ?? '').toUpperCase();
+
+  // Анимации (встроенный Animated - web + Android по правилам репозитория):
+  // появление карточки, «поп» бейджа буквы, лёгкое «дыхание» эмодзи.
+  // «Уменьшить движение» - всё статично, без лупа.
+  const appear = useRef(new Animated.Value(0)).current;
+  const badgeScale = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  const breathe = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (reduceMotion) {
+      appear.setValue(1);
+      badgeScale.setValue(1);
+      breathe.setValue(0);
+      return;
+    }
+    const entrance = Animated.timing(appear, {
+      toValue: 1,
+      duration: 240,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    });
+    const pop = Animated.spring(badgeScale, {
+      toValue: 1,
+      delay: 180,
+      friction: 5,
+      tension: 140,
+      useNativeDriver: true,
+    });
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(breathe, { toValue: 1, duration: 900, useNativeDriver: true }),
+        Animated.timing(breathe, { toValue: 0, duration: 900, useNativeDriver: true }),
+      ]),
+    );
+    entrance.start();
+    if (association) {
+      pop.start();
+      loop.start();
+    }
+    return () => {
+      entrance.stop();
+      pop.stop();
+      loop.stop();
+    };
+  }, [appear, badgeScale, association, breathe, reduceMotion]);
 
   const speakIntro = useCallback(() => {
     Speech.stop();
@@ -70,7 +117,30 @@ export default function VocabIntroCard({
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
       >
-        <View style={[styles.card, { borderRadius: SIZES.radiusXl, padding: SIZES.paddingMd }]}>
+        <Animated.View
+          style={[
+            styles.card,
+            {
+              borderRadius: SIZES.radiusXl,
+              padding: SIZES.paddingMd,
+              opacity: appear,
+              transform: [
+                {
+                  translateY: appear.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [r.s(18), 0],
+                  }),
+                },
+                {
+                  scale: appear.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [0.94, 1],
+                  }),
+                },
+              ],
+            },
+          ]}
+        >
           <View style={styles.chipRow}>
             <View style={styles.chip}>
               <Text style={[styles.chipText, { fontSize: r.s(13) }]}>🖼 Знакомство</Text>
@@ -89,12 +159,35 @@ export default function VocabIntroCard({
             <>
               {association.image && (
                 <View style={styles.imageRow}>
-                  <Text style={[styles.imageEmoji, { fontSize: r.s(isPhone ? 52 : 68) }]}>
+                  <Animated.Text
+                    style={[
+                      styles.imageEmoji,
+                      { fontSize: r.s(isPhone ? 52 : 68) },
+                      {
+                        transform: [
+                          {
+                            scale: breathe.interpolate({
+                              inputRange: [0, 1],
+                              outputRange: [1, 1.07],
+                            }),
+                          },
+                        ],
+                      },
+                    ]}
+                  >
                     {association.emoji}
-                  </Text>
-                  <View style={[styles.letterBadge, { borderRadius: SIZES.radiusRound }]}>
+                  </Animated.Text>
+                  <Animated.View
+                    style={[
+                      styles.letterBadge,
+                      { borderRadius: SIZES.radiusRound },
+                      {
+                        transform: [{ scale: badgeScale }],
+                      },
+                    ]}
+                  >
                     <Text style={[styles.letterBadgeText, { fontSize: r.s(26) }]}>{badgeLetter}</Text>
-                  </View>
+                  </Animated.View>
                   <Text style={[styles.imageText, { fontSize: r.s(isPhone ? 13 : 15) }]}>
                     {association.image}
                   </Text>
@@ -158,7 +251,7 @@ export default function VocabIntroCard({
           >
             <Text style={[styles.playButtonText, { fontSize: r.s(18) }]}>Играть ▶</Text>
           </TouchableOpacity>
-        </View>
+        </Animated.View>
       </ScrollView>
     </View>
   );

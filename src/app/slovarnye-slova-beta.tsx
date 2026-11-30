@@ -1885,9 +1885,11 @@ export default function SlovarnyeSlovaScreen() {
               ) : (
                 renderWins()
               )}
-              {/* Карточка-знакомство поверх задания (только в раунде). */}
+              {/* Карточка-знакомство поверх задания (только в раунде).
+                  key - по id слова: каждое слово открывается заново,
+                  анимации проигрываются с нуля. */}
               {view === 'play' && introWord && (
-                <VocabIntroCard word={introWord} onClose={closeIntro} />
+                <VocabIntroCard key={introWord.id} word={introWord} onClose={closeIntro} />
               )}
             </View>
             {customModal}
