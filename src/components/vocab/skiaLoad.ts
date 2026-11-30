@@ -6,7 +6,8 @@
  * корень dist при `expo export`. Загружаем по абсолютному пути от корня
  * домена; при неудаче (подпуть/офлайн) - повтор с CDN.
  *
- * На нативе Skia работает без загрузки - хук сразу возвращает true.
+ * На нативе Skia работает без загрузки - хук сразу возвращает true, если
+ * нативный модуль есть в сборке; иначе false (старая сборка без Skia).
  * Ошибки не роняют игру: при false вызывающий компонент показывает
  * fallback без Skia.
  */
@@ -39,9 +40,25 @@ async function loadSkiaWeb(): Promise<boolean> {
   }
 }
 
-/** Идемпотентная загрузка; true - Skia готова (или натив). */
+/**
+ * Нативный модуль Skia есть в сборке? Старая установленная сборка (до
+ * добавления Skia) без него: импорт или обращение к Skia падают - поэтому
+ * проверяем, а не считаем натив готовым по умолчанию.
+ */
+function hasNativeSkia(): boolean {
+  try {
+    const mod = require('@shopify/react-native-skia') as { Skia?: { Path?: unknown } };
+    return typeof mod.Skia?.Path === 'function';
+  } catch {
+    return false;
+  }
+}
+
+const nativeSkiaReady: boolean = Platform.OS === 'web' ? false : hasNativeSkia();
+
+/** Идемпотентная загрузка; true - Skia готова (или натив с модулем). */
 export function loadSkiaWebSafe(): Promise<boolean> {
-  if (Platform.OS !== 'web') return Promise.resolve(true);
+  if (Platform.OS !== 'web') return Promise.resolve(nativeSkiaReady);
   if (!loadPromise) {
     loadPromise = loadSkiaWeb().catch(() => false);
   }
@@ -55,7 +72,7 @@ export function loadSkiaWebSafe(): Promise<boolean> {
  */
 export function useSkiaLoaded(): boolean | null {
   const [state, setState] = useState<boolean | null>(
-    Platform.OS === 'web' ? null : true,
+    Platform.OS === 'web' ? null : nativeSkiaReady,
   );
   useEffect(() => {
     let active = true;
