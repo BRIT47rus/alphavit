@@ -1093,16 +1093,19 @@ html:not(.js) .riddle-reveal { display: none; }
 }
 .site-footer__brand:hover { color: var(--text-primary); }
 .site-footer__logo {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-sm);
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-md);
   flex: none;
 }
+/* Логотип крупнее шапки не нужен, но текст бренда поднимаем, чтобы колонка
+   «Буквоша + слоган» была одной высоты с кнопкой «Обратная связь» справа. */
+.site-footer__brand strong { font-size: 1.25rem; font-weight: 800; }
 .site-footer__slogan {
   display: block;
   color: var(--text-secondary);
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
 }
 @media (max-width: 479px) {
   .site-footer__slogan { display: none; }
