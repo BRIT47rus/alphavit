@@ -4,7 +4,7 @@ import { Canvas, Circle, Group, Path, RoundedRect } from '@shopify/react-native-
 import { useDerivedValue, useFrameCallback, useSharedValue } from 'react-native-reanimated';
 import { APP_THEME } from '../../utils/theme';
 import { useTimers } from '../../hooks/useTimers';
-import { particleAt, particleLife, spawnRain, type ParticleSpec } from './particles';
+import { backFaceShade, particleAt, particleLife, spawnRain, starPathD, type ParticleSpec } from './particles';
 
 export type SkiaConfettiProps = {
   /** Счётчик запусков: инкремент = новый салют (контракт study/Confetti). */
@@ -28,7 +28,8 @@ const PALETTE = [
   APP_THEME.accentCyan,
 ];
 
-/** Каждая третья частица - звезда, вторая - полоска-конфетти, остальное - круги. */
+/** Крупные частицы - звёздочки; путь один на все экземпляры. */
+const STAR_D = starPathD(9);
 
 function RainPiece({ p, t }: { p: ParticleSpec; t: ReturnType<typeof useSharedValue<number>> }) {
   const color = PALETTE[p.colorIndex % PALETTE.length];
@@ -46,31 +47,30 @@ function RainPiece({ p, t }: { p: ParticleSpec; t: ReturnType<typeof useSharedVa
     const life = particleLife(p, t.value);
     return life < 0.85 ? 1 : Math.max(0, 1 - (life - 0.85) / 0.15);
   });
+  // Обратная сторона кувыркающегося кусочка темнеет (тень поверх цвета)
+  const backShade = useDerivedValue(() => backFaceShade(particleAt(p, t.value).flipX));
 
-  if (p.size > 12) {
-    // Звезда (крупные частицы в пуле - звёздочки)
-    const d = `M ${Array.from({ length: 10 }, (_, i) => {
-      const r = i % 2 === 0 ? 9 : 4;
-      const a = (Math.PI / 5) * i - Math.PI / 2;
-      return `${i === 0 ? '' : 'L '}${(Math.cos(a) * r).toFixed(2)},${(Math.sin(a) * r).toFixed(2)}`;
-    }).join(' ')} Z`;
-    return (
-      <Group transform={transform} opacity={opacity}>
-        <Path path={d} color={color} />
-      </Group>
+  const shape =
+    p.size > 12 ? (
+      <Path path={STAR_D} color={color} />
+    ) : p.size > 9.5 ? (
+      <RoundedRect x={-3} y={-6} width={6} height={12} r={2} color={color} />
+    ) : (
+      <Circle r={p.size / 2} color={color} />
     );
-  }
-  if (p.size > 9.5) {
-    // Полоска-конфетти
-    return (
-      <Group transform={transform} opacity={opacity}>
-        <RoundedRect x={-3} y={-6} width={6} height={12} r={2} color={color} />
-      </Group>
-    );
-  }
+
   return (
     <Group transform={transform} opacity={opacity}>
-      <Circle r={p.size / 2} color={color} />
+      {shape}
+      <Group opacity={backShade}>
+        {p.size > 12 ? (
+          <Path path={STAR_D} color={APP_THEME.textPrimary} />
+        ) : p.size > 9.5 ? (
+          <RoundedRect x={-3} y={-6} width={6} height={12} r={2} color={APP_THEME.textPrimary} />
+        ) : (
+          <Circle r={p.size / 2} color={APP_THEME.textPrimary} />
+        )}
+      </Group>
     </Group>
   );
 }

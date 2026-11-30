@@ -1,4 +1,4 @@
-import { particleAt, particleLife, spawnBurst, spawnRain, starPathD, smoothTrailD } from './particles';
+import { backFaceShade, particleAt, particleLife, spawnBurst, spawnRain, starPathD, smoothTrailD } from './particles';
 
 /** Взрыв: частицы разлетаются веером, гравитация тянет вниз, жизнь конечна. */
 describe('skia/particles - spawnBurst', () => {
@@ -118,6 +118,16 @@ describe('skia/particles - drag и flipX', () => {
   it('покачивание (sway) смещает x по синусу', () => {
     const p = { x0: 0, y0: 0, vx: 0, vy: 0, g: 0, size: 6, spin: 0, delay: 0, life: 2, colorIndex: 0, flipSpeed: Math.PI / 2, sway: 20, phase: 0 };
     expect(particleAt(p, 1).x).toBeCloseTo(20, 5); // sin(π/2)=1
+  });
+});
+
+describe('skia/particles - затемнение обратной стороны', () => {
+  it('лицевая сторона (flipX >= 0) не темнеет, обратная темнеет до 0.35', () => {
+    expect(backFaceShade(1)).toBe(0);
+    expect(backFaceShade(0)).toBe(0);
+    expect(backFaceShade(-1)).toBeCloseTo(0.35, 5);
+    expect(backFaceShade(-0.5)).toBeGreaterThan(0);
+    expect(backFaceShade(-0.5)).toBeLessThan(0.35);
   });
 });
 

@@ -187,6 +187,14 @@ export function spawnRain(o: RainOptions): ParticleSpec[] {
   });
 }
 
+/**
+ * Затемнение обратной стороны кусочка конфетти: при кувырке (flipX < 0)
+ * плоскость смотрит другой стороной - она чуть темнее. 0 у лицевой стороны.
+ */
+export function backFaceShade(flipX: number): number {
+  return Math.max(0, -flipX) * 0.35;
+}
+
 /** SVG-путь пятиконечной звезды с центром (0,0) и радиусом r. */
 export function starPathD(r: number): string {
   const outer = r;
