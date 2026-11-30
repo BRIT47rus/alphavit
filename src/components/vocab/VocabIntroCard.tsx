@@ -9,9 +9,10 @@
  * Звук: автоозвучка только после жеста (правило 16 Web/Яндекс) и по кнопке
  * 🔊. Компонент сам останавливает речь при размонтировании.
  */
-import React, { useCallback, useEffect, lazy, useRef, Suspense } from 'react';
+import React, { useCallback, useEffect, lazy, useRef } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import WordWithTricky from './WordWithTricky';
+import SkiaSuspense from './SkiaSuspense';
 import { useSkiaLoaded } from './skiaLoad';
 import { getVocabAssociation } from '../../data/vocabAssociations';
 import { hasUserGesture } from '../../utils/firstGesture';
@@ -154,9 +155,9 @@ export default function VocabIntroCard({
           {/* Живой фон на Skia: мягкие пузыри (готовность CanvasKit - see skiaLoad). */}
           {skiaReady === true && (
             <View style={styles.skiaLayer} pointerEvents="none">
-              <Suspense fallback={null}>
+              <SkiaSuspense>
                 <SkiaCardBubbles />
-              </Suspense>
+              </SkiaSuspense>
             </View>
           )}
           <View style={styles.chipRow}>
@@ -197,9 +198,17 @@ export default function VocabIntroCard({
                   </Animated.Text>
                   {skiaReady === true ? (
                     <Animated.View style={{ transform: [{ scale: badgeScale }] }}>
-                      <Suspense fallback={null}>
+                      <SkiaSuspense
+                        fallback={
+                          <View style={[styles.letterBadge, { borderRadius: SIZES.radiusRound }]}>
+                            <Text style={[styles.letterBadgeText, { fontSize: r.s(26) }]}>
+                              {badgeLetter}
+                            </Text>
+                          </View>
+                        }
+                      >
                         <SkiaTrickyBadge size={r.s(48)} letter={badgeLetter} />
-                      </Suspense>
+                      </SkiaSuspense>
                     </Animated.View>
                   ) : (
                     <Animated.View

@@ -22,7 +22,7 @@
  * экран монтируется prefetch-ом меню, поэтому озвучка живёт в эффекте раунда,
  * а не на монтировании.
  */
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Animated, Easing, Modal, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import BackButton from '../components/BackButton';
@@ -31,11 +31,12 @@ import PressableScale from '../components/common/PressableScale';
 import ScreenBackground from '../components/ScreenBackground';
 import WordWithTricky from '../components/vocab/WordWithTricky';
 import VocabIntroCard from '../components/vocab/VocabIntroCard';
-import { preloadSkia } from '../components/vocab/skiaLoad';
+import { preloadSkia, useSkiaLoaded } from '../components/vocab/skiaLoad';
 import { buildRoundStory, storyToSpeech, type VocabStory } from '../utils/vocabStory';
 import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
 import { buildVocabGroups } from '../utils/vocabGroups';
+import SkiaSuspense from '../components/vocab/SkiaSuspense';
 import {
   VOCAB_BY_GRADE,
   VOCAB_GRADES,
@@ -88,9 +89,10 @@ import {
   type VocabSrsState,
 } from '../utils/vocabSrs';
 
-// Сказка - ленивый чанк: внутри Skia-декор, модуль которого оценивается
-// только после готовности CanvasKit на вебе (см. components/vocab/skiaLoad.ts).
+// Сказка и конфетти - ленивые чанки: skia-модуль оценивается только после
+// готовности CanvasKit на вебе (см. components/vocab/skiaLoad.ts).
 const VocabStoryView = lazy(() => import('../components/vocab/VocabStoryView'));
+const SkiaResultBurst = lazy(() => import('../components/vocab/SkiaResultBurst'));
 
 // ─── Константы раунда ───────────────────────────────────
 
@@ -664,6 +666,7 @@ export default function SlovarnyeSlovaScreen() {
 
   // ─── Анимации главного экрана ─────────────────────────
   const reduceMotion = useReduceMotion();
+  const skiaReady = useSkiaLoaded();
   // Семьи слов: группировка по орфограммам.
   const familyGroups = useMemo(() => buildVocabGroups(allWords), [allWords]);
   const familyEntrance = useMemo(
@@ -1533,17 +1536,19 @@ export default function SlovarnyeSlovaScreen() {
             )}
           </View>
           <View style={styles.dotsRow}>
-            {items.map((item, i) => (
-              <View
-                key={`${item.word.id}-${i}`}
-                style={[
-                  styles.dot,
-                  i < index && styles.dotDone,
-                  i === index && styles.dotCurrent,
-                  item.retry && styles.dotRetry,
-                ]}
-              />
-            ))}
+            {items.map((item, i) => {
+              const dotStyle = [
+                styles.dot,
+                i < index && styles.dotDone,
+                i === index && styles.dotCurrent,
+                item.retry && styles.dotRetry,
+              ];
+              return i === index ? (
+                <PulsingDot key={`${item.word.id}-${i}`} style={dotStyle} />
+              ) : (
+                <View key={`${item.word.id}-${i}`} style={dotStyle} />
+              );
+            })}
           </View>
 
           <View style={styles.taskCard}>
@@ -1572,11 +1577,9 @@ export default function SlovarnyeSlovaScreen() {
             {currentItem.mode === 'dictation' && renderDictation(currentItem)}
 
             {answered && (
-              <View
-                style={[
-                  styles.feedback,
-                  lastCorrect ? styles.feedbackOk : styles.feedbackBad,
-                ]}
+              <FeedbackBlock
+                correct={!!lastCorrect}
+                style={[styles.feedback, lastCorrect ? styles.feedbackOk : styles.feedbackBad]}
               >
                 <Text style={[styles.feedbackTitle, { fontSize: r.s(18) }]}>
                   {lastCorrect ? 'Верно! ✅' : 'Почти! 💛'}
@@ -1609,7 +1612,7 @@ export default function SlovarnyeSlovaScreen() {
                 >
                   <Text style={[styles.nextButtonText, { fontSize: r.s(17) }]}>Дальше ▶</Text>
                 </TouchableOpacity>
-              </View>
+              </FeedbackBlock>
             )}
           </View>
         </View>
@@ -1628,7 +1631,20 @@ export default function SlovarnyeSlovaScreen() {
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.pageInner}>
-        <View style={styles.resultCard}>
+        <View
+          style={[
+            styles.resultCard,
+            { borderRadius: SIZES.radiusXl, overflow: 'hidden' },
+          ]}
+        >
+          {/* Конфетти на Skia - за содержимым карточки. */}
+          {skiaReady === true && (
+            <View style={styles.skiaLayer} pointerEvents="none">
+              <SkiaSuspense>
+                <SkiaResultBurst />
+              </SkiaSuspense>
+            </View>
+          )}
           <Text style={styles.resultEmoji}>{earnedStars === 3 ? '🏆' : '🎉'}</Text>
           <Text style={[styles.resultTitle, { fontSize: r.s(isPhone ? 24 : 30) }]}>
             Молодец!
@@ -1640,15 +1656,7 @@ export default function SlovarnyeSlovaScreen() {
           </Text>
           <View style={styles.starsRow}>
             {[0, 1, 2].map((i) => (
-              <Text
-                key={i}
-                style={[
-                  styles.star,
-                  { color: i < earnedStars ? APP_THEME.star : APP_THEME.textSoft },
-                ]}
-              >
-                ★
-              </Text>
+              <PopStar key={i} index={i} filled={i < earnedStars} />
             ))}
           </View>
           <Text style={[styles.resultProgress, { fontSize: r.s(14) }]}>
@@ -2027,9 +2035,9 @@ export default function SlovarnyeSlovaScreen() {
               ) : view === 'result' ? (
                 renderResult()
               ) : view === 'story' && story ? (
-                <Suspense fallback={null}>
+                <SkiaSuspense>
                   <VocabStoryView story={story} onBack={handleBackPress} />
-                </Suspense>
+                </SkiaSuspense>
               ) : (
                 renderWins()
               )}
@@ -2049,6 +2057,120 @@ export default function SlovarnyeSlovaScreen() {
 }
 
 // ─── Стили ──────────────────────────────────────────────
+
+// ─── Мелкие анимированные элементы ──────────────────────
+
+/** Звезда итогов: появляется пружинкой одна за другой. */
+function PopStar({ index, filled }: { index: number; filled: boolean }) {
+  const reduceMotion = useReduceMotion();
+  const scale = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  useEffect(() => {
+    if (reduceMotion) return;
+    const spring = Animated.spring(scale, {
+      toValue: 1,
+      delay: 220 + index * 190,
+      friction: 4,
+      tension: 170,
+      useNativeDriver: true,
+    });
+    spring.start();
+    return () => spring.stop();
+  }, [index, reduceMotion, scale]);
+  return (
+    <Animated.Text
+      style={[
+        styles.star,
+        { color: filled ? APP_THEME.star : APP_THEME.textSoft, transform: [{ scale }] },
+      ]}
+    >
+      ★
+    </Animated.Text>
+  );
+}
+
+/** Текущая точка прогресса раунда: мягко пульсирует. */
+function PulsingDot({ style }: { style: object }) {
+  const reduceMotion = useReduceMotion();
+  const scale = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (reduceMotion) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(scale, { toValue: 1.35, duration: 700, useNativeDriver: true }),
+        Animated.timing(scale, { toValue: 1, duration: 700, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [reduceMotion, scale]);
+  return <Animated.View style={[style, { transform: [{ scale }] }]} />;
+}
+
+/** Блок фидбека: выезжает снизу; на ошибке - короткая встряска. */
+function FeedbackBlock({
+  correct,
+  style,
+  children,
+}: {
+  correct: boolean;
+  style: object;
+  children: React.ReactNode;
+}) {
+  const reduceMotion = useReduceMotion();
+  const appear = useRef(new Animated.Value(0)).current;
+  const shake = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (reduceMotion) {
+      appear.setValue(1);
+      return;
+    }
+    const entrance = Animated.timing(appear, {
+      toValue: 1,
+      duration: 200,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    });
+    if (correct) {
+      entrance.start();
+      return () => entrance.stop();
+    }
+    // Ошибка: въезжает и встряхивается.
+    const steps: Animated.CompositeAnimation[] = [];
+    for (const value of [-6, 6, -4, 4, 0]) {
+      steps.push(Animated.timing(shake, { toValue: value, duration: 55, useNativeDriver: true }));
+    }
+    const shakeSequence = Animated.sequence(steps);
+    entrance.start();
+    shakeSequence.start();
+    return () => {
+      entrance.stop();
+      shakeSequence.stop();
+    };
+  }, [appear, correct, reduceMotion, shake]);
+
+  return (
+    <Animated.View
+      style={[
+        style,
+        {
+          opacity: appear,
+          transform: [
+            {
+              translateY: appear.interpolate({
+                inputRange: [0, 1],
+                outputRange: [10, 0],
+              }),
+            },
+            { translateX: shake },
+          ],
+        },
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
 
 // ─── Анимированный прогресс-бар «Выучено слов» ───────────
 
@@ -2312,6 +2434,13 @@ const styles = StyleSheet.create({
     color: APP_THEME.textSecondary,
     marginBottom: SIZES.paddingSm,
     lineHeight: 17,
+  },
+  skiaLayer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   sectionTitle: {
     alignSelf: 'flex-start',
