@@ -258,7 +258,7 @@ function LetterCell({
               ]}
             >
               {LivingLetter ? (
-                <LivingLetter letter={letter} width={size} height={h} reduceMotion={reduceMotion} />
+                <LivingLetter letter={letter} width={size} height={h} font={font} reduceMotion={reduceMotion} />
               ) : (
                 <Text style={[styles.letterText, { fontSize: font }, isStudied && styles.letterTextStudied]}>{letter}</Text>
               )}
@@ -326,7 +326,7 @@ function LetterCell({
             ]}
           >
             {LivingLetter ? (
-              <LivingLetter letter={letter} width={size} height={h} reduceMotion={reduceMotion} />
+              <LivingLetter letter={letter} width={size} height={h} font={font} reduceMotion={reduceMotion} />
             ) : (
               <Text style={[styles.letterText, { fontSize: font }, isStudied && styles.letterTextStudied]}>{letter}</Text>
             )}

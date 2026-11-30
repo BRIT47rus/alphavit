@@ -9,6 +9,7 @@ import {
   LinearGradient,
   Path,
   RadialGradient,
+  Rect,
   Skia,
   FillType,
   vec,
@@ -22,6 +23,10 @@ import Animated, {
 } from 'react-native-reanimated';
 import { ALPHABET_EFFECTS, type AlphabetEngine } from '../../constants/alphabetEffects';
 import { ALPHABET_LETTER_PATHS } from '../../constants/alphabetLetterPaths';
+import { sparklePathD } from './particles';
+
+/** Высота глифа относительно кегля статичной буквы: живая буква не крупнее обычной. */
+const GLYPH_TO_FONT = 0.74;
 
 type Props = {
   /** Заглавная буква А-Я (глиф из ALPHABET_LETTER_PATHS). */
@@ -30,6 +35,8 @@ type Props = {
   width: number;
   /** Высота зоны буквы, px (может отличаться от ширины). */
   height: number;
+  /** Кегль статичной буквы клетки - живая буква берёт тот же визуальный размер. */
+  font?: number;
   reduceMotion: boolean;
 };
 
@@ -54,7 +61,7 @@ type Bounds = { x: number; y: number; width: number; height: number };
  * инициализируется при вычислении модуля). Экраны подключают через
  * require() по готовности (паттерн LetterTrace/LetterCell).
  */
-export default function LivingAlphabetLetter({ letter, width, height, reduceMotion }: Props) {
+export default function LivingAlphabetLetter({ letter, width, height, font, reduceMotion }: Props) {
   const effect = ALPHABET_EFFECTS[letter];
   const entry = ALPHABET_LETTER_PATHS[letter];
 
@@ -66,13 +73,14 @@ export default function LivingAlphabetLetter({ letter, width, height, reduceMoti
   }, [entry.d]);
 
   // Пружинка-«желе» на появление живого режима (монтаж = активация).
-  const jelly = useSharedValue(0.84);
+  // Мягкий вход без перелёта: раньше 0.84 + damping 7 раздувал букву до ~1.1.
+  const jelly = useSharedValue(0.94);
   useEffect(() => {
     if (reduceMotion) {
       jelly.value = 1;
       return;
     }
-    jelly.value = withSpring(1, { damping: 7, stiffness: 150, mass: 0.8 });
+    jelly.value = withSpring(1, { damping: 16, stiffness: 180, mass: 0.8 });
     // jelly - стабильный SharedValue
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reduceMotion]);
@@ -97,37 +105,116 @@ export default function LivingAlphabetLetter({ letter, width, height, reduceMoti
 
   // Все хуки - до раннего возврата (правила хуков). Преобразования работают
   // с nullable bounds, пока глиф не готов.
-  const transform = useDerivedValue(() => {
-    if (!bounds) return [];
-    const fit = (Math.min(width, height) * 0.92) / Math.max(bounds.width, bounds.height, 1);
-    const tx = (width - bounds.width * fit) / 2 - bounds.x * fit;
-    const ty = (height - bounds.height * fit) / 2 - bounds.y * fit;
-    return [{ translateX: tx }, { translateY: ty }, { scale: fit }];
-  });
   const jellyScale = useDerivedValue(() => [{ scale: jelly.value }]);
 
   if (!effect || !path || !bounds) return null;
 
-  // Читаемость: контур масштабируется вместе с буквой.
-  const outlineW = Math.max(2.5, Math.min(width, height) * 0.035);
-  const shadowW = Math.max(6, Math.min(width, height) * 0.11);
+  // Глиф вписан в кегль статичной буквы (а не в 92% клетки - это и было «увеличение»).
+  const cell = Math.min(width, height);
+  const target = font ? font * GLYPH_TO_FONT : cell * 0.6;
+  const fit = Math.min(target, cell * 0.9) / Math.max(bounds.width, bounds.height, 1);
+  const tx = (width - bounds.width * fit) / 2 - bounds.x * fit;
+  const ty = (height - bounds.height * fit) / 2 - bounds.y * fit;
+  const transform = [{ translateX: tx }, { translateY: ty }, { scale: fit }];
+  // Контуры рисуются в координатах глифа, поэтому толщина в px делится на fit.
+  // Раньше обводка задавалась в px прямо в глифе и при fit≈0.16 становилась
+  // тоньше полпикселя - отсюда «невнятная» отрисовка.
+  const px = (v: number) => v / fit;
+  const outlineW = px(Math.max(2, cell * 0.028));
+  const innerW = px(Math.max(1, cell * 0.012));
+  const shadowW = px(Math.max(4, cell * 0.08));
 
   return (
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { width, height, transform: jellyScale }]}>
       {/* Явные пиксельные размеры: веб-рендерер снимает clientWidth в onLayout */}
       <Canvas style={{ width, height }}>
+        {/* Мягкая тень буквы на подложке: глубина без рамок */}
         <Group transform={transform}>
+          <Group opacity={0.32} transform={[{ translateY: bounds.height * 0.035 }]}>
+            <Path path={path} color="#1B2A4A">
+              <BlurMask blur={px(cell * 0.035)} style="normal" />
+            </Path>
+          </Group>
           {/* Анимация строго внутри силуэта; просветы evenodd прозрачны */}
           <Group clip={path}>
-            <EngineLayer engine={effect.engine} theme={effect.theme} colors={effect.colors} t={t} reduceMotion={reduceMotion} size={Math.min(width, height)} bounds={bounds} />
-            {/* Лёгкая внутренняя тень: толстый тёмный штрих, обрезанный клипом */}
-            <Path path={path} style="stroke" strokeWidth={shadowW} color="#00000028" />
+            <EngineLayer engine={effect.engine} theme={effect.theme} colors={effect.colors} t={t} reduceMotion={reduceMotion} size={cell} bounds={bounds} />
+            {/* Объём: светлый верх, тёплый низ */}
+            <Fill>
+              <LinearGradient
+                start={vec(0, bounds.y)}
+                end={vec(0, bounds.y + bounds.height)}
+                colors={['#FFFFFF40', '#FFFFFF00', '#00000038']}
+              />
+            </Fill>
+            {/* Блик, который медленно проходит по букве */}
+            <Sheen t={t} bounds={bounds} reduceMotion={reduceMotion} />
+            {/* Внутренняя тень: толстый тёмный штрих, обрезанный клипом */}
+            <Path path={path} style="stroke" strokeWidth={shadowW} color="#00000026" />
           </Group>
-          {/* Читаемый контур поверх анимации */}
-          <Path path={path} style="stroke" strokeWidth={outlineW} color="#FFFFFFD9" />
+          {/* Двойной контур: тёмная тонкая кромка + светлая линия - буква читается на любом фоне */}
+          <Path path={path} style="stroke" strokeWidth={outlineW * 1.5} color="#1B2A4A40" />
+          <Path path={path} style="stroke" strokeWidth={outlineW} color="#FFFFFFE6" />
+          <Path path={path} style="stroke" strokeWidth={innerW} color="#FFFFFF" opacity={0.55} />
         </Group>
+        {/* Искорки по углам буквы: в координатах канваса, мигают по фазе */}
+        {reduceMotion
+          ? null
+          : SPARKLE_SPOTS.map((s, i) => (
+              <Sparkle
+                key={i}
+                x={tx + (bounds.x + bounds.width * s[0]) * fit}
+                y={ty + (bounds.y + bounds.height * s[1]) * fit}
+                r={cell * (0.045 + (i % 2) * 0.02)}
+                phase={i * 1.7}
+                t={t}
+              />
+            ))}
       </Canvas>
     </Animated.View>
+  );
+}
+
+/** Точки искорок в долях глифа (x, y): верх-право, низ-лево, середина-лево, низ-право. */
+const SPARKLE_SPOTS: readonly (readonly [number, number])[] = [
+  [1.02, 0.02],
+  [-0.04, 0.98],
+  [-0.06, 0.4],
+  [1.04, 0.72],
+];
+
+/** Блик: диагональная полоса света проходит по букве раз в ~4 с. */
+function Sheen({ t, bounds, reduceMotion }: { t: SharedValue<number>; bounds: Bounds; reduceMotion: boolean }) {
+  const band = bounds.width * 0.32;
+  const transform = useDerivedValue(() => {
+    const p = ((t.value * 0.25) % 1.6) - 0.3;
+    return [{ translateX: bounds.x - band + p * (bounds.width + band * 2) }];
+  });
+  if (reduceMotion) return null;
+  return (
+    <Group transform={transform}>
+      <Rect x={0} y={bounds.y} width={band} height={bounds.height}>
+        <LinearGradient
+          start={vec(0, 0)}
+          end={vec(band, 0)}
+          colors={['#FFFFFF00', '#FFFFFFB0', '#FFFFFF00']}
+        />
+      </Rect>
+    </Group>
+  );
+}
+
+/** Искорка-четырёхлучевка: пульсирует по своей фазе, без setState. */
+function Sparkle({ x, y, r, phase, t }: { x: number; y: number; r: number; phase: number; t: SharedValue<number> }) {
+  const scale = useDerivedValue(() => {
+    const s = 0.35 + 0.65 * Math.max(0, Math.sin(t.value * 2.6 + phase));
+    return [{ scale: s }];
+  });
+  return (
+    <Group transform={[{ translateX: x }, { translateY: y }]}>
+      <Group transform={scale}>
+        <Path path={sparklePathD(r)} color="#FFFFFF" />
+      </Group>
+    </Group>
   );
 }
 
