@@ -24,24 +24,18 @@
  */
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
-import {
-  Modal,
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Animated, Easing, Modal, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
+import PressableScale from '../components/common/PressableScale';
 import ScreenBackground from '../components/ScreenBackground';
 import WordWithTricky from '../components/vocab/WordWithTricky';
 import VocabIntroCard from '../components/vocab/VocabIntroCard';
 import { preloadSkia } from '../components/vocab/skiaLoad';
 import { buildRoundStory, storyToSpeech, type VocabStory } from '../utils/vocabStory';
+import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
+import { buildVocabGroups } from '../utils/vocabGroups';
 import {
   VOCAB_BY_GRADE,
   VOCAB_GRADES,
@@ -668,6 +662,45 @@ export default function SlovarnyeSlovaScreen() {
   const dueWords = useMemo(() => srsDueWords(allWords, srs, today), [allWords, srs, today]);
   const dueCount = dueWords.length;
 
+  // ─── Анимации главного экрана ─────────────────────────
+  const reduceMotion = useReduceMotion();
+  // Семьи слов: группировка по орфограммам.
+  const familyGroups = useMemo(() => buildVocabGroups(allWords), [allWords]);
+  const familyEntrance = useMemo(
+    () => familyGroups.map(() => new Animated.Value(reduceMotion ? 1 : 0)),
+    [familyGroups, reduceMotion],
+  );
+  useEffect(() => {
+    if (reduceMotion || familyEntrance.length === 0) return;
+    const stagger = Animated.stagger(
+      90,
+      familyEntrance.map((value) =>
+        Animated.timing(value, {
+          toValue: 1,
+          duration: 240,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ),
+    );
+    stagger.start();
+    return () => stagger.stop();
+  }, [familyEntrance, reduceMotion]);
+
+  // «Дыхание» эмодзи на карточке повторения.
+  const reviewBreath = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (reduceMotion || dueCount === 0) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(reviewBreath, { toValue: 1.12, duration: 900, useNativeDriver: true }),
+        Animated.timing(reviewBreath, { toValue: 1, duration: 900, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [dueCount, reduceMotion, reviewBreath]);
+
   /** Уникальные слова текущего раунда (для итогового списка). */
   const roundWords = useMemo(() => {
     const seen = new Set<string>();
@@ -758,7 +791,7 @@ export default function SlovarnyeSlovaScreen() {
           <TouchableOpacity
             onPress={() =>
               speak(
-                'Словарные слова. Выбери класс или свою подборку. Перед новым словом покажем карточку-подсказку. Слово считается выученным, когда пройдено две разные игры без ошибок.',
+                'Словарные слова. Выбери класс, семью слов или свою подборку. Перед новым словом покажем карточку-подсказку. Слово считается выученным, когда пройдено две разные игры без ошибок.',
               )
             }
             activeOpacity={0.8}
@@ -781,13 +814,11 @@ export default function SlovarnyeSlovaScreen() {
             </Text>
           </View>
           <View style={styles.progressTrack} accessibilityRole="progressbar">
-            <View
-              style={[
-                styles.progressFill,
-                {
-                  width: `${totalWords > 0 ? Math.round((masteredTotal / totalWords) * 100) : 0}%`,
-                },
-              ]}
+            <AnimatedStatsBar
+              pct={totalWords > 0 ? Math.round((masteredTotal / totalWords) * 100) : 0}
+              trackStyle={styles.progressTrack}
+              fillStyle={styles.progressFill}
+              reduceMotion={reduceMotion}
             />
           </View>
           <TouchableOpacity
@@ -805,17 +836,19 @@ export default function SlovarnyeSlovaScreen() {
         </View>
 
         {dueCount > 0 && (
-          <TouchableOpacity
+          <PressableScale
             onPress={() => {
               void playSfx('click');
               startRound(dueWords);
             }}
-            activeOpacity={0.85}
-            accessibilityRole="button"
             accessibilityLabel={`Повторить сегодня: ${dueCount} слов`}
             style={[styles.reviewCard, { borderRadius: SIZES.radiusLg }]}
           >
-            <Text style={styles.reviewEmoji}>🔄</Text>
+            <Animated.Text
+              style={[styles.reviewEmoji, { transform: [{ scale: reviewBreath }] }]}
+            >
+              🔄
+            </Animated.Text>
             <View style={styles.reviewTextWrap}>
               <Text style={[styles.reviewTitle, { fontSize: r.s(isPhone ? 16 : 18) }]}>
                 Повторить сегодня
@@ -825,7 +858,7 @@ export default function SlovarnyeSlovaScreen() {
               </Text>
             </View>
             <Text style={styles.selectionArrow}>▶</Text>
-          </TouchableOpacity>
+          </PressableScale>
         )}
 
         <Text style={[styles.sectionTitle, { fontSize: r.s(isPhone ? 16 : 18) }]}>Классы</Text>
@@ -835,14 +868,12 @@ export default function SlovarnyeSlovaScreen() {
             const done = countMastered(words, progress);
             const pct = words.length > 0 ? Math.round((done / words.length) * 100) : 0;
             return (
-              <TouchableOpacity
+              <PressableScale
                 key={grade}
                 onPress={() => {
                   void playSfx('click');
                   startRound(words);
                 }}
-                activeOpacity={0.85}
-                accessibilityRole="button"
                 accessibilityLabel={`${grade} класс: выучено ${done} из ${words.length}. Играть`}
                 style={[
                   styles.gradeCard,
@@ -872,10 +903,66 @@ export default function SlovarnyeSlovaScreen() {
                 >
                   Играть ▶
                 </Text>
-              </TouchableOpacity>
+              </PressableScale>
             );
           })}
         </View>
+
+        {familyGroups.length > 0 && (
+          <>
+            <Text style={[styles.sectionTitle, { fontSize: r.s(isPhone ? 16 : 18) }]}>
+              Семьи слов
+            </Text>
+            <Text style={[styles.familySectionHint, { fontSize: r.s(isPhone ? 12 : 14) }]}>
+              Слова с одинаковой хитростью запоминаются вместе
+            </Text>
+            <View style={[styles.familyGrid, { gap: gradeGap }]}>
+              {familyGroups.map((group, i) => {
+                const done = countMastered(group.words, progress);
+                const entrance = familyEntrance[i] ?? familyEntrance[0];
+                return (
+                  <Animated.View
+                    key={group.id}
+                    style={[
+                      { width: gradeCardW },
+                      {
+                        opacity: entrance,
+                        transform: [
+                          {
+                            translateY: entrance.interpolate({
+                              inputRange: [0, 1],
+                              outputRange: [r.s(12), 0],
+                            }),
+                          },
+                        ],
+                      },
+                    ]}
+                  >
+                    <PressableScale
+                      onPress={() => {
+                        void playSfx('click');
+                        startRound(group.words);
+                      }}
+                      accessibilityLabel={`${group.title}: выучено ${done} из ${group.words.length}. Играть`}
+                      style={[styles.familyCard, { borderRadius: SIZES.radiusLg }]}
+                    >
+                      <Text style={styles.familyEmoji}>{group.emoji}</Text>
+                      <Text style={[styles.familyTitle, { fontSize: r.s(isPhone ? 15 : 17) }]}>
+                        {group.title}
+                      </Text>
+                      <Text style={[styles.familyHint, { fontSize: r.s(11) }]} numberOfLines={2}>
+                        {group.hint}
+                      </Text>
+                      <Text style={[styles.familyCount, { fontSize: r.s(12) }]}>
+                        {done} / {group.words.length} слов
+                      </Text>
+                    </PressableScale>
+                  </Animated.View>
+                );
+              })}
+            </View>
+          </>
+        )}
 
         <Text style={[styles.sectionTitle, { fontSize: r.s(isPhone ? 16 : 18) }]}>Свои слова</Text>
         <TouchableOpacity
@@ -1963,6 +2050,43 @@ export default function SlovarnyeSlovaScreen() {
 
 // ─── Стили ──────────────────────────────────────────────
 
+// ─── Анимированный прогресс-бар «Выучено слов» ───────────
+
+function AnimatedStatsBar({
+  pct,
+  trackStyle,
+  fillStyle,
+  reduceMotion,
+}: {
+  pct: number;
+  trackStyle: object;
+  fillStyle: object;
+  reduceMotion: boolean;
+}) {
+  const [trackW, setTrackW] = useState(0);
+  const fillW = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const target = Math.round((pct / 100) * trackW);
+    if (reduceMotion) {
+      fillW.setValue(target);
+      return;
+    }
+    Animated.timing(fillW, {
+      toValue: target,
+      duration: 700,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [fillW, pct, reduceMotion, trackW]);
+
+  return (
+    <View style={[trackStyle]} onLayout={(e) => setTrackW(e.nativeEvent.layout.width)}>
+      <Animated.View style={[fillStyle, { width: fillW }]} />
+    </View>
+  );
+}
+
 // ─── Стили ──────────────────────────────────────────────
 
 const styles = StyleSheet.create({
@@ -2153,6 +2277,41 @@ const styles = StyleSheet.create({
   reviewText: {
     color: APP_THEME.textSecondary,
     marginTop: 2,
+  },
+  familyGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    width: '100%',
+  },
+  familyCard: {
+    backgroundColor: APP_THEME.surface,
+    padding: SIZES.paddingMd,
+    borderWidth: 2,
+    borderColor: APP_THEME.borderWarm,
+    ...SIZES.shadowSm,
+  },
+  familyEmoji: {
+    fontSize: 26,
+  },
+  familyTitle: {
+    fontWeight: 'bold',
+    color: APP_THEME.textPrimary,
+    marginTop: SIZES.paddingXs,
+  },
+  familyHint: {
+    color: APP_THEME.textSecondary,
+    lineHeight: 15,
+    marginTop: 2,
+  },
+  familyCount: {
+    fontWeight: 'bold',
+    color: APP_THEME.accentBlueDark,
+    marginTop: SIZES.paddingXs,
+  },
+  familySectionHint: {
+    color: APP_THEME.textSecondary,
+    marginBottom: SIZES.paddingSm,
+    lineHeight: 17,
   },
   sectionTitle: {
     alignSelf: 'flex-start',
