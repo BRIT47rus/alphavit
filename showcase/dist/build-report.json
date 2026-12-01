@@ -1,5 +1,5 @@
 {
-  "built": "2026-12-01T09:47:08.924Z",
+  "built": "2026-12-01T09:51:35.313Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -466,6 +466,17 @@
       "noPlaceholder": true
     },
     "/poleznoe/schitat-do-10/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/anglijskie-pesenki/": {
       "title": true,
       "description": true,
       "canonical": true,
@@ -1724,7 +1735,7 @@
   "subscriptionJsGzipKB": 2.86,
   "swGzipKB": 1.44,
   "pwa": {
-    "build": "3a1a05f8"
+    "build": "8e3339ff"
   },
   "errors": [],
   "warnings": []

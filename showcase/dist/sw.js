@@ -4,7 +4,7 @@
    Правила: HTML - network-first (кэш только для офлайна); css/js - stale-while-revalidate;
    img - cache-first (имя кэша привязано к сборке); чужие домены (РСЯ, SDK, аналитика) и
    /play/ - мимо SW. Не расширять без проверки SEO (см. docs/showcase-pwa-2026-11-18.md). */
-const BUILD = '3a1a05f8';
+const BUILD = '8e3339ff';
 const STATIC = 'bukvosha-static-v1-' + BUILD;
 const PAGES = 'bukvosha-pages-v1-' + BUILD;
 const PRECACHE = ['/', '/bukvosha/', '/cifry/', '/laberint/', '/about/', '/subscription/', '/privacy/', '/offline.html',
