@@ -1776,4 +1776,47 @@ html:not(.js) .riddle-reveal { display: none; }
   border-radius: var(--radius-md);
 }
 
+/* ─── Тёплый callout «Совет:» (палитра og-обложек: тёмно-коричневая плашка,
+       кремовый текст, золотая полоска) ─── */
+.callout {
+  position: relative;
+  background: rgba(61, 43, 31, 0.85);
+  color: #fff8f0;
+  border-radius: var(--radius-md);
+  padding: var(--space-md) var(--space-lg) var(--space-md) 46px;
+  margin: var(--space-md) 0;
+}
+
+.callout::before {
+  content: '';
+  position: absolute;
+  left: 18px;
+  top: 14px;
+  bottom: 14px;
+  width: 8px;
+  border-radius: 4px;
+  background: var(--accent-gold);
+}
+
+.callout a {
+  color: var(--accent-yellow);
+}
+
+/* ─── Финальный CTA на тёмной тёплой панели (хаб и категории «Полезного») ─── */
+.section-card--dark {
+  background: rgba(61, 43, 31, 0.88);
+  border-top: 5px solid var(--accent-gold);
+  color: #fff8f0;
+}
+
+.section-card--dark h2,
+.section-card--dark h2 a,
+.section-card--dark p {
+  color: #fff8f0;
+}
+
+.section-card--dark h2 a:hover {
+  color: var(--accent-yellow);
+}
+
 

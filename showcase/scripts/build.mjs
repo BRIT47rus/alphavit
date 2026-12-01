@@ -250,6 +250,8 @@ const CONSOLIDATED = {
 const HEADER = read(path.join(SRC, 'partials', 'header.html'));
 /* Папка с уникальными og-обложками статей «Полезного» (см. подстановку ниже). */
 const OG_DIR = path.join(SRC, 'assets', 'og');
+/* Обложки с заголовком на плашке - только для og:image/twitter:image. */
+const OG_T_DIR = path.join(SRC, 'assets', 'ogt');
 const FOOTER = read(path.join(SRC, 'partials', 'footer.html'));
 const HEADER_EN = read(path.join(SRC, 'partials', 'header.en.html'));
 const FOOTER_EN = read(path.join(SRC, 'partials', 'footer.en.html'));
@@ -553,14 +555,19 @@ for (const page of PAGES) {
   }
 
   // Уникальные og:image статей и раздела «Полезное» (2026-12-01): обложки лежат
-  // в src/assets/og/ как og-<последний сегмент URL>.jpg (og-kak-nauchit-rebenka-chitat.jpg,
-  // og-poleznoe.jpg, og-chtenie.jpg …). Файла нет - остаётся дефолтная og-cover.jpg.
+  // в src/assets/og/ (чистые - они же показываются в карточках категорий) и
+  // src/assets/ogt/ (с заголовком на плашке - только для og:image/twitter:image).
+  // Имя файла = og-<последний сегмент URL>.jpg; файла нет - остаётся дефолтная og-cover.jpg.
   if (page.url.startsWith('/poleznoe/')) {
     const ogFile = `og-${page.url.split('/').filter(Boolean).pop()}.jpg`;
-    if (fs.existsSync(path.join(OG_DIR, ogFile))) {
-      const ogUrl = `${siteUrl}/img/og/${ogFile}`;
+    let ogPath = null;
+    if (fs.existsSync(path.join(OG_T_DIR, ogFile))) ogPath = `/img/ogt/${ogFile}`;
+    else if (fs.existsSync(path.join(OG_DIR, ogFile))) ogPath = `/img/og/${ogFile}`;
+    if (ogPath) {
+      const ogUrl = `${siteUrl}${ogPath}`;
+      const altText = (html.match(/<title>([^<]+)<\/title>/) || [])[1] || 'Обложка статьи';
       html = html.replace(/(<meta property="og:image" content=")[^"]+(")/, `$1${ogUrl}$2`);
-      html = html.replace(/(<meta property="og:image:alt" content=")[^"]+(")/, `$1Иллюстрация к статье раздела «Полезное»$2`);
+      html = html.replace(/(<meta property="og:image:alt" content=")[^"]+(")/, `$1${altText}$2`);
       html = html.replace(/(<meta name="twitter:image" content=")[^"]+(")/, `$1${ogUrl}$2`);
     }
   }
