@@ -76,6 +76,7 @@ import {
   Animated,
   ActivityIndicator,
   Linking,
+  Platform,
   type LayoutChangeEvent,
 } from 'react-native';
 import {
@@ -86,6 +87,27 @@ import {
 
 // ─── Константы масштаба для веба ────────────────────────
 const BUKVOSHA_SITE_URL = 'https://bukwosha.ru/';
+
+/**
+ * Открыть сайт «Буквоша» без referrer: сайт назначения не узнаёт, с какой
+ * страницы пришёл переход. На web — скрытая ссылка с rel="noopener noreferrer"
+ * (Linking.openURL в react-native-web передаёт только 'noopener', и Referer
+ * уходит; window.open с 'noopener' возвращает null, поэтому ссылка надёжнее).
+ * На native заголовка Referer нет вовсе.
+ */
+function openBukvoshaSite() {
+  if (Platform.OS === 'web' && typeof document !== 'undefined') {
+    const link = document.createElement('a');
+    link.href = BUKVOSHA_SITE_URL;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    return;
+  }
+  Linking.openURL(BUKVOSHA_SITE_URL);
+}
 
 /** Коты за карточками категорий (по порядку: Учимся, Играем, Читаем, Тренажер). */
 const MENU_CATS: MenuCat[] = [
@@ -1255,7 +1277,7 @@ export default function HomeScreen() {
               {/* Логотип приложения (PNG-исходник - рисуется на градиенте).
                   Тап - на сайт Буквоша */}
               <TouchableOpacity
-                onPress={() => Linking.openURL(BUKVOSHA_SITE_URL)}
+                onPress={openBukvoshaSite}
                 activeOpacity={0.7}
                 accessibilityRole="link"
                 accessibilityLabel="Сайт Буквоша"
@@ -1341,7 +1363,7 @@ export default function HomeScreen() {
 
               {/* Глобус - переход на сайт Буквоша (только главный экран) */}
               <TouchableOpacity
-                onPress={() => Linking.openURL(BUKVOSHA_SITE_URL)}
+                onPress={openBukvoshaSite}
                 activeOpacity={0.7}
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 style={[
@@ -1731,7 +1753,7 @@ export default function HomeScreen() {
                 />
               }
               label="Сайт Буквоша"
-              onPress={() => Linking.openURL(BUKVOSHA_SITE_URL)}
+              onPress={openBukvoshaSite}
             />
             <SheetRow
               icon={<Text style={{ fontSize: 28 }}>🏆</Text>}
