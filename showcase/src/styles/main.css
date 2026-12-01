@@ -1767,4 +1767,13 @@ html:not(.js) .riddle-reveal { display: none; }
   border: 0;
 }
 
+/* ─── Обложки статей в карточках категорий (og-обложки 1200x630 из /img/og/) ─── */
+.card-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 0 var(--space-md);
+  border-radius: var(--radius-md);
+}
+
 
