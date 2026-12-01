@@ -1809,13 +1809,105 @@ html:not(.js) .riddle-reveal { display: none; }
   text-decoration: underline;
 }
 
-/* Заголовок карточки с обложкой - плашкой ПОВЕРХ нижнего края картинки
-   (как на og-обложках): подтягиваем h2 вверх и сужаем до ширины картинки */
-.card-cover + h2 {
-  margin: -76px 0 var(--space-md) 18px;
-  width: calc(100% - 36px);
-  z-index: 2;
+/* Карточка с обложкой: картинка и плашка заголовка в одном блоке.
+   Плашка лежит внутри картинки у нижнего края, ничего не выходит за неё. */
+.card-media {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  margin: 0 0 var(--space-md);
+}
+
+.card-media .card-cover {
+  margin: 0;
+  border-radius: 0;
+  transition: transform 0.5s ease;
+}
+
+.card-media > h2 {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  margin: 0;
+  padding: 12px 18px 12px 40px;
   background: rgba(61, 43, 31, 0.88);
+  border-radius: var(--radius-md);
+  color: #fff8f0;
+  font-size: clamp(1.05rem, 2.6vw, 1.35rem);
+  line-height: 1.25;
+}
+
+.card-media > h2::before {
+  content: '';
+  position: absolute;
+  left: 14px;
+  top: 10px;
+  bottom: 10px;
+  width: 6px;
+  border-radius: 3px;
+  background: var(--accent-gold);
+}
+
+.card-media > h2 a {
+  color: #fff8f0;
+  text-decoration: none;
+}
+
+.card-media > h2 a:hover {
+  color: var(--accent-yellow);
+  text-decoration: underline;
+}
+
+@media (hover: hover) {
+  .section-card:hover .card-media .card-cover {
+    transform: scale(1.03);
+  }
+}
+
+/* Плавное появление секций при прокрутке. Только там, где браузер поддерживает
+   scroll/view-анимации, и только без «Уменьшить движение». Иначе секции просто видны. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .section-card {
+      animation: cardIn linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Тонкий золотой прогресс чтения вверху статьи (заполняется прокруткой). */
+.read-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--accent-gold);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  z-index: 200;
+  pointer-events: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .read-progress {
+      animation: readGrow linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+
+@keyframes readGrow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 
 /* Тёмная CTA-панель: заголовок без вложенной плашки (панель уже сама) */

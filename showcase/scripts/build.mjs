@@ -531,6 +531,12 @@ for (const page of PAGES) {
     html = html.replace('</body>', `  ${page.lang === 'en' ? AD_SIDE_HOME_EN : AD_SIDE_HOME}\n</body>`);
   }
 
+  // Прогресс чтения вверху статьи (только статьи «Полезного», не хаб и не категории)
+  const POLEZNOE_SECTIONS = ['/poleznoe/', '/poleznoe/chtenie/', '/poleznoe/bukvy/', '/poleznoe/rech/', '/poleznoe/anglijskij/', '/poleznoe/zanyatiya/'];
+  if (/^\/poleznoe\/[^/]+\/$/.test(page.url) && !POLEZNOE_SECTIONS.includes(page.url)) {
+    html = html.replace(/<body>/, '<body>\n  <div class="read-progress" aria-hidden="true"></div>');
+  }
+
   // Общие блоки: фоновый декор, шапка (с текущим пунктом) и подвал
   const isEn = page.lang === 'en';
   html = html.replace('<!--HEADER-->', markCurrent(DECOR + '\n\n' + (isEn ? HEADER_EN : HEADER), page.url));
