@@ -73,6 +73,13 @@ const bust = (html) => {
 /* ── 1. Очистка ── */
 rm(DIST);
 
+/* ── Реклама РСЯ: выключена 2026-12-01 — Яндекс отключил страницу 20510314
+   («сайт не демонстрирует достаточного вовлечения»), повторная модерация
+   доступна с 31.12.2026 16:25. После одобрения в кабинете РСЯ вернуть true —
+   сборка снова вставит загрузчик, баннеры и боковые блоки (проверки 5.4d/5.4d-bis
+   включатся вместе с флагом). ── */
+const ADS_ENABLED = false;
+
 /* ── 2. Страницы ── */
 const PAGES = [
   { file: 'index.html', dist: 'index.html', url: '/' },
@@ -465,7 +472,7 @@ for (const page of PAGES) {
   const bottomToken = tokenIdx !== -1 && lastSectionClose !== -1 && tokenIdx > lastSectionClose;
   /* Вставки { pos, label } применяются с конца строки, чтобы позиции не поехали */
   const inserts = [];
-  if (wantAdSide(page.url)) {
+  if (ADS_ENABLED && wantAdSide(page.url)) {
     if (!topToken && firstSectionIdx !== -1) {
       inserts.push({ pos: firstSectionIdx, label: 'top' });
     } else if (!topToken) {
@@ -501,7 +508,10 @@ for (const page of PAGES) {
     html = html.slice(0, ins.pos) + '\n\n' + adBanner(`yandex_rtb_R-A-20510314-1-${ins.label}`) + '\n' + html.slice(ins.pos);
     adBanners += 1;
   }
-  if (tokenIdx !== -1) {
+  if (!ADS_ENABLED && tokenIdx !== -1) {
+    /* Реклама выключена: токен просто убираем из разметки. */
+    html = html.split('<!--AD_SLOT-->').join('');
+  } else if (tokenIdx !== -1) {
     /* Токенов может быть несколько (например, /igry/: баннер под заголовком + в конце).
        Один токен - штатный партиал; несколько - каждому свой renderTo (id должен
        быть уникальным на странице). Счётчик растёт на число токенов. */
@@ -517,18 +527,20 @@ for (const page of PAGES) {
   AD_BANNER_COUNT.set(page.url, adBanners);
 
   // Загрузчик РСЯ - один раз в <head> (кроме /play/: там рекламы нет)
-  if (!page.url.startsWith('/play/')) {
+  if (ADS_ENABLED && !page.url.startsWith('/play/')) {
     html = html.replace('</head>', `  ${AD_LOADER}\n</head>`);
   }
 
   // Боковая реклама (R-A-20510314-2 + вертикальный R-A-20510314-3) - статьям и
   // разделу «Полезное», перед </body>
-  if (wantAdSide(page.url)) {
-    const side = (page.lang === 'en' ? AD_SIDE_EN : AD_SIDE) +
-      '\n\n  ' + (page.lang === 'en' ? AD_SIDE_2_EN : AD_SIDE_2);
-    html = html.replace('</body>', `  ${side}\n</body>`);
-  } else if (AD_SIDE_HOME_PAGES.includes(page.url)) {
-    html = html.replace('</body>', `  ${page.lang === 'en' ? AD_SIDE_HOME_EN : AD_SIDE_HOME}\n</body>`);
+  if (ADS_ENABLED) {
+    if (wantAdSide(page.url)) {
+      const side = (page.lang === 'en' ? AD_SIDE_EN : AD_SIDE) +
+        '\n\n  ' + (page.lang === 'en' ? AD_SIDE_2_EN : AD_SIDE_2);
+      html = html.replace('</body>', `  ${side}\n</body>`);
+    } else if (AD_SIDE_HOME_PAGES.includes(page.url)) {
+      html = html.replace('</body>', `  ${page.lang === 'en' ? AD_SIDE_HOME_EN : AD_SIDE_HOME}\n</body>`);
+    }
   }
 
   // Прогресс чтения вверху статьи (только статьи «Полезного», не хаб и не категории)
@@ -800,7 +812,7 @@ if (!/Disallow: \/play\//.test(read(path.join(DIST, 'robots.txt')))) errors.push
 // «Полезном» - 2, в больших статьях - 3, на остальных страницах - 1, на плеере
 // /play/ - 0 (noindex). Ожидание считает тот же код, что вставлял (AD_BANNER_COUNT).
 const AD_EXCLUDE = ['/play/bukvosha/'];
-for (const page of PAGES) {
+if (ADS_ENABLED) for (const page of PAGES) {
   const n = (read(path.join(DIST, page.dist)).match(/class="ad-slot"/g) || []).length;
   const want = AD_BANNER_COUNT.get(page.url) ?? (AD_EXCLUDE.includes(page.url) ? 0 : 1);
   if (n !== want) errors.push(`${page.url}: зон рекламы ${n}, ожидалось ${want}`);
@@ -809,7 +821,7 @@ for (const page of PAGES) {
 // 5.4d-bis. Боковая реклама R-A-20510314-2 (+ вертикальный R-A-20510314-3): ровно
 // пара на статьях и в «Полезном» (RU/EN), нигде больше; загрузчик РСЯ в <head>
 // на всех страницах, кроме /play/
-for (const page of PAGES) {
+if (ADS_ENABLED) for (const page of PAGES) {
   const html = read(path.join(DIST, page.dist));
   const n = (html.match(/class="(ad-side( ad-side--2)?|ad-side--home)"/g) || []).length;
   const want = wantAdSide(page.url) ? 2 : AD_SIDE_HOME_PAGES.includes(page.url) ? 1 : 0;
