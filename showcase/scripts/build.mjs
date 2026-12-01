@@ -248,6 +248,8 @@ const CONSOLIDATED = {
 };
 
 const HEADER = read(path.join(SRC, 'partials', 'header.html'));
+/* Папка с уникальными og-обложками статей «Полезного» (см. подстановку ниже). */
+const OG_DIR = path.join(SRC, 'assets', 'og');
 const FOOTER = read(path.join(SRC, 'partials', 'footer.html'));
 const HEADER_EN = read(path.join(SRC, 'partials', 'header.en.html'));
 const FOOTER_EN = read(path.join(SRC, 'partials', 'footer.en.html'));
@@ -548,6 +550,19 @@ for (const page of PAGES) {
       `<link rel="canonical" href="${siteUrl}${canonicalTo}">`
     );
     html = html.replace('</head>', '  <meta name="robots" content="noindex, follow">\n</head>');
+  }
+
+  // Уникальные og:image статей и раздела «Полезное» (2026-12-01): обложки лежат
+  // в src/assets/og/ как og-<последний сегмент URL>.jpg (og-kak-nauchit-rebenka-chitat.jpg,
+  // og-poleznoe.jpg, og-chtenie.jpg …). Файла нет - остаётся дефолтная og-cover.jpg.
+  if (page.url.startsWith('/poleznoe/')) {
+    const ogFile = `og-${page.url.split('/').filter(Boolean).pop()}.jpg`;
+    if (fs.existsSync(path.join(OG_DIR, ogFile))) {
+      const ogUrl = `${siteUrl}/img/og/${ogFile}`;
+      html = html.replace(/(<meta property="og:image" content=")[^"]+(")/, `$1${ogUrl}$2`);
+      html = html.replace(/(<meta property="og:image:alt" content=")[^"]+(")/, `$1Иллюстрация к статье раздела «Полезное»$2`);
+      html = html.replace(/(<meta name="twitter:image" content=")[^"]+(")/, `$1${ogUrl}$2`);
+    }
   }
 
   // Кнопка «Играть» на /bukvosha/: GAME_URL или внутренний плеер
