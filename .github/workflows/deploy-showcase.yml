@@ -14,6 +14,11 @@ jobs:
     steps:
       - name: Скачиваем свежий код
         uses: actions/checkout@v4
+        with:
+          # Полная история: сборка берёт из git даты последнего коммита каждого
+          # файла (честный lastmod в sitemap.xml). В shallow-clone git отдаёт
+          # дату HEAD-коммита для всех файлов - поле перестаёт различать страницы.
+          fetch-depth: 0
 
       - name: Устанавливаем Node.js
         uses: actions/setup-node@v4
