@@ -130,6 +130,8 @@ const PAGES = [
   { file: 'poleznoe/palcikovye-igry.html', dist: 'poleznoe/palcikovye-igry/index.html', url: '/poleznoe/palcikovye-igry/' },
   /* Механическое чтение (2026-12-01): статья ведётся с категории «Учимся читать». */
   { file: 'poleznoe/mechanicheskoe-chtenie.html', dist: 'poleznoe/mechanicheskoe-chtenie/index.html', url: '/poleznoe/mechanicheskoe-chtenie/' },
+  /* Счёт до 10 (2026-12-01): статья ведётся с категории «Игры, занятия и школа», поддерживает лендинг /cifry/. */
+  { file: 'poleznoe/schitat-do-10.html', dist: 'poleznoe/schitat-do-10/index.html', url: '/poleznoe/schitat-do-10/' },
   { file: 'oferta.html', dist: 'oferta/index.html', url: '/oferta/' },
   { file: 'vozvrat.html', dist: 'vozvrat/index.html', url: '/vozvrat/' },
   { file: 'alfavit-online.html', dist: 'alfavit-online/index.html', url: '/alfavit-online/' },
