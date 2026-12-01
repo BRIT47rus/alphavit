@@ -152,6 +152,8 @@
       (w.opera == "[object Opera]") ? d.addEventListener("DOMContentLoaded", f, false) : f();
     })(document, window, "tmr-code");
   </script>
+  <script>window.yaContextCb=window.yaContextCb||[]</script>
+  <script src="https://yandex.ru/ads/system/context.js" async></script>
   <meta name="robots" content="noindex, follow">
 </head>
 <body>
@@ -261,7 +263,21 @@
         </ul>
       </section>
     </div>
-    
+    <!-- Загрузчик РСЯ (yaContextCb + context.js) - общий для всех блоков, ставится
+     один раз в <head> (см. build.mjs). Здесь только контейнер и рендер. -->
+<aside class="ad-slot" aria-label="Рекламный блок">
+  <div id="yandex_rtb_R-A-20510314-1" class="ad-slot__rtb"></div>
+  <script>
+  window.yaContextCb = window.yaContextCb || [];
+  window.yaContextCb.push(() => {
+    Ya.Context.AdvManager.render({
+      "blockId": "R-A-20510314-1",
+      "renderTo": "yandex_rtb_R-A-20510314-1"
+    })
+  })
+  </script>
+</aside>
+
   </main>
 
   <!-- Баннер PWA: установка (после 2 визитов) и «новая версия». Скрыт до JS; варианты переключает main.js. Не вставляется на /play/. -->

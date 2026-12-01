@@ -105,6 +105,8 @@
       (w.opera == "[object Opera]") ? d.addEventListener("DOMContentLoaded", f, false) : f();
     })(document, window, "tmr-code");
   </script>
+  <script>window.yaContextCb=window.yaContextCb||[]</script>
+  <script src="https://yandex.ru/ads/system/context.js" async></script>
 </head>
 <body>
   <div class="decor" aria-hidden="true">
@@ -210,7 +212,21 @@
         </ul>
       </section>
 
-      
+      <!-- Загрузчик РСЯ (yaContextCb + context.js) - общий для всех блоков, ставится
+     один раз в <head> (см. build.mjs). Здесь только контейнер и рендер. -->
+<aside class="ad-slot" aria-label="Рекламный блок">
+  <div id="yandex_rtb_R-A-20510314-1" class="ad-slot__rtb"></div>
+  <script>
+  window.yaContextCb = window.yaContextCb || [];
+  window.yaContextCb.push(() => {
+    Ya.Context.AdvManager.render({
+      "blockId": "R-A-20510314-1",
+      "renderTo": "yandex_rtb_R-A-20510314-1"
+    })
+  })
+  </script>
+</aside>
+
         <section class="section-card accent-edge--green" aria-labelledby="important">
         <h2 id="important">Что важно знать</h2>
         <ul>
