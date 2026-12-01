@@ -44,7 +44,6 @@ import { getActionAudioDuration } from '../utils/actionAudio';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { hasAnyGesture, hasMenuGesture } from '../utils/firstGesture';
 import { useResponsive, isPhoneRole } from '../utils/responsive';
-import TrialOfferBanner from '../components/trial/TrialOfferBanner';
 import { adaptiveRsySize } from '../utils/rsyLayout';
 import { pickColumns } from '../utils/gameGrid';
 import { addStars, getStars, updateStreak, getBestScores, BestScores } from '../utils/storage';
@@ -1915,8 +1914,6 @@ export default function HomeScreen() {
           </View>
         </Modal>
       </SafeAreaView>
-      {/* Пробный период за оценку сайта (только веб, Яндекс Браузер; выключено без адресов) */}
-      <TrialOfferBanner />
     </ScreenBackground>
   );
 }
