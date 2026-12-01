@@ -2,7 +2,7 @@ import React from 'react';
 import SkiaErrorBoundary from './SkiaErrorBoundary';
 
 /** Модуль, который грузится только ПОСЛЕ инициализации CanvasKit. */
-export type SkiaModule = { default: React.ComponentType };
+export type SkiaModule = { default: React.ComponentType<any> };
 
 export type SkiaGateProps = {
   /**
@@ -26,6 +26,8 @@ export type SkiaGateProps = {
    * На нативе используется только при падении рендера сцены.
    */
   fallback?: React.ReactNode;
+  /** Пропсы сцены (пробрасываются в её компонент). */
+  stageProps?: Record<string, unknown>;
 };
 
 /**
@@ -34,12 +36,12 @@ export type SkiaGateProps = {
  * SkiaGate.web.tsx (Metro резолвит её на вебе раньше базовой; TS видит этот
  * файл для типов).
  */
-export default function SkiaGate({ load, active = true, fallback }: SkiaGateProps) {
+export default function SkiaGate({ load, active = true, fallback, stageProps }: SkiaGateProps) {
   if (!active) return null;
   const Stage = load().default;
   return (
     <SkiaErrorBoundary fallback={fallback}>
-      <Stage />
+      <Stage {...stageProps} />
     </SkiaErrorBoundary>
   );
 }

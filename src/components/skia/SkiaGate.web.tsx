@@ -27,7 +27,7 @@ import type { SkiaGateProps } from './SkiaGate';
  *
  * Нативная версия - SkiaGate.tsx (Metro резолвит по платформе).
  */
-export default function SkiaGate({ load, fallback, active = true }: SkiaGateProps) {
+export default function SkiaGate({ load, fallback, active = true, stageProps }: SkiaGateProps) {
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -51,7 +51,7 @@ export default function SkiaGate({ load, fallback, active = true }: SkiaGateProp
     const Stage = load().default;
     return (
       <SkiaErrorBoundary>
-        <Stage />
+        <Stage {...stageProps} />
       </SkiaErrorBoundary>
     );
   }

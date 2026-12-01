@@ -36,7 +36,7 @@ import ScreenBackground from '../components/ScreenBackground';
 import MascotPeek from '../components/mascot/MascotPeek';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
-import Confetti from '../components/skia/SkiaConfetti';
+import { SkiaConfettiOnDemand as Confetti } from '../components/skia/SkiaEffects';
 import { COLORING_PAGES, type ColoringPage } from '../data/coloringData';
 import { APP_THEME, COLORING_PALETTE } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';

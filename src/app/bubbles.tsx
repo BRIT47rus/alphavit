@@ -38,7 +38,7 @@ import {
   type Bubble,
 } from '../utils/bubblePhysics';
 import BubbleView from '../components/bubbles/BubbleView';
-import SkiaStarBurst from '../components/skia/SkiaStarBurst';
+import { SkiaStarBurstOnDemand as SkiaStarBurst } from '../components/skia/SkiaEffects';
 import WeatherLayer from '../components/bubbles/WeatherLayer';
 import EffectsLayer, {
   type Bolt,

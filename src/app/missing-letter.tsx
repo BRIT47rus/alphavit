@@ -15,11 +15,11 @@ import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { adaptiveRsySize } from '../utils/rsyLayout';
 import AttachedCat from '../components/mascot/AttachedCat';
 import { isYandexPlatform } from '../utils/yandex';
-import Confetti from '../components/skia/SkiaConfetti';
+import { SkiaConfettiOnDemand as Confetti } from '../components/skia/SkiaEffects';
 // Праздник верного ответа (порт game v2): burst и ambient - переиспользуем
 // компоненты из components/game (не дублируем), эмодзи - из LETTER_WORDS.
 import FlyingEmojiBurst from '../components/game/FlyingEmojiBurst';
-import SkiaStarBurst from '../components/skia/SkiaStarBurst';
+import { SkiaStarBurstOnDemand as SkiaStarBurst } from '../components/skia/SkiaEffects';
 import AmbientEmoji from '../components/game/AmbientEmoji';
 // Диско-фон победы (общий, волна game 2026-11-16): 5 градиентных кругов
 // вращаются за контентом при верном ответе.

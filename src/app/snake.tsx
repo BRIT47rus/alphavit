@@ -17,8 +17,7 @@ import { Speech } from '../utils/speech';
 import { hasUserGesture } from '../utils/firstGesture';
 import ScreenBackground from '../components/ScreenBackground';
 import FlyingCat from '../components/mascot/FlyingCat';
-import Confetti from '../components/skia/SkiaConfetti'; // 2.5: общий конфетти из «Алфавита» → Skia-версия (волна 3)
-import SkiaStarBurst from '../components/skia/SkiaStarBurst'; // волна 5: вспышка при съедании
+import { SkiaConfettiOnDemand as Confetti, SkiaStarBurstOnDemand as SkiaStarBurst } from '../components/skia/SkiaEffects'; // 2.5: общий конфетти → Skia по требованию (волна 3); вспышка при съедании - волна 5
 import { MENU_DECOR } from '../utils/menuDecor';
 import { pickVariant } from '../utils/pickVariant';
 import { SNAKE_STYLES as styles } from '../components/snake/snakeStyles';
