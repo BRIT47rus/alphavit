@@ -123,6 +123,9 @@ const PAGES = [
   { file: 'poleznoe/razvivashki-dlya-rebenka-1-5-goda.html', dist: 'poleznoe/razvivashki-dlya-rebenka-1-5-goda/index.html', url: '/poleznoe/razvivashki-dlya-rebenka-1-5-goda/' },
   { file: 'poleznoe/slovarnye-slova-kak-uchit.html', dist: 'poleznoe/slovarnye-slova-kak-uchit/index.html', url: '/poleznoe/slovarnye-slova-kak-uchit/' },
   { file: 'poleznoe/kak-zapomnit-slovarnye-slova.html', dist: 'poleznoe/kak-zapomnit-slovarnye-slova/index.html', url: '/poleznoe/kak-zapomnit-slovarnye-slova/' },
+  /* Сказки по возрастам (2026-12-01): статья ведётся со своей категории
+     «Игры, занятия и школа», перелинковка на раздел /skazki/. */
+  { file: 'poleznoe/skazki-po-vozrastam.html', dist: 'poleznoe/skazki-po-vozrastam/index.html', url: '/poleznoe/skazki-po-vozrastam/' },
   { file: 'oferta.html', dist: 'oferta/index.html', url: '/oferta/' },
   { file: 'vozvrat.html', dist: 'vozvrat/index.html', url: '/vozvrat/' },
   { file: 'alfavit-online.html', dist: 'alfavit-online/index.html', url: '/alfavit-online/' },

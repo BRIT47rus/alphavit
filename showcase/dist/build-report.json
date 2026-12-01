@@ -1,5 +1,5 @@
 {
-  "built": "2026-12-01T09:11:32.800Z",
+  "built": "2026-12-01T09:23:15.877Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -422,6 +422,17 @@
       "noPlaceholder": true
     },
     "/poleznoe/kak-zapomnit-slovarnye-slova/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/skazki-po-vozrastam/": {
       "title": true,
       "description": true,
       "canonical": true,
@@ -1680,7 +1691,7 @@
   "subscriptionJsGzipKB": 2.86,
   "swGzipKB": 1.44,
   "pwa": {
-    "build": "ce47bf0b"
+    "build": "00d43c3a"
   },
   "errors": [],
   "warnings": []
