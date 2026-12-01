@@ -1,5 +1,5 @@
 {
-  "built": "2026-12-01T09:27:42.536Z",
+  "built": "2026-12-01T09:42:13.771Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -444,6 +444,17 @@
       "noPlaceholder": true
     },
     "/poleznoe/palcikovye-igry/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/mechanicheskoe-chtenie/": {
       "title": true,
       "description": true,
       "canonical": true,
@@ -1702,7 +1713,7 @@
   "subscriptionJsGzipKB": 2.86,
   "swGzipKB": 1.44,
   "pwa": {
-    "build": "f4c8830a"
+    "build": "4e89a1fc"
   },
   "errors": [],
   "warnings": []
