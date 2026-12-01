@@ -1776,6 +1776,58 @@ html:not(.js) .riddle-reveal { display: none; }
   border-radius: var(--radius-md);
 }
 
+/* ─── Заголовки-плашки: фирменный стиль og-обложек (тёмно-коричневая плашка,
+       кремовый текст, золотая полоска). Применяется ко всем h2 внутри секций. ─── */
+.section-card > h2 {
+  position: relative;
+  display: block;
+  background: rgba(61, 43, 31, 0.85);
+  border-radius: var(--radius-md);
+  padding: 14px 20px 14px 50px;
+  margin-bottom: var(--space-md);
+  color: #fff8f0;
+}
+
+.section-card > h2::before {
+  content: '';
+  position: absolute;
+  left: 16px;
+  top: 12px;
+  bottom: 12px;
+  width: 8px;
+  border-radius: 4px;
+  background: var(--accent-gold);
+}
+
+.section-card > h2 a {
+  color: #fff8f0;
+  text-decoration: none;
+}
+
+.section-card > h2 a:hover {
+  color: var(--accent-yellow);
+  text-decoration: underline;
+}
+
+/* Заголовок карточки с обложкой - плашкой ПОВЕРХ нижнего края картинки
+   (как на og-обложках): подтягиваем h2 вверх и сужаем до ширины картинки */
+.card-cover + h2 {
+  margin: -76px 0 var(--space-md) 18px;
+  width: calc(100% - 36px);
+  z-index: 2;
+  background: rgba(61, 43, 31, 0.88);
+}
+
+/* Тёмная CTA-панель: заголовок без вложенной плашки (панель уже сама) */
+.section-card--dark > h2 {
+  background: none;
+  padding-left: 20px;
+}
+
+.section-card--dark > h2::before {
+  display: none;
+}
+
 /* ─── Тёплый callout «Совет:» (палитра og-обложек: тёмно-коричневая плашка,
        кремовый текст, золотая полоска) ─── */
 .callout {
