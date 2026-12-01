@@ -593,7 +593,7 @@ for (const page of PAGES) {
   if (GAME_URL) {
     html = html.replace(
       /<a class="btn btn-cta" href="\/play\/bukvosha\/" data-game-link>/,
-      `<a class="btn btn-cta" href="${GAME_URL}" target="_blank" rel="noopener" data-game-link>`
+      `<a class="btn btn-cta" href="${GAME_URL}" target="_blank" rel="noopener noreferrer" data-game-link>`
     );
   }
 
