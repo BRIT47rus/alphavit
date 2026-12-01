@@ -458,6 +458,9 @@ for (const page of PAGES) {
   html = html.replace('</head>', `${mailruScript}\n</head>`);
   html = html.replace('</body>', `  ${mailruPixel}\n</body>`);
 
+  // Плашка пробного периода за оценку (только Яндекс Браузер, скрипт сам проверяет UA)
+  html = html.replace('</body>', `  <script src="/js/trial-offer.js" defer></script>\n</body>`);
+
   /* ── Реклама РСЯ: горизонтальные баннеры ── */
   let adBanners = 0;
   const tokenIdx = html.indexOf('<!--AD_SLOT-->');
