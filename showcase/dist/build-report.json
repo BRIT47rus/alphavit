@@ -1,5 +1,5 @@
 {
-  "built": "2026-12-01T09:23:15.877Z",
+  "built": "2026-12-01T09:27:42.536Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -433,6 +433,17 @@
       "noPlaceholder": true
     },
     "/poleznoe/skazki-po-vozrastam/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/palcikovye-igry/": {
       "title": true,
       "description": true,
       "canonical": true,
@@ -1691,7 +1702,7 @@
   "subscriptionJsGzipKB": 2.86,
   "swGzipKB": 1.44,
   "pwa": {
-    "build": "00d43c3a"
+    "build": "f4c8830a"
   },
   "errors": [],
   "warnings": []

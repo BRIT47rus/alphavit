@@ -126,6 +126,8 @@ const PAGES = [
   /* Сказки по возрастам (2026-12-01): статья ведётся со своей категории
      «Игры, занятия и школа», перелинковка на раздел /skazki/. */
   { file: 'poleznoe/skazki-po-vozrastam.html', dist: 'poleznoe/skazki-po-vozrastam/index.html', url: '/poleznoe/skazki-po-vozrastam/' },
+  /* Пальчиковые игры (2026-12-01): статья ведётся с категории «Речь и мотивация». */
+  { file: 'poleznoe/palcikovye-igry.html', dist: 'poleznoe/palcikovye-igry/index.html', url: '/poleznoe/palcikovye-igry/' },
   { file: 'oferta.html', dist: 'oferta/index.html', url: '/oferta/' },
   { file: 'vozvrat.html', dist: 'vozvrat/index.html', url: '/vozvrat/' },
   { file: 'alfavit-online.html', dist: 'alfavit-online/index.html', url: '/alfavit-online/' },
