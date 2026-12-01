@@ -82,6 +82,13 @@ const PAGES = [
   { file: 'subscription.html', dist: 'subscription/index.html', url: '/subscription/' },
   { file: 'privacy.html', dist: 'privacy/index.html', url: '/privacy/' },
   { file: 'poleznoe/index.html', dist: 'poleznoe/index.html', url: '/poleznoe/' },
+  /* Подкатегории раздела «Полезное» (2026-12-01): хаб ведёт на категории,
+     категории ведут на свои статьи. Все статьи раздела доступны переходом по сайту. */
+  { file: 'poleznoe/chtenie.html', dist: 'poleznoe/chtenie/index.html', url: '/poleznoe/chtenie/' },
+  { file: 'poleznoe/bukvy.html', dist: 'poleznoe/bukvy/index.html', url: '/poleznoe/bukvy/' },
+  { file: 'poleznoe/rech.html', dist: 'poleznoe/rech/index.html', url: '/poleznoe/rech/' },
+  { file: 'poleznoe/anglijskij.html', dist: 'poleznoe/anglijskij/index.html', url: '/poleznoe/anglijskij/' },
+  { file: 'poleznoe/zanyatiya.html', dist: 'poleznoe/zanyatiya/index.html', url: '/poleznoe/zanyatiya/' },
   { file: 'poleznoe/kak-nauchit-rebenka-chitat.html', dist: 'poleznoe/kak-nauchit-rebenka-chitat/index.html', url: '/poleznoe/kak-nauchit-rebenka-chitat/' },
   { file: 'poleznoe/kak-my-uchili-dochku-chitat.html', dist: 'poleznoe/kak-my-uchili-dochku-chitat/index.html', url: '/poleznoe/kak-my-uchili-dochku-chitat/' },
   { file: 'poleznoe/stihi-dlya-bukv.html', dist: 'poleznoe/stihi-dlya-bukv/index.html', url: '/poleznoe/stihi-dlya-bukv/' },
@@ -94,12 +101,15 @@ const PAGES = [
   { file: 'poleznoe/rebenok-ne-hochet-uchit-bukvy.html', dist: 'poleznoe/rebenok-ne-hochet-uchit-bukvy/index.html', url: '/poleznoe/rebenok-ne-hochet-uchit-bukvy/' },
   { file: 'poleznoe/kak-nauchit-rebenka-chitat-po-anglijski.html', dist: 'poleznoe/kak-nauchit-rebenka-chitat-po-anglijski/index.html', url: '/poleznoe/kak-nauchit-rebenka-chitat-po-anglijski/' },
   { file: 'poleznoe/trenazher-bukv.html', dist: 'poleznoe/trenazher-bukv/index.html', url: '/poleznoe/trenazher-bukv/' },
-  /* Статьи «только для поиска»: в sitemap есть, ссылок с разделов/шапки/подвала нет.
-     Не добавлять их в /poleznoe/ - иначе статья перестанет быть скрытой. */
+  /* Статьи этих тем больше не «скрытые» (решение владельца 2026-12-01): раздел
+     «Полезное» поделен на подкатегории, и каждая статья доступна переходом по сайту -
+     со своей категории (/poleznoe/chtenie/ … /poleznoe/zanyatiya/). В хабе /poleznoe/
+     статей больше нет - только карточки категорий. */
   { file: 'poleznoe/slovesnye-igry-v-dorogu.html', dist: 'poleznoe/slovesnye-igry-v-dorogu/index.html', url: '/poleznoe/slovesnye-igry-v-dorogu/' },
   { file: 'poleznoe/podelki-iz-bumagi-dlya-detey-4-let.html', dist: 'poleznoe/podelki-iz-bumagi-dlya-detey-4-let/index.html', url: '/poleznoe/podelki-iz-bumagi-dlya-detey-4-let/' },
   /* Контент-план SEO-статей (волна 2026-11-24): тоже «только для поиска» -
-     в /poleznoe/ не добавлять. */
+     в /poleznoe/ не добавлять. (С 2026-12-01 статьи ведутся с подкатегорий
+     «Полезного», см. комментарий выше.) */
   { file: 'poleznoe/so-skolki-let-uchit-anglijskij.html', dist: 'poleznoe/so-skolki-let-uchit-anglijskij/index.html', url: '/poleznoe/so-skolki-let-uchit-anglijskij/' },
   { file: 'poleznoe/anglijskij-alfavit-v-stihah.html', dist: 'poleznoe/anglijskij-alfavit-v-stihah/index.html', url: '/poleznoe/anglijskij-alfavit-v-stihah/' },
   { file: 'poleznoe/pervye-50-anglijskih-slov.html', dist: 'poleznoe/pervye-50-anglijskih-slov/index.html', url: '/poleznoe/pervye-50-anglijskih-slov/' },

@@ -1,6 +1,16 @@
 ## Открытые статьи /poleznoe/ (RU)
 
 https://bukwosha.ru/poleznoe/
+
+### Подкатегории (с 2026-12-01)
+
+https://bukwosha.ru/poleznoe/chtenie/
+https://bukwosha.ru/poleznoe/bukvy/
+https://bukwosha.ru/poleznoe/rech/
+https://bukwosha.ru/poleznoe/anglijskij/
+https://bukwosha.ru/poleznoe/zanyatiya/
+
+### Статьи
 https://bukwosha.ru/poleznoe/kak-nauchit-rebenka-chitat/
 https://bukwosha.ru/poleznoe/kak-my-uchili-dochku-chitat/
 https://bukwosha.ru/poleznoe/stihi-dlya-bukv/
@@ -26,14 +36,16 @@ https://bukwosha.ru/poleznoe/kak-zapomnit-slovarnye-slova/
 
 ## Скрытые SEO-статьи (только для поиска, уникальные темы)
 
+С 2026-12-01 «скрытыми» остались только страницы вне раздела /poleznoe/: статьи
+/poleznoe/slovesnye-igry-v-dorogu/ и /poleznoe/podelki-iz-bumagi-dlya-detey-4-let/
+теперь ведутся со своей подкатегории (/poleznoe/zanyatiya/) и открыты для перехода.
+
 Эти страницы в sitemap есть, но ссылок с хаба/шапки/подвала на них нет - только
 из поисковой выдачи. Индексировать можно, консолидация их не касается.
 
 https://bukwosha.ru/kubiki-zaytseva-kak-zanimatsya-doma/
 https://bukwosha.ru/chto-dolzhen-umet-rebenok-4-5-6-let/
 https://bukwosha.ru/razvivayushchie-igry-dlya-malyshey-2-7-let/
-https://bukwosha.ru/poleznoe/slovesnye-igry-v-dorogu/
-https://bukwosha.ru/poleznoe/podelki-iz-bumagi-dlya-detey-4-let/
 
 ## Консолидированные дубли — noindex, canonical на открытую версию (НЕ отправлять)
 
