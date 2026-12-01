@@ -1,5 +1,5 @@
 {
-  "built": "2026-12-01T07:56:42.852Z",
+  "built": "2026-12-01T08:00:02.043Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -1691,7 +1691,7 @@
   "subscriptionJsGzipKB": 2.86,
   "swGzipKB": 1.44,
   "pwa": {
-    "build": "afcd2e25"
+    "build": "e75a087f"
   },
   "errors": [],
   "warnings": []
