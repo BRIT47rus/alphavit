@@ -1,5 +1,5 @@
 {
-  "built": "2026-12-01T08:38:19.587Z",
+  "built": "2026-12-01T09:11:32.800Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -477,17 +477,6 @@
       "noPlaceholder": true
     },
     "/uchimsya-chitat-po-slogam/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
-    "/kubiki-zaytseva-kak-zanimatsya-doma/": {
       "title": true,
       "description": true,
       "canonical": true,
@@ -1691,7 +1680,7 @@
   "subscriptionJsGzipKB": 2.86,
   "swGzipKB": 1.44,
   "pwa": {
-    "build": "eb984bb3"
+    "build": "ce47bf0b"
   },
   "errors": [],
   "warnings": []

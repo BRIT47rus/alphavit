@@ -39,11 +39,12 @@ https://bukwosha.ru/poleznoe/kak-zapomnit-slovarnye-slova/
 С 2026-12-01 «скрытыми» остались только страницы вне раздела /poleznoe/: статьи
 /poleznoe/slovesnye-igry-v-dorogu/ и /poleznoe/podelki-iz-bumagi-dlya-detey-4-let/
 теперь ведутся со своей подкатегории (/poleznoe/zanyatiya/) и открыты для перехода.
+/kubiki-zaytseva-kak-zanimatsya-doma/ консолидирован (текст слит в открытую
+/poleznoe/kubiki-zayceva-doma/) — больше не отправлять.
 
 Эти страницы в sitemap есть, но ссылок с хаба/шапки/подвала на них нет - только
 из поисковой выдачи. Индексировать можно, консолидация их не касается.
 
-https://bukwosha.ru/kubiki-zaytseva-kak-zanimatsya-doma/
 https://bukwosha.ru/chto-dolzhen-umet-rebenok-4-5-6-let/
 https://bukwosha.ru/razvivayushchie-igry-dlya-malyshey-2-7-let/
 
@@ -62,9 +63,10 @@ https://bukwosha.ru/razvivayushchie-igry-dlya-malyshey-2-7-let/
 - https://bukwosha.ru/skolko-let-uchit-angliyskiy-s-rebenkom/ → /poleznoe/so-skolki-let-uchit-anglijskij/
 - https://bukwosha.ru/chistogovorki-i-skorogovorki-r-l-sh-s/ → /poleznoe/chistogovorki-i-skorogovorki/
 - https://bukwosha.ru/kak-nauchit-rebenka-chitat-po-angliyski-phonics-cvc/ → /poleznoe/kak-nauchit-rebenka-chitat-po-anglijski/
+- https://bukwosha.ru/kubiki-zaytseva-kak-zanimatsya-doma/ → /poleznoe/kubiki-zayceva-doma/ (слито 2026-12-01)
 
-Отдельно: /kubiki-zaytseva-kak-zanimatsya-doma/ (754 слова) пока НЕ консолидирован —
-открытая /poleznoe/kubiki-zayceva-doma/ короче (189 слов). Сначала слить текст.
+С 2026-12-01 все пары консолидации закрыты; «Отдельно: /kubiki-zaytseva…» больше
+не актуально — текст слит в открытую статью.
 
 ## Экраны игры — noindex, canonical на каталог /igry/ (НЕ отправлять)
 

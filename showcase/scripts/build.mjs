@@ -13,6 +13,7 @@
  * Запуск: npm run build (из папки showcase/)
  */
 import { createRequire } from 'node:module';
+import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -218,9 +219,8 @@ const CONSOLIDATED = {
   '/zaitsev-cubes/': '/kubiki-zayceva/',
   '/letter-piano/': '/uchimsya-chitat-po-slogam/',
   /* Статьи «только для поиска» → статьи раздела «Полезное».
-     Исключение: /kubiki-zaytseva-kak-zanimatsya-doma/ (754 слова) пока не
-     консолидируется - открытая /poleznoe/kubiki-zayceva-doma/ короче (189 слов),
-     сначала нужно слить текст, иначе победитель потеряет глубину. */
+     С 2026-12-01 текст /kubiki-zaytseva-kak-zanimatsya-doma/ (754 слова) слит в
+     открытую /poleznoe/kubiki-zayceva-doma/ - теперь пара консолидирована. */
   '/tverdye-myagkie-soglasnye-glasnye-zvuki/': '/poleznoe/tverdye-i-myagkie-soglasnye/',
   '/rebenok-putaet-bukvy-b-d-z-e-i-y/': '/poleznoe/rebenok-putaet-bukvy/',
   '/zagadki-pro-bukvy-i-alfavit-4-7-let/': '/poleznoe/zagadki-pro-bukvy/',
@@ -230,6 +230,7 @@ const CONSOLIDATED = {
   '/skolko-let-uchit-angliyskiy-s-rebenkom/': '/poleznoe/so-skolki-let-uchit-anglijskij/',
   '/chistogovorki-i-skorogovorki-r-l-sh-s/': '/poleznoe/chistogovorki-i-skorogovorki/',
   '/kak-nauchit-rebenka-chitat-po-angliyski-phonics-cvc/': '/poleznoe/kak-nauchit-rebenka-chitat-po-anglijski/',
+  '/kubiki-zaytseva-kak-zanimatsya-doma/': '/poleznoe/kubiki-zayceva-doma/',
   /* Пересечение тем (2026-11-27): «развивающие игры 2-7 лет» → новая статья про
      развивашки в 1,5 года - она закрывает младший возраст и верх воронки. */
   '/razvivayushchie-igry-dlya-malyshey-2-7-let/': '/poleznoe/razvivashki-dlya-rebenka-1-5-goda/',
@@ -621,6 +622,39 @@ const BUILD_ID = (() => {
 const SITE_URL_TRAILING = SITE_URL.replace(/\/$/, '');
 const INDEXED = PAGES.filter((p) => !p.url.startsWith('/play/') && !CONSOLIDATED[p.url]);
 
+/* Честный lastmod: дата последнего коммита исходника страницы. Датa сборки у всех
+   URL одинаковая и роботы перестают воспринимать поле как сигнал (2026-12-01).
+   Для сгенерированных разделов берём дату коммита их data-модуля; если git не
+   отвечает (shallow clone без истории файла) - fallback на дату сборки. */
+const REPO = path.resolve(SHOWCASE, '..');
+const gitLastmodCache = new Map();
+const gitLastmod = (rel) => {
+  if (!gitLastmodCache.has(rel)) {
+    let d = null;
+    try {
+      d = execSync(`git log -1 --format=%cs -- "${rel}"`, { cwd: REPO, timeout: 10000, encoding: 'utf8' }).trim() || null;
+    } catch {
+      d = null;
+    }
+    gitLastmodCache.set(rel, d);
+  }
+  return gitLastmodCache.get(rel);
+};
+const GENERATED_SOURCES = [
+  { test: (url) => url.startsWith('/skazki/'), file: 'showcase/src/data/skazki.mjs' },
+  { test: (url) => url.startsWith('/en/skazki/'), file: 'showcase/src/data/skazki.en.mjs' },
+  { test: (url) => url.startsWith('/raskraski/'), file: 'showcase/src/data/raskraski.mjs' },
+  { test: (url) => url.startsWith('/igry/') || url.startsWith('/en/igry/'), file: 'showcase/scripts/igry-pages.mjs' },
+];
+const lastmodFor = (page) => {
+  let rel = page.file ? `showcase/src/pages/${page.file}` : null;
+  if (!rel) {
+    const gen = GENERATED_SOURCES.find((g) => g.test(page.url));
+    rel = gen ? gen.file : null;
+  }
+  return (rel && gitLastmod(rel)) || new Date().toISOString().slice(0, 10);
+};
+
 write(
   path.join(DIST, 'robots.txt'),
   [
@@ -633,12 +667,11 @@ write(
   ].join('\n')
 );
 
-const now = new Date().toISOString().slice(0, 10);
 const sitemap = [
   '<?xml version="1.0" encoding="UTF-8"?>',
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
   ...INDEXED.map((p) =>
-    `  <url><loc>${SITE_URL_TRAILING}${p.url}</loc><lastmod>${now}</lastmod></url>`
+    `  <url><loc>${SITE_URL_TRAILING}${p.url}</loc><lastmod>${lastmodFor(p)}</lastmod></url>`
   ),
   '</urlset>',
   '',
