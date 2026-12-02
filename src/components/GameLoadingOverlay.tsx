@@ -147,13 +147,15 @@ export default function GameLoadingOverlay({ visible, progress, logo }: Props) {
       <GradientBackground animated={!reduceMotion}>
         <View style={styles.center}>
           {logo != null && (
-            <Image
-              source={logo}
-              style={styles.logo}
-              contentFit="contain"
-              accessible={false}
-              transition={0}
-            />
+            <View style={styles.logoBadge}>
+              <Image
+                source={logo}
+                style={styles.logo}
+                contentFit="contain"
+                accessible={false}
+                transition={0}
+              />
+            </View>
           )}
           <PulsingDots reduceMotion={reduceMotion} />
           {pct !== null && (
@@ -184,9 +186,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 18,
   },
+  // Белый бейдж со скруглением (как у логотипа на boot-splash): логотип
+  // читается на любом фоне градиента, углы скруглены (запрос владельца).
+  logoBadge: {
+    width: 132,
+    height: 132,
+    borderRadius: SIZES.radiusXl,
+    backgroundColor: APP_THEME.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...SIZES.shadowLg,
+  },
   logo: {
     width: 112,
     height: 112,
+    borderRadius: SIZES.radiusLg,
+    // clip: img внутри expo-image не наследует радиус - срезаем углы явно
+    overflow: 'hidden',
   },
   dots: {
     flexDirection: 'row',

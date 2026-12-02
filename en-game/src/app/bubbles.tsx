@@ -70,6 +70,16 @@ const DISCO_COLORS = [
   APP_THEME.accentGreen,
   APP_THEME.accentBlue,
 ] as const;
+
+// ─── Декоративный ряд над баннером (декор «лес», запрос владельца
+// 2026-12-02: больше предметов, разных размеров, чуть крупнее) ───
+// Наборы по погоде; внутри набора эмодзи варьируются по кругу.
+const DECO_GREEN = ['🌳', '🌲', '🌿', '🍄', '🌾', '🌷'] as const;
+const DECO_AUTUMN = ['🌳', '🍂', '🍁', '🍄', '🌾'] as const;
+const DECO_WINTER = ['🌲', '❄️'] as const;
+/** Размеры декора (масштабируются r.s): разные по кругу, крупнее прежних 14 px. */
+const DECO_SIZES = [17, 24, 19, 27, 16, 22, 26, 18, 23, 20, 28, 17] as const;
+const DECO_COUNT = 22;
 /** Через сколько минут игры предлагаем отдохнуть (настройка для родителей - по желанию) */
 const SESSION_LIMIT_MS = 15 * 60 * 1000;
 const TRANSITION_MS = 700;
@@ -183,7 +193,7 @@ export default function BubblesScreen() {
   const desktopRsy = r.isWeb && !r.isMobilePhone && !subscriptionActive && !isYandexPlatform();
   const rsySize = adaptiveRsySize(r);
   // Отступ над баннером (детям не нажать по баннеру) + декор по погоде/сезону.
-  const stripH = r.s(18);
+  const stripH = r.s(30);
   const rsyAreaH = desktopRsy ? stripH + rsySize.height : 0;
   const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive && !desktopRsy ? r.s(56) : 0;
   const [measuredFieldH, setMeasuredFieldH] = useState(0);
@@ -1484,15 +1494,19 @@ export default function BubblesScreen() {
         {desktopRsy && (
           <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: stripH }]}>
             <View pointerEvents="none" style={[styles.decoRow, { height: stripH }]}>
-              {Array.from({ length: 16 }, (_, i) => (
-                <Text key={i} style={{ fontSize: r.s(14) }}>
-                  {weather?.key === 'snow' || weather?.key === 'winter'
-                    ? '❄️'
+              {Array.from({ length: DECO_COUNT }, (_, i) => {
+                const set =
+                  weather?.key === 'snow' || weather?.key === 'winter'
+                    ? DECO_WINTER
                     : weather?.key === 'autumn'
-                      ? '🍂'
-                      : '🌳'}
-                </Text>
-              ))}
+                      ? DECO_AUTUMN
+                      : DECO_GREEN;
+                return (
+                  <Text key={i} style={{ fontSize: r.s(DECO_SIZES[i % DECO_SIZES.length]) }}>
+                    {set[(i * 3 + Math.floor(i / 5)) % set.length]}
+                  </Text>
+                );
+              })}
             </View>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
           </View>
