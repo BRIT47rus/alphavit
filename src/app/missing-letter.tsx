@@ -78,9 +78,6 @@ let nextId = 1;
 const WORD_START_MS = 1100;
 /** Запас длительности TTS-слова (нет в WORD_DURATIONS_MS - сейчас САМОЛЁТ). */
 const TTS_WORD_TAIL_MS = 1000;
-/** Клампы паузы до нового пузла (образец game v2: минимум/максимум). */
-const NEXT_PUZZLE_MIN_MS = 2000;
-const NEXT_PUZZLE_MAX_MS = 5000;
 /** Буфер на «хвост» звука после конца озвучки (VOICE_TAIL_BUFFER_MS в game). */
 const VOICE_TAIL_BUFFER_MS = 200;
 
@@ -139,6 +136,11 @@ export default function MissingLetterScreen() {
   // (solved + navigatingRef), повторный запуск внутри праздника невозможен -
   // кулдаун 500 мс покрыт паузой ≥ 2000 мс до следующего пузла.
   const [discoOn, setDiscoOn] = useState(false);
+  // Праздничная цепочка озвучки ещё играет («Молодец!» → слово; награды
+  // серии). Кнопка «Далее» появляется, когда она договорит: раньше здесь
+  // был автопереход к новому пузлу (задача владельца 2026-12-02 - переход
+  // только по зелёной «Далее», как в EN-версии).
+  const [celebrating, setCelebrating] = useState(false);
   // Анонс результата скринридерам (P2-4 из game): счётчик в key региона -
   // одинаковый анонс подряд («Попробуй ещё» дважды) обязан перечитаться.
   const [liveMsg, setLiveMsg] = useState({ n: 0, text: '' });
@@ -465,6 +467,19 @@ export default function MissingLetterScreen() {
     }, [reactionPlayer]),
   );
 
+  // Возврат на экран посреди праздничной цепочки (свайп на другой таб,
+  // фон): blur-клинап снял таймеры цепочки - озвучка доигрывать не будет,
+  // разблокируем кнопку «Далее», иначе экран зависнет в solved
+  // без управления до перезапуска (порт EN-версии, задача 2026-12-02).
+  useFocusEffect(
+    useCallback(() => {
+      if (navigatingRef.current) {
+        navigatingRef.current = false;
+        setCelebrating(false);
+      }
+    }, []),
+  );
+
   const schedule = useCallback((fn: () => void, ms: number) => {
     // P3-1: выполненные id удаляем из реестра - массив не растёт линейно за сессию
     const id = setTimeout(() => {
@@ -577,6 +592,10 @@ export default function MissingLetterScreen() {
   const optionsRowH = r.isSmall
     ? optionSize * 2 + optionsGap * 2 + r.s(16)
     : optionSize + r.s(10) + r.s(16);
+  // Ряд «Далее» (задача владельца 2026-12-02, как в EN-версии): место
+  // занято всегда - раскладка не прыгает, когда после верного ответа
+  // появляется зелёная кнопка.
+  const nextRowH = r.s(56);
   // ─── Заглушка РСЯ внизу (волна missing-letter-rsy, 2026-11-17) ──
   // Те же вьюпорты, что и плотная группа (портрет телефона + планшеты).
   // Место резервируется ВСЕГДА (даже «выключенной» рекламы): когда подключим
@@ -588,7 +607,7 @@ export default function MissingLetterScreen() {
   const rsyAreaH = rsyShown ? rsySize.height : 0;
   const emojiAreaH =
     r.height -
-    (topBarH + 22 + (wordCharSize + r.s(10) + r.s(12)) + optionsRowH + bannerHeight + rsyAreaH) -
+    (topBarH + 22 + (wordCharSize + r.s(10) + r.s(12)) + optionsRowH + nextRowH + bannerHeight + rsyAreaH) -
     r.s(8); // 8 - страховочный зазор
 
   // След старой картинки без рамки: на плотных экранах (телефон в landscape -
@@ -829,6 +848,9 @@ export default function MissingLetterScreen() {
         navigatingRef.current = true;
         setSolved(true);
         setWrongStreak(0);
+        // Кнопка «Далее» появится, когда договорит праздничная цепочка
+        // (конец - schedule unlock ниже). Автоперехода больше нет.
+        setCelebrating(true);
         // Диско-фон победы (блок E): за контентом на 1200 мс, снимает себя
         // по onDone. При неправильном выборе - нет (только shake/«Не так»).
         setDiscoOn(true);
@@ -1039,14 +1061,14 @@ export default function MissingLetterScreen() {
           }
         })();
 
-        // ─── Таймер нового пузла = КОНЕЦ озвучки (запрос владельца 2026-11-13,
-        // как в game v2; раньше фикс 2400 мс) ───
-        // Цепочка верного ответа (побуквенный шаг убран 2026-11-02):
-        // «Молодец!» стартует на 100 (molodec 1000 по карте ffprobe), слово -
-        // на 1100 (запись WORD_DURATIONS_MS, для TTS - запас). Награды серии
-        // 3/5/10 играют после «Молодца» тем же каналом action - берём более
-        // поздний из двух концов. reduceMotion - та же пауза: озвучка -
-        // контент, а не анимация. Клампы 2000–5000 - защита от «вечной паузы».
+        // ─── Конец праздничной цепочки = разблокировка «Далее» (запрос
+        // владельца 2026-12-02, как в EN-версии; раньше здесь был
+        // автопереход goNextPuzzle) ───
+        // Цепочка верного ответа: «Молодец!» стартует на 100 (molodec 1000
+        // по карте ffprobe), слово - на 1100 (запись WORD_DURATIONS_MS, для
+        // TTS - запас). Награды серии 3/5/10 играют после «Молодца» тем же
+        // каналом action - берём более поздний из двух концов. К следующему
+        // пузлу ведёт зелёная «Далее» (а после разблокировки - свайп/⏭).
         const molodecMs = ACTION_DURATIONS_MS['molodec'] ?? 960;
         const wordDurMs = getWordDuration(spokenWord) ?? TTS_WORD_TAIL_MS;
         const wordChainEndMs = WORD_START_MS + wordDurMs;
@@ -1063,8 +1085,9 @@ export default function MissingLetterScreen() {
           : 0;
         const totalMs = Math.max(wordChainEndMs, streakChainEndMs);
         schedule(() => {
-          goNextPuzzle();
-        }, Math.min(NEXT_PUZZLE_MAX_MS, Math.max(NEXT_PUZZLE_MIN_MS, totalMs + VOICE_TAIL_BUFFER_MS)));
+          navigatingRef.current = false;
+          setCelebrating(false);
+        }, totalMs + VOICE_TAIL_BUFFER_MS);
       } else {
         playSfx('wrong');
         // Анонс скринридеру (как в game P2-4; веб - скрытый aria-live регион)
@@ -1114,7 +1137,7 @@ export default function MissingLetterScreen() {
         }
       }
     },
-    [solved, puzzle.word, correctLetter, options, reduceMotion, letterScale, emojiPulse, schedule, goNextPuzzle, wrongStreak, pulseCorrectHint, streak, sessionCount, showReaction, r],
+    [solved, puzzle.word, correctLetter, options, reduceMotion, letterScale, emojiPulse, schedule, wrongStreak, pulseCorrectHint, streak, sessionCount, showReaction, r],
   );
 
   // Кнопка 💡 - ребёнок сам просит подсказку: подсветить правильную букву
@@ -1150,6 +1173,17 @@ export default function MissingLetterScreen() {
     stopActionSound();
     // Пропуск без решения: нет слова-награды → фраза нового пузла по старым 300 мс
     rewardWordRef.current = '';
+    goNextPuzzle();
+  }, [goNextPuzzle]);
+
+  // ─── Кнопка «Далее» (задача владельца 2026-12-02, как в EN-версии) ───
+  // Появляется после верного ответа, когда договорит праздничная цепочка
+  // (solved && !celebrating). «Далее» - единственный путь к новому пузлу
+  // (автопереход убран).
+  const handleNext = useCallback(() => {
+    if (navigatingRef.current) return;
+    playSfx('click');
+    Speech.stop();
     goNextPuzzle();
   }, [goNextPuzzle]);
 
@@ -1556,6 +1590,26 @@ export default function MissingLetterScreen() {
             );
           })}
         </View>
+
+        {/* «Далее» (зелёная) - появляется после верного ответа, когда
+            договорит праздничная цепочка (задача владельца 2026-12-02,
+            как в EN-версии). Автоперехода больше нет: к новому пузлу ведёт
+            только «Далее» (после разблокировки - ещё свайп и ⏭). Место
+            ряда занято всегда - раскладка не прыгает. Пока celebrating -
+            ряд пуст. */}
+        <View style={[styles.nextRow, { height: nextRowH }]}>
+          {solved && !celebrating && (
+            <TouchableOpacity
+              style={styles.nextButton}
+              onPress={handleNext}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Дальше, следующее задание"
+            >
+              <Text style={styles.nextButtonText}>Далее →</Text>
+            </TouchableOpacity>
+          )}
+        </View>
         </View>
 
         {/* Заглушка РСЯ (волна missing-letter-rsy, 2026-11-17): портрет
@@ -1859,6 +1913,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignContent: 'center',
     alignItems: 'center',
+  },
+  // Ряд «Далее» (как в EN-версии): по центру, зелёная крупная кнопка
+  // (тап-зона ≥ 44 px). Пока celebrating - ряд пуст (место зарезервировано).
+  nextRow: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  nextButton: {
+    minHeight: 48,
+    paddingHorizontal: 28,
+    borderRadius: SIZES.radiusLg,
+    backgroundColor: APP_THEME.accentGreen,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...SIZES.shadowMd,
+  },
+  nextButtonText: {
+    fontWeight: 'bold',
+    color: APP_THEME.textOnAccent,
+    fontSize: 19,
   },
   optionButton: {
     backgroundColor: APP_THEME.accentBlue,

@@ -7,6 +7,7 @@ import { useSubscriptionActive } from '../utils/subscription';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
+import DiscoBackdrop from '../components/common/DiscoBackdrop';
 import FlyingCat from '../components/mascot/FlyingCat';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -61,6 +62,16 @@ import ReAnimated, {
   withTiming,
 } from 'react-native-reanimated';
 import { PanResponder, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+
+// Праздничный «диско»-фон (2026-12-02, как в game): 5 кругов, оборот 360°
+// за 1200 мс. Цвета - токены (accentBlue/Purple/Gold/Green, 5-й повтор).
+const DISCO_COLORS = [
+  APP_THEME.accentBlue,
+  APP_THEME.accentPurple,
+  APP_THEME.accentGold,
+  APP_THEME.accentGreen,
+  APP_THEME.accentBlue,
+] as const;
 
 const COLLECTION_KEY = '@alphabet_bubbles_collection';
 /** Через сколько минут игры предлагаем отдохнуть (настройка для родителей - по желанию) */
@@ -219,6 +230,9 @@ export default function BubblesScreen() {
   const [restCycle, setRestCycle] = useState(0);
   const [collectionOpen, setCollectionOpen] = useState(false);
   const [collection, setCollection] = useState<string[]>([]);
+  // Дискотека победы (2026-12-02, как в game): вместо прежней белой вспышки
+  // экрана (victoryFlash) - 5 градиентных кругов за контентом на 1200 мс.
+  const [discoOn, setDiscoOn] = useState(false);
   /** Пауза платформы (Яндекс: game_api_pause) - отдельно от ручной паузы. */
   const [platformPaused, setPlatformPaused] = useState(false);
 
@@ -325,10 +339,6 @@ export default function BubblesScreen() {
   const counterPulseStyle = useAnimatedStyle(() => ({
     transform: [{ scale: counterPulse.value }],
   }));
-
-  /** Вспышка фона поля при победе (за шариками) */
-  const victoryFlash = useSharedValue(0);
-  const victoryFlashStyle = useAnimatedStyle(() => ({ opacity: victoryFlash.value }));
 
   // Переходы погоды - Reanimated: общие значения анимируются без JS-таймеров
   const bgFade = useSharedValue(0);
@@ -826,12 +836,10 @@ export default function BubblesScreen() {
       animateWeather(null);
       const sw = sizesRef.current.screenW;
       const fh = sizesRef.current.fieldH;
-      if (!reduceMotion) {
-        victoryFlash.value = withSequence(
-          withTiming(1, { duration: 120 }),
-          withTiming(0, { duration: 500 }),
-        );
-      }
+      // Дискотека-праздник (2026-12-02, как в game) вместо прежней белой
+      // вспышки victoryFlash: 5 градиентных кругов за контентом, 1200 мс,
+      // снимает себя по onDone. «Моргание» владелец убрал.
+      setDiscoOn(true);
       const inflating = {
         ...bubble,
         isInflating: true,
@@ -855,7 +863,7 @@ export default function BubblesScreen() {
         reduceMotion ? 100 : 400,
       );
     },
-    [schedule, showComboText, animateWeather, popAllVictory, reduceMotion, victoryFlash],
+    [schedule, showComboText, animateWeather, popAllVictory, reduceMotion],
   );
 
   /**
@@ -1219,6 +1227,8 @@ export default function BubblesScreen() {
         bubblesRef.current = [];
         transitioningRef.current = false;
         setIsTransitioning(false);
+        // Дискотека не «доигрывает» за экраном
+        setDiscoOn(false);
         persistBest(scoreRef.current);
       };
     }, [clearAll, stopWeatherLoop]),
@@ -1410,6 +1420,17 @@ export default function BubblesScreen() {
       // Погода занимает весь фон (Reanimated-слой) - декор только без неё
       decor={!weather}
     >
+      {/* Дискотека победы (2026-12-02, как в game): первым ребёнком - за
+          контентом, pointerEvents none, тапы проходят насквозь. Снимает себя
+          по onDone (1200 мс; reduceMotion - статичный слой 400 мс). */}
+      {discoOn && (
+        <DiscoBackdrop
+          colors={DISCO_COLORS}
+          bounds={{ width: r.width, height: r.height }}
+          reduceMotion={reduceMotion}
+          onDone={() => setDiscoOn(false)}
+        />
+      )}
       <FlyingCat
         source={require('../../assets/images/mascot-game/cat-peek-right-hero-s1.webp')}
         ratio={180 / 156}
@@ -1459,10 +1480,6 @@ export default function BubblesScreen() {
           onLayout={(e) => setMeasuredFieldH(Math.round(e.nativeEvent.layout.height))}
           {...panResponder.panHandlers}
         >
-          <ReAnimated.View
-            pointerEvents="none"
-            style={[styles.victoryFlash, { backgroundColor: APP_THEME.victoryFlash }, victoryFlashStyle]}
-          />
           {bubbleList.map((bubble) => (
             <BubbleView
               key={bubble.id}
@@ -1515,7 +1532,7 @@ export default function BubblesScreen() {
         {desktopRsy && (
           <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: stripH }]}>
             <View pointerEvents="none" style={[styles.decoRow, { height: stripH }]}>
-              {Array.from({ length: 9 }, (_, i) => (
+              {Array.from({ length: 16 }, (_, i) => (
                 <Text key={i} style={{ fontSize: r.s(14) }}>
                   {weather?.key === 'snow' || weather?.key === 'winter'
                     ? '❄️'
@@ -1622,7 +1639,6 @@ const styles = StyleSheet.create({
   headerCounter: { color: APP_THEME.textPrimary, fontWeight: '600' },
 
   field: { flex: 1, overflow: 'hidden' },
-  victoryFlash: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
 
   // Кнопка режима «Малыши» в шапке: тот же ряд, что целевая буква
   modeBadge: {
