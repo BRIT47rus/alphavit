@@ -8,8 +8,9 @@
  *    края окна до контента остаётся ширина баннера + зазор MIN_GAP_PX;
  *  - контент экрана при этом НЕ сдвигается (баннеры absolute поверх пустых
  *    полей окна) - раскладка всех разрешений не меняется;
- *  - не залезают на шапку: вертикальный блок центрируется по высоте и
- *    показывается только если окно выше блока + 2×MIN_EDGE_PX.
+ *  - не залезают на шапку: вертикальный блок показывается только если окно
+ *    выше блока + 2×MIN_EDGE_PX; по умолчанию центрируется по высоте,
+ *    place="bottom" прижимает его к нижнему краю (тренажёр, 2026-12-02).
  *
  * Среда: только web на собственном домене (isRsyEnabled) - в Яндекс Играх,
  * на localhost и native вместо блока серая заглушка (RsyPlaceholder) на том
@@ -33,6 +34,8 @@ type Props = {
   height?: number;
   /** Минимальный зазор между контентом и баннером, px. */
   minGap?: number;
+  /** Вертикальная посадка: 'center' - по центру высоты (раскраски), 'bottom' - у нижнего края (тренажёр). */
+  place?: 'center' | 'bottom';
 };
 
 /** Отступ баннера от шапки сверху и от нижнего края (не прижиматься к краям). */
@@ -45,6 +48,7 @@ export default function SideAdBanners({
   width = 240,
   height = 600,
   minGap = 40,
+  place = 'center',
 }: Props) {
   const subscriptionActive = useSubscriptionActive();
   const { width: winW, height: winH } = useWindowDimensions();
@@ -66,6 +70,7 @@ export default function SideAdBanners({
       pointerEvents="box-none"
       style={[
         styles.column,
+        place === 'bottom' && styles.columnBottom,
         {
           width,
           [side]: 0,
@@ -88,5 +93,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     // Баннер кликабелен, колонна за его пределами - прозрачна для касаний
     pointerEvents: 'box-none',
+  },
+  columnBottom: {
+    justifyContent: 'flex-end',
+    paddingBottom: 16,
   },
 });

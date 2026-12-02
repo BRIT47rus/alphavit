@@ -4,6 +4,7 @@ import { ActivityIndicator, SafeAreaView, ScrollView, StyleSheet, Text, Touchabl
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
+import SideAdBanners from '../components/ads/SideAdBanners';
 import { FULL_ALPHABET } from '../data/gameLetters';
 import { useTimers } from '../hooks/useTimers';
 import { showRewardedAd } from '../utils/ads';
@@ -16,6 +17,7 @@ import { useReduceMotion } from '../utils/motion';
 import { SCREEN_STYLES, SIZES } from '../utils/sharedStyles';
 import { useSubscriptionActive } from '../utils/subscription';
 import { APP_THEME } from '../utils/theme';
+import { RSY_SIDE_ID } from '../utils/rsyConfig';
 import { getStars, spendStars } from '../utils/storage';
 import { useSkiaLoaded } from '../components/vocab/skiaLoad';
 import SkiaErrorBoundary from '../components/skia/SkiaErrorBoundary';
@@ -242,6 +244,13 @@ export default function TrainerScreen() {
     wide ? Math.min(r.height * 0.62, 220) : Math.min(r.width * 0.5, r.height * 0.36, 240),
   );
   const letterFontSize = Math.round(letterCardSize * 0.62);
+  // Фактическая ширина центрального контента - от неё считаем место для
+  // боковых баннеров (SideAdBanners сам прячет их, когда места нет).
+  // В ландшафте ряд = карточка буквы + зазор + правая колонка (max 360);
+  // в портрете/узком - mainRow с maxWidth 560.
+  const trainerContentWidth = wide
+    ? Math.min(r.width - 2 * paddingH, letterCardSize + r.s(16) + 360)
+    : Math.min(560, r.width - 2 * paddingH);
 
   const letterCard = letter && (
     <View
@@ -395,6 +404,11 @@ export default function TrainerScreen() {
             </View>
           )}
         </ScrollView>
+
+        {/* Баннеры РСЯ снизу слева/справа: только когда окно шире контента
+            на ширину баннера + зазор; контент при этом не сдвигается */}
+        <SideAdBanners side="left" place="bottom" contentWidth={trainerContentWidth} blockId={RSY_SIDE_ID} />
+        <SideAdBanners side="right" place="bottom" contentWidth={trainerContentWidth} blockId={RSY_SIDE_ID} />
       </SafeAreaView>
     </ScreenBackground>
   );
