@@ -117,8 +117,9 @@ Node ≥ 18.
 ## Ссылка между витриной и игрой
 
 Витрина — **не** входит в Expo-сборку. Игра (`/` Expo) остаётся как есть.
-Плеер `/play/bukvosha/` — noindex (мета `robots: noindex, nofollow` +
-`Disallow: /play/` в robots.txt) и существует, пока `GAME_URL` пуст.
+Плеер `/play/bukvosha/` — noindex (мета `robots: noindex, nofollow`; в
+robots.txt НЕ запрещён, чтобы робот видел noindex — 2026-12-02) и существует,
+пока `GAME_URL` пуст.
 
 ## Подписка и RuStore (вариант A)
 

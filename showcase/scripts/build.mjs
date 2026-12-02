@@ -672,6 +672,12 @@ const BUILD_ID = (() => {
 const SITE_URL_TRAILING = SITE_URL.replace(/\/$/, '');
 const INDEXED = PAGES.filter((p) => !p.url.startsWith('/play/') && !CONSOLIDATED[p.url]);
 
+/* «/play/» в robots.txt НЕ запрещён: при Disallow робот не видит
+   <meta name="robots" content="noindex, nofollow"> на /play/bukvosha/ и может
+   держать URL в выдаче («Indexed, though blocked by robots.txt»). Страница
+   плеера сама noindex + мгновенный meta-refresh на игру, crawl-бюджет это не
+   экономит — запрещать нечего. */
+
 /* Честный lastmod: дата последнего коммита исходника страницы. Датa сборки у всех
    URL одинаковая и роботы перестают воспринимать поле как сигнал (2026-12-01).
    Для сгенерированных разделов берём дату коммита их data-модуля; если git не
@@ -710,7 +716,6 @@ write(
   [
     'User-agent: *',
     'Allow: /',
-    'Disallow: /play/',
     '',
     `Sitemap: ${SITE_URL_TRAILING}/sitemap.xml`,
     '',
@@ -805,7 +810,8 @@ for (const f of ['ads.txt', 'app-ads.txt']) {
   if (!fs.existsSync(path.join(DIST, f))) errors.push(`dist/${f} отсутствует`);
 }
 if (/ads\.txt/.test(sitemapOut)) errors.push('sitemap.xml: содержит ads.txt');
-if (!/Disallow: \/play\//.test(read(path.join(DIST, 'robots.txt')))) errors.push('robots.txt: нет Disallow: /play/');
+if (/Disallow: \/play\//.test(read(path.join(DIST, 'robots.txt'))))
+  errors.push('robots.txt: /play/ запрещён — робот не увидит noindex на /play/bukvosha/');
 
 // 5.4d. Горизонтальные баннеры РСЯ: токен + добавленные билдом. На статьях и в
 // «Полезном» - 2, в больших статьях - 3, на остальных страницах - 1, на плеере
@@ -865,9 +871,11 @@ for (const [dup, winner] of Object.entries(CONSOLIDATED)) {
   }
 }
 
-// 5.5. robots.txt: Disallow /play/
+// 5.5. robots.txt: Sitemap на месте, /play/ не запрещён (иначе робот не
+// увидит noindex на /play/bukvosha/ и URL может застрять в выдаче)
 const robotsOut = read(path.join(DIST, 'robots.txt'));
-if (!/Disallow: \/play\//.test(robotsOut)) errors.push('robots.txt: нет Disallow: /play/');
+if (!/Sitemap: /.test(robotsOut)) errors.push('robots.txt: нет директивы Sitemap');
+if (/Disallow: \/play\//.test(robotsOut)) errors.push('robots.txt: /play/ запрещён — нет доступа к noindex');
 
 // 5.6. Краулер внутренних ссылок: все href резолвятся в dist
 {
