@@ -144,7 +144,7 @@ export default function Root({ children }: PropsWithChildren) {
           content="азбука, алфавит, буквы, чтение, дети, обучение чтению, игры для детей, детская игра"
         />
 
-        {/* Open Graph / Twitter Card: заменить game.bukwosha.ru на реальный домен перед публикацией */}
+        {/* Open Graph / Twitter Card (домен game.bukwosha.ru реальный, GAME_URL в showcase/src/config.mjs указывает на него) */}
         <meta property="og:title" content="Буквоша - от буквы к слову, играя" />
         <meta
           property="og:description"
@@ -167,8 +167,7 @@ export default function Root({ children }: PropsWithChildren) {
         {/* Игра не для поиска: текста мало, в выдаче её должна заменять витрина bukwosha.ru */}
         <meta name="robots" content="noindex, follow" />
 
-        {/* JSON-LD: SoftwareApplication + PeopleAudience (2–7 лет).
-            Заменить game.bukwosha.ru на реальный домен перед публикацией. */}
+        {/* JSON-LD: SoftwareApplication + PeopleAudience (2–7 лет). */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
