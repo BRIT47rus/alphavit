@@ -1,5 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useLayoutEffect, useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import GradientBackground from './GradientBackground';
 import { useReduceMotion } from '../utils/motion';
 import { APP_THEME } from '../utils/theme';
@@ -12,6 +13,14 @@ import { SIZES } from '../utils/sharedStyles';
  * оверлей только перехватывает касания (`pointerEvents="auto"`) и гаснет
  * fade-out'ом по готовности.
  *
+ * • Появление - МГНОВЕННОЕ (без fade-in): гейт ставится синхронно со сменой
+ * маршрута (_layout, render-phase update), и оверлей обязан накрыть новый
+ * экран в том же кадре. Раньше был fade-in 160 мс - сквозь прозрачный
+ * оверлей мигал кадр игры («показывается мельком экран игры, а потом бац
+ * и загрузка», 2026-12-02). Уходит оверлей плавно (fade-out).
+ * • Логотип (проп logo) - логотип той игры, чей пакет грузится; файл уже
+ * в кэше (карточку с ним ребёнок только что тапнул в меню). Нет логотипа -
+ * просто точки и полоса.
  * • Текст «Загружаем игру…» - для родителя; ребёнку 2–7 лет он не озвучивается
  * (TTS нет осознанно: загрузка - не задание). Ребёнку - точки и полоса.
  * • Прогресс реальный (файлы пакета), пока пакет не доложил первый файл -
@@ -26,6 +35,8 @@ export type GameLoadingProgress = { done: number; total: number } | null;
 type Props = {
   visible: boolean;
   progress: GameLoadingProgress;
+  /** Логотип грузимой игры (require-модуль из data/mediaWarm.ts ROUTE_LOGOS). */
+  logo?: number;
 };
 
 /** Три пружинящие точки - как на статичном boot-splash, но на RN Animated. */
@@ -92,7 +103,7 @@ function PulsingDots({ reduceMotion }: { reduceMotion: boolean }) {
   );
 }
 
-export default function GameLoadingOverlay({ visible, progress }: Props) {
+export default function GameLoadingOverlay({ visible, progress, logo }: Props) {
   const reduceMotion = useReduceMotion();
   const opacity = useRef(new Animated.Value(0)).current;
   // «Когда-нибудь показывался»: до первого гейта слой вообще не рендерится.
@@ -100,16 +111,25 @@ export default function GameLoadingOverlay({ visible, progress }: Props) {
   const everShown = useRef(false);
   everShown.current = everShown.current || visible;
 
-  useEffect(() => {
+  // useLayoutEffect - до пейнта: накрытие нового экрана обязано случиться
+  // в том же кадре, иначе кадр игры «мелькает» под прозрачным оверлеем.
+  useLayoutEffect(() => {
     if (reduceMotion) {
       opacity.setValue(visible ? 1 : 0);
       return;
     }
-    Animated.timing(opacity, {
-      toValue: visible ? 1 : 0,
-      duration: visible ? 160 : 220,
+    if (visible) {
+      // Показ мгновенный, fade только на уход.
+      opacity.setValue(1);
+      return;
+    }
+    const anim = Animated.timing(opacity, {
+      toValue: 0,
+      duration: 220,
       useNativeDriver: true,
-    }).start();
+    });
+    anim.start();
+    return () => anim.stop();
   }, [visible, reduceMotion, opacity]);
 
   if (!everShown.current) return null;
@@ -126,6 +146,15 @@ export default function GameLoadingOverlay({ visible, progress }: Props) {
     >
       <GradientBackground animated={!reduceMotion}>
         <View style={styles.center}>
+          {logo != null && (
+            <Image
+              source={logo}
+              style={styles.logo}
+              contentFit="contain"
+              accessible={false}
+              transition={0}
+            />
+          )}
           <PulsingDots reduceMotion={reduceMotion} />
           {pct !== null && (
             <View
@@ -154,6 +183,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 18,
+  },
+  logo: {
+    width: 112,
+    height: 112,
   },
   dots: {
     flexDirection: 'row',

@@ -30,6 +30,7 @@ import {
   preloadTier1Background,
   scheduleIdlePreload,
 } from '../utils/mediaPreloader';
+import { ROUTE_LOGOS } from '../data/mediaWarm';
 import { trackClientError } from '../utils/analytics';
 import { setMetrikaRoute, ymGameStart } from '../utils/metrikaGame';
 import { setGameSeo } from '../utils/gameSeo';
@@ -106,12 +107,29 @@ void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   const pathname = usePathname();
+  const activeRoute = pathname.split('/')[1] ?? '';
   const [booted, setBooted] = useState(false);
   const [storageFailed, setStorageFailed] = useState(false);
   const [bootAttempt, setBootAttempt] = useState(0);
   // Гейт игрового маршрута: какой экран грузится (null - оверлей скрыт).
-  const [gateRoute, setGateRoute] = useState<string | null>(null);
+  // Решение принимается СИНХРОННО со сменой маршрута: render-phase update
+  // (setState во время рендера - React доуточняет его до коммита), поэтому
+  // оверлей загрузки накрывает новый экран в том же кадре. Раньше гейт
+  // ставился в useEffect - после пейнта, и экран игры успевал мигнуть
+  // кадром до появления загрузки («нажал на игру - мелькнул экран - бац
+  // и загрузка», 2026-12-02).
+  const [gateRoute, setGateRoute] = useState<string | null>(() =>
+    hasRouteWarmSet(activeRoute) && !isRoutePreloaded(activeRoute) ? activeRoute : null,
+  );
   const [gateProgress, setGateProgress] = useState<GameLoadingProgress>(null);
+  // Маршрут, для которого гейт уже рассчитан (начальное значение - тот же
+  // путь, чтобы на монтировании render-phase update не срабатывал).
+  const [gatedForPath, setGatedForPath] = useState(pathname);
+  if (pathname !== gatedForPath) {
+    setGatedForPath(pathname);
+    setGateRoute(hasRouteWarmSet(activeRoute) && !isRoutePreloaded(activeRoute) ? activeRoute : null);
+    setGateProgress(null);
+  }
 
   // Управляет ориентацией: на телефонах - только landscape, на планшетах - обе
   useOrientationLock();
@@ -252,11 +270,12 @@ export default function RootLayout() {
     if (GAMEPLAY_ROUTES.has(route)) ymGameStart();
   }, [pathname]);
 
-  // Гейт маршрута (блокирующая загрузка игры, 2026-11-09): вошли в игру -
-  // оверлей над Stack'ом, пока пакет медиа этой игры не готов (mp3 слов/слогов).
-  // Экран под оверлеем монтируется и греет свои анимации; касания перехватывает
-  // оверлей. У маршрута без пакета (меню/трофеи/родзоны) и уже прогретого
-  // оверлея нет вовсе; потолок 6 с снимает его принудительно.
+  // Прогрев пакета маршрута (блокирующая загрузка игры, 2026-11-09): экран
+  // монтируется ПОД оверлеем и греет свои анимации; касания перехватывает
+  // оверлей. Решение «гейтить/не гейтить» принято синхронно в рендере
+  // (выше) - здесь только запуск preloadRouteCapped и снятие по готовности.
+  // У маршрута без пакета (меню/трофеи/родзоны) и уже прогретого оверлея
+  // нет вовсе; потолок 6 с снимает его принудительно.
   useEffect(() => {
     const route = pathname.split('/')[1] ?? '';
     if (!hasRouteWarmSet(route) || isRoutePreloaded(route)) {
@@ -339,9 +358,15 @@ export default function RootLayout() {
           )
         ) : null}
         {/* Блокирующая загрузка игры: поверх Stack'а, пока пакет медиа
-            маршрута не готов (гейт - эффект [pathname] выше). После
+            маршрута не готов (решение о показе - синхронно в рендере, запуск
+            прогрева - эффект [pathname] выше). Логотип - грузимой игры
+            (ROUTE_LOGOS: файл уже в кэше с карточки меню). После
             KidAlertHost нет - детские диалоги важнее загрузки. */}
-        <GameLoadingOverlay visible={gateRoute !== null} progress={gateProgress} />
+        <GameLoadingOverlay
+          visible={gateRoute !== null}
+          progress={gateProgress}
+          logo={gateRoute ? ROUTE_LOGOS[gateRoute] : undefined}
+        />
         {/* Рекомендация «Лучше горизонтально» (soft): мобильный телефон в портрете,
             «Продолжить» - один раз (AsyncStorage). Поверх GameLoadingOverlay. */}
         <OrientationHint />

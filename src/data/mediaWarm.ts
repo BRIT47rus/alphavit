@@ -211,3 +211,26 @@ export const ROUTE_VIDEO_WARM: Record<string, WarmAssetSource[]> = {
 export function letterSources(): WarmAssetSource[] {
   return Object.values(LETTER_AUDIO);
 }
+
+// ─── Логотип игры для экрана загрузки (GameLoadingOverlay) ──────────
+// Пока пакет медиа маршрута грузится, оверлей показывает логотип ИМЕННО
+// этой игры - файл маленький (17-80 КБ webp) и уже в кэше: карточку с ним
+// ребёнок только что тапнул в меню. Копия require'ов из data/menuGames.ts:
+// по конвенции проекта списки меню не импортируются (как imagePrefetch.ts
+// и premium.ts держат свои копии).
+export const ROUTE_LOGOS: Record<string, number> = {
+  study: require('../../assets/images/logos/study.webp'),
+  bubbles: require('../../assets/images/logos/bubbles-logo.webp'),
+  game: require('../../assets/images/logos/game.webp'),
+  match3: require('../../assets/images/logos/match3-logo.webp'),
+  snake: require('../../assets/images/logos/snake.webp'),
+  mosaic: require('../../assets/images/logos/mosaic.webp'),
+  'missing-letter': require('../../assets/images/logos/missing-letter-logo.webp'),
+  memory: require('../../assets/images/logos/memory-logo.webp'),
+  'trace-letter': require('../../assets/images/logos/trace-letter.webp'),
+  'build-word': require('../../assets/images/logos/build-word.webp'),
+  'build-sentence': require('../../assets/images/logos/build-sentence.webp'),
+  'zaitsev-cubes': require('../../assets/images/logos/zaitsev.webp'),
+  'spot-it': require('../../assets/images/logos/spot.webp'),
+  'letter-piano': require('../../assets/images/logos/piano.webp'),
+};
