@@ -13,7 +13,7 @@ import { loadMusicSettings, startMusic, stopMusic } from '../utils/musicPlayer';
 import { MusicProvider } from '../contexts/MusicContext';
 import { initYandexSDK, markGameReady, setGameplayScreen } from '../utils/yandex';
 import { hideVkBanner, initVkBridge, showVkBanner } from '../utils/vk';
-import { IS_VK_BUILD } from '../config/platform';
+import { IS_VK_BUILD, VK_BANNER_RESERVE_PX } from '../config/platform';
 import { loadLang } from '../i18n/language';
 import { preloadSkia, waitSkiaBoot } from '../components/vocab/skiaLoad';
 import { bootstrapCloudProgress } from '../utils/cloudSave';
@@ -110,6 +110,8 @@ void SplashScreen.preventAutoHideAsync().catch(() => {});
 export default function RootLayout() {
   const pathname = usePathname();
   const activeRoute = pathname.split('/')[1] ?? '';
+  // В VK-сборке баннер ВК показывается вне игр (см. эффект по pathname): под него резервируем место
+  const vkBannerReserve = IS_VK_BUILD && !GAMEPLAY_ROUTES.has(activeRoute) ? VK_BANNER_RESERVE_PX : 0;
   const [booted, setBooted] = useState(false);
   const [storageFailed, setStorageFailed] = useState(false);
   const [bootAttempt, setBootAttempt] = useState(0);
@@ -337,7 +339,8 @@ export default function RootLayout() {
               </Pressable>
             </View>
           ) : (
-            <Stack screenOptions={{ headerShown: false }}>
+            <View style={{ flex: 1, paddingBottom: vkBannerReserve }}>
+            <Stack screenOptions={{ headerShown: false, freezeOnBlur: true }}>
               <Stack.Screen name="index" />
               <Stack.Screen name="study" />
               <Stack.Screen name="bubbles" />
@@ -363,6 +366,7 @@ export default function RootLayout() {
               {/* Бета: скрытая игра, вход по прямой ссылке с паролем */}
               <Stack.Screen name="slovarnye-slova-beta" />
             </Stack>
+            </View>
           )
         ) : null}
         {/* Блокирующая загрузка игры: поверх Stack'а, пока пакет медиа

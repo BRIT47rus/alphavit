@@ -4,7 +4,6 @@ import { Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import Head from 'expo-router/head';
 import KidAlertHost from '../components/KidAlertHost';
-import OrientationHint from '../components/orientation/OrientationHint';
 import { useOrientationLock } from '../utils/orientation';
 import { initAudio, stopAllSounds } from '../utils/audioEngine';
 import { initSpeechLifecycle } from '../utils/speech';
@@ -306,7 +305,7 @@ export default function RootLayout() {
               </Pressable>
             </View>
           ) : (
-            <Stack screenOptions={{ headerShown: false }}>
+            <Stack screenOptions={{ headerShown: false, freezeOnBlur: true }}>
               <Stack.Screen name="index" />
               <Stack.Screen name="study" />
               <Stack.Screen name="bubbles" />
@@ -334,9 +333,6 @@ export default function RootLayout() {
           progress={gateProgress}
           logo={gateRoute ? ROUTE_LOGOS[gateRoute] : undefined}
         />
-        {/* Рекомендация «Лучше горизонтально» (soft): мобильный телефон в портрете,
-            «Продолжить» - один раз (AsyncStorage). Поверх GameLoadingOverlay. */}
-        <OrientationHint />
         {/* Детские диалоги вместо системного Alert: крупный текст + озвучка */}
         <KidAlertHost />
       </MusicProvider>
