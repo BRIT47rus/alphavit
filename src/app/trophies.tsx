@@ -5,7 +5,8 @@ import React, { useCallback, useRef, useState } from 'react';
 import { Speech } from '../utils/speech';
 import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { wordsForCategory } from '../data/snakeCategories';
+import { wordsForCategoryFor } from '../data/snakeCategories';
+import { useLang } from '../i18n/language';
 import { showRewardedAd } from '../utils/ads';
 import { useSubscriptionActive } from '../utils/subscription';
 import { showKidAlert } from '../utils/kidAlert';
@@ -45,7 +46,6 @@ import { getCollectedWords } from '../utils/snakeStorage';
 import { playActionSound, stopActionSound, playSfx } from '../utils/sounds';
 
 /** Слов в альбоме «Змейки» - весь пул (для подзаголовка блока альбома) */
-const TOTAL_ALBUM_WORDS = wordsForCategory('all').length;
 
 // ─── Карточки рекордов ─────────────────────────────────
 // Аудит 2026-11-05: раньше «Личные рекорды» показывали только 8 полей
@@ -91,6 +91,8 @@ export default function TrophiesScreen({
   const r = useResponsive();
   const router = useRouter();
   const reduceMotion = useReduceMotion();
+  const lang = useLang();
+  const TOTAL_ALBUM_WORDS = wordsForCategoryFor(lang, 'all').length;
 
   // Пустой стейт рекордов: вариант картинки фиксируется при монтировании
   // и не пересчитывается на рендерах (правило F1).

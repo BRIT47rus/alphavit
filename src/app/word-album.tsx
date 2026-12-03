@@ -40,9 +40,10 @@ import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { playSfx, playWordSound, stopLetterSound, stopWordSound, playActionSound, stopActionSound } from '../utils/sounds';
 import {
   SNAKE_CATEGORIES,
-  wordsForCategory,
+  wordsForCategoryFor,
   type SnakeCategory,
 } from '../data/snakeCategories';
+import { useLang } from '../i18n/language';
 import {
   getCollectedWords,
   loadSnakeCategory,
@@ -109,7 +110,8 @@ export default function WordAlbumScreen() {
     });
   };
 
-  const words = wordsForCategory(category);
+  const lang = useLang();
+  const words = wordsForCategoryFor(lang, category);
   const collectedSet = new Set(collected);
   const collectedInCategory = words.filter((w) => collectedSet.has(w.word)).length;
 

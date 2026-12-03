@@ -100,6 +100,7 @@ import SnakeWeatherLayer from '../components/snake/WeatherLayer';
 // родительской зоны живут в отдельных модулях
 import type { GameWord } from '../data/snakeWords';
 import type { SnakeCategory } from '../data/snakeCategories';
+import { useLang } from '../i18n/language';
 import {
   SNAKE_LEVEL_KEY as LEVEL_KEY,
   SNAKE_SKIN_KEY as SKIN_KEY,
@@ -359,6 +360,7 @@ export default function SnakeScreen() {
   // ─── Размеры сетки и холста ────────────────────────────
   const GRID = r.isSmall ? 10 : r.isTablet ? 14 : 12; // клеток
   // 4.2/4.3: категория слов и настройки родительской зоны (читаются на фокусе)
+  const lang = useLang();
   const [category, setCategory] = useState<SnakeCategory>('all');
   const categoryRef = useRef<SnakeCategory>('all');
   const [parentCfg, setParentCfg] = useState<SnakeParentSettings>(DEFAULT_SNAKE_PARENT);
@@ -409,7 +411,7 @@ export default function SnakeScreen() {
     createInitialSnake({ w: boardW, h: boardH }, cellSize),
   );
   const [targetWord, setTargetWord] = useState<GameWord>(() =>
-    pickRandomWord(undefined, 99, 'all'),
+    pickRandomWord(undefined, 99, 'all', lang),
   );
   const [collectedCount, setCollectedCount] = useState(1); // первая буква уже в животе
   const [letterPos, setLetterPos] = useState<Point | null>(null);
@@ -1590,6 +1592,7 @@ export default function SnakeScreen() {
           wordRef.current,
           LEVEL_MAX_LEN[wordLevelRef.current],
           categoryRef.current,
+          lang,
         ); // 3.1 + 4.2
       roundTokenRef.current += 1; // отменяем отложенные действия прошлого раунда
       const token = roundTokenRef.current;

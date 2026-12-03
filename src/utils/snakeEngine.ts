@@ -1,4 +1,5 @@
-import { wordsForCategory, type SnakeCategory } from '../data/snakeCategories';
+import { wordsForCategoryFor, type SnakeCategory } from '../data/snakeCategories';
+import type { Lang } from '../i18n/language';
 import type { GameWord } from '../data/snakeWords';
 
 /**
@@ -129,8 +130,9 @@ export function pickRandomWord(
   exclude: GameWord | undefined,
   maxLen: number,
   category: SnakeCategory,
+  lang: Lang = 'ru',
 ): GameWord {
-  const base = wordsForCategory(category);
+  const base = wordsForCategoryFor(lang, category);
   const byLen = base.filter((w) => w.word.length <= maxLen);
   // В узкой категории слов нужной длины может не быть (еда - 4+ букв):
   // тогда уровень уступает категории, иначе ребёнок не увидит «свои» слова.
