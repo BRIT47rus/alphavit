@@ -297,6 +297,22 @@ export default function HomeScreen() {
   /** Размер руки - зеркалим через ref: showMenuHint не зависит от r/webScale. */
   const handSizeRef = useRef(0);
 
+  // Смена версии алфавита (владелец, 2026-12-05): меню возвращается на
+  // стартовый экран категорий. Открытая категория/шестерёнка/подсказка
+  // остаются от прежнего языка; дальше все игры открываются уже с новым
+  // алфавитом (тренажёр - со своим прогрессом на этом языке).
+  const prevLangRef = useRef(lang);
+  useEffect(() => {
+    if (prevLangRef.current === lang) return;
+    prevLangRef.current = lang;
+    setView('categories');
+    setActiveCategory('');
+    setGearMenu(null);
+    setMenuHint(null);
+    transition.value = 0;
+    gameExit.value = 0;
+  }, [lang]);
+
   /** Responder-обёртка: capture-фаза обязана вернуть boolean (false - не захватываем). */
   const handleInteractionCapture = useCallback(() => {
     markInteraction();

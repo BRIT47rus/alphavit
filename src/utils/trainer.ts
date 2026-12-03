@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { FULL_ALPHABET } from '../data/gameLetters';
+import { fullAlphabetFor } from '../data/gameLetters';
+import { getLang } from '../i18n/language';
 import { DRAW_LETTERS } from '../data/drawLetterData';
 import { shuffle } from './randomize';
 
@@ -9,6 +10,10 @@ import { shuffle } from './randomize';
 // запускается сама, когда предыдущая засчитана. Раунд пройден, если ошибок не
 // больше TRAINER_MAX_ERRORS (ошибки «Нарисуй букву» не считаются).
 // Пройденная буква выучена и больше не выпадает; непройденная остаётся в пуле.
+// Алфавит - по выбранной версии (RU 33 / EN 26), прогресс каждого языка
+// ведётся отдельно (2026-12-05). Раньше буквы были прибиты к русскому набору:
+// после перехода РУ→EN тренажёр передавал английским «Найди букву»/«Шарикам»/
+// «Нарисуй букву» русскую букву - и в раунде оставалась она одна.
 // Следующая буква хранится в прогрессе (currentLetter) - выход и перезапуск
 // её не меняют. Кнопка «Далее» после раунда закрыта (gateOpen = false) до
 // видео или оплаты звёздами; подписка открывает её всегда (решает экран).
@@ -33,6 +38,11 @@ export const TRAINER_STEP_ROUTE: Record<TrainerStep, string> = {
 };
 
 const TRAINER_KEY = '@alphabet_trainer';
+
+/** Алфавит текущей версии (RU 33 / EN 26) - вся логика ниже язык-осознана. */
+function activeAlphabet(): string[] {
+  return fullAlphabetFor(getLang());
+}
 
 export type TrainerRoundResult = {
   letter: string;
@@ -65,10 +75,14 @@ export type TrainerSession = {
 let session: TrainerSession | null = null;
 
 export function getTrainerSession(): TrainerSession | null {
+  // Сменили версию алфавита - цепочка чужой буквы не продолжается (2026-12-05):
+  // сессия живёт в памяти, и без проверки пережила бы переключение языка.
+  if (session && !activeAlphabet().includes(session.letter)) session = null;
   return session;
 }
 
-/** Букву «Нарисуй букву» знает только часть алфавита: для остальных шаг заменяем. */
+/** Букву «Нарисуй букву» знает только часть русского набора: для остальных
+ *  букв (и для всех EN-букв) шаг заменяем на «Найди букву». */
 export function hasDrawStep(letter: string): boolean {
   return DRAW_LETTERS.some((d) => d.letter === letter);
 }
@@ -94,7 +108,9 @@ export function setSessionRunning(running: boolean): void {
 export function trainerLetterFromRoute(params: { trainer?: string; letter?: string }): string | null {
   if (params.trainer !== '1') return null;
   const letter = params.letter ?? session?.letter ?? null;
-  return letter && FULL_ALPHABET.includes(letter) ? letter : null;
+  // Буква чужой версии (ссылка/сессия тренажёра до смены языка) не проходит:
+  // игра остаётся в обычном режиме со своим алфавитом (регресс 2026-12-05).
+  return letter && activeAlphabet().includes(letter) ? letter : null;
 }
 
 /** Ошибка мини-игры в раунде тренажёра (вызывает только игра в режиме тренажёра). */
@@ -124,29 +140,52 @@ function defaultProgress(): TrainerProgress {
   return { mastered: [], currentLetter: null, gateOpen: true };
 }
 
-async function readProgress(): Promise<TrainerProgress> {
+/** Хранилище: прогресс каждого языка - своя запись (2026-12-05). */
+type TrainerStore = { ru: TrainerProgress; en: TrainerProgress };
+
+function normalizeProgress(data: unknown): TrainerProgress {
+  if (!data || typeof data !== 'object') return defaultProgress();
+  const d = data as Partial<TrainerProgress>;
+  return {
+    mastered: Array.isArray(d.mastered) ? d.mastered : [],
+    currentLetter: typeof d.currentLetter === 'string' ? d.currentLetter : null,
+    gateOpen: d.gateOpen !== false,
+  };
+}
+
+async function readStore(): Promise<TrainerStore> {
   try {
     const raw = await AsyncStorage.getItem(TRAINER_KEY);
-    if (!raw) return defaultProgress();
-    const data = JSON.parse(raw) as Partial<TrainerProgress>;
-    return {
-      mastered: Array.isArray(data.mastered) ? data.mastered : [],
-      currentLetter: typeof data.currentLetter === 'string' ? data.currentLetter : null,
-      gateOpen: data.gateOpen !== false,
-    };
+    if (!raw) return { ru: defaultProgress(), en: defaultProgress() };
+    const data: unknown = JSON.parse(raw);
+    // Формат до 2026-12-05 - плоская запись: тренажёр был только русским,
+    // считаем её прогрессом русского языка.
+    const flat = data as Partial<TrainerProgress>;
+    if (Array.isArray(flat.mastered) || typeof flat.currentLetter === 'string') {
+      return { ru: normalizeProgress(data), en: defaultProgress() };
+    }
+    const store = data as Partial<TrainerStore>;
+    return { ru: normalizeProgress(store.ru), en: normalizeProgress(store.en) };
   } catch {
-    return defaultProgress();
+    return { ru: defaultProgress(), en: defaultProgress() };
   }
 }
 
+async function readProgress(): Promise<TrainerProgress> {
+  return (await readStore())[getLang()];
+}
+
 async function writeProgress(progress: TrainerProgress): Promise<void> {
-  await AsyncStorage.setItem(TRAINER_KEY, JSON.stringify(progress));
+  // Пишем только запись текущего языка - чужая не затирается.
+  const store = await readStore();
+  store[getLang()] = progress;
+  await AsyncStorage.setItem(TRAINER_KEY, JSON.stringify(store));
 }
 
 /** Прогресс; если следующая буква ещё не выбрана - выбирает и сохраняет. */
 export async function loadTrainerProgress(): Promise<TrainerProgress> {
   const progress = await readProgress();
-  if (progress.currentLetter === null && progress.mastered.length < FULL_ALPHABET.length) {
+  if (progress.currentLetter === null && progress.mastered.length < activeAlphabet().length) {
     const next = { ...progress, currentLetter: pickTrainerLetter(progress.mastered) };
     await writeProgress(next);
     return next;
@@ -192,7 +231,7 @@ export async function openTrainerGate(): Promise<void> {
  * если есть из чего выбрать. null - весь алфавит выучен.
  */
 export function pickTrainerLetter(mastered: string[], previous?: string): string | null {
-  const pool = FULL_ALPHABET.filter((l) => !mastered.includes(l));
+  const pool = activeAlphabet().filter((l) => !mastered.includes(l));
   if (pool.length === 0) return null;
   const candidates = pool.length > 1 && previous ? pool.filter((l) => l !== previous) : pool;
   return candidates[Math.floor(Math.random() * candidates.length)];

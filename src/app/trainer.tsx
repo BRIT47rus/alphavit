@@ -7,7 +7,8 @@ import ScreenBackground from '../components/ScreenBackground';
 import SideAdBanners from '../components/ads/SideAdBanners';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { bottomRsyLayout, BANNER_SAFE_GAP } from '../utils/rsyLayout';
-import { FULL_ALPHABET } from '../data/gameLetters';
+import { fullAlphabetFor } from '../data/gameLetters';
+import { useLang } from '../i18n/language';
 import { useTimers } from '../hooks/useTimers';
 import { showRewardedAd } from '../utils/ads';
 import { showKidAlert } from '../utils/kidAlert';
@@ -47,6 +48,9 @@ const NEXT_GAME_DELAY_MS = 450;
 export default function TrainerScreen() {
   const r = useResponsive();
   const router = useRouter();
+  // Версия алфавита (2026-12-05): тренажёр водит буквы текущего языка -
+  // «N из 33» / «N из 26» и подписи следуют за переключателем меню.
+  const lang = useLang();
   const { schedule } = useTimers();
   const subscriptionActive = useSubscriptionActive();
   const reduceMotion = useReduceMotion();
@@ -237,7 +241,7 @@ export default function TrainerScreen() {
   const topBarBtnH = r.s(r.isSmall ? 44 : 52);
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
   const wide = r.width > r.height;
-  const total = FULL_ALPHABET.length;
+  const total = fullAlphabetFor(lang).length;
 
   const canNext = round !== null || gateOpen || subscriptionActive;
   const doneSteps = round ? round.index : 0;
