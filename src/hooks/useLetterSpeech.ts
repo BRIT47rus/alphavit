@@ -2,7 +2,9 @@ import { useCallback, useRef, useState } from 'react';
 import { Speech } from '../utils/speech';
 import { playLetterSound, stopWordSound, playWordSound } from '../utils/sounds';
 import { hasLetterAudio, LETTER_DURATIONS_MS } from '../utils/letterAudio';
-import { LETTER_VARIANTS, type LetterVariant } from '../data/alphabet';
+import { type LetterVariant } from '../data/alphabet';
+import { alphabetFor } from '../data/alphabetByLang';
+import { useLang } from '../i18n/language';
 import { reportMissingVoice, type Schedule } from '../utils/studyHelpers';
 
 // Задержка TTS-слова после аудио буквы: записи в bukvi/ - 0.40–1.28 с
@@ -20,6 +22,7 @@ const WORD_AFTER_LETTER_GAP_MS = 200; // пауза между концом за
  * последняя; паттерн dropTokenRef из mosaic). Всю цепочку рвёт cancelPending.
  */
 export function useLetterSpeech(schedule: Schedule) {
+  const lang = useLang();
   const [wordText, setWordText] = useState('');
   const [wordKey, setWordKey] = useState(0);
 
@@ -45,7 +48,7 @@ export function useLetterSpeech(schedule: Schedule) {
 
   const speakWord = useCallback(
     (letter: string, variantIdx: number): string => {
-      const variants = LETTER_VARIANTS[letter] ?? [];
+      const variants = alphabetFor(lang).LETTER_VARIANTS[letter] ?? [];
       const data: LetterVariant = variants[variantIdx] ?? {
         sound: letter,
         word: letter,
@@ -102,7 +105,7 @@ export function useLetterSpeech(schedule: Schedule) {
    */
   const speakVariantWord = useCallback(
     (letter: string, variantIdx: number): string => {
-      const data = (LETTER_VARIANTS[letter] ?? [])[variantIdx];
+      const data = (alphabetFor(lang).LETTER_VARIANTS[letter] ?? [])[variantIdx];
       if (!data) return `${letter} - `;
 
       cancelPending();

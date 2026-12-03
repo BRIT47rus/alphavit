@@ -3,11 +3,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { addStars } from '../utils/storage';
 import { reportError } from '../utils/errors';
 import { saveJson } from '../utils/studyHelpers';
-import { ALPHABET } from '../data/alphabet';
+import { alphabetFor } from '../data/alphabetByLang';
+import { useLang } from '../i18n/language';
 
 const STUDIED_KEY = '@alphabet_studied_letters';
 
 export function useStudyProgress() {
+  const lang = useLang();
   const [studied, setStudied] = useState<Set<string>>(new Set());
   const studiedRef = useRef<Set<string>>(studied);
 
@@ -36,7 +38,7 @@ export function useStudyProgress() {
     // 5 новых букв и +1 ⭐ за весь алфавит (33). Начисляется только в ветке
     // «буква новая» (guard выше). Не await: UI уже обновлён, сбой хранилища
     // уходит в reportError, экран продолжается без звезды.
-    const reward = (next.size % 5 === 0 ? 1 : 0) + (next.size === ALPHABET.length ? 1 : 0);
+    const reward = (next.size % 5 === 0 ? 1 : 0) + (next.size === alphabetFor(lang).ALPHABET.length ? 1 : 0);
     if (reward === 0) return next;
     addStars(reward).catch((e: unknown) => {
       reportError({

@@ -47,7 +47,7 @@ describe('bubbles: режимы и фильтры удалены (страж A +
   });
 
   it('набор букв - полный алфавит (33 буквы) для задания и обманщиков', () => {
-    expect(physics).toMatch(/import \{ ALPHABET \} from '\.\.\/data\/alphabet'/);
+    expect(physics).toMatch(/import \{ alphabetFor \} from '\.\.\/data\/alphabetByLang'/);
     expect(physics).not.toMatch(/mode === 'vowels'/);
   });
 

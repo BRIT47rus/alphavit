@@ -220,7 +220,8 @@ export default function BubblesScreen() {
 
   // ─── СОСТОЯНИЕ ────────────────────────────────────────
   const [toddler, setToddler] = useState(false);
-  const [target, setTarget] = useState<string>(() => trainerLetter ?? randomTargetLetter());
+  const lang = useLang();
+  const [target, setTarget] = useState<string>(() => trainerLetter ?? randomTargetLetter(lang));
   const [score, setScore] = useState(0);
   const [level, setLevel] = useState(1);
   const [combo, setCombo] = useState(0);
@@ -409,7 +410,7 @@ export default function BubblesScreen() {
 
   const pickNewTarget = useCallback(
     (speechDelay = 700) => {
-      const newTarget = randomTargetLetter();
+      const newTarget = randomTargetLetter(lang);
       setTarget(newTarget);
       speakTask(newTarget, speechDelay);
       return newTarget;
@@ -428,6 +429,7 @@ export default function BubblesScreen() {
       for (let i = 0; i < count; i++) {
         // Минимум 3 шарика с нужной буквой (и хотя бы один «обманщик»)
         const b = createBubble({
+          lang,
           target: t,
           forceTarget: i < 3 && i < count - 1,
           excluded: positions,
@@ -555,7 +557,6 @@ export default function BubblesScreen() {
    * Случайное слово с эмодзи для буквы.
    * В рамках раунда не повторяет уже использованные пары (используется usedWordsRef).
    */
-  const lang = useLang();
   const pickWord = useCallback((letter: string): WordEntry => {
     const list = letterWordsFor(lang)[letter];
     if (!list || list.length === 0) return { word: letter, emoji: '🌟' };
@@ -1162,7 +1163,7 @@ export default function BubblesScreen() {
       resetWeather();
       // Новый раунд - новые шарики полного размера: осеннее сжатие придёт заново
       autumnAppliedRef.current = false;
-      const t = trainerLetter ?? randomTargetLetter();
+      const t = trainerLetter ?? randomTargetLetter(lang);
       targetRef.current = t;
       setTarget(t);
       readyVoiceCancelRef.current();

@@ -1,6 +1,7 @@
 import { Animated } from 'react-native';
 import { APP_THEME } from './theme';
-import { ALPHABET } from '../data/alphabet';
+import { alphabetFor } from '../data/alphabetByLang';
+import type { Lang } from '../i18n/language';
 import { BUBBLE_COLORS, type Weather } from '../data/bubbles';
 
 export type BubbleType = 'normal' | 'bonus' | 'enemy' | 'magic' | 'lightning' | 'magnet';
@@ -52,23 +53,26 @@ export function nextBubbleId(): number {
   return nextId++;
 }
 
-function randomLetter(target: string, forceTarget: boolean): string {
+function randomLetter(target: string, forceTarget: boolean, lang: Lang): string {
   if (forceTarget) return target;
+  const alphabet = alphabetFor(lang).ALPHABET;
   let l = target;
   while (l === target) {
-    l = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+    l = alphabet[Math.floor(Math.random() * alphabet.length)];
   }
   return l;
 }
 
 /** Случайная буква задания - из полного набора «Малыши» (все 33 буквы) */
-export function randomTargetLetter(): string {
-  return ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+export function randomTargetLetter(lang: Lang = 'ru'): string {
+  const alphabet = alphabetFor(lang).ALPHABET;
+  return alphabet[Math.floor(Math.random() * alphabet.length)];
 }
 
 export type SpawnOptions = {
   target: string;
   forceTarget: boolean;
+  lang?: Lang;
   excluded: { x: number; y: number }[];
   screenW: number;
   fieldH: number;
@@ -79,7 +83,7 @@ export type SpawnOptions = {
 };
 
 export function createBubble(o: SpawnOptions): Bubble {
-  const letter = randomLetter(o.target, o.forceTarget);
+  const letter = randomLetter(o.target, o.forceTarget, o.lang ?? 'ru');
   const maxX = Math.max(1, o.screenW - o.bubbleSize);
   const maxY = Math.max(1, o.fieldH - o.bubbleSize);
 
