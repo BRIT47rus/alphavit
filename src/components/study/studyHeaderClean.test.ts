@@ -25,10 +25,13 @@ describe('study: шапка портрета (3B.1)', () => {
     expect(study).toMatch(/<MusicButton size=\{44\} \/>/);
   });
 
-  it('«Стих» и «Повторить» на портрете - icon-only (iconOnly, a11y-подписи сохранены)', () => {
+  it('«Стих» и «Повторить» на портрете - icon-only (iconOnly, a11y-подписи сохранены); EN: «Poem» скрыт', () => {
     const block = study.slice(study.indexOf('portraitPhone ? ('), study.indexOf(') : ('));
     expect((block.match(/iconOnly/g) || []).length).toBeGreaterThanOrEqual(2);
-    expect(block).toMatch(/accessibilityLabel=\{lang === 'en' \? 'Poem' : 'Стих'\}/);
+    // EN: стихов нет (RHYMES - только RU-буквы, как в en-game): кнопка
+    // «Poem» не выводится - иначе тап молчит.
+    expect(block).toMatch(/\{lang === 'ru' && \(/);
+    expect(block).toMatch(/accessibilityLabel="Стих"/);
     expect(block).toMatch(/accessibilityLabel=\{lang === 'en' \? 'Repeat word' : 'Повторить слово'\}/);
   });
 

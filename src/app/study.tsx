@@ -459,15 +459,19 @@ export default function StudyScreen() {
               <View style={styles.portraitRow}>
                 <BackButton onPress={hideWelcome} />
                 <View style={styles.portraitActions}>
-                  <ControlButton
-                    emoji="🎵"
-                    iconOnly
-                    accent="rhyme"
-                    disabled={!activeLetter || isRhymePlaying}
-                    onPress={handleRhymePress}
-                    accessibilityLabel={lang === 'en' ? 'Poem' : 'Стих'}
-                    accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
-                  />
+                  {/* EN: стихов нет (RHYMES - только RU-буквы, как в en-game):
+                      кнопка «Poem» не показывается - иначе тап молчит. */}
+                  {lang === 'ru' && (
+                    <ControlButton
+                      emoji="🎵"
+                      iconOnly
+                      accent="rhyme"
+                      disabled={!activeLetter || isRhymePlaying}
+                      onPress={handleRhymePress}
+                      accessibilityLabel="Стих"
+                      accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
+                    />
+                  )}
                   <ControlButton
                     emoji="🔄"
                     iconOnly
@@ -528,16 +532,20 @@ export default function StudyScreen() {
                     reduceMotion={reduceMotion}
                   />
                 </View>
-                <ControlButton
-                  emoji="🎵"
-                  label={isRhymePlaying ? (lang === 'en' ? 'Playing...' : 'Играет...') : lang === 'en' ? 'Poem' : 'Стих'}
-                  compact={compactControls}
-                  accent="rhyme"
-                  disabled={!activeLetter || isRhymePlaying}
-                  onPress={handleRhymePress}
-                  accessibilityLabel={lang === 'en' ? 'Poem' : 'Стих'}
-                  accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
-                />
+                {/* EN: стихов нет (RHYMES - только RU-буквы, как в en-game) -
+                    кнопка «Poem» не показывается. */}
+                {lang === 'ru' && (
+                  <ControlButton
+                    emoji="🎵"
+                    label={isRhymePlaying ? 'Играет...' : 'Стих'}
+                    compact={compactControls}
+                    accent="rhyme"
+                    disabled={!activeLetter || isRhymePlaying}
+                    onPress={handleRhymePress}
+                    accessibilityLabel="Стих"
+                    accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
+                  />
+                )}
                 <ControlButton
                   emoji="🔄"
                   iconOnly
@@ -613,18 +621,21 @@ export default function StudyScreen() {
             >
               <View ref={controlsRef} onLayout={handleControlsLayout} style={styles.controlButtons}>
                 {/* Волна 2: единый со мобильной версией стиль - «Стих» с
-                    подписью, «Повторить» icon-only; порядок тот же. */}
-                <ControlButton
-                  emoji="🎵"
-                  label={isRhymePlaying ? (lang === 'en' ? 'Playing...' : 'Играет...') : lang === 'en' ? 'Poem' : 'Стих'}
-                  compact={compactControls}
-                  accent="rhyme"
-                  disabled={!activeLetter || isRhymePlaying}
-                  onPress={handleRhymePress}
-                  accessibilityLabel={lang === 'en' ? 'Poem' : 'Стих'}
-                  accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
-                />
-
+                    подписью, «Повторить» icon-only; порядок тот же.
+                    EN: стихов нет (RHYMES - только RU-буквы, как в en-game) -
+                    кнопка «Poem» не показывается. */}
+                {lang === 'ru' && (
+                  <ControlButton
+                    emoji="🎵"
+                    label={isRhymePlaying ? 'Играет...' : 'Стих'}
+                    compact={compactControls}
+                    accent="rhyme"
+                    disabled={!activeLetter || isRhymePlaying}
+                    onPress={handleRhymePress}
+                    accessibilityLabel="Стих"
+                    accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
+                  />
+                )}
                 <ControlButton
                   emoji="🔄"
                   iconOnly
