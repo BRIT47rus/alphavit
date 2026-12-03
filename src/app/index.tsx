@@ -40,7 +40,7 @@ import { isGameUnlocked } from '../utils/premium';
 import { checkSubscription, useSubscriptionActive } from '../utils/subscription';
 import { playActionSound, playSfx, stopActionSound } from '../utils/sounds';
 import { useMusic } from '../contexts/MusicContext';
-import { EN_GAME_URL } from '../config';
+import { setLang, useLang } from '../i18n/language';
 import { getActionAudioDuration } from '../utils/actionAudio';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { hasAnyGesture, hasMenuGesture } from '../utils/firstGesture';
@@ -204,6 +204,7 @@ const TITLE_LETTERS: { letter: string; color: string }[] = [
 export default function HomeScreen() {
   const router = useRouter();
   const r = useResponsive();
+  const lang = useLang();
   const reduceMotion = useReduceMotion();
   const { schedule } = useTimers();
 
@@ -1343,7 +1344,7 @@ export default function HomeScreen() {
               style={[styles.headerActions, { gap: actionsGap }]}
             >
               {/* Переключатель языка РУ ↔ EN (главный экран и категории) */}
-              {!headerCompact && !IS_VK_BUILD && <LanguageSwitch current="ru" />}
+              {!headerCompact && <LanguageSwitch current={lang} />}
 
               {/* Бейдж звёзд - с bounce-анимацией при изменении.
                   Прозрачный фон: это информация, а не кнопка (1.4);
@@ -1717,14 +1718,12 @@ export default function HomeScreen() {
                 setMusicOn(!musicOn);
               }}
             />
-            {!IS_VK_BUILD && (
-              <SheetRow
-                icon={<Text style={{ fontSize: 28 }}>🔤</Text>}
-                label="Версия алфавита"
-                right={<LanguageSwitch current="ru" />}
-                onPress={() => Linking.openURL(EN_GAME_URL)}
-              />
-            )}
+            <SheetRow
+              icon={<Text style={{ fontSize: 28 }}>🔤</Text>}
+              label="Версия алфавита"
+              right={<LanguageSwitch current={lang} />}
+              onPress={() => setLang(lang === 'ru' ? 'en' : 'ru')}
+            />
             {!subscriptionActive && (
               <SheetRow
                 icon={

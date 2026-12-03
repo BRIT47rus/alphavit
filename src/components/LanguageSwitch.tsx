@@ -1,19 +1,16 @@
-import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { EN_GAME_URL, RU_GAME_URL } from '../config';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { setLang, type Lang } from '../i18n/language';
 import { APP_THEME } from '../utils/theme';
 import { SIZES } from '../utils/sharedStyles';
 
-type Lang = 'ru' | 'en';
-
-const OPTIONS: { lang: Lang; label: string; url: string }[] = [
-  { lang: 'ru', label: 'РУ', url: RU_GAME_URL },
-  { lang: 'en', label: 'EN', url: EN_GAME_URL },
+const OPTIONS: { lang: Lang; label: string }[] = [
+  { lang: 'ru', label: 'РУ' },
+  { lang: 'en', label: 'EN' },
 ];
 
 /**
- * Переключатель языка РУ ↔ EN в шапке главного экрана. Русская и английская
- * игры - отдельные сборки: текущий язык - выделенная подпись, второй -
- * ссылка на соседний проект.
+ * Переключатель языка РУ ↔ EN в шапке главного экрана. Одна сборка: переключение
+ * меняет язык внутри приложения (без перезагрузки), текущий язык - выделенная подпись.
  */
 export default function LanguageSwitch({ current }: { current: Lang }) {
   return (
@@ -38,9 +35,9 @@ export default function LanguageSwitch({ current }: { current: Lang }) {
           <TouchableOpacity
             key={o.lang}
             style={styles.segment}
-            onPress={() => Linking.openURL(o.url)}
+            onPress={() => setLang(o.lang)}
             activeOpacity={0.7}
-            accessibilityRole="link"
+            accessibilityRole="button"
             accessibilityLabel={`Переключить язык на ${o.label}`}
           >
             {label}

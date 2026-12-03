@@ -2,14 +2,12 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import type { LayoutChangeEvent, View } from 'react-native';
 import { hitSlopFor, type Responsive } from '../utils/responsive';
 import { SIZES } from '../utils/sharedStyles';
-import { ALPHABET, VOWELS } from '../data/alphabet';
+import type { AlphabetData } from '../data/alphabetByLang';
 import type { FilterKey } from '../components/study/FilterBar';
 import type { DisplayCardSizes } from '../components/study/DisplayCard';
 import { MIN_TAP } from '../utils/studyHelpers';
 import { useSubscriptionActive } from '../utils/subscription';
 import { bottomRsyLayout } from '../utils/rsyLayout';
-
-export const VOWEL_SET = new Set(VOWELS);
 
 /** Волна D: клеток на странице пагинации «Азбуки». Решение владельца
  * 2026-11-10 было 12 (12+12+9 при «Все»); волна 2026-11-16 - 10 (10+10+10+3):
@@ -23,7 +21,7 @@ const GRID_PAGE_SIZE = 10;
  * «Азбука»: топбар, шапка с кнопками, колонка букв и карточка. Высоты шапки
  * приходят из onLayout (refs), поэтому сетка вычитает фактические размеры.
  */
-export function useStudyGrid(r: Responsive) {
+export function useStudyGrid(r: Responsive, alphabet: AlphabetData) {
   // ─── КОМПАКТНАЯ ШАПКА ТЕЛЕФОНА (волна 2026-11-16) ───
   // На мобильном телефоне в landscape фильтр и кнопки «Повторить/Стих»
   // собираются в ОДИН ряд в топбаре (фильтр слева, действия справа), а
@@ -39,14 +37,15 @@ export function useStudyGrid(r: Responsive) {
   // сколько букв реально показываем (иначе под фильтром «Гласные» сетка
   // считалась по 33 буквам и ячейки оставались мелкими).
   const [filterType, setFilterType] = useState<FilterKey>('all');
+  const vowelSet = useMemo(() => new Set(alphabet.VOWELS), [alphabet]);
   const filteredAlphabet = useMemo(
     () =>
-      ALPHABET.filter((letter) => {
-        if (filterType === 'vowels') return VOWEL_SET.has(letter);
-        if (filterType === 'consonants') return !VOWEL_SET.has(letter);
+      alphabet.ALPHABET.filter((letter) => {
+        if (filterType === 'vowels') return vowelSet.has(letter);
+        if (filterType === 'consonants') return !vowelSet.has(letter);
         return true;
       }),
-    [filterType],
+    [filterType, alphabet, vowelSet],
   );
 
   // ─── ПАГИНАЦИЯ СЕТКИ (волна D, решение владельца 2026-11-10) ───
@@ -353,6 +352,7 @@ export function useStudyGrid(r: Responsive) {
     safeGridPage,
     pagedAlphabet,
     shownAlphabet,
+    vowelSet,
     pageAll,
     portraitCardH,
     filterBarRef,

@@ -20,11 +20,11 @@ import { useStudyProgress } from '../hooks/useStudyProgress';
 import { useLetterSpeech } from '../hooks/useLetterSpeech';
 import { useVideoFlip } from '../hooks/useVideoFlip';
 import { useRhymeModal } from '../hooks/useRhymeModal';
-import { useStudyGrid, VOWEL_SET } from '../hooks/useStudyGrid';
+import { useStudyGrid } from '../hooks/useStudyGrid';
 import { useCardTapQueue } from '../hooks/useCardTapQueue';
 import { useSparkNotes } from '../hooks/useSparkNotes';
 import { MIN_TAP, reportMissingVoice } from '../utils/studyHelpers';
-import { ALPHABET, LETTER_VARIANTS, VIDEO_MAP } from '../data/alphabet';
+import { useAlphabet } from '../data/alphabetByLang';
 import LetterCell from '../components/study/LetterCell';
 import DisplayCard, { type DisplayCardHandle } from '../components/study/DisplayCard';
 import FilterBar, { type FilterKey } from '../components/study/FilterBar';
@@ -101,6 +101,7 @@ export default function StudyScreen() {
   const r = useResponsive();
   const reduceMotion = useReduceMotion();
   const { schedule } = useTimers();
+  const alphabet = useAlphabet();
 
   const {
     filterType,
@@ -145,7 +146,8 @@ export default function StudyScreen() {
     sparkSize,
     sparkTravel,
     gridPanelPad,
-  } = useStudyGrid(r);
+    vowelSet,
+  } = useStudyGrid(r, alphabet);
 
   const expandedSize = Math.min(r.width, r.height) * 0.72;
   const expandedRadius = r.s(24);
@@ -305,7 +307,7 @@ export default function StudyScreen() {
   const handleLetterPress = useCallback(
     (letter: string) => {
       hideWelcome();
-      const hasVideo = !!VIDEO_MAP[letter];
+      const hasVideo = !!alphabet.VIDEO_MAP[letter];
 
       if (hasVideo && isPendingVideo(letter)) {
         playSfx('click');
@@ -324,7 +326,7 @@ export default function StudyScreen() {
 
       const nextStudied = markStudied(letter);
       if (nextStudied) {
-        if (nextStudied.size === ALPHABET.length) schedule(celebrate, 900);
+        if (nextStudied.size === alphabet.ALPHABET.length) schedule(celebrate, 900);
       }
 
       // Живой режим: буква ~2 с показывает анимацию-ассоциацию, затем -
@@ -395,8 +397,8 @@ export default function StudyScreen() {
       if (
         letter &&
         (key === 'vowels'
-          ? !VOWEL_SET.has(letter)
-          : key === 'consonants' && VOWEL_SET.has(letter))
+          ? !vowelSet.has(letter)
+          : key === 'consonants' && vowelSet.has(letter))
       ) {
         cancelPendingWordSpeak();
         stopLetterSound();
@@ -407,7 +409,7 @@ export default function StudyScreen() {
     [changeFilter, hideWelcome, cancelPendingWordSpeak],
   );
 
-  const activeVariants = activeLetter ? LETTER_VARIANTS[activeLetter] ?? [] : [];
+  const activeVariants = activeLetter ? alphabet.LETTER_VARIANTS[activeLetter] ?? [] : [];
   const activeVariantIdx = activeLetter ? variantIndices[activeLetter] ?? 0 : 0;
   const activeLetterColor = activeLetter ? LETTER_COLORS[activeLetter] : APP_THEME.accentBlue;
 
@@ -716,7 +718,7 @@ export default function StudyScreen() {
                   ]}
                 >
                   {shownAlphabet.map((letter, index) => {
-                    const hasVideo = !!VIDEO_MAP[letter];
+                    const hasVideo = !!alphabet.VIDEO_MAP[letter];
                     const isActive = activeLetter === letter;
                     const showVideo = hasVideo && playingLetter === letter;
                     return (
