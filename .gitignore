@@ -50,3 +50,7 @@ example
 
 # временные сборки для CDP-замеров (portrait-layout)
 dist-*/
+
+# секреты подписи и ключи (не в git): папка secrets/ и любые keystore
+secrets/
+*.keystore
