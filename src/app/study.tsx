@@ -17,6 +17,7 @@ import { useReduceMotion } from '../utils/motion';
 import { DARK_LETTER_COLORS, LETTER_COLORS } from '../utils/studyColors';
 import { useTimers } from '../hooks/useTimers';
 import { useStudyProgress } from '../hooks/useStudyProgress';
+import { useLang } from '../i18n/language';
 import { useLetterSpeech } from '../hooks/useLetterSpeech';
 import { useVideoFlip } from '../hooks/useVideoFlip';
 import { useRhymeModal } from '../hooks/useRhymeModal';
@@ -102,6 +103,7 @@ export default function StudyScreen() {
   const reduceMotion = useReduceMotion();
   const { schedule } = useTimers();
   const alphabet = useAlphabet();
+  const lang = useLang();
 
   const {
     filterType,
@@ -463,7 +465,7 @@ export default function StudyScreen() {
                     accent="rhyme"
                     disabled={!activeLetter || isRhymePlaying}
                     onPress={handleRhymePress}
-                    accessibilityLabel="Стих"
+                    accessibilityLabel={lang === 'en' ? 'Poem' : 'Стих'}
                     accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
                   />
                   <ControlButton
@@ -472,7 +474,7 @@ export default function StudyScreen() {
                     accent="repeat"
                     disabled={!activeLetter}
                     onPress={handleRepeatWord}
-                    accessibilityLabel="Повторить слово"
+                    accessibilityLabel={lang === 'en' ? 'Repeat word' : 'Повторить слово'}
                     accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
                   />
                 </View>
@@ -528,12 +530,12 @@ export default function StudyScreen() {
                 </View>
                 <ControlButton
                   emoji="🎵"
-                  label={isRhymePlaying ? 'Играет...' : 'Стих'}
+                  label={isRhymePlaying ? (lang === 'en' ? 'Playing...' : 'Играет...') : lang === 'en' ? 'Poem' : 'Стих'}
                   compact={compactControls}
                   accent="rhyme"
                   disabled={!activeLetter || isRhymePlaying}
                   onPress={handleRhymePress}
-                  accessibilityLabel="Стих"
+                  accessibilityLabel={lang === 'en' ? 'Poem' : 'Стих'}
                   accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
                 />
                 <ControlButton
@@ -542,7 +544,7 @@ export default function StudyScreen() {
                   accent="repeat"
                   disabled={!activeLetter}
                   onPress={handleRepeatWord}
-                  accessibilityLabel="Повторить слово"
+                  accessibilityLabel={lang === 'en' ? 'Repeat word' : 'Повторить слово'}
                   accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
                 />
               </View>
@@ -614,12 +616,12 @@ export default function StudyScreen() {
                     подписью, «Повторить» icon-only; порядок тот же. */}
                 <ControlButton
                   emoji="🎵"
-                  label={isRhymePlaying ? 'Играет...' : 'Стих'}
+                  label={isRhymePlaying ? (lang === 'en' ? 'Playing...' : 'Играет...') : lang === 'en' ? 'Poem' : 'Стих'}
                   compact={compactControls}
                   accent="rhyme"
                   disabled={!activeLetter || isRhymePlaying}
                   onPress={handleRhymePress}
-                  accessibilityLabel="Стих"
+                  accessibilityLabel={lang === 'en' ? 'Poem' : 'Стих'}
                   accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
                 />
 
@@ -630,7 +632,7 @@ export default function StudyScreen() {
                   accent="repeat"
                   disabled={!activeLetter}
                   onPress={handleRepeatWord}
-                  accessibilityLabel="Повторить слово"
+                  accessibilityLabel={lang === 'en' ? 'Repeat word' : 'Повторить слово'}
                   accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
                 />
               </View>

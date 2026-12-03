@@ -5,13 +5,20 @@ import { playSfx } from '../../utils/sounds';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
 import { useResponsive } from '../../utils/responsive';
+import { useLang } from '../../i18n/language';
 
 export type FilterKey = 'all' | 'vowels' | 'consonants';
 
-const OPTIONS: { key: FilterKey; label: string; emoji: string }[] = [
+const OPTIONS_RU: { key: FilterKey; label: string; emoji: string }[] = [
   { key: 'all', label: 'Все', emoji: '🔤' },
   { key: 'vowels', label: 'Гласные', emoji: '🅰️' },
   { key: 'consonants', label: 'Согласные', emoji: '🔡' },
+];
+
+const OPTIONS_EN: { key: FilterKey; label: string; emoji: string }[] = [
+  { key: 'all', label: 'All', emoji: '🔤' },
+  { key: 'vowels', label: 'Vowels', emoji: '🅰️' },
+  { key: 'consonants', label: 'Consonants', emoji: '🔡' },
 ];
 
 /** Параметры пружинки нажатия - как у GameButton/ControlButton (волна 2026-11-16). */
@@ -83,6 +90,8 @@ function FilterOption({ emoji, label, active, hideEmoji, compact, onPress, onOpt
 
 export default function FilterBar({ value, onChange, paddingH, reduceMotion }: Props) {
   const r = useResponsive();
+  const lang = useLang();
+  const options = lang === 'en' ? OPTIONS_EN : OPTIONS_RU;
   const compact = r.width < 1024;
   // Лестница переполнения компактной шапки (волна 2026-11-16): на узком
   // телефоне в landscape сначала уходят эмодзи (декор), подписи 12 px остаются.
@@ -140,7 +149,7 @@ export default function FilterBar({ value, onChange, paddingH, reduceMotion }: P
           pointerEvents="none"
           style={[styles.pill, { left: pillX, width: pillW, transform: [{ scale: pillScale }] }]}
         />
-        {OPTIONS.map((f) => {
+        {options.map((f) => {
           const active = value === f.key;
           return (
             <FilterOption

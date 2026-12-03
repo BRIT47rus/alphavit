@@ -5,6 +5,7 @@ import GradientBackground from './GradientBackground';
 import { useReduceMotion } from '../utils/motion';
 import { APP_THEME } from '../utils/theme';
 import { SIZES } from '../utils/sharedStyles';
+import { useLang } from '../i18n/language';
 
 /**
  * Блокирующий экран загрузки игры (волна 2026-11-09): показывается над
@@ -101,6 +102,7 @@ function PulsingDots({ reduceMotion }: { reduceMotion: boolean }) {
 }
 
 export default function GameLoadingOverlay({ visible, progress, logo }: Props) {
+  const lang = useLang();
   const reduceMotion = useReduceMotion();
   const opacity = useRef(new Animated.Value(0)).current;
   // Смонтирован только пока показан или доигрывает fade-out. Раньше дерево
@@ -169,7 +171,7 @@ export default function GameLoadingOverlay({ visible, progress, logo }: Props) {
               <View style={[styles.barFill, { width: `${Math.max(8, pct)}%`}]} />
             </View>
           )}
-          <Text style={styles.caption}>Загружаем игру…</Text>
+          <Text style={styles.caption}>{lang === 'en' ? 'Loading game…' : 'Загружаем игру…'}</Text>
         </View>
       </GradientBackground>
     </Animated.View>

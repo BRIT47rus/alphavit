@@ -1419,7 +1419,7 @@ export default function BubblesScreen() {
           style={[styles.modeBadgeLabel, { fontSize: r.s(r.isSmall ? 11 : 13) }]}
           accessible={false}
         >
-          Малыши
+          {lang === 'en' ? 'Toddler' : 'Малыши'}
         </Text>
       </TouchableOpacity>
     </View>
@@ -1476,7 +1476,7 @@ export default function BubblesScreen() {
             style={styles.hudBtn}
             activeOpacity={0.8}
             accessibilityRole="button"
-            accessibilityLabel="Пауза"
+            accessibilityLabel={lang === 'en' ? 'Pause' : 'Пауза'}
           >
             <Text style={styles.hudText}>⏸️</Text>
           </TouchableOpacity>

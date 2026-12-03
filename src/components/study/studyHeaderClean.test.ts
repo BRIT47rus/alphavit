@@ -28,8 +28,8 @@ describe('study: шапка портрета (3B.1)', () => {
   it('«Стих» и «Повторить» на портрете - icon-only (iconOnly, a11y-подписи сохранены)', () => {
     const block = study.slice(study.indexOf('portraitPhone ? ('), study.indexOf(') : ('));
     expect((block.match(/iconOnly/g) || []).length).toBeGreaterThanOrEqual(2);
-    expect(block).toMatch(/accessibilityLabel="Стих"/);
-    expect(block).toMatch(/accessibilityLabel="Повторить слово"/);
+    expect(block).toMatch(/accessibilityLabel=\{lang === 'en' \? 'Poem' : 'Стих'\}/);
+    expect(block).toMatch(/accessibilityLabel=\{lang === 'en' \? 'Repeat word' : 'Повторить слово'\}/);
   });
 
   it('старая одностроковая шапка - ветка !portrait (ландшафт/десктоп не тронуты)', () => {
