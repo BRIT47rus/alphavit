@@ -14,6 +14,7 @@ import { MusicProvider } from '../contexts/MusicContext';
 import { initYandexSDK, markGameReady, setGameplayScreen } from '../utils/yandex';
 import { hideVkBanner, initVkBridge, showVkBanner } from '../utils/vk';
 import { IS_VK_BUILD } from '../config/platform';
+import { loadLang } from '../i18n/language';
 import { preloadSkia, waitSkiaBoot } from '../components/vocab/skiaLoad';
 import { bootstrapCloudProgress } from '../utils/cloudSave';
 import { checkSubscription, loadSubscriptionCache } from '../utils/subscription';
@@ -178,6 +179,7 @@ export default function RootLayout() {
           // «Музыка вкл/выкл» - отдельная настройка (не «Включить озвучку»),
           // читается до первого экрана, чтобы кнопка в шапке не мигала.
           loadMusicSettings(),
+          loadLang(),
           // Стартовый минимум: splash держится, пока логотипы не в кэше, буквы
           // и первый трек музыки не декодированы (потолок 8 с - на холодной
           // сети не блокируемся дольше; недогруженное догреется в фоне).
