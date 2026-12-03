@@ -54,3 +54,6 @@ dist-*/
 # секреты подписи и ключи (не в git): папка secrets/ и любые keystore
 secrets/
 *.keystore
+builds/
+*.apk
+*.aab
