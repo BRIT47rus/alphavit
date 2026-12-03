@@ -1343,7 +1343,7 @@ export default function HomeScreen() {
               style={[styles.headerActions, { gap: actionsGap }]}
             >
               {/* Переключатель языка РУ ↔ EN (главный экран и категории) */}
-              {!headerCompact && <LanguageSwitch current="ru" />}
+              {!headerCompact && !IS_VK_BUILD && <LanguageSwitch current="ru" />}
 
               {/* Бейдж звёзд - с bounce-анимацией при изменении.
                   Прозрачный фон: это информация, а не кнопка (1.4);
@@ -1717,12 +1717,14 @@ export default function HomeScreen() {
                 setMusicOn(!musicOn);
               }}
             />
-            <SheetRow
-              icon={<Text style={{ fontSize: 28 }}>🔤</Text>}
-              label="Версия алфавита"
-              right={<LanguageSwitch current="ru" />}
-              onPress={() => Linking.openURL(EN_GAME_URL)}
-            />
+            {!IS_VK_BUILD && (
+              <SheetRow
+                icon={<Text style={{ fontSize: 28 }}>🔤</Text>}
+                label="Версия алфавита"
+                right={<LanguageSwitch current="ru" />}
+                onPress={() => Linking.openURL(EN_GAME_URL)}
+              />
+            )}
             {!subscriptionActive && (
               <SheetRow
                 icon={
