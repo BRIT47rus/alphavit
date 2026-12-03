@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, Easing, StyleSheet, Text, TouchableOpacity } from 'react-native';
 // expo-image: иконка музыки без «дыры»
 import { Image } from 'expo-image';
 import { APP_THEME } from '../utils/theme';
