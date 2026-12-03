@@ -1,9 +1,15 @@
 import { APP_THEME, WEATHER_PALETTES } from '../utils/theme';
+import type { Lang } from '../i18n/language';
+import * as EN from './bubblesEn';
 
 /** Пара «слово + эмодзи» для озвучки и визуального подарка */
 export type WordEntry = { word: string; emoji: string };
 
 /** Слова с тематическими эмодзи при правильном лопании (выбираются случайно, без повторов в раунде) */
+export function letterWordsFor(lang: Lang): { [key: string]: WordEntry[] } {
+  return lang === 'en' ? EN.LETTER_WORDS : LETTER_WORDS;
+}
+
 export const LETTER_WORDS: { [key: string]: WordEntry[] } = {
   А: [
     { word: 'Арбуз', emoji: '🍉' },

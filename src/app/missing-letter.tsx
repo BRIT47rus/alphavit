@@ -687,7 +687,7 @@ export default function MissingLetterScreen() {
     wordFilePlayedRef.current = false;
     // Праздник прошлого пузла погашен: burst размонтируется; ambient - новый
     setLetterCelebration(null);
-    const ambient = pickEmojisForLetter(correctLetter, 1)[0];
+    const ambient = pickEmojisForLetter(correctLetter, 1, lang)[0];
     setAmbientEmoji(ambient ? { letter: correctLetter, emoji: ambient } : null);
     // сброс видео-реакции при смене пузла
     clearReactionTimers();
@@ -920,7 +920,7 @@ export default function MissingLetterScreen() {
         // через 80 мс (паттерн game v2: reveal не перезаписывает уже
         // установленный origin, иначе burst перезапускается посреди полёта).
         if (!reduceMotion) {
-          const emojis = pickEmojisForLetter(correctLetter, 8);
+          const emojis = pickEmojisForLetter(correctLetter, 8, lang);
           if (emojis.length > 0) {
             const reveal = (origin: { x: number; y: number }) => {
               setLetterCelebration((prev) =>

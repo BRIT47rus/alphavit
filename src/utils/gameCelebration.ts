@@ -1,4 +1,5 @@
-import { LETTER_WORDS } from '../data/bubbles';
+import { letterWordsFor } from '../data/bubbles';
+import type { Lang } from '../i18n/language';
 
 /**
  * Эмодзи для праздника угаданной буквы («Найди букву»): берём из словаря слов
@@ -7,8 +8,8 @@ import { LETTER_WORDS } from '../data/bubbles';
  * пулов (Ъ/Ы/Ь - 1–2) повторяем имеющиеся, чтобы burst не выглядел «бедно» -
  * позиции/задержки у повторов всё равно различаются (волна v2, Фаза 2).
  */
-export function pickEmojisForLetter(letter: string, count = 4): string[] {
-  const list = LETTER_WORDS[letter];
+export function pickEmojisForLetter(letter: string, count = 4, lang: Lang = 'ru'): string[] {
+  const list = letterWordsFor(lang)[letter];
   if (!list || list.length === 0) return [];
   const unique: string[] = [];
   for (const entry of list) {

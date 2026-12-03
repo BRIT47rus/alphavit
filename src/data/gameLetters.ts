@@ -5,6 +5,13 @@
 // поля sound у слов, не map «буква → имя»).
 
 /** Полный русский алфавит (33 буквы) - база для генерации раундов. */
+import type { Lang } from '../i18n/language';
+import * as EN from './gameLettersEn';
+
+export function fullAlphabetFor(lang: Lang): string[] {
+  return lang === 'en' ? EN.FULL_ALPHABET : FULL_ALPHABET;
+}
+
 export const FULL_ALPHABET = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'.split('');
 
 /**

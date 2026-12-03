@@ -36,7 +36,8 @@ import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
 import { LETTER_COLORS } from '../utils/studyColors';
-import { LETTER_WORDS } from '../data/bubbles';
+import { letterWordsFor } from '../data/bubbles';
+import { useLang } from '../i18n/language';
 import type { WordEntry } from '../data/bubbles';
 import {
   playSfx,
@@ -62,7 +63,7 @@ import {
   LetterRange,
   updateBestScore,
 } from '../utils/storage';
-import { FULL_ALPHABET } from '../data/gameLetters';
+import { fullAlphabetFor } from '../data/gameLetters';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { adaptiveRsySize } from '../utils/rsyLayout';
 import { shuffle } from '../utils/randomize';
@@ -128,9 +129,11 @@ export default function GameScreen() {
   // Буква фиксируется при монтировании: иначе раунд, начатый до прихода параметров, брал бы случайную
   const trainerLetter = trainerLetterFromRoute(trainerParams);
 
-  const [activeAlphabet, setActiveAlphabet] = useState<string[]>(FULL_ALPHABET);
+  const lang = useLang();
+  const fullAlphabet = fullAlphabetFor(lang);
+  const [activeAlphabet, setActiveAlphabet] = useState<string[]>(fullAlphabet);
   const [round, setRound] = useState<Round>(() => ({
-    target: FULL_ALPHABET[Math.floor(Math.random() * FULL_ALPHABET.length)],
+    target: fullAlphabet[Math.floor(Math.random() * fullAlphabet.length)],
     options: [],
   }));
   // Серия подряд - ЛОГИКА бонуса «звезда за 10-ю подряд» (ребаланс 2026-11-13):
@@ -265,7 +268,7 @@ export default function GameScreen() {
 
   const generateRound = useCallback((previousTarget?: string): Round => {
     const alphabet = activeAlphabetRef.current;
-    const source = alphabet.length > 0 ? alphabet : FULL_ALPHABET;
+    const source = alphabet.length > 0 ? alphabet : fullAlphabet;
 
     let target = source[Math.floor(Math.random() * source.length)];
     let safety = 0;
@@ -277,7 +280,7 @@ export default function GameScreen() {
     const wrong = shuffle(source.filter((l) => l !== target)).slice(0, 3);
 
     while (wrong.length < 3) {
-      const extra = FULL_ALPHABET.filter((l) => l !== target && !wrong.includes(l));
+      const extra = fullAlphabet.filter((l) => l !== target && !wrong.includes(l));
       if (extra.length === 0) break;
       wrong.push(extra[Math.floor(Math.random() * extra.length)]);
     }
@@ -291,7 +294,7 @@ export default function GameScreen() {
   // рождается раунд (фокус экрана и таймер верного ответа).
   const startRound = useCallback((previousTarget?: string) => {
     const next = generateRound(previousTarget);
-    const emoji = pickEmojisForLetter(next.target, 1)[0];
+    const emoji = pickEmojisForLetter(next.target, 1, lang)[0];
     setAmbientEmoji(emoji ? { letter: next.target, emoji } : null);
     setRound(next);
   }, [generateRound]);
@@ -300,7 +303,7 @@ export default function GameScreen() {
   // храним последний индекс на каждую букву и сдвигаем, если выпал он же.
   const lastWordIdxRef = useRef<Record<string, number>>({});
   const pickRandomWord = useCallback((letter: string): WordEntry | null => {
-    const list = LETTER_WORDS[letter];
+    const list = letterWordsFor(lang)[letter];
     if (!list || list.length === 0) return null;
     let idx = Math.floor(Math.random() * list.length);
     if (list.length > 1 && idx === lastWordIdxRef.current[letter]) {
@@ -308,7 +311,7 @@ export default function GameScreen() {
     }
     lastWordIdxRef.current[letter] = idx;
     return list[idx];
-  }, []);
+  }, [lang]);
 
   useFocusEffect(
     useCallback(() => {
@@ -318,8 +321,8 @@ export default function GameScreen() {
 
         const s = await getSettings();
         const range: LetterRange = s.letterRange;
-        const filtered = FULL_ALPHABET.filter((l) => isLetterInRange(l, range));
-        const rangeAlphabet = filtered.length >= 4 ? filtered : FULL_ALPHABET;
+        const filtered = fullAlphabet.filter((l) => isLetterInRange(l, range));
+        const rangeAlphabet = filtered.length >= 4 ? filtered : fullAlphabet;
         const alphabet = trainerLetter ? [trainerLetter] : rangeAlphabet;
 
         setActiveAlphabet(alphabet);
@@ -574,7 +577,7 @@ export default function GameScreen() {
       // Эмодзи этой буквы (8 - волна v2, малые пулы повторяются до 8; словарь
       // LETTER_WORDS не дублируем) и центр угаданной кнопки в координатах
       // окна - для FlyingEmojiBurst (Фаза 2).
-      const emojis = pickEmojisForLetter(letter, 8);
+      const emojis = pickEmojisForLetter(letter, 8, lang);
       // Один burst на раунд: если состояние уже стоит (measureInWindow или
       // фолбэк успели раньше) - не перезаписываем origin, иначе props dx/dy
       // меняются и burst перезапускает анимации посреди праздника.

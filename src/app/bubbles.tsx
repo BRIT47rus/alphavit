@@ -23,12 +23,13 @@ import { useTimers } from '../hooks/useTimers';
 import { addStars, updateBestScore } from '../utils/storage';
 import { isYandexPlatform, onPlatformPause } from '../utils/yandex';
 import {
-  LETTER_WORDS,
+  letterWordsFor,
   type WordEntry,
   TARGET_HITS_PER_LETTER,
   WEATHERS,
   type Weather,
 } from '../data/bubbles';
+import { useLang } from '../i18n/language';
 import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { playLoop, type LoopHandle } from '../utils/audioEngine';
 import {
@@ -554,8 +555,9 @@ export default function BubblesScreen() {
    * Случайное слово с эмодзи для буквы.
    * В рамках раунда не повторяет уже использованные пары (используется usedWordsRef).
    */
+  const lang = useLang();
   const pickWord = useCallback((letter: string): WordEntry => {
-    const list = LETTER_WORDS[letter];
+    const list = letterWordsFor(lang)[letter];
     if (!list || list.length === 0) return { word: letter, emoji: '🌟' };
     if (list.length === 1) return list[0];
     
@@ -575,7 +577,7 @@ export default function BubblesScreen() {
     
     usedKeys.add(`${letter}${pick.word}`);
     return pick;
-  }, []);
+  }, [lang]);
 
   const collectEmoji = useCallback((letter: string, emoji: string) => {
     const key = `${letter}${emoji}`;

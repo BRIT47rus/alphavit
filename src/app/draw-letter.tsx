@@ -124,7 +124,7 @@ export default function DrawLetterScreen() {
   const { drawLetter, variant } = round;
   const letter = drawLetter.letter;
   // Ambient-эмодзи буквы: одно плывёт по экрану, пока ребёнок обводит (игра v2)
-  const ambientEmoji = useMemo(() => pickEmojisForLetter(letter, 1)[0], [letter]);
+  const ambientEmoji = useMemo(() => pickEmojisForLetter(letter, 1, lang)[0], [letter, lang]);
 
   const announce = (text: string) => {
     setLiveMsg((m) => ({ n: m.n + 1, text }));
@@ -177,7 +177,7 @@ export default function DrawLetterScreen() {
     playSfx('win');
     haptic(Haptics.ImpactFeedbackStyle.Medium);
     if (!reduceMotion) {
-      const emojis = pickEmojisForLetter(round.drawLetter.letter, 8);
+      const emojis = pickEmojisForLetter(round.drawLetter.letter, 8, lang);
       if (emojis.length > 0) {
         const reveal = (origin: { x: number; y: number }) =>
           setBurst((prev) => prev ?? { emojis, origin });

@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { ALPHABET } from '../../data/alphabet';
-import { LETTER_WORDS } from '../../data/bubbles';
+import { alphabetFor } from '../../data/alphabetByLang';
+import { letterWordsFor } from '../../data/bubbles';
+import { useLang } from '../../i18n/language';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
 
@@ -14,10 +15,13 @@ type Props = {
 
 /** Коллекция эмодзи-подарков: собранные - цветные, остальные - приглушённые */
 export default function CollectionModal({ visible, collected, onClose }: Props) {
+  const lang = useLang();
+  const letterWords = useMemo(() => letterWordsFor(lang), [lang]);
+  const alphabet = useMemo(() => alphabetFor(lang).ALPHABET, [lang]);
   const have = useMemo(() => new Set(collected), [collected]);
   const total = useMemo(
-    () => Object.values(LETTER_WORDS).reduce((sum, entries) => sum + entries.length, 0),
-    [],
+    () => Object.values(letterWords).reduce((sum, entries) => sum + entries.length, 0),
+    [letterWords],
   );
 
   return (
@@ -33,8 +37,8 @@ export default function CollectionModal({ visible, collected, onClose }: Props) 
             Собрано: {Math.min(collected.length, total)} из {total}
           </Text>
           <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
-            {ALPHABET.map((letter) => {
-              const entries = LETTER_WORDS[letter] ?? [];
+            {alphabet.map((letter) => {
+              const entries = letterWords[letter] ?? [];
               return (
                 <View key={letter} style={styles.row}>
                   <Text style={styles.letter}>{letter}</Text>
