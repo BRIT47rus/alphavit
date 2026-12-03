@@ -37,8 +37,10 @@ import {
 } from '../utils/sounds';
 import { playVoiceSequence, cancelVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { addStars, incrementBestScore } from '../utils/storage';
-import { LETTER_VARIANTS, type LetterVariant } from '../data/alphabet';
-import { DRAW_LETTERS, pickDrawLetter, type DrawLetter } from '../data/drawLetterData';
+import { type LetterVariant } from '../data/alphabet';
+import { alphabetFor } from '../data/alphabetByLang';
+import { useLang, type Lang } from '../i18n/language';
+import { findDrawLetterFor, pickDrawLetterFor, type DrawLetter } from '../data/drawLetterData';
 import { trainerFinishStep, trainerLetterFromRoute } from '../utils/trainer';
 import ScreenBackground from '../components/ScreenBackground';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
@@ -72,10 +74,10 @@ const DISCO_COLORS = [
 ];
 
 /** Новый раунд: буква из подборки + случайный вариант с картинкой и коротким словом. */
-function makeRound(prevLetter?: string, forcedLetter?: string): Round {
-  const forced = forcedLetter ? DRAW_LETTERS.find((d) => d.letter === forcedLetter) : undefined;
-  const drawLetter = forced ?? pickDrawLetter(prevLetter);
-  const all = LETTER_VARIANTS[drawLetter.letter] ?? [];
+function makeRound(lang: Lang, prevLetter?: string, forcedLetter?: string): Round {
+  const forced = forcedLetter ? findDrawLetterFor(lang, forcedLetter) : undefined;
+  const drawLetter = forced ?? pickDrawLetterFor(lang, prevLetter);
+  const all = alphabetFor(lang).LETTER_VARIANTS[drawLetter.letter] ?? [];
   // Картинка - не строка (нативе число, на вебе объект require); эмодзи - строка
   const pool = all.filter((v) => typeof v.emoji !== 'string' && v.word.length <= MAX_WORD_LENGTH);
   const variants = pool.length > 0 ? pool : all;
@@ -91,10 +93,11 @@ export default function DrawLetterScreen() {
   const router = useRouter();
   const trainerParams = useLocalSearchParams<{ trainer?: string; letter?: string }>();
   const trainerLetter = trainerLetterFromRoute(trainerParams);
-  const [freeRound, setRound] = useState<Round>(() => makeRound());
+  const lang = useLang();
+  const [freeRound, setRound] = useState<Round>(() => makeRound(lang));
   // Раунд тренажёра - по букве из параметров (пересчитывается, если она сменилась)
   const trainerRound = useMemo<Round | null>(
-    () => (trainerLetter ? makeRound(undefined, trainerLetter) : null),
+    () => (trainerLetter ? makeRound(lang, undefined, trainerLetter) : null),
     [trainerLetter],
   );
   const round = trainerRound ?? freeRound;
@@ -222,7 +225,7 @@ export default function DrawLetterScreen() {
       router.back();
       return;
     }
-    setRound((prev) => makeRound(prev.drawLetter.letter));
+    setRound((prev) => makeRound(lang, prev.drawLetter.letter));
     setRoundKey((k) => k + 1);
     setPercent(0);
     setCompleted(false);

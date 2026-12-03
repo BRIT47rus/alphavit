@@ -41,7 +41,8 @@ import WordWinBurst from '../components/buildWord/WordWinBurst';
 import { SkiaConfettiOnDemand as Confetti } from '../components/skia/SkiaEffects';
 import SpotObject from '../components/spotIt/SpotObject';
 import SpotTaskBar from '../components/spotIt/SpotTaskBar';
-import { buildRound, type SpotRound, type SpotObject as SpotObjectType } from '../data/spotItData';
+import { buildRoundFor, type SpotRound, type SpotObject as SpotObjectType } from '../data/spotItData';
+import { useLang } from '../i18n/language';
 import { computeGridLayout } from '../utils/spotItLayout';
 import { buildBurstEmojis } from '../utils/spotItCelebration';
 
@@ -70,7 +71,8 @@ export default function SpotItScreen() {
   const reduceMotion = useReduceMotion();
   const { schedule, clearAll } = useTimers();
 
-  const [round, setRound] = useState<SpotRound>(() => buildRound(0));
+  const lang = useLang();
+  const [round, setRound] = useState<SpotRound>(() => buildRoundFor(lang, 0));
   const [foundIds, setFoundIds] = useState<Set<string>>(new Set());
   const [wrongId, setWrongId] = useState<string | null>(null);
   const [hintId, setHintId] = useState<string | null>(null);
@@ -133,7 +135,7 @@ export default function SpotItScreen() {
 
   const startRound = useCallback(
     (nextIndex: number) => {
-      const next = buildRound(nextIndex);
+      const next = buildRoundFor(lang, nextIndex);
       setRound(next);
       setFoundIds(new Set());
       setWrongId(null);

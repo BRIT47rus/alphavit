@@ -13,6 +13,9 @@
  * Картинка и слово НЕ дублируются: берутся из LETTER_VARIANTS (data/alphabet.ts).
  */
 
+import type { Lang } from '../i18n/language';
+import * as EN from './drawLetterDataEn';
+
 export type DrawLetter = {
   letter: string;
   /** Штрихи, нормализованные 0..1 (x, y). */
@@ -158,6 +161,14 @@ export const DRAW_LETTERS: DrawLetter[] = Object.entries(RAW).map(([letter, stro
 }));
 
 /** Случайная буква подборки; не повторяет предыдущую подряд. */
+export function pickDrawLetterFor(lang: Lang, prevLetter?: string): DrawLetter {
+  return lang === 'en' ? EN.pickDrawLetter(prevLetter) : pickDrawLetter(prevLetter);
+}
+
+export function findDrawLetterFor(lang: Lang, letter: string): DrawLetter | undefined {
+  return (lang === 'en' ? EN.DRAW_LETTERS : DRAW_LETTERS).find((d) => d.letter === letter);
+}
+
 export function pickDrawLetter(prevLetter?: string): DrawLetter {
   const pool = prevLetter ? DRAW_LETTERS.filter((d) => d.letter !== prevLetter) : DRAW_LETTERS;
   return pool[Math.floor(Math.random() * pool.length)];

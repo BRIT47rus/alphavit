@@ -4,11 +4,18 @@
 // либо строка-эмодзи как fallback, пока подходящей картинки нет.
 // Волна 2026-11-13: 25 из 26 эмодзи-фолбэков заменены новыми webp
 // (МОЛОКО остаётся эмодзи - файла moloko.webp на диске нет).
+import type { Lang } from '../i18n/language';
+import * as EN from './missingLetterPuzzlesEn';
+
 export type Puzzle = {
   emoji: string | number;
   word: string;
   distractors: string[];
 };
+
+export function puzzlesFor(lang: Lang): Puzzle[] {
+  return lang === 'en' ? EN.PUZZLES : PUZZLES;
+}
 
 // Картинки те же, что в «Алфавите» (data/alphabet.ts → LETTER_VARIANTS),
 // плюс новые words/*.webp (волна 2026-11-13). Если подходящей картинки

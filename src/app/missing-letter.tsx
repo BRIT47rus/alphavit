@@ -64,7 +64,8 @@ import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSeque
 // Данные пузлов разнесены 2026-11-09 в src/data/missingLetterPuzzles.ts
 // (тип Puzzle + PUZZLES); поведение не изменено. shuffle - общий
 // Fisher–Yates из utils/randomize (была локальная копия).
-import { PUZZLES } from '../data/missingLetterPuzzles';
+import { puzzlesFor } from '../data/missingLetterPuzzles';
+import { useLang } from '../i18n/language';
 import { shuffle } from '../utils/randomize';
 
 // PUZZLES - импорт (см. выше)
@@ -121,7 +122,8 @@ export default function MissingLetterScreen() {
 
   // Случайный порядок пузлов на каждую сессию: первая карточка не всегда КОТ.
   // shuffle - общий из utils/randomize (используется ещё и для вариантов ответа).
-  const [shuffledPuzzles] = useState(() => shuffle(PUZZLES));
+  const lang = useLang();
+  const [shuffledPuzzles] = useState(() => shuffle(puzzlesFor(lang)));
   const [puzzleIndex, setPuzzleIndex] = useState(0);
   const [options, setOptions] = useState<Option[]>([]);
   const [solved, setSolved] = useState(false);

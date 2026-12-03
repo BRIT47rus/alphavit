@@ -1,6 +1,8 @@
 import { APP_THEME } from '../utils/theme';
 import { pickRandomSet, shuffle } from '../utils/randomize';
 import { findWordImage, type WordImage } from '../utils/wordImages';
+import type { Lang } from '../i18n/language';
+import * as EN from './spotItDataEn';
 
 export type SceneKey = 'farm' | 'city' | 'space' | 'forest' | 'sea';
 
@@ -198,6 +200,17 @@ function objectsForScene(sceneKey: SceneKey): SpotObject[] {
  * @param forcedScene - зафиксировать сцену (иначе случайная).
  * @param forcedLetter - зафиксировать целевую букву (для отладки/родзоны).
  */
+export function buildRoundFor(
+  lang: Lang,
+  roundIndex: number,
+  forcedScene?: SceneKey,
+  forcedLetter?: string,
+): SpotRound {
+  return lang === 'en'
+    ? EN.buildRound(roundIndex, forcedScene, forcedLetter)
+    : buildRound(roundIndex, forcedScene, forcedLetter);
+}
+
 export function buildRound(
   roundIndex: number,
   forcedScene?: SceneKey,
