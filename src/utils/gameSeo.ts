@@ -5,6 +5,8 @@
  * (showcase/src/pages/igry/*.html), чтобы тексты в поиске и ИИ совпадали.
  */
 
+import { IS_VK_BUILD } from '../config/platform';
+
 const BASE = 'https://game.bukwosha.ru';
 const LOGO = `${BASE}/main-logo.png`;
 
@@ -109,6 +111,7 @@ function upsertCanonical(url: string): void {
  * Вызывать по pathname (см. интеграцию в `_layout.tsx`). На нативе - no-op.
  */
 export function setGameSeo(pathname: string): void {
+  if (IS_VK_BUILD) return;
   if (typeof document === 'undefined') return;
   const seo = GAME_SEO[routeOf(pathname)];
   if (!seo) return;
