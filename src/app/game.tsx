@@ -43,14 +43,16 @@ import {
   playSfx,
   refreshSoundSettings,
   playLetterSound,
+  playRuWordSound,
   playWordSound,
   playActionSound,
   stopLetterSound,
   stopWordSound,
   stopActionSound,
 } from '../utils/sounds';
+import { getRuTranslationDuration } from '../utils/ruWordAudio';
 import { preloadForRoute } from '../utils/mediaPreloader';
-import { LETTER_DURATIONS_MS, getWordDuration } from '../utils/letterAudio';
+import { getLetterDuration, getWordDuration } from '../utils/letterAudio';
 import { getActionAudioDuration } from '../utils/actionAudio';
 import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { APP_THEME } from '../utils/theme';
@@ -94,12 +96,14 @@ const WORD_AFTER_LETTER_GAP_MS = 150;
 const WORD_TAIL_MS = 1000;
 /** Пауза после конца записи слова, прежде чем задание следующего раунда заговорит. */
 const WORD_TAIL_GAP_MS = 200;
+/** EN (как в en-game): пауза между концом EN-слова и русским переводом. */
+const TRANSLATION_GAP_MS = 150;
 
 // Фолбэк-цвет кнопки по букве (LETTER_COLORS), сам цвет - токен темы
 const OPTION_COLOR_NORMAL = APP_THEME.accentYellow;
 
 /** DEV-предупреждение: записи нет - тишина, TTS-подмены нет (политика snake/memory/build-word). */
-function reportMissingVoice(kind: 'letter' | 'word' | 'action', key: string): void {
+function reportMissingVoice(kind: 'letter' | 'word' | 'action' | 'ru', key: string): void {
   if (__DEV__) console.warn(`[game] нет mp3: ${kind}/${key}`);
 }
 
@@ -130,6 +134,9 @@ export default function GameScreen() {
   const trainerLetter = trainerLetterFromRoute(trainerParams);
 
   const lang = useLang();
+  // EN-режим: награда со переводом + кнопки «Next»/«Repeat» (как в en-game);
+  // RU - прежняя механика автоперехода без изменений.
+  const en = lang === 'en';
   const fullAlphabet = fullAlphabetFor(lang);
   const [activeAlphabet, setActiveAlphabet] = useState<string[]>(fullAlphabet);
   const [round, setRound] = useState<Round>(() => ({
@@ -154,6 +161,9 @@ export default function GameScreen() {
   const [locked, setLocked] = useState(false);
   // Слово на угаданную букву - эмодзи-бейдж + озвучка «ка - Кот!» (задача 3)
   const [correctWord, setCorrectWord] = useState<WordEntry | null>(null);
+  // EN (как в en-game): кнопки «Next»/«Repeat» появились по концу цепочки
+  // «похвала → буква → слово → перевод»; автоперехода в EN нет.
+  const [awaitingNext, setAwaitingNext] = useState(false);
   // P2-4: текст анонса для скринридеров + счётчик (key региона) - одинаковый
   // анонс подряд («Попробуй ещё» дважды) обязан перечитаться.
   const [liveMsg, setLiveMsg] = useState({ n: 0, text: '' });
@@ -209,6 +219,9 @@ export default function GameScreen() {
   const voiceBusyUntilRef = useRef(0);
   // Токен отложенного задания: повторный вызов speakTask отменяет прошлый.
   const taskSeqRef = useRef(0);
+  // EN (как в en-game): цепочка «Повторить» (EN слово → перевод) - отменяется
+  // кнопкой «Next» и уходом с экрана.
+  const rewardRepeatRef = useRef<VoiceSequenceHandle | null>(null);
   // Обёртки вариантов: measureInWindow даёт центр угаданной кнопки для burst.
   const optionRefs = useRef<Record<string, React.ComponentRef<typeof View> | null>>({});
   // P3-1: таймеры баннера празднования - schedule гасит их при unmount,
@@ -353,6 +366,11 @@ export default function GameScreen() {
         setPressedRight(null);
         setPressedWrong(null);
         setCorrectWord(null);
+        // EN: кнопки награды не «доигрывают» за экраном (автоперехода нет)
+        // и цепочка «Повтор» (EN слово → перевод) гасится вместе с экраном.
+        setAwaitingNext(false);
+        rewardRepeatRef.current?.cancel();
+        rewardRepeatRef.current = null;
         // P3-1: баннер празднования не «доигрывает» после ухода с экрана
         setCelebration(null);
         // Праздник буквы тоже не доигрывает (эмодзи/фейд) после ухода с экрана
@@ -524,42 +542,59 @@ export default function GameScreen() {
           : `Правильно, буква ${letter}`,
       );
 
-      // ─── Голосовая цепочка «похвала → буква → слово»: хронометраж ───
-      // Пауза до нового раунда = КОНЕЦ озвучки (запрос владельца v2: «выбрали
-      // Н, идёт озвучка Н-Нос, пока не закончится - не показывать новое
-      // задание»), поэтому хронометраж считаем ДО планирования таймера.
-      // Сами звуки и voiceBusyUntilRef (теми же величинами) пишутся ниже,
-      // после веток звёзд; entry/seq - без изменений прежней волны.
+      // ─── Голосовая цепочка «похвала → буква → слово (→ перевод)» ───
+      // Пауза до нового раунда/кнопок = КОНЕЦ озвучки (запрос владельца v2:
+      // «выбрали Н, идёт озвучка Н-Нос, пока не закончится - не показывать
+      // новое задание»), поэтому хронометраж считаем ДО планирования
+      // таймера. EN (как в en-game, задача владельца 2026-11-24): после
+      // EN-слова звучит русский перевод - цепочка длиннее на него.
       const entry = pickRandomWord(letter);
       setCorrectWord(entry);
-      const letterMs = LETTER_DURATIONS_MS[letter] ?? 700;
+      const letterMs = getLetterDuration(letter) ?? 700;
       let praiseMs = 800;
       if (newStreak === 10) {
         praiseMs = (getActionAudioDuration('votetodaesheodnazvezda') ?? 800) + 200;
       } else {
         praiseMs = (getActionAudioDuration('molodec') ?? 800) + 200;
       }
-      const wordTailMs = entry
-        ? (getWordDuration(entry.word) ?? WORD_TAIL_MS) + WORD_TAIL_GAP_MS
+      const wordDurMs = entry ? (getWordDuration(entry.word) ?? WORD_TAIL_MS) : 0;
+      const wordEndMs = entry
+        ? praiseMs + letterMs + WORD_AFTER_LETTER_GAP_MS + wordDurMs
         : 0;
-      const voiceChainMs = entry
-        ? praiseMs + letterMs + WORD_AFTER_LETTER_GAP_MS + wordTailMs
-        : 0;
+      // EN: длительность перевода (0 - слова нет в карте, шаг промолчит);
+      // RU: цепочка кончается словом (+ хвостовой зазор WORD_TAIL_GAP_MS).
+      const ruDurMs = en && entry ? getRuTranslationDuration(entry.word) : 0;
+      const voiceChainMs = en
+        ? entry
+          ? wordEndMs + TRANSLATION_GAP_MS + ruDurMs
+          : 0
+        : entry
+          ? wordEndMs + WORD_TAIL_GAP_MS
+          : 0;
 
       // Новый раунд ставим до await ниже: даже если сохранение звёзд/рекорда
       // упадёт, раунд обязан смениться и снять блокировку ответа.
-      // Пауза = конец озвучки + буфер (VOICE_TAIL_BUFFER_MS); клампы - см.
-      // ROUND_MIN_PAUSE_MS/ROUND_MAX_PAUSE_MS выше.
-      // answerLockRef держится всё это время (lock до нового раунда).
-      const roundDelay = Math.min(
-        ROUND_MAX_PAUSE_MS,
-        Math.max(ROUND_MIN_PAUSE_MS, voiceChainMs + VOICE_TAIL_BUFFER_MS),
-      );
+      // RU: пауза = конец озвучки + буфер (VOICE_TAIL_BUFFER_MS); клампы -
+      // см. ROUND_MIN_PAUSE_MS/ROUND_MAX_PAUSE_MS выше; answerLockRef
+      // держится всё это время (lock до нового раунда).
+      // EN (как в en-game): автоперехода нет - вместо нового раунда
+      // появляются кнопки «Next»/«Repeat»; кламп-максимума нет, кнопки
+      // ждут конца перевода (тренажёр - только RU, ветка не пересекается).
+      const roundDelay = en
+        ? Math.max(ROUND_MIN_PAUSE_MS, voiceChainMs + VOICE_TAIL_BUFFER_MS)
+        : Math.min(
+            ROUND_MAX_PAUSE_MS,
+            Math.max(ROUND_MIN_PAUSE_MS, voiceChainMs + VOICE_TAIL_BUFFER_MS),
+          );
       const roundTimer = setTimeout(() => {
         roundTimerRef.current = null;
         if (trainerLetter) {
           trainerFinishStep();
           router.back();
+          return;
+        }
+        if (en) {
+          setAwaitingNext(true);
           return;
         }
         answerLockRef.current = false;
@@ -639,7 +674,7 @@ export default function GameScreen() {
       // есть, иначе TTS. Задержка перед словом - из длительности файла буквы.
       // Перед этим играется похвала файлом (actions/) - старт буквы откладываем
       // на конец ПОХВАЛЫ (длительность ffprobe + 200 мс). entry/praiseMs/
-      // letterMs/wordTailMs подняты выше - они нужны таймеру раунда (Фаза 1 v2).
+      // letterMs/wordEndMs подняты выше - они нужны таймеру раунда (Фаза 1 v2).
       if (entry) {
         const seq = ++voiceSeqRef.current;
         schedule(() => {
@@ -653,11 +688,28 @@ export default function GameScreen() {
           if (voiceSeqRef.current !== seq) return;
           playWordStep(entry.word);
         }, praiseMs + letterMs + WORD_AFTER_LETTER_GAP_MS);
-        // Окно busy для speakTask следующего раунда (Фаза 1.5): пауза раунда
-        // уже дотянула до конца цепочки, поэтому остаток при смене раунда ≈ 0
-        // и новое задание говорит сразу, а не ждёт «хвост».
-        voiceBusyUntilRef.current =
-          Date.now() + praiseMs + letterMs + WORD_AFTER_LETTER_GAP_MS + wordTailMs;
+        if (en) {
+          // Русский перевод после EN-слова (задача владельца 2026-11-24):
+          // запись азбуки (RU_TRANSLATION_AUDIO) или TTS ru-RU - у 28 слов
+          // пула записи перевода пока нет (перечень en-game/docs/TRANSLATIONS.md).
+          // Канал словесный - на EN-слово не налагается (старт после его конца).
+          schedule(() => {
+            if (voiceSeqRef.current !== seq) return;
+            void playRuWordSound(entry.word).then((played) => {
+              if (voiceSeqRef.current !== seq) return;
+              if (!played) reportMissingVoice('ru', entry.word);
+            });
+          }, wordEndMs + TRANSLATION_GAP_MS);
+          // Окно busy для speakTask (повтор задания в шапке): накрывает конец
+          // перевода, чтобы повторенное задание не наложилось на цепочку.
+          voiceBusyUntilRef.current = Date.now() + voiceChainMs;
+        } else {
+          // Окно busy для speakTask следующего раунда (Фаза 1.5): пауза раунда
+          // уже дотянула до конца цепочки, поэтому остаток при смене раунда ≈ 0
+          // и новое задание говорит сразу, а не ждёт «хвост».
+          voiceBusyUntilRef.current =
+            Date.now() + praiseMs + letterMs + WORD_AFTER_LETTER_GAP_MS + wordDurMs + WORD_TAIL_GAP_MS;
+        }
       }
     } else {
       // P1-1/P1-2: ошибка гасит отложенную цепочку «похвала→буква→слово» прошлой
@@ -725,6 +777,44 @@ export default function GameScreen() {
     speakTask(round.target);
   };
 
+  // ─── Кнопки «Next» / «Repeat» (EN-режим, как в en-game) ───
+  // Появляются после верного ответа, когда договорит цепочка «похвала →
+  // буква → слово → перевод». «Next» - единственный путь к новому раунду
+  // (автопереход в EN убран); «Repeat» заново играет EN слово → перевод.
+  const handleNext = useCallback(() => {
+    playSfx('click');
+    // Повторная озвучка не должна перелезть на новый раунд.
+    rewardRepeatRef.current?.cancel();
+    rewardRepeatRef.current = null;
+    voiceSeqRef.current += 1;
+    voiceBusyUntilRef.current = 0;
+    Speech.stop();
+    stopLetterSound();
+    stopWordSound();
+    stopActionSound();
+    answerLockRef.current = false;
+    setLocked(false); // P2-3: синхронно с ref-замком
+    setAwaitingNext(false);
+    setPressedRight(null);
+    setCorrectWord(null);
+    setLetterCelebration(null); // новый раунд - праздник погашен
+    setWrongStreak(0); // счётчик ошибок чистим (задача 9)
+    setHintOn(false);
+    startRound(round.target);
+  }, [round.target, startRound]);
+
+  const handleRepeatReward = useCallback(() => {
+    if (!correctWord) return;
+    playSfx('click');
+    // Один голосовой поток: playVoiceSequence сам глушит каналы и TTS
+    // от цепочки награды - наложения нет. Нет записи перевода (asset null)
+    // - TTS ru-RU внутри playRuWordSound; нет слова в карте - молчание.
+    rewardRepeatRef.current = playVoiceSequence([
+      { kind: 'word', word: correctWord.word },
+      { kind: 'ru', word: correctWord.word },
+    ]);
+  }, [correctWord]);
+
   // История: бейдж рекорда удалён волной A 2026-11-16 вместе с чипами шапки;
   // служебные переменные бейджа тоже удалены. Запись рекорда в AsyncStorage
   // осталась (см. updateBestScore в handleChoice).
@@ -739,6 +829,8 @@ export default function GameScreen() {
   // Высота круглых кнопок шапки - совпадает с дефолтом BackButton/MusicButton
   const topBarBtnH = r.s(r.isSmall ? 44 : 52);
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
+  // Ряд «Repeat»/«Next» (EN, как в en-game): место резервируется всегда.
+  const nextRowH = r.s(58);
 
   const optionsGap = r.s(r.isSmall ? 6 : 10);
   const optionsPadding = paddingH * 2;
@@ -838,6 +930,40 @@ export default function GameScreen() {
           </View>
         </View>
 
+        {/* Ряд «🔁 Repeat» + «Next» (EN-режим, как в en-game): появляются
+            после верного ответа, когда договорит цепочка «похвала → буква →
+            слово → перевод». Автоперехода в EN нет - к новому раунду ведёт
+            зелёная «Next». Место занято всегда - варианты не сдвигаются.
+            RU: ряд не монтируется вовсе (прежде). */}
+        {en && (
+          <View style={[styles.nextRow, { height: nextRowH }]}>
+            {awaitingNext && (
+              <>
+                {correctWord && (
+                  <TouchableOpacity
+                    style={styles.rewardRepeatButton}
+                    onPress={handleRepeatReward}
+                    activeOpacity={0.8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Repeat: english word and translation"
+                  >
+                    <Text style={styles.nextButtonText}>🔁 Repeat</Text>
+                  </TouchableOpacity>
+                )}
+                <TouchableOpacity
+                  style={styles.nextButton}
+                  onPress={handleNext}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Next, next task"
+                >
+                  <Text style={styles.nextButtonText}>Next →</Text>
+                </TouchableOpacity>
+              </>
+            )}
+          </View>
+        )}
+
         <View
           style={[
             styles.optionsRow,
@@ -887,6 +1013,7 @@ export default function GameScreen() {
                   hint={hintOn && letter === round.target}
                   hintEpoch={hintEpoch}
                   word={pressedRight === letter ? correctWord : null}
+                  showWordText={en}
                   celebrationState={celebrationState}
                   onPress={() => handleChoice(letter)}
                 />
@@ -1038,6 +1165,43 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
+  },
+
+  // Ряд «🔁 Repeat» + «Next» (EN-режим, как в en-game): место занято
+  // всегда, кнопки появляются после конца цепочки озвучки награды.
+  nextRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 14,
+  },
+  nextButton: {
+    backgroundColor: APP_THEME.accentGreen,
+    paddingVertical: 12,
+    paddingHorizontal: 22,
+    borderRadius: SIZES.radiusMd,
+    justifyContent: 'center',
+    alignItems: 'center',
+    minWidth: 150,
+    minHeight: 46,
+    ...SIZES.shadowMd,
+  },
+  // «Repeat» - повторить EN слово → перевод (белая с зелёной рамкой).
+  rewardRepeatButton: {
+    backgroundColor: APP_THEME.surface,
+    borderWidth: 2,
+    borderColor: APP_THEME.accentGreen,
+    paddingVertical: 12,
+    paddingHorizontal: 18,
+    borderRadius: SIZES.radiusMd,
+    justifyContent: 'center',
+    alignItems: 'center',
+    ...SIZES.shadowSm,
+  },
+  nextButtonText: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: APP_THEME.textDark,
   },
 
   // РСЯ-полоса снизу (высота из rsyAreaH)
