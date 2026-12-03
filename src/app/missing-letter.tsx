@@ -32,7 +32,7 @@ import { useResponsive } from '../utils/responsive';
 import { Image } from 'expo-image';
 import { useReduceMotion } from '../utils/motion';
 import { LETTER_COLORS } from '../utils/studyColors';
-import { ALPHABET } from '../data/alphabet';
+import { alphabetFor } from '../data/alphabetByLang';
 import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetterSound, playActionSound, stopActionSound } from '../utils/sounds';
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { APP_THEME } from '../utils/theme';
@@ -658,7 +658,7 @@ export default function MissingLetterScreen() {
       }
     }
     if (wrongLetters.length < 3) {
-      const pool = shuffle(ALPHABET.filter((l) => !used.has(l)));
+      const pool = shuffle(alphabetFor(lang).ALPHABET.filter((l) => !used.has(l)));
       wrongLetters.push(...pool.slice(0, 3 - wrongLetters.length));
     }
 
@@ -740,7 +740,7 @@ export default function MissingLetterScreen() {
     }, rewardMs > 0 ? Math.max(300, rewardMs - 1100) : 300);
     // currentMissing в зависимостях: смена пузла задаёт новую случайную позицию,
     // а с ней пересобираются варианты (correctLetter считается от currentMissing).
-  }, [puzzleIndex, currentMissing, correctLetter, puzzle.distractors, letterScale, schedule, clearReactionTimers]);
+  }, [puzzleIndex, currentMissing, correctLetter, puzzle.distractors, letterScale, schedule, clearReactionTimers, lang]);
 
   // Переход к следующему пузлу: вместе со сменой пузла выбираем случайную
   // позицию пропуска, чтобы ребёнок не привыкал к «_» на одном и том же месте.
