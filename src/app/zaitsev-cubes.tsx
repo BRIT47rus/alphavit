@@ -1553,7 +1553,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    top: '35%',
+    top: '88%',
     alignItems: 'center',
     justifyContent: 'center',
   },

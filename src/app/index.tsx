@@ -364,7 +364,9 @@ export default function HomeScreen() {
   // Шапка
   const headerEmojiSize = r.isWeb ? Math.round(56 * webScale) : r.s(r.isSmall ? 28 : 36);
 
-  const titleSize = r.isWeb ? Math.round(36 * webScale) : r.s(r.isSmall ? 18 : 24);
+  const titleSize = headerCompact
+    ? r.isWeb ? Math.round(20 * webScale) : r.s(15)
+    : r.isWeb ? Math.round(36 * webScale) : r.s(r.isSmall ? 18 : 24);
 
   const subtitleSize = r.isWeb ? Math.round(15 * webScale) : r.s(r.isSmall ? 9 : 11);
 
@@ -2072,12 +2074,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   modalCard: {
-    paddingHorizontal: 32,
-    paddingVertical: 26,
+    paddingHorizontal: 24,
+    paddingVertical: 22,
     backgroundColor: APP_THEME.surface,
     borderRadius: 28,
     alignItems: 'center',
-    minWidth: 300,
+    width: '90%',
     maxWidth: 440,
     borderWidth: 4,
     borderColor: APP_THEME.accentGold,

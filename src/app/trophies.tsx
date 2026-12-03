@@ -286,6 +286,8 @@ export default function TrophiesScreen({
   const giftSubtitleSize = r.s(r.isSmall ? 10 : r.isTablet ? 14 : 12);
   const giftButtonTextSize = r.s(r.isSmall ? 13 : r.isTablet ? 20 : 16);
   const giftButtonPaddingV = r.s(r.isSmall ? 10 : 14);
+  // Узкий экран: подарок и кнопка «Получить» друг под другом, иначе текст сжимается в колонку по слову
+  const giftStacked = r.width < 400;
 
   return (
     <ScreenBackground preset="trophies">
@@ -412,9 +414,10 @@ export default function TrophiesScreen({
                 marginBottom: statMarginBottom,
                 borderColor: giftAvailable ? APP_THEME.accentGold : APP_THEME.surfaceMuted,
               },
+              giftStacked && { flexDirection: 'column', alignItems: 'stretch' },
             ]}
           >
-            <View style={styles.giftLeft}>
+            <View style={[styles.giftLeft, giftStacked && { marginRight: 0, marginBottom: r.s(10) }]}>
               {/* Получено - праздничная картинка (popper); не получено - 🎁:
                   картинки-подарка нет, эмодзи остаётся */}
               {giftAvailable ? (
@@ -452,6 +455,7 @@ export default function TrophiesScreen({
                     paddingVertical: giftButtonPaddingV,
                     borderRadius: r.s(16),
                   },
+                  giftStacked && { alignSelf: 'stretch', paddingVertical: r.s(12) },
                 ]}
                 onPress={handleDailyGift}
                 disabled={giftBusy}

@@ -65,6 +65,8 @@ const CATEGORY_VOICE_KEY: Record<SnakeCategory, string> = {
 
 export default function WordAlbumScreen() {
   const r = useResponsive();
+  // Портрет телефона: короткий заголовок, иначе «📖 Альбом слов» не влезает между кнопками шапки
+  const shortTitle = r.isSmall || (r.isMobilePhone && r.height > r.width);
   const reduceMotion = useReduceMotion();
   const [category, setCategory] = useState<SnakeCategory>('all');
   const [collected, setCollected] = useState<string[]>([]);
@@ -154,12 +156,11 @@ export default function WordAlbumScreen() {
           <BackButton />
           {/* На узком экране - короткий заголовок (не сжать «📖 Альбом слов»
               счётчиком и кнопкой музыки), полный текст - в a11y-лейбле (C7) */}
-          <Text
-            style={[styles.title, { fontSize: r.s(r.isSmall ? 18 : 22) }]}
-            accessibilityLabel={r.isSmall ? 'Альбом слов' : undefined}
-          >
-            {r.isSmall ? '📖 Альбом' : '📖 Альбом слов'}
-          </Text>
+          {!shortTitle && (
+            <Text style={[styles.title, { fontSize: r.s(22) }]} numberOfLines={1}>
+              📖 Альбом слов
+            </Text>
+          )}
           <View
             style={[styles.countBadge, { backgroundColor: APP_THEME.surfaceLight }]}
             accessible
@@ -180,6 +181,15 @@ export default function WordAlbumScreen() {
 
           <MusicButton />
         </View>
+
+        {shortTitle && (
+          <Text
+            style={[styles.title, { fontSize: r.s(18), flex: 0, marginTop: 2 }]}
+            accessibilityLabel="Альбом слов"
+          >
+            📖 Альбом слов
+          </Text>
+        )}
 
         {/* 4.2: категории слов */}
         <View style={[styles.chipsRow, { paddingHorizontal: r.padding, gap: SIZES.paddingSm }]}>
