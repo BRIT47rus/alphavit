@@ -10,6 +10,8 @@ import { getSentenceAudio } from './sentenceAudio';
 import { getVerseZaitsevAudio } from './verseZaitsevAudio';
 import { VOWELS } from '../data/alphabet';
 import { checkVoiceGesture } from './phantomAudioGuard';
+import { Speech } from './speech';
+import { getRuTranslation } from './ruWordAudio';
 
 // ─────────────────────────────────────────────────────────
 // Звуковые эффекты приложения.
@@ -222,6 +224,34 @@ export async function playWordSound(word: string): Promise<boolean> {
 /** Остановить играющее слово (уход с экрана, прерывание цепочки). */
 export function stopWordSound(): void {
   stopWordSources();
+}
+
+/**
+ * Озвучить РУССКИЙ ПЕРЕВОД английского слова (EN-режим, задача владельца
+ * 2026-11-24, game/missing-letter/draw-letter/snake): запись из русской
+ * азбуки - карта RU_TRANSLATION_AUDIO (ruWordAudio.ts), файлы
+ * assets/audio/ru/words/. Канал - словесный: новый вызов останавливает
+ * предыдущее слово канала, поэтому EN-слово и перевод, сыгранные подряд,
+ * друг друга не глушат (последовательность строит вызывающий по
+ * длительностям карт).
+ *
+ * Записи нет (asset null), но слово в карте есть - говорит TTS ru-RU
+ * по русскому тексту (фолбэк до записи владельца; слово при этом значится
+ * в en-game/docs/TRANSLATIONS.md - «Нужно записать»). Нет слова в карте -
+ * false: вызывающий молчит (перевод не выдумываем). В EN-режиме общий
+ * гейт Speech молчит на кириллице - поэтому фолбэк идёт через
+ * Speech.speakRussian (обход гейта, принудительный ru-RU).
+ * Тумблер «Включить озвучку» действует и здесь.
+ */
+export async function playRuWordSound(enWord: string): Promise<boolean> {
+  if (!soundLoaded) await loadSoundSettings();
+  if (!soundEnabledCache) return false;
+  const translation = getRuTranslation(enWord);
+  if (!translation) return false;
+  checkVoiceGesture('word', translation.ru);
+  if (translation.asset !== null) return playWordAsset(translation.asset);
+  Speech.speakRussian(translation.ru);
+  return true;
 }
 
 /**
