@@ -3,6 +3,7 @@ import { type PropsWithChildren } from 'react';
 import { APP_THEME } from '../utils/theme';
 import { YM_ALL_COUNTER_IDS } from '../utils/metrikaConfig';
 import { RSY_HOST } from '../utils/rsyConfig';
+import { IS_VK_BUILD } from '../config/platform';
 
 // ─────────────────────────────────────────────────────────
 // Корневой HTML для веб-версии (генерируется при expo export --platform web).
@@ -266,7 +267,7 @@ export default function Root({ children }: PropsWithChildren) {
           локальном запуске. document.write здесь - единственный способ
           подгрузить внешний скрипт синхронно по условию.
         */}
-        <script
+        {!IS_VK_BUILD && <script
           dangerouslySetInnerHTML={{
             __html: `
               (function () {
@@ -276,7 +277,7 @@ export default function Root({ children }: PropsWithChildren) {
               })();
             `,
           }}
-        />
+        />}
 
         {/*
           Яндекс Метрика игры + счётчики РСЯ (аудитории для таргетинга, решение
@@ -284,7 +285,7 @@ export default function Root({ children }: PropsWithChildren) {
           и цели (ошибки). Карта кликов, отслеживание ссылок и вебвизор выключены.
           На localhost не грузится, чтобы разработка не портила статистику.
         */}
-        <script
+        {!IS_VK_BUILD && <script
           dangerouslySetInnerHTML={{
             __html: `
               (function (m, e, t, r, i, k, a) {
@@ -299,13 +300,13 @@ export default function Root({ children }: PropsWithChildren) {
               });
             `,
           }}
-        />
+        />}
 
         {/*
           Загрузчик РСЯ - только на собственном домене игры (см. utils/rsyConfig.ts).
           В Яндекс Играх (iframe на чужом домене) не грузится.
         */}
-        <script
+        {!IS_VK_BUILD && <script
           dangerouslySetInnerHTML={{
             __html: `
               (function () {
@@ -318,7 +319,7 @@ export default function Root({ children }: PropsWithChildren) {
               })();
             `,
           }}
-        />
+        />}
       </head>
       <body>
         {children}
