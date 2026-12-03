@@ -284,10 +284,12 @@ export default function ColoringCanvasScreen() {
   // в портрете - отдельным рядом над палитрой (в шапку 320 не влезают).
   const toolsH = wide ? 0 : toolBtn + r.s(6);
 
-  // Холст: квадрат по свободному месту (как board в draw-letter)
+  // Холст: квадрат по свободному месту (как board в draw-letter).
+  // Резина (2026-12-04): на широких окнах холст растёт до 1150
+  // (боковые баннеры показываются от ~1710 - конфликтов нет).
   const boardSize = Math.max(
     140,
-    Math.floor(Math.min(availW, r.height - topBarH - paletteH - toolsH - vPad * 3, 1000)),
+    Math.floor(Math.min(availW, r.height - topBarH - paletteH - toolsH - vPad * 3, r.width >= 1800 ? 1150 : 1000)),
   );
   boardSizeRef.current = boardSize;
 

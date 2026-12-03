@@ -850,7 +850,10 @@ export default function GameScreen() {
   // (было 0.75; на планшетном портрете варианты были 105×105 в пустоте -
   // теперь растут по высоте, ограничение 240 сохранено: «не арбуз»)
   const buttonByH = availH * 0.85;
-  const buttonSize = Math.max(60, Math.min(buttonByW, buttonByH, 240));
+  // Резина (владелец 2026-12-04): до 1600 px кап 240 («не арбуз»), на широких
+  // окнах кнопки растут до 300 - 4K без пустоты по вертикали.
+  const buttonCap = r.width >= 1600 ? 300 : 240;
+  const buttonSize = Math.max(60, Math.min(buttonByW, buttonByH, buttonCap));
   const buttonFont = Math.floor(buttonSize * 0.55);
 
   // «Повторить» icon-only в центре шапки (v2, блок A): размер кнопки ≥ 44

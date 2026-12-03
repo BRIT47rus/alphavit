@@ -287,7 +287,9 @@ export default function DrawLetterScreen() {
   const rsyAreaH = rsyShown ? BANNER_SAFE_GAP + rsySize.height : 0;
   const availH =
     r.height - (headerOverlap ? 0 : topBarH + vPad * 2) - glowMargin * 2 - rsyAreaH;
-  const boardSize = Math.floor(Math.max(160, Math.min(availW, availH, 1000)));
+  // Резина (2026-12-04): на широких окнах холст растёт до 1150
+  // (боковые баннеры показываются от ~1710 - конфликтов нет).
+  const boardSize = Math.floor(Math.max(160, Math.min(availW, availH, r.width >= 1800 ? 1150 : 1000)));
 
   const nextButton = (
     <TouchableOpacity

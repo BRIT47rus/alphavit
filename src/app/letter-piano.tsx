@@ -341,7 +341,9 @@ export default function LetterPianoScreen() {
   const keyW = Math.floor((availW - keyGap * (perRow - 1)) / perRow);
   const rows = isWide ? 1 : 2;
   const keyHMax = Math.floor((availH - rowGap * (rows - 1)) / rows);
-  const keyH = Math.max(90, Math.min(keyHMax, r.s(180)));
+  // Резина (2026-12-04): на высоких окнах клавиши растут до s(230) -
+  // раньше кап s(180) оставлял пустоту на больших экранах.
+  const keyH = Math.max(90, Math.min(keyHMax, r.height >= 900 ? r.s(230) : r.s(180)));
   const labelSize = Math.max(24, Math.floor(Math.min(keyW * 0.55, keyH * 0.38)));
   const noteSize = Math.max(22, Math.round(r.width / 24));
 
