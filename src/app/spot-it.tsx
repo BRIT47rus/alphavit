@@ -43,6 +43,7 @@ import SpotObject from '../components/spotIt/SpotObject';
 import SpotTaskBar from '../components/spotIt/SpotTaskBar';
 import { buildRoundFor, type SpotRound, type SpotObject as SpotObjectType } from '../data/spotItData';
 import { useLang } from '../i18n/language';
+import { getRuTranslation } from '../utils/ruWordAudio';
 import { computeGridLayout } from '../utils/spotItLayout';
 import { buildBurstEmojis } from '../utils/spotItCelebration';
 
@@ -72,8 +73,20 @@ export default function SpotItScreen() {
   const { schedule, clearAll } = useTimers();
 
   const lang = useLang();
+  // EN-режим: подписи «EN слово · русский перевод» на карточках
+  // (механика из en-game, задача владельца 2026-11-24). RU: подписей нет.
+  const en = lang === 'en';
   const [round, setRound] = useState<SpotRound>(() => buildRoundFor(lang, 0));
   const [foundIds, setFoundIds] = useState<Set<string>>(new Set());
+  // Лёгкий режим 🧸 (EN): по умолчанию ВЫКЛЮЧЕН - подпись появляется после
+  // тапа по карточке; включается тумблером в шапке. Настройка сессионная:
+  // каждый вход - обычный режим.
+  const [easyMode, setEasyMode] = useState(false);
+  // Тапнутые карточки (верно или неверно - неважно): подпись остаётся
+  // до конца раунда; раунд завершён - подписи на ВСЕХ карточках.
+  const [revealedIds, setRevealedIds] = useState<Set<string>>(new Set());
+  // Неверно тапнутые (в раунде): их подпись полупрозрачная.
+  const [wrongTappedIds, setWrongTappedIds] = useState<Set<string>>(new Set());
   const [wrongId, setWrongId] = useState<string | null>(null);
   const [hintId, setHintId] = useState<string | null>(null);
   const [sessionRound, setSessionRound] = useState(0);
@@ -138,6 +151,8 @@ export default function SpotItScreen() {
       const next = buildRoundFor(lang, nextIndex);
       setRound(next);
       setFoundIds(new Set());
+      setRevealedIds(new Set());
+      setWrongTappedIds(new Set());
       setWrongId(null);
       setHintId(null);
       setCelebration(null);
@@ -149,7 +164,7 @@ export default function SpotItScreen() {
       const t = setTimeout(() => speakTask(next.targetLetter, full), 300);
       roundTimerRef.current = t;
     },
-    [speakTask, beginTaskRound],
+    [lang, speakTask, beginTaskRound],
   );
 
   useFocusEffect(
@@ -176,6 +191,10 @@ export default function SpotItScreen() {
         stopActionSound();
         setDiscoOn(false);
         setBurst(null);
+        // Баннер победы не «доживает» за экраном: с «Next» (EN) автоперехода
+        // нет, а таймер автоперехода (RU) гасится clearAll() - без сброса
+        // баннер вернулся бы висящим (как в en-game).
+        setCelebration(null);
         if (roundTimerRef.current) {
           clearTimeout(roundTimerRef.current);
           roundTimerRef.current = null;
@@ -206,8 +225,20 @@ export default function SpotItScreen() {
           Animated.timing(celebrateScale, { toValue: 1, duration: 160, useNativeDriver: true }),
         ]),
       ]).start();
+      // EN: баннер не «висит» до следующего раунда (автоперехода нет) -
+      // гаснет через 1500 мс, не перекрывает сетку, пока ребёнок ищет «Next».
+      if (en) {
+        schedule(() => {
+          Animated.timing(celebrateOpacity, {
+            toValue: 0,
+            duration: 300,
+            useNativeDriver: true,
+          }).start();
+          schedule(() => setCelebration(null), 300);
+        }, 1500);
+      }
     },
-    [reduceMotion, celebrateScale, celebrateOpacity],
+    [en, reduceMotion, celebrateScale, celebrateOpacity, schedule],
   );
 
   /** Эмодзи-взрыв из центра найденной карточки (блок E). Один burst
@@ -284,10 +315,11 @@ export default function SpotItScreen() {
         await incrementBestScore('spotItRounds', 1);
       })();
 
-      // Новый раунд - после конца цепочки «Молодец!→слово» + 200 мс буфер.
-      // Cap 5000 мс (минимум 1200): если totalMs неточен или буферы не
-      // декодировались - праздник не «зависает». reduceMotion на озвучку
-      // не влияет (звук - контент, не анимация).
+      // Новый раунд: RU - автопереход после конца цепочки «Молодец!→слово»
+      // (+200 мс буфер, cap 5000 мс - прежнее поведение). EN - автоперехода
+      // НЕТ (как в en-game): к следующему заданию ведёт кнопка «Next»,
+      // answerLockRef держится до нажатия.
+      if (en) return;
       const nextRoundMs = Math.min(5000, Math.max(1200, winVoice.totalMs + 200));
       if (roundTimerRef.current) clearTimeout(roundTimerRef.current);
       roundTimerRef.current = schedule(() => {
@@ -296,11 +328,31 @@ export default function SpotItScreen() {
         startRound(nextIndex);
       }, nextRoundMs);
     },
-    [schedule, sessionRound, startRound, showCelebration],
+    [en, schedule, sessionRound, startRound, showCelebration],
   );
+
+  // Кнопка «Далее» (EN-режим, как в en-game): единственный путь к
+  // следующему заданию после завершённого раунда.
+  const goNextRound = useCallback(() => {
+    playSfx('click');
+    const nextIndex = sessionRound + 1;
+    setSessionRound(nextIndex);
+    startRound(nextIndex);
+  }, [sessionRound, startRound]);
 
   const handlePress = useCallback(
     (object: SpotObjectType) => {
+      // Раунд завершён (EN-режим, как в en-game): тап по ЛЮБОЙ карточке
+      // озвучивает её слово - только английский. До lock-гвардов:
+      // answerLockRef стоит с победы. Повторный тап глушит предыдущее
+      // слово (канал словесный).
+      if (en && foundIds.size >= round.targetCount) {
+        void playWordSound(object.word).then((played) => {
+          if (!played) reportMissingVoice('word', object.word);
+        });
+        announce(object.word);
+        return;
+      }
       if (answerLockRef.current) return;
       if (foundIds.has(object.id)) return;
 
@@ -309,6 +361,9 @@ export default function SpotItScreen() {
       if (isTarget) {
         answerLockRef.current = true;
         setFoundIds((prev) => new Set([...prev, object.id]));
+        // EN: подпись карточки появилась после тапа - и не исчезает
+        // до конца раунда.
+        if (en) setRevealedIds((prev) => new Set([...prev, object.id]));
         wrongStreakRef.current = 0;
         setWrongId(null);
         setHintId(null);
@@ -340,6 +395,11 @@ export default function SpotItScreen() {
       } else {
         playSfx('wrong');
         setWrongId(object.id);
+        // EN: тапнули (неверно) - показали подпись, она полупрозрачная.
+        if (en) {
+          setRevealedIds((prev) => new Set([...prev, object.id]));
+          setWrongTappedIds((prev) => new Set([...prev, object.id]));
+        }
         wrongStreakRef.current += 1;
         hadErrorInRoundRef.current = true;
         noErrorStreakRef.current = 0;
@@ -365,7 +425,7 @@ export default function SpotItScreen() {
         }, 700);
       }
     },
-    [foundIds, round, handleWin, showBurst],
+    [en, foundIds, round, handleWin, showBurst],
   );
 
   const repeatTask = useCallback(() => {
@@ -404,10 +464,31 @@ export default function SpotItScreen() {
 
   const scoreBoxMinW = r.s(isPhoneLike ? 60 : 75);
   const scoreValueSize = r.s(isPhoneLike ? 17 : 21);
+  // Раунд завершён (все цели найдены): в EN подписи на ВСЕХ карточках +
+  // кнопка «Next» у целевой буквы (автоперехода нет, как в en-game).
+  const roundComplete = foundIds.size >= round.targetCount;
+  // Ширина кнопки «Next» справа от буквы (EN; место резервируется всегда,
+  // буква не сдвигается при победе).
+  const nextBtnW = r.s(isPhoneLike ? 120 : 150);
   const rowsArray: SpotObjectType[][] = [];
   for (let i = 0; i < rows; i++) {
     rowsArray.push(round.allObjects.slice(i * cols, (i + 1) * cols));
   }
+
+  /** Подпись карточки (EN): EN слово (строка 1), русский перевод (строка 2). */
+  const captionFor = (obj: SpotObjectType): { en: string; ru: string } => ({
+    en: obj.word,
+    ru: getRuTranslation(obj.word)?.ru ?? '',
+  });
+
+  /** Прозрачность подписи: найденная и раунд завершён - полная; неверно
+   *  нажатая - полупрозрачная; остальные (лёгкий режим, ещё не тапнули) -
+   *  чуть прозрачнее полной. */
+  const captionOpacityFor = (obj: SpotObjectType): number => {
+    if (foundIds.has(obj.id) || roundComplete) return 1;
+    if (wrongTappedIds.has(obj.id)) return 0.45;
+    return 0.8;
+  };
 
   return (
     <ScreenBackground preset="spotIt">
@@ -461,7 +542,7 @@ export default function SpotItScreen() {
           {/* «Повторить» - icon-only в центре шапки (блок C): тап - послушать
               задание ещё раз. Пружинка 0.96, disabled-состояния нет (кнопка
               всегда активна); focus-visible - глобальный CSS из +html.tsx. */}
-          <View style={styles.topZoneCenter}>
+          <View style={[styles.topZoneCenter, en && styles.topActionsRow]}>
             <Reanimated.View style={repeatPressStyle}>
               <TouchableOpacity
                 style={[styles.headerRepeat, { width: headerRepeatSize, height: headerRepeatSize }]}
@@ -490,6 +571,39 @@ export default function SpotItScreen() {
                 </Text>
               </TouchableOpacity>
             </Reanimated.View>
+            {/* Лёгкий режим (EN, как в en-game): тумблер 🧸 рядом с «Повторить»;
+                жёлтый = включён (подписи «EN / RU» на всех карточках), белый
+                с жёлтой рамкой = выключен (подпись после тапа). */}
+            {en && (
+              <TouchableOpacity
+                style={[
+                  styles.easyPill,
+                  {
+                    width: headerRepeatSize,
+                    height: headerRepeatSize,
+                    marginLeft: r.s(8),
+                    borderRadius: headerRepeatSize / 2,
+                    backgroundColor: easyMode ? APP_THEME.accentYellow : APP_THEME.surface,
+                    borderWidth: easyMode ? 0 : 2,
+                    borderColor: APP_THEME.accentYellow,
+                  },
+                ]}
+                onPress={() => {
+                  playSfx('toggle');
+                  setEasyMode((v) => !v);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  easyMode
+                    ? 'Easy mode: on, word captions on cards'
+                    : 'Easy mode: off, captions appear after tap'
+                }
+                accessibilityState={{ selected: easyMode }}
+                aria-selected={easyMode}
+              >
+                <Text style={{ fontSize: headerRepeatIcon, lineHeight: headerRepeatIcon * 1.1 }}>🧸</Text>
+              </TouchableOpacity>
+            )}
           </View>
 
           <View style={styles.topZoneRight}>
@@ -497,8 +611,37 @@ export default function SpotItScreen() {
           </View>
         </View>
 
-        <View style={[styles.taskBar, { height: taskBarH }]}>
+        {/* taskBar: целевая буква; в EN рядом - кнопка «Next» (как в en-game):
+            появляется ТОЛЬКО когда раунд завершён, автоперехода нет. Кнопка
+            зелёная (accentGreen), крупная - рядом с бейджем буквы. Место под
+            неё резервируется всегда - буква не сдвигается при победе. RU:
+            только буква (прежде). */}
+        <View style={[styles.taskBar, { height: taskBarH, gap: r.s(12) }]}>
           <SpotTaskBar letter={round.targetLetter} />
+          {en ? (
+            roundComplete ? (
+              <TouchableOpacity
+                style={[
+                  styles.nextButton,
+                  {
+                    width: nextBtnW,
+                    height: Math.round(badgeFont * 1.15),
+                    borderRadius: SIZES.radiusMd,
+                  },
+                ]}
+                onPress={goNextRound}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Next, next task"
+              >
+                <Text style={[styles.nextButtonText, { fontSize: r.s(isPhoneLike ? 18 : 22) }]}>
+                  Next →
+                </Text>
+              </TouchableOpacity>
+            ) : (
+              <View style={{ width: nextBtnW, height: Math.round(badgeFont * 1.15) }} />
+            )
+          ) : null}
         </View>
 
         <View
@@ -529,6 +672,14 @@ export default function SpotItScreen() {
                     onPress={() => handlePress(obj)}
                     containerStyle={{ width: cellSize, height: cellSize }}
                     emojiSize={emojiSize}
+                    // Подпись «EN · перевод» (EN-режим): лёгкий режим - всегда;
+                    // обычный - после тапа по карточке; раунд завершён - на всех.
+                    caption={en ? captionFor(obj) : null}
+                    showCaption={en && (easyMode || roundComplete || revealedIds.has(obj.id))}
+                    captionOpacity={en ? captionOpacityFor(obj) : 1}
+                    // EN: раунд завершён - найденные карточки снова нажимаются
+                    // (тап озвучивает слово, см. handlePress).
+                    tapFound={en && roundComplete}
                   />
                 </View>
               ))}
@@ -607,7 +758,32 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.surface,
     ...SIZES.shadowSm,
   },
+  // Ряд кнопок центра шапки (EN): «Повторить» и тумблер лёгкого режима.
+  topActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  // Тумблер лёгкого режима (EN, как в en-game): круг рядом с «Повторить»;
+  // жёлтый - включён, белый с жёлтой рамкой - выключен.
+  easyPill: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...SIZES.shadowSm,
+  },
+  // Кнопка «Next» справа от целевой буквы (EN, как в en-game): зелёная,
+  // ширина и высота заданы инлайном по размеру бейджа.
+  nextButton: {
+    backgroundColor: APP_THEME.accentGreen,
+    justifyContent: 'center',
+    alignItems: 'center',
+    ...SIZES.shadowMd,
+  },
+  nextButtonText: {
+    fontWeight: 'bold',
+    color: APP_THEME.textDark,
+  },
   taskBar: {
+    flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
   },
