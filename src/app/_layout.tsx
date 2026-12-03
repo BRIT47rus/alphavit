@@ -15,7 +15,7 @@ import { initYandexSDK, markGameReady, setGameplayScreen } from '../utils/yandex
 import { hideVkBanner, initVkBridge, showVkBanner } from '../utils/vk';
 import { IS_VK_BUILD, VK_BANNER_RESERVE_PX } from '../config/platform';
 import { loadLang } from '../i18n/language';
-import { preloadSkia, waitSkiaBoot } from '../components/vocab/skiaLoad';
+import { preloadSkia } from '../components/vocab/skiaLoad';
 import { bootstrapCloudProgress } from '../utils/cloudSave';
 import { checkSubscription, loadSubscriptionCache } from '../utils/subscription';
 import { activateFromPaymentReturn } from '../utils/paymentReturn';
@@ -47,8 +47,6 @@ import { SIZES } from '../utils/sharedStyles';
  * плейсхолдеры/тишина/decode на тапе), ошибка уходит в reportError.
  */
 const STARTUP_MEDIA_LIMIT_MS = 8000;
-/** Сколько экран загрузки ждёт CanvasKit (веб); дальше играем на обычных буквах. */
-const SKIA_BOOT_LIMIT_MS = 6000;
 
 /** Пакет маршрута (mp3 слов/слогов игры) - потолок ожидания оверлея. */
 const ROUTE_MEDIA_LIMIT_MS = 6000;
@@ -138,8 +136,11 @@ export default function RootLayout() {
   // Управляет ориентацией: на телефонах - только landscape, на планшетах - обе
   useOrientationLock();
 
-  // canvaskit.wasm (~8 МБ) грузим сразу при старте, а не после меню: иначе первый
-  // вход в Skia-игру стартует с обычных букв и переключается на лету.
+  // canvaskit.wasm (~8 МБ) грузим сразу при старте (фоном), а не после меню:
+  // к первому входу в Skia-игру он обычно уже в кэше. Boot его НЕ ждёт
+  // (решение владельца 2026-12-04): на медленной сети сплэш снимается по
+  // медиа-лимиту, а гейт Skia-игры покажет SkiaLoader/SVG-фолбэк и
+  // переключится на живые буквы по готовности wasm.
   useEffect(() => {
     preloadSkia();
   }, []);
@@ -190,8 +191,13 @@ export default function RootLayout() {
           // Подписка - только кэш (без сети): меню до первого кадра знает,
           // открыты ли premium-игры и идёт ли реклама. Сеть - после booted.
           loadSubscriptionCache(),
-          // CanvasKit (веб, ~8 МБ): экран загрузки ждёт его не дольше лимита.
-          waitSkiaBoot(SKIA_BOOT_LIMIT_MS),
+          // CanvasKit (веб, ~8 МБ / ~2.5 МБ brotli) со старта НЕ ждём
+          // (решение владельца 2026-12-04): загрузка стартует сразу при
+          // монтировании (preloadSkia) и докачивается, пока ребёнок в меню;
+          // boot больше не держит сплэш ради него. Если на медленной сети
+          // к первому входу в Skia-игру wasm не приехал - гейт экрана
+          // показывает SkiaLoader (готовый лоадер) либо SVG-фолбэк букв,
+          // затем переключает на живые эффекты на лету.
         ]);
         // Рекорды - в синхронный кэш: стартовый уровень «Собери предложение»
         // (по 2 или по 3 слова) выбирается в первом кадре экрана. Греем после
