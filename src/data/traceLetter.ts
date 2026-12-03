@@ -5,6 +5,9 @@
  */
 
 // ─── Видео wink ─────────────────────────────────────────
+import type { Lang } from '../i18n/language';
+import * as EN from './traceLetterEn';
+
 export const WINK_VIDEO = require('../../assets/images/events/wink.mp4');
 
 // ─── Задания для рисования ───────────────────────────────
@@ -51,6 +54,10 @@ export const TASKS: Task[] = [
 ];
 
 // Случайное задание (не повторяет предыдущее)
+export function pickRandomTaskFor(lang: Lang, excludeWord?: string): Task {
+  return lang === 'en' ? EN.pickRandomTask(excludeWord) : pickRandomTask(excludeWord);
+}
+
 export function pickRandomTask(excludeWord?: string): Task {
   const pool = excludeWord
     ? TASKS.filter((t) => t.word !== excludeWord)

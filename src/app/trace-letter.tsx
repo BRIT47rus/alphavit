@@ -75,7 +75,8 @@ import StampEditPanel from '../components/trace/StampEditPanel';
 import PressButton from '../components/common/PressButton';
 import CelebrateIcon from '../components/CelebrateIcon';
 import { SkiaConfettiOnDemand as Confetti } from '../components/skia/SkiaEffects';
-import { pickRandomTask, WINK_VIDEO, type Task } from '../data/traceLetter';
+import { pickRandomTaskFor, WINK_VIDEO, type Task } from '../data/traceLetter';
+import { useLang } from '../i18n/language';
 import {
   BRUSH_MAX,
   BRUSH_MIN,
@@ -130,7 +131,8 @@ export default function TraceLetterScreen() {
   const haptic = useSafeHaptic();
 
   // Текущее задание
-  const [currentTask, setCurrentTask] = useState<Task>(() => pickRandomTask());
+  const lang = useLang();
+  const [currentTask, setCurrentTask] = useState<Task>(() => pickRandomTaskFor(lang));
   // Первая буква слова - для показа на обороте карточки и озвучки («С, Слон!»)
   const firstLetter = currentTask.word[0].toUpperCase();
 
@@ -762,7 +764,7 @@ export default function TraceLetterScreen() {
     historyRef.current = [];
     pendingStrokeRef.current = null;
     setFreeDraw(false); // новое задание начинается в обычном режиме
-    setCurrentTask(pickRandomTask(currentWordRef.current));
+    setCurrentTask(pickRandomTaskFor(lang, currentWordRef.current));
   }, []);
 
   // Вторая половина переворота на лицевую сторону: 90° → 0°, уже с новым

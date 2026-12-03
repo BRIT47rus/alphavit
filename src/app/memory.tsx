@@ -19,7 +19,8 @@ import { SYLLABLE_DURATIONS_MS } from '../utils/syllableAudio';
 import { WORD_DURATIONS_MS } from '../utils/letterAudio';
 import { addStars, updateBestScore } from '../utils/storage';
 import { useReduceMotion } from '../utils/motion';
-import { createDeck, UNIQUE_PAIRS, type Card, type GameMode, type PoolEntry } from '../data/memoryPools';
+import { createDeckFor, UNIQUE_PAIRS, type Card, type GameMode, type PoolEntry } from '../data/memoryPools';
+import { useLang } from '../i18n/language';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 
@@ -45,7 +46,8 @@ export default function MemoryScreen() {
   const reduceMotion = useReduceMotion();
 
   // Колода и набор пар текущего раунда (для баннера)
-  const [board, setBoard] = useState(() => createDeck('emoji'));
+  const lang = useLang();
+  const [board, setBoard] = useState(() => createDeckFor(lang, 'emoji'));
   const deck = board.deck;
   const roundSet = board.roundSet;
   const [roundId, setRoundId] = useState(0); // номер раунда - триггер каскада
@@ -321,7 +323,7 @@ export default function MemoryScreen() {
       cancelVoiceSequence();
       stopAllVoice();
       playSfx('click');
-      setBoard(createDeck(m));
+      setBoard(createDeckFor(lang, m));
       setRoundId((id) => id + 1); // перезапуск каскадного появления
       setFlipped([]);
       setMatchedPairs(new Set());

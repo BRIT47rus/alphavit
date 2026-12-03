@@ -4,6 +4,8 @@
 import { LETTER_COLORS } from '../utils/studyColors';
 import { APP_THEME } from '../utils/theme';
 import { pickRandomSet, shuffle } from '../utils/randomize';
+import type { Lang } from '../i18n/language';
+import * as EN from './memoryPoolsEn';
 
 // ─── Режимы игры: эмодзи ↔ буквы ─────────────────────────
 export type GameMode = 'emoji' | 'letter';
@@ -112,6 +114,13 @@ export type Card = {
 
 // Собрать колоду раунда: 6 случайных значений из пула, каждое дважды,
 // перемешать. Возвращает и карточки, и выбранный набор (для панелей/баннера).
+export function createDeckFor(
+  lang: Lang,
+  mode: GameMode,
+): { deck: Card[]; roundSet: PoolEntry[] } {
+  return lang === 'en' ? EN.createDeck(mode) : createDeck(mode);
+}
+
 export function createDeck(mode: GameMode): { deck: Card[]; roundSet: PoolEntry[] } {
   const pool = mode === 'emoji' ? EMOJI_POOL : LETTER_POOL;
   const roundSet = pickRandomSet(pool, UNIQUE_PAIRS);
