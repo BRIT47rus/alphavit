@@ -159,12 +159,13 @@ export default function RootLayout() {
     // на месте, даже если старт упадёт на чтении сохранений.
     initSpeechLifecycle();
 
-    // Стартовый минимум: логотипы меню + 33 mp3 букв + первые actions + первый
-    // трек музыки - качаем сразу, НЕ дожидаясь boot. Промис идемпотентен:
-    // preloadStartupCapped в Promise.all ниже вернёт тот же job, прогресс
-    // продолжает течь в splash. Пока идут initAudio/облако, браузер успевает
-    // скачать заметную часть минимума.
-    void preloadStartup(setBootSplashProgress);
+    // Стартовый минимум: логотипы меню + буквы/первые фразы ПО ЯЗЫКУ + первый
+    // трек музыки. Греем сразу после loadLang (один AsyncStorage.getItem,
+    // единицы мс - boot не ждёт заметно): буквы/слова EN-режима тоже должны
+    // быть в памяти к первому тапу. Промис идемпотентен: preloadStartupCapped
+    // в Promise.all ниже вернёт тот же job, прогресс продолжает течь в splash.
+    const langReady = loadLang();
+    void langReady.then(() => preloadStartup(setBootSplashProgress));
 
     void (async () => {
       // Звук: один AudioContext + предзагрузка WAV в фоне (рендер не ждём).
@@ -181,11 +182,11 @@ export default function RootLayout() {
           // «Музыка вкл/выкл» - отдельная настройка (не «Включить озвучку»),
           // читается до первого экрана, чтобы кнопка в шапке не мигала.
           loadMusicSettings(),
-          loadLang(),
           // Стартовый минимум: splash держится, пока логотипы не в кэше, буквы
           // и первый трек музыки не декодированы (потолок 8 с - на холодной
           // сети не блокируемся дольше; недогруженное догреется в фоне).
-          preloadStartupCapped(STARTUP_MEDIA_LIMIT_MS),
+          // Цепочка после langReady: наборы берутся по сохранённому языку.
+          langReady.then(() => preloadStartupCapped(STARTUP_MEDIA_LIMIT_MS)),
           // Подписка - только кэш (без сети): меню до первого кадра знает,
           // открыты ли premium-игры и идёт ли реклама. Сеть - после booted.
           loadSubscriptionCache(),
