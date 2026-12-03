@@ -69,7 +69,7 @@ export function preloadStartup(onProgress?: PreloadProgress): Promise<PreloadRes
   // после loadLang - см. _layout; переключение языка не перегружает
   // минимум: недогретое дообслужится по требованию, ~20 мс на декод).
   const lang = getLang();
-  const units = [...letterSources(lang), ...startupActionSources(lang)].length + 19 + 1;
+  const units = [...letterSources(lang), ...startupActionSources()].length + 19 + 1;
   const started = Date.now();
   let done = 0;
   let loaded = 0;
@@ -92,8 +92,9 @@ export function preloadStartup(onProgress?: PreloadProgress): Promise<PreloadRes
       .then(() => {}),
     // Буквы (RU 33 / EN 26 mp3) - тап по букве в /study звучит мгновенно.
     warmVoiceAssets('letter', letterSources(lang), step),
-    // Первые фразы-задания/похвалы (~4 файла) текущего языка.
-    warmVoiceAssets('action', startupActionSources(lang), step),
+    // Первые фразы-задания/похвалы (~4 файла) - одни на RU и EN
+    // (EN-записей фраз не существует, см. mediaWarm.startupActionSources).
+    warmVoiceAssets('action', startupActionSources(), step),
     // Первый трек музыки (~0.8 МБ) - музыка с первого тапа без задержки.
     prewarmFirstTrack()
       .then((ok) => step(ok))

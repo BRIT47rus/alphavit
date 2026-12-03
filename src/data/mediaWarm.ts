@@ -4,7 +4,6 @@ import { LETTER_AUDIO_EN, WORD_AUDIO_EN } from '../utils/letterAudioEn';
 import { SYLLABLE_AUDIO } from '../utils/syllableAudio';
 import { SENTENCE_AUDIO } from '../utils/sentenceAudio';
 import { ACTION_AUDIO } from '../utils/actionAudio';
-import { ACTION_AUDIO_EN } from '../utils/actionAudioEn';
 import type { Lang } from '../i18n/language';
 
 import { LETTER_VARIANTS } from './alphabet';
@@ -90,9 +89,11 @@ export function defaultWordSources(lang: Lang): WarmAssetSource[] {
  */
 const STARTUP_ACTION_KEYS = ['soberislovo', 'naidybukvu', 'molodec', 'otlichno'] as const;
 
-export function startupActionSources(lang: Lang): WarmAssetSource[] {
-  const map = lang === 'en' ? ACTION_AUDIO_EN : ACTION_AUDIO;
-  return STARTUP_ACTION_KEYS.map((key) => map[key]).filter((m): m is number => m !== undefined);
+/** Фразы стартового минимума. EN-режим: отдельных EN-записей фраз нет
+ *  (en/actions была байт-в-байт копией actions/ и удалена 2026-12-04) -
+ *  греем одни и те же русские файлы для обоих языков. */
+export function startupActionSources(): WarmAssetSource[] {
+  return STARTUP_ACTION_KEYS.map((key) => ACTION_AUDIO[key]).filter((m): m is number => m !== undefined);
 }
 
 /** Картинки ПЕРВОГО варианта каждой буквы (require-модули) - карточка слева

@@ -1,5 +1,3 @@
-import { getLang } from '../i18n/language';
-import { ACTION_AUDIO_EN } from './actionAudioEn';
 // ─────────────────────────────────────────────────────────
 // Аудио фраз-действий (assets/audio/actions/, набор 2026-10-29,
 // коммит ab9395b) - задания, похвалы, погоды, кот змейки.
@@ -198,12 +196,17 @@ export const ACTION_AUDIO: Record<string, number> = {
   'zmeyka': require('../../assets/audio/actions/zmeyka.mp3'), // название игры «Змейка»
 };
 
-/** Asset-модуль фразы-действия или null - ключа нет, caller говорит TTS.
- *  EN-режим: ключа нет в английской карте - фолбэк на русскую запись,
- *  как заявлено в шапке actionAudioEn.ts (сейчас это только «raskraski»:
- *  в en/actions записи нет, игра в EN-меню есть). */
+/**
+ * Asset-модуль фразы-действия или null - ключа нет, caller говорит TTS.
+ *
+ * EN-режим: отдельных английских записей фраз НЕ существует - папка
+ * en/actions была байт-в-байт копией actions/ (MD5 129/129, проверка
+ * 2026-12-04) и удалена вместе с картой actionAudioEn.ts; EN-режим играет
+ * те же русские записи (задания EN-версии остаются на русском - решение
+ * владельца, как в en-game). Когда появятся реальные EN-записи - вернуть
+ * карту ACTION_AUDIO_EN по прецеденту letterAudioEn.ts (en/letters+words).
+ */
 export function getActionAudio(key: string): number | null {
-  if (getLang() === 'en') return ACTION_AUDIO_EN[key] ?? ACTION_AUDIO[key] ?? null;
   return ACTION_AUDIO[key] ?? null;
 }
 
@@ -344,14 +347,9 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
 };
 
 /** Длительность записи фразы в мс или null - ключа нет (TTS-фраза).
- *  EN-режим: замеров en/actions пока нет (ffprobe не прогонялся) - null;
- *  для ключей-фолбэков на русские записи берём русскую длительность. */
+ *  EN-режим: записи те же русские (см. getActionAudio) - длительности
+ *  общие, никакой EN-ветки не нужно. */
 export function getActionAudioDuration(key: string): number | null {
-  if (getLang() === 'en') {
-    if (ACTION_AUDIO_EN[key] !== undefined) return null;
-    const ru = ACTION_DURATIONS_MS[key];
-    return typeof ru === 'number' ? ru : null;
-  }
   const ms = ACTION_DURATIONS_MS[key];
   return typeof ms === 'number' ? ms : null;
 }
