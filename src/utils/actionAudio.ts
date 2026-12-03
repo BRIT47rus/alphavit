@@ -198,9 +198,12 @@ export const ACTION_AUDIO: Record<string, number> = {
   'zmeyka': require('../../assets/audio/actions/zmeyka.mp3'), // название игры «Змейка»
 };
 
-/** Asset-модуль фразы-действия или null - ключа нет, caller говорит TTS. */
+/** Asset-модуль фразы-действия или null - ключа нет, caller говорит TTS.
+ *  EN-режим: ключа нет в английской карте - фолбэк на русскую запись,
+ *  как заявлено в шапке actionAudioEn.ts (сейчас это только «raskraski»:
+ *  в en/actions записи нет, игра в EN-меню есть). */
 export function getActionAudio(key: string): number | null {
-  if (getLang() === 'en') return ACTION_AUDIO_EN[key] ?? null;
+  if (getLang() === 'en') return ACTION_AUDIO_EN[key] ?? ACTION_AUDIO[key] ?? null;
   return ACTION_AUDIO[key] ?? null;
 }
 
@@ -340,9 +343,15 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'zmeyka': 1000, // 0.960
 };
 
-/** Длительность записи фразы в мс или null - ключа нет (TTS-фраза). */
+/** Длительность записи фразы в мс или null - ключа нет (TTS-фраза).
+ *  EN-режим: замеров en/actions пока нет (ffprobe не прогонялся) - null;
+ *  для ключей-фолбэков на русские записи берём русскую длительность. */
 export function getActionAudioDuration(key: string): number | null {
-  if (getLang() === 'en') return null;
+  if (getLang() === 'en') {
+    if (ACTION_AUDIO_EN[key] !== undefined) return null;
+    const ru = ACTION_DURATIONS_MS[key];
+    return typeof ru === 'number' ? ru : null;
+  }
   const ms = ACTION_DURATIONS_MS[key];
   return typeof ms === 'number' ? ms : null;
 }
