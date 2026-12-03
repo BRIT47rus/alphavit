@@ -1,6 +1,8 @@
 import { Speech } from '../utils/speech';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import BackButton from '../components/BackButton';
+import SideAdBanners from '../components/ads/SideAdBanners';
+import { RSY_SIDE_ID } from '../utils/rsyConfig';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import { SkiaConfettiOnDemand as Confetti } from '../components/skia/SkiaEffects';
@@ -901,6 +903,11 @@ export default function MemoryScreen() {
           </Animated.View>
         )}
       </View>
+
+      {/* Боковые колонны РСЯ (2026-12-04): absolute в пустых полях окна
+          (сетка связана высотой 4×3) - сами скрываются, если места нет. */}
+      <SideAdBanners side="left" contentWidth={COLS * cardSize + gap * (COLS - 1)} blockId={RSY_SIDE_ID} />
+      <SideAdBanners side="right" contentWidth={COLS * cardSize + gap * (COLS - 1)} blockId={RSY_SIDE_ID} />
     </ScreenBackground>
   );
 }

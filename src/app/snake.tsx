@@ -21,6 +21,10 @@ import { SkiaConfettiOnDemand as Confetti, SkiaStarBurstOnDemand as SkiaStarBurs
 import { MENU_DECOR } from '../utils/menuDecor';
 import { pickVariant } from '../utils/pickVariant';
 import { SNAKE_STYLES as styles } from '../components/snake/snakeStyles';
+import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import SideAdBanners from '../components/ads/SideAdBanners';
+import { adaptiveRsySize, BANNER_SAFE_GAP } from '../utils/rsyLayout';
+import { RSY_SIDE_ID } from '../utils/rsyConfig';
 import LightningCube from '../components/snake/LightningCube';
 import FieldDrop from '../components/snake/FieldDrop';
 import SnakeWinCard from '../components/snake/SnakeWinCard';
@@ -383,12 +387,16 @@ export default function SnakeScreen() {
   // (cellSize × GRID, без «мёртвых зон» - волна v2, блок B).
   // Панелей событий и джойстика нет: поле занимает всё доступное место,
   // события падают прямо на холст (см. FieldDrop).
+  // Волна баннеров 2026-12-04: снизу всегда резервируется полоса РСЯ
+  // (sibling; RsyPlaceholder сам решает по среде) + безопасный зазор.
+  const rsySize = adaptiveRsySize(r, r.isMobilePhone && r.height > r.width);
+  const rsyAreaH = BANNER_SAFE_GAP + rsySize.height;
   const layout = computeSnakeLayout({
     windowWidth: r.width,
     windowHeight: r.height,
     padding: r.padding,
     topBarH,
-    bottomGap: r.s(6),
+    bottomGap: r.s(6) + rsyAreaH,
     eventPanelW: 0,
     rightPanelW: 0,
     panelGap: 0,
@@ -3452,6 +3460,17 @@ export default function SnakeScreen() {
         </View>
 
         {/* 5.2 Ёжик-помощник удалён 2026-11-03 (дублировал HintArrow) */}
+
+        {/* РСЯ-полоса снизу (2026-12-04): sibling после поля, место всегда
+            занято - при живом SDK контент не прыгнет; зазор - безопасный. */}
+        <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: BANNER_SAFE_GAP }]}>
+          <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+        </View>
+
+        {/* Боковые колонны РСЯ (2026-12-04): absolute в пустых полях окна -
+            контент не сдвигают; сами скрываются, если места нет. */}
+        <SideAdBanners side="left" contentWidth={boardW} blockId={RSY_SIDE_ID} />
+        <SideAdBanners side="right" contentWidth={boardW} blockId={RSY_SIDE_ID} />
 
         {/* 2.5: конфетти при победе (общий компонент, сам проверяет reduceMotion) */}
         {confettiTrigger > 0 && (

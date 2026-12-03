@@ -5,6 +5,8 @@ import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import SideAdBanners from '../components/ads/SideAdBanners';
+import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import { bottomRsyLayout, BANNER_SAFE_GAP } from '../utils/rsyLayout';
 import { FULL_ALPHABET } from '../data/gameLetters';
 import { useTimers } from '../hooks/useTimers';
 import { showRewardedAd } from '../utils/ads';
@@ -252,6 +254,13 @@ export default function TrainerScreen() {
     ? Math.min(r.width - 2 * paddingH, letterCardSize + r.s(16) + 360)
     : Math.min(560, r.width - 2 * paddingH);
 
+  // РСЯ-полоса снизу (волна баннеров 2026-12-04): десктоп/планшет вне
+  // Яндекс Игр без подписки (bottomRsyLayout); телефоны не трогаем -
+  // их контент дороже. ScrollView ужимается (flexShrink по умолчанию),
+  // место всегда занято - при живом SDK контент не прыгнет.
+  const { desktopRsy, rsySize } = bottomRsyLayout(r, subscriptionActive);
+  const rsyAreaH = desktopRsy ? BANNER_SAFE_GAP + rsySize.height : 0;
+
   const letterCard = letter && (
     <View
       accessible
@@ -405,6 +414,14 @@ export default function TrainerScreen() {
           )}
         </ScrollView>
 
+        {/* РСЯ-полоса снизу (2026-12-04): web-не-телефон вне Яндекса;
+            зазор BANNER_SAFE_GAP держит кнопки от баннера. */}
+        {desktopRsy && (
+          <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: BANNER_SAFE_GAP }]}>
+            <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+          </View>
+        )}
+
         {/* Баннеры РСЯ снизу слева/справа: только когда окно шире контента
             на ширину баннера + зазор; контент при этом не сдвигается */}
         <SideAdBanners side="left" place="bottom" contentWidth={trainerContentWidth} blockId={RSY_SIDE_ID} />
@@ -428,6 +445,11 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  // Низ РСЯ (2026-12-04): полоса центрируется, высота/зазор - инлайном.
+  rsyArea: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   mainRow: {
     width: '100%',

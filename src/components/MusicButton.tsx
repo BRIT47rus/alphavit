@@ -9,6 +9,7 @@ import { playSfx } from '../utils/sounds';
 import { useMusic } from '../contexts/MusicContext';
 import { UI_ICONS, UI_ICONS_AVAILABLE } from '../utils/uiIcons';
 import { useReduceMotion } from '../utils/motion';
+import { IS_VK_BUILD } from '../config/platform';
 
 type Props = {
   /** Переопределить размер (в меню кнопки шапки 36–52 px). */
@@ -35,6 +36,12 @@ export default function MusicButton({ size: sizeProp }: Props) {
   const size = sizeProp ?? r.s(r.isSmall ? 44 : 48);
   // Визуал меньше 44 - тап-зону добираем hitSlop, чтобы не уменьшать касание
   const slop = Math.max(0, Math.ceil((MIN_TAP - size) / 2));
+  // VK-сборка: поверх правого верхнего угла окна висят системные кнопки ВК
+  // (закрыть/свернуть) - сдвигаем кнопку музыки левее, чтобы тап-зоны не
+  // конфликтовали (лимит VK «не перекрывать кнопки», PROJECT_STATE 2026-12-03;
+  // настройка кабинета «Над окном» убирает кнопки в шапку ВК - этот инсет
+  // страхует остальные режимы). Телефонам нужно больше (две кнопки ~44 px).
+  const vkTopInset = IS_VK_BUILD ? (r.isMobilePhone ? 56 : 48) : 0;
 
   // Волна 2 (study): «дыхание» кнопки, пока музыка играет (enabled) -
   // scale 1 ↔ 1.05, 1.2 с. «Уменьшить движение» - статичная ветка.
@@ -70,7 +77,7 @@ export default function MusicButton({ size: sizeProp }: Props) {
   };
 
   return (
-    <Animated.View style={{ transform: [{ scale: breathe }] }}>
+    <Animated.View style={{ transform: [{ scale: breathe }], marginRight: vkTopInset }}>
       <TouchableOpacity
         onPress={toggle}
         hitSlop={{ top: slop, bottom: slop, left: slop, right: slop }}

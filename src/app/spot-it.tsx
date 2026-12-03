@@ -44,6 +44,8 @@ import SpotTaskBar from '../components/spotIt/SpotTaskBar';
 import { buildRoundFor, type SpotRound, type SpotObject as SpotObjectType } from '../data/spotItData';
 import { useLang } from '../i18n/language';
 import { getRuTranslation } from '../utils/ruWordAudio';
+import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import { adaptiveRsySize, BANNER_SAFE_GAP } from '../utils/rsyLayout';
 import { computeGridLayout } from '../utils/spotItLayout';
 import { buildBurstEmojis } from '../utils/spotItCelebration';
 
@@ -449,10 +451,17 @@ export default function SpotItScreen() {
   // сетке карточек (блок D).
   const badgeFont = r.s(isPhoneLike ? 32 : 44);
   const taskBarH = Math.ceil(badgeFont * 1.15) + r.s(12) + r.s(6);
+
+  // РСЯ-полоса снизу (волна баннеров 2026-12-04, паттерн game.tsx):
+  // место резервируется ВСЕГДА (sibling) - при живом SDK контент не прыгнет;
+  // сам RsyPlaceholder решает, показывать ли блок (домен/подписка/VK).
+  // Зазор BANNER_SAFE_GAP держит тап-зоны карточек от баннера.
+  const rsySize = adaptiveRsySize(r, r.isMobilePhone && r.height > r.width);
+  const rsyAreaH = BANNER_SAFE_GAP + rsySize.height;
   const bottomPadding = r.s(8);
 
   const availW = r.width - paddingH * 2;
-  const availH = r.height - topBarH - taskBarH - bottomPadding;
+  const availH = r.height - topBarH - taskBarH - rsyAreaH - bottomPadding;
 
   const { cols, rows, cellSize, gap } = useMemo(
     () => computeGridLayout(round.totalCount, availW, availH, SIZES.paddingSm),
@@ -687,6 +696,12 @@ export default function SpotItScreen() {
           ))}
         </View>
 
+        {/* РСЯ-полоса снизу (2026-12-04): sibling после сетки, место занято
+            всегда; RsyPlaceholder сам решает по среде (домен/подписка/VK). */}
+        <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: BANNER_SAFE_GAP }]}>
+          <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+        </View>
+
         {/* Эмодзи-взрыв верного тапа (блок E): 10 глифов объекта из центра
             карточки (координаты оконные - measureInWindow), полёт 1200 мс,
             радиус 0.4 меньшей стороны, стаггер 40 мс, клампинг в экран;
@@ -786,6 +801,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  // Низ РСЯ (2026-12-04): полоса центрируется, высота/зазор - инлайном.
+  rsyArea: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   grid: {
     flex: 1,

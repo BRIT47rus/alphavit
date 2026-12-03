@@ -36,6 +36,8 @@ import { ymGameWin } from '../utils/metrikaGame';
 import { hasUserGesture } from '../utils/firstGesture';
 import * as Haptics from 'expo-haptics';
 import BackButton from '../components/BackButton';
+import SideAdBanners from '../components/ads/SideAdBanners';
+import { RSY_SIDE_ID } from '../utils/rsyConfig';
 import ForLiveVideo from '../components/ForLiveVideo';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
@@ -1458,6 +1460,11 @@ export default function ZaitsevCubesScreen() {
             </View>
           </Modal>
         </SafeAreaView>
+
+        {/* Боковые колонны РСЯ (2026-12-04): absolute в пустых полях окна
+            (контент капнут 720 px) - сами скрываются, если места нет. */}
+        <SideAdBanners side="left" contentWidth={availW} blockId={RSY_SIDE_ID} />
+        <SideAdBanners side="right" contentWidth={availW} blockId={RSY_SIDE_ID} />
       </ScreenBackground>
     </GestureHandlerRootView>
   );

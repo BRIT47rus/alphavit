@@ -1,5 +1,7 @@
 import { Speech } from '../utils/speech';
 import BackButton from '../components/BackButton';
+import SideAdBanners from '../components/ads/SideAdBanners';
+import { RSY_SIDE_ID } from '../utils/rsyConfig';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
@@ -2080,6 +2082,31 @@ export default function Match3Screen() {
           нет) и конфетти на сбор всего набора. pointerEvents none у обоих. */}
       {r.isWeb && <SkiaMagicTrail enabled={r.isWeb} />}
       <SkiaConfetti trigger={skiaConfetti} reduceMotion={reduceMotion} />
+
+      {/* Боковые колонны РСЯ (2026-12-04): absolute в пустых полях окна
+          (доска 8×8 связана высотой + панель «Собрано») - скрываются сами. */}
+      <SideAdBanners
+        side="left"
+        contentWidth={
+          (portraitPhone ? 0 : leftColW) +
+          rightColW +
+          cellSize * GRID_SIZE +
+          cellGap * (GRID_SIZE - 1) +
+          r.padding * 2
+        }
+        blockId={RSY_SIDE_ID}
+      />
+      <SideAdBanners
+        side="right"
+        contentWidth={
+          (portraitPhone ? 0 : leftColW) +
+          rightColW +
+          cellSize * GRID_SIZE +
+          cellGap * (GRID_SIZE - 1) +
+          r.padding * 2
+        }
+        blockId={RSY_SIDE_ID}
+      />
     </ScreenBackground>
   );
 }

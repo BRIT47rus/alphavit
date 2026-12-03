@@ -47,6 +47,8 @@ import ScreenBackground from '../components/ScreenBackground';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { adaptiveRsySize, BANNER_SAFE_GAP } from '../utils/rsyLayout';
 import BackButton from '../components/BackButton';
+import SideAdBanners from '../components/ads/SideAdBanners';
+import { RSY_SIDE_ID } from '../utils/rsyConfig';
 import MusicButton from '../components/MusicButton';
 import LetterTrace from '../components/drawLetter/LetterTrace';
 import InkGlow from '../components/drawLetter/InkGlow';
@@ -439,6 +441,11 @@ export default function DrawLetterScreen() {
           <Text key={liveMsg.n}>{liveMsg.text}</Text>
         </View>
       </SafeAreaView>
+
+      {/* Боковые колонны РСЯ (2026-12-04): absolute в пустых полях окна
+          (холст капнут 1000 px и центрирован) - скрываются сами. */}
+      <SideAdBanners side="left" contentWidth={boardSize} blockId={RSY_SIDE_ID} />
+      <SideAdBanners side="right" contentWidth={boardSize} blockId={RSY_SIDE_ID} />
     </ScreenBackground>
   );
 }
