@@ -1,4 +1,4 @@
-import React, { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 // expo-image: плейсхолдер вместо «дыры» при загрузке картинок слов
 import { Image } from 'expo-image';
@@ -179,12 +179,22 @@ const DisplayCard = forwardRef<DisplayCardHandle, Props>(function DisplayCard(
     [flashAnim, pulse, carouselX, carouselOpacity, reduceMotion],
   );
 
-  const flashBg = flashAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [APP_THEME.surface, APP_THEME.surfaceLight],
-  });
-  const breathScale = breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] });
-  const floatY = float.interpolate({ inputRange: [0, 1], outputRange: [0, -6] });
+  const flashBg = useMemo(
+    () =>
+      flashAnim.interpolate({
+        inputRange: [0, 1],
+        outputRange: [APP_THEME.surface, APP_THEME.surfaceLight],
+      }),
+    [flashAnim],
+  );
+  const breathScale = useMemo(
+    () => breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }),
+    [breath],
+  );
+  const floatY = useMemo(
+    () => float.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }),
+    [float],
+  );
 
   return (
     <Animated.View

@@ -113,8 +113,10 @@ function BubbleView({ bubble, fontSize, sleepy, onActivate, reduceMotion = false
     return () => cancelAnimation(blink);
   }, [blink, reduceMotion, sleepy, isNormal]);
 
+  // Моргание через scaleY: height в worklet пересчитывал бы раскладку (Yoga) каждый кадр
   const eyeStyle = useAnimatedStyle(() => ({
-    height: interpolate(blink.value, [0, 1], [eyeOpen, 2]),
+    height: eyeOpen,
+    transform: [{ scaleY: interpolate(blink.value, [0, 1], [1, 2 / eyeOpen]) }],
   }));
 
   // Пульс целевого шарика: помогает ребёнку найти нужную букву
