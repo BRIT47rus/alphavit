@@ -1,5 +1,5 @@
 import { ACTION_DURATIONS_MS } from './actionAudio';
-import { LETTER_DURATIONS_MS, WORD_DURATIONS_MS } from './letterAudio';
+import { getLetterDuration, getWordDuration } from './letterAudio';
 import {
   playActionSound,
   playLetterSound,
@@ -11,6 +11,7 @@ import {
 } from './sounds';
 import { getRuTranslation, getRuTranslationDuration } from './ruWordAudio';
 import { Speech } from './speech';
+import { getLang } from '../i18n/language';
 import { hasUserGesture } from './firstGesture';
 
 // ─────────────────────────────────────────────────────────
@@ -59,13 +60,15 @@ export type VoiceSequenceHandle = {
 /** Пауза между шагами: записи идут вплотную, 150 мс не дают им слипнуться. */
 const DEFAULT_GAP_MS = 150;
 
-/** Оценки для шагов без записи (TTS-фолбэк / слова нет в WORD_DURATIONS_MS). */
+/** Оценки для шагов без записи (TTS-фолбэк / слова нет в картах длительностей). */
 const FALLBACK_ACTION_MS = 1000;
 const FALLBACK_LETTER_MS = 700;
 const FALLBACK_WORD_MS = 1000;
 /** Грубая оценка TTS-фразы: ~80 мс на символ, но не короче 0.8 с. */
 const TTS_MS_PER_CHAR = 80;
 const TTS_MIN_MS = 800;
+/** EN-версия: оценка TTS en-US «на глаз» ~90 мс/символ (константа en-game). */
+const TTS_EN_MS_PER_CHAR = 90;
 
 /** Параметры TTS-фолбэка - как у прежних экранных вызовов. */
 const SPEECH_OPTS = { language: 'ru-RU', pitch: 1.1, rate: 0.9 } as const;
@@ -77,20 +80,29 @@ let activeTimers: ReturnType<typeof setTimeout>[] = [];
 /** No-op handle для гейта «первый тап ещё не был» (prefetch-монтирование). */
 const SILENT_HANDLE: VoiceSequenceHandle = { cancel: () => {}, totalMs: 0 };
 
-/** Ключ слова для карт: как в letterAudio (`normalizeWordKey`). */
-function wordKey(word: string): string {
-  return word.trim().toLowerCase();
-}
-
-/** Длительность шага в мс - из карт ассетов, с запасом для шагов без записи. */
+/** Длительность шага в мс - из карт ассетов (RU и EN), с запасом для
+ *  шагов без записи. Ключ слова нормализует getWordDuration
+ *  (в т.ч. «Ice cream» → 'ice-cream'). */
 export function stepDuration(step: VoiceStep): number {
   switch (step.kind) {
     case 'action':
       return ACTION_DURATIONS_MS[step.key] ?? FALLBACK_ACTION_MS;
-    case 'letter':
-      return LETTER_DURATIONS_MS[step.letter] ?? FALLBACK_LETTER_MS;
-    case 'word':
-      return WORD_DURATIONS_MS[wordKey(step.word)] ?? FALLBACK_WORD_MS;
+    case 'letter': {
+      const ms = getLetterDuration(step.letter);
+      if (ms !== null) return ms;
+      // EN-буква без записи (страховка, карта полная): TTS ~90 мс/символ.
+      return getLang() === 'en'
+        ? Math.max(FALLBACK_LETTER_MS, step.letter.length * TTS_EN_MS_PER_CHAR)
+        : FALLBACK_LETTER_MS;
+    }
+    case 'word': {
+      const ms = getWordDuration(step.word);
+      if (ms !== null) return ms;
+      // EN-слово без записи (moon/tree/…): TTS en-US ~90 мс/символ.
+      return getLang() === 'en'
+        ? Math.max(FALLBACK_WORD_MS, step.word.length * TTS_EN_MS_PER_CHAR)
+        : FALLBACK_WORD_MS;
+    }
     case 'ru':
       // Нет слова в карте - 0: шаг всё равно промолчит, но нулевая пауза
       // не сдвигает соседние шаги (перевод «не занимает слот»).

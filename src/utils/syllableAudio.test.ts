@@ -1,5 +1,13 @@
 import { SYLLABLE_AUDIO, SYLLABLE_DURATIONS_MS, getSyllableDuration, hasSyllableAudio } from './syllableAudio';
 
+// getSyllableDuration различает RU/EN (i18n/language → AsyncStorage).
+// Нативные модули в Jest не поднимаются: подменяем хранилище моком из пакета
+// (как в voiceSequence.test.ts).
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock-фабрика не может использовать import
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
 /**
  * Карты слогов: 155 ключей набора 2026-10-30 + 24 новых (волна 2 «Мемори»,
  * 2026-11-03 - пула EMOJI_POOL) + 19 слогов match3 (волна B, 2026-11-09 -

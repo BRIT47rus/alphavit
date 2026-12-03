@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────
-import { LETTER_AUDIO_EN, WORD_AUDIO_EN } from './letterAudioEn';
+import { LETTER_AUDIO_EN, WORD_AUDIO_EN, EN_LETTER_DURATIONS_MS, EN_WORD_DURATIONS_MS } from './letterAudioEn';
 // Аудиофайлы: имена букв (assets/audio/bukvi/) и слова
 // (assets/audio/bukvi/words/) - как их произносит TTS в
 // `LETTER_VARIANTS[letter].sound` / `[...].word` (data/alphabet.ts).
@@ -316,12 +316,14 @@ export function getWordAudio(word: string): number | null {
 }
 
 /**
- * Ключ карты слов: нижний регистр, без случайных пробелов по краям.
+ * Ключ карты слов: нижний регистр, без случайных пробелов по краям,
+ * внутренние пробелы → дефис (имя файла `ice-cream.mp3` при слове
+ * «Ice cream» в данных EN; конвенция en-game/letterAudio).
  * `WORD_AUDIO` заполнен ключами из `LETTER_VARIANTS[...].word` - там слова
  * с заглавной буквы («Арбуз»), поэтому нормализация обязательна.
  */
 function normalizeWordKey(word: string): string {
-  return word.trim().toLowerCase();
+  return word.trim().toLowerCase().replace(/\s+/g, '-');
 }
 
 /**
@@ -597,8 +599,16 @@ export const WORD_DURATIONS_MS: Record<string, number> = {
   подарок: 900, // podarok.mp3 0.880
 };
 
-/** Длительность записи слова в мс или null - записи нет, caller говорит TTS. */
+/** Длительность записи слова в мс или null - записи нет, caller говорит TTS.
+ *  RU и EN карты: ключи не пересекаются (кириллица против латиницы). */
 export function getWordDuration(word: string): number | null {
-  const ms = WORD_DURATIONS_MS[normalizeWordKey(word)];
+  const key = normalizeWordKey(word);
+  const ms = WORD_DURATIONS_MS[key] ?? EN_WORD_DURATIONS_MS[key];
+  return typeof ms === 'number' ? ms : null;
+}
+
+/** Длительность записи буквы в мс или null - записи нет (RU и EN карты). */
+export function getLetterDuration(letter: string): number | null {
+  const ms = LETTER_DURATIONS_MS[letter] ?? EN_LETTER_DURATIONS_MS[letter];
   return typeof ms === 'number' ? ms : null;
 }

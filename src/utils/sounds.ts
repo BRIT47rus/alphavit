@@ -12,6 +12,7 @@ import { VOWELS } from '../data/alphabet';
 import { checkVoiceGesture } from './phantomAudioGuard';
 import { Speech } from './speech';
 import { getRuTranslation } from './ruWordAudio';
+import { getLang } from '../i18n/language';
 
 // ─────────────────────────────────────────────────────────
 // Звуковые эффекты приложения.
@@ -191,7 +192,16 @@ export async function playLetterSound(letter: string): Promise<boolean> {
   if (!soundEnabledCache) return false;
   checkVoiceGesture('letter', letter);
   const source = getLetterAudio(letter);
-  if (source === null) return false;
+  if (source === null) {
+    // EN-режим без записи (карта полная - страховка): буква говорит TTS
+    // en-US, как в en-game. RU: вызывающий код делает TTS-фолбэк сам
+    // (прежнее поведение, не менять).
+    if (getLang() === 'en') {
+      Speech.speak(letter, { language: 'en-US', pitch: 1.1, rate: 0.85 });
+      return true;
+    }
+    return false;
+  }
   return playLetterAsset(source);
 }
 
@@ -217,7 +227,16 @@ export async function playWordSound(word: string): Promise<boolean> {
   if (!soundEnabledCache) return false;
   checkVoiceGesture('word', word);
   const source = getWordAudio(word);
-  if (source === null) return false;
+  if (source === null) {
+    // EN-режим без записи (moon/tree/flower/carrot - записи пока нет,
+    // см. en-game/README «открытые вопросы»): слово говорит TTS en-US.
+    // RU: вызывающий код делает TTS-фолбэк сам (прежнее поведение).
+    if (getLang() === 'en') {
+      Speech.speak(word, { language: 'en-US', pitch: 1.1, rate: 0.85 });
+      return true;
+    }
+    return false;
+  }
   return playWordAsset(source);
 }
 
@@ -326,8 +345,22 @@ export async function playSyllableSound(syllable: string): Promise<boolean> {
   const source = getSyllableAudio(syllable);
   if (source !== undefined) return playSyllableAsset(source);
   const syl = syllable.toLowerCase();
-  if (syl.length === 1 && VOWELS.includes(syl.toUpperCase())) {
+  // Одинарная гласная: играет имя БУКВЫ (для гласных имя = звук);
+  // в EN-режиме набор гласных латинский (AEIOU, как в en-game).
+  const isSingleVowel =
+    syl.length === 1 &&
+    (getLang() === 'en' ? 'AEIOU'.includes(syl.toUpperCase()) : VOWELS.includes(syl.toUpperCase()));
+  if (isSingleVowel) {
     return playLetterSound(syl.toUpperCase());
+  }
+  if (getLang() === 'en') {
+    // EN-слог (как в en-game, «3 в ряд»): односложный «слог», совпадающий
+    // с целым словом (CAT, FISH, HOUSE…), играет запись СЛОВА - отдельный
+    // файл слога не нужен и не дублируется; остальное - TTS en-US.
+    const wordSource = getWordAudio(syllable);
+    if (wordSource !== null) return playWordAsset(wordSource);
+    Speech.speak(syl, { language: 'en-US', pitch: 1.1, rate: 0.85 });
+    return true;
   }
   return false;
 }

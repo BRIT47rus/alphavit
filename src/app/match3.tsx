@@ -26,7 +26,7 @@ import { ymGameWin } from '../utils/metrikaGame';
 import { playSfx, refreshSoundSettings, playActionSound, stopActionSound, playSyllableSound, stopSyllableSound, stopLetterSound } from '../utils/sounds';
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { getSyllableDuration } from '../utils/syllableAudio';
-import { LETTER_DURATIONS_MS } from '../utils/letterAudio';
+import { getLetterDuration } from '../utils/letterAudio';
 import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
@@ -1805,12 +1805,13 @@ export default function Match3Screen() {
                       replayVoiceRef.current = seq;
                       // Слоги по одному; пауза = длительность записи
                       // (SYLLABLE_DURATIONS_MS, для одинарных гласных -
-                      // LETTER_DURATIONS_MS) + 200 мс зазора - не фиксированные 700.
+                      // getLetterDuration: RU и EN карты) + 200 мс зазора -
+                      // не фиксированные 700.
                       let delay = seq.totalMs + 200;
                       t.syllables.forEach((syl) => {
                         const sylMs =
                           syl.length === 1
-                            ? (LETTER_DURATIONS_MS[syl.toUpperCase()] ?? 700)
+                            ? (getLetterDuration(syl.toUpperCase()) ?? 700)
                             : getSyllableDuration(syl);
                         schedule(() => {
                           if (replayChainRef.current !== token) return;

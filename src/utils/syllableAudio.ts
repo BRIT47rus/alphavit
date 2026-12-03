@@ -38,6 +38,8 @@
 // в SOUND_PARAMS НЕ вносятся, это записи «голоса», а не SFX.
 // ─────────────────────────────────────────────────────────
 
+import { getLang } from '../i18n/language';
+
 /** Записи слогов: ключ = слог в нижнем регистре, файл - assets/audio/slogi/. */
 export const SYLLABLE_AUDIO: Record<string, number> = {
   'ар': require('../../assets/audio/slogi/ar.mp3'),
@@ -486,7 +488,9 @@ export function getSyllableAudio(syllable: string): number | undefined {
  * Длительность записи слога в мс - для цепочек «собранная часть»
  * (zaitsev-cubes коммитит слог и произносит накопленное).
  * Нет записи (TTS-слог или одинарная гласная) → 700 мс.
+ * EN-режим: карты слогов нет - 0 (как в en-game), чтобы TTS-слоги
+ * «3 в ряд» не тянули фантомные паузы по 700 мс.
  */
 export function getSyllableDuration(syllable: string): number {
-  return SYLLABLE_DURATIONS_MS[syllable.toLowerCase()] ?? 700;
+  return SYLLABLE_DURATIONS_MS[syllable.trim().toLowerCase()] ?? (getLang() === 'en' ? 0 : 700);
 }
