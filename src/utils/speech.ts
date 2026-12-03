@@ -62,6 +62,9 @@ export const Speech = {
     // Кэш настроек прогревается в _layout до первого экрана,
     // поэтому синхронной проверки достаточно (см. AGENTS: звук).
     if (!isSoundEnabled()) return;
+    // EN-режим: русский текст не синтезируем - русские фразы уже записаны,
+    // а английский голос читал бы кириллицу бессмысленно
+    if (getLang() === 'en' && /[а-яё]/i.test(text)) return;
     checkVoiceGesture('tts', text);
 
     duckForSpeech();
