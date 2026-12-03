@@ -7,24 +7,30 @@ import { alphabetFor } from '../data/alphabetByLang';
 import { useLang } from '../i18n/language';
 
 const STUDIED_KEY = '@alphabet_studied_letters';
+// EN-буквы учатся отдельно: иначе RU и EN наборы смешивались бы в одном счётчике
+const STUDIED_KEY_EN = '@alphabet_en_studied_letters';
 
 export function useStudyProgress() {
   const lang = useLang();
+  const storageKey = lang === 'en' ? STUDIED_KEY_EN : STUDIED_KEY;
   const [studied, setStudied] = useState<Set<string>>(new Set());
   const studiedRef = useRef<Set<string>>(studied);
 
   useEffect(() => {
     (async () => {
       try {
-        const raw = await AsyncStorage.getItem(STUDIED_KEY);
+        const raw = await AsyncStorage.getItem(storageKey);
         if (raw) {
           const next = new Set(JSON.parse(raw) as string[]);
           studiedRef.current = next;
           setStudied(next);
+        } else {
+          studiedRef.current = new Set();
+          setStudied(new Set());
         }
       } catch {}
     })();
-  }, []);
+  }, [storageKey]);
 
   // Возвращает новый набор, если буква изучена впервые; иначе null.
   const markStudied = useCallback((letter: string): Set<string> | null => {
@@ -33,7 +39,7 @@ export function useStudyProgress() {
     next.add(letter);
     studiedRef.current = next;
     setStudied(next);
-    saveJson(STUDIED_KEY, [...next]);
+    saveJson(storageKey, [...next]);
     // Звёзды за изучение (решение владельца 2026-11-26): +1 ⭐ за каждые
     // 5 новых букв и +1 ⭐ за весь алфавит (33). Начисляется только в ветке
     // «буква новая» (guard выше). Не await: UI уже обновлён, сбой хранилища
@@ -48,7 +54,7 @@ export function useStudyProgress() {
       });
     });
     return next;
-  }, []);
+  }, [lang, storageKey]);
 
   return { studied, markStudied };
 }
