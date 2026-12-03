@@ -3476,6 +3476,7 @@ export default function SnakeScreen() {
             boardSize={boardSize}
             cell={cellSize}
             reduceMotion={reduceMotion}
+            lang={lang}
           />
         ))}
 

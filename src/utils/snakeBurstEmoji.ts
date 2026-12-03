@@ -8,7 +8,8 @@
  * Нет записи - fallback: сама буква как глиф (Q8 из v2).
  * Бомба 💣 не в алфавите - тем же фолбэком отдаётся сам символ.
  */
-import { LETTER_WORDS } from '../data/bubbles';
+import { letterWordsFor } from '../data/bubbles';
+import type { Lang } from '../i18n/language';
 
 export type BurstGlyph = { kind: 'text'; glyph: string };
 
@@ -30,8 +31,8 @@ export type BurstParticle = {
  * Эмодзи-глиф по букве: первая запись LETTER_WORDS с непустым эмодзи.
  * Ничего нет - сама буква (глиф-текст).
  */
-export function getBurstGlyph(letter: string): string {
-  const entries = LETTER_WORDS[letter];
+export function getBurstGlyph(letter: string, lang: Lang = 'ru'): string {
+  const entries = letterWordsFor(lang)[letter];
   const emoji = entries?.find((e) => e.emoji.trim() !== '')?.emoji;
   return emoji ?? letter;
 }

@@ -18,6 +18,7 @@ import {
   type BurstParticle,
 } from '../../utils/snakeBurstEmoji';
 import type { PixelPoint } from '../../utils/snakeEngine';
+import type { Lang } from '../../i18n/language';
 
 /**
  * Волна v3 (блок B): эмодзи-взрыв при поедании буквы (и при взрыве бомбы 💣 -
@@ -79,6 +80,7 @@ export default function LetterEatBurst({
   boardSize,
   cell,
   reduceMotion,
+  lang = 'ru',
 }: {
   /** Центр поедания в координатах КОРНЯ экрана (пиксели) */
   origin: PixelPoint;
@@ -89,8 +91,9 @@ export default function LetterEatBurst({
   /** Размер клетки - от него размер глифа частицы */
   cell: number;
   reduceMotion: boolean;
+  lang?: Lang;
 }) {
-  const glyph = useMemo(() => getBurstGlyph(letter), [letter]);
+  const glyph = useMemo(() => getBurstGlyph(letter, lang), [letter, lang]);
   const particles = useMemo(
     () => buildBurstParticles(BURST_PARTICLE_COUNT, boardSize * BURST_SPREAD_FACTOR),
     [boardSize],
