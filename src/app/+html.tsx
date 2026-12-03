@@ -152,8 +152,8 @@ export default function Root({ children }: PropsWithChildren) {
           content="Буквоша - детская игра для обучения чтению: 12 мини-игр, буквы, слоги, слова и предложения. Для детей 2–7 лет."
         />
         <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://game.bukwosha.ru/" />
-        <meta property="og:image" content="https://game.bukwosha.ru/main-logo.png" />
+        {!IS_VK_BUILD && <meta property="og:url" content="https://game.bukwosha.ru/" />}
+        {!IS_VK_BUILD && <meta property="og:image" content="https://game.bukwosha.ru/main-logo.png" />}
         <meta property="og:locale" content="ru_RU" />
 
         <meta name="twitter:card" content="summary_large_image" />
@@ -162,14 +162,14 @@ export default function Root({ children }: PropsWithChildren) {
           name="twitter:description"
           content="Буквоша - детская игра для обучения чтению: 12 мини-игр, буквы, слоги, слова и предложения. Для детей 2–7 лет."
         />
-        <meta name="twitter:image" content="https://game.bukwosha.ru/main-logo.png" />
+        {!IS_VK_BUILD && <meta name="twitter:image" content="https://game.bukwosha.ru/main-logo.png" />}
 
-        <link rel="canonical" href="https://game.bukwosha.ru/" />
+        {!IS_VK_BUILD && <link rel="canonical" href="https://game.bukwosha.ru/" />}
         {/* Игра не для поиска: текста мало, в выдаче её должна заменять витрина bukwosha.ru */}
         <meta name="robots" content="noindex, follow" />
 
         {/* JSON-LD: SoftwareApplication + PeopleAudience (2–7 лет). */}
-        <script
+        {!IS_VK_BUILD && <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
@@ -198,7 +198,7 @@ export default function Root({ children }: PropsWithChildren) {
               url: 'https://game.bukwosha.ru/',
             }),
           }}
-        />
+        />}
 
         {/* Мобильный веб: полноэкранный режим без адресной строки */}
         <meta name="mobile-web-app-capable" content="yes" />
