@@ -18,6 +18,7 @@ import { Platform } from 'react-native';
 import * as Speech from 'expo-speech';
 import { pauseAudio, resumeAudio } from './audioEngine';
 import { pauseMusic, resumeMusic } from './musicPlayer';
+import { IS_VK_BUILD } from '../config/platform';
 
 export type YandexSDK = {
   adv: {
@@ -298,7 +299,7 @@ function subscribePlatformEvents(sdk: YandexSDK): void {
  * Безопасно вызывать несколько раз - вернёт тот же инстанс.
  */
 export async function initYandexSDK(): Promise<YandexSDK | null> {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === 'undefined' || IS_VK_BUILD) return null;
   if (ysdk) return ysdk;
   // Недавно уже падало - не тратим секунды ребёнка на повторные попытки.
   if (sdkFailedAt && Date.now() - sdkFailedAt < SDK_RETRY_MS) return null;

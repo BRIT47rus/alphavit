@@ -4,6 +4,8 @@ import { showRewardedVideo as yandexRewarded, showInterstitialVideo as yandexInt
 import { isSubscriptionActive } from './subscription';
 import { isRsyEnabled } from './rsyBanner';
 import { showRsyRewarded } from './rsyRewarded';
+import { IS_VK_BUILD } from '../config/platform';
+import { isVkRewardedAdAvailable, showVkInterstitialAd, showVkRewardedAd } from './vk';
 
 /**
  * Обёртка для показа рекламы.
@@ -24,6 +26,12 @@ export type AdResult = {
  */
 export async function showRewardedAd(): Promise<AdResult> {
   if (isSubscriptionActive()) return { success: false, error: 'subscription' };
+
+  if (IS_VK_BUILD) {
+    const outcome = await showVkRewardedAd();
+    if (outcome === 'rewarded') return { success: true };
+    return { success: false, error: outcome === 'closed' ? 'closed' : 'unavailable' };
+  }
 
   if (Platform.OS !== 'web') {
     // Mobile Ads SDK ещё не подключён: без показа рекламы награду не выдаём.
@@ -65,6 +73,11 @@ export async function showRewardedAd(): Promise<AdResult> {
 export async function showInterstitialAd(): Promise<AdResult> {
   if (isSubscriptionActive()) return { success: false, error: 'subscription' };
 
+  if (IS_VK_BUILD) {
+    const shown = await showVkInterstitialAd();
+    return { success: shown, error: shown ? undefined : 'closed' };
+  }
+
   if (Platform.OS !== 'web') {
     // Mobile Ads SDK ещё не подключён: без показа рекламы «успеха» не возвращаем
     // (зеркально showRewardedAd, docs/rewarded-native-fix-2026-11-18.md).
@@ -97,6 +110,7 @@ export async function showInterstitialAd(): Promise<AdResult> {
  */
 export async function isRewardedAdAvailable(): Promise<boolean> {
   if (isSubscriptionActive()) return false;
+  if (IS_VK_BUILD) return isVkRewardedAdAvailable();
   if (Platform.OS === 'web') {
     return isYandexPlatform();
   }

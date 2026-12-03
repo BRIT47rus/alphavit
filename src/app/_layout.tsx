@@ -13,6 +13,8 @@ import { loadSoundSettings } from '../utils/sounds';
 import { loadMusicSettings, startMusic, stopMusic } from '../utils/musicPlayer';
 import { MusicProvider } from '../contexts/MusicContext';
 import { initYandexSDK, markGameReady, setGameplayScreen } from '../utils/yandex';
+import { initVkBridge } from '../utils/vk';
+import { IS_VK_BUILD } from '../config/platform';
 import { preloadSkia, waitSkiaBoot } from '../components/vocab/skiaLoad';
 import { bootstrapCloudProgress } from '../utils/cloudSave';
 import { checkSubscription, loadSubscriptionCache } from '../utils/subscription';
@@ -236,11 +238,12 @@ export default function RootLayout() {
   // и Game Ready не ушёл бы никогда.
   useEffect(() => {
     if (!booted) return;
-    void initYandexSDK();
+    if (IS_VK_BUILD) void initVkBridge();
+    else void initYandexSDK();
     markGameReady();
     // Холодный старт: проверка подписки по коду/e-mail. Не блокирует игру:
     // статус из кэша уже применён, ответ сервера догоняет в фоне.
-    void checkSubscription();
+    if (!IS_VK_BUILD) void checkSubscription();
     // Возврат с оплаты (?ref=…): код забирается у сервера и подписка включается сама.
     void activateFromPaymentReturn().then((result) => {
       if (result === 'active') {
