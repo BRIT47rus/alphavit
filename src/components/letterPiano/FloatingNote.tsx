@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, StyleSheet, Text } from 'react-native';
 
 // ─────────────────────────────────────────────────────────
@@ -34,9 +34,9 @@ export default function FloatingNote({ x, y, color, size, onDone }: FloatingNote
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [0, -RISE_PX] });
-  const opacity = v.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
-  const scale = v.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1.2] });
+  const translateY = useMemo(() => v.interpolate({ inputRange: [0, 1], outputRange: [0, -RISE_PX] }), [v]);
+  const opacity = useMemo(() => v.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), [v]);
+  const scale = useMemo(() => v.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1.2] }), [v]);
 
   return (
     <Animated.View

@@ -183,18 +183,28 @@ const DisplayCard = forwardRef<DisplayCardHandle, Props>(function DisplayCard(
     [flashAnim, pulse, carouselX, carouselOpacity, reduceMotion],
   );
 
-  const flashBg = flashAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [APP_THEME.surface, APP_THEME.surfaceLight],
-  });
+  const flashBg = useMemo(
+    () =>
+      flashAnim.interpolate({
+        inputRange: [0, 1],
+        outputRange: [APP_THEME.surface, APP_THEME.surfaceLight],
+      }),
+    [flashAnim],
+  );
   // Живая буква карточки (Skia): модуль вычисляется только по готовности
   // CanvasKit - статическим импортом его в стартовый граф пускать нельзя.
   const LivingLetter = useMemo(
     () => (skiaReady && !reduceMotion ? require('../skia/LivingAlphabetLetter').default : null),
     [skiaReady, reduceMotion],
   );
-  const breathScale = breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] });
-  const floatY = float.interpolate({ inputRange: [0, 1], outputRange: [0, -6] });
+  const breathScale = useMemo(
+    () => breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }),
+    [breath],
+  );
+  const floatY = useMemo(
+    () => float.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }),
+    [float],
+  );
 
   return (
     <Animated.View

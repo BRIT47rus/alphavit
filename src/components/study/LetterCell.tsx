@@ -164,20 +164,32 @@ function LetterCell({
   }, [press]);
 
   const finalBg = isStudied ? darkColor : baseColor;
-  const scale = Animated.multiply(Animated.multiply(entrance, press), activeScale);
+  const scale = useMemo(
+    () => Animated.multiply(Animated.multiply(entrance, press), activeScale),
+    [entrance, press, activeScale],
+  );
   // Живая буква (Skia): модуль вычисляется ТОЛЬКО в живом режиме (веб:
   // CanvasKit уже загружен - см. LivingAlphabetLetter про порядок require).
   const LivingLetter = useMemo(
     () => (living ? require('../skia/LivingAlphabetLetter').default : null),
     [living],
   );
-  const haloOpacity = halo.interpolate({ inputRange: [0, 1], outputRange: [0.2, 0.55] });
-  const haloScale = halo.interpolate({ inputRange: [0, 1], outputRange: [1, 1.2] });
+  const haloOpacity = useMemo(
+    () => halo.interpolate({ inputRange: [0, 1], outputRange: [0.2, 0.55] }),
+    [halo],
+  );
+  const haloScale = useMemo(() => halo.interpolate({ inputRange: [0, 1], outputRange: [1, 1.2] }), [halo]);
   const badgeSize = Math.max(16, Math.round(size * 0.36));
-  const frontRotate = flip?.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] });
-  const backRotate = flip?.interpolate({ inputRange: [0, 1], outputRange: ['180deg', '360deg'] });
+  const frontRotate = useMemo(
+    () => flip?.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] }),
+    [flip],
+  );
+  const backRotate = useMemo(
+    () => flip?.interpolate({ inputRange: [0, 1], outputRange: ['180deg', '360deg'] }),
+    [flip],
+  );
 
-  const sparkNodes = showSparks
+  const sparkNodes = useMemo(() => (showSparks
     ? sparks.map((spark, si) => {
         const dx = Math.cos(spark.angle) * sparkTravel;
         const dy = Math.sin(spark.angle) * sparkTravel;
@@ -212,7 +224,7 @@ function LetterCell({
           </Animated.Text>
         );
       })
-    : null;
+    : null), [showSparks, sparks, sparkSize, sparkTravel]);
 
   return (
     <View

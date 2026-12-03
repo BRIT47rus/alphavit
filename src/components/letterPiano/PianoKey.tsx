@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text } from 'react-native';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
@@ -60,7 +60,10 @@ export default function PianoKey({
     [pressed],
   );
 
-  const translateY = pressed.interpolate({ inputRange: [0, 1], outputRange: [0, PRESS_DEPTH] });
+  const translateY = useMemo(
+    () => pressed.interpolate({ inputRange: [0, 1], outputRange: [0, PRESS_DEPTH] }),
+    [pressed],
+  );
 
   const label = data.kind === 'syllable' ? data.syllable : data.note;
   // Длинные слоги/ноты («Соль») - чуть меньше, чтобы не лезли на края.

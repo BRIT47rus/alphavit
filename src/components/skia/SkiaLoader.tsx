@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { APP_THEME } from '../../utils/theme';
 import { useReduceMotion } from '../../utils/motion';
@@ -50,13 +50,24 @@ export default function SkiaLoader() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reduceMotion]);
 
+  const pulseScale = useMemo(
+    () => pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }),
+    [pulse],
+  );
+  const dotYs = useMemo(
+    () => dots.map((dot) => dot.interpolate({ inputRange: [0, 1], outputRange: [0, -7] })),
+    // dots - стабильные Animated.Value (useRef), см. комментарий выше
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
   return (
     <View style={styles.root} accessibilityRole="text" accessibilityLabel="Загружаем волшебные буквы">
       <View style={styles.badge}>
         <Animated.Text
           style={[
             styles.letter,
-            reduceMotion ? null : { transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }) }] },
+            reduceMotion ? null : { transform: [{ scale: pulseScale }] },
           ]}
         >
           Б
@@ -64,12 +75,12 @@ export default function SkiaLoader() {
       </View>
       <Text style={styles.caption}>Рисуем волшебные буквы…</Text>
       <View style={styles.dots}>
-        {dots.map((dot, i) => (
+        {dotYs.map((dotY, i) => (
           <Animated.View
             key={i}
             style={[
               styles.dot,
-              reduceMotion ? null : { transform: [{ translateY: dot.interpolate({ inputRange: [0, 1], outputRange: [0, -7] }) }] },
+              reduceMotion ? null : { transform: [{ translateY: dotY }] },
             ]}
           />
         ))}

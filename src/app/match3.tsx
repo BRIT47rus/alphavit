@@ -241,6 +241,36 @@ function Explosion({
   const ringSize = Math.max(24, Math.round(size * 0.9));
   const flashSize = Math.max(18, Math.round(size * 0.7));
 
+  // Интерполяции собраны один раз на взрыв: в рендере узлы не создаются (RuStore-отчёт §3)
+  const ringStyle = useMemo(
+    () => ({
+      opacity: progress.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0.9, 0.6, 0] }),
+      transform: reduced
+        ? [{ scale: 1 }]
+        : [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.3, 2.1] }) }],
+    }),
+    [progress, reduced],
+  );
+  const particleStyles = useMemo(
+    () =>
+      particles.map((p) => ({
+        opacity: progress.interpolate({ inputRange: [0, 0.55, 1], outputRange: [1, 0.85, 0] }),
+        transform: [
+          { translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, p.dx] }) },
+          { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, p.dy] }) },
+          { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.25] }) },
+        ],
+      })),
+    [particles, progress],
+  );
+  const emojiStyle = useMemo(
+    () => ({
+      opacity: progress.interpolate({ inputRange: [0, 0.12, 0.7, 1], outputRange: [0, 1, 0.95, 0] }),
+      transform: [{ scale: progress.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0.4, 1.15, 1] }) }],
+    }),
+    [progress],
+  );
+
   return (
     <View style={[styles.burstAnchor, { left: x, top: y }]}>
       {/* Ударная волна */}
@@ -254,11 +284,8 @@ function Explosion({
             height: ringSize,
             borderRadius: SIZES.radiusRound,
             borderColor: reduced ? color : APP_THEME.glowYellow,
-            opacity: progress.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0.9, 0.6, 0] }),
-            transform: reduced
-              ? [{ scale: 1 }]
-              : [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.3, 2.1] }) }],
           },
+          ringStyle,
         ]}
       />
       {/* Частицы (не показываем при «Уменьшить движение») */}
@@ -275,13 +302,8 @@ function Explosion({
                 height: p.size,
                 borderRadius: SIZES.radiusRound,
                 backgroundColor: p.color,
-                opacity: progress.interpolate({ inputRange: [0, 0.55, 1], outputRange: [1, 0.85, 0] }),
-                transform: [
-                  { translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, p.dx] }) },
-                  { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, p.dy] }) },
-                  { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.25] }) },
-                ],
               },
+              particleStyles[i],
             ]}
           />
         ))}
@@ -295,9 +317,8 @@ function Explosion({
               width: flashSize,
               left: -flashSize / 2,
               top: -flashSize / 2,
-              opacity: progress.interpolate({ inputRange: [0, 0.12, 0.7, 1], outputRange: [0, 1, 0.95, 0] }),
-              transform: [{ scale: progress.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0.4, 1.15, 1] }) }],
             },
+            emojiStyle,
           ]}
         >
           {emoji}

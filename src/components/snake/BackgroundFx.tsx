@@ -57,9 +57,12 @@ export default function BackgroundFx({
 
   const cloud1Style = useAnimatedStyle(() => ({ translateX: cloud1.value }));
   const cloud2Style = useAnimatedStyle(() => ({ translateX: cloud2.value }));
+  // Полёт через translate: left/top в worklet пересчитывали бы раскладку каждый кадр
   const flyStyle = useAnimatedStyle(() => ({
-    left: interpolate(fly.value, [0, 1], [boardSize * 0.7, boardSize * 0.88]),
-    top: interpolate(fly.value, [0, 1], [boardSize * 0.12, boardSize * 0.3]),
+    transform: [
+      { translateX: fly.value * boardSize * 0.18 },
+      { translateY: fly.value * boardSize * 0.18 },
+    ],
   }));
 
   const cloudFont = Math.max(16, boardSize * 0.07);
@@ -88,7 +91,7 @@ export default function BackgroundFx({
           </Animated.View>
         </>
       )}
-      <Animated.Text style={[{ position: 'absolute', fontSize: cloudFont * 0.75 }, flyStyle]}>
+      <Animated.Text style={[{ position: 'absolute', left: boardSize * 0.7, top: boardSize * 0.12, fontSize: cloudFont * 0.75 }, flyStyle]}>
         🦋
       </Animated.Text>
     </View>

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { showRewardedAd } from '../utils/ads';
 import { showKidAlert } from '../utils/kidAlert';
@@ -99,7 +99,10 @@ export default function PremiumLockModal({
       loop.stop();
     };
   }, [visible, reduceMotion, goldSpin]);
-  const goldAngle = goldSpin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
+  const goldAngle = useMemo(
+    () => goldSpin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }),
+    [goldSpin],
+  );
 
   const canAfford = currentStars >= STAR_UNLOCK_COST;
 

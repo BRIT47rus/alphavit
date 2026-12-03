@@ -5,7 +5,7 @@
 // LinearGradient) и зелёная вспышка при совпадении (R2) - reduceMotion
 // статичен, механика не затронута.
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CARD_BACK_COLORS, type Card } from '../../data/memoryPools';
@@ -121,14 +121,22 @@ function CardView({
     ]).start();
   }, [isWrong, reduceMotion, shakeAnim]);
 
-  const frontRotate = flipAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['0deg', '180deg'],
-  });
-  const backRotate = flipAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['180deg', '360deg'],
-  });
+  const frontRotate = useMemo(
+    () =>
+      flipAnim.interpolate({
+        inputRange: [0, 1],
+        outputRange: ['0deg', '180deg'],
+      }),
+    [flipAnim],
+  );
+  const backRotate = useMemo(
+    () =>
+      flipAnim.interpolate({
+        inputRange: [0, 1],
+        outputRange: ['180deg', '360deg'],
+      }),
+    [flipAnim],
+  );
 
   return (
     <TouchableOpacity

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text } from 'react-native';
 
 type Props = {
@@ -45,6 +45,11 @@ export default function FirstUseHint({ visible, left, top, reduceMotion }: Props
     return () => loop.stop();
   }, [visible, reduceMotion, bounce]);
 
+  const bounceY = useMemo(
+    () => bounce.interpolate({ inputRange: [0, 1], outputRange: [0, 10] }),
+    [bounce],
+  );
+
   return (
     <Animated.View
       pointerEvents="none"
@@ -54,7 +59,7 @@ export default function FirstUseHint({ visible, left, top, reduceMotion }: Props
           left,
           top,
           opacity,
-          transform: [{ translateY: bounce.interpolate({ inputRange: [0, 1], outputRange: [0, 10] }) }],
+          transform: [{ translateY: bounceY }],
         },
       ]}
     >

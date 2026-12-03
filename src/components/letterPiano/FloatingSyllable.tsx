@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 
 // ─────────────────────────────────────────────────────────
@@ -108,10 +108,14 @@ export default function FloatingSyllable({
     }
   }, [visible, reduceMotion, size, anchor, origin, scale, opacity, rotate, translateY, translateX, onDone]);
 
-  const rotation = rotate.interpolate({
-    inputRange: [-5, 5],
-    outputRange: ['-5deg', '5deg'],
-  });
+  const rotation = useMemo(
+    () =>
+      rotate.interpolate({
+        inputRange: [-5, 5],
+        outputRange: ['-5deg', '5deg'],
+      }),
+    [rotate],
+  );
 
   // Полноширинный слой центрует внутренний вид по горизонтали (ширина глифа -
   // авто, равна тексту, поэтому left: origin.x - size/2 давал бы сдвиг вправо

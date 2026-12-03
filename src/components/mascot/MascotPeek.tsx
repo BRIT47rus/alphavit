@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Image,
@@ -52,7 +52,10 @@ export default function MascotPeek({ source, side, ratio, place, auto }: Props) 
   const isHorizontal = side === 'left' || side === 'right';
   const hidden = isHorizontal ? w * HIDE : h * HIDE;
   const sign = side === 'right' || side === 'bottom' ? 1 : -1;
-  const offset = progress.interpolate({ inputRange: [0, 1], outputRange: [sign * hidden, 0] });
+  const offset = useMemo(
+    () => progress.interpolate({ inputRange: [0, 1], outputRange: [sign * hidden, 0] }),
+    [progress, sign, hidden],
+  );
   const transform = isHorizontal ? [{ translateX: offset }] : [{ translateY: offset }];
 
   const runTo = useCallback(

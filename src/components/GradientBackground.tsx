@@ -23,6 +23,8 @@ type Bubble = {
   color: string;
   anim: Animated.ValueXY;
   fade: Animated.Value;
+  /** Стиль собран один раз: узлы Animated не пересоздаются на каждом рендере. */
+  style: ViewStyle;
 };
 
 // Полупрозрачные цвета для пузырьков - сливаются с фоном (см. theme.ts)
@@ -45,17 +47,32 @@ export default function GradientBackground({
       const size = 80 + Math.random() * 120; // 80–200px
       const duration = 12000 + Math.random() * 8000; // 12–20 сек
       const delay = Math.random() * 2000;
+      const startX = Math.random() * Math.max(1, width - size);
+      const startY = Math.random() * Math.max(1, height - size);
+      const opacity = 0.35 + Math.random() * 0.25; // 0.35–0.6
+      const anim = new Animated.ValueXY({ x: 0, y: 0 });
+      const fade = new Animated.Value(0);
       return {
         id: i,
         size,
-        startX: Math.random() * Math.max(1, width - size),
-        startY: Math.random() * Math.max(1, height - size),
+        startX,
+        startY,
         duration,
         delay,
-        opacity: 0.35 + Math.random() * 0.25, // 0.35–0.6
+        opacity,
         color: BUBBLE_COLORS[i % BUBBLE_COLORS.length],
-        anim: new Animated.ValueXY({ x: 0, y: 0 }),
-        fade: new Animated.Value(0),
+        anim,
+        fade,
+        style: {
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: BUBBLE_COLORS[i % BUBBLE_COLORS.length],
+          left: startX,
+          top: startY,
+          opacity: Animated.multiply(fade, opacity),
+          transform: anim.getTranslateTransform(),
+        } as ViewStyle,
       };
     });
   }, [animated, width, height]);
@@ -133,19 +150,7 @@ export default function GradientBackground({
           <Animated.View
             key={b.id}
             pointerEvents="none"
-            style={[
-              styles.bubble,
-              {
-                width: b.size,
-                height: b.size,
-                borderRadius: b.size / 2,
-                backgroundColor: b.color,
-                left: b.startX,
-                top: b.startY,
-                opacity: Animated.multiply(b.fade, b.opacity),
-                transform: b.anim.getTranslateTransform(),
-              },
-            ]}
+            style={[styles.bubble, b.style]}
           />
         ))}
 

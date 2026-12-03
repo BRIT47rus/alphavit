@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { pickVariant } from '../../utils/pickVariant';
 import { WEATHER_ICONS, WEATHER_ICONS_AVAILABLE } from '../../utils/weatherIcons';
@@ -25,6 +25,39 @@ type Piece = {
   spin: number;
   value: Animated.Value;
 };
+
+/** Частица: стиль (интерполяции) собирается один раз на время жизни частицы. */
+function ConfettiPiece({ piece: p, height }: { piece: Piece; height: number }) {
+  const style = useMemo(
+    () => ({
+      position: 'absolute' as const,
+      left: p.x,
+      top: -40,
+      opacity: p.value.interpolate({ inputRange: [0, 0.85, 1], outputRange: [1, 1, 0] }),
+      transform: [
+        { translateY: p.value.interpolate({ inputRange: [0, 1], outputRange: [0, height + 80] }) },
+        {
+          translateX: p.value.interpolate({
+            inputRange: [0, 0.5, 1],
+            outputRange: [0, p.drift, p.drift * 0.4],
+          }),
+        },
+        {
+          rotate: p.value.interpolate({
+            inputRange: [0, 1],
+            outputRange: ['0deg', `${p.spin}deg`],
+          }),
+        },
+      ],
+    }),
+    [p, height],
+  );
+
+  if (p.source !== null) {
+    return <Animated.Image source={p.source} style={[style, { width: 26, height: 26 }]} />;
+  }
+  return <Animated.Text style={[style, { fontSize: 26 }]}>{p.emoji}</Animated.Text>;
+}
 
 type Props = {
   trigger: number;
@@ -72,69 +105,9 @@ export default function Confetti({ trigger, reduceMotion }: Props) {
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {pieces.map((p) =>
-        p.source !== null ? (
-          <Animated.Image
-            key={p.id}
-            source={p.source}
-            style={{
-              position: 'absolute',
-              left: p.x,
-              top: -40,
-              width: 26,
-              height: 26,
-              opacity: p.value.interpolate({ inputRange: [0, 0.85, 1], outputRange: [1, 1, 0] }),
-              transform: [
-                {
-                  translateY: p.value.interpolate({ inputRange: [0, 1], outputRange: [0, height + 80] }),
-                },
-                {
-                  translateX: p.value.interpolate({
-                    inputRange: [0, 0.5, 1],
-                    outputRange: [0, p.drift, p.drift * 0.4],
-                  }),
-                },
-                {
-                  rotate: p.value.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: ['0deg', `${p.spin}deg`],
-                  }),
-                },
-              ],
-            }}
-          />
-        ) : (
-          <Animated.Text
-            key={p.id}
-            style={{
-              position: 'absolute',
-              left: p.x,
-              top: -40,
-              fontSize: 26,
-              opacity: p.value.interpolate({ inputRange: [0, 0.85, 1], outputRange: [1, 1, 0] }),
-              transform: [
-                {
-                  translateY: p.value.interpolate({ inputRange: [0, 1], outputRange: [0, height + 80] }),
-                },
-                {
-                  translateX: p.value.interpolate({
-                    inputRange: [0, 0.5, 1],
-                    outputRange: [0, p.drift, p.drift * 0.4],
-                  }),
-                },
-                {
-                  rotate: p.value.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: ['0deg', `${p.spin}deg`],
-                  }),
-                },
-              ],
-            }}
-          >
-            {p.emoji}
-          </Animated.Text>
-        ),
-      )}
+      {pieces.map((p) => (
+        <ConfettiPiece key={p.id} piece={p} height={height} />
+      ))}
     </View>
   );
 }

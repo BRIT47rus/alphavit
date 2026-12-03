@@ -236,19 +236,27 @@ function AnimatedEye({
   blink: boolean;
 }) {
   const half = diameter / 2;
+  // Позиция при угле 0 - в стиле (layout не меняется); поворот головы - translate
+  // в worklet. left/top из worklet пересчитывали бы раскладку на каждом кадре.
+  const eyeLeft0 = half + fwd - eyeD / 2;
+  const eyeTop0 = half + side * sign - eyeD / 2;
+  const pupilLeft0 = (eyeD - pupilD) / 2 + pupilD * 0.35;
+  const pupilTop0 = (eyeD - pupilD) / 2;
   const eyeStyle = useAnimatedStyle(() => {
     const ux = Math.cos(headAngle.value);
     const uy = Math.sin(headAngle.value);
-    const px = -uy; // перпендикуляр - работает и для любого угла
-    const py = ux;
     return {
-      left: half + ux * fwd + px * side * sign - eyeD / 2,
-      top: half + uy * fwd + py * side * sign - eyeD / 2,
+      transform: [
+        { translateX: (ux - 1) * fwd - uy * side * sign },
+        { translateY: uy * fwd + (ux - 1) * side * sign },
+      ],
     };
   });
   const pupilStyle = useAnimatedStyle(() => ({
-    left: (eyeD - pupilD) / 2 + Math.cos(headAngle.value) * pupilD * 0.35,
-    top: (eyeD - pupilD) / 2 + Math.sin(headAngle.value) * pupilD * 0.35,
+    transform: [
+      { translateX: (Math.cos(headAngle.value) - 1) * pupilD * 0.35 },
+      { translateY: Math.sin(headAngle.value) * pupilD * 0.35 },
+    ],
   }));
 
   if (blink) {
@@ -258,6 +266,8 @@ function AnimatedEye({
         style={[
           {
             position: 'absolute',
+            left: eyeLeft0,
+            top: eyeTop0,
             width: eyeD,
             height: eyeD * 0.35,
             borderRadius: eyeD / 2,
@@ -274,6 +284,8 @@ function AnimatedEye({
       style={[
         {
           position: 'absolute',
+          left: eyeLeft0,
+          top: eyeTop0,
           width: eyeD,
           height: eyeD,
           borderRadius: eyeD / 2,
@@ -286,6 +298,8 @@ function AnimatedEye({
         style={[
           {
             position: 'absolute',
+            left: pupilLeft0,
+            top: pupilTop0,
             width: pupilD,
             height: pupilD,
             borderRadius: pupilD / 2,

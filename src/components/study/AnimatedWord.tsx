@@ -12,6 +12,17 @@ type Props = {
 export default function AnimatedWord({ text, runKey, fontSize, reduceMotion }: Props) {
   const chars = useMemo(() => text.split(''), [text]);
   const anims = useMemo(() => chars.map(() => new Animated.Value(0)), [chars, runKey]);
+  const charStyles = useMemo(
+    () =>
+      anims.map((a) => ({
+        opacity: a,
+        transform: [
+          { translateY: a.interpolate({ inputRange: [0, 1], outputRange: [30, 0] }) },
+          { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) },
+        ],
+      })),
+    [anims],
+  );
 
   useEffect(() => {
     if (reduceMotion) {
@@ -45,19 +56,7 @@ export default function AnimatedWord({ text, runKey, fontSize, reduceMotion }: P
       {chars.map((ch, i) => (
         <Animated.Text
           key={`${runKey}-${i}`}
-          style={[
-            styles.char,
-            {
-              fontSize,
-              opacity: anims[i],
-              transform: [
-                {
-                  translateY: anims[i].interpolate({ inputRange: [0, 1], outputRange: [30, 0] }),
-                },
-                { scale: anims[i].interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) },
-              ],
-            },
-          ]}
+          style={[styles.char, { fontSize }, charStyles[i]]}
         >
           {ch === ' ' ? '\u00A0' : ch}
         </Animated.Text>

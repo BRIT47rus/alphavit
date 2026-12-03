@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useEffect, useRef } from 'react';
+import React, { useLayoutEffect, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import GradientBackground from './GradientBackground';
@@ -79,24 +79,21 @@ function PulsingDots({ reduceMotion }: { reduceMotion: boolean }) {
     };
   }, [reduceMotion, values]);
 
+  const dotStyles = useMemo(
+    () =>
+      values.map((value) => ({
+        opacity: value.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] }),
+        transform: [{ translateY: value.interpolate({ inputRange: [0, 1], outputRange: [0, -10] }) }],
+      })),
+    [values],
+  );
+
   return (
     <View style={styles.dots}>
-      {values.map((value, i) => (
+      {values.map((_, i) => (
         <Animated.View
           key={i}
-          style={
-            reduceMotion
-              ? [styles.dot, styles.dotStatic]
-              : [
-                  styles.dot,
-                  {
-                    opacity: value.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] }),
-                    transform: [
-                      { translateY: value.interpolate({ inputRange: [0, 1], outputRange: [0, -10] }) },
-                    ],
-                  },
-                ]
-          }
+          style={reduceMotion ? [styles.dot, styles.dotStatic] : [styles.dot, dotStyles[i]]}
         />
       ))}
     </View>
@@ -106,20 +103,22 @@ function PulsingDots({ reduceMotion }: { reduceMotion: boolean }) {
 export default function GameLoadingOverlay({ visible, progress, logo }: Props) {
   const reduceMotion = useReduceMotion();
   const opacity = useRef(new Animated.Value(0)).current;
-  // «Когда-нибудь показывался»: до первого гейта слой вообще не рендерится.
-  // ref, а не setState - setState в эффекте даёт каскад рендеров (линт).
-  const everShown = useRef(false);
-  everShown.current = everShown.current || visible;
+  // Смонтирован только пока показан или доигрывает fade-out. Раньше дерево
+  // оставалось смонтированным под opacity 0 навсегда: фон с бесконечными
+  // анимациями и пульсация точек крутились на каждом экране до перезапуска.
+  const [mounted, setMounted] = useState(false);
 
   // useLayoutEffect - до пейнта: накрытие нового экрана обязано случиться
   // в том же кадре, иначе кадр игры «мелькает» под прозрачным оверлеем.
   useLayoutEffect(() => {
     if (reduceMotion) {
       opacity.setValue(visible ? 1 : 0);
+      setMounted(visible);
       return;
     }
     if (visible) {
       // Показ мгновенный, fade только на уход.
+      setMounted(true);
       opacity.setValue(1);
       return;
     }
@@ -128,11 +127,13 @@ export default function GameLoadingOverlay({ visible, progress, logo }: Props) {
       duration: 220,
       useNativeDriver: true,
     });
-    anim.start();
+    anim.start(({ finished }) => {
+      if (finished) setMounted(false);
+    });
     return () => anim.stop();
   }, [visible, reduceMotion, opacity]);
 
-  if (!everShown.current) return null;
+  if (!mounted) return null;
 
   const pct = progress && progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : null;
 

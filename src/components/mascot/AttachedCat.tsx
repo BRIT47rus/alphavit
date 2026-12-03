@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -122,20 +122,28 @@ export function AttachedCatLayer({
   }, [pulseKey, pop, reduceMotion]);
 
   // Видимость 0..1: базовое + выскок, ограничено сверху.
-  const visible = Animated.add(base, pop).interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, 1],
-    extrapolate: 'clamp',
-  });
+  const visible = useMemo(
+    () =>
+      Animated.add(base, pop).interpolate({
+        inputRange: [0, 1],
+        outputRange: [0, 1],
+        extrapolate: 'clamp',
+      }),
+    [base, pop],
+  );
 
   // Под карточкой в покое - доля HIDE, наружу - остальное.
   const hidden = across * HIDE;
   // Выезд: при видимости 0 кот полностью внутри карточки, при 1 - в покое.
   const inward = side === 'bottom' || side === 'right' ? -1 : 1;
-  const translate = visible.interpolate({
-    inputRange: [0, 1],
-    outputRange: [inward * across, 0],
-  });
+  const translate = useMemo(
+    () =>
+      visible.interpolate({
+        inputRange: [0, 1],
+        outputRange: [inward * across, 0],
+      }),
+    [visible, inward, across],
+  );
   const transform = horizontal ? [{ translateX: translate }] : [{ translateY: translate }];
 
   const place: ViewStyle = box

@@ -101,6 +101,19 @@ const SUCCESS_VIDEO = require('../../assets/images/events/success.mp4');
 const SAD_VIDEO = require('../../assets/images/events/sad.mp4');
 const REACTION_SHOW_MS = 1500;
 
+// Интерполяция тряски кешируется по самому Animated.Value: значения опций пересоздаются
+// при новом наборе, поэтому ключ по id не подходит (иначе узел создавался бы на каждом рендере)
+const shakeTranslateCache = new WeakMap<Animated.Value, Animated.AnimatedInterpolation<number>>();
+
+function shakeTranslate(value: Animated.Value): Animated.AnimatedInterpolation<number> {
+  let translate = shakeTranslateCache.get(value);
+  if (!translate) {
+    translate = value.interpolate({ inputRange: [-1, 1], outputRange: [-8, 8] });
+    shakeTranslateCache.set(value, translate);
+  }
+  return translate;
+}
+
 export default function MissingLetterScreen() {
   const router = useRouter();
   const r = useResponsive();
@@ -1462,12 +1475,7 @@ export default function MissingLetterScreen() {
         >
           {options.map((opt) => {
             const shake = shakeAnims.current[opt.id];
-            const translateX = shake
-              ? shake.interpolate({
-                  inputRange: [-1, 1],
-                  outputRange: [-8, 8],
-                })
-              : 0;
+            const translateX = shake ? shakeTranslate(shake) : 0;
             const isCorrect = opt.isCorrect && solved;
             // Праздник верного ответа (порт game v2): угаданная остаётся
             // (correct-revealed), остальные мягко гаснут (wrong-fading);

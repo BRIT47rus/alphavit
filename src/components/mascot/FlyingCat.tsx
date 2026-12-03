@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, Image, useWindowDimensions, type ImageSourcePropType } from 'react-native';
 import { useReduceMotion } from '../../utils/motion';
 
@@ -67,8 +67,6 @@ export default function FlyingCat({
     return () => anim.stop();
   }, [t, delayMs, everyMs, flightMs, reduceMotion]);
 
-  if (reduceMotion) return null;
-
   const x0 = from.x * winW;
   const y0 = from.y * winH;
   const x1 = to.x * winW;
@@ -79,8 +77,16 @@ export default function FlyingCat({
   const angle = facing === 'left' ? flight + 180 : flight;
   const flipY = facing === 'left' ? -1 : 1;
 
-  const translateX = t.interpolate({ inputRange: [0, 1], outputRange: [x0, x1] });
-  const translateY = t.interpolate({ inputRange: [0, 1], outputRange: [y0, y1] });
+  const translateX = useMemo(
+    () => t.interpolate({ inputRange: [0, 1], outputRange: [x0, x1] }),
+    [t, x0, x1],
+  );
+  const translateY = useMemo(
+    () => t.interpolate({ inputRange: [0, 1], outputRange: [y0, y1] }),
+    [t, y0, y1],
+  );
+
+  if (reduceMotion) return null;
 
   return (
     <Animated.View

@@ -143,6 +143,17 @@ export default function VocabStoryView({
     return Array.from({ length: count }, () => new Animated.Value(reduceMotion ? 1 : 0));
   }, [reduceMotion, story]);
 
+  const rowOffset = r.s(12);
+  const rowStyles = useMemo(
+    () =>
+      lineValues.map((value) => ({
+        transform: [
+          { translateY: value.interpolate({ inputRange: [0, 1], outputRange: [rowOffset, 0] }) },
+        ],
+      })),
+    [lineValues, rowOffset],
+  );
+
   useEffect(() => {
     if (reduceMotion) return;
     const animations = lineValues.map((value) =>
@@ -178,19 +189,7 @@ export default function VocabStoryView({
               }
             : undefined
         }
-        style={[
-          { opacity: value },
-          {
-            transform: [
-              {
-                translateY: value.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [r.s(12), 0],
-                }),
-              },
-            ],
-          },
-        ]}
+        style={[{ opacity: value }, rowStyles[index] ?? rowStyles[0]]}
       >
         {active ? <View style={styles.activeGlow}>{node}</View> : node}
       </Animated.View>

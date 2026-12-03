@@ -9,7 +9,7 @@
  * Звук: автоозвучка только после жеста (правило 16 Web/Яндекс) и по кнопке
  * 🔊. Компонент сам останавливает речь при размонтировании.
  */
-import React, { useCallback, useEffect, lazy, useRef } from 'react';
+import React, { useCallback, useEffect, lazy, useMemo, useRef } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import WordWithTricky from './WordWithTricky';
 import SkiaSuspense from './SkiaSuspense';
@@ -51,6 +51,19 @@ export default function VocabIntroCard({
   const appear = useRef(new Animated.Value(0)).current;
   const badgeScale = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
   const breathe = useRef(new Animated.Value(0)).current;
+  const enterOffset = r.s(18);
+  const appearY = useMemo(
+    () => appear.interpolate({ inputRange: [0, 1], outputRange: [enterOffset, 0] }),
+    [appear, enterOffset],
+  );
+  const appearScale = useMemo(
+    () => appear.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }),
+    [appear],
+  );
+  const breatheScale = useMemo(
+    () => breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }),
+    [breathe],
+  );
 
   useEffect(() => {
     if (reduceMotion) {
@@ -137,16 +150,10 @@ export default function VocabIntroCard({
               overflow: 'hidden',
               transform: [
                 {
-                  translateY: appear.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [r.s(18), 0],
-                  }),
+                  translateY: appearY,
                 },
                 {
-                  scale: appear.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [0.94, 1],
-                  }),
+                  scale: appearScale,
                 },
               ],
             },
@@ -185,10 +192,7 @@ export default function VocabIntroCard({
                       {
                         transform: [
                           {
-                            scale: breathe.interpolate({
-                              inputRange: [0, 1],
-                              outputRange: [1, 1.07],
-                            }),
+                            scale: breatheScale,
                           },
                         ],
                       },
@@ -315,12 +319,20 @@ function MagicHint({ reduceMotion }: { reduceMotion: boolean }) {
     loop.start();
     return () => loop.stop();
   }, [progress, reduceMotion]);
-  const dot = (phase: number) =>
-    progress.interpolate({
-      inputRange: [phase, phase + 0.33, phase + 0.66, 1],
-      outputRange: [0, -4, 0, 0],
-      extrapolate: 'clamp',
-    });
+  const dotCache = useMemo(() => new Map<number, Animated.AnimatedInterpolation<number>>(), [progress]);
+  const dot = (phase: number) => {
+    let value = dotCache.get(phase);
+    if (!value) {
+      value = progress.interpolate({
+        inputRange: [phase, phase + 0.33, phase + 0.66, 1],
+        outputRange: [0, -4, 0, 0],
+        extrapolate: 'clamp',
+      });
+      dotCache.set(phase, value);
+    }
+    return value;
+  };
+
   return (
     <View style={styles.magicHint}>
       <Text style={styles.magicHintText}>✨ Загружаем волшебную графику</Text>
