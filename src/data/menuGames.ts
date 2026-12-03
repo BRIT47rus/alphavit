@@ -2,6 +2,7 @@
 // Другие файлы эти списки НЕ импортируют: src/utils/imagePrefetch.ts держит свою
 // локальную копию списков логотипов (комментарии ссылаются на GAMES только текстом),
 // src/utils/premium.ts - свой список PREMIUM_GAMES. Имена и состав данных сохранены.
+import type { Lang } from '../i18n/language';
 import { CATEGORY_ICONS } from '../utils/categoryIcons';
 import type { BestScores } from '../utils/storage';
 import { APP_THEME } from '../utils/theme';
@@ -200,6 +201,23 @@ export const GAME_CATEGORIES: CategoryDef[] = [
 ];
 
 // Цвет рамки карточки категории (GAME_CATEGORIES данные не трогаем - карта рядом)
+// EN-версия (решение владельца, 2026-12-03): слоговые игры не выводятся, как в en-game;
+// категория «Читаем» из неё уходит целиком, тренажёр тоже. Русский список не меняется.
+const EN_HIDDEN_GAME_IDS = ['build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano'];
+
+export function getGames(lang: Lang): GameEntry[] {
+  if (lang === 'ru') return GAMES;
+  return GAMES.filter((g) => !EN_HIDDEN_GAME_IDS.includes(g.id));
+}
+
+export function getGameCategories(lang: Lang): CategoryDef[] {
+  if (lang === 'ru') return GAME_CATEGORIES;
+  return GAME_CATEGORIES.map((c) => ({
+    ...c,
+    gameIds: c.gameIds.filter((id) => !EN_HIDDEN_GAME_IDS.includes(id)),
+  })).filter((c) => c.gameIds.length > 0);
+}
+
 export const CATEGORY_BORDER: Record<string, string> = {
   Учимся: APP_THEME.accentBlue,
   Играем: APP_THEME.accentPurple,

@@ -12,8 +12,8 @@ import { GameButton } from '../components/menu/GameButton';
 import { CategoryButton, type MenuCat } from '../components/menu/CategoryButton';
 // Данные главного меню (перенос в src/data/menuGames.ts, поведение не менялось)
 import {
-  GAMES,
-  GAME_CATEGORIES,
+  getGames,
+  getGameCategories,
   CATEGORY_LOGOS,
   CATEGORY_BORDER,
   CATEGORY_FALLBACK_BORDER,
@@ -87,7 +87,7 @@ import {
 } from '../utils/adRewards';
 
 // ─── Константы масштаба для веба ────────────────────────
-const BUKVOSHA_SITE_URL = 'https://bukwosha.ru/';
+const BUKVOSHA_SITE_URL = IS_VK_BUILD ? '' : 'https://bukwosha.ru/';
 
 /**
  * Открыть сайт «Буквоша» без referrer: сайт назначения не узнаёт, с какой
@@ -205,6 +205,8 @@ export default function HomeScreen() {
   const router = useRouter();
   const r = useResponsive();
   const lang = useLang();
+  const gameList = useMemo(() => getGames(lang), [lang]);
+  const gameCategories = useMemo(() => getGameCategories(lang), [lang]);
   const reduceMotion = useReduceMotion();
   const { schedule } = useTimers();
 
@@ -636,7 +638,7 @@ export default function HomeScreen() {
     setStars(currentStars);
 
     const unlockMap: { [key: string]: boolean } = {};
-    for (const game of GAMES) {
+    for (const game of gameList) {
       unlockMap[game.id] = await isGameUnlocked(game.id);
     }
     setUnlocked(unlockMap);
@@ -707,7 +709,7 @@ export default function HomeScreen() {
   // Лесенка перестаёт греть маршруты, как только ребёнок что-то тронул: на web
   // prefetch монтирует экраны, а их отложенные звуки не должны звучать в меню.
   useEffect(() => {
-    const timers = GAMES.map((game, i) =>
+    const timers = gameList.map((game, i) =>
       setTimeout(() => {
         if (!hasAnyGesture()) router.prefetch(game.route as Href);
       }, 600 + i * 220),
@@ -724,7 +726,7 @@ export default function HomeScreen() {
       measureGamesArea(); // окно могло сместиться, пока игра была открыта
       measureCategoriesArea();
       markInteraction(); // дыхание заново после возврата в меню
-      if (fromCategory && GAME_CATEGORIES.some((c) => c.label === fromCategory)) {
+      if (fromCategory && gameCategories.some((c) => c.label === fromCategory)) {
         setActiveCategory(fromCategory);
         setView('games');
         transition.value = 1; // без анимации: игрок уже был на этом уровне
@@ -881,7 +883,7 @@ export default function HomeScreen() {
   /** Карточка уровня «категории»: игра без подуровня идёт через handleGamePress (гейт премиума). */
   const handleEntryPress = (entry: MenuEntry) => {
     if (entry.gameId) {
-      const game = GAMES.find((g) => g.id === entry.gameId);
+      const game = gameList.find((g) => g.id === entry.gameId);
       if (game) handleGamePress(game);
       return;
     }
@@ -1049,21 +1051,26 @@ export default function HomeScreen() {
   // «Тренажер»: карточка-игра без подуровня, открывается сразу (gameId)
   const menuEntries: MenuEntry[] = useMemo(
     () => [
-      ...GAME_CATEGORIES.map((pathCategory) => ({
+      ...gameCategories.map((pathCategory) => ({
         ...pathCategory,
         borderColor: CATEGORY_BORDER[pathCategory.label] ?? CATEGORY_FALLBACK_BORDER,
         logo: CATEGORY_LOGOS[pathCategory.label],
       })),
-      {
-        emoji: TRAINER_GAME.emoji,
-        label: TRAINER_GAME.title,
-        gameIds: [],
-        borderColor: CATEGORY_FALLBACK_BORDER,
-        logo: TRAINER_GAME.logo,
-        gameId: TRAINER_GAME.id,
-      },
+      // Тренажёр только в RU: в en-game его нет
+      ...(lang === 'ru'
+        ? [
+            {
+              emoji: TRAINER_GAME.emoji,
+              label: TRAINER_GAME.title,
+              gameIds: [],
+              borderColor: CATEGORY_FALLBACK_BORDER,
+              logo: TRAINER_GAME.logo,
+              gameId: TRAINER_GAME.id,
+            },
+          ]
+        : []),
     ],
-    [],
+    [gameCategories, lang],
   );
 
   // ─── Раскладка категорий на телефоне («категории горизонтально») ─────
@@ -1141,7 +1148,11 @@ export default function HomeScreen() {
     return rows;
   }, [menuEntries, categoryPerRow]);
 
-  const activeCategoryDef = GAME_CATEGORIES.find((c) => c.label === activeCategory);
+  const activeCategoryDef = gameCategories.find((c) => c.label === activeCategory);
+  useEffect(() => {
+    // Смена языка может убрать открытую категорию (например, «Читаем» в EN)
+    if (view === 'games' && !activeCategoryDef) setView('categories');
+  }, [view, activeCategoryDef]);
   const activeCategoryEmoji = activeCategoryDef?.emoji ?? '';
   const activeCategoryGames = useMemo(
     () => activeCategoryDef?.gameIds ?? [],
@@ -1183,7 +1194,7 @@ export default function HomeScreen() {
       (или из ленты горизонтального скролла). index - номер в волне дыхания. */
   const renderGameButton = (gameId: string, index: number) => {
     if (!gamesScrollMode && !gamesSizing) return null;
-    const game = GAMES.find((g) => g.id === gameId);
+    const game = gameList.find((g) => g.id === gameId);
     if (!game) return null;
 
     const isLocked = !subscriptionActive && unlocked[gameId] === false;
