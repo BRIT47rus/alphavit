@@ -117,7 +117,7 @@ describe('страж: баннер и холодный старт', () => {
   const layout = read('../app/_layout.tsx');
 
   it('AdBanner не рендерится и не включает стики при подписке', () => {
-    expect(adBanner).toMatch(/const show = Platform\.OS === 'web' && !subscriptionActive;/);
+    expect(adBanner).toMatch(/const show = Platform\.OS === 'web' && !subscriptionActive && !IS_VK_BUILD;/);
     expect(adBanner).toMatch(/if \(!show\) return null;/);
     expect(adBanner).toMatch(/if \(!show\) return;\s*\n\s*void setBannerVisible\(true\);/);
   });

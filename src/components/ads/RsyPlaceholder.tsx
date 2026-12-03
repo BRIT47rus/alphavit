@@ -21,6 +21,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
 import { isRsyEnabled, renderRsyBlock } from '../../utils/rsyBanner';
+import { IS_VK_BUILD } from '../../config/platform';
 
 type Props = {
   /** Ширина блока РСЯ, px (по умолчанию 320 - мобильный стандарт). */
@@ -43,6 +44,8 @@ export default function RsyPlaceholder({ width = 320, height = 50, blockId }: Pr
   useEffect(() => {
     if (live) renderRsyBlock(slotId, blockId);
   }, [live, slotId, blockId]);
+
+  if (IS_VK_BUILD) return null;
 
   if (live) {
     return <View nativeID={slotId} style={[styles.slot, { width, height }]} />;

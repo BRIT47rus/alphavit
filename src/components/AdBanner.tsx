@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { APP_THEME } from '../utils/theme';
 import { setBannerVisible } from '../utils/yandex';
 import { useSubscriptionActive } from '../utils/subscription';
+import { IS_VK_BUILD } from '../config/platform';
 
 type Props = {
   height?: number;
@@ -23,7 +24,7 @@ type Props = {
 export default function AdBanner({ height = 56 }: Props) {
   const insets = useSafeAreaInsets();
   const subscriptionActive = useSubscriptionActive();
-  const show = Platform.OS === 'web' && !subscriptionActive;
+  const show = Platform.OS === 'web' && !subscriptionActive && !IS_VK_BUILD;
 
   useEffect(() => {
     if (!show) return;

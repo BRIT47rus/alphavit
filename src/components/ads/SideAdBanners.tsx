@@ -20,6 +20,7 @@ import React from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import RsyPlaceholder from './RsyPlaceholder';
 import { useSubscriptionActive } from '../../utils/subscription';
+import { IS_VK_BUILD } from '../../config/platform';
 
 type Props = {
   /** Какой край окна занимает баннер. */
@@ -53,8 +54,8 @@ export default function SideAdBanners({
   const subscriptionActive = useSubscriptionActive();
   const { width: winW, height: winH } = useWindowDimensions();
 
-  // Вне веба / с подпиской - никогда.
-  if (subscriptionActive) return null;
+  // Вне веба / с подпиской / в VK-сборке (реклама - VK Ads) - никогда.
+  if (subscriptionActive || IS_VK_BUILD) return null;
 
   // Место по ширине: (окно - контент) / 2 >= ширина баннера + зазор.
   const sideGap = (winW - contentWidth) / 2 - width;

@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from 'react-native';
+import { IS_VK_BUILD } from '../config/platform';
 import { getYandexPlayer } from './yandex';
+import { isVkLaunch, vkStorageGet, vkStorageSet } from './vkStorage';
 import { trackStorageError } from './analytics';
 
 /**
@@ -180,12 +182,74 @@ function parseSnapshot(raw: unknown): Snapshot | null {
   return { v: candidate.v ?? SNAPSHOT_VERSION, savedAt: candidate.savedAt, resetAt, data };
 }
 
-async function readCloudSnapshot(): Promise<Snapshot | null> {
+type CloudTransport = {
+  read: () => Promise<unknown>;
+  write: (snapshot: Snapshot) => Promise<void>;
+};
+
+/** VK Storage: снимок режется на части по 4000 символов (лимит 4096 на значение). */
+const VK_META_KEY = 'alphabet_meta';
+const VK_PART_PREFIX = 'alphabet_part_';
+const VK_PART_CHARS = 4000;
+/** Части, которые сейчас лежат в VK Storage; без них пишем весь снимок заново. */
+let vkParts: string[] | null = null;
+
+const vkTransport: CloudTransport = {
+  async read() {
+    const meta = await vkStorageGet([VK_META_KEY]);
+    const rawMeta = meta[VK_META_KEY];
+    if (!rawMeta) return null;
+    const { n } = JSON.parse(rawMeta) as { n: number };
+    const keys = Array.from({ length: n }, (_, i) => VK_PART_PREFIX + i);
+    const values = keys.length > 0 ? await vkStorageGet(keys) : {};
+    const parts = keys.map((key) => values[key] ?? '');
+    vkParts = parts;
+    return JSON.parse(parts.join(''));
+  },
+  async write(snapshot) {
+    const json = JSON.stringify(snapshot);
+    const parts: string[] = [];
+    for (let i = 0; i < json.length; i += VK_PART_CHARS) {
+      parts.push(json.slice(i, i + VK_PART_CHARS));
+    }
+    const prev = vkParts;
+    const count = Math.max(parts.length, prev?.length ?? 0);
+    try {
+      const writes: Promise<void>[] = [];
+      for (let i = 0; i < count; i++) {
+        const next = parts[i] ?? '';
+        if (prev && (prev[i] ?? '') === next) continue;
+        writes.push(vkStorageSet(VK_PART_PREFIX + i, next));
+      }
+      await Promise.all(writes);
+      // Метку пишем последней: до неё читатель видит старый, целый снимок.
+      await vkStorageSet(VK_META_KEY, JSON.stringify({ n: parts.length }));
+      vkParts = parts;
+    } catch (e) {
+      vkParts = null;
+      throw e;
+    }
+  },
+};
+
+async function getCloudTransport(): Promise<CloudTransport | null> {
+  if (IS_VK_BUILD) return isVkLaunch() ? vkTransport : null;
   const player = await getYandexPlayer();
   if (!player) return null;
+  return {
+    read: async () => (await player.getData([CLOUD_KEY]))?.[CLOUD_KEY],
+    write: async (snapshot) => {
+      // flush: true - отправляем сразу, без ожидания: ребёнок может закрыть игру.
+      await player.setData({ [CLOUD_KEY]: snapshot }, true);
+    },
+  };
+}
+
+async function readCloudSnapshot(): Promise<Snapshot | null> {
+  const transport = await getCloudTransport();
+  if (!transport) return null;
   try {
-    const raw = await player.getData([CLOUD_KEY]);
-    return parseSnapshot(raw?.[CLOUD_KEY]);
+    return parseSnapshot(await transport.read());
   } catch {
     return null;
   }
@@ -199,8 +263,8 @@ async function pushSnapshot(data: Record<string, string>): Promise<boolean> {
     return false;
   }
 
-  const player = await getYandexPlayer();
-  if (!player) return false;
+  const transport = await getCloudTransport();
+  if (!transport) return false;
 
   const resetAt = await readResetAt();
   const snapshot: Snapshot = {
@@ -210,8 +274,7 @@ async function pushSnapshot(data: Record<string, string>): Promise<boolean> {
     data,
   };
   try {
-    // flush: true - отправляем сразу, без очереди: ребёнок может закрыть вкладку.
-    await player.setData({ [CLOUD_KEY]: snapshot }, true);
+    await transport.write(snapshot);
   } catch (e) {
     console.warn('[Cloud] Не удалось сохранить прогресс:', e);
     return false;
@@ -299,8 +362,8 @@ function startCloudLoop(): void {
  * стартует на локальных данных.
  */
 export async function bootstrapCloudProgress(): Promise<boolean> {
-  const [player, local] = await Promise.all([
-    withTimeout(getYandexPlayer(), BOOT_TIMEOUT_MS),
+  const [transport, local] = await Promise.all([
+    withTimeout(getCloudTransport(), BOOT_TIMEOUT_MS),
     readLocal(),
   ]);
 
@@ -308,7 +371,7 @@ export async function bootstrapCloudProgress(): Promise<boolean> {
   // покажут нули, а первые же записи перетрут настоящие данные.
   if (!local) return false;
 
-  if (!player) {
+  if (!transport) {
     startCloudLoop();
     return true;
   }
