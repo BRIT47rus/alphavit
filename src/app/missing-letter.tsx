@@ -33,8 +33,9 @@ import { Image } from 'expo-image';
 import { useReduceMotion } from '../utils/motion';
 import { LETTER_COLORS } from '../utils/studyColors';
 import { alphabetFor } from '../data/alphabetByLang';
-import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetterSound, playActionSound, stopActionSound } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playWordSound, playRuWordSound, stopWordSound, stopLetterSound, playActionSound, stopActionSound } from '../utils/sounds';
 import { preloadForRoute } from '../utils/mediaPreloader';
+import { getRuTranslation, getRuTranslationDuration } from '../utils/ruWordAudio';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
 
@@ -79,6 +80,8 @@ let nextId = 1;
 const WORD_START_MS = 1100;
 /** Запас длительности TTS-слова (нет в WORD_DURATIONS_MS - сейчас САМОЛЁТ). */
 const TTS_WORD_TAIL_MS = 1000;
+/** EN (как в en-game): пауза между концом EN-слова и русским переводом. */
+const TRANSLATION_GAP_MS = 150;
 /** Буфер на «хвост» звука после конца озвучки (VOICE_TAIL_BUFFER_MS в game). */
 const VOICE_TAIL_BUFFER_MS = 200;
 
@@ -93,7 +96,7 @@ const DISCO_COLORS = [
 ] as const;
 
 /** DEV-предупреждение: записи нет - тишина, TTS-подмены нет (политика snake/memory/build-word). */
-function reportMissingVoice(kind: 'word' | 'action', key: string): void {
+function reportMissingVoice(kind: 'word' | 'action' | 'ru', key: string): void {
   if (__DEV__) console.warn(`[missing-letter] нет mp3: ${kind}/${key}`);
 }
 
@@ -123,6 +126,8 @@ export default function MissingLetterScreen() {
   // Случайный порядок пузлов на каждую сессию: первая карточка не всегда КОТ.
   // shuffle - общий из utils/randomize (используется ещё и для вариантов ответа).
   const lang = useLang();
+  // EN-режим: перевод после EN-слова + кнопка «🔁 Repeat» (как в en-game).
+  const en = lang === 'en';
   const [shuffledPuzzles] = useState(() => shuffle(puzzlesFor(lang)));
   const [puzzleIndex, setPuzzleIndex] = useState(0);
   const [options, setOptions] = useState<Option[]>([]);
@@ -216,6 +221,9 @@ export default function MissingLetterScreen() {
   // буква): cleanup экрана их отменяет, чтобы фраза не дочитывалась в меню.
   const startVoiceRef = useRef<VoiceSequenceHandle | null>(null);
   const hintVoiceRef = useRef<VoiceSequenceHandle | null>(null);
+  // EN (как в en-game): цепочка «🔁 Repeat» (EN слово → перевод) - отменяется
+  // кнопкой «Next», пропуском и уходом с экрана.
+  const repeatVoiceRef = useRef<VoiceSequenceHandle | null>(null);
   // Живые ссылки для PanResponder (P1-1 ревью 2026-11-02): PanResponder создаётся
   // один раз и замыкает значения первого рендера, поэтому goNextPuzzle / reduceMotion /
   // showSummary читаем из refs - актуальные на момент свайпа.
@@ -461,6 +469,9 @@ export default function MissingLetterScreen() {
         startVoiceBusyUntilRef.current = 0;
         hintVoiceRef.current?.cancel();
         hintVoiceRef.current = null;
+        // EN: цепочка «Repeat» не доигрывает за экраном.
+        repeatVoiceRef.current?.cancel();
+        repeatVoiceRef.current = null;
         Speech.stop();
         stopLetterSound();
         stopWordSound();
@@ -1033,6 +1044,9 @@ export default function MissingLetterScreen() {
         // Слово-награду запоминаем для паузы перед фразой нового пузла
         // (R6-01) - сам этот эффект её стирает
         rewardWordRef.current = spokenWord;
+        // Длительность слова-награды: нужна и переводу (старт после конца
+        // слова), и концу цепочки (разблокировка «Далее»/«Repeat»).
+        const wordDurMs = getWordDuration(spokenWord) ?? TTS_WORD_TAIL_MS;
 
         // затем целиком: «кот!» - записью из words/ (47/47 слов); если записи
         // нет - TTS (фолбэк). Побуквенное проговаривание («к, о, т») убрано
@@ -1048,6 +1062,25 @@ export default function MissingLetterScreen() {
             Speech.stop();
           });
         }, 1100);
+
+        // ─── Русский перевод после EN-слова (EN-режим, как в en-game,
+        // задача владельца 2026-11-24) ───
+        // Запись из русской азбуки (assets/audio/ru/words/, карта
+        // RU_TRANSLATION_AUDIO). Старт - после конца слова + 150 мс; канал
+        // словесный, новый вызов глушит предыдущее слово - наложения нет.
+        // Нет перевода в карте - слово попадает в en-game/docs/TRANSLATIONS.md
+        // (раздел «Нужно записать»), экран молчит (перевод не выдумываем).
+        if (en) {
+          const ruDurMs = getRuTranslationDuration(spokenWord);
+          const translationStartMs = WORD_START_MS + wordDurMs + TRANSLATION_GAP_MS;
+          if (getRuTranslation(spokenWord) !== null && ruDurMs > 0) {
+            schedule(() => {
+              void playRuWordSound(spokenWord).then((played) => {
+                if (!played) reportMissingVoice('ru', spokenWord);
+              });
+            }, translationStartMs);
+          }
+        }
 
         (async () => {
           // Ребаланс звёзд (2026-11-13): +1 за КАЖДЫЙ верный ответ убран -
@@ -1084,11 +1117,12 @@ export default function MissingLetterScreen() {
         // автопереход goNextPuzzle) ───
         // Цепочка верного ответа: «Молодец!» стартует на 100 (molodec 1000
         // по карте ffprobe), слово - на 1100 (запись WORD_DURATIONS_MS, для
-        // TTS - запас). Награды серии 3/5/10 играют после «Молодца» тем же
-        // каналом action - берём более поздний из двух концов. К следующему
-        // пузлу ведёт зелёная «Далее» (а после разблокировки - свайп/⏭).
+        // TTS - запас); EN - ещё русский перевод (старт = конец слова +
+        // 150 мс, запись азбуки). Награды серии 3/5/10 играют после
+        // «Молодца» тем же каналом action - берём самый поздний из концов.
+        // К следующему пузлу ведёт зелёная «Далее» (а после разблокировки -
+        // свайп/⏭).
         const molodecMs = ACTION_DURATIONS_MS['molodec'] ?? 960;
-        const wordDurMs = getWordDuration(spokenWord) ?? TTS_WORD_TAIL_MS;
         const wordChainEndMs = WORD_START_MS + wordDurMs;
         const streakKey =
           newStreak === 3
@@ -1101,7 +1135,12 @@ export default function MissingLetterScreen() {
         const streakChainEndMs = streakKey
           ? 100 + molodecMs + 150 + (ACTION_DURATIONS_MS[streakKey] ?? 0)
           : 0;
-        const totalMs = Math.max(wordChainEndMs, streakChainEndMs);
+        // EN: конец перевода (нет слова в карте - ruDur 0, конец = старт
+        // перевода, чуть позже конца слова - не критично).
+        const translationEndMs = en
+          ? WORD_START_MS + wordDurMs + TRANSLATION_GAP_MS + getRuTranslationDuration(spokenWord)
+          : 0;
+        const totalMs = Math.max(wordChainEndMs, streakChainEndMs, translationEndMs);
         schedule(() => {
           navigatingRef.current = false;
           setCelebrating(false);
@@ -1186,6 +1225,9 @@ export default function MissingLetterScreen() {
     startVoiceBusyUntilRef.current = 0;
     hintVoiceRef.current?.cancel();
     hintVoiceRef.current = null;
+    // EN: цепочка «Repeat» тоже не доигрывает на пропущенном пузле.
+    repeatVoiceRef.current?.cancel();
+    repeatVoiceRef.current = null;
     Speech.stop();
     stopLetterSound();
     stopWordSound();
@@ -1202,9 +1244,26 @@ export default function MissingLetterScreen() {
   const handleNext = useCallback(() => {
     if (navigatingRef.current) return;
     playSfx('click');
+    // Повторная озвучка не должна перелезть на новый пузл.
+    repeatVoiceRef.current?.cancel();
+    repeatVoiceRef.current = null;
     Speech.stop();
     goNextPuzzle();
   }, [goNextPuzzle]);
+
+  // ─── Кнопка «🔁 Repeat» (EN-режим, как в en-game) ───
+  // Заново играет EN слово → русский перевод. Один голосовой поток:
+  // playVoiceSequence сам глушит каналы и TTS от праздничной цепочки -
+  // наложения нет. Нет записи перевода - TTS ru-RU внутри playRuWordSound;
+  // нет слова в карте - молчание.
+  const handleRepeat = useCallback(() => {
+    if (!solved) return;
+    playSfx('click');
+    repeatVoiceRef.current = playVoiceSequence([
+      { kind: 'word', word: puzzle.word },
+      { kind: 'ru', word: puzzle.word },
+    ]);
+  }, [solved, puzzle.word]);
 
   const renderWord = () => {
     return puzzle.word.split('').map((ch, i) => {
@@ -1607,21 +1666,35 @@ export default function MissingLetterScreen() {
 
         {/* «Далее» (зелёная) - появляется после верного ответа, когда
             договорит праздничная цепочка (задача владельца 2026-12-02,
-            как в EN-версии). Автоперехода больше нет: к новому пузлу ведёт
-            только «Далее» (после разблокировки - ещё свайп и ⏭). Место
+            как в EN-версии). EN - рядом «🔁 Repeat» (повторить EN слово →
+            перевод, как в en-game). Автоперехода больше нет: к новому пузлу
+            ведёт только «Далее» (после разблокировки - ещё свайп и ⏭). Место
             ряда занято всегда - раскладка не прыгает. Пока celebrating -
             ряд пуст. */}
         <View style={[styles.nextRow, { height: nextRowH }]}>
           {solved && !celebrating && (
-            <TouchableOpacity
-              style={styles.nextButton}
-              onPress={handleNext}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel={lang === 'en' ? 'Next, next task' : 'Дальше, следующее задание'}
-            >
-              <Text style={styles.nextButtonText}>{lang === 'en' ? 'Next →' : 'Далее →'}</Text>
-            </TouchableOpacity>
+            <>
+              {en && (
+                <TouchableOpacity
+                  style={styles.repeatButton}
+                  onPress={handleRepeat}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Repeat: english word and translation"
+                >
+                  <Text style={styles.nextButtonText}>🔁 Repeat</Text>
+                </TouchableOpacity>
+              )}
+              <TouchableOpacity
+                style={styles.nextButton}
+                onPress={handleNext}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel={lang === 'en' ? 'Next, next task' : 'Дальше, следующее задание'}
+              >
+                <Text style={styles.nextButtonText}>{lang === 'en' ? 'Next →' : 'Далее →'}</Text>
+              </TouchableOpacity>
+            </>
           )}
         </View>
         </View>
@@ -1931,6 +2004,8 @@ const styles = StyleSheet.create({
   // Ряд «Далее» (как в EN-версии): по центру, зелёная крупная кнопка
   // (тап-зона ≥ 44 px). Пока celebrating - ряд пуст (место зарезервировано).
   nextRow: {
+    flexDirection: 'row',
+    gap: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1942,6 +2017,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     ...SIZES.shadowMd,
+  },
+  // «🔁 Repeat» (EN, как в en-game): белая с зелёной рамкой.
+  repeatButton: {
+    backgroundColor: APP_THEME.surface,
+    borderWidth: 2,
+    borderColor: APP_THEME.accentGreen,
+    paddingVertical: 12,
+    paddingHorizontal: 18,
+    borderRadius: SIZES.radiusMd,
+    justifyContent: 'center',
+    alignItems: 'center',
+    minHeight: 46,
+    ...SIZES.shadowSm,
   },
   nextButtonText: {
     fontWeight: 'bold',
