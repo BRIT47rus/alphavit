@@ -8,7 +8,7 @@ import CelebrateIcon from '../components/CelebrateIcon';
 import CardView from '../components/memory/CardView';
 import Mascot, { type MascotPose } from '../components/Mascot';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
-import { adaptiveRsySize } from '../utils/rsyLayout';
+import { adaptiveRsySize, BANNER_SAFE_GAP } from '../utils/rsyLayout';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
@@ -120,7 +120,7 @@ export default function MemoryScreen() {
   const rsyShown = portraitPhone || tabletPortrait;
   // Размеры блока: адаптивный слот - телефон 320×50/320×100, планшет 728×90 (или 468×60 в узком окне).
   const rsySize = adaptiveRsySize(r, portraitPhone);
-  const rsyAreaH = rsyShown ? rsySize.height : 0;
+  const rsyAreaH = rsyShown ? BANNER_SAFE_GAP + rsySize.height : 0;
 
   // Кнопки шапки по центру (2026-11-16): режим 🍉/АБВ + «Заново» - по образцу
   // match3 (иконки, тап-зона ≥ 44 px); правая панель удалена, место - сетке
@@ -790,7 +790,7 @@ export default function MemoryScreen() {
             экране нет вовсе (компонент в memory не импортируется), дублей
             не бывает. */}
         {rsyShown && (
-          <View style={[styles.rsyArea, { height: rsyAreaH }]}>
+          <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: BANNER_SAFE_GAP }]}>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
           </View>
         )}

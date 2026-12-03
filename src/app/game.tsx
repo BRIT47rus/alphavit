@@ -67,7 +67,7 @@ import {
 } from '../utils/storage';
 import { fullAlphabetFor } from '../data/gameLetters';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
-import { adaptiveRsySize } from '../utils/rsyLayout';
+import { adaptiveRsySize, BANNER_SAFE_GAP } from '../utils/rsyLayout';
 import { shuffle } from '../utils/randomize';
 
 type Round = { target: string; options: string[] };
@@ -840,7 +840,9 @@ export default function GameScreen() {
   // РСЯ-полоса снизу (все вьюпорты): адаптивный слот (портрет телефона - 320×100,
   // ландшафт - 320×50). Варианты (буквы) ужимаются по высоте полосы - не наезжают на баннер.
   const rsySize = adaptiveRsySize(r, r.isMobilePhone && r.height > r.width);
-  const rsyGapTop = r.s(8);
+  // Зазор до полосы - безопасный минимум (владелец 2026-12-04: ребёнок не
+  // должен кликнуть баннер случайно; было r.s(8)).
+  const rsyGapTop = BANNER_SAFE_GAP;
   const rsyAreaH = rsyGapTop + rsySize.height;
   const availH = r.height - topBarH - r.s(20) - rsyAreaH;
   const buttonByW = (availW - optionsGap * 3) / 4;

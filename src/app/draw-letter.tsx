@@ -45,7 +45,7 @@ import { findDrawLetterFor, pickDrawLetterFor, type DrawLetter } from '../data/d
 import { trainerFinishStep, trainerLetterFromRoute } from '../utils/trainer';
 import ScreenBackground from '../components/ScreenBackground';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
-import { adaptiveRsySize } from '../utils/rsyLayout';
+import { adaptiveRsySize, BANNER_SAFE_GAP } from '../utils/rsyLayout';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import LetterTrace from '../components/drawLetter/LetterTrace';
@@ -282,7 +282,7 @@ export default function DrawLetterScreen() {
   // РСЯ-полоса снизу: ширина окна < 768 и портрет (в landscape телефона и планшета - нет).
   const rsyShown = r.width < 768 && r.height > r.width;
   const rsySize = adaptiveRsySize(r, rsyShown && r.isMobilePhone);
-  const rsyAreaH = rsyShown ? rsySize.height : 0;
+  const rsyAreaH = rsyShown ? BANNER_SAFE_GAP + rsySize.height : 0;
   const availH =
     r.height - (headerOverlap ? 0 : topBarH + vPad * 2) - glowMargin * 2 - rsyAreaH;
   const boardSize = Math.floor(Math.max(160, Math.min(availW, availH, 1000)));
@@ -412,7 +412,7 @@ export default function DrawLetterScreen() {
         )}
 
         {rsyShown && (
-          <View style={[styles.rsyArea, { height: rsyAreaH }]}>
+          <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: BANNER_SAFE_GAP }]}>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
           </View>
         )}

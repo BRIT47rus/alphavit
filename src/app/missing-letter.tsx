@@ -12,7 +12,7 @@ import { useSubscriptionActive } from '../utils/subscription';
 // телефона + планшеты. Существующий AdBanner (Яндекс, волна D) на этих
 // вьюпортах НЕ рендерится - иначе два баннера и лишний setBannerVisible.
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
-import { adaptiveRsySize } from '../utils/rsyLayout';
+import { adaptiveRsySize, BANNER_SAFE_GAP } from '../utils/rsyLayout';
 import AttachedCat from '../components/mascot/AttachedCat';
 import { isYandexPlatform } from '../utils/yandex';
 import { SkiaConfettiOnDemand as Confetti } from '../components/skia/SkiaEffects';
@@ -630,7 +630,7 @@ export default function MissingLetterScreen() {
   // Размер блока по вьюпорту: адаптивный слот - телефон 320×50/320×100,
   // планшет/десктоп 728×90 → 970×90 на широких окнах (468×60 в узком окне).
   const rsySize = adaptiveRsySize(r, portraitPhone);
-  const rsyAreaH = rsyShown ? rsySize.height : 0;
+  const rsyAreaH = rsyShown ? BANNER_SAFE_GAP + rsySize.height : 0;
   // Ландшафт телефона: зазор между верхней панелью и карточкой (иначе рамка касается кнопок)
   const topGapPx = isPhone && !tightGroup ? r.s(18) : 0;
   const emojiAreaH =
@@ -1705,7 +1705,7 @@ export default function MissingLetterScreen() {
             баннер не наезжает. Место занято всегда - при подключении
             реального SDK контент не прыгнет. */}
         {rsyShown && (
-          <View style={styles.rsyArea}>
+          <View style={[styles.rsyArea, { paddingTop: BANNER_SAFE_GAP }]}>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
           </View>
         )}

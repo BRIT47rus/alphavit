@@ -43,7 +43,7 @@ import AttachedCat from '../components/mascot/AttachedCat';
 import AdBanner from '../components/AdBanner';
 import { useSubscriptionActive } from '../utils/subscription';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
-import { adaptiveRsySize } from '../utils/rsyLayout';
+import { adaptiveRsySize, BANNER_SAFE_GAP } from '../utils/rsyLayout';
 import { isYandexPlatform } from '../utils/yandex';
 import DiscoBackdrop from '../components/common/DiscoBackdrop';
 import { SkiaConfettiOnDemand as Confetti, SkiaMagicTrailOnDemand as SkiaMagicTrail } from '../components/skia/SkiaEffects';
@@ -275,7 +275,7 @@ export default function ZaitsevCubesScreen() {
   // Размеры блока: адаптивный слот - телефон 320×50/320×100,
   // планшет/десктоп 728×90 → 970×90 на широких окнах (468×60 в узком окне).
   const rsySize = adaptiveRsySize(r, portraitPhone);
-  const rsyAreaH = rsyShown ? rsySize.height : 0;
+  const rsyAreaH = rsyShown ? BANNER_SAFE_GAP + rsySize.height : 0;
   // Баннер платформы - только веб без телефона; при показанной РСЯ-полосе
   // не рисуется вовсе (дублей нет, setBannerVisible лишний раз не дёргается).
   const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive && !rsyShown ? 56 : 0;
@@ -1364,7 +1364,7 @@ export default function ZaitsevCubesScreen() {
               высота rsyAreaH вычтена из availH - при подключении реального SDK
               контент не прыгнет. Как в build-word/build-sentence/match3/memory. */}
           {rsyShown && (
-            <View style={[styles.rsyArea, { height: rsyAreaH }]}>
+            <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: BANNER_SAFE_GAP }]}>
               <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
             </View>
           )}

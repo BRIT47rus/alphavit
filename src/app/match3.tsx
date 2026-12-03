@@ -4,7 +4,7 @@ import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { SkiaConfettiOnDemand as SkiaConfetti, SkiaMagicTrailOnDemand as SkiaMagicTrail } from '../components/skia/SkiaEffects';
-import { adaptiveRsySize } from '../utils/rsyLayout';
+import { adaptiveRsySize, BANNER_SAFE_GAP } from '../utils/rsyLayout';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useVideoPlayer } from 'expo-video';
@@ -358,7 +358,7 @@ export default function Match3Screen() {
   // Размеры блока: адаптивный слот - телефон 320×50/320×100, планшет 728×90
   // (или 468×60 в узком окне). На экране уже ширины блока - ужимаем по вьюпорту.
   const rsySize = adaptiveRsySize(r, portraitPhone);
-  const rsyAreaH = rsyShown ? rsySize.height : 0;
+  const rsyAreaH = rsyShown ? BANNER_SAFE_GAP + rsySize.height : 0;
 
   // Левая колонка «Собрано» - только эмодзи, минимальная ширина (ландшафт/десктоп).
   // Правая колонка с кнопками убрана: кнопки переехали в шапку.
@@ -2051,7 +2051,7 @@ export default function Match3Screen() {
             этого экрана нет вовсе (компонент в match3 не импортируется),
             поэтому дублей не бывает. */}
         {rsyShown && (
-          <View style={[styles.rsyArea, { height: rsyAreaH }]}>
+          <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: BANNER_SAFE_GAP }]}>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
           </View>
         )}
