@@ -4,7 +4,6 @@ import { Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import Head from 'expo-router/head';
 import KidAlertHost from '../components/KidAlertHost';
-import OrientationHint from '../components/orientation/OrientationHint';
 import { useOrientationLock } from '../utils/orientation';
 import { initAudio } from '../utils/audioEngine';
 import { initSpeechLifecycle } from '../utils/speech';
@@ -13,7 +12,7 @@ import { loadSoundSettings } from '../utils/sounds';
 import { loadMusicSettings, startMusic, stopMusic } from '../utils/musicPlayer';
 import { MusicProvider } from '../contexts/MusicContext';
 import { initYandexSDK, markGameReady, setGameplayScreen } from '../utils/yandex';
-import { initVkBridge } from '../utils/vk';
+import { hideVkBanner, initVkBridge, showVkBanner } from '../utils/vk';
 import { IS_VK_BUILD } from '../config/platform';
 import { preloadSkia, waitSkiaBoot } from '../components/vocab/skiaLoad';
 import { bootstrapCloudProgress } from '../utils/cloudSave';
@@ -265,6 +264,10 @@ export default function RootLayout() {
   useEffect(() => {
     const route = pathname.split('/')[1] ?? '';
     setGameplayScreen(GAMEPLAY_ROUTES.has(route));
+    if (IS_VK_BUILD) {
+      if (GAMEPLAY_ROUTES.has(route)) void hideVkBanner();
+      else void showVkBanner();
+    }
     // Гейт звука - по маршруту (utils/firstGesture.ts): смена пути = новый экран
     markRouteChanged(pathname);
     // Статистика SPA: каждый маршрут - отдельный просмотр; вход в игру - цель
@@ -370,9 +373,6 @@ export default function RootLayout() {
           progress={gateProgress}
           logo={gateRoute ? ROUTE_LOGOS[gateRoute] : undefined}
         />
-        {/* Рекомендация «Лучше горизонтально» (soft): мобильный телефон в портрете,
-            «Продолжить» - один раз (AsyncStorage). Поверх GameLoadingOverlay. */}
-        <OrientationHint />
         {/* Детские диалоги вместо системного Alert: крупный текст + озвучка */}
         <KidAlertHost />
       </MusicProvider>

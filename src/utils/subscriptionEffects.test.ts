@@ -13,6 +13,11 @@ import { Platform } from 'react-native';
 
 jest.mock('./errors', () => ({ reportError: jest.fn() }));
 jest.mock('./subscription', () => ({ isSubscriptionActive: jest.fn(() => false) }));
+jest.mock('./vk', () => ({
+  isVkRewardedAdAvailable: jest.fn(async () => false),
+  showVkRewardedAd: jest.fn(async () => 'unavailable'),
+  showVkInterstitialAd: jest.fn(async () => false),
+}));
 jest.mock('./yandex', () => ({
   isYandexPlatform: jest.fn(() => true),
   showRewardedVideo: jest.fn(async () => 'rewarded'),
@@ -119,6 +124,6 @@ describe('страж: баннер и холодный старт', () => {
 
   it('кэш подписки грузится до первого экрана, сеть - после booted', () => {
     expect(layout).toMatch(/loadSubscriptionCache\(\),/);
-    expect(layout).toMatch(/markGameReady\(\);\s*\n\s*\/\/[^\n]*\n[^\n]*\n\s*void checkSubscription\(\);/);
+    expect(layout).toMatch(/markGameReady\(\);\s*\n\s*\/\/[^\n]*\n[^\n]*\n\s*(?:if \(!IS_VK_BUILD\) )?void checkSubscription\(\);/);
   });
 });

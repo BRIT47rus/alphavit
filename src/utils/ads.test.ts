@@ -12,6 +12,11 @@ import { isYandexPlatform, showRewardedVideo, showInterstitialVideo as yandexInt
 
 jest.mock('./errors', () => ({ reportError: jest.fn() }));
 jest.mock('./subscription', () => ({ isSubscriptionActive: jest.fn(() => false) }));
+jest.mock('./vk', () => ({
+  isVkRewardedAdAvailable: jest.fn(async () => false),
+  showVkRewardedAd: jest.fn(async () => 'unavailable'),
+  showVkInterstitialAd: jest.fn(async () => false),
+}));
 jest.mock('./yandex', () => ({
   isYandexPlatform: jest.fn(() => false),
   showRewardedVideo: jest.fn(async () => 'rewarded'),

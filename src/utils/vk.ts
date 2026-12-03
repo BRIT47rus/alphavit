@@ -213,6 +213,29 @@ export async function showVkRewardedAd(): Promise<VkAdOutcome> {
   }
 }
 
+/** Баннер внизу экрана рисует клиент ВК поверх вёрстки. */
+export async function showVkBanner(): Promise<void> {
+  if (!isVkPlatform()) return;
+  const bridge = getBridge();
+  if (!bridge) return;
+  try {
+    await bridge.send('VKWebAppShowBannerAd', { banner_location: 'bottom' });
+  } catch (e) {
+    trackVkError('vk-show-banner', e);
+  }
+}
+
+export async function hideVkBanner(): Promise<void> {
+  if (!isVkPlatform()) return;
+  const bridge = getBridge();
+  if (!bridge) return;
+  try {
+    await bridge.send('VKWebAppHideBannerAd');
+  } catch (e) {
+    trackVkError('vk-hide-banner', e);
+  }
+}
+
 /** Межстраничная реклама между экранами. */
 export async function showVkInterstitialAd(): Promise<boolean> {
   if (!isVkPlatform()) return false;

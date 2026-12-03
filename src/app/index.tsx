@@ -5,6 +5,7 @@ import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { isYandexPlatform } from '../utils/yandex';
 import MusicButton from '../components/MusicButton';
 import LanguageSwitch from '../components/LanguageSwitch';
+import { IS_VK_BUILD } from '../config/platform';
 import HeaderSheet, { SheetRow } from '../components/HeaderSheet';
 import PremiumLockModal from '../components/PremiumLockModal';
 import { GameButton } from '../components/menu/GameButton';
@@ -1277,10 +1278,11 @@ export default function HomeScreen() {
               {/* Логотип приложения (PNG-исходник - рисуется на градиенте).
                   Тап - на сайт Буквоша */}
               <TouchableOpacity
-                onPress={openBukvoshaSite}
+                onPress={IS_VK_BUILD ? undefined : openBukvoshaSite}
+                disabled={IS_VK_BUILD}
                 activeOpacity={0.7}
-                accessibilityRole="link"
-                accessibilityLabel="Сайт Буквоша"
+                accessibilityRole={IS_VK_BUILD ? 'image' : 'link'}
+                accessibilityLabel={IS_VK_BUILD ? 'Буквоша' : 'Сайт Буквоша'}
                 style={{ marginRight: headerGapSmall }}
               >
                 <Image
@@ -1368,7 +1370,7 @@ export default function HomeScreen() {
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 style={[
                   { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' },
-                  headerCompact && { display: 'none' },
+                  (headerCompact || IS_VK_BUILD) && { display: 'none' },
                 ]}
                 accessibilityRole="link"
                 accessibilityLabel="Сайт Буквоша"
@@ -1743,18 +1745,20 @@ export default function HomeScreen() {
                 }}
               />
             )}
-            <SheetRow
-              icon={
-                <Image
-                  source={require('../../assets/images/logos/main-logo.png')}
-                  style={{ width: 44, height: 44 }}
-                  contentFit="contain"
-                  accessibilityIgnoresInvertColors
-                />
-              }
-              label="Сайт Буквоша"
-              onPress={openBukvoshaSite}
-            />
+            {!IS_VK_BUILD && (
+              <SheetRow
+                icon={
+                  <Image
+                    source={require('../../assets/images/logos/main-logo.png')}
+                    style={{ width: 44, height: 44 }}
+                    contentFit="contain"
+                    accessibilityIgnoresInvertColors
+                  />
+                }
+                label="Сайт Буквоша"
+                onPress={openBukvoshaSite}
+              />
+            )}
             <SheetRow
               icon={<Text style={{ fontSize: 28 }}>🏆</Text>}
               label="Трофеи"

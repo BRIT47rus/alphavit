@@ -28,6 +28,7 @@ import {
   Easing,
 } from 'react-native';
 import { SUBSCRIPTION_PAGE_URL } from '../config';
+import { IS_VK_BUILD } from '../config/platform';
 import {
   STAR_UNLOCK_COST,
   STAR_UNLOCK_DAYS,
@@ -295,7 +296,8 @@ export default function PremiumLockModal({
         </View>
       </TouchableOpacity>
 
-      {/* Кнопка 3: подписка «Буквоша+» - страница оформления на сайте (мягко пульсирует) */}
+      {/* Кнопка 3: подписка «Буквоша+» - страница оформления на сайте (мягко пульсирует). В VK-сборке нет оплаты. */}
+      {!IS_VK_BUILD && (
       <Animated.View style={{ width: '100%', transform: [{ scale: subscribePulse }] }}>
         <View style={[styles.goldRing, isPhone && styles.goldRingPhone]}>
           <Animated.View
@@ -334,6 +336,7 @@ export default function PremiumLockModal({
           </TouchableOpacity>
         </View>
       </Animated.View>
+      )}
 
       {/* Кнопка "Позже" - крупный выход (мин 48 px высоты) */}
       <TouchableOpacity
