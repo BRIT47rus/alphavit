@@ -1,4 +1,5 @@
 import { ALPHABET, VOWELS } from '../data/alphabet';
+import { ALPHABET as EN_ALPHABET, VOWELS as EN_VOWELS } from '../data/alphabetEn';
 import { APP_THEME } from './theme';
 
 const VOWEL_COLORS = [
@@ -49,10 +50,16 @@ export const LETTER_COLORS: Record<string, string> = {};
 export const DARK_LETTER_COLORS: Record<string, string> = {};
 export const DEEP_LETTER_COLORS: Record<string, string> = {};
 
-ALPHABET.forEach((letter, i) => {
-  const palette = VOWELS.includes(letter) ? VOWEL_COLORS : CONSONANT_COLORS;
-  const base = palette[i % palette.length];
-  LETTER_COLORS[letter] = base;
-  DARK_LETTER_COLORS[letter] = darkenHex(base, 0.28);
-  DEEP_LETTER_COLORS[letter] = darkenHex(base, 0.5);
+// Буквы EN (латиница) - в той же палитре: ключи не пересекаются с кириллицей
+[
+  { alphabet: ALPHABET, vowels: VOWELS },
+  { alphabet: EN_ALPHABET, vowels: EN_VOWELS },
+].forEach(({ alphabet, vowels }) => {
+  alphabet.forEach((letter, i) => {
+    const palette = vowels.includes(letter) ? VOWEL_COLORS : CONSONANT_COLORS;
+    const base = palette[i % palette.length];
+    LETTER_COLORS[letter] = base;
+    DARK_LETTER_COLORS[letter] = darkenHex(base, 0.28);
+    DEEP_LETTER_COLORS[letter] = darkenHex(base, 0.5);
+  });
 });
