@@ -1,11 +1,13 @@
 /**
  * «Словарные слова» - тренажёр словарных слов 1–4 классов. БЕТА.
  *
- * Бета-режим (решение владельца 2026-11-29): игры нет в главном меню,
- * маршрут `/slovarnye-slova-beta` открывается только по прямой ссылке
- * (game.bukwosha.ru/slovarnye-slova-beta) и закрыт PIN-экраном (пароль
- * у владельца). Пароль - клиентский барьер «от случайных глаз», а не
- * защита: бандл статический и публичный.
+ * Открытая бета (решение владельца 2026-12-04): игры в главном меню по-прежнему
+ * нет, но маршрут `/slovarnye-slova-beta` открыт всем по прямой ссылке
+ * (game.bukwosha.ru/slovarnye-slova-beta) - ВХОД ПО КОДУ СНЯТ. Плашка
+ * «бета» остаётся (hero-карточка), игра дорабатывается по впечатлениям.
+ * Как у остальных игр: РСЯ-полоса снизу + боковые колонны на своём домене
+ * (вне Яндекс Игр, без подписки) и цели Метрики (game_start - из _layout,
+ * game_win - в finishRound).
  *
  * Разделы:
  *  - главный экран: классы 1–4, «Моя подборка», прогресс;
@@ -28,6 +30,8 @@ import { Animated, Easing, Modal, SafeAreaView, ScrollView, Text, TextInput, Tou
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import PressableScale from '../components/common/PressableScale';
+import SideAdBanners from '../components/ads/SideAdBanners';
+import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { VOCAB_STYLES as styles } from '../components/vocab/vocabStyles';
 import { SrsBadge, PopStar, PulsingDot, FeedbackBlock, AnimatedStatsBar } from '../components/vocab/VocabWidgets';
 import ScreenBackground from '../components/ScreenBackground';
@@ -49,11 +53,15 @@ import {
 } from '../data/vocabWords';
 import { showKidAlert } from '../utils/kidAlert';
 import { hasUserGesture } from '../utils/firstGesture';
+import { ymGameWin } from '../utils/metrikaGame';
 import { shuffle } from '../utils/randomize';
 import { useResponsive } from '../utils/responsive';
+import { RSY_SIDE_ID } from '../utils/rsyConfig';
+import { bottomRsyLayout, BANNER_SAFE_GAP } from '../utils/rsyLayout';
 import { SIZES } from '../utils/sharedStyles';
 import { playSfx } from '../utils/sounds';
 import { Speech } from '../utils/speech';
+import { useSubscriptionActive } from '../utils/subscription';
 import { addStars } from '../utils/storage';
 import { APP_THEME } from '../utils/theme';
 import {
@@ -101,9 +109,6 @@ const SkiaResultBurst = lazy(() => import('../components/vocab/SkiaResultBurst')
 const ROUND_SIZE = 6;
 /** Страховка: слово с ошибкой возвращается один раз, раунд не растёт бесконечно. */
 const MAX_ROUND_ITEMS = 12;
-/** Пароль бета-доступа (решение владельца 2026-11-29): ссылка передаётся
- *  вручную, вход - по 4-значному коду. Клиентский барьер, не защита. */
-const BETA_PIN = '1113';
 /** Базовая награда за раунд и бонус за раунд без ошибок. */
 const STARS_BASE = 1;
 const STARS_CLEAN_BONUS = 2;
@@ -219,11 +224,6 @@ export default function SlovarnyeSlovaScreen() {
   const [view, setView] = useState<ViewName>('home');
   const [loaded, setLoaded] = useState(false);
 
-  // Бета-доступ: пока не введён пароль, игра не показывается.
-  const [unlocked, setUnlocked] = useState(false);
-  const [pinInput, setPinInput] = useState('');
-  const [pinError, setPinError] = useState(false);
-
   // Прогресс, свои слова и подборка.
   const [progress, setProgress] = useState<VocabProgress>({});
   const progressRef = useRef<VocabProgress>({});
@@ -330,6 +330,18 @@ export default function SlovarnyeSlovaScreen() {
   const gradeCardW = Math.floor((contentW - gradeGap) / 2);
   const isPhone = r.isSmall || r.isMobilePhone;
 
+  // ─── Реклама (открытая бета, 2026-12-04) ────────────────
+  // Полоса РСЯ снизу: web-не-телефон вне Яндекс Игр без подписки
+  // (bottomRsyLayout); телефоны не трогаем - их контент дороже.
+  // contentArea (flex:1) ужимается, все вьюхи - ScrollView.
+  const subscriptionActive = useSubscriptionActive();
+  const { desktopRsy, rsySize } = bottomRsyLayout(r, subscriptionActive);
+  const rsyAreaH = desktopRsy ? BANNER_SAFE_GAP + rsySize.height : 0;
+  // Боковые колонны - в пустых полях окна (контент не сдвигается);
+  // contentW - фактическая центральная колонка, шире реального контента
+  // не бывает, значит зазор считается консервативно.
+  const vocabSideContentWidth = Math.min(760, r.width - 2 * paddingH);
+
   // ─── Звук ─────────────────────────────────────────────
 
   const speak = useCallback((text: string) => {
@@ -413,6 +425,8 @@ export default function SlovarnyeSlovaScreen() {
     setEarnedStars(stars);
     void addStars(stars);
     void playSfx('win');
+    // Цель Метрики «победа в игре» (route уже в параметрах, см. metrikaGame).
+    ymGameWin();
     setView('result');
     schedule(() => {
       Speech.speak(clean ? 'Молодец! Ни одной ошибки!' : 'Молодец! Раунд пройден!', SPEECH_OPTS);
@@ -790,6 +804,11 @@ export default function SlovarnyeSlovaScreen() {
           <Text style={[styles.heroTitle, { fontSize: r.s(isPhone ? 22 : 28) }]}>
             Словарные слова
           </Text>
+          {/* Плашка «бета»: вход по коду снят (решение владельца 2026-12-04),
+              статус игры остаётся честным - игра дорабатывается. */}
+          <View style={[styles.betaBadge, { borderRadius: SIZES.radiusRound, marginTop: SIZES.paddingXs }]}>
+            <Text style={styles.betaBadgeText}>бета-версия</Text>
+          </View>
           <Text style={[styles.heroText, { fontSize: r.s(isPhone ? 13 : 15) }]}>
             Запоминай трудные буквы и собирай звёзды. Выбери класс или свою подборку.
           </Text>
@@ -1839,81 +1858,6 @@ export default function SlovarnyeSlovaScreen() {
 
   const customLetters = Array.from(normalizeCustomInput(customInput));
 
-  // ─── Бета-гейт (пароль) ───────────────────────────────
-
-  const tryUnlock = useCallback(() => {
-    if (pinInput === BETA_PIN) {
-      void playSfx('correct');
-      setUnlocked(true);
-      setPinInput('');
-      setPinError(false);
-      return;
-    }
-    void playSfx('wrong');
-    setPinError(true);
-  }, [pinInput]);
-
-  const renderGate = () => (
-    <View style={styles.gateWrap}>
-      <View style={[styles.gateCard, { borderRadius: SIZES.radiusXl }]}>
-        <Text style={styles.gateEmoji}>🔒</Text>
-        <Text style={[styles.gateTitle, { fontSize: r.s(isPhone ? 20 : 24) }]}>
-          Словарные слова — бета
-        </Text>
-        <Text style={[styles.gateHint, { fontSize: r.s(14) }]}>
-          Введите пароль, чтобы играть
-        </Text>
-        <TextInput
-          value={pinInput}
-          onChangeText={(value) => {
-            setPinInput(value.replace(/\D/g, '').slice(0, 4));
-            setPinError(false);
-          }}
-          maxLength={4}
-          secureTextEntry
-          keyboardType="number-pad"
-          autoFocus
-          autoCapitalize="none"
-          autoCorrect={false}
-          spellCheck={false}
-          accessibilityLabel="Пароль доступа"
-          placeholder="Пароль"
-          placeholderTextColor={APP_THEME.textSoft}
-          onSubmitEditing={tryUnlock}
-          style={[
-            styles.gateInput,
-            {
-              minHeight: r.s(56),
-              borderRadius: SIZES.radiusMd,
-              fontSize: r.s(26),
-              borderColor: pinError ? APP_THEME.danger : APP_THEME.borderWarm,
-            },
-          ]}
-        />
-        {pinError && (
-          <Text style={[styles.gateError, { fontSize: r.s(13) }]}>Неверный пароль. Попробуйте ещё раз.</Text>
-        )}
-        <TouchableOpacity
-          onPress={tryUnlock}
-          disabled={pinInput.length < 4}
-          activeOpacity={0.85}
-          accessibilityRole="button"
-          accessibilityLabel="Играть"
-          style={[
-            styles.gateButton,
-            {
-              minHeight: r.s(54),
-              borderRadius: SIZES.radiusLg,
-              opacity: pinInput.length < 4 ? 0.5 : 1,
-            },
-          ]}
-        >
-          <Text style={[styles.gateButtonText, { fontSize: r.s(17) }]}>Играть ▶</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  );
-
   const customModal = (
     <Modal
       visible={customOpen}
@@ -2039,41 +1983,58 @@ export default function SlovarnyeSlovaScreen() {
   return (
     <ScreenBackground preset="slovarnyeSlova">
       <SafeAreaView style={styles.safeArea}>
-        {!unlocked ? (
-          renderGate()
-        ) : (
-          <>
-            {topBar}
-            <View style={styles.contentArea}>
-              {!loaded ? (
-                <View style={styles.loadingWrap}>
-                  <Text style={[styles.loadingText, { fontSize: r.s(15) }]}>Загружаем слова…</Text>
-                </View>
-              ) : view === 'home' ? (
-                renderHome()
-              ) : view === 'builder' ? (
-                renderBuilder()
-              ) : view === 'play' ? (
-                renderPlay()
-              ) : view === 'result' ? (
-                renderResult()
-              ) : view === 'story' && story ? (
-                <SkiaSuspense>
-                  <VocabStoryView story={story} onBack={handleBackPress} />
-                </SkiaSuspense>
-              ) : (
-                renderWins()
-              )}
-              {/* Карточка-знакомство поверх задания (только в раунде).
-                  key - по id слова: каждое слово открывается заново,
-                  анимации проигрываются с нуля. */}
-              {view === 'play' && introWord && (
-                <VocabIntroCard key={introWord.id} word={introWord} onClose={closeIntro} />
-              )}
+        {topBar}
+        <View style={styles.contentArea}>
+          {!loaded ? (
+            <View style={styles.loadingWrap}>
+              <Text style={[styles.loadingText, { fontSize: r.s(15) }]}>Загружаем слова…</Text>
             </View>
-            {customModal}
-          </>
+          ) : view === 'home' ? (
+            renderHome()
+          ) : view === 'builder' ? (
+            renderBuilder()
+          ) : view === 'play' ? (
+            renderPlay()
+          ) : view === 'result' ? (
+            renderResult()
+          ) : view === 'story' && story ? (
+            <SkiaSuspense>
+              <VocabStoryView story={story} onBack={handleBackPress} />
+            </SkiaSuspense>
+          ) : (
+            renderWins()
+          )}
+          {/* Карточка-знакомство поверх задания (только в раунде).
+              key - по id слова: каждое слово открывается заново,
+              анимации проигрываются с нуля. */}
+          {view === 'play' && introWord && (
+            <VocabIntroCard key={introWord.id} word={introWord} onClose={closeIntro} />
+          )}
+        </View>
+
+        {/* РСЯ-полоса снизу (открытая бета, 2026-12-04): web-не-телефон вне
+            Яндекс Игр; зазор BANNER_SAFE_GAP держит тап-зоны от баннера. */}
+        {desktopRsy && (
+          <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: BANNER_SAFE_GAP }]}>
+            <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+          </View>
         )}
+
+        {/* Боковые колонны РСЯ (тренажёр-паттерн): в пустых полях окна,
+            контент не сдвигается; телефоны/подписка/VK их не видят. */}
+        <SideAdBanners
+          side="left"
+          place="bottom"
+          contentWidth={vocabSideContentWidth}
+          blockId={RSY_SIDE_ID}
+        />
+        <SideAdBanners
+          side="right"
+          place="bottom"
+          contentWidth={vocabSideContentWidth}
+          blockId={RSY_SIDE_ID}
+        />
+        {customModal}
       </SafeAreaView>
     </ScreenBackground>
   );

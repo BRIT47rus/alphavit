@@ -43,57 +43,25 @@ export const VOCAB_STYLES = StyleSheet.create({
     color: APP_THEME.textSecondary,
   },
 
-  // Бета-гейт
-  gateWrap: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: SIZES.paddingLg,
+  // Плашка «бета» на hero-карточке (гейт снят 2026-12-04, статус остаётся).
+  betaBadge: {
+    alignSelf: 'center',
+    backgroundColor: APP_THEME.surfaceMuted,
+    borderWidth: 1,
+    borderColor: APP_THEME.borderWarm,
+    paddingHorizontal: SIZES.paddingMd,
+    paddingVertical: SIZES.paddingXs,
   },
-  gateCard: {
-    width: '100%',
-    maxWidth: 380,
-    alignItems: 'center',
-    backgroundColor: APP_THEME.surface,
-    padding: SIZES.paddingXl,
-    gap: SIZES.paddingSm,
-    ...SIZES.shadowLg,
-  },
-  gateEmoji: {
-    fontSize: 48,
-  },
-  gateTitle: {
+  betaBadgeText: {
+    fontSize: 12,
     fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-    textAlign: 'center',
-  },
-  gateHint: {
     color: APP_THEME.textSecondary,
+    letterSpacing: 0.5,
   },
-  gateInput: {
-    alignSelf: 'stretch',
-    backgroundColor: APP_THEME.surfaceLight,
-    borderWidth: 2,
-    color: APP_THEME.textPrimary,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    letterSpacing: 8,
-  },
-  gateError: {
-    color: APP_THEME.danger,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  gateButton: {
-    alignSelf: 'stretch',
+  // Низ РСЯ (2026-12-04): полоса центрируется, высота/зазор - инлайном.
+  rsyArea: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: APP_THEME.accentGold,
-    marginTop: SIZES.paddingSm,
-  },
-  gateButtonText: {
-    fontWeight: 'bold',
-    color: APP_THEME.textOnAccent,
   },
 
   // Главный экран
