@@ -168,6 +168,13 @@ export default function RootLayout() {
     const langReady = loadLang();
     void langReady.then(() => preloadStartup(setBootSplashProgress));
 
+    // VK: VKWebAppInit уходит первым событием бриджа (п. 2.2.1 правил VK) и
+    // ДО облачного бутстрапа: bootstrapCloudProgress ниже читает VK Storage,
+    // а событие до init на мобильных клиентах молча теряется - новое
+    // устройство не восстановило бы прогресс (отказ ВК 2026-12-05, п. 2.3.8).
+    // Идемпотентно: vkStorage перед Storage-событиями ждёт тот же промис.
+    if (IS_VK_BUILD) void initVkBridge();
+
     void (async () => {
       // Звук: один AudioContext + предзагрузка WAV в фоне (рендер не ждём).
       // Настройку «звук вкл/выкл» тоже прогреваем, чтобы первый клик не ждал AsyncStorage.
@@ -248,8 +255,8 @@ export default function RootLayout() {
   // и Game Ready не ушёл бы никогда.
   useEffect(() => {
     if (!booted) return;
-    if (IS_VK_BUILD) void initVkBridge();
-    else void initYandexSDK();
+    // VK-ветка (initVkBridge) уже ушла в boot-эффекте - раньше чтения облака.
+    if (!IS_VK_BUILD) void initYandexSDK();
     markGameReady();
     // Холодный старт: проверка подписки по коду/e-mail. Не блокирует игру:
     // статус из кэша уже применён, ответ сервера догоняет в фоне.

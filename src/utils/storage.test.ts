@@ -16,6 +16,11 @@ jest.mock('./yandex', () => ({
   getYandexPlayer: jest.fn(async () => null),
 }));
 
+// И VK-транспорт: `vkStorage.ts` ждёт init из `vk.ts` → audioEngine.
+jest.mock('./vk', () => ({
+  initVkBridge: jest.fn(async () => true),
+}));
+
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock-фабрика не может использовать import
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
