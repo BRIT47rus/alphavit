@@ -95,8 +95,8 @@ describe('missing-letter: шапка без заголовка и счётчик
     // паттерн game v2: три зоны шапки, кнопки по центру
     expect(src).toMatch(/topZoneCenter/);
     expect(src).toMatch(/topActionsRow/);
-    expect(src).toMatch(/accessibilityLabel="Подсказка"/);
-    expect(src).toMatch(/accessibilityLabel="Пропустить слово"/);
+    expect(src).toMatch(/accessibilityLabel=\{lang === 'en' \? 'Hint' : 'Подсказка'\}/);
+    expect(src).toMatch(/accessibilityLabel=\{lang === 'en' \? 'Skip word' : 'Пропустить слово'\}/);
     // размер = размеру «Назад»/«Музыки» (topBarBtnH 44/52), прежние 56/64 убраны
     expect(src).toMatch(/const headerIconSize = topBarBtnH/);
   });

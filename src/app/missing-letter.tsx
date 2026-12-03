@@ -875,8 +875,9 @@ export default function MissingLetterScreen() {
         // ─── Праздник верного ответа (порт game v2) ───
         // Анонс скринридеру: RNW 0.86 - announceForAccessibility noop на вебе,
         // рядом живёт скрытый aria-live регион (srLive, как в game P2-4).
-        setLiveMsg((m) => ({ n: m.n + 1, text: `Правильно, буква ${correctLetter}` }));
-        AccessibilityInfo.announceForAccessibility(`Правильно, буква ${correctLetter}`);
+        const rightText = lang === 'en' ? `Correct, letter ${correctLetter}` : `Правильно, буква ${correctLetter}`;
+        setLiveMsg((m) => ({ n: m.n + 1, text: rightText }));
+        AccessibilityInfo.announceForAccessibility(rightText);
         // Ambient-эмодзи пузла останавливаем: не мешать празднику (game v2 3.2)
         setAmbientEmoji(null);
 
@@ -1108,8 +1109,9 @@ export default function MissingLetterScreen() {
       } else {
         playSfx('wrong');
         // Анонс скринридеру (как в game P2-4; веб - скрытый aria-live регион)
-        setLiveMsg((m) => ({ n: m.n + 1, text: 'Попробуй ещё' }));
-        AccessibilityInfo.announceForAccessibility('Попробуй ещё');
+        const tryAgainText = lang === 'en' ? 'Try again' : 'Попробуй ещё';
+        setLiveMsg((m) => ({ n: m.n + 1, text: tryAgainText }));
+        AccessibilityInfo.announceForAccessibility(tryAgainText);
         Speech.stop();
         void playActionSound('netak').then((played) => {
           if (!played) reportMissingVoice('action', 'netak');
@@ -1243,7 +1245,7 @@ export default function MissingLetterScreen() {
               },
               styles.wordCharMissing,
             ]}
-            accessibilityLabel="Пропущенная буква"
+            accessibilityLabel={lang === 'en' ? 'Missing letter' : 'Пропущенная буква'}
           >
             _
           </Text>
@@ -1315,7 +1317,7 @@ export default function MissingLetterScreen() {
                   onPress={handleHint}
                   disabled={solved}
                   accessibilityRole="button"
-                  accessibilityLabel="Подсказка"
+                  accessibilityLabel={lang === 'en' ? 'Hint' : 'Подсказка'}
                 >
                   <Text style={{ fontSize: headerIconEmoji, lineHeight: headerIconEmoji * 1.1 }}>💡</Text>
                 </TouchableOpacity>
@@ -1328,7 +1330,7 @@ export default function MissingLetterScreen() {
                 ]}
                 onPress={handleSkip}
                 accessibilityRole="button"
-                accessibilityLabel="Пропустить слово"
+                accessibilityLabel={lang === 'en' ? 'Skip word' : 'Пропустить слово'}
               >
                 <Text style={{ fontSize: headerIconEmoji, lineHeight: headerIconEmoji * 1.1 }}>⏭️</Text>
               </TouchableOpacity>
@@ -1382,7 +1384,7 @@ export default function MissingLetterScreen() {
               accessibilityRole="button"
               accessibilityLabel={`${puzzle.word}, нажми, чтобы услышать слово`}
               accessibilityHint="Нажми, чтобы услышать слово"
-              accessibilityActions={[{ name: 'activate', label: 'Прослушать слово' }]}
+              accessibilityActions={[{ name: 'activate', label: lang === 'en' ? 'Listen to the word' : 'Прослушать слово' }]}
               onAccessibilityAction={(e) => {
                 if (e.nativeEvent.actionName === 'activate') handleCardTap();
               }}
@@ -1616,9 +1618,9 @@ export default function MissingLetterScreen() {
               onPress={handleNext}
               activeOpacity={0.8}
               accessibilityRole="button"
-              accessibilityLabel="Дальше, следующее задание"
+              accessibilityLabel={lang === 'en' ? 'Next, next task' : 'Дальше, следующее задание'}
             >
-              <Text style={styles.nextButtonText}>Далее →</Text>
+              <Text style={styles.nextButtonText}>{lang === 'en' ? 'Next →' : 'Далее →'}</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -1680,8 +1682,8 @@ export default function MissingLetterScreen() {
         >
           <View style={styles.modalOverlay}>
             <Reanimated.View style={[styles.modalContent, modalContentStyle]}>
-              <Text style={styles.modalTitle}>Сессия завершена! 🎉</Text>
-              <Text style={styles.modalMessage}>Ты угадал 10 слов!</Text>
+              <Text style={styles.modalTitle}>{lang === 'en' ? 'Session complete! 🎉' : 'Сессия завершена! 🎉'}</Text>
+              <Text style={styles.modalMessage}>{lang === 'en' ? 'You guessed 10 words!' : 'Ты угадал 10 слов!'}</Text>
               <Text style={styles.modalStars}>⭐⭐⭐</Text>
               <View style={styles.modalButtons}>
                 <TouchableOpacity
@@ -1698,9 +1700,9 @@ export default function MissingLetterScreen() {
                     setStreak(0);
                   }}
                   accessibilityRole="button"
-                  accessibilityLabel="Продолжить игру"
+                  accessibilityLabel={lang === 'en' ? 'Keep playing' : 'Продолжить игру'}
                 >
-                  <Text style={styles.modalButtonText}>Продолжить</Text>
+                  <Text style={styles.modalButtonText}>{lang === 'en' ? 'Continue' : 'Продолжить'}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.modalButton, styles.modalButtonSecondary]}
@@ -1711,9 +1713,9 @@ export default function MissingLetterScreen() {
                     router.back();
                   }}
                   accessibilityRole="button"
-                  accessibilityLabel="Вернуться в главное меню"
+                  accessibilityLabel={lang === 'en' ? 'Back to main menu' : 'Вернуться в главное меню'}
                 >
-                  <Text style={styles.modalButtonTextSecondary}>В меню</Text>
+                  <Text style={styles.modalButtonTextSecondary}>{lang === 'en' ? 'Menu' : 'В меню'}</Text>
                 </TouchableOpacity>
               </View>
             </Reanimated.View>
