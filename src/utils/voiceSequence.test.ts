@@ -20,7 +20,7 @@ jest.mock('./yandex', () => ({
  */
 describe('voiceSequence - длительности шагов', () => {
   it('action: длительность из ACTION_DURATIONS_MS', () => {
-    expect(stepDuration({ kind: 'action', key: 'naidybukvu' })).toBe(1200);
+    expect(stepDuration({ kind: 'action', key: 'naidybukvu' })).toBe(1250);
     expect(stepDuration({ kind: 'action', key: 'molodec' })).toBe(1000);
   });
 
@@ -29,14 +29,14 @@ describe('voiceSequence - длительности шагов', () => {
   });
 
   it('letter: длительность из LETTER_DURATIONS_MS', () => {
-    expect(stepDuration({ kind: 'letter', letter: 'А' })).toBe(650);
-    expect(stepDuration({ kind: 'letter', letter: 'И' })).toBe(400);
+    expect(stepDuration({ kind: 'letter', letter: 'А' })).toBe(700);
+    expect(stepDuration({ kind: 'letter', letter: 'И' })).toBe(450);
     expect(stepDuration({ kind: 'letter', letter: 'Ы' })).toBe(1150);
   });
 
   it('word: регистр нормализуется, слово без записи - запасной 1000 мс', () => {
-    expect(stepDuration({ kind: 'word', word: 'Слон' })).toBe(800);
-    expect(stepDuration({ kind: 'word', word: ' ЗАЯЦ ' })).toBe(650);
+    expect(stepDuration({ kind: 'word', word: 'Слон' })).toBe(850);
+    expect(stepDuration({ kind: 'word', word: ' ЗАЯЦ ' })).toBe(700);
     expect(stepDuration({ kind: 'word', word: 'маша' })).toBe(1000); // записи нет
   });
 

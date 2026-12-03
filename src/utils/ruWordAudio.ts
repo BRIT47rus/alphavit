@@ -179,111 +179,111 @@ export const RU_TRANSLATION_AUDIO: Record<string, RuTranslation> = {
  */
 export const RU_TRANSLATION_DURATIONS_MS: Record<string, number> = {
   basketball: 1000, // ru/words/basketbol.mp3 0.960
-  cherry: 800, // vishnya.mp3 0.800
+  cherry: 850, // vishnya.mp3 0.836
   helicopter: 1000, // vertolet.mp3 0.960
-  kiwi: 750, // kivi.mp3 0.720
+  kiwi: 800, // kivi.mp3 0.758
   motorbike: 1150, // motocikl.mp3 1.120
   paints: 1000, // kraski.mp3 0.960
-  peach: 900, // persik.mp3 0.880
-  police: 900, // policiya.mp3 0.880
-  strawberry: 900, // klubnika.mp3 0.880
-  taxi: 750, // taksi.mp3 0.720
-  teddy: 800, // mishka.mp3 0.800
-  tulip: 900, // tyulpan.mp3 0.880
-  airplane: 900, // samolet.mp3 0.880
-  apple: 900, // yabloko.mp3 0.880
-  ball: 650, // myach.mp3 0.640
+  peach: 950, // persik.mp3 0.914
+  police: 950, // policiya.mp3 0.914
+  strawberry: 950, // klubnika.mp3 0.914
+  taxi: 800, // taksi.mp3 0.758
+  teddy: 850, // mishka.mp3 0.836
+  tulip: 950, // tyulpan.mp3 0.914
+  airplane: 950, // samolet.mp3 0.914
+  apple: 950, // yabloko.mp3 0.914
+  ball: 700, // myach.mp3 0.679
   balloon: 1000, // sharik.mp3 0.960
-  banana: 650, // banan.mp3 0.640
-  bear: 600, // medved.mp3 0.560
+  banana: 700, // banan.mp3 0.679
+  bear: 650, // medved.mp3 0.601
   bed: 1150, // krovat.mp3 1.120
-  berry: 650, // yagoda.mp3 0.640
-  bird: 650, // ptica.mp3 0.640
+  berry: 700, // yagoda.mp3 0.679
+  bird: 700, // ptica.mp3 0.679
   boat: 1000, // parusnik.mp3 0.960
-  bread: 750, // hleb.mp3 0.720
-  brush: 800, // shetka.mp3 0.800
-  bus: 1050, // avtobus.mp3 1.040
+  bread: 800, // hleb.mp3 0.758
+  brush: 850, // shetka.mp3 0.836
+  bus: 1100, // avtobus.mp3 1.071
   butterfly: 1000, // babochka.mp3 0.960
-  cake: 800, // tort.mp3 0.800
-  camera: 1050, // fotoapparat.mp3 1.040
-  car: 1050, // mashina.mp3 1.040
+  cake: 850, // tort.mp3 0.836
+  camera: 1100, // fotoapparat.mp3 1.071
+  car: 1100, // mashina.mp3 1.071
   carrot: 1000, // morkov.mp3 0.960
-  cat: 600, // kot.mp3 0.560
+  cat: 650, // kot.mp3 0.601
   chair: 1150, // stul.mp3 1.120
-  cheese: 750, // syr.mp3 0.720
+  cheese: 800, // syr.mp3 0.758
   chick: 1000, // cyplenok.mp3 0.960
-  clock: 800, // chasy.mp3 0.800
+  clock: 850, // chasy.mp3 0.836
   cloud: 1000, // oblako.mp3 0.960
   cow: 1000, // korova.mp3 0.960
-  dog: 900, // sobaka.mp3 0.880
-  dolphin: 650, // delfin.mp3 0.640
-  door: 500, // dver.mp3 0.480
+  dog: 950, // sobaka.mp3 0.914
+  dolphin: 700, // delfin.mp3 0.679
+  door: 550, // dver.mp3 0.522
   daisy: 1000, // romashka.mp3 0.960
-  duck: 750, // utka.mp3 0.720
-  elephant: 800, // slon.mp3 0.800
-  fish: 650, // ryba.mp3 0.640
+  duck: 800, // utka.mp3 0.758
+  elephant: 850, // slon.mp3 0.836
+  fish: 700, // ryba.mp3 0.679
   flag: 1000, // flag.mp3 0.960
   flower: 1000, // cvetok.mp3 0.960
-  forest: 650, // les.mp3 0.640
-  fox: 750, // lisa.mp3 0.720
+  forest: 700, // les.mp3 0.679
+  fox: 800, // lisa.mp3 0.758
   frog: 1000, // lyagushka.mp3 0.960
-  gift: 900, // podarok.mp3 0.880
-  giraffe: 800, // jiraf.mp3 0.789
-  goat: 900, // koza.mp3 0.880
-  grapes: 750, // vinograd.mp3 0.720
-  hat: 800, // shapka.mp3 0.800
-  hedgehog: 750, // ejik.mp3 0.720
-  hen: 900, // kurica.mp3 0.880
-  house: 750, // dom.mp3 0.720
+  gift: 950, // podarok.mp3 0.914
+  giraffe: 850, // jiraf.mp3 0.836
+  goat: 950, // koza.mp3 0.914
+  grapes: 800, // vinograd.mp3 0.758
+  hat: 850, // shapka.mp3 0.836
+  hedgehog: 800, // ejik.mp3 0.758
+  hen: 950, // kurica.mp3 0.914
+  house: 800, // dom.mp3 0.758
   'ice-cream': 1150, // morojenoe.mp3 1.120
-  koala: 650, // koala.mp3 0.640
-  lantern: 900, // fonar.mp3 0.880
-  lemon: 650, // limon.mp3 0.640
-  lion: 1700, // lev.mp3 1.680
+  koala: 700, // koala.mp3 0.679
+  lantern: 950, // fonar.mp3 0.914
+  lemon: 700, // limon.mp3 0.679
+  lion: 1750, // lev.mp3 1.724
   milk: 1000, // moloko.mp3 0.960
-  monkey: 1050, // obezyana.mp3 1.040
-  moon: 750, // luna.mp3 0.720
-  mouse: 750, // mysh.mp3 0.720
-  mushroom: 650, // grib.mp3 0.640
-  nose: 650, // nos.mp3 0.640
-  nut: 650, // oreh.mp3 0.640
-  octopus: 900, // osminog.mp3 0.880
+  monkey: 1100, // obezyana.mp3 1.071
+  moon: 800, // luna.mp3 0.758
+  mouse: 800, // mysh.mp3 0.758
+  mushroom: 700, // grib.mp3 0.679
+  nose: 700, // nos.mp3 0.679
+  nut: 700, // oreh.mp3 0.679
+  octopus: 950, // osminog.mp3 0.914
   orange: 1000, // apelsin.mp3 0.960
   owl: 1000, // sova.mp3 0.960
-  panda: 650, // panda.mp3 0.640
-  penguin: 900, // pingvin.mp3 0.880
-  phone: 750, // telefon.mp3 0.720
+  panda: 700, // panda.mp3 0.679
+  penguin: 950, // pingvin.mp3 0.914
+  phone: 800, // telefon.mp3 0.758
   pig: 1000, // svinka.mp3 0.960
   pizza: 1000, // picca.mp3 0.960
-  rainbow: 800, // raduga.mp3 0.800
-  rain: 500, // dojd.mp3 0.480
-  rabbit: 750, // krolik.mp3 0.720
-  river: 1400, // reka.mp3 1.360
-  robot: 600, // robot.mp3 0.560
-  rocket: 650, // raketa.mp3 - значение карты русской азбуки (650)
-  sea: 900, // more.mp3 0.880
-  squirrel: 650, // belka.mp3 0.640
-  snake: 900, // zmeya.mp3 0.880
-  snow: 1200, // sneg.mp3 1.200
-  snail: 800, // ulitka.mp3 0.800
-  star: 1050, // zvezda.mp3 1.040
-  sun: 900, // solnce.mp3 0.880
-  tiger: 650, // tiger.mp3 0.640
+  rainbow: 850, // raduga.mp3 0.836
+  rain: 550, // dojd.mp3 0.522
+  rabbit: 800, // krolik.mp3 0.758
+  river: 1450, // reka.mp3 1.411
+  robot: 650, // robot.mp3 0.601
+  rocket: 700, // raketa.mp3 - значение карты русской азбуки (650)
+  sea: 950, // more.mp3 0.914
+  squirrel: 700, // belka.mp3 0.679
+  snake: 950, // zmeya.mp3 0.914
+  snow: 1250, // sneg.mp3 1.228
+  snail: 850, // ulitka.mp3 0.836
+  star: 1100, // zvezda.mp3 1.071
+  sun: 950, // solnce.mp3 0.914
+  tiger: 700, // tiger.mp3 0.679
   train: 1000, // poezd.mp3 0.960
-  tractor: 900, // traktor.mp3 0.880
-  tree: 750, // derevo.mp3 0.720
-  turkey: 650, // induk.mp3 0.640
+  tractor: 950, // traktor.mp3 0.914
+  tree: 800, // derevo.mp3 0.758
+  turkey: 700, // induk.mp3 0.679
   turtle: 1000, // cherepaha.mp3 0.960
-  unicorn: 1050, // edinorog.mp3 1.040
-  umbrella: 600, // zontik.mp3 0.560
+  unicorn: 1100, // edinorog.mp3 1.071
+  umbrella: 650, // zontik.mp3 0.601
   water: 1000, // voda.mp3 0.960
-  watermelon: 1050, // arbuz.mp3 1.040
-  whale: 600, // kit.mp3 0.560
-  window: 650, // okno.mp3 0.640
+  watermelon: 1100, // arbuz.mp3 1.071
+  whale: 650, // kit.mp3 0.601
+  window: 700, // okno.mp3 0.679
   wolf: 1000, // volk.mp3 0.960
-  'yo-yo': 750, // yoyo.mp3 0.720
-  yogurt: 650, // yogurt.mp3 0.640
-  zebra: 750, // zebra.mp3 0.720
+  'yo-yo': 800, // yoyo.mp3 0.758
+  yogurt: 700, // yogurt.mp3 0.679
+  zebra: 800, // zebra.mp3 0.758
 };
 
 /** Ключ карты: EN-слово - нижний регистр, пробелы → дефис

@@ -46,9 +46,9 @@ describe('syllableAudio - карты', () => {
     for (const s of ['ну', 'до', 'ту', 'фа', 'мя', 'тя', 'си', 'ща', 'чу', 'те', 'ве', 'бе']) {
       expect(hasSyllableAudio(s)).toBe(true);
     }
-    expect(getSyllableDuration('ща')).toBe(600);     // shcha.mp3 0.56 - не sha.mp3
-    expect(getSyllableDuration('те')).toBe(900);     // tye.mp3 0.88 - не te.mp3
-    expect(getSyllableDuration('тё')).toBe(600);     // tyo.mp3 0.56 (запись владельца 2026-11-03)
+    expect(getSyllableDuration('ща')).toBe(650);     // shcha.mp3 - не sha.mp3
+    expect(getSyllableDuration('те')).toBe(950);     // tye.mp3 - не te.mp3
+    expect(getSyllableDuration('тё')).toBe(650);     // tyo.mp3 (запись владельца 2026-11-03)
   });
 
   it('набор 2026-11-03 (волна 2 Мемори) - все 24 слога на месте', () => {
@@ -60,9 +60,9 @@ describe('syllableAudio - карты', () => {
       expect(hasSyllableAudio(s)).toBe(true);
     }
     // конвенции транслита сохранились на новых файлах
-    expect(getSyllableDuration('це')).toBe(650);    // cye.mp3 0.64 - не ce.mp3
-    expect(getSyllableDuration('тыш')).toBe(650);   // tyish.mp3 0.64 (ы→yi)
-    expect(getSyllableDuration('пёс')).toBe(1050);  // pes.mp3 1.04
+    expect(getSyllableDuration('це')).toBe(700);    // cye.mp3 - не ce.mp3
+    expect(getSyllableDuration('тыш')).toBe(700);   // tyish.mp3 (ы→yi)
+    expect(getSyllableDuration('пёс')).toBe(1100);  // pes.mp3
   });
 
   it('набор 2026-11-09 (волна B match3) - все 19 слогов на месте, регистра не важен', () => {
@@ -73,11 +73,11 @@ describe('syllableAudio - карты', () => {
       expect(hasSyllableAudio(s)).toBe(true);
     }
     // съезд - ключ был и раньше (слог «Поезда»); файл перезаписан владельцем
-    // под match3: замер 0.80 с (было 0.64).
-    expect(getSyllableDuration('езд')).toBe(800);
+    // под match3 (замер 0.80 с, было 0.64; обновлён по пережиму 2026-12-04).
+    expect(getSyllableDuration('езд')).toBe(850);
     // как match3 вызывает: данные data/match3.ts в ВЕРХНЕМ регистре
     expect(hasSyllableAudio('ЗЕМ')).toBe(true);
-    expect(getSyllableDuration('БАСКЕТ')).toBe(900);
+    expect(getSyllableDuration('БАСКЕТ')).toBe(950);
   });
 
   it('регистр не важен, нет ключа - 700 мс fallback', () => {

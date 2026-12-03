@@ -70,31 +70,31 @@ export const SENTENCE_AUDIO: Record<string, number> = {
  * склейки больше нет.
  */
 export const SENTENCE_DURATIONS_MS: Record<string, number> = {
-  'kot-spit': 1300, // kot_spit.mp3 1.30
-  'mama-doma': 1050, // mama_doma.mp3 1.05
-  'papa-est': 1200, // papa_est.mp3 1.20
-  'sobaka-laet': 1200, // sobaka_laet.mp3 1.20
-  'ptica-letit': 1400, // ptica_letit.mp3 1.40
-  'solnce-svetit': 1450, // solnce_svetit.mp3 1.45
-  'dozhd-idet': 1300, // dojd_idet.mp3 1.30
-  'devochka-poet': 1300, // devochka_poet.mp3 1.30
-  'malchik-igraet': 1300, // malchik_igraet.mp3 1.30
-  'myshka-bezhit': 1050, // myshka_bezhit.mp3 1.05
-  'mama-moet-ramu': 1550, // mama_moet_ramu.mp3 1.55
-  'kot-pet-moloko': 1550, // kot_pet_moloko.mp3 1.55
-  'ptica-est-hleb': 1800, // ptica_est_hleb.mp3 1.80
-  'papa-chitaet-knigu': 1600, // papa_chitaet_knigu.mp3 1.60
-  'devochka-risuet-dom': 1850, // devochka_risuet_dom.mp3 1.85
-  'sobaka-est-kost': 1850, // sobaka_est_kost.mp3 1.85
-  'babushka-vyazhet-sharf': 1800, // babushka_vyazhet_sharf.mp3 1.80
-  'malchik-lovit-rybu': 1600, // malchik_lovit_rybu.mp3 1.60
-  'koshka-lovit-myshku': 1800, // koshka_lovit_myshku.mp3 1.80
-  'deti-igrayut-vmeste': 1850, // deti_igrayut_vmeste.mp3 1.85
-  'papa-chinit-stul': 1400, // papa_chinit_stul.mp3 1.40
-  'mama-varit-sup': 1450, // mama_varit_sup.mp3 1.45
-  'brat-risuet-kota': 1600, // brat_risuet_kota.mp3 1.60
-  'olya-est-yabloko': 1700, // olya_est_yabloko.mp3 1.70
-  'myshka-est-syr': 1550, // myshka_est_syr.mp3 1.55
+  'kot-spit': 1350, // kot_spit.mp3 1.306
+  'mama-doma': 1100, // mama_doma.mp3 1.071
+  'papa-est': 1250, // papa_est.mp3 1.228
+  'sobaka-laet': 1250, // sobaka_laet.mp3 1.228
+  'ptica-letit': 1450, // ptica_letit.mp3 1.411
+  'solnce-svetit': 1500, // solnce_svetit.mp3 1.489
+  'dozhd-idet': 1350, // dojd_idet.mp3 1.306
+  'devochka-poet': 1350, // devochka_poet.mp3 1.306
+  'malchik-igraet': 1350, // malchik_igraet.mp3 1.306
+  'myshka-bezhit': 1100, // myshka_bezhit.mp3 1.071
+  'mama-moet-ramu': 1600, // mama_moet_ramu.mp3 1.567
+  'kot-pet-moloko': 1600, // kot_pet_moloko.mp3 1.567
+  'ptica-est-hleb': 1850, // ptica_est_hleb.mp3 1.802
+  'papa-chitaet-knigu': 1650, // papa_chitaet_knigu.mp3 1.646
+  'devochka-risuet-dom': 1900, // devochka_risuet_dom.mp3 1.881
+  'sobaka-est-kost': 1900, // sobaka_est_kost.mp3 1.881
+  'babushka-vyazhet-sharf': 1850, // babushka_vyazhet_sharf.mp3 1.802
+  'malchik-lovit-rybu': 1650, // malchik_lovit_rybu.mp3 1.646
+  'koshka-lovit-myshku': 1850, // koshka_lovit_myshku.mp3 1.802
+  'deti-igrayut-vmeste': 1900, // deti_igrayut_vmeste.mp3 1.881
+  'papa-chinit-stul': 1450, // papa_chinit_stul.mp3 1.411
+  'mama-varit-sup': 1500, // mama_varit_sup.mp3 1.489
+  'brat-risuet-kota': 1650, // brat_risuet_kota.mp3 1.646
+  'olya-est-yabloko': 1750, // olya_est_yabloko.mp3 1.724
+  'myshka-est-syr': 1600, // myshka_est_syr.mp3 1.567
 };
 
 /** Есть ли запись предложения (иначе - caller зовёт reportMissingVoice). */
