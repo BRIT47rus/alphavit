@@ -893,7 +893,9 @@ export default function MemoryScreen() {
                   style={{
                     fontSize: r.s(r.isSmall ? 13 : 16),
                     fontWeight: 'bold',
-                    color: APP_THEME.surface,
+                    // Контраст (волна 2026-12-04): тёмный на зелёном ~6.3:1
+                    // вместо белого ~2.0:1 (правило 5 AGENTS.md)
+                    color: APP_THEME.textDark,
                   }}
                 >
                   Играть ещё

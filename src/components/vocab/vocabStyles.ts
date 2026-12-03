@@ -430,7 +430,8 @@ export const VOCAB_STYLES = StyleSheet.create({
     backgroundColor: APP_THEME.accentBlue,
   },
   checkboxMark: {
-    color: APP_THEME.surface,
+    // Контраст (2026-12-04): тёмная галочка на синем чипе (правило 5)
+    color: APP_THEME.textDark,
     fontWeight: 'bold',
     fontSize: 16,
   },

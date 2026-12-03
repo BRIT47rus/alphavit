@@ -1873,15 +1873,17 @@ export default function HomeScreen() {
         >
           <View style={styles.modalOverlay}>
             <Animated.View style={[styles.modalCard, { transform: [{ scale: streakScale }] }]}>
-              <Text style={styles.modalEmoji}>🎁</Text>
-              <Text style={styles.modalTitle}>С возвращением!</Text>
-              <Text style={styles.modalStreak}>
+              <Text style={[styles.modalEmoji, { fontSize: r.s(64) }]}>🎁</Text>
+              <Text style={[styles.modalTitle, { fontSize: r.s(24) }]}>С возвращением!</Text>
+              <Text style={[styles.modalStreak, { fontSize: r.s(16) }]}>
                 {streakModal.streak} {declOfDays(streakModal.streak)} подряд!
               </Text>
 
               <View style={styles.modalReward}>
-                <Text style={styles.modalRewardText}>+{streakRewardTotal} ⭐</Text>
-                {streakModal.doubled && <Text style={styles.modalDoubledBadge}>×2</Text>}
+                <Text style={[styles.modalRewardText, { fontSize: r.s(28) }]}>+{streakRewardTotal} ⭐</Text>
+                {streakModal.doubled && (
+                  <Text style={[styles.modalDoubledBadge, { fontSize: r.s(14) }]}>×2</Text>
+                )}
               </View>
 
               {!streakModal.doubled && !subscriptionActive && (
@@ -1926,7 +1928,7 @@ export default function HomeScreen() {
                 disabled={streakModal.doubling}
                 activeOpacity={0.8}
               >
-                <Text style={styles.modalButtonText}>
+                <Text style={[styles.modalButtonText, { fontSize: r.s(17) }]}>
                   {streakModal.doubled ? 'Забрать!' : `Забрать +${streakModal.reward} ⭐`}
                 </Text>
               </TouchableOpacity>
@@ -2127,7 +2129,8 @@ const styles = StyleSheet.create({
   modalDoubledBadge: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: APP_THEME.surface,
+    // Контраст (2026-12-04): тёмный на зелёном бейдже (правило 5)
+    color: APP_THEME.textDark,
     backgroundColor: APP_THEME.accentGreen,
     paddingHorizontal: 8,
     paddingVertical: 2,
@@ -2169,6 +2172,7 @@ const styles = StyleSheet.create({
   modalButtonText: {
     fontSize: 17,
     fontWeight: 'bold',
-    color: APP_THEME.surface,
+    // Контраст (2026-12-04): тёмный на зелёной кнопке (правило 5)
+    color: APP_THEME.textDark,
   },
 });

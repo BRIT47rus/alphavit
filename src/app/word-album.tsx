@@ -223,7 +223,8 @@ export default function WordAlbumScreen() {
                   style={{
                     fontSize: r.s(r.isSmall ? 11 : 14),
                     fontWeight: 'bold',
-                    color: active ? APP_THEME.surface : APP_THEME.textPrimary,
+                    // Контраст (2026-12-04): тёмный на активном зелёном чипе
+                    color: active ? APP_THEME.textDark : APP_THEME.textPrimary,
                   }}
                 >
                   {c.emoji} {c.label}

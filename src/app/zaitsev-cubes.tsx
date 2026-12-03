@@ -1675,6 +1675,7 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.accentGreen,
   },
   winButtonPrimaryText: {
-    color: APP_THEME.surface,
+    // Контраст (2026-12-04): тёмный текст на зелёной кнопке (правило 5)
+    color: APP_THEME.textDark,
   },
 });

@@ -246,7 +246,8 @@ export default function ParentZoneScreen() {
               style={{
                 fontSize: bodySize,
                 fontWeight: 'bold',
-                color: isActive ? APP_THEME.surface : APP_THEME.textPrimary,
+                // Контраст (2026-12-04): тёмный на активном синем чипе
+                color: isActive ? APP_THEME.textDark : APP_THEME.textPrimary,
               }}
             >
               {it.emoji ? `${it.emoji} ` : ''}
