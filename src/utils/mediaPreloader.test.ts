@@ -4,6 +4,8 @@ import { preloadMenuImages, preloadVideoAssets } from './imagePrefetch';
 import { prewarmFirstTrack } from './musicPlayer';
 import { reportError } from './errors';
 
+jest.mock('../i18n/language', () => ({ getLang: () => 'ru' }));
+
 jest.mock('./audioEngine', () => ({
   warmVoiceAssets: jest.fn(
     async (_channel: string, sources: readonly unknown[], onOne?: (ok: boolean) => void) => {

@@ -1,5 +1,6 @@
 import { AppState } from 'react-native';
 import * as ExpoSpeech from 'expo-speech';
+import { getLang } from '../i18n/language';
 import { isSoundEnabled } from './sounds';
 import { duckMusic, unduckMusic } from './musicPlayer';
 import { checkVoiceGesture } from './phantomAudioGuard';
@@ -66,6 +67,8 @@ export const Speech = {
     duckForSpeech();
     ExpoSpeech.speak(text, {
       ...options,
+      // EN-режим: голос всегда английский, русские опции вызовов игнорируем
+      language: getLang() === 'en' ? 'en-US' : options?.language,
       onDone: () => {
         unduckForSpeech();
         options?.onDone?.();

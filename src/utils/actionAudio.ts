@@ -1,3 +1,5 @@
+import { getLang } from '../i18n/language';
+import { ACTION_AUDIO_EN } from './actionAudioEn';
 // ─────────────────────────────────────────────────────────
 // Аудио фраз-действий (assets/audio/actions/, набор 2026-10-29,
 // коммит ab9395b) - задания, похвалы, погоды, кот змейки.
@@ -198,6 +200,7 @@ export const ACTION_AUDIO: Record<string, number> = {
 
 /** Asset-модуль фразы-действия или null - ключа нет, caller говорит TTS. */
 export function getActionAudio(key: string): number | null {
+  if (getLang() === 'en') return ACTION_AUDIO_EN[key] ?? null;
   return ACTION_AUDIO[key] ?? null;
 }
 
@@ -339,6 +342,7 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
 
 /** Длительность записи фразы в мс или null - ключа нет (TTS-фраза). */
 export function getActionAudioDuration(key: string): number | null {
+  if (getLang() === 'en') return null;
   const ms = ACTION_DURATIONS_MS[key];
   return typeof ms === 'number' ? ms : null;
 }

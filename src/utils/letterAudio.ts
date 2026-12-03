@@ -1,4 +1,5 @@
 // ─────────────────────────────────────────────────────────
+import { LETTER_AUDIO_EN, WORD_AUDIO_EN } from './letterAudioEn';
 // Аудиофайлы: имена букв (assets/audio/bukvi/) и слова
 // (assets/audio/bukvi/words/) - как их произносит TTS в
 // `LETTER_VARIANTS[letter].sound` / `[...].word` (data/alphabet.ts).
@@ -300,17 +301,18 @@ export const WORD_AUDIO: Record<string, number> = {
 
 /** Есть ли для буквы записанный аудиофайл (иначе - TTS fallback). */
 export function hasLetterAudio(letter: string): boolean {
-  return letter in LETTER_AUDIO;
+  return letter in LETTER_AUDIO || letter in LETTER_AUDIO_EN;
 }
 
-/** Asset-модуль аудио буквы или null, если файла нет. */
+/** Asset-модуль аудио буквы или null, если файла нет. Ключи RU и EN не пересекаются. */
 export function getLetterAudio(letter: string): number | null {
-  return LETTER_AUDIO[letter] ?? null;
+  return LETTER_AUDIO[letter] ?? LETTER_AUDIO_EN[letter] ?? null;
 }
 
 /** Asset-модуль аудио слова или null, если файла нет. */
 export function getWordAudio(word: string): number | null {
-  return WORD_AUDIO[normalizeWordKey(word)] ?? null;
+  const key = normalizeWordKey(word);
+  return WORD_AUDIO[key] ?? WORD_AUDIO_EN[key] ?? null;
 }
 
 /**
