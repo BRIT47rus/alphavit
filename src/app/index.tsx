@@ -6,6 +6,8 @@ import { isYandexPlatform } from '../utils/yandex';
 import MusicButton from '../components/MusicButton';
 import LanguageSwitch from '../components/LanguageSwitch';
 import { IS_VK_BUILD } from '../config/platform';
+// Логотип шапки: web - публичный URL (одна копия в dist), native - require
+import { MENU_LOGO } from '../utils/menuLogo';
 import HeaderSheet, { SheetRow } from '../components/HeaderSheet';
 import PremiumLockModal from '../components/PremiumLockModal';
 import { GameButton } from '../components/menu/GameButton';
@@ -1300,7 +1302,7 @@ export default function HomeScreen() {
                 style={{ marginRight: headerGapSmall }}
               >
                 <Image
-                  source={require('../../assets/images/logos/main-logo.png')}
+                  source={MENU_LOGO}
                   style={{
                     width: headerEmojiSize * 1.6,
                     height: headerEmojiSize * 1.6,
@@ -1763,7 +1765,7 @@ export default function HomeScreen() {
               <SheetRow
                 icon={
                   <Image
-                    source={require('../../assets/images/logos/main-logo.png')}
+                    source={MENU_LOGO}
                     style={{ width: 44, height: 44 }}
                     contentFit="contain"
                     accessibilityIgnoresInvertColors
