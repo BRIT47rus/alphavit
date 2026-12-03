@@ -35,7 +35,7 @@ import {
 import { ROUTE_LOGOS } from '../data/mediaWarm';
 import { trackClientError } from '../utils/analytics';
 import { setMetrikaRoute, ymGameStart } from '../utils/metrikaGame';
-import { setGameSeo } from '../utils/gameSeo';
+import { setGameSeo, gameSeoTitle } from '../utils/gameSeo';
 import { installBrowserFullscreen } from '../utils/browserFullscreen';
 import { APP_THEME } from '../utils/theme';
 import { SIZES } from '../utils/sharedStyles';
@@ -330,9 +330,12 @@ export default function RootLayout() {
 
   return (
     <>
-      {/* Заголовок вкладки для веба. Без него шаблон страницы отдаёт пустой <title>. */}
+      {/* Заголовок вкладки для веба. Без него шаблон страницы отдаёт пустой <title>.
+          Title - МАРШРУТНЫЙ (из GAME_SEO): Head-менеджер ре-рендерится и
+          переустанавливает свой <title>, поэтому источник правды - сам <Head>,
+          а не императивный document.title в setGameSeo (SEO-волна 2026-12-04). */}
       <Head>
-        <title>Буквоша - от буквы к слову, играя</title>
+        <title>{gameSeoTitle(pathname) ?? 'Буквоша - от буквы к слову, играя'}</title>
       </Head>
       <MusicProvider>
         {booted ? (
