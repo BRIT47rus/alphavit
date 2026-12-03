@@ -16,7 +16,7 @@ import { playSfx, refreshSoundSettings, playLetterSound, stopLetterSound, stopWo
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { playVoiceSequence, cancelVoiceSequence } from '../utils/voiceSequence';
 import { SYLLABLE_DURATIONS_MS } from '../utils/syllableAudio';
-import { WORD_DURATIONS_MS } from '../utils/letterAudio';
+import { WORD_DURATIONS_MS, getWordDuration } from '../utils/letterAudio';
 import { addStars, updateBestScore } from '../utils/storage';
 import { useReduceMotion } from '../utils/motion';
 import { createDeckFor, UNIQUE_PAIRS, type Card, type GameMode, type PoolEntry } from '../data/memoryPools';
@@ -278,6 +278,24 @@ export default function MemoryScreen() {
         // сдвинуть hideAt на длительность записи слова + 300 мс (нет записи - 1000)
         delay += (WORD_DURATIONS_MS[item.word!.toLowerCase()] ?? 1000) + 300;
         hideAt = delay + 400;
+      } else if (item.word) {
+        // EN-режим (как в en-game): у EN-пар слогов нет («Мемори» EN без
+        // слогов - решение владельца 2026-11-24) - слово карточки звучит
+        // сразу, без «Буква …» и без TTS-подмены. Имя первой буквы не
+        // звучит (прежнее решение - так короче).
+        bannerVoiceRef.current = null;
+        const leadInMs = 300; // даём SFX 'correct' (playSfx) прозвучать
+        schedule(() => {
+          if (bannerChainRef.current !== chain) return;
+          void playWordSound(item.word!).then((played) => {
+            if (!played && bannerChainRef.current === chain) {
+              reportMissingVoice('word', item.word!);
+            }
+          });
+        }, leadInMs);
+        // Прячем после конца записи слова + 400 мс (нет записи - 1000 мс);
+        // длительность - из общей карты (RU/EN, getWordDuration).
+        hideAt = leadInMs + (getWordDuration(item.word) ?? 1000) + 400;
       } else {
         // Режим букв: «Буква М» - склейка bukva.mp3 + bukvi/<буква>.mp3.
         // Без fallback: шаг без записи voiceSequence молча пропускает
