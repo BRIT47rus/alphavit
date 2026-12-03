@@ -47,7 +47,8 @@ import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
 import { useSafeHaptic } from '../hooks/useSafeHaptic';
 import { hexToRgba } from '../utils/studyColors';
-import { LETTER_POOL, LETTER_TILES, TILE_COLORS, TILE_POOL } from '../data/match3';
+import { match3DataFor, type Match3Data } from '../data/match3';
+import { useLang } from '../i18n/language';
 import {
   GRID_SIZE,
   type Grid,
@@ -83,23 +84,23 @@ const SET_SIZE = 6;
 
 // Случайный набор для режима картинок: шестёрка эмодзи, уникальная по словам.
 // Цвета - по индексу в наборе, из палитры TILE_COLORS.
-function buildEmojiTiles(): TileType[] {
-  return pickRandomSet(TILE_POOL, SET_SIZE, (t) => t.word).map((t, i) => ({
+function buildEmojiTiles(d: Match3Data): TileType[] {
+  return pickRandomSet(d.TILE_POOL, SET_SIZE, (t) => t.word).map((t, i) => ({
     ...t,
-    color: TILE_COLORS[i % TILE_COLORS.length],
+    color: d.TILE_COLORS[i % d.TILE_COLORS.length],
   }));
 }
 
 // Случайный набор для режима букв: шестёрка букв + каноническое слово каждой
-function buildLetterTiles(): TileType[] {
-  return pickRandomSet(LETTER_POOL, SET_SIZE).map((letter, i) => {
-    const t = LETTER_TILES[letter];
+function buildLetterTiles(d: Match3Data): TileType[] {
+  return pickRandomSet(d.LETTER_POOL, SET_SIZE).map((letter, i) => {
+    const t = d.LETTER_TILES[letter];
     return {
       emoji: t?.emoji ?? '🔤',
       word: t?.word ?? letter,
       syllables: t?.syllables ?? [],
       letter,
-      color: TILE_COLORS[i % TILE_COLORS.length],
+      color: d.TILE_COLORS[i % d.TILE_COLORS.length],
     };
   });
 }
@@ -416,7 +417,9 @@ export default function Match3Screen() {
   const megaBombSize = r.s(r.isSmall ? 100 : 130);
 
   // Текущий набор кубиков: каждая новая игра - случайная выборка из пула (задача 2)
-  const [tiles, setTiles] = useState<TileType[]>(() => buildEmojiTiles());
+  const lang = useLang();
+  const match3Data = match3DataFor(lang);
+  const [tiles, setTiles] = useState<TileType[]>(() => buildEmojiTiles(match3Data));
   const [grid, setGrid] = useState<Grid>(() => createInitialGrid(SET_SIZE));
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [score, setScore] = useState(0);
@@ -908,7 +911,7 @@ export default function Match3Screen() {
   const startNewGame = useCallback(
     (mode: TileMode) => {
       // Набор под режим: картинки - случайные эмодзи, буквы - случайные буквы
-      const nextTiles = mode === 'emoji' ? buildEmojiTiles() : buildLetterTiles();
+      const nextTiles = mode === 'emoji' ? buildEmojiTiles(match3Data) : buildLetterTiles(match3Data);
       tilesRef.current = nextTiles;
       setTiles(nextTiles);
 

@@ -1,4 +1,6 @@
 import { APP_THEME } from '../utils/theme';
+import type { Lang } from '../i18n/language';
+import * as EN from './match3En';
 
 /**
  * Данные игры «3 в ряд» (src/app/match3.tsx).
@@ -8,6 +10,19 @@ import { APP_THEME } from '../utils/theme';
  */
 
 /** Кубик-картинка: эмодзи + «расшифровка» (буква, слово, слоги для озвучки) */
+export type Match3Data = {
+  TILE_POOL: TileDef[];
+  LETTER_POOL: string[];
+  LETTER_TILES: Record<string, { emoji: string; word: string; syllables: string[] }>;
+  TILE_COLORS: string[];
+};
+
+export function match3DataFor(lang: Lang): Match3Data {
+  return lang === 'en'
+    ? EN
+    : { TILE_POOL, LETTER_POOL, LETTER_TILES, TILE_COLORS };
+}
+
 export type TileDef = {
   emoji: string;
   letter: string;
