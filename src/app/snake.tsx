@@ -84,7 +84,6 @@ import { preloadForRoute } from '../utils/mediaPreloader';
 import { playVoiceSequence } from '../utils/voiceSequence';
 import { getActionAudioDuration } from '../utils/actionAudio';
 import { getWordDuration } from '../utils/letterAudio';
-import { getRuTranslationDuration } from '../utils/ruWordAudio';
 import * as Haptics from 'expo-haptics';
 import { playLoop, type LoopHandle } from '../utils/audioEngine';
 import { onPlatformPause } from '../utils/yandex';
