@@ -100,7 +100,7 @@ import {
   type MosaicProgress,
 } from '../utils/mosaicProgress';
 import {
-  MOSAIC_IMAGES,
+  mosaicImagesFor,
   makePieces,
   computeMosaicLayout,
   pieceScatter,
@@ -109,6 +109,7 @@ import {
   type MosaicLevel,
   type Piece,
 } from '../data/mosaicData';
+import { useLang } from '../i18n/language';
 
 /** DEV-предупреждение: записи нет - тишина, TTS-подмены нет (политика snake/memory/build-word). */
 function reportMissingVoice(kind: 'word' | 'action', key: string): void {
@@ -303,8 +304,10 @@ export default function MosaicScreen() {
   const r = useResponsive();
   const reduceMotion = useReduceMotion();
 
+  const lang = useLang();
+  const mosaicImages = mosaicImagesFor(lang);
   const [word, setWord] = useState<MosaicImage>(
-    () => MOSAIC_IMAGES[Math.floor(Math.random() * MOSAIC_IMAGES.length)],
+    () => mosaicImages[Math.floor(Math.random() * mosaicImages.length)],
   );
   const [level, setLevel] = useState<MosaicLevel>(2);
   /** Заполнены ли ячейки (индекс = row*level+col) */
@@ -520,13 +523,13 @@ export default function MosaicScreen() {
   /** Следующая картинка: случайная, без повтора текущей и последних трёх */
   const pickNextWord = useCallback((): MosaicImage => {
     const avoid = new Set([wordRef.current.text, ...recentRef.current]);
-    let pool = MOSAIC_IMAGES.filter((w) => !avoid.has(w.text));
+    let pool = mosaicImages.filter((w) => !avoid.has(w.text));
     if (pool.length === 0) {
-      pool = MOSAIC_IMAGES.filter((w) => w.text !== wordRef.current.text);
+      pool = mosaicImages.filter((w) => w.text !== wordRef.current.text);
     }
-    if (pool.length === 0) pool = [...MOSAIC_IMAGES];
+    if (pool.length === 0) pool = [...mosaicImages];
     return pool[Math.floor(Math.random() * pool.length)];
-  }, []);
+  }, [mosaicImages]);
 
   /** Перейти к новой мозаике (текущая уходит в «последние 3») */
   const startNewRound = useCallback(

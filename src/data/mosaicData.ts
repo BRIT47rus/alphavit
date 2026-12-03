@@ -7,6 +7,8 @@
  */
 
 import { tabDepthFor } from '../utils/mosaicPath';
+import type { Lang } from '../i18n/language';
+import * as EN from './mosaicDataEn';
 
 export type MosaicLevel = 2 | 3 | 4; // размер сетки (N×N)
 
@@ -24,6 +26,10 @@ export type Piece = {
   row: number;
   col: number;
 };
+
+export function mosaicImagesFor(lang: Lang): MosaicImage[] {
+  return lang === 'en' ? EN.MOSAIC_IMAGES : MOSAIC_IMAGES;
+}
 
 export const MOSAIC_IMAGES: MosaicImage[] = [
   { text: 'КОТ', emoji: '🐱', image: require('../../assets/images/words/k2.webp') },
