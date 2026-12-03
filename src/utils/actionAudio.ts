@@ -20,11 +20,11 @@
 // soberipredlozhenie были в карте) - тап по карточке меню; у match3 /
 // memory / zaitsev-cubes записей нет - тишина (Total 114, ffprobe 2026-11-09).
 // 2026-11-10: +risovalkazakrita («Рисовалка закрыта…», ffprobe 3.360 → 3400),
-// −premiumzakrytaobvedibukvu (файл со старым названием остался на диске,
-// из карты убран), −risuipalcem (сирота «рисуй пальцем», файл удалён),
+// −premiumzakrytaobvedibukvu (файл со старым названием удалён с диска
+// 2026-12-04, из карты убран), −risuipalcem (сирота «рисуй пальцем», файл удалён),
 // +slot1/slot2/slot3/uroven2/uroven3 (записи владельца, build-word/snake),
 // −slot/uroven (сироты без номеров, файлы удалены),
-// −nazad (ключ без использования, файл на диске) - итого 116.
+// −nazad (ключ без использования, файл удалён 2026-12-04) - итого 116.
 // +6 ключей 2026-11-17 (волна voice-keys Q1+Q2, записи владельца):
 // otdat30zvezd («Отдать тридцать звёзд?» - подтверждение PremiumLockModal),
 // podarokpoluchen / podarokuzePoluchenovozvrashchaisya (подарок trophies),
