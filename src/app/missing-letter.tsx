@@ -620,9 +620,11 @@ export default function MissingLetterScreen() {
   // планшет/десктоп 728×90 → 970×90 на широких окнах (468×60 в узком окне).
   const rsySize = adaptiveRsySize(r, portraitPhone);
   const rsyAreaH = rsyShown ? rsySize.height : 0;
+  // Ландшафт телефона: зазор между верхней панелью и карточкой (иначе рамка касается кнопок)
+  const topGapPx = isPhone && !tightGroup ? r.s(18) : 0;
   const emojiAreaH =
     r.height -
-    (topBarH + 22 + (wordCharSize + r.s(10) + r.s(12)) + optionsRowH + nextRowH + bannerHeight + rsyAreaH) -
+    (topBarH + 22 + topGapPx + (wordCharSize + r.s(10) + r.s(12)) + optionsRowH + nextRowH + bannerHeight + rsyAreaH) -
     r.s(8); // 8 - страховочный зазор
 
   // След старой картинки без рамки: на плотных экранах (телефон в landscape -
@@ -1349,7 +1351,7 @@ export default function MissingLetterScreen() {
             над рядом вариантов, см. ниже). Строка-заголовок задания удалена
             (волна 2026-11-16): механику ребёнок слышит голосом при первом
             входе и по лампочке */}
-        <View style={[styles.emojiArea, tightGroup && styles.emojiAreaTight]} {...swipePanResponder.panHandlers}>
+        <View style={[styles.emojiArea, tightGroup && styles.emojiAreaTight, topGapPx > 0 && { paddingTop: topGapPx }]} {...swipePanResponder.panHandlers}>
           {/* Планшет/десктоп: распорки 3:1 смещают карточку к низу зоны -
               слово и варианты визуально ближе к картинке (запрос владельца
               2026-11-17; на телефоне центрирование прежнее). Распорки пустые,
