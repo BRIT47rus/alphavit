@@ -41,6 +41,23 @@
   --accent-coral: #f26b5e;     /* декор */
   --accent-red-dark: #b8443a;  /* текст-ошибка на белом: 5.4:1 */
 
+  /* ─── Текст на акцентных подложках (кнопки/бейджи/активный пункт) ───
+     В светлой теме акцент-подложки тёмные → белый текст; в ночной они
+     становятся светлыми → тёмный текст. Отдельные токены, потому что
+     --accent-*-dark в ночной теме используется ещё и как ЦВЕТ ТЕКСТА. */
+  --on-btn: #ffffff;           /* текст на --btn-*-bg */
+  --on-dark: #ffffff;          /* текст на тёмной подложке (CTA «Играть») */
+  --on-warm: #3d2b1f;          /* тёмный текст на жёлтом/оранжевом */
+  --btn-blue-bg: #2a66a0;      /* фон кнопок/активных пунктов (белый текст 6.0:1) */
+  --btn-green-bg: #2e6e2e;     /* фон бейджа «Играть» (белый текст 6.2:1) */
+  --icon-sun: #b85c00;         /* солнце на белом ползунке (4.6:1) */
+
+  /* ─── «Бумага»: листы /pechat/ и их превью не темнеют вместе с сайтом ─── */
+  --paper-bg: #ffffff;
+  --paper-text: #3d2b1f;
+  --paper-muted: #7d6352;
+  --paper-alt: #fff1e0;
+
   /* ─── Декор фона: пузырьки = APP_THEME/DECOR_BUBBLE_COLORS; панель под текст ─── */
   --decor-bubble-1: #ffffff;
   --decor-bubble-2: #ffe4f0;
@@ -118,3 +135,52 @@
   --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     'Helvetica Neue', Arial, sans-serif;
 }
+
+/* ============================================================================
+   Ночная тема: включается кнопкой или автоматически с 21:00 до 08:00
+   (если пользователь ещё не выбрал тему вручную). Класс .theme-night ставится
+   на <html> до первого кадра - см. THEME_INIT в scripts/build.mjs.
+
+   Контраст (WCAG, на --bg-page #1b1a33): --text-primary 14.6:1,
+   --text-secondary 10.4:1, --text-muted 8.2:1, --accent-blue-dark 10.4:1,
+   --accent-green-dark 11.7:1, --accent-purple-dark 9.6:1,
+   --accent-red-dark 8.3:1. Текст на кнопках - --on-btn #17162e на светлых
+   --btn-*-bg (10.9–12.2:1). «Бумага» /pechat/ остаётся светлой: --paper-*.
+   ============================================================================ */
+.theme-night {
+  color-scheme: dark;
+  --bg-grad-top: #1b1a33;
+  --bg-grad-mid: #23214a;
+  --bg-grad-bottom: #2d2a52;
+  --bg-page: #1b1a33;
+  --bg-section-alt: #23214a;
+  --bg-card: #2a2855;
+  --panel-glass: rgba(42, 40, 85, 0.75);
+  --text-primary: #f1ecff;
+  --text-secondary: #cfc6ea;
+  --text-muted: #b9afd8;
+  --accent-blue-dark: #9fd0ff;
+  --accent-purple-dark: #d4b8f5;
+  --accent-green-dark: #a8e6a8;
+  --accent-red-dark: #ff9a90;
+  /* Логотип: базовые --letter-* (DEEP) на тёмном фоне ниже 3:1 —
+     ночные варианты сохраняют оттенки, контраст 6.7–9.5:1 на --bg-card. */
+  --letter-б: #7fd8d8;
+  --letter-у: #ff9a90;
+  --letter-к: #b3c2ff;
+  --letter-в: #a8e6a8;
+  --letter-о: #ff9a90;
+  --letter-ш: #b3c2ff;
+  --letter-а: #ff9a90;
+  --on-btn: #17162e;
+  --btn-blue-bg: #9fd0ff;
+  --btn-green-bg: #a8e6a8;
+  --icon-sun: #ffb347;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+/* Солнце и радуга днём - декор; ночью почти не видны. */
+.theme-night .decor--sun,
+.theme-night .decor--rainbow { opacity: 0.12; }

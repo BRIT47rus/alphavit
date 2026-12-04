@@ -8,8 +8,6 @@ import { readPoems } from './stihi.mjs';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-const NIGHT_SCRIPT = `<script>(function(){var h=new Date().getHours();if(h>=21||h<8){document.documentElement.classList.add('theme-night');}})();</script>`;
-
 const BASE = '/raskraski/';
 const HOME = { name: 'Главная', url: '/' };
 /* Крошки раскрасок проходят через хаб печатных материалов (2026-12-04, раздел /pechat/):
@@ -31,7 +29,6 @@ const head = ({ site, url, title, description, keywords, ogType, jsonld }) => `<
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  ${NIGHT_SCRIPT}
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(description)}">
   <meta name="keywords" content="${esc(keywords)}">

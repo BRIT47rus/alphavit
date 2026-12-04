@@ -70,7 +70,7 @@ html:not(.js) .js-only {
 }
 
 .raskraska__swatch[aria-pressed="true"] {
-  outline: 3px solid #1c1c1e;
+  outline: 3px solid var(--text-primary);
   outline-offset: 2px;
 }
 

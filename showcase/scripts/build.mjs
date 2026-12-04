@@ -54,6 +54,7 @@ const ASSET_SOURCES = {
   '/css/main.css': 'styles/main.css',
   '/css/pechat.css': 'styles/pechat.css',
   '/js/main.js': 'scripts/main.js',
+  '/js/theme.js': 'scripts/theme.js',
   '/js/mascots.js': 'scripts/mascots.js',
   '/js/pechat.js': 'scripts/pechat.js',
   '/js/feedback.js': 'scripts/feedback.js',
@@ -522,6 +523,11 @@ const mailruScript = `  <script type="text/javascript">
 const mailruPixel =
   `<noscript><div><img src="https://top-fwz1.mail.ru/counter?id=3818629;js=na" style="position:absolute;left:-9999px;" alt="Top.Mail.Ru" /></div></noscript>`;
 
+/* Тема до первого кадра: ручной выбор из localStorage важнее авторежима,
+   иначе ночная тема с 21:00 до 08:00 (как в «Сказках»). Вставляется в <head>
+   каждой страницы; кнопка и живое переключение - в scripts/theme.js. */
+const THEME_INIT = `<script>(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('bukwosha_theme')}catch(e){}if(t!=='light'&&t!=='dark'){var h=new Date().getHours();t=(h>=21||h<8)?'dark':'light';}if(t==='dark')d.classList.add('theme-night');d.setAttribute('data-theme',t);})();</script>`;
+
 /* Предупреждения раскладки баннеров РСЯ (заполняются в цикле страниц, попадают в warnings) */
 const adBannerWarnings = [];
 
@@ -552,8 +558,12 @@ for (const page of PAGES) {
     html = html.split('<!--AD_SLOT-->').join('');
   }
 
-  // Класс .js ставим до первого кадра: иначе шапка перестраивается после загрузки (CLS)
-  html = html.replace('</head>', `  <script>document.documentElement.classList.add('js')</script>\n</head>`);
+  // Тема и класс .js - до первого кадра: иначе шапка перестраивается после
+  // загрузки (CLS), а ночная тема мигает светлым.
+  html = html.replace(
+    '</head>',
+    `  ${THEME_INIT}\n  <script>document.documentElement.classList.add('js')</script>\n</head>`,
+  );
 
   // Яндекс Метрика: код счётчика на каждой странице (без вебвизора)
   if (cfg.YM_COUNTER_ID) {
@@ -703,6 +713,12 @@ for (const page of PAGES) {
     } else if (wantAdSide5(page.url)) {
       html = html.replace('</body>', `  ${AD_SIDE_5}\n</body>`);
     }
+  }
+
+  // Тема: отдельный маленький скрипт (main.js держим в бюджете 3 КБ gzip).
+  // Класс на <html> уже поставил THEME_INIT в <head>; theme.js - кнопки и авто.
+  if (!page.url.startsWith('/play/')) {
+    html = html.replace('</body>', '  <script src="/js/theme.js" defer></script>\n</body>');
   }
 
   // Прогресс чтения вверху статьи (только статьи «Полезного», не хаб и не категории)

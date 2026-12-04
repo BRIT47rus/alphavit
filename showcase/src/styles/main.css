@@ -144,8 +144,8 @@ img { max-width: 100%; height: auto; }
 }
 .site-nav a:hover { background: var(--bg-section-alt); }
 .site-nav a[aria-current='page'] {
-  background: var(--accent-blue-dark);
-  color: #ffffff;
+  background: var(--btn-blue-bg);
+  color: var(--on-btn);
 }
 .site-nav a.lang-switch {
   min-width: 44px;
@@ -157,14 +157,73 @@ img { max-width: 100%; height: auto; }
   font-weight: 800;
   letter-spacing: 0.04em;
 }
-/* Переключатель языка в шапке: абсолютно, у правого верхнего угла шапки;
-   навигация оставляет под него место справа, чтобы не наезжать. */
-.site-header .site-nav { padding-right: 60px; }
+/* Переключатели языка и темы в шапке: абсолютно, у правого верхнего угла;
+   навигация оставляет под них место справа, чтобы не наезжать. */
+.site-header .site-nav { padding-right: 140px; }
 .site-header .site-nav a.lang-switch {
   position: absolute;
   top: var(--space-sm);
   right: var(--space-md);
 }
+.site-header .theme-toggle {
+  position: absolute;
+  top: var(--space-sm);
+  right: calc(var(--space-md) + 52px);
+}
+
+/* ─── Переключатель темы: светлая / тёмная ───
+   В шапке это компактный ползунок, в мобильном меню - строка с подписью. */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--accent-blue-dark);
+  border-radius: var(--radius-round);
+  background: var(--bg-section-alt);
+  color: var(--text-primary);
+  font-family: inherit;
+  cursor: pointer;
+  flex: none;
+}
+.theme-toggle__label { display: none; }
+.theme-toggle__track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  padding: 0 8px;
+  border-radius: inherit;
+}
+.theme-toggle__icon {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.theme-toggle__icon--sun { color: var(--icon-sun); }
+.theme-toggle__icon--moon { color: var(--accent-blue); }
+.theme-toggle__thumb {
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  z-index: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--paper-bg);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-50%);
+  transition: transform 0.25s ease;
+}
+.theme-night .theme-toggle__thumb { transform: translate(24px, -50%); }
+.theme-toggle:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
 
 /* Бургер: только на телефоне и только с JS */
 .burger {
@@ -196,6 +255,9 @@ img { max-width: 100%; height: auto; }
 
 .js .burger { display: flex; }
 .js .site-nav { display: none; }
+/* Без JS переключатель темы не работает - не показываем его вовсе. */
+html:not(.js) .theme-toggle { display: none; }
+html:not(.js) .site-header .site-nav { padding-right: 60px; }
 
 /* Полноэкранное меню (телефон) */
 .mobile-menu {
@@ -250,7 +312,34 @@ img { max-width: 100%; height: auto; }
   font-size: 1.1rem;
   min-height: 52px;
 }
-.mobile-menu nav a[aria-current='page'] { background: var(--accent-blue-dark); color: #ffffff; }
+.mobile-menu nav a[aria-current='page'] { background: var(--btn-blue-bg); color: var(--on-btn); }
+/* Тема в бургере: строка-настройка с подписью и ползунком справа. */
+.mobile-menu nav .theme-toggle {
+  display: flex;
+  width: 100%;
+  height: auto;
+  min-height: 52px;
+  padding: 8px 18px;
+  justify-content: space-between;
+  gap: 12px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  color: var(--text-primary);
+  font-weight: 700;
+  font-size: 1.1rem;
+  text-align: left;
+}
+.mobile-menu nav .theme-toggle__label { display: block; }
+.mobile-menu nav .theme-toggle__track {
+  width: 64px;
+  height: 40px;
+  flex: none;
+  border: 2px solid var(--accent-blue-dark);
+  border-radius: var(--radius-round);
+  background: var(--bg-section-alt);
+}
 
 @media (min-width: 768px) {
   .mobile-menu { display: none; }
@@ -426,9 +515,9 @@ details[open]::details-content {
   font-size: 0.8rem;
   font-weight: 700;
 }
-.badge--play { background: var(--accent-green-dark); color: #ffffff; }
-.badge--soon { background: var(--accent-yellow); color: var(--text-primary); }
-.badge--beta { background: var(--accent-orange); color: #ffffff; }
+.badge--play { background: var(--btn-green-bg); color: var(--on-btn); }
+.badge--soon { background: var(--accent-yellow); color: var(--on-warm); }
+.badge--beta { background: var(--accent-orange); color: var(--on-warm); }
 
 /* Согласие в форме записи на бета-тест (beta-signup.js) */
 .beta-consent {
@@ -472,12 +561,12 @@ details[open]::details-content {
   border: none;
   cursor: pointer;
   font-family: inherit;
-  color: #ffffff;
-  background: var(--accent-blue-dark);
+  color: var(--on-btn);
+  background: var(--btn-blue-bg);
   box-shadow: var(--shadow-md);
   text-align: center;
 }
-.btn:hover { filter: brightness(1.05); color: #ffffff; }
+.btn:hover { filter: brightness(1.05); color: var(--on-btn); }
 .btn:active { transform: translateY(1px); }
 .btn--outline {
   background: var(--bg-card);
@@ -491,8 +580,8 @@ details[open]::details-content {
 .btn--outline:hover,
 .btn--outline:focus-visible,
 .btn--outline:active {
-  background: var(--accent-blue-dark);
-  color: #ffffff;
+  background: var(--btn-blue-bg);
+  color: var(--on-btn);
   transform: scale(1.04);
 }
 .btn--outline:active { transform: scale(1.02); }
@@ -515,21 +604,22 @@ details[open]::details-content {
   font-size: 1.4rem;
   font-weight: 900;
   background: var(--accent-orange-dark);
+  color: var(--on-dark);
   box-shadow: var(--shadow-lg);
   border-radius: var(--radius-lg);
   letter-spacing: 0.01em;
 }
-.btn-cta:hover { transform: translateY(-2px) scale(1.01); filter: none; background: var(--accent-orange-dark); }
+.btn-cta:hover { transform: translateY(-2px) scale(1.01); filter: none; background: var(--accent-orange-dark); color: var(--on-dark); }
 .btn-cta:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 3px; }
 /* Подпись под «Играть» (РУ / EN): в 1.5 раза меньше основного текста */
 .btn-cta { flex-wrap: wrap; justify-content: center; text-align: center; }
 .btn-cta__sub { flex-basis: 100%; font-size: 0.93rem; font-weight: 700; letter-spacing: 0; }
 /* Две кнопки «Играть» в одну строку, с отступом; дружелюбные цвета */
 .cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; margin: 0 auto; }
-.cta-row .btn-cta { flex: 1 1 240px; width: auto; max-width: 340px; background: var(--accent-green); }
-.cta-row .btn-cta:hover { background: var(--accent-green-dark); }
-.cta-row .btn-cta--en { background: var(--accent-blue); }
-.cta-row .btn-cta--en:hover { background: var(--accent-blue-dark); }
+.cta-row .btn-cta { flex: 1 1 240px; width: auto; max-width: 340px; background: var(--btn-green-bg); color: var(--on-btn); }
+.cta-row .btn-cta:hover { background: var(--btn-green-bg); filter: brightness(1.08); }
+.cta-row .btn-cta--en { background: var(--btn-blue-bg); }
+.cta-row .btn-cta--en:hover { background: var(--btn-blue-bg); filter: brightness(1.08); }
 .cta-note {
   font-size: 0.92rem;
   color: var(--text-secondary);
@@ -811,27 +901,7 @@ details[open]::details-content {
   margin: var(--space-md) 0;
 }
 .tale-nav > * { flex: 1 1 auto; text-align: center; }
-.theme-night {
-  color-scheme: dark;
-  --bg-grad-top: #1b1a33;
-  --bg-grad-mid: #23214a;
-  --bg-grad-bottom: #2d2a52;
-  --bg-page: #1b1a33;
-  --bg-section-alt: #23214a;
-  --bg-card: #2a2855;
-  --panel-glass: rgba(42, 40, 85, 0.75);
-  --text-primary: #f1ecff;
-  --text-secondary: #cfc6ea;
-  --text-muted: #b9afd8;
-  --accent-blue-dark: #9fd0ff;
-  --accent-purple-dark: #d4b8f5;
-  --accent-green-dark: #a8e6a8;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
-  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
-}
-.theme-night .decor--sun,
-.theme-night .decor--rainbow { opacity: 0.12; }
+/* Ночная палитра живёт в theme.css (.theme-night) - токены и контраст. */
 
 /* ─── Шаги «Как играть» ─── */
 .steps { counter-reset: step; padding-left: 0; list-style: none; margin: 0.5em 0; }
@@ -850,8 +920,8 @@ details[open]::details-content {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--accent-blue-dark);
-  color: #ffffff;
+  background: var(--btn-blue-bg);
+  color: var(--on-btn);
   font-weight: 800;
   display: flex;
   align-items: center;
@@ -969,7 +1039,7 @@ html:not(.js) .riddle-reveal { display: none; }
 .letter-item__body { padding: 12px 14px 14px; border-top: 1px solid var(--bg-section-alt); }
 .letter-tabs { display: inline-flex; gap: 8px; margin-bottom: 12px; }
 .letter-tab { min-height: 44px; padding: 0 20px; border: 2px solid var(--accent-blue-dark); border-radius: var(--radius-round); background: var(--bg-card); color: var(--accent-blue-dark); font-family: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; }
-.letter-tab.is-active { background: var(--accent-blue-dark); border-color: var(--accent-blue-dark); color: #ffffff; }
+.letter-tab.is-active { background: var(--btn-blue-bg); border-color: var(--btn-blue-bg); color: var(--on-btn); }
 .letter-tab:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 3px; }
 .letter-panel.is-hidden { display: none; }
 .letter-panel h3 { margin: 0 0 6px; font-size: 1.1rem; color: var(--accent-blue-dark); }
@@ -1642,8 +1712,8 @@ html:not(.js) .riddle-reveal { display: none; }
   cursor: pointer;
 }
 .footer-feedback:hover {
-  background: var(--accent-blue-dark);
-  color: #ffffff;
+  background: var(--btn-blue-bg);
+  color: var(--on-btn);
 }
 .footer-feedback:focus-visible {
   outline: 3px solid var(--accent-blue);
@@ -1700,8 +1770,8 @@ html:not(.js) .riddle-reveal { display: none; }
   transition: transform 0.15s ease, background-color 0.15s ease;
 }
 .download-card:hover {
-  background: var(--accent-blue-dark);
-  color: #ffffff;
+  background: var(--btn-blue-bg);
+  color: var(--on-btn);
   transform: scale(1.02);
 }
 .download-card:focus-visible {
@@ -1726,7 +1796,7 @@ html:not(.js) .riddle-reveal { display: none; }
   font-weight: 600;
   color: var(--text-secondary);
 }
-.download-card:hover .download-card__text small { color: rgba(255, 255, 255, 0.85); }
+.download-card:hover .download-card__text small { color: var(--on-btn); opacity: 0.85; }
 
 /* ─── Бортовой журнал: кнопка «Ещё» (подгрузка по 5 записей) ─── */
 .devlog-more-row {
@@ -1747,8 +1817,8 @@ html:not(.js) .riddle-reveal { display: none; }
   cursor: pointer;
 }
 .devlog-more:hover {
-  background: var(--accent-blue-dark);
-  color: #ffffff;
+  background: var(--btn-blue-bg);
+  color: var(--on-btn);
 }
 .devlog-more:focus-visible {
   outline: 3px solid var(--accent-blue);

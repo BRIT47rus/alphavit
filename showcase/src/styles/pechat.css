@@ -42,10 +42,12 @@ html:not(.js) .js-only {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  background: var(--bg-card);
+  /* Карточки каталога - «бумажные»: крупные буквы окрашены тёмными
+     --letter-deep-* и читаются только на светлом. В ночной теме не темнеют. */
+  background: var(--paper-bg);
   border-radius: var(--radius-md);
   padding: 10px 14px;
-  color: inherit;
+  color: var(--paper-text);
   text-decoration: none;
   box-shadow: var(--shadow-sm);
 }
@@ -79,10 +81,10 @@ html:not(.js) .js-only {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 4px 12px;
-  background: var(--bg-card);
+  background: var(--paper-bg);
   border-radius: var(--radius-md);
   padding: 12px 16px;
-  color: inherit;
+  color: var(--paper-text);
   text-decoration: none;
   box-shadow: var(--shadow-sm);
 }
@@ -93,7 +95,7 @@ html:not(.js) .js-only {
 }
 
 .pechat-link span {
-  color: var(--text-muted);
+  color: var(--paper-muted);
   font-size: 0.92rem;
 }
 
@@ -118,14 +120,21 @@ html:not(.js) .js-only {
   aspect-ratio: 210 / 297;
   display: flex;
   flex-direction: column;
-  background: #ffffff;
+  /* Лист А4 - всегда «бумага»: в ночной теме токены внутри остаются светлыми,
+     иначе текст и линии пропадают на белом. */
+  --text-primary: var(--paper-text);
+  --text-secondary: var(--paper-muted);
+  --text-muted: var(--paper-muted);
+  --bg-section-alt: var(--paper-alt);
+  --bg-card: var(--paper-bg);
+  background: var(--paper-bg);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
   overflow: hidden;
   padding: 1.55em;
   gap: 0.55em;
   font-size: 3.85cqi;
-  color: var(--text-primary);
+  color: var(--paper-text);
 }
 
 @supports not (font-size: 1cqi) {
