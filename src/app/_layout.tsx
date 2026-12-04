@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -14,7 +14,7 @@ import { MusicProvider } from '../contexts/MusicContext';
 import { initYandexSDK, markGameReady, setGameplayScreen } from '../utils/yandex';
 import { hideVkBanner, initVkBridge, showVkBanner } from '../utils/vk';
 import { IS_VK_BUILD, VK_BANNER_RESERVE_PX } from '../config/platform';
-import { loadLang } from '../i18n/language';
+import { loadLang, useLang } from '../i18n/language';
 import { preloadSkia } from '../components/vocab/skiaLoad';
 import { bootstrapCloudProgress } from '../utils/cloudSave';
 import { checkSubscription, loadSubscriptionCache } from '../utils/subscription';
@@ -97,6 +97,22 @@ const GAMEPLAY_ROUTES = new Set([
   // /slovarnye-slova-beta, без пароля (в меню по-прежнему нет). Геймплей.
   'slovarnye-slova-beta',
 ]);
+
+/**
+ * Пересоздаёт содержимое экрана при смене языка (РУ ↔ EN).
+ *
+ * Зачем: на вебе `router.prefetch` из меню не просто грузит маршрут, а монтирует
+ * экран и держит его в `preloadedRoutes` стека; при переходе Stack переиспользует
+ * ту же route-запись (тот же key), поэтому состояние экрана, собранное до смены
+ * языка (колода «Мемори», кубики «3 в ряд», раунд «Найди букву» и т.п.),
+ * переживало переключение и показывало буквы чужой версии. `key={lang}` на
+ * обёртке заставляет React размонтировать и заново смонтировать содержимое
+ * каждого экрана (включая prefetch-нутые) уже с новым языком.
+ */
+function LanguageScreenLayout({ children }: { children: React.ReactElement }) {
+  const lang = useLang();
+  return <Fragment key={lang}>{children}</Fragment>;
+}
 
 /**
  * Заставку держим до `booted`: пока читаются сохранения и облако (до 2.5 с),
@@ -357,7 +373,13 @@ export default function RootLayout() {
             </View>
           ) : (
             <View style={{ flex: 1, paddingBottom: vkBannerReserve }}>
-            <Stack screenOptions={{ headerShown: false, freezeOnBlur: true }}>
+            <Stack
+              screenOptions={{ headerShown: false, freezeOnBlur: true }}
+              // Смена языка РУ↔EN пересоздаёт содержимое всех экранов, включая
+              // уже смонтированные prefetch'ем: иначе состояние мини-игр
+              // (колода/раунд/кубики) остаётся от прежней версии.
+              screenLayout={({ children }) => <LanguageScreenLayout>{children}</LanguageScreenLayout>}
+            >
               <Stack.Screen name="index" />
               <Stack.Screen name="study" />
               <Stack.Screen name="bubbles" />
