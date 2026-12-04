@@ -641,7 +641,10 @@ for (const page of PAGES) {
   // в src/assets/og/ (чистые - они же показываются в карточках категорий) и
   // src/assets/ogt/ (с заголовком на плашке - только для og:image/twitter:image).
   // Имя файла = og-<последний сегмент URL>.jpg; файла нет - остаётся дефолтная og-cover.jpg.
-  if (page.url.startsWith('/poleznoe/')) {
+  // 2026-12-04: то же правило для /pechat/ (хаб + каталоги: og-pechat/propisi/
+  // slogi/labirinty) и /raskraski/ (og-raskraski; страницам букв хватает их
+  // собственных картинок - og-bukva-*.jpg не существует, замены не будет).
+  if (page.url.startsWith('/poleznoe/') || page.url.startsWith('/pechat/') || page.url.startsWith('/raskraski/')) {
     const ogFile = `og-${page.url.split('/').filter(Boolean).pop()}.jpg`;
     let ogPath = null;
     if (fs.existsSync(path.join(OG_T_DIR, ogFile))) ogPath = `/img/ogt/${ogFile}`;

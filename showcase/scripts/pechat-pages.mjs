@@ -163,6 +163,7 @@ const head = ({ site, url, title, description, keywords, ogType, jsonld }) => `<
   <meta property="og:image" content="${site}/img/og-cover.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Логотип игры Буквоша на фоне фирменного градиента">
   <meta property="og:locale" content="ru_RU">
   <meta property="og:site_name" content="Буквоша">
 
