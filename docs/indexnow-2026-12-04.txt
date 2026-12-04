@@ -1,0 +1,33 @@
+# URL для переобхода через IndexNow — волна «оптимизация витрины» 2026-12-04.
+# Использование (после деплоя dist/ на хостинг):
+#   cd showcase && node scripts/indexnow.mjs --file ../docs/indexnow-2026-12-04.txt
+#
+# Что изменилось на этих страницах:
+#   /raskraski/                       — каталог переведён на превью 320px (было 1024px)
+#   /poleznoe/ и 5 категорий          — видимые обложки карточек теперь webp (было jpg)
+#   kubiki-zayceva-doma,
+#   mechanicheskoe-chtenie,
+#   palcikovye-igry                   — скриншоты в статье webp вместо jpg
+#   slovarnye-slova-kak-uchit,
+#   kak-zapomnit-slovarnye-slova      — «опасная буква» на токене вместо инлайн-#c0392b
+#   stihi-dlya-bukv                   — средний баннер перенесён на стык 1/3 контента
+#   pervye-50-anglijskih-slov         — лого игры в статье 512px по центру (--logo)
+#
+# Остальные страницы: менялись только комментарии в разметке (сборка теперь
+# вырезает их) и общий CSS — контент не менялся, переобход не требуется.
+# Консолидированные дубли и скрытые экраны не отправлять (см. articles-for-indexing.txt).
+
+https://bukwosha.ru/raskraski/
+https://bukwosha.ru/poleznoe/
+https://bukwosha.ru/poleznoe/chtenie/
+https://bukwosha.ru/poleznoe/bukvy/
+https://bukwosha.ru/poleznoe/rech/
+https://bukwosha.ru/poleznoe/anglijskij/
+https://bukwosha.ru/poleznoe/zanyatiya/
+https://bukwosha.ru/poleznoe/kubiki-zayceva-doma/
+https://bukwosha.ru/poleznoe/mechanicheskoe-chtenie/
+https://bukwosha.ru/poleznoe/palcikovye-igry/
+https://bukwosha.ru/poleznoe/slovarnye-slova-kak-uchit/
+https://bukwosha.ru/poleznoe/kak-zapomnit-slovarnye-slova/
+https://bukwosha.ru/poleznoe/stihi-dlya-bukv/
+https://bukwosha.ru/poleznoe/pervye-50-anglijskih-slov/
