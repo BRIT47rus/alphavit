@@ -23,6 +23,7 @@ import { skazkiPages } from './skazki-pages.mjs';
 import { igryPages } from './igry-pages.mjs';
 import { ekranyPages } from './ekrany-pages.mjs';
 import { raskraskiPages } from './raskraski-pages.mjs';
+import { pechatPages } from './pechat-pages.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.dirname(fileURLToPath(import.meta.url)); // showcase/scripts
@@ -51,8 +52,10 @@ const write = (p, data) => { mkdir(path.dirname(p)); fs.writeFileSync(p, data); 
 const ASSET_SOURCES = {
   '/css/theme.css': 'styles/theme.css',
   '/css/main.css': 'styles/main.css',
+  '/css/pechat.css': 'styles/pechat.css',
   '/js/main.js': 'scripts/main.js',
   '/js/mascots.js': 'scripts/mascots.js',
+  '/js/pechat.js': 'scripts/pechat.js',
   '/js/feedback.js': 'scripts/feedback.js',
   '/js/beta-signup.js': 'scripts/beta-signup.js',
   '/js/poems.js': 'scripts/poems.js',
@@ -183,6 +186,13 @@ PAGES.push(...SKAZKI_PAGES.filter((p) => p.lang !== 'en').map((p) => ({ url: p.u
    Генерируется из src/data/raskraski.mjs; ссылка - с /poleznoe/, в sitemap попадает. */
 PAGES.push(...raskraskiPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 
+/* Раздел «Распечатай и играй» (2026-12-04): /pechat/ - хаб с 4 категориями.
+   Прописи (33 листа по буквам), слоги (таблицы по гласным + склады Зайцева +
+   карточки слов) и бумажные лабиринты (30) генерируются из src/data/pechat.mjs;
+   категория «Раскраски-азбука» ведёт на существующий открытый /raskraski/
+   (URL раскрасок не переезжают - они уже проиндексированы). В sitemap попадает. */
+PAGES.push(...pechatPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+
 /* Экраны игры (решение владельца 2026-11-23): только для поиска, в sitemap есть,
    ссылок с сайта нет - на витрине пользователь переходит только на game.bukwosha.ru.
    Адреса = маршруты игры: /study/, /game/, /bubbles/ … Не добавлять их в шапку,
@@ -308,7 +318,7 @@ const AD_SIDE_HOME_EN = read(path.join(SRC, 'partials', 'ad-side-home.en.html'))
 const AD_SIDE_HOME_PAGES = ['/', '/en/'];
 /* Раздел «Полезное» задаётся префиксом URL, статьи вне раздела - явным списком.
    Сказки /skazki/ - не статьи: боковой рекламы там нет. */
-const AD_SIDE_PREFIXES = ['/poleznoe/', '/en/poleznoe/', '/raskraski/'];
+const AD_SIDE_PREFIXES = ['/poleznoe/', '/en/poleznoe/', '/raskraski/', '/pechat/'];
 const AD_SIDE_ARTICLES = [
   '/kubiki-zayceva/',
   '/kubiki-zaytseva-kak-zanimatsya-doma/',
@@ -764,6 +774,7 @@ const GENERATED_SOURCES = [
   { test: (url) => url.startsWith('/skazki/'), file: 'showcase/src/data/skazki.mjs' },
   { test: (url) => url.startsWith('/en/skazki/'), file: 'showcase/src/data/skazki.en.mjs' },
   { test: (url) => url.startsWith('/raskraski/'), file: 'showcase/src/data/raskraski.mjs' },
+  { test: (url) => url.startsWith('/pechat/'), file: 'showcase/src/data/pechat.mjs' },
   { test: (url) => url.startsWith('/igry/') || url.startsWith('/en/igry/'), file: 'showcase/scripts/igry-pages.mjs' },
 ];
 const lastmodFor = (page) => {

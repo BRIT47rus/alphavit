@@ -76,6 +76,44 @@
   --letter-ш: #2e3e7d;   /* PERIWINKLE */
   --letter-а: #7f3535;   /* RED */
 
+  /* ─── Буква → цвет, весь алфавит (2026-12-04, раздел /pechat/) ───
+     Те же DEEP_LETTER_COLORS игры (src/utils/studyColors.ts, затемнение 50 %),
+     посчитаны по палитрам гласных/согласных APP_THEME. Ключ - строчная буква.
+     Используются карточками каталогов /pechat/ (крупная буква на карточке). */
+  --letter-deep-а: #7f3535;
+  --letter-deep-б: #264b7f;
+  --letter-deep-в: #1d646d;
+  --letter-deep-г: #35653b;
+  --letter-deep-д: #53366a;
+  --letter-deep-е: #7f4621;
+  --letter-deep-ё: #7f5c00;
+  --letter-deep-ж: #2e3e7d;
+  --letter-deep-з: #0a5c53;
+  --letter-deep-и: #7a395b;
+  --letter-deep-й: #452e7b;
+  --letter-deep-к: #264b7f;
+  --letter-deep-л: #1d646d;
+  --letter-deep-м: #35653b;
+  --letter-deep-н: #53366a;
+  --letter-deep-о: #76244c;
+  --letter-deep-п: #2e3e7d;
+  --letter-deep-р: #0a5c53;
+  --letter-deep-с: #452e7b;
+  --letter-deep-т: #264b7f;
+  --letter-deep-у: #7f3535;
+  --letter-deep-ф: #1d646d;
+  --letter-deep-х: #35653b;
+  --letter-deep-ц: #53366a;
+  --letter-deep-ч: #2e3e7d;
+  --letter-deep-ш: #0a5c53;
+  --letter-deep-щ: #452e7b;
+  --letter-deep-ъ: #264b7f;
+  --letter-deep-ы: #7f4621;
+  --letter-deep-ь: #1d646d;
+  --letter-deep-э: #7f5c00;
+  --letter-deep-ю: #7a395b;
+  --letter-deep-я: #76244c;
+
   /* ─── Шрифт: системный (Nunito откачён 2026-11-06 - не возвращать) ─── */
   --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     'Helvetica Neue', Arial, sans-serif;

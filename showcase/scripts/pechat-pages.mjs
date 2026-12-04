@@ -1,0 +1,852 @@
+/* Генератор раздела «Распечатай и играй» (/pechat/): хаб + прописи (33 листа по буквам),
+   слоги (таблицы по гласным, склады Зайцева, карточки слов) и бумажные лабиринты (30).
+   Лист А4 живёт прямо в HTML (класс .sheet) - на экране это превью (container queries),
+   в @media print весь остальной документ скрывается, печатается один лист.
+   QR на листе - inline SVG, энкодер scripts/vendor/toqr.mjs (сборка, не браузер).
+   Данные - src/data/pechat.mjs; стихи и загадки - poleznoe/stihi-dlya-bukv.html (scripts/stihi.mjs). */
+import { toQR } from './vendor/toqr.mjs';
+import { readPoems } from './stihi.mjs';
+import {
+  PROPISI, DRAW_LETTERS, SYL_CONSONANTS, SYL_TABLES, ZAYCEV_VOWELS,
+  WORDS_SHORT, WORDS_SYL2, WORDS_SYL3, LABIRINTY,
+} from '../src/data/pechat.mjs';
+import { GAME_URL } from '../src/config.mjs';
+
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const NIGHT_SCRIPT = `<script>(function(){var h=new Date().getHours();if(h>=21||h<8){document.documentElement.classList.add('theme-night');}})();</script>`;
+
+const BASE = '/pechat/';
+const HOME = { name: 'Главная', url: '/' };
+const SECTION = { name: 'Печатные материалы', url: BASE };
+const GAME_ROOT = GAME_URL.replace(/\/$/, '');
+
+/* ── QR: модули → один path со склейкой горизонтальных серий ── */
+const qrSvg = (url) => {
+  const bits = toQR(url, 1);
+  const n = Math.round(Math.sqrt(bits.length));
+  let d = '';
+  for (let y = 0; y < n; y++) {
+    let run = 0;
+    let start = 0;
+    for (let x = 0; x <= n; x++) {
+      const on = x < n && bits[y * n + x] === 1;
+      if (on && run === 0) start = x;
+      if (!on && run > 0) {
+        d += `M${start + 4} ${y + 4}h${run}v1h-${run}z`;
+        run = 0;
+      }
+      if (on) run++;
+    }
+  }
+  /* +4 = тихая зона 4 модуля (спецификация QR) */
+  const side = n + 8;
+  return `<svg class="sheet__qr" viewBox="0 0 ${side} ${side}" role="img" aria-label="QR-код: ${esc(url)}" shape-rendering="crispEdges"><rect width="${side}" height="${side}" fill="#ffffff"/><path fill="#000000" d="${d}"/></svg>`;
+};
+
+/* ── Лабиринт: детерминированный «recursive backtracker» + BFS-путь ──
+   Сид от буквы - сборка воспроизводима, каждый лист уникален. */
+const hashCode = (s) => {
+  let h = 0;
+  for (const ch of s) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return h;
+};
+const mulberry32 = (seed) => () => {
+  seed |= 0;
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+const buildMaze = (w, h, rnd) => {
+  /* vw[y][x] - стена справа от клетки (x,y); hw[y][x] - стена снизу от (x,y) */
+  const vw = Array.from({ length: h }, () => Array(w - 1).fill(true));
+  const hw = Array.from({ length: h - 1 }, () => Array(w).fill(true));
+  const vis = Array.from({ length: h }, () => Array(w).fill(false));
+  const stack = [[0, 0]];
+  vis[0][0] = true;
+  while (stack.length) {
+    const [x, y] = stack[stack.length - 1];
+    const nb = [];
+    if (x > 0 && !vis[y][x - 1]) nb.push([x - 1, y, 'vw', y, x - 1]);
+    if (x < w - 1 && !vis[y][x + 1]) nb.push([x + 1, y, 'vw', y, x]);
+    if (y > 0 && !vis[y - 1][x]) nb.push([x, y - 1, 'hw', y - 1, x]);
+    if (y < h - 1 && !vis[y + 1][x]) nb.push([x, y + 1, 'hw', y, x]);
+    if (!nb.length) {
+      stack.pop();
+      continue;
+    }
+    const [nx, ny, type, wy, wx] = nb[(rnd() * nb.length) | 0];
+    (type === 'vw' ? vw : hw)[wy][wx] = false;
+    vis[ny][nx] = true;
+    stack.push([nx, ny]);
+  }
+  /* «Расплетение»: убираем ~12 % стен - несколько дорог, детям 4–7 лет легче */
+  for (let y = 0; y < h; y++) for (let x = 0; x < w - 1; x++) if (vw[y][x] && rnd() < 0.12) vw[y][x] = false;
+  for (let y = 0; y < h - 1; y++) for (let x = 0; x < w; x++) if (hw[y][x] && rnd() < 0.12) hw[y][x] = false;
+  /* Кратчайший путь (0,0) → (w-1,h-1) по открытым стенам */
+  const prev = new Map();
+  const queue = [[0, 0]];
+  const seen = new Set(['0,0']);
+  while (queue.length) {
+    const [x, y] = queue.shift();
+    if (x === w - 1 && y === h - 1) break;
+    const steps = [
+      x > 0 && !vw[y][x - 1] ? [x - 1, y] : null,
+      x < w - 1 && !vw[y][x] ? [x + 1, y] : null,
+      y > 0 && !hw[y - 1][x] ? [x, y - 1] : null,
+      y < h - 1 && !hw[y][x] ? [x, y + 1] : null,
+    ];
+    for (const to of steps) {
+      if (!to) continue;
+      const key = to.join(',');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      prev.set(key, [x, y]);
+      queue.push(to);
+    }
+  }
+  const path = [];
+  let cur = [w - 1, h - 1];
+  while (cur) {
+    path.push(cur);
+    cur = prev.get(cur.join(','));
+  }
+  path.reverse();
+  return { vw, hw, path };
+};
+
+/* Лабиринт → inline SVG. Буквы слова раскладываются вдоль верного пути по порядку. */
+const mazeSvg = (word, letter) => {
+  const n = word.length;
+  const w = n <= 3 ? 8 : n <= 5 ? 10 : 12;
+  const { vw, hw, path } = buildMaze(w, w, mulberry32(hashCode(letter + '-' + word)));
+  const lines = [];
+  for (let y = 0; y < w; y++) for (let x = 0; x < w - 1; x++) if (vw[y][x]) lines.push(`M${x + 1} ${y}v1`);
+  for (let y = 0; y < w - 1; y++) for (let x = 0; x < w; x++) if (hw[y][x]) lines.push(`M${x} ${y + 1}h1`);
+  /* Индексы клеток для букв: равномерно, не задевая старт (0) и финиш (последняя) */
+  const cells = word
+    .split('')
+    .map((ch, i) => path[1 + Math.round((i * (path.length - 3)) / (n - 1))] || path[1 + i]);
+  const letters = cells
+    .map(([x, y], i) => `<text x="${x + 0.5}" y="${y + 0.68}" class="maze__letter">${esc(word[i])}</text>`)
+    .join('');
+  return `<svg class="sheet__maze-img" viewBox="0 0 ${w} ${w}" role="img" aria-label="Лабиринт: собери слово ${esc(word)}">
+  <rect x="0" y="0" width="${w}" height="${w}" fill="none" stroke="none"/>
+  <path class="maze__walls" d="M0 0h${w} M0 ${w}h${w} M0 0v${w} M${w} 0v${w} ${lines.join(' ')}"/>
+  <text x="0.5" y="0.72" class="maze__mark maze__mark--start">🐱</text>
+  <text x="${w - 0.5}" y="${w - 0.32}" class="maze__mark maze__mark--finish">⭐</text>
+  ${letters}
+</svg>`;
+};
+
+/* ── Шаблоны ── */
+const head = ({ site, url, title, description, keywords, ogType, jsonld }) => `<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  ${NIGHT_SCRIPT}
+  <title>${esc(title)}</title>
+  <meta name="description" content="${esc(description)}">
+  <meta name="keywords" content="${esc(keywords)}">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="${site}${url}">
+  <!--HREFLANG-->
+  <meta name="theme-color" content="#a8d8ff">
+
+  <meta property="og:title" content="${esc(title)}">
+  <meta property="og:description" content="${esc(description)}">
+  <meta property="og:type" content="${ogType}">
+  <meta property="og:url" content="${site}${url}">
+  <meta property="og:image" content="${site}/img/og-cover.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:site_name" content="Буквоша">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${esc(title)}">
+  <meta name="twitter:description" content="${esc(description)}">
+  <meta name="twitter:image" content="${site}/img/og-cover.jpg">
+
+  <link rel="icon" href="/img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/img/icons/apple-touch-icon-180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/pechat.css">
+${jsonld.map((o) => `  <script type="application/ld+json">\n  ${JSON.stringify(o, null, 2).split('\n').join('\n  ')}\n  </script>`).join('\n')}
+</head>`;
+
+const crumbsHtml = (items) =>
+  `<nav class="crumbs" aria-label="Навигация по разделу">` +
+  items.map((it, i) => (i === items.length - 1 ? `<span>${esc(it.name)}</span>` : `<a href="${it.url}">${esc(it.name)}</a><span aria-hidden="true">›</span>`)).join('') +
+  `</nav>`;
+
+const breadcrumbLd = (site, items) => ({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.name, item: site + it.url })),
+});
+
+const bodyHtml = (inner, extraScript = '') => `<body>
+  <!--HEADER-->
+
+  <main id="main">
+    <div class="page page--narrow">
+${inner}
+    </div>
+    <!--AD_SLOT-->
+  </main>
+
+  <!--FOOTER-->
+
+${extraScript}  <script src="/js/main.js" defer></script>
+</body>
+</html>
+`;
+
+const audienceLd = { '@type': 'PeopleAudience', suggestedMinAge: 3, suggestedMaxAge: 7 };
+const creativeLd = (site, url, name, description, letterWord) => ({
+  '@context': 'https://schema.org',
+  '@type': 'CreativeWork',
+  name,
+  description,
+  url: site + url,
+  inLanguage: 'ru',
+  isAccessibleForFree: true,
+  audience: audienceLd,
+  ...(letterWord ? { teaches: `Буква ${letterWord}` } : {}),
+});
+
+/* Подсветить букву в слове (для ассоциации на листе прописей) */
+const highlightLetter = (word, letter) =>
+  word
+    .split('')
+    .map((ch) => (ch.toUpperCase() === letter ? `<b>${letter}</b>` : esc(ch)))
+    .join('');
+
+/* Общая рамка листа А4 */
+const sheetFrame = (tag, body, qrUrl, qrNote) => `<div class="sheet-wrap">
+  <div class="sheet" data-sheet>
+    <div class="sheet__head">
+      <img src="/img/logo-360.webp" width="52" height="52" alt="">
+      <span class="sheet__brand">Буквоша</span>
+      <span class="sheet__tag">${tag}</span>
+    </div>
+    <div class="sheet__body">
+${body}
+    </div>
+    <div class="sheet__foot">
+      ${qrSvg(qrUrl)}
+      <span class="sheet__qr-note">${qrNote}</span>
+    </div>
+  </div>
+</div>`;
+
+const printActions = (gameLink, gameLabel) => `<div class="pechat-actions">
+  <button class="btn js-only" type="button" data-print>Распечатать / сохранить PDF</button>
+  <a class="btn btn-cta" href="${gameLink}" target="_blank" rel="noopener">${gameLabel}</a>
+</div>
+<p class="subscribe__note">В окне печати выберите «Сохранить как PDF», чтобы скачать лист файлом.</p>`;
+
+/* ── Хаб /pechat/ ── */
+const hubPage = (site) => {
+  const items = [HOME, SECTION];
+  const title = 'Распечатать: прописи, слоги, лабиринты и раскраски А4 | Буквоша';
+  const description = 'Бесплатные печатные материалы для детей 3–7 лет: прописи всех букв А–Я, слоговые таблицы и карточки, бумажные лабиринты и раскраски. Лист А4 в один клик.';
+  const cat = (id, edge, name, href, text, btn, mascot) => `
+      ${mascot ? '<div class="mascot-wrap">' : ''}
+      <section class="section-card accent-edge--${edge}${mascot ? ' has-mascot' : ''}" aria-labelledby="${id}">
+        <h2 id="${id}"><a href="${href}">${name}</a></h2>
+        <p>${text}</p>
+        <p><a class="btn btn--outline" href="${href}">${btn}</a></p>
+      </section>${mascot ? `
+        <span class="mascot-sticker mascot-top"><img src="/img/mascot/${mascot}" width="150" height="180" loading="lazy" decoding="async" alt="" aria-hidden="true"></span>
+      </div>` : ''}`;
+  const inner = `      ${crumbsHtml(items)}
+      <div class="page-panel hero-panel">
+        <h1>Распечатай и играй</h1>
+        <p class="lead">Прописи, слоговые таблицы, карточки для вырезания и лабиринты - листы А4 для занятий без экрана. Каждое задание продолжается в игре «Буквоша»: буквы и слоги там звучат вслух.</p>
+      </div>
+
+${cat('cat-propisi', 'blue', 'Прописи для малышей и дошкольников', '/pechat/propisi/', '33 листа - по одному на каждую букву алфавита: обведи букву по контуру, потренируйся на строчках и раскрась картинку-ассоциацию.', 'Прописи букв А–Я', null)}
+
+${cat('cat-slogi', 'green', 'Карточки слогов и кубики для вырезания', '/pechat/slogi/', 'Слоговые таблицы с гласными А, О, У, Ы, Э, Я, Ё, Ю, И, Е, складовая таблица по методике Зайцева и карточки слов для разрезания.', 'Таблицы и карточки', null)}
+
+${cat('cat-labirinty', 'gold', 'Бумажные лабиринты с буквами', '/pechat/labirinty/', '30 лабиринтов: помоги котёнку Буквоше дойти до звёздочки и собери буквы слова по порядку. Слова - те же, что в раскрасках.', 'Лабиринты по буквам', null)}
+
+${cat('cat-raskraski', 'purple', 'Раскраски-азбука', '/raskraski/', '30 раскрасок от Арбуза до Яблока: раскрасьте онлайн прямо в браузере или распечатайте лист А4. Под каждой буквой - стих и загадка.', 'Смотреть раскраски', null)}
+
+      <div class="mascot-wrap">
+      <section class="section-card accent-edge--blue has-mascot" aria-labelledby="how">
+        <h2 id="how">Как распечатать</h2>
+        <p>Откройте нужный лист и нажмите «Распечатать / сохранить PDF»: в диалоге печати можно сразу отправить лист на принтер или сохранить PDF - удобно распечатать заранее для детского сада. Все материалы бесплатные, без регистрации.</p>
+        <p>На каждом листе - QR-код: наведите камеру телефона, и игра «Буквоша» откроется с той же буквой. Дома занятие продолжится уже на экране - буква и слово произнесутся вслух.</p>
+        <p><a class="btn btn-cta" href="/bukvosha/">Играть в «Буквошу»</a></p>
+      </section>
+        <span class="mascot-sticker mascot-top"><img src="/img/mascot/cat-peek-right-pencil-5.webp" width="180" height="152" loading="lazy" decoding="async" alt="" aria-hidden="true"></span>
+      </div>`;
+  return {
+    url: BASE,
+    dist: 'pechat/index.html',
+    html: head({
+      site, url: BASE, title, description,
+      keywords: 'прописи распечатать, слоги распечатать, карточки слогов, лабиринты для детей распечатать, раскраски распечатать А4, задания для детей',
+      ogType: 'website',
+      jsonld: [
+        { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, description, url: site + BASE, inLanguage: 'ru' },
+        {
+          '@context': 'https://schema.org', '@type': 'ItemList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Прописи букв А–Я', url: site + '/pechat/propisi/' },
+            { '@type': 'ListItem', position: 2, name: 'Слоги: таблицы и карточки', url: site + '/pechat/slogi/' },
+            { '@type': 'ListItem', position: 3, name: 'Лабиринты с буквами', url: site + '/pechat/labirinty/' },
+            { '@type': 'ListItem', position: 4, name: 'Раскраски-азбука', url: site + '/raskraski/' },
+          ],
+        },
+        breadcrumbLd(site, items),
+      ],
+    }) + '\n' + bodyHtml(inner, '  <script src="/js/mascots.js" defer></script>\n'),
+  };
+};
+
+/* ── Прописи ── */
+const PROPISI_BASE = '/pechat/propisi/';
+const propisiUrl = (p) => `${PROPISI_BASE}bukva-${p.slug}/`;
+
+const propisiSheet = (p, site, qrUrl) => {
+  const assoc = p.image
+    ? `<img class="sheet__pic" src="/img/raskraski/${p.image}.webp" width="1024" height="1024" alt="Контурная картинка: ${esc(p.word)}">
+      <p class="sheet__word">${highlightLetter(p.word, p.letter)}</p>`
+    : `<span class="sheet__emoji" aria-hidden="true">${p.emoji}</span>
+      <p class="sheet__word">${highlightLetter(p.word, p.letter)}</p>`;
+  const body = `      <p class="sheet__title">Буква ${p.letter}</p>
+      <p class="sheet__sub">Обведи по контуру, повтори на строчках и раскрась картинку</p>
+      <div class="sheet__trace" aria-hidden="true">
+        <span class="trace trace--outline">${p.letter}</span><span class="trace">${p.letter}</span><span class="trace">${p.letter}</span><span class="trace">${p.letter}</span>
+      </div>
+      <div class="sheet__lines" aria-label="Строчки для тренировки">
+        <div class="wline"><span class="wline__hint">${p.letter}</span><span class="wline__hint">${p.letter}</span><span class="wline__hint">${p.letter}</span></div>
+        <div class="wline"><span class="wline__hint">${p.letter}</span></div>
+        <div class="wline"></div>
+      </div>
+      <div class="sheet__assoc">
+        ${assoc}
+      </div>`;
+  return sheetFrame(`Прописи · буква ${p.letter}`, body, qrUrl, `Озвучить букву и поиграть бесплатно: <b>bukwosha.ru</b>`);
+};
+
+const propisiCatalog = (site) => {
+  const items = [HOME, SECTION, { name: 'Прописи', url: PROPISI_BASE }];
+  const title = 'Прописи букв для детей 3–7 лет: А–Я, лист А4 | Буквоша';
+  const description = 'Прописи всех 33 букв русского алфавита для печати на А4: обведи букву по контуру, потренируйся на строчках, раскрась картинку. Бесплатно и без регистрации.';
+  const cards = PROPISI.map((p) => `        <li class="pechat-card">
+          <a href="${propisiUrl(p)}">
+            <span class="pechat-card__letter" style="color: var(--letter-deep-${p.letter.toLowerCase()})">${p.letter}</span>
+            <span class="pechat-card__title">${esc(p.word)}</span>
+          </a>
+        </li>`).join('\n');
+  const inner = `      ${crumbsHtml(items)}
+      <div class="page-panel hero-panel">
+        <h1>Прописи букв А–Я</h1>
+        <p class="lead">Лист на каждую букву: контур для обводки, строчки для тренировки и картинка-ассоциация. Распечатайте А4 - и занимайтесь без экрана.</p>
+      </div>
+
+      <div class="mascot-wrap">
+      <section class="section-card accent-edge--blue has-mascot" aria-labelledby="list">
+        <h2 id="list" class="visually-hidden">Все буквы</h2>
+        <ul class="pechat-grid pechat-grid--letters">
+${cards}
+        </ul>
+      </section>
+        <span class="mascot-sticker mascot-top"><img src="/img/mascot/cat-peek-top-letter-a-14.webp" width="150" height="180" loading="lazy" decoding="async" alt="" aria-hidden="true"></span>
+      </div>
+
+      <section class="section-card" aria-labelledby="how">
+        <h2 id="how">Как заниматься</h2>
+        <p>Обведите букву пальцем или карандашом по контуру, затем повторите её на строчках - сначала по серым подсказкам, потом самостоятельно. Картинку раскрасьте и найдите в ней букву.</p>
+        <p>После листа откройте игру «Буквоша» по QR-коду внизу: буква и слово произносятся вслух, а на экране «Нарисуй букву» её можно обвести пальцем.</p>
+      </section>`;
+  return {
+    url: PROPISI_BASE,
+    dist: 'pechat/propisi/index.html',
+    html: head({
+      site, url: PROPISI_BASE, title, description,
+      keywords: 'прописи распечатать, прописи для дошкольников, прописи буква а распечатать, обучающие прописи бесплатно, пропись буквы',
+      ogType: 'website',
+      jsonld: [
+        { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, description, url: site + PROPISI_BASE, inLanguage: 'ru', audience: audienceLd },
+        breadcrumbLd(site, items),
+      ],
+    }) + '\n' + bodyHtml(inner, '  <script src="/js/mascots.js" defer></script>\n'),
+  };
+};
+
+const propisiLetterPage = (site, p, idx, poems) => {
+  const url = propisiUrl(p);
+  const items = [HOME, SECTION, { name: 'Прописи', url: PROPISI_BASE }, { name: `Буква ${p.letter}`, url }];
+  const prev = PROPISI[idx - 1];
+  const next = PROPISI[idx + 1];
+  const canDraw = DRAW_LETTERS.includes(p.letter);
+  const gameLink = canDraw ? `${GAME_ROOT}/draw-letter?letter=${encodeURIComponent(p.letter)}` : `${GAME_ROOT}/game?letter=${encodeURIComponent(p.letter)}`;
+  const gameLabel = canDraw ? 'Обвести букву в игре' : 'Найти букву в игре';
+  const title = `Прописи буква ${p.letter} (${p.word}) — распечатать А4 | Буквоша`;
+  const description = `Прописи буквы ${p.letter} для детей 3–7 лет: обведи букву по контуру, потренируйся на строчках, раскрась ${p.word.toLowerCase()} и сыграй в «Буквошу» по QR-коду с листа. Лист А4 бесплатно.`;
+  const poem = poems?.poems?.[0];
+  const navLinks = [
+    prev ? `<a class="btn btn--outline" href="${propisiUrl(prev)}">← ${prev.letter}, ${esc(prev.word)}</a>` : '<span></span>',
+    `<a class="btn btn--outline" href="${PROPISI_BASE}">Все прописи</a>`,
+    next ? `<a class="btn btn--outline" href="${propisiUrl(next)}" data-next>${next.letter}, ${esc(next.word)} →</a>` : '<span></span>',
+  ].join('\n        ');
+  const raskraskiLink = p.image ? `<p class="subscribe__note">Раскраска с этой буквой - <a href="/raskraski/bukva-${p.slug}/">буква ${p.letter}, ${esc(p.word)}</a>. Стихи и загадки - в разделе <a href="/poleznoe/stihi-dlya-bukv/">«Стихи и загадки для букв»</a>.</p>` : '';
+  const inner = `      ${crumbsHtml(items)}
+      <div class="page-panel hero-panel">
+        <h1>Прописи: буква ${p.letter} — ${esc(p.word)}</h1>
+        <p class="lead">Обведите букву по контуру, повторите на строчках и раскрасьте картинку. Затем откройте игру - буква прозвучит вслух.</p>
+      </div>
+
+      <section class="section-card" data-sheet-holder aria-labelledby="sheet">
+        <h2 id="sheet" class="visually-hidden">Лист для печати</h2>
+        ${propisiSheet(p, site, gameLink)}
+        ${printActions(gameLink, gameLabel)}
+      </section>
+
+      <section class="section-card" aria-labelledby="how">
+        <h2 id="how">Как заниматься с листом</h2>
+        <p>Покажите ребёнку букву ${p.letter} и назовите её звуком, как в игре «Буквоша». Пусть обведёт контур пальцем, затем карандашом - крупная буква рассчитана на маленькую руку.</p>
+        <p>На строчках буква ${p.letter} повторяется серыми подсказками: сначала обводим их, в пустой строчке пишем сами. Картинку (${esc(p.word.toLowerCase())}) раскрасьте и попросите найти в слове букву ${p.letter}.</p>
+${raskraskiLink}
+      </section>
+${poem ? `
+      <section class="section-card accent-edge--gold" aria-labelledby="poem">
+        <h2 id="poem">Стих на букву ${p.letter}</h2>
+        <p class="raskraska-poem">${poem}</p>
+      </section>` : ''}
+
+      <nav class="tale-nav" aria-label="Соседние прописи">
+        ${navLinks}
+      </nav>`;
+  return {
+    url,
+    dist: `pechat/propisi/bukva-${p.slug}/index.html`,
+    html: head({
+      site, url, title, description,
+      keywords: `прописи буква ${p.letter.toLowerCase()}, прописи ${p.letter.toLowerCase()} распечатать, буква ${p.letter.toLowerCase()} для детей, пропись ${p.word.toLowerCase()}`,
+      ogType: 'article',
+      jsonld: [
+        creativeLd(site, url, `Прописи: буква ${p.letter} - ${p.word}`, description, `${p.letter} (${p.word})`),
+        breadcrumbLd(site, items),
+      ],
+    }) + '\n' + bodyHtml(inner, '  <script src="/js/pechat.js" defer></script>\n'),
+  };
+};
+
+/* ── Слоги ── */
+const SLOGI_BASE = '/pechat/slogi/';
+
+const sylTableSheet = (t, qrUrl) => {
+  const cells = SYL_CONSONANTS.map((c) => `<span class="syl">${c}${t.vowel}</span>`).join('');
+  const body = `      <p class="sheet__title">Слоги с буквой ${t.vowel}</p>
+      <p class="sheet__sub">${t.soft ? 'Мягкие склады' : 'Твёрдые склады'} - читай по строчкам и по столбикам</p>
+      <div class="sheet__syl" aria-label="Слоги: ${SYL_CONSONANTS.length} согласных с буквой ${t.vowel}">
+${cells}
+      </div>`;
+  return sheetFrame(`Слоги · ${t.soft ? 'мягкие' : 'твёрдые'}`, body, qrUrl, `Играть со слогами бесплатно: <b>bukwosha.ru</b>`);
+};
+
+const sylTablePage = (site, t, idx, poemsNote) => {
+  const url = `${SLOGI_BASE}${t.slug}/`;
+  const items = [HOME, SECTION, { name: 'Слоги', url: SLOGI_BASE }, { name: `Буква ${t.vowel}`, url }];
+  const prev = SYL_TABLES[idx - 1];
+  const next = SYL_TABLES[idx + 1];
+  const gameLink = `${GAME_ROOT}/letter-piano`;
+  const title = `Слоги с буквой ${t.vowel}: таблица слогов, А4 | Буквоша`;
+  const description = `Таблица слогов с буквой ${t.vowel} для распечатки: 20 ${t.soft ? 'мягких' : 'твёрдых'} складов (Б${t.vowel}, В${t.vowel}, Г${t.vowel}…) для чтения по строчкам и столбикам. Лист А4 бесплатно для дома и сада.`;
+  const navLinks = [
+    prev ? `<a class="btn btn--outline" href="${SLOGI_BASE}${prev.slug}/">← Слоги с ${prev.vowel}</a>` : '<span></span>',
+    `<a class="btn btn--outline" href="${SLOGI_BASE}">Все слоги</a>`,
+    next ? `<a class="btn btn--outline" href="${SLOGI_BASE}${next.slug}/" data-next>Слоги с ${next.vowel} →</a>` : '<span></span>',
+  ].join('\n        ');
+  const inner = `      ${crumbsHtml(items)}
+      <div class="page-panel hero-panel">
+        <h1>Слоги с буквой ${t.vowel}</h1>
+        <p class="lead">${t.soft ? 'Мягкие' : 'Твёрдые'} склады «согласная + ${t.vowel}»: 20 слогов на одном листе. Читайте по строчкам, по столбикам и на скорость.</p>
+      </div>
+
+      <section class="section-card" data-sheet-holder aria-labelledby="sheet">
+        <h2 id="sheet" class="visually-hidden">Лист для печати</h2>
+        ${sylTableSheet(t, gameLink)}
+        ${printActions(gameLink, 'Играть со слогами')}
+      </section>
+
+      <section class="section-card" aria-labelledby="how">
+        <h2 id="how">Как читать таблицу</h2>
+        <p>${t.soft ? `С буквой ${t.vowel} согласные звучат мягко: БЯ, ВЯ, ГЯ. Прочитайте строчку целиком, затем столбик сверху вниз.` : `С буквой ${t.vowel} согласные звучат твёрдо: Б${t.vowel}, В${t.vowel}, Г${t.vowel}. Прочитайте строчку целиком, затем столбик сверху вниз.`}</p>
+        <p>Игра «Слоговое пианино» в «Буквоша» звучит так же: нажмите слог - и он произнесётся вслух. Ссылка и QR-код - на листе.</p>
+        ${poemsNote}
+      </section>
+
+      <nav class="tale-nav" aria-label="Соседние таблицы">
+        ${navLinks}
+      </nav>`;
+  return {
+    url,
+    dist: `pechat/slogi/${t.slug}/index.html`,
+    html: head({
+      site, url, title, description,
+      keywords: `слоги с буквой ${t.vowel.toLowerCase()}, таблица слогов, слоговые таблицы распечатать, учимся читать по слогам, склады`,
+      ogType: 'article',
+      jsonld: [
+        creativeLd(site, url, `Слоги с буквой ${t.vowel}`, description, null),
+        breadcrumbLd(site, items),
+      ],
+    }) + '\n' + bodyHtml(inner, '  <script src="/js/pechat.js" defer></script>\n'),
+  };
+};
+
+const zaycevSheet = (qrUrl) => {
+  const header = ZAYCEV_VOWELS.map((v) => `<span class="zcell zcell--head">${v}</span>`).join('');
+  const rows = SYL_CONSONANTS.map((c) => `<span class="zcell zcell--head">${c}</span>` + ZAYCEV_VOWELS.map((v) => `<span class="zcell">${c}${v}</span>`).join('')).join('\n');
+  const body = `      <p class="sheet__title">Склады по Зайцеву</p>
+      <p class="sheet__sub">20 согласных × 10 гласных: слева - твёрдые, справа - мягкие</p>
+      <div class="sheet__zaycev" aria-label="Таблица складов по методике Зайцева">
+        <span class="zcell zcell--corner"></span>
+${header}
+${rows}
+      </div>`;
+  return sheetFrame('Склады · Зайцев', body, qrUrl, `Кубики Зайцева онлайн: <b>bukwosha.ru</b>`);
+};
+
+const zaycevPage = (site) => {
+  const url = `${SLOGI_BASE}sklady-zayceva/`;
+  const items = [HOME, SECTION, { name: 'Слоги', url: SLOGI_BASE }, { name: 'Склады по Зайцеву', url }];
+  const gameLink = `${GAME_ROOT}/zaitsev-cubes`;
+  const title = 'Таблица складов по Зайцеву — распечатать А4 | Буквоша';
+  const description = 'Складовая таблица по методике Зайцева: 20 согласных с 10 гласными на одном листе А4. Слева твёрдые склады (БА…), справа мягкие (БЯ…). Для дома и детского сада.';
+  const inner = `      ${crumbsHtml(items)}
+      <div class="page-panel hero-panel">
+        <h1>Склады по методике Зайцева</h1>
+        <p class="lead">Не «буква + буква», а готовый склад: БА, БЯ, ВО, ВЁ… Повесьте лист на стену - и читайте склады, как по кубикам Зайцева.</p>
+      </div>
+
+      <section class="section-card" data-sheet-holder aria-labelledby="sheet">
+        <h2 id="sheet" class="visually-hidden">Лист для печати</h2>
+        ${zaycevSheet(gameLink)}
+        ${printActions(gameLink, 'Играть в кубики')}
+      </section>
+
+      <section class="section-card" aria-labelledby="how">
+        <h2 id="how">Как пользоваться таблицей</h2>
+        <p>Методика Зайцева учит читать сразу складами - это быстрее, чем складывать буквы по звукам. Слева в таблице склады с твёрдыми гласными (А, О, У, Ы, Э), справа - с мягкими (Я, Ё, Ю, И, Е).</p>
+        <p>Читайте по строчкам: БА-БЯ, БО-БЁ, БУ-БЮ… Ребёнок слышит разницу твёрдости и мягкости - это одна из самых сложных тем при обучении чтению.</p>
+        <p class="subscribe__note">Подробно о занятиях - в статье <a href="/poleznoe/kubiki-zayceva-doma/">«Кубики Зайцева дома: с чего начать»</a>; в игре «Буквоша» есть экран <a href="/kubiki-zayceva/">«Кубики Зайцева»</a> с озвучкой каждого склада.</p>
+      </section>`;
+  return {
+    url,
+    dist: 'pechat/slogi/sklady-zayceva/index.html',
+    html: head({
+      site, url, title, description,
+      keywords: 'склады по зайцеву, таблица складов, кубики зайцева распечатать, слоговые таблицы, обучение чтению',
+      ogType: 'article',
+      jsonld: [
+        creativeLd(site, url, 'Склады по методике Зайцева', description, null),
+        breadcrumbLd(site, items),
+      ],
+    }) + '\n' + bodyHtml(inner, '  <script src="/js/pechat.js" defer></script>\n'),
+  };
+};
+
+const cardsShortSheet = (qrUrl) => {
+  const cards = WORDS_SHORT.map((c) => `<span class="pcard"><span class="pcard__e" aria-hidden="true">${c.emoji}</span><span class="pcard__w">${esc(c.word)}</span></span>`).join('\n');
+  const body = `      <p class="sheet__title">Слова из 3–4 букв</p>
+      <p class="sheet__sub">✂ Разрежьте по пунктиру - 16 карточек</p>
+      <div class="sheet__pcards">
+${cards}
+      </div>`;
+  return sheetFrame('Карточки слов', body, qrUrl, `Собери слово в игре бесплатно: <b>bukwosha.ru</b>`);
+};
+
+const cardsShortPage = (site) => {
+  const url = `${SLOGI_BASE}kartochki-3-4-bukvy/`;
+  const items = [HOME, SECTION, { name: 'Слоги', url: SLOGI_BASE }, { name: 'Слова из 3–4 букв', url }];
+  const gameLink = `${GAME_ROOT}/build-word`;
+  const title = 'Карточки слов из 3–4 букв — распечатать А4 | Буквоша';
+  const description = 'Карточки слов из 3–4 букв для вырезания: ДОМ, КОТ, КИТ, СОВА, ЛИСА и ещё 11 слов с картинками. Разрежьте лист А4 по пунктиру - 16 карточек для чтения.';
+  const inner = `      ${crumbsHtml(items)}
+      <div class="page-panel hero-panel">
+        <h1>Карточки слов из 3–4 букв</h1>
+        <p class="lead">Первые слова для чтения целиком: ДОМ, КОТ, КИТ, РАК. Разрежьте по пунктиру и раскладывайте на столе.</p>
+      </div>
+
+      <section class="section-card" data-sheet-holder aria-labelledby="sheet">
+        <h2 id="sheet" class="visually-hidden">Лист для печати</h2>
+        ${cardsShortSheet(gameLink)}
+        ${printActions(gameLink, 'Собрать слово в игре')}
+      </section>
+
+      <section class="section-card" aria-labelledby="how">
+        <h2 id="how">Как заниматься с карточками</h2>
+        <p>Покажите карточку, прочитайте слово сами и попросите повторить. Переворачивайте карточку картинкой вниз - пусть вспомнит слово по памяти.</p>
+        <p>Сложите два слова рядом и спросите, какое длиннее. В игре «Собери слово» те же слова собираются из слогов по буквам - QR-код на листе.</p>
+      </section>`;
+  return {
+    url,
+    dist: 'pechat/slogi/kartochki-3-4-bukvy/index.html',
+    html: head({
+      site, url, title, description,
+      keywords: 'карточки со словами распечатать, слова из 3 букв, слова из 4 букв, карточки для чтения, слова для детей',
+      ogType: 'article',
+      jsonld: [
+        creativeLd(site, url, 'Карточки слов из 3–4 букв', description, null),
+        breadcrumbLd(site, items),
+      ],
+    }) + '\n' + bodyHtml(inner, '  <script src="/js/pechat.js" defer></script>\n'),
+  };
+};
+
+const sylCardsSheet = (words, qrUrl) => {
+  const rows = words.map((c) => `<span class="sylrow"><span class="sylrow__e" aria-hidden="true">${c.emoji}</span>${c.syl.map((s) => `<span class="sylcell">${esc(s)}</span>`).join('')}<span class="sylrow__word">${esc(c.word)}</span></span>`).join('\n');
+  const body = `      <p class="sheet__title">Слова по слогам</p>
+      <p class="sheet__sub">✂ Разрежьте слоги, перемешайте и соберите слова</p>
+      <div class="sheet__sylcards">
+${rows}
+      </div>`;
+  return sheetFrame('Карточки слогов', body, qrUrl, `Собери слово в игре бесплатно: <b>bukwosha.ru</b>`);
+};
+
+const sylCardsPage = (site, which) => {
+  const words = which === 2 ? WORDS_SYL2 : WORDS_SYL3;
+  const label = which === 2 ? '2 слога' : '3 слога';
+  const url = `${SLOGI_BASE}kartochki-${which}-sloga/`;
+  const items = [HOME, SECTION, { name: 'Слоги', url: SLOGI_BASE }, { name: `Слова: ${label}`, url }];
+  const gameLink = `${GAME_ROOT}/build-word`;
+  const title = `Карточки слов по слогам (${label}) — распечатать А4 | Буквоша`;
+  const description = `Карточки слов из ${label} для вырезания: ${words.slice(0, 4).map((w) => w.word).join(', ')} и ещё ${words.length - 4}. Разрежьте по слогам, перемешайте - и соберите слово, как в игре «Собери слово».`;
+  const other = which === 2
+    ? `<p class="subscribe__note">Слова посложнее - в наборе <a href="${SLOGI_BASE}kartochki-3-sloga/">«Слова из 3 слогов»</a>.</p>`
+    : `<p class="subscribe__note">Начните с попроще - <a href="${SLOGI_BASE}kartochki-2-sloga/">«Слова из 2 слогов»</a>.</p>`;
+  const inner = `      ${crumbsHtml(items)}
+      <div class="page-panel hero-panel">
+        <h1>Карточки слов по слогам: ${label}</h1>
+        <p class="lead">Каждое слово напечатано по слогам в отдельных ячейках. Разрежьте - и собирайте слово на столе, как в игре «Собери слово».</p>
+      </div>
+
+      <section class="section-card" data-sheet-holder aria-labelledby="sheet">
+        <h2 id="sheet" class="visually-hidden">Лист для печати</h2>
+        ${sylCardsSheet(words, gameLink)}
+        ${printActions(gameLink, 'Собрать слово в игре')}
+      </section>
+
+      <section class="section-card" aria-labelledby="how">
+        <h2 id="how">Как играть</h2>
+        <p>Разрежьте строки на слоги и перемешайте. Ребёнок раскладывает слоги по порядку и читает слово целиком. Образец собранного слова - справа в каждой строке.</p>
+        <p>${which === 2 ? 'Слова из двух слогов - первый шаг после слоговых таблиц: АР-БУЗ, РЫ-БА, ЛУ-НА.' : 'Трёхсложные слова учат выдерживать длинную цепочку: МА-ШИ-НА, КО-РО-ВА.'}</p>
+        ${other}
+      </section>`;
+  return {
+    url,
+    dist: `pechat/slogi/kartochki-${which}-sloga/index.html`,
+    html: head({
+      site, url, title, description,
+      keywords: `карточки по слогам, слова из ${label} распечатать, деление слов на слоги, карточки слов, чтение по слогам`,
+      ogType: 'article',
+      jsonld: [
+        creativeLd(site, url, `Карточки слов по слогам: ${label}`, description, null),
+        breadcrumbLd(site, items),
+      ],
+    }) + '\n' + bodyHtml(inner, '  <script src="/js/pechat.js" defer></script>\n'),
+  };
+};
+
+const slogiCatalog = (site) => {
+  const items = [HOME, SECTION, { name: 'Слоги', url: SLOGI_BASE }];
+  const title = 'Слоги: таблицы и карточки для печати А4 | Буквоша';
+  const description = 'Слоговые таблицы с гласными А, О, У, Ы, Э, Я, Ё, Ю, И, Е, склады по Зайцеву и карточки слов по слогам. Распечатайте лист А4 и учитесь читать без экрана.';
+  const link = (href, name, note) => `        <li class="pechat-link"><a href="${href}"><b>${name}</b><span>${note}</span></a></li>`;
+  const inner = `      ${crumbsHtml(items)}
+      <div class="page-panel hero-panel">
+        <h1>Слоги: таблицы и карточки</h1>
+        <p class="lead">Слоговые таблицы по гласным, складовая таблица по методике Зайцева и карточки слов для вырезания. Один лист = одно занятие.</p>
+      </div>
+
+      <div class="mascot-wrap">
+      <section class="section-card accent-edge--green has-mascot" aria-labelledby="list">
+        <h2 id="list">Таблицы слогов</h2>
+        <ul class="pechat-links">
+${SYL_TABLES.map((t) => link(`${SLOGI_BASE}${t.slug}/`, `Слоги с буквой ${t.vowel}`, t.soft ? 'мягкие склады: БЯ, ВЯ, ГЯ…' : 'твёрдые склады: БА, ВА, ГА…')).join('\n')}
+${link(`${SLOGI_BASE}sklady-zayceva/`, 'Склады по Зайцеву', '20 согласных × 10 гласных на одном листе')}
+        </ul>
+      </section>
+        <span class="mascot-sticker mascot-top"><img src="/img/mascot/cat-peek-top-book-glasses-8.webp" width="150" height="180" loading="lazy" decoding="async" alt="" aria-hidden="true"></span>
+      </div>
+
+      <section class="section-card accent-edge--gold" aria-labelledby="cards">
+        <h2 id="cards">Карточки для вырезания</h2>
+        <ul class="pechat-links">
+${link(`${SLOGI_BASE}kartochki-3-4-bukvy/`, 'Слова из 3–4 букв', '16 карточек: ДОМ, КОТ, КИТ…')}
+${link(`${SLOGI_BASE}kartochki-2-sloga/`, 'Слова из 2 слогов', 'АР-БУЗ, РЫ-БА, ЛУ-НА…')}
+${link(`${SLOGI_BASE}kartochki-3-sloga/`, 'Слова из 3 слогов', 'МА-ШИ-НА, КО-РО-ВА…')}
+        </ul>
+      </section>
+
+      <section class="section-card" aria-labelledby="how">
+        <h2 id="how">С чего начать</h2>
+        <p>Сначала - таблицы с твёрдыми складами (А, О, У, Ы, Э), затем мягкие (Я, Ё, Ю, И, Е). Когда склады читаются уверенно - переходите к карточкам слов.</p>
+        <p class="subscribe__note">Подробные советы - в статьях <a href="/uchimsya-chitat-po-slogam/">«Учимся читать по слогам»</a> и <a href="/poleznoe/chtenie-po-slogam-ne-poluchaetsya/">«Чтение по слогам не получается»</a>.</p>
+      </section>`;
+  return {
+    url: SLOGI_BASE,
+    dist: 'pechat/slogi/index.html',
+    html: head({
+      site, url: SLOGI_BASE, title, description,
+      keywords: 'слоговые таблицы распечатать, слоги распечатать, карточки слогов, кубики зайцева таблица, слоги для детей',
+      ogType: 'website',
+      jsonld: [
+        { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, description, url: site + SLOGI_BASE, inLanguage: 'ru', audience: audienceLd },
+        breadcrumbLd(site, items),
+      ],
+    }) + '\n' + bodyHtml(inner, '  <script src="/js/mascots.js" defer></script>\n'),
+  };
+};
+
+/* ── Лабиринты ── */
+const LAB_BASE = '/pechat/labirinty/';
+const labUrl = (l) => `${LAB_BASE}bukva-${l.slug}/`;
+
+const labSheet = (l, site) => {
+  const slots = l.word.split('').map(() => '_').join(' ');
+  const body = `      <p class="sheet__title">Лабиринт: собери слово</p>
+      <p class="sheet__sub">Помоги котёнку дойти до звёздочки и собери буквы по порядку</p>
+      <div class="sheet__maze">
+        ${mazeSvg(l.word, l.letter)}
+      </div>
+      <p class="sheet__task">Слово: <b>${slots}</b></p>`;
+  return sheetFrame(`Лабиринт · ${esc(l.word)}`, body, `${site}/laberint/`, `Игра «Лабиринт» и другие игры: <b>bukwosha.ru</b>`);
+};
+
+const labCatalog = (site) => {
+  const items = [HOME, SECTION, { name: 'Лабиринты', url: LAB_BASE }];
+  const title = 'Лабиринты для детей 4–7 лет с буквами — А4 | Буквоша';
+  const description = '30 бумажных лабиринтов: проведи котёнка Буквошу до звёздочки и собери буквы слова по порядку. Распечатайте лист А4 и играйте карандашом.';
+  const cards = LABIRINTY.map((l) => `        <li class="pechat-card">
+          <a href="${labUrl(l)}">
+            <span class="pechat-card__letter" style="color: var(--letter-deep-${l.letter.toLowerCase()})">${l.letter}</span>
+            <span class="pechat-card__title">${esc(l.word)}</span>
+          </a>
+        </li>`).join('\n');
+  const inner = `      ${crumbsHtml(items)}
+      <div class="page-panel hero-panel">
+        <h1>Лабиринты с буквами</h1>
+        <p class="lead">Каждый лист - лабиринт со словом: пройди дорожку карандашом, называя буквы по порядку. Слова те же, что в раскрасках и прописях.</p>
+      </div>
+
+      <div class="mascot-wrap">
+      <section class="section-card accent-edge--gold has-mascot" aria-labelledby="list">
+        <h2 id="list" class="visually-hidden">Все лабиринты</h2>
+        <ul class="pechat-grid pechat-grid--letters">
+${cards}
+        </ul>
+      </section>
+        <span class="mascot-sticker mascot-corner"><img src="/img/mascot/cat-peek-right-hero-s1.webp" width="180" height="152" loading="lazy" decoding="async" alt="" aria-hidden="true"></span>
+      </div>
+
+      <section class="section-card" aria-labelledby="how">
+        <h2 id="how">Как проходить лабиринт</h2>
+        <p>Начните от котёнка в левом верхнем углу: ведите линию карандашом, не пересекая стен. Буквы на верной дорожке читайте вслух - из них сложится слово, оно записано на листе черточками.</p>
+        <p>Заодно проговорите, какая буква первая, какая последняя. Потом распечатайте прописи с этой буквой или пройдите уровень в игре - QR-код внизу листа.</p>
+      </section>`;
+  return {
+    url: LAB_BASE,
+    dist: 'pechat/labirinty/index.html',
+    html: head({
+      site, url: LAB_BASE, title, description,
+      keywords: 'лабиринты для детей распечатать, лабиринты для детей 4-5 лет, лабиринты с буквами, лабиринт а4, задания для дошкольников',
+      ogType: 'website',
+      jsonld: [
+        { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, description, url: site + LAB_BASE, inLanguage: 'ru', audience: audienceLd },
+        breadcrumbLd(site, items),
+      ],
+    }) + '\n' + bodyHtml(inner, '  <script src="/js/mascots.js" defer></script>\n'),
+  };
+};
+
+const labLetterPage = (site, l, idx, poems) => {
+  const url = labUrl(l);
+  const items = [HOME, SECTION, { name: 'Лабиринты', url: LAB_BASE }, { name: `Буква ${l.letter}`, url }];
+  const prev = LABIRINTY[idx - 1];
+  const next = LABIRINTY[idx + 1];
+  const title = `Лабиринт для детей: буква ${l.letter}, слово ${l.word} — А4 | Буквоша`;
+  const description = `Бумажный лабиринт с буквами: помоги котёнку Буквоше дойти до звёздочки и собери слово «${l.word}». Распечатайте лист А4 для детей 4–7 лет.`;
+  const gameLink = `${site}/laberint/`;
+  const navLinks = [
+    prev ? `<a class="btn btn--outline" href="${labUrl(prev)}">← ${prev.letter}, ${esc(prev.word)}</a>` : '<span></span>',
+    `<a class="btn btn--outline" href="${LAB_BASE}">Все лабиринты</a>`,
+    next ? `<a class="btn btn--outline" href="${labUrl(next)}" data-next>${next.letter}, ${esc(next.word)} →</a>` : '<span></span>',
+  ].join('\n        ');
+  const riddle = poems?.riddle;
+  const riddleBlock = riddle ? `
+      <section class="section-card accent-edge--gold" aria-labelledby="riddle">
+        <h2 id="riddle">Сначала загадка</h2>
+        <p class="raskraska-poem">${riddle}</p>
+        <details class="raskraska-answer">
+          <summary>Показать отгадку</summary>
+          <p>Отгадка: <strong>${esc(poems.answer)}</strong> - это и есть слово лабиринта.</p>
+        </details>
+      </section>` : '';
+  const inner = `      ${crumbsHtml(items)}
+      <div class="page-panel hero-panel">
+        <h1>Лабиринт: буква ${l.letter} — ${esc(l.word)}</h1>
+        <p class="lead">Проведите котёнка через лабиринт и соберите буквы слова «${esc(l.word)}» по порядку. Карточка-подсказка с черточками - на листе.</p>
+      </div>
+
+      <section class="section-card" data-sheet-holder aria-labelledby="sheet">
+        <h2 id="sheet" class="visually-hidden">Лист для печати</h2>
+        ${labSheet(l, site)}
+        ${printActions(gameLink, 'Скоро: игра «Лабиринт»')}
+      </section>
+
+      <section class="section-card" aria-labelledby="how">
+        <h2 id="how">Как играть</h2>
+        <p>Котёнок ждёт в левом верхнем углу. Ведите линию, называя букву на каждой клетке верной дорожки; у звёздочки прочитайте собранное слово целиком.</p>
+        <p>Затем распечатайте <a href="${PROPISI_BASE}bukva-${l.slug}/">прописи с буквой ${l.letter}</a> или <a href="/raskraski/bukva-${l.slug}/">раскраску «${esc(l.word)}»</a> - и закрепите букву с карандашом.</p>
+      </section>
+${riddleBlock}
+
+      <nav class="tale-nav" aria-label="Соседние лабиринты">
+        ${navLinks}
+      </nav>`;
+  return {
+    url,
+    dist: `pechat/labirinty/bukva-${l.slug}/index.html`,
+    html: head({
+      site, url, title, description,
+      keywords: `лабиринт для детей, лабиринт буква ${l.letter.toLowerCase()}, лабиринты распечатать, слово ${l.word.toLowerCase()}, задания 4-7 лет`,
+      ogType: 'article',
+      jsonld: [
+        creativeLd(site, url, `Лабиринт: слово ${l.word}`, description, `${l.letter} (${l.word})`),
+        breadcrumbLd(site, items),
+      ],
+    }) + '\n' + bodyHtml(inner, '  <script src="/js/pechat.js" defer></script>\n'),
+  };
+};
+
+/* ── Точка входа ── */
+export function pechatPages(site) {
+  const poems = readPoems();
+  return [
+    hubPage(site),
+    propisiCatalog(site),
+    ...PROPISI.map((p, idx) => propisiLetterPage(site, p, idx, poems.get(p.letter))),
+    slogiCatalog(site),
+    ...SYL_TABLES.map((t, idx) => sylTablePage(site, t, idx)),
+    zaycevPage(site),
+    cardsShortPage(site),
+    sylCardsPage(site, 2),
+    sylCardsPage(site, 3),
+    labCatalog(site),
+    ...LABIRINTY.map((l, idx) => labLetterPage(site, l, idx, poems.get(l.letter))),
+  ];
+}

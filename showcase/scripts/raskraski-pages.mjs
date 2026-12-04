@@ -1,12 +1,10 @@
 /* Генератор раздела «Раскраски»: /raskraski/ (каталог) и /raskraski/bukva-{slug}/ (30 страниц).
-   Данные букв - src/data/raskraski.mjs; стихи и загадки - из poleznoe/stihi-dlya-bukv.html,
-   читаются при сборке (один источник правды). Раздел ссылается с /poleznoe/ и попадает в sitemap. */
-import fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
+   Данные букв - src/data/raskraski.mjs; стихи и загадки - из poleznoe/stihi-dlya-bukv.html
+   (scripts/stihi.mjs, один источник правды с разделом /pechat/). Раздел ссылается с
+   /poleznoe/ и /pechat/ и попадает в sitemap. */
 import { RASKRASKI, RASKRASKI_PALETTE } from '../src/data/raskraski.mjs';
 import { GAME_URL } from '../src/config.mjs';
-
-const POEMS_FILE = fileURLToPath(new URL('../src/pages/poleznoe/stihi-dlya-bukv.html', import.meta.url));
+import { readPoems } from './stihi.mjs';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -14,25 +12,11 @@ const NIGHT_SCRIPT = `<script>(function(){var h=new Date().getHours();if(h>=21||
 
 const BASE = '/raskraski/';
 const HOME = { name: 'Главная', url: '/' };
+/* Крошки раскрасок проходят через хаб печатных материалов (2026-12-04, раздел /pechat/):
+   «контент для принтера в одном месте» без переезда URL раскрасок. */
+const PECHAT = { name: 'Печатные материалы', url: '/pechat/' };
 const SECTION = { name: 'Раскраски', url: BASE };
 const GAME_ROOT = GAME_URL.replace(/\/$/, '');
-
-/* Стихи и загадки по буквам из страницы «Стихи и загадки для букв». Нет данных по букве - сборка падает. */
-const readPoems = () => {
-  const html = fs.readFileSync(POEMS_FILE, 'utf8');
-  const map = new Map();
-  for (const block of html.split('<details class="letter-item"').slice(1)) {
-    const letter = (block.match(/letter-item__letter"[^>]*>([^<]+)</) || [])[1];
-    const verse = (block.match(/data-panel="verse">([\s\S]*?)<\/div>/) || [])[1];
-    const riddle = (block.match(/data-panel="riddle">([\s\S]*?)<\/div>/) || [])[1];
-    if (!letter || !verse || !riddle) continue;
-    const poems = [...verse.matchAll(/<p class="poem">([\s\S]*?)<\/p>/g)].map((m) => m[1]);
-    const riddleText = (riddle.match(/<p class="poem">([\s\S]*?)<\/p>/) || [])[1];
-    const answer = (riddle.match(/riddle-answer__text">([^<]+)</) || [])[1];
-    map.set(letter.trim(), { poems, riddle: riddleText, answer });
-  }
-  return map;
-};
 
 const POEMS = readPoems();
 for (const r of RASKRASKI) {
@@ -112,7 +96,7 @@ const slugOf = (r) => `bukva-${r.slug}`;
 const urlOf = (r) => `${BASE}${slugOf(r)}/`;
 
 const indexPage = (site) => {
-  const items = [HOME, SECTION];
+  const items = [HOME, PECHAT, SECTION];
   /* Каталог грузит превью 320 px (img/raskraski/preview/, 2× retina карточки ~160 px);
      полноразмерные 1024 px остаются на страницах букв - они нужны канвасу и печати А4. */
   const cards = RASKRASKI.map((r) => `        <li class="raskraski-card">
@@ -167,7 +151,7 @@ const palette = (firstColor) => RASKRASKI_PALETTE.map((p, i) => {
 const letterPage = (site, r, idx) => {
   const poems = POEMS.get(r.letter);
   const url = urlOf(r);
-  const items = [HOME, SECTION, { name: `Буква ${r.letter}`, url }];
+  const items = [HOME, PECHAT, SECTION, { name: `Буква ${r.letter}`, url }];
   const prev = RASKRASKI[idx - 1];
   const next = RASKRASKI[idx + 1];
   const title = `Раскраска Буква ${r.letter} (${r.word}) для детей 2–7 лет | Буквоша`;
@@ -224,6 +208,7 @@ ${poemBlocks}
           <p>Отгадка: <strong>${esc(poems.answer)}</strong></p>
         </details>
         <p class="subscribe__note">Ещё стихи и загадки для букв - в разделе <a href="/poleznoe/stihi-dlya-bukv/">«Стихи и загадки для букв»</a>.</p>
+        <p class="subscribe__note">С этой буквой можно распечатать <a href="/pechat/propisi/bukva-${r.slug}/">прописи</a> и <a href="/pechat/labirinty/bukva-${r.slug}/">лабиринт</a>.</p>
       </section>
 
       <nav class="tale-nav" aria-label="Соседние раскраски">

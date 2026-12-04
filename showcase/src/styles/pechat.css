@@ -1,0 +1,504 @@
+/* Раздел «Распечатай и играй» (/pechat/): каталоги, карточки и лист А4.
+   Лист (class .sheet) один и тот же в двух контекстах:
+   - на экране это превью: ширина .sheet-wrap, все размеры - em от font-size в cqi;
+   - в @media print остальной документ скрывается (display), лист печатается
+     один на всю страницу A4: 210mm и font-size в mm. Пропорции совпадают,
+     потому что 210mm/720px = 0.2917 - те же em дают ту же раскладку. */
+
+html:not(.js) .js-only {
+  display: none;
+}
+
+/* ── Каталоги ── */
+.pechat-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 12px;
+}
+
+.pechat-grid--letters .pechat-card a {
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 8px 12px;
+}
+
+.pechat-card a {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  color: inherit;
+  text-decoration: none;
+  box-shadow: var(--shadow-sm);
+}
+
+.pechat-card a:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.pechat-card__letter {
+  font-size: 2.6rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.pechat-card__title {
+  font-weight: 600;
+}
+
+.pechat-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.pechat-link a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  color: inherit;
+  text-decoration: none;
+  box-shadow: var(--shadow-sm);
+}
+
+.pechat-link a:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.pechat-link span {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.pechat-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+/* ── Лист А4: экранное превью ── */
+.sheet-wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  container-type: inline-size;
+  container-name: sheet;
+}
+
+.sheet {
+  width: 100%;
+  aspect-ratio: 210 / 297;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  padding: 1.55em;
+  gap: 0.55em;
+  font-size: 3.85cqi;
+  color: var(--text-primary);
+}
+
+@supports not (font-size: 1cqi) {
+  .sheet {
+    font-size: 20px;
+  }
+}
+
+.sheet__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding-bottom: 0.45em;
+  border-bottom: 0.05em solid #e3e8ee;
+}
+
+.sheet__head img {
+  width: 1.35em;
+  height: 1.35em;
+}
+
+.sheet__brand {
+  font-weight: 800;
+  font-size: 1.1em;
+}
+
+.sheet__tag {
+  margin-left: auto;
+  font-size: 0.85em;
+  color: var(--text-muted);
+}
+
+.sheet__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  min-height: 0;
+}
+
+.sheet__title {
+  margin: 0;
+  font-size: 1.5em;
+  font-weight: 800;
+  text-align: center;
+}
+
+.sheet__sub {
+  margin: 0;
+  font-size: 0.9em;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+/* Контур буквы для обводки (прописи) */
+.sheet__trace {
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.trace {
+  font-size: 5.1em;
+  font-weight: 700;
+  line-height: 1;
+  color: #cfcfcf;
+}
+
+.trace--outline {
+  color: transparent;
+  -webkit-text-stroke: 0.045em #2b2b2b;
+}
+
+@supports not (-webkit-text-stroke: 1px #000) {
+  .trace--outline {
+    color: #8f8f8f;
+  }
+}
+
+/* Строчки для тренировки (прописи) */
+.sheet__lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55em;
+}
+
+.wline {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5em;
+  height: 2.25em;
+  border-top: 0.035em solid #b9c2cc;
+  border-bottom: 0.085em solid #2b2b2b;
+}
+
+.wline::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 0.03em dashed #9aa4ae;
+}
+
+.wline__hint {
+  font-size: 1.7em;
+  line-height: 0.93;
+  font-weight: 700;
+  color: #c9c9c9;
+}
+
+/* Картинка-ассоциация (прописи) */
+.sheet__assoc {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35em;
+  min-height: 0;
+}
+
+.sheet__pic {
+  display: block;
+  width: auto;
+  height: 100%;
+  max-height: 11.5em;
+  object-fit: contain;
+}
+
+.sheet__emoji {
+  font-size: 7em;
+  line-height: 1.1;
+}
+
+.sheet__word {
+  margin: 0;
+  font-size: 1.8em;
+  font-weight: 600;
+}
+
+.sheet__word b {
+  color: inherit;
+}
+
+/* Слоговая таблица (одна гласная) */
+.sheet__syl {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.45em;
+  margin: auto 0;
+}
+
+.syl {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.2em;
+  font-weight: 700;
+  border: 0.035em solid #d7dde4;
+  border-radius: 0.2em;
+  padding: 0.12em 0;
+}
+
+/* Таблица складов по Зайцеву */
+.sheet__zaycev {
+  display: grid;
+  grid-template-columns: 1.1fr repeat(10, 1fr);
+  gap: 0.1em;
+  margin: auto 0;
+}
+
+.zcell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7em;
+  line-height: 1.15;
+  font-weight: 600;
+  border: 0.03em solid #e0e5ea;
+  padding: 0.02em 0;
+  text-align: center;
+}
+
+.zcell--head,
+.zcell--corner {
+  font-weight: 800;
+  background: var(--bg-section-alt);
+}
+
+/* Карточки слов из 3–4 букв */
+.sheet__pcards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  margin: auto 0;
+}
+
+.pcard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15em;
+  border: 0.04em dashed #8f9aa5;
+  padding: 0.5em 0.2em;
+}
+
+.pcard__e {
+  font-size: 2.5em;
+  line-height: 1.1;
+}
+
+.pcard__w {
+  font-size: 1.5em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+/* Карточки слов по слогам */
+.sheet__sylcards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+  margin: auto 0;
+}
+
+.sylrow {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+}
+
+.sylrow__e {
+  font-size: 1.4em;
+  line-height: 1;
+  width: 1.5em;
+  text-align: center;
+}
+
+.sylcell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2em;
+  line-height: 1.1;
+  font-weight: 700;
+  border: 0.04em dashed #8f9aa5;
+  padding: 0.1em 0.4em;
+}
+
+.sylrow__word {
+  margin-left: auto;
+  font-size: 0.95em;
+  color: var(--text-muted);
+  border-bottom: 0.05em dotted var(--text-muted);
+}
+
+/* Лабиринт */
+.sheet__maze {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.sheet__maze-img {
+  width: 100%;
+  max-height: 100%;
+  aspect-ratio: 1 / 1;
+  display: block;
+}
+
+.maze__walls {
+  stroke: #2b2b2b;
+  stroke-width: 0.09;
+  stroke-linecap: square;
+  fill: none;
+}
+
+.maze__letter {
+  font-size: 0.62;
+  font-weight: 700;
+  fill: #2b2b2b;
+  text-anchor: middle;
+}
+
+.maze__mark {
+  font-size: 0.78;
+  text-anchor: middle;
+}
+
+.sheet__task {
+  margin: 0;
+  font-size: 1.2em;
+  text-align: center;
+}
+
+.sheet__task b {
+  letter-spacing: 0.35em;
+  font-weight: 700;
+}
+
+/* Подвал листа: QR + подпись */
+.sheet__foot {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  padding-top: 0.5em;
+  border-top: 0.05em solid #e3e8ee;
+}
+
+.sheet__qr {
+  width: 3.1em;
+  height: 3.1em;
+  flex: 0 0 auto;
+}
+
+.sheet__qr-note {
+  font-size: 0.92em;
+  line-height: 1.35;
+}
+
+.sheet__qr-note b {
+  white-space: nowrap;
+}
+
+/* ── Печать: один лист А4, весь остальной документ скрыт ── */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  body > *:not(main) {
+    display: none !important;
+  }
+
+  main > * {
+    display: none !important;
+  }
+
+  main > .page {
+    display: block !important;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .page > * {
+    display: none !important;
+  }
+
+  .page > section[data-sheet-holder] {
+    display: block !important;
+    padding: 0;
+    margin: 0;
+    background: none;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+  }
+
+  .page > section[data-sheet-holder] > * {
+    display: none !important;
+  }
+
+  .page > section[data-sheet-holder] > .sheet-wrap {
+    display: block !important;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 210mm;
+    max-width: none;
+    margin: 0;
+  }
+
+  .sheet {
+    font-size: 8.1mm;
+    border-radius: 0;
+    box-shadow: none;
+    aspect-ratio: 210 / 297;
+    padding: 1.55em;
+  }
+}
