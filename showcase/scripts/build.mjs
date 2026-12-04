@@ -506,7 +506,16 @@ for (const page of PAGES) {
   const inserts = [];
   if (ADS_ENABLED && wantAdSide(page.url)) {
     if (!topToken && firstSectionIdx !== -1) {
-      inserts.push({ pos: firstSectionIdx, label: 'top' });
+      /* Если первый <section> после hero лежит сразу внутри <div class="mascot-wrap">,
+         баннер ставим ПЕРЕД wrap'ом, а не внутрь него: внутри он растягивает wrap
+         вверх, и кот-стикер (bottom:100% от wrap) «отцепляется» от карточки -
+         висел над рекламой на ~150px (2026-12-04: /pechat/propisi|slogi|labirinty,
+         /poleznoe). Стык «wrap открывается → сразу section» - единственный случай. */
+      const WRAP_OPEN = '<div class="mascot-wrap">';
+      const wrapOpen = html.lastIndexOf(WRAP_OPEN, firstSectionIdx);
+      const between = wrapOpen === -1 ? null : html.slice(wrapOpen + WRAP_OPEN.length, firstSectionIdx);
+      const topPos = between !== null && /^\s*$/.test(between) ? wrapOpen : firstSectionIdx;
+      inserts.push({ pos: topPos, label: 'top' });
     } else if (!topToken) {
       adBannerWarnings.push(`${page.url}: нет <section после hero - баннер «под заголовком» не вставлен`);
     }
@@ -678,6 +687,7 @@ copy(path.join(SRC, 'styles'), path.join(DIST, 'css'));
 // CSS: убираем комментарии и пробелы (без внешних минификаторов)
 for (const f of fs.readdirSync(path.join(DIST, 'css'))) {
   const p = path.join(DIST, 'css', f);
+  if (fs.statSync(p).isDirectory()) continue;
   write(p, read(p)
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/\s*\n\s*/g, '\n')
@@ -686,6 +696,11 @@ for (const f of fs.readdirSync(path.join(DIST, 'css'))) {
     .trim());
 }
 copy(path.join(SRC, 'scripts'), path.join(DIST, 'js'));
+/* Шрифты (веб-шрифты раздела /pechat/): в dist/css их не держим - минимизатор
+   css читает каталог как файлы; тут они копируются как есть, лицензия рядом. */
+if (fs.existsSync(path.join(SRC, 'fonts'))) {
+  copy(path.join(SRC, 'fonts'), path.join(DIST, 'fonts'));
+}
 if (fs.existsSync(path.join(SRC, 'assets'))) {
   copy(path.join(SRC, 'assets'), path.join(DIST, 'img'));
 }

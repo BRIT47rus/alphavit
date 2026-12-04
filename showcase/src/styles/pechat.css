@@ -5,6 +5,18 @@
      один на всю страницу A4: 210mm и font-size в mm. Пропорции совпадают,
      потому что 210mm/720px = 0.2917 - те же em дают ту же раскладку. */
 
+/* Рукописные буквы для последней строчки прописей: Caveat (SIL OFL 1.1,
+   impallari.com), самостоятельно хостим только кириллический сабсет weight 600
+   (/fonts/caveat-cyrillic-600.woff2, 45 КБ; лицензия - /fonts/caveat-OFL.txt). */
+@font-face {
+  font-family: 'Caveat';
+  src: url('/fonts/caveat-cyrillic-600.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
 html:not(.js) .js-only {
   display: none;
 }
@@ -168,6 +180,22 @@ html:not(.js) .js-only {
   color: var(--text-muted);
 }
 
+/* Украшения листа прописей: маленькие эмодзи-«картинки» слов на целевую букву
+   (у Ъ/Ы/Ь слов с них не бывает - слова, где буква слышится; список -
+   PROPISI_DECO в src/data/pechat.mjs). Чёрно-белые: grayscale держит их
+   монохромными и в печати; стоят только в строке заголовка «Буква X» -
+   строчки для письма не перекрываются ничем. */
+.sheet__deco {
+  display: inline-flex;
+  gap: 0.25em;
+  margin: 0 0.35em;
+  font-size: 1.3em;
+  line-height: 1;
+  filter: grayscale(1);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
 /* Контур буквы для обводки (прописи) */
 .sheet__trace {
   display: flex;
@@ -227,27 +255,31 @@ html:not(.js) .js-only {
   color: #c9c9c9;
 }
 
-/* Картинка-ассоциация (прописи) */
+/* Картинка-ассоциация со словом (прописи) - под строчками, в самом низу листа:
+   картинка и подпись стоят В РЯД - так картинка занимает всю остаточную высоту
+   (~6.4em), а не узкую полоску. 2026-12-04: раньше .sheet__pic имел height:100%
+   в колонке со словом снизу - картинка выдавливалась вверх и наезжала на строчки. */
 .sheet__assoc {
   flex: 1;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  gap: 0.35em;
+  justify-content: center;
+  gap: 0.8em;
   min-height: 0;
 }
 
 .sheet__pic {
   display: block;
-  width: auto;
   height: 100%;
-  max-height: 11.5em;
+  width: auto;
+  flex: 0 1 auto;
+  min-width: 0;
   object-fit: contain;
 }
 
 .sheet__emoji {
-  font-size: 7em;
+  flex: 0 0 auto;
+  font-size: 4.6em;
   line-height: 1.1;
 }
 
@@ -259,6 +291,14 @@ html:not(.js) .js-only {
 
 .sheet__word b {
   color: inherit;
+}
+
+/* Письменная буква (последняя строчка): Caveat мелковат по высоте - компенсируем
+   размером; линия остаётся той же (базовая линия подгоняется flex-end в .wline). */
+.wline__hint--script {
+  font-family: 'Caveat', cursive;
+  font-size: 2.15em;
+  line-height: 0.8;
 }
 
 /* Слоговая таблица (одна гласная) */
@@ -384,28 +424,33 @@ html:not(.js) .js-only {
 }
 
 .sheet__maze-img {
-  width: 100%;
-  max-height: 100%;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
   aspect-ratio: 1 / 1;
   display: block;
 }
 
 .maze__walls {
   stroke: #2b2b2b;
-  stroke-width: 0.09;
+  stroke-width: 0.09px;
   stroke-linecap: square;
   fill: none;
 }
 
+/* Внимание, единицы: текст в SVG живёт в системе координат viewBox (0..w),
+   и размеры ему нужны ВАЛИДНЫЕ в CSS - «font-size: 0.62» безразмерно, объявление
+   отбрасывается, буквы наследовали шрифт листа и были в ~3,5 раза больше поля
+   (баг «сломанные лабиринты», 2026-12-04). 1px внутри SVG = 1 юнит viewBox. */
 .maze__letter {
-  font-size: 0.62;
+  font-size: 0.65px;
   font-weight: 700;
   fill: #2b2b2b;
   text-anchor: middle;
 }
 
 .maze__mark {
-  font-size: 0.78;
+  font-size: 0.8px;
   text-anchor: middle;
 }
 

@@ -8,7 +8,7 @@ import { toQR } from './vendor/toqr.mjs';
 import { readPoems } from './stihi.mjs';
 import {
   PROPISI, DRAW_LETTERS, SYL_CONSONANTS, SYL_TABLES, ZAYCEV_VOWELS,
-  WORDS_SHORT, WORDS_SYL2, WORDS_SYL3, LABIRINTY,
+  WORDS_SHORT, WORDS_SYL2, WORDS_SYL3, LABIRINTY, PROPISI_DECO,
 } from '../src/data/pechat.mjs';
 import { GAME_URL } from '../src/config.mjs';
 
@@ -221,11 +221,13 @@ const creativeLd = (site, url, name, description, letterWord) => ({
   ...(letterWord ? { teaches: `Буква ${letterWord}` } : {}),
 });
 
-/* Подсветить букву в слове (для ассоциации на листе прописей) */
+/* Подсветить букву в слове (для ассоциации на листе прописей).
+   Важно: сохраняем исходный регистр буквы слова (Подъезд, Сыр, Медведь) -
+   раньше буква заменялась заглавной и слова Ъ/Ы/Ь становились «ПодЪезд». */
 const highlightLetter = (word, letter) =>
   word
     .split('')
-    .map((ch) => (ch.toUpperCase() === letter ? `<b>${letter}</b>` : esc(ch)))
+    .map((ch) => (ch.toUpperCase() === letter ? `<b>${esc(ch)}</b>` : esc(ch)))
     .join('');
 
 /* Общая рамка листа А4 */
@@ -318,23 +320,39 @@ const PROPISI_BASE = '/pechat/propisi/';
 const propisiUrl = (p) => `${PROPISI_BASE}bukva-${p.slug}/`;
 
 const propisiSheet = (p, site, qrUrl) => {
+  /* Лист прописей (правки 2026-12-04):
+   * - подзаголовок убран (просьба владельца) - на его месте четвёртая строчка;
+   * - картинки-ассоциация со словом стоит ПОД строчками, в ряд с подписью:
+   *   раньше height:100% в колонке выдавливал картинку вверх на строчки;
+   * - последняя пара строчек - письменные СТРОЧНЫЕ буквы (Caveat, «как в тетради»):
+   *   сначала три образца, затем образец + свободное место;
+   * - заголовок flanкирован эмодзи-«картинками» слов на целевую букву
+   *   (PROPISI_DECO, ч/б через grayscale) - только в строке заголовка,
+   *   строчки для письма не перекрываются ничем. */
   const assoc = p.image
-    ? `<img class="sheet__pic" src="/img/raskraski/${p.image}.webp" width="1024" height="1024" alt="Контурная картинка: ${esc(p.word)}">
-      <p class="sheet__word">${highlightLetter(p.word, p.letter)}</p>`
-    : `<span class="sheet__emoji" aria-hidden="true">${p.emoji}</span>
-      <p class="sheet__word">${highlightLetter(p.word, p.letter)}</p>`;
-  const body = `      <p class="sheet__title">Буква ${p.letter}</p>
-      <p class="sheet__sub">Обведи по контуру, повтори на строчках и раскрась картинку</p>
+    ? `<img class="sheet__pic" src="/img/raskraski/${p.image}.webp" width="1024" height="1024" alt="Контурная картинка: ${esc(p.word)}">`
+    : `<span class="sheet__emoji" aria-hidden="true">${p.emoji}</span>`;
+  const hint = (ch, extra = '') => `<span class="wline__hint${extra}">${ch}</span>`;
+  const script = hint(p.letter.toLowerCase(), ' wline__hint--script');
+  const deco = PROPISI_DECO[p.letter] || [];
+  /* Максимум 2+2 эмодзи: глифы Segoe UI Emoji вдвое шире кегля, тройки
+     не влезали в строку заголовка и переносили её на две строки. */
+  const left = deco.length > 4 ? deco.slice(0, 2) : deco.slice(0, Math.ceil(deco.length / 2));
+  const right = deco.length > 4 ? deco.slice(-2) : deco.slice(Math.ceil(deco.length / 2));
+  const decoSpan = (list) => (list.length ? `<span class="sheet__deco" aria-hidden="true">${list.join('')}</span>` : '');
+  const body = `      <p class="sheet__title">${decoSpan(left)} Буква ${p.letter} ${decoSpan(right)}</p>
       <div class="sheet__trace" aria-hidden="true">
         <span class="trace trace--outline">${p.letter}</span><span class="trace">${p.letter}</span><span class="trace">${p.letter}</span><span class="trace">${p.letter}</span>
       </div>
       <div class="sheet__lines" aria-label="Строчки для тренировки">
-        <div class="wline"><span class="wline__hint">${p.letter}</span><span class="wline__hint">${p.letter}</span><span class="wline__hint">${p.letter}</span></div>
-        <div class="wline"><span class="wline__hint">${p.letter}</span></div>
-        <div class="wline"></div>
+        <div class="wline">${hint(p.letter)}${hint(p.letter)}${hint(p.letter)}</div>
+        <div class="wline">${hint(p.letter)}</div>
+        <div class="wline">${script}${script}${script}</div>
+        <div class="wline">${script}</div>
       </div>
-      <div class="sheet__assoc">
+      <div class="sheet__assoc" aria-label="Картинка-ассоциация: ${esc(p.word)}">
         ${assoc}
+        <p class="sheet__word">${highlightLetter(p.word, p.letter)}</p>
       </div>`;
   return sheetFrame(`Прописи · буква ${p.letter}`, body, qrUrl, `Озвучить букву и поиграть бесплатно: <b>bukwosha.ru</b>`);
 };
@@ -367,7 +385,7 @@ ${cards}
 
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">Как заниматься</h2>
-        <p>Обведите букву пальцем или карандашом по контуру, затем повторите её на строчках - сначала по серым подсказкам, потом самостоятельно. Картинку раскрасьте и найдите в ней букву.</p>
+        <p>Обведите букву пальцем или карандашом по контуру, затем повторите её на строчках - сначала по серым подсказкам, потом самостоятельно; в последней строчке буквы письменные, как в тетради. Картинку раскрасьте и найдите в ней букву.</p>
         <p>После листа откройте игру «Буквоша» по QR-коду внизу: буква и слово произносятся вслух, а на экране «Нарисуй букву» её можно обвести пальцем.</p>
       </section>`;
   return {
@@ -417,7 +435,7 @@ const propisiLetterPage = (site, p, idx, poems) => {
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">Как заниматься с листом</h2>
         <p>Покажите ребёнку букву ${p.letter} и назовите её звуком, как в игре «Буквоша». Пусть обведёт контур пальцем, затем карандашом - крупная буква рассчитана на маленькую руку.</p>
-        <p>На строчках буква ${p.letter} повторяется серыми подсказками: сначала обводим их, в пустой строчке пишем сами. Картинку (${esc(p.word.toLowerCase())}) раскрасьте и попросите найти в слове букву ${p.letter}.</p>
+        <p>На строчках буква ${p.letter} повторяется серыми подсказками: сначала обводим их, затем пишем сами. В последней строчке буквы письменные - как в тетради. Картинку (${esc(p.word.toLowerCase())}) раскрасьте и попросите найти в слове букву ${p.letter}.</p>
 ${raskraskiLink}
       </section>
 ${poem ? `
