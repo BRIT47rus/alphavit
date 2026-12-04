@@ -29,8 +29,8 @@
   <link rel="icon" href="/img/favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="/img/icons/apple-touch-icon-180.png">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/css/theme.css?v=557aa8cb">
-  <link rel="stylesheet" href="/css/main.css?v=27f9a6b1">
+  <link rel="stylesheet" href="/css/theme.css?v=e1360976">
+  <link rel="stylesheet" href="/css/main.css?v=64108857">
   <style>/* Плашка «Оптимизированная версия - на game.bukwosha.ru»: снизу, 10 секунд */
 .game-toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:12px;background:#fff;border-radius:16px;box-shadow:0 8px 30px rgba(51,51,51,.28);padding:12px 14px;max-width:640px;margin:0 auto}
 .game-toast__text{margin:0;font-size:.92rem;line-height:1.4;color:#333}
@@ -263,8 +263,7 @@
         </ul>
       </section>
     </div>
-    <!-- Загрузчик РСЯ (yaContextCb + context.js) - общий для всех блоков, ставится
-     один раз в <head> (см. build.mjs). Здесь только контейнер и рендер. -->
+    
 <aside class="ad-slot" aria-label="Рекламный блок">
   <div id="yandex_rtb_R-A-20510314-1" class="ad-slot__rtb"></div>
   <script>
@@ -280,7 +279,7 @@
 
   </main>
 
-  <!-- Баннер PWA: установка (после 2 визитов) и «новая версия». Скрыт до JS; варианты переключает main.js. Не вставляется на /play/. -->
+  
 <aside class="pwa-banner" id="pwa" aria-label="Приложение «Буквоша»" hidden>
   <div class="pwa-banner__part" data-pwa="android" hidden>
     <p class="pwa-banner__text"><strong>Установить «Буквошу» на телефон?</strong> Откроется сразу, как приложение.</p>
@@ -316,7 +315,7 @@
       </a>
       <div class="site-footer__actions">
         <button class="footer-feedback" type="button" data-feedback-open>✉️ Обратная связь</button>
-        <!-- Игра в Huawei AppGallery: открытие в новой вкладке, сама иконка без текста (alt пуст). -->
+        
         <a class="footer-store" href="https://appgallery.huawei.com/app/C119990889" target="_blank" rel="noopener noreferrer" aria-label="Скачать игру в Huawei AppGallery">
           <img class="footer-store__icon" src="/img/icons/huawei-appgallery.webp" width="32" height="32" alt="">
         </a>
@@ -342,8 +341,7 @@
   </div>
 </footer>
 
-<!-- Обратная связь: модалка на всех страницах с подвалом, открывается кнопкой выше.
-     Отправка - fetch на /feedback/feedback.php (логика в js/feedback.js). -->
+
 <div class="feedback" data-feedback hidden>
   <div class="feedback__overlay" data-feedback-close></div>
   <div class="feedback__dialog" role="dialog" aria-modal="true" aria-labelledby="feedback-title">
@@ -370,7 +368,7 @@
     </form>
   </div>
 </div>
-<script src="/js/feedback.js?v=1cfa896d" defer></script>
+<script src="/js/feedback.js?v=810aadd7" defer></script>
 
 
   <aside class="game-toast" id="game-toast" aria-label="Переход к оптимизированной версии игры">
