@@ -1362,6 +1362,14 @@ html:not(.js) .riddle-reveal { display: none; }
 .ad-slot--m6 .ad-slot__rtb {
   min-height: 250px;
 }
+/* Телефон: колонка 288 px (320 − 2×16) уже креатива 300 px. Блок выходит
+   в поля страницы, иначе РСЯ обрежет 300×250 по краям. */
+@media (max-width: 767px) {
+  .ad-slot--m6 {
+    max-width: none;
+    margin-inline: calc(var(--space-md) * -1);
+  }
+}
 /* Видимая пометка «Реклама» (38-ФЗ). Креатив РСЯ тоже подписан, но своя
    подпись не зависит от того, успел ли загрузиться блок. */
 .ad-slot__label,
