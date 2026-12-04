@@ -1,0 +1,75 @@
+{
+  "expo": {
+    "name": "Лабиринты",
+    "slug": "LaberintBukvosha",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/images/icon.png",
+    "scheme": "bukvosha-laberint",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "ru.bukwosha.laberint",
+      "icon": "./assets/images/icon.png"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/images/icon-maskable.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "ru.bukwosha.laberint",
+      "versionCode": 1
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "asyncRoutes": {
+            "default": false,
+            "web": false
+          }
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#208AEF",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ],
+      [
+        "expo-status-bar",
+        {
+          "hidden": true
+        }
+      ],
+      [
+        "expo-navigation-bar",
+        {
+          "hidden": true,
+          "behavior": "inset-swipe",
+          "position": "relative"
+        }
+      ],
+      [
+        "react-native-audio-api",
+        {
+          "iosBackgroundMode": false,
+          "androidForegroundService": false,
+          "androidPermissions": []
+        }
+      ]
+    ],
+    "experiments": {
+      "baseUrl": "/laberint",
+      "typedRoutes": true,
+      "reactCompiler": false
+    }
+  }
+}

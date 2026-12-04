@@ -1,0 +1,100 @@
+import type { Cell } from '../utils/mazeEngine';
+
+// ─────────────────────────────────────────────────────────
+// Уровни «Лабиринтов»: 30 букв и слов - те же, что у печатных листов
+// bukwosha.ru/pechat/labirinty/ (showcase/src/data/raskraski.mjs, RASKRASKI).
+// Лабиринт уровня генерируется от сида `${letter}-${word}` - совпадает с
+// печатным листом один в один.
+//
+// Пёсик-противник («по типу Пакмена», решение владельца 2026-12-04):
+// НЕ СРАЗУ - первые 5 букв (А Б В Г Д) без него, с Е появляется и
+// ускоряется к концу алфавита. Скорости заданы в мс на клетку -
+// котёнок всегда быстрее (CAT_STEP_MS), погоня напряжённая, но
+// честная для 2–7 лет.
+// ─────────────────────────────────────────────────────────
+
+/** Скорость котёнка: мс на клетку (мягкий темп для младших). */
+export const CAT_STEP_MS = 300;
+
+/** Слова уровней: буква → слово (как на печатных листах). */
+const WORDS: { letter: string; slug: string; word: string }[] = [
+  { letter: 'А', slug: 'a', word: 'Арбуз' },
+  { letter: 'Б', slug: 'b', word: 'Бабочка' },
+  { letter: 'В', slug: 'v', word: 'Воробей' },
+  { letter: 'Г', slug: 'g', word: 'Гриб' },
+  { letter: 'Д', slug: 'd', word: 'Дом' },
+  { letter: 'Е', slug: 'e', word: 'Енот' },
+  { letter: 'Ё', slug: 'yo', word: 'Ёжик' },
+  { letter: 'Ж', slug: 'zh', word: 'Жук' },
+  { letter: 'З', slug: 'z', word: 'Заяц' },
+  { letter: 'И', slug: 'i', word: 'Индюк' },
+  { letter: 'Й', slug: 'j', word: 'Йогурт' },
+  { letter: 'К', slug: 'k', word: 'Кот' },
+  { letter: 'Л', slug: 'l', word: 'Лев' },
+  { letter: 'М', slug: 'm', word: 'Мышка' },
+  { letter: 'Н', slug: 'n', word: 'Носорог' },
+  { letter: 'О', slug: 'o', word: 'Облако' },
+  { letter: 'П', slug: 'p', word: 'Пингвин' },
+  { letter: 'Р', slug: 'r', word: 'Рыба' },
+  { letter: 'С', slug: 's', word: 'Солнце' },
+  { letter: 'Т', slug: 't', word: 'Тигр' },
+  { letter: 'У', slug: 'u', word: 'Улитка' },
+  { letter: 'Ф', slug: 'f', word: 'Флаг' },
+  { letter: 'Х', slug: 'kh', word: 'Хомяк' },
+  { letter: 'Ц', slug: 'ts', word: 'Цыплёнок' },
+  { letter: 'Ч', slug: 'ch', word: 'Черепаха' },
+  { letter: 'Ш', slug: 'sh', word: 'Шарики' },
+  { letter: 'Щ', slug: 'shch', word: 'Щенок' },
+  { letter: 'Э', slug: 'eh', word: 'Эскимо' },
+  { letter: 'Ю', slug: 'yu', word: 'Юла' },
+  { letter: 'Я', slug: 'ya', word: 'Яблоко' },
+];
+
+/** Первый уровень с пёсиком (индекс с нуля): Е - шестая буква. */
+const DOG_FROM_INDEX = 5;
+
+/** Скорость пёсика (мс на клетку) по зонам алфавита - к концу быстрее. */
+function dogStepMs(index: number): number {
+  if (index < 15) return 560; // Е…Н - знакомство, ходит заметно медленнее кота
+  if (index < 25) return 470; // О…Ш
+  return 410; // Щ Э Ю Я - самые большие лабиринты, но кот всё равно быстрее
+}
+
+export type LevelInfo = {
+  letter: string;
+  slug: string;
+  word: string;
+  /** Уровень с пёсиком. */
+  hasDog: boolean;
+  /** Скорость пёсика, мс на клетку. */
+  dogStepMs: number;
+  /** Порядковый номер (с 1) - для «Уровень N». */
+  number: number;
+};
+
+export const LEVELS: LevelInfo[] = WORDS.map((w, index) => ({
+  ...w,
+  hasDog: index >= DOG_FROM_INDEX,
+  dogStepMs: dogStepMs(index),
+  number: index + 1,
+}));
+
+/** Уровень по slug (из параметров маршрута). null - чужой slug. */
+export function levelBySlug(slug: string | undefined): LevelInfo | null {
+  if (!slug) return null;
+  return LEVELS.find((l) => l.slug === slug) ?? null;
+}
+
+/** Следующий уровень по алфавиту (после Я - снова А). */
+export function nextLevel(slug: string): LevelInfo {
+  const idx = LEVELS.findIndex((l) => l.slug === slug);
+  return LEVELS[(idx + 1) % LEVELS.length]!;
+}
+
+/** Первый непройденный уровень; всё пройдено - первый в алфавите. */
+export function firstUncompleted(completed: ReadonlySet<string>): LevelInfo {
+  return LEVELS.find((l) => !completed.has(l.slug)) ?? LEVELS[0]!;
+}
+
+/** Стартовая клетка котёнка - левый верх (как на листах). */
+export const CAT_START: Cell = { x: 0, y: 0 };

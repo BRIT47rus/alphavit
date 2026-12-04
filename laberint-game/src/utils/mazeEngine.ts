@@ -1,0 +1,273 @@
+// ─────────────────────────────────────────────────────────
+// Движок лабиринтов «Лабиринты Буквоша».
+//
+// ГЕНЕРАЦИЯ - точный порт `buildMaze` из витрины
+// (showcase/scripts/pechat-pages.mjs, печатные листы /pechat/labirinty/):
+// recursive backtracker + «расплетение» ~12 % стен + BFS-путь
+// (0,0)→(w-1,h-1). Сид - hashCode(`${буква}-${слово}`), mulberry32.
+//
+// ПОЧЕМУ ПОРТ, А НЕ СВОЯ ГЕНЕРАЦИЯ: лабиринт уровня в игре совпадает с
+// печатным листом той же буквы один в один - ребёнок может пройти на
+// сайте уровень «А» и взять тот же лабиринт карандашом (и наоборот).
+// Тест `mazeEngine.test.ts` фиксирует совпадение по «золотому» SVG
+// листа «А - Арбуз».
+//
+// Все решения в портe (порядок соседей в стеке, порядок шагов BFS, порог
+// расплетения) сохранены как в оригинале - иначе сид даст другой лабиринт.
+// ─────────────────────────────────────────────────────────
+
+/** Клетка сетки: x - столбец, y - строка, начало координат - левый верх. */
+export type Cell = { x: number; y: number };
+
+/** Ключ клетки для Set/Map. */
+export function cellKeyOf(c: Cell): string {
+  return `${c.x},${c.y}`;
+}
+
+/** Направление хода. */
+export type Dir = 'up' | 'down' | 'left' | 'right';
+
+/**
+ * Сетка лабиринта.
+ * `vw[y][x]` - стена СПРАВА от клетки (x,y); x: 0..size-2.
+ * `hw[y][x]` - стена СНИЗУ от клетки (x,y); y: 0..size-2.
+ */
+export type MazeGrid = {
+  size: number;
+  vw: boolean[][];
+  hw: boolean[][];
+};
+
+/** Собранный уровень: сетка + буквы на верной дорожке. */
+export type MazeLevel = MazeGrid & {
+  /** Клетка старта - левый верх (тут ждёт котёнок). */
+  start: Cell;
+  /** Клетка финиша - правый низ (звезда). */
+  finish: Cell;
+  /** Клетки букв слова ПО ПОРЯДКУ символов (word[i] стоит в letterCells[i]). */
+  letterCells: Cell[];
+  /** Кратчайший путь старт→финиш (по нему расставлены буквы). */
+  path: Cell[];
+};
+
+// ─── Детерминированный ГПСЧ (как в витрине) ──────────────
+
+const hashCode = (s: string): number => {
+  let h = 0;
+  for (const ch of s) h = (h * 31 + (ch.codePointAt(0) ?? 0)) >>> 0;
+  return h;
+};
+
+/** mulberry32: сид живёт в замыкании и шагает на каждый вызов (как в оригинале). */
+const mulberry32 = (seed: number): (() => number) => {
+  let s = seed;
+  return () => {
+    s |= 0;
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+// ─── Генерация (порт buildMaze из pechat-pages.mjs) ──────
+
+type RawMaze = { vw: boolean[][]; hw: boolean[][]; path: Cell[] };
+
+function buildMaze(w: number, h: number, rnd: () => number): RawMaze {
+  /* vw[y][x] - стена справа от клетки (x,y); hw[y][x] - стена снизу от (x,y) */
+  const vw = Array.from({ length: h }, () => Array<boolean>(w - 1).fill(true));
+  const hw = Array.from({ length: h - 1 }, () => Array<boolean>(w).fill(true));
+  const vis = Array.from({ length: h }, () => Array<boolean>(w).fill(false));
+  const stack: Cell[] = [{ x: 0, y: 0 }];
+  vis[0][0] = true;
+  while (stack.length) {
+    const top = stack[stack.length - 1]!;
+    const { x, y } = top;
+    const nb: { nx: number; ny: number; type: 'vw' | 'hw'; wy: number; wx: number }[] = [];
+    // Порядок соседей - как в оригинале: налево, направо, вверх, вниз.
+    if (x > 0 && !vis[y][x - 1]) nb.push({ nx: x - 1, ny: y, type: 'vw', wy: y, wx: x - 1 });
+    if (x < w - 1 && !vis[y][x + 1]) nb.push({ nx: x + 1, ny: y, type: 'vw', wy: y, wx: x });
+    if (y > 0 && !vis[y - 1][x]) nb.push({ nx: x, ny: y - 1, type: 'hw', wy: y - 1, wx: x });
+    if (y < h - 1 && !vis[y + 1][x]) nb.push({ nx: x, ny: y + 1, type: 'hw', wy: y, wx: x });
+    if (!nb.length) {
+      stack.pop();
+      continue;
+    }
+    const pick = nb[Math.floor(rnd() * nb.length)]!;
+    (pick.type === 'vw' ? vw : hw)[pick.wy]![pick.wx] = false;
+    vis[pick.ny]![pick.nx] = true;
+    stack.push({ x: pick.nx, y: pick.ny });
+  }
+  /* «Расплетение»: убираем ~12 % стен - несколько дорог, детям 4–7 лет легче */
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w - 1; x++) if (vw[y]![x] && rnd() < 0.12) vw[y]![x] = false;
+  }
+  for (let y = 0; y < h - 1; y++) {
+    for (let x = 0; x < w; x++) if (hw[y]![x] && rnd() < 0.12) hw[y]![x] = false;
+  }
+  /* Кратчайший путь (0,0) → (w-1,h-1) по открытым стенам */
+  const prev = new Map<string, Cell | null>();
+  const queue: Cell[] = [{ x: 0, y: 0 }];
+  const seen = new Set(['0,0']);
+  while (queue.length) {
+    const cur = queue.shift()!;
+    if (cur.x === w - 1 && cur.y === h - 1) break;
+    const steps: (Cell | null)[] = [
+      cur.x > 0 && !vw[cur.y]![cur.x - 1] ? { x: cur.x - 1, y: cur.y } : null,
+      cur.x < w - 1 && !vw[cur.y]![cur.x] ? { x: cur.x + 1, y: cur.y } : null,
+      cur.y > 0 && !hw[cur.y - 1]![cur.x] ? { x: cur.x, y: cur.y - 1 } : null,
+      cur.y < h - 1 && !hw[cur.y]![cur.x] ? { x: cur.x, y: cur.y + 1 } : null,
+    ];
+    for (const to of steps) {
+      if (!to) continue;
+      const key = `${to.x},${to.y}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      prev.set(key, cur);
+      queue.push(to);
+    }
+  }
+  const path: Cell[] = [];
+  let cur: Cell | null = { x: w - 1, y: h - 1 };
+  while (cur) {
+    path.push(cur);
+    cur = prev.get(`${cur.x},${cur.y}`) ?? null;
+  }
+  path.reverse();
+  return { vw, hw, path };
+}
+
+// ─── Публичная сборка уровня ─────────────────────────────
+
+/** Сторона сетки по длине слова - как у печатных листов (3→8, 5→10, иначе 12). */
+export function mazeSizeForWord(word: string): 8 | 10 | 12 {
+  const n = word.length;
+  return n <= 3 ? 8 : n <= 5 ? 10 : 12;
+}
+
+/**
+ * Уровень для буквы+слова. Сид тот же, что у печатного листа, - лабиринт
+ * совпадает с листом на bukwosha.ru/pechat/labirinty/bukva-{slug}/.
+ */
+export function buildLevel(letter: string, word: string): MazeLevel {
+  const size = mazeSizeForWord(word);
+  const { vw, hw, path } = buildMaze(size, size, mulberry32(hashCode(`${letter}-${word}`)));
+  const n = word.length;
+  /* Индексы клеток для букв: равномерно, не задевая старт (0) и финиш
+     (последняя) - формула печатных листов, сохранена 1:1. */
+  const letterCells = word
+    .split('')
+    .map((_, i) => path[1 + Math.round((i * (path.length - 3)) / (n - 1))] ?? path[1 + i]!);
+  return {
+    size,
+    vw,
+    hw,
+    start: { x: 0, y: 0 },
+    finish: { x: size - 1, y: size - 1 },
+    letterCells,
+    path,
+  };
+}
+
+// ─── Стены как SVG path (совпадает с разметкой листа) ────
+
+/**
+ * Стены сетки одной строкой `d` для <Path>: рамка + внутренние стены.
+ * Формат сегментов идентичен печатному листу (M{x} {y}v1 / M{x} {y}h1),
+ * порядок - сначала все вертикальные по строкам, потом горизонтальные.
+ */
+export function wallsPath(size: number, vw: boolean[][], hw: boolean[][]): string {
+  const lines: string[] = [];
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size - 1; x++) if (vw[y]![x]) lines.push(`M${x + 1} ${y}v1`);
+  }
+  for (let y = 0; y < size - 1; y++) {
+    for (let x = 0; x < size; x++) if (hw[y]![x]) lines.push(`M${x} ${y + 1}h1`);
+  }
+  return `M0 0h${size} M0 ${size}h${size} M0 0v${size} M${size} 0v${size} ${lines.join(' ')}`;
+}
+
+// ─── Ходы и стены ────────────────────────────────────────
+
+const DELTA: Record<Dir, { dx: number; dy: number }> = {
+  up: { dx: 0, dy: -1 },
+  down: { dx: 0, dy: 1 },
+  left: { dx: -1, dy: 0 },
+  right: { dx: 1, dy: 0 },
+};
+
+/** Соседняя клетка в направлении (без проверки границ/стен). */
+export function neighbor(from: Cell, dir: Dir): Cell {
+  const d = DELTA[dir];
+  return { x: from.x + d.dx, y: from.y + d.dy };
+}
+
+/** Есть ли проход из клетки в направлении (стены и границы учтены). */
+export function isOpen(grid: MazeGrid, from: Cell, dir: Dir): boolean {
+  const d = DELTA[dir];
+  const nx = from.x + d.dx;
+  const ny = from.y + d.dy;
+  if (nx < 0 || ny < 0 || nx >= grid.size || ny >= grid.size) return false;
+  if (dir === 'left') return !grid.vw[from.y]![from.x - 1];
+  if (dir === 'right') return !grid.vw[from.y]![from.x];
+  if (dir === 'up') return !grid.hw[from.y - 1]![from.x];
+  return !grid.hw[from.y]![from.x];
+}
+
+// ─── BFS: расстояния и путь (ИИ пёсика) ──────────────────
+
+/**
+ * Карта расстояний от клетки (BFS по открытым проходам).
+ * Индекс ячейки: y * size + x. Непосещённые (замкнутые) - Infinity.
+ */
+export function distField(grid: MazeGrid, from: Cell): number[] {
+  const { size } = grid;
+  const dist = Array<number>(size * size).fill(Infinity);
+  dist[from.y * size + from.x] = 0;
+  const queue: Cell[] = [from];
+  let head = 0;
+  while (head < queue.length) {
+    const cur = queue[head++]!;
+    const d = dist[cur.y * size + cur.x]!;
+    const steps: [Dir, Cell][] = [
+      ['left', { x: cur.x - 1, y: cur.y }],
+      ['right', { x: cur.x + 1, y: cur.y }],
+      ['up', { x: cur.x, y: cur.y - 1 }],
+      ['down', { x: cur.x, y: cur.y + 1 }],
+    ];
+    for (const [dir, to] of steps) {
+      if (!isOpen(grid, cur, dir)) continue;
+      const idx = to.y * size + to.x;
+      if (dist[idx]! <= d + 1) continue;
+      dist[idx] = d + 1;
+      queue.push(to);
+    }
+  }
+  return dist;
+}
+
+/**
+ * Шаг «охотника»: соседняя клетка с минимальным расстоянием до цели.
+ * Возвращает null, если пёсик уже стоит на цели. Клетки с равным
+ * расстоянием выбираются случайно (погоня живее, чем по одному правилу).
+ */
+export function chaseStep(grid: MazeGrid, from: Cell, target: Cell): Cell | null {
+  if (from.x === target.x && from.y === target.y) return null;
+  const field = distField(grid, target);
+  const dirs: Dir[] = ['up', 'down', 'left', 'right'];
+  let best: Cell | null = null;
+  let bestDist = Infinity;
+  for (const dir of dirs) {
+    if (!isOpen(grid, from, dir)) continue;
+    const to = neighbor(from, dir);
+    const d = field[to.y * grid.size + to.x]!;
+    if (d < bestDist) {
+      bestDist = d;
+      best = to;
+    }
+  }
+  if (best && Number.isFinite(bestDist)) return best;
+  // Замкнутый карман (не бывает в perfect maze, но страхуемся).
+  return from;
+}

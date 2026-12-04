@@ -1,0 +1,110 @@
+// Глобалы джеста - явным импортом (@jest/globals): типы едут с самим
+// jest-пакетом (разрешение вверх к node_modules корневого репо) и не
+// зависят от auto-включения typeRoots.
+import { describe, expect, test } from '@jest/globals';
+import {
+  buildLevel,
+  cellKeyOf,
+  distField,
+  isOpen,
+  mazeSizeForWord,
+  wallsPath,
+  chaseStep,
+  type Dir,
+} from '../mazeEngine';
+import { LEVELS } from '../../data/levels';
+
+/**
+ * «Золотой» лабиринт листа «А - Арбуз» (bukwosha.ru/pechat/labirinty/bukva-a/):
+ * строка `d` стен из SVG печатного листа. Если тест падает - генерация
+ * разошлась с витриной (порядок соседей/сид/BFS) и лабиринты игры
+ * перестали совпадать с напечатанными у детей листами.
+ */
+const GOLDEN_A_WALLS =
+  'M0 0h10 M0 10h10 M0 0v10 M10 0v10 M1 0v1 M8 0v1 M3 1v1 M4 1v1 M5 1v1 M7 1v1 M4 2v1 M5 2v1 M6 2v1 M8 2v1 M1 3v1 M4 3v1 M6 3v1 M8 3v1 M4 4v1 M5 4v1 M6 4v1 M3 5v1 M4 5v1 M5 5v1 M7 5v1 M9 5v1 M2 6v1 M4 6v1 M6 6v1 M8 6v1 M9 6v1 M1 7v1 M2 7v1 M5 7v1 M8 7v1 M1 8v1 M4 8v1 M8 8v1 M2 9v1 M6 1h1 M8 1h1 M0 2h1 M1 2h1 M3 2h1 M7 2h1 M8 2h1 M2 3h1 M9 3h1 M1 4h1 M2 4h1 M3 4h1 M7 4h1 M8 4h1 M0 5h1 M1 5h1 M2 5h1 M6 5h1 M7 5h1 M8 5h1 M1 6h1 M2 6h1 M3 7h1 M4 7h1 M2 8h1 M3 8h1 M5 8h1 M6 8h1 M7 8h1 M1 9h1 M3 9h1 M4 9h1 M5 9h1 M6 9h1';
+
+/** Буквы АРБУЗ на клетках листа «А» (в порядке А, Р, Б, У, З). */
+const GOLDEN_A_LETTERS = [
+  { x: 0, y: 1 },
+  { x: 4, y: 0 },
+  { x: 6, y: 2 },
+  { x: 9, y: 4 },
+  { x: 9, y: 8 },
+];
+
+describe('mazeEngine: совпадение с печатными листами', () => {
+  test('«А - Арбуз»: стены и буквы совпадают с листом bukwosha.ru 1:1', () => {
+    const level = buildLevel('А', 'Арбуз');
+    expect(level.size).toBe(10);
+    expect(wallsPath(level.size, level.vw, level.hw)).toBe(GOLDEN_A_WALLS);
+    expect(level.letterCells).toEqual(GOLDEN_A_LETTERS);
+  });
+
+  test('размер сетки по длине слова - как у листов (3→8, 5→10, 8→12)', () => {
+    expect(mazeSizeForWord('Кот')).toBe(8);
+    expect(mazeSizeForWord('Арбуз')).toBe(10);
+    expect(mazeSizeForWord('Черепаха')).toBe(12);
+  });
+});
+
+describe('mazeEngine: инварианты всех 30 уровней', () => {
+  test('путь старт→финиш существует, буквы на пути и без повторов', () => {
+    for (const info of LEVELS) {
+      const level = buildLevel(info.letter, info.word);
+      // Путь непустой и соединяет углы.
+      expect(level.path.length).toBeGreaterThan(info.word.length + 1);
+      expect(cellKeyOf(level.path[0]!)).toBe(cellKeyOf(level.start));
+      expect(cellKeyOf(level.path[level.path.length - 1]!)).toBe(cellKeyOf(level.finish));
+      // Каждая буква стоит на клетках пути.
+      const pathKeys = new Set(level.path.map(cellKeyOf));
+      for (const c of level.letterCells) {
+        expect(pathKeys.has(cellKeyOf(c))).toBe(true);
+      }
+      // Клетки букв различны (иначе слоты слова не заполнятся).
+      const letterKeys = level.letterCells.map(cellKeyOf);
+      expect(new Set(letterKeys).size).toBe(letterKeys.length);
+    }
+  });
+
+  test('детерминизм: один и тот же сид даёт один и тот же лабиринт', () => {
+    const a = buildLevel('Е', 'Енот');
+    const b = buildLevel('Е', 'Енот');
+    expect(wallsPath(a.size, a.vw, a.hw)).toBe(wallsPath(b.size, b.vw, b.hw));
+    expect(a.letterCells).toEqual(b.letterCells);
+  });
+});
+
+describe('mazeEngine: стены и BFS (ИИ пёсика)', () => {
+  test('isOpen согласован с путём: границы закрыты, соседние клетки пути соединены', () => {
+    const level = buildLevel('К', 'Кот');
+    const corner = level.start;
+    expect(isOpen(level, corner, 'left')).toBe(false); // внешняя граница
+    expect(isOpen(level, corner, 'up')).toBe(false);
+    // Соседние клетки кратчайшего пути обязаны быть соединены.
+    for (let i = 1; i < level.path.length; i++) {
+      const a = level.path[i - 1]!;
+      const b = level.path[i]!;
+      const dir: Dir =
+        a.x === b.x - 1 ? 'right' : a.x === b.x + 1 ? 'left' : a.y === b.y - 1 ? 'down' : 'up';
+      expect(isOpen(level, a, dir)).toBe(true);
+      // Стена симметрична: обратный ход тоже открыт.
+      const back: Dir =
+        dir === 'right' ? 'left' : dir === 'left' ? 'right' : dir === 'down' ? 'up' : 'down';
+      expect(isOpen(level, b, back)).toBe(true);
+    }
+  });
+
+  test('погоня уменьшает расстояние до кота', () => {
+    const level = buildLevel('Е', 'Енот');
+    // Ставим пёсика на клетку пути подальше от кота.
+    const cat = level.path[level.path.length - 2]!;
+    const dog = level.path[2]!;
+    const before = distField(level, cat)[dog.y * level.size + dog.x]!;
+    const step = chaseStep(level, dog, cat);
+    expect(step).not.toBeNull();
+    if (step) {
+      const after = distField(level, cat)[step.y * level.size + step.x]!;
+      expect(after).toBeLessThan(before);
+    }
+  });
+});

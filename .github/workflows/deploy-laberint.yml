@@ -1,0 +1,52 @@
+name: Deploy Laberint game to game.bukwosha.ru/laberint
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'laberint-game/**'
+      - '.github/workflows/deploy-laberint.yml'
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Забираем исходники
+        uses: actions/checkout@v4
+
+      - name: Устанавливаем Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Устанавливаем зависимости и собираем веб-версию (baseUrl /laberint)
+        working-directory: laberint-game
+        run: |
+          npm install
+          npx expo export -p web
+
+      - name: Пишем .htaccess для чистых адресов без .html (/laberint/menu -> menu.html)
+        working-directory: laberint-game
+        run: |
+          cat > dist/.htaccess << 'EOF'
+          RewriteEngine On
+          RewriteBase /laberint/
+          RewriteCond %{REQUEST_FILENAME} !-f
+          RewriteCond %{REQUEST_FILENAME} !-d
+          RewriteRule ^(.*)$ $1.html [L,QSA]
+          EOF
+
+      - name: Загружаем игру на хостинг в /laberint/
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./laberint-game/dist/
+          server-dir: /www/game.bukwosha.ru/laberint/
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/*.php
