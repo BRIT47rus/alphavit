@@ -3,22 +3,27 @@ import { Animated, StyleSheet, Text, View } from 'react-native';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
 import { useResponsive } from '../../utils/responsive';
+import { useReduceMotion } from '../../utils/motion';
+import { isVowel } from '../../utils/mazeEngine';
 
 type Props = {
   /** Слово уровня (регистр отображения - верхний). */
   word: string;
   /** Собранные буквы: по индексу символа слова. */
   collected: boolean[];
+  /** Индекс ТЕКУЩЕЙ буквы (какую собирать сейчас) - золотой пульс; -1 когда всё собрано. */
+  currentIdx?: number;
   /** Размер слота (px). */
   slotSize?: number;
 };
 
 /**
- * Слоты слова («_ _ _ _ _» печатного листа): буква появляется в слоте
- * с pop-анимацией, когда котёнок её собирает. Пустой слот - тёплая
- * песочная рамка; собранный - буква синим для текста (accentBlueDark).
+ * Слоты слова («_ _ _ _ _» печатного листа). Собранная буква появляется
+ * с pop-анимацией в цвете своей гласности (гласные - тёплые, согласные -
+ * холодные). Текущий (следующий по порядку) слот мягко пульсирует золотом
+ * - та же подсветка, что у фишки на поле.
  */
-export default function WordSlots({ word, collected, slotSize: sizeProp }: Props) {
+export default function WordSlots({ word, collected, currentIdx = -1, slotSize: sizeProp }: Props) {
   const r = useResponsive();
   const size = sizeProp ?? r.s(r.isSmall ? 24 : 30);
 
@@ -28,15 +33,35 @@ export default function WordSlots({ word, collected, slotSize: sizeProp }: Props
       accessibilityLabel={`Слово из ${word.length} букв, собрано ${collected.filter(Boolean).length}`}
     >
       {word.split('').map((ch, i) => (
-        <Slot key={i} char={ch.toUpperCase()} filled={collected[i] ?? false} size={size} />
+        <Slot
+          key={i}
+          char={ch.toUpperCase()}
+          filled={collected[i] ?? false}
+          current={i === currentIdx && !collected[i]}
+          size={size}
+        />
       ))}
     </View>
   );
 }
 
-function Slot({ char, filled, size }: { char: string; filled: boolean; size: number }) {
+function Slot({
+  char,
+  filled,
+  current,
+  size,
+}: {
+  char: string;
+  filled: boolean;
+  current: boolean;
+  size: number;
+}) {
+  const reduceMotion = useReduceMotion();
   const pop = useRef(new Animated.Value(filled ? 1 : 0)).current;
+  const glow = useRef(new Animated.Value(0)).current;
+  const warm = isVowel(char);
 
+  // Pop при заполнении слота.
   useEffect(() => {
     if (filled) {
       pop.setValue(0);
@@ -50,6 +75,38 @@ function Slot({ char, filled, size }: { char: string; filled: boolean; size: num
     // eslint-disable-next-line react-hooks/exhaustive-deps -- pop-анимация только в момент заполнения
   }, [filled]);
 
+  // Золотой пульс текущего слота.
+  useEffect(() => {
+    if (!current || reduceMotion) {
+      glow.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(glow, { toValue: 1, duration: 480, useNativeDriver: true }),
+        Animated.timing(glow, { toValue: 0, duration: 480, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [current, glow, reduceMotion]);
+
+  const bg = filled
+    ? warm
+      ? APP_THEME.mazeVowelBg
+      : APP_THEME.mazeConsonantBg
+    : current
+      ? APP_THEME.mazeCurrentBg
+      : APP_THEME.surfaceMuted;
+  const border = filled
+    ? warm
+      ? APP_THEME.mazeVowelBorder
+      : APP_THEME.mazeConsonantBorder
+    : current
+      ? APP_THEME.mazeCurrentBorder
+      : APP_THEME.borderWarm;
+  const charColor = filled ? (warm ? APP_THEME.mazeVowelText : APP_THEME.mazeConsonantText) : APP_THEME.textMuted;
+
   return (
     <Animated.View
       style={[
@@ -58,8 +115,16 @@ function Slot({ char, filled, size }: { char: string; filled: boolean; size: num
           width: size,
           height: size * 1.3,
           borderRadius: size * 0.22,
-          backgroundColor: filled ? APP_THEME.surfaceLight : APP_THEME.surfaceMuted,
+          backgroundColor: bg,
+          borderColor: border,
           transform: [{ scale: pop }],
+        },
+        current && {
+          opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [1, 0.72] }),
+          transform: [
+            { scale: pop },
+            { scale: glow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) },
+          ],
         },
       ]}
     >
@@ -67,7 +132,7 @@ function Slot({ char, filled, size }: { char: string; filled: boolean; size: num
         <Text
           adjustsFontSizeToFit
           numberOfLines={1}
-          style={[styles.char, { fontSize: size * 0.8, color: APP_THEME.accentBlueDark }]}
+          style={[styles.char, { fontSize: size * 0.8, color: charColor }]}
         >
           {char}
         </Text>
@@ -89,7 +154,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
     ...SIZES.shadowSm,
   },
   char: {

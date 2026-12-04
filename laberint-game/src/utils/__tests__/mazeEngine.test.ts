@@ -5,8 +5,11 @@ import { describe, expect, test } from '@jest/globals';
 import {
   buildLevel,
   cellKeyOf,
+  decorCells,
   distField,
+  interiorWallsPath,
   isOpen,
+  isVowel,
   mazeSizeForWord,
   wallsPath,
   chaseStep,
@@ -71,6 +74,51 @@ describe('mazeEngine: инварианты всех 30 уровней', () => {
     const b = buildLevel('Е', 'Енот');
     expect(wallsPath(a.size, a.vw, a.hw)).toBe(wallsPath(b.size, b.vw, b.hw));
     expect(a.letterCells).toEqual(b.letterCells);
+  });
+});
+
+describe('mazeEngine: гласность и рендер-примитивы', () => {
+  test('isVowel: гласные - тёплые фишки, согласные - холодные', () => {
+    for (const ch of ['А', 'Е', 'Ё', 'И', 'О', 'У', 'Ы', 'Э', 'Ю', 'Я']) {
+      expect(isVowel(ch)).toBe(true);
+    }
+    for (const ch of ['Б', 'В', 'Г', 'Д', 'Ж', 'З', 'Й', 'К', 'Л', 'М', 'Н', 'П', 'Р', 'С', 'Т', 'Ф', 'Х', 'Ц', 'Ч', 'Ш', 'Щ']) {
+      expect(isVowel(ch)).toBe(false);
+    }
+  });
+
+  test('interiorWallsPath - это wallsPath без квадратной рамки', () => {
+    const level = buildLevel('А', 'Арбуз');
+    const all = wallsPath(level.size, level.vw, level.hw);
+    const frame = `M0 0h${level.size} M0 ${level.size}h${level.size} M0 0v${level.size} M${level.size} 0v${level.size}`;
+    expect(all).toBe(`${frame} ${interiorWallsPath(level.size, level.vw, level.hw)}`);
+  });
+});
+
+describe('mazeEngine: деревья-декор вне дорожки', () => {
+  test('деревья не занимают дорожку, буквы, старт и финиш; детерминизм', () => {
+    for (const info of LEVELS) {
+      const level = buildLevel(info.letter, info.word);
+      const decor = decorCells(level, info.letter, info.word);
+      expect(decor.length).toBeGreaterThanOrEqual(4);
+      const taken = new Set<string>([
+        ...level.path.map(cellKeyOf),
+        ...level.letterCells.map(cellKeyOf),
+        cellKeyOf(level.start),
+        cellKeyOf(level.finish),
+      ]);
+      for (const d of decor) {
+        expect(taken.has(cellKeyOf(d.cell))).toBe(false);
+        // Указатель внутри сетки.
+        expect(d.cell.x).toBeGreaterThanOrEqual(0);
+        expect(d.cell.x).toBeLessThan(level.size);
+        expect(d.cell.y).toBeGreaterThanOrEqual(0);
+        expect(d.cell.y).toBeLessThan(level.size);
+      }
+      // Сид от уровня - «лес» стабилен между вызовами.
+      const again = decorCells(level, info.letter, info.word);
+      expect(again).toEqual(decor);
+    }
   });
 });
 

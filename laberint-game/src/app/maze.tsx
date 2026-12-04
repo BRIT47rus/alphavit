@@ -13,21 +13,32 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import Svg, { G, Path, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, {
+  Defs,
+  G,
+  Image as SvgImage,
+  LinearGradient,
+  Path,
+  Rect,
+  Stop,
+  Text as SvgText,
+} from 'react-native-svg';
 import GradientBackground from '../components/GradientBackground';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import Confetti from '../components/maze/Confetti';
-import Dpad from '../components/maze/Dpad';
 import WordSlots from '../components/maze/WordSlots';
 import { useRequireUnlock } from '../utils/accessGate';
 import { CAT_STEP_MS, LEVELS, levelBySlug, nextLevel, type LevelInfo } from '../data/levels';
+import { WORD_ART } from '../data/wordImages';
 import {
   buildLevel,
   chaseStep,
+  decorCells,
+  interiorWallsPath,
   isOpen,
+  isVowel,
   neighbor,
-  wallsPath,
   type Cell,
   type Dir,
   type MazeLevel,
@@ -37,7 +48,7 @@ import { playSfx } from '../utils/sounds';
 import { stopAllSounds } from '../utils/audioEngine';
 import { markCompleted } from '../utils/storage';
 import { useReduceMotion } from '../utils/motion';
-import { APP_THEME } from '../utils/theme';
+import { APP_THEME, FONT_FAMILY_SYSTEM } from '../utils/theme';
 import { CARD_STYLES, SIZES, TEXT_STYLES } from '../utils/sharedStyles';
 import { useResponsive } from '../utils/responsive';
 
@@ -46,26 +57,28 @@ import { useResponsive } from '../utils/responsive';
 //
 // Механика (по печатным листам bukwosha.ru/pechat/labirinty/):
 // котёнок идёт из левого верхнего угла к звезде в правом нижнем; буквы
-// слова стоят на верной дорожке - собери их все и дойди до звезды.
-// Противник «по типу Пакмана»: с буквы Е на поле выбегает пёсик и
-// гонится за котёнком (шаг в клетку с минимальным BFS-расстоянием до
-// кота, всегда медленнее кота). Поймал - мягкий рестарт без слёз: кот
-// возвращается на старт, собранные буквы остаются, пёсик снова ждёт
-// следующей собранной буквы.
+// слова стоят на верной дорожке и собираются ПО ПОРЯДКУ (как читаются на
+// листе): текущая буква подсвечена золотом с пульсом - и на поле, и в
+// слоте шапки. Гласные - тёплые фишки, согласные - холодные.
 //
-// Управление (работают параллельно):
-// • свайп по полю (в т.ч. мышью на десктопе);
-// • стрелки/WASD/ЦФЫВ на клавиатуре (web);
-// • экранный D-pad на тач-устройствах.
-// Направление живёт в буфере (классика Pac-Man): на развилке буфер
-// применяется первым; «застрявший» у стены буфер снимается со стуком -
-// иначе кот стоял бы и стучал вечно.
+// УПРАВЛЕНИЕ - «ведение котёнка»: зажми палец (или ЛКМ) и веди - кот
+// шагает к указателю, отпустил - остановился. Мёртвая зона на клетке
+// указателя не даёт дёргаться на месте. Стрелки/WASD остаются как
+// бонус клавиатуры.
 //
-// Рендер: стены и буквы - статичный SVG (viewBox в клетках - масштаб
-// следует за размером поля); котёнок/звезда/пёсик - Animated-слои
-// поверх SVG (плавное скольжение между клетками без пересборки разметки).
-// Оверлеи задания/поимки - СОСЕДИ свайп-слоя (не дети): PanResponder
-// родителя не должен отбирать тапы у больших кнопок.
+// Оформление: стены - диагональный градиент «переливания»; рамка поля
+// скруглена (единый радиус с карточкой - без «разнобоя углов»); на фоне
+// поля - полупрозрачная картинка слова из азбуки (ватермарка) и
+// деревья-декор в клетках вне дорожки.
+//
+// Пёсик «по типу Пакмена»: с буквы Е выбегает при первой собранной
+// букве и гонится BFS-шагами, всегда медленнее котёнка. Поимка - мягкий
+// рестарт: кот на старт, буквы остаются.
+//
+// Рендер: лист/ватермарка/стены/деревья/буквы - статичный SVG (viewBox
+// в клетках - масштаб следует за полем); котёнок/звезда/пёсик/подсветка
+// - Animated-слои поверх. Оверлеи задания/поимки - СОСЕДИ свайп-слоя:
+// PanResponder не должен отбирать тапы у больших кнопок.
 // ─────────────────────────────────────────────────────────
 
 type Phase = 'ready' | 'playing' | 'won' | 'caught';
@@ -115,7 +128,9 @@ export default function MazeScreen() {
     [params.slug],
   );
   const maze: MazeLevel = useMemo(() => buildLevel(level.letter, level.word), [level]);
-  const walls = useMemo(() => wallsPath(maze.size, maze.vw, maze.hw), [maze]);
+  const interior = useMemo(() => interiorWallsPath(maze.size, maze.vw, maze.hw), [maze]);
+  const decor = useMemo(() => decorCells(maze, level.letter, level.word), [maze, level]);
+  const art = WORD_ART[level.slug] ?? {};
 
   /** Клетка → индекс буквы слова (для сбора). */
   const letterAt = useMemo(() => {
@@ -132,14 +147,23 @@ export default function MazeScreen() {
     setPhase(p);
   }, []);
 
-  const [collected, setCollected] = useState<boolean[]>(() => level.word.split('').map(() => false));
-  const collectedRef = useRef<boolean[]>(collected);
+  /** Собрано букв ПО ПОРЯДКУ (0..word.length). Текущая = индекс count. */
+  const [collectedCount, setCollectedCount] = useState(0);
+  const collectedCountRef = useRef(0);
+  const collected = useMemo(
+    () => level.word.split('').map((_, i) => i < collectedCount),
+    [collectedCount, level],
+  );
+  /** Индекс текущей буквы для золотой подсветки; -1 - всё собрано. */
+  const currentIdx = collectedCount < level.word.length ? collectedCount : -1;
 
   /** Ходовики: позиции/направления в ref - интервалы не зависят от рендера. */
   const catRef = useRef<Cell>({ ...maze.start });
   const dogRef = useRef<Cell>({ ...maze.finish });
   const bufferRef = useRef<Dir | null>(null);
   const currentRef = useRef<Dir | null>(null);
+  /** Указатель «ведения»: координаты в пикселях поля, null - не зажат. */
+  const pointerRef = useRef<{ x: number; y: number } | null>(null);
   const stepsRef = useRef(0);
   const lastBonkRef = useRef(0);
   const lastStarHintRef = useRef(0);
@@ -166,22 +190,12 @@ export default function MazeScreen() {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
     return window.matchMedia('(pointer: coarse)').matches;
   }, []);
-  const showDpad = isTouch;
 
   const topBarH = r.s(r.isSmall ? 40 : 48);
-  const dpadBtn = r.s(r.isSmall ? 46 : 54);
-  const dpadBlock = dpadBtn + SIZES.paddingSm;
   const keyboardHintH = r.isWeb && !isTouch ? 22 : 0;
-
   const padH = SIZES.paddingLg;
-  const widthAvail = r.width - padH * 2 - (showDpad && r.isLandscape ? dpadBlock : 0);
-  const heightAvail =
-    r.height -
-    topBarH -
-    SIZES.paddingSm -
-    (showDpad && r.isPortrait ? dpadBlock : 0) -
-    keyboardHintH -
-    SIZES.paddingSm;
+  const widthAvail = r.width - padH * 2;
+  const heightAvail = r.height - topBarH - keyboardHintH - SIZES.paddingMd * 2 - SIZES.paddingSm;
   const boardSide = Math.max(200, Math.min(700, Math.floor(Math.min(widthAvail, heightAvail))));
   const cell = boardSide / maze.size;
 
@@ -192,14 +206,15 @@ export default function MazeScreen() {
   const resetRound = useCallback(
     (toPhase: Phase) => {
       clearAll();
-      collectedRef.current = level.word.split('').map(() => false);
-      setCollected(collectedRef.current);
+      collectedCountRef.current = 0;
+      setCollectedCount(0);
       catRef.current = { ...maze.start };
       catAnim.setValue(cellPx(maze.start));
       dogRef.current = { ...maze.finish };
       dogAnim.setValue(cellPx(maze.finish));
       bufferRef.current = null;
       currentRef.current = null;
+      pointerRef.current = null;
       stepsRef.current = 0;
       dogSpawnedRef.current = false;
       setDogActiveBoth(false);
@@ -208,22 +223,28 @@ export default function MazeScreen() {
       hintOpacity.setValue(0);
       setPhaseBoth(toPhase);
     },
-    [catAnim, cellPx, clearAll, dogAnim, hintOpacity, level, maze, setDogActiveBoth, setPhaseBoth],
+    [catAnim, cellPx, clearAll, dogAnim, hintOpacity, maze, setDogActiveBoth, setPhaseBoth],
   );
 
-  // Новая буква (в т.ч. первый монтаж) - новый раунд.
-  useEffect(() => {
+  // Новая буква (в т.ч. «Дальше» после победы - тот же экран с новым slug):
+  // раунд сбрасывается СИНХРОННО в рендере (render-phase update - идиома
+  // корневого _layout: React доуточняет состояние до коммита), чтобы
+  // первый кадр нового уровня уже был чистым - без мелькания старого.
+  // Первый монтаж сброса не требует: начальный стейт и есть свежий раунд.
+  const [prevSlug, setPrevSlug] = useState(level.slug);
+  if (prevSlug !== level.slug) {
+    setPrevSlug(level.slug);
     resetRound('ready');
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- раунд сбрасывается только при смене буквы
-  }, [level.slug]);
+  }
 
-  // ─── Сбор буквы ─────────────────────────────────────────
+  // ─── Сбор буквы (по порядку) ─────────────────────────────
   const collectAt = useCallback(
     (c: Cell) => {
       const idx = letterAt.get(cellKey(c));
-      if (idx === undefined || collectedRef.current[idx]) return;
-      collectedRef.current[idx] = true;
-      setCollected([...collectedRef.current]);
+      if (idx === undefined || idx !== collectedCountRef.current) return; // не текущая - инертна
+      collectedCountRef.current += 1;
+      const count = collectedCountRef.current;
+      setCollectedCount(count);
       playSfx('chomp');
       haptic('light');
       if (!reduceMotion) {
@@ -280,34 +301,52 @@ export default function MazeScreen() {
     }, 1600);
   }, [hintOpacity, schedule]);
 
+  // ─── Направление к указателю «ведения» ───────────────────
+  /** Доминирующая ось от кота к указателю; null - указатель на клетке кота. */
+  const dirToPointer = useCallback(
+    (from: Cell): Dir | null => {
+      const p = pointerRef.current;
+      if (!p) return null;
+      const dx = p.x - (from.x + 0.5) * cell;
+      const dy = p.y - (from.y + 0.5) * cell;
+      if (Math.hypot(dx, dy) < cell * 0.55) return null; // мёртвая зона клетки
+      return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
+    },
+    [cell],
+  );
+
   // ─── Шаг котёнка (интервал CAT_STEP_MS) ──────────────────
   const stepCat = useCallback(() => {
     if (phaseRef.current !== 'playing') return;
-    const buffered = bufferRef.current;
     const from = catRef.current;
 
-    // Буфер применяется первым; иначе кот продолжает прежний путь.
+    // Ведение пальцем/мышью имеет приоритет; без него - буфер классики
+    // Pac-Man (свежий свайп/стрелка применяется первым, иначе прежний путь).
     let dir: Dir | null = null;
-    if (buffered && isOpen(maze, from, buffered)) {
-      dir = buffered;
-    } else if (currentRef.current && isOpen(maze, from, currentRef.current)) {
-      dir = currentRef.current;
-    }
-    if (!dir) {
-      // Кот стоит: свежий буфер упёрся в стену здесь и не откроется сам -
-      // снимаем его со стуком (не чаще раза в 350 мс).
-      if (buffered) {
+    if (pointerRef.current) {
+      dir = dirToPointer(from);
+    } else {
+      const buffered = bufferRef.current;
+      if (buffered && isOpen(maze, from, buffered)) {
+        dir = buffered;
+      } else if (currentRef.current && isOpen(maze, from, currentRef.current)) {
+        dir = currentRef.current;
+      }
+      if (!dir && buffered) {
+        // Кот стоит: свежий буфер упёрся в стену здесь и не откроется сам -
+        // снимаем его со стуком (не чаще раза в 350 мс).
         bufferRef.current = null;
         const now = Date.now();
         if (now - lastBonkRef.current > 350) {
           lastBonkRef.current = now;
           playSfx('bonk');
         }
+        return;
       }
-      return;
+      if (dir && buffered === dir) bufferRef.current = null;
     }
+    if (!dir) return; // указатель на клетке кота - ждём
     currentRef.current = dir;
-    if (buffered === dir) bufferRef.current = null;
 
     const to = neighbor(from, dir);
     catRef.current = to;
@@ -326,7 +365,7 @@ export default function MazeScreen() {
 
     // Звезда: собрано всё - победа; нет - мягкая подсказка.
     if (to.x === maze.finish.x && to.y === maze.finish.y) {
-      if (collectedRef.current.every(Boolean)) {
+      if (collectedCountRef.current >= level.word.length) {
         winRound();
         return;
       }
@@ -337,7 +376,17 @@ export default function MazeScreen() {
     if (dogActiveRef.current && cellKey(dogRef.current) === cellKey(to)) {
       caught();
     }
-  }, [catAnim, caught, cellPx, collectAt, maze, showStarHint, winRound]);
+  }, [
+    catAnim,
+    caught,
+    cellPx,
+    collectAt,
+    dirToPointer,
+    level.word.length,
+    maze,
+    showStarHint,
+    winRound,
+  ]);
 
   // ─── Шаг пёсика (интервал уровня) ────────────────────────
   const stepDog = useCallback(() => {
@@ -374,9 +423,9 @@ export default function MazeScreen() {
     bufferRef.current = dir;
   }, []);
 
-  // Свайпы по полю (и мышью на десктопе): направление доминирующей оси,
-  // точка отсчёта сдвигается за жестом - рулить можно не отрывая пальца.
-  const swipeOrigin = useRef<{ x: number; y: number } | null>(null);
+  // «Ведение котёнка»: палец/ЛКМ зажат - кот шагает к указателю на
+  // каждом тике (указатель статичен, кот подвижен - направление
+  // пересчитывается от новой клетки). Отпустили - стоп.
   const pan = useMemo(
     () =>
       PanResponder.create({
@@ -384,39 +433,31 @@ export default function MazeScreen() {
         onMoveShouldSetPanResponder: () => true,
         onPanResponderGrant: (evt) => {
           const ne = evt.nativeEvent;
-          swipeOrigin.current = { x: ne.locationX ?? 0, y: ne.locationY ?? 0 };
+          pointerRef.current = { x: ne.locationX ?? 0, y: ne.locationY ?? 0 };
         },
         onPanResponderMove: (evt) => {
-          const origin = swipeOrigin.current;
-          if (!origin) return;
           const ne = evt.nativeEvent;
-          const lx = ne.locationX ?? 0;
-          const ly = ne.locationY ?? 0;
-          const dx = lx - origin.x;
-          const dy = ly - origin.y;
-          const threshold = Math.max(22, cell * 0.55);
-          if (Math.max(Math.abs(dx), Math.abs(dy)) < threshold) return;
-          const dir: Dir =
-            Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
-          bufferDir(dir);
-          swipeOrigin.current = { x: lx, y: ly };
+          pointerRef.current = { x: ne.locationX ?? 0, y: ne.locationY ?? 0 };
         },
         onPanResponderRelease: () => {
-          swipeOrigin.current = null;
+          pointerRef.current = null;
+          bufferRef.current = null;
+          currentRef.current = null; // отпустили - кот останавливается
         },
         onPanResponderTerminate: () => {
-          swipeOrigin.current = null;
+          pointerRef.current = null;
         },
         onPanResponderTerminationRequest: () => false,
       }),
-    [bufferDir, cell],
+    [],
   );
 
-  // Клавиатура (web): стрелки и WASD/ЦФЫВ.
+  // Клавиатура (web): стрелки и WASD/ЦФЫВ - бонус к ведению.
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (pointerRef.current) return; // ведём мышью - клавиши не спорят
       const map: Record<string, Dir> = {
         arrowup: 'up',
         arrowdown: 'down',
@@ -446,10 +487,14 @@ export default function MazeScreen() {
   // ─── Рендер ─────────────────────────────────────────────
   if (!unlocked) return null;
 
-  const lettersLeft = collected.filter((c) => !c).length;
+  const lettersLeft = level.word.length - collectedCount;
   const letterChipSize = r.s(r.isSmall ? 38 : 44);
-  const dpadVertical = r.isLandscape;
   const next = nextLevel(level.slug);
+  const currentCell = currentIdx >= 0 ? maze.letterCells[currentIdx] : null;
+  const wallStops = APP_THEME.mazeWallStops;
+  // Радиус «листа» в клетках = радиус карточки в пикселях (углы совпадают).
+  const sheetRx = SIZES.radiusLg / cell;
+  const wm = maze.size * 0.12;
 
   return (
     <GradientBackground>
@@ -466,7 +511,12 @@ export default function MazeScreen() {
             </Text>
           </View>
           <View style={styles.slotsWrap}>
-            <WordSlots word={level.word} collected={collected} slotSize={r.s(r.isSmall ? 24 : 30)} />
+            <WordSlots
+              word={level.word}
+              collected={collected}
+              currentIdx={currentIdx}
+              slotSize={r.s(r.isSmall ? 24 : 30)}
+            />
           </View>
           <MusicButton size={r.s(r.isSmall ? 40 : 44)} />
         </View>
@@ -480,40 +530,103 @@ export default function MazeScreen() {
           </Animated.View>
         )}
 
-        {/* Поле + D-pad */}
+        {/* Поле */}
         <View style={styles.boardRow}>
           <View style={{ width: boardSide, height: boardSide }}>
-            {/* Свайп-слой: сам лабиринт. Оверлеи - соседи, не дети:
+            {/* Слой «ведения»: сам лабиринт. Оверлеи - соседи, не дети:
                 PanResponder не должен отбирать тапы у больших кнопок. */}
             <View
               {...pan.panHandlers}
               style={[styles.boardBox, { width: '100%', height: '100%' }, SIZES.shadowLg]}
-              accessibilityLabel={`Лабиринт: собери буквы слова ${level.word} и дойди до звезды. Веди котёнка свайпами или стрелками.`}
+              accessibilityLabel={`Лабиринт: собери буквы слова ${level.word} по порядку и дойди до звезды. Зажми палец или мышь и веди котёнка.`}
             >
               <Svg width={boardSide} height={boardSide} viewBox={`0 0 ${maze.size} ${maze.size}`}>
-                {/* Подложка-«паспарту» */}
+                <Defs>
+                  {/* «Переливание» стен: диагональный градиент по акцентам */}
+                  <LinearGradient id="mazeWalls" x1="0" y1="0" x2="1" y2="1">
+                    {wallStops.map((c, i) => (
+                      <Stop key={i} offset={i / (wallStops.length - 1)} stopColor={c} />
+                    ))}
+                  </LinearGradient>
+                </Defs>
+
+                {/* «Лист» лабиринта: радиус совпадает с карточкой - углы единые */}
                 <Rect
-                  x={0.1}
-                  y={0.1}
-                  width={maze.size - 0.2}
-                  height={maze.size - 0.2}
-                  rx={0.55}
+                  x={0.02}
+                  y={0.02}
+                  width={maze.size - 0.04}
+                  height={maze.size - 0.04}
+                  rx={sheetRx}
                   fill={APP_THEME.surface}
-                  stroke={APP_THEME.mazeWallFrame}
-                  strokeWidth={0.07}
                 />
-                {/* Стены - как на печатном листе */}
+
+                {/* Ватермарка слова из азбуки (или эмодзи-фолбэк) */}
+                {art.image !== undefined ? (
+                  <SvgImage
+                    href={art.image}
+                    x={wm}
+                    y={wm}
+                    width={maze.size - wm * 2}
+                    height={maze.size - wm * 2}
+                    opacity={APP_THEME.mazeWatermarkOpacity}
+                    preserveAspectRatio="xMidYMid meet"
+                  />
+                ) : (
+                  art.emoji !== undefined && (
+                    <SvgText
+                      x={maze.size / 2}
+                      y={maze.size / 2 + maze.size * 0.16}
+                      fontSize={maze.size * 0.42}
+                      textAnchor="middle"
+                      opacity={APP_THEME.mazeWatermarkOpacity}
+                    >
+                      {art.emoji}
+                    </SvgText>
+                  )
+                )}
+
+                {/* Деревья-декор в клетках вне дорожки */}
+                {decor.map((d) => (
+                  <SvgText
+                    key={`${d.cell.x},${d.cell.y}`}
+                    x={d.cell.x + 0.5}
+                    y={d.cell.y + 0.63}
+                    fontSize={0.4}
+                    textAnchor="middle"
+                    opacity={APP_THEME.mazeTreeOpacity}
+                  >
+                    {d.emoji}
+                  </SvgText>
+                ))}
+
+                {/* Стены: скруглённая рамка + внутренние сегменты, градиент */}
+                <Rect
+                  x={0.065}
+                  y={0.065}
+                  width={maze.size - 0.13}
+                  height={maze.size - 0.13}
+                  rx={0.5}
+                  fill="none"
+                  stroke="url(#mazeWalls)"
+                  strokeWidth={0.13}
+                />
                 <Path
-                  d={walls}
-                  stroke={APP_THEME.mazeWall}
+                  d={interior}
+                  stroke="url(#mazeWalls)"
                   strokeWidth={0.13}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   fill="none"
                 />
-                {/* Буквы на дорожке (несобранные) */}
-                {maze.letterCells.map((c, i) =>
-                  collected[i] ? null : (
+
+                {/* Буквы на дорожке: гласные тёплые, согласные холодные,
+                    текущая - золотая. Шрифт - системный, как в шапке. */}
+                {maze.letterCells.map((c, i) => {
+                  if (collected[i]) return null;
+                  const ch = level.word[i]!.toUpperCase();
+                  const current = i === currentIdx;
+                  const warm = isVowel(ch);
+                  return (
                     <G key={i}>
                       <Rect
                         x={c.x + 0.16}
@@ -521,8 +634,8 @@ export default function MazeScreen() {
                         width={0.68}
                         height={0.68}
                         rx={0.16}
-                        fill={APP_THEME.mazeChipBg}
-                        stroke={APP_THEME.mazeChipBorder}
+                        fill={current ? APP_THEME.mazeCurrentBg : warm ? APP_THEME.mazeVowelBg : APP_THEME.mazeConsonantBg}
+                        stroke={current ? APP_THEME.mazeCurrentBorder : warm ? APP_THEME.mazeVowelBorder : APP_THEME.mazeConsonantBorder}
                         strokeWidth={0.04}
                       />
                       <SvgText
@@ -530,14 +643,15 @@ export default function MazeScreen() {
                         y={c.y + 0.68}
                         fontSize={0.5}
                         fontWeight="bold"
+                        fontFamily={FONT_FAMILY_SYSTEM}
                         textAnchor="middle"
-                        fill={APP_THEME.mazeChipText}
+                        fill={current ? APP_THEME.mazeCurrentText : warm ? APP_THEME.mazeVowelText : APP_THEME.mazeConsonantText}
                       >
-                        {level.word[i]!.toUpperCase()}
+                        {ch}
                       </SvgText>
                     </G>
-                  ),
-                )}
+                  );
+                })}
               </Svg>
 
               {/* Всплывающая собранная буква */}
@@ -548,6 +662,11 @@ export default function MazeScreen() {
 
               {/* Пёсик */}
               {dogActive && <DogView anim={dogAnim} cell={cell} reduceMotion={reduceMotion} />}
+
+              {/* Золотая подсветка текущей буквы */}
+              {currentCell && (
+                <GoldGlow cell={currentCell} px={cell} reduceMotion={reduceMotion} />
+              )}
 
               {/* Котёнок */}
               <Animated.View
@@ -571,8 +690,14 @@ export default function MazeScreen() {
                   <Text style={styles.readyCats}>🐱 → ⭐</Text>
                   <Text style={styles.overlayTitle}>Собери буквы и дойди до звезды!</Text>
                   <View style={styles.readySlots}>
-                    <WordSlots word={level.word} collected={collected} slotSize={r.s(r.isSmall ? 22 : 28)} />
+                    <WordSlots
+                      word={level.word}
+                      collected={collected}
+                      currentIdx={currentIdx}
+                      slotSize={r.s(r.isSmall ? 22 : 28)}
+                    />
                   </View>
+                  <Text style={styles.readyDog}>🖐️ Зажми палец и веди котёнка к золотой букве</Text>
                   {level.hasDog && (
                     <Text style={styles.readyDog}>🐶 Пёсик будет догонять - убегай от него!</Text>
                   )}
@@ -609,19 +734,12 @@ export default function MazeScreen() {
               </View>
             )}
           </View>
-
-          {/* D-pad: ландшафт - столбик справа, портрет - ряд под полем */}
-          {showDpad && dpadVertical && <Dpad onDir={bufferDir} vertical size={dpadBtn} />}
         </View>
 
-        {showDpad && !dpadVertical && (
-          <View style={styles.dpadRow}>
-            <Dpad onDir={bufferDir} vertical={false} size={dpadBtn} />
-          </View>
-        )}
-
         {!isTouch && (
-          <Text style={styles.keyboardHint}>Котёнка ведут стрелки ← ↑ ↓ → (или свайп мышью)</Text>
+          <Text style={styles.keyboardHint}>
+            Зажми ЛКМ и веди котёнка (или стрелки ← ↑ ↓ →)
+          </Text>
         )}
 
         {/* Победа */}
@@ -643,7 +761,6 @@ export default function MazeScreen() {
               <BigButton
                 label={`▶ Дальше: ${next.letter}`}
                 a11y={`Следующая буква ${next.letter}, слово ${next.word}`}
-                tone="green"
                 onPress={() => {
                   playSfx('click');
                   router.replace({ pathname: '/maze', params: { slug: next.slug } });
@@ -764,6 +881,54 @@ function FloatChar({ item, cell }: { item: FloatLetter; cell: number }) {
         {item.char}
       </Text>
     </Animated.View>
+  );
+}
+
+/** Золотая пульс-подсветка текущей буквы (клетка за фишкой). */
+function GoldGlow({ cell: c, px, reduceMotion }: { cell: Cell; px: number; reduceMotion: boolean }) {
+  const pulse = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (reduceMotion) {
+      pulse.setValue(1);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 1.12,
+          duration: 480,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 480,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulse, reduceMotion]);
+
+  const pad = px * 0.08;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: c.x * px - pad,
+        top: c.y * px - pad,
+        width: px + pad * 2,
+        height: px + pad * 2,
+        borderRadius: (px + pad * 2) * 0.32,
+        borderWidth: 3,
+        borderColor: APP_THEME.mazeCurrentBorder,
+        transform: [{ scale: pulse }],
+        ...SIZES.glowStar,
+      }}
+    />
   );
 }
 
@@ -894,20 +1059,14 @@ const styles = StyleSheet.create({
   },
   boardRow: {
     flex: 1,
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: SIZES.paddingMd,
     paddingHorizontal: SIZES.paddingSm,
   },
   boardBox: {
     position: 'relative',
     borderRadius: SIZES.radiusLg,
     overflow: 'hidden',
-  },
-  dpadRow: {
-    alignItems: 'center',
-    paddingBottom: SIZES.paddingXs,
   },
   keyboardHint: {
     textAlign: 'center',

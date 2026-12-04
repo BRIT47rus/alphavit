@@ -173,11 +173,13 @@ export function buildLevel(letter: string, word: string): MazeLevel {
 // ─── Стены как SVG path (совпадает с разметкой листа) ────
 
 /**
- * Стены сетки одной строкой `d` для <Path>: рамка + внутренние стены.
- * Формат сегментов идентичен печатному листу (M{x} {y}v1 / M{x} {y}h1),
- * порядок - сначала все вертикальные по строкам, потом горизонтальные.
+ * ВНУТРЕННИЕ стены одной строкой `d` (без внешней рамки) - для рендера:
+ * рамка рисуется отдельным скруглённым <Rect>, внутренние сегменты -
+ * этим путём. Формат сегментов идентичен печатному листу
+ * (M{x} {y}v1 / M{x} {y}h1), порядок - сначала вертикальные по строкам,
+ * потом горизонтальные.
  */
-export function wallsPath(size: number, vw: boolean[][], hw: boolean[][]): string {
+export function interiorWallsPath(size: number, vw: boolean[][], hw: boolean[][]): string {
   const lines: string[] = [];
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size - 1; x++) if (vw[y]![x]) lines.push(`M${x + 1} ${y}v1`);
@@ -185,7 +187,59 @@ export function wallsPath(size: number, vw: boolean[][], hw: boolean[][]): strin
   for (let y = 0; y < size - 1; y++) {
     for (let x = 0; x < size; x++) if (hw[y]![x]) lines.push(`M${x} ${y + 1}h1`);
   }
-  return `M0 0h${size} M0 ${size}h${size} M0 0v${size} M${size} 0v${size} ${lines.join(' ')}`;
+  return lines.join(' ');
+}
+
+/**
+ * Стены сетки одной строкой `d` для <Path>: квадратная рамка + внутренние
+ * стены. Так же выглядит SVG печатного листа («золотой» тест сравнивает
+ * именно эту строку).
+ */
+export function wallsPath(size: number, vw: boolean[][], hw: boolean[][]): string {
+  return `M0 0h${size} M0 ${size}h${size} M0 0v${size} M${size} 0v${size} ${interiorWallsPath(size, vw, hw)}`;
+}
+
+// ─── Буквы: гласные/согласные (раскраска фишек) ──────────
+
+/** Русские гласные (верхний регистр; Ъ Ь Ы в словах уровней не встречаются). */
+const VOWELS = new Set(['А', 'Е', 'Ё', 'И', 'О', 'У', 'Ы', 'Э', 'Ю', 'Я']);
+
+/** Гласная ли буква (регистр любой) - тёплые цвета фишек, согласные холодные. */
+export function isVowel(letter: string): boolean {
+  return VOWELS.has(letter.toUpperCase());
+}
+
+// ─── Деревья-декор в клетках вне дорожки ─────────────────
+
+const TREE_EMOJIS = ['🌳', '🌲', '🌴', '🎄'] as const;
+
+export type DecorCell = { cell: Cell; emoji: string };
+
+/**
+ * Деревья «по всему полю»: клетки, НЕ лежащие на верной дорожке (и не
+ * занятые буквами/стартом/финишем), получают случайное дерево. Сид -
+ * от буквы+слова: у каждого уровня свой постоянный «лес».
+ */
+export function decorCells(level: MazeLevel, letter: string, word: string): DecorCell[] {
+  const taken = new Set<string>([...level.path.map(cellKeyOf), ...level.letterCells.map(cellKeyOf)]);
+  const candidates: Cell[] = [];
+  for (let y = 0; y < level.size; y++) {
+    for (let x = 0; x < level.size; x++) {
+      if (!taken.has(`${x},${y}`)) candidates.push({ x, y });
+    }
+  }
+  // Плотность: ~1 дерево на 8 клеток поля (8×8 → 8, 10×10 → 12, 12×12 → 18).
+  const count = Math.max(4, Math.round((level.size * level.size) / 8));
+  const rnd = mulberry32(hashCode(`${letter}-${word}-decor`));
+  // Частичное тасование Фишера-Йетса: берём count случайных кандидатов.
+  const picked: DecorCell[] = [];
+  const pool = [...candidates];
+  for (let i = 0; i < count && pool.length > 0; i++) {
+    const j = Math.floor(rnd() * pool.length);
+    const cell = pool.splice(j, 1)[0]!;
+    picked.push({ cell, emoji: TREE_EMOJIS[Math.floor(rnd() * TREE_EMOJIS.length)]! });
+  }
+  return picked;
 }
 
 // ─── Ходы и стены ────────────────────────────────────────
