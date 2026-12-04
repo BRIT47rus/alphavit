@@ -22,7 +22,7 @@ describe('study: шапка портрета (3B.1)', () => {
   });
 
   it('MusicButton на портрете - size={44} (стража-литерала у study нет)', () => {
-    expect(study).toMatch(/<MusicButton size=\{44\} \/>/);
+    expect(study).toMatch(/<MusicButton hideOnPhone size=\{44\} \/>/);
   });
 
   it('«Стих» и «Повторить» на портрете - icon-only (iconOnly, a11y-подписи сохранены); EN: «Poem» скрыт', () => {

@@ -788,7 +788,7 @@ export default function SlovarnyeSlovaScreen() {
         📖 {topTitle}
       </Text>
       <View style={styles.topSpacer} />
-      <MusicButton />
+      <MusicButton hideOnPhone />
     </View>
   );
 

@@ -1481,7 +1481,7 @@ export default function BubblesScreen() {
             <Text style={styles.hudText}>⏸️</Text>
           </TouchableOpacity>
 
-          <MusicButton />
+          <MusicButton hideOnPhone />
 
           {!portraitPhone && taskRowNode}
         </View>

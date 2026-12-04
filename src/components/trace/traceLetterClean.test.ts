@@ -41,7 +41,7 @@ describe('trace-letter wave2: нет маскота, нет корзины (ст
   it('C: шапка сгруппирована - «Назад» слева, 🔄 перед MusicButton справа', () => {
     const back = src.indexOf('<BackButton />');
     const skip = src.indexOf('Другое задание - пропустить это');
-    const music = src.indexOf('<MusicButton />');
+    const music = src.indexOf('<MusicButton hideOnPhone />');
     expect(back).toBeGreaterThan(-1);
     expect(skip).toBeGreaterThan(back);
     expect(music).toBeGreaterThan(skip);

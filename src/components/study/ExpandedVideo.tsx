@@ -5,6 +5,7 @@ import { type VideoPlayer } from 'expo-video';
 import VideoWithPoster from '../video/VideoWithPoster';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
+import { isPhoneRole, useResponsive } from '../../utils/responsive';
 
 type Props = {
   player: VideoPlayer;
@@ -28,6 +29,8 @@ export default function ExpandedVideo({
   reduceMotion,
   onClose,
 }: Props) {
+  const r = useResponsive();
+  const phoneRole = isPhoneRole(r.width, r.height, r.isTablet);
   const fade = useRef(new Animated.Value(0)).current;
   const scale = useRef(new Animated.Value(0.85)).current;
   const closingRef = useRef(false);
@@ -102,7 +105,8 @@ export default function ExpandedVideo({
               height: closeSize,
               borderRadius: closeSize / 2,
               top: inset,
-              right: inset,
+              // VK mobile: правый верх закрыт системными кнопками - крестик слева.
+              ...(phoneRole ? { left: inset } : { right: inset }),
             },
           ]}
           onPress={close}

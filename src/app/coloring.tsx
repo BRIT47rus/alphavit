@@ -105,7 +105,7 @@ export default function ColoringListScreen() {
             </Text>
           </View>
           <View style={styles.topSpacer} />
-          <MusicButton />
+          <MusicButton hideOnPhone />
         </View>
 
         <ScrollView

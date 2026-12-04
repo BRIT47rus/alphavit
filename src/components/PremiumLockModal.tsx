@@ -359,7 +359,7 @@ export default function PremiumLockModal({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       {/* Телефонная роль: модалка full-screen (карточка 460×~440 при высоте окна
           320 обрезала верх/низ на 61 px - кнопка «Позже» была недоступна);
-          фон непрозрачный surface, ✕ в правом верхнем углу + большая «Позже»
+          фон непрозрачный surface, ✕ в левом верхнем углу + большая «Позже»
           внизу. Планшет/десктоп - прежняя центрированная карточка (не тронута). */}
       <View style={[styles.overlay, isPhone && styles.overlayPhone]}>
         <View style={[styles.card, isPhone && styles.cardPhone]}>
@@ -432,11 +432,12 @@ const styles = StyleSheet.create({
     borderWidth: 0,
     boxShadow: [],
   },
-  // ✕ на full-screen - 44×44, правый верхний угол (заголовок ниже, не под ней)
+  // ✕ на full-screen - 44×44, левый верхний угол: правый занят системными
+  // кнопками ВК на мобильной платформе (заголовок ниже, не под ней)
   closeX: {
     position: 'absolute',
     top: SIZES.paddingMd + 4,
-    right: SIZES.paddingMd,
+    left: SIZES.paddingMd,
     width: 44,
     height: 44,
     borderRadius: 22,

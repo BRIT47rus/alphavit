@@ -63,7 +63,7 @@ describe('zaitsev-cubes: шапка без счётчиков (страж)', () 
   it('шапка: «Назад» · 💡/🔄/музыка справа (headerButtons), центр пуст', () => {
     expect(src).toMatch(/<BackButton \/>/);
     expect(src).toMatch(/styles\.headerButtons/);
-    expect(src).toMatch(/<MusicButton \/>/);
+    expect(src).toMatch(/<MusicButton hideOnPhone \/>/);
     // название из шапки удалено (решение владельца, как в build-word v3/B):
     // ни JSX-литерала названия, ни заголовочной роли, ни titleBox/стилей
     // (имя игры в докблоке/комментариях файла - валидно, охраняем только UI)

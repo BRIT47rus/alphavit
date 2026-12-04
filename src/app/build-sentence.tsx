@@ -963,7 +963,7 @@ export default function BuildSentenceScreen() {
             </TouchableOpacity>
           </View>
 
-          <MusicButton />
+          <MusicButton hideOnPhone />
         </View>
 
         {/* Группа «карточка → слоты → слова» (блоки C+D layout-v2): один

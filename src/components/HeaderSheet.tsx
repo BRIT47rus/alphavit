@@ -33,9 +33,9 @@ export default function HeaderSheet({ visible, title, onClose, children, footer 
         ]}
       >
         <View style={styles.head}>
-          <Text style={styles.title} accessibilityRole="header">
-            {title}
-          </Text>
+          {/* Крестик слева: правый верхний угол на мобильном клиенте ВК занят
+              системными кнопками платформы (свернуть/закрыть), и кнопка
+              закрытия не должна с ними перекрываться. */}
           <TouchableOpacity
             onPress={onClose}
             activeOpacity={0.7}
@@ -46,6 +46,9 @@ export default function HeaderSheet({ visible, title, onClose, children, footer 
           >
             <Text style={styles.closeText}>✕</Text>
           </TouchableOpacity>
+          <Text style={styles.title} accessibilityRole="header">
+            {title}
+          </Text>
         </View>
         <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
           {children}
@@ -98,10 +101,12 @@ const styles = StyleSheet.create({
   head: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-start',
     marginBottom: SIZES.paddingLg,
   },
   title: {
+    flexShrink: 1,
+    marginLeft: SIZES.paddingSm,
     fontSize: 24,
     fontWeight: 'bold',
     color: APP_THEME.textPrimary,

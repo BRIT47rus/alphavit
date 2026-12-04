@@ -396,7 +396,7 @@ export default function DrawLetterScreen() {
 
           <View pointerEvents="none" style={styles.topSpacer} />
 
-          <MusicButton />
+          <MusicButton hideOnPhone />
         </View>
 
         {wide ? (

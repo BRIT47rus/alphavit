@@ -1113,7 +1113,7 @@ export default function ZaitsevCubesScreen() {
                   </>
                 )}
 
-                <MusicButton />
+                <MusicButton hideOnPhone />
               </View>
             </View>
 

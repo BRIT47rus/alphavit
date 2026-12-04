@@ -315,7 +315,7 @@ export default function TrophiesScreen({
 
           <Text style={[styles.topTitle, { fontSize: topTitleSize }]}>🏆 Трофеи</Text>
 
-          <MusicButton />
+          <MusicButton hideOnPhone />
         </View>
 
         <ScrollView

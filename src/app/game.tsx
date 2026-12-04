@@ -932,7 +932,7 @@ export default function GameScreen() {
             </Animated.View>
           </View>
           <View style={styles.topZoneRight}>
-            <MusicButton />
+            <MusicButton hideOnPhone />
           </View>
         </View>
 

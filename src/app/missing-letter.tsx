@@ -1396,7 +1396,7 @@ export default function MissingLetterScreen() {
             </View>
           </View>
           <View style={styles.topZoneRight}>
-            <MusicButton />
+            <MusicButton hideOnPhone />
           </View>
         </View>
 

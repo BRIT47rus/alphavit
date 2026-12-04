@@ -627,7 +627,7 @@ export default function MemoryScreen() {
 
           <View style={{ flex: 1 }} />
 
-          <MusicButton />
+          <MusicButton hideOnPhone />
         </View>
 
         {/* Подсказка «Найди пары!» убрана (2026-11-16, «цель»): ребёнок

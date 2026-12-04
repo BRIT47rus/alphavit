@@ -55,6 +55,11 @@ describe('шапка snake не наезжает на соседние зоны 
     expect(topBarSrc).toMatch(/computeSnakeHeaderLayout\(/);
   });
 
+  it('ширина правой группы учитывает VK-инсет скрытой MusicButton', () => {
+    expect(topBarSrc).toMatch(/const vkTopInset = IS_VK_BUILD/);
+    expect(topBarSrc).toMatch(/rightGroupW = [^;]*vkTopInset/);
+  });
+
   it('слово в «животе» - один Text c numberOfLines 1 + tail (ellipsis-страховка)', () => {
     expect(topBarSrc).toMatch(/ellipsizeMode="tail"/);
     expect(topBarSrc).toMatch(/numberOfLines=\{1\}/);

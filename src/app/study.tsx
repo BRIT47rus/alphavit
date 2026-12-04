@@ -482,7 +482,7 @@ export default function StudyScreen() {
                     accessibilityHint={!activeLetter ? 'Сначала выбери букву' : undefined}
                   />
                 </View>
-                <MusicButton size={44} />
+                <MusicButton hideOnPhone size={44} />
               </View>
               <View style={styles.topBarCenter}>
                 <View ref={filterBarRef} onLayout={handleFilterBarLayout}>
@@ -571,7 +571,7 @@ export default function StudyScreen() {
               </View>
             )}
 
-            <MusicButton size={compactControls ? 36 : undefined} />
+            <MusicButton hideOnPhone size={compactControls ? 36 : undefined} />
           </View>
           )}
 

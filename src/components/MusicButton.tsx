@@ -1,10 +1,10 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { Animated, Easing, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 // expo-image: иконка музыки без «дыры»
 import { Image } from 'expo-image';
 import { APP_THEME } from '../utils/theme';
 import { SIZES } from '../utils/sharedStyles';
-import { useResponsive } from '../utils/responsive';
+import { useResponsive, isPhoneRole } from '../utils/responsive';
 import { playSfx } from '../utils/sounds';
 import { useMusic } from '../contexts/MusicContext';
 import { UI_ICONS, UI_ICONS_AVAILABLE } from '../utils/uiIcons';
@@ -14,6 +14,12 @@ import { IS_VK_BUILD } from '../config/platform';
 type Props = {
   /** Переопределить размер (в меню кнопки шапки 36–52 px). */
   size?: number;
+  /**
+   * Скрыть на телефонах, сохранив занимаемое место: остальные кнопки шапки
+   * не съезжают. Нужно на игровых экранах в VK-мобилке, где правый верхний
+   * угол занят системными кнопками платформы (решение владельца 2026-12-04).
+   */
+  hideOnPhone?: boolean;
 };
 
 const MIN_TAP = 44;
@@ -29,10 +35,11 @@ const MIN_TAP = 44;
  * ui-music-off (или эмодзи 🔇 если файла нет) и полупрозрачность, без
  * анимаций (просто swap - «Уменьшить движение» учитывать не надо).
  */
-export default function MusicButton({ size: sizeProp }: Props) {
+export default function MusicButton({ size: sizeProp, hideOnPhone = false }: Props) {
   const { enabled, setEnabled } = useMusic();
   const r = useResponsive();
   const reduceMotion = useReduceMotion();
+  const phoneRole = isPhoneRole(r.width, r.height, r.isTablet);
   const size = sizeProp ?? r.s(r.isSmall ? 44 : 48);
   // Визуал меньше 44 - тап-зону добираем hitSlop, чтобы не уменьшать касание
   const slop = Math.max(0, Math.ceil((MIN_TAP - size) / 2));
@@ -70,6 +77,19 @@ export default function MusicButton({ size: sizeProp }: Props) {
     loop.start();
     return () => loop.stop();
   }, [enabled, reduceMotion, breathe]);
+
+  if (hideOnPhone && phoneRole) {
+    // Невидимый спейсер того же размера, что и кнопка вместе с её отступами
+    // (marginLeft 6 + VK-инсет справа). Так соседние кнопки остаются на месте.
+    return (
+      <View
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{ width: size + 6 + vkTopInset, height: size }}
+      />
+    );
+  }
 
   const toggle = () => {
     playSfx('click');

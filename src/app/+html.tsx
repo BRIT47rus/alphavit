@@ -235,6 +235,16 @@ export default function Root({ children }: PropsWithChildren) {
                 user-select: none;
                 -webkit-touch-callout: none;
                 -webkit-tap-highlight-color: transparent;
+                background: linear-gradient(
+                  180deg,
+                  ${APP_THEME.backgroundGradient.colors[0]} 0%,
+                  ${APP_THEME.backgroundGradient.colors[1]} 50%,
+                  ${APP_THEME.backgroundGradient.colors[2]} 100%
+                );
+                background-color: ${APP_THEME.backgroundGradient.colors[0]};
+              }
+              #root, body, html {
+                min-height: 100%;
               }
               input, textarea {
                 -webkit-user-select: text;
@@ -256,6 +266,25 @@ export default function Root({ children }: PropsWithChildren) {
 
         {/* Статичный веб-лоадер: фон + буква «А», снимается из `_layout` */}
         <style dangerouslySetInnerHTML={{ __html: SPLASH_CSS }} />
+
+        {/*
+          VK mini app: нативная шапка ВК (vkuiPanelHeader) рисуется поверх webview
+          и перекрывает верх контента. Даём отступ сверху, чтобы наши кнопки/шапка
+          были ниже неё. Нижний safe-area оставляем системному env().
+        */}
+        {IS_VK_BUILD && (
+          <style
+            dangerouslySetInnerHTML={{
+              __html: `
+                body {
+                  padding-top: max(56px, env(safe-area-inset-top, 0px));
+                  padding-bottom: env(safe-area-inset-bottom, 0px);
+                  box-sizing: border-box;
+                }
+              `,
+            }}
+          />
+        )}
 
         {/*
           Yandex Games SDK. Подключается синхронно (до бандла приложения,

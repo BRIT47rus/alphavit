@@ -624,7 +624,7 @@ export default function ColoringCanvasScreen() {
           {wide && <View style={styles.toolsRow}>{toolButtons}</View>}
           {finishButton}
           <View style={{ marginLeft: r.s(8) }}>
-            <MusicButton />
+            <MusicButton hideOnPhone />
           </View>
         </View>
 

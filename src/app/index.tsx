@@ -1249,6 +1249,53 @@ export default function HomeScreen() {
     );
   };
 
+  /**
+   * Кнопка настроек. На телефоне на главной странице (выбор категорий)
+   * показываем её слева - в зарезервированном месте (paddingLeft шапки),
+   * чтобы не перекрывать системные кнопки ВК справа и не сдвигать логотип.
+   * На уровне «игры» слева уже «Назад», поэтому на телефоне там шестерёнка
+   * скрыта. Планшет/десктоп - прежняя правая группа.
+   */
+  const gearOnLeft = phoneRole && view === 'categories';
+  const gearButton = (
+    <View ref={gearRef} collapsable={false}>
+      <PressButton
+        style={[
+          styles.parentsButton,
+          {
+            width: parentControlSize,
+            height: parentControlSize,
+            borderRadius: parentControlSize / 2,
+            opacity: 0.7,
+          },
+        ]}
+        onPress={() => (headerCompact ? setHeaderSheetOpen(true) : openGearMenu())}
+        reduceMotion={reduceMotion}
+        hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+        accessibilityLabel="Меню: трофеи и настройки для родителей"
+        accessibilityState={{ expanded: gearMenu !== null }}
+      >
+        {UI_ICONS_AVAILABLE.settings ? (
+          <Image
+            source={pickPrimary(UI_ICONS.settings)}
+            style={{
+              width: '100%',
+              height: '100%',
+              borderRadius: parentControlSize / 2,
+            }}
+            contentFit="cover"
+            placeholder={APP_THEME.surfaceMuted}
+            transition={200}
+            priority="high"
+            accessibilityIgnoresInvertColors
+          />
+        ) : (
+          <Text style={{ fontSize: Math.round(parentControlSize * 0.5) }}>⚙️</Text>
+        )}
+      </PressButton>
+    </View>
+  );
+
   return (
     <ScreenBackground preset="menu">
       {/* Подсказка «👇 нажми сюда» - над первой категорией (показывается один раз,
@@ -1311,6 +1358,14 @@ export default function HomeScreen() {
               r.width < 1024 && { paddingLeft: backBtnReserve },
             ]}
           >
+            {/* Телефон, главная (категории): шестерёнка слева в резерве под
+                BackButton. Absolute - логотип не сдвигается. */}
+            {gearOnLeft && (
+              <View pointerEvents="box-none" style={styles.gearLeft}>
+                {gearButton}
+              </View>
+            )}
+
             {/* Левая часть шапки: логотип + название. flexShrink 0 - блок не
                 сжимается правой группой; при нехватке ширины переносится
                 flexWrap'ом целиком (не обрезается). */}
@@ -1493,43 +1548,9 @@ export default function HomeScreen() {
 
               {/* Кнопка настроек - родительская («взрослая»): 40 px, приглушённая;
                   пружинка нажатия - PressButton (общая с 🎬). Широкий экран - выпадающий
-                  список (трофеи, родители); телефон в портрете - шторка HeaderSheet */}
-              <View ref={gearRef} collapsable={false}>
-              <PressButton
-                style={[
-                  styles.parentsButton,
-                  {
-                    width: parentControlSize,
-                    height: parentControlSize,
-                    borderRadius: parentControlSize / 2,
-                    opacity: 0.7,
-                  },
-                ]}
-                onPress={() => (headerCompact ? setHeaderSheetOpen(true) : openGearMenu())}
-                reduceMotion={reduceMotion}
-                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                accessibilityLabel="Меню: трофеи и настройки для родителей"
-                accessibilityState={{ expanded: gearMenu !== null }}
-              >
-                {UI_ICONS_AVAILABLE.settings ? (
-                  <Image
-                    source={pickPrimary(UI_ICONS.settings)}
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      borderRadius: parentControlSize / 2,
-                    }}
-                    contentFit="cover"
-                    placeholder={APP_THEME.surfaceMuted}
-                    transition={200}
-                    priority="high"
-                    accessibilityIgnoresInvertColors
-                  />
-                ) : (
-                  <Text style={{ fontSize: Math.round(parentControlSize * 0.5) }}>⚙️</Text>
-                )}
-              </PressButton>
-              </View>
+                  список (трофеи, родители); телефон в портрете - шторка HeaderSheet.
+                  На телефоне/категориях кнопка уже слева (gearOnLeft); на телефоне/играх скрыта. */}
+              {!phoneRole && gearButton}
 
               {/* Музыка всего приложения - та же кнопка с тем же дефолтным размером,
                   что в шапках игр (волна «Меню» B: раньше в меню был свой размер
@@ -1538,7 +1559,7 @@ export default function HomeScreen() {
                   всех экранов, в играх он тоже без неё (паттерн прошлых волн). */}
               {!headerCompact && (
                 <View style={{ opacity: 0.85 }}>
-                  <MusicButton />
+                  <MusicButton hideOnPhone />
                 </View>
               )}
             </View>
@@ -1990,6 +2011,16 @@ const styles = StyleSheet.create({
     // ПОД шапкой (RNW View - position: relative по умолчанию, zIndex работает).
     // Модалки (RN Modal) живут вне этой плоскости и не затрагиваются.
     zIndex: 100,
+  },
+  gearLeft: {
+    // Левый угол шапки на телефоне (главная/категории): absolute, без сдвига логотипа.
+    // left: 0 попадает в paddingLeft шапки (резерв BackButton, 52–60 px).
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    zIndex: 101,
   },
   headerLeft: {
     flexDirection: 'row',

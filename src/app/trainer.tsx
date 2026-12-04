@@ -390,7 +390,7 @@ export default function TrainerScreen() {
         >
           <BackButton />
           <Text style={[styles.topTitle, { fontSize: r.s(isPhone ? 16 : 20) }]}>🎯 Тренажер</Text>
-          <MusicButton />
+          <MusicButton hideOnPhone />
         </View>
 
         <ScrollView

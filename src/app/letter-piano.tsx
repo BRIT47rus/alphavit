@@ -387,7 +387,7 @@ export default function LetterPianoScreen() {
           <Text style={[styles.topTitle, { fontSize: r.s(r.isSmall ? 15 : 20) }]}>
             Пианино · {modeLabel}
           </Text>
-          <MusicButton />
+          <MusicButton hideOnPhone />
         </View>
 
         {/* Переключатель режимов */}

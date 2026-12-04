@@ -1158,7 +1158,7 @@ export default function MosaicScreen() {
                 {isPortraitPhone ? (
                   <>
                     {headerRoundButtons}
-                    <MusicButton />
+                    <MusicButton hideOnPhone />
                     <View style={styles.chipsRowPortrait}>{headerChips}</View>
                   </>
                 ) : (
@@ -1167,7 +1167,7 @@ export default function MosaicScreen() {
                       {headerChips}
                       {headerRoundButtons}
                     </View>
-                    <MusicButton />
+                    <MusicButton hideOnPhone />
                   </>
                 )}
               </View>

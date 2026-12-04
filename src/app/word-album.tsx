@@ -184,7 +184,7 @@ export default function WordAlbumScreen() {
 
           <View style={{ flex: 1 }} />
 
-          <MusicButton />
+          <MusicButton hideOnPhone />
         </View>
 
         {shortTitle && (

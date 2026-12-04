@@ -1157,7 +1157,7 @@ export default function BuildWordScreen() {
               <Text style={{ fontSize: r.s(r.isSmall ? 20 : 24) }}>🔄</Text>
             </PressButton>
 
-            <MusicButton />
+            <MusicButton hideOnPhone />
           </View>
         </View>
 

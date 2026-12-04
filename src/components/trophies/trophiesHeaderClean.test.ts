@@ -23,7 +23,7 @@ describe('trophies: шапка на общих компонентах + счёт
     expect(src).toMatch(/import BackButton from '\.\.\/components\/BackButton'/);
     expect(src).toMatch(/import MusicButton from '\.\.\/components\/MusicButton'/);
     expect(src).toMatch(/<BackButton noBack=\{embedded\} onPress=\{embedded \? onClose : undefined\} \/>/);
-    expect(src).toMatch(/<MusicButton \/>/);
+    expect(src).toMatch(/<MusicButton hideOnPhone \/>/);
   });
 
   it('в вызовах общих кнопок нет paddingVertical (прижим шапки - снаружи)', () => {

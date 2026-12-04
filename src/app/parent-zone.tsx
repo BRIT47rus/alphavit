@@ -268,7 +268,7 @@ export default function ParentZoneScreen() {
 
           <View style={{ flex: 1 }} />
 
-          <MusicButton />
+          <MusicButton hideOnPhone />
         </View>
 
         {!unlocked ? (

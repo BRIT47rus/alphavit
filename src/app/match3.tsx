@@ -1688,7 +1688,7 @@ export default function Match3Screen() {
             </Text>
           </View>
 
-          <MusicButton />
+          <MusicButton hideOnPhone />
         </View>
 
         {/* Приветственное видео-иконка (появляется при входе, гаснет сама или при тапе) */}

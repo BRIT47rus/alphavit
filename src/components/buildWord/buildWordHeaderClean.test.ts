@@ -62,7 +62,7 @@ describe('шапка build-word чистая (волна v3)', () => {
   it('B: шапка - «Назад» слева, правая группа 💡/🔄/музыка, без центрального текста', () => {
     expect(screenSrc).toMatch(/import BackButton from/);
     expect(screenSrc).toMatch(/<BackButton \/>/);
-    expect(screenSrc).toMatch(/<MusicButton \/>/);
+    expect(screenSrc).toMatch(/<MusicButton hideOnPhone \/>/);
     expect(screenSrc).toMatch(/accessibilityLabel="Подсказка"/);
     expect(screenSrc).toMatch(/accessibilityLabel="Другое слово"/);
   });

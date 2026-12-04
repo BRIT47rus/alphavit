@@ -29,7 +29,7 @@ describe('parents: шапка на общих компонентах + a11y/ко
     expect(src).toMatch(/import BackButton from '\.\.\/components\/BackButton'/);
     expect(src).toMatch(/import MusicButton from '\.\.\/components\/MusicButton'/);
     expect((src.match(/<BackButton \/>/g) || []).length).toBe(2);
-    expect((src.match(/<MusicButton \/>/g) || []).length).toBe(2);
+    expect((src.match(/<MusicButton hideOnPhone \/>/g) || []).length).toBe(2);
     // Самодельной текстовой стрелки «←» в шапке больше нет
     expect(src).not.toMatch(/onPress=\{\(\) => router\.back\(\)\}/);
   });

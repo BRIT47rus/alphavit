@@ -1294,7 +1294,7 @@ export default function TraceLetterScreen() {
               <Text style={{ fontSize: r.s(22) }}>🔄</Text>
             </PressButton>
 
-            <MusicButton />
+            <MusicButton hideOnPhone />
           </View>
         </View>
 

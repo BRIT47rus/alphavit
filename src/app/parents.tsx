@@ -266,7 +266,7 @@ export default function ParentsScreen() {
           <View style={[styles.topBar, { height: topBarH, paddingTop: topBarPadTop, paddingBottom: r.s(6), paddingHorizontal: paddingH }]}>
             <BackButton />
             <Text style={[styles.topTitle, { fontSize: topTitleSize }]}>Для родителей</Text>
-            <MusicButton />
+            <MusicButton hideOnPhone />
           </View>
 
           <KeyboardAvoidingView
@@ -351,7 +351,7 @@ export default function ParentsScreen() {
         <View style={[styles.topBar, { height: topBarH, paddingTop: topBarPadTop, paddingBottom: r.s(6), paddingHorizontal: paddingH }]}>
           <BackButton />
           <Text style={[styles.topTitle, { fontSize: topTitleSize }]}>Настройки</Text>
-          <MusicButton />
+          <MusicButton hideOnPhone />
         </View>
 
         <ScrollView

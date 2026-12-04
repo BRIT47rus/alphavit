@@ -616,7 +616,7 @@ export default function SpotItScreen() {
           </View>
 
           <View style={styles.topZoneRight}>
-            <MusicButton />
+            <MusicButton hideOnPhone />
           </View>
         </View>
 

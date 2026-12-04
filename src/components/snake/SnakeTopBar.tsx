@@ -8,6 +8,7 @@ import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
 import { computeSnakeHeaderLayout } from '../../utils/snakeHeader';
 import { SNAKE_STYLES as styles } from './snakeStyles';
+import { IS_VK_BUILD } from '../../config/platform';
 import type { GameWord } from '../../data/snakeWords';
 
 /**
@@ -50,10 +51,13 @@ export default function SnakeTopBar({
   // на вебе не срабатывает никогда - считаем по геометрии окна).
   const headerPadH = r.width < 400 ? 8 : r.isSmall ? 8 : r.padding;
   const backSize = r.s(r.isSmall ? 44 : 52);
-  // Правая группа: 🔄(44) + 4 + ⏭️(44) + 6 + 🎵(r.s(44|48)) - см.
+  // Правая группа: 🔄(44) + 4 + ⏭️(44) + 6 + 🎵(r.s(44|48)) + VK-инсет - см.
   // SnakeHeaderButtons/MusicButton; ширины фиксированы, flexShrink 0.
+  // VK-инсет обязателен: на телефоне MusicButton скрыта, но её спейсер
+  // сохраняет и ширину кнопки, и правый отступ под системные кнопки ВК.
   const musicSize = r.s(r.isSmall ? 44 : 48);
-  const rightGroupW = 4 + 44 + 4 + 44 + 6 + musicSize;
+  const vkTopInset = IS_VK_BUILD ? (r.isMobilePhone ? 56 : 48) : 0;
+  const rightGroupW = 4 + 44 + 4 + 44 + 6 + musicSize + vkTopInset;
   const layout = computeSnakeHeaderLayout(r.width, backSize, rightGroupW, headerPadH);
   const wordLength = targetWord.word.length;
   const counterLabel = `Собрано ${collectedCount} из ${wordLength} букв`;
@@ -134,7 +138,7 @@ export default function SnakeTopBar({
       {/* Правая зона - кнопки раунда + музыка, ширина по контенту, не сжимается */}
       <View style={[styles.headerZone, styles.headerZoneRight]}>
         <SnakeHeaderButtons onShuffle={onShuffle} onSkip={onSkip} disabled={buttonsDisabled} />
-        <MusicButton />
+        <MusicButton hideOnPhone />
       </View>
     </View>
   );
