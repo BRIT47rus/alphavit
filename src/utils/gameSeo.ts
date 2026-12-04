@@ -72,8 +72,8 @@ const GAME_SEO: Record<string, { title: string; description: string }> = {
     description: 'Слоговое пианино онлайн: нажимаем клавиши и слышим слоги. Игра «Буквоша» в браузере, бесплатно и без регистрации. Играть можно на телефоне и компьютере.',
   },
   'slovarnye-slova-beta': {
-    title: 'Словарные слова (бета) — тренажёр 1–4 класс | Буквоша',
-    description: 'Бета-версия тренажёра словарных слов: вставь букву, найди ошибку, собери слово и напиши диктант. Слова по классам 1–4, доступ по ссылке.',
+    title: 'Словарные слова 1–4 класс — тренажёр-игра онлайн | Буквоша',
+    description: 'Тренажёр словарных слов для 1–4 класса: вставь букву, найди ошибку, собери слово и напиши диктант. 327 слов, играть в браузере бесплатно, без регистрации.',
   },
 };
 
@@ -116,8 +116,7 @@ export function setGameSeo(pathname: string): void {
   const seo = GAME_SEO[routeOf(pathname)];
   if (!seo) return;
 
-  document.title = seo.title;
-  upsertMeta('name', 'description', seo.description);
+  document.title = seo.title;  upsertMeta('name', 'description', seo.description);
   upsertMeta('property', 'og:title', seo.title);
   upsertMeta('property', 'og:description', seo.description);
   upsertMeta('property', 'og:type', 'website');
@@ -131,4 +130,18 @@ export function setGameSeo(pathname: string): void {
   upsertMeta('property', 'twitter:description', seo.description);
   upsertMeta('property', 'twitter:image', LOGO);
   upsertCanonical(`${BASE}${pathname}`);
+}
+
+/**
+ * Title маршрута для `<Head>` в `_layout`. Императивный `document.title` из
+ * `setGameSeo` живёт до первого ре-рендера Head-менеджера (expo-router/head
+ * переустанавливает свой `<title>` и затирает наш) - поэтому источник правды
+ * для тега делаем сам `<Head>`: он ре-рендерится по pathname и переустанавливает
+ * уже МАРШРУТНЫЙ title (находка SEO-волны 2026-12-04: у игровых экранов в
+ * выдаче был дефолтный «Буквоша - от буквы к слову, играя» вместо титла игры).
+ * Нет маршрута в GAME_SEО - null (в _layout подставится дефолт).
+ */
+export function gameSeoTitle(pathname: string): string | null {
+  const seo = GAME_SEO[routeOf(pathname)];
+  return seo ? seo.title : null;
 }

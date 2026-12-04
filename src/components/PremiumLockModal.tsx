@@ -52,7 +52,7 @@ type Props = {
  * (assets/audio/actions/, записи владельца по аудиту TTS P1-2).
  * trace-letter - `risovalkazakrita` (2026-11-10, перезапись владельца под
  * новое название игры «Рисовалка»; прежний premiumzakrytaobvedibukvu
- * убран из карт, файл на диске оставлен на случай отката).
+ * убран из карт, файл-сирота удалён 2026-12-04; откат - git-история).
  */
 const PREMIUM_LOCK_VOICE: Record<string, string> = {
   match3: 'premiumzakryta3vryad',

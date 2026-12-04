@@ -15,7 +15,7 @@ import { initYandexSDK, markGameReady, setGameplayScreen } from '../utils/yandex
 import { hideVkBanner, initVkBridge, showVkBanner } from '../utils/vk';
 import { IS_VK_BUILD, VK_BANNER_RESERVE_PX } from '../config/platform';
 import { loadLang } from '../i18n/language';
-import { preloadSkia, waitSkiaBoot } from '../components/vocab/skiaLoad';
+import { preloadSkia } from '../components/vocab/skiaLoad';
 import { bootstrapCloudProgress } from '../utils/cloudSave';
 import { checkSubscription, loadSubscriptionCache } from '../utils/subscription';
 import { activateFromPaymentReturn } from '../utils/paymentReturn';
@@ -35,7 +35,7 @@ import {
 import { ROUTE_LOGOS } from '../data/mediaWarm';
 import { trackClientError } from '../utils/analytics';
 import { setMetrikaRoute, ymGameStart } from '../utils/metrikaGame';
-import { setGameSeo } from '../utils/gameSeo';
+import { setGameSeo, gameSeoTitle } from '../utils/gameSeo';
 import { installBrowserFullscreen } from '../utils/browserFullscreen';
 import { APP_THEME } from '../utils/theme';
 import { SIZES } from '../utils/sharedStyles';
@@ -47,8 +47,6 @@ import { SIZES } from '../utils/sharedStyles';
  * плейсхолдеры/тишина/decode на тапе), ошибка уходит в reportError.
  */
 const STARTUP_MEDIA_LIMIT_MS = 8000;
-/** Сколько экран загрузки ждёт CanvasKit (веб); дальше играем на обычных буквах. */
-const SKIA_BOOT_LIMIT_MS = 6000;
 
 /** Пакет маршрута (mp3 слов/слогов игры) - потолок ожидания оверлея. */
 const ROUTE_MEDIA_LIMIT_MS = 6000;
@@ -95,8 +93,8 @@ const GAMEPLAY_ROUTES = new Set([
   // «Раскраски»: альбом выбора - как word-album/меню, НЕ геймплей;
   // холст раскрашивания - геймплей
   'coloring-canvas',
-  // «Словарные слова» — БЕТА (2026-11-29): скрытая от меню, вход по прямой
-  // ссылке /slovarnye-slova-beta с паролем (клиентский барьер). Геймплей.
+  // «Словарные слова»: открытая бета с 2026-12-04 - прямой ссылкой
+  // /slovarnye-slova-beta, без пароля (в меню по-прежнему нет). Геймплей.
   'slovarnye-slova-beta',
 ]);
 
@@ -138,8 +136,11 @@ export default function RootLayout() {
   // Управляет ориентацией: на телефонах - только landscape, на планшетах - обе
   useOrientationLock();
 
-  // canvaskit.wasm (~8 МБ) грузим сразу при старте, а не после меню: иначе первый
-  // вход в Skia-игру стартует с обычных букв и переключается на лету.
+  // canvaskit.wasm (~8 МБ) грузим сразу при старте (фоном), а не после меню:
+  // к первому входу в Skia-игру он обычно уже в кэше. Boot его НЕ ждёт
+  // (решение владельца 2026-12-04): на медленной сети сплэш снимается по
+  // медиа-лимиту, а гейт Skia-игры покажет SkiaLoader/SVG-фолбэк и
+  // переключится на живые буквы по готовности wasm.
   useEffect(() => {
     preloadSkia();
   }, []);
@@ -159,12 +160,20 @@ export default function RootLayout() {
     // на месте, даже если старт упадёт на чтении сохранений.
     initSpeechLifecycle();
 
-    // Стартовый минимум: логотипы меню + 33 mp3 букв + первые actions + первый
-    // трек музыки - качаем сразу, НЕ дожидаясь boot. Промис идемпотентен:
-    // preloadStartupCapped в Promise.all ниже вернёт тот же job, прогресс
-    // продолжает течь в splash. Пока идут initAudio/облако, браузер успевает
-    // скачать заметную часть минимума.
-    void preloadStartup(setBootSplashProgress);
+    // Стартовый минимум: логотипы меню + буквы/первые фразы ПО ЯЗЫКУ + первый
+    // трек музыки. Греем сразу после loadLang (один AsyncStorage.getItem,
+    // единицы мс - boot не ждёт заметно): буквы/слова EN-режима тоже должны
+    // быть в памяти к первому тапу. Промис идемпотентен: preloadStartupCapped
+    // в Promise.all ниже вернёт тот же job, прогресс продолжает течь в splash.
+    const langReady = loadLang();
+    void langReady.then(() => preloadStartup(setBootSplashProgress));
+
+    // VK: VKWebAppInit уходит первым событием бриджа (п. 2.2.1 правил VK) и
+    // ДО облачного бутстрапа: bootstrapCloudProgress ниже читает VK Storage,
+    // а событие до init на мобильных клиентах молча теряется - новое
+    // устройство не восстановило бы прогресс (отказ ВК 2026-12-05, п. 2.3.8).
+    // Идемпотентно: vkStorage перед Storage-событиями ждёт тот же промис.
+    if (IS_VK_BUILD) void initVkBridge();
 
     void (async () => {
       // Звук: один AudioContext + предзагрузка WAV в фоне (рендер не ждём).
@@ -181,16 +190,21 @@ export default function RootLayout() {
           // «Музыка вкл/выкл» - отдельная настройка (не «Включить озвучку»),
           // читается до первого экрана, чтобы кнопка в шапке не мигала.
           loadMusicSettings(),
-          loadLang(),
           // Стартовый минимум: splash держится, пока логотипы не в кэше, буквы
           // и первый трек музыки не декодированы (потолок 8 с - на холодной
           // сети не блокируемся дольше; недогруженное догреется в фоне).
-          preloadStartupCapped(STARTUP_MEDIA_LIMIT_MS),
+          // Цепочка после langReady: наборы берутся по сохранённому языку.
+          langReady.then(() => preloadStartupCapped(STARTUP_MEDIA_LIMIT_MS)),
           // Подписка - только кэш (без сети): меню до первого кадра знает,
           // открыты ли premium-игры и идёт ли реклама. Сеть - после booted.
           loadSubscriptionCache(),
-          // CanvasKit (веб, ~8 МБ): экран загрузки ждёт его не дольше лимита.
-          waitSkiaBoot(SKIA_BOOT_LIMIT_MS),
+          // CanvasKit (веб, ~8 МБ / ~2.5 МБ brotli) со старта НЕ ждём
+          // (решение владельца 2026-12-04): загрузка стартует сразу при
+          // монтировании (preloadSkia) и докачивается, пока ребёнок в меню;
+          // boot больше не держит сплэш ради него. Если на медленной сети
+          // к первому входу в Skia-игру wasm не приехал - гейт экрана
+          // показывает SkiaLoader (готовый лоадер) либо SVG-фолбэк букв,
+          // затем переключает на живые эффекты на лету.
         ]);
         // Рекорды - в синхронный кэш: стартовый уровень «Собери предложение»
         // (по 2 или по 3 слова) выбирается в первом кадре экрана. Греем после
@@ -241,8 +255,8 @@ export default function RootLayout() {
   // и Game Ready не ушёл бы никогда.
   useEffect(() => {
     if (!booted) return;
-    if (IS_VK_BUILD) void initVkBridge();
-    else void initYandexSDK();
+    // VK-ветка (initVkBridge) уже ушла в boot-эффекте - раньше чтения облака.
+    if (!IS_VK_BUILD) void initYandexSDK();
     markGameReady();
     // Холодный старт: проверка подписки по коду/e-mail. Не блокирует игру:
     // статус из кэша уже применён, ответ сервера догоняет в фоне.
@@ -316,9 +330,12 @@ export default function RootLayout() {
 
   return (
     <>
-      {/* Заголовок вкладки для веба. Без него шаблон страницы отдаёт пустой <title>. */}
+      {/* Заголовок вкладки для веба. Без него шаблон страницы отдаёт пустой <title>.
+          Title - МАРШРУТНЫЙ (из GAME_SEO): Head-менеджер ре-рендерится и
+          переустанавливает свой <title>, поэтому источник правды - сам <Head>,
+          а не императивный document.title в setGameSeo (SEO-волна 2026-12-04). */}
       <Head>
-        <title>Буквоша - от буквы к слову, играя</title>
+        <title>{gameSeoTitle(pathname) ?? 'Буквоша - от буквы к слову, играя'}</title>
       </Head>
       <MusicProvider>
         {booted ? (

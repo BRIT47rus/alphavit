@@ -1,5 +1,3 @@
-import { getLang } from '../i18n/language';
-import { ACTION_AUDIO_EN } from './actionAudioEn';
 // ─────────────────────────────────────────────────────────
 // Аудио фраз-действий (assets/audio/actions/, набор 2026-10-29,
 // коммит ab9395b) - задания, похвалы, погоды, кот змейки.
@@ -22,11 +20,11 @@ import { ACTION_AUDIO_EN } from './actionAudioEn';
 // soberipredlozhenie были в карте) - тап по карточке меню; у match3 /
 // memory / zaitsev-cubes записей нет - тишина (Total 114, ffprobe 2026-11-09).
 // 2026-11-10: +risovalkazakrita («Рисовалка закрыта…», ffprobe 3.360 → 3400),
-// −premiumzakrytaobvedibukvu (файл со старым названием остался на диске,
-// из карты убран), −risuipalcem (сирота «рисуй пальцем», файл удалён),
+// −premiumzakrytaobvedibukvu (файл со старым названием удалён с диска
+// 2026-12-04, из карты убран), −risuipalcem (сирота «рисуй пальцем», файл удалён),
 // +slot1/slot2/slot3/uroven2/uroven3 (записи владельца, build-word/snake),
 // −slot/uroven (сироты без номеров, файлы удалены),
-// −nazad (ключ без использования, файл на диске) - итого 116.
+// −nazad (ключ без использования, файл удалён 2026-12-04) - итого 116.
 // +6 ключей 2026-11-17 (волна voice-keys Q1+Q2, записи владельца):
 // otdat30zvezd («Отдать тридцать звёзд?» - подтверждение PremiumLockModal),
 // podarokpoluchen / podarokuzePoluchenovozvrashchaisya (подарок trophies),
@@ -198,9 +196,17 @@ export const ACTION_AUDIO: Record<string, number> = {
   'zmeyka': require('../../assets/audio/actions/zmeyka.mp3'), // название игры «Змейка»
 };
 
-/** Asset-модуль фразы-действия или null - ключа нет, caller говорит TTS. */
+/**
+ * Asset-модуль фразы-действия или null - ключа нет, caller говорит TTS.
+ *
+ * EN-режим: отдельных английских записей фраз НЕ существует - папка
+ * en/actions была байт-в-байт копией actions/ (MD5 129/129, проверка
+ * 2026-12-04) и удалена вместе с картой actionAudioEn.ts; EN-режим играет
+ * те же русские записи (задания EN-версии остаются на русском - решение
+ * владельца, как в en-game). Когда появятся реальные EN-записи - вернуть
+ * карту ACTION_AUDIO_EN по прецеденту letterAudioEn.ts (en/letters+words).
+ */
 export function getActionAudio(key: string): number | null {
-  if (getLang() === 'en') return ACTION_AUDIO_EN[key] ?? null;
   return ACTION_AUDIO[key] ?? null;
 }
 
@@ -213,136 +219,137 @@ export function getActionAudio(key: string): number | null {
  */
 export const ACTION_DURATIONS_MS: Record<string, number> = {
   // Названия меню (волна UX 2026-11-09, ffprobe 2026-11-09)
-  'alphavit': 1200, // 1.200
-  'propuskaem slovo': 1300, // 1.280
-  'bumvseplitkivzorvalis': 2650, // 2.640
-  'bukva': 750, // 0.720
-  'bukvapoteralas': 1400, // 1.360
-  'byastree': 1050, // 1.040
-  'class': 800, // 0.800
-  'chitaem': 800, // 0.800
-  'coberislovo': 1300, // 1.280
+  'alphavit': 1250, // alphavit.mp3 1.228
+  'propuskaem slovo': 1350, // propuskaem slovo.mp3 1.306
+  'bumvseplitkivzorvalis': 2700, // bumvseplitkivzorvalis.mp3 2.691
+  'bukva': 800, // bukva.mp3 0.758
+  'bukvapoteralas': 1450, // bukvapoteralas.mp3 1.411
+  'byastree': 1100, // byastree.mp3 1.071
+  'class': 850, // class.mp3 0.836
+  'chitaem': 850, // chitaem.mp3 0.836
+  'coberislovo': 1350, // coberislovo.mp3 1.306
   'desyattigenii': 2200, // 2.160
-  'dobropojalovat': 1400, // 1.360
-  'dostizhenieotkryto': 1950, // 1.920
+  'dobropojalovat': 1450, // dobropojalovat.mp3 1.411
+  'dostizhenieotkryto': 2000, // dostizhenieotkryto.mp3 1.959
   'dostizheniezakryto': 2200, // 2.160
-  'dojd': 800, // 0.800
-  'eda': 750, // 0.720
+  'dojd': 850, // dojd.mp3 0.836
+  'eda': 800, // eda.mp3 0.758
   'etoslovoeshenesobrano': 2200, // 2.160
-  'etotkubiksuda': 1400, // 1.360
-  'etotkusocheksuda': 1700, // 1.680
-  'igraivdrugieigriiliposmotrivideo': 4250, // 4.240
-  'igraem': 900, // 0.880
-  'igraotkruta': 1600, // 1.600
+  'etotkubiksuda': 1450, // etotkubiksuda.mp3 1.411
+  'etotkusocheksuda': 1750, // etotkusocheksuda.mp3 1.724
+  'igraivdrugieigriiliposmotrivideo': 4300, // igraivdrugieigriiliposmotrivideo.mp3 4.284
+  'igraem': 950, // igraem.mp3 0.914
+  'igraotkruta': 1650, // igraotkruta.mp3 1.646
   'ishibukvu': 1150, // 1.120
   'jivotnye': 1000, // 0.960
-  'kakayabukvapoteralas': 1700, // 1.680
-  'kakzdorovo': 1300, // 1.280
-  'kotblizko': 1450, // 1.440
-  'kotsielbukvu': 1700, // 1.680
-  'magnit': 1050, // 1.040
-  'malozvezd': 1200, // 1.200
-  'molnii': 900, // 0.880
-  'molniyabistree': 1850, // 1.840
+  'kakayabukvapoteralas': 1750, // kakayabukvapoteralas.mp3 1.724
+  'kakzdorovo': 1350, // kakzdorovo.mp3 1.306
+  'kotblizko': 1500, // kotblizko.mp3 1.489
+  'kotsielbukvu': 1750, // kotsielbukvu.mp3 1.724
+  'magnit': 1100, // magnit.mp3 1.071
+  'malozvezd': 1250, // malozvezd.mp3 1.228
+  'molnii': 950, // molnii.mp3 0.914
+  'molniyabistree': 1900, // molniyabistree.mp3 1.881
   'molodec': 1000, // 0.960
-  'molodeceto': 1600, // 1.600
-  'molodecpredlozheniesobrano': 2400, // 2.400
-  'molodectiprochital': 1950, // 1.920
+  'molodeceto': 1650, // molodeceto.mp3 1.646
+  'molodecpredlozheniesobrano': 2450, // molodecpredlozheniesobrano.mp3 2.429
+  'molodectiprochital': 2000, // molodectiprochital.mp3 1.959
   'molodecteppotrislova': 2600, // 2.600
-  'molodectusobralslovo': 2250, // 2.240
-  'molodecvseparynaideny': 2500, // 2.480
+  'molodectusobralslovo': 2300, // molodectusobralslovo.mp3 2.273
+  'molodecvseparynaideny': 2550, // molodecvseparynaideny.mp3 2.508
   'mozayka': 1000, // 0.960
   'myau': 1000, // 0.960
-  'myaudogony': 1600, // 1.600
-  'naidiparikartinok': 1700, // 1.680
-  'naidibukvu': 1200, // 1.200
-  'naidiparybukv': 1550, // 1.520
-  'naidybukvu': 1200, // 1.200
-  'naydikarinkunabukvu': 1950, // 1.920, ceil 50
+  'myaudogony': 1650, // myaudogony.mp3 1.646
+  'naidiparikartinok': 1750, // naidiparikartinok.mp3 1.724
+  'naidibukvu': 1250, // naidibukvu.mp3 1.228
+  'naidiparybukv': 1600, // naidiparybukv.mp3 1.567
+  'naidybukvu': 1250, // naidybukvu.mp3 1.228
+  'naydikarinkunabukvu': 2000, // naydikarinkunabukvu.mp3 1.959
   'najminabolshuyubombu': 2200, // 2.160
-  'najminakartinu': 1400, // 1.360
-  'narisui': 900, // 0.880
-  'narisuibukvu': 1200, // 1.200 (ffprobe 2026-11-13, «Нарисуй букву» - вход в draw-letter)
+  'najminakartinu': 1450, // najminakartinu.mp3 1.411
+  'narisui': 950, // narisui.mp3 0.914
+  'narisuibukvu': 1250, // narisuibukvu.mp3 1.228
   'nazhmisyuda': 1150, // 1.120 (первая подсказка меню, ffprobe 2026-11-09)
-  'netak': 1050, // 1.040
-  'neveroyatno': 1450, // 1.440
-  'noch': 800, // 0.800
+  'netak': 1100, // netak.mp3 1.071
+  'neveroyatno': 1500, // neveroyatno.mp3 1.489
+  'noch': 850, // noch.mp3 0.836
   'osen': 1000, // 0.960
-  'oshibakaneudalosotkritigru': 2650, // 2.640
-  'otdat30zvezd': 1450, // 1.440 (ffprobe 2026-11-17, «Отдать тридцать звёзд?»)
+  'oshibakaneudalosotkritigru': 2700, // oshibakaneudalosotkritigru.mp3 2.691
+  'otdat30zvezd': 1500, // otdat30zvezd.mp3 1.489
   'otlichno': 1150, // 1.120
-  'otlichnoseria': 1850, // 1.840
-  'otlichnotypoluchaeshzvezdu': 2650, // 2.640
-  'oyzastryal': 1850, // 1.840
-  'peretashikartinkiisoberitrivryad': 2900, // 2.880
-  'pobeda': 900, // 0.880
-  'podarokpoluchen': 1550, // 1.520 (ffprobe 2026-11-17, «Подарок получен»)
-  'podarokuzePoluchenovozvrashchaisya': 3600, // 3.600 (ffprobe 2026-11-17)
-  'podarokzasegodnya5zvezd': 2500, // 2.480
-  'poprobuiesherazpoteryalasbikva': 2750, // 2.720
-  'poprobuietoslovo': 1600, // 1.600
-  'poprobuietotslog': 1600, // 1.600
-  'poprobuiwshe': 1200, // 1.200
-  'poprobuiwshevotetabukva': 2650, // 2.640
-  'poteryalasbukva': 1600, // 1.600
-  'predmetu': 900, // 0.880
-  'premiumzakrytabukvapoteryalas': 4900, // 4.880
+  'otlichnoseria': 1900, // otlichnoseria.mp3 1.881
+  'otlichnotypoluchaeshzvezdu': 2700, // otlichnotypoluchaeshzvezdu.mp3 2.691
+  'oyzastryal': 1900, // oyzastryal.mp3 1.881
+  'peretashikartinkiisoberitrivryad': 2950, // peretashikartinkiisoberitrivryad.mp3 2.926
+  'pobeda': 950, // pobeda.mp3 0.914
+  'podarokpoluchen': 1600, // podarokpoluchen.mp3 1.567
+  'podarokuzePoluchenovozvrashchaisya': 3650, // podarokuzePoluchenovozvrashchaisya.mp3 3.631
+  'podarokzasegodnya5zvezd': 2550, // podarokzasegodnya5zvezd.mp3 2.508
+  'poprobuiesherazpoteryalasbikva': 2800, // poprobuiesherazpoteryalasbikva.mp3 2.769
+  'poprobuietoslovo': 1650, // poprobuietoslovo.mp3 1.646
+  'poprobuietotslog': 1650, // poprobuietotslog.mp3 1.646
+  'poprobuiwshe': 1250, // poprobuiwshe.mp3 1.228
+  'poprobuiwshevotetabukva': 2700, // poprobuiwshevotetabukva.mp3 2.691
+  'poteryalasbukva': 1650, // poteryalasbukva.mp3 1.646
+  'predmetu': 950, // predmetu.mp3 0.914
+  'premiumzakrytabukvapoteryalas': 4950, // premiumzakrytabukvapoteryalas.mp3 4.911
   'premiumzakryta3vryad': 4600, // 4.560
-  'premiumzakrytamemori': 4400, // 4.400
-  'premiumzakrytasoberislovo': 4800, // 4.800
-  'progreszmeikisbroshen': 1950, // 1.920
-  'pyatpodryad': 1400, // 1.360
-  'raduga': 800, // 0.800
-  'raskraski': 1050, // 1.040 (ffprobe 2026-11-27, «Раскраски»)
-  'razdeldlyaroditeleynajminazvezdu3raza': 3850, // 3.840
-  'rastu': 900, // 0.880
-  'reklamanedostupnapoprobuypozzhe': 2650, // 2.640
+  'premiumzakrytamemori': 4450, // premiumzakrytamemori.mp3 4.441
+  'premiumzakrytasoberislovo': 4850, // premiumzakrytasoberislovo.mp3 4.833
+  'progreszmeikisbroshen': 2000, // progreszmeikisbroshen.mp3 1.959
+  'pyatpodryad': 1450, // pyatpodryad.mp3 1.411
+  'raduga': 850, // raduga.mp3 0.836
+  'raskraski': 1100, // raskraski.mp3 1.071
+  'razdeldlyaroditeleynajminazvezdu3raza': 3900, // razdeldlyaroditeleynajminazvezdu3raza.mp3 3.866
+  'rastu': 950, // rastu.mp3 0.914
+  'reklamanedostupnapoprobuypozzhe': 2700, // reklamanedostupnapoprobuypozzhe.mp3 2.691
   'risovalka': 1150, // 1.120
   'risovalkazakrita': 3400, // 3.360 (ffprobe 2026-11-10, «Рисовалка закрыта…»)
-  'slot1': 1300, // 1.280
-  'slot2': 1300, // 1.280
-  'slot3': 1200, // 1.200
-  'shariki': 900, // 0.880
-  'sneg': 800, // 0.800
-  'soberikartinku': 1400, // 1.360
-  'soberipredlozhenie': 1450, // 1.450
-  'soberislovo': 1300, // 1.280
-  'solnce': 900, // 0.880
+  'slot1': 1350, // slot1.mp3 1.306
+  'slot2': 1350, // slot2.mp3 1.306
+  'slot3': 1250, // slot3.mp3 1.228
+  'shariki': 950, // shariki.mp3 0.914
+  'sneg': 850, // sneg.mp3 0.836
+  'soberikartinku': 1450, // soberikartinku.mp3 1.411
+  'soberipredlozhenie': 1500, // soberipredlozhenie.mp3 1.489
+  'soberislovo': 1350, // soberislovo.mp3 1.306
+  'solnce': 950, // solnce.mp3 0.914
   'solnechno': 1150, // 1.120
   'super': 1000, // 0.960
-  'tripodryad': 1200, // 1.200
-  'trizvezdy': 1050, // 1.040
-  'trofei': 1050, // 1.040
-  'tuman': 1050, // 1.040
-  'tuspravilsya': 1300, // 1.280
-  'tysobral10slov': 2000, // 2.000
-  'uchimsya': 900, // 0.880
+  'tripodryad': 1250, // tripodryad.mp3 1.228
+  'trizvezdy': 1100, // trizvezdy.mp3 1.071
+  'trofei': 1100, // trofei.mp3 1.071
+  'tuman': 1100, // tuman.mp3 1.071
+  'tuspravilsya': 1350, // tuspravilsya.mp3 1.306
+  'tysobral10slov': 2050, // tysobral10slov.mp3 2.038
+  'uchimsya': 950, // uchimsya.mp3 0.914
   'uhhty': 1150, // 1.120
-  'umniza': 900, // 0.880
+  'umniza': 950, // umniza.mp3 0.914
   'umnizavsebukvisobranu': 2600, // 2.560
-  'uratiugadaldesyatslov': 2800, // 2.800
-  'uratyviuchilvsebukvu': 3000, // 2.960
-  'uroven2': 2650, // 2.640 (ffprobe 2026-11-10)
-  'uroven3': 2800, // 2.800
+  'uratiugadaldesyatslov': 2850, // uratiugadaldesyatslov.mp3 2.847
+  'uratyviuchilvsebukvu': 3050, // uratyviuchilvsebukvu.mp3 3.004
+  'uroven2': 2700, // uroven2.mp3 2.691
+  'uroven3': 2850, // uroven3.mp3 2.847
   'vidionedosmotreno': 4600, // 4.560
-  'vidioneudosmotrenopoluchitnagradu': 4650, // 4.640 (ffprobe 2026-11-17)
-  'vidioneudosmotrenopoluchitpodarok': 4750, // 4.720 (ffprobe 2026-11-17)
+  'vidioneudosmotrenopoluchitnagradu': 4700, // vidioneudosmotrenopoluchitnagradu.mp3 4.676
+  'vidioneudosmotrenopoluchitpodarok': 4800, // vidioneudosmotrenopoluchitpodarok.mp3 4.754
   'vidioneudosmotrenoudvoitnagradu': 5000, // 4.960 (ffprobe 2026-11-17)
-  'votetoda': 1550, // 1.520
-  'votetodaesheodnazvezda': 2900, // 2.880
-  'vse': 650, // 0.640
-  'zdesbudetpervoeslovo': 1950, // 1.950
-  'zdesbudettretieslovo': 1850, // 1.850
-  'zdesbudetvtoroeslovo': 2000, // 2.000
-  'zdorovo': 900, // 0.880
-  'zdorovopoluchilos': 1550, // 1.520
-  'zima': 900, // 0.880
+  'votetoda': 1600, // votetoda.mp3 1.567
+  'votetodaesheodnazvezda': 2950, // votetodaesheodnazvezda.mp3 2.926
+  'vse': 700, // vse.mp3 0.679
+  'zdesbudetpervoeslovo': 2000, // zdesbudetpervoeslovo.mp3 1.959
+  'zdesbudettretieslovo': 1900, // zdesbudettretieslovo.mp3 1.881
+  'zdesbudetvtoroeslovo': 2050, // zdesbudetvtoroeslovo.mp3 2.038
+  'zdorovo': 950, // zdorovo.mp3 0.914
+  'zdorovopoluchilos': 1600, // zdorovopoluchilos.mp3 1.567
+  'zima': 950, // zima.mp3 0.914
   'zmeyka': 1000, // 0.960
 };
 
-/** Длительность записи фразы в мс или null - ключа нет (TTS-фраза). */
+/** Длительность записи фразы в мс или null - ключа нет (TTS-фраза).
+ *  EN-режим: записи те же русские (см. getActionAudio) - длительности
+ *  общие, никакой EN-ветки не нужно. */
 export function getActionAudioDuration(key: string): number | null {
-  if (getLang() === 'en') return null;
   const ms = ACTION_DURATIONS_MS[key];
   return typeof ms === 'number' ? ms : null;
 }

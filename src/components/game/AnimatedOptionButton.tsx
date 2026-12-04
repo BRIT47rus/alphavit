@@ -94,6 +94,7 @@ function AnimatedOptionButton({
   hint,
   hintEpoch,
   word,
+  showWordText = false,
   celebrationState,
 }: {
   letter: string;
@@ -121,6 +122,12 @@ function AnimatedOptionButton({
   /** Слово на букву - эмодзи-бейдж у правильной кнопки при верном ответе (задача 3) */
   word: WordEntry | null;
   /**
+   * EN-режим (как в en-game): показать текст слова рядом с эмодзи бейджа -
+   * пилюля «эмодзи + английское слово», плавное появление текста
+   * (пауза 200 мс → fade 450 мс + сдвиг 10→0). RU: только эмодзи (прежде).
+   */
+  showWordText?: boolean;
+  /**
    * Праздник угаданной буквы: правильная остаётся (correct-revealed, scale 1.1
    * + свечение), неправильные мягко гаснут (wrong-fading, 250 мс). По умолчанию
    * idle. reduceMotion: фейд мгновенный, угаданная без увеличения.
@@ -136,6 +143,10 @@ function AnimatedOptionButton({
   const ringOpacity = useSharedValue(0); // пульс рамки-подсказки (волна B, B4)
   const badgeScale = useSharedValue(0); // появление бейджа слова (задача 3)
   const badgeOpacity = useSharedValue(0); // fade-in бейджа слова (волна B, B6)
+  // Текст EN-слова рядом с эмодзи (EN-режим, как в en-game): появление
+  // после бейджа - opacity 0→1 за 450 мс + лёгкий сдвиг 10→0.
+  const wordTextOpacity = useSharedValue(0);
+  const wordTextTranslateX = useSharedValue(10);
   // Праздник: фейд неправильных и увеличение угаданной (2026-11-12)
   const celebFade = useSharedValue(1);
   const celebScale = useSharedValue(1);
@@ -197,6 +208,30 @@ function AnimatedOptionButton({
       badgeOpacity.value = 0;
     }
   }, [isRight, word, badgeScale, badgeOpacity, reduceMotion]);
+
+  // Текст EN-слова в бейдже (EN-режим, как в en-game): плавное появление
+  // ПОСЛЕ бейджа - пауза 200 мс, затем opacity 0→1 за 450 мс + сдвиг 10→0;
+  // reduceMotion - мгновенно (текст - часть награды).
+  useEffect(() => {
+    if (isRight && word && showWordText) {
+      if (reduceMotion) {
+        wordTextOpacity.value = 1;
+        wordTextTranslateX.value = 0;
+      } else {
+        wordTextOpacity.value = withDelay(
+          200,
+          withTiming(1, { duration: 450, easing: Easing.inOut(Easing.quad) }),
+        );
+        wordTextTranslateX.value = withDelay(
+          200,
+          withTiming(0, { duration: 450, easing: Easing.out(Easing.quad) }),
+        );
+      }
+    } else {
+      wordTextOpacity.value = 0;
+      wordTextTranslateX.value = 10;
+    }
+  }, [isRight, word, showWordText, reduceMotion, wordTextOpacity, wordTextTranslateX]);
 
   // Пульс подсказки: scale 1 → 1.15 → 1, три цикла. P2-8: hintEpoch в deps -
   // каждая новая ошибка ≥ 3 перезапускает пульс заново.
@@ -295,6 +330,11 @@ function AnimatedOptionButton({
     opacity: badgeOpacity.value,
   }));
 
+  const wordTextStyle = useAnimatedStyle(() => ({
+    opacity: wordTextOpacity.value,
+    transform: [{ translateX: wordTextTranslateX.value }],
+  }));
+
   return (
     <TouchableOpacity
       onPress={onPress}
@@ -359,23 +399,41 @@ function AnimatedOptionButton({
           />
         ) : null}
 
-        {/* эмодзи слова у правильной кнопки (задача 3) */}
+        {/* эмодзи слова у правильной кнопки (задача 3); EN-режим (как в
+            en-game) - горизонтальная пилюля «эмодзи + английское слово»
+            (автоширина, растёт влево от правого якоря), RU - квадрат-эмодзи */}
         {isRight && word ? (
           <Animated.View
             pointerEvents="none"
             style={[
               styles.wordBadge,
+              showWordText && styles.wordBadgePill,
               {
                 top: -font * 0.5,
                 right: -font * 0.28,
-                width: font * 0.66,
-                height: font * 0.66,
+                ...(showWordText ? null : { width: font * 0.66, height: font * 0.66 }),
                 borderRadius: font * 0.33,
               },
               badgeStyle,
             ]}
           >
             <Text style={{ fontSize: font * 0.4 }}>{word.emoji}</Text>
+            {showWordText && (
+              <Animated.View style={wordTextStyle}>
+                <Text
+                  numberOfLines={2}
+                  style={[
+                    styles.wordBadgeText,
+                    {
+                      fontSize: Math.max(13, Math.round(font * 0.22)),
+                      maxWidth: Math.max(90, size * 0.9),
+                    },
+                  ]}
+                >
+                  {word.word}
+                </Text>
+              </Animated.View>
+            )}
           </Animated.View>
         ) : null}
 
@@ -407,6 +465,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     ...SIZES.shadowSm,
+  },
+
+  // EN-режим (как в en-game): пилюля «эмодзи + английское слово» -
+  // автоширина, растёт влево от правого якоря, над кнопкой букву не закрывает
+  wordBadgePill: {
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+
+  // Английский текст слова в бейдже (EN-режим): мягкий вторичный цвет
+  // (запрос владельца en-game - «более мягкий и приятный», не резкий тёмный)
+  wordBadgeText: {
+    fontWeight: '600',
+    color: APP_THEME.textSecondary,
   },
 
   // Кольцо подсказки после 3 ошибок подряд (волна B, B4): 3 px accentGreen,

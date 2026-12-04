@@ -591,7 +591,8 @@ export default function ParentsScreen() {
                       <Text
                         style={{
                           fontSize: checkboxMarkSize,
-                          color: APP_THEME.surface,
+                          // Контраст (2026-12-04): тёмная галочка на зелёном
+                          color: APP_THEME.textDark,
                           fontWeight: 'bold',
                         }}
                       >

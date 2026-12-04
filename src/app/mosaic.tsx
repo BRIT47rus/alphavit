@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import AdBanner from '../components/AdBanner';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
-import { adaptiveRsySize } from '../utils/rsyLayout';
+import { adaptiveRsySize, BANNER_SAFE_GAP } from '../utils/rsyLayout';
 import { isYandexPlatform } from '../utils/yandex';
 import { useSubscriptionActive } from '../utils/subscription';
 import { ymGameWin } from '../utils/metrikaGame';
@@ -401,7 +401,7 @@ export default function MosaicScreen() {
   // РСЯ-полоса снизу на планшетах и десктопе вне Яндекс Игр (телефоны - без неё).
   const desktopRsy = r.isWeb && !r.isMobilePhone && !subscriptionActive && !isYandexPlatform();
   const rsySize = adaptiveRsySize(r);
-  const rsyAreaH = desktopRsy ? rsySize.height : 0;
+  const rsyAreaH = desktopRsy ? BANNER_SAFE_GAP + rsySize.height : 0;
   const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive && !desktopRsy ? 56 : 0;
   const availW = r.width - paddingH * 2;
   // из высоты вычитаем ещё и вертикальные отступы content (SIZES.paddingSm ×2),
@@ -1290,7 +1290,7 @@ export default function MosaicScreen() {
 
           {/* Баннер Яндекс-рекламы - только на вебе (как в других играх) */}
           {desktopRsy && (
-            <View style={[styles.rsyArea, { height: rsyAreaH }]}>
+            <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: BANNER_SAFE_GAP }]}>
               <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
             </View>
           )}

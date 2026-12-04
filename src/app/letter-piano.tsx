@@ -52,7 +52,7 @@ import {
 } from '../data/letterPianoData';
 import ScreenBackground from '../components/ScreenBackground';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
-import { adaptiveRsySize } from '../utils/rsyLayout';
+import { adaptiveRsySize, BANNER_SAFE_GAP } from '../utils/rsyLayout';
 import { isYandexPlatform } from '../utils/yandex';
 import { useSubscriptionActive } from '../utils/subscription';
 import BackButton from '../components/BackButton';
@@ -333,7 +333,7 @@ export default function LetterPianoScreen() {
   // РСЯ-полоса снизу на планшетах и десктопе вне Яндекс Игр (телефоны - без неё).
   const desktopRsy = r.isWeb && !r.isMobilePhone && !subscriptionActive && !isYandexPlatform();
   const rsySize = adaptiveRsySize(r);
-  const rsyAreaH = desktopRsy ? rsySize.height : 0;
+  const rsyAreaH = desktopRsy ? BANNER_SAFE_GAP + rsySize.height : 0;
   const availH = r.height - topBarH - modeRowH - rsyAreaH - r.s(12);
 
   // 8 клавиш: ландшафт - один ряд (66 px на 568×320), портрет - 2×4
@@ -341,7 +341,9 @@ export default function LetterPianoScreen() {
   const keyW = Math.floor((availW - keyGap * (perRow - 1)) / perRow);
   const rows = isWide ? 1 : 2;
   const keyHMax = Math.floor((availH - rowGap * (rows - 1)) / rows);
-  const keyH = Math.max(90, Math.min(keyHMax, r.s(180)));
+  // Резина (2026-12-04): на высоких окнах клавиши растут до s(230) -
+  // раньше кап s(180) оставлял пустоту на больших экранах.
+  const keyH = Math.max(90, Math.min(keyHMax, r.height >= 900 ? r.s(230) : r.s(180)));
   const labelSize = Math.max(24, Math.floor(Math.min(keyW * 0.55, keyH * 0.38)));
   const noteSize = Math.max(22, Math.round(r.width / 24));
 
@@ -514,7 +516,7 @@ export default function LetterPianoScreen() {
           ))}
 
         {desktopRsy && (
-          <View style={[styles.rsyArea, { height: rsyAreaH }]}>
+          <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: BANNER_SAFE_GAP }]}>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
           </View>
         )}

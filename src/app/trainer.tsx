@@ -5,7 +5,10 @@ import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import SideAdBanners from '../components/ads/SideAdBanners';
-import { FULL_ALPHABET } from '../data/gameLetters';
+import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import { bottomRsyLayout, BANNER_SAFE_GAP } from '../utils/rsyLayout';
+import { fullAlphabetFor } from '../data/gameLetters';
+import { useLang } from '../i18n/language';
 import { useTimers } from '../hooks/useTimers';
 import { showRewardedAd } from '../utils/ads';
 import { showKidAlert } from '../utils/kidAlert';
@@ -45,6 +48,9 @@ const NEXT_GAME_DELAY_MS = 450;
 export default function TrainerScreen() {
   const r = useResponsive();
   const router = useRouter();
+  // Версия алфавита (2026-12-05): тренажёр водит буквы текущего языка -
+  // «N из 33» / «N из 26» и подписи следуют за переключателем меню.
+  const lang = useLang();
   const { schedule } = useTimers();
   const subscriptionActive = useSubscriptionActive();
   const reduceMotion = useReduceMotion();
@@ -235,7 +241,7 @@ export default function TrainerScreen() {
   const topBarBtnH = r.s(r.isSmall ? 44 : 52);
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
   const wide = r.width > r.height;
-  const total = FULL_ALPHABET.length;
+  const total = fullAlphabetFor(lang).length;
 
   const canNext = round !== null || gateOpen || subscriptionActive;
   const doneSteps = round ? round.index : 0;
@@ -251,6 +257,13 @@ export default function TrainerScreen() {
   const trainerContentWidth = wide
     ? Math.min(r.width - 2 * paddingH, letterCardSize + r.s(16) + 360)
     : Math.min(560, r.width - 2 * paddingH);
+
+  // РСЯ-полоса снизу (волна баннеров 2026-12-04): десктоп/планшет вне
+  // Яндекс Игр без подписки (bottomRsyLayout); телефоны не трогаем -
+  // их контент дороже. ScrollView ужимается (flexShrink по умолчанию),
+  // место всегда занято - при живом SDK контент не прыгнет.
+  const { desktopRsy, rsySize } = bottomRsyLayout(r, subscriptionActive);
+  const rsyAreaH = desktopRsy ? BANNER_SAFE_GAP + rsySize.height : 0;
 
   const letterCard = letter && (
     <View
@@ -405,6 +418,14 @@ export default function TrainerScreen() {
           )}
         </ScrollView>
 
+        {/* РСЯ-полоса снизу (2026-12-04): web-не-телефон вне Яндекса;
+            зазор BANNER_SAFE_GAP держит кнопки от баннера. */}
+        {desktopRsy && (
+          <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: BANNER_SAFE_GAP }]}>
+            <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+          </View>
+        )}
+
         {/* Баннеры РСЯ снизу слева/справа: только когда окно шире контента
             на ширину баннера + зазор; контент при этом не сдвигается */}
         <SideAdBanners side="left" place="bottom" contentWidth={trainerContentWidth} blockId={RSY_SIDE_ID} />
@@ -428,6 +449,11 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  // Низ РСЯ (2026-12-04): полоса центрируется, высота/зазор - инлайном.
+  rsyArea: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   mainRow: {
     width: '100%',

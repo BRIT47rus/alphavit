@@ -1,11 +1,13 @@
 /**
  * «Словарные слова» - тренажёр словарных слов 1–4 классов. БЕТА.
  *
- * Бета-режим (решение владельца 2026-11-29): игры нет в главном меню,
- * маршрут `/slovarnye-slova-beta` открывается только по прямой ссылке
- * (game.bukwosha.ru/slovarnye-slova-beta) и закрыт PIN-экраном (пароль
- * у владельца). Пароль - клиентский барьер «от случайных глаз», а не
- * защита: бандл статический и публичный.
+ * Открытая бета (решение владельца 2026-12-04): игры в главном меню по-прежнему
+ * нет, но маршрут `/slovarnye-slova-beta` открыт всем по прямой ссылке
+ * (game.bukwosha.ru/slovarnye-slova-beta) - ВХОД ПО КОДУ СНЯТ. Плашка
+ * «бета» остаётся (hero-карточка), игра дорабатывается по впечатлениям.
+ * Как у остальных игр: РСЯ-полоса снизу + боковые колонны на своём домене
+ * (вне Яндекс Игр, без подписки) и цели Метрики (game_start - из _layout,
+ * game_win - в finishRound).
  *
  * Разделы:
  *  - главный экран: классы 1–4, «Моя подборка», прогресс;
@@ -24,10 +26,14 @@
  */
 import React, { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Animated, Easing, Modal, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Animated, Easing, Modal, SafeAreaView, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import PressableScale from '../components/common/PressableScale';
+import SideAdBanners from '../components/ads/SideAdBanners';
+import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import { VOCAB_STYLES as styles } from '../components/vocab/vocabStyles';
+import { SrsBadge, PopStar, PulsingDot, FeedbackBlock, AnimatedStatsBar } from '../components/vocab/VocabWidgets';
 import ScreenBackground from '../components/ScreenBackground';
 import WordWithTricky from '../components/vocab/WordWithTricky';
 import VocabIntroCard from '../components/vocab/VocabIntroCard';
@@ -47,11 +53,15 @@ import {
 } from '../data/vocabWords';
 import { showKidAlert } from '../utils/kidAlert';
 import { hasUserGesture } from '../utils/firstGesture';
+import { ymGameWin } from '../utils/metrikaGame';
 import { shuffle } from '../utils/randomize';
 import { useResponsive } from '../utils/responsive';
-import { SCREEN_STYLES, SIZES } from '../utils/sharedStyles';
+import { RSY_SIDE_ID } from '../utils/rsyConfig';
+import { bottomRsyLayout, BANNER_SAFE_GAP } from '../utils/rsyLayout';
+import { SIZES } from '../utils/sharedStyles';
 import { playSfx } from '../utils/sounds';
 import { Speech } from '../utils/speech';
+import { useSubscriptionActive } from '../utils/subscription';
 import { addStars } from '../utils/storage';
 import { APP_THEME } from '../utils/theme';
 import {
@@ -99,9 +109,6 @@ const SkiaResultBurst = lazy(() => import('../components/vocab/SkiaResultBurst')
 const ROUND_SIZE = 6;
 /** Страховка: слово с ошибкой возвращается один раз, раунд не растёт бесконечно. */
 const MAX_ROUND_ITEMS = 12;
-/** Пароль бета-доступа (решение владельца 2026-11-29): ссылка передаётся
- *  вручную, вход - по 4-значному коду. Клиентский барьер, не защита. */
-const BETA_PIN = '1113';
 /** Базовая награда за раунд и бонус за раунд без ошибок. */
 const STARS_BASE = 1;
 const STARS_CLEAN_BONUS = 2;
@@ -217,11 +224,6 @@ export default function SlovarnyeSlovaScreen() {
   const [view, setView] = useState<ViewName>('home');
   const [loaded, setLoaded] = useState(false);
 
-  // Бета-доступ: пока не введён пароль, игра не показывается.
-  const [unlocked, setUnlocked] = useState(false);
-  const [pinInput, setPinInput] = useState('');
-  const [pinError, setPinError] = useState(false);
-
   // Прогресс, свои слова и подборка.
   const [progress, setProgress] = useState<VocabProgress>({});
   const progressRef = useRef<VocabProgress>({});
@@ -328,6 +330,18 @@ export default function SlovarnyeSlovaScreen() {
   const gradeCardW = Math.floor((contentW - gradeGap) / 2);
   const isPhone = r.isSmall || r.isMobilePhone;
 
+  // ─── Реклама (открытая бета, 2026-12-04) ────────────────
+  // Полоса РСЯ снизу: web-не-телефон вне Яндекс Игр без подписки
+  // (bottomRsyLayout); телефоны не трогаем - их контент дороже.
+  // contentArea (flex:1) ужимается, все вьюхи - ScrollView.
+  const subscriptionActive = useSubscriptionActive();
+  const { desktopRsy, rsySize } = bottomRsyLayout(r, subscriptionActive);
+  const rsyAreaH = desktopRsy ? BANNER_SAFE_GAP + rsySize.height : 0;
+  // Боковые колонны - в пустых полях окна (контент не сдвигается);
+  // contentW - фактическая центральная колонка, шире реального контента
+  // не бывает, значит зазор считается консервативно.
+  const vocabSideContentWidth = Math.min(760, r.width - 2 * paddingH);
+
   // ─── Звук ─────────────────────────────────────────────
 
   const speak = useCallback((text: string) => {
@@ -411,6 +425,8 @@ export default function SlovarnyeSlovaScreen() {
     setEarnedStars(stars);
     void addStars(stars);
     void playSfx('win');
+    // Цель Метрики «победа в игре» (route уже в параметрах, см. metrikaGame).
+    ymGameWin();
     setView('result');
     schedule(() => {
       Speech.speak(clean ? 'Молодец! Ни одной ошибки!' : 'Молодец! Раунд пройден!', SPEECH_OPTS);
@@ -788,6 +804,11 @@ export default function SlovarnyeSlovaScreen() {
           <Text style={[styles.heroTitle, { fontSize: r.s(isPhone ? 22 : 28) }]}>
             Словарные слова
           </Text>
+          {/* Плашка «бета»: вход по коду снят (решение владельца 2026-12-04),
+              статус игры остаётся честным - игра дорабатывается. */}
+          <View style={[styles.betaBadge, { borderRadius: SIZES.radiusRound, marginTop: SIZES.paddingXs }]}>
+            <Text style={styles.betaBadgeText}>бета-версия</Text>
+          </View>
           <Text style={[styles.heroText, { fontSize: r.s(isPhone ? 13 : 15) }]}>
             Запоминай трудные буквы и собирай звёзды. Выбери класс или свою подборку.
           </Text>
@@ -1837,81 +1858,6 @@ export default function SlovarnyeSlovaScreen() {
 
   const customLetters = Array.from(normalizeCustomInput(customInput));
 
-  // ─── Бета-гейт (пароль) ───────────────────────────────
-
-  const tryUnlock = useCallback(() => {
-    if (pinInput === BETA_PIN) {
-      void playSfx('correct');
-      setUnlocked(true);
-      setPinInput('');
-      setPinError(false);
-      return;
-    }
-    void playSfx('wrong');
-    setPinError(true);
-  }, [pinInput]);
-
-  const renderGate = () => (
-    <View style={styles.gateWrap}>
-      <View style={[styles.gateCard, { borderRadius: SIZES.radiusXl }]}>
-        <Text style={styles.gateEmoji}>🔒</Text>
-        <Text style={[styles.gateTitle, { fontSize: r.s(isPhone ? 20 : 24) }]}>
-          Словарные слова — бета
-        </Text>
-        <Text style={[styles.gateHint, { fontSize: r.s(14) }]}>
-          Введите пароль, чтобы играть
-        </Text>
-        <TextInput
-          value={pinInput}
-          onChangeText={(value) => {
-            setPinInput(value.replace(/\D/g, '').slice(0, 4));
-            setPinError(false);
-          }}
-          maxLength={4}
-          secureTextEntry
-          keyboardType="number-pad"
-          autoFocus
-          autoCapitalize="none"
-          autoCorrect={false}
-          spellCheck={false}
-          accessibilityLabel="Пароль доступа"
-          placeholder="Пароль"
-          placeholderTextColor={APP_THEME.textSoft}
-          onSubmitEditing={tryUnlock}
-          style={[
-            styles.gateInput,
-            {
-              minHeight: r.s(56),
-              borderRadius: SIZES.radiusMd,
-              fontSize: r.s(26),
-              borderColor: pinError ? APP_THEME.danger : APP_THEME.borderWarm,
-            },
-          ]}
-        />
-        {pinError && (
-          <Text style={[styles.gateError, { fontSize: r.s(13) }]}>Неверный пароль. Попробуйте ещё раз.</Text>
-        )}
-        <TouchableOpacity
-          onPress={tryUnlock}
-          disabled={pinInput.length < 4}
-          activeOpacity={0.85}
-          accessibilityRole="button"
-          accessibilityLabel="Играть"
-          style={[
-            styles.gateButton,
-            {
-              minHeight: r.s(54),
-              borderRadius: SIZES.radiusLg,
-              opacity: pinInput.length < 4 ? 0.5 : 1,
-            },
-          ]}
-        >
-          <Text style={[styles.gateButtonText, { fontSize: r.s(17) }]}>Играть ▶</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  );
-
   const customModal = (
     <Modal
       visible={customOpen}
@@ -2037,1158 +1983,61 @@ export default function SlovarnyeSlovaScreen() {
   return (
     <ScreenBackground preset="slovarnyeSlova">
       <SafeAreaView style={styles.safeArea}>
-        {!unlocked ? (
-          renderGate()
-        ) : (
-          <>
-            {topBar}
-            <View style={styles.contentArea}>
-              {!loaded ? (
-                <View style={styles.loadingWrap}>
-                  <Text style={[styles.loadingText, { fontSize: r.s(15) }]}>Загружаем слова…</Text>
-                </View>
-              ) : view === 'home' ? (
-                renderHome()
-              ) : view === 'builder' ? (
-                renderBuilder()
-              ) : view === 'play' ? (
-                renderPlay()
-              ) : view === 'result' ? (
-                renderResult()
-              ) : view === 'story' && story ? (
-                <SkiaSuspense>
-                  <VocabStoryView story={story} onBack={handleBackPress} />
-                </SkiaSuspense>
-              ) : (
-                renderWins()
-              )}
-              {/* Карточка-знакомство поверх задания (только в раунде).
-                  key - по id слова: каждое слово открывается заново,
-                  анимации проигрываются с нуля. */}
-              {view === 'play' && introWord && (
-                <VocabIntroCard key={introWord.id} word={introWord} onClose={closeIntro} />
-              )}
+        {topBar}
+        <View style={styles.contentArea}>
+          {!loaded ? (
+            <View style={styles.loadingWrap}>
+              <Text style={[styles.loadingText, { fontSize: r.s(15) }]}>Загружаем слова…</Text>
             </View>
-            {customModal}
-          </>
+          ) : view === 'home' ? (
+            renderHome()
+          ) : view === 'builder' ? (
+            renderBuilder()
+          ) : view === 'play' ? (
+            renderPlay()
+          ) : view === 'result' ? (
+            renderResult()
+          ) : view === 'story' && story ? (
+            <SkiaSuspense>
+              <VocabStoryView story={story} onBack={handleBackPress} />
+            </SkiaSuspense>
+          ) : (
+            renderWins()
+          )}
+          {/* Карточка-знакомство поверх задания (только в раунде).
+              key - по id слова: каждое слово открывается заново,
+              анимации проигрываются с нуля. */}
+          {view === 'play' && introWord && (
+            <VocabIntroCard key={introWord.id} word={introWord} onClose={closeIntro} />
+          )}
+        </View>
+
+        {/* РСЯ-полоса снизу (открытая бета, 2026-12-04): web-не-телефон вне
+            Яндекс Игр; зазор BANNER_SAFE_GAP держит тап-зоны от баннера. */}
+        {desktopRsy && (
+          <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: BANNER_SAFE_GAP }]}>
+            <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+          </View>
         )}
+
+        {/* Боковые колонны РСЯ (тренажёр-паттерн): в пустых полях окна,
+            контент не сдвигается; телефоны/подписка/VK их не видят. */}
+        <SideAdBanners
+          side="left"
+          place="bottom"
+          contentWidth={vocabSideContentWidth}
+          blockId={RSY_SIDE_ID}
+        />
+        <SideAdBanners
+          side="right"
+          place="bottom"
+          contentWidth={vocabSideContentWidth}
+          blockId={RSY_SIDE_ID}
+        />
+        {customModal}
       </SafeAreaView>
     </ScreenBackground>
   );
 }
 
-// ─── Стили ──────────────────────────────────────────────
-
 // ─── Мелкие анимированные элементы ──────────────────────
-
-/** Бейдж SRS у выученного слова: «повторить сегодня» / «через N дн.». */
-function SrsBadge({ label, urgent, delay }: { label: string; urgent: boolean; delay: number }) {
-  const reduceMotion = useReduceMotion();
-  const scale = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
-  useEffect(() => {
-    if (reduceMotion) return;
-    const spring = Animated.spring(scale, {
-      toValue: 1,
-      delay,
-      friction: 5,
-      tension: 170,
-      useNativeDriver: true,
-    });
-    spring.start();
-    return () => spring.stop();
-  }, [delay, reduceMotion, scale]);
-  return (
-    <Animated.Text
-      style={[
-        styles.srsBadge,
-        { color: urgent ? APP_THEME.redTextDark : APP_THEME.textMuted, transform: [{ scale }] },
-      ]}
-    >
-      {label}
-    </Animated.Text>
-  );
-}
-
-/** Звезда итогов: появляется пружинкой одна за другой. */
-function PopStar({ index, filled }: { index: number; filled: boolean }) {
-  const reduceMotion = useReduceMotion();
-  const scale = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
-  useEffect(() => {
-    if (reduceMotion) return;
-    const spring = Animated.spring(scale, {
-      toValue: 1,
-      delay: 220 + index * 190,
-      friction: 4,
-      tension: 170,
-      useNativeDriver: true,
-    });
-    spring.start();
-    return () => spring.stop();
-  }, [index, reduceMotion, scale]);
-  return (
-    <Animated.Text
-      style={[
-        styles.star,
-        { color: filled ? APP_THEME.star : APP_THEME.textSoft, transform: [{ scale }] },
-      ]}
-    >
-      ★
-    </Animated.Text>
-  );
-}
-
-/** Текущая точка прогресса раунда: мягко пульсирует. */
-function PulsingDot({ style }: { style: object }) {
-  const reduceMotion = useReduceMotion();
-  const scale = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    if (reduceMotion) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(scale, { toValue: 1.35, duration: 700, useNativeDriver: true }),
-        Animated.timing(scale, { toValue: 1, duration: 700, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [reduceMotion, scale]);
-  return <Animated.View style={[style, { transform: [{ scale }] }]} />;
-}
-
-/** Блок фидбека: выезжает снизу; на ошибке - короткая встряска. */
-function FeedbackBlock({
-  correct,
-  style,
-  children,
-}: {
-  correct: boolean;
-  style: object;
-  children: React.ReactNode;
-}) {
-  const reduceMotion = useReduceMotion();
-  const appear = useRef(new Animated.Value(0)).current;
-  const shake = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    if (reduceMotion) {
-      appear.setValue(1);
-      return;
-    }
-    const entrance = Animated.timing(appear, {
-      toValue: 1,
-      duration: 200,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    });
-    if (correct) {
-      entrance.start();
-      return () => entrance.stop();
-    }
-    // Ошибка: въезжает и встряхивается.
-    const steps: Animated.CompositeAnimation[] = [];
-    for (const value of [-6, 6, -4, 4, 0]) {
-      steps.push(Animated.timing(shake, { toValue: value, duration: 55, useNativeDriver: true }));
-    }
-    const shakeSequence = Animated.sequence(steps);
-    entrance.start();
-    shakeSequence.start();
-    return () => {
-      entrance.stop();
-      shakeSequence.stop();
-    };
-  }, [appear, correct, reduceMotion, shake]);
-
-  return (
-    <Animated.View
-      style={[
-        style,
-        {
-          opacity: appear,
-          transform: [
-            {
-              translateY: appear.interpolate({
-                inputRange: [0, 1],
-                outputRange: [10, 0],
-              }),
-            },
-            { translateX: shake },
-          ],
-        },
-      ]}
-    >
-      {children}
-    </Animated.View>
-  );
-}
-
-// ─── Анимированный прогресс-бар «Выучено слов» ───────────
-
-function AnimatedStatsBar({
-  pct,
-  trackStyle,
-  fillStyle,
-  reduceMotion,
-}: {
-  pct: number;
-  trackStyle: object;
-  fillStyle: object;
-  reduceMotion: boolean;
-}) {
-  const [trackW, setTrackW] = useState(0);
-  const fillW = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    const target = Math.round((pct / 100) * trackW);
-    if (reduceMotion) {
-      fillW.setValue(target);
-      return;
-    }
-    Animated.timing(fillW, {
-      toValue: target,
-      duration: 700,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start();
-  }, [fillW, pct, reduceMotion, trackW]);
-
-  return (
-    <View style={[trackStyle]} onLayout={(e) => setTrackW(e.nativeEvent.layout.width)}>
-      <Animated.View style={[fillStyle, { width: fillW }]} />
-    </View>
-  );
-}
-
-// ─── Стили ──────────────────────────────────────────────
-
-const styles = StyleSheet.create({
-  safeArea: { ...SCREEN_STYLES.safeArea },
-  topBar: {
-    ...SCREEN_STYLES.topBar,
-    zIndex: 10,
-  },
-  topTitle: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-    flexShrink: 1,
-  },
-  topSpacer: { flex: 1 },
-  page: {
-    flexGrow: 1,
-    alignItems: 'center',
-  },
-  pageInner: {
-    width: '100%',
-    maxWidth: 760,
-  },
-  loadingWrap: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  contentArea: {
-    flex: 1,
-  },
-  loadingText: {
-    fontWeight: '600',
-    color: APP_THEME.textSecondary,
-  },
-
-  // Бета-гейт
-  gateWrap: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: SIZES.paddingLg,
-  },
-  gateCard: {
-    width: '100%',
-    maxWidth: 380,
-    alignItems: 'center',
-    backgroundColor: APP_THEME.surface,
-    padding: SIZES.paddingXl,
-    gap: SIZES.paddingSm,
-    ...SIZES.shadowLg,
-  },
-  gateEmoji: {
-    fontSize: 48,
-  },
-  gateTitle: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-    textAlign: 'center',
-  },
-  gateHint: {
-    color: APP_THEME.textSecondary,
-  },
-  gateInput: {
-    alignSelf: 'stretch',
-    backgroundColor: APP_THEME.surfaceLight,
-    borderWidth: 2,
-    color: APP_THEME.textPrimary,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    letterSpacing: 8,
-  },
-  gateError: {
-    color: APP_THEME.danger,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  gateButton: {
-    alignSelf: 'stretch',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: APP_THEME.accentGold,
-    marginTop: SIZES.paddingSm,
-  },
-  gateButtonText: {
-    fontWeight: 'bold',
-    color: APP_THEME.textOnAccent,
-  },
-
-  // Главный экран
-  heroCard: {
-    alignItems: 'center',
-    backgroundColor: APP_THEME.surface,
-    borderRadius: SIZES.radiusXl,
-    paddingVertical: SIZES.paddingLg,
-    paddingHorizontal: SIZES.paddingMd,
-    marginTop: SIZES.paddingSm,
-    ...SIZES.shadowMd,
-  },
-  heroEmoji: {
-    fontSize: 44,
-  },
-  heroTitle: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-    textAlign: 'center',
-    marginTop: SIZES.paddingXs,
-  },
-  heroText: {
-    color: APP_THEME.textSecondary,
-    textAlign: 'center',
-    marginTop: SIZES.paddingXs,
-    lineHeight: 20,
-  },
-  rulesButton: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: APP_THEME.accentSky,
-    paddingHorizontal: SIZES.paddingLg,
-    marginTop: SIZES.paddingMd,
-  },
-  rulesButtonText: {
-    fontWeight: 'bold',
-    color: APP_THEME.textDark,
-  },
-  statsCard: {
-    backgroundColor: APP_THEME.surface,
-    borderRadius: SIZES.radiusLg,
-    padding: SIZES.paddingMd,
-    marginTop: SIZES.paddingMd,
-    ...SIZES.shadowSm,
-  },
-  statsTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  statsLabel: {
-    fontWeight: '600',
-    color: APP_THEME.textSecondary,
-  },
-  statsValue: {
-    fontWeight: 'bold',
-    color: APP_THEME.greenTextDark,
-  },
-  progressTrack: {
-    width: '100%',
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: APP_THEME.surfaceMuted,
-    overflow: 'hidden',
-    marginTop: SIZES.paddingSm,
-  },
-  progressFill: {
-    height: '100%',
-    backgroundColor: APP_THEME.accentGreen,
-  },
-  winsLink: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: APP_THEME.surfaceLight,
-    marginTop: SIZES.paddingMd,
-  },
-  winsLinkText: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-  },
-  reviewCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: APP_THEME.surface,
-    borderWidth: 2,
-    borderColor: APP_THEME.accentOrange,
-    padding: SIZES.paddingMd,
-    marginTop: SIZES.paddingSm,
-    ...SIZES.shadowSm,
-  },
-  reviewEmoji: {
-    fontSize: 30,
-    marginRight: SIZES.paddingSm,
-  },
-  reviewTextWrap: {
-    flex: 1,
-  },
-  reviewTitle: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-  },
-  reviewText: {
-    color: APP_THEME.textSecondary,
-    marginTop: 2,
-  },
-  familyGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    width: '100%',
-  },
-  familyCard: {
-    backgroundColor: APP_THEME.surface,
-    padding: SIZES.paddingMd,
-    borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
-    ...SIZES.shadowSm,
-  },
-  familyEmoji: {
-    fontSize: 26,
-  },
-  familyTitle: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-    marginTop: SIZES.paddingXs,
-  },
-  familyHint: {
-    color: APP_THEME.textSecondary,
-    lineHeight: 15,
-    marginTop: 2,
-  },
-  familyCount: {
-    fontWeight: 'bold',
-    color: APP_THEME.accentBlueDark,
-    marginTop: SIZES.paddingXs,
-  },
-  familySectionHint: {
-    color: APP_THEME.textSecondary,
-    marginBottom: SIZES.paddingSm,
-    lineHeight: 17,
-  },
-  skiaLayer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-  },
-  sectionTitle: {
-    alignSelf: 'flex-start',
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-    marginTop: SIZES.paddingLg,
-    marginBottom: SIZES.paddingSm,
-  },
-  gradeGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    width: '100%',
-  },
-  gradeCard: {
-    backgroundColor: APP_THEME.surface,
-    padding: SIZES.paddingMd,
-    borderTopWidth: 4,
-    borderTopColor: APP_THEME.accentBlue,
-    ...SIZES.shadowSm,
-  },
-  gradeTitle: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-  },
-  gradeCount: {
-    fontWeight: '600',
-    color: APP_THEME.textSecondary,
-    marginTop: 2,
-  },
-  gradeTrack: {
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: APP_THEME.surfaceMuted,
-    overflow: 'hidden',
-    marginTop: SIZES.paddingSm,
-  },
-  gradeFill: {
-    height: '100%',
-    backgroundColor: APP_THEME.accentBlue,
-  },
-  gradePlay: {
-    fontWeight: 'bold',
-    color: APP_THEME.accentBlueDark,
-    marginTop: SIZES.paddingSm,
-  },
-  selectionCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: APP_THEME.surface,
-    padding: SIZES.paddingMd,
-    ...SIZES.shadowSm,
-  },
-  selectionTextWrap: {
-    flex: 1,
-    paddingRight: SIZES.paddingSm,
-  },
-  selectionTitle: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-  },
-  selectionText: {
-    color: APP_THEME.textSecondary,
-    marginTop: 2,
-    lineHeight: 18,
-  },
-  selectionArrow: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: APP_THEME.accentBlue,
-  },
-  builderLink: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
-    backgroundColor: APP_THEME.glassLight,
-    marginTop: SIZES.paddingSm,
-  },
-  builderLinkText: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-  },
-
-  // Конструктор
-  builderTitle: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-    marginTop: SIZES.paddingSm,
-  },
-  builderHint: {
-    color: APP_THEME.textSecondary,
-    marginTop: SIZES.paddingXs,
-    lineHeight: 18,
-  },
-  searchInput: {
-    backgroundColor: APP_THEME.surface,
-    borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
-    color: APP_THEME.textPrimary,
-    marginTop: SIZES.paddingMd,
-  },
-  filterRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SIZES.paddingSm,
-    marginTop: SIZES.paddingMd,
-  },
-  filterChip: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    paddingHorizontal: SIZES.paddingMd,
-  },
-  filterChipText: {
-    fontWeight: 'bold',
-  },
-  builderActions: {
-    flexDirection: 'row',
-    gap: SIZES.paddingSm,
-    marginTop: SIZES.paddingMd,
-  },
-  actionButton: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: SIZES.paddingSm,
-    ...SIZES.shadowSm,
-  },
-  actionButtonText: {
-    fontWeight: 'bold',
-    color: APP_THEME.textOnAccent,
-  },
-  playSelectedButton: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: SIZES.paddingMd,
-    ...SIZES.shadowMd,
-  },
-  playSelectedText: {
-    fontWeight: 'bold',
-  },
-  listHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: SIZES.paddingLg,
-    marginBottom: SIZES.paddingSm,
-  },
-  listCount: {
-    fontWeight: '600',
-    color: APP_THEME.textSecondary,
-  },
-  clearLink: {
-    paddingHorizontal: SIZES.paddingSm,
-    paddingVertical: SIZES.paddingXs,
-  },
-  clearLinkText: {
-    fontWeight: 'bold',
-    color: APP_THEME.accentBlueDark,
-    textDecorationLine: 'underline',
-  },
-  wordRowWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: SIZES.paddingSm,
-  },
-  wordRow: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 2,
-    paddingHorizontal: SIZES.paddingSm,
-    paddingVertical: SIZES.paddingXs,
-  },
-  checkbox: {
-    width: 26,
-    height: 26,
-    borderRadius: 8,
-    borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
-    backgroundColor: APP_THEME.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: SIZES.paddingSm,
-  },
-  checkboxOn: {
-    borderColor: APP_THEME.accentBlue,
-    backgroundColor: APP_THEME.accentBlue,
-  },
-  checkboxMark: {
-    color: APP_THEME.surface,
-    fontWeight: 'bold',
-    fontSize: 16,
-  },
-  wordRowText: {
-    flex: 1,
-  },
-  wordRowMeta: {
-    color: APP_THEME.textMuted,
-    marginTop: 1,
-  },
-  deleteButton: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: SIZES.paddingXs,
-  },
-  deleteText: {
-    fontSize: 20,
-  },
-  emptyCard: {
-    alignItems: 'center',
-    backgroundColor: APP_THEME.surface,
-    borderRadius: SIZES.radiusLg,
-    padding: SIZES.paddingLg,
-    gap: SIZES.paddingSm,
-    ...SIZES.shadowSm,
-  },
-  emptyEmoji: {
-    fontSize: 40,
-  },
-  emptyText: {
-    color: APP_THEME.textSecondary,
-    textAlign: 'center',
-    lineHeight: 19,
-  },
-
-  // Раунд
-  roundHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: SIZES.paddingSm,
-  },
-  roundCount: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-  },
-  roundMistakes: {
-    fontWeight: '600',
-    color: APP_THEME.redTextDark,
-  },
-  dotsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginTop: SIZES.paddingSm,
-  },
-  dot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: APP_THEME.surfaceMuted,
-  },
-  dotDone: {
-    backgroundColor: APP_THEME.accentGreen,
-  },
-  dotCurrent: {
-    backgroundColor: APP_THEME.accentGold,
-    transform: [{ scale: 1.25 }],
-  },
-  dotRetry: {
-    borderWidth: 2,
-    borderColor: APP_THEME.accentOrange,
-  },
-  taskCard: {
-    backgroundColor: APP_THEME.surface,
-    borderRadius: SIZES.radiusXl,
-    padding: SIZES.paddingMd,
-    marginTop: SIZES.paddingMd,
-    alignItems: 'center',
-    ...SIZES.shadowMd,
-  },
-  modeChip: {
-    backgroundColor: APP_THEME.surfaceLight,
-    borderRadius: SIZES.radiusRound,
-    paddingHorizontal: SIZES.paddingMd,
-    paddingVertical: SIZES.paddingXs,
-  },
-  modeChipText: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-  },
-  taskHint: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-    textAlign: 'center',
-    marginTop: SIZES.paddingSm,
-    marginBottom: SIZES.paddingMd,
-  },
-  taskWordRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
-    marginBottom: SIZES.paddingMd,
-  },
-  wordChar: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-  },
-  gapBox: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: APP_THEME.surfaceLight,
-    borderWidth: 2,
-    borderColor: APP_THEME.accentGold,
-    borderStyle: 'dashed',
-    marginHorizontal: 2,
-  },
-  gapChar: {
-    fontWeight: 'bold',
-    color: APP_THEME.goldTextDark,
-  },
-  optionsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    rowGap: SIZES.paddingSm,
-    width: '100%',
-  },
-  optionButton: {
-    width: '48%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: APP_THEME.surfaceLight,
-    borderWidth: 3,
-    borderColor: APP_THEME.borderWarm,
-    ...SIZES.shadowSm,
-  },
-  optionText: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-  },
-  optionCorrect: {
-    backgroundColor: APP_THEME.successBg,
-    borderColor: APP_THEME.success,
-  },
-  optionWrong: {
-    backgroundColor: APP_THEME.surfaceMuted,
-    borderColor: APP_THEME.danger,
-  },
-  variantsColumn: {
-    width: '100%',
-    gap: SIZES.paddingSm,
-  },
-  variantButton: {
-    width: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: APP_THEME.surfaceLight,
-    borderWidth: 3,
-    borderColor: APP_THEME.borderWarm,
-    paddingHorizontal: SIZES.paddingSm,
-    ...SIZES.shadowSm,
-  },
-  variantText: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-    textAlign: 'center',
-  },
-  answerRow: {
-    width: '100%',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SIZES.paddingXs,
-    backgroundColor: APP_THEME.surfaceLight,
-    borderRadius: SIZES.radiusMd,
-    borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
-    padding: SIZES.paddingSm,
-  },
-  answerPlaceholder: {
-    color: APP_THEME.textMuted,
-    textAlign: 'center',
-  },
-  answerChip: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: SIZES.paddingSm,
-    backgroundColor: APP_THEME.surface,
-    borderWidth: 2,
-    borderColor: APP_THEME.accentBlue,
-  },
-  answerChipText: {
-    fontWeight: 'bold',
-    color: APP_THEME.accentBlueDark,
-  },
-  tilesRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: SIZES.paddingSm,
-    marginTop: SIZES.paddingMd,
-  },
-  tileButton: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: SIZES.paddingSm,
-    backgroundColor: APP_THEME.surface,
-    borderWidth: 3,
-    borderColor: APP_THEME.accentPurple,
-    ...SIZES.shadowSm,
-  },
-  tileText: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-  },
-  assembleActions: {
-    flexDirection: 'row',
-    gap: SIZES.paddingSm,
-    width: '100%',
-    marginTop: SIZES.paddingMd,
-  },
-  secondaryButton: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: APP_THEME.surface,
-    borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
-    paddingHorizontal: SIZES.paddingSm,
-  },
-  secondaryButtonText: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-  },
-  checkButton: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: APP_THEME.accentGreen,
-    paddingHorizontal: SIZES.paddingSm,
-    ...SIZES.shadowSm,
-  },
-  checkButtonText: {
-    fontWeight: 'bold',
-    color: APP_THEME.textOnAccent,
-  },
-  listenButton: {
-    width: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: APP_THEME.accentSky,
-    marginBottom: SIZES.paddingSm,
-  },
-  listenButtonText: {
-    fontWeight: 'bold',
-    color: APP_THEME.textDark,
-  },
-  dictationInput: {
-    width: '100%',
-    backgroundColor: APP_THEME.surfaceLight,
-    borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
-    color: APP_THEME.textPrimary,
-    fontWeight: 'bold',
-    marginBottom: SIZES.paddingSm,
-  },
-  feedback: {
-    width: '100%',
-    alignItems: 'center',
-    borderRadius: SIZES.radiusLg,
-    padding: SIZES.paddingMd,
-    marginTop: SIZES.paddingMd,
-    gap: SIZES.paddingXs,
-  },
-  speakAgainButton: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: APP_THEME.surfaceLight,
-    paddingHorizontal: SIZES.paddingMd,
-  },
-  speakAgainText: {
-    fontWeight: 'bold',
-    color: APP_THEME.goldTextDark,
-  },
-  feedbackOk: {
-    backgroundColor: APP_THEME.successBg,
-    borderWidth: 2,
-    borderColor: APP_THEME.success,
-  },
-  feedbackBad: {
-    backgroundColor: APP_THEME.surfaceLight,
-    borderWidth: 2,
-    borderColor: APP_THEME.accentGold,
-  },
-  feedbackTitle: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-  },
-  feedbackWordRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SIZES.paddingXs,
-  },
-  feedbackPrefix: {
-    fontWeight: '600',
-    color: APP_THEME.textSecondary,
-  },
-  feedbackHint: {
-    color: APP_THEME.textSecondary,
-    textAlign: 'center',
-  },
-  nextButton: {
-    alignSelf: 'stretch',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: APP_THEME.accentGold,
-    marginTop: SIZES.paddingSm,
-  },
-  nextButtonText: {
-    fontWeight: 'bold',
-    color: APP_THEME.textOnAccent,
-  },
-
-  // Итоги
-  resultCard: {
-    alignItems: 'center',
-    backgroundColor: APP_THEME.surface,
-    borderRadius: SIZES.radiusXl,
-    padding: SIZES.paddingXl,
-    marginTop: SIZES.paddingLg,
-    gap: SIZES.paddingSm,
-    ...SIZES.shadowMd,
-  },
-  resultEmoji: {
-    fontSize: 64,
-  },
-  resultTitle: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-  },
-  resultSubtitle: {
-    color: APP_THEME.textSecondary,
-    textAlign: 'center',
-    lineHeight: 21,
-  },
-  starsRow: {
-    flexDirection: 'row',
-    gap: SIZES.paddingXs,
-  },
-  star: {
-    fontSize: 44,
-  },
-  resultProgress: {
-    fontWeight: '600',
-    color: APP_THEME.textPrimary,
-  },
-  roundSummary: {
-    alignSelf: 'stretch',
-    alignItems: 'center',
-    backgroundColor: APP_THEME.surfaceLight,
-    borderRadius: SIZES.radiusMd,
-    padding: SIZES.paddingSm,
-    gap: SIZES.paddingXs,
-  },
-  roundSummaryTitle: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-  },
-  roundWordRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SIZES.paddingXs,
-  },
-  roundWordMark: {
-    fontSize: 14,
-  },
-  roundSummaryHint: {
-    color: APP_THEME.textSecondary,
-  },
-  primaryButton: {
-    alignSelf: 'stretch',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: APP_THEME.accentGold,
-    paddingHorizontal: SIZES.paddingMd,
-    ...SIZES.shadowMd,
-  },
-  primaryButtonText: {
-    fontWeight: 'bold',
-    color: APP_THEME.textOnAccent,
-  },
-
-  // Успехи
-  winsHeader: {
-    marginTop: SIZES.paddingSm,
-  },
-  winsTitle: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-  },
-  winsHint: {
-    color: APP_THEME.textSecondary,
-    marginTop: SIZES.paddingXs,
-  },
-  winsGroup: {
-    marginTop: SIZES.paddingMd,
-  },
-  masteredGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SIZES.paddingSm,
-  },
-  masteredChip: {
-    backgroundColor: APP_THEME.surface,
-    borderWidth: 2,
-    borderColor: APP_THEME.success,
-    alignItems: 'center',
-    paddingHorizontal: SIZES.paddingMd,
-    paddingVertical: SIZES.paddingSm,
-    ...SIZES.shadowSm,
-  },
-  srsBadge: {
-    fontSize: 11,
-    fontWeight: 'bold',
-    marginTop: SIZES.paddingXs,
-  },
-
-  // Модалка
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: APP_THEME.overlayLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: SIZES.paddingLg,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 520,
-    backgroundColor: APP_THEME.surface,
-    padding: SIZES.paddingLg,
-    gap: SIZES.paddingSm,
-    ...SIZES.shadowXl,
-  },
-  modalTitle: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-  },
-  modalHint: {
-    color: APP_THEME.textSecondary,
-    lineHeight: 18,
-  },
-  modalInput: {
-    backgroundColor: APP_THEME.surfaceLight,
-    borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
-    color: APP_THEME.textPrimary,
-    fontWeight: 'bold',
-  },
-  modalStep: {
-    fontWeight: '600',
-    color: APP_THEME.textSecondary,
-  },
-  letterChips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SIZES.paddingXs,
-  },
-  letterChip: {
-    minWidth: 42,
-    minHeight: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: APP_THEME.surface,
-    borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
-    borderRadius: SIZES.radiusSm,
-    paddingHorizontal: SIZES.paddingXs,
-  },
-  letterChipMarked: {
-    backgroundColor: APP_THEME.surfaceLight,
-    borderColor: APP_THEME.danger,
-  },
-  letterChipText: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-  },
-  letterChipTextMarked: {
-    color: APP_THEME.danger,
-  },
-  letterSpace: {
-    width: SIZES.paddingMd,
-  },
-  letterDash: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: APP_THEME.textSecondary,
-    alignSelf: 'center',
-  },
-  modalActions: {
-    flexDirection: 'row',
-    gap: SIZES.paddingSm,
-    marginTop: SIZES.paddingSm,
-  },
-});

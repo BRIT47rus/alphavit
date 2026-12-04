@@ -122,9 +122,12 @@ export default function WordAlbumScreen() {
   // ландшафте телефона влезало 4–5 карточек в ряд (высота ограничена)
   const gap = SIZES.paddingSm;
   const targetW = r.s(r.isSmall ? 82 : 100);
+  // Резина (2026-12-04): на широких окнах до 7 колонок - иначе на 4K
+  // карточки разрастаются до ~600 px.
+  const colsCap = r.width >= 1600 ? 7 : 6;
   const cols = Math.max(
     3,
-    Math.min(6, Math.floor((r.width - r.padding * 2 + gap) / (targetW + gap))),
+    Math.min(colsCap, Math.floor((r.width - r.padding * 2 + gap) / (targetW + gap))),
   );
   const cardW = Math.floor((r.width - r.padding * 2 - gap * (cols - 1)) / cols);
   // Подпись с эмодзи на 82 px картах обрезалась (numberOfLines 1) - теперь
@@ -220,7 +223,8 @@ export default function WordAlbumScreen() {
                   style={{
                     fontSize: r.s(r.isSmall ? 11 : 14),
                     fontWeight: 'bold',
-                    color: active ? APP_THEME.surface : APP_THEME.textPrimary,
+                    // Контраст (2026-12-04): тёмный на активном зелёном чипе
+                    color: active ? APP_THEME.textDark : APP_THEME.textPrimary,
                   }}
                 >
                   {c.emoji} {c.label}

@@ -9,7 +9,7 @@ import AdBanner from '../components/AdBanner';
 import { useSubscriptionActive } from '../utils/subscription';
 import { isYandexPlatform } from '../utils/yandex';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
-import { adaptiveRsySize } from '../utils/rsyLayout';
+import { adaptiveRsySize, BANNER_SAFE_GAP } from '../utils/rsyLayout';
 import { SkiaConfettiOnDemand as Confetti, SkiaMagicTrailOnDemand as SkiaMagicTrail } from '../components/skia/SkiaEffects';
 import Mascot, { type MascotPose } from '../components/Mascot';
 import WordSlot from '../components/buildWord/WordSlot';
@@ -945,7 +945,7 @@ export default function BuildWordScreen() {
   // планшет/десктоп 728×90 → 970×90 на широких окнах (468×60 в узком окне).
   const rsySize = adaptiveRsySize(r, portraitPhone);
   // Воздух между игровым рядом и баннером (замер 2026-11-26: слог был в 4 px от РСЯ на 320×568).
-  const rsyGapTop = rsyShown ? r.s(20) : 0;
+  const rsyGapTop = rsyShown ? BANNER_SAFE_GAP : 0;
   const rsyAreaH = rsyShown ? rsyGapTop + rsySize.height : 0;
 
       // ─── Лоток слогов: ширина ряда по построению ─────────────

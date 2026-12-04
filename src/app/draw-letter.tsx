@@ -31,6 +31,7 @@ import { Speech } from '../utils/speech';
 import {
   playSfx,
   refreshSoundSettings,
+  playWordSound,
   stopActionSound,
   stopLetterSound,
   stopWordSound,
@@ -44,8 +45,10 @@ import { findDrawLetterFor, pickDrawLetterFor, type DrawLetter } from '../data/d
 import { trainerFinishStep, trainerLetterFromRoute } from '../utils/trainer';
 import ScreenBackground from '../components/ScreenBackground';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
-import { adaptiveRsySize } from '../utils/rsyLayout';
+import { adaptiveRsySize, BANNER_SAFE_GAP } from '../utils/rsyLayout';
 import BackButton from '../components/BackButton';
+import SideAdBanners from '../components/ads/SideAdBanners';
+import { RSY_SIDE_ID } from '../utils/rsyConfig';
 import MusicButton from '../components/MusicButton';
 import LetterTrace from '../components/drawLetter/LetterTrace';
 import InkGlow from '../components/drawLetter/InkGlow';
@@ -94,6 +97,8 @@ export default function DrawLetterScreen() {
   const trainerParams = useLocalSearchParams<{ trainer?: string; letter?: string }>();
   const trainerLetter = trainerLetterFromRoute(trainerParams);
   const lang = useLang();
+  // EN-режим: цепочка с переводом + тап-повтор ожившей карточки (как в en-game).
+  const en = lang === 'en';
   const [freeRound, setRound] = useState<Round>(() => makeRound(lang));
   // Раунд тренажёра - по букве из параметров (пересчитывается, если она сменилась)
   const trainerRound = useMemo<Round | null>(
@@ -191,12 +196,23 @@ export default function DrawLetterScreen() {
         }, 80);
       }
     }
-    // «Молодец! Б - Бабочка!»: похвала, буква, слово - одним потоком
-    const voice = playVoiceSequence([
-      { kind: 'action', key: 'molodec' },
-      { kind: 'letter', letter: round.drawLetter.letter },
-      { kind: 'word', word: round.variant.word },
-    ]);
+    // «Молодец! Б - Бабочка!»: похвала, буква, слово - одним потоком.
+    // EN (как в en-game, задача владельца 2026-11-24): после слова звучит
+    // русский перевод (запись азбуки / TTS ru-RU).
+    const voice = playVoiceSequence(
+      en
+        ? [
+            { kind: 'action', key: 'molodec' },
+            { kind: 'letter', letter: round.drawLetter.letter },
+            { kind: 'word', word: round.variant.word },
+            { kind: 'ru', word: round.variant.word },
+          ]
+        : [
+            { kind: 'action', key: 'molodec' },
+            { kind: 'letter', letter: round.drawLetter.letter },
+            { kind: 'word', word: round.variant.word },
+          ],
+    );
     voiceRef.current = voice;
     setDoneMs(voice.totalMs + NEXT_BUFFER_MS);
     announce(`Молодец! ${round.drawLetter.letter} - ${round.variant.word}`);
@@ -214,6 +230,20 @@ export default function DrawLetterScreen() {
   const handleOverlayDone = useCallback(() => setShowNext(true), []);
   const handleBurstDone = useCallback(() => setBurst(null), []);
   const handleDiscoDone = useCallback(() => setDiscoOn(false), []);
+
+  // Повторный тап по ожившей карточке (EN, как в en-game): слово на
+  // английском. Новый вызов глушит предыдущее слово (канал словесный).
+  // Если праздничная цепочка ещё договаривает - отменяем её: иначе
+  // отложенный шаг «перевод» заиграет поверх повторенного слова.
+  const handleReplayWord = useCallback(() => {
+    voiceRef.current?.cancel();
+    voiceRef.current = null;
+    void playWordSound(round.variant.word).then((played) => {
+      if (!played && __DEV__) {
+        console.warn(`[draw-letter] нет mp3: word/${round.variant.word}`);
+      }
+    });
+  }, [round.variant.word]);
 
   const handleNext = useCallback(() => {
     playSfx('click');
@@ -254,10 +284,12 @@ export default function DrawLetterScreen() {
   // РСЯ-полоса снизу: ширина окна < 768 и портрет (в landscape телефона и планшета - нет).
   const rsyShown = r.width < 768 && r.height > r.width;
   const rsySize = adaptiveRsySize(r, rsyShown && r.isMobilePhone);
-  const rsyAreaH = rsyShown ? rsySize.height : 0;
+  const rsyAreaH = rsyShown ? BANNER_SAFE_GAP + rsySize.height : 0;
   const availH =
     r.height - (headerOverlap ? 0 : topBarH + vPad * 2) - glowMargin * 2 - rsyAreaH;
-  const boardSize = Math.floor(Math.max(160, Math.min(availW, availH, 1000)));
+  // Резина (2026-12-04): на широких окнах холст растёт до 1150
+  // (боковые баннеры показываются от ~1710 - конфликтов нет).
+  const boardSize = Math.floor(Math.max(160, Math.min(availW, availH, r.width >= 1800 ? 1150 : 1000)));
 
   const nextButton = (
     <TouchableOpacity
@@ -319,6 +351,9 @@ export default function DrawLetterScreen() {
           reduceMotion={reduceMotion}
           doneInMs={doneMs}
           onDone={handleOverlayDone}
+          // EN (как в en-game): карточка тапабельна - повторяет EN слово,
+          // подпись «EN слово / перевод» под картинкой.
+          onReplayWord={en ? handleReplayWord : undefined}
         />
         {/* Пока скрыта - не перехватывает рисование в углу холста */}
         <View
@@ -381,7 +416,7 @@ export default function DrawLetterScreen() {
         )}
 
         {rsyShown && (
-          <View style={[styles.rsyArea, { height: rsyAreaH }]}>
+          <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: BANNER_SAFE_GAP }]}>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
           </View>
         )}
@@ -408,6 +443,11 @@ export default function DrawLetterScreen() {
           <Text key={liveMsg.n}>{liveMsg.text}</Text>
         </View>
       </SafeAreaView>
+
+      {/* Боковые колонны РСЯ (2026-12-04): absolute в пустых полях окна
+          (холст капнут 1000 px и центрирован) - скрываются сами. */}
+      <SideAdBanners side="left" contentWidth={boardSize} blockId={RSY_SIDE_ID} />
+      <SideAdBanners side="right" contentWidth={boardSize} blockId={RSY_SIDE_ID} />
     </ScreenBackground>
   );
 }

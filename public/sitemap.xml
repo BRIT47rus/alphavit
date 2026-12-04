@@ -5,4 +5,11 @@
     <priority>1.0</priority>
     <lastmod>2026-11-23</lastmod>
   </url>
+  <!-- «Словарные слова» (открытая бета с 2026-12-04): витрина bukwosha.ru
+       ссылается сюда кнопкой «Играть», URL публичный и индексируется. -->
+  <url>
+    <loc>https://game.bukwosha.ru/slovarnye-slova-beta</loc>
+    <priority>0.8</priority>
+    <lastmod>2026-12-04</lastmod>
+  </url>
 </urlset>

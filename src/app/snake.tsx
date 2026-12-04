@@ -21,6 +21,10 @@ import { SkiaConfettiOnDemand as Confetti, SkiaStarBurstOnDemand as SkiaStarBurs
 import { MENU_DECOR } from '../utils/menuDecor';
 import { pickVariant } from '../utils/pickVariant';
 import { SNAKE_STYLES as styles } from '../components/snake/snakeStyles';
+import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import SideAdBanners from '../components/ads/SideAdBanners';
+import { adaptiveRsySize, BANNER_SAFE_GAP } from '../utils/rsyLayout';
+import { RSY_SIDE_ID } from '../utils/rsyConfig';
 import LightningCube from '../components/snake/LightningCube';
 import FieldDrop from '../components/snake/FieldDrop';
 import SnakeWinCard from '../components/snake/SnakeWinCard';
@@ -79,10 +83,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
 import { LETTER_COLORS } from '../utils/studyColors';
-import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, playLetterSound, stopLetterSound, playActionSound, stopActionSound } from '../utils/sounds';
+import { playSfx, refreshSoundSettings, playWordSound, playRuWordSound, stopWordSound, playLetterSound, stopLetterSound, playActionSound, stopActionSound } from '../utils/sounds';
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { playVoiceSequence } from '../utils/voiceSequence';
 import { getActionAudioDuration } from '../utils/actionAudio';
+import { getWordDuration } from '../utils/letterAudio';
 import * as Haptics from 'expo-haptics';
 import { playLoop, type LoopHandle } from '../utils/audioEngine';
 import { onPlatformPause } from '../utils/yandex';
@@ -318,6 +323,10 @@ const TURN_HAPTIC_MS = 200;
 const PET_BLINK_MS = 300; // глаза закрыты при гладьбе
 /** Когда уйти на новое слово (500 + 2500 = 3000 от момента победы) */
 const NEXT_ROUND_MS = 3000;
+/** EN: запас длительности EN-слова без записи (как в en-game). */
+const SNAKE_WORD_TAIL_MS = 1000;
+/** EN (как в en-game): пауза между концом EN-слова и русским переводом. */
+const TRANSLATION_GAP_MS = 150;
 
 // 2.1: бейдж погоды в шапке удалён (погода теперь интро-эмодзи на холсте).
 
@@ -351,7 +360,7 @@ export default function SnakeScreen() {
    * false) - это DEV-диагностика, не пользовательский лог.
    */
   const reportMissingVoice = useCallback(
-    (kind: 'letter' | 'word' | 'syllable' | 'action' | 'weather', key: string) => {
+    (kind: 'letter' | 'word' | 'syllable' | 'action' | 'weather' | 'ru', key: string) => {
       if (__DEV__) console.warn(`[snake] нет mp3: ${kind}/${key}`);
     },
     [],
@@ -361,6 +370,9 @@ export default function SnakeScreen() {
   const GRID = r.isSmall ? 10 : r.isTablet ? 14 : 12; // клеток
   // 4.2/4.3: категория слов и настройки родительской зоны (читаются на фокусе)
   const lang = useLang();
+  // EN-режим: перевод после слова на карточке победы + кнопка «Next»
+  // вместо авто-перехода (как в en-game). RU - прежняя механика.
+  const en = lang === 'en';
   const [category, setCategory] = useState<SnakeCategory>('all');
   const categoryRef = useRef<SnakeCategory>('all');
   const [parentCfg, setParentCfg] = useState<SnakeParentSettings>(DEFAULT_SNAKE_PARENT);
@@ -375,12 +387,16 @@ export default function SnakeScreen() {
   // (cellSize × GRID, без «мёртвых зон» - волна v2, блок B).
   // Панелей событий и джойстика нет: поле занимает всё доступное место,
   // события падают прямо на холст (см. FieldDrop).
+  // Волна баннеров 2026-12-04: снизу всегда резервируется полоса РСЯ
+  // (sibling; RsyPlaceholder сам решает по среде) + безопасный зазор.
+  const rsySize = adaptiveRsySize(r, r.isMobilePhone && r.height > r.width);
+  const rsyAreaH = BANNER_SAFE_GAP + rsySize.height;
   const layout = computeSnakeLayout({
     windowWidth: r.width,
     windowHeight: r.height,
     padding: r.padding,
     topBarH,
-    bottomGap: r.s(6),
+    bottomGap: r.s(6) + rsyAreaH,
     eventPanelW: 0,
     rightPanelW: 0,
     panelGap: 0,
@@ -981,13 +997,30 @@ export default function SnakeScreen() {
           void playActionSound(praise.praise.key).then((played) => {
             if (!played) reportMissingVoice('action', praise.praise.key);
           });
+          const wordStartMs =
+            praiseDurationMs !== null ? praiseDurationMs + 200 : SNAKE_PRAISE_TO_WORD_MS;
           schedule(() => {
             if (roundTokenRef.current !== token) return;
             void playWordSound(w.word).then((played) => {
               if (roundTokenRef.current !== token) return;
               if (!played) reportMissingVoice('word', w.word);
             });
-          }, praiseDurationMs !== null ? praiseDurationMs + 200 : SNAKE_PRAISE_TO_WORD_MS);
+          }, wordStartMs);
+
+          // Русский перевод после EN-слова (EN-режим, как в en-game, задача
+          // владельца 2026-11-24): запись азбуки (RU_TRANSLATION_AUDIO) или
+          // TTS ru-RU. Старт - после конца слова + 150 мс; канал словесный -
+          // наложения нет.
+          if (en) {
+            const wordDurMs = getWordDuration(w.word) ?? SNAKE_WORD_TAIL_MS;
+            schedule(() => {
+              if (roundTokenRef.current !== token) return;
+              void playRuWordSound(w.word).then((played) => {
+                if (roundTokenRef.current !== token) return;
+                if (!played) reportMissingVoice('ru', w.word);
+              });
+            }, wordStartMs + wordDurMs + TRANSLATION_GAP_MS);
+          }
 
           // Награда: +1 ⭐ (ребаланс 2026-11-13, было +2) и счётчик слов (он же рекорд).
           // Волна v2: UI-счётчиков в шапке больше нет - только storage.
@@ -1036,16 +1069,19 @@ export default function SnakeScreen() {
         CARD_DELAY_MS,
       );
 
-      // Авто-переход к новому слову
-      schedule(
-        () => {
-          if (roundTokenRef.current !== token) return;
-          startRoundRef.current();
-        },
-        NEXT_ROUND_MS,
-      );
+      // Авто-переход к новому слову - только RU. EN (как в en-game):
+      // карточка ждёт нажатия «Next» (SnakeWinCard, onNext → startRound).
+      if (!en) {
+        schedule(
+          () => {
+            if (roundTokenRef.current !== token) return;
+            startRoundRef.current();
+          },
+          NEXT_ROUND_MS,
+        );
+      }
     },
-    [schedule, clearHintTimer, showGameToast, reportMissingVoice],
+    [en, schedule, clearHintTimer, showGameToast, reportMissingVoice],
   );
   // startRound объявлен ниже - держим ссылку в ref, чтобы не получить
   // циклическое замыкание useCallback
@@ -3425,6 +3461,17 @@ export default function SnakeScreen() {
 
         {/* 5.2 Ёжик-помощник удалён 2026-11-03 (дублировал HintArrow) */}
 
+        {/* РСЯ-полоса снизу (2026-12-04): sibling после поля, место всегда
+            занято - при живом SDK контент не прыгнет; зазор - безопасный. */}
+        <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: BANNER_SAFE_GAP }]}>
+          <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+        </View>
+
+        {/* Боковые колонны РСЯ (2026-12-04): absolute в пустых полях окна -
+            контент не сдвигают; сами скрываются, если места нет. */}
+        <SideAdBanners side="left" contentWidth={boardW} blockId={RSY_SIDE_ID} />
+        <SideAdBanners side="right" contentWidth={boardW} blockId={RSY_SIDE_ID} />
+
         {/* 2.5: конфетти при победе (общий компонент, сам проверяет reduceMotion) */}
         {confettiTrigger > 0 && (
           <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
@@ -3462,6 +3509,8 @@ export default function SnakeScreen() {
             reduceMotion={reduceMotion}
             cardStyle={cardStyle}
             onPress={skipCard}
+            // EN (как в en-game): авто-перехода нет - только кнопка «Next».
+            onNext={en ? skipCard : undefined}
           />
         )}
 

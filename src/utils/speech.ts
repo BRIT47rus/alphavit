@@ -57,6 +57,31 @@ function unduckForSpeech(): void {
   }
 }
 
+/** Общий выход в expo-speech: ducking + проброс колбэков вызывающего. */
+function speakUtterance(
+  text: string,
+  options: ExpoSpeech.SpeechOptions | undefined,
+  language: string | undefined,
+): void {
+  duckForSpeech();
+  ExpoSpeech.speak(text, {
+    ...options,
+    language,
+    onDone: () => {
+      unduckForSpeech();
+      options?.onDone?.();
+    },
+    onStopped: () => {
+      unduckForSpeech();
+      options?.onStopped?.();
+    },
+    onError: (e: Error) => {
+      unduckForSpeech();
+      options?.onError?.(e);
+    },
+  });
+}
+
 export const Speech = {
   speak(text: string, options?: ExpoSpeech.SpeechOptions): void {
     // Кэш настроек прогревается в _layout до первого экрана,
@@ -67,24 +92,21 @@ export const Speech = {
     if (getLang() === 'en' && /[а-яё]/i.test(text)) return;
     checkVoiceGesture('tts', text);
 
-    duckForSpeech();
-    ExpoSpeech.speak(text, {
-      ...options,
-      // EN-режим: голос всегда английский, русские опции вызовов игнорируем
-      language: getLang() === 'en' ? 'en-US' : options?.language,
-      onDone: () => {
-        unduckForSpeech();
-        options?.onDone?.();
-      },
-      onStopped: () => {
-        unduckForSpeech();
-        options?.onStopped?.();
-      },
-      onError: (e: Error) => {
-        unduckForSpeech();
-        options?.onError?.(e);
-      },
-    });
+    // EN-режим: голос всегда английский, русские опции вызовов игнорируем
+    speakUtterance(text, options, getLang() === 'en' ? 'en-US' : options?.language);
+  },
+
+  /**
+   * Русская фраза, которая обязана прозвучать и в EN-режиме: перевод
+   * английского слова (задача владельца 2026-11-24, ruWordAudio.ts).
+   * Обход гейта «EN: русский TTS молчит» + принудительный ru-RU.
+   * Зовут только playRuWordSound и шаг { kind: 'ru' } voiceSequence -
+   * экраны напрямую не используют.
+   */
+  speakRussian(text: string): void {
+    if (!isSoundEnabled()) return;
+    checkVoiceGesture('tts', text);
+    speakUtterance(text, { language: 'ru-RU', pitch: 1.1, rate: 0.9 }, 'ru-RU');
   },
 
   stop(): Promise<void> {

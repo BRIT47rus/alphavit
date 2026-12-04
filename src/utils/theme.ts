@@ -131,6 +131,13 @@ export const APP_THEME = {
   overlaySoft: 'rgba(0, 0, 0, 0.35)', // мягкое затемнение позади модалок (Мемори - победа)
   overlayLight: 'rgba(0, 0, 0, 0.55)',
   overlayDeep: 'rgba(0, 0, 0, 0.75)',
+  // Подпись карточки spot-it в EN-режиме (лёгкий режим, как в en-game):
+  // без подложки, мягкий персиково-розовый текст; читаемость поверх
+  // картинки даёт тёмная обводка (двухслойный текст: тёмный слой
+  // spotCaptionOutline снизу) + тень.
+  spotCaptionText: '#FFB3A7',
+  spotCaptionOutline: '#3A2225',
+  spotCaptionShadow: 'rgba(40, 20, 20, 0.9)',
   glassLight: 'rgba(255, 255, 255, 0.6)',
   glassSolid: 'rgba(255, 255, 255, 0.95)',
   glassFaint: 'rgba(255, 255, 255, 0.2)', // пустой слот зоны событий (змея)

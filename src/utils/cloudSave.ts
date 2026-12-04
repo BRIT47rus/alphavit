@@ -2,7 +2,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from 'react-native';
 import { IS_VK_BUILD } from '../config/platform';
 import { getYandexPlayer } from './yandex';
-import { isVkLaunch, vkStorageGet, vkStorageSet } from './vkStorage';
+import {
+  isVkLaunch,
+  splitByUtf8Bytes,
+  VK_PART_SAFE_BYTES,
+  vkStorageGet,
+  vkStorageSet,
+} from './vkStorage';
 import { trackStorageError } from './analytics';
 
 /**
@@ -187,10 +193,13 @@ type CloudTransport = {
   write: (snapshot: Snapshot) => Promise<void>;
 };
 
-/** VK Storage: снимок режется на части по 4000 символов (лимит 4096 на значение). */
+/** VK Storage: лимит значения - 4096 БАЙТ, превышение не отклоняется, а
+ *  МОЛЧА обрезается (исторически встречалась обрезка на 2236, vk-bridge#226).
+ *  Поэтому части режутся по UTF-8 байтам с запасом (2000): кириллица в снимке
+ *  (ключи букв в bestScores, прогресс тренажёра) - 2 байта на символ, и нарезка
+ *  «по 4000 символов» теряла бы половину каждой части. */
 const VK_META_KEY = 'alphabet_meta';
 const VK_PART_PREFIX = 'alphabet_part_';
-const VK_PART_CHARS = 4000;
 /** Части, которые сейчас лежат в VK Storage; без них пишем весь снимок заново. */
 let vkParts: string[] | null = null;
 
@@ -208,10 +217,7 @@ const vkTransport: CloudTransport = {
   },
   async write(snapshot) {
     const json = JSON.stringify(snapshot);
-    const parts: string[] = [];
-    for (let i = 0; i < json.length; i += VK_PART_CHARS) {
-      parts.push(json.slice(i, i + VK_PART_CHARS));
-    }
+    const parts = splitByUtf8Bytes(json, VK_PART_SAFE_BYTES);
     const prev = vkParts;
     const count = Math.max(parts.length, prev?.length ?? 0);
     try {

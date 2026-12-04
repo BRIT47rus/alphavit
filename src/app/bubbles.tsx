@@ -1653,7 +1653,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 2,
   },
-  headerLetter: { color: APP_THEME.surface, fontWeight: 'bold' },
+  // Контраст (2026-12-04): тёмная буква на синем бейдже шапки (была белая
+  // ~2.95:1 - на грани для крупного текста, правило 5)
+  headerLetter: { color: APP_THEME.textDark, fontWeight: 'bold' },
   headerCounter: { color: APP_THEME.textPrimary, fontWeight: '600' },
 
   field: { flex: 1, overflow: 'hidden' },

@@ -1,10 +1,13 @@
 import { Speech } from '../utils/speech';
 import BackButton from '../components/BackButton';
+import { MATCH3_STYLES as styles } from '../components/match3/match3Styles';
+import SideAdBanners from '../components/ads/SideAdBanners';
+import { RSY_SIDE_ID } from '../utils/rsyConfig';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { SkiaConfettiOnDemand as SkiaConfetti, SkiaMagicTrailOnDemand as SkiaMagicTrail } from '../components/skia/SkiaEffects';
-import { adaptiveRsySize } from '../utils/rsyLayout';
+import { adaptiveRsySize, BANNER_SAFE_GAP } from '../utils/rsyLayout';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useVideoPlayer } from 'expo-video';
@@ -26,10 +29,10 @@ import { ymGameWin } from '../utils/metrikaGame';
 import { playSfx, refreshSoundSettings, playActionSound, stopActionSound, playSyllableSound, stopSyllableSound, stopLetterSound } from '../utils/sounds';
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { getSyllableDuration } from '../utils/syllableAudio';
-import { LETTER_DURATIONS_MS } from '../utils/letterAudio';
+import { getLetterDuration } from '../utils/letterAudio';
 import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { APP_THEME } from '../utils/theme';
-import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
+import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 
 import {
   View,
@@ -46,7 +49,6 @@ import { addStars, getStars, getBestScores, updateBestScore } from '../utils/sto
 import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
 import { useSafeHaptic } from '../hooks/useSafeHaptic';
-import { hexToRgba } from '../utils/studyColors';
 import { match3DataFor, type Match3Data } from '../data/match3';
 import { useLang } from '../i18n/language';
 import {
@@ -358,7 +360,7 @@ export default function Match3Screen() {
   // Размеры блока: адаптивный слот - телефон 320×50/320×100, планшет 728×90
   // (или 468×60 в узком окне). На экране уже ширины блока - ужимаем по вьюпорту.
   const rsySize = adaptiveRsySize(r, portraitPhone);
-  const rsyAreaH = rsyShown ? rsySize.height : 0;
+  const rsyAreaH = rsyShown ? BANNER_SAFE_GAP + rsySize.height : 0;
 
   // Левая колонка «Собрано» - только эмодзи, минимальная ширина (ландшафт/десктоп).
   // Правая колонка с кнопками убрана: кнопки переехали в шапку.
@@ -1805,12 +1807,13 @@ export default function Match3Screen() {
                       replayVoiceRef.current = seq;
                       // Слоги по одному; пауза = длительность записи
                       // (SYLLABLE_DURATIONS_MS, для одинарных гласных -
-                      // LETTER_DURATIONS_MS) + 200 мс зазора - не фиксированные 700.
+                      // getLetterDuration: RU и EN карты) + 200 мс зазора -
+                      // не фиксированные 700.
                       let delay = seq.totalMs + 200;
                       t.syllables.forEach((syl) => {
                         const sylMs =
                           syl.length === 1
-                            ? (LETTER_DURATIONS_MS[syl.toUpperCase()] ?? 700)
+                            ? (getLetterDuration(syl.toUpperCase()) ?? 700)
                             : getSyllableDuration(syl);
                         schedule(() => {
                           if (replayChainRef.current !== token) return;
@@ -2050,7 +2053,7 @@ export default function Match3Screen() {
             этого экрана нет вовсе (компонент в match3 не импортируется),
             поэтому дублей не бывает. */}
         {rsyShown && (
-          <View style={[styles.rsyArea, { height: rsyAreaH }]}>
+          <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: BANNER_SAFE_GAP }]}>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
           </View>
         )}
@@ -2079,188 +2082,31 @@ export default function Match3Screen() {
           нет) и конфетти на сбор всего набора. pointerEvents none у обоих. */}
       {r.isWeb && <SkiaMagicTrail enabled={r.isWeb} />}
       <SkiaConfetti trigger={skiaConfetti} reduceMotion={reduceMotion} />
+
+      {/* Боковые колонны РСЯ (2026-12-04): absolute в пустых полях окна
+          (доска 8×8 связана высотой + панель «Собрано») - скрываются сами. */}
+      <SideAdBanners
+        side="left"
+        contentWidth={
+          (portraitPhone ? 0 : leftColW) +
+          rightColW +
+          cellSize * GRID_SIZE +
+          cellGap * (GRID_SIZE - 1) +
+          r.padding * 2
+        }
+        blockId={RSY_SIDE_ID}
+      />
+      <SideAdBanners
+        side="right"
+        contentWidth={
+          (portraitPhone ? 0 : leftColW) +
+          rightColW +
+          cellSize * GRID_SIZE +
+          cellGap * (GRID_SIZE - 1) +
+          r.padding * 2
+        }
+        blockId={RSY_SIDE_ID}
+      />
     </ScreenBackground>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: { ...SCREEN_STYLES.safeArea },
-
-  topBar: {
-    ...SCREEN_STYLES.topBar,
-    justifyContent: 'space-between',
-  },
-
-  headerCenter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  headerBtn: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: SIZES.radiusMd,
-    ...SIZES.shadowSm,
-  },
-
-  starChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: APP_THEME.surface,
-    ...SIZES.shadowSm,
-  },
-  starChipText: { fontWeight: 'bold' },
-
-  mainArea: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-
-  mainAreaPortrait: {
-    flexDirection: 'column',
-  },
-  sidePanel: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sidePanelPortrait: {
-    width: '100%',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  panelTitle: {
-    color: APP_THEME.textSecondary,
-    fontWeight: '600',
-    marginBottom: 6,
-    textAlign: 'center',
-  },
-  panelTitlePortrait: {
-    width: '100%',
-    marginBottom: 4,
-  },
-
-  collectCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...SIZES.shadowSm,
-  },
-  collectLetter: { fontWeight: 'bold' },
-
-  gridArea: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  // Полоса заглушки РСЯ (волна match3-rsy, 2026-11-18): портрет телефона +
-  // планшеты в портрете. Высота - из rsyAreaH (высота блока + s(8)).
-  rsyArea: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  gridWrapper: {
-    backgroundColor: APP_THEME.surfaceLight,
-    ...SIZES.shadowSm,
-    // Кубики при падении/перетаскивании выезжают за рамку - не обрезаем
-    overflow: 'visible',
-  },
-  gridRow: { flexDirection: 'row', overflow: 'visible' },
-  // Строка с кубиком «в руке» - поверх остальных строк
-  gridRowRaised: { zIndex: 10 },
-  cellWrap: { justifyContent: 'center', alignItems: 'center', overflow: 'visible' },
-  // Кубик «в руке» - поверх соседей (обводка видна целиком)
-  cellWrapRaised: { zIndex: 30 },
-  cell: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    // Глянцевый рант, как у «конфеток»
-    borderWidth: 2,
-    borderColor: APP_THEME.letterGlow,
-  },
-  cellSelected: {
-    borderWidth: 3,
-    borderColor: APP_THEME.accentYellow,
-    ...SIZES.shadowMd,
-  },
-  cellHover: {
-    borderWidth: 3,
-    borderColor: APP_THEME.accentGreen,
-    transform: [{ scale: 1.08 }],
-  },
-  // Кубик-бомба: оранжевый рант + тень поверх красного фона danger
-  cellBomb: {
-    borderColor: APP_THEME.accentOrange,
-    ...SIZES.shadowMd,
-  },
-  cellEmoji: { textAlign: 'center' },
-  // Буква на кубике (крупная, жирная, хорошо видна на цветном фоне)
-  cellLetter: {
-    textAlign: 'center',
-    fontWeight: '900',
-  },
-
-  // Полёт звезды и корень для измерений (паттерн из study)
-  root: { flex: 1 },
-  // Приветственное видео-иконка (как в study)
-  welcomeVideoWrap: {
-    position: 'absolute',
-    zIndex: 50,
-    backgroundColor: APP_THEME.surface,
-    borderWidth: 3,
-    borderColor: APP_THEME.surface,
-    ...SIZES.shadowMd,
-    overflow: 'hidden',
-  },
-  flyingStar: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    zIndex: 50,
-    ...textShadowStyle(0, 0, 10, APP_THEME.sparkGlow),
-  },
-
-  // Взрывы: слой поверх сетки
-  burstLayer: { position: 'absolute', zIndex: 40, overflow: 'visible' },
-  burstAnchor: { position: 'absolute', width: 0, height: 0, overflow: 'visible' },
-  burstRing: { position: 'absolute', borderWidth: 3 },
-  burstParticle: { position: 'absolute' },
-  burstEmoji: { position: 'absolute', textAlign: 'center' },
-
-  // МЕГА-БОМБА (deadlock): полупрозрачный красный круг в центре поля,
-  // поверх кубиков. Цвет и прозрачность - токен + hexToRgba, без хардкода.
-  megaBombWrap: {
-    position: 'absolute',
-    top: '50%',
-    left: '50%',
-    zIndex: 100,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: hexToRgba(APP_THEME.accentRed, 0.3),
-    borderWidth: 4,
-    borderColor: APP_THEME.accentRed,
-    ...SIZES.shadowXl,
-  },
-  megaBombButton: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  // Попап-расшифровка эмодзи «А - Арбуз» (левый верхний угол, задача 3)
-  emojiPopup: {
-    position: 'absolute',
-    zIndex: 100,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: APP_THEME.surface,
-    borderWidth: 2,
-    borderColor: APP_THEME.accentBlue,
-    ...SIZES.shadowMd,
-  },
-  emojiPopupLetter: { fontWeight: 'bold', color: APP_THEME.accentBlue },
-  emojiPopupWord: { fontWeight: 'bold', color: APP_THEME.textPrimary },
-});

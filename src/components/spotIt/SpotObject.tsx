@@ -12,6 +12,7 @@ import Reanimated, {
 } from 'react-native-reanimated';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
+import { CaptionLine } from '../common/TwoLineCaption';
 import type { SpotObject as SpotObjectType } from '../../data/spotItData';
 
 const AnimatedPressable = Reanimated.createAnimatedComponent(Pressable);
@@ -26,6 +27,22 @@ type Props = {
   containerStyle?: ViewStyle;
   /** Размер эмодзи/картинки - считается в spot-it.tsx (без подписи ячейка крупнее). */
   emojiSize?: number;
+  /**
+   * Подпись карточки (EN-режим, как в en-game 2026-11-24): две строки -
+   * английское слово, ниже русский перевод. Слева снизу с отступами от
+   * краёв карточки, без подложки; может лежать поверх картинки.
+   * null (RU-режим) - подписи нет, найденная карточка затеняется целиком.
+   */
+  caption?: { en: string; ru: string } | null;
+  showCaption?: boolean;
+  /** Прозрачность подписи: найденная - 1, неверно нажатая - полупрозрачная. */
+  captionOpacity?: number;
+  /**
+   * Разрешить тап по НАЙДЕННОЙ карточке (EN-режим, как в en-game:
+   * когда раунд завершён, тап по карточке озвучивает её слово). По умолчанию
+   * найденная карточка не нажимается (обычная механика поиска).
+   */
+  tapFound?: boolean;
 };
 
 export default function SpotObject({
@@ -37,7 +54,30 @@ export default function SpotObject({
   onPress,
   containerStyle,
   emojiSize = 56,
+  caption = null,
+  showCaption = false,
+  captionOpacity = 1,
+  tapFound = false,
 }: Props) {
+  const captionEnSize = Math.max(10, Math.round(emojiSize * 0.12));
+  const captionRuSize = Math.max(9, Math.round(captionEnSize * 0.9));
+  // Появление подписи - лёгкий fade; статичная прозрачность
+  // (нашла/неверно) - отдельным View снаружи.
+  const captionFade = useSharedValue(0);
+
+  useEffect(() => {
+    if (showCaption) {
+      captionFade.value = reduceMotion
+        ? 1
+        : withTiming(1, { duration: 250, easing: Easing.out(Easing.quad) });
+    } else {
+      captionFade.value = reduceMotion ? 0 : withTiming(0, { duration: 120 });
+    }
+  }, [showCaption, reduceMotion, captionFade]);
+
+  const captionAnimStyle = useAnimatedStyle(() => ({
+    opacity: captionFade.value,
+  }));
   const shakeX = useSharedValue(0);
   const pulse = useSharedValue(1);
   // Пружинка нажатия (блок D, волна 2026-11-17): pressed scale 0.96
@@ -89,11 +129,14 @@ export default function SpotObject({
       onPressOut={() => {
         pressScale.value = reduceMotion ? 1 : withSpring(1, { damping: 14, stiffness: 320 });
       }}
-      disabled={found}
+      disabled={found && !tapFound}
       style={[
         styles.cell,
         containerStyle,
-        found && styles.foundCell,
+        // RU (без подписи): затеняется вся карточка - прежнее поведение.
+        // EN: тёмная подложка остаётся, затеняется только картинка - подпись
+        // найденной карточки остаётся полностью непрозрачной (как в en-game).
+        found && !caption && styles.foundCell,
         animatedStyle,
       ]}
       accessibilityRole="button"
@@ -108,23 +151,51 @@ export default function SpotObject({
       {/* Картинка слова из assets/images/words (если есть в LETTER_VARIANTS),
           иначе эмодзи. transition={0} - внутри Reanimated-контейнера (shake/
           pulse дрейфуют opacity), двойной fade не мигает (паттерн BackgroundDecor). */}
-      {object.image !== null ? (
-        <Image
-          source={object.image}
-          style={{ width: emojiSize, height: emojiSize }}
-          contentFit="contain"
-          placeholder={APP_THEME.surfaceMuted}
-          transition={0}
-          accessibilityIgnoresInvertColors
-        />
-      ) : (
-        <Text style={[styles.emoji, { fontSize: emojiSize }]}>{object.emoji}</Text>
-      )}
+      {/* EN (caption != null): найденная карточка затеняется только картинкой. */}
+      <View style={found && caption ? styles.foundImage : null}>
+        {object.image !== null ? (
+          <Image
+            source={object.image}
+            style={{ width: emojiSize, height: emojiSize }}
+            contentFit="contain"
+            placeholder={APP_THEME.surfaceMuted}
+            transition={0}
+            accessibilityIgnoresInvertColors
+          />
+        ) : (
+          <Text style={[styles.emoji, { fontSize: emojiSize }]}>{object.emoji}</Text>
+        )}
+      </View>
       {found && (
         <View style={styles.check}>
           <Text style={[styles.checkText, { fontSize: Math.max(16, emojiSize * 0.45) }]}>✅</Text>
         </View>
       )}
+      {/* Подпись (EN-режим): EN слово, ниже RU перевод. Абсолютно слева
+          снизу с отступами от краёв карточки; без подложки, может лежать
+          поверх картинки. Появляется лёгким fade (250 мс). Внешний View -
+          статичная прозрачность (нашла/неверно), внутренний - анимация.
+          Каждая строка - два слоя: тёмная «обводка» снизу (через тень +
+          тёмный текст) и мягкий цвет сверху. pointerEvents none - тап
+          проходит к карточке. */}
+      {showCaption && caption ? (
+        <View
+          style={[
+            styles.captionBox,
+            // Статичная прозрачность (нашла / неверно / ещё не тапнули).
+            // ВАЖНО: позиционирование (absolute + отступы) живёт на ЭТОМ
+            // View - родитель имеет реальный размер карточки. Обёртка без
+            // absolute дала бы нулевой размер, и подпись схлопнулась.
+            { opacity: captionOpacity },
+          ]}
+          pointerEvents="none"
+        >
+          <Reanimated.View style={captionAnimStyle}>
+            <CaptionLine text={caption.en} fontSize={captionEnSize} fontWeight="bold" />
+            <CaptionLine text={caption.ru} fontSize={captionRuSize} fontWeight="600" />
+          </Reanimated.View>
+        </View>
+      ) : null}
     </AnimatedPressable>
   );
 }
@@ -142,6 +213,11 @@ const styles = StyleSheet.create({
   foundCell: {
     opacity: 0.55,
   },
+  // EN: найденная карточка - затеняется только картинка (подпись
+  // остаётся непрозрачной, как в en-game).
+  foundImage: {
+    opacity: 0.55,
+  },
   emoji: {
     lineHeight: undefined,
   },
@@ -152,5 +228,15 @@ const styles = StyleSheet.create({
   },
   checkText: {
     fontWeight: 'bold',
+  },
+  // Подпись (EN-режим, как в en-game): слева снизу, отступ 9 от краёв
+  // карточки; без подложки. ВАЖНО: это стили ВНЕШНЕЙ обёртки
+  // (position absolute - относительно карточки, у неё реальный размер).
+  // Внутри - Reanimated-слой fade + строки.
+  captionBox: {
+    position: 'absolute',
+    left: 9,
+    right: 9,
+    bottom: 9,
   },
 });

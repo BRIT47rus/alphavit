@@ -82,6 +82,13 @@ export const SNAKE_STYLES = StyleSheet.create({
     justifyContent: 'center',
   },
 
+  // РСЯ-полоса снизу (волна баннеров 2026-12-04): sibling после поля,
+  // высота/зазор приходят инлайном из экрана, место всегда занято.
+  rsyArea: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
   // Правка C + 2.5: кубик-молния (размер из рендера; фон - у внутреннего
   // ромба, обёртка прозрачна)
   lightningCube: {

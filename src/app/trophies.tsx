@@ -1,4 +1,5 @@
 import ScreenBackground from '../components/ScreenBackground';
+import Confetti from '../components/study/Confetti';
 import MusicButton from '../components/MusicButton';
 import BackButton from '../components/BackButton';
 import React, { useCallback, useRef, useState } from 'react';
@@ -107,6 +108,8 @@ export default function TrophiesScreen({
   const subscriptionActive = useSubscriptionActive();
   const [giftAvailable, setGiftAvailable] = useState(true);
   const [giftBusy, setGiftBusy] = useState(false);
+  // Волна стилистики 2026-12-04: залп конфетти при получении подарка.
+  const [giftBurst, setGiftBurst] = useState(0);
   /** Сколько слов собрано в альбоме «Змейки» - подзаголовок блока альбома */
   const [collectedCount, setCollectedCount] = useState(0);
   /** Синхронный двойник giftBusy: state обновляется не сразу, двойной тап проскакивал. */
@@ -218,6 +221,8 @@ export default function TrophiesScreen({
 
       setStars(newTotal);
       setGiftAvailable(false);
+      // Праздник получения (волна стилистики 2026-12-04): конфетти к алерту.
+      setGiftBurst((n) => n + 1);
 
       showKidAlert(`+${DAILY_GIFT_VALUE} ⭐`, `Подарок получен! Теперь у тебя ${newTotal} звёзд.`, undefined, ['podarokpoluchen']);
     } finally {
@@ -512,6 +517,11 @@ export default function TrophiesScreen({
                 </Text>
               </View>
             )}
+
+            {/* Волна стилистики 2026-12-04: праздник получения подарка -
+                залп конфетти (кроссплатформенный RN-Animated, как в study;
+                pointerEvents none внутри компонента). */}
+            <Confetti trigger={giftBurst} reduceMotion={reduceMotion} />
           </View>
 
           {/* 3 карточки статистики */}

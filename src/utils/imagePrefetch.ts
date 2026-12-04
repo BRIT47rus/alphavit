@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import { Platform } from 'react-native';
 import { CATEGORY_ICONS } from './categoryIcons';
 import { VIDEO_POSTERS } from './videoPosters';
+import { MENU_LOGO } from './menuLogo';
 
 /**
  * Предзагрузка критичных картинок главного меню (Task «Долгая загрузка медиа»).
@@ -48,8 +49,11 @@ const CATEGORY_LOGOS: number[] = [
   CATEGORY_ICONS.trophies,
 ].filter((m): m is number => typeof m === 'number');
 
-// Лого шапки меню - PNG-исходник (владелец 2026-11-09: единственный не-webp)
-const MAIN_LOGO = require('../../assets/images/logos/main-logo.png');
+// Лого шапки меню (владелец 2026-11-09: единственный не-webp). Web -
+// публичный URL /main-logo.png: он уже предзагружен сплэшем (<link
+// rel=preload> из +html), prefetch здесь попадает в HTTP-кэш мгновенно;
+// assets-дубль из бандла больше не греем (до 2026-12-04 качался дважды).
+const MAIN_LOGO: number | { uri: string } = MENU_LOGO;
 
 function resolveUri(asset: Asset): string | null {
   // native: локальный файл бандла; web: URL под dist/assets

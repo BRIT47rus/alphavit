@@ -4,15 +4,17 @@ import { prewarmFirstTrack } from './musicPlayer';
 import { reportError } from './errors';
 
 import {
-  ROUTE_WARM_SETS,
   ROUTE_VIDEO_WARM,
   defaultStudyImageModules,
   defaultWordSources,
   letterSources,
+  routeWarmSets,
   startupActionSources,
   type WarmSet,
 } from '../data/mediaWarm';
 import { LETTER_VARIANTS } from '../data/alphabet';
+import { LETTER_VARIANTS as LETTER_VARIANTS_EN } from '../data/alphabetEn';
+import { getLang } from '../i18n/language';
 
 /**
  * Слоистая предзагрузка медиа (слои Tier 0–3) - с БЛОКИРУЮЩИМИ гейтами
@@ -63,7 +65,11 @@ let startupJob: Promise<PreloadResult> | null = null;
 export function preloadStartup(onProgress?: PreloadProgress): Promise<PreloadResult> {
   if (startupJob) return startupJob;
 
-  const units = [...letterSources(), ...startupActionSources()].length + 19 + 1;
+  // Буквы/первые фразы греем ПО ЯЗЫКУ (вызывающий код стартует минимум
+  // после loadLang - см. _layout; переключение языка не перегружает
+  // минимум: недогретое дообслужится по требованию, ~20 мс на декод).
+  const lang = getLang();
+  const units = [...letterSources(lang), ...startupActionSources()].length + 19 + 1;
   const started = Date.now();
   let done = 0;
   let loaded = 0;
@@ -84,9 +90,10 @@ export function preloadStartup(onProgress?: PreloadProgress): Promise<PreloadRes
     preloadMenuImages(step)
       .catch(() => {})
       .then(() => {}),
-    // Буквы: 33 mp3 (~0.56 МБ) - тап по букве в /study звучит мгновенно.
-    warmVoiceAssets('letter', letterSources(), step),
-    // Первые фразы-задания/похвалы (~4 файла).
+    // Буквы (RU 33 / EN 26 mp3) - тап по букве в /study звучит мгновенно.
+    warmVoiceAssets('letter', letterSources(lang), step),
+    // Первые фразы-задания/похвалы (~4 файла) - одни на RU и EN
+    // (EN-записей фраз не существует, см. mediaWarm.startupActionSources).
     warmVoiceAssets('action', startupActionSources(), step),
     // Первый трек музыки (~0.8 МБ) - музыка с первого тапа без задержки.
     prewarmFirstTrack()
@@ -122,10 +129,14 @@ export function preloadStartupCapped(
 
 /** Промисы по маршрутам: первый вызов качает, повторные - мгновенный ответ.
  * Кэш переживающих LRU вымещение буферов не критичен: вымещенное вернётся
- * декодом по тапу (~20 мс, файл уже в HTTP-кэше). */
+ * декодом по тапу (~20 мс, файл уже в HTTP-кэше). Ключ включает язык:
+ * переключение РУ/EN качает свой пакет, не отвечая чужим промисом. */
 const routeJobs = new Map<string, Promise<PreloadResult>>();
 /** Маршруты, чей пакет УЖЕ догружен (failed = 0) - оверлей на них не показываем. */
 const routeSettled = new Set<string>();
+
+/** Ключ кэша маршрута: сам маршрут + язык наборов (РУ/EN). */
+const routeKey = (route: string): string => `${route}|${getLang()}`;
 
 /** Голосовые наборы маршрута + видео-петли (ROUTE_VIDEO_WARM) - одним счётчиком
  * прогресса: mp3 качаются через warmVoiceAssets, mp4 - через preloadVideoAssets
@@ -161,10 +172,12 @@ async function runRouteWarm(
  * запись кэша удаляется, следующий вход перезагрузит.
  */
 export function preloadRouteBlocking(route: string, onProgress?: PreloadProgress): Promise<PreloadResult> {
-  const cached = routeJobs.get(route);
+  const key = routeKey(route);
+  const cached = routeJobs.get(key);
   if (cached) return cached;
 
-  const sets = ROUTE_WARM_SETS[route] ?? [];
+  // Наборы - по языку (карта - data/mediaWarm.ts, routeWarmSets).
+  const sets = routeWarmSets(route, getLang());
   const videoSources = ROUTE_VIDEO_WARM[route] ?? [];
   if (sets.length === 0 && videoSources.length === 0) {
     return Promise.resolve({ loaded: 0, failed: 0, total: 0, ms: 0 });
@@ -174,13 +187,13 @@ export function preloadRouteBlocking(route: string, onProgress?: PreloadProgress
     if (res.failed > 0) {
       // Недогружено: кэш промиса сбрасывается, следующий вход перезагрузит
       // (и снова под гейтом, пока не доедет).
-      routeJobs.delete(route);
+      routeJobs.delete(key);
     } else {
-      routeSettled.add(route);
+      routeSettled.add(key);
     }
     return res;
   });
-  routeJobs.set(route, job);
+  routeJobs.set(key, job);
   return job;
 }
 
@@ -197,13 +210,13 @@ export function preloadRouteCapped(
  * In-flight прогрев НЕ считается готовым: повторный вход в игру посреди
  * загрузки снова покажет оверлей и догорит вместе с тем же промисом. */
 export function isRoutePreloaded(route: string): boolean {
-  return routeSettled.has(route);
+  return routeSettled.has(routeKey(route));
 }
 
 /** Есть ли у маршрута пакет прогрева (гейт оверлея только для таких маршрутов). */
 export function hasRouteWarmSet(route: string): boolean {
-  const sets = ROUTE_WARM_SETS[route];
-  return !!sets && sets.length > 0;
+  const sets = routeWarmSets(route, getLang());
+  return sets.length > 0;
 }
 
 /** Рейс промиса с таймером. При истечении потолка резолвится НЕМЕДЛЕННО
@@ -276,11 +289,12 @@ export async function preloadTier0Capped(limitMs: number): Promise<void> {
  * букве обслужен полностью: буква, слово и видео-кадр - из памяти.
  */
 export function preloadTier1Background(): void {
+  const lang = getLang();
   void Promise.all([
-    warmVoiceAssets('letter', letterSources()),
-    warmVoiceAssets('word', defaultWordSources()),
+    warmVoiceAssets('letter', letterSources(lang)),
+    warmVoiceAssets('word', defaultWordSources(lang)),
     preloadVideoPosters(),
-    preloadImageAssets(defaultStudyImageModules()),
+    preloadImageAssets(defaultStudyImageModules(lang)),
   ]).catch(() => {});
 }
 
@@ -313,7 +327,7 @@ export function scheduleIdlePreload(): void {
       try {
         const modules = [
           ...new Set(
-            Object.values(LETTER_VARIANTS)
+            [...Object.values(LETTER_VARIANTS), ...Object.values(LETTER_VARIANTS_EN)]
               .flatMap((variants) => variants.map((v) => v.emoji))
               // эмодзи - строка-символ; картинка варианта - number/string/object
               .filter((m) => m && typeof m !== 'string'),

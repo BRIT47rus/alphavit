@@ -6,6 +6,8 @@ import { isYandexPlatform } from '../utils/yandex';
 import MusicButton from '../components/MusicButton';
 import LanguageSwitch from '../components/LanguageSwitch';
 import { IS_VK_BUILD } from '../config/platform';
+// Логотип шапки: web - публичный URL (одна копия в dist), native - require
+import { MENU_LOGO } from '../utils/menuLogo';
 import HeaderSheet, { SheetRow } from '../components/HeaderSheet';
 import PremiumLockModal from '../components/PremiumLockModal';
 import { GameButton } from '../components/menu/GameButton';
@@ -294,6 +296,22 @@ export default function HomeScreen() {
   const hintPulse = React.useRef(new Animated.Value(1)).current;
   /** Размер руки - зеркалим через ref: showMenuHint не зависит от r/webScale. */
   const handSizeRef = useRef(0);
+
+  // Смена версии алфавита (владелец, 2026-12-05): меню возвращается на
+  // стартовый экран категорий. Открытая категория/шестерёнка/подсказка
+  // остаются от прежнего языка; дальше все игры открываются уже с новым
+  // алфавитом (тренажёр - со своим прогрессом на этом языке).
+  const prevLangRef = useRef(lang);
+  useEffect(() => {
+    if (prevLangRef.current === lang) return;
+    prevLangRef.current = lang;
+    setView('categories');
+    setActiveCategory('');
+    setGearMenu(null);
+    setMenuHint(null);
+    transition.value = 0;
+    gameExit.value = 0;
+  }, [lang]);
 
   /** Responder-обёртка: capture-фаза обязана вернуть boolean (false - не захватываем). */
   const handleInteractionCapture = useCallback(() => {
@@ -1300,7 +1318,7 @@ export default function HomeScreen() {
                 style={{ marginRight: headerGapSmall }}
               >
                 <Image
-                  source={require('../../assets/images/logos/main-logo.png')}
+                  source={MENU_LOGO}
                   style={{
                     width: headerEmojiSize * 1.6,
                     height: headerEmojiSize * 1.6,
@@ -1763,7 +1781,7 @@ export default function HomeScreen() {
               <SheetRow
                 icon={
                   <Image
-                    source={require('../../assets/images/logos/main-logo.png')}
+                    source={MENU_LOGO}
                     style={{ width: 44, height: 44 }}
                     contentFit="contain"
                     accessibilityIgnoresInvertColors
@@ -1871,15 +1889,17 @@ export default function HomeScreen() {
         >
           <View style={styles.modalOverlay}>
             <Animated.View style={[styles.modalCard, { transform: [{ scale: streakScale }] }]}>
-              <Text style={styles.modalEmoji}>🎁</Text>
-              <Text style={styles.modalTitle}>С возвращением!</Text>
-              <Text style={styles.modalStreak}>
+              <Text style={[styles.modalEmoji, { fontSize: r.s(64) }]}>🎁</Text>
+              <Text style={[styles.modalTitle, { fontSize: r.s(24) }]}>С возвращением!</Text>
+              <Text style={[styles.modalStreak, { fontSize: r.s(16) }]}>
                 {streakModal.streak} {declOfDays(streakModal.streak)} подряд!
               </Text>
 
               <View style={styles.modalReward}>
-                <Text style={styles.modalRewardText}>+{streakRewardTotal} ⭐</Text>
-                {streakModal.doubled && <Text style={styles.modalDoubledBadge}>×2</Text>}
+                <Text style={[styles.modalRewardText, { fontSize: r.s(28) }]}>+{streakRewardTotal} ⭐</Text>
+                {streakModal.doubled && (
+                  <Text style={[styles.modalDoubledBadge, { fontSize: r.s(14) }]}>×2</Text>
+                )}
               </View>
 
               {!streakModal.doubled && !subscriptionActive && (
@@ -1924,7 +1944,7 @@ export default function HomeScreen() {
                 disabled={streakModal.doubling}
                 activeOpacity={0.8}
               >
-                <Text style={styles.modalButtonText}>
+                <Text style={[styles.modalButtonText, { fontSize: r.s(17) }]}>
                   {streakModal.doubled ? 'Забрать!' : `Забрать +${streakModal.reward} ⭐`}
                 </Text>
               </TouchableOpacity>
@@ -2125,7 +2145,8 @@ const styles = StyleSheet.create({
   modalDoubledBadge: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: APP_THEME.surface,
+    // Контраст (2026-12-04): тёмный на зелёном бейдже (правило 5)
+    color: APP_THEME.textDark,
     backgroundColor: APP_THEME.accentGreen,
     paddingHorizontal: 8,
     paddingVertical: 2,
@@ -2167,6 +2188,7 @@ const styles = StyleSheet.create({
   modalButtonText: {
     fontSize: 17,
     fontWeight: 'bold',
-    color: APP_THEME.surface,
+    // Контраст (2026-12-04): тёмный на зелёной кнопке (правило 5)
+    color: APP_THEME.textDark,
   },
 });

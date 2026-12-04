@@ -1,6 +1,8 @@
 import { Speech } from '../utils/speech';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import BackButton from '../components/BackButton';
+import SideAdBanners from '../components/ads/SideAdBanners';
+import { RSY_SIDE_ID } from '../utils/rsyConfig';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import { SkiaConfettiOnDemand as Confetti } from '../components/skia/SkiaEffects';
@@ -8,7 +10,7 @@ import CelebrateIcon from '../components/CelebrateIcon';
 import CardView from '../components/memory/CardView';
 import Mascot, { type MascotPose } from '../components/Mascot';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
-import { adaptiveRsySize } from '../utils/rsyLayout';
+import { adaptiveRsySize, BANNER_SAFE_GAP } from '../utils/rsyLayout';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
@@ -16,7 +18,7 @@ import { playSfx, refreshSoundSettings, playLetterSound, stopLetterSound, stopWo
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { playVoiceSequence, cancelVoiceSequence } from '../utils/voiceSequence';
 import { SYLLABLE_DURATIONS_MS } from '../utils/syllableAudio';
-import { WORD_DURATIONS_MS } from '../utils/letterAudio';
+import { WORD_DURATIONS_MS, getWordDuration } from '../utils/letterAudio';
 import { addStars, updateBestScore } from '../utils/storage';
 import { useReduceMotion } from '../utils/motion';
 import { createDeckFor, UNIQUE_PAIRS, type Card, type GameMode, type PoolEntry } from '../data/memoryPools';
@@ -120,7 +122,7 @@ export default function MemoryScreen() {
   const rsyShown = portraitPhone || tabletPortrait;
   // Размеры блока: адаптивный слот - телефон 320×50/320×100, планшет 728×90 (или 468×60 в узком окне).
   const rsySize = adaptiveRsySize(r, portraitPhone);
-  const rsyAreaH = rsyShown ? rsySize.height : 0;
+  const rsyAreaH = rsyShown ? BANNER_SAFE_GAP + rsySize.height : 0;
 
   // Кнопки шапки по центру (2026-11-16): режим 🍉/АБВ + «Заново» - по образцу
   // match3 (иконки, тап-зона ≥ 44 px); правая панель удалена, место - сетке
@@ -278,6 +280,24 @@ export default function MemoryScreen() {
         // сдвинуть hideAt на длительность записи слова + 300 мс (нет записи - 1000)
         delay += (WORD_DURATIONS_MS[item.word!.toLowerCase()] ?? 1000) + 300;
         hideAt = delay + 400;
+      } else if (item.word) {
+        // EN-режим (как в en-game): у EN-пар слогов нет («Мемори» EN без
+        // слогов - решение владельца 2026-11-24) - слово карточки звучит
+        // сразу, без «Буква …» и без TTS-подмены. Имя первой буквы не
+        // звучит (прежнее решение - так короче).
+        bannerVoiceRef.current = null;
+        const leadInMs = 300; // даём SFX 'correct' (playSfx) прозвучать
+        schedule(() => {
+          if (bannerChainRef.current !== chain) return;
+          void playWordSound(item.word!).then((played) => {
+            if (!played && bannerChainRef.current === chain) {
+              reportMissingVoice('word', item.word!);
+            }
+          });
+        }, leadInMs);
+        // Прячем после конца записи слова + 400 мс (нет записи - 1000 мс);
+        // длительность - из общей карты (RU/EN, getWordDuration).
+        hideAt = leadInMs + (getWordDuration(item.word) ?? 1000) + 400;
       } else {
         // Режим букв: «Буква М» - склейка bukva.mp3 + bukvi/<буква>.mp3.
         // Без fallback: шаг без записи voiceSequence молча пропускает
@@ -772,7 +792,7 @@ export default function MemoryScreen() {
             экране нет вовсе (компонент в memory не импортируется), дублей
             не бывает. */}
         {rsyShown && (
-          <View style={[styles.rsyArea, { height: rsyAreaH }]}>
+          <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: BANNER_SAFE_GAP }]}>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
           </View>
         )}
@@ -873,7 +893,9 @@ export default function MemoryScreen() {
                   style={{
                     fontSize: r.s(r.isSmall ? 13 : 16),
                     fontWeight: 'bold',
-                    color: APP_THEME.surface,
+                    // Контраст (волна 2026-12-04): тёмный на зелёном ~6.3:1
+                    // вместо белого ~2.0:1 (правило 5 AGENTS.md)
+                    color: APP_THEME.textDark,
                   }}
                 >
                   Играть ещё
@@ -883,6 +905,11 @@ export default function MemoryScreen() {
           </Animated.View>
         )}
       </View>
+
+      {/* Боковые колонны РСЯ (2026-12-04): absolute в пустых полях окна
+          (сетка связана высотой 4×3) - сами скрываются, если места нет. */}
+      <SideAdBanners side="left" contentWidth={COLS * cardSize + gap * (COLS - 1)} blockId={RSY_SIDE_ID} />
+      <SideAdBanners side="right" contentWidth={COLS * cardSize + gap * (COLS - 1)} blockId={RSY_SIDE_ID} />
     </ScreenBackground>
   );
 }

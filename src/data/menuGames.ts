@@ -167,8 +167,9 @@ export const GAMES: GameEntry[] = [
     color: APP_THEME.accentRose,
     route: '/coloring',
   },
-  // «Словарные слова» — БЕТА (2026-11-29): в меню НЕ входит, доступна только
-  // по прямой ссылке /slovarnye-slova-beta с паролем (см. app/slovarnye-slova-beta.tsx).
+  // «Словарные слова» — открытая бета (2026-11-29, доступ без пароля с
+  // 2026-12-04): в меню НЕ входит, доступна по прямой ссылке
+  // /slovarnye-slova-beta (см. app/slovarnye-slova-beta.tsx).
   TRAINER_GAME,
 ];
 

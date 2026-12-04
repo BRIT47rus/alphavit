@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { markResetAt, scheduleCloudSync } from './cloudSave';
+import { getLang } from '../i18n/language';
 
 const STARS_KEY = '@alphabet_stars';
 const STREAK_KEY = '@alphabet_streak';
@@ -221,11 +222,14 @@ export async function saveSettings(settings: Settings): Promise<void> {
   await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 }
 
-// Проверка: входит ли буква в выбранный диапазон
+// Проверка: входит ли буква в выбранный диапазон.
+// EN-режим: латинские наборы как в en-game (гласные A-E-I-O-U, первая
+// половина A-M, «простые» - буквы из простых форм: AEFHIKLMNTVWXYZ).
 export function isLetterInRange(letter: string, range: LetterRange): boolean {
-  const VOWELS = 'АЕЁИОУЫЭЮЯ';
-  const FIRST_HALF = 'АБВГДЕЁЖЗИЙКЛМНОПР';
-  const SIMPLE = 'АБВГДЕЁЖЗИКЛМНОПРСТУФ';
+  const en = getLang() === 'en';
+  const VOWELS = en ? 'AEIOU' : 'АЕЁИОУЫЭЮЯ';
+  const FIRST_HALF = en ? 'ABCDEFGHIJKLM' : 'АБВГДЕЁЖЗИЙКЛМНОПР';
+  const SIMPLE = en ? 'AEFHIKLMNTVWXYZ' : 'АБВГДЕЁЖЗИКЛМНОПРСТУФ';
 
   switch (range) {
     case 'vowels':

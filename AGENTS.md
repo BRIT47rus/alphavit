@@ -90,7 +90,7 @@ assets/             # картинки (слова), звуки (WAV в sounds/)
 ```
 
 - **Хранение:** AsyncStorage, все ключи с префиксом `@alphabet_*` (см. таблицу ключей в PROJECT_HISTORY.md). Настройки — `getSettings()`/`saveSettings()` в `utils/storage.ts`; для синхронного чтения в первом кадре есть `getCachedSettings()` (кэш греется в `getSettings()`, при старте — через `loadSoundSettings`). Настройка `syllableCounts` (2/3/4 слога) читается «Собери слово»: пул строит `indicesForSyllableCounts()` из `data/buildWords.ts`, пустой фильтр → весь пул.
-- **Ориентация:** жёсткого гейта больше нет. Нативно — `useOrientationLock` (`utils/orientation.ts`): телефоны landscape, планшеты обе. Веб — мягкая рекомендация `OrientationHint` (`components/orientation/OrientationHint.tsx`): мобильный телефон в портрете → модалка «Лучше горизонтально» → «Продолжить» (флаг `@alphabet_orientation_hint_dismissed` = `'1'`, навсегда); подсказка ждёт закрытия ежедневной награды на главном меню (`utils/streakGate.ts`).
+- **Ориентация:** жёсткого гейта и веб-подсказки больше нет (плашка «Лучше горизонтально» удалена волной 2026-12-03, вместе с `OrientationHint`). Нативно — `useOrientationLock` (`utils/orientation.ts`): телефоны landscape, планшеты обе. Веб-портрет спокойно живёт по раскладкам `r.isMobilePhone && r.height > r.width`.
 - **Озвучка:** `expo-speech` (TTS, `language: 'ru-RU'`) — только через `utils/speech.ts` (подчиняется тумблеру «Включить озвучку»); звук — `react-native-audio-api` (`utils/audioEngine.ts`), вибрация — `expo-haptics`, настройки/имена — `sounds.ts`.
 
 ---
@@ -146,7 +146,7 @@ assets/             # картинки (слова), звуки (WAV в sounds/)
 
 ## Известные проблемы — не чинить молча (если не входит в задачу)
 
-Список и детали — в **`PROJECT_STATE.md`** (раздел «Известные проблемы»); исторический контекст — `AGENTS_HISTORY.md`. Не усугублять: осиротевший `src/global.css`, остаток `study.tsx` ≈ 1070 строк, палитра букв как цвет текста (3 оставшихся места — LetterCell/memory/build-word; решение владельца).
+Список и детали — в **`PROJECT_STATE.md`** (раздел «Известные проблемы»); исторический контекст — `AGENTS_HISTORY.md`. Не усугублять: осиротевший `src/global.css`, остаток `study.tsx` ≈ 855 строк (стили и часть компонентов уже вынесены), палитра букв как цвет текста (3 оставшихся места — LetterCell/memory/build-word; решение владельца).
 
 ---
 

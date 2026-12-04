@@ -20,8 +20,8 @@ describe('letterAudio - карты', () => {
     ]) {
       expect(getWordDuration(w)).toBeGreaterThan(0);
     }
-    // mishka.mp3 - «мышка» (0.72), «мишка» - отдельный mishka2.mp3 (0.80)
-    expect(getWordDuration('мышка')).toBe(750);
+    // mishka.mp3 - «мышка», «мишка» - отдельный mishka2.mp3
+    expect(getWordDuration('мышка')).toBe(800);
     expect(getWordDuration('мишка')).toBe(850);
   });
 
@@ -33,12 +33,12 @@ describe('letterAudio - карты', () => {
   });
 
   it('getWordDuration: нормализует регистр, null для слова без записи', () => {
-    expect(getWordDuration('Арбуз')).toBe(1050);
-    expect(getWordDuration(' ГОЛУБЬ ')).toBe(1400);
-    expect(getWordDuration('кот')).toBe(600);
-    expect(getWordDuration('Аист')).toBe(900); // пул bubbles (набор 2026-10-30)
-    expect(getWordDuration('ПАНДА')).toBe(650); // пузлы missing-letter
-    expect(getWordDuration('Мама')).toBe(650); // build-sentence
+    expect(getWordDuration('Арбуз')).toBe(1100);
+    expect(getWordDuration(' ГОЛУБЬ ')).toBe(1450);
+    expect(getWordDuration('кот')).toBe(650);
+    expect(getWordDuration('Аист')).toBe(950); // пул bubbles (набор 2026-10-30)
+    expect(getWordDuration('ПАНДА')).toBe(700); // пузлы missing-letter
+    expect(getWordDuration('Мама')).toBe(700); // build-sentence
     expect(getWordDuration('маша')).toBeNull(); // вне пулов - записи нет
   });
 
