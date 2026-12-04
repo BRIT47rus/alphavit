@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Animated,
   Easing,
+  Image,
   Modal,
   PanResponder,
   Platform,
@@ -31,6 +32,8 @@ import WordSlots from '../components/maze/WordSlots';
 import { useRequireUnlock } from '../utils/accessGate';
 import { CAT_STEP_MS, LEVELS, levelBySlug, nextLevel, type LevelInfo } from '../data/levels';
 import { WORD_ART } from '../data/wordImages';
+import { GAME_ART } from '../data/gameArt';
+import { LETTER_INK, LETTER_TINT } from '../data/letterColors';
 import {
   buildLevel,
   chaseStep,
@@ -39,6 +42,7 @@ import {
   isOpen,
   isVowel,
   neighbor,
+  steerDir,
   type Cell,
   type Dir,
   type MazeLevel,
@@ -302,17 +306,18 @@ export default function MazeScreen() {
   }, [hintOpacity, schedule]);
 
   // ─── Направление к указателю «ведения» ───────────────────
-  /** Доминирующая ось от кота к указателю; null - указатель на клетке кота. */
+  /**
+   * Направление к указателю через движок: он проверяет стены и при упоре
+   * скользит вдоль них - кот не может пройти сквозь стену (регресс
+   * 2026-12-04). null - указатель на клетке кота или угол.
+   */
   const dirToPointer = useCallback(
     (from: Cell): Dir | null => {
       const p = pointerRef.current;
       if (!p) return null;
-      const dx = p.x - (from.x + 0.5) * cell;
-      const dy = p.y - (from.y + 0.5) * cell;
-      if (Math.hypot(dx, dy) < cell * 0.55) return null; // мёртвая зона клетки
-      return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
+      return steerDir(maze, from, p.x, p.y, cell);
     },
-    [cell],
+    [cell, maze],
   );
 
   // ─── Шаг котёнка (интервал CAT_STEP_MS) ──────────────────
@@ -503,10 +508,26 @@ export default function MazeScreen() {
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: SIZES.paddingSm }]}>
           <BackButton size={r.s(r.isSmall ? 40 : 46)} />
           <View
-            style={[styles.letterChip, { width: letterChipSize, height: letterChipSize }]}
+            style={[
+              styles.letterChip,
+              {
+                width: letterChipSize,
+                height: letterChipSize,
+                backgroundColor: LETTER_TINT[level.letter] ?? APP_THEME.surfaceLight,
+                borderColor: APP_THEME.accentGold,
+              },
+            ]}
             accessibilityLabel={`Буква ${level.letter}`}
           >
-            <Text style={[styles.letterChipText, { fontSize: letterChipSize * 0.55 }]}>
+            <Text
+              style={[
+                styles.letterChipText,
+                {
+                  fontSize: letterChipSize * 0.55,
+                  color: LETTER_INK[level.letter] ?? APP_THEME.sloganWarm,
+                },
+              ]}
+            >
               {level.letter}
             </Text>
           </View>
@@ -550,14 +571,14 @@ export default function MazeScreen() {
                   </LinearGradient>
                 </Defs>
 
-                {/* «Лист» лабиринта: радиус совпадает с карточкой - углы единые */}
+                {/* «Лист» лабиринта: тёплая бумага + радиус карточки - углы единые */}
                 <Rect
                   x={0.02}
                   y={0.02}
                   width={maze.size - 0.04}
                   height={maze.size - 0.04}
                   rx={sheetRx}
-                  fill={APP_THEME.surface}
+                  fill={APP_THEME.mazePaper}
                 />
 
                 {/* Ватермарка слова из азбуки (или эмодзи-фолбэк) */}
@@ -599,7 +620,29 @@ export default function MazeScreen() {
                   </SvgText>
                 ))}
 
-                {/* Стены: скруглённая рамка + внутренние сегменты, градиент */}
+                {/* Стены-«изгородь»: тёмный контур-тень со смещением даёт
+                    объём, поверх - градиент переливания. Скруглённая рамка
+                    + внутренние сегменты. */}
+                <G transform="translate(0.035, 0.05)" opacity={1}>
+                  <Rect
+                    x={0.065}
+                    y={0.065}
+                    width={maze.size - 0.13}
+                    height={maze.size - 0.13}
+                    rx={0.5}
+                    fill="none"
+                    stroke={APP_THEME.mazeWallShadow}
+                    strokeWidth={0.15}
+                  />
+                  <Path
+                    d={interior}
+                    stroke={APP_THEME.mazeWallShadow}
+                    strokeWidth={0.15}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    fill="none"
+                  />
+                </G>
                 <Rect
                   x={0.065}
                   y={0.065}
@@ -618,6 +661,19 @@ export default function MazeScreen() {
                   strokeLinejoin="round"
                   fill="none"
                 />
+                {/* Светлая «макушка» изгороди: тонкая линия сверху градиента -
+                    трава подсвечена солнцем, стены не плоские. */}
+                <G transform="translate(-0.012, -0.02)">
+                  <Path
+                    d={interior}
+                    stroke={APP_THEME.mazeWallHighlight}
+                    strokeWidth={0.035}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    fill="none"
+                    opacity={0.7}
+                  />
+                </G>
 
                 {/* Буквы на дорожке: гласные тёплые, согласные холодные,
                     текущая - золотая. Шрифт - системный, как в шапке. */}
@@ -668,7 +724,7 @@ export default function MazeScreen() {
                 <GoldGlow cell={currentCell} px={cell} reduceMotion={reduceMotion} />
               )}
 
-              {/* Котёнок */}
+              {/* Котёнок: фирменный маскот Буквоша (не системный эмодзи) */}
               <Animated.View
                 style={{
                   position: 'absolute',
@@ -679,15 +735,31 @@ export default function MazeScreen() {
                   justifyContent: 'center',
                 }}
               >
-                <Text style={{ fontSize: cell * 0.64 }}>🐱</Text>
+                <Image
+                  source={GAME_ART.cat}
+                  style={{ width: cell * 0.92, height: cell * 0.92 }}
+                  resizeMode="contain"
+                  accessibilityIgnoresInvertColors
+                />
               </Animated.View>
             </View>
+
+            {/* Золотая рамка доски - поверх поля, не влияет на раскладку */}
+            <View pointerEvents="none" style={styles.boardFrame} />
 
             {/* Задание перед стартом */}
             {phase === 'ready' && (
               <View style={[styles.overlayBox, { borderRadius: SIZES.radiusLg }]}>
                 <View style={[CARD_STYLES.base, styles.overlayCard, { padding: SIZES.paddingXl }]}>
-                  <Text style={styles.readyCats}>🐱 → ⭐</Text>
+                  <View style={styles.readyCats}>
+                    <Image
+                      source={GAME_ART.cat}
+                      style={styles.readyCatImg}
+                      resizeMode="contain"
+                      accessibilityIgnoresInvertColors
+                    />
+                    <Text style={styles.readyArrow}>→ ⭐</Text>
+                  </View>
                   <Text style={styles.overlayTitle}>Собери буквы и дойди до звезды!</Text>
                   <View style={styles.readySlots}>
                     <WordSlots
@@ -717,7 +789,12 @@ export default function MazeScreen() {
             {phase === 'caught' && (
               <View style={[styles.overlayBox, { borderRadius: SIZES.radiusLg }]}>
                 <View style={[CARD_STYLES.base, styles.overlayCard, { padding: SIZES.paddingXl }]}>
-                  <Text style={styles.caughtEmoji}>🐶</Text>
+                  <Image
+                    source={GAME_ART.dog}
+                    style={styles.caughtDogImg}
+                    resizeMode="contain"
+                    accessibilityIgnoresInvertColors
+                  />
                   <Text style={styles.overlayTitle}>Ой! Пёсик догнал</Text>
                   <Text style={styles.caughtText}>Буквы остались с тобой - беги дальше!</Text>
                   <BigButton
@@ -1013,7 +1090,12 @@ function DogView({
         ...SIZES.glowDog,
       }}
     >
-      <Text style={{ fontSize: cell * 0.6 }}>🐶</Text>
+      <Image
+        source={GAME_ART.dog}
+        style={{ width: cell * 0.98, height: cell * 0.98 }}
+        resizeMode="contain"
+        accessibilityIgnoresInvertColors
+      />
     </Animated.View>
   );
 }
@@ -1068,6 +1150,16 @@ const styles = StyleSheet.create({
     borderRadius: SIZES.radiusLg,
     overflow: 'hidden',
   },
+  boardFrame: {
+    position: 'absolute',
+    left: -3,
+    top: -3,
+    right: -3,
+    bottom: -3,
+    borderWidth: 3,
+    borderColor: APP_THEME.accentGold,
+    borderRadius: SIZES.radiusLg + 3,
+  },
   keyboardHint: {
     textAlign: 'center',
     color: APP_THEME.textSecondary,
@@ -1089,9 +1181,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     maxWidth: 340,
     width: '100%',
+    borderWidth: 3,
+    borderColor: APP_THEME.accentGold,
+    borderRadius: SIZES.radiusXl,
   },
   readyCats: {
-    fontSize: 30,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SIZES.paddingSm,
+  },
+  readyCatImg: {
+    width: 46,
+    height: 46,
+  },
+  readyArrow: {
+    fontSize: 26,
+    color: APP_THEME.textPrimary,
   },
   overlayTitle: {
     ...TEXT_STYLES.title,
@@ -1109,8 +1214,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: SIZES.paddingMd,
   },
-  caughtEmoji: {
-    fontSize: 44,
+  caughtDogImg: {
+    width: 68,
+    height: 68,
   },
   caughtText: {
     color: APP_THEME.textSecondary,
@@ -1143,6 +1249,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     maxWidth: 380,
     width: '100%',
+    borderWidth: 3,
+    borderColor: APP_THEME.accentGold,
+    borderRadius: SIZES.radiusXl,
   },
   winEmoji: {
     fontSize: 44,

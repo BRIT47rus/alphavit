@@ -1,10 +1,22 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Animated,
+  Easing,
+  Image,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import GradientBackground from '../components/GradientBackground';
+import BrandTitle from '../components/BrandTitle';
 import { GAME_PASSWORD, unlock } from '../utils/accessGate';
+import { GAME_ART } from '../data/gameArt';
 import { playSfx } from '../utils/sounds';
 import { APP_THEME } from '../utils/theme';
 import { CARD_STYLES, SIZES } from '../utils/sharedStyles';
@@ -119,16 +131,36 @@ export default function PasswordScreen() {
 
   const btnSize = r.s(r.isSmall ? 56 : 66);
   const slotSize = r.s(r.isSmall ? 34 : 40);
+  // Баннер прячем на низких экранах (телефон в портрете/ландшафте):
+  // иначе карточка входа выше экрана и клавиатура уезжает за край.
+  const showHero = r.height >= 620;
 
   return (
     <GradientBackground>
       <SafeAreaView style={styles.safe}>
-        <View style={styles.center}>
-          <Animated.View style={{ transform: [{ translateX: shake }] }}>
-            <View style={[CARD_STYLES.base, styles.card, { padding: SIZES.paddingXl }]}>
-              <Text style={styles.cat}>{wrong ? '🙀' : '🐱'}</Text>
-              <Text style={styles.title}>Лабиринты</Text>
-              <Text style={styles.subtitle}>Введи пароль, чтобы играть</Text>
+        <ScrollView
+          contentContainerStyle={styles.center}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Animated.View style={{ width: '100%', alignItems: 'center', transform: [{ translateX: shake }] }}>
+            <View style={[CARD_STYLES.base, styles.card, { padding: SIZES.paddingLg }]}>
+              {/* Баннер игры: лабиринт-изгородь с золотой буквой */}
+              {showHero && (
+                <View style={styles.heroBox}>
+                  <Image
+                    source={GAME_ART.hero}
+                    style={styles.heroImg}
+                    resizeMode="cover"
+                    accessibilityIgnoresInvertColors
+                    accessibilityLabel="Лабиринт-изгородь: котёнок у входа"
+                  />
+                </View>
+              )}
+              <BrandTitle size={r.s(r.isSmall ? 23 : 27)} />
+              <Text style={[styles.subtitle, wrong && styles.subtitleWrong]}>
+                {wrong ? '🙀 Неверный пароль - попробуй ещё' : 'Введи пароль, чтобы играть'}
+              </Text>
 
               {/* Набранные цифры */}
               <View style={[styles.slots, { minHeight: slotSize * 1.4 }]}>
@@ -173,7 +205,7 @@ export default function PasswordScreen() {
               </View>
             </View>
           </Animated.View>
-        </View>
+        </ScrollView>
       </SafeAreaView>
     </GradientBackground>
   );
@@ -230,7 +262,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   center: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: SIZES.paddingLg,
@@ -239,21 +271,32 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     maxWidth: 420,
     width: '100%',
+    borderWidth: 3,
+    borderColor: APP_THEME.accentGold,
+    borderRadius: SIZES.radiusXl,
   },
-  cat: {
-    fontSize: 56,
+  heroBox: {
+    width: '100%',
+    aspectRatio: 2.6,
+    borderRadius: SIZES.radiusMd,
+    overflow: 'hidden',
+    marginBottom: SIZES.paddingMd,
+    backgroundColor: APP_THEME.surfaceLight,
   },
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-    marginTop: SIZES.paddingSm,
+  heroImg: {
+    width: '100%',
+    height: '100%',
   },
   subtitle: {
     fontSize: 14,
     color: APP_THEME.textSecondary,
     marginTop: SIZES.paddingXs,
     marginBottom: SIZES.paddingLg,
+    textAlign: 'center',
+  },
+  subtitleWrong: {
+    color: APP_THEME.danger,
+    fontWeight: 'bold',
   },
   slots: {
     flexDirection: 'row',

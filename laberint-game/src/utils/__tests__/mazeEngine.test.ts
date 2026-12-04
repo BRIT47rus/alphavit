@@ -11,6 +11,7 @@ import {
   isOpen,
   isVowel,
   mazeSizeForWord,
+  steerDir,
   wallsPath,
   chaseStep,
   type Dir,
@@ -119,6 +120,49 @@ describe('mazeEngine: деревья-декор вне дорожки', () => {
       const again = decorCells(level, info.letter, info.word);
       expect(again).toEqual(decor);
     }
+  });
+});
+
+describe('mazeEngine: ведение котёнка указателем', () => {
+  test('steerDir никогда не ведёт сквозь стену (все уровни, все клетки, 8 сторон)', () => {
+    const CELL = 40;
+    // Точки вокруг центра клетки: 4 оси + 4 диагонали, снаружи мёртвой зоны.
+    const probes = [
+      { dx: 1.4, dy: 0 },
+      { dx: -1.4, dy: 0 },
+      { dx: 0, dy: 1.4 },
+      { dx: 0, dy: -1.4 },
+      { dx: 1.4, dy: 1.1 },
+      { dx: -1.4, dy: 1.1 },
+      { dx: 1.4, dy: -1.1 },
+      { dx: -1.4, dy: -1.1 },
+    ];
+    for (const info of LEVELS) {
+      const level = buildLevel(info.letter, info.word);
+      for (let y = 0; y < level.size; y++) {
+        for (let x = 0; x < level.size; x++) {
+          const from = { x, y };
+          for (const p of probes) {
+            const px = (x + 0.5 + p.dx) * CELL;
+            const py = (y + 0.5 + p.dy) * CELL;
+            const dir = steerDir(level, from, px, py, CELL);
+            if (dir) expect(isOpen(level, from, dir)).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  test('указатель на своей клетке - кот стоит; упор в угол - null', () => {
+    const level = buildLevel('К', 'Кот');
+    const CELL = 40;
+    const centerX = (level.start.x + 0.5) * CELL;
+    const centerY = (level.start.y + 0.5) * CELL;
+    expect(steerDir(level, level.start, centerX, centerY, CELL)).toBeNull();
+    // Старт в левом верхнем углу: влево и вверх стен нет прохода -
+    // диагональ в угол не должна «просочиться» ни в одну из закрытых сторон.
+    const corner = steerDir(level, level.start, centerX - CELL, centerY - CELL, CELL);
+    if (corner) expect(isOpen(level, level.start, corner)).toBe(true);
   });
 });
 

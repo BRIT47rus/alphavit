@@ -1,12 +1,15 @@
 import React, { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import GradientBackground from '../components/GradientBackground';
 import MusicButton from '../components/MusicButton';
+import BrandTitle from '../components/BrandTitle';
 import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, firstUncompleted, type LevelInfo } from '../data/levels';
 import { loadCompleted } from '../utils/storage';
+import { GAME_ART } from '../data/gameArt';
+import { LETTER_INK, LETTER_TINT } from '../data/letterColors';
 import { playSfx } from '../utils/sounds';
 import { APP_THEME } from '../utils/theme';
 import { CARD_STYLES, SIZES, TEXT_STYLES } from '../utils/sharedStyles';
@@ -15,10 +18,12 @@ import { useResponsive } from '../utils/responsive';
 // ─────────────────────────────────────────────────────────
 // Главное меню «Лабиринтов» (после ввода пароля).
 //
-// Всё на одном экране - меньше тапов для ребёнка: заголовок + звёзды,
-// большая кнопка «Играть» (первый непройденный уровень) и сетка 30 букв
-// (как у печатных листов: буква + слово). Пройденные - ⭐, уровни с
-// пёсиком помечены 🐶, чтобы выбор буквы был честным.
+// Всё на одном экране - меньше тапов для ребёнка: брендовая шапка
+// (кот-путешественник + цветной заголовок, как в меню Буквоша), баннер
+// игры, большая кнопка «Играть» (первый непройденный уровень) и сетка
+// 30 букв (как у печатных листов: буква + слово). Буквы окрашены
+// палитрой азбуки (гласные тёплые, согласные холодные), пройденные -
+// ⭐ с золотой рамкой, уровни с пёсиком помечены 🐶.
 // ─────────────────────────────────────────────────────────
 
 export default function MenuScreen() {
@@ -56,24 +61,48 @@ export default function MenuScreen() {
   if (!unlocked) return null;
 
   const next = firstUncompleted(completed);
+  const logoSide = r.s(r.isSmall ? 46 : 56);
 
   return (
     <GradientBackground>
       <SafeAreaView style={styles.safe}>
-        {/* Шапка: название + музыка */}
-        <View style={styles.topBar}>
-          <View style={styles.titleBlock}>
-            <Text style={styles.title}>Лабиринты</Text>
-            <Text style={styles.slogan}>проведи котёнка к звезде</Text>
+        {/* Шапка: лого-кот + цветной заголовок + музыка */}
+        <View style={[styles.topBar, { paddingHorizontal: r.padding }]}>
+          <View style={styles.brandRow}>
+            <View
+              style={[
+                styles.logoBox,
+                { width: logoSide, height: logoSide, borderRadius: logoSide * 0.32 },
+              ]}
+            >
+              <Image
+                source={GAME_ART.cat}
+                style={styles.logoImg}
+                resizeMode="contain"
+                accessibilityIgnoresInvertColors
+              />
+            </View>
+            <BrandTitle size={r.s(r.isSmall ? 24 : 30)} />
           </View>
           <MusicButton />
         </View>
 
         <ScrollView
           style={styles.scroll}
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[styles.scrollContent, { paddingHorizontal: r.padding }]}
           showsVerticalScrollIndicator={false}
         >
+          {/* Баннер игры: лабиринт-изгородь с золотой буквой */}
+          <View style={[styles.heroCard, CARD_STYLES.bordered]}>
+            <Image
+              source={GAME_ART.hero}
+              style={styles.heroImg}
+              resizeMode="cover"
+              accessibilityIgnoresInvertColors
+              accessibilityLabel="Лабиринт-изгородь: котёнок у входа, в центре золотая буква"
+            />
+          </View>
+
           {/* Прогресс */}
           <View style={styles.starsChip}>
             <Text style={styles.starsText}>
@@ -106,6 +135,8 @@ export default function MenuScreen() {
           <View style={styles.grid}>
             {LEVELS.map((level) => {
               const done = completed.has(level.slug);
+              const tint = LETTER_TINT[level.letter] ?? APP_THEME.surfaceLight;
+              const ink = LETTER_INK[level.letter] ?? APP_THEME.accentBlueDark;
               return (
                 <Pressable
                   key={level.slug}
@@ -117,7 +148,8 @@ export default function MenuScreen() {
                     styles.letterCard,
                     {
                       transform: [{ scale: pressed ? 0.94 : 1 }],
-                      borderColor: done ? APP_THEME.star : APP_THEME.borderWarm,
+                      borderColor: done ? APP_THEME.accentGold : APP_THEME.borderWarm,
+                      borderWidth: done ? 3 : 2,
                     },
                   ]}
                 >
@@ -126,13 +158,25 @@ export default function MenuScreen() {
                       <Text style={styles.doneBadgeText}>⭐</Text>
                     </View>
                   )}
-                  <Text
-                    adjustsFontSizeToFit
-                    numberOfLines={1}
-                    style={[styles.letter, { fontSize: r.s(r.isSmall ? 22 : 26) }]}
+                  <View
+                    style={[
+                      styles.letterMedallion,
+                      {
+                        width: r.s(r.isSmall ? 40 : 44),
+                        height: r.s(r.isSmall ? 40 : 44),
+                        borderRadius: SIZES.radiusRound,
+                        backgroundColor: tint,
+                      },
+                    ]}
                   >
-                    {level.letter}
-                  </Text>
+                    <Text
+                      adjustsFontSizeToFit
+                      numberOfLines={1}
+                      style={[styles.letter, { fontSize: r.s(r.isSmall ? 22 : 25), color: ink }]}
+                    >
+                      {level.letter}
+                    </Text>
+                  </View>
                   <Text
                     adjustsFontSizeToFit
                     numberOfLines={1}
@@ -140,7 +184,6 @@ export default function MenuScreen() {
                   >
                     {level.word}
                   </Text>
-                  {level.hasDog && <Text style={styles.dogBadge}>🐶</Text>}
                 </Pressable>
               );
             })}
@@ -159,31 +202,46 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: SIZES.paddingLg,
     paddingTop: SIZES.paddingSm,
     paddingBottom: SIZES.paddingXs,
+    gap: SIZES.paddingSm,
   },
-  titleBlock: {
-    flex: 1,
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SIZES.paddingSm,
+    flexShrink: 1,
   },
-  title: {
-    ...TEXT_STYLES.title,
-    fontSize: 26,
+  logoBox: {
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: APP_THEME.accentGold,
+    backgroundColor: APP_THEME.surfaceLight,
+    ...SIZES.shadowSm,
   },
-  slogan: {
-    color: APP_THEME.sloganWarm,
-    fontWeight: 'bold',
-    fontSize: 12,
-    marginTop: 1,
+  logoImg: {
+    width: '100%',
+    height: '100%',
   },
   scroll: {
     flex: 1,
   },
   scrollContent: {
     alignItems: 'center',
-    paddingHorizontal: SIZES.paddingLg,
     paddingBottom: SIZES.paddingXl,
     gap: SIZES.paddingMd,
+  },
+  heroCard: {
+    width: '100%',
+    maxWidth: 560,
+    aspectRatio: 2.15,
+    overflow: 'hidden',
+    borderRadius: SIZES.radiusLg,
+    ...SIZES.shadowLg,
+  },
+  heroImg: {
+    width: '100%',
+    height: '100%',
   },
   starsChip: {
     backgroundColor: APP_THEME.surfaceLight,
@@ -209,7 +267,9 @@ const styles = StyleSheet.create({
     paddingVertical: SIZES.paddingLg,
     paddingHorizontal: SIZES.paddingXl,
     width: '100%',
-    maxWidth: 420,
+    maxWidth: 560,
+    borderWidth: 3,
+    borderColor: APP_THEME.surface,
     ...SIZES.shadowLg,
   },
   playEmoji: {
@@ -234,7 +294,7 @@ const styles = StyleSheet.create({
   gridTitle: {
     ...TEXT_STYLES.subtitle,
     fontSize: 13,
-    alignSelf: 'flex-start',
+    alignSelf: 'center',
     marginTop: SIZES.paddingXs,
   },
   grid: {
@@ -249,13 +309,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     width: 76,
-    height: 84,
+    height: 88,
     borderWidth: 2,
     position: 'relative',
   },
+  letterMedallion: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   doneBadge: {
     position: 'absolute',
-    top: 4,
+    top: 3,
     right: 4,
   },
   doneBadgeText: {
@@ -263,16 +327,10 @@ const styles = StyleSheet.create({
   },
   letter: {
     ...TEXT_STYLES.title,
-    color: APP_THEME.accentBlueDark,
+    fontWeight: 'bold',
   },
   word: {
     ...TEXT_STYLES.muted,
-    marginTop: 2,
-  },
-  dogBadge: {
-    position: 'absolute',
-    bottom: 3,
-    right: 5,
-    fontSize: 12,
+    marginTop: 3,
   },
 });

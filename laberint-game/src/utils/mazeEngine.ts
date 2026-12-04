@@ -269,6 +269,50 @@ export function isOpen(grid: MazeGrid, from: Cell, dir: Dir): boolean {
   return !grid.hw[from.y]![from.x];
 }
 
+// ─── «Ведение» котёнка указателем ────────────────────────
+
+/**
+ * Направление шага к указателю (палец/мышь). Главное правило: вернуть
+ * можно ТОЛЬКО открытое направление - кот физически не может пройти
+ * сквозь стену (регресс 2026-12-04: указатель шагал без проверки isOpen).
+ *
+ * Логика:
+ *  - указатель в пределах мёртвой зоны клетки → null (кот стоит);
+ *  - ведущая ось - та, куда указатель смещён сильнее;
+ *  - если ведущая ось закрыта стеной, пробуем вторую (скольжение вдоль
+ *    стены) при заметном смещении по ней;
+ *  - обе закрыты → null (упёрлись в угол, ждём).
+ *
+ * `cellSize` - сторона клетки в пикселях (та же система, что у указателя).
+ */
+export function steerDir(
+  grid: MazeGrid,
+  from: Cell,
+  pointerX: number,
+  pointerY: number,
+  cellSize: number,
+): Dir | null {
+  const dx = pointerX - (from.x + 0.5) * cellSize;
+  const dy = pointerY - (from.y + 0.5) * cellSize;
+  if (Math.hypot(dx, dy) < cellSize * 0.5) return null;
+  const horizontal = Math.abs(dx) > Math.abs(dy);
+  const primary: Dir = horizontal ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
+  if (isOpen(grid, from, primary)) return primary;
+  const secondary: Dir | null = horizontal
+    ? Math.abs(dy) > cellSize * 0.15
+      ? dy > 0
+        ? 'down'
+        : 'up'
+      : null
+    : Math.abs(dx) > cellSize * 0.15
+      ? dx > 0
+        ? 'right'
+        : 'left'
+      : null;
+  if (secondary && isOpen(grid, from, secondary)) return secondary;
+  return null;
+}
+
 // ─── BFS: расстояния и путь (ИИ пёсика) ──────────────────
 
 /**
