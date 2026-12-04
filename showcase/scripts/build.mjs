@@ -316,8 +316,69 @@ const AD_SIDE_2_EN = read(path.join(SRC, 'partials', 'ad-side-2.en.html'));
 const AD_SIDE_HOME = read(path.join(SRC, 'partials', 'ad-side-home.html'));
 const AD_SIDE_HOME_EN = read(path.join(SRC, 'partials', 'ad-side-home.en.html'));
 const AD_SIDE_HOME_PAGES = ['/', '/en/'];
+/* Страницы, на которых рекламы нет вовсе (2026-12-04): оплата, оферта, возврат,
+   политика. Человек пришёл решать денежный/правовой вопрос - баннеры здесь
+   только мешают и снижают доверие. */
+const NO_ADS_PAGES = ['/subscription/', '/oferta/', '/vozvrat/', '/privacy/'];
+/* Боковой блок R-A-20510314-5 (240×600) на страницах, где раньше боковой
+   рекламы не было: игры, сказки и лендинги игр. Один блок, без второго
+   (страницы детские/родительские, три поверхности на экран не ставим). */
+const AD_SIDE_5 = read(path.join(SRC, 'partials', 'ad-side-5.html'));
+const AD_SIDE_5_PREFIXES = ['/igry/', '/skazki/'];
+const AD_SIDE_5_PAGES = [
+  '/bukvosha/',
+  '/cifry/',
+  '/laberint/',
+  '/alfavit-online/',
+  '/word-album/',
+  '/study/',
+  '/match3/',
+  '/memory/',
+  '/bubbles/',
+  '/build-word/',
+  '/build-sentence/',
+  '/missing-letter/',
+  '/mosaic/',
+  '/snake/',
+  '/spot-it/',
+  '/trace-letter/',
+  '/draw-letter/',
+  '/zaitsev-cubes/',
+  '/letter-piano/',
+  '/game/',
+];
+const wantAdSide5 = (url) =>
+  !wantAdSide(url) &&
+  (AD_SIDE_5_PREFIXES.some((prefix) => url.startsWith(prefix)) || AD_SIDE_5_PAGES.includes(url));
+/* Прямоугольный блок R-A-20510314-6 (300×250) внутри текста лендингов игр -
+   вместо второго горизонтального 728×90: читается как часть статьи и не
+   растягивает страницу. На хабе /igry/ уже два баннера, ему не добавляем. */
+const AD_MID6 = read(path.join(SRC, 'partials', 'ad-mid-6.html'));
+/* Только лендинги игр (у них есть секции «Как играть»/«Чему учит»/FAQ).
+   Контентные страницы /bukvosha/, /cifry/, /laberint/ и т.п. уже имеют один
+   горизонтальный баннер - второй им не нужен. */
+const AD_MID6_PAGES = [
+  '/study/',
+  '/match3/',
+  '/memory/',
+  '/bubbles/',
+  '/build-word/',
+  '/build-sentence/',
+  '/missing-letter/',
+  '/mosaic/',
+  '/snake/',
+  '/spot-it/',
+  '/trace-letter/',
+  '/draw-letter/',
+  '/zaitsev-cubes/',
+  '/letter-piano/',
+  '/game/',
+];
+const wantAdMid6 = (url) =>
+  url !== '/igry/' &&
+  (url.startsWith('/igry/') || AD_MID6_PAGES.includes(url));
 /* Раздел «Полезное» задаётся префиксом URL, статьи вне раздела - явным списком.
-   Сказки /skazki/ - не статьи: боковой рекламы там нет. */
+   Сказки /skazki/ - не статьи: пары -2/-3 там нет (только один боковой -5). */
 const AD_SIDE_PREFIXES = ['/poleznoe/', '/en/poleznoe/', '/raskraski/', '/pechat/'];
 const AD_SIDE_ARTICLES = [
   '/kubiki-zayceva/',
@@ -357,7 +418,14 @@ const wantAdSide = (url) =>
    можно вызывать на странице несколько раз. */
 const AD_MID_MIN_TEXT = 6000;
 const AD_MID2_MIN_TEXT = 12000;
+/* Карточки-раскраски/прописи заканчиваются рядом кнопок «Все …» / «Следующая
+   буква». Второй (нижний) баннер там встаёт сразу под ними - убираем: на этих
+   страницах остаётся верхний баннер и боковой блок. */
+const skipBottomAd = (url) =>
+  /^\/raskraski\/[^/]+\/$/.test(url) ||
+  /^\/pechat\/(?:propisi|slogi|labirinty)\/[^/]+\/$/.test(url);
 const adBanner = (renderTo) => `  <aside class="ad-slot" aria-label="Рекламный блок">
+    <span class="ad-slot__label">Реклама</span>
     <div id="${renderTo}" class="ad-slot__rtb"></div>
     <script>
     window.yaContextCb = window.yaContextCb || [];
@@ -478,6 +546,12 @@ const stripHtmlComments = (html) => {
 for (const page of PAGES) {
   let html = page.html ?? read(path.join(SRC, 'pages', page.file));
 
+  /* Карточки раскрасок/прописей: токен стоит внизу, сразу под кнопками
+     «Все …»/«Следующая буква». Убираем его - верхний баннер добавит билд. */
+  if (ADS_ENABLED && skipBottomAd(page.url)) {
+    html = html.split('<!--AD_SLOT-->').join('');
+  }
+
   // Класс .js ставим до первого кадра: иначе шапка перестраивается после загрузки (CLS)
   html = html.replace('</head>', `  <script>document.documentElement.classList.add('js')</script>\n</head>`);
 
@@ -493,6 +567,7 @@ for (const page of PAGES) {
 
   /* ── Реклама РСЯ: горизонтальные баннеры ── */
   let adBanners = 0;
+  const adsAllowed = ADS_ENABLED && !NO_ADS_PAGES.includes(page.url);
   const tokenIdx = html.indexOf('<!--AD_SLOT-->');
   const heroEnd = heroPanelEnd(html);
   const mainIdx = html.indexOf('</main>');
@@ -504,7 +579,7 @@ for (const page of PAGES) {
   const bottomToken = tokenIdx !== -1 && lastSectionClose !== -1 && tokenIdx > lastSectionClose;
   /* Вставки { pos, label } применяются с конца строки, чтобы позиции не поехали */
   const inserts = [];
-  if (ADS_ENABLED && wantAdSide(page.url)) {
+  if (adsAllowed && wantAdSide(page.url)) {
     if (!topToken && firstSectionIdx !== -1) {
       /* Если первый <section> после hero лежит сразу внутри <div class="mascot-wrap">,
          баннер ставим ПЕРЕД wrap'ом, а не внутрь него: внутри он растягивает wrap
@@ -519,7 +594,7 @@ for (const page of PAGES) {
     } else if (!topToken) {
       adBannerWarnings.push(`${page.url}: нет <section после hero - баннер «под заголовком» не вставлен`);
     }
-    if (!bottomToken && mainIdx !== -1) {
+    if (!bottomToken && mainIdx !== -1 && !skipBottomAd(page.url)) {
       const closeDiv = html.lastIndexOf('</div>', mainIdx);
       if (closeDiv !== -1) inserts.push({ pos: closeDiv, label: 'bottom' });
       else adBannerWarnings.push(`${page.url}: нет </div> перед </main> - баннер «в конце» не вставлен`);
@@ -568,13 +643,33 @@ for (const page of PAGES) {
       });
     }
   }
+  /* Прямоугольный блок R-A-20510314-6 на лендингах игр: стык секций, ближайший
+     к середине текста (после «Как играть»/«Чему учит», до FAQ/других игр).
+     Не рядом с кнопкой «Играть» - та в hero-панели, выше первой секции. */
+  if (adsAllowed && wantAdMid6(page.url)) {
+    const contentStart = heroEnd === -1 ? 0 : heroEnd;
+    const contentEnd = mainIdx === -1 ? html.length : mainIdx;
+    const target = (contentStart + contentEnd) / 2;
+    const seamRe = /<\/section>\s*<section\b/g;
+    let best = null;
+    let seam;
+    while ((seam = seamRe.exec(html)) !== null) {
+      const pos = seam.index + '</section>'.length;
+      if (pos <= contentStart || pos >= contentEnd) continue;
+      const dist = Math.abs(pos - target);
+      if (!best || dist < best.dist) best = { pos, dist };
+    }
+    if (best) inserts.push({ pos: best.pos, label: 'mid6', block: 'mid6' });
+    else adBannerWarnings.push(`${page.url}: нет стыка секций - блок R-A-20510314-6 не вставлен`);
+  }
   inserts.sort((a, b) => b.pos - a.pos);
   for (const ins of inserts) {
-    html = html.slice(0, ins.pos) + '\n\n' + adBanner(`yandex_rtb_R-A-20510314-1-${ins.label}`) + '\n' + html.slice(ins.pos);
+    const block = ins.block === 'mid6' ? AD_MID6 : adBanner(`yandex_rtb_R-A-20510314-1-${ins.label}`);
+    html = html.slice(0, ins.pos) + '\n\n' + block + '\n' + html.slice(ins.pos);
     adBanners += 1;
   }
-  if (!ADS_ENABLED && tokenIdx !== -1) {
-    /* Реклама выключена: токен просто убираем из разметки. */
+  if (!adsAllowed && tokenIdx !== -1) {
+    /* Реклама выключена или страница в NO_ADS_PAGES: токен просто убираем. */
     html = html.split('<!--AD_SLOT-->').join('');
   } else if (tokenIdx !== -1) {
     /* Токенов может быть несколько (например, /igry/: баннер под заголовком + в конце).
@@ -591,8 +686,8 @@ for (const page of PAGES) {
   }
   AD_BANNER_COUNT.set(page.url, adBanners);
 
-  // Загрузчик РСЯ - один раз в <head> (кроме /play/: там рекламы нет)
-  if (ADS_ENABLED && !page.url.startsWith('/play/')) {
+  // Загрузчик РСЯ - один раз в <head> (кроме /play/ и NO_ADS_PAGES)
+  if (adsAllowed && !page.url.startsWith('/play/')) {
     html = html.replace('</head>', `  ${AD_LOADER}\n</head>`);
   }
 
@@ -605,6 +700,8 @@ for (const page of PAGES) {
       html = html.replace('</body>', `  ${side}\n</body>`);
     } else if (AD_SIDE_HOME_PAGES.includes(page.url)) {
       html = html.replace('</body>', `  ${page.lang === 'en' ? AD_SIDE_HOME_EN : AD_SIDE_HOME}\n</body>`);
+    } else if (wantAdSide5(page.url)) {
+      html = html.replace('</body>', `  ${AD_SIDE_5}\n</body>`);
     }
   }
 
@@ -912,8 +1009,10 @@ if (/Disallow: \/play\//.test(read(path.join(DIST, 'robots.txt'))))
 // тот же код, что вставлял (AD_BANNER_COUNT).
 const AD_EXCLUDE = ['/play/bukvosha/'];
 if (ADS_ENABLED) for (const page of PAGES) {
-  const n = (read(path.join(DIST, page.dist)).match(/class="ad-slot"/g) || []).length;
-  const want = AD_BANNER_COUNT.get(page.url) ?? (AD_EXCLUDE.includes(page.url) ? 0 : 1);
+  const n = (read(path.join(DIST, page.dist)).match(/class="ad-slot(?:\s|")/g) || []).length;
+  const want = NO_ADS_PAGES.includes(page.url) || AD_EXCLUDE.includes(page.url)
+    ? 0
+    : (AD_BANNER_COUNT.get(page.url) ?? 1);
   if (n !== want) errors.push(`${page.url}: зон рекламы ${n}, ожидалось ${want}`);
 }
 
@@ -922,14 +1021,23 @@ if (ADS_ENABLED) for (const page of PAGES) {
 // на всех страницах, кроме /play/
 if (ADS_ENABLED) for (const page of PAGES) {
   const html = read(path.join(DIST, page.dist));
-  const n = (html.match(/class="(ad-side( ad-side--2)?|ad-side--home)"/g) || []).length;
-  const want = wantAdSide(page.url) ? 2 : AD_SIDE_HOME_PAGES.includes(page.url) ? 1 : 0;
+  const n = (html.match(/class="ad-side(?: ad-side--(?:2|5))?"/g) || []).length +
+    (html.match(/class="ad-side--home"/g) || []).length;
+  const want = wantAdSide(page.url)
+    ? 2
+    : AD_SIDE_HOME_PAGES.includes(page.url) || wantAdSide5(page.url)
+      ? 1
+      : 0;
   if (n !== want) errors.push(`${page.url}: боковых зон рекламы ${n}, ожидалось ${want}`);
   if (wantAdSide(page.url) && !html.includes('R-A-20510314-3')) {
     errors.push(`${page.url}: нет второго бокового блока R-A-20510314-3`);
   }
+  if (wantAdSide5(page.url) && !html.includes('R-A-20510314-5')) {
+    errors.push(`${page.url}: нет бокового блока R-A-20510314-5`);
+  }
   const loader = html.includes('yandex.ru/ads/system/context.js');
-  if (loader === page.url.startsWith('/play/')) {
+  const loaderNeeded = !page.url.startsWith('/play/') && !NO_ADS_PAGES.includes(page.url);
+  if (loader !== loaderNeeded) {
     errors.push(`${page.url}: загрузчик РСЯ ${loader ? 'есть, а не нужен' : 'отсутствует'}`);
   }
 }

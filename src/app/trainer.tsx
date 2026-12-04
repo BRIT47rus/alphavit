@@ -6,7 +6,7 @@ import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import SideAdBanners from '../components/ads/SideAdBanners';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
-import { bottomRsyLayout, BANNER_SAFE_GAP } from '../utils/rsyLayout';
+import { bottomRsyLayout, BANNER_SAFE_GAP, sideBannersFit } from '../utils/rsyLayout';
 import { fullAlphabetFor } from '../data/gameLetters';
 import { useLang } from '../i18n/language';
 import { useTimers } from '../hooks/useTimers';
@@ -263,7 +263,13 @@ export default function TrainerScreen() {
   // их контент дороже. ScrollView ужимается (flexShrink по умолчанию),
   // место всегда занято - при живом SDK контент не прыгнет.
   const { desktopRsy, rsySize } = bottomRsyLayout(r, subscriptionActive);
-  const rsyAreaH = desktopRsy ? BANNER_SAFE_GAP + rsySize.height : 0;
+  // Три рекламные поверхности на одном экране - перебор (просьба владельца:
+  // «рекламу - родителю, игру - ребёнку»). Если по бокам влезают вертикальные
+  // 240×600 (тот же расчёт, что в SideAdBanners), нижнюю полосу не показываем;
+  // на телефоне боковых нет - полоса остаётся.
+  const sidesFit = sideBannersFit(r.width, r.height, trainerContentWidth);
+  const showStrip = desktopRsy && !sidesFit;
+  const rsyAreaH = showStrip ? BANNER_SAFE_GAP + rsySize.height : 0;
 
   const letterCard = letter && (
     <View
@@ -420,7 +426,7 @@ export default function TrainerScreen() {
 
         {/* РСЯ-полоса снизу (2026-12-04): web-не-телефон вне Яндекса;
             зазор BANNER_SAFE_GAP держит кнопки от баннера. */}
-        {desktopRsy && (
+        {showStrip && (
           <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: BANNER_SAFE_GAP }]}>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
           </View>

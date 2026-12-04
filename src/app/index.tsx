@@ -47,7 +47,8 @@ import { getActionAudioDuration } from '../utils/actionAudio';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { hasAnyGesture, hasMenuGesture } from '../utils/firstGesture';
 import { useResponsive, isPhoneRole } from '../utils/responsive';
-import { adaptiveRsySize } from '../utils/rsyLayout';
+import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
+import { RSY_PHONE_ID } from '../utils/rsyConfig';
 import { pickColumns } from '../utils/gameGrid';
 import { addStars, getStars, updateStreak, getBestScores, BestScores } from '../utils/storage';
 import { APP_THEME } from '../utils/theme';
@@ -545,6 +546,13 @@ export default function HomeScreen() {
   const desktopRsy = r.isWeb && !r.isMobilePhone && !subscriptionActive && !isYandexPlatform();
   const rsySize = adaptiveRsySize(r);
   const rsyAreaH = desktopRsy ? rsySize.height : 0;
+  // Узкая полоса 320×50 для телефона (R-A-20511707-5): меню - самый
+  // посещаемый экран. Полоса стоит отдельным рядом внизу, ниже сетки игр,
+  // с зазором BANNER_SAFE_GAP - не рядом с кнопками. Только портрет: в
+  // ландшафте телефона 90 px съедают слишком много высоты. На планшете и
+  // десктопе её заменяет широкая полоса desktopRsy.
+  const phoneRsy = r.isMobilePhone && r.height >= r.width && !subscriptionActive && isRsySurfaceEnabled();
+  const phoneRsyH = BANNER_SAFE_GAP + 50;
   const bannerHeight = desktopRsy
     ? rsyAreaH
     : r.isWeb && !r.isMobilePhone && !subscriptionActive
@@ -1854,6 +1862,11 @@ export default function HomeScreen() {
             }}
           />
         </HeaderDropdown>
+        {phoneRsy && (
+          <View style={[styles.rsyArea, { height: phoneRsyH, paddingTop: BANNER_SAFE_GAP }]}>
+            <RsyPlaceholder width={320} height={50} blockId={RSY_PHONE_ID} />
+          </View>
+        )}
         {desktopRsy && (
           <View style={[styles.rsyArea, { height: rsyAreaH }]}>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />

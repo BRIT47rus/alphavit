@@ -45,7 +45,7 @@ import { buildRoundFor, type SpotRound, type SpotObject as SpotObjectType } from
 import { useLang } from '../i18n/language';
 import { getRuTranslation } from '../utils/ruWordAudio';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
-import { adaptiveRsySize, BANNER_SAFE_GAP } from '../utils/rsyLayout';
+import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
 import { computeGridLayout } from '../utils/spotItLayout';
 import { buildBurstEmojis } from '../utils/spotItCelebration';
 
@@ -457,7 +457,7 @@ export default function SpotItScreen() {
   // сам RsyPlaceholder решает, показывать ли блок (домен/подписка/VK).
   // Зазор BANNER_SAFE_GAP держит тап-зоны карточек от баннера.
   const rsySize = adaptiveRsySize(r, r.isMobilePhone && r.height > r.width);
-  const rsyAreaH = BANNER_SAFE_GAP + rsySize.height;
+  const rsyAreaH = isRsySurfaceEnabled() ? BANNER_SAFE_GAP + rsySize.height : 0;
   const bottomPadding = r.s(8);
 
   const availW = r.width - paddingH * 2;
@@ -698,9 +698,11 @@ export default function SpotItScreen() {
 
         {/* РСЯ-полоса снизу (2026-12-04): sibling после сетки, место занято
             всегда; RsyPlaceholder сам решает по среде (домен/подписка/VK). */}
-        <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: BANNER_SAFE_GAP }]}>
-          <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
-        </View>
+        {rsyAreaH > 0 && (
+          <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: BANNER_SAFE_GAP }]}>
+            <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+          </View>
+        )}
 
         {/* Эмодзи-взрыв верного тапа (блок E): 10 глифов объекта из центра
             карточки (координаты оконные - measureInWindow), полёт 1200 мс,

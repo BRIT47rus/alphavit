@@ -23,7 +23,7 @@ import { pickVariant } from '../utils/pickVariant';
 import { SNAKE_STYLES as styles } from '../components/snake/snakeStyles';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import SideAdBanners from '../components/ads/SideAdBanners';
-import { adaptiveRsySize, BANNER_SAFE_GAP } from '../utils/rsyLayout';
+import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled, sideBannersFit } from '../utils/rsyLayout';
 import { RSY_SIDE_ID } from '../utils/rsyConfig';
 import LightningCube from '../components/snake/LightningCube';
 import FieldDrop from '../components/snake/FieldDrop';
@@ -387,16 +387,19 @@ export default function SnakeScreen() {
   // (cellSize × GRID, без «мёртвых зон» - волна v2, блок B).
   // Панелей событий и джойстика нет: поле занимает всё доступное место,
   // события падают прямо на холст (см. FieldDrop).
-  // Волна баннеров 2026-12-04: снизу всегда резервируется полоса РСЯ
-  // (sibling; RsyPlaceholder сам решает по среде) + безопасный зазор.
+  // Волна баннеров 2026-12-04: полоса РСЯ снизу - только если по бокам не
+  // влезают вертикальные 240×600 (три поверхности на одном экране не ставим).
+  // Раскладку считаем без полосы, проверяем боковые и при необходимости
+  // пересчитываем с полосой: без полосы поле больше, зазор до боковых меньше,
+  // поэтому проверка с запасом 80 px консервативна.
   const rsySize = adaptiveRsySize(r, r.isMobilePhone && r.height > r.width);
-  const rsyAreaH = BANNER_SAFE_GAP + rsySize.height;
-  const layout = computeSnakeLayout({
+  const baseRsyH = BANNER_SAFE_GAP + rsySize.height;
+  const computeLayout = (stripH: number) => computeSnakeLayout({
     windowWidth: r.width,
     windowHeight: r.height,
     padding: r.padding,
     topBarH,
-    bottomGap: r.s(6) + rsyAreaH,
+    bottomGap: r.s(6) + stripH,
     eventPanelW: 0,
     rightPanelW: 0,
     panelGap: 0,
@@ -404,6 +407,11 @@ export default function SnakeScreen() {
     grid: GRID,
     minCellSize: r.isSmall ? 28 : 32,
   });
+  const layoutNoStrip = computeLayout(0);
+  const sidesFit = sideBannersFit(r.width, r.height, layoutNoStrip.boardW, 240, 600, 80);
+  const showStrip = isRsySurfaceEnabled() && !sidesFit;
+  const rsyAreaH = showStrip ? baseRsyH : 0;
+  const layout = showStrip ? computeLayout(rsyAreaH) : layoutNoStrip;
   // Волна v3 (блок 0): матрица ПРЯМОУГОЛЬНАЯ (cols × rows) и заполняет
   // контейнер целиком; клетка квадратная, не мельче формулы v1/v2.
   const cellSize = layout.cellSize;
@@ -3461,16 +3469,19 @@ export default function SnakeScreen() {
 
         {/* 5.2 Ёжик-помощник удалён 2026-11-03 (дублировал HintArrow) */}
 
-        {/* РСЯ-полоса снизу (2026-12-04): sibling после поля, место всегда
-            занято - при живом SDK контент не прыгнет; зазор - безопасный. */}
-        <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: BANNER_SAFE_GAP }]}>
-          <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
-        </View>
+        {/* РСЯ-полоса снизу: sibling после поля, место всегда занято -
+            при живом SDK контент не прыгнет; зазор - безопасный. */}
+        {showStrip && (
+          <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: BANNER_SAFE_GAP }]}>
+            <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+          </View>
+        )}
 
         {/* Боковые колонны РСЯ (2026-12-04): absolute в пустых полях окна -
-            контент не сдвигают; сами скрываются, если места нет. */}
-        <SideAdBanners side="left" contentWidth={boardW} blockId={RSY_SIDE_ID} />
-        <SideAdBanners side="right" contentWidth={boardW} blockId={RSY_SIDE_ID} />
+            контент не сдвигают; сами скрываются, если места нет. Если полоса
+            снизу уже показана, боковые не дублируем (не больше двух поверхностей). */}
+        <SideAdBanners side="left" contentWidth={showStrip ? r.width : boardW} blockId={RSY_SIDE_ID} />
+        <SideAdBanners side="right" contentWidth={showStrip ? r.width : boardW} blockId={RSY_SIDE_ID} />
 
         {/* 2.5: конфетти при победе (общий компонент, сам проверяет reduceMotion) */}
         {confettiTrigger > 0 && (

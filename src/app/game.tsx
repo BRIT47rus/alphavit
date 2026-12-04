@@ -67,7 +67,7 @@ import {
 } from '../utils/storage';
 import { fullAlphabetFor } from '../data/gameLetters';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
-import { adaptiveRsySize, BANNER_SAFE_GAP } from '../utils/rsyLayout';
+import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
 import { shuffle } from '../utils/randomize';
 
 type Round = { target: string; options: string[] };
@@ -843,7 +843,8 @@ export default function GameScreen() {
   // Зазор до полосы - безопасный минимум (владелец 2026-12-04: ребёнок не
   // должен кликнуть баннер случайно; было r.s(8)).
   const rsyGapTop = BANNER_SAFE_GAP;
-  const rsyAreaH = rsyGapTop + rsySize.height;
+  const rsyShown = isRsySurfaceEnabled();
+  const rsyAreaH = rsyShown ? rsyGapTop + rsySize.height : 0;
   const availH = r.height - topBarH - r.s(20) - rsyAreaH;
   const buttonByW = (availW - optionsGap * 3) / 4;
   // Волна D3: варианты - главный контент, занимают больше доступной высоты
@@ -1053,9 +1054,11 @@ export default function GameScreen() {
         </View>
 
         {/* РСЯ-полоса снизу: sibling после ряда букв, место занято всегда. */}
-        <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: rsyGapTop }]}>
-          <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
-        </View>
+        {rsyShown && (
+          <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: rsyGapTop }]}>
+            <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+          </View>
+        )}
 
         {/* Ambient-эмодзи задания (Фаза 3): одно эмодзи буквы раунда плывёт
             через экран, пока ребёнок ищет ответ. pointerEvents none - тап

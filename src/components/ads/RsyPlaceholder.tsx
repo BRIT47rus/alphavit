@@ -21,7 +21,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
 import { isRsyEnabled, renderRsyBlock } from '../../utils/rsyBanner';
-import { IS_VK_BUILD } from '../../config/platform';
+import { isRsySurfaceEnabled } from '../../utils/rsyLayout';
 
 type Props = {
   /** Ширина блока РСЯ, px (по умолчанию 320 - мобильный стандарт). */
@@ -34,8 +34,9 @@ type Props = {
 
 /**
  * На game.bukwosha.ru (веб) вместо заглушки - живой блок РСЯ в том же месте и
- * с тем же резервом высоты. В остальных средах (native, localhost, Яндекс Игры)
- * остаётся заглушка.
+ * с тем же резервом высоты. На localhost web остаётся серая заглушка для
+ * проверки раскладки. На native, в Яндекс Играх и в VK-сборке рекламы нет -
+ * компонент возвращает null (пустую полосу экраны не резервируют).
  */
 export default function RsyPlaceholder({ width = 320, height = 50, blockId }: Props) {
   const live = isRsyEnabled();
@@ -45,7 +46,9 @@ export default function RsyPlaceholder({ width = 320, height = 50, blockId }: Pr
     if (live) renderRsyBlock(slotId, blockId);
   }, [live, slotId, blockId]);
 
-  if (IS_VK_BUILD) return null;
+  // native / Яндекс Игры / VK-сборка: рекламного места нет вовсе - серую
+  // заглушку не показываем (на localhost web она остаётся для проверки вёрстки).
+  if (!isRsySurfaceEnabled()) return null;
 
   if (live) {
     return <View nativeID={slotId} style={[styles.slot, { width, height }]} />;

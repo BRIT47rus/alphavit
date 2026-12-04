@@ -44,7 +44,7 @@ import BackButton from '../components/BackButton';
 import Mascot, { type MascotPose } from '../components/Mascot';
 import MusicButton from '../components/MusicButton';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
-import { adaptiveRsySize, BANNER_SAFE_GAP } from '../utils/rsyLayout';
+import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
 import ScreenBackground from '../components/ScreenBackground';
 import SentenceCard from '../components/buildSentence/SentenceCard';
 import AttachedCat from '../components/mascot/AttachedCat';
@@ -748,7 +748,7 @@ export default function BuildSentenceScreen() {
   // Планшеты и десктоп вне Яндекс Игр: РСЯ-полоса снизу (телефоны - только портрет).
   const desktopRsy = r.isWeb && !r.isMobilePhone && !subscriptionActive && !isYandexPlatform();
   const bannerHeight = r.isWeb && !r.isMobilePhone && !subscriptionActive && !desktopRsy ? 56 : 0;
-  const rsyShown = portraitPhone || desktopRsy;
+  const rsyShown = isRsySurfaceEnabled() && (portraitPhone || desktopRsy);
   const rsySize = adaptiveRsySize(r, portraitPhone);
   // Воздух между словами и баннером (замер 2026-11-26: на 375×667 слово было в 6.5 px от РСЯ).
   const rsyGapTop = rsyShown ? BANNER_SAFE_GAP : 0;

@@ -1344,7 +1344,9 @@ html:not(.js) .riddle-reveal { display: none; }
 .ad-slot {
   display: block;
   max-width: 728px;
-  margin: 48px auto;
+  /* Зазор до ближайшей кнопки/тап-зоны: не меньше 72 px (на десктопе 88 px),
+     чтобы ребёнок не попал по рекламе, целясь в кнопку. */
+  margin: 72px auto;
 }
 .ad-slot__rtb {
   width: 100%;
@@ -1352,8 +1354,28 @@ html:not(.js) .riddle-reveal { display: none; }
   min-height: 100px;
   overflow: hidden;
 }
+/* Прямоугольный блок внутри текста лендингов игр (R-A-20510314-6):
+   контейнер 336 px, РСЯ центрирует креатив 300×250 / 336×280. */
+.ad-slot--m6 {
+  max-width: 336px;
+}
+.ad-slot--m6 .ad-slot__rtb {
+  min-height: 250px;
+}
+/* Видимая пометка «Реклама» (38-ФЗ). Креатив РСЯ тоже подписан, но своя
+   подпись не зависит от того, успел ли загрузиться блок. */
+.ad-slot__label,
+.ad-side__label {
+  display: block;
+  margin: 0 0 6px;
+  text-align: center;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
 @media (min-width: 768px) {
-  .ad-slot { margin: 64px auto; }
+  .ad-slot { margin: 88px auto; }
 }
 
 /* ─── Боковая реклама РСЯ (R-A-20510314-2): статьи и раздел «Полезное».

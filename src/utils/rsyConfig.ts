@@ -10,3 +10,5 @@ export const RSY_REWARDED_DESKTOP_ID = 'R-A-20511707-3';
 export const RSY_REWARDED_TOUCH_ID = 'R-A-20511707-2';
 /** Вертикальный блок по бокам контента («Раскраски», тренажёр — снизу слева/справа). */
 export const RSY_SIDE_ID = 'R-A-20511707-4';
+/** Узкая полоса 320×50 для телефона (меню, экран победы) — R-A-20511707-5. */
+export const RSY_PHONE_ID = 'R-A-20511707-5';

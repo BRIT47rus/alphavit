@@ -7,7 +7,7 @@ import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { SkiaConfettiOnDemand as SkiaConfetti, SkiaMagicTrailOnDemand as SkiaMagicTrail } from '../components/skia/SkiaEffects';
-import { adaptiveRsySize, BANNER_SAFE_GAP } from '../utils/rsyLayout';
+import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useVideoPlayer } from 'expo-video';
@@ -356,7 +356,7 @@ export default function Match3Screen() {
   const tabletViewport =
     r.isTablet || (r.isWeb && Math.min(r.width, r.height) > 600 && r.width < 1400);
   const tabletPortrait = tabletViewport && r.height > r.width;
-  const rsyShown = portraitPhone || tabletPortrait;
+  const rsyShown = isRsySurfaceEnabled() && (portraitPhone || tabletPortrait);
   // Размеры блока: адаптивный слот - телефон 320×50/320×100, планшет 728×90
   // (или 468×60 в узком окне). На экране уже ширины блока - ужимаем по вьюпорту.
   const rsySize = adaptiveRsySize(r, portraitPhone);

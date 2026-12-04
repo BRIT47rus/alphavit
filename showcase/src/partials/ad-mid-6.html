@@ -1,0 +1,18 @@
+<!-- Yandex.RTB R-A-20510314-6: прямоугольный блок 300×250 / 336×280 внутри
+     текста лендингов игр (между смысловыми секциями, не рядом с кнопками).
+     Загрузчик РСЯ ставится один раз в <head> (см. build.mjs), здесь только рендер.
+     Контейнер шире креатива (336 px), поэтому РСЯ центрирует блок и на узких
+     экранах ничего не обрезается. -->
+<aside class="ad-slot ad-slot--m6" aria-label="Рекламный блок">
+  <span class="ad-slot__label">Реклама</span>
+  <div id="yandex_rtb_R-A-20510314-6" class="ad-slot__rtb"></div>
+  <script>
+  window.yaContextCb = window.yaContextCb || [];
+  window.yaContextCb.push(() => {
+    Ya.Context.AdvManager.render({
+      "blockId": "R-A-20510314-6",
+      "renderTo": "yandex_rtb_R-A-20510314-6"
+    })
+  })
+  </script>
+</aside>

@@ -45,7 +45,7 @@ import { findDrawLetterFor, pickDrawLetterFor, type DrawLetter } from '../data/d
 import { trainerFinishStep, trainerLetterFromRoute } from '../utils/trainer';
 import ScreenBackground from '../components/ScreenBackground';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
-import { adaptiveRsySize, BANNER_SAFE_GAP } from '../utils/rsyLayout';
+import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
 import BackButton from '../components/BackButton';
 import SideAdBanners from '../components/ads/SideAdBanners';
 import { RSY_SIDE_ID } from '../utils/rsyConfig';
@@ -282,7 +282,7 @@ export default function DrawLetterScreen() {
   const glowMargin = r.s(12);
   const availW = r.width - paddingH * 2 - glowMargin * 2;
   // РСЯ-полоса снизу: ширина окна < 768 и портрет (в landscape телефона и планшета - нет).
-  const rsyShown = r.width < 768 && r.height > r.width;
+  const rsyShown = isRsySurfaceEnabled() && r.width < 768 && r.height > r.width;
   const rsySize = adaptiveRsySize(r, rsyShown && r.isMobilePhone);
   const rsyAreaH = rsyShown ? BANNER_SAFE_GAP + rsySize.height : 0;
   const availH =

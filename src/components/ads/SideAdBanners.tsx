@@ -12,15 +12,15 @@
  *    выше блока + 2×MIN_EDGE_PX; по умолчанию центрируется по высоте,
  *    place="bottom" прижимает его к нижнему краю (тренажёр, 2026-12-02).
  *
- * Среда: только web на собственном домене (isRsyEnabled) - в Яндекс Играх,
- * на localhost и native вместо блока серая заглушка (RsyPlaceholder) на том
- * же месте. При подписке «Буквоша+» - скрыты (как AdBanner).
+ * Среда: только web на собственном домене (isRsyEnabled) - на localhost
+ * серая заглушка (RsyPlaceholder) на том же месте, в Яндекс Играх, native и
+ * VK-сборке баннеров нет вовсе. При подписке «Буквоша+» - скрыты (как AdBanner).
  */
 import React from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import RsyPlaceholder from './RsyPlaceholder';
 import { useSubscriptionActive } from '../../utils/subscription';
-import { IS_VK_BUILD } from '../../config/platform';
+import { isRsySurfaceEnabled, sideBannersFit } from '../../utils/rsyLayout';
 
 type Props = {
   /** Какой край окна занимает баннер. */
@@ -39,9 +39,6 @@ type Props = {
   place?: 'center' | 'bottom';
 };
 
-/** Отступ баннера от шапки сверху и от нижнего края (не прижиматься к краям). */
-const MIN_EDGE_PX = 80;
-
 export default function SideAdBanners({
   side,
   contentWidth,
@@ -54,15 +51,11 @@ export default function SideAdBanners({
   const subscriptionActive = useSubscriptionActive();
   const { width: winW, height: winH } = useWindowDimensions();
 
-  // Вне веба / с подпиской / в VK-сборке (реклама - VK Ads) - никогда.
-  if (subscriptionActive || IS_VK_BUILD) return null;
+  // С подпиской / вне веба / в Яндекс Играх / в VK-сборке (реклама - VK Ads) - никогда.
+  if (subscriptionActive || !isRsySurfaceEnabled()) return null;
 
-  // Место по ширине: (окно - контент) / 2 >= ширина баннера + зазор.
-  const sideGap = (winW - contentWidth) / 2 - width;
-  const fits = sideGap >= minGap;
-  // Место по высоте: блок центрирован и не заходит в шапку/нижний ряд.
-  const fitsHeight = winH >= height + MIN_EDGE_PX * 2;
-  if (!fits || !fitsHeight) return null;
+  // Место по ширине и высоте (тот же расчёт, что у экранов через sideBannersFit).
+  if (!sideBannersFit(winW, winH, contentWidth, width, height, minGap)) return null;
 
   const slot = <RsyPlaceholder width={width} height={height} blockId={blockId} />;
 

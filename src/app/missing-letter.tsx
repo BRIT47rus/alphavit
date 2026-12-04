@@ -12,7 +12,7 @@ import { useSubscriptionActive } from '../utils/subscription';
 // телефона + планшеты. Существующий AdBanner (Яндекс, волна D) на этих
 // вьюпортах НЕ рендерится - иначе два баннера и лишний setBannerVisible.
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
-import { adaptiveRsySize, BANNER_SAFE_GAP } from '../utils/rsyLayout';
+import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
 import AttachedCat from '../components/mascot/AttachedCat';
 import { isYandexPlatform } from '../utils/yandex';
 import { SkiaConfettiOnDemand as Confetti } from '../components/skia/SkiaEffects';
@@ -626,7 +626,7 @@ export default function MissingLetterScreen() {
   // Те же вьюпорты, что и плотная группа (портрет телефона + планшеты).
   // Место резервируется ВСЕГДА (даже «выключенной» рекламы): когда подключим
   // реальный SDK, контент не прыгнет вниз на высоту баннера.
-  const rsyShown = tightGroup || desktopRsy;
+  const rsyShown = isRsySurfaceEnabled() && (tightGroup || desktopRsy);
   // Размер блока по вьюпорту: адаптивный слот - телефон 320×50/320×100,
   // планшет/десктоп 728×90 → 970×90 на широких окнах (468×60 в узком окне).
   const rsySize = adaptiveRsySize(r, portraitPhone);

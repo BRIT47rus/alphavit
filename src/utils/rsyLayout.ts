@@ -1,5 +1,7 @@
+import { Platform } from 'react-native';
 import type { Responsive } from './responsive';
 import { isYandexPlatform } from './yandex';
+import { IS_VK_BUILD } from '../config/platform';
 
 /**
  * Минимальный ВЕРТИКАЛЬНЫЙ зазор между рекламной полосой/баннером и
@@ -9,7 +11,7 @@ import { isYandexPlatform } from './yandex';
  * Декоративный ряд (bubbles, 30 px, pointerEvents="none") закрывает то же
  * требование - он сам не кликабелен и бьётся отдельной константой.
  */
-export const BANNER_SAFE_GAP = 24;
+export const BANNER_SAFE_GAP = 40;
 
 /**
  * Адаптивный размер нижней полосы РСЯ: слот тянется на ВСЮ ширину окна
@@ -54,4 +56,38 @@ export function bottomRsyLayout(r: Responsive, subscriptionActive: boolean) {
   const rsySize = adaptiveRsySize(r);
   const rsyAreaH = desktopRsy ? rsySize.height : 0;
   return { desktopRsy, rsySize, rsyAreaH };
+}
+
+/** Стандартный вертикальный креатив РСЯ (240×600) и правила его показа. */
+export const SIDE_AD_WIDTH = 240;
+export const SIDE_AD_HEIGHT = 600;
+export const SIDE_AD_MIN_GAP = 40;
+export const SIDE_AD_MIN_EDGE = 80;
+
+/**
+ * Влезает ли вертикальный баннер в пустое поле окна слева/справа от контента.
+ * Тот же расчёт, что в SideAdBanners: (окно − контент) / 2 минус баннер
+ * ≥ зазор, и высота окна ≥ баннер + 2 × отступ от краёв.
+ * minGap поднимают там, где после скрытия нижней полосы контент вырастет,
+ * а зазор уменьшится (змейка: 80 вместо 40).
+ */
+export function sideBannersFit(
+  winW: number,
+  winH: number,
+  contentWidth: number,
+  width = SIDE_AD_WIDTH,
+  height = SIDE_AD_HEIGHT,
+  minGap = SIDE_AD_MIN_GAP,
+): boolean {
+  return (winW - contentWidth) / 2 - width >= minGap && winH >= height + SIDE_AD_MIN_EDGE * 2;
+}
+
+/**
+ * Стоит ли резервировать место под РСЯ: web вне Яндекс Игр и вне VK-сборки.
+ * На native/Яндексе/в VK заглушка не показывается (RsyPlaceholder → null),
+ * поэтому экраны не должны оставлять пустую полосу. На localhost web остаётся
+ * true - серая заглушка нужна для проверки раскладки.
+ */
+export function isRsySurfaceEnabled(): boolean {
+  return Platform.OS === 'web' && !IS_VK_BUILD && !isYandexPlatform();
 }

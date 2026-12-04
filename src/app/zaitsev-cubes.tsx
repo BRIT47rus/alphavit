@@ -45,7 +45,7 @@ import AttachedCat from '../components/mascot/AttachedCat';
 import AdBanner from '../components/AdBanner';
 import { useSubscriptionActive } from '../utils/subscription';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
-import { adaptiveRsySize, BANNER_SAFE_GAP } from '../utils/rsyLayout';
+import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
 import { isYandexPlatform } from '../utils/yandex';
 import DiscoBackdrop from '../components/common/DiscoBackdrop';
 import { SkiaConfettiOnDemand as Confetti, SkiaMagicTrailOnDemand as SkiaMagicTrail } from '../components/skia/SkiaEffects';
@@ -273,7 +273,7 @@ export default function ZaitsevCubesScreen() {
   const subscriptionActive = useSubscriptionActive();
   // Планшеты и десктоп вне Яндекс Игр: РСЯ-полоса снизу (телефоны - только портрет).
   const desktopRsy = r.isWeb && !r.isMobilePhone && !subscriptionActive && !isYandexPlatform();
-  const rsyShown = (INCLUDE_TABLET_PORTRAIT ? portraitPhone || tabletPortrait : portraitPhone) || desktopRsy;
+  const rsyShown = isRsySurfaceEnabled() && ((INCLUDE_TABLET_PORTRAIT ? portraitPhone || tabletPortrait : portraitPhone) || desktopRsy);
   // Размеры блока: адаптивный слот - телефон 320×50/320×100,
   // планшет/десктоп 728×90 → 970×90 на широких окнах (468×60 в узком окне).
   const rsySize = adaptiveRsySize(r, portraitPhone);

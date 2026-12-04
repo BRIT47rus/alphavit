@@ -57,7 +57,7 @@ import { ymGameWin } from '../utils/metrikaGame';
 import { shuffle } from '../utils/randomize';
 import { useResponsive } from '../utils/responsive';
 import { RSY_SIDE_ID } from '../utils/rsyConfig';
-import { bottomRsyLayout, BANNER_SAFE_GAP } from '../utils/rsyLayout';
+import { bottomRsyLayout, BANNER_SAFE_GAP, sideBannersFit } from '../utils/rsyLayout';
 import { SIZES } from '../utils/sharedStyles';
 import { playSfx } from '../utils/sounds';
 import { Speech } from '../utils/speech';
@@ -336,11 +336,15 @@ export default function SlovarnyeSlovaScreen() {
   // contentArea (flex:1) ужимается, все вьюхи - ScrollView.
   const subscriptionActive = useSubscriptionActive();
   const { desktopRsy, rsySize } = bottomRsyLayout(r, subscriptionActive);
-  const rsyAreaH = desktopRsy ? BANNER_SAFE_GAP + rsySize.height : 0;
   // Боковые колонны - в пустых полях окна (контент не сдвигается);
   // contentW - фактическая центральная колонка, шире реального контента
   // не бывает, значит зазор считается консервативно.
   const vocabSideContentWidth = Math.min(760, r.width - 2 * paddingH);
+  // Три рекламные поверхности на одном экране - перебор: если по бокам влезают
+  // вертикальные 240×600, нижнюю полосу не показываем (на телефоне боковых нет).
+  const sidesFit = sideBannersFit(r.width, r.height, vocabSideContentWidth);
+  const showStrip = desktopRsy && !sidesFit;
+  const rsyAreaH = showStrip ? BANNER_SAFE_GAP + rsySize.height : 0;
 
   // ─── Звук ─────────────────────────────────────────────
 
@@ -2014,7 +2018,7 @@ export default function SlovarnyeSlovaScreen() {
 
         {/* РСЯ-полоса снизу (открытая бета, 2026-12-04): web-не-телефон вне
             Яндекс Игр; зазор BANNER_SAFE_GAP держит тап-зоны от баннера. */}
-        {desktopRsy && (
+        {showStrip && (
           <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: BANNER_SAFE_GAP }]}>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
           </View>

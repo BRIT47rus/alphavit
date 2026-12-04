@@ -10,7 +10,7 @@ import CelebrateIcon from '../components/CelebrateIcon';
 import CardView from '../components/memory/CardView';
 import Mascot, { type MascotPose } from '../components/Mascot';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
-import { adaptiveRsySize, BANNER_SAFE_GAP } from '../utils/rsyLayout';
+import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
@@ -119,7 +119,7 @@ export default function MemoryScreen() {
   const tabletViewport =
     r.isTablet || (r.isWeb && Math.min(r.width, r.height) > 600 && r.width < 1400);
   const tabletPortrait = tabletViewport && r.height > r.width;
-  const rsyShown = portraitPhone || tabletPortrait;
+  const rsyShown = isRsySurfaceEnabled() && (portraitPhone || tabletPortrait);
   // Размеры блока: адаптивный слот - телефон 320×50/320×100, планшет 728×90 (или 468×60 в узком окне).
   const rsySize = adaptiveRsySize(r, portraitPhone);
   const rsyAreaH = rsyShown ? BANNER_SAFE_GAP + rsySize.height : 0;
