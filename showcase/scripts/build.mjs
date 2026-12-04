@@ -338,10 +338,15 @@ const wantAdSide = (url) =>
    - «под заголовком»: перед первым <section после hero-панели (если токен не там);
    - «в конце»: перед закрывающим </div> контентной колонки у </main> (если токен не там);
    - «по середине»: на стыке </section><section, ближайшем к середине контента,
-     только если чистого текста ≥ AD_MID_MIN_TEXT (большие статьи).
+     только если чистого текста ≥ AD_MID_MIN_TEXT (большие статьи);
+   - «два средних» (2026-12-04): у очень длинных статей (≥ AD_MID2_MIN_TEXT) вместо
+     одного среднего ставятся два - на 1/3 и 2/3 контента, чтобы между баннерами
+     оставалось сопоставимое количество текста (пример: «Стихи и загадки для букв»,
+     ~15,8 тыс. знаков - 4 баннера с шагом ≈ 3,9 тыс. знаков).
    У добавляемых баннеров renderTo уникален (-top/-mid/-bottom): один blockId РСЯ
    можно вызывать на странице несколько раз. */
 const AD_MID_MIN_TEXT = 6000;
+const AD_MID2_MIN_TEXT = 12000;
 const adBanner = (renderTo) => `  <aside class="ad-slot" aria-label="Рекламный блок">
     <div id="${renderTo}" class="ad-slot__rtb"></div>
     <script>
@@ -442,6 +447,24 @@ const mailruPixel =
 /* Предупреждения раскладки баннеров РСЯ (заполняются в цикле страниц, попадают в warnings) */
 const adBannerWarnings = [];
 
+/* Минификация HTML: вырезаем комментарии, не трогая служебные токены и
+   содержимое script/pre/textarea (JSON-LD, инлайн-скрипты, стихи pre-line).
+   Отступы и переводы строк НЕ трогаем: .poem/.tale-text (white-space:
+   pre-line) чувствительны к ним. Экономия ~1 КБ на страницу (замер
+   2026-12-04: 187 КБ на 186 страниц). Токены (HEADER/FOOTER/AD_SLOT…)
+   остаются, чтобы проверка 5.2b продолжала ловить незаменённые. */
+const stripHtmlComments = (html) => {
+  const masked = [];
+  const MASK = '\u0000HTMLMIN\u0000';
+  let out = html.replace(/<(script|pre|textarea)\b[\s\S]*?<\/\1>/gi, (m) => {
+    masked.push(m);
+    return `${MASK}${masked.length - 1}${MASK}`;
+  });
+  out = out.replace(/<!--[\s\S]*?-->/g, (m) =>
+    /\b(HEADER|FOOTER|PRICE|PAY_FORM|CHECK_URL|HREFLANG|LANG_SWITCH|AD_SLOT)\b/.test(m) ? m : '');
+  return out.replace(new RegExp(`${MASK}(\\d+)${MASK}`, 'g'), (m, i) => masked[+i]);
+};
+
 for (const page of PAGES) {
   let html = page.html ?? read(path.join(SRC, 'pages', page.file));
 
@@ -482,24 +505,48 @@ for (const page of PAGES) {
       if (closeDiv !== -1) inserts.push({ pos: closeDiv, label: 'bottom' });
       else adBannerWarnings.push(`${page.url}: нет </div> перед </main> - баннер «в конце» не вставлен`);
     }
-    /* Средний баннер больших статей: стык </section><section, ближайший к середине контента */
+    /* Средний баннер больших статей: стык </section><section, ближайший к цели.
+       Одна цель = середина контента; у очень длинных статей две цели = 1/3 и 2/3. */
     const contentStart = heroEnd === -1 ? 0 : heroEnd;
+    const contentEnd = mainIdx === -1 ? html.length : mainIdx;
     const textLen = html
-      .slice(contentStart, mainIdx === -1 ? html.length : mainIdx)
+      .slice(contentStart, contentEnd)
       .replace(/<[^>]+>/g, ' ')
       .replace(/\s+/g, ' ')
       .trim().length;
     if (textLen >= AD_MID_MIN_TEXT) {
-      const target = (contentStart + (mainIdx === -1 ? html.length : mainIdx)) / 2;
+      const twoMids = textLen >= AD_MID2_MIN_TEXT;
+      const targets = twoMids
+        ? [contentStart + (contentEnd - contentStart) / 3, contentStart + (contentEnd - contentStart) * 2 / 3]
+        : [(contentStart + contentEnd) / 2];
       const seamRe = /<\/section>\s*<section\b/g;
-      let best = null, seam;
+      const seams = [];
+      let seam;
       while ((seam = seamRe.exec(html)) !== null) {
         const pos = seam.index + '</section>'.length;
-        if (pos <= contentStart || pos >= (mainIdx === -1 ? html.length : mainIdx)) continue;
-        const dist = Math.abs(pos - target);
-        if (!best || dist < best.dist) best = { pos, dist };
+        if (pos <= contentStart || pos >= contentEnd) continue;
+        seams.push(pos);
       }
-      if (best) inserts.push({ pos: best.pos, label: 'mid' });
+      /* Второй mid ставится только со запасом между баннерами (≥ 20 % контента):
+         на страницах-аккордеонах (например «Стихи и загадки для букв») стыков мало,
+         и два баннера вплотную выглядели бы как один сдвоенный. Нет запаса - один mid. */
+      const minGap = (contentEnd - contentStart) * 0.2;
+      const used = new Set();
+      let prevPos = null;
+      targets.forEach((target, i) => {
+        let best = null;
+        for (const pos of seams) {
+          if (used.has(pos)) continue;
+          if (prevPos !== null && Math.abs(pos - prevPos) < minGap) continue;
+          const dist = Math.abs(pos - target);
+          if (!best || dist < best.dist) best = { pos, dist };
+        }
+        if (best) {
+          used.add(best.pos);
+          prevPos = best.pos;
+          inserts.push({ pos: best.pos, label: twoMids ? `mid-${i + 1}` : 'mid' });
+        }
+      });
     }
   }
   inserts.sort((a, b) => b.pos - a.pos);
@@ -613,7 +660,7 @@ for (const page of PAGES) {
     );
   }
 
-  write(path.join(DIST, page.dist), bust(html));
+  write(path.join(DIST, page.dist), bust(stripHtmlComments(html)));
 }
 
 /* ── 3. Стили, скрипты, ассеты ── */
@@ -631,6 +678,23 @@ for (const f of fs.readdirSync(path.join(DIST, 'css'))) {
 copy(path.join(SRC, 'scripts'), path.join(DIST, 'js'));
 if (fs.existsSync(path.join(SRC, 'assets'))) {
   copy(path.join(SRC, 'assets'), path.join(DIST, 'img'));
+}
+/* 2026-12-04: чистые og-обложки (без плашки с заголовком) не попадают в dist,
+   если для них есть ogt-пара: og:image тогда берёт ogt-версию, а видимые карточки
+   категорий используют webp-двойник из /img/og/. Мастера остаются в src/assets/og
+   (для пересжатия webp). Если у новой обложки ogt-пары нет - файл копируется и
+   становится og:image (прежняя схема), см. подстановку ogFile выше. */
+{
+  const ogDir = path.join(SRC, 'assets', 'og');
+  const ogtDir = path.join(SRC, 'assets', 'ogt');
+  if (fs.existsSync(ogDir) && fs.existsSync(ogtDir)) {
+    for (const f of fs.readdirSync(ogDir)) {
+      if (!f.endsWith('.jpg')) continue;
+      if (fs.existsSync(path.join(ogtDir, f))) {
+        fs.rmSync(path.join(DIST, 'img', 'og', f));
+      }
+    }
+  }
 }
 // Файлы, которые должны лежать в корне сайта (app-ads.txt, манифест)
 if (fs.existsSync(path.join(SRC, 'root'))) {
@@ -814,8 +878,9 @@ if (/Disallow: \/play\//.test(read(path.join(DIST, 'robots.txt'))))
   errors.push('robots.txt: /play/ запрещён — робот не увидит noindex на /play/bukvosha/');
 
 // 5.4d. Горизонтальные баннеры РСЯ: токен + добавленные билдом. На статьях и в
-// «Полезном» - 2, в больших статьях - 3, на остальных страницах - 1, на плеере
-// /play/ - 0 (noindex). Ожидание считает тот же код, что вставлял (AD_BANNER_COUNT).
+// «Полезном» - 2, в больших статьях - 3, в очень длинных (≥ AD_MID2_MIN_TEXT) - 4,
+// на остальных страницах - 1, на плеере /play/ - 0 (noindex). Ожидание считает
+// тот же код, что вставлял (AD_BANNER_COUNT).
 const AD_EXCLUDE = ['/play/bukvosha/'];
 if (ADS_ENABLED) for (const page of PAGES) {
   const n = (read(path.join(DIST, page.dist)).match(/class="ad-slot"/g) || []).length;

@@ -113,9 +113,11 @@ const urlOf = (r) => `${BASE}${slugOf(r)}/`;
 
 const indexPage = (site) => {
   const items = [HOME, SECTION];
+  /* Каталог грузит превью 320 px (img/raskraski/preview/, 2× retina карточки ~160 px);
+     полноразмерные 1024 px остаются на страницах букв - они нужны канвасу и печати А4. */
   const cards = RASKRASKI.map((r) => `        <li class="raskraski-card">
           <a href="${urlOf(r)}">
-            <img src="/img/raskraski/${r.id}.webp" width="1024" height="1024" loading="lazy" alt="Раскраска: буква ${r.letter}, ${esc(r.word)}">
+            <img src="/img/raskraski/preview/${r.id}.webp" width="320" height="320" loading="lazy" alt="Раскраска: буква ${r.letter}, ${esc(r.word)}">
             <span class="raskraski-card__title"><b>${r.letter}</b> ${esc(r.word)}</span>
           </a>
         </li>`).join('\n');

@@ -35,6 +35,7 @@ showcase/
 │                             # screens/bukvosha/01–05.webp (скриншоты игры 1200×750)
 ├── scripts/build.mjs         # сборка + robots/sitemap + SEO-чек + краулер ссылок + проверки
 ├── scripts/serve.mjs         # локальный предпросмотр (http://localhost:4321/)
+├── scripts/indexnow.mjs      # отправка изменённых URL в IndexNow (после деплоя)
 ├── backend/payment/          # PHP-бэкенд оплаты ЮKassa (НЕ в dist: заливается на хостинг в /payment/)
 ├── backend/feedback/         # PHP-бэкенд обратной связи (НЕ в dist: заливается на хостинг в /feedback/)
 ├── lighthouse/               # слим-отчёты Lighthouse (hub.json, bukvosha.json, subscription.json)
@@ -156,6 +157,42 @@ robots.txt НЕ запрещён, чтобы робот видел noindex — 2
 9. **Логотип**: `main-logo-splash.webp`/`main-logo.jpg` из ТЗ не существуют на диске
    (удалены волной 2026-11-09) — используется `assets/images/logos/main-logo.png`
    (сжат в webp 360 px; OG-обложка 1200×630 собрана на фирменном градиенте).
+
+## Картинки и вес страниц (правила 2026-12-04)
+
+Кто что грузит после волны оптимизации:
+
+| Потребитель | Формат | Где лежит |
+|---|---|---|
+| Видимые обложки карточек категорий | `.webp` (двойник мастера 1200×630, q82) | `src/assets/og/og-*.webp` |
+| `og:image` / `twitter:image` статей | `.jpg` с заголовком на плашке | `src/assets/ogt/og-*.jpg` |
+| Каталог `/raskraski/` (карточка ~160px) | превью `.webp` 320×320 | `src/assets/raskraski/preview/` |
+| Страницы раскрасок, канвас, печать А4 | полноразмерные `.webp` 1024×1024 | `src/assets/raskraski/` |
+| Hero-лого лендингов игр | `.webp` 512×512 (HTML-атрибуты те же) | `src/assets/games/` |
+
+Правила для новых картинок:
+
+1. Новая обложка статьи: мастер `og-*.jpg` (1200×630) в `src/assets/og/` + сразу
+   webp-двойник (ffmpeg: `ffmpeg -i og-x.jpg -c:v libwebp -quality 82 og-x.webp`).
+   Если есть ogt-пара, jpg-мастер в dist не попадает — он нужен только для
+   пересжатия webp. Видимые `<img>` в категориях — всегда webp-двойник.
+2. `og:image:width/height` в метах = фактические размеры файла (все обложки 1200×630).
+3. Квадратный лого игры внутри статьи — модификатор `article-figure--logo`
+   (кап 512px, по центру, как `--portrait`), не на всю колонку.
+4. Превью раскрасок пересоздаются при смене картинок:
+   `ffmpeg -i m.webp -vf scale=320:320 -c:v libwebp -quality 85 preview/m.webp`.
+5. Сборка вырезает HTML-комментарии (маскируя `script/pre/textarea` — JSON-LD и
+   стихи `pre-line` не трогаются; служебные токены остаются для проверки 5.2b).
+6. Hero-медиа лендингов игр — класс `.game-hero` / `.game-hero--logo` (центрирование,
+   `radius-lg`, тёплая тень); hex-цвета в CSS страниц — только через `theme.css`.
+
+## IndexNow (переобход после деплоя)
+
+`node scripts/indexnow.mjs /poleznoe/new-article/` или `--file <список>` (по одному
+URL на строку), `--dry-run` — показать без отправки. Ключ берётся из
+`src/root/<32hex>.txt`, POST на `api.indexnow.org`. Отправлять только открытые
+индексируемые страницы после деплоя; консолидированные дубли и скрытые экраны —
+никогда (см. `CONSOLIDATED` и `docs/articles-for-indexing.txt`).
 
 ## Подкатегории раздела «Полезное» (2026-12-01)
 

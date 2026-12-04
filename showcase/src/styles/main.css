@@ -745,6 +745,25 @@ details[open]::details-content {
 }
 .article-figure figcaption { margin-top: var(--space-sm); font-size: 0.95rem; opacity: 0.85; }
 .article-figure--portrait img { max-width: 360px; margin: 0 auto; }
+/* Квадратный лого игры внутри статьи: не тянется на всю колонку (это мылило
+   512-px файл), а стоит по центру в натуральном размере, как --portrait. */
+.article-figure--logo img { max-width: 512px; margin: 0 auto; }
+
+/* ─── Hero-медиа лендингов игр: логотип или скриншот в шапке игры ───
+   До 2026-12-04 класс не был стилизован вовсе: логотип (width=512) стоял
+   inline-картинкой без отступов, скруглений и тени и выбивался из вида. */
+.game-hero {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: var(--space-md) 0 0;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+.game-hero--logo {
+  width: min(320px, 82%);
+  margin-inline: auto;
+}
 
 /* ─── Статьи-подборки: идеи (игры, поделки) ───
    Разделитель между идеями вместо новой карточки: страница не рассыпается
@@ -775,6 +794,10 @@ details[open]::details-content {
   border-radius: var(--radius-md);
   background: rgba(255, 213, 79, 0.18);
 }
+
+/* «Опасная буква» в словарных словах: один акцентный цвет на токене,
+   как в приёме «яркое пятно» (до 2026-12-04 был инлайн #c0392b вне токенов). */
+.danger-letter { color: var(--accent-red-dark); }
 
 /* ─── Раздел «Сказки»: текст, навигация по сказкам, ночная тема (21:00–08:00) ─── */
 .tale-text { font-size: 1.12rem; line-height: 1.8; }
@@ -946,7 +969,7 @@ html:not(.js) .riddle-reveal { display: none; }
 .letter-item__body { padding: 12px 14px 14px; border-top: 1px solid var(--bg-section-alt); }
 .letter-tabs { display: inline-flex; gap: 8px; margin-bottom: 12px; }
 .letter-tab { min-height: 44px; padding: 0 20px; border: 2px solid var(--accent-blue-dark); border-radius: var(--radius-round); background: var(--bg-card); color: var(--accent-blue-dark); font-family: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; }
-.letter-tab.is-active { background: var(--accent-blue); border-color: var(--accent-blue); color: #ffffff; }
+.letter-tab.is-active { background: var(--accent-blue-dark); border-color: var(--accent-blue-dark); color: #ffffff; }
 .letter-tab:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 3px; }
 .letter-panel.is-hidden { display: none; }
 .letter-panel h3 { margin: 0 0 6px; font-size: 1.1rem; color: var(--accent-blue-dark); }
