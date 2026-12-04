@@ -106,7 +106,6 @@ const bodyHtml = (inner) => `<body>
     <div class="page page--narrow">
 ${inner}
     </div>
-    <!--AD_SLOT-->
   </main>
 
   <!--FOOTER-->
@@ -116,11 +115,18 @@ ${inner}
 </html>
 `;
 
-/* Текст сказки: абзацы и стихи (verse - строки через перенос). */
-const tellText = (tale) =>
-  tale.paragraphs
-    .map((p) => (typeof p === 'string' ? `<p>${esc(p)}</p>` : `<p class="verse">${p.text.split('\n').map(esc).join('<br>')}</p>`))
-    .join('\n          ');
+/* Текст сказки: абзацы и стихи (verse - строки через перенос).
+   Горизонтальный баннер ставится в середину текста (2026-12-04): раньше токен
+   стоял внизу, сразу под кнопкой «Попробовать в „Буквоше“» - реклама у тап-зоны.
+   В середине текста рядом нет кнопок, а родитель читает сказку дольше. */
+const tellText = (tale) => {
+  const parts = tale.paragraphs
+    .map((p) => (typeof p === 'string' ? `<p>${esc(p)}</p>` : `<p class="verse">${p.text.split('\n').map(esc).join('<br>')}</p>`));
+  if (parts.length >= 4) {
+    parts.splice(Math.floor(parts.length / 2), 0, '<!--AD_SLOT-->');
+  }
+  return parts.join('\n          ');
+};
 
 /* Раздел: RU-оригинал и EN-вариант, объединённые по slug главы/сказки RU. */
 const sectionsFor = (lang) => {
@@ -166,6 +172,8 @@ export function skazkiPages(site) {
         <p class="lead">${esc(L.indexLead)}</p>
       </div>
 
+      <!--AD_SLOT-->
+
 ${cards}
 
       <section class="section-card" aria-labelledby="rights">
@@ -200,6 +208,8 @@ ${cards}
         <h1>${esc(sec.h1)}</h1>
         <p class="lead">${esc(sec.lead)}</p>
       </div>
+
+      <!--AD_SLOT-->
 
 ${list}`;
       const title = isEn ? `${sec.title}${L.sectionTitleSuffix}` : `${sec.title}${L.sectionTitleSuffix}`;
