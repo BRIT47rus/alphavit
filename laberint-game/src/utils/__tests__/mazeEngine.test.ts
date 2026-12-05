@@ -20,6 +20,8 @@ import {
   interiorWallsPath,
   isOpen,
   isVowel,
+  MAGNET_GOAL_RANGE,
+  MAGNET_RANGE,
   mazeSizeForWord,
   pickPatrolTarget,
   wallSegments,
@@ -227,6 +229,25 @@ describe('mazeEngine: пёсик - луч, патруль и плавное дв
     expect(fromDist).toBeGreaterThanOrEqual(3);
     const avoidDist = distField(level, avoid)[target.y * level.size + target.x]!;
     expect(avoidDist).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('mazeEngine: магнит (волна 2)', () => {
+  test('магнитные радиусы - в пределах «дойти цель»', () => {
+    expect(MAGNET_GOAL_RANGE).toBeGreaterThan(0);
+    expect(MAGNET_GOAL_RANGE).toBeLessThanOrEqual(MAGNET_RANGE);
+    expect(MAGNET_RANGE).toBeGreaterThan(1);
+    expect(MAGNET_RANGE).toBeLessThanOrEqual(2);
+  });
+
+  test('магнит собирает цель только при видимой открытой прямой (не сквозь стену)', () => {
+    const level = buildLevel('А', 'Арбуз');
+    const segs = wallSegments(level);
+    const cat: Point = { x: 0.5, y: 0.5 };
+    // Вверх от старта открыто (до стены y=2) - кот смотрит и может собрать цель.
+    expect(hasLineOfSight(segs, cat, { x: 0.5, y: 1.5 })).toBe(true);
+    // Вправо от старта - стена: сквозь стену цель не видна.
+    expect(hasLineOfSight(segs, cat, { x: 2.5, y: 0.5 })).toBe(false);
   });
 });
 

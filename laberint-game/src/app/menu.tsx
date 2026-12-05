@@ -7,7 +7,7 @@ import MusicButton from '../components/MusicButton';
 import BrandTitle from '../components/BrandTitle';
 import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, firstUncompleted, type LevelInfo } from '../data/levels';
-import { loadCompleted, loadStars, loadDifficulty, saveDifficulty, loadDogEnabled, saveDogEnabled, loadVoiceEnabled, saveVoiceEnabled, loadHintsEnabled, saveHintsEnabled, loadMazeTheme, saveMazeTheme, type Difficulty, type MazeThemeId } from '../utils/storage';
+import { loadCompleted, loadStars, loadDifficulty, saveDifficulty, loadDogEnabled, saveDogEnabled, loadVoiceEnabled, saveVoiceEnabled, loadHintsEnabled, saveHintsEnabled, loadMagnetEnabled, saveMagnetEnabled, loadMazeTheme, saveMazeTheme, type Difficulty, type MazeThemeId } from '../utils/storage';
 import { GAME_ART } from '../data/gameArt';
 import { LETTER_INK, LETTER_TINT } from '../data/letterColors';
 import { playSfx } from '../utils/sounds';
@@ -37,6 +37,7 @@ export default function MenuScreen() {
   const [dogEnabled, setDogEnabled] = useState(true);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [hintsEnabled, setHintsEnabled] = useState(true);
+  const [magnetEnabled, setMagnetEnabled] = useState(true);
   const [mazeTheme, setMazeTheme] = useState<MazeThemeId>('candy');
   const playPulse = useRef(new Animated.Value(1)).current;
   const floatA = useRef(new Animated.Value(0)).current;
@@ -84,6 +85,7 @@ export default function MenuScreen() {
       });
       void loadVoiceEnabled().then((v) => { if (alive) setVoiceEnabled(v); });
       void loadHintsEnabled().then((v) => { if (alive) setHintsEnabled(v); });
+      void loadMagnetEnabled().then((v) => { if (alive) setMagnetEnabled(v); });
       void loadMazeTheme().then((v) => { if (alive) setMazeTheme(v); });
       return () => {
         alive = false;
@@ -94,9 +96,9 @@ export default function MenuScreen() {
   const startLevel = useCallback(
     (level: LevelInfo) => {
       playSfx('click');
-      router.push({ pathname: '/maze', params: { slug: level.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', theme: mazeTheme } });
+      router.push({ pathname: '/maze', params: { slug: level.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', magnet: magnetEnabled ? '1' : '0', theme: mazeTheme } });
     },
-    [difficulty, dogEnabled, hintsEnabled, mazeTheme, router, voiceEnabled],
+    [difficulty, dogEnabled, hintsEnabled, magnetEnabled, mazeTheme, router, voiceEnabled],
   );
 
   const playNext = useCallback(() => {
@@ -272,6 +274,14 @@ export default function MenuScreen() {
                 style={[styles.miniToggle, hintsEnabled && styles.miniToggleOn]}
               >
                 <Text style={[styles.miniToggleText, hintsEnabled && styles.miniToggleTextOn]}>{hintsEnabled ? '💡 Подсказки: вкл' : '💤 Подсказки: выкл'}</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => { playSfx('click'); const next = !magnetEnabled; setMagnetEnabled(next); void saveMagnetEnabled(next); }}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: magnetEnabled }}
+                style={[styles.miniToggle, magnetEnabled && styles.miniToggleOn]}
+              >
+                <Text style={[styles.miniToggleText, magnetEnabled && styles.miniToggleTextOn]}>{magnetEnabled ? '🧲 Магнит: вкл' : '🧲 Магнит: выкл'}</Text>
               </Pressable>
             </View>
           </View>

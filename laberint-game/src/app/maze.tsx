@@ -63,6 +63,7 @@ import {
   DOG_PATROL_SPEED,
   followPointer,
   followTarget,
+  hasLineOfSight,
   hitsWalls,
   inVisionCone,
   interiorWallsPath,
@@ -73,6 +74,8 @@ import {
   pickBoneTarget,
   pickPatrolTarget,
   wallSegments,
+  MAGNET_GOAL_RANGE,
+  MAGNET_RANGE,
   type Cell,
   type Dir,
   type MazeLevel,
@@ -158,12 +161,13 @@ export default function MazeScreen() {
   const { schedule, clearAll } = useTimers();
 
   // ─── Уровень ────────────────────────────────────────────
-  const params = useLocalSearchParams<{ slug?: string; difficulty?: string; dog?: string; voice?: string; hints?: string; theme?: string }>();
+  const params = useLocalSearchParams<{ slug?: string; difficulty?: string; dog?: string; voice?: string; hints?: string; magnet?: string; theme?: string }>();
   const difficulty: Difficulty = params.difficulty === 'easy' ? 'easy' : 'medium';
   const isEasy = difficulty === 'easy';
   const dogEnabled = params.dog !== '0';
   const voiceEnabled = params.voice !== '0';
   const hintsEnabled = params.hints !== '0';
+  const magnetOn = params.magnet !== '0';
   const mazeTheme: MazeThemeId = params.theme === 'space' || params.theme === 'forest' ? params.theme : 'candy';
   const level: LevelInfo = useMemo(
     () => levelBySlug(params.slug) ?? LEVELS[0]!,
@@ -849,6 +853,25 @@ const winRound = useCallback(() => {
         }
       }
 
+      // Магнит (волна 2): цель (буква или звезда-финиш) подтягивается к
+      // коту, если тот в радиусе магнитного захвата и «не за стеной» между
+      // собой и целью - кот не нуждается в точном попадании в клетку.
+      if (magnetOn) {
+        const goalIdx = collectedCountRef.current;
+        const goal: Cell = goalIdx < level.word.length ? maze.letterCells[goalIdx] : maze.finish;
+        const goalPos: Point = { x: goal.x + 0.5, y: goal.y + 0.5 };
+        const dist = Math.hypot(catPosRef.current.x - goalPos.x, catPosRef.current.y - goalPos.y);
+        const goalRadius = goalIdx < level.word.length ? MAGNET_RANGE : MAGNET_GOAL_RANGE;
+        if (dist <= goalRadius && hasLineOfSight(segments, catPosRef.current, goalPos)) {
+          if (goalIdx < level.word.length) {
+            collectAt(goal);
+          } else {
+            winRound();
+            return;
+          }
+        }
+      }
+
     },
     [
       bonuses,
@@ -856,9 +879,11 @@ const winRound = useCallback(() => {
       centerPx,
       cell,
       collectAt,
+      hasLineOfSight,
       isEasy,
       level.word.length,
       maze,
+      magnetOn,
       segments,
       showStarHint,
       winRound,
@@ -1866,7 +1891,7 @@ const winRound = useCallback(() => {
                 a11y={`Следующий уровень ${next.letter}, слово ${next.word}`}
                 onPress={() => {
                   playSfx('click');
-                  router.replace({ pathname: '/maze', params: { slug: next.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', theme: mazeTheme } });
+                  router.replace({ pathname: '/maze', params: { slug: next.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', magnet: magnetOn ? '1' : '0', theme: mazeTheme } });
                 }}
               />
               <View style={styles.winSecondaryRow}>

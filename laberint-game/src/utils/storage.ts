@@ -54,7 +54,7 @@ export async function loadStars(): Promise<Record<string, number>> {
 
 /**
  * Сохраняет рейтинг уровня, оставляя ЛУЧШИЙ результат: повторное
- * прохождение (в т.ч. «Ещё раз») звёзд не отнимает.
+ * прохождение (в т.ч. «Ещё раз») звёзд не отнимает. Диапазон 1–3★.
  */
 export async function saveStarBest(slug: string, stars: number): Promise<void> {
   try {
@@ -76,6 +76,12 @@ export async function saveVoiceEnabled(enabled: boolean): Promise<void> { try { 
 
 export async function loadHintsEnabled(): Promise<boolean> { try { const raw = await AsyncStorage.getItem(HINTS_ENABLED_KEY); if (raw === null) return true; return raw === '1'; } catch { return true; } }
 export async function saveHintsEnabled(enabled: boolean): Promise<void> { try { await AsyncStorage.setItem(HINTS_ENABLED_KEY, enabled ? '1' : '0'); } catch {} }
+
+const MAGNET_KEY = '@laberint_magnet';
+
+/** Магнит (волна 2): цель подтягивается к коту - включён по умолчанию. */
+export async function loadMagnetEnabled(): Promise<boolean> { try { const raw = await AsyncStorage.getItem(MAGNET_KEY); if (raw === null) return true; return raw === '1'; } catch { return true; } }
+export async function saveMagnetEnabled(enabled: boolean): Promise<void> { try { await AsyncStorage.setItem(MAGNET_KEY, enabled ? '1' : '0'); } catch {} }
 
 export async function loadMazeTheme(): Promise<MazeThemeId> { try { const raw = await AsyncStorage.getItem(MAZE_THEME_KEY); if (raw === 'space' || raw === 'forest' || raw === 'candy') return raw; return 'candy'; } catch { return 'candy'; } }
 export async function saveMazeTheme(theme: MazeThemeId): Promise<void> { try { await AsyncStorage.setItem(MAZE_THEME_KEY, theme); } catch {} }
