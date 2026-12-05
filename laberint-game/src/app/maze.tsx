@@ -166,7 +166,7 @@ export default function MazeScreen() {
     () => buildLevel(level.letter, level.word, { difficulty }),
     [level, difficulty],
   );
-  const dogAlertMs = isEasy ? 3200 : DOG_ALERT_MS;
+  const dogAlertMs = isEasy ? 1800 : DOG_ALERT_MS;
   const dogLoseMs = isEasy ? 2600 : DOG_LOSE_MS;
   const dogChaseSense = isEasy ? 5.0 : DOG_CHASE_SENSE;
   const dogCatchDist = isEasy ? 0.48 : DOG_CATCH_DISTANCE;
@@ -759,107 +759,131 @@ export default function MazeScreen() {
       }
 
       const dogCell = dogRef.current;
-      let waypoint: Point;
+
       if (chasing) {
         const next = chaseStep(maze, dogCell, catRef.current);
-        waypoint = next ? { x: next.x + 0.5, y: next.y + 0.5 } : cat;
+        const waypoint: Point = next ? { x: next.x + 0.5, y: next.y + 0.5 } : cat;
+        const speed = (1000 / level.dogStepMs) * dogChaseMult;
+        const to = followTarget(
+          segments,
+          dog,
+          waypoint,
+          dtMs,
+          speed,
+          DOG_FOLLOW_TAU_MS,
+          DOG_BODY_RADIUS,
+          0.35,
+        );
+        const moved = Math.hypot(to.x - dog.x, to.y - dog.y);
+        if (moved > 0.0001) {
+          dogPosRef.current = to;
+          dogAnim.setValue(centerPx(to));
+          const desired = Math.atan2(to.y - dog.y, to.x - dog.x);
+          const turn = 1 - Math.exp(-dtMs / 110);
+          dogAngleRef.current = dogAngleRef.current + normalizeAngle(desired - dogAngleRef.current) * turn;
+          dogBeamRot.setValue(dogAngleRef.current * (180 / Math.PI));
+        }
+        dogBeamAnim.setValue(beamPx(dogPosRef.current));
+
+        const cellNow: Cell = {
+          x: Math.max(0, Math.min(maze.size - 1, Math.floor(dogPosRef.current.x))),
+          y: Math.max(0, Math.min(maze.size - 1, Math.floor(dogPosRef.current.y))),
+        };
+        if (cellNow.x !== dogCell.x || cellNow.y !== dogCell.y) dogRef.current = cellNow;
+
+        dogHintOpacity.setValue(0);
+        const d = Math.hypot(catPosRef.current.x - dogPosRef.current.x, catPosRef.current.y - dogPosRef.current.y);
+        if (d < dogCatchDist) caught();
       } else {
-        if (!dogPatrolTargetRef.current) {
-          dogPatrolTargetRef.current = pickPatrolTarget(maze, dogCell, catRef.current);
-        }
-        let target = dogPatrolTargetRef.current;
-        let next = chaseStep(maze, dogCell, target);
-        if (!next) {
-          const center: Point = { x: target.x + 0.5, y: target.y + 0.5 };
-          if (Math.hypot(center.x - dog.x, center.y - dog.y) < 0.18) {
-            dogPatrolTargetRef.current = pickPatrolTarget(maze, dogCell, catRef.current);
-            target = dogPatrolTargetRef.current;
-            next = chaseStep(maze, dogCell, target);
-          }
-        }
-        waypoint = next
-          ? { x: next.x + 0.5, y: next.y + 0.5 }
-          : { x: target.x + 0.5, y: target.y + 0.5 };
-      }
-
-      const speed = chasing
-        ? (1000 / level.dogStepMs) * dogChaseMult
-        : dogPatrolSpeed;
-      const to = followTarget(
-        segments,
-        dog,
-        waypoint,
-        dtMs,
-        speed,
-        DOG_FOLLOW_TAU_MS,
-        DOG_BODY_RADIUS,
-        0.35,
-      );
-      const moved = Math.hypot(to.x - dog.x, to.y - dog.y);
-      if (moved > 0.0001) {
-        dogPosRef.current = to;
-        dogAnim.setValue(centerPx(to));
-        const desired = Math.atan2(to.y - dog.y, to.x - dog.x);
-        const turn = 1 - Math.exp(-dtMs / 110);
-        const angle = dogAngleRef.current + normalizeAngle(desired - dogAngleRef.current) * turn;
-        dogAngleRef.current = angle;
-        dogBeamRot.setValue(angle * (180 / Math.PI));
-      }
-      dogBeamAnim.setValue(beamPx(dogPosRef.current));
-
-      // Клетка под центром пёсика - для BFS на следующем кадре.
-      const cellNow: Cell = {
-        x: Math.max(0, Math.min(maze.size - 1, Math.floor(dogPosRef.current.x))),
-        y: Math.max(0, Math.min(maze.size - 1, Math.floor(dogPosRef.current.y))),
-      };
-      if (cellNow.x !== dogCell.x || cellNow.y !== dogCell.y) dogRef.current = cellNow;
-
-      if (!chasing) {
+        // Патруль: луч видит кота -> пёс останавливается, смотрит на кота и "сомневается".
+        // Если кот убежал из луча до 1.5с — пёс продолжает патруль.
+        // Если кот пробыл в луче 1.5с — начинается погоня.
         const sees = inVisionCone(
           segments,
           dogPosRef.current,
           dogAngleRef.current,
           catPosRef.current,
         );
+
         if (sees) {
           dogSuspicionRef.current += dtMs;
-          // Пёсик «нащупал» кота: чуть поворачивает луч в его сторону.
           const toCat = Math.atan2(
             catPosRef.current.y - dogPosRef.current.y,
             catPosRef.current.x - dogPosRef.current.x,
           );
-          const turn = 1 - Math.exp(-dtMs / 180);
+          const turn = 1 - Math.exp(-dtMs / 140);
           dogAngleRef.current += normalizeAngle(toCat - dogAngleRef.current) * turn;
           dogBeamRot.setValue(dogAngleRef.current * (180 / Math.PI));
+          dogBeamAnim.setValue(beamPx(dogPosRef.current));
+
+          const alert = Math.min(1, dogSuspicionRef.current / dogAlertMs);
+          dogBeamOpacity.setValue(0.55 + 0.45 * alert);
+          dogHintOpacity.setValue(alert > 0.05 ? 1 : 0);
+          if (alert >= 0.35 && !dogHintRef.current) {
+            dogHintRef.current = true;
+            playSfx('magic');
+          }
+          if (dogSuspicionRef.current >= dogAlertMs) {
+            setDogModeBoth('chase');
+            dogSuspicionRef.current = 0;
+            dogLostRef.current = 0;
+            dogHintRef.current = false;
+            dogHintOpacity.setValue(0);
+            playSfx('bonk');
+          }
+          // стоит на месте, пока проверяет
         } else {
-          // Не теряем подозрение мгновенно: кот мелькнул - пёсик ещё смотрит.
-          dogSuspicionRef.current = Math.max(0, dogSuspicionRef.current - dtMs * 0.8);
-        }
-        const alert = Math.min(1, dogSuspicionRef.current / dogAlertMs);
-        dogBeamOpacity.setValue(0.55 + 0.45 * alert);
-        dogHintOpacity.setValue(alert > 0.18 ? 1 : 0);
-        if (!sees && dogSuspicionRef.current === 0) dogHintRef.current = false;
-        if (sees && alert >= 0.45 && !dogHintRef.current) {
-          dogHintRef.current = true;
-          playSfx('magic');
-        }
-        if (dogSuspicionRef.current >= dogAlertMs) {
-          setDogModeBoth('chase');
+          // Кот не в луче — подозрение сбрасывается, пёс продолжает патруль.
           dogSuspicionRef.current = 0;
-          dogLostRef.current = 0;
           dogHintRef.current = false;
           dogHintOpacity.setValue(0);
-          playSfx('bonk');
+          dogBeamOpacity.setValue(0.55);
+
+          if (!dogPatrolTargetRef.current) {
+            dogPatrolTargetRef.current = pickPatrolTarget(maze, dogCell, catRef.current);
+          }
+          let target = dogPatrolTargetRef.current;
+          let next = chaseStep(maze, dogCell, target);
+          if (!next) {
+            const center: Point = { x: target.x + 0.5, y: target.y + 0.5 };
+            if (Math.hypot(center.x - dog.x, center.y - dog.y) < 0.18) {
+              dogPatrolTargetRef.current = pickPatrolTarget(maze, dogCell, catRef.current);
+              target = dogPatrolTargetRef.current;
+              next = chaseStep(maze, dogCell, target);
+            }
+          }
+          const waypoint: Point = next
+            ? { x: next.x + 0.5, y: next.y + 0.5 }
+            : { x: target.x + 0.5, y: target.y + 0.5 };
+
+          const to = followTarget(
+            segments,
+            dog,
+            waypoint,
+            dtMs,
+            dogPatrolSpeed,
+            DOG_FOLLOW_TAU_MS,
+            DOG_BODY_RADIUS,
+            0.35,
+          );
+          const moved = Math.hypot(to.x - dog.x, to.y - dog.y);
+          if (moved > 0.0001) {
+            dogPosRef.current = to;
+            dogAnim.setValue(centerPx(to));
+            const desired = Math.atan2(to.y - dog.y, to.x - dog.x);
+            const turn = 1 - Math.exp(-dtMs / 110);
+            dogAngleRef.current = dogAngleRef.current + normalizeAngle(desired - dogAngleRef.current) * turn;
+            dogBeamRot.setValue(dogAngleRef.current * (180 / Math.PI));
+          }
+          dogBeamAnim.setValue(beamPx(dogPosRef.current));
+
+          const cellNow: Cell = {
+            x: Math.max(0, Math.min(maze.size - 1, Math.floor(dogPosRef.current.x))),
+            y: Math.max(0, Math.min(maze.size - 1, Math.floor(dogPosRef.current.y))),
+          };
+          if (cellNow.x !== dogCell.x || cellNow.y !== dogCell.y) dogRef.current = cellNow;
         }
-      } else {
-        dogHintOpacity.setValue(0);
-        const d = Math.hypot(
-          catPosRef.current.x - dogPosRef.current.x,
-          catPosRef.current.y - dogPosRef.current.y,
-        );
-        if (d < dogCatchDist) caught();
-      }
-    },
+      }    },
     [
       beamPx,
       caught,

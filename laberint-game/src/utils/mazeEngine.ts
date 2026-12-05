@@ -317,7 +317,7 @@ export const DOG_BEAM_RANGE = 4.8;
 export const DOG_BEAM_HALF_ANGLE = (38 * Math.PI) / 180;
 
 /** Сколько кот должен непрерывно быть в луче, чтобы началась погоня. */
-export const DOG_ALERT_MS = 2000;
+export const DOG_ALERT_MS = 1500;
 
 /** Сколько пёсик терпит «потерянного» кота, прежде чем вернуться в патруль. */
 export const DOG_LOSE_MS = 4000;
