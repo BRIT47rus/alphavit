@@ -7,7 +7,7 @@ import MusicButton from '../components/MusicButton';
 import BrandTitle from '../components/BrandTitle';
 import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, firstUncompleted, type LevelInfo } from '../data/levels';
-import { loadCompleted, loadDifficulty, saveDifficulty, loadDogEnabled, saveDogEnabled, loadVoiceEnabled, saveVoiceEnabled, loadHintsEnabled, saveHintsEnabled, loadMazeTheme, saveMazeTheme, type Difficulty, type MazeThemeId } from '../utils/storage';
+import { loadCompleted, loadStars, loadDifficulty, saveDifficulty, loadDogEnabled, saveDogEnabled, loadVoiceEnabled, saveVoiceEnabled, loadHintsEnabled, saveHintsEnabled, loadMazeTheme, saveMazeTheme, type Difficulty, type MazeThemeId } from '../utils/storage';
 import { GAME_ART } from '../data/gameArt';
 import { LETTER_INK, LETTER_TINT } from '../data/letterColors';
 import { playSfx } from '../utils/sounds';
@@ -31,6 +31,8 @@ export default function MenuScreen() {
   const router = useRouter();
   const r = useResponsive();
   const [completed, setCompleted] = useState<Set<string>>(new Set());
+  /** Рейтинг уровней ★1–3: `{ [slug]: звёзды }` — показываем на карточках. */
+  const [stars, setStars] = useState<Record<string, number>>({});
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
   const [dogEnabled, setDogEnabled] = useState(true);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
@@ -70,6 +72,9 @@ export default function MenuScreen() {
       let alive = true;
       void loadCompleted().then((list) => {
         if (alive) setCompleted(new Set(list));
+      });
+      void loadStars().then((map) => {
+        if (alive) setStars(map);
       });
       void loadDifficulty().then((d) => {
         if (alive) setDifficulty(d);
@@ -305,7 +310,7 @@ export default function MenuScreen() {
                   key={level.slug}
                   onPress={() => startLevel(level)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Буква ${level.letter}, слово ${level.word}${done ? ', пройдено' : ''}${level.hasDog ? ', с пёсиком' : ''}`}
+                  accessibilityLabel={`Буква ${level.letter}, слово ${level.word}${done ? `, пройдено, рейтинг ${stars[level.slug] ?? 1} из 3` : ''}${level.hasDog ? ', с пёсиком' : ''}`}
                   style={({ pressed }) => [
                     CARD_STYLES.base,
                     styles.letterCard,
@@ -316,11 +321,6 @@ export default function MenuScreen() {
                     },
                   ]}
                 >
-                  {done && (
-                    <View style={styles.doneBadge}>
-                      <Text style={styles.doneBadgeText}>⭐</Text>
-                    </View>
-                  )}
                   <View
                     style={[
                       styles.letterMedallion,
@@ -343,10 +343,16 @@ export default function MenuScreen() {
                   <Text
                     adjustsFontSizeToFit
                     numberOfLines={1}
-                    style={[styles.word, { fontSize: r.s(r.isSmall ? 9 : 11) }]}
+                    style={[styles.word, { fontSize: r.s(r.isSmall ? 11 : 13) }]}
                   >
                     {level.word}
                   </Text>
+                  {done && (
+                    // Рейтинг уровня: для старых сохранений без звёзд — 1★.
+                    <Text style={styles.cardStars}>
+                      {'⭐'.repeat(stars[level.slug] ?? 1)}
+                    </Text>
+                  )}
                 </Pressable>
               );
             })}
@@ -427,6 +433,9 @@ const styles = StyleSheet.create({
     borderRadius: SIZES.radiusRound,
     paddingHorizontal: SIZES.paddingLg,
     paddingVertical: SIZES.paddingSm,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderWidth: 2,
     borderColor: APP_THEME.accentGold,
     ...SIZES.shadowSm,
@@ -450,16 +459,17 @@ const styles = StyleSheet.create({
   },
   difficultyLabel: {
     ...TEXT_STYLES.subtitle,
-    fontSize: 13,
+    fontSize: 14,
   },
   difficultyPill: {
     backgroundColor: APP_THEME.surface,
     borderWidth: 2,
     borderColor: APP_THEME.borderWarm,
     borderRadius: SIZES.radiusRound,
-    paddingVertical: SIZES.paddingXs,
+    paddingVertical: SIZES.paddingSm,
     paddingHorizontal: SIZES.paddingLg,
-    minHeight: 40,
+    minHeight: 44,
+    alignItems: 'center',
     justifyContent: 'center',
   },
   difficultyPillActiveEasy: {
@@ -476,12 +486,16 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   difficultyPillTextActive: {
-    color: APP_THEME.surface,
+    // Тёмные чернила на яркой заливке: белый на зелёном/синем не проходит WCAG.
+    color: APP_THEME.textOnColor,
   },
   dogToggle: {
     borderRadius: SIZES.radiusRound,
     paddingVertical: SIZES.paddingSm,
     paddingHorizontal: SIZES.paddingLg,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderWidth: 2,
     ...SIZES.shadowSm,
   },
@@ -496,10 +510,10 @@ const styles = StyleSheet.create({
   dogToggleText: {
     color: APP_THEME.textPrimary,
     fontWeight: 'bold',
-    fontSize: 13,
+    fontSize: 14,
   },
   dogToggleTextOff: {
-    color: APP_THEME.surface,
+    color: APP_THEME.textOnColor,
   },
   settingsCard: {
     width: '100%',
@@ -526,7 +540,10 @@ const styles = StyleSheet.create({
   },
   themePill: {
     paddingHorizontal: SIZES.paddingMd,
-    paddingVertical: 8,
+    paddingVertical: SIZES.paddingSm,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: SIZES.radiusRound,
     backgroundColor: APP_THEME.surfaceLight,
     borderWidth: 2,
@@ -536,8 +553,8 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.accentBlue,
     borderColor: APP_THEME.accentBlue,
   },
-  themePillText: { color: APP_THEME.textPrimary, fontWeight: '700', fontSize: 12 },
-  themePillTextActive: { color: APP_THEME.surface },
+  themePillText: { color: APP_THEME.textPrimary, fontWeight: '700', fontSize: 13 },
+  themePillTextActive: { color: APP_THEME.textOnColor },
   miniTogglesRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -546,7 +563,10 @@ const styles = StyleSheet.create({
   },
   miniToggle: {
     paddingHorizontal: SIZES.paddingMd,
-    paddingVertical: 8,
+    paddingVertical: SIZES.paddingSm,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: SIZES.radiusRound,
     backgroundColor: APP_THEME.surfaceMuted,
     borderWidth: 2,
@@ -556,8 +576,8 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.accentGreen,
     borderColor: APP_THEME.accentGreen,
   },
-  miniToggleText: { color: APP_THEME.textPrimary, fontWeight: '700', fontSize: 12 },
-  miniToggleTextOn: { color: APP_THEME.surface },
+  miniToggleText: { color: APP_THEME.textPrimary, fontWeight: '700', fontSize: 13 },
+  miniToggleTextOn: { color: APP_THEME.textOnColor },
   playButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -574,7 +594,8 @@ const styles = StyleSheet.create({
     ...SIZES.shadowLg,
   },
   playEmoji: {
-    color: APP_THEME.surface,
+    // Тёмные чернила на ярком зелёном (6.3:1): белый давал только 2:1.
+    color: APP_THEME.textOnColor,
     fontSize: 26,
     fontWeight: 'bold',
   },
@@ -582,19 +603,19 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   playText: {
-    color: APP_THEME.surface,
+    color: APP_THEME.textOnColor,
     fontSize: 22,
     fontWeight: 'bold',
   },
   playSub: {
-    color: APP_THEME.surface,
-    opacity: 0.9,
-    fontSize: 12,
+    color: APP_THEME.textOnColor,
+    opacity: 0.85,
+    fontSize: 13,
     marginTop: 2,
   },
   gridTitle: {
     ...TEXT_STYLES.subtitle,
-    fontSize: 13,
+    fontSize: 14,
     alignSelf: 'center',
     marginTop: SIZES.paddingXs,
   },
@@ -618,17 +639,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  doneBadge: {
-    position: 'absolute',
-    top: 3,
-    right: 4,
-  },
-  doneBadgeText: {
-    fontSize: 14,
-  },
   letter: {
     ...TEXT_STYLES.title,
     fontWeight: 'bold',
+  },
+  cardStars: {
+    fontSize: 10,
+    lineHeight: 13,
+    marginTop: 1,
+    textAlign: 'center',
   },
   word: {
     ...TEXT_STYLES.muted,

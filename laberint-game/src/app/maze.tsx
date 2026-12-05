@@ -1,7 +1,6 @@
 ﻿import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
-  Easing,
   Image,
   Modal,
   PanResponder,
@@ -21,7 +20,6 @@ import Svg, {
   Image as SvgImage,
   LinearGradient,
   Path,
-  RadialGradient,
   Rect,
   Stop,
   Text as SvgText,
@@ -35,6 +33,13 @@ import CatAura from '../components/maze/CatAura';
 import RainbowWalls from '../components/maze/RainbowWalls';
 import CollectBurst from '../components/maze/CollectBurst';
 import WordSlots from '../components/maze/WordSlots';
+import { BigButton, SecondaryButton } from '../components/maze/MazeButtons';
+import FloatChar, { type FloatLetter } from '../components/maze/FloatChar';
+import GoldGlow from '../components/maze/GoldGlow';
+import BonusPickup from '../components/maze/BonusPickup';
+import StarCell from '../components/maze/StarCell';
+import DogBeam from '../components/maze/DogBeam';
+import DogView from '../components/maze/DogView';
 import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, levelBySlug, nextLevel, type LevelInfo } from '../data/levels';
 import { WORD_ART } from '../data/wordImages';
@@ -47,7 +52,6 @@ import {
   chaseStep,
   decorCells,
   DOG_ALERT_MS,
-  DOG_BEAM_HALF_ANGLE,
   DOG_BEAM_RANGE,
   DOG_BODY_RADIUS,
   DOG_CATCH_DISTANCE,
@@ -78,9 +82,10 @@ import { useTimers } from '../hooks/useTimers';
 import { playSfx } from '../utils/sounds';
 import { stopAllSounds } from '../utils/audioEngine';
 import { playLetterVoice, playWordVoice, playPraiseVoice, stopVoicePlayback } from '../utils/voice';
-import { markCompleted, bumpBonusFishTotal, bumpBonusShieldTotal, grantAward, loadCompleted, loadBonusFishTotal, loadBonusShieldTotal, type Difficulty, type MazeThemeId, type AwardId } from '../utils/storage';
+import { markCompleted, bumpBonusFishTotal, bumpBonusShieldTotal, grantAward, loadCompleted, loadBonusFishTotal, loadBonusShieldTotal, saveStarBest, type Difficulty, type MazeThemeId, type AwardId } from '../utils/storage';
+import { ratingStars } from '../utils/rating';
 import { useReduceMotion } from '../utils/motion';
-import { APP_THEME, FONT_FAMILY_SYSTEM } from '../utils/theme';
+import { APP_THEME, FONT_FAMILY_SYSTEM, MAZE_THEMES } from '../utils/theme';
 import { CARD_STYLES, SIZES, TEXT_STYLES } from '../utils/sharedStyles';
 import { useResponsive } from '../utils/responsive';
 
@@ -116,9 +121,6 @@ import { useResponsive } from '../utils/responsive';
 // ─────────────────────────────────────────────────────────
 
 type Phase = 'ready' | 'playing' | 'won' | 'caught';
-
-/** Всплывающая собранная буква: поднимается и тает над клеткой. */
-type FloatLetter = { char: string; x: number; y: number; key: number };
 
 const cellKey = (c: Cell) => `${c.x},${c.y}`;
 
@@ -168,27 +170,8 @@ export default function MazeScreen() {
     [params.slug],
   );
   const dogOn = level.hasDog && dogEnabled;
-  const themePalette = useMemo(() => {
-    if (mazeTheme === 'space') {
-      return {
-        bg: ['#1B1F5C', '#4B2A86', '#1E6FA3'] as const,
-        paper: '#EEF3FF',
-        border: '#8EA7FF',
-      };
-    }
-    if (mazeTheme === 'forest') {
-      return {
-        bg: ['#DFF6E6', '#BFE8C9', '#F7F1C8'] as const,
-        paper: '#FFFDF3',
-        border: '#A7D1A2',
-      };
-    }
-    return {
-      bg: ['#FFF3D6', '#FFE2F0', '#DDF3FF'] as const,
-      paper: '#FFFFFF',
-      border: APP_THEME.accentGold,
-    };
-  }, [mazeTheme]);
+  // Палитра темы поля - токены из theme.ts (MAZE_THEMES), hex в экране нет.
+  const themePalette = MAZE_THEMES[mazeTheme];
   const maze: MazeLevel = useMemo(
     () => buildLevel(level.letter, level.word, { difficulty }),
     [level, difficulty],
@@ -280,6 +263,13 @@ export default function MazeScreen() {
   const [jumpUsed, setJumpUsed] = useState(false);
   const jumpUsedRef = useRef(false);
   const jumpRef = useRef<{ dx: number; dy: number; left: number; duration: number } | null>(null);
+  /** Итоги раунда для рейтинга ★ (utils/rating.ts): поимки и «Путь».
+      Считаются через мягкие рестарты после поимки; обнуляются только на
+      новом уровне и в «Ещё раз». Прыжок/кость на рейтинг не влияют. */
+  const catchesRef = useRef(0);
+  const pathHintUsedRef = useRef(false);
+  /** Рейтинг текущей победы - показывается в карточке «Победа». */
+  const [winStars, setWinStars] = useState<1 | 2 | 3>(3);
   /** Указатель «ведения»: координаты в пикселях поля, null - цели нет. */
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
   const lastStepAtRef = useRef(0);
@@ -344,10 +334,11 @@ export default function MazeScreen() {
   }, []);
 
   const topBarH = r.s(r.isSmall ? 40 : 48);
-  const keyboardHintH = r.isWeb && !isTouch ? 22 : 0;
   const padH = difficulty === 'easy' ? SIZES.paddingSm : SIZES.paddingLg;
   const widthAvail = r.width - padH * 2;
-  const heightAvail = r.height - topBarH - keyboardHintH - SIZES.paddingMd * 2 - SIZES.paddingSm;
+  // Подсказки клавиатуры под полем больше нет - резерв 22 px убран (доска
+  // на десктопе использует всю доступную высоту).
+  const heightAvail = r.height - topBarH - SIZES.paddingMd * 2 - SIZES.paddingSm;
   const boardSide = Math.max(200, Math.min(700, Math.floor(Math.min(widthAvail, heightAvail))));
   const cell = boardSide / maze.size;
   /** Стены отрезками: столкновения свободного движения котёнка. */
@@ -447,6 +438,8 @@ export default function MazeScreen() {
   const [prevSlug, setPrevSlug] = useState(level.slug);
   if (prevSlug !== level.slug) {
     setPrevSlug(level.slug);
+    catchesRef.current = 0;
+    pathHintUsedRef.current = false;
     resetRound('ready');
   }
 
@@ -561,7 +554,13 @@ const winRound = useCallback(() => {
     pointerRef.current = null; // финиш: кот больше не тянется к старой точке
     playSfx('win');
     haptic('success');
-    void (async () => { await markCompleted(level.slug); await checkAwards(); })();
+    const stars = ratingStars(catchesRef.current, pathHintUsedRef.current);
+    setWinStars(stars);
+    void (async () => {
+      await markCompleted(level.slug);
+      await saveStarBest(level.slug, stars); // лучший рейтинг не ухудшается
+      await checkAwards();
+    })();
     catWinScale.setValue(1);
     Animated.sequence([
       Animated.spring(catWinScale, { toValue: 1.35, speed: 20, bounciness: 10, useNativeDriver: true }),
@@ -570,6 +569,28 @@ const winRound = useCallback(() => {
     schedule(() => { if (voiceEnabled) playPraiseVoice(); }, 350);
     schedule(() => { if (voiceEnabled) playWordVoice(level.slug); }, 1600);
   }, [catWinScale, checkAwards, level.slug, schedule, setPhaseBoth, voiceEnabled]);
+
+  // Звёзды рейтинга в карточке победы: выпрыгивают по очереди.
+  // «Уменьшить движение» — показываем сразу, без анимации.
+  const winStarAnims = useRef([new Animated.Value(0), new Animated.Value(0), new Animated.Value(0)]).current;
+  useEffect(() => {
+    if (phase !== 'won') {
+      winStarAnims.forEach((a) => a.setValue(0));
+      return;
+    }
+    if (reduceMotion) {
+      winStarAnims.forEach((a) => a.setValue(1));
+      return;
+    }
+    const anims = winStarAnims.map((a, i) =>
+      Animated.sequence([
+        Animated.delay(180 + i * 240),
+        Animated.spring(a, { toValue: 1, speed: 26, bounciness: 14, useNativeDriver: true }),
+      ]),
+    );
+    anims.forEach((a) => a.start());
+    return () => anims.forEach((a) => a.stop());
+  }, [phase, reduceMotion, winStarAnims]);
 
   const caught = useCallback(() => {
     if (phaseRef.current !== 'playing') return;
@@ -587,6 +608,7 @@ const winRound = useCallback(() => {
     }
     setPhaseBoth('caught');
     pointerRef.current = null;
+    catchesRef.current += 1; // поимка — в минус рейтингу ★
     playSfx('wrong');
     haptic('warning');
     // Пёсик уходит со сцены; снова выбежит после следующей буквы.
@@ -686,6 +708,7 @@ const winRound = useCallback(() => {
 
   const showHintPath = useCallback(() => {
     if (phaseRef.current !== 'playing') return;
+    pathHintUsedRef.current = true; // подсказка пути — максимум 2★
     const from = catRef.current;
     const target = currentIdx >= 0 ? maze.letterCells[currentIdx] : maze.finish;
     if (!target) return;
@@ -1114,10 +1137,10 @@ const winRound = useCallback(() => {
     });
   }, []);
 
-  // Веб с мышью: кот идёт за курсором без нажатия (главный сценарий
-  // десктопа). Координаты - от прямоугольника поля, поэтому работают
-  // и при скролле, и внутри iframe.
-  // Движение за мышью (web desktop): кот следует только при зажатой ЛКМ.
+  // Веб с мышью (desktop): кот следует за курсором при зажатой ЛКМ -
+  // кнопку держат всё движение, после отпускания кот останавливается
+  // (pointerRef = null → followPointer без цели). Координаты - от
+  // прямоугольника поля, поэтому работают и при скролле, и внутри iframe.
   // На телефоне/планшете работает палец через PanResponder.
   useEffect(() => {
     if (isTouch || !r.isWeb || typeof window === 'undefined') return;
@@ -1216,11 +1239,8 @@ const winRound = useCallback(() => {
   const letterChipSize = r.s(r.isSmall ? 38 : 44);
   const next = nextLevel(level.slug);
   const currentCell = currentIdx >= 0 ? maze.letterCells[currentIdx] : null;
-  const wallStops = mazeTheme === 'space'
-    ? (['#7C6CFF', '#5B8CFF', '#9B7BFF'] as const)
-    : mazeTheme === 'forest'
-      ? (['#7FAE74', '#5F8F5B', '#9BC48E'] as const)
-      : APP_THEME.mazeWallStops;
+  // Стены темы: та же палитра, что и фон/брама (MAZE_THEMES в theme.ts).
+  const wallStops = themePalette.wallStops;
   // Радиус «листа» в клетках = радиус карточки в пикселях (углы совпадают).
   const sheetRx = SIZES.radiusLg / cell;
   // Радиус внешней стены чуть меньше, чтобы углы были концентричны листу.
@@ -1514,7 +1534,7 @@ const winRound = useCallback(() => {
                     y={0.065}
                     width={maze.size - 0.13}
                     height={maze.size - 0.13}
-                    rx={0.5}
+                    rx={wallRx}
                     fill="none"
                     stroke={APP_THEME.mazeWallShadow}
                     strokeWidth={0.13}
@@ -1572,10 +1592,7 @@ const winRound = useCallback(() => {
                 <GoldGlow cell={currentCell} px={cell} reduceMotion={reduceMotion} />
               )}
 
-              {/* Котёнок: фирменный маскот Буквоша (не системный эмодзи).
-                  pointerEvents none - касание всегда считается от поля, а не
-                  от фишки: locationX остаётся координатой лабиринта. */}
-                            {/* Пульс цели (следующая буква / звезда) */}
+              {/* Пульс цели (следующая буква / звезда) */}
               {(() => {
                 const tc = currentIdx >= 0 ? maze.letterCells[currentIdx] : maze.finish;
                 if (!tc) return null;
@@ -1601,6 +1618,9 @@ const winRound = useCallback(() => {
 
               <CatAura anim={catAnim} cell={cell} />
 
+              {/* Котёнок: фирменный маскот Буквоша (не системный эмодзи).
+                  pointerEvents none - касание всегда считается от поля, а не
+                  от фишки: locationX остаётся координатой лабиринта. */}
               <Animated.View
                 pointerEvents="none"
                 style={{
@@ -1812,7 +1832,34 @@ const winRound = useCallback(() => {
                   <Text style={styles.winWordHint}>нажми, чтобы услышать слово</Text>
                 </View>
               </Pressable>
-              <Text style={styles.winStars}>⭐ Уровень {level.number} пройден!</Text>
+              <View
+                style={styles.winRating}
+                accessibilityRole="text"
+                accessibilityLabel={`Рейтинг уровня: ${winStars} из 3`}
+              >
+                {[0, 1, 2].map((i) => {
+                  const a = winStarAnims[i]!;
+                  const earned = i < winStars;
+                  return (
+                    <Animated.Text
+                      key={i}
+                      style={[
+                        styles.winRatingStar,
+                        {
+                          opacity: a.interpolate({
+                            inputRange: [0, 1],
+                            outputRange: earned ? [0, 1] : [0, 0.25],
+                          }),
+                          transform: [{ scale: a }],
+                        },
+                      ]}
+                    >
+                      ⭐
+                    </Animated.Text>
+                  );
+                })}
+              </View>
+              <Text style={styles.winStars}>Уровень {level.number} пройден!</Text>
               {bonuses.length > 0 && <Text style={styles.winGoal}>{bonuses.filter(b => bonusTaken[cellKey(b.cell)]).length === bonuses.length ? '🎯 Цель выполнена: бонусы собраны!' : `🎯 Бонусы: ${bonuses.filter(b => bonusTaken[cellKey(b.cell)]).length}/${bonuses.length}`}</Text>}
               <BigButton
                 label={`▶ Дальше: ${next.letter}`}
@@ -1828,6 +1875,8 @@ const winRound = useCallback(() => {
                   a11y="Пройти уровень ещё раз"
                   onPress={() => {
                     playSfx('click');
+                    catchesRef.current = 0; // свежая попытка - рейтинг заново
+                    pathHintUsedRef.current = false;
                     resetRound('playing');
                   }}
                 />
@@ -1867,362 +1916,6 @@ const winRound = useCallback(() => {
         )}
 </SafeAreaView>
     </GradientBackground>
-  );
-}
-
-// ─── Кнопки оверлеев ──────────────────────────────────────
-
-function BigButton({
-  label,
-  a11y,
-  onPress,
-  tone = 'green',
-}: {
-  label: string;
-  a11y: string;
-  onPress: () => void;
-  tone?: 'green' | 'violet';
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={a11y}
-      style={({ pressed }) => [
-        styles.bigButton,
-        tone === 'violet' ? { backgroundColor: APP_THEME.accentViolet } : null,
-        { transform: [{ scale: pressed ? 0.95 : 1 }], opacity: pressed ? 0.9 : 1 },
-      ]}
-    >
-      <Text style={styles.bigButtonText}>{label}</Text>
-    </Pressable>
-  );
-}
-
-function SecondaryButton({
-  label,
-  a11y,
-  onPress,
-}: {
-  label: string;
-  a11y: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={a11y}
-      style={({ pressed }) => [
-        styles.winSecondary,
-        { transform: [{ scale: pressed ? 0.95 : 1 }], opacity: pressed ? 0.9 : 1 },
-      ]}
-    >
-      <Text style={styles.winSecondaryText}>{label}</Text>
-    </Pressable>
-  );
-}
-
-// ─── Вспомогательные компоненты поля ──────────────────────
-
-/** Всплывающая буква над клеткой собранной буквы. */
-function FloatChar({ item, cell }: { item: FloatLetter; cell: number }) {
-  const anim = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.timing(anim, {
-      toValue: 1,
-      duration: 700,
-      easing: Easing.out(Easing.ease),
-      useNativeDriver: true,
-    }).start();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- одноразовая анимация по key
-  }, []);
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={{
-        position: 'absolute',
-        left: item.x * cell,
-        top: item.y * cell,
-        width: cell,
-        height: cell,
-        alignItems: 'center',
-        justifyContent: 'center',
-        opacity: anim.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
-        transform: [
-          { translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [0, -cell * 0.9] }) },
-        ],
-      }}
-    >
-      <Text style={{ fontSize: cell * 0.6, fontWeight: 'bold', color: APP_THEME.accentBlueDark }}>
-        {item.char}
-      </Text>
-    </Animated.View>
-  );
-}
-
-/** Золотая пульс-подсветка текущей буквы (клетка за фишкой). */
-function GoldGlow({ cell: c, px, reduceMotion }: { cell: Cell; px: number; reduceMotion: boolean }) {
-  const pulse = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    if (reduceMotion) {
-      pulse.setValue(1);
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, {
-          toValue: 1.12,
-          duration: 480,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-        Animated.timing(pulse, {
-          toValue: 1,
-          duration: 480,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [pulse, reduceMotion]);
-
-  const pad = px * 0.08;
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={{
-        position: 'absolute',
-        left: c.x * px - pad,
-        top: c.y * px - pad,
-        width: px + pad * 2,
-        height: px + pad * 2,
-        borderRadius: (px + pad * 2) * 0.32,
-        borderWidth: 3,
-        borderColor: APP_THEME.mazeCurrentBorder,
-        transform: [{ scale: pulse }],
-        ...SIZES.glowStar,
-      }}
-    />
-  );
-}
-
-/** Звезда-финиш: мягко пульсирует (кроме «Уменьшить движение»). */
-function BonusPickup({ x, y, cell, kind, reduceMotion }: { x: number; y: number; cell: number; kind: 'fish' | 'shield'; reduceMotion: boolean }) {
-  const bob = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (reduceMotion) { bob.setValue(0); return; }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(bob, { toValue: 1, duration: 700, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(bob, { toValue: 0, duration: 700, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [bob, reduceMotion]);
-  const translateY = bob.interpolate({ inputRange: [0, 1], outputRange: [0, -cell * 0.08] });
-  const scale = bob.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={{
-        position: 'absolute',
-        left: x * cell,
-        top: y * cell,
-        width: cell,
-        height: cell,
-        alignItems: 'center',
-        justifyContent: 'center',
-        transform: [{ translateY }, { scale }],
-      }}
-    >
-      <Text style={{ fontSize: cell * 0.46 }}>{kind === 'fish' ? '🐟' : '🫧'}</Text>
-    </Animated.View>
-  );
-}
-
-function StarCell({ pos, px, reduceMotion }: { pos: Cell; px: number; reduceMotion: boolean }) {
-  const pulse = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    if (reduceMotion) {
-      pulse.setValue(1);
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, {
-          toValue: 1.24,
-          duration: 520,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-        Animated.timing(pulse, {
-          toValue: 1,
-          duration: 520,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [pulse, reduceMotion]);
-
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={{
-        position: 'absolute',
-        left: pos.x * px,
-        top: pos.y * px,
-        width: px,
-        height: px,
-        alignItems: 'center',
-        justifyContent: 'center',
-        transform: [{ scale: pulse }],
-        ...SIZES.glowStar,
-      }}
-    >
-      <Text style={{ fontSize: px * 0.6 }}>⭐</Text>
-    </Animated.View>
-  );
-}
-
-/** Луч-«взгляд» пёсика: конус с мягким затуханием, вращается вокруг него. */
-function DogBeam({
-  anim,
-  rotate,
-  opacity,
-  cell,
-}: {
-  anim: Animated.ValueXY;
-  rotate: Animated.Value;
-  opacity: Animated.Value;
-  cell: number;
-}) {
-  const side = DOG_BEAM_RANGE * 2 * cell;
-  const center = side / 2;
-  const radius = DOG_BEAM_RANGE * cell;
-  const half = DOG_BEAM_HALF_ANGLE;
-  const endX = center + radius * Math.cos(half);
-  const endY = radius * Math.sin(half);
-  const cone = `M ${center} ${center} L ${endX} ${center - endY} A ${radius} ${radius} 0 0 1 ${endX} ${center + endY} Z`;
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={{
-        position: 'absolute',
-        width: side,
-        height: side,
-        opacity,
-        transform: [
-          ...anim.getTranslateTransform(),
-          {
-            rotate: rotate.interpolate({
-              inputRange: [-100000, 100000],
-              outputRange: ['-100000deg', '100000deg'],
-            }),
-          },
-        ],
-      }}
-    >
-      <Svg width={side} height={side}>
-        <Defs>
-          <RadialGradient
-            id="mazeDogBeam"
-            gradientUnits="userSpaceOnUse"
-            cx={center}
-            cy={center}
-            r={radius}
-          >
-            <Stop offset="0" stopColor={APP_THEME.mazeCurrentBg} stopOpacity={0.62} />
-            <Stop offset="0.72" stopColor={APP_THEME.mazeVowelBg} stopOpacity={0.2} />
-            <Stop offset="1" stopColor={APP_THEME.mazeVowelBg} stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        <Path
-          d={cone}
-          fill="url(#mazeDogBeam)"
-          stroke={APP_THEME.mazeVowelBorder}
-          strokeWidth={Math.max(1, cell * 0.02)}
-          strokeOpacity={0.28}
-          strokeLinejoin="round"
-        />
-      </Svg>
-    </Animated.View>
-  );
-}
-
-/** Пёсик-эмодзи: появляется с «выпрыгом», бежит плавно. */
-function DogView({
-  anim,
-  cell,
-  reduceMotion,
-  chase,
-  hintOpacity,
-}: {
-  anim: Animated.ValueXY;
-  cell: number;
-  reduceMotion: boolean;
-  chase: boolean;
-  hintOpacity: Animated.Value;
-}) {
-  const pop = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
-  useEffect(() => {
-    if (reduceMotion) return;
-    Animated.sequence([
-      Animated.spring(pop, { toValue: 1.25, speed: 30, bounciness: 14, useNativeDriver: true }),
-      Animated.spring(pop, { toValue: 1, speed: 26, bounciness: 8, useNativeDriver: true }),
-    ]).start();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- одноразовый «выпрыг» при появлении
-  }, []);
-
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={{
-        position: 'absolute',
-        width: cell,
-        height: cell,
-        transform: [...anim.getTranslateTransform(), { scale: pop }],
-        alignItems: 'center',
-        justifyContent: 'center',
-        ...SIZES.glowDog,
-      }}
-    >
-      <Text style={{ fontSize: cell * 0.72, lineHeight: cell, textAlign: 'center' }}>🐶</Text>
-      {chase ? (
-        <Text
-          style={{
-            position: 'absolute',
-            top: -cell * 0.18,
-            right: 0,
-            fontSize: cell * 0.34,
-            fontWeight: 'bold',
-            color: APP_THEME.accentRed,
-          }}
-        >
-          !
-        </Text>
-      ) : (
-        <Animated.Text
-          style={{
-            position: 'absolute',
-            top: -cell * 0.18,
-            right: 0,
-            fontSize: cell * 0.32,
-            fontWeight: 'bold',
-            color: APP_THEME.mazeVowelText,
-            opacity: hintOpacity,
-          }}
-        >
-          ?
-        </Animated.Text>
-      )}
-    </Animated.View>
   );
 }
 
@@ -2270,14 +1963,14 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.accentOrange,
     borderRadius: SIZES.radiusRound,
     paddingHorizontal: SIZES.paddingLg,
-    paddingVertical: SIZES.paddingXs,
+    paddingVertical: SIZES.paddingSm,
     marginBottom: SIZES.paddingXs,
     ...SIZES.shadowMd,
   },
   hintText: {
-    color: APP_THEME.surface,
+    color: APP_THEME.textOnColor,
     fontWeight: 'bold',
-    fontSize: 13,
+    fontSize: 14,
   },
   guideChip: {
     alignSelf: 'center',
@@ -2293,7 +1986,7 @@ const styles = StyleSheet.create({
   guideText: {
     color: APP_THEME.textPrimary,
     fontWeight: 'bold',
-    fontSize: 13,
+    fontSize: 14,
     textAlign: 'center',
   },
   boardRow: {
@@ -2329,9 +2022,10 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: APP_THEME.accentGold,
     borderRadius: SIZES.radiusRound,
-    paddingVertical: SIZES.paddingXs,
+    paddingVertical: SIZES.paddingSm,
     paddingHorizontal: SIZES.paddingMd,
-    minHeight: 40,
+    minHeight: 44,
+    alignItems: 'center',
     justifyContent: 'center',
     ...SIZES.shadowSm,
   },
@@ -2351,16 +2045,7 @@ const styles = StyleSheet.create({
   actionBtnText: {
     color: APP_THEME.textPrimary,
     fontWeight: 'bold',
-    fontSize: 13,
-  },
-  actionBtnTextUsed: {
-    color: APP_THEME.textMuted,
-  },
-  keyboardHint: {
-    textAlign: 'center',
-    color: APP_THEME.textSecondary,
-    fontSize: 11,
-    paddingBottom: SIZES.paddingSm,
+    fontSize: 14,
   },
   overlayBox: {
     position: 'absolute',
@@ -2432,13 +2117,13 @@ const styles = StyleSheet.create({
   },
   readyDog: {
     color: APP_THEME.textSecondary,
-    fontSize: 12,
+    fontSize: 13,
     textAlign: 'center',
     marginBottom: SIZES.paddingSm,
   },
   readyBonus: {
     color: APP_THEME.accentBlueDark,
-    fontSize: 12,
+    fontSize: 13,
     textAlign: 'center',
     marginBottom: SIZES.paddingMd,
     fontWeight: '700',
@@ -2457,7 +2142,7 @@ const styles = StyleSheet.create({
   },
   caughtText: {
     color: APP_THEME.textSecondary,
-    fontSize: 13,
+    fontSize: 14,
     textAlign: 'center',
     marginTop: SIZES.paddingSm,
     marginBottom: SIZES.paddingMd,
@@ -2467,19 +2152,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: 'center',
     marginTop: 8,
-  },
-  bigButton: {
-    backgroundColor: APP_THEME.accentGreen,
-    borderRadius: SIZES.radiusXl,
-    paddingVertical: SIZES.paddingMd,
-    paddingHorizontal: SIZES.paddingXl,
-    alignItems: 'center',
-    ...SIZES.shadowMd,
-  },
-  bigButtonText: {
-    color: APP_THEME.surface,
-    fontWeight: 'bold',
-    fontSize: 18,
   },
   modalRoot: {
     flex: 1,
@@ -2535,7 +2207,7 @@ const styles = StyleSheet.create({
   },
   winWordHint: {
     color: APP_THEME.textMuted,
-    fontSize: 12,
+    fontSize: 13,
     marginTop: 4,
   },
   winStars: {
@@ -2545,8 +2217,18 @@ const styles = StyleSheet.create({
     marginTop: SIZES.paddingSm,
     marginBottom: SIZES.paddingLg,
   },
+  winRating: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: SIZES.paddingXs,
+    marginTop: SIZES.paddingMd,
+  },
+  winRatingStar: {
+    fontSize: 26,
+  },
   winGoal: {
-    color: APP_THEME.accentGreen,
+    // Тёмно-синий на белом (4.88:1): зелёный accentGreen по карточке не проходил.
+    color: APP_THEME.accentBlueDark,
     fontSize: 13,
     fontWeight: '700',
     textAlign: 'center',
@@ -2556,21 +2238,6 @@ const styles = StyleSheet.create({
     gap: SIZES.paddingSm,
     marginTop: SIZES.paddingSm,
     alignSelf: 'stretch',
-  },
-  winSecondary: {
-    backgroundColor: APP_THEME.surfaceLight,
-    borderRadius: SIZES.radiusMd,
-    paddingVertical: SIZES.paddingMd,
-    paddingHorizontal: SIZES.paddingLg,
-    borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
-    flex: 1,
-    alignItems: 'center',
-  },
-  winSecondaryText: {
-    color: APP_THEME.textPrimary,
-    fontWeight: 'bold',
-    fontSize: 14,
   },
   rewardToast: {
     position: 'absolute',
