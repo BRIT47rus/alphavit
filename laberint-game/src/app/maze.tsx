@@ -905,22 +905,46 @@ export default function MazeScreen() {
   // Веб с мышью: кот идёт за курсором без нажатия (главный сценарий
   // десктопа). Координаты - от прямоугольника поля, поэтому работают
   // и при скролле, и внутри iframe.
+  // Движение за мышью (web desktop): кот следует только при зажатой ЛКМ.
+  // На телефоне/планшете работает палец через PanResponder.
   useEffect(() => {
-    if (!r.isWeb || isTouch || typeof window === 'undefined') return;
-    const onMove = (e: PointerEvent) => {
-      if (phaseRef.current !== 'playing') return;
-      const node = boardRef.current as unknown as {
-        getBoundingClientRect?: () => { left: number; top: number; width: number; height: number };
-      } | null;
-      const rect = node?.getBoundingClientRect?.();
-      if (!rect) return;
+    if (isTouch || !r.isWeb || typeof window === 'undefined') return;
+    const getPos = (e: PointerEvent) => {
+      const rect = boardRef.current?.getBoundingClientRect?.();
+      if (!rect) return null;
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
-      if (x < 0 || y < 0 || x > rect.width || y > rect.height) return;
-      pointerRef.current = { x, y };
+      if (x < 0 || y < 0 || x > rect.width || y > rect.height) return null;
+      return { x, y };
     };
+    const onDown = (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      const pos = getPos(e);
+      if (pos) pointerRef.current = pos;
+    };
+    const onMove = (e: PointerEvent) => {
+      if ((e.buttons & 1) !== 1) {
+        pointerRef.current = null;
+        return;
+      }
+      const pos = getPos(e);
+      pointerRef.current = pos; // null если вне поля — кот останавливается
+    };
+    const onUp = () => {
+      pointerRef.current = null;
+    };
+    window.addEventListener('pointerdown', onDown, { passive: true });
     window.addEventListener('pointermove', onMove, { passive: true });
-    return () => window.removeEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp, { passive: true });
+    window.addEventListener('pointercancel', onUp, { passive: true });
+    window.addEventListener('blur', onUp);
+    return () => {
+      window.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('blur', onUp);
+    };
   }, [isTouch, r.isWeb]);
 
   // Клавиатура (web): стрелки и WASD/ЦФЫВ - бонус к ведению. Каждое
@@ -1442,7 +1466,7 @@ export default function MazeScreen() {
                 a11y={`Следующая буква ${next.letter}, слово ${next.word}`}
                 onPress={() => {
                   playSfx('click');
-                  router.replace({ pathname: '/maze', params: { slug: next.slug } });
+                  router.replace({ pathname: '/maze', params: { slug: next.slug, difficulty } });
                 }}
               />
               <View style={styles.winSecondaryRow}>

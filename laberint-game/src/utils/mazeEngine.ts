@@ -76,7 +76,7 @@ const mulberry32 = (seed: number): (() => number) => {
 
 type RawMaze = { vw: boolean[][]; hw: boolean[][]; path: Cell[] };
 
-function buildMaze(w: number, h: number, rnd: () => number): RawMaze {
+function buildMaze(w: number, h: number, rnd: () => number, removalRate = 0.12): RawMaze {
   /* vw[y][x] - стена справа от клетки (x,y); hw[y][x] - стена снизу от (x,y) */
   const vw = Array.from({ length: h }, () => Array<boolean>(w - 1).fill(true));
   const hw = Array.from({ length: h - 1 }, () => Array<boolean>(w).fill(true));
@@ -101,12 +101,12 @@ function buildMaze(w: number, h: number, rnd: () => number): RawMaze {
     vis[pick.ny]![pick.nx] = true;
     stack.push({ x: pick.nx, y: pick.ny });
   }
-  /* «Расплетение»: убираем ~12 % стен - несколько дорог, детям 4–7 лет легче */
+  /* «Расплетение»: убираем часть стен — на лёгком больше проходов. */
   for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w - 1; x++) if (vw[y]![x] && rnd() < 0.12) vw[y]![x] = false;
+    for (let x = 0; x < w - 1; x++) if (vw[y]![x] && rnd() < removalRate) vw[y]![x] = false;
   }
   for (let y = 0; y < h - 1; y++) {
-    for (let x = 0; x < w; x++) if (hw[y]![x] && rnd() < 0.12) hw[y]![x] = false;
+    for (let x = 0; x < w; x++) if (hw[y]![x] && rnd() < removalRate) hw[y]![x] = false;
   }
   /* Кратчайший путь (0,0) → (w-1,h-1) по открытым стенам */
   const prev = new Map<string, Cell | null>();
@@ -146,9 +146,10 @@ function buildMaze(w: number, h: number, rnd: () => number): RawMaze {
 export function mazeSizeForWord(word: string, difficulty: MazeDifficulty = 'medium'): number {
   const n = word.length;
   if (difficulty === 'easy') {
-    if (n <= 3) return 6;
-    if (n <= 5) return 7;
-    return 8;
+    // На лёгком поле крупнее и заметнее: меньше клеток, меньше коридоров.
+    if (n <= 4) return 5;
+    if (n <= 6) return 6;
+    return 7;
   }
   return n <= 3 ? 8 : n <= 5 ? 10 : 12;
 }
@@ -164,7 +165,7 @@ export function buildLevel(
 ): MazeLevel {
   const difficulty = options?.difficulty ?? 'medium';
   const size = mazeSizeForWord(word, difficulty);
-  const { vw, hw, path } = buildMaze(size, size, mulberry32(hashCode(`${letter}-${word}`)));
+  const { vw, hw, path } = buildMaze(size, size, mulberry32(hashCode(`${letter}-${word}`)), difficulty === 'easy' ? 0.34 : 0.12);
   const n = word.length;
   /* Индексы клеток для букв: равномерно, не задевая старт (0) и финиш
      (последняя) - формула печатных листов, сохранена 1:1. */
