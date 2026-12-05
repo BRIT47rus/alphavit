@@ -260,6 +260,7 @@ export default function MazeScreen() {
 
   const [floatLetter, setFloatLetter] = useState<FloatLetter | null>(null);
   const hintOpacity = useRef(new Animated.Value(0)).current;
+  const targetPulse = useRef(new Animated.Value(0)).current;
   const [hintVisible, setHintVisible] = useState(false);
   const [hintPath, setHintPath] = useState<Cell[] | null>(null);
   const [trail, setTrail] = useState<Point[]>([]);
@@ -1285,7 +1286,31 @@ export default function MazeScreen() {
               {/* Котёнок: фирменный маскот Буквоша (не системный эмодзи).
                   pointerEvents none - касание всегда считается от поля, а не
                   от фишки: locationX остаётся координатой лабиринта. */}
-              <Animated.View
+                            {/* Пульс цели (следующая буква / звезда) */}
+              {(() => {
+                const tc = currentIdx >= 0 ? maze.letterCells[currentIdx] : maze.finish;
+                if (!tc) return null;
+                const size = cell * 0.92;
+                return (
+                  <Animated.View
+                    pointerEvents="none"
+                    style={{
+                      position: 'absolute',
+                      left: tc.x * cell + cell * 0.04,
+                      top: tc.y * cell + cell * 0.04,
+                      width: size,
+                      height: size,
+                      borderRadius: size / 2,
+                      borderWidth: 3,
+                      borderColor: APP_THEME.accentGold,
+                      opacity: targetPulse.interpolate({ inputRange: [0, 1], outputRange: [0.15, 0.55] }),
+                      transform: [{ scale: targetPulse.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1.12] }) }],
+                    }}
+                  />
+                );
+              })()}
+
+<Animated.View
                 pointerEvents="none"
                 style={{
                   position: 'absolute',

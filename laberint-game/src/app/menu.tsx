@@ -1,5 +1,5 @@
-import React, { useCallback, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import GradientBackground from '../components/GradientBackground';
@@ -32,6 +32,32 @@ export default function MenuScreen() {
   const r = useResponsive();
   const [completed, setCompleted] = useState<Set<string>>(new Set());
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
+  const playPulse = useRef(new Animated.Value(1)).current;
+  const floatA = useRef(new Animated.Value(0)).current;
+  const floatB = useRef(new Animated.Value(0)).current;
+  const floatC = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(playPulse, { toValue: 1.04, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        Animated.timing(playPulse, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      ]),
+    );
+    const mkFloat = (v: Animated.Value, delay: number) =>
+      Animated.loop(
+        Animated.sequence([
+          Animated.delay(delay),
+          Animated.timing(v, { toValue: 1, duration: 2200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+          Animated.timing(v, { toValue: 0, duration: 2200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        ]),
+      );
+    const a = mkFloat(floatA, 0);
+    const b = mkFloat(floatB, 500);
+    const c = mkFloat(floatC, 1000);
+    loop.start(); a.start(); b.start(); c.start();
+    return () => { loop.stop(); a.stop(); b.stop(); c.stop(); };
+  }, [floatA, floatB, floatC, playPulse]);
 
   // Прогресс читаем при каждом возврате фокуса (после победы экран меню
   // остаётся смонтированным - mount-effect видел бы только нули).
@@ -89,6 +115,11 @@ export default function MenuScreen() {
             <BrandTitle size={r.s(r.isSmall ? 24 : 30)} />
           </View>
           <MusicButton />
+        <View pointerEvents="none" style={styles.fxLayer}>
+          <Animated.Text style={[styles.floater, styles.floaterA, { transform: [{ translateY: floatA.interpolate({ inputRange: [0, 1], outputRange: [0, -14] }) }, { rotate: floatA.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '8deg'] }) }] }]}>✨</Animated.Text>
+          <Animated.Text style={[styles.floater, styles.floaterB, { transform: [{ translateY: floatB.interpolate({ inputRange: [0, 1], outputRange: [0, -18] }) }, { rotate: floatB.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-10deg'] }) }] }]}>🌟</Animated.Text>
+          <Animated.Text style={[styles.floater, styles.floaterC, { transform: [{ translateY: floatC.interpolate({ inputRange: [0, 1], outputRange: [0, -12] }) }, { rotate: floatC.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '12deg'] }) }] }]}>💫</Animated.Text>
+        </View>
         </View>
 
         <ScrollView
@@ -164,6 +195,7 @@ export default function MenuScreen() {
           </View>
 
           {/* Большая кнопка «Играть» */}
+          <Animated.View style={{ transform: [{ scale: playPulse }] }}>
           <Pressable
             onPress={playNext}
             accessibilityRole="button"
@@ -182,6 +214,7 @@ export default function MenuScreen() {
               </Text>
             </View>
           </Pressable>
+          </Animated.View>
 
           {/* Сетка букв */}
           <Text style={styles.gridTitle}>Или выбери букву</Text>
@@ -423,4 +456,15 @@ const styles = StyleSheet.create({
     ...TEXT_STYLES.muted,
     marginTop: 3,
   },
+  fxLayer: {
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+  },
+  floater: {
+    position: 'absolute',
+    fontSize: 28,
+    opacity: 0.75,
+  },
+  floaterA: { top: 90, left: 24 },
+  floaterB: { top: 150, right: 28, fontSize: 32 },
+  floaterC: { top: 260, left: 40, fontSize: 24 },
 });
