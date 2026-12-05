@@ -8,12 +8,20 @@ import {
   cellKeyOf,
   decorCells,
   distField,
+  DOG_BEAM_HALF_ANGLE,
+  DOG_BEAM_RANGE,
+  DOG_BODY_RADIUS,
+  DOG_PATROL_SPEED,
   followPointer,
+  followTarget,
+  hasLineOfSight,
   hitsWalls,
+  inVisionCone,
   interiorWallsPath,
   isOpen,
   isVowel,
   mazeSizeForWord,
+  pickPatrolTarget,
   wallSegments,
   wallsPath,
   chaseStep,
@@ -168,6 +176,57 @@ describe('mazeEngine: свободное ведение котёнка', () => {
     expect(Math.hypot(p.x - target.x, p.y - target.y)).toBeLessThan(0.05);
     // Указателя нет - кот стоит.
     expect(followPointer(segs, p, null, 16)).toEqual(p);
+  });
+});
+
+describe('mazeEngine: пёсик - луч, патруль и плавное движение', () => {
+  test('луч видит только в конусе и не видит сквозь стену', () => {
+    const level = buildLevel('А', 'Арбуз');
+    const segs = wallSegments(level);
+    const dog: Point = { x: 0.5, y: 0.5 };
+    // Вниз от старта открыто, вправо - стена x=1.
+    expect(hasLineOfSight(segs, dog, { x: 0.5, y: 1.5 })).toBe(true);
+    expect(hasLineOfSight(segs, dog, { x: 2.5, y: 0.5 })).toBe(false);
+    // Смотрит вниз: кот внизу - да, кот сзади вне ближнего чутья - нет (угол), за стеной - нет.
+    expect(inVisionCone(segs, dog, Math.PI / 2, { x: 0.5, y: 1.5 }, 2, Math.PI / 4)).toBe(true);
+    expect(inVisionCone(segs, dog, 0, { x: 0.5, y: 1.8 }, 2, Math.PI / 4)).toBe(false);
+    expect(inVisionCone(segs, dog, 0, { x: 2.5, y: 0.5 }, 3, Math.PI / 4)).toBe(false);
+    // Совсем рядом пёсик замечает кота даже не глядя прямо (но не сквозь стену).
+    expect(inVisionCone(segs, dog, 0, { x: 0.5, y: 1.0 }, 2, Math.PI / 4)).toBe(true);
+    // Константы луча - в разумных пределах поля.
+    expect(DOG_BEAM_RANGE).toBeGreaterThan(2);
+    expect(DOG_BEAM_HALF_ANGLE).toBeGreaterThan(0.2);
+  });
+
+  test('плавный шаг пёсика ограничен скоростью и доходит до цели', () => {
+    const level = buildLevel('А', 'Арбуз');
+    const segs = wallSegments(level);
+    let p: Point = { x: 0.5, y: 0.5 };
+    const target: Point = { x: 0.5, y: 1.5 };
+    const first = followTarget(segs, p, target, 16, DOG_PATROL_SPEED, 90, DOG_BODY_RADIUS, 0.35);
+    const firstMoved = Math.hypot(first.x - p.x, first.y - p.y);
+    expect(firstMoved).toBeGreaterThan(0);
+    expect(firstMoved).toBeLessThanOrEqual((DOG_PATROL_SPEED * 16) / 1000 + 1e-9);
+    for (let i = 0; i < 160; i++) {
+      p = followTarget(segs, p, target, 16, DOG_PATROL_SPEED, 90, DOG_BODY_RADIUS, 0.35);
+      expect(hitsWalls(segs, p.x, p.y, DOG_BODY_RADIUS)).toBe(false);
+    }
+    expect(Math.hypot(p.x - target.x, p.y - target.y)).toBeLessThan(0.05);
+  });
+
+  test('цель патруля - открытая клетка вдали от пёсика и кота', () => {
+    const level = buildLevel('А', 'Арбуз');
+    const segs = wallSegments(level);
+    const from = level.start;
+    const avoid = level.letterCells[0]!;
+    const target = pickPatrolTarget(level, from, avoid, () => 0.99);
+    expect(target).not.toEqual(avoid);
+    expect(target).not.toEqual(from);
+    expect(hitsWalls(segs, target.x + 0.5, target.y + 0.5, DOG_BODY_RADIUS)).toBe(false);
+    const fromDist = distField(level, from)[target.y * level.size + target.x]!;
+    expect(fromDist).toBeGreaterThanOrEqual(3);
+    const avoidDist = distField(level, avoid)[target.y * level.size + target.x]!;
+    expect(avoidDist).toBeGreaterThanOrEqual(2);
   });
 });
 

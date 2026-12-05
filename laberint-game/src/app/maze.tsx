@@ -20,6 +20,7 @@ import Svg, {
   Image as SvgImage,
   LinearGradient,
   Path,
+  RadialGradient,
   Rect,
   Stop,
   Text as SvgText,
@@ -38,11 +39,25 @@ import {
   buildLevel,
   chaseStep,
   decorCells,
+  DOG_ALERT_MS,
+  DOG_BEAM_HALF_ANGLE,
+  DOG_BEAM_RANGE,
+  DOG_BODY_RADIUS,
+  DOG_CATCH_DISTANCE,
+  DOG_CHASE_SENSE,
+  DOG_CHASE_SPEED_MULT,
+  DOG_FOLLOW_TAU_MS,
+  DOG_LOSE_MS,
+  DOG_PATROL_SPEED,
   followPointer,
+  followTarget,
+  inVisionCone,
   interiorWallsPath,
   isOpen,
   isVowel,
   neighbor,
+  normalizeAngle,
+  pickPatrolTarget,
   wallSegments,
   type Cell,
   type Dir,
@@ -77,9 +92,11 @@ import { useResponsive } from '../utils/responsive';
 // поля - полупрозрачная картинка слова из азбуки (ватермарка) и
 // деревья-декор в клетках вне дорожки.
 //
-// Пёсик «по типу Пакмена»: с буквы Е выбегает при первой собранной
-// букве и гонится BFS-шагами, всегда медленнее котёнка. Поимка - мягкий
-// рестарт: кот на старт, буквы остаются.
+// Пёсик-эмодзи (с буквы Е) выбегает при первой собранной букве. Два
+// режима: патруль - медленно ходит и светит лучом, погоня включается,
+// если кот 2 с был в луче; потерял кота на 4 с - снова патруль. Движение
+// пёсика непрерывное, как у котёнка, маршрут - BFS по клеткам. Поимка -
+// мягкий рестарт: кот на старт, буквы остаются.
 //
 // Рендер: лист/ватермарка/стены/деревья/буквы - статичный SVG (viewBox
 // в клетках - масштаб следует за полем); котёнок/звезда/пёсик/подсветка
@@ -167,7 +184,19 @@ export default function MazeScreen() {
   const catRef = useRef<Cell>({ ...maze.start });
   /** Центр котёнка в координатах клеток (свободное движение). */
   const catPosRef = useRef<Point>({ x: maze.start.x + 0.5, y: maze.start.y + 0.5 });
+  /** Центр пёсика в координатах клеток (тоже свободное движение). */
   const dogRef = useRef<Cell>({ ...maze.finish });
+  const dogPosRef = useRef<Point>({ x: maze.finish.x + 0.5, y: maze.finish.y + 0.5 });
+  /** Куда смотрит пёсик (радианы, непрерывный угол для луча). */
+  const dogAngleRef = useRef(0);
+  /** Текущая цель патруля (клетка) и таймеры режимов. */
+  const dogPatrolTargetRef = useRef<Cell | null>(null);
+  const dogSuspicionRef = useRef(0);
+  const dogLostRef = useRef(0);
+  /** Звук «заметил» проигрывается один раз за вспышку подозрения. */
+  const dogHintRef = useRef(false);
+  /** Пауза «устал» после потери кота - маленькая награда игроку. */
+  const dogRestRef = useRef(0);
   /** Указатель «ведения»: координаты в пикселях поля, null - цели нет. */
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
   const lastStepAtRef = useRef(0);
@@ -185,8 +214,21 @@ export default function MazeScreen() {
     setDogActive(on);
   }, []);
 
+  /** Патруль (луч) или погоня; ref - для кадров без ожидания рендера. */
+  const [dogMode, setDogMode] = useState<'patrol' | 'chase'>('patrol');
+  const dogModeRef = useRef<'patrol' | 'chase'>('patrol');
+  const setDogModeBoth = useCallback((mode: 'patrol' | 'chase') => {
+    dogModeRef.current = mode;
+    setDogMode(mode);
+  }, []);
+
   const catAnim = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const dogAnim = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  /** Луч пёсика: квадрат вокруг него, поворот вокруг центра. */
+  const dogBeamAnim = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const dogBeamRot = useRef(new Animated.Value(0)).current;
+  const dogBeamOpacity = useRef(new Animated.Value(0.7)).current;
+  const dogHintOpacity = useRef(new Animated.Value(0)).current;
 
   const [floatLetter, setFloatLetter] = useState<FloatLetter | null>(null);
   const hintOpacity = useRef(new Animated.Value(0)).current;
@@ -209,11 +251,17 @@ export default function MazeScreen() {
   /** Стены отрезками: столкновения свободного движения котёнка. */
   const segments = useMemo(() => wallSegments(maze), [maze]);
 
-  /** Позиция клетки в пикселях (слой пёсика поверх SVG). */
-  const cellPx = useCallback((c: Cell) => ({ x: c.x * cell, y: c.y * cell }), [cell]);
-  /** Смещение (левый верх) фишки котёнка по центру в координатах клеток. */
-  const catPx = useCallback(
+  /** Смещение (левый верх) фишки по её центру в координатах клеток. */
+  const centerPx = useCallback(
     (pos: Point) => ({ x: (pos.x - 0.5) * cell, y: (pos.y - 0.5) * cell }),
+    [cell],
+  );
+  /** Левый верх квадрата луча: центр пёсика минус дальность. */
+  const beamPx = useCallback(
+    (pos: Point) => ({
+      x: (pos.x - DOG_BEAM_RANGE) * cell,
+      y: (pos.y - DOG_BEAM_RANGE) * cell,
+    }),
     [cell],
   );
 
@@ -226,19 +274,45 @@ export default function MazeScreen() {
       catRef.current = { ...maze.start };
       const startPos: Point = { x: maze.start.x + 0.5, y: maze.start.y + 0.5 };
       catPosRef.current = startPos;
-      catAnim.setValue(catPx(startPos));
+      catAnim.setValue(centerPx(startPos));
       dogRef.current = { ...maze.finish };
-      dogAnim.setValue(cellPx(maze.finish));
+      const dogStart: Point = { x: maze.finish.x + 0.5, y: maze.finish.y + 0.5 };
+      dogPosRef.current = dogStart;
+      dogAnim.setValue(centerPx(dogStart));
+      dogAngleRef.current = 0;
+      dogPatrolTargetRef.current = null;
+      dogSuspicionRef.current = 0;
+      dogLostRef.current = 0;
+      dogHintRef.current = false;
+      dogRestRef.current = 0;
+      dogBeamAnim.setValue(beamPx(dogStart));
+      dogBeamRot.setValue(0);
+      dogBeamOpacity.setValue(0.7);
       pointerRef.current = null;
       lastStepAtRef.current = 0;
       dogSpawnedRef.current = false;
       setDogActiveBoth(false);
+      setDogModeBoth('patrol');
       setFloatLetter(null);
       setHintVisible(false);
       hintOpacity.setValue(0);
       setPhaseBoth(toPhase);
     },
-    [catAnim, catPx, cellPx, clearAll, dogAnim, hintOpacity, maze, setDogActiveBoth, setPhaseBoth],
+    [
+      beamPx,
+      catAnim,
+      centerPx,
+      clearAll,
+      dogAnim,
+      dogBeamAnim,
+      dogBeamOpacity,
+      dogBeamRot,
+      hintOpacity,
+      maze,
+      setDogActiveBoth,
+      setDogModeBoth,
+      setPhaseBoth,
+    ],
   );
 
   // Новая буква (в т.ч. «Дальше» после победы - тот же экран с новым slug):
@@ -276,12 +350,38 @@ export default function MazeScreen() {
             ? farthestCell(maze, catRef.current)
             : maze.finish;
         dogRef.current = { ...spawn };
-        dogAnim.setValue(cellPx(spawn));
+        const spawnPos: Point = { x: spawn.x + 0.5, y: spawn.y + 0.5 };
+        dogPosRef.current = spawnPos;
+        dogAnim.setValue(centerPx(spawnPos));
+        dogAngleRef.current = 0;
+        dogPatrolTargetRef.current = null;
+        dogSuspicionRef.current = 0;
+        dogLostRef.current = 0;
+        dogHintRef.current = false;
+        dogRestRef.current = 0;
+        dogBeamAnim.setValue(beamPx(spawnPos));
+        dogBeamRot.setValue(0);
+        dogBeamOpacity.setValue(0.7);
         setDogActiveBoth(true);
+        setDogModeBoth('patrol');
         playSfx('magic');
       }
     },
-    [cellPx, dogAnim, letterAt, level, maze, reduceMotion, schedule, setDogActiveBoth],
+    [
+      beamPx,
+      centerPx,
+      dogAnim,
+      dogBeamAnim,
+      dogBeamOpacity,
+      dogBeamRot,
+      letterAt,
+      level,
+      maze,
+      reduceMotion,
+      schedule,
+      setDogActiveBoth,
+      setDogModeBoth,
+    ],
   );
 
   // ─── Победа / поимка ────────────────────────────────────
@@ -300,8 +400,13 @@ export default function MazeScreen() {
     haptic('warning');
     // Пёсик уходит со сцены; снова выбежит после следующей буквы.
     dogSpawnedRef.current = false;
+    dogSuspicionRef.current = 0;
+    dogLostRef.current = 0;
+    dogHintRef.current = false;
+    dogRestRef.current = 0;
     setDogActiveBoth(false);
-  }, [setDogActiveBoth, setPhaseBoth]);
+    setDogModeBoth('patrol');
+  }, [setDogActiveBoth, setDogModeBoth, setPhaseBoth]);
 
   // ─── Подсказка «собери все буквы» ───────────────────────
   const showStarHint = useCallback(() => {
@@ -338,7 +443,7 @@ export default function MazeScreen() {
       const moved = Math.hypot(to.x - from.x, to.y - from.y);
       if (moved > 0.0001) {
         catPosRef.current = to;
-        catAnim.setValue(catPx(to));
+        catAnim.setValue(centerPx(to));
         // Фоновые «шорхи» шагов - по времени, а не по клеткам: движение
         // непрерывное, частота звука не зависит от скорости.
         const now = Date.now();
@@ -373,19 +478,10 @@ export default function MazeScreen() {
         }
       }
 
-      // Пёсик рядом с центром кота - свободная поимка, не по клеткам.
-      if (dogActiveRef.current) {
-        const d = Math.hypot(
-          catPosRef.current.x - (dogRef.current.x + 0.5),
-          catPosRef.current.y - (dogRef.current.y + 0.5),
-        );
-        if (d < 0.62) caught();
-      }
     },
     [
       catAnim,
-      catPx,
-      caught,
+      centerPx,
       cell,
       collectAt,
       level.word.length,
@@ -396,46 +492,181 @@ export default function MazeScreen() {
     ],
   );
 
+  // ─── Пёсик: плавное движение и два режима ─────────────────
+  /**
+   * Патруль: медленно идёт по случайным клеткам, впереди светит луч.
+   * Кот 2 с в луче - погоня. Погоня: BFS-маршрут к коту, но движение
+   * непрерывное, как у котёнка; кот ушёл дальше 6 клеток на 4 с - снова
+   * патруль. Поимка возможна только в погоне.
+   */
+  const advanceDog = useCallback(
+    (dtMs: number) => {
+      if (phaseRef.current !== 'playing' || !dogActiveRef.current) return;
+      const dog = dogPosRef.current;
+      const cat = catPosRef.current;
+      const chasing = dogModeRef.current === 'chase';
+
+      // Короткая передышка после погони - ребёнку проще уйти.
+      if (!chasing && dogRestRef.current > 0) {
+        dogRestRef.current = Math.max(0, dogRestRef.current - dtMs);
+        dogBeamAnim.setValue(beamPx(dogPosRef.current));
+        dogBeamOpacity.setValue(0.45);
+        dogHintOpacity.setValue(0);
+        return;
+      }
+
+      // Потеряли кота в погоне? Считаем по расстоянию: далеко и долго.
+      if (chasing) {
+        const dist = Math.hypot(cat.x - dog.x, cat.y - dog.y);
+        if (dist <= DOG_CHASE_SENSE) dogLostRef.current = 0;
+        else dogLostRef.current += dtMs;
+        if (dogLostRef.current >= DOG_LOSE_MS) {
+          setDogModeBoth('patrol');
+          dogSuspicionRef.current = 0;
+          dogLostRef.current = 0;
+          dogHintRef.current = false;
+          dogPatrolTargetRef.current = null;
+          dogRestRef.current = 1500; // передохнёт - награда за уход
+          dogHintOpacity.setValue(0);
+          return;
+        }
+      }
+
+      const dogCell = dogRef.current;
+      let waypoint: Point;
+      if (chasing) {
+        const next = chaseStep(maze, dogCell, catRef.current);
+        waypoint = next ? { x: next.x + 0.5, y: next.y + 0.5 } : cat;
+      } else {
+        if (!dogPatrolTargetRef.current) {
+          dogPatrolTargetRef.current = pickPatrolTarget(maze, dogCell, catRef.current);
+        }
+        let target = dogPatrolTargetRef.current;
+        let next = chaseStep(maze, dogCell, target);
+        if (!next) {
+          const center: Point = { x: target.x + 0.5, y: target.y + 0.5 };
+          if (Math.hypot(center.x - dog.x, center.y - dog.y) < 0.18) {
+            dogPatrolTargetRef.current = pickPatrolTarget(maze, dogCell, catRef.current);
+            target = dogPatrolTargetRef.current;
+            next = chaseStep(maze, dogCell, target);
+          }
+        }
+        waypoint = next
+          ? { x: next.x + 0.5, y: next.y + 0.5 }
+          : { x: target.x + 0.5, y: target.y + 0.5 };
+      }
+
+      const speed = chasing
+        ? (1000 / level.dogStepMs) * DOG_CHASE_SPEED_MULT
+        : DOG_PATROL_SPEED;
+      const to = followTarget(
+        segments,
+        dog,
+        waypoint,
+        dtMs,
+        speed,
+        DOG_FOLLOW_TAU_MS,
+        DOG_BODY_RADIUS,
+        0.35,
+      );
+      const moved = Math.hypot(to.x - dog.x, to.y - dog.y);
+      if (moved > 0.0001) {
+        dogPosRef.current = to;
+        dogAnim.setValue(centerPx(to));
+        const desired = Math.atan2(to.y - dog.y, to.x - dog.x);
+        const turn = 1 - Math.exp(-dtMs / 110);
+        const angle = dogAngleRef.current + normalizeAngle(desired - dogAngleRef.current) * turn;
+        dogAngleRef.current = angle;
+        dogBeamRot.setValue(angle * (180 / Math.PI));
+      }
+      dogBeamAnim.setValue(beamPx(dogPosRef.current));
+
+      // Клетка под центром пёсика - для BFS на следующем кадре.
+      const cellNow: Cell = {
+        x: Math.max(0, Math.min(maze.size - 1, Math.floor(dogPosRef.current.x))),
+        y: Math.max(0, Math.min(maze.size - 1, Math.floor(dogPosRef.current.y))),
+      };
+      if (cellNow.x !== dogCell.x || cellNow.y !== dogCell.y) dogRef.current = cellNow;
+
+      if (!chasing) {
+        const sees = inVisionCone(
+          segments,
+          dogPosRef.current,
+          dogAngleRef.current,
+          catPosRef.current,
+        );
+        if (sees) {
+          dogSuspicionRef.current += dtMs;
+          // Пёсик «нащупал» кота: чуть поворачивает луч в его сторону.
+          const toCat = Math.atan2(
+            catPosRef.current.y - dogPosRef.current.y,
+            catPosRef.current.x - dogPosRef.current.x,
+          );
+          const turn = 1 - Math.exp(-dtMs / 180);
+          dogAngleRef.current += normalizeAngle(toCat - dogAngleRef.current) * turn;
+          dogBeamRot.setValue(dogAngleRef.current * (180 / Math.PI));
+        } else {
+          // Не теряем подозрение мгновенно: кот мелькнул - пёсик ещё смотрит.
+          dogSuspicionRef.current = Math.max(0, dogSuspicionRef.current - dtMs * 0.8);
+        }
+        const alert = Math.min(1, dogSuspicionRef.current / DOG_ALERT_MS);
+        dogBeamOpacity.setValue(0.55 + 0.45 * alert);
+        dogHintOpacity.setValue(alert > 0.18 ? 1 : 0);
+        if (!sees && dogSuspicionRef.current === 0) dogHintRef.current = false;
+        if (sees && alert >= 0.45 && !dogHintRef.current) {
+          dogHintRef.current = true;
+          playSfx('magic');
+        }
+        if (dogSuspicionRef.current >= DOG_ALERT_MS) {
+          setDogModeBoth('chase');
+          dogSuspicionRef.current = 0;
+          dogLostRef.current = 0;
+          dogHintRef.current = false;
+          dogHintOpacity.setValue(0);
+          playSfx('bonk');
+        }
+      } else {
+        dogHintOpacity.setValue(0);
+        const d = Math.hypot(
+          catPosRef.current.x - dogPosRef.current.x,
+          catPosRef.current.y - dogPosRef.current.y,
+        );
+        if (d < DOG_CATCH_DISTANCE) caught();
+      }
+    },
+    [
+      beamPx,
+      caught,
+      centerPx,
+      dogAnim,
+      dogBeamAnim,
+      dogBeamOpacity,
+      dogBeamRot,
+      level.dogStepMs,
+      maze,
+      segments,
+      setDogModeBoth,
+    ],
+  );
+
   // Цикл кадров только в фазе playing: rAF вместо интервала - движение
-  // непрерывное и не зависит от частоты кадров.
+  // котёнка и пёсика непрерывное и не зависит от частоты кадров.
   useEffect(() => {
     if (phase !== 'playing') return;
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
-      const dt = now - last;
+      // В фоновой вкладке rAF замирает: большой dt не должен телепортировать
+      // таймеры луча (2 с) и потери (4 с) одним кадром.
+      const dt = Math.min(64, now - last);
       last = now;
       advanceCat(dt);
+      advanceDog(dt);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [advanceCat, phase]);
-
-  // ─── Шаг пёсика (интервал уровня) ────────────────────────
-  const stepDog = useCallback(() => {
-    if (phaseRef.current !== 'playing' || !dogActiveRef.current) return;
-    const next = chaseStep(maze, dogRef.current, catRef.current);
-    if (!next || (next.x === dogRef.current.x && next.y === dogRef.current.y)) return;
-    dogRef.current = next;
-    Animated.timing(dogAnim, {
-      toValue: cellPx(next),
-      duration: Math.max(60, level.dogStepMs - 30),
-      easing: Easing.linear,
-      useNativeDriver: true,
-    }).start();
-    const d = Math.hypot(
-      catPosRef.current.x - (next.x + 0.5),
-      catPosRef.current.y - (next.y + 0.5),
-    );
-    if (d < 0.62) caught();
-  }, [caught, cellPx, dogAnim, level.dogStepMs, maze]);
-
-  useEffect(() => {
-    if (phase !== 'playing' || !dogActive) return;
-    const id = setInterval(stepDog, level.dogStepMs);
-    return () => clearInterval(id);
-  }, [phase, dogActive, level.dogStepMs, stepDog]);
+  }, [advanceCat, advanceDog, phase]);
 
   // ─── Ввод ───────────────────────────────────────────────
   // «Ведение котёнка»: палец/ЛКМ зажат - указатель обновляется каждым
@@ -741,6 +972,16 @@ export default function MazeScreen() {
                 })}
               </Svg>
 
+              {/* Луч пёсика в патруле: смотрит туда, куда он идёт. */}
+              {dogActive && dogMode === 'patrol' && (
+                <DogBeam
+                  anim={dogBeamAnim}
+                  rotate={dogBeamRot}
+                  opacity={dogBeamOpacity}
+                  cell={cell}
+                />
+              )}
+
               {/* Всплывающая собранная буква */}
               {floatLetter && <FloatChar item={floatLetter} cell={cell} />}
 
@@ -748,7 +989,15 @@ export default function MazeScreen() {
               <StarCell pos={maze.finish} px={cell} reduceMotion={reduceMotion} />
 
               {/* Пёсик */}
-              {dogActive && <DogView anim={dogAnim} cell={cell} reduceMotion={reduceMotion} />}
+              {dogActive && (
+                <DogView
+                  anim={dogAnim}
+                  cell={cell}
+                  reduceMotion={reduceMotion}
+                  chase={dogMode === 'chase'}
+                  hintOpacity={dogHintOpacity}
+                />
+              )}
 
               {/* Золотая подсветка текущей буквы */}
               {currentCell && (
@@ -805,7 +1054,9 @@ export default function MazeScreen() {
                   </View>
                   <Text style={styles.readyDog}>🖐️ Веди котёнка пальцем или мышкой к золотой букве</Text>
                   {level.hasDog && (
-                    <Text style={styles.readyDog}>🐶 Пёсик будет догонять - убегай от него!</Text>
+                    <Text style={styles.readyDog}>
+                      🐶 Пёсик патрулирует с лучом - не попадай в него 2 секунды!
+                    </Text>
                   )}
                   <BigButton
                     label="▶ Погнали!"
@@ -823,12 +1074,9 @@ export default function MazeScreen() {
             {phase === 'caught' && (
               <View style={[styles.overlayBox, { borderRadius: SIZES.radiusLg }]}>
                 <View style={[CARD_STYLES.base, styles.overlayCard, { padding: SIZES.paddingXl }]}>
-                  <Image
-                    source={GAME_ART.dog}
-                    style={styles.caughtDogImg}
-                    resizeMode="contain"
-                    accessibilityIgnoresInvertColors
-                  />
+                  <Text style={styles.caughtDogEmoji} accessibilityLabel="Пёсик">
+                    🐶
+                  </Text>
                   <Text style={styles.overlayTitle}>Ой! Пёсик догнал</Text>
                   <Text style={styles.caughtText}>Буквы остались с тобой - беги дальше!</Text>
                   <BigButton
@@ -839,7 +1087,7 @@ export default function MazeScreen() {
                       catRef.current = { ...maze.start };
                       const startPos: Point = { x: maze.start.x + 0.5, y: maze.start.y + 0.5 };
                       catPosRef.current = startPos;
-                      catAnim.setValue(catPx(startPos));
+                      catAnim.setValue(centerPx(startPos));
                       pointerRef.current = null; // ждём нового движения пальца/мыши
                       setPhaseBoth('playing');
                     }}
@@ -1094,15 +1342,84 @@ function StarCell({ pos, px, reduceMotion }: { pos: Cell; px: number; reduceMoti
   );
 }
 
-/** Пёсик: появляется с «выпрыгом», гонится за котёнком. */
+/** Луч-«взгляд» пёсика: конус с мягким затуханием, вращается вокруг него. */
+function DogBeam({
+  anim,
+  rotate,
+  opacity,
+  cell,
+}: {
+  anim: Animated.ValueXY;
+  rotate: Animated.Value;
+  opacity: Animated.Value;
+  cell: number;
+}) {
+  const side = DOG_BEAM_RANGE * 2 * cell;
+  const center = side / 2;
+  const radius = DOG_BEAM_RANGE * cell;
+  const half = DOG_BEAM_HALF_ANGLE;
+  const endX = center + radius * Math.cos(half);
+  const endY = radius * Math.sin(half);
+  const cone = `M ${center} ${center} L ${endX} ${center - endY} A ${radius} ${radius} 0 0 1 ${endX} ${center + endY} Z`;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        width: side,
+        height: side,
+        opacity,
+        transform: [
+          ...anim.getTranslateTransform(),
+          {
+            rotate: rotate.interpolate({
+              inputRange: [-100000, 100000],
+              outputRange: ['-100000deg', '100000deg'],
+            }),
+          },
+        ],
+      }}
+    >
+      <Svg width={side} height={side}>
+        <Defs>
+          <RadialGradient
+            id="mazeDogBeam"
+            gradientUnits="userSpaceOnUse"
+            cx={center}
+            cy={center}
+            r={radius}
+          >
+            <Stop offset="0" stopColor={APP_THEME.mazeCurrentBg} stopOpacity={0.62} />
+            <Stop offset="0.72" stopColor={APP_THEME.mazeVowelBg} stopOpacity={0.2} />
+            <Stop offset="1" stopColor={APP_THEME.mazeVowelBg} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Path
+          d={cone}
+          fill="url(#mazeDogBeam)"
+          stroke={APP_THEME.mazeVowelBorder}
+          strokeWidth={Math.max(1, cell * 0.02)}
+          strokeOpacity={0.28}
+          strokeLinejoin="round"
+        />
+      </Svg>
+    </Animated.View>
+  );
+}
+
+/** Пёсик-эмодзи: появляется с «выпрыгом», бежит плавно. */
 function DogView({
   anim,
   cell,
   reduceMotion,
+  chase,
+  hintOpacity,
 }: {
   anim: Animated.ValueXY;
   cell: number;
   reduceMotion: boolean;
+  chase: boolean;
+  hintOpacity: Animated.Value;
 }) {
   const pop = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
   useEffect(() => {
@@ -1127,12 +1444,35 @@ function DogView({
         ...SIZES.glowDog,
       }}
     >
-      <Image
-        source={GAME_ART.dog}
-        style={{ width: cell * 0.98, height: cell * 0.98 }}
-        resizeMode="contain"
-        accessibilityIgnoresInvertColors
-      />
+      <Text style={{ fontSize: cell * 0.7, lineHeight: cell, textAlign: 'center' }}>🐶</Text>
+      {chase ? (
+        <Text
+          style={{
+            position: 'absolute',
+            top: -cell * 0.18,
+            right: 0,
+            fontSize: cell * 0.34,
+            fontWeight: 'bold',
+            color: APP_THEME.accentRed,
+          }}
+        >
+          !
+        </Text>
+      ) : (
+        <Animated.Text
+          style={{
+            position: 'absolute',
+            top: -cell * 0.18,
+            right: 0,
+            fontSize: cell * 0.32,
+            fontWeight: 'bold',
+            color: APP_THEME.mazeVowelText,
+            opacity: hintOpacity,
+          }}
+        >
+          ?
+        </Animated.Text>
+      )}
     </Animated.View>
   );
 }
@@ -1251,9 +1591,10 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: SIZES.paddingMd,
   },
-  caughtDogImg: {
-    width: 68,
-    height: 68,
+  caughtDogEmoji: {
+    fontSize: 64,
+    lineHeight: 72,
+    textAlign: 'center',
   },
   caughtText: {
     color: APP_THEME.textSecondary,

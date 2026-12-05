@@ -289,6 +289,38 @@ export const CAT_MAX_SPEED = 18;
 /** Максимальный шаг за кадр, клетки: стену нельзя перескочить. */
 const CAT_MAX_STEP = 0.3;
 
+// ─── Пёсик: патруль, луч, погоня ─────────────────────────
+/** Радиус «тела» пёсика в клетках. */
+export const DOG_BODY_RADIUS = 0.28;
+
+/** Скорость патруля, клеток в секунду: медленно, без погони. */
+export const DOG_PATROL_SPEED = 1.55;
+
+/** Постоянная сглаживания движения пёсика (мс), как у котёнка. */
+export const DOG_FOLLOW_TAU_MS = 90;
+
+/** Дальность луча-«взгляда» пёсика и половина угла конуса. */
+export const DOG_BEAM_RANGE = 4.8;
+export const DOG_BEAM_HALF_ANGLE = (38 * Math.PI) / 180;
+
+/** Сколько кот должен непрерывно быть в луче, чтобы началась погоня. */
+export const DOG_ALERT_MS = 2000;
+
+/** Сколько пёсик терпит «потерянного» кота, прежде чем вернуться в патруль. */
+export const DOG_LOSE_MS = 4000;
+
+/** Радиус чутья в погоне: дальше этого кот считается потерянным. */
+export const DOG_CHASE_SENSE = 6.5;
+
+/** Дистанция поимки в погоне (центры, клетки). */
+export const DOG_CATCH_DISTANCE = 0.55;
+
+/** На таком расстоянии пёсик замечает кота даже боковым зрением. */
+export const DOG_CLOSE_SENSE = 0.85;
+
+/** Множитель скорости погони к базовой скорости уровня (мс/клетку). */
+export const DOG_CHASE_SPEED_MULT = 2.2;
+
 /**
  * Все стены сетки отрезками в координатах клеток: внешняя рамка +
  * внутренние сегменты (совпадают с тем, что рисует SVG).
@@ -378,10 +410,39 @@ export function slideMove(
 }
 
 /**
- * Кадр «ведения»: кот тянется к указателю (цель - в координатах клеток)
- * с экспоненциальным сглаживанием (небольшое отставание) и предельной
- * скоростью. null - указателя нет, кот стоит. Позиция никогда не
- * оказывается ближе CAT_BODY_RADIUS к стене.
+ * Кадр движения к точке: экспоненциальное сглаживание (лёгкое отставание)
+ * + предел скорости и шага. Общая математика для котёнка и пёсика.
+ */
+export function followTarget(
+  segments: readonly WallSegment[],
+  from: Point,
+  target: Point,
+  dtMs: number,
+  maxSpeed: number,
+  tauMs: number,
+  radius: number = CAT_BODY_RADIUS,
+  maxStep: number = CAT_MAX_STEP,
+): Point {
+  const dt = dtMs < 0 ? 0 : dtMs > 64 ? 64 : dtMs;
+  const dx = target.x - from.x;
+  const dy = target.y - from.y;
+  if (dt === 0 || Math.hypot(dx, dy) < 0.002) return from;
+  const follow = 1 - Math.exp(-dt / Math.max(1, tauMs));
+  let sx = dx * follow;
+  let sy = dy * follow;
+  const stepCap = Math.min(maxStep, (maxSpeed * dt) / 1000);
+  const step = Math.hypot(sx, sy);
+  if (step > stepCap) {
+    sx = (sx / step) * stepCap;
+    sy = (sy / step) * stepCap;
+  }
+  return slideMove(segments, from, { x: from.x + sx, y: from.y + sy }, radius);
+}
+
+/**
+ * Кадр «ведения» котёнка: цель - указатель (в координатах клеток) или
+ * null (кот стоит). Позиция никогда не оказывается ближе CAT_BODY_RADIUS
+ * к стене.
  */
 export function followPointer(
   segments: readonly WallSegment[],
@@ -391,20 +452,120 @@ export function followPointer(
   radius: number = CAT_BODY_RADIUS,
 ): Point {
   if (!target) return from;
-  const dt = dtMs < 0 ? 0 : dtMs > 64 ? 64 : dtMs;
+  return followTarget(
+    segments,
+    from,
+    target,
+    dtMs,
+    CAT_MAX_SPEED,
+    CAT_FOLLOW_TAU_MS,
+    radius,
+    CAT_MAX_STEP,
+  );
+}
+
+/** Угол в диапазон (-π, π]. */
+export function normalizeAngle(angle: number): number {
+  let a = angle;
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a <= -Math.PI) a += Math.PI * 2;
+  return a;
+}
+
+/** Пересечение двух отрезков (включая касание концами). */
+function segmentsCross(a: Point, b: Point, c: Point, d: Point): boolean {
+  const cross = (p: Point, q: Point, r: Point) =>
+    (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+  const o1 = cross(a, b, c);
+  const o2 = cross(a, b, d);
+  const o3 = cross(c, d, a);
+  const o4 = cross(c, d, b);
+  const eps = 1e-9;
+  const between = (v1: number, v2: number, v: number) =>
+    Math.min(v1, v2) - eps <= v && v <= Math.max(v1, v2) + eps;
+  if (
+    ((o1 > eps && o2 < -eps) || (o1 < -eps && o2 > eps)) &&
+    ((o3 > eps && o4 < -eps) || (o3 < -eps && o4 > eps))
+  ) {
+    return true;
+  }
+  if (Math.abs(o1) <= eps && between(a.x, b.x, c.x) && between(a.y, b.y, c.y)) return true;
+  if (Math.abs(o2) <= eps && between(a.x, b.x, d.x) && between(a.y, b.y, d.y)) return true;
+  if (Math.abs(o3) <= eps && between(c.x, d.x, a.x) && between(c.y, d.y, a.y)) return true;
+  if (Math.abs(o4) <= eps && between(c.x, d.x, b.x) && between(c.y, d.y, b.y)) return true;
+  return false;
+}
+
+/** Есть ли прямая видимость между точками (ни одна стена не пересекает луч). */
+export function hasLineOfSight(
+  segments: readonly WallSegment[],
+  from: Point,
+  to: Point,
+): boolean {
+  for (const s of segments) {
+    if (segmentsCross(from, to, { x: s.x1, y: s.y1 }, { x: s.x2, y: s.y2 })) return false;
+  }
+  return true;
+}
+
+/**
+ * Попал ли кот в луч-«взгляд» пёсика: в пределах дальности, внутри
+ * половины угла конуса и без стены на прямой. Совсем близко пёсик
+ * замечает кота и боковым зрением (но тоже только без стены).
+ */
+export function inVisionCone(
+  segments: readonly WallSegment[],
+  from: Point,
+  angle: number,
+  target: Point,
+  range: number = DOG_BEAM_RANGE,
+  halfAngle: number = DOG_BEAM_HALF_ANGLE,
+): boolean {
   const dx = target.x - from.x;
   const dy = target.y - from.y;
-  if (dt === 0 || Math.hypot(dx, dy) < 0.002) return from;
-  const follow = 1 - Math.exp(-dt / CAT_FOLLOW_TAU_MS);
-  let sx = dx * follow;
-  let sy = dy * follow;
-  const maxStep = Math.min(CAT_MAX_STEP, (CAT_MAX_SPEED * dt) / 1000);
-  const step = Math.hypot(sx, sy);
-  if (step > maxStep) {
-    sx = (sx / step) * maxStep;
-    sy = (sy / step) * maxStep;
+  const dist = Math.hypot(dx, dy);
+  if (dist > range) return false;
+  if (!hasLineOfSight(segments, from, target)) return false;
+  if (dist <= DOG_CLOSE_SENSE) return true;
+  if (dist > 1e-6) {
+    const delta = Math.abs(normalizeAngle(Math.atan2(dy, dx) - angle));
+    if (delta > halfAngle) return false;
   }
-  return slideMove(segments, from, { x: from.x + sx, y: from.y + sy }, radius);
+  return true;
+}
+
+/**
+ * Куда идти патрулём: случайная открытая клетка подальше от текущей и
+ * не рядом с котом. Детерминируется переданным rng (для тестов).
+ */
+export function pickPatrolTarget(
+  grid: MazeGrid,
+  from: Cell,
+  avoid: Cell | null = null,
+  rng: () => number = Math.random,
+): Cell {
+  const { size } = grid;
+  const fromField = distField(grid, from);
+  const avoidField = avoid ? distField(grid, avoid) : null;
+  const candidates: Cell[] = [];
+  let fallback: Cell | null = null;
+  let fallbackScore = -1;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if (x === from.x && y === from.y) continue;
+      const d = fromField[y * size + x]!;
+      if (!Number.isFinite(d) || d < 3) continue;
+      if (avoid && x === avoid.x && y === avoid.y) continue;
+      if (avoidField && avoidField[y * size + x]! < 2) continue;
+      candidates.push({ x, y });
+      if (d > fallbackScore) {
+        fallbackScore = d;
+        fallback = { x, y };
+      }
+    }
+  }
+  if (candidates.length > 0) return candidates[Math.floor(rng() * candidates.length)]!;
+  return fallback ?? from;
 }
 
 // ─── BFS: расстояния и путь (ИИ пёсика) ──────────────────
