@@ -31,6 +31,8 @@ import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import Confetti from '../components/maze/Confetti';
 import WinBurst from '../components/maze/WinBurst';
+import CatAura from '../components/maze/CatAura';
+import RainbowWalls from '../components/maze/RainbowWalls';
 import WordSlots from '../components/maze/WordSlots';
 import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, levelBySlug, nextLevel, type LevelInfo } from '../data/levels';
@@ -1218,6 +1220,9 @@ export default function MazeScreen() {
                   />
                 </G>
 
+                {/* Мягкое радужное переливание стен */}
+                <RainbowWalls interior={interior} size={maze.size} />
+
                 {/* Лёгкий след котёнка */}
                 {trail.map((p, i) => (
                   <Circle
@@ -1291,6 +1296,36 @@ export default function MazeScreen() {
                 />
               )}
 
+              {/* Стены поверх луча: фонарик не просвечивает сквозь стены */}
+              {dogActive && dogMode === 'patrol' && (
+                <Svg
+                  pointerEvents="none"
+                  width={boardSide}
+                  height={boardSide}
+                  viewBox={`0 0 ${maze.size} ${maze.size}`}
+                  style={{ position: 'absolute', left: 0, top: 0 }}
+                >
+                  <Path
+                    d={interior}
+                    stroke={APP_THEME.mazeWallShadow}
+                    strokeWidth={0.15}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    fill="none"
+                  />
+                  <Rect
+                    x={0.065}
+                    y={0.065}
+                    width={maze.size - 0.13}
+                    height={maze.size - 0.13}
+                    rx={0.5}
+                    fill="none"
+                    stroke={APP_THEME.mazeWallShadow}
+                    strokeWidth={0.13}
+                  />
+                </Svg>
+              )}
+
               {/* Всплывающая собранная буква */}
               {floatLetter && <FloatChar item={floatLetter} cell={cell} />}
 
@@ -1358,7 +1393,9 @@ export default function MazeScreen() {
                 );
               })()}
 
-<Animated.View
+              <CatAura anim={catAnim} cell={cell} />
+
+              <Animated.View
                 pointerEvents="none"
                 style={{
                   position: 'absolute',
