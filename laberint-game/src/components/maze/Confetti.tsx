@@ -58,8 +58,12 @@ export default function Confetti() {
         easing: Easing.linear,
         useNativeDriver: true,
       }).start();
+      // spin всегда 0→1, а угол - в outputRange: поворот бывает
+      // отрицательным, а inputRange у interpolate обязан возрастать
+      // (иначе «inputRange must be monotonically non-decreasing» и краш
+      // окна победы).
       Animated.timing(p.spin, {
-        toValue: p.rotate,
+        toValue: 1,
         duration: p.duration,
         delay: p.delay,
         easing: Easing.linear,
@@ -84,8 +88,8 @@ export default function Confetti() {
               backgroundColor: p.color,
               transform: [
                 { translateY: p.anim },
-                { translateX: p.spin.interpolate({ inputRange: [0, p.rotate || 1], outputRange: [0, p.drift] }) },
-                { rotate: p.spin.interpolate({ inputRange: [0, p.rotate || 1], outputRange: ['0deg', `${p.rotate}deg`] }) },
+                { translateX: p.spin.interpolate({ inputRange: [0, 1], outputRange: [0, p.drift] }) },
+                { rotate: p.spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${p.rotate}deg`] }) },
               ],
             },
           ]}
