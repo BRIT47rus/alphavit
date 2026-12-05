@@ -73,6 +73,7 @@ import {
 import { useTimers } from '../hooks/useTimers';
 import { playSfx } from '../utils/sounds';
 import { stopAllSounds } from '../utils/audioEngine';
+import { playLetterVoice, playWordVoice, stopVoicePlayback } from '../utils/voice';
 import { markCompleted, type Difficulty } from '../utils/storage';
 import { useReduceMotion } from '../utils/motion';
 import { APP_THEME, FONT_FAMILY_SYSTEM } from '../utils/theme';
@@ -189,6 +190,8 @@ export default function MazeScreen() {
 
   /** Собрано букв ПО ПОРЯДКУ (0..word.length). Текущая = индекс count. */
   const [collectedCount, setCollectedCount] = useState(0);
+  const [lives, setLives] = useState(3);
+  const livesRef = useRef(3);
   const collectedCountRef = useRef(0);
   const collected = useMemo(
     () => level.word.split('').map((_, i) => i < collectedCount),
@@ -380,6 +383,7 @@ export default function MazeScreen() {
       const count = collectedCountRef.current;
       setCollectedCount(count);
       playSfx('chomp');
+      playLetterVoice(level.word[idx]!.toUpperCase());
       haptic('light');
       if (!reduceMotion) {
         setFloatLetter({ char: level.word[idx]!.toUpperCase(), x: c.x, y: c.y, key: Date.now() });
@@ -436,9 +440,11 @@ export default function MazeScreen() {
     playSfx('win');
     haptic('success');
     void markCompleted(level.slug);
-  }, [level.slug, setPhaseBoth]);
+    schedule(() => playWordVoice(level.slug), 450);
+  }, [level.slug, schedule, setPhaseBoth]);
 
   const caught = useCallback(() => {
+    if (phaseRef.current !== 'playing') return;
     setPhaseBoth('caught');
     pointerRef.current = null;
     playSfx('wrong');
@@ -454,7 +460,20 @@ export default function MazeScreen() {
     boneEatLeftRef.current = 0;
     setDogActiveBoth(false);
     setDogModeBoth('patrol');
-  }, [setDogActiveBoth, setDogModeBoth, setPhaseBoth]);
+
+    const nextLives = Math.max(0, livesRef.current - 1);
+    livesRef.current = nextLives;
+    setLives(nextLives);
+
+    // Короткая пауза — и раунд начинается заново.
+    schedule(() => {
+      if (livesRef.current <= 0) {
+        livesRef.current = 3;
+        setLives(3);
+      }
+      resetRound('playing');
+    }, 1100);
+  }, [resetRound, schedule, setDogActiveBoth, setDogModeBoth, setPhaseBoth]);
 
   // ─── Подсказка «собери все буквы» ───────────────────────
   const showStarHint = useCallback(() => {
@@ -910,6 +929,14 @@ export default function MazeScreen() {
   // На телефоне/планшете работает палец через PanResponder.
   useEffect(() => {
     if (isTouch || !r.isWeb || typeof window === 'undefined') return;
+    const isBoardEvent = (e: PointerEvent) => {
+      const board = boardRef.current as unknown as HTMLElement | null;
+      const target = e.target as Node | null;
+      // Если есть DOM contains — используем его, чтобы клики по кнопкам UI не двигали кота.
+      if (board?.contains && target) return board.contains(target);
+      // Fallback: принимаем только события внутри прямоугольника поля.
+      return !!getPos(e);
+    };
     const getPos = (e: PointerEvent) => {
       const rect = boardRef.current?.getBoundingClientRect?.();
       if (!rect) return null;
@@ -920,6 +947,7 @@ export default function MazeScreen() {
     };
     const onDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
+      if (!isBoardEvent(e)) return; // не двигаем кота при клике по кнопкам UI
       const pos = getPos(e);
       if (pos) pointerRef.current = pos;
     };
@@ -928,6 +956,7 @@ export default function MazeScreen() {
         pointerRef.current = null;
         return;
       }
+      if (!isBoardEvent(e)) return; // зажатая ЛКМ над кнопкой не уводит кота
       const pos = getPos(e);
       pointerRef.current = pos; // null если вне поля — кот останавливается
     };
@@ -981,7 +1010,12 @@ export default function MazeScreen() {
   }, [cell, maze]);
 
   // Уход с экрана - стоп коротким эффектам (интервалы чистятся выше).
-  useEffect(() => stopAllSounds, []);
+  useEffect(() => {
+    return () => {
+      stopAllSounds();
+      stopVoicePlayback();
+    };
+  }, []);
 
   // ─── Рендер ─────────────────────────────────────────────
   if (!unlocked) return null;
@@ -1001,7 +1035,10 @@ export default function MazeScreen() {
         {/* Шапка: назад + буква + слоты слова + музыка */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: SIZES.paddingSm }]}>
           <BackButton size={r.s(r.isSmall ? 40 : 46)} />
-          <View
+          <Pressable
+            onPress={() => { playSfx('click'); playLetterVoice(level.letter); }}
+            accessibilityRole="button"
+            accessibilityLabel={`Буква ${level.letter}. Нажми, чтобы услышать`}
             style={[
               styles.letterChip,
               {
@@ -1011,7 +1048,6 @@ export default function MazeScreen() {
                 borderColor: APP_THEME.accentGold,
               },
             ]}
-            accessibilityLabel={`Буква ${level.letter}`}
           >
             <Text
               style={[
@@ -1024,6 +1060,11 @@ export default function MazeScreen() {
             >
               {level.letter}
             </Text>
+          </Pressable>
+          <View style={styles.livesRow} accessibilityLabel={`Жизни: ${lives} из 3`}>
+            {[0,1,2].map((i) => (
+              <Text key={i} style={styles.lifeHeart}>{i < lives ? '❤️' : '🤍'}</Text>
+            ))}
           </View>
           <View style={styles.slotsWrap}>
             <WordSlots
@@ -1350,7 +1391,22 @@ export default function MazeScreen() {
                     />
                     <Text style={styles.readyArrow}>→ ⭐</Text>
                   </View>
-                  <Text style={styles.overlayTitle}>Собери буквы и дойди до звезды!</Text>
+                  <View style={styles.readyWordRow}>
+                    {art.image ? (
+                      <Image
+                        source={art.image}
+                        style={styles.readyWordImage}
+                        resizeMode="contain"
+                        accessibilityIgnoresInvertColors
+                      />
+                    ) : (
+                      <Text style={styles.readyWordEmoji}>{art.emoji ?? '✨'}</Text>
+                    )}
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.overlayTitle}>Собери слово «{level.word}»</Text>
+                      <Text style={styles.readyHint}>Веди котёнка к золотой букве</Text>
+                    </View>
+                  </View>
                   <View style={styles.readySlots}>
                     <WordSlots
                       word={level.word}
@@ -1359,8 +1415,6 @@ export default function MazeScreen() {
                       slotSize={r.s(r.isSmall ? 22 : 28)}
                     />
                   </View>
-                  <Text style={styles.readyDog}>🖐️ Веди котёнка пальцем или мышкой к золотой букве</Text>
-                  <Text style={styles.readyDog}>🦴 Брось кость, чтобы отвлечь пёсика. 🐾 Прыжок — 1 раз за раунд.</Text>
                   {level.hasDog && (
                     <Text style={styles.readyDog}>
                       🐶 Пёсик патрулирует с лучом - не попадай в него 2 секунды!
@@ -1378,39 +1432,26 @@ export default function MazeScreen() {
               </View>
             )}
 
-            {/* Поимка: мягкий рестарт без слёз */}
+            {/* Поимка: минус жизнь и перезапуск раунда */}
             {phase === 'caught' && (
               <View style={[styles.overlayBox, { borderRadius: SIZES.radiusLg }]}>
                 <View style={[CARD_STYLES.base, styles.overlayCard, { padding: SIZES.paddingXl }]}>
                   <Text style={styles.caughtDogEmoji} accessibilityLabel="Пёсик">
                     🐶
                   </Text>
-                  <Text style={styles.overlayTitle}>Ой! Пёсик догнал</Text>
-                  <Text style={styles.caughtText}>Буквы остались с тобой - беги дальше!</Text>
-                  <BigButton
-                    label="Продолжить"
-                    a11y="Продолжить игру"
-                    onPress={() => {
-                      playSfx('click');
-                      catRef.current = { ...maze.start };
-                      const startPos: Point = { x: maze.start.x + 0.5, y: maze.start.y + 0.5 };
-                      catPosRef.current = startPos;
-                      catAnim.setValue(centerPx(startPos));
-                      pointerRef.current = null; // ждём нового движения пальца/мыши
-                      jumpRef.current = null;
-                      jumpUsedRef.current = false;
-                      setJumpUsed(false);
-                      boneUsedRef.current = false;
-                      setBoneUsed(false);
-                      trailRef.current = [];
-                      setTrail([]);
-                      setHintPath(null);
-                      setPhaseBoth('playing');
-                    }}
-                  />
+                  <Text style={styles.overlayTitle}>
+                    {lives <= 0 ? 'Ой! Жизни закончились' : 'Ой! Пёсик догнал'}
+                  </Text>
+                  <Text style={styles.caughtText}>
+                    {lives <= 0
+                      ? 'Начинаем раунд заново…'
+                      : 'Минус сердечко! Осталось: ' + '❤️'.repeat(Math.max(0, lives)) + '🤍'.repeat(Math.max(0, 3 - lives))}
+                  </Text>
+                  <Text style={styles.restartHint}>Раунд перезапускается…</Text>
                 </View>
               </View>
             )}
+
           </View>
         </View>
 
@@ -1436,20 +1477,19 @@ export default function MazeScreen() {
                 accessibilityLabel="Бросить кость пёсику"
                 style={({ pressed }) => [
                   styles.actionBtn,
+                  styles.actionBtnBone,
                   boneUsed && styles.actionBtnUsed,
                   { transform: [{ scale: pressed && !boneUsed ? 0.96 : 1 }] },
                 ]}
               >
-                <Text style={[styles.actionBtnText, boneUsed && styles.actionBtnTextUsed]}>
-                  🦴 {boneUsed ? 'Брошена' : 'Кость'}
-                </Text>
+                <Text style={styles.actionBtnText}>🦴 {boneUsed ? 'Брошена' : 'Кость'}</Text>
               </Pressable>
             )}
             <Pressable
               onPress={doJump}
               disabled={jumpUsed}
               accessibilityRole="button"
-              accessibilityLabel="Прыжок котёнка через препятствие"
+              accessibilityLabel="Прыгнуть через стенку"
               style={({ pressed }) => [
                 styles.actionBtn,
                 styles.actionBtnJump,
@@ -1457,17 +1497,9 @@ export default function MazeScreen() {
                 { transform: [{ scale: pressed && !jumpUsed ? 0.96 : 1 }] },
               ]}
             >
-              <Text style={[styles.actionBtnText, jumpUsed && styles.actionBtnTextUsed]}>
-                🐾 {jumpUsed ? 'Прыгнул' : 'Прыжок'}
-              </Text>
+              <Text style={styles.actionBtnText}>🐾 {jumpUsed ? 'Прыгнул' : 'Прыжок'}</Text>
             </Pressable>
           </View>
-        )}
-
-        {!isTouch && (
-          <Text style={styles.keyboardHint}>
-            Веди котёнка мышкой (или стрелки ← ↑ ↓ →)
-          </Text>
         )}
 
         {/* Победа */}
@@ -1852,6 +1884,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: SIZES.paddingSm,
   },
+  livesRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    marginLeft: 4,
+    marginRight: 4,
+  },
+  lifeHeart: {
+    fontSize: 18,
+  },
   letterChip: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -1921,6 +1963,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     ...SIZES.shadowSm,
   },
+  actionBtnBone: {
+    borderColor: APP_THEME.accentOrange,
+  },
   actionBtnJump: {
     borderColor: APP_THEME.accentBlue,
   },
@@ -1977,6 +2022,32 @@ const styles = StyleSheet.create({
     fontSize: 26,
     color: APP_THEME.textPrimary,
   },
+  readyWordRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SIZES.paddingMd,
+    marginTop: SIZES.paddingSm,
+    alignSelf: 'stretch',
+    backgroundColor: APP_THEME.surfaceLight,
+    borderRadius: SIZES.radiusMd,
+    padding: SIZES.paddingSm,
+    borderWidth: 2,
+    borderColor: APP_THEME.borderWarm,
+  },
+  readyWordImage: {
+    width: 64,
+    height: 64,
+  },
+  readyWordEmoji: {
+    fontSize: 48,
+    width: 64,
+    textAlign: 'center',
+  },
+  readyHint: {
+    color: APP_THEME.textSecondary,
+    fontSize: 13,
+    marginTop: 4,
+  },
   overlayTitle: {
     ...TEXT_STYLES.title,
     fontSize: 17,
@@ -2004,6 +2075,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: SIZES.paddingSm,
     marginBottom: SIZES.paddingMd,
+  },
+  restartHint: {
+    color: APP_THEME.textMuted,
+    fontSize: 14,
+    textAlign: 'center',
+    marginTop: 8,
   },
   bigButton: {
     backgroundColor: APP_THEME.accentGreen,
