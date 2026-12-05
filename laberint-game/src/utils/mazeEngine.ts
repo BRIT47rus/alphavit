@@ -269,48 +269,142 @@ export function isOpen(grid: MazeGrid, from: Cell, dir: Dir): boolean {
   return !grid.hw[from.y]![from.x];
 }
 
-// ─── «Ведение» котёнка указателем ────────────────────────
+// ─── Свободное ведение котёнка (мышь/палец) ──────────────
+
+/** Точка в координатах сетки: клетка = 1, начало - левый верх. */
+export type Point = { x: number; y: number };
+
+/** Отрезок стены в координатах сетки (стены - на целых линиях). */
+export type WallSegment = { x1: number; y1: number; x2: number; y2: number };
+
+/** Радиус «тела» котёнка в клетках: ближе к стене он не подходит. */
+export const CAT_BODY_RADIUS = 0.3;
+
+/** Постоянная сглаживания ведения (мс): кот «чуть-чуть» отстаёт от указателя. */
+export const CAT_FOLLOW_TAU_MS = 45;
+
+/** Предельная скорость котёнка, клеток в секунду. */
+export const CAT_MAX_SPEED = 18;
+
+/** Максимальный шаг за кадр, клетки: стену нельзя перескочить. */
+const CAT_MAX_STEP = 0.3;
 
 /**
- * Направление шага к указателю (палец/мышь). Главное правило: вернуть
- * можно ТОЛЬКО открытое направление - кот физически не может пройти
- * сквозь стену (регресс 2026-12-04: указатель шагал без проверки isOpen).
- *
- * Логика:
- *  - указатель в пределах мёртвой зоны клетки → null (кот стоит);
- *  - ведущая ось - та, куда указатель смещён сильнее;
- *  - если ведущая ось закрыта стеной, пробуем вторую (скольжение вдоль
- *    стены) при заметном смещении по ней;
- *  - обе закрыты → null (упёрлись в угол, ждём).
- *
- * `cellSize` - сторона клетки в пикселях (та же система, что у указателя).
+ * Все стены сетки отрезками в координатах клеток: внешняя рамка +
+ * внутренние сегменты (совпадают с тем, что рисует SVG).
  */
-export function steerDir(
-  grid: MazeGrid,
-  from: Cell,
-  pointerX: number,
-  pointerY: number,
-  cellSize: number,
-): Dir | null {
-  const dx = pointerX - (from.x + 0.5) * cellSize;
-  const dy = pointerY - (from.y + 0.5) * cellSize;
-  if (Math.hypot(dx, dy) < cellSize * 0.5) return null;
-  const horizontal = Math.abs(dx) > Math.abs(dy);
-  const primary: Dir = horizontal ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
-  if (isOpen(grid, from, primary)) return primary;
-  const secondary: Dir | null = horizontal
-    ? Math.abs(dy) > cellSize * 0.15
-      ? dy > 0
-        ? 'down'
-        : 'up'
-      : null
-    : Math.abs(dx) > cellSize * 0.15
-      ? dx > 0
-        ? 'right'
-        : 'left'
-      : null;
-  if (secondary && isOpen(grid, from, secondary)) return secondary;
-  return null;
+export function wallSegments(grid: MazeGrid): WallSegment[] {
+  const { size, vw, hw } = grid;
+  const segs: WallSegment[] = [
+    { x1: 0, y1: 0, x2: size, y2: 0 },
+    { x1: 0, y1: size, x2: size, y2: size },
+    { x1: 0, y1: 0, x2: 0, y2: size },
+    { x1: size, y1: 0, x2: size, y2: size },
+  ];
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size - 1; x++) {
+      if (vw[y]![x]) segs.push({ x1: x + 1, y1: y, x2: x + 1, y2: y + 1 });
+    }
+  }
+  for (let y = 0; y < size - 1; y++) {
+    for (let x = 0; x < size; x++) {
+      if (hw[y]![x]) segs.push({ x1: x, y1: y + 1, x2: x + 1, y2: y + 1 });
+    }
+  }
+  return segs;
+}
+
+/** Квадрат расстояния от точки до отрезка. */
+function distToSegmentSq(px: number, py: number, s: WallSegment): number {
+  const dx = s.x2 - s.x1;
+  const dy = s.y2 - s.y1;
+  const len2 = dx * dx + dy * dy;
+  let t = len2 === 0 ? 0 : ((px - s.x1) * dx + (py - s.y1) * dy) / len2;
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  const qx = s.x1 + t * dx;
+  const qy = s.y1 + t * dy;
+  return (px - qx) * (px - qx) + (py - qy) * (py - qy);
+}
+
+/** Задевает ли круг (x, y, radius) хоть одну стену. */
+export function hitsWalls(
+  segments: readonly WallSegment[],
+  x: number,
+  y: number,
+  radius: number,
+): boolean {
+  const r2 = radius * radius;
+  for (const s of segments) if (distToSegmentSq(x, y, s) < r2) return true;
+  return false;
+}
+
+/** Доля пути по оси до стены: 1 - можно пройти весь шаг, 0 - упёрлись. */
+function freeAxisFraction(
+  segments: readonly WallSegment[],
+  x: number,
+  y: number,
+  toX: number,
+  toY: number,
+  radius: number,
+): number {
+  if (!hitsWalls(segments, toX, toY, radius)) return 1;
+  // Бисекция: кот подходит к стене вплотную (на радиус), а не бросает
+  // шаг целиком - иначе у стен оставался бы «зазор» до полуклетки.
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 12; i++) {
+    const mid = (lo + hi) / 2;
+    if (hitsWalls(segments, x + (toX - x) * mid, y + (toY - y) * mid, radius)) hi = mid;
+    else lo = mid;
+  }
+  return lo;
+}
+
+/**
+ * Шаг с учётом стен: оси двигаются по очереди, поэтому у стены кот
+ * скользит вдоль неё, а не застревает и не проходит насквозь.
+ */
+export function slideMove(
+  segments: readonly WallSegment[],
+  from: Point,
+  to: Point,
+  radius: number = CAT_BODY_RADIUS,
+): Point {
+  let x = from.x;
+  let y = from.y;
+  if (to.x !== x) x = from.x + (to.x - from.x) * freeAxisFraction(segments, from.x, y, to.x, y, radius);
+  if (to.y !== y) y = from.y + (to.y - from.y) * freeAxisFraction(segments, x, from.y, x, to.y, radius);
+  return { x, y };
+}
+
+/**
+ * Кадр «ведения»: кот тянется к указателю (цель - в координатах клеток)
+ * с экспоненциальным сглаживанием (небольшое отставание) и предельной
+ * скоростью. null - указателя нет, кот стоит. Позиция никогда не
+ * оказывается ближе CAT_BODY_RADIUS к стене.
+ */
+export function followPointer(
+  segments: readonly WallSegment[],
+  from: Point,
+  target: Point | null,
+  dtMs: number,
+  radius: number = CAT_BODY_RADIUS,
+): Point {
+  if (!target) return from;
+  const dt = dtMs < 0 ? 0 : dtMs > 64 ? 64 : dtMs;
+  const dx = target.x - from.x;
+  const dy = target.y - from.y;
+  if (dt === 0 || Math.hypot(dx, dy) < 0.002) return from;
+  const follow = 1 - Math.exp(-dt / CAT_FOLLOW_TAU_MS);
+  let sx = dx * follow;
+  let sy = dy * follow;
+  const maxStep = Math.min(CAT_MAX_STEP, (CAT_MAX_SPEED * dt) / 1000);
+  const step = Math.hypot(sx, sy);
+  if (step > maxStep) {
+    sx = (sx / step) * maxStep;
+    sy = (sy / step) * maxStep;
+  }
+  return slideMove(segments, from, { x: from.x + sx, y: from.y + sy }, radius);
 }
 
 // ─── BFS: расстояния и путь (ИИ пёсика) ──────────────────

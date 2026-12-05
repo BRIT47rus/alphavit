@@ -4,17 +4,21 @@
 import { describe, expect, test } from '@jest/globals';
 import {
   buildLevel,
+  CAT_BODY_RADIUS,
   cellKeyOf,
   decorCells,
   distField,
+  followPointer,
+  hitsWalls,
   interiorWallsPath,
   isOpen,
   isVowel,
   mazeSizeForWord,
-  steerDir,
+  wallSegments,
   wallsPath,
   chaseStep,
   type Dir,
+  type Point,
 } from '../mazeEngine';
 import { LEVELS } from '../../data/levels';
 
@@ -123,46 +127,47 @@ describe('mazeEngine: деревья-декор вне дорожки', () => {
   });
 });
 
-describe('mazeEngine: ведение котёнка указателем', () => {
-  test('steerDir никогда не ведёт сквозь стену (все уровни, все клетки, 8 сторон)', () => {
-    const CELL = 40;
-    // Точки вокруг центра клетки: 4 оси + 4 диагонали, снаружи мёртвой зоны.
-    const probes = [
-      { dx: 1.4, dy: 0 },
-      { dx: -1.4, dy: 0 },
-      { dx: 0, dy: 1.4 },
-      { dx: 0, dy: -1.4 },
-      { dx: 1.4, dy: 1.1 },
-      { dx: -1.4, dy: 1.1 },
-      { dx: 1.4, dy: -1.1 },
-      { dx: -1.4, dy: -1.1 },
-    ];
+describe('mazeEngine: свободное ведение котёнка', () => {
+  test('центры всех клеток свободны для тела кота (все 30 уровней)', () => {
     for (const info of LEVELS) {
       const level = buildLevel(info.letter, info.word);
+      const segs = wallSegments(level);
       for (let y = 0; y < level.size; y++) {
         for (let x = 0; x < level.size; x++) {
-          const from = { x, y };
-          for (const p of probes) {
-            const px = (x + 0.5 + p.dx) * CELL;
-            const py = (y + 0.5 + p.dy) * CELL;
-            const dir = steerDir(level, from, px, py, CELL);
-            if (dir) expect(isOpen(level, from, dir)).toBe(true);
-          }
+          expect(hitsWalls(segs, x + 0.5, y + 0.5, CAT_BODY_RADIUS)).toBe(false);
         }
       }
     }
   });
 
-  test('указатель на своей клетке - кот стоит; упор в угол - null', () => {
-    const level = buildLevel('К', 'Кот');
-    const CELL = 40;
-    const centerX = (level.start.x + 0.5) * CELL;
-    const centerY = (level.start.y + 0.5) * CELL;
-    expect(steerDir(level, level.start, centerX, centerY, CELL)).toBeNull();
-    // Старт в левом верхнем углу: влево и вверх стен нет прохода -
-    // диагональ в угол не должна «просочиться» ни в одну из закрытых сторон.
-    const corner = steerDir(level, level.start, centerX - CELL, centerY - CELL, CELL);
-    if (corner) expect(isOpen(level, level.start, corner)).toBe(true);
+  test('кот не проходит сквозь стену: цель за стеной справа от старта', () => {
+    const level = buildLevel('А', 'Арбуз');
+    const segs = wallSegments(level);
+    let p: Point = { x: 0.5, y: 0.5 };
+    const target: Point = { x: 2.5, y: 0.5 };
+    for (let i = 0; i < 300; i++) {
+      p = followPointer(segs, p, target, 16, CAT_BODY_RADIUS);
+      expect(hitsWalls(segs, p.x, p.y, CAT_BODY_RADIUS)).toBe(false);
+    }
+    // Стена x=1 между стартом и целью: дальше 1 - радиуса кот не проходит.
+    expect(p.x).toBeLessThan(1);
+    expect(p.x).toBeGreaterThan(0.5);
+  });
+
+  test('по открытому коридору кот доходит до указателя и чуть отстаёт в пути', () => {
+    const level = buildLevel('А', 'Арбуз');
+    const segs = wallSegments(level);
+    // Левая колонка вниз от старта открыта (лист «А»): цель - соседняя клетка.
+    let p: Point = { x: 0.5, y: 0.5 };
+    const target: Point = { x: 0.5, y: 1.5 };
+    const first = followPointer(segs, p, target, 16, CAT_BODY_RADIUS);
+    const firstMoved = Math.hypot(first.x - p.x, first.y - p.y);
+    expect(firstMoved).toBeGreaterThan(0);
+    expect(firstMoved).toBeLessThan(1); // кадр не телепортирует к цели
+    for (let i = 0; i < 120; i++) p = followPointer(segs, p, target, 16, CAT_BODY_RADIUS);
+    expect(Math.hypot(p.x - target.x, p.y - target.y)).toBeLessThan(0.05);
+    // Указателя нет - кот стоит.
+    expect(followPointer(segs, p, null, 16)).toEqual(p);
   });
 });
 

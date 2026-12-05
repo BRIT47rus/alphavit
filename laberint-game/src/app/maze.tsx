@@ -30,7 +30,7 @@ import MusicButton from '../components/MusicButton';
 import Confetti from '../components/maze/Confetti';
 import WordSlots from '../components/maze/WordSlots';
 import { useRequireUnlock } from '../utils/accessGate';
-import { CAT_STEP_MS, LEVELS, levelBySlug, nextLevel, type LevelInfo } from '../data/levels';
+import { LEVELS, levelBySlug, nextLevel, type LevelInfo } from '../data/levels';
 import { WORD_ART } from '../data/wordImages';
 import { GAME_ART } from '../data/gameArt';
 import { LETTER_INK, LETTER_TINT } from '../data/letterColors';
@@ -38,14 +38,16 @@ import {
   buildLevel,
   chaseStep,
   decorCells,
+  followPointer,
   interiorWallsPath,
   isOpen,
   isVowel,
   neighbor,
-  steerDir,
+  wallSegments,
   type Cell,
   type Dir,
   type MazeLevel,
+  type Point,
 } from '../utils/mazeEngine';
 import { useTimers } from '../hooks/useTimers';
 import { playSfx } from '../utils/sounds';
@@ -65,10 +67,10 @@ import { useResponsive } from '../utils/responsive';
 // листе): текущая буква подсвечена золотом с пульсом - и на поле, и в
 // слоте шапки. Гласные - тёплые фишки, согласные - холодные.
 //
-// УПРАВЛЕНИЕ - «ведение котёнка»: зажми палец (или ЛКМ) и веди - кот
-// шагает к указателю, отпустил - остановился. Мёртвая зона на клетке
-// указателя не даёт дёргаться на месте. Стрелки/WASD остаются как
-// бонус клавиатуры.
+// УПРАВЛЕНИЕ - котёнок «на поводке» у указателя: на вебе мышь ведёт его
+// без нажатия, палец - пока ведёт (PanResponder). Движение свободное,
+// не по клеткам: небольшое отставание и плавное скольжение вдоль стен,
+// сквозь стены кот не проходит. Стрелки/WASD остаются бонусом клавиатуры.
 //
 // Оформление: стены - диагональный градиент «переливания»; рамка поля
 // скруглена (единый радиус с карточкой - без «разнобоя углов»); на фоне
@@ -161,18 +163,20 @@ export default function MazeScreen() {
   /** Индекс текущей буквы для золотой подсветки; -1 - всё собрано. */
   const currentIdx = collectedCount < level.word.length ? collectedCount : -1;
 
-  /** Ходовики: позиции/направления в ref - интервалы не зависят от рендера. */
+  /** Ходовики: позиции в ref - цикл кадров не зависит от рендера. */
   const catRef = useRef<Cell>({ ...maze.start });
+  /** Центр котёнка в координатах клеток (свободное движение). */
+  const catPosRef = useRef<Point>({ x: maze.start.x + 0.5, y: maze.start.y + 0.5 });
   const dogRef = useRef<Cell>({ ...maze.finish });
-  const bufferRef = useRef<Dir | null>(null);
-  const currentRef = useRef<Dir | null>(null);
-  /** Указатель «ведения»: координаты в пикселях поля, null - не зажат. */
+  /** Указатель «ведения»: координаты в пикселях поля, null - цели нет. */
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
-  const stepsRef = useRef(0);
+  const lastStepAtRef = useRef(0);
   const lastBonkRef = useRef(0);
   const lastStarHintRef = useRef(0);
   /** Пёсик уже выбегал с последнего (ре)старта/поимки - ждёт следующую букву. */
   const dogSpawnedRef = useRef(false);
+  /** DOM-узел поля на вебе - чтобы вести кота за курсором без нажатия. */
+  const boardRef = useRef<View | null>(null);
 
   const [dogActive, setDogActive] = useState(false);
   const dogActiveRef = useRef(false);
@@ -202,9 +206,16 @@ export default function MazeScreen() {
   const heightAvail = r.height - topBarH - keyboardHintH - SIZES.paddingMd * 2 - SIZES.paddingSm;
   const boardSide = Math.max(200, Math.min(700, Math.floor(Math.min(widthAvail, heightAvail))));
   const cell = boardSide / maze.size;
+  /** Стены отрезками: столкновения свободного движения котёнка. */
+  const segments = useMemo(() => wallSegments(maze), [maze]);
 
-  /** Позиция клетки в пикселях (слой котёнка/пёсика поверх SVG). */
+  /** Позиция клетки в пикселях (слой пёсика поверх SVG). */
   const cellPx = useCallback((c: Cell) => ({ x: c.x * cell, y: c.y * cell }), [cell]);
+  /** Смещение (левый верх) фишки котёнка по центру в координатах клеток. */
+  const catPx = useCallback(
+    (pos: Point) => ({ x: (pos.x - 0.5) * cell, y: (pos.y - 0.5) * cell }),
+    [cell],
+  );
 
   // ─── Сброс раунда (старт, «ещё раз», новая буква) ────────
   const resetRound = useCallback(
@@ -213,13 +224,13 @@ export default function MazeScreen() {
       collectedCountRef.current = 0;
       setCollectedCount(0);
       catRef.current = { ...maze.start };
-      catAnim.setValue(cellPx(maze.start));
+      const startPos: Point = { x: maze.start.x + 0.5, y: maze.start.y + 0.5 };
+      catPosRef.current = startPos;
+      catAnim.setValue(catPx(startPos));
       dogRef.current = { ...maze.finish };
       dogAnim.setValue(cellPx(maze.finish));
-      bufferRef.current = null;
-      currentRef.current = null;
       pointerRef.current = null;
-      stepsRef.current = 0;
+      lastStepAtRef.current = 0;
       dogSpawnedRef.current = false;
       setDogActiveBoth(false);
       setFloatLetter(null);
@@ -227,7 +238,7 @@ export default function MazeScreen() {
       hintOpacity.setValue(0);
       setPhaseBoth(toPhase);
     },
-    [catAnim, cellPx, clearAll, dogAnim, hintOpacity, maze, setDogActiveBoth, setPhaseBoth],
+    [catAnim, catPx, cellPx, clearAll, dogAnim, hintOpacity, maze, setDogActiveBoth, setPhaseBoth],
   );
 
   // Новая буква (в т.ч. «Дальше» после победы - тот же экран с новым slug):
@@ -276,6 +287,7 @@ export default function MazeScreen() {
   // ─── Победа / поимка ────────────────────────────────────
   const winRound = useCallback(() => {
     setPhaseBoth('won');
+    pointerRef.current = null; // финиш: кот больше не тянется к старой точке
     playSfx('win');
     haptic('success');
     void markCompleted(level.slug);
@@ -283,6 +295,7 @@ export default function MazeScreen() {
 
   const caught = useCallback(() => {
     setPhaseBoth('caught');
+    pointerRef.current = null;
     playSfx('wrong');
     haptic('warning');
     // Пёсик уходит со сцены; снова выбежит после следующей буквы.
@@ -305,93 +318,99 @@ export default function MazeScreen() {
     }, 1600);
   }, [hintOpacity, schedule]);
 
-  // ─── Направление к указателю «ведения» ───────────────────
+  // ─── Свободное движение котёнка (кадры, не клетки) ───────
   /**
-   * Направление к указателю через движок: он проверяет стены и при упоре
-   * скользит вдоль них - кот не может пройти сквозь стену (регресс
-   * 2026-12-04). null - указатель на клетке кота или угол.
+   * Кадр ведения: цель - указатель (пиксели поля → координаты клеток),
+   * шаг сглаженный и с учётом стен (followPointer). Затем - то, что
+   * зависит от клетки под котом: сбор буквы, звезда, пёсик.
    */
-  const dirToPointer = useCallback(
-    (from: Cell): Dir | null => {
-      const p = pointerRef.current;
-      if (!p) return null;
-      return steerDir(maze, from, p.x, p.y, cell);
-    },
-    [cell, maze],
-  );
-
-  // ─── Шаг котёнка (интервал CAT_STEP_MS) ──────────────────
-  const stepCat = useCallback(() => {
-    if (phaseRef.current !== 'playing') return;
-    const from = catRef.current;
-
-    // Ведение пальцем/мышью имеет приоритет; без него - буфер классики
-    // Pac-Man (свежий свайп/стрелка применяется первым, иначе прежний путь).
-    let dir: Dir | null = null;
-    if (pointerRef.current) {
-      dir = dirToPointer(from);
-    } else {
-      const buffered = bufferRef.current;
-      if (buffered && isOpen(maze, from, buffered)) {
-        dir = buffered;
-      } else if (currentRef.current && isOpen(maze, from, currentRef.current)) {
-        dir = currentRef.current;
-      }
-      if (!dir && buffered) {
-        // Кот стоит: свежий буфер упёрся в стену здесь и не откроется сам -
-        // снимаем его со стуком (не чаще раза в 350 мс).
-        bufferRef.current = null;
+  const advanceCat = useCallback(
+    (dtMs: number) => {
+      if (phaseRef.current !== 'playing') return;
+      const from = catPosRef.current;
+      const target: Point | null = pointerRef.current
+        ? {
+            x: Math.max(0, Math.min(maze.size, pointerRef.current.x / cell)),
+            y: Math.max(0, Math.min(maze.size, pointerRef.current.y / cell)),
+          }
+        : null;
+      const to = followPointer(segments, from, target, dtMs);
+      const moved = Math.hypot(to.x - from.x, to.y - from.y);
+      if (moved > 0.0001) {
+        catPosRef.current = to;
+        catAnim.setValue(catPx(to));
+        // Фоновые «шорхи» шагов - по времени, а не по клеткам: движение
+        // непрерывное, частота звука не зависит от скорости.
         const now = Date.now();
-        if (now - lastBonkRef.current > 350) {
+        if (now - lastStepAtRef.current > 170) {
+          lastStepAtRef.current = now;
+          playSfx('step');
+        }
+      } else if (target && Math.hypot(target.x - from.x, target.y - from.y) > 0.45) {
+        // Цель далеко, а кот не сдвинулся - упёрся в угол: редкий «тук».
+        const now = Date.now();
+        if (now - lastBonkRef.current > 900) {
           lastBonkRef.current = now;
           playSfx('bonk');
         }
-        return;
       }
-      if (dir && buffered === dir) bufferRef.current = null;
-    }
-    if (!dir) return; // указатель на клетке кота - ждём
-    currentRef.current = dir;
 
-    const to = neighbor(from, dir);
-    catRef.current = to;
-    Animated.timing(catAnim, {
-      toValue: cellPx(to),
-      duration: Math.max(60, CAT_STEP_MS - 30),
-      easing: Easing.linear,
-      useNativeDriver: true,
-    }).start();
-
-    // Фоновые «шорхи» шагов - каждый 3-й, как в змейке.
-    stepsRef.current += 1;
-    if (stepsRef.current % 3 === 0) playSfx('step');
-
-    collectAt(to);
-
-    // Звезда: собрано всё - победа; нет - мягкая подсказка.
-    if (to.x === maze.finish.x && to.y === maze.finish.y) {
-      if (collectedCountRef.current >= level.word.length) {
-        winRound();
-        return;
+      // Клетка под центром кота: буквы/звезда обновляются при её смене.
+      const c: Cell = {
+        x: Math.max(0, Math.min(maze.size - 1, Math.floor(catPosRef.current.x))),
+        y: Math.max(0, Math.min(maze.size - 1, Math.floor(catPosRef.current.y))),
+      };
+      const prev = catRef.current;
+      if (c.x !== prev.x || c.y !== prev.y) {
+        catRef.current = c;
+        collectAt(c);
+        if (c.x === maze.finish.x && c.y === maze.finish.y) {
+          if (collectedCountRef.current >= level.word.length) {
+            winRound();
+            return; // победа важнее случайной близости пёсика
+          }
+          showStarHint();
+        }
       }
-      showStarHint();
-    }
 
-    // Пёсик на клетке котёнка.
-    if (dogActiveRef.current && cellKey(dogRef.current) === cellKey(to)) {
-      caught();
-    }
-  }, [
-    catAnim,
-    caught,
-    cellPx,
-    collectAt,
-    dirToPointer,
-    level.word.length,
-    maze,
-    showStarHint,
-    winRound,
-  ]);
+      // Пёсик рядом с центром кота - свободная поимка, не по клеткам.
+      if (dogActiveRef.current) {
+        const d = Math.hypot(
+          catPosRef.current.x - (dogRef.current.x + 0.5),
+          catPosRef.current.y - (dogRef.current.y + 0.5),
+        );
+        if (d < 0.62) caught();
+      }
+    },
+    [
+      catAnim,
+      catPx,
+      caught,
+      cell,
+      collectAt,
+      level.word.length,
+      maze,
+      segments,
+      showStarHint,
+      winRound,
+    ],
+  );
+
+  // Цикл кадров только в фазе playing: rAF вместо интервала - движение
+  // непрерывное и не зависит от частоты кадров.
+  useEffect(() => {
+    if (phase !== 'playing') return;
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = now - last;
+      last = now;
+      advanceCat(dt);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [advanceCat, phase]);
 
   // ─── Шаг пёсика (интервал уровня) ────────────────────────
   const stepDog = useCallback(() => {
@@ -405,17 +424,12 @@ export default function MazeScreen() {
       easing: Easing.linear,
       useNativeDriver: true,
     }).start();
-    if (cellKey(next) === cellKey(catRef.current)) {
-      caught();
-    }
+    const d = Math.hypot(
+      catPosRef.current.x - (next.x + 0.5),
+      catPosRef.current.y - (next.y + 0.5),
+    );
+    if (d < 0.62) caught();
   }, [caught, cellPx, dogAnim, level.dogStepMs, maze]);
-
-  // Игровые интервалы: только в фазе playing.
-  useEffect(() => {
-    if (phase !== 'playing') return;
-    const id = setInterval(stepCat, CAT_STEP_MS);
-    return () => clearInterval(id);
-  }, [phase, stepCat]);
 
   useEffect(() => {
     if (phase !== 'playing' || !dogActive) return;
@@ -424,45 +438,58 @@ export default function MazeScreen() {
   }, [phase, dogActive, level.dogStepMs, stepDog]);
 
   // ─── Ввод ───────────────────────────────────────────────
-  const bufferDir = useCallback((dir: Dir) => {
-    bufferRef.current = dir;
+  // «Ведение котёнка»: палец/ЛКМ зажат - указатель обновляется каждым
+  // движением, кот непрерывно тянется к нему (см. advanceCat). После
+  // отпускания цель остаётся последней точкой: кот догоняет её и встаёт,
+  // а не обрывается на полпути из-за задержки. Точка отпускания тоже
+  // обновляет цель: последний touchmove перед touchend браузер может
+  // не доставить, и без этого кот замирал бы на пару пикселей раньше.
+  const pan = useMemo(() => {
+    const setTarget = (evt: { nativeEvent: { locationX?: number; locationY?: number } }) => {
+      const ne = evt.nativeEvent;
+      // На terminate/release координат может не быть - оставляем прежнюю
+      // цель, а не прыгаем в (0,0).
+      if (!Number.isFinite(ne.locationX) || !Number.isFinite(ne.locationY)) return;
+      pointerRef.current = { x: ne.locationX!, y: ne.locationY! };
+    };
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: setTarget,
+      onPanResponderMove: setTarget,
+      onPanResponderRelease: setTarget,
+      onPanResponderTerminate: setTarget,
+      onPanResponderTerminationRequest: () => false,
+    });
   }, []);
 
-  // «Ведение котёнка»: палец/ЛКМ зажат - кот шагает к указателю на
-  // каждом тике (указатель статичен, кот подвижен - направление
-  // пересчитывается от новой клетки). Отпустили - стоп.
-  const pan = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: () => true,
-        onPanResponderGrant: (evt) => {
-          const ne = evt.nativeEvent;
-          pointerRef.current = { x: ne.locationX ?? 0, y: ne.locationY ?? 0 };
-        },
-        onPanResponderMove: (evt) => {
-          const ne = evt.nativeEvent;
-          pointerRef.current = { x: ne.locationX ?? 0, y: ne.locationY ?? 0 };
-        },
-        onPanResponderRelease: () => {
-          pointerRef.current = null;
-          bufferRef.current = null;
-          currentRef.current = null; // отпустили - кот останавливается
-        },
-        onPanResponderTerminate: () => {
-          pointerRef.current = null;
-        },
-        onPanResponderTerminationRequest: () => false,
-      }),
-    [],
-  );
+  // Веб с мышью: кот идёт за курсором без нажатия (главный сценарий
+  // десктопа). Координаты - от прямоугольника поля, поэтому работают
+  // и при скролле, и внутри iframe.
+  useEffect(() => {
+    if (!r.isWeb || isTouch || typeof window === 'undefined') return;
+    const onMove = (e: PointerEvent) => {
+      if (phaseRef.current !== 'playing') return;
+      const node = boardRef.current as unknown as {
+        getBoundingClientRect?: () => { left: number; top: number; width: number; height: number };
+      } | null;
+      const rect = node?.getBoundingClientRect?.();
+      if (!rect) return;
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      if (x < 0 || y < 0 || x > rect.width || y > rect.height) return;
+      pointerRef.current = { x, y };
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, [isTouch, r.isWeb]);
 
-  // Клавиатура (web): стрелки и WASD/ЦФЫВ - бонус к ведению.
+  // Клавиатура (web): стрелки и WASD/ЦФЫВ - бонус к ведению. Каждое
+  // нажатие ставит цель в центр соседней открытой клетки.
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (pointerRef.current) return; // ведём мышью - клавиши не спорят
       const map: Record<string, Dir> = {
         arrowup: 'up',
         arrowdown: 'down',
@@ -480,11 +507,14 @@ export default function MazeScreen() {
       const dir = map[e.key.toLowerCase()];
       if (!dir) return;
       e.preventDefault();
-      bufferDir(dir);
+      const c = catRef.current;
+      if (!isOpen(maze, c, dir)) return;
+      const to = neighbor(c, dir);
+      pointerRef.current = { x: (to.x + 0.5) * cell, y: (to.y + 0.5) * cell };
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [bufferDir]);
+  }, [cell, maze]);
 
   // Уход с экрана - стоп коротким эффектам (интервалы чистятся выше).
   useEffect(() => stopAllSounds, []);
@@ -557,9 +587,10 @@ export default function MazeScreen() {
             {/* Слой «ведения»: сам лабиринт. Оверлеи - соседи, не дети:
                 PanResponder не должен отбирать тапы у больших кнопок. */}
             <View
+              ref={boardRef}
               {...pan.panHandlers}
               style={[styles.boardBox, { width: '100%', height: '100%' }, SIZES.shadowLg]}
-              accessibilityLabel={`Лабиринт: собери буквы слова ${level.word} по порядку и дойди до звезды. Зажми палец или мышь и веди котёнка.`}
+              accessibilityLabel={`Лабиринт: собери буквы слова ${level.word} по порядку и дойди до звезды. Веди котёнка пальцем или мышкой.`}
             >
               <Svg width={boardSide} height={boardSide} viewBox={`0 0 ${maze.size} ${maze.size}`}>
                 <Defs>
@@ -724,8 +755,11 @@ export default function MazeScreen() {
                 <GoldGlow cell={currentCell} px={cell} reduceMotion={reduceMotion} />
               )}
 
-              {/* Котёнок: фирменный маскот Буквоша (не системный эмодзи) */}
+              {/* Котёнок: фирменный маскот Буквоша (не системный эмодзи).
+                  pointerEvents none - касание всегда считается от поля, а не
+                  от фишки: locationX остаётся координатой лабиринта. */}
               <Animated.View
+                pointerEvents="none"
                 style={{
                   position: 'absolute',
                   width: cell,
@@ -769,7 +803,7 @@ export default function MazeScreen() {
                       slotSize={r.s(r.isSmall ? 22 : 28)}
                     />
                   </View>
-                  <Text style={styles.readyDog}>🖐️ Зажми палец и веди котёнка к золотой букве</Text>
+                  <Text style={styles.readyDog}>🖐️ Веди котёнка пальцем или мышкой к золотой букве</Text>
                   {level.hasDog && (
                     <Text style={styles.readyDog}>🐶 Пёсик будет догонять - убегай от него!</Text>
                   )}
@@ -803,7 +837,10 @@ export default function MazeScreen() {
                     onPress={() => {
                       playSfx('click');
                       catRef.current = { ...maze.start };
-                      catAnim.setValue(cellPx(maze.start));
+                      const startPos: Point = { x: maze.start.x + 0.5, y: maze.start.y + 0.5 };
+                      catPosRef.current = startPos;
+                      catAnim.setValue(catPx(startPos));
+                      pointerRef.current = null; // ждём нового движения пальца/мыши
                       setPhaseBoth('playing');
                     }}
                   />
@@ -815,7 +852,7 @@ export default function MazeScreen() {
 
         {!isTouch && (
           <Text style={styles.keyboardHint}>
-            Зажми ЛКМ и веди котёнка (или стрелки ← ↑ ↓ →)
+            Веди котёнка мышкой (или стрелки ← ↑ ↓ →)
           </Text>
         )}
 
