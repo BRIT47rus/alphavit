@@ -7,7 +7,7 @@ import MusicButton from '../components/MusicButton';
 import BrandTitle from '../components/BrandTitle';
 import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, firstUncompleted, type LevelInfo } from '../data/levels';
-import { loadCompleted, loadDifficulty, saveDifficulty, type Difficulty } from '../utils/storage';
+import { loadCompleted, loadDifficulty, saveDifficulty, loadDogEnabled, saveDogEnabled, type Difficulty } from '../utils/storage';
 import { GAME_ART } from '../data/gameArt';
 import { LETTER_INK, LETTER_TINT } from '../data/letterColors';
 import { playSfx } from '../utils/sounds';
@@ -32,6 +32,7 @@ export default function MenuScreen() {
   const r = useResponsive();
   const [completed, setCompleted] = useState<Set<string>>(new Set());
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
+  const [dogEnabled, setDogEnabled] = useState(true);
   const playPulse = useRef(new Animated.Value(1)).current;
   const floatA = useRef(new Animated.Value(0)).current;
   const floatB = useRef(new Animated.Value(0)).current;
@@ -70,6 +71,9 @@ export default function MenuScreen() {
       void loadDifficulty().then((d) => {
         if (alive) setDifficulty(d);
       });
+      void loadDogEnabled().then((v) => {
+        if (alive) setDogEnabled(v);
+      });
       return () => {
         alive = false;
       };
@@ -79,9 +83,9 @@ export default function MenuScreen() {
   const startLevel = useCallback(
     (level: LevelInfo) => {
       playSfx('click');
-      router.push({ pathname: '/maze', params: { slug: level.slug, difficulty } });
+      router.push({ pathname: '/maze', params: { slug: level.slug, difficulty, dog: dogEnabled ? '1' : '0' } });
     },
-    [difficulty, router],
+    [difficulty, dogEnabled, router],
   );
 
   const playNext = useCallback(() => {
@@ -139,10 +143,20 @@ export default function MenuScreen() {
           </View>
 
           {/* Прогресс */}
-          <View style={styles.starsChip}>
-            <Text style={styles.starsText}>
-              ⭐ {completed.size}/{LEVELS.length}
-            </Text>
+          <View style={styles.progressRow}>
+            <View style={styles.starsChip}>
+              <Text style={styles.starsText}>
+                ⭐ {completed.size}/{LEVELS.length}
+              </Text>
+            </View>
+            <Pressable
+              onPress={() => { playSfx('click'); router.push('/album' as never); }}
+              accessibilityRole="button"
+              accessibilityLabel="Открыть альбом слов"
+              style={styles.albumBtn}
+            >
+              <Text style={styles.albumBtnText}>🏆 Альбом</Text>
+            </Pressable>
           </View>
 
           {/* Сложность */}
@@ -193,6 +207,21 @@ export default function MenuScreen() {
               </Text>
             </Pressable>
           </View>
+
+          <Pressable
+            onPress={() => {
+              playSfx('click');
+              const next = !dogEnabled;
+              setDogEnabled(next);
+              void saveDogEnabled(next);
+            }}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: dogEnabled }}
+            accessibilityLabel={dogEnabled ? 'Пёсик включён' : 'Пёсик выключен'}
+            style={[styles.dogToggle, dogEnabled ? styles.dogToggleOn : styles.dogToggleOff]}
+          >
+            <Text style={[styles.dogToggleText, !dogEnabled && styles.dogToggleTextOff]}>{dogEnabled ? '🐶 Пёсик: есть' : '🐾 Пёсик: выключен (для малышей)'}</Text>
+          </Pressable>
 
           {/* Большая кнопка «Играть» */}
           <Animated.View style={{ transform: [{ scale: playPulse }] }}>
@@ -329,6 +358,13 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
+  progressRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SIZES.paddingSm,
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+  },
   starsChip: {
     backgroundColor: APP_THEME.surfaceLight,
     borderRadius: SIZES.radiusRound,
@@ -337,6 +373,20 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: APP_THEME.borderWarm,
     ...SIZES.shadowSm,
+  },
+  albumBtn: {
+    backgroundColor: APP_THEME.surface,
+    borderRadius: SIZES.radiusRound,
+    paddingHorizontal: SIZES.paddingLg,
+    paddingVertical: SIZES.paddingSm,
+    borderWidth: 2,
+    borderColor: APP_THEME.accentGold,
+    ...SIZES.shadowSm,
+  },
+  albumBtnText: {
+    color: APP_THEME.textPrimary,
+    fontWeight: 'bold',
+    fontSize: 14,
   },
   starsText: {
     color: APP_THEME.goldTextDark,
@@ -378,6 +428,29 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   difficultyPillTextActive: {
+    color: APP_THEME.surface,
+  },
+  dogToggle: {
+    borderRadius: SIZES.radiusRound,
+    paddingVertical: SIZES.paddingSm,
+    paddingHorizontal: SIZES.paddingLg,
+    borderWidth: 2,
+    ...SIZES.shadowSm,
+  },
+  dogToggleOn: {
+    backgroundColor: APP_THEME.surface,
+    borderColor: APP_THEME.borderWarm,
+  },
+  dogToggleOff: {
+    backgroundColor: APP_THEME.accentGreen,
+    borderColor: APP_THEME.accentGreen,
+  },
+  dogToggleText: {
+    color: APP_THEME.textPrimary,
+    fontWeight: 'bold',
+    fontSize: 13,
+  },
+  dogToggleTextOff: {
     color: APP_THEME.surface,
   },
   playButton: {

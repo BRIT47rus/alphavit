@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -33,6 +33,7 @@ import Confetti from '../components/maze/Confetti';
 import WinBurst from '../components/maze/WinBurst';
 import CatAura from '../components/maze/CatAura';
 import RainbowWalls from '../components/maze/RainbowWalls';
+import CollectBurst from '../components/maze/CollectBurst';
 import WordSlots from '../components/maze/WordSlots';
 import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, levelBySlug, nextLevel, type LevelInfo } from '../data/levels';
@@ -155,13 +156,15 @@ export default function MazeScreen() {
   const { schedule, clearAll } = useTimers();
 
   // ─── Уровень ────────────────────────────────────────────
-  const params = useLocalSearchParams<{ slug?: string; difficulty?: string }>();
+  const params = useLocalSearchParams<{ slug?: string; difficulty?: string; dog?: string }>();
   const difficulty: Difficulty = params.difficulty === 'easy' ? 'easy' : 'medium';
   const isEasy = difficulty === 'easy';
+  const dogEnabled = params.dog !== '0';
   const level: LevelInfo = useMemo(
     () => levelBySlug(params.slug) ?? LEVELS[0]!,
     [params.slug],
   );
+  const dogOn = level.hasDog && dogEnabled;
   const maze: MazeLevel = useMemo(
     () => buildLevel(level.letter, level.word, { difficulty }),
     [level, difficulty],
@@ -257,6 +260,7 @@ export default function MazeScreen() {
 
   const catAnim = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const catFacing = useRef(new Animated.Value(1)).current;
+  const catWinScale = useRef(new Animated.Value(1)).current;
   const dogAnim = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   /** Луч пёсика: квадрат вокруг него, поворот вокруг центра. */
   const dogBeamAnim = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
@@ -265,9 +269,12 @@ export default function MazeScreen() {
   const dogHintOpacity = useRef(new Animated.Value(0)).current;
 
   const [floatLetter, setFloatLetter] = useState<FloatLetter | null>(null);
+  const [collectBurst, setCollectBurst] = useState<{ x: number; y: number; key: number; color: string } | null>(null);
   const hintOpacity = useRef(new Animated.Value(0)).current;
   const targetPulse = useRef(new Animated.Value(0)).current;
   const [hintVisible, setHintVisible] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
+  const guideOpacity = useRef(new Animated.Value(0)).current;
   const [hintPath, setHintPath] = useState<Cell[] | null>(null);
   const [trail, setTrail] = useState<Point[]>([]);
   const trailRef = useRef<Point[]>([]);
@@ -314,6 +321,7 @@ export default function MazeScreen() {
       const startPos: Point = { x: maze.start.x + 0.5, y: maze.start.y + 0.5 };
       catPosRef.current = startPos;
       catAnim.setValue(centerPx(startPos));
+      catWinScale.setValue(1);
       dogRef.current = { ...maze.finish };
       const dogStart: Point = { x: maze.finish.x + 0.5, y: maze.finish.y + 0.5 };
       dogPosRef.current = dogStart;
@@ -342,8 +350,10 @@ export default function MazeScreen() {
       setDogActiveBoth(false);
       setDogModeBoth('patrol');
       setFloatLetter(null);
+      setCollectBurst(null);
       setHintVisible(false);
       hintOpacity.setValue(0);
+      setShowGuide(false);
       trailRef.current = [];
       setTrail([]);
       lastTrailRef.current = 0;
@@ -389,13 +399,16 @@ export default function MazeScreen() {
       playLetterVoice(level.word[idx]!.toUpperCase());
       haptic('light');
       if (!reduceMotion) {
-        setFloatLetter({ char: level.word[idx]!.toUpperCase(), x: c.x, y: c.y, key: Date.now() });
+        const ch = level.word[idx]!.toUpperCase();
+        setFloatLetter({ char: ch, x: c.x, y: c.y, key: Date.now() });
         schedule(() => setFloatLetter(null), 800);
+        setCollectBurst({ x: c.x, y: c.y, key: Date.now() + 1, color: APP_THEME.accentGold });
+        schedule(() => setCollectBurst(null), 750);
       }
       // Пёсик выбегает на первой собранной букве (после поимки - снова
       // на первой следующей). Не выпрыгивать на котёнка: если он на клетке
       // звезды - пёсик ждёт в дальнем углу.
-      if (level.hasDog && !dogSpawnedRef.current) {
+      if (dogOn && !dogSpawnedRef.current) {
         dogSpawnedRef.current = true;
         const spawn =
           cellKey(catRef.current) === cellKey(maze.finish)
@@ -443,9 +456,14 @@ export default function MazeScreen() {
     playSfx('win');
     haptic('success');
     void markCompleted(level.slug);
+    catWinScale.setValue(1);
+    Animated.sequence([
+      Animated.spring(catWinScale, { toValue: 1.35, speed: 20, bounciness: 10, useNativeDriver: true }),
+      Animated.spring(catWinScale, { toValue: 1, speed: 18, bounciness: 8, useNativeDriver: true }),
+    ]).start();
     schedule(() => playPraiseVoice(), 350);
     schedule(() => playWordVoice(level.slug), 1600);
-  }, [level.slug, schedule, setPhaseBoth]);
+  }, [catWinScale, level.slug, schedule, setPhaseBoth]);
 
   const caught = useCallback(() => {
     if (phaseRef.current !== 'playing') return;
@@ -495,7 +513,7 @@ export default function MazeScreen() {
   }, [hintOpacity, schedule]);
 
   const throwBone = useCallback(() => {
-    if (boneUsedRef.current || phaseRef.current !== 'playing' || !level.hasDog) return;
+    if (boneUsedRef.current || phaseRef.current !== 'playing' || !dogOn) return;
     if (!dogActiveRef.current) {
       // Кость можно приготовить заранее - просто положим у выхода.
       const pos = { x: maze.finish.x + 0.5, y: maze.finish.y + 0.5 };
@@ -519,7 +537,7 @@ export default function MazeScreen() {
     dogHintRef.current = false;
     setDogModeBoth('patrol');
     playSfx('click');
-  }, [level.hasDog, maze, setDogModeBoth]);
+  }, [dogOn, maze, setDogModeBoth]);
 
   const doJump = useCallback(() => {
     if (jumpUsedRef.current || phaseRef.current !== 'playing') return;
@@ -1354,6 +1372,9 @@ export default function MazeScreen() {
 
               {/* Всплывающая собранная буква */}
               {floatLetter && <FloatChar item={floatLetter} cell={cell} />}
+              {collectBurst && (
+                <CollectBurst key={collectBurst.key} x={collectBurst.x} y={collectBurst.y} cell={cell} color={collectBurst.color} />
+              )}
 
               {/* Звезда-финиш */}
               <StarCell pos={maze.finish} px={cell} reduceMotion={reduceMotion} />
@@ -1436,12 +1457,14 @@ export default function MazeScreen() {
                   justifyContent: 'center',
                 }}
               >
-                <Image
-                  source={GAME_ART.cat}
-                  style={{ width: cell * (difficulty === 'easy' ? 0.96 : 0.92), height: cell * (difficulty === 'easy' ? 0.96 : 0.92) }}
-                  resizeMode="contain"
-                  accessibilityIgnoresInvertColors
-                />
+                <Animated.View style={{ transform: [{ scale: catWinScale }] }}>
+                  <Image
+                    source={GAME_ART.cat}
+                    style={{ width: cell * (difficulty === 'easy' ? 0.96 : 0.92), height: cell * (difficulty === 'easy' ? 0.96 : 0.92) }}
+                    resizeMode="contain"
+                    accessibilityIgnoresInvertColors
+                  />
+                </Animated.View>
               </Animated.View>
             </View>
 
@@ -1490,7 +1513,7 @@ export default function MazeScreen() {
                       slotSize={r.s(r.isSmall ? 22 : 28)}
                     />
                   </View>
-                  {level.hasDog && (
+                  {dogOn && (
                     <Text style={styles.readyDog}>
                       🐶 Пёсик патрулирует с лучом - не попадай в него 2 секунды!
                     </Text>
@@ -1501,6 +1524,9 @@ export default function MazeScreen() {
                     onPress={() => {
                       playSfx('click');
                       setPhaseBoth('playing');
+                      setShowGuide(true);
+                      guideOpacity.setValue(1);
+                      Animated.timing(guideOpacity, { toValue: 0, duration: 3500, delay: 2200, useNativeDriver: true }).start(() => setShowGuide(false));
                     }}
                   />
                 </View>
@@ -1530,6 +1556,12 @@ export default function MazeScreen() {
           </View>
         </View>
 
+        {showGuide && phase === 'playing' && (
+          <Animated.View style={[styles.guideChip, { opacity: guideOpacity }]}>
+            <Text style={styles.guideText}>👆 Веди котика пальцем или мышкой к золотой букве</Text>
+          </Animated.View>
+        )}
+
         {phase === 'playing' && (
           <View style={styles.actionsRow}>
             <Pressable
@@ -1544,7 +1576,7 @@ export default function MazeScreen() {
             >
               <Text style={styles.actionBtnText}>💡 Путь</Text>
             </Pressable>
-            {level.hasDog && (
+            {dogOn && (
               <Pressable
                 onPress={throwBone}
                 disabled={boneUsed}
@@ -2020,6 +2052,23 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     fontSize: 13,
   },
+  guideChip: {
+    alignSelf: 'center',
+    backgroundColor: APP_THEME.surface,
+    borderRadius: SIZES.radiusRound,
+    paddingHorizontal: SIZES.paddingLg,
+    paddingVertical: SIZES.paddingSm,
+    marginBottom: SIZES.paddingXs,
+    borderWidth: 2,
+    borderColor: APP_THEME.accentGold,
+    ...SIZES.shadowMd,
+  },
+  guideText: {
+    color: APP_THEME.textPrimary,
+    fontWeight: 'bold',
+    fontSize: 13,
+    textAlign: 'center',
+  },
   boardRow: {
     flex: 1,
     alignItems: 'center',
@@ -2277,3 +2326,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
 });
+
