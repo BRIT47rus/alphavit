@@ -7,6 +7,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 // ─────────────────────────────────────────────────────────
 
 const COMPLETED_KEY = '@laberint_completed';
+const DIFFICULTY_KEY = '@laberint_difficulty';
+
+export type Difficulty = 'easy' | 'medium';
 
 /** Прочитать список пройденных уровней (slug букв). Ошибки → пусто. */
 export async function loadCompleted(): Promise<string[]> {
@@ -29,5 +32,22 @@ export async function markCompleted(slug: string): Promise<void> {
     await AsyncStorage.setItem(COMPLETED_KEY, JSON.stringify([...current, slug]));
   } catch {
     // Прогресс не критичен: игра не должна падать из-за хранилища.
+  }
+}
+
+export async function loadDifficulty(): Promise<Difficulty> {
+  try {
+    const raw = await AsyncStorage.getItem(DIFFICULTY_KEY);
+    return raw === 'easy' ? 'easy' : 'medium';
+  } catch {
+    return 'medium';
+  }
+}
+
+export async function saveDifficulty(difficulty: Difficulty): Promise<void> {
+  try {
+    await AsyncStorage.setItem(DIFFICULTY_KEY, difficulty);
+  } catch {
+    // не критично
   }
 }

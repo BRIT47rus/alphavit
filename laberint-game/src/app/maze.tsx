@@ -72,7 +72,7 @@ import {
 import { useTimers } from '../hooks/useTimers';
 import { playSfx } from '../utils/sounds';
 import { stopAllSounds } from '../utils/audioEngine';
-import { markCompleted } from '../utils/storage';
+import { markCompleted, type Difficulty } from '../utils/storage';
 import { useReduceMotion } from '../utils/motion';
 import { APP_THEME, FONT_FAMILY_SYSTEM } from '../utils/theme';
 import { CARD_STYLES, SIZES, TEXT_STYLES } from '../utils/sharedStyles';
@@ -150,12 +150,16 @@ export default function MazeScreen() {
   const { schedule, clearAll } = useTimers();
 
   // ─── Уровень ────────────────────────────────────────────
-  const params = useLocalSearchParams<{ slug?: string }>();
+  const params = useLocalSearchParams<{ slug?: string; difficulty?: string }>();
+  const difficulty: Difficulty = params.difficulty === 'easy' ? 'easy' : 'medium';
   const level: LevelInfo = useMemo(
     () => levelBySlug(params.slug) ?? LEVELS[0]!,
     [params.slug],
   );
-  const maze: MazeLevel = useMemo(() => buildLevel(level.letter, level.word), [level]);
+  const maze: MazeLevel = useMemo(
+    () => buildLevel(level.letter, level.word, { difficulty }),
+    [level, difficulty],
+  );
   const interior = useMemo(() => interiorWallsPath(maze.size, maze.vw, maze.hw), [maze]);
   const decor = useMemo(() => decorCells(maze, level.letter, level.word), [maze, level]);
   const art = WORD_ART[level.slug] ?? {};
@@ -258,7 +262,7 @@ export default function MazeScreen() {
 
   const topBarH = r.s(r.isSmall ? 40 : 48);
   const keyboardHintH = r.isWeb && !isTouch ? 22 : 0;
-  const padH = SIZES.paddingLg;
+  const padH = difficulty === 'easy' ? SIZES.paddingSm : SIZES.paddingLg;
   const widthAvail = r.width - padH * 2;
   const heightAvail = r.height - topBarH - keyboardHintH - SIZES.paddingMd * 2 - SIZES.paddingSm;
   const boardSide = Math.max(200, Math.min(700, Math.floor(Math.min(widthAvail, heightAvail))));
@@ -1178,7 +1182,7 @@ export default function MazeScreen() {
               >
                 <Image
                   source={GAME_ART.cat}
-                  style={{ width: cell * 0.92, height: cell * 0.92 }}
+                  style={{ width: cell * (difficulty === 'easy' ? 0.96 : 0.92), height: cell * (difficulty === 'easy' ? 0.96 : 0.92) }}
                   resizeMode="contain"
                   accessibilityIgnoresInvertColors
                 />
@@ -1646,7 +1650,7 @@ function DogView({
         ...SIZES.glowDog,
       }}
     >
-      <Text style={{ fontSize: cell * 0.7, lineHeight: cell, textAlign: 'center' }}>🐶</Text>
+      <Text style={{ fontSize: cell * 0.72, lineHeight: cell, textAlign: 'center' }}>🐶</Text>
       {chase ? (
         <Text
           style={{

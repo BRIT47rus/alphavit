@@ -39,6 +39,8 @@ export type MazeGrid = {
 };
 
 /** Собранный уровень: сетка + буквы на верной дорожке. */
+export type MazeDifficulty = 'easy' | 'medium';
+
 export type MazeLevel = MazeGrid & {
   /** Клетка старта - левый верх (тут ждёт котёнок). */
   start: Cell;
@@ -141,8 +143,13 @@ function buildMaze(w: number, h: number, rnd: () => number): RawMaze {
 // ─── Публичная сборка уровня ─────────────────────────────
 
 /** Сторона сетки по длине слова - как у печатных листов (3→8, 5→10, иначе 12). */
-export function mazeSizeForWord(word: string): 8 | 10 | 12 {
+export function mazeSizeForWord(word: string, difficulty: MazeDifficulty = 'medium'): number {
   const n = word.length;
+  if (difficulty === 'easy') {
+    if (n <= 3) return 6;
+    if (n <= 5) return 7;
+    return 8;
+  }
   return n <= 3 ? 8 : n <= 5 ? 10 : 12;
 }
 
@@ -150,8 +157,13 @@ export function mazeSizeForWord(word: string): 8 | 10 | 12 {
  * Уровень для буквы+слова. Сид тот же, что у печатного листа, - лабиринт
  * совпадает с листом на bukwosha.ru/pechat/labirinty/bukva-{slug}/.
  */
-export function buildLevel(letter: string, word: string): MazeLevel {
-  const size = mazeSizeForWord(word);
+export function buildLevel(
+  letter: string,
+  word: string,
+  options?: { difficulty?: MazeDifficulty },
+): MazeLevel {
+  const difficulty = options?.difficulty ?? 'medium';
+  const size = mazeSizeForWord(word, difficulty);
   const { vw, hw, path } = buildMaze(size, size, mulberry32(hashCode(`${letter}-${word}`)));
   const n = word.length;
   /* Индексы клеток для букв: равномерно, не задевая старт (0) и финиш

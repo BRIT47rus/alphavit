@@ -7,7 +7,7 @@ import MusicButton from '../components/MusicButton';
 import BrandTitle from '../components/BrandTitle';
 import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, firstUncompleted, type LevelInfo } from '../data/levels';
-import { loadCompleted } from '../utils/storage';
+import { loadCompleted, loadDifficulty, saveDifficulty, type Difficulty } from '../utils/storage';
 import { GAME_ART } from '../data/gameArt';
 import { LETTER_INK, LETTER_TINT } from '../data/letterColors';
 import { playSfx } from '../utils/sounds';
@@ -31,6 +31,7 @@ export default function MenuScreen() {
   const router = useRouter();
   const r = useResponsive();
   const [completed, setCompleted] = useState<Set<string>>(new Set());
+  const [difficulty, setDifficulty] = useState<Difficulty>('medium');
 
   // Прогресс читаем при каждом возврате фокуса (после победы экран меню
   // остаётся смонтированным - mount-effect видел бы только нули).
@@ -39,6 +40,9 @@ export default function MenuScreen() {
       let alive = true;
       void loadCompleted().then((list) => {
         if (alive) setCompleted(new Set(list));
+      });
+      void loadDifficulty().then((d) => {
+        if (alive) setDifficulty(d);
       });
       return () => {
         alive = false;
@@ -49,9 +53,9 @@ export default function MenuScreen() {
   const startLevel = useCallback(
     (level: LevelInfo) => {
       playSfx('click');
-      router.push({ pathname: '/maze', params: { slug: level.slug } });
+      router.push({ pathname: '/maze', params: { slug: level.slug, difficulty } });
     },
-    [router],
+    [difficulty, router],
   );
 
   const playNext = useCallback(() => {
@@ -108,6 +112,55 @@ export default function MenuScreen() {
             <Text style={styles.starsText}>
               ⭐ {completed.size}/{LEVELS.length}
             </Text>
+          </View>
+
+          {/* Сложность */}
+          <View style={styles.difficultyRow}>
+            <Text style={styles.difficultyLabel}>Сложность:</Text>
+            <Pressable
+              onPress={() => {
+                playSfx('click');
+                setDifficulty('easy');
+                void saveDifficulty('easy');
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Лёгкий уровень"
+              style={[
+                styles.difficultyPill,
+                difficulty === 'easy' && styles.difficultyPillActiveEasy,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.difficultyPillText,
+                  difficulty === 'easy' && styles.difficultyPillTextActive,
+                ]}
+              >
+                Лёгкий
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                playSfx('click');
+                setDifficulty('medium');
+                void saveDifficulty('medium');
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Средний уровень"
+              style={[
+                styles.difficultyPill,
+                difficulty === 'medium' && styles.difficultyPillActiveMedium,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.difficultyPillText,
+                  difficulty === 'medium' && styles.difficultyPillTextActive,
+                ]}
+              >
+                Средний
+              </Text>
+            </Pressable>
           </View>
 
           {/* Большая кнопка «Играть» */}
@@ -256,6 +309,43 @@ const styles = StyleSheet.create({
     color: APP_THEME.goldTextDark,
     fontWeight: 'bold',
     fontSize: 16,
+  },
+  difficultyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SIZES.paddingSm,
+    flexWrap: 'wrap',
+  },
+  difficultyLabel: {
+    ...TEXT_STYLES.subtitle,
+    fontSize: 13,
+  },
+  difficultyPill: {
+    backgroundColor: APP_THEME.surface,
+    borderWidth: 2,
+    borderColor: APP_THEME.borderWarm,
+    borderRadius: SIZES.radiusRound,
+    paddingVertical: SIZES.paddingXs,
+    paddingHorizontal: SIZES.paddingLg,
+    minHeight: 40,
+    justifyContent: 'center',
+  },
+  difficultyPillActiveEasy: {
+    backgroundColor: APP_THEME.accentGreen,
+    borderColor: APP_THEME.accentGreen,
+  },
+  difficultyPillActiveMedium: {
+    backgroundColor: APP_THEME.accentBlue,
+    borderColor: APP_THEME.accentBlue,
+  },
+  difficultyPillText: {
+    color: APP_THEME.textPrimary,
+    fontWeight: 'bold',
+    fontSize: 14,
+  },
+  difficultyPillTextActive: {
+    color: APP_THEME.surface,
   },
   playButton: {
     flexDirection: 'row',
