@@ -1031,6 +1031,8 @@ export default function MazeScreen() {
   const wallStops = APP_THEME.mazeWallStops;
   // Радиус «листа» в клетках = радиус карточки в пикселях (углы совпадают).
   const sheetRx = SIZES.radiusLg / cell;
+  // Радиус внешней стены чуть меньше, чтобы углы были концентричны листу.
+  const wallRx = Math.max(0.2, sheetRx - 0.045);
   const wm = maze.size * 0.12;
 
   return (
@@ -1118,10 +1120,10 @@ export default function MazeScreen() {
 
                 {/* «Лист» лабиринта: тёплая бумага + радиус карточки - углы единые */}
                 <Rect
-                  x={0.02}
-                  y={0.02}
-                  width={maze.size - 0.04}
-                  height={maze.size - 0.04}
+                  x={0}
+                  y={0}
+                  width={maze.size}
+                  height={maze.size}
                   rx={sheetRx}
                   fill={APP_THEME.mazePaper}
                 />
@@ -1174,7 +1176,7 @@ export default function MazeScreen() {
                     y={0.065}
                     width={maze.size - 0.13}
                     height={maze.size - 0.13}
-                    rx={0.5}
+                    rx={wallRx}
                     fill="none"
                     stroke={APP_THEME.mazeWallShadow}
                     strokeWidth={0.15}
@@ -1193,7 +1195,7 @@ export default function MazeScreen() {
                   y={0.065}
                   width={maze.size - 0.13}
                   height={maze.size - 0.13}
-                  rx={0.5}
+                  rx={wallRx}
                   fill="none"
                   stroke="url(#mazeWalls)"
                   strokeWidth={0.13}
@@ -1221,7 +1223,7 @@ export default function MazeScreen() {
                 </G>
 
                 {/* Мягкое радужное переливание стен */}
-                <RainbowWalls interior={interior} size={maze.size} />
+                <RainbowWalls interior={interior} size={maze.size} rx={wallRx} />
 
                 {/* Лёгкий след котёнка */}
                 {trail.map((p, i) => (

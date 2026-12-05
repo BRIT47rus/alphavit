@@ -1,11 +1,11 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+﻿import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { CONFETTI_COLORS } from '../../utils/theme';
 import { useReduceMotion } from '../../utils/motion';
 
-const PIECES = 26;
-const FALL_MS_MIN = 1400;
-const FALL_MS_MAX = 2400;
+const PIECES = 42;
+const FALL_MS_MIN = 1600;
+const FALL_MS_MAX = 2800;
 
 type Piece = {
   id: number;
@@ -16,31 +16,32 @@ type Piece = {
   duration: number;
   drift: number;
   rotate: number;
+  round: boolean;
   anim: Animated.Value;
   spin: Animated.Value;
 };
 
 /**
- * Конфетти победы: цветные квадратики падают сверху с покачиванием.
- * Компонент лёгкий (RN Animated, работает и на web, и на Android) - без
- * Skia/Rive. «Уменьшить движение» - не рисуем ничего.
+ * Праздничное конфетти победы (стиль Буквоша): больше цвета, больше жизни.
+ * Чистый RN Animated - работает на web и native без доп. зависимостей.
  */
 export default function Confetti() {
   const reduceMotion = useReduceMotion();
   const pieces = useMemo<Piece[]>(() => {
     if (reduceMotion) return [];
     return Array.from({ length: PIECES }, (_, i) => {
-      const size = 8 + Math.random() * 8;
+      const size = 7 + Math.random() * 10;
       return {
         id: i,
-        left: Math.random() * 100, // проценты ширины
+        left: Math.random() * 100,
         size,
         color: CONFETTI_COLORS[i % CONFETTI_COLORS.length]!,
-        delay: Math.random() * 700,
+        delay: Math.random() * 900,
         duration: FALL_MS_MIN + Math.random() * (FALL_MS_MAX - FALL_MS_MIN),
-        drift: -30 + Math.random() * 60, // горизонтальный снос
-        rotate: (Math.random() * 2 - 1) * 360,
-        anim: new Animated.Value(-40), // старт над экраном
+        drift: -40 + Math.random() * 80,
+        rotate: (Math.random() * 2 - 1) * 540,
+        round: i % 3 === 0,
+        anim: new Animated.Value(-50),
         spin: new Animated.Value(0),
       };
     });
@@ -52,16 +53,12 @@ export default function Confetti() {
     startedRef.current = true;
     pieces.forEach((p) => {
       Animated.timing(p.anim, {
-        toValue: 110, // проценты высоты контейнера
+        toValue: 115,
         duration: p.duration,
         delay: p.delay,
         easing: Easing.linear,
         useNativeDriver: true,
       }).start();
-      // spin всегда 0→1, а угол - в outputRange: поворот бывает
-      // отрицательным, а inputRange у interpolate обязан возрастать
-      // (иначе «inputRange must be monotonically non-decreasing» и краш
-      // окна победы).
       Animated.timing(p.spin, {
         toValue: 1,
         duration: p.duration,
@@ -84,7 +81,8 @@ export default function Confetti() {
             {
               left: `${p.left}%`,
               width: p.size,
-              height: p.size,
+              height: p.round ? p.size : p.size * 1.5,
+              borderRadius: p.round ? p.size / 2 : 2,
               backgroundColor: p.color,
               transform: [
                 { translateY: p.anim },
@@ -103,6 +101,5 @@ const styles = StyleSheet.create({
   piece: {
     position: 'absolute',
     top: 0,
-    borderRadius: 2,
   },
 });

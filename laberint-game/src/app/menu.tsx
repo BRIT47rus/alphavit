@@ -115,11 +115,11 @@ export default function MenuScreen() {
             <BrandTitle size={r.s(r.isSmall ? 24 : 30)} />
           </View>
           <MusicButton />
+        </View>
         <View pointerEvents="none" style={styles.fxLayer}>
           <Animated.Text style={[styles.floater, styles.floaterA, { transform: [{ translateY: floatA.interpolate({ inputRange: [0, 1], outputRange: [0, -14] }) }, { rotate: floatA.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '8deg'] }) }] }]}>✨</Animated.Text>
           <Animated.Text style={[styles.floater, styles.floaterB, { transform: [{ translateY: floatB.interpolate({ inputRange: [0, 1], outputRange: [0, -18] }) }, { rotate: floatB.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-10deg'] }) }] }]}>🌟</Animated.Text>
           <Animated.Text style={[styles.floater, styles.floaterC, { transform: [{ translateY: floatC.interpolate({ inputRange: [0, 1], outputRange: [0, -12] }) }, { rotate: floatC.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '12deg'] }) }] }]}>💫</Animated.Text>
-        </View>
         </View>
 
         <ScrollView
