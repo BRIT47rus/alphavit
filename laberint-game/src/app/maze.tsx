@@ -37,6 +37,8 @@ import { GAME_ART } from '../data/gameArt';
 import { LETTER_INK, LETTER_TINT } from '../data/letterColors';
 import {
   buildLevel,
+  CAT_JUMP_DISTANCE,
+  CAT_JUMP_MS,
   chaseStep,
   decorCells,
   DOG_ALERT_MS,
@@ -46,17 +48,20 @@ import {
   DOG_CATCH_DISTANCE,
   DOG_CHASE_SENSE,
   DOG_CHASE_SPEED_MULT,
+  DOG_DISTRACT_MS,
   DOG_FOLLOW_TAU_MS,
   DOG_LOSE_MS,
   DOG_PATROL_SPEED,
   followPointer,
   followTarget,
+  hitsWalls,
   inVisionCone,
   interiorWallsPath,
   isOpen,
   isVowel,
   neighbor,
   normalizeAngle,
+  pickBoneTarget,
   pickPatrolTarget,
   wallSegments,
   type Cell,
@@ -197,6 +202,16 @@ export default function MazeScreen() {
   const dogHintRef = useRef(false);
   /** Пауза «устал» после потери кота - маленькая награда игроку. */
   const dogRestRef = useRef(0);
+  /** Брошенная кость: позиция, таймер «ест» и флаг использования. */
+  const [bonePos, setBonePos] = useState<Point | null>(null);
+  const bonePosRef = useRef<Point | null>(null);
+  const boneEatLeftRef = useRef(0);
+  const [boneUsed, setBoneUsed] = useState(false);
+  const boneUsedRef = useRef(false);
+  /** Прыжок кота: доступен 1 раз за раунд. */
+  const [jumpUsed, setJumpUsed] = useState(false);
+  const jumpUsedRef = useRef(false);
+  const jumpRef = useRef<{ dx: number; dy: number; left: number; duration: number } | null>(null);
   /** Указатель «ведения»: координаты в пикселях поля, null - цели нет. */
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
   const lastStepAtRef = useRef(0);
@@ -288,6 +303,15 @@ export default function MazeScreen() {
       dogBeamAnim.setValue(beamPx(dogStart));
       dogBeamRot.setValue(0);
       dogBeamOpacity.setValue(0.7);
+      dogHintOpacity.setValue(0);
+      bonePosRef.current = null;
+      setBonePos(null);
+      boneEatLeftRef.current = 0;
+      boneUsedRef.current = false;
+      setBoneUsed(false);
+      jumpUsedRef.current = false;
+      setJumpUsed(false);
+      jumpRef.current = null;
       pointerRef.current = null;
       lastStepAtRef.current = 0;
       dogSpawnedRef.current = false;
@@ -404,6 +428,9 @@ export default function MazeScreen() {
     dogLostRef.current = 0;
     dogHintRef.current = false;
     dogRestRef.current = 0;
+    bonePosRef.current = null;
+    setBonePos(null);
+    boneEatLeftRef.current = 0;
     setDogActiveBoth(false);
     setDogModeBoth('patrol');
   }, [setDogActiveBoth, setDogModeBoth, setPhaseBoth]);
@@ -423,6 +450,59 @@ export default function MazeScreen() {
     }, 1600);
   }, [hintOpacity, schedule]);
 
+  const throwBone = useCallback(() => {
+    if (boneUsedRef.current || phaseRef.current !== 'playing' || !level.hasDog) return;
+    if (!dogActiveRef.current) {
+      // Кость можно приготовить заранее - просто положим у выхода.
+      const pos = { x: maze.finish.x + 0.5, y: maze.finish.y + 0.5 };
+      bonePosRef.current = pos;
+      setBonePos(pos);
+      boneEatLeftRef.current = DOG_DISTRACT_MS;
+      boneUsedRef.current = true;
+      setBoneUsed(true);
+      playSfx('click');
+      return;
+    }
+    const target = pickBoneTarget(maze, dogRef.current, catRef.current);
+    const pos = { x: target.x + 0.5, y: target.y + 0.5 };
+    bonePosRef.current = pos;
+    setBonePos(pos);
+    boneEatLeftRef.current = DOG_DISTRACT_MS;
+    boneUsedRef.current = true;
+    setBoneUsed(true);
+    dogSuspicionRef.current = 0;
+    dogLostRef.current = 0;
+    dogHintRef.current = false;
+    setDogModeBoth('patrol');
+    playSfx('click');
+  }, [level.hasDog, maze, setDogModeBoth]);
+
+  const doJump = useCallback(() => {
+    if (jumpUsedRef.current || phaseRef.current !== 'playing') return;
+    const from = catPosRef.current;
+    const ptr = pointerRef.current;
+    let dx = 0;
+    let dy = 0;
+    if (ptr) {
+      dx = ptr.x / cell - from.x;
+      dy = ptr.y / cell - from.y;
+    }
+    if (Math.hypot(dx, dy) < 0.05) {
+      dx = maze.finish.x + 0.5 - from.x;
+      dy = maze.finish.y + 0.5 - from.y;
+    }
+    const len = Math.hypot(dx, dy) || 1;
+    jumpUsedRef.current = true;
+    setJumpUsed(true);
+    jumpRef.current = {
+      dx: (dx / len) * CAT_JUMP_DISTANCE,
+      dy: (dy / len) * CAT_JUMP_DISTANCE,
+      left: CAT_JUMP_MS,
+      duration: CAT_JUMP_MS,
+    };
+    playSfx('star');
+  }, [cell, maze]);
+
   // ─── Свободное движение котёнка (кадры, не клетки) ───────
   /**
    * Кадр ведения: цель - указатель (пиксели поля → координаты клеток),
@@ -433,30 +513,50 @@ export default function MazeScreen() {
     (dtMs: number) => {
       if (phaseRef.current !== 'playing') return;
       const from = catPosRef.current;
-      const target: Point | null = pointerRef.current
-        ? {
-            x: Math.max(0, Math.min(maze.size, pointerRef.current.x / cell)),
-            y: Math.max(0, Math.min(maze.size, pointerRef.current.y / cell)),
-          }
-        : null;
-      const to = followPointer(segments, from, target, dtMs);
-      const moved = Math.hypot(to.x - from.x, to.y - from.y);
-      if (moved > 0.0001) {
-        catPosRef.current = to;
-        catAnim.setValue(centerPx(to));
-        // Фоновые «шорхи» шагов - по времени, а не по клеткам: движение
-        // непрерывное, частота звука не зависит от скорости.
-        const now = Date.now();
-        if (now - lastStepAtRef.current > 170) {
-          lastStepAtRef.current = now;
-          playSfx('step');
+
+      // Прыжок: короткий рывок через препятствие, 1 раз за раунд.
+      const jump = jumpRef.current;
+      if (jump) {
+        const dt = Math.min(dtMs, Math.max(0, jump.left));
+        const k = jump.duration > 0 ? dt / jump.duration : 1;
+        const nx = Math.max(0.35, Math.min(maze.size - 0.35, from.x + jump.dx * k));
+        const ny = Math.max(0.35, Math.min(maze.size - 0.35, from.y + jump.dy * k));
+        let landed: Point = { x: nx, y: ny };
+        if (hitsWalls(segments, landed.x, landed.y, 0.24)) {
+          const cx = Math.max(0, Math.min(maze.size - 1, Math.floor(landed.x))) + 0.5;
+          const cy = Math.max(0, Math.min(maze.size - 1, Math.floor(landed.y))) + 0.5;
+          landed = hitsWalls(segments, cx, cy, 0.24) ? from : { x: cx, y: cy };
         }
-      } else if (target && Math.hypot(target.x - from.x, target.y - from.y) > 0.45) {
-        // Цель далеко, а кот не сдвинулся - упёрся в угол: редкий «тук».
-        const now = Date.now();
-        if (now - lastBonkRef.current > 900) {
-          lastBonkRef.current = now;
-          playSfx('bonk');
+        catPosRef.current = landed;
+        catAnim.setValue(centerPx(landed));
+        jump.left -= dtMs;
+        if (jump.left <= 0) jumpRef.current = null;
+      } else {
+        const target: Point | null = pointerRef.current
+          ? {
+              x: Math.max(0, Math.min(maze.size, pointerRef.current.x / cell)),
+              y: Math.max(0, Math.min(maze.size, pointerRef.current.y / cell)),
+            }
+          : null;
+        const to = followPointer(segments, from, target, dtMs);
+        const moved = Math.hypot(to.x - from.x, to.y - from.y);
+        if (moved > 0.0001) {
+          catPosRef.current = to;
+          catAnim.setValue(centerPx(to));
+          // Фоновые «шорхи» шагов - по времени, а не по клеткам: движение
+          // непрерывное, частота звука не зависит от скорости.
+          const now = Date.now();
+          if (now - lastStepAtRef.current > 170) {
+            lastStepAtRef.current = now;
+            playSfx('step');
+          }
+        } else if (target && Math.hypot(target.x - from.x, target.y - from.y) > 0.45) {
+          // Цель далеко, а кот не сдвинулся - упёрся в угол: редкий «тук».
+          const now = Date.now();
+          if (now - lastBonkRef.current > 900) {
+            lastBonkRef.current = now;
+            playSfx('bonk');
+          }
         }
       }
 
@@ -505,6 +605,46 @@ export default function MazeScreen() {
       const dog = dogPosRef.current;
       const cat = catPosRef.current;
       const chasing = dogModeRef.current === 'chase';
+      const bone = bonePosRef.current;
+
+      // Брошенная кость: пёсик бежит к ней и отвлекается.
+      if (bone) {
+        const toBone = Math.hypot(bone.x - dog.x, bone.y - dog.y);
+        if (toBone < 0.35) {
+          boneEatLeftRef.current -= dtMs;
+          dogBeamAnim.setValue(beamPx(dogPosRef.current));
+          dogBeamOpacity.setValue(0.35);
+          dogHintOpacity.setValue(0);
+          if (boneEatLeftRef.current <= 0) {
+            bonePosRef.current = null;
+            setBonePos(null);
+            setDogModeBoth('patrol');
+            dogSuspicionRef.current = 0;
+            dogLostRef.current = 0;
+            dogPatrolTargetRef.current = null;
+          }
+          return;
+        }
+        const next = chaseStep(maze, dogRef.current, { x: Math.floor(bone.x), y: Math.floor(bone.y) });
+        const waypoint = next ? { x: next.x + 0.5, y: next.y + 0.5 } : bone;
+        const to = followTarget(segments, dog, waypoint, dtMs, DOG_PATROL_SPEED * 1.1, DOG_FOLLOW_TAU_MS, DOG_BODY_RADIUS, 0.35);
+        const moved = Math.hypot(to.x - dog.x, to.y - dog.y);
+        if (moved > 0.0001) {
+          dogPosRef.current = to;
+          dogAnim.setValue(centerPx(to));
+          const desired = Math.atan2(to.y - dog.y, to.x - dog.x);
+          const turn = 1 - Math.exp(-dtMs / 110);
+          dogAngleRef.current = dogAngleRef.current + normalizeAngle(desired - dogAngleRef.current) * turn;
+          dogBeamRot.setValue(dogAngleRef.current * (180 / Math.PI));
+        }
+        dogBeamAnim.setValue(beamPx(dogPosRef.current));
+        const cellNow: Cell = {
+          x: Math.max(0, Math.min(maze.size - 1, Math.floor(dogPosRef.current.x))),
+          y: Math.max(0, Math.min(maze.size - 1, Math.floor(dogPosRef.current.y))),
+        };
+        if (cellNow.x !== dogRef.current.x || cellNow.y !== dogRef.current.y) dogRef.current = cellNow;
+        return;
+      }
 
       // Короткая передышка после погони - ребёнку проще уйти.
       if (!chasing && dogRestRef.current > 0) {
@@ -988,6 +1128,24 @@ export default function MazeScreen() {
               {/* Звезда-финиш */}
               <StarCell pos={maze.finish} px={cell} reduceMotion={reduceMotion} />
 
+              {/* Кость-отвлекалка для пёсика */}
+              {bonePos && (
+                <View
+                  pointerEvents="none"
+                  style={{
+                    position: 'absolute',
+                    left: (bonePos.x - 0.5) * cell,
+                    top: (bonePos.y - 0.5) * cell,
+                    width: cell,
+                    height: cell,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Text style={{ fontSize: cell * 0.52 }}>🦴</Text>
+                </View>
+              )}
+
               {/* Пёсик */}
               {dogActive && (
                 <DogView
@@ -1053,6 +1211,7 @@ export default function MazeScreen() {
                     />
                   </View>
                   <Text style={styles.readyDog}>🖐️ Веди котёнка пальцем или мышкой к золотой букве</Text>
+                  <Text style={styles.readyDog}>🦴 Брось кость, чтобы отвлечь пёсика. 🐾 Прыжок — 1 раз за раунд.</Text>
                   {level.hasDog && (
                     <Text style={styles.readyDog}>
                       🐶 Пёсик патрулирует с лучом - не попадай в него 2 секунды!
@@ -1089,6 +1248,11 @@ export default function MazeScreen() {
                       catPosRef.current = startPos;
                       catAnim.setValue(centerPx(startPos));
                       pointerRef.current = null; // ждём нового движения пальца/мыши
+                      jumpRef.current = null;
+                      jumpUsedRef.current = false;
+                      setJumpUsed(false);
+                      boneUsedRef.current = false;
+                      setBoneUsed(false);
                       setPhaseBoth('playing');
                     }}
                   />
@@ -1097,6 +1261,44 @@ export default function MazeScreen() {
             )}
           </View>
         </View>
+
+        {phase === 'playing' && (
+          <View style={styles.actionsRow}>
+            {level.hasDog && (
+              <Pressable
+                onPress={throwBone}
+                disabled={boneUsed}
+                accessibilityRole="button"
+                accessibilityLabel="Бросить кость пёсику"
+                style={({ pressed }) => [
+                  styles.actionBtn,
+                  boneUsed && styles.actionBtnUsed,
+                  { transform: [{ scale: pressed && !boneUsed ? 0.96 : 1 }] },
+                ]}
+              >
+                <Text style={[styles.actionBtnText, boneUsed && styles.actionBtnTextUsed]}>
+                  🦴 {boneUsed ? 'Кость брошена' : 'Бросить кость'}
+                </Text>
+              </Pressable>
+            )}
+            <Pressable
+              onPress={doJump}
+              disabled={jumpUsed}
+              accessibilityRole="button"
+              accessibilityLabel="Прыжок котёнка через препятствие"
+              style={({ pressed }) => [
+                styles.actionBtn,
+                styles.actionBtnJump,
+                jumpUsed && styles.actionBtnUsed,
+                { transform: [{ scale: pressed && !jumpUsed ? 0.96 : 1 }] },
+              ]}
+            >
+              <Text style={[styles.actionBtnText, jumpUsed && styles.actionBtnTextUsed]}>
+                🐾 {jumpUsed ? 'Прыжок использован' : 'Прыжок'}
+              </Text>
+            </Pressable>
+          </View>
+        )}
 
         {!isTouch && (
           <Text style={styles.keyboardHint}>
@@ -1536,6 +1738,39 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: APP_THEME.accentGold,
     borderRadius: SIZES.radiusLg + 3,
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: SIZES.paddingSm,
+    paddingHorizontal: SIZES.paddingMd,
+    paddingBottom: SIZES.paddingXs,
+  },
+  actionBtn: {
+    backgroundColor: APP_THEME.surface,
+    borderWidth: 2,
+    borderColor: APP_THEME.accentGold,
+    borderRadius: SIZES.radiusRound,
+    paddingVertical: SIZES.paddingXs,
+    paddingHorizontal: SIZES.paddingMd,
+    minHeight: 40,
+    justifyContent: 'center',
+    ...SIZES.shadowSm,
+  },
+  actionBtnJump: {
+    borderColor: APP_THEME.accentBlue,
+  },
+  actionBtnUsed: {
+    opacity: 0.45,
+    borderColor: APP_THEME.textMuted,
+  },
+  actionBtnText: {
+    color: APP_THEME.textPrimary,
+    fontWeight: 'bold',
+    fontSize: 13,
+  },
+  actionBtnTextUsed: {
+    color: APP_THEME.textMuted,
   },
   keyboardHint: {
     textAlign: 'center',

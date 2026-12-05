@@ -318,6 +318,15 @@ export const DOG_CATCH_DISTANCE = 0.55;
 /** На таком расстоянии пёсик замечает кота даже боковым зрением. */
 export const DOG_CLOSE_SENSE = 0.85;
 
+/** Сколько пёсик отвлекается на брошенную кость. */
+export const DOG_DISTRACT_MS = 3500;
+
+/** Длительность прыжка котёнка. */
+export const CAT_JUMP_MS = 220;
+
+/** Длина прыжка котёнка в клетках. */
+export const CAT_JUMP_DISTANCE = 1.15;
+
 /** Множитель скорости погони к базовой скорости уровня (мс/клетку). */
 export const DOG_CHASE_SPEED_MULT = 2.2;
 
@@ -566,6 +575,40 @@ export function pickPatrolTarget(
   }
   if (candidates.length > 0) return candidates[Math.floor(rng() * candidates.length)]!;
   return fallback ?? from;
+}
+
+/**
+ * Клетка для брошенной кости: подальше от кота, но достижимая пёсиком.
+ */
+export function pickBoneTarget(
+  grid: MazeGrid,
+  dog: Cell,
+  cat: Cell,
+  rng: () => number = Math.random,
+): Cell {
+  const { size } = grid;
+  const catField = distField(grid, cat);
+  const dogField = distField(grid, dog);
+  const candidates: Cell[] = [];
+  let fallback: Cell | null = null;
+  let fallbackScore = -1;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const catD = catField[y * size + x]!;
+      const dogD = dogField[y * size + x]!;
+      if (!Number.isFinite(catD) || !Number.isFinite(dogD)) continue;
+      if (catD < 4) continue;
+      if (dogD < 2) continue;
+      candidates.push({ x, y });
+      const score = catD + dogD * 0.25;
+      if (score > fallbackScore) {
+        fallbackScore = score;
+        fallback = { x, y };
+      }
+    }
+  }
+  if (candidates.length > 0) return candidates[Math.floor(rng() * candidates.length)]!;
+  return fallback ?? pickPatrolTarget(grid, dog, cat, rng);
 }
 
 // ─── BFS: расстояния и путь (ИИ пёсика) ──────────────────
