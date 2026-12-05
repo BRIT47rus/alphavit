@@ -232,6 +232,19 @@ export default function MazeScreen() {
   const [collectedCount, setCollectedCount] = useState(0);
   const [lives, setLives] = useState(3);
   const livesRef = useRef(3);
+  /** Счетчик подрядных сборок бонусов (рыба/щит). Сбрасывается при потере жизни. */
+  const [comboCount, setComboCount] = useState(0);
+  const comboRef = useRef(0);
+  const comboTimerRef = useRef<NodeJS.Timeout | null>(null);
+  /** Последние позиции кота для отображения следа (массив точек в пикселях). */
+  const [trail, setTrail] = useState<Point[]>([]);
+  const trailRef = useRef<Point[]>([]);
+  /** Активные мощ업-up эффекты (ключ -> время истечения). */
+  const [powerups, setPowerups] = useState<Record<string, { expires: number }>>({});
+  const powerupRef = useRef<Record<string, number>>({});
+  /** Счетчик последовательности гласных/согласных для секретных проходов. */
+  const [letterStreak, setLetterStreak] = useState<{ type: 'vowel' | 'consonant'; count: number } | null>(null);
+  const letterStreakRef = useRef<{ type: 'vowel' | 'consonant'; count: number } | null>(null);
   const collectedCountRef = useRef(0);
   const collected = useMemo(
     () => level.word.split('').map((_, i) => i < collectedCount),
@@ -415,6 +428,12 @@ export default function MazeScreen() {
       speedBoostUntilRef.current = 0;
       speedBoostOnRef.current = false;
       setSpeedBoostOn(false);
+      // Сброс мощ업-up эффектов
+      setPowerups({});
+      powerupRef.current = {};
+      // Сброс комбо при сбросе раунда
+      if (comboTimerRef.current) clearTimeout(comboTimerRef.current);
+      setComboCount(0);
       setPhaseBoth(toPhase);
     },
     [
@@ -432,6 +451,30 @@ export default function MazeScreen() {
       setDogModeBoth,
       setPhaseBoth,
     ],
+  );
+
+  /** Активация мощ업-up эффектов на основе типа бонуса и комбо. */
+  const activatePowerUps = useCallback(
+    (bonusKind: 'fish' | 'shield', combo: number) => {
+      const now = Date.now();
+      if (bonusKind === 'fish' && combo >= 3) {
+        // Slow Motion: снижаем скорость погони на 50% на 5 секунд
+        setPowerups((prev) => ({
+          ...prev,
+          slowmotion: { expires: now + 5000 },
+        }));
+        powerupRef.current.slowmotion = now + 5000;
+      }
+      if (bonusKind === 'shield' && combo >= 3) {
+        // Freeze Dog: останавливает пёсика на 3 секунды
+        setPowerups((prev) => ({
+          ...prev,
+          freezedog: { expires: now + 3000 },
+        }));
+        powerupRef.current.freezedog = now + 3000;
+      }
+    },
+    [],
   );
 
   // Новая буква (в т.ч. «Дальше» после победы - тот же экран с новым slug):
@@ -461,9 +504,31 @@ export default function MazeScreen() {
       if (!reduceMotion) {
         const ch = level.word[idx]!.toUpperCase();
         setFloatLetter({ char: ch, x: c.x, y: c.y, key: Date.now() });
-        schedule(() => setFloatLetter(null), 800);
         setCollectBurst({ x: c.x, y: c.y, key: Date.now() + 1, color: APP_THEME.accentGold });
         schedule(() => setCollectBurst(null), 750);
+      }
+      // Отслеживание последовательности гласных/согласных для секретных проходов
+      const isVowelCh = isVowel(ch);
+      let streakType: 'vowel' | 'consonant' | null = null;
+      if (isVowelCh) streakType = 'vowel';
+      else streakType = 'consonant';
+      if (letterStreakRef.current?.type === streakType) {
+        setLetterStreak({ type: streakType, count: letterStreakRef.current!.count + 1 });
+      } else {
+        setLetterStreak({ type: streakType, count: 1 });
+      }
+      letterStreakRef.current = { type: streakType, count: streakType ? (letterStreakRef.current?.count || 0) + 1 : 1 };
+      // Активация секретного прохода при сборе 3 гласных или 3 согласных подряд
+      const secretPassageActivated = letterStreak?.count >= 3 && letterStreak?.type !== null;
+      if (secretPassageActivated) {
+        // Запускаем магический эффект и открываем проход к финишу
+        playSfx('magic');
+        // Сохраняем позицию текущей буквы для отрисовки прохода
+        const currentLetterCell = maze.letterCells[collectedCountRef.current - 1];
+        hintPathRef.current = [...hintPathRef.current, { type: 'secret', activatedCell: currentLetterCell }];
+        // Сбрасываем счетчик streak, чтобы можно было активировать снова
+        setLetterStreak(null);
+        letterStreakRef.current = null;
       }
       // Пёсик выбегает на первой собранной букве (после поимки - снова
       // на первой следующей). Не выпрыгивать на котёнка: если он на клетке
@@ -630,6 +695,9 @@ const winRound = useCallback(() => {
     const nextLives = Math.max(0, livesRef.current - 1);
     livesRef.current = nextLives;
     setLives(nextLives);
+    // Сброс комбо при потере жизни
+    if (comboTimerRef.current) clearTimeout(comboTimerRef.current);
+    setComboCount(0);
 
     // Короткая пауза — и раунд начинается заново.
     schedule(() => {
@@ -797,9 +865,18 @@ const winRound = useCallback(() => {
           }
           if (now - lastTrailRef.current > 90) {
             lastTrailRef.current = now;
+            // Добавляем позицию центра клетки в след
+            const centerPos: Point = {
+              x: Math.max(0, Math.min(maze.size - 1, Math.floor(catPosRef.current.x))),
+              y: Math.max(0, Math.min(maze.size - 1, Math.floor(catPosRef.current.y))),
+            };
             const prev = trailRef.current[trailRef.current.length - 1];
-            if (!prev || Math.hypot(prev.x - to.x, prev.y - to.y) > 0.18) {
-              const nextTrail = [...trailRef.current, { x: to.x, y: to.y }].slice(-28);
+            // Добавляем точку, если она отличается от последней
+            const newEntry = prev
+              ? Math.hypot(centerPos.x - prev.x, centerPos.y - prev.y) > 0.1
+              : true;
+            if (newEntry) {
+              const nextTrail = [...trailRef.current, centerPos].slice(-40);
               trailRef.current = nextTrail;
               setTrail(nextTrail);
             }
@@ -829,6 +906,15 @@ const winRound = useCallback(() => {
           bonusTakenRef.current = { ...bonusTakenRef.current, [bKey]: true };
           setBonusTaken({ ...bonusTakenRef.current });
           playSfx('star');
+          // Увеличиваем комбо при сборе бонусов
+          const newCombo = bonusTakenRef.current[`${c.x},${c.y}`] ? comboRef.current + 1 : 1;
+          comboRef.current = newCombo;
+          setComboCount(newCombo);
+          // Автоматическое сброс комбо через 3 секунды без сбора бонусов
+          if (comboTimer) clearTimeout(comboTimer);
+          comboTimerRef.current = setTimeout(() => setComboCount(0), 3000);
+          // Активация мощ업-up эффектов на основе комбо
+          activatePowerUps(bonus.kind, newCombo);
           if (!reduceMotion) {
             setCollectBurst({ x: c.x, y: c.y, key: Date.now() + 7, color: bonus.kind === 'fish' ? APP_THEME.accentBlue : APP_THEME.accentGreen });
             schedule(() => setCollectBurst(null), 750);
@@ -904,7 +990,21 @@ const winRound = useCallback(() => {
       const cat = catPosRef.current;
       const chasing = dogModeRef.current === 'chase';
       const bone = bonePosRef.current;
-
+      // Проверка активных мощ업-up эффектов
+      const now = Date.now();
+      if (powerups.freezedog && powerups.freezedog.expires > now) {
+        // Пёсик заморожен — не двигается, только луч
+        dogBeamAnim.setValue(beamPx(dogPosRef.current));
+        dogBeamOpacity.setValue(0.4);
+        dogHintOpacity.setValue(0);
+        return;
+      }
+      if (powerups.slowmotion && powerups.slowmotion.expires > now) {
+        // Медленное движение: скорость погони снижена на 50%
+        const originalSpeedMult = DOG_CHASE_SPEED_MULT;
+        // Мы применим снижение через модификацию скорости ниже
+        // (здесь просто помечаем, что эффект активен)
+      }
       // Брошенная кость: пёсик бежит к ней и отвлекается.
       if (bone) {
         const toBone = Math.hypot(bone.x - dog.x, bone.y - dog.y);
@@ -973,9 +1073,11 @@ const winRound = useCallback(() => {
       const dogCell = dogRef.current;
 
       if (chasing) {
+        // Применяемslow motion эффект: скорость снижена на 50%
+        const slowMotionFactor = powerups.slowmotion && powerups.slowmotion.expires > Date.now() ? 0.5 : 1;
+        const chaseSpeed = (1000 / level.dogStepMs) * dogChaseMult * slowMotionFactor;
         const next = chaseStep(maze, dogCell, catRef.current);
         const waypoint: Point = next ? { x: next.x + 0.5, y: next.y + 0.5 } : cat;
-        const speed = (1000 / level.dogStepMs) * dogChaseMult;
         const to = followTarget(
           segments,
           dog,
@@ -1305,9 +1407,29 @@ const winRound = useCallback(() => {
             </Text>
           </Pressable>
           <View style={styles.livesRow} accessibilityLabel={`Жизни: ${lives} из 3`}>
-            {[0,1,2].map((i) => (
-              <Text key={i} style={styles.lifeHeart}>{i < lives ? '❤️' : '🤍'}</Text>
-            ))}
+            {/* Индикатор жизней: kitten иконки + комбо */}
+            {[0,1,2].map((i) => {
+              const isLiveActive = i < lives;
+              // Показываем комбо только для первой живой жизни
+              const showCombo = isLiveActive && comboCount > 0 && i === 0;
+              return (
+                <React.Fragment key={i}>
+                  <Text style={styles.lifeKitten}>
+                    {isLiveActive ? '😺' : '🤍'}
+                  </Text>
+                  {showCombo && (
+                    <Text style={styles.comboText}>x{comboCount}</Text>
+                  )}
+                </React.Fragment>
+              );
+            })}
+            {/* Индикаторы мощ업-up эффектов */}
+            {powerups.slowmotion && powerups.slowmotion.expires > Date.now() && (
+              <Text style={styles.powerupIndicator}>🐢 Slow</Text>
+            )}
+            {powerups.freezedog && powerups.freezedog.expires > Date.now() && (
+              <Text style={styles.powerupIndicator}>🧊 Freeze</Text>
+            )}
             {shieldOn && <Text style={styles.bonusBadge}>🫧</Text>}
             {speedBoostOn && <Text style={styles.bonusBadge}>🐟</Text>}
           </View>
@@ -1477,8 +1599,37 @@ const winRound = useCallback(() => {
                 ))}
 
                 {/* Подсказка пути к следующей букве/звезде */}
-                {hintPath?.map((p, i) => (
-                  i % 2 === 0 ? (
+                {hintPath?.map((p, i) => {
+                  if (p.type === 'secret') {
+                    // Секретный проход — рисуем магический портоль от текущей буквы к финишу
+                    const activatedIdx = maze.letterCells.findIndex(
+                      (c) => c.x === p.activatedCell.x && c.y === p.activatedCell.y
+                    );
+                    if (activatedIdx >= 0) {
+                      const start = maze.letterCells[activatedIdx];
+                      const end = maze.finish;
+                      const linePoints: Point[] = [];
+                      let cur = { ...start };
+                      for (let step = 0; step < 50; step++) {
+                        const next = chaseStep(maze, cur, end);
+                        if (!next) break;
+                        linePoints.push({ x: next.x + 0.5, y: next.y + 0.5 });
+                        cur = next;
+                        if (next.x === end.x && next.y === end.y) break;
+                      }
+                      return (
+                        <Path
+                          key={`sp-${i}`}
+                          d={`M${linePoints.map((p) => p.x * cell + cell / 2).join(' L')} Z`}
+                          fill="none"
+                          stroke={APP_THEME.accentGold}
+                          strokeWidth={2}
+                          opacity={0.8}
+                        />
+                      );
+                    }
+                  }
+                  return i % 2 === 0 ? (
                     <Rect
                       key={`hp-${i}`}
                       x={p.x + 0.35}
@@ -1489,8 +1640,8 @@ const winRound = useCallback(() => {
                       fill={APP_THEME.accentGold}
                       opacity={0.55}
                     />
-                  ) : null
-                ))}
+                  ) : null;
+                })}
 
                 {/* Буквы на дорожке: гласные тёплые, согласные холодные,
                     текущая - золотая. Шрифт - системный, как в шапке. */}
@@ -1640,6 +1791,31 @@ const winRound = useCallback(() => {
                   />
                 );
               })()}
+
+              {/* След кота за последние несколько секунд - помогает детям отслеживать движение */}
+              <View style={styles.trailContainer}>
+                {trail.map((point, i) => {
+                  const trailCellX = point.x * cell;
+                  const trailCellY = point.y * cell;
+                  const trailOpacity = 1 - (i / trail.length) * 0.3;
+                  const trailSize = cell * 0.3;
+                  return (
+                    <Animated.View
+                      key={i}
+                      style={[
+                        styles.trailPoint,
+                        {
+                          left: trailCellX,
+                          top: trailCellY,
+                          opacity: trailOpacity,
+                        },
+                      ]}
+                    >
+                      <Text style={{ fontSize: trailSize * 0.6, color: APP_THEME.accentGold }}>•</Text>
+                    </Animated.View>
+                  );
+                })}
+              </View>
 
               <CatAura anim={catAnim} cell={cell} />
 
@@ -1962,6 +2138,43 @@ const styles = StyleSheet.create({
   },
   lifeHeart: {
     fontSize: 18,
+  },
+  lifeKitten: {
+    fontSize: 22,
+    marginRight: 2,
+  },
+  comboText: {
+    color: APP_THEME.accentGold,
+    fontSize: 14,
+    fontWeight: 'bold',
+    marginLeft: 4,
+  },
+  powerupIndicator: {
+    fontSize: 12,
+    color: APP_THEME.accentBlue,
+    marginLeft: 4,
+    textShadowColor: APP_THEME.textPrimary,
+    textShadowRadius: 2,
+  },
+  bonusBadge: {
+    fontSize: 16,
+    marginLeft: 2,
+  },
+  trailContainer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    pointerEvents: 'none',
+    overflow: 'hidden',
+  },
+  trailPoint: {
+    position: 'absolute',
+    fontSize: 8,
+    color: APP_THEME.accentGold,
+    opacity: 0.6,
+    transition: 'opacity 0.1s ease-out',
   },
   bonusBadge: {
     fontSize: 16,

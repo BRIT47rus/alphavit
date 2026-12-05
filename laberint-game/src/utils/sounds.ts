@@ -21,6 +21,10 @@ const AUDIO_KEYS: Record<SoundName, AudioKey> = {
   chomp: 'chomp',
   magic: 'magic',
   step: 'step',
+  // Поверхности
+  slide_ice: 'slide_ice',   // скольжение по льду
+  splash_mud: 'splash_mud', // шаг в грязь
+  trampoline: 'trampoline', // отскок от трамплина
 };
 
 /**

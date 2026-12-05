@@ -34,8 +34,8 @@
   <link rel="apple-touch-icon" href="/img/icons/apple-touch-icon-180.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preload" as="image" href="/img/logo-360.webp" fetchpriority="high">
-  <link rel="stylesheet" href="/css/theme.css?v=620335e8">
-  <link rel="stylesheet" href="/css/main.css?v=eee018b6">
+  <link rel="stylesheet" href="/css/theme.css?v=bb892bcf">
+  <link rel="stylesheet" href="/css/main.css?v=793021d1">
 
   
   <script type="application/ld+json">
@@ -58,6 +58,7 @@
     "publisher": { "@type": "Organization", "name": "Буквоша (AlphabetKids)", "url": "https://bukwosha.ru/" }
   }
   </script>
+  <script>(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('bukwosha_theme')}catch(e){}if(t!=='light'&&t!=='dark'){var h=new Date().getHours();t=(h>=21||h<8)?'dark':'light';}if(t==='dark')d.classList.add('theme-night');d.setAttribute('data-theme',t);})();</script>
   <script>document.documentElement.classList.add('js')</script>
   <script>
     (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
@@ -110,7 +111,15 @@
       <a href="/#faq">Частые вопросы</a>
       <a href="/poleznoe/">Полезное</a>
       <a href="/about/">О разработчике</a>
-      <a class="lang-switch" href="/en/bukvosha/" hreflang="en" lang="en" data-lang-choice="en" aria-label="Switch to English">EN</a>
+      <button class="theme-toggle" type="button" aria-pressed="false" aria-label="Тёмная тема" title="Тёмная тема" data-theme-toggle>
+      <span class="theme-toggle__label" aria-hidden="true">Тёмная тема</span>
+      <span class="theme-toggle__track" aria-hidden="true">
+        <svg class="theme-toggle__icon theme-toggle__icon--sun" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"></path></svg>
+        <svg class="theme-toggle__icon theme-toggle__icon--moon" viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"></path></svg>
+        <span class="theme-toggle__thumb"></span>
+      </span>
+    </button>
+    <a class="lang-switch" href="/en/bukvosha/" hreflang="en" lang="en" data-lang-choice="en" aria-label="Switch to English">EN</a>
     </nav>
     <button class="burger" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Меню">
       <span></span><span></span><span></span>
@@ -128,6 +137,14 @@
     <a href="/#faq">Частые вопросы</a>
     <a href="/poleznoe/">Полезное</a>
     <a href="/about/">О разработчике</a>
+    <button class="theme-toggle" type="button" aria-pressed="false" aria-label="Тёмная тема" title="Тёмная тема" data-theme-toggle>
+      <span class="theme-toggle__label" aria-hidden="true">Тёмная тема</span>
+      <span class="theme-toggle__track" aria-hidden="true">
+        <svg class="theme-toggle__icon theme-toggle__icon--sun" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"></path></svg>
+        <svg class="theme-toggle__icon theme-toggle__icon--moon" viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"></path></svg>
+        <span class="theme-toggle__thumb"></span>
+      </span>
+    </button>
     <a class="lang-switch" href="/en/bukvosha/" hreflang="en" lang="en" data-lang-choice="en" aria-label="Switch to English">EN</a>
   </nav>
 </div>
@@ -502,5 +519,6 @@
   </script>
 </aside>
 
+  <script src="/js/theme.js?v=824ec2c8" defer></script>
 </body>
 </html>
