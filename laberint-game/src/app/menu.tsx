@@ -7,7 +7,7 @@ import MusicButton from '../components/MusicButton';
 import BrandTitle from '../components/BrandTitle';
 import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, firstUncompleted, type LevelInfo } from '../data/levels';
-import { loadCompleted, loadDifficulty, saveDifficulty, loadDogEnabled, saveDogEnabled, type Difficulty } from '../utils/storage';
+import { loadCompleted, loadDifficulty, saveDifficulty, loadDogEnabled, saveDogEnabled, loadVoiceEnabled, saveVoiceEnabled, loadHintsEnabled, saveHintsEnabled, loadMazeTheme, saveMazeTheme, type Difficulty, type MazeThemeId } from '../utils/storage';
 import { GAME_ART } from '../data/gameArt';
 import { LETTER_INK, LETTER_TINT } from '../data/letterColors';
 import { playSfx } from '../utils/sounds';
@@ -33,6 +33,9 @@ export default function MenuScreen() {
   const [completed, setCompleted] = useState<Set<string>>(new Set());
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
   const [dogEnabled, setDogEnabled] = useState(true);
+  const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [hintsEnabled, setHintsEnabled] = useState(true);
+  const [mazeTheme, setMazeTheme] = useState<MazeThemeId>('candy');
   const playPulse = useRef(new Animated.Value(1)).current;
   const floatA = useRef(new Animated.Value(0)).current;
   const floatB = useRef(new Animated.Value(0)).current;
@@ -74,6 +77,9 @@ export default function MenuScreen() {
       void loadDogEnabled().then((v) => {
         if (alive) setDogEnabled(v);
       });
+      void loadVoiceEnabled().then((v) => { if (alive) setVoiceEnabled(v); });
+      void loadHintsEnabled().then((v) => { if (alive) setHintsEnabled(v); });
+      void loadMazeTheme().then((v) => { if (alive) setMazeTheme(v); });
       return () => {
         alive = false;
       };
@@ -83,9 +89,9 @@ export default function MenuScreen() {
   const startLevel = useCallback(
     (level: LevelInfo) => {
       playSfx('click');
-      router.push({ pathname: '/maze', params: { slug: level.slug, difficulty, dog: dogEnabled ? '1' : '0' } });
+      router.push({ pathname: '/maze', params: { slug: level.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', theme: mazeTheme } });
     },
-    [difficulty, dogEnabled, router],
+    [difficulty, dogEnabled, hintsEnabled, mazeTheme, router, voiceEnabled],
   );
 
   const playNext = useCallback(() => {
@@ -222,6 +228,48 @@ export default function MenuScreen() {
           >
             <Text style={[styles.dogToggleText, !dogEnabled && styles.dogToggleTextOff]}>{dogEnabled ? '🐶 Пёсик: есть' : '🐾 Пёсик: выключен (для малышей)'}</Text>
           </Pressable>
+
+          <View style={styles.settingsCard}>
+            <Text style={styles.settingsTitle}>Настройки</Text>
+            <View style={styles.themeRow}>
+              {([
+                { id: 'candy', label: '🍬 Конфеты' },
+                { id: 'forest', label: '🌿 Лес' },
+                { id: 'space', label: '🌌 Космос' },
+              ] as const).map((t) => {
+                const active = mazeTheme === t.id;
+                return (
+                  <Pressable
+                    key={t.id}
+                    onPress={() => { playSfx('click'); setMazeTheme(t.id); void saveMazeTheme(t.id); }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Тема ${t.label}`}
+                    style={[styles.themePill, active && styles.themePillActive]}
+                  >
+                    <Text style={[styles.themePillText, active && styles.themePillTextActive]}>{t.label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <View style={styles.miniTogglesRow}>
+              <Pressable
+                onPress={() => { playSfx('click'); const next = !voiceEnabled; setVoiceEnabled(next); void saveVoiceEnabled(next); }}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: voiceEnabled }}
+                style={[styles.miniToggle, voiceEnabled && styles.miniToggleOn]}
+              >
+                <Text style={[styles.miniToggleText, voiceEnabled && styles.miniToggleTextOn]}>{voiceEnabled ? '🔊 Голос: вкл' : '🔇 Голос: выкл'}</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => { playSfx('click'); const next = !hintsEnabled; setHintsEnabled(next); void saveHintsEnabled(next); }}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: hintsEnabled }}
+                style={[styles.miniToggle, hintsEnabled && styles.miniToggleOn]}
+              >
+                <Text style={[styles.miniToggleText, hintsEnabled && styles.miniToggleTextOn]}>{hintsEnabled ? '💡 Подсказки: вкл' : '💤 Подсказки: выкл'}</Text>
+              </Pressable>
+            </View>
+          </View>
 
           {/* Большая кнопка «Играть» */}
           <Animated.View style={{ transform: [{ scale: playPulse }] }}>
@@ -453,6 +501,63 @@ const styles = StyleSheet.create({
   dogToggleTextOff: {
     color: APP_THEME.surface,
   },
+  settingsCard: {
+    width: '100%',
+    maxWidth: 560,
+    backgroundColor: APP_THEME.surface,
+    borderRadius: SIZES.radiusLg,
+    borderWidth: 2,
+    borderColor: APP_THEME.borderWarm,
+    padding: SIZES.paddingMd,
+    gap: SIZES.paddingSm,
+    ...SIZES.shadowSm,
+  },
+  settingsTitle: {
+    color: APP_THEME.textPrimary,
+    fontWeight: 'bold',
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  themeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: SIZES.paddingSm,
+  },
+  themePill: {
+    paddingHorizontal: SIZES.paddingMd,
+    paddingVertical: 8,
+    borderRadius: SIZES.radiusRound,
+    backgroundColor: APP_THEME.surfaceLight,
+    borderWidth: 2,
+    borderColor: APP_THEME.borderWarm,
+  },
+  themePillActive: {
+    backgroundColor: APP_THEME.accentBlue,
+    borderColor: APP_THEME.accentBlue,
+  },
+  themePillText: { color: APP_THEME.textPrimary, fontWeight: '700', fontSize: 12 },
+  themePillTextActive: { color: APP_THEME.surface },
+  miniTogglesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: SIZES.paddingSm,
+  },
+  miniToggle: {
+    paddingHorizontal: SIZES.paddingMd,
+    paddingVertical: 8,
+    borderRadius: SIZES.radiusRound,
+    backgroundColor: APP_THEME.surfaceMuted,
+    borderWidth: 2,
+    borderColor: APP_THEME.borderWarm,
+  },
+  miniToggleOn: {
+    backgroundColor: APP_THEME.accentGreen,
+    borderColor: APP_THEME.accentGreen,
+  },
+  miniToggleText: { color: APP_THEME.textPrimary, fontWeight: '700', fontSize: 12 },
+  miniToggleTextOn: { color: APP_THEME.surface },
   playButton: {
     flexDirection: 'row',
     alignItems: 'center',

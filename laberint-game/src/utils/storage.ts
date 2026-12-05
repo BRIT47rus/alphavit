@@ -1,19 +1,15 @@
 ﻿import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// ─────────────────────────────────────────────────────────
-// Прогресс «Лабиринтов»: отмечает пройденные уровни (по slug буквы).
-// Ключи - в неймспейсе @laberint_, не пересекаются с азбукой ни на
-// одном домене. Облачный бэкап при веб-издании - бонусный слаг (маленький
-// проект/VK - без лишних платформенных правок).
-// ─────────────────────────────────────────────────────────
-
 const COMPLETED_KEY = '@laberint_completed';
 const DIFFICULTY_KEY = '@laberint_difficulty';
 const DOG_ENABLED_KEY = '@laberint_dog_enabled';
+const VOICE_ENABLED_KEY = '@laberint_voice_enabled';
+const HINTS_ENABLED_KEY = '@laberint_hints_enabled';
+const MAZE_THEME_KEY = '@laberint_maze_theme';
 
 export type Difficulty = 'easy' | 'medium';
+export type MazeThemeId = 'candy' | 'space' | 'forest';
 
-/** Возврат массива пройденных уровней (slug букв). Пустой от пустых. */
 export async function loadCompleted(): Promise<string[]> {
   try {
     const raw = await AsyncStorage.getItem(COMPLETED_KEY);
@@ -26,14 +22,13 @@ export async function loadCompleted(): Promise<string[]> {
   }
 }
 
-/** Отметить уровень пройденным (идемпотентно). */
 export async function markCompleted(slug: string): Promise<void> {
   try {
     const current = await loadCompleted();
     if (current.includes(slug)) return;
     await AsyncStorage.setItem(COMPLETED_KEY, JSON.stringify([...current, slug]));
   } catch {
-    // Прогресс не критичен: игра не должна падать из-за «квоты».
+    // Прогресс не критичен.
   }
 }
 
@@ -49,9 +44,7 @@ export async function loadDifficulty(): Promise<Difficulty> {
 export async function saveDifficulty(difficulty: Difficulty): Promise<void> {
   try {
     await AsyncStorage.setItem(DIFFICULTY_KEY, difficulty);
-  } catch {
-    // не критично
-  }
+  } catch {}
 }
 
 export async function loadDogEnabled(): Promise<boolean> {
@@ -67,7 +60,53 @@ export async function loadDogEnabled(): Promise<boolean> {
 export async function saveDogEnabled(enabled: boolean): Promise<void> {
   try {
     await AsyncStorage.setItem(DOG_ENABLED_KEY, enabled ? '1' : '0');
+  } catch {}
+}
+
+export async function loadVoiceEnabled(): Promise<boolean> {
+  try {
+    const raw = await AsyncStorage.getItem(VOICE_ENABLED_KEY);
+    if (raw === null) return true;
+    return raw === '1';
   } catch {
-    // не критично
+    return true;
   }
+}
+
+export async function saveVoiceEnabled(enabled: boolean): Promise<void> {
+  try {
+    await AsyncStorage.setItem(VOICE_ENABLED_KEY, enabled ? '1' : '0');
+  } catch {}
+}
+
+export async function loadHintsEnabled(): Promise<boolean> {
+  try {
+    const raw = await AsyncStorage.getItem(HINTS_ENABLED_KEY);
+    if (raw === null) return true;
+    return raw === '1';
+  } catch {
+    return true;
+  }
+}
+
+export async function saveHintsEnabled(enabled: boolean): Promise<void> {
+  try {
+    await AsyncStorage.setItem(HINTS_ENABLED_KEY, enabled ? '1' : '0');
+  } catch {}
+}
+
+export async function loadMazeTheme(): Promise<MazeThemeId> {
+  try {
+    const raw = await AsyncStorage.getItem(MAZE_THEME_KEY);
+    if (raw === 'space' || raw === 'forest' || raw === 'candy') return raw;
+    return 'candy';
+  } catch {
+    return 'candy';
+  }
+}
+
+export async function saveMazeTheme(theme: MazeThemeId): Promise<void> {
+  try {
+    await AsyncStorage.setItem(MAZE_THEME_KEY, theme);
+  } catch {}
 }

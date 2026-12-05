@@ -78,7 +78,7 @@ import { useTimers } from '../hooks/useTimers';
 import { playSfx } from '../utils/sounds';
 import { stopAllSounds } from '../utils/audioEngine';
 import { playLetterVoice, playWordVoice, playPraiseVoice, stopVoicePlayback } from '../utils/voice';
-import { markCompleted, type Difficulty } from '../utils/storage';
+import { markCompleted, type Difficulty, type MazeThemeId } from '../utils/storage';
 import { useReduceMotion } from '../utils/motion';
 import { APP_THEME, FONT_FAMILY_SYSTEM } from '../utils/theme';
 import { CARD_STYLES, SIZES, TEXT_STYLES } from '../utils/sharedStyles';
@@ -156,15 +156,39 @@ export default function MazeScreen() {
   const { schedule, clearAll } = useTimers();
 
   // ─── Уровень ────────────────────────────────────────────
-  const params = useLocalSearchParams<{ slug?: string; difficulty?: string; dog?: string }>();
+  const params = useLocalSearchParams<{ slug?: string; difficulty?: string; dog?: string; voice?: string; hints?: string; theme?: string }>();
   const difficulty: Difficulty = params.difficulty === 'easy' ? 'easy' : 'medium';
   const isEasy = difficulty === 'easy';
   const dogEnabled = params.dog !== '0';
+  const voiceEnabled = params.voice !== '0';
+  const hintsEnabled = params.hints !== '0';
+  const mazeTheme: MazeThemeId = params.theme === 'space' || params.theme === 'forest' ? params.theme : 'candy';
   const level: LevelInfo = useMemo(
     () => levelBySlug(params.slug) ?? LEVELS[0]!,
     [params.slug],
   );
   const dogOn = level.hasDog && dogEnabled;
+  const themePalette = useMemo(() => {
+    if (mazeTheme === 'space') {
+      return {
+        bg: ['#1B1F5C', '#4B2A86', '#1E6FA3'] as const,
+        paper: '#EEF3FF',
+        border: '#8EA7FF',
+      };
+    }
+    if (mazeTheme === 'forest') {
+      return {
+        bg: ['#DFF6E6', '#BFE8C9', '#F7F1C8'] as const,
+        paper: '#FFFDF3',
+        border: '#A7D1A2',
+      };
+    }
+    return {
+      bg: ['#FFF3D6', '#FFE2F0', '#DDF3FF'] as const,
+      paper: '#FFFFFF',
+      border: APP_THEME.accentGold,
+    };
+  }, [mazeTheme]);
   const maze: MazeLevel = useMemo(
     () => buildLevel(level.letter, level.word, { difficulty }),
     [level, difficulty],
@@ -433,7 +457,7 @@ export default function MazeScreen() {
       const count = collectedCountRef.current;
       setCollectedCount(count);
       playSfx('chomp');
-      playLetterVoice(level.word[idx]!.toUpperCase());
+      if (voiceEnabled) playLetterVoice(level.word[idx]!.toUpperCase());
       haptic('light');
       if (!reduceMotion) {
         const ch = level.word[idx]!.toUpperCase();
@@ -498,8 +522,8 @@ export default function MazeScreen() {
       Animated.spring(catWinScale, { toValue: 1.35, speed: 20, bounciness: 10, useNativeDriver: true }),
       Animated.spring(catWinScale, { toValue: 1, speed: 18, bounciness: 8, useNativeDriver: true }),
     ]).start();
-    schedule(() => playPraiseVoice(), 350);
-    schedule(() => playWordVoice(level.slug), 1600);
+    schedule(() => { if (voiceEnabled) playPraiseVoice(); }, 350);
+    schedule(() => { if (voiceEnabled) playWordVoice(level.slug); }, 1600);
   }, [catWinScale, level.slug, schedule, setPhaseBoth]);
 
   const caught = useCallback(() => {
@@ -552,6 +576,7 @@ export default function MazeScreen() {
     if (now - lastStarHintRef.current < 1200) return;
     lastStarHintRef.current = now;
     playSfx('wrong');
+    if (!hintsEnabled) return;
     setHintVisible(true);
     Animated.timing(hintOpacity, { toValue: 1, duration: 180, useNativeDriver: true }).start();
     schedule(() => {
@@ -559,7 +584,7 @@ export default function MazeScreen() {
         setHintVisible(false),
       );
     }, 1600);
-  }, [hintOpacity, schedule]);
+  }, [hintOpacity, hintsEnabled, schedule]);
 
   const throwBone = useCallback(() => {
     if (boneUsedRef.current || phaseRef.current !== 'playing' || !dogOn) return;
@@ -1140,7 +1165,11 @@ export default function MazeScreen() {
   const letterChipSize = r.s(r.isSmall ? 38 : 44);
   const next = nextLevel(level.slug);
   const currentCell = currentIdx >= 0 ? maze.letterCells[currentIdx] : null;
-  const wallStops = APP_THEME.mazeWallStops;
+  const wallStops = mazeTheme === 'space'
+    ? (['#7C6CFF', '#5B8CFF', '#9B7BFF'] as const)
+    : mazeTheme === 'forest'
+      ? (['#7FAE74', '#5F8F5B', '#9BC48E'] as const)
+      : APP_THEME.mazeWallStops;
   // Радиус «листа» в клетках = радиус карточки в пикселях (углы совпадают).
   const sheetRx = SIZES.radiusLg / cell;
   // Радиус внешней стены чуть меньше, чтобы углы были концентричны листу.
@@ -1148,13 +1177,13 @@ export default function MazeScreen() {
   const wm = maze.size * 0.12;
 
   return (
-    <GradientBackground>
+    <GradientBackground colors={themePalette.bg}>
       <SafeAreaView style={styles.safe}>
         {/* Шапка: назад + буква + слоты слова + музыка */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: SIZES.paddingSm }]}>
           <BackButton size={r.s(r.isSmall ? 40 : 46)} />
           <Pressable
-            onPress={() => { playSfx('click'); playLetterVoice(level.letter); }}
+            onPress={() => { playSfx('click'); if (voiceEnabled) playLetterVoice(level.letter); }}
             accessibilityRole="button"
             accessibilityLabel={`Буква ${level.letter}. Нажми, чтобы услышать`}
             style={[
@@ -1187,7 +1216,7 @@ export default function MazeScreen() {
             {speedBoostOn && <Text style={styles.bonusBadge}>🐟</Text>}
           </View>
           <Pressable
-            onPress={() => { playSfx('click'); playWordVoice(level.slug); }}
+            onPress={() => { playSfx('click'); if (voiceEnabled) playWordVoice(level.slug); }}
             accessibilityRole="button"
             accessibilityLabel={`Слово ${level.word}. Нажми, чтобы услышать`}
             style={styles.slotsWrap}
@@ -1219,7 +1248,7 @@ export default function MazeScreen() {
             <View
               ref={boardRef}
               {...pan.panHandlers}
-              style={[styles.boardBox, { width: '100%', height: '100%' }, SIZES.shadowLg]}
+              style={[styles.boardBox, { width: '100%', height: '100%', backgroundColor: themePalette.paper, borderColor: themePalette.border }, SIZES.shadowLg]}
               accessibilityLabel={`Лабиринт: собери буквы слова ${level.word} по порядку и дойди до звезды. Веди котёнка пальцем или мышкой.`}
             >
               <Svg width={boardSide} height={boardSide} viewBox={`0 0 ${maze.size} ${maze.size}`}>
@@ -1239,7 +1268,7 @@ export default function MazeScreen() {
                   width={maze.size}
                   height={maze.size}
                   rx={sheetRx}
-                  fill={APP_THEME.mazePaper}
+                  fill={themePalette.paper}
                 />
 
                 {/* Ватермарка слова из азбуки (или эмодзи-фолбэк) */}
@@ -1580,7 +1609,7 @@ export default function MazeScreen() {
                     <Text style={styles.readyArrow}>→ ⭐</Text>
                   </View>
                   <Pressable
-                    onPress={() => { playSfx('click'); playWordVoice(level.slug); }}
+                    onPress={() => { playSfx('click'); if (voiceEnabled) playWordVoice(level.slug); }}
                     accessibilityRole="button"
                     accessibilityLabel={`Слово ${level.word}. Нажми, чтобы услышать`}
                     style={styles.readyWordRow}
@@ -1622,9 +1651,11 @@ export default function MazeScreen() {
                     onPress={() => {
                       playSfx('click');
                       setPhaseBoth('playing');
-                      setShowGuide(true);
-                      guideOpacity.setValue(1);
-                      Animated.timing(guideOpacity, { toValue: 0, duration: 3500, delay: 2200, useNativeDriver: true }).start(() => setShowGuide(false));
+                      if (hintsEnabled) {
+                        setShowGuide(true);
+                        guideOpacity.setValue(1);
+                        Animated.timing(guideOpacity, { toValue: 0, duration: 3500, delay: 2200, useNativeDriver: true }).start(() => setShowGuide(false));
+                      }
                     }}
                   />
                 </View>
@@ -1723,7 +1754,7 @@ export default function MazeScreen() {
               <Text style={styles.winEmoji}>🎉</Text>
               <Text style={styles.winTitle}>Молодец!</Text>
               <Pressable
-                onPress={() => { playSfx('click'); playWordVoice(level.slug); }}
+                onPress={() => { playSfx('click'); if (voiceEnabled) playWordVoice(level.slug); }}
                 accessibilityRole="button"
                 accessibilityLabel={`Слово ${level.word}. Нажми, чтобы услышать ещё раз`}
                 style={styles.winWordCard}
@@ -1749,7 +1780,7 @@ export default function MazeScreen() {
                 a11y={`Следующая буква ${next.letter}, слово ${next.word}`}
                 onPress={() => {
                   playSfx('click');
-                  router.replace({ pathname: '/maze', params: { slug: next.slug, difficulty } });
+                  router.replace({ pathname: '/maze', params: { slug: next.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', theme: mazeTheme } });
                 }}
               />
               <View style={styles.winSecondaryRow}>
