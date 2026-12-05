@@ -178,6 +178,29 @@ export default function MazeScreen() {
   const interior = useMemo(() => interiorWallsPath(maze.size, maze.vw, maze.hw), [maze]);
   const decor = useMemo(() => decorCells(maze, level.letter, level.word), [maze, level]);
   const art = WORD_ART[level.slug] ?? {};
+  const bonuses = useMemo(() => {
+    const occupied = new Set<string>([
+      cellKey(maze.start),
+      cellKey(maze.finish),
+      ...maze.letterCells.map(cellKey),
+      ...decor.map((d) => cellKey(d.cell)),
+    ]);
+    const free: Cell[] = [];
+    for (let y = 1; y < maze.size - 1; y++) {
+      for (let x = 1; x < maze.size - 1; x++) {
+        const k = cellKey({ x, y });
+        if (!occupied.has(k)) free.push({ x, y });
+      }
+    }
+    // deterministic pick
+    const pick = (seed: number) => free.length ? free[seed % free.length]! : null;
+    const a = pick((level.number * 7) % Math.max(1, free.length));
+    const b = pick((level.number * 13 + 3) % Math.max(1, free.length));
+    const out: { kind: 'fish' | 'shield'; cell: Cell }[] = [];
+    if (a) out.push({ kind: 'fish', cell: a });
+    if (b && (b.x !== a?.x || b.y !== a?.y)) out.push({ kind: 'shield', cell: b });
+    return out;
+  }, [decor, level.number, maze]);
 
   /** Клетка → индекс буквы слова (для сбора). */
   const letterAt = useMemo(() => {
@@ -279,6 +302,13 @@ export default function MazeScreen() {
   const [trail, setTrail] = useState<Point[]>([]);
   const trailRef = useRef<Point[]>([]);
   const lastTrailRef = useRef(0);
+  const [bonusTaken, setBonusTaken] = useState<Record<string, boolean>>({});
+  const bonusTakenRef = useRef<Record<string, boolean>>({});
+  const [shieldOn, setShieldOn] = useState(false);
+  const shieldRef = useRef(false);
+  const speedBoostUntilRef = useRef(0);
+  const [speedBoostOn, setSpeedBoostOn] = useState(false);
+  const speedBoostOnRef = useRef(false);
 
   // ─── Геометрия поля ─────────────────────────────────────
   const isTouch = useMemo(() => {
@@ -357,6 +387,13 @@ export default function MazeScreen() {
       trailRef.current = [];
       setTrail([]);
       lastTrailRef.current = 0;
+      bonusTakenRef.current = {};
+      setBonusTaken({});
+      shieldRef.current = false;
+      setShieldOn(false);
+      speedBoostUntilRef.current = 0;
+      speedBoostOnRef.current = false;
+      setSpeedBoostOn(false);
       setPhaseBoth(toPhase);
     },
     [
@@ -467,6 +504,18 @@ export default function MazeScreen() {
 
   const caught = useCallback(() => {
     if (phaseRef.current !== 'playing') return;
+    if (shieldRef.current) {
+      shieldRef.current = false;
+      setShieldOn(false);
+      playSfx('magic');
+      haptic('light');
+      dogSuspicionRef.current = 0;
+      dogLostRef.current = 0;
+      dogHintRef.current = false;
+      dogRestRef.current = 1500;
+      setDogModeBoth('patrol');
+      return;
+    }
     setPhaseBoth('caught');
     pointerRef.current = null;
     playSfx('wrong');
@@ -630,7 +679,12 @@ export default function MazeScreen() {
               y: Math.max(0, Math.min(maze.size, pointerRef.current.y / cell)),
             }
           : null;
-        const to = followPointer(segments, from, target, dtMs);
+        const boostedNow = Date.now() < speedBoostUntilRef.current;
+        if (boostedNow !== speedBoostOnRef.current) {
+          speedBoostOnRef.current = boostedNow;
+          setSpeedBoostOn(boostedNow);
+        }
+        const to = followPointer(segments, from, target, boostedNow ? dtMs * 1.7 : dtMs);
         const moved = Math.hypot(to.x - from.x, to.y - from.y);
         if (moved > 0.0001) {
           const moveDx = to.x - from.x;
@@ -672,6 +726,21 @@ export default function MazeScreen() {
       if (c.x !== prev.x || c.y !== prev.y) {
         catRef.current = c;
         collectAt(c);
+        const bKey = `${c.x},${c.y}`;
+        const bonus = bonuses.find((b) => !bonusTakenRef.current[bKey] && b.cell.x === c.x && b.cell.y === c.y);
+        if (bonus) {
+          bonusTakenRef.current = { ...bonusTakenRef.current, [bKey]: true };
+          setBonusTaken({ ...bonusTakenRef.current });
+          playSfx('star');
+          if (bonus.kind === 'fish') {
+            speedBoostUntilRef.current = Date.now() + 2200;
+            speedBoostOnRef.current = true;
+            setSpeedBoostOn(true);
+          } else {
+            shieldRef.current = true;
+            setShieldOn(true);
+          }
+        }
         if (c.x === maze.finish.x && c.y === maze.finish.y) {
           if (collectedCountRef.current >= level.word.length) {
             winRound();
@@ -683,6 +752,7 @@ export default function MazeScreen() {
 
     },
     [
+      bonuses,
       catAnim,
       centerPx,
       cell,
@@ -1113,6 +1183,8 @@ export default function MazeScreen() {
             {[0,1,2].map((i) => (
               <Text key={i} style={styles.lifeHeart}>{i < lives ? '❤️' : '🤍'}</Text>
             ))}
+            {shieldOn && <Text style={styles.bonusBadge}>🫧</Text>}
+            {speedBoostOn && <Text style={styles.bonusBadge}>🐟</Text>}
           </View>
           <Pressable
             onPress={() => { playSfx('click'); playWordVoice(level.slug); }}
@@ -1379,6 +1451,29 @@ export default function MazeScreen() {
               {/* Звезда-финиш */}
               <StarCell pos={maze.finish} px={cell} reduceMotion={reduceMotion} />
 
+              {/* Бонусы */}
+              {bonuses.map((b) => {
+                const key = cellKey(b.cell);
+                if (bonusTaken[key]) return null;
+                return (
+                  <View
+                    key={`${b.kind}-${key}`}
+                    pointerEvents="none"
+                    style={{
+                      position: 'absolute',
+                      left: b.cell.x * cell,
+                      top: b.cell.y * cell,
+                      width: cell,
+                      height: cell,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Text style={{ fontSize: cell * 0.46 }}>{b.kind === 'fish' ? '🐟' : '🫧'}</Text>
+                  </View>
+                );
+              })}
+
               {/* Кость-отвлекалка для пёсика */}
               {bonePos && (
                 <View
@@ -1515,9 +1610,12 @@ export default function MazeScreen() {
                   </View>
                   {dogOn && (
                     <Text style={styles.readyDog}>
-                      🐶 Пёсик патрулирует с лучом - не попадай в него 2 секунды!
+                      🐕 Пёсик патрулирует в углу — на прицеливание у тебя 2 секунды!
                     </Text>
                   )}
+                  <Text style={styles.readyBonus}>
+                    🐟 рыбка = ускорение   🫧 пузырь = защита от пёсика
+                  </Text>
                   <BigButton
                     label="▶ Погнали!"
                     a11y="Погнали, начать игру"
@@ -1831,7 +1929,7 @@ function StarCell({ pos, px, reduceMotion }: { pos: Cell; px: number; reduceMoti
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(pulse, {
-          toValue: 1.18,
+          toValue: 1.24,
           duration: 520,
           easing: Easing.inOut(Easing.ease),
           useNativeDriver: true,
@@ -2022,6 +2120,10 @@ const styles = StyleSheet.create({
   lifeHeart: {
     fontSize: 18,
   },
+  bonusBadge: {
+    fontSize: 16,
+    marginLeft: 2,
+  },
   letterChip: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -2207,7 +2309,14 @@ const styles = StyleSheet.create({
     color: APP_THEME.textSecondary,
     fontSize: 12,
     textAlign: 'center',
+    marginBottom: SIZES.paddingSm,
+  },
+  readyBonus: {
+    color: APP_THEME.accentBlueDark,
+    fontSize: 12,
+    textAlign: 'center',
     marginBottom: SIZES.paddingMd,
+    fontWeight: '700',
   },
   caughtDogEmoji: {
     fontSize: 64,
