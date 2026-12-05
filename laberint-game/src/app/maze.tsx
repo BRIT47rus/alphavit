@@ -757,6 +757,10 @@ export default function MazeScreen() {
           bonusTakenRef.current = { ...bonusTakenRef.current, [bKey]: true };
           setBonusTaken({ ...bonusTakenRef.current });
           playSfx('star');
+          if (!reduceMotion) {
+            setCollectBurst({ x: c.x, y: c.y, key: Date.now() + 7, color: bonus.kind === 'fish' ? APP_THEME.accentBlue : APP_THEME.accentGreen });
+            schedule(() => setCollectBurst(null), 750);
+          }
           if (bonus.kind === 'fish') {
             speedBoostUntilRef.current = Date.now() + 2200;
             speedBoostOnRef.current = true;
@@ -1484,23 +1488,7 @@ export default function MazeScreen() {
               {bonuses.map((b) => {
                 const key = cellKey(b.cell);
                 if (bonusTaken[key]) return null;
-                return (
-                  <View
-                    key={`${b.kind}-${key}`}
-                    pointerEvents="none"
-                    style={{
-                      position: 'absolute',
-                      left: b.cell.x * cell,
-                      top: b.cell.y * cell,
-                      width: cell,
-                      height: cell,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Text style={{ fontSize: cell * 0.46 }}>{b.kind === 'fish' ? '🐟' : '🫧'}</Text>
-                  </View>
-                );
+                return <BonusPickup key={`${b.kind}-${key}`} x={b.cell.x} y={b.cell.y} cell={cell} kind={b.kind} reduceMotion={reduceMotion} />;
               })}
 
               {/* Кость-отвлекалка для пёсика */}
@@ -1752,7 +1740,7 @@ export default function MazeScreen() {
             <WinBurst />
             <View style={[CARD_STYLES.base, styles.winCard, { padding: SIZES.paddingXl }]}>
               <Text style={styles.winEmoji}>🎉</Text>
-              <Text style={styles.winTitle}>Молодец!</Text>
+              <Text style={styles.winTitle}>{["Ура! Котик молодец!","Супер! Так держать!","Отлично! Ты умница!","Браво! Слово собрано!"][level.number % 4]}</Text>
               <Pressable
                 onPress={() => { playSfx('click'); if (voiceEnabled) playWordVoice(level.slug); }}
                 accessibilityRole="button"
@@ -1950,6 +1938,40 @@ function GoldGlow({ cell: c, px, reduceMotion }: { cell: Cell; px: number; reduc
 }
 
 /** Звезда-финиш: мягко пульсирует (кроме «Уменьшить движение»). */
+function BonusPickup({ x, y, cell, kind, reduceMotion }: { x: number; y: number; cell: number; kind: 'fish' | 'shield'; reduceMotion: boolean }) {
+  const bob = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduceMotion) { bob.setValue(0); return; }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(bob, { toValue: 1, duration: 700, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(bob, { toValue: 0, duration: 700, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [bob, reduceMotion]);
+  const translateY = bob.interpolate({ inputRange: [0, 1], outputRange: [0, -cell * 0.08] });
+  const scale = bob.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: x * cell,
+        top: y * cell,
+        width: cell,
+        height: cell,
+        alignItems: 'center',
+        justifyContent: 'center',
+        transform: [{ translateY }, { scale }],
+      }}
+    >
+      <Text style={{ fontSize: cell * 0.46 }}>{kind === 'fish' ? '🐟' : '🫧'}</Text>
+    </Animated.View>
+  );
+}
+
 function StarCell({ pos, px, reduceMotion }: { pos: Cell; px: number; reduceMotion: boolean }) {
   const pulse = useRef(new Animated.Value(1)).current;
   useEffect(() => {
