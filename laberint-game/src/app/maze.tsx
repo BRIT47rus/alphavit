@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import Svg, {
+  Circle,
   Defs,
   G,
   Image as SvgImage,
@@ -249,6 +250,7 @@ export default function MazeScreen() {
   }, []);
 
   const catAnim = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const catFacing = useRef(new Animated.Value(1)).current;
   const dogAnim = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   /** Луч пёсика: квадрат вокруг него, поворот вокруг центра. */
   const dogBeamAnim = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
@@ -260,6 +262,9 @@ export default function MazeScreen() {
   const hintOpacity = useRef(new Animated.Value(0)).current;
   const [hintVisible, setHintVisible] = useState(false);
   const [hintPath, setHintPath] = useState<Cell[] | null>(null);
+  const [trail, setTrail] = useState<Point[]>([]);
+  const trailRef = useRef<Point[]>([]);
+  const lastTrailRef = useRef(0);
 
   // ─── Геометрия поля ─────────────────────────────────────
   const isTouch = useMemo(() => {
@@ -332,6 +337,9 @@ export default function MazeScreen() {
       setFloatLetter(null);
       setHintVisible(false);
       hintOpacity.setValue(0);
+      trailRef.current = [];
+      setTrail([]);
+      lastTrailRef.current = 0;
       setPhaseBoth(toPhase);
     },
     [
@@ -558,10 +566,21 @@ export default function MazeScreen() {
           const cy = Math.max(0, Math.min(maze.size - 1, Math.floor(landed.y))) + 0.5;
           landed = hitsWalls(segments, cx, cy, 0.24) ? from : { x: cx, y: cy };
         }
+        const jumpDx = landed.x - from.x;
+        if (Math.abs(jumpDx) > 0.01) catFacing.setValue(jumpDx < 0 ? -1 : 1);
         catPosRef.current = landed;
         catAnim.setValue(centerPx(landed));
         jump.left -= dtMs;
         if (jump.left <= 0) jumpRef.current = null;
+        {
+          const now = Date.now();
+          if (now - lastTrailRef.current > 90) {
+            lastTrailRef.current = now;
+            const nextTrail = [...trailRef.current, { x: landed.x, y: landed.y }].slice(-28);
+            trailRef.current = nextTrail;
+            setTrail(nextTrail);
+          }
+        }
       } else {
         const target: Point | null = pointerRef.current
           ? {
@@ -572,6 +591,8 @@ export default function MazeScreen() {
         const to = followPointer(segments, from, target, dtMs);
         const moved = Math.hypot(to.x - from.x, to.y - from.y);
         if (moved > 0.0001) {
+          const moveDx = to.x - from.x;
+          if (Math.abs(moveDx) > 0.01) catFacing.setValue(moveDx < 0 ? -1 : 1);
           catPosRef.current = to;
           catAnim.setValue(centerPx(to));
           // Фоновые «шорхи» шагов - по времени, а не по клеткам: движение
@@ -580,6 +601,15 @@ export default function MazeScreen() {
           if (now - lastStepAtRef.current > 170) {
             lastStepAtRef.current = now;
             playSfx('step');
+          }
+          if (now - lastTrailRef.current > 90) {
+            lastTrailRef.current = now;
+            const prev = trailRef.current[trailRef.current.length - 1];
+            if (!prev || Math.hypot(prev.x - to.x, prev.y - to.y) > 0.18) {
+              const nextTrail = [...trailRef.current, { x: to.x, y: to.y }].slice(-28);
+              trailRef.current = nextTrail;
+              setTrail(nextTrail);
+            }
           }
         } else if (target && Math.hypot(target.x - from.x, target.y - from.y) > 0.45) {
           // Цель далеко, а кот не сдвинулся - упёрся в угол: редкий «тук».
@@ -615,6 +645,7 @@ export default function MazeScreen() {
       centerPx,
       cell,
       collectAt,
+      isEasy,
       level.word.length,
       maze,
       segments,
@@ -1114,6 +1145,18 @@ export default function MazeScreen() {
                   />
                 </G>
 
+                {/* Лёгкий след котёнка */}
+                {trail.map((p, i) => (
+                  <Circle
+                    key={`tr-${i}-${Math.round(p.x * 10)}-${Math.round(p.y * 10)}`}
+                    cx={p.x}
+                    cy={p.y}
+                    r={0.08 + (i / Math.max(1, trail.length)) * (isEasy ? 0.06 : 0.04)}
+                    fill={APP_THEME.accentGold}
+                    opacity={(isEasy ? 0.10 : 0.07) + (i / Math.max(1, trail.length)) * (isEasy ? 0.24 : 0.14)}
+                  />
+                ))}
+
                 {/* Подсказка пути к следующей букве/звезде */}
                 {hintPath?.map((p, i) => (
                   i % 2 === 0 ? (
@@ -1224,7 +1267,11 @@ export default function MazeScreen() {
                   position: 'absolute',
                   width: cell,
                   height: cell,
-                  transform: catAnim.getTranslateTransform(),
+                  transform: [
+                    { translateX: catAnim.x },
+                    { translateY: catAnim.y },
+                    { scaleX: catFacing },
+                  ],
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
@@ -1306,6 +1353,9 @@ export default function MazeScreen() {
                       setJumpUsed(false);
                       boneUsedRef.current = false;
                       setBoneUsed(false);
+                      trailRef.current = [];
+                      setTrail([]);
+                      setHintPath(null);
                       setPhaseBoth('playing');
                     }}
                   />
