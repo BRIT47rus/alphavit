@@ -8,9 +8,11 @@ const HINTS_ENABLED_KEY = '@laberint_hints_enabled';
 const MAZE_THEME_KEY = '@laberint_maze_theme';
 const BONUS_FISH_KEY = '@laberint_bonus_fish';
 const BONUS_SHIELD_KEY = '@laberint_bonus_shield';
+const AWARDS_KEY = '@laberint_awards';
 
 export type Difficulty = 'easy' | 'medium';
 export type MazeThemeId = 'candy' | 'space' | 'forest';
+export type AwardId = 'words_1' | 'words_5' | 'words_15' | 'words_30' | 'fish_10' | 'shield_10';
 
 export async function loadCompleted(): Promise<string[]> {
   try {
@@ -32,14 +34,7 @@ export async function markCompleted(slug: string): Promise<void> {
   } catch {}
 }
 
-export async function loadDifficulty(): Promise<Difficulty> {
-  try {
-    const raw = await AsyncStorage.getItem(DIFFICULTY_KEY);
-    return raw === 'easy' ? 'easy' : 'medium';
-  } catch {
-    return 'medium';
-  }
-}
+export async function loadDifficulty(): Promise<Difficulty> { try { const raw = await AsyncStorage.getItem(DIFFICULTY_KEY); return raw === 'easy' ? 'easy' : 'medium'; } catch { return 'medium'; } }
 export async function saveDifficulty(difficulty: Difficulty): Promise<void> { try { await AsyncStorage.setItem(DIFFICULTY_KEY, difficulty); } catch {} }
 
 export async function loadDogEnabled(): Promise<boolean> { try { const raw = await AsyncStorage.getItem(DOG_ENABLED_KEY); if (raw === null) return true; return raw === '1'; } catch { return true; } }
@@ -65,3 +60,22 @@ export async function loadBonusFishTotal(): Promise<number> { return loadNumber(
 export async function loadBonusShieldTotal(): Promise<number> { return loadNumber(BONUS_SHIELD_KEY); }
 export async function bumpBonusFishTotal(): Promise<number> { return bumpNumber(BONUS_FISH_KEY); }
 export async function bumpBonusShieldTotal(): Promise<number> { return bumpNumber(BONUS_SHIELD_KEY); }
+
+export async function loadAwards(): Promise<AwardId[]> {
+  try {
+    const raw = await AsyncStorage.getItem(AWARDS_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((x): x is AwardId => typeof x === 'string') as AwardId[];
+  } catch { return []; }
+}
+
+export async function grantAward(id: AwardId): Promise<boolean> {
+  try {
+    const current = await loadAwards();
+    if (current.includes(id)) return false;
+    await AsyncStorage.setItem(AWARDS_KEY, JSON.stringify([...current, id]));
+    return true;
+  } catch { return false; }
+}

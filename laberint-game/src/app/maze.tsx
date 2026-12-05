@@ -78,7 +78,7 @@ import { useTimers } from '../hooks/useTimers';
 import { playSfx } from '../utils/sounds';
 import { stopAllSounds } from '../utils/audioEngine';
 import { playLetterVoice, playWordVoice, playPraiseVoice, stopVoicePlayback } from '../utils/voice';
-import { markCompleted, bumpBonusFishTotal, bumpBonusShieldTotal, type Difficulty, type MazeThemeId } from '../utils/storage';
+import { markCompleted, bumpBonusFishTotal, bumpBonusShieldTotal, grantAward, loadCompleted, loadBonusFishTotal, loadBonusShieldTotal, type Difficulty, type MazeThemeId, type AwardId } from '../utils/storage';
 import { useReduceMotion } from '../utils/motion';
 import { APP_THEME, FONT_FAMILY_SYSTEM } from '../utils/theme';
 import { CARD_STYLES, SIZES, TEXT_STYLES } from '../utils/sharedStyles';
@@ -333,6 +333,8 @@ export default function MazeScreen() {
   const speedBoostUntilRef = useRef(0);
   const [speedBoostOn, setSpeedBoostOn] = useState(false);
   const speedBoostOnRef = useRef(false);
+  const [rewardToast, setRewardToast] = useState<{ icon: string; title: string; sub: string } | null>(null);
+  const rewardAnim = useRef(new Animated.Value(0)).current;
 
   // ─── Геометрия поля ─────────────────────────────────────
   const isTouch = useMemo(() => {
@@ -511,12 +513,55 @@ export default function MazeScreen() {
   );
 
   // ─── Победа / поимка ────────────────────────────────────
-  const winRound = useCallback(() => {
+  
+  const awardMeta: Record<AwardId, { icon: string; title: string; sub: string }> = {
+    words_1: { icon: '🌟', title: 'Первая награда!', sub: 'Первое слово собрано' },
+    words_5: { icon: '🥉', title: 'Бронзовая награда!', sub: '5 слов в альбоме' },
+    words_15: { icon: '🥈', title: 'Серебряная награда!', sub: '15 слов в альбоме' },
+    words_30: { icon: '🥇', title: 'Золотая награда!', sub: 'Все слова собраны!' },
+    fish_10: { icon: '🐟', title: 'Рыбный мастер!', sub: 'Собрано 10 рыбок' },
+    shield_10: { icon: '🫧', title: 'Щит-защитник!', sub: 'Собрано 10 щитов' },
+  };
+
+  const showReward = useCallback((id: AwardId) => {
+    const meta = awardMeta[id];
+    setRewardToast(meta);
+    rewardAnim.setValue(0);
+    Animated.sequence([
+      Animated.spring(rewardAnim, { toValue: 1, speed: 16, bounciness: 8, useNativeDriver: true }),
+      Animated.delay(1700),
+      Animated.timing(rewardAnim, { toValue: 0, duration: 220, useNativeDriver: true }),
+    ]).start(() => setRewardToast(null));
+  }, [rewardAnim]);
+
+  const checkAwards = useCallback(async () => {
+    const completed = await loadCompleted();
+    const fish = await loadBonusFishTotal();
+    const shield = await loadBonusShieldTotal();
+    const checks: Array<[AwardId, boolean]> = [
+      ['words_1', completed.length >= 1],
+      ['words_5', completed.length >= 5],
+      ['words_15', completed.length >= 15],
+      ['words_30', completed.length >= 30],
+      ['fish_10', fish >= 10],
+      ['shield_10', shield >= 10],
+    ];
+    for (const [id, ok] of checks) {
+      if (!ok) continue;
+      const granted = await grantAward(id);
+      if (granted) {
+        showReward(id);
+        break;
+      }
+    }
+  }, [showReward]);
+
+const winRound = useCallback(() => {
     setPhaseBoth('won');
     pointerRef.current = null; // финиш: кот больше не тянется к старой точке
     playSfx('win');
     haptic('success');
-    void markCompleted(level.slug);
+    void (async () => { await markCompleted(level.slug); await checkAwards(); })();
     catWinScale.setValue(1);
     Animated.sequence([
       Animated.spring(catWinScale, { toValue: 1.35, speed: 20, bounciness: 10, useNativeDriver: true }),
@@ -524,7 +569,7 @@ export default function MazeScreen() {
     ]).start();
     schedule(() => { if (voiceEnabled) playPraiseVoice(); }, 350);
     schedule(() => { if (voiceEnabled) playWordVoice(level.slug); }, 1600);
-  }, [catWinScale, level.slug, schedule, setPhaseBoth]);
+  }, [catWinScale, checkAwards, level.slug, schedule, setPhaseBoth, voiceEnabled]);
 
   const caught = useCallback(() => {
     if (phaseRef.current !== 'playing') return;
@@ -765,11 +810,11 @@ export default function MazeScreen() {
             speedBoostUntilRef.current = Date.now() + 2200;
             speedBoostOnRef.current = true;
             setSpeedBoostOn(true);
-            void bumpBonusFishTotal();
+            void bumpBonusFishTotal().then(() => checkAwards());
           } else {
             shieldRef.current = true;
             setShieldOn(true);
-            void bumpBonusShieldTotal();
+            void bumpBonusShieldTotal().then(() => checkAwards());
           }
         }
         if (c.x === maze.finish.x && c.y === maze.finish.y) {
@@ -1635,6 +1680,9 @@ export default function MazeScreen() {
                   <Text style={styles.readyBonus}>
                     🐟 рыбка = ускорение   🫧 пузырь = защита от пёсика
                   </Text>
+                  <Text style={styles.readyGoal}>
+                    🎯 Цель: собери слово «{level.word}»{bonuses.length ? ' и возьми бонус!' : ''}
+                  </Text>
                   <BigButton
                     label="▶ Погнали!"
                     a11y="Погнали, начать игру"
@@ -1765,9 +1813,10 @@ export default function MazeScreen() {
                 </View>
               </Pressable>
               <Text style={styles.winStars}>⭐ Уровень {level.number} пройден!</Text>
+              {bonuses.length > 0 && <Text style={styles.winGoal}>{bonuses.filter(b => bonusTaken[cellKey(b.cell)]).length === bonuses.length ? '🎯 Цель выполнена: бонусы собраны!' : `🎯 Бонусы: ${bonuses.filter(b => bonusTaken[cellKey(b.cell)]).length}/${bonuses.length}`}</Text>}
               <BigButton
                 label={`▶ Дальше: ${next.letter}`}
-                a11y={`Следующая буква ${next.letter}, слово ${next.word}`}
+                a11y={`Следующий уровень ${next.letter}, слово ${next.word}`}
                 onPress={() => {
                   playSfx('click');
                   router.replace({ pathname: '/maze', params: { slug: next.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', theme: mazeTheme } });
@@ -1795,7 +1844,28 @@ export default function MazeScreen() {
             </View>
           </View>
         </Modal>
-      </SafeAreaView>
+              {rewardToast && (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.rewardToast,
+              {
+                opacity: rewardAnim,
+                transform: [
+                  { translateY: rewardAnim.interpolate({ inputRange: [0, 1], outputRange: [-20, 0] }) },
+                  { scale: rewardAnim.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) },
+                ],
+              },
+            ]}
+          >
+            <Text style={styles.rewardToastIcon}>{rewardToast.icon}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rewardToastTitle}>{rewardToast.title}</Text>
+              <Text style={styles.rewardToastSub}>{rewardToast.sub}</Text>
+            </View>
+          </Animated.View>
+        )}
+</SafeAreaView>
     </GradientBackground>
   );
 }
@@ -2373,6 +2443,13 @@ const styles = StyleSheet.create({
     marginBottom: SIZES.paddingMd,
     fontWeight: '700',
   },
+  readyGoal: {
+    color: APP_THEME.goldTextDark,
+    fontSize: 12,
+    textAlign: 'center',
+    marginBottom: SIZES.paddingMd,
+    fontWeight: '700',
+  },
   caughtDogEmoji: {
     fontSize: 64,
     lineHeight: 72,
@@ -2468,6 +2545,12 @@ const styles = StyleSheet.create({
     marginTop: SIZES.paddingSm,
     marginBottom: SIZES.paddingLg,
   },
+  winGoal: {
+    color: APP_THEME.accentGreen,
+    fontSize: 13,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
   winSecondaryRow: {
     flexDirection: 'row',
     gap: SIZES.paddingSm,
@@ -2489,5 +2572,24 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     fontSize: 14,
   },
+  rewardToast: {
+    position: 'absolute',
+    top: 18,
+    left: 16,
+    right: 16,
+    backgroundColor: APP_THEME.surface,
+    borderRadius: SIZES.radiusLg,
+    borderWidth: 2,
+    borderColor: APP_THEME.accentGold,
+    paddingHorizontal: SIZES.paddingLg,
+    paddingVertical: SIZES.paddingMd,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SIZES.paddingMd,
+    ...SIZES.shadowLg,
+  },
+  rewardToastIcon: { fontSize: 34 },
+  rewardToastTitle: { color: APP_THEME.textPrimary, fontWeight: 'bold', fontSize: 16 },
+  rewardToastSub: { color: APP_THEME.textSecondary, fontSize: 12, marginTop: 2 },
 });
 
