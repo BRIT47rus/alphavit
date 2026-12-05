@@ -78,7 +78,7 @@ import { useTimers } from '../hooks/useTimers';
 import { playSfx } from '../utils/sounds';
 import { stopAllSounds } from '../utils/audioEngine';
 import { playLetterVoice, playWordVoice, playPraiseVoice, stopVoicePlayback } from '../utils/voice';
-import { markCompleted, type Difficulty, type MazeThemeId } from '../utils/storage';
+import { markCompleted, bumpBonusFishTotal, bumpBonusShieldTotal, type Difficulty, type MazeThemeId } from '../utils/storage';
 import { useReduceMotion } from '../utils/motion';
 import { APP_THEME, FONT_FAMILY_SYSTEM } from '../utils/theme';
 import { CARD_STYLES, SIZES, TEXT_STYLES } from '../utils/sharedStyles';
@@ -765,9 +765,11 @@ export default function MazeScreen() {
             speedBoostUntilRef.current = Date.now() + 2200;
             speedBoostOnRef.current = true;
             setSpeedBoostOn(true);
+            void bumpBonusFishTotal();
           } else {
             shieldRef.current = true;
             setShieldOn(true);
+            void bumpBonusShieldTotal();
           }
         }
         if (c.x === maze.finish.x && c.y === maze.finish.y) {

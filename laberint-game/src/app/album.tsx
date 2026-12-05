@@ -8,7 +8,7 @@ import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS } from '../data/levels';
 import { WORD_ART } from '../data/wordImages';
 import { LETTER_INK, LETTER_TINT } from '../data/letterColors';
-import { loadCompleted } from '../utils/storage';
+import { loadCompleted, loadBonusFishTotal, loadBonusShieldTotal } from '../utils/storage';
 import { playSfx } from '../utils/sounds';
 import { playWordVoice } from '../utils/voice';
 import { APP_THEME } from '../utils/theme';
@@ -20,6 +20,8 @@ export default function AlbumScreen() {
   const router = useRouter();
   const r = useResponsive();
   const [completed, setCompleted] = useState<Set<string>>(new Set());
+  const [fishTotal, setFishTotal] = useState(0);
+  const [shieldTotal, setShieldTotal] = useState(0);
 
   useFocusEffect(
     useCallback(() => {
@@ -27,6 +29,8 @@ export default function AlbumScreen() {
       void loadCompleted().then((list) => {
         if (alive) setCompleted(new Set(list));
       });
+      void loadBonusFishTotal().then((n) => { if (alive) setFishTotal(n); });
+      void loadBonusShieldTotal().then((n) => { if (alive) setShieldTotal(n); });
       return () => { alive = false; };
     }, []),
   );
@@ -63,7 +67,23 @@ export default function AlbumScreen() {
                 );
               })}
             </View>
-          </View>
+            <View style={styles.stickersRow}>
+              <View style={styles.stickerCard}>
+                <Text style={styles.stickerIcon}>🐟</Text>
+                <Text style={styles.stickerValue}>{fishTotal}</Text>
+                <Text style={styles.stickerLabel}>рыбок</Text>
+              </View>
+              <View style={styles.stickerCard}>
+                <Text style={styles.stickerIcon}>🫧</Text>
+                <Text style={styles.stickerValue}>{shieldTotal}</Text>
+                <Text style={styles.stickerLabel}>щитов</Text>
+              </View>
+              <View style={[styles.stickerCard, earned >= 10 ? styles.stickerCardOn : null]}>
+                <Text style={styles.stickerIcon}>🌟</Text>
+                <Text style={styles.stickerValue}>{earned >= 10 ? 'есть' : '10'}</Text>
+                <Text style={styles.stickerLabel}>{earned >= 10 ? 'супер-наклейка' : 'слов до наклейки'}</Text>
+              </View>
+            </View>          </View>
 
           <View style={styles.grid}>
             {LEVELS.map((level) => {
@@ -209,4 +229,28 @@ const styles = StyleSheet.create({
   medalIcon: { fontSize: 24 },
   medalText: { marginTop: 2, fontSize: 11, fontWeight: 'bold', color: APP_THEME.textMuted },
   medalTextOn: { color: APP_THEME.textPrimary },
+  stickersRow: {
+    flexDirection: 'row',
+    gap: SIZES.paddingSm,
+    marginTop: SIZES.paddingMd,
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+  },
+  stickerCard: {
+    alignItems: 'center',
+    paddingVertical: SIZES.paddingSm,
+    paddingHorizontal: SIZES.paddingMd,
+    borderRadius: SIZES.radiusMd,
+    borderWidth: 2,
+    borderColor: APP_THEME.borderWarm,
+    backgroundColor: APP_THEME.surface,
+    minWidth: 92,
+  },
+  stickerCardOn: {
+    borderColor: APP_THEME.accentGold,
+    backgroundColor: APP_THEME.surfaceLight,
+  },
+  stickerIcon: { fontSize: 22 },
+  stickerValue: { marginTop: 2, fontSize: 16, fontWeight: 'bold', color: APP_THEME.textPrimary },
+  stickerLabel: { marginTop: 2, fontSize: 10, fontWeight: '700', color: APP_THEME.textMuted, textAlign: 'center' },
 });
