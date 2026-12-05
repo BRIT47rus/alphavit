@@ -25,6 +25,12 @@ const AUDIO_KEYS: Record<SoundName, AudioKey> = {
   slide_ice: 'slide_ice',   // скольжение по льду
   splash_mud: 'splash_mud', // шаг в грязь
   trampoline: 'trampoline', // отскок от трамплина
+  // Новые SFX для улучшений лабиринта
+  letter_vowel: 'letter_vowel',   // сбор гласной
+  letter_consonant: 'letter_consonant', // сбор согласной
+  secret_passage: 'secret_passage', // активация секретного прохода
+  powerup_slow: 'powerup_slow', // Slow Motion эффект
+  powerup_freeze: 'powerup_freeze', // Freeze Dog эффект
 };
 
 /**

@@ -49,6 +49,12 @@ const SOUND_SOURCES = {
     require('../../assets/sounds/step2.mp3'),
     require('../../assets/sounds/step3.mp3'),
   ],
+  // Новые SFX для улучшений лабиринта
+  letter_vowel: require('../../assets/sounds/letter_vowel.mp3'),
+  letter_consonant: require('../../assets/sounds/letter_consonant.mp3'),
+  secret_passage: require('../../assets/sounds/secret_passage.mp3'),
+  powerup_slow: require('../../assets/sounds/powerup_slow.mp3'),
+  powerup_freeze: require('../../assets/sounds/powerup_freeze.mp3'),
 } as const satisfies Record<string, AudioSource>;
 
 export type AudioKey = keyof typeof SOUND_SOURCES;

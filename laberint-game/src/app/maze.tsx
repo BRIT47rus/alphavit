@@ -245,6 +245,9 @@ export default function MazeScreen() {
   /** Счетчик последовательности гласных/согласных для секретных проходов. */
   const [letterStreak, setLetterStreak] = useState<{ type: 'vowel' | 'consonant'; count: number } | null>(null);
   const letterStreakRef = useRef<{ type: 'vowel' | 'consonant'; count: number } | null>(null);
+  /** Параллакс-positions фона: { x, y } в координатах клеток. */
+  const [parallaxPos, setParallaxPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const parallaxRef = useRef({ x: 0, y: 0 });
   const collectedCountRef = useRef(0);
   const collected = useMemo(
     () => level.word.split('').map((_, i) => i < collectedCount),
@@ -332,7 +335,6 @@ export default function MazeScreen() {
   const [hintPath, setHintPath] = useState<Cell[] | null>(null);
   const [trail, setTrail] = useState<Point[]>([]);
   const trailRef = useRef<Point[]>([]);
-  const lastTrailRef = useRef(0);
   const [bonusTaken, setBonusTaken] = useState<Record<string, boolean>>({});
   const bonusTakenRef = useRef<Record<string, boolean>>({});
   const [shieldOn, setShieldOn] = useState(false);
@@ -637,7 +639,26 @@ const winRound = useCallback(() => {
     ]).start();
     schedule(() => { if (voiceEnabled) playPraiseVoice(); }, 350);
     schedule(() => { if (voiceEnabled) playWordVoice(level.slug); }, 1600);
-  }, [catWinScale, checkAwards, level.slug, schedule, setPhaseBoth, voiceEnabled]);
+    // Предложить новые слова с той же буквой после победы
+    schedule(() => { showNextWords(); }, 2000);
+  }, [catWinScale, checkAwards, level.slug, schedule, setPhaseBoth, voiceEnabled, showNextWords]);
+
+  // Функция показа следующих слов с той же буквой после победы
+  const showNextWords = useCallback(() => {
+    // Находим следующие уровни с той же буквой
+    const sameLetterLevels = LEVELS.filter((l) => l.letter === level.letter && l.slug !== level.slug);
+    if (sameLetterLevels.length === 0) {
+      // Нет больше слов с этой буквой - возвращаемся в меню
+      setPhaseBoth('ready');
+      return;
+    }
+    // Показываем предложение (упрощенно - можно расширить с алертом/модалкой)
+    const nextLevel = sameLetterLevels[0];
+    playSfx('correct');
+    if (voiceEnabled) playLetterVoice(nextLevel.letter.toUpperCase());
+    // Автоматически начинаем следующую игру с тем же уровнем
+    router.push({ pathname: '/maze', params: { slug: nextLevel.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', magnet: magnetEnabled ? '1' : '0', theme: mazeTheme } });
+  }, [level.letter, level.slug, dogEnabled, voiceEnabled, hintsEnabled, magnetEnabled, mazeTheme, router]);
 
   // Звёзды рейтинга в карточке победы: выпрыгивают по очереди.
   // «Уменьшить движение» — показываем сразу, без анимации.
@@ -1232,6 +1253,11 @@ const winRound = useCallback(() => {
       last = now;
       advanceCat(dt);
       advanceDog(dt);
+      // Обновляем параллакс: кот двигается, фон двигается медленнее
+      const parallaxSpeed = 0.3;
+      parallaxRef.current.x += (catPosRef.current.x - parallaxRef.current.x) * parallaxSpeed * dt / 1000;
+      parallaxRef.current.y += (catPosRef.current.y - parallaxRef.current.y) * parallaxSpeed * dt / 1000;
+      setParallaxPos(parallaxRef.current);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
