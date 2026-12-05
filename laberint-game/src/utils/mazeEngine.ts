@@ -294,10 +294,10 @@ export type WallSegment = { x1: number; y1: number; x2: number; y2: number };
 export const CAT_BODY_RADIUS = 0.3;
 
 /** Постоянная сглаживания ведения (мс): кот «чуть-чуть» отстаёт от указателя. */
-export const CAT_FOLLOW_TAU_MS = 45;
+export const CAT_FOLLOW_TAU_MS = 85;
 
 /** Предельная скорость котёнка, клеток в секунду. */
-export const CAT_MAX_SPEED = 18;
+export const CAT_MAX_SPEED = 11;
 
 /** Максимальный шаг за кадр, клетки: стену нельзя перескочить. */
 const CAT_MAX_STEP = 0.3;
@@ -307,10 +307,10 @@ const CAT_MAX_STEP = 0.3;
 export const DOG_BODY_RADIUS = 0.28;
 
 /** Скорость патруля, клеток в секунду: медленно, без погони. */
-export const DOG_PATROL_SPEED = 1.55;
+export const DOG_PATROL_SPEED = 1.2;
 
 /** Постоянная сглаживания движения пёсика (мс), как у котёнка. */
-export const DOG_FOLLOW_TAU_MS = 90;
+export const DOG_FOLLOW_TAU_MS = 140;
 
 /** Дальность луча-«взгляда» пёсика и половина угла конуса. */
 export const DOG_BEAM_RANGE = 4.8;
@@ -341,7 +341,7 @@ export const CAT_JUMP_MS = 220;
 export const CAT_JUMP_DISTANCE = 1.15;
 
 /** Множитель скорости погони к базовой скорости уровня (мс/клетку). */
-export const DOG_CHASE_SPEED_MULT = 2.2;
+export const DOG_CHASE_SPEED_MULT = 1.75;
 
 /**
  * Все стены сетки отрезками в координатах клеток: внешняя рамка +

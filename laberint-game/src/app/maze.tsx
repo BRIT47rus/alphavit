@@ -30,6 +30,7 @@ import GradientBackground from '../components/GradientBackground';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import Confetti from '../components/maze/Confetti';
+import WinBurst from '../components/maze/WinBurst';
 import WordSlots from '../components/maze/WordSlots';
 import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, levelBySlug, nextLevel, type LevelInfo } from '../data/levels';
@@ -73,7 +74,7 @@ import {
 import { useTimers } from '../hooks/useTimers';
 import { playSfx } from '../utils/sounds';
 import { stopAllSounds } from '../utils/audioEngine';
-import { playLetterVoice, playWordVoice, stopVoicePlayback } from '../utils/voice';
+import { playLetterVoice, playWordVoice, playPraiseVoice, stopVoicePlayback } from '../utils/voice';
 import { markCompleted, type Difficulty } from '../utils/storage';
 import { useReduceMotion } from '../utils/motion';
 import { APP_THEME, FONT_FAMILY_SYSTEM } from '../utils/theme';
@@ -167,8 +168,8 @@ export default function MazeScreen() {
   const dogLoseMs = isEasy ? 2600 : DOG_LOSE_MS;
   const dogChaseSense = isEasy ? 5.0 : DOG_CHASE_SENSE;
   const dogCatchDist = isEasy ? 0.48 : DOG_CATCH_DISTANCE;
-  const dogChaseMult = isEasy ? 1.6 : DOG_CHASE_SPEED_MULT;
-  const dogPatrolSpeed = isEasy ? 1.2 : DOG_PATROL_SPEED;
+  const dogChaseMult = isEasy ? 1.45 : DOG_CHASE_SPEED_MULT;
+  const dogPatrolSpeed = isEasy ? 1.0 : DOG_PATROL_SPEED;
   const interior = useMemo(() => interiorWallsPath(maze.size, maze.vw, maze.hw), [maze]);
   const decor = useMemo(() => decorCells(maze, level.letter, level.word), [maze, level]);
   const art = WORD_ART[level.slug] ?? {};
@@ -440,7 +441,8 @@ export default function MazeScreen() {
     playSfx('win');
     haptic('success');
     void markCompleted(level.slug);
-    schedule(() => playWordVoice(level.slug), 450);
+    schedule(() => playPraiseVoice(), 350);
+    schedule(() => playWordVoice(level.slug), 1600);
   }, [level.slug, schedule, setPhaseBoth]);
 
   const caught = useCallback(() => {
@@ -1066,14 +1068,19 @@ export default function MazeScreen() {
               <Text key={i} style={styles.lifeHeart}>{i < lives ? '❤️' : '🤍'}</Text>
             ))}
           </View>
-          <View style={styles.slotsWrap}>
+          <Pressable
+            onPress={() => { playSfx('click'); playWordVoice(level.slug); }}
+            accessibilityRole="button"
+            accessibilityLabel={`Слово ${level.word}. Нажми, чтобы услышать`}
+            style={styles.slotsWrap}
+          >
             <WordSlots
               word={level.word}
               collected={collected}
               currentIdx={currentIdx}
               slotSize={r.s(r.isSmall ? 24 : 30)}
             />
-          </View>
+          </Pressable>
           <MusicButton size={r.s(r.isSmall ? 40 : 44)} />
         </View>
 
@@ -1391,7 +1398,12 @@ export default function MazeScreen() {
                     />
                     <Text style={styles.readyArrow}>→ ⭐</Text>
                   </View>
-                  <View style={styles.readyWordRow}>
+                  <Pressable
+                    onPress={() => { playSfx('click'); playWordVoice(level.slug); }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Слово ${level.word}. Нажми, чтобы услышать`}
+                    style={styles.readyWordRow}
+                  >
                     {art.image ? (
                       <Image
                         source={art.image}
@@ -1404,9 +1416,9 @@ export default function MazeScreen() {
                     )}
                     <View style={{ flex: 1 }}>
                       <Text style={styles.overlayTitle}>Собери слово «{level.word}»</Text>
-                      <Text style={styles.readyHint}>Веди котёнка к золотой букве</Text>
+                      <Text style={styles.readyHint}>Нажми, чтобы услышать слово</Text>
                     </View>
-                  </View>
+                  </Pressable>
                   <View style={styles.readySlots}>
                     <WordSlots
                       word={level.word}
@@ -1513,10 +1525,31 @@ export default function MazeScreen() {
         >
           <View style={styles.modalRoot}>
             <Confetti />
+            <WinBurst />
             <View style={[CARD_STYLES.base, styles.winCard, { padding: SIZES.paddingXl }]}>
               <Text style={styles.winEmoji}>🎉</Text>
               <Text style={styles.winTitle}>Молодец!</Text>
-              <Text style={styles.winWord}>{level.word.toUpperCase()}</Text>
+              <Pressable
+                onPress={() => { playSfx('click'); playWordVoice(level.slug); }}
+                accessibilityRole="button"
+                accessibilityLabel={`Слово ${level.word}. Нажми, чтобы услышать ещё раз`}
+                style={styles.winWordCard}
+              >
+                {art.image ? (
+                  <Image
+                    source={art.image}
+                    style={styles.winWordImage}
+                    resizeMode="contain"
+                    accessibilityIgnoresInvertColors
+                  />
+                ) : (
+                  <Text style={styles.winWordEmoji}>{art.emoji ?? '🌟'}</Text>
+                )}
+                <View style={styles.winWordTexts}>
+                  <Text style={styles.winWord}>{level.word.toUpperCase()}</Text>
+                  <Text style={styles.winWordHint}>нажми, чтобы услышать слово</Text>
+                </View>
+              </Pressable>
               <Text style={styles.winStars}>⭐ Уровень {level.number} пройден!</Text>
               <BigButton
                 label={`▶ Дальше: ${next.letter}`}
@@ -2118,11 +2151,39 @@ const styles = StyleSheet.create({
     fontSize: 24,
     marginTop: SIZES.paddingXs,
   },
+  winWordCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SIZES.paddingMd,
+    alignSelf: 'stretch',
+    marginTop: SIZES.paddingMd,
+    backgroundColor: APP_THEME.surfaceLight,
+    borderRadius: SIZES.radiusLg,
+    padding: SIZES.paddingMd,
+    borderWidth: 2,
+    borderColor: APP_THEME.accentGold,
+  },
+  winWordImage: {
+    width: 72,
+    height: 72,
+  },
+  winWordEmoji: {
+    fontSize: 52,
+    width: 72,
+    textAlign: 'center',
+  },
+  winWordTexts: {
+    flex: 1,
+  },
   winWord: {
     ...TEXT_STYLES.title,
     fontSize: 30,
     color: APP_THEME.accentBlueDark,
-    marginTop: SIZES.paddingXs,
+  },
+  winWordHint: {
+    color: APP_THEME.textMuted,
+    fontSize: 12,
+    marginTop: 4,
   },
   winStars: {
     color: APP_THEME.goldTextDark,
