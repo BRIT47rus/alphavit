@@ -126,6 +126,64 @@ export const APP_THEME = {
 } as const;
 
 /**
+ * Сезонные темы лабиринта (меню переключения).
+ * Фон-градиент, «бумага» поля, цвет стен и акцентные цвета.
+ * Меняются программно или при входе в уровень по параметру theme.
+ */
+export const MAZE_SEASON_THEMES = {
+  default: {
+    bgGradient: ['#A8D8FF', '#E8F4FF', '#FFF3C4'],
+    mazeWallStops: ['#8FD96A', '#5EC97E', '#2E9A4F', '#1B6B3A'],
+    mazePaper: '#FFFDF5',
+    mazeTreeOpacity: 0.55,
+    mazeDogGlow: 'rgba(255, 167, 38, 0.45)',
+    mazeLightStreak: 'rgba(255, 255, 255, 0.5)',
+    mazeTimerText: '#3E2723',
+    mazeTimerBg: 'rgba(255, 184, 0, 0.25)',
+  },
+  winter: {
+    bgGradient: ['#E8F4FF', '#F0F8FF', '#FFFFFF'],
+    mazeWallStops: ['#A8C8F8', '#81D4FA', '#B3E5FC', '#90CAF9'],
+    mazePaper: '#F8FBFF',
+    mazeTreeOpacity: 0.3,
+    mazeDogGlow: 'rgba(128, 128, 255, 0.3)',
+    mazeLightStreak: 'rgba(255, 255, 255, 0.3)',
+    mazeTimerText: '#1A1A2E',
+    mazeTimerBg: 'rgba(255, 184, 0, 0.15)',
+  },
+  spring: {
+    bgGradient: ['#E8F5E9', '#F1F8E9', '#DCFDFF'],
+    mazeWallStops: ['#A5D6A7', '#81C784', '#C0E6C9', '#80CBC4'],
+    mazePaper: '#F1F8E9',
+    mazeTreeOpacity: 0.4,
+    mazeDogGlow: 'rgba(139, 195, 75, 0.3)',
+    mazeLightStreak: 'rgba(255, 255, 255, 0.4)',
+    mazeTimerText: '#2E7D32',
+    mazeTimerBg: 'rgba(139, 195, 75, 0.2)',
+  },
+  autumn: {
+    bgGradient: ['#FFF3E0', '#FFE0B2', '#FCF0F5'],
+    mazeWallStops: ['#FFAB40', '#FFB74D', '#FFD54F', '#FFEAA7'],
+    mazePaper: '#FFF8E1',
+    mazeTreeOpacity: 0.6,
+    mazeDogGlow: 'rgba(255, 152, 0, 0.3)',
+    mazeLightStreak: 'rgba(255, 193, 7, 0.4)',
+    mazeTimerText: '#EF6C00',
+    mazeTimerBg: 'rgba(239, 108, 0, 0.2)',
+  },
+  night: {
+    bgGradient: ['#1A1A2E', '#2C3E50', '#34495E'],
+    mazeWallStops: ['#81D4FA', '#A8E6CF', '#BDC3C7', '#ECF0F1'],
+    mazePaper: '#1F2833',
+    mazeTreeOpacity: 0.7,
+    mazeDogGlow: 'rgba(156, 39, 176, 0.3)',
+    mazeLightStreak: 'rgba(255, 255, 255, 0.2)',
+    mazeTimerText: '#ECF0F1',
+    mazeTimerBg: 'rgba(236, 240, 241, 0.2)',
+  },
+} as const;
+
+/**
  * Палитры тем поля (переключатель «Тема» в меню): фон-градиент, «бумага»
  * поля, рамка доски и стены-изгородь. Как и всё в этом файле, hex живёт
  * здесь - экраны импортируют только готовые токены (правило дизайн-системы).

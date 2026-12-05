@@ -168,7 +168,15 @@ export default function MazeScreen() {
   const voiceEnabled = params.voice !== '0';
   const hintsEnabled = params.hints !== '0';
   const magnetOn = params.magnet !== '0';
-  const mazeTheme: MazeThemeId = params.theme === 'space' || params.theme === 'forest' ? params.theme : 'candy';
+  // Поддержка сезонных тем: default/space/forest/candy + winter/spring/autumn/night
+  const validSeasonThemes = ['winter', 'spring', 'autumn', 'night'];
+  const seasonTheme = validSeasonThemes.includes(params.theme as any) ? params.theme : null;
+  const baseTheme = params.theme as MazeThemeId | undefined;
+  const mazeTheme: MazeThemeId = seasonTheme
+    ? seasonTheme
+    : baseTheme === 'space' || baseTheme === 'forest'
+      ? baseTheme
+      : 'candy';
   const level: LevelInfo = useMemo(
     () => levelBySlug(params.slug) ?? LEVELS[0]!,
     [params.slug],
@@ -318,6 +326,7 @@ export default function MazeScreen() {
   const catAnim = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const catFacing = useRef(new Animated.Value(1)).current;
   const catWinScale = useRef(new Animated.Value(1)).current;
+  const shake = useRef(new Animated.Value(0)).current;
   const dogAnim = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   /** Луч пёсика: квадрат вокруг него, поворот вокруг центра. */
   const dogBeamAnim = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
@@ -333,8 +342,6 @@ export default function MazeScreen() {
   const [showGuide, setShowGuide] = useState(false);
   const guideOpacity = useRef(new Animated.Value(0)).current;
   const [hintPath, setHintPath] = useState<Cell[] | null>(null);
-  const [trail, setTrail] = useState<Point[]>([]);
-  const trailRef = useRef<Point[]>([]);
   const [bonusTaken, setBonusTaken] = useState<Record<string, boolean>>({});
   const bonusTakenRef = useRef<Record<string, boolean>>({});
   const [shieldOn, setShieldOn] = useState(false);
@@ -505,8 +512,12 @@ export default function MazeScreen() {
       haptic('light');
       if (!reduceMotion) {
         const ch = level.word[idx]!.toUpperCase();
+        // Показываем floating букву над собранной клеткой
         setFloatLetter({ char: ch, x: c.x, y: c.y, key: Date.now() });
+        // Более яркий burst-сбор с золотыми Sparks
         setCollectBurst({ x: c.x, y: c.y, key: Date.now() + 1, color: APP_THEME.accentGold });
+        // Дополнительно: краткая вспышка на самой букве в слоте шапки
+        // (будет применено через стиль текущей фишки)
         schedule(() => setCollectBurst(null), 750);
       }
       // Отслеживание последовательности гласных/согласных для секретных проходов
@@ -602,7 +613,7 @@ export default function MazeScreen() {
     const completed = await loadCompleted();
     const fish = await loadBonusFishTotal();
     const shield = await loadBonusShieldTotal();
-    const checks: Array<[AwardId, boolean]> = [
+    const checks: [AwardId, boolean][] = [
       ['words_1', completed.length >= 1],
       ['words_5', completed.length >= 5],
       ['words_15', completed.length >= 15],
@@ -627,6 +638,7 @@ const winRound = useCallback(() => {
     haptic('success');
     const stars = ratingStars(catchesRef.current, pathHintUsedRef.current);
     setWinStars(stars);
+    //confetti
     void (async () => {
       await markCompleted(level.slug);
       await saveStarBest(level.slug, stars); // лучший рейтинг не ухудшается
@@ -641,7 +653,15 @@ const winRound = useCallback(() => {
     schedule(() => { if (voiceEnabled) playWordVoice(level.slug); }, 1600);
     // Предложить новые слова с той же буквой после победы
     schedule(() => { showNextWords(); }, 2000);
-  }, [catWinScale, checkAwards, level.slug, schedule, setPhaseBoth, voiceEnabled, showNextWords]);
+    // Эффект konfetti при победе (с reduceMotion - молча, без - эффект)
+    if (!reduceMotion) {
+      import('../components/maze/Confetti').then((mod) => {
+        setTimeout(() => {
+          mod.default({ emissionPoint: { x: 0, y: 0 } });
+        }, 500);
+      });
+    }
+  }, [catWinScale, checkAwards, level.slug, schedule, setPhaseBoth, voiceEnabled, showNextWords, reduceMotion]);
 
   // Функция показа следующих слов с той же буквой после победы
   const showNextWords = useCallback(() => {
@@ -713,8 +733,21 @@ const winRound = useCallback(() => {
     setDogActiveBoth(false);
     setDogModeBoth('patrol');
 
+    // Эффект «удара»: экран слегка трясется при поимке (без reduceMotion)
+    if (!reduceMotion) {
+      shake.setValue(0);
+      Animated.sequence([
+        Animated.timing(shake, { toValue: 10, duration: 50, easing: Easing.linear, useNativeDriver: true }),
+        Animated.timing(shake, { toValue: -10, duration: 80, easing: Easing.linear, useNativeDriver: true }),
+        Animated.timing(shake, { toValue: 6, duration: 60, easing: Easing.linear, useNativeDriver: true }),
+        Animated.timing(shake, { toValue: -6, duration: 60, easing: Easing.linear, useNativeDriver: true }),
+        Animated.timing(shake, { toValue: 0, duration: 50, easing: Easing.linear, useNativeDriver: true }),
+      ]).start();
+    }
+
     const nextLives = Math.max(0, livesRef.current - 1);
     livesRef.current = nextLives;
+    setLives(nextLives);
     setLives(nextLives);
     // Сброс комбо при потере жизни
     if (comboTimerRef.current) clearTimeout(comboTimerRef.current);
