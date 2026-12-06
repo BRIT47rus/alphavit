@@ -87,6 +87,7 @@ export default function RootLayout() {
             <Stack.Screen name="index" />
             <Stack.Screen name="menu" />
             <Stack.Screen name="maze" />
+            <Stack.Screen name="maze-run" />
             <Stack.Screen name="album" />
           </Stack>
         ) : null}

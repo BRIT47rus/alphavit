@@ -71,6 +71,48 @@ const WORD_AUDIO: Record<string, number> = {
 
 const PRAISE_AUDIO = require('../../assets/audio/actions/molodec.mp3');
 
+// ─── «Словарный лабиринт» ────────────────────────────────
+// Записи слов и предложений второго режима (assets/audio/run/):
+// слова - голос азбуки (bukvi/words), предложения - готовые фразы
+// (sentences/). Ключ слова - слово заглавными (как в данных уровня),
+// ключ предложения - id (как в RUN_SENTENCES).
+const RUN_WORD_AUDIO: Record<string, number> = {
+  'КОТ': require('../../assets/audio/run/words/kot.mp3'),
+  'СПИТ': require('../../assets/audio/run/words/spit.mp3'),
+  'МАМА': require('../../assets/audio/run/words/mama.mp3'),
+  'ДОМА': require('../../assets/audio/run/words/doma.mp3'),
+  'СОБАКА': require('../../assets/audio/run/words/sobaka.mp3'),
+  'ЛАЕТ': require('../../assets/audio/run/words/laet.mp3'),
+  'ПТИЦА': require('../../assets/audio/run/words/ptica.mp3'),
+  'ЛЕТИТ': require('../../assets/audio/run/words/letit.mp3'),
+  'СОЛНЦЕ': require('../../assets/audio/run/words/solnce.mp3'),
+  'СВЕТИТ': require('../../assets/audio/run/words/svetit.mp3'),
+  'ДЕВОЧКА': require('../../assets/audio/run/words/devochka.mp3'),
+  'ПОЁТ': require('../../assets/audio/run/words/poet.mp3'),
+  'ПЬЁТ': require('../../assets/audio/run/words/pet.mp3'),
+  'МОЛОКО': require('../../assets/audio/run/words/moloko.mp3'),
+  'МОЕТ': require('../../assets/audio/run/words/moet.mp3'),
+  'РАМУ': require('../../assets/audio/run/words/ramu.mp3'),
+  'ЕСТ': require('../../assets/audio/run/words/est.mp3'),
+  'ХЛЕБ': require('../../assets/audio/run/words/hleb.mp3'),
+  'ПАПА': require('../../assets/audio/run/words/papa.mp3'),
+  'ЧИТАЕТ': require('../../assets/audio/run/words/chitaet.mp3'),
+  'КНИГУ': require('../../assets/audio/run/words/knigu.mp3'),
+};
+
+const RUN_SENTENCE_AUDIO: Record<string, number> = {
+  'kot-spit': require('../../assets/audio/run/sentences/kot_spit.mp3'),
+  'mama-doma': require('../../assets/audio/run/sentences/mama_doma.mp3'),
+  'sobaka-laet': require('../../assets/audio/run/sentences/sobaka_laet.mp3'),
+  'ptica-letit': require('../../assets/audio/run/sentences/ptica_letit.mp3'),
+  'solnce-svetit': require('../../assets/audio/run/sentences/solnce_svetit.mp3'),
+  'devochka-poet': require('../../assets/audio/run/sentences/devochka_poet.mp3'),
+  'kot-pet-moloko': require('../../assets/audio/run/sentences/kot_pet_moloko.mp3'),
+  'mama-moet-ramu': require('../../assets/audio/run/sentences/mama_moet_ramu.mp3'),
+  'ptica-est-hleb': require('../../assets/audio/run/sentences/ptica_est_hleb.mp3'),
+  'papa-chitaet-knigu': require('../../assets/audio/run/sentences/papa_chitaet_knigu.mp3'),
+};
+
 const bufferCache = new Map<number, AudioBuffer>();
 const inflight = new Map<number, Promise<AudioBuffer | null>>();
 let activeVoice: AudioBufferSourceNode | null = null;
@@ -141,6 +183,16 @@ export function playWordVoice(slug: string): void {
 
 export function playPraiseVoice(): void {
   void playSource(PRAISE_AUDIO, 1);
+}
+
+/** Слово второго режима («Словарный лабиринт»); нет записи - тишина. */
+export function playRunWordVoice(word: string): void {
+  void playSource(RUN_WORD_AUDIO[word.toUpperCase()], 1);
+}
+
+/** Предложение второго режима целиком; нет записи - тишина. */
+export function playRunSentenceVoice(id: string): void {
+  void playSource(RUN_SENTENCE_AUDIO[id], 1);
 }
 
 export function stopVoicePlayback(): void {
