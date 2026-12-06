@@ -69,10 +69,12 @@ import {
   DOG_CATCH_DISTANCE,
   DOG_CHASE_SENSE,
   DOG_CHASE_SPEED_MULT,
+  DOG_CHASE_STAMINA_MS,
   DOG_DISTRACT_MS,
   DOG_FOLLOW_TAU_MS,
   DOG_LOSE_MS,
   DOG_PATROL_SPEED,
+  DOG_TIRED_REST_MS,
   followPointer,
   followTarget,
   hasLineOfSight,
@@ -643,6 +645,8 @@ export default function MazeScreen() {
   const dogHintRef = useRef(false);
   /** Пауза «устал» после потери кота - маленькая награда игроку. */
   const dogRestRef = useRef(0);
+  /** Сколько длится текущая погоня: после лимита пёс выдыхается. */
+  const dogChaseMsRef = useRef(0);
   /** Брошенная кость: позиция, таймер «ест» и флаг использования. */
   const [bonePos, setBonePos] = useState<Point | null>(null);
   const bonePosRef = useRef<Point | null>(null);
@@ -889,6 +893,7 @@ export default function MazeScreen() {
       dogLostRef.current = 0;
       dogHintRef.current = false;
       dogRestRef.current = 0;
+      dogChaseMsRef.current = 0;
       dogBeamAnim.setValue(beamPx(dogStart));
       dogBeamRot.setValue(0);
       dogBeamOpacity.setValue(0.7);
@@ -1893,6 +1898,26 @@ const winRound = useCallback(() => {
         return;
       }
 
+      // Погоня не бесконечна: пёс выдыхается и садится отдыхать даже если
+      // кот всё ещё рядом - у ребёнка появляется честная передышка.
+      if (chasing) {
+        dogChaseMsRef.current += dogDt;
+        if (dogChaseMsRef.current >= DOG_CHASE_STAMINA_MS) {
+          dogChaseMsRef.current = 0;
+          setDogModeBoth('patrol');
+          dogSuspicionRef.current = 0;
+          dogLostRef.current = 0;
+          dogHintRef.current = false;
+          dogPatrolTargetRef.current = null;
+          dogRestRef.current = DOG_TIRED_REST_MS;
+          setDogRestingBoth(true);
+          dogHintOpacity.setValue(0);
+          return;
+        }
+      } else {
+        dogChaseMsRef.current = 0;
+      }
+
       // Потеряли кота в погоне? Считаем по расстоянию: далеко и долго.
       if (chasing) {
         const dist = Math.hypot(cat.x - dog.x, cat.y - dog.y);
@@ -2831,6 +2856,11 @@ const winRound = useCallback(() => {
                     <Text style={styles.readyStageText}>
                       {stage.icon} {stage.name} · уровень {level.number} из {LEVELS.length}
                     </Text>
+                    {level.slug === dailyLevel().slug && (
+                      <Text style={styles.readyDaily} accessibilityLabel="Это лабиринт дня">
+                        🎁 Лабиринт дня
+                      </Text>
+                    )}
                   </View>
                   <Pressable
                     onPress={() => { playSfx('click'); if (voiceEnabled) playWordVoice(level.slug); }}
@@ -3493,12 +3523,22 @@ const styles = StyleSheet.create({
     borderColor: APP_THEME.accentGold,
     paddingHorizontal: SIZES.paddingMd,
     paddingVertical: 5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: SIZES.paddingSm,
   },
   readyStageText: {
     color: APP_THEME.goldTextDark,
     fontWeight: '800',
     fontSize: 12,
     textAlign: 'center',
+  },
+  readyDaily: {
+    color: APP_THEME.accentBlueDark,
+    fontWeight: '800',
+    fontSize: 12,
   },
   readyWordRow: {
     flexDirection: 'row',

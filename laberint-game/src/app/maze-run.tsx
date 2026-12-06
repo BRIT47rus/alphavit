@@ -1141,9 +1141,23 @@ export default function MazeRunScreen() {
                   </View>
                 ))}
               </View>
+              <View style={styles.overlayMissions}>
+                {[
+                  { icon: '👉', text: 'Свайп вправо' },
+                  { icon: '⬆️', text: 'Прыжок' },
+                  { icon: '🔤', text: 'Слоги по порядку' },
+                  { icon: '⭐', text: 'Доберись до звезды' },
+                  ...(level.dogs.length > 0 ? [{ icon: '🐶', text: 'Берегись пса' }] : []),
+                  ...(level.friend ? [{ icon: '🐕', text: 'Освободи щенка' }] : []),
+                ].map((m) => (
+                  <View key={m.text} style={styles.overlayMission}>
+                    <Text style={styles.overlayMissionIcon}>{m.icon}</Text>
+                    <Text style={styles.overlayMissionText}>{m.text}</Text>
+                  </View>
+                ))}
+              </View>
               <Text style={styles.overlayHint}>
-                Собирай слоги по порядку - из них получатся слова, а из слов предложение. Свайп вправо - беги, свайп вверх - прыжок. Пёсика можно перепрыгнуть сверху.
-                {level.friend ? ' Освободи щенка 🐶 - он отпугнёт пёсика.' : ''}
+                Из слогов получатся слова, а из слов - предложение. Пёсика можно перепрыгнуть сверху.
               </Text>
               <Text style={styles.overlaySubHint}>
                 Мышкой: зажми ЛКМ и веди вправо/влево, резко вверх - прыжок. Клавиатура: ← → и пробел.
@@ -1463,6 +1477,31 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
     textAlign: 'center',
+  },
+  overlayMissions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: SIZES.paddingXs,
+  },
+  overlayMission: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 4,
+    paddingHorizontal: SIZES.paddingSm,
+    borderRadius: SIZES.radiusRound,
+    backgroundColor: APP_THEME.surfaceLight,
+    borderWidth: 1,
+    borderColor: APP_THEME.borderWarm,
+  },
+  overlayMissionIcon: {
+    fontSize: 14,
+  },
+  overlayMissionText: {
+    color: APP_THEME.textPrimary,
+    fontWeight: '700',
+    fontSize: 12,
   },
   overlaySubHint: {
     color: APP_THEME.textMuted,
