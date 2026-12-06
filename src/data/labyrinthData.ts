@@ -564,6 +564,34 @@ const STAGE_4: LabLevel[] = [
       [F, F, F, F, F],
     ],
   },
+  {
+    id: 'l24',
+    mode: 'order',
+    hint: 'Ключ, кнопка и мост — ты уже мастер! Собери ПУТЬ',
+    word: 'ПУТЬ',
+    wordEmoji: '🧭',
+    start: { row: 4, col: 0 },
+    goal: { row: 0, col: 4 },
+    par: 22,
+    key: { row: 0, col: 0 },
+    door: { row: 1, col: 3 },
+    switch: { row: 4, col: 4 },
+    bridge: [{ row: 2, col: 2 }],
+    pickups: [
+      { row: 4, col: 1, char: 'П', order: 0 },
+      { row: 2, col: 1, char: 'У', order: 1 },
+      { row: 2, col: 4, char: 'Т', order: 2 },
+      { row: 0, col: 3, char: 'Ь', order: 3 },
+      { row: 0, col: 1, char: 'О', order: -1 },
+    ],
+    grid: [
+      [F, F, W, F, F],
+      [F, W, F, F, W],
+      [F, F, F, W, F],
+      [F, W, F, F, F],
+      [F, F, W, W, F],
+    ],
+  },
 ];
 
 export const LABYRINTH_LEVELS: LabLevel[] = [...STAGE_1, ...STAGE_2, ...STAGE_3, ...STAGE_4];
