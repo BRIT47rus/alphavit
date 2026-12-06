@@ -30,6 +30,8 @@ export type LabLevel = {
   door?: { row: number; col: number };
   /** Portal pair: stepping on one teleports to the other. */
   portals?: [{ row: number; col: number }, { row: number; col: number }];
+  /** Optional bonus treat on the map (extra reward, not required). */
+  bonus?: { row: number; col: number; emoji?: string };
 };
 
 const W: LabCell = 0;
@@ -71,6 +73,7 @@ const STAGE_1: LabLevel[] = [
     start: { row: 3, col: 0 },
     goal: { row: 0, col: 3 },
     par: 6,
+    bonus: { row: 2, col: 1, emoji: '🧶' },
     grid: [
       [F, F, F, F],
       [F, W, W, F],
@@ -156,6 +159,7 @@ const STAGE_2: LabLevel[] = [
     start: { row: 3, col: 0 },
     goal: { row: 0, col: 3 },
     par: 8,
+    bonus: { row: 1, col: 0, emoji: '🧶' },
     pickups: [
       { row: 2, col: 0, char: 'Д', order: 0 },
       { row: 1, col: 2, char: 'О', order: 1 },
@@ -316,6 +320,7 @@ const STAGE_3: LabLevel[] = [
     start: { row: 0, col: 0 },
     goal: { row: 5, col: 5 },
     par: 16,
+    bonus: { row: 4, col: 0, emoji: '🧶' },
     pickups: [
       { row: 0, col: 2, char: 'М', order: 0 },
       { row: 2, col: 2, char: 'А', order: 1 },
@@ -424,6 +429,7 @@ const STAGE_4: LabLevel[] = [
     start: { row: 5, col: 0 },
     goal: { row: 0, col: 5 },
     par: 16,
+    bonus: { row: 1, col: 4, emoji: '🐟' },
     portals: [
       { row: 4, col: 4 },
       { row: 1, col: 1 },

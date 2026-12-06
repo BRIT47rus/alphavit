@@ -46,6 +46,7 @@ type Snapshot = {
   trail: string[];
   steps: number;
   keyCollected: boolean;
+  bonusCollected: boolean;
   lastDir: Dir;
 };
 
@@ -88,11 +89,20 @@ const DIRS: { dr: number; dc: number; label: string; arrow: string; dir: Dir }[]
   { dr: 0, dc: -1, label: 'Влево', arrow: '◀', dir: 'left' },
 ];
 
+const STAGE_LEVELS = [6, 6, 6, 3] as const;
+
 const STAGE_BIOMES = [
   { colors: ['#D7F5D0', '#F3FFE8', '#FFF8D6'] as const, locations: [0, 0.55, 1] as const, label: 'Сад', accent: APP_THEME.accentGreen },
   { colors: ['#FFE9C9', '#FFF6E8', '#FFFBEF'] as const, locations: [0, 0.55, 1] as const, label: 'Дом', accent: APP_THEME.accentOrange },
   { colors: ['#DCEBFF', '#EEF5FF', '#FFF6DD'] as const, locations: [0, 0.55, 1] as const, label: 'Приключение', accent: APP_THEME.accentBlue },
   { colors: ['#E8DEFF', '#F6F0FF', '#FFF3D8'] as const, locations: [0, 0.55, 1] as const, label: 'Волшебство', accent: APP_THEME.accentPurple },
+];
+
+const STAGE_DECOR: readonly (readonly string[])[] = [
+  ['🍃', '🌸', '🦋', '🍀'],
+  ['⭐', '🧸', '🪟', '💡'],
+  ['☁️', '🌈', '✨', '🧭'],
+  ['🪄', '🌙', '💫', '🔮'],
 ];
 
 function samePos(a: Pos, b: Pos): boolean {
@@ -170,6 +180,22 @@ function getPortalExit(level: LabLevel, pos: Pos): Pos | null {
   return null;
 }
 
+function getInitialDir(level: LabLevel): Dir {
+  for (const d of DIRS) {
+    const nr = level.start.row + d.dr;
+    const nc = level.start.col + d.dc;
+    if (nr < 0 || nr >= level.grid.length || nc < 0 || nc >= level.grid[0].length) continue;
+    if (level.grid[nr][nc] === 1) return d.dir;
+  }
+  return 'right';
+}
+
+function getStageRange(stage: number): { start: number; count: number } {
+  let start = 0;
+  for (let i = 0; i < stage; i++) start += STAGE_LEVELS[i] ?? 0;
+  return { start, count: STAGE_LEVELS[stage] ?? 0 };
+}
+
 export default function LabyrinthScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -194,20 +220,31 @@ export default function LabyrinthScreen() {
   const [heroMood, setHeroMood] = useState<'normal' | 'happy'>('normal');
   const [showLevels, setShowLevels] = useState(false);
   const [autoHintOn, setAutoHintOn] = useState(false);
+  const [hintNudge, setHintNudge] = useState(false);
   const [floatLetter, setFloatLetter] = useState<FloatLetter | null>(null);
   const [lastEarnedStars, setLastEarnedStars] = useState(0);
   const [allLevelsDone, setAllLevelsDone] = useState(false);
+  const [bumpMsg, setBumpMsg] = useState<string | null>(null);
+  const [bonusCollected, setBonusCollected] = useState(false);
 
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shakeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const winTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const moodTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const idleHintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const bumpTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const winGuard = useRef(false);
   const heroScale = useRef(new Animated.Value(1)).current;
   const heroNudge = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const winPop = useRef(new Animated.Value(0)).current;
   const goalPulse = useRef(new Animated.Value(0)).current;
+  const hintPulse = useRef(new Animated.Value(0)).current;
+  const stepsRef = useRef(0);
+  const statsRef = useRef<StatsMap>({});
+  const levelRef = useRef<LabLevel>(LABYRINTH_LEVELS[0]);
+  const levelIndexRef = useRef(0);
+  const bonusCollectedRef = useRef(false);
 
   const level: LabLevel = LABYRINTH_LEVELS[clampLevelIndex(levelIndex)];
   const stage = getLabyrinthStage(levelIndex);
@@ -247,7 +284,8 @@ export default function LabyrinthScreen() {
 
   const resetLevel = useCallback(
     (idx: number) => {
-      const lvl = LABYRINTH_LEVELS[clampLevelIndex(idx)];
+      const safeIdx = clampLevelIndex(idx);
+      const lvl = LABYRINTH_LEVELS[safeIdx];
       winGuard.current = false;
       setPlayer({ ...lvl.start });
       setCollected(new Set());
@@ -259,17 +297,26 @@ export default function LabyrinthScreen() {
       setSteps(0);
       setHistory([]);
       setKeyCollected(false);
-      setLastDir('right');
+      setBonusCollected(false);
+      setLastDir(getInitialDir(lvl));
       setHeroMood('normal');
       setFloatLetter(null);
       setLastEarnedStars(0);
       setAllLevelsDone(false);
+      setHintNudge(false);
+      setBumpMsg(null);
+      setAutoHintOn(false);
       winPop.setValue(0);
       heroScale.setValue(1);
       heroNudge.setValue({ x: 0, y: 0 });
       goalPulse.setValue(0);
+      hintPulse.setValue(0);
+      levelRef.current = lvl;
+      levelIndexRef.current = safeIdx;
+      stepsRef.current = 0;
+      bonusCollectedRef.current = false;
     },
-    [winPop, heroScale, heroNudge, goalPulse]
+    [winPop, heroScale, heroNudge, goalPulse, hintPulse]
   );
 
   useEffect(() => {
@@ -308,9 +355,16 @@ export default function LabyrinthScreen() {
       if (winTimer.current) clearTimeout(winTimer.current);
       if (moodTimer.current) clearTimeout(moodTimer.current);
       if (idleTimer.current) clearTimeout(idleTimer.current);
+      if (idleHintTimer.current) clearTimeout(idleHintTimer.current);
+      if (bumpTimer.current) clearTimeout(bumpTimer.current);
       Speech.stop().catch(() => {});
     };
   }, []);
+
+  useEffect(() => { stepsRef.current = steps; }, [steps]);
+  useEffect(() => { statsRef.current = stats; }, [stats]);
+  useEffect(() => { levelRef.current = level; levelIndexRef.current = levelIndex; }, [level, levelIndex]);
+  useEffect(() => { bonusCollectedRef.current = bonusCollected; }, [bonusCollected]);
 
   // Goal pulse when ready
   useEffect(() => {
@@ -329,25 +383,46 @@ export default function LabyrinthScreen() {
     return () => loop.stop();
   }, [allCollected, won, reduceMotion, goalPulse, levelIndex]);
 
-  // Idle auto-hint
+  // Idle hint: soft nudge first, actual hint later.
   const armIdleHint = useCallback(() => {
     if (idleTimer.current) clearTimeout(idleTimer.current);
+    if (idleHintTimer.current) clearTimeout(idleHintTimer.current);
+    setHintNudge(false);
     if (won) return;
     idleTimer.current = setTimeout(() => {
+      setHintNudge(true);
+    }, 7000);
+    idleHintTimer.current = setTimeout(() => {
       setAutoHintOn(true);
-    }, 8000);
+    }, 13000);
   }, [won]);
 
   useEffect(() => {
     armIdleHint();
     return () => {
       if (idleTimer.current) clearTimeout(idleTimer.current);
+      if (idleHintTimer.current) clearTimeout(idleHintTimer.current);
     };
   }, [player, levelIndex, won, armIdleHint]);
 
   useEffect(() => {
+    if (!hintNudge || reduceMotion) {
+      hintPulse.stopAnimation();
+      hintPulse.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(hintPulse, { toValue: 1, duration: 500, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        Animated.timing(hintPulse, { toValue: 0, duration: 500, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [hintNudge, reduceMotion, hintPulse]);
+
+  useEffect(() => {
     if (!autoHintOn || won) return;
-    // show hint once then disarm
     const target = (!allCollected && nextRequired) ? { row: nextRequired.row, col: nextRequired.col } : level.goal;
     const h = bfsNextStep(level, player, target, keyCollected);
     if (h) {
@@ -355,6 +430,7 @@ export default function LabyrinthScreen() {
       if (hintTimer.current) clearTimeout(hintTimer.current);
       hintTimer.current = setTimeout(() => setHintCell(null), 1600);
     }
+    setHintNudge(false);
     setAutoHintOn(false);
   }, [autoHintOn, won, player, level, allCollected, nextRequired, keyCollected]);
 
@@ -376,7 +452,7 @@ export default function LabyrinthScreen() {
     moodTimer.current = setTimeout(() => setHeroMood('normal'), 500);
   }, []);
 
-  const spawnConfetti = useCallback((originCol: number, originRow: number) => {
+  const spawnConfetti = useCallback((originCol: number) => {
     if (reduceMotion) {
       setConfetti([]);
       return;
@@ -435,54 +511,73 @@ export default function LabyrinthScreen() {
     Speech.stop().catch(() => {});
     Speech.speak(text, { language: 'ru-RU', rate: 0.95 });
   }, []);
+
+  const showBump = useCallback((msg: string, cell?: Pos, sound: 'wrong' | 'bonk' = 'wrong') => {
+    playSfx(sound);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+    if (cell) {
+      const k = keyOf(cell);
+      setShakeCell(k);
+      if (shakeTimer.current) clearTimeout(shakeTimer.current);
+      shakeTimer.current = setTimeout(() => setShakeCell(null), 350);
+    }
+    setBumpMsg(msg);
+    if (bumpTimer.current) clearTimeout(bumpTimer.current);
+    bumpTimer.current = setTimeout(() => setBumpMsg(null), 1400);
+  }, []);
 ﻿  const triggerWin = useCallback(() => {
     if (winGuard.current) return;
     winGuard.current = true;
     setWon(true);
     playSfx('win');
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    spawnConfetti(level.goal.col, level.goal.row);
+    const lvl = levelRef.current;
+    const idx = levelIndexRef.current;
+    const curSteps = stepsRef.current;
+    const curStats = statsRef.current;
+    spawnConfetti(lvl.goal.col);
     if (!reduceMotion) {
       winPop.setValue(0);
       Animated.spring(winPop, { toValue: 1, friction: 6, tension: 120, useNativeDriver: true }).start();
     } else {
       winPop.setValue(1);
     }
-    const earned = calcStars(steps, level.par);
+    const baseEarned = calcStars(curSteps, lvl.par);
+    const earned = bonusCollectedRef.current ? Math.min(3, Math.max(baseEarned, 2)) : baseEarned;
     setLastEarnedStars(earned);
     if (earned >= 2) void addStars(earned === 3 ? 2 : 1);
-    const reached = levelIndex + 1;
+    const reached = idx + 1;
     void updateBestScore('labyrinthLevels', reached, 'max');
+    const prev = curStats[lvl.id];
     const nextStat: LevelStat = {
-      bestSteps: Math.min(levelStat?.bestSteps ?? steps, steps),
-      stars: Math.max(levelStat?.stars ?? 0, earned),
+      bestSteps: Math.min(prev?.bestSteps ?? curSteps, curSteps),
+      stars: Math.max(prev?.stars ?? 0, earned),
     };
-    const nextStats = { ...stats, [level.id]: nextStat };
+    const nextStats = { ...curStats, [lvl.id]: nextStat };
     void persistStats(nextStats);
 
-    const isLast = levelIndex + 1 >= LABYRINTH_LEVELS.length;
+    const isLast = idx + 1 >= LABYRINTH_LEVELS.length;
     if (isLast) {
       setAllLevelsDone(true);
-      void AsyncStorage.setItem(PROGRESS_KEY, String(levelIndex));
+      void AsyncStorage.setItem(PROGRESS_KEY, String(idx));
     } else {
-      void AsyncStorage.setItem(PROGRESS_KEY, String(levelIndex + 1));
+      void AsyncStorage.setItem(PROGRESS_KEY, String(idx + 1));
     }
-    if (level.word) {
-      setTimeout(() => speakWord(level.word as string), 450);
+    if (lvl.word) {
+      setTimeout(() => speakWord(lvl.word as string), 450);
     }
-  }, [level, levelIndex, steps, levelStat, stats, persistStats, reduceMotion, spawnConfetti, winPop, speakWord]);
+  }, [persistStats, reduceMotion, spawnConfetti, winPop, speakWord]);
 
   const doMove = useCallback((target: Pos, source: 'tap' | 'dpad' | 'swipe' | 'key' | 'auto') => {
     if (won) return;
     if (!isAdjacent(player, target)) return;
     const cell = level.grid[target.row]?.[target.col];
-    if (cell !== 1) return;
+    if (cell !== 1) {
+      showBump('Туда не пройти', target, 'bonk');
+      return;
+    }
     if (level.door && !keyCollected && samePos(target, level.door)) {
-      playSfx('wrong');
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
-      setShakeCell(keyOf(target));
-      if (shakeTimer.current) clearTimeout(shakeTimer.current);
-      shakeTimer.current = setTimeout(() => setShakeCell(null), 350);
+      showBump('Сначала возьми ключ 🔑', target, 'wrong');
       speakPrompt('Сначала возьми ключ');
       return;
     }
@@ -496,6 +591,7 @@ export default function LabyrinthScreen() {
       trail: Array.from(trail),
       steps,
       keyCollected,
+      bonusCollected,
       lastDir,
     };
     setHistory((h) => [...h.slice(-30), snap]);
@@ -531,6 +627,20 @@ export default function LabyrinthScreen() {
       playSfx('star');
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       bumpMood('happy');
+      setBumpMsg('Ключ найден! Открой дверь 🔓');
+      if (bumpTimer.current) clearTimeout(bumpTimer.current);
+      bumpTimer.current = setTimeout(() => setBumpMsg(null), 1400);
+    }
+
+    // Bonus pickup
+    if (level.bonus && !bonusCollected && samePos(target, level.bonus)) {
+      setBonusCollected(true);
+      playSfx('star');
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+      bumpMood('happy');
+      setBumpMsg('Сюрприз найден! +бонус ⭐');
+      if (bumpTimer.current) clearTimeout(bumpTimer.current);
+      bumpTimer.current = setTimeout(() => setBumpMsg(null), 1400);
     }
 
     // Letter pickup
@@ -549,19 +659,29 @@ export default function LabyrinthScreen() {
           next.add(keyOf(target));
           return next;
         });
+        if (nextOrder + 1 >= requiredPickups.length) {
+          setBumpMsg('Все буквы собраны! Домик открыт 🏠');
+          if (bumpTimer.current) clearTimeout(bumpTimer.current);
+          bumpTimer.current = setTimeout(() => setBumpMsg(null), 1600);
+          speakPrompt('Все буквы! Иди к домику');
+        }
       } else if (isDecoy || pickup.order > nextOrder) {
-        playSfx('wrong');
+        playSfx(isDecoy ? 'hiss' : 'wrong');
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
         const k = keyOf(target);
         setShakeCell(k);
         if (shakeTimer.current) clearTimeout(shakeTimer.current);
         shakeTimer.current = setTimeout(() => setShakeCell(null), 350);
         if (nextRequired) {
+          const msg = isDecoy ? `Не та буква. Нужна ${nextRequired.char}` : `Сначала буква ${nextRequired.char}`;
+          setBumpMsg(msg);
+          if (bumpTimer.current) clearTimeout(bumpTimer.current);
+          bumpTimer.current = setTimeout(() => setBumpMsg(null), 1400);
           speakPrompt(`Сначала буква ${nextRequired.char}`);
         }
       }
     }
-  }, [won, player, level, collected, trail, steps, keyCollected, lastDir, requiredPickups, nextRequired, animateHeroStep, bumpMood, spawnFloatLetter, speakPrompt]);
+  }, [won, player, level, collected, trail, steps, keyCollected, bonusCollected, lastDir, requiredPickups, nextRequired, animateHeroStep, bumpMood, spawnFloatLetter, speakPrompt, showBump]);
 
   // Win check
   useEffect(() => {
@@ -572,26 +692,50 @@ export default function LabyrinthScreen() {
     }
   }, [allCollected, player, level.goal, won, loaded, triggerWin]);
 
+  useEffect(() => {
+    if (won || !loaded) return;
+    if (samePos(player, level.goal) && !allCollected && requiredPickups.length > 0) {
+      showBump('Сначала собери все буквы', level.goal, 'wrong');
+      speakPrompt('Сначала собери все буквы');
+    }
+  }, [player, level.goal, allCollected, won, loaded, requiredPickups.length, showBump, speakPrompt]);
+
   const tryMove = useCallback((target: Pos) => {
     if (won) return;
+    if (samePos(player, target)) return;
     if (isAdjacent(player, target)) {
       doMove(target, 'tap');
       return;
     }
     const cell = level.grid[target.row]?.[target.col];
-    if (cell !== 1) return;
+    if (cell !== 1) {
+      showBump('Это стена', target, 'bonk');
+      return;
+    }
     const step = bfsNextStep(level, player, target, keyCollected);
-    if (step) doMove(step, 'auto');
-  }, [won, player, level, keyCollected, doMove]);
+    if (step) {
+      doMove(step, 'auto');
+    } else {
+      if (level.door && !keyCollected) {
+        showBump('Путь закрыт. Найди ключ 🔑', level.door, 'wrong');
+        speakPrompt('Сначала возьми ключ');
+      } else {
+        showBump('Туда не пройти', target, 'bonk');
+      }
+    }
+  }, [won, player, level, keyCollected, doMove, showBump, speakPrompt]);
 
   const moveByDir = useCallback((dr: number, dc: number) => {
     if (won) return;
     const target = { row: player.row + dr, col: player.col + dc };
-    if (target.row < 0 || target.row >= rows || target.col < 0 || target.col >= cols) return;
+    if (target.row < 0 || target.row >= rows || target.col < 0 || target.col >= cols) {
+      showBump('Стена', undefined, 'bonk');
+      return;
+    }
     if (isAdjacent(player, target)) {
       doMove(target, 'dpad');
     }
-  }, [won, player, rows, cols, doMove]);
+  }, [won, player, rows, cols, doMove, showBump]);
 
   const panResponder = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => false,
@@ -617,6 +761,7 @@ export default function LabyrinthScreen() {
       setTrail(new Set(prev.trail));
       setSteps(prev.steps);
       setKeyCollected(prev.keyCollected);
+      setBonusCollected(prev.bonusCollected);
       setLastDir(prev.lastDir);
       playSfx('click');
       return h.slice(0, -1);
@@ -625,14 +770,21 @@ export default function LabyrinthScreen() {
 
   const showHint = useCallback(() => {
     if (won) return;
+    setHintNudge(false);
     const h = bfsNextStep(level, player, (!allCollected && nextRequired) ? { row: nextRequired.row, col: nextRequired.col } : level.goal, keyCollected);
     playSfx('click');
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    if (!h) return;
+    if (!h) {
+      if (level.door && !keyCollected) {
+        showBump('Сначала найди ключ 🔑', level.key ?? level.door, 'wrong');
+        speakPrompt('Сначала возьми ключ');
+      }
+      return;
+    }
     setHintCell(h);
     if (hintTimer.current) clearTimeout(hintTimer.current);
     hintTimer.current = setTimeout(() => setHintCell(null), 1600);
-  }, [won, level, player, allCollected, nextRequired, keyCollected]);
+  }, [won, level, player, allCollected, nextRequired, keyCollected, showBump, speakPrompt]);
 
   const undoRef = useRef(undo);
   const showHintRef = useRef(showHint);
@@ -730,6 +882,7 @@ export default function LabyrinthScreen() {
     const isDoor = !!level.door && samePos(level.door, pos);
     const doorOpen = isDoor && keyCollected;
     const isKey = !!level.key && samePos(level.key, pos) && !keyCollected;
+    const isBonus = !!level.bonus && samePos(level.bonus, pos) && !bonusCollected;
     const isPortal = !!level.portals && (samePos(level.portals[0], pos) || samePos(level.portals[1], pos));
     const goalScale = isGoal && allCollected && !won && !reduceMotion
       ? goalPulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] })
@@ -744,7 +897,8 @@ export default function LabyrinthScreen() {
           isWall ? styles.cellWall : styles.cellFloor,
           (row + col) % 2 === 0 && !isWall ? styles.cellFloorAlt : null,
           inTrail && !isWall ? styles.cellTrail : null,
-          isGoal && !isWall ? styles.cellGoal : null,
+          isGoal && !isWall && allCollected ? styles.cellGoal : null,
+          isGoal && !isWall && !allCollected ? styles.cellGoalLocked : null,
           isDoor && !doorOpen ? styles.cellDoorClosed : null,
           isDoor && doorOpen ? styles.cellDoorOpen : null,
           isPortal && !isPlayer ? styles.cellPortal : null,
@@ -752,27 +906,32 @@ export default function LabyrinthScreen() {
           shaking ? styles.cellShake : null,
         ]}
         onPress={() => onCellPress(row, col)}
-        disabled={isWall || won}
+        disabled={won}
         accessibilityRole="button"
         accessibilityLabel={
           isWall ? 'Стена'
             : isPlayer ? 'Котёнок здесь'
-            : isGoal ? 'Домик'
-            : isDoor && !doorOpen ? 'Дверь заперта'
+            : isGoal ? (allCollected ? 'Домик, можно идти' : 'Домик заперт, сначала собери буквы')
+            : isDoor && !doorOpen ? 'Дверь заперта, нужен ключ'
             : isKey ? 'Ключ'
+            : isBonus ? 'Сюрприз'
             : isPortal ? 'Портал'
-            : showPickup ? `Буква ${pickup?.char}`
+            : showPickup ? `Буква ${pickup?.char}${nextRequired && samePos(pickup!, nextRequired) ? ', нужна следующая' : ''}`
             : 'Путь'
         }
-        accessibilityState={{ disabled: isWall || won }}
+        accessibilityState={{ disabled: won }}
+        accessibilityHint={!isWall && !isPlayer && !won ? 'Нажми, чтобы идти сюда' : undefined}
       >
-        {inTrail && !isWall && !showPickup && !isGoal && !isKey && !isPortal && !isDoor ? <View style={styles.trailDot} /> : null}
+        {inTrail && !isWall && !showPickup && !isGoal && !isKey && !isPortal && !isDoor && !isBonus ? <View style={styles.trailDot} /> : null}
         {isPortal && !isPlayer ? <Text style={{ fontSize: cellSizeClamped * 0.42 }}>🌀</Text> : null}
         {isDoor && !doorOpen ? <Text style={{ fontSize: cellSizeClamped * 0.46 }}>🚪</Text> : null}
         {isDoor && doorOpen ? <Text style={{ fontSize: cellSizeClamped * 0.32, opacity: 0.6 }}>🔓</Text> : null}
         {isKey && !isPlayer ? <Text style={{ fontSize: cellSizeClamped * 0.44 }}>🔑</Text> : null}
+        {isBonus && !isPlayer ? <Text style={{ fontSize: cellSizeClamped * 0.42 }}>{level.bonus?.emoji ?? '🧶'}</Text> : null}
         {isGoal && !isPlayer ? (
-          <Animated.Text style={{ fontSize: cellSizeClamped * 0.52, transform: [{ scale: goalScale as any }] }}>🏠</Animated.Text>
+          <Animated.Text style={{ fontSize: cellSizeClamped * 0.52, transform: [{ scale: goalScale as any }], opacity: allCollected ? 1 : 0.45 }}>
+            {allCollected ? '🏠' : '🔒'}
+          </Animated.Text>
         ) : null}
         {showPickup && !isPlayer ? (
           <View style={[styles.pickupBadge, nextRequired && samePos(pickup!, nextRequired) && styles.pickupBadgeNext]}>
@@ -789,7 +948,7 @@ export default function LabyrinthScreen() {
             />
           </Animated.View>
         ) : null}
-        {!isWall && !isPlayer && !isGoal && !showPickup && !isKey && !isPortal && !isDoor && !inTrail ? <View style={styles.floorDot} /> : null}
+        {!isWall && !isPlayer && !isGoal && !showPickup && !isKey && !isPortal && !isDoor && !isBonus && !inTrail ? <View style={styles.floorDot} /> : null}
       </Pressable>
     );
   };
@@ -819,13 +978,29 @@ export default function LabyrinthScreen() {
     </View>
   );
 
+  const stageRange = getStageRange(stage);
+  const stageLevels = LABYRINTH_LEVELS.slice(stageRange.start, stageRange.start + stageRange.count);
   const progressDots = (
-    <View style={styles.progressDots} accessibilityLabel={`Уровень ${levelIndex + 1} из ${LABYRINTH_LEVELS.length}`}>
-      {LABYRINTH_LEVELS.map((lv, i) => {
-        const done = (stats[lv.id]?.stars ?? 0) > 0;
-        const active = i === levelIndex;
-        return <View key={lv.id} style={[styles.progressDot, done && styles.progressDotDone, active && styles.progressDotActive]} />;
-      })}
+    <View style={styles.progressWrap} accessibilityLabel={`Стадия ${stage + 1} из 4, уровень ${levelIndex - stageRange.start + 1} из ${stageLevels.length}`}>
+      <View style={styles.stagePills}>
+        {STAGE_BIOMES.map((b, i) => {
+          const active = i === stage;
+          const done = i < stage;
+          return (
+            <View key={b.label} style={[styles.stagePill, active && styles.stagePillActive, done && styles.stagePillDone]}>
+              <Text style={[styles.stagePillText, (active || done) && styles.stagePillTextActive]}>{b.label}</Text>
+            </View>
+          );
+        })}
+      </View>
+      <View style={styles.progressDots}>
+        {stageLevels.map((lv, i) => {
+          const globalIndex = stageRange.start + i;
+          const done = (stats[lv.id]?.stars ?? 0) > 0;
+          const active = globalIndex === levelIndex;
+          return <View key={lv.id} style={[styles.progressDot, done && styles.progressDotDone, active && styles.progressDotActive]} />;
+        })}
+      </View>
     </View>
   );
 
@@ -834,6 +1009,22 @@ export default function LabyrinthScreen() {
   return (
     <GradientBackground colors={biome.colors} locations={biome.locations}>
       <SafeAreaView style={SCREEN_STYLES.safeArea} edges={['left', 'right']}>
+        <View style={styles.decorLayer} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          {(STAGE_DECOR[stage] ?? STAGE_DECOR[0]).map((emoji, i) => (
+            <Text
+              key={`${stage}-${i}`}
+              style={[
+                styles.decorEmoji,
+                i === 0 && styles.decorA,
+                i === 1 && styles.decorB,
+                i === 2 && styles.decorC,
+                i === 3 && styles.decorD,
+              ]}
+            >
+              {emoji}
+            </Text>
+          ))}
+        </View>
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={[styles.container, { paddingTop: Math.max(insets.top, r.padding) }]}
@@ -850,8 +1041,16 @@ export default function LabyrinthScreen() {
               <Pressable style={styles.iconBtn} onPress={() => setShowLevels(true)} accessibilityRole="button" accessibilityLabel="Выбрать уровень">
                 <Text style={styles.iconBtnText}>☰</Text>
               </Pressable>
-              <Pressable style={styles.iconBtn} onPress={showHint} accessibilityRole="button" accessibilityLabel="Подсказка">
-                <Text style={styles.iconBtnText}>💡</Text>
+              <Pressable
+                style={styles.iconBtn}
+                onPress={() => { setHintNudge(false); showHint(); }}
+                accessibilityRole="button"
+                accessibilityLabel="Подсказка"
+                accessibilityHint="Показывает следующий шаг"
+              >
+                <Animated.View style={{ transform: [{ scale: hintNudge ? hintPulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.18] }) : 1 }] }}>
+                  <Text style={styles.iconBtnText}>💡</Text>
+                </Animated.View>
               </Pressable>
               <Pressable style={styles.iconBtn} onPress={restart} accessibilityRole="button" accessibilityLabel="Начать уровень заново">
                 <Text style={styles.iconBtnText}>↺</Text>
@@ -869,14 +1068,21 @@ export default function LabyrinthScreen() {
               </View>
             </View>
             {level.mode !== 'reach' && !allCollected ? (
-              <Text style={styles.hintSub}>Собери буквы по порядку, потом иди к домику</Text>
+              <Text style={styles.hintSub}>
+                {level.key && !keyCollected ? 'Собери буквы и возьми ключ 🔑' : 'Собери буквы по порядку — тогда домик откроется'}
+              </Text>
             ) : level.mode !== 'reach' && allCollected ? (
-              <Text style={styles.hintSubReady}>Все буквы собраны — иди к домику! 🏠</Text>
+              <Text style={styles.hintSubReady}>Домик открыт! Иди к домику! 🏠</Text>
             ) : (
               <Text style={styles.hintSub}>Проведи котёнка к домику</Text>
             )}
             {renderWordSlots()}
             {levelStat?.stars ? <View style={styles.bestRow}>{renderStars(levelStat.stars, 16)}<Text style={styles.bestText}>лучший: {levelStat.bestSteps ?? '—'} шаг.</Text></View> : null}
+            {bumpMsg ? (
+              <View style={styles.bumpMsg} accessibilityLiveRegion="polite">
+                <Text style={styles.bumpMsgText}>{bumpMsg}</Text>
+              </View>
+            ) : null}
           </View>
 
           <View style={styles.boardWrap}>
@@ -925,14 +1131,29 @@ export default function LabyrinthScreen() {
           <View style={styles.winOverlay}>
             {renderConfetti()}
             <Animated.View style={[styles.winCard, { transform: [{ scale: winScale }], opacity: winPop }]}>
-              <Text style={styles.winEmoji}>{allLevelsDone ? '🏆' : '🎉'}</Text>
+              <Image source={CAT_HAPPY_IMG} style={styles.winCat} resizeMode="contain" accessibilityIgnoresInvertColors />
+              <Text style={styles.winEmoji}>{allLevelsDone ? '🏆' : level.wordEmoji || '🎉'}</Text>
               <Text style={styles.winTitle}>{allLevelsDone ? 'Все уровни пройдены!' : 'Молодец!'}</Text>
               {renderStars(lastEarnedStars, 30)}
               <Text style={styles.winSub}>
                 {level.word ? `Слово «${level.word}» собрано!` : 'Котёнок пришёл домой!'}
               </Text>
-              {level.wordEmoji ? <Text style={styles.winWordEmoji}>{level.wordEmoji}</Text> : null}
+              {level.word ? (
+                <Pressable
+                  style={styles.winWordRow}
+                  onPress={() => { playSfx('click'); speakWord(level.word as string); }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Послушать слово ${level.word}`}
+                >
+                  <Text style={styles.winWordBig}>{level.word}</Text>
+                  <Text style={styles.winWordListen}>🔊</Text>
+                </Pressable>
+              ) : null}
               <Text style={styles.winStats}>Шагов: {steps}{level.par ? ` · цель: ${level.par}` : ''}</Text>
+              {bonusCollected ? <Text style={styles.winBonus}>Сюрприз найден! {level.bonus?.emoji ?? '🧶'}</Text> : null}
+              {stageLevels.every((lv) => (stats[lv.id]?.stars ?? 0) > 0) ? (
+                <Text style={styles.stageDoneText}>Стадия «{biome.label}» пройдена! ✨</Text>
+              ) : null}
               <View style={styles.winActions}>
                 <Pressable style={[styles.winBtn, styles.winBtnSecondary]} onPress={restart} accessibilityRole="button" accessibilityLabel="Пройти уровень ещё раз">
                   <Text style={styles.winBtnSecondaryText}>Ещё раз</Text>
@@ -950,22 +1171,38 @@ export default function LabyrinthScreen() {
           <Pressable style={styles.modalBackdrop} onPress={() => setShowLevels(false)}>
             <Pressable style={styles.modalCard} onPress={(e) => e.stopPropagation()}>
               <Text style={styles.modalTitle}>Уровни</Text>
-              <ScrollView contentContainerStyle={styles.levelGrid} showsVerticalScrollIndicator={false}>
-                {LABYRINTH_LEVELS.map((lv, i) => {
-                  const st = stats[lv.id];
-                  const active = i === levelIndex;
-                  const unlocked = i === 0 || (stats[LABYRINTH_LEVELS[i - 1].id]?.stars ?? 0) > 0 || i <= levelIndex;
+              <ScrollView showsVerticalScrollIndicator={false}>
+                {STAGE_BIOMES.map((biomeItem, sIdx) => {
+                  const range = getStageRange(sIdx);
+                  const levels = LABYRINTH_LEVELS.slice(range.start, range.start + range.count);
+                  const doneCount = levels.filter((lv) => (stats[lv.id]?.stars ?? 0) > 0).length;
                   return (
-                    <Pressable
-                      key={lv.id}
-                      style={[styles.levelItem, active && styles.levelItemActive, !unlocked && styles.levelItemLocked]}
-                      onPress={() => unlocked && selectLevel(i)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Уровень ${i + 1}${active ? ', текущий' : ''}${!unlocked ? ', закрыт' : ''}`}
-                    >
-                      <Text style={styles.levelItemNum}>{unlocked ? i + 1 : '🔒'}</Text>
-                      <Text style={styles.levelItemStars}>{unlocked ? '★'.repeat(st?.stars ?? 0) + '☆'.repeat(3 - (st?.stars ?? 0)) : ''}</Text>
-                    </Pressable>
+                    <View key={biomeItem.label} style={styles.stageSection}>
+                      <View style={styles.stageSectionHeader}>
+                        <Text style={styles.stageSectionTitle}>{biomeItem.label}</Text>
+                        <Text style={styles.stageSectionMeta}>{doneCount}/{levels.length}</Text>
+                      </View>
+                      <View style={styles.levelGrid}>
+                        {levels.map((lv, i) => {
+                          const globalIndex = range.start + i;
+                          const st = stats[lv.id];
+                          const active = globalIndex === levelIndex;
+                          const unlocked = globalIndex === 0 || (stats[LABYRINTH_LEVELS[globalIndex - 1].id]?.stars ?? 0) > 0 || globalIndex <= levelIndex;
+                          return (
+                            <Pressable
+                              key={lv.id}
+                              style={[styles.levelItem, active && styles.levelItemActive, !unlocked && styles.levelItemLocked]}
+                              onPress={() => unlocked && selectLevel(globalIndex)}
+                              accessibilityRole="button"
+                              accessibilityLabel={`Уровень ${globalIndex + 1}, ${biomeItem.label}${active ? ', текущий' : ''}${!unlocked ? ', закрыт' : ''}`}
+                            >
+                              <Text style={styles.levelItemNum}>{unlocked ? globalIndex + 1 : '🔒'}</Text>
+                              <Text style={styles.levelItemStars}>{unlocked ? '★'.repeat(st?.stars ?? 0) + '☆'.repeat(3 - (st?.stars ?? 0)) : ''}</Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    </View>
                   );
                 })}
               </ScrollView>
@@ -1021,8 +1258,21 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', gap: 6 },
   iconBtn: { width: 44, height: 44, borderRadius: SIZES.radiusRound, backgroundColor: APP_THEME.surface, alignItems: 'center', justifyContent: 'center', ...SIZES.shadowSm },
   iconBtnText: { fontSize: 20 },
-  progressDots: { flexDirection: 'row', justifyContent: 'center', gap: 4, marginBottom: 8, flexWrap: 'wrap', paddingHorizontal: 8 },
-  progressDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: APP_THEME.borderWarm },
+  decorLayer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+  decorEmoji: { position: 'absolute', fontSize: 28, opacity: 0.35 },
+  decorA: { top: 90, left: 10 },
+  decorB: { top: 150, right: 12 },
+  decorC: { bottom: 170, left: 14 },
+  decorD: { bottom: 120, right: 18 },
+  progressWrap: { alignItems: 'center', marginBottom: 8, gap: 6 },
+  stagePills: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', justifyContent: 'center' },
+  stagePill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: SIZES.radiusRound, backgroundColor: APP_THEME.surfaceMuted, borderWidth: 1, borderColor: APP_THEME.borderWarm },
+  stagePillActive: { backgroundColor: APP_THEME.surface, borderColor: APP_THEME.accentBlue },
+  stagePillDone: { backgroundColor: APP_THEME.successBg, borderColor: APP_THEME.accentGreen },
+  stagePillText: { fontSize: 11, fontWeight: '700', color: APP_THEME.textMuted },
+  stagePillTextActive: { color: APP_THEME.textPrimary },
+  progressDots: { flexDirection: 'row', justifyContent: 'center', gap: 6, flexWrap: 'wrap', paddingHorizontal: 8 },
+  progressDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: APP_THEME.borderWarm },
   progressDotDone: { backgroundColor: APP_THEME.accentGreen },
   progressDotActive: { backgroundColor: APP_THEME.accentBlue, transform: [{ scale: 1.35 }] },
   questCard: { alignSelf: 'center', backgroundColor: APP_THEME.surface, paddingHorizontal: 14, paddingVertical: 12, borderRadius: SIZES.radiusLg, ...SIZES.shadowSm, marginBottom: 10, maxWidth: 620, width: '100%' },
@@ -1034,6 +1284,8 @@ const styles = StyleSheet.create({
   stepsBadgeText: { color: APP_THEME.textPrimary, fontWeight: '800', fontSize: 13 },
   bestRow: { marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8 },
   bestText: { color: APP_THEME.textMuted, fontSize: 12, fontWeight: '700' },
+  bumpMsg: { marginTop: 10, alignSelf: 'flex-start', backgroundColor: APP_THEME.surfaceLight, borderRadius: SIZES.radiusMd, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: APP_THEME.accentGold },
+  bumpMsgText: { color: APP_THEME.textPrimary, fontSize: 13, fontWeight: '800' },
   wordRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 10, flexWrap: 'wrap' },
   wordEmoji: { fontSize: 28 },
   slotsWrap: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', justifyContent: 'center' },
@@ -1051,16 +1303,17 @@ const styles = StyleSheet.create({
   cell: { margin: 1.5, borderRadius: 10, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   cellFloor: { backgroundColor: APP_THEME.surface },
   cellFloorAlt: { backgroundColor: APP_THEME.surfaceLight },
-  cellWall: { backgroundColor: APP_THEME.accentSeaGreen, opacity: 0.35 },
+  cellWall: { backgroundColor: APP_THEME.accentSeaGreen, opacity: 0.38, borderWidth: 1, borderColor: APP_THEME.borderWarm },
   cellTrail: { backgroundColor: APP_THEME.successBg },
   cellGoal: { backgroundColor: APP_THEME.successBg, borderWidth: 2, borderColor: APP_THEME.accentGreen },
+  cellGoalLocked: { backgroundColor: APP_THEME.surfaceMuted, borderWidth: 2, borderColor: APP_THEME.borderWarm },
   cellHint: { backgroundColor: APP_THEME.glowYellow, borderWidth: 2, borderColor: APP_THEME.accentGold },
   cellShake: { backgroundColor: APP_THEME.surfaceMuted, borderWidth: 2, borderColor: APP_THEME.accentOrange },
   cellDoorClosed: { backgroundColor: APP_THEME.surfaceMuted, borderWidth: 2, borderColor: APP_THEME.accentGold },
   cellDoorOpen: { backgroundColor: APP_THEME.successBg, borderWidth: 1, borderColor: APP_THEME.accentGreen },
   cellPortal: { backgroundColor: APP_THEME.surfaceLight, borderWidth: 2, borderColor: APP_THEME.accentPurple },
   floorDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: APP_THEME.borderWarm },
-  trailDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: APP_THEME.accentGreen, opacity: 0.45 },
+  trailDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: APP_THEME.accentGreen, opacity: 0.55 },
   goalEmoji: { textAlign: 'center' },
   pickupBadge: { minWidth: 30, minHeight: 30, paddingHorizontal: 4, borderRadius: SIZES.radiusRound, backgroundColor: APP_THEME.surfaceLight, borderWidth: 2, borderColor: APP_THEME.accentGold, alignItems: 'center', justifyContent: 'center', ...SIZES.shadowSm },
   pickupBadgeNext: { backgroundColor: APP_THEME.accentYellow, borderColor: APP_THEME.accentOrange, transform: [{ scale: 1.06 }] },
@@ -1086,11 +1339,17 @@ const styles = StyleSheet.create({
   starsRow: { flexDirection: 'row', gap: 2, alignItems: 'center' },
   winOverlay: { ...StyleSheet.absoluteFill, backgroundColor: APP_THEME.overlaySoft, alignItems: 'center', justifyContent: 'center', padding: 24 },
   winCard: { width: '100%', maxWidth: 420, backgroundColor: APP_THEME.surface, borderRadius: SIZES.radiusXl, paddingVertical: 24, paddingHorizontal: 22, alignItems: 'center', ...SIZES.shadowLg },
+  winCat: { width: 96, height: 96, marginBottom: 2 },
   winEmoji: { fontSize: 52, marginBottom: 4 },
   winTitle: { fontSize: 28, fontWeight: '900', color: APP_THEME.textPrimary, marginBottom: 4, textAlign: 'center' },
   winSub: { fontSize: 17, fontWeight: '700', color: APP_THEME.textSecondary, textAlign: 'center', marginTop: 6 },
   winWordEmoji: { fontSize: 40, marginTop: 6 },
+  winWordRow: { marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: APP_THEME.surfaceLight, paddingHorizontal: 16, paddingVertical: 10, borderRadius: SIZES.radiusLg, borderWidth: 2, borderColor: APP_THEME.accentGold },
+  winWordBig: { fontSize: 28, fontWeight: '900', color: APP_THEME.textPrimary, letterSpacing: 2 },
+  winWordListen: { fontSize: 22 },
   winStats: { marginTop: 8, fontSize: 14, fontWeight: '700', color: APP_THEME.textMuted },
+  winBonus: { marginTop: 8, fontSize: 14, fontWeight: '800', color: APP_THEME.goldTextDark, textAlign: 'center' },
+  stageDoneText: { marginTop: 10, fontSize: 15, fontWeight: '800', color: APP_THEME.greenTextDark, textAlign: 'center' },
   winActions: { flexDirection: 'row', gap: 12, marginTop: 18, flexWrap: 'wrap', justifyContent: 'center' },
   winBtn: { minWidth: 120, paddingVertical: 14, paddingHorizontal: 18, borderRadius: SIZES.radiusLg, alignItems: 'center', justifyContent: 'center' },
   winBtnPrimary: { backgroundColor: APP_THEME.accentGreen, ...SIZES.shadowSm },
@@ -1101,6 +1360,10 @@ const styles = StyleSheet.create({
   modalBackdrop: { flex: 1, backgroundColor: APP_THEME.overlayLight, alignItems: 'center', justifyContent: 'center', padding: 20 },
   modalCard: { width: '100%', maxWidth: 420, maxHeight: '80%', backgroundColor: APP_THEME.surface, borderRadius: SIZES.radiusXl, padding: 18, ...SIZES.shadowLg },
   modalTitle: { fontSize: 22, fontWeight: '900', color: APP_THEME.textPrimary, textAlign: 'center', marginBottom: 12 },
+  stageSection: { marginBottom: 14 },
+  stageSectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, paddingHorizontal: 4 },
+  stageSectionTitle: { fontSize: 15, fontWeight: '800', color: APP_THEME.textPrimary },
+  stageSectionMeta: { fontSize: 12, fontWeight: '700', color: APP_THEME.textMuted },
   levelGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center', paddingBottom: 8 },
   levelItem: { width: 72, height: 72, borderRadius: SIZES.radiusMd, backgroundColor: APP_THEME.surfaceLight, borderWidth: 2, borderColor: APP_THEME.borderWarm, alignItems: 'center', justifyContent: 'center' },
   levelItemActive: { borderColor: APP_THEME.accentBlue, backgroundColor: APP_THEME.glassSolid },
