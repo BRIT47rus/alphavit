@@ -156,6 +156,49 @@ const RUN_SENTENCE_AUDIO: Record<string, number> = {
   'myshka-est-syr': require('../../assets/audio/run/sentences/myshka_est_syr.mp3'),
 };
 
+// ─── Слоги забега ─────────────────────────────────────────
+// Записи слогов из Буквоши (assets/audio/slogi/, набор слов забега).
+// Есть не у всех слогов: нет записи - экран играет звук буквы/SFX.
+// Ключ - слог строчными, как в корневой syllableAudio.ts.
+const RUN_SYLLABLE_AUDIO: Record<string, number> = {
+  'ба': require('../../assets/audio/slogi/ba.mp3'),
+  'бе': require('../../assets/audio/slogi/be.mp3'),
+  'ва': require('../../assets/audio/slogi/va.mp3'),
+  'во': require('../../assets/audio/slogi/vo.mp3'),
+  'де': require('../../assets/audio/slogi/de.mp3'),
+  'до': require('../../assets/audio/slogi/do.mp3'),
+  'дом': require('../../assets/audio/slogi/dom.mp3'),
+  'ка': require('../../assets/audio/slogi/ka.mp3'),
+  'ко': require('../../assets/audio/slogi/ko.mp3'),
+  'кот': require('../../assets/audio/slogi/kot.mp3'),
+  'ла': require('../../assets/audio/slogi/la.mp3'),
+  'ле': require('../../assets/audio/slogi/le.mp3'),
+  'ло': require('../../assets/audio/slogi/lo.mp3'),
+  'ля': require('../../assets/audio/slogi/lya.mp3'),
+  'ма': require('../../assets/audio/slogi/ma.mp3'),
+  'мо': require('../../assets/audio/slogi/mo.mp3'),
+  'па': require('../../assets/audio/slogi/pa.mp3'),
+  'по': require('../../assets/audio/slogi/po.mp3'),
+  'ра': require('../../assets/audio/slogi/ra.mp3'),
+  'ри': require('../../assets/audio/slogi/ri.mp3'),
+  'ры': require('../../assets/audio/slogi/ryu.mp3'),
+  'со': require('../../assets/audio/slogi/so.mp3'),
+  'стул': require('../../assets/audio/slogi/stul.mp3'),
+  'сыр': require('../../assets/audio/slogi/syr.mp3'),
+  'та': require('../../assets/audio/slogi/ta.mp3'),
+  'ти': require('../../assets/audio/slogi/ti.mp3'),
+  'хлеб': require('../../assets/audio/slogi/hleb.mp3'),
+  'ца': require('../../assets/audio/slogi/ca.mp3'),
+};
+
+/** Озвучить собранный слог записью; нет записи - false (звук решает экран). */
+export function playRunSyllableVoice(syllable: string): boolean {
+  const source = RUN_SYLLABLE_AUDIO[syllable.toLowerCase()];
+  if (source === undefined) return false;
+  void playSource(source, 1);
+  return true;
+}
+
 const bufferCache = new Map<number, AudioBuffer>();
 const inflight = new Map<number, Promise<AudioBuffer | null>>();
 let activeVoice: AudioBufferSourceNode | null = null;

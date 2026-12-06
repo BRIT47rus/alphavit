@@ -47,7 +47,7 @@ import { GAME_ART } from '../data/gameArt';
 import { useTimers } from '../hooks/useTimers';
 import { playSfx } from '../utils/sounds';
 import { stopAllSounds } from '../utils/audioEngine';
-import { playRunSentenceVoice, playRunWordVoice, stopVoicePlayback } from '../utils/voice';
+import { playRunSentenceVoice, playRunSyllableVoice, playRunWordVoice, stopVoicePlayback } from '../utils/voice';
 import { markRunCompleted, saveRunStarBest, loadCatSkin } from '../utils/storage';
 import { useReduceMotion } from '../utils/motion';
 import { APP_THEME } from '../utils/theme';
@@ -441,8 +441,11 @@ export default function MazeRunScreen() {
       if (syl && overlaps(catBox(next.x, next.y), { x: syl.x - 0.6, y: syl.y - 0.45, w: 1.2, h: 0.9 })) {
         collectedRef.current = idx + 1;
         setCollected(idx + 1);
+        // Слог озвучивается записью, если она есть (голос Буквоши),
+        // иначе - характерный звук гласной/согласной.
         const vowel = [...syl.text].find((ch) => isRunVowel(ch));
-        playSfx(vowel ? 'letter_vowel' : 'letter_consonant');
+        const voiced = voiceEnabled && playRunSyllableVoice(syl.text);
+        if (!voiced) playSfx(vowel ? 'letter_vowel' : 'letter_consonant');
         haptic('light');
         sparkAt(syl.x, syl.y, APP_THEME.accentGold);
         const word = level.words[syl.wordIndex]!;
