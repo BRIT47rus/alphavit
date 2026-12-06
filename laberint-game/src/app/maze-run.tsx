@@ -4,13 +4,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { haptic, setHapticsEnabled } from '../utils/haptics';
 import GradientBackground from '../components/GradientBackground';
-import BackButton from '../components/BackButton';
-import MusicButton from '../components/MusicButton';
 import { BigButton, SecondaryButton } from '../components/maze/MazeButtons';
 import BonusPickup from '../components/maze/BonusPickup';
 import CollectBurst from '../components/maze/CollectBurst';
 import Confetti from '../components/maze/Confetti';
 import PauseOverlay from '../components/maze/PauseOverlay';
+import MazeHud from '../components/maze/MazeHud';
 import { useRequireUnlock } from '../utils/accessGate';
 import { RUN_SENTENCES, runById, nextRun, type RunSentence } from '../data/wordMaze';
 import { catSkinById } from '../data/catSkins';
@@ -691,39 +690,25 @@ export default function MazeRunScreen() {
   return (
     <GradientBackground>
       <SafeAreaView style={styles.safe}>
-        {/* Шапка: назад, сердечки, музыка */}
-        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: SIZES.paddingSm }]}>
-          <BackButton size={r.s(r.isSmall ? 38 : 44)} />
-          <View style={styles.heartsRow} accessibilityLabel={`Жизни: ${hearts} из 3`}>
-            {[0, 1, 2].map((i) => (
-              <Text key={i} style={styles.heartText}>
-                {i < hearts ? '❤️' : '🤍'}
+        {/* Шапка - общая с классическим режимом (components/maze/MazeHud). */}
+        <MazeHud
+          height={topBarH}
+          hearts={hearts}
+          badges={[...(shieldOn ? ['🫧'] : []), ...(speedOn ? ['🐟'] : []), ...(freezeOn ? ['❄️'] : [])]}
+          paused={paused}
+          onPause={() => {
+            playSfx('click');
+            inputRef.current = { left: false, right: false, jumpPressed: false };
+            setPaused((v) => !v);
+          }}
+          identity={
+            <View style={styles.modeChip}>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={styles.modeChipText}>
+                🏃 Слоги · {collected}/{level.syllables.length}
               </Text>
-            ))}
-          </View>
-          <View style={styles.modeChip}>
-            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.modeChipText}>
-              🏃 Слоги · {collected}/{level.syllables.length}
-              {shieldOn ? ' 🫧' : ''}
-              {speedOn ? ' 🐟' : ''}
-              {freezeOn ? ' ❄️' : ''}
-            </Text>
-          </View>
-          <Pressable
-            onPress={() => {
-              playSfx('click');
-              inputRef.current = { left: false, right: false, jumpPressed: false };
-              setPaused((v) => !v);
-            }}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            accessibilityRole="button"
-            accessibilityLabel={paused ? 'Продолжить' : 'Пауза'}
-            style={({ pressed }) => [styles.pauseBtn, pressed && styles.pauseBtnPressed]}
-          >
-            <Text style={styles.pauseText}>{paused ? '▶' : '⏸'}</Text>
-          </Pressable>
-          <MusicButton size={r.s(r.isSmall ? 38 : 42)} />
-        </View>
+            </View>
+          }
+        />
 
         {/* Предложение: слова-чипы с прогрессом слогов */}
         <View style={[styles.sentenceBar, { minHeight: hudH }]}>
@@ -1280,17 +1265,6 @@ export default function MazeRunScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SIZES.paddingSm,
-  },
-  heartsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-  },
-  heartText: { fontSize: 16 },
   modeChip: {
     flex: 1,
     alignItems: 'center',
@@ -1372,25 +1346,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: APP_THEME.surfaceLight,
     ...SIZES.shadowLg,
-  },
-  pauseBtn: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: APP_THEME.surfaceLight,
-    borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
-  },
-  pauseBtnPressed: {
-    transform: [{ scale: 0.94 }],
-    opacity: 0.9,
-  },
-  pauseText: {
-    color: APP_THEME.textPrimary,
-    fontSize: 16,
-    fontWeight: '800',
   },
   wordFlash: {
     position: 'absolute',

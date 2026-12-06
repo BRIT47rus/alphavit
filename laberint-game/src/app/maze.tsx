@@ -24,8 +24,6 @@ import Svg, {
   Text as SvgText,
 } from 'react-native-svg';
 import GradientBackground from '../components/GradientBackground';
-import BackButton from '../components/BackButton';
-import MusicButton from '../components/MusicButton';
 import CatAura from '../components/maze/CatAura';
 import RainbowWalls from '../components/maze/RainbowWalls';
 import CollectBurst from '../components/maze/CollectBurst';
@@ -45,6 +43,7 @@ import ThemeMotes from '../components/maze/ThemeMotes';
 import WordGateModal from '../components/maze/WordGateModal';
 import PauseOverlay from '../components/maze/PauseOverlay';
 import WinCard from '../components/maze/WinCard';
+import MazeHud from '../components/maze/MazeHud';
 import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, dailyLevel, dateKey, levelBySlug, nextLevel, STAGES, isStageComplete, stageOfLevelNumber, stageTheme, type LevelInfo, type StageInfo } from '../data/levels';
 import { catSkinById } from '../data/catSkins';
@@ -2242,78 +2241,68 @@ const winRound = useCallback(() => {
     <GradientBackground colors={themePalette.bg}>
       <SafeAreaView style={styles.safe}>
         {/* Шапка: назад + буква + сердца + пауза + музыка (+ слоты на широком) */}
-        <View style={[styles.topBar, { height: topBarH, paddingHorizontal: SIZES.paddingSm }]}>
-          <BackButton size={r.s(r.isSmall ? 40 : 46)} />
-          <Pressable
-            onPress={() => { playSfx('click'); if (voiceEnabled) playLetterVoice(level.letter); }}
-            accessibilityRole="button"
-            accessibilityLabel={`Буква ${level.letter}. Нажми, чтобы услышать`}
-            style={[
-              styles.letterChip,
-              {
-                width: letterChipSize,
-                height: letterChipSize,
-                backgroundColor: LETTER_TINT[level.letter] ?? APP_THEME.surfaceLight,
-                borderColor: APP_THEME.accentGold,
-              },
-            ]}
-          >
-            <Text
+        <MazeHud
+          height={topBarH}
+          hearts={lives}
+          badges={[
+            ...(shieldOn ? ['🫧'] : []),
+            ...(speedBoostOn ? ['🐟'] : []),
+            ...(freezeOn ? ['❄️'] : []),
+            ...(slowOn ? ['⏳'] : []),
+          ]}
+          paused={paused}
+          onPause={() => {
+            playSfx('click');
+            pointerRef.current = null;
+            setPaused((v) => !v);
+          }}
+          identity={
+            <Pressable
+              onPress={() => { playSfx('click'); if (voiceEnabled) playLetterVoice(level.letter); }}
+              accessibilityRole="button"
+              accessibilityLabel={`Буква ${level.letter}. Нажми, чтобы услышать`}
               style={[
-                styles.letterChipText,
+                styles.letterChip,
                 {
-                  fontSize: letterChipSize * 0.55,
-                  color: LETTER_INK[level.letter] ?? APP_THEME.sloganWarm,
+                  width: letterChipSize,
+                  height: letterChipSize,
+                  backgroundColor: LETTER_TINT[level.letter] ?? APP_THEME.surfaceLight,
+                  borderColor: APP_THEME.accentGold,
                 },
               ]}
             >
-              {level.letter}
-            </Text>
-          </Pressable>
-          <View style={styles.livesRow} accessibilityLabel={`Жизни: ${lives} из 3`}>
-            {[0,1,2].map((i) => (
-              <Text key={i} style={styles.lifeHeart}>{i < lives ? '❤️' : '🤍'}</Text>
-            ))}
-            {shieldOn && <Text style={styles.bonusBadge}>🫧</Text>}
-            {speedBoostOn && <Text style={styles.bonusBadge}>🐟</Text>}
-            {freezeOn && <Text style={styles.bonusBadge}>❄️</Text>}
-            {slowOn && <Text style={styles.bonusBadge}>⏳</Text>}
-          </View>
-          <Pressable
-            onPress={() => {
-              playSfx('click');
-              if (paused) {
-                pointerRef.current = null;
-                setPaused(false);
-              } else {
-                pointerRef.current = null;
-                setPaused(true);
-              }
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={paused ? 'Продолжить игру' : 'Пауза'}
-            style={styles.pauseBtn}
-          >
-            <Text style={styles.pauseBtnText}>{paused ? '▶' : '⏸'}</Text>
-          </Pressable>
-          <MusicButton size={r.s(r.isSmall ? 40 : 44)} />
-          {slotsInline && (
-            <Pressable
-              ref={slotsWrapRef}
-              onPress={() => { playSfx('click'); if (voiceEnabled) playWordVoice(level.slug); }}
-              accessibilityRole="button"
-              accessibilityLabel={`Слово ${level.word}. Нажми, чтобы услышать`}
-              style={styles.slotsWrap}
-            >
-              <WordSlots
-                word={level.word}
-                collected={collected}
-                currentIdx={currentIdx}
-                slotSize={r.s(r.isSmall ? 24 : 30)}
-              />
+              <Text
+                style={[
+                  styles.letterChipText,
+                  {
+                    fontSize: letterChipSize * 0.55,
+                    color: LETTER_INK[level.letter] ?? APP_THEME.sloganWarm,
+                  },
+                ]}
+              >
+                {level.letter}
+              </Text>
             </Pressable>
-          )}
-        </View>
+          }
+          extra={
+            slotsInline ? (
+              <Pressable
+                ref={slotsWrapRef}
+                onPress={() => { playSfx('click'); if (voiceEnabled) playWordVoice(level.slug); }}
+                accessibilityRole="button"
+                accessibilityLabel={`Слово ${level.word}. Нажми, чтобы услышать`}
+                style={styles.slotsWrap}
+              >
+                <WordSlots
+                  word={level.word}
+                  collected={collected}
+                  currentIdx={currentIdx}
+                  slotSize={r.s(r.isSmall ? 24 : 30)}
+                />
+              </Pressable>
+            ) : null
+          }
+        />
         {!slotsInline && (
           <Pressable
             ref={slotsRowRef}
@@ -3127,26 +3116,6 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1,
   },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SIZES.paddingSm,
-  },
-  livesRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    marginLeft: 2,
-    marginRight: 2,
-    flexShrink: 0,
-  },
-  lifeHeart: {
-    fontSize: 16,
-  },
-  bonusBadge: {
-    fontSize: 15,
-    marginLeft: 1,
-  },
   letterChip: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -3273,22 +3242,6 @@ const styles = StyleSheet.create({
     paddingBottom: SIZES.paddingXs,
     minHeight: 34,
     justifyContent: 'center',
-  },
-  pauseBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: APP_THEME.surfaceLight,
-    borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
-    flexShrink: 0,
-  },
-  pauseBtnText: {
-    color: APP_THEME.textPrimary,
-    fontWeight: '800',
-    fontSize: 15,
   },
   srOnly: {
     position: 'absolute',
