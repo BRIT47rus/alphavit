@@ -14,6 +14,7 @@ import {
   DOG_BEAM_RANGE,
   DOG_BODY_RADIUS,
   DOG_PATROL_SPEED,
+  farthestFreeCell,
   followPointer,
   followTarget,
   hasLineOfSight,
@@ -397,6 +398,41 @@ describe('mazeEngine: пёсик - луч, патруль и плавное дв
       expect(hitsWalls(segs, p.x, p.y, DOG_BODY_RADIUS)).toBe(false);
     }
     expect(Math.hypot(p.x - target.x, p.y - target.y)).toBeLessThan(0.05);
+  });
+
+  test('спавн пёсика: самая дальняя свободная клетка по BFS', () => {
+    const level = buildLevel('А', 'Арбуз');
+    const from = level.start;
+    const avoid = new Set<string>([cellKeyOf(level.finish), ...level.letterCells.map(cellKeyOf)]);
+    const spawn = farthestFreeCell(level, from, avoid);
+    expect(avoid.has(cellKeyOf(spawn))).toBe(false);
+    // Дальше этой свободной клетки от старта нет ни одной.
+    const dist = distField(level, from);
+    const best = dist[spawn.y * level.size + spawn.x]!;
+    for (let y = 0; y < level.size; y++) {
+      for (let x = 0; x < level.size; x++) {
+        if (avoid.has(`${x},${y}`)) continue;
+        const d = dist[y * level.size + x]!;
+        if (Number.isFinite(d)) expect(d).toBeLessThanOrEqual(best);
+      }
+    }
+  });
+
+  test('запасной спавн по манхэттену, когда BFS не находит свободных', () => {
+    const level = buildLevel('А', 'Арбуз');
+    const from = level.start;
+    const everything = new Set<string>();
+    for (let y = 0; y < level.size; y++) {
+      for (let x = 0; x < level.size; x++) everything.add(`${x},${y}`);
+    }
+    const fallback = farthestFreeCell(level, from, everything);
+    // Все клетки заняты - берём самую дальнюю по манхэттену.
+    const manhattan = (c: { x: number; y: number }) => Math.abs(c.x - from.x) + Math.abs(c.y - from.y);
+    for (let y = 0; y < level.size; y++) {
+      for (let x = 0; x < level.size; x++) {
+        expect(manhattan({ x, y })).toBeLessThanOrEqual(manhattan(fallback));
+      }
+    }
   });
 
   test('цель патруля - открытая клетка вдали от пёсика и кота', () => {

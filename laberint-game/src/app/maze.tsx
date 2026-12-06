@@ -62,7 +62,6 @@ import {
   chaseStep,
   deadEnds,
   decorCells,
-  distField,
   DOG_ALERT_MS,
   DOG_BEAM_RANGE,
   DOG_BODY_RADIUS,
@@ -75,6 +74,7 @@ import {
   DOG_LOSE_MS,
   DOG_PATROL_SPEED,
   DOG_TIRED_REST_MS,
+  farthestFreeCell,
   followPointer,
   followTarget,
   hasLineOfSight,
@@ -336,40 +336,6 @@ function ToolButton({
       <Text style={styles.toolLabel}>{label}</Text>
     </Pressable>
   );
-}
-
-/** Самая дальняя (по манхэттену) клетка от точки - запасной спавн пёсика. */
-function farthestCell(maze: MazeLevel, from: Cell): Cell {
-  let best: Cell = maze.finish;
-  let bestDist = -1;
-  for (let y = 0; y < maze.size; y++) {
-    for (let x = 0; x < maze.size; x++) {
-      const d = Math.abs(x - from.x) + Math.abs(y - from.y);
-      if (d > bestDist) {
-        bestDist = d;
-        best = { x, y };
-      }
-    }
-  }
-  return best;
-}
-
-/** Самая дальняя свободная клетка по BFS - спавн пёсика вне финиша/букв. */
-function farthestFreeCell(maze: MazeLevel, from: Cell, avoid: ReadonlySet<string>): Cell {
-  const dist = distField(maze, from);
-  let best: Cell = maze.start;
-  let bestDist = -1;
-  for (let y = 0; y < maze.size; y++) {
-    for (let x = 0; x < maze.size; x++) {
-      if (avoid.has(`${x},${y}`)) continue;
-      const d = dist[y * maze.size + x]!;
-      if (Number.isFinite(d) && d > bestDist) {
-        bestDist = d;
-        best = { x, y };
-      }
-    }
-  }
-  return bestDist >= 0 ? best : farthestCell(maze, from);
 }
 
 export default function MazeScreen() {
@@ -2949,14 +2915,20 @@ const winRound = useCallback(() => {
                   </Text>
                   {/* Подсказка-навык: чему учит этот поймок */}
                   <Text style={styles.caughtTip}>
-                    {
-                      [
+                    {(() => {
+                      // Совет меняется с каждой поимкой: чему учит игра.
+                      const tips = [
                         '💡 Спрячься за стеной — пёсик не видит сквозь стены',
                         '🦴 Брось кость — пёсик отвлечётся',
                         '🐾 Прыжок перенесёт через стенку',
                         '⭐ Собери слово — звезда зажжётся',
-                      ][catchesRef.current % 4]
-                    }
+                        '🔥 Костёр у последней буквы - твой чекпойнт',
+                        ...(magnetOn ? ['🧲 Магнит подтянет цель поближе'] : []),
+                        ...(sniffEnabled ? ['🐽 «Нюх» оставит след к цели'] : []),
+                        ...(portals ? [`${themePalette.portalEmoji} Портал перенесёт в другой конец лабиринта`] : []),
+                      ];
+                      return tips[catchesRef.current % tips.length];
+                    })()}
                   </Text>
                   {lives <= 0 ? (
                     <BigButton

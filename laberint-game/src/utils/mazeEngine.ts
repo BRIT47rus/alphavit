@@ -419,6 +419,43 @@ export function wallSegments(grid: MazeGrid): WallSegment[] {
   return segs;
 }
 
+/** Самая дальняя (по манхэттену) клетка от точки - запасной спавн пёсика. */
+export function farthestCell(grid: MazeGrid, from: Cell): Cell {
+  let best: Cell = { x: grid.size - 1, y: grid.size - 1 };
+  let bestDist = -1;
+  for (let y = 0; y < grid.size; y++) {
+    for (let x = 0; x < grid.size; x++) {
+      const d = Math.abs(x - from.x) + Math.abs(y - from.y);
+      if (d > bestDist) {
+        bestDist = d;
+        best = { x, y };
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * Самая дальняя свободная клетка по BFS - спавн пёсика вне финиша/букв
+ * (он не должен появляться прямо на звезде или под лапой кота).
+ */
+export function farthestFreeCell(grid: MazeGrid, from: Cell, avoid: ReadonlySet<string>): Cell {
+  const dist = distField(grid, from);
+  let best: Cell = from;
+  let bestDist = -1;
+  for (let y = 0; y < grid.size; y++) {
+    for (let x = 0; x < grid.size; x++) {
+      if (avoid.has(`${x},${y}`)) continue;
+      const d = dist[y * grid.size + x]!;
+      if (Number.isFinite(d) && d > bestDist) {
+        bestDist = d;
+        best = { x, y };
+      }
+    }
+  }
+  return bestDist >= 0 ? best : farthestCell(grid, from);
+}
+
 /** Квадрат расстояния от точки до отрезка. */
 function distToSegmentSq(px: number, py: number, s: WallSegment): number {
   const dx = s.x2 - s.x1;
