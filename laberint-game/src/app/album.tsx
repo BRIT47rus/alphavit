@@ -5,18 +5,22 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import GradientBackground from '../components/GradientBackground';
 import BackButton from '../components/BackButton';
 import { useRequireUnlock } from '../utils/accessGate';
-import { LEVELS, STAGES, isStageComplete, stageDoneCount, type LevelInfo } from '../data/levels';
+import { LEVELS, STAGES, isStageComplete, stageDoneCount, stageLevels, type LevelInfo } from '../data/levels';
 import { WORD_ART } from '../data/wordImages';
 import { LETTER_INK, LETTER_TINT } from '../data/letterColors';
+import { AWARDS } from '../data/awards';
+import { SECRET_WORDS, SECRETS_PER_WORD, secretWordsUnlocked } from '../data/secretWords';
 import {
   loadCompleted,
   loadBonusFishTotal,
   loadBonusShieldTotal,
   loadSecretTotal,
   loadStars,
+  loadAwards,
   loadVoiceEnabled,
   loadMazeParams,
   mazeRouteParams,
+  type AwardId,
 } from '../utils/storage';
 import { openExternal, printSheetUrl } from '../utils/links';
 import { playRhymeVoice } from '../utils/rhymeAudio';
@@ -37,6 +41,9 @@ export default function AlbumScreen() {
   const [stars, setStars] = useState<Record<string, number>>({});
   const [voiceOn, setVoiceOn] = useState(true);
   const [selected, setSelected] = useState<LevelInfo | null>(null);
+  const [awards, setAwards] = useState<AwardId[]>([]);
+  /** Фильтр сетки по стадии; null - все 30 карточек. */
+  const [stageFilter, setStageFilter] = useState<number | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -48,6 +55,7 @@ export default function AlbumScreen() {
       void loadBonusShieldTotal().then((n) => { if (alive) setShieldTotal(n); });
       void loadSecretTotal().then((n) => { if (alive) setSecretTotal(n); });
       void loadStars().then((map) => { if (alive) setStars(map); });
+      void loadAwards().then((list) => { if (alive) setAwards(list); });
       void loadVoiceEnabled().then((v) => { if (alive) setVoiceOn(v); });
       return () => { alive = false; };
     }, []),
@@ -59,6 +67,8 @@ export default function AlbumScreen() {
   const wordsToSticker = Math.max(0, 10 - earned);
   const selectedArt = selected ? (WORD_ART[selected.slug] ?? {}) : null;
   const selectedStars = selected ? Math.max(1, Math.min(4, stars[selected.slug] ?? 1)) : 0;
+  const visibleLevels = stageFilter === null ? LEVELS : stageLevels(stageFilter);
+  const secretUnlocked = secretWordsUnlocked(secretTotal);
 
   return (
     <GradientBackground>
@@ -72,6 +82,13 @@ export default function AlbumScreen() {
         <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: r.padding }]}>
           <View style={styles.summaryCard}>
             <Text style={styles.summaryBig}>📚 {earned}/{LEVELS.length}</Text>
+            <View
+              style={styles.progressTrack}
+              accessibilityRole="progressbar"
+              accessibilityValue={{ min: 0, max: LEVELS.length, now: earned }}
+            >
+              <View style={[styles.progressFill, { width: `${Math.round((earned / LEVELS.length) * 100)}%` }]} />
+            </View>
             <Text style={styles.summaryText}>Собирай слова в лабиринте — и они попадут в альбом!</Text>
             <View style={styles.medalsRow}>
               {[
@@ -129,10 +146,74 @@ export default function AlbumScreen() {
                 );
               })}
             </View>
+            <Text style={styles.shelfTitle}>🏅 Награды</Text>
+            <View style={styles.awardsShelf}>
+              {AWARDS.map((a) => {
+                const on = awards.includes(a.id);
+                return (
+                  <View
+                    key={a.id}
+                    style={[styles.awardCard, on && styles.awardCardOn]}
+                    accessibilityRole="text"
+                    accessibilityLabel={on ? `Награда: ${a.title} ${a.sub}` : `Награда ${a.title}: ещё не получена`}
+                  >
+                    <Text style={styles.awardIcon}>{on ? a.icon : '🔒'}</Text>
+                    <Text style={[styles.awardTitle, on && styles.awardTitleOn]}>{a.title}</Text>
+                  </View>
+                );
+              })}
+            </View>
+            <Text style={styles.shelfTitle}>🤫 Секретные слова</Text>
+            <View style={styles.awardsShelf}>
+              {SECRET_WORDS.map((w, i) => {
+                const open = i < secretUnlocked;
+                const need = (i + 1) * SECRETS_PER_WORD - secretTotal;
+                return (
+                  <View
+                    key={w.word}
+                    style={[styles.awardCard, open && styles.awardCardOn]}
+                    accessibilityRole="text"
+                    accessibilityLabel={open ? `Секретное слово ${w.word} открыто` : `Секретное слово закрыто: ещё ${need} секретиков`}
+                  >
+                    <Text style={styles.awardIcon}>{open ? w.emoji : '🔒'}</Text>
+                    <Text style={[styles.awardTitle, open && styles.awardTitleOn]}>
+                      {open ? w.word : `Ещё ${Math.max(1, need)}`}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+
+          <View style={styles.filterRow}>
+            <Pressable
+              onPress={() => { playSfx('click'); setStageFilter(null); }}
+              accessibilityRole="button"
+              accessibilityLabel="Показать все 30 слов"
+              accessibilityState={{ selected: stageFilter === null }}
+              style={[styles.filterPill, stageFilter === null && styles.filterPillActive]}
+            >
+              <Text style={[styles.filterPillText, stageFilter === null && styles.filterPillTextActive]}>🗺️ Все</Text>
+            </Pressable>
+            {STAGES.map((s) => {
+              const active = stageFilter === s.index;
+              return (
+                <Pressable
+                  key={s.index}
+                  onPress={() => { playSfx('click'); setStageFilter(active ? null : s.index); }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Стадия ${s.name}`}
+                  accessibilityState={{ selected: active }}
+                  style={[styles.filterPill, active && styles.filterPillActive]}
+                >
+                  <Text style={[styles.filterPillText, active && styles.filterPillTextActive]}>{s.icon}</Text>
+                </Pressable>
+              );
+            })}
           </View>
 
           <View style={styles.grid}>
-            {LEVELS.map((level) => {
+            {visibleLevels.map((level) => {
               const done = completed.has(level.slug);
               const art = WORD_ART[level.slug] ?? {};
               const tint = LETTER_TINT[level.letter] ?? APP_THEME.surfaceLight;
@@ -294,6 +375,57 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 14,
   },
+  progressTrack: {
+    alignSelf: 'stretch',
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: APP_THEME.surfaceMuted,
+    marginTop: 8,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: 6,
+    backgroundColor: APP_THEME.accentGreen,
+  },
+  shelfTitle: {
+    marginTop: SIZES.paddingMd,
+    fontSize: 13,
+    fontWeight: '800',
+    color: APP_THEME.textSecondary,
+  },
+  awardsShelf: {
+    flexDirection: 'row',
+    gap: SIZES.paddingSm,
+    marginTop: SIZES.paddingSm,
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+  },
+  awardCard: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 88,
+    maxWidth: 112,
+    paddingVertical: SIZES.paddingSm,
+    paddingHorizontal: SIZES.paddingSm,
+    borderRadius: SIZES.radiusMd,
+    borderWidth: 2,
+    borderColor: APP_THEME.borderWarm,
+    backgroundColor: APP_THEME.surfaceMuted,
+  },
+  awardCardOn: {
+    borderColor: APP_THEME.accentGold,
+    backgroundColor: APP_THEME.surfaceLight,
+  },
+  awardIcon: { fontSize: 22 },
+  awardTitle: {
+    marginTop: 2,
+    fontSize: 10,
+    fontWeight: '700',
+    color: APP_THEME.textMuted,
+    textAlign: 'center',
+  },
+  awardTitleOn: { color: APP_THEME.textPrimary },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -301,6 +433,37 @@ const styles = StyleSheet.create({
     gap: SIZES.paddingSm,
     width: '100%',
     maxWidth: 760,
+  },
+  filterRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: SIZES.paddingXs,
+    width: '100%',
+    maxWidth: 760,
+  },
+  filterPill: {
+    minHeight: 44,
+    minWidth: 44,
+    paddingHorizontal: SIZES.paddingMd,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: SIZES.radiusRound,
+    borderWidth: 2,
+    borderColor: APP_THEME.borderWarm,
+    backgroundColor: APP_THEME.surface,
+  },
+  filterPillActive: {
+    backgroundColor: APP_THEME.accentBlue,
+    borderColor: APP_THEME.accentBlue,
+  },
+  filterPillText: {
+    color: APP_THEME.textPrimary,
+    fontWeight: '700',
+    fontSize: 13,
+  },
+  filterPillTextActive: {
+    color: APP_THEME.textOnColor,
   },
   card: {
     width: 108,

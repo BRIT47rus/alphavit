@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import GradientBackground from '../components/GradientBackground';
@@ -7,9 +7,9 @@ import MusicButton from '../components/MusicButton';
 import BrandTitle from '../components/BrandTitle';
 import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, STAGES, dailyLevel, dateKey, firstIncompleteStage, firstUncompleted, isStageComplete, stageDoneCount, stageLevels, type LevelInfo } from '../data/levels';
-import { RUN_SENTENCES, firstUncompletedRun } from '../data/wordMaze';
+import { RUN_SENTENCES } from '../data/wordMaze';
 import { CAT_SKINS, isSkinUnlocked, nextLockedSkin, totalStars, type CatSkinId } from '../data/catSkins';
-import { loadCompleted, loadStars, loadDifficulty, saveDifficulty, loadDogEnabled, saveDogEnabled, loadVoiceEnabled, saveVoiceEnabled, loadHintsEnabled, saveHintsEnabled, loadMagnetEnabled, saveMagnetEnabled, loadMazeTheme, saveMazeTheme, loadSniffEnabled, saveSniffEnabled, loadCatSkin, saveCatSkin, loadDailyDone, loadRunCompleted, loadFreeOrder, saveFreeOrder, loadNightEnabled, saveNightEnabled, loadWinterEnabled, saveWinterEnabled, type Difficulty } from '../utils/storage';
+import { loadCompleted, loadStars, loadDifficulty, saveDifficulty, loadDogEnabled, saveDogEnabled, loadVoiceEnabled, saveVoiceEnabled, loadHintsEnabled, saveHintsEnabled, loadMagnetEnabled, saveMagnetEnabled, loadMazeTheme, saveMazeTheme, loadSniffEnabled, saveSniffEnabled, loadCatSkin, saveCatSkin, loadDailyDone, loadDailyStreak, loadRunCompleted, loadRunStars, loadFreeOrder, saveFreeOrder, loadNightEnabled, saveNightEnabled, loadWinterEnabled, saveWinterEnabled, loadWordGate, saveWordGate, type Difficulty } from '../utils/storage';
 import { GAME_ART } from '../data/gameArt';
 import { WORD_ART } from '../data/wordImages';
 import { LETTER_INK, LETTER_TINT } from '../data/letterColors';
@@ -48,18 +48,36 @@ export default function MenuScreen() {
   const [freeOrder, setFreeOrder] = useState(false);
   const [nightEnabled, setNightEnabled] = useState(false);
   const [winterEnabled, setWinterEnabled] = useState(false);
+  const [wordGate, setWordGate] = useState(false);
   const [catSkin, setCatSkin] = useState<CatSkinId>('none');
   /** Дата последнего пройденного «Лабиринта дня» (`YYYY-MM-DD`). */
   const [dailyDone, setDailyDone] = useState('');
+  /** Сколько дней подряд проходят «Лабиринт дня». */
+  const [dailyStreak, setDailyStreak] = useState(0);
   /** Пройденные предложения «Словарного лабиринта» (второй режим). */
   const [runCompleted, setRunCompleted] = useState<Set<string>>(new Set());
+  /** Звёзды «Словарного лабиринта»: `{ [id]: 1–3 }`. */
+  const [runStars, setRunStars] = useState<Record<string, number>>({});
   /** Фильтр сетки по стадии; null - все 30 букв. */
   const [stageFilter, setStageFilter] = useState<number | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  /** Простой замок для родителей: без верного ответа настройки не открыть. */
+  const [settingsGateOpen, setSettingsGateOpen] = useState(false);
+  /** Выбор предложения «Словарного лабиринта» (второй режим). */
+  const [runPickerOpen, setRunPickerOpen] = useState(false);
   const playPulse = useRef(new Animated.Value(1)).current;
   const floatA = useRef(new Animated.Value(0)).current;
   const floatB = useRef(new Animated.Value(0)).current;
   const floatC = useRef(new Animated.Value(0)).current;
+  /** «Погладить котика»: сердечко взлетает над логотипом. */
+  const petAnim = useRef(new Animated.Value(0)).current;
+  const [petting, setPetting] = useState(false);
+  const petCat = useCallback(() => {
+    playSfx('magic');
+    setPetting(true);
+    petAnim.setValue(0);
+    Animated.timing(petAnim, { toValue: 1, duration: reduceMotion ? 200 : 750, useNativeDriver: true }).start(() => setPetting(false));
+  }, [petAnim, reduceMotion]);
 
   useEffect(() => {
     if (reduceMotion) {
@@ -115,9 +133,12 @@ export default function MenuScreen() {
       void loadFreeOrder().then((v) => { if (alive) setFreeOrder(v); });
       void loadNightEnabled().then((v) => { if (alive) setNightEnabled(v); });
       void loadWinterEnabled().then((v) => { if (alive) setWinterEnabled(v); });
+      void loadWordGate().then((v) => { if (alive) setWordGate(v); });
       void loadCatSkin().then((v) => { if (alive) setCatSkin(v); });
       void loadDailyDone().then((v) => { if (alive) setDailyDone(v); });
+      void loadDailyStreak().then((s) => { if (alive) setDailyStreak(s.count); });
       void loadRunCompleted().then((list) => { if (alive) setRunCompleted(new Set(list)); });
+      void loadRunStars().then((map) => { if (alive) setRunStars(map); });
       return () => {
         alive = false;
       };
@@ -127,14 +148,31 @@ export default function MenuScreen() {
   const startLevel = useCallback(
     (level: LevelInfo) => {
       playSfx('click');
-      router.push({ pathname: '/maze', params: { slug: level.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', magnet: magnetEnabled ? '1' : '0', theme: mazeTheme, sniff: sniffEnabled ? '1' : '0', skin: catSkin, free: freeOrder ? '1' : '0', night: nightEnabled ? '1' : '0', winter: winterEnabled ? '1' : '0' } });
+      router.push({ pathname: '/maze', params: { slug: level.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', magnet: magnetEnabled ? '1' : '0', theme: mazeTheme, sniff: sniffEnabled ? '1' : '0', skin: catSkin, free: freeOrder ? '1' : '0', night: nightEnabled ? '1' : '0', winter: winterEnabled ? '1' : '0', gate: wordGate ? '1' : '0' } });
     },
-    [catSkin, difficulty, dogEnabled, freeOrder, hintsEnabled, magnetEnabled, mazeTheme, nightEnabled, router, sniffEnabled, voiceEnabled, winterEnabled],
+    [catSkin, difficulty, dogEnabled, freeOrder, hintsEnabled, magnetEnabled, mazeTheme, nightEnabled, router, sniffEnabled, voiceEnabled, winterEnabled, wordGate],
   );
 
   const playNext = useCallback(() => {
+    // Все 30 слов собраны - большая кнопка ведёт в «Лабиринт дня»,
+    // а не молча начинает заново с «А».
+    if (completed.size >= LEVELS.length) {
+      startLevel(dailyLevel());
+      return;
+    }
     startLevel(firstUncompleted(completed));
   }, [completed, startLevel]);
+
+  const startRun = useCallback(
+    (id: string) => {
+      playSfx('click');
+      router.push({
+        pathname: '/maze-run',
+        params: { id, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0' },
+      });
+    },
+    [dogEnabled, router, voiceEnabled],
+  );
 
   if (!unlocked) return null;
 
@@ -146,6 +184,8 @@ export default function MenuScreen() {
   const starsTotal = totalStars(stars);
   const nextSkin = nextLockedSkin(starsTotal);
   const visibleLevels = stageFilter === null ? LEVELS : stageLevels(stageFilter);
+  const allDone = completed.size >= LEVELS.length;
+  const runStarTotal = Object.values(runStars).reduce((sum, v) => sum + (Number.isFinite(v) ? v : 0), 0);
 
   return (
     <GradientBackground>
@@ -153,7 +193,10 @@ export default function MenuScreen() {
         {/* Шапка: лого-кот + цветной заголовок + музыка */}
         <View style={[styles.topBar, { paddingHorizontal: r.padding }]}>
           <View style={styles.brandRow}>
-            <View
+            <Pressable
+              onPress={petCat}
+              accessibilityRole="button"
+              accessibilityLabel="Погладить котика"
               style={[
                 styles.logoBox,
                 { width: logoSide, height: logoSide, borderRadius: logoSide * 0.32 },
@@ -165,7 +208,24 @@ export default function MenuScreen() {
                 resizeMode="contain"
                 accessibilityIgnoresInvertColors
               />
-            </View>
+              {petting && (
+                <Animated.Text
+                  pointerEvents="none"
+                  style={[
+                    styles.petHeart,
+                    {
+                      opacity: petAnim.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 1, 0] }),
+                      transform: [
+                        { translateY: petAnim.interpolate({ inputRange: [0, 1], outputRange: [0, -34] }) },
+                        { scale: petAnim.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0.6, 1.2, 1] }) },
+                      ],
+                    },
+                  ]}
+                >
+                  💖
+                </Animated.Text>
+              )}
+            </Pressable>
             <BrandTitle size={r.s(r.isSmall ? 24 : 30)} />
           </View>
           <MusicButton />
@@ -212,34 +272,43 @@ export default function MenuScreen() {
             </Pressable>
           </View>
 
-          {/* Стадии путешествия: прогресс по 6 уровней + наклейки */}
-          <View style={styles.stageRow}>
+          {/* Карта путешествия: миры-карточки вместо пилюль. Ребёнок видит
+              «где я сейчас» (🐱), прогресс мира и полученные наклейки. */}
+          <View style={styles.journey}>
             <Pressable
               onPress={() => { playSfx('click'); setStageFilter(null); }}
               accessibilityRole="button"
               accessibilityLabel="Показать все 30 букв"
               accessibilityState={{ selected: stageFilter === null }}
-              style={[styles.stagePill, stageFilter === null && styles.stagePillActive]}
+              style={[styles.journeyAll, stageFilter === null && styles.journeyAllActive]}
             >
-              <Text style={[styles.stagePillText, stageFilter === null && styles.stagePillTextActive]}>🗺️ Все</Text>
+              <Text style={[styles.journeyAllText, stageFilter === null && styles.journeyAllTextActive]}>🗺️ Все</Text>
             </Pressable>
             {STAGES.map((s) => {
               const done = stageDoneCount(completed, s.index);
               const complete = isStageComplete(completed, s.index);
               const active = stageFilter === s.index;
+              const current = s.index === currentStage && !complete;
               return (
                 <Pressable
                   key={s.index}
                   onPress={() => { playSfx('click'); setStageFilter(active ? null : s.index); }}
                   accessibilityRole="button"
-                  accessibilityLabel={`Стадия ${s.name}: ${done} из 6 уровней${complete ? ', наклейка получена' : ''}`}
+                  accessibilityLabel={`Мир ${s.name}: ${done} из 6 уровней${complete ? ', наклейка получена' : ''}`}
                   accessibilityState={{ selected: active }}
-                  style={[styles.stagePill, active && styles.stagePillActive, complete && styles.stagePillDone]}
+                  style={({ pressed }) => [
+                    styles.journeyCard,
+                    active && styles.journeyCardActive,
+                    complete && styles.journeyCardDone,
+                    { transform: [{ scale: pressed ? 0.96 : 1 }] },
+                  ]}
                 >
-                  <Text style={[styles.stagePillText, active && styles.stagePillTextActive]}>
-                    {s.index === currentStage && !complete ? '🐱 ' : ''}
-                    {s.icon} {done}/6{complete ? ` ${s.sticker}` : ''}
+                  <Text style={styles.journeyIcon}>{s.icon}</Text>
+                  <Text style={styles.journeyName} numberOfLines={2}>{s.name}</Text>
+                  <Text style={[styles.journeyProgress, complete && styles.journeyProgressDone]}>
+                    {complete ? s.sticker : `${done}/6`}
                   </Text>
+                  {current && <Text style={styles.journeyCat}>🐱</Text>}
                 </Pressable>
               );
             })}
@@ -250,13 +319,15 @@ export default function MenuScreen() {
             <Pressable
               onPress={playNext}
               accessibilityRole="button"
-              accessibilityLabel={`Играть: буква ${next.letter}, слово ${next.word}`}
+              accessibilityLabel={allDone ? 'Все слова собраны. Играть в лабиринт дня' : `Играть: буква ${next.letter}, слово ${next.word}`}
               style={({ pressed }) => [
                 styles.playButton,
                 { transform: [{ scale: pressed ? 0.97 : 1 }], opacity: pressed ? 0.9 : 1 },
               ]}
             >
-              {WORD_ART[next.slug]?.image ? (
+              {allDone ? (
+                <Text style={styles.playEmoji}>👑</Text>
+              ) : WORD_ART[next.slug]?.image ? (
                 <Image
                   source={WORD_ART[next.slug]!.image!}
                   style={styles.playWordArt}
@@ -267,10 +338,11 @@ export default function MenuScreen() {
                 <Text style={styles.playEmoji}>▶</Text>
               )}
               <View style={styles.playTexts}>
-                <Text style={styles.playText}>Играть</Text>
+                <Text style={styles.playText}>{allDone ? 'Все слова собраны!' : 'Играть'}</Text>
                 <Text style={styles.playSub}>
-                  Буква {next.letter} · {next.word}
-                  {next.hasDog ? ' · с пёсиком' : ''}
+                  {allDone
+                    ? '🎁 Лабиринт дня ждёт'
+                    : `Буква ${next.letter} · ${next.word}${next.hasDog ? ' · с пёсиком' : ''}`}
                 </Text>
               </View>
             </Pressable>
@@ -295,6 +367,14 @@ export default function MenuScreen() {
                 {dailyIsDone ? ' · сегодня пройден' : ''}
               </Text>
             </View>
+            {dailyStreak > 1 && (
+              <Text
+                style={styles.dailyStreak}
+                accessibilityLabel={`Серия: ${dailyStreak} дней подряд`}
+              >
+                🔥 {dailyStreak}
+              </Text>
+            )}
             <Text style={styles.dailyArrow}>▶</Text>
           </Pressable>
 
@@ -302,14 +382,10 @@ export default function MenuScreen() {
           <Pressable
             onPress={() => {
               playSfx('click');
-              const nextRunLevel = firstUncompletedRun(runCompleted);
-              router.push({
-                pathname: '/maze-run',
-                params: { id: nextRunLevel.id, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0' },
-              });
+              setRunPickerOpen(true);
             }}
             accessibilityRole="button"
-            accessibilityLabel={`Словарный лабиринт: пройдено ${runCompleted.size} из ${RUN_SENTENCES.length} предложений`}
+            accessibilityLabel={`Словарный лабиринт: пройдено ${runCompleted.size} из ${RUN_SENTENCES.length} предложений. Выбрать предложение`}
             style={({ pressed }) => [styles.runCard, { transform: [{ scale: pressed ? 0.97 : 1 }] }]}
           >
             <Text style={styles.runIcon}>🏃</Text>
@@ -317,18 +393,28 @@ export default function MenuScreen() {
               <Text style={styles.runTitle}>Словарный лабиринт</Text>
               <Text style={styles.runSub}>
                 Слоги → слова → предложение · {runCompleted.size}/{RUN_SENTENCES.length}
+                {runStarTotal > 0 ? ` · ⭐ ${runStarTotal}` : ''}
               </Text>
             </View>
             <Text style={styles.runArrow}>▶</Text>
           </Pressable>
 
           <Pressable
-            onPress={() => { playSfx('click'); setSettingsOpen((v) => !v); }}
+            onPress={() => {
+              playSfx('click');
+              if (settingsOpen) {
+                setSettingsOpen(false);
+                return;
+              }
+              // Настройки меняют игру для ребёнка - открываем только через
+              // простой вопрос взрослому, а не одним тапом малыша.
+              setSettingsGateOpen(true);
+            }}
             accessibilityRole="button"
-            accessibilityLabel={settingsOpen ? 'Скрыть настройки для родителей' : 'Показать настройки для родителей'}
+            accessibilityLabel={settingsOpen ? 'Скрыть настройки для родителей' : 'Показать настройки для родителей (с вопросом)'}
             style={styles.settingsToggle}
           >
-            <Text style={styles.settingsToggleText}>{settingsOpen ? '▾ Настройки для родителей' : '▸ Настройки для родителей'}</Text>
+            <Text style={styles.settingsToggleText}>{settingsOpen ? '▾ Настройки для родителей' : '▸ Настройки для родителей 🔒'}</Text>
           </Pressable>
 
           {settingsOpen && (
@@ -453,6 +539,15 @@ export default function MenuScreen() {
                   <Text style={[styles.miniToggleText, freeOrder && styles.miniToggleTextOn]}>{freeOrder ? '🔀 Порядок: любой' : '🔤 Порядок: строгий'}</Text>
                 </Pressable>
                 <Pressable
+                  onPress={() => { playSfx('click'); const nextValue = !wordGate; setWordGate(nextValue); void saveWordGate(nextValue); }}
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: wordGate }}
+                  accessibilityLabel={wordGate ? 'Задания у звезды включены' : 'Задания у звезды выключены'}
+                  style={[styles.miniToggle, wordGate && styles.miniToggleOn]}
+                >
+                  <Text style={[styles.miniToggleText, wordGate && styles.miniToggleTextOn]}>{wordGate ? '📖 Задания: вкл' : '📖 Задания: выкл'}</Text>
+                </Pressable>
+                <Pressable
                   onPress={() => { playSfx('click'); const nextValue = !nightEnabled; setNightEnabled(nextValue); void saveNightEnabled(nextValue); }}
                   accessibilityRole="switch"
                   accessibilityState={{ checked: nightEnabled }}
@@ -575,6 +670,102 @@ export default function MenuScreen() {
             })}
           </View>
         </ScrollView>
+
+        {/* Замок родительской зоны: малыш 2–7 не решит пример уверенно,
+            а взрослому это один тап. */}
+        <Modal
+          visible={settingsGateOpen}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setSettingsGateOpen(false)}
+        >
+          <Pressable style={styles.modalRoot} onPress={() => setSettingsGateOpen(false)}>
+            <Pressable style={styles.gateCard} onPress={() => {}}>
+              <Text style={styles.gateTitle}>🙋 Для взрослых</Text>
+              <Text style={styles.gateQuestion}>Сколько будет 4 + 3?</Text>
+              <View style={styles.gateAnswers}>
+                {[6, 7, 8].map((n) => (
+                  <Pressable
+                    key={n}
+                    onPress={() => {
+                      playSfx(n === 7 ? 'correct' : 'wrong');
+                      setSettingsGateOpen(false);
+                      if (n === 7) setSettingsOpen(true);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Ответ ${n}`}
+                    style={({ pressed }) => [
+                      styles.gateAnswer,
+                      { transform: [{ scale: pressed ? 0.94 : 1 }] },
+                    ]}
+                  >
+                    <Text style={styles.gateAnswerText}>{n}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              <Text style={styles.gateHint}>Настройки меняют игру для ребёнка</Text>
+            </Pressable>
+          </Pressable>
+        </Modal>
+
+        {/* Выбор предложения «Словарного лабиринта»: звёзды и прогресс видны
+            до старта, а не только в карточке победы. */}
+        <Modal
+          visible={runPickerOpen}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setRunPickerOpen(false)}
+        >
+          <Pressable style={styles.modalRoot} onPress={() => setRunPickerOpen(false)}>
+            <Pressable style={styles.modalCard} onPress={() => {}}>
+              <Text style={styles.modalTitle}>🏃 Словарный лабиринт</Text>
+              <Text style={styles.modalSub}>Выбери предложение</Text>
+              <ScrollView
+                style={styles.runList}
+                contentContainerStyle={styles.runListContent}
+                showsVerticalScrollIndicator={false}
+              >
+                {RUN_SENTENCES.map((s) => {
+                  const done = runCompleted.has(s.id);
+                  const st = Math.max(0, Math.min(3, runStars[s.id] ?? 0));
+                  return (
+                    <Pressable
+                      key={s.id}
+                      onPress={() => {
+                        setRunPickerOpen(false);
+                        startRun(s.id);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${s.text}${done ? `, пройдено, ${st} из 3 звёзд` : ', ещё не пройдено'}`}
+                      style={({ pressed }) => [
+                        styles.runRow,
+                        done && styles.runRowDone,
+                        { transform: [{ scale: pressed ? 0.98 : 1 }] },
+                      ]}
+                    >
+                      <Text style={styles.runRowEmoji}>{s.emoji}</Text>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.runRowText}>{s.text}</Text>
+                        <Text style={styles.runRowSub}>{done ? 'Пройдено' : 'Ещё не пройдено'}</Text>
+                      </View>
+                      <Text style={styles.runRowStars}>
+                        {[1, 2, 3].map((i) => (i <= st ? '⭐' : '☆')).join('')}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+              <Pressable
+                onPress={() => setRunPickerOpen(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Закрыть выбор предложения"
+                style={styles.modalCloseBtn}
+              >
+                <Text style={styles.modalCloseText}>Закрыть</Text>
+              </Pressable>
+            </Pressable>
+          </Pressable>
+        </Modal>
       </SafeAreaView>
     </GradientBackground>
   );
@@ -608,6 +799,14 @@ const styles = StyleSheet.create({
   logoImg: {
     width: '100%',
     height: '100%',
+  },
+  petHeart: {
+    position: 'absolute',
+    top: -10,
+    left: 0,
+    right: 0,
+    textAlign: 'center',
+    fontSize: 22,
   },
   scroll: {
     flex: 1,
@@ -668,40 +867,84 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'center',
   },
-  stageRow: {
+  journey: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
-    gap: SIZES.paddingXs,
+    alignItems: 'stretch',
+    gap: SIZES.paddingSm,
     width: '100%',
     maxWidth: 640,
   },
-  stagePill: {
-    backgroundColor: APP_THEME.surface,
+  journeyAll: {
+    minHeight: 44,
+    paddingHorizontal: SIZES.paddingMd,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: SIZES.radiusRound,
     borderWidth: 2,
     borderColor: APP_THEME.borderWarm,
-    paddingHorizontal: SIZES.paddingMd,
-    paddingVertical: SIZES.paddingSm,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: APP_THEME.surface,
     ...SIZES.shadowSm,
   },
-  stagePillActive: {
+  journeyAllActive: {
     backgroundColor: APP_THEME.accentBlue,
     borderColor: APP_THEME.accentBlue,
   },
-  stagePillDone: {
-    borderColor: APP_THEME.accentGold,
-  },
-  stagePillText: {
+  journeyAllText: {
     color: APP_THEME.textPrimary,
     fontWeight: '700',
     fontSize: 13,
   },
-  stagePillTextActive: {
+  journeyAllTextActive: {
     color: APP_THEME.textOnColor,
+  },
+  journeyCard: {
+    position: 'relative',
+    width: 102,
+    minHeight: 92,
+    paddingVertical: SIZES.paddingSm,
+    paddingHorizontal: SIZES.paddingXs,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    borderRadius: SIZES.radiusLg,
+    borderWidth: 2,
+    borderColor: APP_THEME.borderWarm,
+    backgroundColor: APP_THEME.surface,
+    ...SIZES.shadowSm,
+  },
+  journeyCardActive: {
+    borderColor: APP_THEME.accentBlue,
+    backgroundColor: APP_THEME.glassLight,
+  },
+  journeyCardDone: {
+    borderColor: APP_THEME.accentGold,
+    backgroundColor: APP_THEME.surfaceLight,
+  },
+  journeyIcon: {
+    fontSize: 24,
+  },
+  journeyName: {
+    color: APP_THEME.textPrimary,
+    fontWeight: '800',
+    fontSize: 11,
+    textAlign: 'center',
+    lineHeight: 13,
+  },
+  journeyProgress: {
+    color: APP_THEME.textSecondary,
+    fontWeight: '800',
+    fontSize: 12,
+  },
+  journeyProgressDone: {
+    fontSize: 18,
+  },
+  journeyCat: {
+    position: 'absolute',
+    top: -10,
+    right: -8,
+    fontSize: 18,
   },
   wardrobeHeader: {
     flexDirection: 'row',
@@ -964,6 +1207,11 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     fontSize: 16,
   },
+  dailyStreak: {
+    color: APP_THEME.accentDeepOrange,
+    fontWeight: '800',
+    fontSize: 14,
+  },
   runCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1084,4 +1332,139 @@ const styles = StyleSheet.create({
   floaterA: { top: 90, left: 24 },
   floaterB: { top: 150, right: 28, fontSize: 32 },
   floaterC: { top: 260, left: 40, fontSize: 24 },
+  modalRoot: {
+    flex: 1,
+    backgroundColor: APP_THEME.overlaySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: SIZES.paddingLg,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 420,
+    maxHeight: '85%',
+    backgroundColor: APP_THEME.surface,
+    borderRadius: SIZES.radiusXl,
+    borderWidth: 3,
+    borderColor: APP_THEME.accentBlue,
+    padding: SIZES.paddingLg,
+    alignItems: 'center',
+    ...SIZES.shadowLg,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: APP_THEME.textPrimary,
+  },
+  modalSub: {
+    marginTop: 2,
+    marginBottom: SIZES.paddingSm,
+    fontSize: 13,
+    fontWeight: '700',
+    color: APP_THEME.textSecondary,
+  },
+  gateCard: {
+    width: '100%',
+    maxWidth: 360,
+    backgroundColor: APP_THEME.surface,
+    borderRadius: SIZES.radiusXl,
+    borderWidth: 3,
+    borderColor: APP_THEME.accentPurple,
+    padding: SIZES.paddingXl,
+    alignItems: 'center',
+    ...SIZES.shadowLg,
+  },
+  gateTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: APP_THEME.textPrimary,
+  },
+  gateQuestion: {
+    marginTop: SIZES.paddingSm,
+    fontSize: 24,
+    fontWeight: '800',
+    color: APP_THEME.accentBlueDark,
+  },
+  gateAnswers: {
+    flexDirection: 'row',
+    gap: SIZES.paddingMd,
+    marginTop: SIZES.paddingLg,
+  },
+  gateAnswer: {
+    minWidth: 64,
+    minHeight: 56,
+    paddingHorizontal: SIZES.paddingMd,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: SIZES.radiusLg,
+    borderWidth: 2,
+    borderColor: APP_THEME.borderWarm,
+    backgroundColor: APP_THEME.surfaceLight,
+  },
+  gateAnswerText: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: APP_THEME.textPrimary,
+  },
+  gateHint: {
+    marginTop: SIZES.paddingMd,
+    fontSize: 12,
+    fontWeight: '700',
+    color: APP_THEME.textMuted,
+    textAlign: 'center',
+  },
+  runList: {
+    alignSelf: 'stretch',
+  },
+  runListContent: {
+    gap: SIZES.paddingSm,
+    paddingVertical: SIZES.paddingXs,
+  },
+  runRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SIZES.paddingSm,
+    minHeight: 56,
+    paddingVertical: SIZES.paddingSm,
+    paddingHorizontal: SIZES.paddingMd,
+    borderRadius: SIZES.radiusMd,
+    borderWidth: 2,
+    borderColor: APP_THEME.borderWarm,
+    backgroundColor: APP_THEME.surface,
+  },
+  runRowDone: {
+    borderColor: APP_THEME.accentGreen,
+    backgroundColor: APP_THEME.surfaceLight,
+  },
+  runRowEmoji: {
+    fontSize: 24,
+  },
+  runRowText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: APP_THEME.textPrimary,
+  },
+  runRowSub: {
+    marginTop: 1,
+    fontSize: 11,
+    fontWeight: '700',
+    color: APP_THEME.textMuted,
+  },
+  runRowStars: {
+    fontSize: 12,
+    letterSpacing: 1,
+  },
+  modalCloseBtn: {
+    minHeight: 44,
+    minWidth: 44,
+    marginTop: SIZES.paddingSm,
+    paddingHorizontal: SIZES.paddingLg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalCloseText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: APP_THEME.textMuted,
+  },
 });

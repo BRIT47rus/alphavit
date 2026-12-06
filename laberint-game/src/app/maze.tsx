@@ -48,6 +48,7 @@ import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, dailyLevel, dateKey, levelBySlug, nextLevel, STAGES, isStageComplete, stageOfLevelNumber, stageTheme, type LevelInfo, type StageInfo } from '../data/levels';
 import { catSkinById } from '../data/catSkins';
 import { AWARD_META } from '../data/awards';
+import { SECRET_WORDS, secretWordsUnlocked } from '../data/secretWords';
 import { WORD_ART, type WordArt } from '../data/wordImages';
 import { WORD_DECOR } from '../data/levelDecor';
 import { GAME_ART } from '../data/gameArt';
@@ -137,7 +138,7 @@ import { playRhymeVoice } from '../utils/rhymeAudio';
 // PanResponder не должен отбирать тапы у больших кнопок.
 // ─────────────────────────────────────────────────────────
 
-type Phase = 'ready' | 'playing' | 'won' | 'caught';
+type Phase = 'ready' | 'playing' | 'won' | 'caught' | 'gate';
 
 const cellKey = (c: Cell) => `${c.x},${c.y}`;
 
@@ -388,7 +389,7 @@ export default function MazeScreen() {
   const { schedule, clearAll } = useTimers();
 
   // ─── Уровень ────────────────────────────────────────────
-  const params = useLocalSearchParams<{ slug?: string; difficulty?: string; dog?: string; voice?: string; hints?: string; magnet?: string; theme?: string; sniff?: string; skin?: string; free?: string; night?: string; winter?: string }>();
+  const params = useLocalSearchParams<{ slug?: string; difficulty?: string; dog?: string; voice?: string; hints?: string; magnet?: string; theme?: string; sniff?: string; skin?: string; free?: string; night?: string; winter?: string; gate?: string }>();
   const difficulty: Difficulty = params.difficulty === 'easy' ? 'easy' : 'medium';
   const isEasy = difficulty === 'easy';
   const dogEnabled = params.dog !== '0';
@@ -402,6 +403,10 @@ export default function MazeScreen() {
   const nightMode = params.night === '1';
   /** Зимнее событие: снегопад, ледяная тема и снежные следы. */
   const winterMode = params.winter === '1';
+  /** «Ворота-картинка»: у звезды выбираем картинку к собранному слову. */
+  const gateOn = params.gate === '1';
+  const gateOnRef = useRef(gateOn);
+  gateOnRef.current = gateOn;
   const catSkin = catSkinById(params.skin);
   const level: LevelInfo = useMemo(
     () => levelBySlug(params.slug) ?? LEVELS[0]!,
@@ -621,6 +626,18 @@ export default function MazeScreen() {
   /** Что повлияло на рейтинг: поимки и подсказка пути на момент победы. */
   const [winCatches, setWinCatches] = useState(0);
   const [winHintUsed, setWinHintUsed] = useState(false);
+  /** «Ворота-картинка»: три варианта у звезды и уже нажатые неверные. */
+  const [wrongGate, setWrongGate] = useState<string[]>([]);
+  const gateOptions = useMemo<LevelInfo[]>(() => {
+    if (!gateOn) return [];
+    const others = [
+      LEVELS[(level.number + 4) % LEVELS.length]!,
+      LEVELS[(level.number + 12) % LEVELS.length]!,
+    ].filter((l) => l.slug !== level.slug);
+    const base = [level, ...others].slice(0, 3);
+    const shift = level.number % base.length;
+    return [...base.slice(shift), ...base.slice(0, shift)];
+  }, [gateOn, level]);
   /** Указатель «ведения»: координаты в пикселях поля, null - цели нет. */
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
   const lastStepAtRef = useRef(0);
@@ -803,6 +820,7 @@ export default function MazeScreen() {
         lastLetterAtRef.current = 0;
         setComboFlash(null);
         comboAnim.setValue(0);
+        setWrongGate([]);
         runStartedAtRef.current = toPhase === 'playing' ? Date.now() : 0;
         setWinSeconds(0);
       }
@@ -1145,6 +1163,31 @@ const winRound = useCallback(() => {
     schedule(() => { if (voiceEnabled) playPraiseVoice(); }, 350);
     schedule(() => { if (voiceEnabled) playWordVoice(level.slug); }, 1600);
   }, [catWinScale, checkAwards, level.number, level.slug, maze.size, schedule, setPhaseBoth, voiceEnabled]);
+
+  /**
+   * «Ворота-картинка» перед звездой: слово уже собрано, но победа
+   * открывается выбором картинки. Режим для старших (настройка «Задания»).
+   */
+  const openGate = useCallback(() => {
+    setPhaseBoth('gate');
+    setWrongGate([]);
+    playSfx('star');
+    if (voiceEnabled) playWordVoice(level.slug);
+  }, [level.slug, setPhaseBoth, voiceEnabled]);
+
+  /** Выбор картинки у звезды: верная открывает победу, неверная гаснет. */
+  const chooseGate = useCallback(
+    (choice: LevelInfo) => {
+      if (choice.slug === level.slug) {
+        playSfx('correct');
+        winRound();
+        return;
+      }
+      playSfx('wrong');
+      setWrongGate((cur) => (cur.includes(choice.slug) ? cur : [...cur, choice.slug]));
+    },
+    [level.slug, winRound],
+  );
 
   // Звёзды рейтинга в карточке победы: выпрыгивают по очереди.
   // «Уменьшить движение» — показываем сразу, без анимации.
@@ -1561,7 +1604,15 @@ const winRound = useCallback(() => {
         if (!secretTakenRef.current[sKey] && secretCells.some((s) => s.x === c.x && s.y === c.y)) {
           secretTakenRef.current = { ...secretTakenRef.current, [sKey]: true };
           setSecretTaken({ ...secretTakenRef.current });
-          void bumpSecretTotal();
+          // Каждые 3 секретика открывают слово на полке альбома - говорим
+          // об этом тостом, чтобы находка не осталась просто счётчиком.
+          void bumpSecretTotal().then((total) => {
+            const opened = secretWordsUnlocked(total);
+            if (opened > secretWordsUnlocked(total - 1)) {
+              const w = SECRET_WORDS[opened - 1];
+              if (w) schedule(() => showToast(w.emoji, 'Секретное слово!', w.word), 900);
+            }
+          });
           playSfx('secret_passage');
           if (livesRef.current < 3) {
             livesRef.current += 1;
@@ -1579,7 +1630,8 @@ const winRound = useCallback(() => {
         }
         if (c.x === maze.finish.x && c.y === maze.finish.y) {
           if (collectedCountRef.current >= level.word.length) {
-            winRound();
+            if (gateOnRef.current) openGate();
+            else winRound();
             return; // победа важнее случайной близости пёсика
           }
           showStarHint();
@@ -1602,6 +1654,9 @@ const winRound = useCallback(() => {
         if (dist <= goalRadius && hasLineOfSight(segments, catPosRef.current, goalPos)) {
           if (goalIdx < level.word.length) {
             collectAt(goal);
+          } else if (gateOnRef.current) {
+            openGate();
+            return;
           } else {
             winRound();
             return;
@@ -1623,6 +1678,7 @@ const winRound = useCallback(() => {
       magnetOn,
       maze,
       nightMode,
+      openGate,
       portals,
       reduceMotion,
       schedule,
@@ -2457,7 +2513,12 @@ const winRound = useCallback(() => {
                 />
               )}
 
-              <CatAura anim={catAnim} cell={cell} reduceMotion={reduceMotion} />
+              <CatAura
+                anim={catAnim}
+                cell={cell}
+                reduceMotion={reduceMotion}
+                boost={Math.min(1, (comboFlash?.value ?? 0) / 5)}
+              />
 
               {/* Котёнок: фирменный маскот Буквоша (не системный эмодзи).
                   pointerEvents none - касание всегда считается от поля, а не
@@ -2786,6 +2847,58 @@ const winRound = useCallback(() => {
           </View>
         )}
 
+        {/* «Ворота-картинка»: слово собрано, выбираем картинку к нему */}
+        <Modal visible={phase === 'gate'} transparent animationType="fade" onRequestClose={() => {}}>
+          <View style={styles.modalRoot}>
+            <View style={[CARD_STYLES.base, styles.wordGateCard]}>
+              <Text style={styles.wordGateTitle}>Какое слово ты собрал?</Text>
+              <Pressable
+                onPress={() => { if (voiceEnabled) playWordVoice(level.slug); }}
+                accessibilityRole="button"
+                accessibilityLabel={`Услышать слово ${level.word}`}
+                style={styles.wordGateWordBtn}
+              >
+                <Text style={styles.wordGateWord}>{level.word.toUpperCase()}</Text>
+                <Text style={styles.wordGateSpeaker}>🔊</Text>
+              </Pressable>
+              <View style={styles.wordGateOptions}>
+                {gateOptions.map((option) => {
+                  const optionArt = WORD_ART[option.slug] ?? {};
+                  const wrong = wrongGate.includes(option.slug);
+                  return (
+                    <Pressable
+                      key={option.slug}
+                      disabled={wrong}
+                      onPress={() => chooseGate(option)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Картинка: ${option.word}${wrong ? ', неверно' : ''}`}
+                      accessibilityState={{ disabled: wrong }}
+                      style={({ pressed }) => [
+                        styles.wordGateOption,
+                        wrong && styles.wordGateOptionWrong,
+                        { transform: [{ scale: pressed && !wrong ? 0.96 : 1 }] },
+                      ]}
+                    >
+                      {optionArt.image ? (
+                        <Image
+                          source={optionArt.image}
+                          style={styles.wordGateImg}
+                          resizeMode="contain"
+                          accessibilityIgnoresInvertColors
+                        />
+                      ) : (
+                        <Text style={styles.wordGateEmoji}>{optionArt.emoji ?? '🌟'}</Text>
+                      )}
+                      <Text style={styles.wordGateOptionWord}>{option.word}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Text style={styles.wordGateHint}>Послушай слово и выбери картинку</Text>
+            </View>
+          </View>
+        </Modal>
+
         {/* Победа */}
         <Modal
           visible={phase === 'won'}
@@ -2899,7 +3012,7 @@ const winRound = useCallback(() => {
                 a11y={`Следующий уровень ${next.letter}, слово ${next.word}`}
                 onPress={() => {
                   playSfx('click');
-                  router.replace({ pathname: '/maze', params: { slug: next.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', magnet: magnetOn ? '1' : '0', theme: themeSetting, sniff: sniffEnabled ? '1' : '0', skin: catSkin.id, free: freeOrder ? '1' : '0', night: nightMode ? '1' : '0' } });
+                  router.replace({ pathname: '/maze', params: { slug: next.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', magnet: magnetOn ? '1' : '0', theme: themeSetting, sniff: sniffEnabled ? '1' : '0', skin: catSkin.id, free: freeOrder ? '1' : '0', night: nightMode ? '1' : '0', winter: winterMode ? '1' : '0', gate: gateOn ? '1' : '0' } });
                 }}
               />
               <Pressable
@@ -3386,6 +3499,85 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     maxWidth: 320,
     marginTop: 2,
+  },
+  wordGateCard: {
+    width: '100%',
+    maxWidth: 440,
+    alignItems: 'center',
+    padding: SIZES.paddingXl,
+    borderWidth: 3,
+    borderColor: APP_THEME.accentGold,
+    borderRadius: SIZES.radiusXl,
+  },
+  wordGateTitle: {
+    ...TEXT_STYLES.title,
+    fontSize: 20,
+    textAlign: 'center',
+    color: APP_THEME.textPrimary,
+  },
+  wordGateWordBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SIZES.paddingSm,
+    minHeight: 44,
+    paddingHorizontal: SIZES.paddingLg,
+    marginTop: SIZES.paddingSm,
+    borderRadius: SIZES.radiusRound,
+    backgroundColor: APP_THEME.surfaceLight,
+    borderWidth: 2,
+    borderColor: APP_THEME.borderWarm,
+  },
+  wordGateWord: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: APP_THEME.accentBlueDark,
+    letterSpacing: 1,
+  },
+  wordGateSpeaker: {
+    fontSize: 18,
+  },
+  wordGateOptions: {
+    flexDirection: 'row',
+    gap: SIZES.paddingSm,
+    marginTop: SIZES.paddingMd,
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+  },
+  wordGateOption: {
+    width: 112,
+    minHeight: 132,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: SIZES.paddingSm,
+    borderRadius: SIZES.radiusLg,
+    borderWidth: 2,
+    borderColor: APP_THEME.borderWarm,
+    backgroundColor: APP_THEME.surface,
+    ...SIZES.shadowSm,
+  },
+  wordGateOptionWrong: {
+    opacity: 0.35,
+  },
+  wordGateImg: {
+    width: 78,
+    height: 78,
+  },
+  wordGateEmoji: {
+    fontSize: 58,
+  },
+  wordGateOptionWord: {
+    marginTop: 4,
+    fontSize: 12,
+    fontWeight: '800',
+    color: APP_THEME.textPrimary,
+    textAlign: 'center',
+  },
+  wordGateHint: {
+    marginTop: SIZES.paddingMd,
+    fontSize: 12,
+    fontWeight: '700',
+    color: APP_THEME.textMuted,
+    textAlign: 'center',
   },
   winSecondaryRow: {
     flexDirection: 'row',

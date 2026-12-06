@@ -185,6 +185,14 @@ const NIGHT_KEY = '@laberint_night';
 export async function loadNightEnabled(): Promise<boolean> { try { return (await AsyncStorage.getItem(NIGHT_KEY)) === '1'; } catch { return false; } }
 export async function saveNightEnabled(enabled: boolean): Promise<void> { try { await AsyncStorage.setItem(NIGHT_KEY, enabled ? '1' : '0'); } catch {} }
 
+/**
+ * «Ворота-картинка»: после собранного слова звезда просит выбрать картинку
+ * к слову. Режим для старших детей - по умолчанию выключен.
+ */
+const WORD_GATE_KEY = '@laberint_word_gate';
+export async function loadWordGate(): Promise<boolean> { try { return (await AsyncStorage.getItem(WORD_GATE_KEY)) === '1'; } catch { return false; } }
+export async function saveWordGate(enabled: boolean): Promise<void> { try { await AsyncStorage.setItem(WORD_GATE_KEY, enabled ? '1' : '0'); } catch {} }
+
 /** Свободный порядок букв (для малышей): можно собирать любую. */
 const FREE_ORDER_KEY = '@laberint_free_order';
 export async function loadFreeOrder(): Promise<boolean> { try { return (await AsyncStorage.getItem(FREE_ORDER_KEY)) === '1'; } catch { return false; } }
@@ -203,8 +211,9 @@ export async function loadMazeParams(): Promise<{
   free: boolean;
   night: boolean;
   winter: boolean;
+  gate: boolean;
 }> {
-  const [difficulty, dog, voice, hints, magnet, theme, sniff, skin, free, night, winter] = await Promise.all([
+  const [difficulty, dog, voice, hints, magnet, theme, sniff, skin, free, night, winter, gate] = await Promise.all([
     loadDifficulty(),
     loadDogEnabled(),
     loadVoiceEnabled(),
@@ -216,8 +225,9 @@ export async function loadMazeParams(): Promise<{
     loadFreeOrder(),
     loadNightEnabled(),
     loadWinterEnabled(),
+    loadWordGate(),
   ]);
-  return { difficulty, dog, voice, hints, magnet, theme, sniff, skin, free, night, winter };
+  return { difficulty, dog, voice, hints, magnet, theme, sniff, skin, free, night, winter, gate };
 }
 
 /** Параметры маршрута /maze из настроек (переключатели - строками '1'/'0'). */
@@ -234,6 +244,7 @@ export function mazeRouteParams(p: Awaited<ReturnType<typeof loadMazeParams>>): 
     free: p.free ? '1' : '0',
     night: p.night ? '1' : '0',
     winter: p.winter ? '1' : '0',
+    gate: p.gate ? '1' : '0',
   };
 }
 
@@ -244,6 +255,50 @@ export async function loadDailyDone(): Promise<string> {
 }
 export async function markDailyDone(day: string): Promise<void> {
   try { await AsyncStorage.setItem(DAILY_KEY, day); } catch {}
+}
+
+/** Серия дней «Лабиринта дня»: сколько дней подряд и дата последнего. */
+const DAILY_STREAK_KEY = '@laberint_daily_streak';
+export type DailyStreak = { count: number; last: string };
+
+function dayBefore(day: string): string {
+  const d = new Date(`${day}T12:00:00`);
+  d.setDate(d.getDate() - 1);
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${dd}`;
+}
+
+export async function loadDailyStreak(): Promise<DailyStreak> {
+  try {
+    const raw = await AsyncStorage.getItem(DAILY_STREAK_KEY);
+    if (!raw) return { count: 0, last: '' };
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return { count: 0, last: '' };
+    const p = parsed as Record<string, unknown>;
+    return {
+      count: typeof p.count === 'number' && Number.isFinite(p.count) && p.count > 0 ? Math.floor(p.count) : 0,
+      last: typeof p.last === 'string' ? p.last : '',
+    };
+  } catch {
+    return { count: 0, last: '' };
+  }
+}
+
+/**
+ * Отметить день серии. Вчерашний день продолжает серию, пропуск - начинает
+ * заново с единицы. Повторное прохождение в тот же день счёт не меняет.
+ */
+export async function bumpDailyStreak(day: string): Promise<number> {
+  try {
+    const current = await loadDailyStreak();
+    if (current.last === day) return current.count;
+    const count = current.last === dayBefore(day) ? current.count + 1 : 1;
+    await AsyncStorage.setItem(DAILY_STREAK_KEY, JSON.stringify({ count, last: day }));
+    return count;
+  } catch {
+    return 0;
+  }
 }
 
 export async function loadAwards(): Promise<AwardId[]> {

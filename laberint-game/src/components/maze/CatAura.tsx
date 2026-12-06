@@ -19,10 +19,13 @@ export default function CatAura({
   anim,
   cell,
   reduceMotion = false,
+  boost = 0,
 }: {
   anim: Animated.ValueXY;
   cell: number;
   reduceMotion?: boolean;
+  /** Комбо 0..1: аура растёт и светится ярче, когда буквы собирают подряд. */
+  boost?: number;
 }) {
   const t = useRef(new Animated.Value(0)).current;
 
@@ -43,12 +46,16 @@ export default function CatAura({
     return () => loop.stop();
   }, [t, reduceMotion]);
 
-  const size = cell * 2.8;
+  const strength = Math.max(0, Math.min(1, boost));
+  const size = cell * (2.8 + strength * 0.5);
   const offset = (size - cell) / 2;
   const ring = size * 0.78;
 
   const makeOpacity = (a: number, b: number) =>
-    t.interpolate({ inputRange: [0, 0.5, 1], outputRange: [a, b, a] });
+    Animated.multiply(
+      t.interpolate({ inputRange: [0, 0.5, 1], outputRange: [a, b, a] }),
+      1 + strength * 0.5,
+    );
 
   const makeScale = (a: number, b: number) =>
     t.interpolate({ inputRange: [0, 0.5, 1], outputRange: [a, b, a] });
