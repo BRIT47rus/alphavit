@@ -2340,7 +2340,7 @@ const winRound = useCallback(() => {
               ref={boardRef}
               {...pan.panHandlers}
               style={[styles.boardBox, { width: '100%', height: '100%', backgroundColor: themePalette.paper, borderColor: themePalette.border }, SIZES.shadowLg]}
-              accessibilityLabel={`Лабиринт: собери буквы слова ${level.word} по порядку и дойди до звезды. Веди котёнка пальцем или мышкой.`}
+              accessibilityLabel={`Лабиринт: собери буквы слова ${level.word} по порядку и дойди до звезды. Веди котёнка пальцем или мышкой. Собрано ${collectedCount} из ${level.word.length}. Цель: ${currentIdx >= 0 ? `буква ${level.word[currentIdx]}` : 'звезда'}. Пёсик: ${dogActive ? (dogMode === 'chase' ? 'гонится' : 'рядом') : 'нет'}.`}
             >
               <Svg width={boardSide} height={boardSide} viewBox={`0 0 ${maze.size} ${maze.size}`}>
                 <MazeBoardArt

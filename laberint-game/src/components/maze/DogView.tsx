@@ -83,6 +83,8 @@ export default function DogView({
       </Text>
       {mood && !resting ? (
         <Text
+          accessibilityElementsHidden
+          importantForAccessibility="no"
           style={{
             position: 'absolute',
             top: -cell * 0.18,
