@@ -45,6 +45,7 @@ import PortalCell from '../components/maze/PortalCell';
 import NightLayer from '../components/maze/NightLayer';
 import Snowfall from '../components/maze/Snowfall';
 import ThemeMotes from '../components/maze/ThemeMotes';
+import HowToPlay from '../components/maze/HowToPlay';
 import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, dailyLevel, dateKey, levelBySlug, nextLevel, STAGES, isStageComplete, stageOfLevelNumber, stageTheme, type LevelInfo, type StageInfo } from '../data/levels';
 import { catSkinById } from '../data/catSkins';
@@ -2995,6 +2996,7 @@ const winRound = useCallback(() => {
                     a11y="Продолжить игру"
                     onPress={() => { playSfx('click'); pointerRef.current = null; setPaused(false); }}
                   />
+                  <HowToPlay mode="maze" dog={dogOn} />
                   <View style={styles.winSecondaryRow}>
                     <SecondaryButton
                       label="🔁 Заново"

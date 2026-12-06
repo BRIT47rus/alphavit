@@ -10,6 +10,7 @@ import { BigButton, SecondaryButton } from '../components/maze/MazeButtons';
 import BonusPickup from '../components/maze/BonusPickup';
 import CollectBurst from '../components/maze/CollectBurst';
 import Confetti from '../components/maze/Confetti';
+import HowToPlay from '../components/maze/HowToPlay';
 import { useRequireUnlock } from '../utils/accessGate';
 import { RUN_SENTENCES, runById, nextRun, type RunSentence } from '../data/wordMaze';
 import { catSkinById } from '../data/catSkins';
@@ -1203,7 +1204,13 @@ export default function MazeRunScreen() {
                 a11y="Продолжить забег"
                 onPress={() => { playSfx('click'); setPaused(false); }}
               />
+              <HowToPlay mode="run" dog={level.dogs.length > 0} />
               <View style={styles.overlaySecondary}>
+                <SecondaryButton
+                  label="🔁 Заново"
+                  a11y="Начать забег заново"
+                  onPress={() => { playSfx('click'); setPaused(false); resetRun('playing'); }}
+                />
                 <SecondaryButton
                   label="🏠 В меню"
                   a11y="Вернуться в меню"
