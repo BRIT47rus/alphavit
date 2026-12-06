@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Image, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Image, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -7,6 +7,9 @@ import GradientBackground from '../components/GradientBackground';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import { BigButton, SecondaryButton } from '../components/maze/MazeButtons';
+import BonusPickup from '../components/maze/BonusPickup';
+import CollectBurst from '../components/maze/CollectBurst';
+import Confetti from '../components/maze/Confetti';
 import { useRequireUnlock } from '../utils/accessGate';
 import { RUN_SENTENCES, runById, nextRun, type RunSentence } from '../data/wordMaze';
 import {
@@ -24,11 +27,15 @@ import {
   RUN_CAT_H,
   RUN_CAT_W,
   RUN_DOG_STUN_MS,
+  RUN_FISH_MS,
+  RUN_FREEZE_MS,
   RUN_INVULN_MS,
   RUN_ROWS,
+  RUN_SPEED_BOOST_MULT,
   stepCamera,
   stepDog,
   stepRunner,
+  swipeInput,
   wordsDone,
   type RunDog,
   type RunLevel,
@@ -87,9 +94,8 @@ export default function MazeRunScreen() {
   // ─── Геометрия ─────────────────────────────────────────
   const topBarH = r.s(r.isSmall ? 40 : 46);
   const hudH = r.s(r.isSmall ? 38 : 44);
-  const controlsH = r.s(r.isSmall ? 68 : 80);
   const boardW = Math.max(220, r.width - SIZES.paddingSm * 2);
-  const boardAvailH = Math.max(140, r.height - topBarH - hudH - controlsH - SIZES.paddingMd * 3);
+  const boardAvailH = Math.max(140, r.height - topBarH - hudH - SIZES.paddingMd * 3);
   const visibleCols = r.isMobilePhone ? 11 : 14;
   const cell = Math.max(20, Math.min(64, Math.floor(Math.min(boardW / visibleCols, boardAvailH / RUN_ROWS))));
   const viewW = boardW;
@@ -116,6 +122,23 @@ export default function MazeRunScreen() {
   const [wordFlash, setWordFlash] = useState<{ word: string; key: number } | null>(null);
   const [runStars, setRunStars] = useState(3);
   const [prevId, setPrevId] = useState(level.id);
+
+  // ─── Бонусы и вау-эффекты ──────────────────────────────
+  /** Собранные бонусы (по id) - рисуем только оставшиеся. */
+  const [bonusTaken, setBonusTaken] = useState<Record<string, boolean>>({});
+  const bonusTakenRef = useRef<Record<string, boolean>>({});
+  const [shieldOn, setShieldOn] = useState(false);
+  const shieldRef = useRef(false);
+  const [speedOn, setSpeedOn] = useState(false);
+  const speedUntilRef = useRef(0);
+  const speedOnRef = useRef(false);
+  const [freezeOn, setFreezeOn] = useState(false);
+  const freezeUntilRef = useRef(0);
+  const freezeOnRef = useRef(false);
+  /** Искры/пыль: вспышка частиц в точке (сбор слога, приземление, бонус). */
+  const [spark, setSpark] = useState<{ x: number; y: number; key: number; color: string } | null>(null);
+  /** «Пружинка» кота: растяжение в прыжке, сплющивание при посадке. */
+  const catStretch = useRef(new Animated.Value(1)).current;
 
   const runnerRef = useRef<RunnerState>(createRunner(level));
   const inputRef = useRef({ left: false, right: false, jumpPressed: false });
@@ -165,11 +188,23 @@ export default function MazeRunScreen() {
       freshDogs.forEach((d, i) => dogAnims[i % dogAnims.length]!.setValue(dogPx(d)));
       setWordFlash(null);
       setRunStars(3);
+      bonusTakenRef.current = {};
+      setBonusTaken({});
+      shieldRef.current = false;
+      setShieldOn(false);
+      speedUntilRef.current = 0;
+      speedOnRef.current = false;
+      setSpeedOn(false);
+      freezeUntilRef.current = 0;
+      freezeOnRef.current = false;
+      setFreezeOn(false);
+      setSpark(null);
+      catStretch.setValue(1);
       flash.setValue(0);
       boardShake.setValue(0);
       setPhaseBoth(to);
     },
-    [boardShake, cameraAnim, catAnim, catFacing, catOpacity, catPx, cell, clearAll, dogAnims, dogPx, flash, level, setPhaseBoth, viewCols],
+    [boardShake, cameraAnim, catAnim, catFacing, catOpacity, catPx, catStretch, cell, clearAll, dogAnims, dogPx, flash, level, setPhaseBoth, viewCols],
   );
 
   // Новая фраза (в т.ч. «Дальше» - router.replace на тот же экран):
@@ -198,9 +233,41 @@ export default function MazeRunScreen() {
     [reduceMotion, schedule, wordPop],
   );
 
+  /** Вспышка частиц в точке мира (сбор слога, приземление, бонус). */
+  const sparkAt = useCallback(
+    (x: number, y: number, color: string) => {
+      if (reduceMotion) return;
+      const key = Date.now() + Math.random();
+      setSpark({ x, y, key, color });
+      schedule(() => setSpark((cur) => (cur?.key === key ? null : cur)), 750);
+    },
+    [reduceMotion, schedule],
+  );
+
+  /** «Пружинка» кота: >1 - растянулся в прыжке, <1 - сплющился при посадке. */
+  const squash = useCallback(
+    (to: number) => {
+      if (reduceMotion) return;
+      Animated.sequence([
+        Animated.timing(catStretch, { toValue: to, duration: 60, useNativeDriver: true }),
+        Animated.spring(catStretch, { toValue: 1, speed: 20, bounciness: 10, useNativeDriver: true }),
+      ]).start();
+    },
+    [catStretch, reduceMotion],
+  );
+
   // ─── Поимка / победа ─────────────────────────────────
   const hurt = useCallback(() => {
     if (invulnRef.current > 0 || phaseRef.current !== 'playing') return;
+    // Щит-пузырь принимает удар на себя - сердечко целое.
+    if (shieldRef.current) {
+      shieldRef.current = false;
+      setShieldOn(false);
+      invulnRef.current = 900;
+      playSfx('magic');
+      haptic('light');
+      return;
+    }
     playSfx('wrong');
     haptic('warning');
     const left = Math.max(0, heartsRef.current - 1);
@@ -265,20 +332,41 @@ export default function MazeRunScreen() {
         jumpPressed: inputRef.current.jumpPressed,
       };
       inputRef.current.jumpPressed = false;
-      let next = stepRunner(runnerRef.current, input, dtMs, level);
+      // Бонусы: рыбка - рывок, лёд - псы замирают. Время живёт в ref,
+      // state переключаем только при изменении (не каждый кадр).
+      const now = Date.now();
+      const boosted = now < speedUntilRef.current;
+      if (boosted !== speedOnRef.current) {
+        speedOnRef.current = boosted;
+        setSpeedOn(boosted);
+      }
+      const frozen = now < freezeUntilRef.current;
+      if (frozen !== freezeOnRef.current) {
+        freezeOnRef.current = frozen;
+        setFreezeOn(frozen);
+      }
+      const prev = runnerRef.current;
+      let next = stepRunner(prev, input, dtMs, level, boosted ? RUN_SPEED_BOOST_MULT : 1);
+      if (prev.onGround && !next.onGround && next.vy < 0) squash(1.18);
+      if (!prev.onGround && next.onGround) {
+        squash(0.82);
+        sparkAt(next.x, next.y + 0.35, APP_THEME.runShadow);
+      }
 
-      // Пёсики: патруль / «испуг» после прыжка сверху.
+      // Пёсики: патруль / «испуг» после прыжка сверху. Замороженные стоят.
       let dogStateChanged = false;
-      dogsRef.current = dogsRef.current.map((d) => {
-        if (d.stunMs > 0) {
-          const stunMs = Math.max(0, d.stunMs - dtMs);
-          if (stunMs === 0) dogStateChanged = true;
-          return { ...d, stunMs };
-        }
-        return stepDog(d, dtMs);
-      });
-      dogsRef.current.forEach((d, i) => dogAnims[i % dogAnims.length]!.setValue(dogPx(d)));
-      if (dogStateChanged) setDogs(dogsRef.current.map((x) => ({ ...x })));
+      if (!frozen) {
+        dogsRef.current = dogsRef.current.map((d) => {
+          if (d.stunMs > 0) {
+            const stunMs = Math.max(0, d.stunMs - dtMs);
+            if (stunMs === 0) dogStateChanged = true;
+            return { ...d, stunMs };
+          }
+          return stepDog(d, dtMs);
+        });
+        dogsRef.current.forEach((d, i) => dogAnims[i % dogAnims.length]!.setValue(dogPx(d)));
+        if (dogStateChanged) setDogs(dogsRef.current.map((x) => ({ ...x })));
+      }
 
       // Столкновение с пёсиком: сверху - «испуг», сбоку - минус сердечко.
       for (const d of dogsRef.current) {
@@ -304,6 +392,7 @@ export default function MazeRunScreen() {
         const vowel = [...syl.text].find((ch) => isRunVowel(ch));
         playSfx(vowel ? 'letter_vowel' : 'letter_consonant');
         haptic('light');
+        sparkAt(syl.x, syl.y, APP_THEME.accentGold);
         const word = level.words[syl.wordIndex]!;
         if (syl.syllableIndex === word.syllables.length - 1) {
           playSfx('correct');
@@ -311,10 +400,38 @@ export default function MazeRunScreen() {
           flashWord(word.text);
           checkpointRef.current =
             level.checkpoints[Math.min(level.checkpoints.length - 1, syl.wordIndex + 1)] ?? checkpointRef.current;
+          // Слово собрано - сердечко возвращается (до 3): чтение лечит.
+          if (heartsRef.current < 3) {
+            heartsRef.current += 1;
+            setHearts(heartsRef.current);
+          }
         }
         if (idx + 1 >= level.syllables.length) {
           playSfx('magic');
         }
+      }
+
+      // Бонусы: рыбка - быстрее, пузырь - щит, лёд - заморозка псов.
+      for (const b of level.bonuses) {
+        if (bonusTakenRef.current[b.id]) continue;
+        if (Math.abs(b.x - next.x) > 0.65 || Math.abs(b.y - next.y) > 0.7) continue;
+        bonusTakenRef.current = { ...bonusTakenRef.current, [b.id]: true };
+        setBonusTaken({ ...bonusTakenRef.current });
+        if (b.kind === 'fish') {
+          speedUntilRef.current = Date.now() + RUN_FISH_MS;
+          playSfx('star');
+          sparkAt(b.x, b.y, APP_THEME.accentBlue);
+        } else if (b.kind === 'shield') {
+          shieldRef.current = true;
+          setShieldOn(true);
+          playSfx('magic');
+          sparkAt(b.x, b.y, APP_THEME.accentGreen);
+        } else {
+          freezeUntilRef.current = Date.now() + RUN_FREEZE_MS;
+          playSfx('powerup_freeze');
+          sparkAt(b.x, b.y, APP_THEME.accentCyan);
+        }
+        haptic('light');
       }
 
       // Монетки.
@@ -359,6 +476,8 @@ export default function MazeRunScreen() {
       flashWord,
       hurt,
       level,
+      sparkAt,
+      squash,
       viewCols,
       voiceEnabled,
       winRun,
@@ -397,6 +516,44 @@ export default function MazeRunScreen() {
   }, [phase, pulse, reduceMotion]);
 
   // ─── Ввод ────────────────────────────────────────────
+  /**
+   * Управление свайпами (решение владельца): свайп вправо/влево - бег,
+   * длинный свайп вверх - прыжок. Работает и пальцем, и мышью: на вебе
+   * жест начинается только с зажатой ЛКМ (PanResponder получает mousedown),
+   * кот двигается, пока кнопка зажата, отпустил - остановился.
+   *
+   * Направление держится, пока палец/курсор смещён от точки нажатия:
+   * ребёнок ведёт вправо - кот бежит вправо. Прыжок срабатывает один раз
+   * на подъём; чтобы прыгнуть снова, нужно вернуть палец вниз.
+   */
+  const swipe = useMemo(() => {
+    let jumped = false;
+
+    const apply = (dx: number, dy: number) => {
+      const res = swipeInput(dx, dy, jumped);
+      jumped = res.jumped;
+      const input = inputRef.current;
+      input.left = res.left;
+      input.right = res.right;
+      if (res.jump) input.jumpPressed = true;
+    };
+    const release = () => {
+      inputRef.current.left = false;
+      inputRef.current.right = false;
+      jumped = false;
+    };
+
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: () => apply(0, 0),
+      onPanResponderMove: (_e, g) => apply(g.dx, g.dy),
+      onPanResponderRelease: release,
+      onPanResponderTerminate: release,
+      onPanResponderTerminationRequest: () => false,
+    });
+  }, []);
+
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     const mapLeft = new Set(['arrowleft', 'a', 'ф']);
@@ -466,8 +623,26 @@ export default function MazeRunScreen() {
             ))}
           </View>
           <View style={styles.modeChip}>
-            <Text style={styles.modeChipText}>🏃 Слоги · {collected}/{level.syllables.length}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.modeChipText}>
+              🏃 Слоги · {collected}/{level.syllables.length}
+              {shieldOn ? ' 🫧' : ''}
+              {speedOn ? ' 🐟' : ''}
+              {freezeOn ? ' ❄️' : ''}
+            </Text>
           </View>
+          <Pressable
+            onPress={() => {
+              playSfx('click');
+              inputRef.current = { left: false, right: false, jumpPressed: false };
+              setPaused((v) => !v);
+            }}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel={paused ? 'Продолжить' : 'Пауза'}
+            style={({ pressed }) => [styles.pauseBtn, pressed && styles.pauseBtnPressed]}
+          >
+            <Text style={styles.pauseText}>{paused ? '▶' : '⏸'}</Text>
+          </Pressable>
           <MusicButton size={r.s(r.isSmall ? 38 : 42)} />
         </View>
 
@@ -512,8 +687,9 @@ export default function MazeRunScreen() {
             }}
           >
             <View
+              {...swipe.panHandlers}
               style={[styles.board, { width: viewW, height: viewH }]}
-              accessibilityLabel={`Словарный лабиринт. Предложение ${level.sentence}. Собери слоги по порядку и добеги до звезды.`}
+              accessibilityLabel={`Словарный лабиринт. Предложение ${level.sentence}. Собери слоги по порядку и добеги до звезды. Свайп вправо - бежать, вверх - прыжок.`}
             >
               <Animated.View
                 style={{
@@ -525,29 +701,56 @@ export default function MazeRunScreen() {
                   transform: [{ translateX: cameraAnim }],
                 }}
               >
-                {/* Фон: облака и кусты-изгородь */}
-                {Array.from({ length: Math.ceil(level.width / 7) }, (_, i) => (
-                  <Text
-                    key={`cloud-${i}`}
-                    style={{ position: 'absolute', left: (i * 7 + 2) * cell, top: 0.5 * cell, fontSize: cell * 0.8, opacity: 0.6 }}
-                  >
-                    ☁️
-                  </Text>
-                ))}
-                {Array.from({ length: Math.ceil(level.width / 5) }, (_, i) => (
-                  <Text
-                    key={`bush-${i}`}
-                    style={{
-                      position: 'absolute',
-                      left: (i * 5 + 3.4) * cell,
-                      top: (level.groundY - 1.1) * cell,
-                      fontSize: cell * 0.9,
-                      opacity: 0.35,
-                    }}
-                  >
-                    🌿
-                  </Text>
-                ))}
+                {/* Дальний слой: солнце и облака едут медленнее мира -
+                    параллакс глубины (parallaxShift в движке). */}
+                <Animated.View
+                  pointerEvents="none"
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: 0,
+                    width: level.width * cell,
+                    height: viewH,
+                    transform: [{ translateX: Animated.multiply(cameraAnim, -(1 - 0.3)) }],
+                  }}
+                >
+                  <Text style={{ position: 'absolute', left: 3 * cell, top: 0.2 * cell, fontSize: cell * 0.9 }}>🌞</Text>
+                  {Array.from({ length: Math.ceil(level.width / 7) }, (_, i) => (
+                    <Text
+                      key={`cloud-${i}`}
+                      style={{ position: 'absolute', left: (i * 7 + 2) * cell, top: 0.5 * cell, fontSize: cell * 0.8, opacity: 0.6 }}
+                    >
+                      ☁️
+                    </Text>
+                  ))}
+                </Animated.View>
+                {/* Ближний слой: кусты-изгородь - почти в мире, но чуть мягче. */}
+                <Animated.View
+                  pointerEvents="none"
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: 0,
+                    width: level.width * cell,
+                    height: viewH,
+                    transform: [{ translateX: Animated.multiply(cameraAnim, -(1 - 0.75)) }],
+                  }}
+                >
+                  {Array.from({ length: Math.ceil(level.width / 5) }, (_, i) => (
+                    <Text
+                      key={`bush-${i}`}
+                      style={{
+                        position: 'absolute',
+                        left: (i * 5 + 3.4) * cell,
+                        top: (level.groundY - 1.1) * cell,
+                        fontSize: cell * 0.9,
+                        opacity: 0.35,
+                      }}
+                    >
+                      🌿
+                    </Text>
+                  ))}
+                </Animated.View>
 
                 {/* Земля */}
                 <View
@@ -610,9 +813,17 @@ export default function MazeRunScreen() {
                     alignItems: 'center',
                   }}
                 >
-                  <Text style={{ fontSize: cell * 1.05, opacity: allCollected ? 1 : 0.45 }}>
+                  <Animated.Text
+                    style={{
+                      fontSize: cell * 1.05,
+                      opacity: allCollected ? 1 : 0.45,
+                      transform: [
+                        { scale: allCollected ? pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.2] }) : 1 },
+                      ],
+                    }}
+                  >
                     {allCollected ? '⭐' : '🔒'}
-                  </Text>
+                  </Animated.Text>
                   <View
                     style={{
                       width: Math.max(3, cell * 0.1),
@@ -622,6 +833,20 @@ export default function MazeRunScreen() {
                     }}
                   />
                 </View>
+
+                {/* Бонусы: рыбка / пузырь / лёд */}
+                {level.bonuses.map((b) =>
+                  bonusTaken[b.id] ? null : (
+                    <BonusPickup
+                      key={b.id}
+                      x={b.x - 0.5}
+                      y={b.y - 0.5}
+                      cell={cell}
+                      kind={b.kind}
+                      reduceMotion={reduceMotion}
+                    />
+                  ),
+                )}
 
                 {/* Монетки */}
                 {level.coins.map((c) =>
@@ -677,6 +902,11 @@ export default function MazeRunScreen() {
                   );
                 })}
 
+                {/* Искры: сбор слога, бонус, пыль при посадке */}
+                {spark && (
+                  <CollectBurst key={spark.key} x={spark.x} y={spark.y} cell={cell} color={spark.color} />
+                )}
+
                 {/* Пёсики */}
                 {dogs.map((d, i) => (
                   <Animated.View
@@ -704,7 +934,7 @@ export default function MazeRunScreen() {
                     width: RUN_CAT_W * cell,
                     height: RUN_CAT_H * cell,
                     opacity: catOpacity,
-                    transform: [...catAnim.getTranslateTransform(), { scaleX: catFacing }],
+                    transform: [...catAnim.getTranslateTransform(), { scaleX: catFacing }, { scaleY: catStretch }],
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
@@ -751,62 +981,9 @@ export default function MazeRunScreen() {
           </Animated.View>
         </View>
 
-        {/* Кнопки управления: крупные, как у детей */}
-        <View style={[styles.controls, { height: controlsH }]}>
-          <View style={styles.controlsSide}>
-            <Pressable
-              onPressIn={() => {
-                inputRef.current.left = true;
-              }}
-              onPressOut={() => {
-                inputRef.current.left = false;
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="Бежать влево"
-              style={({ pressed }) => [styles.ctrlBtn, pressed && styles.ctrlBtnPressed]}
-            >
-              <Text style={styles.ctrlText}>◀</Text>
-            </Pressable>
-            <Pressable
-              onPressIn={() => {
-                inputRef.current.right = true;
-              }}
-              onPressOut={() => {
-                inputRef.current.right = false;
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="Бежать вправо"
-              style={({ pressed }) => [styles.ctrlBtn, pressed && styles.ctrlBtnPressed]}
-            >
-              <Text style={styles.ctrlText}>▶</Text>
-            </Pressable>
-          </View>
-          <Pressable
-            onPressIn={() => {
-              inputRef.current.jumpPressed = true;
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Прыжок"
-            style={({ pressed }) => [styles.jumpBtn, pressed && styles.ctrlBtnPressed]}
-          >
-            <Text style={styles.jumpText}>⤴ Прыжок</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => {
-              playSfx('click');
-              inputRef.current = { left: false, right: false, jumpPressed: false };
-              setPaused((v) => !v);
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={paused ? 'Продолжить' : 'Пауза'}
-            style={({ pressed }) => [styles.pauseBtn, pressed && styles.ctrlBtnPressed]}
-          >
-            <Text style={styles.pauseText}>{paused ? '▶' : '⏸'}</Text>
-          </Pressable>
-          {r.isWeb && !r.isMobilePhone && (
-            <Text style={styles.keyHint}>← → / A D · пробел</Text>
-          )}
-        </View>
+        {/* Кнопки управления убраны: управление свайпами по полю
+            (вправо/влево - бег, длинный свайп вверх - прыжок; мышью -
+            с зажатой ЛКМ). Пауза живёт в шапке. */}
 
         {/* Готовый старт - поверх всего экрана (на маленьком поле карточка не помещается) */}
         {phase === 'ready' && (
@@ -823,7 +1000,10 @@ export default function MazeRunScreen() {
                 ))}
               </View>
               <Text style={styles.overlayHint}>
-                Собирай слоги по порядку - из них получатся слова, а из слов предложение. Прыгай через ступеньки! Пёсика можно перепрыгнуть сверху.
+                Собирай слоги по порядку - из них получатся слова, а из слов предложение. Свайп вправо - беги, свайп вверх - прыжок. Пёсика можно перепрыгнуть сверху.
+              </Text>
+              <Text style={styles.overlaySubHint}>
+                Мышкой: зажми ЛКМ и веди вправо/влево, резко вверх - прыжок. Клавиатура: ← → и пробел.
               </Text>
               <BigButton label="▶ Погнали!" a11y="Начать забег" onPress={startRun} />
             </View>
@@ -887,6 +1067,7 @@ export default function MazeRunScreen() {
           }}
         >
           <View style={styles.modalRoot}>
+            <Confetti />
             <View style={[CARD_STYLES.base, styles.winCard]}>
               <Text style={styles.winEmoji}>🎉</Text>
               <Text style={styles.winTitle}>Предложение собрано!</Text>
@@ -914,6 +1095,9 @@ export default function MazeRunScreen() {
               </View>
               <Text style={styles.winRemaining}>
                 {remaining > 0 ? `Осталось слогов: ${remaining}` : 'Все слоги собраны!'}
+              </Text>
+              <Text style={styles.winRemaining}>
+                ⭐ Монетки: {coinsTaken.size} из {level.coins.length}
               </Text>
               <BigButton
                 label={`▶ Дальше: ${nextSentence.emoji}`}
@@ -1040,55 +1224,6 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.surfaceLight,
     ...SIZES.shadowLg,
   },
-  controls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: SIZES.paddingSm,
-    paddingHorizontal: SIZES.paddingMd,
-    paddingBottom: SIZES.paddingSm,
-  },
-  controlsSide: {
-    flexDirection: 'row',
-    gap: SIZES.paddingSm,
-  },
-  ctrlBtn: {
-    width: 62,
-    height: 62,
-    borderRadius: SIZES.radiusRound,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: APP_THEME.surface,
-    borderWidth: 3,
-    borderColor: APP_THEME.accentBlue,
-    ...SIZES.shadowMd,
-  },
-  ctrlBtnPressed: {
-    transform: [{ scale: 0.94 }],
-    opacity: 0.9,
-  },
-  ctrlText: {
-    color: APP_THEME.accentBlueDark,
-    fontSize: 26,
-    fontWeight: '800',
-  },
-  jumpBtn: {
-    flex: 1,
-    maxWidth: 220,
-    height: 62,
-    borderRadius: SIZES.radiusRound,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: APP_THEME.accentGreen,
-    borderWidth: 3,
-    borderColor: APP_THEME.surface,
-    ...SIZES.shadowMd,
-  },
-  jumpText: {
-    color: APP_THEME.textOnColor,
-    fontSize: 18,
-    fontWeight: '800',
-  },
   pauseBtn: {
     width: 48,
     height: 48,
@@ -1099,15 +1234,14 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: APP_THEME.borderWarm,
   },
+  pauseBtnPressed: {
+    transform: [{ scale: 0.94 }],
+    opacity: 0.9,
+  },
   pauseText: {
     color: APP_THEME.textPrimary,
     fontSize: 16,
     fontWeight: '800',
-  },
-  keyHint: {
-    color: APP_THEME.textMuted,
-    fontSize: 12,
-    fontWeight: '700',
   },
   wordFlash: {
     position: 'absolute',
@@ -1183,6 +1317,12 @@ const styles = StyleSheet.create({
     color: APP_THEME.textSecondary,
     fontSize: 13,
     lineHeight: 19,
+    textAlign: 'center',
+  },
+  overlaySubHint: {
+    color: APP_THEME.textMuted,
+    fontSize: 11,
+    lineHeight: 16,
     textAlign: 'center',
   },
   overlaySecondary: {

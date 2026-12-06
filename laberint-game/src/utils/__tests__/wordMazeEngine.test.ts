@@ -11,13 +11,17 @@ import {
   currentWordProgress,
   isStomp,
   overlaps,
+  parallaxShift,
   RUN_CAT_H,
   RUN_GROUND_Y,
   RUN_ROWS,
+  RUN_SPEED_BOOST_MULT,
   splitSyllables,
   stepCamera,
   stepDog,
   stepRunner,
+  SWIPE_JUMP_PX,
+  swipeInput,
   wordsDone,
 } from '../wordMazeEngine';
 
@@ -78,8 +82,32 @@ describe('wordMazeEngine: трасса', () => {
     const b = buildRunLevel(RUN_SENTENCES[0]!, { dogs: true });
     expect(a.syllables).toEqual(b.syllables);
     expect(a.coins).toEqual(b.coins);
+    expect(a.bonuses).toEqual(b.bonuses);
     expect(a.dogs).toEqual(b.dogs);
     expect(a.platforms).toEqual(b.platforms);
+  });
+
+  test('бонусы: детерминированы, в мире и не поверх слогов', () => {
+    let total = 0;
+    for (const sentence of RUN_SENTENCES) {
+      const level = buildRunLevel(sentence, { dogs: false });
+      const again = buildRunLevel(sentence, { dogs: false });
+      expect(level.bonuses).toEqual(again.bonuses);
+      for (const b of level.bonuses) {
+        expect(['fish', 'shield', 'freeze']).toContain(b.kind);
+        expect(b.x).toBeGreaterThan(level.startX + 1);
+        expect(b.x).toBeLessThan(level.finishX);
+        expect(b.y).toBeGreaterThan(2.5);
+        expect(b.y).toBeLessThan(RUN_GROUND_Y);
+        // Не висит вплотную к слогу - ребёнок отличает бонус от цели.
+        for (const s of level.syllables) {
+          expect(Math.hypot(s.x - b.x, s.y - b.y)).toBeGreaterThan(1);
+        }
+        total++;
+      }
+    }
+    // Длинные предложения получают бонусы, короткие могут обойтись.
+    expect(total).toBeGreaterThan(3);
   });
 
   test('пёсики не ставятся на первый слог и патрулируют в своих границах', () => {
@@ -145,6 +173,31 @@ describe('wordMazeEngine: физика кота', () => {
     for (let i = 0; i < 600; i++) cat = stepRunner(cat, { left: false, right: true, jumpPressed: false }, 16, level);
     expect(cat.x).toBeLessThan(level.width);
   });
+
+  test('рыбка ускоряет: за те же кадры кот дальше', () => {
+    const level = buildRunLevel(RUN_SENTENCES[0]!, { dogs: false });
+    let normal = createRunner(level);
+    let boosted = createRunner(level);
+    for (let i = 0; i < 30; i++) {
+      normal = stepRunner(normal, { left: false, right: true, jumpPressed: false }, 16, level);
+      boosted = stepRunner(boosted, { left: false, right: true, jumpPressed: false }, 16, level, RUN_SPEED_BOOST_MULT);
+    }
+    expect(boosted.x).toBeGreaterThan(normal.x + 0.3);
+    // Множитель в разумных пределах - это рывок, а не телепорт.
+    expect(RUN_SPEED_BOOST_MULT).toBeGreaterThan(1.2);
+    expect(RUN_SPEED_BOOST_MULT).toBeLessThan(2);
+  });
+
+  test('параллакс: дальний слой сдвигается меньше ближнего', () => {
+    expect(parallaxShift(0, 0.3)).toBe(0);
+    expect(parallaxShift(100, 0.3)).toBeCloseTo(70);
+    expect(parallaxShift(100, 0.8)).toBeCloseTo(20);
+    expect(parallaxShift(100, 1)).toBe(0); // слой мира - без контр-сдвига
+    expect(parallaxShift(50, 0.3)).toBeLessThan(parallaxShift(100, 0.3));
+    // Глубина зажата: не бывает «быстрее мира» и отрицательного сдвига.
+    expect(parallaxShift(100, 5)).toBe(0);
+    expect(parallaxShift(100, -1)).toBe(100);
+  });
 });
 
 describe('wordMazeEngine: камера', () => {
@@ -199,5 +252,81 @@ describe('wordMazeEngine: прогресс слов', () => {
     expect(overlaps(box, { x: 0.8, y: 0.8, w: 0.4, h: 0.4 })).toBe(true);
     expect(overlaps(box, { x: 3, y: 3, w: 0.4, h: 0.4 })).toBe(false);
     expect(RUN_ROWS).toBeGreaterThan(RUN_GROUND_Y);
+  });
+
+  test('свайпы: вправо/влево держат направление, вверх - один прыжок на подъём', () => {
+    // Дрожание пальца меньше мёртвой зоны - не свайп.
+    expect(swipeInput(6, -6, false)).toMatchObject({ left: false, right: false, jump: false });
+    // Свайп вправо/влево.
+    expect(swipeInput(40, 0, false)).toMatchObject({ right: true, left: false });
+    expect(swipeInput(-40, 0, false)).toMatchObject({ left: true, right: false });
+    // Короткий подъём - ещё не прыжок.
+    expect(swipeInput(0, -SWIPE_JUMP_PX + 2, false).jump).toBe(false);
+    // Длинный свайп вверх - прыжок ровно один раз.
+    const first = swipeInput(0, -SWIPE_JUMP_PX - 10, false);
+    expect(first.jump).toBe(true);
+    expect(first.jumped).toBe(true);
+    const held = swipeInput(0, -SWIPE_JUMP_PX - 20, first.jumped);
+    expect(held.jump).toBe(false);
+    expect(held.jumped).toBe(true);
+    // Палец опустился ниже половины порога - прыжок снова заряжен.
+    const rearmed = swipeInput(0, -SWIPE_JUMP_PX / 2 + 1, held.jumped);
+    expect(rearmed.jumped).toBe(false);
+    expect(swipeInput(0, -SWIPE_JUMP_PX - 10, rearmed.jumped).jump).toBe(true);
+    // Диагональ вверх-вправо: и бег, и прыжок.
+    expect(swipeInput(50, -60, false)).toMatchObject({ right: true, jump: true });
+  });
+
+  /**
+   * Проходимость всех уровней: простой бот держит «вправо» и прыгает,
+   * когда впереди ступенька или следующий слог выше кота, и обязан
+   * собрать ВСЕ слоги и дойти до финиша. Пёсики выключены - проверяем
+   * геометрию трассы, а не боевого соперника.
+   */
+  test('каждое предложение проходится: все слоги собраны, финиш достигнут', () => {
+    for (const sentence of RUN_SENTENCES) {
+      const level = buildRunLevel(sentence, { dogs: false });
+      let cat = createRunner(level);
+      let collected = 0;
+      let maxX = cat.x;
+      for (let frame = 0; frame < 60 * 120 && collected < level.syllables.length; frame++) {
+        const nextSyl = level.syllables[collected];
+        const ahead = nextSyl ? nextSyl.x - cat.x : Infinity;
+        const needsHeight = nextSyl ? nextSyl.y < cat.y - 0.25 : false;
+        // Кот на полке/ступеньке - не прыгать от каждого блока под ногами.
+        const onHighGround = cat.onGround && cat.y < RUN_GROUND_Y - RUN_CAT_H / 2 - 0.2;
+        const obstacleAhead = level.platforms.some(
+          (p) =>
+            p.kind !== 'ground' &&
+            p.x + p.w > cat.x &&
+            p.x - cat.x < 1.0 &&
+            p.y < cat.y + RUN_CAT_H / 2 + 0.05 &&
+            p.y + p.h > cat.y - RUN_CAT_H / 2,
+        );
+        const jump = cat.onGround && ((obstacleAhead && !onHighGround) || (ahead < 1.8 && needsHeight));
+        cat = stepRunner(cat, { left: false, right: true, jumpPressed: jump }, 16, level);
+        maxX = Math.max(maxX, cat.x);
+        // Тот же критерий сбора, что в экране.
+        const syl = level.syllables[collected];
+        if (syl && overlaps(catBox(cat.x, cat.y), { x: syl.x - 0.6, y: syl.y - 0.45, w: 1.2, h: 0.9 })) {
+          collected++;
+        }
+      }
+      expect({ id: sentence.id, collected }).toEqual({ id: sentence.id, collected: level.syllables.length });
+      // После сбора кот способен добраться до финиша.
+      for (let frame = 0; frame < 60 * 60 && cat.x < level.finishX - 0.9; frame++) {
+        const obstacleAhead = level.platforms.some(
+          (p) =>
+            p.kind !== 'ground' &&
+            p.x + p.w > cat.x &&
+            p.x - cat.x < 1.0 &&
+            p.y < cat.y + RUN_CAT_H / 2 + 0.05 &&
+            p.y + p.h > cat.y - RUN_CAT_H / 2,
+        );
+        cat = stepRunner(cat, { left: false, right: true, jumpPressed: cat.onGround && obstacleAhead }, 16, level);
+      }
+      expect({ id: sentence.id, reached: cat.x >= level.finishX - 0.9 }).toEqual({ id: sentence.id, reached: true });
+      expect(maxX).toBeGreaterThan(level.startX);
+    }
   });
 });

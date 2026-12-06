@@ -39,6 +39,11 @@ export const RUN_DOG_SPEED = 1.35;
 export const RUN_DOG_STUN_MS = 2600;
 /** Неуязвимость после потери сердечка (мс). */
 export const RUN_INVULN_MS = 1800;
+/** Множитель скорости под бонусом «рыбка». */
+export const RUN_SPEED_BOOST_MULT = 1.5;
+/** Сколько действуют бонусы (мс): рыбка / лёд / щит - щит держится до удара. */
+export const RUN_FISH_MS = 2600;
+export const RUN_FREEZE_MS = 3200;
 
 // ─── Типы ───────────────────────────────────────────────
 
@@ -58,6 +63,10 @@ export type RunSyllable = {
 };
 
 export type RunCoin = { id: string; x: number; y: number };
+
+/** Бонус на трассе: рыбка - ускорение, пузырь - щит, лёд - заморозка псов. */
+export type RunBonusKind = 'fish' | 'shield' | 'freeze';
+export type RunBonus = { id: string; kind: RunBonusKind; x: number; y: number };
 
 export type RunDog = {
   id: string;
@@ -86,6 +95,7 @@ export type RunLevel = {
   platforms: RunPlatform[];
   syllables: RunSyllable[];
   coins: RunCoin[];
+  bonuses: RunBonus[];
   dogs: RunDog[];
   /** x старта каждого слова: после собранного слова кот возрождается здесь. */
   checkpoints: number[];
@@ -208,8 +218,10 @@ export function buildRunLevel(
     platforms.push({ x, y: 3.3, w: 2.2, h: 0.3, kind: 'ledge' });
   }
 
-  // Слоги: «дорожка» из лёгкой волны по высоте - надо подпрыгивать.
-  const wave = [4.25, 3.75, 4.1, 3.55, 4.3, 3.9];
+  // Слоги: «дорожка» из лёгкой волны по высоте. Первые - на уровне бега
+  // (их собирает даже просто бегущий кот), каждая 4-я повыше - её берут
+  // прыжком, как в Марио.
+  const wave = [4.3, 3.9, 4.15, 3.55, 4.3, 3.95];
   const syllables: RunSyllable[] = flat.map((s, i) => ({
     id: `w${s.wordIndex}-s${s.syllableIndex}`,
     text: s.text,
@@ -254,6 +266,21 @@ export function buildRunLevel(
     }
   }
 
+  // Бонусы вдоль трассы: один на каждые четыре слога, между слогами.
+  // Рыбка - ускорение, пузырь - щит, лёд - заморозить псов. Детерминированно
+  // от id уровня: расстановка не меняется между забегами.
+  const bonuses: RunBonus[] = [];
+  const bonusKinds: RunBonusKind[] = ['fish', 'shield', 'freeze'];
+  for (let i = 3, n = 0; i < flat.length; i += 4, n++) {
+    const bx = firstX + (i - 0.5) * SYLLABLE_SPACING;
+    // Не вешаем бонус над ступенькой-блоком - там кот и так прыгает.
+    const onBlock = platforms.some(
+      (p) => p.kind !== 'ground' && bx > p.x - 0.6 && bx < p.x + p.w + 0.6 && p.y > 3.5,
+    );
+    if (onBlock) continue;
+    bonuses.push({ id: `bonus-${i}`, kind: bonusKinds[n % bonusKinds.length]!, x: bx, y: 4.2 });
+  }
+
   // Чекпойнты слов: старт первого и x первого слога каждого следующего.
   const checkpoints: number[] = words.map((_, wi) => {
     if (wi === 0) return startX;
@@ -274,6 +301,7 @@ export function buildRunLevel(
     platforms,
     syllables,
     coins,
+    bonuses,
     dogs,
     checkpoints,
   };
@@ -311,12 +339,13 @@ export function createRunnerAt(level: RunLevel, x: number): RunnerState {
  * Один кадр физики. dtMs зажат, чтобы фоновая вкладка не телепортировала
  * кота через стены; шаг разделён по осям - у стены кот скользит вдоль неё.
  */
-export function stepRunner(state: RunnerState, input: RunnerInput, dtMs: number, level: RunLevel): RunnerState {
+export function stepRunner(state: RunnerState, input: RunnerInput, dtMs: number, level: RunLevel, speedMult = 1): RunnerState {
   const dt = Math.max(0, Math.min(48, dtMs)) / 1000;
   if (dt === 0) return state;
 
   const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-  const targetVx = dir * RUN_SPEED;
+  const maxSpeed = RUN_SPEED * Math.max(0.2, speedMult);
+  const targetVx = dir * maxSpeed;
   const dvx = targetVx - state.vx;
   const maxDv = RUN_ACCEL * dt;
   let vx = state.vx + Math.max(-maxDv, Math.min(maxDv, dvx));
@@ -370,6 +399,19 @@ export function stepRunner(state: RunnerState, input: RunnerInput, dtMs: number,
     vy = 0;
     onGround = true;
   }
+  // «Стоим ровно на поверхности»: после приземления y прижат к p.y - halfH,
+  // и в следующем кадре пересечения коробок уже нет (касание - не
+  // пересечение). Без этой проверки onGround мигал бы через кадр, а прыжок
+  // зависел бы от фазы кадра.
+  if (!onGround && vy >= 0) {
+    for (const p of level.platforms) {
+      if (Math.abs(y + halfH - p.y) < 0.02 && x + halfW > p.x && x - halfW < p.x + p.w) {
+        onGround = true;
+        vy = 0;
+        break;
+      }
+    }
+  }
 
   const facing: 1 | -1 = dir !== 0 ? (dir > 0 ? 1 : -1) : state.facing;
   return { x, y, vx, vy, onGround, facing, coyoteMs };
@@ -389,6 +431,17 @@ export function stepCamera(current: number, target: number, dtMs: number): numbe
   const k = 1 - Math.exp(-Math.max(0, dtMs) / 110);
   const next = current + (target - current) * k;
   return Math.abs(next - target) < 0.002 ? target : next;
+}
+
+/**
+ * Контр-сдвиг слоя декора для параллакса: слой лежит в мире, который едет
+ * на -camera, а мы добавляем +camera*(1-depth) - в итоге дальний слой
+ * (depth 0.3) сдвигается на 30% хода камеры, ближний (0.8) - на 80%.
+ * Глубина 1 - «часть мира», без контр-сдвига.
+ */
+export function parallaxShift(camera: number, depth: number): number {
+  const d = Math.max(0, Math.min(1, depth));
+  return camera * (1 - d);
 }
 
 // ─── Пёсик ─────────────────────────────────────────────
@@ -416,6 +469,31 @@ export function catTouchesDog(cat: RunnerState, dog: RunDog): boolean {
 /** Прыжок сверху: кот падает и его низ выше середины пёсика. */
 export function isStomp(cat: RunnerState, dog: RunDog): boolean {
   return cat.vy > 1.5 && cat.y < dog.y - 0.05;
+}
+
+// ─── Управление свайпами ───────────────────────────────
+/** px: меньше этого смещение - ещё не свайп (палец дрогнул). */
+export const SWIPE_DEADZONE_PX = 12;
+/** px: «длинный» свайп вверх, после которого кот прыгает. */
+export const SWIPE_JUMP_PX = 34;
+
+export type SwipeResult = { left: boolean; right: boolean; jump: boolean; jumped: boolean };
+
+/**
+ * Свайп → ввод кота. Направление держится, пока палец/курсор смещён от
+ * точки нажатия (веди вправо - кот бежит вправо). Прыжок - один раз на
+ * подъём: `jumped` не даёт прыгать каждый кадр, пока палец поднят; чтобы
+ * прыгнуть снова, палец надо опустить ниже половины порога.
+ */
+export function swipeInput(dx: number, dy: number, jumped: boolean): SwipeResult {
+  const triggerJump = dy < -SWIPE_JUMP_PX && !jumped;
+  const nextJumped = triggerJump ? true : dy > -SWIPE_JUMP_PX / 2 ? false : jumped;
+  return {
+    left: dx < -SWIPE_DEADZONE_PX,
+    right: dx > SWIPE_DEADZONE_PX,
+    jump: triggerJump,
+    jumped: nextJumped,
+  };
 }
 
 // ─── Прогресс слова/предложения ────────────────────────
