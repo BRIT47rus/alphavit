@@ -3,6 +3,9 @@ import {
   Animated,
   Easing,
   Image,
+  Modal,
+  PanResponder,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,18 +20,38 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import AdBanner from '../components/AdBanner';
 import BackButton from '../components/BackButton';
 import GradientBackground from '../components/GradientBackground';
-import { LABYRINTH_LEVELS } from '../data/labyrinthData';
+import { LABYRINTH_LEVELS, getLabyrinthStage } from '../data/labyrinthData';
+import type { LabLevel } from '../data/labyrinthData';
 import { useResponsive } from '../utils/responsive';
 import { playSfx } from '../utils/sounds';
-import { updateBestScore } from '../utils/storage';
+import { Speech } from '../utils/speech';
+import { addStars, updateBestScore } from '../utils/storage';
+import { scheduleCloudSync } from '../utils/cloudSave';
 import { APP_THEME } from '../utils/theme';
 import { SCREEN_STYLES, SIZES } from '../utils/sharedStyles';
 import { useReduceMotion } from '../utils/motion';
 
 const PROGRESS_KEY = '@alphabet_labyrinth_level';
+const STATS_KEY = '@alphabet_labyrinth_stats';
+
 const CAT_IMG = require('../../assets/images/mascot-game/cat-peek-right-hero-s1.webp');
+const CAT_LEFT_IMG = require('../../assets/images/mascot-game/cat-peek-left-hero-left.webp');
+const CAT_HAPPY_IMG = require('../../assets/images/mascot-game/cat-peek-top-wink-c2.webp');
 
 type Pos = { row: number; col: number };
+type Dir = 'up' | 'down' | 'left' | 'right';
+type Snapshot = {
+  player: Pos;
+  collected: string[];
+  trail: string[];
+  steps: number;
+  keyCollected: boolean;
+  lastDir: Dir;
+};
+
+type LevelStat = { bestSteps?: number; stars?: number };
+type StatsMap = Record<string, LevelStat>;
+
 type ConfettiPiece = {
   id: number;
   x: number;
@@ -40,6 +63,15 @@ type ConfettiPiece = {
   delay: number;
 };
 
+type FloatLetter = {
+  id: number;
+  char: string;
+  x: Animated.Value;
+  y: Animated.Value;
+  scale: Animated.Value;
+  opacity: Animated.Value;
+};
+
 const CONFETTI_COLORS = [
   APP_THEME.accentYellow,
   APP_THEME.accentGreen,
@@ -49,11 +81,18 @@ const CONFETTI_COLORS = [
   APP_THEME.accentCyan,
 ];
 
-const DIRS: { dr: number; dc: number; label: string; arrow: string }[] = [
-  { dr: -1, dc: 0, label: 'Вверх', arrow: '▲' },
-  { dr: 0, dc: 1, label: 'Вправо', arrow: '▶' },
-  { dr: 1, dc: 0, label: 'Вниз', arrow: '▼' },
-  { dr: 0, dc: -1, label: 'Влево', arrow: '◀' },
+const DIRS: { dr: number; dc: number; label: string; arrow: string; dir: Dir }[] = [
+  { dr: -1, dc: 0, label: 'Вверх', arrow: '▲', dir: 'up' },
+  { dr: 0, dc: 1, label: 'Вправо', arrow: '▶', dir: 'right' },
+  { dr: 1, dc: 0, label: 'Вниз', arrow: '▼', dir: 'down' },
+  { dr: 0, dc: -1, label: 'Влево', arrow: '◀', dir: 'left' },
+];
+
+const STAGE_BIOMES = [
+  { colors: ['#D7F5D0', '#F3FFE8', '#FFF8D6'] as const, locations: [0, 0.55, 1] as const, label: 'Сад', accent: APP_THEME.accentGreen },
+  { colors: ['#FFE9C9', '#FFF6E8', '#FFFBEF'] as const, locations: [0, 0.55, 1] as const, label: 'Дом', accent: APP_THEME.accentOrange },
+  { colors: ['#DCEBFF', '#EEF5FF', '#FFF6DD'] as const, locations: [0, 0.55, 1] as const, label: 'Приключение', accent: APP_THEME.accentBlue },
+  { colors: ['#E8DEFF', '#F6F0FF', '#FFF3D8'] as const, locations: [0, 0.55, 1] as const, label: 'Волшебство', accent: APP_THEME.accentPurple },
 ];
 
 function samePos(a: Pos, b: Pos): boolean {
@@ -68,6 +107,67 @@ function isAdjacent(a: Pos, b: Pos): boolean {
 
 function keyOf(p: Pos): string {
   return `${p.row}:${p.col}`;
+}
+
+function clampLevelIndex(idx: number): number {
+  return Math.max(0, Math.min(idx, LABYRINTH_LEVELS.length - 1));
+}
+
+function calcStars(steps: number, par?: number): number {
+  const p = par ?? 12;
+  if (steps <= p) return 3;
+  if (steps <= p + 4) return 2;
+  return 1;
+}
+
+function isWalkable(level: LabLevel, row: number, col: number, keyCollected: boolean): boolean {
+  const cell = level.grid[row]?.[col];
+  if (cell !== 1) return false;
+  if (level.door && !keyCollected && level.door.row === row && level.door.col === col) return false;
+  return true;
+}
+
+function bfsNextStep(level: LabLevel, from: Pos, target: Pos, keyCollected: boolean): Pos | null {
+  if (samePos(from, target)) return null;
+  const rows = level.grid.length;
+  const cols = level.grid[0].length;
+  const q: Pos[] = [from];
+  const prev = new Map<string, string | null>();
+  prev.set(keyOf(from), null);
+  while (q.length > 0) {
+    const cur = q.shift() as Pos;
+    if (samePos(cur, target)) break;
+    for (const d of DIRS) {
+      const nr = cur.row + d.dr;
+      const nc = cur.col + d.dc;
+      if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
+      if (!isWalkable(level, nr, nc, keyCollected)) continue;
+      const k = `${nr}:${nc}`;
+      if (prev.has(k)) continue;
+      prev.set(k, keyOf(cur));
+      q.push({ row: nr, col: nc });
+    }
+  }
+  const targetKey = keyOf(target);
+  if (!prev.has(targetKey)) return null;
+  let curKey: string | null = targetKey;
+  let back: string | null = prev.get(curKey) ?? null;
+  if (back === null) return null;
+  while (back !== null && back !== keyOf(from)) {
+    curKey = back;
+    back = prev.get(curKey) ?? null;
+  }
+  if (!curKey) return null;
+  const [r0, c0] = curKey.split(':').map(Number);
+  return { row: r0, col: c0 };
+}
+
+function getPortalExit(level: LabLevel, pos: Pos): Pos | null {
+  if (!level.portals) return null;
+  const [a, b] = level.portals;
+  if (samePos(pos, a)) return { ...b };
+  if (samePos(pos, b)) return { ...a };
+  return null;
 }
 
 export default function LabyrinthScreen() {
@@ -86,16 +186,32 @@ export default function LabyrinthScreen() {
   const [hintCell, setHintCell] = useState<Pos | null>(null);
   const [shakeCell, setShakeCell] = useState<string | null>(null);
   const [confetti, setConfetti] = useState<ConfettiPiece[]>([]);
+  const [steps, setSteps] = useState(0);
+  const [stats, setStats] = useState<StatsMap>({});
+  const [history, setHistory] = useState<Snapshot[]>([]);
+  const [keyCollected, setKeyCollected] = useState(false);
+  const [lastDir, setLastDir] = useState<Dir>('right');
+  const [heroMood, setHeroMood] = useState<'normal' | 'happy'>('normal');
+  const [showLevels, setShowLevels] = useState(false);
+  const [autoHintOn, setAutoHintOn] = useState(false);
+  const [floatLetter, setFloatLetter] = useState<FloatLetter | null>(null);
+  const [lastEarnedStars, setLastEarnedStars] = useState(0);
+  const [allLevelsDone, setAllLevelsDone] = useState(false);
 
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shakeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const winTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const moodTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const winGuard = useRef(false);
   const heroScale = useRef(new Animated.Value(1)).current;
   const heroNudge = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const winPop = useRef(new Animated.Value(0)).current;
+  const goalPulse = useRef(new Animated.Value(0)).current;
 
-  const level = LABYRINTH_LEVELS[Math.min(levelIndex, LABYRINTH_LEVELS.length - 1)];
+  const level: LabLevel = LABYRINTH_LEVELS[clampLevelIndex(levelIndex)];
+  const stage = getLabyrinthStage(levelIndex);
+  const biome = STAGE_BIOMES[stage] ?? STAGE_BIOMES[0];
   const rows = level.grid.length;
   const cols = level.grid[0].length;
 
@@ -109,11 +225,11 @@ export default function LabyrinthScreen() {
   );
   const nextRequired = requiredPickups.find((p) => !collected.has(keyOf(p))) ?? null;
   const allCollected = collectedCount >= requiredPickups.length;
+  const levelStat = stats[level.id];
 
-  // Responsive board sizing
   const boardMaxW = Math.min(width - r.padding * 2, r.isTablet ? 560 : 460);
   const boardMaxH = Math.min(
-    height - (r.isTablet ? 340 : 320) - insets.bottom,
+    height - (r.isTablet ? 360 : 340) - insets.bottom,
     r.isTablet ? 560 : 420
   );
   const cellSize = Math.floor(Math.min(boardMaxW / cols, boardMaxH / rows, r.isTablet ? 92 : 76));
@@ -121,9 +237,17 @@ export default function LabyrinthScreen() {
   const boardW = cellSizeClamped * cols;
   const boardH = cellSizeClamped * rows;
 
+  const persistStats = useCallback(async (next: StatsMap) => {
+    setStats(next);
+    try {
+      await AsyncStorage.setItem(STATS_KEY, JSON.stringify(next));
+    } catch {}
+    scheduleCloudSync();
+  }, []);
+
   const resetLevel = useCallback(
     (idx: number) => {
-      const lvl = LABYRINTH_LEVELS[Math.min(idx, LABYRINTH_LEVELS.length - 1)];
+      const lvl = LABYRINTH_LEVELS[clampLevelIndex(idx)];
       winGuard.current = false;
       setPlayer({ ...lvl.start });
       setCollected(new Set());
@@ -132,22 +256,35 @@ export default function LabyrinthScreen() {
       setHintCell(null);
       setShakeCell(null);
       setConfetti([]);
+      setSteps(0);
+      setHistory([]);
+      setKeyCollected(false);
+      setLastDir('right');
+      setHeroMood('normal');
+      setFloatLetter(null);
+      setLastEarnedStars(0);
+      setAllLevelsDone(false);
       winPop.setValue(0);
       heroScale.setValue(1);
       heroNudge.setValue({ x: 0, y: 0 });
+      goalPulse.setValue(0);
     },
-    [winPop, heroScale, heroNudge]
+    [winPop, heroScale, heroNudge, goalPulse]
   );
 
-  // Load progress
   useEffect(() => {
     let mounted = true;
     (async () => {
       try {
-        const raw = await AsyncStorage.getItem(PROGRESS_KEY);
+        const [raw, rawStats] = await Promise.all([
+          AsyncStorage.getItem(PROGRESS_KEY),
+          AsyncStorage.getItem(STATS_KEY),
+        ]);
         const idx = raw ? parseInt(raw, 10) : 0;
-        const safe = Number.isFinite(idx) ? Math.max(0, Math.min(idx, LABYRINTH_LEVELS.length - 1)) : 0;
+        const safe = Number.isFinite(idx) ? clampLevelIndex(idx) : 0;
+        const parsedStats: StatsMap = rawStats ? JSON.parse(rawStats) : {};
         if (mounted) {
+          setStats(parsedStats && typeof parsedStats === 'object' ? parsedStats : {});
           setLevelIndex(safe);
           resetLevel(safe);
           setLoaded(true);
@@ -164,210 +301,365 @@ export default function LabyrinthScreen() {
     };
   }, [resetLevel]);
 
-  // Cleanup timers
   useEffect(() => {
     return () => {
       if (hintTimer.current) clearTimeout(hintTimer.current);
       if (shakeTimer.current) clearTimeout(shakeTimer.current);
       if (winTimer.current) clearTimeout(winTimer.current);
+      if (moodTimer.current) clearTimeout(moodTimer.current);
+      if (idleTimer.current) clearTimeout(idleTimer.current);
+      Speech.stop().catch(() => {});
     };
   }, []);
+
+  // Goal pulse when ready
+  useEffect(() => {
+    goalPulse.stopAnimation();
+    if (reduceMotion || won || !allCollected) {
+      goalPulse.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(goalPulse, { toValue: 1, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        Animated.timing(goalPulse, { toValue: 0, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [allCollected, won, reduceMotion, goalPulse, levelIndex]);
+
+  // Idle auto-hint
+  const armIdleHint = useCallback(() => {
+    if (idleTimer.current) clearTimeout(idleTimer.current);
+    if (won) return;
+    idleTimer.current = setTimeout(() => {
+      setAutoHintOn(true);
+    }, 8000);
+  }, [won]);
+
+  useEffect(() => {
+    armIdleHint();
+    return () => {
+      if (idleTimer.current) clearTimeout(idleTimer.current);
+    };
+  }, [player, levelIndex, won, armIdleHint]);
+
+  useEffect(() => {
+    if (!autoHintOn || won) return;
+    // show hint once then disarm
+    const target = (!allCollected && nextRequired) ? { row: nextRequired.row, col: nextRequired.col } : level.goal;
+    const h = bfsNextStep(level, player, target, keyCollected);
+    if (h) {
+      setHintCell(h);
+      if (hintTimer.current) clearTimeout(hintTimer.current);
+      hintTimer.current = setTimeout(() => setHintCell(null), 1600);
+    }
+    setAutoHintOn(false);
+  }, [autoHintOn, won, player, level, allCollected, nextRequired, keyCollected]);
 
   const animateHeroStep = useCallback(
     (dr: number, dc: number) => {
       if (reduceMotion) return;
       heroScale.setValue(0.86);
-      Animated.spring(heroScale, {
-        toValue: 1,
-        friction: 5,
-        tension: 180,
-        useNativeDriver: true,
-      }).start();
+      Animated.spring(heroScale, { toValue: 1, friction: 5, tension: 180, useNativeDriver: true }).start();
       const n = 4;
       heroNudge.setValue({ x: dc * n, y: dr * n });
-      Animated.spring(heroNudge, {
-        toValue: { x: 0, y: 0 },
-        friction: 5,
-        tension: 160,
-        useNativeDriver: true,
-      }).start();
+      Animated.spring(heroNudge, { toValue: { x: 0, y: 0 }, friction: 5, tension: 160, useNativeDriver: true }).start();
     },
     [heroScale, heroNudge, reduceMotion]
   );
 
-  const spawnConfetti = useCallback(() => {
+  const bumpMood = useCallback((mood: 'happy') => {
+    setHeroMood(mood);
+    if (moodTimer.current) clearTimeout(moodTimer.current);
+    moodTimer.current = setTimeout(() => setHeroMood('normal'), 500);
+  }, []);
+
+  const spawnConfetti = useCallback((originCol: number, originRow: number) => {
     if (reduceMotion) {
       setConfetti([]);
       return;
     }
-    const pieces: ConfettiPiece[] = Array.from({ length: 28 }, (_, i) => ({
+    const pieces: ConfettiPiece[] = Array.from({ length: 32 }, (_, i) => ({
       id: i,
-      x: 10 + Math.random() * 80,
+      x: ((originCol + 0.5) / cols) * 100 + (Math.random() - 0.5) * 20,
       color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
       size: 6 + Math.random() * 8,
       rot: new Animated.Value(0),
       fall: new Animated.Value(0),
-      drift: (Math.random() - 0.5) * 60,
+      drift: (Math.random() - 0.5) * 90,
       delay: Math.random() * 250,
     }));
     setConfetti(pieces);
     pieces.forEach((p) => {
       Animated.parallel([
-        Animated.timing(p.fall, {
-          toValue: 1,
-          duration: 1800 + Math.random() * 600,
-          delay: p.delay,
-          easing: Easing.out(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(p.rot, {
-          toValue: 1,
-          duration: 1400 + Math.random() * 600,
-          delay: p.delay,
-          useNativeDriver: true,
-        }),
+        Animated.timing(p.fall, { toValue: 1, duration: 1800 + Math.random() * 600, delay: p.delay, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.timing(p.rot, { toValue: 1, duration: 1400 + Math.random() * 600, delay: p.delay, useNativeDriver: true }),
       ]).start();
     });
-  }, [reduceMotion]);
+  }, [reduceMotion, cols]);
 
-  const triggerWin = useCallback(() => {
+  const spawnFloatLetter = useCallback((char: string, from: Pos) => {
+    if (reduceMotion) return;
+    const startX = (from.col + 0.5) * cellSizeClamped;
+    const startY = (from.row + 0.5) * cellSizeClamped;
+    const fl: FloatLetter = {
+      id: Date.now(),
+      char,
+      x: new Animated.Value(startX),
+      y: new Animated.Value(startY),
+      scale: new Animated.Value(1),
+      opacity: new Animated.Value(1),
+    };
+    setFloatLetter(fl);
+    const targetX = boardW / 2;
+    const targetY = -18;
+    Animated.parallel([
+      Animated.timing(fl.x, { toValue: targetX, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(fl.y, { toValue: targetY, duration: 520, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+      Animated.sequence([
+        Animated.timing(fl.scale, { toValue: 1.3, duration: 180, useNativeDriver: true }),
+        Animated.timing(fl.scale, { toValue: 0.4, duration: 340, useNativeDriver: true }),
+      ]),
+      Animated.timing(fl.opacity, { toValue: 0, duration: 560, delay: 120, useNativeDriver: true }),
+    ]).start(() => setFloatLetter((cur) => (cur?.id === fl.id ? null : cur)));
+  }, [reduceMotion, cellSizeClamped, boardW]);
+
+  const speakWord = useCallback((word: string) => {
+    Speech.stop().catch(() => {});
+    Speech.speak(word.toLowerCase(), { language: 'ru-RU', rate: 0.85, pitch: 1.05 });
+  }, []);
+
+  const speakPrompt = useCallback((text: string) => {
+    Speech.stop().catch(() => {});
+    Speech.speak(text, { language: 'ru-RU', rate: 0.95 });
+  }, []);
+﻿  const triggerWin = useCallback(() => {
     if (winGuard.current) return;
     winGuard.current = true;
     setWon(true);
     playSfx('win');
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    spawnConfetti();
+    spawnConfetti(level.goal.col, level.goal.row);
     if (!reduceMotion) {
       winPop.setValue(0);
       Animated.spring(winPop, { toValue: 1, friction: 6, tension: 120, useNativeDriver: true }).start();
     } else {
       winPop.setValue(1);
     }
-    // progress
+    const earned = calcStars(steps, level.par);
+    setLastEarnedStars(earned);
+    if (earned >= 2) void addStars(earned === 3 ? 2 : 1);
     const reached = levelIndex + 1;
-    const next = Math.min(levelIndex + 1, LABYRINTH_LEVELS.length - 1);
     void updateBestScore('labyrinthLevels', reached, 'max');
-    void AsyncStorage.setItem(PROGRESS_KEY, String(next));
-  }, [levelIndex, reduceMotion, spawnConfetti, winPop]);
+    const nextStat: LevelStat = {
+      bestSteps: Math.min(levelStat?.bestSteps ?? steps, steps),
+      stars: Math.max(levelStat?.stars ?? 0, earned),
+    };
+    const nextStats = { ...stats, [level.id]: nextStat };
+    void persistStats(nextStats);
 
-  const tryMove = useCallback(
-    (target: Pos) => {
-      if (won) return;
-      if (!isAdjacent(player, target)) return;
-      const cell = level.grid[target.row]?.[target.col];
-      if (cell !== 1) return;
+    const isLast = levelIndex + 1 >= LABYRINTH_LEVELS.length;
+    if (isLast) {
+      setAllLevelsDone(true);
+      void AsyncStorage.setItem(PROGRESS_KEY, String(levelIndex));
+    } else {
+      void AsyncStorage.setItem(PROGRESS_KEY, String(levelIndex + 1));
+    }
+    if (level.word) {
+      setTimeout(() => speakWord(level.word as string), 450);
+    }
+  }, [level, levelIndex, steps, levelStat, stats, persistStats, reduceMotion, spawnConfetti, winPop, speakWord]);
 
-      const dr = target.row - player.row;
-      const dc = target.col - player.col;
-      animateHeroStep(dr, dc);
-      playSfx('step');
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+  const doMove = useCallback((target: Pos, source: 'tap' | 'dpad' | 'swipe' | 'key' | 'auto') => {
+    if (won) return;
+    if (!isAdjacent(player, target)) return;
+    const cell = level.grid[target.row]?.[target.col];
+    if (cell !== 1) return;
+    if (level.door && !keyCollected && samePos(target, level.door)) {
+      playSfx('wrong');
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+      setShakeCell(keyOf(target));
+      if (shakeTimer.current) clearTimeout(shakeTimer.current);
+      shakeTimer.current = setTimeout(() => setShakeCell(null), 350);
+      speakPrompt('Сначала возьми ключ');
+      return;
+    }
 
-      setPlayer(target);
-      setTrail((prev) => {
-        const next = new Set(prev);
-        next.add(keyOf(target));
-        return next;
-      });
+    const dr = target.row - player.row;
+    const dc = target.col - player.col;
+    const dir: Dir = dr < 0 ? 'up' : dr > 0 ? 'down' : dc > 0 ? 'right' : 'left';
+    const snap: Snapshot = {
+      player: { ...player },
+      collected: Array.from(collected),
+      trail: Array.from(trail),
+      steps,
+      keyCollected,
+      lastDir,
+    };
+    setHistory((h) => [...h.slice(-30), snap]);
+    setLastDir(dir);
+    animateHeroStep(dr, dc);
+    playSfx('step');
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
 
-      // pickup logic
-      const pickup = (level.pickups ?? []).find((p) => samePos(p, target));
-      if (pickup && !collected.has(keyOf(target))) {
-        const nextOrder = requiredPickups.filter((p) => collected.has(keyOf(p))).length;
-        const isCorrect = pickup.order === nextOrder;
-        const isDecoy = pickup.order < 0;
-        if (isCorrect) {
-          playSfx('pop');
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-          setCollected((prev) => {
-            const next = new Set(prev);
-            next.add(keyOf(target));
-            return next;
-          });
-          // win check after this collect (deferred to next state) handled below via effect
-        } else if (isDecoy || pickup.order > nextOrder) {
-          // wrong/early letter: gentle feedback, do NOT collect
-          playSfx('wrong');
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
-          const k = keyOf(target);
-          setShakeCell(k);
-          if (shakeTimer.current) clearTimeout(shakeTimer.current);
-          shakeTimer.current = setTimeout(() => setShakeCell(null), 350);
+    let finalPos = target;
+    const portalExit = getPortalExit(level, target);
+    let teleported = false;
+    if (portalExit) {
+      finalPos = portalExit;
+      teleported = true;
+    }
+
+    setPlayer(finalPos);
+    setSteps((s) => s + 1);
+    setTrail((prev) => {
+      const next = new Set(prev);
+      next.add(keyOf(target));
+      next.add(keyOf(finalPos));
+      return next;
+    });
+    if (teleported) {
+      playSfx('magic');
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    }
+
+    // Key pickup
+    if (level.key && !keyCollected && samePos(target, level.key)) {
+      setKeyCollected(true);
+      playSfx('star');
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      bumpMood('happy');
+    }
+
+    // Letter pickup
+    const pickup = (level.pickups ?? []).find((p) => samePos(p, target));
+    if (pickup && !collected.has(keyOf(target))) {
+      const nextOrder = requiredPickups.filter((p) => collected.has(keyOf(p))).length;
+      const isCorrect = pickup.order === nextOrder;
+      const isDecoy = pickup.order < 0;
+      if (isCorrect) {
+        playSfx('pop');
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+        spawnFloatLetter(pickup.char, target);
+        bumpMood('happy');
+        setCollected((prev) => {
+          const next = new Set(prev);
+          next.add(keyOf(target));
+          return next;
+        });
+      } else if (isDecoy || pickup.order > nextOrder) {
+        playSfx('wrong');
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+        const k = keyOf(target);
+        setShakeCell(k);
+        if (shakeTimer.current) clearTimeout(shakeTimer.current);
+        shakeTimer.current = setTimeout(() => setShakeCell(null), 350);
+        if (nextRequired) {
+          speakPrompt(`Сначала буква ${nextRequired.char}`);
         }
       }
+    }
+  }, [won, player, level, collected, trail, steps, keyCollected, lastDir, requiredPickups, nextRequired, animateHeroStep, bumpMood, spawnFloatLetter, speakPrompt]);
 
-    },
-    [won, player, level, collected, requiredPickups, animateHeroStep]
-  );
-
-  // Detect win when on goal and all required letters collected
+  // Win check
   useEffect(() => {
-    if (won) return;
-    if (!loaded) return;
+    if (won || !loaded) return;
     if (allCollected && samePos(player, level.goal)) {
       if (winTimer.current) clearTimeout(winTimer.current);
       winTimer.current = setTimeout(() => triggerWin(), 180);
     }
   }, [allCollected, player, level.goal, won, loaded, triggerWin]);
 
-  const moveByDir = useCallback(
-    (dr: number, dc: number) => {
-      tryMove({ row: player.row + dr, col: player.col + dc });
-    },
-    [player, tryMove]
-  );
+  const tryMove = useCallback((target: Pos) => {
+    if (won) return;
+    if (isAdjacent(player, target)) {
+      doMove(target, 'tap');
+      return;
+    }
+    const cell = level.grid[target.row]?.[target.col];
+    if (cell !== 1) return;
+    const step = bfsNextStep(level, player, target, keyCollected);
+    if (step) doMove(step, 'auto');
+  }, [won, player, level, keyCollected, doMove]);
 
-  // BFS for hint: next step toward nextRequired or goal
-  const computeHint = useCallback((): Pos | null => {
-    const target = !allCollected && nextRequired ? { row: nextRequired.row, col: nextRequired.col } : level.goal;
-    if (samePos(player, target)) return null;
-    const q: Pos[] = [player];
-    const prev = new Map<string, string | null>();
-    prev.set(keyOf(player), null);
-    while (q.length > 0) {
-      const cur = q.shift() as Pos;
-      if (samePos(cur, target)) break;
-      for (const d of DIRS) {
-        const nr = cur.row + d.dr;
-        const nc = cur.col + d.dc;
-        if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
-        if (level.grid[nr][nc] !== 1) continue;
-        const k = `${nr}:${nc}`;
-        if (prev.has(k)) continue;
-        prev.set(k, keyOf(cur));
-        q.push({ row: nr, col: nc });
-      }
+  const moveByDir = useCallback((dr: number, dc: number) => {
+    if (won) return;
+    const target = { row: player.row + dr, col: player.col + dc };
+    if (target.row < 0 || target.row >= rows || target.col < 0 || target.col >= cols) return;
+    if (isAdjacent(player, target)) {
+      doMove(target, 'dpad');
     }
-    const targetKey = keyOf(target);
-    if (!prev.has(targetKey)) return null;
-    // walk back from target to find first step
-    let curKey: string | null = targetKey;
-    let back: string | null = prev.get(curKey) ?? null;
-    if (back === null) return null;
-    while (back !== null && back !== keyOf(player)) {
-      curKey = back;
-      back = prev.get(curKey) ?? null;
-    }
-    if (!curKey) return null;
-    const [r0, c0] = curKey.split(':').map(Number);
-    return { row: r0, col: c0 };
-  }, [allCollected, nextRequired, level.goal, level.grid, player, rows, cols]);
+  }, [won, player, rows, cols, doMove]);
+
+  const panResponder = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 18 || Math.abs(g.dy) > 18,
+    onPanResponderRelease: (_, g) => {
+      if (won) return;
+      const { dx, dy } = g;
+      const adx = Math.abs(dx);
+      const ady = Math.abs(dy);
+      if (Math.max(adx, ady) < 20) return;
+      if (adx > ady) moveByDir(0, dx > 0 ? 1 : -1);
+      else moveByDir(dy > 0 ? 1 : -1, 0);
+    },
+  }), [won, moveByDir]);
+
+  const undo = useCallback(() => {
+    if (won) return;
+    setHistory((h) => {
+      if (h.length === 0) return h;
+      const prev = h[h.length - 1];
+      setPlayer(prev.player);
+      setCollected(new Set(prev.collected));
+      setTrail(new Set(prev.trail));
+      setSteps(prev.steps);
+      setKeyCollected(prev.keyCollected);
+      setLastDir(prev.lastDir);
+      playSfx('click');
+      return h.slice(0, -1);
+    });
+  }, [won]);
 
   const showHint = useCallback(() => {
     if (won) return;
-    const h = computeHint();
+    const h = bfsNextStep(level, player, (!allCollected && nextRequired) ? { row: nextRequired.row, col: nextRequired.col } : level.goal, keyCollected);
     playSfx('click');
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     if (!h) return;
     setHintCell(h);
     if (hintTimer.current) clearTimeout(hintTimer.current);
-    hintTimer.current = setTimeout(() => setHintCell(null), 1500);
-  }, [won, computeHint]);
+    hintTimer.current = setTimeout(() => setHintCell(null), 1600);
+  }, [won, level, player, allCollected, nextRequired, keyCollected]);
+
+  const undoRef = useRef(undo);
+  const showHintRef = useRef(showHint);
+  undoRef.current = undo;
+  showHintRef.current = showHint;
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const handler = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea') return;
+      const k = e.key.toLowerCase();
+      if (k === 'arrowup' || k === 'w') { e.preventDefault(); moveByDir(-1, 0); }
+      else if (k === 'arrowdown' || k === 's') { e.preventDefault(); moveByDir(1, 0); }
+      else if (k === 'arrowleft' || k === 'a') { e.preventDefault(); moveByDir(0, -1); }
+      else if (k === 'arrowright' || k === 'd') { e.preventDefault(); moveByDir(0, 1); }
+      else if (k === 'z' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); undoRef.current(); }
+      else if (k === 'h') { showHintRef.current(); }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [moveByDir]);
 
   const goNext = useCallback(() => {
     const isLast = levelIndex + 1 >= LABYRINTH_LEVELS.length;
     const next = isLast ? 0 : levelIndex + 1;
     playSfx('click');
+    Speech.stop().catch(() => {});
     setLevelIndex(next);
     resetLevel(next);
     void AsyncStorage.setItem(PROGRESS_KEY, String(next));
@@ -375,17 +667,23 @@ export default function LabyrinthScreen() {
 
   const restart = useCallback(() => {
     playSfx('click');
+    Speech.stop().catch(() => {});
     resetLevel(levelIndex);
   }, [levelIndex, resetLevel]);
 
-  const onCellPress = useCallback(
-    (row: number, col: number) => {
-      tryMove({ row, col });
-    },
-    [tryMove]
-  );
+  const selectLevel = useCallback((idx: number) => {
+    playSfx('click');
+    Speech.stop().catch(() => {});
+    setShowLevels(false);
+    setLevelIndex(idx);
+    resetLevel(idx);
+    void AsyncStorage.setItem(PROGRESS_KEY, String(idx));
+  }, [resetLevel]);
 
-  // --- render helpers ---
+  const onCellPress = useCallback((row: number, col: number) => {
+    tryMove({ row, col });
+  }, [tryMove]);
+
   const renderWordSlots = () => {
     if (!level.word) return null;
     const chars = level.word.split('');
@@ -398,21 +696,21 @@ export default function LabyrinthScreen() {
             const filled = pickup ? collected.has(keyOf(pickup)) : false;
             const isNext = pickup && nextRequired && samePos(pickup, nextRequired);
             return (
-              <View
-                key={`${level.id}-slot-${i}`}
-                style={[
-                  styles.slot,
-                  filled && styles.slotFilled,
-                  !filled && isNext && styles.slotNext,
-                ]}
-              >
-                <Text style={[styles.slotText, filled && styles.slotTextFilled]}>
-                  {filled ? ch : ''}
-                </Text>
+              <View key={`${level.id}-slot-${i}`} style={[styles.slot, filled && styles.slotFilled, !filled && isNext && styles.slotNext]}>
+                <Text style={[styles.slotText, filled && styles.slotTextFilled]}>{filled ? ch : ''}</Text>
               </View>
             );
           })}
         </View>
+        <Pressable
+          onPress={() => { playSfx('click'); speakWord(level.word as string); }}
+          accessibilityRole="button"
+          accessibilityLabel={`Прослушать слово ${level.word}`}
+          style={({ pressed }) => [styles.speakBtn, pressed && styles.speakBtnPressed]}
+          hitSlop={8}
+        >
+          <Text style={styles.speakBtnText}>🔊</Text>
+        </Pressable>
       </View>
     );
   };
@@ -429,64 +727,69 @@ export default function LabyrinthScreen() {
     const inTrail = trail.has(keyOf(pos)) && !isPlayer && !isStart;
     const shaking = shakeCell === keyOf(pos);
     const showPickup = pickup && !picked;
-
-    const cellStyle = [
-      styles.cell,
-      { width: cellSizeClamped, height: cellSizeClamped },
-      isWall ? styles.cellWall : styles.cellFloor,
-      inTrail && !isWall ? styles.cellTrail : null,
-      isGoal && !isWall ? styles.cellGoal : null,
-      hinted ? styles.cellHint : null,
-      shaking ? styles.cellShake : null,
-    ];
+    const isDoor = !!level.door && samePos(level.door, pos);
+    const doorOpen = isDoor && keyCollected;
+    const isKey = !!level.key && samePos(level.key, pos) && !keyCollected;
+    const isPortal = !!level.portals && (samePos(level.portals[0], pos) || samePos(level.portals[1], pos));
+    const goalScale = isGoal && allCollected && !won && !reduceMotion
+      ? goalPulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] })
+      : 1;
 
     return (
       <Pressable
         key={`c-${row}-${col}`}
-        style={cellStyle}
+        style={[
+          styles.cell,
+          { width: cellSizeClamped, height: cellSizeClamped },
+          isWall ? styles.cellWall : styles.cellFloor,
+          (row + col) % 2 === 0 && !isWall ? styles.cellFloorAlt : null,
+          inTrail && !isWall ? styles.cellTrail : null,
+          isGoal && !isWall ? styles.cellGoal : null,
+          isDoor && !doorOpen ? styles.cellDoorClosed : null,
+          isDoor && doorOpen ? styles.cellDoorOpen : null,
+          isPortal && !isPlayer ? styles.cellPortal : null,
+          hinted ? styles.cellHint : null,
+          shaking ? styles.cellShake : null,
+        ]}
         onPress={() => onCellPress(row, col)}
         disabled={isWall || won}
         accessibilityRole="button"
         accessibilityLabel={
-          isWall
-            ? 'Стена'
-            : isPlayer
-              ? 'Котёнок здесь'
-              : isGoal
-                ? 'Домик'
-                : showPickup
-                  ? `Буква ${pickup?.char}`
-                  : 'Клетка'
+          isWall ? 'Стена'
+            : isPlayer ? 'Котёнок здесь'
+            : isGoal ? 'Домик'
+            : isDoor && !doorOpen ? 'Дверь заперта'
+            : isKey ? 'Ключ'
+            : isPortal ? 'Портал'
+            : showPickup ? `Буква ${pickup?.char}`
+            : 'Путь'
         }
         accessibilityState={{ disabled: isWall || won }}
       >
-        {isGoal && !isPlayer ? <Text style={[styles.goalEmoji, { fontSize: cellSizeClamped * 0.55 }]}>🏠</Text> : null}
+        {inTrail && !isWall && !showPickup && !isGoal && !isKey && !isPortal && !isDoor ? <View style={styles.trailDot} /> : null}
+        {isPortal && !isPlayer ? <Text style={{ fontSize: cellSizeClamped * 0.42 }}>🌀</Text> : null}
+        {isDoor && !doorOpen ? <Text style={{ fontSize: cellSizeClamped * 0.46 }}>🚪</Text> : null}
+        {isDoor && doorOpen ? <Text style={{ fontSize: cellSizeClamped * 0.32, opacity: 0.6 }}>🔓</Text> : null}
+        {isKey && !isPlayer ? <Text style={{ fontSize: cellSizeClamped * 0.44 }}>🔑</Text> : null}
+        {isGoal && !isPlayer ? (
+          <Animated.Text style={{ fontSize: cellSizeClamped * 0.52, transform: [{ scale: goalScale as any }] }}>🏠</Animated.Text>
+        ) : null}
         {showPickup && !isPlayer ? (
-          <View style={styles.pickupBadge}>
-            <Text style={[styles.pickupText, { fontSize: cellSizeClamped * 0.38 }]}>{pickup?.char}</Text>
+          <View style={[styles.pickupBadge, nextRequired && samePos(pickup!, nextRequired) && styles.pickupBadgeNext]}>
+            <Text style={[styles.pickupText, { fontSize: cellSizeClamped * 0.36 }]}>{pickup?.char}</Text>
           </View>
         ) : null}
         {isPlayer ? (
-          <Animated.View
-            style={{
-              transform: [
-                { scale: heroScale },
-                { translateX: heroNudge.x },
-                { translateY: heroNudge.y },
-              ],
-            }}
-          >
+          <Animated.View style={{ transform: [{ scale: heroScale }, { translateX: heroNudge.x }, { translateY: heroNudge.y }, { scaleX: lastDir === 'left' ? -1 : 1 }] }}>
             <Image
-              source={CAT_IMG}
+              source={heroMood === 'happy' ? CAT_HAPPY_IMG : (lastDir === 'left' ? CAT_LEFT_IMG : CAT_IMG)}
               style={{ width: cellSizeClamped * 0.78, height: cellSizeClamped * 0.78 }}
               resizeMode="contain"
               accessibilityIgnoresInvertColors
             />
           </Animated.View>
         ) : null}
-        {!isWall && !isPlayer && !isGoal && !showPickup ? (
-          <View style={styles.floorDot} />
-        ) : null}
+        {!isWall && !isPlayer && !isGoal && !showPickup && !isKey && !isPortal && !isDoor && !inTrail ? <View style={styles.floorDot} /> : null}
       </Pressable>
     );
   };
@@ -501,30 +804,35 @@ export default function LabyrinthScreen() {
           const rotate = p.rot.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
           const opacity = p.fall.interpolate({ inputRange: [0, 0.75, 1], outputRange: [1, 1, 0] });
           return (
-            <Animated.View
-              key={p.id}
-              style={{
-                position: 'absolute',
-                left: `${p.x}%`,
-                top: 0,
-                width: p.size,
-                height: p.size * 1.4,
-                borderRadius: 2,
-                backgroundColor: p.color,
-                opacity,
-                transform: [{ translateY }, { translateX }, { rotate }],
-              }}
-            />
+            <Animated.View key={p.id} style={{ position: 'absolute', left: `${p.x}%`, top: 0, width: p.size, height: p.size * 1.4, borderRadius: 2, backgroundColor: p.color, opacity, transform: [{ translateY }, { translateX }, { rotate }] }} />
           );
         })}
       </View>
     );
   };
 
+  const renderStars = (count: number, size: number) => (
+    <View style={styles.starsRow}>
+      {[1, 2, 3].map((i) => (
+        <Text key={i} style={{ fontSize: size, opacity: i <= count ? 1 : 0.25, color: APP_THEME.star }}>{i <= count ? '★' : '☆'}</Text>
+      ))}
+    </View>
+  );
+
+  const progressDots = (
+    <View style={styles.progressDots} accessibilityLabel={`Уровень ${levelIndex + 1} из ${LABYRINTH_LEVELS.length}`}>
+      {LABYRINTH_LEVELS.map((lv, i) => {
+        const done = (stats[lv.id]?.stars ?? 0) > 0;
+        const active = i === levelIndex;
+        return <View key={lv.id} style={[styles.progressDot, done && styles.progressDotDone, active && styles.progressDotActive]} />;
+      })}
+    </View>
+  );
+
   const winScale = winPop.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] });
 
   return (
-    <GradientBackground>
+    <GradientBackground colors={biome.colors} locations={biome.locations}>
       <SafeAreaView style={SCREEN_STYLES.safeArea} edges={['left', 'right']}>
         <ScrollView
           style={styles.scroll}
@@ -532,124 +840,147 @@ export default function LabyrinthScreen() {
           showsVerticalScrollIndicator={false}
           bounces={false}
         >
-          {/* Header */}
-          <View style={[styles.header, { gap: r.s(8) }]}>
+          <View style={styles.header}>
             <BackButton onPress={() => router.back()} />
             <View style={styles.headerCenter}>
-              <Text style={[styles.title, { fontSize: r.s(28) }]}>Лабиринт</Text>
-              <Text style={styles.levelBadge}>
-                Уровень {levelIndex + 1} / {LABYRINTH_LEVELS.length}
-              </Text>
+              <Text style={[styles.title, { fontSize: r.s(26) }]}>Лабиринт</Text>
+              <Text style={styles.levelBadge}>Уровень {levelIndex + 1} / {LABYRINTH_LEVELS.length} · {biome.label}</Text>
             </View>
             <View style={styles.headerActions}>
-              <Pressable
-                style={styles.iconBtn}
-                onPress={showHint}
-                accessibilityRole="button"
-                accessibilityLabel="Подсказка"
-              >
+              <Pressable style={styles.iconBtn} onPress={() => setShowLevels(true)} accessibilityRole="button" accessibilityLabel="Выбрать уровень">
+                <Text style={styles.iconBtnText}>☰</Text>
+              </Pressable>
+              <Pressable style={styles.iconBtn} onPress={showHint} accessibilityRole="button" accessibilityLabel="Подсказка">
                 <Text style={styles.iconBtnText}>💡</Text>
               </Pressable>
-              <Pressable
-                style={styles.iconBtn}
-                onPress={restart}
-                accessibilityRole="button"
-                accessibilityLabel="Начать уровень заново"
-              >
-                <Text style={styles.iconBtnText}>🔄</Text>
+              <Pressable style={styles.iconBtn} onPress={restart} accessibilityRole="button" accessibilityLabel="Начать уровень заново">
+                <Text style={styles.iconBtnText}>↺</Text>
               </Pressable>
             </View>
           </View>
 
-          {/* Hint / task */}
-          <View style={styles.hintCard}>
-            <Text style={[styles.hintText, { fontSize: r.isTablet ? 20 : 17 }]}>{level.hint}</Text>
+          {progressDots}
+
+          <View style={styles.questCard}>
+            <View style={styles.questTopRow}>
+              <Text style={[styles.hintText, { fontSize: r.isTablet ? 19 : 16, flex: 1 }]}>{level.hint}</Text>
+              <View style={styles.stepsBadge} accessibilityLabel={`Шаги: ${steps}`}>
+                <Text style={styles.stepsBadgeText}>👣 {steps}</Text>
+              </View>
+            </View>
             {level.mode !== 'reach' && !allCollected ? (
-              <Text style={styles.hintSub}>
-                Собери буквы по порядку, потом иди к домику
-              </Text>
+              <Text style={styles.hintSub}>Собери буквы по порядку, потом иди к домику</Text>
             ) : level.mode !== 'reach' && allCollected ? (
               <Text style={styles.hintSubReady}>Все буквы собраны — иди к домику! 🏠</Text>
-            ) : null}
+            ) : (
+              <Text style={styles.hintSub}>Проведи котёнка к домику</Text>
+            )}
+            {renderWordSlots()}
+            {levelStat?.stars ? <View style={styles.bestRow}>{renderStars(levelStat.stars, 16)}<Text style={styles.bestText}>лучший: {levelStat.bestSteps ?? '—'} шаг.</Text></View> : null}
           </View>
 
-          {renderWordSlots()}
-
-          {/* Board */}
           <View style={styles.boardWrap}>
-            <View
-              style={[
-                styles.board,
-                { width: boardW, height: boardH },
-              ]}
-            >
+            <View style={[styles.board, { width: boardW + 6, height: boardH + 6 }]} {...panResponder.panHandlers}>
               {Array.from({ length: rows }, (_, row) => (
                 <View key={`row-${row}`} style={styles.row}>
                   {Array.from({ length: cols }, (_, col) => renderCell(row, col))}
                 </View>
               ))}
+              {floatLetter ? (
+                <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, transform: [{ translateX: floatLetter.x }, { translateY: floatLetter.y }, { scale: floatLetter.scale }], opacity: floatLetter.opacity }}>
+                  <View style={styles.floatLetterBubble}><Text style={styles.floatLetterText}>{floatLetter.char}</Text></View>
+                </Animated.View>
+              ) : null}
             </View>
           </View>
 
-          {/* D-pad controls */}
-          <View style={styles.dpad} accessibilityLabel="Кнопки управления">
-            <View style={styles.dpadRow}>
-              <DirButton dir={DIRS[0]} onPress={moveByDir} size={r.isTablet ? 64 : 56} disabled={won} />
-            </View>
-            <View style={styles.dpadRowMiddle}>
-              <DirButton dir={DIRS[3]} onPress={moveByDir} size={r.isTablet ? 64 : 56} disabled={won} />
-              <View style={[styles.dpadCenter, { width: r.isTablet ? 64 : 56, height: r.isTablet ? 64 : 56 }]}>
-                <Text style={styles.dpadCenterText}>🐾</Text>
+          <View style={styles.controlsRow}>
+            <View style={styles.dpad} accessibilityLabel="Кнопки направления">
+              <View style={styles.dpadRow}>
+                <DirButton dir={DIRS[0]} onPress={moveByDir} size={r.isTablet ? 62 : 54} disabled={won} />
               </View>
-              <DirButton dir={DIRS[1]} onPress={moveByDir} size={r.isTablet ? 64 : 56} disabled={won} />
+              <View style={styles.dpadRowMiddle}>
+                <DirButton dir={DIRS[3]} onPress={moveByDir} size={r.isTablet ? 62 : 54} disabled={won} />
+                <View style={[styles.dpadCenter, { width: r.isTablet ? 62 : 54, height: r.isTablet ? 62 : 54 }]} importantForAccessibility="no" accessibilityElementsHidden>
+                  <Text style={styles.dpadCenterText}>🐾</Text>
+                </View>
+                <DirButton dir={DIRS[1]} onPress={moveByDir} size={r.isTablet ? 62 : 54} disabled={won} />
+              </View>
+              <View style={styles.dpadRow}>
+                <DirButton dir={DIRS[2]} onPress={moveByDir} size={r.isTablet ? 62 : 54} disabled={won} />
+              </View>
             </View>
-            <View style={styles.dpadRow}>
-              <DirButton dir={DIRS[2]} onPress={moveByDir} size={r.isTablet ? 64 : 56} disabled={won} />
+
+            <View style={styles.sideActions}>
+              <Pressable style={[styles.undoBtn, history.length === 0 && styles.undoBtnDisabled]} onPress={undo} disabled={history.length === 0 || won} accessibilityRole="button" accessibilityLabel="Отменить шаг">
+                <Text style={styles.undoBtnIcon}>↶</Text>
+                <Text style={styles.undoBtnText}>Шаг назад</Text>
+              </Pressable>
+              <Text style={styles.footerTip}>Тапай по соседней клетке, свайпай или используй стрелки</Text>
             </View>
           </View>
-
-          <Text style={styles.footerTip}>Нажимай на соседнюю клетку или стрелки</Text>
         </ScrollView>
 
-        {/* Win overlay */}
         {won ? (
           <View style={styles.winOverlay}>
             {renderConfetti()}
             <Animated.View style={[styles.winCard, { transform: [{ scale: winScale }], opacity: winPop }]}>
-              <Text style={styles.winEmoji}>🎉</Text>
-              <Text style={styles.winTitle}>Молодец!</Text>
+              <Text style={styles.winEmoji}>{allLevelsDone ? '🏆' : '🎉'}</Text>
+              <Text style={styles.winTitle}>{allLevelsDone ? 'Все уровни пройдены!' : 'Молодец!'}</Text>
+              {renderStars(lastEarnedStars, 30)}
               <Text style={styles.winSub}>
                 {level.word ? `Слово «${level.word}» собрано!` : 'Котёнок пришёл домой!'}
               </Text>
               {level.wordEmoji ? <Text style={styles.winWordEmoji}>{level.wordEmoji}</Text> : null}
+              <Text style={styles.winStats}>Шагов: {steps}{level.par ? ` · цель: ${level.par}` : ''}</Text>
               <View style={styles.winActions}>
-                <Pressable
-                  style={[styles.winBtn, styles.winBtnSecondary]}
-                  onPress={restart}
-                  accessibilityRole="button"
-                  accessibilityLabel="Пройти уровень ещё раз"
-                >
+                <Pressable style={[styles.winBtn, styles.winBtnSecondary]} onPress={restart} accessibilityRole="button" accessibilityLabel="Пройти уровень ещё раз">
                   <Text style={styles.winBtnSecondaryText}>Ещё раз</Text>
                 </Pressable>
-                <Pressable
-                  style={[styles.winBtn, styles.winBtnPrimary]}
-                  onPress={goNext}
-                  accessibilityRole="button"
-                  accessibilityLabel={levelIndex + 1 >= LABYRINTH_LEVELS.length ? 'Начать сначала' : 'Следующий уровень'}
-                >
-                  <Text style={styles.winBtnPrimaryText}>
-                    {levelIndex + 1 >= LABYRINTH_LEVELS.length ? 'Сначала' : 'Дальше →'}
-                  </Text>
+                <Pressable style={[styles.winBtn, styles.winBtnPrimary]} onPress={goNext} accessibilityRole="button" accessibilityLabel={allLevelsDone ? 'Начать сначала' : 'Следующий уровень'}>
+                  <Text style={styles.winBtnPrimaryText}>{allLevelsDone ? 'Сначала' : 'Дальше →'}</Text>
                 </Pressable>
               </View>
+              {allLevelsDone ? <Text style={styles.winAllDone}>Ты помог котёнку пройти весь лабиринт! Можно выбрать любой уровень.</Text> : null}
             </Animated.View>
           </View>
         ) : null}
+
+        <Modal visible={showLevels} transparent animationType="fade" onRequestClose={() => setShowLevels(false)}>
+          <Pressable style={styles.modalBackdrop} onPress={() => setShowLevels(false)}>
+            <Pressable style={styles.modalCard} onPress={(e) => e.stopPropagation()}>
+              <Text style={styles.modalTitle}>Уровни</Text>
+              <ScrollView contentContainerStyle={styles.levelGrid} showsVerticalScrollIndicator={false}>
+                {LABYRINTH_LEVELS.map((lv, i) => {
+                  const st = stats[lv.id];
+                  const active = i === levelIndex;
+                  const unlocked = i === 0 || (stats[LABYRINTH_LEVELS[i - 1].id]?.stars ?? 0) > 0 || i <= levelIndex;
+                  return (
+                    <Pressable
+                      key={lv.id}
+                      style={[styles.levelItem, active && styles.levelItemActive, !unlocked && styles.levelItemLocked]}
+                      onPress={() => unlocked && selectLevel(i)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Уровень ${i + 1}${active ? ', текущий' : ''}${!unlocked ? ', закрыт' : ''}`}
+                    >
+                      <Text style={styles.levelItemNum}>{unlocked ? i + 1 : '🔒'}</Text>
+                      <Text style={styles.levelItemStars}>{unlocked ? '★'.repeat(st?.stars ?? 0) + '☆'.repeat(3 - (st?.stars ?? 0)) : ''}</Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+              <Pressable style={styles.modalCloseBtn} onPress={() => setShowLevels(false)} accessibilityRole="button" accessibilityLabel="Закрыть">
+                <Text style={styles.modalCloseText}>Закрыть</Text>
+              </Pressable>
+            </Pressable>
+          </Pressable>
+        </Modal>
       </SafeAreaView>
       <AdBanner />
     </GradientBackground>
   );
 }
+
 
 function DirButton({
   dir,
@@ -657,7 +988,7 @@ function DirButton({
   size,
   disabled,
 }: {
-  dir: { dr: number; dc: number; label: string; arrow: string };
+  dir: { dr: number; dc: number; label: string; arrow: string; dir: Dir };
   onPress: (dr: number, dc: number) => void;
   size: number;
   disabled: boolean;
@@ -681,311 +1012,101 @@ function DirButton({
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: APP_THEME.backgroundGradient.colors[0],
-  },
-  scroll: {
-    flex: 1,
-  },
-  container: {
-    flexGrow: 1,
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-  },
-  header: {
-    ...SCREEN_STYLES.topBar,
-    marginBottom: 8,
-  },
-  headerCenter: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  title: {
-    color: APP_THEME.textPrimary,
-    fontWeight: '800',
-    letterSpacing: 0.3,
-  },
-  levelBadge: {
-    marginTop: 2,
-    color: APP_THEME.textSecondary,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  headerActions: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  iconBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: SIZES.radiusRound,
-    backgroundColor: APP_THEME.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...SIZES.shadowSm,
-  },
-  iconBtnText: {
-    fontSize: 20,
-  },
-  hintCard: {
-    alignSelf: 'center',
-    backgroundColor: APP_THEME.surface,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: SIZES.radiusLg,
-    ...SIZES.shadowSm,
-    marginBottom: 10,
-    maxWidth: 560,
-    width: '100%',
-    alignItems: 'center',
-  },
-  hintText: {
-    color: APP_THEME.textPrimary,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  hintSub: {
-    marginTop: 4,
-    color: APP_THEME.textSecondary,
-    fontSize: 13,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  hintSubReady: {
-    marginTop: 4,
-    color: APP_THEME.greenTextDark,
-    fontSize: 13,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  wordRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    marginBottom: 10,
-  },
-  wordEmoji: {
-    fontSize: 28,
-  },
-  slotsWrap: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  slot: {
-    width: 40,
-    height: 46,
-    borderRadius: SIZES.radiusSm,
-    backgroundColor: APP_THEME.surfaceMuted,
-    borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  slotFilled: {
-    backgroundColor: APP_THEME.successBg,
-    borderColor: APP_THEME.accentGreen,
-  },
-  slotNext: {
-    borderColor: APP_THEME.accentGold,
-    backgroundColor: APP_THEME.surfaceLight,
-  },
-  slotText: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: APP_THEME.textMuted,
-  },
-  slotTextFilled: {
-    color: APP_THEME.greenTextDark,
-  },
-  boardWrap: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 10,
-  },
-  board: {
-    backgroundColor: APP_THEME.borderWarm,
-    borderRadius: SIZES.radiusMd,
-    padding: 3,
-    ...SIZES.shadowMd,
-  },
-  row: {
-    flexDirection: 'row',
-  },
-  cell: {
-    margin: 1.5,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  cellFloor: {
-    backgroundColor: APP_THEME.surface,
-  },
-  cellWall: {
-    backgroundColor: APP_THEME.accentSeaGreen,
-    opacity: 0.35,
-  },
-  cellTrail: {
-    backgroundColor: APP_THEME.surfaceLight,
-  },
-  cellGoal: {
-    backgroundColor: APP_THEME.successBg,
-    borderWidth: 2,
-    borderColor: APP_THEME.accentGreen,
-  },
-  cellHint: {
-    backgroundColor: APP_THEME.glowYellow,
-    borderWidth: 2,
-    borderColor: APP_THEME.accentGold,
-  },
-  cellShake: {
-    backgroundColor: APP_THEME.surfaceMuted,
-    borderWidth: 2,
-    borderColor: APP_THEME.accentOrange,
-  },
-  floorDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: APP_THEME.borderWarm,
-  },
-  goalEmoji: {
-    textAlign: 'center',
-  },
-  pickupBadge: {
-    minWidth: 28,
-    minHeight: 28,
-    paddingHorizontal: 4,
-    borderRadius: SIZES.radiusRound,
-    backgroundColor: APP_THEME.surfaceLight,
-    borderWidth: 2,
-    borderColor: APP_THEME.accentGold,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pickupText: {
-    fontWeight: '900',
-    color: APP_THEME.textPrimary,
-  },
-  dpad: {
-    alignSelf: 'center',
-    alignItems: 'center',
-    marginTop: 4,
-    marginBottom: 4,
-  },
-  dpadRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-  },
-  dpadRowMiddle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  dpadCenter: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dpadCenterText: {
-    fontSize: 22,
-  },
-  dirBtn: {
-    backgroundColor: APP_THEME.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    margin: 4,
-    ...SIZES.shadowSm,
-    borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
-  },
-  dirBtnPressed: {
-    backgroundColor: APP_THEME.surfaceLight,
-    transform: [{ scale: 0.96 }],
-  },
-  dirBtnDisabled: {
-    opacity: 0.5,
-  },
-  dirBtnText: {
-    color: APP_THEME.accentBlueDark,
-    fontWeight: '900',
-  },
-  footerTip: {
-    textAlign: 'center',
-    color: APP_THEME.textMuted,
-    fontSize: 12,
-    fontWeight: '600',
-    marginTop: 2,
-  },
-  winOverlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: APP_THEME.overlaySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  winCard: {
-    width: '100%',
-    maxWidth: 420,
-    backgroundColor: APP_THEME.surface,
-    borderRadius: SIZES.radiusXl,
-    paddingVertical: 28,
-    paddingHorizontal: 24,
-    alignItems: 'center',
-    ...SIZES.shadowLg,
-  },
-  winEmoji: {
-    fontSize: 52,
-    marginBottom: 6,
-  },
-  winTitle: {
-    fontSize: 30,
-    fontWeight: '900',
-    color: APP_THEME.textPrimary,
-    marginBottom: 6,
-  },
-  winSub: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: APP_THEME.textSecondary,
-    textAlign: 'center',
-  },
-  winWordEmoji: {
-    fontSize: 40,
-    marginTop: 8,
-  },
-  winActions: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 20,
-  },
-  winBtn: {
-    minWidth: 120,
-    paddingVertical: 14,
-    paddingHorizontal: 18,
-    borderRadius: SIZES.radiusLg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  winBtnPrimary: {
-    backgroundColor: APP_THEME.accentGreen,
-    ...SIZES.shadowSm,
-  },
-  winBtnPrimaryText: {
-    color: APP_THEME.textOnAccent,
-    fontSize: 17,
-    fontWeight: '900',
-  },
-  winBtnSecondary: {
-    backgroundColor: APP_THEME.surfaceMuted,
-    borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
-  },
-  winBtnSecondaryText: {
-    color: APP_THEME.textPrimary,
-    fontSize: 16,
-    fontWeight: '800',
-  },
+  scroll: { flex: 1 },
+  container: { flexGrow: 1, paddingHorizontal: 16, paddingBottom: 16 },
+  header: { ...SCREEN_STYLES.topBar, marginBottom: 6, gap: 8 },
+  headerCenter: { flex: 1, alignItems: 'center' },
+  title: { color: APP_THEME.textPrimary, fontWeight: '800', letterSpacing: 0.3 },
+  levelBadge: { marginTop: 2, color: APP_THEME.textSecondary, fontSize: 12, fontWeight: '700' },
+  headerActions: { flexDirection: 'row', gap: 6 },
+  iconBtn: { width: 44, height: 44, borderRadius: SIZES.radiusRound, backgroundColor: APP_THEME.surface, alignItems: 'center', justifyContent: 'center', ...SIZES.shadowSm },
+  iconBtnText: { fontSize: 20 },
+  progressDots: { flexDirection: 'row', justifyContent: 'center', gap: 4, marginBottom: 8, flexWrap: 'wrap', paddingHorizontal: 8 },
+  progressDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: APP_THEME.borderWarm },
+  progressDotDone: { backgroundColor: APP_THEME.accentGreen },
+  progressDotActive: { backgroundColor: APP_THEME.accentBlue, transform: [{ scale: 1.35 }] },
+  questCard: { alignSelf: 'center', backgroundColor: APP_THEME.surface, paddingHorizontal: 14, paddingVertical: 12, borderRadius: SIZES.radiusLg, ...SIZES.shadowSm, marginBottom: 10, maxWidth: 620, width: '100%' },
+  questTopRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  hintText: { color: APP_THEME.textPrimary, fontWeight: '800' },
+  hintSub: { marginTop: 6, color: APP_THEME.textSecondary, fontSize: 13, fontWeight: '600' },
+  hintSubReady: { marginTop: 6, color: APP_THEME.greenTextDark, fontSize: 13, fontWeight: '700' },
+  stepsBadge: { backgroundColor: APP_THEME.surfaceMuted, paddingHorizontal: 10, paddingVertical: 6, borderRadius: SIZES.radiusRound, borderWidth: 1, borderColor: APP_THEME.borderWarm },
+  stepsBadgeText: { color: APP_THEME.textPrimary, fontWeight: '800', fontSize: 13 },
+  bestRow: { marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  bestText: { color: APP_THEME.textMuted, fontSize: 12, fontWeight: '700' },
+  wordRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 10, flexWrap: 'wrap' },
+  wordEmoji: { fontSize: 28 },
+  slotsWrap: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', justifyContent: 'center' },
+  slot: { width: 38, height: 44, borderRadius: SIZES.radiusSm, backgroundColor: APP_THEME.surfaceMuted, borderWidth: 2, borderColor: APP_THEME.borderWarm, alignItems: 'center', justifyContent: 'center' },
+  slotFilled: { backgroundColor: APP_THEME.successBg, borderColor: APP_THEME.accentGreen },
+  slotNext: { borderColor: APP_THEME.accentGold, backgroundColor: APP_THEME.surfaceLight },
+  slotText: { fontSize: 22, fontWeight: '900', color: APP_THEME.textMuted },
+  slotTextFilled: { color: APP_THEME.greenTextDark },
+  speakBtn: { width: 40, height: 40, borderRadius: SIZES.radiusRound, backgroundColor: APP_THEME.surfaceLight, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: APP_THEME.borderWarm },
+  speakBtnPressed: { opacity: 0.7, transform: [{ scale: 0.96 }] },
+  speakBtnText: { fontSize: 18 },
+  boardWrap: { alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  board: { backgroundColor: APP_THEME.borderWarm, borderRadius: SIZES.radiusMd, padding: 3, ...SIZES.shadowMd },
+  row: { flexDirection: 'row' },
+  cell: { margin: 1.5, borderRadius: 10, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  cellFloor: { backgroundColor: APP_THEME.surface },
+  cellFloorAlt: { backgroundColor: APP_THEME.surfaceLight },
+  cellWall: { backgroundColor: APP_THEME.accentSeaGreen, opacity: 0.35 },
+  cellTrail: { backgroundColor: APP_THEME.successBg },
+  cellGoal: { backgroundColor: APP_THEME.successBg, borderWidth: 2, borderColor: APP_THEME.accentGreen },
+  cellHint: { backgroundColor: APP_THEME.glowYellow, borderWidth: 2, borderColor: APP_THEME.accentGold },
+  cellShake: { backgroundColor: APP_THEME.surfaceMuted, borderWidth: 2, borderColor: APP_THEME.accentOrange },
+  cellDoorClosed: { backgroundColor: APP_THEME.surfaceMuted, borderWidth: 2, borderColor: APP_THEME.accentGold },
+  cellDoorOpen: { backgroundColor: APP_THEME.successBg, borderWidth: 1, borderColor: APP_THEME.accentGreen },
+  cellPortal: { backgroundColor: APP_THEME.surfaceLight, borderWidth: 2, borderColor: APP_THEME.accentPurple },
+  floorDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: APP_THEME.borderWarm },
+  trailDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: APP_THEME.accentGreen, opacity: 0.45 },
+  goalEmoji: { textAlign: 'center' },
+  pickupBadge: { minWidth: 30, minHeight: 30, paddingHorizontal: 4, borderRadius: SIZES.radiusRound, backgroundColor: APP_THEME.surfaceLight, borderWidth: 2, borderColor: APP_THEME.accentGold, alignItems: 'center', justifyContent: 'center', ...SIZES.shadowSm },
+  pickupBadgeNext: { backgroundColor: APP_THEME.accentYellow, borderColor: APP_THEME.accentOrange, transform: [{ scale: 1.06 }] },
+  pickupText: { fontWeight: '900', color: APP_THEME.textPrimary },
+  floatLetterBubble: { width: 40, height: 40, borderRadius: 20, backgroundColor: APP_THEME.accentYellow, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: APP_THEME.accentGold },
+  floatLetterText: { fontSize: 22, fontWeight: '900', color: APP_THEME.textPrimary },
+  controlsRow: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 18, marginTop: 4, flexWrap: 'wrap', justifyContent: 'center' },
+  dpad: { alignItems: 'center' },
+  dpadRow: { flexDirection: 'row', justifyContent: 'center' },
+  dpadRowMiddle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  dpadCenter: { alignItems: 'center', justifyContent: 'center' },
+  dpadCenterText: { fontSize: 22 },
+  dirBtn: { backgroundColor: APP_THEME.surface, alignItems: 'center', justifyContent: 'center', margin: 4, ...SIZES.shadowSm, borderWidth: 2, borderColor: APP_THEME.borderWarm },
+  dirBtnPressed: { backgroundColor: APP_THEME.surfaceLight, transform: [{ scale: 0.96 }] },
+  dirBtnDisabled: { opacity: 0.5 },
+  dirBtnText: { color: APP_THEME.accentBlueDark, fontWeight: '900' },
+  sideActions: { alignItems: 'center', gap: 8, maxWidth: 220 },
+  undoBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: APP_THEME.surface, paddingHorizontal: 14, paddingVertical: 10, borderRadius: SIZES.radiusLg, borderWidth: 2, borderColor: APP_THEME.borderWarm, ...SIZES.shadowSm },
+  undoBtnDisabled: { opacity: 0.45 },
+  undoBtnIcon: { fontSize: 20, color: APP_THEME.textPrimary, fontWeight: '900' },
+  undoBtnText: { fontSize: 14, fontWeight: '800', color: APP_THEME.textPrimary },
+  footerTip: { textAlign: 'center', color: APP_THEME.textMuted, fontSize: 12, fontWeight: '600' },
+  starsRow: { flexDirection: 'row', gap: 2, alignItems: 'center' },
+  winOverlay: { ...StyleSheet.absoluteFill, backgroundColor: APP_THEME.overlaySoft, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  winCard: { width: '100%', maxWidth: 420, backgroundColor: APP_THEME.surface, borderRadius: SIZES.radiusXl, paddingVertical: 24, paddingHorizontal: 22, alignItems: 'center', ...SIZES.shadowLg },
+  winEmoji: { fontSize: 52, marginBottom: 4 },
+  winTitle: { fontSize: 28, fontWeight: '900', color: APP_THEME.textPrimary, marginBottom: 4, textAlign: 'center' },
+  winSub: { fontSize: 17, fontWeight: '700', color: APP_THEME.textSecondary, textAlign: 'center', marginTop: 6 },
+  winWordEmoji: { fontSize: 40, marginTop: 6 },
+  winStats: { marginTop: 8, fontSize: 14, fontWeight: '700', color: APP_THEME.textMuted },
+  winActions: { flexDirection: 'row', gap: 12, marginTop: 18, flexWrap: 'wrap', justifyContent: 'center' },
+  winBtn: { minWidth: 120, paddingVertical: 14, paddingHorizontal: 18, borderRadius: SIZES.radiusLg, alignItems: 'center', justifyContent: 'center' },
+  winBtnPrimary: { backgroundColor: APP_THEME.accentGreen, ...SIZES.shadowSm },
+  winBtnPrimaryText: { color: APP_THEME.textOnAccent, fontSize: 17, fontWeight: '900' },
+  winBtnSecondary: { backgroundColor: APP_THEME.surfaceMuted, borderWidth: 2, borderColor: APP_THEME.borderWarm },
+  winBtnSecondaryText: { color: APP_THEME.textPrimary, fontSize: 16, fontWeight: '800' },
+  winAllDone: { marginTop: 12, color: APP_THEME.textSecondary, fontSize: 13, fontWeight: '600', textAlign: 'center' },
+  modalBackdrop: { flex: 1, backgroundColor: APP_THEME.overlayLight, alignItems: 'center', justifyContent: 'center', padding: 20 },
+  modalCard: { width: '100%', maxWidth: 420, maxHeight: '80%', backgroundColor: APP_THEME.surface, borderRadius: SIZES.radiusXl, padding: 18, ...SIZES.shadowLg },
+  modalTitle: { fontSize: 22, fontWeight: '900', color: APP_THEME.textPrimary, textAlign: 'center', marginBottom: 12 },
+  levelGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center', paddingBottom: 8 },
+  levelItem: { width: 72, height: 72, borderRadius: SIZES.radiusMd, backgroundColor: APP_THEME.surfaceLight, borderWidth: 2, borderColor: APP_THEME.borderWarm, alignItems: 'center', justifyContent: 'center' },
+  levelItemActive: { borderColor: APP_THEME.accentBlue, backgroundColor: APP_THEME.glassSolid },
+  levelItemLocked: { opacity: 0.55 },
+  levelItemNum: { fontSize: 18, fontWeight: '900', color: APP_THEME.textPrimary },
+  levelItemStars: { fontSize: 10, color: APP_THEME.star, marginTop: 2, minHeight: 12 },
+  modalCloseBtn: { marginTop: 12, alignSelf: 'center', paddingVertical: 12, paddingHorizontal: 20, borderRadius: SIZES.radiusLg, backgroundColor: APP_THEME.surfaceMuted, borderWidth: 2, borderColor: APP_THEME.borderWarm },
+  modalCloseText: { fontSize: 15, fontWeight: '800', color: APP_THEME.textPrimary },
 });

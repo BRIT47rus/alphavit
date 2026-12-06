@@ -22,6 +22,14 @@ export type LabLevel = {
   pickups?: LabPickup[];
   hint: string;
   mode: LabMode;
+  /** Target step count for 3 stars (par). 2 stars = par+4, 1 star = finish. */
+  par?: number;
+  /** Key to pick up to open the door. */
+  key?: { row: number; col: number };
+  /** Door cell: blocked until key is collected. */
+  door?: { row: number; col: number };
+  /** Portal pair: stepping on one teleports to the other. */
+  portals?: [{ row: number; col: number }, { row: number; col: number }];
 };
 
 const W: LabCell = 0;
@@ -35,6 +43,7 @@ const STAGE_1: LabLevel[] = [
     hint: 'Отведи котёнка к домику',
     start: { row: 0, col: 0 },
     goal: { row: 2, col: 2 },
+    par: 4,
     grid: [
       [F, F, F],
       [W, W, F],
@@ -47,6 +56,7 @@ const STAGE_1: LabLevel[] = [
     hint: 'Найди дорожку к домику',
     start: { row: 0, col: 0 },
     goal: { row: 0, col: 3 },
+    par: 7,
     grid: [
       [F, F, W, F],
       [W, F, W, F],
@@ -60,6 +70,7 @@ const STAGE_1: LabLevel[] = [
     hint: 'Обойди стенку',
     start: { row: 3, col: 0 },
     goal: { row: 0, col: 3 },
+    par: 6,
     grid: [
       [F, F, F, F],
       [F, W, W, F],
@@ -73,6 +84,7 @@ const STAGE_1: LabLevel[] = [
     hint: 'Поверни в нужную сторону',
     start: { row: 0, col: 0 },
     goal: { row: 3, col: 3 },
+    par: 6,
     grid: [
       [F, W, F, F],
       [F, F, F, W],
@@ -86,6 +98,7 @@ const STAGE_1: LabLevel[] = [
     hint: 'Дорожка длиннее, чем кажется',
     start: { row: 0, col: 2 },
     goal: { row: 4, col: 0 },
+    par: 10,
     grid: [
       [F, F, F, W, F],
       [F, W, F, F, F],
@@ -100,6 +113,7 @@ const STAGE_1: LabLevel[] = [
     hint: 'Выбери верный поворот',
     start: { row: 2, col: 0 },
     goal: { row: 0, col: 4 },
+    par: 8,
     grid: [
       [F, F, F, W, F],
       [W, W, F, W, F],
@@ -120,6 +134,7 @@ const STAGE_2: LabLevel[] = [
     wordEmoji: '🐱',
     start: { row: 0, col: 0 },
     goal: { row: 3, col: 3 },
+    par: 8,
     pickups: [
       { row: 0, col: 2, char: 'К', order: 0 },
       { row: 2, col: 2, char: 'О', order: 1 },
@@ -140,6 +155,7 @@ const STAGE_2: LabLevel[] = [
     wordEmoji: '🏠',
     start: { row: 3, col: 0 },
     goal: { row: 0, col: 3 },
+    par: 8,
     pickups: [
       { row: 2, col: 0, char: 'Д', order: 0 },
       { row: 1, col: 2, char: 'О', order: 1 },
@@ -160,6 +176,7 @@ const STAGE_2: LabLevel[] = [
     wordEmoji: '🧀',
     start: { row: 0, col: 0 },
     goal: { row: 4, col: 4 },
+    par: 10,
     pickups: [
       { row: 0, col: 2, char: 'С', order: 0 },
       { row: 2, col: 2, char: 'Ы', order: 1 },
@@ -181,6 +198,7 @@ const STAGE_2: LabLevel[] = [
     wordEmoji: '🧅',
     start: { row: 4, col: 0 },
     goal: { row: 0, col: 4 },
+    par: 10,
     pickups: [
       { row: 3, col: 1, char: 'Л', order: 0 },
       { row: 2, col: 3, char: 'У', order: 1 },
@@ -202,6 +220,7 @@ const STAGE_2: LabLevel[] = [
     wordEmoji: '⚽',
     start: { row: 0, col: 4 },
     goal: { row: 4, col: 0 },
+    par: 10,
     pickups: [
       { row: 0, col: 2, char: 'М', order: 0 },
       { row: 2, col: 2, char: 'Я', order: 1 },
@@ -223,6 +242,7 @@ const STAGE_2: LabLevel[] = [
     wordEmoji: '🦔',
     start: { row: 0, col: 0 },
     goal: { row: 4, col: 4 },
+    par: 10,
     pickups: [
       { row: 1, col: 2, char: 'Ё', order: 0 },
       { row: 3, col: 3, char: 'Ж', order: 1 },
@@ -247,6 +267,7 @@ const STAGE_3: LabLevel[] = [
     wordEmoji: '🐟',
     start: { row: 0, col: 0 },
     goal: { row: 4, col: 4 },
+    par: 14,
     pickups: [
       { row: 0, col: 2, char: 'Р', order: 0 },
       { row: 1, col: 4, char: 'Ы', order: 1 },
@@ -270,6 +291,7 @@ const STAGE_3: LabLevel[] = [
     wordEmoji: '🐘',
     start: { row: 4, col: 0 },
     goal: { row: 0, col: 4 },
+    par: 14,
     pickups: [
       { row: 3, col: 0, char: 'С', order: 0 },
       { row: 2, col: 2, char: 'Л', order: 1 },
@@ -293,6 +315,7 @@ const STAGE_3: LabLevel[] = [
     wordEmoji: '👩',
     start: { row: 0, col: 0 },
     goal: { row: 5, col: 5 },
+    par: 16,
     pickups: [
       { row: 0, col: 2, char: 'М', order: 0 },
       { row: 2, col: 2, char: 'А', order: 1 },
@@ -317,6 +340,7 @@ const STAGE_3: LabLevel[] = [
     wordEmoji: '🦊',
     start: { row: 5, col: 0 },
     goal: { row: 0, col: 5 },
+    par: 16,
     pickups: [
       { row: 4, col: 1, char: 'Л', order: 0 },
       { row: 3, col: 3, char: 'И', order: 1 },
@@ -337,16 +361,17 @@ const STAGE_3: LabLevel[] = [
   {
     id: 'l17',
     mode: 'order',
-    hint: 'Собери слово ЗИМА',
-    word: 'ЗИМА',
-    wordEmoji: '❄️',
+    hint: 'Собери слово ЗАЯЦ',
+    word: 'ЗАЯЦ',
+    wordEmoji: '🐰',
     start: { row: 0, col: 0 },
     goal: { row: 5, col: 5 },
+    par: 18,
     pickups: [
       { row: 1, col: 1, char: 'З', order: 0 },
-      { row: 1, col: 4, char: 'И', order: 1 },
-      { row: 3, col: 2, char: 'М', order: 2 },
-      { row: 4, col: 4, char: 'А', order: 3 },
+      { row: 1, col: 4, char: 'А', order: 1 },
+      { row: 3, col: 2, char: 'Я', order: 2 },
+      { row: 4, col: 4, char: 'Ц', order: 3 },
       { row: 0, col: 4, char: 'Е', order: -1 },
       { row: 4, col: 1, char: 'О', order: -1 },
     ],
@@ -367,6 +392,7 @@ const STAGE_3: LabLevel[] = [
     wordEmoji: '📖',
     start: { row: 0, col: 0 },
     goal: { row: 5, col: 5 },
+    par: 18,
     pickups: [
       { row: 0, col: 2, char: 'К', order: 0 },
       { row: 1, col: 4, char: 'Н', order: 1 },
@@ -387,8 +413,109 @@ const STAGE_3: LabLevel[] = [
   },
 ];
 
-export const LABYRINTH_LEVELS: LabLevel[] = [...STAGE_1, ...STAGE_2, ...STAGE_3];
+// Stage 4: new mechanics (portal, key+door)
+const STAGE_4: LabLevel[] = [
+  {
+    id: 'l19',
+    mode: 'order',
+    hint: 'Портал переносит котёнка! Собери слово МОСТ',
+    word: 'МОСТ',
+    wordEmoji: '🌉',
+    start: { row: 5, col: 0 },
+    goal: { row: 0, col: 5 },
+    par: 16,
+    portals: [
+      { row: 4, col: 4 },
+      { row: 1, col: 1 },
+    ],
+    pickups: [
+      { row: 5, col: 2, char: 'М', order: 0 },
+      { row: 3, col: 4, char: 'О', order: 1 },
+      { row: 2, col: 2, char: 'С', order: 2 },
+      { row: 0, col: 2, char: 'Т', order: 3 },
+      { row: 3, col: 1, char: 'А', order: -1 },
+    ],
+    grid: [
+      [F, F, F, W, F, F],
+      [F, F, W, F, F, W],
+      [F, F, F, F, W, F],
+      [F, F, W, F, F, F],
+      [W, F, F, W, F, F],
+      [F, F, F, F, W, F],
+    ],
+  },
+  {
+    id: 'l20',
+    mode: 'order',
+    hint: 'Сначала возьми ключ 🔑, потом открой дверь',
+    word: 'КЛЮЧ',
+    wordEmoji: '🔑',
+    start: { row: 0, col: 0 },
+    goal: { row: 5, col: 5 },
+    par: 18,
+    key: { row: 4, col: 0 },
+    door: { row: 2, col: 3 },
+    pickups: [
+      { row: 0, col: 2, char: 'К', order: 0 },
+      { row: 2, col: 1, char: 'Л', order: 1 },
+      { row: 4, col: 2, char: 'Ю', order: 2 },
+      { row: 5, col: 3, char: 'Ч', order: 3 },
+      { row: 1, col: 4, char: 'О', order: -1 },
+    ],
+    grid: [
+      [F, F, F, W, F, F],
+      [W, W, F, F, F, W],
+      [F, F, F, F, W, F],
+      [F, W, W, F, F, F],
+      [F, F, F, W, F, W],
+      [W, F, F, F, F, F],
+    ],
+  },
+  {
+    id: 'l21',
+    mode: 'order',
+    hint: 'Портал и ключ — ты справишься! Собери ШКОЛА',
+    word: 'ШКОЛА',
+    wordEmoji: '🏫',
+    start: { row: 5, col: 0 },
+    goal: { row: 0, col: 5 },
+    par: 22,
+    key: { row: 5, col: 4 },
+    door: { row: 1, col: 3 },
+    portals: [
+      { row: 3, col: 0 },
+      { row: 2, col: 5 },
+    ],
+    pickups: [
+      { row: 4, col: 1, char: 'Ш', order: 0 },
+      { row: 2, col: 1, char: 'К', order: 1 },
+      { row: 0, col: 1, char: 'О', order: 2 },
+      { row: 0, col: 3, char: 'Л', order: 3 },
+      { row: 4, col: 4, char: 'А', order: 4 },
+      { row: 2, col: 3, char: 'У', order: -1 },
+    ],
+    grid: [
+      [F, F, W, F, F, F],
+      [F, W, F, F, W, F],
+      [F, F, F, F, F, F],
+      [F, W, W, F, W, F],
+      [F, F, W, F, F, F],
+      [F, F, F, W, F, F],
+    ],
+  },
+];
+
+export const LABYRINTH_LEVELS: LabLevel[] = [...STAGE_1, ...STAGE_2, ...STAGE_3, ...STAGE_4];
+
+export const LABYRINTH_STAGE_NAMES = ['Сад', 'Дом', 'Приключение', 'Волшебство'] as const;
 
 export function getLabyrinthLevel(index: number): LabLevel {
   return LABYRINTH_LEVELS[Math.max(0, Math.min(index, LABYRINTH_LEVELS.length - 1))];
+}
+
+export function getLabyrinthStage(index: number): number {
+  if (index < STAGE_1.length) return 0;
+  if (index < STAGE_1.length + STAGE_2.length) return 1;
+  if (index < STAGE_1.length + STAGE_2.length + STAGE_3.length) return 2;
+  return 3;
 }
