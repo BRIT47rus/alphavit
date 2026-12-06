@@ -23,16 +23,32 @@ export type RunSentence = {
 };
 
 export const RUN_SENTENCES: readonly RunSentence[] = [
+  // Сначала короткие (2 слова), потом длинные (3) - как уровни Буквоши.
   { id: 'kot-spit', text: 'КОТ СПИТ', emoji: '🐱😴', words: ['КОТ', 'СПИТ'] },
   { id: 'mama-doma', text: 'МАМА ДОМА', emoji: '👩🏠', words: ['МАМА', 'ДОМА'] },
+  { id: 'papa-est', text: 'ПАПА ЕСТ', emoji: '👨🍽', words: ['ПАПА', 'ЕСТ'] },
   { id: 'sobaka-laet', text: 'СОБАКА ЛАЕТ', emoji: '🐶💬', words: ['СОБАКА', 'ЛАЕТ'] },
   { id: 'ptica-letit', text: 'ПТИЦА ЛЕТИТ', emoji: '🐦☁️', words: ['ПТИЦА', 'ЛЕТИТ'] },
   { id: 'solnce-svetit', text: 'СОЛНЦЕ СВЕТИТ', emoji: '☀️✨', words: ['СОЛНЦЕ', 'СВЕТИТ'] },
+  { id: 'dozhd-idet', text: 'ДОЖДЬ ИДЁТ', emoji: '🌧️💧', words: ['ДОЖДЬ', 'ИДЁТ'] },
   { id: 'devochka-poet', text: 'ДЕВОЧКА ПОЁТ', emoji: '👧🎵', words: ['ДЕВОЧКА', 'ПОЁТ'] },
-  { id: 'kot-pet-moloko', text: 'КОТ ПЬЁТ МОЛОКО', emoji: '🐱🥛', words: ['КОТ', 'ПЬЁТ', 'МОЛОКО'] },
+  { id: 'malchik-igraet', text: 'МАЛЬЧИК ИГРАЕТ', emoji: '👦🧸', words: ['МАЛЬЧИК', 'ИГРАЕТ'] },
+  { id: 'myshka-bezhit', text: 'МЫШКА БЕЖИТ', emoji: '🐭💨', words: ['МЫШКА', 'БЕЖИТ'] },
   { id: 'mama-moet-ramu', text: 'МАМА МОЕТ РАМУ', emoji: '👩🧼🪟', words: ['МАМА', 'МОЕТ', 'РАМУ'] },
+  { id: 'kot-pet-moloko', text: 'КОТ ПЬЁТ МОЛОКО', emoji: '🐱🥛', words: ['КОТ', 'ПЬЁТ', 'МОЛОКО'] },
   { id: 'ptica-est-hleb', text: 'ПТИЦА ЕСТ ХЛЕБ', emoji: '🐦🍞', words: ['ПТИЦА', 'ЕСТ', 'ХЛЕБ'] },
   { id: 'papa-chitaet-knigu', text: 'ПАПА ЧИТАЕТ КНИГУ', emoji: '👨📖', words: ['ПАПА', 'ЧИТАЕТ', 'КНИГУ'] },
+  { id: 'devochka-risuet-dom', text: 'ДЕВОЧКА РИСУЕТ ДОМ', emoji: '👧🖍️🏠', words: ['ДЕВОЧКА', 'РИСУЕТ', 'ДОМ'] },
+  { id: 'sobaka-est-kost', text: 'СОБАКА ЕСТ КОСТЬ', emoji: '🐶🦴', words: ['СОБАКА', 'ЕСТ', 'КОСТЬ'] },
+  { id: 'babushka-vyazhet-sharf', text: 'БАБУШКА ВЯЖЕТ ШАРФ', emoji: '👵🧶🧣', words: ['БАБУШКА', 'ВЯЖЕТ', 'ШАРФ'] },
+  { id: 'malchik-lovit-rybu', text: 'МАЛЬЧИК ЛОВИТ РЫБУ', emoji: '👦🎣🐟', words: ['МАЛЬЧИК', 'ЛОВИТ', 'РЫБУ'] },
+  { id: 'koshka-lovit-myshku', text: 'КОШКА ЛОВИТ МЫШКУ', emoji: '🐱🐭', words: ['КОШКА', 'ЛОВИТ', 'МЫШКУ'] },
+  { id: 'deti-igrayut-vmeste', text: 'ДЕТИ ИГРАЮТ ВМЕСТЕ', emoji: '🧒👧🧸', words: ['ДЕТИ', 'ИГРАЮТ', 'ВМЕСТЕ'] },
+  { id: 'papa-chinit-stul', text: 'ПАПА ЧИНИТ СТУЛ', emoji: '👨🔧🪑', words: ['ПАПА', 'ЧИНИТ', 'СТУЛ'] },
+  { id: 'mama-varit-sup', text: 'МАМА ВАРИТ СУП', emoji: '👩🍲', words: ['МАМА', 'ВАРИТ', 'СУП'] },
+  { id: 'brat-risuet-kota', text: 'БРАТ РИСУЕТ КОТА', emoji: '👦🖍️🐱', words: ['БРАТ', 'РИСУЕТ', 'КОТА'] },
+  { id: 'olya-est-yabloko', text: 'ОЛЯ ЕСТ ЯБЛОКО', emoji: '👧🍎', words: ['ОЛЯ', 'ЕСТ', 'ЯБЛОКО'] },
+  { id: 'myshka-est-syr', text: 'МЫШКА ЕСТ СЫР', emoji: '🐭🧀', words: ['МЫШКА', 'ЕСТ', 'СЫР'] },
 ] as const;
 
 /** Уровень по id (чужой id - null). */

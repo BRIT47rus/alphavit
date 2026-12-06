@@ -9,7 +9,7 @@
 // а ребёнок видит, что «котик нарядился».
 // ─────────────────────────────────────────────────────────
 
-export type CatSkinId = 'none' | 'crown' | 'wizard' | 'pirate' | 'astro';
+export type CatSkinId = 'none' | 'crown' | 'wizard' | 'pirate' | 'astro' | 'tophat' | 'bow' | 'scarf';
 
 export type CatSkin = {
   id: CatSkinId;
@@ -26,6 +26,9 @@ export const CAT_SKINS: readonly CatSkin[] = [
   { id: 'wizard', emoji: '🪄', label: 'Волшебник', needStars: 25 },
   { id: 'pirate', emoji: '🦜', label: 'Пират', needStars: 45 },
   { id: 'astro', emoji: '🪐', label: 'Космонавт', needStars: 70 },
+  { id: 'tophat', emoji: '🎩', label: 'Джентльмен', needStars: 90 },
+  { id: 'bow', emoji: '🎀', label: 'Нарядный', needStars: 105 },
+  { id: 'scarf', emoji: '🧣', label: 'Тёплый', needStars: 120 },
 ] as const;
 
 /** Сумма лучших звёзд по всем уровням. */

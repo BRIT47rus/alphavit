@@ -44,6 +44,7 @@ import MiniMap from '../components/maze/MiniMap';
 import PortalCell from '../components/maze/PortalCell';
 import NightLayer from '../components/maze/NightLayer';
 import Snowfall from '../components/maze/Snowfall';
+import ThemeMotes from '../components/maze/ThemeMotes';
 import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, dailyLevel, dateKey, levelBySlug, nextLevel, STAGES, isStageComplete, stageOfLevelNumber, stageTheme, type LevelInfo, type StageInfo } from '../data/levels';
 import { catSkinById } from '../data/catSkins';
@@ -98,7 +99,7 @@ import { useTimers } from '../hooks/useTimers';
 import { playSfx } from '../utils/sounds';
 import { stopAllSounds } from '../utils/audioEngine';
 import { playLetterVoice, playWordVoice, playPraiseVoice, stopVoicePlayback } from '../utils/voice';
-import { markCompleted, markDailyDone, bumpDailyStreak, bumpBonusFishTotal, bumpBonusShieldTotal, bumpSecretTotal, grantAward, loadCompleted, loadBonusFishTotal, loadBonusShieldTotal, saveStarBest, type Difficulty, type AwardId } from '../utils/storage';
+import { markCompleted, markDailyDone, bumpDailyStreak, bumpBonusFishTotal, bumpBonusShieldTotal, bumpSecretTotal, grantAward, loadCompleted, loadStars, loadDailyStreak, loadSecretTotal, loadBonusFishTotal, loadBonusShieldTotal, saveStarBest, type Difficulty, type AwardId } from '../utils/storage';
 import { ratingStarsWithTime, parTimeForSize } from '../utils/rating';
 import { useReduceMotion } from '../utils/motion';
 import { APP_THEME, FONT_FAMILY_SYSTEM, MAZE_THEMES, type MazeThemeId } from '../utils/theme';
@@ -784,10 +785,12 @@ export default function MazeScreen() {
 
   // ─── Сброс раунда (старт, «ещё раз», новая буква) ────────
   const resetRound = useCallback(
-    (toPhase: Phase, opts?: { keepProgress?: boolean }) => {
-      // keepProgress - мягкий рестарт после поимки: кот на старте, но
-      // собранные буквы, найденные бонусы/секретики и тайм-старт остаются
-      // (README и оверлей обещают ребёнку «слово уже собранное - на месте»).
+    (toPhase: Phase, opts?: { keepProgress?: boolean; respawn?: Cell }) => {
+      // keepProgress - мягкий рестарт после поимки: собранные буквы,
+      // найденные бонусы/секретики и тайм-старт остаются (README и оверлей
+      // обещают ребёнку «слово уже собранное - на месте»). respawn - костёр
+      // у последней собранной буквы: после поимки кот возвращается туда,
+      // а не в начало лабиринта.
       const keep = opts?.keepProgress === true;
       clearAll();
       setPaused(false);
@@ -824,8 +827,9 @@ export default function MazeScreen() {
         runStartedAtRef.current = toPhase === 'playing' ? Date.now() : 0;
         setWinSeconds(0);
       }
-      catRef.current = { ...maze.start };
-      const startPos: Point = { x: maze.start.x + 0.5, y: maze.start.y + 0.5 };
+      const spawn = keep && opts?.respawn ? opts.respawn : maze.start;
+      catRef.current = { ...spawn };
+      const startPos: Point = { x: spawn.x + 0.5, y: spawn.y + 0.5 };
       catPosRef.current = startPos;
       catAnim.setValue(centerPx(startPos));
       catWinScale.setValue(1);
@@ -1101,6 +1105,9 @@ export default function MazeScreen() {
     const completed = await loadCompleted();
     const fish = await loadBonusFishTotal();
     const shield = await loadBonusShieldTotal();
+    const starMap = await loadStars();
+    const streak = await loadDailyStreak();
+    const secrets = await loadSecretTotal();
     const checks: [AwardId, boolean][] = [
       ['words_1', completed.length >= 1],
       ['words_5', completed.length >= 5],
@@ -1108,6 +1115,9 @@ export default function MazeScreen() {
       ['words_30', completed.length >= 30],
       ['fish_10', fish >= 10],
       ['shield_10', shield >= 10],
+      ['stars_4', Object.values(starMap).some((v) => v >= 4)],
+      ['streak_7', streak.count >= 7],
+      ['secrets_10', secrets >= 10],
     ];
     for (const [id, ok] of checks) {
       if (!ok) continue;
@@ -1188,6 +1198,30 @@ const winRound = useCallback(() => {
     },
     [level.slug, winRound],
   );
+
+  // «Оживление» слова и наклейки на победе: карточка слова пружинит,
+  // новая наклейка выпрыгивает. Reduce-motion - просто без анимации.
+  const winWordScale = useRef(new Animated.Value(1)).current;
+  const winStickerScale = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (phase !== 'won' || reduceMotion) {
+      winWordScale.setValue(1);
+      return;
+    }
+    winWordScale.setValue(1);
+    const anim = Animated.sequence([
+      Animated.delay(320),
+      Animated.spring(winWordScale, { toValue: 1.06, speed: 18, bounciness: 12, useNativeDriver: true }),
+      Animated.spring(winWordScale, { toValue: 1, speed: 14, bounciness: 6, useNativeDriver: true }),
+    ]);
+    anim.start();
+    return () => anim.stop();
+  }, [phase, reduceMotion, winWordScale]);
+  useEffect(() => {
+    if (!stageJustCompleted || reduceMotion) return;
+    winStickerScale.setValue(0.3);
+    Animated.spring(winStickerScale, { toValue: 1, speed: 12, bounciness: 14, useNativeDriver: true }).start();
+  }, [reduceMotion, stageJustCompleted, winStickerScale]);
 
   // Звёзды рейтинга в карточке победы: выпрыгивают по очереди.
   // «Уменьшить движение» — показываем сразу, без анимации.
@@ -1281,11 +1315,16 @@ const winRound = useCallback(() => {
     if (nextLives > 0) {
       schedule(() => {
         // Мягкий рестарт: собранные буквы остаются - пёсик отнимает
-        // сердечко и рейтинг, но не откатывает слово.
-        resetRound('playing', { keepProgress: true });
+        // сердечко и рейтинг, но не откатывает слово. Возвращаемся к
+        // костру у последней собранной буквы, а не в самое начало.
+        const lastIdx = collectedCountRef.current - 1;
+        resetRound('playing', {
+          keepProgress: true,
+          respawn: lastIdx >= 0 ? maze.letterCells[lastIdx] : undefined,
+        });
       }, 1100);
     }
-  }, [boardShake, reduceMotion, resetRound, schedule, setDogActiveBoth, setDogModeBoth, setDogRestingBoth, setPhaseBoth]);
+  }, [boardShake, maze, reduceMotion, resetRound, schedule, setDogActiveBoth, setDogModeBoth, setDogRestingBoth, setPhaseBoth]);
 
   // ─── Подсказка «собери все буквы» ───────────────────────
   const showStarHint = useCallback(() => {
@@ -2367,6 +2406,30 @@ const winRound = useCallback(() => {
                 />
               ))}
 
+              {/* Костёр-чекпойнт: после поимки кот вернётся к последней
+                  собранной букве, а не в начало лабиринта. */}
+              {phase === 'playing' && collectedCount > 0 && (() => {
+                const cp = maze.letterCells[collectedCount - 1];
+                if (!cp) return null;
+                return (
+                  <Text
+                    pointerEvents="none"
+                    style={{
+                      position: 'absolute',
+                      left: cp.x * cell,
+                      top: cp.y * cell,
+                      width: cell,
+                      height: cell,
+                      lineHeight: cell,
+                      fontSize: cell * 0.5,
+                      textAlign: 'center',
+                    }}
+                  >
+                    🔥
+                  </Text>
+                );
+              })()}
+
               {/* Секретики в тупиках: слабый блеск - награда за смелость */}
               {secretCells.map((c) => {
                 const key = cellKey(c);
@@ -2565,7 +2628,11 @@ const winRound = useCallback(() => {
               </Animated.View>
 
               {/* Снегопад зимы - поверх всего в поле, но сквозь него всё видно */}
-              {winterMode && <Snowfall boardSide={boardSide} reduceMotion={reduceMotion} />}
+              {winterMode ? (
+                <Snowfall boardSide={boardSide} reduceMotion={reduceMotion} />
+              ) : (
+                <ThemeMotes theme={mazeTheme} boardSide={boardSide} reduceMotion={reduceMotion} />
+              )}
             </View>
 
             {/* Фонарики ночи: тап зажигает свет навсегда. Соседи доски, а не
@@ -2914,27 +2981,29 @@ const winRound = useCallback(() => {
             <View style={[CARD_STYLES.base, styles.winCard, { padding: SIZES.paddingXl }]}>
               <Text style={styles.winEmoji}>🎉</Text>
               <Text style={styles.winTitle}>{["Ура! Котик молодец!","Супер! Так держать!","Отлично! Ты умница!","Браво! Слово собрано!"][level.number % 4]}</Text>
-              <Pressable
-                onPress={() => { playSfx('click'); if (voiceEnabled) playWordVoice(level.slug); }}
-                accessibilityRole="button"
-                accessibilityLabel={`Слово ${level.word}. Нажми, чтобы услышать ещё раз`}
-                style={styles.winWordCard}
-              >
-                {art.image ? (
-                  <Image
-                    source={art.image}
-                    style={styles.winWordImage}
-                    resizeMode="contain"
-                    accessibilityIgnoresInvertColors
-                  />
-                ) : (
-                  <Text style={styles.winWordEmoji}>{art.emoji ?? '🌟'}</Text>
-                )}
-                <View style={styles.winWordTexts}>
-                  <Text style={styles.winWord}>{level.word.toUpperCase()}</Text>
-                  <Text style={styles.winWordHint}>нажми, чтобы услышать слово</Text>
-                </View>
-              </Pressable>
+              <Animated.View style={{ alignSelf: 'stretch', transform: [{ scale: winWordScale }] }}>
+                <Pressable
+                  onPress={() => { playSfx('click'); if (voiceEnabled) playWordVoice(level.slug); }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Слово ${level.word}. Нажми, чтобы услышать ещё раз`}
+                  style={styles.winWordCard}
+                >
+                  {art.image ? (
+                    <Image
+                      source={art.image}
+                      style={styles.winWordImage}
+                      resizeMode="contain"
+                      accessibilityIgnoresInvertColors
+                    />
+                  ) : (
+                    <Text style={styles.winWordEmoji}>{art.emoji ?? '🌟'}</Text>
+                  )}
+                  <View style={styles.winWordTexts}>
+                    <Text style={styles.winWord}>{level.word.toUpperCase()}</Text>
+                    <Text style={styles.winWordHint}>нажми, чтобы услышать слово</Text>
+                  </View>
+                </Pressable>
+              </Animated.View>
               <View
                 style={styles.winRating}
                 accessibilityRole="text"
@@ -2987,7 +3056,9 @@ const winRound = useCallback(() => {
               </Text>
               {stageJustCompleted && (
                 <View style={styles.stageWinBanner} accessibilityRole="text" accessibilityLabel={`Стадия ${stageJustCompleted.name} пройдена. Наклейка ${stageJustCompleted.sticker}`}>
-                  <Text style={styles.stageWinSticker}>{stageJustCompleted.sticker}</Text>
+                  <Animated.Text style={[styles.stageWinSticker, { transform: [{ scale: winStickerScale }] }]}>
+                    {stageJustCompleted.sticker}
+                  </Animated.Text>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.stageWinTitle}>Стадия «{stageJustCompleted.name}» пройдена!</Text>
                     <Text style={styles.stageWinSub}>Наклейка добавлена в альбом 🏆</Text>

@@ -19,7 +19,7 @@ const RUN_COMPLETED_KEY = '@laberint_run_completed';
 const RUN_STARS_KEY = '@laberint_run_stars';
 
 export type Difficulty = 'easy' | 'medium';
-export type AwardId = 'words_1' | 'words_5' | 'words_15' | 'words_30' | 'fish_10' | 'shield_10';
+export type AwardId = 'words_1' | 'words_5' | 'words_15' | 'words_30' | 'fish_10' | 'shield_10' | 'stars_4' | 'streak_7' | 'secrets_10';
 
 export async function loadCompleted(): Promise<string[]> {
   try {
