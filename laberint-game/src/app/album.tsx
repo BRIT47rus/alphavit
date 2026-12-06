@@ -23,7 +23,7 @@ import {
   type AwardId,
 } from '../utils/storage';
 import { openExternal, printSheetUrl } from '../utils/links';
-import { playRhymeVoice } from '../utils/rhymeAudio';
+import { hasWordRhymeVoice, playRhymeVoice, playWordRhymeVoice } from '../utils/rhymeAudio';
 import { playSfx } from '../utils/sounds';
 import { playWordVoice } from '../utils/voice';
 import { APP_THEME } from '../utils/theme';
@@ -292,9 +292,15 @@ export default function AlbumScreen() {
                       <Text style={styles.modalBtnText}>{voiceOn ? '🔊 Услышать' : '🔇 Голос выкл.'}</Text>
                     </Pressable>
                     <Pressable
-                      onPress={() => { playSfx('click'); if (voiceOn) playRhymeVoice(selected.letter); }}
+                      onPress={() => {
+                        playSfx('click');
+                        if (!voiceOn) return;
+                        // Стих слова, если записан; иначе стих про букву.
+                        if (hasWordRhymeVoice(selected.slug)) playWordRhymeVoice(selected.slug);
+                        else playRhymeVoice(selected.letter);
+                      }}
                       accessibilityRole="button"
-                      accessibilityLabel={`Стих про букву ${selected.letter}`}
+                      accessibilityLabel={hasWordRhymeVoice(selected.slug) ? `Стих про ${selected.word}` : `Стих про букву ${selected.letter}`}
                       style={[styles.modalBtn, !voiceOn && styles.modalBtnMuted]}
                     >
                       <Text style={styles.modalBtnText}>🎵 Стих</Text>

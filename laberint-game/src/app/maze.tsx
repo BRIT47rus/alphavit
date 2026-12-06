@@ -106,7 +106,7 @@ import { APP_THEME, FONT_FAMILY_SYSTEM, MAZE_THEMES, type MazeThemeId } from '..
 import { CARD_STYLES, SIZES, TEXT_STYLES } from '../utils/sharedStyles';
 import { useResponsive } from '../utils/responsive';
 import { openExternal, printSheetUrl } from '../utils/links';
-import { playRhymeVoice } from '../utils/rhymeAudio';
+import { hasWordRhymeVoice, playRhymeVoice, playWordRhymeVoice } from '../utils/rhymeAudio';
 
 // ─────────────────────────────────────────────────────────
 // «Лабиринты» - игровое поле.
@@ -3134,14 +3134,28 @@ const winRound = useCallback(() => {
                   🌟 Золотая звезда - быстрее норматива без поимок
                 </Text>
               )}
-              <Pressable
-                onPress={() => { playSfx('click'); if (voiceEnabled) playRhymeVoice(level.letter); }}
-                accessibilityRole="button"
-                accessibilityLabel={`Стих про букву ${level.letter}`}
-                style={styles.rhymeBtn}
-              >
-                <Text style={styles.rhymeBtnText}>🎵 Стих про букву {level.letter}</Text>
-              </Pressable>
+              {/* Стих: если для слова уровня есть запись - читаем её,
+                  иначе стих про букву (у остальных слов). */}
+              {(() => {
+                const hasWordRhyme = hasWordRhymeVoice(level.slug);
+                return (
+                  <Pressable
+                    onPress={() => {
+                      playSfx('click');
+                      if (!voiceEnabled) return;
+                      if (hasWordRhyme) playWordRhymeVoice(level.slug);
+                      else playRhymeVoice(level.letter);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={hasWordRhyme ? `Стих про ${level.word}` : `Стих про букву ${level.letter}`}
+                    style={styles.rhymeBtn}
+                  >
+                    <Text style={styles.rhymeBtnText}>
+                      {hasWordRhyme ? `🎵 Стих про ${level.word.toLowerCase()}` : `🎵 Стих про букву ${level.letter}`}
+                    </Text>
+                  </Pressable>
+                );
+              })()}
               <Text style={styles.winStars}>
                 Уровень {level.number} пройден! · {stage.icon} {stage.name}
               </Text>

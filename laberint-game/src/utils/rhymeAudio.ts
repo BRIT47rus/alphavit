@@ -46,13 +46,50 @@ const RHYME_AUDIO: Record<string, number> = {
   'Я': require('../../assets/audio/styhi/ya.mp3'),
 };
 
+// Стихи СЛОВ уровня (assets/audio/styhi_words/, ключ - slug уровня):
+// остальные слова звучат стихом буквы. Копии из основного Буквоша, где
+// запись есть только для части слов, - остальное молчит.
+const WORD_RHYME_AUDIO: Record<string, number> = {
+  a: require('../../assets/audio/styhi_words/a.mp3'),
+  b: require('../../assets/audio/styhi_words/b.mp3'),
+  d: require('../../assets/audio/styhi_words/d.mp3'),
+  e: require('../../assets/audio/styhi_words/e.mp3'),
+  yo: require('../../assets/audio/styhi_words/yo.mp3'),
+  z: require('../../assets/audio/styhi_words/z.mp3'),
+  i: require('../../assets/audio/styhi_words/i.mp3'),
+  j: require('../../assets/audio/styhi_words/j.mp3'),
+  l: require('../../assets/audio/styhi_words/l.mp3'),
+  m: require('../../assets/audio/styhi_words/m.mp3'),
+  n: require('../../assets/audio/styhi_words/n.mp3'),
+  o: require('../../assets/audio/styhi_words/o.mp3'),
+  p: require('../../assets/audio/styhi_words/p.mp3'),
+  r: require('../../assets/audio/styhi_words/r.mp3'),
+  u: require('../../assets/audio/styhi_words/u.mp3'),
+  ts: require('../../assets/audio/styhi_words/ts.mp3'),
+  ch: require('../../assets/audio/styhi_words/ch.mp3'),
+  eh: require('../../assets/audio/styhi_words/eh.mp3'),
+  yu: require('../../assets/audio/styhi_words/yu.mp3'),
+  ya: require('../../assets/audio/styhi_words/ya.mp3'),
+};
+
 /** Есть ли запись стиха для буквы. */
 export function hasRhymeVoice(letter: string): boolean {
   return RHYME_AUDIO[letter] !== undefined;
 }
 
+/** Есть ли запись стиха именно слова уровня (иначе - стих буквы). */
+export function hasWordRhymeVoice(slug: string): boolean {
+  return WORD_RHYME_AUDIO[slug] !== undefined;
+}
+
 /** Прочитать стих буквы; нет записи - тишина. */
 export function playRhymeVoice(letter: string): void {
   const source = RHYME_AUDIO[letter];
+  if (source !== undefined) playAsset(source, { volume: 1, rate: 1 });
+}
+
+/** Прочитать стих слова уровня, если он записан. */
+export function playWordRhymeVoice(slug: string): void {
+  const source = WORD_RHYME_AUDIO[slug];
   if (source !== undefined) playAsset(source, { volume: 1, rate: 1 });
 }
