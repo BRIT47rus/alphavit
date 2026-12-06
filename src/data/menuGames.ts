@@ -307,5 +307,6 @@ export const GAME_HINTS: Record<string, string> = {
   'draw-letter': 'Обведи букву и увидишь сюрприз',
   'letter-piano': 'Читай слоги на пианино',
   coloring: 'Выбирай картинку и раскрашивай',
+  labyrinth: 'Проведи котёнка к домику и собери буквы',
   trainer: 'Учи буквы по одной: раунд из пяти заданий',
 };
