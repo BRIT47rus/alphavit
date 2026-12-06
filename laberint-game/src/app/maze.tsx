@@ -49,6 +49,7 @@ import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, dailyLevel, dateKey, levelBySlug, nextLevel, STAGES, isStageComplete, stageOfLevelNumber, stageTheme, type LevelInfo, type StageInfo } from '../data/levels';
 import { catSkinById } from '../data/catSkins';
 import { AWARD_META } from '../data/awards';
+import { riddleFor } from '../data/riddles';
 import { SECRET_WORDS, secretWordsUnlocked } from '../data/secretWords';
 import { WORD_ART, type WordArt } from '../data/wordImages';
 import { WORD_DECOR } from '../data/levelDecor';
@@ -2816,6 +2817,9 @@ const winRound = useCallback(() => {
                     )}
                     <View style={{ flex: 1 }}>
                       <Text style={styles.overlayTitle}>Собери слово «{level.word}»</Text>
+                      {riddleFor(level.slug) ? (
+                        <Text style={styles.readyRiddle}>💭 {riddleFor(level.slug)}</Text>
+                      ) : null}
                       <Text style={styles.readyHint}>Нажми на картинку - услышишь слово</Text>
                     </View>
                   </Pressable>
@@ -3483,6 +3487,12 @@ const styles = StyleSheet.create({
   readyHint: {
     color: APP_THEME.textSecondary,
     fontSize: 13,
+    marginTop: 4,
+  },
+  readyRiddle: {
+    color: APP_THEME.textMuted,
+    fontSize: 13,
+    fontWeight: '700',
     marginTop: 4,
   },
   overlayTitle: {

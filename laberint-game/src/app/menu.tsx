@@ -10,6 +10,7 @@ import { LEVELS, STAGES, dailyLevel, dateKey, firstIncompleteStage, firstUncompl
 import { RUN_SENTENCES } from '../data/wordMaze';
 import { CAT_SKINS, isSkinUnlocked, nextLockedSkin, totalStars, type CatSkinId } from '../data/catSkins';
 import { AWARDS } from '../data/awards';
+import { riddleFor } from '../data/riddles';
 import { loadCompleted, loadStars, loadDifficulty, saveDifficulty, loadDogEnabled, saveDogEnabled, loadVoiceEnabled, saveVoiceEnabled, loadHintsEnabled, saveHintsEnabled, loadMagnetEnabled, saveMagnetEnabled, loadMazeTheme, saveMazeTheme, loadSniffEnabled, saveSniffEnabled, loadCatSkin, saveCatSkin, loadDailyDone, loadDailyStreak, loadRunCompleted, loadRunStars, loadFreeOrder, saveFreeOrder, loadNightEnabled, saveNightEnabled, loadWinterEnabled, saveWinterEnabled, loadWordGate, saveWordGate, loadVibration, saveVibration, resetAllProgress, loadAwards, loadBonusFishTotal, loadBonusShieldTotal, loadSecretTotal, type Difficulty, type AwardId } from '../utils/storage';
 import { GAME_ART } from '../data/gameArt';
 import { WORD_ART } from '../data/wordImages';
@@ -407,7 +408,7 @@ export default function MenuScreen() {
           <Pressable
             onPress={() => startLevel(daily)}
             accessibilityRole="button"
-            accessibilityLabel={`Лабиринт дня: буква ${daily.letter}, слово ${daily.word}${dailyIsDone ? ', сегодня пройден' : ''}`}
+            accessibilityLabel={dailyIsDone ? `Лабиринт дня: буква ${daily.letter}, слово ${daily.word}, сегодня пройден` : `Лабиринт дня. Загадка: ${riddleFor(daily.slug) ?? `буква ${daily.letter}, слово ${daily.word}`}`}
             style={({ pressed }) => [
               styles.dailyCard,
               dailyIsDone && styles.dailyCardDone,
@@ -417,9 +418,12 @@ export default function MenuScreen() {
             <Text style={styles.dailyIcon}>{dailyIsDone ? '✅' : '🎁'}</Text>
             <View style={{ flex: 1 }}>
               <Text style={styles.dailyTitle}>Лабиринт дня</Text>
+              {/* До прохождения ответ спрятан за загадкой - родитель или
+                  старший ребёнок читает, малыш узнаёт слово в игре. */}
               <Text style={styles.dailySub}>
-                {daily.letter} · {daily.word}
-                {dailyIsDone ? ' · сегодня пройден' : ''}
+                {dailyIsDone
+                  ? `${daily.letter} · ${daily.word} · сегодня пройден`
+                  : riddleFor(daily.slug) ?? `${daily.letter} · ${daily.word}`}
               </Text>
               {streakAlive > 0 && (
                 <View style={styles.streakDots} accessibilityLabel={`Серия: ${streakAlive} дней`}>
