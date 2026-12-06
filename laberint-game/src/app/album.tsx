@@ -24,6 +24,7 @@ import {
 } from '../utils/storage';
 import { openExternal, printSheetUrl } from '../utils/links';
 import { hasWordRhymeVoice, playRhymeVoice, playWordRhymeVoice } from '../utils/rhymeAudio';
+import { splitSyllables } from '../utils/wordMazeEngine';
 import { playSfx } from '../utils/sounds';
 import { playWordVoice } from '../utils/voice';
 import { APP_THEME } from '../utils/theme';
@@ -279,6 +280,7 @@ export default function AlbumScreen() {
                     <Text style={styles.modalEmoji}>{selectedArt?.emoji ?? '🌟'}</Text>
                   )}
                   <Text style={styles.modalWord}>{selected.word}</Text>
+                  <Text style={styles.modalSyllables}>{splitSyllables(selected.word).join('-')}</Text>
                   <Text style={styles.modalStars}>
                     {Array.from({ length: selectedStars }, (_, i) => (i === 3 ? '🌟' : '⭐')).join('')}
                   </Text>
@@ -610,6 +612,13 @@ const styles = StyleSheet.create({
   modalArt: { width: 120, height: 120, marginTop: SIZES.paddingSm },
   modalEmoji: { fontSize: 72, marginTop: SIZES.paddingSm },
   modalWord: { ...TEXT_STYLES.title, fontSize: 30, marginTop: SIZES.paddingSm, color: APP_THEME.accentBlueDark },
+  modalSyllables: {
+    fontWeight: '800',
+    fontSize: 16,
+    letterSpacing: 1.5,
+    color: APP_THEME.textSecondary,
+    marginTop: 2,
+  },
   modalStars: { fontSize: 24, marginTop: SIZES.paddingSm },
   modalActions: { flexDirection: 'row', gap: SIZES.paddingSm, marginTop: SIZES.paddingLg, flexWrap: 'wrap', justifyContent: 'center' },
   modalBtn: {

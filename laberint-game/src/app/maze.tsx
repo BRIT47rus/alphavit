@@ -2850,6 +2850,9 @@ const winRound = useCallback(() => {
                     )}
                     <View style={{ flex: 1 }}>
                       <Text style={styles.overlayTitle}>Собери слово «{level.word}»</Text>
+                      <Text style={styles.readySyllables} accessibilityLabel={`Слово по слогам: ${syllablesLabel}`}>
+                        {syllablesLabel}
+                      </Text>
                       {riddleFor(level.slug) ? (
                         <Text style={styles.readyRiddle}>💭 {riddleFor(level.slug)}</Text>
                       ) : null}
@@ -3528,6 +3531,13 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     marginTop: 4,
+  },
+  readySyllables: {
+    color: APP_THEME.accentBlueDark,
+    fontSize: 16,
+    fontWeight: '800',
+    letterSpacing: 1.5,
+    marginTop: 2,
   },
   overlayTitle: {
     ...TEXT_STYLES.title,

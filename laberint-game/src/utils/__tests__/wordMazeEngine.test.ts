@@ -38,6 +38,15 @@ describe('wordMazeEngine: слоги', () => {
     expect(splitSyllables('ЧИТАЕТ')).toEqual(['ЧИ', 'ТА', 'ЕТ']);
   });
 
+  test('стечение согласных не уезжает целиком в следующий слог', () => {
+    // «А-РБУЗ» читать нельзя: одна согласная остаётся закрывать слог.
+    expect(splitSyllables('АРБУЗ')).toEqual(['АР', 'БУЗ']);
+    expect(splitSyllables('МАЛЬЧИК')).toEqual(['МАЛЬ', 'ЧИК']);
+    expect(splitSyllables('КАРТИНА')).toEqual(['КАР', 'ТИ', 'НА']);
+    // Одна согласная - как раньше.
+    expect(splitSyllables('МАМА')).toEqual(['МА', 'МА']);
+  });
+
   test('склейка слогов даёт исходное слово (регистр верхний)', () => {
     for (const word of ['МАМА', 'СОБАКА', 'ДЕВОЧКА', 'МАЛЬЧИК', 'КНИГУ', 'ПЬЁТ', 'СОЛНЦЕ']) {
       expect(splitSyllables(word).join('')).toBe(word);
