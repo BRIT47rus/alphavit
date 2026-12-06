@@ -9,7 +9,8 @@ import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, STAGES, dailyLevel, dateKey, firstIncompleteStage, firstUncompleted, isStageComplete, stageDoneCount, stageLevels, type LevelInfo } from '../data/levels';
 import { RUN_SENTENCES } from '../data/wordMaze';
 import { CAT_SKINS, isSkinUnlocked, nextLockedSkin, totalStars, type CatSkinId } from '../data/catSkins';
-import { loadCompleted, loadStars, loadDifficulty, saveDifficulty, loadDogEnabled, saveDogEnabled, loadVoiceEnabled, saveVoiceEnabled, loadHintsEnabled, saveHintsEnabled, loadMagnetEnabled, saveMagnetEnabled, loadMazeTheme, saveMazeTheme, loadSniffEnabled, saveSniffEnabled, loadCatSkin, saveCatSkin, loadDailyDone, loadDailyStreak, loadRunCompleted, loadRunStars, loadFreeOrder, saveFreeOrder, loadNightEnabled, saveNightEnabled, loadWinterEnabled, saveWinterEnabled, loadWordGate, saveWordGate, resetAllProgress, type Difficulty } from '../utils/storage';
+import { AWARDS } from '../data/awards';
+import { loadCompleted, loadStars, loadDifficulty, saveDifficulty, loadDogEnabled, saveDogEnabled, loadVoiceEnabled, saveVoiceEnabled, loadHintsEnabled, saveHintsEnabled, loadMagnetEnabled, saveMagnetEnabled, loadMazeTheme, saveMazeTheme, loadSniffEnabled, saveSniffEnabled, loadCatSkin, saveCatSkin, loadDailyDone, loadDailyStreak, loadRunCompleted, loadRunStars, loadFreeOrder, saveFreeOrder, loadNightEnabled, saveNightEnabled, loadWinterEnabled, saveWinterEnabled, loadWordGate, saveWordGate, resetAllProgress, loadAwards, loadBonusFishTotal, loadBonusShieldTotal, loadSecretTotal, type Difficulty, type AwardId } from '../utils/storage';
 import { GAME_ART } from '../data/gameArt';
 import { WORD_ART } from '../data/wordImages';
 import { LETTER_INK, LETTER_TINT } from '../data/letterColors';
@@ -52,12 +53,18 @@ export default function MenuScreen() {
   const [catSkin, setCatSkin] = useState<CatSkinId>('none');
   /** Дата последнего пройденного «Лабиринта дня» (`YYYY-MM-DD`). */
   const [dailyDone, setDailyDone] = useState('');
-  /** Сколько дней подряд проходят «Лабиринт дня». */
+  /** Сколько дней подряд проходят «Лабиринт дня» и когда последний. */
   const [dailyStreak, setDailyStreak] = useState(0);
+  const [dailyStreakLast, setDailyStreakLast] = useState('');
   /** Пройденные предложения «Словарного лабиринта» (второй режим). */
   const [runCompleted, setRunCompleted] = useState<Set<string>>(new Set());
   /** Звёзды «Словарного лабиринта»: `{ [id]: 1–3 }`. */
   const [runStars, setRunStars] = useState<Record<string, number>>({});
+  /** Сводка для родительской зоны: награды, рыбки/щиты, секретики. */
+  const [awards, setAwards] = useState<AwardId[]>([]);
+  const [fishTotal, setFishTotal] = useState(0);
+  const [shieldTotal, setShieldTotal] = useState(0);
+  const [secretTotal, setSecretTotal] = useState(0);
   /** Фильтр сетки по стадии; null - все 30 букв. */
   const [stageFilter, setStageFilter] = useState<number | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -100,7 +107,12 @@ export default function MenuScreen() {
     setRunStars({});
     setDailyDone('');
     setDailyStreak(0);
+    setDailyStreakLast('');
     setCatSkin('none');
+    setAwards([]);
+    setFishTotal(0);
+    setShieldTotal(0);
+    setSecretTotal(0);
     setResetArmed(false);
   }, [resetArmed]);
 
@@ -161,9 +173,17 @@ export default function MenuScreen() {
       void loadWordGate().then((v) => { if (alive) setWordGate(v); });
       void loadCatSkin().then((v) => { if (alive) setCatSkin(v); });
       void loadDailyDone().then((v) => { if (alive) setDailyDone(v); });
-      void loadDailyStreak().then((s) => { if (alive) setDailyStreak(s.count); });
+      void loadDailyStreak().then((s) => {
+        if (!alive) return;
+        setDailyStreak(s.count);
+        setDailyStreakLast(s.last);
+      });
       void loadRunCompleted().then((list) => { if (alive) setRunCompleted(new Set(list)); });
       void loadRunStars().then((map) => { if (alive) setRunStars(map); });
+      void loadAwards().then((list) => { if (alive) setAwards(list); });
+      void loadBonusFishTotal().then((n) => { if (alive) setFishTotal(n); });
+      void loadBonusShieldTotal().then((n) => { if (alive) setShieldTotal(n); });
+      void loadSecretTotal().then((n) => { if (alive) setSecretTotal(n); });
       return () => {
         alive = false;
       };
@@ -211,6 +231,14 @@ export default function MenuScreen() {
   const visibleLevels = stageFilter === null ? LEVELS : stageLevels(stageFilter);
   const allDone = completed.size >= LEVELS.length;
   const runStarTotal = Object.values(runStars).reduce((sum, v) => sum + (Number.isFinite(v) ? v : 0), 0);
+  // Серия «жива», только если последний день - сегодня или вчера; иначе
+  // показывать старое число было бы обманом.
+  const yesterday = (() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return dateKey(d);
+  })();
+  const streakAlive = dailyStreak > 0 && (dailyStreakLast === dateKey() || dailyStreakLast === yesterday) ? dailyStreak : 0;
 
   return (
     <GradientBackground>
@@ -391,13 +419,20 @@ export default function MenuScreen() {
                 {daily.letter} · {daily.word}
                 {dailyIsDone ? ' · сегодня пройден' : ''}
               </Text>
+              {streakAlive > 0 && (
+                <View style={styles.streakDots} accessibilityLabel={`Серия: ${streakAlive} дней`}>
+                  {Array.from({ length: 7 }).map((_, i) => (
+                    <View key={i} style={[styles.streakDot, i < Math.min(7, streakAlive) && styles.streakDotOn]} />
+                  ))}
+                </View>
+              )}
             </View>
-            {dailyStreak > 1 && (
+            {streakAlive > 1 && (
               <Text
                 style={styles.dailyStreak}
-                accessibilityLabel={`Серия: ${dailyStreak} дней подряд`}
+                accessibilityLabel={`Серия: ${streakAlive} дней подряд`}
               >
-                🔥 {dailyStreak}
+                🔥 {streakAlive}
               </Text>
             )}
             <Text style={styles.dailyArrow}>▶</Text>
@@ -445,6 +480,25 @@ export default function MenuScreen() {
           {settingsOpen && (
             <View style={styles.settingsCard}>
               <Text style={styles.settingsTitle}>Настройки</Text>
+              {/* Сводка прогресса для родителя: всё в одном месте. */}
+              <View style={styles.statsGrid}>
+                {[
+                  { icon: '📖', value: `${completed.size}/${LEVELS.length}`, label: 'слов' },
+                  { icon: '⭐', value: `${starsTotal}/${LEVELS.length * 4}`, label: 'звёзд' },
+                  { icon: '🏆', value: `${awards.length}/${AWARDS.length}`, label: 'наград' },
+                  { icon: '🤫', value: String(secretTotal), label: 'секретиков' },
+                  { icon: '🏃', value: `${runCompleted.size}/${RUN_SENTENCES.length}`, label: 'фраз' },
+                  { icon: '🔥', value: String(streakAlive), label: 'дней' },
+                  { icon: '🐟', value: String(fishTotal), label: 'рыбок' },
+                  { icon: '🫧', value: String(shieldTotal), label: 'щитов' },
+                ].map((s) => (
+                  <View key={s.label} style={styles.statCard} accessibilityRole="text" accessibilityLabel={`${s.label}: ${s.value}`}>
+                    <Text style={styles.statIcon}>{s.icon}</Text>
+                    <Text style={styles.statValue}>{s.value}</Text>
+                    <Text style={styles.statLabel}>{s.label}</Text>
+                  </View>
+                ))}
+              </View>
               <View style={styles.difficultyRow}>
                 <Text style={styles.difficultyLabel}>Сложность:</Text>
                 <Pressable
@@ -1175,6 +1229,47 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     fontSize: 14,
     textAlign: 'center',
+  },
+  statsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: SIZES.paddingXs,
+  },
+  statCard: {
+    minWidth: 68,
+    paddingVertical: SIZES.paddingXs,
+    paddingHorizontal: SIZES.paddingSm,
+    alignItems: 'center',
+    borderRadius: SIZES.radiusMd,
+    borderWidth: 2,
+    borderColor: APP_THEME.borderWarm,
+    backgroundColor: APP_THEME.surfaceLight,
+  },
+  statIcon: { fontSize: 16 },
+  statValue: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: APP_THEME.textPrimary,
+  },
+  statLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: APP_THEME.textMuted,
+  },
+  streakDots: {
+    flexDirection: 'row',
+    gap: 3,
+    marginTop: 4,
+  },
+  streakDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: APP_THEME.surfaceMuted,
+  },
+  streakDotOn: {
+    backgroundColor: APP_THEME.accentDeepOrange,
   },
   themeRow: {
     flexDirection: 'row',
