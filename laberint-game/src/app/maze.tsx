@@ -606,6 +606,15 @@ export default function MazeScreen() {
     setDogActive(on);
   }, []);
 
+  /** Пёсик отдыхает после погони (😴, без луча) - ребёнку проще уйти. */
+  const [dogResting, setDogResting] = useState(false);
+  const dogRestingRef = useRef(false);
+  const setDogRestingBoth = useCallback((on: boolean) => {
+    if (dogRestingRef.current === on) return;
+    dogRestingRef.current = on;
+    setDogResting(on);
+  }, []);
+
   /** Патруль (луч) или погоня; ref - для кадров без ожидания рендера. */
   const [dogMode, setDogMode] = useState<'patrol' | 'chase'>('patrol');
   const dogModeRef = useRef<'patrol' | 'chase'>('patrol');
@@ -722,6 +731,7 @@ export default function MazeScreen() {
       clearAll();
       setPaused(false);
       portalCooldownRef.current = 0;
+      setDogRestingBoth(false);
       if (!keep) {
         collectedCountRef.current = 0;
         setCollectedCount(0);
@@ -814,6 +824,7 @@ export default function MazeScreen() {
       maze,
       setDogActiveBoth,
       setDogModeBoth,
+      setDogRestingBoth,
       setPhaseBoth,
     ],
   );
@@ -1111,6 +1122,7 @@ const winRound = useCallback(() => {
       dogLostRef.current = 0;
       dogHintRef.current = false;
       dogRestRef.current = 1500;
+      setDogRestingBoth(true);
       setDogModeBoth('patrol');
       return;
     }
@@ -1135,6 +1147,7 @@ const winRound = useCallback(() => {
     dogLostRef.current = 0;
     dogHintRef.current = false;
     dogRestRef.current = 0;
+    setDogRestingBoth(false);
     bonePosRef.current = null;
     setBonePos(null);
     boneEatLeftRef.current = 0;
@@ -1154,7 +1167,7 @@ const winRound = useCallback(() => {
         resetRound('playing', { keepProgress: true });
       }, 1100);
     }
-  }, [boardShake, reduceMotion, resetRound, schedule, setDogActiveBoth, setDogModeBoth, setPhaseBoth]);
+  }, [boardShake, reduceMotion, resetRound, schedule, setDogActiveBoth, setDogModeBoth, setDogRestingBoth, setPhaseBoth]);
 
   // ─── Подсказка «собери все буквы» ───────────────────────
   const showStarHint = useCallback(() => {
@@ -1305,9 +1318,9 @@ const winRound = useCallback(() => {
         if (jump.left <= 0) jumpRef.current = null;
         {
           const now = Date.now();
-          if (now - lastTrailRef.current > 90) {
+          if (now - lastTrailRef.current > 150) {
             lastTrailRef.current = now;
-            const nextTrail = [...trailRef.current, { x: landed.x, y: landed.y }].slice(-28);
+            const nextTrail = [...trailRef.current, { x: landed.x, y: landed.y }].slice(-18);
             trailRef.current = nextTrail;
             setTrail(nextTrail);
           }
@@ -1348,11 +1361,11 @@ const winRound = useCallback(() => {
             lastStepAtRef.current = now;
             playSfx('step');
           }
-          if (now - lastTrailRef.current > 90) {
+          if (now - lastTrailRef.current > 150) {
             lastTrailRef.current = now;
             const prev = trailRef.current[trailRef.current.length - 1];
             if (!prev || Math.hypot(prev.x - to.x, prev.y - to.y) > 0.18) {
-              const nextTrail = [...trailRef.current, { x: to.x, y: to.y }].slice(-28);
+              const nextTrail = [...trailRef.current, { x: to.x, y: to.y }].slice(-18);
               trailRef.current = nextTrail;
               setTrail(nextTrail);
             }
@@ -1592,6 +1605,7 @@ const winRound = useCallback(() => {
       // Короткая передышка после погони - ребёнку проще уйти.
       if (!chasing && dogRestRef.current > 0) {
         dogRestRef.current = Math.max(0, dogRestRef.current - dogDt);
+        setDogRestingBoth(dogRestRef.current > 0);
         dogBeamAnim.setValue(beamPx(dogPosRef.current));
         dogBeamOpacity.setValue(0.45);
         dogHintOpacity.setValue(0);
@@ -1610,6 +1624,7 @@ const winRound = useCallback(() => {
           dogHintRef.current = false;
           dogPatrolTargetRef.current = null;
           dogRestRef.current = 1500; // передохнёт - награда за уход
+          setDogRestingBoth(true);
           dogHintOpacity.setValue(0);
           return;
         }
@@ -1762,6 +1777,7 @@ const winRound = useCallback(() => {
       dogLoseMs,
       dogPatrolSpeed,
       freeOrder,
+      setDogRestingBoth,
       level.dogStepMs,
       level.word.length,
       maze,
@@ -2148,8 +2164,8 @@ const winRound = useCallback(() => {
                 })}
               </Svg>
 
-              {/* Луч пёсика в патруле: смотрит туда, куда он идёт. */}
-              {dogActive && dogMode === 'patrol' && (
+              {/* Луч пёсика в патруле: смотрит туда, куда он идёт (не спит) */}
+              {dogActive && dogMode === 'patrol' && !dogResting && (
                 <DogBeam
                   anim={dogBeamAnim}
                   rotate={dogBeamRot}
@@ -2159,7 +2175,7 @@ const winRound = useCallback(() => {
               )}
 
               {/* Стены поверх луча: фонарик не просвечивает сквозь стены */}
-              {dogActive && dogMode === 'patrol' && (
+              {dogActive && dogMode === 'patrol' && !dogResting && (
                 <Svg
                   pointerEvents="none"
                   width={boardSide}
@@ -2282,6 +2298,7 @@ const winRound = useCallback(() => {
                   cell={cell}
                   reduceMotion={reduceMotion}
                   chase={dogMode === 'chase'}
+                  resting={dogResting}
                   hintOpacity={dogHintOpacity}
                 />
               )}
@@ -2490,6 +2507,17 @@ const winRound = useCallback(() => {
                       ? 'Сердечки закончились, но слово уже собранное — на месте. Попробуем ещё раз?'
                       : 'Минус сердечко! Осталось: ' + '❤️'.repeat(Math.max(0, lives)) + '🤍'.repeat(Math.max(0, 3 - lives))}
                   </Text>
+                  {/* Подсказка-навык: чему учит этот поймок */}
+                  <Text style={styles.caughtTip}>
+                    {
+                      [
+                        '💡 Спрячься за стеной — пёсик не видит сквозь стены',
+                        '🦴 Брось кость — пёсик отвлечётся',
+                        '🐾 Прыжок перенесёт через стенку',
+                        '⭐ Собери слово — звезда зажжётся',
+                      ][catchesRef.current % 4]
+                    }
+                  </Text>
                   {lives <= 0 ? (
                     <BigButton
                       label="↻ Попробовать снова"
@@ -2498,7 +2526,8 @@ const winRound = useCallback(() => {
                         playSfx('click');
                         livesRef.current = 3;
                         setLives(3);
-                        resetRound('playing');
+                        // Слово не откатываем: обещание оверлея «слово на месте».
+                        resetRound('playing', { keepProgress: true });
                       }}
                     />
                   ) : (
@@ -2666,6 +2695,11 @@ const winRound = useCallback(() => {
               )}
               {bonuses.length > 0 && bonuses.every((b) => bonusTaken[cellKey(b.cell)]) && (
                 <Text style={styles.winGoal}>🎁 Все бонусы найдены!</Text>
+              )}
+              {secretCells.length > 0 && (
+                <Text style={styles.winGoal}>
+                  ✨ Секретики: {secretCells.filter((c) => secretTaken[cellKey(c)]).length} из {secretCells.length}
+                </Text>
               )}
               <BigButton
                 label={`▶ Дальше: ${next.letter}`}
@@ -3020,6 +3054,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: 'center',
     marginTop: SIZES.paddingSm,
+    marginBottom: SIZES.paddingSm,
+  },
+  caughtTip: {
+    color: APP_THEME.accentBlueDark,
+    fontSize: 13,
+    fontWeight: '700',
+    textAlign: 'center',
     marginBottom: SIZES.paddingMd,
   },
   restartHint: {

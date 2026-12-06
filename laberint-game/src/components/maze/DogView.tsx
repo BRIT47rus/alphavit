@@ -12,12 +12,15 @@ export default function DogView({
   cell,
   reduceMotion,
   chase,
+  resting = false,
   hintOpacity,
 }: {
   anim: Animated.ValueXY;
   cell: number;
   reduceMotion: boolean;
   chase: boolean;
+  /** После погони пёсик отдыхает: 😴 вместо 🐶, без «?»/«!». */
+  resting?: boolean;
   hintOpacity: Animated.Value;
 }) {
   const pop = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
@@ -43,8 +46,8 @@ export default function DogView({
         ...SIZES.glowDog,
       }}
     >
-      <Text style={{ fontSize: cell * 0.72, lineHeight: cell, textAlign: 'center' }}>🐶</Text>
-      {chase ? (
+      <Text style={{ fontSize: cell * 0.72, lineHeight: cell, textAlign: 'center' }}>{resting ? '😴' : '🐶'}</Text>
+      {resting ? null : chase ? (
         <Text
           style={{
             position: 'absolute',
