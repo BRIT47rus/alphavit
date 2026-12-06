@@ -6,8 +6,9 @@ import GradientBackground from '../components/GradientBackground';
 import MusicButton from '../components/MusicButton';
 import BrandTitle from '../components/BrandTitle';
 import { useRequireUnlock } from '../utils/accessGate';
-import { LEVELS, firstUncompleted, type LevelInfo } from '../data/levels';
-import { loadCompleted, loadStars, loadDifficulty, saveDifficulty, loadDogEnabled, saveDogEnabled, loadVoiceEnabled, saveVoiceEnabled, loadHintsEnabled, saveHintsEnabled, loadMagnetEnabled, saveMagnetEnabled, loadMazeTheme, saveMazeTheme, type Difficulty, type MazeThemeId } from '../utils/storage';
+import { LEVELS, STAGES, firstUncompleted, isStageComplete, stageDoneCount, stageLevels, type LevelInfo } from '../data/levels';
+import { CAT_SKINS, isSkinUnlocked, nextLockedSkin, totalStars, type CatSkinId } from '../data/catSkins';
+import { loadCompleted, loadStars, loadDifficulty, saveDifficulty, loadDogEnabled, saveDogEnabled, loadVoiceEnabled, saveVoiceEnabled, loadHintsEnabled, saveHintsEnabled, loadMagnetEnabled, saveMagnetEnabled, loadMazeTheme, saveMazeTheme, loadSniffEnabled, saveSniffEnabled, loadCatSkin, saveCatSkin, type Difficulty, type MazeThemeId } from '../utils/storage';
 import { GAME_ART } from '../data/gameArt';
 import { WORD_ART } from '../data/wordImages';
 import { LETTER_INK, LETTER_TINT } from '../data/letterColors';
@@ -42,6 +43,10 @@ export default function MenuScreen() {
   const [hintsEnabled, setHintsEnabled] = useState(true);
   const [magnetEnabled, setMagnetEnabled] = useState(true);
   const [mazeTheme, setMazeTheme] = useState<MazeThemeId>('candy');
+  const [sniffEnabled, setSniffEnabled] = useState(true);
+  const [catSkin, setCatSkin] = useState<CatSkinId>('none');
+  /** Фильтр сетки по стадии; null - все 30 букв. */
+  const [stageFilter, setStageFilter] = useState<number | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const playPulse = useRef(new Animated.Value(1)).current;
   const floatA = useRef(new Animated.Value(0)).current;
@@ -98,6 +103,8 @@ export default function MenuScreen() {
       void loadHintsEnabled().then((v) => { if (alive) setHintsEnabled(v); });
       void loadMagnetEnabled().then((v) => { if (alive) setMagnetEnabled(v); });
       void loadMazeTheme().then((v) => { if (alive) setMazeTheme(v); });
+      void loadSniffEnabled().then((v) => { if (alive) setSniffEnabled(v); });
+      void loadCatSkin().then((v) => { if (alive) setCatSkin(v); });
       return () => {
         alive = false;
       };
@@ -107,9 +114,9 @@ export default function MenuScreen() {
   const startLevel = useCallback(
     (level: LevelInfo) => {
       playSfx('click');
-      router.push({ pathname: '/maze', params: { slug: level.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', magnet: magnetEnabled ? '1' : '0', theme: mazeTheme } });
+      router.push({ pathname: '/maze', params: { slug: level.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', magnet: magnetEnabled ? '1' : '0', theme: mazeTheme, sniff: sniffEnabled ? '1' : '0', skin: catSkin } });
     },
-    [difficulty, dogEnabled, hintsEnabled, magnetEnabled, mazeTheme, router, voiceEnabled],
+    [catSkin, difficulty, dogEnabled, hintsEnabled, magnetEnabled, mazeTheme, router, sniffEnabled, voiceEnabled],
   );
 
   const playNext = useCallback(() => {
@@ -120,6 +127,9 @@ export default function MenuScreen() {
 
   const next = firstUncompleted(completed);
   const logoSide = r.s(r.isSmall ? 46 : 56);
+  const starsTotal = totalStars(stars);
+  const nextSkin = nextLockedSkin(starsTotal);
+  const visibleLevels = stageFilter === null ? LEVELS : stageLevels(stageFilter);
 
   return (
     <GradientBackground>
@@ -184,6 +194,38 @@ export default function MenuScreen() {
             >
               <Text style={styles.albumBtnText}>🏆 Альбом</Text>
             </Pressable>
+          </View>
+
+          {/* Стадии путешествия: прогресс по 6 уровней + наклейки */}
+          <View style={styles.stageRow}>
+            <Pressable
+              onPress={() => { playSfx('click'); setStageFilter(null); }}
+              accessibilityRole="button"
+              accessibilityLabel="Показать все 30 букв"
+              accessibilityState={{ selected: stageFilter === null }}
+              style={[styles.stagePill, stageFilter === null && styles.stagePillActive]}
+            >
+              <Text style={[styles.stagePillText, stageFilter === null && styles.stagePillTextActive]}>🗺️ Все</Text>
+            </Pressable>
+            {STAGES.map((s) => {
+              const done = stageDoneCount(completed, s.index);
+              const complete = isStageComplete(completed, s.index);
+              const active = stageFilter === s.index;
+              return (
+                <Pressable
+                  key={s.index}
+                  onPress={() => { playSfx('click'); setStageFilter(active ? null : s.index); }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Стадия ${s.name}: ${done} из 6 уровней${complete ? ', наклейка получена' : ''}`}
+                  accessibilityState={{ selected: active }}
+                  style={[styles.stagePill, active && styles.stagePillActive, complete && styles.stagePillDone]}
+                >
+                  <Text style={[styles.stagePillText, active && styles.stagePillTextActive]}>
+                    {s.icon} {done}/6{complete ? ` ${s.sticker}` : ''}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
 
           {/* Большая кнопка «Играть» — первое действие для ребёнка */}
@@ -326,14 +368,64 @@ export default function MenuScreen() {
                 >
                   <Text style={[styles.miniToggleText, magnetEnabled && styles.miniToggleTextOn]}>{magnetEnabled ? '🧲 Магнит: вкл' : '🧲 Магнит: выкл'}</Text>
                 </Pressable>
+                <Pressable
+                  onPress={() => { playSfx('click'); const nextValue = !sniffEnabled; setSniffEnabled(nextValue); void saveSniffEnabled(nextValue); }}
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: sniffEnabled }}
+                  accessibilityLabel={sniffEnabled ? 'Нюх включён' : 'Нюх выключен'}
+                  style={[styles.miniToggle, sniffEnabled && styles.miniToggleOn]}
+                >
+                  <Text style={[styles.miniToggleText, sniffEnabled && styles.miniToggleTextOn]}>{sniffEnabled ? '🐽 Нюх: вкл' : '🐽 Нюх: выкл'}</Text>
+                </Pressable>
               </View>
+
+              {/* Гардероб котика: аксессуары за суммарные звёзды */}
+              <View style={styles.wardrobeHeader}>
+                <Text style={styles.settingsTitle}>🐱 Гардероб котика</Text>
+                <Text style={styles.wardrobeStars}>⭐ {starsTotal}</Text>
+              </View>
+              <View style={styles.wardrobeRow}>
+                {CAT_SKINS.map((s) => {
+                  const skinUnlocked = isSkinUnlocked(s, starsTotal);
+                  const active = catSkin === s.id;
+                  return (
+                    <Pressable
+                      key={s.id}
+                      onPress={() => {
+                        if (!skinUnlocked) { playSfx('wrong'); return; }
+                        playSfx('click');
+                        setCatSkin(s.id);
+                        void saveCatSkin(s.id);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active, disabled: !skinUnlocked }}
+                      accessibilityLabel={skinUnlocked ? `Котик: ${s.label}${active ? ', выбран' : ''}` : `${s.label}: нужно ${s.needStars} звёзд`}
+                      style={[styles.skinPill, active && styles.skinPillActive, !skinUnlocked && styles.skinPillLocked]}
+                    >
+                      <Text style={styles.skinEmoji}>{s.emoji || '🐱'}</Text>
+                      <Text style={[styles.skinLabel, active && styles.skinLabelActive]}>
+                        {skinUnlocked ? s.label : `${s.needStars}⭐`}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {nextSkin && (
+                <Text style={styles.wardrobeHint}>
+                  Ещё {nextSkin.needStars - starsTotal} ⭐ до «{nextSkin.label}»
+                </Text>
+              )}
             </View>
           )}
 
           {/* Сетка букв */}
-          <Text style={styles.gridTitle}>Или выбери букву</Text>
+          <Text style={styles.gridTitle}>
+            {stageFilter === null
+              ? 'Или выбери букву'
+              : `${STAGES[stageFilter]!.icon} ${STAGES[stageFilter]!.name}`}
+          </Text>
           <View style={styles.grid}>
-            {LEVELS.map((level) => {
+            {visibleLevels.map((level) => {
               const done = completed.has(level.slug);
               const tint = LETTER_TINT[level.letter] ?? APP_THEME.surfaceLight;
               const ink = LETTER_INK[level.letter] ?? APP_THEME.accentBlueDark;
@@ -482,6 +574,99 @@ const styles = StyleSheet.create({
     gap: SIZES.paddingSm,
     flexWrap: 'wrap',
     justifyContent: 'center',
+  },
+  stageRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: SIZES.paddingXs,
+    width: '100%',
+    maxWidth: 640,
+  },
+  stagePill: {
+    backgroundColor: APP_THEME.surface,
+    borderRadius: SIZES.radiusRound,
+    borderWidth: 2,
+    borderColor: APP_THEME.borderWarm,
+    paddingHorizontal: SIZES.paddingMd,
+    paddingVertical: SIZES.paddingSm,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...SIZES.shadowSm,
+  },
+  stagePillActive: {
+    backgroundColor: APP_THEME.accentBlue,
+    borderColor: APP_THEME.accentBlue,
+  },
+  stagePillDone: {
+    borderColor: APP_THEME.accentGold,
+  },
+  stagePillText: {
+    color: APP_THEME.textPrimary,
+    fontWeight: '700',
+    fontSize: 13,
+  },
+  stagePillTextActive: {
+    color: APP_THEME.textOnColor,
+  },
+  wardrobeHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SIZES.paddingSm,
+    marginTop: SIZES.paddingXs,
+  },
+  wardrobeStars: {
+    color: APP_THEME.goldTextDark,
+    fontWeight: '800',
+    fontSize: 14,
+  },
+  wardrobeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: SIZES.paddingSm,
+  },
+  skinPill: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 68,
+    minHeight: 64,
+    paddingVertical: SIZES.paddingSm,
+    paddingHorizontal: SIZES.paddingSm,
+    borderRadius: SIZES.radiusMd,
+    borderWidth: 2,
+    borderColor: APP_THEME.borderWarm,
+    backgroundColor: APP_THEME.surfaceLight,
+  },
+  skinPillActive: {
+    borderColor: APP_THEME.accentGold,
+    backgroundColor: APP_THEME.surface,
+    ...SIZES.shadowSm,
+  },
+  skinPillLocked: {
+    opacity: 0.55,
+    backgroundColor: APP_THEME.surfaceMuted,
+  },
+  skinEmoji: {
+    fontSize: 26,
+  },
+  skinLabel: {
+    marginTop: 2,
+    color: APP_THEME.textSecondary,
+    fontWeight: '700',
+    fontSize: 11,
+    textAlign: 'center',
+  },
+  skinLabelActive: {
+    color: APP_THEME.goldTextDark,
+  },
+  wardrobeHint: {
+    color: APP_THEME.textMuted,
+    fontSize: 12,
+    fontWeight: '700',
+    textAlign: 'center',
   },
   starsChip: {
     backgroundColor: APP_THEME.surfaceLight,

@@ -1,4 +1,5 @@
 ﻿import AsyncStorage from '@react-native-async-storage/async-storage';
+import { CAT_SKINS, type CatSkinId } from '../data/catSkins';
 
 const COMPLETED_KEY = '@laberint_completed';
 const DIFFICULTY_KEY = '@laberint_difficulty';
@@ -10,6 +11,8 @@ const BONUS_FISH_KEY = '@laberint_bonus_fish';
 const BONUS_SHIELD_KEY = '@laberint_bonus_shield';
 const AWARDS_KEY = '@laberint_awards';
 const STARS_KEY = '@laberint_stars';
+const SNIFF_KEY = '@laberint_sniff';
+const SKIN_KEY = '@laberint_skin';
 
 export type Difficulty = 'easy' | 'medium';
 export type MazeThemeId = 'candy' | 'space' | 'forest';
@@ -85,6 +88,19 @@ export async function saveMagnetEnabled(enabled: boolean): Promise<void> { try {
 
 export async function loadMazeTheme(): Promise<MazeThemeId> { try { const raw = await AsyncStorage.getItem(MAZE_THEME_KEY); if (raw === 'space' || raw === 'forest' || raw === 'candy') return raw; return 'candy'; } catch { return 'candy'; } }
 export async function saveMazeTheme(theme: MazeThemeId): Promise<void> { try { await AsyncStorage.setItem(MAZE_THEME_KEY, theme); } catch {} }
+
+/** «Нюх»: подсказка следами 🐾 по BFS-пути к текущей цели. По умолчанию включён. */
+export async function loadSniffEnabled(): Promise<boolean> { try { const raw = await AsyncStorage.getItem(SNIFF_KEY); if (raw === null) return true; return raw === '1'; } catch { return true; } }
+export async function saveSniffEnabled(enabled: boolean): Promise<void> { try { await AsyncStorage.setItem(SNIFF_KEY, enabled ? '1' : '0'); } catch {} }
+
+/** Выбранный аксессуар кота. Неизвестное значение - обычный котёнок. */
+export async function loadCatSkin(): Promise<CatSkinId> {
+  try {
+    const raw = await AsyncStorage.getItem(SKIN_KEY);
+    return CAT_SKINS.some((s) => s.id === raw) ? (raw as CatSkinId) : 'none';
+  } catch { return 'none'; }
+}
+export async function saveCatSkin(id: CatSkinId): Promise<void> { try { await AsyncStorage.setItem(SKIN_KEY, id); } catch {} }
 
 async function loadNumber(key: string): Promise<number> {
   try { const raw = await AsyncStorage.getItem(key); const n = raw ? Number(raw) : 0; return Number.isFinite(n) && n > 0 ? n : 0; } catch { return 0; }

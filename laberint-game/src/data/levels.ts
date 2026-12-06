@@ -61,6 +61,26 @@ function dogStepMs(index: number): number {
   return 410; // Щ Э Ю Я - самые большие лабиринты, но кот всё равно быстрее
 }
 
+/** Сколько уровней в одной стадии (30 букв / 5 стадий = по 6). */
+export const STAGE_SIZE = 6;
+
+/** Стадия путешествия: имя, иконка и наклейка за полное прохождение. */
+export type StageInfo = {
+  index: number;
+  name: string;
+  icon: string;
+  /** Эмодзи-стикер, который ребёнок получает за все уровни стадии. */
+  sticker: string;
+};
+
+export const STAGES: readonly StageInfo[] = [
+  { index: 0, name: 'Первые шаги', icon: '🐾', sticker: '🐾' },
+  { index: 1, name: 'Лесная тропа', icon: '🌿', sticker: '🍄' },
+  { index: 2, name: 'Конфетная страна', icon: '🍬', sticker: '🍭' },
+  { index: 3, name: 'Космос', icon: '🚀', sticker: '🪐' },
+  { index: 4, name: 'Волшебный замок', icon: '🏰', sticker: '👑' },
+] as const;
+
 export type LevelInfo = {
   letter: string;
   slug: string;
@@ -73,7 +93,14 @@ export type LevelInfo = {
   number: number;
   /** Норматив для 4-й звезды (сек). Не штрафной таймер. */
   timeLimitSec: number;
+  /** Индекс стадии (0..STAGES.length-1). */
+  stage: number;
 };
+
+/** Стадия по порядковому номеру уровня (с 1). */
+export function stageOfLevelNumber(number: number): number {
+  return Math.min(STAGES.length - 1, Math.max(0, Math.floor((number - 1) / STAGE_SIZE)));
+}
 
 export const LEVELS: LevelInfo[] = WORDS.map((w, index) => {
   // Норматив для бонусной 4-й звезды: дальше по алфавиту — лабиринты сложнее.
@@ -86,8 +113,33 @@ export const LEVELS: LevelInfo[] = WORDS.map((w, index) => {
     dogStepMs: dogStepMs(index),
     number: index + 1,
     timeLimitSec: baseTime + earlyBonus,
+    stage: stageOfLevelNumber(index + 1),
   };
 });
+
+/** Уровни одной стадии. */
+export function stageLevels(stage: number): LevelInfo[] {
+  return LEVELS.filter((l) => l.stage === stage);
+}
+
+/** Сколько уровней стадии уже пройдено. */
+export function stageDoneCount(completed: ReadonlySet<string>, stage: number): number {
+  return stageLevels(stage).filter((l) => completed.has(l.slug)).length;
+}
+
+/** Все уровни стадии пройдены - ребёнок получает наклейку. */
+export function isStageComplete(completed: ReadonlySet<string>, stage: number): boolean {
+  const list = stageLevels(stage);
+  return list.length > 0 && list.every((l) => completed.has(l.slug));
+}
+
+/** Первая неполная стадия; все пройдены - последняя. */
+export function firstIncompleteStage(completed: ReadonlySet<string>): number {
+  for (const stage of STAGES) {
+    if (!isStageComplete(completed, stage.index)) return stage.index;
+  }
+  return STAGES.length - 1;
+}
 
 /** Уровень по slug (из параметров маршрута). null - чужой slug. */
 export function levelBySlug(slug: string | undefined): LevelInfo | null {

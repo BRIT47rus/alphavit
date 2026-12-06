@@ -5,7 +5,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import GradientBackground from '../components/GradientBackground';
 import BackButton from '../components/BackButton';
 import { useRequireUnlock } from '../utils/accessGate';
-import { LEVELS, type LevelInfo } from '../data/levels';
+import { LEVELS, STAGES, isStageComplete, stageDoneCount, type LevelInfo } from '../data/levels';
 import { WORD_ART } from '../data/wordImages';
 import { LETTER_INK, LETTER_TINT } from '../data/letterColors';
 import {
@@ -19,6 +19,8 @@ import {
   loadMagnetEnabled,
   loadMazeTheme,
   loadStars,
+  loadSniffEnabled,
+  loadCatSkin,
 } from '../utils/storage';
 import { playSfx } from '../utils/sounds';
 import { playWordVoice } from '../utils/voice';
@@ -105,6 +107,23 @@ export default function AlbumScreen() {
                 </Text>
               </View>
             </View>
+            <View style={styles.stageShelf}>
+              {STAGES.map((s) => {
+                const done = stageDoneCount(completed, s.index);
+                const complete = isStageComplete(completed, s.index);
+                return (
+                  <View
+                    key={s.index}
+                    style={[styles.stageSticker, complete && styles.stageStickerOn]}
+                    accessibilityRole="text"
+                    accessibilityLabel={`Стадия ${s.name}: ${done} из 6${complete ? ', наклейка получена' : ''}`}
+                  >
+                    <Text style={styles.stageStickerIcon}>{complete ? s.sticker : '🔒'}</Text>
+                    <Text style={styles.stageStickerLabel}>{s.icon} {done}/6</Text>
+                  </View>
+                );
+              })}
+            </View>
           </View>
 
           <View style={styles.grid}>
@@ -119,13 +138,15 @@ export default function AlbumScreen() {
                   key={level.slug}
                   onPress={async () => {
                     playSfx('click');
-                    const [voice, difficulty, dog, hints, magnet, theme] = await Promise.all([
+                    const [voice, difficulty, dog, hints, magnet, theme, sniff, skin] = await Promise.all([
                       loadVoiceEnabled(),
                       loadDifficulty(),
                       loadDogEnabled(),
                       loadHintsEnabled(),
                       loadMagnetEnabled(),
                       loadMazeTheme(),
+                      loadSniffEnabled(),
+                      loadCatSkin(),
                     ]);
                     if (done) {
                       setVoiceOn(voice);
@@ -143,6 +164,8 @@ export default function AlbumScreen() {
                         hints: hints ? '1' : '0',
                         magnet: magnet ? '1' : '0',
                         theme,
+                        sniff: sniff ? '1' : '0',
+                        skin,
                       },
                     });
                   }}
@@ -204,13 +227,15 @@ export default function AlbumScreen() {
                     <Pressable
                       onPress={async () => {
                         playSfx('click');
-                        const [voice, difficulty, dog, hints, magnet, theme] = await Promise.all([
+                        const [voice, difficulty, dog, hints, magnet, theme, sniff, skin] = await Promise.all([
                           loadVoiceEnabled(),
                           loadDifficulty(),
                           loadDogEnabled(),
                           loadHintsEnabled(),
                           loadMagnetEnabled(),
                           loadMazeTheme(),
+                          loadSniffEnabled(),
+                          loadCatSkin(),
                         ]);
                         setSelected(null);
                         router.push({
@@ -223,6 +248,8 @@ export default function AlbumScreen() {
                             hints: hints ? '1' : '0',
                             magnet: magnet ? '1' : '0',
                             theme,
+                            sniff: sniff ? '1' : '0',
+                            skin,
                           },
                         });
                       }}
@@ -373,6 +400,39 @@ const styles = StyleSheet.create({
   stickerIcon: { fontSize: 22 },
   stickerValue: { marginTop: 2, fontSize: 16, fontWeight: 'bold', color: APP_THEME.textPrimary },
   stickerLabel: { marginTop: 2, fontSize: 11, fontWeight: '700', color: APP_THEME.textMuted, textAlign: 'center' },
+  stageShelf: {
+    flexDirection: 'row',
+    gap: SIZES.paddingSm,
+    marginTop: SIZES.paddingMd,
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+  },
+  stageSticker: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 68,
+    paddingVertical: SIZES.paddingSm,
+    paddingHorizontal: SIZES.paddingSm,
+    borderRadius: SIZES.radiusMd,
+    borderWidth: 2,
+    borderColor: APP_THEME.borderWarm,
+    backgroundColor: APP_THEME.surfaceMuted,
+  },
+  stageStickerOn: {
+    borderColor: APP_THEME.accentGold,
+    backgroundColor: APP_THEME.surfaceLight,
+    ...SIZES.shadowSm,
+  },
+  stageStickerIcon: {
+    fontSize: 26,
+  },
+  stageStickerLabel: {
+    marginTop: 2,
+    fontSize: 11,
+    fontWeight: '700',
+    color: APP_THEME.textMuted,
+    textAlign: 'center',
+  },
   modalRoot: {
     flex: 1,
     backgroundColor: APP_THEME.overlaySoft,
