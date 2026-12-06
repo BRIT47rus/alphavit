@@ -12,6 +12,7 @@ import CollectBurst from '../components/maze/CollectBurst';
 import Confetti from '../components/maze/Confetti';
 import { useRequireUnlock } from '../utils/accessGate';
 import { RUN_SENTENCES, runById, nextRun, type RunSentence } from '../data/wordMaze';
+import { catSkinById } from '../data/catSkins';
 import {
   buildRunLevel,
   catBox,
@@ -46,7 +47,7 @@ import { useTimers } from '../hooks/useTimers';
 import { playSfx } from '../utils/sounds';
 import { stopAllSounds } from '../utils/audioEngine';
 import { playRunSentenceVoice, playRunWordVoice, stopVoicePlayback } from '../utils/voice';
-import { markRunCompleted, saveRunStarBest } from '../utils/storage';
+import { markRunCompleted, saveRunStarBest, loadCatSkin } from '../utils/storage';
 import { useReduceMotion } from '../utils/motion';
 import { APP_THEME } from '../utils/theme';
 import { CARD_STYLES, SIZES, TEXT_STYLES } from '../utils/sharedStyles';
@@ -121,6 +122,8 @@ export default function MazeRunScreen() {
   const dogsRef = useRef<RunDog[]>(level.dogs);
   const [wordFlash, setWordFlash] = useState<{ word: string; key: number } | null>(null);
   const [runStars, setRunStars] = useState(3);
+  /** Идеальный забег: 3 ❤️ на финише и все ⭐ - золотая звезда. */
+  const [runPerfect, setRunPerfect] = useState(false);
   const [prevId, setPrevId] = useState(level.id);
 
   // ─── Бонусы и вау-эффекты ──────────────────────────────
@@ -139,6 +142,12 @@ export default function MazeRunScreen() {
   const [spark, setSpark] = useState<{ x: number; y: number; key: number; color: string } | null>(null);
   /** «Пружинка» кота: растяжение в прыжке, сплющивание при посадке. */
   const catStretch = useRef(new Animated.Value(1)).current;
+  /** Аксессуар из гардероба (общий с классическим режимом выбор). */
+  const [skinEmoji, setSkinEmoji] = useState('');
+  /** Подсказка при простое: 👉/👈 к следующему слогу; 0 - спрятана. */
+  const [idleHint, setIdleHint] = useState<1 | -1 | 0>(0);
+  const idleHintRef = useRef<1 | -1 | 0>(0);
+  const lastInputAtRef = useRef(0);
 
   const runnerRef = useRef<RunnerState>(createRunner(level));
   const inputRef = useRef({ left: false, right: false, jumpPressed: false });
@@ -188,6 +197,10 @@ export default function MazeRunScreen() {
       freshDogs.forEach((d, i) => dogAnims[i % dogAnims.length]!.setValue(dogPx(d)));
       setWordFlash(null);
       setRunStars(3);
+      setRunPerfect(false);
+      idleHintRef.current = 0;
+      setIdleHint(0);
+      lastInputAtRef.current = Date.now();
       bonusTakenRef.current = {};
       setBonusTaken({});
       shieldRef.current = false;
@@ -305,6 +318,7 @@ export default function MazeRunScreen() {
     haptic('success');
     const stars = heartsRef.current >= 3 ? 3 : heartsRef.current === 2 ? 2 : 1;
     setRunStars(stars);
+    setRunPerfect(heartsRef.current >= 3 && coinsTakenRef.current.size >= level.coins.length);
     void (async () => {
       await markRunCompleted(level.id);
       await saveRunStarBest(level.id, stars);
@@ -312,7 +326,7 @@ export default function MazeRunScreen() {
     schedule(() => {
       if (voiceEnabled) playRunSentenceVoice(level.id);
     }, 700);
-  }, [level.id, schedule, setPhaseBoth, voiceEnabled]);
+  }, [level.coins.length, level.id, schedule, setPhaseBoth, voiceEnabled]);
 
   // ─── Кадр игры ────────────────────────────────────────
   const advance = useCallback(
@@ -458,6 +472,17 @@ export default function MazeRunScreen() {
       cameraRef.current = stepCamera(cameraRef.current, target, dtMs);
       cameraAnim.setValue(-cameraRef.current * cell);
 
+      // Подсказка при простое: 1.6 с без ввода - стрелка к следующему слогу.
+      const hasInput = input.left || input.right || input.jumpPressed;
+      if (hasInput) lastInputAtRef.current = Date.now();
+      const targetSyl = level.syllables[collectedRef.current];
+      const idle = Date.now() - lastInputAtRef.current > 1600;
+      const hint: 1 | -1 | 0 = idle && targetSyl ? (targetSyl.x < next.x ? -1 : 1) : 0;
+      if (hint !== idleHintRef.current) {
+        idleHintRef.current = hint;
+        setIdleHint(hint);
+      }
+
       // Финиш: все слоги собраны и кот дошёл до звезды.
       if (collectedRef.current >= level.syllables.length && next.x >= level.finishX - 0.9) {
         winRun();
@@ -594,6 +619,17 @@ export default function MazeRunScreen() {
     };
   }, []);
 
+  // Аксессуар из общего гардероба: в забеге котик тоже наряжается.
+  useEffect(() => {
+    let alive = true;
+    void loadCatSkin().then((id) => {
+      if (alive) setSkinEmoji(catSkinById(id).emoji);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   if (!unlocked) return null;
 
   const doneWords = wordsDone(level, collected);
@@ -653,21 +689,26 @@ export default function MazeRunScreen() {
             const current = wi === currentWord && !allCollected;
             const filled = done ? w.syllables.length : current ? currentProgress : 0;
             return (
-              <View
+              <Pressable
                 key={wi}
+                onPress={() => {
+                  playSfx('click');
+                  if (voiceEnabled) playRunWordVoice(w.text);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`Слово ${w.text}: ${filled} из ${w.syllables.length} слогов. Нажми, чтобы услышать`}
                 style={[
                   styles.wordChip,
                   done && styles.wordChipDone,
                   current && styles.wordChipCurrent,
                   !done && !current && styles.wordChipFuture,
                 ]}
-                accessibilityLabel={`Слово ${w.text}: ${filled} из ${w.syllables.length} слогов`}
               >
                 <Text style={[styles.wordChipText, done && styles.wordChipTextDone]}>{w.text}</Text>
                 <Text style={[styles.wordDots, done && styles.wordDotsDone]}>
                   {w.syllables.map((_, si) => (si < filled ? '●' : '○')).join('')}
                 </Text>
-              </View>
+              </Pressable>
             );
           })}
           {allCollected && phase === 'playing' && (
@@ -922,7 +963,9 @@ export default function MazeRunScreen() {
                       transform: dogAnims[i % dogAnims.length]!.getTranslateTransform(),
                     }}
                   >
-                    <Text style={{ fontSize: cell * 0.72 }}>{d.stunMs > 0 ? '😵' : '🐶'}</Text>
+                    <Text style={{ fontSize: cell * 0.72, transform: [{ scaleX: d.dir === 1 ? -1 : 1 }] }}>
+                      {d.stunMs > 0 ? '😵' : '🐶'}
+                    </Text>
                   </Animated.View>
                 ))}
 
@@ -934,7 +977,7 @@ export default function MazeRunScreen() {
                     width: RUN_CAT_W * cell,
                     height: RUN_CAT_H * cell,
                     opacity: catOpacity,
-                    transform: [...catAnim.getTranslateTransform(), { scaleX: catFacing }, { scaleY: catStretch }],
+                    transform: catAnim.getTranslateTransform(),
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
@@ -950,12 +993,32 @@ export default function MazeRunScreen() {
                       opacity: catShadow,
                     }}
                   />
-                  <Image
-                    source={GAME_ART.cat}
-                    style={{ width: RUN_CAT_W * cell * 0.96, height: RUN_CAT_H * cell * 0.96 }}
-                    resizeMode="contain"
-                    accessibilityIgnoresInvertColors
-                  />
+                  {/* Разворот и «пружинка» - только у картинки: аксессуар и
+                      подсказка не зеркалятся вместе с котом. */}
+                  <Animated.View
+                    style={{ transform: [{ scaleX: catFacing }, { scaleY: catStretch }] }}
+                  >
+                    <Image
+                      source={GAME_ART.cat}
+                      style={{ width: RUN_CAT_W * cell * 0.96, height: RUN_CAT_H * cell * 0.96 }}
+                      resizeMode="contain"
+                      accessibilityIgnoresInvertColors
+                    />
+                  </Animated.View>
+                  {skinEmoji ? (
+                    <Text
+                      style={{ position: 'absolute', top: -cell * 0.24, fontSize: cell * 0.4 }}
+                    >
+                      {skinEmoji}
+                    </Text>
+                  ) : null}
+                  {idleHint !== 0 && phase === 'playing' ? (
+                    <Text
+                      style={{ position: 'absolute', top: -cell * 0.34, fontSize: cell * 0.5 }}
+                    >
+                      {idleHint > 0 ? '👉' : '👈'}
+                    </Text>
+                  ) : null}
                 </Animated.View>
               </Animated.View>
 
@@ -1086,13 +1149,15 @@ export default function MazeRunScreen() {
                   <Text style={styles.winSentenceHint}>нажми, чтобы услышать</Text>
                 </View>
               </Pressable>
-              <View style={styles.winRating} accessibilityRole="text" accessibilityLabel={`Рейтинг: ${runStars} из 3`}>
+              <View style={styles.winRating} accessibilityRole="text" accessibilityLabel={`Рейтинг: ${runStars} из 3${runPerfect ? ', золотая звезда за идеальный забег' : ''}`}>
                 {[0, 1, 2].map((i) => (
                   <Text key={i} style={[styles.winStar, i >= runStars && styles.winStarOff]}>
                     ⭐
                   </Text>
                 ))}
+                <Text style={[styles.winStar, !runPerfect && styles.winStarOff]}>🌟</Text>
               </View>
+              {runPerfect && <Text style={styles.winRemaining}>Идеальный забег: все ⭐ и все ❤️!</Text>}
               <Text style={styles.winRemaining}>
                 {remaining > 0 ? `Осталось слогов: ${remaining}` : 'Все слоги собраны!'}
               </Text>
