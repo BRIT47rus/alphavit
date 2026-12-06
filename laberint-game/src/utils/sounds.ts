@@ -27,6 +27,9 @@ const AUDIO_KEYS: Record<SoundName, AudioKey> = {
   secret_passage: 'secret_passage', // активация секретного прохода
   powerup_slow: 'powerup_slow', // Slow Motion эффект
   powerup_freeze: 'powerup_freeze', // Freeze Dog эффект
+  pet: 'pet', // мурр при поглаживании котика
+  whoosh: 'whoosh', // портал
+  bonus: 'bonus', // награда-наклейка
 };
 
 /**

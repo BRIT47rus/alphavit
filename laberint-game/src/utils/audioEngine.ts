@@ -55,6 +55,16 @@ const SOUND_SOURCES = {
   secret_passage: require('../../assets/sounds/secret_passage.mp3'),
   powerup_slow: require('../../assets/sounds/powerup_slow.mp3'),
   powerup_freeze: require('../../assets/sounds/powerup_freeze.mp3'),
+  // Мурр при поглаживании котика в меню.
+  pet: require('../../assets/sounds/pet.mp3'),
+  // Портал: короткий «вжух» переноса в другой конец лабиринта.
+  whoosh: [
+    require('../../assets/sounds/whoosh.mp3'),
+    require('../../assets/sounds/whoosh2.mp3'),
+    require('../../assets/sounds/whoosh3.mp3'),
+  ],
+  // Награда-наклейка (стадия, секретное слово).
+  bonus: require('../../assets/sounds/bonus.mp3'),
 } as const satisfies Record<string, AudioSource>;
 
 export type AudioKey = keyof typeof SOUND_SOURCES;
@@ -105,6 +115,14 @@ const SOUND_PARAMS: Record<
   secret_passage: { volume: 0.424, rate: 1 },
   powerup_slow: { volume: 0.45, rate: 1 },
   powerup_freeze: { volume: 0.45, rate: 1 },
+  // Громкости - из SOUND_PARAMS корня (замеры ebur128).
+  pet: { volume: 0.243, rate: 1 },
+  whoosh: [
+    { volume: 0.193, rate: 1 },
+    { volume: 0.268, rate: 1 },
+    { volume: 0.204, rate: 1 },
+  ],
+  bonus: { volume: 0.549, rate: 1 },
 };
 
 let audioContext: AudioContext | null = null;

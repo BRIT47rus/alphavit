@@ -85,7 +85,7 @@ export default function MenuScreen() {
   const petAnim = useRef(new Animated.Value(0)).current;
   const [petting, setPetting] = useState(false);
   const petCat = useCallback(() => {
-    playSfx('magic');
+    playSfx('pet');
     setPetting(true);
     petAnim.setValue(0);
     Animated.timing(petAnim, { toValue: 1, duration: reduceMotion ? 200 : 750, useNativeDriver: true }).start(() => setPetting(false));

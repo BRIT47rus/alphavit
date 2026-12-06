@@ -1187,6 +1187,7 @@ const winRound = useCallback(() => {
       after.add(level.slug);
       if (!isStageComplete(new Set(before), stageIndex) && isStageComplete(after, stageIndex)) {
         setStageJustCompleted(STAGES[stageIndex] ?? null);
+        schedule(() => playSfx('bonus'), 900);
       }
       await checkAwards();
     })();
@@ -1592,7 +1593,7 @@ const winRound = useCallback(() => {
           catPosRef.current = exitPos;
           catAnim.setValue(centerPx(exitPos));
           portalCooldownRef.current = Date.now() + 900;
-          playSfx('magic');
+          playSfx('whoosh');
           haptic('light');
         }
       }
@@ -1682,7 +1683,12 @@ const winRound = useCallback(() => {
             const opened = secretWordsUnlocked(total);
             if (opened > secretWordsUnlocked(total - 1)) {
               const w = SECRET_WORDS[opened - 1];
-              if (w) schedule(() => showToast(w.emoji, 'Секретное слово!', w.word), 900);
+              if (w) {
+                schedule(() => {
+                  playSfx('bonus');
+                  showToast(w.emoji, 'Секретное слово!', w.word);
+                }, 900);
+              }
             }
           });
           playSfx('secret_passage');
