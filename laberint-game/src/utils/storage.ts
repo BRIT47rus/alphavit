@@ -175,6 +175,11 @@ const SECRET_TOTAL_KEY = '@laberint_secrets';
 export async function loadSecretTotal(): Promise<number> { return loadNumber(SECRET_TOTAL_KEY); }
 export async function bumpSecretTotal(): Promise<number> { return bumpNumber(SECRET_TOTAL_KEY); }
 
+/** Свободный порядок букв (для малышей): можно собирать любую. */
+const FREE_ORDER_KEY = '@laberint_free_order';
+export async function loadFreeOrder(): Promise<boolean> { try { return (await AsyncStorage.getItem(FREE_ORDER_KEY)) === '1'; } catch { return false; } }
+export async function saveFreeOrder(enabled: boolean): Promise<void> { try { await AsyncStorage.setItem(FREE_ORDER_KEY, enabled ? '1' : '0'); } catch {} }
+
 /** Дата последнего пройденного «Лабиринта дня» (`YYYY-MM-DD`). */
 const DAILY_KEY = '@laberint_daily';
 export async function loadDailyDone(): Promise<string> {

@@ -41,6 +41,7 @@ import StarCell from '../components/maze/StarCell';
 import DogBeam from '../components/maze/DogBeam';
 import DogView from '../components/maze/DogView';
 import MiniMap from '../components/maze/MiniMap';
+import PortalCell from '../components/maze/PortalCell';
 import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, dailyLevel, dateKey, levelBySlug, nextLevel, STAGES, isStageComplete, stageOfLevelNumber, stageTheme, type LevelInfo, type StageInfo } from '../data/levels';
 import { catSkinById } from '../data/catSkins';
@@ -78,6 +79,7 @@ import {
   normalizeAngle,
   pickBoneTarget,
   pickPatrolTarget,
+  pickPortalCells,
   wallSegments,
   MAGNET_GOAL_RANGE,
   MAGNET_RANGE,
@@ -97,6 +99,7 @@ import { useReduceMotion } from '../utils/motion';
 import { APP_THEME, FONT_FAMILY_SYSTEM, MAZE_THEMES, type MazeThemeId } from '../utils/theme';
 import { CARD_STYLES, SIZES, TEXT_STYLES } from '../utils/sharedStyles';
 import { useResponsive } from '../utils/responsive';
+import { openExternal, printSheetUrl } from '../utils/links';
 
 // ─────────────────────────────────────────────────────────
 // «Лабиринты» - игровое поле.
@@ -387,7 +390,7 @@ export default function MazeScreen() {
   const { schedule, clearAll } = useTimers();
 
   // ─── Уровень ────────────────────────────────────────────
-  const params = useLocalSearchParams<{ slug?: string; difficulty?: string; dog?: string; voice?: string; hints?: string; magnet?: string; theme?: string; sniff?: string; skin?: string }>();
+  const params = useLocalSearchParams<{ slug?: string; difficulty?: string; dog?: string; voice?: string; hints?: string; magnet?: string; theme?: string; sniff?: string; skin?: string; free?: string }>();
   const difficulty: Difficulty = params.difficulty === 'easy' ? 'easy' : 'medium';
   const isEasy = difficulty === 'easy';
   const dogEnabled = params.dog !== '0';
@@ -395,6 +398,8 @@ export default function MazeScreen() {
   const hintsEnabled = params.hints !== '0';
   const magnetOn = params.magnet !== '0';
   const sniffEnabled = params.sniff !== '0';
+  /** Свободный порядок (для малышей): любая не собранная буква принимается. */
+  const freeOrder = params.free === '1';
   const catSkin = catSkinById(params.skin);
   const level: LevelInfo = useMemo(
     () => levelBySlug(params.slug) ?? LEVELS[0]!,
@@ -483,6 +488,28 @@ export default function MazeScreen() {
     return out;
   }, [bonuses, decor, level.number, maze]);
 
+  /**
+   * Порталы стадий (с «Лесной тропы»): две свободные клетки, между ними
+   * кот телепортируется. Сид от уровня - у уровня всегда одна пара.
+   */
+  const portals = useMemo(() => {
+    if (stage.index < 1) return null;
+    const avoid = new Set<string>([
+      cellKey(maze.start),
+      cellKey(maze.finish),
+      ...maze.letterCells.map(cellKey),
+      ...bonuses.map((b) => cellKey(b.cell)),
+      ...secretCells.map(cellKey),
+      ...decor.map((d) => cellKey(d.cell)),
+    ]);
+    let seed = level.number * 7919 + 13;
+    const rng = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    return pickPortalCells(maze, avoid, rng);
+  }, [bonuses, decor, level.number, maze, secretCells, stage.index]);
+
   /** Клетка → индекс буквы слова (для сбора). */
   const letterAt = useMemo(() => {
     const map = new Map<string, number>();
@@ -500,17 +527,29 @@ export default function MazeScreen() {
     setPhase(p);
   }, []);
 
-  /** Собрано букв ПО ПОРЯДКУ (0..word.length). Текущая = индекс count. */
+  /** Собрано букв (0..word.length). При свободном порядке - счётчик. */
   const [collectedCount, setCollectedCount] = useState(0);
   const [lives, setLives] = useState(3);
   const livesRef = useRef(3);
   const collectedCountRef = useRef(0);
+  /** Свободный порядок: какие именно буквы уже собраны. */
+  const [collectedFlags, setCollectedFlags] = useState<boolean[]>(() =>
+    level.word.split('').map(() => false),
+  );
+  const collectedFlagsRef = useRef<boolean[]>(collectedFlags);
   const collected = useMemo(
-    () => level.word.split('').map((_, i) => i < collectedCount),
-    [collectedCount, level],
+    () =>
+      freeOrder
+        ? level.word.split('').map((_, i) => collectedFlags[i] === true)
+        : level.word.split('').map((_, i) => i < collectedCount),
+    [collectedCount, collectedFlags, freeOrder, level],
   );
   /** Индекс текущей буквы для золотой подсветки; -1 - всё собрано. */
-  const currentIdx = collectedCount < level.word.length ? collectedCount : -1;
+  const currentIdx = freeOrder
+    ? collectedFlags.findIndex((f) => !f)
+    : collectedCount < level.word.length
+      ? collectedCount
+      : -1;
 
   /** Ходовики: позиции в ref - цикл кадров не зависит от рендера. */
   const catRef = useRef<Cell>({ ...maze.start });
@@ -629,6 +668,8 @@ export default function MazeScreen() {
   const comboAnim = useRef(new Animated.Value(0)).current;
   /** «Пружинка» кота при сборе буквы. */
   const catPop = useRef(new Animated.Value(1)).current;
+  /** Портал: пауза перед следующим телепортом (не прыгать туда-обратно). */
+  const portalCooldownRef = useRef(0);
   /** Тряска доски при поимке. */
   const boardShake = useRef(new Animated.Value(0)).current;
   /** Стадия, которую ребёнок закрыл именно этим забегом. */
@@ -680,9 +721,12 @@ export default function MazeScreen() {
       const keep = opts?.keepProgress === true;
       clearAll();
       setPaused(false);
+      portalCooldownRef.current = 0;
       if (!keep) {
         collectedCountRef.current = 0;
         setCollectedCount(0);
+        collectedFlagsRef.current = maze.letterCells.map(() => false);
+        setCollectedFlags(collectedFlagsRef.current);
         boneUsedRef.current = false;
         setBoneUsed(false);
         jumpUsedRef.current = false;
@@ -810,10 +854,19 @@ export default function MazeScreen() {
   const collectAt = useCallback(
     (c: Cell) => {
       const idx = letterAt.get(cellKey(c));
-      if (idx === undefined || idx !== collectedCountRef.current) return; // не текущая - инертна
+      if (idx === undefined) return;
+      // Строгий порядок: только текущая буква. Свободный (малышам):
+      // любая ещё не собранная - уже собранная инертна.
+      if (freeOrder ? collectedFlagsRef.current[idx] === true : idx !== collectedCountRef.current) return;
       collectedCountRef.current += 1;
       const count = collectedCountRef.current;
       setCollectedCount(count);
+      if (freeOrder) {
+        const flags = [...collectedFlagsRef.current];
+        flags[idx] = true;
+        collectedFlagsRef.current = flags;
+        setCollectedFlags(flags);
+      }
       // Последняя буква: зажигаем золотую дорожку к звезде - ребёнок
       // видит, куда идти, а не ищет финиш по всему лабиринту.
       if (count >= level.word.length) {
@@ -844,7 +897,7 @@ export default function MazeScreen() {
       const now = Date.now();
       const gap = lastLetterAtRef.current > 0 ? now - lastLetterAtRef.current : Infinity;
       lastLetterAtRef.current = now;
-      const nextCombo = idx === 0 || gap > 4500 ? 1 : comboRef.current + 1;
+      const nextCombo = count === 1 || gap > 4500 ? 1 : comboRef.current + 1;
       comboRef.current = nextCombo;
       if (nextCombo >= 2) {
         const key = now;
@@ -927,6 +980,7 @@ export default function MazeScreen() {
       dogBeamOpacity,
       dogBeamRot,
       dogOn,
+      freeOrder,
       letterAt,
       level,
       maze,
@@ -1313,6 +1367,23 @@ const winRound = useCallback(() => {
         }
       }
 
+      // Портал: зашёл в кружок - вылетел из парного. Кулдаун не даёт
+      // сразу телепортироваться обратно: выход тоже портал.
+      if (portals && Date.now() > portalCooldownRef.current) {
+        const [pa, pb] = portals;
+        const dA = Math.hypot(catPosRef.current.x - (pa.x + 0.5), catPosRef.current.y - (pa.y + 0.5));
+        const dB = Math.hypot(catPosRef.current.x - (pb.x + 0.5), catPosRef.current.y - (pb.y + 0.5));
+        if (Math.min(dA, dB) < 0.42) {
+          const exit = dA <= dB ? pb : pa;
+          const exitPos: Point = { x: exit.x + 0.5, y: exit.y + 0.5 };
+          catPosRef.current = exitPos;
+          catAnim.setValue(centerPx(exitPos));
+          portalCooldownRef.current = Date.now() + 900;
+          playSfx('magic');
+          haptic('light');
+        }
+      }
+
       // Клетка под центром кота: буквы/звезда обновляются при её смене.
       const c: Cell = {
         x: Math.max(0, Math.min(maze.size - 1, Math.floor(catPosRef.current.x))),
@@ -1400,8 +1471,12 @@ const winRound = useCallback(() => {
       // коту, если тот в радиусе магнитного захвата и «не за стеной» между
       // собой и целью - кот не нуждается в точном попадании в клетку.
       if (magnetOn) {
-        const goalIdx = collectedCountRef.current;
-        const goal: Cell = goalIdx < level.word.length ? maze.letterCells[goalIdx] : maze.finish;
+        // Свободный порядок: цель - первая несобранная буква (или звезда).
+        const rawIdx = freeOrder
+          ? collectedFlagsRef.current.findIndex((f) => !f)
+          : collectedCountRef.current;
+        const goalIdx = rawIdx < 0 ? level.word.length : rawIdx;
+        const goal: Cell = goalIdx < level.word.length ? maze.letterCells[goalIdx]! : maze.finish;
         const goalPos: Point = { x: goal.x + 0.5, y: goal.y + 0.5 };
         const dist = Math.hypot(catPosRef.current.x - goalPos.x, catPosRef.current.y - goalPos.y);
         const goalRadius = goalIdx < level.word.length ? MAGNET_RANGE : MAGNET_GOAL_RANGE;
@@ -1427,6 +1502,7 @@ const winRound = useCallback(() => {
       level.word.length,
       magnetOn,
       maze,
+      portals,
       reduceMotion,
       schedule,
       secretCells,
@@ -1540,10 +1616,11 @@ const winRound = useCallback(() => {
       }
 
       const dogCell = dogRef.current;
+      const rawGoal = freeOrder
+        ? collectedFlagsRef.current.findIndex((f) => !f)
+        : collectedCountRef.current;
       const currentGoalCell =
-        collectedCountRef.current < level.word.length
-          ? maze.letterCells[collectedCountRef.current]!
-          : maze.finish;
+        rawGoal >= 0 && rawGoal < level.word.length ? maze.letterCells[rawGoal]! : maze.finish;
 
       if (chasing) {
         const next = chaseStep(maze, dogCell, catRef.current);
@@ -1684,6 +1761,7 @@ const winRound = useCallback(() => {
       dogHintOpacity,
       dogLoseMs,
       dogPatrolSpeed,
+      freeOrder,
       level.dogStepMs,
       level.word.length,
       maze,
@@ -2123,6 +2201,17 @@ const winRound = useCallback(() => {
                 return <BonusPickup key={`${b.kind}-${key}`} x={b.cell.x} y={b.cell.y} cell={cell} kind={b.kind} reduceMotion={reduceMotion} />;
               })}
 
+              {/* Портал стадии: войдёшь в один кружок - выйдешь из парного */}
+              {portals?.map((p, i) => (
+                <PortalCell
+                  key={`portal-${i}`}
+                  pos={p}
+                  px={cell}
+                  emoji={themePalette.portalEmoji}
+                  reduceMotion={reduceMotion}
+                />
+              ))}
+
               {/* Секретики в тупиках: слабый блеск - награда за смелость */}
               {secretCells.map((c) => {
                 const key = cellKey(c);
@@ -2362,6 +2451,11 @@ const winRound = useCallback(() => {
                   <Text style={styles.readyBonus}>
                     {dogOn ? '🐟 быстрее · 🫧 щит · ❄️ заморозить · ⏳ замедлить' : '🐟 быстрее · 🫧 щит'}
                   </Text>
+                  {portals && (
+                    <Text style={styles.readyBonus}>
+                      {themePalette.portalEmoji} Портал перенесёт в другой конец лабиринта!
+                    </Text>
+                  )}
                   <BigButton
                     label="▶ Погнали!"
                     a11y="Погнали, начать игру"
@@ -2578,9 +2672,17 @@ const winRound = useCallback(() => {
                 a11y={`Следующий уровень ${next.letter}, слово ${next.word}`}
                 onPress={() => {
                   playSfx('click');
-                  router.replace({ pathname: '/maze', params: { slug: next.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', magnet: magnetOn ? '1' : '0', theme: themeSetting, sniff: sniffEnabled ? '1' : '0', skin: catSkin.id } });
+                  router.replace({ pathname: '/maze', params: { slug: next.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', magnet: magnetOn ? '1' : '0', theme: themeSetting, sniff: sniffEnabled ? '1' : '0', skin: catSkin.id, free: freeOrder ? '1' : '0' } });
                 }}
               />
+              <Pressable
+                onPress={() => { playSfx('click'); openExternal(printSheetUrl(level.slug)); }}
+                accessibilityRole="link"
+                accessibilityLabel="Напечатать этот лабиринт на сайте Буквоша"
+                style={styles.printLink}
+              >
+                <Text style={styles.printLinkText}>🖨️ Напечатать этот лабиринт</Text>
+              </Pressable>
               <View style={styles.winSecondaryRow}>
                 <SecondaryButton
                   label="🔁 Ещё раз"
@@ -3046,6 +3148,18 @@ const styles = StyleSheet.create({
     gap: SIZES.paddingSm,
     marginTop: SIZES.paddingSm,
     alignSelf: 'stretch',
+  },
+  printLink: {
+    minHeight: 44,
+    paddingHorizontal: SIZES.paddingMd,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  printLinkText: {
+    color: APP_THEME.accentBlueDark,
+    fontWeight: '800',
+    fontSize: 13,
+    textDecorationLine: 'underline',
   },
   rewardToast: {
     position: 'absolute',

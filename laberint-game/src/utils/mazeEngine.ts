@@ -651,6 +651,37 @@ export function pickPatrolTarget(
 }
 
 /**
+ * Пара клеток-порталов: вход и выход, между которыми кот телепортируется.
+ * Обе - свободные (не в `avoid`), достижимые и далеко друг от друга по BFS
+ * (не меньше `minDist`), чтобы портал был сюрпризом, а не ловушкой под
+ * носом. `rng` детерминирует выбор (уровень всегда одинаковый).
+ */
+export function pickPortalCells(
+  grid: MazeGrid,
+  avoid: ReadonlySet<string>,
+  rng: () => number = Math.random,
+  minDist = 4,
+): [Cell, Cell] | null {
+  const { size } = grid;
+  const free: Cell[] = [];
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if (!avoid.has(`${x},${y}`)) free.push({ x, y });
+    }
+  }
+  if (free.length < 2) return null;
+  const first = free[Math.floor(rng() * free.length)]!;
+  const field = distField(grid, first);
+  const partners = free.filter((c) => {
+    const d = field[c.y * size + c.x]!;
+    return Number.isFinite(d) && d >= minDist && !(c.x === first.x && c.y === first.y);
+  });
+  if (partners.length === 0) return null;
+  const second = partners[Math.floor(rng() * partners.length)]!;
+  return [first, second];
+}
+
+/**
  * Клетка для брошенной кости: подальше от кота, но достижимая пёсиком.
  */
 export function pickBoneTarget(

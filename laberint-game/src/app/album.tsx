@@ -22,7 +22,9 @@ import {
   loadStars,
   loadSniffEnabled,
   loadCatSkin,
+  loadFreeOrder,
 } from '../utils/storage';
+import { openExternal, printSheetUrl } from '../utils/links';
 import { playSfx } from '../utils/sounds';
 import { playWordVoice } from '../utils/voice';
 import { APP_THEME } from '../utils/theme';
@@ -146,7 +148,7 @@ export default function AlbumScreen() {
                   key={level.slug}
                   onPress={async () => {
                     playSfx('click');
-                    const [voice, difficulty, dog, hints, magnet, theme, sniff, skin] = await Promise.all([
+                    const [voice, difficulty, dog, hints, magnet, theme, sniff, skin, free] = await Promise.all([
                       loadVoiceEnabled(),
                       loadDifficulty(),
                       loadDogEnabled(),
@@ -155,6 +157,7 @@ export default function AlbumScreen() {
                       loadMazeTheme(),
                       loadSniffEnabled(),
                       loadCatSkin(),
+                      loadFreeOrder(),
                     ]);
                     if (done) {
                       setVoiceOn(voice);
@@ -174,6 +177,7 @@ export default function AlbumScreen() {
                         theme,
                         sniff: sniff ? '1' : '0',
                         skin,
+                        free: free ? '1' : '0',
                       },
                     });
                   }}
@@ -235,7 +239,7 @@ export default function AlbumScreen() {
                     <Pressable
                       onPress={async () => {
                         playSfx('click');
-                        const [voice, difficulty, dog, hints, magnet, theme, sniff, skin] = await Promise.all([
+                        const [voice, difficulty, dog, hints, magnet, theme, sniff, skin, free] = await Promise.all([
                           loadVoiceEnabled(),
                           loadDifficulty(),
                           loadDogEnabled(),
@@ -244,6 +248,7 @@ export default function AlbumScreen() {
                           loadMazeTheme(),
                           loadSniffEnabled(),
                           loadCatSkin(),
+                          loadFreeOrder(),
                         ]);
                         setSelected(null);
                         router.push({
@@ -258,6 +263,7 @@ export default function AlbumScreen() {
                             theme,
                             sniff: sniff ? '1' : '0',
                             skin,
+                            free: free ? '1' : '0',
                           },
                         });
                       }}
@@ -268,6 +274,14 @@ export default function AlbumScreen() {
                       <Text style={styles.modalBtnPrimaryText}>▶ Играть</Text>
                     </Pressable>
                   </View>
+                  <Pressable
+                    onPress={() => { playSfx('click'); openExternal(printSheetUrl(selected.slug)); }}
+                    accessibilityRole="link"
+                    accessibilityLabel="Напечатать этот лабиринт на сайте Буквоша"
+                    style={styles.printLink}
+                  >
+                    <Text style={styles.printLinkText}>🖨️ Напечатать этот лабиринт</Text>
+                  </Pressable>
                   <Pressable onPress={() => setSelected(null)} accessibilityRole="button" accessibilityLabel="Закрыть">
                     <Text style={styles.modalClose}>Закрыть</Text>
                   </Pressable>
@@ -489,5 +503,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   modalBtnPrimaryText: { color: APP_THEME.textOnColor, fontWeight: '800', fontSize: 14 },
+  printLink: {
+    minHeight: 44,
+    paddingHorizontal: SIZES.paddingMd,
+    marginTop: SIZES.paddingSm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  printLinkText: {
+    color: APP_THEME.accentBlueDark,
+    fontWeight: '800',
+    fontSize: 13,
+    textDecorationLine: 'underline',
+  },
   modalClose: { color: APP_THEME.textMuted, marginTop: SIZES.paddingMd, fontSize: 14, fontWeight: '700' },
 });

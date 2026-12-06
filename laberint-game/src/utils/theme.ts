@@ -178,6 +178,8 @@ export const MAZE_THEMES = {
     wallHighlight: '#FFF1F7',
     treeOpacity: 0.55,
     watermarkOpacity: 0.1,
+    // Портал-карамелька: вход и выход одинаковые, ребёнок узнаёт пару.
+    portalEmoji: '🍭',
   },
   forest: {
     bg: ['#DFF6E6', '#BFE8C9', '#F7F1C8'],
@@ -188,6 +190,7 @@ export const MAZE_THEMES = {
     wallHighlight: '#E8F7C8',
     treeOpacity: 0.55,
     watermarkOpacity: 0.1,
+    portalEmoji: '🍄',
   },
   space: {
     bg: ['#1B1F5C', '#4B2A86', '#1E6FA3'],
@@ -198,6 +201,7 @@ export const MAZE_THEMES = {
     wallHighlight: '#EAF2FF',
     treeOpacity: 0.45,
     watermarkOpacity: 0.08,
+    portalEmoji: '🌀',
   },
   castle: {
     // Волшебный замок: лавандовые стены и золотая рамка.
@@ -209,6 +213,7 @@ export const MAZE_THEMES = {
     wallHighlight: '#F6ECFF',
     treeOpacity: 0.5,
     watermarkOpacity: 0.1,
+    portalEmoji: '🚪',
   },
 } as const;
 

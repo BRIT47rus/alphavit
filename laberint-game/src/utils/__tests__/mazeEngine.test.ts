@@ -25,6 +25,7 @@ import {
   MAGNET_RANGE,
   mazeSizeForWord,
   pickPatrolTarget,
+  pickPortalCells,
   wallSegments,
   wallsPath,
   chaseStep,
@@ -85,6 +86,41 @@ describe('mazeEngine: тупики (секретики)', () => {
       const level = buildLevel(info.letter, info.word);
       expect(deadEnds(level).length).toBeGreaterThanOrEqual(2);
     }
+  });
+});
+
+describe('mazeEngine: порталы', () => {
+  /** Детерминированный rng для стабильного выбора. */
+  function seeded(seed: number): () => number {
+    let s = seed;
+    return () => {
+      s = (s * 16807) % 2147483647;
+      return (s - 1) / 2147483646;
+    };
+  }
+
+  test('пара свободных клеток, не из avoid и не рядом', () => {
+    for (const info of LEVELS) {
+      const level = buildLevel(info.letter, info.word);
+      const avoid = new Set<string>([
+        cellKeyOf(level.start),
+        cellKeyOf(level.finish),
+        ...level.letterCells.map(cellKeyOf),
+      ]);
+      const pair = pickPortalCells(level, avoid, seeded(info.number), 4);
+      expect(pair).not.toBeNull();
+      const [a, b] = pair!;
+      expect(avoid.has(cellKeyOf(a))).toBe(false);
+      expect(avoid.has(cellKeyOf(b))).toBe(false);
+      // Далеко по лабиринту, а не только по манхэттену.
+      const field = distField(level, a);
+      expect(field[b.y * level.size + b.x]!).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  test('мало свободных клеток - null, а не исключение', () => {
+    const grid = { size: 2, vw: [[false], [false]], hw: [[false, false]] };
+    expect(pickPortalCells(grid, new Set(['0,0', '1,0']), seeded(1))).toBeNull();
   });
 });
 
