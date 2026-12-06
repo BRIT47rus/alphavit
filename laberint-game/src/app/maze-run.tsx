@@ -541,6 +541,7 @@ export default function MazeRunScreen() {
       dogAnims,
       dogPx,
       flashWord,
+      friendAnim,
       hurt,
       level,
       sparkAt,

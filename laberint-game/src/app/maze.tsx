@@ -1,8 +1,7 @@
-﻿import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Image,
-  Modal,
   PanResponder,
   Platform,
   Pressable,
@@ -27,13 +26,11 @@ import Svg, {
 import GradientBackground from '../components/GradientBackground';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
-import Confetti from '../components/maze/Confetti';
-import WinBurst from '../components/maze/WinBurst';
 import CatAura from '../components/maze/CatAura';
 import RainbowWalls from '../components/maze/RainbowWalls';
 import CollectBurst from '../components/maze/CollectBurst';
 import WordSlots from '../components/maze/WordSlots';
-import { BigButton, SecondaryButton } from '../components/maze/MazeButtons';
+import { BigButton } from '../components/maze/MazeButtons';
 import FlyLetter, { type FlyLetterItem } from '../components/maze/FlyLetter';
 import GoldGlow from '../components/maze/GoldGlow';
 import BonusPickup, { type BonusKind } from '../components/maze/BonusPickup';
@@ -45,9 +42,9 @@ import PortalCell from '../components/maze/PortalCell';
 import NightLayer from '../components/maze/NightLayer';
 import Snowfall from '../components/maze/Snowfall';
 import ThemeMotes from '../components/maze/ThemeMotes';
-import HowToPlay from '../components/maze/HowToPlay';
 import WordGateModal from '../components/maze/WordGateModal';
 import PauseOverlay from '../components/maze/PauseOverlay';
+import WinCard from '../components/maze/WinCard';
 import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, dailyLevel, dateKey, levelBySlug, nextLevel, STAGES, isStageComplete, stageOfLevelNumber, stageTheme, type LevelInfo, type StageInfo } from '../data/levels';
 import { catSkinById } from '../data/catSkins';
@@ -373,12 +370,6 @@ function farthestFreeCell(maze: MazeLevel, from: Cell, avoid: ReadonlySet<string
     }
   }
   return bestDist >= 0 ? best : farthestCell(maze, from);
-}
-
-/** Секунды → «м:сс» для карточки победы. */
-function formatClock(seconds: number): string {
-  const total = Math.max(0, Math.floor(seconds));
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
 export default function MazeScreen() {
@@ -3062,176 +3053,60 @@ const winRound = useCallback(() => {
         />
 
         {/* Победа */}
-        <Modal
+        <WinCard
           visible={phase === 'won'}
-          transparent
-          animationType="fade"
-          onRequestClose={() => {
-            /* Кнопки обязательны: выбор «дальше/заново/буквы» не делегируем системному «назад» */
+          level={level}
+          art={art}
+          stage={stage}
+          next={next}
+          syllablesLabel={syllablesLabel}
+          summary={{
+            stars: winStars,
+            starAnims: winStarAnims,
+            seconds: winSeconds,
+            parSeconds: level.timeLimitSec ?? parTimeForSize(maze.size),
+            catches: winCatches,
+            hintUsed: winHintUsed,
           }}
-        >
-          <View style={styles.modalRoot}>
-            <Confetti />
-            <WinBurst />
-            <View style={[CARD_STYLES.base, styles.winCard, { padding: SIZES.paddingXl }]}>
-              <Text style={styles.winEmoji}>🎉</Text>
-              <Text style={styles.winTitle}>{["Ура! Котик молодец!","Супер! Так держать!","Отлично! Ты умница!","Браво! Слово собрано!"][level.number % 4]}</Text>
-              <Animated.View style={{ alignSelf: 'stretch', transform: [{ scale: winWordScale }] }}>
-                <Pressable
-                  onPress={() => { playSfx('click'); if (voiceEnabled) playWordVoice(level.slug); }}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Слово ${level.word}. Нажми, чтобы услышать ещё раз`}
-                  style={styles.winWordCard}
-                >
-                  {art.image ? (
-                    <Image
-                      source={art.image}
-                      style={styles.winWordImage}
-                      resizeMode="contain"
-                      accessibilityIgnoresInvertColors
-                    />
-                  ) : (
-                    <Text style={styles.winWordEmoji}>{art.emoji ?? '🌟'}</Text>
-                  )}
-                  <View style={styles.winWordTexts}>
-                    <Text style={styles.winWord}>{level.word.toUpperCase()}</Text>
-                    <Text style={styles.winWordSyllables}>{syllablesLabel}</Text>
-                    <Text style={styles.winWordHint}>нажми, чтобы услышать слово</Text>
-                  </View>
-                </Pressable>
-              </Animated.View>
-              <View
-                style={styles.winRating}
-                accessibilityRole="text"
-                accessibilityLabel={`Рейтинг уровня: ${winStars} из 4`}
-              >
-                {[0, 1, 2, 3].map((i) => {
-                  const a = winStarAnims[i]!;
-                  const earned = i < winStars;
-                  return (
-                    <Animated.Text
-                      key={i}
-                      style={[
-                        styles.winRatingStar,
-                        {
-                          opacity: a.interpolate({
-                            inputRange: [0, 1],
-                            outputRange: earned ? [0, 1] : [0, 0.25],
-                          }),
-                          transform: [{ scale: a }],
-                        },
-                      ]}
-                    >
-                      {i === 3 ? '🌟' : '⭐'}
-                    </Animated.Text>
-                  );
-                })}
-              </View>
-              <Text style={styles.winTime}>
-                ⏱ {formatClock(winSeconds)} · норматив {formatClock(level.timeLimitSec ?? parTimeForSize(maze.size))}
-              </Text>
-              {winStars === 4 ? (
-                <Text style={styles.winGoal}>🌟 Золотая звезда - быстро и без поимок!</Text>
-              ) : (
-                <Text style={styles.winStarsHint}>
-                  {winCatches > 0 ? `🐶 Пойман: ${winCatches}. ` : '🐶 Ни разу не пойман. '}
-                  {winHintUsed ? '💡 Была подсказка. ' : ''}
-                  🌟 Золотая звезда - быстрее норматива без поимок
-                </Text>
-              )}
-              {/* Стих: если для слова уровня есть запись - читаем её,
-                  иначе стих про букву (у остальных слов). */}
-              {(() => {
-                const hasWordRhyme = hasWordRhymeVoice(level.slug);
-                return (
-                  <Pressable
-                    onPress={() => {
-                      playSfx('click');
-                      if (!voiceEnabled) return;
-                      if (hasWordRhyme) playWordRhymeVoice(level.slug);
-                      else playRhymeVoice(level.letter);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={hasWordRhyme ? `Стих про ${level.word}` : `Стих про букву ${level.letter}`}
-                    style={styles.rhymeBtn}
-                  >
-                    <Text style={styles.rhymeBtnText}>
-                      {hasWordRhyme ? `🎵 Стих про ${level.word.toLowerCase()}` : `🎵 Стих про букву ${level.letter}`}
-                    </Text>
-                  </Pressable>
-                );
-              })()}
-              <Text style={styles.winStars}>
-                Уровень {level.number} пройден! · {stage.icon} {stage.name}
-              </Text>
-              {stageJustCompleted && (
-                <View style={styles.stageWinBanner} accessibilityRole="text" accessibilityLabel={`Стадия ${stageJustCompleted.name} пройдена. Наклейка ${stageJustCompleted.sticker}`}>
-                  <Animated.Text style={[styles.stageWinSticker, { transform: [{ scale: winStickerScale }] }]}>
-                    {stageJustCompleted.sticker}
-                  </Animated.Text>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.stageWinTitle}>Стадия «{stageJustCompleted.name}» пройдена!</Text>
-                    <Text style={styles.stageWinSub}>Наклейка добавлена в альбом 🏆</Text>
-                  </View>
-                </View>
-              )}
-              {bonuses.length > 0 && bonuses.every((b) => bonusTaken[cellKey(b.cell)]) && (
-                <Text style={styles.winGoal}>🎁 Все бонусы найдены!</Text>
-              )}
-              {secretCells.length > 0 && (
-                <Text style={styles.winGoal}>
-                  ✨ Секретики: {secretCells.filter((c) => secretTaken[cellKey(c)]).length} из {secretCells.length}
-                </Text>
-              )}
-              {nightMode && lamps.length > 0 && (
-                <Text style={styles.winGoal}>
-                  🏮 Фонариков: {lamps.filter((l) => litLamps[cellKey(l)]).length} из {lamps.length}
-                </Text>
-              )}
-              <BigButton
-                label={`▶ Дальше: ${next.letter}`}
-                a11y={`Следующий уровень ${next.letter}, слово ${next.word}`}
-                onPress={() => {
-                  playSfx('click');
-                  router.replace({ pathname: '/maze', params: { slug: next.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', magnet: magnetOn ? '1' : '0', theme: themeSetting, sniff: sniffEnabled ? '1' : '0', skin: catSkin.id, free: freeOrder ? '1' : '0', night: nightMode ? '1' : '0', winter: winterMode ? '1' : '0', gate: gateOn ? '1' : '0', vibration: params.vibration ?? '1', syllable: syllableMode ? '1' : '0' } });
-                }}
-              />
-              <Pressable
-                onPress={() => { playSfx('click'); openExternal(printSheetUrl(level.slug)); }}
-                accessibilityRole="link"
-                accessibilityLabel="Напечатать этот лабиринт на сайте Буквоша"
-                style={styles.printLink}
-              >
-                <Text style={styles.printLinkText}>🖨️ Напечатать этот лабиринт</Text>
-              </Pressable>
-              <View style={styles.winSecondaryRow}>
-                <SecondaryButton
-                  label="🔁 Ещё раз"
-                  a11y="Пройти уровень ещё раз"
-                  onPress={() => {
-                    playSfx('click');
-                    catchesRef.current = 0; // свежая попытка - рейтинг заново
-                    pathHintUsedRef.current = false;
-                    pathHintCountRef.current = 0;
-                    // «Ещё раз» - тоже свежие сердечки, как и новый уровень.
-                    livesRef.current = 3;
-                    setLives(3);
-                    resetRound('playing');
-                  }}
-                />
-                <SecondaryButton
-                  label="🔤 Все буквы"
-                  a11y="Вернуться к выбору буквы"
-                  onPress={() => {
-                    playSfx('click');
-                    if (router.canGoBack()) router.back();
-                    else router.replace('/menu');
-                  }}
-                />
-              </View>
-            </View>
-          </View>
-        </Modal>
+          progress={{
+            bonusesFound: bonuses.filter((b) => bonusTaken[cellKey(b.cell)]).length,
+            bonusesTotal: bonuses.length,
+            secretsFound: secretCells.filter((c) => secretTaken[cellKey(c)]).length,
+            secretsTotal: secretCells.length,
+            lampsFound: nightMode ? lamps.filter((l) => litLamps[cellKey(l)]).length : 0,
+            lampsTotal: nightMode ? lamps.length : 0,
+          }}
+          stageJustCompleted={stageJustCompleted}
+          stickerScale={winStickerScale}
+          wordScale={winWordScale}
+          onHearWord={() => { if (voiceEnabled) playWordVoice(level.slug); }}
+          onRhyme={() => {
+            if (!voiceEnabled) return;
+            // Стих слова, если записан; иначе стих про букву.
+            if (hasWordRhymeVoice(level.slug)) playWordRhymeVoice(level.slug);
+            else playRhymeVoice(level.letter);
+          }}
+          onNext={() => {
+            playSfx('click');
+            router.replace({ pathname: '/maze', params: { slug: next.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', magnet: magnetOn ? '1' : '0', theme: themeSetting, sniff: sniffEnabled ? '1' : '0', skin: catSkin.id, free: freeOrder ? '1' : '0', night: nightMode ? '1' : '0', winter: winterMode ? '1' : '0', gate: gateOn ? '1' : '0', vibration: params.vibration ?? '1', syllable: syllableMode ? '1' : '0' } });
+          }}
+          onPrint={() => openExternal(printSheetUrl(level.slug))}
+          onAgain={() => {
+            playSfx('click');
+            catchesRef.current = 0; // свежая попытка - рейтинг заново
+            pathHintUsedRef.current = false;
+            pathHintCountRef.current = 0;
+            // «Ещё раз» - тоже свежие сердечки, как и новый уровень.
+            livesRef.current = 3;
+            setLives(3);
+            resetRound('playing');
+          }}
+          onAllLetters={() => {
+            playSfx('click');
+            if (router.canGoBack()) router.back();
+            else router.replace('/menu');
+          }}
+        />
               {rewardToast && (
           <Animated.View
             pointerEvents="none"
@@ -3577,171 +3452,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: 'center',
     marginTop: 8,
-  },
-  modalRoot: {
-    flex: 1,
-    backgroundColor: APP_THEME.overlaySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: SIZES.paddingLg,
-  },
-  winCard: {
-    alignItems: 'center',
-    maxWidth: 380,
-    width: '100%',
-    borderWidth: 3,
-    borderColor: APP_THEME.accentGold,
-    borderRadius: SIZES.radiusXl,
-  },
-  winEmoji: {
-    fontSize: 44,
-  },
-  winTitle: {
-    ...TEXT_STYLES.title,
-    fontSize: 24,
-    marginTop: SIZES.paddingXs,
-  },
-  winWordCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SIZES.paddingMd,
-    alignSelf: 'stretch',
-    marginTop: SIZES.paddingMd,
-    backgroundColor: APP_THEME.surfaceLight,
-    borderRadius: SIZES.radiusLg,
-    padding: SIZES.paddingMd,
-    borderWidth: 3,
-    borderColor: APP_THEME.accentGold,
-    // Лёгкий «полароид»: карточка слова чуть повёрнута, как фотография.
-    transform: [{ rotate: '-2deg' }],
-    ...SIZES.shadowMd,
-  },
-  winWordImage: {
-    width: 72,
-    height: 72,
-  },
-  winWordEmoji: {
-    fontSize: 52,
-    width: 72,
-    textAlign: 'center',
-  },
-  winWordTexts: {
-    flex: 1,
-  },
-  winWord: {
-    ...TEXT_STYLES.title,
-    fontSize: 30,
-    color: APP_THEME.accentBlueDark,
-  },
-  winWordHint: {
-    color: APP_THEME.textMuted,
-    fontSize: 13,
-    marginTop: 4,
-  },
-  winWordSyllables: {
-    color: APP_THEME.accentBlueDark,
-    fontWeight: '800',
-    fontSize: 15,
-    marginTop: 2,
-    letterSpacing: 1,
-  },
-  winStars: {
-    color: APP_THEME.goldTextDark,
-    fontWeight: 'bold',
-    fontSize: 14,
-    marginTop: SIZES.paddingSm,
-    marginBottom: SIZES.paddingLg,
-  },
-  stageWinBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SIZES.paddingSm,
-    alignSelf: 'stretch',
-    backgroundColor: APP_THEME.surfaceLight,
-    borderRadius: SIZES.radiusLg,
-    borderWidth: 2,
-    borderColor: APP_THEME.accentGold,
-    padding: SIZES.paddingMd,
-    marginTop: -SIZES.paddingSm,
-    marginBottom: SIZES.paddingMd,
-  },
-  stageWinSticker: {
-    fontSize: 38,
-  },
-  stageWinTitle: {
-    color: APP_THEME.goldTextDark,
-    fontWeight: '800',
-    fontSize: 14,
-  },
-  stageWinSub: {
-    color: APP_THEME.textSecondary,
-    fontSize: 12,
-    marginTop: 2,
-  },
-  winRating: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: SIZES.paddingXs,
-    marginTop: SIZES.paddingMd,
-  },
-  winRatingStar: {
-    fontSize: 26,
-  },
-  winTime: {
-    color: APP_THEME.goldTextDark,
-    fontSize: 14,
-    fontWeight: '700',
-    marginTop: SIZES.paddingXs,
-  },
-  winGoal: {
-    // Тёмно-синий на белом (4.88:1): зелёный accentGreen по карточке не проходил.
-    color: APP_THEME.accentBlueDark,
-    fontSize: 13,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  winStarsHint: {
-    color: APP_THEME.textSecondary,
-    fontSize: 12,
-    fontWeight: '700',
-    textAlign: 'center',
-    maxWidth: 320,
-    marginTop: 2,
-  },
-  winSecondaryRow: {
-    flexDirection: 'row',
-    gap: SIZES.paddingSm,
-    marginTop: SIZES.paddingSm,
-    alignSelf: 'stretch',
-  },
-  rhymeBtn: {
-    minHeight: 44,
-    marginTop: SIZES.paddingSm,
-    paddingHorizontal: SIZES.paddingLg,
-    paddingVertical: SIZES.paddingSm,
-    borderRadius: SIZES.radiusRound,
-    borderWidth: 2,
-    borderColor: APP_THEME.accentViolet,
-    backgroundColor: APP_THEME.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rhymeBtnText: {
-    color: APP_THEME.accentViolet,
-    fontWeight: '800',
-    fontSize: 14,
-  },
-  printLink: {
-    minHeight: 44,
-    paddingHorizontal: SIZES.paddingMd,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  printLinkText: {
-    color: APP_THEME.accentBlueDark,
-    fontWeight: '800',
-    fontSize: 13,
-    textDecorationLine: 'underline',
   },
   rewardToast: {
     position: 'absolute',
