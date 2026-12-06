@@ -851,6 +851,7 @@ export default function MazeScreen() {
         setComboFlash(null);
         comboAnim.setValue(0);
         setWrongGate([]);
+        gateStartedAtRef.current = 0;
         runStartedAtRef.current = toPhase === 'playing' ? Date.now() : 0;
         setWinSeconds(0);
       }
@@ -1205,9 +1206,12 @@ const winRound = useCallback(() => {
    * «Ворота-картинка» перед звездой: слово уже собрано, но победа
    * открывается выбором картинки. Режим для старших (настройка «Задания»).
    */
+  /** Когда показали ворота: время выбора не должно съедать 4-ю звезду. */
+  const gateStartedAtRef = useRef(0);
   const openGate = useCallback(() => {
     setPhaseBoth('gate');
     setWrongGate([]);
+    gateStartedAtRef.current = Date.now();
     playSfx('star');
     if (voiceEnabled) playWordVoice(level.slug);
   }, [level.slug, setPhaseBoth, voiceEnabled]);
@@ -1216,6 +1220,11 @@ const winRound = useCallback(() => {
   const chooseGate = useCallback(
     (choice: LevelInfo) => {
       if (choice.slug === level.slug) {
+        // Как и оверлей поимки, ворота не идут в норматив времени.
+        if (gateStartedAtRef.current > 0 && runStartedAtRef.current > 0) {
+          runStartedAtRef.current += Date.now() - gateStartedAtRef.current;
+        }
+        gateStartedAtRef.current = 0;
         playSfx('correct');
         winRound();
         return;
