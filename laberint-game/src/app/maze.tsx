@@ -2934,6 +2934,15 @@ const winRound = useCallback(() => {
                   />
                   <View style={styles.winSecondaryRow}>
                     <SecondaryButton
+                      label="🔁 Заново"
+                      a11y="Начать уровень заново"
+                      onPress={() => {
+                        playSfx('click');
+                        setPaused(false);
+                        resetRound('playing');
+                      }}
+                    />
+                    <SecondaryButton
                       label="🏠 В меню"
                       a11y="Вернуться в меню"
                       onPress={() => {
