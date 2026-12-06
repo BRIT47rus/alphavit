@@ -36,6 +36,7 @@ import {
   stepCamera,
   stepDog,
   stepRunner,
+  stepFriend,
   swipeInput,
   wordsDone,
   type RunDog,
@@ -141,6 +142,13 @@ export default function MazeRunScreen() {
   const [idleHint, setIdleHint] = useState<1 | -1 | 0>(0);
   const idleHintRef = useRef<1 | -1 | 0>(0);
   const lastInputAtRef = useRef(0);
+  /** Щенок-друг: освобождён ли, ещё ли с котом, и где он по x (клетки). */
+  const [friendFreed, setFriendFreed] = useState(false);
+  const friendFreedRef = useRef(false);
+  const [friendGone, setFriendGone] = useState(false);
+  const friendGoneRef = useRef(false);
+  const friendXRef = useRef(0);
+  const friendAnim = useRef(new Animated.Value(0)).current;
 
   const runnerRef = useRef<RunnerState>(createRunner(level));
   const inputRef = useRef({ left: false, right: false, jumpPressed: false });
@@ -208,9 +216,16 @@ export default function MazeRunScreen() {
       catStretch.setValue(1);
       flash.setValue(0);
       boardShake.setValue(0);
+      // Щенок снова ждёт в корзинке в начале трассы.
+      friendFreedRef.current = false;
+      setFriendFreed(false);
+      friendGoneRef.current = false;
+      setFriendGone(false);
+      friendXRef.current = level.friend?.x ?? 0;
+      friendAnim.setValue((level.friend?.x ?? 0) * cell);
       setPhaseBoth(to);
     },
-    [boardShake, cameraAnim, catAnim, catFacing, catOpacity, catPx, catStretch, cell, clearAll, dogAnims, dogPx, flash, level, setPhaseBoth, viewCols],
+    [boardShake, cameraAnim, catAnim, catFacing, catOpacity, catPx, catStretch, cell, clearAll, dogAnims, dogPx, flash, friendAnim, level, setPhaseBoth, viewCols],
   );
 
   // Новая фраза (в т.ч. «Дальше» - router.replace на тот же экран):
@@ -376,6 +391,7 @@ export default function MazeRunScreen() {
       }
 
       // Столкновение с пёсиком: сверху - «испуг», сбоку - минус сердечко.
+      // Щенок-друг один раз отпугивает пёсика вместо потери сердечка.
       for (const d of dogsRef.current) {
         if (d.stunMs > 0 || !catTouchesDog(next, d)) continue;
         if (isStomp(next, d)) {
@@ -384,9 +400,38 @@ export default function MazeRunScreen() {
           setDogs(dogsRef.current.map((x) => ({ ...x })));
           playSfx('bonk');
           haptic('light');
+        } else if (friendFreedRef.current && !friendGoneRef.current) {
+          d.stunMs = RUN_DOG_STUN_MS;
+          setDogs(dogsRef.current.map((x) => ({ ...x })));
+          friendGoneRef.current = true;
+          setFriendGone(true);
+          playSfx('bonk');
+          haptic('success');
+          sparkAt(d.x, d.y, APP_THEME.accentGreen);
         } else {
           hurt();
           return;
+        }
+      }
+
+      // Щенок-друг: освободили из корзинки - бежит за котом с отставанием.
+      if (level.friend) {
+        if (
+          !friendFreedRef.current &&
+          Math.abs(next.x - level.friend.x) < 0.7 &&
+          Math.abs(next.y - level.friend.y) < 0.95
+        ) {
+          friendFreedRef.current = true;
+          setFriendFreed(true);
+          friendXRef.current = level.friend.x;
+          friendAnim.setValue(level.friend.x * cell);
+          playSfx('magic');
+          haptic('light');
+          sparkAt(level.friend.x, level.friend.y, APP_THEME.accentGreen);
+        }
+        if (friendFreedRef.current && !friendGoneRef.current) {
+          friendXRef.current = stepFriend(friendXRef.current, next.x, next.facing, dtMs);
+          friendAnim.setValue(friendXRef.current * cell);
         }
       }
 
@@ -962,6 +1007,44 @@ export default function MazeRunScreen() {
                   </Animated.View>
                 ))}
 
+                {/* Щенок-друг: ждёт в корзинке с замком, освобождённый бежит за котом */}
+                {level.friend && !friendGone && (
+                  friendFreed ? (
+                    <Animated.View
+                      pointerEvents="none"
+                      style={{
+                        position: 'absolute',
+                        left: -0.5 * cell,
+                        top: (level.friend.y - 0.5) * cell,
+                        width: cell,
+                        height: cell,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        transform: [{ translateX: friendAnim }],
+                      }}
+                    >
+                      <Text style={{ fontSize: cell * 0.6 }}>🐕</Text>
+                    </Animated.View>
+                  ) : (
+                    <View
+                      pointerEvents="none"
+                      style={{
+                        position: 'absolute',
+                        left: (level.friend.x - 0.5) * cell,
+                        top: (level.friend.y - 0.5) * cell,
+                        width: cell,
+                        height: cell,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Text style={{ fontSize: cell * 0.55 }}>🧺</Text>
+                      <Text style={{ position: 'absolute', top: -cell * 0.06, right: -cell * 0.02, fontSize: cell * 0.3 }}>🔒</Text>
+                      <Text style={{ position: 'absolute', bottom: -cell * 0.02, fontSize: cell * 0.3 }}>🐶</Text>
+                    </View>
+                  )
+                )}
+
                 {/* Кот */}
                 <Animated.View
                   pointerEvents="none"
@@ -1057,6 +1140,7 @@ export default function MazeRunScreen() {
               </View>
               <Text style={styles.overlayHint}>
                 Собирай слоги по порядку - из них получатся слова, а из слов предложение. Свайп вправо - беги, свайп вверх - прыжок. Пёсика можно перепрыгнуть сверху.
+                {level.friend ? ' Освободи щенка 🐶 - он отпугнёт пёсика.' : ''}
               </Text>
               <Text style={styles.overlaySubHint}>
                 Мышкой: зажми ЛКМ и веди вправо/влево, резко вверх - прыжок. Клавиатура: ← → и пробел.

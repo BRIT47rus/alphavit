@@ -80,6 +80,16 @@ export type RunDog = {
   stunMs: number;
 };
 
+/**
+ * Щенок-друг: ждёт в корзинке на трассе. Освободил - бежит за котом и один
+ * раз отпугивает пёсика (тот «испугается» на RUN_DOG_STUN_MS), потом убегает.
+ */
+export type RunFriend = { id: string; x: number; y: number };
+
+/** Скорость догона щенка (клетки/с) и отставание от кота. */
+export const RUN_FRIEND_SPEED = 5.4;
+export const RUN_FRIEND_GAP = 0.9;
+
 export type RunWord = { text: string; syllables: string[] };
 
 export type RunLevel = {
@@ -97,6 +107,8 @@ export type RunLevel = {
   coins: RunCoin[];
   bonuses: RunBonus[];
   dogs: RunDog[];
+  /** Корзинка со щенком-другом (только когда на трассе есть пёсики). */
+  friend: RunFriend | null;
   /** x старта каждого слова: после собранного слова кот возрождается здесь. */
   checkpoints: number[];
 };
@@ -288,6 +300,17 @@ export function buildRunLevel(
     return Math.max(startX, firstX + Math.max(0, idx - 1) * SYLLABLE_SPACING - 1.4);
   });
 
+  // Щенок-друг в корзинке посередине трассы: полезен только против псов,
+  // поэтому появляется, лишь когда они есть.
+  const friend: RunFriend | null =
+    dogs.length > 0 && flat.length >= 2
+      ? {
+          id: 'friend',
+          x: firstX + Math.floor(flat.length / 2) * SYLLABLE_SPACING + 1.6,
+          y: RUN_GROUND_Y - 0.45,
+        }
+      : null;
+
   return {
     id: sentence.id,
     sentence: sentence.text,
@@ -303,6 +326,7 @@ export function buildRunLevel(
     coins,
     bonuses,
     dogs,
+    friend,
     checkpoints,
   };
 }
@@ -459,6 +483,19 @@ export function stepDog(dog: RunDog, dtMs: number, speed: number = RUN_DOG_SPEED
     dir = -1;
   }
   return { ...dog, x, dir };
+}
+
+/**
+ * Шаг щенка-друга: держится позади кота (по направлению его взгляда) и не
+ * обгоняет его. Скорость ограничена - отставание честно видно.
+ */
+export function stepFriend(friendX: number, catX: number, facing: 1 | -1, dtMs: number): number {
+  const dt = Math.max(0, Math.min(48, dtMs)) / 1000;
+  if (dt === 0) return friendX;
+  const target = catX - RUN_FRIEND_GAP * facing;
+  const dx = target - friendX;
+  const maxStep = RUN_FRIEND_SPEED * dt;
+  return friendX + Math.max(-maxStep, Math.min(maxStep, dx));
 }
 
 /** Кот дотронулся до пёсика (центры в клетках). */

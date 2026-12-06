@@ -13,12 +13,15 @@ import {
   overlaps,
   parallaxShift,
   RUN_CAT_H,
+  RUN_FRIEND_GAP,
+  RUN_FRIEND_SPEED,
   RUN_GROUND_Y,
   RUN_ROWS,
   RUN_SPEED_BOOST_MULT,
   splitSyllables,
   stepCamera,
   stepDog,
+  stepFriend,
   stepRunner,
   SWIPE_JUMP_PX,
   swipeInput,
@@ -108,6 +111,34 @@ describe('wordMazeEngine: трасса', () => {
     }
     // Длинные предложения получают бонусы, короткие могут обойтись.
     expect(total).toBeGreaterThan(3);
+  });
+
+  test('щенок-друг: есть только с пёсиками, посередине трассы', () => {
+    for (const sentence of RUN_SENTENCES) {
+      const withDogs = buildRunLevel(sentence, { dogs: true });
+      const noDogs = buildRunLevel(sentence, { dogs: false });
+      expect(noDogs.friend).toBeNull();
+      if (withDogs.dogs.length === 0) continue;
+      expect(withDogs.friend).not.toBeNull();
+      const f = withDogs.friend!;
+      expect(f.x).toBeGreaterThan(withDogs.startX + 2);
+      expect(f.x).toBeLessThan(withDogs.finishX);
+      expect(f.y).toBeGreaterThan(1);
+      expect(f.y).toBeLessThan(RUN_GROUND_Y);
+    }
+  });
+
+  test('щенок держится позади кота и не обгоняет его', () => {
+    // Справа: цель левее кота на отставание.
+    let x = 0;
+    for (let i = 0; i < 300; i++) x = stepFriend(x, 5, 1, 16);
+    expect(x).toBeCloseTo(5 - RUN_FRIEND_GAP, 1);
+    expect(x).toBeLessThanOrEqual(5);
+    // Слева: щенок переходит на другую сторону.
+    for (let i = 0; i < 300; i++) x = stepFriend(x, 5, -1, 16);
+    expect(x).toBeCloseTo(5 + RUN_FRIEND_GAP, 1);
+    // Один кадр не телепортирует: шаг ограничен скоростью.
+    expect(Math.abs(stepFriend(0, 100, 1, 16) - 0)).toBeLessThanOrEqual(RUN_FRIEND_SPEED * 0.016 + 1e-9);
   });
 
   test('пёсики не ставятся на первый слог и патрулируют в своих границах', () => {
