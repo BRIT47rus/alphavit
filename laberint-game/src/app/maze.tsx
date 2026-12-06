@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
+import { haptic, setHapticsEnabled } from '../utils/haptics';
 import Svg, {
   Circle,
   Defs,
@@ -145,15 +145,7 @@ const cellKey = (c: Cell) => `${c.x},${c.y}`;
 
 // Метаданные наград живут в data/awards.ts - та же полка показывается в альбоме.
 
-/** Вибрация - на вебе тихий no-op (catch обязателен). */
-function haptic(kind: 'light' | 'success' | 'warning'): void {
-  const run = () => {
-    if (kind === 'light') return Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (kind === 'success') return Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    return Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-  };
-  run().catch(() => {});
-}
+// Вибрация - общая настройка из utils/haptics (на вебе тихий no-op).
 
 type MazeBoardArtProps = {
   maze: MazeLevel;
@@ -390,11 +382,12 @@ export default function MazeScreen() {
   const { schedule, clearAll } = useTimers();
 
   // ─── Уровень ────────────────────────────────────────────
-  const params = useLocalSearchParams<{ slug?: string; difficulty?: string; dog?: string; voice?: string; hints?: string; magnet?: string; theme?: string; sniff?: string; skin?: string; free?: string; night?: string; winter?: string; gate?: string }>();
+  const params = useLocalSearchParams<{ slug?: string; difficulty?: string; dog?: string; voice?: string; hints?: string; magnet?: string; theme?: string; sniff?: string; skin?: string; free?: string; night?: string; winter?: string; gate?: string; vibration?: string }>();
   const difficulty: Difficulty = params.difficulty === 'easy' ? 'easy' : 'medium';
   const isEasy = difficulty === 'easy';
   const dogEnabled = params.dog !== '0';
   const voiceEnabled = params.voice !== '0';
+  setHapticsEnabled(params.vibration !== '0');
   const hintsEnabled = params.hints !== '0';
   const magnetOn = params.magnet !== '0';
   const sniffEnabled = params.sniff !== '0';
@@ -3188,7 +3181,7 @@ const winRound = useCallback(() => {
                 a11y={`Следующий уровень ${next.letter}, слово ${next.word}`}
                 onPress={() => {
                   playSfx('click');
-                  router.replace({ pathname: '/maze', params: { slug: next.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', magnet: magnetOn ? '1' : '0', theme: themeSetting, sniff: sniffEnabled ? '1' : '0', skin: catSkin.id, free: freeOrder ? '1' : '0', night: nightMode ? '1' : '0', winter: winterMode ? '1' : '0', gate: gateOn ? '1' : '0' } });
+                  router.replace({ pathname: '/maze', params: { slug: next.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', magnet: magnetOn ? '1' : '0', theme: themeSetting, sniff: sniffEnabled ? '1' : '0', skin: catSkin.id, free: freeOrder ? '1' : '0', night: nightMode ? '1' : '0', winter: winterMode ? '1' : '0', gate: gateOn ? '1' : '0', vibration: params.vibration ?? '1' } });
                 }}
               />
               <Pressable

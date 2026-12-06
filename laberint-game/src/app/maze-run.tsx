@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Animated, Image, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
+import { haptic, setHapticsEnabled } from '../utils/haptics';
 import GradientBackground from '../components/GradientBackground';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
@@ -69,15 +69,7 @@ import { useResponsive } from '../utils/responsive';
 
 type Phase = 'ready' | 'playing' | 'won' | 'lost';
 
-/** Вибрация - на вебе тихий no-op (catch обязателен). */
-function haptic(kind: 'light' | 'success' | 'warning'): void {
-  const run = () => {
-    if (kind === 'light') return Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (kind === 'success') return Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    return Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-  };
-  run().catch(() => {});
-}
+// Вибрация - общая настройка из utils/haptics (на вебе тихий no-op).
 
 export default function MazeRunScreen() {
   const unlocked = useRequireUnlock();
@@ -86,9 +78,10 @@ export default function MazeRunScreen() {
   const reduceMotion = useReduceMotion();
   const { schedule, clearAll } = useTimers();
 
-  const params = useLocalSearchParams<{ id?: string; dog?: string; voice?: string }>();
+  const params = useLocalSearchParams<{ id?: string; dog?: string; voice?: string; vibration?: string }>();
   const dogEnabled = params.dog !== '0';
   const voiceEnabled = params.voice !== '0';
+  setHapticsEnabled(params.vibration !== '0');
   const sentence: RunSentence = useMemo(() => runById(params.id) ?? RUN_SENTENCES[0]!, [params.id]);
   const level: RunLevel = useMemo(() => buildRunLevel(sentence, { dogs: dogEnabled }), [sentence, dogEnabled]);
 
