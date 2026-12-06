@@ -5,6 +5,7 @@ import { SIZES } from '../../utils/sharedStyles';
 import { useResponsive } from '../../utils/responsive';
 import { useReduceMotion } from '../../utils/motion';
 import { isVowel } from '../../utils/mazeEngine';
+import { splitSyllables } from '../../utils/wordMazeEngine';
 
 type Props = {
   /** Слово уровня (регистр отображения - верхний). */
@@ -26,20 +27,31 @@ type Props = {
 export default function WordSlots({ word, collected, currentIdx = -1, slotSize: sizeProp }: Props) {
   const r = useResponsive();
   const size = sizeProp ?? r.s(r.isSmall ? 24 : 30);
+  // Слоги для чтения (МА-МА, МО-ЛО-КО): группа слотов с пробелом между
+  // слогами - ребёнок видит, где кончается слог, ещё до полного слова.
+  const syllables = splitSyllables(word);
+  const syllableStart = new Set<number>();
+  let acc = 0;
+  for (const s of syllables) {
+    syllableStart.add(acc);
+    acc += [...s].length;
+  }
+  const syllablesText = syllables.join('-');
 
   return (
     <View
       style={styles.row}
-      accessibilityLabel={`Слово из ${word.length} букв, собрано ${collected.filter(Boolean).length}`}
+      accessibilityLabel={`Слово из ${word.length} букв, слоги: ${syllablesText}, собрано ${collected.filter(Boolean).length}`}
     >
       {word.split('').map((ch, i) => (
-        <Slot
-          key={i}
-          char={ch.toUpperCase()}
-          filled={collected[i] ?? false}
-          current={i === currentIdx && !collected[i]}
-          size={size}
-        />
+        <View key={i} style={{ marginLeft: i > 0 && syllableStart.has(i) ? SIZES.paddingSm : 0 }}>
+          <Slot
+            char={ch.toUpperCase()}
+            filled={collected[i] ?? false}
+            current={i === currentIdx && !collected[i]}
+            size={size}
+          />
+        </View>
       ))}
     </View>
   );
