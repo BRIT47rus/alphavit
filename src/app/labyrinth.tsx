@@ -91,7 +91,7 @@ const DIRS: { dr: number; dc: number; label: string; arrow: string; dir: Dir }[]
   { dr: 0, dc: -1, label: 'Влево', arrow: '◀', dir: 'left' },
 ];
 
-const STAGE_LEVELS = [6, 6, 6, 8] as const;
+const STAGE_LEVELS = [6, 6, 6, 9] as const;
 
 const STAGE_BIOMES = [
   { colors: ['#D7F5D0', '#F3FFE8', '#FFF8D6'] as const, locations: [0, 0.55, 1] as const, label: 'Сад', accent: APP_THEME.accentGreen },
@@ -672,7 +672,12 @@ export default function LabyrinthScreen() {
     let finalPos = target;
     if (isIce(level, target)) {
       finalPos = slideOnIce(level, target, dr, dc, keyCollected, switchOn);
-      if (!samePos(finalPos, target)) playSfx('slide');
+      if (!samePos(finalPos, target)) {
+        playSfx('slide');
+        setBumpMsg('Лёд! Котёнок скользит ❄️');
+        if (bumpTimer.current) clearTimeout(bumpTimer.current);
+        bumpTimer.current = setTimeout(() => setBumpMsg(null), 1200);
+      }
     }
     const portalExit = getPortalExit(level, finalPos);
     let teleported = false;
