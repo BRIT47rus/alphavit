@@ -683,6 +683,8 @@ export default function MazeScreen() {
   const catPop = useRef(new Animated.Value(1)).current;
   /** Портал: пауза перед следующим телепортом (не прыгать туда-обратно). */
   const portalCooldownRef = useRef(0);
+  /** Когда показан оверлей поимки - это время не идёт в норматив ★. */
+  const caughtStartedAtRef = useRef(0);
   /** Тряска доски при поимке. */
   const boardShake = useRef(new Animated.Value(0)).current;
   /** Стадия, которую ребёнок закрыл именно этим забегом. */
@@ -736,6 +738,11 @@ export default function MazeScreen() {
       setPaused(false);
       portalCooldownRef.current = 0;
       setDogRestingBoth(false);
+      // Время, проведённое в оверлее поимки, не идёт в норматив 4-й звезды.
+      if (keep && caughtStartedAtRef.current > 0 && runStartedAtRef.current > 0) {
+        runStartedAtRef.current += Date.now() - caughtStartedAtRef.current;
+      }
+      caughtStartedAtRef.current = 0;
       if (!keep) {
         collectedCountRef.current = 0;
         setCollectedCount(0);
@@ -1147,6 +1154,7 @@ const winRound = useCallback(() => {
     }
     setPhaseBoth('caught');
     pointerRef.current = null;
+    caughtStartedAtRef.current = Date.now(); // паузу оверлея не считаем в норматив
     catchesRef.current += 1; // поимка — в минус рейтингу ★
     playSfx('wrong');
     haptic('warning');
