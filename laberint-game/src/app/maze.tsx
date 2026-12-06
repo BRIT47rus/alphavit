@@ -47,6 +47,7 @@ import Snowfall from '../components/maze/Snowfall';
 import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, dailyLevel, dateKey, levelBySlug, nextLevel, STAGES, isStageComplete, stageOfLevelNumber, stageTheme, type LevelInfo, type StageInfo } from '../data/levels';
 import { catSkinById } from '../data/catSkins';
+import { AWARD_META } from '../data/awards';
 import { WORD_ART, type WordArt } from '../data/wordImages';
 import { WORD_DECOR } from '../data/levelDecor';
 import { GAME_ART } from '../data/gameArt';
@@ -96,7 +97,7 @@ import { useTimers } from '../hooks/useTimers';
 import { playSfx } from '../utils/sounds';
 import { stopAllSounds } from '../utils/audioEngine';
 import { playLetterVoice, playWordVoice, playPraiseVoice, stopVoicePlayback } from '../utils/voice';
-import { markCompleted, markDailyDone, bumpBonusFishTotal, bumpBonusShieldTotal, bumpSecretTotal, grantAward, loadCompleted, loadBonusFishTotal, loadBonusShieldTotal, saveStarBest, type Difficulty, type AwardId } from '../utils/storage';
+import { markCompleted, markDailyDone, bumpDailyStreak, bumpBonusFishTotal, bumpBonusShieldTotal, bumpSecretTotal, grantAward, loadCompleted, loadBonusFishTotal, loadBonusShieldTotal, saveStarBest, type Difficulty, type AwardId } from '../utils/storage';
 import { ratingStarsWithTime, parTimeForSize } from '../utils/rating';
 import { useReduceMotion } from '../utils/motion';
 import { APP_THEME, FONT_FAMILY_SYSTEM, MAZE_THEMES, type MazeThemeId } from '../utils/theme';
@@ -140,14 +141,7 @@ type Phase = 'ready' | 'playing' | 'won' | 'caught';
 
 const cellKey = (c: Cell) => `${c.x},${c.y}`;
 
-const AWARD_META: Record<AwardId, { icon: string; title: string; sub: string }> = {
-  words_1: { icon: '🌟', title: 'Первая награда!', sub: 'Первое слово собрано' },
-  words_5: { icon: '🥉', title: 'Бронзовая награда!', sub: '5 слов в альбоме' },
-  words_15: { icon: '🥈', title: 'Серебряная награда!', sub: '15 слов в альбоме' },
-  words_30: { icon: '🥇', title: 'Золотая награда!', sub: 'Все слова собраны!' },
-  fish_10: { icon: '🐟', title: 'Рыбный мастер!', sub: 'Собрано 10 рыбок' },
-  shield_10: { icon: '🫧', title: 'Щит-защитник!', sub: 'Собрано 10 щитов' },
-};
+// Метаданные наград живут в data/awards.ts - та же полка показывается в альбоме.
 
 /** Вибрация - на вебе тихий no-op (catch обязателен). */
 function haptic(kind: 'light' | 'success' | 'warning'): void {
@@ -624,6 +618,9 @@ export default function MazeScreen() {
   /** Рейтинг текущей победы - показывается в карточке «Победа». */
   const [winStars, setWinStars] = useState<1 | 2 | 3 | 4>(3);
   const [winSeconds, setWinSeconds] = useState(0);
+  /** Что повлияло на рейтинг: поимки и подсказка пути на момент победы. */
+  const [winCatches, setWinCatches] = useState(0);
+  const [winHintUsed, setWinHintUsed] = useState(false);
   /** Указатель «ведения»: координаты в пикселях поля, null - цели нет. */
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
   const lastStepAtRef = useRef(0);
@@ -1118,12 +1115,18 @@ const winRound = useCallback(() => {
     );
     setWinStars(stars);
     setWinSeconds(seconds);
+    setWinCatches(catchesRef.current);
+    setWinHintUsed(pathHintUsedRef.current);
     void (async () => {
       const before = await loadCompleted();
       await markCompleted(level.slug);
       await saveStarBest(level.slug, stars); // лучший рейтинг не ухудшается
-      // Сегодняшний «Лабиринт дня» засчитан (даже если играли из сетки).
-      if (dailyLevel().slug === level.slug) await markDailyDone(dateKey());
+      // Сегодняшний «Лабиринт дня» засчитан (даже если играли из сетки),
+      // и серия дней продлевается: вчера играл - сегодня +1, пропуск - заново.
+      if (dailyLevel().slug === level.slug) {
+        await markDailyDone(dateKey());
+        await bumpDailyStreak(dateKey());
+      }
       // Наклейка стадии: показываем только когда закрыт ПОСЛЕДНИЙ уровень
       // стадии именно этим забегом (повторное прохождение не спамит).
       const stageIndex = stageOfLevelNumber(level.number);
@@ -1746,6 +1749,8 @@ const winRound = useCallback(() => {
         const next = chaseStep(maze, dogCell, catRef.current);
         const waypoint: Point = next ? { x: next.x + 0.5, y: next.y + 0.5 } : cat;
         const speed = (1000 / level.dogStepMs) * dogChaseMult * (kindness ? 0.84 : 1);
+        // В погоне луч ярче: пёсик «гонится» и тоже светит.
+        dogBeamOpacity.setValue(0.8);
         const to = followTarget(
           segments,
           dog,
@@ -2391,6 +2396,9 @@ const winRound = useCallback(() => {
                   catAnim={catAnim}
                   litLamps={lamps.filter((l) => litLamps[cellKey(l)])}
                   goalCell={currentIdx < 0 ? maze.finish : null}
+                  dogAnim={dogAnim}
+                  dogRotate={dogBeamRot}
+                  dogActive={dogActive && !dogResting}
                 />
               )}
 
@@ -2423,8 +2431,8 @@ const winRound = useCallback(() => {
                 </View>
               ))}
 
-              {/* Луч пёсика в патруле: конус обрезается стенами (патруль, не спит) */}
-              {dogActive && dogMode === 'patrol' && !dogResting && (
+              {/* Луч пёсика: конус обрезается стенами (в патруле и погоне, не спит) */}
+              {dogActive && !dogResting && (
                 <DogBeam
                   anim={dogBeamAnim}
                   rotate={dogBeamRot}
@@ -2443,6 +2451,8 @@ const winRound = useCallback(() => {
                   reduceMotion={reduceMotion}
                   chase={dogMode === 'chase'}
                   resting={dogResting}
+                  frozen={freezeOn}
+                  bone={!!bonePos}
                   hintOpacity={dogHintOpacity}
                 />
               )}
@@ -2745,7 +2755,7 @@ const winRound = useCallback(() => {
               onPress={showHintPath}
               tone={APP_THEME.accentGreen}
             />
-            {sniffEnabled && nightMode && (
+            {sniffEnabled && (
               <ToolButton
                 icon="🐽"
                 label={sniffHints ? 'Нюх…' : 'Нюх'}
@@ -2839,9 +2849,16 @@ const winRound = useCallback(() => {
                   );
                 })}
               </View>
-              {winStars === 4 && (
-                <Text style={styles.winTime}>
-                  🌟 Золотая звезда: {formatClock(winSeconds)}
+              <Text style={styles.winTime}>
+                ⏱ {formatClock(winSeconds)} · норматив {formatClock(level.timeLimitSec ?? parTimeForSize(maze.size))}
+              </Text>
+              {winStars === 4 ? (
+                <Text style={styles.winGoal}>🌟 Золотая звезда - быстро и без поимок!</Text>
+              ) : (
+                <Text style={styles.winStarsHint}>
+                  {winCatches > 0 ? `🐶 Пойман: ${winCatches}. ` : '🐶 Ни разу не пойман. '}
+                  {winHintUsed ? '💡 Была подсказка. ' : ''}
+                  🌟 Золотая звезда - быстрее норматива без поимок
                 </Text>
               )}
               <Pressable
@@ -3361,6 +3378,14 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     textAlign: 'center',
+  },
+  winStarsHint: {
+    color: APP_THEME.textSecondary,
+    fontSize: 12,
+    fontWeight: '700',
+    textAlign: 'center',
+    maxWidth: 320,
+    marginTop: 2,
   },
   winSecondaryRow: {
     flexDirection: 'row',

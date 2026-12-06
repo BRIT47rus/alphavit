@@ -3,7 +3,7 @@ import { Animated } from 'react-native';
 import Svg, { Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import { APP_THEME } from '../../utils/theme';
 import {
-  castRay,
+  conePolygon,
   DOG_BEAM_HALF_ANGLE,
   DOG_BEAM_RANGE,
   wallSegments,
@@ -44,13 +44,7 @@ export default function DogBeam({ anim, rotate, opacity, cell, grid, boardSide }
 
   const [view, setView] = useState<{ origin: Point; poly: Point[] }>(() => {
     const origin: Point = { x: 0.5, y: 0.5 };
-    return {
-      origin,
-      poly: Array.from({ length: RAYS + 1 }, (_, i) => {
-        const a = -DOG_BEAM_HALF_ANGLE + (2 * DOG_BEAM_HALF_ANGLE * i) / RAYS;
-        return castRay(segments, origin, a, DOG_BEAM_RANGE);
-      }),
-    };
+    return { origin, poly: conePolygon(segments, origin, 0, DOG_BEAM_HALF_ANGLE, DOG_BEAM_RANGE, RAYS) };
   });
 
   useEffect(() => {
@@ -63,11 +57,7 @@ export default function DogBeam({ anim, rotate, opacity, cell, grid, boardSide }
     const compute = () => {
       const origin: Point = { x: ax / cell + DOG_BEAM_RANGE, y: ay / cell + DOG_BEAM_RANGE };
       const base = (rot * Math.PI) / 180;
-      const poly = Array.from({ length: RAYS + 1 }, (_, i) => {
-        const a = base - DOG_BEAM_HALF_ANGLE + (2 * DOG_BEAM_HALF_ANGLE * i) / RAYS;
-        return castRay(segments, origin, a, DOG_BEAM_RANGE);
-      });
-      setView({ origin, poly });
+      setView({ origin, poly: conePolygon(segments, origin, base, DOG_BEAM_HALF_ANGLE, DOG_BEAM_RANGE, RAYS) });
     };
     const schedule = () => {
       const wait = UPDATE_MS - (Date.now() - last);

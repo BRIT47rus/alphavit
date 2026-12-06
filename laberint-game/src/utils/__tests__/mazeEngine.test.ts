@@ -31,6 +31,7 @@ import {
   wallSegments,
   wallsPath,
   chaseStep,
+  conePolygon,
   visibilityPolygon,
   type Dir,
   type Point,
@@ -116,6 +117,21 @@ describe('mazeEngine: лучи света', () => {
     const p = castRay(segs, origin, 0, 5);
     expect(p.x).toBeCloseTo(1, 6);
     expect(p.y).toBeCloseTo(0.5, 6);
+  });
+
+  test('conePolygon: конус направлен по углу и не длиннее предела', () => {
+    const segs = [
+      { x1: 1, y1: 0, x2: 1, y2: 1 }, // стена справа от (0,0)
+    ];
+    const origin: Point = { x: 0.5, y: 0.5 };
+    const pts = conePolygon(segs, origin, 0, Math.PI / 6, 5, 8);
+    expect(pts).toHaveLength(9);
+    for (const p of pts) {
+      expect(p.x).toBeLessThanOrEqual(1 + 1e-6); // стена держит все лучи
+      expect(Math.hypot(p.x - origin.x, p.y - origin.y)).toBeLessThanOrEqual(5 + 1e-6);
+    }
+    // Крайние лучи расходятся вверх/вниз (это конус, а не точка).
+    expect(Math.abs(pts[0]!.y - pts[8]!.y)).toBeGreaterThan(0.3);
   });
 
   test('visibilityPolygon: все вершины видны с точки (тени стен честные)', () => {

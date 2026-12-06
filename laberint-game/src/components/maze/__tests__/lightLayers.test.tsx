@@ -129,12 +129,46 @@ describe('NightLayer: свет кота - только по коридорам',
     // Все точки не далее радиуса; вправо луч не проходит сквозь стену x=1.
     for (const p of pts) {
       const dist = Math.hypot(p.x - 0.5, p.y - 0.5);
-      expect(dist).toBeLessThanOrEqual(3.2 + 1e-3);
+      expect(dist).toBeLessThanOrEqual(2.4 + 1e-3);
       if (p.y < 2) expect(p.x).toBeLessThanOrEqual(1 + 1e-3);
     }
     const dark = tree.root.findAll((n) => (n.props as { fill?: string }).fill === APP_THEME.nightOverlay);
     expect(dark.length).toBeGreaterThan(0);
     act(() => tree.unmount());
+  });
+
+  test('пёсик тоже светит: его конус в маске обрезан стенами', () => {
+    jest.useFakeTimers();
+    const cell = 50;
+    const catAnim = new Animated.ValueXY({ x: 0, y: 0 });
+    const dogAnim = new Animated.ValueXY({ x: 0, y: 0 });
+    const dogRotate = new Animated.Value(0);
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <NightLayer
+          grid={grid}
+          boardSide={cell * grid.size}
+          catAnim={catAnim}
+          litLamps={[]}
+          dogAnim={dogAnim}
+          dogRotate={dogRotate}
+          dogActive
+        />,
+      );
+    });
+    act(() => {
+      dogAnim.setValue({ x: 0, y: 0 });
+      dogRotate.setValue(0);
+    });
+    flush();
+    const dogPath = findByFill(tree, 'url(#nightDog)');
+    const pts = pointsOf(dogPath);
+    expect(pts[0]).toEqual({ x: 0.5, y: 0.5 });
+    // Стена x=1 справа - конус пса дальше неё не светит.
+    for (const p of pts) expect(p.x).toBeLessThanOrEqual(1 + 1e-3);
+    act(() => tree.unmount());
+    jest.useRealTimers();
   });
 
   test('свет едет за котом (слушатель Animated)', () => {

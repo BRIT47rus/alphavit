@@ -604,6 +604,27 @@ export function castRay(
 }
 
 /**
+ * Конус света (луч фонарика/«взгляд» пёсика) по стенам: веер лучей
+ * от `angle - halfAngle` до `angle + halfAngle`, каждый упирается
+ * в стену или в предел дальности.
+ */
+export function conePolygon(
+  segments: readonly WallSegment[],
+  origin: Point,
+  angle: number,
+  halfAngle: number,
+  maxDist: number,
+  rays = 18,
+): Point[] {
+  const pts: Point[] = [];
+  for (let i = 0; i <= rays; i++) {
+    const a = angle - halfAngle + (2 * halfAngle * i) / rays;
+    pts.push(castRay(segments, origin, a, maxDist));
+  }
+  return pts;
+}
+
+/**
  * Видимая область вокруг точки (веер лучей от 0 до 2π) в координатах
  * клеток: каждый луч упирается в стену или в предел дальности.
  * Полигон для заливки света - `M origin L p0 L p1 … Z`.
