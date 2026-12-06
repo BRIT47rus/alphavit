@@ -6,15 +6,16 @@ import GradientBackground from '../components/GradientBackground';
 import MusicButton from '../components/MusicButton';
 import BrandTitle from '../components/BrandTitle';
 import { useRequireUnlock } from '../utils/accessGate';
-import { LEVELS, STAGES, firstUncompleted, isStageComplete, stageDoneCount, stageLevels, type LevelInfo } from '../data/levels';
+import { LEVELS, STAGES, dailyLevel, dateKey, firstIncompleteStage, firstUncompleted, isStageComplete, stageDoneCount, stageLevels, type LevelInfo } from '../data/levels';
+import { RUN_SENTENCES, firstUncompletedRun } from '../data/wordMaze';
 import { CAT_SKINS, isSkinUnlocked, nextLockedSkin, totalStars, type CatSkinId } from '../data/catSkins';
-import { loadCompleted, loadStars, loadDifficulty, saveDifficulty, loadDogEnabled, saveDogEnabled, loadVoiceEnabled, saveVoiceEnabled, loadHintsEnabled, saveHintsEnabled, loadMagnetEnabled, saveMagnetEnabled, loadMazeTheme, saveMazeTheme, loadSniffEnabled, saveSniffEnabled, loadCatSkin, saveCatSkin, type Difficulty, type MazeThemeId } from '../utils/storage';
+import { loadCompleted, loadStars, loadDifficulty, saveDifficulty, loadDogEnabled, saveDogEnabled, loadVoiceEnabled, saveVoiceEnabled, loadHintsEnabled, saveHintsEnabled, loadMagnetEnabled, saveMagnetEnabled, loadMazeTheme, saveMazeTheme, loadSniffEnabled, saveSniffEnabled, loadCatSkin, saveCatSkin, loadDailyDone, loadRunCompleted, type Difficulty } from '../utils/storage';
 import { GAME_ART } from '../data/gameArt';
 import { WORD_ART } from '../data/wordImages';
 import { LETTER_INK, LETTER_TINT } from '../data/letterColors';
 import { playSfx } from '../utils/sounds';
 import { useReduceMotion } from '../utils/motion';
-import { APP_THEME } from '../utils/theme';
+import { APP_THEME, type MazeThemeSetting } from '../utils/theme';
 import { CARD_STYLES, SIZES, TEXT_STYLES } from '../utils/sharedStyles';
 import { useResponsive } from '../utils/responsive';
 
@@ -42,9 +43,13 @@ export default function MenuScreen() {
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [hintsEnabled, setHintsEnabled] = useState(true);
   const [magnetEnabled, setMagnetEnabled] = useState(true);
-  const [mazeTheme, setMazeTheme] = useState<MazeThemeId>('candy');
+  const [mazeTheme, setMazeTheme] = useState<MazeThemeSetting>('auto');
   const [sniffEnabled, setSniffEnabled] = useState(true);
   const [catSkin, setCatSkin] = useState<CatSkinId>('none');
+  /** Дата последнего пройденного «Лабиринта дня» (`YYYY-MM-DD`). */
+  const [dailyDone, setDailyDone] = useState('');
+  /** Пройденные предложения «Словарного лабиринта» (второй режим). */
+  const [runCompleted, setRunCompleted] = useState<Set<string>>(new Set());
   /** Фильтр сетки по стадии; null - все 30 букв. */
   const [stageFilter, setStageFilter] = useState<number | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -105,6 +110,8 @@ export default function MenuScreen() {
       void loadMazeTheme().then((v) => { if (alive) setMazeTheme(v); });
       void loadSniffEnabled().then((v) => { if (alive) setSniffEnabled(v); });
       void loadCatSkin().then((v) => { if (alive) setCatSkin(v); });
+      void loadDailyDone().then((v) => { if (alive) setDailyDone(v); });
+      void loadRunCompleted().then((list) => { if (alive) setRunCompleted(new Set(list)); });
       return () => {
         alive = false;
       };
@@ -126,6 +133,9 @@ export default function MenuScreen() {
   if (!unlocked) return null;
 
   const next = firstUncompleted(completed);
+  const currentStage = firstIncompleteStage(completed);
+  const daily = dailyLevel();
+  const dailyIsDone = dailyDone === dateKey();
   const logoSide = r.s(r.isSmall ? 46 : 56);
   const starsTotal = totalStars(stars);
   const nextSkin = nextLockedSkin(starsTotal);
@@ -221,6 +231,7 @@ export default function MenuScreen() {
                   style={[styles.stagePill, active && styles.stagePillActive, complete && styles.stagePillDone]}
                 >
                   <Text style={[styles.stagePillText, active && styles.stagePillTextActive]}>
+                    {s.index === currentStage && !complete ? '🐱 ' : ''}
                     {s.icon} {done}/6{complete ? ` ${s.sticker}` : ''}
                   </Text>
                 </Pressable>
@@ -258,6 +269,52 @@ export default function MenuScreen() {
               </View>
             </Pressable>
           </Animated.View>
+
+          {/* Лабиринт дня: один и тот же на всех устройствах в этот день */}
+          <Pressable
+            onPress={() => startLevel(daily)}
+            accessibilityRole="button"
+            accessibilityLabel={`Лабиринт дня: буква ${daily.letter}, слово ${daily.word}${dailyIsDone ? ', сегодня пройден' : ''}`}
+            style={({ pressed }) => [
+              styles.dailyCard,
+              dailyIsDone && styles.dailyCardDone,
+              { transform: [{ scale: pressed ? 0.97 : 1 }] },
+            ]}
+          >
+            <Text style={styles.dailyIcon}>{dailyIsDone ? '✅' : '🎁'}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.dailyTitle}>Лабиринт дня</Text>
+              <Text style={styles.dailySub}>
+                {daily.letter} · {daily.word}
+                {dailyIsDone ? ' · сегодня пройден' : ''}
+              </Text>
+            </View>
+            <Text style={styles.dailyArrow}>▶</Text>
+          </Pressable>
+
+          {/* Второй режим: «Словарный лабиринт» - слоги → слова → предложение */}
+          <Pressable
+            onPress={() => {
+              playSfx('click');
+              const nextRunLevel = firstUncompletedRun(runCompleted);
+              router.push({
+                pathname: '/maze-run',
+                params: { id: nextRunLevel.id, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0' },
+              });
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={`Словарный лабиринт: пройдено ${runCompleted.size} из ${RUN_SENTENCES.length} предложений`}
+            style={({ pressed }) => [styles.runCard, { transform: [{ scale: pressed ? 0.97 : 1 }] }]}
+          >
+            <Text style={styles.runIcon}>🏃</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.runTitle}>Словарный лабиринт</Text>
+              <Text style={styles.runSub}>
+                Слоги → слова → предложение · {runCompleted.size}/{RUN_SENTENCES.length}
+              </Text>
+            </View>
+            <Text style={styles.runArrow}>▶</Text>
+          </Pressable>
 
           <Pressable
             onPress={() => { playSfx('click'); setSettingsOpen((v) => !v); }}
@@ -322,9 +379,11 @@ export default function MenuScreen() {
 
               <View style={styles.themeRow}>
                 {([
+                  { id: 'auto', label: '🎨 Авто (стадия)', color: APP_THEME.accentBlue },
                   { id: 'candy', label: '🍬 Конфеты', color: APP_THEME.accentPink },
                   { id: 'forest', label: '🌿 Лес', color: APP_THEME.accentGreen },
                   { id: 'space', label: '🌌 Космос', color: APP_THEME.accentViolet },
+                  { id: 'castle', label: '🏰 Замок', color: APP_THEME.accentPurple },
                 ] as const).map((t) => {
                   const active = mazeTheme === t.id;
                   return (
@@ -340,6 +399,7 @@ export default function MenuScreen() {
                   );
                 })}
               </View>
+              <Text style={styles.themeHint}>«Авто» меняет мир вместе со стадией: 🐾 → 🌿 → 🍬 → 🚀 → 🏰</Text>
               <View style={styles.miniTogglesRow}>
                 <Pressable
                   onPress={() => { playSfx('click'); const nextValue = !voiceEnabled; setVoiceEnabled(nextValue); void saveVoiceEnabled(nextValue); }}
@@ -804,6 +864,12 @@ const styles = StyleSheet.create({
   },
   themePillText: { color: APP_THEME.textPrimary, fontWeight: '700', fontSize: 13 },
   themePillTextActive: { color: APP_THEME.textOnColor },
+  themeHint: {
+    color: APP_THEME.textMuted,
+    fontSize: 11,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
   miniTogglesRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -827,6 +893,78 @@ const styles = StyleSheet.create({
   },
   miniToggleText: { color: APP_THEME.textPrimary, fontWeight: '700', fontSize: 13 },
   miniToggleTextOn: { color: APP_THEME.textOnColor },
+  dailyCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SIZES.paddingMd,
+    width: '100%',
+    maxWidth: 560,
+    backgroundColor: APP_THEME.surface,
+    borderRadius: SIZES.radiusLg,
+    borderWidth: 2,
+    borderColor: APP_THEME.accentGold,
+    paddingVertical: SIZES.paddingSm,
+    paddingHorizontal: SIZES.paddingLg,
+    minHeight: 56,
+    ...SIZES.shadowSm,
+  },
+  dailyCardDone: {
+    borderColor: APP_THEME.accentGreen,
+    backgroundColor: APP_THEME.surfaceLight,
+  },
+  dailyIcon: {
+    fontSize: 26,
+  },
+  dailyTitle: {
+    color: APP_THEME.textPrimary,
+    fontWeight: '800',
+    fontSize: 15,
+  },
+  dailySub: {
+    color: APP_THEME.textSecondary,
+    fontWeight: '700',
+    fontSize: 12,
+    marginTop: 1,
+  },
+  dailyArrow: {
+    color: APP_THEME.accentGreen,
+    fontWeight: '800',
+    fontSize: 16,
+  },
+  runCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SIZES.paddingMd,
+    width: '100%',
+    maxWidth: 560,
+    backgroundColor: APP_THEME.surface,
+    borderRadius: SIZES.radiusLg,
+    borderWidth: 2,
+    borderColor: APP_THEME.accentBlue,
+    paddingVertical: SIZES.paddingSm,
+    paddingHorizontal: SIZES.paddingLg,
+    minHeight: 56,
+    ...SIZES.shadowSm,
+  },
+  runIcon: {
+    fontSize: 26,
+  },
+  runTitle: {
+    color: APP_THEME.textPrimary,
+    fontWeight: '800',
+    fontSize: 15,
+  },
+  runSub: {
+    color: APP_THEME.textSecondary,
+    fontWeight: '700',
+    fontSize: 12,
+    marginTop: 1,
+  },
+  runArrow: {
+    color: APP_THEME.accentBlue,
+    fontWeight: '800',
+    fontSize: 16,
+  },
   playButton: {
     flexDirection: 'row',
     alignItems: 'center',

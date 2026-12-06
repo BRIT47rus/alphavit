@@ -4,11 +4,15 @@ import {
   LEVELS,
   STAGES,
   STAGE_SIZE,
+  STAGE_THEMES,
+  dailyLevel,
+  dateKey,
   firstIncompleteStage,
   isStageComplete,
   stageDoneCount,
   stageLevels,
   stageOfLevelNumber,
+  stageTheme,
 } from '../levels';
 import { CAT_SKINS, catSkinById, isSkinUnlocked, nextLockedSkin, totalStars } from '../catSkins';
 
@@ -56,6 +60,24 @@ describe('стадии лабиринта', () => {
     expect(firstIncompleteStage(first)).toBe(1);
     const all = new Set(LEVELS.map((l) => l.slug));
     expect(firstIncompleteStage(all)).toBe(STAGES.length - 1);
+  });
+
+  test('stageTheme: у каждой стадии свой мир, край зажимается', () => {
+    expect(STAGE_THEMES).toHaveLength(STAGES.length);
+    expect(stageTheme(0)).toBe('candy');
+    expect(stageTheme(1)).toBe('forest');
+    expect(stageTheme(3)).toBe('space');
+    expect(stageTheme(4)).toBe('castle');
+    expect(stageTheme(-2)).toBe('candy');
+    expect(stageTheme(99)).toBe('castle');
+  });
+
+  test('dailyLevel: один день = один уровень, соседний день - другой', () => {
+    const day = new Date(2026, 11, 6);
+    expect(dateKey(day)).toBe('2026-12-06');
+    expect(dailyLevel(day).slug).toBe(dailyLevel(new Date(2026, 11, 6)).slug);
+    expect(dailyLevel(new Date(2026, 11, 7)).slug).not.toBe(dailyLevel(day).slug);
+    expect(LEVELS.some((l) => l.slug === dailyLevel(day).slug)).toBe(true);
   });
 });
 

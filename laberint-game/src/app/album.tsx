@@ -12,6 +12,7 @@ import {
   loadCompleted,
   loadBonusFishTotal,
   loadBonusShieldTotal,
+  loadSecretTotal,
   loadVoiceEnabled,
   loadDifficulty,
   loadDogEnabled,
@@ -35,6 +36,7 @@ export default function AlbumScreen() {
   const [completed, setCompleted] = useState<Set<string>>(new Set());
   const [fishTotal, setFishTotal] = useState(0);
   const [shieldTotal, setShieldTotal] = useState(0);
+  const [secretTotal, setSecretTotal] = useState(0);
   const [stars, setStars] = useState<Record<string, number>>({});
   const [voiceOn, setVoiceOn] = useState(true);
   const [selected, setSelected] = useState<LevelInfo | null>(null);
@@ -47,6 +49,7 @@ export default function AlbumScreen() {
       });
       void loadBonusFishTotal().then((n) => { if (alive) setFishTotal(n); });
       void loadBonusShieldTotal().then((n) => { if (alive) setShieldTotal(n); });
+      void loadSecretTotal().then((n) => { if (alive) setSecretTotal(n); });
       void loadStars().then((map) => { if (alive) setStars(map); });
       void loadVoiceEnabled().then((v) => { if (alive) setVoiceOn(v); });
       return () => { alive = false; };
@@ -98,6 +101,11 @@ export default function AlbumScreen() {
                 <Text style={styles.stickerIcon}>🫧</Text>
                 <Text style={styles.stickerValue}>{shieldTotal}</Text>
                 <Text style={styles.stickerLabel}>щитов</Text>
+              </View>
+              <View style={styles.stickerCard}>
+                <Text style={styles.stickerIcon}>✨</Text>
+                <Text style={styles.stickerValue}>{secretTotal}</Text>
+                <Text style={styles.stickerLabel}>секретиков</Text>
               </View>
               <View style={[styles.stickerCard, earned >= 10 ? styles.stickerCardOn : null]}>
                 <Text style={styles.stickerIcon}>🌟</Text>

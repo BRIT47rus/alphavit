@@ -226,12 +226,13 @@ export function isVowel(letter: string): boolean {
 
 const TREE_EMOJIS = ['🌳', '🌲', '🌴', '🎄'] as const;
 
-export type DecorTheme = 'candy' | 'forest' | 'space';
+export type DecorTheme = 'candy' | 'forest' | 'space' | 'castle';
 
 const THEME_DECOR: Record<DecorTheme, readonly string[]> = {
   candy: ['🍬', '🍭', '🍩', '🧁', '🍓'],
   forest: [...TREE_EMOJIS, '🍄', '🌿'],
   space: ['⭐', '🪐', '🚀', '✨', '🌙'],
+  castle: ['🏰', '👑', '🕯️', '🔮', '🦄', '✨'],
 };
 
 export type DecorCell = { cell: Cell; emoji: string };
@@ -299,6 +300,26 @@ export function isOpen(grid: MazeGrid, from: Cell, dir: Dir): boolean {
   if (dir === 'right') return !grid.vw[from.y]![from.x];
   if (dir === 'up') return !grid.hw[from.y - 1]![from.x];
   return !grid.hw[from.y]![from.x];
+}
+
+/**
+ * Тупики: клетки ровно с одним открытым проходом. В идеальном лабиринте
+ * их всегда несколько - там прячутся «секретики» (награда за
+ * исследование, а не за скорость). Порядок - построчный, чтобы выбор
+ * секретов был детерминированным.
+ */
+export function deadEnds(grid: MazeGrid): Cell[] {
+  const dirs: Dir[] = ['up', 'down', 'left', 'right'];
+  const out: Cell[] = [];
+  for (let y = 0; y < grid.size; y++) {
+    for (let x = 0; x < grid.size; x++) {
+      const c = { x, y };
+      let open = 0;
+      for (const dir of dirs) if (isOpen(grid, c, dir)) open += 1;
+      if (open === 1) out.push(c);
+    }
+  }
+  return out;
 }
 
 // ─── Свободное ведение котёнка (мышь/палец) ──────────────

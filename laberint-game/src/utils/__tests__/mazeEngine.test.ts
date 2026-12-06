@@ -6,6 +6,7 @@ import {
   buildLevel,
   CAT_BODY_RADIUS,
   cellKeyOf,
+  deadEnds,
   decorCells,
   distField,
   DOG_BEAM_HALF_ANGLE,
@@ -62,6 +63,28 @@ describe('mazeEngine: совпадение с печатными листами'
     expect(mazeSizeForWord('Кот')).toBe(8);
     expect(mazeSizeForWord('Арбуз')).toBe(10);
     expect(mazeSizeForWord('Черепаха')).toBe(12);
+  });
+});
+
+describe('mazeEngine: тупики (секретики)', () => {
+  test('клетка с одним проходом - тупик; изолированная - нет', () => {
+    // 2×2: (0,0)→(1,0)→(1,1) открыто, (0,1) замурована со всех сторон.
+    const grid = {
+      size: 2,
+      vw: [[false], [true]],
+      hw: [[true, false]],
+    };
+    expect(deadEnds(grid)).toEqual([
+      { x: 0, y: 0 },
+      { x: 1, y: 1 },
+    ]);
+  });
+
+  test('в каждом из 30 уровней есть куда спрятать секретик', () => {
+    for (const info of LEVELS) {
+      const level = buildLevel(info.letter, info.word);
+      expect(deadEnds(level).length).toBeGreaterThanOrEqual(2);
+    }
   });
 });
 

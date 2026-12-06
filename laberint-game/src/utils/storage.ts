@@ -1,5 +1,6 @@
 ﻿import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CAT_SKINS, type CatSkinId } from '../data/catSkins';
+import type { MazeThemeSetting } from './theme';
 
 const COMPLETED_KEY = '@laberint_completed';
 const DIFFICULTY_KEY = '@laberint_difficulty';
@@ -13,9 +14,11 @@ const AWARDS_KEY = '@laberint_awards';
 const STARS_KEY = '@laberint_stars';
 const SNIFF_KEY = '@laberint_sniff';
 const SKIN_KEY = '@laberint_skin';
+// ─── «Словарный лабиринт» (второй режим) ─────────────────
+const RUN_COMPLETED_KEY = '@laberint_run_completed';
+const RUN_STARS_KEY = '@laberint_run_stars';
 
 export type Difficulty = 'easy' | 'medium';
-export type MazeThemeId = 'candy' | 'space' | 'forest';
 export type AwardId = 'words_1' | 'words_5' | 'words_15' | 'words_30' | 'fish_10' | 'shield_10';
 
 export async function loadCompleted(): Promise<string[]> {
@@ -86,8 +89,15 @@ const MAGNET_KEY = '@laberint_magnet';
 export async function loadMagnetEnabled(): Promise<boolean> { try { const raw = await AsyncStorage.getItem(MAGNET_KEY); if (raw === null) return true; return raw === '1'; } catch { return true; } }
 export async function saveMagnetEnabled(enabled: boolean): Promise<void> { try { await AsyncStorage.setItem(MAGNET_KEY, enabled ? '1' : '0'); } catch {} }
 
-export async function loadMazeTheme(): Promise<MazeThemeId> { try { const raw = await AsyncStorage.getItem(MAZE_THEME_KEY); if (raw === 'space' || raw === 'forest' || raw === 'candy') return raw; return 'candy'; } catch { return 'candy'; } }
-export async function saveMazeTheme(theme: MazeThemeId): Promise<void> { try { await AsyncStorage.setItem(MAZE_THEME_KEY, theme); } catch {} }
+/** Тема поля: `auto` (по стадии) по умолчанию; конкретная - ручной выбор. */
+export async function loadMazeTheme(): Promise<MazeThemeSetting> {
+  try {
+    const raw = await AsyncStorage.getItem(MAZE_THEME_KEY);
+    if (raw === 'space' || raw === 'forest' || raw === 'candy' || raw === 'castle' || raw === 'auto') return raw;
+    return 'auto';
+  } catch { return 'auto'; }
+}
+export async function saveMazeTheme(theme: MazeThemeSetting): Promise<void> { try { await AsyncStorage.setItem(MAZE_THEME_KEY, theme); } catch {} }
 
 /** «Нюх»: подсказка следами 🐾 по BFS-пути к текущей цели. По умолчанию включён. */
 export async function loadSniffEnabled(): Promise<boolean> { try { const raw = await AsyncStorage.getItem(SNIFF_KEY); if (raw === null) return true; return raw === '1'; } catch { return true; } }
@@ -102,6 +112,52 @@ export async function loadCatSkin(): Promise<CatSkinId> {
 }
 export async function saveCatSkin(id: CatSkinId): Promise<void> { try { await AsyncStorage.setItem(SKIN_KEY, id); } catch {} }
 
+// ─── «Словарный лабиринт»: прогресс предложений ──────────
+
+/** Пройденные предложения второго режима (id из RUN_SENTENCES). */
+export async function loadRunCompleted(): Promise<string[]> {
+  try {
+    const raw = await AsyncStorage.getItem(RUN_COMPLETED_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((s): s is string => typeof s === 'string');
+  } catch { return []; }
+}
+
+export async function markRunCompleted(id: string): Promise<void> {
+  try {
+    const current = await loadRunCompleted();
+    if (current.includes(id)) return;
+    await AsyncStorage.setItem(RUN_COMPLETED_KEY, JSON.stringify([...current, id]));
+  } catch {}
+}
+
+/** Звёзды второго режима (1–3 за уровень): `{ [id]: звёзды }`. */
+export async function loadRunStars(): Promise<Record<string, number>> {
+  try {
+    const raw = await AsyncStorage.getItem(RUN_STARS_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const out: Record<string, number> = {};
+    for (const [id, v] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof v === 'number' && Number.isFinite(v) && v >= 1 && v <= 3) out[id] = Math.round(v);
+    }
+    return out;
+  } catch { return {}; }
+}
+
+/** Лучший результат не ухудшается: «Ещё раз» звёзд не отнимает. */
+export async function saveRunStarBest(id: string, stars: number): Promise<void> {
+  try {
+    const best = Math.max(1, Math.min(3, Math.round(stars)));
+    const current = await loadRunStars();
+    if ((current[id] ?? 0) >= best) return;
+    await AsyncStorage.setItem(RUN_STARS_KEY, JSON.stringify({ ...current, [id]: best }));
+  } catch {}
+}
+
 async function loadNumber(key: string): Promise<number> {
   try { const raw = await AsyncStorage.getItem(key); const n = raw ? Number(raw) : 0; return Number.isFinite(n) && n > 0 ? n : 0; } catch { return 0; }
 }
@@ -113,6 +169,20 @@ export async function loadBonusFishTotal(): Promise<number> { return loadNumber(
 export async function loadBonusShieldTotal(): Promise<number> { return loadNumber(BONUS_SHIELD_KEY); }
 export async function bumpBonusFishTotal(): Promise<number> { return bumpNumber(BONUS_FISH_KEY); }
 export async function bumpBonusShieldTotal(): Promise<number> { return bumpNumber(BONUS_SHIELD_KEY); }
+
+/** Секретики, найденные в тупиках (счётчик для альбома). */
+const SECRET_TOTAL_KEY = '@laberint_secrets';
+export async function loadSecretTotal(): Promise<number> { return loadNumber(SECRET_TOTAL_KEY); }
+export async function bumpSecretTotal(): Promise<number> { return bumpNumber(SECRET_TOTAL_KEY); }
+
+/** Дата последнего пройденного «Лабиринта дня» (`YYYY-MM-DD`). */
+const DAILY_KEY = '@laberint_daily';
+export async function loadDailyDone(): Promise<string> {
+  try { return (await AsyncStorage.getItem(DAILY_KEY)) ?? ''; } catch { return ''; }
+}
+export async function markDailyDone(day: string): Promise<void> {
+  try { await AsyncStorage.setItem(DAILY_KEY, day); } catch {}
+}
 
 export async function loadAwards(): Promise<AwardId[]> {
   try {

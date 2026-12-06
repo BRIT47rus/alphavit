@@ -118,6 +118,36 @@ export const APP_THEME = {
   // 4-я «золотая» звезда за быстрое прохождение.
   starGold: '#FFD700',
 
+  // ─── «Словарный лабиринт» (второй режим) ──────────────
+  // Трасса-платформер: земля-лужайка, ступеньки и полки, слоговые
+  // медальоны (текущий - золотой), монетки, флажок чекпойнта.
+  runGround: '#7FCB6B',
+  runGroundTop: '#B7E894',
+  runGroundDark: '#4E9A44',
+  runPlatform: '#FFD37A',
+  runPlatformEdge: '#E0A32E',
+  runBlock: '#F2B45C',
+  runBlockEdge: '#C9822B',
+  runSyllableBg: '#FFA726',
+  runSyllableBorder: '#E67E22',
+  runSyllableText: '#3E2723',
+  runSyllableInertBg: '#EFE7D6',
+  runSyllableInertText: '#7D6B52',
+  runCurrentBg: '#FFB800',
+  runCurrentBorder: '#B8860B',
+  runCoin: '#FFD93D',
+  runCoinEdge: '#E0A32E',
+  runFinish: '#FFB800',
+  runFinishLocked: 'rgba(74, 74, 74, 0.45)',
+  runCheckpoint: '#4D96FF',
+  runWordDoneBg: '#6BCB77',
+  runWordCurrentBg: '#FFF3C4',
+  runWordFutureBg: '#EFE7D6',
+  runSkyDecor: 'rgba(255, 255, 255, 0.55)',
+  runShadow: 'rgba(0, 0, 0, 0.18)',
+  runDangerFlash: 'rgba(255, 107, 107, 0.25)',
+  runInvulnFlash: 'rgba(255, 255, 255, 0.55)',
+
   // Тёмные чернила для ТЕКСТА на ярких цветных плашках (зелёная/синяя/
   // оранжевая кнопки, пилюли настроек): контраст 5.6–7.4:1 по WCAG.
   // Белый на этих же плашках НЕ проходит (зелёный ~1.9:1) - правило
@@ -126,62 +156,11 @@ export const APP_THEME = {
 } as const;
 
 /**
- * Сезонные темы лабиринта (меню переключения).
- * Фон-градиент, «бумага» поля, цвет стен и акцентные цвета.
- * Меняются программно или при входе в уровень по параметру theme.
+ * Темы поля: `auto` - тема следует за стадией (см. STAGE_THEMES в
+ * data/levels.ts), конкретная тема - ручной выбор в настройках.
  */
-export const MAZE_SEASON_THEMES = {
-  default: {
-    bgGradient: ['#A8D8FF', '#E8F4FF', '#FFF3C4'],
-    mazeWallStops: ['#8FD96A', '#5EC97E', '#2E9A4F', '#1B6B3A'],
-    mazePaper: '#FFFDF5',
-    mazeTreeOpacity: 0.55,
-    mazeDogGlow: 'rgba(255, 167, 38, 0.45)',
-    mazeLightStreak: 'rgba(255, 255, 255, 0.5)',
-    mazeTimerText: '#3E2723',
-    mazeTimerBg: 'rgba(255, 184, 0, 0.25)',
-  },
-  winter: {
-    bgGradient: ['#E8F4FF', '#F0F8FF', '#FFFFFF'],
-    mazeWallStops: ['#A8C8F8', '#81D4FA', '#B3E5FC', '#90CAF9'],
-    mazePaper: '#F8FBFF',
-    mazeTreeOpacity: 0.3,
-    mazeDogGlow: 'rgba(128, 128, 255, 0.3)',
-    mazeLightStreak: 'rgba(255, 255, 255, 0.3)',
-    mazeTimerText: '#1A1A2E',
-    mazeTimerBg: 'rgba(255, 184, 0, 0.15)',
-  },
-  spring: {
-    bgGradient: ['#E8F5E9', '#F1F8E9', '#DCFDFF'],
-    mazeWallStops: ['#A5D6A7', '#81C784', '#C0E6C9', '#80CBC4'],
-    mazePaper: '#F1F8E9',
-    mazeTreeOpacity: 0.4,
-    mazeDogGlow: 'rgba(139, 195, 75, 0.3)',
-    mazeLightStreak: 'rgba(255, 255, 255, 0.4)',
-    mazeTimerText: '#2E7D32',
-    mazeTimerBg: 'rgba(139, 195, 75, 0.2)',
-  },
-  autumn: {
-    bgGradient: ['#FFF3E0', '#FFE0B2', '#FCF0F5'],
-    mazeWallStops: ['#FFAB40', '#FFB74D', '#FFD54F', '#FFEAA7'],
-    mazePaper: '#FFF8E1',
-    mazeTreeOpacity: 0.6,
-    mazeDogGlow: 'rgba(255, 152, 0, 0.3)',
-    mazeLightStreak: 'rgba(255, 193, 7, 0.4)',
-    mazeTimerText: '#EF6C00',
-    mazeTimerBg: 'rgba(239, 108, 0, 0.2)',
-  },
-  night: {
-    bgGradient: ['#1A1A2E', '#2C3E50', '#34495E'],
-    mazeWallStops: ['#81D4FA', '#A8E6CF', '#BDC3C7', '#ECF0F1'],
-    mazePaper: '#1F2833',
-    mazeTreeOpacity: 0.7,
-    mazeDogGlow: 'rgba(156, 39, 176, 0.3)',
-    mazeLightStreak: 'rgba(255, 255, 255, 0.2)',
-    mazeTimerText: '#ECF0F1',
-    mazeTimerBg: 'rgba(236, 240, 241, 0.2)',
-  },
-} as const;
+export type MazeThemeId = 'candy' | 'forest' | 'space' | 'castle';
+export type MazeThemeSetting = MazeThemeId | 'auto';
 
 /**
  * Палитры тем поля (переключатель «Тема» в меню): фон-градиент, «бумага»
@@ -219,6 +198,17 @@ export const MAZE_THEMES = {
     wallHighlight: '#EAF2FF',
     treeOpacity: 0.45,
     watermarkOpacity: 0.08,
+  },
+  castle: {
+    // Волшебный замок: лавандовые стены и золотая рамка.
+    bg: ['#E8D9FF', '#D6C4F7', '#FFF1C9'],
+    paper: '#FFFCF2',
+    border: APP_THEME.accentGold,
+    wallStops: ['#C4A9F0', '#A98AE0', '#8E6BC8', '#6A4A9E'],
+    wallShadow: 'rgba(74, 42, 120, 0.26)',
+    wallHighlight: '#F6ECFF',
+    treeOpacity: 0.5,
+    watermarkOpacity: 0.1,
   },
 } as const;
 

@@ -1,4 +1,5 @@
 import type { Cell } from '../utils/mazeEngine';
+import type { MazeThemeId } from '../utils/theme';
 
 // ─────────────────────────────────────────────────────────
 // Уровни «Лабиринтов»: 30 букв и слов - те же, что у печатных листов
@@ -81,6 +82,23 @@ export const STAGES: readonly StageInfo[] = [
   { index: 4, name: 'Волшебный замок', icon: '🏰', sticker: '👑' },
 ] as const;
 
+/**
+ * Мир каждой стадии: тема поля по умолчанию («Авто» в настройках).
+ * Ребёнок видит, что путешествие меняется, а не только счётчик N/6.
+ */
+export const STAGE_THEMES: readonly MazeThemeId[] = [
+  'candy', // Первые шаги - тёплое конфетное поле
+  'forest', // Лесная тропа
+  'candy', // Конфетная страна
+  'space', // Космос
+  'castle', // Волшебный замок
+];
+
+/** Тема стадии; неизвестная стадия - первая. */
+export function stageTheme(stage: number): MazeThemeId {
+  return STAGE_THEMES[Math.max(0, Math.min(STAGE_THEMES.length - 1, stage))] ?? 'candy';
+}
+
 export type LevelInfo = {
   letter: string;
   slug: string;
@@ -160,3 +178,19 @@ export function firstUncompleted(completed: ReadonlySet<string>): LevelInfo {
 
 /** Стартовая клетка котёнка - левый верх (как на листах). */
 export const CAT_START: Cell = { x: 0, y: 0 };
+
+/** Ключ локальной даты `YYYY-MM-DD` - для «Лабиринта дня». */
+export function dateKey(d: Date = new Date()): string {
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+/**
+ * Лабиринт дня: детерминированно от локальной даты, 30 уровней по кругу.
+ * Один и тот же день = один и тот же лабиринт на всех устройствах.
+ */
+export function dailyLevel(d: Date = new Date()): LevelInfo {
+  const seed = d.getFullYear() * 372 + (d.getMonth() + 1) * 31 + d.getDate();
+  return LEVELS[((seed % LEVELS.length) + LEVELS.length) % LEVELS.length]!;
+}

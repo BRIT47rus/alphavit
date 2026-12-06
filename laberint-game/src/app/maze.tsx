@@ -42,9 +42,9 @@ import DogBeam from '../components/maze/DogBeam';
 import DogView from '../components/maze/DogView';
 import MiniMap from '../components/maze/MiniMap';
 import { useRequireUnlock } from '../utils/accessGate';
-import { LEVELS, levelBySlug, nextLevel, STAGES, isStageComplete, stageOfLevelNumber, type LevelInfo, type StageInfo } from '../data/levels';
+import { LEVELS, dailyLevel, dateKey, levelBySlug, nextLevel, STAGES, isStageComplete, stageOfLevelNumber, stageTheme, type LevelInfo, type StageInfo } from '../data/levels';
 import { catSkinById } from '../data/catSkins';
-import { WORD_ART } from '../data/wordImages';
+import { WORD_ART, type WordArt } from '../data/wordImages';
 import { WORD_DECOR } from '../data/levelDecor';
 import { GAME_ART } from '../data/gameArt';
 import { LETTER_INK, LETTER_TINT } from '../data/letterColors';
@@ -53,6 +53,7 @@ import {
   CAT_JUMP_DISTANCE,
   CAT_JUMP_MS,
   chaseStep,
+  deadEnds,
   decorCells,
   distField,
   DOG_ALERT_MS,
@@ -81,6 +82,7 @@ import {
   MAGNET_GOAL_RANGE,
   MAGNET_RANGE,
   type Cell,
+  type DecorCell,
   type Dir,
   type MazeLevel,
   type Point,
@@ -89,10 +91,10 @@ import { useTimers } from '../hooks/useTimers';
 import { playSfx } from '../utils/sounds';
 import { stopAllSounds } from '../utils/audioEngine';
 import { playLetterVoice, playWordVoice, playPraiseVoice, stopVoicePlayback } from '../utils/voice';
-import { markCompleted, bumpBonusFishTotal, bumpBonusShieldTotal, grantAward, loadCompleted, loadBonusFishTotal, loadBonusShieldTotal, saveStarBest, type Difficulty, type MazeThemeId, type AwardId } from '../utils/storage';
+import { markCompleted, markDailyDone, bumpBonusFishTotal, bumpBonusShieldTotal, bumpSecretTotal, grantAward, loadCompleted, loadBonusFishTotal, loadBonusShieldTotal, saveStarBest, type Difficulty, type AwardId } from '../utils/storage';
 import { ratingStarsWithTime, parTimeForSize } from '../utils/rating';
 import { useReduceMotion } from '../utils/motion';
-import { APP_THEME, FONT_FAMILY_SYSTEM, MAZE_THEMES } from '../utils/theme';
+import { APP_THEME, FONT_FAMILY_SYSTEM, MAZE_THEMES, type MazeThemeId } from '../utils/theme';
 import { CARD_STYLES, SIZES, TEXT_STYLES } from '../utils/sharedStyles';
 import { useResponsive } from '../utils/responsive';
 
@@ -148,6 +150,193 @@ function haptic(kind: 'light' | 'success' | 'warning'): void {
     return Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
   };
   run().catch(() => {});
+}
+
+type MazeBoardArtProps = {
+  maze: MazeLevel;
+  interior: string;
+  wallStops: readonly string[];
+  wallRx: number;
+  sheetRx: number;
+  wm: number;
+  paper: string;
+  wallShadow: string;
+  wallHighlight: string;
+  watermarkOpacity: number;
+  treeOpacity: number;
+  decor: DecorCell[];
+  art: WordArt;
+  reduceMotion: boolean;
+};
+
+/**
+ * Статичная «художественная» часть поля: бумага, ватермарка, декор, стены
+ * и радужное переливание. Отдельный memo-компонент: след и подсказки
+ * обновляются по кадрам, а стены не должны перерисовываться вместе с ними.
+ */
+const MazeBoardArt = React.memo(function MazeBoardArt({
+  maze,
+  interior,
+  wallStops,
+  wallRx,
+  sheetRx,
+  wm,
+  paper,
+  wallShadow,
+  wallHighlight,
+  watermarkOpacity,
+  treeOpacity,
+  decor,
+  art,
+  reduceMotion,
+}: MazeBoardArtProps) {
+  return (
+    <>
+      <Defs>
+        {/* «Переливание» стен: диагональный градиент по акцентам */}
+        <LinearGradient id="mazeWalls" x1="0" y1="0" x2="1" y2="1">
+          {wallStops.map((c, i) => (
+            <Stop key={i} offset={i / Math.max(1, wallStops.length - 1)} stopColor={c} />
+          ))}
+        </LinearGradient>
+      </Defs>
+
+      {/* «Лист» лабиринта: тёплая бумага + радиус карточки - углы единые */}
+      <Rect x={0} y={0} width={maze.size} height={maze.size} rx={sheetRx} fill={paper} />
+
+      {/* Ватермарка слова из азбуки (или эмодзи-фолбэк) */}
+      {art.image !== undefined ? (
+        <SvgImage
+          href={art.image}
+          x={wm}
+          y={wm}
+          width={maze.size - wm * 2}
+          height={maze.size - wm * 2}
+          opacity={watermarkOpacity}
+          preserveAspectRatio="xMidYMid meet"
+        />
+      ) : (
+        art.emoji !== undefined && (
+          <SvgText
+            x={maze.size / 2}
+            y={maze.size / 2 + maze.size * 0.16}
+            fontSize={maze.size * 0.42}
+            textAnchor="middle"
+            opacity={watermarkOpacity}
+          >
+            {art.emoji}
+          </SvgText>
+        )
+      )}
+
+      {/* Деревья-декор в клетках вне дорожки */}
+      {decor.map((d) => (
+        <SvgText
+          key={`${d.cell.x},${d.cell.y}`}
+          x={d.cell.x + 0.5}
+          y={d.cell.y + 0.63}
+          fontSize={0.4}
+          textAnchor="middle"
+          opacity={treeOpacity}
+        >
+          {d.emoji}
+        </SvgText>
+      ))}
+
+      {/* Стены-«изгородь»: тёмный контур-тень со смещением даёт объём,
+          поверх - градиент переливания. Скруглённая рамка + внутренние сегменты. */}
+      <G transform="translate(0.035, 0.05)" opacity={1}>
+        <Rect
+          x={0.065}
+          y={0.065}
+          width={maze.size - 0.13}
+          height={maze.size - 0.13}
+          rx={wallRx}
+          fill="none"
+          stroke={wallShadow}
+          strokeWidth={0.15}
+        />
+        <Path
+          d={interior}
+          stroke={wallShadow}
+          strokeWidth={0.15}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        />
+      </G>
+      <Rect
+        x={0.065}
+        y={0.065}
+        width={maze.size - 0.13}
+        height={maze.size - 0.13}
+        rx={wallRx}
+        fill="none"
+        stroke="url(#mazeWalls)"
+        strokeWidth={0.13}
+      />
+      <Path
+        d={interior}
+        stroke="url(#mazeWalls)"
+        strokeWidth={0.13}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+      {/* Светлая «макушка» изгороди: тонкая линия сверху градиента -
+          трава подсвечена солнцем, стены не плоские. */}
+      <G transform="translate(-0.012, -0.02)">
+        <Path
+          d={interior}
+          stroke={wallHighlight}
+          strokeWidth={0.035}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+          opacity={0.7}
+        />
+      </G>
+
+      {/* Мягкое радужное переливание стен */}
+      <RainbowWalls interior={interior} size={maze.size} rx={wallRx} reduceMotion={reduceMotion} />
+    </>
+  );
+});
+
+/** Мягкая кнопка-инструмент под полем: иконка + короткая подпись. */
+function ToolButton({
+  icon,
+  label,
+  a11y,
+  onPress,
+  disabled = false,
+  tone,
+}: {
+  icon: string;
+  label: string;
+  a11y: string;
+  onPress: () => void;
+  disabled?: boolean;
+  tone: string;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      accessibilityState={{ disabled }}
+      style={({ pressed }) => [
+        styles.toolBtn,
+        { borderColor: tone },
+        disabled && styles.toolBtnUsed,
+        { transform: [{ scale: pressed && !disabled ? 0.92 : 1 }] },
+      ]}
+    >
+      <Text style={styles.toolIcon}>{icon}</Text>
+      <Text style={styles.toolLabel}>{label}</Text>
+    </Pressable>
+  );
 }
 
 /** Самая дальняя (по манхэттену) клетка от точки - запасной спавн пёсика. */
@@ -207,12 +396,17 @@ export default function MazeScreen() {
   const magnetOn = params.magnet !== '0';
   const sniffEnabled = params.sniff !== '0';
   const catSkin = catSkinById(params.skin);
-  const mazeTheme: MazeThemeId = params.theme === 'space' || params.theme === 'forest' ? params.theme : 'candy';
   const level: LevelInfo = useMemo(
     () => levelBySlug(params.slug) ?? LEVELS[0]!,
     [params.slug],
   );
   const stage = STAGES[stageOfLevelNumber(level.number)] ?? STAGES[0]!;
+  /** «Авто» - мир стадии; конкретная тема - ручной выбор в настройках. */
+  const themeSetting: MazeThemeId | 'auto' =
+    params.theme === 'candy' || params.theme === 'forest' || params.theme === 'space' || params.theme === 'castle'
+      ? params.theme
+      : 'auto';
+  const mazeTheme: MazeThemeId = themeSetting === 'auto' ? stageTheme(stage.index) : themeSetting;
   const dogOn = level.hasDog && dogEnabled;
   // Палитра темы поля - токены из theme.ts (MAZE_THEMES), hex в экране нет.
   const themePalette = MAZE_THEMES[mazeTheme];
@@ -267,6 +461,28 @@ export default function MazeScreen() {
     return out;
   }, [decor, dogOn, level.number, maze]);
 
+  /**
+   * Секретики: 1–2 тупика вне дорожки, букв и бонусов. Награда за
+   * исследование - ребёнок учится заглядывать в тупики, а не бояться их.
+   */
+  const secretCells = useMemo(() => {
+    const occupied = new Set<string>([
+      cellKey(maze.start),
+      cellKey(maze.finish),
+      ...maze.letterCells.map(cellKey),
+      ...bonuses.map((b) => cellKey(b.cell)),
+      ...decor.map((d) => cellKey(d.cell)),
+    ]);
+    const ends = deadEnds(maze).filter((c) => !occupied.has(cellKey(c)));
+    const count = Math.min(2, 1 + (level.number % 2), ends.length);
+    const out: Cell[] = [];
+    for (let i = 0; i < count; i++) {
+      const c = ends[Math.floor(((i + 0.5) * ends.length) / count)];
+      if (c && !out.some((o) => o.x === c.x && o.y === c.y)) out.push(c);
+    }
+    return out;
+  }, [bonuses, decor, level.number, maze]);
+
   /** Клетка → индекс буквы слова (для сбора). */
   const letterAt = useMemo(() => {
     const map = new Map<string, number>();
@@ -277,6 +493,8 @@ export default function MazeScreen() {
   // ─── Состояние раунда ───────────────────────────────────
   const [phase, setPhase] = useState<Phase>('ready');
   const phaseRef = useRef<Phase>('ready');
+  /** Пауза для родителя: останавливает кадры, не теряя прогресс. */
+  const [paused, setPaused] = useState(false);
   const setPhaseBoth = useCallback((p: Phase) => {
     phaseRef.current = p;
     setPhase(p);
@@ -375,11 +593,16 @@ export default function MazeScreen() {
   const [showGuide, setShowGuide] = useState(false);
   const guideOpacity = useRef(new Animated.Value(0)).current;
   const [hintPath, setHintPath] = useState<Cell[] | null>(null);
+  /** Золотая дорожка к звезде после последней собранной буквы. */
+  const [goalPath, setGoalPath] = useState<Cell[] | null>(null);
   const [trail, setTrail] = useState<Point[]>([]);
   const trailRef = useRef<Point[]>([]);
   const lastTrailRef = useRef(0);
   const [bonusTaken, setBonusTaken] = useState<Record<string, boolean>>({});
   const bonusTakenRef = useRef<Record<string, boolean>>({});
+  /** Найденные секретики в тупиках (не возвращаются после поимки). */
+  const [secretTaken, setSecretTaken] = useState<Record<string, boolean>>({});
+  const secretTakenRef = useRef<Record<string, boolean>>({});
   const [shieldOn, setShieldOn] = useState(false);
   const shieldRef = useRef(false);
   const speedBoostUntilRef = useRef(0);
@@ -393,6 +616,8 @@ export default function MazeScreen() {
   const slowOnRef = useRef(false);
   const [rewardToast, setRewardToast] = useState<{ icon: string; title: string; sub: string } | null>(null);
   const rewardAnim = useRef(new Animated.Value(0)).current;
+  /** Токен тоста: старый колбэк не гасит новый тост. */
+  const toastKeyRef = useRef(0);
 
   // ─── Волна A: нюх, комбо, скин, наклейка стадии ─────────
   /** Следы 🐾 «нюха»: 1–2 клетки по BFS-пути к текущей цели. */
@@ -417,11 +642,16 @@ export default function MazeScreen() {
   }, []);
 
   const topBarH = r.s(r.isSmall ? 40 : 48);
+  // На узких экранах слоты слова переезжают во вторую строку: в одну
+  // строку с сердцами и кнопками длинное слово («Черепаха», 8 слотов)
+  // не влезает - кнопки занимают ~300 px, слоты ещё ~270 px.
+  const slotsInline = r.width >= 640;
+  const slotsRowH = slotsInline ? 0 : r.s(34);
   const padH = difficulty === 'easy' ? SIZES.paddingSm : SIZES.paddingLg;
   const widthAvail = r.width - padH * 2;
   // Подсказки клавиатуры под полем больше нет - резерв 22 px убран (доска
   // на десктопе использует всю доступную высоту).
-  const heightAvail = r.height - topBarH - SIZES.paddingMd * 2 - SIZES.paddingSm;
+  const heightAvail = r.height - topBarH - slotsRowH - SIZES.paddingMd * 2 - SIZES.paddingSm;
   const boardSide = Math.max(200, Math.min(700, Math.floor(Math.min(widthAvail, heightAvail))));
   const cell = boardSide / maze.size;
   /** Стены отрезками: столкновения свободного движения котёнка. */
@@ -443,10 +673,32 @@ export default function MazeScreen() {
 
   // ─── Сброс раунда (старт, «ещё раз», новая буква) ────────
   const resetRound = useCallback(
-    (toPhase: Phase) => {
+    (toPhase: Phase, opts?: { keepProgress?: boolean }) => {
+      // keepProgress - мягкий рестарт после поимки: кот на старте, но
+      // собранные буквы, найденные бонусы/секретики и тайм-старт остаются
+      // (README и оверлей обещают ребёнку «слово уже собранное - на месте»).
+      const keep = opts?.keepProgress === true;
       clearAll();
-      collectedCountRef.current = 0;
-      setCollectedCount(0);
+      setPaused(false);
+      if (!keep) {
+        collectedCountRef.current = 0;
+        setCollectedCount(0);
+        boneUsedRef.current = false;
+        setBoneUsed(false);
+        jumpUsedRef.current = false;
+        setJumpUsed(false);
+        bonusTakenRef.current = {};
+        setBonusTaken({});
+        secretTakenRef.current = {};
+        setSecretTaken({});
+        setGoalPath(null);
+        comboRef.current = 0;
+        lastLetterAtRef.current = 0;
+        setComboFlash(null);
+        comboAnim.setValue(0);
+        runStartedAtRef.current = toPhase === 'playing' ? Date.now() : 0;
+        setWinSeconds(0);
+      }
       catRef.current = { ...maze.start };
       const startPos: Point = { x: maze.start.x + 0.5, y: maze.start.y + 0.5 };
       catPosRef.current = startPos;
@@ -469,10 +721,6 @@ export default function MazeScreen() {
       bonePosRef.current = null;
       setBonePos(null);
       boneEatLeftRef.current = 0;
-      boneUsedRef.current = false;
-      setBoneUsed(false);
-      jumpUsedRef.current = false;
-      setJumpUsed(false);
       jumpRef.current = null;
       pointerRef.current = null;
       lastStepAtRef.current = 0;
@@ -487,8 +735,6 @@ export default function MazeScreen() {
       trailRef.current = [];
       setTrail([]);
       lastTrailRef.current = 0;
-      bonusTakenRef.current = {};
-      setBonusTaken({});
       shieldRef.current = false;
       setShieldOn(false);
       speedBoostUntilRef.current = 0;
@@ -500,16 +746,10 @@ export default function MazeScreen() {
       slowUntilRef.current = 0;
       slowOnRef.current = false;
       setSlowOn(false);
-      comboRef.current = 0;
-      lastLetterAtRef.current = 0;
-      setComboFlash(null);
-      comboAnim.setValue(0);
       catPop.setValue(1);
       boardShake.setValue(0);
       setSniffHints(null);
       setStageJustCompleted(null);
-      runStartedAtRef.current = toPhase === 'playing' ? Date.now() : 0;
-      setWinSeconds(0);
       setPhaseBoth(toPhase);
     },
     [
@@ -552,6 +792,20 @@ export default function MazeScreen() {
     resetRound('ready');
   }
 
+  /** Общий тост наград и бонусов: старый колбэк не гасит новый тост. */
+  const showToast = useCallback((icon: string, title: string, sub: string) => {
+    const key = ++toastKeyRef.current;
+    setRewardToast({ icon, title, sub });
+    rewardAnim.setValue(0);
+    Animated.sequence([
+      Animated.spring(rewardAnim, { toValue: 1, speed: 16, bounciness: 8, useNativeDriver: true }),
+      Animated.delay(1700),
+      Animated.timing(rewardAnim, { toValue: 0, duration: 220, useNativeDriver: true }),
+    ]).start(() => {
+      if (toastKeyRef.current === key) setRewardToast(null);
+    });
+  }, [rewardAnim]);
+
   // ─── Сбор буквы (по порядку) ─────────────────────────────
   const collectAt = useCallback(
     (c: Cell) => {
@@ -560,10 +814,31 @@ export default function MazeScreen() {
       collectedCountRef.current += 1;
       const count = collectedCountRef.current;
       setCollectedCount(count);
+      // Последняя буква: зажигаем золотую дорожку к звезде - ребёнок
+      // видит, куда идти, а не ищет финиш по всему лабиринту.
+      if (count >= level.word.length) {
+        const pts: Cell[] = [catRef.current];
+        let cur = catRef.current;
+        for (let i = 0; i < maze.size * maze.size; i++) {
+          if (cur.x === maze.finish.x && cur.y === maze.finish.y) break;
+          const step = chaseStep(maze, cur, maze.finish);
+          if (!step || (step.x === cur.x && step.y === cur.y)) break;
+          pts.push(step);
+          cur = step;
+        }
+        setGoalPath(pts);
+        playSfx('correct');
+      }
       const ch = level.word[idx]!.toUpperCase();
       playSfx(isVowel(ch) ? 'letter_vowel' : 'letter_consonant');
       if (voiceEnabled) playLetterVoice(ch);
       haptic('light');
+      // Гласная «греет»: тёплая буква возвращает сердечко (до 3).
+      if (isVowel(ch) && livesRef.current < 3) {
+        livesRef.current += 1;
+        setLives(livesRef.current);
+        showToast('❤️', 'Гласная греет!', '+1 сердечко');
+      }
       // Комбо: буквы подряд без долгих пауз. На рейтинг не влияет -
       // это «искры», вспышка xN и короткий рывок скорости на 3-й подряд.
       const now = Date.now();
@@ -659,6 +934,7 @@ export default function MazeScreen() {
       schedule,
       setDogActiveBoth,
       setDogModeBoth,
+      showToast,
       voiceEnabled,
     ],
   );
@@ -667,14 +943,8 @@ export default function MazeScreen() {
   
   const showReward = useCallback((id: AwardId) => {
     const meta = AWARD_META[id];
-    setRewardToast(meta);
-    rewardAnim.setValue(0);
-    Animated.sequence([
-      Animated.spring(rewardAnim, { toValue: 1, speed: 16, bounciness: 8, useNativeDriver: true }),
-      Animated.delay(1700),
-      Animated.timing(rewardAnim, { toValue: 0, duration: 220, useNativeDriver: true }),
-    ]).start(() => setRewardToast(null));
-  }, [rewardAnim]);
+    showToast(meta.icon, meta.title, meta.sub);
+  }, [showToast]);
 
   const checkAwards = useCallback(async () => {
     const completed = await loadCompleted();
@@ -716,6 +986,8 @@ const winRound = useCallback(() => {
       const before = await loadCompleted();
       await markCompleted(level.slug);
       await saveStarBest(level.slug, stars); // лучший рейтинг не ухудшается
+      // Сегодняшний «Лабиринт дня» засчитан (даже если играли из сетки).
+      if (dailyLevel().slug === level.slug) await markDailyDone(dateKey());
       // Наклейка стадии: показываем только когда закрыт ПОСЛЕДНИЙ уровень
       // стадии именно этим забегом (повторное прохождение не спамит).
       const stageIndex = stageOfLevelNumber(level.number);
@@ -823,7 +1095,9 @@ const winRound = useCallback(() => {
     // даём ребёнку спокойную паузу и явную кнопку, а не молчаливый сброс.
     if (nextLives > 0) {
       schedule(() => {
-        resetRound('playing');
+        // Мягкий рестарт: собранные буквы остаются - пёсик отнимает
+        // сердечко и рейтинг, но не откатывает слово.
+        resetRound('playing', { keepProgress: true });
       }, 1100);
     }
   }, [boardShake, reduceMotion, resetRound, schedule, setDogActiveBoth, setDogModeBoth, setPhaseBoth]);
@@ -1070,22 +1344,47 @@ const winRound = useCallback(() => {
             speedBoostUntilRef.current = Date.now() + 2200;
             speedBoostOnRef.current = true;
             setSpeedBoostOn(true);
+            showToast('🐟', 'Быстрее!', 'Котёнок плывёт как рыбка');
             void bumpBonusFishTotal().then(() => checkAwards());
           } else if (bonus.kind === 'shield') {
             playSfx('star');
             shieldRef.current = true;
             setShieldOn(true);
+            showToast('🫧', 'Щит!', 'Пёсик не поймает один раз');
             void bumpBonusShieldTotal().then(() => checkAwards());
           } else if (bonus.kind === 'freeze') {
             playSfx('powerup_freeze');
             freezeUntilRef.current = Date.now() + 3200;
             freezeOnRef.current = true;
             setFreezeOn(true);
+            showToast('❄️', 'Пёс заморожен!', 'Успей пробежать');
           } else {
             playSfx('powerup_slow');
             slowUntilRef.current = Date.now() + 4500;
             slowOnRef.current = true;
             setSlowOn(true);
+            showToast('⏳', 'Пёс замедлен!', 'Время тянется медленнее');
+          }
+        }
+        // Секретик в тупике: сердечко (или щит, если сердечки полны).
+        const sKey = `${c.x},${c.y}`;
+        if (!secretTakenRef.current[sKey] && secretCells.some((s) => s.x === c.x && s.y === c.y)) {
+          secretTakenRef.current = { ...secretTakenRef.current, [sKey]: true };
+          setSecretTaken({ ...secretTakenRef.current });
+          void bumpSecretTotal();
+          playSfx('secret_passage');
+          if (livesRef.current < 3) {
+            livesRef.current += 1;
+            setLives(livesRef.current);
+            showToast('❤️', 'Секретик!', '+1 сердечко');
+          } else {
+            shieldRef.current = true;
+            setShieldOn(true);
+            showToast('🫧', 'Секретик!', 'Щит от пёсика');
+          }
+          if (!reduceMotion) {
+            setCollectBurst({ x: c.x, y: c.y, key: Date.now() + 11, color: APP_THEME.accentPink });
+            schedule(() => setCollectBurst(null), 750);
           }
         }
         if (c.x === maze.finish.x && c.y === maze.finish.y) {
@@ -1125,14 +1424,15 @@ const winRound = useCallback(() => {
       cell,
       checkAwards,
       collectAt,
-      isEasy,
       level.word.length,
       magnetOn,
       maze,
       reduceMotion,
       schedule,
+      secretCells,
       segments,
       showStarHint,
+      showToast,
       winRound,
     ],
   );
@@ -1395,7 +1695,7 @@ const winRound = useCallback(() => {
   // Цикл кадров только в фазе playing: rAF вместо интервала - движение
   // котёнка и пёсика непрерывное и не зависит от частоты кадров.
   useEffect(() => {
-    if (phase !== 'playing') return;
+    if (phase !== 'playing' || paused) return;
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
@@ -1409,7 +1709,7 @@ const winRound = useCallback(() => {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [advanceCat, advanceDog, phase]);
+  }, [advanceCat, advanceDog, paused, phase]);
 
   // ─── Ввод ───────────────────────────────────────────────
   // «Ведение котёнка»: палец/ЛКМ зажат - указатель обновляется каждым
@@ -1497,7 +1797,7 @@ const winRound = useCallback(() => {
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (paused || e.metaKey || e.ctrlKey || e.altKey) return;
       const map: Record<string, Dir> = {
         arrowup: 'up',
         arrowdown: 'down',
@@ -1522,7 +1822,7 @@ const winRound = useCallback(() => {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [cell, maze]);
+  }, [cell, maze, paused]);
 
   // Уход с экрана - стоп коротким эффектам (интервалы чистятся выше).
   useEffect(() => {
@@ -1552,7 +1852,7 @@ const winRound = useCallback(() => {
   return (
     <GradientBackground colors={themePalette.bg}>
       <SafeAreaView style={styles.safe}>
-        {/* Шапка: назад + буква + слоты слова + музыка */}
+        {/* Шапка: назад + буква + сердца + пауза + музыка (+ слоты на широком) */}
         <View style={[styles.topBar, { height: topBarH, paddingHorizontal: SIZES.paddingSm }]}>
           <BackButton size={r.s(r.isSmall ? 40 : 46)} />
           <Pressable
@@ -1591,20 +1891,58 @@ const winRound = useCallback(() => {
             {slowOn && <Text style={styles.bonusBadge}>⏳</Text>}
           </View>
           <Pressable
+            onPress={() => {
+              playSfx('click');
+              if (paused) {
+                pointerRef.current = null;
+                setPaused(false);
+              } else {
+                pointerRef.current = null;
+                setPaused(true);
+              }
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={paused ? 'Продолжить игру' : 'Пауза'}
+            style={styles.pauseBtn}
+          >
+            <Text style={styles.pauseBtnText}>{paused ? '▶' : '⏸'}</Text>
+          </Pressable>
+          <MusicButton size={r.s(r.isSmall ? 40 : 44)} />
+          {slotsInline && (
+            <Pressable
+              onPress={() => { playSfx('click'); if (voiceEnabled) playWordVoice(level.slug); }}
+              accessibilityRole="button"
+              accessibilityLabel={`Слово ${level.word}. Нажми, чтобы услышать`}
+              style={styles.slotsWrap}
+            >
+              <WordSlots
+                word={level.word}
+                collected={collected}
+                currentIdx={currentIdx}
+                slotSize={r.s(r.isSmall ? 24 : 30)}
+              />
+            </Pressable>
+          )}
+        </View>
+        {!slotsInline && (
+          <Pressable
             onPress={() => { playSfx('click'); if (voiceEnabled) playWordVoice(level.slug); }}
             accessibilityRole="button"
             accessibilityLabel={`Слово ${level.word}. Нажми, чтобы услышать`}
-            style={styles.slotsWrap}
+            style={styles.slotsRow}
           >
             <WordSlots
               word={level.word}
               collected={collected}
               currentIdx={currentIdx}
-              slotSize={r.s(r.isSmall ? 24 : 30)}
+              slotSize={r.s(r.isSmall ? 22 : 26)}
             />
           </Pressable>
-          <MusicButton size={r.s(r.isSmall ? 40 : 44)} />
-        </View>
+        )}
+        {/* Для экранных читалок: какая буква собрана и сколько осталось. */}
+        <Text accessibilityLiveRegion="polite" style={styles.srOnly}>
+          {collectedCount === 0 ? '' : `Собрано ${collectedCount} из ${level.word.length}`}
+        </Text>
 
         {/* Подсказка «сначала собери все буквы» */}
         {hintVisible && (
@@ -1640,121 +1978,22 @@ const winRound = useCallback(() => {
               accessibilityLabel={`Лабиринт: собери буквы слова ${level.word} по порядку и дойди до звезды. Веди котёнка пальцем или мышкой.`}
             >
               <Svg width={boardSide} height={boardSide} viewBox={`0 0 ${maze.size} ${maze.size}`}>
-                <Defs>
-                  {/* «Переливание» стен: диагональный градиент по акцентам */}
-                  <LinearGradient id="mazeWalls" x1="0" y1="0" x2="1" y2="1">
-                    {wallStops.map((c, i) => (
-                      <Stop key={i} offset={i / (wallStops.length - 1)} stopColor={c} />
-                    ))}
-                  </LinearGradient>
-                </Defs>
-
-                {/* «Лист» лабиринта: тёплая бумага + радиус карточки - углы единые */}
-                <Rect
-                  x={0}
-                  y={0}
-                  width={maze.size}
-                  height={maze.size}
-                  rx={sheetRx}
-                  fill={themePalette.paper}
+                <MazeBoardArt
+                  maze={maze}
+                  interior={interior}
+                  wallStops={wallStops}
+                  wallRx={wallRx}
+                  sheetRx={sheetRx}
+                  wm={wm}
+                  paper={themePalette.paper}
+                  wallShadow={themePalette.wallShadow}
+                  wallHighlight={themePalette.wallHighlight}
+                  watermarkOpacity={themePalette.watermarkOpacity}
+                  treeOpacity={themePalette.treeOpacity}
+                  decor={decor}
+                  art={art}
+                  reduceMotion={reduceMotion}
                 />
-
-                {/* Ватермарка слова из азбуки (или эмодзи-фолбэк) */}
-                {art.image !== undefined ? (
-                  <SvgImage
-                    href={art.image}
-                    x={wm}
-                    y={wm}
-                    width={maze.size - wm * 2}
-                    height={maze.size - wm * 2}
-                    opacity={themePalette.watermarkOpacity}
-                    preserveAspectRatio="xMidYMid meet"
-                  />
-                ) : (
-                  art.emoji !== undefined && (
-                    <SvgText
-                      x={maze.size / 2}
-                      y={maze.size / 2 + maze.size * 0.16}
-                      fontSize={maze.size * 0.42}
-                      textAnchor="middle"
-                      opacity={themePalette.watermarkOpacity}
-                    >
-                      {art.emoji}
-                    </SvgText>
-                  )
-                )}
-
-                {/* Деревья-декор в клетках вне дорожки */}
-                {decor.map((d) => (
-                  <SvgText
-                    key={`${d.cell.x},${d.cell.y}`}
-                    x={d.cell.x + 0.5}
-                    y={d.cell.y + 0.63}
-                    fontSize={0.4}
-                    textAnchor="middle"
-                    opacity={themePalette.treeOpacity}
-                  >
-                    {d.emoji}
-                  </SvgText>
-                ))}
-
-                {/* Стены-«изгородь»: тёмный контур-тень со смещением даёт
-                    объём, поверх - градиент переливания. Скруглённая рамка
-                    + внутренние сегменты. */}
-                <G transform="translate(0.035, 0.05)" opacity={1}>
-                  <Rect
-                    x={0.065}
-                    y={0.065}
-                    width={maze.size - 0.13}
-                    height={maze.size - 0.13}
-                    rx={wallRx}
-                    fill="none"
-                    stroke={themePalette.wallShadow}
-                    strokeWidth={0.15}
-                  />
-                  <Path
-                    d={interior}
-                    stroke={themePalette.wallShadow}
-                    strokeWidth={0.15}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    fill="none"
-                  />
-                </G>
-                <Rect
-                  x={0.065}
-                  y={0.065}
-                  width={maze.size - 0.13}
-                  height={maze.size - 0.13}
-                  rx={wallRx}
-                  fill="none"
-                  stroke="url(#mazeWalls)"
-                  strokeWidth={0.13}
-                />
-                <Path
-                  d={interior}
-                  stroke="url(#mazeWalls)"
-                  strokeWidth={0.13}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  fill="none"
-                />
-                {/* Светлая «макушка» изгороди: тонкая линия сверху градиента -
-                    трава подсвечена солнцем, стены не плоские. */}
-                <G transform="translate(-0.012, -0.02)">
-                  <Path
-                    d={interior}
-                    stroke={themePalette.wallHighlight}
-                    strokeWidth={0.035}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    fill="none"
-                    opacity={0.7}
-                  />
-                </G>
-
-                {/* Мягкое радужное переливание стен */}
-                <RainbowWalls interior={interior} size={maze.size} rx={wallRx} reduceMotion={reduceMotion} />
 
                 {/* Лёгкий след котёнка */}
                 {trail.map((p, i) => (
@@ -1782,6 +2021,18 @@ const winRound = useCallback(() => {
                       opacity={0.55}
                     />
                   ) : null
+                ))}
+
+                {/* Золотая дорожка к звезде после последней буквы */}
+                {goalPath?.map((p, i) => (
+                  <Circle
+                    key={`gp-${i}`}
+                    cx={p.x + 0.5}
+                    cy={p.y + 0.5}
+                    r={i % 2 === 0 ? 0.13 : 0.08}
+                    fill={APP_THEME.accentGold}
+                    opacity={0.8}
+                  />
                 ))}
 
                 {/* Буквы на дорожке: гласные тёплые, согласные холодные,
@@ -1870,6 +2121,31 @@ const winRound = useCallback(() => {
                 const key = cellKey(b.cell);
                 if (bonusTaken[key]) return null;
                 return <BonusPickup key={`${b.kind}-${key}`} x={b.cell.x} y={b.cell.y} cell={cell} kind={b.kind} reduceMotion={reduceMotion} />;
+              })}
+
+              {/* Секретики в тупиках: слабый блеск - награда за смелость */}
+              {secretCells.map((c) => {
+                const key = cellKey(c);
+                if (secretTaken[key]) return null;
+                return (
+                  <Text
+                    key={`secret-${key}`}
+                    pointerEvents="none"
+                    style={{
+                      position: 'absolute',
+                      left: c.x * cell,
+                      top: c.y * cell,
+                      width: cell,
+                      height: cell,
+                      lineHeight: cell,
+                      fontSize: cell * 0.42,
+                      textAlign: 'center',
+                      opacity: 0.55,
+                    }}
+                  >
+                    ✨
+                  </Text>
+                );
               })}
 
               {/* «Нюх»: 1–2 следа 🐾 по направлению к текущей цели */}
@@ -2037,19 +2313,10 @@ const winRound = useCallback(() => {
               </Animated.View>
             )}
 
-            {/* Задание перед стартом */}
+            {/* Задание перед стартом: картинка-миссия вместо текстовой стены */}
             {phase === 'ready' && (
               <View style={[styles.overlayBox, { borderRadius: SIZES.radiusLg }]}>
-                <View style={[CARD_STYLES.base, styles.overlayCard, { padding: SIZES.paddingXl }]}>
-                  <View style={styles.readyCats}>
-                    <Image
-                      source={GAME_ART.cat}
-                      style={styles.readyCatImg}
-                      resizeMode="contain"
-                      accessibilityIgnoresInvertColors
-                    />
-                    <Text style={styles.readyArrow}>→ ⭐</Text>
-                  </View>
+                <View style={[CARD_STYLES.base, styles.overlayCard, { padding: SIZES.paddingLg }]}>
                   <View style={styles.readyStage}>
                     <Text style={styles.readyStageText}>
                       {stage.icon} {stage.name} · уровень {level.number} из {LEVELS.length}
@@ -2073,29 +2340,27 @@ const winRound = useCallback(() => {
                     )}
                     <View style={{ flex: 1 }}>
                       <Text style={styles.overlayTitle}>Собери слово «{level.word}»</Text>
-                      <Text style={styles.readyHint}>Нажми, чтобы услышать слово</Text>
+                      <Text style={styles.readyHint}>Нажми на картинку - услышишь слово</Text>
                     </View>
                   </Pressable>
-                  <View style={styles.readySlots}>
-                    <WordSlots
-                      word={level.word}
-                      collected={collected}
-                      currentIdx={currentIdx}
-                      slotSize={r.s(r.isSmall ? 22 : 28)}
-                    />
+                  <View style={styles.missionRow}>
+                    <View style={styles.missionStep}>
+                      <Text style={styles.missionIcon}>🔤</Text>
+                      <Text style={styles.missionText}>Буквы по порядку</Text>
+                    </View>
+                    <View style={styles.missionStep}>
+                      <Text style={styles.missionIcon}>⭐</Text>
+                      <Text style={styles.missionText}>Дойди до звезды</Text>
+                    </View>
+                    {dogOn && (
+                      <View style={styles.missionStep}>
+                        <Text style={styles.missionIcon}>🐶</Text>
+                        <Text style={styles.missionText}>Не попадайся псу</Text>
+                      </View>
+                    )}
                   </View>
-                  {dogOn && (
-                    <Text style={styles.readyDog}>
-                      🐕 Пёсик патрулирует в углу — на прицеливание у тебя 2 секунды!
-                    </Text>
-                  )}
                   <Text style={styles.readyBonus}>
-                    {dogOn
-                      ? '🐟 рыбка = быстрее   🫧 пузырь = защита\n❄️ лёд = заморозить пса   ⏳ часы = замедлить'
-                      : '🐟 рыбка = быстрее   🫧 пузырь = защита'}
-                  </Text>
-                  <Text style={styles.readyGoal}>
-                    🎯 Цель: собери слово «{level.word}»{bonuses.length ? ' и возьми бонус!' : ''}
+                    {dogOn ? '🐟 быстрее · 🫧 щит · ❄️ заморозить · ⏳ замедлить' : '🐟 быстрее · 🫧 щит'}
                   </Text>
                   <BigButton
                     label="▶ Погнали!"
@@ -2149,6 +2414,33 @@ const winRound = useCallback(() => {
               </View>
             )}
 
+            {/* Пауза для родителя: кадры стоят, прогресс не теряется */}
+            {paused && phase === 'playing' && (
+              <View style={[styles.overlayBox, { borderRadius: SIZES.radiusLg }]}>
+                <View style={[CARD_STYLES.base, styles.overlayCard, { padding: SIZES.paddingXl }]}>
+                  <Text style={styles.pauseEmoji}>⏸</Text>
+                  <Text style={styles.overlayTitle}>Пауза</Text>
+                  <Text style={styles.caughtText}>Котик отдыхает. Продолжим?</Text>
+                  <BigButton
+                    label="▶ Продолжить"
+                    a11y="Продолжить игру"
+                    onPress={() => { playSfx('click'); pointerRef.current = null; setPaused(false); }}
+                  />
+                  <View style={styles.winSecondaryRow}>
+                    <SecondaryButton
+                      label="🏠 В меню"
+                      a11y="Вернуться в меню"
+                      onPress={() => {
+                        playSfx('click');
+                        if (router.canGoBack()) router.back();
+                        else router.replace('/menu');
+                      }}
+                    />
+                  </View>
+                </View>
+              </View>
+            )}
+
           </Animated.View>
         </View>
 
@@ -2160,64 +2452,41 @@ const winRound = useCallback(() => {
 
         {phase === 'playing' && (
           <View style={styles.actionsRow}>
-            <Pressable
+            <ToolButton
+              icon="💡"
+              label="Путь"
+              a11y="Показать подсказку пути"
               onPress={showHintPath}
-              accessibilityRole="button"
-              accessibilityLabel="Показать подсказку пути"
-              style={({ pressed }) => [
-                styles.actionBtn,
-                styles.actionBtnHint,
-                { transform: [{ scale: pressed ? 0.96 : 1 }] },
-              ]}
-            >
-              <Text style={styles.actionBtnText}>💡 Путь</Text>
-            </Pressable>
+              tone={APP_THEME.accentGreen}
+            />
             {sniffEnabled && (
-              <Pressable
+              <ToolButton
+                icon="🐽"
+                label={sniffHints ? 'Нюх…' : 'Нюх'}
+                a11y="Нюх: показать следы к цели"
                 onPress={showSniff}
                 disabled={!!sniffHints}
-                accessibilityRole="button"
-                accessibilityLabel="Нюх: показать следы к цели"
-                style={({ pressed }) => [
-                  styles.actionBtn,
-                  styles.actionBtnSniff,
-                  sniffHints && styles.actionBtnUsed,
-                  { transform: [{ scale: pressed && !sniffHints ? 0.96 : 1 }] },
-                ]}
-              >
-                <Text style={styles.actionBtnText}>🐽 {sniffHints ? 'Нюхаю…' : 'Нюх'}</Text>
-              </Pressable>
+                tone={APP_THEME.accentPink}
+              />
             )}
             {dogOn && (
-              <Pressable
+              <ToolButton
+                icon="🦴"
+                label={boneUsed ? '✓' : 'Кость'}
+                a11y="Бросить кость пёсику"
                 onPress={throwBone}
                 disabled={boneUsed}
-                accessibilityRole="button"
-                accessibilityLabel="Бросить кость пёсику"
-                style={({ pressed }) => [
-                  styles.actionBtn,
-                  styles.actionBtnBone,
-                  boneUsed && styles.actionBtnUsed,
-                  { transform: [{ scale: pressed && !boneUsed ? 0.96 : 1 }] },
-                ]}
-              >
-                <Text style={styles.actionBtnText}>🦴 {boneUsed ? 'Брошена' : 'Кость'}</Text>
-              </Pressable>
+                tone={APP_THEME.accentOrange}
+              />
             )}
-            <Pressable
+            <ToolButton
+              icon="🐾"
+              label={jumpUsed ? '✓' : 'Прыжок'}
+              a11y="Прыгнуть через стенку"
               onPress={doJump}
               disabled={jumpUsed}
-              accessibilityRole="button"
-              accessibilityLabel="Прыгнуть через стенку"
-              style={({ pressed }) => [
-                styles.actionBtn,
-                styles.actionBtnJump,
-                jumpUsed && styles.actionBtnUsed,
-                { transform: [{ scale: pressed && !jumpUsed ? 0.96 : 1 }] },
-              ]}
-            >
-              <Text style={styles.actionBtnText}>🐾 {jumpUsed ? 'Прыгнул' : 'Прыжок'}</Text>
-            </Pressable>
+              tone={APP_THEME.accentBlue}
+            />
           </View>
         )}
 
@@ -2289,7 +2558,9 @@ const winRound = useCallback(() => {
                   🌟 Золотая звезда: {formatClock(winSeconds)}
                 </Text>
               )}
-              <Text style={styles.winStars}>Уровень {level.number} пройден!</Text>
+              <Text style={styles.winStars}>
+                Уровень {level.number} пройден! · {stage.icon} {stage.name}
+              </Text>
               {stageJustCompleted && (
                 <View style={styles.stageWinBanner} accessibilityRole="text" accessibilityLabel={`Стадия ${stageJustCompleted.name} пройдена. Наклейка ${stageJustCompleted.sticker}`}>
                   <Text style={styles.stageWinSticker}>{stageJustCompleted.sticker}</Text>
@@ -2307,7 +2578,7 @@ const winRound = useCallback(() => {
                 a11y={`Следующий уровень ${next.letter}, слово ${next.word}`}
                 onPress={() => {
                   playSfx('click');
-                  router.replace({ pathname: '/maze', params: { slug: next.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', magnet: magnetOn ? '1' : '0', theme: mazeTheme, sniff: sniffEnabled ? '1' : '0', skin: catSkin.id } });
+                  router.replace({ pathname: '/maze', params: { slug: next.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', magnet: magnetOn ? '1' : '0', theme: themeSetting, sniff: sniffEnabled ? '1' : '0', skin: catSkin.id } });
                 }}
               />
               <View style={styles.winSecondaryRow}>
@@ -2482,38 +2753,64 @@ const styles = StyleSheet.create({
     paddingHorizontal: SIZES.paddingMd,
     paddingBottom: SIZES.paddingXs,
   },
-  actionBtn: {
+  toolBtn: {
+    width: 64,
+    minHeight: 56,
     backgroundColor: APP_THEME.surface,
     borderWidth: 2,
-    borderColor: APP_THEME.accentGold,
-    borderRadius: SIZES.radiusRound,
-    paddingVertical: SIZES.paddingSm,
-    paddingHorizontal: SIZES.paddingMd,
-    minHeight: 44,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingVertical: 5,
     ...SIZES.shadowSm,
   },
-  actionBtnBone: {
-    borderColor: APP_THEME.accentOrange,
-  },
-  actionBtnJump: {
-    borderColor: APP_THEME.accentBlue,
-  },
-  actionBtnHint: {
-    borderColor: APP_THEME.accentGreen,
-  },
-  actionBtnSniff: {
-    borderColor: APP_THEME.accentPink,
-  },
-  actionBtnUsed: {
+  toolBtnUsed: {
     opacity: 0.45,
     borderColor: APP_THEME.textMuted,
   },
-  actionBtnText: {
+  toolIcon: {
+    fontSize: 20,
+    lineHeight: 24,
+  },
+  toolLabel: {
     color: APP_THEME.textPrimary,
-    fontWeight: 'bold',
-    fontSize: 14,
+    fontWeight: '800',
+    fontSize: 11,
+    marginTop: 1,
+  },
+  slotsRow: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    paddingHorizontal: SIZES.paddingSm,
+    paddingBottom: SIZES.paddingXs,
+    minHeight: 34,
+    justifyContent: 'center',
+  },
+  pauseBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: APP_THEME.surfaceLight,
+    borderWidth: 2,
+    borderColor: APP_THEME.borderWarm,
+    flexShrink: 0,
+  },
+  pauseBtnText: {
+    color: APP_THEME.textPrimary,
+    fontWeight: '800',
+    fontSize: 15,
+  },
+  pauseEmoji: {
+    fontSize: 44,
+  },
+  srOnly: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    overflow: 'hidden',
+    opacity: 0,
   },
   overlayBox: {
     position: 'absolute',
@@ -2533,19 +2830,6 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: APP_THEME.accentGold,
     borderRadius: SIZES.radiusXl,
-  },
-  readyCats: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SIZES.paddingSm,
-  },
-  readyCatImg: {
-    width: 46,
-    height: 46,
-  },
-  readyArrow: {
-    fontSize: 26,
-    color: APP_THEME.textPrimary,
   },
   readyStage: {
     marginTop: SIZES.paddingSm,
@@ -2594,25 +2878,31 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: SIZES.paddingSm,
   },
-  readySlots: {
+  missionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: SIZES.paddingSm,
     marginTop: SIZES.paddingMd,
-    marginBottom: SIZES.paddingMd,
-  },
-  readyDog: {
-    color: APP_THEME.textSecondary,
-    fontSize: 13,
-    textAlign: 'center',
     marginBottom: SIZES.paddingSm,
+  },
+  missionStep: {
+    alignItems: 'center',
+    minWidth: 78,
+    maxWidth: 110,
+  },
+  missionIcon: {
+    fontSize: 24,
+  },
+  missionText: {
+    color: APP_THEME.textSecondary,
+    fontSize: 11,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginTop: 2,
   },
   readyBonus: {
     color: APP_THEME.accentBlueDark,
-    fontSize: 13,
-    textAlign: 'center',
-    marginBottom: SIZES.paddingMd,
-    fontWeight: '700',
-  },
-  readyGoal: {
-    color: APP_THEME.goldTextDark,
     fontSize: 12,
     textAlign: 'center',
     marginBottom: SIZES.paddingMd,
@@ -2668,8 +2958,11 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.surfaceLight,
     borderRadius: SIZES.radiusLg,
     padding: SIZES.paddingMd,
-    borderWidth: 2,
+    borderWidth: 3,
     borderColor: APP_THEME.accentGold,
+    // Лёгкий «полароид»: карточка слова чуть повёрнута, как фотография.
+    transform: [{ rotate: '-2deg' }],
+    ...SIZES.shadowMd,
   },
   winWordImage: {
     width: 72,
