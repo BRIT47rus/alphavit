@@ -1029,6 +1029,7 @@ export default function LabyrinthScreen() {
             : isSwitch ? (switchOn ? 'Кнопка, мост открыт' : 'Кнопка, нажми чтобы открыть мост')
             : isBridge && !bridgeOpen ? 'Мост закрыт'
             : isBridge && bridgeOpen ? 'Мост открыт'
+            : isIceCell ? 'Лёд, котёнок скользит'
             : isPortal ? 'Портал'
             : showPickup ? `Буква ${pickup?.char}${nextRequired && samePos(pickup!, nextRequired) ? ', нужна следующая' : ''}`
             : 'Путь'
