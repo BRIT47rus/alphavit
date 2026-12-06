@@ -99,7 +99,8 @@ import {
 import { useTimers } from '../hooks/useTimers';
 import { playSfx } from '../utils/sounds';
 import { stopAllSounds } from '../utils/audioEngine';
-import { playLetterVoice, playWordVoice, playPraiseVoice, stopVoicePlayback } from '../utils/voice';
+import { playLetterVoice, playWordVoice, playPraiseVoice, playSyllableVoice, stopVoicePlayback } from '../utils/voice';
+import { splitSyllables } from '../utils/wordMazeEngine';
 import { markCompleted, markDailyDone, bumpDailyStreak, bumpBonusFishTotal, bumpBonusShieldTotal, bumpSecretTotal, grantAward, loadCompleted, loadStars, loadDailyStreak, loadSecretTotal, loadBonusFishTotal, loadBonusShieldTotal, saveStarBest, type Difficulty, type AwardId } from '../utils/storage';
 import { ratingStarsWithTime, parTimeForSize } from '../utils/rating';
 import { useReduceMotion } from '../utils/motion';
@@ -383,7 +384,7 @@ export default function MazeScreen() {
   const { schedule, clearAll } = useTimers();
 
   // ─── Уровень ────────────────────────────────────────────
-  const params = useLocalSearchParams<{ slug?: string; difficulty?: string; dog?: string; voice?: string; hints?: string; magnet?: string; theme?: string; sniff?: string; skin?: string; free?: string; night?: string; winter?: string; gate?: string; vibration?: string }>();
+  const params = useLocalSearchParams<{ slug?: string; difficulty?: string; dog?: string; voice?: string; hints?: string; magnet?: string; theme?: string; sniff?: string; skin?: string; free?: string; night?: string; winter?: string; gate?: string; vibration?: string; syllable?: string }>();
   const difficulty: Difficulty = params.difficulty === 'easy' ? 'easy' : 'medium';
   const isEasy = difficulty === 'easy';
   const dogEnabled = params.dog !== '0';
@@ -398,6 +399,8 @@ export default function MazeScreen() {
   const nightMode = params.night === '1';
   /** Зимнее событие: снегопад, ледяная тема и снежные следы. */
   const winterMode = params.winter === '1';
+  /** Чтение по слогам: собранный слог звучит записью целиком. */
+  const syllableMode = params.syllable === '1';
   /** «Ворота-картинка»: у звезды выбираем картинку к собранному слову. */
   const gateOn = params.gate === '1';
   const gateOnRef = useRef(gateOn);
@@ -566,6 +569,21 @@ export default function MazeScreen() {
     }
     return out;
   }, [bonuses, decor, gateOn, lamps, level.number, maze, portals, secretCells]);
+
+  /**
+   * Слоги слова и где кончается каждый (индекс последней буквы → слог).
+   * В режиме «Слоги» при сборе этой буквы звучит весь слог записью.
+   */
+  const syllableEnds = useMemo(() => {
+    const ends = new Map<number, string>();
+    let acc = 0;
+    for (const s of splitSyllables(level.word)) {
+      acc += [...s].length;
+      ends.set(acc - 1, s.toLowerCase());
+    }
+    return ends;
+  }, [level.word]);
+  const syllablesLabel = useMemo(() => splitSyllables(level.word).join('-'), [level.word]);
 
   /** Клетка → индекс буквы слова (для сбора). */
   const letterAt = useMemo(() => {
@@ -997,8 +1015,12 @@ export default function MazeScreen() {
         playSfx('correct');
       }
       const ch = level.word[idx]!.toUpperCase();
-      playSfx(isVowel(ch) ? 'letter_vowel' : 'letter_consonant');
-      if (voiceEnabled) playLetterVoice(ch);
+      // Режим «Слоги»: последняя буква слога звучит всем слогом (если есть
+      // запись) - ребёнок слышит «МА», а не «М». Иначе - прежняя запись буквы.
+      const endSyllable = syllableMode ? syllableEnds.get(idx) : undefined;
+      const voicedBySyllable = voiceEnabled && endSyllable !== undefined && playSyllableVoice(endSyllable);
+      if (!voicedBySyllable) playSfx(isVowel(ch) ? 'letter_vowel' : 'letter_consonant');
+      if (voiceEnabled && !voicedBySyllable) playLetterVoice(ch);
       haptic('light');
       // Гласная «греет»: тёплая буква возвращает сердечко (до 3).
       if (isVowel(ch) && livesRef.current < 3) {
@@ -1118,6 +1140,8 @@ export default function MazeScreen() {
       setDogActiveBoth,
       setDogModeBoth,
       showToast,
+      syllableEnds,
+      syllableMode,
       voiceEnabled,
     ],
   );
@@ -3097,6 +3121,7 @@ const winRound = useCallback(() => {
                   )}
                   <View style={styles.winWordTexts}>
                     <Text style={styles.winWord}>{level.word.toUpperCase()}</Text>
+                    <Text style={styles.winWordSyllables}>{syllablesLabel}</Text>
                     <Text style={styles.winWordHint}>нажми, чтобы услышать слово</Text>
                   </View>
                 </Pressable>
@@ -3194,7 +3219,7 @@ const winRound = useCallback(() => {
                 a11y={`Следующий уровень ${next.letter}, слово ${next.word}`}
                 onPress={() => {
                   playSfx('click');
-                  router.replace({ pathname: '/maze', params: { slug: next.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', magnet: magnetOn ? '1' : '0', theme: themeSetting, sniff: sniffEnabled ? '1' : '0', skin: catSkin.id, free: freeOrder ? '1' : '0', night: nightMode ? '1' : '0', winter: winterMode ? '1' : '0', gate: gateOn ? '1' : '0', vibration: params.vibration ?? '1' } });
+                  router.replace({ pathname: '/maze', params: { slug: next.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', magnet: magnetOn ? '1' : '0', theme: themeSetting, sniff: sniffEnabled ? '1' : '0', skin: catSkin.id, free: freeOrder ? '1' : '0', night: nightMode ? '1' : '0', winter: winterMode ? '1' : '0', gate: gateOn ? '1' : '0', vibration: params.vibration ?? '1', syllable: syllableMode ? '1' : '0' } });
                 }}
               />
               <Pressable
@@ -3624,6 +3649,13 @@ const styles = StyleSheet.create({
     color: APP_THEME.textMuted,
     fontSize: 13,
     marginTop: 4,
+  },
+  winWordSyllables: {
+    color: APP_THEME.accentBlueDark,
+    fontWeight: '800',
+    fontSize: 15,
+    marginTop: 2,
+    letterSpacing: 1,
   },
   winStars: {
     color: APP_THEME.goldTextDark,

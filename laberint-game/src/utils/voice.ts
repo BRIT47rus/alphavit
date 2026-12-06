@@ -191,13 +191,16 @@ const RUN_SYLLABLE_AUDIO: Record<string, number> = {
   'ца': require('../../assets/audio/slogi/ca.mp3'),
 };
 
-/** Озвучить собранный слог записью; нет записи - false (звук решает экран). */
-export function playRunSyllableVoice(syllable: string): boolean {
+/** Озвучить слог записью; нет записи - false (звук решает экран). */
+export function playSyllableVoice(syllable: string): boolean {
   const source = RUN_SYLLABLE_AUDIO[syllable.toLowerCase()];
   if (source === undefined) return false;
   void playSource(source, 1);
   return true;
 }
+
+/** Прежнее имя для забега - тот же голос слога. */
+export const playRunSyllableVoice = playSyllableVoice;
 
 const bufferCache = new Map<number, AudioBuffer>();
 const inflight = new Map<number, Promise<AudioBuffer | null>>();

@@ -11,7 +11,7 @@ import { RUN_SENTENCES } from '../data/wordMaze';
 import { CAT_SKINS, isSkinUnlocked, nextLockedSkin, totalStars, type CatSkinId } from '../data/catSkins';
 import { AWARDS } from '../data/awards';
 import { riddleFor } from '../data/riddles';
-import { loadCompleted, loadStars, loadDifficulty, saveDifficulty, loadDogEnabled, saveDogEnabled, loadVoiceEnabled, saveVoiceEnabled, loadHintsEnabled, saveHintsEnabled, loadMagnetEnabled, saveMagnetEnabled, loadMazeTheme, saveMazeTheme, loadSniffEnabled, saveSniffEnabled, loadCatSkin, saveCatSkin, loadDailyDone, loadDailyStreak, loadRunCompleted, loadRunStars, loadFreeOrder, saveFreeOrder, loadNightEnabled, saveNightEnabled, loadWinterEnabled, saveWinterEnabled, loadWordGate, saveWordGate, loadVibration, saveVibration, resetAllProgress, loadAwards, loadBonusFishTotal, loadBonusShieldTotal, loadSecretTotal, type Difficulty, type AwardId } from '../utils/storage';
+import { loadCompleted, loadStars, loadDifficulty, saveDifficulty, loadDogEnabled, saveDogEnabled, loadVoiceEnabled, saveVoiceEnabled, loadHintsEnabled, saveHintsEnabled, loadMagnetEnabled, saveMagnetEnabled, loadMazeTheme, saveMazeTheme, loadSniffEnabled, saveSniffEnabled, loadCatSkin, saveCatSkin, loadDailyDone, loadDailyStreak, loadRunCompleted, loadRunStars, loadFreeOrder, saveFreeOrder, loadNightEnabled, saveNightEnabled, loadWinterEnabled, saveWinterEnabled, loadWordGate, saveWordGate, loadVibration, saveVibration, loadSyllableMode, saveSyllableMode, resetAllProgress, loadAwards, loadBonusFishTotal, loadBonusShieldTotal, loadSecretTotal, type Difficulty, type AwardId } from '../utils/storage';
 import { GAME_ART } from '../data/gameArt';
 import { WORD_ART } from '../data/wordImages';
 import { LETTER_INK, LETTER_TINT } from '../data/letterColors';
@@ -52,6 +52,7 @@ export default function MenuScreen() {
   const [winterEnabled, setWinterEnabled] = useState(false);
   const [wordGate, setWordGate] = useState(false);
   const [vibrationEnabled, setVibrationEnabled] = useState(true);
+  const [syllableMode, setSyllableMode] = useState(false);
   const [catSkin, setCatSkin] = useState<CatSkinId>('none');
   /** Дата последнего пройденного «Лабиринта дня» (`YYYY-MM-DD`). */
   const [dailyDone, setDailyDone] = useState('');
@@ -174,6 +175,7 @@ export default function MenuScreen() {
       void loadWinterEnabled().then((v) => { if (alive) setWinterEnabled(v); });
       void loadWordGate().then((v) => { if (alive) setWordGate(v); });
       void loadVibration().then((v) => { if (alive) setVibrationEnabled(v); });
+      void loadSyllableMode().then((v) => { if (alive) setSyllableMode(v); });
       void loadCatSkin().then((v) => { if (alive) setCatSkin(v); });
       void loadDailyDone().then((v) => { if (alive) setDailyDone(v); });
       void loadDailyStreak().then((s) => {
@@ -196,9 +198,9 @@ export default function MenuScreen() {
   const startLevel = useCallback(
     (level: LevelInfo) => {
       playSfx('click');
-      router.push({ pathname: '/maze', params: { slug: level.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', magnet: magnetEnabled ? '1' : '0', theme: mazeTheme, sniff: sniffEnabled ? '1' : '0', skin: catSkin, free: freeOrder ? '1' : '0', night: nightEnabled ? '1' : '0', winter: winterEnabled ? '1' : '0', gate: wordGate ? '1' : '0', vibration: vibrationEnabled ? '1' : '0' } });
+      router.push({ pathname: '/maze', params: { slug: level.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', magnet: magnetEnabled ? '1' : '0', theme: mazeTheme, sniff: sniffEnabled ? '1' : '0', skin: catSkin, free: freeOrder ? '1' : '0', night: nightEnabled ? '1' : '0', winter: winterEnabled ? '1' : '0', gate: wordGate ? '1' : '0', vibration: vibrationEnabled ? '1' : '0', syllable: syllableMode ? '1' : '0' } });
     },
-    [catSkin, difficulty, dogEnabled, freeOrder, hintsEnabled, magnetEnabled, mazeTheme, nightEnabled, router, sniffEnabled, vibrationEnabled, voiceEnabled, winterEnabled, wordGate],
+    [catSkin, difficulty, dogEnabled, freeOrder, hintsEnabled, magnetEnabled, mazeTheme, nightEnabled, router, sniffEnabled, syllableMode, vibrationEnabled, voiceEnabled, winterEnabled, wordGate],
   );
 
   const playNext = useCallback(() => {
@@ -631,6 +633,15 @@ export default function MenuScreen() {
                   style={[styles.miniToggle, wordGate && styles.miniToggleOn]}
                 >
                   <Text style={[styles.miniToggleText, wordGate && styles.miniToggleTextOn]}>{wordGate ? '📖 Задания: вкл' : '📖 Задания: выкл'}</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => { playSfx('click'); const nextValue = !syllableMode; setSyllableMode(nextValue); void saveSyllableMode(nextValue); }}
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: syllableMode }}
+                  accessibilityLabel={syllableMode ? 'Чтение по слогам включено' : 'Чтение по слогам выключено'}
+                  style={[styles.miniToggle, syllableMode && styles.miniToggleOn]}
+                >
+                  <Text style={[styles.miniToggleText, syllableMode && styles.miniToggleTextOn]}>{syllableMode ? '🔡 Слоги: вкл' : '🔡 Слоги: выкл'}</Text>
                 </Pressable>
                 <Pressable
                   onPress={() => { playSfx('click'); const nextValue = !vibrationEnabled; setVibrationEnabled(nextValue); void saveVibration(nextValue); }}

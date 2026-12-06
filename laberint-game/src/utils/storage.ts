@@ -8,6 +8,7 @@ const DOG_ENABLED_KEY = '@laberint_dog_enabled';
 const VOICE_ENABLED_KEY = '@laberint_voice_enabled';
 const HINTS_ENABLED_KEY = '@laberint_hints_enabled';
 const VIBRATION_KEY = '@laberint_vibration';
+const SYLLABLE_MODE_KEY = '@laberint_syllable_mode';
 const MAZE_THEME_KEY = '@laberint_maze_theme';
 const BONUS_FISH_KEY = '@laberint_bonus_fish';
 const BONUS_SHIELD_KEY = '@laberint_bonus_shield';
@@ -87,6 +88,10 @@ export async function saveHintsEnabled(enabled: boolean): Promise<void> { try { 
 /** Вибрация (на телефонах): по умолчанию включена. */
 export async function loadVibration(): Promise<boolean> { try { const raw = await AsyncStorage.getItem(VIBRATION_KEY); if (raw === null) return true; return raw === '1'; } catch { return true; } }
 export async function saveVibration(enabled: boolean): Promise<void> { try { await AsyncStorage.setItem(VIBRATION_KEY, enabled ? '1' : '0'); } catch {} }
+
+/** Чтение по слогам: собранный слог звучит записью целиком. По умолчанию выкл. */
+export async function loadSyllableMode(): Promise<boolean> { try { return (await AsyncStorage.getItem(SYLLABLE_MODE_KEY)) === '1'; } catch { return false; } }
+export async function saveSyllableMode(enabled: boolean): Promise<void> { try { await AsyncStorage.setItem(SYLLABLE_MODE_KEY, enabled ? '1' : '0'); } catch {} }
 
 const MAGNET_KEY = '@laberint_magnet';
 
@@ -218,8 +223,9 @@ export async function loadMazeParams(): Promise<{
   winter: boolean;
   gate: boolean;
   vibration: boolean;
+  syllable: boolean;
 }> {
-  const [difficulty, dog, voice, hints, magnet, theme, sniff, skin, free, night, winter, gate, vibration] = await Promise.all([
+  const [difficulty, dog, voice, hints, magnet, theme, sniff, skin, free, night, winter, gate, vibration, syllable] = await Promise.all([
     loadDifficulty(),
     loadDogEnabled(),
     loadVoiceEnabled(),
@@ -233,8 +239,9 @@ export async function loadMazeParams(): Promise<{
     loadWinterEnabled(),
     loadWordGate(),
     loadVibration(),
+    loadSyllableMode(),
   ]);
-  return { difficulty, dog, voice, hints, magnet, theme, sniff, skin, free, night, winter, gate, vibration };
+  return { difficulty, dog, voice, hints, magnet, theme, sniff, skin, free, night, winter, gate, vibration, syllable };
 }
 
 /** Параметры маршрута /maze из настроек (переключатели - строками '1'/'0'). */
@@ -253,6 +260,7 @@ export function mazeRouteParams(p: Awaited<ReturnType<typeof loadMazeParams>>): 
     winter: p.winter ? '1' : '0',
     gate: p.gate ? '1' : '0',
     vibration: p.vibration ? '1' : '0',
+    syllable: p.syllable ? '1' : '0',
   };
 }
 
