@@ -263,6 +263,7 @@ export default function MenuScreen() {
                 onPress={() => { playSfx('click'); const next = !voiceEnabled; setVoiceEnabled(next); void saveVoiceEnabled(next); }}
                 accessibilityRole="switch"
                 accessibilityState={{ checked: voiceEnabled }}
+                accessibilityLabel={voiceEnabled ? 'Голос включён' : 'Голос выключен'}
                 style={[styles.miniToggle, voiceEnabled && styles.miniToggleOn]}
               >
                 <Text style={[styles.miniToggleText, voiceEnabled && styles.miniToggleTextOn]}>{voiceEnabled ? '🔊 Голос: вкл' : '🔇 Голос: выкл'}</Text>
@@ -271,6 +272,7 @@ export default function MenuScreen() {
                 onPress={() => { playSfx('click'); const next = !hintsEnabled; setHintsEnabled(next); void saveHintsEnabled(next); }}
                 accessibilityRole="switch"
                 accessibilityState={{ checked: hintsEnabled }}
+                accessibilityLabel={hintsEnabled ? 'Подсказки включены' : 'Подсказки выключены'}
                 style={[styles.miniToggle, hintsEnabled && styles.miniToggleOn]}
               >
                 <Text style={[styles.miniToggleText, hintsEnabled && styles.miniToggleTextOn]}>{hintsEnabled ? '💡 Подсказки: вкл' : '💤 Подсказки: выкл'}</Text>
@@ -279,6 +281,7 @@ export default function MenuScreen() {
                 onPress={() => { playSfx('click'); const next = !magnetEnabled; setMagnetEnabled(next); void saveMagnetEnabled(next); }}
                 accessibilityRole="switch"
                 accessibilityState={{ checked: magnetEnabled }}
+                accessibilityLabel={magnetEnabled ? 'Магнит включён' : 'Магнит выключен'}
                 style={[styles.miniToggle, magnetEnabled && styles.miniToggleOn]}
               >
                 <Text style={[styles.miniToggleText, magnetEnabled && styles.miniToggleTextOn]}>{magnetEnabled ? '🧲 Магнит: вкл' : '🧲 Магнит: выкл'}</Text>

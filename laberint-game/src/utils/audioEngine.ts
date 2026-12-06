@@ -99,6 +99,12 @@ const SOUND_PARAMS: Record<
     { volume: 0.148, rate: 1 },
     { volume: 0.115, rate: 1 },
   ],
+  // Дополнительные SFX лабиринта: события уровня, не UI-клики.
+  letter_vowel: { volume: 0.44, rate: 1 },
+  letter_consonant: { volume: 0.44, rate: 1 },
+  secret_passage: { volume: 0.424, rate: 1 },
+  powerup_slow: { volume: 0.45, rate: 1 },
+  powerup_freeze: { volume: 0.45, rate: 1 },
 };
 
 let audioContext: AudioContext | null = null;

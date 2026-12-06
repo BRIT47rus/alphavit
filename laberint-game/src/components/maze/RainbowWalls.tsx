@@ -3,8 +3,29 @@ import { Animated, Easing } from 'react-native';
 import { Path, Rect, G } from 'react-native-svg';
 import { APP_THEME } from '../../utils/theme';
 
-const AnimatedPath = Animated.createAnimatedComponent(Path);
-const AnimatedRect = Animated.createAnimatedComponent(Rect);
+// react-native-web's Animated добавляет `collapsable: false` к пропсам
+// анимированного компонента. Для DOM-элементов SVG это невалидный атрибут
+// (React пишет ошибку в консоль), поэтому снимаем его перед рендером.
+type RectProps = React.ComponentProps<typeof Rect>;
+type PathProps = React.ComponentProps<typeof Path>;
+
+const RectClean = React.forwardRef<Rect, RectProps>((props, ref) => {
+  const clean = { ...props } as RectProps & { collapsable?: boolean };
+  delete clean.collapsable;
+  return <Rect ref={ref} {...clean} />;
+});
+
+const PathClean = React.forwardRef<Path, PathProps>((props, ref) => {
+  const clean = { ...props } as PathProps & { collapsable?: boolean };
+  delete clean.collapsable;
+  return <Path ref={ref} {...clean} />;
+});
+
+RectClean.displayName = 'RectClean';
+PathClean.displayName = 'PathClean';
+
+const AnimatedPath = Animated.createAnimatedComponent(PathClean);
+const AnimatedRect = Animated.createAnimatedComponent(RectClean);
 
 type Props = {
   interior: string;
