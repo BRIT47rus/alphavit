@@ -47,6 +47,7 @@ type Snapshot = {
   steps: number;
   keyCollected: boolean;
   bonusCollected: boolean;
+  switchOn: boolean;
   lastDir: Dir;
 };
 
@@ -89,7 +90,7 @@ const DIRS: { dr: number; dc: number; label: string; arrow: string; dir: Dir }[]
   { dr: 0, dc: -1, label: 'Влево', arrow: '◀', dir: 'left' },
 ];
 
-const STAGE_LEVELS = [6, 6, 6, 3] as const;
+const STAGE_LEVELS = [6, 6, 6, 4] as const;
 
 const STAGE_BIOMES = [
   { colors: ['#D7F5D0', '#F3FFE8', '#FFF8D6'] as const, locations: [0, 0.55, 1] as const, label: 'Сад', accent: APP_THEME.accentGreen },
@@ -130,14 +131,15 @@ function calcStars(steps: number, par?: number): number {
   return 1;
 }
 
-function isWalkable(level: LabLevel, row: number, col: number, keyCollected: boolean): boolean {
+function isWalkable(level: LabLevel, row: number, col: number, keyCollected: boolean, switchOn = false): boolean {
   const cell = level.grid[row]?.[col];
   if (cell !== 1) return false;
   if (level.door && !keyCollected && level.door.row === row && level.door.col === col) return false;
+  if (!switchOn && level.bridge?.some((b) => b.row === row && b.col === col)) return false;
   return true;
 }
 
-function bfsNextStep(level: LabLevel, from: Pos, target: Pos, keyCollected: boolean): Pos | null {
+function bfsNextStep(level: LabLevel, from: Pos, target: Pos, keyCollected: boolean, switchOn = false): Pos | null {
   if (samePos(from, target)) return null;
   const rows = level.grid.length;
   const cols = level.grid[0].length;
@@ -151,7 +153,7 @@ function bfsNextStep(level: LabLevel, from: Pos, target: Pos, keyCollected: bool
       const nr = cur.row + d.dr;
       const nc = cur.col + d.dc;
       if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
-      if (!isWalkable(level, nr, nc, keyCollected)) continue;
+      if (!isWalkable(level, nr, nc, keyCollected, switchOn)) continue;
       const k = `${nr}:${nc}`;
       if (prev.has(k)) continue;
       prev.set(k, keyOf(cur));
@@ -216,6 +218,7 @@ export default function LabyrinthScreen() {
   const [stats, setStats] = useState<StatsMap>({});
   const [history, setHistory] = useState<Snapshot[]>([]);
   const [keyCollected, setKeyCollected] = useState(false);
+  const [switchOn, setSwitchOn] = useState(false);
   const [lastDir, setLastDir] = useState<Dir>('right');
   const [heroMood, setHeroMood] = useState<'normal' | 'happy'>('normal');
   const [showLevels, setShowLevels] = useState(false);
@@ -298,6 +301,7 @@ export default function LabyrinthScreen() {
       setHistory([]);
       setKeyCollected(false);
       setBonusCollected(false);
+      setSwitchOn(false);
       setLastDir(getInitialDir(lvl));
       setHeroMood('normal');
       setFloatLetter(null);
@@ -424,7 +428,7 @@ export default function LabyrinthScreen() {
   useEffect(() => {
     if (!autoHintOn || won) return;
     const target = (!allCollected && nextRequired) ? { row: nextRequired.row, col: nextRequired.col } : level.goal;
-    const h = bfsNextStep(level, player, target, keyCollected);
+    const h = bfsNextStep(level, player, target, keyCollected, switchOn);
     if (h) {
       setHintCell(h);
       if (hintTimer.current) clearTimeout(hintTimer.current);
@@ -432,7 +436,7 @@ export default function LabyrinthScreen() {
     }
     setHintNudge(false);
     setAutoHintOn(false);
-  }, [autoHintOn, won, player, level, allCollected, nextRequired, keyCollected]);
+  }, [autoHintOn, won, player, level, allCollected, nextRequired, keyCollected, switchOn]);
 
   const animateHeroStep = useCallback(
     (dr: number, dc: number) => {
@@ -581,6 +585,11 @@ export default function LabyrinthScreen() {
       speakPrompt('Сначала возьми ключ');
       return;
     }
+    if (!switchOn && level.bridge?.some((b) => samePos(b, target))) {
+      showBump('Мост закрыт. Нажми кнопку 🟡', target, 'wrong');
+      speakPrompt('Сначала нажми кнопку');
+      return;
+    }
 
     const dr = target.row - player.row;
     const dc = target.col - player.col;
@@ -592,6 +601,7 @@ export default function LabyrinthScreen() {
       steps,
       keyCollected,
       bonusCollected,
+      switchOn,
       lastDir,
     };
     setHistory((h) => [...h.slice(-30), snap]);
@@ -643,6 +653,17 @@ export default function LabyrinthScreen() {
       bumpTimer.current = setTimeout(() => setBumpMsg(null), 1400);
     }
 
+    // Switch / bridge
+    if (level.switch && !switchOn && samePos(target, level.switch)) {
+      setSwitchOn(true);
+      playSfx('magic');
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      bumpMood('happy');
+      setBumpMsg('Мост открылся! 🌉');
+      if (bumpTimer.current) clearTimeout(bumpTimer.current);
+      bumpTimer.current = setTimeout(() => setBumpMsg(null), 1400);
+    }
+
     // Letter pickup
     const pickup = (level.pickups ?? []).find((p) => samePos(p, target));
     if (pickup && !collected.has(keyOf(target))) {
@@ -681,7 +702,7 @@ export default function LabyrinthScreen() {
         }
       }
     }
-  }, [won, player, level, collected, trail, steps, keyCollected, bonusCollected, lastDir, requiredPickups, nextRequired, animateHeroStep, bumpMood, spawnFloatLetter, speakPrompt, showBump]);
+  }, [won, player, level, collected, trail, steps, keyCollected, bonusCollected, switchOn, lastDir, requiredPickups, nextRequired, animateHeroStep, bumpMood, spawnFloatLetter, speakPrompt, showBump]);
 
   // Win check
   useEffect(() => {
@@ -712,18 +733,21 @@ export default function LabyrinthScreen() {
       showBump('Это стена', target, 'bonk');
       return;
     }
-    const step = bfsNextStep(level, player, target, keyCollected);
+    const step = bfsNextStep(level, player, target, keyCollected, switchOn);
     if (step) {
       doMove(step, 'auto');
     } else {
       if (level.door && !keyCollected) {
         showBump('Путь закрыт. Найди ключ 🔑', level.door, 'wrong');
         speakPrompt('Сначала возьми ключ');
+      } else if (level.bridge && !switchOn) {
+        showBump('Мост закрыт. Нажми кнопку 🟡', level.switch ?? target, 'wrong');
+        speakPrompt('Сначала нажми кнопку');
       } else {
         showBump('Туда не пройти', target, 'bonk');
       }
     }
-  }, [won, player, level, keyCollected, doMove, showBump, speakPrompt]);
+  }, [won, player, level, keyCollected, switchOn, doMove, showBump, speakPrompt]);
 
   const moveByDir = useCallback((dr: number, dc: number) => {
     if (won) return;
@@ -762,6 +786,7 @@ export default function LabyrinthScreen() {
       setSteps(prev.steps);
       setKeyCollected(prev.keyCollected);
       setBonusCollected(prev.bonusCollected);
+      setSwitchOn(prev.switchOn);
       setLastDir(prev.lastDir);
       playSfx('click');
       return h.slice(0, -1);
@@ -771,20 +796,23 @@ export default function LabyrinthScreen() {
   const showHint = useCallback(() => {
     if (won) return;
     setHintNudge(false);
-    const h = bfsNextStep(level, player, (!allCollected && nextRequired) ? { row: nextRequired.row, col: nextRequired.col } : level.goal, keyCollected);
+    const h = bfsNextStep(level, player, (!allCollected && nextRequired) ? { row: nextRequired.row, col: nextRequired.col } : level.goal, keyCollected, switchOn);
     playSfx('click');
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     if (!h) {
       if (level.door && !keyCollected) {
         showBump('Сначала найди ключ 🔑', level.key ?? level.door, 'wrong');
         speakPrompt('Сначала возьми ключ');
+      } else if (level.bridge && !switchOn) {
+        showBump('Сначала нажми кнопку 🟡', level.switch ?? player, 'wrong');
+        speakPrompt('Сначала нажми кнопку');
       }
       return;
     }
     setHintCell(h);
     if (hintTimer.current) clearTimeout(hintTimer.current);
     hintTimer.current = setTimeout(() => setHintCell(null), 1600);
-  }, [won, level, player, allCollected, nextRequired, keyCollected, showBump, speakPrompt]);
+  }, [won, level, player, allCollected, nextRequired, keyCollected, switchOn, showBump, speakPrompt]);
 
   const undoRef = useRef(undo);
   const showHintRef = useRef(showHint);
@@ -884,6 +912,9 @@ export default function LabyrinthScreen() {
     const isKey = !!level.key && samePos(level.key, pos) && !keyCollected;
     const isBonus = !!level.bonus && samePos(level.bonus, pos) && !bonusCollected;
     const isPortal = !!level.portals && (samePos(level.portals[0], pos) || samePos(level.portals[1], pos));
+    const isBridge = !!level.bridge?.some((b) => samePos(b, pos));
+    const bridgeOpen = isBridge && switchOn;
+    const isSwitch = !!level.switch && samePos(level.switch, pos);
     const goalScale = isGoal && allCollected && !won && !reduceMotion
       ? goalPulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] })
       : 1;
@@ -901,6 +932,10 @@ export default function LabyrinthScreen() {
           isGoal && !isWall && !allCollected ? styles.cellGoalLocked : null,
           isDoor && !doorOpen ? styles.cellDoorClosed : null,
           isDoor && doorOpen ? styles.cellDoorOpen : null,
+          isBridge && !bridgeOpen ? styles.cellBridgeClosed : null,
+          isBridge && bridgeOpen ? styles.cellBridgeOpen : null,
+          isSwitch && !switchOn ? styles.cellSwitch : null,
+          isSwitch && switchOn ? styles.cellSwitchOn : null,
           isPortal && !isPlayer ? styles.cellPortal : null,
           hinted ? styles.cellHint : null,
           shaking ? styles.cellShake : null,
@@ -915,6 +950,9 @@ export default function LabyrinthScreen() {
             : isDoor && !doorOpen ? 'Дверь заперта, нужен ключ'
             : isKey ? 'Ключ'
             : isBonus ? 'Сюрприз'
+            : isSwitch ? (switchOn ? 'Кнопка, мост открыт' : 'Кнопка, нажми чтобы открыть мост')
+            : isBridge && !bridgeOpen ? 'Мост закрыт'
+            : isBridge && bridgeOpen ? 'Мост открыт'
             : isPortal ? 'Портал'
             : showPickup ? `Буква ${pickup?.char}${nextRequired && samePos(pickup!, nextRequired) ? ', нужна следующая' : ''}`
             : 'Путь'
@@ -922,10 +960,13 @@ export default function LabyrinthScreen() {
         accessibilityState={{ disabled: won }}
         accessibilityHint={!isWall && !isPlayer && !won ? 'Нажми, чтобы идти сюда' : undefined}
       >
-        {inTrail && !isWall && !showPickup && !isGoal && !isKey && !isPortal && !isDoor && !isBonus ? <View style={styles.trailDot} /> : null}
+        {inTrail && !isWall && !showPickup && !isGoal && !isKey && !isPortal && !isDoor && !isBonus && !isSwitch && !isBridge ? <View style={styles.trailDot} /> : null}
         {isPortal && !isPlayer ? <Text style={{ fontSize: cellSizeClamped * 0.42 }}>🌀</Text> : null}
         {isDoor && !doorOpen ? <Text style={{ fontSize: cellSizeClamped * 0.46 }}>🚪</Text> : null}
         {isDoor && doorOpen ? <Text style={{ fontSize: cellSizeClamped * 0.32, opacity: 0.6 }}>🔓</Text> : null}
+        {isBridge && !bridgeOpen && !isPlayer ? <Text style={{ fontSize: cellSizeClamped * 0.4 }}>🌊</Text> : null}
+        {isBridge && bridgeOpen && !isPlayer ? <Text style={{ fontSize: cellSizeClamped * 0.3, opacity: 0.75 }}>🪵</Text> : null}
+        {isSwitch && !isPlayer ? <Text style={{ fontSize: cellSizeClamped * 0.42 }}>{switchOn ? '🟢' : '🟡'}</Text> : null}
         {isKey && !isPlayer ? <Text style={{ fontSize: cellSizeClamped * 0.44 }}>🔑</Text> : null}
         {isBonus && !isPlayer ? <Text style={{ fontSize: cellSizeClamped * 0.42 }}>{level.bonus?.emoji ?? '🧶'}</Text> : null}
         {isGoal && !isPlayer ? (
@@ -948,7 +989,7 @@ export default function LabyrinthScreen() {
             />
           </Animated.View>
         ) : null}
-        {!isWall && !isPlayer && !isGoal && !showPickup && !isKey && !isPortal && !isDoor && !isBonus && !inTrail ? <View style={styles.floorDot} /> : null}
+        {!isWall && !isPlayer && !isGoal && !showPickup && !isKey && !isPortal && !isDoor && !isBonus && !isSwitch && !isBridge && !inTrail ? <View style={styles.floorDot} /> : null}
       </Pressable>
     );
   };
@@ -1311,6 +1352,10 @@ const styles = StyleSheet.create({
   cellShake: { backgroundColor: APP_THEME.surfaceMuted, borderWidth: 2, borderColor: APP_THEME.accentOrange },
   cellDoorClosed: { backgroundColor: APP_THEME.surfaceMuted, borderWidth: 2, borderColor: APP_THEME.accentGold },
   cellDoorOpen: { backgroundColor: APP_THEME.successBg, borderWidth: 1, borderColor: APP_THEME.accentGreen },
+  cellBridgeClosed: { backgroundColor: APP_THEME.weatherRainBoard, borderWidth: 2, borderColor: APP_THEME.accentBlue },
+  cellBridgeOpen: { backgroundColor: APP_THEME.surfaceLight, borderWidth: 1, borderColor: APP_THEME.accentAmber },
+  cellSwitch: { backgroundColor: APP_THEME.surfaceLight, borderWidth: 2, borderColor: APP_THEME.accentGold },
+  cellSwitchOn: { backgroundColor: APP_THEME.successBg, borderWidth: 2, borderColor: APP_THEME.accentGreen },
   cellPortal: { backgroundColor: APP_THEME.surfaceLight, borderWidth: 2, borderColor: APP_THEME.accentPurple },
   floorDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: APP_THEME.borderWarm },
   trailDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: APP_THEME.accentGreen, opacity: 0.55 },

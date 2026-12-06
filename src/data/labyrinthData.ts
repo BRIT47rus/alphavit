@@ -32,6 +32,10 @@ export type LabLevel = {
   portals?: [{ row: number; col: number }, { row: number; col: number }];
   /** Optional bonus treat on the map (extra reward, not required). */
   bonus?: { row: number; col: number; emoji?: string };
+  /** Pressure plate that opens bridge cells. */
+  switch?: { row: number; col: number };
+  /** Bridge cells: blocked until switch is pressed. */
+  bridge?: { row: number; col: number }[];
 };
 
 const W: LabCell = 0;
@@ -507,6 +511,31 @@ const STAGE_4: LabLevel[] = [
       [F, W, W, F, W, F],
       [F, F, W, F, F, F],
       [F, F, F, W, F, F],
+    ],
+  },
+  {
+    id: 'l22',
+    mode: 'order',
+    hint: 'Нажми кнопку, чтобы открыть мост',
+    word: 'КИТ',
+    wordEmoji: '🐳',
+    start: { row: 4, col: 0 },
+    goal: { row: 0, col: 4 },
+    par: 16,
+    switch: { row: 0, col: 0 },
+    bridge: [{ row: 1, col: 3 }],
+    bonus: { row: 4, col: 4, emoji: '🐟' },
+    pickups: [
+      { row: 3, col: 1, char: 'К', order: 0 },
+      { row: 2, col: 2, char: 'И', order: 1 },
+      { row: 0, col: 3, char: 'Т', order: 2 },
+    ],
+    grid: [
+      [F, F, W, F, F],
+      [F, W, F, F, W],
+      [F, F, F, W, F],
+      [F, F, F, F, F],
+      [F, W, F, F, F],
     ],
   },
 ];
