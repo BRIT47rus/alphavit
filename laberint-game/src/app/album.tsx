@@ -16,6 +16,7 @@ import {
   loadBonusShieldTotal,
   loadSecretTotal,
   loadStars,
+  loadBestTimes,
   loadAwards,
   loadVoiceEnabled,
   loadMazeParams,
@@ -31,6 +32,12 @@ import { APP_THEME } from '../utils/theme';
 import { CARD_STYLES, SIZES, TEXT_STYLES } from '../utils/sharedStyles';
 import { useResponsive } from '../utils/responsive';
 
+/** Секунды → «м:сс» (рекорд скорости). */
+function formatClock(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
 export default function AlbumScreen() {
   const unlocked = useRequireUnlock();
   const router = useRouter();
@@ -43,6 +50,8 @@ export default function AlbumScreen() {
   const [voiceOn, setVoiceOn] = useState(true);
   const [selected, setSelected] = useState<LevelInfo | null>(null);
   const [awards, setAwards] = useState<AwardId[]>([]);
+  /** Лучшее время по уровням: `{ [slug]: секунды }` - рекорд в карточке. */
+  const [bestTimes, setBestTimes] = useState<Record<string, number>>({});
   /** Фильтр сетки по стадии; null - все 30 карточек. */
   const [stageFilter, setStageFilter] = useState<number | null>(null);
 
@@ -57,6 +66,7 @@ export default function AlbumScreen() {
       void loadSecretTotal().then((n) => { if (alive) setSecretTotal(n); });
       void loadStars().then((map) => { if (alive) setStars(map); });
       void loadAwards().then((list) => { if (alive) setAwards(list); });
+      void loadBestTimes().then((map) => { if (alive) setBestTimes(map); });
       void loadVoiceEnabled().then((v) => { if (alive) setVoiceOn(v); });
       return () => { alive = false; };
     }, []),
@@ -281,6 +291,9 @@ export default function AlbumScreen() {
                   )}
                   <Text style={styles.modalWord}>{selected.word}</Text>
                   <Text style={styles.modalSyllables}>{splitSyllables(selected.word).join('-')}</Text>
+                  {bestTimes[selected.slug] ? (
+                    <Text style={styles.modalBest}>🏁 Рекорд: {formatClock(bestTimes[selected.slug]!)}</Text>
+                  ) : null}
                   <Text style={styles.modalStars}>
                     {Array.from({ length: selectedStars }, (_, i) => (i === 3 ? '🌟' : '⭐')).join('')}
                   </Text>
@@ -618,6 +631,12 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
     color: APP_THEME.textSecondary,
     marginTop: 2,
+  },
+  modalBest: {
+    fontWeight: '800',
+    fontSize: 13,
+    color: APP_THEME.goldTextDark,
+    marginTop: 4,
   },
   modalStars: { fontSize: 24, marginTop: SIZES.paddingSm },
   modalActions: { flexDirection: 'row', gap: SIZES.paddingSm, marginTop: SIZES.paddingLg, flexWrap: 'wrap', justifyContent: 'center' },

@@ -80,6 +80,20 @@ describe('WinCard', () => {
     act(() => tree.unmount());
   });
 
+  test('рекорд: новый празднуется, старый просто виден', () => {
+    const best = render({
+      summary: { stars: 3, starAnims: anims, seconds: 95, parSeconds: 90, catches: 0, hintUsed: false, bestSeconds: 80 },
+    });
+    expect(textsOf(best).join(' ').replace(/\s+/g, ' ')).toContain('Твой рекорд: 1:20');
+    act(() => best.unmount());
+
+    const record = render({
+      summary: { stars: 4, starAnims: anims, seconds: 60, parSeconds: 90, catches: 0, hintUsed: false, bestSeconds: 60, newRecord: true },
+    });
+    expect(textsOf(record)).toContain('🎉 Новый рекорд скорости!');
+    act(() => record.unmount());
+  });
+
   test('кнопка «Дальше» и «Ещё раз» зовут обработчики', () => {
     const onNext = jest.fn();
     const onAgain = jest.fn();

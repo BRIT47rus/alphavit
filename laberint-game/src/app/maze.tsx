@@ -103,7 +103,7 @@ import { playSfx } from '../utils/sounds';
 import { stopAllSounds } from '../utils/audioEngine';
 import { playLetterVoice, playWordVoice, playPraiseVoice, playSyllableVoice, stopVoicePlayback } from '../utils/voice';
 import { splitSyllables } from '../utils/wordMazeEngine';
-import { markCompleted, markDailyDone, bumpDailyStreak, bumpBonusFishTotal, bumpBonusShieldTotal, bumpSecretTotal, grantAward, loadCompleted, loadStars, loadDailyStreak, loadSecretTotal, loadBonusFishTotal, loadBonusShieldTotal, saveStarBest, type Difficulty, type AwardId } from '../utils/storage';
+import { markCompleted, markDailyDone, bumpDailyStreak, bumpBonusFishTotal, bumpBonusShieldTotal, bumpSecretTotal, grantAward, loadCompleted, loadStars, loadDailyStreak, loadSecretTotal, loadBonusFishTotal, loadBonusShieldTotal, saveBestTime, saveStarBest, type Difficulty, type AwardId } from '../utils/storage';
 import { ratingStarsWithTime, parTimeForSize } from '../utils/rating';
 import { useReduceMotion } from '../utils/motion';
 import { APP_THEME, FONT_FAMILY_SYSTEM, MAZE_THEMES, type MazeThemeId } from '../utils/theme';
@@ -631,6 +631,8 @@ export default function MazeScreen() {
   /** Что повлияло на рейтинг: поимки и подсказка пути на момент победы. */
   const [winCatches, setWinCatches] = useState(0);
   const [winHintUsed, setWinHintUsed] = useState(false);
+  /** Лучшее время уровня: рекорд (новый или прежний) для карточки победы. */
+  const [winBest, setWinBest] = useState<{ seconds: number; isNew: boolean } | null>(null);
   /** «Ворота-картинка»: три варианта у звезды и уже нажатые неверные. */
   const [wrongGate, setWrongGate] = useState<string[]>([]);
   const gateOptions = useMemo<LevelInfo[]>(() => {
@@ -836,6 +838,7 @@ export default function MazeScreen() {
         gateStartedAtRef.current = 0;
         runStartedAtRef.current = toPhase === 'playing' ? Date.now() : 0;
         setWinSeconds(0);
+        setWinBest(null);
       }
       const spawn = keep && opts?.respawn ? opts.respawn : maze.start;
       catRef.current = { ...spawn };
@@ -1162,6 +1165,11 @@ const winRound = useCallback(() => {
     setWinSeconds(seconds);
     setWinCatches(catchesRef.current);
     setWinHintUsed(pathHintUsedRef.current);
+    setWinBest(null);
+    // Рекорд скорости: сохраняем только лучшее время, карточка празднует новое.
+    void saveBestTime(level.slug, seconds).then((res) => {
+      if (res.best > 0) setWinBest({ seconds: res.best, isNew: res.isNew });
+    });
     void (async () => {
       const before = await loadCompleted();
       await markCompleted(level.slug);
@@ -3039,6 +3047,8 @@ const winRound = useCallback(() => {
             parSeconds: level.timeLimitSec ?? parTimeForSize(maze.size),
             catches: winCatches,
             hintUsed: winHintUsed,
+            bestSeconds: winBest?.seconds,
+            newRecord: winBest?.isNew,
           }}
           progress={{
             bonusesFound: bonuses.filter((b) => bonusTaken[cellKey(b.cell)]).length,

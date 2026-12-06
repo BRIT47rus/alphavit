@@ -27,6 +27,10 @@ export type WinSummary = {
   parSeconds: number;
   catches: number;
   hintUsed: boolean;
+  /** Лучшее время уровня (сек): рекорд до или после этого забега. */
+  bestSeconds?: number;
+  /** Этот забег побил рекорд - карточка празднует. */
+  newRecord?: boolean;
 };
 
 /** Собранное за раунд - строки «все бонусы», «секретики», «фонарики». */
@@ -151,6 +155,11 @@ export default function WinCard({
           <Text style={styles.time}>
             ⏱ {formatClock(summary.seconds)} · норматив {formatClock(summary.parSeconds)}
           </Text>
+          {summary.newRecord ? (
+            <Text style={styles.record}>🎉 Новый рекорд скорости!</Text>
+          ) : summary.bestSeconds ? (
+            <Text style={styles.bestTime}>🏁 Твой рекорд: {formatClock(summary.bestSeconds)}</Text>
+          ) : null}
           {summary.stars === 4 ? (
             <Text style={styles.goal}>🌟 Золотая звезда - быстро и без поимок!</Text>
           ) : (
@@ -313,6 +322,18 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     textAlign: 'center',
+  },
+  record: {
+    color: APP_THEME.accentDeepOrange,
+    fontSize: 13,
+    fontWeight: '800',
+    marginTop: 2,
+  },
+  bestTime: {
+    color: APP_THEME.textSecondary,
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 2,
   },
   starsHint: {
     color: APP_THEME.textSecondary,

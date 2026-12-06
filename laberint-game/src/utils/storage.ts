@@ -43,6 +43,40 @@ export async function markCompleted(slug: string): Promise<void> {
   } catch {}
 }
 
+/** Лучшее время уровня в секундах: `{ [slug]: секунды }`. */
+const BEST_TIME_KEY = '@laberint_best_time';
+export async function loadBestTimes(): Promise<Record<string, number>> {
+  try {
+    const raw = await AsyncStorage.getItem(BEST_TIME_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const out: Record<string, number> = {};
+    for (const [slug, v] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof v === 'number' && Number.isFinite(v) && v > 0) out[slug] = v;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Сохраняет время, если оно лучше прежнего. Возвращает true, когда это
+ * новый рекорд (карточка победы празднует), и прошлый лучший результат.
+ */
+export async function saveBestTime(slug: string, seconds: number): Promise<{ isNew: boolean; best: number }> {
+  const safe = Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds * 10) / 10 : 0;
+  const all = await loadBestTimes();
+  const prev = all[slug];
+  if (safe <= 0) return { isNew: false, best: prev ?? 0 };
+  if (prev !== undefined && prev <= safe) return { isNew: false, best: prev };
+  try {
+    await AsyncStorage.setItem(BEST_TIME_KEY, JSON.stringify({ ...all, [slug]: safe }));
+  } catch {}
+  return { isNew: true, best: safe };
+}
+
 /** Рейтинг уровней ★1–4: `{ [slug]: звёзды }` (см. utils/rating.ts). */
 export async function loadStars(): Promise<Record<string, number>> {
   try {
@@ -336,6 +370,7 @@ export async function resetAllProgress(): Promise<void> {
       RUN_COMPLETED_KEY,
       RUN_STARS_KEY,
       SKIN_KEY,
+      BEST_TIME_KEY,
     ]);
   } catch {}
 }
