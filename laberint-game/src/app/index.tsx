@@ -231,7 +231,7 @@ function KeypadKey({
       : tone === 'orange'
         ? APP_THEME.accentOrange
         : APP_THEME.surface;
-  const fg = tone === 'plain' ? APP_THEME.textPrimary : APP_THEME.surface;
+  const fg = tone === 'plain' ? APP_THEME.textPrimary : APP_THEME.textOnColor;
 
   return (
     <Pressable

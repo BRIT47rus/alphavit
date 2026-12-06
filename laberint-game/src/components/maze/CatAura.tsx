@@ -18,13 +18,19 @@ const COLORS = [
 export default function CatAura({
   anim,
   cell,
+  reduceMotion = false,
 }: {
   anim: Animated.ValueXY;
   cell: number;
+  reduceMotion?: boolean;
 }) {
   const t = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    if (reduceMotion) {
+      t.setValue(0);
+      return;
+    }
     const loop = Animated.loop(
       Animated.timing(t, {
         toValue: 1,
@@ -35,7 +41,7 @@ export default function CatAura({
     );
     loop.start();
     return () => loop.stop();
-  }, [t]);
+  }, [t, reduceMotion]);
 
   const size = cell * 2.8;
   const offset = (size - cell) / 2;

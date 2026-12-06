@@ -226,14 +226,31 @@ export function isVowel(letter: string): boolean {
 
 const TREE_EMOJIS = ['🌳', '🌲', '🌴', '🎄'] as const;
 
+export type DecorTheme = 'candy' | 'forest' | 'space';
+
+const THEME_DECOR: Record<DecorTheme, readonly string[]> = {
+  candy: ['🍬', '🍭', '🍩', '🧁', '🍓'],
+  forest: [...TREE_EMOJIS, '🍄', '🌿'],
+  space: ['⭐', '🪐', '🚀', '✨', '🌙'],
+};
+
 export type DecorCell = { cell: Cell; emoji: string };
 
 /**
  * Деревья «по всему полю»: клетки, НЕ лежащие на верной дорожке (и не
- * занятые буквами/стартом/финишем), получают случайное дерево. Сид -
+ * занятые буквами/стартом/финишем), получают случайный декор. Сид -
  * от буквы+слова: у каждого уровня свой постоянный «лес».
+ *
+ * `theme` меняет набор реквизита (конфеты/лес/космос), а `wordEmoji` -
+ * первый предмет: узнаваемая вещь именно этого слова.
  */
-export function decorCells(level: MazeLevel, letter: string, word: string): DecorCell[] {
+export function decorCells(
+  level: MazeLevel,
+  letter: string,
+  word: string,
+  theme: DecorTheme = 'forest',
+  wordEmoji?: string,
+): DecorCell[] {
   const taken = new Set<string>([...level.path.map(cellKeyOf), ...level.letterCells.map(cellKeyOf)]);
   const candidates: Cell[] = [];
   for (let y = 0; y < level.size; y++) {
@@ -241,16 +258,18 @@ export function decorCells(level: MazeLevel, letter: string, word: string): Deco
       if (!taken.has(`${x},${y}`)) candidates.push({ x, y });
     }
   }
-  // Плотность: ~1 дерево на 8 клеток поля (8×8 → 8, 10×10 → 12, 12×12 → 18).
+  // Плотность: ~1 предмет на 8 клеток поля (8×8 → 8, 10×10 → 12, 12×12 → 18).
   const count = Math.max(4, Math.round((level.size * level.size) / 8));
   const rnd = mulberry32(hashCode(`${letter}-${word}-decor`));
   // Частичное тасование Фишера-Йетса: берём count случайных кандидатов.
   const picked: DecorCell[] = [];
   const pool = [...candidates];
+  const themePool = THEME_DECOR[theme] ?? TREE_EMOJIS;
   for (let i = 0; i < count && pool.length > 0; i++) {
     const j = Math.floor(rnd() * pool.length);
     const cell = pool.splice(j, 1)[0]!;
-    picked.push({ cell, emoji: TREE_EMOJIS[Math.floor(rnd() * TREE_EMOJIS.length)]! });
+    const emoji = i === 0 && wordEmoji ? wordEmoji : themePool[Math.floor(rnd() * themePool.length)]!;
+    picked.push({ cell, emoji });
   }
   return picked;
 }
@@ -579,10 +598,12 @@ export function pickPatrolTarget(
   from: Cell,
   avoid: Cell | null = null,
   rng: () => number = Math.random,
+  avoid2: Cell | null = null,
 ): Cell {
   const { size } = grid;
   const fromField = distField(grid, from);
   const avoidField = avoid ? distField(grid, avoid) : null;
+  const avoid2Field = avoid2 ? distField(grid, avoid2) : null;
   const candidates: Cell[] = [];
   let fallback: Cell | null = null;
   let fallbackScore = -1;
@@ -593,6 +614,10 @@ export function pickPatrolTarget(
       if (!Number.isFinite(d) || d < 3) continue;
       if (avoid && x === avoid.x && y === avoid.y) continue;
       if (avoidField && avoidField[y * size + x]! < 2) continue;
+      // Второе «не подходить»: следующая буква/звезда. Пёсик не должен
+      // караулить цель, к которой идёт ребёнок.
+      if (avoid2 && x === avoid2.x && y === avoid2.y) continue;
+      if (avoid2Field && avoid2Field[y * size + x]! < 2) continue;
       candidates.push({ x, y });
       if (d > fallbackScore) {
         fallbackScore = d;

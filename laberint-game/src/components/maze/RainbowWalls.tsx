@@ -31,16 +31,21 @@ type Props = {
   interior: string;
   size: number;
   rx: number;
+  reduceMotion?: boolean;
 };
 
 /**
  * Мягкое радужное переливание поверх стен лабиринта.
  * Несколько цветных слоёв плавно сменяют прозрачность.
  */
-export default function RainbowWalls({ interior, size, rx }: Props) {
+export default function RainbowWalls({ interior, size, rx, reduceMotion = false }: Props) {
   const t = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    if (reduceMotion) {
+      t.setValue(0);
+      return;
+    }
     const loop = Animated.loop(
       Animated.timing(t, {
         toValue: 1,
@@ -51,7 +56,7 @@ export default function RainbowWalls({ interior, size, rx }: Props) {
     );
     loop.start();
     return () => loop.stop();
-  }, [t]);
+  }, [t, reduceMotion]);
 
   const layers = [
     { color: APP_THEME.accentPink, a: [0.0, 0.28, 0.06, 0.0] },

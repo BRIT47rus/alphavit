@@ -2,6 +2,7 @@ import React, { useEffect, useMemo } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Animated, Easing, StyleSheet, View, ViewStyle, useWindowDimensions } from 'react-native';
 import { BG_GRADIENT, DECOR_BUBBLE_COLORS } from '../utils/theme';
+import { useReduceMotion } from '../utils/motion';
 
 type Props = {
   children: React.ReactNode;
@@ -42,10 +43,14 @@ export default function GradientBackground({
   animated = true,
 }: Props) {
   const { width, height } = useWindowDimensions();
+  const reduceMotion = useReduceMotion();
+  // Системная настройка «Уменьшить движение» гасит декоративные пузырьки
+  // на всех экранах, а не только анимации внутри лабиринта.
+  const shouldAnimate = animated && !reduceMotion;
 
   // ─── Создаём плавающие пузырьки ────────────────────
   const bubbles = useMemo<Bubble[]>(() => {
-    if (!animated) return [];
+    if (!shouldAnimate) return [];
     const count = 10;
     return Array.from({ length: count }, (_, i) => {
       const size = 80 + Math.random() * 120; // 80–200px
@@ -79,11 +84,11 @@ export default function GradientBackground({
         } as ViewStyle,
       };
     });
-  }, [animated, width, height]);
+  }, [shouldAnimate, width, height]);
 
   // ─── Запуск анимации ──────────────────────────────
   useEffect(() => {
-    if (!animated || bubbles.length === 0) return;
+    if (!shouldAnimate || bubbles.length === 0) return;
 
     const timeouts: ReturnType<typeof setTimeout>[] = [];
     const loops: (() => void)[] = [];
@@ -138,7 +143,7 @@ export default function GradientBackground({
       timeouts.forEach(clearTimeout);
       loops.forEach((fn) => fn());
     };
-  }, [animated, bubbles]);
+  }, [shouldAnimate, bubbles]);
 
   return (
     <LinearGradient
@@ -149,7 +154,7 @@ export default function GradientBackground({
       style={[styles.gradient, style]}
     >
       {/* Плавающие полупрозрачные пузырьки */}
-      {animated &&
+      {shouldAnimate &&
         bubbles.map((b) => (
           <Animated.View
             key={b.id}

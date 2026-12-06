@@ -193,19 +193,32 @@ export const MAZE_THEMES = {
     bg: ['#FFF3D6', '#FFE2F0', '#DDF3FF'],
     paper: '#FFFFFF',
     border: APP_THEME.accentGold,
-    wallStops: APP_THEME.mazeWallStops,
+    // Конфетная «изгородь»: розовый мармелад/карамель, а не зелёный лес.
+    wallStops: ['#FFC1D9', '#FF9CC2', '#FFD37A', '#E86A92'],
+    wallShadow: 'rgba(201, 76, 122, 0.22)',
+    wallHighlight: '#FFF1F7',
+    treeOpacity: 0.55,
+    watermarkOpacity: 0.1,
   },
   forest: {
     bg: ['#DFF6E6', '#BFE8C9', '#F7F1C8'],
     paper: '#FFFDF3',
     border: '#A7D1A2',
     wallStops: ['#7FAE74', '#5F8F5B', '#9BC48E'],
+    wallShadow: 'rgba(27, 107, 58, 0.22)',
+    wallHighlight: '#E8F7C8',
+    treeOpacity: 0.55,
+    watermarkOpacity: 0.1,
   },
   space: {
     bg: ['#1B1F5C', '#4B2A86', '#1E6FA3'],
     paper: '#EEF3FF',
     border: '#8EA7FF',
     wallStops: ['#7C6CFF', '#5B8CFF', '#9B7BFF'],
+    wallShadow: 'rgba(43, 47, 120, 0.32)',
+    wallHighlight: '#EAF2FF',
+    treeOpacity: 0.45,
+    watermarkOpacity: 0.08,
   },
 } as const;
 

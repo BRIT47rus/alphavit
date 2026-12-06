@@ -9,8 +9,10 @@ import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, firstUncompleted, type LevelInfo } from '../data/levels';
 import { loadCompleted, loadStars, loadDifficulty, saveDifficulty, loadDogEnabled, saveDogEnabled, loadVoiceEnabled, saveVoiceEnabled, loadHintsEnabled, saveHintsEnabled, loadMagnetEnabled, saveMagnetEnabled, loadMazeTheme, saveMazeTheme, type Difficulty, type MazeThemeId } from '../utils/storage';
 import { GAME_ART } from '../data/gameArt';
+import { WORD_ART } from '../data/wordImages';
 import { LETTER_INK, LETTER_TINT } from '../data/letterColors';
 import { playSfx } from '../utils/sounds';
+import { useReduceMotion } from '../utils/motion';
 import { APP_THEME } from '../utils/theme';
 import { CARD_STYLES, SIZES, TEXT_STYLES } from '../utils/sharedStyles';
 import { useResponsive } from '../utils/responsive';
@@ -30,8 +32,9 @@ export default function MenuScreen() {
   const unlocked = useRequireUnlock();
   const router = useRouter();
   const r = useResponsive();
+  const reduceMotion = useReduceMotion();
   const [completed, setCompleted] = useState<Set<string>>(new Set());
-  /** Рейтинг уровней ★1–3: `{ [slug]: звёзды }` — показываем на карточках. */
+  /** Рейтинг уровней ★1–4: `{ [slug]: звёзды }` — показываем на карточках. */
   const [stars, setStars] = useState<Record<string, number>>({});
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
   const [dogEnabled, setDogEnabled] = useState(true);
@@ -39,12 +42,20 @@ export default function MenuScreen() {
   const [hintsEnabled, setHintsEnabled] = useState(true);
   const [magnetEnabled, setMagnetEnabled] = useState(true);
   const [mazeTheme, setMazeTheme] = useState<MazeThemeId>('candy');
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const playPulse = useRef(new Animated.Value(1)).current;
   const floatA = useRef(new Animated.Value(0)).current;
   const floatB = useRef(new Animated.Value(0)).current;
   const floatC = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    if (reduceMotion) {
+      playPulse.setValue(1);
+      floatA.setValue(0);
+      floatB.setValue(0);
+      floatC.setValue(0);
+      return;
+    }
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(playPulse, { toValue: 1.04, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
@@ -64,7 +75,7 @@ export default function MenuScreen() {
     const c = mkFloat(floatC, 1000);
     loop.start(); a.start(); b.start(); c.start();
     return () => { loop.stop(); a.stop(); b.stop(); c.stop(); };
-  }, [floatA, floatB, floatC, playPulse]);
+  }, [floatA, floatB, floatC, playPulse, reduceMotion]);
 
   // Прогресс читаем при каждом возврате фокуса (после победы экран меню
   // остаётся смонтированным - mount-effect видел бы только нули).
@@ -153,13 +164,16 @@ export default function MenuScreen() {
               accessibilityIgnoresInvertColors
               accessibilityLabel="Лабиринт-изгородь: котёнок у входа, в центре золотая буква"
             />
+            <View style={styles.heroBadge}>
+              <Text style={styles.heroBadgeText}>Следующее: {next.letter} · {next.word}</Text>
+            </View>
           </View>
 
           {/* Прогресс */}
           <View style={styles.progressRow}>
             <View style={styles.starsChip}>
               <Text style={styles.starsText}>
-                ⭐ {completed.size}/{LEVELS.length}
+                📖 {completed.size}/{LEVELS.length} слов
               </Text>
             </View>
             <Pressable
@@ -172,144 +186,149 @@ export default function MenuScreen() {
             </Pressable>
           </View>
 
-          {/* Сложность */}
-          <View style={styles.difficultyRow}>
-            <Text style={styles.difficultyLabel}>Сложность:</Text>
+          {/* Большая кнопка «Играть» — первое действие для ребёнка */}
+          <Animated.View style={{ transform: [{ scale: playPulse }], width: '100%', maxWidth: 560 }}>
             <Pressable
-              onPress={() => {
-                playSfx('click');
-                setDifficulty('easy');
-                void saveDifficulty('easy');
-              }}
+              onPress={playNext}
               accessibilityRole="button"
-              accessibilityLabel="Лёгкий уровень"
-              style={[
-                styles.difficultyPill,
-                difficulty === 'easy' && styles.difficultyPillActiveEasy,
+              accessibilityLabel={`Играть: буква ${next.letter}, слово ${next.word}`}
+              style={({ pressed }) => [
+                styles.playButton,
+                { transform: [{ scale: pressed ? 0.97 : 1 }], opacity: pressed ? 0.9 : 1 },
               ]}
             >
-              <Text
-                style={[
-                  styles.difficultyPillText,
-                  difficulty === 'easy' && styles.difficultyPillTextActive,
-                ]}
-              >
-                Лёгкий
-              </Text>
+              {WORD_ART[next.slug]?.image ? (
+                <Image
+                  source={WORD_ART[next.slug]!.image!}
+                  style={styles.playWordArt}
+                  resizeMode="contain"
+                  accessibilityIgnoresInvertColors
+                />
+              ) : (
+                <Text style={styles.playEmoji}>▶</Text>
+              )}
+              <View style={styles.playTexts}>
+                <Text style={styles.playText}>Играть</Text>
+                <Text style={styles.playSub}>
+                  Буква {next.letter} · {next.word}
+                  {next.hasDog ? ' · с пёсиком' : ''}
+                </Text>
+              </View>
             </Pressable>
-            <Pressable
-              onPress={() => {
-                playSfx('click');
-                setDifficulty('medium');
-                void saveDifficulty('medium');
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="Средний уровень"
-              style={[
-                styles.difficultyPill,
-                difficulty === 'medium' && styles.difficultyPillActiveMedium,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.difficultyPillText,
-                  difficulty === 'medium' && styles.difficultyPillTextActive,
-                ]}
-              >
-                Средний
-              </Text>
-            </Pressable>
-          </View>
-
-          <Pressable
-            onPress={() => {
-              playSfx('click');
-              const next = !dogEnabled;
-              setDogEnabled(next);
-              void saveDogEnabled(next);
-            }}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: dogEnabled }}
-            accessibilityLabel={dogEnabled ? 'Пёсик включён' : 'Пёсик выключен'}
-            style={[styles.dogToggle, dogEnabled ? styles.dogToggleOn : styles.dogToggleOff]}
-          >
-            <Text style={[styles.dogToggleText, !dogEnabled && styles.dogToggleTextOff]}>{dogEnabled ? '🐶 Пёсик: есть' : '🐾 Пёсик: выключен (для малышей)'}</Text>
-          </Pressable>
-
-          <View style={styles.settingsCard}>
-            <Text style={styles.settingsTitle}>Настройки</Text>
-            <View style={styles.themeRow}>
-              {([
-                { id: 'candy', label: '🍬 Конфеты' },
-                { id: 'forest', label: '🌿 Лес' },
-                { id: 'space', label: '🌌 Космос' },
-              ] as const).map((t) => {
-                const active = mazeTheme === t.id;
-                return (
-                  <Pressable
-                    key={t.id}
-                    onPress={() => { playSfx('click'); setMazeTheme(t.id); void saveMazeTheme(t.id); }}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Тема ${t.label}`}
-                    style={[styles.themePill, active && styles.themePillActive]}
-                  >
-                    <Text style={[styles.themePillText, active && styles.themePillTextActive]}>{t.label}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <View style={styles.miniTogglesRow}>
-              <Pressable
-                onPress={() => { playSfx('click'); const next = !voiceEnabled; setVoiceEnabled(next); void saveVoiceEnabled(next); }}
-                accessibilityRole="switch"
-                accessibilityState={{ checked: voiceEnabled }}
-                accessibilityLabel={voiceEnabled ? 'Голос включён' : 'Голос выключен'}
-                style={[styles.miniToggle, voiceEnabled && styles.miniToggleOn]}
-              >
-                <Text style={[styles.miniToggleText, voiceEnabled && styles.miniToggleTextOn]}>{voiceEnabled ? '🔊 Голос: вкл' : '🔇 Голос: выкл'}</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => { playSfx('click'); const next = !hintsEnabled; setHintsEnabled(next); void saveHintsEnabled(next); }}
-                accessibilityRole="switch"
-                accessibilityState={{ checked: hintsEnabled }}
-                accessibilityLabel={hintsEnabled ? 'Подсказки включены' : 'Подсказки выключены'}
-                style={[styles.miniToggle, hintsEnabled && styles.miniToggleOn]}
-              >
-                <Text style={[styles.miniToggleText, hintsEnabled && styles.miniToggleTextOn]}>{hintsEnabled ? '💡 Подсказки: вкл' : '💤 Подсказки: выкл'}</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => { playSfx('click'); const next = !magnetEnabled; setMagnetEnabled(next); void saveMagnetEnabled(next); }}
-                accessibilityRole="switch"
-                accessibilityState={{ checked: magnetEnabled }}
-                accessibilityLabel={magnetEnabled ? 'Магнит включён' : 'Магнит выключен'}
-                style={[styles.miniToggle, magnetEnabled && styles.miniToggleOn]}
-              >
-                <Text style={[styles.miniToggleText, magnetEnabled && styles.miniToggleTextOn]}>{magnetEnabled ? '🧲 Магнит: вкл' : '🧲 Магнит: выкл'}</Text>
-              </Pressable>
-            </View>
-          </View>
-
-          {/* Большая кнопка «Играть» */}
-          <Animated.View style={{ transform: [{ scale: playPulse }] }}>
-          <Pressable
-            onPress={playNext}
-            accessibilityRole="button"
-            accessibilityLabel={`Играть: буква ${next.letter}, слово ${next.word}`}
-            style={({ pressed }) => [
-              styles.playButton,
-              { transform: [{ scale: pressed ? 0.97 : 1 }], opacity: pressed ? 0.9 : 1 },
-            ]}
-          >
-            <Text style={styles.playEmoji}>▶</Text>
-            <View style={styles.playTexts}>
-              <Text style={styles.playText}>Играть</Text>
-              <Text style={styles.playSub}>
-                Буква {next.letter} · {next.word}
-                {next.hasDog ? ' · с пёсиком' : ''}
-              </Text>
-            </View>
-          </Pressable>
           </Animated.View>
+
+          <Pressable
+            onPress={() => { playSfx('click'); setSettingsOpen((v) => !v); }}
+            accessibilityRole="button"
+            accessibilityLabel={settingsOpen ? 'Скрыть настройки для родителей' : 'Показать настройки для родителей'}
+            style={styles.settingsToggle}
+          >
+            <Text style={styles.settingsToggleText}>{settingsOpen ? '▾ Настройки для родителей' : '▸ Настройки для родителей'}</Text>
+          </Pressable>
+
+          {settingsOpen && (
+            <View style={styles.settingsCard}>
+              <Text style={styles.settingsTitle}>Настройки</Text>
+              <View style={styles.difficultyRow}>
+                <Text style={styles.difficultyLabel}>Сложность:</Text>
+                <Pressable
+                  onPress={() => {
+                    playSfx('click');
+                    setDifficulty('easy');
+                    void saveDifficulty('easy');
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Лёгкий уровень"
+                  style={[
+                    styles.difficultyPill,
+                    difficulty === 'easy' && styles.difficultyPillActiveEasy,
+                  ]}
+                >
+                  <Text style={[styles.difficultyPillText, difficulty === 'easy' && styles.difficultyPillTextActive]}>Лёгкий</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    playSfx('click');
+                    setDifficulty('medium');
+                    void saveDifficulty('medium');
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Средний уровень"
+                  style={[
+                    styles.difficultyPill,
+                    difficulty === 'medium' && styles.difficultyPillActiveMedium,
+                  ]}
+                >
+                  <Text style={[styles.difficultyPillText, difficulty === 'medium' && styles.difficultyPillTextActive]}>Средний</Text>
+                </Pressable>
+              </View>
+
+              <Pressable
+                onPress={() => {
+                  playSfx('click');
+                  const nextValue = !dogEnabled;
+                  setDogEnabled(nextValue);
+                  void saveDogEnabled(nextValue);
+                }}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: dogEnabled }}
+                accessibilityLabel={dogEnabled ? 'Пёсик включён' : 'Пёсик выключен'}
+                style={[styles.dogToggle, dogEnabled ? styles.dogToggleOn : styles.dogToggleOff]}
+              >
+                <Text style={[styles.dogToggleText, !dogEnabled && styles.dogToggleTextOff]}>{dogEnabled ? '🐶 Пёсик: есть' : '🐾 Пёсик: выключен (для малышей)'}</Text>
+              </Pressable>
+
+              <View style={styles.themeRow}>
+                {([
+                  { id: 'candy', label: '🍬 Конфеты', color: APP_THEME.accentPink },
+                  { id: 'forest', label: '🌿 Лес', color: APP_THEME.accentGreen },
+                  { id: 'space', label: '🌌 Космос', color: APP_THEME.accentViolet },
+                ] as const).map((t) => {
+                  const active = mazeTheme === t.id;
+                  return (
+                    <Pressable
+                      key={t.id}
+                      onPress={() => { playSfx('click'); setMazeTheme(t.id); void saveMazeTheme(t.id); }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Тема ${t.label}`}
+                      style={[styles.themePill, active && { backgroundColor: t.color, borderColor: t.color }]}
+                    >
+                      <Text style={[styles.themePillText, active && styles.themePillTextActive]}>{t.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <View style={styles.miniTogglesRow}>
+                <Pressable
+                  onPress={() => { playSfx('click'); const nextValue = !voiceEnabled; setVoiceEnabled(nextValue); void saveVoiceEnabled(nextValue); }}
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: voiceEnabled }}
+                  accessibilityLabel={voiceEnabled ? 'Голос включён' : 'Голос выключен'}
+                  style={[styles.miniToggle, voiceEnabled && styles.miniToggleOn]}
+                >
+                  <Text style={[styles.miniToggleText, voiceEnabled && styles.miniToggleTextOn]}>{voiceEnabled ? '🔊 Голос: вкл' : '🔇 Голос: выкл'}</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => { playSfx('click'); const nextValue = !hintsEnabled; setHintsEnabled(nextValue); void saveHintsEnabled(nextValue); }}
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: hintsEnabled }}
+                  accessibilityLabel={hintsEnabled ? 'Подсказки включены' : 'Подсказки выключены'}
+                  style={[styles.miniToggle, hintsEnabled && styles.miniToggleOn]}
+                >
+                  <Text style={[styles.miniToggleText, hintsEnabled && styles.miniToggleTextOn]}>{hintsEnabled ? '💡 Подсказки: вкл' : '💤 Подсказки: выкл'}</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => { playSfx('click'); const nextValue = !magnetEnabled; setMagnetEnabled(nextValue); void saveMagnetEnabled(nextValue); }}
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: magnetEnabled }}
+                  accessibilityLabel={magnetEnabled ? 'Магнит включён' : 'Магнит выключен'}
+                  style={[styles.miniToggle, magnetEnabled && styles.miniToggleOn]}
+                >
+                  <Text style={[styles.miniToggleText, magnetEnabled && styles.miniToggleTextOn]}>{magnetEnabled ? '🧲 Магнит: вкл' : '🧲 Магнит: выкл'}</Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
 
           {/* Сетка букв */}
           <Text style={styles.gridTitle}>Или выбери букву</Text>
@@ -318,12 +337,13 @@ export default function MenuScreen() {
               const done = completed.has(level.slug);
               const tint = LETTER_TINT[level.letter] ?? APP_THEME.surfaceLight;
               const ink = LETTER_INK[level.letter] ?? APP_THEME.accentBlueDark;
+              const starCount = Math.max(1, Math.min(4, stars[level.slug] ?? 1));
               return (
                 <Pressable
                   key={level.slug}
                   onPress={() => startLevel(level)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Буква ${level.letter}, слово ${level.word}${done ? `, пройдено, рейтинг ${stars[level.slug] ?? 1} из 3` : ''}${level.hasDog ? ', с пёсиком' : ''}`}
+                  accessibilityLabel={`Буква ${level.letter}, слово ${level.word}${done ? `, пройдено, рейтинг ${starCount} из 4` : ''}${level.hasDog ? ', с пёсиком' : ''}`}
                   style={({ pressed }) => [
                     CARD_STYLES.base,
                     styles.letterCard,
@@ -361,9 +381,8 @@ export default function MenuScreen() {
                     {level.word}
                   </Text>
                   {done && (
-                    // Рейтинг уровня: для старых сохранений без звёзд — 1★.
                     <Text style={styles.cardStars}>
-                      {'⭐'.repeat(stars[level.slug] ?? 1)}
+                      {Array.from({ length: starCount }, (_, i) => (i === 3 ? '🌟' : '⭐')).join('')}
                     </Text>
                   )}
                 </Pressable>
@@ -424,6 +443,38 @@ const styles = StyleSheet.create({
   heroImg: {
     width: '100%',
     height: '100%',
+  },
+  heroBadge: {
+    position: 'absolute',
+    left: SIZES.paddingSm,
+    bottom: SIZES.paddingSm,
+    backgroundColor: APP_THEME.glassLight,
+    borderRadius: SIZES.radiusRound,
+    paddingHorizontal: SIZES.paddingMd,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: APP_THEME.accentGold,
+  },
+  heroBadgeText: {
+    color: APP_THEME.textPrimary,
+    fontWeight: '800',
+    fontSize: 12,
+  },
+  settingsToggle: {
+    alignSelf: 'center',
+    paddingVertical: SIZES.paddingSm,
+    paddingHorizontal: SIZES.paddingMd,
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  settingsToggleText: {
+    color: APP_THEME.textSecondary,
+    fontWeight: '700',
+    fontSize: 13,
+  },
+  playWordArt: {
+    width: 54,
+    height: 54,
   },
   progressRow: {
     flexDirection: 'row',
@@ -513,20 +564,20 @@ const styles = StyleSheet.create({
     ...SIZES.shadowSm,
   },
   dogToggleOn: {
-    backgroundColor: APP_THEME.surface,
-    borderColor: APP_THEME.borderWarm,
-  },
-  dogToggleOff: {
     backgroundColor: APP_THEME.accentGreen,
     borderColor: APP_THEME.accentGreen,
   },
+  dogToggleOff: {
+    backgroundColor: APP_THEME.surface,
+    borderColor: APP_THEME.borderWarm,
+  },
   dogToggleText: {
-    color: APP_THEME.textPrimary,
+    color: APP_THEME.textOnColor,
     fontWeight: 'bold',
     fontSize: 14,
   },
   dogToggleTextOff: {
-    color: APP_THEME.textOnColor,
+    color: APP_THEME.textPrimary,
   },
   settingsCard: {
     width: '100%',

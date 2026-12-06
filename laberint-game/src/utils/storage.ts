@@ -35,7 +35,7 @@ export async function markCompleted(slug: string): Promise<void> {
   } catch {}
 }
 
-/** Рейтинг уровней ★1–3: `{ [slug]: звёзды }` (см. utils/rating.ts). */
+/** Рейтинг уровней ★1–4: `{ [slug]: звёзды }` (см. utils/rating.ts). */
 export async function loadStars(): Promise<Record<string, number>> {
   try {
     const raw = await AsyncStorage.getItem(STARS_KEY);
@@ -44,7 +44,7 @@ export async function loadStars(): Promise<Record<string, number>> {
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
     const out: Record<string, number> = {};
     for (const [slug, v] of Object.entries(parsed as Record<string, unknown>)) {
-      if (typeof v === 'number' && Number.isFinite(v) && v >= 1 && v <= 3) out[slug] = Math.round(v);
+      if (typeof v === 'number' && Number.isFinite(v) && v >= 1 && v <= 4) out[slug] = Math.round(v);
     }
     return out;
   } catch {
@@ -54,11 +54,11 @@ export async function loadStars(): Promise<Record<string, number>> {
 
 /**
  * Сохраняет рейтинг уровня, оставляя ЛУЧШИЙ результат: повторное
- * прохождение (в т.ч. «Ещё раз») звёзд не отнимает. Диапазон 1–3★.
+ * прохождение (в т.ч. «Ещё раз») звёзд не отнимает. Диапазон 1–4★.
  */
 export async function saveStarBest(slug: string, stars: number): Promise<void> {
   try {
-    const best = Math.max(1, Math.min(3, Math.round(stars)));
+    const best = Math.max(1, Math.min(4, Math.round(stars)));
     const current = await loadStars();
     if ((current[slug] ?? 0) >= best) return;
     await AsyncStorage.setItem(STARS_KEY, JSON.stringify({ ...current, [slug]: best }));

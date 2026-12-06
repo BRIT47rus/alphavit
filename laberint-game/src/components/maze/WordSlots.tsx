@@ -57,7 +57,9 @@ function Slot({
   size: number;
 }) {
   const reduceMotion = useReduceMotion();
-  const pop = useRef(new Animated.Value(filled ? 1 : 0)).current;
+  // Незаполненный слот должен быть виден сразу. Раньше `pop` стартовал
+  // с 0, и весь ряд «исчезал» до первой собранной буквы (scale 0).
+  const pop = useRef(new Animated.Value(1)).current;
   const glow = useRef(new Animated.Value(0)).current;
   const warm = isVowel(char);
 
@@ -97,7 +99,7 @@ function Slot({
       : APP_THEME.mazeConsonantBg
     : current
       ? APP_THEME.mazeCurrentBg
-      : APP_THEME.surfaceMuted;
+      : APP_THEME.surface;
   const border = filled
     ? warm
       ? APP_THEME.mazeVowelBorder
@@ -114,7 +116,7 @@ function Slot({
         {
           width: size,
           height: size * 1.3,
-          borderRadius: size * 0.22,
+          borderRadius: filled && warm ? size / 2 : size * 0.22,
           backgroundColor: bg,
           borderColor: border,
           transform: [{ scale: pop }],

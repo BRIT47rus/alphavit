@@ -1,11 +1,11 @@
 ﻿import React, { useCallback, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import GradientBackground from '../components/GradientBackground';
 import BackButton from '../components/BackButton';
 import { useRequireUnlock } from '../utils/accessGate';
-import { LEVELS } from '../data/levels';
+import { LEVELS, type LevelInfo } from '../data/levels';
 import { WORD_ART } from '../data/wordImages';
 import { LETTER_INK, LETTER_TINT } from '../data/letterColors';
 import {
@@ -18,6 +18,7 @@ import {
   loadHintsEnabled,
   loadMagnetEnabled,
   loadMazeTheme,
+  loadStars,
 } from '../utils/storage';
 import { playSfx } from '../utils/sounds';
 import { playWordVoice } from '../utils/voice';
@@ -32,6 +33,9 @@ export default function AlbumScreen() {
   const [completed, setCompleted] = useState<Set<string>>(new Set());
   const [fishTotal, setFishTotal] = useState(0);
   const [shieldTotal, setShieldTotal] = useState(0);
+  const [stars, setStars] = useState<Record<string, number>>({});
+  const [voiceOn, setVoiceOn] = useState(true);
+  const [selected, setSelected] = useState<LevelInfo | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -41,6 +45,8 @@ export default function AlbumScreen() {
       });
       void loadBonusFishTotal().then((n) => { if (alive) setFishTotal(n); });
       void loadBonusShieldTotal().then((n) => { if (alive) setShieldTotal(n); });
+      void loadStars().then((map) => { if (alive) setStars(map); });
+      void loadVoiceEnabled().then((v) => { if (alive) setVoiceOn(v); });
       return () => { alive = false; };
     }, []),
   );
@@ -48,6 +54,9 @@ export default function AlbumScreen() {
   if (!unlocked) return null;
 
   const earned = completed.size;
+  const wordsToSticker = Math.max(0, 10 - earned);
+  const selectedArt = selected ? (WORD_ART[selected.slug] ?? {}) : null;
+  const selectedStars = selected ? Math.max(1, Math.min(4, stars[selected.slug] ?? 1)) : 0;
 
   return (
     <GradientBackground>
@@ -60,7 +69,7 @@ export default function AlbumScreen() {
 
         <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: r.padding }]}>
           <View style={styles.summaryCard}>
-            <Text style={styles.summaryBig}>⭐ {earned}/{LEVELS.length}</Text>
+            <Text style={styles.summaryBig}>📚 {earned}/{LEVELS.length}</Text>
             <Text style={styles.summaryText}>Собирай слова в лабиринте — и они попадут в альбом!</Text>
             <View style={styles.medalsRow}>
               {[
@@ -90,8 +99,10 @@ export default function AlbumScreen() {
               </View>
               <View style={[styles.stickerCard, earned >= 10 ? styles.stickerCardOn : null]}>
                 <Text style={styles.stickerIcon}>🌟</Text>
-                <Text style={styles.stickerValue}>{earned >= 10 ? 'есть' : '10'}</Text>
-                <Text style={styles.stickerLabel}>{earned >= 10 ? 'супер-наклейка' : 'слов до наклейки'}</Text>
+                <Text style={styles.stickerValue}>{earned >= 10 ? 'есть' : String(wordsToSticker)}</Text>
+                <Text style={styles.stickerLabel}>
+                  {earned >= 10 ? 'супер-наклейка' : wordsToSticker === 1 ? 'слово до наклейки' : 'слов до наклейки'}
+                </Text>
               </View>
             </View>
           </View>
@@ -102,6 +113,7 @@ export default function AlbumScreen() {
               const art = WORD_ART[level.slug] ?? {};
               const tint = LETTER_TINT[level.letter] ?? APP_THEME.surfaceLight;
               const ink = LETTER_INK[level.letter] ?? APP_THEME.accentBlueDark;
+              const starCount = Math.max(1, Math.min(4, stars[level.slug] ?? 1));
               return (
                 <Pressable
                   key={level.slug}
@@ -116,6 +128,8 @@ export default function AlbumScreen() {
                       loadMazeTheme(),
                     ]);
                     if (done) {
+                      setVoiceOn(voice);
+                      setSelected(level);
                       if (voice) playWordVoice(level.slug);
                       return;
                     }
@@ -133,7 +147,7 @@ export default function AlbumScreen() {
                     });
                   }}
                   accessibilityRole="button"
-                  accessibilityLabel={done ? `Слово ${level.word}, собрано` : `Слово ${level.word}, ещё не собрано. Пройти уровень`}
+                  accessibilityLabel={done ? `Слово ${level.word}, собрано, рейтинг ${starCount} из 4` : `Слово ${level.word}, ещё не собрано. Пройти уровень`}
                   style={[CARD_STYLES.base, styles.card, !done && styles.cardLocked]}
                 >
                   <View style={[styles.letterBadge, { backgroundColor: tint }]}>
@@ -149,12 +163,84 @@ export default function AlbumScreen() {
                     <Text style={styles.lock}>🔒</Text>
                   )}
                   <Text style={styles.word} numberOfLines={1}>{done ? level.word : '???'}</Text>
-                  <Text style={styles.status}>{done ? 'Нажми — услышишь' : 'Пройди уровень'}</Text>
+                  {done && (
+                    <Text style={styles.cardStars} accessibilityLabel={`${starCount} из 4 звёзд`}>
+                      {Array.from({ length: starCount }, (_, i) => (i === 3 ? '🌟' : '⭐')).join('')}
+                    </Text>
+                  )}
+                  <Text style={styles.status}>
+                    {done ? (voiceOn ? 'Нажми — услышишь' : 'Нажми — посмотреть') : 'Пройди уровень'}
+                  </Text>
                 </Pressable>
               );
             })}
           </View>
         </ScrollView>
+
+        <Modal visible={!!selected} transparent animationType="fade" onRequestClose={() => setSelected(null)}>
+          <Pressable style={styles.modalRoot} onPress={() => setSelected(null)}>
+            <Pressable style={styles.modalCard} onPress={() => {}}>
+              {selected && (
+                <>
+                  <Text style={styles.modalLetter}>{selected.letter}</Text>
+                  {selectedArt?.image ? (
+                    <Image source={selectedArt.image} style={styles.modalArt} resizeMode="contain" accessibilityIgnoresInvertColors />
+                  ) : (
+                    <Text style={styles.modalEmoji}>{selectedArt?.emoji ?? '🌟'}</Text>
+                  )}
+                  <Text style={styles.modalWord}>{selected.word}</Text>
+                  <Text style={styles.modalStars}>
+                    {Array.from({ length: selectedStars }, (_, i) => (i === 3 ? '🌟' : '⭐')).join('')}
+                  </Text>
+                  <View style={styles.modalActions}>
+                    <Pressable
+                      onPress={() => { playSfx('click'); if (voiceOn) playWordVoice(selected.slug); }}
+                      accessibilityRole="button"
+                      accessibilityLabel={voiceOn ? `Услышать слово ${selected.word}` : 'Голос выключен'}
+                      style={[styles.modalBtn, !voiceOn && styles.modalBtnMuted]}
+                    >
+                      <Text style={styles.modalBtnText}>{voiceOn ? '🔊 Услышать' : '🔇 Голос выкл.'}</Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={async () => {
+                        playSfx('click');
+                        const [voice, difficulty, dog, hints, magnet, theme] = await Promise.all([
+                          loadVoiceEnabled(),
+                          loadDifficulty(),
+                          loadDogEnabled(),
+                          loadHintsEnabled(),
+                          loadMagnetEnabled(),
+                          loadMazeTheme(),
+                        ]);
+                        setSelected(null);
+                        router.push({
+                          pathname: '/maze',
+                          params: {
+                            slug: selected.slug,
+                            difficulty,
+                            dog: dog ? '1' : '0',
+                            voice: voice ? '1' : '0',
+                            hints: hints ? '1' : '0',
+                            magnet: magnet ? '1' : '0',
+                            theme,
+                          },
+                        });
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Играть уровень ${selected.word}`}
+                      style={styles.modalBtnPrimary}
+                    >
+                      <Text style={styles.modalBtnPrimaryText}>▶ Играть</Text>
+                    </Pressable>
+                  </View>
+                  <Pressable onPress={() => setSelected(null)} accessibilityRole="button" accessibilityLabel="Закрыть">
+                    <Text style={styles.modalClose}>Закрыть</Text>
+                  </Pressable>
+                </>
+              )}
+            </Pressable>
+          </Pressable>
+        </Modal>
       </SafeAreaView>
     </GradientBackground>
   );
@@ -208,7 +294,7 @@ const styles = StyleSheet.create({
   },
   card: {
     width: 108,
-    minHeight: 136,
+    minHeight: 150,
     alignItems: 'center',
     justifyContent: 'center',
     padding: SIZES.paddingSm,
@@ -234,7 +320,8 @@ const styles = StyleSheet.create({
   emoji: { fontSize: 44, marginTop: 10 },
   lock: { fontSize: 40, marginTop: 10 },
   word: { ...TEXT_STYLES.title, fontSize: 14, marginTop: 8 },
-  status: { color: APP_THEME.textMuted, fontSize: 10, marginTop: 2, textAlign: 'center' },
+  cardStars: { fontSize: 10, lineHeight: 13, marginTop: 2, textAlign: 'center' },
+  status: { color: APP_THEME.textMuted, fontSize: 11, marginTop: 2, textAlign: 'center' },
   medalsRow: {
     flexDirection: 'row',
     gap: SIZES.paddingSm,
@@ -285,5 +372,54 @@ const styles = StyleSheet.create({
   },
   stickerIcon: { fontSize: 22 },
   stickerValue: { marginTop: 2, fontSize: 16, fontWeight: 'bold', color: APP_THEME.textPrimary },
-  stickerLabel: { marginTop: 2, fontSize: 10, fontWeight: '700', color: APP_THEME.textMuted, textAlign: 'center' },
+  stickerLabel: { marginTop: 2, fontSize: 11, fontWeight: '700', color: APP_THEME.textMuted, textAlign: 'center' },
+  modalRoot: {
+    flex: 1,
+    backgroundColor: APP_THEME.overlaySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: SIZES.paddingLg,
+  },
+  modalCard: {
+    ...CARD_STYLES.base,
+    width: '100%',
+    maxWidth: 360,
+    alignItems: 'center',
+    padding: SIZES.paddingXl,
+    borderWidth: 3,
+    borderColor: APP_THEME.accentGold,
+    borderRadius: SIZES.radiusXl,
+  },
+  modalLetter: {
+    ...TEXT_STYLES.title,
+    fontSize: 28,
+    color: APP_THEME.sloganWarm,
+  },
+  modalArt: { width: 120, height: 120, marginTop: SIZES.paddingSm },
+  modalEmoji: { fontSize: 72, marginTop: SIZES.paddingSm },
+  modalWord: { ...TEXT_STYLES.title, fontSize: 30, marginTop: SIZES.paddingSm, color: APP_THEME.accentBlueDark },
+  modalStars: { fontSize: 24, marginTop: SIZES.paddingSm },
+  modalActions: { flexDirection: 'row', gap: SIZES.paddingSm, marginTop: SIZES.paddingLg, flexWrap: 'wrap', justifyContent: 'center' },
+  modalBtn: {
+    backgroundColor: APP_THEME.surfaceLight,
+    borderWidth: 2,
+    borderColor: APP_THEME.borderWarm,
+    borderRadius: SIZES.radiusRound,
+    paddingHorizontal: SIZES.paddingLg,
+    paddingVertical: SIZES.paddingSm,
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  modalBtnMuted: { opacity: 0.7 },
+  modalBtnText: { color: APP_THEME.textPrimary, fontWeight: '700', fontSize: 14 },
+  modalBtnPrimary: {
+    backgroundColor: APP_THEME.accentGreen,
+    borderRadius: SIZES.radiusRound,
+    paddingHorizontal: SIZES.paddingLg,
+    paddingVertical: SIZES.paddingSm,
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  modalBtnPrimaryText: { color: APP_THEME.textOnColor, fontWeight: '800', fontSize: 14 },
+  modalClose: { color: APP_THEME.textMuted, marginTop: SIZES.paddingMd, fontSize: 14, fontWeight: '700' },
 });

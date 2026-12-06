@@ -36,13 +36,14 @@ import WordSlots from '../components/maze/WordSlots';
 import { BigButton, SecondaryButton } from '../components/maze/MazeButtons';
 import FloatChar, { type FloatLetter } from '../components/maze/FloatChar';
 import GoldGlow from '../components/maze/GoldGlow';
-import BonusPickup from '../components/maze/BonusPickup';
+import BonusPickup, { type BonusKind } from '../components/maze/BonusPickup';
 import StarCell from '../components/maze/StarCell';
 import DogBeam from '../components/maze/DogBeam';
 import DogView from '../components/maze/DogView';
 import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, levelBySlug, nextLevel, type LevelInfo } from '../data/levels';
 import { WORD_ART } from '../data/wordImages';
+import { WORD_DECOR } from '../data/levelDecor';
 import { GAME_ART } from '../data/gameArt';
 import { LETTER_INK, LETTER_TINT } from '../data/letterColors';
 import {
@@ -51,6 +52,7 @@ import {
   CAT_JUMP_MS,
   chaseStep,
   decorCells,
+  distField,
   DOG_ALERT_MS,
   DOG_BEAM_RANGE,
   DOG_BODY_RADIUS,
@@ -86,7 +88,7 @@ import { playSfx } from '../utils/sounds';
 import { stopAllSounds } from '../utils/audioEngine';
 import { playLetterVoice, playWordVoice, playPraiseVoice, stopVoicePlayback } from '../utils/voice';
 import { markCompleted, bumpBonusFishTotal, bumpBonusShieldTotal, grantAward, loadCompleted, loadBonusFishTotal, loadBonusShieldTotal, saveStarBest, type Difficulty, type MazeThemeId, type AwardId } from '../utils/storage';
-import { ratingStars } from '../utils/rating';
+import { ratingStarsWithTime, parTimeForSize } from '../utils/rating';
 import { useReduceMotion } from '../utils/motion';
 import { APP_THEME, FONT_FAMILY_SYSTEM, MAZE_THEMES } from '../utils/theme';
 import { CARD_STYLES, SIZES, TEXT_STYLES } from '../utils/sharedStyles';
@@ -127,6 +129,15 @@ type Phase = 'ready' | 'playing' | 'won' | 'caught';
 
 const cellKey = (c: Cell) => `${c.x},${c.y}`;
 
+const AWARD_META: Record<AwardId, { icon: string; title: string; sub: string }> = {
+  words_1: { icon: '🌟', title: 'Первая награда!', sub: 'Первое слово собрано' },
+  words_5: { icon: '🥉', title: 'Бронзовая награда!', sub: '5 слов в альбоме' },
+  words_15: { icon: '🥈', title: 'Серебряная награда!', sub: '15 слов в альбоме' },
+  words_30: { icon: '🥇', title: 'Золотая награда!', sub: 'Все слова собраны!' },
+  fish_10: { icon: '🐟', title: 'Рыбный мастер!', sub: 'Собрано 10 рыбок' },
+  shield_10: { icon: '🫧', title: 'Щит-защитник!', sub: 'Собрано 10 щитов' },
+};
+
 /** Вибрация - на вебе тихий no-op (catch обязателен). */
 function haptic(kind: 'light' | 'success' | 'warning'): void {
   const run = () => {
@@ -151,6 +162,30 @@ function farthestCell(maze: MazeLevel, from: Cell): Cell {
     }
   }
   return best;
+}
+
+/** Самая дальняя свободная клетка по BFS - спавн пёсика вне финиша/букв. */
+function farthestFreeCell(maze: MazeLevel, from: Cell, avoid: ReadonlySet<string>): Cell {
+  const dist = distField(maze, from);
+  let best: Cell = maze.start;
+  let bestDist = -1;
+  for (let y = 0; y < maze.size; y++) {
+    for (let x = 0; x < maze.size; x++) {
+      if (avoid.has(`${x},${y}`)) continue;
+      const d = dist[y * maze.size + x]!;
+      if (Number.isFinite(d) && d > bestDist) {
+        bestDist = d;
+        best = { x, y };
+      }
+    }
+  }
+  return bestDist >= 0 ? best : farthestCell(maze, from);
+}
+
+/** Секунды → «м:сс» для карточки победы. */
+function formatClock(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
 export default function MazeScreen() {
@@ -187,7 +222,10 @@ export default function MazeScreen() {
   const dogChaseMult = isEasy ? 1.45 : DOG_CHASE_SPEED_MULT;
   const dogPatrolSpeed = isEasy ? 1.0 : DOG_PATROL_SPEED;
   const interior = useMemo(() => interiorWallsPath(maze.size, maze.vw, maze.hw), [maze]);
-  const decor = useMemo(() => decorCells(maze, level.letter, level.word), [maze, level]);
+  const decor = useMemo(
+    () => decorCells(maze, level.letter, level.word, mazeTheme, WORD_DECOR[level.slug]),
+    [maze, level, mazeTheme],
+  );
   const art = WORD_ART[level.slug] ?? {};
   const bonuses = useMemo(() => {
     const occupied = new Set<string>([
@@ -203,15 +241,26 @@ export default function MazeScreen() {
         if (!occupied.has(k)) free.push({ x, y });
       }
     }
-    // deterministic pick
-    const pick = (seed: number) => free.length ? free[seed % free.length]! : null;
-    const a = pick((level.number * 7) % Math.max(1, free.length));
-    const b = pick((level.number * 13 + 3) % Math.max(1, free.length));
-    const out: { kind: 'fish' | 'shield'; cell: Cell }[] = [];
-    if (a) out.push({ kind: 'fish', cell: a });
-    if (b && (b.x !== a?.x || b.y !== a?.y)) out.push({ kind: 'shield', cell: b });
+    // deterministic pick, четыре разных вида бонусов
+    const kinds: BonusKind[] = dogOn ? ['fish', 'shield', 'freeze', 'slow'] : ['fish', 'shield'];
+    const out: { kind: BonusKind; cell: Cell }[] = [];
+    const used = new Set<string>();
+    for (let i = 0; i < kinds.length && free.length > 0; i++) {
+      const start = (level.number * (7 + i * 6) + i * 13) % free.length;
+      let cell: Cell | null = null;
+      for (let step = 0; step < free.length; step++) {
+        const candidate = free[(start + step) % free.length]!;
+        if (!used.has(cellKey(candidate))) {
+          cell = candidate;
+          break;
+        }
+      }
+      if (!cell) break;
+      used.add(cellKey(cell));
+      out.push({ kind: kinds[i]!, cell });
+    }
     return out;
-  }, [decor, level.number, maze]);
+  }, [decor, dogOn, level.number, maze]);
 
   /** Клетка → индекс буквы слова (для сбора). */
   const letterAt = useMemo(() => {
@@ -272,8 +321,12 @@ export default function MazeScreen() {
       новом уровне и в «Ещё раз». Прыжок/кость на рейтинг не влияют. */
   const catchesRef = useRef(0);
   const pathHintUsedRef = useRef(false);
+  const pathHintCountRef = useRef(0);
+  /** Старт «золотой» попытки: 4-я звезда за время, без жёсткого таймера. */
+  const runStartedAtRef = useRef(0);
   /** Рейтинг текущей победы - показывается в карточке «Победа». */
-  const [winStars, setWinStars] = useState<1 | 2 | 3>(3);
+  const [winStars, setWinStars] = useState<1 | 2 | 3 | 4>(3);
+  const [winSeconds, setWinSeconds] = useState(0);
   /** Указатель «ведения»: координаты в пикселях поля, null - цели нет. */
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
   const lastStepAtRef = useRef(0);
@@ -327,6 +380,12 @@ export default function MazeScreen() {
   const speedBoostUntilRef = useRef(0);
   const [speedBoostOn, setSpeedBoostOn] = useState(false);
   const speedBoostOnRef = useRef(false);
+  const freezeUntilRef = useRef(0);
+  const [freezeOn, setFreezeOn] = useState(false);
+  const freezeOnRef = useRef(false);
+  const slowUntilRef = useRef(0);
+  const [slowOn, setSlowOn] = useState(false);
+  const slowOnRef = useRef(false);
   const [rewardToast, setRewardToast] = useState<{ icon: string; title: string; sub: string } | null>(null);
   const rewardAnim = useRef(new Animated.Value(0)).current;
 
@@ -415,17 +474,27 @@ export default function MazeScreen() {
       speedBoostUntilRef.current = 0;
       speedBoostOnRef.current = false;
       setSpeedBoostOn(false);
+      freezeUntilRef.current = 0;
+      freezeOnRef.current = false;
+      setFreezeOn(false);
+      slowUntilRef.current = 0;
+      slowOnRef.current = false;
+      setSlowOn(false);
+      runStartedAtRef.current = toPhase === 'playing' ? Date.now() : 0;
+      setWinSeconds(0);
       setPhaseBoth(toPhase);
     },
     [
       beamPx,
       catAnim,
+      catWinScale,
       centerPx,
       clearAll,
       dogAnim,
       dogBeamAnim,
       dogBeamOpacity,
       dogBeamRot,
+      dogHintOpacity,
       hintOpacity,
       maze,
       setDogActiveBoth,
@@ -444,6 +513,7 @@ export default function MazeScreen() {
     setPrevSlug(level.slug);
     catchesRef.current = 0;
     pathHintUsedRef.current = false;
+    pathHintCountRef.current = 0;
     resetRound('ready');
   }
 
@@ -455,37 +525,43 @@ export default function MazeScreen() {
       collectedCountRef.current += 1;
       const count = collectedCountRef.current;
       setCollectedCount(count);
-      playSfx('chomp');
-      if (voiceEnabled) playLetterVoice(level.word[idx]!.toUpperCase());
+      const ch = level.word[idx]!.toUpperCase();
+      playSfx(isVowel(ch) ? 'letter_vowel' : 'letter_consonant');
+      if (voiceEnabled) playLetterVoice(ch);
       haptic('light');
       if (!reduceMotion) {
-        const ch = level.word[idx]!.toUpperCase();
         setFloatLetter({ char: ch, x: c.x, y: c.y, key: Date.now() });
         schedule(() => setFloatLetter(null), 800);
         setCollectBurst({ x: c.x, y: c.y, key: Date.now() + 1, color: APP_THEME.accentGold });
         schedule(() => setCollectBurst(null), 750);
       }
       // Пёсик выбегает на первой собранной букве (после поимки - снова
-      // на первой следующей). Не выпрыгивать на котёнка: если он на клетке
-      // звезды - пёсик ждёт в дальнем углу.
+      // на первой следующей). Спавн - далеко и от кота, и от финиша, и
+      // от букв: пёсик не появляется прямо на звезде или под лапой.
       if (dogOn && !dogSpawnedRef.current) {
         dogSpawnedRef.current = true;
-        const spawn =
-          cellKey(catRef.current) === cellKey(maze.finish)
-            ? farthestCell(maze, catRef.current)
-            : maze.finish;
+        const avoid = new Set<string>([
+          cellKey(maze.finish),
+          cellKey(catRef.current),
+          ...maze.letterCells.map(cellKey),
+        ]);
+        const spawn = farthestFreeCell(maze, catRef.current, avoid);
         dogRef.current = { ...spawn };
         const spawnPos: Point = { x: spawn.x + 0.5, y: spawn.y + 0.5 };
         dogPosRef.current = spawnPos;
         dogAnim.setValue(centerPx(spawnPos));
-        dogAngleRef.current = 0;
+        const spawnAngle = Math.atan2(
+          catPosRef.current.y - spawnPos.y,
+          catPosRef.current.x - spawnPos.x,
+        );
+        dogAngleRef.current = spawnAngle;
         dogPatrolTargetRef.current = null;
         dogSuspicionRef.current = 0;
         dogLostRef.current = 0;
         dogHintRef.current = false;
         dogRestRef.current = 0;
         dogBeamAnim.setValue(beamPx(spawnPos));
-        dogBeamRot.setValue(0);
+        dogBeamRot.setValue(spawnAngle * (180 / Math.PI));
         dogBeamOpacity.setValue(0.7);
         setDogActiveBoth(true);
         setDogModeBoth('patrol');
@@ -499,6 +575,7 @@ export default function MazeScreen() {
       dogBeamAnim,
       dogBeamOpacity,
       dogBeamRot,
+      dogOn,
       letterAt,
       level,
       maze,
@@ -506,22 +583,14 @@ export default function MazeScreen() {
       schedule,
       setDogActiveBoth,
       setDogModeBoth,
+      voiceEnabled,
     ],
   );
 
   // ─── Победа / поимка ────────────────────────────────────
   
-  const awardMeta: Record<AwardId, { icon: string; title: string; sub: string }> = {
-    words_1: { icon: '🌟', title: 'Первая награда!', sub: 'Первое слово собрано' },
-    words_5: { icon: '🥉', title: 'Бронзовая награда!', sub: '5 слов в альбоме' },
-    words_15: { icon: '🥈', title: 'Серебряная награда!', sub: '15 слов в альбоме' },
-    words_30: { icon: '🥇', title: 'Золотая награда!', sub: 'Все слова собраны!' },
-    fish_10: { icon: '🐟', title: 'Рыбный мастер!', sub: 'Собрано 10 рыбок' },
-    shield_10: { icon: '🫧', title: 'Щит-защитник!', sub: 'Собрано 10 щитов' },
-  };
-
   const showReward = useCallback((id: AwardId) => {
-    const meta = awardMeta[id];
+    const meta = AWARD_META[id];
     setRewardToast(meta);
     rewardAnim.setValue(0);
     Animated.sequence([
@@ -558,8 +627,15 @@ const winRound = useCallback(() => {
     pointerRef.current = null; // финиш: кот больше не тянется к старой точке
     playSfx('win');
     haptic('success');
-    const stars = ratingStars(catchesRef.current, pathHintUsedRef.current);
+    const seconds = runStartedAtRef.current > 0 ? (Date.now() - runStartedAtRef.current) / 1000 : 0;
+    const stars = ratingStarsWithTime(
+      catchesRef.current,
+      pathHintUsedRef.current,
+      seconds,
+      parTimeForSize(maze.size),
+    );
     setWinStars(stars);
+    setWinSeconds(seconds);
     void (async () => {
       await markCompleted(level.slug);
       await saveStarBest(level.slug, stars); // лучший рейтинг не ухудшается
@@ -572,11 +648,11 @@ const winRound = useCallback(() => {
     ]).start();
     schedule(() => { if (voiceEnabled) playPraiseVoice(); }, 350);
     schedule(() => { if (voiceEnabled) playWordVoice(level.slug); }, 1600);
-  }, [catWinScale, checkAwards, level.slug, schedule, setPhaseBoth, voiceEnabled]);
+  }, [catWinScale, checkAwards, level.slug, maze.size, schedule, setPhaseBoth, voiceEnabled]);
 
   // Звёзды рейтинга в карточке победы: выпрыгивают по очереди.
   // «Уменьшить движение» — показываем сразу, без анимации.
-  const winStarAnims = useRef([new Animated.Value(0), new Animated.Value(0), new Animated.Value(0)]).current;
+  const winStarAnims = useRef([new Animated.Value(0), new Animated.Value(0), new Animated.Value(0), new Animated.Value(0)]).current;
   useEffect(() => {
     if (phase !== 'won') {
       winStarAnims.forEach((a) => a.setValue(0));
@@ -595,6 +671,23 @@ const winRound = useCallback(() => {
     anims.forEach((a) => a.start());
     return () => anims.forEach((a) => a.stop());
   }, [phase, reduceMotion, winStarAnims]);
+
+  // Пульс следующей цели (буква/звезда). Раньше значение не анимировалось
+  // и рамка стояла на месте; теперь дышит, но уважает reduce-motion.
+  useEffect(() => {
+    if (phase !== 'playing' || reduceMotion) {
+      targetPulse.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(targetPulse, { toValue: 1, duration: 850, useNativeDriver: true }),
+        Animated.timing(targetPulse, { toValue: 0, duration: 850, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [phase, reduceMotion, targetPulse]);
 
   const caught = useCallback(() => {
     if (phaseRef.current !== 'playing') return;
@@ -631,14 +724,13 @@ const winRound = useCallback(() => {
     livesRef.current = nextLives;
     setLives(nextLives);
 
-    // Короткая пауза — и раунд начинается заново.
-    schedule(() => {
-      if (livesRef.current <= 0) {
-        livesRef.current = 3;
-        setLives(3);
-      }
-      resetRound('playing');
-    }, 1100);
+    // Короткая пауза — и раунд начинается заново. Если жизни кончились,
+    // даём ребёнку спокойную паузу и явную кнопку, а не молчаливый сброс.
+    if (nextLives > 0) {
+      schedule(() => {
+        resetRound('playing');
+      }, 1100);
+    }
   }, [resetRound, schedule, setDogActiveBoth, setDogModeBoth, setPhaseBoth]);
 
   // ─── Подсказка «собери все буквы» ───────────────────────
@@ -712,7 +804,10 @@ const winRound = useCallback(() => {
 
   const showHintPath = useCallback(() => {
     if (phaseRef.current !== 'playing') return;
-    pathHintUsedRef.current = true; // подсказка пути — максимум 2★
+    // Первый «Путь» в раунде - бесплатный: ребёнку нужно освоиться.
+    // Со второго использования подсказка ограничивает рейтинг 2★.
+    if (pathHintCountRef.current > 0) pathHintUsedRef.current = true;
+    pathHintCountRef.current += 1;
     const from = catRef.current;
     const target = currentIdx >= 0 ? maze.letterCells[currentIdx] : maze.finish;
     if (!target) return;
@@ -726,7 +821,7 @@ const winRound = useCallback(() => {
       cur = next;
     }
     setHintPath(pts);
-    schedule(() => setHintPath(null), 2200);
+    schedule(() => setHintPath(null), 4500);
     playSfx('click');
   }, [currentIdx, maze, schedule]);
 
@@ -781,6 +876,16 @@ const winRound = useCallback(() => {
           speedBoostOnRef.current = boostedNow;
           setSpeedBoostOn(boostedNow);
         }
+        const freezeNow = Date.now() < freezeUntilRef.current;
+        if (freezeNow !== freezeOnRef.current) {
+          freezeOnRef.current = freezeNow;
+          setFreezeOn(freezeNow);
+        }
+        const slowNow = !freezeNow && Date.now() < slowUntilRef.current;
+        if (slowNow !== slowOnRef.current) {
+          slowOnRef.current = slowNow;
+          setSlowOn(slowNow);
+        }
         const to = followPointer(segments, from, target, boostedNow ? dtMs * 1.7 : dtMs);
         const moved = Math.hypot(to.x - from.x, to.y - from.y);
         if (moved > 0.0001) {
@@ -828,20 +933,39 @@ const winRound = useCallback(() => {
         if (bonus) {
           bonusTakenRef.current = { ...bonusTakenRef.current, [bKey]: true };
           setBonusTaken({ ...bonusTakenRef.current });
-          playSfx('star');
+          const burstColor =
+            bonus.kind === 'fish'
+              ? APP_THEME.accentBlue
+              : bonus.kind === 'shield'
+                ? APP_THEME.accentGreen
+                : bonus.kind === 'freeze'
+                  ? APP_THEME.accentCyan
+                  : APP_THEME.accentViolet;
           if (!reduceMotion) {
-            setCollectBurst({ x: c.x, y: c.y, key: Date.now() + 7, color: bonus.kind === 'fish' ? APP_THEME.accentBlue : APP_THEME.accentGreen });
+            setCollectBurst({ x: c.x, y: c.y, key: Date.now() + 7, color: burstColor });
             schedule(() => setCollectBurst(null), 750);
           }
           if (bonus.kind === 'fish') {
+            playSfx('star');
             speedBoostUntilRef.current = Date.now() + 2200;
             speedBoostOnRef.current = true;
             setSpeedBoostOn(true);
             void bumpBonusFishTotal().then(() => checkAwards());
-          } else {
+          } else if (bonus.kind === 'shield') {
+            playSfx('star');
             shieldRef.current = true;
             setShieldOn(true);
             void bumpBonusShieldTotal().then(() => checkAwards());
+          } else if (bonus.kind === 'freeze') {
+            playSfx('powerup_freeze');
+            freezeUntilRef.current = Date.now() + 3200;
+            freezeOnRef.current = true;
+            setFreezeOn(true);
+          } else {
+            playSfx('powerup_slow');
+            slowUntilRef.current = Date.now() + 4500;
+            slowOnRef.current = true;
+            setSlowOn(true);
           }
         }
         if (c.x === maze.finish.x && c.y === maze.finish.y) {
@@ -876,14 +1000,17 @@ const winRound = useCallback(() => {
     [
       bonuses,
       catAnim,
+      catFacing,
       centerPx,
       cell,
+      checkAwards,
       collectAt,
-      hasLineOfSight,
       isEasy,
       level.word.length,
-      maze,
       magnetOn,
+      maze,
+      reduceMotion,
+      schedule,
       segments,
       showStarHint,
       winRound,
@@ -904,12 +1031,34 @@ const winRound = useCallback(() => {
       const cat = catPosRef.current;
       const chasing = dogModeRef.current === 'chase';
       const bone = bonePosRef.current;
+      const now = Date.now();
+      const frozen = now < freezeUntilRef.current;
+      const slowed = !frozen && now < slowUntilRef.current;
+      if (frozen !== freezeOnRef.current) {
+        freezeOnRef.current = frozen;
+        setFreezeOn(frozen);
+      }
+      if (slowed !== slowOnRef.current) {
+        slowOnRef.current = slowed;
+        setSlowOn(slowed);
+      }
+      if (frozen) {
+        dogBeamAnim.setValue(beamPx(dogPosRef.current));
+        dogBeamOpacity.setValue(0.18);
+        dogHintOpacity.setValue(0);
+        return;
+      }
+      const dogDt = slowed ? dtMs * 0.45 : dtMs;
+      // Мягкая адаптация: после двух поимок пёсик становится добрее -
+      // медленнее, с более длинным «прицеливанием» и передышкой.
+      const kindness = catchesRef.current >= 2;
+      const alertWindow = kindness ? dogAlertMs * 1.35 : dogAlertMs;
 
       // Брошенная кость: пёсик бежит к ней и отвлекается.
       if (bone) {
         const toBone = Math.hypot(bone.x - dog.x, bone.y - dog.y);
         if (toBone < 0.35) {
-          boneEatLeftRef.current -= dtMs;
+          boneEatLeftRef.current -= dogDt;
           dogBeamAnim.setValue(beamPx(dogPosRef.current));
           dogBeamOpacity.setValue(0.35);
           dogHintOpacity.setValue(0);
@@ -925,13 +1074,13 @@ const winRound = useCallback(() => {
         }
         const next = chaseStep(maze, dogRef.current, { x: Math.floor(bone.x), y: Math.floor(bone.y) });
         const waypoint = next ? { x: next.x + 0.5, y: next.y + 0.5 } : bone;
-        const to = followTarget(segments, dog, waypoint, dtMs, DOG_PATROL_SPEED * 1.1, DOG_FOLLOW_TAU_MS, DOG_BODY_RADIUS, 0.35);
+        const to = followTarget(segments, dog, waypoint, dogDt, DOG_PATROL_SPEED * 1.1, DOG_FOLLOW_TAU_MS, DOG_BODY_RADIUS, 0.35);
         const moved = Math.hypot(to.x - dog.x, to.y - dog.y);
         if (moved > 0.0001) {
           dogPosRef.current = to;
           dogAnim.setValue(centerPx(to));
           const desired = Math.atan2(to.y - dog.y, to.x - dog.x);
-          const turn = 1 - Math.exp(-dtMs / 110);
+          const turn = 1 - Math.exp(-dogDt / 110);
           dogAngleRef.current = dogAngleRef.current + normalizeAngle(desired - dogAngleRef.current) * turn;
           dogBeamRot.setValue(dogAngleRef.current * (180 / Math.PI));
         }
@@ -946,7 +1095,7 @@ const winRound = useCallback(() => {
 
       // Короткая передышка после погони - ребёнку проще уйти.
       if (!chasing && dogRestRef.current > 0) {
-        dogRestRef.current = Math.max(0, dogRestRef.current - dtMs);
+        dogRestRef.current = Math.max(0, dogRestRef.current - dogDt);
         dogBeamAnim.setValue(beamPx(dogPosRef.current));
         dogBeamOpacity.setValue(0.45);
         dogHintOpacity.setValue(0);
@@ -957,7 +1106,7 @@ const winRound = useCallback(() => {
       if (chasing) {
         const dist = Math.hypot(cat.x - dog.x, cat.y - dog.y);
         if (dist <= dogChaseSense) dogLostRef.current = 0;
-        else dogLostRef.current += dtMs;
+        else dogLostRef.current += dogDt;
         if (dogLostRef.current >= dogLoseMs) {
           setDogModeBoth('patrol');
           dogSuspicionRef.current = 0;
@@ -971,16 +1120,20 @@ const winRound = useCallback(() => {
       }
 
       const dogCell = dogRef.current;
+      const currentGoalCell =
+        collectedCountRef.current < level.word.length
+          ? maze.letterCells[collectedCountRef.current]!
+          : maze.finish;
 
       if (chasing) {
         const next = chaseStep(maze, dogCell, catRef.current);
         const waypoint: Point = next ? { x: next.x + 0.5, y: next.y + 0.5 } : cat;
-        const speed = (1000 / level.dogStepMs) * dogChaseMult;
+        const speed = (1000 / level.dogStepMs) * dogChaseMult * (kindness ? 0.84 : 1);
         const to = followTarget(
           segments,
           dog,
           waypoint,
-          dtMs,
+          dogDt,
           speed,
           DOG_FOLLOW_TAU_MS,
           DOG_BODY_RADIUS,
@@ -991,7 +1144,7 @@ const winRound = useCallback(() => {
           dogPosRef.current = to;
           dogAnim.setValue(centerPx(to));
           const desired = Math.atan2(to.y - dog.y, to.x - dog.x);
-          const turn = 1 - Math.exp(-dtMs / 110);
+          const turn = 1 - Math.exp(-dogDt / 110);
           dogAngleRef.current = dogAngleRef.current + normalizeAngle(desired - dogAngleRef.current) * turn;
           dogBeamRot.setValue(dogAngleRef.current * (180 / Math.PI));
         }
@@ -1018,24 +1171,24 @@ const winRound = useCallback(() => {
         );
 
         if (sees) {
-          dogSuspicionRef.current += dtMs;
+          dogSuspicionRef.current += dogDt;
           const toCat = Math.atan2(
             catPosRef.current.y - dogPosRef.current.y,
             catPosRef.current.x - dogPosRef.current.x,
           );
-          const turn = 1 - Math.exp(-dtMs / 140);
+          const turn = 1 - Math.exp(-dogDt / 140);
           dogAngleRef.current += normalizeAngle(toCat - dogAngleRef.current) * turn;
           dogBeamRot.setValue(dogAngleRef.current * (180 / Math.PI));
           dogBeamAnim.setValue(beamPx(dogPosRef.current));
 
-          const alert = Math.min(1, dogSuspicionRef.current / dogAlertMs);
+          const alert = Math.min(1, dogSuspicionRef.current / alertWindow);
           dogBeamOpacity.setValue(0.55 + 0.45 * alert);
           dogHintOpacity.setValue(alert > 0.05 ? 1 : 0);
           if (alert >= 0.35 && !dogHintRef.current) {
             dogHintRef.current = true;
             playSfx('magic');
           }
-          if (dogSuspicionRef.current >= dogAlertMs) {
+          if (dogSuspicionRef.current >= alertWindow) {
             setDogModeBoth('chase');
             dogSuspicionRef.current = 0;
             dogLostRef.current = 0;
@@ -1052,14 +1205,14 @@ const winRound = useCallback(() => {
           dogBeamOpacity.setValue(0.55);
 
           if (!dogPatrolTargetRef.current) {
-            dogPatrolTargetRef.current = pickPatrolTarget(maze, dogCell, catRef.current);
+            dogPatrolTargetRef.current = pickPatrolTarget(maze, dogCell, catRef.current, Math.random, currentGoalCell);
           }
           let target = dogPatrolTargetRef.current;
           let next = chaseStep(maze, dogCell, target);
           if (!next) {
             const center: Point = { x: target.x + 0.5, y: target.y + 0.5 };
             if (Math.hypot(center.x - dog.x, center.y - dog.y) < 0.18) {
-              dogPatrolTargetRef.current = pickPatrolTarget(maze, dogCell, catRef.current);
+              dogPatrolTargetRef.current = pickPatrolTarget(maze, dogCell, catRef.current, Math.random, currentGoalCell);
               target = dogPatrolTargetRef.current;
               next = chaseStep(maze, dogCell, target);
             }
@@ -1072,8 +1225,8 @@ const winRound = useCallback(() => {
             segments,
             dog,
             waypoint,
-            dtMs,
-            dogPatrolSpeed,
+            dogDt,
+            dogPatrolSpeed * (kindness ? 0.85 : 1),
             DOG_FOLLOW_TAU_MS,
             DOG_BODY_RADIUS,
             0.35,
@@ -1083,7 +1236,7 @@ const winRound = useCallback(() => {
             dogPosRef.current = to;
             dogAnim.setValue(centerPx(to));
             const desired = Math.atan2(to.y - dog.y, to.x - dog.x);
-            const turn = 1 - Math.exp(-dtMs / 110);
+            const turn = 1 - Math.exp(-dogDt / 110);
             dogAngleRef.current = dogAngleRef.current + normalizeAngle(desired - dogAngleRef.current) * turn;
             dogBeamRot.setValue(dogAngleRef.current * (180 / Math.PI));
           }
@@ -1100,17 +1253,19 @@ const winRound = useCallback(() => {
       beamPx,
       caught,
       centerPx,
+      dogAlertMs,
       dogAnim,
       dogBeamAnim,
       dogBeamOpacity,
       dogBeamRot,
-      dogAlertMs,
       dogCatchDist,
       dogChaseMult,
       dogChaseSense,
+      dogHintOpacity,
       dogLoseMs,
       dogPatrolSpeed,
       level.dogStepMs,
+      level.word.length,
       maze,
       segments,
       setDogModeBoth,
@@ -1310,6 +1465,8 @@ const winRound = useCallback(() => {
             ))}
             {shieldOn && <Text style={styles.bonusBadge}>🫧</Text>}
             {speedBoostOn && <Text style={styles.bonusBadge}>🐟</Text>}
+            {freezeOn && <Text style={styles.bonusBadge}>❄️</Text>}
+            {slowOn && <Text style={styles.bonusBadge}>⏳</Text>}
           </View>
           <Pressable
             onPress={() => { playSfx('click'); if (voiceEnabled) playWordVoice(level.slug); }}
@@ -1375,7 +1532,7 @@ const winRound = useCallback(() => {
                     y={wm}
                     width={maze.size - wm * 2}
                     height={maze.size - wm * 2}
-                    opacity={APP_THEME.mazeWatermarkOpacity}
+                    opacity={themePalette.watermarkOpacity}
                     preserveAspectRatio="xMidYMid meet"
                   />
                 ) : (
@@ -1385,7 +1542,7 @@ const winRound = useCallback(() => {
                       y={maze.size / 2 + maze.size * 0.16}
                       fontSize={maze.size * 0.42}
                       textAnchor="middle"
-                      opacity={APP_THEME.mazeWatermarkOpacity}
+                      opacity={themePalette.watermarkOpacity}
                     >
                       {art.emoji}
                     </SvgText>
@@ -1400,7 +1557,7 @@ const winRound = useCallback(() => {
                     y={d.cell.y + 0.63}
                     fontSize={0.4}
                     textAnchor="middle"
-                    opacity={APP_THEME.mazeTreeOpacity}
+                    opacity={themePalette.treeOpacity}
                   >
                     {d.emoji}
                   </SvgText>
@@ -1417,12 +1574,12 @@ const winRound = useCallback(() => {
                     height={maze.size - 0.13}
                     rx={wallRx}
                     fill="none"
-                    stroke={APP_THEME.mazeWallShadow}
+                    stroke={themePalette.wallShadow}
                     strokeWidth={0.15}
                   />
                   <Path
                     d={interior}
-                    stroke={APP_THEME.mazeWallShadow}
+                    stroke={themePalette.wallShadow}
                     strokeWidth={0.15}
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -1452,7 +1609,7 @@ const winRound = useCallback(() => {
                 <G transform="translate(-0.012, -0.02)">
                   <Path
                     d={interior}
-                    stroke={APP_THEME.mazeWallHighlight}
+                    stroke={themePalette.wallHighlight}
                     strokeWidth={0.035}
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -1462,7 +1619,7 @@ const winRound = useCallback(() => {
                 </G>
 
                 {/* Мягкое радужное переливание стен */}
-                <RainbowWalls interior={interior} size={maze.size} rx={wallRx} />
+                <RainbowWalls interior={interior} size={maze.size} rx={wallRx} reduceMotion={reduceMotion} />
 
                 {/* Лёгкий след котёнка */}
                 {trail.map((p, i) => (
@@ -1506,7 +1663,7 @@ const winRound = useCallback(() => {
                         y={c.y + 0.16}
                         width={0.68}
                         height={0.68}
-                        rx={0.16}
+                        rx={warm ? 0.34 : 0.16}
                         fill={current ? APP_THEME.mazeCurrentBg : warm ? APP_THEME.mazeVowelBg : APP_THEME.mazeConsonantBg}
                         stroke={current ? APP_THEME.mazeCurrentBorder : warm ? APP_THEME.mazeVowelBorder : APP_THEME.mazeConsonantBorder}
                         strokeWidth={0.04}
@@ -1548,7 +1705,7 @@ const winRound = useCallback(() => {
                 >
                   <Path
                     d={interior}
-                    stroke={APP_THEME.mazeWallShadow}
+                    stroke={themePalette.wallShadow}
                     strokeWidth={0.15}
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -1561,7 +1718,7 @@ const winRound = useCallback(() => {
                     height={maze.size - 0.13}
                     rx={wallRx}
                     fill="none"
-                    stroke={APP_THEME.mazeWallShadow}
+                    stroke={themePalette.wallShadow}
                     strokeWidth={0.13}
                   />
                 </Svg>
@@ -1572,9 +1729,6 @@ const winRound = useCallback(() => {
               {collectBurst && (
                 <CollectBurst key={collectBurst.key} x={collectBurst.x} y={collectBurst.y} cell={cell} color={collectBurst.color} />
               )}
-
-              {/* Звезда-финиш */}
-              <StarCell pos={maze.finish} px={cell} reduceMotion={reduceMotion} />
 
               {/* Бонусы */}
               {bonuses.map((b) => {
@@ -1612,6 +1766,10 @@ const winRound = useCallback(() => {
                 />
               )}
 
+              {/* Звезда-финиш - поверх пёсика: если он оказался на клетке,
+                  звезда не исчезает под ним. */}
+              <StarCell pos={maze.finish} px={cell} reduceMotion={reduceMotion} />
+
               {/* Золотая подсветка текущей буквы */}
               {currentCell && (
                 <GoldGlow cell={currentCell} px={cell} reduceMotion={reduceMotion} />
@@ -1641,7 +1799,7 @@ const winRound = useCallback(() => {
                 );
               })()}
 
-              <CatAura anim={catAnim} cell={cell} />
+              <CatAura anim={catAnim} cell={cell} reduceMotion={reduceMotion} />
 
               {/* Котёнок: фирменный маскот Буквоша (не системный эмодзи).
                   pointerEvents none - касание всегда считается от поля, а не
@@ -1673,7 +1831,7 @@ const winRound = useCallback(() => {
             </View>
 
             {/* Золотая рамка доски - поверх поля, не влияет на раскладку */}
-            <View pointerEvents="none" style={styles.boardFrame} />
+            <View pointerEvents="none" style={[styles.boardFrame, { borderColor: themePalette.border }]} />
 
             {/* Задание перед стартом */}
             {phase === 'ready' && (
@@ -1723,7 +1881,9 @@ const winRound = useCallback(() => {
                     </Text>
                   )}
                   <Text style={styles.readyBonus}>
-                    🐟 рыбка = ускорение   🫧 пузырь = защита от пёсика
+                    {dogOn
+                      ? '🐟 рыбка = быстрее   🫧 пузырь = защита\n❄️ лёд = заморозить пса   ⏳ часы = замедлить'
+                      : '🐟 рыбка = быстрее   🫧 пузырь = защита'}
                   </Text>
                   <Text style={styles.readyGoal}>
                     🎯 Цель: собери слово «{level.word}»{bonuses.length ? ' и возьми бонус!' : ''}
@@ -1733,6 +1893,8 @@ const winRound = useCallback(() => {
                     a11y="Погнали, начать игру"
                     onPress={() => {
                       playSfx('click');
+                      runStartedAtRef.current = Date.now();
+                      setWinSeconds(0);
                       setPhaseBoth('playing');
                       if (hintsEnabled) {
                         setShowGuide(true);
@@ -1753,14 +1915,27 @@ const winRound = useCallback(() => {
                     🐶
                   </Text>
                   <Text style={styles.overlayTitle}>
-                    {lives <= 0 ? 'Ой! Жизни закончились' : 'Ой! Пёсик догнал'}
+                    {lives <= 0 ? 'Пёсик быстрый! Передохнём?' : 'Ой! Пёсик догнал'}
                   </Text>
                   <Text style={styles.caughtText}>
                     {lives <= 0
-                      ? 'Начинаем раунд заново…'
+                      ? 'Сердечки закончились, но слово уже собранное — на месте. Попробуем ещё раз?'
                       : 'Минус сердечко! Осталось: ' + '❤️'.repeat(Math.max(0, lives)) + '🤍'.repeat(Math.max(0, 3 - lives))}
                   </Text>
-                  <Text style={styles.restartHint}>Раунд перезапускается…</Text>
+                  {lives <= 0 ? (
+                    <BigButton
+                      label="↻ Попробовать снова"
+                      a11y="Попробовать снова"
+                      onPress={() => {
+                        playSfx('click');
+                        livesRef.current = 3;
+                        setLives(3);
+                        resetRound('playing');
+                      }}
+                    />
+                  ) : (
+                    <Text style={styles.restartHint}>Сейчас попробуем ещё раз…</Text>
+                  )}
                 </View>
               </View>
             )}
@@ -1860,9 +2035,9 @@ const winRound = useCallback(() => {
               <View
                 style={styles.winRating}
                 accessibilityRole="text"
-                accessibilityLabel={`Рейтинг уровня: ${winStars} из 3`}
+                accessibilityLabel={`Рейтинг уровня: ${winStars} из 4`}
               >
-                {[0, 1, 2].map((i) => {
+                {[0, 1, 2, 3].map((i) => {
                   const a = winStarAnims[i]!;
                   const earned = i < winStars;
                   return (
@@ -1879,13 +2054,20 @@ const winRound = useCallback(() => {
                         },
                       ]}
                     >
-                      ⭐
+                      {i === 3 ? '🌟' : '⭐'}
                     </Animated.Text>
                   );
                 })}
               </View>
+              {winStars === 4 && (
+                <Text style={styles.winTime}>
+                  🌟 Золотая звезда: {formatClock(winSeconds)}
+                </Text>
+              )}
               <Text style={styles.winStars}>Уровень {level.number} пройден!</Text>
-              {bonuses.length > 0 && <Text style={styles.winGoal}>{bonuses.filter(b => bonusTaken[cellKey(b.cell)]).length === bonuses.length ? '🎯 Цель выполнена: бонусы собраны!' : `🎯 Бонусы: ${bonuses.filter(b => bonusTaken[cellKey(b.cell)]).length}/${bonuses.length}`}</Text>}
+              {bonuses.length > 0 && bonuses.every((b) => bonusTaken[cellKey(b.cell)]) && (
+                <Text style={styles.winGoal}>🎁 Все бонусы найдены!</Text>
+              )}
               <BigButton
                 label={`▶ Дальше: ${next.letter}`}
                 a11y={`Следующий уровень ${next.letter}, слово ${next.word}`}
@@ -1902,6 +2084,7 @@ const winRound = useCallback(() => {
                     playSfx('click');
                     catchesRef.current = 0; // свежая попытка - рейтинг заново
                     pathHintUsedRef.current = false;
+                    pathHintCountRef.current = 0;
                     resetRound('playing');
                   }}
                 />
@@ -1957,15 +2140,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,
-    marginLeft: 4,
-    marginRight: 4,
+    marginLeft: 2,
+    marginRight: 2,
+    flexShrink: 0,
   },
   lifeHeart: {
-    fontSize: 18,
+    fontSize: 16,
   },
   bonusBadge: {
-    fontSize: 16,
-    marginLeft: 2,
+    fontSize: 15,
+    marginLeft: 1,
   },
   letterChip: {
     alignItems: 'center',
@@ -1982,6 +2166,7 @@ const styles = StyleSheet.create({
   slotsWrap: {
     flex: 1,
     alignItems: 'center',
+    minWidth: 0,
   },
   hintChip: {
     alignSelf: 'center',
@@ -2250,6 +2435,12 @@ const styles = StyleSheet.create({
   },
   winRatingStar: {
     fontSize: 26,
+  },
+  winTime: {
+    color: APP_THEME.goldTextDark,
+    fontSize: 14,
+    fontWeight: '700',
+    marginTop: SIZES.paddingXs,
   },
   winGoal: {
     // Тёмно-синий на белом (4.88:1): зелёный accentGreen по карточке не проходил.
