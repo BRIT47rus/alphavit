@@ -90,7 +90,7 @@ const DIRS: { dr: number; dc: number; label: string; arrow: string; dir: Dir }[]
   { dr: 0, dc: -1, label: 'Влево', arrow: '◀', dir: 'left' },
 ];
 
-const STAGE_LEVELS = [6, 6, 6, 4] as const;
+const STAGE_LEVELS = [6, 6, 6, 5] as const;
 
 const STAGE_BIOMES = [
   { colors: ['#D7F5D0', '#F3FFE8', '#FFF8D6'] as const, locations: [0, 0.55, 1] as const, label: 'Сад', accent: APP_THEME.accentGreen },
