@@ -13,16 +13,10 @@ import {
   loadBonusFishTotal,
   loadBonusShieldTotal,
   loadSecretTotal,
-  loadVoiceEnabled,
-  loadDifficulty,
-  loadDogEnabled,
-  loadHintsEnabled,
-  loadMagnetEnabled,
-  loadMazeTheme,
   loadStars,
-  loadSniffEnabled,
-  loadCatSkin,
-  loadFreeOrder,
+  loadVoiceEnabled,
+  loadMazeParams,
+  mazeRouteParams,
 } from '../utils/storage';
 import { openExternal, printSheetUrl } from '../utils/links';
 import { playRhymeVoice } from '../utils/rhymeAudio';
@@ -149,37 +143,16 @@ export default function AlbumScreen() {
                   key={level.slug}
                   onPress={async () => {
                     playSfx('click');
-                    const [voice, difficulty, dog, hints, magnet, theme, sniff, skin, free] = await Promise.all([
-                      loadVoiceEnabled(),
-                      loadDifficulty(),
-                      loadDogEnabled(),
-                      loadHintsEnabled(),
-                      loadMagnetEnabled(),
-                      loadMazeTheme(),
-                      loadSniffEnabled(),
-                      loadCatSkin(),
-                      loadFreeOrder(),
-                    ]);
+                    const p = await loadMazeParams();
                     if (done) {
-                      setVoiceOn(voice);
+                      setVoiceOn(p.voice);
                       setSelected(level);
-                      if (voice) playWordVoice(level.slug);
+                      if (p.voice) playWordVoice(level.slug);
                       return;
                     }
                     router.push({
                       pathname: '/maze',
-                      params: {
-                        slug: level.slug,
-                        difficulty,
-                        dog: dog ? '1' : '0',
-                        voice: voice ? '1' : '0',
-                        hints: hints ? '1' : '0',
-                        magnet: magnet ? '1' : '0',
-                        theme,
-                        sniff: sniff ? '1' : '0',
-                        skin,
-                        free: free ? '1' : '0',
-                      },
+                      params: { slug: level.slug, ...mazeRouteParams(p) },
                     });
                   }}
                   accessibilityRole="button"
@@ -248,32 +221,11 @@ export default function AlbumScreen() {
                     <Pressable
                       onPress={async () => {
                         playSfx('click');
-                        const [voice, difficulty, dog, hints, magnet, theme, sniff, skin, free] = await Promise.all([
-                          loadVoiceEnabled(),
-                          loadDifficulty(),
-                          loadDogEnabled(),
-                          loadHintsEnabled(),
-                          loadMagnetEnabled(),
-                          loadMazeTheme(),
-                          loadSniffEnabled(),
-                          loadCatSkin(),
-                          loadFreeOrder(),
-                        ]);
+                        const p = await loadMazeParams();
                         setSelected(null);
                         router.push({
                           pathname: '/maze',
-                          params: {
-                            slug: selected.slug,
-                            difficulty,
-                            dog: dog ? '1' : '0',
-                            voice: voice ? '1' : '0',
-                            hints: hints ? '1' : '0',
-                            magnet: magnet ? '1' : '0',
-                            theme,
-                            sniff: sniff ? '1' : '0',
-                            skin,
-                            free: free ? '1' : '0',
-                          },
+                          params: { slug: selected.slug, ...mazeRouteParams(p) },
                         });
                       }}
                       accessibilityRole="button"

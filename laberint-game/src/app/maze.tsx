@@ -42,6 +42,8 @@ import DogBeam from '../components/maze/DogBeam';
 import DogView from '../components/maze/DogView';
 import MiniMap from '../components/maze/MiniMap';
 import PortalCell from '../components/maze/PortalCell';
+import NightLayer from '../components/maze/NightLayer';
+import Snowfall from '../components/maze/Snowfall';
 import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, dailyLevel, dateKey, levelBySlug, nextLevel, STAGES, isStageComplete, stageOfLevelNumber, stageTheme, type LevelInfo, type StageInfo } from '../data/levels';
 import { catSkinById } from '../data/catSkins';
@@ -78,6 +80,7 @@ import {
   neighbor,
   normalizeAngle,
   pickBoneTarget,
+  pickLampCells,
   pickPatrolTarget,
   pickPortalCells,
   wallSegments,
@@ -391,7 +394,7 @@ export default function MazeScreen() {
   const { schedule, clearAll } = useTimers();
 
   // ─── Уровень ────────────────────────────────────────────
-  const params = useLocalSearchParams<{ slug?: string; difficulty?: string; dog?: string; voice?: string; hints?: string; magnet?: string; theme?: string; sniff?: string; skin?: string; free?: string }>();
+  const params = useLocalSearchParams<{ slug?: string; difficulty?: string; dog?: string; voice?: string; hints?: string; magnet?: string; theme?: string; sniff?: string; skin?: string; free?: string; night?: string; winter?: string }>();
   const difficulty: Difficulty = params.difficulty === 'easy' ? 'easy' : 'medium';
   const isEasy = difficulty === 'easy';
   const dogEnabled = params.dog !== '0';
@@ -401,6 +404,10 @@ export default function MazeScreen() {
   const sniffEnabled = params.sniff !== '0';
   /** Свободный порядок (для малышей): любая не собранная буква принимается. */
   const freeOrder = params.free === '1';
+  /** Ночной режим: темнота, фонарик у кота и зажигаемые фонарики. */
+  const nightMode = params.night === '1';
+  /** Зимнее событие: снегопад, ледяная тема и снежные следы. */
+  const winterMode = params.winter === '1';
   const catSkin = catSkinById(params.skin);
   const level: LevelInfo = useMemo(
     () => levelBySlug(params.slug) ?? LEVELS[0]!,
@@ -412,7 +419,11 @@ export default function MazeScreen() {
     params.theme === 'candy' || params.theme === 'forest' || params.theme === 'space' || params.theme === 'castle'
       ? params.theme
       : 'auto';
-  const mazeTheme: MazeThemeId = themeSetting === 'auto' ? stageTheme(stage.index) : themeSetting;
+  const mazeTheme: MazeThemeId = winterMode
+    ? 'winter'
+    : themeSetting === 'auto'
+      ? stageTheme(stage.index)
+      : themeSetting;
   const dogOn = level.hasDog && dogEnabled;
   // Палитра темы поля - токены из theme.ts (MAZE_THEMES), hex в экране нет.
   const themePalette = MAZE_THEMES[mazeTheme];
@@ -510,6 +521,29 @@ export default function MazeScreen() {
     };
     return pickPortalCells(maze, avoid, rng);
   }, [bonuses, decor, level.number, maze, secretCells, stage.index]);
+
+  /**
+   * Фонарики ночного режима: зажжённые тапом светят постоянно и
+   * открывают часть лабиринта. Расстановка детерминирована уровнем.
+   */
+  const lamps = useMemo(() => {
+    if (!nightMode) return [];
+    const avoid = new Set<string>([
+      cellKey(maze.start),
+      cellKey(maze.finish),
+      ...maze.letterCells.map(cellKey),
+      ...bonuses.map((b) => cellKey(b.cell)),
+      ...secretCells.map(cellKey),
+      ...(portals ?? []).map(cellKey),
+      ...decor.map((d) => cellKey(d.cell)),
+    ]);
+    let seed = level.number * 104729 + 7;
+    const rng = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    return pickLampCells(maze, avoid, Math.max(3, Math.round(maze.size * 0.6)), rng);
+  }, [bonuses, decor, level.number, maze, nightMode, portals, secretCells]);
 
   /** Клетка → индекс буквы слова (для сбора). */
   const letterAt = useMemo(() => {
@@ -656,6 +690,9 @@ export default function MazeScreen() {
   /** Найденные секретики в тупиках (не возвращаются после поимки). */
   const [secretTaken, setSecretTaken] = useState<Record<string, boolean>>({});
   const secretTakenRef = useRef<Record<string, boolean>>({});
+  /** Зажжённые фонарики ночного режима (клетка → да). */
+  const [litLamps, setLitLamps] = useState<Record<string, boolean>>({});
+  const litLampsRef = useRef<Record<string, boolean>>({});
   const [shieldOn, setShieldOn] = useState(false);
   const shieldRef = useRef(false);
   const speedBoostUntilRef = useRef(0);
@@ -757,6 +794,8 @@ export default function MazeScreen() {
         setBonusTaken({});
         secretTakenRef.current = {};
         setSecretTaken({});
+        litLampsRef.current = {};
+        setLitLamps({});
         setGoalPath(null);
         comboRef.current = 0;
         lastLetterAtRef.current = 0;
@@ -1265,6 +1304,16 @@ const winRound = useCallback(() => {
     };
     playSfx('star');
   }, [cell, maze]);
+
+  /** Зажечь фонарик: свет остаётся до конца раунда. */
+  const lightLamp = useCallback((c: Cell) => {
+    const key = cellKey(c);
+    if (litLampsRef.current[key]) return;
+    litLampsRef.current = { ...litLampsRef.current, [key]: true };
+    setLitLamps(litLampsRef.current);
+    playSfx('magic');
+    haptic('light');
+  }, []);
 
   const showHintPath = useCallback(() => {
     if (phaseRef.current !== 'playing') return;
@@ -2119,14 +2168,14 @@ const winRound = useCallback(() => {
                   reduceMotion={reduceMotion}
                 />
 
-                {/* Лёгкий след котёнка */}
+                {/* Лёгкий след котёнка (зимой - снежные следы) */}
                 {trail.map((p, i) => (
                   <Circle
                     key={`tr-${i}-${Math.round(p.x * 10)}-${Math.round(p.y * 10)}`}
                     cx={p.x}
                     cy={p.y}
                     r={0.08 + (i / Math.max(1, trail.length)) * (isEasy ? 0.06 : 0.04)}
-                    fill={APP_THEME.accentGold}
+                    fill={winterMode ? APP_THEME.snowflake : APP_THEME.accentGold}
                     opacity={(isEasy ? 0.10 : 0.07) + (i / Math.max(1, trail.length)) * (isEasy ? 0.24 : 0.14)}
                   />
                 ))}
@@ -2281,24 +2330,43 @@ const winRound = useCallback(() => {
                 );
               })}
 
-              {/* «Нюх»: 1–2 следа 🐾 по направлению к текущей цели */}
+              {/* Темнота ночного режима: свет у кота и у зажжённых фонариков */}
+              {nightMode && (
+                <NightLayer
+                  size={maze.size}
+                  boardSide={boardSide}
+                  catAnim={catAnim}
+                  litLamps={lamps.filter((l) => litLamps[cellKey(l)])}
+                />
+              )}
+
+              {/* «Нюх»: 1–2 следа 🐾 по направлению к текущей цели.
+                  В ночном режиме следы золотистые - их видно в темноте. */}
               {sniffHints?.map((c, i) => (
-                <Text
+                <View
                   key={`sniff-${i}-${c.x}-${c.y}`}
+                  pointerEvents="none"
                   style={{
                     position: 'absolute',
                     left: c.x * cell,
                     top: c.y * cell,
                     width: cell,
                     height: cell,
-                    lineHeight: cell,
-                    fontSize: cell * 0.5,
-                    textAlign: 'center',
-                    opacity: 0.9,
+                    alignItems: 'center',
+                    justifyContent: 'center',
                   }}
                 >
-                  🐾
-                </Text>
+                  <View
+                    style={{
+                      position: 'absolute',
+                      width: cell * 0.62,
+                      height: cell * 0.62,
+                      borderRadius: cell * 0.31,
+                      backgroundColor: APP_THEME.mazeStarGlow,
+                    }}
+                  />
+                  <Text style={{ fontSize: cell * 0.46 }}>🐾</Text>
+                </View>
               ))}
 
               {/* Кость-отвлекалка для пёсика */}
@@ -2409,7 +2477,51 @@ const winRound = useCallback(() => {
                   </Text>
                 ) : null}
               </Animated.View>
+
+              {/* Снегопад зимы - поверх всего в поле, но сквозь него всё видно */}
+              {winterMode && <Snowfall boardSide={boardSide} reduceMotion={reduceMotion} />}
             </View>
+
+            {/* Фонарики ночи: тап зажигает свет навсегда. Соседи доски, а не
+                дети PanResponder-слоя - тап не путается с ведением кота. */}
+            {nightMode &&
+              lamps.map((l) => {
+                const key = cellKey(l);
+                const on = litLamps[key] === true;
+                return (
+                  <Pressable
+                    key={`lamp-${key}`}
+                    onPress={() => lightLamp(l)}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel={on ? 'Фонарик горит' : 'Зажечь фонарик'}
+                    accessibilityState={{ disabled: on }}
+                    style={{
+                      position: 'absolute',
+                      left: l.x * cell,
+                      top: l.y * cell,
+                      width: cell,
+                      height: cell,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {on && (
+                      <View
+                        pointerEvents="none"
+                        style={{
+                          position: 'absolute',
+                          width: cell * 0.92,
+                          height: cell * 0.92,
+                          borderRadius: cell * 0.46,
+                          backgroundColor: APP_THEME.nightLampGlow,
+                        }}
+                      />
+                    )}
+                    <Text style={{ fontSize: cell * 0.5, opacity: on ? 1 : 0.6 }}>{on ? '🏮' : '🕯️'}</Text>
+                  </Pressable>
+                );
+              })}
 
             {/* Золотая рамка доски - поверх поля, не влияет на раскладку */}
             <View pointerEvents="none" style={[styles.boardFrame, { borderColor: themePalette.border }]} />
@@ -2490,6 +2602,12 @@ const winRound = useCallback(() => {
                       <View style={styles.missionStep}>
                         <Text style={styles.missionIcon}>🐶</Text>
                         <Text style={styles.missionText}>Не попадайся псу</Text>
+                      </View>
+                    )}
+                    {nightMode && (
+                      <View style={styles.missionStep}>
+                        <Text style={styles.missionIcon}>🌙</Text>
+                        <Text style={styles.missionText}>Зажигай фонарики</Text>
                       </View>
                     )}
                   </View>
@@ -2610,7 +2728,7 @@ const winRound = useCallback(() => {
               onPress={showHintPath}
               tone={APP_THEME.accentGreen}
             />
-            {sniffEnabled && (
+            {sniffEnabled && nightMode && (
               <ToolButton
                 icon="🐽"
                 label={sniffHints ? 'Нюх…' : 'Нюх'}
@@ -2737,12 +2855,17 @@ const winRound = useCallback(() => {
                   ✨ Секретики: {secretCells.filter((c) => secretTaken[cellKey(c)]).length} из {secretCells.length}
                 </Text>
               )}
+              {nightMode && lamps.length > 0 && (
+                <Text style={styles.winGoal}>
+                  🏮 Фонариков: {lamps.filter((l) => litLamps[cellKey(l)]).length} из {lamps.length}
+                </Text>
+              )}
               <BigButton
                 label={`▶ Дальше: ${next.letter}`}
                 a11y={`Следующий уровень ${next.letter}, слово ${next.word}`}
                 onPress={() => {
                   playSfx('click');
-                  router.replace({ pathname: '/maze', params: { slug: next.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', magnet: magnetOn ? '1' : '0', theme: themeSetting, sniff: sniffEnabled ? '1' : '0', skin: catSkin.id, free: freeOrder ? '1' : '0' } });
+                  router.replace({ pathname: '/maze', params: { slug: next.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', magnet: magnetOn ? '1' : '0', theme: themeSetting, sniff: sniffEnabled ? '1' : '0', skin: catSkin.id, free: freeOrder ? '1' : '0', night: nightMode ? '1' : '0' } });
                 }}
               />
               <Pressable

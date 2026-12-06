@@ -24,6 +24,7 @@ import {
   MAGNET_GOAL_RANGE,
   MAGNET_RANGE,
   mazeSizeForWord,
+  pickLampCells,
   pickPatrolTarget,
   pickPortalCells,
   wallSegments,
@@ -121,6 +122,47 @@ describe('mazeEngine: порталы', () => {
   test('мало свободных клеток - null, а не исключение', () => {
     const grid = { size: 2, vw: [[false], [false]], hw: [[false, false]] };
     expect(pickPortalCells(grid, new Set(['0,0', '1,0']), seeded(1))).toBeNull();
+  });
+});
+
+describe('mazeEngine: фонарики ночного режима', () => {
+  function seeded(seed: number): () => number {
+    let s = seed;
+    return () => {
+      s = (s * 16807) % 2147483647;
+      return (s - 1) / 2147483646;
+    };
+  }
+
+  test('нужное число фонариков вне avoid, разнесённых по полю', () => {
+    for (const info of LEVELS.slice(0, 8)) {
+      const level = buildLevel(info.letter, info.word);
+      const avoid = new Set<string>([
+        cellKeyOf(level.start),
+        cellKeyOf(level.finish),
+        ...level.letterCells.map(cellKeyOf),
+      ]);
+      const lamps = pickLampCells(level, avoid, 5, seeded(info.number));
+      expect(lamps).toHaveLength(5);
+      for (const l of lamps) expect(avoid.has(cellKeyOf(l))).toBe(false);
+      for (let i = 0; i < lamps.length; i++) {
+        for (let j = i + 1; j < lamps.length; j++) {
+          expect(Math.hypot(lamps[i]!.x - lamps[j]!.x, lamps[i]!.y - lamps[j]!.y)).toBeGreaterThanOrEqual(2.5);
+        }
+      }
+    }
+  });
+
+  test('детерминированно: тот же сид - те же фонарики', () => {
+    const level = buildLevel('А', 'Арбуз');
+    const avoid = new Set<string>([cellKeyOf(level.start)]);
+    expect(pickLampCells(level, avoid, 4, seeded(42))).toEqual(pickLampCells(level, avoid, 4, seeded(42)));
+  });
+
+  test('мало свободных клеток - сколько есть, не больше', () => {
+    const grid = { size: 2, vw: [[false], [false]], hw: [[false, false]] };
+    const lamps = pickLampCells(grid, new Set(['0,0', '1,0', '0,1']), 5, seeded(3));
+    expect(lamps).toHaveLength(1);
   });
 });
 

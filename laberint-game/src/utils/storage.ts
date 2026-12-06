@@ -175,10 +175,67 @@ const SECRET_TOTAL_KEY = '@laberint_secrets';
 export async function loadSecretTotal(): Promise<number> { return loadNumber(SECRET_TOTAL_KEY); }
 export async function bumpSecretTotal(): Promise<number> { return bumpNumber(SECRET_TOTAL_KEY); }
 
+/** Зимнее событие: снегопад и ледяная тема поля. */
+const WINTER_KEY = '@laberint_winter';
+export async function loadWinterEnabled(): Promise<boolean> { try { return (await AsyncStorage.getItem(WINTER_KEY)) === '1'; } catch { return false; } }
+export async function saveWinterEnabled(enabled: boolean): Promise<void> { try { await AsyncStorage.setItem(WINTER_KEY, enabled ? '1' : '0'); } catch {} }
+
+/** Ночной режим: темнота, фонарик у кота, зажигаемые фонарики. */
+const NIGHT_KEY = '@laberint_night';
+export async function loadNightEnabled(): Promise<boolean> { try { return (await AsyncStorage.getItem(NIGHT_KEY)) === '1'; } catch { return false; } }
+export async function saveNightEnabled(enabled: boolean): Promise<void> { try { await AsyncStorage.setItem(NIGHT_KEY, enabled ? '1' : '0'); } catch {} }
+
 /** Свободный порядок букв (для малышей): можно собирать любую. */
 const FREE_ORDER_KEY = '@laberint_free_order';
 export async function loadFreeOrder(): Promise<boolean> { try { return (await AsyncStorage.getItem(FREE_ORDER_KEY)) === '1'; } catch { return false; } }
 export async function saveFreeOrder(enabled: boolean): Promise<void> { try { await AsyncStorage.setItem(FREE_ORDER_KEY, enabled ? '1' : '0'); } catch {} }
+
+/** Все настройки раунда разом - один загрузчик вместо десятка вызовов. */
+export async function loadMazeParams(): Promise<{
+  difficulty: Difficulty;
+  dog: boolean;
+  voice: boolean;
+  hints: boolean;
+  magnet: boolean;
+  theme: MazeThemeSetting;
+  sniff: boolean;
+  skin: CatSkinId;
+  free: boolean;
+  night: boolean;
+  winter: boolean;
+}> {
+  const [difficulty, dog, voice, hints, magnet, theme, sniff, skin, free, night, winter] = await Promise.all([
+    loadDifficulty(),
+    loadDogEnabled(),
+    loadVoiceEnabled(),
+    loadHintsEnabled(),
+    loadMagnetEnabled(),
+    loadMazeTheme(),
+    loadSniffEnabled(),
+    loadCatSkin(),
+    loadFreeOrder(),
+    loadNightEnabled(),
+    loadWinterEnabled(),
+  ]);
+  return { difficulty, dog, voice, hints, magnet, theme, sniff, skin, free, night, winter };
+}
+
+/** Параметры маршрута /maze из настроек (переключатели - строками '1'/'0'). */
+export function mazeRouteParams(p: Awaited<ReturnType<typeof loadMazeParams>>): Record<string, string> {
+  return {
+    difficulty: p.difficulty,
+    dog: p.dog ? '1' : '0',
+    voice: p.voice ? '1' : '0',
+    hints: p.hints ? '1' : '0',
+    magnet: p.magnet ? '1' : '0',
+    theme: p.theme,
+    sniff: p.sniff ? '1' : '0',
+    skin: p.skin,
+    free: p.free ? '1' : '0',
+    night: p.night ? '1' : '0',
+    winter: p.winter ? '1' : '0',
+  };
+}
 
 /** Дата последнего пройденного «Лабиринта дня» (`YYYY-MM-DD`). */
 const DAILY_KEY = '@laberint_daily';

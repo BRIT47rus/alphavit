@@ -9,7 +9,7 @@ import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, STAGES, dailyLevel, dateKey, firstIncompleteStage, firstUncompleted, isStageComplete, stageDoneCount, stageLevels, type LevelInfo } from '../data/levels';
 import { RUN_SENTENCES, firstUncompletedRun } from '../data/wordMaze';
 import { CAT_SKINS, isSkinUnlocked, nextLockedSkin, totalStars, type CatSkinId } from '../data/catSkins';
-import { loadCompleted, loadStars, loadDifficulty, saveDifficulty, loadDogEnabled, saveDogEnabled, loadVoiceEnabled, saveVoiceEnabled, loadHintsEnabled, saveHintsEnabled, loadMagnetEnabled, saveMagnetEnabled, loadMazeTheme, saveMazeTheme, loadSniffEnabled, saveSniffEnabled, loadCatSkin, saveCatSkin, loadDailyDone, loadRunCompleted, loadFreeOrder, saveFreeOrder, type Difficulty } from '../utils/storage';
+import { loadCompleted, loadStars, loadDifficulty, saveDifficulty, loadDogEnabled, saveDogEnabled, loadVoiceEnabled, saveVoiceEnabled, loadHintsEnabled, saveHintsEnabled, loadMagnetEnabled, saveMagnetEnabled, loadMazeTheme, saveMazeTheme, loadSniffEnabled, saveSniffEnabled, loadCatSkin, saveCatSkin, loadDailyDone, loadRunCompleted, loadFreeOrder, saveFreeOrder, loadNightEnabled, saveNightEnabled, loadWinterEnabled, saveWinterEnabled, type Difficulty } from '../utils/storage';
 import { GAME_ART } from '../data/gameArt';
 import { WORD_ART } from '../data/wordImages';
 import { LETTER_INK, LETTER_TINT } from '../data/letterColors';
@@ -46,6 +46,8 @@ export default function MenuScreen() {
   const [mazeTheme, setMazeTheme] = useState<MazeThemeSetting>('auto');
   const [sniffEnabled, setSniffEnabled] = useState(true);
   const [freeOrder, setFreeOrder] = useState(false);
+  const [nightEnabled, setNightEnabled] = useState(false);
+  const [winterEnabled, setWinterEnabled] = useState(false);
   const [catSkin, setCatSkin] = useState<CatSkinId>('none');
   /** Дата последнего пройденного «Лабиринта дня» (`YYYY-MM-DD`). */
   const [dailyDone, setDailyDone] = useState('');
@@ -111,6 +113,8 @@ export default function MenuScreen() {
       void loadMazeTheme().then((v) => { if (alive) setMazeTheme(v); });
       void loadSniffEnabled().then((v) => { if (alive) setSniffEnabled(v); });
       void loadFreeOrder().then((v) => { if (alive) setFreeOrder(v); });
+      void loadNightEnabled().then((v) => { if (alive) setNightEnabled(v); });
+      void loadWinterEnabled().then((v) => { if (alive) setWinterEnabled(v); });
       void loadCatSkin().then((v) => { if (alive) setCatSkin(v); });
       void loadDailyDone().then((v) => { if (alive) setDailyDone(v); });
       void loadRunCompleted().then((list) => { if (alive) setRunCompleted(new Set(list)); });
@@ -123,9 +127,9 @@ export default function MenuScreen() {
   const startLevel = useCallback(
     (level: LevelInfo) => {
       playSfx('click');
-      router.push({ pathname: '/maze', params: { slug: level.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', magnet: magnetEnabled ? '1' : '0', theme: mazeTheme, sniff: sniffEnabled ? '1' : '0', skin: catSkin, free: freeOrder ? '1' : '0' } });
+      router.push({ pathname: '/maze', params: { slug: level.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', magnet: magnetEnabled ? '1' : '0', theme: mazeTheme, sniff: sniffEnabled ? '1' : '0', skin: catSkin, free: freeOrder ? '1' : '0', night: nightEnabled ? '1' : '0', winter: winterEnabled ? '1' : '0' } });
     },
-    [catSkin, difficulty, dogEnabled, freeOrder, hintsEnabled, magnetEnabled, mazeTheme, router, sniffEnabled, voiceEnabled],
+    [catSkin, difficulty, dogEnabled, freeOrder, hintsEnabled, magnetEnabled, mazeTheme, nightEnabled, router, sniffEnabled, voiceEnabled, winterEnabled],
   );
 
   const playNext = useCallback(() => {
@@ -447,6 +451,24 @@ export default function MenuScreen() {
                   style={[styles.miniToggle, freeOrder && styles.miniToggleOn]}
                 >
                   <Text style={[styles.miniToggleText, freeOrder && styles.miniToggleTextOn]}>{freeOrder ? '🔀 Порядок: любой' : '🔤 Порядок: строгий'}</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => { playSfx('click'); const nextValue = !nightEnabled; setNightEnabled(nextValue); void saveNightEnabled(nextValue); }}
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: nightEnabled }}
+                  accessibilityLabel={nightEnabled ? 'Ночной режим включён' : 'Ночной режим выключен'}
+                  style={[styles.miniToggle, nightEnabled && styles.miniToggleOn]}
+                >
+                  <Text style={[styles.miniToggleText, nightEnabled && styles.miniToggleTextOn]}>{nightEnabled ? '🌙 Ночь: вкл' : '☀️ Ночь: выкл'}</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => { playSfx('click'); const nextValue = !winterEnabled; setWinterEnabled(nextValue); void saveWinterEnabled(nextValue); }}
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: winterEnabled }}
+                  accessibilityLabel={winterEnabled ? 'Зимнее событие включено' : 'Зимнее событие выключено'}
+                  style={[styles.miniToggle, winterEnabled && styles.miniToggleOn]}
+                >
+                  <Text style={[styles.miniToggleText, winterEnabled && styles.miniToggleTextOn]}>{winterEnabled ? '❄️ Зима: вкл' : '☀️ Зима: выкл'}</Text>
                 </Pressable>
               </View>
 

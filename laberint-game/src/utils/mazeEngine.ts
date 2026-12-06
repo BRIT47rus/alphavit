@@ -226,13 +226,14 @@ export function isVowel(letter: string): boolean {
 
 const TREE_EMOJIS = ['🌳', '🌲', '🌴', '🎄'] as const;
 
-export type DecorTheme = 'candy' | 'forest' | 'space' | 'castle';
+export type DecorTheme = 'candy' | 'forest' | 'space' | 'castle' | 'winter';
 
 const THEME_DECOR: Record<DecorTheme, readonly string[]> = {
   candy: ['🍬', '🍭', '🍩', '🧁', '🍓'],
   forest: [...TREE_EMOJIS, '🍄', '🌿'],
   space: ['⭐', '🪐', '🚀', '✨', '🌙'],
   castle: ['🏰', '👑', '🕯️', '🔮', '🦄', '✨'],
+  winter: ['⛄', '🎄', '❄️', '🧣', '🛷', '✨'],
 };
 
 export type DecorCell = { cell: Cell; emoji: string };
@@ -679,6 +680,44 @@ export function pickPortalCells(
   if (partners.length === 0) return null;
   const second = partners[Math.floor(rng() * partners.length)]!;
   return [first, second];
+}
+
+/**
+ * Фонарики ночного режима: клетки на поле, которые ребёнок зажигает
+ * тапом - свет остаётся. Выбор детерминирован (`rng`), фонарики
+ * разнесены друг от друга (не меньше `minGap` клеток), чтобы свет
+ * открывал разные уголки лабиринта, а не одно пятно.
+ */
+export function pickLampCells(
+  grid: MazeGrid,
+  avoid: ReadonlySet<string>,
+  count: number,
+  rng: () => number = Math.random,
+  minGap = 2.5,
+): Cell[] {
+  const { size } = grid;
+  const pool: Cell[] = [];
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if (!avoid.has(`${x},${y}`)) pool.push({ x, y });
+    }
+  }
+  // Детерминированное перемешивание Фишера-Йетса.
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [pool[i], pool[j]] = [pool[j]!, pool[i]!];
+  }
+  const picked: Cell[] = [];
+  for (const c of pool) {
+    if (picked.length >= count) break;
+    if (picked.every((p) => Math.hypot(p.x - c.x, p.y - c.y) >= minGap)) picked.push(c);
+  }
+  // Тесно на маленьком поле - добираем ближайшими свободными.
+  for (const c of pool) {
+    if (picked.length >= count) break;
+    if (!picked.some((p) => p.x === c.x && p.y === c.y)) picked.push(c);
+  }
+  return picked;
 }
 
 /**

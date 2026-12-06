@@ -148,6 +148,15 @@ export const APP_THEME = {
   runDangerFlash: 'rgba(255, 107, 107, 0.25)',
   runInvulnFlash: 'rgba(255, 255, 255, 0.55)',
 
+  // ─── Ночной режим ─────────────────────────────────────
+  // Темнота поверх поля (маска с «дырами» света) и тёплое золото фонариков.
+  nightOverlay: 'rgba(10, 16, 42, 0.92)',
+  nightLampGlow: 'rgba(255, 214, 120, 0.55)',
+  nightTargetGlow: 'rgba(255, 220, 130, 0.85)',
+  // ─── Зимний режим ────────────────────────────────────
+  snowflake: 'rgba(255, 255, 255, 0.85)',
+  iceBlue: 'rgba(180, 225, 255, 0.5)',
+
   // Тёмные чернила для ТЕКСТА на ярких цветных плашках (зелёная/синяя/
   // оранжевая кнопки, пилюли настроек): контраст 5.6–7.4:1 по WCAG.
   // Белый на этих же плашках НЕ проходит (зелёный ~1.9:1) - правило
@@ -159,7 +168,7 @@ export const APP_THEME = {
  * Темы поля: `auto` - тема следует за стадией (см. STAGE_THEMES в
  * data/levels.ts), конкретная тема - ручной выбор в настройках.
  */
-export type MazeThemeId = 'candy' | 'forest' | 'space' | 'castle';
+export type MazeThemeId = 'candy' | 'forest' | 'space' | 'castle' | 'winter';
 export type MazeThemeSetting = MazeThemeId | 'auto';
 
 /**
@@ -214,6 +223,18 @@ export const MAZE_THEMES = {
     treeOpacity: 0.5,
     watermarkOpacity: 0.1,
     portalEmoji: '🚪',
+  },
+  winter: {
+    // Зимнее событие: ледяная «изгородь», снежная бумага и морозный фон.
+    bg: ['#EAF6FF', '#F7FBFF', '#DDEBFF'],
+    paper: '#FFFFFF',
+    border: '#9CC8EC',
+    wallStops: ['#BFE3FF', '#8FC9F0', '#6FA8DC', '#4A7FB5'],
+    wallShadow: 'rgba(63, 108, 160, 0.24)',
+    wallHighlight: '#FFFFFF',
+    treeOpacity: 0.55,
+    watermarkOpacity: 0.1,
+    portalEmoji: '❄️',
   },
 } as const;
 
