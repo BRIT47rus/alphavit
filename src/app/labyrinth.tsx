@@ -33,6 +33,7 @@ import { useReduceMotion } from '../utils/motion';
 
 const PROGRESS_KEY = '@alphabet_labyrinth_level';
 const STATS_KEY = '@alphabet_labyrinth_stats';
+const SNIFF_KEY = '@alphabet_labyrinth_sniff';
 
 const CAT_IMG = require('../../assets/images/mascot-game/cat-peek-right-hero-s1.webp');
 const CAT_LEFT_IMG = require('../../assets/images/mascot-game/cat-peek-left-hero-left.webp');
@@ -186,6 +187,40 @@ function isIce(level: LabLevel, pos: Pos): boolean {
   return !!level.ice?.some((c) => samePos(c, pos));
 }
 
+function bfsPathSteps(level: LabLevel, from: Pos, target: Pos, keyCollected: boolean, switchOn: boolean, limit: number): Pos[] {
+  if (samePos(from, target) || limit <= 0) return [];
+  const rows = level.grid.length;
+  const cols = level.grid[0].length;
+  const q: Pos[] = [from];
+  const prev = new Map<string, string | null>();
+  prev.set(keyOf(from), null);
+  while (q.length > 0) {
+    const cur = q.shift() as Pos;
+    if (samePos(cur, target)) break;
+    for (const d of DIRS) {
+      const nr = cur.row + d.dr;
+      const nc = cur.col + d.dc;
+      if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
+      if (!isWalkable(level, nr, nc, keyCollected, switchOn)) continue;
+      const k = `${nr}:${nc}`;
+      if (prev.has(k)) continue;
+      prev.set(k, keyOf(cur));
+      q.push({ row: nr, col: nc });
+    }
+  }
+  const targetKey = keyOf(target);
+  if (!prev.has(targetKey)) return [];
+  const rev: Pos[] = [];
+  let curKey: string | null = targetKey;
+  while (curKey && curKey !== keyOf(from)) {
+    const [r0, c0] = curKey.split(':').map(Number);
+    rev.push({ row: r0, col: c0 });
+    curKey = prev.get(curKey) ?? null;
+  }
+  rev.reverse();
+  return rev.slice(0, limit);
+}
+
 function slideOnIce(level: LabLevel, start: Pos, dr: number, dc: number, keyCollected: boolean, switchOn: boolean): Pos {
   let cur = start;
   // Slide while current cell is ice and next step is walkable.
@@ -248,6 +283,7 @@ export default function LabyrinthScreen() {
   const [allLevelsDone, setAllLevelsDone] = useState(false);
   const [bumpMsg, setBumpMsg] = useState<string | null>(null);
   const [bonusCollected, setBonusCollected] = useState(false);
+  const [sniffMode, setSniffMode] = useState(false);
 
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shakeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -346,15 +382,17 @@ export default function LabyrinthScreen() {
     let mounted = true;
     (async () => {
       try {
-        const [raw, rawStats] = await Promise.all([
+        const [raw, rawStats, rawSniff] = await Promise.all([
           AsyncStorage.getItem(PROGRESS_KEY),
           AsyncStorage.getItem(STATS_KEY),
+          AsyncStorage.getItem(SNIFF_KEY),
         ]);
         const idx = raw ? parseInt(raw, 10) : 0;
         const safe = Number.isFinite(idx) ? clampLevelIndex(idx) : 0;
         const parsedStats: StatsMap = rawStats ? JSON.parse(rawStats) : {};
         if (mounted) {
           setStats(parsedStats && typeof parsedStats === 'object' ? parsedStats : {});
+          setSniffMode(rawSniff === '1');
           setLevelIndex(safe);
           resetLevel(safe);
           setLoaded(true);
@@ -816,6 +854,15 @@ export default function LabyrinthScreen() {
     });
   }, [won]);
 
+  const toggleSniff = useCallback(() => {
+    setSniffMode((v) => {
+      const next = !v;
+      void AsyncStorage.setItem(SNIFF_KEY, next ? '1' : '0');
+      playSfx('click');
+      return next;
+    });
+  }, []);
+
   const showHint = useCallback(() => {
     if (won) return;
     setHintNudge(false);
@@ -927,6 +974,8 @@ export default function LabyrinthScreen() {
     const pickup = (level.pickups ?? []).find((p) => samePos(p, pos));
     const picked = pickup ? collected.has(keyOf(pos)) : false;
     const hinted = hintCell && samePos(hintCell, pos);
+    const sniffIndex = sniffPath.findIndex((p) => samePos(p, pos));
+    const isSniff = sniffIndex >= 0;
     const inTrail = trail.has(keyOf(pos)) && !isPlayer && !isStart;
     const shaking = shakeCell === keyOf(pos);
     const showPickup = pickup && !picked;
@@ -986,6 +1035,9 @@ export default function LabyrinthScreen() {
         accessibilityHint={!isWall && !isPlayer && !won ? 'Нажми, чтобы идти сюда' : undefined}
       >
         {inTrail && !isWall && !showPickup && !isGoal && !isKey && !isPortal && !isDoor && !isBonus && !isSwitch && !isBridge && !isIceCell ? <View style={styles.trailDot} /> : null}
+        {isSniff && !isPlayer && !showPickup && !isGoal && !isKey && !isBonus && !isSwitch && !isBridge && !isPortal && !isDoor ? (
+          <Text style={[styles.sniffMark, sniffIndex === 0 ? styles.sniffMarkNear : styles.sniffMarkFar]}>🐾</Text>
+        ) : null}
         {isPortal && !isPlayer ? <Text style={{ fontSize: cellSizeClamped * 0.42 }}>🌀</Text> : null}
         {isDoor && !doorOpen ? <Text style={{ fontSize: cellSizeClamped * 0.46 }}>🚪</Text> : null}
         {isDoor && doorOpen ? <Text style={{ fontSize: cellSizeClamped * 0.32, opacity: 0.6 }}>🔓</Text> : null}
@@ -1047,6 +1099,9 @@ export default function LabyrinthScreen() {
 
   const stageRange = getStageRange(stage);
   const stageLevels = LABYRINTH_LEVELS.slice(stageRange.start, stageRange.start + stageRange.count);
+  const sniffPath = (sniffMode && !won && loaded)
+    ? bfsPathSteps(level, player, (!allCollected && nextRequired) ? { row: nextRequired.row, col: nextRequired.col } : level.goal, keyCollected, switchOn, 2)
+    : [];
   const progressDots = (
     <View style={styles.progressWrap} accessibilityLabel={`Стадия ${stage + 1} из 4, уровень ${levelIndex - stageRange.start + 1} из ${stageLevels.length}`}>
       <View style={styles.stagePills}>
@@ -1107,6 +1162,9 @@ export default function LabyrinthScreen() {
             <View style={styles.headerActions}>
               <Pressable style={styles.iconBtn} onPress={() => setShowLevels(true)} accessibilityRole="button" accessibilityLabel="Выбрать уровень">
                 <Text style={styles.iconBtnText}>☰</Text>
+              </Pressable>
+              <Pressable style={[styles.iconBtn, sniffMode && styles.iconBtnActive]} onPress={toggleSniff} accessibilityRole="button" accessibilityLabel={sniffMode ? 'Режим нюх включён' : 'Режим нюх выключен'} accessibilityState={{ selected: sniffMode }}>
+                <Text style={styles.iconBtnText}>🐽</Text>
               </Pressable>
               <Pressable
                 style={styles.iconBtn}
@@ -1324,6 +1382,7 @@ const styles = StyleSheet.create({
   levelBadge: { marginTop: 2, color: APP_THEME.textSecondary, fontSize: 12, fontWeight: '700' },
   headerActions: { flexDirection: 'row', gap: 6 },
   iconBtn: { width: 44, height: 44, borderRadius: SIZES.radiusRound, backgroundColor: APP_THEME.surface, alignItems: 'center', justifyContent: 'center', ...SIZES.shadowSm },
+  iconBtnActive: { backgroundColor: APP_THEME.successBg, borderWidth: 2, borderColor: APP_THEME.accentGreen },
   iconBtnText: { fontSize: 20 },
   decorLayer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   decorEmoji: { position: 'absolute', fontSize: 28, opacity: 0.35 },
@@ -1386,6 +1445,9 @@ const styles = StyleSheet.create({
   cellIce: { backgroundColor: APP_THEME.weatherSnowBoard, borderWidth: 1, borderColor: APP_THEME.weatherSnowGrid },
   floorDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: APP_THEME.borderWarm },
   trailDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: APP_THEME.accentGreen, opacity: 0.55 },
+  sniffMark: { position: 'absolute', opacity: 0.55 },
+  sniffMarkNear: { fontSize: 18, opacity: 0.75 },
+  sniffMarkFar: { fontSize: 14, opacity: 0.4 },
   goalEmoji: { textAlign: 'center' },
   pickupBadge: { minWidth: 30, minHeight: 30, paddingHorizontal: 4, borderRadius: SIZES.radiusRound, backgroundColor: APP_THEME.surfaceLight, borderWidth: 2, borderColor: APP_THEME.accentGold, alignItems: 'center', justifyContent: 'center', ...SIZES.shadowSm },
   pickupBadgeNext: { backgroundColor: APP_THEME.accentYellow, borderColor: APP_THEME.accentOrange, transform: [{ scale: 1.06 }] },
