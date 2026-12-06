@@ -46,6 +46,7 @@ import NightLayer from '../components/maze/NightLayer';
 import Snowfall from '../components/maze/Snowfall';
 import ThemeMotes from '../components/maze/ThemeMotes';
 import HowToPlay from '../components/maze/HowToPlay';
+import WordGateModal from '../components/maze/WordGateModal';
 import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, dailyLevel, dateKey, levelBySlug, nextLevel, STAGES, isStageComplete, stageOfLevelNumber, stageTheme, type LevelInfo, type StageInfo } from '../data/levels';
 import { catSkinById } from '../data/catSkins';
@@ -3071,56 +3072,15 @@ const winRound = useCallback(() => {
         )}
 
         {/* «Ворота-картинка»: слово собрано, выбираем картинку к нему */}
-        <Modal visible={phase === 'gate'} transparent animationType="fade" onRequestClose={() => {}}>
-          <View style={styles.modalRoot}>
-            <View style={[CARD_STYLES.base, styles.wordGateCard]}>
-              <Text style={styles.wordGateTitle}>Какое слово ты собрал?</Text>
-              <Pressable
-                onPress={() => { if (voiceEnabled) playWordVoice(level.slug); }}
-                accessibilityRole="button"
-                accessibilityLabel={`Услышать слово ${level.word}`}
-                style={styles.wordGateWordBtn}
-              >
-                <Text style={styles.wordGateWord}>{level.word.toUpperCase()}</Text>
-                <Text style={styles.wordGateSpeaker}>🔊</Text>
-              </Pressable>
-              <View style={styles.wordGateOptions}>
-                {gateOptions.map((option) => {
-                  const optionArt = WORD_ART[option.slug] ?? {};
-                  const wrong = wrongGate.includes(option.slug);
-                  return (
-                    <Pressable
-                      key={option.slug}
-                      disabled={wrong}
-                      onPress={() => chooseGate(option)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Картинка: ${option.word}${wrong ? ', неверно' : ''}`}
-                      accessibilityState={{ disabled: wrong }}
-                      style={({ pressed }) => [
-                        styles.wordGateOption,
-                        wrong && styles.wordGateOptionWrong,
-                        { transform: [{ scale: pressed && !wrong ? 0.96 : 1 }] },
-                      ]}
-                    >
-                      {optionArt.image ? (
-                        <Image
-                          source={optionArt.image}
-                          style={styles.wordGateImg}
-                          resizeMode="contain"
-                          accessibilityIgnoresInvertColors
-                        />
-                      ) : (
-                        <Text style={styles.wordGateEmoji}>{optionArt.emoji ?? '🌟'}</Text>
-                      )}
-                      <Text style={styles.wordGateOptionWord}>{option.word}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-              <Text style={styles.wordGateHint}>Послушай слово и выбери картинку</Text>
-            </View>
-          </View>
-        </Modal>
+        <WordGateModal
+          visible={phase === 'gate'}
+          level={level}
+          options={gateOptions}
+          wrong={wrongGate}
+          voiceEnabled={voiceEnabled}
+          onHear={() => { if (voiceEnabled) playWordVoice(level.slug); }}
+          onChoose={chooseGate}
+        />
 
         {/* Победа */}
         <Modal
@@ -3771,85 +3731,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     maxWidth: 320,
     marginTop: 2,
-  },
-  wordGateCard: {
-    width: '100%',
-    maxWidth: 440,
-    alignItems: 'center',
-    padding: SIZES.paddingXl,
-    borderWidth: 3,
-    borderColor: APP_THEME.accentGold,
-    borderRadius: SIZES.radiusXl,
-  },
-  wordGateTitle: {
-    ...TEXT_STYLES.title,
-    fontSize: 20,
-    textAlign: 'center',
-    color: APP_THEME.textPrimary,
-  },
-  wordGateWordBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SIZES.paddingSm,
-    minHeight: 44,
-    paddingHorizontal: SIZES.paddingLg,
-    marginTop: SIZES.paddingSm,
-    borderRadius: SIZES.radiusRound,
-    backgroundColor: APP_THEME.surfaceLight,
-    borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
-  },
-  wordGateWord: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: APP_THEME.accentBlueDark,
-    letterSpacing: 1,
-  },
-  wordGateSpeaker: {
-    fontSize: 18,
-  },
-  wordGateOptions: {
-    flexDirection: 'row',
-    gap: SIZES.paddingSm,
-    marginTop: SIZES.paddingMd,
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-  },
-  wordGateOption: {
-    width: 112,
-    minHeight: 132,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: SIZES.paddingSm,
-    borderRadius: SIZES.radiusLg,
-    borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
-    backgroundColor: APP_THEME.surface,
-    ...SIZES.shadowSm,
-  },
-  wordGateOptionWrong: {
-    opacity: 0.35,
-  },
-  wordGateImg: {
-    width: 78,
-    height: 78,
-  },
-  wordGateEmoji: {
-    fontSize: 58,
-  },
-  wordGateOptionWord: {
-    marginTop: 4,
-    fontSize: 12,
-    fontWeight: '800',
-    color: APP_THEME.textPrimary,
-    textAlign: 'center',
-  },
-  wordGateHint: {
-    marginTop: SIZES.paddingMd,
-    fontSize: 12,
-    fontWeight: '700',
-    color: APP_THEME.textMuted,
-    textAlign: 'center',
   },
   winSecondaryRow: {
     flexDirection: 'row',
