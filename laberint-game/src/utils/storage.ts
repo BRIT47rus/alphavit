@@ -301,6 +301,29 @@ export async function bumpDailyStreak(day: string): Promise<number> {
   }
 }
 
+/**
+ * Сброс ПРОГРЕССА (для родительской зоны): слова, звёзды, награды,
+ * рыбки/щиты, секретики, лабиринт дня, серия, забег и скин. Настройки
+ * (сложность, тема, пёсик, ночь и т.д.) остаются как выбрали.
+ */
+export async function resetAllProgress(): Promise<void> {
+  try {
+    await AsyncStorage.multiRemove([
+      COMPLETED_KEY,
+      STARS_KEY,
+      AWARDS_KEY,
+      BONUS_FISH_KEY,
+      BONUS_SHIELD_KEY,
+      SECRET_TOTAL_KEY,
+      DAILY_KEY,
+      DAILY_STREAK_KEY,
+      RUN_COMPLETED_KEY,
+      RUN_STARS_KEY,
+      SKIN_KEY,
+    ]);
+  } catch {}
+}
+
 export async function loadAwards(): Promise<AwardId[]> {
   try {
     const raw = await AsyncStorage.getItem(AWARDS_KEY);

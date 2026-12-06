@@ -9,7 +9,7 @@ import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, STAGES, dailyLevel, dateKey, firstIncompleteStage, firstUncompleted, isStageComplete, stageDoneCount, stageLevels, type LevelInfo } from '../data/levels';
 import { RUN_SENTENCES } from '../data/wordMaze';
 import { CAT_SKINS, isSkinUnlocked, nextLockedSkin, totalStars, type CatSkinId } from '../data/catSkins';
-import { loadCompleted, loadStars, loadDifficulty, saveDifficulty, loadDogEnabled, saveDogEnabled, loadVoiceEnabled, saveVoiceEnabled, loadHintsEnabled, saveHintsEnabled, loadMagnetEnabled, saveMagnetEnabled, loadMazeTheme, saveMazeTheme, loadSniffEnabled, saveSniffEnabled, loadCatSkin, saveCatSkin, loadDailyDone, loadDailyStreak, loadRunCompleted, loadRunStars, loadFreeOrder, saveFreeOrder, loadNightEnabled, saveNightEnabled, loadWinterEnabled, saveWinterEnabled, loadWordGate, saveWordGate, type Difficulty } from '../utils/storage';
+import { loadCompleted, loadStars, loadDifficulty, saveDifficulty, loadDogEnabled, saveDogEnabled, loadVoiceEnabled, saveVoiceEnabled, loadHintsEnabled, saveHintsEnabled, loadMagnetEnabled, saveMagnetEnabled, loadMazeTheme, saveMazeTheme, loadSniffEnabled, saveSniffEnabled, loadCatSkin, saveCatSkin, loadDailyDone, loadDailyStreak, loadRunCompleted, loadRunStars, loadFreeOrder, saveFreeOrder, loadNightEnabled, saveNightEnabled, loadWinterEnabled, saveWinterEnabled, loadWordGate, saveWordGate, resetAllProgress, type Difficulty } from '../utils/storage';
 import { GAME_ART } from '../data/gameArt';
 import { WORD_ART } from '../data/wordImages';
 import { LETTER_INK, LETTER_TINT } from '../data/letterColors';
@@ -65,6 +65,8 @@ export default function MenuScreen() {
   const [settingsGateOpen, setSettingsGateOpen] = useState(false);
   /** Выбор предложения «Словарного лабиринта» (второй режим). */
   const [runPickerOpen, setRunPickerOpen] = useState(false);
+  /** Сброс прогресса: первый тап «взводит», второй - стирает. */
+  const [resetArmed, setResetArmed] = useState(false);
   const playPulse = useRef(new Animated.Value(1)).current;
   const floatA = useRef(new Animated.Value(0)).current;
   const floatB = useRef(new Animated.Value(0)).current;
@@ -78,6 +80,29 @@ export default function MenuScreen() {
     petAnim.setValue(0);
     Animated.timing(petAnim, { toValue: 1, duration: reduceMotion ? 200 : 750, useNativeDriver: true }).start(() => setPetting(false));
   }, [petAnim, reduceMotion]);
+
+  /** Сброс прогресса в родительской зоне: подтверждение вторым тапом. */
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const resetProgress = useCallback(async () => {
+    if (!resetArmed) {
+      playSfx('click');
+      setResetArmed(true);
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = setTimeout(() => setResetArmed(false), 4000);
+      return;
+    }
+    if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+    playSfx('correct');
+    await resetAllProgress();
+    setCompleted(new Set());
+    setStars({});
+    setRunCompleted(new Set());
+    setRunStars({});
+    setDailyDone('');
+    setDailyStreak(0);
+    setCatSkin('none');
+    setResetArmed(false);
+  }, [resetArmed]);
 
   useEffect(() => {
     if (reduceMotion) {
@@ -603,6 +628,17 @@ export default function MenuScreen() {
                   Ещё {nextSkin.needStars - starsTotal} ⭐ до «{nextSkin.label}»
                 </Text>
               )}
+              <Pressable
+                onPress={resetProgress}
+                accessibilityRole="button"
+                accessibilityLabel={resetArmed ? 'Подтвердить сброс прогресса' : 'Сбросить прогресс'}
+                style={[styles.resetBtn, resetArmed && styles.resetBtnArmed]}
+              >
+                <Text style={[styles.resetBtnText, resetArmed && styles.resetBtnTextArmed]}>
+                  {resetArmed ? '⚠️ Точно? Нажми ещё раз' : '🗑️ Сбросить прогресс'}
+                </Text>
+              </Pressable>
+              <Text style={styles.themeHint}>Настройки и тема останутся, прогресс - нет</Text>
             </View>
           )}
 
@@ -1003,6 +1039,29 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     textAlign: 'center',
+  },
+  resetBtn: {
+    marginTop: SIZES.paddingSm,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: SIZES.radiusRound,
+    borderWidth: 2,
+    borderColor: APP_THEME.accentRed,
+    backgroundColor: APP_THEME.surface,
+    paddingHorizontal: SIZES.paddingLg,
+  },
+  resetBtnArmed: {
+    backgroundColor: APP_THEME.accentRed,
+    borderColor: APP_THEME.danger,
+  },
+  resetBtnText: {
+    color: APP_THEME.danger,
+    fontWeight: '800',
+    fontSize: 14,
+  },
+  resetBtnTextArmed: {
+    color: APP_THEME.surface,
   },
   starsChip: {
     backgroundColor: APP_THEME.surfaceLight,

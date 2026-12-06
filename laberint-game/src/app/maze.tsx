@@ -545,6 +545,34 @@ export default function MazeScreen() {
     return pickLampCells(maze, avoid, Math.max(3, Math.round(maze.size * 0.6)), rng);
   }, [bonuses, decor, level.number, maze, nightMode, portals, secretCells]);
 
+  /**
+   * «Два маршрута»: буквы-обманки в тупиках (режим «Задания»). Они не из
+   * слова - ребёнок учится не хватать всё блестящее. Касание обманки рвёт
+   * комбо и показывает мягкую подсказку, но не отнимает жизнь.
+   */
+  const decoyCells = useMemo<{ cell: Cell; letter: string }[]>(() => {
+    if (!gateOn) return [];
+    const occupied = new Set<string>([
+      cellKey(maze.start),
+      cellKey(maze.finish),
+      ...maze.letterCells.map(cellKey),
+      ...bonuses.map((b) => cellKey(b.cell)),
+      ...secretCells.map(cellKey),
+      ...(portals ?? []).map(cellKey),
+      ...lamps.map(cellKey),
+      ...decor.map((d) => cellKey(d.cell)),
+    ]);
+    const ends = deadEnds(maze).filter((c) => !occupied.has(cellKey(c)));
+    const pool = ['Ж', 'Ш', 'Ф', 'Ц', 'Ч', 'Щ', 'Ы', 'Э'];
+    const out: { cell: Cell; letter: string }[] = [];
+    for (let i = 0; i < Math.min(2, ends.length); i++) {
+      const c = ends[Math.floor(((i + 0.5) * ends.length) / 2)]!;
+      if (out.some((o) => o.cell.x === c.x && o.cell.y === c.y)) continue;
+      out.push({ cell: c, letter: pool[(level.number * 3 + i * 5) % pool.length]! });
+    }
+    return out;
+  }, [bonuses, decor, gateOn, lamps, level.number, maze, portals, secretCells]);
+
   /** Клетка → индекс буквы слова (для сбора). */
   const letterAt = useMemo(() => {
     const map = new Map<string, number>();
@@ -705,6 +733,9 @@ export default function MazeScreen() {
   /** Найденные секретики в тупиках (не возвращаются после поимки). */
   const [secretTaken, setSecretTaken] = useState<Record<string, boolean>>({});
   const secretTakenRef = useRef<Record<string, boolean>>({});
+  /** Нажатые буквы-обманки «Двух маршрутов». */
+  const [decoyTouched, setDecoyTouched] = useState<Record<string, boolean>>({});
+  const decoyTouchedRef = useRef<Record<string, boolean>>({});
   /** Зажжённые фонарики ночного режима (клетка → да). */
   const [litLamps, setLitLamps] = useState<Record<string, boolean>>({});
   const litLampsRef = useRef<Record<string, boolean>>({});
@@ -814,6 +845,8 @@ export default function MazeScreen() {
         setBonusTaken({});
         secretTakenRef.current = {};
         setSecretTaken({});
+        decoyTouchedRef.current = {};
+        setDecoyTouched({});
         litLampsRef.current = {};
         setLitLamps({});
         lampVisibleRef.current = {};
@@ -1677,6 +1710,22 @@ const winRound = useCallback(() => {
         }
       }
 
+      // Буквы-обманки «Двух маршрутов»: касание рвёт комбо и мягко
+      // объясняет, что буква не из слова, но жизнь не отнимает.
+      for (const d of decoyCells) {
+        const dKey = cellKey(d.cell);
+        if (decoyTouchedRef.current[dKey]) continue;
+        if (Math.hypot(catPosRef.current.x - (d.cell.x + 0.5), catPosRef.current.y - (d.cell.y + 0.5)) < 0.5) {
+          decoyTouchedRef.current = { ...decoyTouchedRef.current, [dKey]: true };
+          setDecoyTouched({ ...decoyTouchedRef.current });
+          comboRef.current = 0;
+          setComboFlash(null);
+          comboAnim.setValue(0);
+          playSfx('wrong');
+          showToast('🙈', 'Не та буква', 'Собирай буквы слова по порядку');
+        }
+      }
+
       // Магнит (волна 2): цель (буква или звезда-финиш) подтягивается к
       // коту, если тот в радиусе магнитного захвата и «не за стеной» между
       // собой и целью - кот не нуждается в точном попадании в клетку.
@@ -1712,6 +1761,8 @@ const winRound = useCallback(() => {
       cell,
       checkAwards,
       collectAt,
+      comboAnim,
+      decoyCells,
       lamps,
       level.word.length,
       magnetOn,
@@ -2378,6 +2429,37 @@ const winRound = useCallback(() => {
                         fill={current ? APP_THEME.mazeCurrentText : warm ? APP_THEME.mazeVowelText : APP_THEME.mazeConsonantText}
                       >
                         {ch}
+                      </SvgText>
+                    </G>
+                  );
+                })}
+
+                {/* Буквы-обманки «Двух маршрутов»: серые, после касания - «?» */}
+                {decoyCells.map((d) => {
+                  const key = cellKey(d.cell);
+                  const hit = decoyTouched[key] === true;
+                  return (
+                    <G key={`decoy-${key}`} opacity={hit ? 0.3 : 0.9}>
+                      <Rect
+                        x={d.cell.x + 0.18}
+                        y={d.cell.y + 0.18}
+                        width={0.64}
+                        height={0.64}
+                        rx={0.16}
+                        fill={APP_THEME.surfaceMuted}
+                        stroke={APP_THEME.borderWarm}
+                        strokeWidth={0.04}
+                      />
+                      <SvgText
+                        x={d.cell.x + 0.5}
+                        y={d.cell.y + 0.68}
+                        fontSize={0.46}
+                        fontWeight="bold"
+                        fontFamily={FONT_FAMILY_SYSTEM}
+                        textAnchor="middle"
+                        fill={APP_THEME.textMuted}
+                      >
+                        {hit ? '?' : d.letter}
                       </SvgText>
                     </G>
                   );
