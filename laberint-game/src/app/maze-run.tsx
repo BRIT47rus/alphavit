@@ -10,7 +10,7 @@ import { BigButton, SecondaryButton } from '../components/maze/MazeButtons';
 import BonusPickup from '../components/maze/BonusPickup';
 import CollectBurst from '../components/maze/CollectBurst';
 import Confetti from '../components/maze/Confetti';
-import HowToPlay from '../components/maze/HowToPlay';
+import PauseOverlay from '../components/maze/PauseOverlay';
 import { useRequireUnlock } from '../utils/accessGate';
 import { RUN_SENTENCES, runById, nextRun, type RunSentence } from '../data/wordMaze';
 import { catSkinById } from '../data/catSkins';
@@ -1194,31 +1194,13 @@ export default function MazeRunScreen() {
 
         {/* Пауза для родителя */}
         {paused && phase === 'playing' && (
-          <View style={styles.overlayBox}>
-            <View style={[CARD_STYLES.base, styles.overlayCard]}>
-              <Text style={styles.overlayEmoji}>⏸</Text>
-              <Text style={styles.overlayTitle}>Пауза</Text>
-              <Text style={styles.overlayHint}>Котик отдыхает. Продолжим?</Text>
-              <BigButton
-                label="▶ Продолжить"
-                a11y="Продолжить забег"
-                onPress={() => { playSfx('click'); setPaused(false); }}
-              />
-              <HowToPlay mode="run" dog={level.dogs.length > 0} />
-              <View style={styles.overlaySecondary}>
-                <SecondaryButton
-                  label="🔁 Заново"
-                  a11y="Начать забег заново"
-                  onPress={() => { playSfx('click'); setPaused(false); resetRun('playing'); }}
-                />
-                <SecondaryButton
-                  label="🏠 В меню"
-                  a11y="Вернуться в меню"
-                  onPress={() => { playSfx('click'); router.replace('/menu'); }}
-                />
-              </View>
-            </View>
-          </View>
+          <PauseOverlay
+            mode="run"
+            dog={level.dogs.length > 0}
+            onResume={() => { playSfx('click'); setPaused(false); }}
+            onRestart={() => { playSfx('click'); setPaused(false); resetRun('playing'); }}
+            onMenu={() => { playSfx('click'); router.replace('/menu'); }}
+          />
         )}
 
         {/* Победа */}

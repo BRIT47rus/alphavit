@@ -47,6 +47,7 @@ import Snowfall from '../components/maze/Snowfall';
 import ThemeMotes from '../components/maze/ThemeMotes';
 import HowToPlay from '../components/maze/HowToPlay';
 import WordGateModal from '../components/maze/WordGateModal';
+import PauseOverlay from '../components/maze/PauseOverlay';
 import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, dailyLevel, dateKey, levelBySlug, nextLevel, STAGES, isStageComplete, stageOfLevelNumber, stageTheme, type LevelInfo, type StageInfo } from '../data/levels';
 import { catSkinById } from '../data/catSkins';
@@ -2987,39 +2988,17 @@ const winRound = useCallback(() => {
 
             {/* Пауза для родителя: кадры стоят, прогресс не теряется */}
             {paused && phase === 'playing' && (
-              <View style={[styles.overlayBox, { borderRadius: SIZES.radiusLg }]}>
-                <View style={[CARD_STYLES.base, styles.overlayCard, { padding: SIZES.paddingXl }]}>
-                  <Text style={styles.pauseEmoji}>⏸</Text>
-                  <Text style={styles.overlayTitle}>Пауза</Text>
-                  <Text style={styles.caughtText}>Котик отдыхает. Продолжим?</Text>
-                  <BigButton
-                    label="▶ Продолжить"
-                    a11y="Продолжить игру"
-                    onPress={() => { playSfx('click'); pointerRef.current = null; setPaused(false); }}
-                  />
-                  <HowToPlay mode="maze" dog={dogOn} />
-                  <View style={styles.winSecondaryRow}>
-                    <SecondaryButton
-                      label="🔁 Заново"
-                      a11y="Начать уровень заново"
-                      onPress={() => {
-                        playSfx('click');
-                        setPaused(false);
-                        resetRound('playing');
-                      }}
-                    />
-                    <SecondaryButton
-                      label="🏠 В меню"
-                      a11y="Вернуться в меню"
-                      onPress={() => {
-                        playSfx('click');
-                        if (router.canGoBack()) router.back();
-                        else router.replace('/menu');
-                      }}
-                    />
-                  </View>
-                </View>
-              </View>
+              <PauseOverlay
+                mode="maze"
+                dog={dogOn}
+                onResume={() => { playSfx('click'); pointerRef.current = null; setPaused(false); }}
+                onRestart={() => { playSfx('click'); setPaused(false); resetRound('playing'); }}
+                onMenu={() => {
+                  playSfx('click');
+                  if (router.canGoBack()) router.back();
+                  else router.replace('/menu');
+                }}
+              />
             )}
 
           </Animated.View>
@@ -3447,9 +3426,6 @@ const styles = StyleSheet.create({
     color: APP_THEME.textPrimary,
     fontWeight: '800',
     fontSize: 15,
-  },
-  pauseEmoji: {
-    fontSize: 44,
   },
   srOnly: {
     position: 'absolute',
