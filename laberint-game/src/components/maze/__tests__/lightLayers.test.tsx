@@ -1,0 +1,159 @@
+// Световые слои: луч кота (ночь) и луч пёсика обрезаются стенами.
+// react-test-renderer - без device'а; Animated-слушатели работают в jest.
+// Троттлинг пересчёта проверяем фейковыми таймерами (хвостовое обновление).
+import React from 'react';
+import { Animated } from 'react-native';
+import renderer, { act, type ReactTestRenderer } from 'react-test-renderer';
+import { describe, expect, jest, test } from '@jest/globals';
+import DogBeam from '../DogBeam';
+import NightLayer from '../NightLayer';
+import { DOG_BEAM_RANGE } from '../../../utils/mazeEngine';
+import { APP_THEME } from '../../../utils/theme';
+
+/** 4×4: одна вертикальная стена справа от (0,0) и (0,1), остальное открыто. */
+const grid = {
+  size: 4,
+  vw: [
+    [true, false, false],
+    [true, false, false],
+    [false, false, false],
+    [false, false, false],
+  ],
+  hw: [
+    [false, false, false, false],
+    [false, false, false, false],
+    [false, false, false, false],
+  ],
+};
+
+/** Точки из d-строки полигона `M x y L x y ...`. */
+function pointsOf(d: string): { x: number; y: number }[] {
+  const out: { x: number; y: number }[] = [];
+  const re = /([ML])\s*(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(d))) out.push({ x: Number(m[2]), y: Number(m[3]) });
+  return out;
+}
+
+function findByFill(tree: ReactTestRenderer, fill: string): string {
+  const nodes = tree.root.findAll(
+    (n) => (n.props as { fill?: string; d?: string }).fill === fill && !!(n.props as { d?: string }).d,
+  );
+  expect(nodes.length).toBeGreaterThan(0);
+  return (nodes[0]!.props as { d: string }).d;
+}
+
+/** Дождаться хвостового пересчёта после смены значений. */
+function flush(): void {
+  act(() => {
+    jest.advanceTimersByTime(150);
+  });
+}
+
+describe('DogBeam: конус не просвечивает сквозь стены', () => {
+  test('все лучи конуса упираются в ближнюю стену', () => {
+    jest.useFakeTimers();
+    const cell = 50;
+    const at = (0.5 - DOG_BEAM_RANGE) * cell;
+    const anim = new Animated.ValueXY({ x: at, y: at });
+    const rotate = new Animated.Value(0);
+    const opacity = new Animated.Value(0.7);
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <DogBeam anim={anim} rotate={rotate} opacity={opacity} cell={cell} grid={grid} boardSide={cell * grid.size} />,
+      );
+    });
+    act(() => {
+      anim.setValue({ x: at, y: at });
+      rotate.setValue(0);
+    });
+    flush();
+    const pts = pointsOf(findByFill(tree, 'url(#mazeDogBeam)'));
+    expect(pts.length).toBeGreaterThan(2);
+    // Стена x=1 от y=0 до 2 - ни один луч не уходит дальше неё.
+    for (const p of pts) expect(p.x).toBeLessThanOrEqual(1 + 1e-3);
+    act(() => tree.unmount());
+    jest.useRealTimers();
+  });
+
+  test('без стен конус доходит до предела дальности', () => {
+    jest.useFakeTimers();
+    const open = {
+      size: 20,
+      vw: Array.from({ length: 20 }, () => Array(19).fill(false)),
+      hw: Array.from({ length: 19 }, () => Array(20).fill(false)),
+    };
+    const cell = 40;
+    // Центр поля: ближайшая рамка дальше радиуса конуса.
+    const at = (10.5 - DOG_BEAM_RANGE) * cell;
+    const anim = new Animated.ValueXY({ x: at, y: at });
+    const rotate = new Animated.Value(0);
+    const opacity = new Animated.Value(0.7);
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <DogBeam anim={anim} rotate={rotate} opacity={opacity} cell={cell} grid={open} boardSide={cell * open.size} />,
+      );
+    });
+    act(() => {
+      anim.setValue({ x: at, y: at });
+      rotate.setValue(0);
+    });
+    flush();
+    const pts = pointsOf(findByFill(tree, 'url(#mazeDogBeam)'));
+    expect(pts[0]).toEqual({ x: 10.5, y: 10.5 });
+    // pts[0] - сам origin; смотрим концы лучей.
+    const dists = pts.slice(1).map((p) => Math.hypot(p.x - 10.5, p.y - 10.5));
+    expect(Math.min(...dists)).toBeCloseTo(DOG_BEAM_RANGE, 3);
+    expect(Math.max(...dists)).toBeCloseTo(DOG_BEAM_RANGE, 3);
+    act(() => tree.unmount());
+    jest.useRealTimers();
+  });
+});
+
+describe('NightLayer: свет кота - только по коридорам', () => {
+  test('маска со световым полигоном, тёмный слой на месте', () => {
+    const cell = 50;
+    const catAnim = new Animated.ValueXY({ x: 0, y: 0 });
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <NightLayer grid={grid} boardSide={cell * grid.size} catAnim={catAnim} litLamps={[]} />,
+      );
+    });
+    const d = findByFill(tree, 'url(#nightFlash)');
+    const pts = pointsOf(d);
+    expect(pts[0]).toEqual({ x: 0.5, y: 0.5 });
+    expect(pts.length).toBe(97); // origin + 96 лучей
+    // Все точки не далее радиуса; вправо луч не проходит сквозь стену x=1.
+    for (const p of pts) {
+      const dist = Math.hypot(p.x - 0.5, p.y - 0.5);
+      expect(dist).toBeLessThanOrEqual(3.2 + 1e-3);
+      if (p.y < 2) expect(p.x).toBeLessThanOrEqual(1 + 1e-3);
+    }
+    const dark = tree.root.findAll((n) => (n.props as { fill?: string }).fill === APP_THEME.nightOverlay);
+    expect(dark.length).toBeGreaterThan(0);
+    act(() => tree.unmount());
+  });
+
+  test('свет едет за котом (слушатель Animated)', () => {
+    jest.useFakeTimers();
+    const cell = 50;
+    const catAnim = new Animated.ValueXY({ x: 0, y: 0 });
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <NightLayer grid={grid} boardSide={cell * grid.size} catAnim={catAnim} litLamps={[]} />,
+      );
+    });
+    act(() => {
+      catAnim.setValue({ x: cell, y: 0 });
+    });
+    flush();
+    const pts = pointsOf(findByFill(tree, 'url(#nightFlash)'));
+    expect(pts[0]).toEqual({ x: 1.5, y: 0.5 });
+    act(() => tree.unmount());
+    jest.useRealTimers();
+  });
+});

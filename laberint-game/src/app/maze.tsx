@@ -693,6 +693,9 @@ export default function MazeScreen() {
   /** Зажжённые фонарики ночного режима (клетка → да). */
   const [litLamps, setLitLamps] = useState<Record<string, boolean>>({});
   const litLampsRef = useRef<Record<string, boolean>>({});
+  /** Фонарики, которые сейчас освещает фонарик кота (иначе их не видно). */
+  const [lampVisible, setLampVisible] = useState<Record<string, boolean>>({});
+  const lampVisibleRef = useRef<Record<string, boolean>>({});
   const [shieldOn, setShieldOn] = useState(false);
   const shieldRef = useRef(false);
   const speedBoostUntilRef = useRef(0);
@@ -796,6 +799,8 @@ export default function MazeScreen() {
         setSecretTaken({});
         litLampsRef.current = {};
         setLitLamps({});
+        lampVisibleRef.current = {};
+        setLampVisible({});
         setGoalPath(null);
         comboRef.current = 0;
         lastLetterAtRef.current = 0;
@@ -1482,6 +1487,27 @@ const winRound = useCallback(() => {
       const prev = catRef.current;
       if (c.x !== prev.x || c.y !== prev.y) {
         catRef.current = c;
+        // Ночью фонарик виден только там, куда достаёт его свет:
+        // фонарики показываются, только когда кот их реально освещает.
+        if (nightMode && lamps.length > 0) {
+          const catP = catPosRef.current;
+          let nextVis = lampVisibleRef.current;
+          let visChanged = false;
+          for (const l of lamps) {
+            const k = cellKey(l);
+            const vis = hasLineOfSight(segments, catP, { x: l.x + 0.5, y: l.y + 0.5 });
+            if ((nextVis[k] === true) !== vis) {
+              if (!visChanged) nextVis = { ...nextVis };
+              visChanged = true;
+              if (vis) nextVis[k] = true;
+              else delete nextVis[k];
+            }
+          }
+          if (visChanged) {
+            lampVisibleRef.current = nextVis;
+            setLampVisible(nextVis);
+          }
+        }
         collectAt(c);
         const bKey = `${c.x},${c.y}`;
         const bonus = bonuses.find((b) => !bonusTakenRef.current[bKey] && b.cell.x === c.x && b.cell.y === c.y);
@@ -1589,9 +1615,11 @@ const winRound = useCallback(() => {
       cell,
       checkAwards,
       collectAt,
+      lamps,
       level.word.length,
       magnetOn,
       maze,
+      nightMode,
       portals,
       reduceMotion,
       schedule,
@@ -1862,6 +1890,19 @@ const winRound = useCallback(() => {
       setDogModeBoth,
     ],
   );
+
+  // Первый кадр ночи: какие фонарики уже освещены из стартовой клетки
+  // (иначе до первого движения котёнка на поле не видно ни одного).
+  useEffect(() => {
+    if (!nightMode || lamps.length === 0) return;
+    const catP = catPosRef.current;
+    const next: Record<string, boolean> = {};
+    for (const l of lamps) {
+      if (hasLineOfSight(segments, catP, { x: l.x + 0.5, y: l.y + 0.5 })) next[cellKey(l)] = true;
+    }
+    lampVisibleRef.current = next;
+    setLampVisible(next);
+  }, [lamps, nightMode, segments]);
 
   // Цикл кадров только в фазе playing: rAF вместо интервала - движение
   // котёнка и пёсика непрерывное и не зависит от частоты кадров.
@@ -2243,46 +2284,6 @@ const winRound = useCallback(() => {
                 })}
               </Svg>
 
-              {/* Луч пёсика в патруле: смотрит туда, куда он идёт (не спит) */}
-              {dogActive && dogMode === 'patrol' && !dogResting && (
-                <DogBeam
-                  anim={dogBeamAnim}
-                  rotate={dogBeamRot}
-                  opacity={dogBeamOpacity}
-                  cell={cell}
-                />
-              )}
-
-              {/* Стены поверх луча: фонарик не просвечивает сквозь стены */}
-              {dogActive && dogMode === 'patrol' && !dogResting && (
-                <Svg
-                  pointerEvents="none"
-                  width={boardSide}
-                  height={boardSide}
-                  viewBox={`0 0 ${maze.size} ${maze.size}`}
-                  style={{ position: 'absolute', left: 0, top: 0 }}
-                >
-                  <Path
-                    d={interior}
-                    stroke={themePalette.wallShadow}
-                    strokeWidth={0.15}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    fill="none"
-                  />
-                  <Rect
-                    x={0.065}
-                    y={0.065}
-                    width={maze.size - 0.13}
-                    height={maze.size - 0.13}
-                    rx={wallRx}
-                    fill="none"
-                    stroke={themePalette.wallShadow}
-                    strokeWidth={0.13}
-                  />
-                </Svg>
-              )}
-
               {collectBurst && (
                 <CollectBurst key={collectBurst.key} x={collectBurst.x} y={collectBurst.y} cell={cell} color={collectBurst.color} />
               )}
@@ -2330,13 +2331,66 @@ const winRound = useCallback(() => {
                 );
               })}
 
-              {/* Темнота ночного режима: свет у кота и у зажжённых фонариков */}
+              {/* Кость-отвлекалка для пёсика */}
+              {bonePos && (
+                <View
+                  pointerEvents="none"
+                  style={{
+                    position: 'absolute',
+                    left: (bonePos.x - 0.5) * cell,
+                    top: (bonePos.y - 0.5) * cell,
+                    width: cell,
+                    height: cell,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Text style={{ fontSize: cell * 0.52 }}>🦴</Text>
+                </View>
+              )}
+
+              {/* Звезда-финиш (в ночи видна только через свет) */}
+              <StarCell pos={maze.finish} px={cell} reduceMotion={reduceMotion} />
+
+              {/* Золотая подсветка текущей буквы */}
+              {currentCell && (
+                <GoldGlow cell={currentCell} px={cell} reduceMotion={reduceMotion} />
+              )}
+
+              {/* Пульс цели (следующая буква / звезда) */}
+              {(() => {
+                const tc = currentIdx >= 0 ? maze.letterCells[currentIdx] : maze.finish;
+                if (!tc) return null;
+                const size = cell * 0.92;
+                return (
+                  <Animated.View
+                    pointerEvents="none"
+                    style={{
+                      position: 'absolute',
+                      left: tc.x * cell + cell * 0.04,
+                      top: tc.y * cell + cell * 0.04,
+                      width: size,
+                      height: size,
+                      borderRadius: size / 2,
+                      borderWidth: 3,
+                      borderColor: APP_THEME.accentGold,
+                      opacity: targetPulse.interpolate({ inputRange: [0, 1], outputRange: [0.15, 0.55] }),
+                      transform: [{ scale: targetPulse.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1.12] }) }],
+                    }}
+                  />
+                );
+              })()}
+
+              {/* Темнота ночного режима: всё выше (буквы, бонусы, порталы,
+                  секретики, кость, звезда, пульс цели) видно только там,
+                  куда достаёт свет. */}
               {nightMode && (
                 <NightLayer
-                  size={maze.size}
+                  grid={maze}
                   boardSide={boardSide}
                   catAnim={catAnim}
                   litLamps={lamps.filter((l) => litLamps[cellKey(l)])}
+                  goalCell={currentIdx < 0 ? maze.finish : null}
                 />
               )}
 
@@ -2369,25 +2423,19 @@ const winRound = useCallback(() => {
                 </View>
               ))}
 
-              {/* Кость-отвлекалка для пёсика */}
-              {bonePos && (
-                <View
-                  pointerEvents="none"
-                  style={{
-                    position: 'absolute',
-                    left: (bonePos.x - 0.5) * cell,
-                    top: (bonePos.y - 0.5) * cell,
-                    width: cell,
-                    height: cell,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Text style={{ fontSize: cell * 0.52 }}>🦴</Text>
-                </View>
+              {/* Луч пёсика в патруле: конус обрезается стенами (патруль, не спит) */}
+              {dogActive && dogMode === 'patrol' && !dogResting && (
+                <DogBeam
+                  anim={dogBeamAnim}
+                  rotate={dogBeamRot}
+                  opacity={dogBeamOpacity}
+                  cell={cell}
+                  grid={maze}
+                  boardSide={boardSide}
+                />
               )}
 
-              {/* Пёсик */}
+              {/* Пёсик - персонаж, виден и в темноте (его луч тоже) */}
               {dogActive && (
                 <DogView
                   anim={dogAnim}
@@ -2398,39 +2446,6 @@ const winRound = useCallback(() => {
                   hintOpacity={dogHintOpacity}
                 />
               )}
-
-              {/* Звезда-финиш - поверх пёсика: если он оказался на клетке,
-                  звезда не исчезает под ним. */}
-              <StarCell pos={maze.finish} px={cell} reduceMotion={reduceMotion} />
-
-              {/* Золотая подсветка текущей буквы */}
-              {currentCell && (
-                <GoldGlow cell={currentCell} px={cell} reduceMotion={reduceMotion} />
-              )}
-
-              {/* Пульс цели (следующая буква / звезда) */}
-              {(() => {
-                const tc = currentIdx >= 0 ? maze.letterCells[currentIdx] : maze.finish;
-                if (!tc) return null;
-                const size = cell * 0.92;
-                return (
-                  <Animated.View
-                    pointerEvents="none"
-                    style={{
-                      position: 'absolute',
-                      left: tc.x * cell + cell * 0.04,
-                      top: tc.y * cell + cell * 0.04,
-                      width: size,
-                      height: size,
-                      borderRadius: size / 2,
-                      borderWidth: 3,
-                      borderColor: APP_THEME.accentGold,
-                      opacity: targetPulse.interpolate({ inputRange: [0, 1], outputRange: [0.15, 0.55] }),
-                      transform: [{ scale: targetPulse.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1.12] }) }],
-                    }}
-                  />
-                );
-              })()}
 
               <CatAura anim={catAnim} cell={cell} reduceMotion={reduceMotion} />
 
@@ -2488,6 +2503,8 @@ const winRound = useCallback(() => {
               lamps.map((l) => {
                 const key = cellKey(l);
                 const on = litLamps[key] === true;
+                // Не зажжённый и не освещённый фонарик не видно и не нажать.
+                if (!on && lampVisible[key] !== true) return null;
                 return (
                   <Pressable
                     key={`lamp-${key}`}

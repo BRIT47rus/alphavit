@@ -573,6 +573,54 @@ function segmentsCross(a: Point, b: Point, c: Point, d: Point): boolean {
   return false;
 }
 
+/**
+ * Ближайшее пересечение луча (origin + t·(cos,sin), t ≥ 0) со стенами.
+ * Возвращает точку упора: не дальше `maxDist` и ровно у стены, если она
+ * ближе. Луч света не проходит сквозь стены - это и для кота, и для пса.
+ */
+export function castRay(
+  segments: readonly WallSegment[],
+  origin: Point,
+  angle: number,
+  maxDist: number,
+): Point {
+  const dx = Math.cos(angle);
+  const dy = Math.sin(angle);
+  let best = maxDist;
+  for (const s of segments) {
+    const sx = s.x2 - s.x1;
+    const sy = s.y2 - s.y1;
+    const det = -dx * sy + sx * dy;
+    if (Math.abs(det) < 1e-9) continue; // луч параллелен стене
+    const ox = s.x1 - origin.x;
+    const oy = s.y1 - origin.y;
+    const t = (-ox * sy + sx * oy) / det;
+    if (t < 0 || t > best) continue;
+    const u = (dx * oy - dy * ox) / det;
+    if (u < -1e-6 || u > 1 + 1e-6) continue;
+    best = t;
+  }
+  return { x: origin.x + dx * best, y: origin.y + dy * best };
+}
+
+/**
+ * Видимая область вокруг точки (веер лучей от 0 до 2π) в координатах
+ * клеток: каждый луч упирается в стену или в предел дальности.
+ * Полигон для заливки света - `M origin L p0 L p1 … Z`.
+ */
+export function visibilityPolygon(
+  segments: readonly WallSegment[],
+  origin: Point,
+  maxDist: number,
+  rays = 96,
+): Point[] {
+  const out: Point[] = [];
+  for (let i = 0; i < rays; i++) {
+    out.push(castRay(segments, origin, (i / rays) * Math.PI * 2, maxDist));
+  }
+  return out;
+}
+
 /** Есть ли прямая видимость между точками (ни одна стена не пересекает луч). */
 export function hasLineOfSight(
   segments: readonly WallSegment[],

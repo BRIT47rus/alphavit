@@ -4,6 +4,7 @@
 import { describe, expect, test } from '@jest/globals';
 import {
   buildLevel,
+  castRay,
   CAT_BODY_RADIUS,
   cellKeyOf,
   deadEnds,
@@ -30,6 +31,7 @@ import {
   wallSegments,
   wallsPath,
   chaseStep,
+  visibilityPolygon,
   type Dir,
   type Point,
 } from '../mazeEngine';
@@ -65,6 +67,70 @@ describe('mazeEngine: совпадение с печатными листами'
     expect(mazeSizeForWord('Кот')).toBe(8);
     expect(mazeSizeForWord('Арбуз')).toBe(10);
     expect(mazeSizeForWord('Черепаха')).toBe(12);
+  });
+});
+
+describe('mazeEngine: лучи света', () => {
+  test('castRay упирается в стену, а не проходит сквозь неё', () => {
+    const level = buildLevel('А', 'Арбуз');
+    const segs = wallSegments(level);
+    // Из центра стартовой клетки во всех направлениях: точка упора
+    // не дальше предела и не за стеной (видна с исходной точки).
+    const origin: Point = { x: 0.5, y: 0.5 };
+    for (let i = 0; i < 16; i++) {
+      const p = castRay(segs, origin, (i / 16) * Math.PI * 2, 3);
+      const dist = Math.hypot(p.x - origin.x, p.y - origin.y);
+      expect(dist).toBeLessThanOrEqual(3 + 1e-6);
+      // Середина луча видна: до стены-упора ничего нет. (Сам конец лежит
+      // НА стене - hasLineOfSight считает касание пересечением.)
+      expect(hasLineOfSight(segs, origin, { x: (origin.x + p.x) / 2, y: (origin.y + p.y) / 2 })).toBe(true);
+      // Если упёрлись раньше предела - конец лежит на какой-то стене.
+      if (dist < 3 - 1e-6) {
+        const onWall = segs.some((s) => {
+          const dx = s.x2 - s.x1;
+          const dy = s.y2 - s.y1;
+          const len2 = dx * dx + dy * dy;
+          const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - s.x1) * dx + (p.y - s.y1) * dy) / len2));
+          return Math.hypot(p.x - (s.x1 + t * dx), p.y - (s.y1 + t * dy)) < 1e-6;
+        });
+        expect(onWall).toBe(true);
+      }
+    }
+  });
+
+  test('свободная клетка без стен рядом: луч доходит до предела', () => {
+    const segs = [
+      { x1: 5, y1: 0, x2: 6, y2: 0 },
+    ];
+    const origin: Point = { x: 0.5, y: 0.5 };
+    const p = castRay(segs, origin, 0, 1.2); // вправо, стена далеко
+    expect(p.x).toBeCloseTo(1.7, 6);
+    expect(p.y).toBeCloseTo(0.5, 6);
+  });
+
+  test('луч упирается в ближнюю стену точно на ней', () => {
+    const segs = [
+      { x1: 1, y1: 0, x2: 1, y2: 1 }, // стена справа от клетки (0,0)
+    ];
+    const origin: Point = { x: 0.5, y: 0.5 };
+    const p = castRay(segs, origin, 0, 5);
+    expect(p.x).toBeCloseTo(1, 6);
+    expect(p.y).toBeCloseTo(0.5, 6);
+  });
+
+  test('visibilityPolygon: все вершины видны с точки (тени стен честные)', () => {
+    for (const info of LEVELS.slice(0, 6)) {
+      const level = buildLevel(info.letter, info.word);
+      const segs = wallSegments(level);
+      const origin: Point = { x: 0.5, y: 0.5 };
+      const poly = visibilityPolygon(segs, origin, 3.5, 48);
+      expect(poly).toHaveLength(48);
+      for (const p of poly) {
+        expect(Math.hypot(p.x - origin.x, p.y - origin.y)).toBeLessThanOrEqual(3.5 + 1e-6);
+        // До середины луча нет стен: свет не просвечивает сквозь них.
+        expect(hasLineOfSight(segs, origin, { x: (origin.x + p.x) / 2, y: (origin.y + p.y) / 2 })).toBe(true);
+      }
+    }
   });
 });
 
