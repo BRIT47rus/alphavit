@@ -107,6 +107,8 @@ const STAGE_DECOR: readonly (readonly string[])[] = [
   ['🪄', '🌙', '💫', '🔮'],
 ];
 
+const STAGE_STICKERS = ['🌿', '🏡', '🧭', '🔮'] as const;
+
 function samePos(a: Pos, b: Pos): boolean {
   return a.row === b.row && a.col === b.col;
 }
@@ -1184,6 +1186,17 @@ export default function LabyrinthScreen() {
           </View>
 
           {progressDots}
+          <View style={styles.stickerShelf} accessibilityLabel="Награды за стадии">
+            {STAGE_BIOMES.map((b, i) => {
+              const range = getStageRange(i);
+              const done = LABYRINTH_LEVELS.slice(range.start, range.start + range.count).every((lv) => (stats[lv.id]?.stars ?? 0) > 0);
+              return (
+                <View key={b.label} style={[styles.stickerChip, done && styles.stickerChipDone]}>
+                  <Text style={[styles.stickerChipText, !done && styles.stickerChipTextLocked]}>{done ? (STAGE_STICKERS[i] ?? '⭐') : '◌'}</Text>
+                </View>
+              );
+            })}
+          </View>
 
           <View style={styles.questCard}>
             <View style={styles.questTopRow}>
@@ -1277,7 +1290,10 @@ export default function LabyrinthScreen() {
               <Text style={styles.winStats}>Шагов: {steps}{level.par ? ` · цель: ${level.par}` : ''}</Text>
               {bonusCollected ? <Text style={styles.winBonus}>Сюрприз найден! {level.bonus?.emoji ?? '🧶'}</Text> : null}
               {stageLevels.every((lv) => (stats[lv.id]?.stars ?? 0) > 0) ? (
-                <Text style={styles.stageDoneText}>Стадия «{biome.label}» пройдена! ✨</Text>
+                <View style={styles.stageReward}>
+                  <Text style={styles.stageRewardSticker}>{STAGE_STICKERS[stage] ?? '⭐'}</Text>
+                  <Text style={styles.stageDoneText}>Стадия «{biome.label}» пройдена! Награда получена.</Text>
+                </View>
               ) : null}
               <View style={styles.winActions}>
                 <Pressable style={[styles.winBtn, styles.winBtnSecondary]} onPress={restart} accessibilityRole="button" accessibilityLabel="Пройти уровень ещё раз">
@@ -1304,7 +1320,7 @@ export default function LabyrinthScreen() {
                   return (
                     <View key={biomeItem.label} style={styles.stageSection}>
                       <View style={styles.stageSectionHeader}>
-                        <Text style={styles.stageSectionTitle}>{biomeItem.label}</Text>
+                        <Text style={styles.stageSectionTitle}>{doneCount === levels.length ? `${STAGE_STICKERS[sIdx] ?? '⭐'} ` : ''}{biomeItem.label}</Text>
                         <Text style={styles.stageSectionMeta}>{doneCount}/{levels.length}</Text>
                       </View>
                       <View style={styles.levelGrid}>
@@ -1401,6 +1417,11 @@ const styles = StyleSheet.create({
   progressDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: APP_THEME.borderWarm },
   progressDotDone: { backgroundColor: APP_THEME.accentGreen },
   progressDotActive: { backgroundColor: APP_THEME.accentBlue, transform: [{ scale: 1.35 }] },
+  stickerShelf: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginBottom: 6 },
+  stickerChip: { width: 32, height: 32, borderRadius: SIZES.radiusRound, backgroundColor: APP_THEME.surfaceMuted, borderWidth: 1, borderColor: APP_THEME.borderWarm, alignItems: 'center', justifyContent: 'center' },
+  stickerChipDone: { backgroundColor: APP_THEME.surfaceLight, borderColor: APP_THEME.accentGold },
+  stickerChipText: { fontSize: 16 },
+  stickerChipTextLocked: { fontSize: 14, color: APP_THEME.textMuted },
   questCard: { alignSelf: 'center', backgroundColor: APP_THEME.surface, paddingHorizontal: 14, paddingVertical: 12, borderRadius: SIZES.radiusLg, ...SIZES.shadowSm, marginBottom: 10, maxWidth: 620, width: '100%' },
   questTopRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   hintText: { color: APP_THEME.textPrimary, fontWeight: '800' },
@@ -1483,7 +1504,9 @@ const styles = StyleSheet.create({
   winWordListen: { fontSize: 22 },
   winStats: { marginTop: 8, fontSize: 14, fontWeight: '700', color: APP_THEME.textMuted },
   winBonus: { marginTop: 8, fontSize: 14, fontWeight: '800', color: APP_THEME.goldTextDark, textAlign: 'center' },
-  stageDoneText: { marginTop: 10, fontSize: 15, fontWeight: '800', color: APP_THEME.greenTextDark, textAlign: 'center' },
+  stageReward: { marginTop: 10, alignItems: 'center', backgroundColor: APP_THEME.successBg, borderRadius: SIZES.radiusMd, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderColor: APP_THEME.accentGreen },
+  stageRewardSticker: { fontSize: 28, marginBottom: 4 },
+  stageDoneText: { fontSize: 14, fontWeight: '800', color: APP_THEME.greenTextDark, textAlign: 'center' },
   winActions: { flexDirection: 'row', gap: 12, marginTop: 18, flexWrap: 'wrap', justifyContent: 'center' },
   winBtn: { minWidth: 120, paddingVertical: 14, paddingHorizontal: 18, borderRadius: SIZES.radiusLg, alignItems: 'center', justifyContent: 'center' },
   winBtnPrimary: { backgroundColor: APP_THEME.accentGreen, ...SIZES.shadowSm },
