@@ -632,7 +632,7 @@ const winRound = useCallback(() => {
       catchesRef.current,
       pathHintUsedRef.current,
       seconds,
-      parTimeForSize(maze.size),
+      level.timeLimitSec ?? parTimeForSize(maze.size),
     );
     setWinStars(stars);
     setWinSeconds(seconds);

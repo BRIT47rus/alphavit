@@ -71,14 +71,23 @@ export type LevelInfo = {
   dogStepMs: number;
   /** Порядковый номер (с 1) - для «Уровень N». */
   number: number;
+  /** Норматив для 4-й звезды (сек). Не штрафной таймер. */
+  timeLimitSec: number;
 };
 
-export const LEVELS: LevelInfo[] = WORDS.map((w, index) => ({
-  ...w,
-  hasDog: index >= DOG_FROM_INDEX,
-  dogStepMs: dogStepMs(index),
-  number: index + 1,
-}));
+export const LEVELS: LevelInfo[] = WORDS.map((w, index) => {
+  // Норматив для бонусной 4-й звезды: дальше по алфавиту — лабиринты сложнее.
+  const baseTime = index < 10 ? 90 : index < 20 ? 120 : 150;
+  // Первые слова — чуть больше времени на освоение.
+  const earlyBonus = index < 10 ? 20 : 0;
+  return {
+    ...w,
+    hasDog: index >= DOG_FROM_INDEX,
+    dogStepMs: dogStepMs(index),
+    number: index + 1,
+    timeLimitSec: baseTime + earlyBonus,
+  };
+});
 
 /** Уровень по slug (из параметров маршрута). null - чужой slug. */
 export function levelBySlug(slug: string | undefined): LevelInfo | null {
