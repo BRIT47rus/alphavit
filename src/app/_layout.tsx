@@ -86,7 +86,6 @@ const GAMEPLAY_ROUTES = new Set([
   'trace-letter',
   'snake',
   'mosaic',
-  'labyrinth',
   'zaitsev-cubes',
   'spot-it',
   'draw-letter',
