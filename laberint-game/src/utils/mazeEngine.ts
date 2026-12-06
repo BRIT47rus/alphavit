@@ -395,6 +395,21 @@ export const DOG_CHASE_STAMINA_MS = 10000;
 export const DOG_TIRED_REST_MS = 2600;
 
 /**
+ * Кадр выносливости погони: копим время, на лимите - «устал» и счёт
+ * обнуляется (передышка, потом новая погоня). Чистая функция - тестируется
+ * без экрана.
+ */
+export function stepChaseStamina(
+  ms: number,
+  dtMs: number,
+  limitMs: number = DOG_CHASE_STAMINA_MS,
+): { ms: number; tired: boolean } {
+  const next = Math.max(0, ms) + Math.max(0, dtMs);
+  if (next >= limitMs) return { ms: 0, tired: true };
+  return { ms: next, tired: false };
+}
+
+/**
  * Все стены сетки отрезками в координатах клеток: внешняя рамка +
  * внутренние сегменты (совпадают с тем, что рисует SVG).
  */

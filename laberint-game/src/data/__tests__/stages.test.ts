@@ -16,6 +16,23 @@ import {
 } from '../levels';
 import { CAT_SKINS, catSkinById, isSkinUnlocked, nextLockedSkin, totalStars } from '../catSkins';
 
+import { RUN_SENTENCES, dailyRun } from '../wordMaze';
+
+describe('забег дня', () => {
+  test('в один день - одно предложение, и оно всегда из списка', () => {
+    const day = new Date(2026, 11, 6);
+    expect(dailyRun(day)).toBe(dailyRun(new Date(2026, 11, 6, 23, 59)));
+    expect(RUN_SENTENCES.includes(dailyRun(day))).toBe(true);
+  });
+
+  test('каждый день года даёт валидный уровень (без дыр по кругу)', () => {
+    for (let m = 0; m < 12; m++) {
+      const level = dailyRun(new Date(2026, m, 1));
+      expect(RUN_SENTENCES).toContain(level);
+    }
+  });
+});
+
 describe('стадии лабиринта', () => {
   test('30 уровней делятся на 5 стадий по 6', () => {
     expect(LEVELS).toHaveLength(30);

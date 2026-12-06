@@ -13,7 +13,9 @@ import {
   DOG_BEAM_HALF_ANGLE,
   DOG_BEAM_RANGE,
   DOG_BODY_RADIUS,
+  DOG_CHASE_STAMINA_MS,
   DOG_PATROL_SPEED,
+  DOG_TIRED_REST_MS,
   farthestFreeCell,
   followPointer,
   followTarget,
@@ -29,6 +31,7 @@ import {
   pickLampCells,
   pickPatrolTarget,
   pickPortalCells,
+  stepChaseStamina,
   wallSegments,
   wallsPath,
   chaseStep,
@@ -398,6 +401,23 @@ describe('mazeEngine: пёсик - луч, патруль и плавное дв
       expect(hitsWalls(segs, p.x, p.y, DOG_BODY_RADIUS)).toBe(false);
     }
     expect(Math.hypot(p.x - target.x, p.y - target.y)).toBeLessThan(0.05);
+  });
+
+  test('выносливость погони: копится, на лимите «устал» и счёт обнуляется', () => {
+    expect(DOG_CHASE_STAMINA_MS).toBeGreaterThan(DOG_TIRED_REST_MS);
+    let ms = 0;
+    let tired = false;
+    for (let i = 0; i < 100 && !tired; i++) {
+      const step = stepChaseStamina(ms, 100);
+      ms = step.ms;
+      tired = step.tired;
+    }
+    expect(tired).toBe(true);
+    expect(ms).toBe(0);
+    // Сразу после «устал» копится заново.
+    expect(stepChaseStamina(0, 100)).toEqual({ ms: 100, tired: false });
+    // Кадры после лимита не теряются: один большой dt тоже устаёт.
+    expect(stepChaseStamina(DOG_CHASE_STAMINA_MS - 10, 20).tired).toBe(true);
   });
 
   test('спавн пёсика: самая дальняя свободная клетка по BFS', () => {

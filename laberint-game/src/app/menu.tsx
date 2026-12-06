@@ -7,7 +7,7 @@ import MusicButton from '../components/MusicButton';
 import BrandTitle from '../components/BrandTitle';
 import { useRequireUnlock } from '../utils/accessGate';
 import { LEVELS, STAGES, dailyLevel, dateKey, firstIncompleteStage, firstUncompleted, isStageComplete, stageDoneCount, stageLevels, type LevelInfo } from '../data/levels';
-import { RUN_SENTENCES } from '../data/wordMaze';
+import { RUN_SENTENCES, dailyRun } from '../data/wordMaze';
 import { CAT_SKINS, isSkinUnlocked, nextLockedSkin, totalStars, type CatSkinId } from '../data/catSkins';
 import { AWARDS } from '../data/awards';
 import { riddleFor } from '../data/riddles';
@@ -836,6 +836,21 @@ export default function MenuScreen() {
             <Pressable style={styles.modalCard} onPress={() => {}}>
               <Text style={styles.modalTitle}>🏃 Словарный лабиринт</Text>
               <Text style={styles.modalSub}>Выбери предложение</Text>
+              {/* Забег дня: одно и то же предложение в этот день на всех
+                  устройствах - короткий повод зайти ещё раз. */}
+              <Pressable
+                onPress={() => { setRunPickerOpen(false); startRun(dailyRun().id); }}
+                accessibilityRole="button"
+                accessibilityLabel={`Забег дня: ${dailyRun().text}`}
+                style={({ pressed }) => [styles.dailyRunRow, { transform: [{ scale: pressed ? 0.98 : 1 }] }]}
+              >
+                <Text style={styles.runRowEmoji}>🎁</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.dailyRunTitle}>Забег дня</Text>
+                  <Text style={styles.runRowText}>{dailyRun().emoji} {dailyRun().text}</Text>
+                </View>
+                <Text style={styles.dailyRunArrow}>▶</Text>
+              </Pressable>
               <ScrollView
                 style={styles.runList}
                 contentContainerStyle={styles.runListContent}
@@ -1599,6 +1614,30 @@ const styles = StyleSheet.create({
   runListContent: {
     gap: SIZES.paddingSm,
     paddingVertical: SIZES.paddingXs,
+  },
+  dailyRunRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SIZES.paddingSm,
+    minHeight: 56,
+    paddingVertical: SIZES.paddingSm,
+    paddingHorizontal: SIZES.paddingMd,
+    borderRadius: SIZES.radiusMd,
+    borderWidth: 2,
+    borderColor: APP_THEME.accentGold,
+    backgroundColor: APP_THEME.surfaceLight,
+    marginBottom: SIZES.paddingSm,
+    alignSelf: 'stretch',
+  },
+  dailyRunTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: APP_THEME.goldTextDark,
+  },
+  dailyRunArrow: {
+    color: APP_THEME.accentGreen,
+    fontWeight: '800',
+    fontSize: 16,
   },
   runRow: {
     flexDirection: 'row',

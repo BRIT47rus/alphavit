@@ -67,3 +67,12 @@ export function nextRun(id: string): RunSentence {
 export function firstUncompletedRun(completed: ReadonlySet<string>): RunSentence {
   return RUN_SENTENCES.find((s) => !completed.has(s.id)) ?? RUN_SENTENCES[0]!;
 }
+
+/**
+ * Забег дня: детерминированно от локальной даты - в один день на всех
+ * устройствах одно и то же предложение (как «Лабиринт дня»).
+ */
+export function dailyRun(d: Date = new Date()): RunSentence {
+  const seed = d.getFullYear() * 372 + (d.getMonth() + 1) * 31 + d.getDate();
+  return RUN_SENTENCES[((seed % RUN_SENTENCES.length) + RUN_SENTENCES.length) % RUN_SENTENCES.length]!;
+}

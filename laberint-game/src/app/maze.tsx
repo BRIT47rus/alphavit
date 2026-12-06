@@ -68,7 +68,6 @@ import {
   DOG_CATCH_DISTANCE,
   DOG_CHASE_SENSE,
   DOG_CHASE_SPEED_MULT,
-  DOG_CHASE_STAMINA_MS,
   DOG_DISTRACT_MS,
   DOG_FOLLOW_TAU_MS,
   DOG_LOSE_MS,
@@ -89,6 +88,7 @@ import {
   pickLampCells,
   pickPatrolTarget,
   pickPortalCells,
+  stepChaseStamina,
   wallSegments,
   MAGNET_GOAL_RANGE,
   MAGNET_RANGE,
@@ -1861,9 +1861,9 @@ const winRound = useCallback(() => {
       // Погоня не бесконечна: пёс выдыхается и садится отдыхать даже если
       // кот всё ещё рядом - у ребёнка появляется честная передышка.
       if (chasing) {
-        dogChaseMsRef.current += dogDt;
-        if (dogChaseMsRef.current >= DOG_CHASE_STAMINA_MS) {
-          dogChaseMsRef.current = 0;
+        const stamina = stepChaseStamina(dogChaseMsRef.current, dogDt);
+        dogChaseMsRef.current = stamina.ms;
+        if (stamina.tired) {
           setDogModeBoth('patrol');
           dogSuspicionRef.current = 0;
           dogLostRef.current = 0;
