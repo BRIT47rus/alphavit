@@ -90,7 +90,7 @@ const DIRS: { dr: number; dc: number; label: string; arrow: string; dir: Dir }[]
   { dr: 0, dc: -1, label: 'Влево', arrow: '◀', dir: 'left' },
 ];
 
-const STAGE_LEVELS = [6, 6, 6, 6] as const;
+const STAGE_LEVELS = [6, 6, 6, 8] as const;
 
 const STAGE_BIOMES = [
   { colors: ['#D7F5D0', '#F3FFE8', '#FFF8D6'] as const, locations: [0, 0.55, 1] as const, label: 'Сад', accent: APP_THEME.accentGreen },
@@ -180,6 +180,25 @@ function getPortalExit(level: LabLevel, pos: Pos): Pos | null {
   if (samePos(pos, a)) return { ...b };
   if (samePos(pos, b)) return { ...a };
   return null;
+}
+
+function isIce(level: LabLevel, pos: Pos): boolean {
+  return !!level.ice?.some((c) => samePos(c, pos));
+}
+
+function slideOnIce(level: LabLevel, start: Pos, dr: number, dc: number, keyCollected: boolean, switchOn: boolean): Pos {
+  let cur = start;
+  // Slide while current cell is ice and next step is walkable.
+  for (let i = 0; i < 20; i++) {
+    if (!isIce(level, cur)) break;
+    if (getPortalExit(level, cur)) break; // portal stops slide
+    const next = { row: cur.row + dr, col: cur.col + dc };
+    if (next.row < 0 || next.row >= level.grid.length || next.col < 0 || next.col >= level.grid[0].length) break;
+    if (!isWalkable(level, next.row, next.col, keyCollected, switchOn)) break;
+    cur = next;
+    if (getPortalExit(level, cur)) break;
+  }
+  return cur;
 }
 
 function getInitialDir(level: LabLevel): Dir {
@@ -611,7 +630,11 @@ export default function LabyrinthScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
 
     let finalPos = target;
-    const portalExit = getPortalExit(level, target);
+    if (isIce(level, target)) {
+      finalPos = slideOnIce(level, target, dr, dc, keyCollected, switchOn);
+      if (!samePos(finalPos, target)) playSfx('slide');
+    }
+    const portalExit = getPortalExit(level, finalPos);
     let teleported = false;
     if (portalExit) {
       finalPos = portalExit;
@@ -915,6 +938,7 @@ export default function LabyrinthScreen() {
     const isBridge = !!level.bridge?.some((b) => samePos(b, pos));
     const bridgeOpen = isBridge && switchOn;
     const isSwitch = !!level.switch && samePos(level.switch, pos);
+    const isIceCell = isIce(level, pos);
     const goalScale = isGoal && allCollected && !won && !reduceMotion
       ? goalPulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] })
       : 1;
@@ -937,6 +961,7 @@ export default function LabyrinthScreen() {
           isSwitch && !switchOn ? styles.cellSwitch : null,
           isSwitch && switchOn ? styles.cellSwitchOn : null,
           isPortal && !isPlayer ? styles.cellPortal : null,
+          isIceCell && !isPlayer ? styles.cellIce : null,
           hinted ? styles.cellHint : null,
           shaking ? styles.cellShake : null,
         ]}
@@ -960,7 +985,7 @@ export default function LabyrinthScreen() {
         accessibilityState={{ disabled: won }}
         accessibilityHint={!isWall && !isPlayer && !won ? 'Нажми, чтобы идти сюда' : undefined}
       >
-        {inTrail && !isWall && !showPickup && !isGoal && !isKey && !isPortal && !isDoor && !isBonus && !isSwitch && !isBridge ? <View style={styles.trailDot} /> : null}
+        {inTrail && !isWall && !showPickup && !isGoal && !isKey && !isPortal && !isDoor && !isBonus && !isSwitch && !isBridge && !isIceCell ? <View style={styles.trailDot} /> : null}
         {isPortal && !isPlayer ? <Text style={{ fontSize: cellSizeClamped * 0.42 }}>🌀</Text> : null}
         {isDoor && !doorOpen ? <Text style={{ fontSize: cellSizeClamped * 0.46 }}>🚪</Text> : null}
         {isDoor && doorOpen ? <Text style={{ fontSize: cellSizeClamped * 0.32, opacity: 0.6 }}>🔓</Text> : null}
@@ -969,6 +994,7 @@ export default function LabyrinthScreen() {
         {isSwitch && !isPlayer ? <Text style={{ fontSize: cellSizeClamped * 0.42 }}>{switchOn ? '🟢' : '🟡'}</Text> : null}
         {isKey && !isPlayer ? <Text style={{ fontSize: cellSizeClamped * 0.44 }}>🔑</Text> : null}
         {isBonus && !isPlayer ? <Text style={{ fontSize: cellSizeClamped * 0.42 }}>{level.bonus?.emoji ?? '🧶'}</Text> : null}
+        {isIceCell && !isPlayer && !showPickup && !isGoal && !isBonus && !isKey && !isSwitch && !isBridge && !isPortal && !isDoor ? <Text style={{ fontSize: cellSizeClamped * 0.3, opacity: 0.85 }}>❄️</Text> : null}
         {isGoal && !isPlayer ? (
           <Animated.Text style={{ fontSize: cellSizeClamped * 0.52, transform: [{ scale: goalScale as any }], opacity: allCollected ? 1 : 0.45 }}>
             {allCollected ? '🏠' : '🔒'}
@@ -989,7 +1015,7 @@ export default function LabyrinthScreen() {
             />
           </Animated.View>
         ) : null}
-        {!isWall && !isPlayer && !isGoal && !showPickup && !isKey && !isPortal && !isDoor && !isBonus && !isSwitch && !isBridge && !inTrail ? <View style={styles.floorDot} /> : null}
+        {!isWall && !isPlayer && !isGoal && !showPickup && !isKey && !isPortal && !isDoor && !isBonus && !isSwitch && !isBridge && !isIceCell && !inTrail ? <View style={styles.floorDot} /> : null}
       </Pressable>
     );
   };
@@ -1357,6 +1383,7 @@ const styles = StyleSheet.create({
   cellSwitch: { backgroundColor: APP_THEME.surfaceLight, borderWidth: 2, borderColor: APP_THEME.accentGold },
   cellSwitchOn: { backgroundColor: APP_THEME.successBg, borderWidth: 2, borderColor: APP_THEME.accentGreen },
   cellPortal: { backgroundColor: APP_THEME.surfaceLight, borderWidth: 2, borderColor: APP_THEME.accentPurple },
+  cellIce: { backgroundColor: APP_THEME.weatherSnowBoard, borderWidth: 1, borderColor: APP_THEME.weatherSnowGrid },
   floorDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: APP_THEME.borderWarm },
   trailDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: APP_THEME.accentGreen, opacity: 0.55 },
   goalEmoji: { textAlign: 'center' },

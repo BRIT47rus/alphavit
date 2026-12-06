@@ -36,6 +36,8 @@ export type LabLevel = {
   switch?: { row: number; col: number };
   /** Bridge cells: blocked until switch is pressed. */
   bridge?: { row: number; col: number }[];
+  /** Ice cells: stepping onto ice slides in move direction until blocked. */
+  ice?: { row: number; col: number }[];
 };
 
 const W: LabCell = 0;
@@ -590,6 +592,45 @@ const STAGE_4: LabLevel[] = [
       [F, F, F, W, F],
       [F, W, F, F, F],
       [F, F, W, W, F],
+    ],
+  },
+  {
+    id: 'l25',
+    mode: 'reach',
+    hint: 'Лёд! Котёнок скользит по льду ❄️',
+    start: { row: 4, col: 2 },
+    goal: { row: 0, col: 2 },
+    par: 7,
+    ice: [{ row: 2, col: 2 }],
+    grid: [
+      [W, F, F, F, W],
+      [W, W, F, W, W],
+      [F, F, F, F, F],
+      [F, W, W, W, F],
+      [W, F, F, F, W],
+    ],
+  },
+  {
+    id: 'l26',
+    mode: 'collect',
+    hint: 'Скользи по льду и собери слово МИР',
+    word: 'МИР',
+    wordEmoji: '🌍',
+    start: { row: 4, col: 0 },
+    goal: { row: 0, col: 4 },
+    par: 12,
+    ice: [{ row: 2, col: 2 }],
+    pickups: [
+      { row: 1, col: 0, char: 'М', order: 0 },
+      { row: 2, col: 4, char: 'И', order: 1 },
+      { row: 0, col: 3, char: 'Р', order: 2 },
+    ],
+    grid: [
+      [W, F, F, F, F],
+      [F, F, W, W, F],
+      [F, F, F, F, F],
+      [F, W, W, W, F],
+      [F, F, F, F, W],
     ],
   },
 ];
