@@ -34,7 +34,7 @@ import RainbowWalls from '../components/maze/RainbowWalls';
 import CollectBurst from '../components/maze/CollectBurst';
 import WordSlots from '../components/maze/WordSlots';
 import { BigButton, SecondaryButton } from '../components/maze/MazeButtons';
-import FloatChar, { type FloatLetter } from '../components/maze/FloatChar';
+import FlyLetter, { type FlyLetterItem } from '../components/maze/FlyLetter';
 import GoldGlow from '../components/maze/GoldGlow';
 import BonusPickup, { type BonusKind } from '../components/maze/BonusPickup';
 import StarCell from '../components/maze/StarCell';
@@ -633,7 +633,11 @@ export default function MazeScreen() {
   const dogBeamOpacity = useRef(new Animated.Value(0.7)).current;
   const dogHintOpacity = useRef(new Animated.Value(0)).current;
 
-  const [floatLetter, setFloatLetter] = useState<FloatLetter | null>(null);
+  /** Буква в полёте «клетка → слот слова» (экранные координаты). */
+  const [flyLetter, setFlyLetter] = useState<FlyLetterItem | null>(null);
+  /** Узлы шапки для замера точки финиша полёта. */
+  const slotsWrapRef = useRef<View | null>(null);
+  const slotsRowRef = useRef<View | null>(null);
   const [collectBurst, setCollectBurst] = useState<{ x: number; y: number; key: number; color: string } | null>(null);
   const hintOpacity = useRef(new Animated.Value(0)).current;
   const targetPulse = useRef(new Animated.Value(0)).current;
@@ -781,7 +785,7 @@ export default function MazeScreen() {
       dogSpawnedRef.current = false;
       setDogActiveBoth(false);
       setDogModeBoth('patrol');
-      setFloatLetter(null);
+      setFlyLetter(null);
       setCollectBurst(null);
       setHintVisible(false);
       hintOpacity.setValue(0);
@@ -943,8 +947,22 @@ export default function MazeScreen() {
         ]).start();
       }
       if (!reduceMotion) {
-        setFloatLetter({ char: ch, x: c.x, y: c.y, key: Date.now() });
-        schedule(() => setFloatLetter(null), 800);
+        // Буква летит к слову в шапке: обе точки в экранных пикселях
+        // (measureInWindow), поэтому полёт не обрезается рамкой поля.
+        const board = boardRef.current;
+        const slots = slotsWrapRef.current ?? slotsRowRef.current;
+        if (board && slots) {
+          board.measureInWindow((bx, by) => {
+            slots.measureInWindow((sx, sy, sw) => {
+              setFlyLetter({
+                char: ch,
+                from: { x: bx + (c.x + 0.5) * cell, y: by + (c.y + 0.5) * cell },
+                to: { x: sx + sw / 2, y: sy + 14 },
+                key: Date.now(),
+              });
+            });
+          });
+        }
         setCollectBurst({ x: c.x, y: c.y, key: Date.now() + 1, color: APP_THEME.accentGold });
         schedule(() => setCollectBurst(null), 750);
       }
@@ -984,6 +1002,7 @@ export default function MazeScreen() {
     [
       beamPx,
       catPop,
+      cell,
       centerPx,
       comboAnim,
       dogAnim,
@@ -2004,6 +2023,7 @@ const winRound = useCallback(() => {
           <MusicButton size={r.s(r.isSmall ? 40 : 44)} />
           {slotsInline && (
             <Pressable
+              ref={slotsWrapRef}
               onPress={() => { playSfx('click'); if (voiceEnabled) playWordVoice(level.slug); }}
               accessibilityRole="button"
               accessibilityLabel={`Слово ${level.word}. Нажми, чтобы услышать`}
@@ -2020,6 +2040,7 @@ const winRound = useCallback(() => {
         </View>
         {!slotsInline && (
           <Pressable
+            ref={slotsRowRef}
             onPress={() => { playSfx('click'); if (voiceEnabled) playWordVoice(level.slug); }}
             accessibilityRole="button"
             accessibilityLabel={`Слово ${level.word}. Нажми, чтобы услышать`}
@@ -2204,8 +2225,6 @@ const winRound = useCallback(() => {
                 </Svg>
               )}
 
-              {/* Всплывающая собранная буква */}
-              {floatLetter && <FloatChar item={floatLetter} cell={cell} />}
               {collectBurst && (
                 <CollectBurst key={collectBurst.key} x={collectBurst.x} y={collectBurst.y} cell={cell} color={collectBurst.color} />
               )}
@@ -2766,6 +2785,8 @@ const winRound = useCallback(() => {
             </View>
           </Animated.View>
         )}
+        {/* Полёт собранной буквы к слову - поверх всего, в экранных координатах */}
+        {flyLetter && <FlyLetter key={flyLetter.key} item={flyLetter} onDone={() => setFlyLetter(null)} />}
 </SafeAreaView>
     </GradientBackground>
   );
