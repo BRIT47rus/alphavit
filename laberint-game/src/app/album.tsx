@@ -25,6 +25,7 @@ import {
   loadFreeOrder,
 } from '../utils/storage';
 import { openExternal, printSheetUrl } from '../utils/links';
+import { playRhymeVoice } from '../utils/rhymeAudio';
 import { playSfx } from '../utils/sounds';
 import { playWordVoice } from '../utils/voice';
 import { APP_THEME } from '../utils/theme';
@@ -235,6 +236,14 @@ export default function AlbumScreen() {
                       style={[styles.modalBtn, !voiceOn && styles.modalBtnMuted]}
                     >
                       <Text style={styles.modalBtnText}>{voiceOn ? '🔊 Услышать' : '🔇 Голос выкл.'}</Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => { playSfx('click'); if (voiceOn) playRhymeVoice(selected.letter); }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Стих про букву ${selected.letter}`}
+                      style={[styles.modalBtn, !voiceOn && styles.modalBtnMuted]}
+                    >
+                      <Text style={styles.modalBtnText}>🎵 Стих</Text>
                     </Pressable>
                     <Pressable
                       onPress={async () => {

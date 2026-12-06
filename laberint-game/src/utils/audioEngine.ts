@@ -360,6 +360,71 @@ export function stopAllSounds(): void {
   }
 }
 
+// ─── Произвольные записи (голос, стихи) ─────────────────
+// Не SFX: своего ключа в SOUND_SOURCES у них нет, кэш - по asset-модулю.
+const assetBuffers = new Map<number, AudioBuffer>();
+const assetInflight = new Map<number, Promise<AudioBuffer | null>>();
+
+function getAssetBuffer(source: number): Promise<AudioBuffer | null> {
+  const cached = assetBuffers.get(source);
+  if (cached) return Promise.resolve(cached);
+  const inflight = assetInflight.get(source);
+  if (inflight) return inflight;
+  const decode = (async () => {
+    const context = audioContext;
+    if (!context) return null;
+    try {
+      const buffer = await context.decodeAudioData(resolveSource(source));
+      assetBuffers.set(source, buffer);
+      return buffer;
+    } catch {
+      return null;
+    } finally {
+      assetInflight.delete(source);
+    }
+  })();
+  assetInflight.set(source, decode);
+  return decode;
+}
+
+/**
+ * Проиграть произвольную запись (голос буквы/слова, стих) на общем
+ * контексте: громкость 1, без SOUND_PARAMS - это не эффект. Тихо молчит,
+ * если движок недоступен или звук на паузе.
+ */
+export function playAsset(source: number, opts?: PlayOpts): void {
+  if (failed || pauseReasons.size > 0) return;
+  if (!audioContext) return;
+  void getAssetBuffer(source)
+    .then((buffer) => {
+      if (!buffer || !audioContext) return;
+      try {
+        if (audioContext.state === 'suspended') void resumeAudio();
+        const node = audioContext.createBufferSource();
+        node.buffer = buffer;
+        node.playbackRate.value = clampRate(opts?.rate ?? 1);
+        const gain = audioContext.createGain();
+        gain.gain.value = Math.min(1, Math.max(0, opts?.volume ?? 1));
+        node.connect(gain);
+        gain.connect(audioContext.destination);
+        activeSources.add(node);
+        node.onEnded = () => {
+          activeSources.delete(node);
+          try {
+            node.disconnect();
+            gain.disconnect();
+          } catch {
+            // узел уже отключён
+          }
+        };
+        node.start(audioContext.currentTime);
+      } catch {
+        // playback error - игра работает без звука
+      }
+    })
+    .catch(() => {});
+}
+
 /** Равнизу 0.5..2 звучит уже как артефакт - зажимаем. */
 function clampRate(rate: number): number {
   if (!Number.isFinite(rate)) return 1;

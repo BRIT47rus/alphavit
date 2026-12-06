@@ -100,6 +100,7 @@ import { APP_THEME, FONT_FAMILY_SYSTEM, MAZE_THEMES, type MazeThemeId } from '..
 import { CARD_STYLES, SIZES, TEXT_STYLES } from '../utils/sharedStyles';
 import { useResponsive } from '../utils/responsive';
 import { openExternal, printSheetUrl } from '../utils/links';
+import { playRhymeVoice } from '../utils/rhymeAudio';
 
 // ─────────────────────────────────────────────────────────
 // «Лабиринты» - игровое поле.
@@ -2708,6 +2709,14 @@ const winRound = useCallback(() => {
                   🌟 Золотая звезда: {formatClock(winSeconds)}
                 </Text>
               )}
+              <Pressable
+                onPress={() => { playSfx('click'); if (voiceEnabled) playRhymeVoice(level.letter); }}
+                accessibilityRole="button"
+                accessibilityLabel={`Стих про букву ${level.letter}`}
+                style={styles.rhymeBtn}
+              >
+                <Text style={styles.rhymeBtnText}>🎵 Стих про букву {level.letter}</Text>
+              </Pressable>
               <Text style={styles.winStars}>
                 Уровень {level.number} пройден! · {stage.icon} {stage.name}
               </Text>
@@ -3218,6 +3227,23 @@ const styles = StyleSheet.create({
     gap: SIZES.paddingSm,
     marginTop: SIZES.paddingSm,
     alignSelf: 'stretch',
+  },
+  rhymeBtn: {
+    minHeight: 44,
+    marginTop: SIZES.paddingSm,
+    paddingHorizontal: SIZES.paddingLg,
+    paddingVertical: SIZES.paddingSm,
+    borderRadius: SIZES.radiusRound,
+    borderWidth: 2,
+    borderColor: APP_THEME.accentViolet,
+    backgroundColor: APP_THEME.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rhymeBtnText: {
+    color: APP_THEME.accentViolet,
+    fontWeight: '800',
+    fontSize: 14,
   },
   printLink: {
     minHeight: 44,
