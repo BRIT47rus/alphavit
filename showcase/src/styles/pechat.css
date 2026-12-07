@@ -369,6 +369,12 @@ html:not(.js) .js-only {
   letter-spacing: 0.02em;
 }
 
+/* Сезонные карточки (23 февраля / 8 марта): слова до 7 букв, кегль ещё меньше */
+.sheet__pcards--compact .pcard__w {
+  font-size: 1.05em;
+  letter-spacing: 0.02em;
+}
+
 .pcard {
   display: flex;
   flex-direction: column;
@@ -687,6 +693,15 @@ html:not(.js) .js-only {
   line-height: 1.7;
 }
 
+/* Открытка (23 февраля / 8 марта): крупное поздравление над текстом */
+.otkrytka__greet {
+  margin: 0 0 0.4em;
+  font-size: 1.7em;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
 .sheet__letter p {
   margin: 0 0 0.55em;
 }
@@ -823,4 +838,54 @@ html:not(.js) .js-only {
 .advent-day__link {
   margin: 4px 0 0 40px;
   font-size: 0.95rem;
+}
+
+/* ── Адвент-лента: 24 карточки для вырезания на одном листе ── */
+.sheet__lenta {
+  /* весь блок в em - лёгкий даунскейл, чтобы 24 карточки точно вошли в А4 */
+  font-size: 0.85em;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.22em;
+  margin: auto 0;
+}
+
+.lenta-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05em;
+  padding: 0.2em 0.24em;
+  border: 0.05em dashed #8f9aa5;
+  border-radius: 0.35em;
+  min-width: 0;
+}
+
+.lenta-card__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.lenta-card__date {
+  font-size: 0.5em;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.lenta-card__e {
+  font-size: 0.6em;
+  line-height: 1;
+}
+
+.lenta-card__word {
+  font-size: 0.72em;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--text-primary);
+}
+
+.lenta-card__task {
+  font-size: 0.42em;
+  line-height: 1.28;
+  color: var(--text-primary);
 }

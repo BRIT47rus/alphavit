@@ -25,6 +25,7 @@ import { ekranyPages } from './ekrany-pages.mjs';
 import { raskraskiPages } from './raskraski-pages.mjs';
 import { pechatPages } from './pechat-pages.mjs';
 import { novogodniePages } from './novogodnie-pages.mjs';
+import { sezonyPages } from './sezony-pages.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.dirname(fileURLToPath(import.meta.url)); // showcase/scripts
@@ -106,6 +107,8 @@ const PAGES = [
   { file: 'poleznoe/kak-nauchit-rebenka-chitat.html', dist: 'poleznoe/kak-nauchit-rebenka-chitat/index.html', url: '/poleznoe/kak-nauchit-rebenka-chitat/' },
   { file: 'poleznoe/kak-my-uchili-dochku-chitat.html', dist: 'poleznoe/kak-my-uchili-dochku-chitat/index.html', url: '/poleznoe/kak-my-uchili-dochku-chitat/' },
   { file: 'poleznoe/stihi-dlya-bukv.html', dist: 'poleznoe/stihi-dlya-bukv/index.html', url: '/poleznoe/stihi-dlya-bukv/' },
+  /* Сезонная статья (2026-12-07): новогодние стихи, связана с кластером /pechat/novogodnie/ */
+  { file: 'poleznoe/novogodnie-stihi-dlya-detey.html', dist: 'poleznoe/novogodnie-stihi-dlya-detey/index.html', url: '/poleznoe/novogodnie-stihi-dlya-detey/' },
   { file: 'poleznoe/kubiki-zayceva-doma.html', dist: 'poleznoe/kubiki-zayceva-doma/index.html', url: '/poleznoe/kubiki-zayceva-doma/' },
   { file: 'poleznoe/zvuki-ili-nazvaniya-bukv.html', dist: 'poleznoe/zvuki-ili-nazvaniya-bukv/index.html', url: '/poleznoe/zvuki-ili-nazvaniya-bukv/' },
   { file: 'poleznoe/s-kakih-bukv-nachinat.html', dist: 'poleznoe/s-kakih-bukv-nachinat/index.html', url: '/poleznoe/s-kakih-bukv-nachinat/' },
@@ -198,6 +201,8 @@ PAGES.push(...raskraskiPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.
 PAGES.push(...pechatPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 /* Новогодний кластер (2026-12-07): адвент, письмо Деду Морозу, зимние листы /pechat/novogodnie/ */
 PAGES.push(...novogodniePages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+/* Сезонные кластеры (2026-12-07): 23 февраля и 8 марта - /pechat/23-fevralya/, /pechat/8-marta/ */
+PAGES.push(...sezonyPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 
 /* Экраны игры (решение владельца 2026-11-23): только для поиска, в sitemap есть,
    ссылок с сайта нет - на витрине пользователь переходит только на game.bukwosha.ru.
@@ -762,11 +767,27 @@ for (const page of PAGES) {
   // 2026-12-04: то же правило для /pechat/ (хаб + каталоги: og-pechat/propisi/
   // slogi/labirinty) и /raskraski/ (og-raskraski; страницам букв хватает их
   // собственных картинок - og-bukva-*.jpg не существует, замены не будет).
-  if (page.url.startsWith('/poleznoe/') || page.url.startsWith('/pechat/') || page.url.startsWith('/raskraski/')) {
-    const ogFile = `og-${page.url.split('/').filter(Boolean).pop()}.jpg`;
+  // 2026-12-07: сезонные мини-кластеры: 1) отдельные страницы вне /pechat/
+  // (адвент, письмо) тоже ищут свою og-<последний сегмент>.jpg;
+  // 2) листы внутри сезона (/pechat/novogodnie/*/, /pechat/23-fevralya/*/,
+  // /pechat/8-marta/*/) при отсутствии своей картинки берут обложку сезона
+  // (og-novogodnie / og-23-fevralya / og-8-marta), а не общий og-cover.
+  const OG_HUB_FALLBACK = new Set(['novogodnie', '23-fevralya', '8-marta']);
+  const ogPrefixes = page.url.startsWith('/poleznoe/') || page.url.startsWith('/pechat/') || page.url.startsWith('/raskraski/')
+    || page.url === '/novogodniy-advent/' || page.url === '/pismo-dedu-morozu/';
+  if (ogPrefixes) {
+    const segs = page.url.split('/').filter(Boolean);
+    /* Внутри сезона (например /pechat/novogodnie/propisi/) сперва обложка сезона,
+       затем точное совпадение по последнему сегменту, затем дефолт og-cover. */
+    const ogCandidates = [];
+    if (segs.length >= 3 && OG_HUB_FALLBACK.has(segs[segs.length - 2])) ogCandidates.push(segs[segs.length - 2]);
+    ogCandidates.push(segs[segs.length - 1]);
     let ogPath = null;
-    if (fs.existsSync(path.join(OG_T_DIR, ogFile))) ogPath = `/img/ogt/${ogFile}`;
-    else if (fs.existsSync(path.join(OG_DIR, ogFile))) ogPath = `/img/og/${ogFile}`;
+    for (const seg of ogCandidates) {
+      const ogFile = `og-${seg}.jpg`;
+      if (fs.existsSync(path.join(OG_T_DIR, ogFile))) { ogPath = `/img/ogt/${ogFile}`; break; }
+      if (fs.existsSync(path.join(OG_DIR, ogFile))) { ogPath = `/img/og/${ogFile}`; break; }
+    }
     if (ogPath) {
       const ogUrl = `${siteUrl}${ogPath}`;
       const altText = (html.match(/<title>([^<]+)<\/title>/) || [])[1] || 'Обложка статьи';
