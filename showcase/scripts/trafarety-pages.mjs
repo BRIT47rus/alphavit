@@ -7,7 +7,7 @@ import {
   esc, HOME, SECTION, head, bodyHtml, crumbsHtml, breadcrumbLd, creativeLd,
   sheetFrame, printActions,
 } from './pechat-pages.mjs';
-import { STENCILS, stencilSvg } from '../src/data/trafarety.mjs';
+import { STENCILS, STENCIL_GROUPS, stencilSvg } from '../src/data/trafarety.mjs';
 import { GAME_URL } from '../src/config.mjs';
 
 const GAME_ROOT = GAME_URL.replace(/\/$/, '');
@@ -17,8 +17,8 @@ const TRAF_HUB = { name: 'Трафареты для вырезания', url: BA
 /* ── Хаб раздела ── */
 const hubPage = (site) => {
   const items = [HOME, SECTION, TRAF_HUB];
-  const title = 'Новогодние трафареты для вырезания: 8 шаблонов А4 | Буквоша';
-  const description = 'Трафареты на Новый год для детей 3–7 лет: снежинка, снеговик, олень, ёлочка, звезда, варежка, колокольчик и шар. Распечатайте лист А4 и вырежьте вместе.';
+  const title = 'Новогодние трафареты для вырезания: 29 шаблонов А4 | Буквоша';
+  const description = 'Трафареты на Новый год для детей 3–7 лет: снежинки, снеговики, олени, ёлочки, варежки, звёзды, шары и колокольчики - 29 фигур. Распечатайте лист А4 и вырежьте.';
   const card = (slug, name, desc) => `        <li class="stencil-card">
           <a href="${BASE}${slug}/">
             ${stencilSvg(slug, 'stencil-card__svg')}
@@ -29,7 +29,7 @@ const hubPage = (site) => {
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
         <h1>Новогодние трафареты для вырезания</h1>
-        <p class="lead">Восемь зимних фигур на листах А4: большая - для обводки и вырезания, три маленькие рядом - для гирлянды. Каждый лист печатается в один клик, всё бесплатно.</p>
+        <p class="lead">Двадцать девять зимних фигур на листах А4, по набору на каждую: контурные и «вырезалки с формой» - тёмные снежинки с белыми дырочками, силуэты оленей и варежек. Большая фигура для обводки и вырезания, три маленькие рядом - для гирлянды. Всё бесплатно.</p>
       </div>
 
       <section class="section-card" aria-labelledby="shablony">
@@ -105,8 +105,8 @@ const sheetPage = (site, s) => {
     url,
     dist: `pechat/trafarety/${s.slug}/index.html`,
     html: head({
-      site, url, title: `Трафарет «${s.name}» для вырезания — распечатать А4 | Буквоша`,
-      description: `Трафарет «${s.name}» для детей 3–7 лет: вырежьте по контуру или обведите на цветной бумаге. Большая фигура и три мини-копии на листе А4. Печать бесплатно.`,
+      site, url, title: `Трафарет «${s.tname ?? s.name}» для вырезания: лист А4 | Буквоша`,
+      description: s.descSeo ?? `Трафарет «${s.name}» для детей 3–7 лет: вырежьте по контуру или обведите на цветной бумаге. Большая фигура и три мини-копии на листе А4. Печать бесплатно.`,
       keywords: `трафарет ${s.name.toLowerCase()} для вырезания, ${s.name.toLowerCase()} из бумаги шаблон, новогодние трафареты для детей, трафареты распечатать а4`,
       ogType: 'article',
       jsonld: [
@@ -132,30 +132,41 @@ const articlePage = (site) => {
   const url = '/poleznoe/novogodnie-trafarety/';
   const items = [HOME, { name: 'Полезное', url: '/poleznoe/' }, { name: 'Новогодние трафареты', url }];
   const title = 'Новогодние трафареты для детей: распечатать и вырезать | Буквоша';
-  const description = 'Трафареты на Новый год для детей 3–7 лет: снежинка, снеговик, олень, ёлочка и звезда. Распечатайте лист А4, обведите и вырежьте - с идеями для окон и гирлянд.';
-  const cards = STENCILS.map((s) => `        <li class="stencil-card">
-          <a href="${BASE}${s.slug}/">
-            ${stencilSvg(s.slug, 'stencil-card__svg')}
-            <span class="stencil-card__name">${s.name}</span>
-            <span class="stencil-card__desc">${s.desc}</span>
-          </a>
-        </li>`).join('\n');
+  const description = 'Трафареты на Новый год для детей 3–7 лет: снежинки, снеговики, олени, ёлочки, варежки, звёзды, шары и колокольчики - 29 фигур. Обведите и вырежьте.';
+  const bySlug = Object.fromEntries(STENCILS.map((s) => [s.slug, s]));
+  const groupSections = STENCIL_GROUPS.map((g) => {
+    const cards = g.slugs.map((slug) => {
+      const s = bySlug[slug];
+      return `          <li class="stencil-card">
+            <a href="${BASE}${s.slug}/">
+              ${stencilSvg(s.slug, 'stencil-card__svg')}
+              <span class="stencil-card__name">${s.name}</span>
+              <span class="stencil-card__desc">${s.desc}</span>
+            </a>
+          </li>`;
+    }).join('\n');
+    return `      <section class="section-card" aria-labelledby="g-${g.id}">
+        <h2 id="g-${g.id}">${g.title}</h2>
+        <ul class="stencil-grid">
+${cards}
+        </ul>
+      </section>`;
+  }).join('\n\n');
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
-        <h1>Новогодние трафареты для детей: снежинка, снеговик, олень, ёлочка</h1>
+        <h1>Новогодние трафареты для детей: снежинки, олень, звёзды, шары</h1>
         <p><time datetime="2026-12-07">7 декабря 2026</time> · <a href="/poleznoe/">Все статьи раздела «Полезное»</a></p>
-        <p class="lead"><strong>Коротко:</strong> восемь зимних фигур на листах А4 - снежинка, снеговик, олень, ёлочка, звезда, варежка, колокольчик и ёлочный шар. Обведите по контуру или вырежьте: на каждой странице - большая фигура и три мини-копии для гирлянды. ❄️</p>
+        <p class="lead"><strong>Коротко:</strong> двадцать девять фигур на листах А4, у каждой - свой набор вариаций: снежинки (в том числе «вырезалки с формой» - тёмная снежинка с белыми дырочками, как у настоящей бумажной), снеговики, олени с телом, ёлочки, варежки, звёзды, шары и колокольчики. На каждом листе - большая фигура и три мини-копии для гирлянды. ❄️</p>
       </div>
 
     <!--AD_SLOT-->
 
       <section class="section-card" aria-labelledby="shablony">
-        <h2 id="shablony">Восемь трафаретов - выбирайте</h2>
-        <p>Каждый трафарет - отдельный лист А4 с большой фигурой, мини-копиями и словом для проговаривания.</p>
-        <ul class="stencil-grid">
-${cards}
-        </ul>
+        <h2 id="shablony">Выбирайте фигуру</h2>
+        <p>Каждый трафарет - отдельный лист А4 с большой фигурой, мини-копиями и словом для проговаривания. Контурные фигуры удобно обводить, «форменные» (тёмные с дырочками) - вырезать как настоящую снежинку из бумаги.</p>
       </section>
+
+${groupSections}
 
       <section class="section-card accent-edge--blue" aria-labelledby="kak">
         <h2 id="kak">Как вырезать и обводить по возрасту</h2>
@@ -208,7 +219,7 @@ ${cards}
       jsonld: [
         {
           '@context': 'https://schema.org', '@type': 'Article',
-          headline: 'Новогодние трафареты для детей: снежинка, снеговик, олень, ёлочка',
+          headline: 'Новогодние трафареты для детей: снежинки, олень, звёзды, шары',
           description,
           inLanguage: 'ru',
           datePublished: '2026-12-07',
