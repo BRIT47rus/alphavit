@@ -7,6 +7,7 @@ import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import AnimatedOptionButton from '../components/game/AnimatedOptionButton';
+import RadialPulse from '../components/RadialPulse';
 import FlyingEmojiBurst from '../components/game/FlyingEmojiBurst';
 import { SkiaConfettiOnDemand as SkiaConfetti, SkiaStarBurstOnDemand as SkiaStarBurst } from '../components/skia/SkiaEffects';
 import AmbientEmoji from '../components/game/AmbientEmoji';
@@ -167,6 +168,9 @@ export default function GameScreen() {
   // P2-4: текст анонса для скринридеров + счётчик (key региона) - одинаковый
   // анонс подряд («Попробуй ещё» дважды) обязан перечитаться.
   const [liveMsg, setLiveMsg] = useState({ n: 0, text: '' });
+  // Радиальная волна от верного ответа (2026-12-07): n растёт на каждый тап
+  // (перезапуск анимации), x/y - центр нажатой кнопки в координатах страницы.
+  const [pulse, setPulse] = useState({ n: 0, x: 0, y: 0 });
   // Праздник угаданной буквы: неправильные гаснут, угаданная остаётся, вокруг
   // летают эмодзи этой буквы (запрос владельца 2026-11-12). Имя letterCele­bration -
   // не конфликтует со старым `celebration` (баннер ⭐/🌟 на 5/10 серии).
@@ -520,6 +524,11 @@ export default function GameScreen() {
 
     if (letter === round.target) {
       setPressedRight(letter);
+      // Радиальная волна из центра нажатой кнопки (2026-12-07): measure
+      // отдаёт pageX/pageY и на вебе, и на нативе; n перезапускает кольцо.
+      optionRefs.current[letter]?.measure((_x, _y, w, h, pageX, pageY) => {
+        setPulse((p) => ({ n: p.n + 1, x: (pageX ?? 0) + w / 2, y: (pageY ?? 0) + h / 2 }));
+      });
       // Праздничный диско-фон (волна B, B3): за контентом, снимает себя по onDone
       setDiscoOn(true);
       // Ambient-эмодзи задания останавливаем (план 3.2): не мешать burst'у.
@@ -551,10 +560,19 @@ export default function GameScreen() {
       const entry = pickRandomWord(letter);
       setCorrectWord(entry);
       const letterMs = getLetterDuration(letter) ?? 700;
+      // Лестница похвалы (2026-12-07): серия растёт - голос теплее.
+      // 1-2 подряд - «молодец», с 3-й - «супер», на 10-й - звезда (как было).
+      // Все три - реальные записи из actions/, длительности - из карты ffprobe.
       let praiseMs = 800;
+      let praiseKey: 'molodec' | 'super' | 'votetodaesheodnazvezda' = 'molodec';
       if (newStreak === 10) {
+        praiseKey = 'votetodaesheodnazvezda';
         praiseMs = (getActionAudioDuration('votetodaesheodnazvezda') ?? 800) + 200;
+      } else if (newStreak >= 3) {
+        praiseKey = 'super';
+        praiseMs = (getActionAudioDuration('super') ?? 800) + 200;
       } else {
+        praiseKey = 'molodec';
         praiseMs = (getActionAudioDuration('molodec') ?? 800) + 200;
       }
       const wordDurMs = entry ? (getWordDuration(entry.word) ?? WORD_TAIL_MS) : 0;
@@ -663,8 +681,10 @@ export default function GameScreen() {
         stopLetterSound();
         stopWordSound();
         stopActionSound();
-        void playActionSound('molodec').then((played) => {
-          if (!played) reportMissingVoice('action', 'molodec');
+        // Лестница похвалы: ключ поднят выше вместе с praiseMs (длительности
+        // таймера раунда и проигрываемая запись совпадают).
+        void playActionSound(praiseKey).then((played) => {
+          if (!played) reportMissingVoice('action', praiseKey);
         });
       }
 
@@ -876,6 +896,13 @@ export default function GameScreen() {
           onDone={() => setDiscoOn(false)}
         />
       )}
+      {/* Радиальная волна из точки касания (2026-12-07): absolute на весь
+          экран, pointerEvents none; гасит себя за 450 мс */}
+      <RadialPulse
+        trigger={pulse.n}
+        point={pulse.n > 0 ? { x: pulse.x, y: pulse.y } : null}
+        reduceMotion={reduceMotion}
+      />
       <SafeAreaView style={styles.safeArea}>
         {/* Шапка: назад · «Повторить» по центру (v2, блок A) · музыка.
             Заголовок игры и иконка-вопрос удалены (v2, блок A - решение
