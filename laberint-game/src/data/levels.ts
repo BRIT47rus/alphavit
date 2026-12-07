@@ -121,19 +121,28 @@ export function stageOfLevelNumber(number: number): number {
 }
 
 export const LEVELS: LevelInfo[] = WORDS.map((w, index) => {
-  // Норматив для бонусной 4-й звезды: дальше по алфавиту — лабиринты сложнее.
-  const baseTime = index < 10 ? 90 : index < 20 ? 120 : 150;
-  // Первые слова — чуть больше времени на освоение.
-  const earlyBonus = index < 10 ? 20 : 0;
+  // Норматив для бонусной 4-й звезды. Смягчён 2026-12-07: считается от
+  // размера поля (= длине слова), а не от позиции в алфавите. Прежние
+  // 110 с на «ведении кота» с пёсиком были недосягаемы для 2–4 лет;
+  // теперь 8×8 → 2:00, 10×10 → 2:45, 12×12 → 3:30 - «золото» требует
+  // сосредоточенного, но не спринтерского прохода.
   return {
     ...w,
     hasDog: index >= DOG_FROM_INDEX,
     dogStepMs: dogStepMs(index),
     number: index + 1,
-    timeLimitSec: baseTime + earlyBonus,
+    timeLimitSec: parForWord(w.word),
     stage: stageOfLevelNumber(index + 1),
   };
 });
+
+/** Норматив 4★ по длине слова (≈ размер поля: 3→8, 5→10, 6+→12 клеток). */
+function parForWord(word: string): number {
+  const n = [...word].length;
+  if (n <= 3) return 120;
+  if (n <= 5) return 165;
+  return 210;
+}
 
 /** Уровни одной стадии. */
 export function stageLevels(stage: number): LevelInfo[] {
