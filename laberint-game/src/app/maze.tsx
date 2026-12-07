@@ -45,7 +45,7 @@ import PauseOverlay from '../components/maze/PauseOverlay';
 import WinCard from '../components/maze/WinCard';
 import MazeHud from '../components/maze/MazeHud';
 import { useRequireUnlock } from '../utils/accessGate';
-import { LEVELS, dailyLevel, dateKey, levelBySlug, nextLevel, STAGES, isStageComplete, stageOfLevelNumber, stageTheme, type LevelInfo, type StageInfo } from '../data/levels';
+import { LEVELS, dailyLevel, dateKey, levelBySlug, nextLevel, STAGES, isStageComplete, stageOfLevelNumber, stageTheme, FIRST_DOG_LEVEL_NUMBER, type LevelInfo, type StageInfo } from '../data/levels';
 import { catSkinById } from '../data/catSkins';
 import { AWARD_META } from '../data/awards';
 import { riddleFor } from '../data/riddles';
@@ -884,6 +884,13 @@ export default function MazeScreen() {
       lastTrailRef.current = 0;
       shieldRef.current = false;
       setShieldOn(false);
+      // Знакомство с пёсиком: на первом «собачьем» уровне (Е) раунд
+      // начинается с одним щитом - первая в жизни погоня не отнимает
+      // сердечко, ребёнок осваивается без страха ошибки.
+      if (dogOn && level.number === FIRST_DOG_LEVEL_NUMBER) {
+        shieldRef.current = true;
+        setShieldOn(true);
+      }
       speedBoostUntilRef.current = 0;
       speedBoostOnRef.current = false;
       setSpeedBoostOn(false);
@@ -913,7 +920,9 @@ export default function MazeScreen() {
       dogBeamOpacity,
       dogBeamRot,
       dogHintOpacity,
+      dogOn,
       hintOpacity,
+      level.number,
       maze,
       setDogActiveBoth,
       setDogModeBoth,

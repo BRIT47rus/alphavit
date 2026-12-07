@@ -52,6 +52,12 @@ const WORDS: { letter: string; slug: string; word: string }[] = [
 const DOG_FROM_INDEX = 5;
 
 /**
+ * Порядковый номер первого уровня с пёсиком (Е). На нём раунд начинается
+ * с одним щитом: первая в жизни погоня знакомит, но не отнимает сердечко.
+ */
+export const FIRST_DOG_LEVEL_NUMBER = DOG_FROM_INDEX + 1;
+
+/**
  * Базовая скорость погони (мс на клетку) по зонам алфавита - к концу
  * быстрее. Патруль всегда медленный (DOG_PATROL_SPEED), а в погоне
  * скорость = 1000 / dogStepMs * DOG_CHASE_SPEED_MULT.
