@@ -62,10 +62,17 @@ export function GameButton({
   idleCycleMs: number;
   idleMaxScale: number;
 }) {
-  const scale = useSharedValue(1);
+  // «Желейный» сквош (2026-12-07): нажатие сжимает карточку по вертикали
+  // сильнее, чем по горизонтали (scaleX 0.96 / scaleY 0.92), отпускание
+  // пружинит с лёгким перелётом за 1 - характер как у «пружинки» котика
+  // в лабиринте. Было: равномерный scale 0.94 без отскока.
+  const press = useSharedValue(0); // 0 = покой, 1 = нажата
 
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
+    transform: [
+      { scaleX: 1 - 0.04 * press.value },
+      { scaleY: 1 - 0.08 * press.value },
+    ],
   }));
 
   // ─── Пульс иконки видео на locked-карточке (2026-11-18) ──
@@ -115,17 +122,21 @@ export function GameButton({
 
   const handlePressIn = useCallback(() => {
     if (!reduceMotion) {
-      scale.value = withSpring(0.94, { damping: 14, stiffness: 350 });
+      press.value = withSpring(1, { damping: 14, stiffness: 350 });
     }
     // Вибрацию (Light) поднимает сам playSfx - отдельный вызов не нужен
     playSfx('click');
-  }, [reduceMotion, scale]);
+  }, [reduceMotion, press]);
 
   const handlePressOut = useCallback(() => {
     if (!reduceMotion) {
-      scale.value = withSpring(1, { damping: 14, stiffness: 350 });
+      // damping ниже, чем у нажатия - отпускание чуть «перепрыгивает»
+      // покой (мгновенный бум 1.04/1.08 -> 1), карточка дышит.
+      press.value = withSpring(0, { damping: 12, stiffness: 420 });
+    } else {
+      press.value = 0;
     }
-  }, [reduceMotion, scale]);
+  }, [reduceMotion, press]);
 
   // Заблокированная игра: покачивание при тапе (scale 1↔1.1, два цикла) -
   // мгновенная видимая реакция «кнопка есть, но не откроется».

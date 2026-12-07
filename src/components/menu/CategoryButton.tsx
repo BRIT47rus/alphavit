@@ -68,8 +68,15 @@ export function CategoryButton({
   /** Карточка-игра закрыта премиумом: тёплое затенение и значок видео (как в GameButton). */
   isLocked?: boolean;
 }) {
-  const scale = useSharedValue(1);
-  const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  // «Желейный» сквош (2026-12-07) - как у GameButton: вертикаль жмётся
+  // сильнее горизонтали, отпускание пружинит с перелётом за 1.
+  const press = useSharedValue(0); // 0 = покой, 1 = нажата
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [
+      { scaleX: 1 - 0.04 * press.value },
+      { scaleY: 1 - 0.08 * press.value },
+    ],
+  }));
 
   // ─── Idle-«дыхание» (сигнал нажимаемости) ────────────
   // Если ребёнок не трогает меню - карточка «дышит» волной (унифицированный
@@ -83,14 +90,21 @@ export function CategoryButton({
   });
 
   const handlePressIn = useCallback(() => {
-    if (!reduceMotion) scale.value = withSpring(0.96, { damping: 14, stiffness: 320 });
+    if (!reduceMotion) {
+      press.value = withSpring(1, { damping: 14, stiffness: 320 });
+    }
     // Один click на нажатие - ровно как в GameButton: playSfx в handlePressIn,
     // а не в onPress, чтобы звук не дублировался.
     playSfx('click');
-  }, [reduceMotion, scale]);
+  }, [reduceMotion, press]);
   const handlePressOut = useCallback(() => {
-    if (!reduceMotion) scale.value = withSpring(1, { damping: 14, stiffness: 320 });
-  }, [reduceMotion, scale]);
+    if (!reduceMotion) {
+      // Перелёт за 1 при отпускании - «бум» и успокоение
+      press.value = withSpring(0, { damping: 12, stiffness: 420 });
+    } else {
+      press.value = 0;
+    }
+  }, [reduceMotion, press]);
 
   const emojiSize = isWeb
     ? Math.round(72 * webScale)
