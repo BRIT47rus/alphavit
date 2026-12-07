@@ -93,9 +93,12 @@ export default function MazeRunScreen() {
 
   // ─── Геометрия ─────────────────────────────────────────
   const topBarH = r.s(r.isSmall ? 40 : 46);
-  const hudH = r.s(r.isSmall ? 38 : 44);
+  // Ряд предложения: чипы слов теперь КРУПНЫЕ (44 px, правило детских
+  // тапов - ребёнок тычет в слово, чтобы услышать его). Ряд выше старого
+  // на ~10 px - вычитаем его из поля честно, без подрезки доски.
+  const sentenceRowH = 44 + SIZES.paddingXs * 2;
   const boardW = Math.max(220, r.width - SIZES.paddingSm * 2);
-  const boardAvailH = Math.max(140, r.height - topBarH - hudH - SIZES.paddingMd * 3);
+  const boardAvailH = Math.max(140, r.height - topBarH - sentenceRowH - SIZES.paddingMd * 3);
   const visibleCols = r.isMobilePhone ? 11 : 14;
   const cell = Math.max(20, Math.min(64, Math.floor(Math.min(boardW / visibleCols, boardAvailH / RUN_ROWS))));
   const viewW = boardW;
@@ -724,7 +727,7 @@ export default function MazeRunScreen() {
         />
 
         {/* Предложение: слова-чипы с прогрессом слогов */}
-        <View style={[styles.sentenceBar, { minHeight: hudH }]}>
+        <View style={[styles.sentenceBar, { minHeight: sentenceRowH }]}>
           {level.words.map((w, wi) => {
             const done = wi < doneWords;
             const current = wi === currentWord && !allCollected;
@@ -1322,6 +1325,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: SIZES.paddingSm,
     paddingVertical: 4,
     borderWidth: 2,
+    // Тап-зона «услышать слово» - крупная и ВИДИМАЯ: правило ≥44 px.
+    // Ряд sentenceBar выше на эти пиксели (boardAvailH их учитывает).
+    minHeight: 44,
   },
   wordChipDone: {
     backgroundColor: APP_THEME.runWordDoneBg,
