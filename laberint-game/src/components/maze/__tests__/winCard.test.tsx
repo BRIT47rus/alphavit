@@ -66,12 +66,19 @@ function textsOf(tree: ReactTestRenderer): string[] {
 }
 
 describe('WinCard', () => {
-  test('показывает слово, слоги, рейтинг и критерии', () => {
+  test('детский этаж: слово, слоги и большая кнопка; статистика - в «Подробностях»', () => {
     const tree = render();
     const texts = textsOf(tree);
     expect(texts).toContain('АРБУЗ');
     expect(texts).toContain('АР-БУЗ');
-    const flat = texts.join(' ').replace(/\s+/g, ' ');
+    // Статистика для родителя спрятана за тумблером - ребёнок видит праздник.
+    expect(texts.join(' ')).not.toContain('1:15');
+    expect(texts.join(' ')).not.toContain('Секретики');
+    const details = tree.root.findAll(
+      (n) => (n.props as { accessibilityLabel?: string }).accessibilityLabel === 'Подробности прохождения',
+    )[0]!;
+    act(() => details.props.onPress());
+    const flat = textsOf(tree).join(' ').replace(/\s+/g, ' ');
     expect(flat).toContain('1:15');
     expect(flat).toContain('1:30');
     // 3★: подсказка о золотой звезде и причина «пойман».
@@ -80,16 +87,24 @@ describe('WinCard', () => {
     act(() => tree.unmount());
   });
 
-  test('рекорд: новый празднуется, старый просто виден', () => {
+  test('рекорд: новый празднуется, старый просто виден (в подробностях)', () => {
     const best = render({
       summary: { stars: 3, starAnims: anims, seconds: 95, parSeconds: 90, catches: 0, hintUsed: false, bestSeconds: 80 },
     });
+    const bestDetails = best.root.findAll(
+      (n) => (n.props as { accessibilityLabel?: string }).accessibilityLabel === 'Подробности прохождения',
+    )[0]!;
+    act(() => bestDetails.props.onPress());
     expect(textsOf(best).join(' ').replace(/\s+/g, ' ')).toContain('Твой рекорд: 1:20');
     act(() => best.unmount());
 
     const record = render({
       summary: { stars: 4, starAnims: anims, seconds: 60, parSeconds: 90, catches: 0, hintUsed: false, bestSeconds: 60, newRecord: true },
     });
+    const recordDetails = record.root.findAll(
+      (n) => (n.props as { accessibilityLabel?: string }).accessibilityLabel === 'Подробности прохождения',
+    )[0]!;
+    act(() => recordDetails.props.onPress());
     expect(textsOf(record)).toContain('🎉 Новый рекорд скорости!');
     act(() => record.unmount());
   });

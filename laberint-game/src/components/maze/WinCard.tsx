@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Animated, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { APP_THEME } from '../../utils/theme';
 import { CARD_STYLES, SIZES, TEXT_STYLES } from '../../utils/sharedStyles';
@@ -12,10 +12,18 @@ import type { LevelInfo, StageInfo } from '../../data/levels';
 import type { WordArt } from '../../data/wordImages';
 
 // ─────────────────────────────────────────────────────────
-// Карточка победы классического лабиринта: слово с картинкой и
-// слогами, рейтинг ★1–4 с критериями, стих, наклейка стадии и
-// прогресс бонусов/секретиков/фонариков. Вынесена из maze.tsx -
-// экран только передаёт готовые значения и обработчики.
+// Карточка победы классического лабиринта - ДВА этажа.
+//
+// Верхний («ура!») - для ребёнка 2–7 лет: похвала, слово со слогами,
+// выпрыгивающие звёзды и одна большая кнопка «Дальше». Мелкая
+// статистика сюда не попадает - раньше карточка показывала разом
+// время, норматив, рекорд, критерии, бонусы и 5 кнопок, и тонул
+// в ней именно ребёнок.
+//
+// Нижний («Подробности») - для родителя, сворачивается: время против
+// норматива, рекорд, из чего сложился рейтинг, найденные бонусы и
+// ссылка на печатный лист. Кнопка «Ещё раз» остаётся наверху - это
+// детский выход, а не родительская опция.
 // ─────────────────────────────────────────────────────────
 
 /** Рейтинг и то, из чего он сложился. */
@@ -85,6 +93,7 @@ export default function WinCard({
   onAgain: () => void;
   onAllLetters: () => void;
 }) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const hasWordRhyme = hasWordRhymeVoice(level.slug);
   return (
     <Modal
@@ -99,6 +108,7 @@ export default function WinCard({
         <Confetti />
         <WinBurst />
         <View style={[CARD_STYLES.base, styles.card, { padding: SIZES.paddingXl }]}>
+          {/* ── Этаж «ура!»: ребёнок видит праздник, а не таблицу ── */}
           <Text style={styles.emoji}>🎉</Text>
           <Text style={styles.title}>{PRAISE[level.number % 4]}</Text>
           <Animated.View style={{ alignSelf: 'stretch', transform: [{ scale: wordScale }] }}>
@@ -147,23 +157,7 @@ export default function WinCard({
               );
             })}
           </View>
-          <Text style={styles.time}>
-            ⏱ {formatClock(summary.seconds)} · норматив {formatClock(summary.parSeconds)}
-          </Text>
-          {summary.newRecord ? (
-            <Text style={styles.record}>🎉 Новый рекорд скорости!</Text>
-          ) : summary.bestSeconds ? (
-            <Text style={styles.bestTime}>🏁 Твой рекорд: {formatClock(summary.bestSeconds)}</Text>
-          ) : null}
-          {summary.stars === 4 ? (
-            <Text style={styles.goal}>🌟 Золотая звезда - быстро и без поимок!</Text>
-          ) : (
-            <Text style={styles.starsHint}>
-              {summary.catches > 0 ? `🐶 Пойман: ${summary.catches}. ` : '🐶 Ни разу не пойман. '}
-              {summary.hintUsed ? '💡 Была подсказка. ' : ''}
-              🌟 Золотая звезда - быстрее норматива без поимок
-            </Text>
-          )}
+          {summary.stars === 4 && <Text style={styles.goal}>🌟 Золотая звезда - быстро и без поимок!</Text>}
           <Pressable
             onPress={() => { playSfx('click'); onRhyme(); }}
             accessibilityRole="button"
@@ -192,36 +186,68 @@ export default function WinCard({
               </View>
             </View>
           )}
-          {progress.bonusesTotal > 0 && progress.bonusesFound >= progress.bonusesTotal && (
-            <Text style={styles.goal}>🎁 Все бонусы найдены!</Text>
-          )}
-          {progress.secretsTotal > 0 && (
-            <Text style={styles.goal}>
-              ✨ Секретики: {progress.secretsFound} из {progress.secretsTotal}
-            </Text>
-          )}
-          {progress.lampsTotal > 0 && (
-            <Text style={styles.goal}>
-              🏮 Фонариков: {progress.lampsFound} из {progress.lampsTotal}
-            </Text>
-          )}
           <BigButton
             label={`▶ Дальше: ${next.letter}`}
             a11y={`Следующий уровень ${next.letter}, слово ${next.word}`}
             onPress={onNext}
           />
-          <Pressable
-            onPress={() => { playSfx('click'); onPrint(); }}
-            accessibilityRole="link"
-            accessibilityLabel="Напечатать этот лабиринт на сайте Буквоша"
-            style={styles.printLink}
-          >
-            <Text style={styles.printLinkText}>🖨️ Напечатать этот лабиринт</Text>
-          </Pressable>
           <View style={styles.secondaryRow}>
             <SecondaryButton label="🔁 Ещё раз" a11y="Пройти уровень ещё раз" onPress={onAgain} />
             <SecondaryButton label="🔤 Все буквы" a11y="Вернуться к выбору буквы" onPress={onAllLetters} />
           </View>
+
+          {/* ── Этаж «Подробности»: статистика для родителя ── */}
+          <Pressable
+            onPress={() => { playSfx('click'); setDetailsOpen((v) => !v); }}
+            accessibilityRole="button"
+            accessibilityLabel={detailsOpen ? 'Скрыть подробности прохождения' : 'Подробности прохождения'}
+            accessibilityState={{ expanded: detailsOpen }}
+            style={styles.detailsToggle}
+          >
+            <Text style={styles.detailsToggleText}>
+              {detailsOpen ? '📊 Подробности ▴' : '📊 Подробности'}
+            </Text>
+          </Pressable>
+          {detailsOpen && (
+            <View style={styles.details}>
+              <Text style={styles.time}>
+                ⏱ {formatClock(summary.seconds)} · норматив {formatClock(summary.parSeconds)}
+              </Text>
+              {summary.newRecord ? (
+                <Text style={styles.record}>🎉 Новый рекорд скорости!</Text>
+              ) : summary.bestSeconds ? (
+                <Text style={styles.bestTime}>🏁 Твой рекорд: {formatClock(summary.bestSeconds)}</Text>
+              ) : null}
+              {summary.stars < 4 && (
+                <Text style={styles.starsHint}>
+                  {summary.catches > 0 ? `🐶 Пойман: ${summary.catches}. ` : '🐶 Ни разу не пойман. '}
+                  {summary.hintUsed ? '💡 Была подсказка. ' : ''}
+                  🌟 Золотая звезда - быстрее норматива без поимок
+                </Text>
+              )}
+              {progress.bonusesTotal > 0 && progress.bonusesFound >= progress.bonusesTotal && (
+                <Text style={styles.goal}>🎁 Все бонусы найдены!</Text>
+              )}
+              {progress.secretsTotal > 0 && (
+                <Text style={styles.goal}>
+                  ✨ Секретики: {progress.secretsFound} из {progress.secretsTotal}
+                </Text>
+              )}
+              {progress.lampsTotal > 0 && (
+                <Text style={styles.goal}>
+                  🏮 Фонариков: {progress.lampsFound} из {progress.lampsTotal}
+                </Text>
+              )}
+              <Pressable
+                onPress={() => { playSfx('click'); onPrint(); }}
+                accessibilityRole="link"
+                accessibilityLabel="Напечатать этот лабиринт на сайте Буквоша"
+                style={styles.printLink}
+              >
+                <Text style={styles.printLinkText}>🖨️ Напечатать этот лабиринт</Text>
+              </Pressable>
+            </View>
+          )}
         </View>
       </View>
     </Modal>
@@ -305,6 +331,85 @@ const styles = StyleSheet.create({
   ratingStar: {
     fontSize: 26,
   },
+  rhymeBtn: {
+    minHeight: 44,
+    marginTop: SIZES.paddingSm,
+    paddingHorizontal: SIZES.paddingLg,
+    paddingVertical: SIZES.paddingSm,
+    borderRadius: SIZES.radiusRound,
+    borderWidth: 2,
+    borderColor: APP_THEME.accentViolet,
+    backgroundColor: APP_THEME.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rhymeBtnText: {
+    color: APP_THEME.accentViolet,
+    fontWeight: '800',
+    fontSize: 14,
+  },
+  stageLine: {
+    color: APP_THEME.goldTextDark,
+    fontWeight: 'bold',
+    fontSize: 14,
+    marginTop: SIZES.paddingSm,
+    marginBottom: SIZES.paddingMd,
+  },
+  stageBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SIZES.paddingSm,
+    alignSelf: 'stretch',
+    backgroundColor: APP_THEME.surfaceLight,
+    borderRadius: SIZES.radiusLg,
+    borderWidth: 2,
+    borderColor: APP_THEME.accentGold,
+    padding: SIZES.paddingMd,
+    marginTop: -SIZES.paddingSm,
+    marginBottom: SIZES.paddingMd,
+  },
+  stageSticker: {
+    fontSize: 38,
+  },
+  stageTitle: {
+    color: APP_THEME.goldTextDark,
+    fontWeight: '800',
+    fontSize: 14,
+  },
+  stageSub: {
+    color: APP_THEME.textSecondary,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  secondaryRow: {
+    flexDirection: 'row',
+    gap: SIZES.paddingSm,
+    marginTop: SIZES.paddingSm,
+    alignSelf: 'stretch',
+  },
+  detailsToggle: {
+    minHeight: 44,
+    marginTop: SIZES.paddingSm,
+    paddingHorizontal: SIZES.paddingMd,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  detailsToggleText: {
+    color: APP_THEME.accentBlueDark,
+    fontWeight: '800',
+    fontSize: 13,
+    textDecorationLine: 'underline',
+  },
+  details: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: APP_THEME.surfaceLight,
+    borderRadius: SIZES.radiusMd,
+    borderWidth: 1,
+    borderColor: APP_THEME.borderWarm,
+    padding: SIZES.paddingSm,
+  },
   time: {
     color: APP_THEME.goldTextDark,
     fontSize: 14,
@@ -338,56 +443,6 @@ const styles = StyleSheet.create({
     maxWidth: 320,
     marginTop: 2,
   },
-  rhymeBtn: {
-    minHeight: 44,
-    marginTop: SIZES.paddingSm,
-    paddingHorizontal: SIZES.paddingLg,
-    paddingVertical: SIZES.paddingSm,
-    borderRadius: SIZES.radiusRound,
-    borderWidth: 2,
-    borderColor: APP_THEME.accentViolet,
-    backgroundColor: APP_THEME.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rhymeBtnText: {
-    color: APP_THEME.accentViolet,
-    fontWeight: '800',
-    fontSize: 14,
-  },
-  stageLine: {
-    color: APP_THEME.goldTextDark,
-    fontWeight: 'bold',
-    fontSize: 14,
-    marginTop: SIZES.paddingSm,
-    marginBottom: SIZES.paddingLg,
-  },
-  stageBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SIZES.paddingSm,
-    alignSelf: 'stretch',
-    backgroundColor: APP_THEME.surfaceLight,
-    borderRadius: SIZES.radiusLg,
-    borderWidth: 2,
-    borderColor: APP_THEME.accentGold,
-    padding: SIZES.paddingMd,
-    marginTop: -SIZES.paddingSm,
-    marginBottom: SIZES.paddingMd,
-  },
-  stageSticker: {
-    fontSize: 38,
-  },
-  stageTitle: {
-    color: APP_THEME.goldTextDark,
-    fontWeight: '800',
-    fontSize: 14,
-  },
-  stageSub: {
-    color: APP_THEME.textSecondary,
-    fontSize: 12,
-    marginTop: 2,
-  },
   printLink: {
     minHeight: 44,
     paddingHorizontal: SIZES.paddingMd,
@@ -399,11 +454,5 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     fontSize: 13,
     textDecorationLine: 'underline',
-  },
-  secondaryRow: {
-    flexDirection: 'row',
-    gap: SIZES.paddingSm,
-    marginTop: SIZES.paddingSm,
-    alignSelf: 'stretch',
   },
 });
