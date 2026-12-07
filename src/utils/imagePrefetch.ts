@@ -39,8 +39,9 @@ const GAME_LOGOS: number[] = [
   require('../../assets/images/logos/piano.webp'),
   require('../../assets/images/logos/paints-logo.webp'), // «Раскраски» (2026-11-27)
   require('../../assets/images/logos/trainer.webp'), // «Тренажер» (2026-11-28)
-  // laberint-logo.webp НЕ греем: карточка лабиринтов скрыта из меню
-  // (решение владельца 2026-12-07); вернём в gameIds - вернуть и сюда.
+  // laberint-logo.webp и wake-letter.webp НЕ греем: карточки в меню нет
+  // («Лабиринты» скрыты, «Разбуди букву» живёт в тренажёре - решение
+  // владельца 2026-12-07); вернём карточку - вернуть и сюда.
 ];
 
 // 4 логотипа карточек категорий (тот же список, что CATEGORY_LOGOS в index.tsx)
