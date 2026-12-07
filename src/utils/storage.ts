@@ -262,6 +262,7 @@ export type BestScores = {
   mosaicWords?: number; // Мозаика - всего картинок собрано
   zaitsevWords?: number; // Кубики Зайцева - всего слов прочитано
   spotItRounds?: number; // Найди и покажи - раундов сыграно
+  wordsRounds?: number; // Слова с картинками - раундов сыграно
   drawLetters?: number; // Нарисуй букву - букв оживлено
   labyrinthLevels?: number; // Лабиринт - уровней пройдено
 };

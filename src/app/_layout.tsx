@@ -89,6 +89,7 @@ const GAMEPLAY_ROUTES = new Set([
   'zaitsev-cubes',
   'spot-it',
   'draw-letter',
+  'words-play',
   'letter-piano',
   // «Раскраски»: альбом выбора - как word-album/меню, НЕ геймплей;
   // холст раскрашивания - геймплей
@@ -221,6 +222,9 @@ export default function RootLayout() {
           // к первому входу в Skia-игру wasm не приехал - гейт экрана
           // показывает SkiaLoader (готовый лоадер) либо SVG-фолбэк букв,
           // затем переключает на живые эффекты на лету.
+          // Язык - до первого экрана: иначе экран тренажёра выберет букву
+          // русского алфавита на холодном старте (прямая ссылка на EN).
+          langReady,
         ]);
         // Рекорды - в синхронный кэш: стартовый уровень «Собери предложение»
         // (по 2 или по 3 слова) выбирается в первом кадре экрана. Греем после
@@ -399,6 +403,10 @@ export default function RootLayout() {
               <Stack.Screen name="parents" />
               <Stack.Screen name="spot-it" />
               <Stack.Screen name="draw-letter" />
+              <Stack.Screen name="trainer-hub" />
+              <Stack.Screen name="words-trainer" />
+              <Stack.Screen name="words-play" />
+              <Stack.Screen name="words-custom" />
               <Stack.Screen name="letter-piano" />
               <Stack.Screen name="coloring" />
               <Stack.Screen name="coloring-canvas" />

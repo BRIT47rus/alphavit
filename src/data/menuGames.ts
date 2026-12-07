@@ -208,7 +208,10 @@ const EN_HIDDEN_GAME_IDS = ['build-word', 'build-sentence', 'zaitsev-cubes', 'le
 
 export function getGames(lang: Lang): GameEntry[] {
   if (lang === 'ru') return GAMES;
-  return GAMES.filter((g) => !EN_HIDDEN_GAME_IDS.includes(g.id));
+  // EN: тренажёр открывает хаб «Алфавит / Слова» (EN-only экран trainer-hub)
+  return GAMES.filter((g) => !EN_HIDDEN_GAME_IDS.includes(g.id)).map((g) =>
+    g.id === TRAINER_GAME.id ? { ...g, route: '/trainer-hub' } : g,
+  );
 }
 
 export function getGameCategories(lang: Lang): CategoryDef[] {

@@ -1082,21 +1082,17 @@ export default function HomeScreen() {
         borderColor: CATEGORY_BORDER[pathCategory.label] ?? CATEGORY_FALLBACK_BORDER,
         logo: CATEGORY_LOGOS[pathCategory.label],
       })),
-      // Тренажёр только в RU: в en-game его нет
-      ...(lang === 'ru'
-        ? [
-            {
-              emoji: TRAINER_GAME.emoji,
-              label: TRAINER_GAME.title,
-              gameIds: [],
-              borderColor: CATEGORY_FALLBACK_BORDER,
-              logo: TRAINER_GAME.logo,
-              gameId: TRAINER_GAME.id,
-            },
-          ]
-        : []),
+      // Тренажёр в обеих версиях: RU - тренировка букв, EN - хаб «Алфавит / Слова»
+      {
+        emoji: TRAINER_GAME.emoji,
+        label: TRAINER_GAME.title,
+        gameIds: [],
+        borderColor: CATEGORY_FALLBACK_BORDER,
+        logo: TRAINER_GAME.logo,
+        gameId: TRAINER_GAME.id,
+      },
     ],
-    [gameCategories, lang],
+    [gameCategories],
   );
 
   // ─── Раскладка категорий на телефоне («категории горизонтально») ─────
