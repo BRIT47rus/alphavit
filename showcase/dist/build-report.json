@@ -1,5 +1,5 @@
 {
-  "built": "2026-12-07T06:48:45.925Z",
+  "built": "2026-12-07T07:41:58.951Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -169,6 +169,17 @@
       "noPlaceholder": true
     },
     "/poleznoe/stihi-dlya-bukv/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/novogodnie-stihi-dlya-detey/": {
       "title": true,
       "description": true,
       "canonical": true,
@@ -2203,6 +2214,105 @@
       "h1Count": 1,
       "noPlaceholder": true
     },
+    "/pechat/novogodnie/advent/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/23-fevralya/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/23-fevralya/otkrytka/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/23-fevralya/propisi/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/23-fevralya/kartochki/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/8-marta/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/8-marta/otkrytka/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/8-marta/propisi/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/8-marta/kartochki/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
     "/word-album/": {
       "title": true,
       "description": true,
@@ -2703,7 +2813,7 @@
   "subscriptionJsGzipKB": 2.86,
   "swGzipKB": 1.44,
   "pwa": {
-    "build": "bf0862c2"
+    "build": "066fe707"
   },
   "errors": [],
   "warnings": []
