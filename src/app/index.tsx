@@ -735,11 +735,18 @@ export default function HomeScreen() {
   // Лесенка перестаёт греть маршруты, как только ребёнок что-то тронул: на web
   // prefetch монтирует экраны, а их отложенные звуки не должны звучать в меню.
   useEffect(() => {
-    const timers = gameList.map((game, i) =>
-      setTimeout(() => {
-        if (!hasAnyGesture()) router.prefetch(game.route as Href);
-      }, 600 + i * 220),
-    );
+    // «Лабиринты» (2026-12-07) - маршрут-мост: prefetch монтирует экран, а его
+    // mount-эффект в проде на вебе делает location.replace('/laberint/') -
+    // prefetch-лесница уводила бы меню на лабиринты через ~4 с после старта
+    // (поймано локальным прогоном 768×1024). Мост не греем: его «пакет» -
+    // один крошечный экран.
+    const timers = gameList
+      .filter((game) => game.route !== '/labyrinth')
+      .map((game, i) =>
+        setTimeout(() => {
+          if (!hasAnyGesture()) router.prefetch(game.route as Href);
+        }, 600 + i * 220),
+      );
     return () => timers.forEach(clearTimeout);
   }, []);
 

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { usePathname } from 'expo-router';
 import { APP_THEME } from '../utils/theme';
 import { SIZES } from '../utils/sharedStyles';
 import { playSfx } from '../utils/sounds';
@@ -14,17 +15,26 @@ import { playSfx } from '../utils/sounds';
 // На вебе в проде сразу уводим на /laberint/. В dev-режиме автопереход
 // не делаем (локальный /laberint/ не существует) - показываем кнопку.
 // На нативе открываем тот же адрес во внешнем браузере.
+//
+// ВАЖНО (2026-12-07): prefetch маршрутов монтирует экраны без перехода
+// (правило 16 AGENTS). Редирект только когда /labyrinth - активный
+// маршрут (usePathname), иначе prefetch-лесница уводила страницу на
+// лабиринты прямо из меню (поймано локальным прогоном планшета).
 // ─────────────────────────────────────────────────────────
 
 const LABYRINTH_PATH = '/laberint/';
 const LABYRINTH_URL = 'https://game.bukwosha.ru/laberint/';
 
 export default function LabyrinthRedirectScreen() {
+  const pathname = usePathname();
+
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     if (__DEV__) return;
+    // Префetch-монтирование: активный маршрут ещё меню - не уходим.
+    if (pathname !== '/labyrinth') return;
     window.location.replace(LABYRINTH_PATH);
-  }, []);
+  }, [pathname]);
 
   const open = () => {
     playSfx('click');
