@@ -83,6 +83,13 @@ type Point = { x: number; y: number };
  */
 const ROUND_MIN_PAUSE_MS = 1200;
 const ROUND_MAX_PAUSE_MS = 4000;
+/**
+ * Пасхалка «золотая буква» (2026-12-07): ~1 раунд из 12 - сюрприз. НЕ
+ * подсвечиваем заранее (цель - загадка раунда): праздник включается
+ * ПОСЛЕ верного тапа - золотое кольцо волны, «звезда» SFX, баннер и
+ * +1 ⭐ к серии обычных наград.
+ */
+const GOLDEN_ROUND_CHANCE = 1 / 12;
 /** Буфер на «хвост» звука и fade после конца озвучки. */
 const VOICE_TAIL_BUFFER_MS = 200;
 
@@ -170,7 +177,11 @@ export default function GameScreen() {
   const [liveMsg, setLiveMsg] = useState({ n: 0, text: '' });
   // Радиальная волна от верного ответа (2026-12-07): n растёт на каждый тап
   // (перезапуск анимации), x/y - центр нажатой кнопки в координатах страницы.
-  const [pulse, setPulse] = useState({ n: 0, x: 0, y: 0 });
+  // Пасхалка «золотая буква»: color - золото в раунде-сюрпризе.
+  const [pulse, setPulse] = useState({ n: 0, x: 0, y: 0, color: APP_THEME.accentGreen });
+  // Раунд-сюрприз (2026-12-07): бросок в startRound, чтение в handleChoice.
+  // Ref, не state: рендер от него не зависит (цвет волны едет в pulse.color).
+  const goldenRoundRef = useRef(false);
   // Праздник угаданной буквы: неправильные гаснут, угаданная остаётся, вокруг
   // летают эмодзи этой буквы (запрос владельца 2026-11-12). Имя letterCele­bration -
   // не конфликтует со старым `celebration` (баннер ⭐/🌟 на 5/10 серии).
@@ -313,6 +324,8 @@ export default function GameScreen() {
     const next = generateRound(previousTarget);
     const emoji = pickEmojisForLetter(next.target, 1, lang)[0];
     setAmbientEmoji(emoji ? { letter: next.target, emoji } : null);
+    // Пасхалка «золотая буква»: бросок на каждый раунд (2026-12-07)
+    goldenRoundRef.current = Math.random() < GOLDEN_ROUND_CHANCE;
     setRound(next);
   }, [generateRound]);
 
@@ -523,11 +536,20 @@ export default function GameScreen() {
     setLocked(true); // P2-3: aria-disabled вариантов видит скринридер
 
     if (letter === round.target) {
+      // Пасхалка «золотая буква»: читаем ДО сброса - цвет волны сюрприза
+      const isGolden = goldenRoundRef.current;
+      goldenRoundRef.current = false;
       setPressedRight(letter);
       // Радиальная волна из центра нажатой кнопки (2026-12-07): measure
       // отдаёт pageX/pageY и на вебе, и на нативе; n перезапускает кольцо.
       optionRefs.current[letter]?.measure((_x, _y, w, h, pageX, pageY) => {
-        setPulse((p) => ({ n: p.n + 1, x: (pageX ?? 0) + w / 2, y: (pageY ?? 0) + h / 2 }));
+        setPulse((p) => ({
+          n: p.n + 1,
+          x: (pageX ?? 0) + w / 2,
+          y: (pageY ?? 0) + h / 2,
+          // В раунде-сюрпризе кольцо золотое (2026-12-07)
+          color: isGolden ? APP_THEME.accentGold : APP_THEME.accentGreen,
+        }));
       });
       // Праздничный диско-фон (волна B, B3): за контентом, снимает себя по onDone
       setDiscoOn(true);
@@ -686,6 +708,15 @@ export default function GameScreen() {
         void playActionSound(praiseKey).then((played) => {
           if (!played) reportMissingVoice('action', praiseKey);
         });
+      }
+
+      // Пасхалка «золотая буква» (2026-12-07): после обычного праздника -
+      // сюрприз поверх: звезда SFX, баннер и +1 ⭐. Баннер ставится
+      // последним (редкая коллизия с серией-10 - сюрприз важнее).
+      if (isGolden) {
+        schedule(() => playSfx('star'), 140);
+        showCelebration('✨', 'Волшебная буква! +1 ⭐');
+        await addStars(1);
       }
 
       // Слово на эту букву: эмодзи-бейдж у кнопки + озвучка (задача 3).
@@ -897,10 +928,12 @@ export default function GameScreen() {
         />
       )}
       {/* Радиальная волна из точки касания (2026-12-07): absolute на весь
-          экран, pointerEvents none; гасит себя за 450 мс */}
+          экран, pointerEvents none; гасит себя за 450 мс; в раунде-сюрпризе
+          кольцо золотое (цвет едет в pulse.color) */}
       <RadialPulse
         trigger={pulse.n}
         point={pulse.n > 0 ? { x: pulse.x, y: pulse.y } : null}
+        color={pulse.color}
         reduceMotion={reduceMotion}
       />
       <SafeAreaView style={styles.safeArea}>
