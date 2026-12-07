@@ -21,7 +21,7 @@ import { SYLLABLE_DURATIONS_MS } from '../utils/syllableAudio';
 import { WORD_DURATIONS_MS, getWordDuration } from '../utils/letterAudio';
 import { addStars, updateBestScore } from '../utils/storage';
 import { useReduceMotion } from '../utils/motion';
-import { createDeckFor, UNIQUE_PAIRS, type Card, type GameMode, type PoolEntry } from '../data/memoryPools';
+import { createDeckFor, type Card, type GameMode, type PoolEntry } from '../data/memoryPools';
 import { useLang } from '../i18n/language';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
@@ -37,6 +37,10 @@ const MODE_KEY = '@alphabet_memory_mode';
 
 const COLS = 4;
 const ROWS = 3;
+// «Малыш» (2026-12-07): 3 пары - сетка 3×2, карточки крупнее автоматически
+// (та же площадь делится на 6 клеток вместо 12).
+const BABY_COLS = 3;
+const BABY_ROWS = 2;
 
 // ─── Карточка ────────────────────────────────────────────
 // Карточка - компонент в ../components/memory/CardView.tsx
@@ -135,8 +139,11 @@ export default function MemoryScreen() {
   // Gap между карточками увеличен, чтобы сетка «дышала» (задача 5.5);
   // на телефонах - компактнее, чтобы карточки не съёжились
   const gap = isPhone ? 6 : 10;
-  const cardByW = (availW - gap * (COLS - 1)) / COLS;
-  const cardByH = (availH - gap * (ROWS - 1)) / ROWS;
+  // «Малыш» - своя сетка (3×2): mode в замыкании, размеры пересчитываются
+  const cols = mode === 'baby' ? BABY_COLS : COLS;
+  const rows = mode === 'baby' ? BABY_ROWS : ROWS;
+  const cardByW = (availW - gap * (cols - 1)) / cols;
+  const cardByH = (availH - gap * (rows - 1)) / rows;
   // Узкое окно: сетка не влезает по ширине даже в 40 px - считаем честно
   // по ширине и НЕ обрезаем `overflow: hidden` (аудит P1-1, узкий веб)
   const gridUnfit = Math.min(cardByW, cardByH) < 40;
@@ -390,7 +397,7 @@ export default function MemoryScreen() {
     boardInitRef.current = true;
     AsyncStorage.getItem(MODE_KEY)
       .then((saved) => {
-        if ((saved === 'letter' || saved === 'emoji') && saved !== modeRef.current) {
+        if ((saved === 'letter' || saved === 'emoji' || saved === 'baby') && saved !== modeRef.current) {
           setMode(saved);
           modeRef.current = saved;
           startNewGame(saved);
@@ -484,9 +491,10 @@ export default function MemoryScreen() {
               checkingRef.current = false;
               setMascotPose('idle');
 
-              if (nextCount === UNIQUE_PAIRS) {
+              if (nextCount === roundSet.length) {
                 // ПОЛНАЯ ПОБЕДА (задача 3): +1 ⭐ (ребаланс 2026-11-13, было +2),
-                // конфетти, рекорд ходов
+                // конфетти, рекорд ходов. Порог - фактический размер раунда
+                // (обычный 6 пар, «малыш» - 3, 2026-12-07).
                 playSfx('win');
                 setAllDone(true);
                 setConfettiTrigger((n) => n + 1);
@@ -520,10 +528,11 @@ export default function MemoryScreen() {
     [deck, roundSet, matchedPairs, schedule, showMatchBanner, reportMissingVoice],
   );
 
-  // Разбиваем колоду на 3 строки по 4 карточки
+  // Разбиваем колоду на строки: обычный режим - 3×4, «малыш» - 2×3
+  const chunkCols = mode === 'baby' ? BABY_COLS : COLS;
   const rowsOfCards: Card[][] = [];
-  for (let i = 0; i < deck.length; i += COLS) {
-    rowsOfCards.push(deck.slice(i, i + COLS));
+  for (let i = 0; i < deck.length; i += chunkCols) {
+    rowsOfCards.push(deck.slice(i, i + chunkCols));
   }
 
   // Баннер: обычный режим - полноэкранный с центрированной карточкой;
@@ -605,6 +614,26 @@ export default function MemoryScreen() {
               >
                 АБВ
               </Text>
+            </TouchableOpacity>
+
+            {/* «Малыш» (2026-12-07): 3 пары, крупнее карточки - режим двухлетки */}
+            <TouchableOpacity
+              style={[
+                styles.headerBtn,
+                {
+                  width: headerBtnSize,
+                  height: headerBtnSize,
+                  backgroundColor:
+                    mode === 'baby' ? APP_THEME.accentOrange : APP_THEME.surfaceMuted,
+                },
+              ]}
+              onPress={() => handleModeChange('baby')}
+              disabled={mode === 'baby'}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Режим для малышей: шесть карточек"
+            >
+              <Text style={{ fontSize: headerIconSize }}>👶</Text>
             </TouchableOpacity>
 
             <TouchableOpacity

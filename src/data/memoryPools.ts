@@ -7,8 +7,10 @@ import { pickRandomSet, shuffle } from '../utils/randomize';
 import type { Lang } from '../i18n/language';
 import * as EN from './memoryPoolsEn';
 
-// ─── Режимы игры: эмодзи ↔ буквы ─────────────────────────
-export type GameMode = 'emoji' | 'letter';
+// ─── Режимы игры: эмодзи ↔ буквы ↔ малыш ────────────────
+// «Малыш» (2026-12-07): те же картинки, но 3 пары вместо 6 - раунд по силам
+// двухлетке; карточки крупнее автоматически (сетка 3×2 делит ту же площадь).
+export type GameMode = 'emoji' | 'letter' | 'baby';
 
 // Элемент пула: эмодзи со словом и слогами - или просто буква
 export type PoolEntry = {
@@ -83,6 +85,9 @@ export const LETTER_POOL: PoolEntry[] = 'АБВГДЕЁЖЗИЙКЛМНОПРС�
 // Сколько уникальных пар в раунде (сетка 4×3 = 12 карточек, по 2 каждой)
 export const UNIQUE_PAIRS = 6;
 
+/** «Малыш»: 3 пары (6 карточек, сетка 3×2). */
+export const UNIQUE_PAIRS_BABY = 3;
+
 // Палитра цветов пар в режиме эмодзи - только токены темы
 // (правило дизайн-системы: никаких hex в экранах)
 const PAIR_PALETTE = [
@@ -122,8 +127,9 @@ export function createDeckFor(
 }
 
 export function createDeck(mode: GameMode): { deck: Card[]; roundSet: PoolEntry[] } {
-  const pool = mode === 'emoji' ? EMOJI_POOL : LETTER_POOL;
-  const roundSet = pickRandomSet(pool, UNIQUE_PAIRS);
+  const pool = mode === 'letter' ? LETTER_POOL : EMOJI_POOL;
+  // «Малыш» - короткий раунд из 3 пар (2026-12-07)
+  const roundSet = pickRandomSet(pool, mode === 'baby' ? UNIQUE_PAIRS_BABY : UNIQUE_PAIRS);
   const doubled: PoolEntry[] = [...roundSet, ...roundSet];
   const deck: Card[] = shuffle(doubled).map((entry, idx) => {
     const pairId = roundSet.findIndex((e) => e.value === entry.value);
