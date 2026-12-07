@@ -14,27 +14,58 @@ import { GAME_URL } from '../src/config.mjs';
 const GAME_ROOT = GAME_URL.replace(/\/$/, '');
 const BASE = '/pechat/trafarety/';
 const TRAF_HUB = { name: 'Трафареты для вырезания', url: BASE };
-/* Статья и название сезона (для ссылок с листов и хаба) */
+/* Статьи и названия сезонов (для ссылок с листов и хаба).
+   Статья сезона появляется в сборке вместе с фигурами того же сезона
+   (одна волна = один сезон = один коммит). */
 const SEASON_ARTICLES = {
+  ng: '/poleznoe/novogodnie-trafarety/',
   feb: '/poleznoe/trafarety-k-23-fevralya/',
   mart: '/poleznoe/trafarety-k-8-marta/',
-  ng: '/poleznoe/novogodnie-trafarety/',
+  masl: '/poleznoe/trafarety-na-maslenitsu/',
+  kosm: '/poleznoe/trafarety-k-dnyu-kosmonavtiki/',
+  pash: '/poleznoe/trafarety-na-paskhu/',
+  may9: '/poleznoe/trafarety-k-9-maya/',
+  bday: '/poleznoe/trafarety-na-den-rozhdeniya/',
+  sept: '/poleznoe/trafarety-k-dnyu-znaniy/',
+  autumn: '/poleznoe/trafarety-osenyu/',
 };
-const SEASON_NAMES = { feb: '23 февраля', mart: '8 марта', ng: 'Новый год' };
+const SEASON_NAMES = {
+  ng: 'Новый год', feb: '23 февраля', mart: '8 марта', masl: 'Масленица',
+  kosm: 'День космонавтики', pash: 'Пасха', may9: '9 мая', bday: 'День рождения',
+  sept: '1 сентября', autumn: 'Осень',
+};
+const SEASON_EMOJI = { ng: '🎄', feb: '🎖', mart: '🌷', masl: '🥞', kosm: '🚀', pash: '🐣', may9: '🎖', bday: '🎂', sept: '🎒', autumn: '🍂' };
+const SEASON_KEYWORDS = {
+  ng: 'новогодние трафареты', feb: 'трафареты к 23 февраля', mart: 'трафареты к 8 марта',
+  masl: 'трафареты на масленицу', kosm: 'трафареты к дню космонавтики', pash: 'трафареты на пасху',
+  may9: 'трафареты к 9 мая', bday: 'трафареты на день рождения', sept: 'трафареты к 1 сентября',
+  autumn: 'осенние трафареты',
+};
+const SEASON_LINKTEXT = {
+  ng: 'статье про трафареты', feb: 'статье про трафареты к 23 февраля', mart: 'статье про трафареты к 8 марта',
+  masl: 'статье про трафареты на Масленицу', kosm: 'статье про трафареты к Дню космонавтики',
+  pash: 'статье про трафареты на Пасху', may9: 'статье про трафареты к 9 мая',
+  bday: 'статье про трафареты на День рождения', sept: 'статье про трафареты к 1 сентября',
+  autumn: 'статье про осенние трафареты',
+};
+/* Сезоны, для которых статья уже существует (список растёт по волнам). */
+const BUILT_ARTICLE_SEASONS = ['ng', 'feb', 'mart', 'masl'];
 const seasonArticle = (season) => SEASON_ARTICLES[season] ?? SEASON_ARTICLES.ng;
 const seasonLabel = (season) => SEASON_NAMES[season] ?? SEASON_NAMES.ng;
 const seasonOf = (s) => s.season ?? 'ng';
+/* Русское склонение: plural(3, ['шаблон','шаблона','шаблонов']) -> 'шаблона' */
+const plural = (n, forms) => {
+  const n10 = n % 10;
+  const n100 = n % 100;
+  return forms[(n10 === 1 && n100 !== 11) ? 0 : (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) ? 1 : 2];
+};
 
 /* ── Хаб раздела ── */
 const hubPage = (site) => {
   const items = [HOME, SECTION, TRAF_HUB];
-  const title = 'Трафареты для вырезания: 71 шаблон А4 | Буквоша';
-  const description = 'Трафареты для детей 3–7 лет: к Новому году - снежинки и олени, к 23 февраля - танки, к 8 марта - цветы и сердечки. 71 лист А4. Бесплатно.';
-  const HUB_SEASONS = [
-    { key: 'ng', h2: '🎄 К Новому году' },
-    { key: 'feb', h2: '🎖 К 23 февраля' },
-    { key: 'mart', h2: '🌷 К 8 марта' },
-  ];
+  const n = STENCILS.length;
+  const title = `Трафареты для вырезания: ${n} ${plural(n, ['шаблон', 'шаблона', 'шаблонов'])} А4 | Буквоша`;
+  const description = `Трафареты для детей 3–7 лет ко всем праздникам: Новый год, 23 февраля, 8 марта, Масленица и другие - ${n} ${plural(n, ['фигура', 'фигуры', 'фигур'])}. Распечатайте лист А4 и вырежьте бесплатно.`;
   const card = (slug, name, desc) => `        <li class="stencil-card">
           <a href="${BASE}${slug}/">
             ${stencilSvg(slug, 'stencil-card__svg')}
@@ -42,31 +73,30 @@ const hubPage = (site) => {
             <span class="stencil-card__desc">${desc}</span>
           </a>
         </li>`;
+  const seasonKeys = [...new Set(STENCILS.map(seasonOf))];
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
         <h1>Трафареты для вырезания</h1>
-        <p class="lead">Семьдесят одна фигура на листах А4 - три праздника: Новый год (снежинки, снеговики, олени), 23 февраля (флаги, звёзды, танки) и 8 марта (цветы, сердца, бабочки). Большая фигура для обводки и вырезания, три маленькие рядом - для гирлянды. Всё бесплатно.</p>
+        <p class="lead">${n} ${plural(n, ['фигура', 'фигуры', 'фигур'])} на листах А4 - от Нового года до осени: снежинки и олени, флаги и танки, цветы и сердечки, блины, ракеты и листья. Большая фигура для обводки и вырезания, три маленькие рядом - для гирлянды. Всё бесплатно.</p>
       </div>
 
-${HUB_SEASONS.map((season) => `      <section class="section-card" aria-labelledby="shablony-${season.key}">
-        <h2 id="shablony-${season.key}">${season.h2}</h2>
+${seasonKeys.map((key) => `      <section class="section-card" aria-labelledby="shablony-${key}">
+        <h2 id="shablony-${key}">${SEASON_EMOJI[key]} ${SEASON_NAMES[key]}</h2>
         <ul class="stencil-grid">
-${STENCILS.filter((s) => seasonOf(s) === season.key).map((s) => card(s.slug, s.name, s.desc)).join('\n')}
+${STENCILS.filter((s) => seasonOf(s) === key).map((s) => card(s.slug, s.name, s.desc)).join('\n')}
         </ul>
       </section>`).join('\n\n')}
 
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">Как пользоваться трафаретами</h2>
         <p>Распечатайте лист, и пусть ребёнок обведёт фигуру карандашом на цветной бумаге - а потом вырежет по линии. Ножницы - по возрасту: малышам 3–4 лет доверяют только прямые линии по внешнему контуру, взрослые помогают на поворотах.</p>
-        <p>Из фигур собирается целый праздник: окно со снежинками, гирлянда из трёх маленьких копий, парад из танка и кораблика, букет цветов и сердечко на открытку для мамы.</p>
+        <p>Из фигур собирается целый праздник: окно со снежинками, гирлянда из трёх маленьких копий, парад из танка и кораблика, букет цветов и сердечко на открытку, блины и самовар на Масленицу.</p>
       </section>
 
       <section class="section-card" aria-labelledby="more">
         <h2 id="more">Ещё к празднику</h2>
         <ul class="pechat-links">
-          <li class="pechat-link"><a href="/poleznoe/novogodnie-trafarety/"><b>Статья про новогодние трафареты</b><span>чем полезно вырезание и идеи для поделок</span></a></li>
-          <li class="pechat-link"><a href="/poleznoe/trafarety-k-23-fevralya/"><b>Статья про трафареты к 23 февраля</b><span>флаг, звезда, танки - статья с идеями</span></a></li>
-          <li class="pechat-link"><a href="/poleznoe/trafarety-k-8-marta/"><b>Статья про трафареты к 8 марта</b><span>цветы, сердечки и подарки - статья с идеями</span></a></li>
+${BUILT_ARTICLE_SEASONS.map((key) => `          <li class="pechat-link"><a href="${SEASON_ARTICLES[key]}"><b>Трафареты: ${SEASON_NAMES[key]}</b><span>статья с идеями для поделок</span></a></li>`).join('\n')}
           <li class="pechat-link"><a href="/pechat/novogodnie/"><b>Новогодние листы</b><span>прописи, лабиринт «Дорога к Деду Морозу», карточки слов</span></a></li>
           <li class="pechat-link"><a href="/pechat/23-fevralya/"><b>Листы к 23 февраля</b><span>открытка папе, прописи, карточки слов</span></a></li>
           <li class="pechat-link"><a href="/pechat/8-marta/"><b>Листы к 8 марта</b><span>открытка маме, прописи, карточки слов</span></a></li>
@@ -78,7 +108,7 @@ ${STENCILS.filter((s) => seasonOf(s) === season.key).map((s) => card(s.slug, s.n
     dist: 'pechat/trafarety/index.html',
     html: head({
       site, url: BASE, title, description,
-      keywords: 'трафареты для вырезания, трафареты для детей распечатать, новогодние трафареты а4, трафареты к 23 февраля, трафареты к 8 марта, шаблоны фигур из бумаги',
+      keywords: 'трафареты для вырезания, трафареты для детей распечатать, новогодние трафареты а4, трафареты к 23 февраля, трафареты к 8 марта, трафареты на масленицу, шаблоны фигур из бумаги',
       ogType: 'website',
       jsonld: [
         { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, description, url: site + BASE, inLanguage: 'ru', audience: { '@type': 'PeopleAudience', suggestedMinAge: 3, suggestedMaxAge: 7 } },
@@ -118,7 +148,7 @@ const sheetPage = (site, s) => {
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">Как заниматься</h2>
         ${s.how}
-        <p class="subscribe__note">Все фигуры - в разделе <a href="${BASE}">«Трафареты для вырезания»</a>, а идея поделок - в <a href="${seasonArticle(s.season)}">${seasonOf(s) === 'ng' ? 'статье про трафареты' : `статье про трафареты к ${seasonLabel(s.season).toLowerCase()}`}</a>.</p>
+        <p class="subscribe__note">Все фигуры - в разделе <a href="${BASE}">«Трафареты для вырезания»</a>, а идея поделок - в <a href="${seasonArticle(s.season)}">${SEASON_LINKTEXT[seasonOf(s)]}</a>.</p>
       </section>`;
   return {
     url,
@@ -126,7 +156,7 @@ const sheetPage = (site, s) => {
     html: head({
       site, url, title: `Трафарет «${s.tname ?? s.name}» для вырезания: лист А4 | Буквоша`,
       description: s.descSeo ?? `Трафарет «${s.name}» для детей 3–7 лет: вырежьте по контуру или обведите на цветной бумаге. Большая фигура и три мини-копии на листе А4. Печать бесплатно.`,
-      keywords: `трафарет ${s.name.toLowerCase()} для вырезания, ${s.name.toLowerCase()} из бумаги шаблон, ${seasonOf(s) === 'ng' ? 'новогодние трафареты' : `трафареты к ${seasonLabel(s.season).toLowerCase()}`} для детей, трафареты распечатать а4`,
+      keywords: `трафарет ${s.name.toLowerCase()} для вырезания, ${s.name.toLowerCase()} из бумаги шаблон, ${SEASON_KEYWORDS[seasonOf(s)]} для детей, трафареты распечатать а4`,
       ogType: 'article',
       jsonld: [
         creativeLd(site, url, `Трафарет «${s.name}»: шаблон для вырезания`, `Контурная фигура «${s.name}» на листе А4: вырежьте по линии или обведите на цветной бумаге.`, null),
@@ -143,6 +173,7 @@ export function trafaretyPages(site) {
     articlePage(site),
     febArticlePage(site),
     martArticlePage(site),
+    MASL_ARTICLE(site),
   ];
 }
 
@@ -439,4 +470,116 @@ ${groupSections(STENCIL_GROUPS.filter((g) => g.season === 'mart'))}
     }) + '\n' + bodyHtml(inner),
   };
 };
+
+/* ── Фабрика SEO-статей для остальных сезонов (Масленица, Космонавтика, …) ──
+   Единый шаблон, различия - в конфиге: группы берутся по season,
+   «по возрасту»/«чем полезно»/«идеи»/«что ещё» - свои у каждого праздника. */
+const seasonArticleFactory = (cfg) => (site) => {
+  const url = cfg.url;
+  const items = [HOME, { name: 'Полезное', url: '/poleznoe/' }, { name: cfg.crumb, url }];
+  const inner = `      ${crumbsHtml(items)}
+      <div class="page-panel hero-panel">
+        <h1>${cfg.h1}</h1>
+        <p><time datetime="2026-12-07">7 декабря 2026</time> · <a href="/poleznoe/">Все статьи раздела «Полезное»</a></p>
+        <p class="lead"><strong>Коротко:</strong> ${cfg.lead}</p>
+      </div>
+
+    <!--AD_SLOT-->
+
+      <section class="section-card" aria-labelledby="shablony">
+        <h2 id="shablony">Выбирайте фигуру</h2>
+        <p>Каждый трафарет - отдельный лист А4 с большой фигурой и мини-копиями. Контурные фигуры удобно обводить на цветной бумаге, «форменные» (тёмные с белыми дырочками) - вырезать целиком, как настоящую бумажную вырезалку.</p>
+      </section>
+
+${groupSections(STENCIL_GROUPS.filter((g) => g.season === cfg.season))}
+
+      <section class="section-card accent-edge--blue" aria-labelledby="kak">
+        <h2 id="kak">Как вырезать и обводить по возрасту</h2>
+        <ul>
+${cfg.kak.map((li) => `          <li>${li}</li>`).join('\n')}
+        </ul>
+      </section>
+
+      <section class="section-card" aria-labelledby="polza">
+        <h2 id="polza">Чем полезно вырезание к празднику</h2>
+        <p>${cfg.polzaIntro}</p>
+        <ul>
+          <li>🔊 ${cfg.slogi}</li>
+          <li>🔢 ${cfg.schet}</li>
+          <li>🔤 ${cfg.zvuki}</li>
+        </ul>
+        <p>Те же слова дальше озвучиваются в <a href="/bukvosha/">игре «Буквоша»</a>: бумажная поделка продолжается на экране.</p>
+      </section>
+
+      <section class="section-card accent-edge--gold" aria-labelledby="idei">
+        <h2 id="idei">${cfg.ideiTitle}</h2>
+        <ul>
+${cfg.idei.map((li) => `          <li>${li}</li>`).join('\n')}
+        </ul>
+      </section>
+
+      <section class="section-card" aria-labelledby="eshe">
+        <h2 id="eshe">Что ещё распечатать к празднику</h2>
+        <ul class="pechat-links">
+${cfg.eshe.map((m) => `          <li class="pechat-link"><a href="${m.href}"><b>${m.name}</b><span>${m.note}</span></a></li>`).join('\n')}
+        </ul>
+      </section>`;
+  return {
+    url,
+    dist: url.replace(/^\//, '').replace(/\/$/, '') + '/index.html',
+    html: head({
+      site, url, title: cfg.title, description: cfg.description,
+      keywords: cfg.keywords,
+      ogType: 'article',
+      jsonld: [
+        {
+          '@context': 'https://schema.org', '@type': 'Article',
+          headline: cfg.h1,
+          description: cfg.description,
+          inLanguage: 'ru',
+          datePublished: '2026-12-07',
+          dateModified: '2026-12-07',
+          author: { '@type': 'Organization', name: 'Destiny' },
+          publisher: { '@type': 'Organization', name: 'Destiny' },
+          mainEntityOfPage: `${site}${url}`,
+        },
+        breadcrumbLd(site, items),
+      ],
+    }) + '\n' + bodyHtml(inner),
+  };
+};
+
+const MASL_ARTICLE = seasonArticleFactory({
+  season: 'masl',
+  url: SEASON_ARTICLES.masl,
+  crumb: 'Трафареты на Масленицу',
+  title: 'Трафареты на Масленицу: блин, солнце, чучело — А4 | Буквоша',
+  description: 'Трафареты на Масленицу для детей 3–7 лет: блин, солнце, чучело, самовар, платок, баранки и балалайка - 21 фигура. Обведите и вырежьте.',
+  keywords: 'трафареты на масленицу, шаблон блина распечатать, трафарет солнца для детей, чучело масленицы шаблон, самовар трафарет, балалайка из бумаги',
+  h1: 'Трафареты на Масленицу для детей: блин, солнце, чучело',
+  lead: 'двадцать одна фигура к проводам зимы: блины, солнце, чучело Масленицы, самовар, платки, баранки и балалайка. На каждом листе - большая фигура, три мини-копии для гирлянды и слово по слогам. 🥞',
+  kak: [
+    '✏️ <strong>3–4 года:</strong> взрослый вырезает, ребёнок раскрашивает. Начните с «Блина» и «Баранки» - там простые круги и прямые линии.',
+    '✂️ <strong>5–6 лет:</strong> ребёнок режет сам: солнце с лучами, самовар, платок. Кудрявые лучи и струны балалайки - вместе со взрослым.',
+    '🎨 <strong>6–7 лет:</strong> чучело с деталями, силуэты - и сценка: чучело, самовар и стопка блинов на одном «столе» из цветной бумаги.',
+  ],
+  polzaIntro: 'Вырезание по контуру - одно из лучших упражнений на мелкую моторику перед школой. А фигуры Масленицы сами превращаются в занятие со звуками и слогами - слово на каждом листе не случайное:',
+  slogi: 'проговорите слово по слогам, прохлопайте: БЛИН (один слог!), СОЛН-ЦЕ, СА-МО-ВАР, БА-ЛА-ЛАЙ-КА;',
+  schet: 'посчитайте детали: восемь лучей у солнца, три блина в стопке, три баранки на нитке;',
+  zvuki: 'назовите первый звук: звонкое Б у блина, свистящее С у солнца, твёрдое П у платка.',
+  ideiTitle: 'Шесть идей для поделок на Масленицу',
+  idei: [
+    '🥞 <strong>Чаепитие:</strong> стопка блинов и самовар на столе во время настоящих блинов - «накрыли стол» из бумаги.',
+    '🪟 <strong>Окно:</strong> солнце с кудрями на стекле - «весна идёт», в разгар зимы на подоконнике будет светло.',
+    '🎭 <strong>Гулянье на столе:</strong> чучело, платок и балалайка в ряд - вся Масленица на листе картона.',
+    '🧵 <strong>Гирлянда баранок:</strong> три мини-копии баранок нанижите на нитку - «свежие баранки» повесьте в детской.',
+    '🎀 <strong>Кукла-оберег:</strong> платок из трафарета - заготовка для самодельной куколки из ниток и лоскутков.',
+    '💌 <strong>Приглашение:</strong> блин или солнце в круге на открытке-приглашении к бабушке на блины.',
+  ],
+  eshe: [
+    { href: '/pechat/8-marta/', name: 'Листы к 8 марта', note: 'открытка маме из трёх полей, прописи МАМА и БАБУШКА, карточки слов' },
+    { href: '/poleznoe/trafarety-k-8-marta/', name: 'Трафареты к 8 марта', note: 'цветы, сердечки, бабочки и подарки - 21 фигура' },
+    { href: BASE, name: 'Все трафареты', note: 'фигуры всех праздников в одном разделе' },
+  ],
+});
 
