@@ -35,7 +35,7 @@ export const imyaBody = (name) => {
         ${scriptLine(letters)}
         ${scriptLine(letters)}
       </div>
-      <div class="sheet__drawbox">Нарисуй себя или любимую игрушку</div>`;
+      <div class="sheet__drawbox"><span class="sheet__hint">Нарисуй себя или любимую игрушку</span></div>`;
 };
 
 if (typeof document !== 'undefined') {

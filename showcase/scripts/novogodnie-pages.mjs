@@ -93,7 +93,7 @@ const pismoPage = (site) => {
         <p>А ещё я оставлю тебе печенье и молоко. Спасибо!</p>
         <p class="sheet__sign">С любовью, <span class="fill fill--name" data-pismo="child-sign"></span></p>
       </div>
-      <div class="sheet__drawbox">Нарисуй здесь себя и Деда Мороза</div>`;
+      <div class="sheet__drawbox"><span class="sheet__hint">Нарисуй здесь себя и Деда Мороза</span></div>`;
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
         <h1>Письмо Деду Морозу</h1>
@@ -115,7 +115,7 @@ const pismoPage = (site) => {
 
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">
         <h2 id="sheet" class="visually-hidden">Лист для печати</h2>
-        ${sheetFrame('Письмо · Дед Мороз', letter, qr, `Больше новогодних листов: <b>bukwosha.ru</b>`)}
+        ${sheetFrame('Письмо · Дед Мороз', letter, qr, `Больше новогодних листов: <b>bukwosha.ru</b>`, { header: false })}
         ${printActions(`${NY_BASE}`, 'Новогодние листы')}
       </section>
 
@@ -203,7 +203,7 @@ const winterSheetPage = (site, { slug, title, description, h1, lead, body, tag, 
 
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">
         <h2 id="sheet" class="visually-hidden">Лист для печати</h2>
-        ${sheetFrame(tag, body, gameLink, note)}
+        ${sheetFrame(tag, body, gameLink, note, { header: false })}
         ${printActions(gameLink, gameLabel)}
       </section>
 

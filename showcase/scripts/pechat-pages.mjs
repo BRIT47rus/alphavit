@@ -230,13 +230,13 @@ const highlightLetter = (word, letter) =>
     .join('');
 
 /* Общая рамка листа А4 */
-export const sheetFrame = (tag, body, qrUrl, qrNote) => `<div class="sheet-wrap">
-  <div class="sheet" data-sheet>
+export const sheetFrame = (tag, body, qrUrl, qrNote, { header = true } = {}) => `<div class="sheet-wrap">
+  <div class="sheet" data-sheet>${header ? `
     <div class="sheet__head">
       <img src="/img/logo-360.webp" width="52" height="52" alt="">
       <span class="sheet__brand">Буквоша</span>
       <span class="sheet__tag">${tag}</span>
-    </div>
+    </div>` : ''}
     <div class="sheet__body">
 ${body}
     </div>
@@ -886,7 +886,7 @@ const imyaPage = (site) => {
 
       <section class="section-card" data-sheet-holder data-imya-sheet aria-labelledby="sheet">
         <h2 id="sheet" class="visually-hidden">Лист для печати</h2>
-        ${sheetFrame(`Пропись · ${IMYA_EXAMPLE}`, imyaBody(IMYA_EXAMPLE), gameLink, `Играть в «Буквошу» бесплатно: <b>bukwosha.ru</b>`)}
+        ${sheetFrame(`Пропись · ${IMYA_EXAMPLE}`, imyaBody(IMYA_EXAMPLE), gameLink, `Играть в «Буквошу» бесплатно: <b>bukwosha.ru</b>`, { header: false })}
         ${printActions(gameLink, 'Открыть игру «Буквоша»')}
       </section>
 

@@ -651,6 +651,13 @@ html:not(.js) .js-only {
   font-size: 0.95em;
 }
 
+/* Подсказка внутри места для рисунка - только на экране, на печать не идёт */
+@media print {
+  .sheet__hint {
+    display: none;
+  }
+}
+
 /* ── Зимняя пропись: слово по контуру и строка-подсказка ── */
 .sheet__nrows {
   display: flex;
