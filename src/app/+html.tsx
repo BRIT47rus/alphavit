@@ -297,6 +297,12 @@ export default function Root({ children }: PropsWithChildren) {
               #root, body, html {
                 min-height: 100%;
               }
+              /* iPhone с «полоской-домиком» (PWA/добавить на экран Домой,
+                 2026-12-07): нижние кнопки не уходят под системную зону.
+                 В iframe Яндекс Игр env() = 0 - правило тихо неактивно. */
+              body {
+                padding-bottom: env(safe-area-inset-bottom, 0px);
+              }
               input, textarea {
                 -webkit-user-select: text;
                 user-select: text;
