@@ -118,6 +118,57 @@ const SPLASH_CSS = `
   }
 `;
 
+/**
+ * Брендовый шрифт Nunito (волна стиля 2026-12-07). Округлый, тёплый, с
+ * полной кириллицей - «сказочный» вид вместо системного Arial.
+ * • Файлы локальные (public/fonts, кириллица+латиница, woff2 ~22 КБ/вес,
+ *   итого ~89 КБ): без внешних CDN - офлайн-iframe Яндекс Игр не ходит
+ *   в сеть за шрифтом, и блокировщики не ломают типографику.
+ * • font-display: swap - первый кадр системным шрифтом, Nunito подменяет
+ *   без блокировки рендера (сплэш-лоадер текста не содержит).
+ * • RNW 0.21 не даёт задать дефолтный шрифт «глобально»: Text получает
+ *   атомарный класс системного стека. Переопределяем его с большей
+ *   специфичностью (ID в селекторе). Хеш класса стабилен для pinned
+ *   версии RNW ~0.21.0 (prod: css-146c3p1, dev: r-1qd0xha); апгрейд RNW
+ *   молча вернёт системный шрифт (graceful) - проверить при bump.
+ * • Весов четыре (400/600/700/900) - все fontWeight проекта покрыты;
+ *   800 синтезируется браузером между 700 и 900.
+ */
+const FONT_CSS = `
+  @font-face {
+    font-family: 'Nunito';
+    src: url('/fonts/nunito-v32-cyrillic_latin-regular.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Nunito';
+    src: url('/fonts/nunito-v32-cyrillic_latin-600.woff2') format('woff2');
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Nunito';
+    src: url('/fonts/nunito-v32-cyrillic_latin-700.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Nunito';
+    src: url('/fonts/nunito-v32-cyrillic_latin-900.woff2') format('woff2');
+    font-weight: 900;
+    font-style: normal;
+    font-display: swap;
+  }
+  #root .css-146c3p1,
+  #root .r-1qd0xha {
+    font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  }
+`;
+
 export default function Root({ children }: PropsWithChildren) {
   return (
     <html lang="ru">
@@ -266,6 +317,9 @@ export default function Root({ children }: PropsWithChildren) {
 
         {/* Статичный веб-лоадер: фон + буква «А», снимается из `_layout` */}
         <style dangerouslySetInnerHTML={{ __html: SPLASH_CSS }} />
+
+        {/* Брендовый шрифт Nunito (локальные woff2 из public/fonts) */}
+        <style dangerouslySetInnerHTML={{ __html: FONT_CSS }} />
 
         {/*
           VK mini app: нативная шапка ВК (vkuiPanelHeader) рисуется поверх webview
