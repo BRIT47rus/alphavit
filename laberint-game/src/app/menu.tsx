@@ -68,8 +68,14 @@ export default function MenuScreen() {
   const [fishTotal, setFishTotal] = useState(0);
   const [shieldTotal, setShieldTotal] = useState(0);
   const [secretTotal, setSecretTotal] = useState(0);
-  /** Фильтр сетки по стадии; null - все 30 букв. */
-  const [stageFilter, setStageFilter] = useState<number | null>(null);
+  /**
+   * Фильтр сетки по стадии. Три состояния:
+   *  - `null` - «авто»: показываем мир следующего непройденного уровня
+   *    (ребёнок сразу видит СВОИ шесть карточек, а не все 30 и скролл);
+   *  - число - конкретный мир, выбранный тапом по карточке мира;
+   *  - `'all'` - все 30 букв (кнопка «🗺️ Все»).
+   */
+  const [stageFilter, setStageFilter] = useState<number | null | 'all'>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   /** Простой замок для родителей: без верного ответа настройки не открыть. */
   const [settingsGateOpen, setSettingsGateOpen] = useState(false);
@@ -263,8 +269,21 @@ export default function MenuScreen() {
   const logoSide = r.s(r.isSmall ? 46 : 56);
   const starsTotal = totalStars(stars);
   const nextSkin = nextLockedSkin(starsTotal);
-  const visibleLevels = stageFilter === null ? LEVELS : stageLevels(stageFilter);
   const allDone = completed.size >= LEVELS.length;
+  /**
+   * Стадия, чьи карточки сейчас в сетке. По умолчанию («авто») - мир
+   * следующего непройденного уровня: ребёнок открывает меню и сразу видит
+   * свои шесть букв, а не все 30 и длинный скролл. Алфавит пройден - все.
+   */
+  const gridStage: number | null =
+    stageFilter === 'all'
+      ? null
+      : stageFilter !== null
+        ? stageFilter
+        : allDone
+          ? null
+          : next.stage;
+  const visibleLevels = gridStage === null ? LEVELS : stageLevels(gridStage);
   const runStarTotal = Object.values(runStars).reduce((sum, v) => sum + (Number.isFinite(v) ? v : 0), 0);
   // Серия «жива», только если последний день - сегодня или вчера; иначе
   // показывать старое число было бы обманом.
@@ -364,23 +383,24 @@ export default function MenuScreen() {
               «где я сейчас» (🐱), прогресс мира и полученные наклейки. */}
           <View style={styles.journey}>
             <Pressable
-              onPress={() => { playSfx('click'); setStageFilter(null); }}
+              onPress={() => { playSfx('click'); setStageFilter('all'); }}
               accessibilityRole="button"
               accessibilityLabel="Показать все 30 букв"
-              accessibilityState={{ selected: stageFilter === null }}
-              style={[styles.journeyAll, stageFilter === null && styles.journeyAllActive]}
+              accessibilityState={{ selected: stageFilter === 'all' }}
+              style={[styles.journeyAll, stageFilter === 'all' && styles.journeyAllActive]}
             >
-              <Text style={[styles.journeyAllText, stageFilter === null && styles.journeyAllTextActive]}>🗺️ Все</Text>
+              <Text style={[styles.journeyAllText, stageFilter === 'all' && styles.journeyAllTextActive]}>🗺️ Все</Text>
             </Pressable>
             {STAGES.map((s) => {
               const done = stageDoneCount(completed, s.index);
               const complete = isStageComplete(completed, s.index);
-              const active = stageFilter === s.index;
+              // Подсветка «ты здесь»: и в «авто», и при явном выборе мира.
+              const active = gridStage === s.index;
               const current = s.index === currentStage && !complete;
               return (
                 <Pressable
                   key={s.index}
-                  onPress={() => { playSfx('click'); setStageFilter(active ? null : s.index); }}
+                  onPress={() => { playSfx('click'); setStageFilter(s.index); }}
                   accessibilityRole="button"
                   accessibilityLabel={`Мир ${s.name}: ${done} из 6 уровней${complete ? ', наклейка получена' : ''}`}
                   accessibilityState={{ selected: active }}
@@ -754,9 +774,9 @@ export default function MenuScreen() {
 
           {/* Сетка букв */}
           <Text style={styles.gridTitle}>
-            {stageFilter === null
+            {gridStage === null
               ? 'Или выбери букву'
-              : `${STAGES[stageFilter]!.icon} ${STAGES[stageFilter]!.name}`}
+              : `${STAGES[gridStage]!.icon} ${STAGES[gridStage]!.name}`}
           </Text>
           <View style={styles.grid}>
             {visibleLevels.map((level) => {
