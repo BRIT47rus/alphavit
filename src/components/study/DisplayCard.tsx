@@ -29,6 +29,8 @@ export type DisplayCardSizes = {
 type Props = {
   activeLetter: string | null;
   activeColor: string;
+  /** Цвет большой буквы - глубокая палитра «буква как текст» (контраст 6.1-10.9:1). */
+  deepColor: string;
   variants: LetterVariant[];
   variantIdx: number;
   wordText: string;
@@ -45,6 +47,7 @@ const DisplayCard = forwardRef<DisplayCardHandle, Props>(function DisplayCard(
   {
     activeLetter,
     activeColor,
+    deepColor,
     variants,
     variantIdx,
     wordText,
@@ -267,7 +270,7 @@ const DisplayCard = forwardRef<DisplayCardHandle, Props>(function DisplayCard(
                 <View key={activeLetter} style={{ width: sizes.bigLetter * 1.06, height: sizes.bigLetter * 1.06 }}>
                   <SkiaErrorBoundary
                     fallback={
-                      <Text style={[styles.bigLetter, { fontSize: sizes.bigLetter, color: activeColor, lineHeight: sizes.bigLetter * 1.05 }]}>
+                      <Text style={[styles.bigLetter, { fontSize: sizes.bigLetter, color: deepColor, lineHeight: sizes.bigLetter * 1.05 }]}>
                         {activeLetter}
                       </Text>
                     }
@@ -281,7 +284,10 @@ const DisplayCard = forwardRef<DisplayCardHandle, Props>(function DisplayCard(
                     styles.bigLetter,
                     {
                       fontSize: sizes.bigLetter,
-                      color: activeColor,
+                      // Глубокая палитра вместо светлой (2026-12-07): буква
+                      // остаётся «своего» цвета, но контраст на светлом фоне
+                      // карточки проходит (6.1-10.9:1).
+                      color: deepColor,
                       lineHeight: sizes.bigLetter * 1.05,
                       transform: [{ scale: breathScale }],
                     },

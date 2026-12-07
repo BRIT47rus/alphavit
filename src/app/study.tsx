@@ -14,7 +14,7 @@ import { playSfx, refreshSoundSettings, stopLetterSound, stopWordSound, playActi
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { APP_THEME } from '../utils/theme';
 import { useReduceMotion } from '../utils/motion';
-import { DARK_LETTER_COLORS, LETTER_COLORS } from '../utils/studyColors';
+import { DARK_LETTER_COLORS, DEEP_LETTER_COLORS, LETTER_COLORS } from '../utils/studyColors';
 import { useTimers } from '../hooks/useTimers';
 import { useStudyProgress } from '../hooks/useStudyProgress';
 import { useLang } from '../i18n/language';
@@ -414,6 +414,12 @@ export default function StudyScreen() {
   const activeVariants = activeLetter ? alphabet.LETTER_VARIANTS[activeLetter] ?? [] : [];
   const activeVariantIdx = activeLetter ? variantIndices[activeLetter] ?? 0 : 0;
   const activeLetterColor = activeLetter ? LETTER_COLORS[activeLetter] : APP_THEME.accentBlue;
+  // Большая буква карточки (2026-12-07): глубокая палитра «буква как текст»
+  // (6.1-10.9:1 на белом) вместо светлой LETTER_COLORS - та как ЦВЕТ буквы
+  // контраст не проходила. Светлая палитра остаётся на рамке и точках вариантов.
+  const activeLetterDeepColor = activeLetter
+    ? (DEEP_LETTER_COLORS[activeLetter] ?? APP_THEME.textPrimary)
+    : APP_THEME.textPrimary;
 
   return (
     <ScreenBackground preset="study">
@@ -677,6 +683,7 @@ export default function StudyScreen() {
                   ref={cardRef}
                   activeLetter={activeLetter}
                   activeColor={activeLetterColor}
+                  deepColor={activeLetterDeepColor}
                   variants={activeVariants}
                   variantIdx={activeVariantIdx}
                   wordText={wordText}
