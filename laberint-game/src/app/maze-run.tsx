@@ -156,7 +156,7 @@ export default function MazeRunScreen() {
   const friendAnim = useRef(new Animated.Value(0)).current;
 
   const runnerRef = useRef<RunnerState>(createRunner(level));
-  const inputRef = useRef({ left: false, right: false, jumpPressed: false });
+  const inputRef = useRef({ left: false, right: false, jumpPressed: false, holdJump: false });
   const invulnRef = useRef(0);
   const cameraRef = useRef(0);
   const checkpointRef = useRef(level.startX);
@@ -197,7 +197,7 @@ export default function MazeRunScreen() {
       catOpacity.setValue(1);
       invulnRef.current = 0;
       checkpointRef.current = level.startX;
-      inputRef.current = { left: false, right: false, jumpPressed: false };
+      inputRef.current = { left: false, right: false, jumpPressed: false, holdJump: false };
       cameraRef.current = cameraTarget(runner.x, viewCols, level.width);
       cameraAnim.setValue(-cameraRef.current * cell);
       freshDogs.forEach((d, i) => dogAnims[i % dogAnims.length]!.setValue(dogPx(d)));
@@ -357,6 +357,7 @@ export default function MazeRunScreen() {
         left: inputRef.current.left,
         right: inputRef.current.right,
         jumpPressed: inputRef.current.jumpPressed,
+        holdJump: inputRef.current.holdJump,
       };
       inputRef.current.jumpPressed = false;
       // Бонусы: рыбка - рывок, лёд - псы замирают. Время живёт в ref,
@@ -607,11 +608,15 @@ export default function MazeRunScreen() {
       const input = inputRef.current;
       input.left = res.left;
       input.right = res.right;
+      // Палец поднят и держится - автопрыжок при каждой посадке (движок
+      // читает holdJump). Отпустил/вернул вниз - удержание снято.
+      input.holdJump = res.jumped;
       if (res.jump) input.jumpPressed = true;
     };
     const release = () => {
       inputRef.current.left = false;
       inputRef.current.right = false;
+      inputRef.current.holdJump = false;
       jumped = false;
     };
 
@@ -642,6 +647,8 @@ export default function MazeRunScreen() {
         e.preventDefault();
       } else if (mapJump.has(k)) {
         if (!e.repeat) inputRef.current.jumpPressed = true;
+        // Удержание стрелки вверх = то же, что удержание свайпа: автопрыжок.
+        inputRef.current.holdJump = true;
         e.preventDefault();
       }
     };
@@ -649,6 +656,7 @@ export default function MazeRunScreen() {
       const k = e.key.toLowerCase();
       if (mapLeft.has(k)) inputRef.current.left = false;
       else if (mapRight.has(k)) inputRef.current.right = false;
+      else if (mapJump.has(k)) inputRef.current.holdJump = false;
     };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
@@ -703,7 +711,7 @@ export default function MazeRunScreen() {
           paused={paused}
           onPause={() => {
             playSfx('click');
-            inputRef.current = { left: false, right: false, jumpPressed: false };
+            inputRef.current = { left: false, right: false, jumpPressed: false, holdJump: false };
             setPaused((v) => !v);
           }}
           identity={

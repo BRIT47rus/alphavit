@@ -194,6 +194,54 @@ describe('wordMazeEngine: физика кота', () => {
     expect(cat.onGround).toBe(true);
   });
 
+  test('автопрыжок: удержание вверх прыгает снова при каждой посадке', () => {
+    const level = buildRunLevel(RUN_SENTENCES[0]!, { dogs: false });
+    let cat = createRunner(level);
+    // Первый прыжок от edge-нажатия (как свайп вверх).
+    cat = stepRunner(cat, { left: false, right: false, jumpPressed: true, holdJump: true }, 16, level);
+    expect(cat.onGround).toBe(false);
+    let landings = 0;
+    for (let i = 0; i < 400; i++) {
+      const before = cat.onGround;
+      cat = stepRunner(cat, { left: false, right: false, jumpPressed: false, holdJump: true }, 16, level);
+      // Кадр приземления - кот снова в воздухе только из-за удержания.
+      if (!before && cat.onGround) landings++;
+    }
+    // Удержание держится всю симуляцию: кот прыгает много раз, а не один.
+    expect(landings).toBeGreaterThan(3);
+    // Отпустили - кот наконец приземляется и остаётся на земле.
+    for (let i = 0; i < 300; i++) cat = stepRunner(cat, { left: false, right: false, jumpPressed: false, holdJump: false }, 16, level);
+    expect(cat.onGround).toBe(true);
+  });
+
+  test('автопрыжок без удержания не срабатывает, в воздухе не зависает', () => {
+    const level = buildRunLevel(RUN_SENTENCES[0]!, { dogs: false });
+    // 1) edge-прыжок без удержания: приземлился - стоит, сам не прыгает.
+    let cat = createRunner(level);
+    cat = stepRunner(cat, { left: false, right: false, jumpPressed: true, holdJump: false }, 16, level);
+    expect(cat.onGround).toBe(false);
+    for (let i = 0; i < 300; i++) cat = stepRunner(cat, { left: false, right: false, jumpPressed: false, holdJump: false }, 16, level);
+    expect(cat.onGround).toBe(true);
+    // И стоит дальше - ни одного нового импульса вверх.
+    const yBefore = cat.y;
+    for (let i = 0; i < 60; i++) cat = stepRunner(cat, { left: false, right: false, jumpPressed: false, holdJump: false }, 16, level);
+    expect(cat.y).toBeCloseTo(yBefore, 5);
+    // 2) «вверх», зажатый В ВОЗДУХЕ, не зависает: каждый цикл кот касается
+    // земли (автопрыжок срабатывает ТОЛЬКО с земли, не из полёта).
+    let cat2 = createRunner(level);
+    cat2 = stepRunner(cat2, { left: false, right: false, jumpPressed: true, holdJump: true }, 16, level);
+    let touchedGround = false;
+    let maxDescent = cat2.y;
+    for (let i = 0; i < 300; i++) {
+      cat2 = stepRunner(cat2, { left: false, right: false, jumpPressed: false, holdJump: true }, 16, level);
+      if (cat2.onGround) touchedGround = true;
+      maxDescent = Math.max(maxDescent, cat2.y);
+    }
+    expect(touchedGround).toBe(true);
+    // Кот реально падает почти до земли каждый цикл, а не «повисает» вверху.
+    expect(maxDescent).toBeGreaterThan(RUN_GROUND_Y - 1.2);
+  });
+
   test('ступенька-блок не пропускает кота, идущего по земле', () => {
     const level = buildRunLevel(RUN_SENTENCES[0]!, { dogs: false });
     const block = level.platforms.find((p) => p.kind === 'block');

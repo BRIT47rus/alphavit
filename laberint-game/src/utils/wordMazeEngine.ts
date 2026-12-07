@@ -129,6 +129,12 @@ export type RunnerInput = {
   right: boolean;
   /** Нажатие прыжка в этом кадре (edge, не удержание). */
   jumpPressed: boolean;
+  /**
+   * Палец/клавиша прыжка УДЕРЖИВАЕТСЯ. При посадке кот прыгает снова сам -
+   * «автопрыжок» для малышей: не нужно отпускать и тянуть вверх заново,
+   * чтобы перепрыгнуть серию ступенек.
+   */
+  holdJump?: boolean;
 };
 
 // ─── Детерминированный ГПСЧ (тот же mulberry32, что в mazeEngine) ──
@@ -385,7 +391,10 @@ export function stepRunner(state: RunnerState, input: RunnerInput, dtMs: number,
   if (vy > RUN_MAX_FALL) vy = RUN_MAX_FALL;
   let onGround = state.onGround;
   let coyoteMs = onGround ? RUN_COYOTE_MS : Math.max(0, state.coyoteMs - dtMs);
-  if (input.jumpPressed && (onGround || coyoteMs > 0)) {
+  // Автопрыжок: палец держится вверх и кот коснулся земли - прыгаем снова.
+  // В воздухе удержание ничего не делает (двойных прыжков нет).
+  const jumpPressed = input.jumpPressed || (input.holdJump === true && onGround);
+  if (jumpPressed && (onGround || coyoteMs > 0)) {
     vy = -RUN_JUMP_V;
     onGround = false;
     coyoteMs = 0;
