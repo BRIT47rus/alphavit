@@ -2087,3 +2087,16 @@ html:not(.js) .riddle-reveal { display: none; }
 }
 
 
+
+/* tale + article body illustrations (2026-12-07) */
+.tale-ill,
+.article-ill {
+  margin: 0 0 20px;
+}
+.tale-ill img,
+.article-ill img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+}

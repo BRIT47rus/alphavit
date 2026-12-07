@@ -254,6 +254,10 @@ ${list}`;
         <p class="lead">${esc(t.origin)}${yearsPart}. ${esc(t.description)}</p>
       </div>
 
+      <figure class="tale-ill">
+        <img src="/img/skazki/${t.ruSlug}.webp" alt="${esc(t.title)}" width="1200" height="750" loading="lazy">
+      </figure>
+
       <section class="section-card tale-text" aria-labelledby="text">
         <h2 id="text" class="visually-hidden">${L.taleTextH}</h2>
           ${tellText(t)}${sourceNote}
