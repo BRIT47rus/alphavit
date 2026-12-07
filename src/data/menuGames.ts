@@ -167,6 +167,19 @@ export const GAMES: GameEntry[] = [
     color: APP_THEME.accentRose,
     route: '/coloring',
   },
+  {
+    // «Лабиринты» (2026-12-07): отдельное приложение game.bukwosha.ru/laberint.
+    // Карточка-мост на маршрут /labyrinth: в проде на вебе экран делает
+    // location.replace('/laberint/'), в dev/на native - кнопку перехода
+    // (см. app/labyrinth.tsx). Логотип от владельца (laberint-logo.webp).
+    // Игра русскоязычная - в EN-меню прячем (EN_HIDDEN_GAME_IDS ниже).
+    id: 'labyrinth',
+    title: 'Лабиринты',
+    emoji: '🐱',
+    logo: require('../../assets/images/logos/laberint-logo.webp'),
+    color: APP_THEME.accentPeriwinkle,
+    route: '/labyrinth',
+  },
   // «Словарные слова» — открытая бета (2026-11-29, доступ без пароля с
   // 2026-12-04): в меню НЕ входит, доступна по прямой ссылке
   // /slovarnye-slova-beta (см. app/slovarnye-slova-beta.tsx).
@@ -195,7 +208,7 @@ export type MenuEntry = {
 export const GAME_CATEGORIES: CategoryDef[] = [
   // «Раскраски» перенесены в «Учимся» и закрыты премиумом (решение владельца, 2026-11-27)
   { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'spot-it', 'draw-letter', 'coloring'] },
-  { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'mosaic', 'memory', 'snake', 'trace-letter'] },
+  { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'mosaic', 'memory', 'snake', 'trace-letter', 'labyrinth'] },
   // «Пианино» перенесено в «Читаем» (решение владельца, 2026-11-13 - слоги
   // читаем, не играем); ранее была в «Учимся», в «Играем» никогда не была
   { emoji: '📖', label: 'Читаем', gameIds: ['build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano'] },
@@ -204,7 +217,8 @@ export const GAME_CATEGORIES: CategoryDef[] = [
 // Цвет рамки карточки категории (GAME_CATEGORIES данные не трогаем - карта рядом)
 // EN-версия (решение владельца, 2026-12-03): слоговые игры не выводятся, как в en-game;
 // категория «Читаем» из неё уходит целиком, тренажёр тоже. Русский список не меняется.
-const EN_HIDDEN_GAME_IDS = ['build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano'];
+// «Лабиринты» (2026-12-07) тоже скрыты: приложение лабиринтов русскоязычное.
+const EN_HIDDEN_GAME_IDS = ['build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano', 'labyrinth'];
 
 export function getGames(lang: Lang): GameEntry[] {
   if (lang === 'ru') return GAMES;
@@ -310,5 +324,6 @@ export const GAME_HINTS: Record<string, string> = {
   'draw-letter': 'Обведи букву и увидишь сюрприз',
   'letter-piano': 'Читай слоги на пианино',
   coloring: 'Выбирай картинку и раскрашивай',
+  labyrinth: 'Веди котёнка к букве и собирай слова в лабиринте',
   trainer: 'Учи буквы по одной: раунд из пяти заданий',
 };

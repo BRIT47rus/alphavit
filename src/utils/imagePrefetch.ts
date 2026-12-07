@@ -39,6 +39,7 @@ const GAME_LOGOS: number[] = [
   require('../../assets/images/logos/piano.webp'),
   require('../../assets/images/logos/paints-logo.webp'), // «Раскраски» (2026-11-27)
   require('../../assets/images/logos/trainer.webp'), // «Тренажер» (2026-11-28)
+  require('../../assets/images/logos/laberint-logo.webp'), // «Лабиринты» (2026-12-07)
 ];
 
 // 4 логотипа карточек категорий (тот же список, что CATEGORY_LOGOS в index.tsx)
