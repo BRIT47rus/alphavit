@@ -773,8 +773,12 @@ for (const page of PAGES) {
   // /pechat/8-marta/*/) при отсутствии своей картинки берут обложку сезона
   // (og-novogodnie / og-23-fevralya / og-8-marta), а не общий og-cover.
   const OG_HUB_FALLBACK = new Set(['novogodnie', '23-fevralya', '8-marta']);
-  const ogPrefixes = page.url.startsWith('/poleznoe/') || page.url.startsWith('/pechat/') || page.url.startsWith('/raskraski/')
-    || page.url === '/novogodniy-advent/' || page.url === '/pismo-dedu-morozu/';
+  /* 2026-12-07: og-podstanovka rasshirena na vse stranicy (skazki, kornevye
+     SEO-stranicy, hab /igry/). Podstavlyaetsya tolko esli og-<segment>.jpg
+     naiden v ogt/ ili og/, poetomu stranicy bez svoej og-kartinki (cifry,
+     about, laberint, subscription...) ostayutsya na obshey og-cover ili
+     so svoej og:image iz shablona. */
+  const ogPrefixes = true;
   if (ogPrefixes) {
     const segs = page.url.split('/').filter(Boolean);
     /* Внутри сезона (например /pechat/novogodnie/propisi/) сперва обложка сезона,
