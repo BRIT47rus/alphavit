@@ -559,6 +559,22 @@ const stripHtmlComments = (html) => {
   return out.replace(new RegExp(`${MASK}(\\d+)${MASK}`, 'g'), (m, i) => masked[+i]);
 };
 
+/* Правка JSON-LD блоков страницы: fn(node) возвращает true, если блок изменён.
+   Узлы внутри "@graph" и массивов обходятся рекурсивно. Неразобранный блок
+   остаётся байт-в-байт (JSON-LD в шаблонах пишется с отступом в 2 пробела). */
+const rewriteJsonLd = (html, fn) =>
+  html.replace(
+    /^([ \t]*)<script type="application\/ld\+json">\r?\n([\s\S]*?)^\1<\/script>$/gm,
+    (m, indent, body) => {
+      let node;
+      try { node = JSON.parse(body); } catch { return m; }
+      if (!fn(node)) return m;
+      const nl = body.includes('\r\n') ? '\r\n' : '\n';
+      const json = JSON.stringify(node, null, 2).split('\n').join(nl + indent);
+      return `${indent}<script type="application/ld+json">${nl}${indent}${json}${nl}${indent}</script>`;
+    }
+  );
+
 for (const page of PAGES) {
   let html = page.html ?? read(path.join(SRC, 'pages', page.file));
 
@@ -750,14 +766,41 @@ for (const page of PAGES) {
   const siteUrl = SITE_URL.replace(/\/$/, '');
   html = html.split(URL_PLACEHOLDER).join(siteUrl).split('https://bukwosha.example').join(siteUrl);
 
-  // Дубль темы: canonical на открытую страницу + noindex, follow (в sitemap не попадает)
+  // Дубль темы: canonical на открытую страницу + noindex, follow (в sitemap не попадает).
+  // og:url тоже ведёт на победителя: иначе соцсети/мессенджеры получают адрес
+  // страницы, которую поисковик не индексирует, а canonical говорит другое (2026-12-07).
   const canonicalTo = CONSOLIDATED[page.url];
   if (canonicalTo) {
     html = html.replace(
       /<link rel="canonical" href="[^"]*">/,
       `<link rel="canonical" href="${siteUrl}${canonicalTo}">`
     );
+    html = html.replace(
+      /(<meta property="og:url" content=")[^"]*(")/,
+      `$1${siteUrl}${canonicalTo}$2`
+    );
     html = html.replace('</head>', '  <meta name="robots" content="noindex, follow">\n</head>');
+  }
+
+  // max-image-preview:large всем индексируемым страницам (2026-12-07): без него
+  // Яндекс и Google показывают в сниппете мелкую превью-картинку. Генерируемые
+  // разделы (печать, раскраски, сказки) уже несут этот тег в шаблоне; тут
+  // дозаполняются статические страницы и хабы. noindex-дубли сюда не попадают.
+  if (!canonicalTo && !page.url.startsWith('/play/')) {
+    if (/<meta name="robots"[^>]*>/.test(html)) {
+      html = html.replace(
+        /(<meta name="robots" content=")([^"]*)(")/,
+        (m, open, content, close) =>
+          /noindex|max-image-preview/.test(content)
+            ? m
+            : `${open}${content}, max-image-preview:large${close}`
+      );
+    } else {
+      html = html.replace(
+        '</head>',
+        '  <meta name="robots" content="index, follow, max-image-preview:large">\n</head>'
+      );
+    }
   }
 
   // Уникальные og:image статей и раздела «Полезное» (2026-12-01): обложки лежат
@@ -799,6 +842,67 @@ for (const page of PAGES) {
       html = html.replace(/(<meta property="og:image:alt" content=")[^"]+(")/, `$1${altText}$2`);
       html = html.replace(/(<meta name="twitter:image" content=")[^"]+(")/, `$1${ogUrl}$2`);
     }
+  }
+
+  // Финальные og:image/description нужны для структурированных данных ниже.
+  const ogImage = (html.match(/<meta property="og:image" content="([^"]+)"/) || [])[1];
+  const metaDesc = (html.match(/<meta name="description" content="([^"]+)"/) || [])[1];
+
+  // Article JSON-LD: image обязателен для расширенного сниппета (2026-12-07).
+  // У 49 статей «Полезного» картинка не была указана вовсе - подставляем их
+  // собственный og:image (у всех он есть).
+  if (ogImage) {
+    html = rewriteJsonLd(html, (node) => {
+      let changed = false;
+      const visit = (o) => {
+        if (!o || typeof o !== 'object') return;
+        if (Array.isArray(o)) { o.forEach(visit); return; }
+        if (o['@graph']) visit(o['@graph']);
+        const types = Array.isArray(o['@type']) ? o['@type'] : [o['@type']];
+        if (types.some((t) => t === 'Article' || t === 'NewsArticle' || t === 'BlogPosting') && !o.image) {
+          o.image = [ogImage];
+          changed = true;
+        }
+      };
+      visit(node);
+      return changed;
+    });
+  }
+
+  // VideoGame + SoftwareApplication на открытые лендинги игр /igry/* (2026-12-07).
+  // Схема была только у скрытых noindex-экранов - открытые страницы её не имели.
+  // Хабы (/igry/) и noindex-дубли не трогаем. Данные берутся из самой страницы:
+  // h1 → короткое имя, description/og:image → описание и картинка.
+  if (/^\/(?:en\/)?igry\/[^/]+\/$/.test(page.url) && !canonicalTo && !html.includes('"VideoGame"')) {
+    const isEn = page.lang === 'en';
+    const h1Text = ((html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&[a-z]+;/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const shortName = h1Text.split(':')[0].trim() || h1Text;
+    const gameLd = {
+      '@context': 'https://schema.org',
+      '@type': ['VideoGame', 'SoftwareApplication'],
+      name: isEn ? `${shortName} online game` : `Игра «${shortName}»`,
+      url: `${siteUrl}${page.url}`,
+      description: metaDesc || h1Text,
+      inLanguage: page.lang === 'en' ? 'en' : 'ru',
+      applicationCategory: 'Game',
+      operatingSystem: 'Web',
+      gamePlatform: 'Web browser',
+      playMode: 'SinglePlayer',
+      genre: isEn ? 'Educational games for kids' : 'Обучающие игры для детей',
+      audience: { '@type': 'PeopleAudience', suggestedMinAge: 2, suggestedMaxAge: 7 },
+      offers: { '@type': 'Offer', price: 0, priceCurrency: 'RUB', availability: 'https://schema.org/InStock' },
+      publisher: { '@type': 'Organization', name: isEn ? 'Bukwosha' : 'Буквоша', url: `${siteUrl}/` },
+      ...(ogImage ? { image: ogImage } : {}),
+    };
+    const json = JSON.stringify(gameLd, null, 2).split('\n').join('\n  ');
+    html = html.replace(
+      '</head>',
+      `  <script type="application/ld+json">\n  ${json}\n  </script>\n</head>`
+    );
   }
 
   // Кнопка «Играть» на /bukvosha/: GAME_URL или внутренний плеер

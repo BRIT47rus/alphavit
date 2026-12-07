@@ -299,7 +299,7 @@ DEEP_LETTER_COLORS игры), стили раздела - `src/styles/pechat.css
 `CONSOLIDATED` в `scripts/build.mjs` перечисляет пары «дубль → победитель». Для дубля
 сборка:
 
-- меняет `canonical` на URL победителя;
+- меняет `canonical` на URL победителя (и `og:url` — чтобы соцсети тоже вели на победителя);
 - добавляет `<meta name="robots" content="noindex, follow">`;
 - исключает его из `sitemap.xml` (фильтр `INDEXED`);
 - оставляет саму страницу доступной по прямой ссылке — старые внешние ссылки не ломаются.
