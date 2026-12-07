@@ -1150,7 +1150,7 @@ export default function MosaicScreen() {
                   ]}
                   numberOfLines={1}
                 >
-                  Мозайка
+                  Мозаика
                 </Text>
 
                 {/* На первой игре подсказка и смена картинки спрятаны (этап 4),
