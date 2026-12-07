@@ -979,20 +979,21 @@ export default function HomeScreen() {
     const route = lockModal.route;
     // Модалка открыта с текущего уровня - тот же ref, что и в handleGamePress
     lastGameCategoryRef.current = view === 'games' ? activeCategory : null;
-    setLockModal({ visible: false, gameId: '', gameTitle: '', route: '' });
+    // Гасим только visible: во время fade-out модалка ещё рендерит заголовок -
+    // обнуление gameTitle показывало «» в момент закрытия (аудит 2026-12-07).
+    // handleGamePress при каждом открытии кладёт все поля заново.
+    setLockModal((prev) => ({ ...prev, visible: false }));
     await refreshAll();
     if (route) router.push(route as any);
   };
 
   const closeStreakModal = () => {
     setStreakPhase('idle');
-    setStreakModal({
-      visible: false,
-      streak: 0,
-      reward: 0,
-      doubled: false,
-      doubling: false,
-    });
+    // Гасим только visible: RN Modal с animationType="fade" рендерит детей
+    // ещё ~анимацию после закрытия - сброс streak/reward в нули показывал
+    // «0 дней подряд! +0 ⭐» поверх затухания (артефакт аудита 2026-12-07).
+    // Открытие всегда кладёт свежий объект целиком - протечек нет.
+    setStreakModal((prev) => ({ ...prev, visible: false }));
   };
 
   const handleDoubleStreakReward = async () => {
@@ -1906,7 +1907,7 @@ export default function HomeScreen() {
           gameId={lockModal.gameId}
           gameTitle={lockModal.gameTitle}
           currentStars={stars}
-          onClose={() => setLockModal({ visible: false, gameId: '', gameTitle: '', route: '' })}
+          onClose={() => setLockModal((prev) => ({ ...prev, visible: false }))}
           onUnlocked={handleUnlockSuccess}
           onStarsChanged={setStars}
         />
@@ -1938,6 +1939,8 @@ export default function HomeScreen() {
                   onPress={handleDoubleStreakReward}
                   disabled={streakModal.doubling}
                   activeOpacity={0.85}
+                  accessibilityRole="button"
+                  accessibilityLabel="Посмотреть видео и удвоить награду"
                 >
                   {streakModal.doubling ? (
                     <ActivityIndicator color={APP_THEME.surface} />
@@ -1973,6 +1976,12 @@ export default function HomeScreen() {
                 onPress={closeStreakModal}
                 disabled={streakModal.doubling}
                 activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  streakModal.doubled
+                    ? 'Забрать награду'
+                    : `Забрать ${streakModal.reward} звёзд`
+                }
               >
                 <Text style={[styles.modalButtonText, { fontSize: r.s(17) }]}>
                   {streakModal.doubled ? 'Забрать!' : `Забрать +${streakModal.reward} ⭐`}

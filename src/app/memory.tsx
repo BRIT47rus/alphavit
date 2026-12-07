@@ -671,7 +671,7 @@ export default function MemoryScreen() {
                             ? card.kind === 'letter'
                               ? `Буква ${card.value}`
                               : `Карточка: ${roundSet[card.pairId].word}`
-                            : 'Закрытая карточка'
+                            : `Закрытая карточка ${card.id}`
                         }
                         size={cardSize}
                         gap={gap}
