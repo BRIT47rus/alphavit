@@ -88,8 +88,15 @@ export default function MenuScreen() {
     playSfx('pet');
     setPetting(true);
     petAnim.setValue(0);
-    Animated.timing(petAnim, { toValue: 1, duration: reduceMotion ? 200 : 750, useNativeDriver: true }).start(() => setPetting(false));
+    Animated.timing(petAnim, { toValue: 1, duration: reduceMotion ? 200 : 750, useNativeDriver: true }).start(() => {
+      // Колбэк может догнать уже размонтированное меню (уход на /maze):
+      // тихо завершаемся, без setState в мёртвый компонент.
+      if (aliveRef.current) setPetting(false);
+    });
   }, [petAnim, reduceMotion]);
+
+  /** Экран жив? Колбэки анимаций проверяют перед setState. */
+  const aliveRef = useRef(true);
 
   /** Сброс прогресса в родительской зоне: подтверждение вторым тапом. */
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -118,6 +125,13 @@ export default function MenuScreen() {
     setSecretTotal(0);
     setResetArmed(false);
   }, [resetArmed]);
+
+  // Уход из меню: взведённый «⚠️ Точно?» не должен стрелять в размонтированный
+  // экран, а колбэк «погладить» - звать setState в мёртвый компонент.
+  useEffect(() => () => {
+    aliveRef.current = false;
+    if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+  }, []);
 
   useEffect(() => {
     if (reduceMotion) {
@@ -195,12 +209,27 @@ export default function MenuScreen() {
     }, []),
   );
 
+  /**
+   * Анти-даблтап навигации: ребёнок 2–7 лет тычет в карточку дважды-трижды
+   * подряд, и без замка в стеке оказываются два одинаковых экрана (второй
+   * «Назад» возвращает не в меню, а в ещё один такой же раунд). Замок на
+   * 600 мс поглощает всю очередь быстрых нажатий.
+   */
+  const navLockRef = useRef(0);
+  const navUnlockAt = useCallback(() => {
+    const now = Date.now();
+    if (now - navLockRef.current < 600) return false;
+    navLockRef.current = now;
+    return true;
+  }, []);
+
   const startLevel = useCallback(
     (level: LevelInfo) => {
+      if (!navUnlockAt()) return;
       playSfx('click');
       router.push({ pathname: '/maze', params: { slug: level.slug, difficulty, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', hints: hintsEnabled ? '1' : '0', magnet: magnetEnabled ? '1' : '0', theme: mazeTheme, sniff: sniffEnabled ? '1' : '0', skin: catSkin, free: freeOrder ? '1' : '0', night: nightEnabled ? '1' : '0', winter: winterEnabled ? '1' : '0', gate: wordGate ? '1' : '0', vibration: vibrationEnabled ? '1' : '0', syllable: syllableMode ? '1' : '0' } });
     },
-    [catSkin, difficulty, dogEnabled, freeOrder, hintsEnabled, magnetEnabled, mazeTheme, nightEnabled, router, sniffEnabled, syllableMode, vibrationEnabled, voiceEnabled, winterEnabled, wordGate],
+    [catSkin, difficulty, dogEnabled, freeOrder, hintsEnabled, magnetEnabled, mazeTheme, navUnlockAt, nightEnabled, router, sniffEnabled, syllableMode, vibrationEnabled, voiceEnabled, winterEnabled, wordGate],
   );
 
   const playNext = useCallback(() => {
@@ -215,13 +244,14 @@ export default function MenuScreen() {
 
   const startRun = useCallback(
     (id: string) => {
+      if (!navUnlockAt()) return;
       playSfx('click');
       router.push({
         pathname: '/maze-run',
         params: { id, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0', vibration: vibrationEnabled ? '1' : '0' },
       });
     },
-    [dogEnabled, router, vibrationEnabled, voiceEnabled],
+    [dogEnabled, navUnlockAt, router, vibrationEnabled, voiceEnabled],
   );
 
   if (!unlocked) return null;

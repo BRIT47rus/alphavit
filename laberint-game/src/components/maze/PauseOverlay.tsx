@@ -13,6 +13,9 @@ import HowToPlay from './HowToPlay';
 export default function PauseOverlay({
   mode,
   dog,
+  magnet = true,
+  hints = true,
+  sniff = true,
   onResume,
   onRestart,
   onMenu,
@@ -20,6 +23,10 @@ export default function PauseOverlay({
   mode: 'maze' | 'run';
   /** На поле есть пёсик - памятка получает строки про него. */
   dog: boolean;
+  /** Памятка обещает только включённые настройки (магнит/путь/нюх). */
+  magnet?: boolean;
+  hints?: boolean;
+  sniff?: boolean;
   onResume: () => void;
   onRestart: () => void;
   onMenu: () => void;
@@ -31,7 +38,7 @@ export default function PauseOverlay({
         <Text style={styles.title}>Пауза</Text>
         <Text style={styles.hint}>Котик отдыхает. Продолжим?</Text>
         <BigButton label="▶ Продолжить" a11y="Продолжить игру" onPress={onResume} />
-        <HowToPlay mode={mode} dog={dog} />
+        <HowToPlay mode={mode} dog={dog} magnet={magnet} hints={hints} sniff={sniff} />
         <View style={styles.secondaryRow}>
           <SecondaryButton label="🔁 Заново" a11y="Начать заново" onPress={onRestart} />
           <SecondaryButton label="🏠 В меню" a11y="Вернуться в меню" onPress={onMenu} />

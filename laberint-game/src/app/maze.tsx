@@ -350,7 +350,12 @@ export default function MazeScreen() {
   const isEasy = difficulty === 'easy';
   const dogEnabled = params.dog !== '0';
   const voiceEnabled = params.voice !== '0';
-  setHapticsEnabled(params.vibration !== '0');
+  const vibrationEnabled = params.vibration !== '0';
+  // Настройка применяется эффектом, а не в теле рендера: setState-подобный
+  // вызов при рендере - побочный эффект (и источник «потерянных» настроек).
+  useEffect(() => {
+    setHapticsEnabled(vibrationEnabled);
+  }, [vibrationEnabled]);
   const hintsEnabled = params.hints !== '0';
   const magnetOn = params.magnet !== '0';
   const sniffEnabled = params.sniff !== '0';
@@ -1148,9 +1153,22 @@ export default function MazeScreen() {
     }
   }, [showReward]);
 
-const winRound = useCallback(() => {
+  const winRound = useCallback(() => {
     setPhaseBoth('won');
     pointerRef.current = null; // финиш: кот больше не тянется к старой точке
+    // Бонусный «шлейф» раунда гасим сразу: бейджи 🫧🐟❄️⏳ в шапке не должны
+    // висеть за карточкой победы - кадры встали, гасить их больше некому.
+    shieldRef.current = false;
+    setShieldOn(false);
+    speedBoostUntilRef.current = 0;
+    speedBoostOnRef.current = false;
+    setSpeedBoostOn(false);
+    freezeUntilRef.current = 0;
+    freezeOnRef.current = false;
+    setFreezeOn(false);
+    slowUntilRef.current = 0;
+    slowOnRef.current = false;
+    setSlowOn(false);
     playSfx('win');
     haptic('success');
     const seconds = runStartedAtRef.current > 0 ? (Date.now() - runStartedAtRef.current) / 1000 : 0;
@@ -1280,8 +1298,9 @@ const winRound = useCallback(() => {
 
   // Пульс следующей цели (буква/звезда). Раньше значение не анимировалось
   // и рамка стояла на месте; теперь дышит, но уважает reduce-motion.
+  // На паузе пульс стоит: «кадры стоят» обещает оверлей паузы.
   useEffect(() => {
-    if (phase !== 'playing' || reduceMotion) {
+    if (phase !== 'playing' || paused || reduceMotion) {
       targetPulse.setValue(0);
       return;
     }
@@ -1293,7 +1312,7 @@ const winRound = useCallback(() => {
     );
     loop.start();
     return () => loop.stop();
-  }, [phase, reduceMotion, targetPulse]);
+  }, [paused, phase, reduceMotion, targetPulse]);
 
   const caught = useCallback(() => {
     if (phaseRef.current !== 'playing') return;
@@ -2957,6 +2976,9 @@ const winRound = useCallback(() => {
               <PauseOverlay
                 mode="maze"
                 dog={dogOn}
+                magnet={magnetOn}
+                hints={hintsEnabled}
+                sniff={sniffEnabled}
                 onResume={() => { playSfx('click'); pointerRef.current = null; setPaused(false); }}
                 onRestart={() => { playSfx('click'); setPaused(false); resetRound('playing'); }}
                 onMenu={() => {
@@ -3215,7 +3237,7 @@ const styles = StyleSheet.create({
     minHeight: 56,
     backgroundColor: APP_THEME.surface,
     borderWidth: 2,
-    borderRadius: 20,
+    borderRadius: SIZES.radiusLg,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 5,

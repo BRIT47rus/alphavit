@@ -61,6 +61,11 @@ export default function PasswordScreen() {
   const [digits, setDigits] = useState('');
   const [wrong, setWrong] = useState(false);
   const shake = useRef(new Animated.Value(0)).current;
+  /** Сброс ошибки: таймер чистится на unmount (второй ✓ его не дублирует). */
+  const wrongTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (wrongTimerRef.current) clearTimeout(wrongTimerRef.current);
+  }, []);
 
   /** Проверка введённого значения. */
   const check = useCallback(
@@ -76,7 +81,8 @@ export default function PasswordScreen() {
         setWrong(true);
         playShake(shake);
         // Сброс через полсекунды: ошибку видно, ввод чистый.
-        setTimeout(() => {
+        if (wrongTimerRef.current) clearTimeout(wrongTimerRef.current);
+        wrongTimerRef.current = setTimeout(() => {
           setDigits('');
           setWrong(false);
         }, 550);
@@ -105,9 +111,11 @@ export default function PasswordScreen() {
   }, [digits]);
 
   const submit = useCallback(() => {
-    if (digits.length === 0) return;
+    // Окно «неверный пароль» уже трясётся и само очистит ввод: повторный ✓
+    // не должен дублировать звук и тряску (цифры при этом заблокированы).
+    if (wrong || digits.length === 0) return;
     check(digits);
-  }, [check, digits]);
+  }, [check, digits, wrong]);
 
   // Ввод с физической клавиатуры (web): родителю удобнее набрать цифрами.
   useEffect(() => {

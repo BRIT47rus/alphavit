@@ -73,8 +73,11 @@ export async function saveBestTime(slug: string, seconds: number): Promise<{ isN
   if (prev !== undefined && prev <= safe) return { isNew: false, best: prev };
   try {
     await AsyncStorage.setItem(BEST_TIME_KEY, JSON.stringify({ ...all, [slug]: safe }));
-  } catch {}
-  return { isNew: true, best: safe };
+    return { isNew: true, best: safe };
+  } catch {
+    // Хранилище отказало: рекорд не записан - не празднуем его как новый.
+    return { isNew: false, best: prev ?? safe };
+  }
 }
 
 /** Рейтинг уровней ★1–4: `{ [slug]: звёзды }` (см. utils/rating.ts). */
@@ -137,7 +140,9 @@ export async function saveMagnetEnabled(enabled: boolean): Promise<void> { try {
 export async function loadMazeTheme(): Promise<MazeThemeSetting> {
   try {
     const raw = await AsyncStorage.getItem(MAZE_THEME_KEY);
-    if (raw === 'space' || raw === 'forest' || raw === 'candy' || raw === 'castle' || raw === 'auto') return raw;
+    // Зима входит в тип MazeThemeSetting: загрузчик обязан её принимать,
+    // иначе сохранённая winter-тема молча превращалась бы в 'auto'.
+    if (raw === 'space' || raw === 'forest' || raw === 'candy' || raw === 'castle' || raw === 'winter' || raw === 'auto') return raw;
     return 'auto';
   } catch { return 'auto'; }
 }

@@ -82,7 +82,12 @@ export default function MazeRunScreen() {
   const params = useLocalSearchParams<{ id?: string; dog?: string; voice?: string; vibration?: string }>();
   const dogEnabled = params.dog !== '0';
   const voiceEnabled = params.voice !== '0';
-  setHapticsEnabled(params.vibration !== '0');
+  const vibrationEnabled = params.vibration !== '0';
+  // Эффект, не тело рендера: настройка применяется один раз при смене
+  // параметров, а не мутирует модуль на каждом рендере.
+  useEffect(() => {
+    setHapticsEnabled(vibrationEnabled);
+  }, [vibrationEnabled]);
   const sentence: RunSentence = useMemo(() => runById(params.id) ?? RUN_SENTENCES[0]!, [params.id]);
   const level: RunLevel = useMemo(() => buildRunLevel(sentence, { dogs: dogEnabled }), [sentence, dogEnabled]);
 
@@ -568,7 +573,7 @@ export default function MazeRunScreen() {
 
   // Пульс текущего слога.
   useEffect(() => {
-    if (phase !== 'playing' || reduceMotion) {
+    if (phase !== 'playing' || paused || reduceMotion) {
       pulse.setValue(0);
       return;
     }
@@ -580,7 +585,7 @@ export default function MazeRunScreen() {
     );
     loop.start();
     return () => loop.stop();
-  }, [phase, pulse, reduceMotion]);
+  }, [paused, phase, pulse, reduceMotion]);
 
   // ─── Ввод ────────────────────────────────────────────
   /**
@@ -725,6 +730,9 @@ export default function MazeRunScreen() {
                 }}
                 accessibilityRole="button"
                 accessibilityLabel={`Слово ${w.text}: ${filled} из ${w.syllables.length} слогов. Нажми, чтобы услышать`}
+                // Чип маленький сам по себе - добираем тап-зону до ≥44 px
+                // (правило детских тапов) hitSlop-ом и minHeight.
+                hitSlop={{ top: 10, bottom: 10, left: 4, right: 4 }}
                 style={[
                   styles.wordChip,
                   done && styles.wordChipDone,
@@ -1240,7 +1248,14 @@ export default function MazeRunScreen() {
                   playSfx('click');
                   router.replace({
                     pathname: '/maze-run',
-                    params: { id: nextSentence.id, dog: dogEnabled ? '1' : '0', voice: voiceEnabled ? '1' : '0' },
+                    // Вибрацию форвардим, как это делает классический лабиринт:
+                    // без неё «Дальше» молча включал вибрацию обратно.
+                    params: {
+                      id: nextSentence.id,
+                      dog: dogEnabled ? '1' : '0',
+                      voice: voiceEnabled ? '1' : '0',
+                      vibration: params.vibration ?? '1',
+                    },
                   });
                 }}
               />
@@ -1293,6 +1308,7 @@ const styles = StyleSheet.create({
   wordChip: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 4,
     borderRadius: SIZES.radiusRound,
     paddingHorizontal: SIZES.paddingSm,

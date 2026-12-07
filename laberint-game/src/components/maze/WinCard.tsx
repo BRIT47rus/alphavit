@@ -4,6 +4,7 @@ import { APP_THEME } from '../../utils/theme';
 import { CARD_STYLES, SIZES, TEXT_STYLES } from '../../utils/sharedStyles';
 import { playSfx } from '../../utils/sounds';
 import { hasWordRhymeVoice } from '../../utils/rhymeAudio';
+import { formatClock } from '../../utils/format';
 import { BigButton, SecondaryButton } from './MazeButtons';
 import Confetti from './Confetti';
 import WinBurst from './WinBurst';
@@ -42,12 +43,6 @@ export type WinProgress = {
   lampsFound: number;
   lampsTotal: number;
 };
-
-/** Секунды → «м:сс». */
-function formatClock(seconds: number): string {
-  const total = Math.max(0, Math.floor(seconds));
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
-}
 
 const PRAISE = ['Ура! Котик молодец!', 'Супер! Так держать!', 'Отлично! Ты умница!', 'Браво! Слово собрано!'];
 

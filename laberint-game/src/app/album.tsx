@@ -31,12 +31,7 @@ import { playWordVoice } from '../utils/voice';
 import { APP_THEME } from '../utils/theme';
 import { CARD_STYLES, SIZES, TEXT_STYLES } from '../utils/sharedStyles';
 import { useResponsive } from '../utils/responsive';
-
-/** Секунды → «м:сс» (рекорд скорости). */
-function formatClock(seconds: number): string {
-  const total = Math.max(0, Math.floor(seconds));
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
-}
+import { formatClock } from '../utils/format';
 
 export default function AlbumScreen() {
   const unlocked = useRequireUnlock();
@@ -345,7 +340,15 @@ export default function AlbumScreen() {
                   >
                     <Text style={styles.printLinkText}>🖨️ Напечатать этот лабиринт</Text>
                   </Pressable>
-                  <Pressable onPress={() => setSelected(null)} accessibilityRole="button" accessibilityLabel="Закрыть">
+                  <Pressable
+                    onPress={() => { playSfx('click'); setSelected(null); }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Закрыть"
+                    // Выход - крупная кнопка (≥44 px), а не мелкий текстовый
+                    // линк: правило детских экранов. Фон модалки тоже закрывает.
+                    hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                    style={styles.modalCloseBtn}
+                  >
                     <Text style={styles.modalClose}>Закрыть</Text>
                   </Pressable>
                 </>
@@ -674,5 +677,15 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textDecorationLine: 'underline',
   },
-  modalClose: { color: APP_THEME.textMuted, marginTop: SIZES.paddingMd, fontSize: 14, fontWeight: '700' },
+  modalClose: { color: APP_THEME.textMuted, fontSize: 14, fontWeight: '700' },
+  modalCloseBtn: {
+    // Крупная тап-зона закрытия: иконная по размеру кнопка действий (44 px),
+    // визуально скромнее - «Закрыть» не конкурирует с «Играть».
+    minHeight: 44,
+    paddingHorizontal: SIZES.paddingLg,
+    marginTop: SIZES.paddingSm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: SIZES.radiusRound,
+  },
 });
