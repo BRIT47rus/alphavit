@@ -56,6 +56,7 @@ import { GAME_ART } from '../data/gameArt';
 import { LETTER_INK, LETTER_TINT } from '../data/letterColors';
 import {
   buildLevel,
+  CAT_BODY_RADIUS,
   CAT_JUMP_DISTANCE,
   CAT_JUMP_MS,
   chaseStep,
@@ -84,11 +85,14 @@ import {
   neighbor,
   normalizeAngle,
   pickBoneTarget,
+  pickIceLanes,
   pickLampCells,
   pickPatrolTarget,
   pickPortalCells,
   stepChaseStamina,
   wallSegments,
+  CAT_ICE_SPEED_MULT,
+  CAT_ICE_TAU_MS,
   MAGNET_GOAL_RANGE,
   MAGNET_RANGE,
   type Cell,
@@ -509,6 +513,38 @@ export default function MazeScreen() {
   }, [bonuses, decor, level.number, maze, nightMode, portals, secretCells]);
 
   /**
+   * Ледяные дорожки зимы: прямые коридоры, где котёнок скользит - разгон
+   * быстрее, остановка и повороты с запаздыванием (CAT_ICE_*). Расстановка
+   * детерминирована уровнем; буквы/бонусы/секретики/фонарики не задеты.
+   */
+  const iceLanes = useMemo(() => {
+    if (!winterMode) return [] as Cell[][];
+    const avoid = new Set<string>([
+      cellKey(maze.start),
+      cellKey(maze.finish),
+      ...maze.letterCells.map(cellKey),
+      ...bonuses.map((b) => cellKey(b.cell)),
+      ...secretCells.map(cellKey),
+      ...(portals ?? []).map(cellKey),
+      ...lamps.map(cellKey),
+      ...decor.map((d) => cellKey(d.cell)),
+    ]);
+    let seed = level.number * 31337 + 5;
+    const rng = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    return pickIceLanes(maze, avoid, 2, rng);
+  }, [bonuses, decor, lamps, level.number, maze, portals, secretCells, winterMode]);
+
+  /** Клетки льда одной сеткой: кадр спрашивает «под котом лёд?» за O(1). */
+  const iceCells = useMemo(() => {
+    const set = new Set<string>();
+    for (const lane of iceLanes) for (const c of lane) set.add(cellKey(c));
+    return set;
+  }, [iceLanes]);
+
+  /**
    * «Два маршрута»: буквы-обманки в тупиках (режим «Задания»). Они не из
    * слова - ребёнок учится не хватать всё блестящее. Касание обманки рвёт
    * комбо и показывает мягкую подсказку, но не отнимает жизнь.
@@ -523,6 +559,7 @@ export default function MazeScreen() {
       ...secretCells.map(cellKey),
       ...(portals ?? []).map(cellKey),
       ...lamps.map(cellKey),
+      ...iceCells,
       ...decor.map((d) => cellKey(d.cell)),
     ]);
     const ends = deadEnds(maze).filter((c) => !occupied.has(cellKey(c)));
@@ -534,7 +571,7 @@ export default function MazeScreen() {
       out.push({ cell: c, letter: pool[(level.number * 3 + i * 5) % pool.length]! });
     }
     return out;
-  }, [bonuses, decor, gateOn, lamps, level.number, maze, portals, secretCells]);
+  }, [bonuses, decor, gateOn, iceCells, lamps, level.number, maze, portals, secretCells]);
 
   /**
    * Слоги слова и где кончается каждый (индекс последней буквы → слог).
@@ -1575,7 +1612,21 @@ export default function MazeScreen() {
           slowOnRef.current = slowNow;
           setSlowOn(slowNow);
         }
-        const to = followPointer(segments, from, target, boostedNow ? dtMs * 1.7 : dtMs);
+        // Зимний лёд под лапами: разгон быстрее, остановка/поворот с
+        // запаздыванием - «скользко», но стены по-прежнему не пропускают.
+        const catCellNow: Cell = {
+          x: Math.max(0, Math.min(maze.size - 1, Math.floor(from.x))),
+          y: Math.max(0, Math.min(maze.size - 1, Math.floor(from.y))),
+        };
+        const onIce = iceCells.size > 0 && iceCells.has(cellKey(catCellNow));
+        const to = followPointer(
+          segments,
+          from,
+          target,
+          boostedNow ? dtMs * 1.7 : dtMs,
+          CAT_BODY_RADIUS,
+          onIce ? { speedMult: CAT_ICE_SPEED_MULT, tauMs: CAT_ICE_TAU_MS } : undefined,
+        );
         const moved = Math.hypot(to.x - from.x, to.y - from.y);
         if (moved > 0.0001) {
           const moveDx = to.x - from.x;
@@ -1796,6 +1847,7 @@ export default function MazeScreen() {
       collectAt,
       comboAnim,
       decoyCells,
+      iceCells,
       lamps,
       level.word.length,
       magnetOn,
@@ -2403,6 +2455,25 @@ export default function MazeScreen() {
                   reduceMotion={reduceMotion}
                 />
 
+                {/* Ледяные дорожки зимы: плитки льда с искристыми бликами.
+                    Под лапами кот скользит (CAT_ICE_* в advanceCat). */}
+                {iceLanes.map((lane, li) =>
+                  lane.map((c) => (
+                    <G key={`ice-${li}-${c.x}-${c.y}`}>
+                      <Rect
+                        x={c.x + 0.08}
+                        y={c.y + 0.08}
+                        width={0.84}
+                        height={0.84}
+                        rx={0.14}
+                        fill={APP_THEME.iceBlue}
+                      />
+                      <Circle cx={c.x + 0.32} cy={c.y + 0.36} r={0.05} fill={APP_THEME.snowflake} opacity={0.9} />
+                      <Circle cx={c.x + 0.64} cy={c.y + 0.6} r={0.04} fill={APP_THEME.snowflake} opacity={0.7} />
+                    </G>
+                  )),
+                )}
+
                 {/* Лёгкий след котёнка (зимой - снежные следы) */}
                 {trail.map((p, i) => (
                   <Circle
@@ -2899,6 +2970,12 @@ export default function MazeScreen() {
                       <View style={styles.missionStep}>
                         <Text style={styles.missionIcon}>🌙</Text>
                         <Text style={styles.missionText}>Зажигай фонарики</Text>
+                      </View>
+                    )}
+                    {iceLanes.length > 0 && (
+                      <View style={styles.missionStep}>
+                        <Text style={styles.missionIcon}>❄️</Text>
+                        <Text style={styles.missionText}>На льду скользко!</Text>
                       </View>
                     )}
                   </View>

@@ -343,6 +343,17 @@ export const CAT_MAX_SPEED = 11;
 /** Максимальный шаг за кадр, клетки: стену нельзя перескочить. */
 const CAT_MAX_STEP = 0.3;
 
+// ─── Зимняя механика: ледяные дорожки ───────────────────
+
+/**
+ * Лёд: отклик котёнка «скользкий» - большее запаздывание ведения. Кот
+ * дольше тянется к указателю и не может резко остановиться/повернуть.
+ */
+export const CAT_ICE_TAU_MS = 260;
+
+/** Лёд: скольжение быстрее обычного бега (разгон сохраняется). */
+export const CAT_ICE_SPEED_MULT = 1.35;
+
 // ─── Пёсик: патруль, луч, погоня ─────────────────────────
 /** Радиус «тела» пёсика в клетках. */
 export const DOG_BODY_RADIUS = 0.28;
@@ -581,7 +592,8 @@ export function followTarget(
 /**
  * Кадр «ведения» котёнка: цель - указатель (в координатах клеток) или
  * null (кот стоит). Позиция никогда не оказывается ближе CAT_BODY_RADIUS
- * к стене.
+ * к стене. `opts` - зимний лёд: скользкое запаздывание и повышенная
+ * скорость (CAT_ICE_*).
  */
 export function followPointer(
   segments: readonly WallSegment[],
@@ -589,17 +601,19 @@ export function followPointer(
   target: Point | null,
   dtMs: number,
   radius: number = CAT_BODY_RADIUS,
+  opts?: { speedMult?: number; tauMs?: number },
 ): Point {
   if (!target) return from;
+  const speedMult = opts?.speedMult ?? 1;
   return followTarget(
     segments,
     from,
     target,
     dtMs,
-    CAT_MAX_SPEED,
-    CAT_FOLLOW_TAU_MS,
+    CAT_MAX_SPEED * speedMult,
+    opts?.tauMs ?? CAT_FOLLOW_TAU_MS,
     radius,
-    CAT_MAX_STEP,
+    CAT_MAX_STEP * speedMult,
   );
 }
 
@@ -847,6 +861,77 @@ export function pickLampCells(
   for (const c of pool) {
     if (picked.length >= count) break;
     if (!picked.some((p) => p.x === c.x && p.y === c.y)) picked.push(c);
+  }
+  return picked;
+}
+
+/**
+ * Ледяные дорожки зимнего режима: 1–3 ПРЯМЫХ коридора по 3–6 клеток.
+ * На льду котёнок скользит (CAT_ICE_*): разгон быстрее, остановка и
+ * повороты - с запаздыванием. Дорожки не задевают клетки `avoid`
+ * (буквы/бонусы/секретики/порталы/фонарики/старт/финиш) и не
+ * пересекаются между собой; выбор детерминирован `rng` - у уровня
+ * всегда одни и те же льдины.
+ */
+export function pickIceLanes(
+  grid: MazeGrid,
+  avoid: ReadonlySet<string>,
+  count: number,
+  rng: () => number = Math.random,
+): Cell[][] {
+  const { size } = grid;
+  // Все прямые открытые отрезки от 3 клеток: строки (между вертикальными
+  // стенами) и столбцы (между горизонтальными), сплошь свободные от avoid.
+  const runs: Cell[][] = [];
+  const flush = (run: Cell[]) => {
+    if (run.length >= 3) runs.push(run);
+  };
+  for (let y = 0; y < size; y++) {
+    let run: Cell[] = [];
+    for (let x = 0; x < size; x++) {
+      if (avoid.has(`${x},${y}`)) {
+        flush(run);
+        run = [];
+        continue;
+      }
+      run.push({ x, y });
+      if (x + 1 >= size || grid.vw[y]![x]) {
+        flush(run);
+        run = [];
+      }
+    }
+    flush(run);
+  }
+  for (let x = 0; x < size; x++) {
+    let run: Cell[] = [];
+    for (let y = 0; y < size; y++) {
+      if (avoid.has(`${x},${y}`)) {
+        flush(run);
+        run = [];
+        continue;
+      }
+      run.push({ x, y });
+      if (y + 1 >= size || grid.hw[y]![x]) {
+        flush(run);
+        run = [];
+      }
+    }
+    flush(run);
+  }
+  if (runs.length === 0) return [];
+  // Детерминированное перемешивание Фишера-Йетса и набор непересекающихся.
+  for (let i = runs.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [runs[i], runs[j]] = [runs[j]!, runs[i]!];
+  }
+  const picked: Cell[][] = [];
+  const taken = new Set<string>();
+  for (const run of runs) {
+    if (picked.length >= count) break;
+    if (run.some((c) => taken.has(`${c.x},${c.y}`))) continue;
+    const lane = run.slice(0, 6);
+    picked.push(lane);
+    lane.forEach((c) => taken.add(`${c.x},${c.y}`));
   }
   return picked;
 }

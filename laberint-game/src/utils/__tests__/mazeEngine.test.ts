@@ -25,9 +25,12 @@ import {
   interiorWallsPath,
   isOpen,
   isVowel,
+  CAT_ICE_SPEED_MULT,
+  CAT_ICE_TAU_MS,
   MAGNET_GOAL_RANGE,
   MAGNET_RANGE,
   mazeSizeForWord,
+  pickIceLanes,
   pickLampCells,
   pickPatrolTarget,
   pickPortalCells,
@@ -487,6 +490,111 @@ describe('mazeEngine: магнит (волна 2)', () => {
     expect(hasLineOfSight(segs, cat, { x: 0.5, y: 1.5 })).toBe(true);
     // Вправо от старта - стена: сквозь стену цель не видна.
     expect(hasLineOfSight(segs, cat, { x: 2.5, y: 0.5 })).toBe(false);
+  });
+});
+
+describe('mazeEngine: ледяные дорожки зимы', () => {
+  /** Тот же ГПСЧ, что в экране (детерминизм уровня). */
+  const seededRng = (seed: number) => () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  test('pickIceLanes: прямые открытые коридоры без avoid-клеток', () => {
+    const level = buildLevel('А', 'Арбуз');
+    const avoid = new Set<string>([
+      ...level.letterCells.map((c) => `${c.x},${c.y}`),
+      `${level.finish.x},${level.finish.y}`,
+    ]);
+    const lanes = pickIceLanes(level, avoid, 2, seededRng(7));
+    expect(lanes.length).toBeGreaterThan(0);
+    expect(lanes.length).toBeLessThanOrEqual(2);
+    const seen = new Set<string>();
+    for (const lane of lanes) {
+      expect(lane.length).toBeGreaterThanOrEqual(3);
+      const sameRow = lane.every((c) => c.y === lane[0]!.y);
+      const sameCol = lane.every((c) => c.x === lane[0]!.x);
+      expect(sameRow || sameCol).toBe(true);
+      for (const c of lane) {
+        // Не занята важными клетками и не пересекается с другими дорожками.
+        expect(avoid.has(`${c.x},${c.y}`)).toBe(false);
+        expect(seen.has(`${c.x},${c.y}`)).toBe(false);
+        seen.add(`${c.x},${c.y}`);
+      }
+      // Проходимая: между соседними клетками дорожки нет стены.
+      for (let i = 1; i < lane.length; i++) {
+        const a = lane[i - 1]!;
+        const b = lane[i]!;
+        if (sameRow) {
+          expect(a.y === b.y && Math.abs(a.x - b.x) === 1).toBe(true);
+          expect(level.vw[a.y]![Math.min(a.x, b.x)]!).toBe(false);
+        } else {
+          expect(a.x === b.x && Math.abs(a.y - b.y) === 1).toBe(true);
+          expect(level.hw[Math.min(a.y, b.y)]![a.x]!).toBe(false);
+        }
+      }
+    }
+  });
+
+  test('pickIceLanes: один сид - одни дорожки (детерминизм уровня)', () => {
+    const level = buildLevel('Е', 'Енот');
+    const avoid = new Set<string>([`${level.finish.x},${level.finish.y}`]);
+    const a = pickIceLanes(level, avoid, 2, seededRng(42));
+    const b = pickIceLanes(level, avoid, 2, seededRng(42));
+    expect(b).toEqual(a);
+  });
+
+  test('pickIceLanes: тесное поле/всё занято - просто меньше дорожек', () => {
+    const level = buildLevel('К', 'Кот'); // маленькое поле 8×8
+    const everything = new Set<string>();
+    for (let y = 0; y < level.size; y++) {
+      for (let x = 0; x < level.size; x++) everything.add(`${x},${y}`);
+    }
+    expect(pickIceLanes(level, everything, 2, seededRng(1))).toEqual([]);
+  });
+
+  test('followPointer на льду: дальше разгоняется, но отклик «скользкий»', () => {
+    const level = buildLevel('А', 'Арбуз');
+    const segs = wallSegments(level);
+    // 1) Дальний разгон по открытому коридору (стен нет): за 30 кадров лёд
+    //    даёт коту бОльший предельный шаг - он уезжает дальше обычного.
+    const emptySegs: Parameters<typeof followPointer>[0] = [];
+    const from: Point = { x: 5, y: 5 };
+    const far: Point = { x: 5, y: 15 };
+    let normalFar = from;
+    let icyFar = from;
+    for (let i = 0; i < 30; i++) {
+      normalFar = followPointer(emptySegs, normalFar, far, 64);
+      icyFar = followPointer(emptySegs, icyFar, far, 64, CAT_BODY_RADIUS, {
+        speedMult: CAT_ICE_SPEED_MULT,
+        tauMs: CAT_ICE_TAU_MS,
+      });
+    }
+    expect(Math.hypot(icyFar.x - from.x, icyFar.y - from.y)).toBeGreaterThan(
+      Math.hypot(normalFar.x - from.x, normalFar.y - from.y),
+    );
+    // 2) Отклик вблизи: к близкой цели лёд реагирует медленнее обычного
+    //    (большая тау) - повороты и остановки «проскальзывают».
+    const near: Point = { x: 0.5, y: 1.5 };
+    const normalStep = followPointer(segs, { x: 0.5, y: 0.5 }, near, 64);
+    const icyStep = followPointer(segs, { x: 0.5, y: 0.5 }, near, 64, CAT_BODY_RADIUS, {
+      speedMult: CAT_ICE_SPEED_MULT,
+      tauMs: CAT_ICE_TAU_MS,
+    });
+    expect(icyStep.y - 0.5).toBeLessThan(normalStep.y - 0.5);
+    // Константы «не перепутаны»: лёд медленнее реагирует и быстрее едет.
+    expect(CAT_ICE_TAU_MS).toBeGreaterThan(85);
+    expect(CAT_ICE_SPEED_MULT).toBeGreaterThan(1);
+  });
+
+  test('followPointer без опций ведёт себя как прежде (обратная совместимость)', () => {
+    const level = buildLevel('А', 'Арбуз');
+    const segs = wallSegments(level);
+    const from: Point = { x: 0.5, y: 0.5 };
+    const target: Point = { x: 0.5, y: 1.5 };
+    const withDefaults = followPointer(segs, from, target, 64, CAT_BODY_RADIUS, {});
+    const plain = followPointer(segs, from, target, 64);
+    expect(withDefaults).toEqual(plain);
   });
 });
 
