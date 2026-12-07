@@ -93,6 +93,8 @@ const GAMEPLAY_ROUTES = new Set([
   'letter-piano',
   // «Разбуди букву» (2026-12-07): три тапа по спящей букве - геймплей
   'wake-letter',
+  // «Печатная машинка» (2026-12-07): диктант по клавиатуре - геймплей
+  'typewriter',
   // «Раскраски»: альбом выбора - как word-album/меню, НЕ геймплей;
   // холст раскрашивания - геймплей
   'coloring-canvas',
@@ -406,6 +408,7 @@ export default function RootLayout() {
               <Stack.Screen name="spot-it" />
               <Stack.Screen name="draw-letter" />
               <Stack.Screen name="wake-letter" />
+              <Stack.Screen name="typewriter" />
               <Stack.Screen name="trainer-hub" />
               <Stack.Screen name="words-trainer" />
               <Stack.Screen name="words-play" />
