@@ -78,6 +78,7 @@ const GAMEPLAY_ROUTES = new Set([
   'mosaic',
   'spot-it',
   'draw-letter',
+  'words-play',
 ]);
 
 /**
@@ -322,6 +323,9 @@ export default function RootLayout() {
               <Stack.Screen name="parents" />
               <Stack.Screen name="spot-it" />
               <Stack.Screen name="draw-letter" />
+              <Stack.Screen name="words-trainer" />
+              <Stack.Screen name="words-play" />
+              <Stack.Screen name="words-custom" />
             </Stack>
           )
         ) : null}

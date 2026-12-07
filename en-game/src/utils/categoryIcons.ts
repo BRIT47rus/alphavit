@@ -13,6 +13,7 @@ export const CATEGORY_ICONS = {
   play: require('../../assets/images/logos/category-play.webp') as number,
   read: require('../../assets/images/logos/category-read.webp') as number,
   trophies: require('../../assets/images/logos/category-trophies.webp') as number,
+  trainer: require('../../assets/images/logos/category-trainer.webp') as number,
 } as const;
 
 export const CATEGORY_ICONS_AVAILABLE = {
@@ -20,4 +21,5 @@ export const CATEGORY_ICONS_AVAILABLE = {
   play: true,
   read: true,
   trophies: true,
+  trainer: true,
 } as const;

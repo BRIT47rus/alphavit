@@ -110,6 +110,15 @@ export const GAMES: GameEntry[] = [
     color: APP_THEME.accentPink,
     route: '/draw-letter',
   },
+  {
+    // Тренажёр слов с картинками (категория «Тренажёр»): без логотипа - эмодзи-фолбэк
+    id: 'words-trainer',
+    title: 'Слова',
+    emoji: '🖼️',
+    logo: require('../../assets/images/logos/words-trainer.webp'),
+    color: APP_THEME.accentOrange,
+    route: '/words-trainer',
+  },
 ];
 
 // ─── Категории игр ──────────────────────────────────────
@@ -133,6 +142,8 @@ export type MenuEntry = {
 
 export const GAME_CATEGORIES: CategoryDef[] = [
   { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'spot-it', 'draw-letter'] },
+  // Тренажёр (2026-12-07): алфавит A–Z и слова с картинками (режимы en/ru/свой список)
+  { emoji: '🧠', label: 'Тренажёр', gameIds: ['study', 'words-trainer'] },
   { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'mosaic', 'memory', 'snake', 'trace-letter'] },
   // EN-версия (2026-11-23): категория «Читаем» удалена вместе со слоговыми
   // играми (build-word, build-sentence, zaitsev-cubes, letter-piano).
@@ -141,6 +152,7 @@ export const GAME_CATEGORIES: CategoryDef[] = [
 // Цвет рамки карточки категории (GAME_CATEGORIES данные не трогаем - карта рядом)
 export const CATEGORY_BORDER: Record<string, string> = {
   Учимся: APP_THEME.accentBlue,
+  Тренажёр: APP_THEME.accentOrange,
   Играем: APP_THEME.accentPurple,
 };
 // Категория без списка игр (у нас одна - «Трофеи») - золотая
@@ -152,6 +164,7 @@ export const CATEGORY_LOGOS: Record<string, number | undefined> = {
   Учимся: CATEGORY_ICONS.study,
   Играем: CATEGORY_ICONS.play,
   Трофеи: CATEGORY_ICONS.trophies,
+  Тренажёр: CATEGORY_ICONS.trainer,
 };
 
 // ─── Голосовые названия (решение владельца, 2026-11-09) ─
@@ -196,6 +209,7 @@ export const BEST_SCORE_KEY: Record<string, keyof BestScores> = {
   mosaic: 'mosaicWords',
   'spot-it': 'spotItRounds',
   'draw-letter': 'drawLetters',
+  'words-trainer': 'wordsRounds',
 };
 
 // ─── Подсказки доступности ──────────────────────────────
@@ -211,4 +225,5 @@ export const GAME_HINTS: Record<string, string> = {
   mosaic: 'Собери картинку из кусочков',
   'spot-it': 'Найди все предметы на букву',
   'draw-letter': 'Обведи букву и увидишь сюрприз',
+  'words-trainer': 'Учим английские слова с картинками',
 };
