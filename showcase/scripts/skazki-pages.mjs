@@ -158,6 +158,7 @@ export function skazkiPages(site) {
       const url = base;
       const items = [homeItem, sectionItem];
       const cards = sections.map((sec) => `      <section class="section-card accent-edge--blue" aria-labelledby="s-${sec.slug}">
+        <div class="card-media"><img class="card-cover" src="/img/og/og-${sec.ruSlug}.webp" width="1200" height="630" loading="lazy" decoding="async" alt="${esc(sec.h1)}"></div>
         <h2 id="s-${sec.slug}"><a href="${base}${sec.slug}/">${esc(sec.h1)}</a></h2>
         <p>${esc(sec.lead)}</p>
         <p><a class="btn btn--outline" href="${base}${sec.slug}/">${L.indexOpen}</a></p>
@@ -194,6 +195,7 @@ ${cards}
       const ruSec = ruSections.find((s) => s.slug === sec.ruSlug);
       const items = [homeItem, sectionItem, { name: sec.title, url }];
       const list = sec.tales.map((t) => `      <article class="section-card accent-edge--purple">
+        <div class="card-media"><img class="card-cover" src="/img/og/og-${t.ruSlug}.webp" width="1200" height="630" loading="lazy" decoding="async" alt="${esc(t.title)}"></div>
         <h2><a href="${url}${t.ruSlug}/">${esc(t.title)}</a></h2>
         <p>${esc(t.description)}</p>
         <p class="subscribe__note">${esc(t.origin)}</p>
