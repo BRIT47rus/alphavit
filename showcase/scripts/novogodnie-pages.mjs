@@ -164,6 +164,8 @@ ${card('blue', `${NY_BASE}kartochki/`, 'Карточки зимних слов',
 
 ${card('purple', `${NY_BASE}advent/`, 'Адвент-лента на стену', 'Двадцать четыре карточки с заданиями на одном листе А4: разрежьте по пунктиру и вешайте по одной в день.', 'Распечатать ленту')}
 
+${card('green', '/pechat/trafarety/', 'Трафареты для вырезания', 'Снежинка, снеговик, олень, ёлочка и другие фигуры: обведите по контуру или вырежьте, соберите гирлянду из мини-копий.', 'Смотреть трафареты')}
+
       <section class="section-card" aria-labelledby="more">
         <h2 id="more">Ещё к празднику</h2>
         <ul class="pechat-links">
@@ -171,6 +173,7 @@ ${card('purple', `${NY_BASE}advent/`, 'Адвент-лента на стену',
           <li class="pechat-link"><a href="${PISMO_URL}"><b>Письмо Деду Морозу</b><span>заполните три поля - лист А4 соберётся сам</span></a></li>
           <li class="pechat-link"><a href="/pechat/propisi-po-imeni/"><b>Пропись с именем</b><span>имя ребёнка по контуру и строчки для письма</span></a></li>
           <li class="pechat-link"><a href="/poleznoe/novogodnie-stihi-dlya-detey/"><b>Новогодние стихи</b><span>короткие стихи для детей 3–7 лет к празднику</span></a></li>
+          <li class="pechat-link"><a href="/pechat/trafarety/"><b>Трафареты для вырезания</b><span>снежинка, снеговик, олень, ёлочка и другие фигуры на А4</span></a></li>
         </ul>
       </section>
 

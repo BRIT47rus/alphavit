@@ -797,6 +797,50 @@ details[open]::details-content {
 .article-list a { font-weight: 700; }
 .article-list span { display: block; margin-top: 2px; color: var(--text-secondary); }
 
+/* ─── Сетка трафаретов (/pechat/trafarety/ и статья про трафареты) ───
+   Контурная фигура рисована inline SVG: контур тёмный, карточка «бумажная» -
+   как pechat-card, чтобы фигура читалась и в ночной теме. */
+.stencil-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 12px;
+}
+.stencil-card a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 14px 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--paper-bg);
+  color: var(--paper-text);
+  text-decoration: none;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+}
+.stencil-card a:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+.stencil-card__svg {
+  width: 78px;
+  height: 78px;
+  flex: none;
+}
+.stencil-card__name {
+  font-weight: 700;
+}
+.stencil-card__desc {
+  font-size: 0.88rem;
+  color: var(--paper-muted);
+  line-height: 1.35;
+}
+
 /* ─── FAQ (<details>) ─── */
 .faq details {
   background: var(--bg-card);

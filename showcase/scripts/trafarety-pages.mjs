@@ -1,0 +1,225 @@
+/* Раздел «Трафареты» (/pechat/trafarety/, 2026-12-07): новогодние контурные
+   фигуры для вырезания и обводки - хаб + 8 листов А4 (один трафарет на лист,
+   как у остальных листов раздела: печать скрывает всё, кроме одного .sheet).
+   Шаблоны - общие с scripts/pechat-pages.mjs; фигуры - src/data/trafarety.mjs.
+   Статья раздела «Полезное» со ссылками на листы - poleznoe/novogodnie-trafarety.html. */
+import {
+  esc, HOME, SECTION, head, bodyHtml, crumbsHtml, breadcrumbLd, creativeLd,
+  sheetFrame, printActions,
+} from './pechat-pages.mjs';
+import { STENCILS, stencilSvg } from '../src/data/trafarety.mjs';
+import { GAME_URL } from '../src/config.mjs';
+
+const GAME_ROOT = GAME_URL.replace(/\/$/, '');
+const BASE = '/pechat/trafarety/';
+const TRAF_HUB = { name: 'Трафареты для вырезания', url: BASE };
+
+/* ── Хаб раздела ── */
+const hubPage = (site) => {
+  const items = [HOME, SECTION, TRAF_HUB];
+  const title = 'Новогодние трафареты для вырезания: 8 шаблонов А4 | Буквоша';
+  const description = 'Трафареты на Новый год для детей 3–7 лет: снежинка, снеговик, олень, ёлочка, звезда, варежка, колокольчик и шар. Распечатайте лист А4 и вырежьте вместе.';
+  const card = (slug, name, desc) => `        <li class="stencil-card">
+          <a href="${BASE}${slug}/">
+            ${stencilSvg(slug, 'stencil-card__svg')}
+            <span class="stencil-card__name">${name}</span>
+            <span class="stencil-card__desc">${desc}</span>
+          </a>
+        </li>`;
+  const inner = `      ${crumbsHtml(items)}
+      <div class="page-panel hero-panel">
+        <h1>Новогодние трафареты для вырезания</h1>
+        <p class="lead">Восемь зимних фигур на листах А4: большая - для обводки и вырезания, три маленькие рядом - для гирлянды. Каждый лист печатается в один клик, всё бесплатно.</p>
+      </div>
+
+      <section class="section-card" aria-labelledby="shablony">
+        <h2 id="shablony">Выберите фигуру</h2>
+        <ul class="stencil-grid">
+${STENCILS.map((s) => card(s.slug, s.name, s.desc)).join('\n')}
+        </ul>
+      </section>
+
+      <section class="section-card" aria-labelledby="how">
+        <h2 id="how">Как пользоваться трафаретами</h2>
+        <p>Распечатайте лист, и пусть ребёнок обведёт фигуру карандашом на цветной бумаге - а потом вырежет по линии. Ножницы - по возрасту: малышам 3–4 лет доверяют только прямые линии по внешнему контуру, взрослые помогают на поворотах.</p>
+        <p>Из фигур собирается целый праздник: окно со снежинками, гирлянда из трёх маленьких копий, звезда на верхушку бумажной ёлочки, маска-олень на ободке.</p>
+      </section>
+
+      <section class="section-card" aria-labelledby="more">
+        <h2 id="more">Ещё к празднику</h2>
+        <ul class="pechat-links">
+          <li class="pechat-link"><a href="/poleznoe/novogodnie-trafarety/"><b>Статья про трафареты</b><span>чем полезно вырезание и идеи для поделок</span></a></li>
+          <li class="pechat-link"><a href="/pechat/novogodnie/"><b>Новогодние листы</b><span>прописи, лабиринт «Дорога к Деду Морозу», карточки слов</span></a></li>
+          <li class="pechat-link"><a href="/novogodniy-advent/"><b>Новогодний адвент</b><span>24 задания по пять минут в день</span></a></li>
+          <li class="pechat-link"><a href="/poleznoe/novogodnie-stihi-dlya-detey/"><b>Новогодние стихи</b><span>короткие стихи к утреннику для 3–7 лет</span></a></li>
+        </ul>
+      </section>`;
+  return {
+    url: BASE,
+    dist: 'pechat/trafarety/index.html',
+    html: head({
+      site, url: BASE, title, description,
+      keywords: 'новогодние трафареты для вырезания, трафареты для детей распечатать, шаблон снежинки а4, трафарет снеговика, трафарет оленя, трафарет ёлки',
+      ogType: 'website',
+      jsonld: [
+        { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, description, url: site + BASE, inLanguage: 'ru', audience: { '@type': 'PeopleAudience', suggestedMinAge: 3, suggestedMaxAge: 7 } },
+        breadcrumbLd(site, items),
+      ],
+    }) + '\n' + bodyHtml(inner, '  <script src="/js/mascots.js" defer></script>\n'),
+  };
+};
+
+/* ── Лист: один трафарет на А4 ──
+   Большая фигура занимает остаточную высоту листа, под ней три мини-копии
+   для гирлянды и слово для проговаривания. */
+const sheetPage = (site, s) => {
+  const url = `${BASE}${s.slug}/`;
+  const items = [HOME, SECTION, TRAF_HUB, { name: `Трафарет «${s.name}»`, url }];
+  const body = `      <p class="sheet__title">Трафарет: ${s.name}</p>
+      <p class="sheet__sub">✂ Вырежьте по линии или обведите контур на цветной бумаге</p>
+      <div class="sheet__stencil">
+        ${stencilSvg(s.slug)}
+      </div>
+      <div class="sheet__minis" aria-label="Три маленькие копии для гирлянды">
+        ${stencilSvg(s.slug)}${stencilSvg(s.slug)}${stencilSvg(s.slug)}
+      </div>
+      <p class="sheet__task">Слово: <b>${esc(s.word)}</b></p>`;
+  const inner = `      ${crumbsHtml(items)}
+      <div class="page-panel hero-panel">
+        <h1>Трафарет «${s.name}»</h1>
+        <p class="lead">${s.desc}</p>
+      </div>
+
+      <section class="section-card" data-sheet-holder aria-labelledby="sheet">
+        <h2 id="sheet" class="visually-hidden">Лист для печати</h2>
+        ${sheetFrame('Трафарет · Новый год', body, GAME_ROOT, 'Больше трафаретов: <b>bukwosha.ru</b>', { header: false })}
+        ${printActions(GAME_ROOT, 'Открыть игру «Буквоша»')}
+      </section>
+
+      <section class="section-card" aria-labelledby="how">
+        <h2 id="how">Как заниматься</h2>
+        ${s.how}
+        <p class="subscribe__note">Все фигуры - в разделе <a href="${BASE}">«Трафареты для вырезания»</a>, а идея поделок - в <a href="/poleznoe/novogodnie-trafarety/">статье про трафареты</a>.</p>
+      </section>`;
+  return {
+    url,
+    dist: `pechat/trafarety/${s.slug}/index.html`,
+    html: head({
+      site, url, title: `Трафарет «${s.name}» для вырезания — распечатать А4 | Буквоша`,
+      description: `Трафарет «${s.name}» для детей 3–7 лет: вырежьте по контуру или обведите на цветной бумаге. Большая фигура и три мини-копии на листе А4. Печать бесплатно.`,
+      keywords: `трафарет ${s.name.toLowerCase()} для вырезания, ${s.name.toLowerCase()} из бумаги шаблон, новогодние трафареты для детей, трафареты распечатать а4`,
+      ogType: 'article',
+      jsonld: [
+        creativeLd(site, url, `Трафарет «${s.name}»: шаблон для вырезания`, `Контурная фигура «${s.name}» на листе А4: вырежьте по линии или обведите на цветной бумаге.`, null),
+        breadcrumbLd(site, items),
+      ],
+    }) + '\n' + bodyHtml(inner, '  <script src="/js/pechat.js" defer></script>\n'),
+  };
+};
+
+export function trafaretyPages(site) {
+  return [
+    hubPage(site),
+    ...STENCILS.map((s) => sheetPage(site, s)),
+    articlePage(site),
+  ];
+}
+
+/* ── SEO-статья «Полезного»: /poleznoe/novogodnie-trafarety/ ──
+   Ведёт на все 8 листов и на новогодний кластер; с категории
+   /poleznoe/zanyatiya/ (карточка + ItemList) и с хаба /pechat/trafarety/. */
+const articlePage = (site) => {
+  const url = '/poleznoe/novogodnie-trafarety/';
+  const items = [HOME, { name: 'Полезное', url: '/poleznoe/' }, { name: 'Новогодние трафареты', url }];
+  const title = 'Новогодние трафареты для детей: распечатать и вырезать | Буквоша';
+  const description = 'Трафареты на Новый год для детей 3–7 лет: снежинка, снеговик, олень, ёлочка и звезда. Распечатайте лист А4, обведите и вырежьте - с идеями для окон и гирлянд.';
+  const cards = STENCILS.map((s) => `        <li class="stencil-card">
+          <a href="${BASE}${s.slug}/">
+            ${stencilSvg(s.slug, 'stencil-card__svg')}
+            <span class="stencil-card__name">${s.name}</span>
+            <span class="stencil-card__desc">${s.desc}</span>
+          </a>
+        </li>`).join('\n');
+  const inner = `      ${crumbsHtml(items)}
+      <div class="page-panel hero-panel">
+        <h1>Новогодние трафареты для детей: снежинка, снеговик, олень, ёлочка</h1>
+        <p><time datetime="2026-12-07">7 декабря 2026</time> · <a href="/poleznoe/">Все статьи раздела «Полезное»</a></p>
+        <p class="lead"><strong>Коротко:</strong> восемь зимних фигур на листах А4 - снежинка, снеговик, олень, ёлочка, звезда, варежка, колокольчик и ёлочный шар. Обведите по контуру или вырежьте: на каждой странице - большая фигура и три мини-копии для гирлянды. ❄️</p>
+      </div>
+
+    <!--AD_SLOT-->
+
+      <section class="section-card" aria-labelledby="shablony">
+        <h2 id="shablony">Восемь трафаретов - выбирайте</h2>
+        <p>Каждый трафарет - отдельный лист А4 с большой фигурой, мини-копиями и словом для проговаривания.</p>
+        <ul class="stencil-grid">
+${cards}
+        </ul>
+      </section>
+
+      <section class="section-card accent-edge--blue" aria-labelledby="kak">
+        <h2 id="kak">Как вырезать и обводить по возрасту</h2>
+        <ul>
+          <li>✏️ <strong>3–4 года:</strong> взрослый вырезает, ребёнок обводит фигуру карандашом и раскрашивает. Доверяйте малышу только прямые участки внешнего контура - например, пенёк ёлочки.</li>
+          <li>✂️ <strong>5–6 лет:</strong> ребёнок режет по внешнему контуру сам; повороты (рога оленя, лучи снежинки) - вместе со взрослым.</li>
+          <li>🎨 <strong>6–7 лет:</strong> трафарет как шаблон - обведите на цветной бумаге несколько раз и соберите композицию: ёлочка со звездой, снеговик с варежками.</li>
+        </ul>
+      </section>
+
+      <section class="section-card" aria-labelledby="polza">
+        <h2 id="polza">Чем полезно вырезание</h2>
+        <p>Вырезание по контуру - одно из лучших упражнений на мелкую моторику перед школой: кисть учится менять силу нажима и вести линию на повороте. А фигуры сами превращаются в занятие со звуками и слогами - слово на каждом листе не случайное:</p>
+        <ul>
+          <li>🔊 проговорите слово по слогам, прохлопайте: С-НЕ-ЖИН-КА, Ё-ЛОЧ-КА, ВА-РЕЖ-КА;</li>
+          <li>🔢 посчитайте детали: шесть лучей у снежинки, пять углов у звезды, три кома у снеговика;</li>
+          <li>🔤 назовите первый звук: звонкое С у снежинки, тянущееся О у оленя, шуршащее Ш у шара.</li>
+        </ul>
+        <p>То же слово дальше озвучивается в <a href="/bukvosha/">игре «Буквоша»</a> - так бумажная поделка продолжается на экране.</p>
+      </section>
+
+      <section class="section-card accent-edge--gold" aria-labelledby="idei">
+        <h2 id="idei">Шесть идей, куда деть вырезанные фигуры</h2>
+        <ul>
+          <li>🪟 <strong>Окно:</strong> снежинки на стекле - классика. Приклейте на мыльный раствор или скотч-крючки, вечером подсветите гирляндой.</li>
+          <li>🧵 <strong>Гирлянда:</strong> три мини-копии с каждого листа нанижите на нитку через отверстие дыроколом - гирлянда на всю комнату из одного вечера.</li>
+          <li>🎁 <strong>Подарочные бирки:</strong> уменьшите фигуру при печати (2–4 на страницу) или обведите на картоне - подписанное имя на обратной стороне.</li>
+          <li>🎄 <strong>Верхушка ёлки:</strong> звезда из жёлтой бумаги - на самодельную ёлочку или на настоящую маленькую «ёлочку» в детской.</li>
+          <li>🦌 <strong>Маска:</strong> оленя приклейте на ободок из полоски картона - готовый образ для утренника.</li>
+          <li>💌 <strong>Открытка:</strong> снеговик или колокольчик на сложенном пополам листе, пожелание внутри - бабушкам и воспитателям.</li>
+        </ul>
+      </section>
+
+      <section class="section-card" aria-labelledby="eshe">
+        <h2 id="eshe">Что ещё распечатать к празднику</h2>
+        <ul class="pechat-links">
+          <li class="pechat-link"><a href="/pechat/novogodnie/"><b>Новогодние листы</b><span>прописи ЁЛКА и СНЕГ, лабиринт «Дорога к Деду Морозу», карточки слов</span></a></li>
+          <li class="pechat-link"><a href="/novogodniy-advent/"><b>Новогодний адвент</b><span>24 задания по пять минут - обратный отсчёт до праздника</span></a></li>
+          <li class="pechat-link"><a href="/poleznoe/novogodnie-stihi-dlya-detey/"><b>Новогодние стихи</b><span>12 коротких стихов к утреннику для 3–7 лет</span></a></li>
+          <li class="pechat-link"><a href="/pismo-dedu-morozu/"><b>Письмо Деду Морозу</b><span>заполните три поля - лист А4 соберётся сам</span></a></li>
+        </ul>
+      </section>`;
+  return {
+    url,
+    dist: 'poleznoe/novogodnie-trafarety/index.html',
+    html: head({
+      site, url, title, description,
+      keywords: 'новогодние трафареты для детей, трафарет снежинки распечатать, трафарет снеговика, трафарет оленя, трафарет ёлочки шаблон, вырезание из бумаги новый год',
+      ogType: 'article',
+      jsonld: [
+        {
+          '@context': 'https://schema.org', '@type': 'Article',
+          headline: 'Новогодние трафареты для детей: снежинка, снеговик, олень, ёлочка',
+          description,
+          inLanguage: 'ru',
+          datePublished: '2026-12-07',
+          dateModified: '2026-12-07',
+          author: { '@type': 'Organization', name: 'Destiny' },
+          publisher: { '@type': 'Organization', name: 'Destiny' },
+          mainEntityOfPage: `${site}${url}`,
+        },
+        breadcrumbLd(site, items),
+      ],
+    }) + '\n' + bodyHtml(inner),
+  };
+};
+

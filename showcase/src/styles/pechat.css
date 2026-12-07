@@ -733,6 +733,37 @@ html:not(.js) .js-only {
   min-width: 16em;
 }
 
+/* ── Трафарет на листе (/pechat/trafarety/): большая фигура на всю высоту
+   + три мини-копии для гирлянды. Контур SVG несёт свои атрибуты - печать
+   от CSS не зависит. ── */
+.sheet__stencil {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sheet__stencil svg {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  display: block;
+}
+
+.sheet__minis {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.6em;
+}
+
+.sheet__minis svg {
+  height: 4.6em;
+  width: auto;
+}
+
 /* ── Новогодний адвент: 24 дня с отметками ── */
 .advent-count {
   margin: 0 0 10px;

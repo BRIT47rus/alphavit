@@ -26,6 +26,7 @@ import { raskraskiPages } from './raskraski-pages.mjs';
 import { pechatPages } from './pechat-pages.mjs';
 import { novogodniePages } from './novogodnie-pages.mjs';
 import { sezonyPages } from './sezony-pages.mjs';
+import { trafaretyPages } from './trafarety-pages.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.dirname(fileURLToPath(import.meta.url)); // showcase/scripts
@@ -203,6 +204,10 @@ PAGES.push(...pechatPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dis
 PAGES.push(...novogodniePages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 /* Сезонные кластеры (2026-12-07): 23 февраля и 8 марта - /pechat/23-fevralya/, /pechat/8-marta/ */
 PAGES.push(...sezonyPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+/* Трафареты для вырезания (2026-12-07): хаб /pechat/trafarety/, 8 листов и
+   SEO-статья /poleznoe/novogodnie-trafarety/ - все генерируются из одного модуля
+   (фигуры - inline SVG из src/data/trafarety.mjs). */
+PAGES.push(...trafaretyPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 
 /* Экраны игры (решение владельца 2026-11-23): только для поиска, в sitemap есть,
    ссылок с сайта нет - на витрине пользователь переходит только на game.bukwosha.ru.
@@ -1039,6 +1044,8 @@ const GENERATED_SOURCES = [
   { test: (url) => url.startsWith('/skazki/'), file: 'showcase/src/data/skazki.mjs' },
   { test: (url) => url.startsWith('/en/skazki/'), file: 'showcase/src/data/skazki.en.mjs' },
   { test: (url) => url.startsWith('/raskraski/'), file: 'showcase/src/data/raskraski.mjs' },
+  /* Трафареты (2026-12-07): свой lastmod - до общего правила /pechat/ (find берёт первое совпадение). */
+  { test: (url) => url.startsWith('/pechat/trafarety/'), file: 'showcase/src/data/trafarety.mjs' },
   { test: (url) => url.startsWith('/pechat/'), file: 'showcase/src/data/pechat.mjs' },
   { test: (url) => url.startsWith('/igry/') || url.startsWith('/en/igry/'), file: 'showcase/scripts/igry-pages.mjs' },
 ];
