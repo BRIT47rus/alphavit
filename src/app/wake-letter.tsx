@@ -1,10 +1,18 @@
 /**
  * «Разбуди букву» (wake-letter, волна 4, 2026-12-07) - игра для самых
  * маленьких (2-3 года). Буква «спит»: над ней три 💤. Каждый тап - буква
- * «ворочается» (покачивание + клик) и один 💤 исчезает. Третий тап -
- * буква просыпается: пружинка, конфетти, похвала, имя буквы (запись
- * bukvi/) и слово с картинкой (вариант из data/alphabet). «Дальше ➡» -
- * новая буква.
+ * «ворочается» (покачивание + клик) и один 💤 исчезает; от точки касания
+ * расходятся круговые волны градиентов (каскад трёх колец + градиентный
+ * диск, запрос владельца). Третий тап - буква просыпается: пружинка,
+ * золотые волны, конфетти, похвала, имя буквы (запись bukvi/) и слово
+ * с картинкой (вариант из data/alphabet). «Дальше ➡» - новая буква.
+ *
+ * С 2026-12-07 (решение владельца) игра живёт В ТРЕНАЖЁРЕ: раунд
+ * тренировки буквы включает шаг «wake» (BASE_STEPS в utils/trainer.ts),
+ * маршрут приходит с ?trainer=1&letter=Ъ - будим именно тренируемую
+ * букву, после озвучки шаг засчитывается (trainerFinishStep) и экран
+ * сам возвращается к цепочке раунда. Карточки в меню нет; прямой заход
+ * по /wake-letter - свободная игра со случайными буквами.
  *
  * Задания голосом НЕТ сознательно: механика визуальная (💤 + покачивание
  * при тапе), малыш 2-3 лет не слушает фразу-инструкцию. Пробуждение -
@@ -24,8 +32,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router, useLocalSearchParams } from 'expo-router';
 import { ALPHABET, LETTER_VARIANTS, type LetterVariant } from '../data/alphabet';
-import { DEEP_LETTER_COLORS } from '../utils/studyColors';
+import { DEEP_LETTER_COLORS, hexToRgba } from '../utils/studyColors';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES, BUTTON_STYLES } from '../utils/sharedStyles';
 import { useResponsive } from '../utils/responsive';
@@ -34,15 +44,87 @@ import { useTimers } from '../hooks/useTimers';
 import { playSfx } from '../utils/sounds';
 import { stopAllSounds } from '../utils/audioEngine';
 import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
+import { trainerFinishStep, trainerLetterFromRoute } from '../utils/trainer';
 import { useSkiaLoaded } from '../components/vocab/skiaLoad';
 import SkiaErrorBoundary from '../components/skia/SkiaErrorBoundary';
 import { SkiaConfettiOnDemand as Confetti } from '../components/skia/SkiaEffects';
+import RadialPulse, { type PulsePoint } from '../components/RadialPulse';
 import ScreenBackground from '../components/ScreenBackground';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 
 /** Тапов до пробуждения: по одному 💤 на тап. */
 const WAKE_TAPS = 3;
+
+/**
+ * Круговые волны градиентов при тапе (запрос владельца, волна 4): каскад
+ * из трёх цветных колец со сдвигом старта + мягкий градиентный диск под
+ * ними. На пробуждении палитра золотая (праздник), на «сонных» тапах -
+ * прохладная фиолетово-сине-голубая.
+ */
+const SLEEP_WAVE_COLORS = [APP_THEME.accentViolet, APP_THEME.accentBlue, APP_THEME.accentCyan] as const;
+const WAKE_WAVE_COLORS = [APP_THEME.accentGold, APP_THEME.accentOrange, APP_THEME.accentYellow] as const;
+const WAVE_DELAYS_MS = [0, 130, 260] as const;
+
+/** Градиентный диск волны: расширяется и тает под кольцами. */
+function WaveDisc({
+  trigger,
+  point,
+  color,
+  radius,
+  reduceMotion,
+}: {
+  trigger: number;
+  point: PulsePoint;
+  color: string;
+  radius: number;
+  reduceMotion: boolean;
+}) {
+  const scale = useRef(new Animated.Value(0)).current;
+  const opacity = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (!trigger || !point || reduceMotion) return;
+    scale.setValue(0.25);
+    opacity.setValue(0.6);
+    const anim = Animated.parallel([
+      Animated.timing(scale, { toValue: 1.5, duration: 550, useNativeDriver: true }),
+      Animated.timing(opacity, { toValue: 0, duration: 550, useNativeDriver: true }),
+    ]);
+    anim.start();
+    return () => {
+      anim.stop();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trigger, reduceMotion]);
+
+  if (!point || reduceMotion) return null;
+  const size = radius * 2;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: point.x - radius,
+        top: point.y - radius,
+        width: size,
+        height: size,
+        borderRadius: radius,
+        overflow: 'hidden',
+        opacity,
+        transform: [{ scale }],
+      }}
+    >
+      <LinearGradient
+        colors={[hexToRgba(color, 0.35), hexToRgba(color, 0)]}
+        locations={[0, 1]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={{ width: size, height: size }}
+      />
+    </Animated.View>
+  );
+}
 
 /** Не повторять ту же букву подряд (скучно: малыш только что её разбудил). */
 function pickLetter(prev: string | null): string {
@@ -59,10 +141,21 @@ export default function WakeLetterScreen() {
   const reduceMotion = useReduceMotion();
   const { schedule } = useTimers();
   const skiaReady = useSkiaLoaded();
+  // Режим тренажёра (2026-12-07): буква пришла параметрами маршрута -
+  // будим ИМЕННО её; после пробуждения шаг засчитывается и экран сам
+  // возвращается к тренажёру (как «Найди букву» в режиме тренажёра).
+  const params = useLocalSearchParams<{ trainer?: string; letter?: string }>();
+  const trainerLetter = trainerLetterFromRoute(params);
 
-  const [letter, setLetter] = useState<string>(() => pickLetter(null));
+  const [freeLetter, setFreeLetter] = useState<string>(() => pickLetter(null));
+  // Буква раунда: тренажёрская (из маршрута) или свободная (прямое меню).
+  // Выводим прямо из параметров - без синхронизирующего эффекта.
+  const letter = trainerLetter ?? freeLetter;
   const [phase, setPhase] = useState(0); // 0..2 - сон (тапы), 3 - проснулась
   const [confettiTrigger, setConfettiTrigger] = useState(0);
+  // Круговые волны градиентов при тапе (2026-12-07): n растёт на каждый тап,
+  // x/y - точка касания; golden - палитра пробуждения.
+  const [waves, setWaves] = useState({ n: 0, x: 0, y: 0, golden: false });
 
   const variant: LetterVariant | null = useMemo(
     () => LETTER_VARIANTS[letter]?.[0] ?? null,
@@ -108,33 +201,40 @@ export default function WakeLetterScreen() {
   const awake = phase >= WAKE_TAPS;
 
   /** Тап по спящей букве: ворочание + клик + один 💤 долой; 3-й - подъём. */
-  const handleTap = useCallback(() => {
-    if (awake) {
-      // Проснувшуюся можно «погладить»: повтор цепочки не запускаем,
-      // только мягкий клик (голос не дублируем).
-      playSfx('click');
-      return;
-    }
-    const next = phase + 1;
-    setPhase(next);
-    if (next < WAKE_TAPS) {
-      // Ещё спит: покачивание (reduceMotion - без него) + клик.
-      if (!reduceMotion) {
-        wiggle.setValue(0);
-        Animated.sequence([
-          Animated.timing(wiggle, { toValue: 1, duration: 140, useNativeDriver: true }),
-          Animated.timing(wiggle, { toValue: -1, duration: 140, useNativeDriver: true }),
-          Animated.timing(wiggle, { toValue: 0, duration: 140, useNativeDriver: true }),
-        ]).start();
-      }
-      playSfx('click');
-      return;
-    }
+  const handleTap = useCallback(
+    (e?: { nativeEvent?: { pageX?: number; pageY?: number } }) => {
+      // Точка касания для волн: из события, фолбэк - центр экрана
+      const wx = e?.nativeEvent?.pageX ?? r.width / 2;
+      const wy = e?.nativeEvent?.pageY ?? r.height / 2;
 
-    // ─── ПРОБУЖДЕНИЕ ───────────────────────────────────────
-    playSfx('correct');
-    schedule(() => playSfx('star'), 200);
-    setConfettiTrigger((c) => c + 1);
+      if (awake) {
+        // Проснувшуюся можно «погладить»: прохладные волны, голос не дублируем.
+        playSfx('click');
+        setWaves((w) => ({ n: w.n + 1, x: wx, y: wy, golden: false }));
+        return;
+      }
+      const next = phase + 1;
+      setPhase(next);
+      // Волны: на тапах сна - прохладная палитра, на пробуждении - золото
+      setWaves((w) => ({ n: w.n + 1, x: wx, y: wy, golden: next >= WAKE_TAPS }));
+      if (next < WAKE_TAPS) {
+        // Ещё спит: покачивание (reduceMotion - без него) + клик.
+        if (!reduceMotion) {
+          wiggle.setValue(0);
+          Animated.sequence([
+            Animated.timing(wiggle, { toValue: 1, duration: 140, useNativeDriver: true }),
+            Animated.timing(wiggle, { toValue: -1, duration: 140, useNativeDriver: true }),
+            Animated.timing(wiggle, { toValue: 0, duration: 140, useNativeDriver: true }),
+          ]).start();
+        }
+        playSfx('click');
+        return;
+      }
+
+      // ─── ПРОБУЖДЕНИЕ ───────────────────────────────────────
+      playSfx('correct');
+      schedule(() => playSfx('star'), 200);
+      setConfettiTrigger((c) => c + 1);
     if (!reduceMotion) {
       wakeScale.setValue(0.82);
       Animated.spring(wakeScale, {
@@ -152,7 +252,17 @@ export default function WakeLetterScreen() {
       { kind: 'letter', letter },
       ...(variant?.word ? [{ kind: 'word' as const, word: variant.word }] : []),
     ]);
-  }, [awake, phase, reduceMotion, letter, variant, schedule, wiggle, wakeScale]);
+
+    // Тренажёр (2026-12-07): шаг засчитан - возвращаемся к цепочке раунда
+    // после конца озвучки (как «Найди букву» в режиме тренажёра).
+    if (trainerLetter) {
+      const backMs = (voiceRef.current?.totalMs ?? 2000) + 400;
+      schedule(() => {
+        trainerFinishStep();
+        router.back();
+      }, backMs);
+    }
+  }, [awake, phase, reduceMotion, letter, variant, schedule, wiggle, wakeScale, trainerLetter, r.width, r.height]);
 
   /** «Дальше ➡»: новая буква засыпает (сброс фазы, анимации и голоса). */
   const handleNext = useCallback(() => {
@@ -163,7 +273,7 @@ export default function WakeLetterScreen() {
     wakeScale.setValue(1);
     wiggle.setValue(0);
     setPhase(0);
-    setLetter((prev) => pickLetter(prev));
+    setFreeLetter((prev) => pickLetter(prev));
   }, [wakeScale, wiggle]);
 
   // Уход с экрана: гасим всё (правило 6 - рядом со stop* все каналы).
@@ -179,6 +289,8 @@ export default function WakeLetterScreen() {
   const shortSide = Math.min(r.width, r.height);
   const letterFont = Math.round(Math.min(r.s(150), shortSide * 0.34));
   const cardSize = Math.round(letterFont * 1.7);
+  // Радиус волн от тапа: ~16% короткой стороны + рост по кольцам каскада
+  const waveR = Math.round(shortSide * 0.16);
 
   const wiggleRotate = wiggle.interpolate({
     inputRange: [-1, 0, 1],
@@ -299,8 +411,9 @@ export default function WakeLetterScreen() {
             </View>
           )}
 
-          {/* Единственный выход вперёд - крупная кнопка (детская доступность) */}
-          {awake && (
+          {/* Единственный выход вперёд - крупная кнопка (детская доступность).
+              В тренажёре её нет: шаг сам возвращает к цепочке раунда. */}
+          {awake && !trainerLetter && (
             <TouchableOpacity
               onPress={handleNext}
               activeOpacity={0.8}
@@ -312,6 +425,32 @@ export default function WakeLetterScreen() {
             </TouchableOpacity>
           )}
         </View>
+
+        {/* Круговые волны градиентов при тапе (запрос владельца, 2026-12-07):
+            каскад трёх колец со сдвигом старта + градиентный диск под ними.
+            Сонные тапы - прохладная палитра, пробуждение - золото. */}
+        {waves.n > 0 && (
+          <>
+            {(waves.golden ? WAKE_WAVE_COLORS : SLEEP_WAVE_COLORS).map((color, i) => (
+              <RadialPulse
+                key={i}
+                trigger={waves.n}
+                point={{ x: waves.x, y: waves.y }}
+                color={color}
+                delayMs={WAVE_DELAYS_MS[i]}
+                radius={waveR + i * Math.round(waveR * 0.18)}
+                reduceMotion={reduceMotion}
+              />
+            ))}
+            <WaveDisc
+              trigger={waves.n}
+              point={{ x: waves.x, y: waves.y }}
+              color={waves.golden ? APP_THEME.accentGold : APP_THEME.accentViolet}
+              radius={Math.round(waveR * 1.6)}
+              reduceMotion={reduceMotion}
+            />
+          </>
+        )}
 
         {/* Праздник пробуждения: Skia-конфетти (телефоны молча пропускают) */}
         <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />

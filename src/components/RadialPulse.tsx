@@ -16,6 +16,8 @@ type Props = {
   color?: string;
   /** Конечный радиус кольца в px. */
   radius?: number;
+  /** Задержка старта (мс) - для каскад из нескольких колец (волна 4). */
+  delayMs?: number;
   reduceMotion: boolean;
 };
 
@@ -36,6 +38,7 @@ export default function RadialPulse({
   point,
   color = APP_THEME.accentGreen,
   radius = 120,
+  delayMs = 0,
   reduceMotion,
 }: Props) {
   const scale = useRef(new Animated.Value(0)).current;
@@ -46,8 +49,9 @@ export default function RadialPulse({
     scale.setValue(0);
     opacity.setValue(0.75);
     const anim = Animated.parallel([
-      Animated.timing(scale, { toValue: 1, duration: 450, useNativeDriver: true }),
-      Animated.timing(opacity, { toValue: 0, duration: 450, useNativeDriver: true }),
+      // delay - внутри timing: каскад колец стартует со сдвигом (волна 4)
+      Animated.timing(scale, { toValue: 1, duration: 450, delay: delayMs, useNativeDriver: true }),
+      Animated.timing(opacity, { toValue: 0, duration: 450, delay: delayMs, useNativeDriver: true }),
     ]);
     anim.start();
     return () => {
@@ -55,7 +59,7 @@ export default function RadialPulse({
     };
     // point идёт в паре с trigger - отдельной зависимости не требует
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trigger, reduceMotion]);
+  }, [trigger, reduceMotion, delayMs]);
 
   if (!point || reduceMotion) return null;
   const size = radius * 2;

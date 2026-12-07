@@ -5,8 +5,10 @@ import { DRAW_LETTERS } from '../data/drawLetterData';
 import { shuffle } from './randomize';
 
 // ─── Тренажёр: раунды «одна буква → несколько мини-игр» ─────────
-// Раунд = одна буква: три «Найди букву», один «Шарики» и один «Нарисуй букву»
-// в случайном порядке. Игры идут подряд: после «Далее» каждая следующая
+// Раунд = одна буква: два «Найди букву», «Разбуди букву» (шаг-передышка,
+// запрос владельца 2026-12-07 - ошибок не пишет, буква озвучена именем и
+// словом), один «Шарики» и один «Нарисуй букву» в случайном порядке. Игры
+// идут подряд: после «Далее» каждая следующая
 // запускается сама, когда предыдущая засчитана. Раунд пройден, если ошибок не
 // больше TRAINER_MAX_ERRORS (ошибки «Нарисуй букву» не считаются).
 // Пройденная буква выучена и больше не выпадает; непройденная остаётся в пуле.
@@ -18,9 +20,9 @@ import { shuffle } from './randomize';
 // её не меняют. Кнопка «Далее» после раунда закрыта (gateOpen = false) до
 // видео или оплаты звёздами; подписка открывает её всегда (решает экран).
 
-export type TrainerStep = 'game' | 'bubbles' | 'draw';
+export type TrainerStep = 'game' | 'bubbles' | 'draw' | 'wake';
 
-const BASE_STEPS: TrainerStep[] = ['game', 'game', 'game', 'bubbles', 'draw'];
+const BASE_STEPS: TrainerStep[] = ['game', 'game', 'wake', 'bubbles', 'draw'];
 
 /** Заданий в раунде (для экрана: «из N»). */
 export const TRAINER_STEPS_PER_ROUND = BASE_STEPS.length;
@@ -35,6 +37,7 @@ export const TRAINER_STEP_ROUTE: Record<TrainerStep, string> = {
   game: '/game',
   bubbles: '/bubbles',
   draw: '/draw-letter',
+  wake: '/wake-letter',
 };
 
 const TRAINER_KEY = '@alphabet_trainer';
