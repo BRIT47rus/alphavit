@@ -1,6 +1,7 @@
-import { Platform, StyleSheet, type TextStyle } from 'react-native';
+import { Platform, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 import { APP_THEME } from './theme';
 import { useResponsive } from './responsive';
+import { hexToRgba } from './studyColors';
 
 // ─── ОБЩИЕ РАЗМЕРЫ И ОТСТУПЫ ─────────────────────────────
 // Тени - в новом формате boxShadow (RN New Architecture + RN-web 0.21):
@@ -35,6 +36,25 @@ export const SIZES = {
     boxShadow: [{ offsetX: 0, offsetY: 6, blurRadius: 16, color: APP_THEME.shadowXlColor }],
   },
 } as const;
+
+/**
+ * Цветная тень «в цвет карточки» (волна стиля 2026-12-07): мягкая тень
+ * оттенка самой карточки вместо чёрной - «сладкий» детский вид, глубина
+ * без тяжести. Цвет - любой hex из APP_THEME (пастельные буквы дают
+ * деликатную тень, насыщенные акценты - заметное цветное пятно).
+ *
+ * Использование: style={[CARD_STYLES.base, shadowTint(color)]} - тень
+ * идёт ПОСЛЕ базовой, boxShadow в массиве заменяет её целиком.
+ */
+export function shadowTint(
+  color: string,
+  opts: { alpha?: number; offsetY?: number; blurRadius?: number } = {},
+): ViewStyle {
+  const { alpha = 0.35, offsetY = 6, blurRadius = 16 } = opts;
+  return {
+    boxShadow: [{ offsetX: 0, offsetY, blurRadius, color: hexToRgba(color, alpha) }],
+  };
+}
 
 /**
  * Тень текста: на web - шорткат textShadow (react-native-web 0.21 принимает

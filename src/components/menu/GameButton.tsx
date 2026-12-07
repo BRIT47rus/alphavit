@@ -19,7 +19,7 @@ import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import { APP_THEME } from '../../utils/theme';
-import { SIZES, textShadowStyle } from '../../utils/sharedStyles';
+import { SIZES, textShadowStyle, shadowTint } from '../../utils/sharedStyles';
 import { playSfx } from '../../utils/sounds';
 import { useIdleBreathScale } from '../../hooks/useIdlePulse';
 import { GAME_HINTS, type GameEntry } from '../../data/menuGames';
@@ -162,6 +162,9 @@ export function GameButton({
               height,
               borderRadius,
             },
+            // Цветная тень «в цвет карточки» (2026-12-07): мягче и теплее
+            // чёрной shadowMd - карточки меню становятся «сладкими».
+            shadowTint(game.color),
           ]}
           onPress={handlePress}
           onPressIn={handlePressIn}
@@ -390,7 +393,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 4,
-    ...SIZES.shadowMd,
+    // Тень задаётся инлайном через shadowTint(game.color) - цветная, в цвет карточки
     position: 'relative',
   },
   buttonEmoji: {},

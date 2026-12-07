@@ -7,7 +7,7 @@ import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import { APP_THEME } from '../../utils/theme';
-import { SIZES, textShadowStyle } from '../../utils/sharedStyles';
+import { SIZES, textShadowStyle, shadowTint } from '../../utils/sharedStyles';
 import { playSfx } from '../../utils/sounds';
 import { useIdleBreathScale } from '../../hooks/useIdlePulse';
 import type { MenuEntry } from '../../data/menuGames';
@@ -134,7 +134,13 @@ export function CategoryButton({
       )}
       <Reanimated.View style={[animatedStyle, styles.categoryButtonWrap]}>
         <TouchableOpacity
-          style={[styles.categoryButton, { borderColor: category.borderColor }]}
+          style={[
+            styles.categoryButton,
+            { borderColor: category.borderColor },
+            // Цветная тень в цвет рамки категории (2026-12-07) - вместо
+            // чёрной shadowMd: карточки меню «сластятся» без тяжести.
+            shadowTint(category.borderColor, { alpha: 0.3 }),
+          ]}
           onPress={() => {
             setPulse((p) => p + 1);
             onPress();
@@ -283,7 +289,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 3,
     padding: SIZES.paddingMd,
-    ...SIZES.shadowMd,
+    // Тень задаётся инлайном через shadowTint(borderColor) - цветная
     position: 'relative',
   },
   // Подпись фолбэк-карточки (без логотипа): внизу слева, отступы карточки сохранены
