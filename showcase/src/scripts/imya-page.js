@@ -5,6 +5,16 @@
 
 const NAME_RE = /^[А-ЯЁ]{1,10}$/;
 
+/* Цель Метрики imya_name - имя впервые введено и лист собрался (один раз
+   на визит; цель создаётся в интерфейсе, счётчик тот же, что в main.js). */
+const YM_ID = 114364041;
+let imyaGoalSent = false;
+const goal = (name) => {
+  if (typeof window !== 'undefined' && typeof window.ym === 'function') {
+    window.ym(YM_ID, 'reachGoal', name);
+  }
+};
+
 export const normalizeName = (raw) => {
   const name = String(raw ?? '').trim().toLocaleUpperCase('ru-RU');
   if (!name) return { ok: false, error: 'Напишите имя русскими буквами.' };
@@ -53,6 +63,10 @@ if (typeof document !== 'undefined') {
       if (!res.ok) return;
       body.innerHTML = imyaBody(res.name);
       tag.textContent = `Пропись · ${res.name}`;
+      if (!imyaGoalSent) {
+        imyaGoalSent = true;
+        goal('imya_name');
+      }
     };
 
     input.addEventListener('input', render);

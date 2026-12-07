@@ -1,10 +1,21 @@
-/* Новогодние страницы витрины: адвент (/novogodniy-advent/) и письмо Деду Морозу
-   (/pismo-dedu-morozu/). Отметки адвента хранятся в localStorage этого устройства;
-   письмо собирается в браузере и никуда не отправляется. */
+/* Новогодние и сезонные страницы витрины: адвент (/novogodniy-advent/), письмо
+   Деду Морозу (/pismo-dedu-morozu/), открытки папе и маме (/pechat/23-fevralya/,
+   /pechat/8-marta/). Отметки адвента хранятся в localStorage этого устройства;
+   письмо и открытки собираются в браузере и никуда не отправляются.
+
+   Цели Яндекс.Метрики (создаются в интерфейсе, идентификатор счётчика тот же,
+   что в main.js): advent_check - отметка дня адвента, pismo_fill - любое
+   письмо/открытка начали заполнять. */
 (function () {
   'use strict';
 
   var ADVENT_KEY = 'bukvosha_advent_2026';
+  var YM_ID = 114364041;
+
+  var goal = function (name) {
+    if (typeof window.ym === 'function') window.ym(YM_ID, 'reachGoal', name);
+  };
+
   var boxes = document.querySelectorAll('[data-advent]');
   if (boxes.length) {
     var state = {};
@@ -39,11 +50,15 @@
           /* приватный режим: отметки живут до перезагрузки */
         }
         paint();
+        if (box.checked) goal('advent_check');
       });
     });
     paint();
   }
 
+  /* Письмо и открытки: одно поле формы -> все узлы листа с data-pismo="<имя поля>".
+     Подпись ребёнка (data-pismo="child-sign") дублирует поле child - имя не
+     вводят дважды. Поля открыток (to/child/wish) подхватываются сами. */
   var letter = document.querySelector('[data-pismo-form]');
   if (letter) {
     var fills = {};
@@ -56,14 +71,20 @@
         node.textContent = value;
       });
     };
+    var goalSent = false;
     letter.addEventListener('input', function () {
-      var child = letter.elements.child.value.trim();
-      var age = letter.elements.age.value.trim();
-      var wish = letter.elements.wish.value.trim();
-      mirror('child', child);
-      mirror('child-sign', child);
-      mirror('age', age);
-      mirror('wish', wish);
+      var filled = false;
+      Array.prototype.forEach.call(letter.elements, function (el) {
+        if (!el.name) return;
+        var value = el.value.trim();
+        mirror(el.name, value);
+        if (value) filled = true;
+      });
+      if (letter.elements.child) mirror('child-sign', letter.elements.child.value.trim());
+      if (filled && !goalSent) {
+        goalSent = true;
+        goal('pismo_fill');
+      }
     });
     letter.addEventListener('submit', function (event) {
       event.preventDefault();
