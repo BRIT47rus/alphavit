@@ -287,7 +287,7 @@ export default function TrainerScreen() {
     >
       {LivingLetter ? (
         // Живая буква карточки: анимация-ассоциация живёт, пока буква на экране
-        <View key={letter} style={{ width: letterCardSize, height: letterCardSize }}>
+        <View key={letter} style={{ width: letterCardSize, height: letterCardSize, alignItems: 'center', justifyContent: 'center' }}>
           <SkiaErrorBoundary fallback={<Text style={[styles.letterText, { fontSize: letterFontSize }]}>{letter}</Text>}>
             <LivingLetter letter={letter} width={letterCardSize} height={letterCardSize} font={letterFontSize} reduceMotion={reduceMotion} />
           </SkiaErrorBoundary>
