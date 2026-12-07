@@ -168,6 +168,18 @@ export const GAMES: GameEntry[] = [
     route: '/coloring',
   },
   {
+    // «Разбуди букву» (2026-12-07): игра для 2-3 лет - три тапа будят спящую
+    // букву, награда - имя буквы и слово. Без заданий голосом (механика
+    // визуальная) и без звёзд (экономика не обесценивается тремя тапами).
+    // Аудио - только готовые записи (bukvi + molodec). RU-игра: в EN-меню
+    // прячем (EN_HIDDEN_GAME_IDS ниже).
+    id: 'wake-letter',
+    title: 'Разбуди букву',
+    emoji: '😴',
+    color: APP_THEME.accentTurquoise,
+    route: '/wake-letter',
+  },
+  {
     // «Лабиринты» (2026-12-07): отдельное приложение game.bukwosha.ru/laberint.
     // Карточка-мост на маршрут /labyrinth: в проде на вебе экран делает
     // location.replace('/laberint/'), в dev/на native - кнопку перехода
@@ -207,8 +219,13 @@ export type MenuEntry = {
 
 export const GAME_CATEGORIES: CategoryDef[] = [
   // «Раскраски» перенесены в «Учимся» и закрыты премиумом (решение владельца, 2026-11-27)
-  { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'spot-it', 'draw-letter', 'coloring'] },
-  { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'mosaic', 'memory', 'snake', 'trace-letter', 'labyrinth'] },
+  // «Разбуди букву» (2026-12-07) - второй картой категории: аудитория 2-3 лет,
+  // первая игра малыша сразу за «Алфавитом».
+  // «Лабиринты» (2026-12-07) СКРЫТЫ решением владельца: карточка-мост не в
+  // категориях, вход - прямой ссылкой /labyrinth. Вернуть: добавить 'labyrinth'
+  // в gameIds «Играем» (данные, логотип и мост остаются).
+  { emoji: '📚', label: 'Учимся', gameIds: ['study', 'wake-letter', 'game', 'missing-letter', 'spot-it', 'draw-letter', 'coloring'] },
+  { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'mosaic', 'memory', 'snake', 'trace-letter' /* + 'labyrinth' когда вернём в меню, см. комментарий в «Учимся» */] },
   // «Пианино» перенесено в «Читаем» (решение владельца, 2026-11-13 - слоги
   // читаем, не играем); ранее была в «Учимся», в «Играем» никогда не была
   { emoji: '📖', label: 'Читаем', gameIds: ['build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano'] },
@@ -218,7 +235,8 @@ export const GAME_CATEGORIES: CategoryDef[] = [
 // EN-версия (решение владельца, 2026-12-03): слоговые игры не выводятся, как в en-game;
 // категория «Читаем» из неё уходит целиком, тренажёр тоже. Русский список не меняется.
 // «Лабиринты» (2026-12-07) тоже скрыты: приложение лабиринтов русскоязычное.
-const EN_HIDDEN_GAME_IDS = ['build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano', 'labyrinth'];
+// «Разбуди букву» - тоже: буквы и записи русские.
+const EN_HIDDEN_GAME_IDS = ['build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano', 'labyrinth', 'wake-letter'];
 
 export function getGames(lang: Lang): GameEntry[] {
   if (lang === 'ru') return GAMES;
@@ -325,5 +343,6 @@ export const GAME_HINTS: Record<string, string> = {
   'letter-piano': 'Читай слоги на пианино',
   coloring: 'Выбирай картинку и раскрашивай',
   labyrinth: 'Веди котёнка к букве и собирай слова в лабиринте',
+  'wake-letter': 'Буква спит - нажми три раза, чтобы её разбудить',
   trainer: 'Учи буквы по одной: раунд из пяти заданий',
 };
