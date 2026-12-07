@@ -1,8 +1,9 @@
-/* Раздел «Трафареты» (/pechat/trafarety/, 2026-12-07): новогодние контурные
-   фигуры для вырезания и обводки - хаб + 8 листов А4 (один трафарет на лист,
-   как у остальных листов раздела: печать скрывает всё, кроме одного .sheet).
-   Шаблоны - общие с scripts/pechat-pages.mjs; фигуры - src/data/trafarety.mjs.
-   Статья раздела «Полезное» со ссылками на листы - poleznoe/novogodnie-trafarety.html. */
+/* Раздел «Трафареты» (/pechat/trafarety/, 2026-12-07): фигуры для вырезания
+   двух сезонов - Новый год (снежинки, снеговики…) и 23 февраля (флаги, звёзды,
+   танки…). Хаб + листы А4 (один трафарет на лист, как у остальных листов
+   раздела: печать скрывает всё, кроме одного .sheet) + две SEO-статьи
+   «Полезного»: новогодняя и к 23 февраля. Шаблоны - общие с
+   scripts/pechat-pages.mjs; фигуры - src/data/trafarety.mjs. */
 import {
   esc, HOME, SECTION, head, bodyHtml, crumbsHtml, breadcrumbLd, creativeLd,
   sheetFrame, printActions,
@@ -13,12 +14,17 @@ import { GAME_URL } from '../src/config.mjs';
 const GAME_ROOT = GAME_URL.replace(/\/$/, '');
 const BASE = '/pechat/trafarety/';
 const TRAF_HUB = { name: 'Трафареты для вырезания', url: BASE };
+/* Статья сезона (для ссылок с листов и хаба) */
+const seasonArticle = (season) =>
+  season === 'feb' ? '/poleznoe/trafarety-k-23-fevralya/' : '/poleznoe/novogodnie-trafarety/';
+const seasonLabel = (season) => (season === 'feb' ? '23 февраля' : 'Новый год');
+const isFeb = (s) => s.season === 'feb';
 
 /* ── Хаб раздела ── */
 const hubPage = (site) => {
   const items = [HOME, SECTION, TRAF_HUB];
-  const title = 'Новогодние трафареты для вырезания: 29 шаблонов А4 | Буквоша';
-  const description = 'Трафареты на Новый год для детей 3–7 лет: снежинки, снеговики, олени, ёлочки, варежки, звёзды, шары и колокольчики - 29 фигур. Распечатайте лист А4 и вырежьте.';
+  const title = 'Трафареты для вырезания: 50 шаблонов А4 | Буквоша';
+  const description = 'Трафареты для детей 3–7 лет: к Новому году - снежинки и олени, к 23 февраля - флаги, звёзды и танки. 50 листов А4. Распечатайте и вырежьте бесплатно.';
   const card = (slug, name, desc) => `        <li class="stencil-card">
           <a href="${BASE}${slug}/">
             ${stencilSvg(slug, 'stencil-card__svg')}
@@ -28,30 +34,38 @@ const hubPage = (site) => {
         </li>`;
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
-        <h1>Новогодние трафареты для вырезания</h1>
-        <p class="lead">Двадцать девять зимних фигур на листах А4, по набору на каждую: контурные и «вырезалки с формой» - тёмные снежинки с белыми дырочками, силуэты оленей и варежек. Большая фигура для обводки и вырезания, три маленькие рядом - для гирлянды. Всё бесплатно.</p>
+        <h1>Трафареты для вырезания</h1>
+        <p class="lead">Пятьдесят фигур на листах А4 - два праздника: Новый год (снежинки, снеговики, олени, ёлочки) и 23 февраля (флаги, звёзды, ленточки, танки и самолёты). Большая фигура для обводки и вырезания, три маленькие рядом - для гирлянды. Всё бесплатно.</p>
       </div>
 
-      <section class="section-card" aria-labelledby="shablony">
-        <h2 id="shablony">Выберите фигуру</h2>
+      <section class="section-card" aria-labelledby="shablony-ng">
+        <h2 id="shablony-ng">🎄 К Новому году</h2>
         <ul class="stencil-grid">
-${STENCILS.map((s) => card(s.slug, s.name, s.desc)).join('\n')}
+${STENCILS.filter((s) => !isFeb(s)).map((s) => card(s.slug, s.name, s.desc)).join('\n')}
+        </ul>
+      </section>
+
+      <section class="section-card" aria-labelledby="shablony-feb">
+        <h2 id="shablony-feb">🎖 К 23 февраля</h2>
+        <ul class="stencil-grid">
+${STENCILS.filter(isFeb).map((s) => card(s.slug, s.name, s.desc)).join('\n')}
         </ul>
       </section>
 
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">Как пользоваться трафаретами</h2>
         <p>Распечатайте лист, и пусть ребёнок обведёт фигуру карандашом на цветной бумаге - а потом вырежет по линии. Ножницы - по возрасту: малышам 3–4 лет доверяют только прямые линии по внешнему контуру, взрослые помогают на поворотах.</p>
-        <p>Из фигур собирается целый праздник: окно со снежинками, гирлянда из трёх маленьких копий, звезда на верхушку бумажной ёлочки, маска-олень на ободке.</p>
+        <p>Из фигур собирается целый праздник: окно со снежинками, гирлянда из трёх маленьких копий, звезда на верхушку бумажной ёлочки, маска-олень на ободке - а к 23 февраля парад из танка, самолёта и кораблика.</p>
       </section>
 
       <section class="section-card" aria-labelledby="more">
         <h2 id="more">Ещё к празднику</h2>
         <ul class="pechat-links">
-          <li class="pechat-link"><a href="/poleznoe/novogodnie-trafarety/"><b>Статья про трафареты</b><span>чем полезно вырезание и идеи для поделок</span></a></li>
+          <li class="pechat-link"><a href="/poleznoe/novogodnie-trafarety/"><b>Статья про новогодние трафареты</b><span>чем полезно вырезание и идеи для поделок</span></a></li>
+          <li class="pechat-link"><a href="/poleznoe/trafarety-k-23-fevralya/"><b>Статья про трафареты к 23 февраля</b><span>флаг, звезда, танки - статья с идеями</span></a></li>
           <li class="pechat-link"><a href="/pechat/novogodnie/"><b>Новогодние листы</b><span>прописи, лабиринт «Дорога к Деду Морозу», карточки слов</span></a></li>
+          <li class="pechat-link"><a href="/pechat/23-fevralya/"><b>Листы к 23 февраля</b><span>открытка папе, прописи, карточки слов</span></a></li>
           <li class="pechat-link"><a href="/novogodniy-advent/"><b>Новогодний адвент</b><span>24 задания по пять минут в день</span></a></li>
-          <li class="pechat-link"><a href="/poleznoe/novogodnie-stihi-dlya-detey/"><b>Новогодние стихи</b><span>короткие стихи к утреннику для 3–7 лет</span></a></li>
         </ul>
       </section>`;
   return {
@@ -59,7 +73,7 @@ ${STENCILS.map((s) => card(s.slug, s.name, s.desc)).join('\n')}
     dist: 'pechat/trafarety/index.html',
     html: head({
       site, url: BASE, title, description,
-      keywords: 'новогодние трафареты для вырезания, трафареты для детей распечатать, шаблон снежинки а4, трафарет снеговика, трафарет оленя, трафарет ёлки',
+      keywords: 'трафареты для вырезания, трафареты для детей распечатать, новогодние трафареты а4, трафареты к 23 февраля, шаблоны фигур из бумаги',
       ogType: 'website',
       jsonld: [
         { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, description, url: site + BASE, inLanguage: 'ru', audience: { '@type': 'PeopleAudience', suggestedMinAge: 3, suggestedMaxAge: 7 } },
@@ -92,14 +106,14 @@ const sheetPage = (site, s) => {
 
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">
         <h2 id="sheet" class="visually-hidden">Лист для печати</h2>
-        ${sheetFrame('Трафарет · Новый год', body, GAME_ROOT, 'Больше трафаретов: <b>bukwosha.ru</b>', { header: false })}
+        ${sheetFrame(`Трафарет · ${seasonLabel(s.season)}`, body, GAME_ROOT, 'Больше трафаретов: <b>bukwosha.ru</b>', { header: false })}
         ${printActions(GAME_ROOT, 'Открыть игру «Буквоша»')}
       </section>
 
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">Как заниматься</h2>
         ${s.how}
-        <p class="subscribe__note">Все фигуры - в разделе <a href="${BASE}">«Трафареты для вырезания»</a>, а идея поделок - в <a href="/poleznoe/novogodnie-trafarety/">статье про трафареты</a>.</p>
+        <p class="subscribe__note">Все фигуры - в разделе <a href="${BASE}">«Трафареты для вырезания»</a>, а идея поделок - в <a href="${seasonArticle(s.season)}">${isFeb(s) ? 'статье про трафареты к 23 февраля' : 'статье про трафареты'}</a>.</p>
       </section>`;
   return {
     url,
@@ -107,7 +121,7 @@ const sheetPage = (site, s) => {
     html: head({
       site, url, title: `Трафарет «${s.tname ?? s.name}» для вырезания: лист А4 | Буквоша`,
       description: s.descSeo ?? `Трафарет «${s.name}» для детей 3–7 лет: вырежьте по контуру или обведите на цветной бумаге. Большая фигура и три мини-копии на листе А4. Печать бесплатно.`,
-      keywords: `трафарет ${s.name.toLowerCase()} для вырезания, ${s.name.toLowerCase()} из бумаги шаблон, новогодние трафареты для детей, трафареты распечатать а4`,
+      keywords: `трафарет ${s.name.toLowerCase()} для вырезания, ${s.name.toLowerCase()} из бумаги шаблон, ${isFeb(s) ? 'трафареты к 23 февраля' : 'новогодние трафареты'} для детей, трафареты распечатать а4`,
       ogType: 'article',
       jsonld: [
         creativeLd(site, url, `Трафарет «${s.name}»: шаблон для вырезания`, `Контурная фигура «${s.name}» на листе А4: вырежьте по линии или обведите на цветной бумаге.`, null),
@@ -122,8 +136,29 @@ export function trafaretyPages(site) {
     hubPage(site),
     ...STENCILS.map((s) => sheetPage(site, s)),
     articlePage(site),
+    febArticlePage(site),
   ];
 }
+
+const bySlug = Object.fromEntries(STENCILS.map((s) => [s.slug, s]));
+const groupSections = (groups) => groups.map((g) => {
+  const cards = g.slugs.map((slug) => {
+    const s = bySlug[slug];
+    return `          <li class="stencil-card">
+            <a href="${BASE}${s.slug}/">
+              ${stencilSvg(s.slug, 'stencil-card__svg')}
+              <span class="stencil-card__name">${s.name}</span>
+              <span class="stencil-card__desc">${s.desc}</span>
+            </a>
+          </li>`;
+  }).join('\n');
+  return `      <section class="section-card" aria-labelledby="g-${g.id}">
+        <h2 id="g-${g.id}">${g.title}</h2>
+        <ul class="stencil-grid">
+${cards}
+        </ul>
+      </section>`;
+}).join('\n\n');
 
 /* ── SEO-статья «Полезного»: /poleznoe/novogodnie-trafarety/ ──
    Ведёт на все 8 листов и на новогодний кластер; с категории
@@ -133,25 +168,6 @@ const articlePage = (site) => {
   const items = [HOME, { name: 'Полезное', url: '/poleznoe/' }, { name: 'Новогодние трафареты', url }];
   const title = 'Новогодние трафареты для детей: распечатать и вырезать | Буквоша';
   const description = 'Трафареты на Новый год для детей 3–7 лет: снежинки, снеговики, олени, ёлочки, варежки, звёзды, шары и колокольчики - 29 фигур. Обведите и вырежьте.';
-  const bySlug = Object.fromEntries(STENCILS.map((s) => [s.slug, s]));
-  const groupSections = STENCIL_GROUPS.map((g) => {
-    const cards = g.slugs.map((slug) => {
-      const s = bySlug[slug];
-      return `          <li class="stencil-card">
-            <a href="${BASE}${s.slug}/">
-              ${stencilSvg(s.slug, 'stencil-card__svg')}
-              <span class="stencil-card__name">${s.name}</span>
-              <span class="stencil-card__desc">${s.desc}</span>
-            </a>
-          </li>`;
-    }).join('\n');
-    return `      <section class="section-card" aria-labelledby="g-${g.id}">
-        <h2 id="g-${g.id}">${g.title}</h2>
-        <ul class="stencil-grid">
-${cards}
-        </ul>
-      </section>`;
-  }).join('\n\n');
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
         <h1>Новогодние трафареты для детей: снежинки, олень, звёзды, шары</h1>
@@ -166,7 +182,7 @@ ${cards}
         <p>Каждый трафарет - отдельный лист А4 с большой фигурой, мини-копиями и словом для проговаривания. Контурные фигуры удобно обводить, «форменные» (тёмные с дырочками) - вырезать как настоящую снежинку из бумаги.</p>
       </section>
 
-${groupSections}
+${groupSections(STENCIL_GROUPS.filter((g) => (g.season ?? 'ng') === 'ng'))}
 
       <section class="section-card accent-edge--blue" aria-labelledby="kak">
         <h2 id="kak">Как вырезать и обводить по возрасту</h2>
@@ -203,6 +219,7 @@ ${groupSections}
       <section class="section-card" aria-labelledby="eshe">
         <h2 id="eshe">Что ещё распечатать к празднику</h2>
         <ul class="pechat-links">
+          <li class="pechat-link"><a href="/poleznoe/trafarety-k-23-fevralya/"><b>Трафареты к 23 февраля</b><span>флаги, звёзды, георгиевская лента, танки и самолёты</span></a></li>
           <li class="pechat-link"><a href="/pechat/novogodnie/"><b>Новогодние листы</b><span>прописи ЁЛКА и СНЕГ, лабиринт «Дорога к Деду Морозу», карточки слов</span></a></li>
           <li class="pechat-link"><a href="/novogodniy-advent/"><b>Новогодний адвент</b><span>24 задания по пять минут - обратный отсчёт до праздника</span></a></li>
           <li class="pechat-link"><a href="/poleznoe/novogodnie-stihi-dlya-detey/"><b>Новогодние стихи</b><span>12 коротких стихов к утреннику для 3–7 лет</span></a></li>
@@ -220,6 +237,97 @@ ${groupSections}
         {
           '@context': 'https://schema.org', '@type': 'Article',
           headline: 'Новогодние трафареты для детей: снежинки, олень, звёзды, шары',
+          description,
+          inLanguage: 'ru',
+          datePublished: '2026-12-07',
+          dateModified: '2026-12-07',
+          author: { '@type': 'Organization', name: 'Destiny' },
+          publisher: { '@type': 'Organization', name: 'Destiny' },
+          mainEntityOfPage: `${site}${url}`,
+        },
+        breadcrumbLd(site, items),
+      ],
+    }) + '\n' + bodyHtml(inner),
+  };
+};
+
+/* ── SEO-статья «Полезного» к 23 февраля: /poleznoe/trafarety-k-23-fevralya/ ──
+   Структура - зеркало новогодней статьи, группы - season: 'feb'.
+   Перелинковка: кластер /pechat/23-fevralya/ (хаб), хаб /pechat/trafarety/,
+   категория /poleznoe/zanyatiya/ (карточка + ItemList). */
+const febArticlePage = (site) => {
+  const url = '/poleznoe/trafarety-k-23-fevralya/';
+  const items = [HOME, { name: 'Полезное', url: '/poleznoe/' }, { name: 'Трафареты к 23 февраля', url }];
+  const title = 'Трафареты к 23 февраля: флаг, звезда, танк — А4 | Буквоша';
+  const description = 'Трафареты к 23 февраля для детей 3–7 лет: флаг, звезда, георгиевская ленточка, танк, самолёт и солдатик - 21 фигура. Обведите и вырежьте.';
+  const bySlug = Object.fromEntries(STENCILS.map((s) => [s.slug, s]));
+  const inner = `      ${crumbsHtml(items)}
+      <div class="page-panel hero-panel">
+        <h1>Трафареты к 23 февраля для детей: флаг, звезда, танк</h1>
+        <p><time datetime="2026-12-07">7 декабря 2026</time> · <a href="/poleznoe/">Все статьи раздела «Полезное»</a></p>
+        <p class="lead"><strong>Коротко:</strong> двадцать одна фигура к папиному празднику: флаги, звёзды, георгиевская ленточка, танки, самолёты, солдатики и кораблики. На каждом листе - большая фигура, три мини-копии для гирлянды и слово для проговаривания по слогам. 🎖️</p>
+      </div>
+
+    <!--AD_SLOT-->
+
+      <section class="section-card" aria-labelledby="shablony">
+        <h2 id="shablony">Выбирайте фигуру</h2>
+        <p>Каждый трафарет - отдельный лист А4 с большой фигурой и мини-копиями. Контурные фигуры удобно обводить на цветной бумаге, «форменные» (тёмные с белыми дырочками) - вырезать целиком, как настоящую бумажную вырезалку.</p>
+      </section>
+
+${groupSections(STENCIL_GROUPS.filter((g) => g.season === 'feb'))}
+
+      <section class="section-card accent-edge--blue" aria-labelledby="kak">
+        <h2 id="kak">Как вырезать и обводить по возрасту</h2>
+        <ul>
+          <li>✏️ <strong>3–4 года:</strong> взрослый вырезает, ребёнок раскрашивает. Начните с «Ленты с полосками» и «Флага России» - там только прямые линии.</li>
+          <li>✂️ <strong>5–6 лет:</strong> ребёнок режет сам: флажок-вымпел, танк, кораблик. Волны флага «на ветру» и лучи звезды - вместе со взрослым.</li>
+          <li>🎨 <strong>6–7 лет:</strong> солдатик с деталями, биплан, силуэты - и композиция-поделка: парад из танка, самолёта и кораблика на одном листе.</li>
+        </ul>
+      </section>
+
+      <section class="section-card" aria-labelledby="polza">
+        <h2 id="polza">Чем полезно вырезание к празднику</h2>
+        <p>Вырезание по контуру - одно из лучших упражнений на мелкую моторику перед школой. А фигуры 23 февраля сами превращаются в занятие со звуками и слогами - слово на каждом листе не случайное:</p>
+        <ul>
+          <li>🔊 проговорите слово по слогам, прохлопайте: ФЛАГ (один слог!), ЛЕН-ТА, СА-МО-ЛЁТ, СОЛ-ДА-ТИК;</li>
+          <li>🔢 посчитайте детали: три полосы у флага, пять колёс у танка, пять полос у георгиевской ленточки;</li>
+          <li>🔤 назовите первый звук: весёлый Ф у флага, твёрдый Т у танка, звонкое К у кораблика.</li>
+        </ul>
+        <p>Те же слова - ФЛАГ, САМОЛЁТ, ПАПА - озвучиваются в <a href="/bukvosha/">игре «Буквоша»</a>: бумажная поделка продолжается на экране.</p>
+      </section>
+
+      <section class="section-card accent-edge--gold" aria-labelledby="idei">
+        <h2 id="idei">Шесть идей для поделок к 23 февраля</h2>
+        <ul>
+          <li>💌 <strong>Открытка папе:</strong> звезда или солдатик с флажком на сложенном пополам листе - а внутрь впишите пожелание.</li>
+          <li>🧵 <strong>Гирлянда флажков:</strong> три мини-копии с листа «Флажок-вымпел» нанижите на нитку - украсьте комнату к празднику.</li>
+          <li>🪟 <strong>Окно:</strong> звёзды в круге и танк-силуэт на стекле - «ночной парад», вечером подсветите гирляндой.</li>
+          <li>🎀 <strong>Подарок:</strong> лента-бантик на коробке или пакете с подарком папе - подписанный и украшенный ребёнком.</li>
+          <li>🎖 <strong>Награда:</strong> звезда в лучах на самодельной пилотке из картона - «медаль» за добрые дела в этот день.</li>
+          <li>🚛 <strong>Парад на столе:</strong> вырежьте танк, самолёт и кораблик, расставьте по «площади» из синей ткани - и устройте обзор техники с папой.</li>
+        </ul>
+      </section>
+
+      <section class="section-card" aria-labelledby="eshe">
+        <h2 id="eshe">Что ещё распечатать к празднику</h2>
+        <ul class="pechat-links">
+          <li class="pechat-link"><a href="/pechat/23-fevralya/"><b>Листы к 23 февраля</b><span>открытка папе из трёх полей, прописи ПАПА и ФЛАГ, карточки слов</span></a></li>
+          <li class="pechat-link"><a href="/poleznoe/novogodnie-trafarety/"><b>Новогодние трафареты</b><span>снежинки, снеговики, олени и ёлочки - 29 фигур</span></a></li>
+          <li class="pechat-link"><a href="${BASE}"><b>Все трафареты</b><span>50 фигур двух праздников в одном разделе</span></a></li>
+        </ul>
+      </section>`;
+  return {
+    url,
+    dist: 'poleznoe/trafarety-k-23-fevralya/index.html',
+    html: head({
+      site, url, title, description,
+      keywords: 'трафареты к 23 февраля, трафарет флага распечатать, георгиевская лента шаблон, трафарет танка для детей, трафарет самолета, звезда шаблон а4, поделки к 23 февраля',
+      ogType: 'article',
+      jsonld: [
+        {
+          '@context': 'https://schema.org', '@type': 'Article',
+          headline: 'Трафареты к 23 февраля для детей: флаг, звезда, танк',
           description,
           inLanguage: 'ru',
           datePublished: '2026-12-07',
