@@ -358,9 +358,15 @@ html:not(.js) .js-only {
 /* Карточки слов из 3–4 букв */
 .sheet__pcards {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0;
   margin: auto 0;
+}
+
+/* Восемь зимних карточек: слова до 6 букв, кегль меньше, чтобы не растягивать колонку */
+.sheet__pcards--winter .pcard__w {
+  font-size: 1.15em;
+  letter-spacing: 0.02em;
 }
 
 .pcard {
@@ -555,4 +561,259 @@ html:not(.js) .js-only {
     aspect-ratio: 210 / 297;
     padding: 1.55em;
   }
+}
+
+/* ── Форма для листов (именная пропись, письмо Деду Морозу) ── */
+.sheet-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.sheet-form label {
+  font-weight: 600;
+}
+
+.sheet-form input,
+.sheet-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  font-family: inherit;
+  font-size: 1rem;
+  padding: 12px 14px;
+  min-height: 48px;
+  border: 2px solid var(--text-muted);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  background: var(--bg-card);
+}
+
+.sheet-form textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+
+.sheet-form input:focus-visible,
+.sheet-form textarea:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  border-color: var(--accent-blue);
+}
+
+.sheet-form__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sheet-form__row input {
+  flex: 1 1 180px;
+}
+
+.sheet-form__row .btn {
+  flex: 0 0 auto;
+}
+
+.sheet-form__error {
+  margin: 4px 0 0;
+  min-height: 1.2em;
+  color: var(--accent-red-dark);
+  font-weight: 600;
+}
+
+/* ── Именная пропись: контур имени и строчки ── */
+.sheet__trace--name .trace {
+  font-size: 4.6em;
+}
+
+.sheet__trace--mid .trace {
+  font-size: 3.6em;
+}
+
+.sheet__trace--long .trace {
+  font-size: 2.6em;
+}
+
+.sheet__trace--xlong .trace {
+  font-size: 2.1em;
+}
+
+/* Место для рисунка: забирает всю остаточную высоту листа */
+.sheet__drawbox {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0.05em dashed #8f9aa5;
+  border-radius: 0.4em;
+  color: var(--text-muted);
+  font-size: 0.95em;
+}
+
+/* ── Зимняя пропись: слово по контуру и строка-подсказка ── */
+.sheet__nrows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  margin: auto 0;
+}
+
+.nrow {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+}
+
+.nrow__trace {
+  justify-content: flex-start;
+  gap: 0.25em;
+}
+
+.nrow .trace {
+  font-size: 2.1em;
+}
+
+/* ── Письмо Деду Морозу: текст листа с полями для заполнения ── */
+.sheet__letter {
+  font-size: 1.1em;
+  line-height: 1.7;
+}
+
+.sheet__letter p {
+  margin: 0 0 0.55em;
+}
+
+.sheet__letter .sheet__sign {
+  margin-top: 0.8em;
+  text-align: right;
+}
+
+.fill {
+  display: inline-block;
+  min-width: 2.5em;
+  padding: 0 0.2em;
+  border-bottom: 0.05em solid #2b2b2b;
+  font-weight: 700;
+  line-height: 1.2;
+  word-break: break-word;
+}
+
+.fill--name {
+  min-width: 6em;
+}
+
+.fill--short {
+  min-width: 2em;
+}
+
+.fill--wide {
+  min-width: 16em;
+}
+
+/* ── Новогодний адвент: 24 дня с отметками ── */
+.advent-count {
+  margin: 0 0 10px;
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.advent-progress {
+  height: 14px;
+  border-radius: 999px;
+  background: var(--bg-section-alt);
+  overflow: hidden;
+}
+
+.advent-progress__bar {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-green);
+  transition: width 0.3s ease;
+}
+
+.advent-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.advent-day {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+/* Чекбокс скрыт визуально, но остаётся с фокусом с клавиатуры */
+.advent-day input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.advent-day input:focus-visible + .advent-day__check {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.advent-day__check {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  margin-top: 2px;
+  border: 3px solid var(--text-muted);
+  border-radius: 8px;
+  background: var(--bg-card);
+}
+
+.advent-day input:checked + .advent-day__check {
+  background: var(--accent-green);
+  border-color: var(--accent-green-dark);
+  box-shadow: inset 0 0 0 4px var(--bg-card);
+}
+
+.advent-day__body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.advent-day__date {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.advent-day__word {
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+}
+
+.advent-day__task {
+  font-size: 0.98rem;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+.advent-day--done .advent-day__word,
+.advent-day--done .advent-day__task {
+  opacity: 0.6;
+}
+
+.advent-day__link {
+  margin: 4px 0 0 40px;
+  font-size: 0.95rem;
 }

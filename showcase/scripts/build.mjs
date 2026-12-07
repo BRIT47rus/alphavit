@@ -24,6 +24,7 @@ import { igryPages } from './igry-pages.mjs';
 import { ekranyPages } from './ekrany-pages.mjs';
 import { raskraskiPages } from './raskraski-pages.mjs';
 import { pechatPages } from './pechat-pages.mjs';
+import { novogodniePages } from './novogodnie-pages.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.dirname(fileURLToPath(import.meta.url)); // showcase/scripts
@@ -61,6 +62,8 @@ const ASSET_SOURCES = {
   '/js/beta-signup.js': 'scripts/beta-signup.js',
   '/js/poems.js': 'scripts/poems.js',
   '/js/subscription.js': 'scripts/subscription.js',
+  '/js/novogodnie.js': 'scripts/novogodnie.js',
+  '/js/imya-page.js': 'scripts/imya-page.js',
 };
 const ASSET_VER = {};
 for (const [url, srcRel] of Object.entries(ASSET_SOURCES)) {
@@ -193,6 +196,8 @@ PAGES.push(...raskraskiPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.
    категория «Раскраски-азбука» ведёт на существующий открытый /raskraski/
    (URL раскрасок не переезжают - они уже проиндексированы). В sitemap попадает. */
 PAGES.push(...pechatPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+/* Новогодний кластер (2026-12-07): адвент, письмо Деду Морозу, зимние листы /pechat/novogodnie/ */
+PAGES.push(...novogodniePages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 
 /* Экраны игры (решение владельца 2026-11-23): только для поиска, в sitemap есть,
    ссылок с сайта нет - на витрине пользователь переходит только на game.bukwosha.ru.

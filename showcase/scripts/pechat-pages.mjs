@@ -11,12 +11,13 @@ import {
   WORDS_SHORT, WORDS_SYL2, WORDS_SYL3, LABIRINTY, PROPISI_DECO,
 } from '../src/data/pechat.mjs';
 import { GAME_URL } from '../src/config.mjs';
+import { imyaBody } from '../src/scripts/imya-page.js';
 
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const BASE = '/pechat/';
-const HOME = { name: 'Главная', url: '/' };
-const SECTION = { name: 'Печатные материалы', url: BASE };
+export const HOME = { name: 'Главная', url: '/' };
+export const SECTION = { name: 'Печатные материалы', url: BASE };
 const GAME_ROOT = GAME_URL.replace(/\/$/, '');
 
 /* ── QR: модули → один path со склейкой горизонтальных серий ── */
@@ -116,7 +117,7 @@ const buildMaze = (w, h, rnd) => {
 };
 
 /* Лабиринт → inline SVG. Буквы слова раскладываются вдоль верного пути по порядку. */
-const mazeSvg = (word, letter) => {
+export const mazeSvg = (word, letter) => {
   const n = word.length;
   const w = n <= 3 ? 8 : n <= 5 ? 10 : 12;
   const { vw, hw, path } = buildMaze(w, w, mulberry32(hashCode(letter + '-' + word)));
@@ -140,7 +141,7 @@ const mazeSvg = (word, letter) => {
 };
 
 /* ── Шаблоны ── */
-const head = ({ site, url, title, description, keywords, ogType, jsonld }) => `<!DOCTYPE html>
+export const head = ({ site, url, title, description, keywords, ogType, jsonld }) => `<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
@@ -178,18 +179,18 @@ const head = ({ site, url, title, description, keywords, ogType, jsonld }) => `<
 ${jsonld.map((o) => `  <script type="application/ld+json">\n  ${JSON.stringify(o, null, 2).split('\n').join('\n  ')}\n  </script>`).join('\n')}
 </head>`;
 
-const crumbsHtml = (items) =>
+export const crumbsHtml = (items) =>
   `<nav class="crumbs" aria-label="Навигация по разделу">` +
   items.map((it, i) => (i === items.length - 1 ? `<span>${esc(it.name)}</span>` : `<a href="${it.url}">${esc(it.name)}</a><span aria-hidden="true">›</span>`)).join('') +
   `</nav>`;
 
-const breadcrumbLd = (site, items) => ({
+export const breadcrumbLd = (site, items) => ({
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
   itemListElement: items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.name, item: site + it.url })),
 });
 
-const bodyHtml = (inner, extraScript = '') => `<body>
+export const bodyHtml = (inner, extraScript = '') => `<body>
   <!--HEADER-->
 
   <main id="main">
@@ -206,8 +207,8 @@ ${extraScript}  <script src="/js/main.js" defer></script>
 </html>
 `;
 
-const audienceLd = { '@type': 'PeopleAudience', suggestedMinAge: 3, suggestedMaxAge: 7 };
-const creativeLd = (site, url, name, description, letterWord) => ({
+export const audienceLd = { '@type': 'PeopleAudience', suggestedMinAge: 3, suggestedMaxAge: 7 };
+export const creativeLd = (site, url, name, description, letterWord) => ({
   '@context': 'https://schema.org',
   '@type': 'CreativeWork',
   name,
@@ -229,7 +230,7 @@ const highlightLetter = (word, letter) =>
     .join('');
 
 /* Общая рамка листа А4 */
-const sheetFrame = (tag, body, qrUrl, qrNote) => `<div class="sheet-wrap">
+export const sheetFrame = (tag, body, qrUrl, qrNote) => `<div class="sheet-wrap">
   <div class="sheet" data-sheet>
     <div class="sheet__head">
       <img src="/img/logo-360.webp" width="52" height="52" alt="">
@@ -246,7 +247,7 @@ ${body}
   </div>
 </div>`;
 
-const printActions = (gameLink, gameLabel) => `<div class="pechat-actions">
+export const printActions = (gameLink, gameLabel) => `<div class="pechat-actions">
   <button class="btn js-only" type="button" data-print>Распечатать / сохранить PDF</button>
   <a class="btn btn-cta" href="${gameLink}" target="_blank" rel="noopener">${gameLabel}</a>
 </div>
@@ -279,6 +280,10 @@ ${cat('cat-slogi', 'green', 'Карточки слогов и кубики дл�
 ${cat('cat-labirinty', 'gold', 'Бумажные лабиринты с буквами', '/pechat/labirinty/', '30 лабиринтов: помоги котёнку Буквоше дойти до звёздочки и собери буквы слова по порядку. Слова - те же, что в раскрасках.', 'Лабиринты по буквам', null)}
 
 ${cat('cat-raskraski', 'purple', 'Раскраски-азбука', '/raskraski/', '30 раскрасок от Арбуза до Яблока: раскрасьте онлайн прямо в браузере или распечатайте лист А4. Под каждой буквой - стих и загадка.', 'Смотреть раскраски', null)}
+
+${cat('cat-imya', 'green', 'Пропись с именем ребёнка', '/pechat/propisi-po-imeni/', 'Введите имя - и получите лист А4: имя по контуру, строчки для письма и место для рисунка. Первые буквы своего имени - с первого занятия.', 'Сделать пропись', null)}
+
+${cat('cat-ny', 'gold', 'Новогодние листы и адвент', '/pechat/novogodnie/', 'Зимние прописи, лабиринт «Дорога к Деду Морозу», карточки слов, адвент на 24 дня и письмо Деду Морозу - к празднику и после него.', 'Новогодние листы', null)}
 
       <div class="mascot-wrap">
       <section class="section-card accent-edge--blue has-mascot" aria-labelledby="how">
@@ -385,6 +390,7 @@ ${cards}
         <h2 id="how">Как заниматься</h2>
         <p>Обведите букву пальцем или карандашом по контуру, затем повторите её на строчках - сначала по серым подсказкам, потом самостоятельно; в последней строчке буквы письменные, как в тетради. Картинку раскрасьте и найдите в ней букву.</p>
         <p>После листа откройте игру «Буквоша» по QR-коду внизу: буква и слово произносятся вслух, а на экране «Нарисуй букву» её можно обвести пальцем.</p>
+        <p class="subscribe__note">Хотите пропись с именем ребёнка? Введите имя на странице <a href="/pechat/propisi-po-imeni/">«Пропись с именем»</a>.</p>
       </section>`;
   return {
     url: PROPISI_BASE,
@@ -849,6 +855,61 @@ ${riddleBlock}
   };
 };
 
+/* ── Именная пропись (MVP, 2026-12-07): лист по введённому имени ── */
+const IMYA_URL = '/pechat/propisi-po-imeni/';
+const IMYA_EXAMPLE = 'МИША';
+
+const imyaPage = (site) => {
+  const url = IMYA_URL;
+  const items = [HOME, SECTION, { name: 'Прописи', url: PROPISI_BASE }, { name: 'Пропись с именем', url }];
+  const title = 'Пропись с именем ребёнка — распечатать А4 бесплатно | Буквоша';
+  const description = 'Введите имя ребёнка - и получите лист А4: имя по контуру, строчки для письма и место для рисунка. Для первых букв своего имени. Без регистрации.';
+  const gameLink = GAME_ROOT;
+  const inner = `      ${crumbsHtml(items)}
+      <div class="page-panel hero-panel">
+        <h1>Пропись с именем ребёнка</h1>
+        <p class="lead">Напишите имя русскими буквами - лист соберётся сразу. Ребёнок обводит имя по контуру и пишет его сам: так учатся узнавать свои буквы.</p>
+      </div>
+
+      <section class="section-card" aria-labelledby="form">
+        <h2 id="form">Имя для листа</h2>
+        <form class="sheet-form" data-imya-form novalidate>
+          <label for="imya-name">Имя ребёнка (до 10 букв)</label>
+          <div class="sheet-form__row">
+            <input id="imya-name" name="name" type="text" value="Миша" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            <button class="btn btn--outline" type="submit">Обновить лист</button>
+          </div>
+          <p class="sheet-form__error" data-imya-error role="alert"></p>
+        </form>
+        <p class="subscribe__note">Имя никуда не отправляется: лист собирается прямо в браузере.</p>
+      </section>
+
+      <section class="section-card" data-sheet-holder data-imya-sheet aria-labelledby="sheet">
+        <h2 id="sheet" class="visually-hidden">Лист для печати</h2>
+        ${sheetFrame(`Пропись · ${IMYA_EXAMPLE}`, imyaBody(IMYA_EXAMPLE), gameLink, `Играть в «Буквошу» бесплатно: <b>bukwosha.ru</b>`)}
+        ${printActions(gameLink, 'Открыть игру «Буквоша»')}
+      </section>
+
+      <section class="section-card" aria-labelledby="how">
+        <h2 id="how">Как заниматься с именем</h2>
+        <p>Сначала ребёнок обводит каждую букву имени пальцем, потом карандашом. Строчки под именем - сначала по серым подсказкам, затем самостоятельно. Последняя строчка - письменные буквы, как в тетради.</p>
+        <p>Имя - самое важное слово для малыша. Назовите каждую букву вслух, как в игре «Буквоша», и попросите найти в имени первую букву. Дальше - <a href="${PROPISI_BASE}">прописи всех букв</a>.</p>
+      </section>`;
+  return {
+    url,
+    dist: 'pechat/propisi-po-imeni/index.html',
+    html: head({
+      site, url, title, description,
+      keywords: 'пропись с именем, имя ребёнка прописи, прописи с именем распечатать, учимся писать имя, именная пропись',
+      ogType: 'website',
+      jsonld: [
+        creativeLd(site, url, 'Пропись с именем ребёнка', description, null),
+        breadcrumbLd(site, items),
+      ],
+    }) + '\n' + bodyHtml(inner, '  <script type="module" src="/js/imya-page.js"></script>\n  <script src="/js/pechat.js" defer></script>\n'),
+  };
+};
+
 /* ── Точка входа ── */
 export function pechatPages(site) {
   const poems = readPoems();
@@ -864,5 +925,6 @@ export function pechatPages(site) {
     sylCardsPage(site, 3),
     labCatalog(site),
     ...LABIRINTY.map((l, idx) => labLetterPage(site, l, idx, poems.get(l.letter))),
+    imyaPage(site),
   ];
 }
