@@ -1,5 +1,5 @@
 {
-  "built": "2026-12-07T20:55:58.007Z",
+  "built": "2026-12-07T21:00:49.956Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -4029,6 +4029,237 @@
       "h1Count": 1,
       "noPlaceholder": true
     },
+    "/pechat/trafarety/sharik/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/trafarety/sharik2/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/trafarety/sharik3/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/trafarety/tort/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/trafarety/tort2/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/trafarety/tort3/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/trafarety/girlyanda/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/trafarety/girlyanda2/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/trafarety/girlyanda3/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/trafarety/kolpak/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/trafarety/kolpak2/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/trafarety/kolpak3/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/trafarety/morozhenoe/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/trafarety/morozhenoe2/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/trafarety/morozhenoe3/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/trafarety/korona/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/trafarety/korona2/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/trafarety/korona3/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/trafarety/konfetti/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/trafarety/konfetti2/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/trafarety/konfetti3/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
     "/poleznoe/novogodnie-trafarety/": {
       "title": true,
       "description": true,
@@ -4096,6 +4327,17 @@
       "noPlaceholder": true
     },
     "/poleznoe/trafarety-k-9-maya/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/trafarety-na-den-rozhdeniya/": {
       "title": true,
       "description": true,
       "canonical": true,
@@ -4606,7 +4848,7 @@
   "subscriptionJsGzipKB": 2.86,
   "swGzipKB": 1.44,
   "pwa": {
-    "build": "b051b052"
+    "build": "4a1eef49"
   },
   "errors": [],
   "warnings": []
