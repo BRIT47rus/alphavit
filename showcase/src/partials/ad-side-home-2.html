@@ -1,0 +1,37 @@
+<!-- Yandex.RTB R-A-20510314-5: второй правый боковой блок 240×600 на главной (RU).
+     Под первым правым блоком (R-A-20510314-2). Рендерится сразу, ПОКАЗЫВАЕТСЯ только
+     если под первым блоком целиком помещается 600 px во вьюпорт: иначе скрыт.
+     Пороги обязаны совпадать с matchMedia ниже и с .ad-side--home-2 в main.css. -->
+<aside class="ad-side--home-2" aria-label="Рекламный блок">
+  <span class="ad-side__label">Реклама</span>
+  <div id="yandex_rtb_R-A-20510314-5-home" class="ad-side__rtb"></div>
+  <script>
+  window.yaContextCb = window.yaContextCb || [];
+  window.yaContextCb.push(() => {
+    if (!window.matchMedia('(min-width: 1640px)').matches) return;
+    Ya.Context.AdvManager.render({
+      "blockId": "R-A-20510314-5",
+      "renderTo": "yandex_rtb_R-A-20510314-5-home"
+    })
+  })
+  </script>
+  <script>
+  (function () {
+    var APPROX_H = 600; /* расчётная высота блока 240×600 (до отрисовки высоты нет) */
+    var el = document.currentScript.closest('aside');
+    var first = document.querySelector('.ad-side--home');
+    var mq = window.matchMedia('(min-width: 1640px)');
+    /* top - низ первого правого блока + 16: РСЯ отдаёт первый блок высотой 40–60% окна,
+       поэтому второй считаем от его фактической высоты, а не от константы. */
+    function place() {
+      var top = first ? Math.ceil(first.getBoundingClientRect().bottom) + 16 : 508;
+      el.style.setProperty('--ad-side-home-2-top', top + 'px');
+      return top + APPROX_H <= window.innerHeight - 8;
+    }
+    function update() { el.classList.toggle('ad-side--visible', mq.matches && place()); }
+    window.addEventListener('resize', update);
+    if (first && window.ResizeObserver) new ResizeObserver(update).observe(first);
+    update();
+  })();
+  </script>
+</aside>

@@ -436,6 +436,11 @@ const AD_SIDE_2_EN = read(path.join(SRC, 'partials', 'ad-side-2.en.html'));
 /* Боковой блок на главной (R-A-20510314-2, ширина ≥ 1640 px) - RU и EN. */
 const AD_SIDE_HOME = read(path.join(SRC, 'partials', 'ad-side-home.html'));
 const AD_SIDE_HOME_EN = read(path.join(SRC, 'partials', 'ad-side-home.en.html'));
+/* Главная: левый блок 240×600 (R-A-20510314-7) и второй правый 240×600 (R-A-20510314-5). */
+const AD_SIDE_HOME_LEFT = read(path.join(SRC, 'partials', 'ad-side-home-left.html'));
+const AD_SIDE_HOME_LEFT_EN = read(path.join(SRC, 'partials', 'ad-side-home-left.en.html'));
+const AD_SIDE_HOME_2 = read(path.join(SRC, 'partials', 'ad-side-home-2.html'));
+const AD_SIDE_HOME_2_EN = read(path.join(SRC, 'partials', 'ad-side-home-2.en.html'));
 const AD_SIDE_HOME_PAGES = ['/', '/en/'];
 /* Страницы, на которых рекламы нет вовсе (2026-12-04): оплата, оферта, возврат,
    политика. Человек пришёл решать денежный/правовой вопрос - баннеры здесь
@@ -531,28 +536,32 @@ const wantAdSide = (url) =>
    - «в конце»: перед закрывающим </div> контентной колонки у </main> (если токен не там);
    - «по середине»: на стыке </section><section, ближайшем к середине контента,
      только если чистого текста ≥ AD_MID_MIN_TEXT (большие статьи);
-   - «два средних» (2026-12-04): у очень длинных статей (≥ AD_MID2_MIN_TEXT) вместо
+   - «несколько средних» (2026-12-08): их число = целые шаги по AD_MID_STEP знаков (до AD_MID_MAX), равномерно по контенту; с верхним и нижним не больше AD_TOTAL_MAX. Прежде (2026-12-04): у очень длинных статей вместо
      одного среднего ставятся два - на 1/3 и 2/3 контента, чтобы между баннерами
      оставалось сопоставимое количество текста (пример: «Стихи и загадки для букв»,
      ~15,8 тыс. знаков - 4 баннера с шагом ≈ 3,9 тыс. знаков).
    У добавляемых баннеров renderTo уникален (-top/-mid/-bottom): один blockId РСЯ
    можно вызывать на странице несколько раз. */
 const AD_MID_MIN_TEXT = 6000;
-const AD_MID2_MIN_TEXT = 12000;
+/* 2026-12-08: средних баннеров столько, сколько целых шагов по ~3,9 тыс. знаков
+   (не больше AD_MID_MAX): с верхним и нижним на странице до 6 баннеров. */
+const AD_MID_STEP = 3900;
+const AD_MID_MAX = 4;
+const AD_TOTAL_MAX = 6;
 /* Карточки-раскраски/прописи заканчиваются рядом кнопок «Все …» / «Следующая
    буква». Второй (нижний) баннер там встаёт сразу под ними - убираем: на этих
    страницах остаётся верхний баннер и боковой блок. */
 const skipBottomAd = (url) =>
   /^\/raskraski\/[^/]+\/$/.test(url) ||
   /^\/pechat\/(?:propisi|slogi|labirinty)\/[^/]+\/$/.test(url);
-const adBanner = (renderTo) => `  <aside class="ad-slot" aria-label="Рекламный блок">
+const adBanner = (renderTo, blockId = 'R-A-20510314-1') => `  <aside class="ad-slot" aria-label="Рекламный блок">
     <span class="ad-slot__label">Реклама</span>
     <div id="${renderTo}" class="ad-slot__rtb"></div>
     <script>
     window.yaContextCb = window.yaContextCb || [];
     window.yaContextCb.push(() => {
       Ya.Context.AdvManager.render({
-        "blockId": "R-A-20510314-1",
+        "blockId": "${blockId}",
         "renderTo": "${renderTo}"
       })
     })
@@ -755,10 +764,9 @@ for (const page of PAGES) {
       .replace(/\s+/g, ' ')
       .trim().length;
     if (textLen >= AD_MID_MIN_TEXT) {
-      const twoMids = textLen >= AD_MID2_MIN_TEXT;
-      const targets = twoMids
-        ? [contentStart + (contentEnd - contentStart) / 3, contentStart + (contentEnd - contentStart) * 2 / 3]
-        : [(contentStart + contentEnd) / 2];
+      const midCount = Math.min(AD_MID_MAX, Math.floor(textLen / AD_MID_STEP));
+      const contentLen = contentEnd - contentStart;
+      const targets = Array.from({ length: midCount }, (_, i) => contentStart + (contentLen * (i + 1)) / (midCount + 1));
       const seamRe = /<\/section>\s*<section\b/g;
       const seams = [];
       let seam;
@@ -767,10 +775,9 @@ for (const page of PAGES) {
         if (pos <= contentStart || pos >= contentEnd) continue;
         seams.push(pos);
       }
-      /* Второй mid ставится только со запасом между баннерами (≥ 20 % контента):
-         на страницах-аккордеонах (например «Стихи и загадки для букв») стыков мало,
-         и два баннера вплотную выглядели бы как один сдвоенный. Нет запаса - один mid. */
-      const minGap = (contentEnd - contentStart) * 0.2;
+      /* Соседние средние - не ближе половины равного шага: иначе два баннера вплотную
+         выглядели бы как один сдвоенный (на страницах-аккордеонах стыков мало). */
+      const minGap = (contentLen / (midCount + 1)) * 0.5;
       const used = new Set();
       let prevPos = null;
       targets.forEach((target, i) => {
@@ -784,7 +791,7 @@ for (const page of PAGES) {
         if (best) {
           used.add(best.pos);
           prevPos = best.pos;
-          inserts.push({ pos: best.pos, label: twoMids ? `mid-${i + 1}` : 'mid' });
+          inserts.push({ pos: best.pos, label: `mid-${i + 1}` });
         }
       });
     }
@@ -808,9 +815,19 @@ for (const page of PAGES) {
     if (best) inserts.push({ pos: best.pos, label: 'mid6', block: 'mid6' });
     else adBannerWarnings.push(`${page.url}: нет стыка секций - блок R-A-20510314-6 не вставлен`);
   }
+  /* Главная: горизонтальный баннер R-A-20510314-8 между hero-панелью и «Наши игры» */
+  if (adsAllowed && AD_SIDE_HOME_PAGES.includes(page.url)) {
+    const gamesIdx = html.indexOf('<section id="games"');
+    if (gamesIdx !== -1) inserts.push({ pos: gamesIdx, label: 'home', block: 'home8' });
+    else adBannerWarnings.push(`${page.url}: нет <section id="games"> - баннер главной не вставлен`);
+  }
   inserts.sort((a, b) => b.pos - a.pos);
   for (const ins of inserts) {
-    const block = ins.block === 'mid6' ? AD_MID6 : adBanner(`yandex_rtb_R-A-20510314-1-${ins.label}`);
+    const block = ins.block === 'mid6'
+      ? AD_MID6
+      : ins.block === 'home8'
+        ? adBanner(`yandex_rtb_R-A-20510314-8-${ins.label}`, 'R-A-20510314-8')
+        : adBanner(`yandex_rtb_R-A-20510314-1-${ins.label}`);
     html = html.slice(0, ins.pos) + '\n\n' + block + '\n' + html.slice(ins.pos);
     adBanners += 1;
   }
@@ -831,6 +848,7 @@ for (const page of PAGES) {
     adBanners += tokenCount;
   }
   AD_BANNER_COUNT.set(page.url, adBanners);
+  if (adBanners > AD_TOTAL_MAX) adBannerWarnings.push(`${page.url}: горизонтальных баннеров ${adBanners}, максимум ${AD_TOTAL_MAX}`);
 
   // Загрузчик РСЯ - один раз в <head> (кроме /play/ и NO_ADS_PAGES)
   if (adsAllowed && !page.url.startsWith('/play/')) {
@@ -845,7 +863,10 @@ for (const page of PAGES) {
         '\n\n  ' + (page.lang === 'en' ? AD_SIDE_2_EN : AD_SIDE_2);
       html = html.replace('</body>', `  ${side}\n</body>`);
     } else if (AD_SIDE_HOME_PAGES.includes(page.url)) {
-      html = html.replace('</body>', `  ${page.lang === 'en' ? AD_SIDE_HOME_EN : AD_SIDE_HOME}\n</body>`);
+      const homeSide = page.lang === 'en'
+        ? [AD_SIDE_HOME_EN, AD_SIDE_HOME_LEFT_EN, AD_SIDE_HOME_2_EN]
+        : [AD_SIDE_HOME, AD_SIDE_HOME_LEFT, AD_SIDE_HOME_2];
+      html = html.replace('</body>', `  ${homeSide.join('\n  ')}\n</body>`);
     } else if (wantAdSide5(page.url)) {
       html = html.replace('</body>', `  ${AD_SIDE_5}\n</body>`);
     }
@@ -1289,7 +1310,7 @@ if (/Disallow: \/play\//.test(read(path.join(DIST, 'robots.txt'))))
   errors.push('robots.txt: /play/ запрещён — робот не увидит noindex на /play/bukvosha/');
 
 // 5.4d. Горизонтальные баннеры РСЯ: токен + добавленные билдом. На статьях и в
-// «Полезном» - 2, в больших статьях - 3, в очень длинных (≥ AD_MID2_MIN_TEXT) - 4,
+// «Полезном» - 2, в больших статьях - 3, в длинных (≥ AD_MID_MIN_TEXT, по шагам AD_MID_STEP) - до 6,
 // на остальных страницах - 1, на плеере /play/ - 0 (noindex). Ожидание считает
 // тот же код, что вставлял (AD_BANNER_COUNT).
 const AD_EXCLUDE = ['/play/bukvosha/'];
@@ -1307,13 +1328,18 @@ if (ADS_ENABLED) for (const page of PAGES) {
 if (ADS_ENABLED) for (const page of PAGES) {
   const html = read(path.join(DIST, page.dist));
   const n = (html.match(/class="ad-side(?: ad-side--(?:2|5))?"/g) || []).length +
-    (html.match(/class="ad-side--home"/g) || []).length;
+    (html.match(/class="ad-side--home(?:-left|-2)?"/g) || []).length;
   const want = wantAdSide(page.url)
     ? 2
-    : AD_SIDE_HOME_PAGES.includes(page.url) || wantAdSide5(page.url)
-      ? 1
-      : 0;
+    : AD_SIDE_HOME_PAGES.includes(page.url)
+      ? 3
+      : wantAdSide5(page.url)
+        ? 1
+        : 0;
   if (n !== want) errors.push(`${page.url}: боковых зон рекламы ${n}, ожидалось ${want}`);
+  if (AD_SIDE_HOME_PAGES.includes(page.url) && !(html.includes('R-A-20510314-7') && html.includes('R-A-20510314-5') && html.includes('R-A-20510314-8'))) {
+    errors.push(`${page.url}: на главной нет блоков R-A-20510314-7 / -5 / -8`);
+  }
   if (wantAdSide(page.url) && !html.includes('R-A-20510314-3')) {
     errors.push(`${page.url}: нет второго бокового блока R-A-20510314-3`);
   }

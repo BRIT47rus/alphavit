@@ -1542,6 +1542,31 @@ html:not(.js) .riddle-reveal { display: none; }
     z-index: 30;
   }
 }
+/* Главная: левый блок 240×600 (R-A-20510314-7) - при высоте окна ≥ 700 px.
+   Второй правый 240×600 (R-A-20510314-5) - под первым, показ скриптом
+   (класс ad-side--visible), только если помещается во вьюпорт. */
+.ad-side--home-left { display: none; }
+@media (min-width: 1640px) and (min-height: 700px) {
+  .ad-side--home-left {
+    display: block;
+    position: fixed;
+    top: 92px;
+    left: 16px;
+    width: 240px;
+    z-index: 30;
+  }
+}
+.ad-side--home-2 { display: none; }
+@media (min-width: 1640px) {
+  .ad-side--home-2.ad-side--visible {
+    display: block;
+    position: fixed;
+    top: var(--ad-side-home-2-top, 508px);
+    right: 16px;
+    width: 240px;
+    z-index: 30;
+  }
+}
 
 /* ─── Второй боковой блок РСЯ (R-A-20510314-3): вертикальный, появляется после
    прокрутки ≈ 400 px (≈ высота первого блока - за показ отвечает скрипт в

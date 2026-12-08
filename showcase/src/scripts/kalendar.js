@@ -47,7 +47,6 @@ if (typeof document !== 'undefined') {
       });
     });
 
-    document.querySelector('[data-kalendar-print]')?.addEventListener('click', () => window.print());
     document.querySelector('[data-kalendar-reset]')?.addEventListener('click', () => {
       done.clear();
       save();

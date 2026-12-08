@@ -1,0 +1,18 @@
+<!-- Yandex.RTB R-A-20510314-7: left side block 240×600 on the home page (EN).
+     The RTB loader is set once in <head> (see build.mjs); only the render lives here.
+     Visible only at ≥ 1640 px width and ≥ 700 px window height. Thresholds must match
+     the matchMedia below and .ad-side--home-left in main.css. -->
+<aside class="ad-side--home-left" aria-label="Advertisement">
+  <span class="ad-side__label">Ad</span>
+  <div id="yandex_rtb_R-A-20510314-7-home" class="ad-side__rtb"></div>
+  <script>
+  window.yaContextCb = window.yaContextCb || [];
+  window.yaContextCb.push(() => {
+    if (!window.matchMedia('(min-width: 1640px) and (min-height: 700px)').matches) return;
+    Ya.Context.AdvManager.render({
+      "blockId": "R-A-20510314-7",
+      "renderTo": "yandex_rtb_R-A-20510314-7-home"
+    })
+  })
+  </script>
+</aside>
