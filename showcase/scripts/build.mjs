@@ -130,6 +130,10 @@ const PAGES = [
      новогодними и с трафаретами снеговика. */
   { file: 'poleznoe/stihi-pro-snegovika.html', dist: 'poleznoe/stihi-pro-snegovika/index.html', url: '/poleznoe/stihi-pro-snegovika/' },
   { file: 'poleznoe/kubiki-zayceva-doma.html', dist: 'poleznoe/kubiki-zayceva-doma/index.html', url: '/poleznoe/kubiki-zayceva-doma/' },
+  /* Обзор методик обучения буквам и чтению (2026-12-08): 7 подходов + карточки Домана,
+     источники (Эльконин, Жукова, Зайцев, Монтессори, Доман), таблица-список, FAQ.
+     Ведётся с категории «Учимся читать», перелинковка с Зайцевым, прописями и стихами для букв. */
+  { file: 'poleznoe/metodiki-obucheniya-chteniyu.html', dist: 'poleznoe/metodiki-obucheniya-chteniyu/index.html', url: '/poleznoe/metodiki-obucheniya-chteniyu/' },
   { file: 'poleznoe/zvuki-ili-nazvaniya-bukv.html', dist: 'poleznoe/zvuki-ili-nazvaniya-bukv/index.html', url: '/poleznoe/zvuki-ili-nazvaniya-bukv/' },
   { file: 'poleznoe/s-kakih-bukv-nachinat.html', dist: 'poleznoe/s-kakih-bukv-nachinat/index.html', url: '/poleznoe/s-kakih-bukv-nachinat/' },
   { file: 'poleznoe/chtenie-po-slogam-ne-poluchaetsya.html', dist: 'poleznoe/chtenie-po-slogam-ne-poluchaetsya/index.html', url: '/poleznoe/chtenie-po-slogam-ne-poluchaetsya/' },
