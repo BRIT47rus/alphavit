@@ -22,7 +22,7 @@
  * Пул слов/озвучка/подсказки/бездействие - 1:1 с «Собери слово»
  * (BUILD_WORDS + «Сложность слов» родзоны, без повтора 3 недавних).
  * НОВЫХ звуков и картинок нет. RU-игра: EN-меню не видит. Пока
- * бесплатная - премиум одной строкой в PREMIUM_GAMES (см. premium.ts).
+ * премиум (видео, звёзды или подписка) - PREMIUM_GAMES (см. premium.ts).
  *
  * Механика монтируется prefetch-ом из меню - задание звучит только
  * через playVoiceSequence (гейт «первый тап» встроен, правило 16).
@@ -60,6 +60,11 @@ import {
 import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { reportMissingVoice } from '../utils/studyHelpers';
 import { ymGameWin } from '../utils/metrikaGame';
+import { getWordDuration } from '../utils/letterAudio';
+import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
+import { useSubscriptionActive } from '../utils/subscription';
+import { isYandexPlatform } from '../utils/yandex';
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES, BUTTON_STYLES } from '../utils/sharedStyles';
@@ -160,6 +165,10 @@ type TrainWagonProps = {
   /** Цвет обводки следующего места = цвет верного слога (как в WordSlot). */
   correctColor: string | null;
   celebrating: boolean;
+  /** Слог уже прозвучал в диктовке победы - вагон золотой (2026-12-08). */
+  gold: boolean;
+  /** Слог звучит прямо сейчас - вагон чуть крупнее. */
+  speaking: boolean;
   width: number;
   height: number;
   font: number;
@@ -167,9 +176,18 @@ type TrainWagonProps = {
   onPress: () => void;
 };
 
-function TrainWagon({ index, syllable, isNext, correctColor, celebrating, width, height, font, reduceMotion, onPress }: TrainWagonProps) {
+function TrainWagon({ index, syllable, isNext, correctColor, celebrating, gold, speaking, width, height, font, reduceMotion, onPress }: TrainWagonProps) {
   // Появление слога: пружинка scale (null → id), как flash у WordSlot
   const fill = useRef(new Animated.Value(syllable ? 1 : 0)).current;
+  // «Говорит»: вагон чуть подрастает, пока звучит его слог
+  const speak = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (reduceMotion) {
+      speak.setValue(1);
+      return;
+    }
+    Animated.spring(speak, { toValue: speaking ? 1.14 : 1, friction: 5, tension: 170, useNativeDriver: true }).start();
+  }, [speaking, reduceMotion, speak]);
   const prevIdRef = useRef<number | null>(syllable ? syllable.id : null);
   // Пульс следующего пустого места
   const pulse = useRef(new Animated.Value(1)).current;
@@ -215,7 +233,7 @@ function TrainWagon({ index, syllable, isNext, correctColor, celebrating, width,
     ]).start();
   }, [celebrating, syllable, reduceMotion, fill]);
 
-  const scale = fill.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] });
+  const scale = Animated.multiply(fill.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }), speak);
   const pulseScale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] });
 
   return (
@@ -234,7 +252,10 @@ function TrainWagon({ index, syllable, isNext, correctColor, celebrating, width,
           style={[
             styles.wagonBody,
             syllable
-              ? [{ width, height, backgroundColor: syllableColor(syllable.sound) }, styles.wagonFilled]
+              ? [
+                  { width, height, backgroundColor: gold ? APP_THEME.goldBright : syllableColor(syllable.sound) },
+                  styles.wagonFilled,
+                ]
               : [
                   styles.wagonGhost,
                   {
@@ -362,6 +383,8 @@ export default function WordTrainScreen() {
   const [steams, setSteams] = useState<number[]>([]);
   const steamIdRef = useRef(0);
   const [showWinButtons, setShowWinButtons] = useState(false);
+  /** Индекс слога, который сейчас диктуется в победе (-1 - никакого). Золото - до него включительно. */
+  const [voiced, setVoiced] = useState(-1);
   const [mascotPose, setMascotPose] = useState<MascotPose>('idle');
   const [liveMsg, setLiveMsg] = useState({ n: 0, text: '' });
 
@@ -500,12 +523,29 @@ export default function WordTrainScreen() {
     }, IDLE_HINT_MS);
   }, [schedule, triggerHint]);
 
+  /** Поезд въезжает справа - в начале каждого раунда (800 мс, выезд к станции). */
+  const arriveTrain = useCallback(() => {
+    if (reduceMotion) {
+      trainX.setValue(0);
+      return;
+    }
+    trainX.setValue(r.width);
+    Animated.timing(trainX, { toValue: 0, duration: 800, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [trainX, reduceMotion, r.width]);
+
   /** Остановить «трогаемся»-цикл состава (праздник кончился). */
   const chugStop = useCallback(() => {
     chugLoopRef.current?.stop();
     chugLoopRef.current = null;
     trainX.setValue(0);
   }, [trainX]);
+
+  /** Поезд уезжает влево - после озвучки победы (700 мс). */
+  const departTrain = useCallback(() => {
+    if (reduceMotion) return;
+    chugStop();
+    Animated.timing(trainX, { toValue: -r.width, duration: 700, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start();
+  }, [chugStop, trainX, reduceMotion, r.width]);
 
   /** Раздать новое слово: гасим голос, снимаем анимации, сбрасываем раунд. */
   const dealWord = useCallback(
@@ -525,8 +565,11 @@ export default function WordTrainScreen() {
       setWrong({ id: 0, token: 0 });
       setSteams([]);
       setShowWinButtons(false);
+      setVoiced(-1);
       setMascotPose('idle');
       resetIdleTimer();
+      // Новый раунд - поезд въезжает справа (2026-12-08)
+      arriveTrain();
       // Задание раунда: «Собери слово!» + слово - обе записи mp3
       // (гейт «первый тап» встроен в playVoiceSequence - prefetch молчит)
       const w = BUILD_WORDS[index];
@@ -537,7 +580,7 @@ export default function WordTrainScreen() {
         ]);
       }, 250);
     },
-    [stopVoices, clearAll, chugStop, resetIdleTimer, schedule],
+    [stopVoices, clearAll, chugStop, resetIdleTimer, schedule, arriveTrain],
   );
 
   /** Победа: состав трогается, пар, конфетти, похвала → слоги → слово. */
@@ -583,9 +626,10 @@ export default function WordTrainScreen() {
 
     // Похвала → 200 мс → слог1 → 200 мс → слог2 → … → 100 мс → слово целиком
     let t = winDelay + actionDur('molodectusobralslovo') + PRAISE_GAP_MS;
-    word.syllables.forEach((s) => {
+    word.syllables.forEach((s, i) => {
       const at = t;
       schedule(() => {
+        setVoiced(i);
         Speech.stop();
         stopSyllableSound();
         void playSyllableSound(s.sound).then((played) => {
@@ -595,6 +639,8 @@ export default function WordTrainScreen() {
       t += sylDur(s.sound) + SYL_GAP_MS;
     });
     schedule(() => {
+      // Слово целиком: все вагоны золотые, без «увеличения» (слоги отзвучали)
+      setVoiced(totalSlots);
       Speech.stop();
       stopWordSound();
       void playWordSound(word.text.toLowerCase()).then((played) => {
@@ -602,11 +648,15 @@ export default function WordTrainScreen() {
       });
     }, t + 100);
 
+    // Поезд уезжает влево, когда слово договорено (длительность записи слова)
+    const wordDur = getWordDuration(word.text.toLowerCase()) ?? 1000;
+    schedule(() => departTrain(), t + 100 + wordDur + 150);
+
     // Кнопки победы - после первой волны праздника
     schedule(() => setShowWinButtons(true), 600);
     // Страховка «залип в празднике» - снимается тапом по «🎵 Стих»/«Далее»
     schedule(() => dealWord(pickNextWord(wordIndexRef.current)), NEXT_WORD_FALLBACK_MS);
-  }, [word, totalSlots, reduceMotion, schedule, chugStop, pushSteam, trainX, dealWord, pickNextWord, announce]);
+  }, [word, totalSlots, reduceMotion, schedule, chugStop, departTrain, pushSteam, trainX, dealWord, pickNextWord, announce]);
 
   /** Прицепить вагон (общее для верного тапа и авто-подсказки). */
   const couple = useCallback(
@@ -756,6 +806,8 @@ export default function WordTrainScreen() {
     playSfx('click');
     // Ребёнок активен: снимаем и хвост победной речи, и 30-с страховку
     clearAll();
+    // Хвост диктовки отменён - поезд уезжает сейчас, стих играет без него
+    departTrain();
     setShowWinButtons(true);
     Speech.stop();
     stopActionSound();
@@ -766,13 +818,20 @@ export default function WordTrainScreen() {
     void playVerseSound(word.text).then((played) => {
       if (!played) reportMissingVoice('verse', word.text);
     });
-  }, [celebrating, word, clearAll]);
+  }, [celebrating, word, clearAll, departTrain]);
 
   /** «Далее ➡» - раздать следующее слово. */
   const handleNext = useCallback(() => {
     playSfx('click');
     dealWord(pickNextWord(wordIndexRef.current));
   }, [dealWord, pickNextWord]);
+
+  // Первый раунд: поезд въезжает справа при открытии экрана
+  useEffect(() => {
+    arriveTrain();
+    // Одноразово на монтирование: раунды дальше въезжают из dealWord
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Фокус экрана: прогрев медиа, «Сложность слов» из родзоны, возврат
   // посреди праздника - раздать слово заново (как build-word).
@@ -849,7 +908,15 @@ export default function WordTrainScreen() {
     14,
     Math.min(Math.floor(depotH * 0.42), Math.floor((depotW - 12) / (0.62 * maxSylLen))),
   );
-  const cardSize = r.s(portraitPhone ? 64 : 88);
+  // Картинка слова (2026-12-08): крупнее прежнего - ребёнок видит, что собираем
+  const cardSize = r.s(portraitPhone ? 84 : 116);
+  // Баннер внизу - как в «Собери слово»: портрет телефона и десктоп вне Яндекс Игр
+  const subscriptionActive = useSubscriptionActive();
+  const desktopRsy = r.isWeb && !r.isMobilePhone && !subscriptionActive && !isYandexPlatform();
+  const rsyShown = isRsySurfaceEnabled() && (portraitPhone || desktopRsy);
+  const rsySize = adaptiveRsySize(r, portraitPhone);
+  const rsyGapTop = rsyShown ? BANNER_SAFE_GAP : 0;
+  const rsyAreaH = rsyShown ? rsyGapTop + rsySize.height : 0;
   // Цвет обводки следующего пустого места = цвет верного вагона (как в WordSlot)
   const nextCorrect = round.shuffled.find((x) => !x.used && x.originalIndex === nextEmpty);
   const nextColor = nextCorrect ? syllableColor(nextCorrect.sound) : null;
@@ -923,6 +990,8 @@ export default function WordTrainScreen() {
                   isNext={i === nextEmpty}
                   correctColor={nextColor}
                   celebrating={celebrating}
+                  gold={voiced >= i}
+                  speaking={voiced === i}
                   width={wagonW}
                   height={wagonH}
                   font={wagonFont}
@@ -983,6 +1052,13 @@ export default function WordTrainScreen() {
             </View>
           )}
         </View>
+
+        {/* Баннер РСЯ внизу - место занято всегда (как в «Собери слово») */}
+        {rsyShown && (
+          <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: rsyGapTop }]}>
+            <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+          </View>
+        )}
 
         {/* Маскот: грустит на промахах, задумывается при простое */}
         <View pointerEvents="none" style={[styles.mascotHost, { top: r.s(56), right: r.s(10) }]}>
@@ -1104,5 +1180,6 @@ const styles = StyleSheet.create({
   verseBtn: { backgroundColor: APP_THEME.accentViolet },
   nextBtn: { backgroundColor: APP_THEME.accentGreen },
   mascotHost: { position: 'absolute' },
+  rsyArea: { alignItems: 'center', justifyContent: 'center' },
   srOnly: { position: 'absolute', left: -9999, width: 1, height: 1, opacity: 0 },
 });
