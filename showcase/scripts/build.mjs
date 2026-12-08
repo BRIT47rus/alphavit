@@ -67,6 +67,7 @@ const ASSET_SOURCES = {
   '/js/novogodnie.js': 'scripts/novogodnie.js',
   '/js/imya-page.js': 'scripts/imya-page.js',
   '/js/test-gotov.js': 'scripts/test-gotov.js',
+  '/js/kalendar.js': 'scripts/kalendar.js',
 };
 const ASSET_VER = {};
 for (const [url, srcRel] of Object.entries(ASSET_SOURCES)) {
@@ -143,6 +144,9 @@ const PAGES = [
   /* Тест готовности (2026-12-08): интерактивный квиз 2 части (чтение 3-5 лет / школа 5-7 лет),
      JS в src/scripts/test-gotov.js (/js/test-gotov.js). Ведётся с категории «Занятия». */
   { file: 'poleznoe/test-gotov-k-shkole.html', dist: 'poleznoe/test-gotov-k-shkole/index.html', url: '/poleznoe/test-gotov-k-shkole/' },
+  /* Календарь занятий на 30 дней (2026-12-08): чек-лист «10 минут в день» с прямыми
+     ссылками на игры и листы; галочки в localStorage, печать А4 (JS src/scripts/kalendar.js). */
+  { file: 'poleznoe/kalendar-zanyatiy-30-dney.html', dist: 'poleznoe/kalendar-zanyatiy-30-dney/index.html', url: '/poleznoe/kalendar-zanyatiy-30-dney/' },
   { file: 'poleznoe/rebenok-ne-hochet-uchit-bukvy.html', dist: 'poleznoe/rebenok-ne-hochet-uchit-bukvy/index.html', url: '/poleznoe/rebenok-ne-hochet-uchit-bukvy/' },
   { file: 'poleznoe/kak-nauchit-rebenka-chitat-po-anglijski.html', dist: 'poleznoe/kak-nauchit-rebenka-chitat-po-anglijski/index.html', url: '/poleznoe/kak-nauchit-rebenka-chitat-po-anglijski/' },
   { file: 'poleznoe/trenazher-bukv.html', dist: 'poleznoe/trenazher-bukv/index.html', url: '/poleznoe/trenazher-bukv/' },
