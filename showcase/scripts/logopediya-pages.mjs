@@ -75,7 +75,8 @@ const gymSheetPage = (site, sheet) => {
   const items = [HOME, SECTION, HUB_CRUMB, { name: 'Карточки гимнастики', url }];
   const list = EXERCISES.slice(sheet.from, sheet.to);
   const title = `${sheet.title} — распечатать | Буквоша`;
-  const description = 'Карточки артикуляционной гимнастики для детей 3-7 лет: упражнения для губ, языка и щёк с описанием и счётом. Вырежьте и занимайтесь перед зеркалом. Бесплатно.';
+  const groups = [...new Set(list.map((ex) => ex.group))].join(', ');
+  const description = `${sheet.title} для детей 3-7 лет: ${list.length} упражнений (${groups}). Распечатайте А4 и занимайтесь перед зеркалом.`;
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
         <h1>Карточки артикуляционной гимнастики</h1>
