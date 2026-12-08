@@ -187,6 +187,10 @@ const articlePage = (site) => {
         <p class="lead"><strong>Коротко:</strong> первые тексты - это 2-3 предложения из знакомых слогов: «Мама мыла раму», «Вот кот», «Сова спит днём». Гласные выделены цветом, чтобы ребёнок видел части слова. Пять минут в день - и через месяц ребёнок читает сказку сам. 📖</p>
       </div>
 
+      <figure class="article-ill">
+        <img src="/img/poleznoe/teksty-dlya-chteniya-po-slogam.webp" alt="Открытая книга, в которой гласные выделены цветом" width="1200" height="750" loading="lazy" decoding="async">
+      </figure>
+
     <!--AD_SLOT-->
 
       <section class="section-card accent-edge--gold" aria-labelledby="gotovnost">

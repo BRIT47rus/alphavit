@@ -637,6 +637,10 @@ const uchimCifryArticle = (site) => {
         <p class="lead"><strong>Коротко:</strong> цифра - это имя количества. Пока ребёнок не умеет отсчитать «три ложки», писать и узнавать знак рано. Порядок такой: считаем предметы, соотносим цифру и количество, и только потом обводим цифру на прописях. 🔢</p>
       </div>
 
+      <figure class="article-ill">
+        <img src="/img/poleznoe/uchim-cifry.webp" alt="Котёнок в берете показывает цифры на доске" width="1200" height="750" loading="lazy" decoding="async">
+      </figure>
+
     <!--AD_SLOT-->
 
       <section class="section-card accent-edge--gold" aria-labelledby="poryadok">
@@ -754,6 +758,10 @@ const sostavChislaArticle = (site) => {
         <p class="lead"><strong>Коротко:</strong> состав числа - это знание, из каких пар собирается каждое число: «5 - это 1 и 4, 2 и 3, 3 и 2, 4 и 1». Когда пары знает наизусть, примеры решаются в уме, без пальцев и присчитывания. 🏠</p>
       </div>
 
+      <figure class="article-ill">
+        <img src="/img/poleznoe/sostav-chisla.webp" alt="Домик состава числа с парами на этажах" width="1200" height="750" loading="lazy" decoding="async">
+      </figure>
+
     <!--AD_SLOT-->
 
       <section class="section-card accent-edge--gold" aria-labelledby="chto">
@@ -865,6 +873,10 @@ const primeryArticle = (site) => {
         <p><time datetime="${ARTICLE_DATE}">8 декабря 2026</time> · <a href="/poleznoe/">Все статьи раздела «Полезное»</a></p>
         <p class="lead"><strong>Коротко:</strong> примеры - третий этап математики: сначала счёт предметов, потом цифры и состав числа, и только потом примеры. Заниматься лучше по 10-15 примеров в день - коротко и регулярно. ➕</p>
       </div>
+
+      <figure class="article-ill">
+        <img src="/img/poleznoe/primery-do-10-i-20.webp" alt="Тетрадь с примерами и счётные палочки" width="1200" height="750" loading="lazy" decoding="async">
+      </figure>
 
     <!--AD_SLOT-->
 
