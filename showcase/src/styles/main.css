@@ -937,6 +937,16 @@ details[open]::details-content {
 .tale-text { font-size: 1.12rem; line-height: 1.8; }
 .tale-text p { margin: 0 0 1em; }
 .tale-text .verse { line-height: 1.9; }
+
+/* ─── Тексты по слогам (сказки /skazki/po-slogam/, статья «Тексты по слогам») ───
+   Слоги разделены дефисом, гласные выделены: ребёнок видит части слова.
+   Цвет гласных - токен --accent-red-dark (ночная тема перекрашивает сама). */
+.tale-syll { font-size: 1.32rem; line-height: 2.05; }
+.tale-syll .vow,
+.vow { color: var(--accent-red-dark); font-weight: 700; }
+.tx-p { font-size: 1.22rem; line-height: 2.0; }
+.tx-emoji { font-size: 1.35em; }
+
 .tale-nav {
   display: flex;
   flex-wrap: wrap;

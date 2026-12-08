@@ -31,6 +31,7 @@ import { hodilkiPages } from './hodilki-pages.mjs';
 import { pazlyPages } from './pazly-pages.mjs';
 import { knizhkiPages } from './knizhki-pages.mjs';
 import { cifryPages } from './cifry-pages.mjs';
+import { tekstyPages } from './teksty-pages.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.dirname(fileURLToPath(import.meta.url)); // showcase/scripts
@@ -257,6 +258,11 @@ PAGES.push(...pazlyPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist
    Три SEO-статьи «Полезного» из того же модуля: uchim-cifry, sostav-chisla,
    primery-do-10-i-20. Данные и генератор примеров - src/data/cifry.mjs. */
 PAGES.push(...cifryPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+
+/* «Тексты по слогам» (2026-12-08): /pechat/teksty/ - хаб + 3 листа (первые тексты,
+   мини-истории, «Репка» по слогам) + статья /poleznoe/teksty-dlya-chteniya-po-slogam/.
+   Слоговое деление - scripts/syllables.mjs; текст «Репки» - из src/data/skazki.mjs. */
+PAGES.push(...tekstyPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 /* Книжки-малышки (2026-12-08): /pechat/knizhki/ - 3 книжки на 8 страниц из одного
    листа А4 (Осень, Космос, Зима). Лист = 4 полоски × 2 страницы, картинки - трафареты. */
 PAGES.push(...knizhkiPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
@@ -872,7 +878,7 @@ for (const page of PAGES) {
   // 2) листы внутри сезона (/pechat/novogodnie/*/, /pechat/23-fevralya/*/,
   // /pechat/8-marta/*/) при отсутствии своей картинки берут обложку сезона
   // (og-novogodnie / og-23-fevralya / og-8-marta), а не общий og-cover.
-  const OG_HUB_FALLBACK = new Set(['novogodnie', '23-fevralya', '8-marta', 'propisi-cifr', 'primery', 'sostav-chisla']);
+  const OG_HUB_FALLBACK = new Set(['novogodnie', '23-fevralya', '8-marta', 'propisi-cifr', 'primery', 'sostav-chisla', 'po-slogam', 'teksty']);
   /* 2026-12-07: og-podstanovka rasshirena na vse stranicy (skazki, kornevye
      SEO-stranicy, hab /igry/). Podstavlyaetsya tolko esli og-<segment>.jpg
      naiden v ogt/ ili og/, poetomu stranicy bez svoej og-kartinki (cifry,
@@ -1093,6 +1099,7 @@ const gitLastmod = (rel) => {
   return gitLastmodCache.get(rel);
 };
 const GENERATED_SOURCES = [
+  { test: (url) => url.startsWith('/skazki/po-slogam/'), file: 'showcase/scripts/skazki-pages.mjs' },
   { test: (url) => url.startsWith('/skazki/'), file: 'showcase/src/data/skazki.mjs' },
   { test: (url) => url.startsWith('/en/skazki/'), file: 'showcase/src/data/skazki.en.mjs' },
   { test: (url) => url.startsWith('/raskraski/'), file: 'showcase/src/data/raskraski.mjs' },
@@ -1101,6 +1108,8 @@ const GENERATED_SOURCES = [
   /* «Цифры и счёт» (2026-12-08): свой lastmod - до общего правила /pechat/.
      Статьи генерируются из того же модуля данных. */
   { test: (url) => url.startsWith('/pechat/cifry/') || url.startsWith('/pechat/propisi-cifr/') || url.startsWith('/pechat/primery/') || url.startsWith('/pechat/sostav-chisla/') || url === '/poleznoe/uchim-cifry/' || url === '/poleznoe/sostav-chisla/' || url === '/poleznoe/primery-do-10-i-20/', file: 'showcase/src/data/cifry.mjs' },
+  /* «Тексты по слогам» (2026-12-08): данные внутри модуля - lastmod по нему же. */
+  { test: (url) => url.startsWith('/pechat/teksty/') || url === '/poleznoe/teksty-dlya-chteniya-po-slogam/', file: 'showcase/scripts/teksty-pages.mjs' },
   /* Статьи «Трафаретов» генерируются из того же модуля данных. */
   { test: (url) => url === '/poleznoe/novogodnie-trafarety/' || url === '/poleznoe/trafarety-k-23-fevralya/' || url === '/poleznoe/trafarety-k-8-marta/' || url === '/poleznoe/trafarety-zhivotnye/', file: 'showcase/src/data/trafarety.mjs' },
   { test: (url) => url.startsWith('/pechat/'), file: 'showcase/src/data/pechat.mjs' },

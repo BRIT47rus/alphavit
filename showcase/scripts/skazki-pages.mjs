@@ -1,7 +1,10 @@
 /* Генератор раздела «Сказки» (RU и EN): страницы собираются из src/data/skazki.mjs и skazki.en.mjs при сборке.
-   Раздел не ссылается с главной и из шапки - только через поиск (sitemap). */
+   Раздел не ссылается с главной и из шапки - только через поиск (sitemap).
+   «По слогам» (2026-12-08): /skazki/po-slogam/ - RU-only кластер: текст шести коротких
+   народных сказок, разбитый на слоги (scripts/syllables.mjs), гласные выделены цветом. */
 import { SKAZKI_SECTIONS } from '../src/data/skazki.mjs';
 import { SKAZKI_EN } from '../src/data/skazki.en.mjs';
+import { paragraphSyllHtml } from './syllables.mjs';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -141,6 +144,141 @@ const sectionsFor = (lang) => {
   });
 };
 
+/* ── «По слогам» (RU-only, 2026-12-08) ─────────────────────────────
+   Шесть коротких народных сказок текстом по слогам. Полные версии живут
+   по своим URL (/skazki/narodnye/<slug>/) и не переезжают. */
+const PO_SLOGAM = {
+  base: '/skazki/po-slogam/',
+  name: 'По слогам',
+  h1: 'Сказки по слогам для начинающих читать',
+  lead: 'Те же сказки, что и в полных версиях, только слова разбиты на слоги, а гласные выделены цветом: ребёнок читает сам, а не пересказывает по памяти.',
+  description: 'Сказки для чтения по слогам: Репка, Колобок, Теремок, Курочка Ряба, Маша и медведь, Три поросёнка. Слова разбиты на слоги, гласные выделены - ребёнок читает сам.',
+  keywords: 'сказки по слогам, чтение по слогам сказки, сказки для читающих по слогам, репка по слогам, колобок по слогам, тексты для чтения по слогам',
+  slugs: ['kurochka-ryaba', 'repka', 'teremok', 'kolobok', 'masha-i-medved', 'tri-porosenka'],
+};
+const poSlogamTales = () => {
+  const folk = SKAZKI_SECTIONS.find((s) => s.slug === 'narodnye');
+  return PO_SLOGAM.slugs
+    .map((slug) => folk.tales.find((t) => t.slug === slug))
+    .filter(Boolean)
+    .map((t) => ({ ...t }));
+};
+
+const tellSyllText = (tale) => {
+  const parts = tale.paragraphs.map((p) => `<p>${paragraphSyllHtml(p)}</p>`);
+  if (parts.length >= 3) parts.splice(Math.floor(parts.length / 2), 0, '<!--AD_SLOT-->');
+  return parts.join('\n          ');
+};
+
+const poSlogamIndexPage = (site) => {
+  const base = PO_SLOGAM.base;
+  const items = [
+    { name: 'Главная', url: '/' },
+    { name: 'Сказки', url: '/skazki/' },
+    { name: PO_SLOGAM.name, url: base },
+  ];
+  const tales = poSlogamTales();
+  const cards = tales.map((t) => `      <section class="section-card accent-edge--blue" aria-labelledby="ps-${t.slug}">
+        <div class="card-media"><img class="card-cover" src="/img/og/og-po-slogam.jpg" width="1200" height="630" loading="lazy" decoding="async" alt="Сказка по слогам: ${esc(t.title)}"></div>
+        <h2 id="ps-${t.slug}"><a href="${base}${t.slug}/">${esc(t.title)} - по слогам</a></h2>
+        <p>${esc(t.description)}</p>
+        <p><a class="btn btn--outline" href="${base}${t.slug}/">Читать по слогам</a></p>
+      </section>`).join('\n');
+  const inner = `      ${crumbsHtml(LABELS.ru, items)}
+      <div class="page-panel hero-panel">
+        <h1>${esc(PO_SLOGAM.h1)}</h1>
+        <p class="lead">${esc(PO_SLOGAM.lead)}</p>
+      </div>
+
+      <!--AD_SLOT-->
+
+${cards}
+
+      <section class="section-card" aria-labelledby="how">
+        <h2 id="how">Как читать по слогам</h2>
+        <p>Сначала пусть ребёнок прочитает один слог, затем соединит два - «МА-ШУ» прочитал целиком. Длинные слова (ПО-БЕ-ГАЙ-ЧИК) проходите по частям: правильно прочитать слово по слогам - уже победа, скорость придёт сама.</p>
+        <p>Гласные выделены цветом: они «прыгают» на глазах, и ребёнок быстро начинает видеть слоги без разметки. Когда сказка прочитана - прочитайте её же в полной версии без слогов: <a href="/skazki/narodnye/">народные сказки</a>.</p>
+        <p class="subscribe__note">Первые короткие тексты для чтения по слогам и листы А4 - в статье <a href="/poleznoe/teksty-dlya-chteniya-po-slogam/">«Тексты для чтения по слогам»</a>.</p>
+      </section>`;
+  return {
+    url: base, dist: 'skazki/po-slogam/index.html', lang: 'ru',
+    html: head({
+      L: LABELS.ru, site, url: base,
+      title: 'Сказки по слогам для детей: читать самому | Буквоша',
+      description: PO_SLOGAM.description,
+      keywords: PO_SLOGAM.keywords,
+      ogType: 'website',
+      jsonld: [
+        {
+          '@context': 'https://schema.org', '@type': 'CollectionPage', name: PO_SLOGAM.h1, description: PO_SLOGAM.description, url: site + base, inLanguage: 'ru',
+          mainEntity: { '@type': 'ItemList', itemListElement: tales.map((t, i) => ({ '@type': 'ListItem', position: i + 1, url: site + base + t.slug + '/', name: `${t.title} - по слогам` })) },
+        },
+        breadcrumbLd(site, items),
+      ],
+    }) + '\n' + bodyHtml(inner),
+  };
+};
+
+const poSlogamTalePage = (site, t, idx, tales) => {
+  const base = PO_SLOGAM.base;
+  const url = `${base}${t.slug}/`;
+  const items = [
+    { name: 'Главная', url: '/' },
+    { name: 'Сказки', url: '/skazki/' },
+    { name: PO_SLOGAM.name, url: base },
+    { name: t.title, url },
+  ];
+  const prev = tales[idx - 1];
+  const next = tales[idx + 1];
+  const navLinks = [
+    prev ? `<a class="btn btn--outline" href="${base}${prev.slug}/">← ${esc(prev.title)} по слогам</a>` : '<span></span>',
+    `<a class="btn btn--outline" href="${base}">Все по слогам</a>`,
+    next ? `<a class="btn btn--outline" href="${base}${next.slug}/">${esc(next.title)} по слогам →</a>` : '<span></span>',
+  ].join('\n        ');
+  const title = `${t.title} по слогам: читать самому | Буквоша`;
+  const description = `Сказка «${t.title}» по слогам для детей 4-6 лет: слова разбиты на слоги, гласные выделены цветом. Читай сам, потом - полная версия без разметки.`;
+  const inner = `      ${crumbsHtml(LABELS.ru, items)}
+      <div class="page-panel hero-panel">
+        <h1>${esc(t.title)} - по слогам</h1>
+        <p class="lead">Слова разбиты на слоги, гласные выделены цветом: <b class="vow">ма</b>-<b class="vow">ша</b> - читается по частям, а целиком узнаётся всё лучше. ${esc(t.origin)}.</p>
+      </div>
+
+      <section class="section-card tale-text tale-syll" aria-labelledby="text">
+        <h2 id="text" class="visually-hidden">Сказка по слогам</h2>
+          ${tellSyllText(t)}
+      </section>
+
+      <nav class="tale-nav" aria-label="Соседние сказки">
+        ${navLinks}
+      </nav>
+
+      <section class="section-card" aria-labelledby="how">
+        <h2 id="how">Как читать эту сказку</h2>
+        <p>Читайте в два подхода: первый раз - по слогам, не спеша; второй - предложение целиком. Если слово «не читается», проговорите его слоги сами, а ребёнок повторит: разбор за взрослого - не ошибка.</p>
+        <p>Дальше: <a href="/skazki/narodnye/${t.slug}/">полная версия «${esc(t.title)}» без слогов</a>, <a href="/poleznoe/teksty-dlya-chteniya-po-slogam/">короткие тексты для чтения по слогам</a> и <a href="/pechat/slogi/">слоговые таблицы для печати</a>.</p>
+        <div class="btn-row">
+          <a class="btn btn-cta" href="/skazki/narodnye/${t.slug}/">Полная версия сказки</a>
+          <a class="btn btn--outline" href="/bukvosha/">Играть в «Буквошу»</a>
+        </div>
+      </section>`;
+  return {
+    url, dist: `skazki/po-slogam/${t.slug}/index.html`, lang: 'ru',
+    html: head({
+      L: LABELS.ru, site, url, title, description, keywords: PO_SLOGAM.keywords, ogType: 'article',
+      jsonld: [
+        {
+          '@context': 'https://schema.org', '@type': 'Book',
+          name: `${t.title} - по слогам`, description, url: site + url, inLanguage: 'ru',
+          genre: 'сказка', isAccessibleForFree: true,
+          audience: { '@type': 'PeopleAudience', suggestedMinAge: 4, suggestedMaxAge: 7 },
+          publisher: { '@type': 'Organization', name: 'Destiny' },
+        },
+        breadcrumbLd(site, items),
+      ],
+    }) + '\n' + bodyHtml(inner),
+  };
+};
+
 export function skazkiPages(site) {
   const pages = [];
 
@@ -172,6 +310,14 @@ export function skazkiPages(site) {
       <!--AD_SLOT-->
 
 ${cards}
+${isEn ? '' : `
+      <section class="section-card accent-edge--gold" aria-labelledby="s-po-slogam">
+        <div class="card-media"><img class="card-cover" src="/img/og/og-po-slogam.jpg" width="1200" height="630" loading="lazy" decoding="async" alt="Сказки по слогам для начинающих читать"></div>
+        <h2 id="s-po-slogam"><a href="/skazki/po-slogam/">Сказки по слогам</a></h2>
+        <p>Те же сказки, что и в полных версиях, только слова разбиты на слоги, а гласные выделены цветом. Для тех, кто учится читать сам.</p>
+        <p><a class="btn btn--outline" href="/skazki/po-slogam/">Читать по слогам</a></p>
+      </section>
+`}
 
       <section class="section-card" aria-labelledby="rights">
         <h2 id="rights">${L.rightsH}</h2>
@@ -243,6 +389,9 @@ ${list}`;
         ].join('\n        ');
         const authorName = t.author ? t.author.name : null;
         const surname = authorName ? authorName.split(' ').slice(-1)[0] : null;
+        const ruSyllLink = !isEn && PO_SLOGAM.slugs.includes(t.ruSlug)
+          ? `\n        <p class="subscribe__note">Эта сказка по слогам для тех, кто учится читать: <a href="/skazki/po-slogam/${t.ruSlug}/">«${esc(t.title)}» по слогам</a>.</p>`
+          : '';
         const title = isEn
           ? `${t.title} - ${surname || 'folk tale'} | Bukwosha`
           : `${t.title} - ${surname || 'народная сказка'} | Буквоша`;
@@ -263,7 +412,7 @@ ${list}`;
       <section class="section-card tale-text" aria-labelledby="text">
         <h2 id="text" class="visually-hidden">${L.taleTextH}</h2>
           ${tellText(t)}${sourceNote}
-      </section>
+      </section>${ruSyllLink}
 
       <nav class="tale-nav" aria-label="${L.otherTales}">
         ${navLinks}
@@ -298,6 +447,13 @@ ${list}`;
           }) + '\n' + bodyHtml(inner),
         });
       }
+    }
+
+    /* «По слогам»: RU-only кластер из шести коротких сказок */
+    if (lang === 'ru') {
+      pages.push(poSlogamIndexPage(site));
+      const tales = poSlogamTales();
+      tales.forEach((t, idx) => pages.push(poSlogamTalePage(site, t, idx, tales)));
     }
   }
 

@@ -299,6 +299,8 @@ ${cat('cat-knizhki', 'blue', 'Книжки-малышки из одного ли
 
 ${cat('cat-cifry', 'purple', 'Цифры и счёт: прописи, примеры, домики', '/pechat/cifry/', 'Математика на бумаге: прописи цифр 1-10, примеры до 10 и 20 с генератором и «домики» состава числа. Занятия по 10 минут перед школой.', 'Цифры и счёт', null)}
 
+${cat('cat-teksty', 'gold', 'Тексты для чтения по слогам', '/pechat/teksty/', 'Первые тексты, которые ребёнок читает сам: слова по слогам, гласные выделены цветом. Мини-истории и сказка «Репка» на листах А4.', 'Тексты по слогам', null)}
+
       <div class="mascot-wrap">
       <section class="section-card accent-edge--blue has-mascot" aria-labelledby="how">
         <h2 id="how">Как распечатать</h2>
@@ -326,6 +328,7 @@ ${cat('cat-cifry', 'purple', 'Цифры и счёт: прописи, приме
             { '@type': 'ListItem', position: 4, name: 'Раскраски-азбука', url: site + '/raskraski/' },
             { '@type': 'ListItem', position: 5, name: 'Трафареты для вырезания', url: site + '/pechat/trafarety/' },
             { '@type': 'ListItem', position: 6, name: 'Цифры и счёт', url: site + '/pechat/cifry/' },
+            { '@type': 'ListItem', position: 7, name: 'Тексты по слогам', url: site + '/pechat/teksty/' },
           ],
         },
         breadcrumbLd(site, items),
@@ -733,7 +736,7 @@ ${link(`${SLOGI_BASE}kartochki-3-sloga/`, 'Слова из 3 слогов', 'М�
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">С чего начать</h2>
         <p>Сначала - таблицы с твёрдыми складами (А, О, У, Ы, Э), затем мягкие (Я, Ё, Ю, И, Е). Когда склады читаются уверенно - переходите к карточкам слов.</p>
-        <p class="subscribe__note">Подробные советы - в статьях <a href="/uchimsya-chitat-po-slogam/">«Учимся читать по слогам»</a> и <a href="/poleznoe/chtenie-po-slogam-ne-poluchaetsya/">«Чтение по слогам не получается»</a>.</p>
+        <p class="subscribe__note">Подробные советы - в статьях <a href="/uchimsya-chitat-po-slogam/">«Учимся читать по слогам»</a> и <a href="/poleznoe/chtenie-po-slogam-ne-poluchaetsya/">«Чтение по слогам не получается»</a>. Дальше по пути чтения: <a href="/pechat/teksty/">тексты по слогам</a> и <a href="/skazki/po-slogam/">сказки по слогам</a>.</p>
       </section>`;
   return {
     url: SLOGI_BASE,
