@@ -1290,3 +1290,59 @@ html:not(.js) .js-only {
   fill: #2b2b2b;
   font-weight: 700;
 }
+
+/* ── Графические диктанты (/pechat/diktanty/): сетка + команды ── */
+.dik__row {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+}
+
+.dik__grid {
+  flex: 0 0 auto;
+}
+
+.dik__cmds {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 34%;
+}
+
+.dik__cmdstitle {
+  margin: 0 0 0.25em;
+  font-size: 0.9em;
+  font-weight: 800;
+}
+
+.dik__cmdslist {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.05em 0.5em;
+}
+
+.dik__cmd {
+  font-size: 0.72em;
+  line-height: 1.5;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dik__cmd b {
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.dik__check {
+  margin: 0 0 0.2em;
+  font-size: 0.7em;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.dik__row + .dik__check + svg {
+  margin: 0 auto;
+  display: block;
+}

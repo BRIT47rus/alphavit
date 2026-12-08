@@ -303,6 +303,8 @@ ${cat('cat-teksty', 'gold', 'Тексты для чтения по слогам'
 
 ${cat('cat-golovolomki', 'blue', 'Головоломки: ребусы, кроссворды, судоку', '/pechat/golovolomki/', 'Девять листов для будущих первоклассников: ребусы с числами, кроссворды-лесенки и судоку 4×4 и 6×6. Ответы для проверки на каждом листе.', 'Головоломки для печати', null)}
 
+${cat('cat-diktanty', 'purple', 'Графические диктанты по клеточкам', '/pechat/diktanty/', 'Взрослый диктует - ребёнок рисует: ёлочка, домик, ракета и генератор узоров. Рука к письму, внимание и счёт клеток - перед школой.', 'Диктанты для печати', null)}
+
       <div class="mascot-wrap">
       <section class="section-card accent-edge--blue has-mascot" aria-labelledby="how">
         <h2 id="how">Как распечатать</h2>
@@ -332,6 +334,7 @@ ${cat('cat-golovolomki', 'blue', 'Головоломки: ребусы, крос
             { '@type': 'ListItem', position: 6, name: 'Цифры и счёт', url: site + '/pechat/cifry/' },
             { '@type': 'ListItem', position: 7, name: 'Тексты по слогам', url: site + '/pechat/teksty/' },
             { '@type': 'ListItem', position: 8, name: 'Головоломки', url: site + '/pechat/golovolomki/' },
+            { '@type': 'ListItem', position: 9, name: 'Графические диктанты', url: site + '/pechat/diktanty/' },
           ],
         },
         breadcrumbLd(site, items),

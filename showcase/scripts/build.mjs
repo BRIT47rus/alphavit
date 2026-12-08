@@ -33,6 +33,7 @@ import { knizhkiPages } from './knizhki-pages.mjs';
 import { cifryPages } from './cifry-pages.mjs';
 import { tekstyPages } from './teksty-pages.mjs';
 import { golovolomkiPages } from './golovolomki-pages.mjs';
+import { diktantyPages } from './diktanty-pages.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.dirname(fileURLToPath(import.meta.url)); // showcase/scripts
@@ -75,6 +76,7 @@ const ASSET_SOURCES = {
   '/js/test-gotov.js': 'scripts/test-gotov.js',
   '/js/kalendar.js': 'scripts/kalendar.js',
   '/js/primery.js': 'scripts/primery.js',
+  '/js/diktant.js': 'scripts/diktant.js',
 };
 const ASSET_VER = {};
 for (const [url, srcRel] of Object.entries(ASSET_SOURCES)) {
@@ -270,6 +272,12 @@ PAGES.push(...tekstyPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dis
    судоку генерируются с проверкой единственности решения) + статья
    /poleznoe/rebusy-dlya-detey/ с 20 ребусами. Данные внутри модуля. */
 PAGES.push(...golovolomkiPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+
+/* «Графические диктанты» (2026-12-08): /pechat/diktanty/ - хаб + 3 фигуры
+   (ёлочка, домик, ракета - команды генерируются из пути фигуры) + генератор
+   узоров на клиенте (src/scripts/diktant.js) + статья
+   /poleznoe/graficheskie-diktanty/. Данные внутри модуля. */
+PAGES.push(...diktantyPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 /* Книжки-малышки (2026-12-08): /pechat/knizhki/ - 3 книжки на 8 страниц из одного
    листа А4 (Осень, Космос, Зима). Лист = 4 полоски × 2 страницы, картинки - трафареты. */
 PAGES.push(...knizhkiPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
@@ -885,7 +893,7 @@ for (const page of PAGES) {
   // 2) листы внутри сезона (/pechat/novogodnie/*/, /pechat/23-fevralya/*/,
   // /pechat/8-marta/*/) при отсутствии своей картинки берут обложку сезона
   // (og-novogodnie / og-23-fevralya / og-8-marta), а не общий og-cover.
-  const OG_HUB_FALLBACK = new Set(['novogodnie', '23-fevralya', '8-marta', 'propisi-cifr', 'primery', 'sostav-chisla', 'teksty', 'golovolomki']);
+  const OG_HUB_FALLBACK = new Set(['novogodnie', '23-fevralya', '8-marta', 'propisi-cifr', 'primery', 'sostav-chisla', 'teksty', 'golovolomki', 'diktanty']);
   /* 2026-12-07: og-podstanovka rasshirena na vse stranicy (skazki, kornevye
      SEO-stranicy, hab /igry/). Podstavlyaetsya tolko esli og-<segment>.jpg
      naiden v ogt/ ili og/, poetomu stranicy bez svoej og-kartinki (cifry,
@@ -1119,6 +1127,8 @@ const GENERATED_SOURCES = [
   { test: (url) => url.startsWith('/pechat/teksty/') || url === '/poleznoe/teksty-dlya-chteniya-po-slogam/', file: 'showcase/scripts/teksty-pages.mjs' },
   /* «Головоломки» (2026-12-08): то же - данные внутри модуля. */
   { test: (url) => url.startsWith('/pechat/golovolomki/') || url === '/poleznoe/rebusy-dlya-detey/', file: 'showcase/scripts/golovolomki-pages.mjs' },
+  /* «Графические диктанты» (2026-12-08): то же - данные внутри модуля. */
+  { test: (url) => url.startsWith('/pechat/diktanty/') || url === '/poleznoe/graficheskie-diktanty/', file: 'showcase/scripts/diktanty-pages.mjs' },
   /* Статьи «Трафаретов» генерируются из того же модуля данных. */
   { test: (url) => url === '/poleznoe/novogodnie-trafarety/' || url === '/poleznoe/trafarety-k-23-fevralya/' || url === '/poleznoe/trafarety-k-8-marta/' || url === '/poleznoe/trafarety-zhivotnye/', file: 'showcase/src/data/trafarety.mjs' },
   { test: (url) => url.startsWith('/pechat/'), file: 'showcase/src/data/pechat.mjs' },
