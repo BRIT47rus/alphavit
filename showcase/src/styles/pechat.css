@@ -1504,6 +1504,7 @@ html:not(.js) .js-only {
   letter-spacing: 0.02em;
   line-height: 1.15;
   overflow-wrap: break-word;
+  hyphens: manual;
 }
 
 .day__note {
@@ -1593,4 +1594,325 @@ html:not(.js) .js-only {
   margin: 0;
   font-size: 1.05em;
   font-weight: 700;
+}
+
+/* ── Английский для печати (/pechat/english/) ── */
+.enl__grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+  gap: 0.25em;
+  margin: auto 0;
+}
+
+.enl__cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+  border: 0.04em dashed #8f9aa5;
+  border-radius: 0.3em;
+  background: #fff;
+  min-width: 0;
+}
+
+.enl__big {
+  font-size: 2.6em;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.enl__big--trace {
+  color: transparent;
+  -webkit-text-stroke: 0.05em #2b2b2b;
+}
+
+@supports not (-webkit-text-stroke: 1px #000) {
+  .enl__big--trace { color: #b3b3b3; }
+}
+
+.enl__low {
+  font-size: 1.1em;
+  color: #c9c9c9;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.enw__grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 0.3em;
+  align-content: center;
+  margin: auto 0;
+}
+
+.enw__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.05em;
+  border: 0.05em dashed #8f9aa5;
+  border-radius: 0.35em;
+  background: #fff;
+  min-width: 0;
+}
+
+.enw__emoji {
+  margin: 0;
+  font-size: 1.7em;
+  line-height: 1.2;
+  filter: grayscale(1);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.enw__en {
+  margin: 0;
+  font-size: 1.15em;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.enw__ru {
+  margin: 0;
+  font-size: 0.78em;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.enw__q,
+.enc__q {
+  margin: 0 0 0.2em;
+  font-size: 0.78em;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.enc__grid {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.3em;
+  margin: 0.2em 0 0.5em;
+}
+
+.enc__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.05em;
+  border: 0.05em dashed #8f9aa5;
+  border-radius: 0.35em;
+  background: #fff;
+  min-width: 0;
+  padding: 0.25em 0;
+}
+
+.enc__swatch {
+  width: 2.4em;
+  height: 1.6em;
+  border-radius: 0.25em;
+  border: 0.04em solid #2b2b2b;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.enc__en {
+  margin: 0;
+  font-size: 1em;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.enc__ru {
+  margin: 0;
+  font-size: 0.75em;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.enc__nums {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 0.3em;
+  align-content: center;
+  margin: auto 0;
+}
+
+.enc__num {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.3em;
+  border: 0.05em dashed #8f9aa5;
+  border-radius: 0.3em;
+  background: #fff;
+  min-width: 0;
+  padding: 0.2em 0;
+}
+
+.enc__digit {
+  margin: 0;
+  font-size: 1.9em;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.enc__word {
+  margin: 0;
+  font-size: 1em;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: lowercase;
+}
+
+/* ── Игры на внимание (/pechat/vnimanie/): Шульте, тени, мемори ── */
+.sh__layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6em 1em;
+  align-content: center;
+  margin: auto 0;
+}
+
+.sh__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2em;
+}
+
+.sh__grid {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  width: 100%;
+  max-width: 6.5em;
+  border: 0.05em solid #2b2b2b;
+}
+
+.sh__row {
+  display: contents;
+}
+
+.sh__num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1 / 1;
+  border: 0.03em solid #8f9aa5;
+  font-size: 1.15em;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.sh__time {
+  margin: 0;
+  font-size: 0.75em;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.sh__blank {
+  display: inline-block;
+  width: 3em;
+  border-bottom: 0.05em solid #8f9aa5;
+}
+
+.sh__rule,
+.tn__key,
+.mem__rule {
+  margin: 0;
+  font-size: 0.72em;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.tn__row {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  gap: 1em;
+}
+
+.tn__col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45em;
+  min-width: 0;
+}
+
+.tn__pair,
+.tn__shadowcell {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.25em 0.5em;
+  border: 0.05em dashed #8f9aa5;
+  border-radius: 0.35em;
+  background: #fff;
+}
+
+.tn__obj {
+  font-size: 2.6em;
+  line-height: 1;
+  filter: grayscale(1);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.tn__shadow {
+  font-size: 2.6em;
+  line-height: 1;
+  filter: grayscale(1) brightness(0);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.tn__dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5em;
+  height: 1.5em;
+  border: 0.06em solid #2b2b2b;
+  border-radius: 50%;
+  font-size: 0.9em;
+  font-weight: 800;
+}
+
+.mem__grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.3em;
+  align-content: center;
+  margin: auto 0;
+}
+
+.mem__card {
+  aspect-ratio: 3 / 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0.05em dashed #8f9aa5;
+  border-radius: 0.35em;
+  background: #fff;
+  font-size: 2em;
+  filter: grayscale(1);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }

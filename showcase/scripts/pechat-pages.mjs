@@ -313,6 +313,8 @@ ${cat('cat-mir', 'green', 'Мир вокруг: дни недели, часы, �
 
 ${cat('cat-english', 'blue', 'Английский для печати', '/pechat/english/', 'Алфавит A-Z для обводки, карточки первых слов с переводом, цвета и числа - первый английский в играх на листах А4.', 'Английский для печати', null)}
 
+${cat('cat-vnimanie', 'gold', 'Игры на внимание: Шульте, тени, мемори', '/pechat/vnimanie/', 'Таблицы Шульте 3×3 и 4×4 с личными рекордами, «Найди тень» и мемори-карточки - нейроигры на 5 минут в день, на листах А4.', 'Игры на внимание', null)}
+
       <div class="mascot-wrap">
       <section class="section-card accent-edge--blue has-mascot" aria-labelledby="how">
         <h2 id="how">Как распечатать</h2>
@@ -347,6 +349,7 @@ ${cat('cat-english', 'blue', 'Английский для печати', '/pecha
             { '@type': 'ListItem', position: 11, name: 'Рисуем поэтапно', url: site + '/pechat/poetapno/' },
             { '@type': 'ListItem', position: 12, name: 'Мир вокруг', url: site + '/pechat/mir/' },
             { '@type': 'ListItem', position: 13, name: 'Английский для печати', url: site + '/pechat/english/' },
+            { '@type': 'ListItem', position: 14, name: 'Игры на внимание', url: site + '/pechat/vnimanie/' },
           ],
         },
         breadcrumbLd(site, items),

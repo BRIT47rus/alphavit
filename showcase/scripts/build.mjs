@@ -38,7 +38,7 @@ import { logopediyaPages } from './logopediya-pages.mjs';
 import { poetapnoPages } from './poetapno-pages.mjs';
 import { mirPages } from './mir-pages.mjs';
 import { englishPages } from './english-pages.mjs';
-
+import { vnimaniePages } from './vnimanie-pages.mjs';
 const require = createRequire(import.meta.url);
 const ROOT = path.dirname(fileURLToPath(import.meta.url)); // showcase/scripts
 const SHOWCASE = path.resolve(ROOT, '..');
@@ -305,6 +305,11 @@ PAGES.push(...mirPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, 
    (алфавит A-M/N-Z для обводки, карточки первых слов с переводом, цвета
    и числа) + статья /poleznoe/anglijskie-kartochki/. Подводка к «Буквоше EN». */
 PAGES.push(...englishPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+
+/* «Игры на внимание» (2026-12-08): /pechat/vnimanie/ - хаб + таблицы Шульте
+   3×3/4×4 (генератор mulberry32), «Найди тень», мемори + статья
+   /poleznoe/neyroigry-dlya-detey/. Данные внутри модуля. */
+PAGES.push(...vnimaniePages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 /* Книжки-малышки (2026-12-08): /pechat/knizhki/ - 3 книжки на 8 страниц из одного
    листа А4 (Осень, Космос, Зима). Лист = 4 полоски × 2 страницы, картинки - трафареты. */
 PAGES.push(...knizhkiPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
@@ -920,7 +925,7 @@ for (const page of PAGES) {
   // 2) листы внутри сезона (/pechat/novogodnie/*/, /pechat/23-fevralya/*/,
   // /pechat/8-marta/*/) при отсутствии своей картинки берут обложку сезона
   // (og-novogodnie / og-23-fevralya / og-8-marta), а не общий og-cover.
-  const OG_HUB_FALLBACK = new Set(['novogodnie', '23-fevralya', '8-marta', 'propisi-cifr', 'primery', 'sostav-chisla', 'teksty', 'golovolomki', 'diktanty', 'logopediya', 'poetapno', 'mir', 'english']);
+  const OG_HUB_FALLBACK = new Set(['novogodnie', '23-fevralya', '8-marta', 'propisi-cifr', 'primery', 'sostav-chisla', 'teksty', 'golovolomki', 'diktanty', 'logopediya', 'poetapno', 'mir', 'english', 'vnimanie']);
   /* 2026-12-07: og-podstanovka rasshirena na vse stranicy (skazki, kornevye
      SEO-stranicy, hab /igry/). Podstavlyaetsya tolko esli og-<segment>.jpg
      naiden v ogt/ ili og/, poetomu stranicy bez svoej og-kartinki (cifry,
@@ -1165,6 +1170,8 @@ const GENERATED_SOURCES = [
   { test: (url) => url.startsWith('/pechat/mir/') || url === '/poleznoe/dni-nedeli/' || url === '/poleznoe/uchim-vremya-chasy/', file: 'showcase/scripts/mir-pages.mjs' },
   /* «Английский для печати» (2026-12-08): то же - данные внутри модуля. */
   { test: (url) => url.startsWith('/pechat/english/') || url === '/poleznoe/anglijskie-kartochki/', file: 'showcase/scripts/english-pages.mjs' },
+  /* «Игры на внимание» (2026-12-08): то же - данные внутри модуля. */
+  { test: (url) => url.startsWith('/pechat/vnimanie/') || url === '/poleznoe/neyroigry-dlya-detey/', file: 'showcase/scripts/vnimanie-pages.mjs' },
   /* Статьи «Трафаретов» генерируются из того же модуля данных. */
   { test: (url) => url === '/poleznoe/novogodnie-trafarety/' || url === '/poleznoe/trafarety-k-23-fevralya/' || url === '/poleznoe/trafarety-k-8-marta/' || url === '/poleznoe/trafarety-zhivotnye/', file: 'showcase/src/data/trafarety.mjs' },
   { test: (url) => url.startsWith('/pechat/'), file: 'showcase/src/data/pechat.mjs' },
