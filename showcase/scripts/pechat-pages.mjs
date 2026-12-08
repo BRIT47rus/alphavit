@@ -229,7 +229,7 @@ const highlightLetter = (word, letter) =>
     .map((ch) => (ch.toUpperCase() === letter ? `<b>${esc(ch)}</b>` : esc(ch)))
     .join('');
 
-/* Общая рамка листа А4 */
+/* Общая рамка листа А4. Без qrUrl подвал с QR не выводится. */
 export const sheetFrame = (tag, body, qrUrl, qrNote, { header = true } = {}) => `<div class="sheet-wrap">
   <div class="sheet" data-sheet>${header ? `
     <div class="sheet__head">
@@ -239,11 +239,11 @@ export const sheetFrame = (tag, body, qrUrl, qrNote, { header = true } = {}) => 
     </div>` : ''}
     <div class="sheet__body">
 ${body}
-    </div>
+    </div>${qrUrl ? `
     <div class="sheet__foot">
       ${qrSvg(qrUrl)}
       <span class="sheet__qr-note">${qrNote}</span>
-    </div>
+    </div>` : ''}
   </div>
 </div>`;
 
@@ -305,6 +305,8 @@ ${cat('cat-golovolomki', 'blue', 'Головоломки: ребусы, крос
 
 ${cat('cat-diktanty', 'purple', 'Графические диктанты по клеточкам', '/pechat/diktanty/', 'Взрослый диктует - ребёнок рисует: ёлочка, домик, ракета и генератор узоров. Рука к письму, внимание и счёт клеток - перед школой.', 'Диктанты для печати', null)}
 
+${cat('cat-logopediya', 'gold', 'Логопедия: гимнастика и звук Р', '/pechat/logopediya/', 'Карточки артикуляционной гимнастики (16 упражнений) и чистоговорки на звук Р. Пять минут перед зеркалом - для домашних занятий с подсказками.', 'Материалы по логопедии', null)}
+
       <div class="mascot-wrap">
       <section class="section-card accent-edge--blue has-mascot" aria-labelledby="how">
         <h2 id="how">Как распечатать</h2>
@@ -335,6 +337,7 @@ ${cat('cat-diktanty', 'purple', 'Графические диктанты по к
             { '@type': 'ListItem', position: 7, name: 'Тексты по слогам', url: site + '/pechat/teksty/' },
             { '@type': 'ListItem', position: 8, name: 'Головоломки', url: site + '/pechat/golovolomki/' },
             { '@type': 'ListItem', position: 9, name: 'Графические диктанты', url: site + '/pechat/diktanty/' },
+            { '@type': 'ListItem', position: 10, name: 'Логопедия: распечатай', url: site + '/pechat/logopediya/' },
           ],
         },
         breadcrumbLd(site, items),
@@ -613,7 +616,7 @@ const cardsShortSheet = (qrUrl) => {
       <div class="sheet__pcards">
 ${cards}
       </div>`;
-  return sheetFrame('Карточки слов', body, qrUrl, `Собери слово в игре бесплатно: <b>bukwosha.ru</b>`);
+  return sheetFrame('Карточки слов', body, null, '');
 };
 
 const cardsShortPage = (site) => {
@@ -630,14 +633,14 @@ const cardsShortPage = (site) => {
 
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">
         <h2 id="sheet" class="visually-hidden">Лист для печати</h2>
-        ${cardsShortSheet(gameLink)}
+        ${cardsShortSheet()}
         ${printActions(gameLink, 'Собрать слово в игре')}
       </section>
 
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">Как заниматься с карточками</h2>
         <p>Покажите карточку, прочитайте слово сами и попросите повторить. Переворачивайте карточку картинкой вниз - пусть вспомнит слово по памяти.</p>
-        <p>Сложите два слова рядом и спросите, какое длиннее. В игре «Собери слово» те же слова собираются из слогов по буквам - QR-код на листе.</p>
+        <p>Сложите два слова рядом и спросите, какое длиннее. В игре «Собери слово» те же слова собираются из слогов по буквам - ссылка на кнопке под листом.</p>
       </section>`;
   return {
     url,
