@@ -238,7 +238,7 @@ const winterPropisiBody = () => {
     const letters = [...word];
     return `        <div class="nrow">
           <div class="sheet__trace nrow__trace" aria-hidden="true">${letters.map((ch) => `<span class="trace trace--outline">${ch}</span>`).join('')}</div>
-          <div class="wline">${letters.map((ch) => `<span class="wline__hint">${ch}</span>`).join('')}</div>
+          <div class="wline">${letters.map((ch) => `<span class="wline__hint wline__hint--script">${ch.toUpperCase()}</span>`).join('')}</div>
         </div>`;
   }).join('\n');
   return `      <p class="sheet__title">Новогодние прописи</p>
