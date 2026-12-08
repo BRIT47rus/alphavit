@@ -131,15 +131,14 @@ const platePath = () => {
   return d + ' Z';
 };
 
-/* ── «Лепестки»: тарелочка с мягкими выпуклыми лучами (дуга через контроль r=66) ── */
-const petalPath = () => {
-  let d = '';
-  for (let k = 0; k < 6; k++) {
-    const a = -90 + 60 * k;
-    d += (k ? ' L' : 'M') + pol(20, a - 20) + ' Q' + pol(66, a) + ' ' + pol(20, a + 20);
-  }
-  return d + ' Z';
-};
+/* ── «Лепестки»: шесть овалов-лепестков, каждый вытянут вдоль своего луча ── */
+const petalEllipses = (r, rx, ry) =>
+  [-90, -30, 30, 90, 150, 210]
+    .map((a) => {
+      const [x, y] = xy(r, a);
+      return `<ellipse cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" rx="${rx}" ry="${ry}" transform="rotate(${a} ${x.toFixed(2)} ${y.toFixed(2)})"/>`;
+    })
+    .join('');
 
 /* Ромбовая дырочка: dr - половина по лучу, da - половина по углу */
 const diamondHole = (r, deg, dr, da) =>
@@ -171,6 +170,21 @@ const treeBalls = (fill, rad = 2.6) =>
   [[44, 42], [56, 42], [40, 62], [60, 62], [50, 70]]
     .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${rad}"${fill ? ` fill="${fill}"` : ''}/>`).join('');
 
+/* Снеговик: голова касается тела, руки - от боков туловища; лицо и пуговицы - залитые точки */
+const SNOW_BODY =
+  '<circle cx="50" cy="30" r="13"/><circle cx="50" cy="67" r="24"/><path d="M27 60 L12 48 M73 60 L88 48"/>';
+const SNOW_FACE =
+  '<circle cx="45" cy="26" r="1.9" fill="#2b2b2b" stroke="none"/><circle cx="55" cy="26" r="1.9" fill="#2b2b2b" stroke="none"/>' +
+  '<path d="M50 29.5 L61 31.5 L50 33.5 Z" fill="#2b2b2b" stroke="none"/>' +
+  '<circle cx="50" cy="58" r="2.2" fill="#2b2b2b" stroke="none"/><circle cx="50" cy="67" r="2.2" fill="#2b2b2b" stroke="none"/><circle cx="50" cy="76" r="2.2" fill="#2b2b2b" stroke="none"/>';
+
+/* Олень (вид сбоку, голова слева): тело, ноги, шея-штрих, голова, ухо, хвост.
+   tf - необязательный transform для уменьшенного варианта. */
+const deerPlate = (tf = '') =>
+  `<g${tf ? ` transform="${tf}"` : ''}><g fill="#2b2b2b"><ellipse cx="52" cy="50" rx="26" ry="13"/><rect x="32" y="56" width="6" height="30" rx="3"/><rect x="41" y="58" width="6" height="28" rx="3"/><rect x="58" y="58" width="6" height="28" rx="3"/><rect x="67" y="56" width="6" height="30" rx="3"/><ellipse cx="17" cy="21" rx="9" ry="6" transform="rotate(-25 17 21)"/><ellipse cx="9" cy="27" rx="4.5" ry="3.5"/><path d="M22 17 L30 12 L27 22 Z"/><path d="M68 44 L84 36 L76 50 Z"/></g><path d="M36 44 L20 24" stroke="#2b2b2b" stroke-width="9" stroke-linecap="round" fill="none"/></g>`;
+const deerAntlers = (tf = '') =>
+  `<g${tf ? ` transform="${tf}"` : ''}><path d="M14 16 C13 11 11 7 7 4 M10 9 L5 8 M12 12 C15 9 17 6 18 2 M15 7 L21 5"/></g>`;
+
 /* ── Фигуры ──
    outline - контурные линии (stroke-группа в stencilSvg);
    dots    - залитые тёмные детали;
@@ -193,12 +207,8 @@ const SHAPES = {
       ),
   },
   snezhinka3: {
-    plate: `<path fill="#2b2b2b" d="${petalPath()}"/>`,
-    holes:
-      '<circle cx="50" cy="50" r="6" fill="#ffffff"/>' +
-      armHoles(
-        (a) => dotHole(30, a, 7) + dotHole(39, a, 2.4) + dotHole(10, a + 30, 2.2)
-      ),
+    plate: `<g fill="#2b2b2b">${petalEllipses(26, 20, 11)}</g>`,
+    holes: '<circle cx="50" cy="50" r="6" fill="#ffffff"/>' + armHoles((a) => dotHole(27, a, 3)),
   },
   snezhinka4: {
     plate: `<path fill="#2b2b2b" d="${platePath()}"/>`,
@@ -211,18 +221,18 @@ const SHAPES = {
 
   /* ── Снеговики (4) ── */
   snegovik: {
-    outline: `<circle cx="50" cy="25" r="14"/><circle cx="50" cy="66" r="26"/><path d="M26 56 L11 44 M74 56 L89 44"/>`,
-    dots: `<path d="M50 27 L59 29.5 L50 32 Z" fill="#2b2b2b" stroke="none"/><circle cx="45" cy="22" r="1.9" fill="#2b2b2b" stroke="none"/><circle cx="55" cy="22" r="1.9" fill="#2b2b2b" stroke="none"/><circle cx="50" cy="58" r="2.2" fill="#2b2b2b" stroke="none"/><circle cx="50" cy="66" r="2.2" fill="#2b2b2b" stroke="none"/><circle cx="50" cy="74" r="2.2" fill="#2b2b2b" stroke="none"/>`,
+    outline: SNOW_BODY,
+    dots: SNOW_FACE,
   },
   snegovik2: {
-    /* Ведро на голове + шарф-завязка */
-    outline: `<circle cx="50" cy="25" r="14"/><circle cx="50" cy="66" r="26"/><path d="M26 56 L11 44 M74 56 L89 44"/><path d="M40 15 L43 4 H57 L60 15 M36 15 H64"/><path d="M33 40 Q50 48 67 40 M62 42 Q66 50 62 57"/>`,
-    dots: `<path d="M50 27 L59 29.5 L50 32 Z" fill="#2b2b2b" stroke="none"/><circle cx="45" cy="22" r="1.9" fill="#2b2b2b" stroke="none"/><circle cx="55" cy="22" r="1.9" fill="#2b2b2b" stroke="none"/><circle cx="50" cy="58" r="2.2" fill="#2b2b2b" stroke="none"/><circle cx="50" cy="66" r="2.2" fill="#2b2b2b" stroke="none"/><circle cx="50" cy="74" r="2.2" fill="#2b2b2b" stroke="none"/>`,
+    /* Ведро на голове + шарф */
+    outline: `${SNOW_BODY}<path d="M38 17 L41 3 H59 L62 17 Z M34 17 H66"/><path d="M38 44 Q50 50 62 44 M59 46 Q63 53 58 59"/>`,
+    dots: SNOW_FACE,
   },
   snegovik3: {
-    /* Шапка с помпоном + шарф с двумя концами */
-    outline: `<circle cx="50" cy="25" r="14"/><circle cx="50" cy="66" r="26"/><path d="M26 56 L11 44 M74 56 L89 44"/><path d="M38 16 Q50 5 62 16 M36 16 H64"/><circle cx="50" cy="6" r="3"/><path d="M33 40 Q50 48 67 40 M36 42 Q33 50 28 58 M64 42 Q68 50 64 60"/>`,
-    dots: `<path d="M50 27 L59 29.5 L50 32 Z" fill="#2b2b2b" stroke="none"/><circle cx="45" cy="22" r="1.9" fill="#2b2b2b" stroke="none"/><circle cx="55" cy="22" r="1.9" fill="#2b2b2b" stroke="none"/><circle cx="50" cy="58" r="2.2" fill="#2b2b2b" stroke="none"/><circle cx="50" cy="66" r="2.2" fill="#2b2b2b" stroke="none"/><circle cx="50" cy="74" r="2.2" fill="#2b2b2b" stroke="none"/>`,
+    /* Шапка с помпоном + шарф */
+    outline: `${SNOW_BODY}<path d="M37 17 Q50 1 63 17 M34 17 H66"/><circle cx="50" cy="4" r="3.5"/><path d="M38 44 Q50 50 62 44 M59 46 Q63 53 58 59"/>`,
+    dots: SNOW_FACE,
   },
   snegovik4: {
     /* Силуэт: тёмный снеговик в шапке, глазки/морковка/пуговицы - дырочки */
@@ -232,26 +242,26 @@ const SHAPES = {
 
   /* ── Олени (4) ── */
   olen: {
-    outline: `<ellipse cx="50" cy="40" rx="15" ry="16"/><ellipse cx="50" cy="58" rx="10" ry="8"/><ellipse cx="33" cy="34" rx="7" ry="3.5" transform="rotate(-25 33 34)"/><ellipse cx="67" cy="34" rx="7" ry="3.5" transform="rotate(25 67 34)"/><path d="M42 24 C39 16 41 9 36 4 M39 13 C43 12 46 8 46 4 M58 24 C61 16 59 9 64 4 M61 13 C57 12 54 8 54 4"/>`,
-    dots: `<circle cx="44" cy="42" r="2" fill="#2b2b2b" stroke="none"/><circle cx="56" cy="42" r="2" fill="#2b2b2b" stroke="none"/><circle cx="50" cy="56" r="2.8" fill="#2b2b2b" stroke="none"/>`,
+    /* Маска: череп, морда, уши на боках, рога с отростками */
+    outline: `<ellipse cx="50" cy="42" rx="15" ry="17"/><ellipse cx="50" cy="62" rx="9" ry="7"/><ellipse cx="30" cy="36" rx="8" ry="4" transform="rotate(-25 30 36)"/><ellipse cx="70" cy="36" rx="8" ry="4" transform="rotate(25 70 36)"/><path d="M43 27 Q38 16 34 4 M40 16 L30 12 M37 10 L31 6 M57 27 Q62 16 66 4 M60 16 L70 12 M63 10 L69 6"/>`,
+    dots: `<circle cx="44" cy="40" r="2" fill="#2b2b2b" stroke="none"/><circle cx="56" cy="40" r="2" fill="#2b2b2b" stroke="none"/><circle cx="50" cy="62" r="2.8" fill="#2b2b2b" stroke="none"/>`,
   },
   olentel: {
-    /* Тёмный силуэт: туловище, 4 ноги, шея, голова, мордочка, ухо, хвост */
-    plate: `<g fill="#2b2b2b"><ellipse cx="46" cy="52" rx="27" ry="15"/><rect x="25" y="58" width="6" height="31" rx="3"/><rect x="35" y="61" width="6" height="28" rx="3"/><rect x="53" y="61" width="6" height="28" rx="3"/><rect x="63" y="58" width="6" height="31" rx="3"/><rect x="14" y="24" width="10" height="27" rx="4" transform="rotate(-33 19 37.5)"/><ellipse cx="14" cy="23" rx="9" ry="6"/><circle cx="5.5" cy="25" r="3.4"/><path d="M21 19 L27 12 L24 21 Z"/><path d="M70 43 L77 37 L73 47 Z"/></g>`,
-    holes: '<circle cx="11" cy="23" r="1.5" fill="#ffffff"/>',
-    outline: `<path d="M12 16 C9 10 11 6 7 2 M10.5 11 C14 10 16 7 16 3 M18 15 C19 9 23 6 21 1 M19.5 10 C15.5 8.5 14.5 4 15.5 1"/>`,
+    plate: deerPlate(),
+    holes: '<circle cx="14" cy="19" r="1.3" fill="#ffffff"/>',
+    outline: deerAntlers(),
   },
   olen2: {
-    /* Рудольф: тот же силуэт, нос-фонарик - тёмное кольцо с белой серединкой */
-    plate: `<g fill="#2b2b2b"><ellipse cx="46" cy="52" rx="27" ry="15"/><rect x="25" y="58" width="6" height="31" rx="3"/><rect x="35" y="61" width="6" height="28" rx="3"/><rect x="53" y="61" width="6" height="28" rx="3"/><rect x="63" y="58" width="6" height="31" rx="3"/><rect x="14" y="24" width="10" height="27" rx="4" transform="rotate(-33 19 37.5)"/><ellipse cx="14" cy="23" rx="9" ry="6"/><circle cx="5.5" cy="25" r="3.4"/><path d="M21 19 L27 12 L24 21 Z"/><path d="M70 43 L77 37 L73 47 Z"/></g>`,
-    holes: '<circle cx="11" cy="23" r="1.5" fill="#ffffff"/><circle cx="5.5" cy="25" r="2.2" fill="#ffffff"/>',
-    outline: `<path d="M12 16 C9 10 11 6 7 2 M10.5 11 C14 10 16 7 16 3 M18 15 C19 9 23 6 21 1 M19.5 10 C15.5 8.5 14.5 4 15.5 1"/>`,
+    /* Рудольф: нос-фонарик - белая точка на тёмной морде */
+    plate: deerPlate(),
+    holes: '<circle cx="14" cy="19" r="1.3" fill="#ffffff"/><circle cx="6.5" cy="26.5" r="2" fill="#ffffff"/>',
+    outline: deerAntlers(),
   },
   olen3: {
-    /* Олёнок: маленькое туловище, короткие ноги, крупная голова, малые рога */
-    plate: `<g fill="#2b2b2b"><ellipse cx="48" cy="60" rx="22" ry="12"/><rect x="30" y="66" width="5" height="21" rx="2.5"/><rect x="39" y="68" width="5" height="19" rx="2.5"/><rect x="53" y="68" width="5" height="19" rx="2.5"/><rect x="61" y="66" width="5" height="21" rx="2.5"/><rect x="17" y="34" width="9" height="22" rx="4" transform="rotate(-30 21.5 45)"/><ellipse cx="18" cy="33" rx="9" ry="6.5"/><circle cx="10" cy="35" r="3.2"/><path d="M24 29 L30 23 L27 31 Z"/><path d="M66 52 L72 47 L69 56 Z"/></g>`,
-    holes: '<circle cx="15" cy="33" r="1.4" fill="#ffffff"/>',
-    outline: `<path d="M16 26 C14 22 15 19 13 16 M15 22 C17.5 21 19 19 19 16 M21 25 C22 21 25 19 24 15 M22 20 C19 18.5 18 15 19 12"/>`,
+    /* Олёнок: тот же олень, уменьшенный */
+    plate: deerPlate('translate(12 14) scale(0.74)'),
+    holes: '',
+    outline: deerAntlers('translate(12 14) scale(0.74)'),
   },
 
   /* ── Ёлочки (4) ── */
@@ -324,7 +334,8 @@ const SHAPES = {
 
   /* ── Флаги (23 февраля) ── */
   flag: {
-    outline: `<path d="M24 10 V88"/><circle cx="24" cy="9" r="2.6"/><path d="M24 16 H76 V48 H24 Z"/><path d="M24 26.7 H76 M24 37.3 H76"/>`,
+    /* Флаг на всю ширину: пазл режет картинку на 4 полоски по букве, пустых полос быть не должно */
+    outline: `<path d="M10 8 V92"/><circle cx="10" cy="6.5" r="2.6"/><path d="M10 22 H94 V70 H10 Z"/><path d="M10 38.7 H94 M10 54.3 H94"/>`,
   },
   flag2: {
     outline: `<path d="M24 10 V88"/><circle cx="24" cy="9" r="2.6"/><path d="M24 16 L74 21 L24 38 Z"/>`,
@@ -358,8 +369,9 @@ const SHAPES = {
 
   /* ── Самолёты (23 февраля) ── */
   samolet: {
-    outline: `<ellipse cx="48" cy="52" rx="30" ry="7.5"/><path d="M24 49 L18 33 L30 36 L30 50 Z"/><path d="M44 55 L60 76 L49 76 L34 57 Z"/>`,
-    dots: `<circle cx="44" cy="49" r="1.6" fill="#2b2b2b" stroke="none"/><circle cx="50" cy="49" r="1.6" fill="#2b2b2b" stroke="none"/><circle cx="56" cy="49" r="1.6" fill="#2b2b2b" stroke="none"/><circle cx="62" cy="49" r="1.6" fill="#2b2b2b" stroke="none"/><circle cx="68" cy="49" r="1.6" fill="#2b2b2b" stroke="none"/>`,
+    /* Пассажирский: фюзеляж с округлым носом, киль сверху сзади, крыло снизу под фюзеляжем */
+    outline: `<path d="M16 52 C16 46 22 44 30 44 H70 C80 44 86 47 88 52 C86 57 80 60 70 60 H30 C22 60 16 58 16 52 Z"/><path d="M26 45 L18 30 H28 L38 45"/><path d="M46 60 L36 78 H46 L62 60"/>`,
+    dots: `<circle cx="36" cy="51" r="1.8" fill="#2b2b2b" stroke="none"/><circle cx="46" cy="51" r="1.8" fill="#2b2b2b" stroke="none"/><circle cx="56" cy="51" r="1.8" fill="#2b2b2b" stroke="none"/><circle cx="66" cy="51" r="1.8" fill="#2b2b2b" stroke="none"/><circle cx="76" cy="51" r="1.8" fill="#2b2b2b" stroke="none"/>`,
   },
   samolet2: {
     /* Истребитель (вид сверху): тёмный силуэт, кабина - белая дырочка */
@@ -367,7 +379,8 @@ const SHAPES = {
     holes: `<ellipse cx="56" cy="52" rx="4.5" ry="2.8" fill="#ffffff"/>`,
   },
   samolet3: {
-    outline: `<rect x="26" y="32" width="48" height="9" rx="4.5"/><path d="M34 41 L38 52 M66 41 L62 52"/><ellipse cx="50" cy="56" rx="28" ry="7"/><path d="M26 53 L20 38 L29 40 L29 52 Z"/><circle cx="50" cy="46" r="2.2"/><circle cx="79" cy="56" r="2.6"/><path d="M79 45 V67"/><circle cx="42" cy="67" r="4.2"/><circle cx="58" cy="67" r="4.2"/>`,
+    /* Биплан: два крыла с двумя стойками, фюзеляж, киль, пропеллер и колёса */
+    outline: `<rect x="20" y="34" width="56" height="7" rx="3.5"/><rect x="20" y="60" width="56" height="7" rx="3.5"/><path d="M30 41 V60 M66 41 V60"/><path d="M32 46 H72 C80 46 86 48 86 53.5 C86 59 80 61 72 61 H32 Z"/><path d="M32 46 L24 32 H30 L40 46"/><path d="M89 36 V66"/><circle cx="42" cy="71" r="4"/><circle cx="60" cy="71" r="4"/>`,
   },
 
   /* ── Солдатики (23 февраля) ── */
