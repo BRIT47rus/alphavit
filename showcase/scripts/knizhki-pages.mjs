@@ -70,7 +70,7 @@ ${right}
   const body = `      <p class="sheet__title">Книжка-малышка: ${esc(book.name)}</p>
       <p class="sheet__sub">✂ Разрежьте по пунктиру на 4 полоски, каждую сложите пополам</p>
 ${bands.join('\n')}`;
-  return sheetFrame('Книжка-малышка', body, GAME_ROOT, `Играть в «Буквошу» бесплатно: <b>bukwosha.ru</b>`);
+  return sheetFrame('Книжка-малышка', body, null, '');
 };
 
 const bookPage = (site, book) => {
