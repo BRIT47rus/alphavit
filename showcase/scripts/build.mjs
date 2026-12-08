@@ -1046,8 +1046,8 @@ const GENERATED_SOURCES = [
   { test: (url) => url.startsWith('/raskraski/'), file: 'showcase/src/data/raskraski.mjs' },
   /* Трафареты (2026-12-07): свой lastmod - до общего правила /pechat/ (find берёт первое совпадение). */
   { test: (url) => url.startsWith('/pechat/trafarety/'), file: 'showcase/src/data/trafarety.mjs' },
-  /* Обе статьи «Трафаретов» генерируются из того же модуля данных. */
-  { test: (url) => url === '/poleznoe/novogodnie-trafarety/' || url === '/poleznoe/trafarety-k-23-fevralya/' || url === '/poleznoe/trafarety-k-8-marta/', file: 'showcase/src/data/trafarety.mjs' },
+  /* Статьи «Трафаретов» генерируются из того же модуля данных. */
+  { test: (url) => url === '/poleznoe/novogodnie-trafarety/' || url === '/poleznoe/trafarety-k-23-fevralya/' || url === '/poleznoe/trafarety-k-8-marta/' || url === '/poleznoe/trafarety-zhivotnye/', file: 'showcase/src/data/trafarety.mjs' },
   { test: (url) => url.startsWith('/pechat/'), file: 'showcase/src/data/pechat.mjs' },
   { test: (url) => url.startsWith('/igry/') || url.startsWith('/en/igry/'), file: 'showcase/scripts/igry-pages.mjs' },
 ];

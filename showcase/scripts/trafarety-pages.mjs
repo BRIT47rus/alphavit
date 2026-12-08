@@ -28,28 +28,29 @@ const SEASON_ARTICLES = {
   bday: '/poleznoe/trafarety-na-den-rozhdeniya/',
   sept: '/poleznoe/trafarety-k-dnyu-znaniy/',
   autumn: '/poleznoe/trafarety-osenyu/',
+  animals: '/poleznoe/trafarety-zhivotnye/',
 };
 const SEASON_NAMES = {
   ng: 'Новый год', feb: '23 февраля', mart: '8 марта', masl: 'Масленица',
   kosm: 'День космонавтики', pash: 'Пасха', may9: '9 мая', bday: 'День рождения',
-  sept: '1 сентября', autumn: 'Осень',
+  sept: '1 сентября', autumn: 'Осень', animals: 'Животные',
 };
-const SEASON_EMOJI = { ng: '🎄', feb: '🎖', mart: '🌷', masl: '🥞', kosm: '🚀', pash: '🐣', may9: '🎖', bday: '🎂', sept: '🎒', autumn: '🍂' };
+const SEASON_EMOJI = { ng: '🎄', feb: '🎖', mart: '🌷', masl: '🥞', kosm: '🚀', pash: '🐣', may9: '🎖', bday: '🎂', sept: '🎒', autumn: '🍂', animals: '🐾' };
 const SEASON_KEYWORDS = {
   ng: 'новогодние трафареты', feb: 'трафареты к 23 февраля', mart: 'трафареты к 8 марта',
   masl: 'трафареты на масленицу', kosm: 'трафареты к дню космонавтики', pash: 'трафареты на пасху',
   may9: 'трафареты к 9 мая', bday: 'трафареты на день рождения', sept: 'трафареты к 1 сентября',
-  autumn: 'осенние трафареты',
+  autumn: 'осенние трафареты', animals: 'трафареты животных',
 };
 const SEASON_LINKTEXT = {
   ng: 'статье про трафареты', feb: 'статье про трафареты к 23 февраля', mart: 'статье про трафареты к 8 марта',
   masl: 'статье про трафареты на Масленицу', kosm: 'статье про трафареты к Дню космонавтики',
   pash: 'статье про трафареты на Пасху', may9: 'статье про трафареты к 9 мая',
   bday: 'статье про трафареты на День рождения', sept: 'статье про трафареты к 1 сентября',
-  autumn: 'статье про осенние трафареты',
+  autumn: 'статье про осенние трафареты', animals: 'статье про трафареты животных',
 };
 /* Сезоны, для которых статья уже существует (список растёт по волнам). */
-const BUILT_ARTICLE_SEASONS = ['ng', 'feb', 'mart', 'masl', 'kosm', 'pash', 'may9', 'bday', 'sept', 'autumn'];
+const BUILT_ARTICLE_SEASONS = ['ng', 'feb', 'mart', 'masl', 'kosm', 'pash', 'may9', 'bday', 'sept', 'autumn', 'animals'];
 const seasonArticle = (season) => SEASON_ARTICLES[season] ?? SEASON_ARTICLES.ng;
 const seasonLabel = (season) => SEASON_NAMES[season] ?? SEASON_NAMES.ng;
 const seasonOf = (s) => s.season ?? 'ng';
@@ -77,7 +78,7 @@ const hubPage = (site) => {
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
         <h1>Трафареты для вырезания</h1>
-        <p class="lead">${n} ${plural(n, ['фигура', 'фигуры', 'фигур'])} на листах А4 - от Нового года до осени: снежинки и олени, флаги и танки, цветы и сердечки, блины, ракеты и листья. Большая фигура для обводки и вырезания, три маленькие рядом - для гирлянды. Всё бесплатно.</p>
+        <p class="lead">${n} ${plural(n, ['фигура', 'фигуры', 'фигур'])} на листах А4 - от Нового года до осени и просто зверят: снежинки и олени, флаги и танки, цветы и сердечки, кошки и мышки, блины, ракеты и листья. Большая фигура для обводки и вырезания, три маленькие рядом - для гирлянды. Всё бесплатно.</p>
       </div>
 
 ${seasonKeys.map((key) => `      <section class="section-card" aria-labelledby="shablony-${key}">
@@ -90,7 +91,7 @@ ${STENCILS.filter((s) => seasonOf(s) === key).map((s) => card(s.slug, s.name, s.
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">Как пользоваться трафаретами</h2>
         <p>Распечатайте лист, и пусть ребёнок обведёт фигуру карандашом на цветной бумаге - а потом вырежет по линии. Ножницы - по возрасту: малышам 3–4 лет доверяют только прямые линии по внешнему контуру, взрослые помогают на поворотах.</p>
-        <p>Из фигур собирается целый праздник: окно со снежинками, гирлянда из трёх маленьких копий, парад из танка и кораблика, букет цветов и сердечко на открытку, блины и самовар на Масленицу.</p>
+        <p>Из фигур собирается целый праздник: окно со снежинками, гирлянда из трёх маленьких копий, парад из танка и кораблика, букет цветов и сердечко на открытку, блины и самовар на Масленицу, а кошка, мышка и мишка - в зоопарк прямо на детском столе.</p>
       </section>
 
       <section class="section-card" aria-labelledby="more">
@@ -108,7 +109,7 @@ ${BUILT_ARTICLE_SEASONS.map((key) => `          <li class="pechat-link"><a href=
     dist: 'pechat/trafarety/index.html',
     html: head({
       site, url: BASE, title, description,
-      keywords: 'трафареты для вырезания, трафареты для детей распечатать, новогодние трафареты а4, трафареты к 23 февраля, трафареты к 8 марта, трафареты на масленицу, шаблоны фигур из бумаги',
+      keywords: 'трафареты для вырезания, трафареты для детей распечатать, новогодние трафареты а4, трафареты к 23 февраля, трафареты к 8 марта, трафареты на масленицу, трафареты животных, шаблоны фигур из бумаги',
       ogType: 'website',
       jsonld: [
         { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, description, url: site + BASE, inLanguage: 'ru', audience: { '@type': 'PeopleAudience', suggestedMinAge: 3, suggestedMaxAge: 7 } },
@@ -180,6 +181,7 @@ export function trafaretyPages(site) {
     BDAY_ARTICLE(site),
     SEPT_ARTICLE(site),
     AUTUMN_ARTICLE(site),
+    ANIMALS_ARTICLE(site),
   ];
 }
 
@@ -482,11 +484,13 @@ ${groupSections(STENCIL_GROUPS.filter((g) => g.season === 'mart'))}
    «по возрасту»/«чем полезно»/«идеи»/«что ещё» - свои у каждого праздника. */
 const seasonArticleFactory = (cfg) => (site) => {
   const url = cfg.url;
+  const dateISO = cfg.dateISO ?? '2026-12-07';
+  const dateHuman = cfg.dateHuman ?? '7 декабря 2026';
   const items = [HOME, { name: 'Полезное', url: '/poleznoe/' }, { name: cfg.crumb, url }];
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
         <h1>${cfg.h1}</h1>
-        <p><time datetime="2026-12-07">7 декабря 2026</time> · <a href="/poleznoe/">Все статьи раздела «Полезное»</a></p>
+        <p><time datetime="${dateISO}">${dateHuman}</time> · <a href="/poleznoe/">Все статьи раздела «Полезное»</a></p>
         <p class="lead"><strong>Коротко:</strong> ${cfg.lead}</p>
       </div>
 
@@ -543,8 +547,8 @@ ${cfg.eshe.map((m) => `          <li class="pechat-link"><a href="${m.href}"><b>
           headline: cfg.h1,
           description: cfg.description,
           inLanguage: 'ru',
-          datePublished: '2026-12-07',
-          dateModified: '2026-12-07',
+          datePublished: dateISO,
+          dateModified: dateISO,
           author: { '@type': 'Organization', name: 'Destiny' },
           publisher: { '@type': 'Organization', name: 'Destiny' },
           mainEntityOfPage: `${site}${url}`,
@@ -790,6 +794,42 @@ const AUTUMN_ARTICLE = seasonArticleFactory({
     { href: BASE, name: 'Все трафареты', note: 'фигуры всех праздников в одном разделе' },
     { href: '/poleznoe/trafarety-k-dnyu-znaniy/', name: 'Трафареты к 1 сентября', note: 'портфель, карандаши и совы - 21 фигура' },
     { href: '/poleznoe/trafarety-na-den-rozhdeniya/', name: 'Трафареты на День рождения', note: 'шарики, торты и конфетти - 21 фигура' },
+  ],
+});
+
+const ANIMALS_ARTICLE = seasonArticleFactory({
+  season: 'animals',
+  url: SEASON_ARTICLES.animals,
+  dateISO: '2026-12-08',
+  dateHuman: '8 декабря 2026',
+  crumb: 'Трафареты животных',
+  title: 'Трафареты животных для детей: кошка, мишка, заяц — А4 | Буквоша',
+  description: 'Трафареты животных для детей 3–7 лет: кошка, собака, заяц, лошадка, рыбка, мишка и мышка - 21 фигура. Обведите и вырежьте.',
+  keywords: 'трафареты животных для детей, трафарет кошки распечатать, трафарет собаки а4, шаблон зайца из бумаги, трафарет мышки для детей, аппликация животные',
+  h1: 'Трафареты животных для детей: кошка, собака, заяц',
+  lead: 'двадцать одна фигура-зверюшка: кошка с клубком, собака с косточкой, заяц с морковкой, лошадка-качалка, рыбка в аквариуме, мишка с бочонком мёда и мышка с сыром. На каждом листе - большая фигура, три мини-копии для гирлянды и слово по слогам. 🐾',
+  kak: [
+    '✏️ <strong>3–4 года:</strong> взрослый вырезает, ребёнок раскрашивает. Начните с «Рыбки» и «Мышки» - там простые овалы, круги и прямые.',
+    '✂️ <strong>5–6 лет:</strong> ребёнок режет сам: кошку, зайца, мишку. Ушки, хвост-завиток и грива лошадки - вместе со взрослым.',
+    '🎨 <strong>6–7 лет:</strong> силуэты и композиция: «домашний уголок» - кошка, собака и мышка на одном листе картона.',
+  ],
+  polzaIntro: 'Вырезание по контуру - одно из лучших упражнений на мелкую моторику перед школой. А фигуры-зверюшки сами превращаются в занятие со звуками и слогами - слово на каждом листе не случайное:',
+  slogi: 'проговорите слово по слогам, прохлопайте: КОШ-КА, СО-БА-КА, ЗА-ЯЦ, МЕД-ВЕДЬ, АК-ВА-РИ-УМ;',
+  schet: 'посчитайте детали: два уха и четыре лапы у каждого зверя, четыре бугорка у косточки, три дырочки в сыре;',
+  zvuki: 'назовите первый звук: мягкое К у кошки, свистящее С у собаки, звонкое З у зайца, рычащее Р у рыбки.',
+  ideiTitle: 'Шесть идей для поделок с фигурами-зверюшками',
+  idei: [
+    '🐱 <strong>Зоопарк на столе:</strong> расставьте вырезанных зверей рядами - мишка к мишке, мышка к мышке. Кто где живёт?',
+    '🪟 <strong>Окно:</strong> рыбка-силуэт на стекле - «аквариум на просвет», днём светит солнце сквозь плавники.',
+    '🧵 <strong>Гирлянда зверят:</strong> три мини-копии с листа нанижите на нитку - попрыгунчики по всей комнате.',
+    '🎭 <strong>Театр на палочке:</strong> приклейте фигуру на палочку от мороженого - мышка «говорит» писклявым голосом, мишка - басом.',
+    '💌 <strong>Открытка:</strong> кошка с клубком на сложенном листе - «мяу и поздравляю» бабушке.',
+    '🎨 <strong>Раскрась по образцу:</strong> обведите трафарет на белой бумаге и раскрасьте: кошку - рыжей, собаку - пятнистой, лошадку - в яблоках.',
+  ],
+  eshe: [
+    { href: BASE, name: 'Все трафареты', note: 'фигуры всех праздников в одном разделе' },
+    { href: '/poleznoe/trafarety-osenyu/', name: 'Осенние трафареты', note: 'листья, грибы, жёлуди и ёжики - 21 фигура' },
+    { href: '/poleznoe/trafarety-na-den-rozhdeniya/', name: 'Трафареты на День рождения', note: 'шарики, торты и колпаки - 21 фигура' },
   ],
 });
 
