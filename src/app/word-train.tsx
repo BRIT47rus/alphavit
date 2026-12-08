@@ -968,9 +968,8 @@ export default function WordTrainScreen() {
             ) : (
               <Text style={{ fontSize: cardSize * 0.72 }}>{word.emoji}</Text>
             )}
-            {celebrating && (
-              <Text style={[styles.cardWord, { fontSize: r.s(portraitPhone ? 20 : 24) }]}>{word.text}</Text>
-            )}
+            {/* Подпись всегда в вёрстке (прозрачна до победы) - высота карточки не меняется */}
+            <Text style={[styles.cardWord, { fontSize: r.s(portraitPhone ? 20 : 24), opacity: celebrating ? 1 : 0 }]}>{word.text}</Text>
           </TouchableOpacity>
 
           {/* Станция: пар + локомотив + вагоны + рельсы */}
@@ -1004,8 +1003,11 @@ export default function WordTrainScreen() {
           </View>
 
           {/* Депо: вагоны-слоги (на празднике не нужны - все в составе) */}
-          {!celebrating && (
-            <View style={[styles.depot, { padding: r.s(10), gap: r.s(10) }]}>
+          {/* Место под депо держим всегда: на победе оно гаснет, а не исчезает - колонка не прыгает */}
+          <View
+            pointerEvents={celebrating ? 'none' : 'auto'}
+            style={[styles.depot, { padding: r.s(10), gap: r.s(10), opacity: celebrating ? 0 : 1 }]}
+          >
               {round.shuffled.map((syl) => (
                 <DepotWagon
                   key={syl.id}
@@ -1023,12 +1025,14 @@ export default function WordTrainScreen() {
                   onLongPress={() => handleDepotLongPress(syl)}
                 />
               ))}
-            </View>
-          )}
+          </View>
 
-          {/* Кнопки победы: стих (если есть) и «Далее ➡» */}
-          {celebrating && showWinButtons && (
-            <View style={styles.winRow}>
+          {/* Кнопки победы: стих (если есть) и «Далее ➡». Место зарезервировано
+              (фикс. высота, прозрачность до победы) - колонка не прыгает */}
+          <View
+            pointerEvents={celebrating && showWinButtons ? 'auto' : 'none'}
+            style={[styles.winRow, { height: r.s(56), opacity: celebrating && showWinButtons ? 1 : 0 }]}
+          >
               {word.verse && (
                 <TouchableOpacity
                   onPress={handleVerse}
@@ -1049,8 +1053,7 @@ export default function WordTrainScreen() {
               >
                 <Text style={BUTTON_STYLES.text}>Далее ➡</Text>
               </TouchableOpacity>
-            </View>
-          )}
+          </View>
         </View>
 
         {/* Баннер РСЯ внизу - место занято всегда (как в «Собери слово») */}
