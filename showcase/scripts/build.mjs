@@ -1268,6 +1268,15 @@ if (fs.existsSync(path.join(SRC, 'fonts'))) {
 }
 if (fs.existsSync(path.join(SRC, 'assets'))) {
   copy(path.join(SRC, 'assets'), path.join(DIST, 'img'));
+  /* Озвучка тренажёра (2026-12-08) живёт в /audio/, а не в /img/: из общей
+     копии ассетов её вырезаем, ниже - отдельная копия в dist/audio. */
+  rm(path.join(DIST, 'img', 'audio'));
+}
+/* Озвучка слогов/слов тренажёра (2026-12-08): записи из игры «Буквоша»
+   (assets/audio/slogi/, копия набора - showcase/src/assets/audio/slogi).
+   Отдельный путь /audio/, не /img/ - это звук, а не картинки. */
+if (fs.existsSync(path.join(SRC, 'assets', 'audio'))) {
+  copy(path.join(SRC, 'assets', 'audio'), path.join(DIST, 'audio'));
 }
 /* 2026-12-04: чистые og-обложки (без плашки с заголовком) не попадают в dist,
    если для них есть ogt-пара: og:image тогда берёт ogt-версию, а видимые карточки

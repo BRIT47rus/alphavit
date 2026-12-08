@@ -1,17 +1,53 @@
-/* Тренажёр чтения по слогам (2026-12-08): слова трёх уровней, слоги подсвечены,
-   озвучка - системный синтез речи браузера (ru-RU). Один проход уровня - 8 слов,
-   3-5 минут. Без зависимостей; без JS страница остаётся со списком слов. */
+/* Тренажёр чтения по слогам (2026-12-08): слова трёх уровней, слоги подсвечены.
+   Озвучка (2026-12-08, вечер): записи голосом из игры «Буквоша»
+   (/audio/slogi/*.mp3 - копия набора assets/audio/slogi из Expo-игры).
+   Склад звучит записью при нажатии, «Послушать слово» играет склады по цепочке
+   (как в кубиках Зайцева). Если запись не загрузилась (офлайн, старый кэш) -
+   фолбэк на системный синтез речи браузера (ru-RU). Один проход уровня -
+   8-10 слов, 3-5 минут. Без зависимостей; без JS страница остаётся со списком слов. */
 (function () {
   'use strict';
   var root = document.querySelector('[data-trainer]');
   if (!root) return;
 
+  /* Каждый склад - [как выглядит на экране, файл в /audio/slogi/ без .mp3].
+     Целые слова уровня 1 - записи-слова из того же набора (dom, kot...). */
   var WORDS = [
-    [['ДОМ'], ['КОТ'], ['КИТ'], ['СУП'], ['РАК'], ['СОК'], ['ЛЕС'], ['ЛУК']],
-    [['МА', 'МА'], ['КО', 'ЗА'], ['РЫ', 'БА'], ['ЛУ', 'НА'], ['КА', 'ША'], ['ЛИ', 'СА'], ['ШУ', 'БА'], ['ЗИ', 'МА']],
-    [['КО', 'РО', 'ВА'], ['СО', 'БА', 'КА'], ['МО', 'ЛО', 'КО'], ['МА', 'ЛИ', 'НА'], ['КА', 'РА', 'ПУЗ'], ['РА', 'КЕ', 'ТА'], ['ЛО', 'ПА', 'ТА'], ['ГО', 'ЛО', 'ВА']]
+    [
+      [['ДОМ', 'dom']],
+      [['КОТ', 'kot']],
+      [['КИТ', 'kit']],
+      [['СЛОН', 'slon']],
+      [['ГРИБ', 'grib']],
+      [['СТУЛ', 'stul']],
+      [['СЫР', 'syr']],
+      [['ТИГР', 'tigr']],
+    ],
+    [
+      [['МА', 'ma'], ['МА', 'ma']],
+      [['РА', 'ra'], ['МА', 'ma']],
+      [['КО', 'ko'], ['ЗА', 'za']],
+      [['ЛУ', 'lu'], ['НА', 'na']],
+      [['КА', 'ka'], ['ША', 'sha']],
+      [['ЛИ', 'li'], ['СА', 'sa']],
+      [['ЗИ', 'zi'], ['МА', 'ma']],
+      [['ШУ', 'shu'], ['БА', 'ba']],
+      [['НО', 'no'], ['ГА', 'ga']],
+      [['ГРУ', 'gru'], ['ША', 'sha']],
+    ],
+    [
+      [['КО', 'ko'], ['РО', 'ro'], ['ВА', 'va']],
+      [['СО', 'so'], ['БА', 'ba'], ['КА', 'ka']],
+      [['МО', 'mo'], ['ЛО', 'lo'], ['КО', 'ko']],
+      [['МА', 'ma'], ['ЛИ', 'li'], ['НА', 'na']],
+      [['ГО', 'go'], ['ЛО', 'lo'], ['ВА', 'va']],
+      [['РА', 'ra'], ['КЕ', 'ke'], ['ТА', 'ta']],
+      [['ЛО', 'lo'], ['ПА', 'pa'], ['ТА', 'ta']],
+      [['МА', 'ma'], ['ШИ', 'shi'], ['НА', 'na']],
+    ],
   ];
   var LEVEL_NAMES = ['3-4 буквы', '2 слога', '3 слога'];
+  var AUDIO_BASE = '/audio/slogi/';
 
   var wordEl = root.querySelector('[data-trainer-word]');
   var sylEl = root.querySelector('[data-trainer-syl]');
@@ -22,22 +58,112 @@
 
   var level = 0;
   var idx = 0;
-  var done = false;
   var saidWords = 0;
+  /* Цепочка складов: поколение вызова. Новый запуск перебивает старую цепочку. */
+  var playToken = 0;
+  var audioCache = {};
+  var currentAudio = null;
 
-  var speak = function (text) {
+  var getAudio = function (file) {
+    if (!audioCache[file]) {
+      var a = new Audio(AUDIO_BASE + file + '.mp3');
+      a.preload = 'auto';
+      audioCache[file] = a;
+    }
+    return audioCache[file];
+  };
+
+  /* Фолбэк: системный синтез речи. Записи играют как есть (rate 1),
+     питч и громкость кодом не меняются. */
+  var speakFallback = function (text) {
     try {
       var u = new SpeechSynthesisUtterance(text);
       u.lang = 'ru-RU';
-      u.rate = 0.85;
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(u);
-    } catch (e) { /* без синтеза речи тренажёр остаётся текстовым */ }
+    } catch (e) { /* без синтеза и без записей тренажёр остаётся текстовым */ }
+  };
+
+  var stopAll = function () {
+    playToken += 1;
+    if (currentAudio) {
+      currentAudio.pause();
+      currentAudio = null;
+    }
+  };
+
+  /* Один склад: запись, при ошибке загрузки - синтез. */
+  var playFile = function (file, text, onDone) {
+    var a;
+    try {
+      a = getAudio(file);
+    } catch (e) {
+      speakFallback(text);
+      if (onDone) onDone();
+      return;
+    }
+    var done = false;
+    var finish = function () {
+      if (done) return;
+      done = true;
+      if (onDone) onDone();
+    };
+    a.onended = finish;
+    a.onerror = function () {
+      audioCache[file] = null; /* битый кэш: в следующий раз снова new Audio */
+      speakFallback(text);
+      finish();
+    };
+    try {
+      a.currentTime = 0;
+      var p = a.play();
+      if (p && p.catch) {
+        p.catch(function () {
+          audioCache[file] = null;
+          speakFallback(text);
+          finish();
+        });
+      }
+      currentAudio = a;
+    } catch (e) {
+      speakFallback(text);
+      finish();
+    }
+  };
+
+  /* Цепочка складов: слово по складам, пауза между складами ~120 мс. */
+  var playChain = function (parts, token) {
+    var i = 0;
+    var step = function () {
+      if (token !== playToken) return; /* перебито новым нажатием */
+      if (i >= parts.length) return;
+      var part = parts[i];
+      i += 1;
+      playFile(part[1], part[0].toLowerCase(), function () {
+        setTimeout(function () { step(); }, 120);
+      });
+    };
+    step();
+  };
+
+  var preloadLevel = function () {
+    WORDS[level].forEach(function (word) {
+      word.forEach(function (part) {
+        if (!audioCache[part[1]]) {
+          try {
+            var a = getAudio(part[1]);
+            a.load();
+          } catch (e) { /* ленивая загрузка при первом тапе */ }
+        }
+      });
+    });
   };
 
   var sayWord = function () {
-    var word = WORDS[level][idx].join('');
-    speak(word);
+    var parts = WORDS[level][idx];
+    stopAll();
+    var token = playToken;
+    playChain(parts, token);
     saidWords += 1;
     if (saidWords === 8 && typeof window.ym === 'function') {
       window.ym(114364041, 'reachGoal', 'trenazher_round', { level: LEVEL_NAMES[level] });
@@ -47,18 +173,18 @@
   var render = function () {
     var list = WORDS[level];
     var word = list[idx];
-    done = false;
-    doneEl.hidden = true;
-    restartRow.hidden = true;
-    wordEl.textContent = word.join('');
-    /* Слоги - крупные кнопки-«клавиши»: по нажатию слог звучит отдельно. */
+    wordEl.textContent = word.map(function (p) { return p[0]; }).join('');
+    /* Склады - крупные кнопки-«клавиши»: по нажатию склад звучит записью. */
     sylEl.innerHTML = '';
-    word.forEach(function (syl) {
+    word.forEach(function (part) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'trainer__syl-btn';
-      b.textContent = syl;
-      b.addEventListener('click', function () { speak(syl); });
+      b.textContent = part[0];
+      b.addEventListener('click', function () {
+        stopAll();
+        playFile(part[1], part[0].toLowerCase(), null);
+      });
       sylEl.appendChild(b);
     });
     countEl.textContent = 'Уровень «' + LEVEL_NAMES[level] + '»: слово ' + (idx + 1) + ' из ' + list.length;
@@ -73,16 +199,18 @@
       idx += 1;
       render();
     } else {
-      done = true;
       doneEl.hidden = false;
       restartRow.hidden = false;
       countEl.textContent = 'Уровень «' + LEVEL_NAMES[level] + '» пройден';
-      speak('Молодец! Уровень пройден.');
+      speakFallback('Молодец! Уровень пройден.');
     }
   };
 
   root.querySelector('[data-trainer-say]').addEventListener('click', sayWord);
-  root.querySelector('[data-trainer-next]').addEventListener('click', next);
+  root.querySelector('[data-trainer-next]').addEventListener('click', function () {
+    stopAll();
+    next();
+  });
   root.querySelector('[data-trainer-restart-btn]').addEventListener('click', function () {
     idx = 0;
     saidWords = 0;
@@ -94,9 +222,12 @@
       level = Number(t.getAttribute('data-level'));
       idx = 0;
       saidWords = 0;
+      stopAll();
       render();
+      preloadLevel();
     });
   });
 
   render();
+  preloadLevel();
 })();

@@ -2,7 +2,7 @@
    Сборка (scripts/build.mjs) заменяет __BUILD__ хэшем содержимого: новый деплой = новые байты
    sw.js и новые имена кэшей, старые кэши удаляются в activate.
    Правила: HTML - network-first (кэш только для офлайна); css/js - stale-while-revalidate;
-   img - cache-first (имя кэша привязано к сборке); чужие домены (РСЯ, SDK, аналитика) и
+   img и аудио - cache-first (имя кэша привязано к сборке); чужие домены (РСЯ, SDK, аналитика) и
    /play/ - мимо SW. Не расширять без проверки SEO (см. docs/showcase-pwa-2026-11-18.md). */
 const BUILD = '__BUILD__';
 const STATIC = 'bukvosha-static-v1-' + BUILD;
@@ -37,7 +37,9 @@ self.addEventListener('fetch', (e) => {
   if (url.pathname.startsWith('/play/')) return;
   if (req.mode === 'navigate') return e.respondWith(htmlNetworkFirst(e, url));
   if (/^\/(css|js)\//.test(url.pathname)) return e.respondWith(staticSwr(e));
-  if (url.pathname.startsWith('/img/')) return e.respondWith(imageCacheFirst(e));
+  if (url.pathname.startsWith('/img/') || url.pathname.startsWith('/audio/')) {
+    return e.respondWith(imageCacheFirst(e));
+  }
 });
 
 function htmlNetworkFirst(e, url) {
