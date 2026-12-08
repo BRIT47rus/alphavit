@@ -370,7 +370,7 @@ const SHAPES = {
   /* ── Самолёты (23 февраля) ── */
   samolet: {
     /* Пассажирский: фюзеляж с округлым носом, киль сверху сзади, крыло снизу под фюзеляжем */
-    outline: `<path d="M16 52 C16 46 22 44 30 44 H70 C80 44 86 47 88 52 C86 57 80 60 70 60 H30 C22 60 16 58 16 52 Z"/><path d="M26 45 L18 30 H28 L38 45"/><path d="M46 60 L36 78 H46 L62 60"/>`,
+    outline: `<path d="M16 52 C16 46 22 44 30 44 H70 C80 44 86 47 88 52 C86 57 80 60 70 60 H30 C22 60 16 58 16 52 Z"/><path d="M34 45 L20 24 H12 L22 45"/><path d="M46 60 L36 78 H46 L62 60"/>`,
     dots: `<circle cx="36" cy="51" r="1.8" fill="#2b2b2b" stroke="none"/><circle cx="46" cy="51" r="1.8" fill="#2b2b2b" stroke="none"/><circle cx="56" cy="51" r="1.8" fill="#2b2b2b" stroke="none"/><circle cx="66" cy="51" r="1.8" fill="#2b2b2b" stroke="none"/><circle cx="76" cy="51" r="1.8" fill="#2b2b2b" stroke="none"/>`,
   },
   samolet2: {
