@@ -311,6 +311,8 @@ ${cat('cat-poetapno', 'purple', 'Рисуем поэтапно', '/pechat/poetap
 
 ${cat('cat-mir', 'green', 'Мир вокруг: дни недели, часы, животные', '/pechat/mir/', 'Карточки «лесенки недели», циферблат со стрелками для вырезания и животные по слогам - первые знания о мире на листах А4.', 'Мир вокруг', null)}
 
+${cat('cat-english', 'blue', 'Английский для печати', '/pechat/english/', 'Алфавит A-Z для обводки, карточки первых слов с переводом, цвета и числа - первый английский в играх на листах А4.', 'Английский для печати', null)}
+
       <div class="mascot-wrap">
       <section class="section-card accent-edge--blue has-mascot" aria-labelledby="how">
         <h2 id="how">Как распечатать</h2>
@@ -344,6 +346,7 @@ ${cat('cat-mir', 'green', 'Мир вокруг: дни недели, часы, �
             { '@type': 'ListItem', position: 10, name: 'Логопедия: распечатай', url: site + '/pechat/logopediya/' },
             { '@type': 'ListItem', position: 11, name: 'Рисуем поэтапно', url: site + '/pechat/poetapno/' },
             { '@type': 'ListItem', position: 12, name: 'Мир вокруг', url: site + '/pechat/mir/' },
+            { '@type': 'ListItem', position: 13, name: 'Английский для печати', url: site + '/pechat/english/' },
           ],
         },
         breadcrumbLd(site, items),

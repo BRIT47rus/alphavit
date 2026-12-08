@@ -261,6 +261,13 @@ DEEP_LETTER_COLORS игры), стили раздела - `src/styles/pechat.css
 «Полезного» и раскрасок. Sitemap: все 81 URL автоматически; IndexNow-список волны -
 `docs/indexnow-pechat-2026-12-04.txt` (113 URL: 81 новый + 31 раскраска + хаб «Полезное»).
 
+## Английский для печати (/pechat/english/, 2026-12-08)
+
+**6 URL**: хаб + алфавит A-M/N-Z для обводки + карточки 12 первых слов
+(с переводом) + цвета и числа до ten; статья `/poleznoe/anglijskie-kartochki/`
+(порядок «слова → цвета → алфавит», 5 игр, FAQPage, подводка к
+`en.game.bukwosha.ru`). og: `og-english.jpg`, `og-anglijskie-kartochki.jpg`.
+
 ## Мир вокруг (/pechat/mir/, 2026-12-08)
 
 **6 URL** под запросы «дни недели / часы для детей распечатать».

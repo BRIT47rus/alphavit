@@ -37,6 +37,7 @@ import { diktantyPages } from './diktanty-pages.mjs';
 import { logopediyaPages } from './logopediya-pages.mjs';
 import { poetapnoPages } from './poetapno-pages.mjs';
 import { mirPages } from './mir-pages.mjs';
+import { englishPages } from './english-pages.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.dirname(fileURLToPath(import.meta.url)); // showcase/scripts
@@ -299,6 +300,11 @@ PAGES.push(...poetapnoPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.d
    scripts/syllables.mjs) + статьи /poleznoe/dni-nedeli/ и
    /poleznoe/uchim-vremya-chasy/. Данные внутри модуля. */
 PAGES.push(...mirPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+
+/* «Английский для печати» (2026-12-08): /pechat/english/ - хаб + 4 листа
+   (алфавит A-M/N-Z для обводки, карточки первых слов с переводом, цвета
+   и числа) + статья /poleznoe/anglijskie-kartochki/. Подводка к «Буквоше EN». */
+PAGES.push(...englishPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 /* Книжки-малышки (2026-12-08): /pechat/knizhki/ - 3 книжки на 8 страниц из одного
    листа А4 (Осень, Космос, Зима). Лист = 4 полоски × 2 страницы, картинки - трафареты. */
 PAGES.push(...knizhkiPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
@@ -914,7 +920,7 @@ for (const page of PAGES) {
   // 2) листы внутри сезона (/pechat/novogodnie/*/, /pechat/23-fevralya/*/,
   // /pechat/8-marta/*/) при отсутствии своей картинки берут обложку сезона
   // (og-novogodnie / og-23-fevralya / og-8-marta), а не общий og-cover.
-  const OG_HUB_FALLBACK = new Set(['novogodnie', '23-fevralya', '8-marta', 'propisi-cifr', 'primery', 'sostav-chisla', 'teksty', 'golovolomki', 'diktanty', 'logopediya', 'poetapno', 'mir']);
+  const OG_HUB_FALLBACK = new Set(['novogodnie', '23-fevralya', '8-marta', 'propisi-cifr', 'primery', 'sostav-chisla', 'teksty', 'golovolomki', 'diktanty', 'logopediya', 'poetapno', 'mir', 'english']);
   /* 2026-12-07: og-podstanovka rasshirena na vse stranicy (skazki, kornevye
      SEO-stranicy, hab /igry/). Podstavlyaetsya tolko esli og-<segment>.jpg
      naiden v ogt/ ili og/, poetomu stranicy bez svoej og-kartinki (cifry,
@@ -923,11 +929,12 @@ for (const page of PAGES) {
   const ogPrefixes = true;
   if (ogPrefixes) {
     const segs = page.url.split('/').filter(Boolean);
-    /* Внутри сезона (например /pechat/novogodnie/propisi/) сперва обложка сезона,
-       затем точное совпадение по последнему сегменту, затем дефолт og-cover. */
+    /* Сперва точное совпадение по последнему сегменту (у листов может быть
+       своя обложка - og-cifra-1 и т.п.), затем обложка сезона/каталога,
+       затем дефолт og-cover. */
     const ogCandidates = [];
-    if (segs.length >= 3 && OG_HUB_FALLBACK.has(segs[segs.length - 2])) ogCandidates.push(segs[segs.length - 2]);
     ogCandidates.push(segs[segs.length - 1]);
+    if (segs.length >= 3 && OG_HUB_FALLBACK.has(segs[segs.length - 2])) ogCandidates.push(segs[segs.length - 2]);
     let ogPath = null;
     for (const seg of ogCandidates) {
       const ogFile = `og-${seg}.jpg`;
@@ -1156,6 +1163,8 @@ const GENERATED_SOURCES = [
   { test: (url) => url.startsWith('/pechat/poetapno/') || url === '/poleznoe/kak-narisovat-poetapno/' || url === '/poleznoe/applikatsii-iz-bumagi/', file: 'showcase/scripts/poetapno-pages.mjs' },
   /* «Мир вокруг» (2026-12-08): то же - данные внутри модуля. */
   { test: (url) => url.startsWith('/pechat/mir/') || url === '/poleznoe/dni-nedeli/' || url === '/poleznoe/uchim-vremya-chasy/', file: 'showcase/scripts/mir-pages.mjs' },
+  /* «Английский для печати» (2026-12-08): то же - данные внутри модуля. */
+  { test: (url) => url.startsWith('/pechat/english/') || url === '/poleznoe/anglijskie-kartochki/', file: 'showcase/scripts/english-pages.mjs' },
   /* Статьи «Трафаретов» генерируются из того же модуля данных. */
   { test: (url) => url === '/poleznoe/novogodnie-trafarety/' || url === '/poleznoe/trafarety-k-23-fevralya/' || url === '/poleznoe/trafarety-k-8-marta/' || url === '/poleznoe/trafarety-zhivotnye/', file: 'showcase/src/data/trafarety.mjs' },
   { test: (url) => url.startsWith('/pechat/'), file: 'showcase/src/data/pechat.mjs' },
