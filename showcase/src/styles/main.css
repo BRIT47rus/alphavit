@@ -1542,6 +1542,31 @@ html:not(.js) .riddle-reveal { display: none; }
     z-index: 30;
   }
 }
+/* Левый блок 240×600 (R-A-20510314-7) на всех страницах с рекламой, кроме главной
+   (там свой, ad-side--home-left). Колонка 1080 px (.page) - от 1640 px ширины,
+   колонка 800 px (.page--narrow, статьи) - от 1360 px. Вариант выбирает build.mjs. */
+.ad-side--left,
+.ad-side--left-narrow { display: none; }
+@media (min-width: 1640px) and (min-height: 700px) {
+  .ad-side--left {
+    display: block;
+    position: fixed;
+    top: 92px;
+    left: 16px;
+    width: 240px;
+    z-index: 30;
+  }
+}
+@media (min-width: 1360px) and (min-height: 700px) {
+  .ad-side--left-narrow {
+    display: block;
+    position: fixed;
+    top: 92px;
+    left: 16px;
+    width: 240px;
+    z-index: 30;
+  }
+}
 /* Главная: левый блок 240×600 (R-A-20510314-7) - при высоте окна ≥ 700 px.
    Второй правый 240×600 (R-A-20510314-5) - под первым, показ скриптом
    (класс ad-side--visible), только если помещается во вьюпорт. */

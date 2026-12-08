@@ -1,0 +1,14 @@
+<aside class="{{CLASS}}" aria-label="Рекламный блок">
+  <span class="ad-side__label">Реклама</span>
+  <div id="yandex_rtb_R-A-20510314-7-left" class="ad-side__rtb"></div>
+  <script>
+  window.yaContextCb = window.yaContextCb || [];
+  window.yaContextCb.push(() => {
+    if (!window.matchMedia('(min-width: {{MIN_W}}px) and (min-height: 700px)').matches) return;
+    Ya.Context.AdvManager.render({
+      "blockId": "R-A-20510314-7",
+      "renderTo": "yandex_rtb_R-A-20510314-7-left"
+    })
+  })
+  </script>
+</aside>

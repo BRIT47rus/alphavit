@@ -441,6 +441,15 @@ const AD_SIDE_HOME_LEFT = read(path.join(SRC, 'partials', 'ad-side-home-left.htm
 const AD_SIDE_HOME_LEFT_EN = read(path.join(SRC, 'partials', 'ad-side-home-left.en.html'));
 const AD_SIDE_HOME_2 = read(path.join(SRC, 'partials', 'ad-side-home-2.html'));
 const AD_SIDE_HOME_2_EN = read(path.join(SRC, 'partials', 'ad-side-home-2.en.html'));
+/* Левый блок R-A-20510314-7 на всех страницах с рекламой, кроме главной (свой блок) и /play/.
+   {{CLASS}} и {{MIN_W}} подставляет билд: 1080 px колонка → 1640, 800 px (page--narrow) → 1360. */
+const AD_SIDE_LEFT = read(path.join(SRC, 'partials', 'ad-side-left.html'));
+const AD_SIDE_LEFT_EN = read(path.join(SRC, 'partials', 'ad-side-left.en.html'));
+const adSideLeft = (tpl, narrow) =>
+  tpl
+    .split('{{CLASS}}').join(narrow ? 'ad-side--left-narrow' : 'ad-side--left')
+    .split('{{MIN_W}}').join(narrow ? '1360' : '1640');
+const wantAdSideLeft = (url) => !NO_ADS_PAGES.includes(url) && !url.startsWith('/play/') && !AD_SIDE_HOME_PAGES.includes(url);
 const AD_SIDE_HOME_PAGES = ['/', '/en/'];
 /* Страницы, на которых рекламы нет вовсе (2026-12-04): оплата, оферта, возврат,
    политика. Человек пришёл решать денежный/правовой вопрос - баннеры здесь
@@ -870,6 +879,11 @@ for (const page of PAGES) {
     } else if (wantAdSide5(page.url)) {
       html = html.replace('</body>', `  ${AD_SIDE_5}\n</body>`);
     }
+  }
+
+  if (ADS_ENABLED && wantAdSideLeft(page.url)) {
+    const narrow = html.includes('page--narrow');
+    html = html.replace('</body>', `  ${adSideLeft(page.lang === 'en' ? AD_SIDE_LEFT_EN : AD_SIDE_LEFT, narrow)}\n</body>`);
   }
 
   // Тема: отдельный маленький скрипт (main.js держим в бюджете 3 КБ gzip).
@@ -1337,6 +1351,9 @@ if (ADS_ENABLED) for (const page of PAGES) {
         ? 1
         : 0;
   if (n !== want) errors.push(`${page.url}: боковых зон рекламы ${n}, ожидалось ${want}`);
+  const leftN = (html.match(/class="ad-side--left(?:-narrow)?"/g) || []).length;
+  const leftWant = wantAdSideLeft(page.url) ? 1 : 0;
+  if (leftN !== leftWant) errors.push(`${page.url}: левых зон рекламы ${leftN}, ожидалось ${leftWant}`);
   if (AD_SIDE_HOME_PAGES.includes(page.url) && !(html.includes('R-A-20510314-7') && html.includes('R-A-20510314-5') && html.includes('R-A-20510314-8'))) {
     errors.push(`${page.url}: на главной нет блоков R-A-20510314-7 / -5 / -8`);
   }
