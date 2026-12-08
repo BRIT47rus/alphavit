@@ -84,6 +84,9 @@ const ASSET_SOURCES = {
   '/js/search.js': 'scripts/search.js',
   '/js/podbor.js': 'scripts/podbor.js',
   '/js/katalog.js': 'scripts/katalog.js',
+  '/js/share.js': 'scripts/share.js',
+  '/js/trenazher.js': 'scripts/trenazher.js',
+  '/js/treker.js': 'scripts/treker.js',
 };
 const ASSET_VER = {};
 for (const [url, srcRel] of Object.entries(ASSET_SOURCES)) {
@@ -218,7 +221,16 @@ const PAGES = [
   { file: 'vozrast/6-7-let.html', dist: 'vozrast/6-7-let/index.html', url: '/vozrast/6-7-let/' },
   { file: 'oferta.html', dist: 'oferta/index.html', url: '/oferta/' },
   { file: 'vozvrat.html', dist: 'vozvrat/index.html', url: '/vozvrat/' },
+  /* 404 (2026-12-08): статический файл для хостинга (dist/404.html), noindex -
+     в sitemap и поисковый индекс не попадает, реклама не ставится. */
+  { file: '404.html', dist: '404.html', url: '/404.html', noindex: true },
   { file: 'alfavit-online.html', dist: 'alfavit-online/index.html', url: '/alfavit-online/' },
+  /* Тренажёр чтения (2026-12-08): онлайн-инструмент под вечнозелёный запрос
+     «тренажёр чтения по слогам онлайн» - слова трёх уровней, озвучка, 3-5 минут. */
+  { file: 'trenazher-chteniya.html', dist: 'trenazher-chteniya/index.html', url: '/trenazher-chteniya/' },
+  /* Трекер букв (2026-12-08): возвраты на сайт - отмечайте выученные буквы,
+     сайт подсказывает следующую и даёт пропись с ней. */
+  { file: 'treker-bukv.html', dist: 'treker-bukv/index.html', url: '/treker-bukv/' },
   { file: 'kubiki-zayceva.html', dist: 'kubiki-zayceva/index.html', url: '/kubiki-zayceva/' },
   { file: 'uchimsya-chitat-po-slogam.html', dist: 'uchimsya-chitat-po-slogam/index.html', url: '/uchimsya-chitat-po-slogam/' },
   { file: 'kak-nauchit-rebenka-chitat-po-angliyski-phonics-cvc.html', dist: 'kak-nauchit-rebenka-chitat-po-angliyski-phonics-cvc/index.html', url: '/kak-nauchit-rebenka-chitat-po-angliyski-phonics-cvc/' },
@@ -480,7 +492,7 @@ const AD_SIDE_HOME_PAGES = ['/', '/en/'];
 /* Страницы, на которых рекламы нет вовсе (2026-12-04): оплата, оферта, возврат,
    политика. Человек пришёл решать денежный/правовой вопрос - баннеры здесь
    только мешают и снижают доверие. */
-const NO_ADS_PAGES = ['/subscription/', '/oferta/', '/vozvrat/', '/privacy/'];
+const NO_ADS_PAGES = ['/subscription/', '/oferta/', '/vozvrat/', '/privacy/', '/404.html'];
 /* Боковой блок R-A-20510314-5 (240×600) на страницах, где раньше боковой
    рекламы не было: игры, сказки и лендинги игр. Один блок, без второго
    (страницы детские/родительские, три поверхности на экран не ставим). */
@@ -543,6 +555,8 @@ const wantAdMid6 = (url) =>
 const AD_SIDE_PREFIXES = ['/poleznoe/', '/en/poleznoe/', '/raskraski/', '/pechat/'];
 const AD_SIDE_ARTICLES = [
   '/kubiki-zayceva/',
+  '/trenazher-chteniya/',
+  '/treker-bukv/',
   '/kubiki-zaytseva-kak-zanimatsya-doma/',
   '/uchimsya-chitat-po-slogam/',
   '/en/kubiki-zayceva/',
@@ -588,6 +602,7 @@ const AD_TOTAL_MAX = 6;
    страницах остаётся верхний баннер и боковой блок. */
 const skipBottomAd = (url) =>
   /^\/raskraski\/[^/]+\/$/.test(url) ||
+  /^\/raskraski\/novogodnie\/[^/]+\/$/.test(url) ||
   /^\/pechat\/(?:propisi|slogi|labirinty)\/[^/]+\/$/.test(url);
 const adBanner = (renderTo, blockId = 'R-A-20510314-1') => `  <aside class="ad-slot" aria-label="Рекламный блок">
     <span class="ad-slot__label">Реклама</span>
@@ -703,6 +718,8 @@ const SEARCH_SECTIONS = {
   raskraski: 'Раскраски',
   skazki: 'Сказки',
   igry: 'Игры',
+  'trenazher-chteniya': 'Тренажёр чтения',
+  'treker-bukv': 'Трекер букв',
   en: 'English',
   bukvosha: 'Игра «Буквоша»',
   cifry: 'Цифры',
@@ -742,6 +759,25 @@ const rewriteJsonLd = (html, fn) =>
       return `${indent}<script type="application/ld+json">${nl}${indent}${json}${nl}${indent}</script>`;
     }
   );
+
+/* ── Prev/next статей «Полезного» (2026-12-08): источник порядка - ItemList
+   в исходниках категорий («url» встречается только в ItemList: в BreadcrumbList
+   используется «item»). Категория знает порядок - статьи получают соседей
+   и rel prev/next автоматически, включая статьи, генерируемые модулями. */
+const CATEGORY_SOURCES = ['chtenie', 'bukvy', 'rech', 'anglijskij', 'zanyatiya'];
+const ARTICLE_NEIGHBORS = new Map();
+for (const cat of CATEGORY_SOURCES) {
+  const catPath = path.join(SRC, 'pages', 'poleznoe', `${cat}.html`);
+  if (!fs.existsSync(catPath)) continue;
+  const list = [...read(catPath).matchAll(/"url": "[^"]*(\/poleznoe\/[a-z0-9-]+\/)",\s*"name": "([^"]+)"/g)]
+    .map((m) => ({ url: m[1], name: m[2] }));
+  list.forEach((a, i) => {
+    ARTICLE_NEIGHBORS.set(a.url, {
+      prev: i > 0 ? list[i - 1] : null,
+      next: i < list.length - 1 ? list[i + 1] : null,
+    });
+  });
+}
 
 for (const page of PAGES) {
   let html = page.html ?? read(path.join(SRC, 'pages', page.file));
@@ -936,6 +972,81 @@ for (const page of PAGES) {
   const POLEZNOE_SECTIONS = ['/poleznoe/', '/poleznoe/chtenie/', '/poleznoe/bukvy/', '/poleznoe/rech/', '/poleznoe/anglijskij/', '/poleznoe/zanyatiya/'];
   if (/^\/poleznoe\/[^/]+\/$/.test(page.url) && !POLEZNOE_SECTIONS.includes(page.url)) {
     html = html.replace(/<body>/, '<body>\n  <div class="read-progress" aria-hidden="true"></div>');
+
+    /* ── Тулбар статьи: время чтения, «Поделиться», оглавление, prev/next
+       (2026-12-08). Достраивается билдом для всех /poleznoe/<slug>/ - и для
+       статических страниц, и для генерируемых модулями. Вставка идёт ПОСЛЕ
+       рекламных вставок, поэтому позиции баннеров не сдвигаются. ── */
+
+    // 1. Время чтения: слова <main> / 150, минимум 2 минуты.
+    const mainStart = html.indexOf('<main');
+    const mainEnd = html.indexOf('</main>');
+    const mainText = mainStart !== -1 && mainEnd !== -1
+      ? html.slice(mainStart, mainEnd).replace(/<[^>]+>/g, ' ')
+      : '';
+    const wordCount = mainText.trim() ? mainText.trim().split(/\s+/).length : 0;
+    const readMin = Math.max(2, Math.round(wordCount / 150));
+
+    // 2. Оглавление: H2 с id внутри <main> (кроме навигационных секций).
+    const TOC_SKIP = new Set(['next']);
+    const tocItems = [];
+    if (mainStart !== -1 && mainEnd !== -1) {
+      for (const m of html.slice(mainStart, mainEnd).matchAll(/<h2 id="([a-z0-9-]+)"[^>]*>([\s\S]*?)<\/h2>/g)) {
+        if (TOC_SKIP.has(m[1])) continue;
+        const t = m[2].replace(/<[^>]+>/g, '').trim();
+        if (t) tocItems.push({ id: m[1], title: t });
+      }
+    }
+
+    // 3. Prev/next по порядку ItemList категории (источник порядка - исходники
+    //    категорий, см. ARTICLE_NEIGHBORS перед главным циклом).
+    const nb = ARTICLE_NEIGHBORS.get(page.url) || null;
+
+    // Вставка тулбара + оглавления сразу после hero-панели.
+    const heroEnd2 = heroPanelEnd(html);
+    if (heroEnd2 !== -1) {
+      /* heroPanelEnd указывает на «</div» без «>»: доводим до конца тега. */
+      const heroClose = html.indexOf('>', heroEnd2) + 1;
+      const toolsHtml = `
+  <div class="article-tools">
+    <span class="article-tools__time">📖 ${readMin} мин чтения</span>
+    <button class="btn btn--outline" type="button" data-share>🔗 Поделиться</button>
+  </div>` +
+        (tocItems.length >= 4
+          ? `
+  <nav class="article-toc" aria-label="Оглавление статьи">
+    <p class="article-toc__title">В статье:</p>
+    <ol class="article-toc__list">
+${tocItems.map((t) => `      <li><a href="#${t.id}">${t.title}</a></li>`).join('\n')}
+    </ol>
+  </nav>`
+          : '');
+      html = html.slice(0, heroClose) + '\n' + toolsHtml + html.slice(heroClose);
+    }
+
+    // Prev/next: ссылки в конец <main> + rel prev/next в <head>.
+    if (nb && (nb.prev || nb.next)) {
+      const mainClose = html.indexOf('</main>');
+      if (mainClose !== -1) {
+        const lastSection = html.lastIndexOf('</section>', mainClose);
+        const pos = lastSection === -1 ? html.lastIndexOf('</div>', mainClose) : lastSection + '</section>'.length;
+        if (pos !== -1) {
+          const pnHtml = `
+
+  <nav class="pn-nav" aria-label="Соседние статьи категории">
+${nb.prev ? `    <a class="pn-nav__link pn-nav__prev" href="${nb.prev.url}"><span class="pn-nav__label">← Предыдущая</span><span class="pn-nav__title">${nb.prev.name}</span></a>` : '    <span class="pn-nav__link pn-nav__link--empty" aria-hidden="true"></span>'}
+${nb.next ? `    <a class="pn-nav__link pn-nav__next" href="${nb.next.url}"><span class="pn-nav__label">Следующая →</span><span class="pn-nav__title">${nb.next.name}</span></a>` : '    <span class="pn-nav__link pn-nav__link--empty" aria-hidden="true"></span>'}
+  </nav>`;
+          html = html.slice(0, pos) + pnHtml + html.slice(pos);
+        }
+      }
+      if (nb.prev) html = html.replace('</head>', `  <link rel="prev" href="${SITE_URL.replace(/\/$/, '')}${nb.prev.url}">\n</head>`);
+      if (nb.next) html = html.replace('</head>', `  <link rel="next" href="${SITE_URL.replace(/\/$/, '')}${nb.next.url}">\n</head>`);
+    }
+
+    // Обработчик «Поделиться» - отдельный маленький скрипт (на листах /pechat/
+    // тот же обработчик живёт в pechat.js; статьи его не грузят).
+    html = html.replace('</body>', '  <script src="/js/share.js" defer></script>\n</body>');
   }
 
   // Общие блоки: фоновый декор, шапка (с текущим пунктом) и подвал
@@ -1119,7 +1230,7 @@ for (const page of PAGES) {
 
   /* Поиск по сайту (2026-12-08): строка индекса из финального HTML страницы.
      Дубли (CONSOLIDATED, noindex) и /play/ в индекс не попадают. */
-  if (!page.url.startsWith('/play/') && !CONSOLIDATED[page.url]) {
+  if (!page.url.startsWith('/play/') && !page.noindex && !CONSOLIDATED[page.url]) {
     const t = ((html.match(/<title>([^<]*)<\/title>/) || [])[1] || '').replace(/\s*[|—-]\s*Буквоша\s*$/, '');
     const d = (html.match(/<meta name="description" content="([^"]*)">/) || [])[1] || '';
     const seg = page.url.split('/')[1];
@@ -1213,7 +1324,7 @@ const BUILD_ID = (() => {
 
 /* ── 4. robots.txt и sitemap.xml ── */
 const SITE_URL_TRAILING = SITE_URL.replace(/\/$/, '');
-const INDEXED = PAGES.filter((p) => !p.url.startsWith('/play/') && !CONSOLIDATED[p.url]);
+const INDEXED = PAGES.filter((p) => !p.url.startsWith('/play/') && !CONSOLIDATED[p.url] && !p.noindex);
 
 /* «/play/» в robots.txt НЕ запрещён: при Disallow робот не видит
    <meta name="robots" content="noindex, nofollow"> на /play/bukvosha/ и может

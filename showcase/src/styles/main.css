@@ -2286,6 +2286,258 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
   pointer-events: none;
 }
 
+/* ─── Статьи «Полезного»: тулбар, оглавление, prev/next (2026-12-08).
+   Разметку ставит билд (время чтения и H2 достаются из страницы), исходники
+   статей этих блоков не содержат. ─── */
+.article-tools {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: var(--space-md) 0 0;
+}
+
+.article-tools__time {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.article-toc {
+  margin: var(--space-sm) 0 var(--space-md);
+  padding: 12px 18px;
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.article-toc__title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin: 0 0 6px;
+}
+
+.article-toc__list {
+  margin: 0;
+  padding-left: 20px;
+  columns: 2;
+  column-gap: 24px;
+  font-size: 0.9rem;
+}
+
+.article-toc__list li {
+  margin: 3px 0;
+  break-inside: avoid;
+}
+
+.article-toc__list a {
+  color: var(--accent-blue-dark);
+}
+
+/* Мобильный телефон: оглавление в одну колонку */
+@media (max-width: 640px) {
+  .article-toc__list { columns: 1; padding-left: 16px; }
+}
+
+/* Поиск: чипы популярных запросов (2026-12-08) - ссылки с подстановкой ?q= */
+.search-chips {
+  margin: 12px 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.search-chips a {
+  display: inline-block;
+  margin: 3px 4px 3px 0;
+  padding: 4px 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--accent-blue);
+  border-radius: var(--radius-round);
+  color: var(--accent-blue-dark);
+  text-decoration: none;
+}
+
+.search-chips a:hover {
+  background: var(--accent-blue);
+  color: #ffffff;
+}
+
+/* ─── Тренажёр чтения (2026-12-08) ─── */
+.trainer__tabs {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: var(--space-sm);
+}
+
+.trainer__count {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin: 0 0 10px;
+}
+
+.trainer__word {
+  font-size: clamp(3.4rem, 14vw, 6rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+  text-align: center;
+  margin: 8px 0;
+}
+
+.trainer__syl {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 0 0 14px;
+}
+
+.trainer__syl-btn {
+  font-size: clamp(1.6rem, 7vw, 2.4rem);
+  font-weight: 700;
+  padding: 10px 22px;
+  background: var(--bg-section-alt);
+  border: 2px solid var(--accent-blue);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.trainer__syl-btn:active {
+  transform: scale(0.96);
+}
+
+.trainer__done {
+  font-size: 1.1rem;
+  text-align: center;
+  margin: 12px 0;
+}
+
+/* ─── Трекер букв (2026-12-08) ─── */
+.treker__count {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin: 0 0 12px;
+}
+
+.treker__grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 10px;
+  padding: 0;
+  margin: 0 0 16px;
+}
+
+.treker__cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding: 12px 4px;
+  background: var(--bg-section-alt);
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  user-select: none;
+}
+
+.treker__cell input {
+  position: absolute;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+
+.treker__letter {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.treker__cell:has(input:checked) {
+  background: var(--accent-green);
+  border-color: var(--accent-green-dark);
+}
+
+.treker__cell:has(input:checked) .treker__letter {
+  color: #ffffff;
+}
+
+.treker__cell:has(input:focus-visible) {
+  outline: 3px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+
+/* Фолбэк без :has (старые браузеры): класс ставит JS */
+.treker__cell--on {
+  background: var(--accent-green);
+  border-color: var(--accent-green-dark);
+}
+
+.treker__cell--on .treker__letter {
+  color: #ffffff;
+}
+
+.treker-next {
+  background: var(--bg-section-alt);
+  border-radius: var(--radius-md);
+  padding: 14px 18px;
+  margin: 0 0 14px;
+}
+
+.treker-next p {
+  margin: 0 0 10px;
+  font-size: 1.05rem;
+}
+
+.treker__all-done {
+  font-size: 1.1rem;
+  margin: 0 0 14px;
+}
+
+.pn-nav {
+  display: flex;
+  gap: var(--space-sm);
+  margin: var(--space-md) 0;
+}
+
+.pn-nav__link {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  text-decoration: none;
+}
+
+.pn-nav__link--empty { visibility: hidden; }
+
+.pn-nav__label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.pn-nav__title {
+  font-size: 0.9rem;
+  line-height: 1.35;
+  color: var(--accent-blue-dark);
+}
+
+.pn-nav__next { text-align: right; }
+
+
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
     .read-progress {

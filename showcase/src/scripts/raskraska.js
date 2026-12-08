@@ -20,6 +20,10 @@
   var letter = root.getAttribute('data-letter');
   var word = root.getAttribute('data-word');
   var slug = root.getAttribute('data-slug');
+  /* Новогодние раскраски (2026-12-08): свой заголовок листа и имя файла.
+     Буквенные страницы атрибуты не передают - работают по буквам, как раньше. */
+  var titleAttr = root.getAttribute('data-title');
+  var fileAttr = root.getAttribute('data-file');
   var logoSrc = '/img/logo-360.webp';
 
   var color = swatches[0].getAttribute('data-color');
@@ -125,7 +129,7 @@
     c.fillStyle = '#1C1C1E';
     c.textAlign = 'center';
     c.font = 'bold 110px Arial, sans-serif';
-    c.fillText('Буква ' + letter + ' — ' + word, W / 2, 190);
+    c.fillText(titleAttr || ('Буква ' + letter + ' — ' + word), W / 2, 190);
     var side = 1000;
     c.drawImage(painted(SIZE), (W - side) / 2, 270, side, side);
     c.fillStyle = '#555555';
@@ -143,7 +147,7 @@
         if (!blob) return;
         var a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = 'raskraska-bukva-' + slug + '.png';
+        a.download = (fileAttr || 'raskraska-bukva-' + slug) + '.png';
         document.body.appendChild(a);
         a.click();
         a.remove();

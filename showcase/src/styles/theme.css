@@ -181,6 +181,31 @@
   --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
 }
 
+/* ─── Печать из ночной темы: бумага белая, текст тёмный (2026-12-08).
+   Листы /pechat/ защищены собственным печатным блоком на --paper-*,
+   здесь - все остальные страницы: без сброса они уходили в печать
+   светлым текстом на белом листе. ─── */
+@media print {
+  .theme-night {
+    color-scheme: light;
+    --bg-page: #fff8f0;
+    --bg-section-alt: #fff1e0;
+    --bg-card: #ffffff;
+    --panel-glass: rgba(255, 255, 255, 0.75);
+    --text-primary: #3d2b1f;
+    --text-secondary: #7a5c4a;
+    --text-muted: #7d6352;
+    --accent-blue-dark: #2a66a0;
+    --accent-purple-dark: #6e4494;
+    --accent-green-dark: #2e6e2e;
+    --accent-red-dark: #b8443a;
+  }
+  .theme-night,
+  .theme-night body {
+    background: #fff8f0;
+  }
+}
+
 /* Солнце и радуга днём - декор; ночью почти не видны. */
 .theme-night .decor--sun,
 .theme-night .decor--rainbow { opacity: 0.12; }

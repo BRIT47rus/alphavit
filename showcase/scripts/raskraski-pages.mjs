@@ -2,7 +2,7 @@
    Данные букв - src/data/raskraski.mjs; стихи и загадки - из poleznoe/stihi-dlya-bukv.html
    (scripts/stihi.mjs, один источник правды с разделом /pechat/). Раздел ссылается с
    /poleznoe/ и /pechat/ и попадает в sitemap. */
-import { RASKRASKI, RASKRASKI_PALETTE } from '../src/data/raskraski.mjs';
+import { RASKRASKI, RASKRASKI_NY, RASKRASKI_PALETTE } from '../src/data/raskraski.mjs';
 import { SYL_TABLES } from '../src/data/pechat.mjs';
 import { LETTER_NOTES } from '../src/data/letterNotes.mjs';
 import { GAME_URL } from '../src/config.mjs';
@@ -119,6 +119,12 @@ const indexPage = (site) => {
         <ul class="raskraski-grid">
 ${cards}
         </ul>
+      </section>
+
+      <section class="section-card accent-edge--green" aria-labelledby="ny">
+        <h2 id="ny"><a href="${BASE}novogodnie/">Новогодние раскраски: сезонная подборка</a></h2>
+        <p>Ёлочка, снеговик, снежинка, подарки, варежка и ещё три зимние картинки - отдельным разделом к празднику.</p>
+        <p><a class="btn btn--outline" href="${BASE}novogodnie/">Раскрасить к Новому году</a></p>
       </section>
 
       <div class="mascot-wrap">
@@ -276,5 +282,173 @@ ${relatedList(rel)}
 };
 
 export function raskraskiPages(site) {
-  return [indexPage(site), ...RASKRASKI.map((r, idx) => letterPage(site, r, idx))];
+  return [
+    indexPage(site),
+    ...RASKRASKI.map((r, idx) => letterPage(site, r, idx)),
+    novogodnieIndexPage(site),
+    ...RASKRASKI_NY.map((r, idx) => novogodniPage(site, r, idx)),
+  ];
 }
+
+/* ── Новогодние раскраски (2026-12-08): сезонный мини-кластер /raskraski/novogodnie/.
+   Движок тот же (canvas + линии поверх), контуры - SVG в src/assets/raskraski/ng-*.svg:
+   векторные линии несут и превью карточки, и печать А4. Сезонные запросы
+   («новогодние раскраски распечатать») - пик 15-31 декабря. ── */
+const NY_SECTION = { name: 'Новогодние раскраски', url: `${BASE}novogodnie/` };
+const nyUrl = (r) => `${BASE}novogodnie/${r.slug}/`;
+const nyImg = (r) => `/img/raskraski/ng-${r.slug}.svg`;
+
+const novogodniPage = (site, r, idx) => {
+  const url = nyUrl(r);
+  const items = [HOME, PECHAT, SECTION, NY_SECTION, { name: r.word, url }];
+  const prev = RASKRASKI_NY[idx - 1];
+  const next = RASKRASKI_NY[idx + 1];
+  const letter = r.word[0].toUpperCase();
+  const title = `Новогодняя раскраска «${r.word}» — распечатать А4 | Буквоша`.length > 65
+    ? `Новогодняя раскраска «${r.word}» | Буквоша`
+    : `Новогодняя раскраска «${r.word}» — распечатать А4 | Буквоша`;
+  const description = `Новогодняя раскраска «${r.word}» для детей 2–7 лет: раскрасьте онлайн на телефоне или компьютере, скачайте картинку или распечатайте лист А4. Бесплатно.`;
+  const rel = [
+    ['/pechat/novogodnie/propisi/', 'Новогодние прописи', 'слова ЁЛКА, СНЕГ, ДЕД и ЗИМА по контуру'],
+    ['/pechat/novogodnie/labirint/', 'Лабиринт «Дорога к Деду Морозу»', 'соберите слово ПОДАРОК по буквам'],
+    ['/pechat/novogodnie/kartochki/', 'Карточки зимних слов', 'восемь слов для вырезания и чтения'],
+    ['/pismo-dedu-morozu/', 'Письмо Деду Морозу', 'заполните три поля - лист А4 соберётся сам'],
+  ];
+  const navLinks = [
+    prev ? `<a class="btn btn--outline" href="${nyUrl(prev)}">← ${esc(prev.word)}</a>` : '<span></span>',
+    `<a class="btn btn--outline" href="${NY_SECTION.url}">Новогодние раскраски</a>`,
+    next ? `<a class="btn btn--outline" href="${nyUrl(next)}" data-next>${esc(next.word)} →</a>` : '<span></span>',
+  ].join('\n        ');
+
+  const inner = `      ${crumbsHtml(items)}
+      <div class="page-panel hero-panel">
+        <h1>Новогодняя раскраска: ${esc(r.word)}</h1>
+        <p class="lead">Выберите цвет и закрасьте картинку. Ластик исправит ошибки, «Очистить» начнёт заново.</p>
+      </div>
+
+      <section class="section-card" aria-labelledby="paint">
+        <h2 id="paint" class="visually-hidden">Онлайн-раскраска</h2>
+        <div class="raskraska" data-raskraska data-letter="${letter}" data-word="${esc(r.word)}" data-slug="ng-${r.slug}" data-title="${esc(r.word)} — новогодняя раскраска" data-file="raskraska-${r.slug}">
+          <div class="raskraska__tools js-only" role="toolbar" aria-label="Инструменты раскраски">
+            <div class="raskraska__palette">
+${palette('#FF3B30')}
+            </div>
+            <div class="raskraska__tool-row">
+              <button class="btn btn--outline raskraska__tool" type="button" data-eraser aria-pressed="false">Ластик</button>
+              <button class="btn btn--outline raskraska__tool" type="button" data-clear>Очистить</button>
+            </div>
+          </div>
+          <div class="raskraska__board" data-board>
+            <canvas class="raskraska__ink" data-ink width="1024" height="1024" aria-label="Холст для раскраски"></canvas>
+            <img class="raskraska__lines" data-lines src="${nyImg(r)}" width="1024" height="1024" alt="Новогодняя раскраска: ${esc(r.word)}">
+          </div>
+          <div class="raskraska__actions">
+            <button class="btn js-only" type="button" data-download>Скачать картинку</button>
+            <button class="btn btn--outline js-only" type="button" data-print>Распечатать А4</button>
+            <a class="btn btn-cta" href="/pechat/novogodnie/">Все новогодние листы</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-card accent-edge--green" aria-labelledby="how">
+        <h2 id="how">Как раскрасить ${esc(r.word.toLowerCase())}</h2>
+        <p><strong>Цвета:</strong> ${esc(r.colors)}.</p>
+        <p>${esc(r.text)}</p>
+        <p class="subscribe__note">Раскрашенную картинку можно подписать и повесить на стену, а можно вложить в <a href="/pismo-dedu-morozu/">письмо Деду Морозу</a> - рисунки там как раз ждут.</p>
+      </section>
+
+${relatedList(rel)}
+
+      <nav class="tale-nav" aria-label="Соседние новогодние раскраски">
+        ${navLinks}
+      </nav>
+
+      <div class="print-sheet" aria-hidden="true">
+        <p class="print-sheet__title">${esc(r.word)} - новогодняя раскраска</p>
+        <img class="print-sheet__img" data-print-img src="${nyImg(r)}" width="1024" height="1024" alt="Новогодняя раскраска: ${esc(r.word)}">
+        <p class="print-sheet__footer"><img src="/img/logo-360.webp" width="40" height="40" alt="">Буквоша - развивающие игры, сказки и раскраски для детей: bukwosha.ru</p>
+      </div>`;
+
+  const extraScript = '  <script src="/js/raskraska.js" defer></script>\n';
+  return {
+    url,
+    dist: `${url.slice(1)}index.html`,
+    html: head({
+      site, url, title, description,
+      keywords: `новогодняя раскраска ${r.slug}, раскраска ${r.word.toLowerCase()} распечатать, зимняя раскраска для детей, раскраска ${r.word.toLowerCase()} а4`,
+      ogType: 'article',
+      jsonld: [
+        {
+          '@context': 'https://schema.org',
+          '@type': ['CreativeWork', 'LearningResource'],
+          name: `Новогодняя раскраска: ${r.word}`,
+          description,
+          url: site + url,
+          image: `${site}${nyImg(r)}`,
+          inLanguage: 'ru',
+          isAccessibleForFree: true,
+          isFamilyFriendly: true,
+          learningResourceType: 'Раскраска для печати (А4) и онлайн',
+          educationalLevel: 'Дошкольное образование',
+          typicalAgeRange: '2-7',
+          audience: { '@type': 'PeopleAudience', suggestedMinAge: 2, suggestedMaxAge: 7 },
+        },
+        breadcrumbLd(site, items),
+      ],
+      links: prevNextLinks(site, prev ? nyUrl(prev) : null, next ? nyUrl(next) : null),
+    }) + '\n' + bodyHtml(inner, extraScript),
+  };
+};
+
+const novogodnieIndexPage = (site) => {
+  const url = NY_SECTION.url;
+  const items = [HOME, PECHAT, SECTION, { name: 'Новогодние', url }];
+  const cards = RASKRASKI_NY.map((r) => `        <li class="raskraski-card">
+          <a href="${nyUrl(r)}">
+            <img src="${nyImg(r)}" width="320" height="320" loading="lazy" alt="Новогодняя раскраска: ${esc(r.word)}">
+            <span class="raskraski-card__title"><b>${r.emoji}</b> ${esc(r.word)}</span>
+          </a>
+        </li>`).join('\n');
+  const title = 'Новогодние раскраски для детей — распечатать А4 | Буквоша';
+  const description = 'Новогодние раскраски для детей 2–7 лет: ёлочка, снеговик, снежинка, подарки и пряничный человечек. Раскрасьте онлайн или распечатайте лист А4 бесплатно.';
+  const inner = `      ${crumbsHtml(items)}
+      <div class="page-panel hero-panel">
+        <h1>Новогодние раскраски</h1>
+        <p class="lead">Восемь зимних картинок: ёлочка, снеговик, снежинка, ёлочный шар, подарки, варежка, колокольчик и пряничный человечек. Раскрасьте онлайн или распечатайте.</p>
+      </div>
+
+      <section class="section-card accent-edge--gold" aria-labelledby="ny-list">
+        <h2 id="ny-list" class="visually-hidden">Все новогодние раскраски</h2>
+        <ul class="raskraski-grid">
+${cards}
+        </ul>
+      </section>
+
+      <section class="section-card accent-edge--blue" aria-labelledby="ny-how">
+        <h2 id="ny-how">Как пользоваться</h2>
+        <p>Выберите картинку, закрасьте её пальцем или мышкой и нажмите «Распечатать А4». Готовую работу можно скачать файлом и отправить бабушке, а можно вложить в <a href="/pismo-dedu-morozu/">письмо Деду Морозу</a>.</p>
+        <p>К каждой раскраске - подсказка «Как раскрасить»: цвета и идея, чтобы картинка получилась нарядной даже у трёхлетки.</p>
+        <p class="subscribe__note">Больше зимних занятий: <a href="/pechat/novogodnie/">новогодние прописи, лабиринт и карточки слов</a>, <a href="/novogodniy-advent/">адвент на 24 дня</a> и <a href="/raskraski/">раскраски-азбука</a>.</p>
+      </section>`;
+  return {
+    url,
+    dist: `${url.slice(1)}index.html`,
+    html: head({
+      site, url, title, description,
+      keywords: 'новогодние раскраски распечатать, зимние раскраски для детей, раскраски к новому году а4, раскраска ёлка снеговик',
+      ogType: 'website',
+      jsonld: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: title,
+          description,
+          url: site + url,
+          inLanguage: 'ru',
+          audience: { '@type': 'PeopleAudience', suggestedMinAge: 2, suggestedMaxAge: 7 },
+        },
+        breadcrumbLd(site, items),
+      ],
+    }) + '\n' + bodyHtml(inner, '  <script src="/js/mascots.js" defer></script>\n'),
+  };
+};

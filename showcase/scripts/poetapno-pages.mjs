@@ -105,7 +105,7 @@ export const DRAWINGS = [
   {
     slug: 'zaychik',
     name: 'Зайчик',
-    intro: 'Голова, длинные уши, туловище и хвостик - длинноухий прыгун.',
+    intro: 'Голова, длинные уши и хвостик - длинноухий прыгун.',
     steps: [
       ['<circle cx="50" cy="48" r="17" fill="none"/>'],
       ['<ellipse cx="41" cy="18" rx="6" ry="16" fill="none"/>', '<ellipse cx="59" cy="18" rx="6" ry="16" fill="none"/>'],
@@ -165,7 +165,7 @@ export const DRAWINGS = [
   {
     slug: 'korablik',
     name: 'Кораблик',
-    intro: 'Корпус-лодочка, мачта, два паруса и волны - вперёд к приключениям.',
+    intro: 'Корпус, мачта, паруса и волны - вперёд к приключениям.',
     steps: [
       ['<polyline points="16,64 84,64 70,84 30,84 16,64" fill="none"/>'],
       ['<line x1="50" y1="64" x2="50" y2="14"/>'],
