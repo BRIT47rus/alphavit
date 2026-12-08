@@ -117,6 +117,14 @@ const PAGES = [
   { file: 'poleznoe/stihi-pro-vesnu.html', dist: 'poleznoe/stihi-pro-vesnu/index.html', url: '/poleznoe/stihi-pro-vesnu/' },
   { file: 'poleznoe/stihi-pro-leto.html', dist: 'poleznoe/stihi-pro-leto/index.html', url: '/poleznoe/stihi-pro-leto/' },
   { file: 'poleznoe/stihi-pro-osen.html', dist: 'poleznoe/stihi-pro-osen/index.html', url: '/poleznoe/stihi-pro-osen/' },
+  /* Стихи к праздникам (2026-12-08): Масленица, 8 марта, 9 мая, 1 сентября, день рождения.
+     PD-классика (Лермонтов, Пушкин, Некрасов, Маяковский) + народные песни + оригиналы «от Буквоша».
+     Каждая статья связана с соседними стихами, с временами года и с трафаретами своего праздника. */
+  { file: 'poleznoe/stihi-na-maslenitsu.html', dist: 'poleznoe/stihi-na-maslenitsu/index.html', url: '/poleznoe/stihi-na-maslenitsu/' },
+  { file: 'poleznoe/stihi-k-8-marta.html', dist: 'poleznoe/stihi-k-8-marta/index.html', url: '/poleznoe/stihi-k-8-marta/' },
+  { file: 'poleznoe/stihi-k-9-maya.html', dist: 'poleznoe/stihi-k-9-maya/index.html', url: '/poleznoe/stihi-k-9-maya/' },
+  { file: 'poleznoe/stihi-k-1-sentyabrya.html', dist: 'poleznoe/stihi-k-1-sentyabrya/index.html', url: '/poleznoe/stihi-k-1-sentyabrya/' },
+  { file: 'poleznoe/stihi-na-den-rozhdeniya.html', dist: 'poleznoe/stihi-na-den-rozhdeniya/index.html', url: '/poleznoe/stihi-na-den-rozhdeniya/' },
   { file: 'poleznoe/kubiki-zayceva-doma.html', dist: 'poleznoe/kubiki-zayceva-doma/index.html', url: '/poleznoe/kubiki-zayceva-doma/' },
   { file: 'poleznoe/zvuki-ili-nazvaniya-bukv.html', dist: 'poleznoe/zvuki-ili-nazvaniya-bukv/index.html', url: '/poleznoe/zvuki-ili-nazvaniya-bukv/' },
   { file: 'poleznoe/s-kakih-bukv-nachinat.html', dist: 'poleznoe/s-kakih-bukv-nachinat/index.html', url: '/poleznoe/s-kakih-bukv-nachinat/' },
