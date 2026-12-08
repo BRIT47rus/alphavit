@@ -309,6 +309,8 @@ ${cat('cat-logopediya', 'gold', 'Логопедия: гимнастика и з�
 
 ${cat('cat-poetapno', 'purple', 'Рисуем поэтапно', '/pechat/poetapno/', 'Рисунок из пяти шагов: кошка, машинка и снеговик на листах А4 - шаги слева направо и рамка для своего рисунка.', 'Схемы для печати', null)}
 
+${cat('cat-mir', 'green', 'Мир вокруг: дни недели, часы, животные', '/pechat/mir/', 'Карточки «лесенки недели», циферблат со стрелками для вырезания и животные по слогам - первые знания о мире на листах А4.', 'Мир вокруг', null)}
+
       <div class="mascot-wrap">
       <section class="section-card accent-edge--blue has-mascot" aria-labelledby="how">
         <h2 id="how">Как распечатать</h2>
@@ -341,6 +343,7 @@ ${cat('cat-poetapno', 'purple', 'Рисуем поэтапно', '/pechat/poetap
             { '@type': 'ListItem', position: 9, name: 'Графические диктанты', url: site + '/pechat/diktanty/' },
             { '@type': 'ListItem', position: 10, name: 'Логопедия: распечатай', url: site + '/pechat/logopediya/' },
             { '@type': 'ListItem', position: 11, name: 'Рисуем поэтапно', url: site + '/pechat/poetapno/' },
+            { '@type': 'ListItem', position: 12, name: 'Мир вокруг', url: site + '/pechat/mir/' },
           ],
         },
         breadcrumbLd(site, items),
