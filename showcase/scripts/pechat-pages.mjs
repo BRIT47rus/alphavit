@@ -307,6 +307,8 @@ ${cat('cat-diktanty', 'purple', 'Графические диктанты по к
 
 ${cat('cat-logopediya', 'gold', 'Логопедия: гимнастика и звук Р', '/pechat/logopediya/', 'Карточки артикуляционной гимнастики (16 упражнений) и чистоговорки на звук Р. Пять минут перед зеркалом - для домашних занятий с подсказками.', 'Материалы по логопедии', null)}
 
+${cat('cat-poetapno', 'purple', 'Рисуем поэтапно', '/pechat/poetapno/', 'Рисунок из пяти шагов: кошка, машинка и снеговик на листах А4 - шаги слева направо и рамка для своего рисунка.', 'Схемы для печати', null)}
+
       <div class="mascot-wrap">
       <section class="section-card accent-edge--blue has-mascot" aria-labelledby="how">
         <h2 id="how">Как распечатать</h2>
@@ -338,6 +340,7 @@ ${cat('cat-logopediya', 'gold', 'Логопедия: гимнастика и з�
             { '@type': 'ListItem', position: 8, name: 'Головоломки', url: site + '/pechat/golovolomki/' },
             { '@type': 'ListItem', position: 9, name: 'Графические диктанты', url: site + '/pechat/diktanty/' },
             { '@type': 'ListItem', position: 10, name: 'Логопедия: распечатай', url: site + '/pechat/logopediya/' },
+            { '@type': 'ListItem', position: 11, name: 'Рисуем поэтапно', url: site + '/pechat/poetapno/' },
           ],
         },
         breadcrumbLd(site, items),

@@ -261,6 +261,20 @@ DEEP_LETTER_COLORS игры), стили раздела - `src/styles/pechat.css
 «Полезного» и раскрасок. Sitemap: все 81 URL автоматически; IndexNow-список волны -
 `docs/indexnow-pechat-2026-12-04.txt` (113 URL: 81 новый + 31 раскраска + хаб «Полезное»).
 
+## Рисуем поэтапно (/pechat/poetapno/, 2026-12-08)
+
+**6 URL** под запросы «как рисовать поэтапно для детей».
+
+- **Листы** (`poetapno-koshka/mashinka/snegovik`): рисунок задан этапами
+  SVG-примитивов, шаг k = первые k этапов; 5 шагов в ряд (32mm) + пустая
+  рамка «твой рисунок» для повторения по памяти.
+- **Статьи**: `/poleznoe/kak-narisovat-poetapno/` - 6 схем (ёлочка, домик,
+  машинка, кошка, ромашка, снеговик) × 5 шагов прямо на странице, 4 правила,
+  FAQPage; `/poleznoe/applikatsii-iz-bumagi/` - 6 идей по возрастам и
+  шаблоны из 200+ трафаретов.
+- og: `og-poetapno.jpg`, `og-kak-narisovat-poetapno.jpg`,
+  `og-applikatsii-iz-bumagi.jpg`; OG_HUB_FALLBACK + 'poetapno'.
+
 ## Логопедия (/pechat/logopediya/, 2026-12-08)
 
 **6 URL** под запросы «артикуляционная гимнастика / звук Р». Тон - без
