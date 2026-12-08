@@ -44,7 +44,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preload" as="image" href="/img/logo-360.webp" fetchpriority="high">
   <link rel="stylesheet" href="/css/theme.css?v=bb892bcf">
-  <link rel="stylesheet" href="/css/main.css?v=7a6fa449">
+  <link rel="stylesheet" href="/css/main.css?v=b42968be">
 
   
   <script type="application/ld+json">
@@ -163,6 +163,11 @@
     </button>
     <a class="lang-switch" href="/en/" hreflang="en" lang="en" data-lang-choice="en" aria-label="Switch to English">EN</a>
     </nav>
+    <form class="site-search" role="search" action="/poisk/">
+      <label class="visually-hidden" for="site-search-q">Поиск по сайту</label>
+      <input id="site-search-q" type="search" name="q" maxlength="80" autocomplete="off" placeholder="Поиск по сайту">
+      <button type="submit" aria-label="Найти">🔍</button>
+    </form>
     <button class="burger" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Меню">
       <span></span><span></span><span></span>
     </button>
@@ -174,6 +179,11 @@
     <button class="mobile-menu__close" type="button" aria-label="Закрыть меню">✕</button>
   </div>
   <nav aria-label="Мобильная навигация">
+    <form class="site-search" role="search" action="/poisk/">
+      <label class="visually-hidden" for="site-search-m">Поиск по сайту</label>
+      <input id="site-search-m" type="search" name="q" maxlength="80" autocomplete="off" placeholder="Поиск по сайту">
+      <button type="submit" aria-label="Найти">🔍</button>
+    </form>
     <a href="/igry/">Наши игры</a>
     <a href="/subscription/">Подписка</a>
     <a href="/#faq">Частые вопросы</a>
@@ -219,6 +229,10 @@
           </p>
         </div>
       </details>
+        <div class="hero-cta">
+          <a class="btn btn-cta" href="/bukvosha/">▶ Играть бесплатно</a>
+          <a class="btn btn--outline" href="#games">Смотреть, что внутри</a>
+        </div>
       </div>
 
       
@@ -750,6 +764,11 @@
           });
         })();
       </script>
+    </div>
+
+    <div class="play-bar" role="region" aria-label="Быстрый запуск игры">
+      <a class="btn btn-cta" href="/bukvosha/">▶ Играть бесплатно</a>
+      <span class="play-bar__note">без регистрации</span>
     </div>
   </main>
 

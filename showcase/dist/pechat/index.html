@@ -31,8 +31,8 @@
   <link rel="apple-touch-icon" href="/img/icons/apple-touch-icon-180.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/css/theme.css?v=bb892bcf">
-  <link rel="stylesheet" href="/css/main.css?v=7a6fa449">
-  <link rel="stylesheet" href="/css/pechat.css?v=5a07890c">
+  <link rel="stylesheet" href="/css/main.css?v=b42968be">
+  <link rel="stylesheet" href="/css/pechat.css?v=bc08231b">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -131,6 +131,12 @@
         "position": 14,
         "name": "Игры на внимание",
         "url": "https://bukwosha.ru/pechat/vnimanie/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 15,
+        "name": "Каталог с фильтрами",
+        "url": "https://bukwosha.ru/pechat/katalog/"
       }
     ]
   }
@@ -218,6 +224,11 @@
     </button>
     <a class="lang-switch" href="/en/" hreflang="en" lang="en" data-lang-choice="en" aria-label="Switch to English">EN</a>
     </nav>
+    <form class="site-search" role="search" action="/poisk/">
+      <label class="visually-hidden" for="site-search-q">Поиск по сайту</label>
+      <input id="site-search-q" type="search" name="q" maxlength="80" autocomplete="off" placeholder="Поиск по сайту">
+      <button type="submit" aria-label="Найти">🔍</button>
+    </form>
     <button class="burger" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Меню">
       <span></span><span></span><span></span>
     </button>
@@ -229,6 +240,11 @@
     <button class="mobile-menu__close" type="button" aria-label="Закрыть меню">✕</button>
   </div>
   <nav aria-label="Мобильная навигация">
+    <form class="site-search" role="search" action="/poisk/">
+      <label class="visually-hidden" for="site-search-m">Поиск по сайту</label>
+      <input id="site-search-m" type="search" name="q" maxlength="80" autocomplete="off" placeholder="Поиск по сайту">
+      <button type="submit" aria-label="Найти">🔍</button>
+    </form>
     <a href="/igry/">Наши игры</a>
     <a href="/subscription/">Подписка</a>
     <a href="/#faq">Частые вопросы</a>
@@ -272,7 +288,15 @@
     })
     </script>
   </aside>
-<section class="section-card accent-edge--blue" aria-labelledby="cat-propisi">
+<section class="section-card accent-edge--gold" aria-labelledby="cat-katalog">
+        <h2 id="cat-katalog"><a href="/pechat/katalog/">Все листы: каталог с фильтрами</a></h2>
+        <p>Прописи, раскраски, лабиринты и слоги по каждой букве - в одном списке. Выберите букву, тип задания или возраст ребёнка.</p>
+        <p><a class="btn btn--outline" href="/pechat/katalog/">Открыть каталог</a></p>
+      </section>
+
+
+      
+      <section class="section-card accent-edge--blue" aria-labelledby="cat-propisi">
         <h2 id="cat-propisi"><a href="/pechat/propisi/">Прописи для малышей и дошкольников</a></h2>
         <p>33 листа - по одному на каждую букву алфавита: обведи букву по контуру, потренируйся на строчках и раскрась картинку-ассоциацию.</p>
         <p><a class="btn btn--outline" href="/pechat/propisi/">Прописи букв А–Я</a></p>
@@ -308,6 +332,14 @@
         <h2 id="cat-imya"><a href="/pechat/propisi-po-imeni/">Пропись с именем ребёнка</a></h2>
         <p>Введите имя - и получите лист А4: имя по контуру, строчки для письма и место для рисунка. Первые буквы своего имени - с первого занятия.</p>
         <p><a class="btn btn--outline" href="/pechat/propisi-po-imeni/">Сделать пропись</a></p>
+      </section>
+
+
+      
+      <section class="section-card accent-edge--purple" aria-labelledby="cat-podbor">
+        <h2 id="cat-podbor"><a href="/podbor/">Не знаете, с чего начать?</a></h2>
+        <p>Три вопроса о ребёнке - сколько лет, знает ли буквы, читает ли слоги - и готовый набор листов и игр под его возраст и уровень.</p>
+        <p><a class="btn btn--outline" href="/podbor/">Собрать подборку</a></p>
       </section>
 
 

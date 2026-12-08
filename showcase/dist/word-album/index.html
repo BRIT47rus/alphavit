@@ -30,7 +30,7 @@
   <link rel="apple-touch-icon" href="/img/icons/apple-touch-icon-180.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/css/theme.css?v=bb892bcf">
-  <link rel="stylesheet" href="/css/main.css?v=7a6fa449">
+  <link rel="stylesheet" href="/css/main.css?v=b42968be">
   <style>/* Плашка «Оптимизированная версия - на game.bukwosha.ru»: снизу, 10 секунд */
 .game-toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:12px;background:#fff;border-radius:16px;box-shadow:0 8px 30px rgba(51,51,51,.28);padding:12px 14px;max-width:640px;margin:0 auto}
 .game-toast__text{margin:0;font-size:.92rem;line-height:1.4;color:#333}
@@ -166,6 +166,11 @@
     </button>
     <a class="lang-switch" href="/en/" hreflang="en" lang="en" data-lang-choice="en" aria-label="Switch to English">EN</a>
     </nav>
+    <form class="site-search" role="search" action="/poisk/">
+      <label class="visually-hidden" for="site-search-q">Поиск по сайту</label>
+      <input id="site-search-q" type="search" name="q" maxlength="80" autocomplete="off" placeholder="Поиск по сайту">
+      <button type="submit" aria-label="Найти">🔍</button>
+    </form>
     <button class="burger" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Меню">
       <span></span><span></span><span></span>
     </button>
@@ -177,6 +182,11 @@
     <button class="mobile-menu__close" type="button" aria-label="Закрыть меню">✕</button>
   </div>
   <nav aria-label="Мобильная навигация">
+    <form class="site-search" role="search" action="/poisk/">
+      <label class="visually-hidden" for="site-search-m">Поиск по сайту</label>
+      <input id="site-search-m" type="search" name="q" maxlength="80" autocomplete="off" placeholder="Поиск по сайту">
+      <button type="submit" aria-label="Найти">🔍</button>
+    </form>
     <a href="/igry/">Наши игры</a>
     <a href="/subscription/">Подписка</a>
     <a href="/#faq">Частые вопросы</a>

@@ -1,0 +1,129 @@
+/* Подборка занятий по квизу (/podbor/, 2026-12-08).
+   Три вопроса (возраст / буквы / чтение) → набор ссылок на листы, игры и статьи.
+   Ответы никуда не отправляются; результат собирается из статических наборов,
+   без бэкенда. Стили - переиспользуем .quiz__* из main.css. */
+
+/* Наборы по возрасту: [url, name, note] - ядро подборки. */
+var CORE = {
+  '2-3': [
+    ['/raskraski/', 'Раскраски-азбука', 'от Арбуза до Яблока: раскрашиваем и называем букву'],
+    ['/poleznoe/palcikovye-igry/', 'Пальчиковые игры', 'подготовка руки к письму - без карандаша'],
+    ['/pechat/knizhki/', 'Книжки-малышки', 'мини-книжка из одного листа: раскрасьте и «почитайте»'],
+    ['/pechat/mir/', 'Мир вокруг: дни недели', 'карточки-лесенки для первых знаний'],
+    ['/poleznoe/razvivashki-dlya-rebenka-1-5-goda/', 'Развивашки в 1,5-3 года', 'что уже работает в этом возрасте'],
+  ],
+  '4-5': [
+    ['/pechat/propisi/', 'Прописи букв А-Я', 'обводка, строчки и картинка - лист на каждую букву'],
+    ['/pechat/labirinty/', 'Лабиринты с буквами', 'проведи котёнка и собери слово'],
+    ['/poleznoe/stihi-dlya-bukv/', 'Стихи и загадки для букв', 'образ на букву - запоминается быстрее'],
+    ['/igry/najdi-bukvu/', 'Игра «Найди букву»', 'зрительный поиск в игровой форме'],
+    ['/pechat/trafarety/', 'Трафареты для вырезания', 'ножницы + буквы = тренировка руки'],
+  ],
+  '6-7': [
+    ['/pechat/slogi/', 'Слоги: таблицы и карточки', '20 складов на листе - читайте по строчкам'],
+    ['/pechat/teksty/', 'Тексты по слогам', 'первые тексты, которые ребёнок читает сам'],
+    ['/pechat/diktanty/', 'Графические диктанты', 'рука, внимание и счёт клеток - перед школой'],
+    ['/pechat/cifry/', 'Цифры и счёт', 'прописи цифр, примеры и домики состава числа'],
+    ['/pechat/golovolomki/', 'Головоломки', 'ребусы, кроссворды и судоку для будущих первоклассников'],
+  ],
+};
+
+/* Добавки по знанию букв. */
+var LETTERS = {
+  no: [
+    ['/alfavit-online/', 'Алфавит онлайн', 'буква звучит вслух - слушаем и узнаём'],
+    ['/poleznoe/s-kakih-bukv-nachinat/', 'С каких букв начинать', 'порядок изучения без зубрёжки'],
+  ],
+  some: [
+    ['/poleznoe/trenazher-bukv/', 'Тренажёр буквы', 'одна буква за занятие - дособираем пропущенные'],
+    ['/pechat/propisi-po-imeni/', 'Пропись с именем ребёнка', 'свои буквы интереснее чужих'],
+  ],
+  all: [
+    ['/kubiki-zayceva/', 'Кубики Зайцева онлайн', 'складываем слова из слогов'],
+    ['/pechat/hodilki/', 'Настольные ходилки', 'читайте слоги на дорожке - игра вдвоём'],
+  ],
+};
+
+/* Добавки по чтению. */
+var READS = {
+  no: [
+    ['/uchimsya-chitat-po-slogam/', 'Учимся читать по слогам', 'пошаговая статья: от букв к складам'],
+    ['/pechat/slogi/sklady-zayceva/', 'Таблица складов по Зайцеву', 'повесьте на стену и читайте парами'],
+  ],
+  syl: [
+    ['/pechat/slogi/kartochki-2-sloga/', 'Карточки слов из 2 слогов', 'разрежьте и соберите АР-БУЗ, РЫ-БА'],
+    ['/igry/sobiraem-slova/', 'Игра «Собери слово»', 'те же слова - на экране, с озвучкой'],
+  ],
+  words: [
+    ['/skazki/', 'Сказки для детей', 'читайте вместе - с картинками'],
+    ['/poleznoe/mechanicheskoe-chtenie/', 'Механическое чтение', 'читает, но не понимает? что делать'],
+  ],
+};
+
+var TITLES = {
+  '2-3': { no: 'Первые встречи с буквами', some: 'Буквы становятся своими', all: 'Буквы знакомы - время первых игр со словами' },
+  '4-5': { no: 'Знакомимся с буквами - без спешки', some: 'Дособираем буквы и добавляем игры', all: 'Буквы знает - переходим к слогам' },
+  '6-7': { no: 'Старт перед школой: буквы и рука', some: 'Закрепляем буквы и готовим руку', all: 'Читает - держим темп перед школой' },
+};
+
+(function () {
+  'use strict';
+  var form = document.querySelector('[data-podbor-form]');
+  var status = document.querySelector('[data-podbor-status]');
+  var result = document.querySelector('[data-podbor-result]');
+  if (!form || !result) return;
+
+  var titleEl = result.querySelector('[data-podbor-title]');
+  var textEl = result.querySelector('[data-podbor-text]');
+  var listEl = result.querySelector('[data-podbor-list]');
+  var go = form.querySelector('[data-podbor-go]');
+  var esc = function (s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  };
+
+  function chosen(name) {
+    var el = form.querySelector('input[name="' + name + '"]:checked');
+    return el ? el.value : null;
+  }
+
+  function run() {
+    var age = chosen('age');
+    var letters = chosen('letters');
+    var reads = chosen('reads');
+    status.hidden = false;
+    if (!age || !letters || !reads) {
+      status.textContent = 'Отметьте все три вопроса - тогда подборка соберётся точно.';
+      result.hidden = true;
+      return;
+    }
+    status.hidden = true;
+
+    /* Ядро по возрасту + добавки по буквам и чтению, без повторов. */
+    var seen = {};
+    var links = [];
+    var push = function (arr) {
+      arr.forEach(function (l) {
+        if (seen[l[0]]) return;
+        seen[l[0]] = 1;
+        links.push(l);
+      });
+    };
+    push(CORE[age]);
+    push(LETTERS[letters]);
+    push(READS[reads]);
+
+    titleEl.textContent = TITLES[age][letters];
+    textEl.textContent = reads === 'words'
+      ? 'Под ваш уровень: читать каждый день по чуть-чуть и укреплять руку - на листах и в игре.'
+      : 'Под ваш уровень: короткие занятия по 10 минут, листы А4 - в помощь, игра - для закрепления вслух.';
+    listEl.innerHTML = links.slice(0, 8).map(function (l) {
+      return '          <li><a href="' + l[0] + '"><b>' + esc(l[1]) + '</b><span>' + esc(l[2]) + '</span></a></li>';
+    }).join('\n');
+    result.hidden = false;
+    if (typeof window.ym === 'function') window.ym(114364041, 'reachGoal', 'podbor_result');
+    result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  if (go) go.addEventListener('click', run);
+  form.addEventListener('submit', function (e) { e.preventDefault(); run(); });
+})();

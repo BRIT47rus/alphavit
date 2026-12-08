@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Подборка занятий для ребёнка 2-7 лет: листы и игры | Буквоша</title>
+  <meta name="description" content="Ответьте на три вопроса - сколько лет ребёнку, знает ли буквы и читает ли слоги - и получите готовый набор: листы для печати, игры и статьи под ваш уровень.">
+  <link rel="canonical" href="https://bukvosha.example/podbor/">
+  <!--HREFLANG-->
+  <meta name="theme-color" content="#a8d8ff">
+
+  <meta property="og:title" content="Подборка занятий для ребёнка 2-7 лет">
+  <meta property="og:description" content="Три вопроса - и готовый набор листов для печати, игр и статей под уровень ребёнка.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://bukvosha.example/podbor/">
+  <meta property="og:image" content="https://bukvosha.example/img/og-cover.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Логотип игры Буквоша на фоне фирменного градиента">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:site_name" content="Буквоша">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Подборка занятий для ребёнка 2-7 лет">
+  <meta name="twitter:description" content="Три вопроса - и готовый набор листов для печати, игр и статей под уровень ребёнка.">
+  <meta name="twitter:image" content="https://bukvosha.example/img/og-cover.jpg">
+
+  <link rel="icon" href="/img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/img/icons/apple-touch-icon-180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/main.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "name": "Подборка занятий для ребёнка 2-7 лет",
+    "description": "Три вопроса - и готовый набор листов для печати, игр и статей под уровень ребёнка.",
+    "url": "https://bukvosha.example/podbor/",
+    "inLanguage": "ru",
+    "isFamilyFriendly": true
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Главная", "item": "https://bukvosha.example/" },
+      { "@type": "ListItem", "position": 2, "name": "Подборка занятий", "item": "https://bukvosha.example/podbor/" }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <!--HEADER-->
+
+  <main id="main">
+    <div class="page page--narrow">
+      <nav class="crumbs" aria-label="Навигация по разделу">
+        <a href="/">Главная</a><span aria-hidden="true">›</span><span>Подборка занятий</span>
+      </nav>
+      <div class="page-panel hero-panel">
+        <h1>Подборка занятий для ребёнка</h1>
+        <p class="lead">Три вопроса - и у вас готовый набор: листы для печати, игры и статьи под возраст и уровень ребёнка. Ответы никуда не отправляются.</p>
+      </div>
+
+      <section class="section-card" aria-labelledby="quiz">
+        <h2 id="quiz">Про ребёнка</h2>
+        <form data-podbor-form>
+          <fieldset class="quiz__q">
+            <legend>1. Сколько лет ребёнку?</legend>
+            <label class="quiz__opt"><input type="radio" name="age" value="2-3"><span>2-3 года</span></label>
+            <label class="quiz__opt"><input type="radio" name="age" value="4-5"><span>4-5 лет</span></label>
+            <label class="quiz__opt"><input type="radio" name="age" value="6-7"><span>6-7 лет</span></label>
+          </fieldset>
+          <fieldset class="quiz__q">
+            <legend>2. Знает ли ребёнок буквы?</legend>
+            <label class="quiz__opt"><input type="radio" name="letters" value="no"><span>Ещё не знает</span></label>
+            <label class="quiz__opt"><input type="radio" name="letters" value="some"><span>Знает часть букв</span></label>
+            <label class="quiz__opt"><input type="radio" name="letters" value="all"><span>Знает все буквы</span></label>
+          </fieldset>
+          <fieldset class="quiz__q">
+            <legend>3. Читает ли ребёнок?</legend>
+            <label class="quiz__opt"><input type="radio" name="reads" value="no"><span>Не читает</span></label>
+            <label class="quiz__opt"><input type="radio" name="reads" value="syl"><span>Читает слоги</span></label>
+            <label class="quiz__opt"><input type="radio" name="reads" value="words"><span>Читает слова</span></label>
+          </fieldset>
+          <div class="btn-row">
+            <button class="btn btn-cta" type="button" data-podbor-go>Показать подборку</button>
+          </div>
+          <p class="form-status" role="status" aria-live="polite" data-podbor-status hidden></p>
+        </form>
+        <noscript><p class="form-status">Персональная подборка работает с включённым JavaScript. Без него - готовые наборы по возрастам ниже.</p></noscript>
+      </section>
+
+      <section class="section-card quiz__result" data-podbor-result hidden aria-labelledby="podbor-result-title">
+        <h2 id="podbor-result-title" data-podbor-title></h2>
+        <p data-podbor-text></p>
+        <ul class="related-list" data-podbor-list></ul>
+        <p class="subscribe__note">Подборка не «программа», а стартовая точка: начните с 2-3 пунктов, которые откликнулись, и добавляйте по одному в неделю.</p>
+      </section>
+
+      <!--AD_SLOT-->
+
+      <section class="section-card accent-edge--blue" aria-labelledby="ready">
+        <h2 id="ready">Готовые наборы по возрасту</h2>
+        <p><strong>2-3 года.</strong> Раскраски-азбука (раскрашиваем и слушаем букву), пальчиковые игры и книжки-малышки из одного листа: <a href="/vozrast/3-4-goda/">подборка для 3-4 лет</a>.</p>
+        <p><strong>4-5 лет.</strong> Прописи букв, лабиринты со словами и стихи на каждую букву: <a href="/vozrast/5-6-let/">подборка для 5-6 лет</a>.</p>
+        <p><strong>6-7 лет.</strong> Слоговые таблицы, тексты по слогам, графические диктанты и цифры: <a href="/vozrast/6-7-let/">подборка для 6-7 лет</a>.</p>
+        <p class="subscribe__note">Хотите план на месяц вперёд? Откройте <a href="/poleznoe/kalendar-zanyatiy-30-dney/">календарь занятий на 30 дней</a> - там всё то же самое, по 10 минут в день.</p>
+      </section>
+    </div>
+  </main>
+
+  <!--FOOTER-->
+
+  <script src="/js/podbor.js" defer></script>
+  <script src="/js/main.js" defer></script>
+</body>
+</html>

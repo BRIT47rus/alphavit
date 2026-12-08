@@ -31,17 +31,26 @@
   <link rel="apple-touch-icon" href="/img/icons/apple-touch-icon-180.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/css/theme.css?v=bb892bcf">
-  <link rel="stylesheet" href="/css/main.css?v=7a6fa449">
-  <link rel="stylesheet" href="/css/pechat.css?v=5a07890c">
+  <link rel="stylesheet" href="/css/main.css?v=b42968be">
+  <link rel="stylesheet" href="/css/pechat.css?v=bc08231b">
+  <link rel="prev" href="https://bukwosha.ru/pechat/labirinty/bukva-shch/">
+  <link rel="next" href="https://bukwosha.ru/pechat/labirinty/bukva-yu/">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "CreativeWork",
+    "@type": [
+      "CreativeWork",
+      "LearningResource"
+    ],
     "name": "Лабиринт: слово Эскимо",
     "description": "Бумажный лабиринт с буквами: помоги котёнку Буквоше дойти до звёздочки и собери слово «Эскимо». Распечатайте лист А4 для детей 4–7 лет.",
     "url": "https://bukwosha.ru/pechat/labirinty/bukva-eh/",
     "inLanguage": "ru",
     "isAccessibleForFree": true,
+    "isFamilyFriendly": true,
+    "learningResourceType": "Рабочий лист для печати (А4)",
+    "educationalLevel": "Дошкольное образование",
+    "typicalAgeRange": "3-7",
     "audience": {
       "@type": "PeopleAudience",
       "suggestedMinAge": 3,
@@ -145,6 +154,11 @@
     </button>
     <a class="lang-switch" href="/en/" hreflang="en" lang="en" data-lang-choice="en" aria-label="Switch to English">EN</a>
     </nav>
+    <form class="site-search" role="search" action="/poisk/">
+      <label class="visually-hidden" for="site-search-q">Поиск по сайту</label>
+      <input id="site-search-q" type="search" name="q" maxlength="80" autocomplete="off" placeholder="Поиск по сайту">
+      <button type="submit" aria-label="Найти">🔍</button>
+    </form>
     <button class="burger" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Меню">
       <span></span><span></span><span></span>
     </button>
@@ -156,6 +170,11 @@
     <button class="mobile-menu__close" type="button" aria-label="Закрыть меню">✕</button>
   </div>
   <nav aria-label="Мобильная навигация">
+    <form class="site-search" role="search" action="/poisk/">
+      <label class="visually-hidden" for="site-search-m">Поиск по сайту</label>
+      <input id="site-search-m" type="search" name="q" maxlength="80" autocomplete="off" placeholder="Поиск по сайту">
+      <button type="submit" aria-label="Найти">🔍</button>
+    </form>
     <a href="/igry/">Наши игры</a>
     <a href="/subscription/">Подписка</a>
     <a href="/#faq">Частые вопросы</a>
@@ -228,6 +247,7 @@
 </div>
         <div class="pechat-actions">
   <button class="btn js-only" type="button" data-print>Распечатать / сохранить PDF</button>
+  <button class="btn btn--outline js-only" type="button" data-share>Поделиться</button>
   <a class="btn btn-cta" href="https://bukwosha.ru/laberint/" target="_blank" rel="noopener">Скоро: игра «Лабиринт»</a>
 </div>
 <p class="subscribe__note">В окне печати выберите «Сохранить как PDF», чтобы скачать лист файлом.</p>
@@ -235,8 +255,21 @@
 
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">Как играть</h2>
-        <p>Котёнок ждёт в левом верхнем углу. Ведите линию, называя букву на каждой клетке верной дорожки; у звёздочки прочитайте собранное слово целиком.</p>
-        <p>Затем распечатайте <a href="/pechat/propisi/bukva-eh/">прописи с буквой Э</a> или <a href="/raskraski/bukva-eh/">раскраску «Эскимо»</a> - и закрепите букву с карандашом.</p>
+        <p>Котёнок ждёт в левом верхнем углу. Ведите линию, называя букву на каждой клетке верной дорожки; у звёздочки прочитайте собранное слово «Эскимо» целиком.</p>
+        <p><strong>Типичная ошибка с буквой Э.</strong> Э путают с З: у З - две дуги без пояса, у Э - дуга и пояс посередине.</p>
+        <p>Слова, где буква Э слышится так же отчётливо: <b>Э</b>ХО, <b>Э</b>СКИМО, <b>Э</b>ТАЖ, ПО<b>Э</b>Т.</p>
+        <p><strong>Как проверить.</strong> Написать Э и З рядом и назвать обе - пояс в Э виден сразу.</p>
+      </section>
+
+      <section class="section-card accent-edge--green" aria-labelledby="related">
+        <h2 id="related">С этим листом смотрят</h2>
+        <ul class="related-list">
+          <li><a href="/pechat/propisi/bukva-eh/"><b>Прописи: буква Э</b><span>обведите ту же букву на строчках</span></a></li>
+          <li><a href="/raskraski/bukva-eh/"><b>Раскраска: Эскимо</b><span>раскрасьте слово лабиринта онлайн или в А4</span></a></li>
+          <li><a href="/pechat/slogi/tablitsa-eh/"><b>Слоги с буквой Э</b><span>таблица складов с этой гласной</span></a></li>
+          <li><a href="/poleznoe/stihi-dlya-bukv/"><b>Стихи и загадки для букв</b><span>стих и загадка на букву Э</span></a></li>
+          <li><a href="/pechat/hodilki/"><b>Настольные ходилки</b><span>дорожка со словами для игры вдвоём</span></a></li>
+        </ul>
       </section>
 
       <section class="section-card accent-edge--gold" aria-labelledby="riddle">
@@ -352,7 +385,7 @@
 <script src="/js/feedback.js?v=1cfa896d" defer></script>
 
 
-  <script src="/js/pechat.js?v=8c506839" defer></script>
+  <script src="/js/pechat.js?v=4a1f886e" defer></script>
   <script src="/js/main.js?v=f3a35076" defer></script>
   <noscript><div><img src="https://mc.yandex.ru/watch/114364041" style="position:absolute; left:-9999px;" alt=""></div></noscript>
   <noscript><div><img src="https://top-fwz1.mail.ru/counter?id=3818629;js=na" style="position:absolute;left:-9999px;" alt="Top.Mail.Ru" /></div></noscript>

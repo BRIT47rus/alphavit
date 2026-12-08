@@ -3,8 +3,11 @@
    (scripts/stihi.mjs, один источник правды с разделом /pechat/). Раздел ссылается с
    /poleznoe/ и /pechat/ и попадает в sitemap. */
 import { RASKRASKI, RASKRASKI_PALETTE } from '../src/data/raskraski.mjs';
+import { SYL_TABLES } from '../src/data/pechat.mjs';
+import { LETTER_NOTES } from '../src/data/letterNotes.mjs';
 import { GAME_URL } from '../src/config.mjs';
 import { readPoems } from './stihi.mjs';
+import { relatedList, prevNextLinks } from './pechat-pages.mjs';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -24,7 +27,7 @@ for (const r of RASKRASKI) {
   }
 }
 
-const head = ({ site, url, title, description, keywords, ogType, jsonld }) => `<!DOCTYPE html>
+const head = ({ site, url, title, description, keywords, ogType, jsonld, links = '' }) => `<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
@@ -59,7 +62,7 @@ const head = ({ site, url, title, description, keywords, ogType, jsonld }) => `<
   <link rel="stylesheet" href="/css/theme.css">
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/raskraski.css">
-${jsonld.map((o) => `  <script type="application/ld+json">\n  ${JSON.stringify(o, null, 2).split('\n').join('\n  ')}\n  </script>`).join('\n')}
+${links}${jsonld.map((o) => `  <script type="application/ld+json">\n  ${JSON.stringify(o, null, 2).split('\n').join('\n  ')}\n  </script>`).join('\n')}
 </head>`;
 
 const crumbsHtml = (items) =>
@@ -155,6 +158,18 @@ const letterPage = (site, r, idx) => {
   const title = `Раскраска Буква ${r.letter} (${r.word}) для детей 2–7 лет | Буквоша`;
   const description = `Раскраска буквы ${r.letter} - ${r.word} для детей 2–7 лет. Раскрасьте онлайн на телефоне или компьютере, скачайте картинку или распечатайте лист А4.`;
   const gameLink = `${GAME_ROOT}/coloring-canvas?id=${r.id}`;
+  /* Уникальный текст по букве (2026-12-08) + «С этим листом смотрят». */
+  const note = LETTER_NOTES[r.letter];
+  if (!note) throw new Error(`letterNotes: нет текста для буквы ${r.letter}`);
+  const hl = (w, letter) => w.split('').map((ch) => (ch.toUpperCase() === letter ? `<b>${esc(ch)}</b>` : esc(ch))).join('');
+  const syl = SYL_TABLES.find((t) => t.vowel === r.letter);
+  const rel = [
+    [`/pechat/propisi/bukva-${r.slug}/`, `Прописи: буква ${r.letter}`, 'обведите ту же букву на строчках - лист А4'],
+    [`/pechat/labirinty/bukva-${r.slug}/`, `Лабиринт: ${esc(r.word)}`, 'проведите котёнка и соберите слово по буквам'],
+    ...(syl ? [[`/pechat/slogi/${syl.slug}/`, `Слоги с буквой ${r.letter}`, 'таблица складов с этой гласной']] : []),
+    ['/pechat/propisi-po-imeni/', 'Пропись с именем ребёнка', 'свой лист с буквами имени - собирается за минуту'],
+    ['/poleznoe/stihi-dlya-bukv/', 'Стихи и загадки для букв', `стих и загадка на букву ${r.letter}`],
+  ];
   const navLinks = [
     prev ? `<a class="btn btn--outline" href="${urlOf(prev)}">← ${prev.letter}, ${esc(prev.word)}</a>` : '<span></span>',
     `<a class="btn btn--outline" href="${BASE}">Все раскраски</a>`,
@@ -206,8 +221,18 @@ ${poemBlocks}
           <p>Отгадка: <strong>${esc(poems.answer)}</strong></p>
         </details>
         <p class="subscribe__note">Ещё стихи и загадки для букв - в разделе <a href="/poleznoe/stihi-dlya-bukv/">«Стихи и загадки для букв»</a>.</p>
-        <p class="subscribe__note">С этой буквой можно распечатать <a href="/pechat/propisi/bukva-${r.slug}/">прописи</a> и <a href="/pechat/labirinty/bukva-${r.slug}/">лабиринт</a>.</p>
       </section>
+
+      <section class="section-card" aria-labelledby="about-letter">
+        <h2 id="about-letter">Что сказать ребёнку про букву ${r.letter}</h2>
+        <p>${note.focus}</p>
+        <p><strong>Типичная ошибка.</strong> ${note.mistake}</p>
+        <p><strong>Как проверить.</strong> ${note.check}</p>
+        <p>Слова для устного разбора: ${note.words.map((w) => hl(w, r.letter)).join(', ')}.</p>
+        <p class="subscribe__note">Раскраска продолжает занятие без экрана: распечатайте <a href="/pechat/propisi/bukva-${r.slug}/">прописи с буквой ${r.letter}</a> и <a href="/pechat/labirinty/bukva-${r.slug}/">лабиринт «${esc(r.word)}»</a>.</p>
+      </section>
+
+${relatedList(rel)}
 
       <nav class="tale-nav" aria-label="Соседние раскраски">
         ${navLinks}
@@ -230,17 +255,22 @@ ${poemBlocks}
       jsonld: [
         {
           '@context': 'https://schema.org',
-          '@type': 'CreativeWork',
+          '@type': ['CreativeWork', 'LearningResource'],
           name: `Раскраска: буква ${r.letter} - ${r.word}`,
           description,
           url: site + url,
           image: `${site}/img/raskraski/${r.id}.webp`,
           inLanguage: 'ru',
           isAccessibleForFree: true,
+          isFamilyFriendly: true,
+          learningResourceType: 'Раскраска для печати (А4) и онлайн',
+          educationalLevel: 'Дошкольное образование',
+          typicalAgeRange: '2-7',
           audience: { '@type': 'PeopleAudience', suggestedMinAge: 2, suggestedMaxAge: 7 },
         },
         breadcrumbLd(site, items),
       ],
+      links: prevNextLinks(site, prev ? urlOf(prev) : null, next ? urlOf(next) : null),
     }) + '\n' + bodyHtml(inner, extraScript),
   };
 };

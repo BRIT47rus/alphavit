@@ -81,6 +81,9 @@ const ASSET_SOURCES = {
   '/js/kalendar.js': 'scripts/kalendar.js',
   '/js/primery.js': 'scripts/primery.js',
   '/js/diktant.js': 'scripts/diktant.js',
+  '/js/search.js': 'scripts/search.js',
+  '/js/podbor.js': 'scripts/podbor.js',
+  '/js/katalog.js': 'scripts/katalog.js',
 };
 const ASSET_VER = {};
 for (const [url, srcRel] of Object.entries(ASSET_SOURCES)) {
@@ -195,6 +198,24 @@ const PAGES = [
   { file: 'poleznoe/schitat-do-10.html', dist: 'poleznoe/schitat-do-10/index.html', url: '/poleznoe/schitat-do-10/' },
   /* Английские песенки (2026-12-01): статья ведётся с категории «Английский язык», подводка к «Буквоше EN». */
   { file: 'poleznoe/anglijskie-pesenki.html', dist: 'poleznoe/anglijskie-pesenki/index.html', url: '/poleznoe/anglijskie-pesenki/' },
+  /* Новые статьи волны 2026-12-08 (SEO): письмо, дозирование занятий,
+     подготовка к школе, фонематический слух, младший возраст, адаптация.
+     Ведутся со своих категорий «Полезного». */
+  { file: 'poleznoe/rebenok-znaet-bukvy-no-ne-chitaet.html', dist: 'poleznoe/rebenok-znaet-bukvy-no-ne-chitaet/index.html', url: '/poleznoe/rebenok-znaet-bukvy-no-ne-chitaet/' },
+  { file: 'poleznoe/kak-nauchit-pisat-pechatnye-bukvy.html', dist: 'poleznoe/kak-nauchit-pisat-pechatnye-bukvy/index.html', url: '/poleznoe/kak-nauchit-pisat-pechatnye-bukvy/' },
+  { file: 'poleznoe/kak-vybrat-pervuyu-propis.html', dist: 'poleznoe/kak-vybrat-pervuyu-propis/index.html', url: '/poleznoe/kak-vybrat-pervuyu-propis/' },
+  { file: 'poleznoe/propisi-dlya-levshej.html', dist: 'poleznoe/propisi-dlya-levshej/index.html', url: '/poleznoe/propisi-dlya-levshej/' },
+  { file: 'poleznoe/skolko-zanimatsya-s-doshkolnikom.html', dist: 'poleznoe/skolko-zanimatsya-s-doshkolnikom/index.html', url: '/poleznoe/skolko-zanimatsya-s-doshkolnikom/' },
+  { file: 'poleznoe/podgotovka-k-shkole-za-3-mesyaca.html', dist: 'poleznoe/podgotovka-k-shkole-za-3-mesyaca/index.html', url: '/poleznoe/podgotovka-k-shkole-za-3-mesyaca/' },
+  { file: 'poleznoe/fonematicheskiy-sluh-igry.html', dist: 'poleznoe/fonematicheskiy-sluh-igry/index.html', url: '/poleznoe/fonematicheskiy-sluh-igry/' },
+  { file: 'poleznoe/bukvy-v-2-3-goda.html', dist: 'poleznoe/bukvy-v-2-3-goda/index.html', url: '/poleznoe/bukvy-v-2-3-goda/' },
+  { file: 'poleznoe/pervyj-klass-adaptaciya.html', dist: 'poleznoe/pervyj-klass-adaptaciya/index.html', url: '/poleznoe/pervyj-klass-adaptaciya/' },
+  /* Возрастные хабы (2026-12-08): подборки игр/листов/статей по возрасту
+     под массовые запросы «занятия с ребёнком N лет». */
+  { file: 'vozrast/index.html', dist: 'vozrast/index.html', url: '/vozrast/' },
+  { file: 'vozrast/3-4-goda.html', dist: 'vozrast/3-4-goda/index.html', url: '/vozrast/3-4-goda/' },
+  { file: 'vozrast/5-6-let.html', dist: 'vozrast/5-6-let/index.html', url: '/vozrast/5-6-let/' },
+  { file: 'vozrast/6-7-let.html', dist: 'vozrast/6-7-let/index.html', url: '/vozrast/6-7-let/' },
   { file: 'oferta.html', dist: 'oferta/index.html', url: '/oferta/' },
   { file: 'vozvrat.html', dist: 'vozvrat/index.html', url: '/vozvrat/' },
   { file: 'alfavit-online.html', dist: 'alfavit-online/index.html', url: '/alfavit-online/' },
@@ -227,6 +248,11 @@ const PAGES = [
   { file: 'igry/narisuy-bukvu.html', dist: 'igry/narisuy-bukvu/index.html', url: '/igry/narisuy-bukvu/' },
   /* «Словарные слова» — бета (2026-11-29): открытая страница с записью на тестирование */
   { file: 'igry/slovarnye-slova.html', dist: 'igry/slovarnye-slova/index.html', url: '/igry/slovarnye-slova/' },
+  /* Поиск по сайту (2026-12-08): статический индекс + клиентский скрипт, без бэкенда.
+     Работает и офлайн: страница и индекс - в PRECACHE service worker. */
+  { file: 'poisk.html', dist: 'poisk/index.html', url: '/poisk/' },
+  /* Подборка занятий по квизу (2026-12-08): возраст → буквы → слоги → набор листов и игр. */
+  { file: 'podbor.html', dist: 'podbor/index.html', url: '/podbor/' },
   { file: 'play-bukvosha.html', dist: 'play/bukvosha/index.html', url: '/play/bukvosha/' },
 ];
 
@@ -669,6 +695,20 @@ const THEME_INIT = `<script>(function(){var d=document.documentElement,t=null;tr
 /* Предупреждения раскладки баннеров РСЯ (заполняются в цикле страниц, попадают в warnings) */
 const adBannerWarnings = [];
 
+/* Индекс поиска по сайту (2026-12-08): [url, title, description, раздел]. */
+const SEARCH_ROWS = [];
+const SEARCH_SECTIONS = {
+  pechat: 'Распечатай и играй',
+  poleznoe: 'Полезное',
+  raskraski: 'Раскраски',
+  skazki: 'Сказки',
+  igry: 'Игры',
+  en: 'English',
+  bukvosha: 'Игра «Буквоша»',
+  cifry: 'Цифры',
+  laberint: 'Лабиринт',
+};
+
 /* Минификация HTML: вырезаем комментарии, не трогая служебные токены и
    содержимое script/pre/textarea (JSON-LD, инлайн-скрипты, стихи pre-line).
    Отступы и переводы строк НЕ трогаем: .poem/.tale-text (white-space:
@@ -1076,7 +1116,25 @@ for (const page of PAGES) {
   }
 
   write(path.join(DIST, page.dist), bust(stripHtmlComments(html)));
+
+  /* Поиск по сайту (2026-12-08): строка индекса из финального HTML страницы.
+     Дубли (CONSOLIDATED, noindex) и /play/ в индекс не попадают. */
+  if (!page.url.startsWith('/play/') && !CONSOLIDATED[page.url]) {
+    const t = ((html.match(/<title>([^<]*)<\/title>/) || [])[1] || '').replace(/\s*[|—-]\s*Буквоша\s*$/, '');
+    const d = (html.match(/<meta name="description" content="([^"]*)">/) || [])[1] || '';
+    const seg = page.url.split('/')[1];
+    SEARCH_ROWS.push([
+      page.url,
+      t,
+      d.slice(0, 160),
+      SEARCH_SECTIONS[seg] || (page.lang === 'en' ? 'English' : 'Раздел'),
+    ]);
+  }
 }
+
+/* Статический индекс поиска: грузится только на /poisk/, обновляется каждой
+   сборкой (SW отдаст свежую версию при первом заходе, офлайн - из кэша). */
+write(path.join(DIST, 'js', 'search-index.js'), 'window.BUKWOSHA_SEARCH=' + JSON.stringify({ pages: SEARCH_ROWS }) + ';\n');
 
 /* ── 3. Стили, скрипты, ассеты ── */
 copy(path.join(SRC, 'styles'), path.join(DIST, 'css'));

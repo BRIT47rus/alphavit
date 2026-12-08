@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Поиск по сайту: листы, игры и статьи | Буквоша</title>
+  <meta name="description" content="Поиск по сайту «Буквоша»: прописи и лабиринты для печати, раскраски, сказки, стихи и статьи для родителей. Найдите нужный лист за пару секунд.">
+  <link rel="canonical" href="https://bukvosha.example/poisk/">
+  <!--HREFLANG-->
+  <meta name="theme-color" content="#a8d8ff">
+
+  <meta property="og:title" content="Поиск по сайту «Буквоша»">
+  <meta property="og:description" content="Прописи и лабиринты для печати, раскраски, сказки и статьи - всё в одном поиске.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://bukvosha.example/poisk/">
+  <meta property="og:image" content="https://bukvosha.example/img/og-cover.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Логотип игры Буквоша на фоне фирменного градиента">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:site_name" content="Буквоша">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Поиск по сайту «Буквоша»">
+  <meta name="twitter:description" content="Прописи и лабиринты для печати, раскраски, сказки и статьи - всё в одном поиске.">
+  <meta name="twitter:image" content="https://bukvosha.example/img/og-cover.jpg">
+
+  <link rel="icon" href="/img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/img/icons/apple-touch-icon-180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/main.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "Буквоша",
+    "url": "https://bukvosha.example/",
+    "inLanguage": "ru",
+    "potentialAction": {
+      "@type": "SearchAction",
+      "target": "https://bukvosha.example/poisk/?q={search_term_string}",
+      "query-input": "required name=search_term_string"
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Главная", "item": "https://bukvosha.example/" },
+      { "@type": "ListItem", "position": 2, "name": "Поиск", "item": "https://bukvosha.example/poisk/" }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <!--HEADER-->
+
+  <main id="main">
+    <div class="page page--narrow">
+      <nav class="crumbs" aria-label="Навигация по разделу">
+        <a href="/">Главная</a><span aria-hidden="true">›</span><span>Поиск</span>
+      </nav>
+      <div class="page-panel hero-panel">
+        <h1>Поиск по сайту</h1>
+        <p class="lead">Прописи и лабиринты для печати, раскраски, сказки, стихи и статьи для родителей - в одном поиске.</p>
+        <form class="search-form" data-search-form role="search" action="/poisk/">
+          <label class="visually-hidden" for="q">Поиск по сайту</label>
+          <input id="q" type="search" name="q" data-search-input placeholder="Например: прописи буква Ы, лабиринт, стихи" maxlength="80" autocomplete="off">
+          <button class="btn" type="submit">Найти</button>
+        </form>
+        <noscript><p class="form-status">Поиск работает с включённым JavaScript. Без него откройте нужный раздел - они перечислены ниже.</p></noscript>
+      </div>
+
+      <p class="search-status" role="status" aria-live="polite" data-search-count hidden></p>
+      <ul class="search-results" data-search-results></ul>
+
+      <!--AD_SLOT-->
+
+      <section class="section-card accent-edge--blue" aria-labelledby="popular">
+        <h2 id="popular">Популярные разделы</h2>
+        <ul class="related-list">
+          <li><a href="/pechat/propisi/"><b>Прописи букв А-Я</b><span>33 листа для печати: обводка, строчки, картинка</span></a></li>
+          <li><a href="/pechat/labirinty/"><b>Лабиринты с буквами</b><span>30 листов: проведи котёнка и собери слово</span></a></li>
+          <li><a href="/raskraski/"><b>Раскраски-азбука</b><span>от Арбуза до Яблока - онлайн и на А4</span></a></li>
+          <li><a href="/pechat/trafarety/"><b>Трафареты для вырезания</b><span>сезонные фигуры и гирлянды</span></a></li>
+          <li><a href="/skazki/"><b>Сказки для детей</b><span>народные сказки с картинками - читать онлайн</span></a></li>
+          <li><a href="/poleznoe/"><b>Полезное для родителей</b><span>статьи о буквах, чтении и занятиях</span></a></li>
+          <li><a href="/pechat/cifry/"><b>Цифры и счёт</b><span>прописи цифр, примеры, домики состава числа</span></a></li>
+          <li><a href="/podbor/"><b>Подборка занятий</b><span>ответьте на три вопроса - получите готовый набор</span></a></li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <!--FOOTER-->
+
+  <script src="/js/search-index.js" defer></script>
+  <script src="/js/search.js" defer></script>
+  <script src="/js/main.js" defer></script>
+</body>
+</html>

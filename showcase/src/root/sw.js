@@ -8,7 +8,9 @@ const BUILD = '__BUILD__';
 const STATIC = 'bukvosha-static-v1-' + BUILD;
 const PAGES = 'bukvosha-pages-v1-' + BUILD;
 const PRECACHE = ['/', '/bukvosha/', '/cifry/', '/laberint/', '/about/', '/subscription/', '/privacy/', '/offline.html',
+  '/poisk/', '/podbor/',
   '/manifest.webmanifest', '/css/theme.css', '/css/main.css', '/js/main.js', '/img/logo-360.webp',
+  '/js/search.js', '/js/search-index.js', '/js/podbor.js',
   '/img/favicon.png', '/img/icons/icon-192.png', '/img/icons/icon-512.png'];
 const OFFLINE = '/offline.html';
 const isHtml = (p) => p === '/' || p.endsWith('/') || p.endsWith('.html');

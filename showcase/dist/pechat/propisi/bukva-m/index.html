@@ -31,17 +31,26 @@
   <link rel="apple-touch-icon" href="/img/icons/apple-touch-icon-180.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/css/theme.css?v=bb892bcf">
-  <link rel="stylesheet" href="/css/main.css?v=7a6fa449">
-  <link rel="stylesheet" href="/css/pechat.css?v=5a07890c">
+  <link rel="stylesheet" href="/css/main.css?v=b42968be">
+  <link rel="stylesheet" href="/css/pechat.css?v=bc08231b">
+  <link rel="prev" href="https://bukwosha.ru/pechat/propisi/bukva-l/">
+  <link rel="next" href="https://bukwosha.ru/pechat/propisi/bukva-n/">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "CreativeWork",
+    "@type": [
+      "CreativeWork",
+      "LearningResource"
+    ],
     "name": "Прописи: буква М - Мышка",
     "description": "Прописи буквы М для детей 3–7 лет: обведи букву по контуру, потренируйся на строчках, раскрась мышка и сыграй в «Буквошу» по QR-коду с листа. Лист А4 бесплатно.",
     "url": "https://bukwosha.ru/pechat/propisi/bukva-m/",
     "inLanguage": "ru",
     "isAccessibleForFree": true,
+    "isFamilyFriendly": true,
+    "learningResourceType": "Рабочий лист для печати (А4)",
+    "educationalLevel": "Дошкольное образование",
+    "typicalAgeRange": "3-7",
     "audience": {
       "@type": "PeopleAudience",
       "suggestedMinAge": 3,
@@ -145,6 +154,11 @@
     </button>
     <a class="lang-switch" href="/en/" hreflang="en" lang="en" data-lang-choice="en" aria-label="Switch to English">EN</a>
     </nav>
+    <form class="site-search" role="search" action="/poisk/">
+      <label class="visually-hidden" for="site-search-q">Поиск по сайту</label>
+      <input id="site-search-q" type="search" name="q" maxlength="80" autocomplete="off" placeholder="Поиск по сайту">
+      <button type="submit" aria-label="Найти">🔍</button>
+    </form>
     <button class="burger" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Меню">
       <span></span><span></span><span></span>
     </button>
@@ -156,6 +170,11 @@
     <button class="mobile-menu__close" type="button" aria-label="Закрыть меню">✕</button>
   </div>
   <nav aria-label="Мобильная навигация">
+    <form class="site-search" role="search" action="/poisk/">
+      <label class="visually-hidden" for="site-search-m">Поиск по сайту</label>
+      <input id="site-search-m" type="search" name="q" maxlength="80" autocomplete="off" placeholder="Поиск по сайту">
+      <button type="submit" aria-label="Найти">🔍</button>
+    </form>
     <a href="/igry/">Наши игры</a>
     <a href="/subscription/">Подписка</a>
     <a href="/#faq">Частые вопросы</a>
@@ -230,6 +249,7 @@
 </div>
         <div class="pechat-actions">
   <button class="btn js-only" type="button" data-print>Распечатать / сохранить PDF</button>
+  <button class="btn btn--outline js-only" type="button" data-share>Поделиться</button>
   <a class="btn btn-cta" href="https://game.bukwosha.ru/draw-letter?letter=%D0%9C" target="_blank" rel="noopener">Обвести букву в игре</a>
 </div>
 <p class="subscribe__note">В окне печати выберите «Сохранить как PDF», чтобы скачать лист файлом.</p>
@@ -237,9 +257,27 @@
 
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">Как заниматься с листом</h2>
-        <p>Покажите ребёнку букву М и назовите её звуком, как в игре «Буквоша». Пусть обведёт контур пальцем, затем карандашом - крупная буква рассчитана на маленькую руку.</p>
-        <p>На строчках буква М повторяется серыми подсказками: сначала обводим их, затем пишем сами. В последней строчке буквы письменные - как в тетради. Картинку (мышка) раскрасьте и попросите найти в слове букву М.</p>
-<p class="subscribe__note">Раскраска с этой буквой - <a href="/raskraski/bukva-m/">буква М, Мышка</a>. Стихи и загадки - в разделе <a href="/poleznoe/stihi-dlya-bukv/">«Стихи и загадки для букв»</a>.</p>
+        <p>Покажите ребёнку букву М и назовите её звуком, как в игре «Буквоша»: сначала обведите контур пальцем, затем карандашом - крупная буква рассчитана на маленькую руку. На строчках буква идёт серыми подсказками: обводим их, затем пишем сами.</p>
+        <p>Две «ноги» от одной макушки. Лист тренирует писать два одинаковых элемента подряд - подготовка к Ш и Щ.</p>
+        <p>Слова для устного разбора, где буква М слышится отчётливо: <b>М</b>ЯЧ, <b>М</b>ЫШКА, <b>М</b>ОЛОКО, <b>М</b>АЛИНА.</p>
+        <p><strong>Типичная ошибка.</strong> Одна нога вместо двух - буква съезжает в Л. Считайте: раз - два.</p>
+        <p><strong>Как проверить.</strong> Отличить М от Л на карточках: «сколько ног?»</p>
+        <details class="disclosure">
+          <summary>Если ребёнок пишет левой рукой</summary>
+          <div class="disclosure__body"><p>Ноги рисуйте справа налево - форма буквы не зависит от направления. Наклоните лист так, чтобы ведущая рука не закрывала строку.</p></div>
+        </details>
+        <p class="subscribe__note">В последней строчке листа буквы письменные - как в тетради. Картинку (мышка) раскрасьте и попросите найти в слове букву М; затем откройте игру по QR-коду внизу - буква и слово прозвучат вслух.</p>
+<p class="subscribe__note">Раскраска с этой буквой - <a href="/raskraski/bukva-m/">буква М, Мышка</a>.</p>
+      </section>
+
+      <section class="section-card accent-edge--green" aria-labelledby="related">
+        <h2 id="related">С этим листом смотрят</h2>
+        <ul class="related-list">
+          <li><a href="/raskraski/bukva-m/"><b>Раскраска: буква М - Мышка</b><span>раскрасьте мышка онлайн или распечатайте А4</span></a></li>
+          <li><a href="/pechat/labirinty/bukva-m/"><b>Лабиринт: собери слово Мышка</b><span>проведите котёнка к звёздочке и прочитайте буквы по порядку</span></a></li>
+          <li><a href="/pechat/propisi-po-imeni/"><b>Пропись с именем ребёнка</b><span>свой лист с буквами имени - собирается за минуту</span></a></li>
+          <li><a href="/poleznoe/stihi-dlya-bukv/"><b>Стихи и загадки для букв</b><span>стих на букву М - запоминается быстрее обводки</span></a></li>
+        </ul>
       </section>
 
       <section class="section-card accent-edge--gold" aria-labelledby="poem">
@@ -351,7 +389,7 @@
 <script src="/js/feedback.js?v=1cfa896d" defer></script>
 
 
-  <script src="/js/pechat.js?v=8c506839" defer></script>
+  <script src="/js/pechat.js?v=4a1f886e" defer></script>
   <script src="/js/main.js?v=f3a35076" defer></script>
   <noscript><div><img src="https://mc.yandex.ru/watch/114364041" style="position:absolute; left:-9999px;" alt=""></div></noscript>
   <noscript><div><img src="https://top-fwz1.mail.ru/counter?id=3818629;js=na" style="position:absolute;left:-9999px;" alt="Top.Mail.Ru" /></div></noscript>

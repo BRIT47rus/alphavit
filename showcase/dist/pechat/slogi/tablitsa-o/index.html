@@ -31,17 +31,26 @@
   <link rel="apple-touch-icon" href="/img/icons/apple-touch-icon-180.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/css/theme.css?v=bb892bcf">
-  <link rel="stylesheet" href="/css/main.css?v=7a6fa449">
-  <link rel="stylesheet" href="/css/pechat.css?v=5a07890c">
+  <link rel="stylesheet" href="/css/main.css?v=b42968be">
+  <link rel="stylesheet" href="/css/pechat.css?v=bc08231b">
+  <link rel="prev" href="https://bukwosha.ru/pechat/slogi/tablitsa-a/">
+  <link rel="next" href="https://bukwosha.ru/pechat/slogi/tablitsa-u/">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "CreativeWork",
+    "@type": [
+      "CreativeWork",
+      "LearningResource"
+    ],
     "name": "Слоги с буквой О",
     "description": "Таблица слогов с буквой О для распечатки: 20 твёрдых складов (БО, ВО, ГО…) для чтения по строчкам и столбикам. Лист А4 бесплатно для дома и сада.",
     "url": "https://bukwosha.ru/pechat/slogi/tablitsa-o/",
     "inLanguage": "ru",
     "isAccessibleForFree": true,
+    "isFamilyFriendly": true,
+    "learningResourceType": "Рабочий лист для печати (А4)",
+    "educationalLevel": "Дошкольное образование",
+    "typicalAgeRange": "3-7",
     "audience": {
       "@type": "PeopleAudience",
       "suggestedMinAge": 3,
@@ -144,6 +153,11 @@
     </button>
     <a class="lang-switch" href="/en/" hreflang="en" lang="en" data-lang-choice="en" aria-label="Switch to English">EN</a>
     </nav>
+    <form class="site-search" role="search" action="/poisk/">
+      <label class="visually-hidden" for="site-search-q">Поиск по сайту</label>
+      <input id="site-search-q" type="search" name="q" maxlength="80" autocomplete="off" placeholder="Поиск по сайту">
+      <button type="submit" aria-label="Найти">🔍</button>
+    </form>
     <button class="burger" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Меню">
       <span></span><span></span><span></span>
     </button>
@@ -155,6 +169,11 @@
     <button class="mobile-menu__close" type="button" aria-label="Закрыть меню">✕</button>
   </div>
   <nav aria-label="Мобильная навигация">
+    <form class="site-search" role="search" action="/poisk/">
+      <label class="visually-hidden" for="site-search-m">Поиск по сайту</label>
+      <input id="site-search-m" type="search" name="q" maxlength="80" autocomplete="off" placeholder="Поиск по сайту">
+      <button type="submit" aria-label="Найти">🔍</button>
+    </form>
     <a href="/igry/">Наши игры</a>
     <a href="/subscription/">Подписка</a>
     <a href="/#faq">Частые вопросы</a>
@@ -220,6 +239,7 @@
 </div>
         <div class="pechat-actions">
   <button class="btn js-only" type="button" data-print>Распечатать / сохранить PDF</button>
+  <button class="btn btn--outline js-only" type="button" data-share>Поделиться</button>
   <a class="btn btn-cta" href="https://game.bukwosha.ru/letter-piano" target="_blank" rel="noopener">Играть со слогами</a>
 </div>
 <p class="subscribe__note">В окне печати выберите «Сохранить как PDF», чтобы скачать лист файлом.</p>
@@ -227,9 +247,22 @@
 
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">Как читать таблицу</h2>
-        <p>С буквой О согласные звучат твёрдо: БО, ВО, ГО. Прочитайте строчку целиком, затем столбик сверху вниз.</p>
+        <p>Склады БО-ВО-ГО-ДО: «о» тренирует плавный переход от согласной к гласной без «приступа».</p>
+        <p><strong>Типичная ошибка.</strong> «О» тянут долго - строчка расползается по темпу. Держите одинаковый ритм, как считалка.</p>
+        <p><strong>Как проверить.</strong> Прочитать строчку ВО-ГО-ДО-ЖО-ЗО на одном дыхании.</p>
+        <p>Слова для чтения с этой гласной: <b>О</b>СА, К<b>О</b>ЗА, В<b>О</b>ДА, Л<b>О</b>ЖКА.</p>
         <p>Игра «Слоговое пианино» в «Буквоша» звучит так же: нажмите слог - и он произнесётся вслух. Ссылка и QR-код - на листе.</p>
         undefined
+      </section>
+
+      <section class="section-card accent-edge--green" aria-labelledby="related">
+        <h2 id="related">С этим листом смотрят</h2>
+        <ul class="related-list">
+          <li><a href="/pechat/slogi/sklady-zayceva/"><b>Склады по Зайцеву</b><span>вся таблица на одном листе: 20 согласных × 10 гласных</span></a></li>
+          <li><a href="/uchimsya-chitat-po-slogam/"><b>Учимся читать по слогам</b><span>пошаговая статья: от складов к первым словам</span></a></li>
+          <li><a href="/poleznoe/chtenie-po-slogam-ne-poluchaetsya/"><b>Чтение по слогам не получается</b><span>что делать, если склады «не идут»</span></a></li>
+          <li><a href="/pechat/slogi/kartochki-3-4-bukvy/"><b>Карточки слов из 3-4 букв</b><span>ДОМ, КОТ, КИТ - первые слова целиком</span></a></li>
+        </ul>
       </section>
 
       <nav class="tale-nav" aria-label="Соседние таблицы">
@@ -333,7 +366,7 @@
 <script src="/js/feedback.js?v=1cfa896d" defer></script>
 
 
-  <script src="/js/pechat.js?v=8c506839" defer></script>
+  <script src="/js/pechat.js?v=4a1f886e" defer></script>
   <script src="/js/main.js?v=f3a35076" defer></script>
   <noscript><div><img src="https://mc.yandex.ru/watch/114364041" style="position:absolute; left:-9999px;" alt=""></div></noscript>
   <noscript><div><img src="https://top-fwz1.mail.ru/counter?id=3818629;js=na" style="position:absolute;left:-9999px;" alt="Top.Mail.Ru" /></div></noscript>

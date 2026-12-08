@@ -24,6 +24,11 @@
     </button>
     <!--LANG_SWITCH-->
     </nav>
+    <form class="site-search" role="search" action="/poisk/">
+      <label class="visually-hidden" for="site-search-q">Search the site</label>
+      <input id="site-search-q" type="search" name="q" maxlength="80" autocomplete="off" placeholder="Search">
+      <button type="submit" aria-label="Search">🔍</button>
+    </form>
     <button class="burger" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Menu">
       <span></span><span></span><span></span>
     </button>
@@ -35,6 +40,11 @@
     <button class="mobile-menu__close" type="button" aria-label="Close menu">✕</button>
   </div>
   <nav aria-label="Mobile navigation">
+    <form class="site-search" role="search" action="/poisk/">
+      <label class="visually-hidden" for="site-search-m">Search the site</label>
+      <input id="site-search-m" type="search" name="q" maxlength="80" autocomplete="off" placeholder="Search">
+      <button type="submit" aria-label="Search">🔍</button>
+    </form>
     <a href="/igry/">Our games</a>
     <a href="/subscription/">Subscription</a>
     <a href="/en/#faq">FAQ</a>
