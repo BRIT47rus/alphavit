@@ -21,7 +21,7 @@ export const SECTION = { name: 'Печатные материалы', url: BASE 
 const GAME_ROOT = GAME_URL.replace(/\/$/, '');
 
 /* ── QR: модули → один path со склейкой горизонтальных серий ── */
-const qrSvg = (url) => {
+export const qrSvg = (url) => {
   const bits = toQR(url, 1);
   const n = Math.round(Math.sqrt(bits.length));
   let d = '';
@@ -297,6 +297,8 @@ ${cat('cat-pazly', 'gold', 'Пазлы «Картинка + слово»', '/pec
 
 ${cat('cat-knizhki', 'blue', 'Книжки-малышки из одного листа', '/pechat/knizhki/', 'Мини-книжка на 8 страниц: раскрасьте, разрежьте на полоски, сложите и сшейте. Осень, Космос и Зима - «прочитай свою первую книжку».', 'Книжки для печати', null)}
 
+${cat('cat-cifry', 'purple', 'Цифры и счёт: прописи, примеры, домики', '/pechat/cifry/', 'Математика на бумаге: прописи цифр 1-10, примеры до 10 и 20 с генератором и «домики» состава числа. Занятия по 10 минут перед школой.', 'Цифры и счёт', null)}
+
       <div class="mascot-wrap">
       <section class="section-card accent-edge--blue has-mascot" aria-labelledby="how">
         <h2 id="how">Как распечатать</h2>
@@ -323,6 +325,7 @@ ${cat('cat-knizhki', 'blue', 'Книжки-малышки из одного ли
             { '@type': 'ListItem', position: 3, name: 'Лабиринты с буквами', url: site + '/pechat/labirinty/' },
             { '@type': 'ListItem', position: 4, name: 'Раскраски-азбука', url: site + '/raskraski/' },
             { '@type': 'ListItem', position: 5, name: 'Трафареты для вырезания', url: site + '/pechat/trafarety/' },
+            { '@type': 'ListItem', position: 6, name: 'Цифры и счёт', url: site + '/pechat/cifry/' },
           ],
         },
         breadcrumbLd(site, items),
