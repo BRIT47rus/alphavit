@@ -59,6 +59,7 @@ import { setStreakPhase } from '../utils/streakGate';
 import { useTimers } from '../hooks/useTimers';
 import { useIdlePulse, useIdleBreathScale } from '../hooks/useIdlePulse';
 import MenuMascot from '../components/menu/MenuMascot';
+import MenuSnow, { isSnowSeason } from '../components/menu/MenuSnow';
 import Reanimated, {
   useSharedValue,
   useAnimatedStyle,
@@ -1312,6 +1313,8 @@ export default function HomeScreen() {
 
   return (
     <ScreenBackground preset="menu">
+      {/* Зимний снег (волна 5, 2026-12-08): декабрь-январь, слоем под всем меню */}
+      {isSnowSeason(new Date().getMonth()) && <MenuSnow reduceMotion={reduceMotion} />}
       {/* Подсказка «👇 нажми сюда» - над первой категорией (показывается один раз,
           только на уровне категорий) */}
       {menuHint && view === 'categories' && (
