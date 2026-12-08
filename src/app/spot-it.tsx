@@ -31,6 +31,7 @@ import {
   stopActionSound,
 } from '../utils/sounds';
 import { playVoiceSequence, cancelVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
+import { praiseForStreak } from '../utils/praiseLadder';
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { addStars, incrementBestScore } from '../utils/storage';
 import ScreenBackground from '../components/ScreenBackground';
@@ -278,8 +279,11 @@ export default function SpotItScreen() {
       // 2026-11-12: буква на верном тапе не звучит; в конце раунда сначала
       // «Молодец!», дожидаемся, потом слово, потом следующий раунд).
       // playVoiceSequence гасит предыдущий голосовой поток (задание) сам.
+      // Лестница похвалы (2026-12-08): серия раундов без ошибок - голос теплее
+      // (как «Найди букву»: 3+ подряд - «супер»). Серия считается ниже, здесь - та же.
+      const praise = praiseForStreak(hadErrorInRoundRef.current ? 0 : noErrorStreakRef.current + 1);
       const winVoice = playVoiceSequence([
-        { kind: 'action', key: 'molodec' },
+        { kind: 'action', key: praise.key },
         { kind: 'word', word: lastObject.word },
       ]);
       taskVoiceRef.current = winVoice;

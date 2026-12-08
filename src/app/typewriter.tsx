@@ -49,7 +49,7 @@ import {
 } from '../utils/sounds';
 import { stopAllSounds } from '../utils/audioEngine';
 import { getLetterDuration, getWordDuration } from '../utils/letterAudio';
-import { getActionAudioDuration } from '../utils/actionAudio';
+import { praiseForStreak } from '../utils/praiseLadder';
 import { playVoiceSequence, cancelVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { reportMissingVoice } from '../utils/studyHelpers';
 import { APP_THEME } from '../utils/theme';
@@ -269,17 +269,9 @@ export default function TypewriterScreen() {
         // Цепочка награды: похвала (лестница) → имя буквы → слово.
         const entry = pickRandomWord(letter);
         const letterMs = getLetterDuration(letter) ?? 700;
-        let praiseKey: 'molodec' | 'super' | 'votetodaesheodnazvezda' = 'molodec';
-        let praiseMs = 800;
-        if (newStreak === 10) {
-          praiseKey = 'votetodaesheodnazvezda';
-          praiseMs = (getActionAudioDuration('votetodaesheodnazvezda') ?? 800) + PRAISE_GAP_MS;
-        } else if (newStreak >= 3) {
-          praiseKey = 'super';
-          praiseMs = (getActionAudioDuration('super') ?? 800) + PRAISE_GAP_MS;
-        } else {
-          praiseMs = (getActionAudioDuration('molodec') ?? 800) + PRAISE_GAP_MS;
-        }
+        const praise = praiseForStreak(newStreak);
+        const praiseKey = praise.key;
+        const praiseMs = praise.durationMs + PRAISE_GAP_MS;
         const wordDurMs = entry ? (getWordDuration(entry.word) ?? WORD_TAIL_MS) : 0;
         const chainMs = entry
           ? praiseMs + letterMs + WORD_AFTER_LETTER_GAP_MS + wordDurMs + WORD_TAIL_GAP_MS

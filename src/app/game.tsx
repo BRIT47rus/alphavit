@@ -54,7 +54,7 @@ import {
 import { getRuTranslationDuration } from '../utils/ruWordAudio';
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { getLetterDuration, getWordDuration } from '../utils/letterAudio';
-import { getActionAudioDuration } from '../utils/actionAudio';
+import { praiseForStreak } from '../utils/praiseLadder';
 import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
@@ -585,18 +585,9 @@ export default function GameScreen() {
       // Лестница похвалы (2026-12-07): серия растёт - голос теплее.
       // 1-2 подряд - «молодец», с 3-й - «супер», на 10-й - звезда (как было).
       // Все три - реальные записи из actions/, длительности - из карты ffprobe.
-      let praiseMs = 800;
-      let praiseKey: 'molodec' | 'super' | 'votetodaesheodnazvezda' = 'molodec';
-      if (newStreak === 10) {
-        praiseKey = 'votetodaesheodnazvezda';
-        praiseMs = (getActionAudioDuration('votetodaesheodnazvezda') ?? 800) + 200;
-      } else if (newStreak >= 3) {
-        praiseKey = 'super';
-        praiseMs = (getActionAudioDuration('super') ?? 800) + 200;
-      } else {
-        praiseKey = 'molodec';
-        praiseMs = (getActionAudioDuration('molodec') ?? 800) + 200;
-      }
+      const praise = praiseForStreak(newStreak);
+      const praiseKey = praise.key;
+      const praiseMs = praise.durationMs + 200;
       const wordDurMs = entry ? (getWordDuration(entry.word) ?? WORD_TAIL_MS) : 0;
       const wordEndMs = entry
         ? praiseMs + letterMs + WORD_AFTER_LETTER_GAP_MS + wordDurMs
