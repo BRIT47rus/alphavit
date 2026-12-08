@@ -90,7 +90,95 @@ export const DRAWINGS = [
       ['<circle cx="47" cy="24" r="1.6"/>', '<circle cx="53" cy="24" r="1.6"/>', '<polyline points="50,28 58,31 50,31" fill="none"/>', '<circle cx="50" cy="40" r="1.6"/>', '<circle cx="50" cy="48" r="1.6"/>', '<circle cx="50" cy="56" r="1.6"/>', '<line x1="68" y1="86" x2="76" y2="60"/>', '<line x1="76" y1="60" x2="80" y2="50"/>', '<line x1="72" y1="62" x2="84" y2="58"/>'],
     ],
   },
+  {
+    slug: 'lyagushka',
+    name: 'Лягушка',
+    intro: 'Два глаза, круглый живот и лапки - квакушка с пруда.',
+    steps: [
+      ['<circle cx="34" cy="30" r="13" fill="none"/>', '<circle cx="66" cy="30" r="13" fill="none"/>'],
+      ['<ellipse cx="50" cy="62" rx="32" ry="26" fill="none"/>'],
+      ['<path d="M22,58 C34,70 66,70 78,58" fill="none"/>'],
+      ['<circle cx="34" cy="30" r="5" fill="#2b2b2b"/>', '<circle cx="66" cy="30" r="5" fill="#2b2b2b"/>', '<circle cx="44" cy="50" r="2" fill="#2b2b2b"/>', '<circle cx="56" cy="50" r="2" fill="#2b2b2b"/>'],
+      ['<path d="M24,80 L12,92" fill="none"/>', '<path d="M24,82 L20,94" fill="none"/>', '<path d="M32,86 L30,96" fill="none"/>', '<path d="M76,80 L88,92" fill="none"/>', '<path d="M76,82 L80,94" fill="none"/>', '<path d="M68,86 L70,96" fill="none"/>'],
+    ],
+  },
+  {
+    slug: 'zaychik',
+    name: 'Зайчик',
+    intro: 'Голова, длинные уши, туловище и хвостик - длинноухий прыгун.',
+    steps: [
+      ['<circle cx="50" cy="48" r="17" fill="none"/>'],
+      ['<ellipse cx="41" cy="18" rx="6" ry="16" fill="none"/>', '<ellipse cx="59" cy="18" rx="6" ry="16" fill="none"/>'],
+      ['<ellipse cx="50" cy="78" rx="19" ry="15" fill="none"/>'],
+      ['<circle cx="44" cy="46" r="2.2" fill="#2b2b2b"/>', '<circle cx="56" cy="46" r="2.2" fill="#2b2b2b"/>', '<polyline points="46,52 50,56 54,52" fill="none"/>', '<line x1="50" y1="56" x2="50" y2="59"/>'],
+      ['<circle cx="71" cy="82" r="5" fill="none"/>', '<ellipse cx="40" cy="92" rx="7" ry="3.5" fill="none"/>', '<ellipse cx="60" cy="92" rx="7" ry="3.5" fill="none"/>', '<line x1="42" y1="51" x2="30" y2="49"/>', '<line x1="42" y1="54" x2="31" y2="57"/>', '<line x1="58" y1="51" x2="70" y2="49"/>', '<line x1="58" y1="54" x2="69" y2="57"/>'],
+    ],
+  },
+  {
+    slug: 'ezhik',
+    name: 'Ёжик',
+    intro: 'Колючая спинка-зигзаг, носик и яблоко - лесной колючка.',
+    steps: [
+      ['<path d="M22,72 C22,40 80,44 80,72" fill="none"/>'],
+      ['<polyline points="22,72 28,58 34,70 40,52 46,68 52,46 58,68 64,52 70,70 76,58 80,72" fill="none"/>'],
+      ['<path d="M22,72 C12,70 8,60 18,59" fill="none"/>', '<circle cx="24" cy="64" r="2.4" fill="#2b2b2b"/>'],
+      ['<circle cx="10" cy="66" r="2.4" fill="#2b2b2b"/>', '<line x1="18" y1="72" x2="82" y2="72"/>'],
+      ['<line x1="30" y1="72" x2="30" y2="80"/>', '<line x1="46" y1="72" x2="46" y2="80"/>', '<line x1="62" y1="72" x2="62" y2="80"/>', '<line x1="74" y1="72" x2="74" y2="80"/>', '<circle cx="52" cy="34" r="7" fill="none"/>', '<path d="M52,27 q4,-6 10,-5" fill="none"/>'],
+    ],
+  },
+  {
+    slug: 'babochka',
+    name: 'Бабочка',
+    intro: 'Крылья-половинки, тельце и усики - симметрия на ладошке.',
+    steps: [
+      ['<line x1="50" y1="28" x2="50" y2="78"/>'],
+      ['<circle cx="50" cy="22" r="5" fill="none"/>'],
+      ['<path d="M48,40 C32,18 10,24 14,44 C18,62 38,60 48,52" fill="none"/>', '<path d="M52,40 C68,18 90,24 86,44 C82,62 62,60 52,52" fill="none"/>'],
+      ['<path d="M48,54 C36,64 20,70 26,82 C34,92 46,78 50,68" fill="none"/>', '<path d="M52,54 C64,64 80,70 74,82 C66,92 54,78 50,68" fill="none"/>'],
+      ['<path d="M46,18 C42,10 36,8 30,6" fill="none"/>', '<path d="M54,18 C58,10 64,8 70,6" fill="none"/>', '<circle cx="30" cy="6" r="2.4" fill="#2b2b2b"/>', '<circle cx="70" cy="6" r="2.4" fill="#2b2b2b"/>', '<circle cx="30" cy="42" r="4" fill="none"/>', '<circle cx="70" cy="42" r="4" fill="none"/>'],
+    ],
+  },
+  {
+    slug: 'rybka',
+    name: 'Рыбка',
+    intro: 'Овал, хвост-треугольник, плавники и чешуя - золотая рыбка.',
+    steps: [
+      ['<ellipse cx="44" cy="52" rx="30" ry="20" fill="none"/>'],
+      ['<polyline points="74,52 92,36 86,52 92,68 74,52" fill="none"/>'],
+      ['<circle cx="28" cy="46" r="2.6" fill="#2b2b2b"/>', '<path d="M16,58 C20,61 25,61 28,58" fill="none"/>'],
+      ['<path d="M38,34 C42,22 56,22 60,34" fill="none"/>', '<path d="M38,70 C42,82 56,82 60,70" fill="none"/>'],
+      ['<path d="M46,42 q7,7 14,0" fill="none"/>', '<path d="M46,52 q7,7 14,0" fill="none"/>', '<path d="M46,62 q7,7 14,0" fill="none"/>', '<circle cx="10" cy="34" r="3" fill="none"/>', '<circle cx="4" cy="24" r="2" fill="none"/>'],
+    ],
+  },
+  {
+    slug: 'gribok',
+    name: 'Грибок',
+    intro: 'Шляпка-дуга, ножка, пятнышки и трава - боровичок.',
+    steps: [
+      ['<path d="M18,50 C18,24 82,24 82,50 Z" fill="none"/>'],
+      ['<path d="M40,50 L40,78 C40,85 60,85 60,78 L60,50" fill="none"/>'],
+      ['<path d="M18,50 C30,56 70,56 82,50" fill="none"/>'],
+      ['<circle cx="36" cy="40" r="5" fill="none"/>', '<circle cx="58" cy="35" r="6" fill="none"/>', '<circle cx="70" cy="44" r="4" fill="none"/>'],
+      ['<polyline points="10,88 16,78 22,88" fill="none"/>', '<polyline points="76,88 82,78 88,88" fill="none"/>', '<line x1="8" y1="88" x2="92" y2="88"/>'],
+    ],
+  },
+  {
+    slug: 'korablik',
+    name: 'Кораблик',
+    intro: 'Корпус-лодочка, мачта, два паруса и волны - вперёд к приключениям.',
+    steps: [
+      ['<polyline points="16,64 84,64 70,84 30,84 16,64" fill="none"/>'],
+      ['<line x1="50" y1="64" x2="50" y2="14"/>'],
+      ['<polyline points="50,18 80,56 50,56" fill="none"/>'],
+      ['<polyline points="50,26 26,56 50,56" fill="none"/>'],
+      ['<path d="M8,90 q10,-8 20,0 t20,0 t20,0 t20,0" fill="none"/>', '<polygon points="50,14 64,18 50,22" fill="none"/>'],
+    ],
+  },
 ];
+
+/* Названия всех схем - для хаба и статьи (список растёт, числа не хардкодим). */
+const DRAW_COUNT = DRAWINGS.length;
+const DRAW_NAMES = DRAWINGS.map((d) => d.name.toLowerCase()).join(', ');
 
 /* SVG одного шага (или набора шагов). */
 const stepSvg = (els, size) => `<svg class="pt__svg" viewBox="0 0 100 100" style="width:${size};height:${size}" role="img" aria-hidden="true"><rect x="0" y="0" width="100" height="100" fill="transparent"/>${els.map((e) => `<g fill="none" stroke="#2b2b2b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${e}</g>`).join('')}</svg>`;
@@ -113,16 +201,18 @@ ${steps}
       </div>`;
 };
 
-const SHEETS = ['koshka', 'mashinka', 'snegovik'].map((slug) => {
-  const d = DRAWINGS.find((x) => x.slug === slug);
-  return { slug: `poetapno-${d.slug}`, title: `Рисуем поэтапно: ${d.name.toLowerCase()}`, body: () => sheetBody(d), d };
-});
+const SHEETS = DRAWINGS.map((d) => ({
+  slug: `poetapno-${d.slug}`,
+  title: `Рисуем поэтапно: ${d.name.toLowerCase()}`,
+  body: () => sheetBody(d),
+  d,
+}));
 
 const sheetPage = (site, sheet) => {
   const url = `${BASE}${sheet.slug}/`;
   const items = [HOME, SECTION, HUB_CRUMB, { name: sheet.d.name, url }];
   const title = `${sheet.title} — распечатать А4 | Буквоша`;
-  const description = `${sheet.title} для детей 4-7 лет: 5 шагов на листе А4 и рамка для повторения. Печатайте бесплатно - рисование по шагам учит видеть форму.`;
+  const description = `${sheet.title} для детей 4-7 лет: ${sheet.d.intro} Пять шагов на листе А4 и рамка, чтобы повторить рисунок самому.`;
   const next = SHEETS[SHEETS.indexOf(sheet) + 1];
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
@@ -165,7 +255,7 @@ ${next ? `
 const hubPage = (site) => {
   const items = [HOME, SECTION, HUB_CRUMB];
   const title = 'Рисуем поэтапно: распечатать | Буквоша';
-  const description = 'Поэтапное рисование для детей 4-7 лет: кошка, машинка и снеговик - 5 шагов на листе А4 и рамка для своего рисунка. Бесплатно, без регистрации.';
+  const description = `Поэтапное рисование для детей 4-7 лет: ${DRAW_COUNT} листов А4 - ёлочка, домик, лягушка, зайчик, ёжик, кораблик и другие. 5 шагов и рамка для рисунка. Бесплатно.`;
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
         <h1>Рисуем поэтапно</h1>
@@ -182,7 +272,7 @@ ${SHEETS.map((s) => `          <li class="pechat-link"><a href="${BASE}${s.slug}
       <section class="section-card accent-edge--blue" aria-labelledby="how">
         <h2 id="how">Почему поэтапно работает</h2>
         <p>Ребёнку сложно нарисовать «кошку» - и легко нарисовать «кружок». Поэтапное рисование разбивает форму на простые шаги: кружок, ушки, спинка. Это тренировка внимания к форме - тот же навык, что в <a href="/bukvosha/">«Рисовалке» «Буквоши»</a>.</p>
-        <p>Все шесть схем - на странице статьи <a href="/poleznoe/kak-narisovat-poetapno/">«Как рисовать поэтапно»</a>: ёлочка, домик, машинка, кошка, ромашка и снеговик.</p>
+        <p>Все ${DRAW_COUNT} схем - на странице статьи <a href="/poleznoe/kak-narisovat-poetapno/">«Как рисовать поэтапно»</a>: ${DRAW_NAMES}.</p>
         <div class="btn-row">
           <a class="btn btn-cta" href="/bukvosha/">Играть в «Буквошу»</a>
         </div>
@@ -192,7 +282,7 @@ ${SHEETS.map((s) => `          <li class="pechat-link"><a href="${BASE}${s.slug}
     dist: 'pechat/poetapno/index.html',
     html: head({
       site, url: BASE, title, description,
-      keywords: 'рисуем поэтапно для детей распечатать, как нарисовать поэтапно кошку машинку, поэтапное рисование а4 для дошкольников',
+      keywords: 'рисуем поэтапно для детей распечатать, как нарисовать поэтапно лягушку зайчика ёжика, поэтапное рисование а4 для дошкольников',
       ogType: 'website',
       jsonld: [
         { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, description, url: site + BASE, inLanguage: 'ru', audience: audienceLd },
@@ -210,8 +300,8 @@ ${SHEETS.map((s) => `          <li class="pechat-link"><a href="${BASE}${s.slug}
 const drawArticle = (site) => {
   const url = '/poleznoe/kak-narisovat-poetapno/';
   const items = [HOME, { name: 'Полезное', url: '/poleznoe/' }, { name: 'Рисуем поэтапно', url }];
-  const title = 'Как рисовать поэтапно: 6 схем | Буквоша';
-  const description = 'Поэтапное рисование для детей 4-7 лет: ёлочка, домик, машинка, кошка, ромашка и снеговик - 5 шагов к каждому рисунку прямо на странице.';
+  const title = `Как рисовать поэтапно: ${DRAW_COUNT} схем | Буквоша`;
+  const description = `Поэтапное рисование для детей 4-7 лет: ${DRAW_COUNT} схем - от ёлочки и домика до лягушки, ёжика и кораблика. 5 шагов к каждому рисунку прямо на странице.`;
   const faq = [
     {
       q: 'С какого возраста можно рисовать поэтапно?',
@@ -246,9 +336,9 @@ ${SHEETS.some((s) => s.d.slug === d.slug) ? `        <p class="subscribe__note">
   }).join('\n\n');
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
-        <h1>Как рисовать поэтапно: 6 схем для детей</h1>
+        <h1>Как рисовать поэтапно: ${DRAW_COUNT} схем для детей</h1>
         <p><time datetime="${ARTICLE_DATE}">8 декабря 2026</time> · <a href="/poleznoe/">Все статьи раздела «Полезное»</a></p>
-        <p class="lead"><strong>Коротко:</strong> поэтапное рисование - это форма, разбитая на 5 простых шагов: кружок, ушки, спинка, мордочка, хвост. Ребёнок проходит шаги по образцу и повторяет рисунок сам. Ниже шесть схем - ёлочка, домик, машинка, кошка, ромашка и снеговик. 🎨</p>
+        <p class="lead"><strong>Коротко:</strong> поэтапное рисование - это форма, разбитая на 5 простых шагов: кружок, ушки, спинка, мордочка, хвост. Ребёнок проходит шаги по образцу и повторяет рисунок сам. Ниже ${DRAW_COUNT} схем - ${DRAW_NAMES}. 🎨</p>
       </div>
 
     <!--AD_SLOT-->
@@ -301,7 +391,7 @@ ${faq.map((f) => `        <h3>${esc(f.q)}</h3>\n        <p>${esc(f.a)}</p>`).joi
       jsonld: [
         {
           '@context': 'https://schema.org', '@type': 'Article',
-          headline: 'Как рисовать поэтапно: 6 схем для детей 4-7 лет',
+          headline: `Как рисовать поэтапно: ${DRAW_COUNT} схем для детей 4-7 лет`,
           description, inLanguage: 'ru',
           datePublished: ARTICLE_DATE, dateModified: ARTICLE_DATE,
           author: { '@type': 'Organization', name: 'Destiny' },
@@ -404,7 +494,7 @@ ${faq.map((f) => `        <h3>${esc(f.q)}</h3>\n        <p>${esc(f.a)}</p>`).joi
         <h2 id="next">Что почитать дальше</h2>
         <ul>
           <li><a href="/poleznoe/podelki-iz-bumagi-dlya-detey-4-let/">Простые поделки из бумаги для детей 4 лет</a></li>
-          <li><a href="/poleznoe/kak-narisovat-poetapno/">Как рисовать поэтапно: 6 схем</a></li>
+          <li><a href="/poleznoe/kak-narisovat-poetapno/">Как рисовать поэтапно: ${DRAW_COUNT} схем</a></li>
           <li><a href="/poleznoe/novogodnie-trafarety/">Новогодние трафареты для вырезания</a></li>
         </ul>
       </section>`;
