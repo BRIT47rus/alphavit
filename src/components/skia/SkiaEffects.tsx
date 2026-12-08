@@ -1,5 +1,7 @@
 import React from 'react';
 import SkiaGate from './SkiaGate';
+import { useSkiaLoaded } from '../vocab/skiaLoad';
+import RNConfetti from './RNConfetti';
 import type { SkiaConfettiProps } from './SkiaConfetti';
 import type { SkiaStarBurstProps } from './SkiaStarBurst';
 import type { SkiaMagicTrailProps } from './SkiaMagicTrail';
@@ -15,6 +17,12 @@ import type { SkiaMagicTrailProps } from './SkiaMagicTrail';
 const NOTHING = <React.Fragment />;
 
 export function SkiaConfettiOnDemand(props: SkiaConfettiProps) {
+  // Волна 5 (2026-12-08): телефоны (веб) и старые браузеры/сборки - Skia
+  // нет (useSkiaLoaded === false). Вместо пустоты - лёгкий RN-салют
+  // (RNConfetti: ≤16 частиц, автодеградация по FPS). null - CanvasKit ещё
+  // грузится (десктоп): как раньше, ждём Skia-версию.
+  const skia = useSkiaLoaded();
+  if (skia === false) return <RNConfetti {...props} />;
   return (
     <SkiaGate
       load={() => require('./SkiaConfetti')}
