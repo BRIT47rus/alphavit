@@ -84,6 +84,8 @@ const ASSET_SOURCES = {
   '/js/search.js': 'scripts/search.js',
   '/js/podbor.js': 'scripts/podbor.js',
   '/js/katalog.js': 'scripts/katalog.js',
+  '/js/raskraska.js': 'scripts/raskraska.js',
+  '/css/raskraski.css': 'styles/raskraski.css',
   '/js/share.js': 'scripts/share.js',
   '/js/trenazher.js': 'scripts/trenazher.js',
   '/js/treker.js': 'scripts/treker.js',

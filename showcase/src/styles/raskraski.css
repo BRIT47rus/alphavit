@@ -161,17 +161,35 @@ html:not(.js) .js-only {
     margin: 12mm;
   }
 
-  body * {
-    visibility: hidden;
+  /* Остальной документ скрывается display:none - как у листов /pechat/
+     (pechat.css). Прежний visibility:hidden оставлял баннеру РСЯ и остальной
+     разметке МЕСТО в потоке, и реклама печаталась поверх раскраски
+     (глюк на новогодних карточках, 2026-12-09). display:none не оставляет
+     ни места, ни пикселя: на лист попадает только .print-sheet. */
+  body > *:not(main) {
+    display: none !important;
   }
 
-  .print-sheet,
-  .print-sheet * {
-    visibility: visible;
+  main > * {
+    display: none !important;
+  }
+
+  main > .page {
+    display: block !important;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .page > * {
+    display: none !important;
+  }
+
+  .page > .print-sheet {
+    display: block !important;
   }
 
   .print-sheet {
-    display: block;
     position: absolute;
     left: 0;
     top: 0;

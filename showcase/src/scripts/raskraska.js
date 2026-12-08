@@ -24,6 +24,40 @@
      Буквенные страницы атрибуты не передают - работают по буквам, как раньше. */
   var titleAttr = root.getAttribute('data-title');
   var fileAttr = root.getAttribute('data-file');
+
+  /* Полноэкранный ролик РСЯ перед печатью и скачиванием (2026-12-09): тот же
+     механизм, что у листов /pechat/ (pechat.js). Действие выполняется после
+     закрытия ролика (onClose) или сразу, если ролик не показался (onError,
+     нет показа за 4 с, нет загрузчика РСЯ). Ставится ТОЛЬКО на кнопки
+     «Распечатать А4» и «Скачать картинку» - остальные кнопки работают как были. */
+  var YM_ID = 114364041;
+  var AD_TOUCH = 'R-A-20510314-9';
+  var AD_DESKTOP = 'R-A-20510314-10';
+  var AD_WAIT_MS = 4000;
+  var withAd = function (action) {
+    var done = false;
+    var rendered = false;
+    var timer = null;
+    var touch = window.matchMedia('(pointer: coarse)').matches;
+    function go() {
+      if (done) return;
+      done = true;
+      if (timer) clearTimeout(timer);
+      action();
+    }
+    window.yaContextCb = window.yaContextCb || [];
+    window.yaContextCb.push(function () {
+      Ya.Context.AdvManager.render({
+        blockId: touch ? AD_TOUCH : AD_DESKTOP,
+        type: 'fullscreen',
+        platform: touch ? 'touch' : 'desktop',
+        onRender: function () { rendered = true; if (timer) clearTimeout(timer); },
+        onClose: go,
+        onError: go
+      });
+    });
+    timer = setTimeout(function () { if (!rendered) go(); }, AD_WAIT_MS);
+  };
   var logoSrc = '/img/logo-360.webp';
 
   var color = swatches[0].getAttribute('data-color');
@@ -128,8 +162,19 @@
     c.fillRect(0, 0, W, H);
     c.fillStyle = '#1C1C1E';
     c.textAlign = 'center';
+    /* Заголовок листа: длинные названия («Варежка — новогодняя раскраска»)
+       не влезали в ширину 1240 px кеглем 110 - обрезались по краям (глюк
+       сохранённой картинки, 2026-12-09). Кегль подбирается под ширину,
+       но не мельче 64 px. */
+    var title = titleAttr || ('Буква ' + letter + ' — ' + word);
     c.font = 'bold 110px Arial, sans-serif';
-    c.fillText(titleAttr || ('Буква ' + letter + ' — ' + word), W / 2, 190);
+    var maxW = W - 80;
+    var tw = c.measureText(title).width;
+    if (tw > maxW) {
+      var size = Math.max(64, Math.floor(110 * maxW / tw));
+      c.font = 'bold ' + size + 'px Arial, sans-serif';
+    }
+    c.fillText(title, W / 2, 190);
     var side = 1000;
     c.drawImage(painted(SIZE), (W - side) / 2, 270, side, side);
     c.fillStyle = '#555555';
@@ -141,29 +186,38 @@
     return sheet;
   };
 
+  /* Кнопки «Скачать» и «Распечатать» идут через полноэкранный ролик РСЯ:
+     действие выполняется после закрытия ролика (см. withAd). Остальные
+     кнопки (палитра, ластик, «Открыть в приложении») работают как были. */
   downloadBtn.addEventListener('click', function () {
-    loadImage(logoSrc).catch(function () { return null; }).then(function (logo) {
-      sheetCanvas(logo).toBlob(function (blob) {
-        if (!blob) return;
-        var a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = (fileAttr || 'raskraska-bukva-' + slug) + '.png';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-      }, 'image/png');
+    if (typeof window.ym === 'function') window.ym(YM_ID, 'reachGoal', 'raskraski_download');
+    withAd(function () {
+      loadImage(logoSrc).catch(function () { return null; }).then(function (logo) {
+        sheetCanvas(logo).toBlob(function (blob) {
+          if (!blob) return;
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = (fileAttr || 'raskraska-bukva-' + slug) + '.png';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+        }, 'image/png');
+      });
     });
   });
 
   printBtn.addEventListener('click', function () {
-    printImg.src = painted(SIZE).toDataURL('image/png');
-    var go = function () { window.print(); };
-    if (printImg.decode) {
-      printImg.decode().then(go, go);
-    } else {
-      go();
-    }
+    if (typeof window.ym === 'function') window.ym(YM_ID, 'reachGoal', 'raskraski_print');
+    withAd(function () {
+      printImg.src = painted(SIZE).toDataURL('image/png');
+      var go = function () { window.print(); };
+      if (printImg.decode) {
+        printImg.decode().then(go, go);
+      } else {
+        go();
+      }
+    });
   });
 
 })();
