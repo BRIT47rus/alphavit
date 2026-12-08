@@ -29,6 +29,7 @@ import { sezonyPages } from './sezony-pages.mjs';
 import { trafaretyPages } from './trafarety-pages.mjs';
 import { hodilkiPages } from './hodilki-pages.mjs';
 import { pazlyPages } from './pazly-pages.mjs';
+import { knizhkiPages } from './knizhki-pages.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.dirname(fileURLToPath(import.meta.url)); // showcase/scripts
@@ -248,6 +249,9 @@ PAGES.push(...hodilkiPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.di
    СОВА, ЛУНА, РЫБКА). Картинка - трафарет из src/data/trafarety.mjs, кроп полоски -
    вложенный SVG с viewBox на вертикальный срез, под полоской - буква слова. */
 PAGES.push(...pazlyPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+/* Книжки-малышки (2026-12-08): /pechat/knizhki/ - 3 книжки на 8 страниц из одного
+   листа А4 (Осень, Космос, Зима). Лист = 4 полоски × 2 страницы, картинки - трафареты. */
+PAGES.push(...knizhkiPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 
 /* Экраны игры (решение владельца 2026-11-23): только для поиска, в sitemap есть,
    ссылок с сайта нет - на витрине пользователь переходит только на game.bukwosha.ru.
