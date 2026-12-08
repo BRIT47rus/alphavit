@@ -2145,3 +2145,61 @@ html:not(.js) .riddle-reveal { display: none; }
   height: auto;
   border-radius: var(--radius-md);
 }
+
+/* ─── Тест готовности (2026-12-08, /poleznoe/test-gotov-k-shkole/) ─── */
+.quiz__start p {
+  margin-bottom: var(--space-md);
+}
+
+.quiz__counter {
+  color: var(--text-secondary);
+  font-weight: 700;
+  margin: 0 0 var(--space-md);
+}
+
+.quiz__q {
+  border: 1px solid rgba(93, 64, 28, 0.18);
+  border-radius: var(--radius-md);
+  padding: var(--space-sm) var(--space-md) var(--space-md);
+  margin: 0 0 var(--space-md);
+}
+
+.quiz__q legend {
+  font-weight: 700;
+  padding: 0 var(--space-xs);
+}
+
+.quiz__opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.quiz__opt:hover {
+  background: var(--bg-section-alt);
+}
+
+.quiz__opt input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--btn-blue-bg);
+  flex: none;
+}
+
+.quiz__result h3 {
+  font-size: 1.35rem;
+  margin: 0 0 var(--space-sm);
+}
+
+.quiz__score {
+  color: var(--text-secondary);
+  font-weight: 700;
+}
+
+.quiz__result ul {
+  margin-bottom: var(--space-md);
+}

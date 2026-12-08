@@ -66,6 +66,7 @@ const ASSET_SOURCES = {
   '/js/subscription.js': 'scripts/subscription.js',
   '/js/novogodnie.js': 'scripts/novogodnie.js',
   '/js/imya-page.js': 'scripts/imya-page.js',
+  '/js/test-gotov.js': 'scripts/test-gotov.js',
 };
 const ASSET_VER = {};
 for (const [url, srcRel] of Object.entries(ASSET_SOURCES)) {
@@ -139,6 +140,9 @@ const PAGES = [
   { file: 'poleznoe/chtenie-po-slogam-ne-poluchaetsya.html', dist: 'poleznoe/chtenie-po-slogam-ne-poluchaetsya/index.html', url: '/poleznoe/chtenie-po-slogam-ne-poluchaetsya/' },
   { file: 'poleznoe/multiki-i-rech-rebenka.html', dist: 'poleznoe/multiki-i-rech-rebenka/index.html', url: '/poleznoe/multiki-i-rech-rebenka/' },
   { file: 'poleznoe/chek-list-k-shkole.html', dist: 'poleznoe/chek-list-k-shkole/index.html', url: '/poleznoe/chek-list-k-shkole/' },
+  /* Тест готовности (2026-12-08): интерактивный квиз 2 части (чтение 3-5 лет / школа 5-7 лет),
+     JS в src/scripts/test-gotov.js (/js/test-gotov.js). Ведётся с категории «Занятия». */
+  { file: 'poleznoe/test-gotov-k-shkole.html', dist: 'poleznoe/test-gotov-k-shkole/index.html', url: '/poleznoe/test-gotov-k-shkole/' },
   { file: 'poleznoe/rebenok-ne-hochet-uchit-bukvy.html', dist: 'poleznoe/rebenok-ne-hochet-uchit-bukvy/index.html', url: '/poleznoe/rebenok-ne-hochet-uchit-bukvy/' },
   { file: 'poleznoe/kak-nauchit-rebenka-chitat-po-anglijski.html', dist: 'poleznoe/kak-nauchit-rebenka-chitat-po-anglijski/index.html', url: '/poleznoe/kak-nauchit-rebenka-chitat-po-anglijski/' },
   { file: 'poleznoe/trenazher-bukv.html', dist: 'poleznoe/trenazher-bukv/index.html', url: '/poleznoe/trenazher-bukv/' },
