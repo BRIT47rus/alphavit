@@ -58,8 +58,8 @@ const gymSheetBody = (list) => {
           <p class="gym__how">${esc(ex.how)}</p>
           <p class="gym__count">${esc(ex.count)}</p>
         </div>`).join('\n');
-  return `      <p class="sheet__title">Карточки: артикуляционная гимнастика</p>
-      <p class="sheet__sub">Вырежьте карточки и выбирайте 5-6 на занятие - перед зеркалом</p>
+  return `      <p class="sheet__title">Артикуляция</p>
+      <p class="sheet__sub">Вырежьте и выбирайте 5-6 на занятие перед зеркалом</p>
       <div class="gym__grid">
 ${cards}
       </div>`;
@@ -84,7 +84,7 @@ const gymSheetPage = (site, sheet) => {
 
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">
         <h2 id="sheet" class="visually-hidden">Лист для печати</h2>
-        ${sheetFrame('Логопедия', gymSheetBody(list), GAME_ROOT, GAME_NOTE)}
+        ${sheetFrame('Логопедия', gymSheetBody(list), null, '')}
         ${printActions(GAME_ROOT, 'Открыть игру «Буквоша»')}
       </section>
 
