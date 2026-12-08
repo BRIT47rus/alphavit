@@ -27,6 +27,7 @@ import { pechatPages } from './pechat-pages.mjs';
 import { novogodniePages } from './novogodnie-pages.mjs';
 import { sezonyPages } from './sezony-pages.mjs';
 import { trafaretyPages } from './trafarety-pages.mjs';
+import { hodilkiPages } from './hodilki-pages.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.dirname(fileURLToPath(import.meta.url)); // showcase/scripts
@@ -239,6 +240,9 @@ PAGES.push(...sezonyPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dis
    SEO-статья /poleznoe/novogodnie-trafarety/ - все генерируются из одного модуля
    (фигуры - inline SVG из src/data/trafarety.mjs). */
 PAGES.push(...trafaretyPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+/* Настольные ходилки (2026-12-08): /pechat/hodilki/ - 3 поля (слоги, буквы, слова) + кубик и фишки.
+   Поле - inline SVG (змейка 4×8 кружков), кубик - развёртка. Данные слов - src/data/pechat.mjs. */
+PAGES.push(...hodilkiPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 
 /* Экраны игры (решение владельца 2026-11-23): только для поиска, в sitemap есть,
    ссылок с сайта нет - на витрине пользователь переходит только на game.bukwosha.ru.
