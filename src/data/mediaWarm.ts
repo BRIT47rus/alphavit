@@ -297,6 +297,7 @@ export const ROUTE_LOGOS: Record<string, number> = {
   memory: require('../../assets/images/logos/memory-logo.webp'),
   'trace-letter': require('../../assets/images/logos/trace-letter.webp'),
   'build-word': require('../../assets/images/logos/build-word.webp'),
+  'word-train': require('../../assets/images/logos/word-train.webp'),
   'build-sentence': require('../../assets/images/logos/build-sentence.webp'),
   'zaitsev-cubes': require('../../assets/images/logos/zaitsev.webp'),
   'spot-it': require('../../assets/images/logos/spot.webp'),

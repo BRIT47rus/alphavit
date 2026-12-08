@@ -37,6 +37,8 @@ type Props = {
   minGap?: number;
   /** Вертикальная посадка: 'center' - по центру высоты (раскраски), 'bottom' - у нижнего края (тренажёр). */
   place?: 'center' | 'bottom';
+  /** Минимальный отступ баннера от верхнего и нижнего края окна, px (горизонтальный телефон - меньше). */
+  minEdge?: number;
 };
 
 export default function SideAdBanners({
@@ -47,6 +49,7 @@ export default function SideAdBanners({
   height = 600,
   minGap = 40,
   place = 'center',
+  minEdge = 80,
 }: Props) {
   const subscriptionActive = useSubscriptionActive();
   const { width: winW, height: winH } = useWindowDimensions();
@@ -55,7 +58,7 @@ export default function SideAdBanners({
   if (subscriptionActive || !isRsySurfaceEnabled()) return null;
 
   // Место по ширине и высоте (тот же расчёт, что у экранов через sideBannersFit).
-  if (!sideBannersFit(winW, winH, contentWidth, width, height, minGap)) return null;
+  if (!sideBannersFit(winW, winH, contentWidth, width, height, minGap, minEdge)) return null;
 
   const slot = <RsyPlaceholder width={width} height={height} blockId={blockId} />;
 

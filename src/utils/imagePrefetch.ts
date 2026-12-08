@@ -39,6 +39,7 @@ const GAME_LOGOS: number[] = [
   require('../../assets/images/logos/piano.webp'),
   require('../../assets/images/logos/paints-logo.webp'), // «Раскраски» (2026-11-27)
   require('../../assets/images/logos/trainer.webp'), // «Тренажер» (2026-11-28)
+  require('../../assets/images/logos/word-train.webp'), // «Поезд слов» (2026-12-08)
   // laberint-logo.webp и wake-letter.webp НЕ греем: карточки в меню нет
   // («Лабиринты» скрыты, «Разбуди букву» живёт в тренажёре - решение
   // владельца 2026-12-07); вернём карточку - вернуть и сюда.

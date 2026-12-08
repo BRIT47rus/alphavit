@@ -192,6 +192,7 @@ export const GAMES: GameEntry[] = [
     id: 'word-train',
     title: 'Поезд слов',
     emoji: '🚂',
+    logo: require('../../assets/images/logos/word-train.webp'),
     color: APP_THEME.accentTangerine,
     route: '/word-train',
   },

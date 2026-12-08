@@ -62,6 +62,8 @@ import { reportMissingVoice } from '../utils/studyHelpers';
 import { ymGameWin } from '../utils/metrikaGame';
 import { getWordDuration } from '../utils/letterAudio';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import SideAdBanners from '../components/ads/SideAdBanners';
+import { RSY_SIDE_ID } from '../utils/rsyConfig';
 import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
 import { useSubscriptionActive } from '../utils/subscription';
 import { isYandexPlatform } from '../utils/yandex';
@@ -866,7 +868,15 @@ export default function WordTrainScreen() {
 
   // ─── Геометрия ────────────────────────────────────────────
   const paddingH = r.padding;
-  const availW = r.width - paddingH * 2;
+  // Горизонтальный телефон (2026-12-08): слева картинка и кнопки, справа поезд и депо;
+  // по бокам - узкие баннеры РСЯ 120×240 (в поле окна, контент не сдвигают)
+  const landscapePhone = r.isMobilePhone && r.width > r.height;
+  const landSideW = 120;
+  const landSideGap = 16;
+  const landLeftW = r.s(128);
+  const landContentW = r.width - 2 * (landSideW + landSideGap);
+  const landRightW = landContentW - landLeftW - r.s(12);
+  const availW = landscapePhone ? landRightW : r.width - paddingH * 2;
   const maxSlots = Math.max(totalSlots, 2);
   const locoSize = r.s(portraitPhone ? 34 : 44);
   const wagonGap = r.s(4);
@@ -895,7 +905,7 @@ export default function WordTrainScreen() {
     Math.min(Math.floor(depotH * 0.42), Math.floor((depotW - 12) / (0.62 * maxSylLen))),
   );
   // Картинка слова (2026-12-08): крупнее прежнего - ребёнок видит, что собираем
-  const cardSize = r.s(portraitPhone ? 84 : 116);
+  const cardSize = r.s(portraitPhone ? 84 : landscapePhone ? 88 : 116);
   // Баннер внизу - как в «Собери слово»: портрет телефона и десктоп вне Яндекс Игр
   const subscriptionActive = useSubscriptionActive();
   const desktopRsy = r.isWeb && !r.isMobilePhone && !subscriptionActive && !isYandexPlatform();
@@ -906,6 +916,119 @@ export default function WordTrainScreen() {
   // Цвет обводки следующего пустого места = цвет верного вагона (как в WordSlot)
   const nextCorrect = round.shuffled.find((x) => !x.used && x.originalIndex === nextEmpty);
   const nextColor = nextCorrect ? syllableColor(nextCorrect.sound) : null;
+
+  // Части поля - одни и те же элементы для портрета (колонка) и горизонтали (две колонки)
+  const cardEl = (
+    <TouchableOpacity
+      onPress={handleWordPress}
+      activeOpacity={0.85}
+      accessibilityRole="button"
+      accessibilityLabel={`Карточка слова. Нажми, чтобы услышать слово ${word.text}`}
+      style={[styles.card, celebrating && styles.cardWin]}
+    >
+      {wordImage ? (
+        <Image
+          source={wordImage}
+          style={{ width: cardSize, height: cardSize, borderRadius: SIZES.radiusMd }}
+          contentFit="cover"
+        />
+      ) : (
+        <Text style={{ fontSize: cardSize * 0.72 }}>{word.emoji}</Text>
+      )}
+      {/* Подпись всегда в вёрстке (прозрачна до победы) - высота карточки не меняется */}
+      <Text style={[styles.cardWord, { fontSize: r.s(portraitPhone ? 20 : 24), opacity: celebrating ? 1 : 0 }]}>{word.text}</Text>
+    </TouchableOpacity>
+  );
+
+  const stationEl = (
+    <View style={styles.station}>
+      <View style={styles.steamHost}>
+        {steams.map((id, i) => (
+          <SteamPuff key={id} size={r.s(20)} dx={(i % 3 - 1) * r.s(7)} reduceMotion={reduceMotion} />
+        ))}
+      </View>
+      <Animated.View style={[styles.trainRow, { transform: [{ translateX: trainX }] }]}>
+        <Text style={{ fontSize: locoSize }}>🚂</Text>
+        {round.placed.map((syl, i) => (
+          <TrainWagon
+            key={i}
+            index={i}
+            syllable={syl}
+            isNext={i === nextEmpty}
+            correctColor={nextColor}
+            celebrating={celebrating}
+            gold={voiced >= i}
+            speaking={voiced === i}
+            width={wagonW}
+            height={wagonH}
+            font={wagonFont}
+            reduceMotion={reduceMotion}
+            onPress={() => handleTrainWagonPress(i)}
+          />
+        ))}
+      </Animated.View>
+      <View style={styles.rails} />
+    </View>
+  );
+
+  // Место под депо держим всегда: на победе оно гаснет, а не исчезает - колонка не прыгает
+  const depotEl = (
+    <View
+      pointerEvents={celebrating ? 'none' : 'auto'}
+      style={[styles.depot, { padding: r.s(10), gap: r.s(10), opacity: celebrating ? 0 : 1 }]}
+    >
+      {round.shuffled.map((syl) => (
+        <DepotWagon
+          key={syl.id}
+          syl={syl}
+          color={syllableColor(syl.sound)}
+          width={depotW}
+          height={depotH}
+          font={depotFont}
+          hintId={hintSyllableId}
+          celebrating={celebrating}
+          shakeStyle={wrong.id === syl.id && wrong.token > 0 && !syl.used ? { transform: [{ translateX: shakeTranslate }] } : null}
+          hintStyle={hintSyllableId === syl.id && !syl.used ? { transform: [{ scale: hintScale }] } : null}
+          reduceMotion={reduceMotion}
+          onPress={() => handleDepotPress(syl)}
+          onLongPress={() => handleDepotLongPress(syl)}
+        />
+      ))}
+    </View>
+  );
+
+  // Кнопки победы: место зарезервировано (фикс. высота, прозрачность до победы)
+  const winEl = (
+    <View
+      pointerEvents={celebrating && showWinButtons ? 'auto' : 'none'}
+      style={[
+        styles.winRow,
+        landscapePhone && styles.winCol,
+        { height: landscapePhone ? r.s(112) : r.s(56), opacity: celebrating && showWinButtons ? 1 : 0 },
+      ]}
+    >
+      {word.verse && (
+        <TouchableOpacity
+          onPress={handleVerse}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel="Стих про слово"
+          style={[BUTTON_STYLES.primary, styles.verseBtn, { borderRadius: SIZES.radiusLg }]}
+        >
+          <Text style={BUTTON_STYLES.text}>🎵 Стих</Text>
+        </TouchableOpacity>
+      )}
+      <TouchableOpacity
+        onPress={handleNext}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel="Дальше - новое слово"
+        style={[BUTTON_STYLES.primary, styles.nextBtn, { borderRadius: SIZES.radiusLg }]}
+      >
+        <Text style={BUTTON_STYLES.text}>Далее ➡</Text>
+      </TouchableOpacity>
+    </View>
+  );
 
   return (
     <ScreenBackground preset="game">
@@ -936,112 +1059,33 @@ export default function WordTrainScreen() {
           <MusicButton hideOnPhone />
         </View>
 
-        <View style={styles.stage}>
-          {/* Карточка слова: картинка (тап - услышать), на победе + слово */}
-          <TouchableOpacity
-            onPress={handleWordPress}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityLabel={`Карточка слова. Нажми, чтобы услышать слово ${word.text}`}
-            style={[styles.card, celebrating && styles.cardWin]}
-          >
-            {wordImage ? (
-              <Image
-                source={wordImage}
-                style={{ width: cardSize, height: cardSize, borderRadius: SIZES.radiusMd }}
-                contentFit="cover"
-              />
-            ) : (
-              <Text style={{ fontSize: cardSize * 0.72 }}>{word.emoji}</Text>
-            )}
-            {/* Подпись всегда в вёрстке (прозрачна до победы) - высота карточки не меняется */}
-            <Text style={[styles.cardWord, { fontSize: r.s(portraitPhone ? 20 : 24), opacity: celebrating ? 1 : 0 }]}>{word.text}</Text>
-          </TouchableOpacity>
-
-          {/* Станция: пар + локомотив + вагоны + рельсы */}
-          <View style={styles.station}>
-            <View style={styles.steamHost}>
-              {steams.map((id, i) => (
-                <SteamPuff key={id} size={r.s(20)} dx={(i % 3 - 1) * r.s(7)} reduceMotion={reduceMotion} />
-              ))}
+        {landscapePhone ? (
+          <View style={styles.stageLand}>
+            <View style={[styles.leftCol, { width: landLeftW }]}>
+              {cardEl}
+              {winEl}
             </View>
-            <Animated.View style={[styles.trainRow, { transform: [{ translateX: trainX }] }]}>
-              <Text style={{ fontSize: locoSize }}>🚂</Text>
-              {round.placed.map((syl, i) => (
-                <TrainWagon
-                  key={i}
-                  index={i}
-                  syllable={syl}
-                  isNext={i === nextEmpty}
-                  correctColor={nextColor}
-                  celebrating={celebrating}
-                  gold={voiced >= i}
-                  speaking={voiced === i}
-                  width={wagonW}
-                  height={wagonH}
-                  font={wagonFont}
-                  reduceMotion={reduceMotion}
-                  onPress={() => handleTrainWagonPress(i)}
-                />
-              ))}
-            </Animated.View>
-            <View style={styles.rails} />
+            <View style={[styles.rightCol, { width: landRightW }]}>
+              {stationEl}
+              {depotEl}
+            </View>
           </View>
-
-          {/* Депо: вагоны-слоги (на празднике не нужны - все в составе) */}
-          {/* Место под депо держим всегда: на победе оно гаснет, а не исчезает - колонка не прыгает */}
-          <View
-            pointerEvents={celebrating ? 'none' : 'auto'}
-            style={[styles.depot, { padding: r.s(10), gap: r.s(10), opacity: celebrating ? 0 : 1 }]}
-          >
-              {round.shuffled.map((syl) => (
-                <DepotWagon
-                  key={syl.id}
-                  syl={syl}
-                  color={syllableColor(syl.sound)}
-                  width={depotW}
-                  height={depotH}
-                  font={depotFont}
-                  hintId={hintSyllableId}
-                  celebrating={celebrating}
-                  shakeStyle={wrong.id === syl.id && wrong.token > 0 && !syl.used ? { transform: [{ translateX: shakeTranslate }] } : null}
-                  hintStyle={hintSyllableId === syl.id && !syl.used ? { transform: [{ scale: hintScale }] } : null}
-                  reduceMotion={reduceMotion}
-                  onPress={() => handleDepotPress(syl)}
-                  onLongPress={() => handleDepotLongPress(syl)}
-                />
-              ))}
+        ) : (
+          <View style={styles.stage}>
+            {cardEl}
+            {stationEl}
+            {depotEl}
+            {winEl}
           </View>
+        )}
 
-          {/* Кнопки победы: стих (если есть) и «Далее ➡». Место зарезервировано
-              (фикс. высота, прозрачность до победы) - колонка не прыгает */}
-          <View
-            pointerEvents={celebrating && showWinButtons ? 'auto' : 'none'}
-            style={[styles.winRow, { height: r.s(56), opacity: celebrating && showWinButtons ? 1 : 0 }]}
-          >
-              {word.verse && (
-                <TouchableOpacity
-                  onPress={handleVerse}
-                  activeOpacity={0.85}
-                  accessibilityRole="button"
-                  accessibilityLabel="Стих про слово"
-                  style={[BUTTON_STYLES.primary, styles.verseBtn, { borderRadius: SIZES.radiusLg }]}
-                >
-                  <Text style={BUTTON_STYLES.text}>🎵 Стих</Text>
-                </TouchableOpacity>
-              )}
-              <TouchableOpacity
-                onPress={handleNext}
-                activeOpacity={0.85}
-                accessibilityRole="button"
-                accessibilityLabel="Дальше - новое слово"
-                style={[BUTTON_STYLES.primary, styles.nextBtn, { borderRadius: SIZES.radiusLg }]}
-              >
-                <Text style={BUTTON_STYLES.text}>Далее ➡</Text>
-              </TouchableOpacity>
-          </View>
-        </View>
-
+        {/* Боковые баннеры РСЯ на горизонтали - в пустых полях окна, контент не сдвигают */}
+        {landscapePhone && (
+          <SideAdBanners side="left" contentWidth={landContentW} width={landSideW} height={240} minGap={landSideGap} minEdge={8} blockId={RSY_SIDE_ID} />
+        )}
+        {landscapePhone && (
+          <SideAdBanners side="right" contentWidth={landContentW} width={landSideW} height={240} minGap={landSideGap} minEdge={8} blockId={RSY_SIDE_ID} />
+        )}
         {/* Баннер РСЯ внизу - место занято всегда (как в «Собери слово») */}
         {rsyShown && (
           <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: rsyGapTop }]}>
@@ -1170,5 +1214,16 @@ const styles = StyleSheet.create({
   nextBtn: { backgroundColor: APP_THEME.accentGreen },
   mascotHost: { position: 'absolute' },
   rsyArea: { alignItems: 'center', justifyContent: 'center' },
+  stageLand: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SIZES.paddingMd,
+    paddingHorizontal: SIZES.paddingSm,
+  },
+  leftCol: { alignItems: 'center', gap: SIZES.paddingSm },
+  winCol: { flexDirection: 'column', gap: SIZES.paddingXs },
+  rightCol: { alignItems: 'center', gap: SIZES.paddingMd },
   srOnly: { position: 'absolute', left: -9999, width: 1, height: 1, opacity: 0 },
 });

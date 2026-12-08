@@ -78,8 +78,9 @@ export function sideBannersFit(
   width = SIDE_AD_WIDTH,
   height = SIDE_AD_HEIGHT,
   minGap = SIDE_AD_MIN_GAP,
+  minEdge = SIDE_AD_MIN_EDGE,
 ): boolean {
-  return (winW - contentWidth) / 2 - width >= minGap && winH >= height + SIDE_AD_MIN_EDGE * 2;
+  return (winW - contentWidth) / 2 - width >= minGap && winH >= height + minEdge * 2;
 }
 
 /**
