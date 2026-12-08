@@ -594,15 +594,7 @@ export default function WordTrainScreen() {
     announce(`Слово ${word.text} собрано`);
 
     if (!reduceMotion) {
-      // Состав «трогается»: мягкое покачивание, пока идёт праздник
-      chugStop();
-      chugLoopRef.current = Animated.loop(
-        Animated.sequence([
-          Animated.timing(trainX, { toValue: 2.5, duration: 260, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-          Animated.timing(trainX, { toValue: 0, duration: 260, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        ]),
-      );
-      chugLoopRef.current.start();
+      // Паровоз стоит на месте на победе (без покачивания состава): пар - только над ним
       pushSteam();
       pushSteam(260);
       pushSteam(520);
@@ -656,7 +648,7 @@ export default function WordTrainScreen() {
     schedule(() => setShowWinButtons(true), 600);
     // Страховка «залип в празднике» - снимается тапом по «🎵 Стих»/«Далее»
     schedule(() => dealWord(pickNextWord(wordIndexRef.current)), NEXT_WORD_FALLBACK_MS);
-  }, [word, totalSlots, reduceMotion, schedule, chugStop, departTrain, pushSteam, trainX, dealWord, pickNextWord, announce]);
+  }, [word, totalSlots, reduceMotion, schedule, departTrain, pushSteam, dealWord, pickNextWord, announce]);
 
   /** Прицепить вагон (общее для верного тапа и авто-подсказки). */
   const couple = useCallback(
@@ -674,15 +666,9 @@ export default function WordTrainScreen() {
         placed: roundRef.current.placed.map((p, i) => (i === slotIndex ? { ...syl, used: true } : p)),
         shuffled: roundRef.current.shuffled.map((x) => (x.id === syl.id ? { ...x, used: true } : x)),
       });
-      // Толчок состава + пар над локомотивом (reduceMotion - без эффектов)
+      // Пар над локомотивом при прицеплении (без толчка состава - паровоз не прыгает)
       if (!reduceMotion) {
         pushSteam();
-        trainX.setValue(0);
-        Animated.sequence([
-          Animated.timing(trainX, { toValue: 3, duration: 80, useNativeDriver: true }),
-          Animated.timing(trainX, { toValue: -1, duration: 60, useNativeDriver: true }),
-          Animated.timing(trainX, { toValue: 0, duration: 60, useNativeDriver: true }),
-        ]).start();
       }
       setMascotPose('happy');
       schedule(() => {
@@ -690,7 +676,7 @@ export default function WordTrainScreen() {
       }, 700);
       if (slotIndex === totalSlots - 1) win();
     },
-    [setRoundSync, reduceMotion, pushSteam, schedule, trainX, totalSlots, win],
+    [setRoundSync, reduceMotion, pushSteam, schedule, totalSlots, win],
   );
 
   /** Тап по вагону в депо. */
