@@ -110,6 +110,13 @@ const PAGES = [
   { file: 'poleznoe/stihi-dlya-bukv.html', dist: 'poleznoe/stihi-dlya-bukv/index.html', url: '/poleznoe/stihi-dlya-bukv/' },
   /* Сезонная статья (2026-12-07): новогодние стихи, связана с кластером /pechat/novogodnie/ */
   { file: 'poleznoe/novogodnie-stihi-dlya-detey.html', dist: 'poleznoe/novogodnie-stihi-dlya-detey/index.html', url: '/poleznoe/novogodnie-stihi-dlya-detey/' },
+  /* Стихи о временах года (2026-12-08): классики PD целиком + оригиналы «от Буквоша»,
+     тексты классиков сверены по Wikisource/академическим изданиям. Связаны между собой,
+     с новогодними стихами и с трафаретами своего сезона. */
+  { file: 'poleznoe/stihi-pro-zimu.html', dist: 'poleznoe/stihi-pro-zimu/index.html', url: '/poleznoe/stihi-pro-zimu/' },
+  { file: 'poleznoe/stihi-pro-vesnu.html', dist: 'poleznoe/stihi-pro-vesnu/index.html', url: '/poleznoe/stihi-pro-vesnu/' },
+  { file: 'poleznoe/stihi-pro-leto.html', dist: 'poleznoe/stihi-pro-leto/index.html', url: '/poleznoe/stihi-pro-leto/' },
+  { file: 'poleznoe/stihi-pro-osen.html', dist: 'poleznoe/stihi-pro-osen/index.html', url: '/poleznoe/stihi-pro-osen/' },
   { file: 'poleznoe/kubiki-zayceva-doma.html', dist: 'poleznoe/kubiki-zayceva-doma/index.html', url: '/poleznoe/kubiki-zayceva-doma/' },
   { file: 'poleznoe/zvuki-ili-nazvaniya-bukv.html', dist: 'poleznoe/zvuki-ili-nazvaniya-bukv/index.html', url: '/poleznoe/zvuki-ili-nazvaniya-bukv/' },
   { file: 'poleznoe/s-kakih-bukv-nachinat.html', dist: 'poleznoe/s-kakih-bukv-nachinat/index.html', url: '/poleznoe/s-kakih-bukv-nachinat/' },

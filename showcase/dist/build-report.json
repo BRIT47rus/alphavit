@@ -1,5 +1,5 @@
 {
-  "built": "2026-12-08T05:54:57.140Z",
+  "built": "2026-12-08T06:33:33.776Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -180,6 +180,50 @@
       "noPlaceholder": true
     },
     "/poleznoe/novogodnie-stihi-dlya-detey/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/stihi-pro-zimu/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/stihi-pro-vesnu/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/stihi-pro-leto/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/poleznoe/stihi-pro-osen/": {
       "title": true,
       "description": true,
       "canonical": true,
@@ -5574,7 +5618,7 @@
   "subscriptionJsGzipKB": 2.86,
   "swGzipKB": 1.44,
   "pwa": {
-    "build": "516fde9f"
+    "build": "da61f3ba"
   },
   "errors": [],
   "warnings": []

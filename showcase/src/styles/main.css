@@ -1066,6 +1066,7 @@ details[open]::details-content {
 .poem-item + .poem-item { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--bg-section-alt); }
 .poem-item h3 { margin: 0 0 6px; font-size: 1.1rem; color: var(--accent-blue-dark); }
 .poem { margin: 0; white-space: pre-line; line-height: 1.6; color: var(--text-primary); }
+.poem-author { margin: 8px 0 0; font-size: 0.95rem; color: var(--text-secondary); }
 
 /* ─── Стихи/загадки: аккордеон букв + вкладки «Стих» / «Загадка» ─── */
 /* Без JS вкладки скрыты (обе панели видны), кнопка ответа скрыта (ответ виден). */
