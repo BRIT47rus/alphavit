@@ -58,6 +58,7 @@ import { useReduceMotion } from '../utils/motion';
 import { setStreakPhase } from '../utils/streakGate';
 import { useTimers } from '../hooks/useTimers';
 import { useIdlePulse, useIdleBreathScale } from '../hooks/useIdlePulse';
+import MenuMascot from '../components/menu/MenuMascot';
 import Reanimated, {
   useSharedValue,
   useAnimatedStyle,
@@ -132,6 +133,9 @@ const WEB_SCALE_MAX = 1.4;
 const MENU_IDLE_TRIGGER_MS = 6000;
 /** Триггер 🎬 в шапке - реже, чтобы не отвлекать ребёнка постоянно. */
 const AD_IDLE_TRIGGER_MS = 8000;
+/** Триггер маскота-картинки (волна 5): приходит после дыхания карточек
+ *  и 🎬 - «последний довод» для замершего ребёнка. Молча, без звука. */
+const MASCOT_IDLE_TRIGGER_MS = 9000;
 /** Полный цикл дыхания карточек (категории и игры), 1→max→1. */
 const MENU_BREATH_CYCLE_MS = 2400;
 /** Амплитуда карточек: категории чуть заметнее, игры тоньше. */
@@ -286,10 +290,16 @@ export default function HomeScreen() {
   const { active: adIdlePulse, reset: resetAdIdle } = useIdlePulse({
     triggerMs: AD_IDLE_TRIGGER_MS,
   });
+  // Маскот-картинка на простое (волна 5, 2026-12-08): появляется, когда
+  // ребёнок замер дольше всех триггеров; любое касание его убирает.
+  const { active: mascotIdle, reset: resetMascotIdle } = useIdlePulse({
+    triggerMs: MASCOT_IDLE_TRIGGER_MS,
+  });
   const markInteraction = useCallback(() => {
     resetMenuIdle();
     resetAdIdle();
-  }, [resetMenuIdle, resetAdIdle]);
+    resetMascotIdle();
+  }, [resetMenuIdle, resetAdIdle, resetMascotIdle]);
 
   // ─── Подсказка «👇 нажми сюда»: состояние (эйфект и showMenuHint - ниже) ──
   const [menuHint, setMenuHint] = useState<{ x: number; y: number; size: number } | null>(null);
@@ -1898,6 +1908,23 @@ export default function HomeScreen() {
           </View>
         )}
         {r.isWeb && !r.isMobilePhone && !desktopRsy && <AdBanner height={bannerHeight} />}
+
+        {/* Маскот-картинка на простое (волна 5, 2026-12-08): монтируется
+            ТОЛЬКО когда ребёнок замер ≥9 с (mascotIdle) - над активным
+            содержимым не висит, любое касание (markInteraction) убирает
+            мгновенно. Позы - картинки владельца (assets/images/mascot/),
+            «приходит посмотреть, что случилось»: кольца-привет + быстрая
+            проходка поз → медленное дыхание. Молча. Над РСЯ-полосой/баннером. */}
+        {mascotIdle && (
+          <MenuMascot
+            key="menu-mascot"
+            visible
+            size={r.isMobilePhone ? r.s(64) : r.s(96)}
+            right={r.s(12)}
+            bottom={(phoneRsy ? phoneRsyH : bannerHeight) + r.s(12)}
+            reduceMotion={reduceMotion}
+          />
+        )}
 
         {/* Трофеи на телефоне - модалкой (как шестерёнка в портрете - HeaderSheet) */}
         <Modal
