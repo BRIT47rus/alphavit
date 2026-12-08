@@ -27,7 +27,7 @@ const cifraSheet = (c, qrUrl) => {
   const left = deco.slice(0, 2);
   const right = deco.slice(2, 4);
   const decoSpan = (list) => (list.length ? `<span class="sheet__deco" aria-hidden="true">${list.join('')}</span>` : '');
-  const hint = (ch) => `<span class="wline__hint">${ch}</span>`;
+  const hint = (ch) => `<span class="wline__hint wline__hint--script">${ch}</span>`;
   const body = `      <p class="sheet__title">${decoSpan(left)} Цифра ${c.n} ${decoSpan(right)}</p>
       <div class="sheet__trace" aria-hidden="true">
         <span class="trace trace--outline">${c.n}</span><span class="trace">${c.n}</span><span class="trace">${c.n}</span><span class="trace">${c.n}</span>
