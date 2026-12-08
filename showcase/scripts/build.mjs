@@ -125,6 +125,10 @@ const PAGES = [
   { file: 'poleznoe/stihi-k-9-maya.html', dist: 'poleznoe/stihi-k-9-maya/index.html', url: '/poleznoe/stihi-k-9-maya/' },
   { file: 'poleznoe/stihi-k-1-sentyabrya.html', dist: 'poleznoe/stihi-k-1-sentyabrya/index.html', url: '/poleznoe/stihi-k-1-sentyabrya/' },
   { file: 'poleznoe/stihi-na-den-rozhdeniya.html', dist: 'poleznoe/stihi-na-den-rozhdeniya/index.html', url: '/poleznoe/stihi-na-den-rozhdeniya/' },
+  /* Тематическая статья (2026-12-08): стихи про снеговика - оригиналы «от Буквоша»
+     (PD-классики о снеговике нет, честно указано в lead); связана с зимними стихами,
+     новогодними и с трафаретами снеговика. */
+  { file: 'poleznoe/stihi-pro-snegovika.html', dist: 'poleznoe/stihi-pro-snegovika/index.html', url: '/poleznoe/stihi-pro-snegovika/' },
   { file: 'poleznoe/kubiki-zayceva-doma.html', dist: 'poleznoe/kubiki-zayceva-doma/index.html', url: '/poleznoe/kubiki-zayceva-doma/' },
   { file: 'poleznoe/zvuki-ili-nazvaniya-bukv.html', dist: 'poleznoe/zvuki-ili-nazvaniya-bukv/index.html', url: '/poleznoe/zvuki-ili-nazvaniya-bukv/' },
   { file: 'poleznoe/s-kakih-bukv-nachinat.html', dist: 'poleznoe/s-kakih-bukv-nachinat/index.html', url: '/poleznoe/s-kakih-bukv-nachinat/' },
