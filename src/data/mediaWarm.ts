@@ -205,6 +205,8 @@ export const ROUTE_WARM_SETS: Record<string, WarmSet[]> = {
   memory: [{ channel: 'word', sources: wordSources(MEMORY_WORDS) }],
   'trace-letter': [{ channel: 'word', sources: wordSources(TRACE_LETTER_WORDS) }],
   'build-word': [{ channel: 'syllable', sources: syllableSources(buildWordSounds()) }],
+  // «Поезд слов»: тот же пул слогов, что у «Собери слово» (скин).
+  'word-train': [{ channel: 'syllable', sources: syllableSources(buildWordSounds()) }],
   'build-sentence': [
     { channel: 'word', sources: wordSources(buildSentenceWords()) },
     { channel: 'sentence', sources: Object.values(SENTENCE_AUDIO) },

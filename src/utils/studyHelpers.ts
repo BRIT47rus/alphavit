@@ -11,6 +11,12 @@ export async function saveJson(key: string, value: unknown) {
 }
 
 /** DEV-предупреждение: записи нет - тишина, TTS-подмены нет (решение владельца). */
-export function reportMissingVoice(kind: 'letter' | 'word' | 'action' | 'rhyme', key: string): void {
+// 2026-12-08: kinds += 'syllable' | 'verse' (экран «Поезд слов» рапортует
+// как build-word локальным колбэком раньше; union расширен, вызовы-соседи
+// не менялись - параметр только расширился).
+export function reportMissingVoice(
+  kind: 'letter' | 'word' | 'syllable' | 'action' | 'verse' | 'rhyme',
+  key: string,
+): void {
   if (__DEV__) console.warn(`[study] нет mp3: ${kind}/${key}`);
 }

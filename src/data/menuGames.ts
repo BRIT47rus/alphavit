@@ -184,6 +184,19 @@ export const GAMES: GameEntry[] = [
     route: '/typewriter',
   },
   {
+    // «Поезд слов» (2026-12-08): скин «Собери слово» - слоги-вагоны
+    // прицепляются к локомотиву по порядку. Пул слов/озвучка/подсказки 1:1
+    // с build-word (BUILD_WORDS + «Сложность слов» родзоны). НОВЫХ звуков
+    // и картинок нет. RU-игра: в EN-меню прячем (EN_HIDDEN_GAME_IDS ниже).
+    // Кандидат в премиум (решение принимал владелец волнами): пока
+    // бесплатная - премиум одной строкой 'word-train' в PREMIUM_GAMES.
+    id: 'word-train',
+    title: 'Поезд слов',
+    emoji: '🚂',
+    color: APP_THEME.accentTangerine,
+    route: '/word-train',
+  },
+  {
     // «Разбуди букву» (2026-12-07): шаг ТРЕНАЖЁРА (решение владельца:
     // будим именно тренируемую букву; BASE_STEPS в utils/trainer.ts).
     // Карточки в меню нет; прямой заход /wake-letter - свободная игра
@@ -255,7 +268,8 @@ export const GAME_CATEGORIES: CategoryDef[] = [
   { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'mosaic', 'memory', 'snake', 'trace-letter' /* + 'labyrinth' когда вернём в меню, см. комментарий в «Учимся» */] },
   // «Пианино» перенесено в «Читаем» (решение владельца, 2026-11-13 - слоги
   // читаем, не играем); ранее была в «Учимся», в «Играем» никогда не была
-  { emoji: '📖', label: 'Читаем', gameIds: ['build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano' /* + 'typewriter' когда доработаем - дом игры решён здесь, см. блок выше */] },
+  // «Поезд слов» (2026-12-08) пришла сюда же сразу: слова из слогов читаем
+  { emoji: '📖', label: 'Читаем', gameIds: ['build-word', 'word-train', 'build-sentence', 'zaitsev-cubes', 'letter-piano' /* + 'typewriter' когда доработаем - дом игры решён здесь, см. блок выше */] },
 ];
 
 // Цвет рамки карточки категории (GAME_CATEGORIES данные не трогаем - карта рядом)
@@ -263,7 +277,8 @@ export const GAME_CATEGORIES: CategoryDef[] = [
 // категория «Читаем» из неё уходит целиком, тренажёр тоже. Русский список не меняется.
 // «Лабиринты» (2026-12-07) тоже скрыты: приложение лабиринтов русскоязычное.
 // «Разбуди букву» и «Печатная машинка» - тоже: буквы и записи русские.
-const EN_HIDDEN_GAME_IDS = ['build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano', 'labyrinth', 'wake-letter', 'typewriter'];
+// «Поезд слов» (2026-12-08) - тоже: слоги и слова записаны только по-русски.
+const EN_HIDDEN_GAME_IDS = ['build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano', 'labyrinth', 'wake-letter', 'typewriter', 'word-train'];
 
 export function getGames(lang: Lang): GameEntry[] {
   if (lang === 'ru') return GAMES;
@@ -372,5 +387,6 @@ export const GAME_HINTS: Record<string, string> = {
   labyrinth: 'Веди котёнка к букве и собирай слова в лабиринте',
   'wake-letter': 'Буква спит - нажми три раза, чтобы её разбудить',
   typewriter: 'Слушай букву и печатай её на клавиатуре',
+  'word-train': 'Прицепляй вагоны-слоги по порядку - получится слово',
   trainer: 'Учи буквы по одной: раунд из пяти заданий',
 };
