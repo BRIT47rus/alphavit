@@ -301,6 +301,8 @@ ${cat('cat-cifry', 'purple', 'Цифры и счёт: прописи, приме
 
 ${cat('cat-teksty', 'gold', 'Тексты для чтения по слогам', '/pechat/teksty/', 'Первые тексты, которые ребёнок читает сам: слова по слогам, гласные выделены цветом. Мини-истории и сказка «Репка» на листах А4.', 'Тексты по слогам', null)}
 
+${cat('cat-golovolomki', 'blue', 'Головоломки: ребусы, кроссворды, судоку', '/pechat/golovolomki/', 'Девять листов для будущих первоклассников: ребусы с числами, кроссворды-лесенки и судоку 4×4 и 6×6. Ответы для проверки на каждом листе.', 'Головоломки для печати', null)}
+
       <div class="mascot-wrap">
       <section class="section-card accent-edge--blue has-mascot" aria-labelledby="how">
         <h2 id="how">Как распечатать</h2>
@@ -329,6 +331,7 @@ ${cat('cat-teksty', 'gold', 'Тексты для чтения по слогам'
             { '@type': 'ListItem', position: 5, name: 'Трафареты для вырезания', url: site + '/pechat/trafarety/' },
             { '@type': 'ListItem', position: 6, name: 'Цифры и счёт', url: site + '/pechat/cifry/' },
             { '@type': 'ListItem', position: 7, name: 'Тексты по слогам', url: site + '/pechat/teksty/' },
+            { '@type': 'ListItem', position: 8, name: 'Головоломки', url: site + '/pechat/golovolomki/' },
           ],
         },
         breadcrumbLd(site, items),

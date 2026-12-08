@@ -1153,3 +1153,140 @@ html:not(.js) .js-only {
   font-weight: 600;
   line-height: 1.5;
 }
+
+/* ── Головоломки (/pechat/golovolomki/): ребусы, кроссворды, судоку ── */
+
+/* Ребусы: цифра в кружке читается словом (100 = СТО) */
+.reb__list {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35em 1em;
+  align-content: center;
+  margin: auto 0;
+}
+
+.reb__row {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  font-size: 1.7em;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  min-width: 0;
+}
+
+.reb__row--syl {
+  font-size: 1.05em;
+  font-weight: 700;
+  letter-spacing: normal;
+  flex-wrap: wrap;
+  gap: 0.3em 0.5em;
+}
+
+.reb__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5em;
+  height: 1.5em;
+  margin: 0 0.08em;
+  border: 0.07em solid #2b2b2b;
+  border-radius: 50%;
+  font-size: 0.78em;
+  font-weight: 800;
+  vertical-align: -0.28em;
+}
+
+.reb__syls { display: inline-flex; gap: 0.35em; flex-wrap: wrap; }
+
+.reb__syl {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.18em 0.4em;
+  border: 0.06em dashed #8f9aa5;
+  border-radius: 0.25em;
+  background: #fff;
+}
+
+.reb__hint {
+  color: var(--text-muted);
+  font-size: 0.85em;
+  font-weight: 600;
+}
+
+.reb__key,
+.kross__key,
+.sud__key {
+  margin: 0;
+  font-size: 0.6em;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+/* Кроссворд-лесенка */
+.kross__wrap {
+  display: flex;
+  justify-content: center;
+  margin: 0.5em 0;
+}
+
+.kross__num {
+  fill: #7d6352;
+  font-weight: 700;
+}
+
+.kross__clues {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.15em 1.2em;
+  margin: auto 0;
+}
+
+.kross__clue {
+  margin: 0;
+  font-size: 0.95em;
+  line-height: 1.35;
+}
+
+.kross__len {
+  color: var(--text-muted);
+  font-size: 0.9em;
+}
+
+/* Судоку: 4 головоломки (2×2) или 3 (колонкой) */
+.sud__grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5em 1em;
+  align-content: center;
+  justify-items: center;
+  margin: auto 0;
+}
+
+.sud__grid--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.sud__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2em;
+}
+
+.sud__label {
+  margin: 0;
+  font-size: 0.85em;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.sud__num {
+  fill: #2b2b2b;
+  font-weight: 700;
+}
