@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Задание на сегодня | Буквоша</title>
+  <meta name="description" content="Ежедневное задание для ребёнка: буква дня, игра дня, сказка по слогам или тренажёр чтения - 5-10 минут в день. Заходите каждый день и растите серию. Без регистрации.">
+  <link rel="canonical" href="https://bukvosha.example/zadanie-na-segodnya/">
+  <!--HREFLANG-->
+  <meta name="theme-color" content="#a8d8ff">
+
+  <meta property="og:title" content="Задание на сегодня">
+  <meta property="og:description" content="Ежедневное задание для ребёнка: 5-10 минут - буква, игра или сказка. Отмечайте выполненное и растите серию дней.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://bukvosha.example/zadanie-na-segodnya/">
+  <meta property="og:image" content="https://bukvosha.example/img/og-cover.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Логотип игры Буквоша на фоне фирменного градиента">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:site_name" content="Буквоша">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Задание на сегодня">
+  <meta name="twitter:description" content="Ежедневное задание для ребёнка: 5-10 минут - буква, игра или сказка. Отмечайте выполненное и растите серию дней.">
+  <meta name="twitter:image" content="https://bukvosha.example/img/og-cover.jpg">
+
+  <link rel="icon" href="/img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/img/icons/apple-touch-icon-180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/main.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Задание на сегодня",
+    "url": "https://bukvosha.example/zadanie-na-segodnya/",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Любой браузер",
+    "description": "Ежедневное задание для ребёнка: буква дня, игра дня, сказка по слогам или тренажёр чтения. Отметка выполненного и серия дней. Прогресс хранится в браузере.",
+    "inLanguage": "ru",
+    "isAccessibleForFree": true,
+    "isFamilyFriendly": true,
+    "audience": { "@type": "PeopleAudience", suggestedMinAge: 2, suggestedMaxAge: 7 }
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Главная", "item": "https://bukvosha.example/" },
+      { "@type": "ListItem", "position": 2, "name": "Задание на сегодня", "item": "https://bukvosha.example/zadanie-na-segodnya/" }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <!--HEADER-->
+
+  <main id="main">
+    <div class="page page--narrow">
+      <nav class="crumbs" aria-label="Навигация по разделу">
+        <a href="/">Главная</a><span aria-hidden="true">›</span><span>Задание на сегодня</span>
+      </nav>
+      <div class="page-panel hero-panel">
+        <h1>Задание на сегодня</h1>
+        <p class="lead">Одно короткое занятие на каждый день: буква, игра или сказка - 5-10 минут. Отметьте выполненное, и сайт посчитает серию дней. Заходите завтра - задание будет новым.</p>
+        <p class="subscribe__note">Серия хранится в этом браузере: никакой регистрации, данные не уходят с устройства.</p>
+      </div>
+
+      <!--AD_SLOT-->
+
+      <section class="section-card" aria-labelledby="daily">
+        <h2 id="daily" class="visually-hidden">Задание дня</h2>
+        <noscript><p class="form-status">Задание подбирается в браузере - включите JavaScript, и оно появится само.</p></noscript>
+
+        <div data-daily>
+          <p class="daily__streak" data-daily-streak aria-live="polite">Серия начинается сегодня</p>
+          <ul class="daily__week" data-daily-week aria-label="Неделя выполненных заданий"></ul>
+
+          <div class="daily__task" data-daily-today>
+            <p class="daily__task-title"><span aria-hidden="true" data-daily-task-emoji>🎯</span> <span data-daily-task-title>Задание подбирается...</span></p>
+            <p class="daily__task-text" data-daily-task-text>Откройте страницу с включённым JavaScript - задание появится само.</p>
+            <div class="btn-row" data-daily-task-links></div>
+            <div class="btn-row">
+              <button class="btn btn-cta" type="button" data-daily-mark>✓ Выполнено сегодня</button>
+            </div>
+            <p class="daily__done" data-daily-done hidden>🎉 Выполнено! Возвращайтесь завтра - задание будет новым, а серия вырастет.</p>
+            <p class="daily__next" data-daily-next hidden></p>
+          </div>
+
+          <p><button class="btn btn--outline" type="button" data-daily-reset hidden>Сбросить серию</button></p>
+        </div>
+      </section>
+
+      <section class="section-card accent-edge--blue" aria-labelledby="how">
+        <h2 id="how">Как это работает</h2>
+        <ol>
+          <li><strong>Один день - одно задание.</strong> У всех детей сегодня одинаковое: буква дня, игра дня, сказка по слогам или тренажёр чтения. Смотреть «весь сайт» сразу не нужно - открыли, сделали, закрыли.</li>
+          <li><strong>5-10 минут - достаточно.</strong> Дошкольник хорошо удерживает внимание именно столько. Короткое ежедневное занятие полезнее редкого долгого.</li>
+          <li><strong>Отметку ставит родитель или ребёнок.</strong> Это честная самоотчётность, а не экзамен: главное - вернуться завтра и продолжить серию.</li>
+        </ol>
+        <p class="callout"><strong>Серия не требует идеальности:</strong> пропустили день - серия просто начнётся заново, без обид и «сгоревшего» прогресса букв. Выученные буквы в <a href="/treker-bukv/">трекере</a> не пропадают.</p>
+      </section>
+
+      <section class="section-card accent-edge--purple" aria-labelledby="why">
+        <h2 id="why">Зачем ребёнку ежедневность</h2>
+        <p>Буквы и слоги закрепляются повторением через день-два. Пять минут в день дают меньше спешки и больше радости: задание всегда «сегодняшнее», а не «весь алфавит сразу». Похвала за серию - это похвала за привычку, а она ценнее одного удачного раунда.</p>
+        <p>Родителям в помощь - <a href="/poleznoe/kalendar-zanyatiy-30-dney/">календарь занятий на 30 дней</a> и <a href="/podbor/">подборка по возрасту</a>.</p>
+      </section>
+
+      <section class="section-card" aria-labelledby="next">
+        <h2 id="next">Что рядом</h2>
+        <ul class="related-list">
+          <li><a href="/otchet/"><b>Отчёт для родителей</b><span>за неделю выучено столько букв - и листы с ними для печати</span></a></li>
+          <li><a href="/treker-bukv/"><b>Трекер букв</b><span>отмечайте выученные буквы - сайт подскажет следующую</span></a></li>
+          <li><a href="/bukvosha/"><b>Играть в «Буквошу»</b><span>15 мини-игр: буквы, слоги, слова и предложения</span></a></li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <!--FOOTER-->
+
+  <script src="/js/daily.js" defer></script>
+  <script src="/js/main.js" defer></script>
+</body>
+</html>
