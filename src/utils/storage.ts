@@ -132,6 +132,9 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'streak_3', title: '3 дня подряд', description: 'Заходи 3 дня подряд', emoji: '📅' },
   { id: 'streak_7', title: 'Целая неделя!', description: 'Заходи 7 дней подряд', emoji: '🔥' },
   { id: 'streak_30', title: 'Целый месяц!', description: 'Заходи 30 дней подряд', emoji: '🏆' },
+  // Кампания «Путь Буквоши» (2026-12-09): 10 букв пути и весь путь
+  { id: 'journey_10', title: '10 остановок', description: 'Закрой 10 букв на Пути Буквоши', emoji: '🧭' },
+  { id: 'journey_33', title: 'Весь путь!', description: 'Пройди все 33 остановки Пути Буквоши', emoji: '🎓' },
 ];
 
 export async function getUnlockedAchievements(): Promise<Set<string>> {

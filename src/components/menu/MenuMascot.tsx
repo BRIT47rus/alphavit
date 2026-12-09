@@ -27,26 +27,37 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { APP_THEME } from '../../utils/theme';
+import {
+  MASCOT_SKIN_FRAME_IDS,
+  getActiveMascotSkin,
+  type MascotSkin,
+} from '../../data/mascotSkins';
 
-/** Кадры-позы (квадратные, с прозрачностью; переназначается одним местом). */
-const MASCOT_FRAMES = [
-  require('../../../assets/images/mascot/1.webp'),
-  require('../../../assets/images/mascot/3.webp'),
-  require('../../../assets/images/mascot/7.webp'),
-  require('../../../assets/images/mascot/8.webp'),
-  require('../../../assets/images/mascot/9.webp'),
-  require('../../../assets/images/mascot/10.webp'),
-  require('../../../assets/images/mascot/11.webp'),
-  require('../../../assets/images/mascot/12.webp'),
-  require('../../../assets/images/mascot/13.webp'),
-  require('../../../assets/images/mascot/14.webp'),
-];
+/** Кадры-позы активного скина (квадратные, с прозрачностью).
+ *  Базовый состав - MASCOT_SKIN_FRAME_IDS (data/mascotSkins.ts):
+ *  скин кампании «Путь Буквоши» меняет порядок проходки и бейдж.
+ *  require - явные (Metro не любит шаблонные пути). */
+const MASCOT_FRAME_BY_ID: Record<number, number> = {
+  1: require('../../../assets/images/mascot/1.webp'),
+  3: require('../../../assets/images/mascot/3.webp'),
+  7: require('../../../assets/images/mascot/7.webp'),
+  8: require('../../../assets/images/mascot/8.webp'),
+  9: require('../../../assets/images/mascot/9.webp'),
+  10: require('../../../assets/images/mascot/10.webp'),
+  11: require('../../../assets/images/mascot/11.webp'),
+  12: require('../../../assets/images/mascot/12.webp'),
+  13: require('../../../assets/images/mascot/13.webp'),
+  14: require('../../../assets/images/mascot/14.webp'),
+};
+
+function skinFrames(skin: MascotSkin): number[] {
+  const ids = MASCOT_SKIN_FRAME_IDS[skin.id] ?? MASCOT_SKIN_FRAME_IDS.classic;
+  return ids.map((n) => MASCOT_FRAME_BY_ID[n]);
+}
 
 /** Кадровая сетка «выступления» и «дыхания». */
 const WAKE_FRAME_MS = 240; // первая проходка - живо
 const BREATH_FRAME_MS = 700; // потом - спокойная смена поз
-/** Кольца «привета»: палитра как у пробуждения «Разбуди букву» (волна 4). */
-const RING_COLORS = [APP_THEME.accentGold, APP_THEME.accentTangerine, APP_THEME.accentYellow];
 
 /**
  * План смены кадров: первая проходка быстрая («выступление»), дальше
@@ -101,6 +112,11 @@ type Props = {
 
 export default function MenuMascot({ visible, size, right, bottom, reduceMotion }: Props) {
   const [frame, setFrame] = useState(0);
+  // Скин кампании: читается синхронно из кэша journey (греется при старте
+  // и обновляется сразу при закрытии новой буквы). Маскот монтируется
+  // только на простое - смена скина подхватится следующим появлением.
+  const skin = getActiveMascotSkin();
+  const frames = skinFrames(skin);
 
   // Проявление: fade-in на монтировании (монтируем только на простое)
   const enter = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
@@ -145,14 +161,14 @@ export default function MenuMascot({ visible, size, right, bottom, reduceMotion 
     let timer: ReturnType<typeof setTimeout> | null = null;
     const tick = () => {
       step += 1;
-      setFrame(step % MASCOT_FRAMES.length);
-      timer = setTimeout(tick, frameDelayMs(step, MASCOT_FRAMES.length));
+      setFrame(step % frames.length);
+      timer = setTimeout(tick, frameDelayMs(step, frames.length));
     };
-    timer = setTimeout(tick, frameDelayMs(0, MASCOT_FRAMES.length));
+    timer = setTimeout(tick, frameDelayMs(0, frames.length));
     return () => {
       if (timer) clearTimeout(timer);
     };
-  }, [visible]);
+  }, [visible, frames]);
 
   if (!visible || reduceMotion) return null;
 
@@ -163,14 +179,14 @@ export default function MenuMascot({ visible, size, right, bottom, reduceMotion 
       importantForAccessibility="no-hide-descendants"
       style={[styles.host, { right, bottom, width: size, height: size + 12 }]}
     >
-      {/* Кольца-привет: каскад трёх, как пробуждение «Разбуди букву» */}
-      {RING_COLORS.map((color, i) => (
+      {/* Кольца-привет: каскад трёх, палитра скина */}
+      {skin.ringColors.map((color, i) => (
         <Ring key={color} color={color} delayMs={i * 190} size={size * 0.95} />
       ))}
       <Animated.View style={{ transform: [{ translateY: hop }] }}>
         <Animated.View style={{ opacity: enter, transform: [{ translateY: bobY }] }}>
           <Image
-            source={MASCOT_FRAMES[frame]}
+            source={frames[frame]}
             style={{ width: size, height: size }}
             contentFit="contain"
             transition={120}
@@ -191,7 +207,7 @@ export default function MenuMascot({ visible, size, right, bottom, reduceMotion 
         }}
       />
       {/* Бейдж «играть!» - крупный, без текста (ребёнок не читает) */}
-      <Text style={[styles.callBadge, { fontSize: Math.round(size * 0.34) }]}>✨</Text>
+      <Text style={[styles.callBadge, { fontSize: Math.round(size * 0.34) }]}>{skin.emoji}</Text>
     </View>
   );
 }
