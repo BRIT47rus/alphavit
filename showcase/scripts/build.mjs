@@ -89,6 +89,8 @@ const ASSET_SOURCES = {
   '/js/share.js': 'scripts/share.js',
   '/js/trenazher.js': 'scripts/trenazher.js',
   '/js/treker.js': 'scripts/treker.js',
+  '/js/daily.js': 'scripts/daily.js',
+  '/js/otchet.js': 'scripts/otchet.js',
 };
 const ASSET_VER = {};
 for (const [url, srcRel] of Object.entries(ASSET_SOURCES)) {
@@ -233,6 +235,10 @@ const PAGES = [
   /* Трекер букв (2026-12-08): возвраты на сайт - отмечайте выученные буквы,
      сайт подсказывает следующую и даёт пропись с ней. */
   { file: 'treker-bukv.html', dist: 'treker-bukv/index.html', url: '/treker-bukv/' },
+  /* «Задание на сегодня» + отчёт для родителей (2026-12-09): удержание без приложения -
+     одно задание дня и серия дней, отчёт собирает буквы недели из трекера и даёт печать. */
+  { file: 'zadanie-na-segodnya.html', dist: 'zadanie-na-segodnya/index.html', url: '/zadanie-na-segodnya/' },
+  { file: 'otchet.html', dist: 'otchet/index.html', url: '/otchet/' },
   { file: 'kubiki-zayceva.html', dist: 'kubiki-zayceva/index.html', url: '/kubiki-zayceva/' },
   { file: 'uchimsya-chitat-po-slogam.html', dist: 'uchimsya-chitat-po-slogam/index.html', url: '/uchimsya-chitat-po-slogam/' },
   { file: 'kak-nauchit-rebenka-chitat-po-angliyski-phonics-cvc.html', dist: 'kak-nauchit-rebenka-chitat-po-angliyski-phonics-cvc/index.html', url: '/kak-nauchit-rebenka-chitat-po-angliyski-phonics-cvc/' },
@@ -559,6 +565,8 @@ const AD_SIDE_ARTICLES = [
   '/kubiki-zayceva/',
   '/trenazher-chteniya/',
   '/treker-bukv/',
+  '/zadanie-na-segodnya/',
+  '/otchet/',
   '/kubiki-zaytseva-kak-zanimatsya-doma/',
   '/uchimsya-chitat-po-slogam/',
   '/en/kubiki-zayceva/',
@@ -722,6 +730,8 @@ const SEARCH_SECTIONS = {
   igry: 'Игры',
   'trenazher-chteniya': 'Тренажёр чтения',
   'treker-bukv': 'Трекер букв',
+  'zadanie-na-segodnya': 'Задание на сегодня',
+  'otchet': 'Родителям',
   en: 'English',
   bukvosha: 'Игра «Буквоша»',
   cifry: 'Цифры',

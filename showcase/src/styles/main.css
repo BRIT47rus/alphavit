@@ -2537,6 +2537,138 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
   margin: 0 0 14px;
 }
 
+/* ─── «Задание на сегодня» + отчёт для родителей (2026-12-09) ─── */
+.daily__streak {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 0 0 12px;
+}
+
+.daily__week {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  max-width: 420px;
+  padding: 0;
+  margin: 0 0 16px;
+}
+
+.daily__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.daily__dot {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-round);
+  background: var(--bg-section-alt);
+  border: 2px solid transparent;
+}
+
+.daily__dot--done {
+  background: var(--accent-green);
+  border-color: var(--accent-green-dark);
+}
+
+.daily__dot--today {
+  border-color: var(--accent-gold);
+}
+
+.daily__task {
+  background: var(--bg-section-alt);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  margin: 0 0 14px;
+}
+
+.daily__today--done {
+  border: 2px solid var(--accent-green);
+}
+
+.daily__task-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  margin: 0 0 6px;
+}
+
+.daily__task-text {
+  margin: 0 0 12px;
+}
+
+.daily__done {
+  color: var(--accent-green-dark);
+  font-weight: 700;
+  margin: 10px 0 0;
+}
+
+.daily__next {
+  color: var(--text-secondary);
+  margin: 8px 0 0;
+}
+
+.otchet__week-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px;
+}
+
+.otchet__letter-row {
+  background: var(--bg-section-alt);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  margin: 0 0 10px;
+}
+
+.otchet__letter-row b {
+  font-size: 1.4rem;
+  margin-right: 6px;
+}
+
+.otchet__letter-date {
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+  margin-left: 4px;
+}
+
+.otchet__empty {
+  margin: 0 0 16px;
+}
+
+.otchet__total {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin: 0 0 10px;
+}
+
+.otchet__chips {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 0 0 16px;
+}
+
+.otchet__chip {
+  background: var(--bg-section-alt);
+  border-radius: var(--radius-round);
+  padding: 6px 14px;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.otchet__daily {
+  margin: 0;
+}
+
 .pn-nav {
   display: flex;
   gap: var(--space-sm);
