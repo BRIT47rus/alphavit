@@ -33,6 +33,7 @@ import { knizhkiPages } from './knizhki-pages.mjs';
 import { cifryPages } from './cifry-pages.mjs';
 import { tekstyPages } from './teksty-pages.mjs';
 import { golovolomkiPages } from './golovolomki-pages.mjs';
+import { genPages } from './gen-pages.mjs';
 import { diktantyPages } from './diktanty-pages.mjs';
 import { logopediyaPages } from './logopediya-pages.mjs';
 import { poetapnoPages } from './poetapno-pages.mjs';
@@ -91,6 +92,8 @@ const ASSET_SOURCES = {
   '/js/treker.js': 'scripts/treker.js',
   '/js/daily.js': 'scripts/daily.js',
   '/js/otchet.js': 'scripts/otchet.js',
+  '/js/maze-word.js': 'scripts/maze-word.js',
+  '/js/kross-svoi.js': 'scripts/kross-svoi.js',
 };
 const ASSET_VER = {};
 for (const [url, srcRel] of Object.entries(ASSET_SOURCES)) {
@@ -298,6 +301,10 @@ PAGES.push(...sezonyPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dis
    SEO-статья /poleznoe/novogodnie-trafarety/ - все генерируются из одного модуля
    (фигуры - inline SVG из src/data/trafarety.mjs). */
 PAGES.push(...trafaretyPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+/* Генераторы «своих слов» (2026-12-09): /pechat/labirint-svoe-slovo/ и
+   /pechat/krossvord-svoi-slova/ - лист собирается на клиенте (maze-word.js,
+   kross-svoi.js), на сборке вшит готовый вариант (без JS лист остаётся). */
+PAGES.push(...genPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 /* Настольные ходилки (2026-12-08): /pechat/hodilki/ - 3 поля (слоги, буквы, слова) + кубик и фишки.
    Поле - inline SVG (змейка 4×8 кружков), кубик - развёртка. Данные слов - src/data/pechat.mjs. */
 PAGES.push(...hodilkiPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
@@ -1386,6 +1393,7 @@ const GENERATED_SOURCES = [
   { test: (url) => url.startsWith('/pechat/teksty/') || url === '/poleznoe/teksty-dlya-chteniya-po-slogam/', file: 'showcase/scripts/teksty-pages.mjs' },
   /* «Головоломки» (2026-12-08): то же - данные внутри модуля. */
   { test: (url) => url.startsWith('/pechat/golovolomki/') || url === '/poleznoe/rebusy-dlya-detey/', file: 'showcase/scripts/golovolomki-pages.mjs' },
+  { test: (url) => url === '/pechat/labirint-svoe-slovo/' || url === '/pechat/krossvord-svoi-slova/', file: 'showcase/scripts/gen-pages.mjs' },
   /* «Графические диктанты» (2026-12-08): то же - данные внутри модуля. */
   { test: (url) => url.startsWith('/pechat/diktanty/') || url === '/poleznoe/graficheskie-diktanty/', file: 'showcase/scripts/diktanty-pages.mjs' },
   /* «Логопедия» (2026-12-08): то же - данные внутри модуля. */
