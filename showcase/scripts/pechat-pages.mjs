@@ -122,14 +122,22 @@ const buildMaze = (w, h, rnd) => {
 export const mazeSvg = (word, letter) => {
   const n = word.length;
   const w = n <= 3 ? 8 : n <= 5 ? 10 : 12;
-  const { vw, hw, path } = buildMaze(w, w, mulberry32(hashCode(letter + '-' + word)));
+  const rnd = mulberry32(hashCode(letter + '-' + word));
+  const { vw, hw, path } = buildMaze(w, w, rnd);
   const lines = [];
   for (let y = 0; y < w; y++) for (let x = 0; x < w - 1; x++) if (vw[y][x]) lines.push(`M${x + 1} ${y}v1`);
   for (let y = 0; y < w - 1; y++) for (let x = 0; x < w; x++) if (hw[y][x]) lines.push(`M${x} ${y + 1}h1`);
-  /* Индексы клеток для букв: равномерно, не задевая старт (0) и финиш (последняя) */
-  const cells = word
-    .split('')
-    .map((ch, i) => path[1 + Math.round((i * (path.length - 3)) / (n - 1))] || path[1 + i]);
+  /* Буквы - в случайных точках верного пути (без старта и финиша), по порядку пути.
+     Сид тот же, что у клиентского maze-word.js: лист воспроизводим. */
+  const inner = Array.from({ length: path.length - 2 }, (_, k) => k + 1);
+  for (let i = inner.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [inner[i], inner[j]] = [inner[j], inner[i]];
+  }
+  const cells = inner
+    .slice(0, n)
+    .sort((p, q) => p - q)
+    .map((idx) => path[idx]);
   const letters = cells
     .map(([x, y], i) => `<text x="${x + 0.5}" y="${y + 0.68}" class="maze__letter">${esc(word[i])}</text>`)
     .join('');

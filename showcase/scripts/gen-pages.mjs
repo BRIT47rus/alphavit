@@ -92,8 +92,9 @@ ${mazeDemoBody('КОТ')}
 /* ── 2. Кроссворд из своих слов ──────────────────────────── */
 
 const KROSS_SLUG = 'krossvord-svoi-slova';
-const AXIS_X = 2; /* колонка оси - как в листах-лесенках */
+const AXIS_X = 0; /* ось у левого края поля (как в scripts/kross-svoi.js) */
 const MAX_WORD = 6;
+const SHEET_MM = 150;
 
 /* Та же схема, что у клиента (scripts/kross-svoi.js) - для вшитого примера. */
 const buildCross = (words) => {
@@ -105,8 +106,8 @@ const buildCross = (words) => {
     seen[w] = true;
     clean.push(w);
   }
-  const axis = clean.reduce((a, b) => (b.length > a.length ? b : a), clean[0]);
-  let pool = clean.filter((w) => w !== axis);
+  const axis = clean[0];
+  let pool = clean.slice(1);
   let maxLen = 3;
   for (const w of pool) maxLen = Math.max(maxLen, w.length);
   const width = AXIS_X + maxLen;
@@ -138,22 +139,24 @@ const crossNumbers = (k) => {
 const crossSvg = (k) => {
   const grid = crossGrid(k);
   const num = crossNumbers(k);
-  const cell = 7;
+  const cell = 10;
+  const cellMm = Math.min(13, Math.floor(SHEET_MM / Math.max(k.width, k.height)));
   const w = k.width * cell;
   const h = k.height * cell;
   const parts = [];
   for (let r = 0; r < k.height; r++) {
     for (let c = 0; c < k.width; c++) {
       if (grid[`${r}:${c}`]) {
-        parts.push(`<rect x="${c * cell}" y="${r * cell}" width="${cell}" height="${cell}" fill="#fff" stroke="#2b2b2b" stroke-width="0.35"/>`);
+        const cls = c === AXIS_X ? ' class="kross__axis"' : '';
+        parts.push(`<rect x="${c * cell}" y="${r * cell}" width="${cell}" height="${cell}" fill="#fff" stroke="#2b2b2b" stroke-width="0.4"${cls}/>`);
       }
     }
   }
   k.rows.forEach((row, i) => {
     if (!row) return;
-    parts.push(`<text x="${AXIS_X * cell + 1}" y="${i * cell + 2.8}" class="kross__num" font-size="2.6">${num[i]}</text>`);
+    parts.push(`<text x="${AXIS_X * cell + 1.2}" y="${i * cell + 3.4}" class="kross__num" font-size="3.2">${num[i]}</text>`);
   });
-  return `<svg class="kross" viewBox="0 0 ${w} ${h}" style="height:${h}mm;width:${w}mm" role="img" aria-label="Кроссворд из своих слов">
+  return `<svg class="kross" viewBox="0 0 ${w} ${h}" style="height:${k.height * cellMm}mm;width:${k.width * cellMm}mm" role="img" aria-label="Кроссворд из своих слов">
 ${parts.join('\n')}
 </svg>`;
 };

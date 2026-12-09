@@ -20,8 +20,9 @@
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   };
 
-  var AXIS_X = 2; /* колонка оси - как в листах-лесенках (0..1 слева пусто) */
-  var MAX_WORD = 6; /* ширина поля: 2 + 6 = 8 клеток */
+  var AXIS_X = 0; /* ось у левого края поля: пустых колонок слева нет */
+  var MAX_WORD = 6; /* ширина поля: до 6 клеток (ось + слова-строки) */
+  var SHEET_MM = 150; /* наибольшая сторона сетки на листе А4 */
 
   /* Собрать лесенку. Возвращает { width, height, axis, rows, words } или { error }. */
   var buildCross = function (words) {
@@ -36,9 +37,9 @@
     if (clean.length < 3) {
       return { error: 'Нужно минимум 3 слова из 2-6 букв. Первое слово - вертикальная ось.' };
     }
-    /* ось = самое длинное из введённых (2-6 букв) */
-    var axis = clean.reduce(function (a, b) { return b.length > a.length ? b : a; }, clean[0]);
-    var pool = clean.filter(function (w) { return w !== axis; });
+    /* ось = первое слово (как написано на форме); остальные - слова-строки */
+    var axis = clean[0];
+    var pool = clean.slice(1);
     var maxLen = 3;
     for (i = 0; i < pool.length; i++) maxLen = Math.max(maxLen, pool[i].length);
     var width = AXIS_X + maxLen;
@@ -100,22 +101,24 @@
 
   var crossSvg = function (k, grid) {
     var num = crossNumbers(k);
-    var cell = 7;
+    var cell = 10;
+    var cellMm = Math.min(13, Math.floor(SHEET_MM / Math.max(k.width, k.height)));
     var w = k.width * cell;
     var h = k.height * cell;
     var parts = [];
     for (var r = 0; r < k.height; r++) {
       for (var c = 0; c < k.width; c++) {
         if (grid[r + ':' + c]) {
-          parts.push('<rect x="' + c * cell + '" y="' + r * cell + '" width="' + cell + '" height="' + cell + '" fill="#fff" stroke="#2b2b2b" stroke-width="0.35"/>');
+          var cls = c === AXIS_X ? ' class="kross__axis"' : '';
+          parts.push('<rect x="' + c * cell + '" y="' + r * cell + '" width="' + cell + '" height="' + cell + '" fill="#fff" stroke="#2b2b2b" stroke-width="0.4"' + cls + '/>');
         }
       }
     }
     for (var i = 0; i < k.rows.length; i++) {
       if (!k.rows[i]) continue;
-      parts.push('<text x="' + (AXIS_X * cell + 1) + '" y="' + (i * cell + 2.8) + '" class="kross__num" font-size="2.6">' + num[i] + '</text>');
+      parts.push('<text x="' + (AXIS_X * cell + 1.2) + '" y="' + (i * cell + 3.4) + '" class="kross__num" font-size="3.2">' + num[i] + '</text>');
     }
-    return '<svg class="kross" viewBox="0 0 ' + w + ' ' + h + '" style="height:' + h + 'mm;width:' + w + 'mm" role="img" aria-label="Кроссворд из своих слов">' + parts.join('\n') + '</svg>';
+    return '<svg class="kross" viewBox="0 0 ' + w + ' ' + h + '" style="height:' + k.height * cellMm + 'mm;width:' + k.width * cellMm + 'mm" role="img" aria-label="Кроссворд из своих слов">' + parts.join('\n') + '</svg>';
   };
 
   var crossClues = function (k) {

@@ -98,15 +98,21 @@
   var mazeSvg = function (word, seedStr) {
     var n = word.length;
     var w = n <= 3 ? 8 : n <= 5 ? 10 : 12;
-    var m = buildMaze(w, w, mulberry32(hashCode(seedStr)));
+    var rnd = mulberry32(hashCode(seedStr));
+    var m = buildMaze(w, w, rnd);
     var lines = [];
-    var y, x;
+    var y, x, i;
     for (y = 0; y < w; y++) for (x = 0; x < w - 1; x++) if (m.vw[y][x]) lines.push('M' + (x + 1) + ' ' + y + 'v1');
     for (y = 0; y < w - 1; y++) for (x = 0; x < w; x++) if (m.hw[y][x]) lines.push('M' + x + ' ' + (y + 1) + 'h1');
-    var cells = [];
-    for (var i = 0; i < n; i++) {
-      cells.push(m.path[1 + Math.round((i * (m.path.length - 3)) / (n - 1))] || m.path[1 + i]);
+    /* Буквы - в случайных точках верного пути (без старта и финиша), по порядку пути:
+       расположение меняется от лабиринта к лабиринту, а не идёт равным шагом. */
+    var inner = [];
+    for (i = 1; i < m.path.length - 1; i++) inner.push(i);
+    for (i = inner.length - 1; i > 0; i--) {
+      var j = Math.floor(rnd() * (i + 1));
+      var t = inner[i]; inner[i] = inner[j]; inner[j] = t;
     }
+    var cells = inner.slice(0, n).sort(function (p, q) { return p - q; }).map(function (idx) { return m.path[idx]; });
     var letters = '';
     for (i = 0; i < cells.length; i++) {
       letters += '<text x="' + (cells[i][0] + 0.5) + '" y="' + (cells[i][1] + 0.68) + '" class="maze__letter">' + esc(word[i]) + '</text>';
