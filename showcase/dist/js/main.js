@@ -107,16 +107,14 @@
   }
 })();
 
-/* Акцентные слова: буквы <strong> внутри main раскрашиваются посимвольно
+/* Акцентные слова: буквы <strong> раскрашиваются посимвольно
    тёплой палитрой «Буквоши» (--letter-*), как логотип (2026-12-09).
    Без JS текст остаётся обычным жирным - безопасный фолбэк.
    Сказки (.tale-text) и <strong> с вложенными элементами не трогаем. */
 (function () {
   'use strict';
   var COLORS = ['б', 'у', 'к', 'в', 'о', 'ш', 'а'];
-  var main = document.getElementById('main');
-  if (!main) return;
-  Array.prototype.forEach.call(main.querySelectorAll('strong'), function (el) {
+  Array.prototype.forEach.call(document.querySelectorAll('strong'), function (el) {
     if (el.closest('.tale-text') || el.children.length) return;
     var text = el.textContent;
     if (!text.trim()) return;
