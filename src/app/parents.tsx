@@ -2,6 +2,7 @@ import ScreenBackground from '../components/ScreenBackground';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import React, { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
@@ -27,10 +28,20 @@ import {
   saveSettings,
   resetAllProgress,
   getStars,
+  getStreak,
   Settings,
   LetterRange,
   SyllableCount,
 } from '../utils/storage';
+import {
+  confusedLetters,
+  loadLetterStats,
+  playedLetters,
+  type LetterStats,
+} from '../utils/letterStats';
+import { loadActivity, weeklyMinutes } from '../utils/gameplayTime';
+import { fullAlphabetFor } from '../data/gameLetters';
+import { getLang } from '../i18n/language';
 import { playSfx } from '../utils/sounds';
 import {
   DEFAULT_MOSAIC_PROGRESS,
@@ -66,6 +77,7 @@ const SYLLABLE_A11Y: Record<SyllableCount, string> = {
 
 export default function ParentsScreen() {
   const r = useResponsive();
+  const router = useRouter();
   const [gate, setGate] = useState<Gate>('question');
   const [answer, setAnswer] = useState('');
   const [question, setQuestion] = useState({ a: 0, b: 0 });
@@ -79,6 +91,42 @@ export default function ParentsScreen() {
   const subscriptionActive = useSubscriptionActive();
   const [subCode, setSubCode] = useState('');
   const [subBusy, setSubBusy] = useState(false);
+
+  // ─── Отчёт родителю (2026-12-09) ───────────────────────
+  // Статистика ответов по буквам (@alphabet_letter_stats) + время геймплея
+  // (@alphabet_daily_time) + серия дней. Перезагружается при каждом фокусе
+  // экрана - вернулись с «Потренировать» - отчёт уже свежий.
+  const [report, setReport] = useState<{
+    stats: LetterStats;
+    weekMin: number;
+    streakDays: number;
+  } | null>(null);
+
+  const loadReport = useCallback(async () => {
+    if (gate !== 'unlocked') return;
+    const [stats, activity, streak] = await Promise.all([
+      loadLetterStats(),
+      loadActivity(),
+      getStreak(),
+    ]);
+    setReport({ stats, weekMin: weeklyMinutes(activity), streakDays: streak.streak });
+  }, [gate]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadReport();
+    }, [loadReport]),
+  );
+
+  // Сводка считаем только по буквам ТЕКУЩЕЙ версии (RU 33 / EN 26):
+  // латиница и кириллица в одной записи не мешают, но показывать вместе нельзя.
+  const reportAlphabet = fullAlphabetFor(getLang());
+  const reportPlayed = report
+    ? playedLetters(report.stats).filter((l) => reportAlphabet.includes(l))
+    : [];
+  const reportConfused = report
+    ? confusedLetters(report.stats).filter((c) => reportAlphabet.includes(c.letter))
+    : [];
 
   // ─── Адаптивные размеры ────────────────────────────────
   const paddingH = r.padding;
@@ -206,7 +254,7 @@ export default function ParentsScreen() {
   const handleResetProgress = () => {
     showKidAlert(
       'Сбросить прогресс?',
-      'Весь прогресс: звёзды, серии, достижения, рекорды, изученные буквы, альбом и уровень «Змейки», прогресс «Мозаики». Настройки сохранятся.',
+      'Весь прогресс: звёзды, серии, достижения, рекорды, изученные буквы, отчёт родителю, альбом и уровень «Змейки», прогресс «Мозаики». Настройки сохранятся.',
       [
         { text: 'Отмена', cancel: true },
         {
@@ -215,6 +263,7 @@ export default function ParentsScreen() {
             await resetAllProgress();
             setStars(0);
             setMosaic(DEFAULT_MOSAIC_PROGRESS);
+            setReport(null);
             showKidAlert('Готово', 'Прогресс сброшен');
           },
         },
@@ -773,6 +822,119 @@ export default function ParentsScreen() {
                 </Text>
               </TouchableOpacity>
             </View>
+          </View>
+
+          {/* Отчёт за неделю (2026-12-09): буквы, время, серия, «что повторить» */}
+          <Text
+            style={[
+              styles.sectionTitle,
+              {
+                fontSize: sectionTitleSize,
+                marginTop: sectionMarginTop,
+                marginBottom: r.s(2),
+              },
+            ]}
+          >
+            📊 Отчёт за неделю
+          </Text>
+          <Text
+            style={[
+              styles.sectionHint,
+              { fontSize: sectionHintSize, marginBottom: sectionMarginBottom },
+            ]}
+          >
+            Как ребёнок занимался за последние 7 дней
+          </Text>
+          <View style={[styles.card, { padding: cardPadding, borderRadius: SIZES.radiusMd }]}>
+            <View
+              style={[
+                styles.progressInfo,
+                { paddingVertical: rowPaddingV, paddingHorizontal: rowPaddingH },
+              ]}
+            >
+              <Text style={[styles.progressLabel, { fontSize: progressLabelSize }]}>
+                Минут занятий:
+              </Text>
+              <Text style={[styles.progressValue, { fontSize: progressValueSize }]}>
+                ⏱ {report?.weekMin ?? 0}
+              </Text>
+            </View>
+            <View
+              style={[
+                styles.progressInfo,
+                { paddingVertical: rowPaddingV, paddingHorizontal: rowPaddingH },
+              ]}
+            >
+              <Text style={[styles.progressLabel, { fontSize: progressLabelSize }]}>
+                Серия дней:
+              </Text>
+              <Text style={[styles.progressValue, { fontSize: progressValueSize }]}>
+                {report && report.streakDays > 0 ? `🔥 ${report.streakDays}` : '—'}
+              </Text>
+            </View>
+            <View
+              style={[
+                styles.progressInfo,
+                { paddingVertical: rowPaddingV, paddingHorizontal: rowPaddingH },
+              ]}
+            >
+              <Text style={[styles.progressLabel, { fontSize: progressLabelSize }]}>
+                Букв в играх:
+              </Text>
+              <Text style={[styles.progressValue, { fontSize: progressValueSize }]}>
+                {reportPlayed.length} из {reportAlphabet.length}
+              </Text>
+            </View>
+            <View
+              style={[
+                styles.progressInfo,
+                { paddingVertical: rowPaddingV, paddingHorizontal: rowPaddingH },
+              ]}
+            >
+              <Text style={[styles.progressLabel, { fontSize: progressLabelSize }]}>
+                Путаются:
+              </Text>
+              <Text style={[styles.progressValue, { fontSize: progressValueSize }]}>
+                {reportConfused.length > 0
+                  ? reportConfused.map((c) => c.letter).join(', ')
+                  : 'Не замечено 👍'}
+              </Text>
+            </View>
+            {reportConfused.length > 0 && (
+              <TouchableOpacity
+                style={[
+                  styles.submitButton,
+                  {
+                    borderRadius: SIZES.radiusMd,
+                    paddingVertical: submitBtnPaddingV,
+                    marginTop: rowGap,
+                  },
+                ]}
+                onPress={() => {
+                  playSfx('click');
+                  // Однобуквенный «Найди букву»: после верного раунда -
+                  // возврат сюда (паттерн тренажёра ?trainer=1&letter=)
+                  router.push({
+                    pathname: '/game',
+                    params: { trainer: '1', letter: reportConfused[0].letter },
+                  });
+                }}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel={`Потренировать букву ${reportConfused[0].letter}`}
+              >
+                <Text style={[styles.submitText, { fontSize: submitTextSize }]}>
+                  🎯 Потренировать букву {reportConfused[0].letter}
+                </Text>
+              </TouchableOpacity>
+            )}
+            {(!report || reportPlayed.length === 0) && (
+              <Text
+                style={[styles.sectionHint, { fontSize: sectionHintSize, marginTop: r.s(8) }]}
+              >
+                Отчёт появится после первых игр: буквы, время и серия дней считаются сами.
+              </Text>
+            )}
           </View>
 
           {/* Прогресс */}
