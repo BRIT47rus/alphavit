@@ -221,4 +221,16 @@ export const SKAZKI_EN = {
       },
     },
   },
+  /* Новый RU-раздел (2026-12-09). EN-сказки будут добавлены отдельной волной;
+     sectionsFor('en') пропускает разделы без EN-текстов, поэтому EN-сайт
+     остаётся консистентным и не показывает русский текст. */
+  zarubezh: {
+    slug: 'world-classics',
+    title: 'World classics',
+    h1: 'Fairy tales by famous authors',
+    lead: 'Andersen, Perrault and the Brothers Grimm - the most famous storytellers in the world. Here their tales are retold simply and warmly by Bukwosha.',
+    description: 'Fairy tales by Andersen, Perrault and the Brothers Grimm for kids aged 3-7: Thumbelina, The Princess and the Pea, Puss in Boots, Little Red Riding Hood, Snow White.',
+    keywords: 'Andersen tales, Perrault tales, Brothers Grimm tales, Thumbelina, The Princess and the Pea, Puss in Boots, Little Red Riding Hood, Snow White, world classics for kids',
+    tales: {},
+  },
 };

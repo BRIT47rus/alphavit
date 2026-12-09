@@ -18,7 +18,7 @@ const LABELS = {
     indexH1: 'Сказки для детей',
     indexLead: 'Сказки, которые можно читать вслух: короткие народные, большие классические и первые тексты для самостоятельного чтения. Выберите раздел.',
     indexOpen: 'Открыть раздел', rightsH: 'Откуда тексты',
-    rightsBody: 'Народные сказки - авторские пересказы сайта «Буквоша». Классические тексты - произведения, перешедшие в общественное достояние (авторы умерли более 70 лет назад). Тексты из Викитеки публикуются с сохранением условий лицензии CC BY-SA и ссылкой на источник.',
+    rightsBody: 'Народные сказки и сюжеты зарубежной классики - авторские пересказы сайта «Буквоша». Классические произведения - тексты, перешедшие в общественное достояние (авторы умерли более 70 лет назад); часть из них публикуется в пересказе «Буквоши», часть - полностью. Тексты из Викитеки публикуются с сохранением условий лицензии CC BY-SA и ссылкой на источник.',
     sectionTitleSuffix: ': сказки для детей - Буквоша',
     readTale: 'Читать сказку', originBy: '',
     taleTextH: 'Текст сказки', otherTales: 'Другие сказки раздела', allTales: 'Все сказки раздела',
@@ -38,7 +38,7 @@ const LABELS = {
     indexH1: 'Tales for kids',
     indexLead: 'Tales to read aloud: short folk tales, classic stories and first texts for independent reading. Choose a section.',
     indexOpen: 'Open the section', rightsH: 'Where the texts come from',
-    rightsBody: 'The folk tales are Bukwosha retellings. The classic texts are works in the public domain (their authors died more than 70 years ago). The English translations of the classics are published under CC BY-SA, with a link to the source.',
+    rightsBody: 'The folk tales and retold foreign classics are Bukwosha retellings. The classic works are in the public domain (their authors died more than 70 years ago); some are given as Bukwosha retellings, some in full. English translations of the classics are published under CC BY-SA, with a link to the source.',
     sectionTitleSuffix: ': tales for kids - Bukwosha',
     readTale: 'Read the tale', originBy: '',
     taleTextH: 'The text of the tale', otherTales: 'Other tales in this section', allTales: 'All tales in this section',
@@ -114,34 +114,68 @@ ${inner}
 </html>
 `;
 
+/* Первая буква абзаца/строки сказки: крупная и цветная (2026-12-09).
+   Цвет чередуется от абзаца к абзацу: классы drop-1..drop-5, токены в theme.css
+   (--drop-*, ночная тема перекрашивает сама). Работает на всех сказках раздела
+   (народные, русская классика, зарубежная классика, «по слогам» - у тех своя разметка). */
+const DROP_CLASSES = ['drop-1', 'drop-2', 'drop-3', 'drop-4', 'drop-5'];
+
+/* Оборачивает первую букву строки (после кавычек/скобок/дефисов) в цветной span. */
+const wrapFirstLetter = (line, cls) => {
+  const m = line.match(/[A-Za-z\u0410-\u044F\u0401\u0451]/);
+  if (!m) return line;
+  const i = m.index;
+  return `${line.slice(0, i)}<span class="tale-drop ${cls}">${line[i]}</span>${line.slice(i + 1)}`;
+};
+
 /* Текст сказки: абзацы и стихи (verse - строки через перенос).
    Горизонтальный баннер ставится в середину текста (2026-12-04): раньше токен
    стоял внизу, сразу под кнопкой «Попробовать в „Буквоше“» - реклама у тап-зоны.
    В середине текста рядом нет кнопок, а родитель читает сказку дольше. */
 const tellText = (tale) => {
+  let n = 0; /* один счётчик на абзацы и строки стихов - цвета чередуются по всему тексту */
   const parts = tale.paragraphs
-    .map((p) => (typeof p === 'string' ? `<p>${esc(p)}</p>` : `<p class="verse">${p.text.split('\n').map(esc).join('<br>')}</p>`));
+    .map((p) => {
+      if (typeof p === 'string') {
+        const cls = DROP_CLASSES[n % DROP_CLASSES.length];
+        n += 1;
+        return `<p>${wrapFirstLetter(esc(p), cls)}</p>`;
+      }
+      const lines = p.text.split('\n').map((ln) => {
+        const cls = DROP_CLASSES[n % DROP_CLASSES.length];
+        n += 1;
+        return wrapFirstLetter(esc(ln), cls);
+      });
+      return `<p class="verse">${lines.join('<br>')}</p>`;
+    });
   if (parts.length >= 4) {
     parts.splice(Math.floor(parts.length / 2), 0, '<!--AD_SLOT-->');
   }
   return parts.join('\n          ');
 };
 
-/* Раздел: RU-оригинал и EN-вариант, объединённые по slug главы/сказки RU. */
+/* Раздел: RU-оригинал и EN-вариант, объединённые по slug главы/сказки RU.
+   EN (2026-12-09): сказки без EN-текста пропускаются, разделы без таких сказок
+   не попадают на EN-сайт (иначе на /en/ показали бы русский текст). */
 const sectionsFor = (lang) => {
   if (lang === 'ru') {
     return SKAZKI_SECTIONS.map((sec) => ({ ...sec, ruSlug: sec.slug, tales: sec.tales.map((t) => ({ ...t, ruSlug: t.slug })) }));
   }
   return SKAZKI_SECTIONS.map((sec) => {
     const en = SKAZKI_EN[sec.slug];
+    if (!en) return null;
+    const tales = sec.tales
+      .filter((t) => en.tales && en.tales[t.slug])
+      .map((t) => ({ ...t, ...en.tales[t.slug], ruSlug: t.slug }));
+    if (!tales.length) return null;
     return {
       ...sec,
       ...en,
       slug: en.slug,
       ruSlug: sec.slug,
-      tales: sec.tales.map((t) => ({ ...t, ...en.tales[t.slug], ruSlug: t.slug })),
+      tales,
     };
-  });
+  }).filter(Boolean);
 };
 
 /* ── «По слогам» (RU-only, 2026-12-08) ─────────────────────────────
