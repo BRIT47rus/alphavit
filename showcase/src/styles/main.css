@@ -1777,6 +1777,9 @@ html:not(.js) .riddle-reveal { display: none; }
   color: var(--text-muted);
 }
 @media (max-width: 767px) {
+  /* Телефон: кнопки первого экрана прячем - внизу висит та же «Играть бесплатно»
+     в .play-bar, а «Смотреть, что внутри» не нужно без прокрутки (2026-12-09). */
+  .hero-cta { display: none; }
   .play-bar { display: flex; }
   body { padding-bottom: 68px; }
 }
@@ -1997,16 +2000,28 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
   align-items: flex-end;
   gap: 6px;
 }
-/* Иконка-ссылка на Huawei AppGallery: только картинка, без текста. */
+/* Иконка-ссылка на магазин: только картинка, без текста. */
 .footer-store {
   display: block;
   line-height: 0;
   border-radius: var(--radius-sm);
 }
+/* Магазины одной строкой под кнопкой связи: RuStore слева, Huawei справа. */
+.footer-stores {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 .footer-store__icon {
   display: block;
   width: 32px;
   height: 32px;
+}
+/* RuStore - лого-надпись 4:1 (144×36), а не квадрат: в 32×32 она ужалась бы
+   до полоски 32×8. Поэтому своя ширина, высота по пропорции. */
+.footer-store__icon--wordmark {
+  width: 72px;
+  height: auto;
 }
 .footer-store:focus-visible {
   outline: 3px solid var(--accent-blue);
@@ -2050,6 +2065,12 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
   height: 40px;
   border-radius: var(--radius-sm);
   flex: none;
+}
+/* Лого RuStore - надпись 4:1, квадратная рамка ей не подходит (см. футер). */
+.download-card__icon--wordmark {
+  width: 84px;
+  height: auto;
+  border-radius: 0;
 }
 .download-card__emoji {
   font-size: 1.7rem;
