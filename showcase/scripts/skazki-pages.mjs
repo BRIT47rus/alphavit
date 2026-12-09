@@ -5,6 +5,7 @@
 import { SKAZKI_SECTIONS } from '../src/data/skazki.mjs';
 import { SKAZKI_EN } from '../src/data/skazki.en.mjs';
 import { paragraphSyllHtml } from './syllables.mjs';
+import fs from 'node:fs';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -18,7 +19,7 @@ const LABELS = {
     indexH1: 'Сказки для детей',
     indexLead: 'Сказки, которые можно читать вслух: короткие народные, большие классические и первые тексты для самостоятельного чтения. Выберите раздел.',
     indexOpen: 'Открыть раздел', rightsH: 'Откуда тексты',
-    rightsBody: 'Народные сказки и сюжеты зарубежной классики - авторские пересказы сайта «Буквоша». Классические произведения - тексты, перешедшие в общественное достояние (авторы умерли более 70 лет назад); часть из них публикуется в пересказе «Буквоши», часть - полностью. Тексты из Викитеки публикуются с сохранением условий лицензии CC BY-SA и ссылкой на источник.',
+    rightsBody: 'Народные сказки приведены полностью по публикациям источников: А. Н. Афанасьев; братья Гримм в переводах П. Н. Полевого и С. И. Снессоревой; «Петушок и бобовое зёрнышко» - в пересказе А. Н. Толстого. Классика русских и зарубежных авторов - тексты, перешедшие в общественное достояние (авторы умерли более 70 лет назад); переводы И. С. Тургенева, А. и П. Ганзен, П. Н. Полевого. Тексты из Викитеки публикуются с сохранением условий лицензии CC BY-SA и ссылкой на источник.',
     sectionTitleSuffix: ': сказки для детей - Буквоша',
     readTale: 'Читать сказку', originBy: '',
     taleTextH: 'Текст сказки', otherTales: 'Другие сказки раздела', allTales: 'Все сказки раздела',
@@ -38,7 +39,7 @@ const LABELS = {
     indexH1: 'Tales for kids',
     indexLead: 'Tales to read aloud: short folk tales, classic stories and first texts for independent reading. Choose a section.',
     indexOpen: 'Open the section', rightsH: 'Where the texts come from',
-    rightsBody: 'The folk tales and retold foreign classics are Bukwosha retellings. The classic works are in the public domain (their authors died more than 70 years ago); some are given as Bukwosha retellings, some in full. English translations of the classics are published under CC BY-SA, with a link to the source.',
+    rightsBody: 'Folk tales are given in full from the cited publications: A. N. Afanasyev; the Brothers Grimm translated by P. N. Polevoy and S. I. Snessoreva; The Rooster and the Bean Seed retold by A. N. Tolstoy. Classic works by Russian and foreign authors are in the public domain (their authors died more than 70 years ago); translated by Ivan Turgenev, A. and P. Hansen, and P. N. Polevoy. Wikisource texts are published under CC BY-SA, with a link to the source.',
     sectionTitleSuffix: ': tales for kids - Bukwosha',
     readTale: 'Read the tale', originBy: '',
     taleTextH: 'The text of the tale', otherTales: 'Other tales in this section', allTales: 'All tales in this section',
@@ -204,6 +205,11 @@ const tellSyllText = (tale) => {
   return parts.join('\n          ');
 };
 
+/* Обложки «по слогам»: своя у каждой сказки (2026-12-09) - раньше все шесть
+   карточек хаба показывали один og-po-slogam.jpg. Фолбэк - hub-картинка. */
+const ogAsset = (slug) => new URL(`../src/assets/og/og-${slug}.webp`, import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
+const syllCover = (slug) => (fs.existsSync(ogAsset(slug)) ? `/img/og/og-${slug}.webp` : '/img/og/og-po-slogam.jpg');
+
 const poSlogamIndexPage = (site) => {
   const base = PO_SLOGAM.base;
   const items = [
@@ -213,7 +219,7 @@ const poSlogamIndexPage = (site) => {
   ];
   const tales = poSlogamTales();
   const cards = tales.map((t) => `      <section class="section-card accent-edge--blue" aria-labelledby="ps-${t.slug}">
-        <div class="card-media"><img class="card-cover" src="/img/og/og-po-slogam.jpg" width="1200" height="630" loading="lazy" decoding="async" alt="Сказка по слогам: ${esc(t.title)}"></div>
+        <div class="card-media"><img class="card-cover" src="${syllCover(t.slug)}" width="1200" height="630" loading="lazy" decoding="async" alt="Сказка по слогам: ${esc(t.title)}"></div>
         <h2 id="ps-${t.slug}"><a href="${base}${t.slug}/">${esc(t.title)} - по слогам</a></h2>
         <p>${esc(t.description)}</p>
         <p><a class="btn btn--outline" href="${base}${t.slug}/">Читать по слогам</a></p>
@@ -276,6 +282,10 @@ const poSlogamTalePage = (site, t, idx, tales) => {
         <h1>${esc(t.title)} - по слогам</h1>
         <p class="lead">Слова разбиты на слоги, гласные выделены цветом: <b class="vow">ма</b>-<b class="vow">ша</b> - читается по частям, а целиком узнаётся всё лучше. ${esc(t.origin)}.</p>
       </div>
+
+      <figure class="tale-ill">
+        <img src="${syllCover(t.slug)}" alt="${esc(t.title)}" width="1200" height="630" loading="lazy" decoding="async">
+      </figure>
 
       <section class="section-card tale-text tale-syll" aria-labelledby="text">
         <h2 id="text" class="visually-hidden">Сказка по слогам</h2>
