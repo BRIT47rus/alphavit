@@ -392,6 +392,13 @@ a:hover { color: var(--text-primary); }
   color: var(--text-primary);
 }
 
+/* Первое слово предложения в лиде главной: буквы цветом логотипа,
+   слово - жирным и без переноса внутри (2026-12-09). */
+.lead-word {
+  font-weight: 800;
+  white-space: nowrap;
+}
+
 /* ─── Логотип-заголовок: буквы цветом игры ─── */
 .logo-word {
   font-weight: 900;
@@ -404,14 +411,16 @@ a:hover { color: var(--text-primary); }
 }
 .logo-letter:hover { transform: translateY(-2px); }
 
-/* H1 хаба: цветное слово «Буквоша» + обычный текст */
-.hero-title { margin: 0.3em 0 0.2em; line-height: 1.2; }
+/* H1 хаба: цветное слово «Буквоша» + подстрока на одной строке рядом
+   (2026-12-09); продолжение подстроки переносится под логотип на всю ширину. */
+.hero-title { margin: 0.3em 0 0.2em; line-height: 1.25; }
 .logo-word--hero {
-  display: block;
+  display: inline-block;
   font-size: 2.6rem;
-  line-height: 1.1;
-  margin-bottom: 0.2em;
+  line-height: 1;
+  vertical-align: baseline;
 }
+.hero-title__text { font-size: 1.5rem; }
 
 /* ─── Раскрывающиеся блоки (<details>, без JS) ─── */
 .disclosure {
@@ -937,6 +946,20 @@ details[open]::details-content {
 .tale-text { font-size: 1.12rem; line-height: 1.8; }
 .tale-text p { margin: 0 0 1em; }
 .tale-text .verse { line-height: 1.9; }
+
+/* Первая буква абзаца/строки сказки: крупная и цветная (skazki-pages.mjs
+   оборачивает её в <span class="tale-drop drop-N">). Цвета чередуются
+   от абзаца к абзацу, токены - в theme.css (--drop-1..--drop-5). */
+.tale-drop {
+  font-weight: 800;
+  font-size: 1.55em;
+  line-height: 1;
+}
+.drop-1 { color: var(--drop-1); }
+.drop-2 { color: var(--drop-2); }
+.drop-3 { color: var(--drop-3); }
+.drop-4 { color: var(--drop-4); }
+.drop-5 { color: var(--drop-5); }
 
 /* ─── Тексты по слогам (сказки /skazki/po-slogam/, статья «Тексты по слогам») ───
    Слоги разделены дефисом, гласные выделены: ребёнок видит части слова.
@@ -1778,7 +1801,7 @@ html:not(.js) .riddle-reveal { display: none; }
 }
 @media (max-width: 767px) {
   /* Телефон: кнопки первого экрана прячем - внизу висит та же «Играть бесплатно»
-     в .play-bar, а «Смотреть, что внутри» не нужно без прокрутки (2026-12-09). */
+     в .play-bar (2026-12-09). */
   .hero-cta { display: none; }
   .play-bar { display: flex; }
   body { padding-bottom: 68px; }
