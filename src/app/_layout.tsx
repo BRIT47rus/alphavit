@@ -17,6 +17,7 @@ import { IS_VK_BUILD, VK_BANNER_RESERVE_PX } from '../config/platform';
 import { loadLang, useLang } from '../i18n/language';
 import { preloadSkia } from '../components/vocab/skiaLoad';
 import { bootstrapCloudProgress } from '../utils/cloudSave';
+import { warmJourneyCache } from '../utils/journey';
 import { checkSubscription, loadSubscriptionCache } from '../utils/subscription';
 import { activateFromPaymentReturn } from '../utils/paymentReturn';
 import { showKidAlert } from '../utils/kidAlert';
@@ -258,6 +259,9 @@ export default function RootLayout() {
         // облачного бутстрапа: если облако привезло прогресс, кэш получит
         // уже актуальное значение. Не ждём - экран меню и так грузится дольше.
         void preloadBestScores();
+        // Скин маскота кампании «Путь Буквоши» - ПОСЛЕ облачного бутстрапа:
+        // если облако привезло прогресс, кэш получит актуальный скин.
+        void warmJourneyCache();
         if (alive) setStorageFailed(!cloudOk);
         // Музыку переносим за Game Ready - см. эффект [booted]: её первый
         // трек не должен забирать полосу у Tier 0 в окне бутстрапа.
@@ -428,6 +432,7 @@ export default function RootLayout() {
               <Stack.Screen name="parent-zone" />
               <Stack.Screen name="trophies" />
               <Stack.Screen name="parents" />
+          <Stack.Screen name="journey" />
               <Stack.Screen name="spot-it" />
               <Stack.Screen name="draw-letter" />
               <Stack.Screen name="wake-letter" />
