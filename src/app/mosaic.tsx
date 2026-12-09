@@ -9,6 +9,7 @@ import BackButton from '../components/BackButton';
 import BoardCell from '../components/mosaic/BoardCell';
 import ForLiveVideo from '../components/ForLiveVideo';
 import ScoreChip from '../components/common/ScoreChip';
+import FlowButton from '../components/common/FlowButton';
 import { SkiaConfettiOnDemand as Confetti, SkiaMagicTrailOnDemand as SkiaMagicTrail } from '../components/skia/SkiaEffects';
 import ScreenBackground from '../components/ScreenBackground';
 import MusicButton from '../components/MusicButton';
@@ -1349,16 +1350,15 @@ export default function MosaicScreen() {
                     +2 ⭐
                   </Text>
                 </View>
-                <TouchableOpacity
-                  style={[styles.winNext, { borderRadius: SIZES.radiusLg }]}
+                <FlowButton
+                  title={levelUpTo ? `Далее ${levelUpTo}×${levelUpTo} ➡` : 'Далее ➡'}
                   onPress={handleNext}
-                  accessibilityRole="button"
+                  reduceMotion={reduceMotion}
                   accessibilityLabel="Далее - новая мозаика"
-                >
-                  <Text style={[styles.winNextText, { fontSize: r.s(r.isSmall ? 17 : 20) }]}>
-                    {levelUpTo ? `Далее ${levelUpTo}×${levelUpTo} ➡` : 'Далее ➡'}
-                  </Text>
-                </TouchableOpacity>
+                  style={{ marginTop: SIZES.paddingMd }}
+                  pillStyle={{ borderRadius: SIZES.radiusLg }}
+                  textStyle={{ fontSize: r.s(r.isSmall ? 17 : 20) }}
+                />
               </TouchableOpacity>
             </View>
           </Modal>
@@ -1553,19 +1553,5 @@ const styles = StyleSheet.create({
   winRewardText: {
     fontWeight: 'bold',
     color: APP_THEME.starDark,
-  },
-  winNext: {
-    backgroundColor: APP_THEME.accentGreen,
-    paddingHorizontal: SIZES.paddingXl,
-    paddingVertical: SIZES.paddingMd,
-    marginTop: SIZES.paddingMd,
-    minHeight: 44,
-    justifyContent: 'center',
-    ...SIZES.shadowMd,
-  },
-  winNextText: {
-    fontWeight: 'bold',
-    // тёмный текст на accentGreen: 6.3:1 (белый давал 2.0:1 - ниже порога WCAG AA)
-    color: APP_THEME.textDark,
   },
 });

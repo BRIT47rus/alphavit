@@ -1,5 +1,6 @@
-import React from 'react';
-import { TouchableOpacity, StyleSheet, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { SIZES } from '../utils/sharedStyles';
 import Svg, { Path } from 'react-native-svg';
 import { useRouter } from 'expo-router';
@@ -19,7 +20,9 @@ type Props = {
 };
 
 /**
- * Кнопка "Назад" - круглая синяя кнопка с белой стрелкой.
+ * Кнопка "Назад" - круглая пилюля с градиентом букв «БУКВОШИ» (стиль сайта
+ * bukwosha.ru, 2026-12-09) и тёмной стрелкой (--on-letter).
+ * Ховер (web): подъём translateY(-1px), как .btn:hover на сайте.
  * По умолчанию возвращает на предыдущий экран через router.back(); если истории
  * нет (прямой заход по ссылке) - в главное меню через router.replace('/').
  * С prop noBack нажатие отдаётся в onPress без навигации.
@@ -27,12 +30,13 @@ type Props = {
 export default function BackButton({ size, onPress, noBack, label }: Props) {
   const router = useRouter();
   const r = useResponsive();
+  const [hovered, setHovered] = useState(false);
 
   const btnSize = size ?? r.s(r.isSmall ? 44 : 52);
   const arrowSize = btnSize * 0.5;
 
   return (
-    <TouchableOpacity
+    <Pressable
       onPress={() => {
         onPress?.();
         if (noBack) return;
@@ -40,19 +44,30 @@ export default function BackButton({ size, onPress, noBack, label }: Props) {
         if (router.canGoBack()) router.back();
         else router.replace('/');
       }}
-      activeOpacity={0.7}
-      hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-      style={[
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
+      style={({ pressed }) => [
         styles.button,
         {
           width: btnSize,
           height: btnSize,
           borderRadius: btnSize / 2,
+          opacity: pressed ? 0.7 : 1,
+          transform: [{ translateY: hovered ? -1 : 0 }],
         },
       ]}
+      hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
       accessibilityRole="button"
       accessibilityLabel={label ?? 'Назад'}
     >
+      {/* Градиент букв - слоем под стрелкой (крайние стопы равны, без шва) */}
+      <LinearGradient
+        pointerEvents="none"
+        colors={APP_THEME.LETTER_FLOW}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={[StyleSheet.absoluteFill, { borderRadius: btnSize / 2 }]}
+      />
       {/* Внутренний круг для эффекта "вдавленности" */}
       <View
         style={[
@@ -64,7 +79,7 @@ export default function BackButton({ size, onPress, noBack, label }: Props) {
           },
         ]}
       />
-      {/* Белая стрелка */}
+      {/* Тёмная стрелка (--on-letter): белая на пастели читается хуже */}
       <Svg
         width={arrowSize}
         height={arrowSize}
@@ -73,31 +88,31 @@ export default function BackButton({ size, onPress, noBack, label }: Props) {
       >
         <Path
           d="M15 4 L7 12 L15 20"
-          stroke={APP_THEME.surface}
+          stroke={APP_THEME.textOnLetter}
           strokeWidth={3}
           strokeLinecap="round"
           strokeLinejoin="round"
           fill="none"
         />
       </Svg>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
-    backgroundColor: APP_THEME.accentBlue,
     justifyContent: 'center',
     alignItems: 'center',
+    overflow: 'hidden',
     ...SIZES.shadowLg,
     borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
+    borderColor: 'rgba(255, 255, 255, 0.6)',
   },
   inner: {
     position: 'absolute',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: 'rgba(255, 255, 255, 0.45)',
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
   },
   arrow: {
     position: 'relative',

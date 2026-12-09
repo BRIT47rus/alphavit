@@ -25,6 +25,7 @@ import AmbientEmoji from '../components/game/AmbientEmoji';
 // Диско-фон победы (общий, волна game 2026-11-16): 5 градиентных кругов
 // вращаются за контентом при верном ответе.
 import DiscoBackdrop from '../components/common/DiscoBackdrop';
+import FlowButton from '../components/common/FlowButton';
 import { pickEmojisForLetter } from '../utils/gameCelebration';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -1690,15 +1691,14 @@ export default function MissingLetterScreen() {
                   <Text style={styles.nextButtonText}>🔁 Repeat</Text>
                 </TouchableOpacity>
               )}
-              <TouchableOpacity
-                style={styles.nextButton}
+              <FlowButton
+                title={lang === 'en' ? 'Next →' : 'Далее →'}
                 onPress={handleNext}
-                activeOpacity={0.8}
-                accessibilityRole="button"
+                reduceMotion={reduceMotion}
                 accessibilityLabel={lang === 'en' ? 'Next, next task' : 'Дальше, следующее задание'}
-              >
-                <Text style={styles.nextButtonText}>{lang === 'en' ? 'Next →' : 'Далее →'}</Text>
-              </TouchableOpacity>
+                pillStyle={{ paddingHorizontal: 28 }}
+                textStyle={{ fontSize: 19 }}
+              />
             </>
           )}
         </View>
@@ -2013,15 +2013,6 @@ const styles = StyleSheet.create({
     gap: 14,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  nextButton: {
-    minHeight: 48,
-    paddingHorizontal: 28,
-    borderRadius: SIZES.radiusLg,
-    backgroundColor: APP_THEME.accentGreen,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...SIZES.shadowMd,
   },
   // «🔁 Repeat» (EN, как в en-game): белая с зелёной рамкой.
   repeatButton: {

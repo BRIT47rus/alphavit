@@ -4,6 +4,7 @@ import * as Haptics from 'expo-haptics';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import PressButton from '../components/common/PressButton';
+import FlowButton from '../components/common/FlowButton';
 import ScreenBackground from '../components/ScreenBackground';
 import AdBanner from '../components/AdBanner';
 import { useSubscriptionActive } from '../utils/subscription';
@@ -1235,24 +1236,14 @@ export default function BuildWordScreen() {
                       </PressButton>
                     </Reanimated.View>
                   )}
-                  <PressButton
+                  <FlowButton
+                    title="Далее ➡"
                     onPress={handleNextWord}
                     reduceMotion={reduceMotion}
-                    style={[styles.sideButton, styles.sideButtonPrimary, { minHeight: sideBtnMinHeight, paddingHorizontal: sideBtnPadH }]}
                     accessibilityLabel="Следующее слово"
-                  >
-                    <Text
-                      style={[
-                        styles.sideButtonText,
-                        styles.sideButtonPrimaryText,
-                        { fontSize: sideBtnFont },
-                      ]}
-                      numberOfLines={1}
-                      ellipsizeMode="tail"
-                    >
-                      Далее ➡
-                    </Text>
-                  </PressButton>
+                    pillStyle={{ minHeight: sideBtnMinHeight, paddingHorizontal: sideBtnPadH, paddingVertical: 8 }}
+                    textStyle={{ fontSize: sideBtnFont }}
+                  />
                 </Reanimated.View>
               )}
             </View>
@@ -1478,19 +1469,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     ...SIZES.shadowSm,
   },
-  // Главная кнопка («Далее ➡») - зелёная, как «Далее» в «Мозаике»
-  sideButtonPrimary: {
-    backgroundColor: APP_THEME.accentGreen,
-    borderColor: APP_THEME.accentGreen,
-    ...SIZES.shadowMd,
-  },
+  // Главная кнопка («Далее ➡») - FlowButton (градиент букв, см. winEl выше)
   sideButtonText: {
     fontWeight: 'bold',
     color: APP_THEME.textPrimary,
-  },
-  sideButtonPrimaryText: {
-    // Тёмный текст на accentGreen: 6.28:1 (белый давал 2.01:1 - ниже AA)
-    color: APP_THEME.textDark,
   },
   // wordCard / wordCardGolden / emojiBox / emojiScaleAnchor / goldBorderOverlay -
   // src/components/buildWord/WordCard.tsx (медаль и бейдж золотого слова

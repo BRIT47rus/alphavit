@@ -80,6 +80,7 @@ import { BUILD_WORDS, indicesForSyllableCounts, type BuildWord } from '../data/b
 import { getBuildWordImage } from '../data/buildWordImages';
 import type { ShuffledSyllable } from '../components/buildWord/types';
 import BackButton from '../components/BackButton';
+import FlowButton from '../components/common/FlowButton';
 import MusicButton from '../components/MusicButton';
 import Mascot, { type MascotPose } from '../components/Mascot';
 import ScreenBackground from '../components/ScreenBackground';
@@ -1018,15 +1019,13 @@ export default function WordTrainScreen() {
           <Text style={BUTTON_STYLES.text}>🎵 Стих</Text>
         </TouchableOpacity>
       )}
-      <TouchableOpacity
+      <FlowButton
+        title="Далее ➡"
         onPress={handleNext}
-        activeOpacity={0.85}
-        accessibilityRole="button"
+        reduceMotion={reduceMotion}
         accessibilityLabel="Дальше - новое слово"
-        style={[BUTTON_STYLES.primary, styles.nextBtn, { borderRadius: SIZES.radiusLg }]}
-      >
-        <Text style={BUTTON_STYLES.text}>Далее ➡</Text>
-      </TouchableOpacity>
+        pillStyle={{ borderRadius: SIZES.radiusLg }}
+      />
     </View>
   );
 
@@ -1211,7 +1210,6 @@ const styles = StyleSheet.create({
   depotUsedCheck: { position: 'absolute', top: 2, right: 4 },
   winRow: { flexDirection: 'row', gap: SIZES.paddingMd, alignItems: 'center' },
   verseBtn: { backgroundColor: APP_THEME.accentViolet },
-  nextBtn: { backgroundColor: APP_THEME.accentGreen },
   mascotHost: { position: 'absolute' },
   rsyArea: { alignItems: 'center', justifyContent: 'center' },
   stageLand: {

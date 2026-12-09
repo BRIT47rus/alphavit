@@ -83,6 +83,9 @@ type Props = {
   accessibilityLabel?: string;
   /** Размеры/позиционирование (width, minWidth, margin...) - снаружи. */
   style?: StyleProp<ViewStyle>;
+  /** Размеры самой пилюли (minHeight, paddingHorizontal, radius) - поверх
+   *  каркаса; нужно, когда кнопка подгоняется под ряд экрана. */
+  pillStyle?: StyleProp<ViewStyle>;
   /** Прочее оформление текста (fontSize и пр.) - снаружи. */
   textStyle?: StyleProp<TextStyle>;
 };
@@ -100,6 +103,7 @@ export default function FlowButton({
   reduceMotion = false,
   accessibilityLabel,
   style,
+  pillStyle,
   textStyle,
 }: Props) {
   // 0 = покой, 1 = наведена/нажата. Два значения отдельно: сдвиг градиента
@@ -182,6 +186,7 @@ export default function FlowButton({
             borderColor: APP_THEME.borderWarm,
           },
           style,
+          pillStyle,
         ]}
       >
         <Text style={[TEXT_BASE, { color: APP_THEME.textSecondary }, textStyle]}>{title}</Text>
@@ -218,6 +223,7 @@ export default function FlowButton({
                 ...SIZES.shadowMd,
               },
           focused && FOCUS_RING,
+          pillStyle,
         ]}
       >
         {!isOutline && pillWidth > 0 && (
