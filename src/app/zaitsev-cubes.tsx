@@ -47,6 +47,7 @@ import { useSubscriptionActive } from '../utils/subscription';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
 import { isYandexPlatform } from '../utils/yandex';
+import { reportLetterAnswer } from '../utils/letterStats';
 import DiscoBackdrop from '../components/common/DiscoBackdrop';
 import { SkiaConfettiOnDemand as Confetti, SkiaMagicTrailOnDemand as SkiaMagicTrail } from '../components/skia/SkiaEffects';
 import Mascot, { type MascotPose } from '../components/Mascot';
@@ -379,6 +380,8 @@ export default function ZaitsevCubesScreen() {
     if (!winWord) return;
 
     playSfx('win');
+    // Отчёт родителю: слово из складов собрано - первая буква слова (2026-12-09)
+    void reportLetterAnswer(winWord.text.charAt(0), true);
     schedule(() => playSfx('star'), STAR_SFX_DELAY);
     setConfettiTrigger((c) => c + 1);
     // Диско-фон победы (как в game): общий слой за контентом, снимает себя

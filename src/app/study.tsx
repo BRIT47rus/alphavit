@@ -15,6 +15,7 @@ import { preloadForRoute } from '../utils/mediaPreloader';
 import { APP_THEME } from '../utils/theme';
 import { useReduceMotion } from '../utils/motion';
 import { DARK_LETTER_COLORS, DEEP_LETTER_COLORS, LETTER_COLORS } from '../utils/studyColors';
+import { reportLetterAnswer } from '../utils/letterStats';
 import { useTimers } from '../hooks/useTimers';
 import { useStudyProgress } from '../hooks/useStudyProgress';
 import { useLang } from '../i18n/language';
@@ -328,6 +329,8 @@ export default function StudyScreen() {
 
       const nextStudied = markStudied(letter);
       if (nextStudied) {
+        // Отчёт родителю: буква изучена впервые (2026-12-09)
+        void reportLetterAnswer(letter, true);
         if (nextStudied.size === alphabet.ALPHABET.length) schedule(celebrate, 900);
       }
 

@@ -45,6 +45,7 @@ import { playSfx } from '../utils/sounds';
 import { stopAllSounds } from '../utils/audioEngine';
 import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { trainerFinishStep, trainerLetterFromRoute } from '../utils/trainer';
+import { reportLetterAnswer } from '../utils/letterStats';
 import { useSkiaLoaded } from '../components/vocab/skiaLoad';
 import SkiaErrorBoundary from '../components/skia/SkiaErrorBoundary';
 import { SkiaConfettiOnDemand as Confetti } from '../components/skia/SkiaEffects';
@@ -252,6 +253,8 @@ export default function WakeLetterScreen() {
       { kind: 'letter', letter },
       ...(variant?.word ? [{ kind: 'word' as const, word: variant.word }] : []),
     ]);
+    // Отчёт родителю: буква «разбужена» = знакома (2026-12-09)
+    void reportLetterAnswer(letter, true);
 
     // Тренажёр (2026-12-07): шаг засчитан - возвращаемся к цепочке раунда
     // после конца озвучки (как «Найди букву» в режиме тренажёра).

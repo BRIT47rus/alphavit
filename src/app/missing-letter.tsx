@@ -15,6 +15,7 @@ import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
 import AttachedCat from '../components/mascot/AttachedCat';
 import { isYandexPlatform } from '../utils/yandex';
+import { reportLetterAnswer } from '../utils/letterStats';
 import { SkiaConfettiOnDemand as Confetti } from '../components/skia/SkiaEffects';
 // Праздник верного ответа (порт game v2): burst и ambient - переиспользуем
 // компоненты из components/game (не дублируем), эмодзи - из LETTER_WORDS.
@@ -873,6 +874,8 @@ export default function MissingLetterScreen() {
 
       if (opt.isCorrect) {
         playSfx('correct');
+        // Отчёт родителю: пропавшая буква найдена (2026-12-09)
+        void reportLetterAnswer(correctLetter, true);
         navigatingRef.current = true;
         setSolved(true);
         setWrongStreak(0);
@@ -1147,6 +1150,8 @@ export default function MissingLetterScreen() {
         }, totalMs + VOICE_TAIL_BUFFER_MS);
       } else {
         playSfx('wrong');
+        // Отчёт родителю: промах по целевой букве (2026-12-09)
+        void reportLetterAnswer(correctLetter, false);
         // Анонс скринридеру (как в game P2-4; веб - скрытый aria-live регион)
         const tryAgainText = lang === 'en' ? 'Try again' : 'Попробуй ещё';
         setLiveMsg((m) => ({ n: m.n + 1, text: tryAgainText }));

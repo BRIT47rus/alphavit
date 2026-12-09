@@ -55,6 +55,7 @@ import { reportMissingVoice } from '../utils/studyHelpers';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
 import { addStars, getSettings, isLetterInRange, type LetterRange } from '../utils/storage';
+import { reportLetterAnswer } from '../utils/letterStats';
 import { fullAlphabetFor } from '../data/gameLetters';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
@@ -263,6 +264,8 @@ export default function TypewriterScreen() {
         setStreak(newStreak);
         announce(`Правильно, буква ${letter}`);
         playSfx('correct');
+        // Отчёт родителю: буква напечатана верно (2026-12-09)
+        void reportLetterAnswer(letter, true);
         schedule(() => playSfx('star'), 200);
         printLetter(letter);
 
@@ -303,6 +306,8 @@ export default function TypewriterScreen() {
       } else {
         // ─── Ошибка: раунд НЕ меняется, замок не держим ───
         playSfx('wrong');
+        // Отчёт родителю: целевую букву напечатать не удалось (2026-12-09)
+        void reportLetterAnswer(target, false);
         setPressedWrong(letter);
         setStreak(0);
         cancelVoiceSequence();

@@ -21,6 +21,11 @@ import { checkSubscription, loadSubscriptionCache } from '../utils/subscription'
 import { activateFromPaymentReturn } from '../utils/paymentReturn';
 import { showKidAlert } from '../utils/kidAlert';
 import { preloadBestScores } from '../utils/storage';
+import {
+  recordGameplayVisit,
+  setTimeTrackingActive,
+  startActivityTicker,
+} from '../utils/gameplayTime';
 import GameLoadingOverlay, { type GameLoadingProgress } from '../components/GameLoadingOverlay';
 import { releaseRouteGate } from '../utils/routeGate';
 import {
@@ -167,6 +172,22 @@ export default function RootLayout() {
   useEffect(() => {
     preloadSkia();
   }, []);
+
+  // Отчёт родителю (2026-12-09): минутный тикер времени геймплея - один на
+  // приложение. Считает ТОЛЬКО пока активно (ставится эффектом ниже по
+  // игровым маршрутам), вкладка видима (AppState внутри тикера) и не идёт
+  // реклама (beginAd/endAd в yandex.ts).
+  useEffect(() => {
+    startActivityTicker();
+  }, []);
+
+  // Активность тикера + счётчик запусков игр: только игровые маршруты.
+  // Меню/альбомы/родительские зоны временем геймплея не считаются.
+  useEffect(() => {
+    const isGameplay = GAMEPLAY_ROUTES.has(activeRoute);
+    setTimeTrackingActive(isGameplay);
+    if (isGameplay) void recordGameplayVisit();
+  }, [activeRoute]);
 
   useEffect(() => {
     let alive = true;

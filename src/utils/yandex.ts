@@ -18,6 +18,7 @@ import { Platform } from 'react-native';
 import * as Speech from 'expo-speech';
 import { pauseAudio, resumeAudio } from './audioEngine';
 import { pauseMusic, resumeMusic } from './musicPlayer';
+import { setTimeTrackingPaused } from './gameplayTime';
 import { IS_VK_BUILD } from '../config/platform';
 
 export type YandexSDK = {
@@ -166,6 +167,8 @@ export function setGameplayScreen(active: boolean): void {
 function beginAd(): void {
   adShowing = true;
   pauseAudio('ad');
+  // Отчёт родителю: время под роликом геймплеем не считается (2026-12-09)
+  setTimeTrackingPaused(true);
   // Требование площадки: под роликом тишина. Эффекты глушит pauseAudio, а TTS
   // живёт в expo-speech отдельно - без явного stop голос дочитывает фразу
   // поверх рекламы (событие game_api_pause приходит не всегда).
@@ -180,6 +183,7 @@ function beginAd(): void {
 /** Конец рекламы: возвращаем звук и (если игрок всё ещё в игре) геймплей. */
 function endAd(): void {
   adShowing = false;
+  setTimeTrackingPaused(false);
   void resumeAudio('ad');
   resumeMusic();
   syncGameplay();

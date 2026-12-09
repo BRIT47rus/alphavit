@@ -12,6 +12,7 @@ import FlyingCat from '../components/mascot/FlyingCat';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { trainerFinishStep, trainerLetterFromRoute, trainerReportError } from '../utils/trainer';
+import { reportLetterAnswer } from '../utils/letterStats';
 import { whenRouteReady } from '../utils/routeGate';
 import { useResponsive } from '../utils/responsive';
 import { playSfx, refreshSoundSettings } from '../utils/sounds';
@@ -1103,9 +1104,13 @@ export default function BubblesScreen() {
         const flyLetter = bubble.letter;
         schedule(() => addFlyEmoji(flyX, flyY, flyLetter, entry.emoji), 250);
 
+        // Отчёт родителю: верный тап по целевой букве (2026-12-09)
+        void reportLetterAnswer(targetRef.current, true);
         registerTargetHit();
       } else {
         if (trainerLetter) trainerReportError();
+        // Отчёт родителю: промах по целевой букве (2026-12-09)
+        void reportLetterAnswer(targetRef.current, false);
         playSfx('wrong');
         setCombo(0);
         addPopEffect(bubble.x + bubble.size / 2, bubble.y + bubble.size / 2, APP_THEME.danger, '💥');

@@ -16,6 +16,7 @@ import { pickEmojisForLetter } from '../utils/gameCelebration';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { trainerFinishStep, trainerLetterFromRoute, trainerReportError } from '../utils/trainer';
+import { reportLetterAnswer } from '../utils/letterStats';
 import { whenRouteReady } from '../utils/routeGate';
 import {
   AccessibilityInfo,
@@ -565,6 +566,8 @@ export default function GameScreen() {
       setHintOn(false);
       const newStreak = streak + 1;
       setStreak(newStreak);
+      // Отчёт родителю: верный ответ на букву (fire-and-forget, 2026-12-09)
+      void reportLetterAnswer(letter, true);
       // P2-4: анонс результата скринридеру (веб - скрытый aria-live регион)
       // Ребаланс звёзд (2026-11-13): награды на 5-й серии нет - анонс без звезды.
       announce(
@@ -763,6 +766,8 @@ export default function GameScreen() {
       voiceSeqRef.current += 1;
       voiceBusyUntilRef.current = 0;
       if (trainerLetter) trainerReportError();
+      // Отчёт родителю: промах по целевой букве (2026-12-09)
+      void reportLetterAnswer(letter, false);
       playSfx('wrong');
       showReaction(letter, 'sad');
       // вибрация приходит из playSfx('wrong') - P2-7: явный

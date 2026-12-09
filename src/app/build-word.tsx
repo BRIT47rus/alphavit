@@ -8,6 +8,7 @@ import ScreenBackground from '../components/ScreenBackground';
 import AdBanner from '../components/AdBanner';
 import { useSubscriptionActive } from '../utils/subscription';
 import { isYandexPlatform } from '../utils/yandex';
+import { reportLetterAnswer } from '../utils/letterStats';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
 import { SkiaConfettiOnDemand as Confetti, SkiaMagicTrailOnDemand as SkiaMagicTrail } from '../components/skia/SkiaEffects';
@@ -550,6 +551,8 @@ export default function BuildWordScreen() {
         setCelebrating(true);
 
         playSfx('win');
+        // Отчёт родителю: слово собрано - засчитываем первую букву слова (2026-12-09)
+        void reportLetterAnswer(word.text.charAt(0), true);
         setConfettiTrigger((c) => c + 1);
         // Эмодзи слова разлетаются из центра карточки (reduceMotion - статично)
         launchWinBurst();
