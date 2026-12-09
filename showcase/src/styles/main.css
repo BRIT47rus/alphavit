@@ -144,8 +144,9 @@ img { max-width: 100%; height: auto; }
 }
 .site-nav a:hover { background: var(--bg-section-alt); }
 .site-nav a[aria-current='page'] {
-  background: var(--btn-blue-bg);
-  color: var(--on-btn);
+  background: var(--btn-flow);
+  background-size: 200% 100%;
+  color: var(--on-letter);
 }
 .site-nav a.lang-switch {
   min-width: 44px;
@@ -312,7 +313,7 @@ html:not(.js) .site-header .site-nav { padding-right: 60px; }
   font-size: 1.1rem;
   min-height: 52px;
 }
-.mobile-menu nav a[aria-current='page'] { background: var(--btn-blue-bg); color: var(--on-btn); }
+.mobile-menu nav a[aria-current='page'] { background: var(--btn-flow); background-size: 200% 100%; color: var(--on-letter); }
 /* Тема в бургере: строка-настройка с подписью и ползунком справа. */
 .mobile-menu nav .theme-toggle {
   display: flex;
@@ -511,10 +512,10 @@ details[open]::details-content {
 .section-card > :first-child { margin-top: 0; }
 .section-card > :last-child { margin-bottom: 0; }
 
-.accent-edge--blue { border-top: 5px solid var(--accent-blue); }
-.accent-edge--purple { border-top: 5px solid var(--accent-purple); }
-.accent-edge--green { border-top: 5px solid var(--accent-green); }
-.accent-edge--gold { border-top: 5px solid var(--accent-gold); }
+.accent-edge--blue { border-top: 5px solid var(--letter-б); }
+.accent-edge--purple { border-top: 5px solid var(--letter-в); }
+.accent-edge--green { border-top: 5px solid var(--letter-у); }
+.accent-edge--gold { border-top: 5px solid var(--letter-к); }
 
 /* ─── Бейджи ─── */
 .badge {
@@ -524,9 +525,9 @@ details[open]::details-content {
   font-size: 0.8rem;
   font-weight: 700;
 }
-.badge--play { background: var(--btn-green-bg); color: var(--on-btn); }
-.badge--soon { background: var(--accent-yellow); color: var(--on-warm); }
-.badge--beta { background: var(--accent-orange); color: var(--on-warm); }
+.badge--play { background: var(--btn-flow); background-size: 200% 100%; color: var(--on-letter); }
+.badge--soon { background: var(--letter-о); color: var(--on-letter); }
+.badge--beta { background: var(--letter-к); color: var(--on-letter); }
 
 /* Согласие в форме записи на бета-тест (beta-signup.js) */
 .beta-consent {
@@ -2272,7 +2273,7 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
   bottom: 12px;
   width: 8px;
   border-radius: 4px;
-  background: var(--accent-gold);
+  background: var(--btn-flow);
 }
 
 .section-card > h2 a {

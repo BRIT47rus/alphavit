@@ -291,7 +291,7 @@ export const printActions = (gameLink, gameLabel) => `<div class="pechat-actions
 /* ── Хаб /pechat/ ── */
 const hubPage = (site) => {
   const items = [HOME, SECTION];
-  const title = 'Распечатать: прописи, слоги, лабиринты и раскраски А4 | Буквоша';
+  const title = 'Распечатать А4: прописи, лабиринты, раскраски | Буквоша';
   const description = 'Бесплатные печатные материалы для детей 3–7 лет: прописи всех букв А–Я, слоговые таблицы и карточки, бумажные лабиринты и раскраски. Лист А4 в один клик.';
   const cat = (id, edge, name, href, text, btn, mascot) => `
       ${mascot ? '<div class="mascot-wrap">' : ''}
