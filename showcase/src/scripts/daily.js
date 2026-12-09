@@ -10,6 +10,11 @@
 
   var KEY = 'bukwosha_daily';
   var YM = 114364041;
+  /* Домен игры - синхронно с src/config.mjs (GAME_URL). Ссылки вида
+     /game?daily=1&letter=М открывают В ИГРЕ «задание дня» с той же буквой
+     дня: формула буквы совпадает (буква = алфавит[dayIndex % 33], тот же
+     порядок), выполнение в игре даёт +2 звёзды. */
+  var GAME = 'https://game.bukwosha.ru/';
 
   /* Буква → slug из /treker-bukv/ (тот же порядок алфавита). */
   var LETTERS = [
@@ -81,7 +86,12 @@
     if (kind === 'letter') {
       var letter = LETTERS[idx % LETTERS.length];
       var slug = letter[1];
-      var links = [{ href: '/bukvosha/', text: 'Играть с буквой ' + letter[0], primary: true }];
+      var links = [
+        /* Задание дня В ИГРЕ: та же буква дня, выполнение закрывает задание
+           и даёт +2 звёзды (см. utils/dailyTask.ts в игре). */
+        { href: GAME + 'game?daily=1&letter=' + letter[0], text: 'Играть в игру: буква ' + letter[0], primary: true },
+        { href: '/bukvosha/', text: 'Об игре' }
+      ];
       if (RASKRAKI.indexOf(slug) !== -1) links.push({ href: '/raskraski/bukva-' + slug + '/', text: 'Раскраска' });
       links.push({ href: '/pechat/propisi/bukva-' + slug + '/', text: 'Пропись' });
       return {
