@@ -4,13 +4,13 @@
    Правила: HTML - network-first (кэш только для офлайна); css/js - stale-while-revalidate;
    img и аудио - cache-first (имя кэша привязано к сборке); чужие домены (РСЯ, SDK, аналитика) и
    /play/ - мимо SW. Не расширять без проверки SEO (см. docs/showcase-pwa-2026-11-18.md). */
-const BUILD = 'b0a4ed2d';
+const BUILD = '6b80f254';
 const STATIC = 'bukvosha-static-v1-' + BUILD;
 const PAGES = 'bukvosha-pages-v1-' + BUILD;
 const PRECACHE = ['/', '/bukvosha/', '/cifry/', '/laberint/', '/about/', '/subscription/', '/privacy/', '/offline.html',
   '/poisk/', '/podbor/',
   '/trenazher-chteniya/', '/treker-bukv/', '/zadanie-na-segodnya/', '/otchet/',
-  '/manifest.webmanifest', '/css/theme.css?v=c2d323a0', '/css/main.css?v=89baec4e', '/js/main.js?v=c4bcdbcf', '/img/logo-360.webp',
+  '/manifest.webmanifest', '/css/theme.css?v=a57b03fc', '/css/main.css?v=89baec4e', '/js/main.js?v=c4bcdbcf', '/img/logo-360.webp',
   '/js/search.js?v=1f495ad0', '/js/search-index.js', '/js/podbor.js?v=a9bbd6bd',
   '/js/trenazher.js?v=3e796f10', '/js/treker.js?v=a531c0ac', '/js/daily.js?v=2d8da9f8', '/js/otchet.js?v=40cb178a',
   '/img/favicon.png', '/img/icons/icon-192.png', '/img/icons/icon-512.png'];
