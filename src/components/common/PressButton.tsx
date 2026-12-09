@@ -11,7 +11,7 @@
 import React, { useCallback, useState } from 'react';
 import {
   Platform,
-  TouchableOpacity,
+  Pressable,
   type GestureResponderEvent,
   type StyleProp,
   type ViewStyle,
@@ -20,10 +20,11 @@ import Reanimated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import { APP_THEME } from '../../utils/theme';
 
-const SpringTouchable = Reanimated.createAnimatedComponent(TouchableOpacity);
+const SpringTouchable = Reanimated.createAnimatedComponent(Pressable);
 
 // Обводка фокуса - только web (нативные платформы дают фокус по-своему)
 const FOCUS_RING = Platform.select({
@@ -71,7 +72,20 @@ export default function PressButton({
   const scale = useSharedValue(1);
   const [focused, setFocused] = useState(false);
 
-  const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  // Ховер (стиль сайта bukwosha.ru, 2026-12-09): кнопка приподнимается
+  // translateY(-1px) (.btn:hover). Ховер-события - Pressable, web;
+  // «Уменьшить движение» - без анимации (значение остаётся 0).
+  const hover = useSharedValue(0);
+  const handleHoverIn = useCallback(() => {
+    if (!reduceMotion) hover.value = withTiming(1, { duration: 150 });
+  }, [reduceMotion, hover]);
+  const handleHoverOut = useCallback(() => {
+    if (!reduceMotion) hover.value = withTiming(0, { duration: 150 });
+  }, [reduceMotion, hover]);
+
+  const pressStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }, { translateY: -1 * hover.value }],
+  }));
 
   const handlePressIn = useCallback(
     (_e: GestureResponderEvent) => {
@@ -93,6 +107,8 @@ export default function PressButton({
       onPress={onPress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
+      onHoverIn={handleHoverIn}
+      onHoverOut={handleHoverOut}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
       disabled={disabled}

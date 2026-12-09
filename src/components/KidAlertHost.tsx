@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { Speech } from '../utils/speech';
 import { getActionAudio } from '../utils/actionAudio';
 import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, StyleSheet, Text, View } from 'react-native';
 import {
   dismissKidAlert,
   getKidAlertSnapshot,
@@ -12,6 +12,7 @@ import { useReduceMotion } from '../utils/motion';
 import { APP_THEME } from '../utils/theme';
 import { SIZES } from '../utils/sharedStyles';
 import { useResponsive, isPhoneRole } from '../utils/responsive';
+import FlowButton from './common/FlowButton';
 
 /**
  * Показ детских диалогов (`showKidAlert`) поверх любого экрана.
@@ -75,24 +76,26 @@ export default function KidAlertHost() {
           {request.message ? <Text style={styles.message}>{request.message}</Text> : null}
           <View style={[styles.actions, isPhone && styles.actionsPhone]}>
             {request.actions.map((action, index) => (
-              <Pressable
+              /* Кнопки - в стиле сайта bukwosha.ru (2026-12-09): главная -
+                 пилюля с переливающимся градиентом букв «БУКВОШИ», отмена -
+                 белая с цветной обводкой; hover/нажатие - внутри FlowButton */
+              <FlowButton
                 key={`${action.text}-${index}`}
+                title={action.text}
                 onPress={() => {
                   dismissKidAlert();
                   action.onPress?.();
                 }}
-                accessibilityRole="button"
+                variant={action.cancel ? 'outline' : 'primary'}
+                outlineColor={APP_THEME.borderWarm}
+                reduceMotion={reduceMotion}
                 accessibilityLabel={action.text}
-                style={({ pressed }) => [
-                  styles.button,
-                  action.cancel ? styles.buttonCancel : styles.buttonPrimary,
-                  pressed && styles.buttonPressed,
+                style={styles.button}
+                textStyle={[
+                  { fontSize: 19 },
+                  action.cancel && { color: APP_THEME.textPrimary },
                 ]}
-              >
-                <Text style={[styles.buttonText, action.cancel && styles.buttonTextCancel]}>
-                  {action.text}
-                </Text>
-              </Pressable>
+              />
             ))}
           </View>
         </View>
@@ -155,30 +158,9 @@ const styles = StyleSheet.create({
   actionsPhone: {
     flexWrap: 'wrap',
   },
+  // Размер кнопок диалога (цвет/состояния - внутри FlowButton)
   button: {
     minWidth: 132,
     minHeight: 56,
-    paddingHorizontal: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: SIZES.radiusLg,
-  },
-  buttonPrimary: {
-    backgroundColor: APP_THEME.accentBlue,
-    ...SIZES.shadowMd,
-  },
-  buttonCancel: {
-    backgroundColor: APP_THEME.surfaceMuted,
-  },
-  buttonPressed: {
-    opacity: 0.85,
-  },
-  buttonText: {
-    fontSize: 19,
-    fontWeight: 'bold',
-    color: APP_THEME.textDark,
-  },
-  buttonTextCancel: {
-    color: APP_THEME.textPrimary,
   },
 });

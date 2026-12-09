@@ -45,6 +45,7 @@ import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { Image } from 'expo-image';
 import { showRewardedAd } from '../utils/ads';
 import { showKidAlert } from '../utils/kidAlert';
+import FlowButton from '../components/common/FlowButton';
 import { isGameUnlocked } from '../utils/premium';
 import { checkSubscription, useSubscriptionActive } from '../utils/subscription';
 import { playActionSound, playSfx, stopActionSound } from '../utils/sounds';
@@ -2115,22 +2116,22 @@ export default function HomeScreen() {
                 </TouchableOpacity>
               )}
 
-              <TouchableOpacity
-                style={styles.modalButton}
+              {/* CTA - пилюля с переливающимся градиентом букв «БУКВОШИ»
+                  (стиль сайта bukwosha.ru, 2026-12-09); состояния - внутри
+                  FlowButton (hover/нажатие/disabled) */}
+              <FlowButton
+                title={streakModal.doubled ? 'Забрать!' : `Забрать +${streakModal.reward} ⭐`}
                 onPress={closeStreakModal}
                 disabled={streakModal.doubling}
-                activeOpacity={0.8}
-                accessibilityRole="button"
+                reduceMotion={reduceMotion}
                 accessibilityLabel={
                   streakModal.doubled
                     ? 'Забрать награду'
                     : `Забрать ${streakModal.reward} звёзд`
                 }
-              >
-                <Text style={[styles.modalButtonText, { fontSize: r.s(17) }]}>
-                  {streakModal.doubled ? 'Забрать!' : `Забрать +${streakModal.reward} ⭐`}
-                </Text>
-              </TouchableOpacity>
+                style={styles.modalButton}
+                textStyle={{ fontSize: r.s(17) }}
+              />
             </Animated.View>
           </View>
         </Modal>
@@ -2374,14 +2375,5 @@ const styles = StyleSheet.create({
   modalButton: {
     paddingHorizontal: 32,
     paddingVertical: 12,
-    backgroundColor: APP_THEME.accentGreen,
-    borderRadius: 22,
-    ...SIZES.shadowMd,
-  },
-  modalButtonText: {
-    fontSize: 17,
-    fontWeight: 'bold',
-    // Контраст (2026-12-04): тёмный на зелёной кнопке (правило 5)
-    color: APP_THEME.textDark,
   },
 });

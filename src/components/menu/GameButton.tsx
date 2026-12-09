@@ -15,7 +15,7 @@ import Reanimated, {
   cancelAnimation,
   Easing,
 } from 'react-native-reanimated';
-import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Animated } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import { APP_THEME } from '../../utils/theme';
@@ -68,12 +68,25 @@ export function GameButton({
   // в лабиринте. Было: равномерный scale 0.94 без отскока.
   const press = useSharedValue(0); // 0 = покой, 1 = нажата
 
+  // Ховер (стиль сайта, 2026-12-09): карточка приподнимается translateY(-2px),
+  // как .game-card:hover на bukwosha.ru. Ховер-события - Pressable, web;
+  // «Уменьшить движение» - без анимации (значение остаётся 0).
+  const hover = useSharedValue(0);
+
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [
       { scaleX: 1 - 0.04 * press.value },
       { scaleY: 1 - 0.08 * press.value },
+      { translateY: -2 * hover.value },
     ],
   }));
+
+  const handleHoverIn = useCallback(() => {
+    if (!reduceMotion) hover.value = withTiming(1, { duration: 150 });
+  }, [reduceMotion, hover]);
+  const handleHoverOut = useCallback(() => {
+    if (!reduceMotion) hover.value = withTiming(0, { duration: 150 });
+  }, [reduceMotion, hover]);
 
   // ─── Пульс иконки видео на locked-карточке (2026-11-18) ──
   // Намёк «нажми»: scale 1↔1.04, цикл 1200 мс, с возвратом (boomerang).
@@ -163,7 +176,7 @@ export function GameButton({
   return (
     <Animated.View style={{ transform: [{ scale: idleScale }, { scale: shakeScale }] }}>
       <Reanimated.View style={[animatedStyle, { margin }]}>
-        <TouchableOpacity
+        <Pressable
           style={[
             styles.button,
             {
@@ -180,7 +193,8 @@ export function GameButton({
           onPress={handlePress}
           onPressIn={handlePressIn}
           onPressOut={handlePressOut}
-          activeOpacity={0.8}
+          onHoverIn={handleHoverIn}
+          onHoverOut={handleHoverOut}
           accessibilityRole="button"
           // Locked-карточка не «закрыта» - она открывает PremiumLockModal
           // (звёзды или видео): формулировка согласована с кнопкой видео
@@ -392,7 +406,23 @@ export function GameButton({
               <Text style={styles.recordBadgeText}>🏅 {bestScore}</Text>
             </View>
           ) : null}
-        </TouchableOpacity>
+
+          {/* Цветная обводка «в цвет букв Буквоши» (стиль сайта bukwosha.ru,
+              2026-12-09: .game-card border 3px accent) - последний слой,
+              поверх логотипа; цвет - палитра самой игры (game.color).
+              Декоративный слой - вне a11y-дерева. */}
+          {game.logo ? (
+            <View
+              pointerEvents="none"
+              accessible={false}
+              aria-hidden
+              style={[
+                StyleSheet.absoluteFill,
+                { borderRadius, borderWidth: 3, borderColor: game.color },
+              ]}
+            />
+          ) : null}
+        </Pressable>
       </Reanimated.View>
     </Animated.View>
   );

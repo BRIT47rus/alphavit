@@ -2,8 +2,8 @@
 // Перенос из src/app/index.tsx: чисто пропсовый компонент + свои стили
 // (styles.categoryButtonWrap/categoryButton/categoryFallbackLabel/giftBadge).
 import React, { useCallback, useState } from 'react';
-import Reanimated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
-import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import Reanimated, { useSharedValue, useAnimatedStyle, withSpring, withTiming } from 'react-native-reanimated';
+import { View, Text, Pressable, StyleSheet, Animated } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import { APP_THEME } from '../../utils/theme';
@@ -72,12 +72,23 @@ export function CategoryButton({
   // «Желейный» сквош (2026-12-07) - как у GameButton: вертикаль жмётся
   // сильнее горизонтали, отпускание пружинит с перелётом за 1.
   const press = useSharedValue(0); // 0 = покой, 1 = нажата
+  // Ховер (стиль сайта, 2026-12-09): приподнимание translateY(-2px),
+  // как .game-card:hover на bukwosha.ru (web; «Уменьшить движение» - нет).
+  const hover = useSharedValue(0);
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [
       { scaleX: 1 - 0.04 * press.value },
       { scaleY: 1 - 0.08 * press.value },
+      { translateY: -2 * hover.value },
     ],
   }));
+
+  const handleHoverIn = useCallback(() => {
+    if (!reduceMotion) hover.value = withTiming(1, { duration: 150 });
+  }, [reduceMotion, hover]);
+  const handleHoverOut = useCallback(() => {
+    if (!reduceMotion) hover.value = withTiming(0, { duration: 150 });
+  }, [reduceMotion, hover]);
 
   // ─── Idle-«дыхание» (сигнал нажимаемости) ────────────
   // Если ребёнок не трогает меню - карточка «дышит» волной (унифицированный
@@ -148,7 +159,7 @@ export function CategoryButton({
         />
       )}
       <Reanimated.View style={[animatedStyle, styles.categoryButtonWrap]}>
-        <TouchableOpacity
+        <Pressable
           style={[
             styles.categoryButton,
             { borderColor: category.borderColor },
@@ -162,7 +173,8 @@ export function CategoryButton({
           }}
           onPressIn={handlePressIn}
           onPressOut={handlePressOut}
-          activeOpacity={0.85}
+          onHoverIn={handleHoverIn}
+          onHoverOut={handleHoverOut}
           accessibilityRole="button"
           accessibilityLabel={category.label}
           accessibilityHint={
@@ -288,7 +300,7 @@ export function CategoryButton({
               </View>
             </View>
           )}
-        </TouchableOpacity>
+        </Pressable>
       </Reanimated.View>
     </Animated.View>
   );
