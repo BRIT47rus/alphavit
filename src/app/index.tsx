@@ -27,6 +27,12 @@ import {
   type CategoryDef,
   type MenuEntry,
 } from '../data/menuGames';
+// Задание дня (2026-12-09): кнопка 📅 в шапке (широкие экраны) и пункт в меню
+// шестерёнки (телефоны) - переход в игру дня с буквой дня (daily=1)
+import {
+  dailyTaskRoute,
+  isDailyTaskDone,
+} from '../utils/dailyTask';
 // Трофеи на телефоне открываются модалкой - тот же экран, что и маршрут /trophies
 import TrophiesScreen from './trophies';
 import HeaderDropdown, { type DropdownAnchor } from '../components/HeaderDropdown';
@@ -261,6 +267,8 @@ export default function HomeScreen() {
   }>({ visible: false, gameId: '', gameTitle: '', route: '' });
 
   const [trophiesOpen, setTrophiesOpen] = useState(false);
+  // Задание дня (2026-12-09): выполнено сегодня? - подпись «✓» на карточке
+  const [dailyDone, setDailyDone] = useState(false);
   /** Выпадающий список кнопки ⚙️ (широкий экран): координаты якоря, null - закрыт. */
   const [gearMenu, setGearMenu] = useState<DropdownAnchor | null>(null);
   const gearRef = useRef<View>(null);
@@ -673,6 +681,9 @@ export default function HomeScreen() {
     const result = await updateStreak();
     const currentStars = await getStars();
     setStars(currentStars);
+    // Задание дня: галочка на карточке после выполнения (вернулись из игры -
+    // фокус-эффект перечитает)
+    setDailyDone(await isDailyTaskDone());
 
     const unlockMap: { [key: string]: boolean } = {};
     for (const game of gameList) {
@@ -1563,6 +1574,30 @@ export default function HomeScreen() {
               </Animated.View>
               )}
 
+              {/* Задание дня (2026-12-09): маленькая иконка в шапке на
+                  широких экранах. Тап - игра дня с буквой дня (daily=1);
+                  выполнено сегодня - ✅ вместо 📅. На телефонах задание
+                  живёт в меню шестерёнки (шторка/список) - шапка не растёт. */}
+              {!phoneRole && (
+                <TouchableOpacity
+                  onPress={() => {
+                    playSfx('click');
+                    // Href-типизация expo-router не выводит union четырёх
+                    // статических маршрутов - сужаем руками (маршрут
+                    // собирает только dailyTaskRoute(), буква валидируется
+                    // и игрой, и markDailyTaskDone)
+                    router.push(dailyTaskRoute() as Href);
+                  }}
+                  activeOpacity={0.7}
+                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                  style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' }}
+                  accessibilityRole="button"
+                  accessibilityLabel={dailyDone ? 'Задание дня выполнено' : 'Задание дня'}
+                >
+                  <Text style={{ fontSize: starsBadgeTextSize }}>{dailyDone ? '✅' : '📅'}</Text>
+                </TouchableOpacity>
+              )}
+
               {/* Кнопка настроек - родительская («взрослая»): 40 px, приглушённая;
                   пружинка нажатия - PressButton (общая с 🎬). Широкий экран - выпадающий
                   список (трофеи, родители); телефон в портрете - шторка HeaderSheet.
@@ -1838,6 +1873,14 @@ export default function HomeScreen() {
               />
             )}
             <SheetRow
+              icon={<Text style={{ fontSize: 28 }}>{dailyDone ? '✅' : '📅'}</Text>}
+              label={dailyDone ? 'Задание дня ✓' : 'Задание дня'}
+              onPress={() => {
+                setHeaderSheetOpen(false);
+                router.push(dailyTaskRoute() as never);
+              }}
+            />
+            <SheetRow
               icon={<Text style={{ fontSize: 28 }}>🏆</Text>}
               label="Трофеи"
               onPress={() => {
@@ -1872,6 +1915,14 @@ export default function HomeScreen() {
           anchor={gearMenu}
           onClose={() => setGearMenu(null)}
         >
+          <SheetRow
+            icon={<Text style={{ fontSize: 28 }}>{dailyDone ? '✅' : '📅'}</Text>}
+            label={dailyDone ? 'Задание дня ✓' : 'Задание дня'}
+            onPress={() => {
+              setGearMenu(null);
+              router.push(dailyTaskRoute() as never);
+            }}
+          />
           <SheetRow
             icon={<Text style={{ fontSize: 28 }}>🏆</Text>}
             label={dailyGiftAvailable ? 'Трофеи 🎁' : 'Трофеи'}
