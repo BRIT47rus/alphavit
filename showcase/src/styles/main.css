@@ -2005,6 +2005,21 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
   display: block;
   line-height: 0;
   border-radius: var(--radius-sm);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+/* Hover: иконка чуть приподнимается и подсвечивается (2026-12-09). */
+.footer-store:hover,
+.footer-store:active {
+  transform: translateY(-2px) scale(1.06);
+  filter: brightness(1.08) drop-shadow(0 2px 5px rgba(0, 0, 0, 0.22));
+}
+.footer-store:active { transform: translateY(0) scale(0.98); }
+/* «Уменьшить движение»: тот же приём, но блок стоит после правил выше -
+   иначе media-запрос из общей секции перекрывался бы ими по порядку. */
+@media (prefers-reduced-motion: reduce) {
+  .footer-store,
+  .footer-store:hover,
+  .footer-store:active { transform: none; transition: none; }
 }
 /* Магазины одной строкой под кнопкой связи: RuStore слева, Huawei справа. */
 .footer-stores {
