@@ -38,9 +38,9 @@ import {
   SafeAreaView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
@@ -64,8 +64,11 @@ import { addStars, getSettings, isLetterInRange, type LetterRange } from '../uti
 import { reportLetterAnswer } from '../utils/letterStats';
 import { fullAlphabetFor } from '../data/gameLetters';
 import BackButton from '../components/BackButton';
+import FlowButton from '../components/common/FlowButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
+import SideAdBanners from '../components/ads/SideAdBanners';
+import { RSY_SIDE_ID } from '../utils/rsyConfig';
 import { SkiaConfettiOnDemand as Confetti } from '../components/skia/SkiaEffects';
 
 /** Максимальная длина слова-задания (слоты должны влезать в ленту). */
@@ -98,6 +101,7 @@ export default function TypewriterScreen() {
   const [hintOn, setHintOn] = useState(false);
   const [pressedWrong, setPressedWrong] = useState<string | null>(null);
   const [pressedRight, setPressedRight] = useState<string | null>(null);
+  const [hoveredLetter, setHoveredLetter] = useState<string | null>(null);
   const [confettiTrigger, setConfettiTrigger] = useState(0);
   const [celebration, setCelebration] = useState<{ emoji: string; text: string } | null>(null);
   const [liveMsg, setLiveMsg] = useState({ n: 0, text: '' });
@@ -382,11 +386,26 @@ export default function TypewriterScreen() {
 
   // ─── Геометрия клавиатуры ────────────────────────────────
   const paddingH = r.padding;
-  const availW = r.width - paddingH * 2;
-  const cols = availW >= 700 ? 11 : availW >= 480 ? 8 : 6;
-  const keyGap = r.s(6);
+  // Keep the game centered and leave genuine side gutters for ads on wide
+  // desktop screens. The keyboard uses this same measured content width.
+  const contentW = Math.max(0, Math.min(r.width - paddingH * 2, 1100));
+  const availW = Math.max(0, contentW - SIZES.paddingSm * 2);
+  const compactLandscape = r.isMobilePhone && r.isLandscape;
+  const compactPortrait = r.isMobilePhone && r.isPortrait && availW < 340;
+  // A phone in landscape gets 11 columns (3 rows instead of 5-6), freeing
+  // vertical space for the paper and the completion controls. On a narrow
+  // portrait phone, 5 columns keep each key close to the 44px child-friendly
+  // tap target; the taller viewport has room for the extra row.
+  const cols = compactLandscape ? 11 : compactPortrait ? 5 : availW >= 700 ? 11 : availW >= 480 ? 8 : 6;
+  const keyGap = compactLandscape
+    ? Math.max(3, r.s(5))
+    : compactPortrait
+      ? Math.max(3, r.s(4))
+      : r.s(6);
   const keyW = Math.max(38, Math.floor((availW - keyGap * (cols - 1)) / cols));
-  const keyH = Math.round(keyW * 0.92);
+  const keyH = compactLandscape
+    ? Math.max(40, Math.min(Math.round(keyW * 0.92), r.s(42)))
+    : Math.max(44, Math.round(keyW * 0.92));
   const keyFont = Math.round(keyH * 0.52);
   const rows = useMemo(() => {
     const out: string[][] = [];
@@ -431,20 +450,36 @@ export default function TypewriterScreen() {
         <View style={[SCREEN_STYLES.topBar, styles.topBar]}>
           <BackButton />
           <View style={{ flex: 1, alignItems: 'center' }}>
-            <TouchableOpacity
-              style={[styles.repeatBtn, { width: r.s(48), height: r.s(48) }]}
+            <FlowButton
+              title="🔊"
               onPress={repeatTask}
-              activeOpacity={0.8}
-              accessibilityRole="button"
               accessibilityLabel="Повторить слово"
-            >
-              <Text style={{ fontSize: r.s(22) }}>🔊</Text>
-            </TouchableOpacity>
+              variant="outline"
+              flowColors={APP_THEME.LETTER_FLOW_WARM}
+              style={{ width: Math.max(44, r.s(48)), height: Math.max(44, r.s(48)) }}
+              pillStyle={{
+                width: Math.max(44, r.s(48)),
+                height: Math.max(44, r.s(48)),
+                minHeight: Math.max(44, r.s(48)),
+                paddingHorizontal: 0,
+                paddingVertical: 0,
+                borderRadius: SIZES.radiusRound,
+              }}
+              textStyle={{ fontSize: r.s(22) }}
+            />
           </View>
           <MusicButton hideOnPhone />
         </View>
 
-        <View style={styles.stage}>
+        <View
+          style={[
+            styles.stage,
+            {
+              width: contentW,
+              gap: compactLandscape ? r.s(6) : compactPortrait ? SIZES.paddingSm : SIZES.paddingMd,
+            },
+          ]}
+        >
           {/* Бумажная лента: эмодзи-подсказка + слоты слова. Слово целиком
               НЕ показано (это диктант): напечатанные буквы проявляются. */}
           <Animated.View
@@ -459,7 +494,7 @@ export default function TypewriterScreen() {
                 {word.emoji}
               </Text>
             )}
-            <View style={styles.paperRow}>
+            <View style={[styles.paperRow, { gap: keyGap }]}>
               {wordLetters.map((l, i) => (
                 i < typedCount ? (
                   <Animated.Text
@@ -492,17 +527,42 @@ export default function TypewriterScreen() {
             <View style={styles.carriage} />
           </Animated.View>
 
-          {/* «Далее ➡» - только после выполненного задания (без авто-перехода) */}
-          {phase === 'won' && (
-            <TouchableOpacity
-              style={[styles.nextBtn, { paddingHorizontal: r.s(28), paddingVertical: r.s(12) }]}
-              onPress={handleNext}
-              activeOpacity={0.85}
-              accessibilityRole="button"
-              accessibilityLabel="Дальше - новое слово"
+          {/* Победа занимает место в потоке, не перекрывает напечатанное слово. */}
+          {phase === 'won' && celebration && (
+            <View
+              style={[
+                styles.winControls,
+                r.isLandscape && styles.winControlsLandscape,
+                compactPortrait && styles.winControlsCompact,
+              ]}
             >
-              <Text style={[styles.nextBtnText, { fontSize: r.s(20) }]}>Далее ➡</Text>
-            </TouchableOpacity>
+              <LinearGradient
+                colors={APP_THEME.LETTER_FLOW}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={[styles.celebrationChip, r.isLandscape && styles.celebrationChipLandscape]}
+              >
+                <Text
+                  style={[styles.celebrationText, { fontSize: r.s(r.isSmall ? 16 : 18) }]}
+                  numberOfLines={r.isLandscape ? 1 : 2}
+                >
+                  {celebration.emoji} {celebration.text}
+                </Text>
+              </LinearGradient>
+              <FlowButton
+                title="Далее ➡"
+                onPress={handleNext}
+                reduceMotion={reduceMotion}
+                accessibilityLabel="Дальше - новое слово"
+                pillStyle={{
+                  minHeight: Math.max(44, r.s(48)),
+                  paddingHorizontal: r.s(20),
+                  paddingVertical: r.s(8),
+                  borderRadius: SIZES.radiusRound,
+                }}
+                textStyle={{ fontSize: r.s(18) }}
+              />
+            </View>
           )}
 
           {/* Клавиатура: весь алфавит рядами */}
@@ -528,6 +588,8 @@ export default function TypewriterScreen() {
                         accessibilityRole="button"
                         accessibilityLabel={`Буква ${letter}`}
                         accessibilityState={{ disabled: locked }}
+                        onHoverIn={() => setHoveredLetter(letter)}
+                        onHoverOut={() => setHoveredLetter((current) => current === letter ? null : current)}
                         hitSlop={keyGap > 4 ? undefined : { top: 3, bottom: 3, left: 3, right: 3 }}
                         style={({ pressed }) => [
                           styles.key,
@@ -535,13 +597,36 @@ export default function TypewriterScreen() {
                             width: keyW,
                             height: keyH,
                             borderRadius: SIZES.radiusSm,
+                            borderColor: DEEP_LETTER_COLORS[letter] ?? APP_THEME.borderWarm,
                           },
                           pressed && styles.keyPressed,
+                          hoveredLetter === letter && !locked && !pressed && styles.keyHovered,
                           isRight && styles.keyRight,
                           isWrong && styles.keyWrong,
                         ]}
                       >
-                        <Text style={[styles.keyLetter, { fontSize: keyFont }]}>{letter}</Text>
+                        {hoveredLetter === letter && !locked && (
+                          <LinearGradient
+                            pointerEvents="none"
+                            colors={APP_THEME.LETTER_FLOW}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 0 }}
+                            style={StyleSheet.absoluteFill}
+                          />
+                        )}
+                        <Text
+                          style={[
+                            styles.keyLetter,
+                            {
+                              fontSize: keyFont,
+                              color: hoveredLetter === letter && !locked
+                                ? APP_THEME.textOnLetter
+                                : DEEP_LETTER_COLORS[letter] ?? APP_THEME.textPrimary,
+                            },
+                          ]}
+                        >
+                          {letter}
+                        </Text>
                       </Pressable>
                     </Animated.View>
                   );
@@ -551,14 +636,10 @@ export default function TypewriterScreen() {
           </View>
         </View>
 
-        {/* Баннер празднования */}
-        {celebration && (
-          <View pointerEvents="none" style={styles.celebrationHost}>
-            <Text style={[styles.celebrationText, { fontSize: r.s(26) }]}>
-              {celebration.emoji} {celebration.text}
-            </Text>
-          </View>
-        )}
+        {/* 240×600 РСЯ только в свободных боковых полях широкого экрана.
+            sideBannersFit гарантирует зазор от клавиатуры и от краёв. */}
+        <SideAdBanners side="left" contentWidth={contentW} blockId={RSY_SIDE_ID} />
+        <SideAdBanners side="right" contentWidth={contentW} blockId={RSY_SIDE_ID} />
 
         {/* Скрытый aria-live: анонсы для скринридера */}
         <View style={styles.srOnly} accessibilityLiveRegion="polite" aria-live="polite">
@@ -575,19 +656,12 @@ export default function TypewriterScreen() {
 const styles = StyleSheet.create({
   safeArea: { ...SCREEN_STYLES.safeArea },
   topBar: { height: 52, paddingHorizontal: SIZES.paddingSm, alignItems: 'center' },
-  repeatBtn: {
-    backgroundColor: APP_THEME.accentBlue,
-    borderRadius: SIZES.radiusRound,
-    justifyContent: 'center',
-    alignItems: 'center',
-    ...SIZES.shadowSm,
-  },
   stage: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: SIZES.paddingMd,
     paddingHorizontal: SIZES.paddingSm,
+    alignSelf: 'center',
   },
   paper: {
     backgroundColor: APP_THEME.surface,
@@ -606,7 +680,6 @@ const styles = StyleSheet.create({
   paperEmoji: { /* размер инлайном */ },
   paperRow: {
     flexDirection: 'row',
-    gap: SIZES.paddingMd,
     alignItems: 'center',
     justifyContent: 'flex-start',
     flexShrink: 1,
@@ -623,23 +696,30 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     backgroundColor: APP_THEME.accentRed,
   },
-  nextBtn: {
-    backgroundColor: APP_THEME.accentGreen,
-    borderRadius: SIZES.radiusRound,
+  winControls: {
+    width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
-    ...SIZES.shadowMd,
+    gap: SIZES.paddingSm,
   },
-  nextBtnText: {
-    fontWeight: 'bold',
-    color: APP_THEME.textDark,
+  winControlsCompact: { gap: SIZES.paddingXs },
+  winControlsLandscape: { flexDirection: 'row' },
+  celebrationChip: {
+    maxWidth: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: SIZES.paddingSm,
+    paddingVertical: SIZES.paddingXs,
+    borderRadius: SIZES.radiusRound,
+    ...SIZES.shadowSm,
   },
+  celebrationChipLandscape: { flex: 1, minWidth: 0 },
   keyboard: { alignItems: 'center' },
   keyRow: { flexDirection: 'row', justifyContent: 'center' },
   key: {
     backgroundColor: APP_THEME.surface,
     borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
+    overflow: 'hidden',
     justifyContent: 'center',
     alignItems: 'center',
     ...SIZES.shadowSm,
@@ -647,6 +727,10 @@ const styles = StyleSheet.create({
   keyPressed: {
     backgroundColor: APP_THEME.surfaceMuted,
     transform: [{ translateY: 2 }],
+  },
+  keyHovered: {
+    borderColor: APP_THEME.accentBlueDark,
+    transform: [{ translateY: -1 }],
   },
   keyRight: {
     backgroundColor: APP_THEME.successBg,
@@ -657,21 +741,10 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.surfaceLight,
   },
   keyLetter: { fontWeight: 'bold', color: APP_THEME.textPrimary },
-  celebrationHost: {
-    position: 'absolute',
-    top: '30%',
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-  },
   celebrationText: {
     fontWeight: 'bold',
-    color: APP_THEME.surface,
-    backgroundColor: APP_THEME.accentGreen,
-    paddingHorizontal: SIZES.paddingLg,
-    paddingVertical: SIZES.paddingSm,
-    borderRadius: SIZES.radiusLg,
-    ...textShadowStyle(0, 1, 3, APP_THEME.overlayDeep),
+    color: APP_THEME.textOnLetter,
+    textAlign: 'center',
   },
   srOnly: { position: 'absolute', left: -9999, width: 1, height: 1, opacity: 0 },
 });
