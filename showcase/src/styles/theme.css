@@ -82,16 +82,18 @@
   --space-lg: 32px;
   --space-xl: 64px;
 
-  /* ─── Буква → цвет (studyColors: DEEP_LETTER_COLORS, затемнение 50 %) ───
-     Для текста логотипа: пастельные LETTER_COLORS на кремовом фоне ниже 3:1.
-     Значения DEEP: 5.8–10:1 на --bg-page. */
-  --letter-б: #1d646d;   /* CYAN */
-  --letter-у: #7f3535;   /* RED */
-  --letter-к: #2e3e7d;   /* PERIWINKLE */
-  --letter-в: #35653b;   /* GREEN */
-  --letter-о: #7f3535;   /* RED */
-  --letter-ш: #2e3e7d;   /* PERIWINKLE */
-  --letter-а: #7f3535;   /* RED */
+  /* ─── Буква → цвет: тёплая светлая палитра (2026-12-09) ───
+      Прежние DEEP-цвета игры (5.8–10:1) владелец просил сделать теплее и
+      светлее. Новые значения: 3.2–4.5:1 на --bg-page - достаточно для
+      крупного и жирного текста (логотип, акцентные слова), не для основного.
+      Ночные варианты - в .theme-night ниже, те же оттенки посветлее. */
+  --letter-б: #2f9e8f;   /* TEAL soft */
+  --letter-у: #c94d6f;   /* RASPBERRY */
+  --letter-к: #b25a86;   /* PLUM */
+  --letter-в: #7d9a26;   /* OLIVE */
+  --letter-о: #c97a1e;   /* TANGERINE */
+  --letter-ш: #b25a86;   /* PLUM */
+  --letter-а: #c94d6f;   /* RASPBERRY */
 
   /* ─── Буква → цвет, весь алфавит (2026-12-04, раздел /pechat/) ───
      Те же DEEP_LETTER_COLORS игры (src/utils/studyColors.ts, затемнение 50 %),
@@ -163,15 +165,15 @@
   --accent-purple-dark: #d4b8f5;
   --accent-green-dark: #a8e6a8;
   --accent-red-dark: #ff9a90;
-  /* Логотип: базовые --letter-* (DEEP) на тёмном фоне ниже 3:1 —
-     ночные варианты сохраняют оттенки, контраст 6.7–9.5:1 на --bg-card. */
-  --letter-б: #7fd8d8;
-  --letter-у: #ff9a90;
-  --letter-к: #b3c2ff;
-  --letter-в: #a8e6a8;
-  --letter-о: #ff9a90;
-  --letter-ш: #b3c2ff;
-  --letter-а: #ff9a90;
+  /* Логотип и акцентные слова: ночные варианты тёплой палитры (2026-12-09),
+     те же оттенки посветлее, контраст 7–10:1 на --bg-card. */
+  --letter-б: #7fe0d0;
+  --letter-у: #ff9eb4;
+  --letter-к: #e2a9c9;
+  --letter-в: #c9dd82;
+  --letter-о: #ffbf70;
+  --letter-ш: #e2a9c9;
+  --letter-а: #ff9eb4;
   --on-btn: #17162e;
   --btn-blue-bg: #9fd0ff;
   --btn-green-bg: #a8e6a8;

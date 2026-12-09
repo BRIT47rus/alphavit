@@ -107,6 +107,34 @@
   }
 })();
 
+/* Акцентные слова: буквы <strong> внутри main раскрашиваются посимвольно
+   тёплой палитрой «Буквоши» (--letter-*), как логотип (2026-12-09).
+   Без JS текст остаётся обычным жирным - безопасный фолбэк.
+   Сказки (.tale-text) и <strong> с вложенными элементами не трогаем. */
+(function () {
+  'use strict';
+  var COLORS = ['б', 'у', 'к', 'в', 'о', 'ш', 'а'];
+  var main = document.getElementById('main');
+  if (!main) return;
+  Array.prototype.forEach.call(main.querySelectorAll('strong'), function (el) {
+    if (el.closest('.tale-text') || el.children.length) return;
+    var text = el.textContent;
+    if (!text.trim()) return;
+    var frag = document.createDocumentFragment();
+    for (var i = 0, k = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (/\s/.test(ch)) { frag.appendChild(document.createTextNode(ch)); continue; }
+      var s = document.createElement('span');
+      s.style.color = 'var(--letter-' + COLORS[k % COLORS.length] + ')';
+      s.textContent = ch;
+      frag.appendChild(s);
+      k++;
+    }
+    el.textContent = '';
+    el.appendChild(frag);
+  });
+})();
+
 /* PWA: service worker, баннер установки (после 2 визитов), «новая версия». На /play/ скрипта нет. */
 (function () {
   'use strict';

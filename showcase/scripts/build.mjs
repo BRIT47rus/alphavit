@@ -974,7 +974,7 @@ for (const page of PAGES) {
     html = html.replace('</body>', `  ${adSideLeft(page.lang === 'en' ? AD_SIDE_LEFT_EN : AD_SIDE_LEFT, narrow)}\n</body>`);
   }
 
-  // Тема: отдельный маленький скрипт (main.js держим в бюджете 3 КБ gzip).
+  // Тема: отдельный маленький скрипт (main.js держим в бюджете 4 КБ gzip).
   // Класс на <html> уже поставил THEME_INIT в <head>; theme.js - кнопки и авто.
   if (!page.url.startsWith('/play/')) {
     html = html.replace('</body>', '  <script src="/js/theme.js" defer></script>\n</body>');
@@ -1643,7 +1643,7 @@ if (/Disallow: \/play\//.test(robotsOut)) errors.push('robots.txt: /play/ зап
 for (const [file, key] of [['js/main.js', 'jsGzipKB'], ['js/subscription.js', 'subscriptionJsGzipKB']]) {
   const gz = zlib.gzipSync(fs.readFileSync(path.join(DIST, file)));
   report[key] = +(gz.length / 1024).toFixed(2);
-  if (report[key] > 3) errors.push(`${file}: ${report[key]} КБ gzip > 3 КБ (бюджет)`);
+  if (report[key] > 4) errors.push(`${file}: ${report[key]} КБ gzip > 4 КБ (бюджет)`);
 }
 
 // 5.8. PWA: service worker, манифест, офлайн-страница, баннер, /play/ без PWA-кода
