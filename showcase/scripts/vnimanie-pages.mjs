@@ -256,6 +256,10 @@ const articlePage = (site) => {
 
     <!--AD_SLOT-->
 
+      <figure class="article-ill">
+        <img src="/img/poleznoe/neyroigry-dlya-detey.webp" alt="Игры на внимание: нейроигры дома" width="1200" height="750" loading="lazy">
+      </figure>
+
       <section class="section-card accent-edge--gold" aria-labelledby="tri">
         <h2 id="tri">Три вида внимания</h2>
         <ul>

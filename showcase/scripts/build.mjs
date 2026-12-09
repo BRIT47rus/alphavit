@@ -1113,7 +1113,7 @@ ${nb.next ? `    <a class="pn-nav__link pn-nav__next" href="${nb.next.url}"><spa
   // 2) листы внутри сезона (/pechat/novogodnie/*/, /pechat/23-fevralya/*/,
   // /pechat/8-marta/*/) при отсутствии своей картинки берут обложку сезона
   // (og-novogodnie / og-23-fevralya / og-8-marta), а не общий og-cover.
-  const OG_HUB_FALLBACK = new Set(['novogodnie', '23-fevralya', '8-marta', 'propisi-cifr', 'primery', 'sostav-chisla', 'teksty', 'golovolomki', 'diktanty', 'logopediya', 'poetapno', 'mir', 'english', 'vnimanie']);
+  const OG_HUB_FALLBACK = new Set(['novogodnie', '23-fevralya', '8-marta', 'propisi-cifr', 'primery', 'sostav-chisla', 'teksty', 'golovolomki', 'diktanty', 'logopediya', 'poetapno', 'mir', 'english', 'vnimanie', 'knizhki', 'hodilki', 'pazly-slova', 'trafarety']);
   /* 2026-12-07: og-podstanovka rasshirena na vse stranicy (skazki, kornevye
      SEO-stranicy, hab /igry/). Podstavlyaetsya tolko esli og-<segment>.jpg
      naiden v ogt/ ili og/, poetomu stranicy bez svoej og-kartinki (cifry,
@@ -1126,7 +1126,8 @@ ${nb.next ? `    <a class="pn-nav__link pn-nav__next" href="${nb.next.url}"><spa
        своя обложка - og-cifra-1 и т.п.), затем обложка сезона/каталога,
        затем дефолт og-cover. */
     const ogCandidates = [];
-    ogCandidates.push(segs[segs.length - 1]);
+    /* Главная (URL '/') не имеет сегментов - её обложка og-index.jpg (2026-12-09). */
+    ogCandidates.push(segs.length ? segs[segs.length - 1] : 'index');
     if (segs.length >= 3 && OG_HUB_FALLBACK.has(segs[segs.length - 2])) ogCandidates.push(segs[segs.length - 2]);
     let ogPath = null;
     for (const seg of ogCandidates) {
