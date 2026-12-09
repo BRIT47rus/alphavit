@@ -139,6 +139,7 @@
       return;
     }
     showError('');
+    if (again) again.hidden = false;
     body.innerHTML =
       '<p class="sheet__title">Лабиринт: собери слово ' + esc(raw) + '</p>' +
       '<p class="sheet__sub">Котёнок идёт от старта к звёздочке и собирает буквы по порядку</p>' +
@@ -147,8 +148,15 @@
     if (typeof window.ym === 'function') window.ym(YM, 'reachGoal', 'maze_word');
   };
 
+  var again = document.querySelector('[data-maze-word-again]');
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     build();
   });
+  if (again) {
+    again.addEventListener('click', function () {
+      build();
+    });
+  }
 })();

@@ -47,6 +47,7 @@ const mazeWordPage = (site) => {
           <p class="subscribe__note subscribe__note--error" data-maze-word-error hidden></p>
           <div class="sheet-form__row">
             <button class="btn btn--outline js-only" type="submit">Собрать лабиринт</button>
+            <button class="btn btn--outline js-only" type="button" data-maze-word-again hidden>Другой вариант</button>
           </div>
         </form>
         <p class="subscribe__note">Каждое нажатие - новый лабиринт: слова не «выучить наизусть». Без JS на странице остаётся готовый лист «КОТ».</p>

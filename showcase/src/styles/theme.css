@@ -99,6 +99,9 @@
          Градиенты зациклены (крайние стопы равны): при hover фон «переливается»
          сдвигом background-position без шва. ─── */
   --on-letter: #3d2b1f;
+  --text-inverse: #fff8f0;     /* светлый текст на тёмных плашках (заголовки разделов, навигация) */
+  --white: #ffffff;
+  --black: #000000;
   --btn-flow: linear-gradient(90deg, var(--letter-б), var(--letter-а), var(--letter-у), var(--letter-а), var(--letter-б));
   --btn-flow-warm: linear-gradient(90deg, var(--letter-к), var(--letter-о), var(--letter-к), var(--letter-о), var(--letter-к));
 

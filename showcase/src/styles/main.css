@@ -120,7 +120,7 @@ img { max-width: 100%; height: auto; }
 }
 .site-header__slogan {
   display: block;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--text-secondary);
   line-height: 1.3;
@@ -579,6 +579,7 @@ details[open]::details-content {
   text-align: center;
   transition: background-position 0.6s ease, transform 0.15s ease, box-shadow 0.2s ease;
 }
+.btn[hidden] { display: none; }
 .btn:hover { background-position: 100% 50%; color: var(--on-letter); transform: translateY(-1px); }
 .btn:active { transform: translateY(1px); }
 .btn--outline {
@@ -814,7 +815,8 @@ details[open]::details-content {
   border-radius: var(--radius-md);
   background: var(--bg-section-alt);
 }
-.article-list a { font-weight: 700; }
+/* Ссылка - не меньше 44 px по высоте: тап-зона на телефоне (было 23 px) */
+.article-list a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
 .article-list span { display: block; margin-top: 2px; color: var(--text-secondary); }
 
 /* ─── Сетка трафаретов (/pechat/trafarety/ и статья про трафареты) ───
@@ -1536,7 +1538,7 @@ html:not(.js) .riddle-reveal { display: none; }
   display: block;
   margin: 0 0 6px;
   text-align: center;
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-muted);
@@ -1737,7 +1739,7 @@ html:not(.js) .riddle-reveal { display: none; }
 }
 .search-results__sec {
   font-style: normal;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-secondary);
@@ -1836,6 +1838,12 @@ html:not(.js) .riddle-reveal { display: none; }
 /* PWA-баннер открыт - липкая кнопка уступает ему низ экрана (2026-12-08).
    Без поддержки :has остаётся редкое перекрытие двух панелей - не критично. */
 body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
+/* Прокрутка вниз - полоска уезжает за экран, вверх - возвращается (скрипт в index.html) */
+.play-bar { transition: transform 0.25s ease; }
+.play-bar--hidden { transform: translateY(110%); }
+@media (prefers-reduced-motion: reduce) {
+  .play-bar { transition: none; }
+}
 
 /* ─── Метрики текста ─── */
 .text-secondary { color: var(--text-secondary); }
@@ -2233,7 +2241,7 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: var(--radius-md);
-  background: #000;
+  background: var(--black);
 }
 
 .video-frame iframe {
@@ -2262,7 +2270,7 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
   border-radius: var(--radius-md);
   padding: 14px 20px 14px 50px;
   margin-bottom: var(--space-md);
-  color: #fff8f0;
+  color: var(--text-inverse);
 }
 
 .section-card > h2::before {
@@ -2277,7 +2285,7 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
 }
 
 .section-card > h2 a {
-  color: #fff8f0;
+  color: var(--text-inverse);
   text-decoration: none;
 }
 
@@ -2310,7 +2318,7 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
   padding: 12px 18px 12px 40px;
   background: rgba(61, 43, 31, 0.88);
   border-radius: var(--radius-md);
-  color: #fff8f0;
+  color: var(--text-inverse);
   font-size: clamp(1.05rem, 2.6vw, 1.35rem);
   line-height: 1.25;
 }
@@ -2327,7 +2335,7 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
 }
 
 .card-media > h2 a {
-  color: #fff8f0;
+  color: var(--text-inverse);
   text-decoration: none;
 }
 
@@ -2448,7 +2456,7 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
 
 .search-chips a:hover {
   background: var(--accent-blue);
-  color: #ffffff;
+  color: var(--white);
 }
 
 /* ─── Тренажёр чтения (2026-12-08) ─── */
@@ -2553,7 +2561,7 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
 }
 
 .treker__cell:has(input:checked) .treker__letter {
-  color: #ffffff;
+  color: var(--white);
 }
 
 .treker__cell:has(input:focus-visible) {
@@ -2568,7 +2576,7 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
 }
 
 .treker__cell--on .treker__letter {
-  color: #ffffff;
+  color: var(--white);
 }
 
 .treker-next {
@@ -2610,7 +2618,7 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   color: var(--text-muted);
 }
 
@@ -2741,7 +2749,7 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
 .pn-nav__link--empty { visibility: hidden; }
 
 .pn-nav__label {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -2786,7 +2794,7 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
 .callout {
   position: relative;
   background: rgba(61, 43, 31, 0.85);
-  color: #fff8f0;
+  color: var(--text-inverse);
   border-radius: var(--radius-md);
   padding: var(--space-md) var(--space-lg) var(--space-md) 46px;
   margin: var(--space-md) 0;
@@ -2811,13 +2819,13 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
 .section-card--dark {
   background: rgba(61, 43, 31, 0.88);
   border-top: 5px solid var(--accent-gold);
-  color: #fff8f0;
+  color: var(--text-inverse);
 }
 
 .section-card--dark h2,
 .section-card--dark h2 a,
 .section-card--dark p {
-  color: #fff8f0;
+  color: var(--text-inverse);
 }
 
 .section-card--dark h2 a:hover {

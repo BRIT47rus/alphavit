@@ -688,6 +688,19 @@
       <a class="btn btn-cta" href="/bukvosha/">▶ Играть бесплатно</a>
       <span class="play-bar__note">без регистрации</span>
     </div>
+    <script>
+      (function () {
+        var bar = document.querySelector('.play-bar');
+        if (!bar) return;
+        var last = window.scrollY;
+        window.addEventListener('scroll', function () {
+          var y = window.scrollY;
+          if (Math.abs(y - last) < 8) return;
+          bar.classList.toggle('play-bar--hidden', y > last && y > 200);
+          last = y;
+        }, { passive: true });
+      })();
+    </script>
   </main>
 
   <!--FOOTER-->
