@@ -158,19 +158,8 @@ img { max-width: 100%; height: auto; }
   font-weight: 800;
   letter-spacing: 0.04em;
 }
-/* Переключатели языка и темы в шапке: абсолютно, у правого верхнего угла;
-   навигация оставляет под них место справа, чтобы не наезжать. */
-.site-header .site-nav { padding-right: 140px; }
-.site-header .site-nav a.lang-switch {
-  position: absolute;
-  top: var(--space-sm);
-  right: var(--space-md);
-}
-.site-header .theme-toggle {
-  position: absolute;
-  top: var(--space-sm);
-  right: calc(var(--space-md) + 52px);
-}
+/* Переключатели языка и темы идут в общем потоке навигации, перед поиском:
+   абсолютное позиционирование у правого края наезжало на поле поиска. */
 
 /* ─── Переключатель темы: светлая / тёмная ───
    В шапке это компактный ползунок, в мобильном меню - строка с подписью. */
@@ -2096,6 +2085,11 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
 .footer-store__icon--wordmark {
   width: 72px;
   height: auto;
+  /* Надпись логотипа тёмная: на белой плашке она читается и в ночной теме */
+  box-sizing: content-box;
+  padding: 3px 5px;
+  background: var(--white);
+  border-radius: 6px;
 }
 .footer-store:focus-visible {
   outline: 3px solid var(--accent-blue);
