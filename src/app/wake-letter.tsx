@@ -46,6 +46,11 @@ import { stopAllSounds } from '../utils/audioEngine';
 import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { trainerFinishStep, trainerLetterFromRoute } from '../utils/trainer';
 import { dailyLetterFromRoute, markDailyTaskDone } from '../utils/dailyTask';
+import {
+  journeyLetterFromRoute,
+  journeyTaskIdFromRoute,
+  markJourneyTask,
+} from '../utils/journey';
 import { reportLetterAnswer } from '../utils/letterStats';
 import { useSkiaLoaded } from '../components/vocab/skiaLoad';
 import SkiaErrorBoundary from '../components/skia/SkiaErrorBoundary';
@@ -146,15 +151,25 @@ export default function WakeLetterScreen() {
   // Режим тренажёра (2026-12-07): буква пришла параметрами маршрута -
   // будим ИМЕННО её; после пробуждения шаг засчитывается и экран сам
   // возвращается к тренажёру (как «Найди букву» в режиме тренажёра).
-  const params = useLocalSearchParams<{ trainer?: string; letter?: string; daily?: string }>();
+  const params = useLocalSearchParams<{
+    trainer?: string;
+    letter?: string;
+    daily?: string;
+    journey?: string;
+    task?: string;
+  }>();
   const trainerLetter = trainerLetterFromRoute(params);
   // Задание дня (2026-12-09): будим букву дня; пробуждение закрывает задание.
   const dailyLetter = dailyLetterFromRoute(params);
+  // Путь Буквоши (2026-12-09): задание «Разбуди букву» остановки
+  // (третье задание букв без рисования)
+  const journeyLetter = journeyLetterFromRoute(params);
+  const journeyTask = journeyTaskIdFromRoute(params) ?? 'make';
 
   const [freeLetter, setFreeLetter] = useState<string>(() => pickLetter(null));
   // Буква раунда: тренажёрская (из маршрута) или свободная (прямое меню).
   // Выводим прямо из параметров - без синхронизирующего эффекта.
-  const letter = trainerLetter ?? dailyLetter ?? freeLetter;
+  const letter = trainerLetter ?? dailyLetter ?? journeyLetter ?? freeLetter;
   const [phase, setPhase] = useState(0); // 0..2 - сон (тапы), 3 - проснулась
   const [confettiTrigger, setConfettiTrigger] = useState(0);
   // Круговые волны градиентов при тапе (2026-12-07): n растёт на каждый тап,
@@ -274,8 +289,14 @@ export default function WakeLetterScreen() {
       schedule(() => {
         void markDailyTaskDone(dailyLetter).then(() => router.back());
       }, backMs);
+    } else if (journeyLetter) {
+      // Путь Буквоши: задание остановки закрыто - назад на карту после озвучки
+      const backMs = (voiceRef.current?.totalMs ?? 2000) + 400;
+      schedule(() => {
+        void markJourneyTask(journeyLetter, journeyTask).then(() => router.back());
+      }, backMs);
     }
-  }, [awake, phase, reduceMotion, letter, variant, schedule, wiggle, wakeScale, trainerLetter, dailyLetter, r.width, r.height]);
+  }, [awake, phase, reduceMotion, letter, variant, schedule, wiggle, wakeScale, trainerLetter, dailyLetter, journeyLetter, r.width, r.height]);
 
   /** «Дальше ➡»: новая буква засыпает (сброс фазы, анимации и голоса). */
   const handleNext = useCallback(() => {

@@ -13,6 +13,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { trainerFinishStep, trainerLetterFromRoute, trainerReportError } from '../utils/trainer';
 import { dailyLetterFromRoute, markDailyTaskDone } from '../utils/dailyTask';
+import {
+  journeyLetterFromRoute,
+  journeyTaskIdFromRoute,
+  markJourneyTask,
+} from '../utils/journey';
 import { reportLetterAnswer } from '../utils/letterStats';
 import { whenRouteReady } from '../utils/routeGate';
 import { useResponsive } from '../utils/responsive';
@@ -184,12 +189,21 @@ export default function BubblesScreen() {
   const { schedule, clearAll } = useTimers();
   // Режим тренажёра (utils/trainer.ts): цель зафиксирована, ошибки в раунд,
   // после праздника раунда - возврат на экран тренажёра
-  const trainerParams = useLocalSearchParams<{ trainer?: string; letter?: string; daily?: string }>();
+  const trainerParams = useLocalSearchParams<{
+    trainer?: string;
+    letter?: string;
+    daily?: string;
+    journey?: string;
+    task?: string;
+  }>();
   // Буква фиксируется при монтировании: автостарт раунда идёт на первом рендере
   const trainerLetter = trainerLetterFromRoute(trainerParams);
   // Задание дня (2026-12-09): раунд с буквой дня; после праздника раунда
   // задание закрывается (+2 звезды) и ведём назад в меню
   const dailyLetter = dailyLetterFromRoute(trainerParams);
+  // Путь Буквоши (2026-12-09): задание «Поймай шарики с буквой» остановки
+  const journeyLetter = journeyLetterFromRoute(trainerParams);
+  const journeyTask = journeyTaskIdFromRoute(trainerParams) ?? 'pop';
   /** Отмена голоса задания, ожидающего снятия оверлея загрузки (см. beginRound). */
   const readyVoiceCancelRef = useRef<() => void>(() => {});
   useEffect(() => () => readyVoiceCancelRef.current(), []);
@@ -226,7 +240,9 @@ export default function BubblesScreen() {
   // ─── СОСТОЯНИЕ ────────────────────────────────────────
   const [toddler, setToddler] = useState(false);
   const lang = useLang();
-  const [target, setTarget] = useState<string>(() => trainerLetter ?? dailyLetter ?? randomTargetLetter(lang));
+  const [target, setTarget] = useState<string>(
+    () => trainerLetter ?? dailyLetter ?? journeyLetter ?? randomTargetLetter(lang),
+  );
   const [score, setScore] = useState(0);
   const [level, setLevel] = useState(1);
   const [combo, setCombo] = useState(0);
@@ -830,6 +846,11 @@ export default function BubblesScreen() {
           void markDailyTaskDone(dailyLetter).then(() => router.back());
           return;
         }
+        // Путь Буквоши: задание «Шарики» остановки закрыто - назад на карту
+        if (journeyLetter) {
+          void markJourneyTask(journeyLetter, journeyTask).then(() => router.back());
+          return;
+        }
         setIsTransitioning(true);
         targetHitsRef.current = 0;
         setTargetHits(0);
@@ -838,7 +859,7 @@ export default function BubblesScreen() {
         schedule(() => setIsTransitioning(false), 700);
       }, 320);
     },
-    [schedule, addShards, addPopEffect, addFlyEmoji, pickWord, pickNewTarget, spawnBubbles, trainerLetter, dailyLetter, router],
+    [schedule, addShards, addPopEffect, addFlyEmoji, pickWord, pickNewTarget, spawnBubbles, trainerLetter, dailyLetter, journeyLetter, router],
   );
 
   /**

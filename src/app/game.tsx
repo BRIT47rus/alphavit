@@ -17,6 +17,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { trainerFinishStep, trainerLetterFromRoute, trainerReportError } from '../utils/trainer';
 import { dailyLetterFromRoute, markDailyTaskDone } from '../utils/dailyTask';
+import {
+  journeyLetterFromRoute,
+  journeyTaskIdFromRoute,
+  markJourneyTask,
+} from '../utils/journey';
 import { reportLetterAnswer } from '../utils/letterStats';
 import { whenRouteReady } from '../utils/routeGate';
 import {
@@ -139,12 +144,22 @@ export default function GameScreen() {
   const router = useRouter();
   // Режим тренажёра (utils/trainer.ts): одна целевая буква, ошибки в раунд,
   // после верного ответа - возврат на экран тренажёра
-  const trainerParams = useLocalSearchParams<{ trainer?: string; letter?: string; daily?: string }>();
+  const trainerParams = useLocalSearchParams<{
+    trainer?: string;
+    letter?: string;
+    daily?: string;
+    journey?: string;
+    task?: string;
+  }>();
   // Буква фиксируется при монтировании: иначе раунд, начатый до прихода параметров, брал бы случайную
   const trainerLetter = trainerLetterFromRoute(trainerParams);
   // Задание дня (2026-12-09): однобуквенный режим как у тренажёра, но после
   // первого верного ответа задание закрывается (+2 звезды) и ведём назад в меню.
   const dailyLetter = dailyLetterFromRoute(trainerParams);
+  // Путь Буквоши (2026-12-09): задание «Найди букву» остановки - после
+  // первого верного ответа закрываем его (+3⭐ за всю остановку) и на карту.
+  const journeyLetter = journeyLetterFromRoute(trainerParams);
+  const journeyTask = journeyTaskIdFromRoute(trainerParams) ?? 'find';
 
   const lang = useLang();
   // EN-режим: награда со переводом + кнопки «Next»/«Repeat» (как в en-game);
@@ -358,7 +373,7 @@ export default function GameScreen() {
         const range: LetterRange = s.letterRange;
         const filtered = fullAlphabet.filter((l) => isLetterInRange(l, range));
         const rangeAlphabet = filtered.length >= 4 ? filtered : fullAlphabet;
-        const focusedLetter = trainerLetter ?? dailyLetter;
+        const focusedLetter = trainerLetter ?? dailyLetter ?? journeyLetter;
         const alphabet = focusedLetter ? [focusedLetter] : rangeAlphabet;
 
         setActiveAlphabet(alphabet);
@@ -416,7 +431,7 @@ export default function GameScreen() {
         stopActionSound();
         Speech.stop();
       };
-    }, [startRound, trainerLetter, dailyLetter]),
+    }, [startRound, trainerLetter, dailyLetter, journeyLetter]),
   );
 
   /** P2-4: анонс результата для VoiceOver/TalkBack. RNW 0.86: announceForAccessibility
@@ -637,6 +652,12 @@ export default function GameScreen() {
         // записи и покажет старое значение.
         if (dailyLetter) {
           void markDailyTaskDone(dailyLetter).then(() => router.back());
+          return;
+        }
+        // Путь Буквоши: задание «Найди букву» остановки закрыто (+3⭐ за
+        // остановку целиком) - назад на карту (запись ждём, как в daily)
+        if (journeyLetter) {
+          void markJourneyTask(journeyLetter, journeyTask).then(() => router.back());
           return;
         }
         if (en) {

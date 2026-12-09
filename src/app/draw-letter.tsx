@@ -44,6 +44,11 @@ import { useLang, type Lang } from '../i18n/language';
 import { findDrawLetterFor, pickDrawLetterFor, type DrawLetter } from '../data/drawLetterData';
 import { trainerFinishStep, trainerLetterFromRoute } from '../utils/trainer';
 import { dailyLetterFromRoute, markDailyTaskDone } from '../utils/dailyTask';
+import {
+  journeyLetterFromRoute,
+  journeyTaskIdFromRoute,
+  markJourneyTask,
+} from '../utils/journey';
 import ScreenBackground from '../components/ScreenBackground';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
@@ -95,17 +100,26 @@ export default function DrawLetterScreen() {
   const { schedule, clearAll } = useTimers();
   // Режим тренажёра (utils/trainer.ts): буква задана, после «Далее» - возврат
   const router = useRouter();
-  const trainerParams = useLocalSearchParams<{ trainer?: string; letter?: string; daily?: string }>();
+  const trainerParams = useLocalSearchParams<{
+    trainer?: string;
+    letter?: string;
+    daily?: string;
+    journey?: string;
+    task?: string;
+  }>();
   const trainerLetter = trainerLetterFromRoute(trainerParams);
   // Задание дня (2026-12-09): рисуем букву дня; «Далее» после рисунка
   // закрывает задание (+2 звезды) и ведёт назад в меню
   const dailyLetter = dailyLetterFromRoute(trainerParams);
+  // Путь Буквоши (2026-12-09): задание «Нарисуй букву» остановки
+  const journeyLetter = journeyLetterFromRoute(trainerParams);
+  const journeyTask = journeyTaskIdFromRoute(trainerParams) ?? 'make';
   const lang = useLang();
   // EN-режим: цепочка с переводом + тап-повтор ожившей карточки (как в en-game).
   const en = lang === 'en';
   const [freeRound, setRound] = useState<Round>(() => makeRound(lang));
-  // Буква фокуса: тренажёр или задание дня - раунд строится по ней
-  const focusLetter = trainerLetter ?? dailyLetter;
+  // Буква фокуса: тренажёр / задание дня / путь Буквоши - раунд строится по ней
+  const focusLetter = trainerLetter ?? dailyLetter ?? journeyLetter;
   // Раунд тренажёра - по букве из параметров (пересчитывается, если она сменилась)
   const trainerRound = useMemo<Round | null>(
     () => (focusLetter ? makeRound(lang, undefined, focusLetter) : null),
@@ -267,6 +281,11 @@ export default function DrawLetterScreen() {
       void markDailyTaskDone(dailyLetter).then(() => router.back());
       return;
     }
+    // Путь Буквоши: задание «Нарисуй букву» остановки закрыто - назад на карту
+    if (journeyLetter) {
+      void markJourneyTask(journeyLetter, journeyTask).then(() => router.back());
+      return;
+    }
     setRound((prev) => makeRound(lang, prev.drawLetter.letter));
     setRoundKey((k) => k + 1);
     setPercent(0);
@@ -275,7 +294,7 @@ export default function DrawLetterScreen() {
     setShowNext(false);
     setBurst(null);
     setDiscoOn(false);
-  }, [trainerLetter, dailyLetter, router]);
+  }, [trainerLetter, dailyLetter, journeyLetter, router]);
 
   // ─── Адаптивная раскладка ───────────────────────────────
   const paddingH = r.padding;
