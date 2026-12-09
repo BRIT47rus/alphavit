@@ -12,6 +12,7 @@ import ScoreChip from '../components/common/ScoreChip';
 import { SkiaConfettiOnDemand as Confetti, SkiaMagicTrailOnDemand as SkiaMagicTrail } from '../components/skia/SkiaEffects';
 import ScreenBackground from '../components/ScreenBackground';
 import MusicButton from '../components/MusicButton';
+import ColoredWord from '../components/ColoredWord';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image } from 'expo-image';
 import { useFocusEffect } from 'expo-router';
@@ -1143,15 +1144,14 @@ export default function MosaicScreen() {
               <View style={[styles.topBar, { height: topBarH, paddingTop: topBarPadTop, paddingBottom: r.s(6), paddingHorizontal: paddingH }, isPortraitPhone && styles.topBarPortrait]}>
                 <BackButton />
 
-                <Text
+                <ColoredWord
+                  text="Мозаика"
                   style={[
                     styles.title,
                     { fontSize: r.s(r.isSmall ? 15 : 19), maxWidth: r.s(r.isSmall ? 110 : 160) },
                   ]}
-                  numberOfLines={1}
-                >
-                  Мозаика
-                </Text>
+                  withShadow
+                />
 
                 {/* На первой игре подсказка и смена картинки спрятаны (этап 4),
                   а до чтения прогресса не показываем их вовсе - без мигания */}

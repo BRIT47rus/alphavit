@@ -27,6 +27,7 @@ import { Image } from 'expo-image';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
+import ColoredWord from '../components/ColoredWord';
 import { useResponsive } from '../utils/responsive';
 import { useTimers } from '../hooks/useTimers';
 import { APP_THEME } from '../utils/theme';
@@ -264,7 +265,7 @@ export default function ParentZoneScreen() {
       <SafeAreaView style={styles.safeArea}>
         <View style={[styles.topBar, { height: topBarH, paddingTop: topBarPadTop, paddingBottom: r.s(6), paddingHorizontal: r.padding }]}>
           <BackButton />
-          <Text style={[styles.title, { fontSize: titleSize }]}>🛡️ Родителям</Text>
+          <ColoredWord text="🛡️ Родителям" style={[styles.title, { fontSize: titleSize }]} withShadow />
 
           <View style={{ flex: 1 }} />
 

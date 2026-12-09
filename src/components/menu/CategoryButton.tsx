@@ -7,7 +7,8 @@ import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import { APP_THEME } from '../../utils/theme';
-import { SIZES, textShadowStyle, shadowTint } from '../../utils/sharedStyles';
+import ColoredWord from '../ColoredWord';
+import { SIZES, shadowTint } from '../../utils/sharedStyles';
 import { playSfx } from '../../utils/sounds';
 import { useIdleBreathScale } from '../../hooks/useIdlePulse';
 import type { MenuEntry } from '../../data/menuGames';
@@ -206,26 +207,30 @@ export function CategoryButton({
                   borderBottomRightRadius: SIZES.radiusXl,
                 }}
               />
-              {/* Подпись поверх картинки - слева внизу, крупный шрифт,
-                  одна строка (на тесных горизонтальных карточках не переносится) */}
-              <Text
-                numberOfLines={1}
-                style={[
-                  {
-                    position: 'absolute',
-                    left: SIZES.paddingMd,
-                    right: SIZES.paddingMd,
-                    bottom: SIZES.paddingMd,
+              {/* Подпись поверх картинки - слева внизу, крупный шрифт.
+                  Буквы - цветом «Буквоши» с тенью, как заголовок меню (2026-12-09) */}
+              <View
+                accessible
+                accessibilityLabel={category.label}
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  left: SIZES.paddingMd,
+                  right: SIZES.paddingMd,
+                  bottom: SIZES.paddingMd,
+                }}
+              >
+                <ColoredWord
+                  text={category.label}
+                  style={{
                     fontSize: labelSize,
                     fontWeight: 'bold',
                     color: APP_THEME.surface,
                     textAlign: 'left',
-                  },
-                  textShadowStyle(0, 1, 3, APP_THEME.overlayDeep),
-                ]}
-              >
-                {category.label}
-              </Text>
+                  }}
+                  withShadow
+                />
+              </View>
             </>
           ) : (
             <>
@@ -233,17 +238,16 @@ export function CategoryButton({
               <Text style={{ fontSize: emojiSize }}>{category.emoji}</Text>
               {/* Подпись + счётчик - внизу слева, как у карточек с логотипом */}
               <View style={styles.categoryFallbackLabel}>
-                <Text
-                  numberOfLines={1}
+                <ColoredWord
+                  text={category.label}
                   style={{
                     fontSize: labelSize,
                     fontWeight: 'bold',
                     color: APP_THEME.textPrimary,
                     textAlign: 'left',
                   }}
-                >
-                  {category.label}
-                </Text>
+                  withShadow
+                />
                 {category.gameIds.length > 0 && (
                   <Text
                     style={{

@@ -3,6 +3,7 @@ import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { ActivityIndicator, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
+import ColoredWord from '../components/ColoredWord';
 import ScreenBackground from '../components/ScreenBackground';
 import SideAdBanners from '../components/ads/SideAdBanners';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
@@ -389,7 +390,7 @@ export default function TrainerScreen() {
           ]}
         >
           <BackButton />
-          <Text style={[styles.topTitle, { fontSize: r.s(isPhone ? 16 : 20) }]}>🎯 Тренажер</Text>
+          <ColoredWord text="🎯 Тренажер" style={[styles.topTitle, { fontSize: r.s(isPhone ? 16 : 20) }]} withShadow />
           <MusicButton hideOnPhone />
         </View>
 

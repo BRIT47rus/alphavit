@@ -6,7 +6,8 @@ import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import { useResponsive } from '../utils/responsive';
 import { APP_THEME } from '../utils/theme';
-import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
+import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
+import ColoredWord from '../components/ColoredWord';
 import { playSfx } from '../utils/sounds';
 import { TRAINER_ROUNDS } from '../utils/wordsTrainer';
 
@@ -75,14 +76,12 @@ export default function WordsTrainerScreen() {
             <BackButton />
           </View>
           <View style={styles.topZoneCenter}>
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
+            <ColoredWord
+              text="Слова с картинками"
               accessibilityRole="header"
-              style={[styles.title, { fontSize: titleSize }, textShadowStyle(0, 1, 3, APP_THEME.overlayDeep)]}
-            >
-              Слова с картинками
-            </Text>
+              style={[styles.title, { fontSize: titleSize }]}
+              withShadow
+            />
           </View>
           <View style={styles.topZoneRight}>
             <MusicButton hideOnPhone />

@@ -1,6 +1,7 @@
 import ScreenBackground from '../components/ScreenBackground';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
+import ColoredWord from '../components/ColoredWord';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
@@ -40,6 +41,7 @@ import {
   type LetterStats,
 } from '../utils/letterStats';
 import { loadActivity, weeklyMinutes } from '../utils/gameplayTime';
+import { resetJourneyCache } from '../utils/journey';
 import { fullAlphabetFor } from '../data/gameLetters';
 import { getLang } from '../i18n/language';
 import { playSfx } from '../utils/sounds';
@@ -254,13 +256,14 @@ export default function ParentsScreen() {
   const handleResetProgress = () => {
     showKidAlert(
       'Сбросить прогресс?',
-      'Весь прогресс: звёзды, серии, достижения, рекорды, изученные буквы, отчёт родителю, альбом и уровень «Змейки», прогресс «Мозаики». Настройки сохранятся.',
+      'Весь прогресс: звёзды, серии, достижения, рекорды, изученные буквы, отчёт родителю, путь Буквоши, альбом и уровень «Змейки», прогресс «Мозаики». Настройки сохранятся.',
       [
         { text: 'Отмена', cancel: true },
         {
           text: 'Сбросить',
           onPress: async () => {
             await resetAllProgress();
+            resetJourneyCache();
             setStars(0);
             setMosaic(DEFAULT_MOSAIC_PROGRESS);
             setReport(null);
@@ -314,7 +317,7 @@ export default function ParentsScreen() {
         <SafeAreaView style={styles.safeArea}>
           <View style={[styles.topBar, { height: topBarH, paddingTop: topBarPadTop, paddingBottom: r.s(6), paddingHorizontal: paddingH }]}>
             <BackButton />
-            <Text style={[styles.topTitle, { fontSize: topTitleSize }]}>Для родителей</Text>
+            <ColoredWord text="Для родителей" style={[styles.topTitle, { fontSize: topTitleSize }]} withShadow />
             <MusicButton hideOnPhone />
           </View>
 
@@ -399,7 +402,7 @@ export default function ParentsScreen() {
       <SafeAreaView style={styles.safeArea}>
         <View style={[styles.topBar, { height: topBarH, paddingTop: topBarPadTop, paddingBottom: r.s(6), paddingHorizontal: paddingH }]}>
           <BackButton />
-          <Text style={[styles.topTitle, { fontSize: topTitleSize }]}>Настройки</Text>
+          <ColoredWord text="Настройки" style={[styles.topTitle, { fontSize: topTitleSize }]} withShadow />
           <MusicButton hideOnPhone />
         </View>
 

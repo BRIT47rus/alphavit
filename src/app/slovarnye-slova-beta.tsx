@@ -29,6 +29,7 @@ import { useRouter } from 'expo-router';
 import { Animated, Easing, Modal, SafeAreaView, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
+import ColoredWord from '../components/ColoredWord';
 import PressableScale from '../components/common/PressableScale';
 import SideAdBanners from '../components/ads/SideAdBanners';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
@@ -805,9 +806,7 @@ export default function SlovarnyeSlovaScreen() {
       <View style={styles.pageInner}>
         <View style={styles.heroCard}>
           <Text style={styles.heroEmoji}>📖</Text>
-          <Text style={[styles.heroTitle, { fontSize: r.s(isPhone ? 22 : 28) }]}>
-            Словарные слова
-          </Text>
+          <ColoredWord text="Словарные слова" style={[styles.heroTitle, { fontSize: r.s(isPhone ? 22 : 28) }]} withShadow />
           {/* Плашка «бета»: вход по коду снят (решение владельца 2026-12-04),
               статус игры остаётся честным - игра дорабатывается. */}
           <View style={[styles.betaBadge, { borderRadius: SIZES.radiusRound, marginTop: SIZES.paddingXs }]}>

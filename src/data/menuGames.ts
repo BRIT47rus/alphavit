@@ -29,6 +29,17 @@ export const TRAINER_GAME: GameEntry = {
   route: '/trainer',
 };
 
+// Путь Буквоши (2026-12-09): карта кампании «33 буквы - 33 остановки» -
+// карточка уровня категорий, RU-меню only (буквы русские). Не игра из
+// GAMES (гейта премиума нет): переход - /journey из index.tsx.
+export const JOURNEY_GAME: GameEntry = {
+  id: 'journey',
+  title: 'Путь Буквоши',
+  emoji: '🗺️',
+  color: APP_THEME.accentPeriwinkle,
+  route: '/journey',
+};
+
 export const GAMES: GameEntry[] = [
   {
     id: 'study',
@@ -389,4 +400,5 @@ export const GAME_HINTS: Record<string, string> = {
   typewriter: 'Слушай букву и печатай её на клавиатуре',
   'word-train': 'Прицепляй вагоны-слоги по порядку - получится слово',
   trainer: 'Учи буквы по одной: раунд из пяти заданий',
+  journey: '33 остановки по три задания: карта, звёзды и скины маскота',
 };

@@ -6,7 +6,8 @@ import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import { useResponsive } from '../utils/responsive';
 import { APP_THEME } from '../utils/theme';
-import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
+import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
+import ColoredWord from '../components/ColoredWord';
 import { playSfx } from '../utils/sounds';
 
 /** Режим на выбор при входе в игру: ведёт на игру или на «Мой список». */
@@ -66,14 +67,12 @@ export default function TrainerHubScreen() {
             <BackButton />
           </View>
           <View style={styles.topZoneCenter}>
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
+            <ColoredWord
+              text="Тренажёр"
               accessibilityRole="header"
-              style={[styles.title, { fontSize: titleSize }, textShadowStyle(0, 1, 3, APP_THEME.overlayDeep)]}
-            >
-              Тренажёр
-            </Text>
+              style={[styles.title, { fontSize: titleSize }]}
+              withShadow
+            />
           </View>
           <View style={styles.topZoneRight}>
             <MusicButton hideOnPhone />

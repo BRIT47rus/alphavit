@@ -25,6 +25,7 @@ import ScreenBackground from '../components/ScreenBackground';
 import MascotPeek from '../components/mascot/MascotPeek';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
+import ColoredWord from '../components/ColoredWord';
 import SideAdBanners from '../components/ads/SideAdBanners';
 import { COLORING_PAGES, type ColoringPage } from '../data/coloringData';
 import { useResponsive } from '../utils/responsive';
@@ -100,9 +101,7 @@ export default function ColoringListScreen() {
         >
           <BackButton />
           <View style={styles.titleWrap}>
-            <Text style={[styles.title, { fontSize: r.s(22), marginLeft: r.s(10) }]}>
-              Раскраски
-            </Text>
+            <ColoredWord text="Раскраски" style={[styles.title, { fontSize: r.s(22), marginLeft: r.s(10) }]} withShadow />
           </View>
           <View style={styles.topSpacer} />
           <MusicButton hideOnPhone />

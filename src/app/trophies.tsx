@@ -1,6 +1,7 @@
 import ScreenBackground from '../components/ScreenBackground';
 import Confetti from '../components/study/Confetti';
 import MusicButton from '../components/MusicButton';
+import ColoredWord from '../components/ColoredWord';
 import BackButton from '../components/BackButton';
 import React, { useCallback, useRef, useState } from 'react';
 import { Speech } from '../utils/speech';
@@ -313,7 +314,7 @@ export default function TrophiesScreen({
         >
           <BackButton noBack={embedded} onPress={embedded ? onClose : undefined} />
 
-          <Text style={[styles.topTitle, { fontSize: topTitleSize }]}>🏆 Трофеи</Text>
+          <ColoredWord text="🏆 Трофеи" style={[styles.topTitle, { fontSize: topTitleSize }]} withShadow />
 
           <MusicButton hideOnPhone />
         </View>

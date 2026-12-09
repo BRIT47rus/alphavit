@@ -3,6 +3,7 @@ import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePathname } from 'expo-router';
 import { APP_THEME } from '../utils/theme';
+import ColoredWord from '../components/ColoredWord';
 import { SIZES } from '../utils/sharedStyles';
 import { playSfx } from '../utils/sounds';
 
@@ -49,7 +50,7 @@ export default function LabyrinthRedirectScreen() {
     <SafeAreaView style={styles.safe}>
       <View style={styles.card}>
         <Text style={styles.emoji}>🐱🧩</Text>
-        <Text style={styles.title}>Лабиринты Буквоша</Text>
+        <ColoredWord text="Лабиринты Буквоша" style={styles.title} withShadow />
         <Text style={styles.text}>
           Игра переехала на отдельную страницу. Нажми кнопку - и котёнок уже ждёт у входа.
         </Text>

@@ -4,6 +4,7 @@ import ScreenBackground from '../components/ScreenBackground';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { isYandexPlatform } from '../utils/yandex';
 import MusicButton from '../components/MusicButton';
+import ColoredWord from '../components/ColoredWord';
 import LanguageSwitch from '../components/LanguageSwitch';
 import { IS_VK_BUILD } from '../config/platform';
 // Логотип шапки: web - публичный URL (одна копия в dist), native - require
@@ -1121,8 +1122,11 @@ export default function HomeScreen() {
         logo: TRAINER_GAME.logo,
         gameId: TRAINER_GAME.id,
       },
+      // «Путь Буквоши» (2026-12-09) переехал из карточки категорий в шестерёнку
+      // (шторка HeaderSheet / дропдаун HeaderDropdown) - решением владельца:
+      // меню снова 4 карточки, карта кампании открывается из списка ⚙️.
     ],
-    [gameCategories],
+    [gameCategories, lang],
   );
 
   // ─── Раскладка категорий на телефоне («категории горизонтально») ─────
@@ -1669,10 +1673,34 @@ export default function HomeScreen() {
                       categorySizing && row.length < categoryPerRow && {
                         justifyContent: 'center',
                       },
+                      // Одиночная карточка в неполном ряду гибкой раскладки:
+                      // flex:1 растягивает её во всю ширину - «пустой баннер».
+                      // Сужаем до половины ряда и центрируем (проверено
+                      // живьём 2026-12-09 на карточке «Задание дня»).
+                      !categorySizing && !singleColumn && categoryPerRow === 2 && row.length === 1 && {
+                        justifyContent: 'center',
+                      },
                     ]}
                   >
                     {row.map((entry, entryIndex) => {
                       const isFirstCard = rowIndex === 0 && entryIndex === 0;
+                      // Одиночная карточка в неполном ряду гибкой раскладки:
+                      // фиксируем ОБА размера - CategoryButton переходит в
+                      // fixed-режим только с шириной И высотой (иначе
+                      // возвращается к flex:1 = вся ширина ряда).
+                      const singleFlexCard =
+                        !categorySizing && !singleColumn && categoryPerRow === 2 && row.length === 1;
+                      const singleFlexRows = Math.ceil(menuEntries.length / categoryPerRow);
+                      const singleFlexW = Math.max(
+                        140,
+                        Math.floor(catArea.w / 2) - CATEGORY_GAP,
+                      );
+                      const singleFlexH = Math.max(
+                        120,
+                        Math.floor(
+                          (catArea.h - (singleFlexRows - 1) * CATEGORY_GAP) / singleFlexRows,
+                        ),
+                      );
                       const button = (
                         <CategoryButton
                           key={entry.label}
@@ -1687,8 +1715,8 @@ export default function HomeScreen() {
                           // categorySizing (горизонтальная раскладка «как игры»);
                           // планшет/десктоп (и до первого замера) - undefined:
                           // CategoryButton растягивается flex'ом, как раньше.
-                          width={categorySizing?.buttonW}
-                          height={categorySizing?.buttonH}
+                          width={singleFlexCard ? singleFlexW : categorySizing?.buttonW}
+                          height={singleFlexCard ? singleFlexH : categorySizing?.buttonH}
                           labelSize={categorySizing?.labelSize}
                           isWeb={r.isWeb}
                           isSmall={r.isSmall}
@@ -1759,14 +1787,14 @@ export default function HomeScreen() {
                       label="Назад к категориям"
                       onPress={handleBackToCategories}
                     />
-                    <Text
+                    <ColoredWord
+                      text={`${activeCategoryEmoji} ${activeCategory}`}
                       style={[
                         styles.gamesTitle,
                         { fontSize: r.s(r.isSmall ? 20 : r.isTablet ? 26 : 24) },
                       ]}
-                    >
-                      {activeCategoryEmoji} {activeCategory}
-                    </Text>
+                      withShadow
+                    />
                     {/* Спейсер: заголовок центрируется относительно всей шапки, а не остатка */}
                     <View style={{ width: backBtnSize }} />
                   </View>
@@ -1880,6 +1908,20 @@ export default function HomeScreen() {
                 router.push(dailyTaskRoute() as never);
               }}
             />
+            {/* Путь Буквоши: карта кампании «33 буквы - 33 остановки» (RU),
+                переехала сюда из карточки категорий (решение владельца) */}
+            {lang === 'ru' && (
+              <SheetRow
+                icon={<Text style={{ fontSize: 28 }}>🗺️</Text>}
+                label="Путь Буквоши"
+                onPress={() => {
+                  setHeaderSheetOpen(false);
+                  // Типы маршрутов генерируются экспортом; до первой сборки
+                  // после добавления '/journey' в .expo/types их ещё нет.
+                  router.push('/journey' as Href);
+                }}
+              />
+            )}
             <SheetRow
               icon={<Text style={{ fontSize: 28 }}>🏆</Text>}
               label="Трофеи"
@@ -1923,6 +1965,20 @@ export default function HomeScreen() {
               router.push(dailyTaskRoute() as never);
             }}
           />
+          {/* Путь Буквоши: карта кампании «33 буквы - 33 остановки» (RU),
+              переехала сюда из карточки категорий (решение владельца) */}
+          {lang === 'ru' && (
+            <SheetRow
+              icon={<Text style={{ fontSize: 28 }}>🗺️</Text>}
+              label="Путь Буквоши"
+              onPress={() => {
+                setGearMenu(null);
+                // Типы маршрутов генерируются экспортом; до первой сборки
+                // после добавления '/journey' в .expo/types их ещё нет.
+                router.push('/journey' as Href);
+              }}
+            />
+          )}
           <SheetRow
             icon={<Text style={{ fontSize: 28 }}>🏆</Text>}
             label={dailyGiftAvailable ? 'Трофеи 🎁' : 'Трофеи'}

@@ -29,6 +29,7 @@ import {
 } from 'react-native';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
+import ColoredWord from '../components/ColoredWord';
 import ScreenBackground from '../components/ScreenBackground';
 import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
@@ -162,9 +163,7 @@ export default function WordAlbumScreen() {
           {/* На узком экране - короткий заголовок (не сжать «📖 Альбом слов»
               счётчиком и кнопкой музыки), полный текст - в a11y-лейбле (C7) */}
           {!shortTitle && (
-            <Text style={[styles.title, { fontSize: r.s(22) }]} numberOfLines={1}>
-              📖 Альбом слов
-            </Text>
+            <ColoredWord text="📖 Альбом слов" style={[styles.title, { fontSize: r.s(22) }]} withShadow />
           )}
           <View
             style={[styles.countBadge, { backgroundColor: APP_THEME.surfaceLight }]}
@@ -188,12 +187,11 @@ export default function WordAlbumScreen() {
         </View>
 
         {shortTitle && (
-          <Text
+          <ColoredWord
+            text="📖 Альбом слов"
             style={[styles.title, { fontSize: r.s(18), flex: 0, marginTop: 2 }]}
-            accessibilityLabel="Альбом слов"
-          >
-            📖 Альбом слов
-          </Text>
+            withShadow
+          />
         )}
 
         {/* 4.2: категории слов */}

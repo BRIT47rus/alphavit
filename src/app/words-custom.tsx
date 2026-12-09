@@ -7,7 +7,8 @@ import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import { useResponsive } from '../utils/responsive';
 import { APP_THEME } from '../utils/theme';
-import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
+import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
+import ColoredWord from '../components/ColoredWord';
 import { playSfx } from '../utils/sounds';
 import { VOCAB_WORDS, type VocabWord } from '../data/trainerWords';
 import {
@@ -69,14 +70,12 @@ export default function WordsCustomScreen() {
             <BackButton />
           </View>
           <View style={styles.topZoneCenter}>
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
+            <ColoredWord
+              text="Мой список"
               accessibilityRole="header"
-              style={[styles.title, { fontSize: r.s(isPhone ? 20 : 26) }, textShadowStyle(0, 1, 3, APP_THEME.overlayDeep)]}
-            >
-              Мой список
-            </Text>
+              style={[styles.title, { fontSize: r.s(isPhone ? 20 : 26) }]}
+              withShadow
+            />
           </View>
           <View style={styles.topZoneRight}>
             <MusicButton hideOnPhone />
