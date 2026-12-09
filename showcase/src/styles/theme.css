@@ -94,6 +94,14 @@
   --btn-green-bg: #2e6e2e;     /* фон бейджа «Играть» (белый текст 6.2:1) */
   --icon-sun: #b85c00;         /* солнце на белом ползунке (4.6:1) */
 
+  /* ─── Кнопки = цвета букв «БУКВОШИ» (2026-12-09). Текст тёмный: белый на
+         пастели не проходит (1.9–3.5:1), тёмный - 4.5–6.9:1 на всех стопах.
+         Градиенты зациклены (крайние стопы равны): при hover фон «переливается»
+         сдвигом background-position без шва. ─── */
+  --on-letter: #3d2b1f;
+  --btn-flow: linear-gradient(90deg, var(--letter-б), var(--letter-а), var(--letter-у), var(--letter-а), var(--letter-б));
+  --btn-flow-warm: linear-gradient(90deg, var(--letter-к), var(--letter-о), var(--letter-к), var(--letter-о), var(--letter-к));
+
   /* ─── «Бумага»: листы /pechat/ и их превью не темнеют вместе с сайтом ─── */
   --paper-bg: #ffffff;
   --paper-text: #3d2b1f;
@@ -224,6 +232,7 @@
   --btn-blue-bg: #9fd0ff;
   --btn-green-bg: #a8e6a8;
   --icon-sun: #ffb347;
+  --on-letter: #17162e;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
   --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);

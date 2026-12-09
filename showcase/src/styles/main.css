@@ -570,27 +570,34 @@ details[open]::details-content {
   border: none;
   cursor: pointer;
   font-family: inherit;
-  color: var(--on-btn);
-  background: var(--btn-blue-bg);
+  color: var(--on-letter);
+  background: var(--btn-flow);
+  background-size: 200% 100%;
+  background-position: 0% 50%;
   box-shadow: var(--shadow-md);
   text-align: center;
+  transition: background-position 0.6s ease, transform 0.15s ease, box-shadow 0.2s ease;
 }
-.btn:hover { filter: brightness(1.05); color: var(--on-btn); }
+.btn:hover { background-position: 100% 50%; color: var(--on-letter); transform: translateY(-1px); }
 .btn:active { transform: translateY(1px); }
 .btn--outline {
   background: var(--bg-card);
+  background-size: 200% 100%;
+  background-position: 0% 50%;
   color: var(--accent-blue-dark);
   box-shadow: none;
   border: 2px solid var(--accent-blue-dark);
-  transition: transform 0.15s ease, background-color 0.15s ease;
+  transition: transform 0.15s ease, background-position 0.6s ease;
 }
-/* Наведение/нажатие: заливка синим и белый текст. Без этого .btn:hover
-   (белый текст) давал белое на белом - текст пропадал. */
+/* Наведение/нажатие: заливка буквами «БУКВОШИ» с переливом, тёмный текст */
 .btn--outline:hover,
 .btn--outline:focus-visible,
 .btn--outline:active {
-  background: var(--btn-blue-bg);
-  color: var(--on-btn);
+  background: var(--btn-flow);
+  background-size: 200% 100%;
+  background-position: 100% 50%;
+  border-color: transparent;
+  color: var(--on-letter);
   transform: scale(1.04);
 }
 .btn--outline:active { transform: scale(1.02); }
@@ -612,23 +619,26 @@ details[open]::details-content {
   padding: 18px 32px;
   font-size: 1.4rem;
   font-weight: 900;
-  background: var(--accent-orange-dark);
-  color: var(--on-dark);
+  background: var(--btn-flow-warm);
+  background-size: 200% 100%;
+  background-position: 0% 50%;
+  color: var(--on-letter);
   box-shadow: var(--shadow-lg);
   border-radius: var(--radius-lg);
   letter-spacing: 0.01em;
+  transition: background-position 0.6s ease, transform 0.2s ease;
 }
-.btn-cta:hover { transform: translateY(-2px) scale(1.01); filter: none; background: var(--accent-orange-dark); color: var(--on-dark); }
+.btn-cta:hover { transform: translateY(-2px) scale(1.01); filter: none; background-position: 100% 50%; color: var(--on-letter); }
 .btn-cta:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 3px; }
 /* Подпись под «Играть» (РУ / EN): в 1.5 раза меньше основного текста */
 .btn-cta { flex-wrap: wrap; justify-content: center; text-align: center; }
 .btn-cta__sub { flex-basis: 100%; font-size: 0.93rem; font-weight: 700; letter-spacing: 0; }
 /* Две кнопки «Играть» в одну строку, с отступом; дружелюбные цвета */
 .cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; margin: 0 auto; }
-.cta-row .btn-cta { flex: 1 1 240px; width: auto; max-width: 340px; background: var(--btn-green-bg); color: var(--on-btn); }
-.cta-row .btn-cta:hover { background: var(--btn-green-bg); filter: brightness(1.08); }
-.cta-row .btn-cta--en { background: var(--btn-blue-bg); }
-.cta-row .btn-cta--en:hover { background: var(--btn-blue-bg); filter: brightness(1.08); }
+.cta-row .btn-cta { flex: 1 1 240px; width: auto; max-width: 340px; background: var(--btn-flow); background-size: 200% 100%; color: var(--on-letter); }
+.cta-row .btn-cta:hover { background: var(--btn-flow); background-size: 200% 100%; background-position: 100% 50%; filter: none; }
+.cta-row .btn-cta--en { background: var(--btn-flow-warm); background-size: 200% 100%; }
+.cta-row .btn-cta--en:hover { background: var(--btn-flow-warm); background-size: 200% 100%; background-position: 100% 50%; filter: none; }
 .cta-note {
   font-size: 0.92rem;
   color: var(--text-secondary);
@@ -1794,17 +1804,30 @@ html:not(.js) .riddle-reveal { display: none; }
   background: var(--bg-card);
   box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
 }
-.play-bar .btn-cta { flex: 0 1 auto; }
+.play-bar .btn-cta {
+  flex: 0 1 auto;
+  width: auto;
+  min-height: 52px;
+  padding: 10px 22px;
+  font-size: 1.1rem;
+  white-space: nowrap;
+  box-shadow: var(--shadow-md);
+}
 .play-bar__note {
   font-size: 0.8rem;
+  line-height: 1.25;
   color: var(--text-muted);
+  max-width: 7em;
 }
 @media (max-width: 767px) {
   /* Телефон: кнопки первого экрана прячем - внизу висит та же «Играть бесплатно»
-     в .play-bar (2026-12-09). */
+     в .play-bar (2026-12-09). Высота полосы: 10 + 52 + 10 px, плюс safe-area. */
   .hero-cta { display: none; }
   .play-bar { display: flex; }
-  body { padding-bottom: 68px; }
+  body { padding-bottom: 76px; }
+}
+@media (max-width: 379px) {
+  .play-bar__note { display: none; }
 }
 @media print {
   .play-bar { display: none; }
@@ -1862,6 +1885,10 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
   .btn:active,
   .btn-cta:hover,
   .btn-cta:active { transform: none; transition: none; }
+  .btn,
+  .btn--outline,
+  .btn-cta,
+  .cta-row .btn-cta { transition: none; }
 }
 
 /* ─── PWA-баннер: установка и «новая версия». Статичный, без анимации; внизу, над CTA не заходит

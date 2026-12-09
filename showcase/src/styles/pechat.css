@@ -1238,11 +1238,16 @@ html:not(.js) .js-only {
   font-weight: 700;
 }
 
+/* РљРѕР»РѕРЅРєР° РѕСЃРё - РІРµСЂС‚РёРєР°Р»СЊРЅРѕРµ СЃР»РѕРІРѕ: РїРѕРґСЃРІРµС‡РµРЅР°, С‡С‚РѕР±С‹ СЂРµР±С‘РЅРѕРє РІРёРґРµР» РµРіРѕ СЃСЂР°Р·Сѓ */
+.kross__axis {
+  fill: var(--paper-alt);
+}
+
 .kross__clues {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.15em 1.2em;
-  margin: auto 0;
+  margin: 0.8em 0 0;
 }
 
 .kross__clue {
@@ -1918,7 +1923,7 @@ html:not(.js) .js-only {
 }
 
 
-/* --- Каталог с фильтрами (/pechat/katalog/, 2026-12-08) --- */
+/* --- пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ (/pechat/katalog/, 2026-12-08) --- */
 .katalog-filters {
   display: flex;
   flex-wrap: wrap;
@@ -1948,5 +1953,5 @@ html:not(.js) .js-only {
   text-transform: uppercase;
   color: var(--paper-muted, var(--text-muted));
 }
-/* Скрытие карточек фильтром: [hidden] может проиграть специфичности grid-правил */
+/* пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: [hidden] пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ grid-пїЅпїЅпїЅпїЅпїЅпїЅ */
 .pechat-grid [hidden] { display: none; }
