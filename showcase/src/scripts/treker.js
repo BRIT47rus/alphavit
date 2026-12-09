@@ -7,6 +7,10 @@
   if (!grid) return;
 
   var KEY = 'bukwosha_treker';
+  /* Формат 2026-12-09: { "А": "2026-12-05", ... } - буква = дата отметки.
+     Даты нужны отчёту для родителей (/otchet/). Старый формат - массив ["А", ...]:
+     читается без дат (в отчёте попадают в «всего», но не в неделю), при первой
+     же отметке сохраняется уже новым форматом. */
   var boxes = grid.querySelectorAll('input[type="checkbox"]');
   var countEl = document.querySelector('[data-treker-count]');
   var nextWrap = document.querySelector('[data-treker-next]');
@@ -15,12 +19,30 @@
   var allDoneEl = document.querySelector('[data-treker-done]');
   var resetBtn = document.querySelector('[data-treker-reset]');
 
-  var load = function () {
-    try { return JSON.parse(localStorage.getItem(KEY) || '[]'); }
-    catch (e) { return []; }
+  var localDate = function () {
+    var d = new Date();
+    var m = d.getMonth() + 1;
+    var day = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
   };
-  var save = function (list) {
-    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* приватный режим */ }
+
+  /* Нормализация: всегда { буква: дата | null }. */
+  var load = function () {
+    var raw;
+    try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); }
+    catch (e) { raw = null; }
+    var out = {};
+    if (Array.isArray(raw)) {
+      raw.forEach(function (letter) { out[letter] = null; });
+    } else if (raw && typeof raw === 'object') {
+      Object.keys(raw).forEach(function (letter) {
+        out[letter] = typeof raw[letter] === 'string' ? raw[letter] : null;
+      });
+    }
+    return out;
+  };
+  var save = function (marks) {
+    try { localStorage.setItem(KEY, JSON.stringify(marks)); } catch (e) { /* приватный режим */ }
   };
 
   var render = function () {
@@ -29,7 +51,7 @@
     var firstUnknown = null;
     Array.prototype.forEach.call(boxes, function (box) {
       var letter = box.getAttribute('data-letter');
-      var isKnown = known.indexOf(letter) !== -1;
+      var isKnown = known[letter] !== undefined;
       box.checked = isKnown;
       box.setAttribute('aria-label', 'Буква ' + letter + (isKnown ? ' - выучена' : ''));
       /* Дублируем :has из CSS классом: старые браузеры без :has тоже видят отметку */
@@ -57,9 +79,8 @@
     box.addEventListener('change', function () {
       var letter = box.getAttribute('data-letter');
       var known = load();
-      var pos = known.indexOf(letter);
-      if (box.checked && pos === -1) known.push(letter);
-      if (!box.checked && pos !== -1) known.splice(pos, 1);
+      if (box.checked && known[letter] === undefined) known[letter] = localDate();
+      if (!box.checked && known[letter] !== undefined) delete known[letter];
       save(known);
       var n = render();
       if (n === boxes.length && typeof window.ym === 'function') {
@@ -70,7 +91,7 @@
 
   resetBtn.addEventListener('click', function () {
     if (window.confirm('Сбросить все отметки букв?')) {
-      save([]);
+      save({});
       render();
     }
   });
