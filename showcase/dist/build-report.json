@@ -1,5 +1,5 @@
 {
-  "built": "2026-12-09T13:04:39.751Z",
+  "built": "2026-12-09T13:52:13.478Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -5976,6 +5976,28 @@
       "h1Count": 1,
       "noPlaceholder": true
     },
+    "/pechat/labirint-svoe-slovo/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/krossvord-svoi-slova/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
     "/pechat/hodilki/": {
       "title": true,
       "description": true,
@@ -7697,7 +7719,7 @@
   "subscriptionJsGzipKB": 2.86,
   "swGzipKB": 1.61,
   "pwa": {
-    "build": "5a472003"
+    "build": "1f55a505"
   },
   "errors": [],
   "warnings": []
