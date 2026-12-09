@@ -12,6 +12,7 @@ import FlyingCat from '../components/mascot/FlyingCat';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { trainerFinishStep, trainerLetterFromRoute, trainerReportError } from '../utils/trainer';
+import { dailyLetterFromRoute, markDailyTaskDone } from '../utils/dailyTask';
 import { reportLetterAnswer } from '../utils/letterStats';
 import { whenRouteReady } from '../utils/routeGate';
 import { useResponsive } from '../utils/responsive';
@@ -183,9 +184,12 @@ export default function BubblesScreen() {
   const { schedule, clearAll } = useTimers();
   // Режим тренажёра (utils/trainer.ts): цель зафиксирована, ошибки в раунд,
   // после праздника раунда - возврат на экран тренажёра
-  const trainerParams = useLocalSearchParams<{ trainer?: string; letter?: string }>();
+  const trainerParams = useLocalSearchParams<{ trainer?: string; letter?: string; daily?: string }>();
   // Буква фиксируется при монтировании: автостарт раунда идёт на первом рендере
   const trainerLetter = trainerLetterFromRoute(trainerParams);
+  // Задание дня (2026-12-09): раунд с буквой дня; после праздника раунда
+  // задание закрывается (+2 звезды) и ведём назад в меню
+  const dailyLetter = dailyLetterFromRoute(trainerParams);
   /** Отмена голоса задания, ожидающего снятия оверлея загрузки (см. beginRound). */
   const readyVoiceCancelRef = useRef<() => void>(() => {});
   useEffect(() => () => readyVoiceCancelRef.current(), []);
@@ -222,7 +226,7 @@ export default function BubblesScreen() {
   // ─── СОСТОЯНИЕ ────────────────────────────────────────
   const [toddler, setToddler] = useState(false);
   const lang = useLang();
-  const [target, setTarget] = useState<string>(() => trainerLetter ?? randomTargetLetter(lang));
+  const [target, setTarget] = useState<string>(() => trainerLetter ?? dailyLetter ?? randomTargetLetter(lang));
   const [score, setScore] = useState(0);
   const [level, setLevel] = useState(1);
   const [combo, setCombo] = useState(0);
@@ -820,6 +824,12 @@ export default function BubblesScreen() {
           router.back();
           return;
         }
+        // Задание дня: раунд с буквой дня выполнен (+2 звезды) - назад в меню
+        // (запись ждём: иначе меню перечитает звёзды до записи)
+        if (dailyLetter) {
+          void markDailyTaskDone(dailyLetter).then(() => router.back());
+          return;
+        }
         setIsTransitioning(true);
         targetHitsRef.current = 0;
         setTargetHits(0);
@@ -828,7 +838,7 @@ export default function BubblesScreen() {
         schedule(() => setIsTransitioning(false), 700);
       }, 320);
     },
-    [schedule, addShards, addPopEffect, addFlyEmoji, pickWord, pickNewTarget, spawnBubbles, trainerLetter, router],
+    [schedule, addShards, addPopEffect, addFlyEmoji, pickWord, pickNewTarget, spawnBubbles, trainerLetter, dailyLetter, router],
   );
 
   /**
