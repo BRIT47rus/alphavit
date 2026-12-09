@@ -1,26 +1,33 @@
 /**
- * «Печатная машинка» (typewriter, волна 4, 2026-12-07) - диктант для
- * старших (5-7 лет, подготовка к школе): голос называет букву, ребёнок
- * «печатает» её на большой клавиатуре из всего алфавита. Выбор из 33
- * букв (в «Найди букву» - из четырёх): карта звук → буква тренируется
+ * «Печатная машинка» (typewriter) - диктант по СЛОВАМ для старших
+ * (5-7 лет, подготовка к школе): ребёнок «печатает» слово целиком,
+ * буква за буквой, на большой клавиатуре из всего алфавита. Выбор из
+ * 33 букв (в «Найди букву» - из четырёх): карта звук → буква тренируется
  * по-настоящему.
  *
- * Задание - та же склейка, что в «Найди букву»: «Найди букву» (actions/)
- * + имя буквы (bukvi/). Верный тап - «печатание»: буква появляется на
- * бумажной ленте над клавиатурой (каретка едет), похвала → буква → слово
- * (лестница похвалы: молодец → супер), серия 10-я - звезда (+1 ⭐, как
- * в «Найди букву»). Лента - 6 букв, потом «лист» уезжает и начинается
- * новый. Ошибка: клавиша трясётся, «попробуй ещё»; с 3-й подряд -
- * подсветка правильной клавиши (полная фраза-подсказка).
+ * Озвучка (решение владельца 2026-12-09) - МИНИМАЛЬНАЯ:
+ * - один раз при старте раунда звучит СЛОВО-ЗАДАНИЕ (запись bukvi/words/);
+ * - каждая нажатая клавиша озвучивает СВОЮ букву (запись bukvi/);
+ * - подсказка озвучивается («Попробуй ещё», с 3-й подряд - «Вот эта буква»
+ *   + пульс верной клавиши);
+ * - «🔊 Повторить» в шапке - повтор слова-задания;
+ * - празднование выполненного задания: конфетти + похвала (+1 ⭐).
+ * Фраз «Найди букву…» и похвалы-лестницы после КАЖДОЙ буквы больше нет.
  *
- * НОВЫХ звуков нет: naidybukvu/molodec/super/poprobuiwshe/poprobuiwshevotetabukva
- * + SFX click/correct/wrong/star/bonus - всё уже в ассетах. Диапазон букв
- * уважает настройку родзоны (letterRange, как «Найди букву»). Печать на
- * ленте - глубокая палитра букв (DEEP_LETTER_COLORS): буквы сохраняют
- * «свои» цвета, контраст на бумаге ≥6:1.
+ * Слова - пул «Найди букву» (letterWordsFor): запись слова и эмодзи есть
+ * у всех; берём слова, у которых КАЖДАЯ буква есть на клавиатуре
+ * (уважает настройку родзоны letterRange) и длина ≤ 7. Слово на ленте
+ * НЕ показано целиком (это диктант): на бумаге эмодзи-подсказка + слоты,
+ * напечатанные буквы появляются в глубоких цветах (DEEP_LETTER_COLORS).
  *
- * Механика монтируется prefetch-ом из меню - все голосовые вызовы идут
- * через playVoiceSequence (гейт «первый тап» встроен, правило 16).
+ * Авто-перехода нет (решение по остальным играм 2026-11-24): после
+ * празднования - зелёная «Далее ➡», единственный путь к новому слову.
+ * Ошибка: клавиша трясётся, «попробуй ещё»; с 3-й подряд - подсветка
+ * правильной клавиши (полная фраза-подсказка).
+ *
+ * Механика монтируется prefetch-ом из меню («Читаем») - все голосовые
+ * вызовы идут через гейт «первый тап» (playVoiceSequence/playLetterSound
+ * проверяют hasUserGesture, правило 16).
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -43,13 +50,12 @@ import {
   playSfx,
   refreshSoundSettings,
   playActionSound,
+  playLetterSound,
   stopActionSound,
   stopLetterSound,
   stopWordSound,
 } from '../utils/sounds';
 import { stopAllSounds } from '../utils/audioEngine';
-import { getLetterDuration, getWordDuration } from '../utils/letterAudio';
-import { praiseForStreak } from '../utils/praiseLadder';
 import { playVoiceSequence, cancelVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { reportMissingVoice } from '../utils/studyHelpers';
 import { APP_THEME } from '../utils/theme';
@@ -62,17 +68,10 @@ import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import { SkiaConfettiOnDemand as Confetti } from '../components/skia/SkiaEffects';
 
-// ─── Тайминги цепочки награды (как в «Найди букву», из карт ffprobe) ──
-const PRAISE_GAP_MS = 200;
-const WORD_AFTER_LETTER_GAP_MS = 150;
-const WORD_TAIL_GAP_MS = 200;
-const WORD_TAIL_MS = 1000;
-/** Пауза после конца озвучки до нового задания (клампы - простые). */
-const ROUND_MIN_PAUSE_MS = 1200;
-const ROUND_MAX_PAUSE_MS = 5000;
-const VOICE_TAIL_BUFFER_MS = 200;
-/** Букв на «листе» до отправки в печать. */
-const SHEET_LETTERS = 6;
+/** Максимальная длина слова-задания (слоты должны влезать в ленту). */
+const WORD_MAX_LEN = 7;
+/** Минимальный пул слов; меньше - расширяем до всего алфавита. */
+const WORD_POOL_MIN = 5;
 /** Подсказка: количество ошибок подряд до подсветки клавиши. */
 const HINT_AFTER_WRONG = 3;
 
@@ -87,31 +86,37 @@ export default function TypewriterScreen() {
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [alphabet, setAlphabet] = useState<string[]>(fullAlphabet);
   const alphabetRef = useRef<string[]>(fullAlphabet);
-  const [target, setTarget] = useState('');
-  const [locked, setLocked] = useState(false);
   const answerLockRef = useRef(false);
-  const [streak, setStreak] = useState(0);
+  const [locked, setLocked] = useState(false);
+  const [word, setWord] = useState<WordEntry | null>(null);
+  const wordRef = useRef<WordEntry | null>(null);
+  /** Сколько букв слова уже напечатано (следующая цель - word[idx]). */
+  const [typedCount, setTypedCount] = useState(0);
+  const typedCountRef = useRef(0);
+  const [phase, setPhase] = useState<'typing' | 'won'>('typing');
   const [wrongStreak, setWrongStreak] = useState(0);
   const [hintOn, setHintOn] = useState(false);
   const [pressedWrong, setPressedWrong] = useState<string | null>(null);
   const [pressedRight, setPressedRight] = useState<string | null>(null);
-  const [printed, setPrinted] = useState<string[]>([]);
   const [confettiTrigger, setConfettiTrigger] = useState(0);
   const [celebration, setCelebration] = useState<{ emoji: string; text: string } | null>(null);
   const [liveMsg, setLiveMsg] = useState({ n: 0, text: '' });
 
-  // Голос задания текущего раунда и цепочка награды (отменяемые).
+  // Голос задания (слово) и похвалы (отменяемые), таймер тряска-сброса.
   const taskVoiceRef = useRef<VoiceSequenceHandle | null>(null);
   const rewardVoiceRef = useRef<VoiceSequenceHandle | null>(null);
   const wrongTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastWordIdxRef = useRef<Record<string, number>>({});
+  const lastWordRef = useRef<string>('');
+  // Пул слов для колбэков: ref читается и при первом раунде (стейт
+  // обновлялся бы асинхронно позже старта раунда).
+  const wordPoolRef = useRef<WordEntry[]>([]);
 
   // ─── Анимации ─────────────────────────────────────────
   // Тряска неверной клавиши (rotate-покачивание по токену pressedWrong).
   const shakeAnim = useRef(new Animated.Value(0)).current;
-  // Печать буквы на ленте: пружинка появления (по токену длины массива).
+  // Печать буквы на ленте: пружинка появления.
   const printAnim = useRef(new Animated.Value(0)).current;
-  // «Лист уезжает»: сдвиг ленты вправо с затуханием.
+  // «Лист уезжает»: сдвиг ленты вправо с затуханием (после «Далее»).
   const sheetSlide = useRef(new Animated.Value(0)).current;
   // Подсветка верной клавиши: мягкий пульс.
   const hintPulse = useRef(new Animated.Value(0)).current;
@@ -121,46 +126,67 @@ export default function TypewriterScreen() {
     AccessibilityInfo.announceForAccessibility(text);
   }, []);
 
-  /** Задание: «Найди букву» + имя (гейт prefetch внутри playVoiceSequence). */
-  const speakTask = useCallback((letter: string) => {
+  /**
+   * Слово-задание: звучит ОДИН раз при старте раунда (и по «Повторить»).
+   * Гейт prefetch-монтирования - внутри playVoiceSequence (правило 16).
+   */
+  const speakTask = useCallback((taskWord: string) => {
     taskVoiceRef.current?.cancel();
-    taskVoiceRef.current = playVoiceSequence([
-      { kind: 'action', key: 'naidybukvu' },
-      { kind: 'letter', letter },
-    ]);
+    taskVoiceRef.current = playVoiceSequence([{ kind: 'word', word: taskWord }]);
   }, []);
 
-  /** Слово на букву без повтора подряд (как в «Найди букву»). */
-  const pickRandomWord = useCallback((letter: string): WordEntry | null => {
-    const list = letterWordsFor(lang)[letter];
-    if (!list || list.length === 0) return null;
-    let idx = Math.floor(Math.random() * list.length);
-    if (list.length > 1 && idx === lastWordIdxRef.current[letter]) {
-      idx = (idx + 1) % list.length;
+  /**
+   * Пул слов-диктантов: пул «Найди букву» (записи слов + эмодзи есть у
+   * всех), остаются слова, у которых каждая буква есть на клавиатуре
+   * (диапазон родзоны) и длина ≤ 7. Мало слов - расширяем до всего
+   * алфавита (клавиатура всё равно показывает полный набор).
+   */
+  const buildWordPool = useCallback((letters: string[]): WordEntry[] => {
+    const byLetter = letterWordsFor(lang);
+    const seen = new Set<string>();
+    const pool: WordEntry[] = [];
+    for (const entry of letters.flatMap((l) => byLetter[l] ?? [])) {
+      const taskWord = entry.word.toUpperCase();
+      if (seen.has(taskWord)) continue;
+      const lettersOfWord = taskWord.split('');
+      if (lettersOfWord.length > WORD_MAX_LEN) continue;
+      if (!lettersOfWord.every((ch) => alphabetRef.current.includes(ch))) continue;
+      seen.add(taskWord);
+      pool.push(entry);
     }
-    lastWordIdxRef.current[letter] = idx;
-    return list[idx];
+    return pool;
   }, [lang]);
 
-  const startRound = useCallback(
-    (previousTarget?: string) => {
-      const pool = alphabetRef.current;
-      let next = pool[Math.floor(Math.random() * pool.length)];
-      if (pool.length > 1) {
-        while (next === previousTarget) {
-          next = pool[Math.floor(Math.random() * pool.length)];
-        }
+  const pickWord = useCallback((): WordEntry | null => {
+    const pool = wordPoolRef.current;
+    if (pool.length === 0) return null;
+    let idx = Math.floor(Math.random() * pool.length);
+    if (pool.length > 1) {
+      while (pool[idx].word === lastWordRef.current) {
+        idx = (idx + 1) % pool.length;
       }
-      setTarget(next);
-      setPressedRight(null);
-      setPressedWrong(null);
-      setHintOn(false);
-      answerLockRef.current = false;
-      setLocked(false);
-      speakTask(next);
-    },
-    [speakTask],
-  );
+    }
+    return pool[idx];
+  }, []);
+
+  const startRound = useCallback(() => {
+    const next = pickWord();
+    if (!next) return;
+    lastWordRef.current = next.word;
+    wordRef.current = next;
+    typedCountRef.current = 0;
+    setWord(next);
+    setTypedCount(0);
+    setPressedRight(null);
+    setPressedWrong(null);
+    setHintOn(false);
+    setWrongStreak(0);
+    setPhase('typing');
+    setCelebration(null);
+    answerLockRef.current = false;
+    setLocked(false);
+    speakTask(next.word);
+  }, [pickWord, speakTask]);
 
   // Настройки (диапазон букв из родзоны) + первый раунд - один раз.
   useEffect(() => {
@@ -174,9 +200,14 @@ export default function TypewriterScreen() {
       const pool = filtered.length >= 4 ? filtered : fullAlphabet;
       alphabetRef.current = pool;
       setAlphabet(pool);
+      // Пул слов: сначала по диапазону; совсем мало - по всему алфавиту.
+      let words = buildWordPool(pool);
+      if (words.length < WORD_POOL_MIN) words = buildWordPool(fullAlphabet);
+      if (!alive) return;
+      wordPoolRef.current = words;
       setSettingsLoaded(true);
-      // Первый раунд: задание молчит, пока не было тапа (гейт внутри
-      // playVoiceSequence), реальный вход - pronёсся с жестом.
+      // Первый раунд: слово-задание молчит, пока не было тапа (гейт внутри
+      // playVoiceSequence), реальный вход произносится с жестом.
       startRound();
     })();
     return () => {
@@ -222,98 +253,68 @@ export default function TypewriterScreen() {
     outputRange: ['-3.5deg', '0deg', '3.5deg'],
   });
 
-  /** Печать буквы на ленту: пружинка + «лист уезжает» на SHEET_LETTERS. */
-  const printLetter = useCallback(
-    (letter: string) => {
-      setPrinted((prev) => {
-        const next = [...prev, letter];
-        if (next.length >= SHEET_LETTERS) {
-          // Лист заполнен: буква уехала в «типографию» - через 700 мс лента
-          // скользит вправо и начинается новый лист.
-          schedule(() => {
-            if (reduceMotion) {
-              setPrinted([]);
-              return;
-            }
-            Animated.timing(sheetSlide, { toValue: 1, duration: 380, useNativeDriver: true }).start(() => {
-              setPrinted([]);
-              sheetSlide.setValue(0);
-            });
-          }, 700);
-        }
-        return next;
-      });
-      if (!reduceMotion) {
-        printAnim.setValue(0);
-        Animated.spring(printAnim, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }).start();
-      }
-    },
-    [reduceMotion, schedule, printAnim, sheetSlide],
-  );
+  /** Печать буквы на ленту: пружинка появления. */
+  const printLetter = useCallback(() => {
+    typedCountRef.current += 1;
+    setTypedCount(typedCountRef.current);
+    if (!reduceMotion) {
+      printAnim.setValue(0);
+      Animated.spring(printAnim, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }).start();
+    }
+  }, [reduceMotion, printAnim]);
+
+  /** Празднование выполненного задания: конфетти + похвала + звезда. */
+  const celebrate = useCallback(() => {
+    setPhase('won');
+    setLocked(true);
+    answerLockRef.current = true;
+    setHintOn(false);
+    setPressedRight(null);
+    setPressedWrong(null);
+    setConfettiTrigger((c) => c + 1);
+    setCelebration({ emoji: '🎉', text: 'Молодец! Слово напечатано!' });
+    announce('Слово напечатано!');
+    schedule(() => playSfx('star'), 200);
+    void addStars(1);
+    // Похвала - записью (канал action; гейт не нужен - это ответ на тапы).
+    rewardVoiceRef.current?.cancel();
+    rewardVoiceRef.current = playVoiceSequence([{ kind: 'action', key: 'molodec' }]);
+  }, [announce, schedule]);
 
   const handleKey = useCallback(
-    async (letter: string) => {
+    (letter: string) => {
       if (answerLockRef.current || !settingsLoaded) return;
-      if (letter === target) {
-        answerLockRef.current = true;
-        setLocked(true);
+      const taskWord = wordRef.current;
+      if (!taskWord) return;
+      const targetLetter = taskWord.word.toUpperCase()[typedCountRef.current];
+
+      // Озвучка нажатой клавиши - ВСЕГДА (решение владельца): клавиша
+      // говорит своё имя. Канал letter: быстрые тапы - «слышна последняя».
+      void playLetterSound(letter).then((played) => {
+        if (!played) reportMissingVoice('letter', letter);
+      });
+
+      if (letter === targetLetter) {
         setPressedRight(letter);
         setWrongStreak(0);
         setHintOn(false);
-        const newStreak = streak + 1;
-        setStreak(newStreak);
         announce(`Правильно, буква ${letter}`);
         playSfx('correct');
-        // Отчёт родителю: буква напечатана верно (2026-12-09)
+        // Отчёт родителю: буква напечатана верно
         void reportLetterAnswer(letter, true);
-        schedule(() => playSfx('star'), 200);
-        printLetter(letter);
+        printLetter();
 
-        // Цепочка награды: похвала (лестница) → имя буквы → слово.
-        const entry = pickRandomWord(letter);
-        const letterMs = getLetterDuration(letter) ?? 700;
-        const praise = praiseForStreak(newStreak);
-        const praiseKey = praise.key;
-        const praiseMs = praise.durationMs + PRAISE_GAP_MS;
-        const wordDurMs = entry ? (getWordDuration(entry.word) ?? WORD_TAIL_MS) : 0;
-        const chainMs = entry
-          ? praiseMs + letterMs + WORD_AFTER_LETTER_GAP_MS + wordDurMs + WORD_TAIL_GAP_MS
-          : praiseMs + letterMs;
-
-        rewardVoiceRef.current?.cancel();
-        rewardVoiceRef.current = playVoiceSequence([
-          { kind: 'action', key: praiseKey },
-          { kind: 'letter', letter },
-          ...(entry ? [{ kind: 'word' as const, word: entry.word }] : []),
-        ]);
-
-        // 10-я подряд: звезда (+1 ⭐, как в «Найди букву»), баннер, конфетти.
-        if (newStreak === 10) {
-          void addStars(1);
-          setConfettiTrigger((c) => c + 1);
-          setCelebration({ emoji: '🌟', text: 'Ещё звезда!' });
-          setStreak(0);
+        // Слово дописано - празднование (без авто-перехода: «Далее ➡»).
+        if (typedCountRef.current >= taskWord.word.toUpperCase().length) {
+          celebrate();
         }
-
-        const roundDelay = Math.min(
-          ROUND_MAX_PAUSE_MS,
-          Math.max(ROUND_MIN_PAUSE_MS, chainMs + VOICE_TAIL_BUFFER_MS),
-        );
-        schedule(() => {
-          setCelebration(null);
-          startRound(target);
-        }, roundDelay);
       } else {
-        // ─── Ошибка: раунд НЕ меняется, замок не держим ───
+        // ─── Ошибка: позиция НЕ меняется, замок не держим ───
         playSfx('wrong');
-        // Отчёт родителю: целевую букву напечатать не удалось (2026-12-09)
-        void reportLetterAnswer(target, false);
+        // Отчёт родителю: нужную букву напечатать не удалось
+        void reportLetterAnswer(targetLetter, false);
         setPressedWrong(letter);
-        setStreak(0);
-        cancelVoiceSequence();
-        stopActionSound();
-        stopLetterSound();
-        stopWordSound();
+        setHintOn(false);
         announce('Попробуй ещё');
         const ns = wrongStreak + 1;
         setWrongStreak(ns);
@@ -337,21 +338,31 @@ export default function TypewriterScreen() {
     },
     [
       settingsLoaded,
-      target,
-      streak,
       wrongStreak,
       announce,
-      schedule,
       printLetter,
-      pickRandomWord,
-      startRound,
+      celebrate,
     ],
   );
 
   const repeatTask = useCallback(() => {
     playSfx('click');
-    speakTask(target);
-  }, [speakTask, target]);
+    const taskWord = wordRef.current;
+    if (taskWord) speakTask(taskWord.word);
+  }, [speakTask]);
+
+  /** «Далее ➡»: лента уезжает (лист ушёл в печать) - новое слово. */
+  const handleNext = useCallback(() => {
+    playSfx('click');
+    if (reduceMotion) {
+      startRound();
+      return;
+    }
+    Animated.timing(sheetSlide, { toValue: 1, duration: 380, useNativeDriver: true }).start(() => {
+      sheetSlide.setValue(0);
+      startRound();
+    });
+  }, [reduceMotion, startRound, sheetSlide]);
 
   // Уход с экрана: голос, таймеры (useTimers чистится сам).
   useEffect(() => {
@@ -362,6 +373,9 @@ export default function TypewriterScreen() {
       rewardVoiceRef.current = null;
       cancelVoiceSequence();
       stopAllSounds();
+      stopActionSound();
+      stopLetterSound();
+      stopWordSound();
       if (wrongTimerRef.current) clearTimeout(wrongTimerRef.current);
     };
   }, []);
@@ -382,7 +396,13 @@ export default function TypewriterScreen() {
     return out;
   }, [alphabet, cols]);
 
-  const paperW = Math.min(availW, keyW * SHEET_LETTERS + keyGap * (SHEET_LETTERS + 1) + SIZES.paddingMd * 2);
+  const wordLetters = useMemo(
+    () => (word ? word.word.toUpperCase().split('') : []),
+    [word],
+  );
+  const paperW = wordLetters.length
+    ? Math.min(availW, keyW * wordLetters.length + keyGap * (wordLetters.length + 1) + SIZES.paddingMd * 2 + r.s(44))
+    : Math.min(availW, r.s(280));
   const paperFont = Math.round(keyH * 0.6);
 
   const hintScale = hintPulse.interpolate({
@@ -407,7 +427,7 @@ export default function TypewriterScreen() {
   return (
     <ScreenBackground preset="game">
       <SafeAreaView style={styles.safeArea}>
-        {/* Шапка: назад · 🔊 «Повторить» · музыка (как «Найди букву») */}
+        {/* Шапка: назад · 🔊 «Повторить слово» · музыка */}
         <View style={[SCREEN_STYLES.topBar, styles.topBar]}>
           <BackButton />
           <View style={{ flex: 1, alignItems: 'center' }}>
@@ -416,7 +436,7 @@ export default function TypewriterScreen() {
               onPress={repeatTask}
               activeOpacity={0.8}
               accessibilityRole="button"
-              accessibilityLabel="Повторить задание"
+              accessibilityLabel="Повторить слово"
             >
               <Text style={{ fontSize: r.s(22) }}>🔊</Text>
             </TouchableOpacity>
@@ -425,33 +445,46 @@ export default function TypewriterScreen() {
         </View>
 
         <View style={styles.stage}>
-          {/* Бумажная лента: «отпечатанные» буквы, лист уезжает на 6-й */}
+          {/* Бумажная лента: эмодзи-подсказка + слоты слова. Слово целиком
+              НЕ показано (это диктант): напечатанные буквы проявляются. */}
           <Animated.View
             style={[
               styles.paper,
               { width: paperW, transform: [{ translateX: sheetTranslate }], opacity: sheetOpacity },
             ]}
+            accessibilityLabel={`Напечатано ${typedCount} из ${wordLetters.length}`}
           >
+            {word && (
+              <Text style={[styles.paperEmoji, { fontSize: Math.round(paperFont * 0.9) }]} aria-hidden>
+                {word.emoji}
+              </Text>
+            )}
             <View style={styles.paperRow}>
-              {printed.map((l, i) => (
-                <Animated.Text
-                  key={`${l}-${i}`}
-                  style={[
-                    styles.paperLetter,
-                    {
-                      fontSize: paperFont,
-                      color: DEEP_LETTER_COLORS[l] ?? APP_THEME.textPrimary,
-                      // Последняя буква появляется пружинкой печати
-                      ...(i === printed.length - 1 ? { transform: [{ scale: printScale }] } : null),
-                    },
-                  ]}
-                >
-                  {l}
-                </Animated.Text>
+              {wordLetters.map((l, i) => (
+                i < typedCount ? (
+                  <Animated.Text
+                    key={`${l}-${i}`}
+                    style={[
+                      styles.paperLetter,
+                      {
+                        fontSize: paperFont,
+                        color: DEEP_LETTER_COLORS[l] ?? APP_THEME.textPrimary,
+                        // Последняя буква появляется пружинкой печати
+                        ...(i === typedCount - 1 ? { transform: [{ scale: printScale }] } : null),
+                      },
+                    ]}
+                  >
+                    {l}
+                  </Animated.Text>
+                ) : (
+                  <Text key={`slot-${i}`} style={[styles.paperSlot, { fontSize: paperFont }]}>
+                    {'_'}
+                  </Text>
+                )
               ))}
-              {printed.length === 0 && (
+              {wordLetters.length === 0 && (
                 <Text style={[styles.paperHint, { fontSize: Math.round(paperFont * 0.5) }]}>
-                  печатай буквы
+                  печатай слово
                 </Text>
               )}
             </View>
@@ -459,14 +492,28 @@ export default function TypewriterScreen() {
             <View style={styles.carriage} />
           </Animated.View>
 
+          {/* «Далее ➡» - только после выполненного задания (без авто-перехода) */}
+          {phase === 'won' && (
+            <TouchableOpacity
+              style={[styles.nextBtn, { paddingHorizontal: r.s(28), paddingVertical: r.s(12) }]}
+              onPress={handleNext}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel="Дальше - новое слово"
+            >
+              <Text style={[styles.nextBtnText, { fontSize: r.s(20) }]}>Далее ➡</Text>
+            </TouchableOpacity>
+          )}
+
           {/* Клавиатура: весь алфавит рядами */}
           <View style={[styles.keyboard, { gap: keyGap }]}>
             {rows.map((row, ri) => (
               <View key={ri} style={[styles.keyRow, { gap: keyGap }]}>
                 {row.map((letter) => {
+                  const targetLetter = wordLetters[typedCount];
                   const isWrong = pressedWrong === letter;
                   const isRight = pressedRight === letter;
-                  const isHint = hintOn && letter === target;
+                  const isHint = phase === 'typing' && hintOn && letter === targetLetter;
                   return (
                     <Animated.View
                       key={letter}
@@ -476,7 +523,7 @@ export default function TypewriterScreen() {
                       ]}
                     >
                       <Pressable
-                        onPress={() => void handleKey(letter)}
+                        onPress={() => handleKey(letter)}
                         disabled={locked}
                         accessibilityRole="button"
                         accessibilityLabel={`Буква ${letter}`}
@@ -504,7 +551,7 @@ export default function TypewriterScreen() {
           </View>
         </View>
 
-        {/* Баннер серии (та же механика, что в «Найди букву») */}
+        {/* Баннер празднования */}
         {celebration && (
           <View pointerEvents="none" style={styles.celebrationHost}>
             <Text style={[styles.celebrationText, { fontSize: r.s(26) }]}>
@@ -513,12 +560,12 @@ export default function TypewriterScreen() {
           </View>
         )}
 
-        {/* Скрытый aria-live: анонсы для скринридера (как P2-4 в «Найди букву») */}
+        {/* Скрытый aria-live: анонсы для скринридера */}
         <View style={styles.srOnly} accessibilityLiveRegion="polite" aria-live="polite">
           <Text key={liveMsg.n}>{liveMsg.text}</Text>
         </View>
 
-        {/* Конфетти на звёздной серии */}
+        {/* Конфетти выполненного задания */}
         <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
       </SafeAreaView>
     </ScreenBackground>
@@ -539,7 +586,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: SIZES.paddingLg,
+    gap: SIZES.paddingMd,
     paddingHorizontal: SIZES.paddingSm,
   },
   paper: {
@@ -550,16 +597,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: SIZES.paddingMd,
     paddingVertical: SIZES.paddingSm,
     position: 'relative',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SIZES.paddingMd,
+    minHeight: 44 + SIZES.paddingSm * 2,
     ...SIZES.shadowMd,
   },
+  paperEmoji: { /* размер инлайном */ },
   paperRow: {
     flexDirection: 'row',
     gap: SIZES.paddingMd,
-    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'flex-start',
+    flexShrink: 1,
   },
   paperLetter: { fontWeight: '900', ...textShadowStyle(0, 1, 2, APP_THEME.inkShadow) },
+  paperSlot: { fontWeight: '900', color: APP_THEME.borderWarm },
   paperHint: { color: APP_THEME.textSoft },
   carriage: {
     position: 'absolute',
@@ -569,6 +622,17 @@ const styles = StyleSheet.create({
     height: 3,
     borderRadius: 2,
     backgroundColor: APP_THEME.accentRed,
+  },
+  nextBtn: {
+    backgroundColor: APP_THEME.accentGreen,
+    borderRadius: SIZES.radiusRound,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...SIZES.shadowMd,
+  },
+  nextBtnText: {
+    fontWeight: 'bold',
+    color: APP_THEME.textDark,
   },
   keyboard: { alignItems: 'center' },
   keyRow: { flexDirection: 'row', justifyContent: 'center' },

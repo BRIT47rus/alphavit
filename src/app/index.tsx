@@ -764,8 +764,11 @@ export default function HomeScreen() {
     // prefetch-лесница уводила бы меню на лабиринты через ~4 с после старта
     // (поймано локальным прогоном 768×1024). Мост не греем: его «пакет» -
     // один крошечный экран.
+    // «Разбуди букву» (2026-12-09) - та же ловушка: с волны «только в
+    // тренажёре» её mount-эффект при заходе без параметров делает
+    // router.replace('/') - prefetch уводил бы меню на главную.
     const timers = gameList
-      .filter((game) => game.route !== '/labyrinth')
+      .filter((game) => game.route !== '/labyrinth' && game.route !== '/wake-letter')
       .map((game, i) =>
         setTimeout(() => {
           if (!hasAnyGesture()) router.prefetch(game.route as Href);
