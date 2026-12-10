@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import Head from 'expo-router/head';
@@ -124,7 +125,38 @@ const GAMEPLAY_ROUTES = new Set([
  */
 function LanguageScreenLayout({ children }: { children: React.ReactElement }) {
   const lang = useLang();
-  return <Fragment key={lang}>{children}</Fragment>;
+  // Android edge-to-edge (2026-12-10, QA S22/Android 16): окно приложения
+  // рисует под статус-баром и ВЫРЕЗОМ камеры (layoutInDisplayCutoutMode=
+  // always, opt-out на targetSdk 36 нет), а RN SafeAreaView на Android
+  // инсетов НЕ даёт - шапки, слоты и кнопки обрезались у дырки камеры
+  // («всё обрезается» на экранах сбора). Один паддинг на общем врапере
+  // экранов чинит все экраны разом. useResponsive на Android вычитает те
+  // же инсеты - экраны считают раскладки по КОНТЕНТНОЙ площади.
+  // iOS: RN SafeAreaView работает, паддинг/вычитание не делаем (иначе
+  // двойной отступ). Веб: инсеты 0 - без изменений.
+  // Полосы инсетов закрашены верхней точкой общего градиента фона.
+  const insets = useSafeAreaInsets();
+  const isAndroid = Platform.OS === 'android';
+  const insetTop = isAndroid ? insets.top : 0;
+  const insetBottom = isAndroid ? insets.bottom : 0;
+  const insetLeft = isAndroid ? insets.left : 0;
+  const insetRight = isAndroid ? insets.right : 0;
+  return (
+    <Fragment key={lang}>
+      <View
+        style={{
+          flex: 1,
+          paddingTop: insetTop,
+          paddingLeft: insetLeft,
+          paddingRight: insetRight,
+          paddingBottom: insetBottom,
+          backgroundColor: APP_THEME.backgroundGradient.colors[0],
+        }}
+      >
+        {children}
+      </View>
+    </Fragment>
+  );
 }
 
 /**
@@ -389,6 +421,12 @@ export default function RootLayout() {
         <title>{gameSeoTitle(pathname) ?? 'Буквоша - от буквы к слову, играя'}</title>
       </Head>
       <MusicProvider>
+        {/* Корневой SafeAreaProvider (2026-12-10): useResponsive читает инсеты
+            (контентная площадь на Android) - хук бросает исключение без
+            провайдера, а оверлеи уровня корня (GameLoadingOverlay, KidAlertHost)
+            живут ВНЕ провайдера навигатора. Вложенность с внутренним
+            SafeAreaProviderCompat безвредна. */}
+        <SafeAreaProvider>
         {booted ? (
           storageFailed ? (
             <View style={styles.errorRoot}>
@@ -461,6 +499,7 @@ export default function RootLayout() {
         />
         {/* Детские диалоги вместо системного Alert: крупный текст + озвучка */}
         <KidAlertHost />
+        </SafeAreaProvider>
       </MusicProvider>
     </>
   );

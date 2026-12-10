@@ -1,4 +1,5 @@
 import { Platform, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export type DeviceType = 'small-phone' | 'phone' | 'large-phone' | 'tablet' | 'web';
 
@@ -67,7 +68,21 @@ export type Responsive = {
 };
 
 export function useResponsive(): Responsive {
-  const { width, height } = useWindowDimensions();
+  const { width: rawWidth, height: rawHeight } = useWindowDimensions();
+  // Android edge-to-edge (2026-12-10, QA S22/Android 16): контент живёт ВНУТРИ
+  // паддинга инсетов (LanguageScreenLayout в _layout), а RN SafeAreaView на
+  // Android инсетов не даёт. Отдаём экранам КОНТЕНТНЫЕ размеры: все бюджеты
+  // раскладок (меню, «собери...», кубики, родительский гейт) считаются по
+  // контейнеру и не переполняют его обрезкой. iOS: RN SafeAreaView работает,
+  // не вычитаем (иначе двойной паддинг). Веб: инсеты 0 - без изменений.
+  const insets = useSafeAreaInsets();
+  const isAndroid = Platform.OS === 'android';
+  const width = isAndroid
+    ? Math.max(0, rawWidth - insets.left - insets.right)
+    : rawWidth;
+  const height = isAndroid
+    ? Math.max(0, rawHeight - insets.top - insets.bottom)
+    : rawHeight;
 
   const isWeb = Platform.OS === 'web';
   const isLandscape = width > height;
