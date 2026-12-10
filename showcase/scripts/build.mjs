@@ -99,6 +99,7 @@ const ASSET_SOURCES = {
   '/js/diplomy.js': 'scripts/diplomy.js',
   '/js/skazka-s-imenem.js': 'scripts/skazka-s-imenem.js',
   '/js/plan-na-nedelyu.js': 'scripts/plan-na-nedelyu.js',
+  '/js/parent-navigator.js': 'scripts/parent-navigator.js',
   '/js/maze-word.js': 'scripts/maze-word.js',
   '/js/kross-svoi.js': 'scripts/kross-svoi.js',
 };
@@ -277,6 +278,9 @@ const PAGES = [
   { file: 'pechat-diplomy.html', dist: 'pechat/diplomy/index.html', url: '/pechat/diplomy/' },
   { file: 'skazki-s-imenem.html', dist: 'skazki/s-imenem/index.html', url: '/skazki/s-imenem/' },
   { file: 'plan-na-nedelyu.html', dist: 'plan-na-nedelyu/index.html', url: '/plan-na-nedelyu/' },
+  /* Родительский маршрут и навигатор по домашним трудностям (2026-12-10). */
+  { file: 'roditelyam.html', dist: 'roditelyam/index.html', url: '/roditelyam/' },
+  { file: 'chto-delat-esli.html', dist: 'chto-delat-esli/index.html', url: '/chto-delat-esli/' },
   { file: 'kubiki-zayceva.html', dist: 'kubiki-zayceva/index.html', url: '/kubiki-zayceva/' },
   { file: 'uchimsya-chitat-po-slogam.html', dist: 'uchimsya-chitat-po-slogam/index.html', url: '/uchimsya-chitat-po-slogam/' },
   { file: 'kak-nauchit-rebenka-chitat-po-angliyski-phonics-cvc.html', dist: 'kak-nauchit-rebenka-chitat-po-angliyski-phonics-cvc/index.html', url: '/kak-nauchit-rebenka-chitat-po-angliyski-phonics-cvc/' },
@@ -699,8 +703,11 @@ const NAV_SECTIONS = [
   '/poleznoe/', '/en/poleznoe/', '/subscription/', '/about/', '/en/about/',
   // Меню 2026-12-10: новые пункты верхнего уровня тоже подсвечивают раздел.
   '/igry/', '/pechat/', '/skazki/', '/vozrast/', '/zadanie-na-segodnya/',
+  '/roditelyam/', '/chto-delat-esli/',
 ];
-const navSection = (url) => NAV_SECTIONS.find((s) => url === s || url.startsWith(s)) ?? url;
+const navSection = (url) => url === '/chto-delat-esli/'
+  ? '/roditelyam/'
+  : NAV_SECTIONS.find((s) => url === s || url.startsWith(s)) ?? url;
 const markCurrent = (block, url) => {
   const href = navSection(url);
   return block.split(`href="${href}">`).join(`href="${href}" aria-current="page">`);
@@ -778,6 +785,8 @@ const SEARCH_SECTIONS = {
   'treker-bukv': 'Трекер букв',
   'zadanie-na-segodnya': 'Задание на сегодня',
   'otchet': 'Родителям',
+  'roditelyam': 'Родителям',
+  'chto-delat-esli': 'Родителям',
   en: 'English',
   bukvosha: 'Игра «Буквоша»',
   cifry: 'Цифры',

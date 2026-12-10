@@ -53,14 +53,14 @@
       var letter = box.getAttribute('data-letter');
       var isKnown = known[letter] !== undefined;
       box.checked = isKnown;
-      box.setAttribute('aria-label', 'Буква ' + letter + (isKnown ? ' - выучена' : ''));
+       box.setAttribute('aria-label', 'Буква ' + letter + (isKnown ? ' - отмечена в трекере' : ''));
       /* Дублируем :has из CSS классом: старые браузеры без :has тоже видят отметку */
       var cell = box.closest('.treker__cell');
       if (cell) cell.classList.toggle('treker__cell--on', isKnown);
       if (isKnown) knownCount += 1;
       else if (!firstUnknown) firstUnknown = box;
     });
-    countEl.textContent = 'Выучено ' + knownCount + ' из ' + boxes.length;
+     countEl.textContent = 'Отмечено ' + knownCount + ' из ' + boxes.length + ' букв';
     if (firstUnknown) {
       nextWrap.hidden = false;
       allDoneEl.hidden = true;

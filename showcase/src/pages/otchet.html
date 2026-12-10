@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Отчёт для родителей: что выучено за неделю | Буквоша</title>
-  <meta name="description" content="Сколько букв выучено за неделю, серия ежедневных заданий и готовые листы с этими буквами для печати. Отчёт собирается в вашем браузере.">
+  <title>Отчёт для родителей: отметки за неделю | Буквоша</title>
+  <meta name="description" content="Сводка родительских отметок в трекере букв и заданий за неделю, ссылки на листы и памятный диплом. Не автоматическая проверка знаний; данные остаются в браузере.">
   <link rel="canonical" href="https://bukvosha.example/otchet/">
   <!--HREFLANG-->
   <meta name="theme-color" content="#a8d8ff">
 
-  <meta property="og:title" content="Отчёт для родителей: что выучено за неделю">
-  <meta property="og:description" content="Сколько букв выучено за неделю, серия ежедневных заданий и готовые листы с этими буквами для печати.">
+  <meta property="og:title" content="Отчёт для родителей: отметки за неделю">
+  <meta property="og:description" content="Сводка букв и заданий, отмеченных взрослым, ссылки на листы и памятный диплом.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://bukvosha.example/otchet/">
   <meta property="og:image" content="https://bukvosha.example/img/og-cover.jpg">
@@ -21,8 +21,8 @@
   <meta property="og:site_name" content="Буквоша">
 
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Отчёт для родителей: что выучено за неделю">
-  <meta name="twitter:description" content="Сколько букв выучено за неделю, серия ежедневных заданий и готовые листы с этими буквами для печати.">
+  <meta name="twitter:title" content="Отчёт для родителей: отметки за неделю">
+  <meta name="twitter:description" content="Сводка отметок букв и заданий, листы для печати и памятный диплом.">
   <meta name="twitter:image" content="https://bukvosha.example/img/og-cover.jpg">
 
   <link rel="icon" href="/img/favicon.png" type="image/png">
@@ -39,7 +39,7 @@
     "url": "https://bukvosha.example/otchet/",
     "applicationCategory": "EducationalApplication",
     "operatingSystem": "Любой браузер",
-    "description": "Родительский отчёт: буквы, выученные за неделю, серия ежедневных заданий и листы для печати с этими буквами. Данные хранятся только в браузере.",
+    "description": "Родительская сводка отметок трекера букв и заданий за неделю. Данные хранятся только в браузере.",
     "inLanguage": "ru",
     "isAccessibleForFree": true,
     "isFamilyFriendly": true,
@@ -68,8 +68,8 @@
       </nav>
       <div class="page-panel hero-panel">
         <h1>Отчёт для родителей</h1>
-        <p class="lead">Коротко и по делу: сколько букв выучено за неделю, как идёт серия заданий - и готовые листы с этими буквами, чтобы закрепить их на бумаге.</p>
-        <p class="subscribe__note">Отчёт собирается из отметок этого браузера: никакой регистрации, данные не уходят с устройства.</p>
+        <p class="lead">Коротко и по делу: какие буквы вы отметили в трекере за неделю, сколько заданий отметили выполненными и какие листы можно распечатать.</p>
+        <p class="subscribe__note">Это сводка ваших отметок, а не автоматическая проверка знаний: отчёт не собирает ответы из игр и не видит, как ребёнок выполнил бумажное задание. Данные остаются в этом браузере.</p>
       </div>
 
       <!--AD_SLOT-->
@@ -79,13 +79,13 @@
         <noscript><p class="form-status">Отчёт собирается в браузере из отметок трекера и заданий - включите JavaScript, и сводка появится сама.</p></noscript>
 
         <div data-report>
-          <h3>Буквы за неделю: <span data-report-week-range></span></h3>
+          <h3>Буквы, отмеченные за неделю: <span data-report-week-range></span></h3>
           <ul class="otchet__week-list" data-report-week-list hidden></ul>
-          <p class="otchet__empty" data-report-week-empty hidden>За последние 7 дней новых букв не отмечено. Зато отмечать легко: откройте <a href="/treker-bukv/">трекер букв</a> и поставьте галочку напротив той, что ребёнок назвал сам.</p>
+          <p class="otchet__empty" data-report-week-empty hidden>За последние 7 дней вы не отмечали новые буквы. Если хотите, откройте <a href="/treker-bukv/">трекер букв</a> и отметьте те, которые ребёнок узнаёт уверенно.</p>
 
-          <h3>Итого</h3>
+          <h3>Отметки в трекере</h3>
           <p class="otchet__total" data-report-total aria-live="polite">Считаем...</p>
-          <ul class="otchet__chips" data-report-chips hidden aria-label="Выученные буквы"></ul>
+          <ul class="otchet__chips" data-report-chips hidden aria-label="Буквы, отмеченные родителем"></ul>
 
           <h3>Ежедневные задания</h3>
           <p class="otchet__daily" data-report-daily>Считаем...</p>
@@ -93,13 +93,13 @@
       </section>
 
       <section class="section-card accent-edge--gold" aria-labelledby="diploma" data-diploma>
-        <h2 id="diploma">Диплом «Знаю N букв»</h2>
-        <p>Покажите ребёнку, сколько букв он уже знает: диплом можно скачать или отправить в семейный чат. Имя и число остаются в браузере.</p>
+        <h2 id="diploma">Памятный диплом по отметкам</h2>
+        <p>На диплом попадёт число букв, отмеченных вами в трекере. Это памятная карточка, а не проверка знаний; изображение можно скачать или отправить близким. Имя и число остаются в браузере.</p>
         <p class="otchet__empty" data-diploma-note hidden></p>
         <div data-diploma-body hidden>
           <label class="diploma__label" for="diploma-name">Имя ребёнка (необязательно)</label>
           <input class="diploma__input" id="diploma-name" type="text" maxlength="30" autocomplete="off" placeholder="Например, Маша" data-diploma-name>
-          <canvas class="diploma__canvas" data-diploma-canvas role="img" aria-label="Диплом с числом выученных букв"></canvas>
+          <canvas class="diploma__canvas" data-diploma-canvas role="img" aria-label="Диплом с числом отмеченных букв"></canvas>
           <div class="btn-row">
             <button class="btn" type="button" data-diploma-download>Скачать PNG</button>
             <button class="btn btn--outline" type="button" data-diploma-share hidden>Поделиться</button>
@@ -110,19 +110,20 @@
       <section class="section-card accent-edge--blue" aria-labelledby="how">
         <h2 id="how">Как читать этот отчёт</h2>
         <ol>
-          <li><strong>Неделя - это семь дней до сегодняшнего.</strong> Буква попадёт в список, если вы отметили её в трекере за это время.</li>
-          <li><strong>К каждой букве - лист.</strong> Пропись и раскраска: игра научила узнавать, а лист закрепляет рукой. Пять-десять минут за столом - и буква переезжает в долгую память.</li>
-          <li><strong>«Знаем» - только уверенные буквы.</strong> Правило трекера: ребёнок назвал букву три раза в разные дни без подсказки. Угадал - не считается.</li>
+          <li><strong>Неделя - это семь дней до сегодняшнего.</strong> В список попадут буквы, которые вы отметили в трекере за это время.</li>
+          <li><strong>К каждой отметке есть лист.</strong> Пропись и раскраска помогут ещё раз встретить букву на бумаге. Это дополнительная практика, а не гарантия запоминания.</li>
+          <li><strong>Решение об отметке принимает взрослый.</strong> Трекер не проверяет ответы и не требует определённого количества попыток. Если вы сомневаетесь, оставьте букву без отметки и вернитесь к ней позже.</li>
         </ol>
-        <p class="callout"><strong>Важно:</strong> этот отчёт - для вас, а не для ребёнка. Хвалите за каждую букву и за серию: дети 2-7 лет растут от «молодец», а не от «осталось двадцать букв».</p>
+        <p class="callout"><strong>Важно:</strong> это удобная семейная заметка, не диагностика и не оценка развития. Отметки не заменяют наблюдение родителя или консультацию специалиста.</p>
       </section>
 
       <section class="section-card" aria-labelledby="next">
         <h2 id="next">Что рядом</h2>
         <ul class="related-list">
-          <li><a href="/treker-bukv/"><b>Трекер букв</b><span>отметки выученных букв - источник этого отчёта</span></a></li>
+          <li><a href="/treker-bukv/"><b>Трекер букв</b><span>родительские отметки, на которых основан этот отчёт</span></a></li>
           <li><a href="/zadanie-na-segodnya/"><b>Задание на сегодня</b><span>одно короткое занятие в день и серия дней</span></a></li>
           <li><a href="/podbor/"><b>Подборка занятий</b><span>три вопроса о ребёнке - готовый набор игр и листов</span></a></li>
+          <li><a href="/roditelyam/"><b>Все инструменты для родителей</b><span>маршрут от подбора занятия до недельной сводки</span></a></li>
           <li><a href="/poleznoe/kalendar-zanyatiy-30-dney/"><b>Календарь на 30 дней</b><span>готовый план: по 10 минут в день</span></a></li>
         </ul>
       </section>

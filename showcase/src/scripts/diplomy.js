@@ -24,7 +24,7 @@
     slog: { title: 'Первый слог', text: 'Первый слог прочитан самостоятельно' },
     skazka: { title: 'Первая сказка', text: 'Первая сказка прочитана самостоятельно' },
     week: { title: 'Неделя занятий', text: '7 дней занятий подряд без пропусков' },
-    letters: { title: 'Знаю буквы', text: '' }
+    letters: { title: 'Мои буквы', text: '' }
   };
 
   var bukvWord = function (n) {
@@ -162,7 +162,7 @@
     var text = item.text;
     if (kind === 'letters') {
       var n = Math.max(1, Math.min(33, parseInt(countEl.value, 10) || 1));
-      text = 'Знает ' + n + ' ' + bukvWord(n) + ' русского алфавита';
+      text = 'Отмечено ' + n + ' ' + bukvWord(n) + ' русского алфавита';
     }
     var emoji = kind === 'letters' ? '🔤' : kind === 'week' ? '📅' : kind === 'skazka' ? '📖' : '⭐';
 

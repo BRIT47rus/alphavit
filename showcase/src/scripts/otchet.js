@@ -1,4 +1,4 @@
-/* Отчёт для родителей (2026-12-09): сводка из данных браузера.
+/* Отчёт для родителей (2026-12-09): сводка только из пользовательских отметок браузера.
    Источники:
    - bukwosha_treker (формат 2026-12-09: { "А": "2026-12-05", ... } - буква = дата отметки;
      старый формат-массив [ "А", ... ] читается без дат: буквы в «всего», но не в неделе);
@@ -152,7 +152,7 @@
   if (totalEl) {
     totalEl.textContent = knownLetters.length === 0
       ? 'Пока не отмечено ни одной буквы'
-      : 'Всего выучено ' + knownLetters.length + ' из 33 букв';
+      : 'Отмечено ' + knownLetters.length + ' из 33 букв';
   }
 
   if (chipsEl) {
@@ -227,14 +227,14 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       var name = nameEl && nameEl.value.trim();
-      ctx.fillStyle = muted;
-      ctx.font = '800 56px Nunito, sans-serif';
-      ctx.fillText('ДИПЛОМ', W / 2, 150);
+       ctx.fillStyle = muted;
+       ctx.font = '800 56px Nunito, sans-serif';
+       ctx.fillText('ПАМЯТНЫЙ ДИПЛОМ', W / 2, 150);
       ctx.fillStyle = ink;
       ctx.font = '700 44px Nunito, sans-serif';
-      ctx.fillText(name || 'Маленький читатель', W / 2, 240);
-      ctx.font = '900 84px Nunito, sans-serif';
-      ctx.fillText('Знаю ' + count + ' ' + bukvWord(count), W / 2, 380);
+       ctx.fillText(name || 'Маленький читатель', W / 2, 240);
+       ctx.font = '900 84px Nunito, sans-serif';
+       ctx.fillText('Отмечено ' + count + ' ' + bukvWord(count), W / 2, 380);
       ctx.fillStyle = muted;
       ctx.font = '700 40px Nunito, sans-serif';
       ctx.fillText(count === 33 ? 'Весь алфавит!' : 'из 33 букв русского алфавита', W / 2, 470);
@@ -284,7 +284,7 @@
             navigator.share({
               files: [file],
               title: 'Диплом «Буквоша»',
-              text: 'Знаю ' + count + ' ' + bukvWord(count) + '! Играем в «Буквошу»: bukwosha.ru'
+               text: 'Отмечено ' + count + ' ' + bukvWord(count) + ' в трекере «Буквоши».'
             }).catch(function () {});
           });
         });
