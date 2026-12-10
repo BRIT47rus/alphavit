@@ -1,4 +1,5 @@
 import React from 'react';
+import { useSkiaLoaded } from '../vocab/skiaLoad';
 import SkiaErrorBoundary from './SkiaErrorBoundary';
 
 /** Модуль, который грузится только ПОСЛЕ инициализации CanvasKit. */
@@ -37,7 +38,13 @@ export type SkiaGateProps = {
  * файл для типов).
  */
 export default function SkiaGate({ load, active = true, fallback, stageProps }: SkiaGateProps) {
+  // Хук - ДО любых early return (правила хуков). На native Skia выключена
+  // (vocab/skiaLoad.ts, NATIVE_SKIA_ENABLED=false): web-only сцены
+  // монтировать нельзя - Worklets FATAL на UI-ране. Web-близнец
+  // SkiaGate.web.tsx не затронут.
+  const skiaReady = useSkiaLoaded();
   if (!active) return null;
+  if (skiaReady === false) return fallback ?? null;
   const Stage = load().default;
   return (
     <SkiaErrorBoundary fallback={fallback}>

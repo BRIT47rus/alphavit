@@ -26,7 +26,24 @@ function hasNativeSkia(): boolean {
   }
 }
 
-const nativeSkiaReady: boolean = Platform.OS === 'web' ? false : hasNativeSkia();
+/**
+ * Skia на NATIVE — ВЫКЛЮЧЕНА до отдельной native-QA волны.
+ *
+ * Все сцены (SkiaConfetti/StarBurst/MagicTrail/AnimatedLetter/
+ * CharacterEffects...) писались и проверялись ТОЛЬКО под web-CanvasKit.
+ * В нативных сборках (EAS, 2026-12-10) нативный модуль Skia впервые
+ * оказался в сборке (зависимость в package.json → автолинкинг) —
+ * hasNativeSkia() стал возвращать true, гейты SkiaGate открылись, и
+ * web-сцены начали падать на UI-ране: [Worklets] Tried to synchronously
+ * call a Remote Function (детерминированный краш /skia-demo; в играх -
+ * конфетти/салют на победе). NATIVE_SKIA_ENABLED=false держит ВСЕ гейты
+ * закрытыми: SkiaConfettiOnDemand уходит в RN-салют, StarBurst/MagicTrail
+ * и прямые SkiaGate - в fallback/null. Включать только после native-QA
+ * каждой сцены (dev-сборка + Metro).
+ */
+const NATIVE_SKIA_ENABLED = false;
+
+const nativeSkiaReady: boolean = NATIVE_SKIA_ENABLED && hasNativeSkia();
 
 /** Идемпотентная «загрузка»: на native Skia уже в сборке, грузить нечего. */
 export function loadSkiaWebSafe(): Promise<boolean> {
