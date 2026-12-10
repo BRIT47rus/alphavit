@@ -132,21 +132,34 @@ img { max-width: 100%; height: auto; }
   gap: 4px;
   flex-wrap: wrap;
   justify-content: flex-end;
+  /* 2026-12-10: без align-items ссылки растягивались до высоты переключателя
+     темы (44 px вместо 36) - текст уезжал вниз. */
+  align-items: center;
 }
+/* Меню 2026-12-10: были «таблетки» с крупными скруглениями и текстом,
+   который вставал не по центру пилюли. Теперь - компактные прямоугольные
+   чипы: высота меньше, скругление 8 px, текст центрируется флексом. */
 .site-nav a {
-  display: inline-block;
-  padding: 9px 12px;
-  border-radius: var(--radius-round);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
   text-decoration: none;
   color: var(--text-primary);
   font-weight: 600;
   font-size: 0.95rem;
+  line-height: 1.15;
+  text-align: center;
+  transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
 .site-nav a:hover { background: var(--bg-section-alt); }
 .site-nav a[aria-current='page'] {
   background: var(--btn-flow);
   background-size: 200% 100%;
   color: var(--on-letter);
+  box-shadow: var(--shadow-sm);
 }
 .site-nav a.lang-switch {
   min-width: 44px;
@@ -340,7 +353,11 @@ html:not(.js) .site-header .site-nav { padding-right: 60px; }
    Слоган под логотипом уходит до 1200 px, иначе ссылки не помещаются. */
 @media (min-width: 1024px) {
   .site-header .site-nav { flex-wrap: nowrap; white-space: nowrap; }
-  .site-header .site-nav a { padding: 9px 10px; font-size: 0.9rem; }
+  /* 2026-12-10: боковые отступы 10 → 8 px. В меню добавились «Печать»,
+     «Сказки» и «По возрасту»; при 1200-1296 px с формой поиска шапка
+     вылезала за колонку 1080 на 22 px (замер Playwright). −2 px × 6 ссылок
+     возвращают её в сетку без изменения размера шрифта. */
+  .site-header .site-nav a { min-height: 34px; padding: 5px 8px; font-size: 0.9rem; }
 }
 @media (min-width: 768px) and (max-width: 1199px) {
   .site-header__slogan { display: none; }

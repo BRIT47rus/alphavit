@@ -680,7 +680,11 @@ const PWA_EN = read(path.join(SRC, 'partials', 'pwa.en.html'));
 
 /* Пункт меню текущего раздела получает aria-current (шапка и мобильное меню).
    Статьи «Полезного» подсвечивают «Полезное», страницы о проекте - «О разработчике». */
-const NAV_SECTIONS = ['/poleznoe/', '/en/poleznoe/', '/subscription/', '/about/', '/en/about/'];
+const NAV_SECTIONS = [
+  '/poleznoe/', '/en/poleznoe/', '/subscription/', '/about/', '/en/about/',
+  // Меню 2026-12-10: новые пункты верхнего уровня тоже подсвечивают раздел.
+  '/igry/', '/pechat/', '/skazki/', '/vozrast/', '/zadanie-na-segodnya/',
+];
 const navSection = (url) => NAV_SECTIONS.find((s) => url === s || url.startsWith(s)) ?? url;
 const markCurrent = (block, url) => {
   const href = navSection(url);
