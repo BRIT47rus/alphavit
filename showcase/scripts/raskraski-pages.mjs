@@ -235,7 +235,7 @@ ${poemBlocks}
         <p><strong>Типичная ошибка.</strong> ${note.mistake}</p>
         <p><strong>Как проверить.</strong> ${note.check}</p>
         <p>Слова для устного разбора: ${note.words.map((w) => hl(w, r.letter)).join(', ')}.</p>
-        <p class="subscribe__note">Раскраска продолжает занятие без экрана: распечатайте <a href="/pechat/propisi/bukva-${r.slug}/">прописи с буквой ${r.letter}</a> и <a href="/pechat/labirinty/bukva-${r.slug}/">лабиринт «${esc(r.word)}»</a>.</p>
+        <p class="subscribe__note">Раскраска продолжает занятие без экрана: распечатайте <a href="/pechat/propisi/bukva-${r.slug}/">прописи с буквой ${r.letter}</a> и <a href="/pechat/labirinty/bukva-${r.slug}/">лабиринт «${esc(r.word)}»</a>. Или обведите букву пальцем в игре: <a href="${GAME_ROOT}/draw-letter?letter=${encodeURIComponent(r.letter)}" target="_blank" rel="noopener">«Рисовалка» с буквой ${r.letter}</a>.</p>
       </section>
 
 ${relatedList(rel)}

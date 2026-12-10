@@ -92,6 +92,21 @@
         </div>
       </section>
 
+      <section class="section-card accent-edge--gold" aria-labelledby="diploma" data-diploma>
+        <h2 id="diploma">Диплом «Знаю N букв»</h2>
+        <p>Покажите ребёнку, сколько букв он уже знает: диплом можно скачать или отправить в семейный чат. Имя и число остаются в браузере.</p>
+        <p class="otchet__empty" data-diploma-note hidden></p>
+        <div data-diploma-body hidden>
+          <label class="diploma__label" for="diploma-name">Имя ребёнка (необязательно)</label>
+          <input class="diploma__input" id="diploma-name" type="text" maxlength="30" autocomplete="off" placeholder="Например, Маша" data-diploma-name>
+          <canvas class="diploma__canvas" data-diploma-canvas role="img" aria-label="Диплом с числом выученных букв"></canvas>
+          <div class="btn-row">
+            <button class="btn" type="button" data-diploma-download>Скачать PNG</button>
+            <button class="btn btn--outline" type="button" data-diploma-share hidden>Поделиться</button>
+          </div>
+        </div>
+      </section>
+
       <section class="section-card accent-edge--blue" aria-labelledby="how">
         <h2 id="how">Как читать этот отчёт</h2>
         <ol>

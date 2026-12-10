@@ -2733,6 +2733,35 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
   margin: 0 0 16px;
 }
 
+/* Диплом «Знаю N букв» (2026-12-10): картинка 3:2, имя - поле без рамки-вопроса. */
+.diploma__label {
+  display: block;
+  font-weight: 700;
+  margin: 8px 0 4px;
+}
+.diploma__input {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 2px solid var(--text-muted);
+  border-radius: var(--radius-md);
+  margin-bottom: 14px;
+}
+.diploma__canvas {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  margin: 0 0 14px;
+}
+
 .otchet__total {
   font-size: 1.1rem;
   font-weight: 700;

@@ -172,4 +172,123 @@
       ? 'Ежедневные задания пока не отмечались - начните на странице «Задание на сегодня».'
       : 'Заданий за неделю: ' + weekTasks + '. Текущая серия: ' + streak + '.';
   }
+
+  /* Диплом «Знаю N букв» (2026-12-10): картинка рисуется в canvas, имя и число
+     никуда не уходят. Поделиться - Web Share API с файлом (телефон), иначе -
+     только скачать PNG. */
+  var diploma = document.querySelector('[data-diploma]');
+  if (diploma) {
+    var count = knownLetters.length;
+    var noteEl = diploma.querySelector('[data-diploma-note]');
+    var bodyEl = diploma.querySelector('[data-diploma-body]');
+    var canvas = diploma.querySelector('[data-diploma-canvas]');
+    var nameEl = diploma.querySelector('[data-diploma-name]');
+    var downloadBtn = diploma.querySelector('[data-diploma-download]');
+    var shareBtn = diploma.querySelector('[data-diploma-share]');
+
+    var bukvWord = function (n) {
+      var m10 = n % 10;
+      var m100 = n % 100;
+      if (m10 === 1 && m100 !== 11) return 'букву';
+      if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'буквы';
+      return 'букв';
+    };
+    var cssVar = function (name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    };
+    var roundRect = function (ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    };
+
+    var drawDiploma = function () {
+      var W = 1200;
+      var H = 800;
+      var ctx = canvas.getContext('2d');
+      canvas.width = W;
+      canvas.height = H;
+      var paper = cssVar('--bg-card');
+      var ink = cssVar('--text-primary');
+      var muted = cssVar('--text-secondary');
+      var grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, cssVar('--letter-б') || paper);
+      grad.addColorStop(0.5, cssVar('--letter-а') || paper);
+      grad.addColorStop(1, cssVar('--letter-у') || paper);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = paper;
+      roundRect(ctx, 60, 60, W - 120, H - 120, 36);
+      ctx.fill();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      var name = nameEl && nameEl.value.trim();
+      ctx.fillStyle = muted;
+      ctx.font = '800 56px Nunito, sans-serif';
+      ctx.fillText('ДИПЛОМ', W / 2, 150);
+      ctx.fillStyle = ink;
+      ctx.font = '700 44px Nunito, sans-serif';
+      ctx.fillText(name || 'Маленький читатель', W / 2, 240);
+      ctx.font = '900 84px Nunito, sans-serif';
+      ctx.fillText('Знаю ' + count + ' ' + bukvWord(count), W / 2, 380);
+      ctx.fillStyle = muted;
+      ctx.font = '700 40px Nunito, sans-serif';
+      ctx.fillText(count === 33 ? 'Весь алфавит!' : 'из 33 букв русского алфавита', W / 2, 470);
+      ctx.fillStyle = ink;
+      ctx.font = '700 36px Nunito, sans-serif';
+      ctx.fillText(humanDate(today) + ' ' + today.getFullYear(), W / 2, 600);
+      ctx.fillStyle = muted;
+      ctx.font = '700 32px Nunito, sans-serif';
+      ctx.fillText('Буквоша · bukwosha.ru', W / 2, 670);
+    };
+
+    var toBlob = function (cb) {
+      canvas.toBlob(cb, 'image/png');
+    };
+
+    if (count === 0) {
+      if (noteEl) {
+        noteEl.textContent = 'Диплом появится, когда отметите первую букву в трекере.';
+        noteEl.hidden = false;
+      }
+    } else {
+      if (bodyEl) bodyEl.hidden = false;
+      drawDiploma();
+      if (nameEl) nameEl.addEventListener('input', drawDiploma);
+      if (downloadBtn) {
+        downloadBtn.addEventListener('click', function () {
+          toBlob(function (blob) {
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'bukwosha-diplom.png';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+          });
+        });
+      }
+      var canShareFiles = false;
+      try {
+        canShareFiles = Boolean(navigator.canShare && navigator.canShare({ files: [new File([''], 'd.png', { type: 'image/png' })] }));
+      } catch (e) { canShareFiles = false; }
+      if (shareBtn && canShareFiles) {
+        shareBtn.hidden = false;
+        shareBtn.addEventListener('click', function () {
+          toBlob(function (blob) {
+            var file = new File([blob], 'bukwosha-diplom.png', { type: 'image/png' });
+            navigator.share({
+              files: [file],
+              title: 'Диплом «Буквоша»',
+              text: 'Знаю ' + count + ' ' + bukvWord(count) + '! Играем в «Буквошу»: bukwosha.ru'
+            }).catch(function () {});
+          });
+        });
+      }
+    }
+  }
 })();
