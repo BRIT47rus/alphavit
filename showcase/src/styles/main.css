@@ -667,7 +667,7 @@ details[open]::details-content {
 .game-card--raskraski { border-color: var(--accent-green); }
 .game-card--laberint { border-color: var(--accent-gold); }
 .game-card--slovarnye { border-color: var(--accent-orange); }
-.game-card--slovarnye .game-card__cta { color: var(--accent-orange); }
+.game-card--slovarnye .game-card__cta { color: var(--accent-orange-dark); }
 .game-card__badge {
   position: absolute;
   top: -12px;
@@ -1299,7 +1299,14 @@ html:not(.js) .riddle-reveal { display: none; }
   flex-wrap: wrap;
   gap: 8px 16px;
 }
-.site-footer__nav a { text-decoration: none; font-weight: 600; }
+.site-footer__nav a {
+  /* Тап-зона ≥44px (2026-12-10): ссылки в подвале были 19–23px высотой. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+  font-weight: 600;
+}
 .site-footer__copy {
   color: var(--text-secondary);
   font-size: 0.85rem;
@@ -1350,6 +1357,7 @@ html:not(.js) .riddle-reveal { display: none; }
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  min-height: 44px;
   font-weight: 600;
   color: var(--text-primary);
   text-decoration: none;
@@ -2019,7 +2027,7 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
 .footer-feedback {
   flex: none;
   padding: 4px 12px;
-  min-height: 36px;
+  min-height: 44px;
   border: 2px solid var(--accent-blue-dark);
   border-radius: var(--radius-round);
   background: var(--bg-card);
@@ -2050,7 +2058,12 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
 }
 /* Иконка-ссылка на магазин: только картинка, без текста. */
 .footer-store {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* Иконка 32×32 была меньше пальцевого минимума: тап-зона 44×44 (2026-12-10). */
+  min-width: 44px;
+  min-height: 44px;
   line-height: 0;
   border-radius: var(--radius-sm);
   transition: transform 0.15s ease, filter 0.15s ease;
@@ -2162,7 +2175,7 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
 .devlog-more {
   display: inline-block;
   padding: 4px 18px;
-  min-height: 36px;
+  min-height: 44px;
   font-family: inherit;
   font-size: 0.85rem;
   font-weight: 700;

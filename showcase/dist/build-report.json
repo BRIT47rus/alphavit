@@ -1,5 +1,5 @@
 {
-  "built": "2026-12-09T19:15:11.362Z",
+  "built": "2026-12-10T08:24:38.632Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -1038,17 +1038,6 @@
       "noPlaceholder": true
     },
     "/igry/slovarnye-slova/": {
-      "title": true,
-      "description": true,
-      "canonical": true,
-      "og": true,
-      "twitter": true,
-      "jsonld": true,
-      "lang": true,
-      "h1Count": 1,
-      "noPlaceholder": true
-    },
-    "/poisk/": {
       "title": true,
       "description": true,
       "canonical": true,
@@ -7719,7 +7708,7 @@
   "subscriptionJsGzipKB": 2.86,
   "swGzipKB": 1.61,
   "pwa": {
-    "build": "f499f161"
+    "build": "06e66fbf"
   },
   "errors": [],
   "warnings": []

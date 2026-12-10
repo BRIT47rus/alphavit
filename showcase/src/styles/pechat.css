@@ -987,7 +987,7 @@ html:not(.js) .js-only {
   height: 1.25em;
   border: 0.045em dashed #8f9aa5;
   border-radius: 0.15em;
-  background: #fff;
+  background: #ffffff;
 }
 
 /* Ответы «для проверки» мелко внизу листа */
@@ -1068,7 +1068,7 @@ html:not(.js) .js-only {
   height: 1.05em;
   border: 0.05em dashed #8f9aa5;
   border-radius: 0.15em;
-  background: #fff;
+  background: #ffffff;
 }
 
 .domik__roof .domik__cell--empty {
@@ -1208,7 +1208,7 @@ html:not(.js) .js-only {
   padding: 0.18em 0.4em;
   border: 0.06em dashed #8f9aa5;
   border-radius: 0.25em;
-  background: #fff;
+  background: #ffffff;
 }
 
 .reb__hint {
@@ -1371,7 +1371,7 @@ html:not(.js) .js-only {
   border: 0.05em dashed #8f9aa5;
   border-radius: 0.35em;
   min-width: 0;
-  background: #fff;
+  background: #ffffff;
 }
 
 .gym__name {
@@ -1488,7 +1488,7 @@ html:not(.js) .js-only {
   padding: 0.3em 0.2em;
   border: 0.05em dashed #8f9aa5;
   border-radius: 0.35em;
-  background: #fff;
+  background: #ffffff;
   min-width: 0;
   text-align: center;
 }
@@ -1582,7 +1582,7 @@ html:not(.js) .js-only {
   gap: 0.05em;
   border: 0.05em dashed #8f9aa5;
   border-radius: 0.35em;
-  background: #fff;
+  background: #ffffff;
   min-width: 0;
 }
 
@@ -1619,7 +1619,7 @@ html:not(.js) .js-only {
   gap: 0.35em;
   border: 0.04em dashed #8f9aa5;
   border-radius: 0.3em;
-  background: #fff;
+  background: #ffffff;
   min-width: 0;
 }
 
@@ -1664,7 +1664,7 @@ html:not(.js) .js-only {
   gap: 0.05em;
   border: 0.05em dashed #8f9aa5;
   border-radius: 0.35em;
-  background: #fff;
+  background: #ffffff;
   min-width: 0;
 }
 
@@ -1714,7 +1714,7 @@ html:not(.js) .js-only {
   gap: 0.05em;
   border: 0.05em dashed #8f9aa5;
   border-radius: 0.35em;
-  background: #fff;
+  background: #ffffff;
   min-width: 0;
   padding: 0.25em 0;
 }
@@ -1760,7 +1760,7 @@ html:not(.js) .js-only {
   gap: 0.3em;
   border: 0.05em dashed #8f9aa5;
   border-radius: 0.3em;
-  background: #fff;
+  background: #ffffff;
   min-width: 0;
   padding: 0.2em 0;
 }
@@ -1867,7 +1867,7 @@ html:not(.js) .js-only {
   padding: 0.25em 0.5em;
   border: 0.05em dashed #8f9aa5;
   border-radius: 0.35em;
-  background: #fff;
+  background: #ffffff;
 }
 
 .tn__obj {
@@ -1915,7 +1915,7 @@ html:not(.js) .js-only {
   justify-content: center;
   border: 0.05em dashed #8f9aa5;
   border-radius: 0.35em;
-  background: #fff;
+  background: #ffffff;
   font-size: 2em;
   filter: grayscale(1);
   -webkit-print-color-adjust: exact;

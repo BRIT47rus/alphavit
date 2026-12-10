@@ -107,6 +107,26 @@ const bust = (html) => {
   return html;
 };
 
+/* Отложенная загрузка картинок (2026-12-10): всё, что ниже первого экрана, не
+   должно конкурировать с LCP. Первая картинка страницы (логотип в шапке)
+   остаётся eager; счётчики Метрики/Мейл.ру сюда не попадают. Атрибуты
+   добавляются по отдельности: у части шаблонов уже стоит loading="lazy",
+   но без decoding="async". */
+const TRACKING_IMG = /mc\.yandex\.ru|top-fwz1\.mail\.ru|top-fwz/;
+const lazyImages = (html) => {
+  let first = true;
+  return html.replace(/<img\b[^>]*>/gi, (tag) => {
+    if (TRACKING_IMG.test(tag)) return tag;
+    if (first) {
+      first = false;
+      return tag;
+    }
+    if (!/\sloading=/.test(tag)) tag = tag.replace(/^<img\b/i, '<img loading="lazy"');
+    if (!/\sdecoding=/.test(tag)) tag = tag.replace(/^<img\b/i, '<img decoding="async"');
+    return tag;
+  });
+};
+
 /* ── 1. Очистка ── */
 rm(DIST);
 
@@ -273,7 +293,7 @@ const PAGES = [
   { file: 'igry/slovarnye-slova.html', dist: 'igry/slovarnye-slova/index.html', url: '/igry/slovarnye-slova/' },
   /* Поиск по сайту (2026-12-08): статический индекс + клиентский скрипт, без бэкенда.
      Работает и офлайн: страница и индекс - в PRECACHE service worker. */
-  { file: 'poisk.html', dist: 'poisk/index.html', url: '/poisk/' },
+  { file: 'poisk.html', dist: 'poisk/index.html', url: '/poisk/', noindex: true },
   /* Подборка занятий по квизу (2026-12-08): возраст → буквы → слоги → набор листов и игр. */
   { file: 'podbor.html', dist: 'podbor/index.html', url: '/podbor/' },
   { file: 'play-bukvosha.html', dist: 'play/bukvosha/index.html', url: '/play/bukvosha/' },
@@ -1246,7 +1266,7 @@ ${nb.next ? `    <a class="pn-nav__link pn-nav__next" href="${nb.next.url}"><spa
     );
   }
 
-  write(path.join(DIST, page.dist), bust(stripHtmlComments(html)));
+  write(path.join(DIST, page.dist), bust(stripHtmlComments(lazyImages(html))));
 
   /* Поиск по сайту (2026-12-08): строка индекса из финального HTML страницы.
      Дубли (CONSOLIDATED, noindex) и /play/ в индекс не попадают. */
@@ -1501,6 +1521,19 @@ for (const page of PAGES) {
 }
 if (!/"@type": "FAQPage"/.test(read(path.join(DIST, 'subscription/index.html')))) {
   errors.push('/subscription/: нет JSON-LD FAQPage');
+}
+
+// 5.2c. JSON-LD парсится (2026-12-10). Раньше у ключей в /vozrast/ и /otchet/
+// не было кавычек - блок молча выпадал из разметки, а сборка этого не замечала.
+for (const page of PAGES) {
+  const html = read(path.join(DIST, page.dist));
+  for (const m of html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      JSON.parse(m[1]);
+    } catch (e) {
+      errors.push(`${page.url}: JSON-LD не парсится (${String(e.message).slice(0, 90)})`);
+    }
+  }
 }
 
 // 5.3. noindex у /play/

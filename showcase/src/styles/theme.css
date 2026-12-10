@@ -130,10 +130,10 @@
   --radius-round: 999px;
 
   /* ─── Отступы ─── */
+  --space-xs: 4px;
   --space-sm: 8px;
   --space-md: 16px;
   --space-lg: 32px;
-  --space-xl: 64px;
 
   /* ─── Буква → цвет: палитра слова «БУКВОША» из шапки веб-игры (2026-12-09) ───
       Сняты вычисленные цвета букв с game.bukwosha.ru (fontWeight 700):

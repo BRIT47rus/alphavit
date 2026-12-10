@@ -6,6 +6,10 @@
   <title>Поиск по сайту: листы, игры и статьи | Буквоша</title>
   <meta name="description" content="Поиск по сайту «Буквоша»: прописи и лабиринты для печати, раскраски, сказки, стихи и статьи для родителей. Найдите нужный лист за пару секунд.">
   <link rel="canonical" href="https://bukvosha.example/poisk/">
+  <!-- Страница поиска - функциональный экран, а не контент: в индекс не пускаем
+       (2026-12-10). noindex, follow: ссылки на результаты остаются проходимыми,
+       из sitemap и строки поиска страница исключена флагом noindex в build.mjs. -->
+  <meta name="robots" content="noindex, follow">
   <!--HREFLANG-->
   <meta name="theme-color" content="#a8d8ff">
 
