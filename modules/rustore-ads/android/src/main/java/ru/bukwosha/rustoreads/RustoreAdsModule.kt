@@ -4,6 +4,7 @@ import com.yandex.mobile.ads.common.AdError
 import com.yandex.mobile.ads.common.AdRequest
 import com.yandex.mobile.ads.common.AdRequestError
 import com.yandex.mobile.ads.common.ImpressionData
+import com.yandex.mobile.ads.common.YandexAds
 import com.yandex.mobile.ads.rewarded.Reward
 import com.yandex.mobile.ads.rewarded.RewardedAd
 import com.yandex.mobile.ads.rewarded.RewardedAdEventListener
@@ -48,6 +49,14 @@ class RustoreAdsModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("RustoreAds")
+
+    // Явная инициализация SDK при старте приложения: 8.x умеет и сам, но
+    // рекомендация документации - явный вызов (ускоряет загрузку блоков).
+    // COPPA-флаг «приложение для ребёнка» стоит в манифесте (конфиг-плагин
+    // withRustoreAds.js), отдельно тут не дублируется.
+    OnCreate {
+      appContext.reactContext?.let { ctx -> YandexAds.initialize(ctx) {} }
+    }
 
     AsyncFunction("loadRewardedAd") { adUnitId: String, promise: Promise ->
       if (rewardedAd != null) {
