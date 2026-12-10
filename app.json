@@ -97,7 +97,8 @@
             ]
           }
         }
-      ]
+      ],
+      "./modules/rustore-ads/plugin/withRustoreAds.js"
     ],
     "experiments": {
       "typedRoutes": true,

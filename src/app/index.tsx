@@ -7,6 +7,7 @@ import MusicButton from '../components/MusicButton';
 import ColoredWord from '../components/ColoredWord';
 import LanguageSwitch from '../components/LanguageSwitch';
 import { IS_VK_BUILD, IS_RUSTORE_BUILD } from '../config/platform';
+import { rustoreBannerAdUnitId } from '../config/rustoreAds';
 // Логотип шапки: web - публичный URL (одна копия в dist), native - require
 import { MENU_LOGO } from '../utils/menuLogo';
 import HeaderSheet, { SheetRow } from '../components/HeaderSheet';
@@ -106,6 +107,15 @@ import {
 // владельца 2026-12-10).
 const HIDE_SITE_LINKS = IS_VK_BUILD || IS_RUSTORE_BUILD;
 const BUKVOSHA_SITE_URL = HIDE_SITE_LINKS ? '' : 'https://bukwosha.ru/';
+
+// RuStore (native): sticky-баннер Yandex Mobile Ads внизу меню. require
+// только на native - на web нативной вью нет (паттерн on-demand, как Skia).
+const RustoreBannerView =
+  Platform.OS === 'web'
+    ? null
+    : (
+        require('../../modules/rustore-ads/src/RustoreBannerView') as typeof import('../../modules/rustore-ads/src/RustoreBannerView')
+      ).RustoreBannerView;
 
 /**
  * Открыть сайт «Буквоша» без referrer: сайт назначения не узнаёт, с какой
@@ -589,6 +599,13 @@ export default function HomeScreen() {
     : r.isWeb && !r.isMobilePhone && !subscriptionActive
       ? Math.round(100 * webScale)
       : 0;
+  // RuStore (native): нижний sticky-баннер Yandex Mobile Ads - на месте
+  // веб-полосы РСЯ. Телефон - только портрет (как phoneRsy: в ландшафте
+  // полоса ест высоту), планшет - всегда. Высота резервируется до
+  // загрузки, готовый баннер встаёт в неё - содержимое не прыгает.
+  const rustoreBanner =
+    Platform.OS !== 'web' && !subscriptionActive && !(r.isMobilePhone && r.height < r.width);
+  const rustoreBannerH = BANNER_SAFE_GAP + 60;
 
   // ─── Размеры уровня «категории» ───────────────────────
   // Очень узкий экран - категории в одну колонку.
@@ -2032,6 +2049,11 @@ export default function HomeScreen() {
           </View>
         )}
         {r.isWeb && !r.isMobilePhone && !desktopRsy && <AdBanner height={bannerHeight} />}
+        {rustoreBanner && RustoreBannerView != null && (
+          <View style={[styles.rsyArea, { height: rustoreBannerH }]}>
+            <RustoreBannerView adUnitId={rustoreBannerAdUnitId()} />
+          </View>
+        )}
 
         {/* Маскот-картинка на простое (волна 5, 2026-12-08): монтируется
             ТОЛЬКО когда ребёнок замер ≥9 с (mascotIdle) - над активным
@@ -2045,7 +2067,7 @@ export default function HomeScreen() {
             visible
             size={r.isMobilePhone ? r.s(64) : r.s(96)}
             right={r.s(12)}
-            bottom={(phoneRsy ? phoneRsyH : bannerHeight) + r.s(12)}
+            bottom={(phoneRsy ? phoneRsyH : rustoreBanner ? rustoreBannerH : bannerHeight) + r.s(12)}
             reduceMotion={reduceMotion}
           />
         )}

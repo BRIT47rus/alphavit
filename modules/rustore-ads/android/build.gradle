@@ -1,0 +1,23 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+version = '0.1.0'
+
+android {
+  namespace "ru.bukwosha.rustoreads"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+}
+
+dependencies {
+  // Yandex Mobile Ads SDK (RuStore-сборка): sticky-баннер + rewarded.
+  // Репозиторий https://ads.maven.yandex.net/ добавляет конфиг-плагин
+  // plugin/withRustoreAds.js в android/build.gradle (allprojects).
+  // SDK добавляет разрешение AD_ID сам (>=4.5.0); COPPA-флаг приложения
+  // (yandex_mobileads_age_restricted_user) тоже ставит плагин.
+  implementation "com.yandex.android:mobileads:8.8.0"
+}

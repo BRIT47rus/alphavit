@@ -1,11 +1,13 @@
+import * as Speech from 'expo-speech';
 import { Platform } from 'react-native';
 import { reportError } from './errors';
 import { showRewardedVideo as yandexRewarded, showInterstitialVideo as yandexInterstitial, isYandexPlatform } from './yandex';
 import { isSubscriptionActive } from './subscription';
 import { isRsyEnabled } from './rsyBanner';
 import { showRsyRewarded } from './rsyRewarded';
-import { IS_VK_BUILD } from '../config/platform';
+import { IS_VK_BUILD, IS_RUSTORE_BUILD } from '../config/platform';
 import { isVkRewardedAdAvailable, showVkInterstitialAd, showVkRewardedAd } from './vk';
+import { pauseAudio, resumeAudio } from './audioEngine';
 
 /**
  * Обёртка для показа рекламы.
@@ -34,7 +36,31 @@ export async function showRewardedAd(): Promise<AdResult> {
   }
 
   if (Platform.OS !== 'web') {
-    // Mobile Ads SDK ещё не подключён: без показа рекламы награду не выдаём.
+    if (IS_RUSTORE_BUILD) {
+      // Yandex Mobile Ads SDK (нативный модуль modules/rustore-ads):
+      // сначала догружаем блок, потом показываем. Под роликом - тишина,
+      // как на веб-Яндексе: pauseAudio('ad') + Speech.stop() до показа
+      // (требование площадки), resumeAudio('ad') - после (в finally).
+      // require ленивый: на web модуля нет, файл не исполняется.
+      const rustoreAds =
+        require('../../modules/rustore-ads/src/RustoreAds') as typeof import('../../modules/rustore-ads/src/RustoreAds');
+      const { rustoreRewardedAdUnitId } =
+        require('../config/rustoreAds') as typeof import('../config/rustoreAds');
+      const loaded = await rustoreAds.loadRewardedAd(rustoreRewardedAdUnitId());
+      if (!loaded) return { success: false, error: 'unavailable' };
+      pauseAudio('ad');
+      void Speech.stop();
+      let outcome: 'rewarded' | 'closed' | 'unavailable' = 'unavailable';
+      try {
+        outcome = await rustoreAds.showRewardedAd();
+      } finally {
+        void resumeAudio('ad');
+      }
+      if (outcome === 'rewarded') return { success: true };
+      return { success: false, error: outcome === 'closed' ? 'closed' : 'unavailable' };
+    }
+    // Прочие native-сборки (AppGallery и т.п.): Mobile Ads SDK не подключён,
+    // без показа рекламы награду не выдаём.
     reportError({
       message: 'rewarded-not-implemented-on-native',
       severity: 'warning',
@@ -114,5 +140,6 @@ export async function isRewardedAdAvailable(): Promise<boolean> {
   if (Platform.OS === 'web') {
     return isYandexPlatform();
   }
-  return false;
+  // RuStore: Yandex Mobile Ads SDK подключён - блок догружается по действию.
+  return IS_RUSTORE_BUILD;
 }
