@@ -18,7 +18,8 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "ru.alphabetkids.app",
-      "versionCode": 7
+      "versionCode": 7,
+      "permissions": []
     },
     "web": {
       "bundler": "metro",
@@ -103,6 +104,24 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": false
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "default": false,
+          "web": false
+        }
+      },
+      "expo-status-bar": {
+        "hidden": true
+      },
+      "expo-navigation-bar": {
+        "hidden": true
+      },
+      "eas": {
+        "projectId": "581bfb06-b56b-4241-a27c-5f83601769e8"
+      }
+    },
+    "owner": "vovirus"
   }
 }
