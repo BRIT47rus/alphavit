@@ -121,5 +121,4 @@
   });
 
   setOnly(['Б', 'Д']);
-  A.printOut(out);
 })();

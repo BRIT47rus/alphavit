@@ -91,6 +91,14 @@
   margin: 0 0 0.9rem;
 }
 
+.tale-hl {
+  font-weight: 800;
+  text-decoration-line: underline;
+  text-decoration-color: var(--hl, var(--accent-purple));
+  text-decoration-thickness: 0.18em;
+  text-underline-offset: 0.14em;
+}
+
 .azbuka-diploma {
   width: 100%;
   max-width: 560px;

@@ -159,8 +159,4 @@
     out.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
-  var printBtn = out.querySelector('[data-print]');
-  if (printBtn) {
-    printBtn.addEventListener('click', function () { window.print(); });
-  }
 })();

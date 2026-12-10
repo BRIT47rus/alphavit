@@ -58,22 +58,11 @@
     return null;
   };
 
-  var printOut = function (out) {
-    var btn = document.querySelector('[data-print]');
-    if (btn) {
-      btn.addEventListener('click', function () {
-        if (out && !out.children.length) return;
-        window.print();
-      });
-    }
-  };
-
   window.BUKVOSHA_AZBUKA = {
     LETTERS: LETTERS,
     esc: esc,
     traceRow: traceRow,
     linesRows: linesRows,
-    findLetter: findLetter,
-    printOut: printOut
+    findLetter: findLetter
   };
 })();
