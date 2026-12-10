@@ -815,7 +815,12 @@ export default function BuildSentenceScreen() {
   const groupGap = portraitPhone ? r.s(2) : SIZES.paddingSm;
   // Слоты + слова + два зазора группы - игровой штат (худший случай для
   // бюджета карточки; на победе слоты/слова исчезают, места только больше).
-  const slotsWordsH = slotH + buttonH + groupGap * 2;
+  // 2026-12-10 (QA-2, RuStore): ряд слов с flexWrap может занять ДВЕ строки
+  // (длинные предложения + слова-обманки на ландшафтном телефоне) - оценка
+  // buttonH занижала реальную высоту, и слова уезжали за низ. Высота ряда
+  // теперь меряется onLayout-ом: первый кадр - оценка, дальше - факт.
+  const [measuredWordsH, setMeasuredWordsH] = useState<number | null>(null);
+  const slotsWordsH = slotH + (measuredWordsH ?? buttonH) + groupGap * 2;
   const emojiSize = r.s(r.isMobilePhone && r.height > r.width ? 88 : r.isSmall ? 52 : r.isTablet ? 96 : 72);
 
   // ─── Видео-петля (этап B; этап C+правки 2026-11-18; блок A+B layout-v2) ──
@@ -1072,7 +1077,16 @@ export default function BuildSentenceScreen() {
                 ))}
               </View>
 
-              <View style={[styles.wordsRow, { marginTop: groupGap, minHeight: buttonH }]}>
+              <View
+                style={[styles.wordsRow, { marginTop: groupGap, minHeight: buttonH }]}
+                onLayout={(e) => {
+                  // Реальная высота ряда слов (вкл. перенос на 2 строки) -
+                  // в бюджет видео-бокса, чтобы слова не уезжали за низ
+                  // на ландшафтном телефоне (QA-2, RuStore).
+                  const h = e.nativeEvent.layout.height;
+                  setMeasuredWordsH((prev) => (prev === h ? prev : h));
+                }}
+              >
                 {round.shuffled.map((w, i) => (
                   <SentenceWordButton
                     key={w.id}
